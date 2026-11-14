@@ -51,7 +51,7 @@ data(gapminder_2007) + box + x(continent) + y(life) +
 
 *"gapminder 2007에서: box, x는 continent, y는 life."*
 
-Africa의 상자가 가장 깁니다. 가운데 절반에 드는 나라들의 기대수명이 다른 대륙보다 넓게 퍼져 있다는 뜻입니다. 가장 낮은 값부터 가장 높은 값까지의 범위는 Asia가 가장 넓지만, 이는 다른 나라보다 훨씬 낮은 나라 하나 때문일 뿐입니다. Asia 아래쪽에 낮게 찍힌 점은 Afghanistan이고, Americas 아래쪽의 점은 Haiti입니다. 두 나라는 자기 대륙의 상자보다 한참 아래에 있어서 whisker가 닿지 않습니다. Tukey가 이 방법을 만든 까닭이 여기에 있습니다. 흔한 값은 상자와 whisker 안에 들어가고, 흔치 않은 값은 점으로 따로 찍힙니다.
+Africa의 상자가 가장 깁니다. 가운데 절반에 드는 나라들의 기대수명이 다른 대륙보다 넓게 퍼져 있다는 뜻입니다. 가장 낮은 값부터 가장 높은 값까지의 범위는 Asia가 가장 넓지만, 이는 다른 나라보다 훨씬 낮은 나라 하나 때문일 뿐입니다. Asia 아래쪽에 낮게 찍힌 점은 Afghanistan이고, Americas 아래쪽의 점은 Haiti입니다. 두 나라는 자기 대륙의 상자보다 한참 아래에 있어서 whisker가 닿지 않습니다. Tukey가 이 방법을 만든 이유가 여기에 있습니다. 흔한 값은 상자와 whisker 안에 들어가고, 흔치 않은 값은 점으로 따로 찍힙니다.
 
 ## 얼마나 요약할지 {#how-much-to-summarize}
 
@@ -286,7 +286,7 @@ mark_options("box")
 
 *"gapminder 2007에서: box, x는 continent, y는 life, size는 3, 그 옆에 border size는 3인 같은 그래프, 그 옆에 size는 3, border size는 1인 같은 그래프."*
 
-상자가 두 설정을 모두 받는 까닭은 상자가 두 갈래의 마크에 함께 속하기 때문입니다. 상자 말고도 칠한 부분이 있는 마크(`bar`, `point`, `zone`, `surface`)는 모두 윤곽선을 정하는 `border_color`와 `border_size`를 받으므로, `style(border_size = 1)`은 막대(bar)에서와 똑같이 상자에서도 쓸 수 있습니다. 또 상자의 whisker는 [`interval`](interval.qmd)의 whisker와 같은 선이고, interval에서는 `size`로 whisker의 굵기를 정합니다. 상자가 둘 가운데 하나를 거부한다면, 상자는 같은 갈래의 마크 가운데 그 설정을 쓸 수 없는 단 하나의 마크가 됩니다.
+상자가 두 설정을 모두 받는 이유는 상자가 두 갈래의 마크에 함께 속하기 때문입니다. 상자 말고도 칠한 부분이 있는 마크(`bar`, `point`, `zone`, `surface`)는 모두 윤곽선을 정하는 `border_color`와 `border_size`를 받으므로, `style(border_size = 1)`은 막대(bar)에서와 똑같이 상자에서도 쓸 수 있습니다. 또 상자의 whisker는 [`interval`](interval.qmd)의 whisker와 같은 선이고, interval에서는 `size`로 whisker의 굵기를 정합니다. 상자가 둘 가운데 하나를 거부한다면, 상자는 같은 갈래의 마크 가운데 그 설정을 쓸 수 없는 단 하나의 마크가 됩니다.
 
 `whiskers`는 인수이므로 위 표에 없습니다([최솟값과 최댓값까지 그린 whisker](#whiskers-to-the-extremes)). 어휘(kernel)의 마크 가운데 인수를 줄 수 있는 마크는 상자(box)뿐입니다. 다른 마크에서는 변환이 계산을 맡고 인수도 변환이 받지만, 상자는 요약을 직접 계산하기 때문입니다([`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)). 지금까지 본 다른 인수는 `bin(width = )`처럼 변환의 인수이거나, `x(gdp, scale = "log")`처럼 위치의 인수였습니다. 아래 그래프에서는 인수와 설정을 함께 썼습니다. 인수로는 whisker를 최솟값과 최댓값까지 그리게 했고, 설정으로는 상자를 옅은 색으로 칠하고 테두리를 navy로 그렸습니다. 그래프에 쓴 `gm_continents` 데이터에는 Asia, Europe, Americas의 나라를 1952년부터 2007년까지 5년마다 잰 값이 들어 있습니다. 나라마다 행이 열두 개씩 있으므로, 여기서는 상자 하나에 들어가는 값이 gapminder 2007로 그린 상자보다 12배 많습니다.
 
@@ -337,7 +337,7 @@ data(gapminder_2007) + box + x(continent) + y(life) + opacity(life)
 data(gapminder_2007) + box + x(continent) + y(continent)
 ```
 
-다섯째는 통계값을 계산하는 변환을 쓴 문장입니다. 상자(box)는 이미 집단마다 값을 사분위수, 중앙값, whisker로 요약하므로, 상자에 쓸 수 있는 변환은 아무것도 계산하지 않는 `dodge` 하나뿐입니다. 그 까닭은 [`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)에서 설명했습니다.
+다섯째는 통계값을 계산하는 변환을 쓴 문장입니다. 상자(box)는 이미 집단마다 값을 사분위수, 중앙값, whisker로 요약하므로, 상자에 쓸 수 있는 변환은 아무것도 계산하지 않는 `dodge` 하나뿐입니다. 왜 그런지는 [`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)에서 설명했습니다.
 
 ```{r}
 #| error: true

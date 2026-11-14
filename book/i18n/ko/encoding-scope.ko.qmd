@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: encoding-scope.qmd, commit: a8a64fb2}
+gog-translation: {lang: ko, source: encoding-scope.qmd, commit: 781492e2}
 ---
 
 # 인코딩 범위
@@ -99,7 +99,7 @@ data(sessions) + x(session) +
 
 위 그래프도 문제없이 그려지지만, 시리즈(series) 두 개를 그릴 때는 대개 더 좋은 방법이 있습니다. 데이터를 [정돈된 데이터(tidy data)](data.qmd#the-table-has-to-be-tidy)로 바꾸어 값은 모두 `value` 열 하나에 담고, 어느 시리즈의 값인지는 `type` 열에 적은 다음, `color(type)`으로 매핑(mapping)하면 됩니다. 이렇게 하면 범례가 그려지고, 시리즈가 몇 개든 같은 방법으로 그릴 수 있습니다. 위처럼 레이어마다 `y()`를 쓰는 편은 다음 두 경우에만 더 낫습니다.
 
-- **설정.** 채널로는 매핑할 수 없는 설정이 선(line)에 필요할 때입니다. 선의 굵기와 불투명도(opacity)는 설정할 수만 있고, 설정은 레이어 전체에 적용됩니다. 그러니 굵기가 다른 선 두 개를 그리려면 레이어도 두 개 있어야 합니다. 색이나 선에 쓰는 pattern 값은 레이어를 나누지 않고 `color(type)`이나 `pattern(type)`으로 매핑할 수 있습니다.
+- **설정.** 가는 선 하나와 굵은 선 하나처럼, 선(line)마다 설정이 달라야 할 때입니다. 설정은 레이어 전체에 적용되므로, 굵기가 다른 선 두 개를 그리려면 레이어도 두 개 있어야 합니다. 굵기와 불투명도(opacity)는 숫자 열에서는 가져올 수 있지만, `type` 같은 범주에서는 가져올 수 없습니다. 색이나 선에 쓰는 pattern 값은 `type`에서 가져올 수 있으며, `color(type)`이나 `pattern(type)`으로 매핑합니다.
 - **다른 데이터.** 앞의 `milestones` 데이터에 담긴 주석처럼, 값이 다른 데이터에 들어 있을 때입니다.
 
 `milestones`로 그린 `text` 레이어처럼, 레이어마다 자기 열을 적을 수는 있습니다. 하지만 척도는 레이어마다 따로 정할 수 없으므로, gog는 아래 문장을 거부합니다.
@@ -149,7 +149,7 @@ data(gapminder_asia) + x(year) + y(life) + color(country) +
 
 `x`와 `y`도 같은 규칙을 따릅니다. 마크보다 앞에 쓰면 모든 마크에 적용되고, 한 마크 뒤에 쓰면 그 마크에 속합니다. 다만 위치에는 규칙이 하나 더 있습니다. 앞 부분에서 본 대로, 자기 열을 적지 않은 레이어는 그 축에 처음 적은 열을 읽습니다.
 
-### 채널이 마크 하나에만 적용되는 까닭 {#why-a-channel-binds-to-one-mark-only}
+### 채널이 마크 하나에만 적용되는 이유 {#why-a-channel-binds-to-one-mark-only}
 
 선은 나라(country)마다 색을 달리하고, 점만 인구(population)에 따라 크기를 달리하고 싶다고 해 봅시다. 마크 뒤에 쓴 채널은 그 마크에만 적용되고, 그보다 앞에 쓴 마크에는 적용되지 않습니다.
 
@@ -163,7 +163,7 @@ data(gapminder_asia) + x(year) + y(life) +
 
 *"gapminder Asia에서: x는 year, y는 life, color가 country별인 line 그리고 또 size가 population별인 point."*
 
-이 그래프는 채널이 마크 하나에만 적용되기 때문에 그릴 수 있습니다. 선(line)은 레이어 전체에 굵기를 하나만 정할 수 있고 행마다 달리할 수 없으므로, `line`에 `size`를 매핑하면 gog는 문장을 거부합니다. 여기서는 `size`를 `point` 뒤에 썼으므로 이 채널은 선에 적용되지 않고, 그래프도 그려집니다.
+채널은 마크 하나에만 적용되므로, 이 그래프에서는 점의 크기만 바뀝니다. `size`를 `point` 뒤에 썼으므로 이 채널은 선에 적용되지 않고, 선은 굵기 하나를 그대로 지키며 점만 인구에 따라 커집니다. 선도 열에서 굵기를 가져올 수 있으므로([선(line)](marks/line.qmd#stroke-width-and-opacity) 장에서 볼 수 있습니다), `size`를 어디에 쓰느냐에 따라 크기가 바뀌는 마크가 정해집니다.
 
 ### 범례 하나에 열 하나 {#one-column-per-legend}
 
@@ -178,14 +178,13 @@ data(gapminder_asia) + x(year) + y(life) +
   point + color(population)
 ```
 
-거부 메시지에는 `population`을 나타내는 다른 방법으로, `point`에 쓰는 `size(population)`과 `opacity(population)`이 나옵니다. 어느 쪽을 쓰든 범례가 따로 그려집니다. [채널이 마크 하나에만 적용되는 까닭](#why-a-channel-binds-to-one-mark-only)에 나온 그래프는 `size`로 그렸습니다. 두 `color` 가운데 어느 쪽에든 [`legend = FALSE`](channels.qmd#leaving-a-legend-out)를 쓰면 그래프가 그려지지만, 색 범례는 아예 그려지지 않습니다.
+거부 메시지에는 `population`을 나타내는 다른 방법으로, `point`에 쓰는 `size(population)`과 `opacity(population)`이 나옵니다. 어느 쪽을 쓰든 범례가 따로 그려집니다. [채널이 마크 하나에만 적용되는 이유](#why-a-channel-binds-to-one-mark-only)에 나온 그래프는 `size`로 그렸습니다. 두 `color` 가운데 어느 쪽에든 [`legend = FALSE`](channels.qmd#leaving-a-legend-out)를 쓰면 그래프가 그려지지만, 색 범례는 아예 그려지지 않습니다.
 
 ### 그래프 전체에 쓴 채널이 적용되지 않는 마크 {#a-plot-scoped-channel-and-the-marks-left-unchanged}
 
-마크 뒤에 쓴 채널은 그 마크가 쓸 수 있는 채널이어야 합니다. 그렇지 않으면 gog는 문장을 거부합니다. 그래프 전체에 쓴 채널은 다릅니다. 그 채널을 쓸 수 있는 마크와 쓸 수 없는 마크가 함께 있으면 어떻게 될까요? 그래프 전체에 쓴 `size`는 점(point)에는 적용되지만, 선(line)에는 적용되지 않습니다. 선은 레이어 전체에 굵기가 하나뿐이고 행마다 달리할 수 없으므로, 선의 굵기에는 열을 매핑할 수 없습니다. gog는 `size`를 매핑할 수 있는 마크에는 모두 이 채널을 적용하며, 이때 그대로 둔 마크의 이름이 메시지에 나옵니다. 이런 메시지를 **가정**(Assumption)이라고 합니다. 가정 메시지에는 gog가 문장을 거부하지 않고 여러분을 대신해 정한 것이 나옵니다([어휘 카드](kernel-card.qmd)에 메시지의 세 종류가 모두 정리되어 있습니다). 그래프는 그대로 그려집니다.
+마크 뒤에 쓴 채널은 그 마크가 쓸 수 있는 채널이어야 합니다. 그렇지 않으면 gog는 문장을 거부합니다. 그래프 전체에 쓴 채널은 다릅니다. 그 채널을 매핑할 수 있는 마크에는 모두 적용됩니다. 마크보다 앞에 쓴 `size(population)`은 점(point)의 크기를 정하고, 선(line)의 굵기도 정합니다.
 
 ```{r}
-#| message: true
 data(gapminder_asia) + x(year) + y(life) + size(population) +
   line + group(country) +
   point
@@ -193,15 +192,26 @@ data(gapminder_asia) + x(year) + y(life) + size(population) +
 
 *"gapminder Asia에서: x는 year, y는 life, size는 population별, country별로 묶은 line, 그리고 또 point."*
 
+그 채널을 쓸 수 있는 마크와 쓸 수 없는 마크가 함께 있으면 어떻게 될까요? 상자(box)는 여러 행을 한꺼번에 모아 그리므로 크기가 레이어 전체에 하나뿐이고 행마다 달리할 수 없습니다. 그래서 상자의 크기에는 열을 매핑할 수 없습니다. 그래프 전체에 쓴 `size`는 점에는 적용되지만, 상자에는 적용되지 않습니다. 이때 gog는 그대로 둔 마크의 이름을 메시지로 알립니다. 이런 메시지를 **가정**(Assumption)이라고 합니다. 가정 메시지에는 gog가 문장을 거부하지 않고 여러분을 대신해 정한 것이 나옵니다([어휘 카드](kernel-card.qmd)에 메시지의 세 종류가 모두 정리되어 있습니다). 그래프는 그대로 그려집니다.
+
+```{r}
+#| message: true
+data(gapminder_asia) + x(year) + y(life) + size(population) +
+  box +
+  point
+```
+
+*"gapminder Asia에서: x는 year, y는 life, size는 population별, box, 그리고 또 point."*
+
 그래프에 그 채널을 쓸 수 있는 마크가 하나도 없으면, 그 채널을 써도 그래프에서 달라지는 것이 없습니다. 그래서 gog는 문장을 거부합니다.
 
 ```{r}
 #| error: true
 data(gapminder_asia) + x(year) + y(life) + size(population) +
-  line + group(country)
+  box
 ```
 
-거부 메시지에는 이 채널을 쓸 수 없는 마크와 그 까닭이 나옵니다. 선(line)에서 크기는 굵기를 말하는데, 굵기는 레이어 전체에 하나만 정할 수 있고 행마다 달리할 수 없다는 것입니다. 고치는 방법도 두 가지 나옵니다. `population` 매핑을 지우고 `line` 뒤에 `style(size = )`로 굵기를 설정하거나, `point`처럼 `size`를 매핑할 수 있는 마크를 문장에 하나 더 쓰는 것입니다. gog는 이런 채널을 아무 메시지 없이 빼 버리지 않습니다.
+거부 메시지에는 이 채널을 쓸 수 없는 마크와 그 이유가 나옵니다. 상자는 크기가 레이어 전체에 하나뿐이고 행마다 달리할 수 없다는 것입니다. 고치는 방법도 두 가지 나옵니다. `population` 매핑을 지우고 `box` 뒤에 `style(size = )`로 크기를 설정하거나, `point`처럼 `size`를 매핑할 수 있는 마크를 문장에 하나 더 쓰는 것입니다. gog는 이런 채널을 아무 메시지 없이 빼 버리지 않습니다.
 
 ## `data()`: 한 문장에 두 번째 데이터 쓰기 {#data-a-second-table-in-one-sentence}
 

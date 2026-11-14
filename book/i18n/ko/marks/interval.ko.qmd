@@ -19,7 +19,7 @@ gog에서는 그 대신 어떤 통계값을 그리는지 문장(sentence)에 적
 
 ## 집단별 범위 {#a-range-per-group}
 
-종(species)마다 꽃잎 길이(petal_length)는 가장 짧은 것부터 가장 긴 것까지 얼마나 퍼져 있을까요? `iris_flowers` 데이터(table)에는 세 종의 꽃을 50송이씩, 모두 150송이 잰 값이 센티미터 단위로 들어 있습니다. 종마다 whisker를 하나씩 그리면 이 질문에 답할 수 있습니다. whisker를 그으려면 낮은 값과 높은 값이 있어야 하는데, 이 두 값은 변환이 계산합니다. 그 까닭은 [`interval`에 변환이 필요한 이유](#why-interval-needs-a-transform)에서 설명합니다. `range`는 `x`의 집단마다 `y` 값을 최솟값과 최댓값 두 개로 줄이고, `interval`은 그 두 값을 잇습니다.
+종(species)마다 꽃잎 길이(petal_length)는 가장 짧은 것부터 가장 긴 것까지 얼마나 퍼져 있을까요? `iris_flowers` 데이터(table)에는 세 종의 꽃을 50송이씩, 모두 150송이 잰 값이 센티미터 단위로 들어 있습니다. 종마다 whisker를 하나씩 그리면 이 질문에 답할 수 있습니다. whisker를 그으려면 낮은 값과 높은 값이 있어야 하는데, 이 두 값은 변환이 계산합니다. 왜 그런지는 [`interval`에 변환이 필요한 이유](#why-interval-needs-a-transform)에서 설명합니다. `range`는 `x`의 집단마다 `y` 값을 최솟값과 최댓값 두 개로 줄이고, `interval`은 그 두 값을 잇습니다.
 
 ```{r}
 #| echo: false

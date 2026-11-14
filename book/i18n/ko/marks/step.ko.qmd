@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/step.qmd, commit: 451e08e}
+gog-translation: {lang: ko, source: marks/step.qmd, commit: 781492e2}
 ---
 
 # 계단(step)
@@ -124,7 +124,7 @@ North는 2주 동안 40을 유지하다가 두 번 내려간 뒤, 55로 한 번�
 
 ## 기준 축의 범주 {#a-category-on-the-domain}
 
-지금까지는 `x`에 모두 연속형 열을 두었습니다. 대륙마다 평균 기대수명은 어떻게 다를까요? 계단(step)으로도 그릴 수는 있지만, 이런 그래프에는 막대(bar)가 더 알맞은 마크입니다. 아래에 계단으로 그린 그래프를 보면 그 까닭을 알 수 있습니다. 계단에서는 한 축이 **기준 축**(domain)이고, 다른 축에는 **측정값**(measure)이 놓입니다. 계단은 기준 축을 따라 그려지고, 측정값은 계단으로 나타내는 양입니다. 범주형 열을 둔 축이 언제나 기준 축이므로, 여기서는 `x`가 기준 축입니다. 기준 축에 그 열을 두면, 범주마다 축에서 같은 길이를 차지하는 자리(slot)가 하나씩 생깁니다. 여기서는 대륙마다 자리가 하나이며, [선(line)](line.qmd#a-category-on-the-domain-the-profile) 장에서 범주형 열을 기준 축에 두었을 때와 같습니다. 대륙마다 평균이 그 대륙 자리의 가운데부터 다음 자리의 가운데까지 가로선으로 이어집니다.
+지금까지는 `x`에 모두 연속형 열을 두었습니다. 대륙마다 평균 기대수명은 어떻게 다를까요? 계단(step)으로도 그릴 수는 있지만, 이런 그래프에는 막대(bar)가 더 알맞은 마크입니다. 아래에 계단으로 그린 그래프를 보면 그 이유를 알 수 있습니다. 계단에서는 한 축이 **기준 축**(domain)이고, 다른 축에는 **측정값**(measure)이 놓입니다. 계단은 기준 축을 따라 그려지고, 측정값은 계단으로 나타내는 양입니다. 범주형 열을 둔 축이 언제나 기준 축이므로, 여기서는 `x`가 기준 축입니다. 기준 축에 그 열을 두면, 범주마다 축에서 같은 길이를 차지하는 자리(slot)가 하나씩 생깁니다. 여기서는 대륙마다 자리가 하나이며, [선(line)](line.qmd#a-category-on-the-domain-the-profile) 장에서 범주형 열을 기준 축에 두었을 때와 같습니다. 대륙마다 평균이 그 대륙 자리의 가운데부터 다음 자리의 가운데까지 가로선으로 이어집니다.
 
 ```{r}
 data(gapminder_2007) + step * mean + x(continent) + y(life) +
@@ -193,7 +193,7 @@ data(iris_flowers) + step * bin + x(petal_length) + color(species) +
 
 ## 계단선의 굵기와 불투명도 {#stroke-width-and-opacity}
 
-위 그래프의 윤곽선 세 개는 모두 가늘고, 두 윤곽선이 같은 구간 경계를 따라 지나는 곳에서는 나중에 그린 계단선이 먼저 그린 계단선을 가립니다. 계단선을 굵게 하면 더 잘 보이고, 조금 투명하게 하면 가려진 계단선이 비쳐 보입니다. `step`도 `line`처럼 시리즈마다 계단선이 하나뿐입니다. 그래서 계단(step)에서는 `size`와 `opacity`를 열에 매핑(mapping)할 수 없고, 계단선 전체에 하나씩 정하는 설정(setting)으로만 쓸 수 있습니다.
+위 그래프의 윤곽선 세 개는 모두 가늘고, 두 윤곽선이 같은 구간 경계를 따라 지나는 곳에서는 나중에 그린 계단선이 먼저 그린 계단선을 가립니다. 계단선을 굵게 하면 더 잘 보이고, 조금 투명하게 하면 가려진 계단선이 비쳐 보입니다. `style()`은 레이어 전체에 굵기와 불투명도를 하나씩 정합니다.
 
 ```{r}
 data(iris_flowers) + step * bin + x(petal_length) + color(species) +
@@ -203,9 +203,9 @@ data(iris_flowers) + step * bin + x(petal_length) + color(species) +
 
 *"iris flowers에서: bin으로 도출한 step 윤곽선, x는 petal length, color는 species별, size는 2.5이고 opacity는 0.7."*
 
-`size`로는 계단선의 굵기를 정하고, `opacity`로는 계단 전체를 더 투명하게 합니다. 둘 다 `line`에서와 똑같이 설정으로만 쓰며, 열에 매핑하지 않습니다. 설정과 매핑이 어떻게 다른지는 [설정과 매핑](../style.qmd) 장에서 설명합니다.
+`size`로는 계단선의 굵기를 정하고, `opacity`로는 계단 전체를 더 투명하게 합니다. 둘 다 `line`에서처럼 연속형 열에 매핑(mapping)할 수도 있습니다.
 
-`color`에 열을 매핑하면 다릅니다. 색은 계단 하나 안에서도 달라질 수 있는 단 하나의 속성입니다. 굵기와 pattern은 계단선 전체에 하나씩 정해집니다. pattern은 `line`에서처럼 시리즈마다 다르게 할 수는 있지만, 시리즈 하나 안에서는 바꿀 수 없습니다. 반면 색은 계단선 전체가 아니라 계단선 위의 한 곳 한 곳에 정해지므로, 열에 따라 행마다 색이 달라질 수 있습니다. 가로선은 그 행의 색으로 칠하고, 세로선은 그 세로선이 잇는 두 행의 색을 섞어 칠합니다. `gapminder_asia` 데이터에는 아시아 다섯 나라를 1952년부터 2007년까지 5년마다 측정한 값이 들어 있습니다.
+연속형 열에 매핑한 `color`, `size`, `opacity`는 계단 하나 안에서도 바뀝니다. 가로선은 그 행의 값을 쓰고, 세로선은 그 세로선이 잇는 두 행의 값의 중간으로 그립니다. pattern은 다릅니다. pattern은 `line`에서처럼 시리즈마다 다르게 할 수는 있지만, 시리즈 하나 안에서는 바꿀 수 없습니다. `pattern`에는 범주형 열만 쓸 수 있기 때문입니다. `gapminder_asia` 데이터에는 아시아 다섯 나라를 1952년부터 2007년까지 5년마다 측정한 값이 들어 있습니다.
 
 ```{r}
 #| echo: false
@@ -223,6 +223,27 @@ data(gapminder_asia) + step + x(year) + y(life) + group(country) +
 `scale = "log"`를 쓰면 소득의 비율이 같을 때 색도 같은 만큼 바뀝니다. 예를 들어 소득이 열 배가 될 때마다 색은 똑같은 만큼씩 바뀝니다. `palette()`는 매핑에 쓸 색을 정합니다. `"viridis"`는 [색 램프(ramp)](../channels.qmd#ramps) 가운데 하나입니다. 이름이 붙은 팔레트(palette)에는 어떤 것이 있고 각각 어디에 쓰는지는 [팔레트](../channels.qmd#palettes)에서 설명합니다.
 
 한 나라의 계단을 왼쪽에서 오른쪽으로 읽으면 변수(variable) 두 개를 함께 볼 수 있습니다. 높이는 그 나라 사람들이 얼마나 오래 사는지를, 색은 그 무렵 그 나라가 얼마나 부유했는지를 나타냅니다. 색은 가로선을 따라서는 그대로이고, 세로선에서만 바뀝니다. 세로선은 기대수명도 함께 바뀌는 곳입니다.
+
+굵기도 같은 방식으로 계단을 따라 바뀝니다. 다음 그래프에서는 나라가 부유했던 때일수록 그 나라의 계단이 굵습니다.
+
+```{r}
+data(gapminder_asia) + step + x(year) + y(life) + group(country) + size(gdp) +
+  y_label("Life expectancy") + title("Each country's staircase, wider where it was richer")
+```
+
+*"gapminder Asia에서: step 윤곽선, x는 year, y는 life, country별로 묶음, size는 gdp별."*
+
+가로선마다 그해 소득에 따른 굵기로 그리고, 세로선은 그 세로선이 잇는 두 해의 굵기의 중간으로 그립니다. 맨 위의 일본 계단이 가장 굵고, 2007년에 위에서 둘째인 한국 계단은 1980년대부터 굵어집니다. 불투명도도 같은 방식으로 바뀝니다. 다음 그래프에서는 인구가 많았던 때일수록 계단이 진합니다.
+
+```{r}
+data(gapminder_asia) + step + x(year) + y(life) + group(country) +
+  opacity(population) + y_label("Life expectancy") +
+  title("Each country's staircase, darker where it had more people")
+```
+
+*"gapminder Asia에서: step 윤곽선, x는 year, y는 life, country별로 묶음, opacity는 population별."*
+
+1962년에 아래로 떨어지는 중국 계단과 2007년에 가장 낮은 인도 계단이 가장 진하고, 나머지 세 계단은 흐린 채로 남습니다.
 
 ## 함께 쓸 수 있는 변환 {#transforms-it-takes}
 
@@ -355,7 +376,7 @@ peek(score_band)
 mark_options("step")
 ```
 
-계단(step)도 이어 그린 계단선 하나이므로, 쓸 수 있는 설정도 `line`과 똑같습니다. 계단 전체에 색 하나, 굵기 하나, 불투명도(opacity) 하나, pattern 하나를 정합니다. 설정하지 않고 열에 매핑하면, 네 가지 가운데 `color`만은 계단 하나 안에서도 위치에 따라 달라질 수 있습니다. 이런 그래프는 [계단선의 굵기와 불투명도](#stroke-width-and-opacity)에서 볼 수 있습니다.
+계단(step)도 이어 그린 계단선 하나이므로, 쓸 수 있는 설정도 `line`과 똑같습니다. 계단 전체에 색, 굵기, 불투명도(opacity), pattern을 하나씩 정합니다. 설정하지 않고 연속형 열에 매핑하면, 색과 굵기와 불투명도는 계단을 *따라* 바뀝니다. 이런 그래프는 [계단선의 굵기와 불투명도](#stroke-width-and-opacity)에서 볼 수 있습니다.
 
 설정 세 가지를 한꺼번에 쓰면 계단의 색과 굵기와 pattern이 함께 바뀝니다. `six_weeks` 데이터의 `orders` 열에는 42일 동안 날마다 기록한 주문 수가 들어 있습니다. `day` 열에는 날짜가 들어 있으므로, x축은 달력 축(calendar axis)이 됩니다. 그런데 CSV 파일에는 어느 열이 날짜인지 기록할 수 없습니다. 그래서 데이터를 읽은 뒤에는 `gog_table()`로 읽었든 다른 CSV 읽기 함수로 읽었든, 이 열을 날짜로 바꾸어야 합니다. 바꾸는 방법은 [날짜](../book-data.qmd#a-date)에서 설명합니다.
 
@@ -378,38 +399,29 @@ data(six_weeks) + step + x(day) + y(orders) +
 
 ## 거부하는 문장 {#what-it-refuses}
 
-계단(step)을 그리는 문장 가운데 gog가 거부하는 문장은 네 가지입니다. `size`나 `opacity`를 매핑한 문장, 면에 쓰는 pattern 값을 쓴 문장, 두 축에 모두 범주형 열을 둔 문장, 그리고 시리즈를 나눈 결과 모든 시리즈에 위치(position)가 하나씩만 남는 문장입니다. 처음 두 가지는 계단을 칠한 안쪽 없이 하나로 이어진 계단선으로 그리기 때문에 거부합니다. 셋째는 계단선이 값을 이어 그리기 때문이고, 넷째는 위치가 하나뿐인 시리즈 때문입니다. 계단은 선(line)이 거부하는 문장 두 가지도 같은 이유로 거부합니다. 세로로 그린 profile plot을 `polar()`에 넣은 문장과, 가로 막대 위에 계단을 그린 문장입니다. 두 문장은 [선(line)](line.qmd#what-it-refuses) 장에서 보여 줍니다.
+계단(step)을 그리는 문장 가운데 gog가 거부하는 문장은 세 가지입니다. 면에 쓰는 pattern 값을 쓴 문장, 두 축에 모두 범주형 열을 둔 문장, 그리고 시리즈를 나눈 결과 모든 시리즈에 위치(position)가 하나씩만 남는 문장입니다. 첫째는 계단을 칠한 안쪽 없이 하나로 이어진 계단선으로 그리기 때문에 거부합니다. 둘째는 계단선이 값을 이어 그리기 때문이고, 셋째는 위치가 하나뿐인 시리즈 때문입니다. 계단은 선(line)이 거부하는 문장 세 가지도 같은 이유로 거부합니다. 세로로 그린 profile plot을 `polar()`에 넣은 문장, 가로 막대 위에 계단을 그린 문장, 그리고 `z`에 세 번째 위치를 둔 문장입니다. 세 문장은 [선(line)](line.qmd#what-it-refuses) 장에서 보여 줍니다.
 
-계단선 하나에는 굵기가 하나뿐이고, 그 굵기는 계단선의 어느 곳에서나 같습니다. 그래서 어떤 열을 쓰더라도 계단선의 한 곳을 다른 곳보다 굵게 그릴 수는 없습니다. [계단선의 굵기와 불투명도](#stroke-width-and-opacity)에서 본 `gapminder_asia` 데이터에는 아시아 다섯 나라의 값이 들어 있습니다.
-
-```{r}
-#| error: true
-data(gapminder_asia) + step + x(year) + y(life) + size(gdp)
-```
-
-그래도 계단선에는 굵기가 있고, 이 굵기는 `style(size = )`로 정합니다. `size(column)`이라고 쓰면 행마다 굵기를 달리해 달라는 뜻인데, 계단선 하나로는 그렇게 그릴 수 없습니다. `opacity`를 매핑한 문장도 같은 이유로 거부합니다. 계단선 하나에는 불투명도도 하나뿐입니다. 설정과 매핑의 이 차이는 [설정과 매핑](../style.qmd) 장에서 자세히 설명합니다.
-
-둘째 거부는 계단선에 쓸 수 있는 `pattern` 값과 관련이 있습니다. `"hatch"`는 면에 쓰는 값인데, 계단(step)의 계단선에는 채울 면이 없습니다.
+첫째 거부는 계단선에 쓸 수 있는 `pattern` 값과 관련이 있습니다. `"hatch"`는 면에 쓰는 값인데, 계단(step)의 계단선에는 채울 면이 없습니다.
 
 ```{r}
 #| error: true
 data(gapminder_asia) + step + x(year) + y(life) + style(pattern = "hatch")
 ```
 
-셋째 거부는 `line`, `area`, `ribbon * range`에서도 똑같습니다. 계단(step)은 범주를 따라 값을 이어 그리는데, 두 축에 모두 범주형 열을 두면 이어 그릴 값이 없습니다.
+둘째 거부는 `line`, `area`, `ribbon * range`에서도 똑같습니다. 계단(step)은 범주를 따라 값을 이어 그리는데, 두 축에 모두 범주형 열을 두면 이어 그릴 값이 없습니다.
 
 ```{r}
 #| error: true
 data(gapminder_2007) + step + x(continent) + y(country)
 ```
 
-넷째 거부도 `line`, `area`, `ribbon`, `path`에서 똑같습니다. 계단(step)은 시리즈마다 위치가 적어도 둘 있어야 그릴 수 있습니다. 모든 시리즈에 위치가 하나씩만 있으면 그래프에 아무것도 그려지지 않으므로, gog는 문장을 거부합니다. 그 예는 [선(line)](line.qmd#what-it-refuses) 장에서 볼 수 있습니다.
+셋째 거부도 `line`, `area`, `ribbon`, `path`에서 똑같습니다. 계단(step)은 시리즈마다 위치가 적어도 둘 있어야 그릴 수 있습니다. 모든 시리즈에 위치가 하나씩만 있으면 그래프에 아무것도 그려지지 않으므로, gog는 문장을 거부합니다. 그 예는 [선(line)](line.qmd#what-it-refuses) 장에서 볼 수 있습니다.
 
-`color`에 열을 매핑한 문장은 거부하지 않습니다. 색은 계단 하나 안에서도 달라질 수 있는 단 하나의 속성이며, 그 그래프는 [계단선의 굵기와 불투명도](#stroke-width-and-opacity)에서 보았습니다.
+연속형 열에 매핑한 `color`, `size`, `opacity`는 거부하지 않습니다. 세 가지 모두 계단 하나 안에서 바뀌며, 그 그래프는 [계단선의 굵기와 불투명도](#stroke-width-and-opacity)에서 보았습니다.
 
 ## 정리 {#in-short}
 
-계단(step)은 값이 바뀔 때까지 그 값을 유지하므로, 계단으로 그리면 두 관측값 사이에 데이터에 없던 값이 나타나지 않습니다. 채널과 설정은 `line`과 같습니다. 굵기와 불투명도는 계단선 전체에 하나씩이고, 계단선 하나 안에서 달라질 수 있는 것은 `color`뿐입니다. `color`나 `group`, 또는 매핑한 `pattern`을 쓰면 범주마다 계단이 하나씩 그려집니다. `bin`을 쓰면 histogram을 막대 대신 윤곽선으로 그립니다.
+계단(step)은 값이 바뀔 때까지 그 값을 유지하므로, 계단으로 그리면 두 관측값 사이에 데이터에 없던 값이 나타나지 않습니다. 채널과 설정은 `line`과 같습니다. 연속형 열에 매핑한 `size`, `opacity`, `color`는 계단을 따라 바뀌고, 범주형 `color`나 `group`, 또는 매핑한 `pattern`을 쓰면 범주마다 계단이 하나씩 그려집니다. `bin`을 쓰면 histogram을 막대 대신 윤곽선으로 그립니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

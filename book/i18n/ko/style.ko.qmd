@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: style.qmd, commit: fedcfcc9}
+gog-translation: {lang: ko, source: style.qmd, commit: 781492e2}
 ---
 
 # 설정과 매핑
@@ -37,7 +37,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, tomato 색으로 칠함."*
 
-## 고정값이 채널이 아닌 까닭 {#why-a-constant-is-not-a-channel}
+## 고정값이 채널이 아닌 이유 {#why-a-constant-is-not-a-channel}
 
 gog의 채널(channel)은 모두 데이터의 열을 시각적 속성에 매핑합니다. 고정값(constant)은 아무것도 매핑하지 않으므로 채널이 될 수 없습니다. 같은 정의로 3차원 그래프에서 나오는 질문에도 답할 수 있습니다. 보는 각도(viewing angle)는 채널일까요? 각도를 정하는 열이 없으므로 채널이 아닙니다. 보는 각도는 좌표 공간(coordinate space)의 속성이며, [보는 각도](space.qmd#the-viewing-angle)에서 이를 보여 줍니다.
 
@@ -76,7 +76,7 @@ glyph_grid("Setting", setts, marks,
 
 (✅ 그 설정을 쓸 수 있음 · `—` 마크의 모양으로는 그 설정을 나타낼 수 없음. [조합표](combinations.qmd)와 마찬가지로 이 표도 페이지를 만들 때마다 gog가 직접 채우므로, `style()`에 실제로 쓸 수 있는 설정과 언제나 같습니다.)
 
-gog의 설정은 이 표에 나온 것이 전부입니다. `x`, `y`, `z`, `group`, `label`, `play`는 채널로만 쓰는 단어이므로 이 표에 없습니다. 그 까닭은 [서로 다른 두 질문](#two-questions-not-one)에서 설명합니다.
+gog의 설정은 이 표에 나온 것이 전부입니다. `x`, `y`, `z`, `group`, `label`, `play`는 채널로만 쓰는 단어이므로 이 표에 없습니다. 그 이유는 [서로 다른 두 질문](#two-questions-not-one)에서 설명합니다.
 
 `color`(CSS 색 이름이나 [16진수 색(hex value)](#transparency-in-a-hex-value))와 `opacity`(`0`–`1`)는 어느 마크에나 설정할 수 있습니다. 나머지 설정을 어느 마크에 쓸 수 있는지는 누군가 골라 둔 목록이 아니라, 마크를 어떤 모양으로 그리는지에 따라 정해집니다. 그리는 모양이 같은 마크끼리 묶은 것을 모양의 종류(geometry class)라고 합니다. 어떤 설정을 나타낼 수 있는 모양이라면, 그 모양의 종류에 드는 마크에는 모두 그 설정을 쓸 수 있고, 설정은 어느 마크에서나 똑같이 동작합니다. 이것을 [설정 규칙(settable rule)](design-laws.qmd#the-settable-rule)이라고 합니다.
 
@@ -99,7 +99,7 @@ data(gapminder_asia) + line * mean + x(year) + y(life) +
 
 *"gapminder Asia에서: mean으로 도출한 line, x는 year, y는 life, pattern은 dashed, size는 1.5."*
 
-안을 칠하는 마크에 같은 설정을 쓸 때는 면에 쓰는 값을 적습니다. 이렇게 칠한 부분은 흑백으로 복사해도 잘 보입니다.
+안을 칠하는 마크에 같은 설정을 쓸 때는 면에 쓰는 값을 적습니다. 이렇게 칠한 부분은 흑백으로 인쇄해도 잘 보입니다.
 
 ```{r}
 data(gapminder_2007) + bar * mean + x(continent) + y(life) +
@@ -143,7 +143,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 [위 표](#what-you-can-set)의 마지막 일곱 줄에 있는 설정은 저마다 마크의 한 부분을 어떻게 그릴지 정합니다. `caps`는 [`interval`](marks/interval.qmd)과 [`box`](marks/box.qmd)에서 whisker 양 끝을 가로지르는 짧은 선인 cap을 그릴지 정합니다. `center`는 interval의 가운데 점을 그릴지 정합니다. `nudge`는 [`text`](marks/text.qmd)의 레이블(label)을 원래 위치에서 조금 옮겨 적습니다. `arrow`는 [`path`](marks/path.qmd)나 [`edge`](marks/edge.qmd)의 한쪽 끝이나 양쪽 끝에 화살촉(arrowhead)을 그립니다. `reach`는 [`rule`](marks/rule.qmd)이 패널을 어디까지 가로지를지 정합니다. `angle`은 `text` 레이어의 레이블을 몇 도 돌릴지 정합니다([레이블 돌리기](marks/text.qmd#turning-a-label)). `gap`은 [`bar`](marks/bar.qmd), [`box`](marks/box.qmd), [`zone`](marks/zone.qmd)이 놓이는 자리(slot)의 얼마만큼을 비워 둘지 정합니다([막대 옆의 빈 공간](marks/bar.qmd#the-gap-beside-each-bar)). 줄마다, 그 설정이 정하는 부분이 있는 마크의 칸에 ✅가 있습니다. `caps`라면 그 부분은 whisker이고, `arrow`라면 데이터로 정해지는 시작과 끝입니다.
 
-`line`에 `arrow`를 쓸 수 없는 까닭을 보겠습니다. 화살촉은 데이터가 어느 방향으로 이어지는지를 나타냅니다. 그런데 두 연속형(continuous) 열로 그린 `line`에서는 꼭짓점(vertex)을 `x`의 순서대로 정렬하므로, 선의 마지막 점은 데이터의 마지막 행(row)이 아니라 `x`가 가장 큰 점입니다. 그 끝에 화살촉을 그리면 데이터가 끝나는 곳이 아니라 `x`가 가장 큰 곳을 가리키게 됩니다. `path`는 데이터에 행이 든 순서대로 점을 이으므로, 나라마다 마지막 꼭짓점은 그 나라의 마지막 행인 2007년의 점입니다. 아래 그래프에서는 화살촉이 데이터가 끝나는 곳을 가리킵니다.
+`line`에 `arrow`를 쓸 수 없는 이유를 보겠습니다. 화살촉은 데이터가 어느 방향으로 이어지는지를 나타냅니다. 그런데 두 연속형(continuous) 열로 그린 `line`에서는 꼭짓점(vertex)을 `x`의 순서대로 정렬하므로, 선의 마지막 점은 데이터의 마지막 행(row)이 아니라 `x`가 가장 큰 점입니다. 그 끝에 화살촉을 그리면 데이터가 끝나는 곳이 아니라 `x`가 가장 큰 곳을 가리키게 됩니다. `path`는 데이터에 행이 든 순서대로 점을 이으므로, 나라마다 마지막 꼭짓점은 그 나라의 마지막 행인 2007년의 점입니다. 아래 그래프에서는 화살촉이 데이터가 끝나는 곳을 가리킵니다.
 
 ```{r}
 data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
@@ -306,28 +306,28 @@ data(gapminder_asia) + x(year) + y(life) +
 
 ## 서로 다른 두 질문 {#two-questions-not-one}
 
-점(point)에는 `opacity`를 매핑할 수 있습니다. 그런데 선(line)에 같은 연결(binding)을 쓰면 gog는 그 문장을 거부합니다.
+점(point)에는 `size`를 매핑할 수 있습니다. 그런데 상자(box)에 같은 연결(binding)을 쓰면 gog는 그 문장을 거부합니다.
 
-선(line)의 굵기와 불투명도는 행마다 따로 정할 수 없고 레이어 전체에 하나뿐이므로, `line`에서는 열을 `size`나 `opacity`에 매핑할 수 없습니다. 선의 굵기와 불투명도가 왜 레이어마다 하나뿐인지는 [선(line)](marks/line.qmd#stroke-width-and-opacity) 장에서 설명합니다.
+상자는 여러 행을 한꺼번에 모아 그리므로, 선의 굵기와 불투명도가 행마다 따로 있지 않고 레이어 전체에 하나뿐입니다. 그래서 `box`에서는 열을 `size`나 `opacity`에 매핑할 수 없습니다.
 
 ```{r}
 #| error: true
-data(gapminder_asia) + x(year) + y(life) + line + group(country) + opacity(life)
+data(gapminder_2007) + box + x(continent) + y(life) + size(population)
 ```
 
-거부 메시지에는 고치는 방법이 하나 나옵니다. `style(opacity = )`로 모든 선에 쓸 값 하나를 정하는 것입니다.
+거부 메시지에는 고치는 방법이 나옵니다. `style(size = )`로 모든 상자에 쓸 굵기 하나를 정하는 것입니다. 이 행들을 열의 값에 따른 크기로 그릴 수 있는 마크도 함께 나옵니다.
 
-그래도 선(line)에는 굵기와 불투명도가 있습니다. 둘 다 레이어 전체에 값 하나를 정하는 설정입니다.
+그래도 상자에는 선의 굵기와 불투명도가 있습니다. 둘 다 레이어 전체에 값 하나를 정하는 설정입니다.
 
 ```{r}
-data(gapminder_asia) + line + x(year) + y(life) + group(country) +
-  style(size = 4, opacity = 0.5) +
-  title("Set on a line: one width, one opacity")
+data(gapminder_2007) + box + x(continent) + y(life) +
+  style(size = 2.5, opacity = 0.5) +
+  title("Set on a box: one width, one opacity")
 ```
 
-*"gapminder Asia에서: line, x는 year, y는 life, country별로 묶음, size는 4, opacity는 0.5."*
+*"gapminder 2007에서: box, x는 continent, y는 life, size는 2.5, opacity는 0.5."*
 
-설정과 매핑의 차이는 이런 경우에 가장 중요합니다. '여기에 열을 매핑할 수 있는가?'와 '이 마크에 이 속성이 있는가?'는 서로 다른 질문이며, `line`에서는 두 질문의 답이 다릅니다.
+설정과 매핑의 차이는 이런 경우에 가장 중요합니다. '여기에 열을 매핑할 수 있는가?'와 '이 마크에 이 속성이 있는가?'는 서로 다른 질문이며, `box`에서는 두 질문의 답이 다릅니다. 선(line)은 두 질문에 모두 '예'라고 답합니다. 선의 굵기와 불투명도는 설정할 수도 있고, 열에 매핑하면 선을 따라 바뀝니다. [선(line)](marks/line.qmd#stroke-width-and-opacity) 장에서 두 가지를 모두 볼 수 있습니다.
 
 어느 마크에나 두 질문의 답이 있습니다. 다섯 가지 속성은 채널의 이름과 설정의 이름이 같습니다. 마크마다 이 다섯 속성을 매핑할 수 있는지, 설정할 수 있는지는 다음과 같습니다.
 
@@ -370,7 +370,7 @@ cat(paste0("| ", book_text("corner_mark", "Mark"), " | ", paste0("`", props, "`"
     sep = "\n")
 ```
 
-'설정만'이라고 적힌 칸은, 그 마크에 그 속성이 있지만 값은 행마다 하나씩이 아니라 레이어 전체에 하나뿐이라는 뜻입니다. 선(line) 하나에는 굵기가 하나뿐이고, rule 레이어 하나에는 불투명도가 하나뿐입니다. 이런 칸에 열을 연결하면 gog는 그 문장을 거부합니다. 거부 메시지에는 그 까닭과 함께 대신 적을 설정이 나옵니다. 한 종류의 열로만 매핑할 수 있는 속성이면, 칸에 그 열의 종류가 적혀 있습니다. `area`와 `bar`에서는 `color`에 범주형(categorical) 열만 매핑할 수 있으므로, 영역이나 막대마다 색이 하나씩 정해집니다. `line`과 `point`에서는 범주형 열과 연속형 열을 모두 매핑할 수 있습니다. `opacity`나 `size`에 열을 매핑할 수 있는 마크에서는 언제나 연속형 열만 매핑할 수 있습니다.
+'설정만'이라고 적힌 칸은, 그 마크에 그 속성이 있지만 값은 행마다 하나씩이 아니라 레이어 전체에 하나뿐이라는 뜻입니다. 상자(box) 하나에는 선의 굵기와 불투명도가 하나씩뿐입니다. 이런 칸에 열을 연결하면 gog는 그 문장을 거부합니다. 거부 메시지에는 그 이유와 함께 대신 적을 설정이 나옵니다. 한 종류의 열로만 매핑할 수 있는 속성이면, 칸에 그 열의 종류가 적혀 있습니다. `area`와 `bar`에서는 `color`에 범주형(categorical) 열만 매핑할 수 있으므로, 영역이나 막대마다 색이 하나씩 정해집니다. `line`과 `point`에서는 범주형 열과 연속형 열을 모두 매핑할 수 있습니다. `opacity`나 `size`에 열을 매핑할 수 있는 마크에서는 언제나 연속형 열만 매핑할 수 있습니다.
 
 위 표에는 어휘(kernel)에 있는 채널 11개 가운데 5개만 나옵니다. 나머지 6개인 `x`, `y`, `z`, `group`, `label`, `play`는 매핑으로만 쓰며, 설정을 모은 표에도 나오지 않습니다. 위치와 무리, 레이블, 애니메이션의 단계는 데이터로 정해지며, 데이터가 없으면 아예 있을 수 없으므로 설정할 것이 없습니다. 반대로 설정 아홉 가지는 설정으로만 쓰며, [조합표](combinations.qmd)에는 나오지 않습니다. `border_color`, `border_size`, `caps`, `center`, `nudge`, `angle`, `arrow`, `reach`, `gap`은 열을 읽지 않습니다.
 
@@ -647,7 +647,7 @@ data(gapminder_2007) + point + x(gdp, tick_count = 3) + y(life) |
 
 *"gapminder 2007에서: point, x는 gdp, 눈금은 3개, y는 life, continent별로 나눈 패널을 옆으로 나란히."*
 
-종이에 인쇄하면 사정이 다릅니다. 옅은 회색은 아주 작은 검은 점을 많이 찍어서 인쇄하는데, 이 점이 작은 글씨 바로 아래에 찍힙니다. 이 점 때문에 띠에 적힌 이름을 읽기 어려워지고, 복사하면 더 읽기 어렵습니다. 화면에서는 잘 보이던 것도 종이에서는 잘 보이지 않을 수 있습니다. 칠한 부분에 `pattern`을 쓸 수 있는 것도 이 때문입니다.
+종이에 인쇄하면 사정이 다릅니다. 옅은 회색은 아주 작은 검은 점을 많이 찍어서 인쇄하는데, 이 점이 작은 글씨 바로 아래에 찍힙니다. 이 점 때문에 띠에 적힌 이름을 읽기 어려워집니다. 화면에서는 잘 보이던 것도 종이에서는 잘 보이지 않을 수 있습니다. 칠한 부분에 `pattern`을 쓸 수 있는 것도 이 때문입니다.
 
 그래서 `theme("bw")`는 띠도 흰색으로 바꿉니다. 패널의 네 변에 모두 선이 있으면 패널끼리 이미 구분되므로, 띠에 색을 넣을 필요가 없습니다.
 

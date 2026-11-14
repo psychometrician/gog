@@ -611,7 +611,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 
 막대의 높이가 이미 평균을 나타내므로, `style(center = FALSE)`로 오차 막대의 가운데 점을 뺍니다. 위 그래프에서 검은색 오차 막대는 두 색의 막대 어디에서나, 평균보다 아래쪽에서도 위쪽에서도 잘 보입니다.
 
-막대(bar)에는 통계값을 계산하는 변환이나 `dodge`, `stack` 가운데 하나를 함께 쓸 때만 `group`을 쓸 수 있습니다. `group(era)`를 쓰면 `mean` 같은 변환은 자리 전체에서 값 하나를 계산하지 않고, 자리 안의 시대마다 값을 하나씩 계산합니다. `dodge`는 시대마다 막대를 옆으로 나란히 놓고, [`stack`](../transforms.qmd#stack-piled-up-not-side-by-side)은 위로 쌓습니다(아래 [쌓은 막대(stacked bar)](#stacked-bars-piled-up)에서 다룹니다). 이 세 가지 가운데 어느 것도 쓰지 않으면 gog는 `group`을 쓴 문장을 거부합니다([거부하는 문장](#what-it-refuses)). 아래 네 그래프를 보면 그 까닭을 알 수 있습니다. 네 그래프는 같은 데이터를 같은 축에 그리고, 쓴 변환이 서로 다릅니다. 왼쪽 위 그래프에는 변환이 없고 `group(era)`도 쓰지 않았습니다. 여기에 쓰면 gog가 거부하기 때문입니다.
+막대(bar)에는 통계값을 계산하는 변환이나 `dodge`, `stack` 가운데 하나를 함께 쓸 때만 `group`을 쓸 수 있습니다. `group(era)`를 쓰면 `mean` 같은 변환은 자리 전체에서 값 하나를 계산하지 않고, 자리 안의 시대마다 값을 하나씩 계산합니다. `dodge`는 시대마다 막대를 옆으로 나란히 놓고, [`stack`](../transforms.qmd#stack-piled-up-not-side-by-side)은 위로 쌓습니다(아래 [쌓은 막대(stacked bar)](#stacked-bars-piled-up)에서 다룹니다). 이 세 가지 가운데 어느 것도 쓰지 않으면 gog는 `group`을 쓴 문장을 거부합니다([거부하는 문장](#what-it-refuses)). 아래 네 그래프를 보면 그 이유를 알 수 있습니다. 네 그래프는 같은 데이터를 같은 축에 그리고, 쓴 변환이 서로 다릅니다. 왼쪽 위 그래프에는 변환이 없고 `group(era)`도 쓰지 않았습니다. 여기에 쓰면 gog가 거부하기 때문입니다.
 
 ```{r}
 ((data(gm_eras) + bar + x(continent) + y(life) + title("bar: one bar per row")) |

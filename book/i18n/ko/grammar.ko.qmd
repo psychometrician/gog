@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: grammar.qmd, commit: fedcfcc9}
+gog-translation: {lang: ko, source: grammar.qmd, commit: 781492e2}
 ---
 
 # 문법
@@ -130,10 +130,10 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 | `y` | 세로 위치. 연속형 열과 범주형 열을 모두 쓸 수 있습니다 | 축 |
 | `z` | 깊이를 나타내는 세 번째 위치. 이 채널을 쓰면 그래프가 3차원이 됩니다. `point`, `bar`, `interval`, `box`, `text`, `path`, `surface`에서 그립니다 | 축 |
 | `color` | 면이나 선의 색. 연속형 열과 범주형 열을 모두 쓸 수 있습니다 | 범례 |
-| `size` | `point`에서는 반지름, `text`에서는 글자 크기, `edge`, `rule`, `bounds`로 그린 `interval`에서는 선 굵기 | 범례 |
+| `size` | `point`에서는 반지름, `text`에서는 글자 크기, `edge`, `rule`, `bounds`로 그린 `interval`에서는 선 굵기, `line`, `step`, `path`에서는 선을 따라 바뀌는 굵기 | 범례 |
 | `shape` | 기호 일곱 가지(원, 사각형, 삼각형, 마름모, 십자, 별, Y 모양인 wye) 가운데 하나. `point`에서 씁니다 | 범례 |
 | `pattern` | 선이나 면에 넣는 pattern으로, 선에 쓰는 값과 면에 쓰는 값이 따로 있습니다. `point`, `text`, `surface`를 뺀 모든 마크에서 씁니다 | 범례 |
-| `opacity` | 마크마다 얼마나 불투명한지. `point`, `bar`, `text`, `edge`, `rule`, `surface`, 그리고 `bounds`로 그린 `interval`에서 씁니다 | 범례 |
+| `opacity` | 마크마다 얼마나 불투명한지. `point`, `bar`, `text`, `edge`, `rule`, `surface`, `bounds`로 그린 `interval`에서 쓰고, `line`, `step`, `path`에서는 선을 따라 바뀝니다 | 범례 |
 | `group` | 범주마다 마크를 하나씩 나누되, 범주를 눈에 보이게 나타내지는 않습니다. `line`, `area`, `step`, `interval`, `box`, `ribbon`, `path`, `zone`, `surface`에서 쓰고, `point`, `bar`, `text`에서는 그 레이어에 통계 변환이나 `dodge`가 있을 때 쓰며, `bar`에서는 `stack`이 있을 때도 씁니다 | 없음 |
 | `label` | `text` 마크가 쓰는 글자의 내용 | 없음 |
 | `play` | 그래프를 여러 프레임으로 나누어 차례로 재생합니다. 연속형 열과 범주형 열을 모두 쓸 수 있습니다 | 띠 |
@@ -148,7 +148,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 
 `play`는 네 번째 무리이며, 패싯과 마찬가지로 음절의 세 칸 어디에도 들어가지 않습니다. 둘 다 그림 하나의 모습을 바꾸지 않기 때문입니다. 패싯은 그래프를 여러 패널로 나누고, `play`는 그래프를 여러 프레임으로 나누어 차례로 재생합니다. 이 채널에는 지금 화면에 나온 프레임의 이름을 적은 **띠**(strip)가 가이드로 붙습니다. 자세한 내용은 [play](play.qmd) 장에서 설명합니다.
 
-모든 채널을 모든 마크에 쓸 수 있는 것은 아닙니다. 예를 들어 `line`은 선 하나를 한 획으로 그리므로, 행마다 `size`나 `opacity`를 다르게 줄 수 없습니다. gog에는 마크와 채널의 짝마다 함께 쓸 수 있는지를 정한 이런 규칙이 있습니다. 규칙은 [설계 법칙](design-laws.qmd) 장에서 설명하고, 마크와 채널의 짝을 모두 모은 표는 [조합표](combinations.qmd)에 있습니다.
+모든 채널을 모든 마크에 쓸 수 있는 것은 아닙니다. 예를 들어 `area`는 영역 하나를 한 번에 칠하므로, 행마다 `opacity`를 다르게 줄 수 없습니다. gog에는 마크와 채널의 짝마다 함께 쓸 수 있는지를 정한 이런 규칙이 있습니다. 규칙은 [설계 법칙](design-laws.qmd) 장에서 설명하고, 마크와 채널의 짝을 모두 모은 표는 [조합표](combinations.qmd)에 있습니다.
 
 ## 변환: 데이터에 없는 값 {#transforms-values-the-data-does-not-hold}
 
@@ -324,7 +324,7 @@ continent."*
 
 ## 척도: 값이 축의 어디에 놓일지 정하기 {#scales-how-a-number-becomes-a-position}
 
-`gapminder_2007`의 소득(gdp)은 300달러가 안 되는 나라부터 50,000달러 가까운 나라까지 퍼져 있습니다. 그래서 선형 축에서는 대부분의 나라가 왼쪽 끝에 몰리는데, 로그 척도를 쓰면 고르게 펼쳐집니다. 척도는 따로 떨어진 단어로 쓰지 않고, 열을 지정한 채널의 괄호 안에 함께 적습니다. 이렇게 열이 들어간 채널을 **연결**(binding)이라고 합니다. 같은 일을 매핑이라고도 부르는데, 그 까닭은 [첫 그래프](first-plot.qmd#the-shape-of-every-sentence) 장에서 설명했습니다. 척도는 채널 하나에만 해당하고 그 채널이 없으면 아무 뜻도 없기 때문에, 채널 안에 적는 것입니다.
+`gapminder_2007`의 소득(gdp)은 300달러가 안 되는 나라부터 50,000달러 가까운 나라까지 퍼져 있습니다. 그래서 선형 축에서는 대부분의 나라가 왼쪽 끝에 몰리는데, 로그 척도를 쓰면 고르게 펼쳐집니다. 척도는 따로 떨어진 단어로 쓰지 않고, 열을 지정한 채널의 괄호 안에 함께 적습니다. 이렇게 열이 들어간 채널을 **연결**(binding)이라고 합니다. 같은 일을 매핑이라고도 부르는데, 그 이유는 [첫 그래프](first-plot.qmd#the-shape-of-every-sentence) 장에서 설명했습니다. 척도는 채널 하나에만 해당하고 그 채널이 없으면 아무 뜻도 없기 때문에, 채널 안에 적는 것입니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +

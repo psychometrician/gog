@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/path.qmd, commit: 9ee00661}
+gog-translation: {lang: ko, source: marks/path.qmd, commit: 781492e2}
 ---
 
 # 행의 순서대로 잇는 선(path)
@@ -64,9 +64,35 @@ data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
 
 점은 5년 간격으로 찍혀 있으므로, 점 사이의 거리를 보면 나라가 얼마나 빨리 변했는지 알 수 있습니다. Japan의 점은 소득이 가장 빨리 늘어난 1960년대부터 서로 멀리 떨어져 있고, China의 점은 소득이 거의 늘지 않은 아래쪽에서 촘촘하게 모여 있습니다.
 
+## 경로를 따라 바뀌는 굵기와 불투명도 {#width-and-opacity-along-the-route}
+
+경로의 굵기로 셋째 측정값을 나타낼 수 있습니다. 샤를 조제프 미나르(Charles Joseph Minard)는 1812년 러시아에 들어간 나폴레옹의 군대를 하나의 경로로 그렸는데, 경로의 굵기는 그 군대에 남은 병사의 수입니다. Wilkinson은 이 그래프를 데이터에서 다시 그렸고, 그때도 굵기가 있는 경로로 그렸습니다 [@wilkinson2005]. `population`을 `size`에 매핑하면 나라마다 인구가 늘수록 경로가 굵어집니다.
+
+```{r}
+data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
+  size(population) + x_label("GDP per person") + y_label("Life expectancy") +
+  title("Each route, wider as the population grows")
+```
+
+*"gapminder Asia에서: path, x는 gdp, y는 life, color는 country별, size는 population별."*
+
+China와 India의 경로가 가장 굵고, 두 경로는 위로 올라갈수록 더 굵어집니다. 나머지 세 나라는 인구가 훨씬 적으므로 경로가 가늘게 남습니다. 경로를 이루는 곧은 조각은 5년 간격의 두 행을 잇고, 그 두 행의 굵기의 중간으로 그려집니다. 그래서 굵기가 조각에서 조각으로 바뀝니다.
+
+불투명도로는 시간 자체를 보여 줄 수 있습니다. `year`를 `opacity`에 매핑하면 경로가 1952년에서는 흐리게 시작하고 2007년에서는 진하게 끝나므로, 화살촉 없이도 경로가 어느 쪽으로 가는지 보입니다.
+
+```{r}
+data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
+  opacity(year) + x_label("GDP per person") + y_label("Life expectancy") +
+  title("Each route, faint at its start and dark at its end")
+```
+
+*"gapminder Asia에서: path, x는 gdp, y는 life, color는 country별, opacity는 year별."*
+
+모든 경로는 그 나라가 1952년에 있던 왼쪽에서 흐리고, 2007년에 있던 곳에서 진합니다.
+
 ## `line`으로 그리면 {#what-line-draws-instead}
 
-행을 선으로 이을 때 흔히 쓰는 마크는 `line`이므로, 아마 이 마크부터 쓰게 될 것입니다. 그러니 같은 데이터를 `line`으로 그려 비교해 보겠습니다. 문장(sentence)에서 단어 하나만 바꾸었는데, 다섯 경로 가운데 둘의 모양이 눈에 띄게 달라집니다.
+행을 선으로 이을 때 흔히 쓰는 마크는 `line`이므로, 아마 이 마크부터 쓰게 될 것입니다. 그러니 [connected scatter plot](#the-connected-scatterplot)의 첫 그래프와 비교해 보겠습니다. 그 문장(sentence)에서 `path`를 `line`으로 단어 하나만 바꾸었는데, 다섯 경로 가운데 둘의 모양이 눈에 띄게 달라집니다.
 
 ```{r}
 data(gapminder_asia) + line + x(gdp) + y(life) + color(country) +
@@ -388,7 +414,7 @@ data(thermals) + line + x(east) + y(north) + z(altitude)
 
 두 경로가 엇갈리는 곳에서는 여러분에게 더 가까운 경로가 다른 경로를 가립니다. 어떤 곳에서는 Alpha의 경로가 앞에 있고, 다른 곳에서는 Bravo의 경로가 앞에 있습니다. gog는 두 경로의 짧은 선분을 가장 먼 것부터 가장 가까운 것까지 차례로 그리므로, 정육면체를 어느 각도로 돌려도 앞뒤가 바르게 그려집니다. 이렇게 그리는 순서를 **깊이 정렬**(depth sort)이라고 합니다.
 
-평면에 그린 선(line)에서처럼, 경로를 따라 `color`가 바뀔 수 있습니다. 색은 선 전체가 아니라 선 위의 한 곳 한 곳에 정해지기 때문입니다. 고도(altitude)를 `z`뿐 아니라 `color`에도 연결해 보겠습니다. 그러면 글라이더가 올라간다는 사실이 경로가 놓인 위치와 경로의 색으로 두 번 나타납니다.
+평평한 페이지에서처럼, 경로를 따라 `color`가 바뀔 수 있으며 선분마다 색이 하나씩 칠해집니다. 고도(altitude)를 `z`뿐 아니라 `color`에도 연결해 보겠습니다. 그러면 글라이더가 올라간다는 사실이 경로가 놓인 위치와 경로의 색으로 두 번 나타납니다.
 
 ```{r}
 data(thermals) + path + x(east) + y(north) + z(altitude) +
@@ -411,6 +437,28 @@ data(thermals) + path + x(east) + y(north) + z(altitude) +
 *"thermals에서: path, x는 east, y는 north, z는 altitude, color는 altitude별, viridis 팔레트로."*
 
 이 선분은 Alpha가 다 올라간 꼭대기에서 Bravo가 올라가기 시작하는 곳까지 정육면체를 가로질러 내려갑니다. `color`로는 경로를 따라 바뀌는 값을 나타내고, `group`으로는 각 행이 어느 경로에 속하는지 정합니다. 하는 일이 서로 다르므로, 기본 단위도 두 개가 필요합니다.
+
+굵기와 불투명도도 평평한 페이지에서처럼 정육면체 속 경로를 따라 바뀝니다. 다음 그래프에서는 글라이더가 올라갈수록 경로가 굵어집니다.
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude) +
+  group(glider) + size(altitude) + space(turn = -25, tilt = 20) +
+  title("Altitude, said as width")
+```
+
+*"thermals에서: path, x는 east, y는 north, z는 altitude, glider별로 묶음, size는 altitude별."*
+
+다음 그래프에서는 경로가 글라이더가 출발한 곳에서 흐리고 멈춘 곳에서 진하므로, 글라이더가 어느 쪽으로 날았는지 보입니다.
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude) +
+  group(glider) + opacity(second) + space(turn = -25, tilt = 20) +
+  title("Each route, faint at its start")
+```
+
+*"thermals에서: path, x는 east, y는 north, z는 altitude, glider별로 묶음, opacity는 second별."*
+
+두 글라이더 모두 내내 올라갔으므로, 두 경로 모두 정육면체의 아래쪽에서 흐리고 위쪽에서 진합니다.
 
 정육면체 속 경로도 평평한 페이지에서처럼 점선(dash)으로 그릴 수 있습니다.
 
@@ -471,7 +519,7 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 
-선만 그어서는 경로가 어느 쪽으로 가는지 보이지 않습니다. `arrow`를 쓰면 방향을 보여 주는 화살촉이 그려집니다. 화살촉은 행마다 따로 정하는 것이 아니라 경로 전체에 하나이므로, `arrow`는 열을 매핑하지 않고 `style()` 안에 설정합니다. path에서는 굵기를 정하는 `size`와 불투명도를 정하는 `opacity`도 매핑하지 않고 설정합니다. path에는 둘 다 레이어 전체에 하나씩만 쓸 수 있기 때문입니다. 마크마다 쓸 수 있는 설정이 다릅니다. 설정이 열을 매핑하는 것과 어떻게 다른지는 [설정과 매핑](../style.qmd) 장에서 설명합니다. 아래는 path에 쓸 수 있는 설정과, 설정마다 쓸 수 있는 값입니다.
+선만 그어서는 경로가 어느 쪽으로 가는지 보이지 않습니다. `arrow`를 쓰면 방향을 보여 주는 화살촉이 그려집니다. 화살촉은 행마다 따로 정하는 것이 아니라 경로 전체에 하나이므로, `arrow`는 열을 매핑하지 않고 `style()` 안에 설정합니다. path의 `size`(굵기)와 `opacity`도 `style()`에서 레이어 전체에 하나씩 설정할 수 있고, 연속형 열에 매핑할 수도 있습니다. 매핑한 예는 [경로를 따라 바뀌는 굵기와 불투명도](#width-and-opacity-along-the-route)에서 볼 수 있습니다. 마크마다 쓸 수 있는 설정이 다릅니다. 설정이 열을 매핑하는 것과 어떻게 다른지는 [설정과 매핑](../style.qmd) 장에서 설명합니다. 아래는 path에 쓸 수 있는 설정과, 설정마다 쓸 수 있는 값입니다.
 
 ```{r}
 #| echo: false
@@ -500,30 +548,14 @@ data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
 
 ## 거부하는 문장 {#what-it-refuses}
 
-소득이 늘수록 경로가 굵어지게 해서, 선의 굵기로 셋째 측정값을 나타내고 싶을 수도 있습니다. `color`를 매핑하면 선분마다 색이 하나씩 칠해져 path를 따라 색이 바뀝니다. 굵기도 같은 방식으로 경로를 따라 바꿀 수 있을 것입니다. 하지만 gog는 그렇게 그리지 않습니다. path에는 굵기와 불투명도를 행마다 따로 정할 수 없고, 레이어 전체에 하나씩만 쓸 수 있습니다. 이것이 첫째 거부입니다. `gdp`를 `size`에 매핑하면 gog는 문장을 거부합니다.
-
-```{r}
-#| error: true
-data(gapminder_asia) + path + x(gdp) + y(life) + size(gdp)
-```
-
-같은 열을 `opacity`에 매핑해도 같은 이유로 gog는 문장을 거부합니다.
-
-```{r}
-#| error: true
-data(gapminder_asia) + path + x(gdp) + y(life) + opacity(gdp)
-```
-
-둘 가운데 하나를 매핑하지 않고 설정하면 모든 선분이 같은 굵기나 같은 불투명도로 그려지며, 이것이 [설정과 매핑](../style.qmd) 장에서 설명한 차이입니다.
-
-둘째로 거부하는 문장은 요약 변환을 쓴 문장입니다. path는 행을 놓인 순서대로 그리는데, 요약 변환은 그 행을 새 행으로 바꿉니다. 이는 [쓸 수 있는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 설명했습니다.
+path를 그리는 문장 가운데 gog가 거부하는 문장은 세 가지입니다. 요약 변환을 쓴 문장, `density`에 `bandwidth`를 쓴 문장, 그리고 시리즈를 나눈 결과 모든 시리즈에 행이 하나씩만 남는 문장입니다. 첫째로 거부하는 문장은 요약 변환을 쓴 문장입니다. path는 행을 놓인 순서대로 그리는데, 요약 변환은 그 행을 새 행으로 바꿉니다. 이는 [쓸 수 있는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 설명했습니다.
 
 ```{r}
 #| error: true
 data(gapminder_asia) + path * mean + x(country) + y(life)
 ```
 
-셋째는 `density(bandwidth = )`입니다. 대역폭은 한 열의 단위로 잰 폭인데, 등고선의 두 열은 대개 단위가 다르므로 숫자 하나로 두 열의 폭을 함께 정할 수 없습니다.
+둘째는 `density(bandwidth = )`입니다. 대역폭은 한 열의 단위로 잰 폭인데, 등고선의 두 열은 대개 단위가 다르므로 숫자 하나로 두 열의 폭을 함께 정할 수 없습니다.
 
 ```{r}
 #| error: true

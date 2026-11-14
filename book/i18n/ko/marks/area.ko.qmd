@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/area.qmd, commit: 451e08e}
+gog-translation: {lang: ko, source: marks/area.qmd, commit: 781492e2}
 ---
 
 # 영역(area)
@@ -148,7 +148,7 @@ data(gapminder_asia) + area + x(year) + y(life) + color(country) +
 
 *"gapminder Asia에서: area, x는 year, y는 life, color는 country별, opacity는 0.45."*
 
-`line`도 `opacity`는 설정으로만 씁니다([선의 굵기와 불투명도](line.qmd#stroke-width-and-opacity)).
+`line`은 `opacity`를 두 가지 방법으로 씁니다. 레이어 전체에 하나를 설정할 수도 있고, 열에 매핑하면 선을 따라 바뀝니다([선의 굵기와 불투명도](line.qmd#stroke-width-and-opacity)). area는 영역 하나를 한 번에 칠하므로, 레이어 전체에 불투명도 하나만 씁니다.
 
 `area`에서는 `size`를 매핑할 수도 설정할 수도 없으며, 어느 쪽이든 gog가 문장을 거부합니다. 선에는 굵기가 있으므로 `line`에서는 굵기를 설정할 수 있습니다. 하지만 영역(area)이 차지하는 범위는 x, y, 기준선으로 정해지므로, 따로 정할 크기가 없습니다. 두 마크 모두 `style(color = )`와 `style(opacity = )`는 쓸 수 있습니다. `size`를 쓴 문장을 gog가 어떻게 거부하는지도 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
 
@@ -441,7 +441,7 @@ mark_transforms("area")
 mark_options("area")
 ```
 
-영역(area)의 설정 목록은 이 책에서 가장 짧으며, `ribbon`도 같은 목록을 씁니다. `line`에는 `size`가 하나 더 있고, `bar`에는 `border_color`, `border_size`, `gap`의 세 설정이 더 있습니다. 영역에 이 설정들이 없는 데는 저마다 까닭이 있습니다. `size`가 없는 까닭은 [영역 하나를 한 가지로 칠하기](#one-region-one-fill)에서, 테두리가 없는 까닭은 [위쪽 경계선 그리기](#giving-an-area-an-edge)에서 설명합니다. `gap`은 막대(bar)가 차지하는 자리에 대한 비율인데, 영역은 자리를 차지하지 않습니다. 이 장에서 아직 보여 주지 않은 설정은 칠한 부분에 쓰는 `pattern` 하나뿐입니다. 아래 그래프에서는 칠한 부분에 빗금(hatch)을 치고, 경계선은 앞에서처럼 `line`을 겹쳐 그립니다.
+영역(area)의 설정 목록은 이 책에서 가장 짧으며, `ribbon`도 같은 목록을 씁니다. `line`에는 `size`가 하나 더 있고, `bar`에는 `border_color`, `border_size`, `gap`의 세 설정이 더 있습니다. 영역에 이 설정들이 없는 데는 저마다 이유가 있습니다. `size`가 없는 이유는 [영역 하나를 한 가지로 칠하기](#one-region-one-fill)에서, 테두리가 없는 이유는 [위쪽 경계선 그리기](#giving-an-area-an-edge)에서 설명합니다. `gap`은 막대(bar)가 차지하는 자리에 대한 비율인데, 영역은 자리를 차지하지 않습니다. 이 장에서 아직 보여 주지 않은 설정은 칠한 부분에 쓰는 `pattern` 하나뿐입니다. 아래 그래프에서는 칠한 부분에 빗금(hatch)을 치고, 경계선은 앞에서처럼 `line`을 겹쳐 그립니다.
 
 ```{r}
 data(actuals) + x(year) + y(sales) +
