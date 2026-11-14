@@ -146,8 +146,15 @@ bump() {
   # and 0.5.1's first bump left them behind. They move below with the rest. The
   # version anywhere else in the book is a sentence this cannot read the meaning
   # of, so it stops before changing anything and names the lines.
-  local stray
-  stray="$(grep -rnwF --include='*.qmd' "$now" book | grep -v '^book/index.qmd:' || true)"
+  #
+  # **The match is bounded by digits, not by words.** `grep -w` counts Hangul as
+  # letters, so the Korean preface's "번호는 0.6.2이고", the version followed by a
+  # particle, was never a whole-word match: at 0.6.3 this check named the two
+  # mentions with a space after them and missed the third, which was published.
+  # Anything that is not a digit (or a dot, before) ends a version here.
+  local stray pat
+  pat="(^|[^0-9.])${now//./\\.}([^0-9]|\$)"
+  stray="$(grep -rnE --include='*.qmd' "$pat" book | grep -v '^book/index.qmd:' || true)"
   [ -z "$stray" ] || die "the book states $now outside book/index.qmd; move these by hand, then bump:
 $stray"
 

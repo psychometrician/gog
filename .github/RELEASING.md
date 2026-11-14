@@ -493,7 +493,12 @@ do them by hand.
    beside JavaScript's. Since 0.5.1 the bump also moves the version that
    `book/index.qmd` states in three sentences; two releases moved those by hand,
    and a third did not move them. It refuses if any other chapter states the old
-   version. Then regenerate the three files that carry the number without being checked,
+   version, the Korean edition's chapters included. Those are moved by hand, so
+   after moving them, grep `book/` for the old version and expect nothing. Until
+   0.6.3 that check matched whole words, and Hangul counts as letters, so the
+   Korean preface's "0.6.2이고" (the number followed by a particle) never matched.
+   The 0.6.3 book was published with it. The check is now bounded by digits.
+   Then regenerate the three files that carry the number without being checked,
    in the *same* commit, because the push is what r-universe builds from and there is
    no later chance to correct the tarball it compiles:
 
@@ -541,8 +546,43 @@ do them by hand.
    gh workflow run js-packages.yml   --ref main
    ```
 
+   **Then read what they did, the same day.** The bump dispatches both, and at
+   0.6.3 both went red within seconds of the bump: GitHub had retired the
+   `macos-14` runner image on 2026-11-02. A job that names a retired image fails
+   before it starts, with *"The configuration 'macos-14-arm64-us-default' is not
+   supported"*. Nobody read those runs until `--ci` failed the same way that
+   afternoon. A runner image is a dependency that changes with no commit here. When
+   one is retired, move every job that names it to the next pinned image, in all
+   three workflows that build engines (`python-wheels.yml`, `js-packages.yml`,
+   `julia-artifacts.yml`), and run `--ci` once before any tag. The Intel builds
+   cross-compile from the Apple Silicon runner with their own deployment target,
+   so moving the image does not move any package's minimum macOS.
+
+   **A moved image also moves the caches.** The R library that
+   `setup-r-dependencies` caches is keyed by the runner's OS and R's version. The
+   parity job had never listed `DBI` and `RSQLite`, which `data.qmd` needs to
+   build its database. Until 0.6.3 it had both only from a cached library. When
+   `ubuntu-latest` moved to 26.04, the fresh library lacked them, and the job
+   stopped at that chapter. A job's package list names everything its own steps
+   run; a cache is not a dependency.
+
 6. Commit and push. `tests.yml` and `book.yml` run; nothing is published to an index.
-7. Tag what you want to release, and only that:
+7. Tag what you want to release, and only that.
+
+   `.github/release --tag` reads the typed tag from standard input, so a shell
+   with no keyboard reads nothing there and stops with "not confirmed", having
+   pushed nothing. A command run from an editor's or an assistant's prompt is
+   such a shell. Give the tag on the same line: `echo py-v<version> |
+   .github/release --tag py`.
+
+   **A job cancelled with "The job was not acquired by Runner of type hosted even
+   after multiple attempts" is GitHub's capacity, not a fault here.** At 0.6.3 the
+   Intel macOS wheel waited fifteen minutes and was cancelled this way, while the
+   Apple Silicon wheel had built on the same image. Nothing was published, because
+   the publishing jobs need every wheel. `gh run rerun <run> --failed` reruns that
+   job and the ones that depend on it. The tag stands, and the wheels already built
+   are kept.
+
    - `git tag py-v0.0.2 && git push origin py-v0.0.2` → PyPI. TestPyPI runs first and
      is not gated; then approve the `pypi` environment.
    - `git tag js-v0.0.2 && git push origin js-v0.0.2` → npm. Approve the `npm`
@@ -576,6 +616,15 @@ do them by hand.
      root, and without it the bot looks for a `Project.toml` beside the README
      and fails. Until 0.4.0 the script posted the comment bare, and every breaking
      release was registered by hand.
+
+     **Run every example in the notes in Julia before posting them**, because the
+     comment cannot be edited into the registry afterward. Nine names are also
+     functions in Base (`count`, `sum`, `min`, `max`, `range`, `size`, `step`,
+     `stack`, `map`). Notes that use any of them carry the README's whole import
+     line for the nine, never a subset: at 0.6.3 a draft imported `size` and
+     `stack`, and `sum` failed as ambiguous. `gog_table()` reads the published
+     book, so a table new in this release returns 404 until `main` is pushed and
+     the book has published. Test such examples from `book/data/*.csv`.
    - R needs the branch pushed and the sync asked for, which is two commands and
      not nothing: `git push origin main:release`, then
      `curl -s -X PATCH https://psychometrician.r-universe.dev/api/sync`. This line
