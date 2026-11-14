@@ -5430,12 +5430,12 @@ test("a count turned into a share is named, not called a misspelling", () => {
 });
 
 test("a channel written before the marks gets the layer's direction", () => {
-  // A line takes one opacity for the whole layer, set with `style()` after it,
+  // A box takes one opacity for the whole layer, set with `style()` after it,
   // whether the mapping is written before the mark or after it. The same block
   // runs in all four.
   const d = { g: ["a", "b"], v: [1, 2] };
-  refuses(() => render_svg(plot(data(d, { name: "t" }), x(col.g), y(col.v), opacity(col.v), line)),
-    /`line` takes one opacity for the whole layer[\s\S]*after `line`/);
+  refuses(() => render_svg(plot(data(d, { name: "t" }), x(col.g), y(col.v), opacity(col.v), box)),
+    /`box` takes one opacity for the whole layer[\s\S]*after `box`/);
 });
 
 test("an argument refused on a channel gives that channel's reason", () => {
@@ -5778,6 +5778,20 @@ test("a stroke drawn one per row takes its width and its opacity from the row", 
   for (const w of ["1", "3.5", "6"]) assert.ok(widths.has(w), [...widths].join(" "));
   const faded = render_svg(plot(data(spans), layer(interval, bounds(col.lo, col.hi)), x(col.g), opacity(col.w)));
   assert.ok(faded.includes('stroke-opacity="0.150"') && faded.includes('stroke-opacity="0.950"'));
+});
+
+test("a line, a step and a path take a width and an opacity that change along them", () => {
+  // They join many rows into one stroke, and a mapped width or opacity changes
+  // along it, each piece at the mean of the two rows it joins: over three rows the
+  // two pieces take a quarter and three quarters of the scale. The same block
+  // runs in all four.
+  const three = { t: [1, 2, 3], v: [1, 2, 3], w: [1, 2, 3] };
+  for (const m of [line, step, path]) {
+    const faded = render_svg(plot(data(three), m, x(col.t), y(col.v), opacity(col.w)));
+    assert.ok(faded.includes('fill-opacity="0.350"') && faded.includes('fill-opacity="0.750"'));
+  }
+  const sized = render_svg(plot(data(three), line, x(col.t), y(col.v), size(col.w)));
+  assert.equal(sized.split('fill-opacity="1.000" stroke="none"').length - 1, 2);
 });
 
 // A computed whisker holds a low and a high of its measure, so a width or an

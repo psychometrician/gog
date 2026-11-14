@@ -4,6 +4,59 @@ All four packages share one version number and are released together: `gog` on
 CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 `grammar-of-graphics` on npm. A version means the same grammar in every one.
 
+## 0.6.4 (unreleased)
+
+### Added
+
+- **`size` and `opacity` map a column on `line`, `step` and `path`, and change
+  along the stroke.** These marks join many rows into one stroke. gog draws each
+  straight piece of the stroke on its own, halfway in width and opacity between
+  the two rows it joins, as it already did for a color. On a `step`, each flat
+  part takes its own row's value, and each jump is between the two. `line + x(year) + y(life) + group(country) +
+  size(gdp)` draws each country's line wider where it was richer, and
+  `path + x(gdp) + y(life) + color(country) + opacity(year)` draws each route
+  faint at its start and dark at its end. A mapped width runs from 1 to 6
+  pixels, as on `edge`, `interval` and `rule`, and the legend draws a short line
+  at each width and opacity. It works flat, in `polar()`, on a globe, and for a
+  `path` in the cube. A category still splits the rows into one stroke for each
+  group. A width or an opacity from a column that a summary replaced, such as
+  `line * mean + size(population)`, is refused, as on `point * mean`. A plot-wide
+  `size()` or `opacity()` written before the marks now reaches a line too.
+- **An arrowhead takes the width and the opacity of the row it points at.** On a
+  `path` whose width changes, the stroke stops at the base of the head, so the
+  two meet instead of one covering the other.
+
+### Changed
+
+- **One legend key decodes every layer that shares its column.** When layers of
+  different marks map one column to `size` or `opacity`, such as a line and a
+  point both sized by `population`, each key row draws every layer's key on top
+  of each other: a short line at that width with a dot of that radius on it.
+  The key used to draw only the first layer's, so the other layer's sizes went
+  undecoded.
+- **A legend over a column of whole numbers names a whole number in the middle.**
+  A continuous key shows the column's smallest value, its middle and its
+  largest. Over years from 1952 to 2007 the middle read 1979.5, a year no row
+  can hold; it now reads 1980, drawn at 1980's own place on the scale. The same
+  holds for counts and every other column of whole numbers, on `size`,
+  `opacity` and `color`.
+
+### Fixed
+
+- **A line colored by a column, under `style(opacity = )`, no longer shows a
+  darker dot at each vertex.** The pieces of each color overlapped where they met,
+  and the overlap was painted twice. Each line is now faded once, as a line of one
+  color is. A `path` in the cube under a set opacity had the same dots at every
+  vertex; its pieces now meet without overlapping.
+- **`style(size = 0)` on a stroke names the stroke's own default width.** Every
+  mark but `line` was told "the point radius, default 4.5"; a `step`, an
+  `interval`, a `rule` and an `edge` are now told their default width of 1.5, a
+  `path` 2, and a `text` its font size of 13.
+- **A width or an opacity from the measured column, on a `line` over a pair
+  transform, is drawn.** `line * range + size(life)` draws each boundary, and
+  each boundary's row holds one value. It was refused with a message saying each
+  band holds two values, which is true only of an `interval`.
+
 ## 0.6.3 (2026-11-12)
 
 Python and Julia no longer have `ordered()`. Declare a category order with the

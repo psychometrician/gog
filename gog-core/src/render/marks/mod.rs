@@ -90,24 +90,210 @@ impl<'a> StrokeRows<'a> {
 
     /// This row's stroke width, in pixels.
     pub(crate) fn width(&self, row: usize) -> f64 {
+        self.segment_width(row, row)
+    }
+
+    /// This row's stroke opacity.
+    pub(crate) fn opacity(&self, row: usize) -> f64 {
+        self.segment_opacity(row, row)
+    }
+
+    /// Whether `size` maps a column here, so the width can change from row to row.
+    pub(crate) fn maps_width(&self) -> bool {
+        self.widths.is_some()
+    }
+
+    /// Whether `opacity` maps a column here.
+    pub(crate) fn maps_opacity(&self) -> bool {
+        self.opacities.is_some()
+    }
+
+    /// The opacity the layer sets, or the mark's default: what every stroke
+    /// takes when `opacity` maps nothing.
+    pub(crate) fn set_opacity(&self) -> f64 {
+        self.opacity
+    }
+
+    /// The width of the segment joining two rows of a stroke drawn through many
+    /// (`line`, `step`, `path`): the width at the **mean** of their two fractions,
+    /// the rule a measured color follows along the same segment
+    /// ([`StrokeRamp::segment`]). A row joined to itself is that row's own width,
+    /// which is all a stroke drawn one per row ever asks for.
+    pub(crate) fn segment_width(&self, i: usize, j: usize) -> f64 {
         match self.widths {
             Some(vals) => {
-                let w = crate::render::encode::width_at(
-                    self.width_scale.fraction(vals.get(row).copied().unwrap_or(f64::NAN)));
+                let f = |k: usize| self.width_scale.fraction(vals.get(k).copied().unwrap_or(f64::NAN));
+                let w = crate::render::encode::width_at((f(i) + f(j)) / 2.0);
                 (w * 100.0).round() / 100.0
             }
             None => self.width,
         }
     }
 
-    /// This row's stroke opacity.
-    pub(crate) fn opacity(&self, row: usize) -> f64 {
+    /// The opacity of the segment joining two rows, read as [`Self::segment_width`] is.
+    pub(crate) fn segment_opacity(&self, i: usize, j: usize) -> f64 {
         match self.opacities {
-            Some(vals) => crate::render::encode::opacity_at(
-                self.opacity_scale.fraction(vals.get(row).copied().unwrap_or(f64::NAN))),
+            Some(vals) => {
+                let f = |k: usize| self.opacity_scale.fraction(vals.get(k).copied().unwrap_or(f64::NAN));
+                crate::render::encode::opacity_at((f(i) + f(j)) / 2.0)
+            }
             None => self.opacity,
         }
     }
+}
+
+/// What one segment of a stroke is painted with.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Ink {
+    pub(crate) color: String,
+    pub(crate) width: f64,
+    pub(crate) opacity: f64,
+}
+
+/// How a stroke drawn through many rows (`line`, `step`, `path`) is written
+/// (spec §6, decided 2026-11-13).
+///
+/// A stroke whose width and opacity do not change along it is one element, or
+/// one per run of a measured color, exactly as before: those figures keep their
+/// bytes. A mapped width or opacity draws **filled tiles** (`render::stroke`),
+/// since separate stroked elements overlap where they meet. And a measured
+/// color under a set opacity below 1 is drawn at full opacity inside one group
+/// that fades the whole series, so the runs' overlapping caps are painted once,
+/// as a single polyline's are.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum StrokeMode {
+    /// Today's elements, unchanged.
+    Plain,
+    /// Today's ramped runs at full opacity, in a `<g opacity>` per series.
+    Faded(f64),
+    /// Tiles. `seam` is how far a tile reaches past a cut where two runs meet
+    /// (only under full opacity), and `group` is a set opacity carried by a
+    /// `<g opacity>` per series when the tiles themselves are drawn opaque.
+    Tiled { seam: f64, group: Option<f64> },
+}
+
+/// Choose how a stroke is written. `cube` is a route in `space()`, whose
+/// segments are separate elements sorted by depth, so no group can fade a
+/// whole series there.
+pub(crate) fn stroke_mode(rows: &StrokeRows<'_>, ramped: bool, cube: bool) -> StrokeMode {
+    let o = rows.set_opacity();
+    if rows.maps_opacity() {
+        return StrokeMode::Tiled { seam: 0.0, group: None };
+    }
+    if rows.maps_width() {
+        return if cube {
+            StrokeMode::Tiled { seam: if o < 1.0 { 0.0 } else { 0.5 }, group: None }
+        } else {
+            StrokeMode::Tiled { seam: 0.5, group: (o < 1.0).then_some(o) }
+        };
+    }
+    if cube && o < 1.0 {
+        return StrokeMode::Tiled { seam: 0.0, group: None };
+    }
+    if ramped && o < 1.0 {
+        return StrokeMode::Faded(o);
+    }
+    StrokeMode::Plain
+}
+
+/// The run each segment belongs to: consecutive segments of one ink share a run.
+fn ink_runs(inks: &[Ink]) -> Vec<usize> {
+    let mut id = Vec::with_capacity(inks.len());
+    for k in 0..inks.len() {
+        let next = match k { 0 => 0, _ => id[k - 1] + usize::from(inks[k] != inks[k - 1]) };
+        id.push(next);
+    }
+    id
+}
+
+/// A stroke through `pts` drawn as filled tiles, one `<path>` per run of one ink.
+///
+/// `ink_of(k)` is segment `k`'s ink, from `pts[k]` to `pts[k + 1]`. A dash
+/// (`dash`, the attribute `pattern_dasharray` writes) is cut along the route,
+/// starting `run` pixels into its pattern, and the phase at the end is returned
+/// for a route drawn in pieces to carry on from.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn write_tiled_runs(
+    svg: &mut String, pts: &[(f64, f64)], ink_of: &dyn Fn(usize) -> Ink,
+    look: crate::render::stroke::Look, seam: f64, dash: &str, run: f64,
+) -> f64 {
+    use crate::render::stroke;
+    let n = pts.len();
+    if n < 2 {
+        return run;
+    }
+    let inks: Vec<Ink> = (0..n - 1).map(ink_of).collect();
+    let id = ink_runs(&inks);
+    let mut d_of: Vec<String> = vec![String::new(); id.last().map_or(0, |l| l + 1)];
+    let mut put = |r: usize, d: &str| {
+        if d.is_empty() { return; }
+        if !d_of[r].is_empty() { d_of[r].push(' '); }
+        d_of[r].push_str(d);
+    };
+    let lengths = crate::render::pattern::dash_lengths(dash);
+    let end = if lengths.is_empty() {
+        let t = stroke::tiles(pts, &|k| inks[k].width / 2.0,
+            &|k| if k + 1 < inks.len() && id[k] != id[k + 1] { seam } else { 0.0 }, look);
+        for (k, d) in t.iter().enumerate() { put(id[k], d); }
+        run + pts.windows(2).map(|w| seg_len(w[0], w[1])).sum::<f64>()
+    } else {
+        let (ds, end) = stroke::dashes(pts, &lengths, run);
+        for dash in &ds {
+            let t = stroke::tiles(&dash.pts, &|j| inks[dash.seg[j]].width / 2.0,
+                &|j| if j + 1 < dash.seg.len() && id[dash.seg[j]] != id[dash.seg[j + 1]] { seam } else { 0.0 },
+                look);
+            for (j, d) in t.iter().enumerate() { put(id[dash.seg[j]], d); }
+        }
+        end
+    };
+    for (r, d) in d_of.iter().enumerate() {
+        if d.is_empty() { continue; }
+        let Some(k) = id.iter().position(|&x| x == r) else { continue };
+        let ink = &inks[k];
+        let _ = writeln!(svg, r#"    <path d="{d}" fill="{}" fill-opacity="{:.3}" stroke="none"/>"#,
+            ink.color, ink.opacity);
+    }
+    end
+}
+
+/// A route in the cube drawn as filled tiles, each segment its own piece at its
+/// mean depth, for the depth sort to interleave with every other route's.
+/// `pts` carry each vertex's depth; the dash phase runs from 0 along the route.
+pub(crate) fn tiled_pieces(
+    pts: &[(f64, f64, f64)], ink_of: &dyn Fn(usize) -> Ink,
+    look: crate::render::stroke::Look, seam: f64, dash: &str,
+) -> Vec<(f64, String)> {
+    use crate::render::stroke;
+    let n = pts.len();
+    if n < 2 {
+        return Vec::new();
+    }
+    let flat: Vec<(f64, f64)> = pts.iter().map(|p| (p.0, p.1)).collect();
+    let inks: Vec<Ink> = (0..n - 1).map(ink_of).collect();
+    let mut d_of: Vec<String> = vec![String::new(); n - 1];
+    let mut put = |k: usize, d: &str| {
+        if d.is_empty() { return; }
+        if !d_of[k].is_empty() { d_of[k].push(' '); }
+        d_of[k].push_str(d);
+    };
+    let lengths = crate::render::pattern::dash_lengths(dash);
+    if lengths.is_empty() {
+        let t = stroke::tiles(&flat, &|k| inks[k].width / 2.0, &|k| if k + 2 < n { seam } else { 0.0 }, look);
+        for (k, d) in t.iter().enumerate() { put(k, d); }
+    } else {
+        let (ds, _) = stroke::dashes(&flat, &lengths, 0.0);
+        for dash in &ds {
+            let t = stroke::tiles(&dash.pts, &|j| inks[dash.seg[j]].width / 2.0,
+                &|j| if j + 1 < dash.seg.len() { seam } else { 0.0 }, look);
+            for (j, d) in t.iter().enumerate() { put(dash.seg[j], d); }
+        }
+    }
+    d_of.into_iter().enumerate().filter(|(_, d)| !d.is_empty()).map(|(k, d)| {
+        let ink = &inks[k];
+        ((pts[k].2 + pts[k + 1].2) / 2.0, format!(
+            "    <path d=\"{d}\" fill=\"{}\" fill-opacity=\"{:.3}\" stroke=\"none\"/>\n",
+            ink.color, ink.opacity))
+    }).collect()
 }
 
 /// `style(border_color =, border_size =)` as an SVG stroke — the frame round each
@@ -689,6 +875,12 @@ pub(crate) fn head_points(from: (f64, f64), tip: (f64, f64), stroke_w: f64) -> O
     let (ax, ay) = barb(1.0);
     let (bx, by) = barb(-1.0);
     Some(format!("{:.2},{:.2} {ax:.2},{ay:.2} {bx:.2},{by:.2}", tip.0, tip.1))
+}
+
+/// How far an arrowhead reaches back from its tip along the stroke, for a stroke
+/// drawn as tiles to stop at the head's base rather than under it.
+pub(crate) fn head_depth(stroke_w: f64) -> f64 {
+    (stroke_w * HEAD_LEN_PER_WIDTH).max(HEAD_LEN_MIN) * HEAD_HALF_ANGLE.cos()
 }
 
 /// [`segment_svg`] with the cap named, for the one mark whose corners are square.

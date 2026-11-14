@@ -158,13 +158,56 @@ pub(crate) enum LegendSwatch {
     SizeStroke(f64),             // pixel width
     OpacityStroke(f64),          // stroke-opacity 0..1
     SizeOpacityStroke(f64, f64), // pixel width, stroke-opacity 0..1
+    /// One key row for layers of different marks that share a column: each
+    /// layer's own key, drawn on top of each other, so the one key decodes them
+    /// all (decided 2026-11-13). A line and a point sized by one column draw a
+    /// short line at each width with a dot of each radius on it; drawn as the
+    /// first layer's key alone, the dots' sizes went undecoded.
+    Overlay(Vec<LegendSwatch>),
 }
 
-/// Does this mark draw one whole stroke per row, so that its `size` and
-/// `opacity` keys are short lines? The three marks whose two channels map for
-/// that reason (spec §6, decided 2026-11-12).
-fn one_stroke_per_row(mark: &Mark) -> bool {
-    matches!(mark, Mark::Edge | Mark::Interval | Mark::Rule)
+/// How a mark draws its key for a channel that sizes or fades it: a stroke as a
+/// short line, a label as its letters, anything else as a circle or a square.
+/// Ordered as the overlay paints them, the line under the dot under the letters.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum KeyGlyph { Stroke, Glyph, Letters }
+
+fn key_glyph(mark: &Mark) -> KeyGlyph {
+    if *mark == Mark::Text {
+        KeyGlyph::Letters
+    } else if drawn_as_a_stroke(mark) {
+        KeyGlyph::Stroke
+    } else {
+        KeyGlyph::Glyph
+    }
+}
+
+/// The key glyphs of every layer that maps `channel` to `field`, once each, in
+/// the order an overlay paints them.
+fn key_glyphs(spec: &PlotSpec, channel: &Channel, field: &str) -> Vec<KeyGlyph> {
+    let mut gs: Vec<KeyGlyph> = spec.layers.iter()
+        .filter(|l| l.encodings.get(channel).is_some_and(|d| d.field == field))
+        .map(|l| key_glyph(&l.mark))
+        .collect();
+    gs.sort();
+    gs.dedup();
+    gs
+}
+
+/// One key swatch, or the overlay of several when layers of different marks
+/// share the column.
+fn one_or_overlay(mut parts: Vec<LegendSwatch>) -> LegendSwatch {
+    if parts.len() == 1 { parts.remove(0) } else { LegendSwatch::Overlay(parts) }
+}
+
+/// Is this mark a stroke, so that its `size` and `opacity` keys are short lines?
+/// A key is drawn the way its mark is (the F9 ruling of 2026-10-11). Every
+/// stroke maps both channels: the three drawn one per row since 2026-11-12, and
+/// `line`, `step` and `path`, along which they change, since 2026-11-13 (spec §6).
+/// The class is `legality::texture_of`'s, the one statement of which marks are
+/// strokes, which the `pattern` key already reads.
+fn drawn_as_a_stroke(mark: &Mark) -> bool {
+    crate::legality::texture_of(mark) == Some(crate::legality::Texture::Dash)
 }
 
 impl LegendSwatch {
@@ -176,6 +219,8 @@ impl LegendSwatch {
             LegendSwatch::PatternStroke { .. } | LegendSwatch::SizeStroke(_)
                 | LegendSwatch::OpacityStroke(_) | LegendSwatch::SizeOpacityStroke(..) =>
                 LEGEND_DASH_SWATCH_W,
+            LegendSwatch::Overlay(parts) =>
+                parts.iter().map(LegendSwatch::column_w).fold(LEGEND_SWATCH_W, f64::max),
             _ => LEGEND_SWATCH_W,
         }
     }
@@ -187,6 +232,8 @@ impl LegendSwatch {
             LegendSwatch::SizeCircle(rad) | LegendSwatch::SizeOpacityCircle(rad, _) =>
                 (rad * 2.0 + 6.0).max(LEGEND_ROW_H),
             LegendSwatch::SizeText(px) => (px + 6.0).max(LEGEND_ROW_H),
+            LegendSwatch::Overlay(parts) =>
+                parts.iter().map(LegendSwatch::row_h).fold(LEGEND_ROW_H, f64::max),
             _ => LEGEND_ROW_H,
         }
     }
@@ -533,9 +580,12 @@ pub(crate) fn collect_legends(
             break 'color_ramp;
         }
         let format = key_format(spec, &Channel::Color, field);
-        let rows = [1.0, 0.5, 0.0].iter().map(|&f| LegendRow {
-            label: continuous_label(df, field, sc.value_at(f), &format),
-            swatch: LegendSwatch::ColorRect(ramp_at(&stops, f)),
+        let rows = [1.0, 0.5, 0.0].iter().map(|&f| {
+            let (v, f) = key_stop(&sc, col, f);
+            LegendRow {
+                label: continuous_label(df, field, v, &format),
+                swatch: LegendSwatch::ColorRect(ramp_at(&stops, f)),
+            }
         }).collect();
         // A mark that measures by color carries its share here, where a bar carries
         // it on its axis (F2): `zone * sum * proportion + color(n)` is read as
@@ -647,15 +697,18 @@ pub(crate) fn collect_legends(
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Size, &def.field) else { continue };
         let sc = drawn_scale(wholes.get(i), col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Size, &def.field);
-        let rows = [0.0, 0.5, 1.0].iter().map(|&f| LegendRow {
-            label:  continuous_label(df, &def.field, sc.value_at(f), &format),
-            swatch: if layer.mark == Mark::Text {
-                LegendSwatch::SizeText(text_size_at(f))
-            } else if one_stroke_per_row(&layer.mark) {
-                LegendSwatch::SizeStroke(width_at(f))
-            } else {
-                LegendSwatch::SizeCircle(radius_at(f))
-            },
+        // Every layer sized by this column is decoded here, each by its own glyph.
+        let glyphs = key_glyphs(spec, &Channel::Size, &def.field);
+        let rows = [0.0, 0.5, 1.0].iter().map(|&f| {
+            let (v, f) = key_stop(&sc, col, f);
+            LegendRow {
+                label:  continuous_label(df, &def.field, v, &format),
+                swatch: one_or_overlay(glyphs.iter().map(|g| match g {
+                    KeyGlyph::Letters => LegendSwatch::SizeText(text_size_at(f)),
+                    KeyGlyph::Stroke => LegendSwatch::SizeStroke(width_at(f)),
+                    KeyGlyph::Glyph => LegendSwatch::SizeCircle(radius_at(f)),
+                }).collect()),
+            }
         }).collect();
         boxes.push(LegendBox { title: auto_label(&def.field), rows, gradient: None, opacity: None });
         break 'size;
@@ -667,15 +720,17 @@ pub(crate) fn collect_legends(
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Opacity, &def.field) else { continue };
         let sc = drawn_scale(wholes.get(i), col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
-        let rows: Vec<LegendRow> = [0.0, 0.5, 1.0].iter().map(|&f| LegendRow {
-            label:  continuous_label(df, &def.field, sc.value_at(f), &format),
-            swatch: if layer.mark == Mark::Text {
-                LegendSwatch::OpacityText(opacity_at(f))
-            } else if one_stroke_per_row(&layer.mark) {
-                LegendSwatch::OpacityStroke(opacity_at(f))
-            } else {
-                LegendSwatch::OpacityRect(opacity_at(f))
-            },
+        let glyphs = key_glyphs(spec, &Channel::Opacity, &def.field);
+        let rows: Vec<LegendRow> = [0.0, 0.5, 1.0].iter().map(|&f| {
+            let (v, f) = key_stop(&sc, col, f);
+            LegendRow {
+                label:  continuous_label(df, &def.field, v, &format),
+                swatch: one_or_overlay(glyphs.iter().map(|g| match g {
+                    KeyGlyph::Letters => LegendSwatch::OpacityText(opacity_at(f)),
+                    KeyGlyph::Stroke => LegendSwatch::OpacityStroke(opacity_at(f)),
+                    KeyGlyph::Glyph => LegendSwatch::OpacityRect(opacity_at(f)),
+                }).collect()),
+            }
         }).collect();
         // **One column on `size` and `opacity` is one key** (ruled 2026-10-11, the
         // consistency audit's F9), as one category on `color` and `shape` is: two
@@ -693,20 +748,15 @@ pub(crate) fn collect_legends(
         let title = auto_label(&def.field);
         // A stroke's two keys merge the same way, into one line at each width
         // and opacity.
+        // An overlay merges part by part, each part with its own mark's opacity.
         let merged = boxes.iter_mut().find(|b| b.title == title
             && b.rows.len() == rows.len()
             && b.rows.iter().zip(&rows).all(|(s, o)| s.label == o.label
-                && matches!((&s.swatch, &o.swatch),
-                    (LegendSwatch::SizeCircle(_), LegendSwatch::OpacityRect(_))
-                    | (LegendSwatch::SizeStroke(_), LegendSwatch::OpacityStroke(_)))));
+                && merge_size_opacity(&s.swatch, &o.swatch).is_some()));
         if let Some(size_key) = merged {
             for (s, o) in size_key.rows.iter_mut().zip(&rows) {
-                match (&s.swatch, &o.swatch) {
-                    (LegendSwatch::SizeCircle(r), LegendSwatch::OpacityRect(a)) =>
-                        s.swatch = LegendSwatch::SizeOpacityCircle(*r, *a),
-                    (LegendSwatch::SizeStroke(w), LegendSwatch::OpacityStroke(a)) =>
-                        s.swatch = LegendSwatch::SizeOpacityStroke(*w, *a),
-                    _ => {}
+                if let Some(m) = merge_size_opacity(&s.swatch, &o.swatch) {
+                    s.swatch = m;
                 }
             }
             break 'opacity;
@@ -720,6 +770,29 @@ pub(crate) fn collect_legends(
 
 /// The scale a key decodes: the one its layer's marks were drawn by, or the
 /// table's own column when the layer drew no rows to fit one over.
+/// The value a continuous key shows at fraction `f` of its scale, and the
+/// fraction it is drawn at (decided 2026-11-13).
+///
+/// The two ends are the column's own. A middle that falls between two whole
+/// numbers, in a column that holds only whole numbers (a year, a count), is
+/// rounded to the nearest one and drawn at that value's own place, so the key
+/// never names a value such a column cannot hold: years 1952 to 2007 key their
+/// middle as 1980, not 1979.5. A size or an opacity key draws it exactly there;
+/// a color strip's labels sit at fixed rows, so its middle label stays within a
+/// pixel of its place on the strip.
+fn key_stop(sc: &ChannelScale, col: &[f64], f: f64) -> (f64, f64) {
+    let v = sc.value_at(f);
+    let whole = col.iter().filter(|x| x.is_finite()).all(|x| x.fract() == 0.0);
+    if f > 0.0 && f < 1.0 && whole && v.is_finite() && v.fract() != 0.0 {
+        let r = v.round();
+        let at = sc.fraction(r);
+        if at.is_finite() {
+            return (r, at);
+        }
+    }
+    (v, f)
+}
+
 fn drawn_scale(
     whole: Option<&Whole<'_>>, col: &[f64], field: &str, def: Option<&ChannelDef>,
 ) -> ChannelScale {
@@ -967,9 +1040,30 @@ fn ramp_id(stops: &[String]) -> String {
 
 /// One key's swatch, centered on (`cx`, `cy`). The same drawing whichever way the
 /// legend is laid, so a key reads the same beside the plot as under it.
+/// A size key and an opacity key on one column, merged into one swatch: a circle
+/// at each radius and opacity, a line at each width and opacity, and an overlay
+/// part by part. `None` when the two do not pair.
+fn merge_size_opacity(size: &LegendSwatch, opacity: &LegendSwatch) -> Option<LegendSwatch> {
+    match (size, opacity) {
+        (LegendSwatch::SizeCircle(r), LegendSwatch::OpacityRect(a)) =>
+            Some(LegendSwatch::SizeOpacityCircle(*r, *a)),
+        (LegendSwatch::SizeStroke(w), LegendSwatch::OpacityStroke(a)) =>
+            Some(LegendSwatch::SizeOpacityStroke(*w, *a)),
+        (LegendSwatch::Overlay(ss), LegendSwatch::Overlay(os)) if ss.len() == os.len() =>
+            ss.iter().zip(os).map(|(s, o)| merge_size_opacity(s, o))
+                .collect::<Option<Vec<_>>>().map(LegendSwatch::Overlay),
+        _ => None,
+    }
+}
+
 fn write_swatch(svg: &mut String, swatch: &LegendSwatch, cx: f64, cy: f64,
                 opacity: Option<f64>, tex: &mut FillTexture) {
     match swatch {
+        LegendSwatch::Overlay(parts) => {
+            for part in parts {
+                write_swatch(svg, part, cx, cy, opacity, tex);
+            }
+        }
         LegendSwatch::ColorRect(color) => {
             let s = 6.0;
             writeln!(svg,

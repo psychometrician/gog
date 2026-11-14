@@ -64,7 +64,10 @@ T, as \code{label()} does.}
 A \code{gog_atom} added to a plot with \code{+}.
 }
 \description{
-Map opacity to a continuous column.
+A larger value draws a more solid mark, and a smaller one a fainter mark. On
+\code{line}, \code{step} and \code{path}, which join many rows into one stroke, the opacity
+changes along the stroke. To set one opacity for the whole layer instead,
+write the setting \code{style(opacity = 0.5)}.
 }
 \examples{
 # Cars with more horsepower are drawn more opaque.

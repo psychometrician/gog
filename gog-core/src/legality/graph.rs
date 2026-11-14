@@ -1085,7 +1085,7 @@ pub(super) fn check_cluster(
                     message: format!(
                         "gog: `{}(...)` under `cluster` has nothing to read — the \
                          tree's strokes are computed from every row, so no column \
-                         is left to split them by. `style(color = )` paints the \
+                         is left to split or measure them by. `style(color = )` paints the \
                          tree; coloring its branches by a cut is not designed.",
                         channel_name(&ch),
                     ),

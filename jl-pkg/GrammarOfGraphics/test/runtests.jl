@@ -4703,12 +4703,12 @@ end
     @refuses render_svg(data(d; name = "t") + text * bin * proportion + x(:v) + label(:count)) "names the `count` that `bin` writes"
 end
 
-# A line takes one opacity for the whole layer, set with `style()` after it,
+# A box takes one opacity for the whole layer, set with `style()` after it,
 # whether the mapping is written before the mark or after it. The same block runs
 # in all four.
 @testset "a channel written before the marks gets the layer's direction" begin
     d = (g = ["a", "b"], v = [1.0, 2.0])
-    @refuses render_svg(data(d; name = "t") + x(:g) + y(:v) + opacity(:v) + line) "`line` takes one opacity for the whole layer"
+    @refuses render_svg(data(d; name = "t") + x(:g) + y(:v) + opacity(:v) + box) "`box` takes one opacity for the whole layer"
 end
 
 # `group` prints no numbers for `decimals` to round, and a label prints text,
@@ -5233,6 +5233,20 @@ end
     @test m !== nothing
     ys = Set(round(parse(Float64, split(p, ",")[2])) for p in split(m.captures[1]))
     @test length(ys) == 3
+end
+
+# `line`, `step` and `path` join many rows into one stroke, and a mapped width or
+# opacity changes along it, each piece at the mean of the two rows it joins: over
+# three rows the two pieces take a quarter and three quarters of the scale. The
+# same block runs in all four.
+@testset "a line, a step and a path take a width and an opacity that change along them" begin
+    three = (t = [1.0, 2.0, 3.0], v = [1.0, 2.0, 3.0], w = [1.0, 2.0, 3.0])
+    for m in (line, GrammarOfGraphics.step, path)
+        faded = render_svg(data(three) + m + x(:t) + y(:v) + opacity(:w))
+        @test occursin("fill-opacity=\"0.350\"", faded) && occursin("fill-opacity=\"0.750\"", faded)
+    end
+    sized = render_svg(data(three) + line + x(:t) + y(:v) + size(:w))
+    @test Base.count("fill-opacity=\"1.000\" stroke=\"none\"", sized) == 2
 end
 
 @testset "a stroke drawn one per row takes its width and its opacity from the row" begin

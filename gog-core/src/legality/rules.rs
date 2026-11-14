@@ -53,10 +53,12 @@ pub struct Rule {
     ///
     /// Separate from `obligation` because the two answer different questions.
     /// `obligation` asks "may a column be **mapped** here?"; `settable` asks
-    /// "does this mark **have** this visual feature at all?" They come apart
-    /// exactly once, and instructively: a polyline has one stroke, so `opacity`
-    /// and `size` cannot vary per row (`Cannot`) yet are perfectly meaningful
-    /// as one constant for the whole line (`settable`).
+    /// "does this mark **have** this visual feature at all?" They come apart on
+    /// the filled regions: an area, a ribbon, a zone or a box is filled once, so
+    /// its `opacity` cannot vary per row (`Cannot`) yet is perfectly meaningful
+    /// as one constant for the whole region (`settable`). Varying it across the
+    /// interior would be a gradient fill, a different visual from a stroke
+    /// whose measure changes along its length.
     pub settable: bool,
 }
 
@@ -76,8 +78,8 @@ impl Rule {
 pub(super) const CANNOT: Rule = rule(Obligation::Cannot, VarType::Either, None);
 
 /// The mark *has* this visual feature, but it cannot vary row by row — a
-/// polyline is drawn with a single stroke. Mapping is illegal; `style()` sets
-/// it once for the whole layer.
+/// region is filled once, and a box is drawn from many rows at once. Mapping is
+/// illegal; `style()` sets it once for the whole layer.
 pub(super) const SET_ONLY: Rule = CANNOT.settable();
 
 /// The legal fill-texture values for `style(pattern = )` on a fill mark: `solid`
@@ -174,25 +176,23 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             // **measure** says what the route was carrying as it went, and varies
             // the color along a single stroke.
             //
-            // The second reading is what `size` and `opacity` cannot have, and
-            // the difference is not arbitrary: a stroke has one width and one
-            // opacity because those are properties of the *whole* element, while
-            // a stroke's color can be read off the piece of it you are looking
-            // at. So the split here is between "a feature of the line" and "a
-            // feature of the place on the line", not between channels that were
-            // convenient and channels that were not.
             Color => rule(Can, Either, Some(Either)).settable(),
             Group => rule(Can, Discrete, Some(Discrete)),
-            // A polyline is drawn with one stroke, so a per-row channel has
-            // nothing to vary along — but one stroke still has a width and an
-            // opacity, and `style()` sets those. `size` and `opacity` must give
-            // the same verdict here; differing would be a per-channel exception.
-            Size => SET_ONLY,    // stroke width
-            Opacity => SET_ONLY, // stroke opacity
+            // `size` and `opacity` read a measure the way `color`'s second reading
+            // does: they change **along** the stroke, run by run, each segment at
+            // the mean of the two rows it joins (spec §6, decided 2026-11-13, which
+            // reversed the 2026-07-25 split that kept them one per layer). The
+            // three properties of one stroke follow one rule (Law 2), and the
+            // renderer draws a changing stroke as tiles that meet without
+            // overlapping (`render::stroke`). Continuous only: a category on
+            // either would split the series, which `color`, `group` and `pattern`
+            // already do.
+            Size => rule(Can, Continuous, Some(Continuous)).settable(),    // stroke width
+            Opacity => rule(Can, Continuous, Some(Continuous)).settable(), // stroke opacity
             Shape => CANNOT,     // a line has no glyph
             // A polyline is one stroke per series, so a mapped `pattern` gives one
-            // dash per series (the way `color` gives one hue) — mappable, unlike
-            // `size`/`opacity` which can't vary within a single stroke.
+            // dash per series (the way `color` gives one hue): a dash is a
+            // category, and a category splits.
             Pattern => rule(Can, Discrete, Some(Discrete)).settable(),
             Label => CANNOT,     // no label channel outside `text`
             Z => rule(Can, Either, None),
@@ -200,8 +200,8 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
         },
 
         // `step` is `line` with right-angle interpolation, so its row is `line`'s
-        // row — the No Exceptions law made literal. Same obligations, same
-        // set-only stroke, same discrete split. The difference is entirely in the
+        // row — the No Exceptions law made literal. Same obligations, the same
+        // width and opacity along the stroke, same discrete split. The difference is entirely in the
         // renderer (where the path steps instead of slanting), never in what the
         // mark may be bound to.
         Mark::Step => match channel {
@@ -209,8 +209,8 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             Y => rule(Must, Either, Some(Either)), // as `line`: the pair decides
             Color => rule(Can, Either, Some(Either)).settable(), // `line`'s row, unchanged
             Group => rule(Can, Discrete, Some(Discrete)),
-            Size => SET_ONLY,    // stroke width
-            Opacity => SET_ONLY, // stroke opacity
+            Size => rule(Can, Continuous, Some(Continuous)).settable(),    // stroke width, along the staircase
+            Opacity => rule(Can, Continuous, Some(Continuous)).settable(), // stroke opacity, along the staircase
             Shape => CANNOT,     // a stepped line has no glyph
             Pattern => rule(Can, Discrete, Some(Discrete)).settable(), // one dash per series
             Label => CANNOT,     // no label channel outside `text`
@@ -280,9 +280,10 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             Color => rule(Can, Discrete, Some(Discrete)).settable(),
             Group => rule(Can, Discrete, Some(Discrete)),
             // One region has one fill, so a per-row channel has nothing to
-            // vary along: a row here is a *vertex of the boundary*, not a
-            // region of its own. That is `line`'s reasoning one dimension up,
-            // and it must give the same verdict or it is a per-mark exception.
+            // vary across: a row here is a *vertex of the boundary*, not a
+            // region of its own, and an interior shaded by a measure would be a
+            // gradient fill. A stroke's measure changes along its length; a
+            // region has no length to change along (spec §6, the region marks).
             Opacity => SET_ONLY,
             // Here `area` parts company with `line`, and the divergence is
             // principled. A stroke's width is free, so `line` makes `size` a
@@ -442,15 +443,16 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
         // `interval` their orientation, run on a different pair.
         //
         // Everything below the positions is `line`'s, because everything below
-        // the positions is about a *stroke*, and a path is one: one width, one
-        // opacity, one dash, split into several strokes by a discrete channel.
+        // the positions is about a *stroke*, and a path is one: a width and an
+        // opacity that a measure changes along the route, one dash, split into
+        // several strokes by a discrete channel.
         Mark::Path => match channel {
             X => rule(Must, Either, Some(Either)),
             Y => rule(Must, Either, Some(Either)),
             Color => rule(Can, Either, Some(Either)).settable(), // `line`'s row, unchanged
             Group => rule(Can, Discrete, Some(Discrete)),
-            Size => SET_ONLY,    // stroke width
-            Opacity => SET_ONLY, // stroke opacity
+            Size => rule(Can, Continuous, Some(Continuous)).settable(),    // stroke width, along the route
+            Opacity => rule(Can, Continuous, Some(Continuous)).settable(), // stroke opacity, along the route
             Shape => CANNOT,     // a stroke has no glyph
             Pattern => rule(Can, Discrete, Some(Discrete)).settable(), // one dash per series
             Label => CANNOT,     // no label channel outside `text`
@@ -638,10 +640,10 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
         // Its aesthetics are a stroke's, `rule`'s row. `size` and `opacity`
         // **map**, continuously, because an edge's weight is the quantity a
         // network reader widens or fades by, and each row is its own stroke with
-        // its own value where a `line` is one stroke with one. That is the class
-        // rule for the three marks drawn one stroke per row, `edge`, `interval`
-        // and `rule` (decided 2026-11-12); `line`, `step` and `path` keep one
-        // width and one opacity per layer, because a row there is a vertex.
+        // its own value. That is the class rule for the three marks drawn one
+        // stroke per row, `edge`, `interval` and `rule` (decided 2026-11-12); on
+        // `line`, `step` and `path`, where a row is a vertex, the two channels
+        // change along the stroke instead (decided 2026-11-13).
         Mark::Edge => match channel {
             X => CANNOT,
             Y => CANNOT,

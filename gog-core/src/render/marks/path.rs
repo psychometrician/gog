@@ -136,9 +136,29 @@ impl SvgRenderer {
         // worth reporting; on a `path`, connecting the rows in the order given *is*
         // what was asked for, so the same shape is the intent rather than the bug.
         let st = &layer.style;
-        let stroke_w = st.size.unwrap_or(2.0);
-        let stroke_o = st.opacity.unwrap_or(1.0);
+        // A width and an opacity, set or mapped. A mapped one changes along the
+        // route run by run, as a measured color does (spec §6, decided 2026-11-13);
+        // `stroke_mode` says how such a route is written, flat and in the cube.
+        let stroke_rows = super::StrokeRows::resolve(layer, df, whole, 2.0, 1.0);
+        let mode = super::stroke_mode(&stroke_rows, ramp_color.is_some(), scene.is_some());
+        let stroke_w = stroke_rows.width(0);
+        let stroke_o = stroke_rows.set_opacity();
         let set_color = super::set_color(layer);
+        let round = crate::render::stroke::Look {
+            start: crate::render::stroke::Cap::Round,
+            end: crate::render::stroke::Cap::Round,
+            join: crate::render::stroke::Join::Round,
+        };
+        // The ink of the segment joining two rows of a series, and of the row an
+        // arrowhead's tip sits on (its own value, as its color already is).
+        let ink_of = |a: usize, b: usize, stroke: &str, group: Option<f64>| super::Ink {
+            color: match &ramp_color {
+                Some(rc) => rc.segment(a, b),
+                None => stroke.to_string(),
+            },
+            width: stroke_rows.segment_width(a, b),
+            opacity: if group.is_some() { 1.0 } else { stroke_rows.segment_opacity(a, b) },
+        };
         let dash_attr = pattern_dasharray(st.pattern.as_deref());
         let arrow = st.arrow.as_deref();
 
@@ -243,6 +263,46 @@ impl SvgRenderer {
                     (p.x, p.y, p.depth)
                 }).collect();
 
+                // A route whose width or opacity changes along it, or that is drawn
+                // under a set opacity below 1, is tiled: each segment is still its
+                // own piece for the depth sort, and neighbors meet on a shared edge
+                // instead of overlapping caps that would bead at every vertex.
+                if let super::StrokeMode::Tiled { seam, .. } = mode {
+                    let last = pts.len() - 1;
+                    let tip = |r: usize| ink_of(idxs[r], idxs[r], stroke, None);
+                    let (mut route, mut look, mut first) = (pts.clone(), round, 0usize);
+                    if matches!(arrow, Some("start") | Some("both")) {
+                        let (r, cut) = trim3(&route, false, super::head_depth(tip(0).width));
+                        route = r;
+                        first = cut;
+                        look.start = crate::render::stroke::Cap::Butt;
+                    }
+                    if matches!(arrow, Some("end") | Some("both")) {
+                        route = trim3(&route, true, super::head_depth(tip(last).width)).0;
+                        look.end = crate::render::stroke::Cap::Butt;
+                    }
+                    let ink = |j: usize| {
+                        let k = (first + j).min(last - 1);
+                        ink_of(idxs[k], idxs[k + 1], stroke, None)
+                    };
+                    pieces.extend(super::tiled_pieces(&route, &ink, look, seam, dash));
+                    let ends: &[((f64, f64, f64), (f64, f64, f64), usize)] = &match arrow {
+                        Some("end")   => vec![(pts[last - 1], pts[last], last)],
+                        Some("start") => vec![(pts[1], pts[0], 0)],
+                        Some("both")  => vec![(pts[last - 1], pts[last], last), (pts[1], pts[0], 0)],
+                        _ => vec![],
+                    };
+                    for &(from, tip_at, tip_row) in ends {
+                        let t = tip(tip_row);
+                        if let Some(tri) = super::head_points((from.0, from.1), (tip_at.0, tip_at.1), t.width) {
+                            pieces.push((tip_at.2, format!(
+                                "    <polygon points=\"{tri}\" fill=\"{}\" \
+                                 fill-opacity=\"{:.3}\" stroke=\"none\"/>\n", t.color, t.opacity)));
+                        }
+                    }
+                    continue;
+                }
+
                 // Each segment is its own element, so the dash phase is carried
                 // along the route by `segment_svg` — the same writer the flat
                 // ramped stroke uses, because the two need the same thing for
@@ -340,8 +400,25 @@ impl SvgRenderer {
                     }
                 }
                 let mut run = 0.0_f64;
+                // A tiled route, or a faded one, is grouped per series so the group
+                // fades every chain of it and its heads together.
+                let group = match mode {
+                    super::StrokeMode::Tiled { group, .. } => group,
+                    super::StrokeMode::Faded(o) => Some(o),
+                    super::StrokeMode::Plain => None,
+                };
+                if let Some(o) = group { writeln!(svg, r#"    <g opacity="{o:.3}">"#).unwrap(); }
                 for chain in &chains {
                     if chain.len() < 2 { continue; }
+                    if let super::StrokeMode::Tiled { seam, group } = mode {
+                        let pts: Vec<(f64, f64)> = chain.iter().map(|&(x, y, _)| (x, y)).collect();
+                        let ink = |j: usize| {
+                            let k = chain[j + 1].2.min(idxs.len() - 2);
+                            ink_of(idxs[k], idxs[k + 1], stroke, group)
+                        };
+                        run = super::write_tiled_runs(svg, &pts, &ink, round, seam, dash, run);
+                        continue;
+                    }
                     if let Some(rc) = &ramp_color {
                         // A geodesic is resampled into many short pieces of one
                         // pair's color, so its runs are long even where the ramp
@@ -352,7 +429,7 @@ impl SvgRenderer {
                             rc.segment(idxs[k], idxs[k + 1])
                         };
                         run = super::write_ramped_runs(svg, &pts, &color_of,
-                            stroke_w, stroke_o, dash, run, "round", "round");
+                            stroke_w, if group.is_some() { 1.0 } else { stroke_o }, dash, run, "round", "round");
                     } else {
                         let points: String = chain.iter()
                             .map(|(px, py, _)| format!("{px:.2},{py:.2}"))
@@ -392,16 +469,16 @@ impl SvgRenderer {
                     }
                 }
                 for (from, tip, tip_row) in heads {
-                    if let Some(tri) = super::head_points((from.0, from.1), (tip.0, tip.1), stroke_w) {
-                        let c = match &ramp_color {
-                            Some(rc) => rc.segment(idxs[tip_row], idxs[tip_row]),
-                            None => stroke.clone(),
-                        };
+                    let t = ink_of(idxs[tip_row], idxs[tip_row], stroke, group);
+                    let w = if matches!(mode, super::StrokeMode::Tiled { .. }) { t.width } else { stroke_w };
+                    if let Some(tri) = super::head_points((from.0, from.1), (tip.0, tip.1), w) {
+                        let o = if matches!(mode, super::StrokeMode::Tiled { .. }) || group.is_some() { t.opacity } else { stroke_o };
                         writeln!(svg,
-                            r##"    <polygon points="{tri}" fill="{c}" fill-opacity="{stroke_o:.3}" stroke="none"/>"##
+                            r##"    <polygon points="{tri}" fill="{}" fill-opacity="{o:.3}" stroke="none"/>"##, t.color
                         ).unwrap();
                     }
                 }
+                if group.is_some() { writeln!(svg, "    </g>").unwrap(); }
             }
             writeln!(svg, "  </g>").unwrap();
             return;
@@ -412,10 +489,55 @@ impl SvgRenderer {
             let pts: Vec<(f64, f64)> = idxs.iter()
                 .map(|&i| super::place(l, polar, x_vals[i], y_vals[i], xs, ys))
                 .collect();
+            let last = pts.len() - 1;
+            // A route whose width or opacity changes along it is tiled. An arrowed
+            // end stops at the head's base, so the head and the stroke share an
+            // edge instead of painting the end twice.
+            if let super::StrokeMode::Tiled { seam, group } = mode {
+                let tip = |r: usize| ink_of(idxs[r], idxs[r], stroke, group);
+                let (mut route, mut look, mut first) = (pts.clone(), round, 0usize);
+                if matches!(arrow, Some("start") | Some("both")) {
+                    route = crate::render::stroke::trim(&route, false, super::head_depth(tip(0).width));
+                    first = pts.len() - route.len();
+                    look.start = crate::render::stroke::Cap::Butt;
+                }
+                if matches!(arrow, Some("end") | Some("both")) {
+                    route = crate::render::stroke::trim(&route, true, super::head_depth(tip(last).width));
+                    look.end = crate::render::stroke::Cap::Butt;
+                }
+                let ink = |j: usize| {
+                    let k = (first + j).min(last - 1);
+                    ink_of(idxs[k], idxs[k + 1], stroke, group)
+                };
+                if let Some(o) = group { writeln!(svg, r#"    <g opacity="{o:.3}">"#).unwrap(); }
+                super::write_tiled_runs(svg, &route, &ink, look, seam, dash, 0.0);
+                let ends: &[((f64, f64), (f64, f64), usize)] = &match arrow {
+                    Some("end")   => vec![(pts[last - 1], pts[last], last)],
+                    Some("start") => vec![(pts[1], pts[0], 0)],
+                    Some("both")  => vec![(pts[last - 1], pts[last], last), (pts[1], pts[0], 0)],
+                    _ => vec![],
+                };
+                for &(from, tip_at, tip_row) in ends {
+                    let t = tip(tip_row);
+                    if let Some(tri) = super::head_points(from, tip_at, t.width) {
+                        writeln!(svg,
+                            r##"    <polygon points="{tri}" fill="{}" fill-opacity="{:.3}" stroke="none"/>"##,
+                            t.color, t.opacity
+                        ).unwrap();
+                    }
+                }
+                if group.is_some() { writeln!(svg, "    </g>").unwrap(); }
+                continue;
+            }
             // A measured color cannot ride one `<polyline>` — an element takes
             // one `stroke` — so the route is emitted segment by segment, each
             // carrying the ramp color of the rows it joins. A categorical route
-            // keeps the single polyline, byte for byte.
+            // keeps the single polyline, byte for byte. Under a set opacity below
+            // 1, the runs and the heads are drawn opaque inside one group that
+            // fades the route, so nothing is painted twice.
+            let faded = match mode { super::StrokeMode::Faded(o) => Some(o), _ => None };
+            if let Some(f) = faded { writeln!(svg, r#"    <g opacity="{f:.3}">"#).unwrap(); }
+            let stroke_o = if faded.is_some() { 1.0 } else { stroke_o };
             if let Some(rc) = &ramp_color {
                 super::write_ramped_runs(svg, &pts, &|k| rc.segment(idxs[k], idxs[k + 1]),
                     stroke_w, stroke_o, dash, 0.0, "round", "round");
@@ -432,7 +554,6 @@ impl SvgRenderer {
             // The heads, drawn after the stroke so they sit on top of it. A dashed
             // path gets a solid head: the dash is the *route's* texture, and a head
             // chopped into dashes stops reading as an arrow.
-            let last = pts.len() - 1;
             let ends: &[((f64, f64), (f64, f64), usize)] = &match arrow {
                 Some("end")   => vec![(pts[last - 1], pts[last], last)],
                 Some("start") => vec![(pts[1], pts[0], 0)],
@@ -452,11 +573,45 @@ impl SvgRenderer {
                     ).unwrap();
                 }
             }
+            if faded.is_some() { writeln!(svg, "    </g>").unwrap(); }
         }
 
         writeln!(svg, "  </g>").unwrap();
     }
 }
+
+/// A route in the cube with `by` pixels taken off one end, its trimmed point's
+/// depth read off the segment it lies on, and how many points went from the
+/// start, so the caller can find each remaining segment's rows.
+fn trim3(pts: &[(f64, f64, f64)], at_end: bool, by: f64) -> (Vec<(f64, f64, f64)>, usize) {
+    let flat: Vec<(f64, f64)> = pts.iter().map(|p| (p.0, p.1)).collect();
+    let cut = crate::render::stroke::trim(&flat, at_end, by);
+    let (n, len) = (cut.len(), pts.len());
+    if n < 2 || len < 2 {
+        return (pts.to_vec(), 0);
+    }
+    // The moved point lies on the segment it was cut from: the last one kept
+    // when trimming the end, the first one kept when trimming the start.
+    let depth_on = |q: (f64, f64), a: (f64, f64, f64), b: (f64, f64, f64)| {
+        let l = super::seg_len((a.0, a.1), (b.0, b.1));
+        let t = if l > 1e-12 { super::seg_len((a.0, a.1), q) / l } else { 0.0 };
+        a.2 + (b.2 - a.2) * t
+    };
+    let removed = len - n;
+    let out: Vec<(f64, f64, f64)> = if at_end {
+        let (a, b) = (pts[n - 2], pts[n - 1]);
+        cut.iter().enumerate()
+            .map(|(i, &q)| if i + 1 < n { pts[i] } else { (q.0, q.1, depth_on(q, a, b)) })
+            .collect()
+    } else {
+        let (a, b) = (pts[removed], pts[(removed + 1).min(len - 1)]);
+        cut.iter().enumerate()
+            .map(|(i, &q)| if i > 0 { pts[removed + i] } else { (q.0, q.1, depth_on(q, a, b)) })
+            .collect()
+    };
+    (out, if at_end { 0 } else { removed })
+}
+
 
 #[cfg(test)]
 mod tests {

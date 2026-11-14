@@ -12011,7 +12011,9 @@ fn a_summarized_tile_plot_draws_what_the_pre_computed_one_draws() {
         .filter_map(|l| l.rsplit('>').nth(1)?.split('<').next())
         .filter(|s| s.parse::<f64>().is_ok())
         .map(str::to_string).collect();
-    assert_eq!(labels, ["10", "6.5", "3"],
+    // The reduced values are whole numbers, so the middle reads 7, not 6.5
+    // (a key over whole numbers names a whole middle, decided 2026-11-13).
+    assert_eq!(labels, ["10", "7", "3"],
         "the key spans the reduced values, not the raw column's 1..10");
 }
 
@@ -14528,4 +14530,271 @@ fn the_log_interval_note_names_each_group_whole() {
                 .transform(Transform::Dodge).encode(Channel::Color, "e")), &data);
     assert!(drawn.remarks.iter().any(|d| d.message.contains("(a p, a q)")),
         "{:?}", drawn.remarks);
+}
+
+// ---------------------------------------------------------------------------
+// A measure changes `size` and `opacity` along `line`, `step` and `path`
+// (spec §6, decided 2026-11-13).
+// ---------------------------------------------------------------------------
+
+/// Four rows along one horizontal stroke, `w` = 1, 2, 3, 4: each segment's width
+/// and opacity are read at the mean of its two rows' fractions, so the three
+/// segments take 1/6, 1/2 and 5/6 of each scale.
+fn along_data() -> HashMap<String, DataFrame> {
+    HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("x", vec![0.0, 1.0, 2.0, 3.0])
+            .with_float("y", vec![5.0, 5.0, 5.0, 5.0])
+            .with_float("rise", vec![5.0, 6.0, 7.0, 8.0])
+            .with_float("z", vec![0.0, 1.0, 2.0, 3.0])
+            .with_float("w", vec![1.0, 2.0, 3.0, 4.0]),
+    )])
+}
+
+/// The tiles a stroke wrote, each run as (its fill-opacity, its height on the page).
+fn tile_runs(svg: &str) -> Vec<(String, f64)> {
+    svg.lines()
+        .filter(|l| l.trim_start().starts_with("<path d=\"M") && l.contains(r#"stroke="none""#)
+            && l.contains("fill-opacity="))
+        .map(|l| {
+            let d = l.split("d=\"").nth(1).unwrap().split('"').next().unwrap();
+            let toks: Vec<&str> = d.split_whitespace().collect();
+            let mut ys: Vec<f64> = Vec::new();
+            let mut i = 0;
+            while i < toks.len() {
+                match toks[i] {
+                    "M" | "L" => { ys.push(toks[i + 2].parse().unwrap()); i += 3; }
+                    "A" => { ys.push(toks[i + 7].parse().unwrap()); i += 8; }
+                    _ => i += 1,
+                }
+            }
+            let lo = ys.iter().copied().fold(f64::INFINITY, f64::min);
+            let hi = ys.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            (stroke_attrs(l, "fill-opacity")[0].clone(), hi - lo)
+        })
+        .collect()
+}
+
+/// **A mapped width and opacity change along `line`, `step` and `path`**: flat,
+/// bent round a circle, and through the cube, each segment at the mean of the
+/// rows it joins, drawn as tiles rather than as one stroke.
+#[test]
+fn a_measured_width_and_opacity_vary_along_line_step_and_path() {
+    let data = along_data();
+    let render = |spec: &PlotSpec| SvgRenderer::default().render(spec, &data);
+    // Widths: a horizontal tile is as tall as its stroke is wide.
+    for m in [Mark::Line, Mark::Path] {
+        let svg = render(&PlotSpec::new().data("t").x("x").y("y")
+            .layer(Layer::new(m.clone()).encode(Channel::Size, "w")));
+        assert!(!svg.contains("<polyline"), "{m:?} is tiled, not stroked: {svg}");
+        let mut heights: Vec<f64> = tile_runs(&svg).iter().map(|t| t.1).collect();
+        heights.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        assert_eq!(heights.len(), 3, "{m:?}: one run per width: {heights:?}");
+        for (h, want) in heights.iter().zip([1.83, 3.5, 5.17]) {
+            assert!((h - want).abs() < 0.03, "{m:?}: a run {h} px high, want {want}");
+        }
+    }
+    // Opacities: flat, bent, and (for `path`) in the cube.
+    let fades = ["0.283", "0.550", "0.817"];
+    let has_all = |svg: &str, want: &[&str]| {
+        let got: Vec<String> = tile_runs(svg).into_iter().map(|t| t.0).collect();
+        want.iter().all(|w| got.iter().any(|g| g == w))
+    };
+    for m in [Mark::Line, Mark::Path] {
+        for polar in [false, true] {
+            let mut spec = PlotSpec::new().data("t").x("x").y("rise")
+                .layer(Layer::new(m.clone()).encode(Channel::Opacity, "w"));
+            if polar { spec.coord = CoordSpace::Polar(Default::default()); }
+            let svg = render(&spec);
+            assert!(has_all(&svg, &fades), "{m:?}, polar {polar}: {:?}", tile_runs(&svg));
+        }
+    }
+    let cube = PlotSpec::new().data("t").x("x").y("rise").z("z")
+        .layer(Layer::new(Mark::Path).encode(Channel::Opacity, "w"))
+        .coord(CoordSpace::Space(Default::default()));
+    let svg = render(&cube);
+    assert!(has_all(&svg, &fades), "path in the cube: {:?}", tile_runs(&svg));
+    // A staircase: each tread its own row's value, each riser the mean of two.
+    for polar in [false, true] {
+        let mut spec = PlotSpec::new().data("t").x("x").y("rise")
+            .layer(Layer::new(Mark::Step).encode(Channel::Opacity, "w"));
+        if polar { spec.coord = CoordSpace::Polar(Default::default()); }
+        let svg = render(&spec);
+        assert!(has_all(&svg, &["0.150", "0.283", "0.417", "0.550", "0.683", "0.817"]),
+            "step, polar {polar}: treads 0.150/0.417/0.683, risers 0.283/0.550/0.817: {:?}", tile_runs(&svg));
+    }
+}
+
+/// **A stroke whose width and opacity do not change keeps its bytes**: one
+/// polyline, or one per run of a measured color at full opacity, with no group
+/// and no tiles.
+#[test]
+fn an_unmapped_stroke_keeps_its_one_polyline() {
+    let data = along_data();
+    let svg = SvgRenderer::default().render(
+        &PlotSpec::new().data("t").x("x").y("rise").layer(Layer::new(Mark::Line)), &data);
+    assert!(svg.contains(r#"stroke-width="2" stroke-opacity="1.000" stroke-linejoin="round" stroke-linecap="round"/>"#), "{svg}");
+    assert!(tile_runs(&svg).is_empty() && !svg.contains("<g opacity"), "{svg}");
+    let ramped = SvgRenderer::default().render(
+        &PlotSpec::new().data("t").x("x").y("rise").layer(Layer::new(Mark::Line).encode(Channel::Color, "w")), &data);
+    assert!(tile_runs(&ramped).is_empty() && !ramped.contains("<g opacity"), "{ramped}");
+}
+
+/// **A measured color under a set opacity is faded once** (the bead fix): its runs
+/// are drawn opaque inside one group that fades the series, so where two runs'
+/// round caps overlap nothing is painted twice. A plain line at the same opacity
+/// keeps its one polyline.
+#[test]
+fn a_ramped_line_under_a_set_opacity_is_faded_once() {
+    let data = along_data();
+    let mut layer = Layer::new(Mark::Line).encode(Channel::Color, "w");
+    layer.style.opacity = Some(0.45);
+    let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").x("x").y("rise").layer(layer), &data);
+    assert!(svg.contains(r#"<g opacity="0.450">"#), "{svg}");
+    assert!(!svg.contains(r#"stroke-opacity="0.450""#), "the runs are opaque inside the group: {svg}");
+    let mut plain = Layer::new(Mark::Line);
+    plain.style.opacity = Some(0.45);
+    let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").x("x").y("rise").layer(plain), &data);
+    assert!(svg.contains(r#"stroke-opacity="0.450""#) && !svg.contains("<g opacity"), "{svg}");
+}
+
+/// **A translucent route in the cube has no overlapping caps**: every segment is
+/// still its own piece for the depth sort, but as a tile meeting its neighbors on
+/// a shared edge, so the vertices do not bead.
+#[test]
+fn a_cube_path_under_partial_opacity_draws_no_overlapping_caps() {
+    let data = along_data();
+    let mut layer = Layer::new(Mark::Path);
+    layer.style.opacity = Some(0.5);
+    let spec = PlotSpec::new().data("t").x("x").y("rise").z("z").layer(layer)
+        .coord(CoordSpace::Space(Default::default()));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    let tiles = tile_runs(&svg);
+    assert_eq!(tiles.len(), 3, "one piece per segment: {tiles:?}");
+    assert!(tiles.iter().all(|t| t.0 == "0.500"), "{tiles:?}");
+}
+
+/// **An arrowhead takes its tip row's width, and the tiled stroke stops at its
+/// base** rather than running under it, so the end is not painted twice.
+#[test]
+fn an_arrow_takes_its_tip_rows_width_and_the_stroke_stops_at_its_base() {
+    let data = along_data();
+    let mut layer = Layer::new(Mark::Path).encode(Channel::Size, "w");
+    layer.style.arrow = Some("end".into());
+    let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").x("x").y("y").layer(layer), &data);
+    let head = svg.lines().find(|l| l.contains("<polygon points=")).expect("a head");
+    let pts = head.split("points=\"").nth(1).unwrap().split('"').next().unwrap();
+    let xy: Vec<(f64, f64)> = pts.split_whitespace()
+        .map(|p| { let mut c = p.split(','); (c.next().unwrap().parse().unwrap(), c.next().unwrap().parse().unwrap()) })
+        .collect();
+    let (tip, barb) = (xy[0], xy[1]);
+    // The tip row's width is 6 px, so the head is 24 px long, not the 8 px a 2 px
+    // stroke would get.
+    let len = ((tip.0 - barb.0).powi(2) + (tip.1 - barb.1).powi(2)).sqrt();
+    assert!((len - 24.0).abs() < 0.05, "head {len} px long: {head}");
+    // No tile reaches past the head's base.
+    let base = tip.0 - 24.0 * (22.5_f64.to_radians()).cos();
+    for l in svg.lines().filter(|l| l.contains(r#"stroke="none""#) && l.starts_with("    <path")) {
+        let d = l.split("d=\"").nth(1).unwrap().split('"').next().unwrap();
+        let toks: Vec<&str> = d.split_whitespace().collect();
+        for w in toks.windows(3) {
+            if w[0] == "M" || w[0] == "L" {
+                let x: f64 = w[1].parse().unwrap();
+                assert!(x <= base + 0.6, "a tile at x {x} runs under the head (base {base}): {l}");
+            }
+        }
+    }
+}
+
+/// **A dash on a tiled stroke is cut along the route**, not written as an
+/// attribute a fill cannot take.
+#[test]
+fn a_dashed_tiled_route_is_cut_along_its_length() {
+    let data = along_data();
+    let mut layer = Layer::new(Mark::Line).encode(Channel::Size, "w");
+    layer.style.pattern = Some("dashed".into());
+    let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").x("x").y("y").layer(layer), &data);
+    assert!(!svg.contains("stroke-dasharray"), "{svg}");
+    let subpaths: usize = svg.lines().filter(|l| l.contains(r#"stroke="none""#) && l.starts_with("    <path"))
+        .map(|l| l.matches(" Z").count()).sum();
+    assert!(subpaths > 6, "many dashes, each its own tile: {subpaths}");
+}
+
+/// **A line's, a step's and a path's width and opacity keys are short lines**, as
+/// edge's are: a key is drawn the way its mark is.
+#[test]
+fn a_stroke_through_many_rows_keys_its_width_with_lines() {
+    let data = along_data();
+    for m in [Mark::Line, Mark::Step, Mark::Path] {
+        let svg = SvgRenderer::default().render(
+            &PlotSpec::new().data("t").x("x").y("rise").layer(Layer::new(m.clone()).encode(Channel::Size, "w")), &data);
+        let keys: Vec<&str> = svg.lines()
+            .filter(|l| l.contains(r##"stroke="#3c3c46""##) && l.contains("<line")).collect();
+        // `w` runs 1 to 4, whole numbers, so the middle key is 3 (decided the same
+        // day): a width 2/3 of the way from 1 px to 6 px.
+        for w in ["1.00", "4.33", "6.00"] {
+            assert!(keys.iter().any(|l| l.contains(&format!(r#"stroke-width="{w}""#))), "{m:?} {w}: {keys:?}");
+        }
+    }
+}
+
+/// **One key decodes every layer that shares its column** (decided 2026-11-13):
+/// a line and a point sized by one column draw, in each key row, a short line at
+/// that width with a dot of that radius on it. Keyed by the first layer alone,
+/// the dots' sizes went undecoded. A lone layer keeps its own key.
+#[test]
+fn a_key_shared_by_a_line_and_a_point_draws_both() {
+    let data = along_data();
+    let spec = PlotSpec::new().data("t").x("x").y("rise")
+        .layer(Layer::new(Mark::Line).encode(Channel::Size, "w"))
+        .layer(Layer::new(Mark::Point).encode(Channel::Size, "w"));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    let key_lines = svg.lines().filter(|l| l.contains(r##"stroke="#3c3c46""##) && l.contains("<line")).count();
+    let key_dots = svg.lines().filter(|l| l.contains(r##"fill="#3c3c46""##) && l.contains("<circle")).count();
+    assert_eq!((key_lines, key_dots), (3, 3), "a line and a dot in each of three rows: {svg}");
+    for w in ["1.00", "4.33", "6.00"] {
+        assert!(svg.contains(&format!(r#"stroke-width="{w}""#)), "{w}");
+    }
+    // Sized and faded by the one column, the two merge part by part.
+    let both = PlotSpec::new().data("t").x("x").y("rise")
+        .layer(Layer::new(Mark::Line).encode(Channel::Size, "w").encode(Channel::Opacity, "w"))
+        .layer(Layer::new(Mark::Point).encode(Channel::Size, "w").encode(Channel::Opacity, "w"));
+    let svg = SvgRenderer::default().render(&both, &data);
+    let keys = svg.lines().filter(|l| (l.contains(r##"stroke="#3c3c46""##) && l.contains("<line"))
+        || (l.contains(r##"fill="#3c3c46""##) && l.contains("<circle"))).count();
+    assert_eq!(keys, 6, "one merged key, three rows of a line and a dot: {svg}");
+    // A point alone keeps its circles.
+    let lone = PlotSpec::new().data("t").x("x").y("rise").layer(Layer::new(Mark::Point).encode(Channel::Size, "w"));
+    let svg = SvgRenderer::default().render(&lone, &data);
+    assert_eq!(svg.lines().filter(|l| l.contains(r##"stroke="#3c3c46""##) && l.contains("<line")).count(), 0);
+}
+
+/// **A key over whole numbers names a whole number** (decided 2026-11-13): years
+/// 1952 to 2007 key their middle as 1980, not 1979.5, drawn at 1980's own place on
+/// the scale. A column with fractions keeps its exact middle.
+#[test]
+fn a_key_over_whole_numbers_names_a_whole_middle() {
+    let years: Vec<f64> = (0..12).map(|k| 1952.0 + 5.0 * k as f64).collect();
+    let data: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("year", years.clone())
+            .with_float("v", years.iter().map(|y| y / 10.0 + 0.25).collect()),
+    )]);
+    let svg = SvgRenderer::default().render(
+        &PlotSpec::new().data("t").x("year").y("v").layer(Layer::new(Mark::Point).encode(Channel::Size, "year")), &data);
+    assert!(svg.contains(">1980<") && !svg.contains("1979.5"), "{svg}");
+    // 1980 sits 28/55 of the way from 1952 to 2007: radius 3 + 9 * 28/55.
+    let r = 3.0 + 9.0 * 28.0 / 55.0;
+    assert!(svg.contains(&format!(r##"r="{r:.2}" fill="#3c3c46""##)), "the middle circle is drawn at 1980: {svg}");
+    for ch in [Channel::Opacity, Channel::Color] {
+        let svg = SvgRenderer::default().render(
+            &PlotSpec::new().data("t").x("year").y("v").layer(Layer::new(Mark::Point).encode(ch.clone(), "year")), &data);
+        assert!(svg.contains(">1980<") && !svg.contains("1979.5"), "{ch:?}: {svg}");
+    }
+    // A column with fractions keeps its exact middle.
+    let svg = SvgRenderer::default().render(
+        &PlotSpec::new().data("t").x("year").y("v").layer(Layer::new(Mark::Point).encode(Channel::Size, "v")), &data);
+    assert!(svg.contains(">198.2<") || svg.contains(">198.20<") || svg.contains(">198.2"), "the middle of 195.45..200.95: {svg}");
 }

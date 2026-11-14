@@ -2359,7 +2359,9 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'
 #' On `point` it is the radius, and on `text` the size of the letters. On
 #' `edge`, `interval` and `rule`, which draw one stroke for each row, it is the
-#' width of each stroke. A larger value draws a larger mark, and a legend decodes
+#' width of each stroke. On `line`, `step` and `path`, which join many rows into
+#' one stroke, the width changes along the stroke, each piece taking the width of
+#' the rows it joins. A larger value draws a larger mark, and a legend decodes
 #' the sizes. To give every mark of a layer one size instead, write the setting
 #' `style(size = 6)`.
 #'
@@ -2509,6 +2511,11 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 }
 
 #' Map opacity to a continuous column.
+#'
+#' A larger value draws a more solid mark, and a smaller one a fainter mark. On
+#' `line`, `step` and `path`, which join many rows into one stroke, the opacity
+#' changes along the stroke. To set one opacity for the whole layer instead,
+#' write the setting `style(opacity = 0.5)`.
 #'
 #' @inheritParams x
 #' @param base  Base of a `"log"` scale; 10 unless given. The base does not

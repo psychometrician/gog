@@ -3078,7 +3078,9 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
 
     On a `point` it is the radius, and on `text` the size of the letters. On
     `edge`, `interval` and `rule`, which draw one stroke for each row, it is
-    the width of each stroke. A larger value draws a larger mark, and a legend
+    the width of each stroke. On `line`, `step` and `path`, which join many rows
+    into one stroke, the width changes along the stroke, each piece taking the
+    width of the rows it joins. A larger value draws a larger mark, and a legend
     decodes the sizes. To set one size for the whole layer instead, write the
     setting `style(size=6)`.
 
@@ -3123,6 +3125,8 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     """Map opacity to a continuous column.
 
     A larger value draws a more solid mark, and a smaller one a fainter mark.
+    On `line`, `step` and `path`, which join many rows into one stroke, the
+    opacity changes along the stroke.
     To set one opacity for the whole layer instead, write the setting
     `style(opacity=0.5)`.
 

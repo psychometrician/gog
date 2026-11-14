@@ -1,3 +1,13 @@
+# gog 0.6.4 (unreleased)
+
+A line, a step or a path can now take its width and its opacity from a column,
+as it already took its color. These marks join many rows into one stroke, and
+the width and the opacity change along it: each straight piece is drawn halfway
+between the two rows it joins. `path + x(gdp) + y(life) + color(country) +
+size(population)` draws each country's route wider as its population grows, in
+the way Minard drew Napoleon's army, and `opacity(year)` draws each route faint
+at its start and dark at its end, so its direction shows without an arrow.
+
 # gog 0.6.3 (2026-11-12)
 
 In Python and Julia, gog's own `ordered()` is removed, and Julia's `Ordered`

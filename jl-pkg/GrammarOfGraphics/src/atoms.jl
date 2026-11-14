@@ -2719,7 +2719,9 @@ Map a column of numbers to the size of a point, a text label or a stroke.
 
 On `point` it is the radius, and on `text` the size of the letters. On `edge`,
 `interval` and `rule`, which draw one stroke for each row, it is the width of
-each stroke. To give every mark of a layer one fixed size instead, write
+each stroke. On `line`, `step` and `path`, which join many rows into one stroke,
+the width changes along the stroke, each piece taking the width of the rows it
+joins. To give every mark of a layer one fixed size instead, write
 `style(size = 6)`.
 
 $(base_name_help("size"))
@@ -2760,7 +2762,9 @@ const size = scaled_channel(:size, "size")
 
 Map the opacity of each mark to a column of numbers.
 
-To give every mark of a layer one fixed opacity instead, write
+A larger value draws a more solid mark. On `line`, `step` and `path`, which join
+many rows into one stroke, the opacity changes along the stroke. To give every
+mark of a layer one fixed opacity instead, write
 `style(opacity = 0.5)`.
 
 # Arguments

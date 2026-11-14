@@ -42,6 +42,18 @@ pub(crate) fn pattern_dasharray(pattern: Option<&str>) -> &'static str {
     }
 }
 
+/// The on and off lengths a `stroke-dasharray` attribute names, as
+/// [`pattern_dasharray`] writes it; empty for a solid stroke. A stroke whose
+/// width changes along it is drawn as filled tiles, which a dash attribute
+/// cannot texture, so the dash is cut along the route by these lengths instead
+/// (`render::stroke::dashes`).
+pub(crate) fn dash_lengths(attr: &str) -> Vec<f64> {
+    let Some(start) = attr.find("stroke-dasharray=\"") else { return Vec::new() };
+    let rest = &attr[start + "stroke-dasharray=\"".len()..];
+    let body = rest.split('"').next().unwrap_or("");
+    body.split(',').filter_map(|v| v.trim().parse::<f64>().ok()).collect()
+}
+
 // Tile geometry, in user-space pixels. `userSpaceOnUse` anchors the tiling to the
 // document origin, so the hatch lines up across neighboring marks rather than
 // restarting per shape. Fixed for v1 — Wilkinson's *granularity* (this spacing)
@@ -232,6 +244,18 @@ fn tile_body(texture: &str, color: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    /// Every stroke pattern's dash reads back as the lengths it was written with.
+    #[test]
+    fn a_dash_attribute_reads_back_as_its_lengths() {
+        assert!(dash_lengths(pattern_dasharray(None)).is_empty());
+        assert!(dash_lengths(pattern_dasharray(Some("solid"))).is_empty());
+        assert_eq!(dash_lengths(pattern_dasharray(Some("dashed"))), vec![6.0, 4.0]);
+        assert_eq!(dash_lengths(pattern_dasharray(Some("dotted"))), vec![1.0, 4.0]);
+        assert_eq!(dash_lengths(pattern_dasharray(Some("dotdash"))), vec![1.0, 3.0, 6.0, 3.0]);
+        assert_eq!(dash_lengths(pattern_dasharray(Some("longdash"))), vec![12.0, 5.0]);
+    }
+
     use super::*;
 
     #[test]

@@ -3918,8 +3918,10 @@ export declare function group(field: Column, options?: {
  *
  * On `point` it is the radius, so a larger value draws a larger point; on
  * `text` it is the size of the letters. On `edge`, `interval` and `rule`,
- * which draw one stroke for each row, it is the width of each stroke. A
- * legend decodes the sizes. To make
+ * which draw one stroke for each row, it is the width of each stroke. On
+ * `line`, `step` and `path`, which join many rows into one stroke, the width
+ * changes along the stroke, each piece taking the width of the rows it joins.
+ * A legend decodes the sizes. To make
  * every mark one size, use the setting instead, `style({ size: 6 })`. On a
  * `map()` it gives the proportional-symbol map.
  *
@@ -4148,6 +4150,8 @@ export declare function shape(field: Column, options?: {
  * Set each mark's opacity by a column of numbers.
  *
  * A larger value draws a more opaque mark, and a legend decodes the opacities.
+ * On `line`, `step` and `path`, which join many rows into one stroke, the
+ * opacity changes along the stroke.
  * To make every mark equally see-through, use the setting instead,
  * `style({ opacity: 0.3 })`.
  *

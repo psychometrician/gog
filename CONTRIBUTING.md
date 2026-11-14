@@ -103,6 +103,7 @@ it — the layering is acyclic, and keeping it that way is the point.
 | `render/shape.rs` | The glyphs the `shape` channel draws | — |
 | `render/encode.rs` | Channel fraction → a visual attribute (opacity, radius) — shared by the marks and the legend | — |
 | `render/pattern.rs` | The `pattern` texture aesthetic realized for SVG — a stroke's dash, a fill's hatch tile | — |
+| `render/stroke.rs` | How a stroke whose width or opacity changes along it is cut into tiles that meet without overlapping, and how a dash is cut along it | — |
 | `render/ticks.rs` | Tick selection — linear, logarithmic, calendar | `time` |
 | `render/palette.rs` | Which colors a scale hands out — palettes and ramps | `color`, `data`, `ir`, `legality`, `text` |
 | `render/mod.rs` | `Layout` and `RenderContext`, shared by the render modules | `data`, `ir` |

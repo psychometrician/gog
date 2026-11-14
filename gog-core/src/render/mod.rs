@@ -9,6 +9,7 @@ pub mod palette;
 pub(crate) mod nest;
 pub(crate) mod number;
 pub(crate) mod polar;
+pub(crate) mod stroke;
 pub mod project;
 pub mod shape;
 pub mod svg;

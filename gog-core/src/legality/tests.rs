@@ -3727,16 +3727,18 @@ fn opacity_spans_the_marks_with_parts_small_enough_to_hold_one_value() {
             .map(|d| d.kind).collect()
     };
 
-    for m in [Mark::Point, Mark::Bar, Mark::Edge, Mark::Interval, Mark::Rule, Mark::Surface] {
+    // The strokes drawn through many rows join them: their opacity changes along
+    // the stroke, segment by segment, as a measured color does (decided 2026-11-13).
+    for m in [Mark::Point, Mark::Bar, Mark::Edge, Mark::Interval, Mark::Rule, Mark::Surface,
+              Mark::Line, Mark::Step, Mark::Path] {
         assert!(fade(&m).is_empty(),
             "{m:?} has parts to fade, so a mapped opacity draws with no complaint");
     }
-    // One region, one stroke: a row is a *vertex of the boundary* rather than a
-    // part of its own, so there is nothing for a per-row value to vary across.
-    // Every one of these still takes `style(opacity = )`, which is the whole of
-    // what `SET_ONLY` means.
-    for m in [Mark::Line, Mark::Step, Mark::Area,
-              Mark::Box, Mark::Ribbon, Mark::Path, Mark::Zone] {
+    // One region: a row is a *vertex of the boundary* rather than a part of its
+    // own, and a region has no length to change along, so there is nothing for a
+    // per-row value to vary across. Every one of these still takes
+    // `style(opacity = )`, which is the whole of what `SET_ONLY` means.
+    for m in [Mark::Area, Mark::Box, Mark::Ribbon, Mark::Zone] {
         assert!(fade(&m).contains(&DiagnosticKind::Illegal),
             "{m:?} refuses a mapped opacity with direction, met {:?}", fade(&m));
         assert!(rule_for(&m, &Channel::Opacity).settable,
@@ -3766,20 +3768,19 @@ fn opacity_spans_the_marks_with_parts_small_enough_to_hold_one_value() {
 }
 
 #[test]
-fn opacity_on_line_is_illegal_for_the_same_reason_as_size() {
-    // A polyline is drawn with a single stroke, so a per-row continuous
-    // channel has nothing to vary along. `size` and `opacity` must give the
-    // same answer here — differing would be a per-channel special case.
-    let size = check(
-        &base().layer(Layer::new(Mark::Line).encode(Channel::Size, "gdp")),
-        &data(),
-    );
-    let opacity = check(
-        &base().layer(Layer::new(Mark::Line).encode(Channel::Opacity, "gdp")),
-        &data(),
-    );
-    assert_eq!(kinds(&size), vec![DiagnosticKind::Illegal]);
-    assert_eq!(kinds(&opacity), vec![DiagnosticKind::Illegal]);
+fn size_and_opacity_on_a_line_give_the_same_verdict() {
+    // Both change along the stroke (decided 2026-11-13), and they must give the
+    // same answer here: differing would be a per-channel special case. A
+    // measure draws with nothing fatal; a category is refused by both, since a
+    // category on a stroke splits the series, which `color`, `group` and
+    // `pattern` do.
+    for ch in [Channel::Size, Channel::Opacity] {
+        let measure = check(&base().layer(Layer::new(Mark::Line).encode(ch.clone(), "gdp")), &data());
+        assert!(measure.iter().all(|d| !d.is_fatal()), "{ch:?}(gdp) on a line: {:?}", msgs(&measure));
+        let category = check(&base().layer(Layer::new(Mark::Line).encode(ch.clone(), "continent")), &data());
+        assert!(kinds(&category).contains(&DiagnosticKind::Illegal),
+            "{ch:?}(continent) on a line is a category: {:?}", msgs(&category));
+    }
 }
 
 #[test]
@@ -3949,25 +3950,17 @@ fn color_on_point_takes_either_column_type() {
 }
 
 #[test]
-fn a_stroke_takes_a_measured_color_but_still_refuses_a_measured_width() {
-    // The two halves of one distinction, asserted together so neither can
-    // drift into the other. A stroke's color may be read off the *piece* of
-    // it you are looking at, so a measure varies along it; a stroke's width
-    // and opacity belong to the whole element, so they cannot. That is why
-    // `color` widened to `Either` on the stroke marks while `size` and
-    // `opacity` stayed set-only — not a channel-by-channel judgment call.
+fn a_stroke_takes_a_measured_color_width_and_opacity_alike() {
+    // One rule for the three properties of one stroke (decided 2026-11-13,
+    // reversing the 2026-07-25 split that let a measure vary only the color):
+    // on every stroke drawn through many rows, a measure on `color`, `size` or
+    // `opacity` changes along the stroke, and each still takes a setting.
     for m in [Mark::Line, Mark::Step, Mark::Path] {
-        let ramped = check(&base().layer(Layer::new(m.clone()).encode(Channel::Color, "gdp")), &data());
-        assert!(
-            ramped.iter().all(|d| !d.is_fatal()),
-            "{m:?} should take a measured color: {:?}", msgs(&ramped)
-        );
-        for ch in [Channel::Size, Channel::Opacity] {
+        for ch in [Channel::Color, Channel::Size, Channel::Opacity] {
             let d = check(&base().layer(Layer::new(m.clone()).encode(ch.clone(), "gdp")), &data());
-            assert!(
-                kinds(&d).contains(&DiagnosticKind::Illegal),
-                "{m:?} should still refuse a mapped {ch:?}: {:?}", msgs(&d)
-            );
+            assert!(d.iter().all(|x| !x.is_fatal()),
+                "{m:?} should take a measured {ch:?}: {:?}", msgs(&d));
+            assert!(rule_for(&m, &ch).settable, "{m:?} still takes a set {ch:?}");
         }
     }
 }
@@ -4787,37 +4780,53 @@ fn a_layer_binding_beats_the_plot_scoped_one() {
 #[test]
 fn a_plot_scoped_channel_skips_marks_without_the_feature() {
     // This is the case the old backward broadcast could not express: `size`
-    // belongs to the points, and the line beside them simply has no size.
+    // belongs to the points, and the box beside them takes one size for the
+    // whole layer. (A `line` was this test's mark until 2026-11-13, when a line's
+    // width began to change along it.)
+    let spec = PlotSpec::new().data("t").x("continent").y("life")
+        .channel(Channel::Size, "gdp")
+        .layer(Layer::new(Mark::Box))
+        .layer(Layer::new(Mark::Point));
+    let r = resolve_scopes(&spec);
+    assert!(!r.layers[0].encodings.contains_key(&Channel::Size), "box must be skipped");
+    assert!(r.layers[1].encodings.contains_key(&Channel::Size), "point must take it");
+
+    // Skipping is reported, never silent — but it still renders.
+    let d = check(&spec, &data());
+    assert!(d.iter().all(|x| !x.is_fatal()), "{:?}", msgs(&d));
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Assumption
+        && x.message.contains("`point`") && x.message.contains("`box`")), "{:?}", msgs(&d));
+}
+
+/// A plot-wide `size` now reaches a line, whose width changes along it.
+#[test]
+fn a_plot_scoped_size_reaches_a_line() {
     let spec = base()
         .channel(Channel::Size, "gdp")
         .layer(Layer::new(Mark::Line))
         .layer(Layer::new(Mark::Point));
     let r = resolve_scopes(&spec);
-    assert!(!r.layers[0].encodings.contains_key(&Channel::Size), "line must be skipped");
-    assert!(r.layers[1].encodings.contains_key(&Channel::Size), "point must take it");
-
-    // Skipping is reported, never silent — but it still renders.
-    let d = check(&spec, &data());
-    assert_eq!(kinds(&d), vec![DiagnosticKind::Assumption]);
-    assert!(!d[0].is_fatal());
-    assert!(d[0].message.contains("`point`") && d[0].message.contains("`line`"));
+    assert!(r.layers[0].encodings.contains_key(&Channel::Size), "line takes it");
+    assert!(r.layers[1].encodings.contains_key(&Channel::Size), "point takes it");
+    assert!(check(&spec, &data()).iter().all(|d| !d.is_fatal()));
 }
 
 #[test]
 fn a_plot_scoped_channel_no_mark_accepts_is_illegal() {
-    let spec = base()
+    let spec = PlotSpec::new().data("t").x("continent").y("life")
         .channel(Channel::Size, "gdp")
-        .layer(Layer::new(Mark::Line));
+        .layer(Layer::new(Mark::Box));
     let d = check(&spec, &data());
-    assert_eq!(kinds(&d), vec![DiagnosticKind::Illegal]);
-    // The reason and direction the binding gets after the mark (F5): a line sets one
+    let ill: Vec<&Diagnostic> = d.iter().filter(|x| x.kind == DiagnosticKind::Illegal).collect();
+    assert_eq!(ill.len(), 1, "{:?}", msgs(&d));
+    // The reason and direction the binding gets after the mark (F5): a box sets one
     // size, after it, and the marks that map it are named, those that would draw
-    // when added (2026-11-12). `text` needs a label and `interval` a pair, so only
-    // `point` is offered.
-    assert!(d[0].message.contains("no mark here takes it: `line` takes one size for the whole \
-        layer, not one per row") && d[0].message.contains("`style(size = )` after `line`")
-        && d[0].message.contains("add a mark that maps `size`: `point`.")
-        && !d[0].message.contains("`interval`"), "{}", d[0].message);
+    // when added (2026-11-12). `text` needs a label and `interval` a pair, so
+    // neither is offered; `point` is.
+    assert!(ill[0].message.contains("no mark here takes it: `box` takes one size for the whole \
+        layer, not one per row") && ill[0].message.contains("`style(size = )` after `box`")
+        && ill[0].message.contains("add a mark that maps `size`: `point`")
+        && !ill[0].message.contains("`interval`"), "{}", ill[0].message);
     // A mark with no such feature is sent to the marks that map it, with no `style()`.
     let d = check(&base().channel(Channel::Shape, "continent").layer(Layer::new(Mark::Bar)), &data());
     assert!(d[0].message.contains("`bar` has no shape feature. Remove the `continent` mapping \
@@ -4830,16 +4839,17 @@ fn a_plot_scoped_channel_no_mark_accepts_is_illegal() {
 /// applied to the points, which were sized by their own column.
 #[test]
 fn a_plot_scoped_channel_every_mark_overrides_is_illegal() {
-    for lead in [None, Some(Mark::Line)] {
-        let mut spec = base().channel(Channel::Size, "gdp");
+    for lead in [None, Some(Mark::Box)] {
+        let mut spec = PlotSpec::new().data("t").x("continent").y("life").channel(Channel::Size, "gdp");
         if let Some(m) = lead {
             spec = spec.layer(Layer::new(m));
         }
         let spec = spec.layer(Layer::new(Mark::Point).encode(Channel::Size, "life"));
         let d = check(&spec, &data());
-        assert_eq!(kinds(&d), vec![DiagnosticKind::Illegal], "{d:?}");
-        assert!(d[0].message.contains("`point` maps `size(life)`")
-                && d[0].message.contains("reaches none of them"), "{}", d[0].message);
+        let ill: Vec<&Diagnostic> = d.iter().filter(|x| x.kind == DiagnosticKind::Illegal).collect();
+        assert_eq!(ill.len(), 1, "{d:?}");
+        assert!(ill[0].message.contains("`point` maps `size(life)`")
+                && ill[0].message.contains("reaches none of them"), "{}", ill[0].message);
     }
     // One mark that keeps the plot's column is enough for it to apply.
     let spec = base().channel(Channel::Size, "gdp")
@@ -5106,42 +5116,33 @@ fn resolving_twice_changes_nothing() {
 
 #[test]
 fn a_constant_is_settable_exactly_where_a_column_is_not_mappable() {
-    // The whole point of the distinction. A polyline is one stroke, so
-    // `opacity`/`size` cannot vary per row — yet that same one stroke has
-    // a width and an opacity, so setting them is fine.
-    for ch in [Channel::Opacity, Channel::Size] {
-        let mapped = check(
-            &base().layer(Layer::new(Mark::Line).encode(ch.clone(), "gdp")),
-            &data(),
-        );
-        assert_eq!(
-            kinds(&mapped),
-            vec![DiagnosticKind::Illegal],
-            "{ch:?} must not be mappable on line"
-        );
-    }
-    let set = check(
-        &base().layer(Layer::new(Mark::Line).style_opacity(0.4).style_size(6.0)),
-        &data(),
-    );
-    assert!(set.is_empty(), "style must be accepted on line: {set:?}");
+    // The whole point of the distinction. A region is filled once, so its
+    // `opacity` cannot vary per row — yet that same one region has an opacity,
+    // so setting it is fine. (A line was this test's mark until 2026-11-13, when
+    // its width and opacity began to change along it.)
+    let mapped = check(&base().layer(Layer::new(Mark::Area).encode(Channel::Opacity, "gdp")), &data());
+    assert_eq!(kinds(&mapped), vec![DiagnosticKind::Illegal], "opacity must not be mappable on area");
+    let set = check(&base().layer(Layer::new(Mark::Area).style_opacity(0.4)), &data());
+    assert!(set.iter().all(|d| !d.is_fatal()), "style must be accepted on area: {set:?}");
+    let set = check(&base().layer(Layer::new(Mark::Line).style_opacity(0.4).style_size(6.0)), &data());
+    assert!(set.is_empty(), "a line still takes both settings: {set:?}");
 }
 
 #[test]
 fn a_set_only_refusal_names_the_setting_a_plain_one_does_not() {
     // The two halves of `Cannot`, told apart by what the reader is handed.
-    // `size` on a line is `SET_ONLY`, so the refusal has somewhere to send
+    // `opacity` on an area is `SET_ONLY`, so the refusal has somewhere to send
     // them; `size` on a bar is `CANNOT`, and inventing a `style()` there
     // would be the second wall §12 warns about — a direction the engine
     // itself refuses.
     let set_only = check(
-        &base().layer(Layer::new(Mark::Line).encode(Channel::Size, "gdp")),
+        &base().layer(Layer::new(Mark::Area).encode(Channel::Opacity, "gdp")),
         &data(),
     );
     let msg = &set_only[0].message;
-    assert!(msg.contains("style(size = )"), "must hand over the setting: {msg}");
+    assert!(msg.contains("style(opacity = )"), "must hand over the setting: {msg}");
     assert!(msg.contains("not one per row"), "must say why mapping fails: {msg}");
-    assert!(!msg.contains("has no size feature"), "a line does have a size: {msg}");
+    assert!(!msg.contains("has no opacity feature"), "an area does have an opacity: {msg}");
 
     let none = check(
         &base().layer(Layer::new(Mark::Bar).encode(Channel::Size, "gdp")),
@@ -5155,10 +5156,11 @@ fn a_set_only_refusal_names_the_setting_a_plain_one_does_not() {
 #[test]
 fn every_set_only_refusal_offers_its_setting() {
     // The whole class rather than one example, generated from the rule table
-    // so a mark added later joins the check by existing. Eleven pairs today,
-    // every one of them `size` or `opacity` on a mark drawn as one stroke or
-    // one region. It was sixteen until `edge`, `interval` and `rule`, which draw
-    // one stroke per row, began to map both (2026-11-12).
+    // so a mark added later joins the check by existing. Five pairs today,
+    // every one of them `size` or `opacity` on a region or a box. It was sixteen
+    // until `edge`, `interval` and `rule`, which draw one stroke per row, began to
+    // map both (2026-11-12), and eleven until `line`, `step` and `path` did,
+    // along the stroke (2026-11-13).
     let mut seen = 0;
     for m in ALL_MARKS.iter() {
         for c in ALL_CHANNELS.iter() {
@@ -5188,7 +5190,7 @@ fn every_set_only_refusal_offers_its_setting() {
             );
         }
     }
-    assert!(seen >= 11, "expected the set-only class, found {seen}");
+    assert!(seen >= 5, "expected the set-only class, found {seen}");
 }
 
 #[test]
@@ -7209,16 +7211,21 @@ fn rules_matrix_is_the_whole_table_and_invents_nothing() {
         }
     }
     // The four corners the book's five-state glyph mapping is pinned to:
-    // a required position, a set-only stroke width, a reserved (grammar-legal
+    // a required position, a set-only region opacity, a reserved (grammar-legal
     // but undrawn) cell, and an absent feature. If any of these flips, the
     // grid's legend would mislabel a column of cells.
     let cell = |mk: &str, ch: &str| {
         m.cells.iter().find(|c| c.mark == mk && c.channel == ch).unwrap()
     };
     assert_eq!(cell("point", "x").obligation, "must"); // ● required
-    let sz = cell("line", "size");
+    // A line's width was this corner until 2026-11-13, when it began to change
+    // along the stroke; an area's opacity is filled once and stays set-only.
+    let sz = cell("area", "opacity");
     assert_eq!(sz.obligation, "cannot"); // cannot map…
     assert!(sz.settable); // …but ○ set-only
+    let lw = cell("line", "size");
+    assert_eq!(lw.obligation, "can"); // ✅ a line's width maps now
+    assert!(lw.settable);
     // The reserved cell was `bar`/`z` until the 3-D histogram drew it (spec
     // §5/§15), which is this guard working rather than a fixture going stale:
     // the glyph mapping had to be re-pinned to a cell that is still undrawn.
@@ -12490,23 +12497,23 @@ fn a_transforms_settings_without_the_transform_are_refused() {
 }
 
 /// **The strokes drawn one per row map `size` and `opacity`** (decided 2026-11-12).
-/// One row is one whole stroke on `edge`, `interval` and `rule`, so a width and an
-/// opacity have one answer per row, as on `point`; `line`, `step` and `path` keep
-/// one of each per layer, because a row there is a vertex.
+/// **Every stroke maps a width and an opacity.** One row is one whole stroke on
+/// `edge`, `interval` and `rule`, so each has one answer per row, as on `point`
+/// (decided 2026-11-12). On `line`, `step` and `path` a row is a vertex, and the
+/// two change along the stroke, as a measured color does (decided 2026-11-13).
+/// The class is `texture_of`'s, so a stroke mark added later joins it by existing.
 #[test]
-fn the_strokes_drawn_one_per_row_map_a_width_and_an_opacity() {
-    for m in [Mark::Edge, Mark::Interval, Mark::Rule] {
+fn every_stroke_maps_a_width_and_an_opacity() {
+    let strokes: Vec<&Mark> = ALL_MARKS.iter()
+        .filter(|m| crate::legality::texture_of(m) == Some(crate::legality::Texture::Dash))
+        .collect();
+    assert_eq!(strokes.len(), 6, "line, step, interval, path, rule and edge: {strokes:?}");
+    for m in strokes {
         for ch in [Channel::Size, Channel::Opacity] {
-            let r = rule_for(&m, &ch);
+            let r = rule_for(m, &ch);
             assert_eq!(r.obligation, Obligation::Can, "{m:?} maps {ch:?}");
             assert_eq!(r.renders, Some(VarType::Continuous), "{m:?} draws {ch:?}");
             assert!(r.settable, "{m:?} still sets {ch:?}");
-        }
-    }
-    for m in [Mark::Line, Mark::Step, Mark::Path] {
-        for ch in [Channel::Size, Channel::Opacity] {
-            let r = rule_for(&m, &ch);
-            assert!(r.obligation == Obligation::Cannot && r.settable, "{m:?} sets {ch:?} only");
         }
     }
 }
@@ -12551,17 +12558,21 @@ fn a_computed_whisker_refuses_a_width_that_a_whisker_of_your_own_takes() {
 /// and the clause is left out when none would draw.
 #[test]
 fn a_set_only_refusal_offers_only_marks_that_draw_the_rows() {
-    // A plain line over two numbers: a point draws these rows, and an interval,
-    // which needs a pair transform, does not.
-    let d = check(&base().layer(Layer::new(Mark::Line).encode(Channel::Size, "gdp")), &data());
+    // A box over a category: a point draws these rows, and an interval, which
+    // needs a pair transform, and a text, which needs a label, do not.
+    let boxes = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Box).encode(Channel::Size, "gdp"));
+    let d = check(&boxes, &data());
     let m = &d.iter().find(|d| d.message.contains("`size` cannot be bound")).unwrap().message;
-    assert!(m.ends_with("or use a mark that maps `size`: `point`."), "{m}");
-    // Split into series by `group`, a point has nothing to gather, so no mark is
-    // offered and the setting is the one direction.
-    let d = check(&base().layer(Layer::new(Mark::Line).encode(Channel::Group, "continent")
-        .encode(Channel::Size, "gdp")), &data());
-    let m = &d.iter().find(|d| d.message.contains("`size` cannot be bound")).unwrap().message;
-    assert!(m.ends_with("set it with `style(size = )`."), "{m}");
+    assert!(m.contains("or use a mark that maps `size`: `point`")
+        && !m.contains("`interval`") && !m.contains("`text`"), "{m}");
+    // A ribbon over a pair transform: `range` replaces the rows, so no mark could
+    // take `gdp` from them, and the setting is the one direction.
+    let band = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Ribbon).transform(Transform::Range).encode(Channel::Opacity, "gdp"));
+    let d = check(&band, &data());
+    let m = &d.iter().find(|d| d.message.contains("`opacity` cannot be bound")).unwrap().message;
+    assert!(m.ends_with("set it with `style(opacity = )`."), "{m}");
 }
 
 /// **The network cube is written `space()`, and `network()` takes no angle**
@@ -12602,4 +12613,34 @@ fn the_network_cube_is_written_space_and_network_takes_no_angle() {
     assert!(network_in_space(&graph(CoordSpace::Space(Default::default()))).is_some());
     assert!(network_in_space(&base().layer(Layer::new(Mark::Point))
         .coord(CoordSpace::Space(Default::default()))).is_none(), "a cube with no layout is left alone");
+}
+
+
+/// **A line drawn from a summary takes a width only from what it summarizes**
+/// (decided 2026-11-13): `line * mean` replaces the rows, so another column has no
+/// value per vertex and is refused as on `point * mean`, while the measured column
+/// itself draws each mean's own value.
+#[test]
+fn a_summary_line_takes_a_width_only_from_what_it_summarizes() {
+    let spec = |field: &str| PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Line).transform(Transform::Mean).encode(Channel::Size, field));
+    let other = check(&spec("gdp"), &data());
+    assert!(other.iter().any(|d| d.is_fatal()), "size(gdp) after a mean: {:?}", msgs(&other));
+    let own = check(&spec("life"), &data());
+    assert!(own.iter().all(|d| !d.is_fatal()), "size(life) after a mean of life: {:?}", msgs(&own));
+}
+
+/// **A boundary line takes a width from its own value**: over a pair transform a
+/// `line` draws the low and the high boundaries, and each boundary's row holds one
+/// value, so the measured column changes along each as a color would. Only a
+/// whisker holds two values at once.
+#[test]
+fn a_boundary_line_takes_a_width_from_its_own_value() {
+    let spec = |m: Mark| PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(m).transform(Transform::Range).encode(Channel::Size, "life"));
+    let line = check(&spec(Mark::Line), &data());
+    assert!(line.iter().all(|d| !d.is_fatal()), "{:?}", msgs(&line));
+    let whisker = check(&spec(Mark::Interval), &data());
+    assert!(whisker.iter().any(|d| d.is_fatal() && d.message.contains("each whisker it draws holds two")),
+        "{:?}", msgs(&whisker));
 }

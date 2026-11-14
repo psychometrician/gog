@@ -81,12 +81,15 @@ impl SvgRenderer {
         // rows at one `x` within a panel and a moment, where this counted every row
         // of a panel and so warned on each single series of more than five points.
 
-        // A polyline is one stroke, which is exactly why `size` and `opacity`
-        // are refused as *channels* here and accepted as *settings*: one stroke
-        // has one width and one opacity, they just cannot vary row by row.
+        // A width and an opacity, set for the layer or mapped from a column. A
+        // mapped one changes along the stroke run by run, read at the mean of the
+        // two rows each segment joins, as a measured color is (spec §6, decided
+        // 2026-11-13); `stroke_mode` says how such a stroke is written.
         let st = &layer.style;
-        let stroke_w = st.size.unwrap_or(2.0);
-        let stroke_o = st.opacity.unwrap_or(1.0);
+        let rows = super::StrokeRows::resolve(layer, df, whole, 2.0, 1.0);
+        let mode = super::stroke_mode(&rows, ramp_color.is_some(), false);
+        let stroke_w = rows.width(0);
+        let stroke_o = rows.set_opacity();
         let set_color = super::set_color(layer);
         // A dashed/dotted stroke — paint, so it rides here beside width and opacity.
         // The round linecap turns the dotted pattern into round dots. `""` (solid or
@@ -177,12 +180,42 @@ impl SvgRenderer {
             // carrying the ramp color of the rows it joins and the running dash
             // phase. Every other line keeps the single polyline below, byte for
             // byte, so this reading costs the ordinary one nothing.
+            if let super::StrokeMode::Tiled { seam, group } = mode {
+                let pts: Vec<(f64, f64)> = idxs.iter()
+                    .map(|&i| at(x_vals[i], y_vals[i]))
+                    .collect();
+                let ink = |k: usize| super::Ink {
+                    color: match &ramp_color {
+                        Some(rc) => rc.segment(idxs[k], idxs[k + 1]),
+                        None => stroke.clone(),
+                    },
+                    width: rows.segment_width(idxs[k], idxs[k + 1]),
+                    opacity: if group.is_some() { 1.0 } else { rows.segment_opacity(idxs[k], idxs[k + 1]) },
+                };
+                let look = crate::render::stroke::Look {
+                    start: crate::render::stroke::Cap::Round,
+                    end: crate::render::stroke::Cap::Round,
+                    join: crate::render::stroke::Join::Round,
+                };
+                if let Some(o) = group { writeln!(svg, r#"    <g opacity="{o:.3}">"#).unwrap(); }
+                super::write_tiled_runs(svg, &pts, &ink, look, seam, dash, 0.0);
+                if group.is_some() { writeln!(svg, "    </g>").unwrap(); }
+                continue;
+            }
             if let Some(rc) = &ramp_color {
                 let pts: Vec<(f64, f64)> = idxs.iter()
                     .map(|&i| at(x_vals[i], y_vals[i]))
                     .collect();
+                // Under a set opacity below 1, the runs are drawn opaque inside one
+                // group that fades the series, so their caps are not painted twice.
+                let (o, faded) = match mode {
+                    super::StrokeMode::Faded(o) => (1.0, Some(o)),
+                    _ => (stroke_o, None),
+                };
+                if let Some(f) = faded { writeln!(svg, r#"    <g opacity="{f:.3}">"#).unwrap(); }
                 super::write_ramped_runs(svg, &pts, &|k| rc.segment(idxs[k], idxs[k + 1]),
-                    stroke_w, stroke_o, dash, 0.0, "round", "round");
+                    stroke_w, o, dash, 0.0, "round", "round");
+                if faded.is_some() { writeln!(svg, "    </g>").unwrap(); }
                 continue;
             }
             let points: String = idxs.iter()

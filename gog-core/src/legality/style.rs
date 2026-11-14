@@ -357,10 +357,14 @@ pub(super) fn check_style(
                     format!(
                         "gog: `style(size = {v})` is not a visible size. Give a positive \
                          number of pixels — {}.",
-                        if matches!(mark, Mark::Line) {
-                            "the stroke width, default 2"
-                        } else {
-                            "the point radius, default 4.5"
+                        // Each mark's own size, and its own default: the stroke
+                        // marks draw a width, a label a font size, the rest a radius.
+                        match mark {
+                            Mark::Line | Mark::Path => "the stroke width, default 2",
+                            Mark::Step | Mark::Interval | Mark::Rule | Mark::Edge =>
+                                "the stroke width, default 1.5",
+                            Mark::Text => "the font size, default 13",
+                            _ => "the point radius, default 4.5",
                         }
                     )
                 })

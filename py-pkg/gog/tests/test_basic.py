@@ -5442,15 +5442,15 @@ assert "names the `count` that `bin` writes" in _msg and "`label(proportion)` re
 print("PASS: a count turned into a share is named, not called a misspelling")
 
 # A channel written before a mark that cannot take it gets the reason and the
-# direction it gets written after the mark: a line takes one opacity for the whole
+# direction it gets written after the mark: a box takes one opacity for the whole
 # layer, set with `style()` after it. The same block runs in all four.
 _d = {"g": ["a", "b"], "v": [1.0, 2.0]}
 try:
-    render_svg(data(_d, name="t") + x(col.g) + y(col.v) + opacity(col.v) + line)
+    render_svg(data(_d, name="t") + x(col.g) + y(col.v) + opacity(col.v) + box)
     _msg = "DREW"
 except GogError as _e:
     _msg = str(_e)
-assert "`line` takes one opacity for the whole layer" in _msg and "`style(opacity = )` after `line`" in _msg, \
+assert "`box` takes one opacity for the whole layer" in _msg and "`style(opacity = )` after `box`" in _msg, \
     f"a plot-wide opacity no mark takes should get the layer's direction: {_msg}"
 print("PASS: a channel written before the marks gets the layer's direction")
 
@@ -6071,6 +6071,18 @@ assert {"1", "3.5", "6"} <= _widths, _widths
 _faded = render_svg(data(_spans, name="spans") + interval * bounds(col.lo, col.hi) + x(col.g) + opacity(col.w))
 assert 'stroke-opacity="0.150"' in _faded and 'stroke-opacity="0.950"' in _faded
 ok("a stroke drawn one per row takes its width and its opacity from the row")
+
+# `line`, `step` and `path` join many rows into one stroke, and a mapped width or
+# opacity changes along it, each piece at the mean of the two rows it joins: over
+# three rows the two pieces take a quarter and three quarters of the scale. The
+# same block runs in all four.
+_three = {"t": [1.0, 2.0, 3.0], "v": [1.0, 2.0, 3.0], "w": [1.0, 2.0, 3.0]}
+for _m in (line, step, path):
+    _faded = render_svg(data(_three, name="t") + _m + x(col.t) + y(col.v) + opacity(col.w))
+    assert 'fill-opacity="0.350"' in _faded and 'fill-opacity="0.750"' in _faded, _faded
+_sized = render_svg(data(_three, name="t") + line + x(col.t) + y(col.v) + size(col.w))
+assert _sized.count('fill-opacity="1.000" stroke="none"') == 2, _sized
+ok("a line, a step and a path take a width and an opacity that change along them")
 
 # A computed whisker holds a low and a high of its measure, so a width or an
 # opacity from that column has no one value to read, and it is refused.

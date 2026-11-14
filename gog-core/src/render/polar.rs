@@ -310,6 +310,24 @@ impl Polar {
         (half_px / r / TAU).min(1.0 / 6.0)
     }
 
+    /// A held span as page points: the arc at radius `v` from `u0` to `u1`, cut
+    /// into chords short enough that each strays from the arc by at most `tol`
+    /// pixels at radius `reach` past it, without its first point and with its
+    /// last. A stair's tread drawn as filled tiles (a width that changes along
+    /// the staircase) cannot be one arc command, so it is these chords.
+    pub(crate) fn hold_points(&self, u0: f64, u1: f64, v: f64, reach: f64, tol: f64) -> Vec<(f64, f64)> {
+        let (t0, t1) = (self.angle(u0), self.angle(u1));
+        let r = self.radius(v);
+        let span = (t1 - t0).abs();
+        if span < 1e-9 {
+            return vec![self.polar_px(t1, r)];
+        }
+        let outer = (r + reach.max(0.0)).max(1e-9);
+        let step = 2.0 * (1.0 - (tol / outer).min(1.0)).acos();
+        let n = ((span / step.max(1e-6)).ceil() as usize).clamp(1, 4096);
+        (1..=n).map(|i| self.polar_px(t0 + (t1 - t0) * i as f64 / n as f64, r)).collect()
+    }
+
     /// Where a tick label sits around the rim, and how it must be anchored there.
     /// A name at three o'clock hangs off the right of its tick, one at nine
     /// o'clock off the left, and one at the top or bottom is centered — otherwise
@@ -349,6 +367,26 @@ fn arc_to(d: &mut String, r: f64, large: i32, sweep: i32, x: f64, y: f64, cx: f6
 
 #[cfg(test)]
 mod tests {
+
+    /// A tread's chords stay within the tolerance of its arc.
+    #[test]
+    fn a_held_span_as_points_stays_on_its_arc() {
+        let p = frame();
+        let pts = p.hold_points(0.0, 0.25, 0.5, 3.0, 0.1);
+        assert!(pts.len() > 4, "a quarter turn is several chords");
+        let last = *pts.last().unwrap();
+        let end = p.at(0.25, 0.5);
+        assert!((last.0 - end.0).abs() < 1e-9 && (last.1 - end.1).abs() < 1e-9);
+        let mut prev = p.at(0.0, 0.5);
+        for q in pts {
+            let mid = ((prev.0 + q.0) / 2.0, (prev.1 + q.1) / 2.0);
+            let r = p.radius(0.5);
+            let sag = r - (mid.0 - p.cx).hypot(mid.1 - p.cy);
+            assert!(sag <= 0.1 + 1e-9, "a chord strays {sag} px from the arc");
+            prev = q;
+        }
+    }
+
     use super::*;
 
     fn frame() -> Polar {

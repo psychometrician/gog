@@ -970,14 +970,15 @@ if (!grepl(">A<", svg13)) stop("FAIL: color(group) should draw a legend")
 if (grepl(">A<", svg12)) stop("FAIL: a set color must not draw a legend")
 cat("PASS: a map earns a legend, a set does not\n")
 
-# `line` refuses opacity as a channel but accepts it as a setting — the case
-# the whole set/map split exists for.
-refuses("opacity(y) on line", render_svg(data(df) + x(x) + y(y) + line + opacity(y)),
-        "style(opacity = )")
+# `line` takes opacity both ways: mapped, it changes along the stroke (drawn as
+# tiles); set, it is one value for the whole layer.
+svg14m <- render_svg(data(df) + x(x) + y(y) + line + opacity(y))
+if (length(unique(regmatches(svg14m, gregexpr('fill-opacity="[0-9.]+" stroke="none"', svg14m))[[1]])) < 2)
+  stop("FAIL: a mapped opacity should change along the line")
 svg14 <- render_svg(data(df) + x(x) + y(y) + line + style(opacity = 0.4, size = 6))
 if (!grepl('stroke-width="6"', svg14)) stop("FAIL: style(size) missing on line")
 if (!grepl('stroke-opacity="0.400"', svg14)) stop("FAIL: style(opacity) missing on line")
-cat("PASS: line takes size/opacity as settings\n")
+cat("PASS: line takes opacity mapped and size/opacity as settings\n")
 
 # Refusals, each with a directional message.
 m <- refuses("style(shape) on bar",
@@ -1204,14 +1205,16 @@ if (!grepl("<svg", s)) stop("FAIL: per-layer channels should render")
 if (line_colors(s) != 3) stop("FAIL: line lost its color")
 if (length(unique(unlist(regmatches(s, gregexpr('r="[0-9.]+"', s))))) < 2)
   stop("FAIL: size did not reach the points")
-cat("PASS: a channel only one mark accepts can be scoped to it\n")
+cat("PASS: a channel written after a mark binds to that mark, not the line before it\n")
 
-# A plot-scoped channel no mark accepts is refused, not silently dropped.
-m <- refuses("plot-scoped size with only a line",
-             render_svg(data(scope_df) + x(t) + y(v) + size(wgt) + line + group(who)),
+# A plot-scoped channel no mark accepts is refused, not silently dropped. A box
+# takes one size for the whole layer (a line's width changes along it since
+# 0.6.4, so it takes the channel).
+m <- refuses("plot-scoped size with only a box",
+             render_svg(data(scope_df) + x(who) + y(v) + size(wgt) + box),
         "no mark here takes it")
-if (!grepl("`line` takes one size for the whole layer", m, fixed = TRUE) ||
-    !grepl("`style(size = )` after `line`", m, fixed = TRUE))
+if (!grepl("`box` takes one size for the whole layer", m, fixed = TRUE) ||
+    !grepl("`style(size = )` after `box`", m, fixed = TRUE))
   stop("FAIL: unhelpful message: ", m)
 
 cat("\nchannel scope tests passed.\n")
@@ -8187,14 +8190,14 @@ local({
 })
 
 # A channel written before a mark that cannot take it gets the reason and the
-# direction it gets written after the mark: a line takes one opacity for the whole
+# direction it gets written after the mark: a box takes one opacity for the whole
 # layer, set with `style()` after it. The same block runs in all four.
 local({
   t <- data.frame(g = c("a", "b"), v = c(1, 2), stringsAsFactors = FALSE)
-  msg <- tryCatch({ render_svg(data(t) + x(g) + y(v) + opacity(v) + line); "DREW" },
+  msg <- tryCatch({ render_svg(data(t) + x(g) + y(v) + opacity(v) + box); "DREW" },
                   error = conditionMessage)
-  if (!grepl("`line` takes one opacity for the whole layer", msg, fixed = TRUE) ||
-      !grepl("`style(opacity = )` after `line`", msg, fixed = TRUE))
+  if (!grepl("`box` takes one opacity for the whole layer", msg, fixed = TRUE) ||
+      !grepl("`style(opacity = )` after `box`", msg, fixed = TRUE))
     stop("FAIL: a plot-wide opacity no mark takes should get the layer's direction; got: ", msg)
   cat("PASS: a channel written before the marks gets the layer's direction\n")
 })
@@ -8693,6 +8696,23 @@ local({
     stop("FAIL: an interval's opacity should come from its rows")
   }
   cat("PASS: a stroke drawn one per row takes its width and its opacity from the row\n")
+})
+
+# `line`, `step` and `path` join many rows into one stroke, and a mapped width or
+# opacity changes along it, each piece at the mean of the two rows it joins: over
+# three rows the two pieces take a quarter and three quarters of the scale. The
+# same block runs in all four.
+local({
+  t <- data.frame(t = c(1, 2, 3), v = c(1, 2, 3), w = c(1, 2, 3))
+  for (m in list(line, step, path)) {
+    faded <- render_svg(data(t) + m + x(t) + y(v) + opacity(w))
+    if (!grepl('fill-opacity="0.350"', faded, fixed = TRUE) || !grepl('fill-opacity="0.750"', faded, fixed = TRUE))
+      stop("FAIL: a stroke's opacity should change along it")
+  }
+  sized <- render_svg(data(t) + line + x(t) + y(v) + size(w))
+  if (length(gregexpr('fill-opacity="1.000" stroke="none"', sized, fixed = TRUE)[[1]]) != 2)
+    stop("FAIL: a line's width should change along it, one run per width")
+  cat("PASS: a line, a step and a path take a width and an opacity that change along them\n")
 })
 
 # A computed whisker holds a low and a high of its measure, so a width or an

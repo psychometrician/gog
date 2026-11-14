@@ -77,12 +77,16 @@ impl SvgRenderer {
             .or_else(|| layer.encodings.get(&Channel::Group).map(|c| c.field.as_str()))
             .or_else(|| pattern_map.as_ref().map(|pm| pm.field()));
 
-        // One stroke per series, so `size`/`opacity` are settings, not channels —
-        // the same reasoning as `line`. A slightly thinner default than `line`'s
-        // 2.0, because a step is usually read as an outline.
+        // A width and an opacity, set or mapped, as on `line`: a mapped one changes
+        // along the staircase, each tread its own row's value and each riser the
+        // mean of the two rows it joins (spec §6, decided 2026-11-13). A slightly
+        // thinner default than `line`'s 2.0, because a step is usually read as an
+        // outline.
         let st = &layer.style;
-        let stroke_w = st.size.unwrap_or(1.5);
-        let stroke_o = st.opacity.unwrap_or(1.0);
+        let stroke_rows = super::StrokeRows::resolve(layer, df, whole, 1.5, 1.0);
+        let mode = super::stroke_mode(&stroke_rows, ramp_color.is_some(), false);
+        let stroke_w = stroke_rows.width(0);
+        let stroke_o = stroke_rows.set_opacity();
         let set_color = super::set_color(layer);
 
         // Where the histogram silhouette meets the axis at its two ends. Kept in
@@ -188,9 +192,39 @@ impl SvgRenderer {
         // group, so the dash is written on each polyline, not baked into the shared
         // attributes.
         let dash_attr = pattern_dasharray(st.pattern.as_deref());
-        let stroke_attrs = format!(
-            r#"fill="none" stroke-width="{stroke_w}" stroke-opacity="{stroke_o:.3}" stroke-linejoin="miter" stroke-linecap="butt""#
+        let attrs_at = |o: f64| format!(
+            r#"fill="none" stroke-width="{stroke_w}" stroke-opacity="{o:.3}" stroke-linejoin="miter" stroke-linecap="butt""#
         );
+        let stroke_attrs = attrs_at(stroke_o);
+        // A measured color under a set opacity below 1: the runs are drawn opaque
+        // inside one group that fades the staircase, so where two runs meet the
+        // corner is not painted twice.
+        let faded = match mode { super::StrokeMode::Faded(o) => Some(o), _ => None };
+        let run_attrs = attrs_at(if faded.is_some() { 1.0 } else { stroke_o });
+        let look = crate::render::stroke::Look {
+            start: crate::render::stroke::Cap::Butt,
+            end: crate::render::stroke::Cap::Butt,
+            join: crate::render::stroke::Join::Miter,
+        };
+        // A staircase drawn as tiles: the page points, the stair segment each of
+        // their segments lies on, and that segment's ink.
+        let write_tiled = |svg: &mut String, page: &[(f64, f64)], src: &[usize], rows: &[usize],
+                           stroke: &str, dash: &str, seam: f64, group: Option<f64>| {
+            let ink = |j: usize| {
+                let k = src[j];
+                super::Ink {
+                    color: match &ramp_color {
+                        Some(rc) => rc.segment(rows[k], rows[k + 1]),
+                        None => stroke.to_string(),
+                    },
+                    width: stroke_rows.segment_width(rows[k], rows[k + 1]),
+                    opacity: if group.is_some() { 1.0 } else { stroke_rows.segment_opacity(rows[k], rows[k + 1]) },
+                }
+            };
+            if let Some(o) = group { writeln!(svg, r#"    <g opacity="{o:.3}">"#).unwrap(); }
+            super::write_tiled_runs(svg, page, &ink, look, seam, dash, 0.0);
+            if group.is_some() { writeln!(svg, "    </g>").unwrap(); }
+        };
 
         // One staircase, either as the single polyline it has always been or —
         // when `color` maps a measure — as one element per tread and riser.
@@ -204,7 +238,32 @@ impl SvgRenderer {
                            stroke: &str, dash: &str| {
             if let Some(p) = polar {
                 let norm = |v: (f64, f64)| (unit_norm(v.0, xs), unit_norm(v.1, ys));
+                if let super::StrokeMode::Tiled { seam, group } = mode {
+                    // A tread is an arc, which a tile cannot be, so it is cut into
+                    // chords that stray from the arc by under a tenth of a pixel.
+                    let reach = (0..pts.len() - 1)
+                        .map(|k| stroke_rows.segment_width(rows[k], rows[k + 1]) / 2.0)
+                        .fold(0.0_f64, f64::max);
+                    let (u_first, v_first) = norm(pts[0]);
+                    let mut page = vec![p.at(u_first, v_first)];
+                    let mut src: Vec<usize> = Vec::new();
+                    for k in 0..pts.len() - 1 {
+                        let ((u0, v0), (u1, v1)) = (norm(pts[k]), norm(pts[k + 1]));
+                        let more = if is_tread(pts[k], pts[k + 1]) {
+                            p.hold_points(u0, u1, v0, reach, 0.1)
+                        } else {
+                            vec![p.at(u1, v1)]
+                        };
+                        for q in more {
+                            page.push(q);
+                            src.push(k);
+                        }
+                    }
+                    write_tiled(svg, &page, &src, rows, stroke, dash, seam, group);
+                    return;
+                }
                 if let Some(rc) = &ramp_color {
+                    if let Some(f) = faded { writeln!(svg, r#"    <g opacity="{f:.3}">"#).unwrap(); }
                     // A run of one color is one `<path>`, the rule
                     // `write_ramped_runs` keeps on the flat plane, and a run of one
                     // tread or riser is written as it always was.
@@ -234,9 +293,10 @@ impl SvgRenderer {
                             j += 1;
                             if j + 1 >= pts.len() || rc.segment(rows[j], rows[j + 1]) != c { break; }
                         }
-                        writeln!(svg, r#"    <path d="{d}" stroke="{c}"{dash}{off} {stroke_attrs}/>"#).unwrap();
+                        writeln!(svg, r#"    <path d="{d}" stroke="{c}"{dash}{off} {run_attrs}/>"#).unwrap();
                         k = j;
                     }
+                    if faded.is_some() { writeln!(svg, "    </g>").unwrap(); }
                     return;
                 }
                 let mut d = String::new();
@@ -268,12 +328,19 @@ impl SvgRenderer {
                     (l.map_x(d, xs.0, xs.1), l.map_y(m, ys.0, ys.1))
                 })
                 .collect();
+            if let super::StrokeMode::Tiled { seam, group } = mode {
+                let src: Vec<usize> = (0..px.len().saturating_sub(1)).collect();
+                write_tiled(svg, &px, &src, rows, stroke, dash, seam, group);
+                return;
+            }
             if let Some(rc) = &ramp_color {
                 // Butt caps and mitered corners, not the round ones a slanted
                 // stroke takes: a staircase's corners are square, and rounding them
                 // would round off the very thing that makes it a step.
+                if let Some(f) = faded { writeln!(svg, r#"    <g opacity="{f:.3}">"#).unwrap(); }
                 super::write_ramped_runs(svg, &px, &|k| rc.segment(rows[k], rows[k + 1]),
-                    stroke_w, stroke_o, dash, 0.0, "butt", "miter");
+                    stroke_w, if faded.is_some() { 1.0 } else { stroke_o }, dash, 0.0, "butt", "miter");
+                if faded.is_some() { writeln!(svg, "    </g>").unwrap(); }
                 return;
             }
             let points = px.iter().map(|(x, y)| format!("{x:.2},{y:.2}"))

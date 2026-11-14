@@ -105,7 +105,12 @@ pub fn names_a_written_column(
     {
         return true;
     }
-    if *channel == Channel::Color
+    // A stroke drawn through many rows reads such a measure along its length on
+    // `size` and `opacity` as on `color` (spec §6, decided 2026-11-13): a
+    // contour's `level` can widen or fade its rings as it colors them.
+    let along_a_stroke = matches!(channel, Channel::Size | Channel::Opacity)
+        && matches!(layer.mark, Mark::Line | Mark::Step | Mark::Path);
+    if (*channel == Channel::Color || along_a_stroke)
         && (field_measure(layer) == Some(field) || measurement_column(spec, layer) == Some(field))
     {
         return true;
@@ -183,7 +188,8 @@ pub fn names_a_written_column(
     // as it ramps any measured color along a route.
     if ts.contains(&Transform::Cluster)
         && layer.mark == Mark::Path
-        && (*channel == synth_axis(spec, layer, df) || *channel == Channel::Color)
+        && (*channel == synth_axis(spec, layer, df)
+            || matches!(channel, Channel::Color | Channel::Size | Channel::Opacity))
         && field == crate::transform::CLUSTER_DISTANCE
     {
         return true;
@@ -394,14 +400,19 @@ pub(super) fn rows_lack_column(
         let pair = ts.iter().find(|t| matches!(t,
             Transform::Range | Transform::Confidence | Transform::Deviation
                 | Transform::SmoothBand | Transform::StraightBand));
-        if let (Some(_), true) = (pair, matches!(channel, Channel::Size | Channel::Opacity)) {
+        // Only a whisker holds two values. A `line` or a `step` over the same pair
+        // draws the two boundaries, and each boundary's row holds one value, so a
+        // width or an opacity read from it changes along the boundary as a color
+        // does (spec §6, decided 2026-11-13).
+        let whisker = layer.mark == Mark::Interval;
+        if let (Some(_), true, true) = (pair, whisker, matches!(channel, Channel::Size | Channel::Opacity)) {
             let c = channel_name(channel);
             let m = mark_name(&layer.mark);
             let chain = std::iter::once(m)
                 .chain(ts.iter().map(transform_name))
                 .collect::<Vec<_>>().join(" * ");
             let what = if *channel == Channel::Size { "width" } else { "opacity" };
-            let one = if layer.mark == Mark::Interval { "whisker" } else { "band" };
+            let one = "whisker";
             return Some(format!(
                 "gog: `{c}({field})` names the column `{chain}` measures, and each {one} it \
                  draws holds two of its values, a low and a high, so there is no one `{field}` \
