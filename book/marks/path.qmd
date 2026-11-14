@@ -118,12 +118,50 @@ changed. Japan's dots are far apart from the 1960s on, when its income grew
 fastest, and China's are close together at the bottom, where its income barely
 moved.
 
+## Width and opacity along the route {#width-and-opacity-along-the-route}
+
+A route can carry a third measure in its width. Charles Joseph Minard drew
+Napoleon's 1812 army in Russia as a path whose width is the number of soldiers
+still in it. Wilkinson draws that chart again from its data, as a path with a
+width [@wilkinson2005]. Map `population` to `size`, and each country's route
+widens as its population grows:
+
+```{r}
+data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
+  size(population) + x_label("GDP per person") + y_label("Life expectancy") +
+  title("Each route, wider as the population grows")
+```
+
+*"Given gapminder Asia: paths, x is gdp, y is life, color by country, size by
+population."*
+
+China's and India's routes are the widest, and both widen as they climb. The
+other three countries are much smaller, so their routes stay thin. Each straight
+piece of a route joins two rows, five years apart, and is drawn halfway in width
+between them, so the width changes from one piece to the next.
+
+An opacity can show time itself. Map `year` to `opacity`, and each route starts
+faint in 1952 and ends dark in 2007, so the direction of travel shows without
+an arrow:
+
+```{r}
+data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
+  opacity(year) + x_label("GDP per person") + y_label("Life expectancy") +
+  title("Each route, faint at its start and dark at its end")
+```
+
+*"Given gapminder Asia: paths, x is gdp, y is life, color by country, opacity
+by year."*
+
+Every route is faint at the left, where its country was in 1952, and dark
+where it was in 2007.
+
 ## What `line` draws instead {#what-line-draws-instead}
 
 `line` is the mark you would probably write first, because it is the familiar
-way to join rows with a stroke. So compare what `line` draws from the same
-table. One word changes in the sentence, and two of the five routes visibly
-change shape:
+way to join rows with a stroke. So compare it with the first plot in [The connected
+scatterplot](#the-connected-scatterplot). One word changes in that sentence,
+`path` to `line`, and two of the five routes visibly change shape:
 
 ```{r}
 data(gapminder_asia) + line + x(gdp) + y(life) + color(country) +
@@ -692,9 +730,8 @@ crossings Alpha's route is in front, and at others Bravo's. gog draws the short
 segments of both routes from the farthest to the nearest, so this stays right at
 every angle. That drawing order is the **depth sort**.
 
-As on a flat line, `color` can vary along the route, because a color belongs to
-one place on the stroke rather than to the whole stroke. Bind altitude to
-`color` as well as to `z`.
+As on the flat page, `color` can change along the route, one color for each
+segment. Bind altitude to `color` as well as to `z`.
 The climb is then said twice: once by where the route is, once by what color it
 is:
 
@@ -732,6 +769,33 @@ That segment cuts down through the cube, from the top of Alpha's
 climb to where Bravo's climb starts. `color` shows a value along the route;
 `group` says which route each row belongs to. They are two different questions,
 so they need two atoms.
+
+A width and an opacity change along a route in the cube as they do on the flat
+page. Here each route widens as its glider climbs:
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude) +
+  group(glider) + size(altitude) + space(turn = -25, tilt = 20) +
+  title("Altitude, said as width")
+```
+
+*"Given the thermals: paths, x is east, y is north, z is altitude, grouped by
+glider, size by altitude."*
+
+And here each route is faint where its glider started and dark where it
+stopped, so the route shows which way the glider flew:
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude) +
+  group(glider) + opacity(second) + space(turn = -25, tilt = 20) +
+  title("Each route, faint at its start")
+```
+
+*"Given the thermals: paths, x is east, y is north, z is altitude, grouped by
+glider, opacity by second."*
+
+Both gliders climbed the whole time, so both routes are faint at the bottom of
+the cube and dark at the top.
 
 A route in the cube can be dashed, as on the flat page:
 
@@ -836,9 +900,10 @@ draw.
 
 A plain stroke does not show which way the route runs. `arrow` adds a head that
 shows it. The head belongs to the whole route, not to any one row, so `arrow` is
-set in `style()` rather than mapped from a column. A path's `size`, its width,
-and its `opacity` are set too, because a path takes one of each for the whole
-layer. Each mark takes
+set in `style()` rather than mapped from a column. A path's `size` (its width)
+and its `opacity` can also be set in `style()`, for the whole layer, or mapped
+to a continuous column, as [Width and opacity along the
+route](#width-and-opacity-along-the-route) shows. Each mark takes
 its own settings. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
 column. These are a path's settings, with the values each accepts:
 
@@ -884,28 +949,8 @@ row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
 
 ## What it refuses {#what-it-refuses}
 
-You might want the route to thicken as income rises, so that the stroke itself
-shows a third measure. A mapped `color` can change along a path, one color for
-each segment, and a width could change along it in the same way. gog does not
-do that: a path takes one size and one opacity for the whole layer, not one per
-row. That is the first refusal: mapping `gdp` to `size` is refused:
-
-```{r}
-#| error: true
-data(gapminder_asia) + path + x(gdp) + y(life) + size(gdp)
-```
-
-Mapping the same column to `opacity` is refused for the same reason:
-
-```{r}
-#| error: true
-data(gapminder_asia) + path + x(gdp) + y(life) + opacity(gdp)
-```
-
-Set either one instead and every segment takes the same width or opacity, which
-is the [Setting vs mapping](../style.qmd) distinction again.
-
-A summary is the second refusal. A path draws the rows in their order, and a
+A path refuses three kinds of sentence: a summary, a `bandwidth` on `density`,
+and a split that leaves one row in every series. A summary is the first. A path draws the rows in their order, and a
 summary replaces those rows, as [Two transforms, and the rest
 refused](#two-transforms-and-the-rest-refused) explained:
 
@@ -914,7 +959,7 @@ refused](#two-transforms-and-the-rest-refused) explained:
 data(gapminder_asia) + path * mean + x(country) + y(life)
 ```
 
-`density(bandwidth = )` is the third. It is a width in one column's own units,
+`density(bandwidth = )` is the second. It is a width in one column's own units,
 and the two columns of a contour are usually in different units, so one number
 cannot be a width in both:
 

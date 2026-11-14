@@ -164,10 +164,11 @@ and a `type` column, mapped with `color(type)`. That form draws a legend, and it
 works for any number of series. A `y()` in each layer, as above, is the better
 choice only in one of these situations:
 
-- **A setting.** The lines need a setting that no channel can map. A line's
-  width and its opacity can only be set, and a setting applies to a whole layer,
-  so two widths need two layers. A color or a stroke pattern can be mapped instead, with
-  `color(type)` or `pattern(type)`.
+- **A setting.** The lines need different settings, such as one thin line and
+  one thick one. A setting applies to a whole layer, so two widths need two
+  layers. A width or an opacity can come from a column of numbers, but not from
+  a category such as `type`. A color or a stroke pattern can be mapped from
+  `type`, with `color(type)` or `pattern(type)`.
 - **Another table.** The values are in another table, as the notes in
   `milestones` did.
 
@@ -262,10 +263,11 @@ data(gapminder_asia) + x(year) + y(life) +
 *"Given gapminder Asia: x is year, y is life, lines colored by country, and
 also points sized by population."*
 
-This plot is possible only because a channel binds to one mark. A line takes
-one size for the whole layer, not one per row, so gog refuses `size` bound to
-a `line`. Written after `point`, `size` never reaches the line, and the plot
-draws.
+A channel binds to one mark, and that is how this plot sizes only the points.
+Written after `point`, `size` never reaches the lines, so each line keeps one
+width while the points grow with population. A line can take its width from a
+column too ([Line](marks/line.qmd#stroke-width-and-opacity) shows it), so where
+you write `size` decides which marks it sizes.
 
 ### One column per legend {#one-column-per-legend}
 
@@ -295,16 +297,11 @@ plot draw, with no color legend at all.
 ### A plot-scoped channel and the marks left unchanged {#a-plot-scoped-channel-and-the-marks-left-unchanged}
 
 A channel bound to one mark must be one that mark can accept, or gog refuses
-the sentence. A channel written for the whole plot works differently. What happens
-when some marks can accept it and others cannot? `size` written for the whole
-plot applies to the points, and not to the line. A line takes one size for the
-whole layer, not one per row, so its size cannot come from a column. gog applies `size` to every mark that can map it, and prints a message
-naming the marks it left unchanged. That message is an **Assumption**: it says
-what gog decided for you instead of refusing ([The kernel
-card](kernel-card.qmd) names all three kinds). The plot still draws:
+the sentence. A channel written for the whole plot works differently: it applies
+to every mark that can map it. Written before the marks, `size(population)`
+sizes the points and widens the lines as well:
 
 ```{r}
-#| message: true
 data(gapminder_asia) + x(year) + y(life) + size(population) +
   line + group(country) +
   point
@@ -313,19 +310,38 @@ data(gapminder_asia) + x(year) + y(life) + size(population) +
 *"Given gapminder Asia: x is year, y is life, size by population, lines grouped
 by country, and also points."*
 
+What happens when some marks can accept it and others cannot? A box is drawn
+from many rows at once, so it takes one size for the whole layer, not one per
+row, and its size cannot come from a column. So `size` written for the whole
+plot applies to the points, and not to the boxes. gog prints a message naming
+the marks it left unchanged. That message is an **Assumption**: it says what
+gog decided for you instead of refusing ([The kernel card](kernel-card.qmd)
+names all three kinds). The plot still draws:
+
+```{r}
+#| message: true
+data(gapminder_asia) + x(year) + y(life) + size(population) +
+  box +
+  point
+```
+
+*"Given gapminder Asia: x is year, y is life, size by population, boxes, and
+also points."*
+
 If *no* mark in the plot can accept the channel, the binding does nothing at
 all, so gog refuses it:
 
 ```{r}
 #| error: true
 data(gapminder_asia) + x(year) + y(life) + size(population) +
-  line + group(country)
+  box
 ```
 
-The message names the mark that could not accept the binding, and why: a line
-takes one size for the whole layer, its width, not one per row. It says what to
-do: drop the `population` mapping and set it with `style(size = )` after `line`, or add a mark that maps
-`size`, such as `point`. gog never drops such a channel without a message.
+The message names the mark that could not accept the binding, and why: a box
+takes one size for the whole layer, not one per row. It says what to do: drop
+the `population` mapping and set it with `style(size = )` after `box`, or add a
+mark that maps `size`, such as `point`. gog never drops such a channel without a
+message.
 
 ## `data()`: a second table in one sentence {#data-a-second-table-in-one-sentence}
 

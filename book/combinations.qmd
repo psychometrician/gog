@@ -82,9 +82,9 @@ Reading the five glyphs:
   is the ordinary case: the channel shows the column. A column that a transform
   writes is checked the same way, and a few of those are not drawn yet ([Other
   columns a transform writes](transforms.qmd#other-columns-a-transform-writes)).
-- **○ set**: the mark has this feature, but not row by row. A `line` is one
-  stroke, so its `size` and `opacity` are a single value for the whole layer,
-  fixed with [`style()`](style.qmd) rather than mapped. Those constants have
+- **○ set**: the mark has this feature, but not row by row. An `area` is filled
+  once, so its `opacity` is a single value for the whole layer, fixed with
+  [`style()`](style.qmd) rather than mapped. Those constants have
   their own [settings grid](style.qmd#what-you-can-set). Nine of them never
   appear on the channel grid at all: `border_color`, `border_size`, `caps`,
   `center`, `nudge`, `angle`, `arrow`, `reach` and `gap` are settings and

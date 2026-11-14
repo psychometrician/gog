@@ -157,10 +157,10 @@ billion dollars. Width also keeps the smallest relations in view: France to
 Spain, worth 50 billion, is a thin stroke here, and nearly disappears in the
 opacity plot.
 
-On `line`, `size` and `opacity` are only settings: gog keeps one width and one
-opacity for a whole line ([Stroke width and
-opacity](line.qmd#stroke-width-and-opacity)). An edge draws one stroke per row,
-so each row gives its stroke a width and an opacity of its own.
+An edge draws one stroke per row, so each row gives its stroke a width and an
+opacity of its own. A `line` joins many rows into one stroke, and there the
+width and the opacity change along the stroke instead ([Stroke width and
+opacity](line.qmd#stroke-width-and-opacity)).
 
 Which exports come from each continent? On an edge, `color` needs a categorical
 column. The `continent` column holds the continent of each row's exporter, and

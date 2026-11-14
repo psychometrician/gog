@@ -264,8 +264,10 @@ data(gapminder_asia) + area + x(year) + y(life) + color(country) +
 *"Given gapminder Asia: areas, x is year, y is life, color by country, with
 opacity 0.45."*
 
-`line` also takes `opacity` only as a setting
-([Stroke width and opacity](line.qmd#stroke-width-and-opacity)).
+A `line` takes `opacity` both ways: set for the layer, or mapped from a column
+and then changing along the stroke ([Stroke width and
+opacity](line.qmd#stroke-width-and-opacity)). An area is filled once, so it
+takes one opacity for the whole layer.
 
 `size` is refused both ways: `area` neither maps it nor sets it. A stroke has a
 width, so `line` lets you set one. An area's extent comes from its x, its y and

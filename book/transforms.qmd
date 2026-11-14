@@ -3367,8 +3367,8 @@ Some statistics get different advice: the ones that fit a curve, such as
 `smooth`, and the ones that compute a low and a high value, such as `range`.
 For `line * smooth + color(population)`, the message says to draw your rows in a
 layer of their own. The points below are your rows, so `size(population)` reads
-them. `line * smooth` has no `size`, and it fits its curve through the same
-points:
+them. `line * smooth` maps no `size`, since its curve holds no rows of your
+table, and it fits its curve through the same points:
 
 ```{r}
 data(gapminder_2007) + x(gdp) + y(life) + point + size(population) +

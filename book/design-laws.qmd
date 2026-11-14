@@ -205,8 +205,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 opacity 0.5."*
 
 Separating them also lets each operation follow its own rules. A mapping gets a
-legend and a setting does not. And `line` cannot *map* `opacity`, because one
-stroke has one opacity, but it can still *set* it.
+legend and a setting does not. And `area` cannot *map* `opacity`, because a
+region is filled once, but it can still *set* it.
 
 ggplot2 puts the boundary between mapping and setting in a different place.
 There the boundary is a pair of parentheses: `color = "red"` inside `aes()` is a

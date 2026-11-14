@@ -200,10 +200,10 @@ the ticks, and the axis name. A legend is the guide for a channel such as
 | `y` | Vertical position, from a continuous or categorical column | an axis |
 | `z` | Depth, the third position: it makes a plot 3-D. Drawn by `point`, `bar`, `interval`, `box`, `text`, `path` and `surface` | an axis |
 | `color` | Fill or stroke color, from a continuous or categorical column | a legend |
-| `size` | Radius on `point`, font size on `text`, stroke width on `edge`, `rule`, and `interval` with `bounds` | a legend |
+| `size` | Radius on `point`, font size on `text`, stroke width on `edge`, `rule`, and `interval` with `bounds`, and a width that changes along the stroke on `line`, `step` and `path` | a legend |
 | `shape` | Glyph, one of seven (circle, square, triangle, diamond, cross, star, and wye, a Y shape), on `point` | a legend |
 | `pattern` | Texture: a stroke pattern or a fill texture. Every mark but `point`, `text` and `surface` | a legend |
-| `opacity` | How opaque each mark is, on `point`, `bar`, `text`, `edge`, `rule`, `surface`, and `interval` with `bounds` | a legend |
+| `opacity` | How opaque each mark is, on `point`, `bar`, `text`, `edge`, `rule`, `surface`, `interval` with `bounds`, and along the stroke on `line`, `step` and `path` | a legend |
 | `group` | Splits a mark into one piece per category, without encoding it. On `line`, `area`, `step`, `interval`, `box`, `ribbon`, `path`, `zone` and `surface`, and on `point`, `bar` and `text` when the layer has a statistic or `dodge`, and on `bar` also when it has `stack` | nothing |
 | `label` | The string a `text` mark draws, its content | nothing |
 | `play` | Cuts the plot into frames and plays them in sequence, from a continuous or categorical column | a strip |
@@ -237,8 +237,8 @@ Neither changes how one picture looks: faceting splits the plot into panels, and
 naming the frame on screen. See
 [Play](play.qmd).
 
-Not every channel applies to every mark. A `line` is drawn with one stroke, so
-it takes no per-row `size` or `opacity`. gog has a rule like this for every pair of
+Not every channel applies to every mark. An `area` is filled once, so it takes
+no per-row `opacity`. gog has a rule like this for every pair of
 mark and channel: see [Design laws](design-laws.qmd), and [Combinations](combinations.qmd) for the
 whole mark-by-channel grid.
 

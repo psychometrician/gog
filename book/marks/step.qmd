@@ -291,10 +291,8 @@ The same `bin` works with other marks, and only the mark changes:
 
 The three outlines above are thin, and where two of them run along the same bin
 edge, the one drawn last covers the other. A thicker stroke is easier to see,
-and a little transparency lets the covered stroke show through. Like `line`, a
-`step` is a
-single stroke per series, so on a step `size` and `opacity` cannot be mapped to
-a column; they are settings for the whole stroke:
+and a little transparency lets the covered stroke show through. `style()` sets
+one width and one opacity for the whole layer:
 
 ```{r}
 data(iris_flowers) + step * bin + x(petal_length) + color(species) +
@@ -305,18 +303,16 @@ data(iris_flowers) + step * bin + x(petal_length) + color(species) +
 *"Given the iris flowers: step outlines derived by bin, x is petal length, color
 by species, with size 2.5 and opacity 0.7."*
 
-`size` sets the stroke width. `opacity` makes the whole staircase more
-transparent. Both are set, never mapped, exactly as on a `line`;
-[Setting vs mapping](../style.qmd) explains the difference.
+`size` sets the stroke width, and `opacity` makes the whole staircase more
+transparent. Each can also be mapped to a continuous column, as on a `line`.
 
-A mapped `color` is different: it is the one property that can change along a
-single staircase. A width and a stroke pattern (solid, dashed, dotted and
-others) belong to the whole stroke. A stroke pattern can still change from one series to the next, as it does for a `line`, but never
-along one series. A color belongs to each place on the stroke instead, so a
-column can change it from one row to the next. Each flat part takes its row's
-color, and each jump blends the colors of the two rows it joins. The
-`gapminder_asia` table holds five Asian countries, measured every five years
-from 1952 to 2007:
+A `color`, `size` or `opacity` mapped to a continuous column changes along a
+single staircase. Each flat part takes its row's value, and each jump is drawn
+halfway between the values of the two rows it joins. A stroke pattern (solid,
+dashed, dotted and others) is different. It can change from one series to the
+next, as it does for a `line`, but never along one series, because `pattern`
+takes only a categorical column. The `gapminder_asia` table
+holds five Asian countries, measured every five years from 1952 to 2007:
 
 ```{r}
 #| echo: false
@@ -341,6 +337,34 @@ Read one country's staircase from left to right and you see two variables. The
 height is how long people live, and the color is how rich the country was then.
 The color stays the same along each flat part and changes only at the jumps,
 where the value changes too.
+
+A width changes along a staircase in the same way. Here each country's
+staircase is wider where the country was richer:
+
+```{r}
+data(gapminder_asia) + step + x(year) + y(life) + group(country) + size(gdp) +
+  y_label("Life expectancy") + title("Each country's staircase, wider where it was richer")
+```
+
+*"Given gapminder Asia: step outlines, x is year, y is life, grouped by country,
+size by gdp."*
+
+Each flat part takes the width of its own year's income, and each jump is
+drawn halfway in width between the two years it joins. Japan's staircase, the
+top one, is the widest, and Korea's, second from the top in 2007, widens from
+the 1980s. An opacity works the same way. Here each staircase is darker where the country had many people:
+
+```{r}
+data(gapminder_asia) + step + x(year) + y(life) + group(country) +
+  opacity(population) + y_label("Life expectancy") +
+  title("Each country's staircase, darker where it had more people")
+```
+
+*"Given gapminder Asia: step outlines, x is year, y is life, grouped by country,
+opacity by population."*
+
+China's staircase, the one that drops in 1962, and India's, the lowest in 2007,
+are the darkest; the other three stay faint.
 
 ## Transforms it takes {#transforms-it-takes}
 
@@ -567,10 +591,10 @@ column. These are a step's settings, with the values each accepts:
 mark_options("step")
 ```
 
-A step is a stroke, so it takes exactly what `line` takes: one color, one width,
-one opacity and one stroke pattern for the whole staircase. Mapped to a column instead of
-set, `color` alone can change *along* the staircase, as
-[Stroke width and opacity](#stroke-width-and-opacity) shows.
+A step is a stroke, so it takes exactly what `line` takes: a color, a width, an
+opacity and a stroke pattern, each set for the whole staircase. Mapped to a
+continuous column instead, the color, the width and the opacity change *along*
+the staircase, as [Stroke width and opacity](#stroke-width-and-opacity) shows.
 
 Set three of them at once and the staircase changes color, width and stroke
 pattern together. The `six_weeks` table holds 42 consecutive days of `orders`. Its `day`
@@ -604,31 +628,16 @@ row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
 
 ## What it refuses {#what-it-refuses}
 
-A step refuses four kinds of sentence: a mapped `size` or `opacity`, a fill
-texture, a category on both axes, and a split that leaves one position in every
-series. A step is one connected stroke with no filled interior, and the first
-two refusals follow from that. The third comes from the value a step traces,
-and the fourth from a series that holds a single position. A step also refuses
-two more sentences a line refuses, for the same reasons: a turned profile in
-`polar()`, and a step drawn over horizontal bars. The
-[Line](line.qmd#what-it-refuses) chapter shows both.
+A step refuses three kinds of sentence: a fill texture, a category on both
+axes, and a split that leaves one position in every series. A step is one
+connected stroke with no filled interior, and the first refusal follows from
+that. The second comes from the value a step traces, and the third from a series
+that holds a single position. A step also refuses
+three more sentences a line refuses, for the same reasons: a turned profile in
+`polar()`, a step drawn over horizontal bars, and a third position on `z`. The
+[Line](line.qmd#what-it-refuses) chapter shows all three.
 
-One stroke has one width, the same at every place along it. So no column can
-make the staircase wider in one place than in another. The `gapminder_asia`
-table, shown in [Stroke width and opacity](#stroke-width-and-opacity), holds
-five Asian countries:
-
-```{r}
-#| error: true
-data(gapminder_asia) + step + x(year) + y(life) + size(gdp)
-```
-
-The stroke still *has* a width, and `style(size = )` sets it. `size(column)`
-asks for a width per row, which one stroke cannot give. A mapped `opacity` is
-refused for the same reason: the stroke has one opacity. That distinction is the
-subject of [Setting vs mapping](../style.qmd).
-
-The second refusal is about which `pattern` values a stroke accepts. `"hatch"` is a
+The first refusal is about which `pattern` values a stroke accepts. `"hatch"` is a
 fill texture, which fills an area, and a staircase is a stroke with no area to fill:
 
 ```{r}
@@ -636,7 +645,7 @@ fill texture, which fills an area, and a staircase is a stroke with no area to f
 data(gapminder_asia) + step + x(year) + y(life) + style(pattern = "hatch")
 ```
 
-The third refusal is one that `line`, `area` and `ribbon * range` give too. A step
+The second refusal is one that `line`, `area` and `ribbon * range` give too. A step
 traces a value across categories, and with a category on both axes there is no
 value to trace:
 
@@ -645,22 +654,22 @@ value to trace:
 data(gapminder_2007) + step + x(continent) + y(country)
 ```
 
-The fourth is shared by `line`, `area`, `ribbon` and `path`. A staircase needs at
+The third is shared by `line`, `area`, `ribbon` and `path`. A staircase needs at
 least two positions in each series. A plot in which every series holds one would draw
 nothing, so gog refuses it, as [Line](line.qmd#what-it-refuses) shows.
 
-A `color` mapped to a column is not refused: it is the one property that can
-change along a single staircase, as
-[Stroke width and opacity](#stroke-width-and-opacity) shows.
+A `color`, `size` or `opacity` mapped to a continuous column is not refused:
+each changes along a single staircase, as [Stroke width and
+opacity](#stroke-width-and-opacity) shows.
 
 ## In short {#in-short}
 
 A step holds each value until it changes, so between two observations it
 draws no value that was not in the data. It takes the same channels and
-settings as a `line`: width and opacity belong to the whole stroke, and only
-`color` varies along it. With `color`, `group` or a mapped `pattern` it draws
-one staircase per category, and with `bin` it draws
-a histogram as an outline instead of as bars.
+settings as a `line`. A `size`, `opacity` or `color` mapped to a continuous
+column changes along the staircase, and a categorical `color`, a `group` or a
+mapped `pattern` draws one staircase per category. With `bin` it draws a
+histogram as an outline instead of as bars.
 
 ## What comes next {#what-comes-next}
 

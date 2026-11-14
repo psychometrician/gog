@@ -33,7 +33,8 @@ Wilkinson and ggplot2 both say **aesthetic**, which is why ggplot2 code has
 `aes()`. gog has nothing like it: each channel is a word of its own. The
 visualization literature says *channel* instead, and describes each channel
 together with the mark whose look it changes [@munzner2014]. That is the word
-gog uses.
+gog uses. All three name one idea: a property of a mark that the eye
+perceives, such as its position, size, color or texture.
 In everyday English, a channel carries a signal. Here the column is the signal,
 and color or size is the channel that carries it to the reader. Choosing an
 everyday word follows gog's [Plain Names](design-laws.qmd#law-3-plain-names) law. **Encoding** is
@@ -48,7 +49,7 @@ plot a channel applies to.
 | `y(field)` | vertical position | any |
 | `z(field)` | depth: the third position, which makes a plot 3-D | continuous |
 | `color(field)` | fill / stroke color | continuous *or* categorical |
-| `size(field)` | point radius, a label's font size, or the width of an edge, interval or rule | continuous |
+| `size(field)` | point radius, a label's font size, or a stroke's width | continuous |
 | `shape(field)` | glyph shape | categorical |
 | `pattern(field)` | fill texture / stroke pattern | categorical |
 | `opacity(field)` | how opaque the mark is | continuous |
@@ -117,24 +118,47 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"Given gapminder 2007: points, x is gdp, y is life, color by life."*
 
-Notice the legend: color gets one continuous strip. The `size` and `opacity`
-legends later in this chapter show three sampled examples instead. A legend
-should let the reader find any value the channel can draw. A strip of color
-does this directly. Circles cannot form a strip, so the legend draws three circles of
-different sizes, and a reader can picture the sizes between them. Colors cannot be
-sampled that way, and the difference matters most for a multi-hue ramp. Three
-sampled colors from `viridis`, one of the ramps [below](#ramps), say nothing
-about the colors between them.
+Notice the legend: color gets one continuous strip. A legend should show every
+value the channel can draw, and a strip of color shows every color in the ramp.
+It still does not let a reader read a value exactly. A point with `life` 70 and
+one with `life` 71 are drawn in colors the eye cannot distinguish, so a color
+shows roughly where a value lies, and a position shows it far more precisely
+[@munzner2014]. In this plot `life` is on `y` as well, so the vertical axis
+shows each point's value exactly.
+
+A `size` legend cannot be a strip. Keep `color(life)` and add
+`size(population)`:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  color(life) + size(population)
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, color by life, size by
+population."*
+
+The population legend draws three circles of different sizes, not a strip. A
+strip is needed only where a reader cannot picture the values between three
+samples. A size changes in one direction, from small to large, so a reader can
+picture the sizes between three circles. An opacity changes the same way, from
+faint to solid, so the `opacity` legend later in this chapter also draws three
+samples, and one column on both channels shares one legend. A color can change
+hue as well, and the difference matters most for a multi-hue ramp. Three sampled
+colors from `viridis`, one of the ramps [below](#ramps), say nothing about the
+colors between them.
 
 The default ramp is one hue, not a rainbow, and that is deliberate. A
-**sequential** ramp, one that runs from low values to high, encodes magnitude. A
-reader reads a darker color as *more*, so **lightness** is what such a ramp
-varies. One hue running light to dark is read quickly, stays readable in
-grayscale and under color blindness, and matches the categorical palette when
-both appear in one figure. A rainbow encodes magnitude as *hue*, which has no
-intrinsic order, so the reader has to consult the legend for every point. gog's
-default is a single blue built on the same hue as the first categorical color,
-so the ramp and the categorical palette look like one set of colors. [Ramps](#ramps) has the multi-hue
+**sequential** ramp, one that runs from low values to high, encodes magnitude,
+so its **lightness** changes steadily from one end to the other. With one hue
+on a light panel, a reader reads a darker color as *more*, which is why gog's
+default runs light to dark. The multi-hue ramps in [Sequential ramps](#ramps)
+run from dark to light instead. Both directions work, and the legend shows
+which end is high. One hue running light to dark is read quickly and stays
+readable in grayscale and under color blindness. gog has no rainbow ramp, though many tools offer one
+for continuous values. A rainbow encodes magnitude as *hue*, which has no
+intrinsic order, so the reader has to consult the legend for every point. Hue
+suits categories instead, which is how the categorical palette uses it. gog's
+default is a single blue. [Ramps](#ramps) has the multi-hue
 alternatives, and the sections after it have the diverging ramps and the ramps
 you build from colors you choose.
 
@@ -183,10 +207,13 @@ it solves. In the 2007 scatter, `x` carries GDP per person and `y` carries life
 expectancy. Population is a third number with no position left for it.
 
 `size(field)` scales point radius linearly from 3px (min) to 12px (max). A size
-legend shows the minimum, the midpoint and the maximum of the column. On `edge`
-and `rule`, and on an `interval` drawn with `bounds`, each row draws one stroke.
-There `size` sets the stroke's width, from 1px to 6px, and the legend draws a
-line at each width. [Rule](marks/rule.qmd#width-and-opacity-from-a-column) shows an example.
+legend shows the minimum, the midpoint and the maximum of the column. On a
+stroke, `size` sets the stroke's width, from 1px to 6px, and the legend draws a
+line at each width. On `edge` and `rule`, and on an `interval` drawn with
+`bounds`, each row draws one stroke with its own width
+([Rule](marks/rule.qmd#width-and-opacity-from-a-column) shows an example). On
+`line`, `step` and `path`, which join many rows into one stroke, the width
+changes along the stroke, as the last plot in this section shows.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -205,6 +232,19 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"Given gapminder 2007: points, x is gdp, y is life, color by continent, size by
 population."*
+
+On a line, `size` sets the width, and the width changes along each line. Each
+straight piece is drawn halfway in width between the two rows it joins:
+
+```{r}
+data(gapminder_asia) + line + x(year) + y(life) + group(country) + size(gdp)
+```
+
+*"Given gapminder Asia: lines, x is year, y is life, grouped by country, size
+by gdp."*
+
+Japan's line, the top one, widens from the 1960s, and Korea's, second from the
+top in 2007, widens from the 1980s.
 
 ## `shape` {#shape}
 
@@ -250,7 +290,8 @@ glyph to change, so it needs a different answer, and that answer is texture.
 `pattern(field)` maps a categorical column to a **texture**, the way `shape`
 maps one to a glyph. The mark's geometry decides what the texture looks like.
 On the filled regions (`bar`, `box`, `area`, `ribbon`, `zone`) it is a **fill
-texture**: solid, or lines or dots repeated across the region. On the strokes
+texture**: solid, hatch, crosshatch, stripes, grid or dots. Every one but
+solid repeats lines or dots across the region. On the strokes
 (`line`, `step`, `interval`, `path`, `rule`, `edge`) it is a **stroke
 pattern**: solid, dashed, dotted, dotdash or longdash. Textures do not depend on
 color, so they work in grayscale and for a colorblind reader. The first category
@@ -327,16 +368,14 @@ data(gapminder_2007) + point + x(gdp) + y(life) + opacity(population) +
 *"Given gapminder 2007: points, x is gdp, y is life, opacity by population."*
 
 Only China and India are drawn nearly opaque, because their populations are
-several times larger than any other country's. [A ramp on a skewed
+several times larger than any other country's. The other countries are drawn
+faint, but never fully transparent, so every point stays visible. [A ramp on a skewed
 column](#a-ramp-on-a-skewed-column) shows the fix, a log scale, and it works on
 `opacity` too.
 
 Like `size`, `opacity` produces a legend showing the minimum, midpoint, and
 maximum of the column. Here it is three gray squares, labeled 199.6K, 659.4M
 and 1.3B.
-
-The smallest value is drawn faint but never fully transparent, so every mark
-stays visible.
 
 With no `opacity` binding, the default depends on the mark, so you may notice
 that some marks are paler than others. The defaults follow one rule: a mark is
@@ -346,7 +385,7 @@ more.
 | Mark | Default | Why |
 |---|---|---|
 | `point`, and a `bar`, `box` or `area` on its own | 0.82 | marks may overlap a little, and the overlap shows |
-| bars, boxes, violins and ribbons drawn over one another, as in [overlaid histograms](marks/bar.qmd#overlaid-histograms) | 0.4, with a solid outline | the ones underneath stay visible |
+| bars, boxes, violins and ribbons drawn over one another, as in [overlaid histograms](marks/bar.qmd#overlaid-histograms) | 0.4, with an opaque outline | the ones underneath stay visible |
 | the bands of a [`flow`](flow.qmd) | 0.45 | bands cross one another |
 | a highlight [`zone`](marks/zone.qmd) | 0.2 | the plot behind it stays readable |
 | a `line`, most strokes, and `text` | opaque | a thin stroke or a letter would only look faint |
@@ -354,24 +393,28 @@ more.
 
 [`style(opacity = )`](style.qmd) sets your own value on any of them.
 
-On `line`, `opacity` cannot be *mapped*: a line joins many rows into *one*
-stroke, a stroke has one opacity, and one value cannot carry a column. This is
-the same rule that refuses a per-row `size` on a line, not a special case for
-`opacity`:
+A mapped `opacity` works on a stroke as well as on a point. `line` and `path`
+join many rows into one stroke, and gog draws each straight piece of it on its
+own, halfway in opacity between the two rows it joins. A `step` does the same at
+its jumps. So the opacity changes along the line, as a color mapped to a
+continuous column does. Here each country's line is opaque where its population was
+large:
 
 ```{r}
-#| error: true
-data(gapminder_asia) + line + x(year) + y(life) + opacity(population)
+data(gapminder_asia) + line + x(year) + y(life) + group(country) +
+  opacity(population)
 ```
 
-The message names two fixes: set one opacity for the layer with
-`style(opacity = )`, or use a mark that maps `opacity`: `point` or `bar`. An
-`edge`, a `rule` and an `interval` drawn with `bounds` draw one stroke for each
-row, so on those marks `opacity` and `size` can both be mapped.
+*"Given gapminder Asia: lines, x is year, y is life, grouped by country,
+opacity by population."*
 
-A stroke still *has* an opacity, so you can *set* one for every line in the
-layer. Here `group(country)` splits the rows into one line per country, and
-`style(opacity = 0.4)` draws all five at 0.4:
+China's line, with the dip in 1962, and India's, the lowest in 2007, are the
+darkest, and the other three are faint throughout. An `edge`, a `rule` and an `interval` drawn with `bounds` draw one stroke
+for each row, so on those marks each stroke takes its own row's opacity.
+
+To give every line the same opacity instead, set it. Here `group(country)`
+splits the rows into one line per country, and `style(opacity = 0.4)` draws all
+five at 0.4:
 
 ```{r}
 data(gapminder_asia) + line + x(year) + y(life) + group(country) +
@@ -384,13 +427,11 @@ opacity 0.4."*
 [`group`](#group) has a section of its own below. To give each line its own
 color as well, use `color`.
 
-That refusal looks like an inconsistency: `color` maps onto a line and `opacity`
-does not. It is not one. A width and an opacity are one value for the whole
-stroke: the width is the same at every point along it. A stroke pattern is also
-one value for the whole stroke, so `pattern` on a line draws one stroke per
-category. A color is not like that. You can point at one place on a line and ask
-what color it is, so the values of a continuous column can vary along it, and
-`color` on `line`, `step` and `path` accepts either kind of column:
+A stroke pattern never changes along a line. `pattern` takes only a categorical
+column, so on a line it draws one stroke per category. `color` takes either
+kind, and the kind decides what it does: a categorical column draws one line
+per category, each in its own color, and a continuous one changes the color
+along a single line:
 
 ```{r}
 data(gapminder_asia) + line + x(year) + y(life) + group(country) +
@@ -400,6 +441,10 @@ data(gapminder_asia) + line + x(year) + y(life) + group(country) +
 
 *"Given gapminder Asia: lines, x is year, y is life, grouped by country, color
 by gdp on a log scale, with the viridis palette."*
+
+With `group(country)`, there is one line per country, and the ramp runs along
+each. Japan's line, at the top, runs from teal in 1952 (GDP per person about
+$3,200) to yellow in 2007 (about $31,700).
 
 A categorical column on `color` splits the mark into one stroke per group. A
 continuous column varies the color *along* each stroke and gets a ramp legend,
@@ -420,9 +465,9 @@ data(gapminder_asia) + line + x(year) + y(life) +
 *"Given gapminder Asia: a line, x is year, y is life, color by gdp on a log
 scale, with the viridis palette."*
 
-With `group(country)`, as in the plot titled "One line per country, colored by GDP per person", there is one line per
-country, and the ramp runs along each. Japan's line, at the top, runs from teal
-in 1952 (GDP per person about $3,200) to yellow in 2007 (about $31,700).
+The one stroke runs up and down through all five countries at each year, so no
+country's line can be read. Splitting the rows into one line per country, with
+no color of its own, is the job of `group`, the next section.
 
 ## `group` {#group}
 
@@ -514,6 +559,20 @@ The color legend is the ramp in one strip, and the size legend below it is three
 gray circles. The strip has the largest value at the top, while the size legend
 lists the smallest first, so read each legend by its own labels.
 
+One rule decides whether two channels share a legend. One column on two
+channels gets one legend when a single sample can show both channels at once: a
+glyph in a color for a categorical column, or a circle at a size and an opacity
+for a continuous one. A ramp on `color` is drawn as a strip, and no sample can replace it,
+so it keeps a legend of its own. Two different columns always get a legend
+each:
+
+| What the plot maps | Legends |
+|---|---|
+| one categorical column on `color`, `shape` or `pattern` | one: each category's glyph or stroke, in its color |
+| one continuous column on `size` and `opacity` | one: three circles, each at its size and opacity |
+| one continuous column on `color`, and on `size` or `opacity` | two: the color strip and the circles |
+| two different columns | one for each column |
+
 ## Palettes {#palettes}
 
 Most plots so far used the colors gog chose by default. To choose your own, use
@@ -524,6 +583,10 @@ atom for ramps, which ggplot2 calls gradients. One atom serves both, because the
 column's type decides which meaning the colors get. For a categorical column,
 gog reads a set of colors as *one color per category*. For a continuous column,
 it reads the same set as **stops**, the fixed colors a ramp passes through.
+The first stop is placed at the column's smallest value and the last at its
+largest, and gog fills in the colors between. `palette(c("white", "navy"))`
+makes a ramp from white to navy, which [Stops of your own](#stops-of-your-own)
+draws.
 
 There are three kinds of named palette, and they say three different things: a
 categorical palette gives each category its own color, a sequential ramp runs
@@ -536,6 +599,15 @@ gog's default palette holds 20 colors, which is more than most tables need. When
 a column has more categories than that, gog makes more colors, so no two
 categories share one. With many more than twenty, though, neighboring colors are
 hard to distinguish.
+
+A reader can use far fewer colors than twenty. As [`shape`](#shape) has seven
+glyphs and [`pattern`](#pattern) only a few textures, color too has a limit.
+Where the marks are small and scattered, as points and lines usually are, a
+reader can distinguish only six to twelve colors, counting the background and
+any default color [@munzner2014, p. 226]. Matching each color to its entry in
+the legend is harder still: three to five categories work best, and past eight
+or ten it takes too long [@wilke2019]. For more categories than that, label
+each mark, or give each category its own panel with `facet()`.
 
 ### Categorical palettes {#categorical-palettes}
 
@@ -645,9 +717,7 @@ above the same pair with inferno and plasma; above the same pair with cividis
 and gray."*
 
 That is the same sentence six times, with only the ramp's name changed, in
-`palette()` and in `title()`. It is written out in
-full because a loop or a variable is written differently in each of the book's
-four languages.
+`palette()` and in `title()`.
 
 Those six plots show four things, one in each paragraph.
 
@@ -655,7 +725,7 @@ Those six plots show four things, one in each paragraph.
 the `gray` plot the summit is dark, while in the other five it is bright. Both
 directions are correct. gog's own ramps (`gray` and the default `blue`) run
 light to dark, because with one hue a darker color reads as a larger value, and
-a photocopier keeps those lightness differences. The viridis-family ramps run
+black-and-white printing keeps those lightness differences. The viridis-family ramps run
 dark to light because their designers made them that way, and gog keeps their
 direction, so `magma` still looks like magma. In any plot,
 look at the top of the legend: the color there is the color of the highest
@@ -675,12 +745,11 @@ blindness. The other four run through many more, so they separate neighboring
 values by hue as well as by lightness. `cividis` separates them mostly by
 lightness. Choose it when the ramp has to stay readable for a colorblind reader.
 
-`gray` is for the figure that will be photocopied. It is a ramp only, and there
-is no categorical gray palette. Grays differ only in lightness, so readers can
-distinguish only a few of them. For categories in a print figure, use
-[`shape`](#shape) on points and [`pattern`](#pattern) on bars and lines, which
-separate them and leave the `color` channel free. gog refuses `palette("gray")`
-on a categorical column:
+`gray` is for the figure that will be printed in black and white. It is a ramp
+only, and there is no categorical gray palette. Grays differ only in lightness,
+so readers can distinguish only a few of them. For categories in a print
+figure, use [`shape`](#shape) on points and [`pattern`](#pattern) on bars and
+lines. gog refuses `palette("gray")` on a categorical column:
 
 ```{r}
 #| error: true
@@ -869,7 +938,15 @@ The message suggests the nearest color name, steelblue.
 Colors are assigned in **first-appearance order**: the first unique value gets
 the first palette color, the second gets the second, and so on. If the column
 [declares its order](data.qmd), that order is used instead. Either way, the same
-rows in the same order always get the same colors.
+rows in the same order always get the same colors. When the order of the rows can
+differ from one table to another, give each category its color by name, as in
+[Colors by name](#colors-by-name). You then decide which category gets which
+color.
+
+When the list has fewer colors than there are categories, gog picks the missing
+colors itself, and a message says how many it added. A color picked this way can
+look like one in the list, so give one color per category. When the list has
+more colors than categories, gog leaves the extra colors unused.
 
 One mistake to know about: a single color is not a palette. `palette()` reads a
 single word as a palette name, and `"red"` is not one, so gog refuses it:
@@ -932,6 +1009,48 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 ```
 
 The message suggests the category you probably meant.
+
+### Colors for ordered categories {#ordered-categories}
+
+A column with a declared order is still a categorical column. `color()` gives
+it the categorical palette, in the declared order, and refuses a ramp such as
+`blue` on it, as on any other categorical column. The `gm_four` table holds the
+gapminder rows for 1952, 1972, 1992 and 2007, and its `period` column declares
+the four years in time order. With the default palette, each year gets its own
+hue:
+
+```{r}
+#| echo: false
+peek(gm_four)
+```
+
+```{r}
+data(gm_four) + point + x(gdp, scale = "log") + y(life) + color(period) +
+  title("The default palette: one hue per year")
+```
+
+*"Given four of the gapminder years: points, x is gdp on a log scale, y is life,
+color by period."*
+
+The four hues tell the years apart, but nothing in them says that 1972 comes
+after 1952. Different hues do not show an order, but lightness does. So when the
+order should show in the colors, list one color per category, from light to
+dark:
+
+```{r}
+data(gm_four) + point + x(gdp, scale = "log") + y(life) + color(period) +
+  palette(c("#c6dbef", "#6baed6", "#2171b5", "#08306b")) +
+  title("Four blues, listed from light to dark")
+```
+
+*"Given four of the gapminder years: points, x is gdp on a log scale, y is life,
+color by period, with a palette of #c6dbef, #6baed6, #2171b5 and #08306b."*
+
+The colors go to the years in the declared order, so 1952 is the lightest and
+2007 the darkest. The darker points are higher, because life expectancy rose in
+most countries over those 55 years. Listing colors from light to dark works for
+any column whose categories have an order, such as years, age groups or survey
+answers.
 
 ## Legend placement {#legend-placement}
 

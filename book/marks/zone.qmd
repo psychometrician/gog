@@ -593,11 +593,12 @@ paler than a cell with four. But the cells along the dark diagonal, with 10 to
 
 The legend still runs from 1 to 40. A log scale changes which color each count
 gets, not the counts themselves, just as the x axis on its log scale still shows
-dollars (1K, 10K, 100K). In the legend, only the middle label changes. On the
-default ramp the middle color stands for 20.5, halfway between 1 and 40. On the
-log ramp it stands for 6.32, the geometric mean of 1 and 40: from 1 to 6.32 and
-from 6.32 to 40, the count is multiplied by the same amount, about 6.3. So the
-paler half of the ramp goes to the counts from 1 to 6.32.
+dollars (1K, 10K, 100K). In the legend, only the middle label changes. A count
+is a whole number, so the middle label is the whole count nearest the middle
+of the ramp. On the default ramp it is 21, next to 20.5, halfway between 1 and
+40. On the log ramp it is 6, next to 6.32, the geometric mean of 1 and 40: from
+1 to 6.32 and from 6.32 to 40, the count is multiplied by the same amount, about
+6.3. So the paler half of the ramp goes to the counts from 1 to about 6.
 
 The empty gaps are cells where no country-year fell. They are left as panel,
 not painted the pale end of the ramp, because that end stands for a count of

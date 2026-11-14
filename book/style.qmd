@@ -146,7 +146,7 @@ data(gapminder_asia) + line * mean + x(year) + y(life) +
 pattern dashed and size 1.5."*
 
 On a fill the same setting gives the region a fill texture, which stays visible
-on a black-and-white photocopy:
+when the plot is printed in black and white:
 
 ```{r}
 data(gapminder_2007) + bar * mean + x(continent) + y(life) +
@@ -455,36 +455,38 @@ lightgray, and also a line derived by smooth, colored firebrick, with size 3."*
 
 ## Two questions, not one {#two-questions-not-one}
 
-A mapped `opacity` works on a point. Try the same binding on a line and gog
-refuses it.
+A mapped `size` works on a point. Try the same binding on a box and gog refuses
+it.
 
-A line takes one width and one opacity for the whole layer, not one per row, so
-on a `line` you cannot map a column to `size` or `opacity`
-([Line](marks/line.qmd#stroke-width-and-opacity) says why):
+A box is drawn from many rows at once, so it takes one line width and one
+opacity for the whole layer, not one per row. On a `box` you cannot map a
+column to `size` or `opacity`:
 
 ```{r}
 #| error: true
-data(gapminder_asia) + x(year) + y(life) + line + group(country) + opacity(life)
+data(gapminder_2007) + box + x(continent) + y(life) + size(population)
 ```
 
-The message names one fix: set one value for every line with
-`style(opacity = )`.
+The message names the fix: set one width for every box with `style(size = )`.
+It also names the marks that would draw these rows with a size from the column.
 
-But the line still *has* a width and an opacity. Those are settings, one value
-for the whole layer:
+But the box still *has* a line width and an opacity. Those are settings, one
+value for the whole layer:
 
 ```{r}
-data(gapminder_asia) + line + x(year) + y(life) + group(country) +
-  style(size = 4, opacity = 0.5) +
-  title("Set on a line: one width, one opacity")
+data(gapminder_2007) + box + x(continent) + y(life) +
+  style(size = 2.5, opacity = 0.5) +
+  title("Set on a box: one width, one opacity")
 ```
 
-*"Given gapminder Asia: lines, x is year, y is life, grouped by country, with
-size 4 and opacity 0.5."*
+*"Given gapminder 2007: boxes, x is continent, y is life, with size 2.5 and
+opacity 0.5."*
 
 This is where the distinction matters most. "Can a column be mapped here?" and
-"Does this mark have this property?" are different questions, and `line` is
-where the answers differ.
+"Does this mark have this property?" are different questions, and `box` is
+where the answers differ. A line answers yes to both: its width and its opacity
+can be set, or mapped to a column and then change along the line
+([Line](marks/line.qmd#stroke-width-and-opacity) shows both).
 
 Each mark has an answer to both questions. Five properties are a channel and a
 setting under the same name, and the table shows, for each mark, whether it can
@@ -530,8 +532,7 @@ cat(paste0("| ", book_text("corner_mark", "Mark"), " | ", paste0("`", props, "`"
 ```
 
 A cell that reads "set only" means the mark has the property, but one value for
-the whole layer, not one per row: a line has one width, and a rule layer one
-opacity. Bind a column there and the refusal explains that, and names the
+the whole layer, not one per row: a box has one line width and one opacity. Bind a column there and the refusal explains that, and names the
 setting to write instead. Where a mark maps a property from one kind of column
 only, the cell says which. `area` and `bar` map `color` from a category, one
 color for each region or bar, while `line` and `point` map it from a category or
@@ -945,9 +946,9 @@ data(gapminder_2007) + point + x(gdp, tick_count = 3) + y(life) |
 panel columns by continent."*
 
 On paper it is not fine. A light gray is printed as many tiny black dots, and
-those dots are directly under small text. The label gets harder to read, and a
-photocopy makes it worse. This is the same reason `pattern` exists for fills:
-what is easy to see on a screen can be hard to see on paper.
+those dots are directly under small text, so the label gets harder to read.
+This is the same reason `pattern` exists for fills: what is easy to see on a
+screen can be hard to see on paper.
 
 So `theme("bw")` makes the band white as well. The framed panel already
 separates one panel from the next, so the tint is no longer needed:

@@ -537,8 +537,7 @@ shows the same pair filled and then as two dashed edges.
 ## Stroke width and opacity {#stroke-width-and-opacity}
 
 You may want thicker lines for a slide, or fainter ones where many lines cross.
-A line takes one width and one opacity for the whole layer, not one per row.
-`style()` sets them:
+`style()` sets one width and one opacity for the whole layer:
 
 ```{r}
 data(gapminder_asia) + line + x(year) + y(life) + group(country) +
@@ -549,19 +548,38 @@ data(gapminder_asia) + line + x(year) + y(life) + group(country) +
 *"Given gapminder Asia: lines, x is year, y is life, grouped by country, with
 size 4 and opacity 0.45."*
 
-A mapped `color` is different: it can change along one line. gog draws that
-line as short segments, one color each, so the color changes at every vertex. A
-width could change at every vertex in the same way, and some libraries draw
-that. gog does not: it keeps one width and one opacity for the whole layer.
-Mapping `gdp` to `size` is refused, and the message says to set one width
-with `style(size = )`:
+A width and an opacity can also be mapped to a continuous column, and then they
+change along the line. gog draws each straight piece on its own, halfway in
+width or opacity between the two rows it joins. Here each country's line is
+wider where the country was richer:
 
 ```{r}
-#| error: true
-data(gapminder_asia) + line + x(year) + y(life) + group(country) + size(gdp)
+data(gapminder_asia) + line + x(year) + y(life) + group(country) + size(gdp) +
+  title("Each country's line, wider where it was richer")
 ```
 
-Mapping the same column to `color` is allowed. Each country's line changes color
+*"Given gapminder Asia: lines, x is year, y is life, grouped by country, size
+by gdp."*
+
+Japan's line, the top one, widens from the 1960s. Korea's, second from the top
+in 2007, widens from the 1980s. The legend shows a short line at three widths.
+
+An opacity works the same way. Here each line is opaque where its country had
+many people and faint where it had few:
+
+```{r}
+data(gapminder_asia) + line + x(year) + y(life) + group(country) +
+  opacity(population) + title("Each country's line, darker where it had more people")
+```
+
+*"Given gapminder Asia: lines, x is year, y is life, grouped by country,
+opacity by population."*
+
+China's line, with the dip in 1962, and India's, the lowest in 2007, are the
+darkest. Both darken as their populations grow, and the other three are faint
+throughout.
+
+A color mapped to a continuous column changes along a line in the same way. Each country's line changes color
 along its length, and the legend is a [ramp](../channels.qmd#ramps) rather than
 one color per country:
 
@@ -575,20 +593,18 @@ data(gapminder_asia) + line + x(year) + y(life) + group(country) +
 by gdp on a log scale, with the viridis palette."*
 
 Read one country's line from left to right and you see two variables. The height
-is how long people live, and the color is how rich the country was then. The
-width is the same along every line; only the color changes. `group` still
-splits the mark into one line per country; `color` carries the second variable,
-income. A *categorical* `color` splits and colors at the same time, as [Multiple
+is how long people live, and the color is how rich the country was then.
+`group` still splits the mark into one line per country; `color` carries the
+second variable, income. A *categorical* `color` splits and colors at the same time, as [Multiple
 series](#multiple-series) showed above.
 
 `palette()` chooses the colors a mapping uses. `"viridis"` is a ramp, and the
 named palettes and what each is for are in [Palettes](../channels.qmd#palettes).
 
 Two questions look alike and are not the same: *"Does this mark have this
-property?"* and *"Can a column be mapped here?"* For a line's width, the first
-answer is yes and the second is no. For its color, both answers are yes.
-[Setting vs mapping](../style.qmd#two-questions-not-one) uses a line as its
-clearest case.
+property?"* and *"Can a column be mapped here?"* For a line's width, opacity and
+color, both answers are yes. On a `box` they differ, as [Setting vs
+mapping](../style.qmd#two-questions-not-one) shows.
 
 Setting one pale color on a layer is the usual way to make another layer easier
 to see:
@@ -741,7 +757,9 @@ rows in each interval, and `density` estimates, as a smooth curve, how closely
 the rows lie along the axis. Each puts its result on the axis you leave empty,
 and the line joins the results in order along `x`. With `bin`, the stroke passes
 through the center of each bin, and the plot is called a **frequency polygon**.
-The top two plots put `continent` on `x`, and the plot below them puts `life`:
+The plots read the `gapminder_2007` table, shown in [A category on the
+domain](#a-category-on-the-domain-the-profile). The top two put
+`continent` on `x`, and the plot below them puts `life`:
 
 ```{r}
 ((data(gapminder_2007) + line * count + x(continent) + title("line * count")) |
@@ -979,7 +997,7 @@ solid, dashed, dotted, dotdash or longdash. A setting
 gives the whole layer one value. A channel reads a column instead, so what is
 drawn follows the data.
 
-Two of the four settings in the list above, `color` and `pattern`, are also channels.
+All four settings in the list above are also channels.
 `color(country)` draws one color per country. A mapped `pattern` gives each
 series its own stroke pattern instead. `pattern` has five values for a stroke, including solid. gog
 assigns them in the order the categories first appear in the table, and this
@@ -999,12 +1017,11 @@ data(stroke_patterns) + line + x(at) + y(level) + pattern(stroke_pattern) +
 *"Given the stroke patterns table: lines, x is at, y is level, pattern by stroke
 pattern, with size 2."*
 
-A sixth series gets the first of the five again, and gog says so: see
-[`pattern`](../channels.qmd#pattern). `opacity` and `size` can only be set: a
-line takes one width and one opacity for the whole layer, not one per row.
-`color` is different. Of the four, only `color` can be mapped to a continuous
-column, and the color then changes along a single line. [Stroke width and
-opacity](#stroke-width-and-opacity) shows this after a refused `size`.
+A sixth series is drawn with the first pattern again, and gog prints a message
+saying so: see
+[`pattern`](../channels.qmd#pattern). `size`, `opacity` and `color` can also
+be mapped to a continuous column, and each then changes along the line.
+[Stroke width and opacity](#stroke-width-and-opacity) shows all three.
 
 Set `size` and `pattern` together, and every series takes the same width and the
 same dash. The plot reads the `gapminder_asia` table, shown in [Basic
@@ -1114,17 +1131,19 @@ path joins the rows in the order the table holds them. `six_weeks` is sorted by
 orders, y is day; above bars, and also a line, x is day, y is orders, beside
 bars, and also a path, x is orders, y is day."*
 
-The fourth is a column mapped to `size` or `opacity`. A line takes one width and
-one opacity for the whole layer, not one per row. [Stroke width and
-opacity](#stroke-width-and-opacity) shows this refusal before the `color`
-mapping that is allowed, and it is shown again here:
+The fourth is a third position. `z` makes a plot three-dimensional, and a line
+does not go into the cube. A line sorts its rows along `x` and is read from left
+to right, but a cube has no left to right: turned, its `x` axis can point
+straight into the page. The message offers `path`, which joins the rows in the
+order the table holds them and so draws a route through the cube, as [A path in
+the cube](path.qmd#a-path-in-the-cube) shows:
 
 ```{r}
 #| error: true
-data(gapminder_asia) + line + x(year) + y(life) + group(country) + size(gdp)
+data(gapminder_asia) + line + x(year) + y(life) + z(gdp)
 ```
 
-One last refusal concerns the series themselves. A line needs at least two
+The fifth and last refusal concerns the series themselves. A line needs at least two
 positions in each series, because a stroke runs from one position to the next.
 The profile in [A category on the domain](#a-category-on-the-domain-the-profile)
 joins five means. Drop its point layer and color the line by continent:
@@ -1149,8 +1168,8 @@ A categorical `color`, a `group` or a mapped `pattern` splits the rows into one
 line per category. Each line needs at least two positions. Without a split, one
 stroke joins every row. A line sorts along its domain, so row order means
 nothing to it. A category is the domain on either axis, and with two numbers
-the domain is `x`. A line takes one width and one opacity for the whole layer,
-and only `color` changes along it.
+the domain is `x`. A `size`, `opacity` or `color` mapped to a continuous column
+changes along the line.
 
 ## What comes next {#what-comes-next}
 
