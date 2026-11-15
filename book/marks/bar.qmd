@@ -1252,17 +1252,16 @@ Each label carries its bar's value instead.
 
 The space between the stages is the bar's own setting, `style(gap = )`, the share
 of each slot left empty ([The gap beside each bar](#the-gap-beside-each-bar)).
-Here is the funnel at the default gap, 0.2, then at 0.05 and at 0. The first plot
-is given more width with `theme(width = )`, because it alone carries the stage
-names, so the three panels come out the same size:
+Here is the funnel at the default gap, 0.2, then at 0.05 and at 0. The three
+plots share the `stage` axis, so only the first writes the stage names:
 
 ```{r}
 (data(sales_funnel) + bar * sum * stack(baseline = "center") + y(stage) + x(n) +
-   style(gap = 0.2) + y_label("Stage") + title("gap = 0.2") + theme(width = 400)) |
+   style(gap = 0.2) + y_label("Stage") + title("gap = 0.2")) |
   (data(sales_funnel) + bar * sum * stack(baseline = "center") + y(stage) + x(n) +
-     style(gap = 0.05) + title("gap = 0.05") + theme(width = 240)) |
+     style(gap = 0.05) + title("gap = 0.05")) |
   (data(sales_funnel) + bar * sum * stack(baseline = "center") + y(stage) + x(n) +
-     style(gap = 0) + title("gap = 0") + theme(width = 240))
+     style(gap = 0) + title("gap = 0"))
 ```
 
 *"Given the sales funnel: bars derived by sum and stack on the center baseline,
@@ -1310,8 +1309,7 @@ count, so the plots add up `n` with `sum` rather than counting rows with
 and the people who died.
 
 One legend explains all three plots below, so `legend = FALSE` leaves it out of
-the first two. The third plot asks for 330 pixels of the arrangement's width
-with `theme(width = 330)`, so its legend has room.
+the first two.
 
 ```{r}
 #| echo: false
@@ -1325,7 +1323,7 @@ peek(titanic)
     color(survived, legend = FALSE) + title("stack")) |
   (data(titanic) + bar * sum * stack(share = TRUE) + x(class) + y(n) +
     color(survived) + y_label("Share of the class") +
-    title("stack(share = TRUE)") + theme(width = 330))) +
+    title("stack(share = TRUE)"))) +
   theme(height = 360)
 ```
 

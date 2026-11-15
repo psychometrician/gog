@@ -248,15 +248,13 @@ channel without its legend ([Leaving a legend out](channels.qmd#leaving-a-legend
 Here `legend = FALSE` is on the left plot, so the arrangement keeps one legend, at its
 right edge.
 
-A legend takes room, so the left plot would then use that room for its panel,
-and its panel would be wider than the right one. `theme(width = 340)` gives the
-left plot 340 of the arrangement's 800 pixels, which makes the two panels the same
-width. The right number depends on how wide the legend is, so try a few and
-compare:
+The legend takes room only from the plot that draws it. An arrangement first
+gives each plot the room for its axes, its title and its legend, and then splits
+what is left evenly between the panels, so the two panels are the same width:
 
 ```{r}
 (data(gapminder_2007) + point + x(gdp) + y(life) +
-   color(continent, legend = FALSE) + theme(width = 340)) |
+   color(continent, legend = FALSE)) |
   (data(gapminder_2007) + point + x(population) + y(life) + color(continent))
 ```
 
@@ -487,7 +485,7 @@ Do not confuse `theme(width =, height =)` with
 [`theme(ratio = )`](style.qmd#theme-settings-that-belong-to-no-mark). The
 second one shapes the *panel* inside the room the plot was given, and it never
 resizes the image. When a plot states a `ratio`, the arrangement does not align its
-panel with the other panels.
+panel with the other panels, and it does not make the panels the same size.
 
 ## How big is the arrangement itself? {#how-big-is-the-arrangement-itself}
 

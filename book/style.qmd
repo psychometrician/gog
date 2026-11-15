@@ -93,20 +93,29 @@ glyph_grid("Setting", setts, marks,
            function(s, m) if (isTRUE(lookup[[paste(s, m)]])) "✅" else "—")
 ```
 
-(✅ the setting is available · `—` the mark's geometry cannot carry it. Generated
-live from the engine, like the [Combinations](combinations.qmd) grid, so it
-always matches what `style()` accepts.)
+(✅ the setting is available · `—` the mark's geometry cannot carry it.)
 
 Those rows are every setting there is. `x`, `y`, `z`, `group`, `label` and
 `play` are absent because they are channels and nothing else, which [Two
 questions, not one](#two-questions-not-one) explains.
 
-`color` (a CSS name or a [hex value](#transparency-in-a-hex-value)) and `opacity` (`0`–`1`) can be set on every mark. The
-other rows follow from each mark's geometry rather than from a list someone
-chose. A setting is available on *every* mark whose geometry can carry it, and
-it behaves the same way on all of them. That is the [settable
+`color` (a CSS name or a [hex value](#transparency-in-a-hex-value)) and
+`opacity` (`0`–`1`) can be set on every mark. The other rows follow from each
+mark's geometry. A setting is available on *every* mark whose geometry can carry
+it, and it behaves the same way on all of them. That is the [settable
 rule](design-laws.qmd#the-settable-rule): a setting covers its whole *geometry
-class*, the group of marks drawn with the same kind of shape.
+class*, the group of marks drawn with the same kind of shape. The settings in
+this chapter use four classes, and a mark can belong to more than one:
+
+- the **stroke marks**: `line`, `step`, `path`, `interval`, `rule` and `edge`
+- the **filled regions**: `bar`, `box`, `area`, `ribbon` and `zone`
+- the **closed-shape fills**, whose outline goes all the way around: `bar`,
+  `box`, `point`, `zone` and `surface`
+- the **curve fills**, whose edge is a data curve: `area` and `ribbon`
+
+A `box`, for example, is a filled region and a closed-shape fill, and it draws
+its whiskers as strokes. So it takes a fill texture, a border, and a width for
+its lines.
 
 `size` is a measurement in pixels: a radius, a stroke width, or a font size. It
 belongs to `point`, `text`, every stroke mark, and the lines of a `box`. The
@@ -164,8 +173,8 @@ category to a texture), and the [`pattern()` channel](channels.qmd#pattern) does
 it for fills and strokes the way `shape()` does it for points.
 
 `border_color` and `border_size` draw an outline separate from the fill. A
-`border_size` of `0` means no border. Both belong to the five **closed-shape
-fills** (`bar`, `box`, `point`, `zone` and `surface`). On those marks you cannot
+`border_size` of `0` means no border. Both belong to the five closed-shape
+fills (`bar`, `box`, `point`, `zone` and `surface`). On those marks you cannot
 draw the outline as a second layer. A setting is the only way to get it. `color`
 fills the shape; `border_color` outlines it; the two are independent, so a box
 can be pale inside and dark-edged:
@@ -201,7 +210,7 @@ find those two digits for any opacity.
 On `text`, the same two settings draw a **halo**, a band of color under the
 letters. The [Text](marks/text.qmd#a-halo-around-each-label) chapter shows one.
 
-A **curve fill** (`area`, `ribbon`) takes no border. Its edge is a data curve,
+A curve fill (`area`, `ribbon`) takes no border. Its edge is a data curve,
 so you draw it as a `line` layer (`area + line`, `line * bounds`), and a line
 can be dashed, which a border cannot. And a `cross` point has no fill to
 outline, so a border on a `cross`-shaped glyph has nothing to draw on, and gog
@@ -234,13 +243,14 @@ bar](marks/bar.qmd#the-gap-beside-each-bar)). A row has a ✅ under every mark
 that has the part its setting controls. For `caps` that part is a whisker; for
 `arrow`, a start and an end that come from the data.
 
-A `line` shows why `arrow` does not belong to it. An arrowhead marks the
-direction the data runs in. A `line` over two continuous columns sorts its
-vertices by `x`, so its last point is simply the largest `x` in the table, not
-the last row, and an arrowhead there would mark the largest `x` rather than the
-end of the data. A `path` joins the rows in the order the table holds them, so
-each country's path ends at its last row, 2007, and the arrowhead marks where
-the data ends:
+A `line` shows why `arrow` does not belong to it. gog joins the points of a
+`line` in order of `x`, so every line runs from left to right, and an arrowhead
+at its end would always point to the right. It would show only what the `x`
+axis already shows. A `path` joins the points in the order of the rows, so it
+can turn back to the left, and its arrowhead shows which way the data went.
+[What `line` draws instead](marks/path.qmd#what-line-draws-instead) draws the
+same rows with both marks. Below, each country's path ends at its last row,
+2007:
 
 ```{r}
 data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
@@ -342,6 +352,10 @@ data(medals) + bar + x(country) + y(gold) +
 
 *"Given the medals: bars, x is country, y is gold, colored darkslateblue."*
 
+gog knows all 148 color names of CSS, the same names a web browser knows.
+[MDN's list of named colors](https://developer.mozilla.org/en-US/docs/Web/CSS/named-color) shows each one beside a
+sample of its color.
+
 gog refuses a name it does not recognize and offers the closest valid one,
 instead of passing it on to be painted black:
 
@@ -389,6 +403,10 @@ common opacities:
 |---|---|---|---|---|---|---|---|
 | Last two digits | `1a` | `33` | `40` | `4d` | `80` | `bf` | `ff` |
 
+The two extra digits are part of CSS. [MDN's page on hex colors](https://developer.mozilla.org/en-US/docs/Web/CSS/hex-color)
+describes them, with the short three- and four-digit forms such as `#48b`, which
+gog also accepts.
+
 A hollow point shows it most clearly. With `color = "none"` it has no fill, so
 only its border is drawn, and the border's color is the only place for the
 transparency:
@@ -417,8 +435,8 @@ instead.
 
 ## What settings are for {#what-settings-are-for}
 
-The grid above says what you *can* set. Two uses cover most of what you will
-actually set.
+The grid above says what you *can* set. Besides giving a mark the color and
+size you want, two uses come up often.
 
 **Overplotting.** With enough points, the dots cover one another and hide the
 shape they make together. Lowering opacity changes how the points are *drawn*,
@@ -667,6 +685,24 @@ continent."*
 The gridlines are gone, and nothing about the points changed, because `theme()`
 never changes a mark.
 
+`grid` takes one of four values: `"both"`, the default, `"x"`, `"y"` and
+`"none"`. The four plots below draw the same points with each of them:
+
+```{r}
+((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+    theme(grid = "both") + title("grid = both")) |
+   (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+      theme(grid = "x") + title("grid = x"))) /
+  ((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+      theme(grid = "y") + title("grid = y")) |
+     (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+        theme(grid = "none") + title("grid = none")))
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, with grid
+both, beside the same with grid x; above the same with grid y, beside the same
+with grid none."*
+
 `grid` names each set of gridlines by the axis whose ticks they mark, not by the
 direction they run. So `"x"` keeps the lines belonging to the x axis and removes
 the rest. That naming is the same when the plane is bent into a circle. The next
@@ -714,9 +750,9 @@ not need it to keep names apart. When category names do not fit side by side,
 gog turns them 90 degrees by itself, to read upward.
 [Scales](scales.qmd#crowding-in-the-plane-and-in-the-cube) shows what gog does
 when even turned names do not fit. `tick_angle` is for choosing the angle
-yourself. gog keeps the angle you choose, even when fewer names fit at it, and
-prints a message saying how many are drawn. The bottom margin grows to hold the
-turned labels, and the axis name is below them:
+yourself. gog keeps the angle you choose, even when not every name fits at it.
+It then names only some of the ticks, and prints a message saying how many. The
+bottom margin grows to hold the turned labels, and the axis name is below them:
 
 ```{r}
 data(gapminder_2007) + bar * mean + x(continent) + y(life) +
@@ -726,11 +762,22 @@ data(gapminder_2007) + bar * mean + x(continent) + y(life) +
 *"Given gapminder 2007: bars derived by mean, x is continent, y is life, with
 the tick labels at 45 degrees."*
 
-`axis_label` says where an axis's *name* is placed. By default each name is centered
-along its own axis, so the y name is turned through 90 degrees. Ask for `"end"`
-and both names move to their axis's far end and stay horizontal, so nothing on
-the plot has to be read sideways. It is one property, not one per axis, so the
-two names never follow different rules:
+`axis_label` says where an axis's *name* is placed, and it takes two values.
+`"beside"`, the default, centers each name along its own axis, so the y name is
+turned through 90 degrees:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  x_label("GDP per person") + y_label("Life expectancy (years)") +
+  theme(axis_label = "beside")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, with the
+axis names beside their axes."*
+
+`"end"` moves both names to their axis's far end and keeps them horizontal, so
+nothing on the plot has to be read sideways. It is one property, not one per
+axis, so the two names never follow different rules:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
@@ -744,28 +791,48 @@ axis names at their ends."*
 A legend on the right makes the panel narrower by the legend's own width. On a
 narrow figure, such as one column of a journal page, that leaves little room for
 the data. `legend` says which side of the plot the legends are on. The default
-is `"right"`, and the other sides are `"left"`, `"top"` and `"bottom"`. Above or
-below the panel, a legend's entries are placed side by side, so the panel gets
-shorter instead of narrower:
+is `"right"`, and the other sides are `"left"`, `"top"` and `"bottom"`. On the
+left or the right, a legend lists its entries one under another:
 
 ```{r}
-data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
-  color(continent) + theme(legend = "bottom")
+(data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+   color(continent) + theme(legend = "left") + title("legend = left")) |
+  (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+     color(continent) + theme(legend = "right") + title("legend = right"))
 ```
 
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
-continent, with the legend at the bottom."*
+continent, with the legend on the left, beside the same with the legend on the
+right."*
 
-The panel now takes the width the legend used beside it, and the five
-continents are listed side by side under the x axis's name. To leave one legend
+The two plots name the same column on `y`, so they share that axis and it is
+drawn once ([`|` and `/`](operators.qmd#and-facet-or-compose)). Above or below
+the panel, a legend's entries are placed side by side, so the panel gets shorter
+instead of narrower:
+
+```{r}
+(data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+   color(continent) + theme(legend = "top") + title("legend = top")) /
+  (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+     color(continent) + theme(legend = "bottom") + title("legend = bottom"))
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent, with the legend at the top, above the same with the legend at the
+bottom."*
+
+These panels take the width the legend used beside them, and the five continents
+are listed side by side. To leave one legend
 out instead, write `legend = FALSE` on its channel ([Leaving a legend
 out](channels.qmd#leaving-a-legend-out)).
 
-`font_size` sets how big the plot's text is. It is *one* number, not three. The
-number itself is the size of a tick label, in pixels. The axis names and the
-title are a fixed proportion larger. The default of `11` draws tick labels at
-11, axis names at 13 and the title at 16. Ask for 16 and those three become 16,
-19 and 23:
+`font_size` sets how big the plot's text is. One number sizes all three kinds
+of text: the tick labels, the axis names and the title. The number is the size
+of a tick label, in pixels. Each of the other two is 1.2 times the one before
+it, rounded to a whole pixel. The default of `11` draws tick labels at 11, axis
+names at 13 and the title at 16. Ask for 16 and those three become 16, 19 and
+23. There is no separate size for each one, because the fixed ratio keeps the
+plot's text in proportion:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
@@ -821,14 +888,18 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, with the
 minimal preset and a square panel."*
 
-gog has three presets: `"gog"`, the default, `"minimal"` and `"bw"`. `"minimal"`
-removes the gridlines, the same as `theme(grid = "none")`, and `ratio = 1` then
-makes the panel square.
+gog has three presets. `"gog"`, the default, sets nothing: it is gog's own look.
+`"minimal"` sets `grid = "none"`, which removes the gridlines. `"bw"` sets
+`background = "white"`, `frame = "full"` and `strip = "white"`, as [A figure for
+a journal](#a-figure-for-a-journal) shows. You can write more settings beside a
+preset. Each one is added to the preset or replaces the preset's own value, and
+here `ratio = 1` makes the panel square.
 
 ## Axes, legends, gridlines and the frame {#axes-legends-gridlines-and-the-frame}
 
-A map, a small figure or a slide often needs less around the data than gog draws
-by default. The settings that leave each part out are explained in different
+On a map, a small figure or a slide, you often want to leave out some of what
+gog draws around the data: an axis, a legend, the gridlines or the frame. The
+settings that leave each part out are explained in different
 places, so this section collects them in one table. An axis and a legend are
 **guides**: each one decodes a channel, so you leave it out inside that
 channel's call, as in `color(continent, legend = FALSE)`. The gridlines and the
@@ -924,9 +995,9 @@ Here `background` makes the panel white and `frame` draws a rectangle around it.
 `frame` is explained in the section above, `strip` in the next section, and
 `background` in [The panel's background](#the-panels-background).
 
-Every preset in gog follows the same rule: a preset only names settings you
-could have written yourself. A preset that did more than that would be a second
-set of words to learn.
+Every preset in gog follows the same rule: it only names settings you could
+write yourself. So you can always see what a preset does, and change any part of
+it.
 
 ## The strip, and how it prints {#the-strip-and-how-it-prints}
 
@@ -962,7 +1033,8 @@ data(gapminder_2007) + point + x(gdp, tick_count = 3) + y(life) + theme("bw") |
 preset, split into panel columns by continent."*
 
 You can also name the color yourself, for a poster or a slide where a tint makes the name
-easier to read rather than harder:
+easier to read rather than harder. Like every color in gog, it can be a CSS name
+or a hex code:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, tick_count = 3) + y(life) +
@@ -975,9 +1047,7 @@ strip, split into panel columns by continent."*
 
 An animated plot has the same band ([Play](play.qmd), later in the book). It
 names the moment the animation shows, such as the year, the way a panel band
-names its category. `theme(strip = )` colors that one too. A property that
-colored one band and not the other would be exactly the kind of exception [Law
-2](design-laws.qmd#law-2-no-exceptions) forbids.
+names its category. `theme(strip = )` colors that one too.
 
 ### The label color on a dark band {#the-label-color-on-a-dark-band}
 
@@ -1007,9 +1077,9 @@ near-black default label onto a black band. Every panel name would be unreadable
 while the rest of the plot looked correct. So when you do not name a label
 color, gog chooses a readable one.
 
-When you want a particular label color, and not only a readable one, name it.
-gog then uses the color you name as written, without checking it against the
-band:
+When you want a particular label color, and not only a readable one, name it
+with `strip_text`, which takes the same colors as `strip`. gog then uses the
+color you name as written, without checking it against the band:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, tick_count = 3) + y(life) +
@@ -1025,8 +1095,8 @@ deciding as soon as you say it. The engine guarantees the plot is well-formed
 and leaves taste to you, which is [Law
 8](design-laws.qmd#law-8-pronounceable-usable).
 
-A `"transparent"` band gives gog no color to read, because it shows whatever is
-behind it. So the label stays dark, which suits the white page a band is usually
+With `strip = "transparent"`, the band shows whatever is behind it, so gog has no
+color to read. The label stays dark, which suits the white page a band is usually
 drawn on.
 
 ## The panel's background {#the-panels-background}
@@ -1057,13 +1127,11 @@ data(gapminder_2007) + bar * bin + x(life) +
 The same line separates the cells of a [treemap](nest.qmd). It also separates
 the parts of a stack that `group` splits, when they all share one color.
 
-`"transparent"` is the one value that changes more than the panel. If only the
-panel were transparent, the margin around it would still be painted. So
-`"transparent"` also leaves the margin and the legend's box unpainted, and the
-page under the figure shows through. A journal often asks for this, because it
-prints the figure on a page whose color gog does not know. A transparent panel
-has no color for the line between touching bars to take, so that line stays
-gog's light gray.
+`background = "transparent"` paints nothing at all: not the panel, not the
+margin around it, and not the legend's box. The page under the figure shows
+through. A journal often asks for this, because it prints the figure on a page
+whose color gog does not know. With no panel color to take, the thin line
+between touching bars is drawn in gog's light gray.
 
 ## What `theme()` refuses {#what-theme-refuses}
 
@@ -1092,8 +1160,8 @@ The message lists the four values `grid` takes, `"both"`, `"x"`, `"y"` and
 `style()` and `theme()` differ in what they belong to. `style()` belongs to a
 mark, and a plot with three layers can carry three different ones. `theme()`
 belongs to the whole plot, and there is only one of it: no single layer has
-gridlines or a background of its own. The two never set the same property,
-and that is why they are two words rather than one.
+gridlines or a background of its own. No property is set by both: a property
+belongs either to a mark or to the whole plot.
 
 Text size shows the split best: both atoms have a size setting, but each sets
 the size of different text. `style(size = 17)` on a [`text`](marks/text.qmd) layer sets how big *those
@@ -1133,15 +1201,27 @@ On the right, the two bars of each continent touch. Each bar is wider and its
 center stays in place, so the space between continents is smaller.
 
 `theme(gap = )` sets the space between the plots of an arrangement, in pixels. The
-default is 20, and `theme(gap = 40)` doubles it:
+default is 20. The two arrangements below put the same two plots together at
+`gap = 0` and at `gap = 60`. Both plots read `life` on `y`, so they share that
+axis, and the space between the two panels comes almost wholly from the gap:
 
 ```{r}
-((data(gapminder_2007) + point + x(gdp) + y(life)) |
-   (data(gapminder_2007) + bar * count + x(continent))) + theme(gap = 40)
+((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+    title("theme(gap = 0)")) |
+   (data(gapminder_2007) + box + x(continent) + y(life))) + theme(gap = 0)
 ```
 
-*"Given gapminder 2007: points, x is gdp, y is life, beside bars derived by
-count, x is continent, with gap 40 between the two plots."*
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, beside boxes,
+x is continent, y is life, with gap 0 between the two plots."*
+
+```{r}
+((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+    title("theme(gap = 60)")) |
+   (data(gapminder_2007) + box + x(continent) + y(life))) + theme(gap = 60)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, beside boxes,
+x is continent, y is life, with gap 60 between the two plots."*
 
 ## In short {#in-short}
 

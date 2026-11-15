@@ -665,8 +665,7 @@ channel written after a mark applies to that mark alone, so the left plot writes
 `color(era, legend = FALSE)` after each of its two marks. A channel written
 before the first mark would apply to every layer ([Channels: plot-scoped or
 layer-scoped](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)).
-`legend = FALSE` on the left keeps one legend for the two, and
-`theme(width = 360)` makes the two panels the same width, as [One axis, but not
+`legend = FALSE` on the left keeps one legend for the two, as [One axis, but not
 one legend](../composition.qmd#one-axis-but-not-one-legend) explains:
 
 ```{r}
@@ -676,7 +675,7 @@ one legend](../composition.qmd#one-axis-but-not-one-legend) explains:
    style(center = FALSE) +
    x(continent) + y(life) +
    y_label("Mean life expectancy (years)") +
-   title("color(era) on the whiskers") + theme(width = 360)) |
+   title("color(era) on the whiskers")) |
   (data(gm_eras) +
      bar * mean * dodge + color(era) +
      interval * confidence(0.95) * dodge + group(era) +

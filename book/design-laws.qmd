@@ -583,7 +583,7 @@ A curve fill (`area`, `ribbon`) takes the fill textures, because a region can be
 textured. It takes no *border*, because its edge is a data curve, which already
 *is* a `line` (`area + line`, `line * bounds`) and can do more than any border.
 The class decides which settings a mark takes, not the individual mark, and
-[Setting vs mapping](style.qmd) defines each class.
+[Setting vs mapping](style.qmd) shows which marks take each setting.
 
 This prevents one particular surprise: you learn a setting on one mark, then
 find it missing on a sibling mark for no reason you can see. A setting written
