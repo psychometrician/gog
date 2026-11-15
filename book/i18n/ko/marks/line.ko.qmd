@@ -620,7 +620,7 @@ data(gapminder_asia) + line + x(year) + y(life) + color(country) +
 *"gapminder Asia에서: line, x는 year, y는 life, color는 country별, size는 3이고
 pattern은 dashed."*
 
-속성마다 값은 한 곳에서만 정합니다. 열에서 가져오거나, 여러분이 직접 정합니다. 여기서는 `color`가 열을 쓰고 `size`와 `pattern`은 설정했으므로, 값을 두 곳에서 정한 속성은 없습니다. 한 속성에 매핑과 설정을 둘 다 쓰면, gog는 둘 가운데 하나를 말없이 버리는 대신 문장을 거부합니다. 이 거부는 [설정과 매핑](../style.qmd#mapping-and-setting-the-same-property) 장에서 보여 줍니다.
+속성마다 값은 한 곳에서만 정합니다. 열에서 가져오거나, 여러분이 직접 정합니다. 여기서는 `color`가 열을 쓰고 `size`와 `pattern`은 설정했으므로, 값을 두 곳에서 정한 속성은 없습니다. 한 속성에 매핑과 설정을 둘 다 쓰면, gog는 둘 가운데 하나만 골라 그리지 않고 문장을 거부합니다. 이 거부는 [설정과 매핑](../style.qmd#mapping-and-setting-the-same-property) 장에서 보여 줍니다.
 
 변환의 인수(argument)는 매핑도 설정도 아닙니다. 인수를 바꾸면 그려지는 모양이 아니라 계산되는 값이 바뀝니다. `line * density(adjust = 1.5)`라고 쓰면 대역폭(bandwidth)이 넓어지므로, 기본값(default)으로 그린 곡선보다 더 매끄러운 곡선이 그려집니다. [대역폭 정하기](../transforms.qmd#choosing-the-bandwidth)에서는 두 배 매끄러운 density 선을 그려 보여 줍니다. 변환마다 어떤 인수를 쓸 수 있는지는 [변환](../transforms.qmd) 장에 정리되어 있습니다.
 

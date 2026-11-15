@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: 3085d738}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: 40f40e11}
 ---
 
 # 막대(bar)
@@ -739,15 +739,15 @@ data(sales_funnel) + y(stage) + x(n) +
 
 위에서부터 읽으면, 웹사이트를 방문한 사람은 3만 9천 명이고 청구서를 받은 사람은 2천 명으로, 20명에 1명꼴입니다. `x`축에는 숫자가 없습니다. 막대를 0에서 옮겨 놓으면, 막대의 두 끝은 막대를 놓은 위치만 나타낼 뿐이기 때문입니다. 그 대신 레이블이 막대마다 값을 보여 줍니다.
 
-단계 사이의 빈 공간은 막대의 설정인 `style(gap = )`으로 정합니다. 이 값은 자리마다 얼마만큼을 비워 둘지 나타냅니다([막대 옆의 빈 공간](#the-gap-beside-each-bar)). 아래는 같은 funnel을 기본값인 0.2, 그리고 0.05와 0으로 그린 것입니다. 단계 이름은 첫째 그래프에만 적히므로, 첫째 그래프에 `theme(width = )`로 너비를 더 주어 세 패널의 크기를 맞췄습니다.
+단계 사이의 빈 공간은 막대의 설정인 `style(gap = )`으로 정합니다. 이 값은 자리마다 얼마만큼을 비워 둘지 나타냅니다([막대 옆의 빈 공간](#the-gap-beside-each-bar)). 아래는 같은 funnel을 기본값인 0.2, 그리고 0.05와 0으로 그린 것입니다. 세 그래프는 `stage` 축을 함께 쓰므로, 단계 이름은 첫째 그래프에만 적힙니다.
 
 ```{r}
 (data(sales_funnel) + bar * sum * stack(baseline = "center") + y(stage) + x(n) +
-   style(gap = 0.2) + y_label("Stage") + title("gap = 0.2") + theme(width = 400)) |
+   style(gap = 0.2) + y_label("Stage") + title("gap = 0.2")) |
   (data(sales_funnel) + bar * sum * stack(baseline = "center") + y(stage) + x(n) +
-     style(gap = 0.05) + title("gap = 0.05") + theme(width = 240)) |
+     style(gap = 0.05) + title("gap = 0.05")) |
   (data(sales_funnel) + bar * sum * stack(baseline = "center") + y(stage) + x(n) +
-     style(gap = 0) + title("gap = 0") + theme(width = 240))
+     style(gap = 0) + title("gap = 0"))
 ```
 
 *"sales funnel에서: sum과 가운데를 0에 맞춰 쌓는 stack으로 도출한 bar, y는 stage, x는 n, gap은 0.2, 그 옆에 gap이 0.05인 같은 그래프, 그 옆에 gap이 0인 같은 그래프."*
@@ -772,7 +772,7 @@ data(sales_funnel) + bar * sum * stack(baseline = "center") + y(stage) + x(n) +
 
 `titanic` 데이터에는 1912년에 침몰한 타이태닉호에 탄 사람의 수가 들어 있습니다. 행 하나는 `class`, `sex`, `age`, `survived`의 조합 하나이며, `n`은 그 조합에 해당하는 사람의 수입니다. 그 수가 0인 행도 있습니다. 행마다 이미 개수가 들어 있으므로, 세 그래프에서는 `count`로 행을 세지 않고 `sum`으로 `n`을 더합니다. 등급마다 생존자와 사망자는 `color(survived)`로 나눕니다.
 
-아래 세 그래프는 범례 하나로 모두 설명할 수 있으므로, 앞의 두 그래프에서는 `legend = FALSE`로 범례를 뺍니다. 세 번째 그래프에는 `theme(width = 330)`으로 배치(arrangement)의 폭 가운데 330픽셀을 주어, 범례가 들어갈 자리를 마련합니다.
+아래 세 그래프는 범례 하나로 모두 설명할 수 있으므로, 앞의 두 그래프에서는 `legend = FALSE`로 범례를 뺍니다.
 
 ```{r}
 #| echo: false
@@ -786,7 +786,7 @@ peek(titanic)
     color(survived, legend = FALSE) + title("stack")) |
   (data(titanic) + bar * sum * stack(share = TRUE) + x(class) + y(n) +
     color(survived) + y_label("Share of the class") +
-    title("stack(share = TRUE)") + theme(width = 330))) +
+    title("stack(share = TRUE)"))) +
   theme(height = 360)
 ```
 

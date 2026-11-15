@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/interval.qmd, commit: fedcfcc9}
+gog-translation: {lang: ko, source: marks/interval.qmd, commit: 40f40e11}
 ---
 
 # 범위를 잇는 선(interval)
@@ -362,7 +362,7 @@ data(iris_flowers) + bar * mean + style(color = "lightgray") +
 
 두 레이어에는 저마다 그리는 통계값이 적혀 있습니다. `bar * mean`은 집단마다 값을 하나로 요약하고, `interval * confidence(0.95)`는 그 값을 둘러싼 신뢰구간을 계산합니다. 두 레이어 모두 같은 열을 쓰지만 그리는 통계값은 다르며, 어느 레이어가 무엇을 그리는지는 문장에 적혀 있습니다. 가운데 점은 그리지 않았습니다. 막대 꼭대기가 이미 평균을 보여 주므로, 점을 찍어도 막대 꼭대기에 그대로 겹칠 뿐입니다.
 
-두 번째 범주형 열에 따라 나눈 막대(bar)와 whisker는 그룹 막대를 나란히 놓을 때와 같은 `dodge`로 나란히 놓습니다. `dodge`로 whisker를 나란히 놓으려면 whisker를 집단으로 나누어야 합니다. `color(era)`로도 나눌 수는 있지만, 그러면 whisker가 막대와 같은 색으로 그려져서 막대 안에 들어간 부분이 보이지 않습니다. `group(era)`는 whisker를 막대와 같은 자리(slot)로 나누기만 하고 색은 정하지 않으므로, `style(color = "black")`로 모든 whisker를 검은색으로 그릴 수 있습니다. 한 레이어에서 `color`를 매핑하면서 설정할 수는 없으므로, `color(era)`와 `style(color = "black")`을 함께 쓰면 gog가 문장을 거부합니다. 왼쪽 그래프는 whisker에 `color(era)`를, 오른쪽 그래프는 `group(era)`를 썼습니다. 마크 뒤에 쓴 채널은 그 마크에만 적용되므로, 왼쪽 그래프에서는 두 마크 뒤에 `color(era, legend = FALSE)`를 하나씩 썼습니다. 첫 마크보다 앞에 쓴 채널은 모든 레이어에 적용됩니다([채널이 적용되는 범위](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). 왼쪽 그래프에 쓴 `legend = FALSE`는 두 그래프에 범례를 하나만 남기고, `theme(width = 360)`은 두 패널의 폭을 맞춥니다. 이 두 가지는 [축은 하나, 범례는 따로](../composition.qmd#one-axis-but-not-one-legend)에서 설명합니다.
+두 번째 범주형 열에 따라 나눈 막대(bar)와 whisker는 그룹 막대를 나란히 놓을 때와 같은 `dodge`로 나란히 놓습니다. `dodge`로 whisker를 나란히 놓으려면 whisker를 집단으로 나누어야 합니다. `color(era)`로도 나눌 수는 있지만, 그러면 whisker가 막대와 같은 색으로 그려져서 막대 안에 들어간 부분이 보이지 않습니다. `group(era)`는 whisker를 막대와 같은 자리(slot)로 나누기만 하고 색은 정하지 않으므로, `style(color = "black")`로 모든 whisker를 검은색으로 그릴 수 있습니다. 한 레이어에서 `color`를 매핑하면서 설정할 수는 없으므로, `color(era)`와 `style(color = "black")`을 함께 쓰면 gog가 문장을 거부합니다. 왼쪽 그래프는 whisker에 `color(era)`를, 오른쪽 그래프는 `group(era)`를 썼습니다. 마크 뒤에 쓴 채널은 그 마크에만 적용되므로, 왼쪽 그래프에서는 두 마크 뒤에 `color(era, legend = FALSE)`를 하나씩 썼습니다. 첫 마크보다 앞에 쓴 채널은 모든 레이어에 적용됩니다([채널이 적용되는 범위](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). 왼쪽 그래프에 쓴 `legend = FALSE`로 두 그래프에 범례를 하나만 남기는 방법은 [축은 하나, 범례는 따로](../composition.qmd#one-axis-but-not-one-legend)에서 설명합니다.
 
 ```{r}
 (data(gm_eras) +
@@ -371,7 +371,7 @@ data(iris_flowers) + bar * mean + style(color = "lightgray") +
    style(center = FALSE) +
    x(continent) + y(life) +
    y_label("Mean life expectancy (years)") +
-   title("color(era) on the whiskers") + theme(width = 360)) |
+   title("color(era) on the whiskers")) |
   (data(gm_eras) +
      bar * mean * dodge + color(era) +
      interval * confidence(0.95) * dodge + group(era) +

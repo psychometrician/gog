@@ -1101,7 +1101,7 @@ data(winds) + zone * mean + x(bearing) + y(season) + color(speed)
 data(gm_all) + zone * bin + x(gdp) + y(life) + color(continent)
 ```
 
-gog에 없는 칸 모양을 적으면 gog는 문장을 거부하며, 메시지에는 쓸 수 있는 칸 모양 두 가지, `rect`와 `hex`가 나옵니다. gog는 아무 말 없이 직사각형을 대신 그리지 않습니다.
+gog에 없는 칸 모양을 적으면 gog는 문장을 거부하며, 메시지에는 쓸 수 있는 칸 모양 두 가지, `rect`와 `hex`가 나옵니다. gog가 알아서 직사각형으로 바꿔 그리지는 않습니다.
 
 ```{r}
 #| error: true
