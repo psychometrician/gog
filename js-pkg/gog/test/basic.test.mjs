@@ -515,7 +515,14 @@ test("a gap is the air beside a bar, and the space between a page's plots", () =
   refuses(() => render_svg(plot(data(d), layer(interval, range), x(col.g), y(col.v),
     style({ gap: 0.2 }))), /takes no width from its slot/);
   const p = () => plot(data(d), point, x(col.g), y(col.v));
-  assert.ok(render_svg(beside(p(), p(), theme({ gap: 4 }))).includes('<svg x="402.00"'));
+  // The second plot starts 4px after the first ends. Not at a fixed place: the
+  // page sizes its cells so the panels match, so the first, which draws the
+  // shared y axis, is the wider of the two.
+  const cells = [...render_svg(beside(p(), p(), theme({ gap: 4 })))
+    .matchAll(/<svg x="([\d.]+)" y="[\d.]+" xmlns="[^"]+" width="([\d.]+)"/g)];
+  assert.equal(cells.length, 2);
+  assert.ok(Math.abs(+cells[1][1] - +cells[0][1] - +cells[0][2] - 4) < 0.01,
+    cells.map((c) => c[0]).join(" | "));
   refuses(() => render_svg(plot(data(d), point, x(col.g), y(col.v), theme({ gap: 4 }))),
     /the space between the plots of an arrangement/);
 });

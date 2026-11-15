@@ -352,7 +352,14 @@ end
     @refuses render_svg(data(d) + bar + x(:g) + y(:v) + style(gap = 1)) "outside 0 to 1"
     @refuses render_svg(data(d) + interval * range + x(:g) + y(:v) + style(gap = 0.2)) "takes no width from its slot"
     p = data(d) + point + x(:g) + y(:v)
-    @test occursin("<svg x=\"402.00\"", render_svg((p | p) + theme(gap = 4)))
+    # The second plot starts 4px after the first ends. Not at a fixed place: the
+    # page sizes its cells so the panels match, so the first, which draws the
+    # shared y axis, is the wider of the two.
+    cells = collect(eachmatch(r"<svg x=\"([\d.]+)\" y=\"[\d.]+\" xmlns=\"[^\"]+\" width=\"([\d.]+)\"",
+                              render_svg((p | p) + theme(gap = 4))))
+    @test length(cells) == 2
+    @test abs(parse(Float64, cells[2][1]) - parse(Float64, cells[1][1]) -
+              parse(Float64, cells[1][2]) - 4) < 0.01
     @refuses render_svg(p + theme(gap = 4)) "the space between the plots of an arrangement"
 end
 

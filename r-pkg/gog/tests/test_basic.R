@@ -5263,8 +5263,17 @@ local({
           render_svg(data(d) + interval * range + x(g) + y(v) + style(gap = 0.2)),
           "takes no width from its slot")
   p <- data(d) + point + x(g) + y(v)
-  if (!grepl('<svg x="402.00"', render_svg((p | p) + theme(gap = 4)), fixed = TRUE))
-    stop("FAIL: `theme(gap = 4)` should put the second plot 4px after the first")
+  # The second plot starts 4px after the first ends. Not at a fixed place: the
+  # page sizes its cells so the panels match, so the first, which draws the
+  # shared y axis, is the wider of the two.
+  page <- render_svg((p | p) + theme(gap = 4))
+  cells <- regmatches(page, gregexpr('<svg x="[^"]+" y="[^"]+" xmlns="[^"]+" width="[^"]+"',
+                                     page))[[1]]
+  at <- function(tag, key) as.numeric(sub(paste0('.* ', key, '="([^"]+)".*'), "\\1", tag))
+  if (length(cells) != 2 ||
+      abs(at(cells[2], "x") - at(cells[1], "x") - at(cells[1], "width") - 4) > 0.01)
+    stop("FAIL: `theme(gap = 4)` should put the second plot 4px after the first: ",
+         paste(cells, collapse = " | "))
   refuses("a gap on one plot", render_svg(p + theme(gap = 4)),
           "the space between the plots of an arrangement")
   cat("PASS: a gap is the air beside a bar, and the space between a page's plots\n")

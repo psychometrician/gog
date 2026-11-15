@@ -2666,7 +2666,13 @@ assert "takes no width from its slot" in _gap_refusal(
     lambda: render_svg(data(_gd, name="gd") + interval * range + x(col.g) + y(col.v)
                        + style(gap=0.2)))
 _gp = data(_gd, name="gd") + point + x(col.g) + y(col.v)
-assert '<svg x="402.00"' in render_svg((_gp | _gp) + theme(gap=4))
+# The second plot starts 4px after the first ends. Not at a fixed place: the page
+# sizes its cells so the panels match, so the first, which draws the shared y
+# axis, is the wider of the two.
+_cells = re.findall(r'<svg x="([\d.]+)" y="[\d.]+" xmlns="[^"]+" width="([\d.]+)"',
+                    render_svg((_gp | _gp) + theme(gap=4)))
+assert len(_cells) == 2 and abs(
+    float(_cells[1][0]) - float(_cells[0][0]) - float(_cells[0][1]) - 4) < 0.01, _cells
 assert "the space between the plots of an arrangement" in _gap_refusal(
     lambda: render_svg(_gp + theme(gap=4)))
 ok("a gap is the air beside a bar, and the space between a page's plots")

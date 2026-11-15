@@ -28,6 +28,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **Plots arranged with `|` and `/` get panels of the same size.** An arrangement
+  used to give each plot the same share of the page, so whatever a plot drew
+  beside its panel came out of its own share. The plot whose axis its neighbor
+  drew had a wider panel, and a plot with a legend had a narrower one. Now each
+  plot first gets the room for its axes, its title and its legend, and only the
+  rest is split evenly between the panels. Two plots of the same table side by
+  side, or one above the other, have panels of one size, and `theme(width = )`
+  is no longer needed to match them. A plot that asks for a size with
+  `theme(width =, height =)` still gets it. A plot with a stated `ratio`, or a
+  `map`, is placed as before.
 - **One legend key decodes every layer that shares its column.** When layers of
   different marks map one column to `size` or `opacity`, such as a line and a
   point both sized by `population`, each key row draws every layer's key on top

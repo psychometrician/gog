@@ -28,6 +28,16 @@
 //! narrower margin gives up the difference, up to a legend's width above or
 //! below a neighbor with a key.
 //!
+//! **Panels, not cells, are the same size** (2026-11-14, ruled by the author
+//! from before-and-after renders of the book's 98 composed figures). The page
+//! measures what each plot keeps outside its panels (tick labels, axis names,
+//! its title, a legend at its side), gives each plot that, and splits only what
+//! is left evenly between the panels (`arranged`, `divide_even`). A plot that
+//! gives its axis to a neighbor therefore no longer spends the room on a wider
+//! panel. A stated size (`theme(width =, height =)`) is still the cell's, and a
+//! plot that shapes its own panel (a `ratio`, a `map`) or draws inside its panel
+//! area (a freed axis, a folded facet) leaves its page split evenly.
+//!
 //! **Why the axis is drawn once.** Two plots that share an axis would otherwise
 //! draw it twice, identically, one above the other. A facet already answers this
 //! for its panels (`layout::PanelGrid::labels_x`: tick labels only under the
@@ -109,52 +119,10 @@ pub(crate) fn render_for(
     pointer: bool,
 ) -> (String, Vec<Diagnostic>) {
     let root = Figure::Page(page.clone());
-    let mut cells = Vec::new();
-    place(&root, Layout { x0: 0.0, y0: 0.0, x1: width, y1: height }, &mut cells, None);
-
-    // Pass one: every plot draws itself alone, to say where its panel would go
-    // and what its axes measure.
-    let mut measured: Vec<Drawn> = cells
-        .iter()
-        .map(|c| {
-            SvgRenderer::for_theme(&c.spec.theme.resolved(), c.rect.w(), c.rect.h())
-                .draw(c.spec, data)
-        })
-        .collect();
-
-    let sharing = |measured: &[Drawn], diagnostics: &mut Vec<Diagnostic>| {
-        let mut fits: Vec<Fit> = vec![Fit::free(); cells.len()];
-        let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
-        for channel in [Channel::X, Channel::Y] {
-            for group in groups(measured, &channel) {
-                share(&group, &cells, measured, &channel, &mut fits, &mut specs, diagnostics);
-            }
-        }
-        (fits, specs)
-    };
-
-    // **An axis a plot gives up costs it no margin, so it is measured without
-    // one.** Who draws a shared axis is decided by where the cells sit, not by
-    // their panels, so it is known before any extent is fixed; a plot that gives
-    // an axis up is measured again without its margin, and the extents are fixed
-    // from that. Measured with it, the right plot of `a / (b | c)`, whose y axis
-    // `b` draws, kept a 73 px blank strip once the shared x pinned its panel to
-    // where it sat when measured alone.
-    let (decided, _) = sharing(&measured, &mut Vec::new());
-    for (i, cell) in cells.iter().enumerate() {
-        let (draw_x, draw_y) = (decided[i].draw_x_axis, decided[i].draw_y_axis);
-        if draw_x && draw_y {
-            continue;
-        }
-        measured[i] = SvgRenderer {
-            fit: Fit { draw_x_axis: draw_x, draw_y_axis: draw_y, ..Fit::free() },
-            ..SvgRenderer::for_theme(&cell.spec.theme.resolved(), cell.rect.w(), cell.rect.h())
-        }
-        .draw(cell.spec, data);
-    }
+    let (cells, measured) = arranged(&root, width, height, data);
 
     let mut diagnostics = Vec::new();
-    let (mut fits, specs) = sharing(&measured, &mut diagnostics);
+    let (mut fits, specs) = sharing(&cells, &measured, &mut diagnostics);
     // Then the arrangement's own rule, for the plots that share nothing.
     align(&cells, &measured, &mut fits);
     // **One selection per table** (spec §15): each brushed plot is handed the other
@@ -190,11 +158,7 @@ pub(crate) fn render_for(
         let drawn = SvgRenderer {
             fit: fits[i].clone(),
             pointer,
-            ..SvgRenderer::for_theme(
-                &specs[i].theme.resolved(),
-                cell.rect.w(),
-                cell.rect.h(),
-            )
+            ..SvgRenderer::for_theme(&specs[i].theme.resolved(), width_of(cell), height_of(cell))
         }
         .draw(&specs[i], data);
         // Nested rather than translated: an `<svg>` inside an `<svg>` is its own
@@ -211,6 +175,122 @@ pub(crate) fn render_for(
     }
     svg.push_str("</svg>\n");
     (svg, diagnostics)
+}
+
+/// Divide the canvas between a page's plots, and measure each in its cell.
+///
+/// **The panels come out the same size, not the cells** (2026-11-14, the
+/// author: "different width or height are not good looking"). Splitting the
+/// page evenly gave every plot the same cell, and whatever a plot kept beside
+/// its panel came out of its own share: a legend, the y axis the plot to its
+/// right gave up, a wider set of tick labels. So the same scatter twice side
+/// by side drew panels 314 and 360 px wide, and the book set `theme(width = )`
+/// by trial until two panels matched. Now the page measures what each plot
+/// keeps outside its panels, gives each that, and splits only the rest
+/// evenly. What a plot keeps can change once its cell does (a legend above a
+/// narrower panel wraps onto a second row), so the page measures again until
+/// no cell moves by more than half a pixel.
+fn arranged<'a>(
+    root: &'a Figure,
+    width: f64,
+    height: f64,
+    data: &HashMap<String, DataFrame>,
+) -> (Vec<Cell<'a>>, Vec<Drawn>) {
+    let canvas = || Layout { x0: 0.0, y0: 0.0, x1: width, y1: height };
+    let mut cells = Vec::new();
+    place(root, canvas(), &mut cells, None);
+    let mut measured = measure(&cells, data);
+    for _ in 0..EVEN_PASSES {
+        let rooms: Vec<Room> = cells.iter().zip(&measured).map(|(c, d)| Room::of(c, d)).collect();
+        let mut again = Vec::new();
+        place_by(root, canvas(), &mut again, None, Some(&rooms));
+        let moved = cells
+            .iter()
+            .zip(&again)
+            .map(|(a, b)| {
+                let (a, b) = (&a.rect, &b.rect);
+                [a.x0 - b.x0, a.x1 - b.x1, a.y0 - b.y0, a.y1 - b.y1]
+                    .into_iter()
+                    .fold(0.0_f64, |m, d| m.max(d.abs()))
+            })
+            .fold(0.0_f64, f64::max);
+        if moved <= SAME_LINE {
+            break;
+        }
+        cells = again;
+        measured = measure(&cells, data);
+    }
+    (cells, measured)
+}
+
+/// How many times a page may re-divide itself to make its panels the same size.
+///
+/// The first division is measured from an even split, and it is usually the
+/// last: what a plot keeps beside its panel (tick labels, an axis name, a legend
+/// at the side) does not depend on the panel's width. A legend above or below
+/// can, since a narrower cell wraps its keys onto another row, and a second pass
+/// settles that. The third is a bound, not an expectation.
+const EVEN_PASSES: usize = 3;
+
+/// Each plot drawn once, alone in its cell, to say where its panel would go and
+/// what its axes measure.
+///
+/// **An axis a plot gives up costs it no margin, so it is measured without
+/// one.** Who draws a shared axis is decided by where the cells sit, not by
+/// their panels, so it is known before any extent is fixed; a plot that gives
+/// an axis up is measured again without its margin, and the extents are fixed
+/// from that. Measured with it, the right plot of `a / (b | c)`, whose y axis
+/// `b` draws, kept a 73 px blank strip once the shared x pinned its panel to
+/// where it sat when measured alone.
+fn measure(cells: &[Cell], data: &HashMap<String, DataFrame>) -> Vec<Drawn> {
+    let mut measured: Vec<Drawn> = cells
+        .iter()
+        .map(|c| {
+            SvgRenderer::for_theme(&c.spec.theme.resolved(), width_of(c), height_of(c))
+                .draw(c.spec, data)
+        })
+        .collect();
+    let (decided, _) = sharing(cells, &measured, &mut Vec::new());
+    for (i, cell) in cells.iter().enumerate() {
+        let (draw_x, draw_y) = (decided[i].draw_x_axis, decided[i].draw_y_axis);
+        if draw_x && draw_y {
+            continue;
+        }
+        measured[i] = SvgRenderer {
+            fit: Fit { draw_x_axis: draw_x, draw_y_axis: draw_y, ..Fit::free() },
+            ..SvgRenderer::for_theme(&cell.spec.theme.resolved(), width_of(cell), height_of(cell))
+        }
+        .draw(cell.spec, data);
+    }
+    measured
+}
+
+/// A cell's width and height as its plot is drawn at them, to the hundredth of a
+/// pixel. An even division of a page into measured shares gives sizes such as
+/// 425.655, and a difference of two positions gives 425.65999999999997; the cell's
+/// `<svg>` writes its size as given, so it is rounded where it is handed over.
+fn width_of(cell: &Cell) -> f64 {
+    (cell.rect.w() * 100.0).round() / 100.0
+}
+
+fn height_of(cell: &Cell) -> f64 {
+    (cell.rect.h() * 100.0).round() / 100.0
+}
+
+/// The one rule, applied to every group of plots that read one column on one axis.
+fn sharing(
+    cells: &[Cell],
+    measured: &[Drawn],
+    diagnostics: &mut Vec<Diagnostic>,
+) -> (Vec<Fit>, Vec<PlotSpec>) {
+    let mut fits: Vec<Fit> = vec![Fit::free(); cells.len()];
+    let mut specs: Vec<PlotSpec> = cells.iter().map(|c| c.spec.clone()).collect();
+    for channel in [Channel::X, Channel::Y] {
+        for group in groups(measured, &channel) {
+            share(&group, cells, measured, &channel, &mut fits, &mut specs, diagnostics);
+        }
+    }
+    (fits, specs)
 }
 
 /// Give each plot that declares a brush the selections of the other plots that
@@ -254,8 +334,23 @@ fn nest(cell_svg: &str, x: f64, y: f64) -> String {
 // Placement — the tree of cells becomes a set of rectangles
 // ---------------------------------------------------------------------------
 
-/// Divide `rect` between `fig`'s cells, recursively, collecting the leaves.
+/// Divide `rect` between `fig`'s cells evenly, recursively, collecting the leaves.
 fn place<'a>(fig: &'a Figure, rect: Layout, out: &mut Vec<Cell<'a>>, inherited: Option<f64>) {
+    place_by(fig, rect, out, inherited, None);
+}
+
+/// Divide `rect` between `fig`'s cells, recursively, collecting the leaves.
+///
+/// With `rooms` (one per leaf, in the order the leaves are collected), the cells
+/// are sized so that their panels come out the same size ([`divide_even`]);
+/// without, or where that cannot be done, the cells are split evenly.
+fn place_by<'a>(
+    fig: &'a Figure,
+    rect: Layout,
+    out: &mut Vec<Cell<'a>>,
+    inherited: Option<f64>,
+    rooms: Option<&[Room]>,
+) {
     let page = match fig {
         Figure::Plot(spec) => {
             out.push(Cell { spec, rect });
@@ -270,7 +365,11 @@ fn place<'a>(fig: &'a Figure, rect: Layout, out: &mut Vec<Cell<'a>>, inherited: 
     let stated = page.theme.gap.or(inherited);
     let gap = stated.unwrap_or(CELL_GAP);
     let gaps = gap * (page.cells.len().saturating_sub(1)) as f64;
-    let sizes = divide(&page.cells, horizontal, (total - gaps).max(0.0), stated);
+    let room = (total - gaps).max(0.0);
+    // The leaves are collected in order, so this page's first one is the next.
+    let sizes = rooms
+        .and_then(|rooms| divide_even(page, horizontal, room, stated, out.len(), rooms))
+        .unwrap_or_else(|| divide(&page.cells, horizontal, room, stated));
 
     let mut at = if horizontal { rect.x0 } else { rect.y0 };
     for (cell, size) in page.cells.iter().zip(sizes) {
@@ -279,9 +378,143 @@ fn place<'a>(fig: &'a Figure, rect: Layout, out: &mut Vec<Cell<'a>>, inherited: 
         } else {
             Layout { x0: rect.x0, y0: at, x1: rect.x1, y1: at + size }
         };
-        place(cell, sub, out, stated);
+        place_by(cell, sub, out, stated, rooms);
         at += size + gap;
     }
+}
+
+/// How many plots a figure holds.
+fn leaves(fig: &Figure) -> usize {
+    match fig {
+        Figure::Plot(_) => 1,
+        Figure::Page(page) => page.cells.iter().map(leaves).sum(),
+    }
+}
+
+/// What one plot keeps outside its panels, across and down, in px: its axes'
+/// tick labels and names, its title, and a legend at its side.
+///
+/// `None` where the plot's panel is not the room its cell leaves, so there is
+/// nothing to even out: a stated `ratio` and a `map` set the panel's shape
+/// themselves and center it in the cell, and a freed axis or a folded facet
+/// draws labels or strips inside the panel area ([`measured_fits_on`]).
+#[derive(Debug, Clone, Copy)]
+struct Room {
+    across: Option<f64>,
+    down: Option<f64>,
+}
+
+impl Room {
+    fn of(cell: &Cell, drawn: &Drawn) -> Room {
+        let p = &drawn.panel;
+        let own_shape = matches!(cell.spec.coord, crate::ir::CoordSpace::Map(_));
+        let kept = |horizontal: bool| {
+            (!own_shape && measured_fits_on(cell.spec, horizontal)).then(|| {
+                if horizontal {
+                    p.x0 + (cell.rect.w() - p.x1)
+                } else {
+                    p.y0 + (cell.rect.h() - p.y1)
+                }
+            })
+        };
+        Room { across: kept(true), down: kept(false) }
+    }
+}
+
+/// What a figure keeps outside its panels along one direction, and how many
+/// panels' worth of length it lines up along it, for [`divide_even`].
+///
+/// A plot keeps its [`Room`] and is one panel long. Plots side by side along the
+/// direction add up, with the gaps between them. Plots stacked across it share
+/// one length, because their panels are lined up on the widest margin
+/// ([`align`]), so the stack keeps the most any of them keeps, and is as many
+/// panels long as its longest member. A cell that asked for a size keeps that
+/// size and takes no share. `None` when any plot inside cannot be evened out.
+fn span(
+    fig: &Figure,
+    horizontal: bool,
+    rooms: &[Room],
+    first: usize,
+    inherited: Option<f64>,
+) -> Option<(f64, f64)> {
+    let page = match fig {
+        Figure::Plot(_) => {
+            let room = rooms.get(first)?;
+            return (if horizontal { room.across } else { room.down }).map(|kept| (kept, 1.0));
+        }
+        Figure::Page(page) => page,
+    };
+    let stated = page.theme.gap.or(inherited);
+    let along = (page.arrange == Arrange::Beside) == horizontal;
+    let mut at = first;
+    let mut parts = Vec::with_capacity(page.cells.len());
+    for cell in &page.cells {
+        let part = match cell.ask_within(horizontal, stated) {
+            Some(asked) if along => Some((asked, 0.0)),
+            _ => span(cell, horizontal, rooms, at, stated),
+        };
+        parts.push(part?);
+        at += leaves(cell);
+    }
+    if along {
+        let gaps = stated.unwrap_or(CELL_GAP) * parts.len().saturating_sub(1) as f64;
+        Some(parts.iter().fold((gaps, 0.0), |(k, n), &(kept, len)| (k + kept, n + len)))
+    } else {
+        Some(parts.iter().fold((0.0_f64, 0.0_f64), |(k, n), &(kept, len)| (k.max(kept), n.max(len))))
+    }
+}
+
+/// The smallest panel length an even division may hand out, in px. Below it the
+/// page is too small for what its plots keep beside their panels, and the cells
+/// are split evenly instead, as they were before panels were evened out.
+const EVEN_MIN: f64 = 40.0;
+
+/// How much of `total` each of `page`'s cells gets, so that their panels come out
+/// the same size.
+///
+/// A cell that asked for a size gets it, as in [`divide`]. Every other cell gets
+/// what it keeps outside its panels ([`span`]), plus an equal share of what is
+/// left for each panel it lines up along this direction. `None` (split evenly)
+/// when every cell asked, when a plot's panel is not the room its cell leaves
+/// ([`Room`]), or when what is left would make a panel shorter than [`EVEN_MIN`].
+fn divide_even(
+    page: &PageSpec,
+    horizontal: bool,
+    total: f64,
+    gap: Option<f64>,
+    first: usize,
+    rooms: &[Room],
+) -> Option<Vec<f64>> {
+    let mut at = first;
+    let mut parts = Vec::with_capacity(page.cells.len());
+    for cell in &page.cells {
+        parts.push(match cell.ask_within(horizontal, gap) {
+            Some(asked) => Err(asked),
+            None => Ok(span(cell, horizontal, rooms, at, gap)?),
+        });
+        at += leaves(cell);
+    }
+    let claimed: f64 = parts.iter().filter_map(|p| p.err()).sum();
+    let (kept, length) = parts
+        .iter()
+        .filter_map(|p| p.ok())
+        .fold((0.0, 0.0), |(k, n), (kept, len)| (k + kept, n + len));
+    if length <= 0.0 {
+        return None;
+    }
+    let each = (total - claimed - kept) / length;
+    if each < EVEN_MIN {
+        return None;
+    }
+    Some(
+        parts
+            .into_iter()
+            .map(|p| match p {
+                Err(asked) => asked,
+                Ok((kept, len)) => kept + len * each,
+            })
+            .collect(),
+    )
 }
 
 /// How much of `total` each cell gets.
@@ -1999,5 +2232,140 @@ mod tests {
         assert_eq!(svg.matches("<svg").count(), 4, "the page, and one per cell");
         assert!(svg.contains(r#"<svg x="0.00" y="0.00""#), "the first cell is at the origin");
         assert!(svg.ends_with("</svg>\n"));
+    }
+
+
+    /// Each plot's panel area on the page, as the page arranged the plots.
+    fn panels(page: &PageSpec, data: &HashMap<String, DataFrame>) -> Vec<Layout> {
+        let root = Figure::Page(page.clone());
+        let (cells, measured) = arranged(&root, 800.0, 600.0, data);
+        cells
+            .iter()
+            .zip(&measured)
+            .map(|(c, d)| Layout {
+                x0: c.rect.x0 + d.panel.x0,
+                x1: c.rect.x0 + d.panel.x1,
+                y0: c.rect.y0 + d.panel.y0,
+                y1: c.rect.y0 + d.panel.y1,
+            })
+            .collect()
+    }
+
+    /// The same, with every cell given the same share of the page, as before
+    /// panels were evened out: the premise each test below measures against.
+    fn panels_in_even_cells(page: &PageSpec, data: &HashMap<String, DataFrame>) -> Vec<Layout> {
+        let root = Figure::Page(page.clone());
+        let mut cells = Vec::new();
+        place(&root, Layout { x0: 0.0, y0: 0.0, x1: 800.0, y1: 600.0 }, &mut cells, None);
+        let measured = measure(&cells, data);
+        cells.iter().zip(&measured).map(|(c, d)| Layout {
+            x0: c.rect.x0 + d.panel.x0, x1: c.rect.x0 + d.panel.x1,
+            y0: c.rect.y0 + d.panel.y0, y1: c.rect.y0 + d.panel.y1,
+        }).collect()
+    }
+
+    fn row(cells: Vec<Figure>) -> PageSpec {
+        PageSpec { arrange: Arrange::Beside, cells, theme: ThemeSpec::default() }
+    }
+
+    fn column(cells: Vec<Figure>) -> PageSpec {
+        PageSpec { arrange: Arrange::Below, cells, theme: ThemeSpec::default() }
+    }
+
+    /// **Panels, not cells, come out the same size** (2026-11-14). The plot that
+    /// gives its y axis to its neighbor used to spend that room on a wider panel.
+    #[test]
+    fn the_same_plot_twice_draws_two_panels_of_one_size() {
+        let data = data();
+        let page = row(vec![scatter().into(), scatter().into()]);
+        let even = panels_in_even_cells(&page, &data);
+        assert!(even[1].w() - even[0].w() > 10.0,
+                "the premise: in even cells the plot without a y axis is wider: {} and {}",
+                even[0].w(), even[1].w());
+        let p = panels(&page, &data);
+        assert!((p[0].w() - p[1].w()).abs() <= 1.0, "side by side: {} and {}", p[0].w(), p[1].w());
+        assert!((p[1].x0 - p[0].x1 - CELL_GAP).abs() < 30.0,
+                "and the second panel starts just past the gap, with no axis between");
+
+        let page = column(vec![scatter().into(), scatter().into()]);
+        let even = panels_in_even_cells(&page, &data);
+        assert!(even[0].h() - even[1].h() > 10.0,
+                "the premise: in even cells the plot without an x axis is taller");
+        let p = panels(&page, &data);
+        assert!((p[0].h() - p[1].h()).abs() <= 1.0, "stacked: {} and {}", p[0].h(), p[1].h());
+    }
+
+    /// A legend takes its room beside the panel, not out of it: wherever each
+    /// plot keeps its legend, the panels match.
+    #[test]
+    fn a_legend_takes_its_room_beside_the_panel_not_from_it() {
+        let cars = DataFrame::new()
+            .with_float("speed", vec![4.0, 7.0, 8.0, 12.0, 15.0, 18.0, 20.0, 24.0])
+            .with_float("dist", vec![2.0, 4.0, 16.0, 24.0, 36.0, 56.0, 64.0, 120.0])
+            .with_str("kind", ["small", "small", "medium", "medium", "large", "large", "large", "large"]
+                .iter().map(|s| s.to_string()).collect());
+        let data = HashMap::from([("cars".to_string(), cars)]);
+        let keyed = |side: &str| {
+            let mut spec = PlotSpec::new().data("cars").x("speed").y("dist")
+                .layer(Layer::new(Mark::Point).encode(Channel::Color, "kind"));
+            spec.theme.legend = Some(side.to_string());
+            spec
+        };
+
+        let p = panels(&row(vec![keyed("left").into(), keyed("right").into()]), &data);
+        assert!((p[0].w() - p[1].w()).abs() <= 1.0, "left and right: {} and {}", p[0].w(), p[1].w());
+        let p = panels(&row(vec![scatter().into(), keyed("right").into()]), &data);
+        assert!((p[0].w() - p[1].w()).abs() <= 1.0,
+                "a plot with no legend beside one with a legend: {} and {}", p[0].w(), p[1].w());
+        let p = panels(&column(vec![keyed("top").into(), keyed("bottom").into()]), &data);
+        assert!((p[0].h() - p[1].h()).abs() <= 1.0, "top and bottom: {} and {}", p[0].h(), p[1].h());
+    }
+
+    /// A nested page lines up its panels with its neighbors': in `a | (b / c)`
+    /// the three panels are one width, and the stacked two one height.
+    #[test]
+    fn a_nested_page_evens_its_panels_with_its_neighbors() {
+        let data = data();
+        let page = row(vec![
+            scatter().into(),
+            Figure::Page(column(vec![scatter().into(), scatter().into()])),
+        ]);
+        let p = panels(&page, &data);
+        assert!((p[0].w() - p[1].w()).abs() <= 1.0 && (p[1].w() - p[2].w()).abs() <= 1.0,
+                "one width: {} {} {}", p[0].w(), p[1].w(), p[2].w());
+        assert!((p[1].h() - p[2].h()).abs() <= 1.0, "one height: {} {}", p[1].h(), p[2].h());
+
+        let page = column(vec![
+            Figure::Page(row(vec![scatter().into(), scatter().into()])),
+            scatter().into(),
+        ]);
+        let p = panels(&page, &data);
+        assert!((p[0].w() - p[1].w()).abs() <= 1.0, "the top row: {} {}", p[0].w(), p[1].w());
+        assert!((p[0].h() - p[2].h()).abs() <= 1.0, "the two rows: {} {}", p[0].h(), p[2].h());
+    }
+
+    /// A stated size is still the cell's, so a marginal plot stays as narrow as it
+    /// asked; only the plots that asked for nothing are evened out.
+    #[test]
+    fn a_stated_size_still_holds_when_panels_are_evened() {
+        let data = data();
+        let root = Figure::Page(marginal());
+        let (cells, _) = arranged(&root, 800.0, 600.0, &data);
+        assert!((cells[0].rect.h() - 120.0).abs() < 1e-9, "the top marginal asked for 120px");
+        assert!((cells[2].rect.w() - 120.0).abs() < 1e-9, "the right marginal asked for 120px");
+    }
+
+    /// A plot that sets its panel's shape itself is centered in its cell, so the
+    /// room around it is not something to even out, and its page splits evenly.
+    #[test]
+    fn a_stated_ratio_keeps_the_even_split() {
+        let data = data();
+        let mut square = scatter();
+        square.theme.ratio = Some(1.0);
+        let page = row(vec![square.into(), scatter().into()]);
+        let root = Figure::Page(page);
+        let (cells, _) = arranged(&root, 800.0, 600.0, &data);
+        assert!((cells[0].rect.w() - cells[1].rect.w()).abs() < 1e-9,
+                "even cells: {} and {}", cells[0].rect.w(), cells[1].rect.w());
     }
 }
