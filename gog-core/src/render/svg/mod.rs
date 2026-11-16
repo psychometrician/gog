@@ -822,7 +822,7 @@ impl SvgRenderer {
         // to disagree about a sideways violin.
         let key_is_x = |layer: &Layer, base: &DataFrame| -> bool {
             let violin = crate::legality::slot_density(spec, layer, Some(base));
-            !((horizontal && crate::legality::reads_orientation(layer))
+            !((horizontal && crate::legality::orients(spec, layer, base))
                 || violin == Some(crate::legality::Orient::Horizontal))
         };
 
@@ -1920,6 +1920,9 @@ impl SvgRenderer {
         // from nothing and keeps the fit-the-data axis.
         let has_step_hist = spec.layers.iter().any(|l|
             l.mark == Mark::Step && l.transforms.iter().any(|t| *t == Transform::Bin));
+        // On its side (`step * bin + y(life)`) the silhouette sits on `x`'s zero,
+        // as a turned area does, so the stretch follows the plot's direction.
+        let (step_hist_x, step_hist_y) = (has_step_hist && horizontal, has_step_hist && !horizontal);
 
         // The breathing margin on a free end exists for one reason: a `point`
         // glyph at the exact extreme would be half-clipped by the frame. An
@@ -1954,6 +1957,12 @@ impl SvgRenderer {
         let flush_x = ((has_any_area || has_any_ribbon) && !has_any_point && !horizontal) || is_polar;
         // Which axis an area measures along, and so stretches to its baseline.
         let (area_x, area_y) = (has_any_area && horizontal, has_any_area && !horizontal);
+        // **Turned along a column of numbers** (a density or a tally on its side,
+        // `counts_along_y`), the fill runs along a continuous `y`, so that is the
+        // axis that sits flush, as `x` does for an upright area.
+        // (A category on `y` keeps its slots' own margins; `cat_y` is asked where
+        // the axis is built.)
+        let flush_y = (has_any_area || has_any_ribbon) && !has_any_point && horizontal && !is_polar;
 
         // Both axes are built by the same routine. Orientation only chooses
         // which one gets the bar treatment — categories and bar-aligned ticks on
@@ -2192,7 +2201,7 @@ impl SvgRenderer {
             &eff, &x_slot_frames, &x_sides, x_field, cat_x.as_deref(),
             (has_plain_bar && !horizontal) || !zone_x.is_empty(),
             bars_at_values,
-            (has_any_bar && horizontal) || area_x,
+            (has_any_bar && horizontal) || area_x || step_hist_x,
             flush_x,
             scale::tick_count_of(spec.axis_def(&Channel::X)),
             x_log, x_base, x_time,
@@ -2205,7 +2214,7 @@ impl SvgRenderer {
             &eff, &y_slot_frames, &y_sides, y_field, cat_y.as_deref(),
             (has_plain_bar && horizontal) || !zone_y.is_empty(),
             bars_at_values,
-            (has_any_bar && !horizontal) || area_y || has_step_hist,
+            (has_any_bar && !horizontal) || area_y || step_hist_y,
             // The measured axis keeps its headroom: an area's *height* is a
             // quantity, and the peak wants clearance from the frame the way a
             // bar's top does. Only the fill-spanning axis goes flush.
@@ -2214,7 +2223,7 @@ impl SvgRenderer {
             // has to be exactly one turn or the last slice stops short and leaves a
             // wedge of background at twelve o'clock. Headroom on a circle is a gap,
             // not clearance — the same reason the angular axis is always flush.
-            measure_on_angle,
+            measure_on_angle || (flush_y && cat_y.is_none()),
             scale::tick_count_of(spec.axis_def(&Channel::Y)),
             y_log, y_base, y_time,
             fit_domain(Channel::Y),
@@ -4167,10 +4176,10 @@ impl SvgRenderer {
                 (open && lo.is_none() && !(baseline && range.0 == 0.0),
                  open && hi.is_none() && !(baseline && range.1 == 0.0))
             };
-            let free_ends_x = ends(Channel::X, xs, (has_any_bar && horizontal) || area_x,
+            let free_ends_x = ends(Channel::X, xs, (has_any_bar && horizontal) || area_x || step_hist_x,
                 !free_x && cat_x.is_none() && !x_field.is_empty());
             let free_ends_y = ends(Channel::Y, ys,
-                (has_any_bar && !horizontal) || area_y || has_step_hist,
+                (has_any_bar && !horizontal) || area_y || step_hist_y,
                 !free_y && cat_y.is_none() && !y_field.is_empty());
             let along_x: Vec<(f64, f64, f64, f64)> = label_ink.iter()
                 .map(|k| (k.at.0, k.left, k.right, k.panel.0)).collect();

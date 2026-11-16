@@ -11755,14 +11755,12 @@ fn a_column_named_where_a_tally_draws_is_refused() {
             && d[0].message.contains(direction) && d[0].message.contains("`y_label()`"),
             "{:?}", msgs(&d));
     }
-    // With no other position, dropping `y` would leave the layer none, which is
-    // the next refusal: the direction names the axis density reads instead.
+    // With no other position, the column on `y` is the one the tally counts, and
+    // the layer lies on its side (2026-11-15), as `bar * bin + y(life)` does. It was
+    // refused toward `x(life)` until then.
     let alone = check(&PlotSpec::new().data("t").y("life")
         .layer(Layer::new(Mark::Line).transform(Transform::Density)), &data());
-    assert!(alone.iter().any(|d| d.message.contains(
-        "To estimate how `life` is spread, write it on `x` instead: `line * density + x(life)`")),
-        "{:?}", msgs(&alone));
-    assert!(!alone.iter().any(|d| d.message.contains("Drop `y(life)`")), "{:?}", msgs(&alone));
+    assert!(alone.is_empty(), "a density on its side draws: {:?}", msgs(&alone));
     // A category on `y` lays a counting point on its side, as it does a bar, so the
     // two are refused alike, once: `bin` cannot cut the category, with the color
     // split as the direction. Read upright, the point was told `y(region)` was never
@@ -12643,4 +12641,57 @@ fn a_boundary_line_takes_a_width_from_its_own_value() {
     let whisker = check(&spec(Mark::Interval), &data());
     assert!(whisker.iter().any(|d| d.is_fatal() && d.message.contains("each whisker it draws holds two")),
         "{:?}", msgs(&whisker));
+}
+
+/// **A counting transform runs along whichever position its column is on, on every
+/// mark that takes it** (the author, 2026-11-15: "I think it is consistency
+/// issue"). `bar * bin + y(life)` was a histogram on its side, and `point` and
+/// `text` counted down the page too, while `line`, `step` and `area` refused the
+/// same sentence with a number on `y`. Now they lie on their side as well: `x`
+/// holds what the transform writes and `y` is the domain.
+#[test]
+fn a_counting_path_lies_on_its_side_over_a_number_on_y() {
+    let side = |mark: Mark, t: Transform| PlotSpec::new().data("t").y("life")
+        .layer(Layer::new(mark).transform(t));
+    for mark in [Mark::Line, Mark::Step, Mark::Area] {
+        for t in [Transform::Density, Transform::Bin] {
+            let spec = side(mark.clone(), t.clone());
+            let d = check(&spec, &data());
+            assert!(d.is_empty(), "{mark:?} * {t:?} + y(life) draws: {:?}", msgs(&d));
+            assert_eq!(plot_orient(&spec, &data()), Orient::Horizontal, "{mark:?} * {t:?}");
+            assert_eq!(synth_axis(&spec, &spec.layers[0], data().get("t")), Channel::X,
+                "{mark:?} * {t:?} writes its measure on x");
+            assert!(path_turned(&spec, &spec.layers[0], &data()["t"]), "{mark:?} * {t:?}");
+        }
+    }
+    // Upright is unchanged: the column on `x` keeps the domain on `x`.
+    let up = PlotSpec::new().data("t").x("life")
+        .layer(Layer::new(Mark::Line).transform(Transform::Density));
+    assert!(check(&up, &data()).is_empty());
+    assert_eq!(plot_orient(&up, &data()), Orient::Vertical);
+    // A ribbon has no one-curve reading to turn, so it still needs a category.
+    assert!(!check(&side(Mark::Ribbon, Transform::Density), &data()).is_empty());
+    // A violin is not this reading: a category beside the number keeps it a violin,
+    // read by `slot_density`, whichever axis the category is on.
+    let violin = PlotSpec::new().data("t").x("life").y("continent")
+        .layer(Layer::new(Mark::Ribbon).transform(Transform::Density));
+    assert_eq!(slot_density(&violin, &violin.layers[0], data().get("t")), Some(Orient::Horizontal));
+    assert!(!density_on_its_side(&violin, &violin.layers[0], &data()["t"]));
+    // A plain line with nothing on `x` is still missing its domain: only a counting
+    // transform fills `x`.
+    let plain = PlotSpec::new().data("t").y("life").layer(Layer::new(Mark::Line));
+    assert!(!check(&plain, &data()).is_empty(), "a plain line still needs x");
+}
+
+/// A count on its side does not bend into `polar()`, as a profile turned down a
+/// category does not, and the message says why it is read down `y` and gives the
+/// upright sentence, which bends.
+#[test]
+fn a_count_on_its_side_is_refused_in_polar_with_the_upright_sentence() {
+    let mut spec = PlotSpec::new().data("t").y("life")
+        .layer(Layer::new(Mark::Line).transform(Transform::Density));
+    spec.coord = CoordSpace::Polar(Default::default());
+    let d = check(&spec, &data());
+    assert!(d.iter().any(|d| d.message.contains("because `line * density` counts the values of `y(life)`")
+        && d.message.contains("`line * density + x(life) + polar()`")), "{:?}", msgs(&d));
 }

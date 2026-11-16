@@ -305,7 +305,7 @@ pub(super) fn layer_frame<'a>(
     let field = |c: Channel| spec.position_for(layer, &c).map(|e| e.field.as_str()).unwrap_or("");
     let (x_field, y_field) = (field(Channel::X), field(Channel::Y));
     let horizontal = plot_orient(spec, data) == Orient::Horizontal;
-    let (key_field, out_field) = match horizontal && reads_orientation(layer) {
+    let (key_field, out_field) = match horizontal && orients(spec, layer, df) {
         false => (x_field, y_field),
         true => (y_field, x_field),
     };

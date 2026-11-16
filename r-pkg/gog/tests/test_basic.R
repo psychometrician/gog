@@ -7732,9 +7732,16 @@ local({
   if (!grepl("left out of every layer drawn from `gaps`", said, fixed = TRUE) ||
       grepl("other plotting tools", said, fixed = TRUE))
     stop("FAIL: the missing-value drop should say it reaches every layer: ", said)
+  # A density with its column on `y` lies on its side (2026-11-15), as
+  # `bar * bin + y(v)` does: the estimate on `x`, the column turned up `y`. It was
+  # refused toward `x(v)` until then. Turned, it does not bend into `polar()`.
   spread <- data.frame(v = c(1, 2, 2, 3, 3, 3, 4))
-  refuses("a density on y with no x", render_svg(data(spread) + line * density + y(v)),
-          "write it on `x` instead: `line * density + x(v)`")
+  side <- render_svg(data(spread) + line * density + y(v))
+  if (!grepl("rotate\\(-90[^>]*>V</text>", side) || grepl("rotate\\(-90[^>]*>Density</text>", side))
+    stop("FAIL: a density on y should draw its estimate along x and turn its column up y")
+  refuses("a density on its side in polar",
+          render_svg(data(spread) + line * density + y(v) + polar()),
+          "`line * density + x(v) + polar()`")
   stages <- data.frame(stage_a = c("p", "p", "q"), stage_b = c("u", "v", "u"))
   refuses("a border on a flow's bands",
           render_svg(data(stages) + ribbon * flow(stage_a, stage_b) +

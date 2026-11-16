@@ -4373,8 +4373,14 @@ end
     said = read(path, String)
     @test occursin("left out of every layer drawn from `gaps`", said)
     @test !occursin("other plotting tools", said)
-    @refuses render_svg(data((v = [1.0, 2.0, 2.0, 3.0, 3.0, 4.0],); name = "spread") +
-                        line * density + y(:v)) "write it on `x` instead: `line * density + x(v)`"
+    # A density with its column on `y` lies on its side (2026-11-15), as `bar * bin`
+    # does: the estimate on `x`, the column turned up `y`. Turned, it does not bend
+    # into `polar()`.
+    spread = data((v = [1.0, 2.0, 2.0, 3.0, 3.0, 4.0],); name = "spread")
+    side = render_svg(spread + line * density + y(:v))
+    @test occursin(r"rotate\(-90[^>]*>V</text>", side)
+    @test !occursin(r"rotate\(-90[^>]*>Density</text>", side)
+    @refuses render_svg(spread + line * density + y(:v) + polar()) "`line * density + x(v) + polar()`"
     stages = (stage_a = ["p", "p", "q"], stage_b = ["u", "v", "u"])
     @refuses render_svg(data(stages; name = "stages") + ribbon * flow(:stage_a, :stage_b) +
                         style(border_color = "white")) "`zone * flow(<a>, <b>) + style(border_color = \"white\")`"

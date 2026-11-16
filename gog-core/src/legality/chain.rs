@@ -1017,7 +1017,7 @@ pub(super) fn check_distribution_axis(
     // there: `point * bin * stack + x(gdp) + y(region)` lost the refusal a bar gets,
     // that `bin` cannot cut a category.
     let (xf, yf) = (xd.map_or("", |c| c.field.as_str()), yd.map_or("", |c| c.field.as_str()));
-    let key = if reads_orientation(layer) && layer_orient(layer, df, xf, yf) == Orient::Horizontal {
+    let key = if orients(spec, layer, df) && layer_orient(layer, df, xf, yf) == Orient::Horizontal {
         Channel::Y
     } else {
         Channel::X
@@ -1287,7 +1287,7 @@ pub(super) fn check_bin_width_on_time(
     // reads off `y`.
     let cut: &[Channel] = if cuts_both_positions(&layer.mark, space_of(spec)) {
         &[Channel::X, Channel::Y]
-    } else if reads_orientation(layer) && layer_orient(layer, df, xf, yf) == Orient::Horizontal {
+    } else if orients(spec, layer, df) && layer_orient(layer, df, xf, yf) == Orient::Horizontal {
         &[Channel::Y]
     } else {
         &[Channel::X]

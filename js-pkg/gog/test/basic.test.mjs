@@ -5009,8 +5009,15 @@ test("four messages point at a spelling that draws", () => {
   }
   assert.ok(said.includes("left out of every layer drawn from `gaps`")
     && !said.includes("other plotting tools"), said);
-  refuses(() => render_svg(plot(data({ v: [1, 2, 2, 3, 3, 4] }, { name: "spread" }),
-    layer(line, density), y(col.v))), /write it on `x` instead: `line \* density \+ x\(v\)`/);
+  // A density with its column on `y` lies on its side (2026-11-15), as
+  // `bar * bin` does: the estimate on `x`, the column turned up `y`. Turned, it
+  // does not bend into `polar()`.
+  const spread = { v: [1, 2, 2, 3, 3, 4] };
+  const side = render_svg(plot(data(spread, { name: "spread" }), layer(line, density), y(col.v)));
+  assert.ok(/rotate\(-90[^>]*>V<\/text>/.test(side) && !/rotate\(-90[^>]*>Density<\/text>/.test(side),
+    "a density on y lies on its side");
+  refuses(() => render_svg(plot(data(spread, { name: "spread" }), layer(line, density), y(col.v),
+    polar())), /`line \* density \+ x\(v\) \+ polar\(\)`/);
   const stages = { stage_a: ["p", "p", "q"], stage_b: ["u", "v", "u"] };
   refuses(() => render_svg(plot(data(stages, { name: "stages" }),
     layer(ribbon, flow(col.stage_a, col.stage_b)), style({ border_color: "white" }))),

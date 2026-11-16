@@ -531,7 +531,7 @@ pub(super) fn check_one_row_groups(
     // by `y` on its side, and every other layer by `x`. Asked of the slot marks
     // alone, a sideways `text * mean` beside its bars was told it grouped by the
     // numeric `x` while the renderer grouped it by `y`.
-    let key_ch = if horizontal && reads_orientation(layer) { Channel::Y } else { Channel::X };
+    let key_ch = if horizontal && orients(spec, layer, df) { Channel::Y } else { Channel::X };
     let Some(key) = spec.position_for(layer, &key_ch).map(|e| e.field.clone()) else { return };
     if actual_type(df, &key) != Some(VarType::Continuous) || df.time_unit(&key).is_some() {
         return;

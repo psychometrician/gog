@@ -22,6 +22,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   group. A width or an opacity from a column that a summary replaced, such as
   `line * mean + size(population)`, is refused, as on `point * mean`. A plot-wide
   `size()` or `opacity()` written before the marks now reaches a line too.
+- **A `line`, a `step` or an `area` that counts lies on its side with its column
+  on `y`, as a `bar` does.** With `bin`, `count`, `density` or `proportion` and a
+  column of numbers on `y`, the transform's result goes on `x` and the mark runs
+  up the page: `line * density + y(life)` draws the density curve on its side,
+  `area * density + y(life)` fills it from zero on `x`, and `step * bin +
+  y(life)` draws the histogram outline on its side. These sentences were refused,
+  with the direction to move the column to `x`. A density can now stand to the
+  right of a scatter in a marginal plot, sharing its `y` axis. Turned this way, a
+  line does not bend into `polar()`, and the message gives the upright sentence,
+  which does.
 - **An arrowhead takes the width and the opacity of the row it points at.** On a
   `path` whose width changes, the stroke stops at the base of the head, so the
   two meet instead of one covering the other.

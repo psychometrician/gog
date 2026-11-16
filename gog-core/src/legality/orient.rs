@@ -89,6 +89,47 @@ pub fn reads_orientation(layer: &Layer) -> bool {
         || (matches!(layer.mark, Mark::Point | Mark::Text) && summarizes)
 }
 
+/// Does this layer **count along `y`**: a transform that makes its own measurement
+/// (`bin`, `count`, `density`, or `proportion` with no reduction to rescale) over a
+/// column of numbers on `y`, with no column of the table on `x`?
+///
+/// Then the transform fills `x`, so the layer runs down the page: the measurement
+/// goes on `x` and the column it counts is the domain on `y`. It is the rule a
+/// `bar` already followed (`bar * bin + y(life)`, a histogram on its side), asked
+/// of the path marks too (the author, 2026-11-15: "I think it is consistency
+/// issue"). An `x` naming the transform's own column is not a column of the table,
+/// so it counts as unbound here, as it does for a bar.
+pub fn counts_along_y(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> bool {
+    let ts = &layer.transforms;
+    let counting = ts.iter().any(|t| matches!(t, Transform::Bin | Transform::Count | Transform::Density))
+        || (ts.contains(&Transform::Proportion) && !crate::transform::has_reduction(ts));
+    let typ = |ch| spec.position_for(layer, &ch).and_then(|c| actual_type(df, &c.field));
+    counting && typ(Channel::X).is_none() && typ(Channel::Y) == Some(VarType::Continuous)
+}
+
+/// A **`density` drawn on its side**: a `line`, `step` or `area` estimating the
+/// spread of a column of numbers on `y`, with nothing on `x` ([`counts_along_y`]).
+///
+/// [`reads_orientation`] leaves a path's `density` out, because a violin's reading
+/// has its own authority ([`slot_density`]) and a field's has no slot. This is the
+/// third reading, and neither of those: one variable, on `y`. A violin needs a
+/// category beside it, so the two cannot both hold. A `ribbon` has no one-curve
+/// reading to turn (`ribbon * density` alone is refused for needing a category).
+pub fn density_on_its_side(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> bool {
+    matches!(layer.mark, Mark::Line | Mark::Step | Mark::Area)
+        && layer.transforms.contains(&Transform::Density)
+        && slot_density(spec, layer, Some(df)).is_none()
+        && counts_along_y(spec, layer, df)
+}
+
+/// [`reads_orientation`], with the one reading that needs the plot and its table
+/// to see: a `density` on its side ([`density_on_its_side`]). Every place that asks
+/// whether a layer reads its orientation off its positions asks this, so a turned
+/// density is keyed, fitted and drawn on the same axis everywhere.
+pub fn orients(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> bool {
+    reads_orientation(layer) || density_on_its_side(spec, layer, df)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Orient {
     /// The marks stand on the x axis and measure along y. The default.
@@ -174,7 +215,21 @@ pub(super) fn path_layer_orient(layer: &Layer, df: &DataFrame, x_field: &str, y_
     if layer.transforms.contains(&Transform::Bounds) && xt.is_some() {
         return Orient::Vertical;
     }
-    path_orient(xt, actual_type(df, y_field))
+    // **A counting transform over a number on `y` turns the path too** (2026-11-15),
+    // the one clause of `slot_orient` that `path_orient` leaves out on purpose: an
+    // unbound `x` beside a number on `y` is a sentence missing its domain for a
+    // plain line, but not when a transform is about to fill `x` with what it counts.
+    // `line * density + y(life)` is then the density on its side, as
+    // `bar * bin + y(life)` is the histogram on its side.
+    let counting = layer.transforms.iter()
+        .any(|t| matches!(t, Transform::Bin | Transform::Count | Transform::Density))
+        || (layer.transforms.contains(&Transform::Proportion)
+            && !crate::transform::has_reduction(&layer.transforms));
+    let yt = actual_type(df, y_field);
+    if counting && xt.is_none() && yt == Some(VarType::Continuous) {
+        return Orient::Horizontal;
+    }
+    path_orient(xt, yt)
 }
 
 /// The orientation **this layer** reads off its two columns: [`path_orient`] for a
@@ -193,7 +248,10 @@ pub fn layer_orient(layer: &Layer, df: &DataFrame, x_field: &str, y_field: &str)
 /// category on `y` (`path_orient`)? The renderer asks this, as it asks
 /// [`slot_density`], rather than reading column types itself.
 pub fn path_turned(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> bool {
-    if !is_path_mark(&layer.mark) || layer.transforms.contains(&Transform::Density) { return false }
+    if !is_path_mark(&layer.mark) { return false }
+    if layer.transforms.contains(&Transform::Density) && !density_on_its_side(spec, layer, df) {
+        return false;
+    }
     let field = |ch| spec.position_for(layer, &ch).map_or("", |c| c.field.as_str());
     path_layer_orient(layer, df, field(Channel::X), field(Channel::Y)) == Orient::Horizontal
 }
@@ -379,7 +437,8 @@ pub fn plot_orient(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Orient
         }
     }
     for layer in &spec.layers {
-        if !reads_orientation(layer) {
+        let layer_df = layer.data.as_ref().or(spec.data.as_ref()).and_then(|name| data.get(name));
+        if !layer_df.map_or_else(|| reads_orientation(layer), |df| orients(spec, layer, df)) {
             continue;
         }
         // Read against the columns *this* layer reads, since it may name its own
@@ -433,8 +492,9 @@ pub(super) fn check_path_direction(
 ) {
     let plot = plot_orient(spec, data);
     for layer in &spec.layers {
-        if !is_path_mark(&layer.mark) || !reads_orientation(layer) { continue }
+        if !is_path_mark(&layer.mark) { continue }
         let Some(df) = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n)) else { continue };
+        if !orients(spec, layer, df) { continue }
         let field = |ch| spec.position_for(layer, &ch).map(|c| c.field.clone()).unwrap_or_default();
         let (xf, yf) = (field(Channel::X), field(Channel::Y));
         let own = path_layer_orient(layer, df, &xf, &yf);
@@ -442,17 +502,31 @@ pub(super) fn check_path_direction(
         // refuse for now, point to the radar). Bent, the measure would go round the
         // circle and the categories out along the radius; the radar is the same
         // profile with the category on `x`, already drawn.
+        // Why the path is read down `y`: a category there, or a transform counting
+        // the numbers there (`counts_along_y`). The message names whichever it is.
+        let counted = counts_along_y(spec, layer, df);
+        let chain = std::iter::once(mark_name(&layer.mark))
+            .chain(layer.transforms.iter().map(transform_name))
+            .collect::<Vec<_>>().join(" * ");
+        let because = if counted {
+            format!("because `{chain}` counts the values of `y({yf})`")
+        } else {
+            format!("because `y({yf})` is categorical")
+        };
         if own == Orient::Horizontal && matches!(spec.coord, CoordSpace::Polar(_)) {
             let mark = mark_name(&layer.mark);
-            let chain = std::iter::once(mark)
-                .chain(layer.transforms.iter().map(transform_name))
-                .collect::<Vec<_>>().join(" * ");
+            let what = if counted { "count" } else { "profile" };
+            let fix = if counted {
+                format!("Put the column on `x`: `{chain} + x({yf}) + polar()` bends the \
+                         upright one round the circle.")
+            } else {
+                format!("Put the category on `x`: `{chain} + x({yf}) + y({xf}) + polar()` is the radar.")
+            };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: format!(
-                    "gog: `{mark}` is read down `y` here, because `y({yf})` is categorical, \
-                     and a profile turned that way does not bend into `polar()`. Put the \
-                     category on `x`: `{chain} + x({yf}) + y({xf}) + polar()` is the radar."),
+                    "gog: `{mark}` is read down `y` here, {because}, and a {what} turned that \
+                     way does not bend into `polar()`. {fix}"),
             });
             continue;
         }
@@ -467,10 +541,9 @@ pub(super) fn check_path_direction(
         let along = if xf.is_empty() { "`x`".to_string() } else { format!("`x({xf})`") };
         let message = match own {
             Orient::Horizontal => format!(
-                "gog: `{mark}` is read down `y` here, because `y({yf})` is categorical, but \
-                 another layer of the plot is read along `x`. One plot is read in one \
-                 direction. Put the category on the same axis in both layers, or draw them as \
-                 two plots side by side with `|`."),
+                "gog: `{mark}` is read down `y` here, {because}, but another layer of the \
+                 plot is read along `x`. One plot is read in one direction. Put the column on \
+                 the same axis in both layers, or draw them as two plots side by side with `|`."),
             Orient::Vertical if df.time_unit(&yf).is_some() => {
                 let (runs, stroke) = match layer.mark {
                     Mark::Line | Mark::Step => ("joins its points", true),

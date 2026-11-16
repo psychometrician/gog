@@ -504,7 +504,7 @@ pub(super) fn check_counts(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Optio
     if !(w > 0.0) || !layer.transforms.contains(&Transform::Bin) { return }
     let axes: Vec<Channel> = if reads_two_dimensions(&layer.mark, &layer.transforms, space_of(spec)) {
         vec![Channel::X, Channel::Y]
-    } else if horizontal && reads_orientation(layer) {
+    } else if horizontal && orients(spec, layer, df) {
         vec![Channel::Y]
     } else {
         vec![Channel::X]

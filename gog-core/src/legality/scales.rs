@@ -115,7 +115,7 @@ pub fn synth_axis(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> Cha
         // its side.
         (Mark::Bar, _) if bar_is_one_pile(spec, layer, df) => Channel::Y,
         (Mark::Bar, _) if bar_is_one_pile_sideways(spec, layer, df) => Channel::X,
-        (_, Some(df)) if reads_orientation(layer) => {
+        (_, Some(df)) if orients(spec, layer, df) => {
             let field = |ch: Channel| spec.position_for(layer, &ch).map_or("", |c| c.field.as_str());
             match layer_orient(layer, df, field(Channel::X), field(Channel::Y)) {
                 Orient::Horizontal => Channel::X,

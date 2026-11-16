@@ -8,6 +8,12 @@ size(population)` draws each country's route wider as its population grows, in
 the way Minard drew Napoleon's army, and `opacity(year)` draws each route faint
 at its start and dark at its end, so its direction shows without an arrow.
 
+A line, a step or an area that counts can now lie on its side, as a bar could.
+Write the column on `y`, and the count or the density goes on `x`:
+`line * density + y(life)` draws the density curve running up the page. So a
+density curve can stand to the right of a scatter in a marginal plot, beside the
+one above it, each on the axis it shares with the scatter.
+
 # gog 0.6.3 (2026-11-12)
 
 In Python and Julia, gog's own `ordered()` is removed, and Julia's `Ordered`

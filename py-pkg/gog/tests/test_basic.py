@@ -5036,9 +5036,15 @@ def _refused_with(thunk, fragment):
     raise AssertionError(f"should have been refused with: {fragment}")
 
 
-_refused_with(lambda: render_svg(data({"v": [1.0, 2.0, 2.0, 3.0, 3.0, 4.0]}, name="spread")
-                                 + line * density + y(col.v)),
-              "write it on `x` instead: `line * density + x(v)`")
+# A density with its column on `y` lies on its side (2026-11-15), as `bar * bin`
+# does: the estimate on `x`, the column turned up `y`. Turned, it does not bend
+# into `polar()`.
+_spread = data({"v": [1.0, 2.0, 2.0, 3.0, 3.0, 4.0]}, name="spread")
+_side = render_svg(_spread + line * density + y(col.v))
+assert re.search(r"rotate\(-90[^>]*>V</text>", _side) and not re.search(
+    r"rotate\(-90[^>]*>Density</text>", _side), "a density on y lies on its side"
+_refused_with(lambda: render_svg(_spread + line * density + y(col.v) + polar()),
+              "`line * density + x(v) + polar()`")
 _stages = {"stage_a": ["p", "p", "q"], "stage_b": ["u", "v", "u"]}
 _refused_with(lambda: render_svg(data(_stages, name="stages") + ribbon * flow(col.stage_a, col.stage_b)
                                  + style(border_color="white")),
