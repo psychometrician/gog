@@ -9,16 +9,26 @@ How do you plot a number your table does not hold? A transform computes it for
 you and hands the result to a mark. It runs after the table is read and before
 anything is drawn, and the mark stays what it is: `bar * bin` still draws bars.
 
-The family has other names. ggplot2 says **stat**, and the chapter Wilkinson
-devotes to it says **statistics** [@wilkinson2005]; SQL says **aggregate**,
-dplyr says **summarize**, a spreadsheet says **pivot**. Each of those covers
-about half of what gog groups here. `mean`, `count` and `density` really are
-statistics, and they replace rows with a summary. But `bin` cuts an axis into
-cells. `bounds` reshapes two columns you already have and computes nothing at
-all. `stack`, `dodge`, `jitter` and `repel` are about collisions between marks
-rather than about the values behind them. Calling all of that a statistic
-would misname most of it, so the word here is the most general one that is
-still accurate: a transform is anything that changes what reaches the mark.
+Transforms do more than any other part of gog, and they are also the part that
+confuses new users most. When you know which transform to write, and when to
+write one, you know most of what gog can do. You have met many transforms
+already: the histograms used `bin`, the bar charts used `mean` and `stack`, and
+each mark chapter showed the transforms its mark takes. This chapter collects
+them in one place, so you can learn them here or learn them again. A transform
+works the same way on every mark that takes it, so what you see here holds for
+the marks you already know. Meeting a word in one chapter and learning it fully
+in another is how this book is built ([The promise, and the book's
+rules](index.qmd#the-promise-and-the-books-rules)).
+
+The family has other names. ggplot2 calls most of these transforms **stats**,
+and the chapter Wilkinson devotes to them is called **Statistics**
+[@wilkinson2005]. The name fits the transforms that compute values from the
+rows: `bin`, `count`, `density`, `mean` and the fitted curves. It fits the rest
+less well. `bounds` reads two columns you already have as a low and a high, and
+computes nothing at all. `stack`, `dodge`, `jitter` and `repel` deal with marks that overlap, not
+with the values behind them, and ggplot2 keeps them apart from its stats as
+position adjustments. So the word here is the most general one that is still
+accurate: a transform is anything that changes what reaches the mark.
 
 Transforms are applied with the `*` operator:
 
@@ -51,7 +61,8 @@ The result is the same mark drawing derived values, not a new atom to memorize.
 
 The middle six (`sum`, `mean`, `median`, `max`, `min`, `quantile`) form the
 **aggregation family**. All share the same pattern: group by x, reduce y to one
-value. `range`, `confidence` and `deviation` group the same way but write a low
+value. It is what a `GROUP BY` does in SQL, `summarize()` in dplyr, and a pivot
+table in a spreadsheet. `range`, `confidence` and `deviation` group the same way but write a low
 and a high, the extents an [`interval`](marks/interval.qmd) spans.
 `smooth_band` and `straight_band` write the same pair along a fitted curve and
 a fitted line. These five and `bounds`, which comes later in this chapter, are
@@ -64,15 +75,28 @@ Some transforms write their result into a new column, such as `count` or
 ## One variable, or two? {#one-variable-or-two}
 
 Grouping the transforms by what they compute is not the only useful way to sort
-them. Seventeen of them also fall into two families by how many columns they
-*read*, and reading one column or two is what decides whether you write `y()`.
-The other ten of the kernel's twenty-seven transforms come later in this
-chapter. `bounds` reshapes rather than computes. `partition`, `flow`, `layout`
-and `cluster` each compute a whole picture, such as a mosaic or a network.
-`dodge`, `stack`, `jitter` and `repel` move marks that would otherwise overlap.
-`cumulative` adds up a measurement that another transform or a column supplies.
+them. Of the kernel's twenty-seven transforms, seventeen also fall into two
+families by how many columns they *read*, and reading one column or two is what
+decides whether you write `y()`:
 
-**Counting** transforms (`bin`, `count`, `density`) supply their own
+- the **counting** transforms make their own measurement, from how many rows
+  fall where along one column: `bin`, `count`, `density`, and `proportion` when
+  no other transform is written with it;
+- the **reading** transforms read their measurement from a second column you
+  name, usually on `y`: `smooth`, `straight`, `sum`, `mean`, `median`, `max`,
+  `min`, `quantile`, `range`, `confidence`, `deviation`, `smooth_band` and
+  `straight_band`.
+
+The other ten belong to neither family, and they come later in this chapter:
+
+- `bounds` passes on two columns as a low and a high, and computes nothing;
+- `partition`, `flow`, `layout` and `cluster` each compute a whole picture, such
+  as a mosaic or a network;
+- `dodge`, `stack`, `jitter` and `repel` move marks that would otherwise overlap;
+- `cumulative` adds up a measurement that another transform or a column
+  supplies.
+
+Counting transforms supply their own
 measurement: no column of your table holds it. Given a *single* variable, they
 show how its rows are spread. `bin` and `count` tally the rows in each bin or
 category. `density` estimates the same spread as a smooth curve, whose height is
@@ -82,21 +106,48 @@ it computes itself. You name only the variable whose shape you are asking about,
 and the transform writes the y column and labels its axis ("Count",
 "Proportion", "Density").
 `bar * bin + x(life)` and `line * density + x(life)` are the same grammatical
-shape: one name in, a new axis out. Leaving out `y()` here is not a mistake.
-There is exactly one sensible y, the count or the density, and the engine
-supplies it. If you name a column of the table on that axis, as in
-`bar * count + x(continent) + y(life)`, gog refuses it, because the transform
-would never read that column. gog refuses any name except the transform's own
-([The name on a measure axis](#the-name-on-a-measure-axis)).
+shape: one name in, a new axis out:
 
-**Reading** transforms (`smooth`, `straight`, `sum`, `mean`, `median`, `max`,
-`min`, `quantile`, `range`, `confidence`, `deviation`, `smooth_band`,
-`straight_band`) read *two*
-columns and summarize the second as it varies with the first. They fit or
-aggregate an existing `y`, so you must bind one: without `y(gold)`,
-`bar * mean + x(country)` has no way to guess which column to average. Leave
-`y()` off and the engine does not guess: only you know which column was meant,
-so it stops and names what is missing (`add y(<column>)`). `range`,
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+(data(gapminder_2007) + bar * bin + x(life) + title("bar * bin")) |
+  (data(gapminder_2007) + line * density + x(life) + title("line * density"))
+```
+
+*"Given gapminder 2007: bars derived by bin, x is life, beside a line derived by
+density, x is life."*
+
+Neither sentence names a `y`, yet one axis reads Count and the other Density.
+Leaving out `y()` here is not a mistake. There is exactly one sensible y, the
+count or the density, and gog supplies it. If you name a column of the table on
+that axis, gog refuses it, because the transform would never read that column:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * count + x(continent) + y(life)
+```
+
+The message names what you may have meant instead, `bar * mean`, which reads
+`life`. gog refuses any name on that axis except the transform's own ([The name
+on a measure axis](#the-name-on-a-measure-axis)).
+
+Reading transforms read *two* columns and summarize the second as it varies with the first. They fit or
+aggregate an existing `y`, so you must bind one: without `y(life)`,
+`bar * mean + x(continent)` has no way to guess which column to average. Leave
+`y()` off and gog does not guess: only you know which column was meant, so it
+stops and names what is missing:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * mean + x(continent)
+```
+
+The message asks you to add `y(<column>)`, and offers `bar * count` in case you
+meant to count the rows. `range`,
 `confidence`, `deviation`, `smooth_band` and `straight_band` are the five that
 read a `y` like the others but *write more than one*: `range` a low and a high,
 the other four a low, high and center.
@@ -104,11 +155,6 @@ the other four a low, high and center.
 Side by side, two sentences, one from each family, differ by one `y()`. The
 `count` sentence names only `continent`, and `count` writes its own y column.
 The `mean` sentence needs `y(life)` to know which column to average:
-
-```{r}
-#| echo: false
-peek(gapminder_2007)
-```
 
 ```{r}
 (data(gapminder_2007) + bar * count + x(continent) +
@@ -639,7 +685,25 @@ curve, and only the shape changes:
 | `ribbon * density` | the curve mirrored, which is the violin |
 | `line * density` | the curve as a stroke, the plot above |
 
-Bind two positions instead of one and `density` cuts both axes. `zone` then
+Like `bin`, `density` runs along whichever position its column is on. Write
+`y(life)` in place of `x(life)`, and the same curve is drawn on its side, with
+the density on `x`:
+
+```{r}
+(data(gapminder_2007) + line * density + x(life) + title("x(life): upright")) |
+  (data(gapminder_2007) + line * density + y(life) + title("y(life): on its side"))
+```
+
+*"Given gapminder 2007: a line derived by density, x is life, beside a line
+derived by density, y is life."*
+
+Every mark that takes a counting transform reads it this way, so a `line`, a
+`step` and an `area` turn on their side as a `bar` does. This is how a density
+is drawn beside a scatter of the same column, in [the marginal
+plot](composition.qmd#the-marginal-plot).
+
+Bind two positions instead of one and `density` estimates the density across
+both axes. `zone` then
 draws the estimate as cells, `path` as contour rings, and `surface` as a sheet.
 
 With one position, as with the other counting transforms, you leave out `y()`:
@@ -972,8 +1036,8 @@ appear only as examples of how two transforms combine.
 Two transforms compose when they do different jobs, and contradict when they do
 the same one. A cell holds one extent, one measurement, one scale and one
 place for its marks. A second transform doing a job the first already did therefore
-leaves no reading that keeps both. The engine refuses, rather than drawing one
-and quietly discarding the other. [Combinations](combinations.qmd) has the
+leaves no reading that keeps both. gog refuses, rather than drawing one and
+quietly discarding the other. [Combinations](combinations.qmd) has the
 whole grid, generated from the same rule.
 
 Because each job is filled once, the order you write them in does not change the
@@ -1093,7 +1157,7 @@ plots side by side.
 A transform can also be unnecessary rather than contradictory, and that is a
 different answer. `proportion` divides a tally by its total, so it
 already counts the rows, which leaves `count` beside it with nothing to add. The
-plot is still exactly the plot you asked for, so the engine draws it:
+plot is still exactly the plot you asked for, so gog draws it:
 
 ```{r}
 #| message: true
@@ -1108,7 +1172,7 @@ The note printed with the plot names the shorter sentence, `bar * proportion`,
 that draws the same picture.
 
 That is the difference between the two answers. When the two transforms cannot
-both be used, the engine refuses rather than discard one. When both can stay and
+both be used, gog refuses rather than discard one. When both can stay and
 one of them simply changes nothing, it draws and says so. Neither answer is
 silence, which is the rule underneath both: a word you wrote is never read and
 then ignored.
@@ -1796,8 +1860,8 @@ such as `mean` for one value per group.
 
 ## `partition`: a whole among nested parts {#partition-a-whole-among-nested-parts}
 
-Nearly every transform so far reads a column and writes a summary of it;
-`bounds` alone reshapes what you already had. `partition` reads a
+Nearly every transform so far reads a column and writes a summary of it.
+`bounds` alone computes nothing: it passes on the two columns you already had. `partition` reads a
 **hierarchy**: two or three columns that trace the path down to each row. It
 writes the region each node of that hierarchy occupies, four edges and a center,
 which is exactly what [`bin`](#bin-histogram) writes for a cell. That
@@ -1837,12 +1901,12 @@ data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
 *"Given the commutes: zones derived by partition through city and mode, crossed,
 x is people, color by mode, with border color white and border size 2."*
 
-Two marks read a partition, and `text` names the boxes that `zone` draws:
+Two marks read a partition, and `text` names the rectangles that `zone` draws:
 
 | Mark derived by `partition` | Shape |
 |---|---|
 | `text * partition` | the node's own name, at its center |
-| `zone * partition` | one box per node, the plot above |
+| `zone * partition` | one rectangle per node, the plot above |
 
 The plot shows two variables, one in each direction. A column's *width* is that
 city's share of everyone surveyed, so Ashford's column is three times
@@ -1921,7 +1985,7 @@ x is people, color by mode."*
 This plot and the mosaic above draw the same numbers. Without its edges, it
 shows why a [`zone`](marks/zone.qmd) has the
 `style(border_color = , border_size = )` settings at all. The mark has two uses.
-It is a highlight behind a line, where a frame would distract from the data, and
+It is a highlight behind a line, where a border would distract from the data, and
 it is the cells of a plot like this mosaic, where each cell's size shows a
 count.
 
@@ -2011,7 +2075,7 @@ atom fits among the transforms.
 The `trade_partners` table holds one row per trade relation: who exports, who
 imports, the value of the goods (in billions of dollars, rounded), and the
 exporter's continent. All three
-marks read the same `layout(exporter, importer)`. `layout` also writes each
+marks take the same `layout(exporter, importer)`. `layout` also writes each
 node's name into a `name` column, which `label(name)` prints, and `repel` moves
 each name off its dot:
 
@@ -2169,9 +2233,9 @@ data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
 color by era."*
 
 The dots are drawn smaller here, with `style(size = 2.5)`. Each era has half a
-slot, and at the default size 17 of the 284 points, in Europe, Africa and one
-other continent, do not fit in it, so gog would draw them at the edge and say
-how many.
+slot. At the default size, 17 of the 284 points, in three of the five
+continents, do not fit in it, and gog draws them against the edge of their slot
+and says how many.
 
 ## `stack`: piled up, not side by side {#stack-piled-up-not-side-by-side}
 
@@ -2207,9 +2271,9 @@ Four marks pile instead of overlapping:
 | `text * stack` | each group's label in the middle of its own segment: [Labels on stacked bars](marks/text.qmd#labels-on-stacked-bars) |
 
 The measure changed because you stack quantities that *add up*. Two populations
-can be added into one bar, while two mean life expectancies cannot: Europe's two
-eras would pile into a bar reaching 144 years, so that comparison wants `dodge`,
-side by side. The grammar allows either, and the data decides which is right.
+add up to a total, but two mean life expectancies do not: piled, Europe's two
+eras reach 144 years, a number that means nothing. So that comparison wants
+`dodge`, side by side. The grammar allows either, and the data decides which is right.
 Because the pile resolves the overlap, the bars take the same fill a single bar
 does, and the axis grows to the tallest *stack*: Asia passes five billion, the
 sum of its two eras.
@@ -2913,7 +2977,7 @@ layer's own labels.
 jitter's spread has no single right value, so you choose it. A label moves
 exactly as far as the overlap requires and no further. That distance is
 computed, the way `dodge` computes a width, so there is nothing to set. The gap
-left between two labels is set by the font size. The engine sets the distance of
+left between two labels is set by the font size. gog sets the distance of
 `style(nudge = )` from the font size in the same way.
 
 Above some number of labels, no placement fits at all. `repel` draws every one
@@ -2967,7 +3031,7 @@ labeled "Cumulative", because it shows the total, not the sales of one year.
 column named on `y`, as here, or the measurement that a transform before it
 writes. The marks that draw one value at each position draw the total. A `bar`
 or an `area` grows from zero, a `line`, a `step` or a `point` is drawn at the total,
-and `text` prints it. The other marks refuse `cumulative`. With several rows at
+and `text` prints it. On the other marks, gog refuses `cumulative`. With several rows at
 one position, write `sum` first, as in
 `line * sum * cumulative`, so that each position adds one number.
 

@@ -322,6 +322,24 @@ gdp, y is life."*
 The curve starts high, at the poorest country, because it is cut there rather
 than falling to zero.
 
+A density can go beside the scatter as well. With its column on `y`, the
+curve runs up the page and the density goes on `x`, so the plot on the right
+shares the scatter's `life` axis:
+
+```{r}
+(data(gapminder_2007) + line * density + x(gdp, scale = "log") +
+   theme(height = 130)) /
+  ((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life)) |
+     (data(gapminder_2007) + line * density + y(life) + theme(width = 130)))
+```
+
+*"Given gapminder 2007: a line derived by density, x is gdp on a log scale,
+above points, x is gdp on a log scale, y is life, beside a line derived by
+density, y is life."*
+
+Each curve shows how one of the two columns is spread, and the scatter shows how
+they go together.
+
 ### A plot cut by a shared axis {#a-plot-cut-by-a-shared-axis}
 
 One axis has to show both plots, so a plot in an arrangement can look different

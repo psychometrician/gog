@@ -396,6 +396,12 @@ Six rules govern every page, and you can hold the book to them:
   chapter is often drawn again in another. That is on purpose. When you already
   know the table and the plot, the only change is the part of the sentence the
   chapter teaches.
+- **Learned in layers.** Data visualization is not learned in one step, and
+  neither is gog. An early chapter often uses a word that a later chapter
+  explains, such as `bin` under the first histogram. You can draw with it before
+  you know all of it. When the later chapter reaches it, you meet it again in a
+  new setting, with more of its uses beside it, and each meeting makes what you
+  learned firmer.
 - **Read it aloud.** The first specification in every teaching chapter is
   followed by its English sentence. Read that one aloud, and the rest of the chapter reads
   the same way. If a sentence cannot be read aloud cleanly, that is a bug in

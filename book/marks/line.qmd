@@ -798,6 +798,17 @@ divided by 142, the number of countries. In those two plots, read only the
 vertices. Nothing was measured between two continents, as [A category on the
 domain](#a-category-on-the-domain-the-profile) explains.
 
+Write the column on `y` instead, and a counting line runs down the page. The
+transform's result goes on `x`, and the line joins the results in order along
+`y`, as a [histogram on its side](bar.qmd#histogram) puts its counts on
+`x`:
+
+```{r}
+data(gapminder_2007) + line * density + y(life) + title("line * density + y(life)")
+```
+
+*"Given gapminder 2007: a line derived by density, y is life."*
+
 **Summaries.** The six summaries reduce the rows at each value of `x` to one
 value, so they need a number on `y`. The `gm_all` table, shown in [Each
 country and its continent's mean or
@@ -1089,8 +1100,8 @@ data(gapminder_2007) + line + x(continent) + y(country)
 
 The third is a line drawn over horizontal bars in one plot. A date on `y` draws
 a bar horizontally, because [a bar never measures a
-date](../scales.qmd#bars-on-a-date-axis). But only a category
-[turns](#the-profile-turned) a line, so the line still joins its points in order
+date](../scales.qmd#bars-on-a-date-axis). But a date does not
+[turn](#the-profile-turned) a line, so the line still joins its points in order
 of `x`. One plot is read in one direction. The `six_weeks` table holds 42 days
 of `orders`, with `day` stored as a date:
 
@@ -1167,9 +1178,9 @@ marks](#layering-a-line-over-other-marks).
 A categorical `color`, a `group` or a mapped `pattern` splits the rows into one
 line per category. Each line needs at least two positions. Without a split, one
 stroke joins every row. A line sorts along its domain, so row order means
-nothing to it. A category is the domain on either axis, and with two numbers
-the domain is `x`. A `size`, `opacity` or `color` mapped to a continuous column
-changes along the line.
+nothing to it. The domain is a category on either axis, a number on `y` that a
+counting transform reads, or else `x`. A `size`, `opacity` or `color` mapped to
+a continuous column changes along the line.
 
 ## What comes next {#what-comes-next}
 

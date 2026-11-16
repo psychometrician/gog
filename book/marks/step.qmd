@@ -287,6 +287,17 @@ The same `bin` works with other marks, and only the mark changes:
 | `area * bin` | the same polygon, filled to the baseline |
 | `step * bin` | the staircase outline above |
 
+Write the column on `y` and the outlines run down the page, with the counts on
+`x`, as a histogram's bars do on their side:
+
+```{r}
+data(iris_flowers) + step * bin + y(petal_length) + color(species) +
+  y_label("Petal length (cm)") + title("The same outlines, on their side")
+```
+
+*"Given the iris flowers: step outlines derived by bin, y is petal length,
+color by species."*
+
 ## Stroke width and opacity {#stroke-width-and-opacity}
 
 The three outlines above are thin, and where two of them run along the same bin
@@ -668,8 +679,8 @@ A step holds each value until it changes, so between two observations it
 draws no value that was not in the data. It takes the same channels and
 settings as a `line`. A `size`, `opacity` or `color` mapped to a continuous
 column changes along the staircase, and a categorical `color`, a `group` or a
-mapped `pattern` draws one staircase per category. With `bin` it draws a
-histogram as an outline instead of as bars.
+mapped `pattern` draws one staircase per category. With `bin` it outlines a
+histogram, on its side when the column is on `y`.
 
 ## What comes next {#what-comes-next}
 
