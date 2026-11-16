@@ -18,7 +18,7 @@
 # place the two would still differ: Quarto's long format writes "July 5, 2026",
 # and `%d` alone writes "July 05, 2026".
 date-modified: "`r d <- Sys.Date(); paste0(format(d, '%Y'), '년 ', as.integer(format(d, '%m')), '월 ', as.integer(format(d, '%d')), '일')`"
-gog-translation: {lang: ko, source: index.qmd, commit: 7a81f84b}
+gog-translation: {lang: ko, source: index.qmd, commit: ec019c35}
 ---
 
 # 머리말 {.unnumbered}
@@ -378,6 +378,11 @@ well-formedness)와 쓸모가 있는지는 서로 다른 문제이고, 판단하
   같은 이유로, 한 장에서 본 그래프를 다른 장에서 일부러 다시 그리는 일이 많습니다.
   데이터와 그래프가 이미 눈에 익었다면, 새로운 것은 문장 가운데 그 장에서 배우는
   부분뿐입니다.
+- **여러 번에 걸쳐 배웁니다.** 데이터 시각화는 한 번에 다 배울 수 없으며, gog도
+  마찬가지입니다. 앞 장에서는 뒤 장에서 설명할 단어를 먼저 쓰는 일이 많습니다. 첫
+  histogram에 쓴 `bin`이 그런 예입니다. 그 단어를 다 알기 전에도 그래프는 그릴 수
+  있습니다. 뒤 장에서 그 단어를 다시 만나면 새로운 맥락에서 다른 쓰임과 함께 보게
+  되고, 이렇게 다시 만날 때마다 배운 것이 더 단단해집니다.
 - **소리 내어 읽으십시오.** 가르치는 장마다 첫 설계도 바로 뒤에, 그 설계도를 소리 내어
   읽은 문장을 붙였습니다. 한국어판에서는 문법에 쓰는 영어 단어는 그대로 두고 나머지를
   한국어로 채웠습니다. 이 문장 하나를 소리 내어 읽어 보면, 장의 나머지 설계도 역시 같은

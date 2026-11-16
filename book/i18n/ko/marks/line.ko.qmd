@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/line.qmd, commit: 781492e2}
+gog-translation: {lang: ko, source: marks/line.qmd, commit: ec019c35}
 ---
 
 # 선(line)
@@ -481,6 +481,14 @@ data(gapminder_2007) + line * density + x(life) + title("line * density")
 
 대륙마다 비율은 그 대륙의 나라 수를 전체 나라 수인 142로 나눈 값이므로, 위쪽 두 그래프는 모양이 같습니다. 이 두 그래프에서는 꼭짓점만 읽으십시오. 대륙과 대륙 사이에서는 아무것도 측정하지 않았기 때문입니다. 이 점은 앞의 [기준 축의 범주: profile plot](#a-category-on-the-domain-the-profile)에서 설명했습니다.
 
+열을 `y`에 적으면, 세는 변환을 쓴 선은 위아래로 그려집니다. 변환이 계산한 값은 `x`에 놓이고, 선은 그 값을 `y`의 순서대로 잇습니다. [옆으로 누운 histogram](bar.qmd#histogram)이 개수를 `x`에 놓는 것과 같습니다.
+
+```{r}
+data(gapminder_2007) + line * density + y(life) + title("line * density + y(life)")
+```
+
+*"gapminder 2007에서: density로 도출한 line, y는 life."*
+
 **요약 변환.** 요약 변환 여섯 가지는 `x`의 값마다 여러 행을 값 하나로 줄이므로, `y`에 연속형 열이 있어야 합니다. [나라별 선과 대륙의 평균 또는 중앙값](#each-country-and-its-continents-mean-or-median)에서 살펴본 `gm_all` 데이터에는 해마다 나라 142개가 한 행씩 들어 있고, 그 부분에서는 대륙마다 `mean`과 `median`의 선을 그렸습니다. 아래 그래프의 선은 모두 한 해에 하나씩 구한 값을 잇습니다. 합계는 양을 더할 때만 뜻이 있으므로, `sum`에는 `population`을 씁니다. 나머지 다섯 변환에는 `life`를 씁니다. 이 가운데 넷은 차례로 평균, 중앙값, 가장 큰 값, 가장 작은 값을 구하고, `quantile(0.9)`는 행의 10분의 9가 그 아래에 오는 값을 구합니다.
 
 ```{r}
@@ -649,7 +657,7 @@ data(gapminder_2007) + line * mean + x(life) + y(continent) + polar()
 data(gapminder_2007) + line + x(continent) + y(country)
 ```
 
-셋째는 가로 막대(bar) 위에 선(line)을 함께 그린 문장입니다. `y`에 날짜를 두면 막대는 가로로 그려집니다. 막대는 [날짜를 길이로 나타내지 않기](../scales.qmd#bars-on-a-date-axis) 때문입니다. 하지만 선은 범주형 열이 있을 때만 [방향이 바뀌므로](#the-profile-turned), 여전히 `x` 순서대로 점을 잇습니다. 그래프 하나는 한 방향으로만 읽으므로 gog는 이 문장을 거부합니다. `six_weeks` 데이터에는 42일 동안의 주문 수(`orders`)가 들어 있고, 날짜(`day`)는 날짜 형식으로 저장되어 있습니다.
+셋째는 가로 막대(bar) 위에 선(line)을 함께 그린 문장입니다. `y`에 날짜를 두면 막대는 가로로 그려집니다. 막대는 [날짜를 길이로 나타내지 않기](../scales.qmd#bars-on-a-date-axis) 때문입니다. 하지만 날짜로는 선의 [방향이 바뀌지 않으므로](#the-profile-turned), 선은 여전히 `x` 순서대로 점을 잇습니다. 그래프 하나는 한 방향으로만 읽으므로 gog는 이 문장을 거부합니다. `six_weeks` 데이터에는 42일 동안의 주문 수(`orders`)가 들어 있고, 날짜(`day`)는 날짜 형식으로 저장되어 있습니다.
 
 ```{r}
 #| echo: false
@@ -696,7 +704,7 @@ data(gapminder_2007) + line * mean + x(continent) + y(life) + color(continent)
 
 ## 정리 {#in-short}
 
-범주형 `color`나 `group`, 매핑한 `pattern`을 쓰면 행이 범주마다 선 하나씩으로 나뉩니다. 선마다 위치가 적어도 둘 있어야 합니다. 나누지 않으면 선 하나가 모든 행을 잇습니다. 선(line)은 기준 축을 따라 정렬하므로, 행의 순서에는 아무 뜻이 없습니다. 범주형 열은 어느 축에 두든 기준 축이 되고, 두 열이 모두 연속형이면 기준 축은 `x`입니다. 연속형 열에 매핑한 `size`, `opacity`, `color`는 선을 따라 바뀝니다.
+범주형 `color`나 `group`, 매핑한 `pattern`을 쓰면 행이 범주마다 선 하나씩으로 나뉩니다. 선마다 위치가 적어도 둘 있어야 합니다. 나누지 않으면 선 하나가 모든 행을 잇습니다. 선(line)은 기준 축을 따라 정렬하므로, 행의 순서에는 아무 뜻이 없습니다. 기준 축은 범주형 열을 둔 축이며, 어느 축이든 됩니다. 세는 변환이 `y`의 연속형 열을 읽을 때는 그 축이 기준 축이고, 그 밖에는 `x`가 기준 축입니다. 연속형 열에 매핑한 `size`, `opacity`, `color`는 선을 따라 바뀝니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

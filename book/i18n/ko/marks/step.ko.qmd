@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/step.qmd, commit: 781492e2}
+gog-translation: {lang: ko, source: marks/step.qmd, commit: ec019c35}
 ---
 
 # 계단(step)
@@ -190,6 +190,15 @@ data(iris_flowers) + step * bin + x(petal_length) + color(species) +
 | `line * bin` | frequency polygon: 구간의 가운데를 직선으로 차례로 이은 선 하나 |
 | `area * bin` | 같은 다각형을 기준선까지 칠한 것 |
 | `step * bin` | 위 그래프의 계단 모양 윤곽선 |
+
+열을 `y`에 적으면 윤곽선이 위아래로 이어지고 개수는 `x`에 놓입니다. histogram의 막대가 옆으로 누울 때와 같습니다.
+
+```{r}
+data(iris_flowers) + step * bin + y(petal_length) + color(species) +
+  y_label("Petal length (cm)") + title("The same outlines, on their side")
+```
+
+*"iris flowers에서: bin으로 도출한 step 윤곽선, y는 petal length, color는 species별."*
 
 ## 계단선의 굵기와 불투명도 {#stroke-width-and-opacity}
 
@@ -421,7 +430,7 @@ data(gapminder_2007) + step + x(continent) + y(country)
 
 ## 정리 {#in-short}
 
-계단(step)은 값이 바뀔 때까지 그 값을 유지하므로, 계단으로 그리면 두 관측값 사이에 데이터에 없던 값이 나타나지 않습니다. 채널과 설정은 `line`과 같습니다. 연속형 열에 매핑한 `size`, `opacity`, `color`는 계단을 따라 바뀌고, 범주형 `color`나 `group`, 또는 매핑한 `pattern`을 쓰면 범주마다 계단이 하나씩 그려집니다. `bin`을 쓰면 histogram을 막대 대신 윤곽선으로 그립니다.
+계단(step)은 값이 바뀔 때까지 그 값을 유지하므로, 계단으로 그리면 두 관측값 사이에 데이터에 없던 값이 나타나지 않습니다. 채널과 설정은 `line`과 같습니다. 연속형 열에 매핑한 `size`, `opacity`, `color`는 계단을 따라 바뀌고, 범주형 `color`나 `group`, 또는 매핑한 `pattern`을 쓰면 범주마다 계단이 하나씩 그려집니다. `bin`을 쓰면 histogram의 윤곽선을 그리며, 열을 `y`에 적으면 옆으로 그립니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 
