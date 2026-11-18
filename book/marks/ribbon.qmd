@@ -700,7 +700,7 @@ tails. Oceania's two countries lie at 80.2 and 81.2 years, but with the
 bandwidth of 2.04 years that all five violins share, its violin runs from 74.1
 to 87.4. `line * density`, split by `color(continent)`, draws the same estimate
 as the violins, so its curves have the same tails. In [One transform, four
-readings](../transforms.qmd#one-transform-four-readings), Oceania's curve also
+forms](../transforms.qmd#one-transform-four-readings), Oceania's curve also
 runs from 74.1 to 87.4. `geom_violin()` stops each
 violin at its group's smallest and largest value, so its ends are flat. With
 `trim = FALSE`, it draws tails the same way, three bandwidths long.
@@ -711,7 +711,7 @@ every violin to the same area, as `compare = "shape"` does in gog.
 
 Third, every violin in a plot is smoothed by one bandwidth, so a difference in
 shape comes from the data and not from the smoothing
-([One transform, four readings](../transforms.qmd#one-transform-four-readings)).
+([One transform, four forms](../transforms.qmd#one-transform-four-readings)).
 `geom_violin()` gives each violin its own bandwidth.
 
 In gog, only the second choice can be changed to match `geom_violin()`. The

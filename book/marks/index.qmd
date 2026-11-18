@@ -555,9 +555,11 @@ refusal names the sentence to use for a category instead:
 | `bar * density + x(category)` | `density` estimates a *continuous* distribution | `bar * proportion + x(category)` |
 | `point * smooth + x(category)` | `smooth` fits a curve along a *continuous* axis | `bar * mean + x(category) + y(value)` |
 
-All three appear as refusals in [where `bin`, `density` and `smooth`
-cannot be used](../transforms.qmd#what-bin-density-and-smooth-refuse); the table
-above is this page's summary of them.
+All three appear as refusals in the transforms chapter: `bin` and `density` in
+[What `bin` and `density` refuse](../transforms.qmd#what-bin-density-and-smooth-refuse),
+and `smooth` in [A fit needs numbers on both
+axes](../transforms.qmd#a-fit-needs-numbers-on-both-axes). The table above is
+this page's summary of them.
 
 ## What comes next {#what-comes-next}
 

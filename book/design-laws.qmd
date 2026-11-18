@@ -598,7 +598,7 @@ exception to learn. Nobody asks for it by that name. It arrives as a request
 like these:
 
 - *"Can `bar` have a different color scale than `point`?"*
-- *"Can `smooth` have a `span` parameter?"*
+- *"Can there be a `histogram()` function? Everyone draws histograms."*
 - *"Can I just write `alpha`? Everyone knows what it means."*
 
 Each one is reasonable on its own, and each one costs more than the one before

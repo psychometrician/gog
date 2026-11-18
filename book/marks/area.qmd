@@ -447,7 +447,7 @@ Oceania's two countries draw thin. Each curve in the stacked panels has an area
 of 1, so the curves compare shapes: Oceania's two countries lie close together,
 and its curve is the tallest.
 [What the width means](ribbon.qmd#what-the-width-means) explains the two
-readings, and `compare = "shape"` gives a violin the second one.
+meanings of the width, and `compare = "shape"` gives a violin the second one.
 
 One panel keeps the groups close together, and a panel each gives every curve
 more room. Use the stacked panels when the groups are of similar size: each

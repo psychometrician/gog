@@ -171,8 +171,9 @@ the column you named.
 
 So whether you write `y()` is not an arbitrary rule to memorize for each
 transform. The family a transform belongs to decides it. This is one instance of
-[Explicit Over Implicit](design-laws.qmd#law-5-explicit-over-implicit): the short form is allowed exactly
-when it cannot be misread, and refused when it could.
+[Explicit Over Implicit](design-laws.qmd#law-5-explicit-over-implicit): you may leave `y()` out when
+only one column can be meant, the one the transform writes, and gog refuses when
+it would have to guess which column you meant.
 
 Both families replace your rows with a summary of them, and this chapter calls
 any transform that does so a statistic. A statistic runs *within each group*
@@ -182,6 +183,15 @@ species*, not one combined bar that has discarded the split (see [overlaid
 histograms](marks/bar.qmd#overlaid-histograms)). The same rule gives a density
 curve, a count, or a mean per group. Each output row keeps the group it came
 from. The mark colors it by that group, and the legend lists the same groups.
+
+The rest of the chapter takes the transforms one at a time, each in a section of
+its own, with its plots. The counting transforms come first: `bin`, `count`,
+`proportion` and `density`. Then come what `bin`, `density` and `smooth` refuse,
+and how one transform follows another. The reading transforms are next: `smooth`
+and `straight`, the six summaries, then `range`, `confidence` and `deviation`.
+After them come `bounds`, the four transforms that compute a whole picture, the
+four that move overlapping marks, and `cumulative`. The chapter ends with the
+columns a transform writes, which a sentence can name.
 
 ## `bin`: histogram {#bin-histogram}
 
@@ -199,6 +209,14 @@ data(gapminder_2007) + bar * bin + x(life) +
 
 *"Given gapminder 2007: bars derived by bin, x is life."*
 
+The sentence has no `y()`. `bin` counts the rows in each bin and writes the
+counts into a new column, `count`, which the table never held. `y` draws that
+column, and the axis is titled "Count", the column's name with a capital letter
+([The name on a measure axis](#the-name-on-a-measure-axis)). Counting is what
+`bin` measures by default. Followed by a summary that reads a column, as in
+`bar * bin * mean`, `bin` only cuts, and the summary measures what falls in each
+bin ([Chaining transforms](#chaining-transforms)).
+
 `bin` is not the bar's own transform. Four other marks cut the same bins, and
 only the shape changes:
 
@@ -215,9 +233,7 @@ only the shape changes:
 
 **Bin count** defaults to Sturges' rule [@sturges1926]: `k = ⌈log₂(n)⌉ + 1`,
 where *n* is the number of rows and *k* the number of bins. In words, each time
-the number of rows doubles, the histogram gets one more bin. Notice there is no
-`y()` in the sentence: `bin` writes the count column itself, and the y axis is
-labeled "Count" automatically.
+the number of rows doubles, the histogram gets one more bin.
 
 ### Choosing the bin count {#choosing-the-bin-count}
 
@@ -309,7 +325,9 @@ data(quakes_fiji) + bar * bin(width = 0.2) + x(magnitude) +
 The same rule applies when you give a number of bins, because the number sets
 the width. Suppose a column holds whole numbers from 9 to 35, so only 27 values
 are possible. Thirty bins are each 0.87 wide, and at least three must stay
-empty. For one bar per value, use [`bar * count`](#count-frequency-aggregation),
+empty. Give a whole-number width instead, so that every bin holds the same
+number of possible values: `bin(width = 3)` puts three values, such as 9, 10 and
+11, in each of nine bins. For one bar per value, use [`bar * count`](#count-frequency-aggregation),
 which counts the rows at each value instead of binning them.
 
 Two kinds of axis treat a width differently. A time axis refuses a width, as
@@ -325,7 +343,7 @@ Because `bin` does the same computation regardless of the mark, and the *mark*
 decides how the bins are drawn. `bar * bin` fills bars. `line * bin` connects
 the bin centers into a [frequency polygon](marks/line.qmd), and [`step *
 bin`](marks/step.qmd) traces the histogram as a staircase outline. Add `stack`
-and a fourth reading appears, the dot plot further down this chapter: one dot
+and a fourth form appears, the dot plot further down this chapter: one dot
 per observation rather than one mark per bin. Adding a `histogram()` shortcut
 would violate Law 2 (No Exceptions) by special-casing a particular
 mark+transform pair.
@@ -340,7 +358,9 @@ The mark decides something else too: *how many axes get cut*. Each mark above
 leaves one axis free to measure the count along, so `bin` cuts the other one. A
 [`zone`](marks/zone.qmd) measures nothing by length, and it needs an extent on
 both axes to be a rectangle. So the same word cuts both, and the count goes to
-`color`, the only channel left holding a number:
+`color`, the one channel on which a `zone` draws a number. The
+[`"viridis"`](channels.qmd#ramps) palette runs from dark purple for few rows to
+yellow for many:
 
 ```{r}
 #| echo: false
@@ -349,19 +369,56 @@ peek(gm_all)
 
 ```{r}
 data(gm_all) + zone * bin(24) + x(gdp, scale = "log") + y(life) +
+  palette("viridis") +
   x_label("GDP per person") + y_label("Life expectancy") +
   title("One bin, two axes: the heatmap")
 ```
 
 *"Given all the gapminder years: zones derived by bin into 24, x is gdp on a log
-scale, y is life."*
+scale, y is life, with the viridis palette."*
 
 That is a heatmap, with no atom added to the kernel.
 
-### One of each: the mixed mesh {#one-of-each-the-mixed-mesh}
+In the cube there is one more channel that holds a number, `z`. `surface * bin`
+cuts the same cells and puts each count on `z`, as the cell's height
+([Surface](marks/surface.qmd#transforms-it-takes)). `color(count)` gives each
+column the heatmap's color as well:
 
-Five continents make five histograms, and comparing five panels is harder than
-comparing five rows of one picture.
+```{r}
+data(gm_all) + surface * bin(24) + x(gdp, scale = "log") + y(life) +
+  color(count) + palette("viridis") + space() +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("One bin, two axes, the count on z and on color")
+```
+
+*"Given all the gapminder years: a surface derived by bin into 24, x is gdp on a
+log scale, y is life, color by count, with the viridis palette, in the cube."*
+
+The tallest columns stand where the heatmap's yellow cells are, and they are
+yellow too, so the two plots read the same way.
+
+Turn the cube to look straight down, and the columns become the heatmap's cells
+again. From above, a surface is a heatmap, and its heights are what it adds. In
+the web edition you can drag the cube there yourself, or write the angle:
+
+```{r}
+data(gm_all) + surface * bin(24) + x(gdp, scale = "log") + y(life) +
+  color(count) + palette("viridis") + space(turn = -90, tilt = 90) +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("The same surface, seen from above")
+```
+
+*"Given all the gapminder years: a surface derived by bin into 24, x is gdp on a
+log scale, y is life, color by count, with the viridis palette, in the cube,
+turned -90, tilted 90."*
+
+The cells and their colors are the heatmap's.
+
+### One continuous axis, one categorical: the mixed mesh {#one-of-each-the-mixed-mesh}
+
+The plots so far cut two continuous axes. Put a category on one of them, and the
+question changes: five continents make five histograms, and comparing five
+panels is harder than comparing five rows of one picture.
 
 The rule that a zone cuts both axes needs one qualification. What `bin` cuts is
 every axis that has a width to cut, and a categorical axis has none: it is
@@ -380,15 +437,20 @@ continent, with the viridis palette."*
 Each continent gets a row of cells, and every row is cut on the same edges, so
 you can compare the continents by reading straight down. It is a distribution
 per category shown as shade rather than as height, which is why five of them fit
-where one histogram would go. The [Zone chapter](marks/zone.qmd) explains this
-plot, the heatmap and the tile plot below with one rule.
+where one histogram would go. It answers the question a
+[ridgeline](#one-transform-four-readings) answers, a distribution for each
+category, with shade in place of height. A histogram or a frequency polygon for
+each continent would show the same spread as bars or as a line. The [Zone
+chapter](marks/zone.qmd) explains this plot, the heatmap and the tile plot below
+with one rule.
 
 ### Which mesh: `tiling` {#which-mesh-tiling}
 
 `bin` also decides the *shape* of the cells it cuts, because a different mesh
 puts different rows in different cells and so changes the counts. Rectangles are
-the default. Hexagons stagger alternate rows, so a reader does not mistake the
-straight rows of the mesh for a pattern in the data [@carr1987]:
+the default. Rectangles line up in straight rows and columns, and a reader can
+mistake those lines for a pattern in the data. Hexagons stagger every other row,
+so their mesh draws no such lines [@carr1987]:
 
 ```{r}
 data(gm_all) + zone * bin(20, tiling = "hex") + x(gdp, scale = "log") + y(life) +
@@ -405,14 +467,18 @@ intervals and an interval has no shape, so gog refuses
 instead. The [Zone chapter](marks/zone.qmd) works through both meshes, including
 why an empty cell is left unpainted.
 
-## `count`: frequency aggregation {#count-frequency-aggregation}
+## `count`: counting rows in each category {#count-frequency-aggregation}
 
 The first question to ask of a categorical column is how many rows fall in each
-category. A table with one row per country does not hold that number anywhere.
+category. `gapminder_2007` has one row for each country, 142 in all, and no
+column for how many countries each continent has, so the rows have to be
+counted.
 
 `count` counts the number of rows for each unique value of `x`, and it works
 on both categorical and continuous columns. It is the categorical counterpart to
-`bin`: `bin` groups a continuous column; `count` groups a categorical one.
+`bin`. Both count rows: `bin` first cuts a continuous column into intervals and
+counts the rows in each, and `count` counts the rows at each value, which a
+category already provides.
 
 ```{r}
 # How many countries are in each continent?
@@ -421,6 +487,10 @@ data(gapminder_2007) + bar * count + x(continent) +
 ```
 
 *"Given gapminder 2007: bars derived by count, x is continent."*
+
+As with `bin`, the sentence has no `y()`. `count` writes the number of rows in
+each category into a new column, `count`, and `y` draws that column under the
+title "Count".
 
 `count` is not the bar's own transform. Five other marks tally the same rows,
 and only the shape changes:
@@ -439,8 +509,7 @@ bars touch, because the bins are cut from one continuous axis and no value falls
 between them. Bar chart bars are drawn with a gap between them, because the
 categories are separate.
 
-Like `bin`, `count` writes its own y column and labels the axis "Count". To
-title that axis yourself, use `y_label()`.
+To give the count axis a title of your own, use `y_label()`.
 
 ### The same `count`, tallying two axes {#the-same-count-tallying-two-axes}
 
@@ -465,12 +534,15 @@ data(winds) + zone * count + x(direction) + y(season) +
 *"Given the winds: zones derived by count, x is direction, y is season."*
 
 That is the tile plot (a confusion matrix is the same sentence with different
-columns), and like the heatmap, no atom was added to the kernel.
+columns), and like the heatmap, no atom was added to the kernel. To see the
+same counts as bars in a cube, write `bar * count + x(direction) + y(season) +
+space()`. The front bars hide the ones behind them, so the tiles read better.
 
-Together, `bin` and `count` state the whole rule: `bin` cuts, `count` tallies. A
-continuous axis has to be cut into cells before there is anything to count in; a
-categorical axis is already cut, one slot for each category. So on a zone each
-is refused where the other belongs, and each refusal names the other.
+`bin` and `count` divide the work by the kind of axis. A continuous axis has to
+be cut into cells before there is anything to count in, and that is `bin`'s job.
+A categorical axis is already cut, one slot for each category, so `count` only
+counts. On a zone, each is refused where the other belongs, and each refusal
+names the other.
 
 Taking the two axes one at a time gives three plots, not two. Cut both axes and
 it is the heatmap; cut neither and it is the tile plot; cut one of two and it is
@@ -484,7 +556,9 @@ a count than as a share of the whole.
 
 `proportion` divides a measurement by its total and writes shares in [0, 1]
 that sum to 1. In statistics they are called relative frequencies. Used on its own it
-has nothing to divide yet, so it tallies the rows first exactly as `count` does:
+has nothing to divide yet, so it first counts the rows as `count` does, and then
+divides each count by the total number of rows. Africa's 52 countries become
+52 / 142, about 0.37:
 
 ```{r}
 # What share of countries belongs to each continent?
@@ -493,6 +567,9 @@ data(gapminder_2007) + bar * proportion + x(continent) +
 ```
 
 *"Given gapminder 2007: bars derived by proportion, x is continent."*
+
+The sentence has no `y()` here either. `proportion` writes the shares into a new
+column, `proportion`, and `y` draws that column under the title "Proportion".
 
 The same six marks read a share as they read a count:
 
@@ -532,12 +609,12 @@ reads a tile plot as shares (see [Zone](marks/zone.qmd)).
 
 ### The total is the whole plot, always {#the-total-is-the-whole-plot-always}
 
-Once a second column splits the bars, each segment could be a share of its own
-bar or of the whole plot.
-
-The denominator is every row the plot draws, in every context. `proportion`
-never divides by anything else. Split the bars by a second column and they still
-sum to 1 between them, so each bar reads as *this* pair's share of everything:
+Once a second column splits the bars, each bar could be a share of its own
+season or of the whole plot. Here `color(season)` gives each direction two bars,
+winter's and summer's. gog moves neither bar aside unless you write `dodge` or
+`stack`, so both are drawn in one slot, from the same baseline, one over the other.
+Each is a translucent fill under a solid outline, so the one behind still shows
+([Overlaid histograms](marks/bar.qmd#overlaid-histograms)):
 
 ```{r}
 data(winds) + bar * proportion + x(direction) + color(season) +
@@ -547,8 +624,10 @@ data(winds) + bar * proportion + x(direction) + color(season) +
 *"Given the winds: bars derived by proportion, x is direction, color by
 season."*
 
-Add up the sixteen segments there and you get 1, not 2. What you cannot get that
-way is the *conditional* reading: "of the summer winds, what share came from the
+`proportion` always divides by the number of rows in the whole plot, here all
+264 observations, never by the rows of one season. So the sixteen bars add up to
+1, not 2, and each bar is one pair of direction and season's share of all the
+winds. What you cannot get that way is the *conditional* reading: "of the summer winds, what share came from the
 west". That reading is the facet. It cuts the data into panels before any of
 this runs, so each panel normalizes inside itself:
 
@@ -559,30 +638,52 @@ data(winds) + bar * proportion + x(direction) | facet(season)
 *"Given the winds: bars derived by proportion, x is direction, split into panel
 columns by season."*
 
-Compare the two plots. In the first, summer's bars and winter's bars share one
-total. In the second, each season has its own.
+Compare the two plots. In the first, all sixteen bars share one total, the 264
+observations, and together they add up to 1. In the second, each panel divides
+by its own season's rows, 129 in winter and 135 in summer, so winter's eight
+bars add up to 1, and so do summer's.
 
 ### Normalizing something other than a tally {#normalizing-something-other-than-a-tally}
 
-Two histograms from tables of different sizes cannot be compared by their
-counts, and a continent's population means more as a share of the world's.
+A table of 1,704 rows draws taller bars than a table of 142 rows, even where the
+two are spread the same way, so their counts cannot be compared. Their shares
+can: after `proportion`, each bar is its bin's share of the table's rows, and
+every histogram's bars add up to 1. A continent's population, in the same way,
+means more as a share of the world's.
 
-Because `proportion` divides whatever measurement it finds, it composes with any
-transform that leaves one number per cell. Put it after a `bin` and the
-histogram's own counts come back as fractions, the **relative-frequency
-histogram**, on exactly the mesh a plain `bar * bin` cuts:
+Because `proportion` divides whatever measurement it finds, it works after any
+transform that leaves one number per cell. After a `bin`, each count becomes a
+share, and the plot is the **relative-frequency histogram**, cut on exactly the
+bins a plain `bar * bin` cuts. This is the first sentence in this chapter with
+two transforms. Write them in the order they are computed, `bin` first and then
+`proportion`, so the sentence reads in the order of the work. Either order draws
+the same picture ([One fixed place, and one free
+order](operators.qmd#one-fixed-place-and-one-free-order)), and [Chaining
+transforms](#chaining-transforms) explains which pairs work together.
+Below, all the gapminder years and 2007 alone are
+cut into the same 5-year bins and drawn on one scale, from 0 to 0.3. Each
+sentence names `y(proportion)` only to give it those limits; without them,
+`y()` can be left out, as in the plots above:
 
 ```{r}
-data(gm_all) + bar * bin(20) * proportion + x(life) +
-  title("Shares, not counts")
+(data(gm_all) + bar * bin(width = 5) * proportion + x(life) +
+   y(proportion, limits = c(0, 0.3)) + title("gm_all: 1,704 rows")) |
+  (data(gapminder_2007) + bar * bin(width = 5) * proportion + x(life) +
+     y(proportion, limits = c(0, 0.3)) + title("gapminder_2007: 142 rows"))
 ```
 
-*"Given all the gapminder years: bars derived by bin into 20 and proportion, x
-is life."*
+*"Given all the gapminder years: bars derived by bin at width 5 and proportion,
+x is life, y is proportion from 0 to 0.3, beside the same for gapminder 2007."*
+
+The 1,704 rows and the 142 rows are now read on one scale. In 2007 more than
+half of the countries lived past 70, while across all the years the shares
+spread from 30 to 80.
 
 Put it after a summary and each slot reads as its share of the grand total.
-`y(population)` still names the column that `sum` adds up. The axis shows
-shares, so it is titled Proportion:
+Here `y(population)` cannot be left out. `sum` is a reading transform, so it
+needs the column it adds up, and without it gog refuses the sentence. `proportion`
+then divides each continent's sum by the total. The axis shows shares, so it is
+titled Proportion:
 
 ```{r}
 data(gapminder_2007) + bar * sum * proportion + x(continent) + y(population) +
@@ -593,7 +694,7 @@ data(gapminder_2007) + bar * sum * proportion + x(continent) + y(population) +
 population."*
 
 `proportion` writes the shares to a column called `proportion`, as it does after
-`bin`. A text layer with the same two transforms can print each share on its
+`bin`. A text layer with the same two transforms can print each share above its
 bar:
 
 ```{r}
@@ -606,6 +707,9 @@ data(gapminder_2007) + bar * sum * proportion + x(continent) + y(population) +
 population, and also text derived by sum and proportion, label by proportion
 with 2 decimal places, with nudge up."*
 
+`label(proportion, decimals = 2)` prints each share to two decimal places, and
+`style(nudge = "up")` moves each label just above the top of its bar
+([Nudging the label off its point](marks/text.qmd#nudging-the-label-off-its-point)).
 Asia's bar is labeled 0.61, about three fifths of the world's population in 2007.
 Oceania's share is 0.0039, so at two decimal places its label reads 0.00.
 
@@ -627,11 +731,9 @@ written short, with nudge up."*
 
 Asia's bar reaches 0.61, and its label reads 3.81B, the population of Asia in 2007.
 
-`proportion` refuses a transform that leaves it nothing to normalize, that is,
-no total to divide by. A `density` already integrates to 1, and its cells are
-sample points rather than parts of a whole. A `smooth` gives a value *at* each
-x, so the sum of those values has no meaning. A pair transform writes a low and
-a high, which leaves two numbers per cell, and a span is not part of any total:
+`proportion` needs a total to divide by, so gog refuses it after a transform
+whose values add up to nothing that means anything: a `density`, whose curve
+already has an area of 1, a `smooth`, or a pair transform such as `range`:
 
 ```{r}
 #| error: true
@@ -648,20 +750,22 @@ A histogram's outline changes with every choice of bin, and its steps belong to
 the bins rather than to the data. A smooth curve describes the same distribution
 without the steps.
 
-`density` is the third counting transform: it estimates the same distribution
-that `bin` counts, but as a smooth curve. The curve is the probability density
-function of `x`, estimated with a Gaussian kernel and computed at 256 evenly
-spaced places. `places` changes that number ([How many
+`density` is the third counting transform. It shows the same distribution that
+`bin` counts, but it cuts nothing into bins. It puts a small bell-shaped curve, a
+Gaussian kernel, over every value and adds them up into one smooth curve, the
+estimated probability density function of `x`. The curve is computed at 256
+evenly spaced places, which are not bins: each is a point where its height is
+read. `places` changes that number ([How many
 places](#how-many-places-places)). By default the bandwidth (how wide each kernel is, and so how
 smooth the curve) is chosen automatically by Silverman's rule [@silverman1986],
 which uses the interquartile range so that a few extreme values do not widen it.
 
 Use it with some care. The curve is an estimate, harder to relate back to the
 rows than a histogram, and it assumes the values are continuous, smooth and
-unbounded [@wickham2016ggplot2]. A column with a floor, such as a count or a
-life expectancy that cannot go below zero, breaks the last assumption, so the
-curve can put some density where no value can be. When in doubt, draw the
-histogram beside it.
+unbounded [@wickham2016ggplot2]. A column with a floor breaks the assumption of
+no bounds. GDP per person cannot go below zero, but the curve goes below zero.
+[A lowest or highest possible value](#a-lowest-or-highest-possible-value) draws
+that curve and shows how to fix it. When in doubt, draw the histogram beside it.
 
 Combine it with `line` to draw a smooth density curve:
 
@@ -673,7 +777,11 @@ data(gapminder_2007) + line * density + x(life) +
 
 *"Given gapminder 2007: a line derived by density, x is life."*
 
-`density` is not the line's own transform. Five other marks estimate the same
+The sentence has no `y()`, as with the other counting transforms. `density`
+writes the height of the curve at each place into a new column, `density`, and
+`y` draws that column under the title "Density".
+
+`density` is not the line's own transform. Four other marks estimate the same
 curve, and only the shape changes:
 
 | Mark derived by `density` | Shape |
@@ -682,8 +790,24 @@ curve, and only the shape changes:
 | `step * density` | the curve as a staircase |
 | `point * density` | one dot at each point the curve was estimated |
 | `bar * density` | one thin bar at each of those points |
-| `ribbon * density` | the curve mirrored, which is the violin |
 | `line * density` | the curve as a stroke, the plot above |
+
+The four plots below draw the other four marks over the same rows:
+
+```{r}
+((data(gapminder_2007) + area * density + x(life) + title("area * density")) |
+   (data(gapminder_2007) + step * density + x(life) + title("step * density"))) /
+  ((data(gapminder_2007) + point * density + x(life) + title("point * density")) |
+     (data(gapminder_2007) + bar * density + x(life) + title("bar * density")))
+```
+
+*"Given gapminder 2007: an area derived by density, x is life, beside a step
+outline derived by density, x is life; above points derived by density, x is
+life, beside bars derived by density, x is life."*
+
+Each estimate is the same, and only the mark differs. A `ribbon` needs a category
+on the other axis as well, and then draws a violin for each category ([One
+transform, four forms](#one-transform-four-readings)).
 
 Like `bin`, `density` runs along whichever position its column is on. Write
 `y(life)` in place of `x(life)`, and the same curve is drawn on its side, with
@@ -703,11 +827,11 @@ is drawn beside a scatter of the same column, in [the marginal
 plot](composition.qmd#the-marginal-plot).
 
 Bind two positions instead of one and `density` estimates the density across
-both axes. `zone` then
-draws the estimate as cells, `path` as contour rings, and `surface` as a sheet.
-
-With one position, as with the other counting transforms, you leave out `y()`:
-the transform writes the density column and labels its axis for you.
+both axes. `zone` then draws the estimate as cells ([Cells the data
+estimated](marks/zone.qmd#cells-the-data-estimated-zone-density)),
+`path` as contour rings ([The contour](marks/path.qmd#the-contour-path-density)),
+and `surface` as a sheet ([The third geometry of one
+field](marks/surface.qmd#the-third-geometry-of-one-field)).
 
 ### Choosing the bandwidth {#choosing-the-bandwidth}
 
@@ -718,32 +842,63 @@ The automatic bandwidth is a sensible default, not a mandate, and it is the
 parameter you will change most often, as the bin count is for `bin`. It is set
 the same two ways. A positional number is an `adjust` multiplier on the
 automatic bandwidth: `density(2)` is twice as smooth, `density(0.5)` half as
-smooth and so more jagged.
+smooth and so more jagged. The four plots below draw the same curve at 0.5, 1, 2
+and 4, and `density(1)` is the automatic bandwidth itself:
 
 ```{r}
-data(gapminder_2007) + line * density(2) + x(life) +
-  x_label("Life expectancy (years)") + title("density(2): twice as smooth")
+((data(gapminder_2007) + line * density(0.5) + x(life) +
+    title("density(0.5)")) |
+   (data(gapminder_2007) + line * density(1) + x(life) +
+      title("density(1)"))) /
+  ((data(gapminder_2007) + line * density(2) + x(life) +
+      title("density(2)")) |
+     (data(gapminder_2007) + line * density(4) + x(life) +
+        title("density(4)")))
 ```
 
-*"Given gapminder 2007: a line derived by density adjusted by 2, x is life."*
+*"Given gapminder 2007: a line derived by density adjusted by 0.5, x is life,
+beside the same adjusted by 1; above the same adjusted by 2, beside the same
+adjusted by 4."*
 
-To fix the bandwidth in the data's own units instead, name it. Here
-`bandwidth = 1` sets each kernel one year wide, narrower than the default, so
-the curve keeps more of the distribution's fine structure:
+At 0.5 the curve has small bumps that are only noise. At 1 it is flat near 50
+years and has its peak near 75. At 2 the flat part fades, and at 4 the two have
+merged into one bell, which hides the second peak. That curve also runs below 0
+and past 100 years, where no life expectancy is. The four plots share one x
+axis, so every panel is as wide as the widest curve.
+
+To fix the bandwidth in the data's own units instead, name it. `bandwidth = 1`
+sets each kernel one year wide. The four plots below use 1, 2, 5 and 10 years.
+The automatic bandwidth here is about 4 years, so `bandwidth = 2` draws nearly
+the same curve as `density(0.5)` above:
 
 ```{r}
-data(gapminder_2007) + line * density(bandwidth = 1) + x(life) +
-  x_label("Life expectancy (years)") + title("bandwidth = 1 year: an absolute width")
+((data(gapminder_2007) + line * density(bandwidth = 1) + x(life) +
+    title("bandwidth = 1")) |
+   (data(gapminder_2007) + line * density(bandwidth = 2) + x(life) +
+      title("bandwidth = 2"))) /
+  ((data(gapminder_2007) + line * density(bandwidth = 5) + x(life) +
+      title("bandwidth = 5")) |
+     (data(gapminder_2007) + line * density(bandwidth = 10) + x(life) +
+        title("bandwidth = 10")))
 ```
 
-*"Given gapminder 2007: a line derived by density at bandwidth 1, x is life."*
+*"Given gapminder 2007: a line derived by density at bandwidth 1, x is life,
+beside the same at bandwidth 2; above the same at bandwidth 5, beside the same
+at bandwidth 10."*
 
-This works exactly as `bin` does. The positional number is the `adjust`
-multiplier: the common request, since you rarely know the bandwidth you want in
-advance and only need the automatic one a little smoother or rougher. An
-absolute width is the less common request, so it is said out loud,
-`density(bandwidth = 1)`. The two are mutually exclusive:
-`density(2, bandwidth = 1)` is refused rather than guessed at, and the message
+At 1 year the curve is mostly noise, with a bump for every few countries. At 2
+years it is still rough. At 5 years, close to the automatic bandwidth, the flat
+part near 50 years and the peak near 75 both show. At 10 years they have merged
+into one bell.
+
+`bin` works the same way. Its positional number is the bin count, the setting
+changed most often, and a width in the data's units is named, `bin(width = 5)`.
+For `density` the positional number is the `adjust` multiplier. It is the one
+you will use most, because you rarely know the bandwidth you want in advance and
+usually only need the automatic one a little smoother or rougher. An absolute
+width is needed less often, so it is written with its name,
+`density(bandwidth = 1)`. You cannot write both: gog refuses
+`density(2, bandwidth = 1)` rather than guess which you meant, and the message
 shows both forms.
 
 ### A lowest or highest possible value {#a-lowest-or-highest-possible-value}
@@ -764,8 +919,10 @@ Write 0 as the axis's lower limit and leave the upper one missing,
 `limits = c(0, NA)` ([`limits`](scales.qmd#limits-stating-the-range-yourself)).
 The curve then starts at 0, and the estimate is corrected there. `density`
 places a bell-shaped kernel on each row. The part of a kernel that would fall
-below zero is mirrored back above it, so near zero the curve is higher than in
-the plot above:
+below zero is mirrored back above it. The curve is not simply cut at 0. In the
+plot above, about 16% of the area under the curve lies below zero, and a cut
+would lose it. Mirrored, that part stays above zero, so the area under the curve
+is still 1, and near zero the curve is higher than in the plot above:
 
 ```{r}
 data(gapminder_2007) + line * density + x(gdp, limits = c(0, NA)) +
@@ -779,35 +936,40 @@ countries lie within one bandwidth of zero, about 4,100 dollars, so their
 mirrored parts add the most height there.
 
 An upper limit works the same way: `limits = c(NA, 1)` on a column of shares
-stops the curve at 1. Only a limit you write does this. When two composed plots
-share an axis, the range gog chooses for it does not
-([The marginal plot](composition.qmd#the-marginal-plot)).
+stops the curve at 1. Only a limit you write folds the curve. When a density
+shares an axis with another plot, as in [the marginal
+plot](composition.qmd#the-marginal-plot), gog sets that axis from the smallest to
+the largest value in the table, and the curve is cut at those ends rather than
+folded.
 
-### One transform, four readings {#one-transform-four-readings}
+### One transform, four forms {#one-transform-four-readings}
 
-Once you have a curve for one column, you will want the same estimate over two
-columns, or one curve per category, side by side. Each of those is still
-`density`.
+Once you have a curve for one column, you may want two more things. One is the
+same estimate over two continuous columns at once, which draws a field. The other is one
+curve for each category, each in the category's own slot, which draws a violin.
+Both are still `density`.
 
 `density` estimates a distribution, and how it is *drawn* depends on what you
-bind and on the mark. There are four readings, and they are one transform
-rather than four transforms sharing a name.
+bind and on the mark. There are four forms, and they are one transform rather
+than four transforms sharing a name:
 
-Bind one continuous column and it is a **curve** over that column, with its
-height on the other axis, which is everything above. Bind two continuous columns
-to a mark with no measure axis and it is a **field** over the plane:
-[`zone * density`](marks/zone.qmd) paints it cell by cell, and
-[`surface * density`](marks/surface.qmd) raises it into the cube. Cut that field
-into steps of equal density and it becomes a set of **levels**:
-[`path * density`](marks/path.qmd) traces their edges as contour lines, and
-`zone * density(levels = 8)` fills the bands between them. Bind a **category and
-a continuous column** and both axes are taken, so the estimate is drawn across
-the category's slot, one distribution per group, which is [the
-violin](marks/ribbon.qmd#the-violin-a-distribution-per-category):
+| What you bind | Form | Drawn by |
+|---|---|---|
+| one continuous column | a **curve**, its height on the other axis | `line`, `area`, `step`, `point` and `bar`, all drawn [above](#density-kernel-density-estimate) |
+| two continuous columns, one on `x` and one on `y` | a **field** over the plane | `zone` as [color](marks/zone.qmd#cells-the-data-estimated-zone-density), `surface` as [height in the cube](marks/surface.qmd#the-third-geometry-of-one-field) |
+| the same two continuous columns, with the field cut into steps of equal density | a set of **levels** | `path` as [contour lines](marks/path.qmd#the-contour-path-density), `zone * density(levels = 8)` as [bands](marks/zone.qmd#bands-the-data-cut-zone-densitylevels) |
+| a category and a continuous column | one distribution in each category's **slot** | `ribbon` as a [violin](marks/ribbon.qmd#the-violin-a-distribution-per-category) and `area` as a ridgeline, both drawn below |
+
+A `line`, `area`, `bar` or `point` cannot draw a field, because each draws the
+density on `y`, and `y` is already taken. A field needs a mark that shows the
+density another way: as the color of a `zone`, as the height of a `surface` on
+`z`, or as the contour lines of a `path`. With a category and a continuous
+column, both axes are taken too, so the estimate is drawn across each category's
+slot, one distribution per group. That is the violin:
 
 ```{r}
 data(gapminder_2007) + ribbon * density + x(continent) + y(life) +
-  y_label("Life expectancy") + title("ribbon * density: the slot reading")
+  y_label("Life expectancy") + title("ribbon * density: one violin per continent")
 ```
 
 *"Given gapminder 2007: ribbons derived by density, x is continent, y is life."*
@@ -820,8 +982,23 @@ shapes would differ partly because of that. With one bandwidth, a difference in
 shape comes from the data and not from the smoothing. The same sharing applies
 whenever one layer draws several estimates: curves split by `color`, the panels
 of a [facet](faceting.qmd) whose axes are shared, and the frames of an animation
-made with [`play`](play.qmd). `adjust` multiplies the shared bandwidth, and a
-stated `bandwidth` replaces it.
+made with [`play`](play.qmd). Write `adjust` to multiply the shared bandwidth,
+or `bandwidth` to replace it, but not both.
+
+Exchange the two columns and draw the estimate with `area`, and each continent's
+curve rises from its own row on `y`. That is the **ridgeline**:
+
+```{r}
+data(gapminder_2007) + area * density + x(life) + y(continent) +
+  color(continent, legend = FALSE) +
+  x_label("Life expectancy") + title("area * density: the ridgeline")
+```
+
+*"Given gapminder 2007: areas derived by density, x is life, y is continent,
+color by continent, without a legend."*
+
+Africa's curve spreads wide and low, from about 40 years to past 70, and
+Europe's is high and narrow, near 80.
 
 Split the curve by `color`, and each continent gets its own curve, smoothed by
 the same shared bandwidth:
@@ -840,15 +1017,97 @@ so its curve is the tallest. With its own, much smaller bandwidth, it would be
 nearly three times as tall, and the other four curves would be pressed down
 against the axis.
 
-Some of `density`'s parameters belong to one reading only, and gog refuses a
-parameter in a reading where it has no meaning, rather than ignoring it.
-`bandwidth` is a length in one column's units, so it means nothing to a field,
-whose two axes measure different quantities. `levels` counts lines of equal
-density, and a curve has none to count. The slot reading has two parameters of
-its own. `compare` says what a violin's width *means* from one slot to the next.
-`reach` says how far the shape extends, measured in slots, and past half a slot
-the shapes reach into their neighbors: the ridgeline. Neither means anything to
-a plot with no slots:
+### Which parameters each form takes {#which-parameters-each-form-takes}
+
+`adjust` and `places` work in every form. The other four parameters belong to
+some forms only, and gog refuses a parameter in a form where it has no meaning,
+rather than ignoring it:
+
+| Parameter | What it sets | Default | Forms that take it |
+|---|---|---|---|
+| `adjust` | a multiplier on the automatic bandwidth | 1 | all four |
+| `places` | how many places the estimate is computed at | depends on the form | all four |
+| `bandwidth` | the bandwidth in the column's own units | automatic | curve, slot |
+| `levels` | how many steps the field is cut into | 6 | levels |
+| `compare` | what a violin's width means | `"count"` | slot |
+| `reach` | how far each shape reaches from its slot's line, in slots | 0.4 | slot |
+
+[Choosing the bandwidth](#choosing-the-bandwidth) draws `adjust` and
+`bandwidth`, and [How many places](#how-many-places-places), next, draws
+`places`.
+
+`bandwidth` is a length in one column's units. A field spreads over two columns
+that measure different quantities, here dollars and years, so one number cannot
+be a width on both axes. gog refuses it and points to `adjust`, which scales the
+automatic bandwidth on each axis by the same factor:
+
+```{r}
+#| error: true
+data(gapminder_2007) + zone * density(bandwidth = 2) + x(gdp, scale = "log") +
+  y(life)
+```
+
+`levels` sets how many steps the field is cut into, 6 by default. A curve is one
+line, so it has no steps to count. Below, the same field is cut into 3 steps and
+into 10:
+
+```{r}
+(data(gapminder_2007) + zone * density(levels = 3) + x(gdp, scale = "log") +
+   y(life) + title("levels = 3")) |
+  (data(gapminder_2007) + zone * density(levels = 10) + x(gdp, scale = "log") +
+     y(life) + title("levels = 10"))
+```
+
+*"Given gapminder 2007: zones derived by density at 3 levels, x is gdp on a log
+scale, y is life, beside the same at 10 levels."*
+
+With 3 steps, the plot shows one region where countries are most common: rich
+countries that live past 70. With 10, a second, smaller peak shows near 1,000
+dollars and 55 years. The zone chapter draws the same steps on the iris flowers
+([Bands the data cut](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)).
+
+The slot form has two parameters of its own. `compare` says what a violin's
+width means from one slot to the next. With `"count"`, the default, each
+violin's area grows with its group's number of rows. With `"shape"`, every
+violin has the same area, so only the shapes are compared:
+
+```{r}
+(data(gapminder_2007) + ribbon * density + x(continent) + y(life) +
+   title('compare = "count", the default')) |
+  (data(gapminder_2007) + ribbon * density(compare = "shape") + x(continent) +
+     y(life) + title('compare = "shape"'))
+```
+
+*"Given gapminder 2007: ribbons derived by density, x is continent, y is life,
+beside the same compared by shape."*
+
+With `"count"`, Africa's violin covers the largest area, for its 52 countries,
+and Oceania's the smallest, for its 2. With `"shape"`, every violin covers the
+same area, so Oceania's, whose two countries are one year apart, is the widest.
+[What the width
+means](marks/ribbon.qmd#what-the-width-means) explains both.
+
+`reach` says how far each shape reaches from its slot's line, measured in
+slots. A slot is the stretch of the axis that belongs to one category, here one
+continent, and its line is the one the ridge rises from. A reach of 1 is the
+distance from one continent's line to the next. The ridgeline above uses the default, 0.4, so each ridge stays inside its
+own slot. Past 0.5, the shapes reach into their neighbors' slots, which is how a
+ridgeline is usually drawn:
+
+```{r}
+data(gapminder_2007) + area * density(reach = 1.5) + x(life) + y(continent) +
+  x_label("Life expectancy") + title("reach = 1.5")
+```
+
+*"Given gapminder 2007: areas derived by density reaching 1.5 slots, x is life,
+y is continent."*
+
+Each ridge now reaches one and a half slots at its highest, and Europe's peak
+rises into Asia's row. [Letting the ridges
+overlap](marks/ribbon.qmd#letting-the-ridges-overlap) explains how the axis
+grows to hold them.
+
+`compare` and `reach` mean nothing to a plot with no slots:
 
 ```{r}
 #| error: true
@@ -882,7 +1141,7 @@ The left curve has eight places, so it is seven straight pieces. The right one
 has the default, 256 places, and its 24 points lie on it. Fewer places give the
 same estimate, computed at fewer points along the axis.
 
-Every reading takes `places`, as every reading takes `adjust`, and each one has
+Every form takes `places`, as every form takes `adjust`, and each one has
 its own default. The fitted lines of [`smooth`](#smooth-loess-trend-line) and
 [`straight`](#straight-the-least-squares-line) take it too:
 
@@ -896,7 +1155,7 @@ its own default. The fitted lines of [`smooth`](#smooth-loess-trend-line) and
 
 A violin is drawn across one slot rather than the whole panel, so it needs
 fewer places than a curve. gog refuses fewer than 2 places, or more than the
-table's last column allows. The refusal names the reading's default.
+table's last column allows. The refusal names the form's default.
 
 On a field, the work grows with the square of `places`, because the field is
 computed on a grid. `places = 128` computes 128 × 128 = 16,384 points of the
@@ -906,276 +1165,48 @@ way. For the heatmap of the iris flowers in
 [the zone chapter](marks/zone.qmd#cells-the-data-estimated-zone-density), the
 plot is about 0.5 MB at the default, 2.2 MB at 128 places and 8.9 MB at 256. The
 same field as a `surface` is about three times as large: 1.6, 6.4 and 26 MB. A
-page with a few plots of that size is slow to open and to scroll. The levels
-reading stays small at any count, because more places only smooth its rings:
-`path * density` and `zone * density(levels = 8)` stay at about 60 KB or less,
-even at 256.
+page with a few plots of that size is slow to open and to scroll. Levels stay
+small. A `path * density` draws one ring for each level, and a
+`zone * density(levels = 8)` one band, so more places add no shapes, only more
+points along each outline, which makes it smoother. Both stay at about 60 KB or
+less, even at 256.
 So raise `places` on a field only when its cells are too coarse to read, and
 lower it when the file is too large.
 
-## What `bin`, `density` and `smooth` refuse {#what-bin-density-and-smooth-refuse}
+## What `bin` and `density` refuse {#what-bin-density-and-smooth-refuse}
 
-A histogram of `continent` is an easy thing to ask for, and gog refuses it.
-`smooth`, which fits a trend line, has [its own
-section](#smooth-loess-trend-line) later in this chapter; it is included here
-because it is refused for the same reason as `bin` and `density`. The refusal is
-easier to act on once you know what these three transforms share.
-
-[One variable, or two?](#one-variable-or-two) sorted the transforms by how many
-columns they read. A second property divides them a different way: these three
-all describe how values are spread *along* an axis, so the axis they read has to
-carry a number. A category is one slot rather than a stretch of line, so there
-is nothing to cut into intervals, nothing for a curve to spread over, and
-nothing to fit through.
+`bin` and `density` describe how the values of one column are spread along an
+axis, so the axis they read must carry numbers. A category is one slot rather
+than a stretch of line, so there is nothing to cut into intervals and nothing
+for a curve to spread over. gog refuses both on a categorical column, and each
+refusal names the transform that asks the same question of categories.
 
 The violin above looks like an exception, but it is not one. There the category
 is not the axis being estimated along: `y(life)` is, and the category only says
 *which rows* each estimate is made from. Take the number away and there is
-nothing left to spread over, so the refusal returns. That is why the first two
-examples below bind a category and nothing else.
+nothing left to spread over, so the refusal returns. That is why the examples
+below bind a category and nothing else.
 
-Each refusal names the atom that asks the same question of categories:
-`bar * count`, `bar * proportion` or `bar * mean`. Binning one is really
-counting it:
+Binning a category is really counting it, so the message names `bar * count`:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + bar * bin + x(continent)
 ```
 
-A density over categories is really a share of the total:
+A density over categories is really a share of the total, so the message names
+`bar * proportion`:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + bar * density + x(continent)
 ```
 
-And a curve fitted across categories is really a summary within each one:
-
-```{r}
-#| error: true
-data(gapminder_2007) + point * smooth + x(continent) + y(life)
-```
-
 Which axis must be continuous is taken from the bindings rather than fixed to
 `x`. The [horizontal histogram](marks/bar.qmd) is `bar * bin + y(life)`: it
-cuts `y`, because `y` is the axis it was given, and the count it writes goes on `x`.
-`smooth` is the strict one of the three, since it fits `y` against `x` and so
-needs a continuous column on both.
-
-### A fit needs rows to fit through {#a-fit-needs-rows-to-fit-through}
-
-It is easy to ask for a trend through very few rows: a table filtered to its
-latest years, or a group with two members.
-
-Having numbers is not the same as having enough of them. `smooth` fits a curve,
-and two points are a straight line while one is a point, so it asks for at least
-three. When there are fewer, the message suggests drawing the rows with `point`
-and no transform. The `two_readings` table holds France's rows for 2002 and
-2007, the last two years of the gapminder data:
-
-```{r}
-#| echo: false
-peek(two_readings)
-```
-
-```{r}
-#| error: true
-data(two_readings) + line * smooth + x(year) + y(life)
-```
-
-The count that matters is the count *inside each group*, not in the table. A
-statistic runs within every group you split by, and faceting splits the rows
-before any of that. So a table with plenty of rows can still be asked for a fit
-through two. The `recent` table holds every country's rows for 2002 and 2007:
-
-```{r}
-#| echo: false
-peek(recent)
-```
-
-```{r}
-#| error: true
-data(recent) + line * smooth + x(year) + y(life) + group(country) |
-  facet(continent)
-```
-
-There are 284 rows there and gog still refuses, because each country in each
-panel is its own fit and each has only two rows. The message names both splits,
-so you know which one to remove. Drop `group(country)` and each panel fits one
-curve through a continent's rows, and every continent has more than the three
-rows a fit needs.
-
-The refusal matters because of what the plot would show without it. Below three
-rows the curve cannot be computed, so what would be drawn is the rows
-themselves, connected in order. A two-point group would draw a straight segment
-beside a hundred-point curve, with nothing to say that one is a fit and the
-other is the data. An unfinished plot that looks finished is worse than a
-refusal.
-
-## Chaining transforms {#chaining-transforms}
-
-Some questions need two transforms. To show life expectancy across income bands,
-cut income into bands and take a mean of life inside each one.
-
-Two transforms on one mark have to divide the work, and there are only four jobs
-to divide. A transform can say *where the cells are*, it can say *what is in
-them*, it can say *what scale the answer is read on*, and it can say *where the
-marks are drawn*. `bounds` names where each band starts and ends. `count`
-tallies into the cells your categories already own, and says nothing about where
-those cells are. `mean` and its five siblings reduce a column you name, and say
-nothing about where the cells are either. `proportion` does the third job and
-only the third: it divides by a total, which is why it can come after almost
-anything. `dodge`, `stack` and `jitter` do the fourth, moving marks that would
-otherwise land on top of one another. `repel` also moves marks, but only labels,
-and only after the four jobs are done, so it never contradicts another
-transform. Several of these transforms, `mean`, `bounds` and the four that move
-marks among them, have their own sections later in this chapter. Here they
-appear only as examples of how two transforms combine.
-
-Two transforms compose when they do different jobs, and contradict when they do
-the same one. A cell holds one extent, one measurement, one scale and one
-place for its marks. A second transform doing a job the first already did therefore
-leaves no reading that keeps both. gog refuses, rather than drawing one and
-quietly discarding the other. [Combinations](combinations.qmd) has the
-whole grid, generated from the same rule.
-
-Because each job is filled once, the order you write them in does not change the
-picture. Still, write them in the order they are computed, so the sentence reads
-in the same order as the work.
-
-`bin` does two of the four jobs, and it is the only transform that can drop one
-of them. Cutting an axis is what makes it a `bin`; the tally it hands back is a
-by-product of the cut. So when you compose it with another statistic, `bin`
-keeps the cut and the other statistic keeps the measurement. The plot uses the
-`gm_all` table, shown in
-[The same `bin`, cutting two axes](#the-same-bin-cutting-two-axes):
-
-```{r}
-data(gm_all) + bar * bin(20) * mean + x(gdp, scale = "log") + y(life) +
-  title("Mean life expectancy by income band")
-```
-
-*"Given all the gapminder years: bars derived by bin into 20 and mean, x is gdp
-on a log scale, y is life."*
-
-Read the sentence as three separate claims. `bin(20)` cuts income into twenty
-bands. `mean` reduces `life` within each one. `bar` draws the result as a length
-from zero. The bars touch because the bands tile the axis, exactly as a
-histogram's do, and the y axis is now labeled for the column that was actually
-reduced.
-
-Any mark that accepts both transforms accepts the pair. Here the same cut is
-drawn as points, with `median` in place of `mean`:
-
-```{r}
-data(gm_all) + point * bin(20) * median + x(gdp, scale = "log") + y(life) +
-  title("Median life expectancy by income band")
-```
-
-*"Given all the gapminder years: points derived by bin into 20 and median, x is
-gdp on a log scale, y is life."*
-
-### What cannot be chained, and why {#what-cannot-be-chained-and-why}
-
-Having seen `bin * mean` work, you will want to know which other pairs do.
-
-The other two counting transforms cannot drop their measurement, because
-measuring is all they do. Take it away from `count` and nothing is left of it:
-
-```{r}
-#| error: true
-data(gm_all) + bar * count * mean + x(continent) + y(life)
-```
-
-`density` fails a different test. Its cells are the points where the estimate
-was sampled, and the estimate exists *between* your observations rather than
-inside cells that hold rows, so there is nothing inside one for a statistic to
-reduce:
-
-```{r}
-#| error: true
-data(gm_all) + bar * density * mean + x(gdp) + y(life)
-```
-
-`smooth` is refused against all three, including `bin`, for a reason none of
-them share. It fits a curve through the rows and already averages locally while
-it fits, so cutting them into cells first asks the same question a second time:
-
-```{r}
-#| error: true
-data(gm_all) + bar * bin * smooth + x(gdp) + y(life)
-```
-
-And two transforms that each write their own measurement are the same
-contradiction. `bin` gives up its measurement only to a transform that reduces a
-column you named, and `count` reads none, so a cell would be measured twice:
-
-```{r}
-#| error: true
-data(gm_all) + bar * bin * count + x(life)
-```
-
-Each refusal names both transforms you could drop. Each also names a third
-option, `bar * bin * mean`, because `bin` is the one transform that cuts without
-keeping its measurement.
-
-The same rule applies to transforms that write a low and a high, and to the
-transforms that move marks. Two transforms that both write a low and a high
-measure the cell twice. So `range` and `confidence` cannot be used together. A
-minimum and a maximum are not a 95% confidence interval, and one of the two
-would have to be discarded:
-
-```{r}
-#| error: true
-data(gm_all) + interval * range * confidence + x(continent) + y(life)
-```
-
-The message offers either one alone, or both as two layers:
-`interval * range + interval * confidence`.
-
-The same is true when one transform writes a single value and the other writes
-two:
-
-```{r}
-#| error: true
-data(gm_all) + line * sum * range + x(year) + y(population)
-```
-
-Two transforms that move marks are the same contradiction on the fourth job. A
-bar cannot be set beside its neighbor and piled on top of it at once, because a
-bar can be in only one place:
-
-```{r}
-#| error: true
-data(gm_all) + bar * count * dodge * stack + x(continent) + color(continent)
-```
-
-The message offers either one alone, or `bar * dodge` and `bar * stack` as two
-plots side by side.
-
-A transform can also be unnecessary rather than contradictory, and that is a
-different answer. `proportion` divides a tally by its total, so it
-already counts the rows, which leaves `count` beside it with nothing to add. The
-plot is still exactly the plot you asked for, so gog draws it:
-
-```{r}
-#| message: true
-data(gm_all) + bar * count * proportion + x(continent) +
-  title("Share of countries by continent")
-```
-
-*"Given all the gapminder years: bars derived by count and proportion, x is
-continent."*
-
-The note printed with the plot names the shorter sentence, `bar * proportion`,
-that draws the same picture.
-
-That is the difference between the two answers. When the two transforms cannot
-both be used, gog refuses rather than discard one. When both can stay and
-one of them simply changes nothing, it draws and says so. Neither answer is
-silence, which is the rule underneath both: a word you wrote is never read and
-then ignored.
+cuts `y`, because `y` is the axis it was given, and the count it writes goes on
+`x`. `smooth` is refused on a category for the same reason, as the next section
+shows ([A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes)).
 
 ## `smooth`: LOESS trend line {#smooth-loess-trend-line}
 
@@ -1216,14 +1247,14 @@ and only the shape changes:
 | `step * smooth` | the curve as a staircase |
 | `line * smooth` | the fitted curve above |
 
-**Span** is fixed at 0.75: each local regression uses the nearest 75% of the
-data. A larger span would give a smoother curve, but `smooth` has no argument
-for the span, so it cannot be changed. Its one argument is `places`, how many
-places the curve is computed at ([How many places](#how-many-places-places)). `smooth` needs continuous columns on `x` and
-`y`, and at least three rows in each group. Both refusals are earlier in this
-chapter, under [What `bin`, `density` and `smooth`
-refuse](#what-bin-density-and-smooth-refuse). It writes its fitted values under
-the same `x` and `y` names, so the axes keep their labels.
+`smooth` takes two settings, both by name: `span`, how closely the curve
+follows the rows ([Choosing the span](#choosing-the-span)), and `places`, how
+many places the curve is computed at ([How many places](#how-many-places-places)).
+It needs continuous columns on `x` and `y`, and at least three rows in each
+group. [A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes) and
+[A fit needs rows to fit through](#a-fit-needs-rows-to-fit-through), below, show
+both refusals. It writes its fitted values under the same `x` and `y` names, so
+the axes keep their labels.
 
 ggplot2's `geom_smooth()` uses the same span, 0.75, but differs in two ways.
 First, its default fit is a local quadratic: a small parabola around each x
@@ -1233,10 +1264,102 @@ any group has 1,000 rows or more, `geom_smooth()` fits a generalized additive
 model instead of LOESS. In that case, the two curves come from different
 methods, and the difference can be larger.
 
+### Choosing the span: `smooth(span = )` {#choosing-the-span}
+
+Each local regression reads only the rows nearest to it. The **span** is the
+share of the rows it reads: 0.75 by default, the nearest three quarters, as in
+R's `loess()` and ggplot2's `geom_smooth()`. `smooth(span = )` changes it to any
+number above 0 and at most 1. A smaller span follows the rows more closely, and
+a larger one draws a smoother curve. The four plots below fit the same countries
+at four spans:
+
+```{r}
+((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+    line * smooth(span = 0.25) + title("span = 0.25")) |
+   (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      line * smooth(span = 0.5) + title("span = 0.5"))) /
+  ((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      line * smooth(span = 0.75) + title("span = 0.75")) |
+     (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+        line * smooth(span = 1) + title("span = 1")))
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+a line derived by smooth at span 0.25, beside the same at span 0.5; above the
+same at span 0.75, beside the same at span 1."*
+
+At 0.25 the curve bends with small groups of countries, and dips near 12,000
+dollars, where a few countries have short lives. At 1 every local fit reads all
+the rows, so the curve misses the steep rise among the poorest countries and
+starts near 58 years, where few countries are. The default, 0.75, lies between
+the two. As with a bandwidth, the default is a sensible start, and it is worth
+trying a few spans on your own data.
+
+Each local fit needs at least three rows of its group, so a span too small for
+the data is refused, and the message names the smallest span that works.
+`smooth_band` takes the same `span`. Give a band the span of its line, as in
+`ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`, so that its
+center is that line.
+
+### A fit needs numbers on both axes {#a-fit-needs-numbers-on-both-axes}
+
+`smooth` fits `y` against `x`, so it needs a continuous column on both. On a
+category it is refused for the same reason as `bin` and `density` ([What `bin`
+and `density` refuse](#what-bin-density-and-smooth-refuse)): a category has no
+number line for a curve to run along. A curve fitted across categories is really
+a summary within each one, so the message names `bar * mean` and
+`point * mean`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * smooth + x(continent) + y(life)
+```
+
+### A fit needs rows to fit through {#a-fit-needs-rows-to-fit-through}
+
+`smooth` also needs enough rows. It fits a curve, and two points make a
+straight line while one is only a point, so it needs at least three rows in each
+group. A table filtered to its last few years can have fewer. When it does, the
+message suggests drawing the rows with `point` and no transform. The `two_readings` table holds France's rows for 2002 and
+2007, the last two years of the gapminder data:
+
+```{r}
+#| echo: false
+peek(two_readings)
+```
+
+```{r}
+#| error: true
+data(two_readings) + line * smooth + x(year) + y(life)
+```
+
+The count that matters is the count *inside each group*, not in the table. A
+statistic runs within every group you split by, and faceting splits the rows
+before any of that. So a table with plenty of rows can still be asked for a fit
+through two. The `recent` table holds every country's rows for 2002 and 2007:
+
+```{r}
+#| echo: false
+peek(recent)
+```
+
+```{r}
+#| error: true
+data(recent) + line * smooth + x(year) + y(life) + group(country) |
+  facet(continent)
+```
+
+There are 284 rows there and gog still refuses, because each country in each
+panel is its own fit and each has only two rows. The message names both splits,
+so you know which one to remove. Drop `group(country)` and each panel fits one
+curve through a continent's rows, and every continent has more than the three
+rows a fit needs.
+
 ### `smooth_band`: the band around the curve {#smooth_band-the-band-around-the-curve}
 
 A curve through the points says where the trend lies. A band around it says how
-precisely the trend is known. `confidence` adds a low and a high around a mean;
+precisely the trend is known. [`confidence`](#confidence-the-interval-of-the-mean),
+later in this chapter, adds a low and a high around a mean;
 `smooth_band` adds them around `smooth`'s curve. At the 100 places `smooth`
 uses, `smooth_band` writes the curve's confidence band as a low and a high, with
 the fitted value as the center. A [`ribbon`](marks/ribbon.qmd) fills the band,
@@ -1273,9 +1396,7 @@ answer: one straight line, and how steeply it rises. `straight` fits the
 least-squares line: the straight line that makes the sum of the squared vertical
 distances from the points as small as possible. It is the simple linear
 regression line, the one R's `lm(y ~ x)` fits. gog computes the line itself, so
-it is the same in all four languages. By default it draws the line at the same
-100 places as `smooth`, which the band below needs, because the band's edges
-curve.
+it is the same in all four languages.
 
 Life expectancy does not rise along a straight line with GDP. It rises quickly
 among the poorest countries and slowly among the richest. Here `smooth`, in red,
@@ -1335,8 +1456,8 @@ so its line passes through both of them.
 
 `straight` needs continuous columns on `x` and `y`, as `smooth` does. In each
 group it needs at least two rows, with two different values of `x`. The
-refusals for a category on either axis are the ones under [What `bin`,
-`density` and `smooth` refuse](#what-bin-density-and-smooth-refuse). It writes
+refusals for a category on either axis are the ones `smooth` has ([A fit needs
+numbers on both axes](#a-fit-needs-numbers-on-both-axes)). It writes
 its fitted values under the same `x` and `y` names, so the axes keep their
 labels.
 
@@ -1402,19 +1523,21 @@ country, so each continent holds many rows. `bar` alone then draws one bar per
 row, and the bars for one continent are drawn over each other in one slot.
 
 The aggregation family groups rows by x and reduces y to a single value
-per group. All six follow exactly the same grammar:
+per group. All six follow the same grammar, and differ only in what they
+compute:
 
-```
-bar * sum + x(continent) + y(population)
-bar * mean + x(continent) + y(population)
-bar * median + x(continent) + y(population)
-bar * max + x(continent) + y(population)
-bar * min + x(continent) + y(population)
-bar * quantile(0.9) + x(continent) + y(population)
-```
+| Transform | What it computes per group |
+|-----------|---------------------------|
+| `sum`     | total of y values          |
+| `mean`    | arithmetic average of y    |
+| `median`  | middle value of y          |
+| `max`     | largest y value            |
+| `min`     | smallest y value           |
+| `quantile(p)` | the y at probability p |
 
-Here are all six from the same column, in the same continent order, so you can
-see that each one answers a different question about it.
+Below, all six are drawn from the same column, `population`, with the continents
+in the same order, so you can see that each one answers a different question
+about it. Each sentence is the one before it with the transform changed.
 
 **`sum`**, total y per group, the most common aggregation for counts and
 amounts:
@@ -1521,15 +1644,6 @@ categorical x, groups keep the column's declared order if it has one, and
 otherwise the order in which they first appear, unless you set one with `order`.
 For a continuous x, groups are sorted ascending.
 
-| Transform | What it computes per group |
-|-----------|---------------------------|
-| `sum`     | total of y values          |
-| `mean`    | arithmetic average of y    |
-| `median`  | middle value of y          |
-| `max`     | largest y value            |
-| `min`     | smallest y value           |
-| `quantile(p)` | the y at probability p |
-
 ### The same six, grouping by a pair {#the-same-six-grouping-by-a-pair}
 
 Mean wind speed by direction is one bar chart. Mean wind speed by direction
@@ -1577,10 +1691,12 @@ along the same one, so they group and reduce alike. Only the shape drawn on each
 (x, y) cell differs: an upright bar, or a flat plateau.
 
 What separates these six from `count`, `bin` and `density` is not the number of
-axes, since all nine can group by one axis or two. It is whether a column was
-named for them. Those three supply their own measurement. They need no column
-named, and they write the answer into a new column. These six are given a column
-instead, so the sentence has to say which one, and the answer replaces it.
+axes, since all nine can group by one axis or two. It is the difference between
+the counting and the reading families ([One variable, or
+two?](#one-variable-or-two)). The three counting transforms supply their own
+measurement, so they need no column named, and they write the answer into a new
+column. These six read a column you name, so the sentence has to say which one,
+and the answer replaces it.
 `proportion` after another transform belongs to neither group: it divides the
 measurement that transform wrote. On its own it counts the rows first, as
 `count` does.
@@ -1617,8 +1733,8 @@ data(gm_all) + x(year) + y(life) +
 quantile at 0.9, colored steelblue, and also a line derived by median, colored
 gray, and also a line derived by quantile at 0.1, colored tomato."*
 
-The three lines are three sentences over one table, and they say different
-things about the same 142 countries. The middle rose steadily. The top rose more
+The three lines are three layers of one sentence, over one table, and they say
+different things about the same 142 countries. The middle rose steadily. The top rose more
 slowly, because it was already high. The bottom rose and then declined for a
 decade, which neither of the others shows.
 
@@ -1691,13 +1807,10 @@ two columns.
 
 `range` reads a `y` and groups by `x` exactly like the aggregation family: it
 needs a `y()` and works the same whether x is continuous or categorical. What
-differs is the *output*: two rows per group instead of one. This low/high-rows
-shape is reused elsewhere. The [`box`](marks/box.qmd) mark encodes its own
-summary the same way, with the two whisker ends as the pair of rows
-and the quartiles alongside. The [`ribbon`](marks/ribbon.qmd) mark fills between
-the same pair as a continuous band. See [Interval](marks/interval.qmd) for the
-whisker, and for why its extents come from a transform rather than from two
-extra channels the kernel would never otherwise have.
+differs is the *output*: a low and a high for each group instead of one value.
+Other marks use the same pair. A [`box`](marks/box.qmd) draws its whiskers from
+such a pair, and a [`ribbon`](marks/ribbon.qmd) fills between it as a continuous
+band. [Interval](marks/interval.qmd) explains the whisker.
 
 ### A band between two quantiles {#a-band-between-two-quantiles}
 
@@ -1802,8 +1915,25 @@ and says which sentence each one supports.
 `range(0.25, 0.75)` answers a third version of the question. It reads the
 sorted values, so it reports where the middle half of the values actually lie.
 `deviation` starts from the mean instead, and reports a distance out from it. On
-a skewed group they disagree, and the disagreement is informative rather than a
-defect.
+a skewed column they disagree. GDP per person is skewed: most countries are
+poor, and a few are very rich. The table is `gapminder_2007`, shown in [One
+variable, or two?](#one-variable-or-two):
+
+```{r}
+(data(gapminder_2007) + interval * range(0.25, 0.75) + x(continent) + y(gdp) +
+   title("range(0.25, 0.75)")) |
+  (data(gapminder_2007) + interval * deviation + x(continent) + y(gdp) +
+     title("deviation"))
+```
+
+*"Given gapminder 2007: intervals derived by range from 0.25 to 0.75, x is
+continent, y is gdp, beside intervals derived by deviation, x is continent, y is
+gdp."*
+
+The middle half of Africa's countries lies between about 900 and 4,000 dollars.
+One standard deviation below Africa's mean is about −500 dollars, and below
+Asia's about −1,700, although no country's GDP is negative. On a skewed column,
+`range` with two quantiles describes the middle of each group better.
 
 ## `bounds`: a *pre-computed* low/high pair {#bounds-a-pre-computed-lowhigh-pair}
 
@@ -1831,9 +1961,8 @@ data(score_band) + ribbon * bounds(lower, upper) + x(score) +
 It differs from every transform above in two ways that both follow from
 *reshaping, not computing*. Its arguments are *column names*, not a number: it
 has to be told which columns hold the bounds. And it needs no `y()`, because the
-two columns already hold the low and the high, so (like `count`, which writes
-its own y column) the mark takes its low and high from `bounds` and the y axis
-fits them. `bounds` shows where gog stops computing. gog offers a small,
+two columns already hold the low and the high. The mark takes its low and high
+from them, and the y axis fits them. `bounds` shows where gog stops computing. gog offers a small,
 deliberate set of statistics; everything else you compute yourself, and `bounds`
 draws a band you already have.
 
@@ -1860,17 +1989,15 @@ such as `mean` for one value per group.
 
 ## `partition`: a whole among nested parts {#partition-a-whole-among-nested-parts}
 
-Nearly every transform so far reads a column and writes a summary of it.
-`bounds` alone computes nothing: it passes on the two columns you already had. `partition` reads a
-**hierarchy**: two or three columns that trace the path down to each row. It
-writes the region each node of that hierarchy occupies, four edges and a center,
-which is exactly what [`bin`](#bin-histogram) writes for a cell. That
-is what makes it a transform rather than a coordinate space, and it is why
-[`zone`](marks/zone.qmd) needs nothing new to draw the result.
+`partition` reads a **hierarchy**: two or three columns that trace the path down
+to each row, such as a city and then a way of getting to work. It gives every
+node of that hierarchy a rectangle, sized by its share of the whole, and a
+[`zone`](marks/zone.qmd) draws the rectangles.
 
 The hierarchy's levels can run two ways, and the difference is one parameter.
 **Nested** is the default: every level divides the same axis, and the other axis
-adds one band per level. On a flat plot that reading is the icicle. In
+adds one band per level. On a flat plot, nested levels draw the
+[icicle](marks/zone.qmd#transforms-it-takes). In
 [`polar()`](polar.qmd) each band becomes a ring, which is the sunburst, and that
 chapter works it through in full.
 
@@ -2044,15 +2171,16 @@ Three marks read a flow, and a full diagram layers all three:
 
 The `ribbon` layer draws the bands, one per path, as thick as the path's total
 at both ends. The `zone` layer draws each stage's slots, stacked with no
-padding, so the measure axis is drawn with its usual ticks and reads true
-counts. A `text` layer names the slots. With `shared = TRUE`, two columns such
-as `exporter` and `importer` name one set of places, and every place lies on one
-axis, which carries no numbers. Drawn flat, it is the arc diagram; in `polar()`,
-it is the chord diagram. With `layered = TRUE`, each row is a link from one
-place to another, and gog computes a layer for each place from the links. That
-picture is the Sankey diagram. The [Flow](flow.qmd) chapter builds the full
-diagram and gives the rules; this section only shows where the atom fits among
-the transforms.
+padding, so the measure axis reads true counts. A `text` layer names the slots.
+Two parameters change what the columns name, and so which diagram is drawn:
+
+| Written | What the two columns name | The diagram |
+|---|---|---|
+| `flow(class, survived)` | two stages, one after the other | the alluvial diagram, the plot above |
+| `flow(exporter, importer, shared = TRUE)` | one set of places, on one axis with no numbers | the [arc diagram](flow.qmd#two-columns-that-name-the-same-places), or in `polar()` the [chord diagram](flow.qmd#the-chord-diagram) |
+| `flow(source, target, layered = TRUE)` | a link from one place to another, in each row | the [Sankey diagram](flow.qmd#a-sankey-diagram-and-an-alluvial-diagram) |
+
+The [Flow](flow.qmd) chapter builds each diagram and gives the rules.
 
 ## `layout`: a graph placed from an edge table {#layout-a-graph-placed-from-an-edge-table}
 
@@ -2136,11 +2264,21 @@ fits among the transforms.
 
 ## `dodge`: side by side instead of on top {#dodge-side-by-side-instead-of-on-top}
 
-Every transform above answers a question about the data. The four that remain
-answer none. They change where a mark is drawn rather than what was measured.
-`dodge` is a different kind of transform: a **collision modifier**. It writes no
-new values; it *moves* marks that would otherwise be drawn at one position, and
-sets them side by side instead.
+Every transform above answers a question about the data. The next four,
+`dodge`, `stack`, `jitter` and `repel`, answer none. They change where a mark is
+drawn rather than what was measured, and they are called **collision
+modifiers**: each moves marks that would otherwise be drawn on top of one
+another. They differ in what they move, and in which way:
+
+| Transform | What it moves | Which way | Marks | Parameter |
+|---|---|---|---|---|
+| `dodge` | groups that share a slot | side by side, across the slot | `bar`, `box`, `interval`, `point`, `text` | none |
+| [`stack`](#stack-piled-up-not-side-by-side) | groups at one position | piled along the measure axis | `bar`, `area`, `point`, `text` | `share`, `baseline` |
+| [`jitter`](#jitter-spread-sideways-along-the-category) | a mark's own points | sideways, along the categorical axis | `point` | how far, `jitter(amount)` |
+| [`repel`](#repel-move-the-labels-off-each-other) | labels that overlap | any way, until no two words overlap | `text` | none |
+
+On any other mark, a collision modifier is refused, and the message names the
+one that fits.
 
 When `color` splits a `bar`, a `box` or an `interval` into groups, the groups
 share their category's slot and are drawn on top of one another. A histogram
@@ -2175,16 +2313,10 @@ within its group's part. A `text` moves to its own group's bar:
 | `text * dodge` | each group's label over its own bar: [Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars) |
 
 The two eras are next to each other in every continent, left and right because
-the continents are on `x`. Together they take the width of one bar. `dodge`
-divides that width into one part per group (`G`
-groups, each `1/G` of it), and each bar leaves a fifth of its part empty, so the
-two do not touch. `style(gap = )` sets that share. Each bar stays at the center
-of its part, so a larger gap also leaves more space between continents. And
-because the offset resolves the overlap outright, dodged bars take the same fill
-a single bar does. The
-translucent fill exists only to see through overlapping bars, and none overlap
-now. With the continents on `y`, the two bars of each continent would be one
-above the other.
+the continents are on `x`. Together they take the width of one bar, with a small
+gap between them, and `style(gap = )` sets how wide the gap is
+([Style](style.qmd#style-and-theme)). The bars no longer overlap, so they take
+the full fill of a single bar rather than the translucent one.
 
 It is written after `*` like any transform, so it composes cleanly:
 `bar * mean * dodge` aggregates first and dodges the result; `box * dodge`
@@ -2200,19 +2332,11 @@ data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
 *"Given the gapminder eras: boxes derived by dodge, x is continent, y is life,
 color by era."*
 
-Which marks `dodge` serves is decided by what a mark *is*. On `bar`, `box` and
-`interval` it subdivides a *width* (a bar's thickness, a box's width, a whisker's
-slot). A `point` has no width, so `dodge` divides the slot among its groups and
-also moves each point. Each point moves along the categorical axis, within its
-group's part, only as far as it must to touch no other point, and
-never along the measure axis. A `text` has no width either, so `dodge` moves each
-label to its own group's bar. An `area` is *piled* rather than subdivided (that
-is `stack`, the next section). Ask for `dodge` on an area and gog refuses, naming
-the collision modifier that fits. A `line` takes neither `dodge` nor `stack`. It
-is a thin stroke, so lines that meet cross rather than cover each other. The rest
-of the kernel follows the same rule: an atom combines with the marks it was
-defined for, and the refusal names the atom that fits rather than drawing
-something wrong.
+A point moves along the categorical axis only, within its group's part and only
+as far as it must to touch no other point, never along the measure axis. An
+`area` is piled rather than set side by side, so `dodge` on an area is refused,
+and the message names `stack`. A `line` takes neither `dodge` nor `stack`: it is
+a thin stroke, so lines that meet cross rather than cover each other.
 
 On a `bar`, `box`, `interval` or `text`, `dodge` also needs a split to separate: a
 channel that splits the rows into groups, such as `color` or `group`. Without one
@@ -2278,23 +2402,27 @@ Because the pile resolves the overlap, the bars take the same fill a single bar
 does, and the axis grows to the tallest *stack*: Asia passes five billion, the
 sum of its two eras.
 
-Which marks `stack` serves is decided by what a mark *is*: the same rule `dodge`
-follows. What `stack` computes is one thing for every mark, a span from a foot
-to a top along the measure axis, and what differs is how a geometry draws that
-span. A `bar` fills it, and an `area` fills it across x. A `point` has no length
-to stretch across the span, so the span becomes *how many dots there are*, which
-is [the dot plot](#the-dot-plot). A `text` has no length either, so each label
-is placed at the middle of the span, inside the segment it labels. A `box` or
-`interval` is set beside its neighbors rather than piled, which is `dodge`. An
-unfilled `line` has nothing to fill and pile, so use `area`. A `ribbon` already spans a low to a
-high, so it measures no height from a baseline. Ask for `stack` on one of those
-and gog refuses, naming what fits instead. For `bar`, `area` and `text` it also
-needs a channel that splits the rows into groups to pile, such as `color` or
-`group`.
-`bar * stack` alone is refused, and the message asks for the split. It is never
-accepted as a word that quietly does nothing. A centered pile is the one
-exception, because centering moves even a single bar:
-[`stack(baseline = )`](#stackbaseline-where-the-pile-starts) shows it.
+What `stack` computes is one thing for every mark: a span from a foot to a top
+along the measure axis. Each mark draws that span its own way. A `bar` fills it,
+and an `area` fills it across x. A `point` has no length, so the span becomes
+*how many dots there are*, which is [the dot plot](#the-dot-plot). A `text` is
+placed at the middle of the span, inside the segment it labels.
+
+A pile has five conditions, and gog refuses a sentence that breaks one:
+
+| What `stack` needs | Refused, for example | Where it is shown |
+|---|---|---|
+| a mark that can pile | `box * stack`, `line * stack`, `ribbon * stack` | this section |
+| a channel that splits the rows into groups, except on a `point` or a centered pile | `bar * stack` alone | this section |
+| on a `point`, a transform that counts the rows | `point * mean * stack` | [The dot plot](#the-dot-plot) |
+| values in one pile that all point the same way | sales of 5 and returns of −3 in one quarter | [A pile has one direction](#a-pile-has-one-direction) |
+| one value for each group in a pile | `gm_eras` stacked with no `sum` | [A pile holds one value for each group](#a-pile-holds-one-value-for-each-group) |
+
+For a `box` or an `interval`, the message names `dodge`, and for a `line`,
+`area`. A `ribbon` already spans a low to a high, so it has no height to pile.
+`bar * stack` alone is refused, and the message asks for the split. A centered
+pile needs no split, because centering moves even a single bar
+([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
 
 An estimated curve cannot be piled either. `density` computes each group's
 curve at points along that group's own range of values. The groups' points do
@@ -2497,15 +2625,8 @@ baseline and draw the plot flat.
 
 ### A pile has one direction {#a-pile-has-one-direction}
 
-`stack` has a third condition. The first two, a mark that can pile and, off the
-center baseline, a channel that splits the rows, are about the sentence. This
-one is about the numbers.
-
-In a table of sales and returns, the returns arrive as negative numbers. The
-question is then whether a pile can grow downward at all.
-
-A pile puts its groups end to end. Every member must therefore point the same
-way.
+This condition is about the numbers rather than the sentence. A pile puts its
+groups end to end, so every member must point the same way.
 
 Negative values are allowed. A pile of them grows *downward* from zero, exactly
 as a positive pile grows up:
@@ -2523,11 +2644,10 @@ data(drawdown) + bar * stack + x(quarter) + y(cost) + color(kind) +
 *"Given the drawdown table: bars derived by stack, x is quarter, y is cost, color
 by kind."*
 
-A pile whose values point in two directions has no correct drawing. Suppose one
-group is 5 and another is -3 at the same position. The negative band would begin
-where the first band ended, at 5, and reach back down to 2. That region already
-belongs to the first group. A reader would see a solid block of length 3 where
-the number is negative. So gog refuses:
+A pile whose values point in two directions has no correct drawing. The
+`mixed_signs` table holds sales of 5 and returns of −3 in its second quarter.
+Piled, the band for −3 begins where the band for 5 ends and reaches back down to
+2, inside the region that belongs to sales. So gog refuses:
 
 ```{r}
 #| echo: false
@@ -2539,9 +2659,8 @@ peek(mixed_signs)
 data(mixed_signs) + bar * stack + x(quarter) + y(amount) + color(kind)
 ```
 
-The message names the position, both groups, and both numbers. A message that
-said only "some values are negative" would make you search the whole table for a
-pile you cannot see on the page.
+The message names the position, both groups, and both numbers, so you can find
+the pile in your table.
 
 There are two ways to fix this, and you choose by what you want the plot to
 show. If the sign matters, use `dodge`. Each bar then keeps its own baseline, so
@@ -2550,7 +2669,7 @@ If the total matters, take the absolute value in the host language first. You
 are then stacking magnitudes, so say so in the column name or the axis label.
 
 `stack(share = TRUE)` fails for the same reason, and the failure is easier to
-see. A share is a fraction of the pile's total. Here the total is 5 plus -3,
+see. A share is a fraction of the pile's total. Here the total is 5 plus −3,
 which is 2, so the two shares are 2.5 and -1.5. No rescaling fixes that.
 The problem is in the pile itself, not in how the pile is drawn.
 
@@ -2559,8 +2678,8 @@ on its own. One quarter can be positive and the next negative in the same plot.
 
 ### A pile holds one value for each group {#a-pile-holds-one-value-for-each-group}
 
-`stack` has a fourth condition. Like the third, it is about the table rather
-than the sentence. At each position, a pile holds one value for each group. The
+This condition is also about the table rather than the sentence. At each
+position, a pile holds one value for each group. The
 `gm_eras` table has one row for each country in each era, so Africa has 52 rows
 for 1957 and 52 for 2007. `stack` piles the groups, not the rows inside one
 group. All the rows of one era would start at the same height and cover one
@@ -2651,10 +2770,10 @@ Each pile's height is the count, drawn on `y`, so this dot plot names no
 column there. Name `continent` on both `x` and `y`, and gog refuses it. The
 message suggests `color(continent)` or a facet instead.
 
-A running count is refused too, because `cumulative` counts every earlier row
-again in each later bin, and a dot would then stand for one row many times.
-Writing `bin` is not enough either when a summary follows it. `bin` hands its
-measure job to the summary, such as `mean`, so the pile would again be a number
+A running count, [`cumulative`](#cumulative-the-running-total), is refused too,
+because it counts every earlier row again in each later bin, and a dot would then stand for one row many times.
+Writing `bin` is not enough either when a summary follows it. `bin` leaves the
+measuring to the summary, such as `mean`, so the pile would again be a number
 rather than a count of rows, and gog refuses it in the same way:
 
 ```{r}
@@ -2715,16 +2834,10 @@ nothing can be counted, which was this plot's entire claim. What you are looking
 at is a histogram drawn dot by dot, and a costly one: it draws 1704 circles
 where `bar * bin` draws twelve rectangles.
 
-The warning is not a row limit, and that matters. It compares the gap against
-one dot's diameter, both of which gog knows once the panel is laid out. So the
-warning appears exactly when the picture degrades, and not when it does not.
-With wider bins, a smaller table gets the warning too. Shrink the dots with
-`style(size = )` far enough and the warning stops. On this table, though, that
-means `style(size = 0.75)`, a dot 1.5 pixels wide and too small to count,
-because `size` is the dot's radius. That is why the next plot also cuts more
-bins. A number like "more than 500 rows" would be wrong at some panel size or
-dot size, and there is no need to guess one when the real condition is
-available.
+The warning is not a row limit. It appears when the dots in a pile overlap, so
+a smaller table with wider bins can get it too, and smaller dots can make it
+stop. On this table, though, the dots would have to be too small to count, so
+the next plot also cuts more bins.
 
 Which also means the warning is advice, not a limit. Two atoms usually answer it
 without removing a single dot, and the first is the one people forget: *more
@@ -2862,19 +2975,29 @@ The table shows how far each amount moves a point:
 | Written | How far a point moves, each way |
 |---|---|
 | `jitter(0)` | Not at all; gog draws the plot and notes that `jitter` did nothing |
-| `jitter(0.5)` | 0.1 of a slot, the plot below |
+| `jitter(0.5)` | 0.1 of a slot |
 | `jitter` or `jitter(1)` | 0.2 of a slot, the default |
 | `jitter(2)` | 0.4 of a slot, the default of ggplot2's `geom_jitter()` |
 | `jitter(2.5)` | 0.5 of a slot, the edge of the slot; a larger amount is refused |
 
+The four plots below draw each amount above zero:
+
 ```{r}
-data(gapminder_2007) + point * jitter(0.5) + x(continent) + y(life) +
-  style(opacity = 0.5) + y_label("Life expectancy") +
-  title("point * jitter(0.5): a tighter spread")
+((data(gapminder_2007) + point * jitter(0.5) + x(continent) + y(life) +
+    style(opacity = 0.5) + title("jitter(0.5)")) |
+   (data(gapminder_2007) + point * jitter(1) + x(continent) + y(life) +
+      style(opacity = 0.5) + title("jitter(1)"))) /
+  ((data(gapminder_2007) + point * jitter(2) + x(continent) + y(life) +
+      style(opacity = 0.5) + title("jitter(2)")) |
+     (data(gapminder_2007) + point * jitter(2.5) + x(continent) + y(life) +
+        style(opacity = 0.5) + title("jitter(2.5)")))
 ```
 
 *"Given gapminder 2007: points derived by jitter at 0.5, x is continent, y is
-life."*
+life, beside the same at 1; above the same at 2, beside the same at 2.5."*
+
+At 0.5 the points stay close to each continent's line. At 2.5 they reach the
+edges of their slots, and Asia's points almost meet Europe's.
 
 gog refuses an amount above 2.5, because it would move some points past the
 edge of their slot into a neighboring category, where they would be read as
@@ -2905,22 +3028,12 @@ without misplacing its value. The answer for overplotting on two continuous axes
 is `style(opacity = )`, which shows where points are crowded without moving any
 of them.
 
-Which marks `jitter` serves is decided by what a mark *is*: the rule that
-divides the whole trio. `jitter` spreads a scatter of individual points, so it
-is defined for `point` alone. A `bar`, `box` or `interval` has a width, and its
-groups are set apart by `dodge`; a `line` or `area` is one connected shape, not
-scattered points. Ask for `jitter` on any of those and gog refuses, naming the
-collision modifier that fits.
-
-Three of the four collision modifiers divide the marks by geometry *and by
-axis*: `dodge` sets marks side by side within a slot, `stack` accumulates along
-the *measure* axis, `jitter` spreads along the *categorical* one. Each mark that
-`dodge`, `stack` or `jitter` serves has an answer to overlap that moves nothing
-off its value, and `point` has three. It is the one mark that can collide on
-either axis. Along the measure axis, it is piled into a countable stack of dots.
-Along the categorical axis, it is moved within its slot, by `jitter` or by `dodge`. All
-three are modifiers the kernel already has, so these uses of `point` need no new
-atom.
+`jitter` spreads a scatter of single points, so it is defined for `point` alone.
+On a `bar`, `box` or `interval` it is refused, and the message names `dodge`. A
+`line` or an `area` is one connected shape, not scattered points. `point` is the
+one mark that all three of `dodge`, `stack` and `jitter` serve: along the
+measure axis it is piled into a countable stack of dots, and along the
+categorical axis it is moved within its slot.
 
 ## `repel`: move the labels off each other {#repel-move-the-labels-off-each-other}
 
@@ -2976,14 +3089,10 @@ layer's own labels.
 `repel` takes no parameter, and `jitter` takes one, for the same reason. A
 jitter's spread has no single right value, so you choose it. A label moves
 exactly as far as the overlap requires and no further. That distance is
-computed, the way `dodge` computes a width, so there is nothing to set. The gap
-left between two labels is set by the font size. gog sets the distance of
-`style(nudge = )` from the font size in the same way.
+computed, the way `dodge` computes a width, so there is nothing to set.
 
 Above some number of labels, no placement fits at all. `repel` draws every one
-of them anyway and reports how many still overlap. A plot missing the names it
-could not fit would read as a plot with fewer rows, and nobody looking at it
-would know.
+of them anyway and reports how many still overlap, so no name is left out.
 
 `repel` is `text`-only. Each of the other three serves the marks whose geometry
 fits it, and a label is the only glyph made of a word. Ask for it on a `point`
@@ -2992,11 +3101,6 @@ among the settings is `style(nudge = )`, a *fixed* shift in a direction you
 name, described in [Text](marks/text.qmd#nudging-the-label-off-its-point). The
 two compose: the nudge says which side a label prefers, and `repel` resolves the
 overlaps that remain.
-
-The four collision modifiers are one family, and two questions divide it. Three
-of them ask *what geometry does this mark have*, and answer with a width, a
-measure or a slot. The fourth asks *what is this mark made of*, and only one
-mark is made of words.
 
 ## `cumulative`: the running total {#cumulative-the-running-total}
 
@@ -3024,8 +3128,10 @@ data(actuals) + line * cumulative + x(year) + y(sales) +
 *"Given the actuals: a line derived by cumulative, x is year, y is sales."*
 
 The line starts at 120, the sales of 2019, and ends at 703, the sales of all
-five years together. `y(sales)` names the column that is added up. The axis is
-labeled "Cumulative", because it shows the total, not the sales of one year.
+five years together. `y(sales)` names the column that is added up. `cumulative`
+writes the running total into a new column, `cumulative`, and `y` draws that
+column under the title "Cumulative", because it shows the total, not the sales
+of one year.
 
 `cumulative` measures nothing itself. It adds up what the layer measures: the
 column named on `y`, as here, or the measurement that a transform before it
@@ -3200,6 +3306,187 @@ data(income) + line * cumulative(start_from = "previous") + x(item) + y(amount)
 The message suggests `bar * cumulative(start_from = "previous")`, or leaving
 `start_from` out to draw the running total.
 
+## Chaining transforms {#chaining-transforms}
+
+Every transform in this chapter has now been shown on its own. Some questions
+need two. To show life expectancy across income bands,
+cut income into bands and take a mean of life inside each one.
+
+Two transforms on one mark have to divide the work, and there are only four jobs
+to divide. A transform can say *where the cells are*, *what is in them*, *what
+scale the answer is read on*, and *where the marks are drawn*. Every transform
+but one does at least one of these jobs:
+
+| Transforms | Where the cells are | What is in them | What scale | Where the marks are drawn |
+|---|---|---|---|---|
+| `bin` | yes | yes, which it can give up | | |
+| `density`, [`smooth`](#smooth-loess-trend-line), [`straight`](#straight-the-least-squares-line) and their bands, `partition`, `bounds` on a `zone` | yes | yes | | |
+| `count`, the six [summaries](#aggregation-family-sum-mean-median-max-min-quantile), [`range`](#range-a-lowhigh-pair), [`confidence`](#confidence-the-interval-of-the-mean), [`deviation`](#deviation-the-spread-of-the-data), `bounds` on other marks | | yes | | |
+| `proportion`, [`cumulative`](#cumulative-the-running-total), `stack(share = TRUE)` | | | yes | |
+| [`dodge`](#dodge-side-by-side-instead-of-on-top), [`stack`](#stack-piled-up-not-side-by-side), [`jitter`](#jitter-spread-sideways-along-the-category) | | | | yes |
+| `flow`, `layout`, `cluster` | yes | yes | yes | yes |
+| [`repel`](#repel-move-the-labels-off-each-other) | | | | |
+
+`bin` is the only transform that can give up a job, as the plots below show.
+`repel` does none of the four. It moves labels after the work is done, so it
+never contradicts another transform. `flow`, `layout` and `cluster` do all four,
+so no transform that does a job can be written with them.
+
+Two transforms compose when they do different jobs, and contradict when they do
+the same one. A cell holds one extent, one measurement, one scale and one
+place for its marks. A second transform doing a job the first already did therefore
+leaves no plot that keeps both. gog refuses, rather than drawing one and
+quietly discarding the other. [Combinations](combinations.qmd) has the
+whole grid, generated from the same rule.
+
+Because each job is filled once, the order you write them in does not change the
+picture. Still, write them in the order they are computed, so the sentence reads
+in the same order as the work.
+
+`bin` does two of the four jobs, and it is the only transform that can drop one
+of them. Cutting an axis is what makes it a `bin`; the tally it hands back is a
+by-product of the cut. So when you compose it with another statistic, `bin`
+keeps the cut and the other statistic keeps the measurement. The plot uses the
+`gm_all` table, shown in
+[The same `bin`, cutting two axes](#the-same-bin-cutting-two-axes):
+
+```{r}
+data(gm_all) + bar * bin(20) * mean + x(gdp, scale = "log") + y(life) +
+  title("Mean life expectancy by income band")
+```
+
+*"Given all the gapminder years: bars derived by bin into 20 and mean, x is gdp
+on a log scale, y is life."*
+
+Read the sentence as three separate claims. `bin(20)` cuts income into twenty
+bands. `mean` reduces `life` within each one. `bar` draws the result as a length
+from zero. The bars touch because the bands tile the axis, exactly as a
+histogram's do, and the y axis is now labeled for the column that was actually
+reduced.
+
+Any mark that accepts both transforms accepts the pair. Here the same cut is
+drawn as points, with `median` in place of `mean`:
+
+```{r}
+data(gm_all) + point * bin(20) * median + x(gdp, scale = "log") + y(life) +
+  title("Median life expectancy by income band")
+```
+
+*"Given all the gapminder years: points derived by bin into 20 and median, x is
+gdp on a log scale, y is life."*
+
+### What cannot be chained, and why {#what-cannot-be-chained-and-why}
+
+Each pair below is refused because both transforms do the same job, except the
+last, which draws:
+
+| Pair | The job both do | What gog does |
+|---|---|---|
+| `count * mean` | what is in the cells | refuses, and offers `bin * mean` |
+| `density * mean` | what is in the cells | refuses, and offers `bin * mean` |
+| `bin * smooth` | where the cells are, and what is in them | refuses, and offers `bin * mean` |
+| `bin * count` | what is in the cells | refuses, and offers `bin * mean` or `bin * proportion` |
+| `range * confidence` | what is in the cells | refuses, and offers the two as two layers |
+| `sum * range` | what is in the cells | refuses, and offers the two as two layers |
+| `dodge * stack` | where the marks are drawn | refuses, and offers two plots side by side |
+| `count * proportion` | none; `count` adds nothing | draws, and names the shorter `bar * proportion` |
+
+The other two counting transforms cannot drop their measurement, because
+measuring is all they do. Take it away from `count` and nothing is left of it:
+
+```{r}
+#| error: true
+data(gm_all) + bar * count * mean + x(continent) + y(life)
+```
+
+`density` fails a different test. Its places are points where the curve's
+height is read, not cells that hold rows, so there are no rows inside one for
+`mean` to average:
+
+```{r}
+#| error: true
+data(gm_all) + bar * density * mean + x(gdp) + y(life)
+```
+
+`smooth` is refused against all three, including `bin`, for a reason none of
+them share. It fits a curve through the rows and already averages locally while
+it fits, so cutting them into cells first asks the same question a second time:
+
+```{r}
+#| error: true
+data(gm_all) + bar * bin * smooth + x(gdp) + y(life)
+```
+
+And two transforms that each write their own measurement are the same
+contradiction. `bin` gives up its measurement only to a transform that reduces a
+column you named, and `count` reads none, so a cell would be measured twice:
+
+```{r}
+#| error: true
+data(gm_all) + bar * bin * count + x(life)
+```
+
+Each refusal names both transforms you could drop. Each also names a third
+option, `bar * bin * mean`, because `bin` is the one transform that cuts without
+keeping its measurement.
+
+The same rule applies to transforms that write a low and a high, and to the
+transforms that move marks. Two transforms that both write a low and a high
+measure the cell twice. So `range` and `confidence` cannot be used together. A
+minimum and a maximum are not a 95% confidence interval, and one of the two
+would have to be discarded:
+
+```{r}
+#| error: true
+data(gm_all) + interval * range * confidence + x(continent) + y(life)
+```
+
+The message offers either one alone, or both as two layers:
+`interval * range + interval * confidence`.
+
+The same is true when one transform writes a single value and the other writes
+two:
+
+```{r}
+#| error: true
+data(gm_all) + line * sum * range + x(year) + y(population)
+```
+
+Two transforms that move marks are the same contradiction on the fourth job. A
+bar cannot be set beside its neighbor and piled on top of it at once, because a
+bar can be in only one place:
+
+```{r}
+#| error: true
+data(gm_all) + bar * count * dodge * stack + x(continent) + color(continent)
+```
+
+The message offers either one alone, or `bar * dodge` and `bar * stack` as two
+plots side by side.
+
+A transform can also be unnecessary rather than contradictory, and that is a
+different answer. `proportion` divides a tally by its total, so it
+already counts the rows, which leaves `count` beside it with nothing to add. The
+plot is still exactly the plot you asked for, so gog draws it:
+
+```{r}
+#| message: true
+data(gm_all) + bar * count * proportion + x(continent) +
+  title("Share of countries by continent")
+```
+
+*"Given all the gapminder years: bars derived by count and proportion, x is
+continent."*
+
+The note printed with the plot names the shorter sentence, `bar * proportion`,
+that draws the same picture.
+
+That is the difference between the two answers. When the two transforms cannot
+both be used, gog refuses rather than discard one. When both can stay and
+one of them simply changes nothing, it draws and says so. Neither answer is
+silence, which is the rule underneath both: a word you wrote is never read and
+then ignored.
+
 ## Columns a transform writes {#columns-a-transform-writes}
 
 Many sentences in this book name a column that their table does not have. A
@@ -3209,6 +3496,39 @@ binds `size(degree)`. None of those tables has a `count`, a `name` or a
 runs before anything is drawn, and it can write columns that your table never
 held. A sentence names some of those columns the way it names any other column.
 The transform sets each name, and a sentence must use it exactly.
+
+### The column each transform writes {#the-column-each-transform-writes}
+
+This table gathers every column a transform writes, what it holds, and how a
+sentence names it. A transform and its column do not always share a name: `bin`
+writes `count`, and the six summaries, such as `mean`, write no column of their
+own.
+
+| Column | Written by | What it holds | Named with |
+|---|---|---|---|
+| `count` | `bin`, `count` | the number of rows in each bin, value or cell | `y(count)`, `label(count)`; on two columns, as in `zone * bin`, `color(count)` ([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)) |
+| `proportion` | `proportion` | each one's share of all the rows, so the shares sum to 1 | `y(proportion)`, `label(proportion)` alone or after `bin` or `count`; only `label(proportion)` after a summary such as `sum`; on two columns, `color(proportion)` ([Zone](marks/zone.qmd#bin-cuts-count-tallies)) |
+| `density` | `density` | the height of the estimated curve, or the estimate in each cell or face | `y(density)`, `label(density)`; on two columns, `color(density)` ([Zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [Surface](marks/surface.qmd#color-by-height-per-face)) |
+| `cumulative` | `cumulative` | the running total | `y(cumulative)`, `label(cumulative)` after `bin` or `count`; only `label(cumulative)` after a column on `y`, such as `sales` |
+| `direction` | `cumulative` | whether each row raised the running total or lowered it, `increase` or `decrease`, and `total` for the closing bar that `total = TRUE` adds. A table with its own `direction` column keeps it | `color(direction)` ([Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)) |
+| none of its own | `sum`, `mean`, `median`, `max`, `min`, `quantile` | the result, in the column named on `y` | that column's name, such as `label(life)` |
+| `center` | `confidence`, `deviation`, `smooth_band`, `straight_band` | the mean, or the fitted value, between the low and the high | no channel yet; an `interval` draws it as a dot |
+| `level` | `path * density` | the value each contour ring was traced at | `color(level)` ([Path](marks/path.qmd#the-parameters)) |
+| `name` | `partition`, `flow`, `layout` | the name of each node or slot | `label(name)`, which a `text` layer derived by these transforms may leave out, and under `flow` also `brush(name)` ([Polar](polar.qmd#naming-the-nodes), [Flow](flow.qmd#the-names), [Network](network.qmd#the-nodes-and-their-names)) |
+| `depth` | `partition` | the ring a node is on, counting the innermost as 1 | `y(depth)`, `color(depth)` on a `zone`, `label(depth)` ([Polar](polar.qmd#the-sunburst-depth-is-the-radius)) |
+| `degree` | `layout` | the number of rows that name the node | `size(degree)`, `color(degree)`, `label(degree)` |
+| `distance` | `path * cluster` | the distance at which each pair of branches joins | `y(distance)`, or `x(distance)` for a tree drawn sideways; both may be left out ([Cluster](cluster.qmd#the-tree)) |
+
+The other transforms write no column of their own either. `smooth` and
+`straight` write their fitted values, and `range` and the bands their low and
+high values, into the columns already named on `x` and `y`. To print the means
+of `text * mean + x(continent) + y(life)`, add `label(life)`. `label(mean)` is
+refused, because no column is called `mean`.
+
+`bin` writes `count` only when it counts. Followed by another statistic, as in
+`bar * bin * mean`, cutting is all it does: it writes the bin centers to `x`, and
+the statistic after it reduces the column on `y` ([Chaining
+transforms](#chaining-transforms)).
 
 ### The name on a measure axis {#the-name-on-a-measure-axis}
 
@@ -3234,7 +3554,8 @@ data(gapminder_2007) + bar * count + x(continent) + y(countries)
 
 The message names `y_label()`, which sets the axis label.
 
-`y_label()` changes the label and nothing else:
+`y_label()` changes the label and nothing else. The table is `gapminder_2007`,
+shown in [One variable, or two?](#one-variable-or-two):
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + y_label("Countries") +
@@ -3270,52 +3591,10 @@ transform's name, such as `count` for `bin`, because it rescales the values in
 their own column. Its axis is labeled "Share" even when you write `y(count)`.
 Horizontal bars follow the same rule, with `x()` and `x_label()`.
 
-### The column each transform writes {#the-column-each-transform-writes}
+### Naming a written column on another channel {#other-columns-a-transform-writes}
 
-A transform and the column it writes do not always share a name. `bin` writes
-`count`, and the six summaries, such as `mean`, write no column of their own.
-The table gives each transform beside the column it writes. To name that column
-on `y`, on `label` or on any other channel, write it as the table shows under
-*Named with*:
-
-| Transform | Column it writes | Named with |
-|---|---|---|
-| `count` | `count` | `y(count)`, `label(count)` |
-| `bin` | `count` | `y(count)`, `label(count)` |
-| `density` | `density` | `y(density)`, `label(density)` |
-| `proportion`, alone or after `bin` or `count` | `proportion` | `y(proportion)`, `label(proportion)` |
-| `proportion`, after a summary such as `sum` | `proportion` | `label(proportion)` |
-| `cumulative`, after `bin` or `count` | `cumulative` | `y(cumulative)`, `label(cumulative)` |
-| `cumulative`, adding up the column on `y`, such as `sales` | `cumulative` | `label(cumulative)` |
-| `sum`, `mean`, `median`, `max`, `min`, `quantile` | none of its own: the column named on `y`, such as `life`, holds the result | the name on `y`, such as `label(life)` |
-
-Where a row lists no `y()`, `y()` already names a column of your table, and the
-transform does not rename it. To print the means of
-`text * mean + x(continent) + y(life)`, add `label(life)`. `label(mean)` is
-refused, because no column is called `mean`.
-
-### Other columns a transform writes {#other-columns-a-transform-writes}
-
-When `bin`, `count`, `proportion` and `density` read two columns, one on each
-position, they write their measurement to `color` rather than to an axis.
-`partition`, `flow`, `layout`, `cluster` and `cumulative` also write columns
-with names of their own, and a sentence must use each name exactly. For each column, the table
-lists what it holds, how a sentence names it, and where it is drawn:
-
-| Column | Written by | What it holds | Named with | Drawn in |
-|---|---|---|---|---|
-| `count` | `zone * bin`, `zone * count` | the number of rows in each cell | `color(count)` | [Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap) |
-| `proportion` | `zone * proportion` | each cell's share of all the rows | `color(proportion)` | [Zone](marks/zone.qmd#bin-cuts-count-tallies) |
-| `density` | `zone * density`, `surface * density` | the estimate in each cell or face | `color(density)` | [Zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [Surface](marks/surface.qmd#color-by-height-per-face) |
-| `level` | `path * density` | the value each contour ring was traced at | `color(level)` | [Path](marks/path.qmd#the-parameters) |
-| `name` | `partition`, `flow`, `layout` | the name of each node or slot | `label(name)`, which a `text` layer derived by these transforms may leave out, and under `flow` also `brush(name)` | [Polar](polar.qmd#naming-the-nodes), [Flow](flow.qmd#the-names), [Network](network.qmd#the-nodes-and-their-names) |
-| `depth` | `partition` | the ring a node is on, counting the innermost as 1 | `y(depth)`, `color(depth)` on a `zone`, `label(depth)` | [Polar](polar.qmd#the-sunburst-depth-is-the-radius), [Naming the nodes](polar.qmd#naming-the-nodes) |
-| `degree` | `layout` | the number of rows that name the node | `size(degree)`, `color(degree)`, `label(degree)` | [Network](network.qmd#the-nodes-and-their-names) |
-| `direction` | `cumulative` | whether each row raised the running total or lowered it, `increase` or `decrease`, and `total` for the closing bar that `total = TRUE` adds. A table with its own `direction` column keeps it | `color(direction)` | [Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total) |
-| `distance` | `path * cluster` | the distance at which each pair of branches joins | `y(distance)`, or `x(distance)` for a tree drawn sideways; both may be left out | [Cluster](cluster.qmd#the-tree) |
-
-These names are checked too. Write another name, and gog refuses the sentence
-and says which name to use:
+The names in the table are checked. Write another name, and gog refuses the
+sentence and says which name to use:
 
 ```{r}
 #| error: true
@@ -3339,7 +3618,7 @@ A cluster tree takes `color(distance)` the same way
 each bar, as
 [Text](marks/text.qmd#number-labels-the-value-on-each-mark) shows. A `zone`'s
 color takes a continuous column, so `color(count)` draws a heatmap, as the table
-of columns at the start of this section shows. A bar's color needs a categorical
+above shows. A bar's color needs a categorical
 column, and `count` is continuous, so this sentence is refused:
 
 ```{r}
@@ -3479,43 +3758,15 @@ data(gapminder_2007) + point * count + x(continent) + play(count)
 `play()` needs a column of your table instead. [Play](play.qmd) counts the
 countries in each continent and plays them by `year`, a column of its table.
 
-### What each statistic reads and writes {#what-each-statistic-reads-and-writes}
-
-The eighteen transforms in the table at the start of this chapter each write
-their answer into a named column. This table lists the column each one reads and
-the column it writes.
-
-| Transform | Reads from | Writes to |
-|-----------|-----------|-----------|
-| `bin` | `x(column)` | `x(column)` (bin centers), `y(count)` (counts) |
-| `count` | `x(column)` | `x(column)` (unique values), `y(count)` (counts) |
-| `proportion` | the measurement before it, or `x(column)` if there is none | `y(proportion)` (shares, summing to 1); after a statistic that reads `y(column)`, such as `sum`, a `proportion` column that only `label(proportion)` can show, while that `y(column)` keeps the statistic's values |
-| `cumulative` | the measurement before it, or `y(column)` if there is none | a `cumulative` column (the running totals), which `y(cumulative)` can show after `bin` or `count`, and only `label(cumulative)` after a column on `y`, while the measurement keeps each position's own value |
-| `smooth` | `x(column)`, `y(column)` | same `x`, same `y` (smoothed values) |
-| `straight` | `x(column)`, `y(column)` | same `x` (100 positions along the line), same `y` (fitted values) |
-| `density` | `x(column)` | `x(column)` (the points where the curve is estimated), `y(density)` (density) |
-| `sum` / `mean` / `median` / `max` / `min` / `quantile` | `x(column)`, `y(column)` | `x(column)` (unique), `y(column)` (aggregated) |
-| `range` | `x(column)`, `y(column)` | `x(column)` (each group twice), `y(column)` (low, then high) |
-| `confidence` | `x(column)`, `y(column)` | `x(column)` (each group twice), `y(column)` (low, then high), `center` (the mean) |
-| `deviation` | `x(column)`, `y(column)` | `x(column)` (each group twice), `y(column)` (low, then high), `center` (the mean) |
-| `smooth_band` | `x(column)`, `y(column)` | `x(column)` (100 positions along the curve, each twice), `y(column)` (low, then high), `center` (the fitted value) |
-| `straight_band` | `x(column)`, `y(column)` | `x(column)` (100 positions along the line, each twice), `y(column)` (low, then high), `center` (the fitted value) |
-
-One row of that table changes when `bin` is composed with another statistic (see
-[Chaining transforms](#chaining-transforms)). Cutting is then all it does. It
-writes the bin centers to `x(column)` as before and does not change `y(column)`,
-so the statistic can reduce it. The y column then holds your column's summary
-rather than a count.
-
 ## In short {#in-short}
 
 The counting transforms and `proportion` name the measurement they write, so
 `y()` uses that name or is left out. The reading
 transforms refuse without the column they read. A statistic runs inside each
-group, so binding `color` changes what it computes. Two transforms compose when
-their jobs differ and contradict when they do not. Four more transforms compute
-a whole picture, and four move overlapping marks. Some transforms write columns
-a sentence can name, and a statistic replaces your rows.
+group, so binding `color` changes what it computes. Four more transforms
+compute a whole picture, and four move overlapping marks. Two transforms compose
+when their jobs differ and contradict when they do not. Some transforms write
+columns a sentence can name, and a statistic replaces your rows.
 
 ## What comes next {#what-comes-next}
 

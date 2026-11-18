@@ -80,8 +80,8 @@ Reading the five glyphs:
   `point` needs an `x` and a `y`; a `text` needs its `label`.
 - **✅ maps**: bind a column of your table here and the engine draws it. This
   is the ordinary case: the channel shows the column. A column that a transform
-  writes is checked the same way, and a few of those are not drawn yet ([Other
-  columns a transform writes](transforms.qmd#other-columns-a-transform-writes)).
+  writes is checked the same way, and a few of those are not drawn yet ([Naming a
+  written column on another channel](transforms.qmd#other-columns-a-transform-writes)).
 - **○ set**: the mark has this feature, but not row by row. An `area` is filled
   once, so its `opacity` is a single value for the whole layer, fixed with
   [`style()`](style.qmd) rather than mapped. Those constants have
