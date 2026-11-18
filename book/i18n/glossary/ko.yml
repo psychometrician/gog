@@ -174,7 +174,8 @@ gloss:
   - {en: "segment (of a stacked bar)", ko: 층, status: ruled, avoid: [조각], note: "first use 층(segment)"}
   - {en: "segment (of a line between two categories)", ko: "범주와 범주 사이를 잇는 선", status: ruled, note: "the author, 2026-10-21, for marks/index: 선분 reads as a geometry term where it was never introduced; describe where the line runs instead. The line chapter introduces 선분(segment) as how a line is built and keeps it"}
   - {en: bandwidth, ko: 대역폭, status: ruled, avoid: [띠너비], note: "first use 대역폭(bandwidth); 띠 is strip"}
-  - {en: "smoothing (what a bandwidth sets)", ko: "매끄럽게 다듬기 (곡선을 매끄럽게 다듬다)", status: draft, avoid: [평활화], note: "2026-10-26, area.ko: the edition already said 매끄럽게 다듬은 정도; 평활화 is a statistics term the reader would have to learn"}
+  - {en: "span (`smooth(span = )`)", ko: "span", status: draft, note: "2026-11-17, transforms.ko: the argument's name, kept in English as every grammar word is; glossed once as 국소 회귀마다 읽는 행의 비율. Heading: span 정하기"}
+  - {en: "smoothing (what a bandwidth sets)", ko: "매끄럽게 하다; 매끄러운 정도 for smoothness", status: ruled, avoid: [평활화, 다듬다], note: "the author, 2026-11-17, transforms.ko: other term for 다듬습니다? 다듬기 is the edition's word for refinements (title, label, style), so smoothing never takes it; often the bandwidth carries the sentence: 같은 대역폭을 씁니다"}
   - {en: "a layer of a stack (one group's band in a stacked bar or area)", ko: 층, status: draft, avoid: [띠], note: "2026-10-26: 띠 is ruled for a facet strip; bar.ko already calls a stacked segment 층"}
   - {en: "band (what `ribbon * flow` draws between two slots)", ko: band, status: draft, avoid: [띠], note: "text.ko, 2026-11-03, following ribbon.ko, which keeps band in English (band의 두께); 띠 is a facet strip"}
   - {en: "Basic usage (mark chapter heading)", ko: 기본 사용법, status: ruled, note: "기본 here means basic, not default"}
@@ -473,7 +474,7 @@ gloss:
   - {en: "trading session; open, close, high, low; a candle's body", ko: "거래일(session); 시가, 종가, 고가, 저가; 몸통(body)", status: draft, avoid: [세션], note: "the columns stay code: `open` 열"}
   - {en: "country-year", ko: "나라-연도(country-year)", status: draft}
   - {en: "hexagon binning / regular hexagon", ko: "육각형 구간화 / 정육각형", status: draft}
-  - {en: "confusion matrix / relative frequency / denominator / normalize", ko: "혼동 행렬(confusion matrix) / 상대도수 / 분모 / 정규화", status: draft}
+  - {en: "confusion matrix / relative frequency / denominator / normalize", ko: "혼동 행렬(confusion matrix) / 상대빈도 / 분모 / 정규화", status: draft}
   - {en: "boundary (a choropleth's) / longitude / latitude", ko: "경계선 / 경도 / 위도", status: draft, note: "grammar.ko already writes 경계선"}
   - {en: "prevailing wind", ko: "주로 부는 바람", status: draft, note: "alternative 탁월풍, a meteorologist's word"}
   - {en: "a plot's columns and rows (of cells)", ko: "세로줄 / 가로줄", status: draft, avoid: [열, 행], note: "열 and 행 are a table's"}
@@ -588,14 +589,14 @@ gloss:
   - {en: "LOESS (locally weighted linear regression) / span / local quadratic", ko: "국소 가중 선형 회귀(LOESS) / span / 국소 이차식(local quadratic)", status: draft, note: "transforms.ko; span stays English, bold at its lead-in, as a term of LOESS"}
   - {en: "generalized additive model / simple linear regression", ko: "일반화 가법 모형(generalized additive model) / 단순 선형 회귀(simple linear regression)", status: draft}
   - {en: "percentile / the 90th percentile / decile", ko: "백분위수 / 90번째 백분위수 / 십분위수", status: draft, note: "first use **90번째 백분위수**(90th percentile), 십분위수(decile); quantile stays 분위수"}
-  - {en: "relative-frequency histogram / a conditional share", ko: "상대도수 histogram / 조건부(conditional) 비율", status: draft, note: "first use **상대도수 histogram**(relative-frequency histogram); bar.ko links it as 상대도수(relative frequency) histogram"}
+  - {en: "relative-frequency histogram / a conditional share", ko: "상대빈도 histogram / 조건부(conditional) 비율", status: draft, note: "first use **상대빈도 histogram**(relative-frequency histogram); bar.ko links it as 상대도수(relative frequency) histogram"}
   - {en: "skewed (values)", ko: "한쪽으로 치우친", status: draft, note: "값이 한쪽으로 치우쳐 있다; not 왜도, a word the reader already uses"}
   - {en: "the four jobs of a transform (where the cells are / what is in them / what scale the answer is read on / where the marks are drawn)", ko: "칸이 어디에 있는지 / 칸 안에 무엇이 있는지 / 계산한 값을 어떤 단위로 읽을지 / 마크를 어디에 그릴지", status: draft, note: "transforms.ko's Chaining transforms: 'scale' here is a count against a share, so 단위, never 척도 (ruled for `scale =`); compose / contradict are 함께 쓸 수 있다 / 서로 어긋나다; bin 'drops' its tally: 측정값을 내려놓다, the tally a by-product: 덤으로 얻는 값; heading 변환 이어 쓰기"}
   - {en: "lowest / highest possible value of a column (density's limits correction) / mirrored back above zero", ko: "하한 / 상한 / 0을 기준으로 접어 올리다", status: draft, note: "transforms.ko's heading 값에 하한이나 상한이 있을 때"}
   - {en: "stepped control limits / an unfilled dashed error band", ko: "계단 모양의 관리 한계선 / 칠하지 않은 점선 오차 band", status: draft}
   - {en: "t-distribution / sample standard deviation", ko: "t 분포 / 표본 표준편차", status: draft}
   - {en: "service level / growth chart / pay band (quantile's examples)", ko: "서비스 수준 / 아이의 성장 곡선 / 급여 범위", status: draft, note: "성장 도표 avoided: 도표 is on the diagram entry's avoid list"}
-  - {en: "frequency (the count heading, frequency aggregation)", ko: "도수", status: draft, note: "heading `count`: 도수 세기"}
+  - {en: "frequency (the count heading, frequency aggregation)", ko: "개수", status: ruled, avoid: [도수], note: "the author, 2026-11-16, asked for another word than 도수 in the heading: `count`: 개수 세기, the word the body and the axis (Count) already use. 상대도수 and 누적도수 became 상대빈도 and 누적빈도 the same day (the author: "are we going to use 도수?"); the proportion heading is `proportion`: 비율"}
   - {en: "links from transforms' first half to its second half (for run 2's headings)", ko: "[변환이 만드는 열](#columns-a-transform-writes) / [측정값 축의 이름](#the-name-on-a-measure-axis) / [변환을 쓴 뒤의 데이터 열](#your-tables-columns-after-a-transform)", status: draft, note: "the second half's headings should match these, or these links change; 측정값 축의 이름 is already the link text in six chapters, and 변환이 만드는 열 is the glossary's word for a column a transform writes (text.ko uses it for #the-column-each-transform-writes, so that heading needs another wording, such as 변환마다 만드는 열, and text.ko's link then follows)"}
   - {en: "read-aloud: 'given quakes Fiji' / 'bin at width 0.25' / 'density at bandwidth 1' / 'x is gdp from 0' / 'colored steelblue' on a line", ko: "\"quakes Fiji에서\" / \"폭 0.25의 bin으로 도출한\" / \"대역폭 1의 density로 도출한\" / \"x는 0부터의 gdp\" / \"steelblue 색으로 칠함\"", status: draft, note: "as 폭 5의 bin, 2배로 조정한 density and scales.ko's y는 0부터의 life"}
   # transforms.ko, 2026-11-10 (translator's drafts, second half: partition to the end)
@@ -607,7 +608,7 @@ gloss:
   - {en: "filling a pile (stack(share = TRUE)) / 100% stacked bar", ko: "1까지 채워 쌓기(filling) / 100%로 쌓은 막대(100% stacked bar)", status: draft, note: "bar.ko's heading for the bar; read-aloud 'stack as shares' is 비율로 쌓는 stack, 'cumulative as shares' 비율로 더하는 cumulative"}
   - {en: "read-aloud: 'stack on the center baseline' / 'on the wiggle baseline'", ko: "기준선을 center로 정한 stack / 기준선을 wiggle로 정한 stack", status: draft, note: "keeps the setting values; bar.ko's funnel wrote 가운데를 0에 맞춰 쌓는 stack, which the author may prefer for both"}
   - {en: "the gap between stacked dots (dot plot)", ko: "간격(gap)", status: draft, note: "not `style(gap = )`, which is dodge's share of a slot (칸의 얼마만큼을 비워 둘지)"}
-  - {en: "running count / cumulative frequency curve / ogive", ko: "개수의 누적 합계 / 누적도수 곡선(cumulative frequency curve) / ogive", status: draft, note: "heading 개수의 누적 합계; empirical CDF is step.ko's 경험적 누적분포함수(empirical CDF)"}
+  - {en: "running count / cumulative frequency curve / ogive", ko: "개수의 누적 합계 / 누적빈도 곡선(cumulative frequency curve) / ogive", status: draft, note: "heading 개수의 누적 합계; empirical CDF is step.ko's 경험적 누적분포함수(empirical CDF)"}
   - {en: "deterministic (jitter's spread, repel's placement)", ko: "결정론적(deterministic)", status: draft, note: "as text.ko; the random-number generator and the clock are said as the property (무작위로 정하지 않고 데이터로 계산하므로), after the author's text.ko ruling"}
   - {en: "legibility choice (the jitter amount)", ko: "그래프가 읽기 쉬운지를 보고 정하는 값", status: draft}
   - {en: "jitter's spread (verb)", ko: "퍼뜨리다 / 퍼지다", status: draft, note: "point.ko's link text 얼마나 퍼뜨릴지; grammar.ko's table has 흩어 놓다"}
@@ -721,3 +722,11 @@ never:
   - {pattern: "익히도록 짜여 있", write: "say what the reader does, then that it is on purpose: 이 책에서는 앞 장에서 먼저 써 본 단어를 뒤의 장에서 자세히 배우는 일이 많습니다. 일부러 그렇게 짰습니다", why: "the author, 2026-11-15: too literal (transforms: Meeting a word in one chapter and learning it fully in another is how this book is built, written 이 책은 … 온전히 익히도록 짜여 있습니다)"}
   - {pattern: "가장 넓은 이름", write: "say what the book calls them: 그래서 이 책에서는 이 모두를 아울러 변환이라고 부릅니다", why: "the author, 2026-11-15: too literal (transforms: the word here is the most general one that is still accurate, written 틀리지 않으면서 가장 넓은 이름을 씁니다)"}
   - {pattern: "형식만 바꿉|형식만 바꿀|형식을 바꿀 뿐", write: "say what bounds hands on: 이미 있는 두 열을 낮은 값과 높은 값의 짝으로 마크에 넘깁니다", why: "the author, 2026-11-15: too literal? (transforms: bounds reshapes two columns, written 데이터의 형식만 바꿉니다, which reads as changing the data's layout)"}
+  - {pattern: "두 무리에서 문장|두 무리의 변환|두 무리 어디에도", write: "name the families: 세는 변환과 읽는 변환은 …; 세는 변환을 쓴 문장과 읽는 변환을 쓴 문장을", why: "the author, 2026-11-16: be more specific (transforms: one from each family, written 두 무리에서 문장을 하나씩)"}
+  - {pattern: "(?<![가-힣])절[을이은에의로]", write: "부분 for a section: 변환마다 한 부분씩 따로 두어", why: "the author, 2026-10-17, ruled 부분 over 절 (a formal textbook word); asked again 2026-11-16 (transforms: each in a section of its own, written 따로 절을 두어). The glossary's avoid list is not checked, so this never-phrase is"}
+  - {pattern: "같은 다각형", write: "the plot name in English, as plot names are: 같은 frequency polygon을 기준선까지 칠한 것", why: "the author, 2026-11-16: any other term? (transforms, bar, step: the same polygon, filled to the baseline, written 같은 다각형)"}
+  - {pattern: "법칙 [0-9]인 ", write: "the law's name, then its number: 예외 없음(No Exceptions) 법칙(법칙 2)에 어긋나는 일입니다", why: "the author, 2026-11-16: too literal? (transforms: would violate Law 2 (No Exceptions), written 법칙 2인 예외 없음(No Exceptions)을 어기게 됩니다)"}
+  - {pattern: "견[주줄준줍줘]", write: "비교하다 in every form: 비교해 보면, 비교할 수, 비교하기는", why: "the author, 2026-11-16: '견주다 보다 비교해보다가 좋지 않을까요? 견주다라는 말을 많이 쓰지 않고 많은 사람들이 비교해보다를 더 흔하게 쓰는것 같습니다.' 35 uses in 9 chapters swept"}
+  - {pattern: "도수", write: "개수 for a count, 비율 for a share, 빈도 in the statistics terms: 상대빈도(relative frequency), 누적빈도 곡선", why: "the author, 2026-11-16: 'is there other term for this?' on 도수 세기, then 'are we going to use 도수?' on 상대도수"}
+  - {pattern: "가지 읽기|자리 읽기|높이 읽기|곡선 읽기", write: "형태: 네 가지 형태, 범주의 자리에 그리는 형태, 높이로 그린 그래프", why: "the author, 2026-11-17: density's curve/field/levels/slot are its four forms (형태); 읽기 is kept for the reading family of transforms (읽는 변환), so the one word no longer names two things in one chapter"}
+  - {pattern: "매끄럽게 다듬|다르게 다듬었|대역폭으로 다듬|곡선을 다듬|고리를 다듬", write: "매끄럽게 하다, 매끄러운 정도, or the bandwidth: 같은 대역폭을 씁니다", why: "the author, 2026-11-17: 다듬기 is refinement (title, label, style); a bandwidth makes a curve 매끄럽게, it does not 다듬다 it. 10 uses in 5 chapters swept"}

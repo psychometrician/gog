@@ -188,7 +188,7 @@ data(iris_flowers) + step * bin + x(petal_length) + color(species) +
 |---|---|
 | `bar * bin` | 칠한 막대 |
 | `line * bin` | frequency polygon: 구간의 가운데를 직선으로 차례로 이은 선 하나 |
-| `area * bin` | 같은 다각형을 기준선까지 칠한 것 |
+| `area * bin` | 같은 frequency polygon을 기준선까지 칠한 것 |
 | `step * bin` | 위 그래프의 계단 모양 윤곽선 |
 
 열을 `y`에 적으면 윤곽선이 위아래로 이어지고 개수는 `x`에 놓입니다. histogram의 막대가 옆으로 누울 때와 같습니다.

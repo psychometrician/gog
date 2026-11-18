@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/ribbon.qmd, commit: fedcfcc9}
+gog-translation: {lang: ko, source: marks/ribbon.qmd, commit: 8c237eaf}
 ---
 
 # 범위를 칠한 band(ribbon)
@@ -92,7 +92,7 @@ band는 저마다 레이어 하나이므로, 세 번째 분위수 짝을 레이�
 
 ## ribbon에 변환이 필요한 이유 {#why-a-ribbon-needs-a-transform}
 
-band를 그리려면 낮은 값과 높은 값, 두 값이 있어야 하는데, `y()`만으로는 값을 하나밖에 정할 수 없습니다. `area`는 0까지 칠합니다. 영역의 다른 쪽 경계인 0은 문법이 이미 정해 두었습니다. ribbon에는 이런 두 번째 값이 없습니다. 법칙 7인 [최소 음절(Minimum Syllable)](../design-laws.qmd#law-7-minimum-syllable)에 따르면, 마크는 필요한 위치가 모두 있어야만 그려집니다. ribbon에 필요한 위치는 `x`와 낮은 값, 높은 값입니다. ribbon도 `interval`처럼 낮은 값과 높은 값을 정해 줄 변환이 있어야 합니다. 변환 없이 ribbon을 쓰면, gog는 빈 패널(panel)을 그리지 않고 문장(sentence)을 거부(refusal)합니다. 거부 메시지는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+band를 그리려면 낮은 값과 높은 값, 두 값이 있어야 하는데, `y()`만으로는 값을 하나밖에 정할 수 없습니다. `area`는 0까지 칠합니다. 영역의 다른 쪽 경계인 0은 문법이 이미 정해 두었습니다. ribbon에는 이런 두 번째 값이 없습니다. [최소 음절(Minimum Syllable)](../design-laws.qmd#law-7-minimum-syllable) 법칙(법칙 7)에 따르면, 마크는 필요한 위치가 모두 있어야만 그려집니다. ribbon에 필요한 위치는 `x`와 낮은 값, 높은 값입니다. ribbon도 `interval`처럼 낮은 값과 높은 값을 정해 줄 변환이 있어야 합니다. 변환 없이 ribbon을 쓰면, gog는 빈 패널(panel)을 그리지 않고 문장(sentence)을 거부(refusal)합니다. 거부 메시지는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
 
 경계선을 변환으로 계산하면 [채널(channel)](../grammar.qmd#channels-a-column-made-visible)의 수도 늘지 않습니다. 다른 방법은 ggplot2처럼 `ymin`과 `ymax`라는 채널을 두 개 더 두는 것입니다. 그런데 이 두 채널은 몇몇 마크에서만 쓰입니다. 또 이 방법을 따르면 box plot에는 요약하는 값 다섯 개에 하나씩, 채널이 다섯 개 있어야 합니다. 변환으로 계산하면 같은 낮은 값과 높은 값을 whisker로도, 선 두 개로도, 칠한 band로도 그릴 수 있습니다.
 
@@ -210,7 +210,7 @@ data(forecast_bands) + x(year) + y(sales) +
 
 이 그래프에는 데이터를 두 개 씁니다. `forecast_bands`로 그리는 마크는 세 개입니다. 첫 `data()`에 이 데이터를 적어 그래프 전체의 데이터로 지정하면, `data()` 하나가 세 마크에 모두 적용됩니다. 뒤에 오는 `data()`는 바로 뒤에 쓴 마크 하나에만 적용됩니다. `actuals`로 그리는 마크는 실선 하나뿐이므로, 마크 하나에만 적용되어도 충분합니다([그래프 전체의 데이터와 레이어 하나의 데이터](../data.qmd#the-plots-table-and-a-layers-table)). 이 실선에도 그래프 전체에 적은 `x(year)`와 `y(sales)`가 적용됩니다. `actuals`에도 year와 sales라는 열이 있기 때문입니다.
 
-두 데이터 모두에 2023년 행이 있습니다. 두 부분이 만나는 해가 2023년이기 때문입니다. `actuals`에서는 이 행에서 관측값을 그린 선이 끝납니다. `forecast_bands`의 2023년 행에는 `sales` 열과 band의 끝을 담은 네 열 모두에 관측한 매출인 168이 들어 있으므로, 2023년에는 두 band의 폭이 모두 0입니다. 그래서 예측값을 그린 선과 두 band는 관측값을 그린 선이 끝나는 점에서 시작합니다. `forecast_from_2024`는 같은 예측에서 이 행만 뺀 데이터입니다. 두 데이터로 그린 그래프를 견주어 보면 이 행이 하는 일을 알 수 있습니다.
+두 데이터 모두에 2023년 행이 있습니다. 두 부분이 만나는 해가 2023년이기 때문입니다. `actuals`에서는 이 행에서 관측값을 그린 선이 끝납니다. `forecast_bands`의 2023년 행에는 `sales` 열과 band의 끝을 담은 네 열 모두에 관측한 매출인 168이 들어 있으므로, 2023년에는 두 band의 폭이 모두 0입니다. 그래서 예측값을 그린 선과 두 band는 관측값을 그린 선이 끝나는 점에서 시작합니다. `forecast_from_2024`는 같은 예측에서 이 행만 뺀 데이터입니다. 두 데이터로 그린 그래프를 비교해 보면 이 행이 하는 일을 알 수 있습니다.
 
 ```{r}
 #| echo: false
@@ -377,11 +377,11 @@ data(gapminder_2007) + ribbon * density(compare = "shape") + x(continent) + y(li
 
 ggplot2를 써 보았다면, 같은 데이터로 그려도 gog의 violin이 `geom_violin()`으로 그린 violin과 다르다는 것을 알 수 있을 것입니다. 이 차이는 세 가지 선택에서 생기며, gog는 세 가지 모두 일부러 그렇게 정했습니다.
 
-첫째, gog의 violin은 양 끝이 뾰족하게 좁아집니다. violin은 density 곡선을 대칭으로 그린 것이고, gog는 곡선 전체를 그립니다. 곡선은 집단의 가장 작은 값과 가장 큰 값에서 바깥으로 대역폭(bandwidth)의 세 배만큼 더 이어집니다. 대역폭은 `density`가 값마다 하나씩 놓는 종 모양 곡선의 폭입니다. 이렇게 더 이어진 꼬리(tail) 부분에는 데이터의 행이 하나도 없습니다. Oceania의 두 나라는 80.2세와 81.2세이지만, 다섯 violin이 모두 같은 대역폭 2.04년을 쓰므로, Oceania의 violin은 74.1세부터 87.4세까지 이어집니다. `color(continent)`로 나눈 `line * density`도 violin과 같은 추정값을 그리므로, 곡선도 violin처럼 그 대륙의 가장 작은 값과 가장 큰 값보다 양쪽으로 약 6년씩 더 뻗어 있습니다. [변환 하나, 네 가지 읽기](../transforms.qmd#one-transform-four-readings)의 그래프에서도 Oceania의 곡선은 74.1세부터 87.4세까지 이어집니다. `geom_violin()`은 집단의 가장 작은 값과 가장 큰 값에서 violin을 끊으므로, 끝이 평평합니다. ggplot2에서도 `trim = FALSE`를 쓰면, gog처럼 대역폭의 세 배 길이까지 꼬리를 그립니다.
+첫째, gog의 violin은 양 끝이 뾰족하게 좁아집니다. violin은 density 곡선을 대칭으로 그린 것이고, gog는 곡선 전체를 그립니다. 곡선은 집단의 가장 작은 값과 가장 큰 값에서 바깥으로 대역폭(bandwidth)의 세 배만큼 더 이어집니다. 대역폭은 `density`가 값마다 하나씩 놓는 종 모양 곡선의 폭입니다. 이렇게 더 이어진 꼬리(tail) 부분에는 데이터의 행이 하나도 없습니다. Oceania의 두 나라는 80.2세와 81.2세이지만, 다섯 violin이 모두 같은 대역폭 2.04년을 쓰므로, Oceania의 violin은 74.1세부터 87.4세까지 이어집니다. `color(continent)`로 나눈 `line * density`도 violin과 같은 추정값을 그리므로, 곡선도 violin처럼 그 대륙의 가장 작은 값과 가장 큰 값보다 양쪽으로 약 6년씩 더 뻗어 있습니다. [변환 하나, 네 가지 형태](../transforms.qmd#one-transform-four-readings)의 그래프에서도 Oceania의 곡선은 74.1세부터 87.4세까지 이어집니다. `geom_violin()`은 집단의 가장 작은 값과 가장 큰 값에서 violin을 끊으므로, 끝이 평평합니다. ggplot2에서도 `trim = FALSE`를 쓰면, gog처럼 대역폭의 세 배 길이까지 꼬리를 그립니다.
 
 둘째, gog에서는 기본값으로 violin의 넓이가 그 집단의 행의 수에 비례합니다. 이는 [폭이 뜻하는 것](#what-the-width-means)에서 설명합니다. `geom_violin()`은 모든 violin을 같은 넓이로 맞추는데, gog에서 `compare = "shape"`을 쓴 것과 같습니다.
 
-셋째, gog는 한 그래프의 violin을 모두 같은 대역폭으로 매끄럽게 다듬습니다. 그래서 violin의 모양이 서로 다른 것은 데이터가 다르기 때문이지, 곡선을 다르게 다듬었기 때문이 아닙니다. 이는 [변환 하나, 네 가지 읽기](../transforms.qmd#one-transform-four-readings)에서 설명합니다. `geom_violin()`은 violin마다 대역폭을 따로 정합니다.
+셋째, 한 그래프의 violin은 모두 같은 대역폭을 씁니다. 그래서 violin의 모양이 서로 다른 것은 데이터가 다르기 때문이지, 곡선의 매끄러운 정도가 달라서가 아닙니다. 이는 [변환 하나, 네 가지 형태](../transforms.qmd#one-transform-four-readings)에서 설명합니다. `geom_violin()`은 violin마다 대역폭을 따로 정합니다.
 
 gog에서 `geom_violin()`과 같게 바꿀 수 있는 것은 둘째 선택뿐입니다. 끝은 언제나 뾰족하게 좁아지고, 대역폭은 gog가 정하든 여러분이 `density(bandwidth = )`에 적어 정하든 모든 violin이 같은 값을 씁니다([대역폭 정하기](../transforms.qmd#choosing-the-bandwidth)).
 
@@ -438,7 +438,7 @@ data(gapminder_2007) + area * density + x(life) + y(continent) +
 
 ### ridge끼리 겹치게 그리기 {#letting-the-ridges-overlap}
 
-위 ridgeline plot에서는 ridge가 모두 제자리 안에 들어 있습니다. 모양이 얼마나 멀리까지 닿을지를 따로 정하지 않았기 때문입니다. 이때 패널에서 가장 넓은 모양은 자리의 가운데 선에서 자리의 `0.4`만큼 떨어진 곳까지 닿고, 나머지 모양은 모두 그에 견주어 그려집니다. 자리는 가운데 선에서 `0.5` 떨어진 곳에서 끝나므로, 모양은 저마다 제자리 안에 머물고 다음 범주까지는 빈 곳이 남습니다. 범주 사이에 빈 곳이 있으면, 범주가 연속된 값의 일부가 아니라 서로 다른 집단이라는 것이 드러납니다. [막대(bar)](bar.qmd) 사이를 비워 두는 것도 이 때문입니다.
+위 ridgeline plot에서는 ridge가 모두 제자리 안에 들어 있습니다. 모양이 얼마나 멀리까지 닿을지를 따로 정하지 않았기 때문입니다. 이때 패널에서 가장 넓은 모양은 자리의 가운데 선에서 자리의 `0.4`만큼 떨어진 곳까지 닿고, 나머지 모양은 모두 그에 비교해 그려집니다. 자리는 가운데 선에서 `0.5` 떨어진 곳에서 끝나므로, 모양은 저마다 제자리 안에 머물고 다음 범주까지는 빈 곳이 남습니다. 범주 사이에 빈 곳이 있으면, 범주가 연속된 값의 일부가 아니라 서로 다른 집단이라는 것이 드러납니다. [막대(bar)](bar.qmd) 사이를 비워 두는 것도 이 때문입니다.
 
 흔히 그리는 ridgeline plot은 ridge를 위쪽 자리까지 닿을 만큼 높게 그려, 일부러 이 규칙을 따르지 않고 서로 겹치게 합니다. 얼마나 멀리까지 닿을지는 `density(reach = )`에 자리 단위로 적습니다.
 
@@ -672,7 +672,7 @@ data(gapminder_2007) + x(life) + y(continent) + color(continent) +
   line * density(reach = 2.2) + style(color = "black", size = 0.9)
 ```
 
-그 절에서처럼 `color(continent)`를 `area * density(reach = 2.2)` 뒤에 쓰면, 이 채널은 영역 레이어에만 적용되고 그래프가 그려집니다.
+그 부분에서처럼 `color(continent)`를 `area * density(reach = 2.2)` 뒤에 쓰면, 이 채널은 영역 레이어에만 적용되고 그래프가 그려집니다.
 
 ## 정리 {#in-short}
 

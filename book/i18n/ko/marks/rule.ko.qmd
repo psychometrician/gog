@@ -9,13 +9,13 @@ gog-translation: {lang: ko, source: marks/rule.qmd, commit: fedcfcc9}
 source("../R/setup.R")
 ```
 
-모든 값을 한 선과 견주어 보려면, 그 선을 어디에 그어야 할까요? 마크는 대부분 위치(position)를 두 개 읽습니다. `rule`은 위치를 하나만 읽고, 그 위치에 선을 긋습니다. 이 선은 다른 축(axis) 방향으로 패널(panel)을 끝에서 끝까지 가로지릅니다. 임계값(threshold)에 이렇게 그은 선을 **reference line**이라고 합니다. 패널 가장자리에서 안쪽으로 짧은 선을 행(row)마다 하나씩 그어 모은 것을 **rug**라고 하며, rug를 보면 관측값(observation)이 어디에 있는지 알 수 있습니다.
+모든 값을 한 선과 비교해 보려면, 그 선을 어디에 그어야 할까요? 마크는 대부분 위치(position)를 두 개 읽습니다. `rule`은 위치를 하나만 읽고, 그 위치에 선을 긋습니다. 이 선은 다른 축(axis) 방향으로 패널(panel)을 끝에서 끝까지 가로지릅니다. 임계값(threshold)에 이렇게 그은 선을 **reference line**이라고 합니다. 패널 가장자리에서 안쪽으로 짧은 선을 행(row)마다 하나씩 그어 모은 것을 **rug**라고 하며, rug를 보면 관측값(observation)이 어디에 있는지 알 수 있습니다.
 
 그래프 라이브러리는 대부분 reference line과 rug를 마크 세 개로 그립니다. 세로 reference line, 가로 reference line, rug마다 마크가 따로 있습니다. gog에는 이 세 가지를 그리는 마크가 하나뿐입니다. 세로 reference line과 가로 reference line은 위치를 어느 축에 두느냐만 다릅니다. 어느 축에 둘지는 gog가 열(column)을 보고 정하며, 막대(bar)의 방향도 이렇게 정합니다([가로 막대](bar.qmd#horizontal-bars)).
 
 ## 임계값에 긋는 선 {#a-line-at-a-threshold}
 
-어떤 나라의 기대수명은 70세보다 높을까요, 낮을까요? scatter plot에서는 그래프를 보는 사람이 축에서 70을 찾은 다음, 점을 하나하나 그 값과 견주어 보아야 합니다. 70에 선을 그어 두면 점을 축이 아니라 그 선과 견주면 됩니다. `gapminder_2007` 데이터(table)에는 2007년 142개 나라의 값이 나라마다 한 행씩 들어 있습니다. `life_bands` 데이터에는 60세, 70세, 80세의 세 임계값이 한 행에 하나씩 들어 있습니다. 두 데이터로 scatter plot을 그리면서 임계값마다 선을 하나씩 그어 보겠습니다. 가로축에는 소득(gdp)을, 세로축에는 기대수명(life)을 놓습니다. 이 장의 그래프에서는 `theme(grid = "none")`으로 눈금선(gridline)을 지워서, 패널을 가로지르는 선이 reference line뿐이게 했고, `style(color = "firebrick")`로 이 선을 파란 점과 다른 색으로 칠했습니다.
+어떤 나라의 기대수명은 70세보다 높을까요, 낮을까요? scatter plot에서는 그래프를 보는 사람이 축에서 70을 찾은 다음, 점을 하나하나 그 값과 비교해 보아야 합니다. 70에 선을 그어 두면 점을 축이 아니라 그 선과 비교하면 됩니다. `gapminder_2007` 데이터(table)에는 2007년 142개 나라의 값이 나라마다 한 행씩 들어 있습니다. `life_bands` 데이터에는 60세, 70세, 80세의 세 임계값이 한 행에 하나씩 들어 있습니다. 두 데이터로 scatter plot을 그리면서 임계값마다 선을 하나씩 그어 보겠습니다. 가로축에는 소득(gdp)을, 세로축에는 기대수명(life)을 놓습니다. 이 장의 그래프에서는 `theme(grid = "none")`으로 눈금선(gridline)을 지워서, 패널을 가로지르는 선이 reference line뿐이게 했고, `style(color = "firebrick")`로 이 선을 파란 점과 다른 색으로 칠했습니다.
 
 ```{r}
 #| echo: false

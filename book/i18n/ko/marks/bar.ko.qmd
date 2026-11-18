@@ -349,7 +349,7 @@ data(gapminder_2007) + bar + x(gdp) + y(life) +
 |---|---|
 | `point * bin` | 구간마다 꼭대기에 점 하나 |
 | `line * bin` | frequency polygon: 구간의 가운데를 잇는 직선 |
-| `area * bin` | 같은 다각형을 기준선까지 칠한 것 |
+| `area * bin` | 같은 frequency polygon을 기준선까지 칠한 것 |
 | `step * bin` | 계단 모양의 윤곽선, [계단(step)](step.qmd)에서 그림 |
 | `bar * bin` | 칠한 막대, 위에서 그린 histogram |
 
