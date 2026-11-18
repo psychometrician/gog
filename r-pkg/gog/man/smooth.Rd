@@ -4,16 +4,22 @@
 \alias{smooth}
 \title{A fitted trend through the points (a LOESS curve).}
 \usage{
-smooth(..., places = NULL)
+smooth(..., places = NULL, span = NULL)
 }
 \arguments{
 \item{...}{Not used. An unnamed argument is refused with direction, since
-\code{places} is said by name.}
+\code{span} and \code{places} are said by name.}
 
 \item{places}{How many evenly spaced places the line is computed at, one
 whole number from 2 to 4096; 100 when not given. More places draw a smoother
 line and a larger file. Fewer show where the line was computed:
 \code{point * smooth(places = 10)} draws ten dots.}
+
+\item{span}{The share of the rows each local fit reads, one number above 0
+and at most 1; 0.75 when not given. A smaller span follows the rows more
+closely, and a larger one draws a smoother curve: \code{smooth(span = 0.3)}. Each
+local fit needs at least three rows, so a span too small for the smallest
+group is refused, and the message names the smallest that works.}
 }
 \value{
 A \code{gog_atom} joined to a mark with \code{*}.
@@ -29,6 +35,9 @@ is the band around it, and \code{straight} the straight line.
 # The trend through the points.
 p <- data(faithful) + x(eruptions) + y(waiting) + point + line * smooth
 
+# A curve that follows the points more closely.
+q <- data(faithful) + x(eruptions) + y(waiting) + point + line * smooth(span = 0.3)
+
 # The same trend, computed at ten places and drawn as dots.
-q <- data(faithful) + x(eruptions) + y(waiting) + point * smooth(places = 10)
+r <- data(faithful) + x(eruptions) + y(waiting) + point * smooth(places = 10)
 }

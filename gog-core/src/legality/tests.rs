@@ -12399,10 +12399,10 @@ fn places_is_refused_outside_each_readings_range_and_on_plain_confidence() {
     let fit = |t: Transform, n: usize| {
         let mut l = Layer::new(Mark::Line).transform(t.clone());
         match t {
-            Transform::Smooth => l.smooth = Some(crate::ir::FitSpec { places: Some(n) }),
-            Transform::Straight => l.straight = Some(crate::ir::FitSpec { places: Some(n) }),
-            Transform::SmoothBand => l.smooth_band = Some(crate::ir::ConfidenceSpec { level: None, places: Some(n) }),
-            _ => l.straight_band = Some(crate::ir::ConfidenceSpec { level: None, places: Some(n) }),
+            Transform::Smooth => l.smooth = Some(crate::ir::FitSpec { places: Some(n), span: None }),
+            Transform::Straight => l.straight = Some(crate::ir::FitSpec { places: Some(n), span: None }),
+            Transform::SmoothBand => l.smooth_band = Some(crate::ir::ConfidenceSpec { level: None, places: Some(n), span: None }),
+            _ => l.straight_band = Some(crate::ir::ConfidenceSpec { level: None, places: Some(n), span: None }),
         }
         if matches!(t, Transform::SmoothBand | Transform::StraightBand) { l.mark = Mark::Ribbon; }
         PlotSpec::new().data("t").x("x").y("y").layer(l)
@@ -12418,9 +12418,87 @@ fn places_is_refused_outside_each_readings_range_and_on_plain_confidence() {
 
     // Plain `confidence`: one interval per group, so nothing to count.
     let mut l = Layer::new(Mark::Interval).transform(Transform::Confidence);
-    l.confidence = Some(crate::ir::ConfidenceSpec { level: None, places: Some(10) });
+    l.confidence = Some(crate::ir::ConfidenceSpec { level: None, places: Some(10), span: None });
     let m = refusal(&PlotSpec::new().data("t").x("g").y("y").layer(l));
     assert!(m.contains("`confidence(places = 10)`") && m.contains("smooth_band(places = 10)"), "{m}");
+}
+
+/// **`span` is a share of the rows, read by the LOESS fits alone, and it must leave
+/// every local fit enough rows** (spec §5, `smooth`). Outside (0, 1] it is refused
+/// as not a share; on `straight`, `straight_band` and `confidence` it is refused with
+/// the transforms that take it; and a span whose window in the smallest group holds
+/// fewer than 3 rows (4 for a band) is refused naming the smallest span that works,
+/// which then draws. Without a written span nothing new is asked.
+#[test]
+fn a_span_is_a_share_of_the_rows_and_must_leave_each_local_fit_enough() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    // 24 rows: two groups of 12.
+    let xs: Vec<f64> = (0..24).map(|i| (i % 12) as f64).collect();
+    let ys: Vec<f64> = xs.iter().map(|x| (x * 0.7).sin() + x / 4.0).collect();
+    let gs: Vec<&str> = (0..24).map(|i| if i < 12 { "a" } else { "b" }).collect();
+    let mut t = HashMap::new();
+    t.insert("t".to_string(), DataFrame::new()
+        .with_float("x", xs).with_float("y", ys).with_str("g", s(&gs)));
+    let refusal = |spec: &PlotSpec| -> String {
+        let d = check(spec, &t);
+        let fatal: Vec<String> = d.iter().filter(|x| x.is_fatal()).map(|x| x.message.clone()).collect();
+        assert_eq!(fatal.len(), 1, "one refusal: {:?}", msgs(&d));
+        fatal[0].clone()
+    };
+    let draws = |spec: &PlotSpec| {
+        let d = check(spec, &t);
+        assert!(!d.iter().any(Diagnostic::is_fatal), "{:?}", msgs(&d));
+    };
+    let fit = |tr: Transform, span: f64, split: bool| {
+        let mut l = Layer::new(Mark::Line).transform(tr.clone());
+        match tr {
+            Transform::Smooth => l.smooth = Some(crate::ir::FitSpec { places: None, span: Some(span) }),
+            Transform::Straight => l.straight = Some(crate::ir::FitSpec { places: None, span: Some(span) }),
+            Transform::SmoothBand => l.smooth_band = Some(crate::ir::ConfidenceSpec { level: None, places: None, span: Some(span) }),
+            _ => l.straight_band = Some(crate::ir::ConfidenceSpec { level: None, places: None, span: Some(span) }),
+        }
+        if matches!(tr, Transform::SmoothBand | Transform::StraightBand) { l.mark = Mark::Ribbon; }
+        if split { l = l.encode(Channel::Color, "g"); }
+        PlotSpec::new().data("t").x("x").y("y").layer(l)
+    };
+
+    // A share: above 0 and at most 1.
+    draws(&fit(Transform::Smooth, 1.0, false));
+    draws(&fit(Transform::Smooth, 0.5, false));
+    for bad in [0.0, -0.5, 1.5, f64::NAN] {
+        let m = refusal(&fit(Transform::Smooth, bad, false));
+        assert!(m.contains("is not a share of the rows") && m.contains("The default is 0.75"), "{m}");
+    }
+    let m = refusal(&fit(Transform::SmoothBand, 2.0, false));
+    assert!(m.contains("`smooth_band(span = 2)`"), "{m}");
+
+    // Only the LOESS fits read it.
+    for (tr, word) in [(Transform::Straight, "straight"), (Transform::StraightBand, "straight_band")] {
+        let m = refusal(&fit(tr, 0.5, false));
+        assert!(m.contains(&format!("`{word}(span = 0.5)` has no span to set"))
+            && m.contains("line * smooth(span = 0.5)"), "{m}");
+    }
+    let mut l = Layer::new(Mark::Interval).transform(Transform::Confidence);
+    l.confidence = Some(crate::ir::ConfidenceSpec { level: None, places: None, span: Some(0.5) });
+    let m = refusal(&PlotSpec::new().data("t").x("g").y("y").layer(l));
+    assert!(m.contains("`confidence(span = 0.5)`") && m.contains("fits no curve"), "{m}");
+
+    // The window, per group: 0.2 of 12 rows is ⌈2.4⌉ = 3, enough for a curve;
+    // 0.15 of 12 is 2, refused with 0.17 (⌈2.04⌉ = 3), which draws.
+    draws(&fit(Transform::Smooth, 0.2, true));
+    let m = refusal(&fit(Transform::Smooth, 0.15, true));
+    assert!(m.contains("leaves each local fit too few rows") && m.contains("12 rows (split by `g`)")
+        && m.contains("is 2") && m.contains("needs at least 3")
+        && m.contains("at least 0.17"), "{m}");
+    draws(&fit(Transform::Smooth, 0.17, true));
+    // The whole table, 24 rows: 0.05 → 2, refused with 0.09.
+    let m = refusal(&fit(Transform::Smooth, 0.05, false));
+    assert!(m.contains("the table's 24 rows") && m.contains("at least 0.09"), "{m}");
+    draws(&fit(Transform::Smooth, 0.09, false));
+    // A band needs 4: 0.25 of 12 is 3, refused with 0.26.
+    let m = refusal(&fit(Transform::SmoothBand, 0.25, true));
+    assert!(m.contains("a band around a curve needs at least 4") && m.contains("at least 0.26"), "{m}");
+    draws(&fit(Transform::SmoothBand, 0.26, true));
 }
 
 /// **`bin` and `density(levels = )` have ceilings, and a width is a count too.**
@@ -12477,7 +12555,7 @@ fn a_transforms_settings_without_the_transform_are_refused() {
         .with_float("x", xs.clone()).with_float("y", xs.iter().map(|v| v * 2.0).collect())
         .with_str("g", (0..12).map(|i| if i % 2 == 0 { "a" } else { "b" }.to_string()).collect()))]);
     let mut l = Layer::new(Mark::Line).transform(Transform::Straight);
-    l.smooth = Some(crate::ir::FitSpec { places: Some(5) });
+    l.smooth = Some(crate::ir::FitSpec { places: Some(5), span: None });
     let d = check(&PlotSpec::new().data("t").x("x").y("y").layer(l), &t);
     let m = msgs(&d).join("\n");
     assert!(d.iter().any(Diagnostic::is_fatal)
@@ -12486,7 +12564,7 @@ fn a_transforms_settings_without_the_transform_are_refused() {
 
     // Each with its own transform draws: the band, and the box with none written.
     let mut l = Layer::new(Mark::Ribbon).transform(Transform::SmoothBand);
-    l.smooth_band = Some(crate::ir::ConfidenceSpec { level: Some(0.9), places: Some(50) });
+    l.smooth_band = Some(crate::ir::ConfidenceSpec { level: Some(0.9), places: Some(50), span: None });
     assert!(!check(&PlotSpec::new().data("t").x("x").y("y").layer(l), &t).iter().any(Diagnostic::is_fatal));
     let mut l = Layer::new(Mark::Box);
     l.r#box = Some(crate::ir::BoxSpec::default());

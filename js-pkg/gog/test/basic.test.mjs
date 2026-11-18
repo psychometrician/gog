@@ -3452,6 +3452,27 @@ test("`places` sets the count each reading computes, and the engine bounds it", 
     /The default for each axis of a field is 64/);
   refuses(() => render_svg(plot(data(geyser), layer(ribbon, straight_band({ places: 5000 })),
     ...xy)), /at most 4096/);
+
+  // `span`: the share of the rows each LOESS local fit reads. The binding checks
+  // only that it is one number; the engine refuses one outside (0, 1], and one that
+  // leaves a group's local fit fewer than 3 rows (4 for a band), naming the smallest
+  // span that works, which then draws. The default is 0.75 to the bit, and
+  // `straight`, whose line reads every row, has no span. The same block runs in all four.
+  const curve = (o) => plot(data(geyser), ...xy, layer(line, o ? smooth(o) : smooth));
+  assert.equal(render_svg(curve()), render_svg(curve({ span: 0.75 })));
+  assert.notEqual(render_svg(curve()), render_svg(curve({ span: 0.3 })));
+  assert.deepEqual(curve({ span: 0.3 }).spec.layers[0].smooth, { span: 0.3 });
+  assert.deepEqual(plot(data(geyser), layer(ribbon, smooth_band({ span: 0.4 })), ...xy)
+    .spec.layers[0].smooth_band, { span: 0.4 });
+  refuses(() => render_svg(curve({ span: 0 })), /is not a share of the rows/);
+  refuses(() => render_svg(plot(data(geyser), layer(ribbon, smooth_band({ span: 1.5 })), ...xy)),
+    /is not a share of the rows/);
+  refuses(() => smooth({ span: "a" }), /`smooth\(\{ span: … \}\)` needs one number/);
+  refuses(() => straight({ span: 0.5 }), /has no span to set/);
+  refuses(() => smooth(0.5), /`smooth\(\{ span: 0\.5 \}\)`/);
+  // 30 rows: 0.05 of them, rounded up, is 2, too few; 0.07 is 3.
+  refuses(() => render_svg(curve({ span: 0.05 })), /Give a span of at least 0\.07/);
+  render_svg(curve({ span: 0.07 }));
   // A count too large to hold, and a width that asks for too many bins, reach gog's
   // refusal: each used to fail as a JSON parse error naming the figure enum.
   refuses(() => render_svg(plot(data(geyser), layer(line, density({ places: 1e20 })),

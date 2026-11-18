@@ -4,7 +4,7 @@
 \alias{smooth_band}
 \title{The band around a \code{smooth} line: the fit's confidence band.}
 \usage{
-smooth_band(level = NULL, places = NULL)
+smooth_band(level = NULL, places = NULL, span = NULL)
 }
 \arguments{
 \item{level}{Confidence level, one number strictly between 0 and 1; default
@@ -14,6 +14,12 @@ smooth_band(level = NULL, places = NULL)
 whole number from 2 to 4096; 100 when not given, the same count its line
 takes, so the band and the line meet. Give both the same count:
 \code{ribbon * smooth_band(places = 200) + line * smooth(places = 200)}.}
+
+\item{span}{The share of the rows each local fit reads, one number above 0
+and at most 1; 0.75 when not given, the span its line takes. Give the band
+the span of its line, so its center is that line:
+\code{ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)}. Each local
+fit of the band needs at least four rows.}
 }
 \value{
 A \code{gog_atom} joined to a mark with \code{*}.
@@ -27,4 +33,8 @@ and high ends of the confidence band around it, so
 # The trend, and how precisely it is known.
 p <- data(faithful) + x(eruptions) + y(waiting) + point +
   ribbon * smooth_band + line * smooth
+
+# A closer curve, with the band of the same span.
+q <- data(faithful) + x(eruptions) + y(waiting) + point +
+  ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)
 }

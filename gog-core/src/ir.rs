@@ -1037,6 +1037,11 @@ pub const DEFAULT_FIELD_PLACES: usize = 64;
 /// and its band are computed at the same places and meet to the bit.
 pub const DEFAULT_FIT_PLACES: usize = 100;
 
+/// The share of the rows each local fit of `smooth` and `smooth_band` reads when
+/// `span` is not given: the nearest 75%, the value R's `loess()` and ggplot2's
+/// `geom_smooth()` also take.
+pub const DEFAULT_SPAN: f64 = 0.75;
+
 /// The fewest places any reading takes: one place is a dot, not a line, and it
 /// leaves no spacing to divide the range by.
 pub const MIN_PLACES: usize = 2;
@@ -1351,6 +1356,15 @@ pub struct ConfidenceSpec {
     /// `legality::check_places` refuses it there rather than ignoring it.
     #[serde(default, deserialize_with = "count::deserialize", skip_serializing_if = "Option::is_none")]
     pub places: Option<usize>,
+    /// The share of the rows each local fit of a **band along a LOESS curve** reads
+    /// (`smooth_band(span = 0.5)`). `None` → [`DEFAULT_SPAN`], the span its curve
+    /// takes, so `ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)` meet.
+    ///
+    /// Meaningful for `smooth_band` only: plain `confidence` fits nothing, and
+    /// `straight_band`'s line reads every row by definition, so
+    /// `legality::check_span` refuses it there rather than ignoring it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<f64>,
 }
 
 /// Parameters for the `smooth` and `straight` fits, carried on the layer like
@@ -1367,6 +1381,17 @@ pub struct FitSpec {
     /// How many places the fit is computed at. `None` → [`DEFAULT_FIT_PLACES`].
     #[serde(default, deserialize_with = "count::deserialize", skip_serializing_if = "Option::is_none")]
     pub places: Option<usize>,
+    /// The share of the rows each local fit reads, above 0 and at most 1
+    /// (`smooth(span = 0.5)`). `None` → [`DEFAULT_SPAN`].
+    ///
+    /// **`smooth`'s alone, and named.** It is the one setting that decides how smooth
+    /// a LOESS curve is, as the bandwidth decides a density's, so it is the knob a
+    /// reader turns. `straight` reads every row by definition, so
+    /// `legality::check_span` refuses it there. It is named rather than positional
+    /// because a bare number on `smooth` could be a span, a degree or a count of
+    /// places, and the bindings refuse `smooth(0.5)` with the spelling that works.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<f64>,
 }
 
 /// Parameters for the `deviation` transform, carried on the layer like

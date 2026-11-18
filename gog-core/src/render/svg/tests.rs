@@ -14200,11 +14200,11 @@ fn places_sets_how_many_points_a_fit_or_a_curve_draws() {
 
     let mut l = Layer::new(Mark::Point).transform(Transform::Straight);
     assert_eq!(circles(&draw(l.clone())), crate::ir::DEFAULT_FIT_PLACES);
-    l.straight = Some(crate::ir::FitSpec { places: Some(10) });
+    l.straight = Some(crate::ir::FitSpec { places: Some(10), span: None });
     assert_eq!(circles(&draw(l)), 10);
 
     let mut l = Layer::new(Mark::Point).transform(Transform::Smooth);
-    l.smooth = Some(crate::ir::FitSpec { places: Some(8) });
+    l.smooth = Some(crate::ir::FitSpec { places: Some(8), span: None });
     assert_eq!(circles(&draw(l)), 8);
 
     let mut l = Layer::new(Mark::Point).transform(Transform::Density);
@@ -14261,7 +14261,7 @@ fn bars_at_computed_places_get_round_ticks_not_one_per_bar() {
     let t = HashMap::from([("t".to_string(),
         DataFrame::new().with_float("gdp", xs).with_float("life", ys))]);
     let mut l = Layer::new(Mark::Bar).transform(Transform::Straight);
-    l.straight = Some(crate::ir::FitSpec { places: Some(20) });
+    l.straight = Some(crate::ir::FitSpec { places: Some(20), span: None });
     let svg = SvgRenderer::default()
         .render(&PlotSpec::new().data("t").x("gdp").y("life").layer(l), &t);
     let labels: Vec<&str> = svg.split("<text").skip(1)

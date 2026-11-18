@@ -460,6 +460,53 @@ pub(super) fn check_places(out: &mut Vec<Diagnostic>, plot: &PlotSpec, df: Optio
     }
 }
 
+/// **`span` is a share of the rows, and only a LOESS fit reads one** (spec §5,
+/// `smooth`). `smooth(span = )` and `smooth_band(span = )` take a number above 0 and
+/// at most 1: the share of the rows each local fit reads. Outside that range it is
+/// not a share at all, so it is refused rather than clamped. `straight` and
+/// `straight_band` fit one line through every row, and `confidence` fits nothing, so
+/// a span written on one of them would be read by nothing; it is refused there with
+/// the two transforms that take it. Whether a span leaves each local fit enough rows
+/// depends on the groups, so that half is asked with the row counts, in `chain`.
+pub(super) fn check_span(out: &mut Vec<Diagnostic>, layer: &Layer) {
+    for (word, span, why) in [
+        ("straight", layer.straight.as_ref().and_then(|f| f.span),
+         "fits one straight line through every row, so there is no share of the rows to choose"),
+        ("straight_band", layer.straight_band.as_ref().and_then(|c| c.span),
+         "measures the band around one straight line through every row, so there is no share of the rows to choose"),
+        ("confidence", layer.confidence.as_ref().and_then(|c| c.span),
+         "computes one interval for each group and fits no curve"),
+    ] {
+        if let Some(v) = span {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{word}(span = {v})` has no span to set: `{word}` {why}. `span` \
+                     belongs to the LOESS curve and its band, `line * smooth(span = {v})` \
+                     and `ribbon * smooth_band(span = {v})`. Drop it here."
+                ),
+            });
+        }
+    }
+    for (word, span) in [("smooth", layer.smooth.as_ref().and_then(|f| f.span)),
+                         ("smooth_band", layer.smooth_band.as_ref().and_then(|c| c.span))] {
+        if let Some(v) = span {
+            if !(v > 0.0 && v <= 1.0) {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{word}(span = {v})` is not a share of the rows. A span is \
+                         above 0 and at most 1: the share of the rows each local fit reads. \
+                         The default is {}. A smaller span follows the rows more closely, \
+                         and a larger one draws a smoother curve.",
+                        crate::ir::DEFAULT_SPAN
+                    ),
+                });
+            }
+        }
+    }
+}
+
 /// `bin`'s count and `density`'s levels have a ceiling, and the one place a count
 /// was refused only after it had reached the transform: a bin is kept in memory
 /// whether or not a row falls in it, so `bin(1e9)` used up the computer's memory

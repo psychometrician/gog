@@ -1512,6 +1512,31 @@ end
                         x(:eruptions) + y(:waiting)) "The default for each axis of a field is 64"
     @refuses render_svg(data(geyser) + ribbon * straight_band(places = 5000) +
                         x(:eruptions) + y(:waiting)) "at most 4096"
+
+    # `span`: the share of the rows each LOESS local fit reads. The binding checks
+    # only that it is one number; the engine refuses one outside (0, 1], and one
+    # that leaves a group's local fit fewer than 3 rows (4 for a band), naming the
+    # smallest span that works, which then draws. The default is 0.75 to the bit,
+    # and `straight`, whose line reads every row, has no span. The same block runs
+    # in all four.
+    curve(; kw...) = data(geyser) + x(:eruptions) + y(:waiting) +
+                     line * (isempty(kw) ? smooth : smooth(; kw...))
+    @test render_svg(curve()) == render_svg(curve(span = 0.75))
+    @test render_svg(curve()) != render_svg(curve(span = 0.3))
+    sw, _ = GrammarOfGraphics.wire(curve(span = 0.3))
+    @test sw["layers"][1]["smooth"] == Dict(:span => 0.3)
+    bw, _ = GrammarOfGraphics.wire(data(geyser) + ribbon * smooth_band(span = 0.4) +
+                                   x(:eruptions) + y(:waiting))
+    @test bw["layers"][1]["smooth_band"] == Dict(:span => 0.4)
+    @refuses render_svg(curve(span = 0)) "is not a share of the rows"
+    @refuses render_svg(data(geyser) + ribbon * smooth_band(span = 1.5) +
+                        x(:eruptions) + y(:waiting)) "is not a share of the rows"
+    @refuses smooth(span = "a") "`smooth(span = )` needs one number"
+    @refuses straight(span = 0.5) "has no span to set"
+    @refuses smooth(0.5) "`smooth(span = 0.5)`"
+    # 30 rows: 0.05 of them, rounded up, is 2, too few; 0.07 is 3.
+    @refuses render_svg(curve(span = 0.05)) "Give a span of at least 0.07"
+    @test occursin("<svg", render_svg(curve(span = 0.07)))
     # A count too large to be an exact integer reaches gog's refusal, not
     # `InexactError`, and so does a width that asks for too many bins.
     @refuses render_svg(data(geyser) + line * density(places = 1e20) + x(:eruptions)) "`density(places = …)`"

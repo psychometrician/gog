@@ -553,15 +553,39 @@ places_arg <- function(places, what) {
   as_count(places)
 }
 
-# `smooth` and `straight` take one argument, and it is said by name: `smooth(200)`
-# would read as a span or a degree, which it is not. Anything unnamed is refused
-# here with the one spelling that works, and a vector names the function this
-# atom masks (`stats::smooth`, Tukey's running medians).
-fit_dots <- function(what, n, first, masks = NULL) {
+# A span, checked here only for *shape*: one finite number. Whether it is a share
+# of the rows, above 0 and at most 1, and whether it leaves each local fit enough
+# rows, is the engine's question (`legality::check_span`), so a span out of range
+# gets one message in all four bindings rather than four.
+span_arg <- function(span, what) {
+  if (is.null(span)) return(NULL)
+  if (!is.numeric(span) || length(span) != 1L || !is.finite(span)) {
+    stop("gog: `", what, "(span = )` needs one number above 0 and at most 1, ",
+         "e.g. `", what, "(span = 0.5)`.", call. = FALSE)
+  }
+  as.numeric(span)
+}
+
+# `smooth` and `straight` take their arguments by name: `smooth(200)` would read
+# as a span, a degree or a count of places. Anything unnamed is refused here with
+# the spellings that work, and a vector names the function this atom masks
+# (`stats::smooth`, Tukey's running medians). `straight` has no span, since its
+# line reads every row, and a span written on it is refused with the transform
+# that takes one.
+fit_dots <- function(what, n, first, masks = NULL, names = NULL) {
   if (n == 0L) return(invisible())
-  stop("gog: `", what, "()` takes one argument, by name: `", what,
+  if ("span" %in% names) {
+    stop("gog: `", what, "(span = )` has no span to set: `", what, "` fits one ",
+         "straight line through every row. `span` belongs to the LOESS curve, ",
+         "`line * smooth(span = 0.5)`.", call. = FALSE)
+  }
+  spans <- if (identical(what, "smooth")) {
+    paste0("`smooth(span = 0.5)` sets the share of the rows each local fit reads, and ")
+  } else ""
+  stop("gog: `", what, "()` takes its arguments by name: ", spans, "`", what,
        "(places = 200)` sets how many places the fitted line is computed at. ",
-       "Used bare, `line * ", what, "`, it computes 100.",
+       "Used bare, `line * ", what, "`, it computes 100",
+       if (identical(what, "smooth")) " at a span of 0.75." else ".",
        if (!is.null(masks)) masked_hint(first, masks) else "", call. = FALSE)
 }
 
@@ -576,24 +600,33 @@ fit_dots <- function(what, n, first, masks = NULL) {
 #' is the band around it, and `straight` the straight line.
 #'
 #' @param ...    Not used. An unnamed argument is refused with direction, since
-#'   `places` is said by name.
+#'   `span` and `places` are said by name.
 #' @param places How many evenly spaced places the line is computed at, one
 #'   whole number from 2 to 4096; 100 when not given. More places draw a smoother
 #'   line and a larger file. Fewer show where the line was computed:
 #'   `point * smooth(places = 10)` draws ten dots.
+#' @param span   The share of the rows each local fit reads, one number above 0
+#'   and at most 1; 0.75 when not given. A smaller span follows the rows more
+#'   closely, and a larger one draws a smoother curve: `smooth(span = 0.3)`. Each
+#'   local fit needs at least three rows, so a span too small for the smallest
+#'   group is refused, and the message names the smallest that works.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples
 #' # The trend through the points.
 #' p <- data(faithful) + x(eruptions) + y(waiting) + point + line * smooth
 #'
+#' # A curve that follows the points more closely.
+#' q <- data(faithful) + x(eruptions) + y(waiting) + point + line * smooth(span = 0.3)
+#'
 #' # The same trend, computed at ten places and drawn as dots.
-#' q <- data(faithful) + x(eruptions) + y(waiting) + point * smooth(places = 10)
+#' r <- data(faithful) + x(eruptions) + y(waiting) + point * smooth(places = 10)
 #' @export
-smooth <- function(..., places = NULL) {
+smooth <- function(..., places = NULL, span = NULL) {
   fit_dots("smooth", ...length(), if (...length()) tryCatch(..1, error = function(e) NULL),
            "stats::smooth")
   structure(
-    list(type = "transform", transform = "smooth", places = places_arg(places, "smooth")),
+    list(type = "transform", transform = "smooth", places = places_arg(places, "smooth"),
+         span = span_arg(span, "smooth")),
     class = "gog_atom"
   )
 }
@@ -621,7 +654,7 @@ smooth <- function(..., places = NULL) {
 #' q <- data(faithful) + x(eruptions) + y(waiting) + point * straight(places = 10)
 #' @export
 straight <- function(..., places = NULL) {
-  fit_dots("straight", ...length(), NULL)
+  fit_dots("straight", ...length(), NULL, names = names(list(...)))
   structure(
     list(type = "transform", transform = "straight", places = places_arg(places, "straight")),
     class = "gog_atom"
@@ -1027,13 +1060,22 @@ confidence <- function(level = NULL) {
 #'   whole number from 2 to 4096; 100 when not given, the same count its line
 #'   takes, so the band and the line meet. Give both the same count:
 #'   `ribbon * smooth_band(places = 200) + line * smooth(places = 200)`.
+#' @param span The share of the rows each local fit reads, one number above 0
+#'   and at most 1; 0.75 when not given, the span its line takes. Give the band
+#'   the span of its line, so its center is that line:
+#'   `ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`. Each local
+#'   fit of the band needs at least four rows.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples
 #' # The trend, and how precisely it is known.
 #' p <- data(faithful) + x(eruptions) + y(waiting) + point +
 #'   ribbon * smooth_band + line * smooth
+#'
+#' # A closer curve, with the band of the same span.
+#' q <- data(faithful) + x(eruptions) + y(waiting) + point +
+#'   ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)
 #' @export
-smooth_band <- function(level = NULL, places = NULL) {
+smooth_band <- function(level = NULL, places = NULL, span = NULL) {
   if (!is.null(level)) {
     if (!is.numeric(level) || length(level) != 1L || is.na(level) ||
         level <= 0 || level >= 1) {
@@ -1044,7 +1086,7 @@ smooth_band <- function(level = NULL, places = NULL) {
   }
   structure(
     list(type = "transform", transform = "smooth_band", level = level,
-         places = places_arg(places, "smooth_band")),
+         places = places_arg(places, "smooth_band"), span = span_arg(span, "smooth_band")),
     class = "gog_atom"
   )
 }

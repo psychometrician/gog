@@ -493,6 +493,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // How many places a curve, a violin, a field or a fit is computed at: at
         // least two, at most the reading's ceiling, and never on plain `confidence`.
         check_places(&mut out, spec, df, layer, space_of(spec));
+        check_span(&mut out, layer);
         // How many bins and levels: a count held to a ceiling so a typo cannot use
         // up the computer's memory, and a width turned into the count it asks for.
         check_counts(&mut out, spec, df, layer, plot_orient(spec, data) == Orient::Horizontal);

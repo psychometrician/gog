@@ -45,13 +45,14 @@ carry_density_params <- function(layer, tr) {
   layer
 }
 
-# A fit carries its count of places onto the layer, `smooth`'s on `layer$smooth`
-# and `straight`'s on `layer$straight`. Only a non-NULL count attaches, so a bare
-# `line * smooth` sends nothing and the engine computes its 100.
+# A fit carries its count of places, and `smooth` its span, onto the layer:
+# `smooth`'s on `layer$smooth` and `straight`'s on `layer$straight`. Only a non-NULL
+# value attaches, so a bare `line * smooth` sends nothing and the engine computes
+# its 100 places at a span of 0.75.
 carry_fit_params <- function(layer, tr) {
   for (fit in c("smooth", "straight")) {
-    if (identical(tr$transform, fit) && !is.null(tr$places)) {
-      layer[[fit]] <- list(places = tr$places)
+    if (identical(tr$transform, fit) && (!is.null(tr$places) || !is.null(tr$span))) {
+      layer[[fit]] <- Filter(Negate(is.null), list(places = tr$places, span = tr$span))
     }
   }
   layer
@@ -96,10 +97,13 @@ carry_confidence_params <- function(layer, tr) {
     layer$confidence <- list(level = tr$level)
   }
   # `smooth_band` takes a level of the same shape, on a field of its own, and a
-  # count of places beside it, which plain `confidence` has no use for.
+  # count of places beside it, which plain `confidence` has no use for, and a span,
+  # which only the band around a LOESS curve reads.
   for (band in c("smooth_band", "straight_band")) {
-    if (identical(tr$transform, band) && (!is.null(tr$level) || !is.null(tr$places))) {
-      layer[[band]] <- Filter(Negate(is.null), list(level = tr$level, places = tr$places))
+    if (identical(tr$transform, band) &&
+        (!is.null(tr$level) || !is.null(tr$places) || !is.null(tr$span))) {
+      layer[[band]] <- Filter(Negate(is.null),
+                              list(level = tr$level, places = tr$places, span = tr$span))
     }
   }
   layer

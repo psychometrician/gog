@@ -334,33 +334,62 @@ _SHADOWS = """
     says how to reach Python's: `from builtins import {name}`.
 """
 
-# `smooth` and `straight` carry one parameter, a count of places, so like
-# `density` each is an object that is also callable: `line * smooth` and
-# `point * smooth(places=10)` reach the same code path. The count is said by
-# name, because `smooth(200)` would read as a span or a degree, which it is not.
-# So a positional argument is refused here with the one spelling that works,
-# rather than with Python's count of arguments; an unknown keyword gets the same
-# answer, as R's `...` gives it.
-def _fit(name: str, args: tuple, unknown: Mapping[str, Any], places: Any) -> Atom:
-    if args or unknown:
+# A span, checked here only for *shape*: one finite number. Whether it is a share
+# of the rows, above 0 and at most 1, and whether it leaves each local fit enough
+# rows, is the engine's question (`legality::check_span`), so a span out of range
+# gets one message in all four bindings rather than four.
+def _span(value: Any, atom: str) -> Optional[float]:
+    if value is None:
+        return None
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or value != value or value in (float("inf"), float("-inf"))):
         raise GogError(
-            f"gog: `{name}()` takes one argument, by name: `{name}(places=200)` sets how "
-            f"many places the fitted line is computed at. Used bare, `line * {name}`, "
-            f"it computes 100."
+            f"gog: `{atom}(span=)` needs one number above 0 and at most 1, "
+            f"e.g. `{atom}(span=0.5)`."
+        )
+    return float(value)
+
+
+# `smooth` and `straight` carry parameters, so like `density` each is an object
+# that is also callable: `line * smooth` and `point * smooth(places=10)` reach the
+# same code path. They are said by name, because `smooth(200)` would read as a
+# span, a degree or a count of places. So a positional argument is refused here
+# with the spellings that work, rather than with Python's count of arguments; an
+# unknown keyword gets the same answer, as R's `...` gives it. `straight` has no
+# span, since its line reads every row, and a span written on it is refused with
+# the transform that takes one.
+def _fit(name: str, args: tuple, unknown: Mapping[str, Any], places: Any,
+         span: Any = None) -> Atom:
+    if "span" in unknown:
+        raise GogError(
+            f"gog: `{name}(span=)` has no span to set: `{name}` fits one straight line "
+            f"through every row. `span` belongs to the LOESS curve, "
+            f"`line * smooth(span=0.5)`."
+        )
+    if args or unknown:
+        spans = ("`smooth(span=0.5)` sets the share of the rows each local fit reads, and "
+                 if name == "smooth" else "")
+        at = " at a span of 0.75." if name == "smooth" else "."
+        raise GogError(
+            f"gog: `{name}()` takes its arguments by name: {spans}`{name}(places=200)` "
+            f"sets how many places the fitted line is computed at. Used bare, "
+            f"`line * {name}`, it computes 100{at}"
         )
     return Atom(
         "transform",
         transform=name,
         places=None if places is None
         else _whole_number(places, name, "places", f"{name}(places=200)"),
+        span=_span(span, name),
     )
 
 
 class _Smooth(CallableAtom):
     __slots__ = ()
 
-    def __call__(self, *args: Any, places: Optional[int] = None, **unknown: Any) -> Atom:
-        return _fit("smooth", args, unknown, places)
+    def __call__(self, *args: Any, places: Optional[int] = None,
+                 span: Optional[float] = None, **unknown: Any) -> Atom:
+        return _fit("smooth", args, unknown, places, span)
 
 
 class _Straight(CallableAtom):
@@ -370,18 +399,21 @@ class _Straight(CallableAtom):
         return _fit("straight", args, unknown, places)
 
 
-# The call a reader writes is `smooth(places=200)`, and `*args, **unknown` is
-# only how a wrong call reaches its refusal above. So that is the signature
-# `inspect.signature(smooth)`, an editor and `help()` report.
-_FIT_SIGNATURE = Signature([
+# The call a reader writes is `smooth(places=200, span=0.5)`, and
+# `*args, **unknown` is only how a wrong call reaches its refusal above. So that
+# is the signature `inspect.signature(smooth)`, an editor and `help()` report.
+_Smooth.__call__.__signature__ = Signature([  # type: ignore[attr-defined]
+    Parameter("self", Parameter.POSITIONAL_OR_KEYWORD),
+    Parameter("places", Parameter.KEYWORD_ONLY, default=None),
+    Parameter("span", Parameter.KEYWORD_ONLY, default=None),
+])
+_Straight.__call__.__signature__ = Signature([  # type: ignore[attr-defined]
     Parameter("self", Parameter.POSITIONAL_OR_KEYWORD),
     Parameter("places", Parameter.KEYWORD_ONLY, default=None),
 ])
-_Smooth.__call__.__signature__ = _FIT_SIGNATURE  # type: ignore[attr-defined]
-_Straight.__call__.__signature__ = _FIT_SIGNATURE  # type: ignore[attr-defined]
 
 smooth = with_help(_Smooth("transform", transform="smooth"), """
-    smooth(*, places=None)
+    smooth(*, places=None, span=None)
 
     A fitted trend through the points (a LOESS curve).
 
@@ -401,6 +433,13 @@ smooth = with_help(_Smooth("transform", transform="smooth"), """
         smoother line and a larger file. Fewer show where the line was
         computed: `point * smooth(places=10)` draws ten dots. It is given by
         name, and an argument without a name is refused.
+    span : float, optional
+        The share of the rows each local fit reads, one number above 0 and
+        at most 1; 0.75 when not given. A smaller span follows the rows more
+        closely, and a larger one draws a smoother curve:
+        `smooth(span=0.3)`. Each local fit needs at least three rows, so a
+        span too small for the smallest group is refused, and the message
+        names the smallest that works. It is given by name.
 
     Returns
     -------
@@ -415,6 +454,11 @@ smooth = with_help(_Smooth("transform", transform="smooth"), """
     ...                         4.7, 3.6, 1.95, 4.35, 1.833, 3.917],
     ...           "waiting": [79, 54, 74, 62, 85, 55, 88, 85, 51, 85, 54, 84]}
     >>> p = (data(geyser) + point + line * smooth
+    ...      + x(col.eruptions) + y(col.waiting))
+
+    A curve that follows the points more closely.
+
+    >>> c = (data(geyser) + point + line * smooth(span=0.5)
     ...      + x(col.eruptions) + y(col.waiting))
 
     The same trend, computed at ten places and drawn as dots.
@@ -916,7 +960,8 @@ confidence = with_help(_Confidence("transform", transform="confidence"), """
 class _SmoothBand(CallableAtom):
     __slots__ = ()
 
-    def __call__(self, level: Optional[float] = None, places: Optional[int] = None) -> Atom:
+    def __call__(self, level: Optional[float] = None, places: Optional[int] = None,
+                 span: Optional[float] = None) -> Atom:
         if level is not None and (
             isinstance(level, bool)
             or not isinstance(level, (int, float))
@@ -932,11 +977,12 @@ class _SmoothBand(CallableAtom):
             level=None if level is None else float(level),
             places=None if places is None
             else _whole_number(places, "smooth_band", "places", "smooth_band(places=200)"),
+            span=_span(span, "smooth_band"),
         )
 
 
 smooth_band = with_help(_SmoothBand("transform", transform="smooth_band"), """
-    smooth_band(level=None, places=None)
+    smooth_band(level=None, places=None, span=None)
 
     The band around a `smooth` curve: the fit's confidence band.
 
@@ -955,6 +1001,12 @@ smooth_band = with_help(_SmoothBand("transform", transform="smooth_band"), """
         number from 2 to 4096; 100 when not given, the same count its line
         takes, so the band and the line meet. Give both the same count:
         `ribbon * smooth_band(places=200) + line * smooth(places=200)`.
+    span : float, optional
+        The share of the rows each local fit reads, one number above 0 and
+        at most 1; 0.75 when not given, the span its line takes. Give the
+        band the span of its line, so its center is that line:
+        `ribbon * smooth_band(span=0.5) + line * smooth(span=0.5)`. Each
+        local fit of the band needs at least four rows.
 
     Returns
     -------

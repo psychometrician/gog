@@ -5895,7 +5895,6 @@ assert (data(_geyser, name="geyser") + ribbon * straight_band(places=50) + x(col
         + y(col.waiting))._wire()[0]["layers"][0]["straight_band"] == {"places": 50}
 _refused_with(lambda: smooth(200), "`smooth(places=200)`")
 _refused_with(lambda: straight(7), "Used bare, `line * straight`, it computes 100")
-_refused_with(lambda: smooth(span=0.75), "takes one argument, by name")
 _refused_with(lambda: density(places=2.5), "one positive whole number")
 _refused_with(lambda: smooth(places=True), "one positive whole number")
 _refused_with(lambda: smooth_band(places=float("nan")), "one positive whole number")
@@ -5905,6 +5904,32 @@ _refused(lambda: data(_geyser, name="geyser") + zone * density(places=300) + x(c
          + y(col.waiting), "The default for each axis of a field is 64")
 _refused(lambda: data(_geyser, name="geyser") + ribbon * straight_band(places=5000)
          + x(col.eruptions) + y(col.waiting), "at most 4096")
+
+# `span`: the share of the rows each LOESS local fit reads. The binding checks only
+# that it is one number; the engine refuses one outside (0, 1], and one that leaves
+# a group's local fit fewer than 3 rows (4 for a band), naming the smallest span
+# that works, which then draws. The default is 0.75 to the bit, and `straight`,
+# whose line reads every row, has no span. The same block runs in all four.
+def _geyser_curve(**kw):
+    return (data(_geyser, name="geyser") + x(col.eruptions) + y(col.waiting)
+            + line * (smooth(**kw) if kw else smooth))
+
+
+assert render_svg(_geyser_curve()) == render_svg(_geyser_curve(span=0.75))
+assert render_svg(_geyser_curve()) != render_svg(_geyser_curve(span=0.3))
+assert _geyser_curve(span=0.3)._wire()[0]["layers"][0]["smooth"] == {"span": 0.3}
+assert (data(_geyser, name="geyser") + ribbon * smooth_band(span=0.4) + x(col.eruptions)
+        + y(col.waiting))._wire()[0]["layers"][0]["smooth_band"] == {"span": 0.4}
+_refused(lambda: _geyser_curve(span=0), "is not a share of the rows")
+_refused(lambda: data(_geyser, name="geyser") + ribbon * smooth_band(span=1.5)
+         + x(col.eruptions) + y(col.waiting), "is not a share of the rows")
+_refused_with(lambda: smooth(span="a"), "`smooth(span=)` needs one number")
+_refused_with(lambda: straight(span=0.5), "has no span to set")
+_refused_with(lambda: smooth(0.5), "`smooth(span=0.5)`")
+# 30 rows: 0.05 of them, rounded up, is 2, too few; 0.07 is 3.
+_refused(lambda: _geyser_curve(span=0.05), "Give a span of at least 0.07")
+render_svg(_geyser_curve(span=0.07))
+print("PASS: `smooth(span=)` sets the share of the rows each local fit reads")
 # A count too large to hold, and a width that asks for too many bins, reach gog's
 # refusal: each used to fail as a JSON parse error naming the figure enum.
 _refused(lambda: data(_geyser, name="geyser") + line * density(places=10**20)

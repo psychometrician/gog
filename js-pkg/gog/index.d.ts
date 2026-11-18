@@ -1561,16 +1561,22 @@ export declare const bin: Atom & {
  * `layer(ribbon, smooth_band)` draws the band around it; for a straight line,
  * use `straight`.
  *
- * Write `smooth` bare for 100 places, or call it with `places` by name. A
- * number written in order, as in `smooth(200)`, throws a `GogError`, because
- * `places` is said by name.
+ * Write `smooth` bare for 100 places at a span of 0.75, or call it with
+ * `places` or `span` by name. A number written in order, as in `smooth(200)`,
+ * throws a `GogError`, because both are said by name.
  *
  * @param {object} [options] Settings, by name.
  * @param {number} [options.places] How many evenly spaced places the line is
  *   computed at, one whole number from 2 to 4096; 100 when not given. More
  *   places draw a smoother line and a larger file. Fewer show where the line
  *   was computed: `layer(point, smooth({ places: 10 }))` draws ten dots.
- * @returns {Atom} The transform, with its count of places.
+ * @param {number} [options.span] The share of the rows each local fit reads,
+ *   one number above 0 and at most 1; 0.75 when not given. A smaller span
+ *   follows the rows more closely, and a larger one draws a smoother curve:
+ *   `smooth({ span: 0.3 })`. Each local fit needs at least three rows, so a
+ *   span too small for the smallest group is refused, and the message names
+ *   the smallest that works.
+ * @returns {Atom} The transform, with its count of places and its span.
  *
  * @example
  * const geyser = {
@@ -1582,6 +1588,10 @@ export declare const bin: Atom & {
  * // The points, and the trend through them.
  * const p = plot(data(geyser), x(col.eruptions), y(col.waiting), point,
  *   layer(line, smooth));
+ *
+ * // A curve that follows the points more closely.
+ * const c = plot(data(geyser), x(col.eruptions), y(col.waiting), point,
+ *   layer(line, smooth({ span: 0.5 })));
  *
  * // The same trend, computed at ten places and drawn as dots.
  * const q = plot(data(geyser), x(col.eruptions), y(col.waiting),
@@ -1595,6 +1605,15 @@ export declare const smooth: Atom & ((options?: {
      * smooth({ places: 10 }))` draws ten dots.
      */
     places?: number;
+    /**
+     * The share of the rows each local fit reads, one number above 0 and at
+     * most 1; 0.75 when not given. A smaller span follows the rows more
+     * closely, and a larger one draws a smoother curve: `smooth({ span: 0.3
+     * })`. Each local fit needs at least three rows, so a span too small for
+     * the smallest group is refused, and the message names the smallest that
+     * works.
+     */
+    span?: number;
   }) => Atom);
 
 /**
@@ -1614,7 +1633,14 @@ export declare const smooth: Atom & ((options?: {
  *   count its line takes, so the band and the line meet. Give both the same
  *   count, as in `layer(ribbon, smooth_band({ places: 200 }))` with
  *   `layer(line, smooth({ places: 200 }))`.
- * @returns {Atom} The transform, with its level and its count of places.
+ * @param {number} [options.span] The share of the rows each local fit reads,
+ *   one number above 0 and at most 1; 0.75 when not given, the span its line
+ *   takes. Give the band the span of its line, so its center is that line:
+ *   `layer(ribbon, smooth_band({ span: 0.5 }))` with
+ *   `layer(line, smooth({ span: 0.5 }))`. Each local fit of the band needs at
+ *   least four rows.
+ * @returns {Atom} The transform, with its level, its count of places and its
+ *   span.
  *
  * @example
  * const geyser = {
@@ -1637,6 +1663,14 @@ export declare const smooth_band: Atom & {
      * }))`.
      */
     places?: number;
+    /**
+     * The share of the rows each local fit reads, one number above 0 and at
+     * most 1; 0.75 when not given, the span its line takes. Give the band the
+     * span of its line, so its center is that line: `layer(ribbon,
+     * smooth_band({ span: 0.5 }))` with `layer(line, smooth({ span: 0.5 }))`.
+     * Each local fit of the band needs at least four rows.
+     */
+    span?: number;
   }): Atom;
   (options: {
     /**
@@ -1652,6 +1686,14 @@ export declare const smooth_band: Atom & {
      * }))`.
      */
     places?: number;
+    /**
+     * The share of the rows each local fit reads, one number above 0 and at
+     * most 1; 0.75 when not given, the span its line takes. Give the band the
+     * span of its line, so its center is that line: `layer(ribbon,
+     * smooth_band({ span: 0.5 }))` with `layer(line, smooth({ span: 0.5 }))`.
+     * Each local fit of the band needs at least four rows.
+     */
+    span?: number;
   }): Atom;
 };
 

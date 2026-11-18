@@ -32,6 +32,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   right of a scatter in a marginal plot, sharing its `y` axis. Turned this way, a
   line does not bend into `polar()`, and the message gives the upright sentence,
   which does.
+- **`smooth(span = )` sets how closely the LOESS curve follows the rows.** The
+  span is the share of the rows each local fit reads, a number above 0 and at
+  most 1, and 0.75 when it is not given, as before. `line * smooth(span = 0.3)`
+  follows the rows more closely, and `smooth(span = 1)` draws a smoother curve.
+  `smooth_band` takes the same `span`, so a band can match its line. A span
+  outside that range is refused, and so is one that leaves a group's local fit
+  fewer than 3 rows (4 for a band); the message names the smallest span that
+  works. `straight` and `straight_band` fit one line through every row and refuse
+  a span.
 - **An arrowhead takes the width and the opacity of the row it points at.** On a
   `path` whose width changes, the stroke stops at the base of the head, so the
   two meet instead of one covering the other.

@@ -892,6 +892,7 @@ pub(super) fn check_smooth_rows(
     let min_rows = crate::transform::fit_min_rows(&fit);
     let smallest = counts.values().copied().min().unwrap_or(rows);
     if smallest >= min_rows {
+        check_loess_window(out, layer, &fit, smallest, &keys);
         if crate::transform::line_of(&fit) == Transform::Straight {
             check_straight_slope(out, spec, df, layer, &fit, &keys);
         }
@@ -948,6 +949,59 @@ pub(super) fn check_smooth_rows(
     out.push(Diagnostic {
         kind: DiagnosticKind::Illegal,
         message: format!("gog: `{name}` {reads} {min_rows} of them. {found} {fix}"),
+    });
+}
+
+/// **A span must leave every local fit enough rows** (spec §5, `smooth`). Each local
+/// fit of a LOESS curve reads the `⌈n · span⌉` nearest rows of its group
+/// ([`crate::transform::loess_window`]), and that window must be at least what the
+/// default span gives the fewest rows the fit accepts
+/// ([`crate::transform::loess_min_window`]): 3 for a curve, 4 for its band. A
+/// smaller window was widened in silence before `span` could be written, which
+/// would now draw a different span from the one asked for, so it is refused, with
+/// the smallest span that works on these rows. Only a span that was written is
+/// asked about: the default always clears it once the row count does.
+fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
+                      smallest: usize, keys: &[&str]) {
+    let span = match fit {
+        Transform::Smooth => layer.smooth.as_ref().and_then(|f| f.span),
+        Transform::SmoothBand => layer.smooth_band.as_ref().and_then(|c| c.span),
+        _ => None,
+    };
+    let Some(span) = span.filter(|s| *s > 0.0 && *s <= 1.0) else { return };
+    let window = crate::transform::loess_window(smallest, span);
+    let need = crate::transform::loess_min_window(fit);
+    if window >= need {
+        return;
+    }
+    // The smallest span, in hundredths, whose window holds `need` rows: the window
+    // is ⌈n · span⌉, so the span has to pass (need − 1) / n.
+    let least = ((((need - 1) as f64 / smallest as f64) * 100.0).floor() + 1.0) / 100.0;
+    let least = least.min(1.0);
+    let name = transform_name(fit);
+    let shape = crate::transform::fit_shape(fit);
+    let piece = if crate::transform::is_fit_band(fit) {
+        format!("a band around a {shape}")
+    } else {
+        format!("a {shape}")
+    };
+    let whose = if keys.is_empty() {
+        format!("the table's {smallest} rows")
+    } else {
+        format!(
+            "the smallest group's {smallest} rows (split by {})",
+            or_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>())
+        )
+    };
+    out.push(Diagnostic {
+        kind: DiagnosticKind::Illegal,
+        message: format!(
+            "gog: `{name}(span = {span})` leaves each local fit too few rows. A span is a \
+             share of the rows: {span} of {whose}, rounded up, is {window}, and each local \
+             fit of {piece} needs at least {need}. Give a span of at least {least}, or \
+             leave `span` out for the default, {}.",
+            crate::ir::DEFAULT_SPAN
+        ),
     });
 }
 

@@ -100,6 +100,21 @@ function placesArg(places, atom) {
     : wholeNumber(places, atom, "places", `${atom}({ places: 200 })`);
 }
 
+// A span, checked here only for *shape*: one finite number. Whether it is a share
+// of the rows, above 0 and at most 1, and whether it leaves each local fit enough
+// rows, is the engine's question (`legality::check_span`), so a span out of range
+// gets one message in all four bindings rather than four.
+function spanArg(span, atom) {
+  if (span === undefined || span === null) return null;
+  if (typeof span !== "number" || !Number.isFinite(span)) {
+    throw new GogError(
+      `gog: \`${atom}({ span: … })\` needs one number above 0 and at most 1, ` +
+        `e.g. \`${atom}({ span: 0.5 })\`.`
+    );
+  }
+  return span;
+}
+
 // A named reading, checked for *shape* only — which words exist is the engine's
 // question, so every binding forwards the string and one refusal covers all four.
 function oneWord(value, argument) {
@@ -560,22 +575,48 @@ export const box = callableAtom(new Atom("mark", { mark: "box" }), (...raw) => {
 // Transforms — used inside layer():  layer(bar, bin),  layer(line, smooth)
 // ---------------------------------------------------------------------------
 
-// `smooth` and `straight` take one argument, and it is said by name: `smooth(200)`
-// would read as a span or a degree, which it is not. Anything written in order is
-// refused here with the one spelling that works. Used bare, `layer(line, smooth)`
-// reaches the same atom with no count, and the engine computes its 100.
-function fitAtom(name, raw) {
+// `smooth` and `straight` take their arguments by name: `smooth(200)` would read
+// as a span, a degree or a count of places. Anything written in order is refused
+// here with the spellings that work. Used bare, `layer(line, smooth)` reaches the
+// same atom with no count, and the engine computes its 100 at a span of 0.75.
+// `straight` has no span, since its line reads every row, and a span written on it
+// is refused with the transform that takes one.
+function fitOptions(name, raw) {
+  const loess = name === "smooth";
   if (raw.length > 1 || (raw.length === 1 && !isOptions(raw[0]))) {
     throw new GogError(
-      `gog: \`${name}()\` takes one argument, by name: \`${name}({ places: 200 })\` ` +
-        "sets how many places the fitted line is computed at. Used bare, " +
-        `\`layer(line, ${name})\`, it computes 100.`
+      `gog: \`${name}()\` takes its arguments by name: ` +
+        (loess ? "`smooth({ span: 0.5 })` sets the share of the rows each local fit reads, and " : "") +
+        `\`${name}({ places: 200 })\` sets how many places the fitted line is computed at. ` +
+        `Used bare, \`layer(line, ${name})\`, it computes 100${loess ? " at a span of 0.75." : "."}`
     );
   }
-  const options = raw.length ? raw[0] : {};
-  refuseUnknownOptions(options, name, ["places"]);
+  return raw.length ? raw[0] : {};
+}
+
+function smoothAtom(raw) {
+  const options = fitOptions("smooth", raw);
+  refuseUnknownOptions(options, "smooth", ["places", "span"]);
+  const { places, span } = options;
+  return new Atom("transform", {
+    transform: "smooth",
+    places: placesArg(places, "smooth"),
+    span: spanArg(span, "smooth"),
+  });
+}
+
+function straightAtom(raw) {
+  const options = fitOptions("straight", raw);
+  if (options && Object.prototype.hasOwnProperty.call(options, "span")) {
+    throw new GogError(
+      "gog: `straight({ span: … })` has no span to set: `straight` fits one straight " +
+        "line through every row. `span` belongs to the LOESS curve, " +
+        "`layer(line, smooth({ span: 0.5 }))`."
+    );
+  }
+  refuseUnknownOptions(options, "straight", ["places"]);
   const { places } = options;
-  return new Atom("transform", { transform: name, places: placesArg(places, name) });
+  return new Atom("transform", { transform: "straight", places: placesArg(places, "straight") });
 }
 
 /**
@@ -594,16 +635,22 @@ function fitAtom(name, raw) {
  * `layer(ribbon, smooth_band)` draws the band around it; for a straight line,
  * use `straight`.
  *
- * Write `smooth` bare for 100 places, or call it with `places` by name. A
- * number written in order, as in `smooth(200)`, throws a `GogError`, because
- * `places` is said by name.
+ * Write `smooth` bare for 100 places at a span of 0.75, or call it with
+ * `places` or `span` by name. A number written in order, as in `smooth(200)`,
+ * throws a `GogError`, because both are said by name.
  *
  * @param {object} [options] Settings, by name.
  * @param {number} [options.places] How many evenly spaced places the line is
  *   computed at, one whole number from 2 to 4096; 100 when not given. More
  *   places draw a smoother line and a larger file. Fewer show where the line
  *   was computed: `layer(point, smooth({ places: 10 }))` draws ten dots.
- * @returns {Atom} The transform, with its count of places.
+ * @param {number} [options.span] The share of the rows each local fit reads,
+ *   one number above 0 and at most 1; 0.75 when not given. A smaller span
+ *   follows the rows more closely, and a larger one draws a smoother curve:
+ *   `smooth({ span: 0.3 })`. Each local fit needs at least three rows, so a
+ *   span too small for the smallest group is refused, and the message names
+ *   the smallest that works.
+ * @returns {Atom} The transform, with its count of places and its span.
  *
  * @example
  * const geyser = {
@@ -616,13 +663,17 @@ function fitAtom(name, raw) {
  * const p = plot(data(geyser), x(col.eruptions), y(col.waiting), point,
  *   layer(line, smooth));
  *
+ * // A curve that follows the points more closely.
+ * const c = plot(data(geyser), x(col.eruptions), y(col.waiting), point,
+ *   layer(line, smooth({ span: 0.5 })));
+ *
  * // The same trend, computed at ten places and drawn as dots.
  * const q = plot(data(geyser), x(col.eruptions), y(col.waiting),
  *   layer(point, smooth({ places: 10 })));
  */
 export const smooth = callableAtom(
   new Atom("transform", { transform: "smooth" }),
-  (...raw) => fitAtom("smooth", raw)
+  (...raw) => smoothAtom(raw)
 );
 /**
  * A transform: the least-squares line through the points.
@@ -668,7 +719,7 @@ export const smooth = callableAtom(
  */
 export const straight = callableAtom(
   new Atom("transform", { transform: "straight" }),
-  (...raw) => fitAtom("straight", raw)
+  (...raw) => straightAtom(raw)
 );
 /**
  * A transform: the number of rows for each value of `x` (or of `y`).
@@ -1485,7 +1536,14 @@ export const confidence = callableAtom(
  *   count its line takes, so the band and the line meet. Give both the same
  *   count, as in `layer(ribbon, smooth_band({ places: 200 }))` with
  *   `layer(line, smooth({ places: 200 }))`.
- * @returns {Atom} The transform, with its level and its count of places.
+ * @param {number} [options.span] The share of the rows each local fit reads,
+ *   one number above 0 and at most 1; 0.75 when not given, the span its line
+ *   takes. Give the band the span of its line, so its center is that line:
+ *   `layer(ribbon, smooth_band({ span: 0.5 }))` with
+ *   `layer(line, smooth({ span: 0.5 }))`. Each local fit of the band needs at
+ *   least four rows.
+ * @returns {Atom} The transform, with its level, its count of places and its
+ *   span.
  *
  * @example
  * const geyser = {
@@ -1501,7 +1559,7 @@ export const confidence = callableAtom(
 export const smooth_band = callableAtom(
   new Atom("transform", { transform: "smooth_band" }),
   (...raw) => {
-    const { level, places } = readArgs(raw, "smooth_band", ["level", "places"]);
+    const { level, places, span } = readArgs(raw, "smooth_band", ["level", "places", "span"]);
     if (
       level !== undefined &&
       (typeof level !== "number" || !Number.isFinite(level) || level <= 0 || level >= 1)
@@ -1515,6 +1573,7 @@ export const smooth_band = callableAtom(
       transform: "smooth_band",
       level: level ?? null,
       places: placesArg(places, "smooth_band"),
+      span: spanArg(span, "smooth_band"),
     });
   }
 );

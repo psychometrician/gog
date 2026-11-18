@@ -495,21 +495,62 @@ one category already overlap. `box` and `interval` take `dodge` but not
 `stack`. A `text` layer with the same `stack` prints each group's own value in
 the middle of its segment."""
 
-# `smooth` and `straight` take one argument, and it is said by name: `smooth(200)`
-# would read as a span or a degree, which it is not. A positional argument is
-# refused here with the one spelling that works. The method takes `args...` so that
-# the refusal is gog's own sentence rather than a `MethodError`.
+# A span, checked here only for *shape*: one finite number. Whether it is a share
+# of the rows, above 0 and at most 1, and whether it leaves each local fit enough
+# rows, is the engine's question (`legality::check_span`), so a span out of range
+# gets one message in all four bindings rather than four.
+function span_number(span, atom::AbstractString)
+    span === nothing && return nothing
+    (span isa Real && !(span isa Bool) && isfinite(span)) || throw(GogError(
+        "gog: `$atom(span = )` needs one number above 0 and at most 1, " *
+        "e.g. `$atom(span = 0.5)`."))
+    Float64(span)
+end
+
+# `smooth` and `straight` take their arguments by name: `smooth(200)` would read as
+# a span, a degree or a count of places. A positional argument is refused here with
+# the spellings that work. The method takes `args...` so that the refusal is gog's
+# own sentence rather than a `MethodError`. `straight` has no span, since its line
+# reads every row, and a span written on it is refused with the transform that
+# takes one.
+function fit_unnamed(name::AbstractString, args)
+    loess = name == "smooth"
+    isempty(args) || throw(GogError(
+        "gog: `$name()` takes its arguments by name: " *
+        (loess ? "`smooth(span = 0.5)` sets the share of the rows each local fit reads, and " : "") *
+        "`$name(places = 200)` sets how many places the fitted line is computed at. " *
+        "Used bare, `line * $name`, it computes 100" *
+        (loess ? " at a span of 0.75." : ".")))
+end
+
+# `smooth` takes `places` and `span`. `straight` takes `places` alone; its other
+# keywords are caught so that a span written on it gets gog's sentence rather
+# than a `MethodError`.
 function fit_atom(name::AbstractString)
-    Atom(:transform, Dict{Symbol,Any}(:transform => name),
-        function (args...; places = nothing)
-            isempty(args) || throw(GogError(
-                "gog: `$name()` takes one argument, by name: `$name(places = 200)` " *
-                "sets how many places the fitted line is computed at. " *
-                "Used bare, `line * $name`, it computes 100."))
-            Atom(:transform, Dict{Symbol,Any}(
-                :transform => name,
-                :places => places_count(places, name)))
-        end)
+    if name == "smooth"
+        Atom(:transform, Dict{Symbol,Any}(:transform => name),
+            function (args...; places = nothing, span = nothing)
+                fit_unnamed(name, args)
+                Atom(:transform, Dict{Symbol,Any}(
+                    :transform => name,
+                    :places => places_count(places, name),
+                    :span => span_number(span, name)))
+            end)
+    else
+        Atom(:transform, Dict{Symbol,Any}(:transform => name),
+            function (args...; places = nothing, kw...)
+                fit_unnamed(name, args)
+                haskey(kw, :span) && throw(GogError(
+                    "gog: `$name(span = )` has no span to set: `$name` fits one straight " *
+                    "line through every row. `span` belongs to the LOESS curve, " *
+                    "`line * smooth(span = 0.5)`."))
+                isempty(kw) || throw(GogError(
+                    "gog: `$name()` has no `$(first(keys(kw)))`: it takes `places`, by name."))
+                Atom(:transform, Dict{Symbol,Any}(
+                    :transform => name,
+                    :places => places_count(places, name)))
+            end)
+    end
 end
 
 # Like `density`, `smooth` carries a parameter, so it can be called, and used bare
@@ -517,7 +558,7 @@ end
 # computes its 100 places.
 """
     smooth
-    smooth(; places)
+    smooth(; places, span)
 
 A fitted trend through the points (a LOESS curve), rather than the points.
 
@@ -533,6 +574,11 @@ straight line.
   and a larger file. Fewer show where the line was computed:
   `point * smooth(places = 10)` draws ten dots. It is given by name, so
   `smooth(200)` is refused.
+- `span`: the share of the rows each local fit reads, one number above 0 and at
+  most 1; 0.75 when not given. A smaller span follows the rows more closely, and
+  a larger one draws a smoother curve: `smooth(span = 0.3)`. Each local fit
+  needs at least three rows, so a span too small for the smallest group is
+  refused, and the message names the smallest that works. It is given by name.
 
 Used bare, `smooth` is an [`Atom`](@ref) itself. Called, it returns an
 [`Atom`](@ref) that `*` joins to a mark.
@@ -545,6 +591,9 @@ geyser = (eruptions = [3.6, 1.8, 3.333, 2.283, 4.533, 2.883, 4.7, 3.6, 1.95,
 
 # The points, and the trend through them.
 p = data(geyser) + point + line * smooth + x(:eruptions) + y(:waiting)
+
+# A curve that follows the points more closely.
+c = data(geyser) + point + line * smooth(span = 0.5) + x(:eruptions) + y(:waiting)
 
 # The same trend, computed at ten places and drawn as dots.
 q = data(geyser) + point * smooth(places = 10) + x(:eruptions) + y(:waiting)
@@ -1005,7 +1054,7 @@ const confidence = Atom(:transform, Dict{Symbol,Any}(:transform => "confidence")
 
 """
     smooth_band
-    smooth_band(level; places)
+    smooth_band(level; places, span)
 
 The band around a [`smooth`](@ref) line: the confidence band of the fitted curve.
 
@@ -1020,6 +1069,11 @@ high end of the confidence band around it, so
   number from 2 to 4096; 100 when not given, the same count its line takes, so
   the band and the line meet. Give both the same count:
   `ribbon * smooth_band(places = 200) + line * smooth(places = 200)`.
+- `span`: the share of the rows each local fit reads, one number above 0 and at
+  most 1; 0.75 when not given, the span its line takes. Give the band the span of
+  its line, so its center is that line:
+  `ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`. Each local fit
+  of the band needs at least four rows.
 
 Returns an [`Atom`](@ref) that `*` joins to a mark.
 
@@ -1035,7 +1089,7 @@ p = data(geyser) + x(:eruptions) + y(:waiting) + point +
 ```
 """
 const smooth_band = Atom(:transform, Dict{Symbol,Any}(:transform => "smooth_band"),
-    function (args...; level = nothing, places = nothing)
+    function (args...; level = nothing, places = nothing, span = nothing)
         level = one_of(args, level, "smooth_band", "level")
         if level !== nothing && (!(level isa Real) || level isa Bool ||
                                  !isfinite(level) || !(0 < level < 1))
@@ -1046,7 +1100,8 @@ const smooth_band = Atom(:transform, Dict{Symbol,Any}(:transform => "smooth_band
         Atom(:transform, Dict{Symbol,Any}(
             :transform => "smooth_band",
             :level => level === nothing ? nothing : Float64(level),
-            :places => places_count(places, "smooth_band")))
+            :places => places_count(places, "smooth_band"),
+            :span => span_number(span, "smooth_band")))
     end)
 
 """

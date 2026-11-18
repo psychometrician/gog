@@ -4216,6 +4216,35 @@ refuses("too many places on a field",
 refuses("too many places on a band",
         render_svg(data(geyser) + ribbon * straight_band(places = 5000) + x(eruptions) + y(waiting)),
         "at most 4096")
+
+# `span`: the share of the rows each LOESS local fit reads. The binding checks only
+# that it is one number; the engine refuses one outside (0, 1], and one that leaves
+# a group's local fit fewer than 3 rows (4 for a band), naming the smallest span
+# that works, which then draws. The default is 0.75 to the bit, and `straight`,
+# whose line reads every row, has no span. The same block runs in all four.
+geyser_curve <- function(...) data(geyser) + x(eruptions) + y(waiting) + line * smooth(...)
+if (!identical(render_svg(geyser_curve()), render_svg(geyser_curve(span = 0.75))))
+  stop("FAIL: `smooth(span = 0.75)` should draw the bare `smooth`")
+if (identical(render_svg(geyser_curve()), render_svg(geyser_curve(span = 0.3))))
+  stop("FAIL: `smooth(span = 0.3)` should draw a different curve")
+span_wire <- function(p) jsonlite::fromJSON(gog:::wire_json(p), simplifyVector = FALSE)$spec$layers[[1]]
+if (!identical(span_wire(geyser_curve(span = 0.3))$smooth, list(span = 0.3)))
+  stop("FAIL: `smooth(span = )` should ride on the fit's field")
+if (!identical(span_wire(data(geyser) + ribbon * smooth_band(span = 0.4) + x(eruptions) +
+                           y(waiting))$smooth_band, list(span = 0.4)))
+  stop("FAIL: `smooth_band(span = )` should ride on the band's field")
+refuses("a span of zero", render_svg(geyser_curve(span = 0)), "is not a share of the rows")
+refuses("a band's span above one",
+        render_svg(data(geyser) + ribbon * smooth_band(span = 1.5) + x(eruptions) + y(waiting)),
+        "is not a share of the rows")
+refuses("a span that is not a number", smooth(span = "a"), "`smooth(span = )` needs one number")
+refuses("a span on straight", straight(span = 0.5), "has no span to set")
+refuses("an unnamed span", smooth(0.5), "`smooth(span = 0.5)`")
+# 272 rows: 0.005 of them, rounded up, is 2, too few; 0.01 is 3.
+refuses("a span too small for its rows", render_svg(geyser_curve(span = 0.005)),
+        "Give a span of at least 0.01")
+invisible(render_svg(geyser_curve(span = 0.01)))
+cat("PASS: `smooth(span = )` sets the share of the rows each local fit reads\n")
 # A count too large for an R integer is sent as the number it is: `as.integer()`
 # turned `bin(1e20)` into `NA`, with a warning, and the default histogram drew.
 # A width that asks for too many bins is a count too.
