@@ -12,7 +12,8 @@ drawn side by side. Bands carry each amount from stage to stage. The thicker the
 band, the larger the amount it carries. This picture is an **alluvial diagram**,
 one kind of **Sankey diagram**. The section [Links in layers](#links-in-layers)
 shows a Sankey diagram drawn from a table of links, and [Where the limits
-are](#where-the-limits-are) says what gog does not draw. No atom spells either
+are](#where-the-limits-are) says which valid sentences gog does not draw. No
+atom spells either
 name, just as there is no `pie()` atom.
 
 gog builds that picture out of the table's own columns. A **stage** is one of
@@ -54,8 +55,8 @@ share a class, a sex and an outcome, and its color is the outcome: blue for the
 people who survived, orange for the people who did not. The blue bands that
 leave the `Female` slot are much thicker than the orange ones, because 344 of
 the 470 women and girls survived. At the `Male` slot the orange bands are
-thicker, because only 367 of the 1,731 men and boys survived. Class mattered
-too. 203 of the 325 people in first class survived, compared with 178 of the 706 in
+thicker, because only 367 of the 1,731 men and boys survived. Survival also
+differed by class. 203 of the 325 people in first class survived, compared with 178 of the 706 in
 third class.
 
 The axis on the left counts people. The count axis and the gridlines help while
@@ -110,7 +111,7 @@ lowest band leaves the
 passengers who survived, and it keeps that thickness at both ends. Rows that
 share a path become one band: their counts are added, and the band carries the
 total. The four `1st` rows that end in `Yes` differ only in `sex` and `age`, and
-the atom names neither, so the four become one band.
+neither is a stage of this flow, so the four become one band.
 
 `flow()` also sets both axes. With the count on `y`, the stages are drawn along
 the horizontal axis, each named by its column, in the order you name them inside
@@ -121,8 +122,8 @@ total of that band and every band below it.
 The count is optional. Leave out `y`, and every row counts as 1, so the
 diagram counts rows instead of summing a column. `partition` uses that default
 too, and `count` tallies rows the same way. This table needs `y(n)`: it holds
-one row per combination, so counting its rows would count combinations rather
-than people. A table with one row per person needs no `y`, as [One row per
+one row per combination, so counting its rows counts combinations rather than
+people. A table with one row per person needs no `y`, as [One row per
 person](#one-row-per-person) shows.
 
 ## The slots {#the-slots}
@@ -177,8 +178,8 @@ also zones derived by flow through class and survived, and text derived by flow
 through class and survived, label by name."*
 
 Each name is drawn at the center of its slot. The layers are drawn in the order
-they are written, so the `text` layer comes last. If the `text` layer came
-before the `zone` layer, the white slots would hide the names.
+they are written, so the `text` layer comes last. A `text` layer written before
+the `zone` layer is hidden under the white slots.
 
 The `1st` slot is now easy to find, and the thicker of its two bands arrives
 at `Yes`. It carries the 203 of the 325 people in first class who survived, the
@@ -220,8 +221,8 @@ top band, from `3rd` to `No`, is 3 rows thick, from 6 to 9 on the count axis.
 In `people`, `class` and `survived` declare no order, so their slots follow the
 order their values first appear in the table ([Declaring the order of
 categories](data.qmd#declaring-the-order-of-categories)). That is why the `Yes`
-slot is below the `No` slot: `Yes` appears in the first row, and in the alphabet
-`No` would come first.
+slot is below the `No` slot: `Yes` appears in the first row, although `No` comes
+first in the alphabet.
 
 The same is true of the full `titanic` table. If each row of `titanic` is
 repeated as many times as its `n` says, the result has one row per person:
@@ -272,8 +273,8 @@ its values first appear in the table, as the last two sections showed. A
 declared order takes the place of that order. The book declares the order of `class` and `survived`
 when it reads `titanic`, as [A declared order](book-data.qmd#a-declared-order)
 recommends, and leaves `sex` as plain text. In R the declaration is a factor,
-in Python a pandas `Categorical`, in Julia a `CategoricalArray`, and in
-JavaScript `ordered()`. The example below
+in Python a pandas `Categorical` or a polars `Enum`, in Julia a
+`CategoricalArray`, and in JavaScript `ordered()`. The example below
 declares `Female` before `Male`. It declares the order on a copy, `women_first`,
 so that `titanic` keeps its own order for the rest of this chapter:
 
@@ -332,25 +333,46 @@ data(women_first) + y(n) +
   title("Female first, declared in the table")
 ```
 
+*"Given the women first table: y is n, ribbons derived by flow through class, sex and
+survived, colored by survived, and also zones derived by flow through class, sex
+and survived, and text derived by flow through class, sex and survived, label by
+name."*
+
 The sentence is the finished diagram's, with `women_first` in place of `titanic`
 and its own title. `Female` is now the lowest slot of the middle stage, beside
-`Yes`, and `Male` is beside `No`. Most bands between the last two stages are
-now nearly horizontal, and few of them cross. The bands, the slots and the names
-all moved together, because every layer reads the same column.
+`Yes`, and `Male` is beside `No`. Between the last two stages, the bands of the
+women who survived are now nearly horizontal, and so is the widest band, the men
+of the crew who did not survive. Two kinds of band still cross there: the men who
+survived go down to `Yes`, and the women who did not survive go up to `No`.
+Between the first two stages the crossings are in new places. The bands of the
+women in second class, third class and the crew go down to `Female`, across the
+bands of the men in first and second class, which go up to `Male`. The bands, the
+slots and the names all moved together, because every layer reads the same
+column.
 
 The first line of each tab makes the copy. In R, `women_first <- titanic`
-already makes a copy. In Python,
-Julia and JavaScript, `women_first = titanic` would only give `titanic` a second
-name, so the declaration would change `titanic` as well. In your own work,
+already makes a copy. In Python, Julia and JavaScript, `women_first = titanic`
+only gives `titanic` a second name, so a declaration on it changes `titanic` as
+well. In your own work,
 declare the order once, on the table you draw from.
 
-List every value of the column when you declare it. In R, a value you leave out
-becomes a missing value, and gog leaves its rows out of the diagram and says how
-many. In Python, Julia and JavaScript, a value you leave out gets a slot after
-the listed ones ([Declaring the order of
-categories](data.qmd#declaring-the-order-of-categories)). In other plots
-`order()` sorts a categorical axis. With `flow`, gog refuses it, and its message
-points to the declaration.
+List every value of the column when you declare it. With R's factor and a pandas
+`Categorical`, a value you leave out becomes a missing value, and gog leaves its
+rows out of the diagram and says how many. A polars `Enum` and a Julia
+`CategoricalArray` stop with an error of their own. Only JavaScript's `ordered()` gives such a
+value a slot, after the listed ones ([Declaring the order of
+categories](data.qmd#declaring-the-order-of-categories)).
+
+In other plots `order()` sorts a categorical axis. A flow has no categorical
+axis, so gog refuses `order()` on it:
+
+```{r}
+#| error: true
+data(titanic) + y(n) + ribbon * flow(class, sex, survived) + order(sex)
+```
+
+The message points to the declaration and names it in each of the four
+languages.
 
 ## Color from a stage {#color-from-a-stage}
 
@@ -379,15 +401,27 @@ and coloring by `class` answer two questions: who lived, and where each class
 went.
 
 `color()` is written after the `ribbon` layer, so it belongs to the bands alone.
-Written before the marks, it would reach the slots and the names as well. gog
-refuses that, because a slot and its name take their color from `style()`.
+Written before the marks, it reaches the slots and the names as well, and gog
+refuses it:
+
+```{r}
+#| error: true
+data(titanic) + y(n) + color(survived) +
+  ribbon * flow(class, sex, survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name)
+```
+
+The message says where each color belongs: a band takes `color()` on the
+`ribbon` layer, and a slot takes its color from `style()`.
 
 ## Color from another column {#color-from-another-column}
 
 Did the women in third class survive as often as the women in first class? A
 color can show it inside each band, with no third stage. Any categorical column
 can color the bands, not only a stage. A column that is not a stage splits each
-band into one part for each of its values. A categorical color splits a line the
+band into one part for each of its values. A column given to `pattern` splits a
+band into the same parts, with a fill texture for each part. A categorical color splits a line the
 same way, into one line for each category. The parts of one band lie next to
 each other across its thickness and follow its path, and the slots are the same
 as without the color. With `survived` as a color instead of a stage, a flow
@@ -424,8 +458,7 @@ them, and the names are near-black. You choose each one in its own layer.
 
 The bands take their colors from a column, and `palette()` chooses the color for
 each value of that column. Write each value beside the color you want, as
-[Colors by name](channels.qmd#colors-by-name) explains. Name every value, since
-gog refuses a palette that leaves one out:
+[Colors by name](channels.qmd#colors-by-name) explains:
 
 ```{r}
 data(titanic) + y(n) +
@@ -442,9 +475,22 @@ darkgray, and also zones derived by flow through class, sex and survived, and
 text derived by flow through class, sex and survived, label by name."*
 
 The bands of the survivors are blue and the others are gray, so the survivors
-are easy to find. A band is translucent, so it looks lighter than the color you
-name, and two bands that cross both stay visible. To give every band the same
-color, leave out `color()` and write `style(color = )` after the `ribbon` layer.
+are easy to find. Name every value in the palette. gog refuses a palette that
+leaves one out:
+
+```{r}
+#| error: true
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  palette(c(Yes = "steelblue"))
+```
+
+The message offers two fixes: name a color for `No` too, or pass the colors
+without names, to hand them out in the column's order.
+
+A band is translucent, so it looks lighter than the color you name, and two
+bands that cross both stay visible. To give every band the same color, leave out
+`color()` and write `style(color = )` after the `ribbon` layer.
 `style(opacity = )` there sets how translucent the bands are, with or without
 `color()`.
 
@@ -475,16 +521,16 @@ with size 14."*
 
 Each `style()` is written after the mark it changes, so it changes that layer
 and no other. On the dark fill, the white line shows where each slot ends, and
-`border_size = 0` would remove it. The `zone` layer also takes `opacity`, as
-every mark does, and `pattern`, as the five filled regions do
-([Style](style.qmd#what-you-can-set)).
+`border_size = 0` removes it. The `zone` layer also takes `opacity`, as every
+mark does, and `pattern`, as the five filled regions do: `bar`, `box`, `area`,
+`ribbon` and `zone` ([Style](style.qmd#what-you-can-set)).
 
 ## Room for long names {#room-for-long-names}
 
 In a flow that runs left to right the slots are tall and narrow. The names in
 `titanic` are short, so every one fits. A longer name, such as
-`Member of the crew`, would be wider than its slot, and gog would draw it across
-the slot's edges, over the bands. There are two ways to give it more space.
+`Member of the crew`, is wider than its slot, and gog draws it across the slot's
+edges, over the bands. There are two ways to give it more space.
 
 The first turns the names. `style(angle = 90)` on the `text` layer turns every
 name upward, so it runs along its slot, as [Turning a
@@ -600,11 +646,11 @@ the selection the sentence states.
 
 A flow keeps or dims each band, or each part of a band, as a whole. So the
 brushed column must be one that each band, or each part, holds a single value
-of. A stage is one. So is a column given to the bands' `color`, because it
-splits each band into parts, as [Color from another
-column](#color-from-another-column) shows. Any other column can hold two values
-in one band, and gog refuses it. `age` is a column of `titanic`, but not a stage
-of this flow:
+of. A stage is one. So is a column given to the bands' `color` or `pattern`,
+because it splits each band into parts, as [Color from another
+column](#color-from-another-column) explains. Any other column can hold two values
+in one band, and a brush on it is valid grammar that gog does not draw. `age` is
+a column of `titanic`, but not a stage of this flow:
 
 ```{r}
 #| error: true
@@ -613,6 +659,9 @@ data(titanic) + y(n) +
   zone * flow(class, sex, survived) +
   brush(age, at = "Child")
 ```
+
+The message offers two fixes: brush a stage, or map `age` to the `ribbon`
+layer's `color` or `pattern`, which splits each band by its values.
 
 ## Two columns that name the same places {#two-columns-that-name-the-same-places}
 
@@ -628,8 +677,8 @@ peek(trade_partners)
 ```
 
 China appears in both columns. It exports to the United States, and it imports
-from Korea. A flow through `exporter` and `importer` would put each column at a
-stage of its own, so China would get two slots. `shared = TRUE` says that the two
+from Korea. A flow through `exporter` and `importer` puts each column at a stage
+of its own, so China gets two slots. `shared = TRUE` says that the two
 columns name one set of places. Each country then gets one slot, and every slot
 lies on one axis. The length of a country's slot is the total of its exports and
 imports:
@@ -686,9 +735,9 @@ the order it first reads their names. In each row it reads the first column in
 China. If the columns have a declared order, gog uses that order instead.
 
 The axis carries no numbers. Each amount takes space on the axis twice, once at
-each end of its band, so an axis with numbers would end at twice the total
-trade. The country names are written in place of the numbers, turned to read
-upward when they do not fit side by side. With the amount on `y`, as in
+each end of its band. So the axis spans twice the total trade, and a position on
+it is not an amount. The country names are written in place of the numbers,
+turned to read upward when they do not fit side by side. With the amount on `y`, as in
 `y(billions)`, the axis runs up the page, the names are to its left, and the
 bands reach to the right.
 
@@ -707,8 +756,8 @@ the left ([Axes, legends, gridlines and the
 frame](style.qmd#axes-legends-gridlines-and-the-frame)).
 
 A shared flow, one with `shared = TRUE`, reads two columns: the place each
-amount leaves, and the place it arrives at. A third column, for a route through
-three places, would be valid grammar, but this engine does not draw it.
+amount leaves, and the place it arrives at. [Where the limits
+are](#where-the-limits-are) shows what gog does with a third.
 
 ## The chord diagram {#the-chord-diagram}
 
@@ -741,11 +790,14 @@ the amount it carries, but its area is not. A band between countries far apart
 on the ring is long, and a band between two countries side by side on the ring
 is short. The countries are placed
 around the ring in the order they first appear in the table, so the length of a
-band says nothing about the amounts. Canada exported 420 billion dollars to the
-United States, and China exported 500. Yet Canada's band covers more of the
-picture, because China is next to the United States. Read a band at its two
-ends. The next section shows an easier way to read the diagram: one country at a
-time.
+band says nothing about the amounts. Mexico exported 455 billion dollars to the
+United States, and the United States exported 320 to Mexico. The two countries
+are side by side on the ring, yet the band of the smaller amount covers more of
+the picture. It leaves the white part of the United States' slot, at the end
+far from Mexico, and arrives at the gray part of Mexico's slot, at the end far
+from the United States, so its two ends
+are farther apart. Read a band at its two ends. The next section shows an easier
+way to read the diagram: one country at a time.
 
 ## Selecting a place in either column {#selecting-a-place-in-either-column}
 
@@ -753,8 +805,9 @@ A brush on one column selects by that column alone. `brush(exporter, at =
 "China")` keeps the bands that leave China and dims the bands that arrive there.
 To keep both, brush the flow's own `name`, the column that `label(name)` reads.
 That brush keeps every band that leaves or arrives at the place. Each band holds
-two names, one at each end. [Selecting one place](#selecting-one-place) refuses
-a column with two values in one band, and `name` is the one exception.
+two names, one at each end. gog does not draw a brush on a column with two
+values in one band ([Selecting one place](#selecting-one-place)), and `name` is
+the one exception.
 
 ```{r}
 data(trade_partners) + x(billions) +
@@ -816,7 +869,7 @@ peek(budget)
 Taxes and Savings are one step after Income, and no band leaves them. Rent is
 one step later, and no band leaves it either. Utilities, at the same step as
 Rent, divides again into Energy and Water. Stage columns cannot hold that,
-because every row would need a value at every stage. `layered = TRUE` says that
+because they need a value in every row at every stage. `layered = TRUE` says that
 each row is a link between two places. gog then puts the places in **layers**. A
 layer is drawn like a stage, but gog computes it from the links instead of
 reading a column. It is a different thing from a layer of the sentence, such as
@@ -835,16 +888,16 @@ target, layered, colored by source, and also zones derived by flow through sourc
 and target, layered, and text derived by flow through source and target,
 layered, label by name."*
 
-This picture is a Sankey diagram. Each place is in the first layer that
-comes after every place that sends to it. Salary and Side work send to Income,
+This picture is a Sankey diagram. Each place is in the layer just after the
+rightmost place that sends to it. Salary and Side work send to Income,
 so Income is in the second layer. Taxes is in the third layer, and no
 band leaves it. Energy is in the fifth layer, after Housing in the third and
 Utilities in the fourth. Each slot is as tall as the larger of what arrives at
 the place and what leaves it. A small gap separates the places of one layer.
 `color(source)` gives each band the color of the place it leaves.
 
-gog also computes the order of the places in each layer. It puts each place
-near the places it links to, so that few bands cross. The slots are too narrow
+gog also chooses the order of the places in each layer, so that few bands
+cross. The slots are too narrow
 to hold a name, so each name is written beside its slot. In every layer but the
 last, the name is on the slot's right, on top of any bands that leave the place. In the
 last layer it is on the slot's left. Like the shared flow, a layered flow writes no numbers on its axes.
@@ -907,13 +960,18 @@ refuses it:
 data(titanic) + y(n) + x(class) + ribbon * flow(class, survived)
 ```
 
-Only `ribbon`, `zone` and `text` can read what `flow` computes. Any other mark
-is refused, and the message names the three:
+The message offers two fixes: keep `y(<amount>)` alone to run the stages left to
+right, or `x(<amount>)` alone to run them top to bottom.
+
+Only `ribbon`, `zone` and `text` can read what `flow` computes, and gog refuses
+any other mark:
 
 ```{r}
 #| error: true
 data(titanic) + y(n) + bar * flow(class, survived)
 ```
+
+The message names the three marks and what each one draws.
 
 And a continuous column cannot color a band, just as it cannot color any
 `ribbon`. `n` is a continuous column:
@@ -925,24 +983,37 @@ data(titanic) + y(n) + ribbon * flow(class, survived) + color(n)
 
 ## Where the limits are {#where-the-limits-are}
 
-The two limits below are not mistakes in your sentence. Each is valid grammar
-that this engine does not draw.
+The three limits below are not mistakes in your sentence. Each is valid grammar
+that gog does not draw.
 
-A flow with stages is valid grammar in [`polar()`](polar.qmd) too. Each stage
-would get a ring of its own, so the picture would be a circular alluvial
-diagram, not the chord diagram above. This engine does not draw it, and the
-message points to `shared = TRUE` for two columns that name one set of places:
+A shared flow through three columns, for a route through three places, is
+valid grammar. `trade_partners` has no third place, so the sentence below names
+`continent` third only to show the refusal:
+
+```{r}
+#| error: true
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, continent, shared = TRUE)
+```
+
+A flow with stages is valid grammar in [`polar()`](polar.qmd) too. There each
+stage is a ring of its own, and the picture is a circular alluvial diagram, not
+the chord diagram above. gog does not draw that diagram:
 
 ```{r}
 #| error: true
 data(titanic) + y(n) + ribbon * flow(class, survived) + polar()
 ```
 
+The message says to draw the flow flat, without `polar()`. It also points to
+`shared = TRUE` for two columns that name one set of places: in `polar()`, that
+flow is the chord diagram.
+
 A layered flow has a limit too. Its bands may skip a layer, or stop before the
 last layer, but its links may not form a cycle. Links that form a cycle have no
 layers, because no place in the cycle comes first. A household that moves money
 from its checking account to its savings account, and back again, makes a
-cycle. gog refuses it, and the message names the cycle:
+cycle, and gog refuses it:
 
 ```{r}
 #| error: true
@@ -951,9 +1022,11 @@ accounts <- data.frame(source = c("Checking", "Savings"),
 data(accounts) + y(amount) + ribbon * flow(source, target, layered = TRUE)
 ```
 
-Some tools draw a cycle as a band that runs back across the diagram. The
-message points to `shared = TRUE` instead, which puts every place on one axis
-and draws the same links as arcs.
+The message names the cycle, Checking → Savings → Checking, and offers two
+fixes. The first is to set `shared` to true in place of `layered`, which puts
+every place on one axis and draws the same links as arcs. The second is to
+remove one of the links. Some tools draw a cycle as a loop, a band that runs
+back across the diagram, and gog does not draw a loop.
 
 ## Choosing a flow diagram {#choosing-a-flow-diagram}
 
@@ -982,9 +1055,10 @@ data(trade_partners) + zone + x(importer) + y(exporter) + color(billions) +
 billions."*
 
 Each row of cells is an exporter, and each column of cells is an importer. The
-darkest cell is China's exports to the United States, the largest amount in the
-table. The cells for Mexico and Canada are nearly as dark, so the shades alone
-do not say which is larger. A reader compares lengths more accurately than
+darkest cell is China's exports to the United States, 500 billion dollars, the
+largest amount in the table. The cells of Mexico's and Canada's exports to the
+United States, 455 and 420, are nearly as dark, so the shades alone do not say
+which of the three is largest. A reader compares lengths more accurately than
 shades of a color, so draw the amounts as bars when the comparison must be
 precise.
 
