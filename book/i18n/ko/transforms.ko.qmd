@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: transforms.qmd, commit: 8c237eaf}
+gog-translation: {lang: ko, source: transforms.qmd, commit: 53e6bb8c}
 ---
 
 # 변환
@@ -753,7 +753,7 @@ data(gapminder_2007) + bar * density + x(continent)
 
 scatter plot에서는 소득이 높을수록 기대수명도 대체로 깁니다. 이 관계는 점 142개를 따로따로 볼 때보다 곡선 하나로 그릴 때 더 분명하게 보입니다.
 
-`smooth`는 `(x, y)` 점으로 국소 가중 선형 회귀(locally weighted linear regression, LOESS)를 구하고, `x`를 따라 고른 간격으로 놓인 100개 지점에서 계산합니다 [@cleveland1979]. 지점마다 국소 회귀를 한 번씩만 구하며, 이상값(outlier)에 가중치를 덜 주어 다시 구하는 단계는 없습니다. 곡선은 엔진이 직접 계산하므로, 네 언어 어디에서나 똑같습니다.
+`smooth`는 국소 가중 선형 회귀(locally weighted linear regression, LOESS)로 곡선을 구합니다 [@cleveland1979]. `x`를 따라 고른 간격으로 놓인 100개 지점마다, 그 지점에 가까운 행을 지나는 직선을 구하되 가까운 행일수록 가중치를 크게 주고, 그 지점에서 직선의 높이를 읽습니다. 이 지점은 구간이 아닙니다. 따로 정하지 않으면 국소 회귀마다 가장 가까운 4분의 3의 행을 읽습니다. 가깝다는 것은 `x`에서 가깝다는 뜻입니다. 2007년의 142개 나라에서는 국소 회귀마다 그 지점과 GDP가 가장 가까운 107개 나라를 읽으며, 그 가운데 가장 먼 나라에는 가중치를 주지 않습니다. 이웃한 지점은 대부분 같은 행을 읽으므로, 곡선이 매끄럽습니다. `x`를 구간으로 나누고 구간마다 `y`의 평균을 구하려면 `bin * mean`을 쓰십시오. 지점마다 국소 회귀를 한 번씩만 구하며, 이상값(outlier)에 가중치를 덜 주어 다시 구하는 단계는 없습니다. 곡선은 엔진이 직접 계산하므로, 네 언어 어디에서나 똑같습니다.
 
 `smooth`를 `line`과 함께 쓰면 scatter plot 위에 추세선을 겹쳐 그릴 수 있습니다. 아래 그래프는 [변수가 하나일까요, 둘일까요?](#one-variable-or-two)에서 본 `gapminder_2007` 데이터로 그립니다.
 
@@ -776,9 +776,9 @@ data(gapminder_2007) + x(gdp) + y(life) +
 | `step * smooth` | 계단 모양으로 그린 곡선 |
 | `line * smooth` | 위에서 그린 적합 곡선 |
 
-`smooth`에는 이름을 밝혀 적는 설정이 두 가지 있습니다. 곡선이 행을 얼마나 가까이 따라갈지 정하는 `span`([span 정하기](#choosing-the-span))과, 곡선을 몇 개 지점에서 계산할지 정하는 `places`([지점 개수 정하기](#how-many-places-places))입니다. `x`와 `y`에 모두 연속형 열이 있어야 하고, 집단마다 행이 적어도 세 개 있어야 합니다. 두 가지 거부는 아래의 [두 축에 모두 연속형 열이 있어야 합니다](#a-fit-needs-numbers-on-both-axes)와 [곡선을 구할 만큼 행이 있어야 합니다](#a-fit-needs-rows-to-fit-through)에서 봅니다. 적합값은 같은 `x`와 `y` 이름으로 적으므로, 축 이름은 그대로입니다.
+`smooth`의 인수는 두 가지이며, 둘 다 이름을 붙여 적습니다. `span`은 곡선이 행을 얼마나 가까이 따라갈지 정하고([span 정하기](#choosing-the-span)), `places`는 곡선을 몇 개 지점에서 계산할지 정합니다([지점 개수 정하기](#how-many-places-places)). `x`와 `y`에 모두 연속형 열이 있어야 하고, 집단마다 행이 적어도 세 개 있어야 합니다. 두 가지 거부는 아래의 [두 축에 모두 연속형 열이 있어야 합니다](#a-fit-needs-numbers-on-both-axes)와 [곡선을 구할 만큼 행이 있어야 합니다](#a-fit-needs-rows-to-fit-through)에서 봅니다. 적합값은 같은 `x`와 `y` 이름으로 적으므로, 축 이름은 그대로입니다.
 
-ggplot2의 `geom_smooth()`도 span으로 같은 0.75를 쓰지만, 두 가지가 다릅니다. 첫째, 따로 정하지 않으면 국소 이차식(local quadratic)으로 곡선을 구합니다. x 위치마다 그 주변의 점으로 직선이 아니라 작은 포물선을 구하므로, 관계가 휘어 있는 곳, 대개 곡선의 왼쪽 끝과 오른쪽 끝에서 두 곡선이 다를 수 있습니다. 둘째, 행이 1,000개 이상인 집단이 하나라도 있으면 `geom_smooth()`는 LOESS 대신 일반화 가법 모형(generalized additive model)을 구합니다. 이때는 두 곡선을 서로 다른 방법으로 구하므로 차이가 더 클 수 있습니다.
+ggplot2의 `geom_smooth()`도 span으로 같은 0.75를 쓰지만, 두 가지가 다릅니다. 첫째, ggplot2는 따로 정하지 않으면 국소 이차식(local quadratic)으로 곡선을 구합니다. gog처럼 x 위치마다 그 주변의 점으로 직선을 구하지 않고 작은 포물선을 구하므로, 관계가 휘어 있는 곳, 대개 곡선의 왼쪽 끝과 오른쪽 끝에서 두 곡선이 다를 수 있습니다. 둘째, 행이 1,000개 이상인 집단이 하나라도 있으면 `geom_smooth()`는 LOESS 대신 일반화 가법 모형(generalized additive model)을 구합니다. 이때는 두 곡선을 서로 다른 방법으로 구하므로 차이가 더 클 수 있습니다.
 
 ### span 정하기: `smooth(span = )` {#choosing-the-span}
 
@@ -797,9 +797,9 @@ ggplot2의 `geom_smooth()`도 span으로 같은 0.75를 쓰지만, 두 가지가
 
 *"gapminder 2007에서: x는 gdp, y는 life, point, lightgray 색으로 칠하고, 그리고 또 span 0.25의 smooth로 도출한 line, 그 옆에 span이 0.5인 같은 그래프; 그 아래에 span이 0.75인 같은 그래프, 그 옆에 span이 1인 같은 그래프."*
 
-0.25에서는 곡선이 몇 안 되는 나라의 무리에 따라 휘며, 기대수명이 짧은 나라가 몇 있는 12,000달러 근처에서 아래로 처집니다. 1에서는 국소 회귀마다 모든 행을 읽으므로, 가장 가난한 나라들 사이의 가파른 오르막을 놓치고, 나라가 거의 없는 58년 근처에서 시작합니다. 기본값 0.75는 둘 사이에 있습니다. 대역폭과 마찬가지로 기본값은 시작하기에 무난한 값이며, 여러분의 데이터에 span을 몇 가지 적어 보는 것이 좋습니다.
+0.25에서는 곡선이 몇 안 되는 나라의 무리에 따라 휘며, 기대수명이 짧은 나라가 몇 있는 12,000달러 근처에서 아래로 처집니다. 1에서는 국소 회귀마다 모든 행을 읽으므로, 가장 가난한 나라들 사이의 가파른 오르막을 놓치고, 나라가 거의 없는 58년 근처에서 시작합니다. 기본값 0.75는 둘 사이에 있습니다. 대역폭과 마찬가지로 기본값은 시작하기에 무난한 값입니다. 위에서처럼 여러분의 데이터를 span 몇 가지로 그려 보고, 그려진 곡선을 비교해 본 뒤에 고르십시오.
 
-국소 회귀마다 그 집단의 행이 적어도 세 개 있어야 하므로, 데이터에 비해 너무 작은 span은 거부되며, 거부 메시지에는 쓸 수 있는 가장 작은 span이 나옵니다. `smooth_band`도 같은 `span`을 받습니다. `ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`처럼 band에 그 곡선의 span을 주면, band의 가운데가 그 곡선이 됩니다.
+국소 회귀마다 그 집단의 행이 적어도 세 개 있어야 하므로, 데이터에 비해 너무 작은 span은 거부되며, 거부 메시지에는 쓸 수 있는 가장 작은 span이 나옵니다. `smooth_band`도 같은 `span`을 받습니다([`smooth_band`](#smooth_band-the-band-around-the-curve)).
 
 ### 두 축에 모두 연속형 열이 있어야 합니다 {#a-fit-needs-numbers-on-both-axes}
 
@@ -853,9 +853,51 @@ data(gapminder_2007) + x(gdp) + y(life) +
 
 *"gapminder 2007에서: x는 gdp, y는 life, point, 그리고 또 smooth_band로 도출한 ribbon, 그리고 또 smooth로 도출한 line."*
 
-부유한 나라가 몇 개뿐인 오른쪽에서는 band의 폭이 넓어집니다. x 위치 근처에 행이 적을수록 그곳의 추세는 덜 정확하게 알 수 있습니다. band는 나라들이 퍼진 정도가 아니라 곡선의 불확실성을 나타내므로, 나라 네 개 가운데 세 개는 band 밖에 있습니다. band의 가운데는 `smooth`가 구한 곡선과 정확히 같습니다. 신뢰수준(confidence level)은 따로 정하지 않으면 0.95이며, `smooth_band(0.99)`로 그리면 band의 폭이 더 넓어집니다.
+부유한 나라가 몇 개뿐인 오른쪽에서는 band의 폭이 넓어집니다. x 위치 근처에 행이 적을수록 그곳의 추세는 덜 정확하게 알 수 있습니다. band는 나라들이 퍼진 정도가 아니라 곡선의 불확실성을 나타내므로, 나라 네 개 가운데 세 개는 band 밖에 있습니다. band의 가운데는 `smooth`가 구한 곡선과 정확히 같습니다. 신뢰수준(confidence level)은 따로 정하지 않으면 0.95이며, `smooth_band(0.99)`로 그리면 band의 폭이 더 넓어집니다. 아래 네 그래프는 band를 0.5, 0.8, 0.95, 0.99로 그린 것입니다.
 
-`smooth_band`도 `smooth`처럼 두 연속형 열이 있어야 하지만, 집단마다 행은 세 개가 아니라 다섯 개가 있어야 합니다. band의 폭은 행이 곡선에서 얼마나 떨어져 있는지로 계산합니다. 행이 세 개나 네 개이면 곡선이 모든 행을 지나므로 폭을 계산할 수 없습니다. `line * smooth_band`로 쓰면 band를 칠하지 않고 두 경계선만 그립니다.
+```{r}
+((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+    ribbon * smooth_band(0.5) + style(opacity = 0.3) + line * smooth +
+    title("smooth_band(0.5)")) |
+   (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      ribbon * smooth_band(0.8) + style(opacity = 0.3) + line * smooth +
+      title("smooth_band(0.8)"))) /
+  ((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      ribbon * smooth_band(0.95) + style(opacity = 0.3) + line * smooth +
+      title("smooth_band(0.95)")) |
+     (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+        ribbon * smooth_band(0.99) + style(opacity = 0.3) + line * smooth +
+        title("smooth_band(0.99)")))
+```
+
+*"gapminder 2007에서: x는 gdp, y는 life, point, lightgray 색으로 칠하고, 그리고 또 50%의 smooth_band로 도출한 ribbon, 그리고 또 smooth로 도출한 line, 그 옆에 80%로 그린 같은 그래프; 그 아래에 95%로 그린 같은 그래프, 그 옆에 99%로 그린 같은 그래프."*
+
+신뢰수준을 높이면 band가 참 곡선을 담을 가능성도 더 커야 하므로, band의 폭이 넓어집니다. 나라가 적은 오른쪽에서 가장 많이 넓어집니다.
+
+band도 `span`을 받습니다. 곡선과 마찬가지로 band의 국소 회귀마다 읽는 행의 비율이며, 따로 정하지 않으면 0.75입니다([span 정하기](#choosing-the-span)). `ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`처럼 band에 그 곡선의 span을 주면, band의 가운데가 그 곡선이 됩니다. 아래 왼쪽 그래프는 둘 다 span을 0.5로 정했고, 오른쪽 그래프는 band의 span을 기본값 그대로 두었습니다.
+
+```{r}
+(data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+   ribbon * smooth_band(span = 0.5) + style(opacity = 0.3) +
+   line * smooth(span = 0.5) + title("Band and line at span 0.5")) |
+  (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+     ribbon * smooth_band + style(opacity = 0.3) +
+     line * smooth(span = 0.5) + title("Band at 0.75, line at 0.5"))
+```
+
+*"gapminder 2007에서: x는 gdp, y는 life, point, lightgray 색으로 칠하고, 그리고 또 span 0.5의 smooth_band로 도출한 ribbon, 그리고 또 span 0.5의 smooth로 도출한 line, 그 옆에 x는 gdp, y는 life, point, lightgray 색으로 칠하고, 그리고 또 smooth_band로 도출한 ribbon, 그리고 또 span 0.5의 smooth로 도출한 line."*
+
+오른쪽에서는 band를 곡선보다 더 매끄러운 곡선에 맞춰 계산했으므로, 5,000달러 근처에서 곡선이 자기 band 밖으로 나갑니다.
+
+`smooth_band`도 `smooth`처럼 두 연속형 열이 있어야 하지만, 집단마다 행은 세 개가 아니라 다섯 개가 있어야 합니다. band의 폭은 행이 곡선에서 얼마나 떨어져 있는지로 계산합니다. 행이 세 개나 네 개이면 곡선이 모든 행을 지나므로 폭을 계산할 수 없습니다. `line * smooth_band`로 쓰면 band를 칠하지 않고 두 경계선만 그립니다. 아래에서는 `style(pattern = "dashed")`로 두 경계선을 점선으로 그리고, 그 사이에 곡선을 실선으로 그렸습니다.
+
+```{r}
+data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+  line * smooth_band + style(pattern = "dashed") + line * smooth +
+  title("The band drawn as its two edges")
+```
+
+*"gapminder 2007에서: x는 gdp, y는 life, point, lightgray 색으로 칠하고, 그리고 또 smooth_band로 도출한 line, pattern은 dashed, 그리고 또 smooth로 도출한 line."*
 
 ## `straight`: 최소제곱법으로 구한 직선 {#straight-the-least-squares-line}
 
@@ -916,7 +958,7 @@ data(gapminder_asia) + x(year) + y(population, scale = "log") +
 
 *"gapminder Asia에서: x는 year, y는 log 척도의 population, color는 country별, point, 그리고 또 straight로 도출한 line."*
 
-직선마다 해마다 같은 비율만큼 올라갑니다. `mean`은 이와 반대로, 열의 원래 단위로 계산한 다음에야 로그 축에 놓습니다([척도와 변환의 순서](scales.qmd#the-order-of-a-scale-and-a-transform)). [`straight`: 로그 축 위의 직선](scales.qmd#straight-a-line-on-a-log-axis)에서는 이 그래프를 선형 축에 그린 같은 직선과 나란히 놓습니다.
+직선마다 해마다 일정한 비율만큼 올라가며, 그 비율은 나라마다 다릅니다. India는 한 해에 약 2.1%, Indonesia는 1.9%, China와 South Korea(데이터에서는 `Korea, Rep.`)는 1.6%, Japan은 0.7%로, Japan의 직선이 가장 완만합니다. [`straight`: 로그 축 위의 직선](scales.qmd#straight-a-line-on-a-log-axis)에서는 이 그래프를 선형 축에 그린 같은 직선과 나란히 놓습니다.
 
 ### `straight_band`: 직선을 둘러싼 band {#straight_band-the-band-around-the-line}
 
@@ -932,13 +974,13 @@ data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
 
 *"gapminder 2007에서: x는 log 척도의 gdp, y는 life, point, 그리고 또 straight_band로 도출한 ribbon, 그리고 또 straight로 도출한 line."*
 
-band의 폭은 `x` 값의 평균에서 가장 좁습니다. 이 로그 축에서는 GDP가 약 5,500달러인 곳이며, 그곳에서 band의 폭은 2.4년입니다. 양 끝으로 갈수록 폭이 넓어져, 가장 가난한 나라에서는 5.7년, 가장 부유한 나라에서는 4.5년입니다. `smooth_band`에서처럼 이 band는 나라들이 퍼진 정도가 아니라 직선을 얼마나 정확히 아는지를 나타내므로, 나라 네 개 가운데 약 세 개는 band 밖에 있습니다. 신뢰수준은 따로 정하지 않으면 0.95이며, `straight_band(0.99)`로 그리면 band의 폭이 더 넓어집니다. band를 그리려면 집단마다 행이 세 개 있어야 하며, 직선보다 하나 많습니다.
+band의 폭은 `x` 값의 평균에서 가장 좁습니다. 이 로그 축에서는 GDP가 약 5,500달러인 곳이며, 그곳에서 band의 폭은 2.4년입니다. 양 끝으로 갈수록 폭이 넓어져, 가장 가난한 나라에서는 5.7년, 가장 부유한 나라에서는 4.5년입니다. `smooth_band`에서처럼 이 band는 나라들이 퍼진 정도가 아니라 직선을 얼마나 정확히 아는지를 나타내므로, 나라 네 개 가운데 약 세 개는 band 밖에 있습니다. 신뢰수준은 따로 정하지 않으면 0.95이며, `straight_band(0.99)`로 그리면 band의 폭이 더 넓어지며, 이는 [`smooth_band`](#smooth_band-the-band-around-the-curve)의 네 가지 신뢰수준에서 본 것과 같습니다. band를 그리려면 집단마다 행이 세 개 있어야 하며, 직선보다 하나 많습니다.
 
 ## 요약 변환: `sum`, `mean`, `median`, `max`, `min`, `quantile` {#aggregation-family-sum-mean-median-max-min-quantile}
 
 여섯 요약 변환은 읽는 변환 가운데 가장 단순합니다. 데이터에는 x 값이 같은 행이 여러 개 있을 수 있습니다. `gapminder_2007`에는 나라마다 행이 하나씩 있으므로, 대륙마다 행이 여러 개입니다. 이때 `bar`만 쓰면 행마다 막대를 하나씩 그리므로, 한 대륙의 막대가 자리 하나에 겹쳐 그려집니다.
 
-요약 변환은 x 값으로 행을 묶고, 집단마다 y를 값 하나로 줄입니다. 여섯 변환은 모두 같은 문법을 따르며, 계산하는 값만 다릅니다.
+요약 변환은 위치 하나, 대개 `x`로 행을 묶고, 집단마다 다른 위치, 대개 `y`의 열을 값 하나로 줄입니다. 가로로 그린 막대에서는 둘이 맞바뀝니다. 여섯 변환은 모두 같은 문법을 따르며, 계산하는 값만 다릅니다.
 
 | 변환 | 집단마다 계산하는 값 |
 |-----------|---------------------------|
@@ -1031,7 +1073,7 @@ data(gapminder_2007) + bar * quantile(0.9) + x(continent) + y(population) +
 
 나라가 많은 대륙에서는 10개 나라 가운데 약 9개 나라의 인구가 막대 꼭대기보다 적습니다. Asia의 막대 꼭대기는 약 1억 6,500만 명이므로, Asia에서 인구가 가장 많은 10%에 들려면 인구가 이보다 많아야 합니다. Oceania에는 나라가 두 개뿐이므로, 막대 높이가 두 나라의 인구 사이에 놓입니다. [`quantile`](#quantile-one-point-in-the-distribution)은 아래에서 따로 설명합니다.
 
-여섯 요약 변환은 x에 연속형 열이 있든 범주형 열이 있든 똑같이 작동합니다. x에 범주형 열이 있으면, `order`로 순서를 정하지 않는 한 그 열에 정해 둔 순서를 따르고, 정해 둔 순서가 없으면 처음 나오는 순서를 따릅니다. x에 연속형 열이 있으면 작은 값부터 차례로 놓습니다.
+여섯 요약 변환은 x에 연속형 열이 있든 범주형 열이 있든 똑같이 작동합니다. x에 범주형 열이 있으면, `order`로 순서를 정하지 않는 한 그 열에 정해 둔 순서를 따르고, 정해 둔 순서가 없으면 처음 나오는 순서를 따릅니다([막대의 순서 정하기](marks/bar.qmd#ordering-bars)에서 순서마다 그래프를 그려 봅니다). x에 연속형 열이 있으면 작은 값부터 차례로 놓습니다.
 
 ### 같은 여섯 변환으로 두 범주의 짝마다 요약하기 {#the-same-six-grouping-by-a-pair}
 
@@ -1055,21 +1097,22 @@ data(winds) + zone * mean + x(direction) + y(season) + color(speed) +
 | 마크 | 위치 | 값을 나타내는 채널 | 행을 묶는 위치 | 줄이는 열 |
 |---|---|---|---|---|
 | `bar` | `x`, `y` | `y` | `x` | `y` |
+| 가로로 그린 `bar` | `x`, `y` | `x` | `y` | `x` |
 | [`space()`](space.qmd) 안의 `bar` | `x`, `y`, `z` | `z` | `x`, `y` | `z` |
 | [`surface`](marks/surface.qmd) | `x`, `y`, `z` | `z` | `x`, `y` | `z` |
 | `zone` | `x`, `y` | `color` | `x`, `y` | `color` |
 
-가운데 두 줄은 똑같습니다. 우연이 아니라 규칙대로 된 것입니다. 3차원 막대(bar)와 surface는 세 위치가 같고 값을 나타내는 축도 같으므로, 행을 묶는 방식과 줄이는 방식도 같습니다. 다른 것은 (x, y) 칸마다 그리는 모양뿐입니다. 3차원 막대는 칸마다 막대 하나를, surface는 평평한 윗면(plateau)을 그립니다.
+`bar * mean + x(life) + y(continent)`처럼 가로로 그린 막대는 첫 줄의 역할을 맞바꿉니다. `y`의 범주로 행을 묶고, `x`의 열을 값 하나로 줄입니다. `space()` 안의 막대와 surface의 두 줄은 똑같습니다. 우연이 아니라 규칙대로 된 것입니다. 3차원 막대(bar)와 surface는 세 위치가 같고 값을 나타내는 축도 같으므로, 행을 묶는 방식과 줄이는 방식도 같습니다. 다른 것은 (x, y) 칸마다 그리는 모양뿐입니다. 3차원 막대는 칸마다 막대 하나를, surface는 평평한 윗면(plateau)을 그립니다.
 
-여섯 요약 변환과 `count`, `bin`, `density`는 축의 개수로 구별되지 않습니다. 아홉 변환 모두 축 하나로도 두 축으로도 행을 묶을 수 있기 때문입니다. 둘은 세는 변환과 읽는 변환이라는 두 무리의 차이로 구별됩니다([변수가 하나일까요, 둘일까요?](#one-variable-or-two)). 세는 변환 세 개는 측정값을 직접 만듭니다. 그래서 열을 적지 않아도 되고, 답을 새 열에 적습니다. 여섯 요약 변환은 여러분이 적은 열을 읽으므로 문장에 어느 열인지 밝혀야 하고, 답이 그 열을 대신합니다. 다른 변환 뒤에 쓴 `proportion`은 요약 변환에도 세는 변환에도 들지 않습니다. 앞의 변환이 만든 측정값을 나눌 뿐이기 때문입니다. 혼자 쓰면 `count`처럼 먼저 행을 셉니다.
+여섯 요약 변환과 `count`, `bin`, `density`를 가르는 것은 축의 개수가 아닙니다. 아홉 변환 모두 축 하나로도 두 축으로도 행을 묶을 수 있기 때문입니다. 둘을 가르는 것은 읽을 열을 여러분이 적어 주는지이며, 세는 변환과 읽는 변환도 바로 이것으로 나뉩니다([변수가 하나일까요, 둘일까요?](#one-variable-or-two)). 세는 변환 세 개는 측정값을 직접 만듭니다. 그래서 열을 적지 않아도 되고, 답을 새 열에 적습니다. 여섯 요약 변환은 여러분이 적은 열을 읽으므로 문장에 어느 열인지 밝혀야 하고, 답이 그 열을 대신합니다. 다른 변환 뒤에 쓴 `proportion`은 요약 변환에도 세는 변환에도 들지 않습니다. 앞의 변환이 만든 측정값을 나눌 뿐이기 때문입니다. 혼자 쓰면 `count`처럼 먼저 행을 셉니다.
 
 ### 이름을 이렇게 지은 이유 {#why-these-names}
 
-여섯 이름은 모두 같은 규칙으로 지었습니다. `sum`, `mean`, `median`, `max`, `min`, `quantile`은 모두 y에 하는 계산의 이름이며, 데이터의 종류나 차트의 이름이 아닙니다. `*` 연산자를 쓰면 이 점이 분명해집니다. `bar * sum`은 "합계를 구하는 막대"라고 읽습니다. 요약 변환의 이름은 모두 통계학 수업에서 이미 쓰는 단어입니다(법칙 3, 쉬운 이름(Plain Names)).
+여섯 이름은 모두 같은 규칙으로 지었습니다. `sum`, `mean`, `median`, `max`, `min`, `quantile`은 모두 값을 재는 열, 대개 `y`의 열에 하는 계산의 이름이며, 데이터의 종류나 차트의 이름이 아닙니다. `*` 연산자를 쓰면 이 점이 분명해집니다. `bar * sum`은 "합계를 구하는 막대"라고 읽습니다. 요약 변환의 이름은 모두 통계학 수업에서 이미 쓰는 단어입니다(법칙 3, 쉬운 이름(Plain Names)).
 
 ## `quantile`: 분포 안의 한 위치 {#quantile-one-point-in-the-distribution}
 
-`sum`, `mean`, `median`, `max`, `min`은 무엇을 계산할지가 저마다 정해져 있습니다. `quantile`은 무엇을 계산할지를 인수로 정합니다. `quantile(0.9)`는 집단의 값 가운데 10분의 9가 그보다 작은 값을 구하며, 이 값을 **90번째 백분위수**(90th percentile)라고 합니다.
+`sum`, `mean`, `median`, `max`, `min`은 무엇을 계산할지가 저마다 정해져 있습니다. `quantile`은 무엇을 계산할지를 인수로 정하며, 기본값이 없습니다. 그 이유는 아래에서 봅니다. `quantile(0.9)`는 집단의 값 가운데 10분의 9가 그보다 작은 값을 구하며, 이 값을 **90번째 백분위수**(90th percentile)라고 합니다.
 
 흔히 보는 숫자 가운데에도 이런 꼴이 많습니다. 서비스 수준은 응답 시간의 95번째 백분위수로 나타냅니다. 아이의 성장 곡선은 나이마다 백분위수 몇 개를 이은 것입니다. 급여 범위는 흔히 10번째, 50번째, 90번째 백분위수로 나타냅니다. 아래 그래프에는 해마다 모든 나라의 기대수명으로 구한 백분위수 세 개를 그렸습니다. [같은 `bin`으로 두 축 나누기](#the-same-bin-cutting-two-axes)에서 본 `gm_all` 데이터로 그립니다.
 
@@ -1103,7 +1146,7 @@ data(gm_all) + line * quantile(0.5) + x(year) + y(life) +
 
 *"gapminder 전체 연도에서: 0.5의 quantile로 도출한 line, x는 year, y는 life."*
 
-그래프는 그려지고, 이 값의 쉬운 이름이 `median`이라는 메시지가 나옵니다. `quantile(0)`과 `quantile(1)`에도 같은 메시지가 나오며, 메시지에는 각각 `min`과 `max`가 나옵니다. 이 세 값을 거부하면 십분위수(decile)를 차례로 모두 그리는 프로그램이 아무 이유 없이 0.5에서 멈추게 되므로, gog는 거부하지 않습니다. 그렇다고 아무 말 없이 그리지도 않습니다. [직교성(Orthogonality)](design-laws.qmd#law-1-orthogonality) 법칙에 따라 서로 겹치는 기본 단위는 없어야 하기 때문입니다.
+그래프는 그려지고, 이 값의 쉬운 이름이 `median`이라는 메시지가 나옵니다. `quantile(0)`과 `quantile(1)`에도 같은 메시지가 나오며, 메시지에는 각각 `min`과 `max`가 나옵니다.
 
 ## `range`: 낮은 값과 높은 값의 짝 {#range-a-lowhigh-pair}
 
@@ -1133,9 +1176,9 @@ data(iris_flowers) + interval * range + x(species) + y(petal_length) +
 | `step * range` | 같은 두 경계선을 계단 모양으로 그린 것 |
 | `interval * range` | 집단마다 whisker 하나, 위의 그래프 |
 
-이 표의 모든 줄에서 `range` 대신 `confidence`, `deviation`, `bounds`를 써도 됩니다. `bounds`에는 두 열의 값 사이를 칠하는 `zone`도 쓸 수 있습니다.
+이 표의 모든 줄에서 `range` 대신 `confidence`, `deviation`, `bounds`를 써도 됩니다. `bounds`에는 두 열의 값 사이를 칠하는 `zone`도 쓸 수 있습니다. 다른 마크는 한 곳에 값을 하나만 그리므로 `range`를 거부합니다. 범위의 양 끝에 점을 하나씩 찍으려면 `point * min + point * max`처럼 레이어 두 개로 쓰십시오.
 
-`range`는 요약 변환과 똑같이 `y`를 읽고 `x`로 행을 묶습니다. `y()`가 있어야 하고, x에 연속형 열이 있든 범주형 열이 있든 똑같이 작동한다는 점도 요약 변환과 같습니다. 계산한 결과만 다릅니다. 집단마다 값 하나가 아니라 낮은 값과 높은 값을 계산합니다. 다른 마크도 같은 두 값을 씁니다. [`box`](marks/box.qmd)는 이런 두 값으로 whisker를 그리고, [`ribbon`](marks/ribbon.qmd)은 두 값 사이를 이어진 band로 칠합니다. whisker는 [범위를 잇는 선(interval)](marks/interval.qmd) 장에서 설명합니다.
+`range`는 요약 변환과 똑같이 `y`를 읽고 `x`로 행을 묶습니다. `y()`가 있어야 하고, x에 연속형 열이 있든 범주형 열이 있든 똑같이 작동한다는 점도 요약 변환과 같습니다. 계산한 결과만 다릅니다. 집단마다 값 하나가 아니라 낮은 값과 높은 값을 계산합니다. [`ribbon`](marks/ribbon.qmd)은 같은 두 값 사이를 이어진 band로 칠합니다. whisker는 [범위를 잇는 선(interval)](marks/interval.qmd) 장에서 설명합니다.
 
 ### 두 분위수 사이의 band {#a-band-between-two-quantiles}
 
@@ -1149,9 +1192,9 @@ data(iris_flowers) + interval * range(0.25, 0.75) + x(species) + y(petal_length)
 
 *"iris flowers에서: 0.25부터 0.75까지의 range로 도출한 interval, x는 species, y는 petal length."*
 
-두 숫자는 분위수의 확률이므로, `range(0.25, 0.75)`는 제1사분위수에서 제3사분위수까지를 잇습니다. 이 범위를 **사분위범위**(interquartile range)라고 하며, `box`가 상자로 그리는 범위와 같고 계산하는 규칙도 같습니다. 다른 두 수를 적어도 마찬가지입니다. `range(0.1, 0.9)`는 가운데 80%를, `range(0.05, 0.95)`는 가운데 90%를 남깁니다.
+두 숫자는 [`quantile`](#quantile-one-point-in-the-distribution)에서처럼 확률입니다. `range(0.25, 0.75)`는 집단마다 `quantile(0.25)`를 낮은 값으로, `quantile(0.75)`를 높은 값으로 삼으므로, 제1사분위수에서 제3사분위수까지를 잇습니다. 이 범위를 **사분위범위**(interquartile range)라고 하며, `box`가 상자로 그리는 범위와 같고 계산하는 규칙도 같습니다. 다른 두 수를 적어도 마찬가지입니다. `range(0.1, 0.9)`는 가운데 80%를, `range(0.05, 0.95)`는 가운데 90%를 남깁니다.
 
-0의 분위수는 최솟값이고 1의 분위수는 최댓값이므로, 인수 없이 쓴 `range`는 `range(0, 1)`과 같습니다. 그러니 두 인수를 적어도 `interval * range`로 그린 그래프는 그대로이며, 기본값이 문장에 드러날 뿐입니다. 한쪽 끝만 적으면 다른 쪽 끝은 그대로 극단값에 남으므로, `range(high = 0.9)`는 가장 작은 값부터 90번째 백분위수까지입니다.
+0의 분위수는 최솟값이고 1의 분위수는 최댓값이므로, 인수 없이 쓴 `range`는 `range(0, 1)`과 같습니다. 그러니 두 인수를 적어도 `interval * range`로 그린 그래프는 그대로이며, 기본값이 문장에 드러날 뿐입니다. 한쪽 끝만 적으면 다른 쪽 끝은 그대로 극단값에 남으므로, `range(high = 0.9)`는 가장 작은 값부터 90번째 백분위수까지이고, `range(low = 0.1)`은 10번째 백분위수부터 가장 큰 값까지입니다.
 
 두 끝은 모두 확률입니다. 0보다 작거나 1보다 큰 수를 적으면 gog는 그 수를 고쳐서 그리지 않고 문장을 거부합니다.
 
@@ -1161,8 +1204,6 @@ data(iris_flowers) + interval * range(0.25, 75) + x(species) + y(petal_length)
 ```
 
 거부 메시지에는 범위를 벗어난 끝인 `high = 75`와, 가운데 절반을 그리는 `range(0.25, 0.75)`가 나옵니다.
-
-낮은 값과 높은 값을 데이터의 단위로 직접 계산해 두었다면, 변환으로 다시 계산하지 말고 [`bounds`](#bounds-a-pre-computed-lowhigh-pair)를 쓰십시오.
 
 ## `confidence`: 평균의 신뢰구간 {#confidence-the-interval-of-the-mean}
 
@@ -1176,9 +1217,9 @@ data(iris_flowers) + interval * confidence(0.95) + x(species) + y(petal_length) 
 
 *"iris flowers에서: 95%의 confidence로 도출한 interval, x는 species, y는 petal length."*
 
-신뢰수준도 `bin(30)`이나 `density(2)`처럼 인수로 정합니다. 인수 없이 쓴 `confidence`는 95%이고, `confidence(0.99)`로 그리면 구간의 폭이 더 넓어집니다. 고정된 1.96이 아니라 *t* 분포를 쓰므로, 행의 개수가 적은 집단일수록 구간의 폭이 실제로 넓어집니다. 행이 하나뿐인 집단에는 퍼짐이 없으므로, 구간이 점 하나로 줄어듭니다.
+신뢰수준도 `bin(30)`이나 `density(2)`처럼 인수로 정합니다. 인수 없이 쓴 `confidence`는 95%이고, `confidence(0.99)`로 그리면 구간의 폭이 더 넓어집니다. 정규분포의 고정된 값 1.96, 곧 z 값 대신 *t* 분포를 씁니다. 행이 n개이면 자유도 n − 1의 *t* 값을 곱하므로, 행이 5개이면 2.78, 50개이면 2.01이고, 행이 적은 집단일수록 구간이 넓습니다. 행이 하나뿐인 집단에는 퍼짐이 없으므로, 구간이 점 하나로 줄어듭니다.
 
-이 변환은 가운데 값을 계산하므로 가운데 점이 그려지고, `range`는 가운데 값을 계산하지 않으므로 점 없는 whisker가 그려집니다. 짝 변환은 모두 이 규칙을 따릅니다. 가운데 값이 있는지는 변환이 정하고, 마크는 변환이 계산한 값을 그대로 그립니다. 그러니 오차 막대와 pointrange는 따로 외울 마크가 아니며, 어떤 통계값을 계산하느냐만 다릅니다.
+이 변환은 가운데 값을 계산하므로 가운데 점이 그려지고, `range`는 가운데 값을 계산하지 않으므로 점 없는 whisker가 그려집니다. 짝 변환은 모두 이 규칙을 따릅니다. 가운데 값이 있는지는 변환이 정하고, 마크는 변환이 계산한 값을 그대로 그립니다. 그러니 오차 막대와 pointrange는 따로 외울 마크가 아니며, 어떤 통계값을 계산하느냐만 다릅니다. 구간은 그대로 두고 가운데 점만 숨기려면 `style(center = FALSE)`를 쓰십시오([가운데 점 숨기기](marks/interval.qmd#hiding-the-center-dot)).
 
 ## `deviation`: 데이터가 퍼진 정도 {#deviation-the-spread-of-the-data}
 
@@ -1209,9 +1250,11 @@ data(iris_flowers) + interval * deviation + x(species) + y(petal_length) +
 
 Africa 나라의 가운데 절반은 약 900달러에서 4,000달러 사이에 있습니다. Africa의 평균에서 표준편차 하나만큼 내려가면 약 −500달러이고, Asia는 약 −1,700달러입니다. 1인당 GDP가 0보다 작은 나라는 없는데도 그렇습니다. 값이 치우친 열에서는 분위수 두 개를 적은 `range`가 집단의 가운데를 더 잘 나타냅니다.
 
+낮은 값과 높은 값을 미리 계산해 데이터의 두 열에 담아 두었다면, 변환으로 다시 계산하지 말고 다음 부분의 [`bounds(lower, upper)`](#bounds-a-pre-computed-lowhigh-pair)로 그 두 열을 그리십시오.
+
 ## `bounds`: 미리 계산해 둔 낮은 값과 높은 값의 짝 {#bounds-a-pre-computed-lowhigh-pair}
 
-`range`와 `confidence`는 원래 값으로 짝을 계산합니다. `bounds`는 같은 짝을 만들지만 아무것도 계산하지 않는 변환입니다. 그래프를 그리기 전에 낮은 값과 높은 값을 이미 계산해 두 열에 담아 둔 경우가 있습니다. 모형의 표준오차, 심리측정에서 쓰는 측정의 표준오차(standard error of measurement), 부트스트랩 신뢰구간 같은 값입니다. `bounds(lower, upper)`는 이 두 열을 계산한 짝과 똑같은 낮은 값과 높은 값의 짝으로 바꾸므로, [`ribbon`](marks/ribbon.qmd)이나 [`interval`](marks/interval.qmd)은 새로운 기본 단위도, 새로운 규칙도 없이 그 짝을 그립니다.
+`range`와 `confidence`는 원래 값으로 짝을 계산합니다. `bounds`는 같은 짝을 만들지만 아무것도 계산하지 않는 변환입니다. 그래프를 그리기 전에 낮은 값과 높은 값을 이미 계산해 두 열에 담아 둔 경우가 있습니다. 모형의 표준오차, 심리측정에서 쓰는 측정의 표준오차(standard error of measurement), 부트스트랩 신뢰구간 같은 값입니다. `bounds(lower, upper)`는 이 두 열을, 다른 짝 변환이 계산하는 것과 같은 낮은 값과 높은 값으로 넘겨줍니다. 그래서 [`ribbon`](marks/ribbon.qmd)이나 [`interval`](marks/interval.qmd)은 기본 단위나 규칙을 새로 더하지 않고도 이 두 열을 그릴 수 있습니다.
 
 ```{r}
 #| echo: false
@@ -1226,9 +1269,9 @@ data(score_band) + ribbon * bounds(lower, upper) + x(score) +
 
 *"score band에서: lower부터 upper까지의 ribbon, x는 score."*
 
-이 변환은 위의 모든 변환과 두 가지가 다릅니다. 둘 다 계산하지 않고 형식만 바꾸기 때문에 생기는 차이입니다. 첫째, 인수가 숫자가 아니라 열 이름입니다. 어느 열에 두 경계가 들어 있는지 적어 주어야 하기 때문입니다. 둘째, `y()`가 필요 없습니다. 두 열에 이미 낮은 값과 높은 값이 들어 있기 때문입니다. 마크는 낮은 값과 높은 값을 이 두 열에서 가져오고, y축은 그 값에 맞게 그려집니다. `bounds`를 보면 gog가 어디까지 계산하는지 알 수 있습니다. gog가 계산하는 통계값은 일부러 몇 가지로 정해 두었습니다. 나머지는 여러분이 직접 계산하고, 이미 계산해 둔 범위는 `bounds`로 그립니다.
+이 변환은 위의 모든 변환과 두 가지가 다릅니다. 둘 다 계산하지 않고 형식만 바꾸기 때문에 생기는 차이입니다. 첫째, 인수가 숫자가 아니라 열 이름입니다. 어느 열에 두 경계가 들어 있는지 적어 주어야 하기 때문입니다. 둘째, `y()`가 필요 없습니다. 두 열에 이미 낮은 값과 높은 값이 들어 있기 때문입니다. 마크는 낮은 값과 높은 값을 이 두 열에서 가져오고, y축은 그 값에 맞게 그려집니다. gog가 직접 계산하는 구간은 `range`, `confidence`, `deviation`, 그리고 `smooth`와 `straight`를 둘러싼 band 몇 가지뿐입니다. 모형의 예측 구간이나 부트스트랩(bootstrap) 구간처럼 그 밖의 구간은 여러분이 직접 계산하고, `bounds`로 그립니다.
 
-이 변환은 낮은 값과 높은 값의 짝을 그릴 수 있는 마크 다섯 개에 쓸 수 있습니다. [예외 없음(No Exceptions)](design-laws.qmd#law-2-no-exceptions) 법칙에 따라, 앞의 `bin` 표에 있는 마크가 모두 같은 구간을 그리듯이 다섯 마크도 같은 짝을 저마다 다른 모양으로 그립니다.
+이 변환은 낮은 값과 높은 값을 그릴 수 있는 마크 다섯 개에 쓸 수 있으며, 다섯 마크는 같은 짝을 저마다 다른 모양으로 그립니다([예외 없음(No Exceptions)](design-laws.qmd#law-2-no-exceptions)).
 
 - [`ribbon`](marks/ribbon.qmd)은 짝 사이를 칠합니다(칠한 band).
 - [`interval`](marks/interval.qmd)은 x마다 짝을 잇는 whisker를 그립니다.
@@ -1242,7 +1285,7 @@ data(score_band) + ribbon * bounds(lower, upper) + x(score) +
 
 ## `partition`: 겹겹이 나눈 전체 {#partition-a-whole-among-nested-parts}
 
-`partition`은 **계층 구조**(hierarchy)를 읽습니다. 계층 구조란 행마다 그 행이 속한 부분을 큰 부분에서 작은 부분 순서로 두 열이나 세 열에 적어 둔 것입니다. 도시를 적고 그다음에 출근 방법을 적는 식입니다. 이 변환은 계층 구조의 노드(node)마다 전체에서 차지하는 비율만큼의 직사각형을 정하고, [`zone`](marks/zone.qmd)이 그 직사각형을 그립니다.
+`partition`은 **계층 구조**(hierarchy)를 읽습니다. 계층 구조란 대륙, 나라, 주, 도시처럼 집단 안에 다시 집단이 있는 구조로, 두 열 이상에 큰 집단부터 차례로 적습니다. 아래의 `commutes` 데이터에서는 `city`가 큰 집단을, 출근 방법인 `mode`가 도시 안의 작은 집단을 나타내므로, Ashford, Car 행에는 Ashford에서 차로 출근하는 사람들이 들어 있습니다. 각 단계의 집단 하나하나를 **노드**(node)라고 하며, `partition`은 노드마다 전체에서 차지하는 비율만큼의 직사각형을 정하고, [`zone`](marks/zone.qmd)이 그 직사각형을 그립니다.
 
 계층(level)을 나누는 방식은 두 가지이며, 어느 쪽으로 나눌지는 인수 하나로 정합니다. 기본값은 **겹겹이 나누기**(nested)입니다. 계층마다 같은 축을 나누고, 다른 축 방향으로는 계층 하나에 줄이 하나씩 늘어납니다. 평면에 그리면 [icicle](marks/zone.qmd#transforms-it-takes)이 됩니다. [`polar()`](polar.qmd)에서는 이 줄이 고리로 그려지며, 이것이 sunburst입니다. sunburst는 polar 장에서 자세히 그려 봅니다.
 
@@ -1250,9 +1293,9 @@ data(score_band) + ribbon * bounds(lower, upper) + x(score) +
 
 ### mosaic plot {#the-mosaic}
 
-교차표(cross-tabulation)를 보면 두 가지가 한꺼번에 궁금해집니다. 두 범주가 서로 어떤 관계인지, 그리고 칸마다 몇 명이 들어 있는지입니다. mosaic plot 하나를 보면 두 질문의 답을 함께 알 수 있습니다.
+교차표(cross-tabulation)는 두 범주형 열로 사람을 한꺼번에 나누어 셉니다. 교차표를 보면 두 가지가 궁금해집니다. 두 열이 서로 어떤 관계인지, 그리고 칸마다 몇 명이 들어 있는지입니다. mosaic plot 하나를 보면 두 질문의 답을 함께 알 수 있습니다.
 
-`commutes` 데이터에는 네 도시에서 사람들이 어떻게 출근하는지 조사한 결과가 들어 있습니다. 도시(city)와 교통수단(mode)의 짝마다 행이 하나씩 있고, 행마다 사람 수(people)가 적혀 있습니다.
+`commutes` 데이터에는 네 도시에서 사람들이 어떻게 출근하는지 조사한 결과가 들어 있습니다. 도시(city)와 교통수단(mode)의 짝마다 행이 하나씩 있고, `people` 열에는 그 교통수단으로 출근하는 사람 수가 들어 있습니다.
 
 ```{r}
 #| echo: false
@@ -1261,11 +1304,10 @@ peek(commutes, n = 6)
 
 ```{r}
 data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
-  color(mode) + style(border_color = "white", border_size = 2) +
-  x_label("People surveyed") + title("How four cities get to work")
+  color(mode) + title("How four cities get to work")
 ```
 
-*"commutes에서: city와 mode로 교차해 나누는 partition으로 도출한 zone, x는 people, color는 mode별, border color는 white, border size는 2."*
+*"commutes에서: city와 mode로 교차해 나누는 partition으로 도출한 zone, x는 people, color는 mode별."*
 
 partition의 결과를 그리는 마크는 두 가지이며, `zone`이 그리는 직사각형마다 `text`로 이름을 적습니다.
 
@@ -1274,73 +1316,95 @@ partition의 결과를 그리는 마크는 두 가지이며, `zone`이 그리는
 | `text * partition` | 노드마다 가운데에 적은 그 노드의 이름 |
 | `zone * partition` | 노드마다 직사각형 하나, 위의 그래프 |
 
-이 그래프에는 가로 방향과 세로 방향에 변수가 하나씩 나타납니다. 세로줄의 폭은 조사한 사람 전체 가운데 그 도시 사람이 차지하는 비율을 나타내므로, Ashford의 세로줄은 Millbrook의 세 배입니다. 칸의 높이는 그 도시 안에서 그 교통수단으로 출근하는 사람의 비율을 나타내므로, 폭이 어떻든 세로줄마다 패널의 위아래를 가득 채웁니다. 그 결과 칸의 넓이는 그 칸에 든 사람 수에 비례합니다. mosaic plot은 바로 이것을 보여 주려고 그리는 그래프이며, 그래프를 보는 사람은 따로 일러 주지 않아도 패널 전체에서 칸의 넓이를 비교해 봅니다.
+이 그래프에는 가로 방향과 세로 방향에 변수가 하나씩 나타납니다. 세로줄의 폭은 조사한 사람 전체 가운데 그 도시 사람이 차지하는 비율이므로, Ashford의 세로줄은 Millbrook의 세로줄보다 세 배 넓습니다. 칸의 높이는 그 도시 안에서 그 교통수단으로 출근하는 사람의 비율이므로, 폭이 어떻든 세로줄은 모두 패널만큼 높습니다. mosaic plot을 그리는 이유가 여기에 있습니다. 칸의 넓이가 그 칸에 든 사람 수이므로, 패널 안의 어느 두 칸이든 넓이로 비교할 수 있습니다.
 
-그래서 Millbrook의 결과도 오해 없이 읽을 수 있습니다. Millbrook은 자전거(Bicycle)로 출근하는 사람의 비율이 네 도시 가운데 가장 높지만, 세로줄은 가장 좁습니다. 이 그래프 하나로 무엇을 알아냈는지와, 그 결과가 몇 명을 바탕으로 했는지를 함께 볼 수 있습니다. 폭이 같은 쌓은 막대(stacked bar) 네 개로는 이렇게 보여 줄 수 없습니다.
+Millbrook을 잘못 읽지 않게 되는 것도 넓이 덕분입니다. Millbrook은 자전거(Bicycle)로 출근하는 사람의 비율이 네 도시 가운데 가장 높지만, 조사한 사람이 가장 적어서 세로줄은 가장 좁습니다. 그래서 이 그래프는 비율과 그 비율 뒤에 있는 사람 수를 함께 보여 줍니다. 폭이 같은 쌓은 막대(stacked bar) 네 개는 비율만 보여 줍니다.
 
-이처럼 두 축이 나타내는 양은 서로 다르므로, 어느 축에서 값을 읽든 먼저 두 축을 모두 살펴보십시오. 가로축은 `0`부터 데이터의 단위로 잰 합계인 3,790명까지입니다. 세로축은 `0`부터 `1`까지이며, 다른 범위가 될 수 없습니다. 칸의 높이는 자기 세로줄 안에서 차지하는 비율이고, 세로 방향으로 나누는 것은 전체 합계가 아니기 때문입니다.
+도시 이름은 아래쪽에 세로줄마다 하나씩 적히고, 그 축의 이름은 City입니다. 교통수단 이름은 왼쪽에 첫째 세로줄인 Ashford의 칸 옆에 적히고, 그 축의 이름은 Mode입니다. 다른 세로줄의 칸은 높이가 다르므로, 그 칸들은 색으로 읽으십시오. 두 변 모두 숫자는 적지 않습니다. 어느 위치도 그래프를 보는 사람에게 필요한 값이 아니기 때문입니다. 아래쪽의 한 위치는 그 왼쪽에 있는 사람 수의 누적 합계입니다. 왼쪽의 한 위치는 한 도시 사람들 가운데 아래에서부터 센 비율의 누적 합계입니다.
 
-partition에 [`proportion`](#proportion-relative-frequency)을 함께 쓰면, 가로축에 사람 수 대신 조사한 사람 전체에서 차지하는 비율이 나타납니다.
+칸 사이의 빈 공간도 그래프의 일부입니다. 나눌 때마다 부분과 부분 사이에 간격이 생기며, 계층마다 간격은 바로 위 계층보다 좁습니다. 이 그래프에서는 도시 사이의 간격이 가장 넓고, 교통수단 사이의 간격은 그보다 좁습니다. 그래서 색을 보지 않아도 도시마다 윤곽을 알아볼 수 있고, 간격마다 어느 계층의 간격인지도 알 수 있습니다.
 
-```{r}
-data(commutes) + zone * partition(city, mode, cross = TRUE) * proportion +
-  x(people) + color(mode) + style(border_color = "white", border_size = 2) +
-  x_label("Share of people surveyed") +
-  title("The same mosaic, its width in shares")
-```
-
-*"commutes에서: city와 mode로 교차해 나누는 partition과 proportion으로 도출한 zone, x는 people, color는 mode별, border color는 white, border size는 2."*
-
-세로줄의 폭은 그대로이고, 그 아래의 축만 0부터 1까지로 바뀝니다. Ashford의 세로줄은 0.41 근처에서 끝나는데, 3,790명 가운데 Ashford 사람이 차지하는 비율입니다. 칸의 높이는 바뀌지 않습니다. 높이는 처음부터 자기 세로줄 안의 비율이었기 때문입니다.
-
-`partition`은 노드마다 그 노드의 이름을 `name` 열에 적고, [`text`](marks/text.qmd) 레이어는 이 열을 읽어 이름을 적습니다. sunburst에서도 같은 레이어를 씁니다. 같은 데이터를 계층 수를 줄여 나누어도 노드는 정확히 같은 위치에 놓이므로, 둘째 레이어에서는 행을 거르거나 따로 계산할 필요가 없습니다.
+왼쪽에 적힌 이름은 첫째 세로줄의 칸에만 맞습니다. 모든 칸에 이름을 적으려면, 같은 partition으로 도출한 [`text`](marks/text.qmd) 레이어를 더합니다. `partition`은 노드마다 그 노드의 이름을 `name` 열에 적고, text 레이어는 `label(name)`으로 이 열을 읽습니다. 두 레이어가 같은 계산을 읽으므로, 이름은 저마다 자기 칸에 적힙니다.
 
 ```{r}
 data(commutes) + x(people) +
   zone * partition(city, mode, cross = TRUE) + color(mode) +
-  style(border_color = "white", border_size = 2) +
-  text * partition(city, cross = TRUE) + label(name) +
-  x_label("People surveyed") + title("The same plot, with its columns named")
+  text * partition(city, mode, cross = TRUE) + label(name) +
+  title("The same plot, with every cell named")
 ```
 
-*"commutes에서: x는 people, city와 mode로 교차해 나누는 partition으로 도출한 zone, color는 mode별, border color는 white, border size는 2, 그리고 또 city로 교차해 나누는 partition으로 도출한 text, label은 name별."*
+*"commutes에서: x는 people, city와 mode로 교차해 나누는 partition으로 도출한 zone, color는 mode별, 그리고 또 city와 mode로 교차해 나누는 partition으로 도출한 text, label은 name별."*
 
-`text` 레이어는 노드마다 그 가운데에 이름을 적으므로, 세로줄에서는 이름이 한가운데에 놓입니다. 이름을 세로줄의 위쪽 끝으로 옮기려면 `style(nudge = )`를 쓰십시오. 도시 이름은 보통 축에 적습니다. 하지만 gog의 범주 축에서는 자리마다 폭이 같은데, mosaic plot의 세로줄은 폭이 모두 다릅니다. 그래서 이름을 축에 적지 않고 레이어로 그렸습니다.
-
-칸의 테두리는 다른 설정과 마찬가지로 `style()`로 정하며, 이 책의 어느 그래프보다 이 그래프에서 중요합니다. 테두리가 없으면 색이 같은 두 이웃 칸이 한 덩어리로 보이고, 세로줄의 경계가 사라집니다.
-
-```{r}
-data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
-  color(mode) + x_label("People surveyed") +
-  title("The same plot with no edges")
-```
-
-*"commutes에서: city와 mode로 교차해 나누는 partition으로 도출한 zone, x는 people, color는 mode별."*
-
-이 그래프는 위의 mosaic plot과 같은 값으로 그렸습니다. 테두리가 없는 이 그래프를 보면 [`zone`](marks/zone.qmd)에 `style(border_color = , border_size = )` 설정이 왜 있는지 알 수 있습니다. zone은 두 가지로 씁니다. 하나는 선 뒤에 까는 강조 표시(highlight)인데, 이때 테두리가 있으면 데이터보다 테두리에 눈이 갑니다. 다른 하나는 이 mosaic plot처럼 칸 하나하나가 개수를 나타내는 그래프의 칸입니다.
-
-계층을 하나만 적어도 문법에 맞으며, 뜻이 있는 그래프가 그려집니다. 폭이 서로 다른 세로줄을 더 나누지 않고 그린 이 그래프를 **spine plot**이라고 하며, 도시의 주변분포(marginal distribution)만 따로 보여 줍니다.
+계층이 하나인 partition도 문법에 맞습니다. 폭이 서로 다른 세로줄을 더 나누지 않고 그린 이 그래프를 **spine plot**이라고 하며, city의 주변분포(marginal distribution)만 따로 보여 줍니다.
 
 ```{r}
 data(commutes) + zone * partition(city, cross = TRUE) + x(people) +
-  color(city) + style(border_color = "white", border_size = 2) +
-  x_label("People surveyed") + title("The margin alone: a spine plot")
+  color(city) + title("The cities alone: a spine plot")
 ```
 
 *"commutes에서: city로 교차해 나누는 partition으로 도출한 zone, x는 people, color는 city별."*
 
-교차해 나누든 겹겹이 나누든, gog가 `partition`을 거부하는 경우는 같습니다. 거부하는 이유가 그래프의 배치가 아니라 계층 구조에 있기 때문입니다. 계층에는 연속형 열이 아니라 범주형 열을 적어야 합니다. 한 갈래가 중간에서 끝날 수는 있지만, 계층 하나를 건너뛰고 그 아래로 이어질 수는 없습니다. 또 안쪽 노드에 그 노드만의 값이 있으면 어떻게 그려야 할지 정말로 알 수 없으므로, gog는 짐작하지 않고 거부합니다. [polar](polar.qmd) 장에서는 거부마다 그 거부가 가장 잘 드러나는 예를 들어 설명합니다.
+도시 이름은 아래쪽에 적힙니다. 높이를 나누는 것이 없으므로 왼쪽에는 적을 이름이 없고, 축도 그리지 않습니다.
 
-## `flow`: 여러 단계를 거쳐 가는 양 {#flow-a-magnitude-through-its-stages}
+### 계층이 세 개 이상일 때 {#more-than-two-levels}
 
-승객을 먼저 객실 등급(class)으로 나누어 세고, 다시 살아남았는지(survived)에 따라 나누어 셉니다. 등급마다 몇 명이 살아남았고 몇 명이 살아남지 못했을까요?
-
-`flow`는 세 가지 점에서 `partition`과 비슷합니다. 둘 다 괄호 안에 적은 범주형 열을 읽고, 마크를 놓을 위치를 직접 정하며, 한 번 계산한 결과를 마크 여러 개로 그릴 수 있습니다. 다른 점도 있습니다. `partition`은 전체를 부분으로 나누고 그 부분을 다시 나누지만, `flow`는 어떤 양이 여러 단계(stage)를 차례로 거쳐 가는 모습을 계산합니다. 데이터의 행 하나는 괄호 안에 적은 단계를 모두 거쳐 가는 경로 하나입니다.
+`titanic` 데이터에는 네 범주형 열이 있고, 여기서 묻는 것은 누가 살아남았는지입니다. 이 데이터에는 Titanic호에 탄 2,201명이 등급, 성별, 어린이인지 어른인지, 살아남았는지에 따라 세어져 있습니다.
 
 ```{r}
 #| echo: false
 peek(titanic)
 ```
+
+셋째 계층은 칸 하나하나의 폭을 다시 나누고, 넷째 계층은 그 높이를 다시 나눕니다. 셋째 계층의 이름은 위쪽에, 넷째 계층의 이름은 오른쪽에 적힙니다. 아래 mosaic plot의 계층은 세 개입니다.
+
+```{r}
+data(titanic) + zone * partition(class, sex, survived, cross = TRUE) + x(n) +
+  color(survived) + title("Who survived the Titanic")
+```
+
+*"titanic에서: class, sex, survived로 교차해 나누는 partition으로 도출한 zone, x는 n, color는 survived별."*
+
+등급은 아래쪽에, 두 성별은 왼쪽에 적히고, survived의 값인 Yes와 No는 위쪽에 적힙니다. 위쪽의 이름은 맨 위 줄의 칸에만 맞으므로, 셋째 계층은 색으로 읽으십시오. 가장 넓은 간격이 등급을 나누고, 그보다 좁은 간격이 여자와 남자를 나눕니다. 그래서 첫째와 둘째 계층은 색을 보지 않아도 분명히 보입니다. 세로줄을 하나씩 읽어 보십시오. 자세한 값은 데이터의 사람 수에서 알 수 있습니다. 1등석에서는 여자 145명 가운데 141명이, 3등석에서는 남자 510명 가운데 88명이 살아남았습니다.
+
+mosaic plot 하나로 분명하게 보여 줄 수 있는 계층은 세 개까지입니다. 넷째 계층의 간격은 더 좁아서 알아보기 어렵고, 오른쪽에는 그 이름을 적을 자리도 거의 없습니다. 그러니 넷째 계층은 [패싯](faceting.qmd)으로 나누어, 그 열의 값마다 mosaic plot을 하나씩 그리십시오.
+
+```{r}
+data(titanic) + zone * partition(class, sex, survived, cross = TRUE) * proportion +
+  x(n) + color(survived) +
+  title("Who survived, adults and children apart") | facet(age)
+```
+
+*"titanic에서: class, sex, survived로 교차해 나누는 partition과 proportion으로 도출한 zone, x는 n, color는 survived별, age별로 나눈 패널을 옆으로 나란히."*
+
+패널마다 세로줄이 다르므로, 패널마다 자기 변에 이름을 적습니다. 승무원 가운데에는 어린이가 없었으므로, 어린이 패널의 세로줄은 세 개입니다. 패널 위쪽에는 그 나이 집단의 이름을 적은 띠(strip)가 있으므로, 누가 살아남았는지는 색과 범례로만 알 수 있습니다.
+
+패싯으로 나눈 패널은 척도 하나를 함께 쓰므로, 패널마다 폭을 가득 채우게 하는 것은 [`proportion`](#proportion-relative-frequency)입니다. 이 변환은 패널마다 폭을 그 패널의 합계로 나누므로, 패널마다 자기 집단 안의 비율을 보여 줍니다. 두 mosaic plot은 크기가 같은 패널을 채우므로, 두 패널로 비교하는 것은 집단의 크기가 아니라 집단마다 살아남은 비율입니다. 어른은 2,092명, 어린이는 109명이었습니다. 1등석과 2등석의 어린이는 모두 살아남았습니다. 3등석에서는 어린이 79명 가운데 27명이 살아남았습니다.
+
+### mosaic plot인가, treemap인가 {#a-mosaic-or-a-treemap}
+
+mosaic plot은 [treemap](nest.qmd)과 비슷해 보입니다. 둘 다 패널을 직사각형으로 나누고, 직사각형의 넓이가 그 개수나 양을 나타냅니다. 만드는 방법도 같습니다. 패널을 나누고, 나눈 부분을 다시 나눕니다.
+
+두 그래프는 두 방향이 무엇을 뜻하는지가 다릅니다. mosaic plot은 계층을 적은 순서대로 폭, 높이, 다시 폭을 번갈아 나눕니다. 그래서 변마다 계층 하나의 이름이 적히고, 범주는 어느 세로줄에서나 같은 자리에 놓입니다. treemap은 구역 하나하나가 정사각형에 되도록 가깝도록 채워 넣습니다. 두 방향에는 뜻이 없으므로 축을 그리지 않습니다. 그래서 mosaic plot은 두 열이 어떤 관계인지를 보여 주고, treemap은 어느 부분이 가장 큰지를 보여 줍니다. 아래 표에서 두 그래프를 나란히 비교합니다.
+
+| | mosaic plot | treemap |
+|---|---|---|
+| 읽는 것 | 교차해 나누는 계층 한 개에서 세 개, 계층이 하나면 spine plot | 계층 하나, `x`가 있으면 두 개 |
+| 방향마다 뜻하는 것 | 변마다 계층 하나 | 없음 |
+| 변에 적히는 것 | 범주의 이름 | 축이 없음 |
+| 답하는 물음 | 한 열이 다른 열에 따라 달라지는가? 등급에 따라 살아남은 비율이 달라지는가? | 여러 부분 가운데 어느 것이 가장 큰가? |
+| 문장 | `zone * partition(a, b, cross = TRUE) + x(n)` | `bar * sum + y(amount) + color(group) + nest()` |
+
+두 열이 어떤 관계인지 묻고 계층마다 범주가 몇 개뿐이라면 mosaic plot을 쓰십시오. 크기를 묻고 부분이 mosaic plot의 변에 다 적을 수 없을 만큼 많다면 treemap을 쓰십시오.
+
+### `partition`이 거부하는 것 {#what-partition-refuses}
+
+교차해 나누든 겹겹이 나누든, gog가 `partition`을 거부하는 경우는 같습니다. 거부하는 이유가 그래프의 배치가 아니라 계층 구조에 있기 때문입니다. 계층에는 연속형 열이 아니라 범주형 열을 적어야 합니다. 한 그룹이 그 아래에 아무것도 없이 일찍 끝날 수는 있지만, 계층 하나를 건너뛰고 그 아래로 이어질 수는 없습니다. 또 그룹 안에 다른 그룹이 있으면서 그 그룹만의 값도 있으면 어떻게 그려야 할지 정말로 알 수 없으므로, gog는 짐작하지 않고 거부합니다. [polar](polar.qmd#what-a-tree-lets-the-grammar-check) 장에서는 거부마다 그 거부가 가장 잘 드러나는 예를 들어 설명합니다.
+
+## `flow`: 여러 단계를 거쳐 가는 양 {#flow-a-magnitude-through-its-stages}
+
+배에 탄 사람들을 먼저 등급(class)으로 나누어 세고, 다시 살아남았는지(survived)에 따라 나누어 셉니다. 등급마다 몇 명이 살아남았고 몇 명이 살아남지 못했을까요?
+
+`flow`는 세 가지 점에서 `partition`과 비슷합니다. 둘 다 괄호 안에 적은 범주형 열을 읽고, 마크를 놓을 위치를 직접 정하며, 한 번 계산한 결과를 마크 여러 개로 그릴 수 있습니다. 다른 점도 있습니다. `partition`은 전체를 부분으로 나누고 그 부분을 다시 나누지만, `flow`는 어떤 양이 여러 단계(stage)를 차례로 거쳐 가는 모습을 계산합니다. 데이터의 행 하나는 괄호 안에 적은 단계를 모두 거쳐 가는 경로 하나입니다. `titanic` 데이터는 [계층이 세 개 이상일 때](#more-than-two-levels)에 나와 있습니다.
 
 ```{r}
 data(titanic) + y(n) +

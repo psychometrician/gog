@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: grammar.qmd, commit: 781492e2}
+gog-translation: {lang: ko, source: grammar.qmd, commit: 53e6bb8c}
 ---
 
 # 문법
@@ -199,7 +199,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 
 | 변환 | 계산하는 것 |
 |---|---|
-| `partition` | 전체를 겹겹이 나뉜 부분으로 나눕니다(treemap, mosaic plot) |
+| `partition` | 전체를 겹겹이 나뉜 부분으로 나눕니다(icicle, sunburst, mosaic plot) |
 | `flow` | 양이 여러 단계를 거쳐 옮겨 가는 모습을 계산합니다(flow diagram) |
 | `layout` | edge 데이터(관계마다 행이 하나인 데이터)로 네트워크의 노드가 놓일 위치를 계산합니다(network diagram) |
 | `cluster` | 축의 범주 가운데 가장 가까운 둘을 한 쌍씩 차례로 묶어 나갑니다(cluster tree). tile plot의 칸을 읽기 쉬운 순서로 늘어놓는 데도 씁니다 |
