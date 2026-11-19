@@ -469,7 +469,7 @@ mark_transforms("line")
 
 *"gapminder 2007에서: count로 도출한 line, x는 continent, 그 옆에 proportion으로 도출한 line, x는 continent; 그 아래에 bin으로 도출한 line, x는 life."*
 
-density 그래프는 따로 그립니다. `bin` 그래프와 한 그림에 그리면 두 그래프가 같은 `life` 축을 쓰는데, 이 축은 행이 있는 범위만 덮으므로 밀도 곡선의 양쪽 끝이 잘립니다([공유한 축에 잘린 그래프](../composition.qmd#a-plot-cut-by-a-shared-axis)). `line * density`는 추정한 곡선을 선 하나로 그립니다.
+density 그래프는 따로 그립니다. `bin` 그래프와 한 그림에 그리면 두 그래프가 같은 `life` 축을 쓰는데, 이 축은 행이 있는 범위만 덮으므로 밀도 곡선의 양쪽 끝이 잘립니다([함께 쓰는 축에 맞춰 잘린 그래프](../composition.qmd#a-plot-cut-by-a-shared-axis)). `line * density`는 추정한 곡선을 선 하나로 그립니다.
 
 ```{r}
 data(gapminder_2007) + line * density + x(life) + title("line * density")

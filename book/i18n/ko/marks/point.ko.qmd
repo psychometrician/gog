@@ -355,7 +355,7 @@ mark_transforms("point")
 
 *"gapminder 2007에서: count로 도출한 point, x는 continent, 그 옆에 proportion으로 도출한 point, x는 continent; 그 아래에 bin으로 도출한 point, x는 life."*
 
-density 그래프는 따로 그립니다. `bin` 그래프와 한 그림에 그리면 두 그래프가 같은 `life` 축을 쓰는데, 이 축은 행이 있는 범위만 덮으므로 밀도 곡선의 양쪽 끝이 잘립니다([공유한 축에 잘린 그래프](../composition.qmd#a-plot-cut-by-a-shared-axis)). `places`를 따로 정하지 않으면 gog는 밀도 곡선을 256개 지점에서 계산합니다. 아래 두 그래프는 이 값을 정하지 않은 것과 32로 정한 것입니다.
+density 그래프는 따로 그립니다. `bin` 그래프와 한 그림에 그리면 두 그래프가 같은 `life` 축을 쓰는데, 이 축은 행이 있는 범위만 덮으므로 밀도 곡선의 양쪽 끝이 잘립니다([함께 쓰는 축에 맞춰 잘린 그래프](../composition.qmd#a-plot-cut-by-a-shared-axis)). `places`를 따로 정하지 않으면 gog는 밀도 곡선을 256개 지점에서 계산합니다. 아래 두 그래프는 이 값을 정하지 않은 것과 32로 정한 것입니다.
 
 ```{r}
 (data(gapminder_2007) + point * density + x(life) +
