@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/zone.qmd, commit: 8c237eaf}
+gog-translation: {lang: ko, source: marks/zone.qmd, commit: e464371e}
 ---
 
 # 칠한 직사각형(zone)
@@ -867,7 +867,18 @@ data(spending) + x(amount) + zone * partition(group, item, detail) +
 
 *"spending 데이터에서: x는 amount, group, item, detail로 나누는 partition으로 도출한 zone, color는 group별, border color는 white, border size는 2, 그리고 또 group, item, detail로 나누는 partition으로 도출한 text, label은 name별."*
 
-그래프는 아래에서 위로 읽습니다. 맨 아래 줄은 그룹, 가운데 줄은 항목, 맨 위 줄은 세부 항목입니다. 직사각형마다 너비는 `amount`에서 차지하는 몫에 비례하며, 직사각형은 자신이 속한 부분 위에 놓입니다. 세부 항목으로 나뉜 항목은 Utilities와 Car뿐이므로, 맨 위 줄에는 이 두 항목의 세부 항목 네 개만 있습니다. Rent를 비롯한 나머지 항목은 `detail`이 결측값이므로, 그 위의 맨 위 줄은 비어 있습니다. 이런 그래프를 **icicle**이라고 합니다. `cross = TRUE`를 쓰면 `zone * partition`으로 icicle 대신 [mosaic plot](../transforms.qmd#the-mosaic)이 그려집니다. mosaic plot에서는 첫째 계층으로 나눈 세로줄마다, 둘째 계층으로 그 높이를 다시 나눕니다.
+그래프는 아래에서 위로 읽습니다. 맨 아래 줄은 그룹, 가운데 줄은 항목, 맨 위 줄은 세부 항목입니다. 직사각형마다 너비는 `amount`에서 차지하는 몫에 비례하며, 직사각형은 자신이 속한 부분 위에 놓입니다. 세부 항목으로 나뉜 항목은 Utilities와 Car뿐이므로, 맨 위 줄에는 이 두 항목의 세부 항목 네 개만 있습니다. Rent를 비롯한 나머지 항목은 `detail`이 결측값이므로, 그 위의 맨 위 줄은 비어 있습니다. 이런 그래프를 **icicle** 차트라고 합니다. icicle은 고드름이라는 뜻입니다. 흔히 계층마다 줄을 바로 위 계층 아래에 매달아 그리는데, 그 모양이 처마 끝에 매달린 고드름 같아서 붙은 이름입니다. 여기서는 반대로 첫째 계층이 맨 아래 줄입니다. `cross = TRUE`를 쓰면 `zone * partition`으로 icicle 대신 [mosaic plot](../transforms.qmd#the-mosaic)이 그려집니다. mosaic plot에서는 첫째 계층으로 나눈 세로줄마다, 둘째 계층으로 그 높이를 다시 나눕니다.
+
+`y`로 크기를 정하면 icicle이 옆으로 눕습니다. 그룹이 왼쪽 세로줄, 항목이 가운데 세로줄, 세부 항목이 오른쪽 세로줄을 이루며, 저마다 자신이 속한 부분 옆에 놓입니다. 이름이 가로로 적히므로 text에는 `style(angle = 90)`을 쓰지 않아도 됩니다.
+
+```{r}
+data(spending) + y(amount) + zone * partition(group, item, detail) +
+  color(group) + style(border_color = "white", border_size = 2) +
+  text * partition(group, item, detail) + label(name) +
+  title("zone * partition, weighed on y")
+```
+
+*"spending 데이터에서: y는 amount, group, item, detail로 나누는 partition으로 도출한 zone, color는 group별, border color는 white, border size는 2, 그리고 또 group, item, detail로 나누는 partition으로 도출한 text, label은 name별."*
 
 `flow`는 `titanic` 데이터를 다시 씁니다. `flow()` 안에 적은 열마다, 그 열의 범주마다 자리를 하나씩 쌓으며, 여기서는 `class` 다음에 `survived`를 적었습니다. 자리마다 높이는 인원수로 정하며, 여기서는 `y(n)`입니다. 이 열이 없으면 행 하나를 1로 셉니다. zone은 이 자리를 그립니다. `ribbon * flow` 레이어는 사람들을 자리에서 자리로 옮기는 band를 그리고, `text * flow` 레이어는 `flow`가 만든 `name` 열로 자리마다 이름을 적습니다.
 

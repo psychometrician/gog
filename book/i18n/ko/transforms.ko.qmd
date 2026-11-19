@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: transforms.qmd, commit: 53e6bb8c}
+gog-translation: {lang: ko, source: transforms.qmd, commit: e464371e}
 ---
 
 # 변환
@@ -1287,9 +1287,9 @@ data(score_band) + ribbon * bounds(lower, upper) + x(score) +
 
 `partition`은 **계층 구조**(hierarchy)를 읽습니다. 계층 구조란 대륙, 나라, 주, 도시처럼 집단 안에 다시 집단이 있는 구조로, 두 열 이상에 큰 집단부터 차례로 적습니다. 아래의 `commutes` 데이터에서는 `city`가 큰 집단을, 출근 방법인 `mode`가 도시 안의 작은 집단을 나타내므로, Ashford, Car 행에는 Ashford에서 차로 출근하는 사람들이 들어 있습니다. 각 단계의 집단 하나하나를 **노드**(node)라고 하며, `partition`은 노드마다 전체에서 차지하는 비율만큼의 직사각형을 정하고, [`zone`](marks/zone.qmd)이 그 직사각형을 그립니다.
 
-계층(level)을 나누는 방식은 두 가지이며, 어느 쪽으로 나눌지는 인수 하나로 정합니다. 기본값은 **겹겹이 나누기**(nested)입니다. 계층마다 같은 축을 나누고, 다른 축 방향으로는 계층 하나에 줄이 하나씩 늘어납니다. 평면에 그리면 [icicle](marks/zone.qmd#transforms-it-takes)이 됩니다. [`polar()`](polar.qmd)에서는 이 줄이 고리로 그려지며, 이것이 sunburst입니다. sunburst는 polar 장에서 자세히 그려 봅니다.
+계층(level)을 나누는 방식은 두 가지이며, 어느 쪽으로 나눌지는 인수 `cross`로 정합니다. 기본값은 **겹겹이 나누기**(nested)인 `cross = FALSE`이며, `cross`를 적지 않아도 `partition`은 이렇게 나눕니다. 계층마다 같은 축을 나누고, 다른 축 방향으로는 계층 하나에 줄이 하나씩 늘어납니다. 평면에 그리면 **icicle** 차트가 됩니다. 계층마다 직사각형이 한 줄씩 놓이고, 직사각형은 저마다 자신이 속한 부분 위에 놓입니다([zone](marks/zone.qmd#transforms-it-takes) 장에서 그려 봅니다). icicle은 고드름이라는 뜻입니다. 흔히 계층마다 줄을 바로 위 계층 아래에 매달아 그리는데, 그 모양이 처마 끝에 매달린 고드름 같아서 붙은 이름입니다. gog에서는 첫째 계층이 맨 아래 줄입니다. [`polar()`](polar.qmd)에서는 이 줄이 고리로 그려지며, 이것이 sunburst입니다. sunburst는 polar 장에서 자세히 그려 봅니다.
 
-다른 하나는 **교차해 나누기**(crossed)이며, 이 장에서는 이 방식으로 그립니다. 계층마다 나누는 축이 번갈아 바뀝니다. 첫째 계층은 폭을 나누고, 둘째 계층은 그렇게 나눈 세로줄 하나하나 안에서 높이를 나눕니다. 셋째 계층이 있으면 다시 폭을 나눕니다. 이렇게 그린 그래프가 **mosaic plot**입니다.
+다른 하나는 `cross = TRUE`인 **교차해 나누기**(crossed)이며, 이 장에서는 주로 이 방식으로 그립니다. 계층마다 나누는 축이 번갈아 바뀝니다. 첫째 계층은 폭을 나누고, 둘째 계층은 그렇게 나눈 세로줄 하나하나 안에서 높이를 나눕니다. 셋째 계층이 있으면 다시 폭을 나눕니다. 이렇게 그린 그래프가 **mosaic plot**입니다.
 
 ### mosaic plot {#the-mosaic}
 
@@ -1308,6 +1308,44 @@ data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
 ```
 
 *"commutes에서: city와 mode로 교차해 나누는 partition으로 도출한 zone, x는 people, color는 mode별."*
+
+`partition(city, mode, cross = TRUE)`에는 계층을 큰 것부터 적습니다. `city`는 큰 그룹을, `mode`는 도시마다 그 안의 그룹을 나타냅니다. `cross = TRUE`는 두 계층을 교차해 나누라는 뜻이므로, `city`는 폭을 나누고 `mode`는 도시마다 세로줄 안에서 높이를 나눕니다. `cross`는 적지 않아도 되며, 기본값은 `FALSE`입니다. 적지 않거나 `cross = FALSE`라고 적으면, `partition`은 계층을 겹겹이 나눕니다. 이때는 두 계층이 모두 폭을 나누고 계층마다 줄이 하나씩 생기는데, 이것이 icicle 차트입니다.
+
+```{r}
+data(commutes) + x(people) + zone * partition(city, mode) + color(mode) +
+  style(border_color = "white", border_size = 2) +
+  text * partition(city) + label(name) + title("The same levels, nested")
+```
+
+*"commutes에서: x는 people, city와 mode로 나누는 partition으로 도출한 zone, color는 mode별, border color는 white, border size는 2, 그리고 또 city로 나누는 partition으로 도출한 text, label은 name별."*
+
+도시의 칸은 회색입니다. 도시의 칸에는 네 교통수단이 모두 들어 있으므로, 어느 한 교통수단의 색도 받지 않습니다.
+
+두 그래프는 같은 사람들을 그립니다. 겹겹이 나누면 계층마다 높이가 같은 줄이 하나씩 생기므로, 높이는 칸이 어느 계층에 있는지만 알려 줍니다. 도시가 아래쪽 절반을, 교통수단이 위쪽 절반을 채웁니다. 그래서 교통수단의 비율은 폭으로 나타나고, 좁은 도시의 폭과 넓은 도시의 폭은 서로 비교하기 어렵습니다. 교차해 나누면 도시마다 교통수단이 세로줄을 아래에서 위까지 채우므로, 교통수단의 비율은 높이로 나타나고 세로줄은 모두 높이가 같습니다. mosaic plot이 계층을 교차해 나누는 이유가 여기에 있습니다.
+
+mosaic plot의 문장에는 `x(people)`라고 적었는데, 아래쪽에는 도시 이름이 적힙니다. 이 연결은 mosaic plot을 그리려고 따로 만든 것이 아닙니다. 쌓은 막대를 `x` 방향으로 눕혀 그릴 때 쓰는 연결과 같습니다. 사람들을 끝과 끝이 닿도록 차례로 쌓으며, 도시마다 층이 하나씩 생깁니다.
+
+```{r}
+data(commutes) + bar * sum * stack + x(people) + color(city) +
+  title("All the people, piled along x")
+```
+
+*"commutes에서: sum과 stack으로 도출한 bar, x는 people, color는 city별."*
+
+partition도 `x(people)`를 같은 방식으로 읽습니다. 도시마다 세로줄이 폭에서 차지하는 비율은, 이 막대에서 그 도시의 층이 차지하는 비율과 같습니다. mosaic plot은 층 하나하나를 패널 높이만큼 늘린 다음, 교통수단에 따라 나눕니다. 그래서 폭은 여전히 사람 수를 나타내고, 세로줄 아래의 이름은 그 사람들이 어느 도시 사람인지를 알려 줍니다.
+
+데이터에 사람마다 행이 하나씩 있다면 `x()`를 적지 마십시오. 그러면 `count`처럼 행 하나를 1로 세므로 칸의 넓이는 그 칸의 행 수가 되며, 사람 수를 담은 열을 미리 만들 필요가 없습니다.
+
+막대는 `y(people)`를 쓰면 세워 그릴 수 있고, partition도 마찬가지입니다. 사람 수를 `y`에 연결하면 mosaic plot이 옆으로 눕습니다. 도시는 위에서부터 높이를 나누고, 왼쪽에 이름이 적힙니다. 교통수단은 도시마다 가로줄을 나누고, 맨 아래 가로줄의 칸 아래에 이름이 적힙니다.
+
+```{r}
+data(commutes) + zone * partition(city, mode, cross = TRUE) + y(people) +
+  color(mode) + title("The same mosaic, on its side")
+```
+
+*"commutes에서: city와 mode로 교차해 나누는 partition으로 도출한 zone, y는 people, color는 mode별."*
+
+왼쪽의 이름은 가로로 적히므로, 첫째 계층의 이름이 길거나 많은 mosaic plot은 옆으로 눕혀 그리면 읽기 쉽습니다. partition은 위치 하나로만 크기를 정하므로, `x(people)`와 `y(people)`를 함께 적으면 gog가 거부합니다. 계층은 두 축 가운데 하나를 따라서만 놓을 수 있기 때문입니다.
 
 partition의 결과를 그리는 마크는 두 가지이며, `zone`이 그리는 직사각형마다 `text`로 이름을 적습니다.
 
