@@ -758,7 +758,7 @@ data(spending) + x(amount) + zone * partition(group, item) + color(group) +
 
 `zone * partition(group, item)`은 아래쪽에 그룹마다 직사각형을 하나씩 그리고, 그 위에 항목마다 직사각형을 하나씩 그립니다. 직사각형의 너비는 저마다 `amount`에서 차지하는 몫에 비례합니다. `name` 열에는 그룹 이름과 항목 이름이 모두 들어 있으므로, `label(name)`을 쓰면 Housing 같은 그룹 이름은 아래쪽의 자기 직사각형에, Rent 같은 항목 이름은 그 위의 자기 직사각형에 적힙니다. 항목은 자기 그룹과 같은 색으로 칠해지므로, `style(border_color = "white", border_size = 2)`로 직사각형마다 흰 테두리를 둘러 어디서 끝나는지 보이게 했습니다. 이름은 [레이블 돌리기](#turning-a-label)에서처럼 `style(angle = 90)`으로 돌려서, 저마다 좁은 직사각형 안에 들어가게 했습니다.
 
-`flow`는 타이태닉호에 탄 사람을 등급별로 나누고 다시 생존 여부별로 나누듯이, 양을 여러 단계에서 차례로 나누므로 단계마다 열이 하나씩 있어야 합니다. 이 그래프에는 [쌓은 막대 위의 레이블](#labels-on-stacked-bars)에서 본 `titanic` 데이터를 쓰고, `y`에 놓은 `n`으로 부분의 크기를 정합니다. 여러분은 숫자를 읽지 않고 band와 자리의 두께를 비교하므로, [개수 축과 눈금선 빼기](../flow.qmd#leaving-out-the-count-axis-and-the-grid)에서처럼 `axis = FALSE`, `grid = "none"`, `frame = "none"`으로 개수 축과 눈금선, 축선(frame)을 뺐습니다.
+`flow`는 타이태닉호에 탄 사람을 등급별로 나누고 다시 생존 여부별로 나누듯이, 양을 여러 단계에서 차례로 나누므로 단계마다 열이 하나씩 있어야 합니다. 이 그래프에는 [쌓은 막대 위의 레이블](#labels-on-stacked-bars)에서 본 `titanic` 데이터를 쓰고, `y`에 놓은 `n`으로 부분의 크기를 정합니다. 여러분은 숫자를 읽지 않고 band와 자리의 두께를 비교하므로, [사람 수 축과 눈금선 빼기](../flow.qmd#leaving-out-the-count-axis-and-the-grid)에서처럼 `axis = FALSE`, `grid = "none"`, `frame = "none"`으로 개수 축과 눈금선, 축선(frame)을 뺐습니다.
 
 ```{r}
 data(titanic) + y(n, axis = FALSE) + ribbon * flow(class, survived) +

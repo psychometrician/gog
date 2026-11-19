@@ -1,0 +1,632 @@
+---
+gog-translation: {lang: ko, source: flow.qmd, commit: 730724b0}
+---
+
+# Flow
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+전체를 이루는 부분은 저마다 어디로 갔을까요? 데이터(table) 가운데에는 무엇이 어디에서 어디로 옮겨 갔는지를 기록한 것이 있습니다. 이런 데이터의 행(row)에는 어떤 양이 한 곳에서 출발해 다른 곳에 도착했다는 내용이 들어 있습니다. flow diagram은 이렇게 옮겨 간 모습을 그린 그래프(plot)입니다. 출발하고 도착하는 곳을 단계(stage)로 묶고, 단계를 옆으로 나란히 놓습니다. 양은 저마다 band 하나로 그려지며, band는 단계에서 단계로 이어집니다. band가 두꺼울수록 그 band가 나타내는 양이 많습니다. 이런 그래프를 **alluvial diagram**이라고 하며, **Sankey diagram**의 한 종류입니다. 링크(link)를 담은 데이터로 그린 Sankey diagram은 [링크와 계층](#links-in-layers)에서 볼 수 있고, 문법에는 맞지만 gog가 그리지 않는 문장은 [gog가 그리지 않는 flow](#where-the-limits-are)에서 설명합니다. gog에 `pie()`라는 기본 단위(atom)가 없듯이, alluvial diagram이나 Sankey diagram이라는 기본 단위도 없습니다.
+
+gog는 이 그래프를 데이터의 열(column)로 그립니다. **단계**로는 데이터의 범주형(categorical) 열을 하나씩 씁니다. 그 열에 든 서로 다른 값이 그 단계에서 행이 놓일 수 있는 곳이고, 행은 저마다 그중 한 곳에 놓입니다. `flow` 변환(transform)은 이런 열이 든 데이터 하나로 그래프 전체를 계산합니다. 이 장에서는 1912년에 침몰한 Titanic호의 승객과 승무원 데이터를 씁니다. `titanic` 데이터에는 사람들을 집단으로 나누어, 집단마다 행이 하나씩 들어 있습니다. 집단이 어떤 사람들인지는 네 열에 적혀 있습니다. 등급을 적은 `class`, 성별을 적은 `sex`, 어린이인지 어른인지를 적은 `age`, 살아남았는지를 적은 `survived`입니다. 다섯째 열인 `n`에는 그 집단의 사람 수가 들어 있습니다. 네 열의 값을 조합한 경우마다 행이 하나씩 있으므로, 사람 수가 0인 행도 있습니다.
+
+```{r}
+#| echo: false
+peek(titanic)
+```
+
+## 완성한 그래프 {#the-finished-diagram}
+
+배가 침몰했을 때 누가 살아남았을까요? 등급과 성별에 따라 살아남을 가능성이 달랐을까요? 아래 그래프를 보면 두 질문의 답을 알 수 있습니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("Who survived, by class and sex")
+```
+
+*"titanic에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+이 그래프는 왼쪽에서 오른쪽으로 읽습니다. 흰 직사각형은 저마다 **자리**(slot) 하나를 나타냅니다. 자리는 단계에서 값 하나가 차지하는 부분으로, 등급 하나, 성별 하나, 생존 여부 하나가 저마다 자리를 하나씩 차지합니다. band 하나는 등급과 성별과 생존 여부가 모두 같은 사람들을 나타내며, band의 색은 그 사람들이 살아남았는지를 나타냅니다. 살아남은 사람은 파란색, 살아남지 못한 사람은 주황색입니다. `Female` 자리에서 나가는 band 가운데 파란 band가 주황 band보다 훨씬 두껍습니다. 여자 470명 가운데 344명이 살아남았기 때문입니다. `Male` 자리에서는 주황 band가 더 두껍습니다. 남자는 1,731명 가운데 367명만 살아남았기 때문입니다. 등급에 따라서도 살아남은 비율이 크게 달랐습니다. 1등석에서는 325명 가운데 203명이 살아남았지만, 3등석에서는 706명 가운데 178명만 살아남았습니다.
+
+왼쪽 축(axis)은 사람 수를 나타냅니다. flow diagram을 만드는 법을 익히는 동안에는 이 사람 수 축과 눈금선(gridline)이 도움이 되므로, 이 장에서는 대부분의 그래프에 둘을 그대로 두었습니다. 하지만 그래프를 보는 사람은 축의 숫자가 아니라 band의 두께를 비교합니다. 그래서 발표할 flow diagram에서는 보통 둘 다 뺍니다. 빼는 방법은 [사람 수 축과 눈금선 빼기](#leaving-out-the-count-axis-and-the-grid)에서 설명합니다.
+
+## 레이어 세 개 {#three-layers}
+
+위의 문장에는 레이어(layer)가 세 개 있습니다. 세 레이어 모두 `*`로 같은 변환인 `flow(...)`를 서로 다른 마크(mark)에 붙이며, 마크는 저마다 그래프의 한 부분을 그립니다.
+
+| 레이어 | 그리는 것 |
+|---|---|
+| `ribbon * flow(...)` | band. 단계와 단계 사이를 잇고, 두께로 사람 수를 나타냄 |
+| `zone * flow(...)` | 자리. 단계마다 값 하나에 직사각형이 하나씩 |
+| `text * flow(...) + label(name)` | 이름. 자리마다 그 안에 하나씩 |
+
+셋째 레이어는 `name`이라는 열을 읽는데, `titanic`에는 이런 열이 없습니다. 이 열은 `flow`가 만들어 덧붙입니다. 이 열에는 자리마다 `1st`나 `Female` 같은 그 자리의 이름이 들어 있습니다. 다른 변환도 열을 만들어 덧붙이며, 그런 열은 [변환이 만드는 열](transforms.qmd#columns-a-transform-writes)에 모두 정리되어 있습니다.
+
+세 레이어는 같은 단계로 같은 위치를 계산합니다. 그래서 band는 자리의 가장자리에서 끝나고, 이름은 저마다 자기 자리 안에 놓입니다. 다음 세 부분에서는 위 표의 순서대로 레이어를 하나씩 더해 갑니다. 이때는 `class`와 `survived` 두 단계만 쓰며, 그 사이에 `sex`를 넣는 방법은 [단계 더하기](#adding-a-stage)에서 설명합니다.
+
+## band 그리기 {#the-bands}
+
+먼저 band만 그려 보겠습니다. 등급이 한 단계, 생존 여부가 또 한 단계입니다. `flow()` 안에 왼쪽에 놓을 단계부터 차례로 적고, 사람 수를 `y`에 놓습니다.
+
+```{r}
+data(titanic) + ribbon * flow(class, survived) + y(n) +
+  title("Who survived, by class")
+```
+
+*"titanic에서: class와 survived를 거치는 flow로 도출한 ribbon, y는 n."*
+
+band 하나는 **경로** 하나를 나타냅니다. 경로란 단계마다 값을 하나씩 차례로 거쳐 가는 길로, 여기서는 등급 하나를 거쳐 생존 여부 하나에 닿습니다. 이 그래프에는 자리의 테두리도 이름도 없으므로, 경로는 위치를 보고 찾아야 합니다. 단계마다 자리는 열에 정해 둔 순서대로 아래부터 쌓입니다. 등급은 `1st`부터 `Crew`까지, 생존 여부는 `Yes` 다음에 `No`입니다([자리의 순서 정하기](#choosing-the-order-of-the-slots)에서 이 순서를 바꾸는 방법을 설명합니다). 그래서 가장 아래 band는 `1st` 자리에서 나가 `Yes` 자리에 닿습니다. 이 band는 살아남은 1등석 승객 203명을 나타내며, 양 끝에서 두께가 같습니다. 경로가 같은 행은 band 하나로 그려지고, 이 band의 두께는 그 행들의 사람 수를 모두 더한 값입니다. `1st`에서 `Yes`로 가는 행은 네 개인데, 네 행은 `sex`와 `age`만 다릅니다. 두 열 모두 이 flow의 단계가 아니므로, 네 행은 band 하나로 그려집니다.
+
+`flow()`를 쓰면 두 축도 정해집니다. 사람 수를 `y`에 놓으면, 단계는 `flow()` 안에 적은 순서대로 가로축을 따라 놓이고, 축에는 단계마다 그 열의 이름이 적힙니다. 세로축은 사람 수를 나타내는 연속형(continuous) 축입니다. 단계마다 band는 0부터 빈틈없이 쌓입니다. 그래서 어느 band든 위쪽 경계는 그 band와 그 아래 band의 사람 수를 모두 더한 값에 놓입니다.
+
+사람 수는 꼭 적지 않아도 됩니다. `y`를 빼면 행 하나를 1로 세므로, 열의 값을 더하는 대신 행의 개수를 셉니다. `partition`도 따로 정하지 않으면 이렇게 세며, `count`도 같은 방법으로 행을 셉니다. 하지만 이 데이터에는 `y(n)`이 필요합니다. 조합마다 행이 하나씩 있으므로, 행을 세면 사람이 아니라 조합을 세게 됩니다. 사람마다 행이 하나씩 있는 데이터에는 `y`가 필요 없습니다. 이런 데이터는 [사람마다 행이 하나인 데이터](#one-row-per-person)에서 그려 봅니다.
+
+## 자리 그리기 {#the-slots}
+
+위 그래프에서는 한 자리에서 나가는 band가 다음 자리에서 나가는 band와 맞닿아 있어서, 자리와 자리의 경계가 보이지 않습니다. 자리는 `zone` 레이어로 그립니다. band와 같은 단계를 적어 `zone * flow(class, survived)`를 더합니다. 이제 두 레이어가 모두 사람 수를 쓰므로, `y(n)`을 어느 마크보다도 앞에 적습니다. 마크보다 앞에 적은 채널(channel)은 그래프 전체에 적용되므로, 모든 레이어가 사람 수를 읽습니다([범위를 정하는 규칙](encoding-scope.qmd#the-rule)).
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, survived) +
+  zone * flow(class, survived) +
+  title("The same flow, with its slots")
+```
+
+*"titanic에서: y는 n, class와 survived를 거치는 flow로 도출한 ribbon, 그리고 또 class와 survived를 거치는 flow로 도출한 zone."*
+
+직사각형은 저마다 자리 하나를 나타냅니다. 자리는 그 자리에서 나가거나 그 자리로 들어오는 band와 사람 수 축에서 같은 범위를 차지하므로, 자리의 높이는 그 자리에 있는 사람 수와 같습니다. [범주 축](scales.qmd#the-columns-type-picks-the-axis)에서도 범주마다 자리가 하나씩 있지만, 그때는 자리의 크기가 모두 같습니다. 등급 단계의 맨 위 자리는 승무원의 자리입니다. 승무원은 885명으로 가장 큰 집단입니다. 생존 여부 단계에서는 `No` 자리가 더 큽니다. 2,201명 가운데 1,490명이 살아남지 못했습니다.
+
+자리는 흰색이고 가는 검은 테두리가 있으므로, 색은 band에만 있고 자리마다 경계가 눈에 보입니다. 흰색과 검은 테두리는 기본값(default)이며, 바꾸는 방법은 [원하는 색으로 바꾸기](#choosing-the-colors)에서 설명합니다. 자리에는 아직 이름이 없으므로, 자리를 찾으려면 여전히 아래부터 세어야 합니다.
+
+## 이름 적기 {#the-names}
+
+자리의 이름은 `text` 레이어로 적습니다. `partition`과 똑같이, 이 변환은 자리마다 그 이름을 `name`이라는 열에 적어 둡니다. 같은 단계를 다시 적어 셋째 레이어인 `text * flow(class, survived)`를 더하고, `label(name)`으로 이 열에 든 이름을 적습니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, survived) +
+  zone * flow(class, survived) +
+  text * flow(class, survived) + label(name) +
+  title("The same flow, with its slots named")
+```
+
+*"titanic에서: y는 n, class와 survived를 거치는 flow로 도출한 ribbon, 그리고 또 class와 survived를 거치는 flow로 도출한 zone, 그리고 class와 survived를 거치는 flow로 도출한 text, label은 name별."*
+
+이름은 저마다 자기 자리의 한가운데에 적힙니다. 레이어는 문장에 적은 순서대로 그려지므로, `text` 레이어를 맨 뒤에 적습니다. `text` 레이어를 `zone` 레이어보다 앞에 적으면, 이름이 흰 자리에 가려 보이지 않습니다.
+
+이제 `1st` 자리를 쉽게 찾을 수 있습니다. 이 자리에서 나가는 두 band 가운데 더 두꺼운 쪽이 `Yes`에 닿습니다. 이 band는 1등석 325명 가운데 살아남은 203명을 나타내며, 완성한 그래프 아래의 글에서 본 숫자와 같습니다. 이 장의 나머지 그래프는 모두 이 세 레이어로 그립니다.
+
+flow는 `text` 레이어에 보여 줄 열로 `name` 하나만 만들므로, `label(name)`을 빼도 같은 이름이 적힙니다.
+
+## 사람마다 행이 하나인 데이터 {#one-row-per-person}
+
+지금까지는 그래프마다 `y(n)`을 적었습니다. `titanic`의 행 하나는 사람 한 명이 아니라 사람들의 집단을 나타내기 때문입니다. 설문 응답처럼 여러분이 직접 모은 데이터에는 사람마다 행이 하나씩 있고, 사람 수를 담은 열이 없을 때가 많습니다. 이런 데이터는 사람 수를 미리 세지 않고 바로 그려도 됩니다. `y`를 빼면 행 하나를 1로 셉니다. 아래 데이터에는 사람마다 하나씩, 모두 아홉 행이 있습니다.
+
+```{r}
+people <- data.frame(
+  class    = c("1st", "1st", "1st", "2nd", "2nd", "3rd", "3rd", "3rd", "3rd"),
+  survived = c("Yes", "Yes", "No", "Yes", "No", "Yes", "No", "No", "No")
+)
+
+data(people) +
+  ribbon * flow(class, survived) +
+  zone * flow(class, survived) +
+  text * flow(class, survived) + label(name) +
+  title("One row per person, no count column")
+```
+
+*"people 데이터에서: class와 survived를 거치는 flow로 도출한 ribbon, 그리고 또 class와 survived를 거치는 flow로 도출한 zone, 그리고 class와 survived를 거치는 flow로 도출한 text, label은 name별."*
+
+band의 두께는 그 경로를 지나는 행의 개수와 같습니다. 1등석 세 사람 가운데 두 사람이 살아남았으므로, `1st`에서 `Yes`로 가는 가장 아래 band의 두께는 2행입니다. 3등석 네 사람 가운데 세 사람이 살아남지 못했으므로, `3rd`에서 `No`로 가는 가장 위 band의 두께는 3행이며, 이 band는 사람 수 축에서 6부터 9까지를 차지합니다. `people`에서는 `class`와 `survived`에 순서를 정해 두지 않았으므로, 자리는 데이터에 값이 처음 나오는 순서대로 놓입니다([범주의 순서 정하기](data.qmd#declaring-the-order-of-categories)). 그래서 `Yes` 자리가 `No` 자리보다 아래에 있습니다. 알파벳순으로는 `No`가 먼저지만, 첫 행에 나오는 값은 `Yes`이기 때문입니다.
+
+`titanic` 데이터 전체로도 이렇게 그릴 수 있습니다. `titanic`의 행을 저마다 `n`에 적힌 수만큼 되풀이하면, 사람마다 행이 하나씩인 2,201행짜리 데이터가 됩니다. 완성한 그래프의 문장에서 `y(n)`만 빼고 이 데이터로 그리면, 같은 band와 자리가 그려집니다.
+
+미리 세어 두면 좋은 점이 하나 있습니다. 집단마다 행이 하나인 데이터는 행이 적어서 더 빨리 그려집니다. 행이 수백만 개라면 먼저 세고, 그 개수를 `y`에 놓으십시오. SQL로 세는 방법은 [데이터베이스에서 가져오는 데이터의 양](data.qmd#how-much-data-comes-back)에서 설명합니다. 다음 부분에서는 다시 `titanic`을 `y(n)`으로 그립니다.
+
+## 단계 더하기 {#adding-a-stage}
+
+완성한 그래프에는 등급과 생존 여부 사이에 셋째 단계인 `sex`가 있습니다. 세 레이어 모두 `flow()` 안에 열을 하나 더 적으면 이 단계가 더해집니다. 이제 경로마다 세 단계를 거치며, band의 두께는 어느 단계에서나 그 band의 사람 수와 같습니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("Class, then sex, then survival")
+```
+
+*"titanic에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+이제 band 하나는 등급, 성별, 생존 여부가 모두 같은 사람들을 나타냅니다. `sex`에는 순서를 정해 두지 않았으므로, 자리는 데이터에 값이 처음 나오는 순서대로 `Male`이 아래, `Female`이 그 위에 놓입니다. `1st`에서 `Female`을 거쳐 `Yes`로 가는 band는 1등석 여자 가운데 살아남은 141명을 나타냅니다. 완성한 그래프에서처럼, `Female` 자리의 사람은 대부분 `Yes`로 가고, `Male` 자리의 사람은 대부분 `No`로 갑니다.
+
+## 자리의 순서 정하기 {#choosing-the-order-of-the-slots}
+
+band가 서로 얼마나 자주 엇갈리는지는 단계 안에서 자리를 어떤 순서로 놓느냐에 따라 달라집니다. 위 그래프에서는 가운데 단계의 맨 아래에 `Male`이 있어, `Yes`와 나란히 놓입니다. 그런데 남자는 대부분 위쪽의 `No`로 가고, 여자는 대부분 아래쪽의 `Yes`로 가므로, 남자의 band와 여자의 band가 서로 엇갈립니다. band가 덜 엇갈리는 순서를 정할 수도 있습니다.
+
+순서는 문장에 적지 않습니다. 순서는 열에 딸려 있으므로, 그리기 전에 데이터에서 정합니다. 앞의 두 부분에서 보았듯이, 순서를 정해 두지 않은 열은 데이터에 값이 처음 나오는 순서를 따릅니다. 순서를 정해 두면 그 순서를 대신 따릅니다. 이 책은 `titanic`을 읽을 때 [정해 둔 순서](book-data.qmd#a-declared-order)에서 권하는 대로 `class`와 `survived`의 순서를 정해 두었고, `sex`는 그냥 글자 열로 두었습니다. 순서는 R에서는 factor로, Python에서는 pandas `Categorical`이나 polars `Enum`으로, Julia에서는 `CategoricalArray`로, JavaScript에서는 `ordered()`로 정합니다. 아래 예에서는 `Female`이 `Male`보다 앞에 오도록 순서를 정합니다. 이때 `titanic`의 순서를 이 장의 나머지 부분에서 그대로 쓸 수 있도록, 복사본인 `women_first`에 순서를 정합니다.
+
+```{r}
+#| echo: false
+spellings(
+  r = r"(women_first <- titanic
+women_first$sex <- factor(women_first$sex, levels = c("Female", "Male"))
+
+data(women_first) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("Female first, declared in the table"))",
+  python = r"(import pandas as pd
+
+women_first = titanic.copy()
+women_first["sex"] = pd.Categorical(women_first["sex"], categories=["Female", "Male"])
+
+(data(women_first) + y(col.n) +
+  ribbon * flow(col["class"], col.sex, col.survived) + color(col.survived) +
+  zone * flow(col["class"], col.sex, col.survived) +
+  text * flow(col["class"], col.sex, col.survived) + label(col.name) +
+  title("Female first, declared in the table")))",
+  julia = r"(using CategoricalArrays
+
+women_first = copy(titanic)
+women_first["sex"] = CategoricalArray(women_first["sex"]; levels = ["Female", "Male"])
+
+data(women_first) + y(:n) +
+  ribbon * flow(:class, :sex, :survived) + color(:survived) +
+  zone * flow(:class, :sex, :survived) +
+  text * flow(:class, :sex, :survived) + label(:name) +
+  title("Female first, declared in the table"))",
+  js = r"(const women_first = { ...titanic };
+women_first.sex = ordered(women_first.sex, ["Female", "Male"]);
+
+plot(data(women_first), y(col.n),
+  layer(ribbon, flow(col.class, col.sex, col.survived)), color(col.survived),
+  layer(zone, flow(col.class, col.sex, col.survived)),
+  layer(text, flow(col.class, col.sex, col.survived)), label(col.name),
+  title("Female first, declared in the table"));)"
+)
+```
+
+```{r}
+#| echo: false
+# The plot the four tabs above describe.
+women_first <- titanic
+women_first$sex <- factor(women_first$sex, levels = c("Female", "Male"))
+
+data(women_first) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("Female first, declared in the table")
+```
+
+*"women first 데이터에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+문장은 완성한 그래프의 문장에서 `titanic` 대신 `women_first`를 쓰고 제목만 바꾼 것입니다. 이제 가운데 단계에서는 `Female`이 맨 아래 자리에 놓여 `Yes`와 나란히 있고, `Male`은 `No`와 나란히 있습니다. 마지막 두 단계 사이에서는 살아남은 여자의 band가 거의 수평이 되었습니다. 가장 두꺼운 band인 살아남지 못한 남자 승무원의 band도 거의 수평입니다. 그래도 이 사이에서 엇갈리는 band가 두 가지 남아 있습니다. 살아남은 남자의 band는 아래쪽 `Yes`로 이어지고, 살아남지 못한 여자의 band는 위쪽 `No`로 이어집니다. 처음 두 단계 사이에서는 band가 엇갈리는 곳이 달라졌습니다. 2등석과 3등석 여자, 그리고 여자 승무원의 band는 아래쪽 `Female`로 이어지면서, 위쪽 `Male`로 이어지는 1등석과 2등석 남자의 band를 가로지릅니다. 모든 레이어가 같은 열을 읽으므로, band와 자리와 이름의 위치가 함께 바뀌었습니다.
+
+탭마다 첫 줄에서 복사본을 만듭니다. R에서는 `women_first <- titanic`만으로 복사본이 만들어집니다. Python, Julia, JavaScript에서는 `women_first = titanic`이라고 쓰면 `titanic`에 이름이 하나 더 붙을 뿐이어서, 그 이름으로 순서를 정하면 `titanic`의 순서도 함께 바뀝니다. 여러분이 그래프를 그릴 때는, 그릴 데이터에 순서를 한 번만 정하면 됩니다.
+
+순서를 정할 때는 그 열의 값을 빠짐없이 모두 적으십시오. R의 factor와 pandas `Categorical`에서는 빠뜨린 값이 결측값(missing value)이 됩니다. 그러면 gog는 그 행을 빼고 그래프를 그리며, 몇 행을 뺐는지는 메시지에 나옵니다. polars `Enum`과 Julia `CategoricalArray`는 자체적으로 오류를 내고 멈춥니다. JavaScript의 `ordered()`로 순서를 정했을 때만 빠뜨린 값도 자리를 차지하며, 그 자리는 목록에 적은 값의 자리 뒤에 놓입니다([범주의 순서 정하기](data.qmd#declaring-the-order-of-categories)).
+
+다른 그래프에서는 `order()`로 범주 축의 순서를 정합니다. 하지만 flow에는 범주 축이 없으므로, flow에 적은 `order()`는 gog가 거부(refusal)합니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) + ribbon * flow(class, sex, survived) + order(sex)
+```
+
+거부 메시지에는 데이터에서 순서를 정하라는 안내가 나오며, 네 언어에서 저마다 무엇으로 순서를 정하는지도 적혀 있습니다.
+
+## 단계로 정하는 색 {#color-from-a-stage}
+
+단계가 세 개이면 band가 서로 엇갈리는데, band의 색이 모두 같으면 엇갈리는 곳에서 band 하나를 계속 따라가기 어렵습니다. band는 모든 단계를 지나므로, 어느 단계로든 band의 색을 정할 수 있습니다. 이 장 처음의 완성한 그래프에서는 `survived`로 색을 정했으므로, band마다 마지막에 닿는 자리에 따라 색이 다릅니다. `class`로 색을 정하면, band마다 첫 단계에서 출발하는 자리에 따라 색이 정해집니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(class) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("The same paths, colored by class")
+```
+
+*"titanic에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 class별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+이제 뒤쪽 단계의 자리마다 어느 등급의 사람들이 닿았는지 알 수 있습니다. `survived`로 색을 정한 그래프에서는 누가 살아남았는지를, `class`로 색을 정한 그래프에서는 등급마다 사람들이 어디로 갔는지를 알 수 있습니다.
+
+`color()`를 `ribbon` 레이어 뒤에 적었으므로 band에만 적용됩니다. 마크보다 앞에 적으면 자리와 이름에도 적용되는데, 이런 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) + color(survived) +
+  ribbon * flow(class, sex, survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name)
+```
+
+거부 메시지에는 색을 어디에 정하는지가 나옵니다. band의 색은 `ribbon` 레이어에 적은 `color()`로 정하고, 자리의 색은 `style()`로 정합니다.
+
+## 다른 열로 정하는 색 {#color-from-another-column}
+
+3등석 여자도 1등석 여자만큼 많이 살아남았을까요? 셋째 단계를 두지 않고도, band 안을 색으로 나누어 이를 나타낼 수 있습니다. band의 색은 단계로 쓴 열뿐 아니라 어느 범주형 열로든 정할 수 있습니다. 단계가 아닌 열로 색을 정하면, band 하나가 그 열의 값마다 한 부분씩으로 나뉩니다. `pattern`에 열을 매핑(mapping)해도 band가 같은 부분으로 나뉘며, 이때 gog는 부분마다 면에 쓰는 pattern 값을 하나씩 정합니다. 선(line)도 범주형 열로 색을 정하면 이렇게 범주마다 선 하나씩으로 나뉩니다. 한 band에서 나뉜 부분은 band의 두께 방향으로 나란히 붙은 채 band와 같은 경로로 이어지며, 자리는 색을 정하지 않았을 때와 같습니다. `survived`를 단계가 아닌 색으로 쓰면, 등급과 성별을 거치는 flow에서 band마다 누가 살아남았는지 알 수 있습니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex) + color(survived) +
+  zone * flow(class, sex) +
+  text * flow(class, sex) + label(name) +
+  title("Class, then sex, colored by survival")
+```
+
+*"titanic에서: y는 n, class와 sex를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class와 sex를 거치는 flow로 도출한 zone, 그리고 class와 sex를 거치는 flow로 도출한 text, label은 name별."*
+
+이제 등급에서 성별로 가는 band에는 저마다 살아남은 사람을 나타내는 파란 부분과, 살아남지 못한 사람을 나타내는 주황 부분이 있습니다. `1st`에서 `Female`로 가는 band는 거의 모두 파란색으로, 145명 가운데 141명이 살아남았습니다. `3rd`에서 `Female`로 가는 band는 파란 부분이 절반이 되지 않습니다. 196명 가운데 90명만 살아남았습니다. 완성한 그래프에서도 같은 내용을 볼 수 있지만, 그 그래프에서는 `survived`가 단계여서 생존 여부에도 자리가 따로 있습니다. 생존 여부를 색으로 나타내면 자리가 따로 필요 없고, 그 값은 범례(legend)에 적힙니다.
+
+범주형 열은 값마다 집단을 나타내므로, band는 범주형 열로만 나눌 수 있습니다. 연속형 열로 색을 정한 문장은, 어느 `ribbon`에서나 그렇듯이 gog가 거부합니다.
+
+## 원하는 색으로 바꾸기 {#choosing-the-colors}
+
+지금까지 이 장의 그래프에 나온 색은 모두 기본값입니다. band는 gog가 기본값으로 쓰는 팔레트(palette)의 색으로 반투명하게 칠해지고, 자리는 흰색이고 가는 검은 테두리가 있으며, 이름은 검은색에 가까운 색으로 적힙니다. 이 색은 레이어마다 그 레이어에서 정합니다.
+
+band의 색은 열로 정하고, 그 열의 값마다 어떤 색을 쓸지는 `palette()`로 정합니다. [범주 이름으로 색 정하기](channels.qmd#colors-by-name)에서 설명한 대로, 값마다 그 옆에 원하는 색을 적습니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  palette(c(Yes = "steelblue", No = "darkgray")) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("The survivors in blue")
+```
+
+*"titanic에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, palette는 Yes에 steelblue, No에 darkgray, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+살아남은 사람의 band는 파란색이고 나머지는 회색이어서, 살아남은 사람을 쉽게 찾을 수 있습니다. 팔레트에는 그 열의 값을 모두 적으십시오. 값을 하나라도 빠뜨린 팔레트는 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  palette(c(Yes = "steelblue"))
+```
+
+거부 메시지에는 고치는 방법이 두 가지 나옵니다. `No`에도 색을 적거나, 색을 이름 없이 적어 그 열의 값 순서대로 하나씩 쓰게 하는 방법입니다.
+
+band는 반투명하므로 여러분이 정한 색보다 옅어 보이며, 두 band가 엇갈려도 둘 다 보입니다. band를 모두 같은 색으로 칠하려면 `color()`를 빼고 `ribbon` 레이어 뒤에 `style(color = )`를 적습니다. `style(opacity = )`도 같은 곳에 적으면, `color()`를 썼든 쓰지 않았든 band가 얼마나 투명한지 정할 수 있습니다.
+
+자리는 저마다 한 단계에 속하므로, 열 하나로 모든 자리의 색을 정할 수는 없습니다. 이름도 마찬가지입니다. `zone` 레이어와 `text` 레이어에서는 열 대신 `style()`로 레이어마다 값을 하나씩 정합니다. `zone` 레이어에서는 `color`로 자리를 칠할 색을, `border_color`와 `border_size`로 자리마다 둘레에 긋는 테두리를 정합니다. `text` 레이어에서는 `color`와 `size`로 이름의 색과 크기를 정합니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  palette(c(Yes = "steelblue", No = "darkgray")) +
+  zone * flow(class, sex, survived) +
+  style(color = "midnightblue", border_color = "white", border_size = 2) +
+  text * flow(class, sex, survived) + label(name) +
+  style(color = "white", size = 14) +
+  title("Dark slots with white names")
+```
+
+*"titanic에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, palette는 Yes에 steelblue, No에 darkgray, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, midnightblue 색으로 칠하고 border color는 white, border size는 2, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별, white 색으로 칠하고 size는 14."*
+
+`style()`은 저마다 바꿀 마크 바로 뒤에 적었으므로, 그 레이어만 바꾸고 다른 레이어는 바꾸지 않습니다. 자리를 어두운 색으로 칠하면, 흰 테두리를 보고 자리가 어디서 끝나는지 알 수 있습니다. `border_size = 0`을 적으면 이 테두리가 없어집니다. `zone` 레이어에는 어느 마크에나 쓸 수 있는 `opacity`도 쓸 수 있고, 안을 칠하는 다섯 마크인 `bar`, `box`, `area`, `ribbon`, `zone`에 쓸 수 있는 `pattern`도 쓸 수 있습니다([설정할 수 있는 것](style.qmd#what-you-can-set)).
+
+## 긴 이름 적기 {#room-for-long-names}
+
+왼쪽에서 오른쪽으로 이어지는 flow에서는 자리가 높고 좁습니다. `titanic`에 든 이름은 짧아서 모두 자리 안에 들어갑니다. `Member of the crew`처럼 긴 이름은 자리보다 폭이 넓어서, 자리의 경계를 넘어 band 위에까지 그려집니다. 긴 이름이 넉넉히 들어가게 하는 방법은 두 가지입니다.
+
+첫째 방법은 이름을 돌리는 것입니다. `text` 레이어에 `style(angle = 90)`을 적으면 이름이 모두 위쪽을 향하도록 돌려 적혀, 자리의 긴 방향을 따라 놓입니다([레이블 돌리기](marks/text.qmd#turning-a-label)).
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) + style(angle = 90) +
+  title("Names turned 90 degrees")
+```
+
+*"titanic에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별, angle은 90."*
+
+이제 이름은 위쪽을 향해 적히므로, 자리의 폭이 아니라 높이 안에 들어가기만 하면 됩니다.
+
+둘째 방법은 단계를 위에서 아래로 놓는 것입니다. 사람 수를 `y` 대신 `x`에 놓으면, 첫 단계가 그래프의 맨 위에 놓입니다. 그러면 자리의 폭이 넓어지고 높이가 낮아지므로, 사람 수가 적은 자리가 아니라면 긴 이름도 자리 안에 가로로 들어갑니다. 문장은 완성한 그래프의 문장에서 `y(n)` 대신 `x(n)`을 쓰고 제목을 바꾼 것입니다. gog는 막대(bar)를 그릴 때와 마찬가지로, 사람 수가 놓인 축을 보고 방향을 정합니다([가로 막대](marks/bar.qmd#horizontal-bars)).
+
+```{r}
+data(titanic) + x(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  title("The same flow, from top to bottom")
+```
+
+*"titanic에서: x는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+이제 단계의 이름은 왼쪽에 적히며, 위에서부터 `class`, `sex`, `survived` 순서입니다. 사람 수는 아래쪽 축에 놓이고, 이름은 모두 자리 안에 들어갑니다.
+
+## 사람 수 축과 눈금선 빼기 {#leaving-out-the-count-axis-and-the-grid}
+
+그래프를 만드는 동안에는 사람 수 축이 쓸모가 있었습니다. 이 축을 보면 단계마다 band를 모두 더한 값이 같고, 그 합계가 2,000명을 조금 넘는다는 것을 알 수 있었습니다. 하지만 완성한 그래프를 보는 사람은 band와 자리의 두께를 비교하는데, 두께를 비교하는 데에는 숫자가 필요 없습니다. 그래서 사람 수 축과 눈금선과 축선(frame)은 빼고, 회색 패널(panel)은 흰색으로 칠해도 됩니다. 축선은 패널의 아래쪽과 왼쪽에 그은 두 선입니다. 발표할 그래프에서는 보통 이 세 가지를 빼는 편이 낫습니다. 그래야 band가 어디로 이어지는지 따라가기 쉽습니다. 사람 수를 적은 채널에 `axis = FALSE`를 적으면 사람 수 축이 빠집니다. `theme()`에 `grid = "none"`과 `frame = "none"`을 적으면 눈금선과 축선이 빠지고, `background = "white"`를 적으면 패널이 흰색이 됩니다([축, 범례, 눈금선, 축선](style.qmd#axes-legends-gridlines-and-the-frame)). 단계의 이름은 그대로 남습니다. 단계의 이름이 적힌 다른 축은 여전히 그려지기 때문입니다.
+
+```{r}
+data(titanic) + y(n, axis = FALSE) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  theme(grid = "none", frame = "none", background = "white") +
+  title("Who survived, by class and sex")
+```
+
+*"titanic에서: y는 축 없는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별."*
+
+이제 그래프에는 band, 이름을 적은 자리, 범례, 단계의 이름만 남았습니다. 그래도 여자는 대부분 살아남았고 남자는 대부분 살아남지 못했다는 것을 알 수 있습니다. 정확한 사람 수는 그래프에서 읽을 수 없으므로, [완성한 그래프](#the-finished-diagram)에서처럼 그래프 옆의 글에 적으십시오.
+
+## 자리 하나 선택하기 {#selecting-one-place}
+
+색으로 band를 구별할 수는 있지만, 한 자리에 있던 사람들이 어디로 갔는지는 알 수 없습니다. `brush`를 쓰면 자리 하나를 지나는 band만 색이 그대로 남고, 나머지 band는 흐려집니다. 괄호 안에 단계를 적고, 처음에 선택(selection)할 값을 `at`에 적습니다. [범주형 열](selection.qmd#a-categorical-column-selects-slots)에 쓰는 brush와 같은 방법입니다.
+
+```{r}
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  text * flow(class, sex, survived) + label(name) +
+  brush(sex, at = "Female") +
+  title("The women and girls, and where they went")
+```
+
+*"titanic에서: y는 n, class, sex, survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class, sex, survived를 거치는 flow로 도출한 zone, 그리고 class, sex, survived를 거치는 flow로 도출한 text, label은 name별, 그리고 sex를 선택할 수 있음, 처음 선택은 Female."*
+
+`Female`을 지나는 band는 색이 그대로이고, 나머지 band는 모두 흐려집니다. 단계에 brush를 써도 band 하나의 일부만 선택되는 일은 없습니다. band 하나가 나타내는 사람들은 모든 단계에서 같은 값을 거쳤으므로, 모두 선택되거나 모두 선택되지 않습니다. `Male` 자리도 흐려집니다. 다른 두 단계의 자리에는 여자와 남자가 모두 있으므로 흐려지지 않습니다.
+
+이 책의 웹판에서는 `sex` 단계의 자리를 클릭하면 그 자리가 선택됩니다. `Male`을 클릭하면 선택이 그 자리로 옮겨 갑니다. 선택한 자리를 다시 클릭하거나, band나 패널의 빈 곳을 클릭하면 흐려진 band와 자리가 모두 원래대로 돌아옵니다. 괄호 안에 아무것도 적지 않은 `brush`를 쓰면, 어느 단계의 자리든 클릭해서 선택할 수 있습니다. flow에서는 끌어도(drag) 아무것도 선택되지 않고, 마우스 포인터를 올려도 값이 나타나지 않습니다. band와 자리가 저마다 여러 행을 나타내기 때문입니다. PDF판에서는 문장에 적은 선택 그대로 그래프가 그려집니다.
+
+gog는 flow에서 band 하나, 또는 band의 한 부분을 통째로 남기거나 통째로 흐리게 합니다. 그래서 brush에 적는 열은 band 하나나 그 한 부분에 값이 하나만 들어 있는 열이어야 합니다. 단계로 쓴 열이 그렇습니다. band의 `color`나 `pattern`에 매핑한 열도 그렇습니다. [다른 열로 정하는 색](#color-from-another-column)에서 설명한 것처럼, 이 열은 band를 여러 부분으로 나누기 때문입니다. 그 밖의 열은 band 하나에 값이 두 가지 들어 있을 수 있습니다. 이런 열에 쓴 brush는 문법에는 맞지만 gog가 그리지 않습니다. `age`는 `titanic`의 열이지만, 이 flow의 단계는 아닙니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) +
+  ribbon * flow(class, sex, survived) + color(survived) +
+  zone * flow(class, sex, survived) +
+  brush(age, at = "Child")
+```
+
+거부 메시지에는 고치는 방법이 두 가지 나옵니다. 단계에 brush를 쓰거나, `age`를 `ribbon` 레이어의 `color`나 `pattern`에 매핑해 band를 그 값에 따라 나누는 방법입니다.
+
+## 두 열에 같은 장소의 이름이 들어 있는 flow {#two-columns-that-name-the-same-places}
+
+지금까지는 `flow()` 안에 적은 열마다 단계가 하나씩 따로 있었습니다. 하지만 같은 종류의 장소 사이를 오간 양을 기록한 데이터도 있습니다. [network](network.qmd) 장에서 쓴 `trade_partners` 데이터에는 나라 사이의 무역이 들어 있습니다. 행마다 한 나라가 다른 나라에 수출한 금액이 10억 달러 단위로 들어 있고, 수출한 나라가 속한 대륙도 적혀 있습니다.
+
+```{r}
+#| echo: false
+peek(trade_partners)
+```
+
+China는 United States에 수출하고 Korea에서 수입하므로, 두 열에 모두 나옵니다. `exporter`와 `importer`를 거치는 flow를 그리면 두 열이 저마다 단계가 되므로, China의 자리도 두 개가 됩니다. `shared = TRUE`는 두 열에 같은 장소들의 이름이 들어 있다는 뜻입니다. 그러면 나라마다 자리가 하나씩 놓이고, 모든 자리가 축 하나 위에 늘어섭니다. 나라마다 자리의 길이는 그 나라의 수출액과 수입액을 더한 값입니다.
+
+```{r}
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, shared = TRUE) + color(exporter) +
+  zone * flow(exporter, importer, shared = TRUE) +
+  text * flow(exporter, importer, shared = TRUE) + label(name) +
+  title("Trade between countries, as arcs")
+```
+
+*"trade partners에서: x는 billions, exporter와 importer를 거치는 shared flow로 도출한 ribbon, color는 exporter별, 그리고 또 exporter와 importer를 거치는 shared flow로 도출한 zone, 그리고 exporter와 importer를 거치는 shared flow로 도출한 text, label은 name별."*
+
+이런 그래프를 **arc diagram**이라고 합니다. band는 수출한 나라에서 수입한 나라까지 축 위쪽으로 둥글게 이어집니다. 두 나라가 축에서 멀리 떨어져 있을수록 band가 더 높이 그려집니다. band 양 끝의 폭은 그 band가 나타내는 금액과 같습니다. `color(exporter)`를 쓰면 band의 색은 수출한 나라에 따라 정해집니다.
+
+나라의 자리는 많아야 두 부분으로 나뉘며, 두 부분 사이에는 선이 없습니다. 그 나라의 수출을 나타내는 band는 흰 부분에, 수입을 나타내는 band는 흰 부분 오른쪽의 회색 부분에 이어집니다. Vietnam은 수입만 하므로 자리 전체가 회색입니다. China에서는 United States로 가는 band가 흰 부분에, Korea에서 오는 band가 회색 부분에 이어집니다. 색으로도 알 수 있습니다. China가 수출한 band는 모두 China의 색으로 칠해져 있습니다. 범례를 보지 않아도 두 부분만 보면 수출과 수입을 구별할 수 있습니다. `zone` 레이어에 `style(color = )`를 적으면 흰 부분이 그 색으로 칠해지고, 회색 부분은 그 색을 더 어둡게 한 색으로 칠해집니다.
+
+흰 부분은 `flow()` 안에 먼저 쓴 열을, 회색 부분은 나중에 쓴 열을 나타냅니다. 수출을 회색 부분에 놓으려면 `importer`를 먼저 적습니다.
+
+```{r}
+data(trade_partners) + x(billions) +
+  ribbon * flow(importer, exporter, shared = TRUE) + color(exporter) +
+  zone * flow(importer, exporter, shared = TRUE) +
+  text * flow(importer, exporter, shared = TRUE) + label(name) +
+  title("Trade between countries, imports first")
+```
+
+*"trade partners에서: x는 billions, importer와 exporter를 거치는 shared flow로 도출한 ribbon, color는 exporter별, 그리고 또 importer와 exporter를 거치는 shared flow로 도출한 zone, 그리고 importer와 exporter를 거치는 shared flow로 도출한 text, label은 name별."*
+
+이제 자리마다 그 나라의 수입이 흰 부분에 먼저 놓이고, 수출이 그 뒤의 회색 부분에 놓입니다. 나라의 순서도 바뀌지만, 맨 앞부분만 바뀝니다. 이제 United States가 첫째, China가 둘째입니다. gog는 나라 이름을 처음 읽은 순서대로 나라를 놓습니다. 행마다 `flow()` 안의 첫째 열을 둘째 열보다 먼저 읽으므로, 이제는 첫 행에서 United States를 China보다 먼저 읽습니다. 두 열에 순서를 정해 두었다면 gog는 그 순서를 따릅니다.
+
+이 축에는 숫자가 없습니다. 금액은 저마다 band의 양 끝에서 한 번씩, 축에서 두 번 길이를 차지합니다. 그래서 축 전체의 길이는 전체 무역액의 두 배에 해당하고, 축 위의 위치는 금액을 나타내지 않습니다. 축에는 숫자 대신 나라 이름이 적히며, 이름이 옆으로 나란히 들어가지 않으면 위쪽을 향하도록 돌려 적힙니다. `y(billions)`처럼 금액을 `y`에 놓으면 축이 위아래로 놓이고, 이름은 축의 왼쪽에 적히며, band는 축의 오른쪽으로 그려집니다.
+
+오른쪽 끝에는 좁은 자리 네 개가 나란히 있어서, Australia, Brazil, India, Spain의 이름이 서로 겹칩니다. 이 그래프의 폭은 기본값인 800픽셀입니다. `theme(width = 1400)`으로 폭을 1,400픽셀로 넓히면 네 이름이 더는 겹치지 않습니다. 아래의 [chord diagram](#the-chord-diagram)에서는 이름이 저마다 원의 바깥쪽을 향하도록 돌려 적힙니다. 이웃한 이름은 원 가까이에서는 서로 붙어 있고, 바깥쪽 끝으로 갈수록 멀어집니다. 그래도 India와 Spain은 원 가까이에서 맞닿습니다.
+
+이 그래프에는 값을 읽을 숫자가 없으므로, 패널이 흰색이고 축선도 없습니다. 다른 그래프에서와 마찬가지로 `theme()`으로 둘 다 바꿀 수 있습니다. `background`로 패널의 색을 정하고, `frame = "axes"`를 적으면 패널의 아래쪽과 왼쪽에 두 선이 그어집니다([축, 범례, 눈금선, 축선](style.qmd#axes-legends-gridlines-and-the-frame)).
+
+`shared = TRUE`를 적은 shared flow는 두 열을 읽습니다. 금액이 출발하는 장소를 적은 열과 도착하는 장소를 적은 열입니다. 셋째 열을 적으면 gog가 어떻게 하는지는 [gog가 그리지 않는 flow](#where-the-limits-are)에서 볼 수 있습니다.
+
+## chord diagram {#the-chord-diagram}
+
+arc diagram을 그린 문장 가운데 `exporter`를 먼저 적은 문장에 `polar()`를 더합니다. `polar()`는 pie chart에서처럼 금액을 각도로 나타내므로, 축이 원 모양으로 구부러집니다. 이런 그래프를 **chord diagram**이라고 합니다.
+
+```{r}
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, shared = TRUE) + color(exporter) +
+  zone * flow(exporter, importer, shared = TRUE) +
+  text * flow(exporter, importer, shared = TRUE) + label(name) +
+  polar() + title("Trade between countries, as chords")
+```
+
+*"trade partners에서: x는 billions, exporter와 importer를 거치는 shared flow로 도출한 ribbon, color는 exporter별, 그리고 또 exporter와 importer를 거치는 shared flow로 도출한 zone, 그리고 exporter와 importer를 거치는 shared flow로 도출한 text, label은 name별, polar 공간에서."*
+
+이제 나라마다 자리가 원의 일부를 차지하며, 그 길이는 여전히 그 나라의 수출액과 수입액을 더한 값입니다. 수출을 나타내는 흰 부분과 수입을 나타내는 회색 부분도 그대로 있습니다. band는 수출한 나라와 수입한 나라를, 원의 중심 쪽으로 휘어지며 잇습니다. arc diagram의 축처럼 원에도 숫자가 없고, 나라 이름은 원 바깥에 적힙니다.
+
+chord diagram에서는 band의 넓이를 보고 잘못 읽기 쉽습니다. band 양 끝의 폭은 그 band의 금액과 같지만, 넓이는 그렇지 않습니다. 원에서 멀리 떨어진 두 나라를 잇는 band는 길고, 원에서 바로 옆에 있는 두 나라를 잇는 band는 짧습니다. 나라는 데이터에 처음 나오는 순서대로 원에 놓이므로, band의 길이로는 금액을 알 수 없습니다. Mexico는 United States에 4,550억 달러를 수출했고, United States는 Mexico에 3,200억 달러를 수출했습니다. 두 나라는 원에서 바로 옆에 있지만, 금액이 더 작은 band가 그래프에서 더 넓은 부분을 차지합니다. 이 band는 United States 자리에서 Mexico와 먼 쪽 끝에 있는 흰 부분에서 나가, Mexico 자리에서 United States와 먼 쪽 끝에 있는 회색 부분으로 들어갑니다. 그래서 두 끝이 더 멀리 떨어져 있습니다. band는 양 끝을 보고 읽으십시오. 이 그래프는 나라를 하나씩 선택해서 보면 더 쉽게 읽을 수 있는데, 그 방법은 다음 부분에서 설명합니다.
+
+## 어느 열에 있든 장소 하나 선택하기 {#selecting-a-place-in-either-column}
+
+열 하나에 쓴 brush는 그 열의 값으로만 선택합니다. `brush(exporter, at = "China")`를 쓰면 China가 수출한 band만 색이 그대로 남고, China가 수입한 band는 흐려집니다. 둘 다 남기려면 flow가 만든 `name` 열에 brush를 쓰십시오. `label(name)`이 읽는 바로 그 열입니다. 이렇게 쓴 brush는 그 장소에서 나가거나 그 장소로 들어오는 band를 모두 남깁니다. band에는 양 끝에 하나씩, 이름이 두 개 있습니다. band 하나에 값이 두 개 들어 있는 열에 쓴 brush는 gog가 그리지 않지만([자리 하나 선택하기](#selecting-one-place)), `name`만은 예외입니다.
+
+```{r}
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, shared = TRUE) + color(exporter) +
+  zone * flow(exporter, importer, shared = TRUE) +
+  text * flow(exporter, importer, shared = TRUE) + label(name) +
+  brush(name, at = "China") +
+  title("What China exports and imports")
+```
+
+*"trade partners에서: x는 billions, exporter와 importer를 거치는 shared flow로 도출한 ribbon, color는 exporter별, 그리고 또 exporter와 importer를 거치는 shared flow로 도출한 zone, 그리고 exporter와 importer를 거치는 shared flow로 도출한 text, label은 name별, 그리고 name을 선택할 수 있음, 처음 선택은 China."*
+
+China가 수출하거나 수입한 band는 모두 색이 그대로입니다. 나머지 band는 모두 흐려지고, 다른 나라의 자리도 모두 흐려집니다. 이 책의 웹판에서는 나라의 자리를 클릭하면 그 나라가 대신 선택됩니다. 선택한 자리를 클릭하거나, band나 패널의 빈 곳을 클릭하면 선택이 풀립니다. `show rows`를 누르면 선택한 행이 `exporter`와 `importer` 열과 함께 나오므로, 행마다 China의 수출인지 수입인지 알 수 있습니다.
+
+chord diagram에서도 같은 brush를 쓸 수 있고, 클릭도 똑같이 작동합니다.
+
+```{r}
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, shared = TRUE) + color(exporter) +
+  zone * flow(exporter, importer, shared = TRUE) +
+  text * flow(exporter, importer, shared = TRUE) + label(name) +
+  polar() + brush(name, at = "China") +
+  title("What China exports and imports, as chords")
+```
+
+*"trade partners에서: x는 billions, exporter와 importer를 거치는 shared flow로 도출한 ribbon, color는 exporter별, 그리고 또 exporter와 importer를 거치는 shared flow로 도출한 zone, 그리고 exporter와 importer를 거치는 shared flow로 도출한 text, label은 name별, polar 공간에서, 그리고 name을 선택할 수 있음, 처음 선택은 China."*
+
+원에서도 China의 band는 색이 그대로이고, 나머지 band와 자리는 모두 흐려집니다. 단계가 있는 flow에서는 `brush(name, at = "Female")`을 쓰든 `brush(sex, at = "Female")`을 쓰든 같은 band가 남습니다. 같은 이름이 두 단계에 모두 나올 때만 결과가 다른데, 이때 `name`으로는 두 단계의 자리가 모두 선택됩니다.
+
+## 링크와 계층 {#links-in-layers}
+
+움직임을 기록한 데이터 가운데에는 경로마다 거치는 단계가 서로 다른 것도 있습니다. `budget` 데이터에는 한 가구의 한 달 수입과 그 돈이 어디로 갔는지가 들어 있습니다. 두 가지 수입은 Income 하나로 합쳐집니다. 이 돈은 Income에서 Taxes, Savings, 그리고 네 가지 지출 항목으로 나뉘고, 지출 항목은 저마다 다시 나뉩니다. 행 하나가 **링크** 하나이며, 링크는 한 항목에서 다음 항목으로 옮겨 가는 금액을 나타냅니다.
+
+```{r}
+#| echo: false
+peek(budget)
+```
+
+Taxes와 Savings는 Income 바로 다음 차례에 오며, 이 두 항목에서 나가는 band는 없습니다. Rent는 그다음 차례에 오고, Rent에서도 나가는 band가 없습니다. Rent와 같은 차례에 있는 Utilities는 다시 Energy와 Water로 나뉩니다. 단계를 나타내는 열로는 이런 구조를 담을 수 없습니다. 단계 열에는 행마다 모든 단계의 값이 있어야 하기 때문입니다. `layered = TRUE`는 행 하나하나가 두 항목을 잇는 링크라는 뜻입니다. 그러면 gog는 항목을 **계층**(layer)으로 나누어 놓습니다. 계층은 단계처럼 그려지지만, gog는 계층을 열에서 읽지 않고 링크로 계산합니다. 이 계층은 `ribbon` 레이어처럼 문장에 적는 레이어와는 다른 것입니다.
+
+```{r}
+data(budget) + y(amount) +
+  ribbon * flow(source, target, layered = TRUE) + color(source) +
+  zone * flow(source, target, layered = TRUE) +
+  text * flow(source, target, layered = TRUE) + label(name) +
+  title("A month of a household's money")
+```
+
+*"budget 데이터에서: y는 amount, source와 target을 거치는 layered flow로 도출한 ribbon, color는 source별, 그리고 또 source와 target을 거치는 layered flow로 도출한 zone, 그리고 source와 target을 거치는 layered flow로 도출한 text, label은 name별."*
+
+이 그래프가 Sankey diagram입니다. 항목은 저마다, 그 항목으로 돈을 보내는 항목 가운데 가장 뒤 계층에 있는 항목의 바로 다음 계층에 놓입니다. Salary와 Side work가 Income으로 돈을 보내므로, Income은 둘째 계층에 놓입니다. Taxes는 셋째 계층에 있으며, Taxes에서 나가는 band는 없습니다. Energy는 셋째 계층의 Housing과 넷째 계층의 Utilities 다음인 다섯째 계층에 있습니다. 자리의 높이는 그 항목으로 들어오는 금액과 나가는 금액 가운데 더 큰 쪽과 같습니다. 같은 계층의 항목 사이에는 좁은 간격이 있습니다. `color(source)`를 쓰면 band의 색은 출발한 항목에 따라 정해집니다.
+
+gog는 band가 적게 엇갈리도록 계층마다 항목의 순서도 정합니다. 자리가 좁아서 이름이 들어가지 않으므로, 이름은 자리 옆에 적힙니다. 마지막 계층을 뺀 모든 계층에서는 이름이 자리의 오른쪽에 적히며, 그 항목에서 나가는 band가 있으면 그 band 위에 적힙니다. 마지막 계층에서는 이름이 자리의 왼쪽에 적힙니다. shared flow와 마찬가지로 layered flow에도 축에 숫자가 없습니다. 계층에는 이름이 없으므로, 계층이 놓이는 축에는 적을 것이 없습니다. 다른 축에서는 항목 사이의 간격도 길이를 차지하므로, 자리의 경계가 놓인 위치는 그 아래 금액을 모두 더한 값과 맞지 않습니다.
+
+## Sankey diagram과 alluvial diagram {#a-sankey-diagram-and-an-alluvial-diagram}
+
+layered flow는 한 항목으로 들어오는 금액을 모두 더합니다. Salary와 Side work는 둘 다 Income으로 들어갑니다. Income에서 Housing으로 가는 band에는 두 곳에서 온 돈이 섞여 있지만, 각각 얼마인지는 그래프에서 알 수 없습니다. 이 장 처음의 alluvial diagram에서는 사람들의 집단마다 band가 따로 있어서, 첫 단계부터 마지막 단계까지 집단이 섞이지 않습니다. 그러니 행마다 모든 단계에 값이 있다면 그 열을 단계로 적으십시오. 그러면 band마다 자기 집단이 그대로 남습니다. 단계 열로는 담을 수 없는 링크 데이터에는 `layered = TRUE`를 쓰십시오.
+
+항목마다 금액을 더하므로, 선택했을 때 어느 band가 남는지도 이에 따라 정해집니다. `brush(name, at = "Housing")`을 쓰면 Housing 자체의 링크만 남습니다. Housing으로 들어오는 band와, Housing에서 Rent, Utilities, Repairs로 나가는 band입니다.
+
+```{r}
+data(budget) + y(amount) +
+  ribbon * flow(source, target, layered = TRUE) + color(source) +
+  zone * flow(source, target, layered = TRUE) +
+  text * flow(source, target, layered = TRUE) + label(name) +
+  brush(name, at = "Housing") +
+  title("What arrives at Housing and what leaves it")
+```
+
+*"budget 데이터에서: y는 amount, source와 target을 거치는 layered flow로 도출한 ribbon, color는 source별, 그리고 또 source와 target을 거치는 layered flow로 도출한 zone, 그리고 source와 target을 거치는 layered flow로 도출한 text, label은 name별, 그리고 name을 선택할 수 있음, 처음 선택은 Housing."*
+
+이 데이터에서는 그 돈이 모두 Housing을 거쳐 왔는데도, Utilities에서 Energy와 Water로 가는 band는 흐려진 채입니다. Income처럼 여러 항목에서 돈을 받는 항목도 있습니다. 이런 항목에서 나가는 band에는 여러 곳에서 온 돈이 섞여 있고, 각각 얼마인지는 그래프에서 알 수 없습니다. 그래서 데이터에 무엇이 들어 있든, 항목을 선택하면 그 항목으로 들어오거나 그 항목에서 나가는 band만 남습니다. 이 책의 웹판에서는 다른 flow에서처럼 자리를 클릭하면 그 항목이 선택됩니다.
+
+## flow에서 거부하는 문장 {#what-flow-refuses}
+
+flow에는 단계가 적어도 두 개 있어야 합니다. 움직임에는 출발하는 곳과 도착하는 곳이 있어야 하기 때문입니다. 단계를 하나만 적은 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) + ribbon * flow(class)
+```
+
+`flow()`는 사람 수가 놓이지 않은 축에 단계를 놓습니다. `y(n)`을 적으면 그 축은 x축이므로, `x(class)`를 더 적으면 단계가 놓인 축을 또 쓰게 됩니다. 이런 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) + x(class) + ribbon * flow(class, survived)
+```
+
+거부 메시지에는 고치는 방법이 두 가지 나옵니다. 단계를 왼쪽에서 오른쪽으로 놓으려면 `y(<amount>)`만 남기고, 위에서 아래로 놓으려면 `x(<amount>)`만 남기는 방법입니다.
+
+`flow`가 계산한 결과를 읽을 수 있는 마크는 `ribbon`, `zone`, `text`뿐이며, 다른 마크를 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) + bar * flow(class, survived)
+```
+
+거부 메시지에는 이 세 마크가 저마다 무엇을 그리는지 나옵니다.
+
+또 band의 색은 연속형 열로 정할 수 없습니다. 어느 `ribbon`에서나 마찬가지입니다. `n`은 연속형 열이므로, 아래 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) + ribbon * flow(class, survived) + color(n)
+```
+
+## gog가 그리지 않는 flow {#where-the-limits-are}
+
+아래 세 가지는 여러분이 문장을 잘못 쓴 것이 아닙니다. 세 가지 모두 문법에는 맞지만, gog가 그리지 않는 문장입니다.
+
+세 장소를 거치는 경로를 나타내려고 열을 세 개 적은 shared flow는 문법에 맞습니다. `trade_partners`에는 셋째 장소가 없으므로, 아래 문장에서는 거부되는 것을 보여 주려고 `continent`를 셋째 열로 적었을 뿐입니다.
+
+```{r}
+#| error: true
+data(trade_partners) + x(billions) +
+  ribbon * flow(exporter, importer, continent, shared = TRUE)
+```
+
+단계가 있는 flow는 [`polar()`](polar.qmd)에서도 문법에 맞습니다. 이 문장이 나타내는 그래프는 단계마다 고리(ring)가 하나씩 있는 원 모양의 alluvial diagram이며, 위의 chord diagram과는 다릅니다. gog는 이 그래프를 그리지 않습니다.
+
+```{r}
+#| error: true
+data(titanic) + y(n) + ribbon * flow(class, survived) + polar()
+```
+
+거부 메시지에는 `polar()` 없이 평면에 그리라는 안내가 나옵니다. 두 열에 같은 장소들의 이름이 들어 있다면 `shared = TRUE`를 쓰라는 안내도 함께 나옵니다. 이런 flow를 `polar()`에서 그리면 chord diagram이 됩니다.
+
+layered flow에도 한계가 있습니다. band가 계층을 건너뛰거나 마지막 계층에 닿기 전에 끝나는 것은 괜찮지만, 링크가 순환(cycle)을 이루면 안 됩니다. 순환 안의 어느 항목도 맨 앞에 올 수 없으므로, 순환을 이루는 링크는 계층으로 나눌 수 없습니다. 한 가구가 입출금 계좌에서 저축 계좌로 돈을 옮겼다가 다시 입출금 계좌로 옮기면 순환이 되며, 이런 데이터로 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+accounts <- data.frame(source = c("Checking", "Savings"),
+                       target = c("Savings", "Checking"), amount = c(200, 50))
+data(accounts) + y(amount) + ribbon * flow(source, target, layered = TRUE)
+```
+
+거부 메시지에는 Checking → Savings → Checking이라는 순환이 나오고, 고치는 방법도 두 가지 나옵니다. 첫째는 `layered` 대신 `shared`를 true로 정하는 방법입니다. 그러면 모든 항목이 축 하나 위에 놓이고, 같은 링크가 arc로 그려집니다. 둘째는 링크 가운데 하나를 데이터에서 빼는 방법입니다. 그래프를 가로질러 되돌아가는 band로 순환을 그리는 도구도 있지만, gog는 이렇게 되돌아가는 band를 그리지 않습니다.
+
+## 어떤 flow diagram을 그릴까 {#choosing-a-flow-diagram}
+
+이 장에서는 alluvial diagram, Sankey diagram, arc diagram, chord diagram, 네 가지 flow diagram을 그렸습니다. 어느 것을 그릴지는 여러분의 데이터에서 행 하나가 무엇을 나타내는지를 보고 정합니다. 아래 표의 마지막 줄에는 다섯째 선택지로 network diagram을 넣었습니다.
+
+| 행 하나가 나타내는 것 | 답할 수 있는 질문 | 그릴 그래프 |
+|---|---|---|
+| `titanic`처럼, 집단 하나와 여러 단계에서 그 집단이 놓인 곳 | 집단마다 단계에서 단계로 어떻게 옮겨 갔을까요? | alluvial diagram ([완성한 그래프](#the-finished-diagram)) |
+| `budget`처럼, 링크 하나. 한 곳에서 다음 곳으로 옮겨 가는 양이며, 순환이 없음 | 전체가 차례차례 어디로 나뉘어 갈까요? | Sankey diagram ([링크와 계층](#links-in-layers)) |
+| `trade_partners`처럼, 같은 종류의 두 장소 사이를 오간 양. 양쪽 방향으로 오갈 때가 많음 | 누가 누구에게 보내며, 방향마다 얼마나 보낼까요? | arc diagram, 또는 같은 링크를 원에 그린 chord diagram ([두 열에 같은 장소의 이름이 들어 있는 flow](#two-columns-that-name-the-same-places)) |
+| 두 장소가 서로 이어져 있다는 것. 얼마나 오갔는지보다 누가 누구와 이어져 있는지가 중요할 때 | 무엇이 무엇과 이어져 있을까요? | network diagram ([network](network.qmd)) |
+
+flow diagram을 보면 전체가 어떻게 옮겨 갔는지 알 수 있지만, 그래프에서 서로 떨어져 있는 band끼리는 비교하기 어렵습니다. [tile plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot)에서는 장소의 쌍마다 칸이 하나씩 있어서, 모든 쌍이 가로세로로 늘어선 칸 가운데 정해진 곳에 놓입니다.
+
+```{r}
+data(trade_partners) + zone + x(importer) + y(exporter) + color(billions) +
+  title("Trade between countries, one cell per pair")
+```
+
+*"trade partners에서: zone, x는 importer, y는 exporter, color는 billions별."*
+
+칸의 가로줄은 수출한 나라마다, 세로줄은 수입한 나라마다 하나씩입니다. 가장 진한 칸은 China가 United States에 수출한 5,000억 달러로, 데이터에서 가장 큰 금액입니다. Mexico와 Canada가 United States에 수출한 금액은 4,550억 달러와 4,200억 달러로, 두 칸도 거의 그만큼 진합니다. 그래서 색의 진하기만 보고는 세 칸 가운데 어느 것이 가장 큰지 알 수 없습니다. 사람은 색의 진하기보다 길이를 더 정확하게 비교하므로, 금액을 정확히 비교해야 할 때는 막대(bar)로 그리십시오.
+
+flow diagram을 그릴 때 도움이 되는 방법을 네 가지 더 들겠습니다. 첫째, 질문에 답해 주는 열로 band의 색을 정하십시오. 단계가 있는 flow에서는 첫 단계로 색을 정하면 집단마다 어디로 가는지를, 마지막 단계로 정하면 결과를 볼 수 있습니다. 둘째, `brush`를 더해 자리 하나를 선택하십시오. 그 자리에 이어진 band는 색이 그대로이고, 나머지는 흐려집니다. `brush`를 적어 두면 이 책의 웹판에서 자리를 클릭해 다른 곳을 선택할 수 있습니다. 셋째, 범주의 수를 줄이십시오. 그리기 전에 데이터에서 작은 범주를 Other 같은 이름 하나로 묶으십시오. layered flow에서는 서로 링크로 이어지지 않는 범주만 이렇게 묶으십시오. Other에서 Other로 가는 링크는 순환이기 때문입니다. 넷째, band가 얼마나 자주 엇갈리는지는 범주의 순서에 따라 달라지고, arc diagram과 chord diagram에서는 band의 길이도 달라집니다. 그러니 대륙별로 묶은 순서처럼 뜻이 있는 순서를 정해 두십시오([자리의 순서 정하기](#choosing-the-order-of-the-slots)).
+
+## 다음에 배울 내용 {#what-comes-next}
+
+단계가 있는 flow에서는 단계마다 자리를 여러분이 정해 둔 순서대로, 정해 두지 않았다면 데이터에 나오는 순서대로 쌓습니다. [cluster](cluster.qmd)는 이와 달리 데이터로 순서를 계산합니다. 가장 비슷한 범주부터 차례로 묶어 나무 구조(tree)를 만들고, 축의 범주를 이 나무의 순서대로 놓습니다.
