@@ -46,10 +46,10 @@ count, x is continent."*
 The two plots measure entirely different things: a country's income against its
 life expectancy, and how many countries each continent holds. They share
 nothing, not a scale, not an axis, not a legend, because there is nothing to
-share. Each plot is drawn in a **cell**, its own part of the arrangement. The two cells are
-equal, and a narrow gap between them leaves each a little under half the width.
-Inside each cell, a panel holds the marks, and the axes and their labels take the
-rest. The arrangement does align the two panels at the top and the bottom.
+share. Each plot is drawn in a **cell**, its own part of the arrangement, with a
+narrow gap between the two cells. Inside each cell, a panel holds the marks, and
+the axes and their labels take the rest. The two panels are the same width, and
+the arrangement aligns them at the top and the bottom.
 
 `/` places the same two plots one above the other. Each one now has the full
 width of the arrangement:
@@ -66,8 +66,7 @@ One above the other, the two panels align at the left and the right, even when
 one plot's tick labels are wider.
 
 Here the parentheses are required. `/` groups before `+`, so without them `/`
-would join only `y(life)` and the second `data()`, and gog would refuse that
-sentence. With `|`, gog draws the arrangement without them in R and Python, but refuses
+joins only `y(life)` and the second `data()`, and gog refuses the sentence. With `|`, gog draws the arrangement without them in R and Python, but refuses
 it in Julia. So whenever this book composes plots, each plot goes inside its own
 parentheses, whichever operator joins them. [Parentheses in an
 arrangement](operators.qmd#parentheses-in-an-arrangement) shows what each
@@ -89,11 +88,12 @@ the arrangement draws. When two composed plots name the same column on the same 
 and read it the same way, with the same `scale` (and its `base`) and the same
 `limits`, gog fits one scale to both. The arrangement decides whether they also
 share one drawn axis. Plots one above the other align their `x` axes, and plots
-side by side align their `y` axes. When both plots name the column on the axis the
-arrangement aligns, gog does not draw two matching axes. It draws one axis:
+side by side align their `y` axes. A shared column on the aligned axis is not
+drawn twice:
 
-> The same column, read the same way, on the aligned axis of two composed plots
-> is one axis: one scale, one panel extent, drawn once.
+> When two composed plots read the same column the same way on the axis the
+> arrangement aligns, they share one axis. It has one scale, the panels are the
+> same length along it, and it is drawn once.
 
 The shared column may be on the other axis instead, such as `gdp` on x in two
 plots side by side. Each plot then draws its own copy of that axis from the one
@@ -116,7 +116,7 @@ gapminder 2007, x is gdp, y is life."*
 
 Each plot draws its own x axis, and both run from 0 to 50K. Europe's poorest
 country, Albania, has a GDP per person of about 5,900 dollars. Drawn alone, the
-histogram's axis would start near 6K. Here it starts at 0, because the two plots
+histogram's axis starts near 6K. Here it starts at 0, because the two plots
 read `gdp` on one scale, fitted to both tables.
 
 Now stack two plots that both read `gdp` on x. The `theme(height = 150)` on the
@@ -136,7 +136,7 @@ axis is drawn once, along the bottom, because there is only one axis to draw. Fa
 decision when it draws the tick labels only under the panels with nothing below
 them.
 
-A plot that does not draw an axis reserves no margin for it. That is why the
+A plot that does not draw an axis reserves no room for it. That is why the
 histogram is close to the scatter, with no band of tick labels between the
 two panels.
 
@@ -174,9 +174,9 @@ not a transform](scales.qmd#a-scale-is-not-a-transform)). Write it yourself with
 *"Given gapminder 2007: bars derived by bin, x is gdp, above points, x is gdp on
 a log scale, y is life."*
 
-On the linear axis above, about half the countries fall into the first bar. On
-the log axis below, the same countries spread out from about 300 dollars to
-50,000. The two plots are one above the other, but each draws its own `gdp`
+On the linear axis above, 69 of the 142 countries are counted in the first bar,
+under about 5,700 dollars. On the log axis below, those 69 countries spread over more
+than half the axis. The two plots are one above the other, but each draws its own `gdp`
 axis, because one axis cannot show a linear scale and a log scale at once. The
 labels tell a reader which axis is which before they read a tick. The rule is
 the same side by side, and for `limits`: two plots that state different limits
@@ -231,16 +231,28 @@ because there is an exact test: when two plots read the same column the same
 way on the same axis, one scale is correct for both. A legend has no such test.
 These two plots do agree, because both read `continent` from one table. But each
 plot assigns its own colors, in the order the values first appear in its table.
-Color `gapminder_2007` and `gm_europe` by `continent`, and Europe is orange in
-one plot and blue in the other. One legend over those two would be wrong for one
-of them. Nothing in the picture shows the error, because it still looks like a
-legend.
+Here a plot of `gapminder_2007` and a plot of `gm_europe` both color by
+`continent`:
+
+```{r}
+(data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)) |
+  (data(gm_europe) + point + x(gdp) + y(life) + color(continent))
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, color by continent; beside
+points from gapminder Europe, x is gdp, y is life, color by continent."*
+
+Europe is orange on the left and blue on the right: it is the first continent in
+`gm_europe`, so it takes the first color there. Each legend is correct for its
+own plot. No single legend is correct for both. One legend for the two
+plots gives Europe the wrong color in one of them, and nothing in the picture
+shows that.
 
 So gog merges no legend, and it never leaves one out on its own. By default,
 every plot in an arrangement draws its own legend. That is the safe choice, because a
-legend is always correct for the plot that draws it. But two identical legends
-side by side are redundant: they say the same thing twice, and each takes room
-from its plot.
+legend is always correct for the plot that draws it. But the two legends of the
+`gdp` and `population` plots above are identical: they say the same thing twice,
+and together they make both panels narrower.
 
 Leaving one of them out is your decision. When you know that both plots give
 each value the same color, write `legend = FALSE` on one of them. It draws the
@@ -248,9 +260,11 @@ channel without its legend ([Leaving a legend out](channels.qmd#leaving-a-legend
 Here `legend = FALSE` is on the left plot, so the arrangement keeps one legend, at its
 right edge.
 
-The legend takes room only from the plot that draws it. An arrangement first
-gives each plot the room for its axes, its title and its legend, and then splits
-what is left evenly between the panels, so the two panels are the same width:
+The one legend is drawn in the right plot's cell, but it does not narrow that
+plot alone. An arrangement first gives each plot the room for its axes, its
+title and its legend, and then splits what is left evenly between the panels.
+So each panel is narrower by half the legend's width, and the two panels stay
+equal:
 
 ```{r}
 (data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -274,9 +288,10 @@ faceting is the choice between two plots and one.
 
 A scatter shows how two columns vary together, but not how the rows spread
 along each one alone. Go back to the histogram that shared the scatter's `gdp`
-axis. That histogram is a **marginal**: one column's distribution, drawn along
+axis in [A column two plots share](#a-column-two-plots-share). That histogram is
+a **marginal**: one column's distribution, drawn along
 the edge of the plot that uses the column. Put a second marginal on the right
-and the picture is the marginal plot, which most tools offer as a named chart
+and the picture is the marginal plot, which many tools offer as a named chart
 type:
 
 ```{r}
@@ -299,17 +314,17 @@ The marginals need no special rule either. `bar * bin + y(life)` is the
 histogram you already know. Its bars run left to right, because `y` now carries
 the bins and the count goes on `x`. A rule from [A column two plots
 share](#a-column-two-plots-share) also applies: a plot that does not draw an axis
-reserves no room for it. The scatter draws both shared axes, so only the gap between the
-plots separates each marginal from it.
+reserves no room for it. The scatter draws both shared axes, so no tick labels
+are drawn between it and either marginal. Only the gap and a narrow margin
+around each panel separate them.
 
 A density curve can be drawn above the scatter instead of a histogram. The
 curve continues past the smallest and the largest `gdp` until it is nearly zero
-at both ends. Drawn alone, the curve's `gdp` axis therefore starts below zero,
-where no country is. If those ends set the shared axis, the scatter's axis would
-also start near −12,000, with an empty band on its left. Above the scatter,
-the shared axis covers only the rows of both plots, not the curve's tails. The
-scatter's axis is then the same as when it is drawn alone. The curve is cut to
-fit it, from the smallest to the largest `gdp` in the table:
+at both ends. Drawn alone, the curve starts near −12,000 dollars, where no
+country is, so its axis starts below 0. Above the scatter, the shared axis
+covers only the rows of both plots, not the curve's tails. The scatter's axis is
+then the same as when it is drawn alone. The curve is cut to fit it, from the
+smallest to the largest `gdp` in the table:
 
 ```{r}
 (data(gapminder_2007) + line * density + x(gdp) + theme(height = 130)) /
@@ -324,7 +339,9 @@ than falling to zero.
 
 A density can go beside the scatter as well. With its column on `y`, the
 curve runs up the page and the density goes on `x`, so the plot on the right
-shares the scatter's `life` axis:
+shares the scatter's `life` axis. This time the top curve and the scatter both
+read `gdp` on a log scale, which spreads out the many poorer countries. They
+read it the same way, so they still share one axis:
 
 ```{r}
 (data(gapminder_2007) + line * density + x(gdp, scale = "log") +
@@ -361,8 +378,9 @@ largest `life` in the table are drawn:
 density at 32 places, x is life."*
 
 Nothing was refused, and gog prints no message about the cut. Both plots name
-`life` on `x` and read it the same way, so they share one scale, and gog fits
-that scale to the rows, for the reason given above. When you want a plot to look
+`life` on `x` and read it the same way, so they share one scale. gog fits that
+scale to the rows, so the histogram's axis does not extend to the curve's tails.
+When you want a plot to look
 exactly as it does alone, draw it as a figure of its own, or give it its own
 `limits`. Below, only the density states limits, from 25 to 100, wide enough for
 both tails. The two plots no longer read `life` the same way, so the density
@@ -406,9 +424,8 @@ figure? A **scatterplot matrix** answers with a grid of scatters, one for each
 pair of columns. Each pair appears twice, once on each side of the diagonal,
 with `x` and `y` swapped. The grid takes `life`, `gdp` and `population` in that
 order, from left to right and from top to bottom. Each plot puts its grid
-column's name on `x` and its grid row's name on `y`. On the diagonal, a plot
-would put one column on both `x` and `y`, which draws only a straight line. So
-the diagonal holds each column's histogram, the picture the marginal plot drew
+column's name on `x` and its grid row's name on `y`. A plot of a column against
+itself is only a straight line, so the diagonal holds each column's histogram, the picture the marginal plot drew
 along its edges. The figure is nine ordinary plots, three in each grid row,
 joined by `|`, with the three grid rows joined by `/`:
 
@@ -460,8 +477,8 @@ the plots read different columns.
 
 ## A clustered panel decides the order {#a-clustered-panel-decides-the-order}
 
-A categorical axis needs an order, and most plots take the one the data arrived
-in. A panel with [`cluster`](cluster.qmd) computes a better one. `cluster`
+A categorical axis needs an order, and most plots take the order in which the
+values first appear in the table. A panel with [`cluster`](cluster.qmd) computes a better one. `cluster`
 builds a tree that joins the most similar categories first, and reading its
 leaves along the axis gives an order that puts similar categories next to each
 other. When a clustered panel is
@@ -511,17 +528,26 @@ An arrangement that states no size is 800 by 600 pixels, the same as a plot that
 none. Its plots can decide a different size. Plots one above the other that all
 ask for a height make the arrangement as tall as their heights plus the gaps. Plots
 side by side that all ask for a width make it as wide as their widths plus the
-gaps. Each gap is 20 pixels unless the arrangement sets its own with `theme(gap = )`,
+gaps. The marginal plot stays 800 by 600 pixels as a whole, because its scatter
+asks for no size. Each gap is 20 pixels unless the arrangement sets its own with `theme(gap = )`,
 shown at the end of this section.
 
 Plots side by side divide the arrangement's width and share one height. A height
-written into one of them is the height of all of them, and of the arrangement. Plots
-side by side that ask for different heights are refused. Plots one above the
-other share one width, by the same rule. The marginal plot stays 800 by 600 pixels as a
-whole, because the scatter asks for nothing.
+written into one of them is the height of all of them, and of the arrangement,
+so plots side by side that ask for different heights are refused:
+
+```{r}
+#| error: true
+(data(gapminder_2007) + point + x(gdp) + y(life) + theme(height = 200)) |
+  (data(gapminder_2007) + bar * count + x(continent) + theme(height = 300))
+```
+
+The message offers two fixes: give the plots one height, or state it once on the
+arrangement. Plots one above the other share one width, by the same rule.
 
 A plot that asks for nothing still needs room, so the other plots must leave
-some of the arrangement's height for it:
+some of the arrangement's height for it. gog refuses an arrangement whose plots
+leave none:
 
 ```{r}
 #| error: true
@@ -529,8 +555,11 @@ some of the arrangement's height for it:
   (data(gapminder_2007) + bar * count + x(continent))
 ```
 
-The bottom plot asks for nothing, so the arrangement keeps its 600 pixels. gog added the
-top plot's 700 pixels and the 20-pixel gap, and compared 720 with those 600.
+The bottom plot asks for nothing, so the arrangement keeps its 600 pixels. The
+top plot's 700 pixels and the 20-pixel gap make 720, and the arrangement has
+600. Give the top plot a smaller height that leaves the bottom plot room for its
+axes and a panel, or give the arrangement a height of its own that holds both,
+written as the next paragraph shows.
 
 When the plots do not decide the arrangement's size, you can choose it: give the arrangement
 its own `theme()`. Put parentheses around the whole arrangement before you add
@@ -561,14 +590,14 @@ into the other 280.
 Sizing the arrangement matters most when a plot cannot be stretched to fill its cell. A
 [cube](space.qmd) is drawn with one scale in both screen directions, so its
 shape is never stretched. In a tall, narrow cell the cube is therefore drawn
-small, with an empty band above it and another below it. The figure is then the
-wrong shape, and you correct it by sizing the arrangement.
+small, with an empty band above it and another below it. Giving the arrangement
+a size that fits the cube removes those bands.
 
 An arrangement can also set the space between its plots. `theme(gap = )` takes a
 number of pixels, 0 or more. Written on the outermost arrangement, it also sets the
-gaps inside each arrangement nested in it, unless that arrangement sets its own. Here the
-marginal plot's histograms are drawn closer to the scatter than the default 20
-pixels:
+gaps inside each arrangement nested in it, unless that arrangement sets its own.
+Here the marginal plot's gap is 4 pixels instead of the default 20, so the
+histograms are drawn closer to the scatter:
 
 ```{r}
 ((data(gapminder_2007) + bar * bin + x(gdp) + theme(height = 130)) /
@@ -581,9 +610,9 @@ pixels:
 is life, beside bars derived by bin, y is life, with gap 4 between the plots."*
 
 An arrangement takes three settings and no others: `width`, `height` and `gap`.
-Every other property `theme()` sets belongs to one plot: its gridlines, its frame, its background, the angle of
-its tick labels. An arrangement is not a plot, so each of those properties is refused, and
-the refusal says to write it into the plot it describes:
+Every other property `theme()` sets belongs to one plot: its gridlines, its
+frame, its background, the angle of its tick labels. An arrangement is not a
+plot, so gog refuses each of those properties on it:
 
 ```{r}
 #| error: true
@@ -591,14 +620,16 @@ the refusal says to write it into the plot it describes:
   (data(gapminder_2007) + bar * count + x(continent))) + theme(grid = "none")
 ```
 
+The message says to write the setting into the plot it describes, before the
+plots are composed.
+
 ## What an arrangement is not {#what-an-arrangement-is-not}
 
 A title over two plots seems to belong to the arrangement rather than to either plot,
 so you might try writing it there. An arrangement only places plots, so
 anything belonging to *one* plot is written into that plot before it is
-composed. An arrangement accepts `theme(width = )`, `theme(height = )` and
-`theme(gap = )`. Every other
-atom added to an arrangement is refused, and the message names where it belongs:
+composed. Besides `theme(width = )`, `theme(height = )` and `theme(gap = )`,
+gog refuses every atom added to an arrangement:
 
 ```{r}
 #| error: true
@@ -606,7 +637,9 @@ atom added to an arrangement is refused, and the message names where it belongs:
   (data(gapminder_2007) + bar * count + x(continent))) + title("Two views")
 ```
 
-gog draws no title over a whole arrangement. In an arrangement of plots one above the other,
+The message says to write the title into the plot it describes, before
+composing. gog draws no title
+over a whole arrangement. In an arrangement of plots one above the other,
 the top plot's title is above everything else, and the bottom plot's caption is
 below everything else. When the plots are side by side, write the title in your
 document, as a line of text above the figure.
@@ -638,9 +671,7 @@ probability. That is exactly what `plot | facet(continent)` says.
 Putting plots side by side with `|` comes from patchwork
 [@pedersen2019patchwork]. That package writes `p1 | p2` for side by side and
 `p1 / p2` for one above the other. gog spells composition the same way on
-purpose. A reader who already uses that
-package already knows both operators. A different spelling for an idea that
-already has one would only be one more thing to learn.
+purpose, so a reader who uses that package already knows both operators.
 
 Composing pictures with operators is older than both of them. Henderson's
 *Functional Geometry* [@henderson1982] describes an algebra of pictures, and it
@@ -664,17 +695,17 @@ explains, so gog can use `/` to place one plot above another.
 Layering, faceting and composition answer different questions, so your data
 decides which one you want:
 
-* **Layering.** The layers draw *different tables* that measure the same thing.
-  One coordinate space, one pair of axes, and the second table annotates the
-  first: a threshold, a band, a note, a forecast.
-  [Data](data.qmd#the-plots-table-and-a-layers-table) shows how to add a second
-  table.
+* **Layering.** The layers are drawn in *one space*, on one x axis and one y
+  axis, and measure the same thing. A layer can be a trend drawn over the
+  points, or a second table that annotates the first: a threshold, a band, a
+  note or a forecast. [Data](data.qmd#the-plots-table-and-a-layers-table) shows
+  how to add a second table.
 * **Faceting.** The panels show *the same measurement* for different subsets.
   One scale, one legend, and you can compare the panels directly.
 * **Composition.** The plots show *different measurements* that a reader should see in
   one figure. Each keeps its own space, and the only thing they may share is a column.
 
-In layering, the engine cannot check that a second table measures what the axes
+In layering, gog cannot check that a second table measures what the axes
 measure, so you have to check it yourself. A second table that measures something else still
 draws when you layer it: gog finds every column, draws every mark, and the
 picture is wrong. A sentence that puts sales figures on an income axis is legal,
@@ -696,7 +727,7 @@ own, and takes only its size and the gap between its plots.
 
 ## What comes next {#what-comes-next}
 
-Composition places finished plots side by side or one above the other, and none
-of those plots shows
-where each part of a total went. [Flow](flow.qmd) draws that: it carries each
-amount through a series of stages, read from the table's own columns.
+Composition places finished plots side by side or one above the other. None of
+the plots in this chapter shows how the parts of a total move from one stage to
+the next. [Flow](flow.qmd) draws that: it carries each amount through a series
+of stages, read from the table's own columns.

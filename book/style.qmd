@@ -1203,7 +1203,8 @@ center stays in place, so the space between continents is smaller.
 `theme(gap = )` sets the space between the plots of an arrangement, in pixels. The
 default is 20. The two arrangements below put the same two plots together at
 `gap = 0` and at `gap = 60`. Both plots read `life` on `y`, so they share that
-axis, and the space between the two panels comes almost wholly from the gap:
+axis, and no tick labels are drawn between the two panels. Each panel has a
+narrow margin around it, and the gap is added to those margins:
 
 ```{r}
 ((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
