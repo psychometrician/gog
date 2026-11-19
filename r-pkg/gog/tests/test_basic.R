@@ -6358,16 +6358,21 @@ local({
 })
 
 # ---------------------------------------------------------------------------
-# A `y` under `partition` was ignored as data and printed as the axis title; a
-# partition reads its weight from `x`, so `y` is refused toward it. The same
+# A partition is weighed by one position, either one: `y(people)` turns it, as a
+# bar turns, and names the first level down the left. Two weights are refused,
+# and a turned partition in polar() is valid grammar gog does not draw. The same
 # block runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
   trips <- data.frame(city = c("A", "A", "B"), mode = c("car", "bus", "car"), people = c(3, 2, 4))
-  refuses("a y under a partition",
-          render_svg(data(trips) + zone * partition(city, mode) + y(people)),
-          "`y(people)` has no reading under `partition`")
-  cat("PASS: a y under a partition is refused toward x\n")
+  lab <- tick_labels(render_svg(data(trips) + zone * partition(city, mode, cross = TRUE) + y(people)))
+  if (!all(c("A", "B", "City", "Mode") %in% lab))
+    stop("FAIL: a partition weighed on y names its sides, got ", paste(lab, collapse = " "))
+  refuses("two weights", render_svg(data(trips) + zone * partition(city, mode) + x(people) + y(people)),
+          "both weigh this partition")
+  refuses("a turned partition in polar", render_svg(data(trips) + zone * partition(city, mode) +
+            y(people) + polar()), "weigh it on `x`: `x(people)`")
+  cat("PASS: a partition weighed on y turns; two weights and polar refused\n")
 })
 
 # ---------------------------------------------------------------------------

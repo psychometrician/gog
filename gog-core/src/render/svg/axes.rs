@@ -1062,7 +1062,7 @@ pub(crate) struct MosaicSides {
 
 /// The four sides of a mosaic, read off the leaves a crossed `partition` wrote:
 /// each carries every level's name and its four edges ([`crate::transform::CELL_START`]).
-pub(crate) fn mosaic_sides(df: &DataFrame, levels: &[String]) -> MosaicSides {
+pub(crate) fn mosaic_sides(df: &DataFrame, levels: &[String], turned: bool) -> MosaicSides {
     use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER};
     let (Some(s), Some(e), Some(lo), Some(hi)) = (df.float_col(CELL_START), df.float_col(CELL_END),
         df.float_col(CELL_LOWER), df.float_col(CELL_UPPER)) else { return MosaicSides::default() };
@@ -1080,6 +1080,7 @@ pub(crate) fn mosaic_sides(df: &DataFrame, levels: &[String]) -> MosaicSides {
         .map(|r| c[r]).filter(|v| v.is_finite()).fold(start, f);
     let (s_min, e_max, hi_max) = (fold(s, f64::min, f64::INFINITY), fold(e, f64::max, f64::NEG_INFINITY),
         fold(hi, f64::max, f64::NEG_INFINITY));
+    let lo_min = fold(lo, f64::min, f64::INFINITY);
     let near = |a: f64, b: f64| (a - b).abs() <= 1e-9 * (1.0 + b.abs());
 
     // Group the rows that pass `keep` by their first `depth` names, in the order
@@ -1109,10 +1110,26 @@ pub(crate) fn mosaic_sides(df: &DataFrame, levels: &[String]) -> MosaicSides {
     };
     // The first column is the one whose left edge is the panel's.
     let first: Option<&str> = (0..n).find(|&r| sized(r) && near(s[r], s_min)).map(|r| names[0][r].as_str());
-    MosaicSides {
-        bottom: side(1, &|_| true, true),
-        left: side(2, &|r| Some(names[0][r].as_str()) == first, false),
-        top: side(3, &|r| near(hi[r], hi_max), true),
-        right: side(4, &|r| near(e[r], e_max), false),
+    match turned {
+        false => MosaicSides {
+            bottom: side(1, &|_| true, true),
+            left: side(2, &|r| Some(names[0][r].as_str()) == first, false),
+            top: side(3, &|r| near(hi[r], hi_max), true),
+            right: side(4, &|r| near(e[r], e_max), false),
+        },
+        // **Turned** (`legality::partition_turned`), the first level divides the
+        // height, so it is named down the left, one name beside each row; the second
+        // along the bottom, under the bottom row's cells; the third down the right,
+        // beside the last column's; the fourth across the top row.
+        true => {
+            let bottom_row: Option<&str> = (0..n).find(|&r| sized(r) && near(lo[r], lo_min))
+                .map(|r| names[0][r].as_str());
+            MosaicSides {
+                left: side(1, &|_| true, false),
+                bottom: side(2, &|r| Some(names[0][r].as_str()) == bottom_row, true),
+                right: side(3, &|r| near(e[r], e_max), false),
+                top: side(4, &|r| near(hi[r], hi_max), true),
+            }
+        }
     }
 }

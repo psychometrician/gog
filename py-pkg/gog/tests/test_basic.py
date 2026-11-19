@@ -3773,14 +3773,22 @@ assert "`y(w)` weighs each path" in _refusal(
 ok("a negative weight is refused by a partition and a flow")
 
 
-# --- A `y` under a partition --------------------------------------------------
-# It was ignored as data and printed as the axis title; a partition reads its
-# weight from `x`, so `y` is refused toward it. The same block runs in all four.
+# --- A partition weighed on `y` -----------------------------------------------
+# A partition is weighed by one position, either one: `y(people)` turns it, as a
+# bar turns, and names the first level down the left. Two weights are refused, and
+# a turned partition in polar() is valid grammar gog does not draw. The same block
+# runs in all four.
 _trips = {"city": ["A", "A", "B"], "mode": ["car", "bus", "car"], "people": [3.0, 2.0, 4.0]}
-assert "`y(people)` has no reading under `partition`" in _refusal(
+_lab = _labels(render_svg(data(_trips, name="trips")
+                          + zone * partition(col.city, col.mode, cross=True) + y(col.people)))
+assert {"A", "B", "City", "Mode"} <= set(_lab), f"a partition weighed on y names its sides: {_lab}"
+assert "both weigh this partition" in _refusal(
     lambda: render_svg(data(_trips, name="trips") + zone * partition(col.city, col.mode)
-                       + y(col.people)))
-ok("a y under a partition is refused toward x")
+                       + x(col.people) + y(col.people)))
+assert "weigh it on `x`: `x(people)`" in _refusal(
+    lambda: render_svg(data(_trips, name="trips") + zone * partition(col.city, col.mode)
+                       + y(col.people) + polar()))
+ok("a partition weighed on y turns; two weights and polar refused")
 
 
 # --- A shared axis split into panels differently on a page --------------------

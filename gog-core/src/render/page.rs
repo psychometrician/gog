@@ -1793,6 +1793,37 @@ mod tests {
             let layer = if shares { layer.transform(Transform::Proportion) } else { layer };
             PlotSpec::new().data("t").x("people").layer(layer.encode(Channel::Color, "city"))
         };
+        // Turned, the shares are on `y`, and that is the axis withheld.
+        let turned = |shares: bool, levels: &[&str]| {
+            let layer = Layer::new(Mark::Zone).partition_crossed(levels);
+            let layer = if shares { layer.transform(Transform::Proportion) } else { layer };
+            PlotSpec::new().data("t").y("people").layer(layer.encode(Channel::Color, "city"))
+        };
+        let stacked = PageSpec {
+            arrange: Arrange::Below,
+            cells: vec![turned(true, &["city", "mode"]).into(), turned(false, &["city"]).into()],
+            theme: ThemeSpec::default(),
+        };
+        let (svg, _) = render(&stacked, &data, 600.0, 700.0);
+        for (i, cell) in svg.split("<svg x=").skip(1).enumerate() {
+            let rects: Vec<&str> = cell.split("<rect ").skip(1)
+                .map(|r| r.split('>').next().unwrap_or("")).collect();
+            let at = |r: &str, k: &str| -> Option<f64> {
+                let s = r.find(k)? + k.len();
+                r[s..].split('"').next()?.parse().ok()
+            };
+            let panel = rects.iter().find(|r| r.contains(r##"fill="#f5f5f8""##)).expect("a panel");
+            let (py, ph) = (at(panel, " y=\"").unwrap(), at(panel, "height=\"").unwrap());
+            let tiles: Vec<(f64, f64)> = rects.iter()
+                .filter(|r| r.contains("fill-opacity=") && !r.contains("rx="))
+                .filter_map(|r| Some((at(r, " y=\"")?, at(r, "height=\"")?)))
+                .collect();
+            let top = tiles.iter().map(|c| c.0).fold(f64::INFINITY, f64::min);
+            let bottom = tiles.iter().map(|c| c.0 + c.1).fold(0.0, f64::max);
+            assert!((top - py).abs() < 1.0 && (bottom - (py + ph)).abs() < 1.0,
+                    "turned plot {i}'s cells span its panel ({py:.1}..{:.1}), got {top:.1}..{bottom:.1}",
+                    py + ph);
+        }
         let page = PageSpec {
             arrange: Arrange::Beside,
             cells: vec![mosaic(true, &["city", "mode"]).into(), mosaic(false, &["city"]).into()],

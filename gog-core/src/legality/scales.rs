@@ -88,6 +88,17 @@ fn where_numbers_print(c: &str, channel: &Channel) -> Printed {
 /// answers to one question, and this file records what that costs.
 pub fn synth_axis(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> Channel {
     match (&layer.mark, df) {
+        // A partition writes its depth (nested) or its cells' shares (crossed) to the
+        // position its weight is not on, read off the bindings by the one rule both
+        // its marks share (`partition_turned`), so a zone and its labels agree, and
+        // a weight bound to `y` is a column like any other: checked, and cut by its
+        // `limits`, as a weight on `x` always was.
+        (_, _) if layer.transforms.contains(&Transform::Partition) => {
+            match super::partition_turned(spec, layer) {
+                true => Channel::X,
+                false => Channel::Y,
+            }
+        }
         // A cluster tree writes the merge distance to the position its leaf
         // axis does not hold — read off the bindings, the `slot_orient` rule:
         // leaves on `x` grow the tree up `y`, leaves on `y` grow it along `x`.

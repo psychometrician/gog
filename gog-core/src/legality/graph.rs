@@ -132,7 +132,7 @@ pub(super) fn check_partition(
                         "gog: `partition` reads `{l}` as a level of the hierarchy, and \
                          `{l}` is continuous. A level is a **name** the rows of a branch \
                          share; a measurement is what the branch is *weighed* by, which \
-                         is `x({l})`. If `{l}` is a code rather than a quantity, store it as \
+                         is `x({l})` (or `y({l})`, to lay the levels down). If `{l}` is a code rather than a quantity, store it as \
                          a categorical column where your data lives."
                     ),
                 });
@@ -181,45 +181,68 @@ pub(super) fn check_partition(
         return;
     }
 
-    // **A `y` other than `depth` has no reading here.** A partition places its
-    // levels itself, one depth per level, and weighs its branches by `x`. The one
-    // column `y` can name is the `depth` the transform computes, which is how a
-    // sunburst states its radial domain (`y(depth, limits = c(0, 4))` hollows the
-    // middle). Any other `y` was accepted, ignored as data and printed as the axis
-    // title: `y(people)` drew an unweighted mosaic whose share axis read "People".
-    // So it is refused, and pointed at `x`, where the weight is read.
-    if let Some(y) = spec.position_for(layer, &Channel::Y)
-        .filter(|y| y.field != crate::transform::NODE_DEPTH)
-    {
+    // **The weight is one position, either one** (2026-11-19). A partition places
+    // its levels itself and weighs its branches by the position bound to a column
+    // other than `depth`; which position that is turns it, as a bar turns
+    // (`partition_turned`). Before, any `y` but `depth` was refused toward `x`, and
+    // a partition could not lie on its side at all. Two weights have no reading:
+    // the levels are laid along one of them.
+    let named = |ch: &Channel| spec.position_for(layer, ch)
+        .filter(|e| e.field != crate::transform::NODE_DEPTH);
+    let (x, y) = (named(&Channel::X), named(&Channel::Y));
+    if let (Some(x), Some(y)) = (x, y) {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `y({0})` has no reading under `partition`: a partition places its \
-                 levels itself and reads its weight from `x`. Write `x({0})` to weigh the \
-                 branches by it, or drop `y({0})`. The one column `y` can name here is \
-                 `depth`, which `partition` computes, to state its domain with `limits`.",
-                y.field,
+                "gog: `x({0})` and `y({1})` both weigh this partition, and a partition is \
+                 weighed by one position: it lays its levels along that one, and the other \
+                 holds its depth (or, crossed, each cell's share of its column). Keep \
+                 `x({0})` to lay the levels across, or `y({1})` to lay them down; the \
+                 one column the other position can name is `depth`, which `partition` \
+                 computes, to state its domain with `limits`.",
+                x.field, y.field,
+            ),
+        });
+        return;
+    }
+    let turned = partition_turned(spec, layer);
+
+    // **Turned and bent has no drawing yet.** In `polar()` the weight on `y` is the
+    // radius and the depth goes round the angle: a rose of the levels, not a
+    // sunburst, and the sector labels are placed for a sunburst. Valid grammar the
+    // engine does not draw (the author, 2026-11-19: "Refuse for now"), pointed at
+    // the sentence that draws the sunburst.
+    if turned && space_of(spec) == SpaceKind::Polar {
+        let w = y.map(|e| e.field.clone()).unwrap_or_else(|| "<weight>".to_string());
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Unsupported,
+            message: format!(
+                "gog: a partition weighed on `y` in `polar()` is valid grammar, but this \
+                 engine does not draw it: the weight would be the radius and the depth \
+                 would go round the circle. For the sunburst, weigh it on `x`: \
+                 `x({w})`, which `polar()` turns into the angle."
             ),
         });
         return;
     }
 
-    // The measure is the bound `x`, so it has to be a number. Refused here rather
-    // than by `check_distribution_axis`, whose message is about cutting an axis and
-    // would send the caller looking for a bin.
-    if let Some(x) = spec.position_for(layer, &Channel::X) {
-        if actual_type(df, &x.field) == Some(VarType::Discrete) {
+    // The weight has to be a number, and not a negative one. Refused here rather
+    // than by `check_distribution_axis`, whose message is about cutting an axis
+    // and would send the caller looking for a bin.
+    let (letter, weight) = match turned { true => ("y", y), false => ("x", x) };
+    if let Some(w) = weight {
+        if actual_type(df, &w.field) == Some(VarType::Discrete) {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: format!(
-                    "gog: `x({0})` is what each branch is weighed by, and `{0}` holds \
+                    "gog: `{letter}({0})` is what each branch is weighed by, and `{0}` holds \
                      categories rather than numbers. Name the column that carries the \
-                     amount — `x(<amount>)` — or bind nothing at all, in which case \
+                     amount — `{letter}(<amount>)` — or bind nothing at all, in which case \
                      every leaf weighs 1 and the partition tallies them.",
-                    x.field,
+                    w.field,
                 ),
             });
-        } else if has_negative(df, &x.field) {
+        } else if has_negative(df, &w.field) {
             // `nest()`'s refusal, for the same reason one family over: a branch's
             // share of the whole cannot be negative, and the transform clamped a
             // negative weight to 0, which drew that leaf with no width and shrank
@@ -227,12 +250,12 @@ pub(super) fn check_partition(
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: format!(
-                    "gog: `x({0})` weighs each branch, and `{0}` has negative values. A \
+                    "gog: `{letter}({0})` weighs each branch, and `{0}` has negative values. A \
                      partition turns a weight into a share of the whole, and a share cannot \
                      be negative: those rows would be drawn with no width, and the whole \
                      would shrink. Filter or offset the column, or draw it flat, where a \
                      bar below the baseline reads as a loss.",
-                    x.field,
+                    w.field,
                 ),
             });
         }
@@ -243,6 +266,27 @@ pub(super) fn check_partition(
 /// or a band's thickness has no reading below zero.
 pub(super) fn has_negative(df: &DataFrame, field: &str) -> bool {
     df.float_col(field).is_some_and(|c| c.iter().any(|v| v.is_finite() && *v < 0.0))
+}
+
+/// **Is this partition turned, its weight laid down `y`?** (2026-11-19.) Orientation
+/// read off the bindings, as a bar's and a flow's are (spec §6), so there is no
+/// `flip`: the weight is the position bound to a column other than `depth`, and a
+/// partition whose weight is on `y` lays its first level down the height. With no
+/// weight bound, the position naming `depth` is the depth axis, so `x(depth)` alone
+/// is a turned tally. With nothing bound, the weight is `x`'s, as it always was.
+/// One answer for legality and the renderer alike, read through the scope rule.
+pub(crate) fn partition_turned(spec: &PlotSpec, layer: &Layer) -> bool {
+    if !layer.transforms.contains(&Transform::Partition) {
+        return false;
+    }
+    let x = spec.position_for(layer, &Channel::X).map(|e| e.field.as_str());
+    let y = spec.position_for(layer, &Channel::Y).map(|e| e.field.as_str());
+    let weight = |f: Option<&str>| f.is_some_and(|f| f != crate::transform::NODE_DEPTH);
+    match (weight(x), weight(y)) {
+        (false, true) => true,
+        (true, _) => false,
+        (false, false) => x == Some(crate::transform::NODE_DEPTH) && y.is_none(),
+    }
 }
 
 /// Does this flow run its stages top to bottom? It does when its count is bound

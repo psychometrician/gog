@@ -3910,13 +3910,19 @@ test("a negative weight is refused by a partition and a flow", () => {
     y(col.w)))), /`y\(w\)` weighs each path/);
 });
 
-// A `y` under `partition` was ignored as data and printed as the axis title; a
-// partition reads its weight from `x`, so `y` is refused toward it. The same
-// block runs in all four bindings.
-test("a y under a partition is refused toward x", () => {
+// A partition is weighed by one position, either one: `y(people)` turns it, as a
+// bar turns, and names the first level down the left. Two weights are refused, and
+// a turned partition in polar() is valid grammar gog does not draw. The same block
+// runs in all four bindings.
+test("a partition weighed on y turns; two weights and polar refused", () => {
   const trips = { city: ["A", "A", "B"], mode: ["car", "bus", "car"], people: [3, 2, 4] };
+  const lab = [...render_svg(plot(data(trips), layer(zone, partition(col.city, col.mode, { cross: true })),
+    y(col.people))).matchAll(/>([^<>]*)<\/text>/g)].map((m) => m[1]);
+  for (const t of ["A", "B", "City", "Mode"]) assert.ok(lab.includes(t), `${t}: ${lab}`);
   assert.match(refusalOf(() => render_svg(plot(data(trips), layer(zone, partition(col.city, col.mode)),
-    y(col.people)))), /`y\(people\)` has no reading under `partition`/);
+    x(col.people), y(col.people)))), /both weigh this partition/);
+  assert.match(refusalOf(() => render_svg(plot(data(trips), layer(zone, partition(col.city, col.mode)),
+    y(col.people), polar()))), /weigh it on `x`: `x\(people\)`/);
 });
 
 // A shared axis lines up across a page, so two plots sharing it are split into

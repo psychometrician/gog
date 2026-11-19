@@ -567,6 +567,13 @@ impl SvgRenderer {
         // which is the same silent wrongness as no plot at all, one step later.
         // Named here rather than in `transform.rs`, which cannot see that the two
         // names it was handed are one name.
+        // Turned (`legality::partition_turned`), the two fallbacks trade places:
+        // the depth is `x`'s and the tally `y`'s.
+        let partition_turned = spec.layers.iter().any(|l| crate::legality::partition_turned(spec, l));
+        let (x_field, y_field) = match partition_turned {
+            false => (x_field, y_field),
+            true => (y_field, x_field),
+        };
         let y_field = match (y_field, rings_the_depth) {
             ("", true) => crate::transform::NODE_DEPTH,
             _ => y_field,
@@ -583,6 +590,10 @@ impl SvgRenderer {
         let x_field = match (x_field, partitions) {
             ("", true) => crate::transform::CELL_COUNT,
             _ => x_field,
+        };
+        let (x_field, y_field) = match partition_turned {
+            false => (x_field, y_field),
+            true => (y_field, x_field),
         };
 
         // A **flow**'s two axes fall back the same way, and for the same reason:
@@ -1084,10 +1095,21 @@ impl SvgRenderer {
                             .map(|p| p.cross).unwrap_or(false);
                         // The scope rule, as `check_partition` reads it: a
                         // layer naming no measure reads the first one written.
-                        let measure = spec.position_for(layer, &Channel::X)
-                            .map(|e| e.field.as_str());
+                        // The weight is on `y` when the partition is turned
+                        // (`legality::partition_turned`), and a position naming
+                        // `depth` is never a weight: it names the column the
+                        // transform writes, which a tally once overwrote.
+                        let turned = crate::legality::partition_turned(spec, layer);
+                        let weight_on = if turned { Channel::Y } else { Channel::X };
+                        let measure = spec.position_for(layer, &weight_on)
+                            .map(|e| e.field.as_str())
+                            .filter(|f| *f != crate::transform::NODE_DEPTH);
+                        let (measure_out, depth_out) = match turned {
+                            true => (y_field, x_field),
+                            false => (x_field, y_field),
+                        };
                         let nodes = crate::transform::partition(
-                            &base, &levels, measure, x_field, y_field, cross);
+                            &base, &levels, measure, measure_out, depth_out, cross, turned);
                         // **A zone colored by its ring reads the ring's number**
                         // (spec §8, a written column is a column). `depth` holds
                         // each ring's midpoint, `d + 0.5`, because the same column
@@ -1113,7 +1135,7 @@ impl SvgRenderer {
                         // `* proportion` divides the measure axis by its total,
                         // which is what it does to every measurement (spec §5).
                         return match layer.transforms.contains(&Transform::Proportion) {
-                            true => crate::transform::partition_shares(&nodes, x_field),
+                            true => crate::transform::partition_shares(&nodes, measure_out, turned),
                             false => nodes,
                         };
                     }
@@ -2612,10 +2634,14 @@ impl SvgRenderer {
             let part = spec.layers[i].partition.as_ref()?;
             (part.cross && !is_polar && !is_3d).then(|| (i, part.levels.clone()))
         });
+        // Turned, the first level is named down the left (`mosaic_sides`), and the
+        // side titles and the top and right titles trade places to match.
+        let mosaic_turned = mosaic_layer.as_ref()
+            .is_some_and(|(i, _)| crate::legality::partition_turned(spec, &spec.layers[*i]));
         let mosaic_panels: Vec<MosaicSides> = match &mosaic_layer {
             Some((i, levels)) => (0..npanels)
                 .map(|slot| panel_eff.get(slot).and_then(|f| f.get(*i))
-                    .map(|df| mosaic_sides(df, levels)).unwrap_or_default())
+                    .map(|df| mosaic_sides(df, levels, mosaic_turned)).unwrap_or_default())
                 .collect(),
             None => Vec::new(),
         };
@@ -2824,27 +2850,31 @@ impl SvgRenderer {
         let level_title = |k: usize| partition_at
             .and_then(|i| spec.layers[i].partition.as_ref()?.levels.get(k).map(|c| auto_label(c)))
             .unwrap_or_default();
+        // Which level each side names: the first along the bottom and the second
+        // down the left, or the other way round when the mosaic is turned. A side
+        // with no names has no title.
+        let (bottom_level, left_level) = if mosaic_turned { (1, 0) } else { (0, 1) };
+        let titled = |empty: bool, k: usize| match empty {
+            true => String::new(),
+            false => level_title(k),
+        };
         let (x_ticks, x_label, y_ticks, y_label) = match (partition_at, &mosaic) {
             (None, _) => (x_ticks, x_label, y_ticks, y_label),
             (Some(_), Some(m)) => (
                 named(&m.bottom),
-                spec.x_axis.label.clone().unwrap_or_else(|| level_title(0)),
+                spec.x_axis.label.clone().unwrap_or_else(|| titled(m.bottom.is_empty(), bottom_level)),
                 named(&m.left),
-                spec.y_axis.label.clone().unwrap_or_else(|| match m.left.is_empty() {
-                    true => String::new(),
-                    false => level_title(1),
-                }),
+                spec.y_axis.label.clone().unwrap_or_else(|| titled(m.left.is_empty(), left_level)),
             ),
             // Faceted, each panel names its own sides (`per_panel`), and the
             // shared titles stand once along the outer edge.
             (Some(_), None) if mosaic_cells => (
                 TickSpec::empty(),
-                spec.x_axis.label.clone().unwrap_or_else(|| level_title(0)),
+                spec.x_axis.label.clone().unwrap_or_else(||
+                    titled(mosaic_panels.iter().all(|m| m.bottom.is_empty()), bottom_level)),
                 TickSpec::empty(),
-                spec.y_axis.label.clone().unwrap_or_else(|| match mosaic_panels.iter().all(|m| m.left.is_empty()) {
-                    true => String::new(),
-                    false => level_title(1),
-                }),
+                spec.y_axis.label.clone().unwrap_or_else(||
+                    titled(mosaic_panels.iter().all(|m| m.left.is_empty()), left_level)),
             ),
             (Some(_), None) => (TickSpec::empty(), written(&spec.x_axis.label),
                                 TickSpec::empty(), written(&spec.y_axis.label)),
@@ -3996,7 +4026,7 @@ impl SvgRenderer {
                         writeln!(svg, r#"    <text x="{x:.2}" y="{base:.2}">{}</text>"#, esc(name)).unwrap();
                     }
                     writeln!(svg, "  </g>").unwrap();
-                    if let Some(name) = levels.get(2) {
+                    if let Some(name) = levels.get(if mosaic_turned { 3 } else { 2 }) {
                         writeln!(svg, r##"  <text x="{x:.2}" y="{y:.2}" font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="middle">{}</text>"##,
                             esc(&auto_label(name)), x = (l.x0 + l.x1) / 2.0, y = base - cap_sm - 8.0,
                             fs = self.font_md).unwrap();
@@ -4015,7 +4045,7 @@ impl SvgRenderer {
                         writeln!(svg, r#"    <text x="{x:.2}" y="{y:.2}">{}</text>"#, esc(name)).unwrap();
                     }
                     writeln!(svg, "  </g>").unwrap();
-                    if let Some(name) = levels.get(3) {
+                    if let Some(name) = levels.get(if mosaic_turned { 2 } else { 3 }) {
                         let widest = m.right.iter().map(|(_, s)| estimate_text_width(s, self.font_sm))
                             .fold(0.0_f64, f64::max);
                         let tx = x + widest + 8.0 + cap_md;
@@ -4185,17 +4215,18 @@ impl SvgRenderer {
             (false, _) => (x_field, y_field),
         };
         // **A partition's shares are withheld the same way** (2026-11-18). Its
-        // measure is always `x`, and `* proportion` divides that axis by the total,
+        // weight is `x`'s (or `y`'s, turned), and `* proportion` divides that axis by the total,
         // so it runs `0 .. 1` under the name of a column of counts. Offered, a page
         // gave it one scale with a plain partition of the same column beside it,
         // fitted to 3,790 people, and every cell fell into the first pixel: the
         // mosaic drew an empty panel.
-        let x_offered = match spec.layers.iter().any(|l|
+        let (x_offered, y_offered) = match spec.layers.iter().find(|l|
             l.transforms.contains(&Transform::Partition)
                 && l.transforms.contains(&Transform::Proportion))
         {
-            true => "",
-            false => x_offered,
+            Some(l) if crate::legality::partition_turned(spec, l) => (x_offered, ""),
+            Some(_) => ("", y_offered),
+            None => (x_offered, y_offered),
         };
         // The binding behind an offered column, for how the sentence reads it. An
         // axis with no binding of that name reads it the column's own way.

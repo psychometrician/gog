@@ -3245,8 +3245,8 @@ fn a_mosaic_names_each_level_on_its_own_side() {
         .with_str("c", ["m", "n", "m", "n", "m", "n", "m", "n"].into_iter().map(String::from).collect())
         .with_float("w", vec![1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 0.0]);
     let levels: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
-    let cells = crate::transform::partition(&df, &levels, Some("w"), "w", "", true);
-    let sides = super::axes::mosaic_sides(&cells, &levels);
+    let cells = crate::transform::partition(&df, &levels, Some("w"), "w", "", true, false);
+    let sides = super::axes::mosaic_sides(&cells, &levels, false);
     let names = |s: &[(f64, String)]| s.iter().map(|x| x.1.clone()).collect::<Vec<_>>();
     assert_eq!(names(&sides.bottom), ["L", "R"]);
     assert_eq!(names(&sides.left), ["u", "v"]);
@@ -3328,6 +3328,50 @@ fn a_faceted_mosaic_names_its_sides_in_every_panel() {
     assert_eq!((count("G"), count("I")), (1, 1), "the titles stand once: {labels:?}");
     assert!(!labels.iter().any(|l| l.parse::<f64>().is_ok()), "a number in {labels:?}");
     assert!(!svg.contains(r##"<g stroke="#d2d2da" stroke-width="1">"##), "a mosaic draws no gridlines");
+}
+
+/// **A mosaic weighed on `y` lies on its side** (2026-11-19), as a bar does when its
+/// measure moves: the first level divides the height, read from the top, and is
+/// named down the left; the second divides each row and is named along the bottom,
+/// under the bottom row's cells. No number, as before.
+#[test]
+fn a_mosaic_weighed_on_y_names_its_first_level_down_the_left() {
+    let s = PlotSpec::new().data("t").y("v")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["g", "i"]));
+    let svg = SvgRenderer::default().render(&s, &tree_data());
+    let labels = text_of(&svg);
+    // `a` (p, q) and `b` (r, s): the bottom row is `b`'s, so its cells name the side.
+    for name in ["a", "b", "r", "s", "G", "I"] {
+        assert!(labels.iter().any(|l| l == name), "no `{name}` in {labels:?}");
+    }
+    assert!(!labels.iter().any(|l| l == "p" || l.parse::<f64>().is_ok()), "{labels:?}");
+    // The first branch is the top row: `a`'s name stands above `b`'s.
+    let y_of = |name: &str| svg.split("<text").skip(1)
+        .find(|t| t.split_once('>').is_some_and(|(_, r)| r.starts_with(&format!("{name}</text>"))))
+        .and_then(|t| t.split(" y=\"").nth(1)?.split('"').next()?.parse::<f64>().ok())
+        .expect("a label");
+    assert!(y_of("a") < y_of("b"), "a's row is above b's");
+    // And the rows fill the width: every cell spans the panel across, in two parts.
+    let (px, _, pw, _) = panel_rect(&svg);
+    let right = zone_rects(&svg).iter().map(|(x, _, w, _)| x + w).fold(0.0, f64::max);
+    assert!((right - (px + pw)).abs() < 0.5, "the cells reach the panel's right edge");
+}
+
+/// **An icicle weighed on `y` runs its levels left to right**, the first level in
+/// the left band and each child beside its parent, the usual horizontal partition.
+#[test]
+fn an_icicle_weighed_on_y_runs_its_levels_left_to_right() {
+    let s = PlotSpec::new().data("t").y("v")
+        .layer(Layer::new(Mark::Zone).transform(Transform::Partition).partition(&["g", "i"])
+            .encode(Channel::Color, "g"));
+    let cells = zone_rects(&SvgRenderer::default().render(&s, &tree_data()));
+    assert_eq!(cells.len(), 6, "two groups and four items: {cells:?}");
+    let mut lefts: Vec<f64> = cells.iter().map(|c| (c.0 * 10.0).round() / 10.0).collect();
+    lefts.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    lefts.dedup();
+    assert_eq!(lefts.len(), 2, "two bands of equal width, side by side: {cells:?}");
+    let widths: Vec<f64> = cells.iter().map(|c| c.2).collect();
+    assert!(widths.iter().all(|w| (w - widths[0]).abs() < 0.5), "{widths:?}");
 }
 
 /// **`partition * proportion` names the same sides.** The widths are divided by

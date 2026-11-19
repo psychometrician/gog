@@ -3266,12 +3266,17 @@ end
     @refuses render_svg(data(neg) + ribbon * flow(:a, :b) + y(:w)) "`y(w)` weighs each path"
 end
 
-# A `y` under `partition` was ignored as data and printed as the axis title; a
-# partition reads its weight from `x`, so `y` is refused toward it. The same
-# block runs in all four bindings.
-@testset "a y under a partition is refused toward x" begin
+# A partition is weighed by one position, either one: `y(people)` turns it, as a
+# bar turns, and names the first level down the left. Two weights are refused, and
+# a turned partition in polar() is valid grammar gog does not draw. The same block
+# runs in all four bindings.
+@testset "a partition weighed on y turns; two weights and polar refused" begin
     trips = (city = ["A", "A", "B"], mode = ["car", "bus", "car"], people = [3.0, 2.0, 4.0])
-    @refuses render_svg(data(trips) + zone * partition(:city, :mode) + y(:people)) "`y(people)` has no reading under `partition`"
+    lab = [m.captures[1] for m in eachmatch(r">([^<>]*)</text>",
+           render_svg(data(trips) + zone * partition(:city, :mode, cross = true) + y(:people)))]
+    @test all(t -> t in lab, ["A", "B", "City", "Mode"])
+    @refuses render_svg(data(trips) + zone * partition(:city, :mode) + x(:people) + y(:people)) "both weigh this partition"
+    @refuses render_svg(data(trips) + zone * partition(:city, :mode) + y(:people) + polar()) "weigh it on `x`: `x(people)`"
 end
 
 # A shared axis lines up across a page, so two plots sharing it are split into

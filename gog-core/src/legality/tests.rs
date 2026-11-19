@@ -10215,22 +10215,47 @@ fn a_category_on_the_axis_bounds_draws_is_refused() {
     assert!(!ridge(None).iter().any(Diagnostic::is_fatal), "{:?}", msgs(&ridge(None)));
 }
 
-/// A partition reads its weight from `x` and places its levels itself, so a
-/// bound `y` is refused: it was ignored as data and printed as the axis title.
+/// **A partition is weighed by one position, either one** (2026-11-19). A weight on
+/// `y` turns it, as a bar turns (`partition_turned`); before, it was refused toward
+/// `x`. Two weights have no reading and are refused toward each; a weight on `y` in
+/// `polar()` is valid grammar the engine does not draw; and a misspelled weight on
+/// `y` is a missing column, as on `x`, not a silent tally.
 #[test]
-fn a_y_under_a_partition_is_refused_toward_x() {
-    let spec = PlotSpec::new().data("t").y("amount").layer(part(Mark::Zone));
-    let out = check(&spec, &tree_data());
+fn a_partition_is_weighed_by_one_position_either_one() {
+    let fatal = |s: &PlotSpec| check(s, &tree_data()).into_iter().filter(Diagnostic::is_fatal)
+        .collect::<Vec<_>>();
+    // Either position draws, and the turn is read off the bindings.
+    let across = PlotSpec::new().data("t").x("amount").layer(part(Mark::Zone));
+    let down = PlotSpec::new().data("t").y("amount").layer(part(Mark::Zone));
+    for s in [&across, &down] {
+        assert!(fatal(s).is_empty(), "{:?}", msgs(&fatal(s)));
+    }
+    assert!(!partition_turned(&across, &across.layers[0]));
+    assert!(partition_turned(&down, &down.layers[0]));
+    // `depth` is never the weight: it names the axis the transform writes, so
+    // `x(depth)` alone is a turned tally and `y(depth)` beside `x(amount)` is not.
+    let tally = PlotSpec::new().data("t").x("depth").layer(part(Mark::Zone));
+    assert!(fatal(&tally).is_empty() && partition_turned(&tally, &tally.layers[0]));
+    let hole = PlotSpec::new().data("t").x("amount").y("depth").layer(part(Mark::Zone));
+    assert!(fatal(&hole).is_empty() && !partition_turned(&hole, &hole.layers[0]));
+    let turned_hole = PlotSpec::new().data("t").y("amount").x("depth").layer(part(Mark::Zone));
+    assert!(fatal(&turned_hole).is_empty() && partition_turned(&turned_hole, &turned_hole.layers[0]));
+
+    let both = PlotSpec::new().data("t").x("amount").y("amount").layer(part(Mark::Zone));
+    let out = check(&both, &tree_data());
     assert!(out.iter().any(|d| d.kind == DiagnosticKind::Illegal
-        && d.message.contains("`y(amount)` has no reading under `partition`")
-        && d.message.contains("Write `x(amount)`")), "{:?}", msgs(&out));
-    let weighed = PlotSpec::new().data("t").x("amount").layer(part(Mark::Zone));
-    assert!(!check(&weighed, &tree_data()).iter().any(Diagnostic::is_fatal));
-    // The depth the partition computes is the one `y` it reads: a sunburst
-    // states its radial domain there.
-    let depth = PlotSpec::new().data("t").x("amount").y("depth").layer(part(Mark::Zone));
-    assert!(!check(&depth, &tree_data()).iter().any(Diagnostic::is_fatal),
-            "{:?}", msgs(&check(&depth, &tree_data())));
+        && d.message.contains("both weigh this partition")
+        && d.message.contains("Keep `x(amount)`") && d.message.contains("or `y(amount)`")),
+        "{:?}", msgs(&out));
+
+    let mut bent = down.clone();
+    bent.coord = crate::ir::CoordSpace::Polar(Default::default());
+    let out = check(&bent, &tree_data());
+    assert!(out.iter().any(|d| d.kind == DiagnosticKind::Unsupported
+        && d.message.contains("weigh it on `x`: `x(amount)`")), "{:?}", msgs(&out));
+
+    let misspelled = PlotSpec::new().data("t").y("amuont").layer(part(Mark::Zone));
+    assert!(!fatal(&misspelled).is_empty(), "a misspelled weight on `y` is refused");
 }
 
 /// A partition places its own nodes, so neither position has to be named —

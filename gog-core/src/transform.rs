@@ -4523,6 +4523,15 @@ pub const MOSAIC_GAP: f64 = 0.02;
 /// is no ring to step and no hole to hollow — and only the **leaves** are drawn,
 /// because a parent's region is exactly the union of its children's and would be
 /// nothing but ink they paint over.
+///
+/// **`turned` lays the weight down `y`** (2026-11-19), the way a bar turns when its
+/// measure moves from `y` to `x`: orientation is read off the bindings
+/// (`legality::partition_turned`), so there is no `flip`. The layout is computed
+/// exactly as unturned and transposed at the end, the weight running down from the
+/// top so the first branch is the top row, as a horizontal bar's first category
+/// is. The four `CELL_*` columns stay the screen's edges, so nothing that draws or
+/// fits them has to know; `measure_out` is the weight's axis and `depth_out` the
+/// other one either way.
 pub fn partition(
     df: &DataFrame,
     levels: &[String],
@@ -4530,6 +4539,7 @@ pub fn partition(
     measure_out: &str,
     depth_out: &str,
     cross: bool,
+    turned: bool,
 ) -> DataFrame {
     let n = df.len();
     if levels.is_empty() || n == 0 {
@@ -4751,6 +4761,20 @@ pub fn partition(
     // left an unbound axis with no column to fit and every ring crushed against
     // the rim; writing only the second made the hole unsayable. A tally has the
     // same two duties and answers them the same way.
+    // Turned, the weight axis becomes `y`, read from the top: a place `a` along
+    // the weight lands at `at - a`, so the first branch is the top row. The other
+    // axis (the ring, or a crossed level's share) becomes `x` unchanged.
+    let (c_start, c_end, c_lower, c_upper, x_center, y_center) = match turned {
+        false => (c_start, c_end, c_lower, c_upper, x_center, y_center),
+        true => (
+            c_lower,
+            c_upper,
+            c_end.iter().map(|e| at - e).collect(),
+            c_start.iter().map(|s| at - s).collect(),
+            x_center.iter().map(|c| at - c).collect(),
+            y_center,
+        ),
+    };
     let mut out = DataFrame::new()
         .with_str(NODE_NAME, name)
         .with_float(NODE_DEPTH, ring.clone())
@@ -4784,15 +4808,20 @@ pub fn partition(
 /// dividing the two edges and the center by it turns amounts into shares. Nothing
 /// else moves: a crossed partition's other axis is already each cell's share of its
 /// own column, and a nested one's is the ring.
-pub fn partition_shares(df: &DataFrame, measure_out: &str) -> DataFrame {
-    let total = df.float_col(CELL_END)
+pub fn partition_shares(df: &DataFrame, measure_out: &str, turned: bool) -> DataFrame {
+    // The weight's axis: `x`'s edges, or `y`'s when the partition is turned.
+    let (lo, hi) = match turned {
+        false => (CELL_START, CELL_END),
+        true => (CELL_LOWER, CELL_UPPER),
+    };
+    let total = df.float_col(hi)
         .map(|c| c.iter().copied().filter(|v| v.is_finite()).fold(0.0, f64::max))
         .unwrap_or(0.0);
     if total <= 0.0 {
         return df.clone();
     }
     let mut out = df.clone();
-    for field in [CELL_START, CELL_END, measure_out] {
+    for field in [lo, hi, measure_out] {
         if let Some(c) = df.float_col(field) {
             out = out.with_float(field, c.iter().map(|v| v / total).collect());
         }
@@ -9891,7 +9920,7 @@ mod tests {
             &[&["B", "B", "A", "A", "A"], &["x", "y", "p", "q", "r"]],
             &[3.0, 1.0, 2.0, 2.0, 6.0],
         );
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
         let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
         let d = col(&out, CELL_LOWER);
         let n = out.str_col(NODE_NAME).unwrap();
@@ -9930,7 +9959,7 @@ mod tests {
             &[&["North", "North", "South", "South"], &["Alpha", "Beta", "Alpha", "Beta"]],
             &[10.0, 20.0, 30.0, 40.0],
         );
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
         let n = out.str_col(NODE_NAME).unwrap();
         let d = col(&out, CELL_LOWER);
         let alphas: Vec<usize> = (0..n.len()).filter(|&i| n[i] == "Alpha").collect();
@@ -9950,7 +9979,7 @@ mod tests {
             &[&["A", "B"], &["p", "q"], &["deep", ""]],
             &[4.0, 6.0],
         );
-        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", false);
+        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", false, false);
         let d = col(&out, CELL_LOWER);
         assert_eq!(d.iter().filter(|v| **v == 1.0).count(), 2);
         assert_eq!(d.iter().filter(|v| **v == 2.0).count(), 2);
@@ -9963,7 +9992,7 @@ mod tests {
         // nothing else measured: bind no `x` and the picture is the tree's shape
         // rather than its size.
         let df = tree(&[&["A", "A", "B"], &["p", "q", "r"]], &[99.0, 1.0, 1.0]);
-        let out = partition(&df, &names(2), None, "amount", "depth", false);
+        let out = partition(&df, &names(2), None, "amount", "depth", false, false);
         let n = out.str_col(NODE_NAME).unwrap();
         let i = n.iter().position(|s| s == "A").unwrap();
         let w = col(&out, CELL_END)[i] - col(&out, CELL_START)[i];
@@ -9976,7 +10005,7 @@ mod tests {
         // row order still decides where each branch lands and `order()` stays the
         // way to change it. Alphabetical sorting would put `Apple` first here.
         let df = tree(&[&["Zebra", "Apple"], &["z", "a"]], &[1.0, 1.0]);
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
         let n = out.str_col(NODE_NAME).unwrap();
         let s = col(&out, CELL_START);
         let z = n.iter().position(|x| x == "Zebra").unwrap();
@@ -9995,7 +10024,7 @@ mod tests {
         let mixed = tree(&[&["A", "B", "A", "B"], &["p", "r", "q", "s"]],
                          &[1.0, 3.0, 2.0, 4.0]);
         let width = |df: &DataFrame, want: &str| -> f64 {
-            let out = partition(df, &names(2), Some("amount"), "amount", "depth", false);
+            let out = partition(df, &names(2), Some("amount"), "amount", "depth", false, false);
             let n = out.str_col(NODE_NAME).unwrap();
             let i = n.iter().position(|s| s == want).unwrap();
             col(&out, CELL_END)[i] - col(&out, CELL_START)[i]
@@ -10015,7 +10044,7 @@ mod tests {
             &[&["NA", "NA", "EU", "EU"], &["Football", "Hockey", "Football", "Hockey"]],
             &[5.0, 3.0, 8.0, 2.0],
         );
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
         let n = out.str_col(NODE_NAME).unwrap();
         assert_eq!(n.iter().filter(|s| *s == "NA").count(), 1, "NA is a continent: {n:?}");
         assert_eq!(out.len(), 6, "two branches of two, plus the two branches");
@@ -10056,8 +10085,8 @@ mod tests {
         // this ever fails, `cross` has stopped being one parameter on one layout and
         // become a second layout wearing its name.
         let df = crossed_table();
-        let nested = partition(&df, &names(2), Some("amount"), "amount", "depth", false);
-        let crossed = partition(&df, &names(2), Some("amount"), "amount", "depth", true);
+        let nested = partition(&df, &names(2), Some("amount"), "amount", "depth", false, false);
+        let crossed = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false);
 
         // Level one, nested: the two rows on the inner ring. Crossed: nothing is
         // emitted for it at all (it is not a leaf), so the columns are read off the
@@ -10092,7 +10121,7 @@ mod tests {
         // 0..1 whatever they weigh, which is what makes two columns of wildly
         // different totals comparable at all — and is why the second axis cannot run
         // in the measure's units the way the first does.
-        let out = partition(&crossed_table(), &names(2), Some("amount"), "amount", "depth", true);
+        let out = partition(&crossed_table(), &names(2), Some("amount"), "amount", "depth", true, false);
         let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
         let (s, n) = (col(&out, CELL_START), out.str_col(NODE_NAME).unwrap());
 
@@ -10122,8 +10151,8 @@ mod tests {
         // width is decided by the leaves under it and naming fewer levels does not
         // move them.
         let df = crossed_table();
-        let deep = partition(&df, &names(2), Some("amount"), "amount", "depth", true);
-        let shallow = partition(&df, &names(1), Some("amount"), "amount", "depth", true);
+        let deep = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false);
+        let shallow = partition(&df, &names(1), Some("amount"), "amount", "depth", true, false);
         let (ds, de) = (col(&deep, CELL_START), col(&deep, CELL_END));
         let (ss, se) = (col(&shallow, CELL_START), col(&shallow, CELL_END));
 
@@ -10146,7 +10175,7 @@ mod tests {
         // nested reading shows the same rows as a short ring; here it is the
         // difference between a mosaic that tiles the panel and one with a hole in it.
         let df = tree(&[&["A", "B", "B"], &["", "p", "q"]], &[4.0, 3.0, 1.0]);
-        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", true);
+        let out = partition(&df, &names(2), Some("amount"), "amount", "depth", true, false);
         let n = out.str_col(NODE_NAME).unwrap();
         let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
 
@@ -10167,6 +10196,35 @@ mod tests {
         assert!((area - want).abs() < 1e-9, "the cells tile 8 by 1 less the gaps: got {area}, want {want}");
     }
 
+    /// **Turned, the layout is the same one transposed** (2026-11-19): the weight
+    /// runs down `y` from the top, so the first branch is the top row, and the other
+    /// axis becomes `x` unchanged. Every cell is today's cell, mirrored.
+    #[test]
+    fn a_turned_partition_is_the_same_layout_transposed_from_the_top() {
+        for cross in [false, true] {
+            let df = crossed_table();
+            let flat = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, false);
+            let turned = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, true);
+            assert_eq!(flat.len(), turned.len());
+            let total = 90.0;
+            let (fs, fe, fl, fu) = (col(&flat, CELL_START), col(&flat, CELL_END),
+                                    col(&flat, CELL_LOWER), col(&flat, CELL_UPPER));
+            let (ts, te, tl, tu) = (col(&turned, CELL_START), col(&turned, CELL_END),
+                                    col(&turned, CELL_LOWER), col(&turned, CELL_UPPER));
+            for i in 0..flat.len() {
+                assert!((ts[i] - fl[i]).abs() < 1e-9 && (te[i] - fu[i]).abs() < 1e-9,
+                        "x is the old y (cross {cross}, row {i})");
+                assert!((tl[i] - (total - fe[i])).abs() < 1e-9 && (tu[i] - (total - fs[i])).abs() < 1e-9,
+                        "y is the old x read from the top (cross {cross}, row {i})");
+            }
+            // The weight's center is under the weight's name either way.
+            let (fm, tm) = (col(&flat, "amount"), col(&turned, "amount"));
+            for i in 0..flat.len() {
+                assert!((tm[i] - (total - fm[i])).abs() < 1e-9);
+            }
+        }
+    }
+
     /// **Each level's gap is half the one above it** (2026-11-18), so the
     /// outline of a first-level group is the widest channel on the panel and the
     /// levels are told apart without color: `MOSAIC_GAP` of the total between the
@@ -10180,7 +10238,7 @@ mod tests {
               &["m", "n", "m", "n", "m", "n", "m", "n"]],
             &[1.0; 8],
         );
-        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", true);
+        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", true, false);
         let n = out.str_col(NODE_NAME).unwrap();
         let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
         let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
@@ -10205,7 +10263,7 @@ mod tests {
     #[test]
     fn an_empty_crossed_part_takes_no_gap() {
         let df = tree(&[&["P", "Q", "R"], &["u", "u", "u"]], &[10.0, 0.0, 10.0]);
-        let out = partition(&df, &names(1), Some("amount"), "amount", "depth", true);
+        let out = partition(&df, &names(1), Some("amount"), "amount", "depth", true, false);
         let n = out.str_col(NODE_NAME).unwrap();
         let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
         let at = |k: &str| n.iter().position(|x| x == k).unwrap();
@@ -10381,8 +10439,8 @@ mod tests {
         // height was already a share of its column and does not move.
         let df = crossed_table();
         for cross in [false, true] {
-            let nodes = partition(&df, &names(2), Some("amount"), "amount", "depth", cross);
-            let shares = partition_shares(&nodes, "amount");
+            let nodes = partition(&df, &names(2), Some("amount"), "amount", "depth", cross, false);
+            let shares = partition_shares(&nodes, "amount", false);
             for field in [CELL_START, CELL_END, "amount"] {
                 let (before, after) = (col(&nodes, field), col(&shares, field));
                 for i in 0..before.len() {

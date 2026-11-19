@@ -44,6 +44,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **An arrowhead takes the width and the opacity of the row it points at.** On a
   `path` whose width changes, the stroke stops at the base of the head, so the
   two meet instead of one covering the other.
+- **A partition weighed on `y` lies on its side.** `zone * partition(city, mode,
+  cross = TRUE) + y(people)` draws the mosaic with the cities dividing the height,
+  from the top down, named down the left; nested, the icicle's levels run from
+  left to right. Orientation is read off the bindings, as a bar's is. Weighing
+  one partition on both `x` and `y` is refused, and a partition weighed on `y` in
+  `polar()` is refused as not drawn yet, pointing to `x` for the sunburst.
 
 ### Changed
 
@@ -87,6 +93,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A partition draws `x(depth)` as it says.** The binding was dropped in silence
+  and every leaf weighed 1; it now names the depth axis, so the partition lies on
+  its side, tallied.
 - **A partition read as shares keeps its own axis when it is arranged beside
   another plot of the same column.** `zone * partition(…) * proportion` placed
   with `|` or `/` beside a plain partition shared one axis with it, running to
