@@ -72,13 +72,13 @@ layer with the same partition writes each `name` in its part ([The donut: one
 level is still a tree](../polar.qmd#the-donut-one-level-is-still-a-tree)):
 
 ```{r}
-data(commutes) + x(people, axis = FALSE) + y(depth, limits = c(0, 2)) +
+data(commutes) + x(people) + y(depth, limits = c(0, 2)) +
   zone * partition(mode) + color(mode) +
   text * partition(mode) + label(name) + style(color = "white") +
   polar() + title("The names in the ring")
 ```
 
-*"Given the commutes: x is people without an axis, y is depth from 0 to 2, zones
+*"Given the commutes: x is people, y is depth from 0 to 2, zones
 derived by partition through mode, colored by mode, and also text derived by
 partition through mode, label by name, in polar."*
 
@@ -157,16 +157,12 @@ Inside a column, each part's height is its share of that city, so each cell's
 area is the number of people in it ([The mosaic](../transforms.qmd#the-mosaic)):
 
 ```{r}
-data(commutes) + x(people) +
-  zone * partition(city, mode, cross = TRUE) + color(mode) +
-  style(border_color = "white", border_size = 2) +
-  text * partition(city, cross = TRUE) + label(name) +
-  title("Width is the city's size")
+data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
+  color(mode) + title("Width is the city's size")
 ```
 
-*"Given the commutes: x is people, zones derived by partition through city and
-mode, crossed, colored by mode, and also text derived by partition through
-city, crossed, label by name."*
+*"Given the commutes: zones derived by partition through city and mode, crossed,
+x is people, color by mode."*
 
 Ashford's column takes about two fifths of the width, and its car cell is the
 largest area on the plot. Millbrook's column is narrow, so its large bicycle
@@ -213,7 +209,7 @@ The table has no such column, so add one before you draw:
 spellings(
   r = r"(spending$whole <- "All spending"
 
-data(spending) + x(amount, axis = FALSE) +
+data(spending) + x(amount) +
   zone * partition(whole, group, item, detail) + color(group) +
   style(border_color = "white", border_size = 2) +
   text * partition(whole, group, item, detail) + label(name) +
@@ -222,7 +218,7 @@ data(spending) + x(amount, axis = FALSE) +
   title("A month of spending, split three times"))",
   python = r"(spending["whole"] = ["All spending"] * len(spending["group"])
 
-(data(spending) + x(col.amount, axis = False) +
+(data(spending) + x(col.amount) +
   zone * partition(col.whole, col.group, col.item, col.detail) + color(col.group) +
   style(border_color = "white", border_size = 2) +
   text * partition(col.whole, col.group, col.item, col.detail) + label(col.name) +
@@ -231,7 +227,7 @@ data(spending) + x(amount, axis = FALSE) +
   title("A month of spending, split three times")))",
   julia = r"(spending["whole"] = fill("All spending", length(spending["group"]))
 
-data(spending) + x(:amount, axis = false) +
+data(spending) + x(:amount) +
   zone * partition(:whole, :group, :item, :detail) + color(:group) +
   style(border_color = "white", border_size = 2) +
   text * partition(:whole, :group, :item, :detail) + label(:name) +
@@ -240,7 +236,7 @@ data(spending) + x(:amount, axis = false) +
   title("A month of spending, split three times"))",
   js = r"(spending.whole = spending.group.map(() => "All spending");
 
-plot(data(spending), x(col.amount, { axis: false }),
+plot(data(spending), x(col.amount),
   layer(zone, partition(col.whole, col.group, col.item, col.detail)),
   color(col.group), style({ border_color: "white", border_size: 2 }),
   layer(text, partition(col.whole, col.group, col.item, col.detail)),
@@ -255,7 +251,7 @@ plot(data(spending), x(col.amount, { axis: false }),
 # The plot the four tabs above describe.
 spending$whole <- "All spending"
 
-data(spending) + x(amount, axis = FALSE) +
+data(spending) + x(amount) +
   zone * partition(whole, group, item, detail) + color(group) +
   style(border_color = "white", border_size = 2) +
   text * partition(whole, group, item, detail) + label(name) +
@@ -264,7 +260,7 @@ data(spending) + x(amount, axis = FALSE) +
   title("A month of spending, split three times")
 ```
 
-*"Given the spending table: x is amount without an axis, zones derived by
+*"Given the spending table: x is amount, zones derived by
 partition through whole, group, item and detail, colored by group, and also
 text derived by partition through whole, group, item and detail, label by name,
 in polar."*
@@ -287,7 +283,7 @@ the radius empty ([The sunburst: depth is the
 radius](../polar.qmd#the-sunburst-depth-is-the-radius)):
 
 ```{r}
-data(spending) + x(amount, axis = FALSE) + y(depth, limits = c(0, 4)) +
+data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   zone * partition(group, item, detail) + color(group) +
   style(border_color = "white", border_size = 2) +
   text * partition(group, item, detail) + label(name) +
@@ -296,7 +292,7 @@ data(spending) + x(amount, axis = FALSE) + y(depth, limits = c(0, 4)) +
   title("The same month, with an empty center")
 ```
 
-*"Given the spending table: x is amount without an axis, y is depth from 0 to 4,
+*"Given the spending table: x is amount, y is depth from 0 to 4,
 zones derived by partition through group, item and detail, colored by group,
 and also text derived by partition through group, item and detail, label by
 name, in polar."*

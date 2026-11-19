@@ -1035,3 +1035,84 @@ pub(super) fn bar_x_ticks_eff(
     }
     (ticks_at(ticks), (lo - padding, hi + padding))
 }
+
+/// What a **mosaic** names on each side of its panel (spec §5, `partition`).
+///
+/// A crossed partition alternates its levels between the two directions: the
+/// first divides the width, the second the height of each column, the third the
+/// width of each cell again, the fourth its height. No number on either axis
+/// describes that, since the panel's coordinates are running totals and shares
+/// within shares, so a mosaic draws none. What a reader needs is which category
+/// each tile is, and the mosaic tools agree on where to say it (base R's
+/// `mosaicplot()`, `vcd`, `statsmodels`): each side names the cells that touch it.
+/// The first level along the bottom, one name under each column; the second down
+/// the left, against the first column's bands; the third along the top, over the
+/// cells of the top row; the fourth down the right, against the last column's.
+///
+/// Each entry is a center in data units and the name drawn there, in the order
+/// the cells lie. A level the tree does not reach on that side, an empty name and
+/// a cell of no size are left out, so a ragged hierarchy names what it has.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub(crate) struct MosaicSides {
+    pub(crate) bottom: Vec<(f64, String)>,
+    pub(crate) left: Vec<(f64, String)>,
+    pub(crate) top: Vec<(f64, String)>,
+    pub(crate) right: Vec<(f64, String)>,
+}
+
+/// The four sides of a mosaic, read off the leaves a crossed `partition` wrote:
+/// each carries every level's name and its four edges ([`crate::transform::CELL_START`]).
+pub(crate) fn mosaic_sides(df: &DataFrame, levels: &[String]) -> MosaicSides {
+    use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER};
+    let (Some(s), Some(e), Some(lo), Some(hi)) = (df.float_col(CELL_START), df.float_col(CELL_END),
+        df.float_col(CELL_LOWER), df.float_col(CELL_UPPER)) else { return MosaicSides::default() };
+    let names: Vec<&[String]> = levels.iter().filter_map(|l| df.str_col(l)).map(|v| v.as_slice()).collect();
+    if names.len() != levels.len() || s.is_empty() {
+        return MosaicSides::default();
+    }
+    let n = s.len();
+    // A cell of no size names nothing and bounds nothing: an empty combination
+    // sits at its column's edge with no width, so a panel whose first column is
+    // empty would otherwise read that column's bands, which have no size, and
+    // name nothing down its left.
+    let sized = |r: usize| e[r] > s[r] && hi[r] > lo[r];
+    let fold = |c: &[f64], f: fn(f64, f64) -> f64, start: f64| (0..n).filter(|&r| sized(r))
+        .map(|r| c[r]).filter(|v| v.is_finite()).fold(start, f);
+    let (s_min, e_max, hi_max) = (fold(s, f64::min, f64::INFINITY), fold(e, f64::max, f64::NEG_INFINITY),
+        fold(hi, f64::max, f64::NEG_INFINITY));
+    let near = |a: f64, b: f64| (a - b).abs() <= 1e-9 * (1.0 + b.abs());
+
+    // Group the rows that pass `keep` by their first `depth` names, in the order
+    // the cells lie, and name each group by its last one at the middle of its
+    // extent along the side.
+    let side = |depth: usize, keep: &dyn Fn(usize) -> bool, across: bool| -> Vec<(f64, String)> {
+        if depth > levels.len() {
+            return Vec::new();
+        }
+        let mut groups: Vec<(Vec<&str>, f64, f64)> = Vec::new();
+        for r in (0..n).filter(|&r| keep(r) && sized(r)) {
+            let key: Vec<&str> = (0..depth).map(|d| names[d][r].as_str()).collect();
+            if key.last().map_or(true, |k| k.is_empty()) {
+                continue;
+            }
+            let (a, b) = if across { (s[r], e[r]) } else { (lo[r], hi[r]) };
+            match groups.iter_mut().find(|g| g.0 == key) {
+                Some(g) => { g.1 = g.1.min(a); g.2 = g.2.max(b); }
+                None => groups.push((key, a, b)),
+            }
+        }
+        groups.sort_by(|x, y| x.1.partial_cmp(&y.1).unwrap_or(std::cmp::Ordering::Equal));
+        groups.into_iter()
+            .filter(|g| g.2 > g.1)
+            .map(|g| ((g.1 + g.2) / 2.0, g.0[depth - 1].to_string()))
+            .collect()
+    };
+    // The first column is the one whose left edge is the panel's.
+    let first: Option<&str> = (0..n).find(|&r| sized(r) && near(s[r], s_min)).map(|r| names[0][r].as_str());
+    MosaicSides {
+        bottom: side(1, &|_| true, true),
+        left: side(2, &|r| Some(names[0][r].as_str()) == first, false),
+        top: side(3, &|r| near(hi[r], hi_max), true),
+        right: side(4, &|r| near(e[r], e_max), false),
+    }
+}

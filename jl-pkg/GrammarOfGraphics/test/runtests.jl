@@ -1847,7 +1847,8 @@ end
                         zone * partition(:decade, :theme) + color(:theme))
     @test occursin("<rect", mosaic)
     @test mosaic != nested
-    @test occursin("Share of column", mosaic)
+    @test occursin(">1950s<", mosaic) && occursin(">Decade<", mosaic)
+    @test !occursin("Share of column", mosaic)
 
     # The labeling idiom, carried over from the sunburst: a shallower partition
     # of the same table lands its nodes in the same columns.
@@ -2712,27 +2713,36 @@ end
     end
 end
 
-# A partition read as proportion divides its measure axis by the total and keeps
-# its other axis's name; a spine plot's share axis runs 0 to 1 instead of -0 to 2;
-# the refusal of a proportion beside a filled pile names `stack(share = TRUE)` and a
+# A partition read as proportion names the same sides as the plain mosaic and no
+# number; a spine plot names its columns, and a faceted mosaic names them in every
+# panel; the refusal of a proportion beside a filled pile names `stack(share = TRUE)` and a
 # way out that draws; and `box * jitter` is refused toward `dodge`.
-@testset "partition * proportion in shares, the spine plot's axis, and the filled pile" begin
+@testset "partition * proportion names its sides, the spine plot's and a faceted mosaic's names, and the filled pile" begin
     labels(svg) = [m.captures[1] for m in eachmatch(r">([^<>]*)</text>", svg)]
     trips = (city = ["A", "A", "B", "B"], mode = ["car", "bus", "car", "bus"],
              people = [30.0, 10.0, 20.0, 40.0])
     lab = labels(render_svg(data(trips) + x(:people) +
                             zone * partition(:city, :mode, cross = true) * proportion + color(:mode)))
     nums = [parse(Float64, l) for l in lab if occursin(r"^-?[0-9.]+$", l)]
-    @test "Share of column" in lab
-    @test !("Proportion" in lab)
-    @test !isempty(nums) && maximum(nums) <= 1.0
+    @test "A" in lab && "B" in lab && "City" in lab
+    @test !("Share of column" in lab) && !("Proportion" in lab)
+    @test isempty(nums)
     lab = labels(render_svg(data(trips) + x(:people) +
                             text * partition(:city, :mode) * proportion + label(:name)))
     @test "A" in lab && "car" in lab
     spine = labels(render_svg(data(trips) + zone * partition(:city, cross = true) +
                               x(:people) + color(:city)))
-    @test !("-0" in spine)
-    @test "0.2" in spine && "1.0" in spine
+    @test !any(l -> occursin(r"^-?[0-9.]+$", l), spine)
+    @test Base.count(==("A"), spine) == 2
+    faceted = labels(render_svg(data(trips) + x(:people) +
+                                zone * partition(:mode, cross = true) * proportion | facet(:city)))
+    @test Base.count(==("car"), faceted) == 2 && Base.count(==("bus"), faceted) == 2
+    # Beside a plain partition of the same column, the shares keep their own axis.
+    paged = render_svg((data(trips) + zone * partition(:city, :mode, cross = true) * proportion +
+                        x(:people) + color(:mode)) |
+                       (data(trips) + zone * partition(:city, cross = true) + x(:people)))
+    widths = [parse(Float64, m.captures[1]) for m in eachmatch(r"width=\"([0-9.]+)\"[^>]*fill-opacity", paged)]
+    @test Base.count(>(20), widths) >= 6
     @refuses render_svg(data(trips) + bar * stack(share = true) * proportion + x(:city) +
                         color(:mode)) "`bar * count * stack` with its `share` set to true for shares within each pile"
     @refuses render_svg(data(trips) + box * jitter + x(:city) + y(:people)) "`dodge` sets them side by side"
@@ -2760,20 +2770,19 @@ end
     @refuses render_svg(data(strip) + bar * bounds(:v, :v) + x(:g)) "`zone` shades the region between them"
 end
 
-# A partition's axes run from 0: they are ticked over the cells, not over the
-# cells' centers, so a mosaic's share axis reads 0.0 to 1.0, and a sunburst's
-# angle labels 0 once, at the top, where its total would share the spoke.
-@testset "a partition's axes are ticked from 0 over its cells" begin
+# A partition draws no numbers: its coordinates are running totals, so a mosaic
+# names its sides instead and a sunburst prints nothing round its angle.
+@testset "a partition draws no numbers" begin
     labels(svg) = [m.captures[1] for m in eachmatch(r">([^<>]*)</text>", svg)]
     trips = (city = ["A", "A", "B", "B"], mode = ["car", "bus", "car", "bus"],
              people = [30.0, 10.0, 20.0, 40.0])
     mosaic = labels(render_svg(data(trips) + zone * partition(:city, :mode, cross = true) +
                                x(:people) + color(:mode)))
-    @test all(t -> t in mosaic, ["0", "0.0", "1.0"])
+    @test !any(l -> occursin(r"^-?[0-9.]+$", l), mosaic)
+    @test all(t -> t in mosaic, ["A", "City", "Mode"])
     sunburst = labels(render_svg(data(trips) + zone * partition(:city, :mode) + x(:people) +
                                  color(:city) + polar()))
-    @test Base.count(==("0"), sunburst) == 1
-    @test !("100" in sunburst)
+    @test !any(l -> occursin(r"^-?[0-9.]+$", l), sunburst)
 end
 
 # A summary whose every group is one row draws the rows themselves, and now says

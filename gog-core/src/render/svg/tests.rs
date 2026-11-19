@@ -3074,10 +3074,12 @@ fn the_ring_index_draws_no_ticks_and_no_name() {
         }
     }
 
-    // And the measure keeps its own, because an amount is a quantity.
-    assert!(svg.contains(">Amount<") || svg.split("<text").skip(1)
+    // And the measure draws none either (2026-11-18): round a sunburst it is a
+    // running total, a place no reader looks a value up at, so the angle loses
+    // its numbers and its name as the ring index does.
+    assert!(!svg.contains(">Amount<") && !svg.contains(">V<") && !svg.split("<text").skip(1)
                 .any(|t| t.split('>').nth(1).is_some_and(|s| s.starts_with(char::is_numeric))),
-            "the measure axis lost its guide too");
+            "the running total kept a guide");
 }
 
 /// **A spoke does not cross the hole.** An angular gridline marks an angle and
@@ -3106,7 +3108,9 @@ fn a_spoke_does_not_cross_the_hole() {
         assert!(a.min(b) > hole - 1.0,
                 "a spoke reaches {:.0} into a hole of {hole:.0}", a.min(b));
     }
-    assert!(spokes > 0, "no spoke drawn at all, so nothing was asserted");
+    // Since 2026-11-18 a partition's angle carries no ticks, so it draws no
+    // spokes at all, which keeps the hole clear by construction.
+    assert_eq!(spokes, 0, "a sunburst draws no spokes");
 }
 
 /// **Binding one thing fewer must not take the plot apart.** A partition with
@@ -3143,9 +3147,9 @@ fn a_tallied_partition_in_polar_draws_what_a_measured_one_draws() {
         .filter_map(|t| t.split('>').nth(1)?.split('<').next())
         .filter(|s| s.trim().parse::<f64>().is_ok())
         .count();
-    assert!(numbers(&tallied) > 0,
-            "a tallied sunburst keeps the axes a measured one has ({} vs {})",
-            numbers(&tallied), numbers(&measured));
+    assert_eq!(numbers(&tallied), numbers(&measured),
+            "a tallied sunburst draws the guides a measured one draws, which are none");
+    assert_eq!(numbers(&measured), 0, "a sunburst prints no running total");
 }
 
 fn render_crossed(levels: &[&str], measure: bool, proportion: bool, label: bool) -> String {
@@ -3164,19 +3168,20 @@ fn render_crossed(levels: &[&str], measure: bool, proportion: bool, label: bool)
     SvgRenderer::default().render(&s, &tree_data())
 }
 
-/// **The spine plot ticks its share axis over the cells.** Every cell of a
-/// one-level crossed partition is centered at 0.5, so the ticks chosen over the
-/// centers were −0.5, 0.5 and 1.5; one landed inside the cells, the fit to them
-/// gave up, and the bands filled the middle half of a panel labeled `-0`, `0`
-/// and `2`.
+/// **The spine plot names its columns and nothing else** (2026-11-18). Its one
+/// level divides the width, so the bottom names each column, titled with the
+/// level's column; every band fills the height, so the left side has nothing to
+/// name and draws no axis. No number is printed: the widths are running totals.
+/// (Before, the share axis was fitted over the cells' centers and the bands filled
+/// the middle half of a panel labeled `-0`, `0` and `2`.)
 #[test]
-fn a_spine_plot_ticks_its_share_axis_over_the_cells() {
+fn a_spine_plot_names_its_columns_and_draws_no_numbers() {
     let svg = render_crossed(&["g"], true, false, false);
     let labels = text_of(&svg);
-    assert!(!labels.iter().any(|l| l == "-0"), "tick `-0` in {labels:?}");
-    for tick in ["0.2", "0.4", "0.6", "0.8", "1.0"] {
-        assert!(labels.iter().any(|l| l == tick), "no tick `{tick}` in {labels:?}");
+    for name in ["a", "b", "G"] {
+        assert!(labels.iter().any(|l| l == name), "no `{name}` in {labels:?}");
     }
+    assert!(!labels.iter().any(|l| l.parse::<f64>().is_ok()), "a number in {labels:?}");
     let (_, py, _, ph) = panel_rect(&svg);
     for (_, y, _, h) in zone_rects(&svg) {
         assert!((y - py).abs() < 0.5 && (h - ph).abs() < 0.5,
@@ -3206,21 +3211,48 @@ fn every_plot_carries_an_accessible_name() {
     assert!(!svg.contains("<title>"), "no tooltip");
 }
 
-/// **A partition's axes run from 0** (spec §15, ruled 2026-09-24): they are
-/// ticked over the cells rather than over the cells' centers, so a mosaic's
-/// share axis reads 0.0 to 1.0 and its measure axis starts at 0, as every other
-/// measure axis does. A sunburst's angle labels 0 once, at the top, and not its
-/// total, which falls on the same spoke.
+/// **A mosaic names its sides, and a partition draws no numbers** (spec §5,
+/// `partition`, 2026-11-18). The first level is named along the bottom, one name
+/// under each column, and the second down the left, against the first column's
+/// bands, each side titled with its column. No tick prints a number: a mosaic's
+/// coordinates are running totals and shares within shares, and a sunburst's
+/// angle is a running total. (Ruled 2026-09-24 before this, the axes were ticked
+/// from 0 over the cells.)
 #[test]
-fn a_partition_axis_is_ticked_from_zero_over_its_cells() {
+fn a_mosaic_names_its_sides_and_a_partition_draws_no_numbers() {
     let mosaic = text_of(&render_crossed(&["g", "i"], true, false, false));
-    for tick in ["0", "0.0", "1.0"] {
-        assert!(mosaic.iter().any(|l| l == tick), "no tick `{tick}` in {mosaic:?}");
+    // Bottom: the columns a and b. Left: the first column's bands, p and q.
+    for name in ["a", "b", "p", "q", "G", "I"] {
+        assert!(mosaic.iter().any(|l| l == name), "no `{name}` in {mosaic:?}");
     }
+    assert!(!mosaic.iter().any(|l| l.parse::<f64>().is_ok() || l == "Share of column" || l == "V"),
+        "a number or a measure's name in {mosaic:?}");
     let sunburst = text_of(&render_tree(true, true, None));
-    assert_eq!(sunburst.iter().filter(|l| *l == "0").count(), 1, "{sunburst:?}");
-    assert!(!sunburst.iter().any(|l| l == "8"),
-        "the total, 8, is on 0's spoke and is not labeled: {sunburst:?}");
+    assert!(!sunburst.iter().any(|l| l.parse::<f64>().is_ok()), "{sunburst:?}");
+    let icicle = text_of(&render_tree(false, true, None));
+    assert!(!icicle.iter().any(|l| l.parse::<f64>().is_ok() || l == "V"), "{icicle:?}");
+}
+
+/// **The sides a four-level mosaic names, read off its cells** (`mosaic_sides`):
+/// the first level under the columns, the second against the first column's
+/// bands, the third over the top row's cells, the fourth against the last
+/// column's, in the order the cells lie; a cell of no size names nothing.
+#[test]
+fn a_mosaic_names_each_level_on_its_own_side() {
+    let df = DataFrame::new()
+        .with_str("a", ["L", "L", "L", "L", "R", "R", "R", "R"].into_iter().map(String::from).collect())
+        .with_str("b", ["u", "u", "v", "v", "u", "u", "v", "v"].into_iter().map(String::from).collect())
+        .with_str("c", ["m", "n", "m", "n", "m", "n", "m", "n"].into_iter().map(String::from).collect())
+        .with_float("w", vec![1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 0.0]);
+    let levels: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
+    let cells = crate::transform::partition(&df, &levels, Some("w"), "w", "", true);
+    let sides = super::axes::mosaic_sides(&cells, &levels);
+    let names = |s: &[(f64, String)]| s.iter().map(|x| x.1.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&sides.bottom), ["L", "R"]);
+    assert_eq!(names(&sides.left), ["u", "v"]);
+    // The top row is each column's `v` band: L's splits into m and n, R's is all m.
+    assert_eq!(names(&sides.top), ["m", "n", "m"]);
+    assert!(sides.right.is_empty(), "three levels name no right side");
 }
 
 /// **A partition layer that names no measure reads the first one written**
@@ -3269,19 +3301,48 @@ fn a_crossed_partition_with_nothing_bound_draws_on_its_panel() {
     assert_eq!(heights[0], heights[1], "on one row, not a diagonal");
 }
 
-/// **`partition * proportion` reads its measure axis as shares.** The widths
-/// are divided by the total, so the measure axis runs `0 .. 1`, and the other
-/// axis keeps its own name: a partition's `proportion` rescales the widths and
-/// not the column shares, so it does not rename them `Proportion`.
+/// **A faceted mosaic names its sides in every panel** (2026-11-18). Its names
+/// are read off each panel's own cells, and the panels' cells differ: here the
+/// second panel has no `a` column, so a set shared along the outer edge would
+/// name a column that panel does not draw. And a mosaic draws no gridlines,
+/// faceted or not, since its gaps are the lines a reader follows.
 #[test]
-fn a_partition_read_as_proportion_ticks_its_measure_axis_in_shares() {
+fn a_faceted_mosaic_names_its_sides_in_every_panel() {
+    let data = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_str("f", ["one", "one", "one", "one", "two", "two"].into_iter().map(String::from).collect())
+            .with_str("g", ["a", "a", "b", "b", "b", "b"].into_iter().map(String::from).collect())
+            .with_str("i", ["p", "q", "p", "q", "p", "q"].into_iter().map(String::from).collect())
+            .with_float("v", vec![3.0, 1.0, 2.0, 2.0, 1.0, 3.0]),
+    )]);
+    let spec = PlotSpec::new().data("t").x("v")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["g", "i"]).transform(Transform::Proportion))
+        .facet_col("f");
+    let svg = SvgRenderer::default().render(&spec, &data);
+    let labels = text_of(&svg);
+    let count = |s: &str| labels.iter().filter(|l| *l == s).count();
+    assert_eq!(count("a"), 1, "only the first panel has an `a` column: {labels:?}");
+    assert_eq!(count("b"), 2, "both panels name their `b` column: {labels:?}");
+    assert_eq!((count("p"), count("q")), (2, 2), "each panel names its own bands: {labels:?}");
+    assert_eq!((count("G"), count("I")), (1, 1), "the titles stand once: {labels:?}");
+    assert!(!labels.iter().any(|l| l.parse::<f64>().is_ok()), "a number in {labels:?}");
+    assert!(!svg.contains(r##"<g stroke="#d2d2da" stroke-width="1">"##), "a mosaic draws no gridlines");
+}
+
+/// **`partition * proportion` names the same sides.** The widths are divided by
+/// the total, which moves no cell and no name, so the mosaic's sides read as the
+/// plain one's do: no numbers, and neither `Share of column` nor `Proportion`.
+/// What `proportion` adds is the share itself, for a `text` layer to print.
+#[test]
+fn a_partition_read_as_proportion_names_the_same_sides() {
     let svg = render_crossed(&["g", "i"], true, true, true);
     let labels = text_of(&svg);
-    let numbers: Vec<f64> = labels.iter().filter_map(|l| l.parse().ok()).collect();
-    assert!(!numbers.is_empty() && numbers.iter().all(|v| *v <= 1.0),
-        "every tick is a share: {labels:?}");
-    assert!(labels.iter().any(|l| l == "Share of column")
-        && !labels.iter().any(|l| l == "Proportion"), "{labels:?}");
+    assert!(!labels.iter().any(|l| l.parse::<f64>().is_ok()), "a number in {labels:?}");
+    assert!(!labels.iter().any(|l| l == "Share of column" || l == "Proportion"), "{labels:?}");
+    for name in ["a", "b", "p", "q"] {
+        assert!(labels.iter().any(|l| l == name), "no `{name}` in {labels:?}");
+    }
     let (px, _, pw, _) = panel_rect(&svg);
     let cells = zone_rects(&svg);
     let right = cells.iter().map(|(x, _, w, _)| x + w).fold(0.0, f64::max);

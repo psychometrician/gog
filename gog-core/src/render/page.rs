@@ -1775,6 +1775,54 @@ mod tests {
         assert_eq!(groups(&measured, &Channel::X), vec![vec![0, 1, 2, 3]]);
     }
 
+    /// **A partition's shares keep an axis of their own too** (2026-11-18).
+    /// `zone * partition(…) * proportion` divides the measure axis, which is
+    /// always `x`, so it runs `0 .. 1` under the name of a column of counts.
+    /// Beside a plain partition of the same column, the page fitted both to the
+    /// total and every cell of the shares fell into the first pixel: the mosaic
+    /// drew an empty panel. Pinned on the marks, as the share test above is.
+    #[test]
+    fn a_partitions_shares_beside_its_amounts_keep_an_axis_of_their_own() {
+        let t = DataFrame::new()
+            .with_str("city", ["A", "A", "B", "B"].iter().map(|s| s.to_string()).collect())
+            .with_str("mode", ["car", "bus", "car", "bus"].iter().map(|s| s.to_string()).collect())
+            .with_float("people", vec![30.0, 10.0, 20.0, 40.0]);
+        let data = HashMap::from([("t".to_string(), t)]);
+        let mosaic = |shares: bool, levels: &[&str]| {
+            let layer = Layer::new(Mark::Zone).partition_crossed(levels);
+            let layer = if shares { layer.transform(Transform::Proportion) } else { layer };
+            PlotSpec::new().data("t").x("people").layer(layer.encode(Channel::Color, "city"))
+        };
+        let page = PageSpec {
+            arrange: Arrange::Beside,
+            cells: vec![mosaic(true, &["city", "mode"]).into(), mosaic(false, &["city"]).into()],
+            theme: ThemeSpec::default(),
+        };
+        let (svg, _) = render(&page, &data, 900.0, 400.0);
+        let cells: Vec<&str> = svg.split("<svg x=").skip(1).collect();
+        assert_eq!(cells.len(), 2);
+        let grab = |r: &str, k: &str| -> Option<f64> {
+            let at = r.find(k)? + k.len();
+            r[at..].split('"').next()?.parse().ok()
+        };
+        for (i, cell) in cells.iter().enumerate() {
+            let rects: Vec<&str> = cell.split("<rect ").skip(1)
+                .map(|r| r.split('>').next().unwrap_or("")).collect();
+            let panel = rects.iter().find(|r| r.contains(r##"fill="#f5f5f8""##)).expect("a panel");
+            let (px, pw) = (grab(panel, "x=\"").unwrap(), grab(panel, "width=\"").unwrap());
+            let tiles: Vec<(f64, f64)> = rects.iter()
+                .filter(|r| r.contains("fill-opacity=") && !r.contains("rx="))
+                .filter_map(|r| Some((grab(r, "x=\"")?, grab(r, "width=\"")?)))
+                .collect();
+            assert!(!tiles.is_empty(), "plot {i} draws its cells");
+            let left = tiles.iter().map(|c| c.0).fold(f64::INFINITY, f64::min);
+            let right = tiles.iter().map(|c| c.0 + c.1).fold(0.0, f64::max);
+            assert!((left - px).abs() < 1.0 && (right - (px + pw)).abs() < 1.0,
+                    "plot {i}'s cells span its panel ({px:.1}..{:.1}), got {left:.1}..{right:.1}",
+                    px + pw);
+        }
+    }
+
     /// Two plots side by side on the same column: the same variable, so one
     /// scale — but two places, so neither gives up its axis. The intersection
     /// of their extents is empty and the rule notices rather than fitting both

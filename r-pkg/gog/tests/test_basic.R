@@ -4451,11 +4451,11 @@ if (!grepl("<rect", mosaic, fixed = TRUE))
   stop("FAIL: a crossed partition draws its cells")
 if (identical(mosaic, nested))
   stop("FAIL: `cross = TRUE` must change the picture")
-# The columns are the *marginal* totals — 20 and 70 of 90 — so the first is
-# narrower than the second. Read off the axis rather than the rectangles, which
-# is the one number a reader of a mosaic is entitled to.
-if (!grepl("Share of column", mosaic, fixed = TRUE))
-  stop("FAIL: a crossed partition's second axis names what it carries")
+# A mosaic names its sides rather than numbering them: the decades along the
+# bottom, titled with the column's name, and no running total anywhere.
+if (!grepl(">1950s<", mosaic, fixed = TRUE) || !grepl(">Decade<", mosaic, fixed = TRUE) ||
+    grepl("Share of column", mosaic, fixed = TRUE))
+  stop("FAIL: a crossed partition names its sides, and draws no numbers")
 cat("PASS: `partition(cross = TRUE)` is the mosaic
 ")
 
@@ -5677,8 +5677,9 @@ local({
       "names beside the panel, dashed edges, node labels\n")
 })
 
-# A partition read as proportion divides its measure axis by the total and keeps
-# its other axis's name; a spine plot's share axis runs 0 to 1 instead of -0 to 2;
+# A partition read as proportion names the same sides as the plain mosaic and no
+# number; a spine plot names its columns, and a faceted mosaic names them in every
+# panel;
 # the refusal of a proportion beside a filled pile names `stack(share = TRUE)` and
 # a way out that draws; and `box * jitter` reaches gog's operator, where R's own
 # arithmetic used to answer "non-numeric argument to binary operator".
@@ -5688,8 +5689,9 @@ local({
   lab <- tick_labels(render_svg(data(trips) + x(people) +
     zone * partition(city, mode, cross = TRUE) * proportion + color(mode)))
   nums <- suppressWarnings(as.numeric(lab))
-  if (!("Share of column" %in% lab) || "Proportion" %in% lab || any(nums[!is.na(nums)] > 1))
-    stop("FAIL: partition * proportion should tick its measure axis in shares, got ",
+  if (!all(c("A", "B", "City") %in% lab) || "Share of column" %in% lab ||
+      "Proportion" %in% lab || any(!is.na(nums)))
+    stop("FAIL: partition * proportion should name its sides and draw no number, got ",
          paste(lab, collapse = " "))
   lab <- tick_labels(render_svg(data(trips) + x(people) +
     text * partition(city, mode) * proportion + label(name)))
@@ -5697,8 +5699,23 @@ local({
     stop("FAIL: text * partition * proportion should name the nodes")
   spine <- tick_labels(render_svg(data(trips) + zone * partition(city, cross = TRUE) +
                                     x(people) + color(city)))
-  if ("-0" %in% spine || !all(c("0.2", "1.0") %in% spine))
-    stop("FAIL: a spine plot's share axis should run 0 to 1, got ", paste(spine, collapse = " "))
+  if (any(!is.na(suppressWarnings(as.numeric(spine)))) || sum(spine == "A") != 2)
+    stop("FAIL: a spine plot names its columns (and its legend) with no number, got ",
+         paste(spine, collapse = " "))
+  faceted <- tick_labels(render_svg(data(trips) + x(people) +
+    zone * partition(mode, cross = TRUE) * proportion | facet(city)))
+  if (sum(faceted == "car") != 2 || sum(faceted == "bus") != 2)
+    stop("FAIL: a faceted mosaic names its columns in every panel, got ",
+         paste(faceted, collapse = " "))
+  # Beside a plain partition of the same column, the shares keep their own axis:
+  # the page fitted both to the total, and the mosaic drew an empty panel.
+  paged <- render_svg((data(trips) + zone * partition(city, mode, cross = TRUE) * proportion +
+                         x(people) + color(mode)) |
+                      (data(trips) + zone * partition(city, cross = TRUE) + x(people)))
+  w <- as.numeric(regmatches(paged, gregexpr('(?<=width=")[0-9.]+(?="[^>]*fill-opacity)', paged, perl = TRUE))[[1]])
+  if (sum(w > 20) < 6)
+    stop("FAIL: a partition's shares beside its amounts draw their cells, widths ",
+         paste(round(w), collapse = " "))
   refuses("proportion beside a filled pile",
           render_svg(data(trips) + bar * stack(share = TRUE) * proportion + x(city) + color(mode)),
           "`bar * count * stack` with its `share` set to true for shares within each pile")
@@ -5706,7 +5723,7 @@ local({
           "`dodge` sets them side by side")
   refuses("stack on a box", render_svg(data(trips) + box * stack + x(city) + y(people)),
           "that is `dodge`, not `stack`")
-  cat("PASS: partition * proportion in shares, the spine plot's axis, the filled-pile",
+  cat("PASS: partition * proportion names its sides, the spine plot's and a faceted mosaic's names, the filled-pile",
       "refusal, and box * jitter refused by gog\n")
 })
 
@@ -5732,21 +5749,20 @@ local({
       "the bounds refusal\n")
 })
 
-# A partition's axes run from 0: they are ticked over the cells, not over the
-# cells' centers, so a mosaic's share axis reads 0.0 to 1.0, and a sunburst's
-# angle labels 0 once, at the top, where its total would share the spoke.
+# A partition draws no numbers: its coordinates are running totals, so a mosaic
+# names its sides instead and a sunburst prints nothing round its angle.
 local({
   trips <- data.frame(city = rep(c("A", "B"), each = 2), mode = rep(c("car", "bus"), 2),
                       people = c(30, 10, 20, 40))
   lab <- tick_labels(render_svg(data(trips) + zone * partition(city, mode, cross = TRUE) +
                                   x(people) + color(mode)))
-  if (!all(c("0", "0.0", "1.0") %in% lab))
-    stop("FAIL: a mosaic's axes should run from 0, got ", paste(lab, collapse = " "))
+  if (any(!is.na(suppressWarnings(as.numeric(lab)))) || !all(c("A", "City", "Mode") %in% lab))
+    stop("FAIL: a mosaic names its sides and draws no number, got ", paste(lab, collapse = " "))
   lab <- tick_labels(render_svg(data(trips) + zone * partition(city, mode) + x(people) +
                                   color(city) + polar()))
-  if (sum(lab == "0") != 1 || "100" %in% lab)
-    stop("FAIL: a sunburst should label 0 once and not its total, got ", paste(lab, collapse = " "))
-  cat("PASS: a partition's axes are ticked from 0 over its cells\n")
+  if (any(!is.na(suppressWarnings(as.numeric(lab)))))
+    stop("FAIL: a sunburst prints no running total, got ", paste(lab, collapse = " "))
+  cat("PASS: a partition draws no numbers\n")
 })
 
 # A summary whose every group is one row draws the rows themselves, and now says

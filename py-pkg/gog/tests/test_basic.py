@@ -1998,7 +1998,8 @@ nested = render_svg(data(counts, name="counts") + x(col.n)
                     + zone * partition(col.decade, col.theme) + color(col.theme))
 assert "<rect" in mosaic, "a crossed partition draws its cells"
 assert mosaic != nested, "`cross=True` must change the picture"
-assert "Share of column" in mosaic, "the second axis names what it carries"
+assert ">1950s<" in mosaic and ">Decade<" in mosaic and "Share of column" not in mosaic, \
+    "a crossed partition names its sides, and draws no numbers"
 ok("`partition(cross=True)` is the mosaic")
 
 labeled = render_svg(data(counts, name="counts") + x(col.n)
@@ -3169,8 +3170,9 @@ ok("counts on every axis, calendar z, shared ticks, one key, transparent, names 
 
 
 # --- a partition read as proportion, the spine plot's axis, the filled pile ------
-# A partition read as proportion divides its measure axis by the total and keeps
-# its other axis's name; a spine plot's share axis runs 0 to 1 instead of -0 to 2;
+# A partition read as proportion names the same sides as the plain mosaic and no
+# number; a spine plot names its columns, and a faceted mosaic names them in every
+# panel;
 # the refusal of a proportion beside a filled pile names `stack(share = TRUE)` and a
 # way out that draws; and `box * jitter` is refused toward `dodge`.
 _trips = {"city": ["A", "A", "B", "B"], "mode": ["car", "bus", "car", "bus"],
@@ -3179,15 +3181,29 @@ _lab = _labels(render_svg(data(_trips, name="trips") + x(col.people)
                           + zone * partition(col.city, col.mode, cross=True) * proportion
                           + color(col.mode)))
 _nums = [float(l) for l in _lab if re.fullmatch(r"-?[0-9.]+", l)]
-assert "Share of column" in _lab and "Proportion" not in _lab and _nums \
-    and builtins.max(_nums) <= 1.0, f"partition * proportion should tick in shares: {_lab}"
+assert {"A", "B", "City"} <= set(_lab) and "Share of column" not in _lab \
+    and "Proportion" not in _lab and not _nums, f"partition * proportion names its sides: {_lab}"
 _lab = _labels(render_svg(data(_trips, name="trips") + x(col.people)
                           + text * partition(col.city, col.mode) * proportion + label(col.name)))
 assert {"A", "car"} <= set(_lab), f"text * partition * proportion should name the nodes: {_lab}"
 _spine = _labels(render_svg(data(_trips, name="trips") + zone * partition(col.city, cross=True)
                             + x(col.people) + color(col.city)))
-assert "-0" not in _spine and {"0.2", "1.0"} <= set(_spine), \
-    f"a spine plot's share axis should run 0 to 1: {_spine}"
+assert not [l for l in _spine if re.fullmatch(r"-?[0-9.]+", l)] and _spine.count("A") == 2, \
+    f"a spine plot names its columns (and its legend) with no number: {_spine}"
+_faceted = _labels(render_svg(data(_trips, name="trips") + x(col.people)
+                              + zone * partition(col.mode, cross=True) * proportion
+                              | facet(col.city)))
+assert _faceted.count("car") == 2 and _faceted.count("bus") == 2, \
+    f"a faceted mosaic names its columns in every panel: {_faceted}"
+# Beside a plain partition of the same column, the shares keep their own axis.
+_paged = render_svg((data(_trips, name="trips")
+                     + zone * partition(col.city, col.mode, cross=True) * proportion
+                     + x(col.people) + color(col.mode))
+                    | (data(_trips, name="trips") + zone * partition(col.city, cross=True)
+                       + x(col.people)))
+_w = [float(v) for v in re.findall(r'width="([0-9.]+)"[^>]*fill-opacity', _paged)]
+assert builtins.sum(1 for v in _w if v > 20) >= 6, \
+    f"a partition's shares beside its amounts draw their cells: {_w}"
 for _what, _thunk, _fragment in [
     ("proportion beside a filled pile",
      lambda: render_svg(data(_trips, name="trips") + bar * stack(share=True) * proportion
@@ -3222,17 +3238,17 @@ assert "`zone` shades the region between them" in _refusal(
 ok("a written name on an axis with no numbers, jitter(0)'s note, and zone in the bounds refusal")
 
 
-# --- a partition's axes run from 0 ------------------------------------------------
-# They are ticked over the cells, not over the cells' centers, so a mosaic's share
-# axis reads 0.0 to 1.0, and a sunburst's angle labels 0 once, at the top, where its
-# total would share the spoke.
+# --- a partition draws no numbers ---------------------------------------------------
+# Its coordinates are running totals, so a mosaic names its sides instead and a
+# sunburst prints nothing round its angle.
 _lab = _labels(render_svg(data(_trips, name="trips") + zone * partition(col.city, col.mode, cross=True)
                           + x(col.people) + color(col.mode)))
-assert {"0", "0.0", "1.0"} <= set(_lab), f"a mosaic's axes should run from 0: {_lab}"
+assert not [l for l in _lab if re.fullmatch(r"-?[0-9.]+", l)] and {"A", "City", "Mode"} <= set(_lab), \
+    f"a mosaic names its sides and draws no number: {_lab}"
 _lab = _labels(render_svg(data(_trips, name="trips") + zone * partition(col.city, col.mode)
                           + x(col.people) + color(col.city) + polar()))
-assert _lab.count("0") == 1 and "100" not in _lab, f"a sunburst labels 0 once: {_lab}"
-ok("a partition's axes are ticked from 0 over its cells")
+assert not [l for l in _lab if re.fullmatch(r"-?[0-9.]+", l)], f"a sunburst prints no running total: {_lab}"
+ok("a partition draws no numbers")
 
 
 # --- a summary of one-row groups says so ------------------------------------------

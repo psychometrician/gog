@@ -730,6 +730,16 @@ that weights each branch: a branch's share of the circle is its share of the
 total amount. Apart from `polar()`, nothing in the sentence is about circles,
 and nothing in it names a sunburst.
 
+The sunburst draws no ticks, no gridlines and no axis names, and its sentence
+does not have to turn them off. The radial axis holds the depth the transform
+computed, and the rings show that depth without numbers. The angle holds a
+running total: a place on the circle is the amount of everything before it,
+which a reader has no reason to read. The engine decides this from what each
+axis holds. It has no word for a sunburst, just as it has no word for a pie
+([The pie](#the-pie-where-you-put-the-category)): in both, what is drawn follows
+from what the sentence binds. A name you write with `x_label()` or `y_label()`
+is still drawn.
+
 Bind nothing to `x` and every leaf weighs 1, the same weight `count` gives every
 row. The rings are then split by how many leaves each branch has rather than by
 what they cost:
@@ -821,7 +831,7 @@ writes](transforms.qmd#the-column-each-transform-writes)):
 data(spending) + x(amount) + y(depth, limits = c(0, 2)) +
   zone * partition(group) + color(group) +
   text * partition(group) + label(name) + style(color = "white") +
-  polar() + x_label("")
+  polar()
 ```
 
 *"Given the spending table: x is amount, y is depth from 0 to 2, zones derived
@@ -875,7 +885,7 @@ that center and labels the node:
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   zone * partition(group, item, detail) + color(group) +
   text * partition(group, item) + label(name) + style(color = "white") +
-  polar() + x_label("")
+  polar()
 ```
 
 *"Given the spending table: x is amount, y is depth from 0 to 4, zones derived
@@ -898,19 +908,6 @@ name is drawn, and none crosses the edge of its sector. `style(angle = 0)` keeps
 every name upright and at full size, and any other angle turns every name by
 that angle.
 
-The sunburst's sentence carries an `x_label("")` and no `y_label("")` beside it, because
-only one of the two axes has a label to remove. The radial axis carries the
-depth the transform computed. Nobody needs a scale to tell the first ring from
-the second, so that axis draws no ticks, no gridlines and no name of its own,
-and nothing in the sentence has to ask for that. The engine reads what the axis
-carries. It never knows that the plot is a sunburst, in the same way that it
-never knows a pie is a pie: in both, what is drawn follows from what the
-sentence binds. The amount around the circle keeps its ticks and its name,
-because it is a quantity in the data's own units. `x_label("")` removes the name
-and leaves the ticks. To leave out both, drop `x_label("")` and write
-`x(amount, axis = FALSE)`, as [Scales](scales.qmd#axis-leaving-an-axis-out)
-explains. gog refuses the two together, because the name is part of the axis.
-
 `label(depth)` prints each node's ring number in place of its name: 1 on the
 groups, 2 on the items and 3 on the details.
 
@@ -918,7 +915,7 @@ groups, 2 on the items and 3 on the details.
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   zone * partition(group, item, detail) + color(group) +
   text * partition(group, item, detail) + label(depth) + style(color = "white") +
-  polar() + x_label("")
+  polar()
 ```
 
 *"Given the spending table: x is amount, y is depth from 0 to 4, zones derived

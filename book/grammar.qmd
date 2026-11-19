@@ -302,7 +302,7 @@ And four transforms compute an entire picture:
 
 | Transform | What it computes |
 |---|---|
-| `partition` | Divides a whole among nested parts: the treemap and the mosaic |
+| `partition` | Divides a whole among nested parts: the icicle, the sunburst and the mosaic |
 | `flow` | Carries a magnitude through its stages: the flow diagram |
 | `layout` | Places a network's nodes from an edge table: the network diagram |
 | `cluster` | Joins the closest categories of an axis one pair at a time: the cluster tree. It also puts a tile plot's slots in a useful order |

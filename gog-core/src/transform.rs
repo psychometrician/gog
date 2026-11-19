@@ -4483,6 +4483,10 @@ pub fn paths(df: &DataFrame, levels: &[String]) -> Paths {
     Paths { depth, path, interior, gap }
 }
 
+/// The gap a crossed partition leaves between the first level's parts, as a share
+/// of the panel's width; each deeper level leaves half the one above it.
+pub const MOSAIC_GAP: f64 = 0.02;
+
 /// Apportion a whole among nested parts: one row per **node** of the hierarchy,
 /// carrying that node's arc and its ring.
 ///
@@ -4615,6 +4619,48 @@ pub fn partition(
     let mut parent = vec![(0.0, at, 0.0, 1.0, 0.0, at); rows.len()];
 
     for d in 1..=levels.len() {
+        // **Each split leaves a gap between its parts, narrower at each level**
+        // (crossed only; the author, 2026-11-18: "how we can reliably differentiate
+        // 1st and 2nd group? without color"). The mosaic tools all do it, base R's
+        // `mosaicplot()`, `vcd` and `statsmodels`, whose gap "will be updated with a
+        // decreasing gap": the outline of a first-level group is then the widest
+        // channel on the page, and color is free for the last level. A node needs
+        // its place among its siblings for that, so the level's nodes are counted
+        // first, per parent.
+        let mut sib: HashMap<usize, (usize, usize)> = HashMap::new();
+        if cross {
+            let mut runs: Vec<(usize, Vec<String>, bool)> = Vec::new();
+            let mut k = 0;
+            while k < rows.len() {
+                if depth[rows[k]] < d {
+                    k += 1;
+                    continue;
+                }
+                let key = &path[rows[k]][..d];
+                let mut m = k;
+                while m + 1 < rows.len() && depth[rows[m + 1]] >= d && path[rows[m + 1]][..d] == *key {
+                    m += 1;
+                }
+                runs.push((k, path[rows[k]][..d - 1].to_vec(), hi[m] > lo[k]));
+                k = m + 1;
+            }
+            // Only a part with some weight is separated from its neighbors: an
+            // empty combination draws nothing, and a gap kept for it would read as
+            // a part that is not there.
+            let mut count: HashMap<Vec<String>, usize> = HashMap::new();
+            for (_, parent_key, weighed) in &runs {
+                *count.entry(parent_key.clone()).or_insert(0) += usize::from(*weighed);
+            }
+            let mut seen: HashMap<Vec<String>, usize> = HashMap::new();
+            for (start, parent_key, weighed) in runs {
+                let o = seen.entry(parent_key.clone()).or_insert(0);
+                // An empty part sits after the last weighed part before it, at
+                // that part's own gap, so it lies on the edge and moves nothing.
+                let ord = if weighed { *o } else { o.saturating_sub(1) };
+                sib.insert(start, (ord, count[&parent_key].max(1)));
+                *o += usize::from(weighed);
+            }
+        }
         let mut i = 0;
         while i < rows.len() {
             if depth[rows[i]] < d {
@@ -4647,9 +4693,26 @@ pub fn partition(
                     true => ((a0 - ps0) / span, (a1 - ps0) / span),
                     false => (0.0, 1.0),
                 };
-                let r = match d % 2 == 1 {
-                    true => (px0 + f0 * (px1 - px0), px0 + f1 * (px1 - px0), py0, py1),
-                    false => (px0, px1, py0 + f0 * (py1 - py0), py0 + f1 * (py1 - py0)),
+                // The parts share the parent's length less the gaps between them,
+                // each in proportion as before, so a tile's area still reads its
+                // share. The gap is `MOSAIC_GAP` of the panel at the first level and
+                // half the one above at each level after (width in the measure's
+                // units, height in shares), held to half the parent's length so a
+                // crowded split keeps its tiles.
+                let across = d % 2 == 1;
+                let (ord, cnt) = sib.get(&i).copied().unwrap_or((0, 1));
+                let len = if across { px1 - px0 } else { py1 - py0 };
+                let unit = if across { at } else { 1.0 };
+                let gaps = cnt.saturating_sub(1) as f64;
+                let g = match gaps > 0.0 {
+                    true => (MOSAIC_GAP / 2f64.powi(d as i32 - 1) * unit).min(len * 0.5 / gaps),
+                    false => 0.0,
+                };
+                let room = len - g * gaps;
+                let shift = g * ord as f64;
+                let r = match across {
+                    true => (px0 + f0 * room + shift, px0 + f1 * room + shift, py0, py1),
+                    false => (px0, px1, py0 + f0 * room + shift, py0 + f1 * room + shift),
                 };
                 for p in parent[i..=j].iter_mut() {
                     *p = (r.0, r.1, r.2, r.3, a0, a1);
@@ -10006,12 +10069,21 @@ mod tests {
             .map(|i| (ns[i], ne[i])).collect();
         assert_eq!(top, vec![(0.0, 20.0), (20.0, 90.0)], "marginal totals, nested");
 
+        // Crossed, the same totals share the width less one gap between the two
+        // columns (`MOSAIC_GAP` of it), so each column is its total's share of
+        // what is left, and the second starts a gap after the first ends.
         let cs = col(&crossed, CELL_START);
         let ce = col(&crossed, CELL_END);
         let mut cols: Vec<(f64, f64)> = (0..crossed.len()).map(|i| (cs[i], ce[i])).collect();
         cols.dedup();
-        assert_eq!(cols, vec![(0.0, 20.0), (20.0, 90.0)],
-            "and the identical marginal totals, crossed");
+        let gap = MOSAIC_GAP * 90.0;
+        let room = 90.0 - gap;
+        let want = [(0.0, 20.0 / 90.0 * room), (20.0 / 90.0 * room + gap, 90.0)];
+        assert_eq!(cols.len(), 2, "{cols:?}");
+        for (got, want) in cols.iter().zip(want) {
+            assert!((got.0 - want.0).abs() < 1e-9 && (got.1 - want.1).abs() < 1e-9,
+                "the marginal totals, less the gap: got {cols:?}, want {want:?}");
+        }
     }
 
     #[test]
@@ -10024,13 +10096,16 @@ mod tests {
         let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
         let (s, n) = (col(&out, CELL_START), out.str_col(NODE_NAME).unwrap());
 
+        // Each column's height less the second level's gap, half the first's.
+        let gap = MOSAIC_GAP / 2.0;
+        let room = 1.0 - gap;
         assert_eq!(out.len(), 4, "four leaves, and only the leaves");
         for (i, name) in n.iter().enumerate() {
             let (want_lo, want_hi) = match (s[i] == 0.0, name.as_str()) {
-                (true, "u")  => (0.0, 0.5),          // 10 of P's 20
-                (true, "v")  => (0.5, 1.0),
-                (false, "u") => (0.0, 30.0 / 70.0),  // 30 of Q's 70
-                (false, "v") => (30.0 / 70.0, 1.0),
+                (true, "u")  => (0.0, 0.5 * room),          // 10 of P's 20
+                (true, "v")  => (0.5 * room + gap, 1.0),
+                (false, "u") => (0.0, 30.0 / 70.0 * room),  // 30 of Q's 70
+                (false, "v") => (30.0 / 70.0 * room + gap, 1.0),
                 _ => unreachable!("unexpected node {name}"),
             };
             assert!((lo[i] - want_lo).abs() < 1e-9 && (hi[i] - want_hi).abs() < 1e-9,
@@ -10079,13 +10154,66 @@ mod tests {
         let a = n.iter().position(|s| s == "A").unwrap();
         assert_eq!((lo[a], hi[a]), (0.0, 1.0), "`A` stops at level one and fills its column");
 
-        // And the whole panel is tiled: every column's cells cover 0..1 exactly.
+        // And the whole panel is tiled but for the gaps: `A` and `B` share the
+        // width less one first-level gap, and `B`'s height loses one second-level
+        // gap between `p` and `q`. No hole where a missing cell would be.
         let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
         let mut area = 0.0;
         for i in 0..n.len() {
             area += (e[i] - s[i]) * (hi[i] - lo[i]);
         }
-        assert!((area - 8.0).abs() < 1e-9, "the cells tile 8 wide by 1 high, got {area}");
+        let half = (8.0 - MOSAIC_GAP * 8.0) / 2.0;
+        let want = half + half * (1.0 - MOSAIC_GAP / 2.0);
+        assert!((area - want).abs() < 1e-9, "the cells tile 8 by 1 less the gaps: got {area}, want {want}");
+    }
+
+    /// **Each level's gap is half the one above it** (2026-11-18), so the
+    /// outline of a first-level group is the widest channel on the panel and the
+    /// levels are told apart without color: `MOSAIC_GAP` of the total between the
+    /// columns, half of it (of the height) between the bands, a quarter between
+    /// the third level's parts.
+    #[test]
+    fn a_crossed_partition_leaves_a_narrower_gap_at_each_level() {
+        let df = tree(
+            &[&["P", "P", "P", "P", "Q", "Q", "Q", "Q"],
+              &["u", "u", "v", "v", "u", "u", "v", "v"],
+              &["m", "n", "m", "n", "m", "n", "m", "n"]],
+            &[1.0; 8],
+        );
+        let out = partition(&df, &names(3), Some("amount"), "amount", "depth", true);
+        let n = out.str_col(NODE_NAME).unwrap();
+        let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
+        let (lo, hi) = (col(&out, CELL_LOWER), col(&out, CELL_UPPER));
+        let lvl = |k: usize| out.str_col(&format!("l{k}")).unwrap().clone();
+        let (l0, l1) = (lvl(0), lvl(1));
+        let find = |a: &str, b: &str, c: &str| (0..out.len())
+            .find(|&i| l0[i] == a && l1[i] == b && n[i] == c).unwrap();
+        // Level one, across: P's right edge to Q's left edge.
+        let gap1 = s[find("Q", "u", "m")] - e[find("P", "u", "n")];
+        // Level two, down: P's `u` band to its `v` band.
+        let gap2 = lo[find("P", "v", "m")] - hi[find("P", "u", "m")];
+        // Level three, across again: `m` to `n` within P's `u` band.
+        let gap3 = s[find("P", "u", "n")] - e[find("P", "u", "m")];
+        assert!((gap1 - MOSAIC_GAP * 8.0).abs() < 1e-9, "first level: {gap1}");
+        assert!((gap2 - MOSAIC_GAP / 2.0).abs() < 1e-9, "second level: {gap2}");
+        assert!((gap3 - MOSAIC_GAP / 4.0 * 8.0).abs() < 1e-9, "third level: {gap3}");
+    }
+
+    /// **An empty part takes no gap.** A combination with no weight draws nothing,
+    /// and a gap kept for it would read as a part that is not there: the Titanic's
+    /// children had no crew, and their panel ended in a channel of white.
+    #[test]
+    fn an_empty_crossed_part_takes_no_gap() {
+        let df = tree(&[&["P", "Q", "R"], &["u", "u", "u"]], &[10.0, 0.0, 10.0]);
+        let out = partition(&df, &names(1), Some("amount"), "amount", "depth", true);
+        let n = out.str_col(NODE_NAME).unwrap();
+        let (s, e) = (col(&out, CELL_START), col(&out, CELL_END));
+        let at = |k: &str| n.iter().position(|x| x == k).unwrap();
+        let gap = MOSAIC_GAP * 20.0;
+        assert!((s[at("R")] - e[at("P")] - gap).abs() < 1e-9,
+            "one gap between P and R, not two: {} to {}", e[at("P")], s[at("R")]);
+        assert!((e[at("Q")] - s[at("Q")]).abs() < 1e-12, "Q has no width");
+        assert!((e[at("R")] - 20.0).abs() < 1e-9, "and R still ends at the total");
     }
 
     /// `smooth_band` is `smooth`'s line with a band around it: two rows at each of

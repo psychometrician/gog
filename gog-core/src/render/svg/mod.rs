@@ -2600,7 +2600,34 @@ impl SvgRenderer {
         // is refused without a facet precisely so that this stays true: a scale
         // refitted per frame moves the axis under the data (§16), and freeing a
         // panel's scale must not smuggle that in through the side door.
-        let per_panel: Vec<PanelAxes> = if !any_free {
+        //
+        // **A faceted mosaic names its sides in every panel** (2026-11-18), for the
+        // free axis's reason: its names are read off its own cells, and the panels'
+        // cells differ (the Titanic's children have no crew column), so one set
+        // along the outer edge would name the wrong places in every panel but one.
+        // The scale stays shared, as every facet's does; `* proportion` is what
+        // makes each panel fill its width.
+        let partition_at = spec.layers.iter().position(|l| l.transforms.contains(&Transform::Partition));
+        let mosaic_layer = partition_at.and_then(|i| {
+            let part = spec.layers[i].partition.as_ref()?;
+            (part.cross && !is_polar && !is_3d).then(|| (i, part.levels.clone()))
+        });
+        let mosaic_panels: Vec<MosaicSides> = match &mosaic_layer {
+            Some((i, levels)) => (0..npanels)
+                .map(|slot| panel_eff.get(slot).and_then(|f| f.get(*i))
+                    .map(|df| mosaic_sides(df, levels)).unwrap_or_default())
+                .collect(),
+            None => Vec::new(),
+        };
+        let mosaic_cells = npanels > 1 && !mosaic_panels.is_empty();
+        let named = |side: &[(f64, String)]| TickSpec {
+            values: side.iter().map(|s| s.0).collect(),
+            labels: side.iter().map(|s| s.1.clone()).collect(),
+            step: 0.0,
+            widened: None,
+        };
+        let (cell_x, cell_y) = (free_x || mosaic_cells, free_y || mosaic_cells);
+        let per_panel: Vec<PanelAxes> = if !any_free && !mosaic_cells {
             Vec::new()
         } else {
             (0..npanels)
@@ -2626,6 +2653,11 @@ impl SvgRenderer {
                         too_few: (free_x && own.too_few.0, free_y && own.too_few.1),
                     }
                 })
+                .zip(0..npanels)
+                .map(|(a, slot)| match mosaic_panels.get(slot).filter(|_| mosaic_cells) {
+                    Some(m) => PanelAxes { x_ticks: named(&m.bottom), y_ticks: named(&m.left), ..a },
+                    None => a,
+                })
                 .collect()
         };
 
@@ -2639,8 +2671,8 @@ impl SvgRenderer {
                     .map(|l| estimate_text_width(l, self.font_sm))
                     .fold(0.0_f64, f64::max)
             };
-            let w = if free_y { widest(|a| &a.y_ticks) + 8.0 } else { 0.0 };
-            let h = if free_x { estimate_cap_height(self.font_sm) + 8.0 } else { 0.0 };
+            let w = if cell_y { widest(|a| &a.y_ticks) + 8.0 } else { 0.0 };
+            let h = if cell_x { estimate_cap_height(self.font_sm) + 8.0 } else { 0.0 };
             (w, h)
         };
 
@@ -2770,6 +2802,54 @@ impl SvgRenderer {
             (false, _) => (x_ticks, x_label, y_ticks, y_label),
         };
 
+        // **A partition's coordinates are running totals, so it draws no numbers**
+        // (spec §5, `partition`; the author, 2026-11-18: "a mosaic plot is all about
+        // sizes of zones"). Its leaves lie end to end along the measure, so a tick
+        // there marks how many came before, which no reader asks, and a crossed
+        // partition's other axis is a share within a share once it is deeper than
+        // two levels. The icicle and the sunburst lose their numbers here, as a
+        // displaced pile does above, keeping only a name the reader wrote.
+        //
+        // **A mosaic names its sides instead**, as the mosaic tools do (base R's
+        // `mosaicplot()`, `vcd`, `statsmodels`): the first level along the bottom,
+        // one name under each column, and the second down the left, against the
+        // first column's bands, each titled with its column's name. The third and
+        // fourth levels name the top and the right (`MosaicSides`). Only a flat,
+        // single-panel mosaic has one set of sides to name; faceted or bent, its
+        // tiles are named by a `text` layer and the legend.
+        let mosaic = match panel_eff.len() == 1 {
+            true => mosaic_panels.first().cloned(),
+            false => None,
+        };
+        let level_title = |k: usize| partition_at
+            .and_then(|i| spec.layers[i].partition.as_ref()?.levels.get(k).map(|c| auto_label(c)))
+            .unwrap_or_default();
+        let (x_ticks, x_label, y_ticks, y_label) = match (partition_at, &mosaic) {
+            (None, _) => (x_ticks, x_label, y_ticks, y_label),
+            (Some(_), Some(m)) => (
+                named(&m.bottom),
+                spec.x_axis.label.clone().unwrap_or_else(|| level_title(0)),
+                named(&m.left),
+                spec.y_axis.label.clone().unwrap_or_else(|| match m.left.is_empty() {
+                    true => String::new(),
+                    false => level_title(1),
+                }),
+            ),
+            // Faceted, each panel names its own sides (`per_panel`), and the
+            // shared titles stand once along the outer edge.
+            (Some(_), None) if mosaic_cells => (
+                TickSpec::empty(),
+                spec.x_axis.label.clone().unwrap_or_else(|| level_title(0)),
+                TickSpec::empty(),
+                spec.y_axis.label.clone().unwrap_or_else(|| match mosaic_panels.iter().all(|m| m.left.is_empty()) {
+                    true => String::new(),
+                    false => level_title(1),
+                }),
+            ),
+            (Some(_), None) => (TickSpec::empty(), written(&spec.x_axis.label),
+                                TickSpec::empty(), written(&spec.y_axis.label)),
+        };
+
         // **A stated count past `ticks::MAX_TICKS` is said out loud** (spec §12).
         // The step widened until the ticks fit, which keeps the axis labeled end to
         // end, but the count the caller wrote is not the count drawn. Read off the
@@ -2885,6 +2965,20 @@ impl SvgRenderer {
             (LegendSide::Top, false) => LegendRoom { top: plan_h + LEGEND_ACROSS_GAP, ..LegendRoom::default() },
             (LegendSide::Bottom, false) => LegendRoom { bottom: LEGEND_ACROSS_GAP + plan_h, ..LegendRoom::default() },
         };
+        // A mosaic deep enough to name its top and its right takes a band on each,
+        // beside whatever the legend took: a row of names under a title above the
+        // panel, a column of names before a turned title beside it. The legend on
+        // the right moves out by the same band (`write_legends` below).
+        let mosaic_top = match mosaic.as_ref().is_some_and(|m| !m.top.is_empty()) {
+            true => estimate_cap_height(self.font_sm) + 6.0 + estimate_cap_height(self.font_md) + 10.0,
+            false => 0.0,
+        };
+        let mosaic_right = match mosaic.as_ref().filter(|m| !m.right.is_empty()) {
+            Some(m) => m.right.iter().map(|(_, s)| estimate_text_width(s, self.font_sm))
+                .fold(0.0_f64, f64::max) + 8.0 + estimate_cap_height(self.font_md) + 12.0,
+            None => 0.0,
+        };
+        let room = LegendRoom { top: room.top + mosaic_top, right: room.right + mosaic_right, ..room };
 
         // A 3-D plot reserves no margin for 2-D tick labels or axis titles —
         // its axes live on the cube's edges, inside the panel — so the layout is
@@ -2960,8 +3054,8 @@ impl SvgRenderer {
                 // row), as wide as the shared labels and wider than the panels' own.
                 let names = shared_names.as_ref();
                 (
-                    if draw_x_axis && !free_x { &x_ticks } else if shared_down { names.unwrap_or(&no_ticks) } else { &no_ticks },
-                    if draw_y_axis && !free_y { &y_ticks } else if shared_flow && !shared_down { names.unwrap_or(&no_ticks) } else { &no_ticks },
+                    if draw_x_axis && !cell_x { &x_ticks } else if shared_down { names.unwrap_or(&no_ticks) } else { &no_ticks },
+                    if draw_y_axis && !cell_y { &y_ticks } else if shared_flow && !shared_down { names.unwrap_or(&no_ticks) } else { &no_ticks },
                     if draw_x_axis { x_label.as_str() } else { "" },
                     if draw_y_axis { y_label.as_str() } else { "" },
                 )
@@ -3013,7 +3107,7 @@ impl SvgRenderer {
                 Self::axis_label_beside_theme(&spec.theme.resolved()),
                 play_def.is_some(),
                 facet_wrap,
-                (free_x, free_y),
+                (cell_x, cell_y),
                 cell_axis,
                 fit,
             );
@@ -3085,8 +3179,8 @@ impl SvgRenderer {
         // caller wrote the count (`tick_count`), which the drawing then departs from.
         let x_labeled = !grid_xt.labels.is_empty();
         let y_labeled = !grid_yt.labels.is_empty();
-        let x_names = !is_polar && !free_x && cat_x.is_some() && x_labeled;
-        let y_names = !is_polar && !free_y && cat_y.is_some() && y_labeled;
+        let x_names = !is_polar && !cell_x && cat_x.is_some() && x_labeled;
+        let y_names = !is_polar && !cell_y && cat_y.is_some() && y_labeled;
         // A shared flow's place names under its count axis turn as category names
         // do. They are never thinned: the `text` layer writes every one. And they
         // are not numbers, so the numbers' thinning below must not take them.
@@ -3099,8 +3193,8 @@ impl SvgRenderer {
         // projected positions rather than round degrees, so a thinned map axis
         // keeps every `stride`-th label from the first, as a log axis does.
         let projected = matches!(spec.coord, CoordSpace::Map(_));
-        let x_numbers = !is_polar && !free_x && cat_x.is_none() && x_labeled && !shared_x_names;
-        let y_numbers = !is_polar && !free_y && cat_y.is_none() && y_labeled && !shared_y_names;
+        let x_numbers = !is_polar && !cell_x && cat_x.is_none() && x_labeled && !shared_x_names;
+        let y_numbers = !is_polar && !cell_y && cat_y.is_none() && y_labeled && !shared_y_names;
         let across = crate::render::layout::name_pitch(self.font_sm);
         let widths = |t: &TickSpec| -> Vec<f64> {
             t.labels.iter().map(|s| estimate_text_width(s, self.font_sm)).collect()
@@ -3676,7 +3770,9 @@ impl SvgRenderer {
             // leaf is already a line standing at its slot, so a gridline there only
             // continues it past its join to the top of the panel, one per leaf. The
             // distance axis keeps its lines; they are how a join's height is read.
-            if pol.is_none() && !is_nest && !is_network {
+            // A mosaic draws none: its tiles fill the panel, and its gaps are the
+            // lines a reader follows, so a gridline would only show through them.
+            if pol.is_none() && !is_nest && !is_network && mosaic_layer.is_none() {
                 let theme = spec.theme.resolved();
                 self.write_grid(&mut svg, l, &x_ticks, xs, &y_ticks, ys,
                                 (has_plain_bar && !horizontal) || !theme.grid_x()
@@ -3876,6 +3972,69 @@ impl SvgRenderer {
             }
         }
 
+        // The mosaic's top and right sides (`MosaicSides`): the third level's names
+        // over the top row's cells, the fourth's beside the last column's, each
+        // under or beside its column's name. A name that would run into the one
+        // before it is left out and counted, as a crowded axis's are.
+        if let (Some(m), Some(i)) = (mosaic.as_ref(), partition_at) {
+            if let Some(panel) = grid.panels.first() {
+                let l = &panel.rect;
+                let levels = spec.layers[i].partition.as_ref().map(|p| p.levels.clone()).unwrap_or_default();
+                let (cap_sm, cap_md) = (estimate_cap_height(self.font_sm), estimate_cap_height(self.font_md));
+                let ink = "#3c3c46";
+                let mut left_out = 0usize;
+                if !m.top.is_empty() {
+                    let base = l.y0 - 6.0;
+                    let mut last_end = f64::NEG_INFINITY;
+                    writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="middle">"##,
+                        fs = self.font_sm).unwrap();
+                    for (v, name) in &m.top {
+                        let x = l.map_x(*v, xs.0, xs.1);
+                        let half = estimate_text_width(name, self.font_sm) / 2.0;
+                        if x - half < last_end + 4.0 { left_out += 1; continue; }
+                        last_end = x + half;
+                        writeln!(svg, r#"    <text x="{x:.2}" y="{base:.2}">{}</text>"#, esc(name)).unwrap();
+                    }
+                    writeln!(svg, "  </g>").unwrap();
+                    if let Some(name) = levels.get(2) {
+                        writeln!(svg, r##"  <text x="{x:.2}" y="{y:.2}" font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="middle">{}</text>"##,
+                            esc(&auto_label(name)), x = (l.x0 + l.x1) / 2.0, y = base - cap_sm - 8.0,
+                            fs = self.font_md).unwrap();
+                    }
+                }
+                if !m.right.is_empty() {
+                    let x = l.x1 + 6.0;
+                    // Top to bottom: each name's top must clear the last one's baseline.
+                    let mut last_base = f64::NEG_INFINITY;
+                    writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="start">"##,
+                        fs = self.font_sm).unwrap();
+                    for (v, name) in m.right.iter().rev() {
+                        let y = l.map_y(*v, ys.0, ys.1) + cap_sm / 2.0;
+                        if y - cap_sm < last_base + 4.0 { left_out += 1; continue; }
+                        last_base = y;
+                        writeln!(svg, r#"    <text x="{x:.2}" y="{y:.2}">{}</text>"#, esc(name)).unwrap();
+                    }
+                    writeln!(svg, "  </g>").unwrap();
+                    if let Some(name) = levels.get(3) {
+                        let widest = m.right.iter().map(|(_, s)| estimate_text_width(s, self.font_sm))
+                            .fold(0.0_f64, f64::max);
+                        let tx = x + widest + 8.0 + cap_md;
+                        let ty = (l.y0 + l.y1) / 2.0;
+                        writeln!(svg, r##"  <text x="{tx:.2}" y="{ty:.2}" transform="rotate(-90 {tx:.2} {ty:.2})" font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="middle">{}</text>"##,
+                            esc(&auto_label(name)), fs = self.font_md).unwrap();
+                    }
+                }
+                if left_out > 0 {
+                    remarks.push(Diagnostic {
+                        kind: crate::legality::DiagnosticKind::Assumption,
+                        message: format!(
+                            "gog: {left_out} of the names on the mosaic's top and right sides would have run into the name before them, so they were left out. A larger plot, `theme(width = )` and `theme(height = )`, has room for more, and a `text` layer derived by the same `partition` names every tile."
+                        ),
+                    });
+                }
+            }
+        }
+
         let shortened = self.write_strips(&mut svg, &grid, &spec.theme.resolved());
         if shortened > 0 {
             remarks.push(shortened_strip_names(shortened));
@@ -3969,8 +4128,8 @@ impl SvgRenderer {
                     write_legends_across(&mut svg, &legends, plan, fonts, x, y, see_through);
                 }
                 _ => write_legends(
-                    &mut svg, grid.outer.x1 - inset.0 + LEGEND_PLOT_GAP, top, &legends, fonts, floor,
-                    see_through, &mut remarks),
+                    &mut svg, grid.outer.x1 - inset.0 + LEGEND_PLOT_GAP + mosaic_right, top, &legends,
+                    fonts, floor, see_through, &mut remarks),
             }
         }
         // **A plot with its legend on the left keeps its own y name** rather than
@@ -4024,6 +4183,19 @@ impl SvgRenderer {
             (true, false) => (x_field, ""),
             (true, true) => ("", y_field),
             (false, _) => (x_field, y_field),
+        };
+        // **A partition's shares are withheld the same way** (2026-11-18). Its
+        // measure is always `x`, and `* proportion` divides that axis by the total,
+        // so it runs `0 .. 1` under the name of a column of counts. Offered, a page
+        // gave it one scale with a plain partition of the same column beside it,
+        // fitted to 3,790 people, and every cell fell into the first pixel: the
+        // mosaic drew an empty panel.
+        let x_offered = match spec.layers.iter().any(|l|
+            l.transforms.contains(&Transform::Partition)
+                && l.transforms.contains(&Transform::Proportion))
+        {
+            true => "",
+            false => x_offered,
         };
         // The binding behind an offered column, for how the sentence reads it. An
         // axis with no binding of that name reads it the column's own way.

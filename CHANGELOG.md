@@ -70,8 +70,27 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   holds for counts and every other column of whole numbers, on `size`,
   `opacity` and `color`.
 
+- **A mosaic names its sides, and a partition prints no numbers.**
+  `zone * partition(a, b, cross = TRUE)` writes `a`'s categories along the
+  bottom and `b`'s down the left, each side titled with its column, and a third
+  and a fourth level along the top and down the right. The icicle and the
+  sunburst draw no ticks either. A place on these axes was a running total, and
+  a height deep in a mosaic a share of a share, so the numbers answered nothing a
+  reader asks. A name written with `x_label()` or `y_label()` is still drawn.
+- **A mosaic leaves a gap between its parts, narrower at each level.** The gap
+  between two columns is the widest, and each deeper level's gap is narrower
+  than the one above it, so the gaps alone show the levels, with no color or
+  border. An empty combination takes no gap, and a mosaic draws no gridlines.
+- **A faceted mosaic names the sides of every panel.** Each panel has its own
+  columns (the Titanic's children have no crew column), so each names its own.
+  `* proportion` makes each panel fill its width.
+
 ### Fixed
 
+- **A partition read as shares keeps its own axis when it is arranged beside
+  another plot of the same column.** `zone * partition(…) * proportion` placed
+  with `|` or `/` beside a plain partition shared one axis with it, running to
+  the total, so the shares filled the first pixel and the panel looked empty.
 - **A line colored by a column, under `style(opacity = )`, no longer shows a
   darker dot at each vertex.** The pieces of each color overlapped where they met,
   and the overlap was painted twice. Each line is now faded once, as a line of one

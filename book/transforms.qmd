@@ -1218,10 +1218,17 @@ them.
 Income and life expectancy rise together across the scatter, and one curve
 states that relationship more plainly than 142 separate points.
 
-`smooth` fits a locally weighted linear regression (LOESS) through the `(x, y)`
-points and computes it at 100 evenly spaced places along `x` [@cleveland1979]. Each
-local regression is fitted once, with no second fit that gives outliers less
-weight. The curve is the engine's own, so it is identical in all four languages.
+`smooth` fits a locally weighted linear regression (LOESS) [@cleveland1979]. At
+each of 100 evenly spaced places along `x`, it fits a straight line through the
+rows nearest to that place, giving nearer rows more weight, and reads the line's
+height there. The places are not bins. Each local fit reads the nearest three
+quarters of the rows by default. Nearest means nearest in `x`: among the 142
+countries of 2007, each local fit reads the 107 whose GDP is closest to its
+place, and gives the farthest of them no weight. Neighboring places share most of
+their rows, and that is why the curve is smooth. To cut `x` into bins and average `y` inside
+each, write `bin * mean` instead. Each local regression is fitted once, with no
+second fit that gives outliers less weight. The curve is the engine's own, so it
+is identical in all four languages.
 
 Combine `smooth` with `line` to overlay a trend line on a scatter plot. The plot
 uses the `gapminder_2007` table, shown in [One variable, or two?](#one-variable-or-two):
@@ -1292,14 +1299,13 @@ At 0.25 the curve bends with small groups of countries, and dips near 12,000
 dollars, where a few countries have short lives. At 1 every local fit reads all
 the rows, so the curve misses the steep rise among the poorest countries and
 starts near 58 years, where few countries are. The default, 0.75, lies between
-the two. As with a bandwidth, the default is a sensible start, and it is worth
-trying a few spans on your own data.
+the two. As with a bandwidth, the default is a sensible start. Draw your own data
+at a few spans, as above, and look at the curves before you choose one.
 
 Each local fit needs at least three rows of its group, so a span too small for
 the data is refused, and the message names the smallest span that works.
-`smooth_band` takes the same `span`. Give a band the span of its line, as in
-`ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`, so that its
-center is that line.
+`smooth_band` takes the same `span`
+([`smooth_band`](#smooth_band-the-band-around-the-curve)).
 
 ### A fit needs numbers on both axes {#a-fit-needs-numbers-on-both-axes}
 
@@ -1381,13 +1387,70 @@ rows lie near an x position, the trend there is known less precisely. The band
 shows the uncertainty of the curve, not the spread of the countries, so three
 countries in four lie outside it. Its center is `smooth`'s curve exactly. The
 confidence level is 0.95 unless you name another, and `smooth_band(0.99)` draws
-a wider band.
+a wider band. The four plots below draw the band at 0.5, 0.8, 0.95 and 0.99:
+
+```{r}
+((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+    ribbon * smooth_band(0.5) + style(opacity = 0.3) + line * smooth +
+    title("smooth_band(0.5)")) |
+   (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      ribbon * smooth_band(0.8) + style(opacity = 0.3) + line * smooth +
+      title("smooth_band(0.8)"))) /
+  ((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      ribbon * smooth_band(0.95) + style(opacity = 0.3) + line * smooth +
+      title("smooth_band(0.95)")) |
+     (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+        ribbon * smooth_band(0.99) + style(opacity = 0.3) + line * smooth +
+        title("smooth_band(0.99)")))
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+a ribbon derived by smooth_band at 50%, and also a line derived by smooth, beside
+the same at 80%; above the same at 95%, beside the same at 99%."*
+
+A higher level asks for more confidence that the band holds the true curve, so
+the band is wider. It widens most at the right, where few countries lie.
+
+The band also takes a `span`, the share of the rows each of its local fits reads,
+0.75 unless you name another, as for the curve ([Choosing the
+span](#choosing-the-span)). Give a band the span of its line, as in
+`ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`, so that its
+center is that line. Below, the left plot gives both a span of 0.5, and the
+right one leaves the band at the default:
+
+```{r}
+(data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+   ribbon * smooth_band(span = 0.5) + style(opacity = 0.3) +
+   line * smooth(span = 0.5) + title("Band and line at span 0.5")) |
+  (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+     ribbon * smooth_band + style(opacity = 0.3) +
+     line * smooth(span = 0.5) + title("Band at 0.75, line at 0.5"))
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+a ribbon derived by smooth_band at span 0.5, and also a line derived by smooth at
+span 0.5, beside x is gdp, y is life, points, colored lightgray, and also a
+ribbon derived by smooth_band, and also a line derived by smooth at span 0.5."*
+
+On the right, the band was computed for a smoother curve than the line, so near
+5,000 dollars the line runs outside its own band.
 
 Like `smooth`, `smooth_band` needs two continuous columns, but it needs five
 rows in each group, not three. The band's width is computed from how far the
 rows lie from the curve. With three or four rows, the curve passes through every
 row, so no width can be computed. `line * smooth_band` draws the band's two
-edges instead of filling it.
+edges instead of filling it. Here they are dashed, with
+`style(pattern = "dashed")`, around the solid curve:
+
+```{r}
+data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+  line * smooth_band + style(pattern = "dashed") + line * smooth +
+  title("The band drawn as its two edges")
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+lines derived by smooth_band, with pattern dashed, and also a line derived by
+smooth."*
 
 ## `straight`: the least-squares line {#straight-the-least-squares-line}
 
@@ -1480,10 +1543,10 @@ data(gapminder_asia) + x(year) + y(population, scale = "log") +
 *"Given gapminder Asia: x is year, y is population on a log scale, color by
 country, points, and also lines derived by straight."*
 
-Each line rises by the same percentage every year. `mean` works the other way: it
-is computed in the column's own units and only then placed on the log axis
-([The order of a scale and a
-transform](scales.qmd#the-order-of-a-scale-and-a-transform)). [`straight`: a
+Each line rises by a fixed percentage every year, and each country has its own:
+about 2.1% a year for India, 1.9% for Indonesia, 1.6% for China and South Korea
+(`Korea, Rep.` in the table), and 0.7% for Japan, whose line is the flattest.
+[`straight`: a
 line on a log axis](scales.qmd#straight-a-line-on-a-log-axis) sets this plot
 beside the same lines on a linear axis.
 
@@ -1512,8 +1575,9 @@ ends: 5.7 years at the
 poorest country and 4.5 years at the richest. As with `smooth_band`, the band
 shows how precisely the line is known, not the spread of the countries, so
 about three countries in four lie outside it. The confidence level is 0.95
-unless you name another, and `straight_band(0.99)` draws a wider band. The band
-needs three rows in each group, one more than the line.
+unless you name another, and `straight_band(0.99)` draws a wider band, as the
+four levels of [`smooth_band`](#smooth_band-the-band-around-the-curve) show. The
+band needs three rows in each group, one more than the line.
 
 ## Aggregation family: `sum`, `mean`, `median`, `max`, `min`, `quantile` {#aggregation-family-sum-mean-median-max-min-quantile}
 
@@ -1522,8 +1586,9 @@ hold several rows for the same x value. `gapminder_2007` has one row per
 country, so each continent holds many rows. `bar` alone then draws one bar per
 row, and the bars for one continent are drawn over each other in one slot.
 
-The aggregation family groups rows by x and reduces y to a single value
-per group. All six follow the same grammar, and differ only in what they
+The aggregation family groups the rows by one position, usually `x`, and
+reduces the column on the other, usually `y`, to a single value per group. On a
+horizontal bar the two swap. All six follow the same grammar, and differ only in what they
 compute:
 
 | Transform | What it computes per group |
@@ -1641,8 +1706,9 @@ has a section of its own below.
 
 All six aggregations work the same whether x is continuous or categorical. For a
 categorical x, groups keep the column's declared order if it has one, and
-otherwise the order in which they first appear, unless you set one with `order`.
-For a continuous x, groups are sorted ascending.
+otherwise the order in which they first appear, unless you set one with `order`
+([Ordering bars](marks/bar.qmd#ordering-bars) draws each order). For a
+continuous x, groups are sorted ascending.
 
 ### The same six, grouping by a pair {#the-same-six-grouping-by-a-pair}
 
@@ -1681,19 +1747,22 @@ mark does not measure with, and reduces the column named on the one it does.
 | mark | positions | measures with | groups by | reduces |
 |---|---|---|---|---|
 | `bar` | `x`, `y` | `y` | `x` | `y` |
+| `bar`, horizontal | `x`, `y` | `x` | `y` | `x` |
 | `bar` in [`space()`](space.qmd) | `x`, `y`, `z` | `z` | `x`, `y` | `z` |
 | [`surface`](marks/surface.qmd) | `x`, `y`, `z` | `z` | `x`, `y` | `z` |
 | `zone` | `x`, `y` | `color` | `x`, `y` | `color` |
 
-The middle two rows are identical, and that is the rule working rather than a
-coincidence: a 3-D bar and a surface have the same three positions and measure
+A horizontal bar, such as `bar * mean + x(life) + y(continent)`, swaps the
+first row's roles: it groups by the category on `y` and reduces the column on
+`x`. The rows for a bar in `space()` and a surface are identical, and that is the
+rule working rather than a coincidence: a 3-D bar and a surface have the same three positions and measure
 along the same one, so they group and reduce alike. Only the shape drawn on each
 (x, y) cell differs: an upright bar, or a flat plateau.
 
 What separates these six from `count`, `bin` and `density` is not the number of
-axes, since all nine can group by one axis or two. It is the difference between
-the counting and the reading families ([One variable, or
-two?](#one-variable-or-two)). The three counting transforms supply their own
+axes, since all nine can group by one axis or two. It is whether you name a
+column for them to read, which is what divides the counting family from the
+reading family ([One variable, or two?](#one-variable-or-two)). The three counting transforms supply their own
 measurement, so they need no column named, and they write the answer into a new
 column. These six read a column you name, so the sentence has to say which one,
 and the answer replaces it.
@@ -1704,14 +1773,16 @@ measurement that transform wrote. On its own it counts the rows first, as
 ### Why these names? {#why-these-names}
 
 The six names follow one rule. `sum`, `mean`, `median`, `max`, `min` and
-`quantile` each name an operation on y, not a data type and not a chart name.
+`quantile` each name an operation on the measured column, usually the one on
+`y`, not a data type and not a chart name.
 The `*` operator makes this explicit: `bar * sum` reads as "a bar that sums". Every aggregation is the word a
 statistics course already uses (Law 3: Plain Names).
 
 ## `quantile`: one point in the distribution {#quantile-one-point-in-the-distribution}
 
 `sum`, `mean`, `median`, `max` and `min` each answer a fixed question.
-`quantile` takes the question as its argument: `quantile(0.9)` is the value
+`quantile` takes the question as its argument, and has no default, for a reason
+shown below. `quantile(0.9)` is the value
 below which nine tenths of the group falls, which is the **90th percentile**.
 
 Many reported numbers have exactly that form. A service level is the 95th
@@ -1762,10 +1833,7 @@ data(gm_all) + line * quantile(0.5) + x(year) + y(life) +
 is life."*
 
 The plot draws, and gog says that `median` is the plain name for it.
-`quantile(0)` and `quantile(1)` say the same about `min` and `max`. They are not
-refused, because a program that draws every decile in turn would then fail at
-0.5 for no good reason. They are not silent either, because
-[Orthogonality](design-laws.qmd#law-1-orthogonality) says no atom is redundant.
+`quantile(0)` and `quantile(1)` say the same about `min` and `max`.
 
 ## `range`: a low/high pair {#range-a-lowhigh-pair}
 
@@ -1803,14 +1871,15 @@ low and high value, and only the shape changes:
 
 You can put `confidence`, `deviation` or `bounds` in place of `range` in every
 row of that table, and `bounds` adds `zone`, which shades the region between its
-two columns.
+two columns. The other marks draw one value at each place, so they refuse
+`range`. For a dot at each end of the range, write two layers,
+`point * min + point * max`.
 
 `range` reads a `y` and groups by `x` exactly like the aggregation family: it
 needs a `y()` and works the same whether x is continuous or categorical. What
 differs is the *output*: a low and a high for each group instead of one value.
-Other marks use the same pair. A [`box`](marks/box.qmd) draws its whiskers from
-such a pair, and a [`ribbon`](marks/ribbon.qmd) fills between it as a continuous
-band. [Interval](marks/interval.qmd) explains the whisker.
+A [`ribbon`](marks/ribbon.qmd) fills between the same pair as a continuous band.
+[Interval](marks/interval.qmd) explains the whisker.
 
 ### A band between two quantiles {#a-band-between-two-quantiles}
 
@@ -1827,8 +1896,10 @@ data(iris_flowers) + interval * range(0.25, 0.75) + x(species) + y(petal_length)
 *"Given the iris flowers: intervals derived by range from 0.25 to 0.75, x is
 species, y is petal length."*
 
-The two numbers are quantile probabilities, so `range(0.25, 0.75)` spans the
-first quartile to the third. That span is the **interquartile range**, and it is
+The two numbers are probabilities, as in
+[`quantile`](#quantile-one-point-in-the-distribution): `range(0.25, 0.75)` gives
+each group `quantile(0.25)` as its low and `quantile(0.75)` as its high, so it
+spans the first quartile to the third. That span is the **interquartile range**, and it is
 the same one a `box` draws as its body, computed by the same rule. Any other
 pair works the same way: `range(0.1, 0.9)` keeps the middle 80%, and
 `range(0.05, 0.95)` the middle 90%.
@@ -1837,7 +1908,8 @@ Bare `range` is `range(0, 1)`, because the quantile at 0 is the minimum and the
 quantile at 1 is the maximum. So `interval * range` is unchanged, and the two
 arguments only make its default visible. Naming one end leaves the other at its
 extreme, so `range(high = 0.9)` runs from the smallest value to the 90th
-percentile.
+percentile, and `range(low = 0.1)` from the 10th percentile to the
+largest value.
 
 Both ends are probabilities. A number below 0 or above 1 is refused, not
 corrected:
@@ -1849,9 +1921,6 @@ data(iris_flowers) + interval * range(0.25, 75) + x(species) + y(petal_length)
 
 The message names the end that is out of range, `high = 75`, and shows
 `range(0.25, 0.75)` for the middle half.
-
-For a low and a high you computed yourself, in the data's own units, use
-[`bounds`](#bounds-a-pre-computed-lowhigh-pair) instead.
 
 ## `confidence`: the interval of the mean {#confidence-the-interval-of-the-mean}
 
@@ -1872,15 +1941,19 @@ data(iris_flowers) + interval * confidence(0.95) + x(species) + y(petal_length) 
 y is petal length."*
 
 The level is a parameter, exactly like `bin(30)` and `density(2)`: `confidence`
-alone is 95%, `confidence(0.99)` is wider. It uses the *t*-distribution (not a
-fixed 1.96), so a small group's interval is genuinely wider. A group of one has
+alone is 95%, `confidence(0.99)` is wider. It uses the *t* distribution rather
+than the normal distribution's fixed 1.96, the z value. With n rows, the
+multiplier is the *t* value for n − 1 degrees of freedom: 2.78 for 5 rows and
+2.01 for 50, so a small group's interval is wider. A group of one has
 no spread, and its interval collapses to a point.
 
 The center dot appears because the statistic *has* a center; `range` has none,
 so it draws a bare whisker. That is the rule for every pair transform: the
 transform decides whether there is a center, and the mark draws what it is
 given. So the difference between an error bar and a pointrange is which
-statistic you ask for, not another mark to remember.
+statistic you ask for, not another mark to remember. To keep the interval and
+hide its dot, write `style(center = FALSE)` ([Hiding the center
+dot](marks/interval.qmd#hiding-the-center-dot)).
 
 ## `deviation`: the spread of the data {#deviation-the-spread-of-the-data}
 
@@ -1935,6 +2008,10 @@ One standard deviation below Africa's mean is about −500 dollars, and below
 Asia's about −1,700, although no country's GDP is negative. On a skewed column,
 `range` with two quantiles describes the middle of each group better.
 
+If your table already holds a low and a high in two columns, computed before the
+plot, draw them with [`bounds(lower, upper)`](#bounds-a-pre-computed-lowhigh-pair),
+the next section.
+
 ## `bounds`: a *pre-computed* low/high pair {#bounds-a-pre-computed-lowhigh-pair}
 
 `range` and `confidence` *compute* the pair from raw values. `bounds` is their
@@ -1962,13 +2039,13 @@ It differs from every transform above in two ways that both follow from
 *reshaping, not computing*. Its arguments are *column names*, not a number: it
 has to be told which columns hold the bounds. And it needs no `y()`, because the
 two columns already hold the low and the high. The mark takes its low and high
-from them, and the y axis fits them. `bounds` shows where gog stops computing. gog offers a small,
-deliberate set of statistics; everything else you compute yourself, and `bounds`
-draws a band you already have.
+from them, and the y axis fits them. gog computes only a few intervals itself:
+`range`, `confidence`, `deviation`, and the bands around `smooth` and `straight`.
+Any other interval, such as a model's prediction interval or a bootstrap
+interval, you compute yourself, and `bounds` draws it.
 
-It is legal on the five marks that can draw a low/high pair, each a different
-geometry over the *same* pair, the [No Exceptions](design-laws.qmd#law-2-no-exceptions) rule that
-lets every mark in the `bin` table draw the same bins:
+It works on the five marks that can draw a low and a high, and each draws the
+same pair in its own shape ([No Exceptions](design-laws.qmd#law-2-no-exceptions)):
 
 - [`ribbon`](marks/ribbon.qmd) *fills* the pair (a filled band),
 - [`interval`](marks/interval.qmd) draws a *whisker* across it at each x,
@@ -1989,10 +2066,13 @@ such as `mean` for one value per group.
 
 ## `partition`: a whole among nested parts {#partition-a-whole-among-nested-parts}
 
-`partition` reads a **hierarchy**: two or three columns that trace the path down
-to each row, such as a city and then a way of getting to work. It gives every
-node of that hierarchy a rectangle, sized by its share of the whole, and a
-[`zone`](marks/zone.qmd) draws the rectangles.
+`partition` reads a **hierarchy**: groups inside groups, named by two or more
+columns, the largest first, such as continent, country, province and city. In
+the `commutes` table below, `city` names the large groups, and `mode`, the way
+of getting to work, names the groups inside each city: the row Ashford, Car
+holds Ashford's car commuters. Each group at each level is a **node**, and
+`partition` gives every node a rectangle, sized by its share of the whole, which
+a [`zone`](marks/zone.qmd) draws.
 
 The hierarchy's levels can run two ways, and the difference is one parameter.
 **Nested** is the default: every level divides the same axis, and the other axis
@@ -2003,16 +2083,18 @@ chapter works it through in full.
 
 **Crossed** is the other, and it is the one this chapter draws. The levels
 alternate: the first divides the width, the second divides the height *within*
-each of those columns, a third would divide the width again. The plot it makes
+each of those columns, a third divides the width again. The plot it makes
 is the **mosaic**.
 
 ### The mosaic {#the-mosaic}
 
-A cross-tabulation raises two questions at once: how the two categories relate,
-and how many people each cell counts. A mosaic answers both in one picture.
+A cross-tabulation counts people by two categorical columns at once. It raises
+two questions: how the two columns are related, and how many people are in each
+cell. A mosaic answers both in one picture.
 
-`commutes` is a survey of how people get to work in four cities, one row per
-city and mode, with a count:
+`commutes` holds the results of a survey of how people get to work in four
+cities, one row per city and mode. The column `people` counts the people who use
+each mode:
 
 ```{r}
 #| echo: false
@@ -2021,12 +2103,11 @@ peek(commutes, n = 6)
 
 ```{r}
 data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
-  color(mode) + style(border_color = "white", border_size = 2) +
-  x_label("People surveyed") + title("How four cities get to work")
+  color(mode) + title("How four cities get to work")
 ```
 
 *"Given the commutes: zones derived by partition through city and mode, crossed,
-x is people, color by mode, with border color white and border size 2."*
+x is people, color by mode."*
 
 Two marks read a partition, and `text` names the rectangles that `zone` draws:
 
@@ -2036,120 +2117,169 @@ Two marks read a partition, and `text` names the rectangles that `zone` draws:
 | `zone * partition` | one rectangle per node, the plot above |
 
 The plot shows two variables, one in each direction. A column's *width* is that
-city's share of everyone surveyed, so Ashford's column is three times
-Millbrook's; a cell's *height* is that mode's share *within its own city*, so
-every column fills the panel whatever its width. The consequence is the one a
-mosaic is drawn for: a cell's *area* is the number of people in it, and a reader
-compares those areas across the whole panel without being asked to.
+city's share of everyone surveyed, so Ashford's column is three times as wide as
+Millbrook's. A cell's *height* is that mode's share *within its own city*, so
+every column is as tall as the panel, whatever its width. That is why a mosaic
+is drawn: a cell's *area* is the number of people in it, so a reader can compare
+any two cells in the panel.
 
-That is also what makes Millbrook readable rather than misleading. Its bicycle
-share is the largest of the four, and its column is the narrowest. So the plot
-reports the finding and the number of people it is based on at once, which four
-equal-width stacked bars cannot do.
+Area is also why Millbrook does not mislead. Its bicycle share is the largest of
+the four cities, and its column is the narrowest, because the fewest people were
+surveyed there. So the plot shows the share and the number of people behind it
+at once. Four stacked bars of equal width show only the share.
 
-The two axes therefore carry different quantities, so look at both before you
-read a value from either. The horizontal axis runs from `0` to the total in the
-data's own units, 3,790 people. The vertical axis runs from `0` to `1` and can
-do nothing else, because what a height means is a share of its own column and
-the grand total is not the thing being divided.
+The cities are written along the bottom, one name under each column, and that
+axis is named City. The modes are written down the left, beside the cells of the
+first column, Ashford, and that axis is named Mode. The other columns have their
+cells at other heights, so read those by their color. Neither side prints
+numbers, because neither position is a value a reader needs. A place along the
+bottom is a running count of the people to its left. A place up the left is a
+running share of one city's people, counted from the bottom.
 
-Compose the partition with [`proportion`](#proportion-relative-frequency) and
-the horizontal axis reads shares of everyone surveyed instead:
+The space between the cells is part of the plot too. Each split leaves a gap
+between its parts, and each level's gap is narrower than the one before it. Here
+the gaps between the cities are the widest, and the gaps between the modes are
+narrower. So you can see each city's outline without the colors, and see which
+level each gap belongs to.
 
-```{r}
-data(commutes) + zone * partition(city, mode, cross = TRUE) * proportion +
-  x(people) + color(mode) + style(border_color = "white", border_size = 2) +
-  x_label("Share of people surveyed") +
-  title("The same mosaic, its width in shares")
-```
-
-*"Given the commutes: zones derived by partition through city and mode, crossed,
-and proportion, x is people, color by mode, with border color white and border
-size 2."*
-
-The columns keep their widths, and the axis under them now runs from 0 to 1.
-Ashford's column ends near 0.41, its share of the 3,790 people. The heights do
-not change, because each was already a share of its own column.
-
-`partition` writes a `name` column holding each node's own label, and a
-[`text`](marks/text.qmd) layer reads it. The sunburst uses the same kind of
-layer. A shallower partition of the same table puts its nodes in exactly the
-same places, so the second layer needs no filtering and no arithmetic of its
-own.
+The names down the left match the first column only. To name every cell, add a
+[`text`](marks/text.qmd) layer derived by the same partition. `partition`
+writes a `name` column that holds each node's own name, and the text layer
+reads it with `label(name)`. Both layers read the same computation, so each name
+is written in its own cell:
 
 ```{r}
 data(commutes) + x(people) +
   zone * partition(city, mode, cross = TRUE) + color(mode) +
-  style(border_color = "white", border_size = 2) +
-  text * partition(city, cross = TRUE) + label(name) +
-  x_label("People surveyed") + title("The same plot, with its columns named")
+  text * partition(city, mode, cross = TRUE) + label(name) +
+  title("The same plot, with every cell named")
 ```
 
 *"Given the commutes: x is people, zones derived by partition through city and
-mode, crossed, colored by mode, with border color white and border size 2, and
-also text derived by partition through city,
-crossed, label by name."*
+mode, crossed, colored by mode, and also text derived by partition through city
+and mode, crossed, label by name."*
 
-A `text` layer prints each name at its node's center, which for a column is its
-middle. `style(nudge = )` moves the names if you want them along the top. The
-city names would normally be on an axis. But gog's categorical axis gives every
-slot the same width, and the mosaic's columns all have different widths. So the
-names are drawn as a layer.
-
-The cell edges are a `style()` setting like any other, and they matter more here
-than anywhere else in the book. Without them, two neighboring cells that share a
-color merge into one shape and the column boundary disappears:
-
-```{r}
-data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
-  color(mode) + x_label("People surveyed") +
-  title("The same plot with no edges")
-```
-
-*"Given the commutes: zones derived by partition through city and mode, crossed,
-x is people, color by mode."*
-
-This plot and the mosaic above draw the same numbers. Without its edges, it
-shows why a [`zone`](marks/zone.qmd) has the
-`style(border_color = , border_size = )` settings at all. The mark has two uses.
-It is a highlight behind a line, where a border would distract from the data, and
-it is the cells of a plot like this mosaic, where each cell's size shows a
-count.
-
-One level is legal and means something: the **spine plot**, columns of varying
-width and nothing dividing them, which is the marginal distribution on its own.
+A partition of one column is also legal: the **spine plot**, columns of
+different widths with nothing dividing them. It shows the marginal distribution
+of city on its own.
 
 ```{r}
 data(commutes) + zone * partition(city, cross = TRUE) + x(people) +
-  color(city) + style(border_color = "white", border_size = 2) +
-  x_label("People surveyed") + title("The margin alone: a spine plot")
+  color(city) + title("The cities alone: a spine plot")
 ```
 
 *"Given the commutes: zones derived by partition through city, crossed, x is
 people, color by city."*
 
+The cities are written along the bottom. Nothing divides the height, so the left
+side has nothing to name and draws no axis.
+
+### More than two levels {#more-than-two-levels}
+
+The `titanic` table has four categorical columns, and the question is who
+survived. It counts the 2,201 people aboard the Titanic by class, sex, age and
+whether they survived:
+
+```{r}
+#| echo: false
+peek(titanic)
+```
+
+A third level divides each cell's width again, and a fourth divides its height
+again. The third level is named along the top, and the fourth down the right.
+This mosaic has three levels:
+
+```{r}
+data(titanic) + zone * partition(class, sex, survived, cross = TRUE) + x(n) +
+  color(survived) + title("Who survived the Titanic")
+```
+
+*"Given titanic: zones derived by partition through class, sex and survived,
+crossed, x is n, color by survived."*
+
+The classes are named along the bottom, the two sexes down the left, and Yes and
+No, for survived, along the top. The names along the top match the top row of
+cells only, so read the third level by its color. The widest gaps separate the
+classes, and narrower ones separate the women from the men. So the first two
+levels are clear without the colors. Read one column at a time. The table's
+counts give the detail: in first class, 141 of the 145 women survived, and in
+third class, 88 of the 510 men did.
+
+Three levels are as many as one mosaic shows clearly. A fourth level's gaps are
+narrower still and hard to see, and there is little room on the right for its
+names. So draw the fourth level as a [facet](faceting.qmd) instead, one mosaic
+for each of its values:
+
+```{r}
+data(titanic) + zone * partition(class, sex, survived, cross = TRUE) * proportion +
+  x(n) + color(survived) +
+  title("Who survived, adults and children apart") | facet(age)
+```
+
+*"Given titanic: zones derived by partition through class, sex and survived,
+crossed, and proportion, x is n, color by survived, split into panel columns by
+age."*
+
+Each panel names its own sides, because each panel has its own columns. No
+children were in the crew, so the children's panel has three columns. The top of
+each panel holds its strip, the label that names its age group, so only the
+colors and the legend show who survived.
+
+Faceted panels share one scale, so
+[`proportion`](#proportion-relative-frequency) is what makes each panel fill its
+width. It divides each panel's widths by that panel's own total, so each panel
+shows the shares within its own group. Both mosaics fill panels of the same
+size, so they compare survival within each group, not the size of each group:
+there were 2,092 adults and 109 children. Every child in first and second class
+survived. In third class, 27 of the 79 children did.
+
+### A mosaic or a treemap? {#a-mosaic-or-a-treemap}
+
+A mosaic looks like a [treemap](nest.qmd). Both divide a panel into rectangles,
+and in both a rectangle's area is its count or its amount. Both are built in the
+same way, too: divide the panel, then divide each part again.
+
+They differ in what the two directions mean. A mosaic divides the width, then
+the height, then the width again, in the order you name the levels. So each side
+names one level, and a category keeps its place in every column. A treemap packs
+its regions to keep each as close to square as it can. Its directions mean
+nothing, so it draws no axes. So a mosaic shows how two columns are related, and
+a treemap shows which parts are the largest. The table sets the two side by
+side:
+
+| | Mosaic | Treemap |
+|---|---|---|
+| What it reads | one to three levels, crossed; one level draws the spine plot | one level, or two with `x` |
+| What each direction means | one level on each side | nothing |
+| What its sides show | the names of the categories | no axes |
+| The question it answers | Does one column depend on another, such as survival on class? | Which parts are the largest, among many? |
+| Its sentence | `zone * partition(a, b, cross = TRUE) + x(n)` | `bar * sum + y(amount) + color(group) + nest()` |
+
+Use a mosaic when the question is how two columns are related, and each level
+has a few categories. Use a treemap when the question is about sizes, and there
+are more parts than the sides of a mosaic have room to name.
+
+### What `partition` refuses {#what-partition-refuses}
+
 `partition` refuses the same things whether it is crossed or nested, because the
-refusals are about the *tree* and not about the layout. A level must be a
-categorical column, not a continuous one. A branch may stop early, but it may
-not skip a level and then continue. And an interior node carrying a value of its
-own is the one genuine ambiguity, so it is refused rather than guessed. The
-[Polar](polar.qmd) chapter shows each refusal where it is easiest to see.
+refusals are about the hierarchy and not about the layout. A level must be a
+categorical column, not a continuous one. A group may stop early, with nothing
+below it, but it may not skip a level and then continue. And a group that has a
+value of its own as well as groups inside it is the one genuine ambiguity, so it
+is refused rather than guessed. The [Polar](polar.qmd#what-a-tree-lets-the-grammar-check)
+chapter shows each refusal where it is easiest to see.
 
 ## `flow`: a magnitude through its stages {#flow-a-magnitude-through-its-stages}
 
-Passengers are counted by class, then by whether they survived. The question is
+The people aboard are counted by class, then by whether they survived. The question is
 how many of each class reached each outcome.
 
 `flow` is similar to `partition` in three ways. Both read categorical columns
 named in the atom, both place their own marks, and both supply more than one
 mark from one computation. Where `partition` divides a whole among nested parts,
 `flow` carries a magnitude through a sequence of stages. One row of the table is
-one path through every stage the atom names.
-
-```{r}
-#| echo: false
-peek(titanic)
-```
+one path through every stage the atom names. The `titanic` table is shown in
+[More than two levels](#more-than-two-levels).
 
 ```{r}
 data(titanic) + y(n) +

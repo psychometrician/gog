@@ -2404,7 +2404,9 @@ test("`partition({ cross: true })` is the mosaic", () => {
     layer(zone, partition(col.decade, col.theme)), color(col.theme)));
   assert.match(mosaic, /<rect/, "a crossed partition draws its cells");
   assert.notStrictEqual(mosaic, nested, "`cross: true` must change the picture");
-  assert.match(mosaic, /Share of column/, "the second axis names what it carries");
+  assert.match(mosaic, />1950s</, "a crossed partition names its sides");
+  assert.match(mosaic, />Decade</, "titled with the column's name");
+  assert.doesNotMatch(mosaic, /Share of column/, "and draws no numbers");
 
   // The labeling idiom, carried over from the sunburst: a shallower partition
   // of the same table lands its nodes in the same columns.
@@ -3259,25 +3261,38 @@ test("a Date is drawn on the clock the session shows it on, in every zone", () =
   }
 });
 
-// A partition read as proportion divides its measure axis by the total and keeps
-// its other axis's name; a spine plot's share axis runs 0 to 1 instead of -0 to 2;
+// A partition read as proportion names the same sides as the plain mosaic and no
+// number; a spine plot names its columns, and a faceted mosaic names them in every
+// panel;
 // the refusal of a proportion beside a filled pile names `stack(share = TRUE)` and a
 // way out that draws; and `box * jitter` is refused toward `dodge`.
-test("partition * proportion in shares, the spine plot's axis, and the filled pile", () => {
+test("partition * proportion names its sides, the spine plot's and a faceted mosaic's names, and the filled pile", () => {
   const labels = (svg) => [...svg.matchAll(/>([^<>]*)<\/text>/g)].map((m) => m[1]);
   const trips = { city: ["A", "A", "B", "B"], mode: ["car", "bus", "car", "bus"],
     people: [30, 10, 20, 40] };
   let lab = labels(render_svg(plot(data(trips), x(col.people),
     layer(zone, partition(col.city, col.mode, { cross: true }), proportion), color(col.mode))));
   const nums = lab.filter((l) => /^-?[0-9.]+$/.test(l)).map(Number);
-  assert.ok(lab.includes("Share of column") && !lab.includes("Proportion")
-    && nums.length > 0 && Math.max(...nums) <= 1, `${lab}`);
+  assert.ok(["A", "B", "City"].every((s) => lab.includes(s)) && !lab.includes("Share of column")
+    && !lab.includes("Proportion") && nums.length === 0, `${lab}`);
   lab = labels(render_svg(plot(data(trips), x(col.people),
     layer(text, partition(col.city, col.mode), proportion), label(col.name))));
   assert.ok(lab.includes("A") && lab.includes("car"), `${lab}`);
   const spine = labels(render_svg(plot(data(trips),
     layer(zone, partition(col.city, { cross: true })), x(col.people), color(col.city))));
-  assert.ok(!spine.includes("-0") && spine.includes("0.2") && spine.includes("1.0"), `${spine}`);
+  assert.ok(!spine.some((l) => /^-?[0-9.]+$/.test(l))
+    && spine.filter((l) => l === "A").length === 2, `${spine}`);
+  const faceted = labels(render_svg(plot(data(trips), x(col.people),
+    layer(zone, partition(col.mode, { cross: true }), proportion), across(col.city))));
+  assert.ok(faceted.filter((l) => l === "car").length === 2
+    && faceted.filter((l) => l === "bus").length === 2, `${faceted}`);
+  // Beside a plain partition of the same column, the shares keep their own axis.
+  const paged = render_svg(beside(
+    plot(data(trips), layer(zone, partition(col.city, col.mode, { cross: true }), proportion),
+      x(col.people), color(col.mode)),
+    plot(data(trips), layer(zone, partition(col.city, { cross: true })), x(col.people))));
+  const widths = [...paged.matchAll(/width="([0-9.]+)"[^>]*fill-opacity/g)].map((m) => Number(m[1]));
+  assert.ok(widths.filter((w) => w > 20).length >= 6, `${widths}`);
   assert.match(refusalOf(() => render_svg(plot(data(trips),
     layer(bar, stack({ share: true }), proportion), x(col.city), color(col.mode)))),
     /`bar \* count \* stack` with its `share` set to true for shares within each pile/);
@@ -3310,20 +3325,19 @@ test("a written name on an axis with no numbers, jitter(0)'s note, and bounds on
     x(col.g)))), /`zone` shades the region between them/);
 });
 
-// A partition's axes run from 0: they are ticked over the cells, not over the
-// cells' centers, so a mosaic's share axis reads 0.0 to 1.0, and a sunburst's
-// angle labels 0 once, at the top, where its total would share the spoke.
-test("a partition's axes are ticked from 0 over its cells", () => {
+// A partition draws no numbers: its coordinates are running totals, so a mosaic
+// names its sides instead and a sunburst prints nothing round its angle.
+test("a partition draws no numbers", () => {
   const labels = (svg) => [...svg.matchAll(/>([^<>]*)<\/text>/g)].map((m) => m[1]);
   const trips = { city: ["A", "A", "B", "B"], mode: ["car", "bus", "car", "bus"],
     people: [30, 10, 20, 40] };
   const mosaic = labels(render_svg(plot(data(trips),
     layer(zone, partition(col.city, col.mode, { cross: true })), x(col.people), color(col.mode))));
-  for (const t of ["0", "0.0", "1.0"]) assert.ok(mosaic.includes(t), `${t}: ${mosaic}`);
+  assert.ok(!mosaic.some((l) => /^-?[0-9.]+$/.test(l)), `${mosaic}`);
+  for (const t of ["A", "City", "Mode"]) assert.ok(mosaic.includes(t), `${t}: ${mosaic}`);
   const sunburst = labels(render_svg(plot(data(trips),
     layer(zone, partition(col.city, col.mode)), x(col.people), color(col.city), polar())));
-  assert.equal(sunburst.filter((l) => l === "0").length, 1, `${sunburst}`);
-  assert.ok(!sunburst.includes("100"), `${sunburst}`);
+  assert.ok(!sunburst.some((l) => /^-?[0-9.]+$/.test(l)), `${sunburst}`);
 });
 
 // A summary whose every group is one row draws the rows themselves, and now says
