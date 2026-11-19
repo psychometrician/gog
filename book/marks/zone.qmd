@@ -1524,9 +1524,28 @@ of `amount`, and it is drawn directly above the part it belongs to. Only
 Utilities and Car are
 split into details, so the top row holds just their four details. Above every
 other item, such as Rent, `detail` is missing, so the top row is empty there.
-This plot is the **icicle**. With `cross = TRUE`, `zone * partition`
+This plot is the **icicle chart**. The name comes from the usual drawing, where
+each level hangs below the one above it, like icicles from a roof; here the
+first level is the bottom row instead. With `cross = TRUE`, `zone * partition`
 draws the [mosaic](../transforms.qmd#the-mosaic) instead, where the second level
 divides the height of each column of the first.
+
+Weigh it on `y` instead, and the icicle lies on its side. The groups make the
+left column, the items the middle one and the details the right, each beside the
+part it belongs to. The names are then written across, so the text needs no
+`style(angle = 90)`:
+
+```{r}
+data(spending) + y(amount) + zone * partition(group, item, detail) +
+  color(group) + style(border_color = "white", border_size = 2) +
+  text * partition(group, item, detail) + label(name) +
+  title("zone * partition, weighed on y")
+```
+
+*"Given the spending table: y is amount, zones derived by partition through
+group, item and detail, colored by group, with border color white and border
+size 2, and also text derived by partition through group, item and detail, label
+by name."*
 
 `flow` reads the `titanic` table again. It stacks one slot for each category of
 each column named inside `flow()`, here `class` and then `survived`. The count,

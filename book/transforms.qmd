@@ -2074,14 +2074,19 @@ holds Ashford's car commuters. Each group at each level is a **node**, and
 `partition` gives every node a rectangle, sized by its share of the whole, which
 a [`zone`](marks/zone.qmd) draws.
 
-The hierarchy's levels can run two ways, and the difference is one parameter.
-**Nested** is the default: every level divides the same axis, and the other axis
-adds one band per level. On a flat plot, nested levels draw the
-[icicle](marks/zone.qmd#transforms-it-takes). In
+The hierarchy's levels can run two ways, and the parameter `cross` chooses
+between them. **Nested** is the default: `cross = FALSE`, which is also what
+`partition` does when `cross` is not written. Every level divides the same axis,
+and the other axis adds one band per level. On a flat plot, nested levels draw the **icicle
+chart**: one row of rectangles for each level, with each rectangle over the part
+it belongs to ([Zone](marks/zone.qmd#transforms-it-takes) draws one). The name
+comes from the usual drawing, where each level hangs below the one above it,
+like icicles from a roof. gog draws the first level at the bottom. In
 [`polar()`](polar.qmd) each band becomes a ring, which is the sunburst, and that
 chapter works it through in full.
 
-**Crossed** is the other, and it is the one this chapter draws. The levels
+**Crossed**, `cross = TRUE`, is the other, and it is the one this chapter draws
+most. The levels
 alternate: the first divides the width, the second divides the height *within*
 each of those columns, a third divides the width again. The plot it makes
 is the **mosaic**.
@@ -2108,6 +2113,74 @@ data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
 
 *"Given the commutes: zones derived by partition through city and mode, crossed,
 x is people, color by mode."*
+
+`partition(city, mode, cross = TRUE)` names the levels, largest first: `city`
+names the large groups, and `mode` the groups inside each city. `cross = TRUE`
+crosses the two levels, so `city` divides the width and `mode` divides the
+height inside each city's column. `cross` is optional, and its default is
+`FALSE`. Leave it out, or write `cross = FALSE`, and `partition` nests the
+levels instead. Both levels then divide the width, and each level gets a row of
+its own, the icicle chart:
+
+```{r}
+data(commutes) + x(people) + zone * partition(city, mode) + color(mode) +
+  style(border_color = "white", border_size = 2) +
+  text * partition(city) + label(name) + title("The same levels, nested")
+```
+
+*"Given the commutes: x is people, zones derived by partition through city and
+mode, colored by mode, with border color white and border size 2, and also text
+derived by partition through city, label by name."*
+
+The cities are gray: a city's cell holds all four modes, so it takes no one
+mode's color.
+
+The two plots draw the same people. Nested, each level gets a row of the same
+height, so the height says only which level a cell is on: the cities fill the
+bottom half and the modes the top half. A mode's share is then a width, and a
+width in a narrow city is hard to compare with one in a wide city. Crossed, each
+city's modes fill its column from the bottom to the top, so a mode's share is a
+height, and every column is the same height. That is why the mosaic crosses the
+levels.
+
+The mosaic's sentence binds `x(people)`, yet the cities are named along the bottom. That
+binding was not invented for the mosaic. It is the binding a stacked bar uses
+when it lies along `x`: the people are piled end to end, one segment for each
+city.
+
+```{r}
+data(commutes) + bar * sum * stack + x(people) + color(city) +
+  title("All the people, piled along x")
+```
+
+*"Given the commutes: bars derived by sum and stack, x is people, color by city."*
+
+A partition reads `x(people)` the same way. Each city's column takes the same
+share of the width as its segment in this bar. The mosaic then stretches each
+segment to the full height and divides it by mode. So the width still measures
+people, and the name under each column says which city those people belong to.
+
+When the table has one row per person, leave out `x()`. Each row then weighs 1,
+as `count` weighs it, so a cell's area is its number of rows, and no column of
+counts has to be made first.
+
+A bar can stand up with `y(people)` instead, and so can a partition. Weighed on
+`y`, the mosaic lies on its side. The cities divide the height from the top down
+and are named down the left. The modes divide each city's row and are named
+along the bottom, under the bottom row's cells.
+
+```{r}
+data(commutes) + zone * partition(city, mode, cross = TRUE) + y(people) +
+  color(mode) + title("The same mosaic, on its side")
+```
+
+*"Given the commutes: zones derived by partition through city and mode, crossed,
+y is people, color by mode."*
+
+The names down the left are written across, so a mosaic whose first level has
+long names, or many of them, is easier to read on its side. A partition is
+weighed by one position, so binding both `x(people)` and `y(people)` is refused:
+the levels can be laid along only one of them.
 
 Two marks read a partition, and `text` names the rectangles that `zone` draws:
 

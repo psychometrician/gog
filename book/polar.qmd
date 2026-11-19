@@ -740,6 +740,17 @@ axis holds. It has no word for a sunburst, just as it has no word for a pie
 from what the sentence binds. A name you write with `x_label()` or `y_label()`
 is still drawn.
 
+The sunburst's weight is on `x` because `polar()` turns `x` into the angle. On a
+flat page a partition can be weighed on `y` instead, which lays it on its side
+([The mosaic](transforms.qmd#the-mosaic)). In `polar()` the weight on `y` is the
+radius, and gog refuses it, pointing to `x`:
+
+```{r}
+#| error: true
+data(spending) + zone * partition(group, item, detail) + y(amount) +
+  color(group) + polar()
+```
+
 Bind nothing to `x` and every leaf weighs 1, the same weight `count` gives every
 row. The rings are then split by how many leaves each branch has rather than by
 what they cost:
