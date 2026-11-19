@@ -49,10 +49,13 @@ number of countries and the mean of their `gdp`, rounded to whole dollars.
 `continent_means` has one row for each continent, with the mean of its countries'
 `life`, rounded to one decimal. `life_ranges` has one row for each continent, with
 the lowest and the highest `life` of its countries and their number.
+`gm_sizes` is `gapminder_2007` with `country_size`: `large` for a population of
+50 million or more, `small` otherwise. `world_median` is the median `life` of the
+142 countries in `gapminder_2007`, rounded to one decimal.
 
 `gm_all` · `gapminder_2007` · `gapminder_asia` · `asia_2007` · `gm_asia` · `gm_continents` · `gm_eras` ·
 `gm_europe` · `gm_europe_cdf` · `gm_twelve` · `gm_twelve_2007` · `gm_twelve_ends` · `gm_twelve_gap` ·
-`gm_four` · `gm_logged` · `gm_past60` · `gm_populous` · `gm_top` · `recent` · `three_continents` ·
+`gm_four` · `gm_logged` · `gm_past60` · `gm_populous` · `gm_sizes` · `gm_top` · `recent` · `three_continents` ·
 `two_readings` · `world_median` · `continents_2007` · `continent_means` · `life_ranges`
 
 `population_spikes`, `filled`, `eras` and `enclave` draw on this table and on

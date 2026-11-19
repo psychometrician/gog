@@ -117,6 +117,17 @@ stopifnot(nrow(gm_europe) == 30)
 three_continents <- gapminder_2007[gapminder_2007$continent %in% c("Africa", "Americas", "Europe"), ]
 stopifnot(nrow(three_continents) == 107)
 
+# -- The 2007 countries cut into small and large (a crossed grid) -----------
+# A crossing draws a panel for every pair of categories, even a pair with no
+# rows. Oceania has no country of 50 million people or more, so crossing
+# `continent` with `country_size` leaves one panel empty, and the faceting
+# chapter shows it. The cut is also the fix the facet refusal offers for a
+# continuous column: named groups, such as small and large.
+gm_sizes <- gapminder_2007
+gm_sizes$country_size <- ifelse(gm_sizes$population >= 50e6, "large", "small")
+stopifnot(nrow(gm_sizes) == 142,
+          !any(gm_sizes$continent == "Oceania" & gm_sizes$country_size == "large"))
+
 # -- The ten most populous countries of 2007 (naming a few rows) ------------
 # A label layer over a fuller table: `text * repel` names these ten over the
 # 142 dots of `gapminder_2007`, the usual way to label a large scatter. Chosen
@@ -1117,10 +1128,9 @@ team_trend <- data.frame(
 )
 
 # -- Faceting: one world-wide line drawn into every panel --------------------
-world_median <- data.frame(
-  gdp  = c(min(gapminder_2007$gdp), max(gapminder_2007$gdp)),
-  life = rep(median(gapminder_2007$life), 2)
-)
+# One row and one column: a `rule` takes its axis from the only position its
+# table holds, so the median needs no gdp beside it to be drawn across a panel.
+world_median <- data.frame(life = round(median(gapminder_2007$life), 1))
 
 # -- Globe and map -----------------------------------------------------------
 flight <- data.frame(lon = c(139.69, -118.24), lat = c(35.69, 34.05))

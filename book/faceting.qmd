@@ -6,11 +6,11 @@ source("R/setup.R")
 ```
 
 How do you compare the same plot across groups? A **facet** splits one plot
-into **small multiples**: one **panel** per category of a column. A **frame**
-is the space a plot is drawn in, with its own x and y axes. Wilkinson calls a
-facet a frame of frames. The facet column's categories make the outer frame,
-and each of its cells is a panel. Each panel is an inner frame: the same plot,
-drawn from one category's rows. The marks, channels, and transforms you have
+into **small multiples**: one **panel** per category of a column. Each panel is
+the same plot, drawn from one category's rows. Wilkinson calls a facet a *frame
+of frames*. To him, a *frame* is the space a plot is drawn in, with its x and y
+axes. The facet column's categories make the outer frame, and each panel is an
+inner frame. The marks, channels, and transforms you have
 already learned draw every panel, and by default all the panels share the same
 scales.
 
@@ -33,9 +33,9 @@ operation, and this book keeps the two apart: small multiples for the picture,
 
 ## `|`: panels side by side {#panels-side-by-side}
 
-The scatter of income against life expectancy draws the countries of all five
-continents in one panel. You want to see each continent on its own without
-losing the comparison between them. The `facet()` atom names the column that
+A scatter of life expectancy against GDP per person in 2007 draws the countries
+of all five continents in one panel. You want to see each continent on its own
+without losing the comparison between them. The `facet()` atom names the column that
 does the splitting, and `|` arranges the panels in columns:
 
 ```{r}
@@ -51,10 +51,10 @@ data(gapminder_2007) + point + x(gdp) + y(life) | facet(continent)
 continent."*
 
 The panels share both axes, so a difference *between* continents is as easy to
-see as a pattern within one. The shared scale is what faceting is for. Five
-separate plots, each with its own scale, would look almost the same as these
-five panels. Separate scales break the comparison, and nothing on the page
-warns the reader.
+see as a pattern within one. The shared scale is what faceting is for. When
+each panel has a scale of its own, panels whose values differ can look alike,
+and only the numbers on each axis show the difference.
+[Giving a panel its own scale](#giving-a-panel-its-own-scale) draws such a plot.
 
 A facet joins the plot with `|` or `/`, never with `+`, because the operator
 decides where the panels go: `|` puts them in columns, `/` in rows. Write
@@ -63,8 +63,8 @@ decides where the panels go: `|` puts them in columns, `/` in rows. Write
 ## `/`: panels stacked {#panels-stacked}
 
 Are lives in Africa shorter than in Europe, and by how much? That is a question
-about where each distribution is along one axis. The plot also draws the
-Americas as a third panel. The `three_continents` table holds the 2007 rows of
+about where each distribution is along one axis. The plot adds the Americas as
+a third panel to compare with both. The `three_continents` table holds the 2007 rows of
 these three continents. `/` stacks the panels in rows. Stacking the panels
 aligns their x axes, so choose rows when the question is
 *where* the values are along x:
@@ -96,16 +96,11 @@ Exceptions](design-laws.qmd#law-2-no-exceptions) law applied one panel at a time
 But `bin` is not only a statistic. It cuts the axis into bins *and* counts the
 rows in each one. The cut is a set of positions on the x axis, so it belongs
 with the shared scale. One set of bins is cut from all three panels' rows at
-once, and each panel then counts only its own rows into those bins.
-
-Suppose each panel cut its own bins. Europe's narrow spread would get narrow
-bins and Africa's wide spread would get wide ones, so bars of different widths
-would be drawn against a single axis. An African bar about five years wide and a
-European bar under two years wide could each hold eight countries, and so be
-drawn at the same height. But the African bar holds about one and a half
-countries for each year of its width, and the European bar nearly five: more
-than three times as many. The panels are still aligned and the axis still looks
-correct, and yet a reader cannot compare the three distributions.
+once, and each panel then counts only its own rows into those bins. So every bar
+in the three panels covers the same span of about five years, and two bars of
+the same height hold the same number of countries.
+[Giving a panel its own scale](#giving-a-panel-its-own-scale) draws a histogram
+whose bins are cut per panel.
 
 Like `bin`, [`density`](transforms.qmd#density-kernel-density-estimate) is not
 only a statistic. Its bandwidth, which sets how smooth each curve is, belongs to
@@ -142,12 +137,11 @@ also covers a narrower range, so the same curve is spread across more of the
 page. Spreading a curve out does not add a peak. The two curves for Europe come
 from the same thirty rows, and only the bandwidth differs.
 
-If each panel used its own bandwidth, Europe's panel would show these two peaks.
-Africa's curve, with the widest spread, would be smoother than it is in the
-faceted plot. A reader would then mistake a difference in smoothing for a
-difference between the continents. One shared bandwidth has a drawback: it can
-hide detail in a continent with a narrow spread. To see one continent's own
-shape, draw it alone, as the plot of `gm_europe` does.
+One shared bandwidth has a drawback: it can hide detail in a continent with a
+narrow spread, as it hides Europe's peak near 75 years. To see one continent's
+own shape, draw it alone, as the plot of `gm_europe` does.
+[Giving a panel its own scale](#giving-a-panel-its-own-scale) draws all three
+curves with a bandwidth each.
 
 ## Crossing into a grid {#crossing-into-a-grid}
 
@@ -155,8 +149,9 @@ Every plot so far has split on one column. Two columns can matter at once. Here
 the question is how each continent's countries changed between 1957 and 2007,
 which is a split by continent and by year together. The `gm_eras` table holds
 those two years, with one row per country in each. It stores the year twice:
-`year` is a number, and `era` is the same year as a label. A facet needs the
-label, for the reason [the facet column's type](#the-facet-columns-type) gives.
+`year` is a number, and `era` is the same year stored as text. A facet names its
+panels, so it needs a categorical column, and that is `era`
+([The facet column's type](#the-facet-columns-type)).
 Write both operators to cross the two columns into a grid: every category of one
 is paired with every category of the other. Each operator applies to the facet
 written after it, read left to right.
@@ -168,10 +163,10 @@ peek(gm_eras)
 
 The change to compare is in life expectancy, on y. Panels side by side align
 their y axes, as stacked panels align their x axes. So the years go in columns
-with `|`, and the continents in rows with `/`. Five rows of panels share the
-plot's height, which is 600 pixels unless the plot states another, so each row
-would get less than 120 pixels. `theme(height = 1000)` makes this plot 1000
-pixels tall ([`theme(width =, height =)`](composition.qmd#how-thin-is-the-marginal-histogram-themewidth-height)):
+with `|`, and the continents in rows with `/`. At the default height of 600
+pixels, each of the five rows of panels gets less than 120 pixels.
+`theme(height = 1000)` makes this plot 1000 pixels tall
+([`theme(width =, height =)`](composition.qmd#how-thin-is-the-marginal-histogram-themewidth-height)):
 
 ```{r}
 data(gm_eras) + point + x(gdp) + y(life) + theme(height = 1000) |
@@ -190,9 +185,27 @@ is between 58 and 74 years in 1957, and every country between 71 and 82 in
 
 The grid is a **crossing** in Wilkinson's sense: every pair of a continent and a
 year gets a panel, even a pair the table holds no rows for. Every pair in this
-grid has rows, so no panel here is empty. When a pair has none, its panel is
-still drawn, and the empty panel shows that the pair is *possible*: it is
-information rather than an accident. Wilkinson's other operation, *nesting*,
+grid has rows, so no panel is empty. The `gm_sizes` table is `gapminder_2007`
+with one more column, `country_size`: `large` for a population of 50 million or
+more, and `small` otherwise. Oceania has no large country, so
+crossing `continent` with `country_size` leaves one pair with no rows:
+
+```{r}
+#| echo: false
+peek(gm_sizes)
+```
+
+```{r}
+data(gm_sizes) + point + x(gdp) + y(life) | facet(continent) / facet(country_size)
+```
+
+*"Given the gm sizes table: points, x is gdp, y is life, split into panel
+columns by continent and panel rows by country size."*
+
+Oceania's panel in the `large` row is drawn, and it is empty. The empty panel
+is not a drawing error: it shows that Oceania has no country of 50 million
+people or more.
+Wilkinson's other operation, *nesting*,
 draws only the pairs that exist. gog's facet operators always cross. Despite its
 name, gog's `nest()` atom is not Wilkinson's nesting. It divides one panel into
 areas sized by a measure ([Nest](nest.qmd)), and it makes no panels.
@@ -224,10 +237,11 @@ data(gm_top) + line + group(country) + x(year) + y(life) | facet(country)
 *"Given the gm top table: lines, x is year, y is life, grouped by country, split
 into panel columns by country."*
 
-The lines are still readable, but the years under them are not: the year labels
-overlap. The last panel's name is also wider than its strip, the band above the
-panel that names it. Ten categories is a common number, and ten panels in one
-line are already too narrow to read.
+Each panel is so narrow that its axis has room for one year label, 2000. With
+one label, you cannot read when a rise began. The country names are also
+written smaller to fit their strips, the bands above the panels that name them.
+Ten categories is a common number, and ten panels in one line are already too
+narrow to read.
 
 `wrap` folds that line into a rectangle. The number is how many panels to draw
 before the line begins again:
@@ -240,8 +254,8 @@ data(gm_top) + line + group(country) + x(year) + y(life) | facet(country, wrap =
 into panel columns by country, wrapped at 4."*
 
 The panels and the scale are unchanged, and `wrap = 4` is the only addition to
-the sentence. The years are readable, `United States` fits its strip, and each
-country's rise is now large enough to read.
+the sentence. The year axis now has labels from 1960 to 2000, the country names
+are written at full size, and each country's rise is large enough to read.
 
 Notice what `wrap` does *not* say: which way the panels run. The operator
 already decides it. `|` runs the line across, so four to a row; `/` runs it
@@ -262,20 +276,19 @@ ggplot2 spells the same idea as `nrow` and `ncol`.
 Two details in the wrapped plots come from the fold itself. The first is in the
 bottom right corner, where two cells stay empty. Ten panels folded four at a
 time fill twelve cells, so two cells are left over and nothing is drawn in them.
-They are not the empty panels of a crossed grid. In a crossing, an empty panel
+They are not empty panels like Oceania's in
+[Crossing into a grid](#crossing-into-a-grid). In a crossing, an empty panel
 stands for a pair of categories that the table has no rows for. Here there is no
 pair at all, only leftover space.
 
-The second is the extra axis beside the gap. Tick labels belong to the panels
-that touch the edge where the axis is drawn. In a full rectangle that edge is
-the bottom row. A folded line can leave the last row short, and then the panels
-above the gap would have no year labels. So gog uses a more general rule: a
-panel draws the x axis when no panel is below it. In the plot folded with
-`|`, `Mexico` and `Nigeria` are above the gap and keep their year labels. In the
-plot folded with `/`, the gap falls under `United States`.
+The second is the extra axis beside the gap. In a full rectangle, only the
+bottom row of panels draws the year labels. A folded line can leave the last row
+short, so gog draws the x axis on every panel that has no panel below it. In the
+plot folded with `|`, `Mexico` and `Nigeria` are above the gap and draw their
+own year labels. In the plot folded with `/`, the gap is below `United States`.
 
-Wrapping a crossed grid is refused. The crossing already makes a rectangle from
-two columns, so a `wrap` number would set the grid's shape a second time:
+Wrapping a crossed grid is refused, because the crossing has already made a
+rectangle from two columns:
 
 ```{r}
 #| error: true
@@ -283,8 +296,8 @@ data(gm_eras) + point + x(gdp) + y(life) |
   facet(continent, wrap = 2) / facet(era)
 ```
 
-The message names the two columns that already make the rectangle, and asks you
-to drop `wrap` or to facet by one column.
+The message names the two columns that make the rectangle, and asks you to drop
+`wrap` or to facet by one column.
 
 ## Giving a panel its own scale {#giving-a-panel-its-own-scale}
 
@@ -364,11 +377,11 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"Given gapminder 2007: points, x is gdp, y is life, z is population, freed,
 color by continent, split into panel columns by continent."*
 
-If the height axis were shared, it would have to reach China's population.
-Oceania's two countries would then be at the very bottom, almost on top of each
-other. Freed, Oceania's height axis runs in tens of millions, and its two
-countries are far apart. The loss is the same one the freed population lines
-had: the five cubes can no longer be compared with each other.
+Freed, each cube's height axis is fitted to its own countries. Asia's reaches
+past 1,000 million, for China and India. Oceania's runs only from about 4
+million to 20 million, so its two countries, Australia and New Zealand, are far
+apart. The loss is the same one the freed population lines had: the five cubes
+can no longer be compared with each other.
 
 Freeing a position also changes the bin cut, and gog does this for you: it is
 not a setting you can write. The histogram earlier in this chapter shares one
@@ -385,32 +398,43 @@ panel columns by continent, wrapped at 3."*
 
 Each panel's bins are cut from its own rows, so Africa gets bins sized to
 Africa's spread rather than bins sized for the richest countries in the data.
-You cannot free the axis and keep one shared set of bins. Shared bins are cut
-from the whole table, but a freed axis covers only its own panel's values. A
-panel's first and last bars usually reach beyond its values, so they would
-extend past the ends of its axis.
+Only `x` is freed here, so the count axis is still shared. Oceania has 24 rows
+in all, and its bars are barely visible on an axis sized for Africa's tallest
+bar, about 460 rows.
 
-Freeing an axis changes a `density` in the same way. On a freed axis, each
-panel's curves are smoothed with a bandwidth chosen from that panel's rows alone.
-A shared bandwidth is there so that panels can be compared, and freed panels
-cannot be. Here it would only flatten the curve of a panel with a narrow spread.
+Freeing an axis changes a `density` in the same way: each panel's curve is
+smoothed with a bandwidth chosen from that panel's rows alone. Here is the
+density plot of the `three_continents` table, shown in
+[Panels stacked](#panels-stacked), drawn again with its x axis freed:
+
+```{r}
+data(three_continents) + area * density + x(life, free = TRUE) / facet(continent)
+```
+
+*"Given the three continents: an area derived by density, x is life, freed,
+split into panel rows by continent."*
+
+Europe's curve now has the two peaks it has when drawn alone, near 75 and near
+80 years. Africa's curve, with the widest spread, is smoother than in
+[Panels stacked](#panels-stacked), and its small second peak, near 72 years, is
+lower. Part of the difference between the three shapes now comes from the
+smoothing and not from the data, so the shapes can no longer be compared.
 
 Freeing also has limits. A free scale belongs to a panel, never to an animation
 frame. `play`, which turns a plot into an animation ([Play](play.qmd)), splits
-rows the same way a facet does, so `free` on a played plot looks like the same
-request. gog refuses it:
+rows the same way a facet does, so `free` on a played plot looks like asking
+for one scale per frame. gog refuses it:
 
 ```{r}
 #| error: true
 data(gm_all) + point + x(gdp) + y(life, free = TRUE) + play(year)
 ```
 
-The reason is in the message. Panels are beside each other and a reader
-compares them. Each frame of an animation *replaces* the one before it, so a
-refitted axis would show different numbers in every frame. The reader would then
-see movement that comes from the changing axis rather than from the data. Across
-panels a free scale is safe. Across the frames of an animation, it would
-misreport the data.
+Panels are beside each other and a reader compares them. Each frame of an
+animation *replaces* the one before it. An axis refitted per frame changes with
+every frame, so the motion a reader sees is the scale's rather than the data's.
+The message offers two fixes: facet the plot, so that `free` fits one scale per
+panel, or leave the sequence on one scale.
 
 Only `x`, `y` and `z` can be freed. A channel that is not a position has no axis
 to free. `color()` has one legend for all the panels instead, so gog refuses
@@ -425,7 +449,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 The message tells you to drop `free`, or to write it inside a position instead.
 
 One more sentence is refused: `free` with no facet. A plot with no facet has one
-panel, and freeing its scale would change nothing:
+panel, and its one scale is already fitted to its own rows:
 
 ```{r}
 #| error: true
@@ -439,9 +463,11 @@ The message says the plot has one panel, and tells you to facet it or drop
 
 Return to the first plot in this chapter, with its five continents. Five panels
 are easier to compare when every one of them carries the same reference line,
-such as the world's median life expectancy. A layer whose table does not have
-the facet column is drawn in full in every panel. That is how one shared
-reference line is drawn across small multiples:
+such as the median life expectancy of all the countries. A layer whose table
+does not have the facet column is drawn in full in every panel. That is how one shared
+reference line is drawn across small multiples. The `world_median` table holds
+one number: the median life expectancy of the 142 countries of 2007. A
+[`rule`](marks/rule.qmd) draws it as a line across each panel:
 
 ```{r}
 #| echo: false
@@ -451,44 +477,48 @@ peek(world_median)
 ```{r}
 #| message: true
 data(gapminder_2007) + point + x(gdp) + y(life) +
-  data(world_median) + line + style(color = "gray", size = 1) |
+  data(world_median) + rule + style(color = "gray") |
   facet(continent)
 ```
 
-*"Given gapminder 2007: points, x is gdp, y is life, and also a line from the
-world median, split into panel columns by continent."*
+*"Given gapminder 2007: points, x is gdp, y is life, and also rules from the
+world median, colored gray, split into panel columns by continent."*
 
-The gray line, the world's median life expectancy, repeats in every panel,
-so each continent is read against the same line. The engine reports this
-as an **Assumption**, a message that says what gog decided for you.
-`world_median` has no `continent` column, so its layer is drawn in every panel.
+The gray rule, the median of all 142 countries, repeats in every panel, so each
+continent is compared with the same line. gog reports this as an
+**Assumption**, a message that says what gog decided for you: `world_median`
+has no `continent` column, so its layer is drawn in every panel. If the layer
+should be split too, the message says to add `continent` to its table.
+[A line at a threshold](marks/rule.qmd#a-line-at-a-threshold) draws one rule per
+continent that way.
 
 ## The facet column's type {#the-facet-columns-type}
 
-You may want one panel for small countries and one for large ones, which is a
-split by `population`. A facet column *names* the panels, so it must be a
-categorical column: a number is a position along an axis, not a name for a
-panel. gog refuses a facet on a continuous column, and the message says what to
-do instead:
+The small and large panels in [Crossing into a grid](#crossing-into-a-grid)
+come from `country_size`, a column cut from `population`. A facet column
+*names* the panels, so it must be a categorical column: a number is a position
+along an axis, not a name for a panel. gog refuses a facet on `population`
+itself:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + point + x(gdp) + y(life) | facet(population)
 ```
 
-`shape` and `group` need a categorical column for the same reason: each of them
-names groups rather than measures them. Cut the column into named groups, such
-as small and large; in R that is `cut()`. Turning it into text, with
-`factor()`, would give every country a panel of its own.
+The message offers two fixes. The first cuts the column into named groups, as
+`country_size` does. The second stores it as text, which gives each of its 142
+values, one per country, a panel of its own. `shape` and `group` also need a
+categorical column, because each of them names groups rather than measuring
+them.
 
 ## In short {#in-short}
 
-Every panel is drawn by the same sentence and, unless you free a scale, read
-against the same scales. `|` puts the panels in columns, `/` puts them in rows,
-and writing both crosses two columns of the table into a grid. `wrap` folds one
-long line into a rectangle, and `free` gives each panel its own scale, fitted to
-its own rows. A layer whose table does not carry the facet column is drawn in
-full in every panel.
+Every panel is drawn by the same sentence and, unless you free a scale, on the
+same scales. `|` puts the panels in columns and `/` in rows. Writing both
+crosses two columns into a grid, with a panel for every pair, even one with no
+rows. `wrap` folds one long line into a rectangle, and `free` fits a panel's
+scale to its own rows. A layer whose table has no facet column is drawn in full
+in every panel.
 
 ## What comes next {#what-comes-next}
 
