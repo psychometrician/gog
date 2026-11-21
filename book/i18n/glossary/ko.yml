@@ -776,3 +776,13 @@ never:
   - {pattern: "권하는 말", write: "조언: 이 경고는 그래프를 막는 제한이 아니라 조언입니다", why: "the author, 2026-11-20: 'too literal' ('advice, not a limit')"}
   - {pattern: "흔히 잊는", write: "say why it is missed: 점이 겹치면 대개 점부터 손보려 하므로, 이 방법은 떠올리지 못하고 지나치기 쉽습니다", why: "the author, 2026-11-20: 'what this means?' on 흔히 잊는 ('the one people forget'); the English now says why too"}
   - {pattern: "식\\(expression\\)|만든 식은|배운 식을", write: "표현(expression): 단어를 조합해 만든 표현은 어디에 나오든 뜻이 같습니다", why: "the author, 2026-11-20: '표현이 좋지 않을까요 식보다'; 식 reads as a formula. The …는 식으로 construction (in such a way) is a different word and stays"}
+  - {pattern: "산수", write: "수학: 수학에서도 `*`를 `+`보다 먼저 묶습니다; 수학의 더하기 기호", why: "the author, 2026-11-21, operators.ko: '수학' on 산수, which reads as elementary-school arithmetic; 4 uses swept (operators.ko 3, grammar.ko 1)"}
+  - {en: "associative (the grouping does not matter, a + (b + c) = (a + b) + c)", ko: "결합법칙이 성립하다", status: ruled, note: "the author, 2026-11-21, operators.ko: 'don't like this term' on 성질 (more and 두 성질 모두 늘 성립하지는 않습니다, 'too literal'). Name the two laws, as Korean school math does: 교환법칙 (already this edition's word for commute) and 결합법칙; ggplot2의 `+`는 이 두 법칙을 늘 따르지는 않습니다"}
+  - {pattern: "성질", write: "법칙 for an operator (교환법칙, 결합법칙), 특징 for what a mark offers (이 마크의 가장 쓸모 있는 특징입니다)", why: "the author, 2026-11-21, operators.ko: 'don't like this term'; 2 uses swept (operators.ko, marks/rule.ko)"}
+  - {pattern: "습관일 뿐", write: "이 책이 정해 둔 것이라", why: "the author, 2026-11-21, operators.ko: 'the book's habit'"}
+  - {pattern: "어기면 gog가 거부하는", write: "gog가 꼭 지키게 하는 규칙, 꼭 지켜야 하는 순서", why: "the author, 2026-11-21, operators.ko: 'what the engine enforces', flagged twice"}
+  - {pattern: "물려받은 것이 아니라", write: "ggplot2를 따라 한 것이 아니라, 이 연산자가 gog에 맞기 때문입니다", why: "the author, 2026-11-21, operators.ko: 'a choice rather than something inherited'"}
+  - {pattern: "맞는 말이지만", write: "옳은 지적이지만", why: "the author, 2026-11-21, operators.ko: 'That is true' answering an argument"}
+  - {pattern: "지나온 역사", write: "예전부터 써 오던 것을 이어 쓰는 것", why: "the author, 2026-11-21, operators.ko: 'comes from its history'"}
+  - {pattern: "스스로 해야 합니다", write: "say what is decided: 둘 가운데 무엇을 쓸지 처음부터 다시 정해야 합니다", why: "the author, 2026-11-21, operators.ko: 'make that choice for itself'"}
+  - {pattern: "명사와 같아서", write: "say the Hangeul fact: 낱자는 음절의 칸을 채우는 소리의 단위입니다", why: "the author, 2026-11-21, operators.ko: a jamo is a sound unit, never a noun ('한글낱자는 … 소리의 기본 단위이고 그 낱글자가 명사가 될 수는 없습니다'); the English claim was removed too"}
