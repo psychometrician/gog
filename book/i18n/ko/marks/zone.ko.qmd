@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/zone.qmd, commit: e464371e}
+gog-translation: {lang: ko, source: marks/zone.qmd, commit: e8145e1c}
 ---
 
 # 칠한 직사각형(zone)
@@ -867,7 +867,7 @@ data(spending) + x(amount) + zone * partition(group, item, detail) +
 
 *"spending 데이터에서: x는 amount, group, item, detail로 나누는 partition으로 도출한 zone, color는 group별, border color는 white, border size는 2, 그리고 또 group, item, detail로 나누는 partition으로 도출한 text, label은 name별."*
 
-그래프는 아래에서 위로 읽습니다. 맨 아래 줄은 그룹, 가운데 줄은 항목, 맨 위 줄은 세부 항목입니다. 직사각형마다 너비는 `amount`에서 차지하는 몫에 비례하며, 직사각형은 자신이 속한 부분 위에 놓입니다. 세부 항목으로 나뉜 항목은 Utilities와 Car뿐이므로, 맨 위 줄에는 이 두 항목의 세부 항목 네 개만 있습니다. Rent를 비롯한 나머지 항목은 `detail`이 결측값이므로, 그 위의 맨 위 줄은 비어 있습니다. 이런 그래프를 **icicle** 차트라고 합니다. icicle은 고드름이라는 뜻입니다. 흔히 계층마다 줄을 바로 위 계층 아래에 매달아 그리는데, 그 모양이 처마 끝에 매달린 고드름 같아서 붙은 이름입니다. 여기서는 반대로 첫째 계층이 맨 아래 줄입니다. `cross = TRUE`를 쓰면 `zone * partition`으로 icicle 대신 [mosaic plot](../transforms.qmd#the-mosaic)이 그려집니다. mosaic plot에서는 첫째 계층으로 나눈 세로줄마다, 둘째 계층으로 그 높이를 다시 나눕니다.
+그래프는 아래에서 위로 읽습니다. 맨 아래 줄은 그룹, 가운데 줄은 항목, 맨 위 줄은 세부 항목입니다. 직사각형마다 너비는 `amount`에서 차지하는 몫에 비례하며, 직사각형은 자신이 속한 부분 위에 놓입니다. 세부 항목으로 나뉜 항목은 Utilities와 Car뿐이므로, 맨 위 줄에는 이 두 항목의 세부 항목 네 개만 있습니다. Rent를 비롯한 나머지 항목은 `detail`이 결측값이므로, 그 위의 맨 위 줄은 비어 있습니다. 이런 그래프를 **icicle** 차트라고 합니다. icicle은 고드름이라는 뜻입니다. 흔히 계층마다 줄을 바로 위 계층 아래에 매달아 그리는데, 그 모양이 처마 끝에 매달린 고드름 같아서 붙은 이름입니다. 여기서는 반대로 첫째 계층이 맨 아래 줄입니다. `cross = TRUE`를 쓰면 `zone * partition`으로 icicle 대신 [mosaic plot](../partition.qmd#the-mosaic)이 그려집니다. mosaic plot에서는 첫째 계층으로 나눈 세로줄마다, 둘째 계층으로 그 높이를 다시 나눕니다.
 
 `y`로 크기를 정하면 icicle이 옆으로 눕습니다. 그룹이 왼쪽 세로줄, 항목이 가운데 세로줄, 세부 항목이 오른쪽 세로줄을 이루며, 저마다 자신이 속한 부분 옆에 놓입니다. 이름이 가로로 적히므로 text에는 `style(angle = 90)`을 쓰지 않아도 됩니다.
 
@@ -977,7 +977,7 @@ data(quarterly) + x(year) + y(sales) +
 
 두 마크는 위치를 읽는 방식이 다르므로, 가장자리 값은 따로 데이터에 담아야 합니다. zone에는 변이 든 열을 `bounds(lower, upper)`로 적습니다. rule에는 이런 열을 적지 않으며, gog가 rule의 데이터에 든 열을 보고 방향을 정합니다([가로선과 세로선](rule.qmd#horizontal-or-vertical)). 그래프의 `y`는 `sales`이고, `edges` 데이터에는 `sales` 열은 있지만 `year` 열은 없습니다. 그래서 rule은 `sales`의 값마다 패널을 가로지르는 선을 하나씩 긋습니다. rule 장의 [굵기가 데이터일 때](rule.qmd#thickness-as-data)에서도 기대수명의 scatter plot 위에 같은 두 마크를 그립니다.
 
-하지만 zone으로 강조 표시만 그리는 것은 아닙니다. candlestick, heatmap의 칸, [icicle](#transforms-it-takes), [mosaic plot](../transforms.qmd#the-mosaic)도 zone으로 그리며, 이런 그래프에서 zone은 뒤에 깐 배경이 아니라 데이터 자체입니다. 여기에는 위처럼 rule을 겹쳐 그리는 방법이 소용없습니다. rule은 패널 전체를 가로지르거나 패널 가장자리에 짧은 선을 그을 뿐이라서, mosaic plot의 칸 하나를 둘러쌀 수 없습니다. 그래서 zone에도 `bar`, `box`, `point`, `surface`처럼 `style(border_color = , border_size = )`를 쓸 수 있습니다. 아래 그래프에서는 [세로로 칠한 band](#a-band-up-the-panel)에서 살펴본 `recessions` 데이터의 두 침체 기간에 테두리를 그립니다.
+하지만 zone으로 강조 표시만 그리는 것은 아닙니다. candlestick, heatmap의 칸, [icicle](#transforms-it-takes), [mosaic plot](../partition.qmd#the-mosaic)도 zone으로 그리며, 이런 그래프에서 zone은 뒤에 깐 배경이 아니라 데이터 자체입니다. 여기에는 위처럼 rule을 겹쳐 그리는 방법이 소용없습니다. rule은 패널 전체를 가로지르거나 패널 가장자리에 짧은 선을 그을 뿐이라서, mosaic plot의 칸 하나를 둘러쌀 수 없습니다. 그래서 zone에도 `bar`, `box`, `point`, `surface`처럼 `style(border_color = , border_size = )`를 쓸 수 있습니다. 아래 그래프에서는 [세로로 칠한 band](#a-band-up-the-panel)에서 살펴본 `recessions` 데이터의 두 침체 기간에 테두리를 그립니다.
 
 ```{r}
 data(quarterly) + x(year) + y(sales) +
