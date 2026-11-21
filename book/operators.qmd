@@ -113,8 +113,9 @@ like an English sentence, with a natural, subject-first shape:
   mark cannot be drawn without them (the vowel to the mark's consonant), so they
   follow immediately.
 - **The refinements last.** `color`, `size`, `order`, labels, `title`:
-  everything optional. Delete them, together with any modifier that needs one
-  (such as `dodge`), and a legal plot remains. Delete the mark or a position
+  everything optional. Delete them and a legal plot remains, if you also delete
+  any word that needs one of them: on a bar, `dodge` needs a split such as
+  `color`, so it goes too. Delete the mark or a position
   and nothing is drawn. Writing the removable parts last
   is also how you *build* a plot: the minimum sentence first, then refine
   ([First plot](first-plot.qmd)).
@@ -133,9 +134,8 @@ book read the same way.
 
 #### A refinement far from what it refines {#a-refinement-far-from-what-it-refines}
 
-One part of the convention is easy to misread. A grouped bar chart pairs
-`dodge` with `color`, yet the sentence puts them at opposite ends, with the
-positions in between:
+In a grouped bar chart, `dodge` and `color` work together, yet the sentence puts
+them at opposite ends, with the positions in between:
 
 ```{r}
 #| echo: false
@@ -150,47 +150,22 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 *"Given the gapminder eras: bars derived by mean and dodge, x is continent, y is
 life, color by era."*
 
-`dodge` and `color(era)` are plainly related: on a bar, `dodge` has nothing to set
-side by side until a channel such as `color` names the groups. So why not write them
-together? Because the grammar deliberately gives them different operators.
-`dodge` belongs to `*`, because it modifies the mark. The same modifier works on
-`box * dodge` and `interval * range * dodge`. `color` belongs to `+`: it binds a
-column to a channel.
-`color * dodge` cannot be written: `*` needs a mark on its left. Joining the two
-would make `dodge` depend on which channel splits the groups, and a modifier
-must not depend on that.
-
-The place of `color(era)` in the sentence is the book's convention, not something `dodge` asks
-for. `color(era)` is optional, so it goes with the refinements, at the end.
-`dodge` is optional too, but it needs a channel that splits the bars, here
-`color(era)`. So you delete the two together: delete both and a legal plot
-remains, with one bar per continent. You do not have to remember that `dodge`
-needs a split, because the engine checks it. Without one, `bar * mean * dodge`
-is refused rather than drawn as one bar per continent:
+That is not a problem. In a plot with one mark, a channel applies to the mark
+wherever it is written, so `color(era)` at the end still splits the bars by era,
+and `dodge` sets the two eras side by side. `dodge` does need that split.
+Without one, gog refuses the sentence, and the message names the three channels
+that can split the bars, `color`, `pattern` and `group`:
 
 ```{r}
 #| error: true
 data(gm_eras) + bar * mean * dodge + x(continent) + y(life)
 ```
 
-The message names the three channels that can split the bars: `color`,
-`pattern` and `group`. In a plot with one mark, a channel works wherever it is
-written, so `color` can be far from `dodge` and still split its bars.
-
-Each of the three channels splits the mark into one piece per era, and `dodge` sets the pieces side by side.
-Without `dodge`, the pieces in one slot are drawn over one another. `color`
-gives each piece its own color, `pattern` gives each its own texture, and both
-draw a legend. `group` splits the mark and shows nothing more: no color, no
-texture, no legend. A box, an interval and a bar take all three. A bar takes
-`group` only when it is joined to a statistic (such as `mean`), to `dodge` or to
-`stack`. With no transform, each bar draws one row, so there is nothing to
-split.
-
-The three sentences below differ only in that channel and in their titles: the
-top one splits the boxes by `color(era)`, the middle one by
-`pattern(era)`, and the bottom one by `group(era)`. The `theme(height = 900)`
-after the outer parentheses makes the whole arrangement 900 pixels tall, so each plot
-has room ([How big is the arrangement itself?](composition.qmd#how-big-is-the-arrangement-itself)).
+`color` gives each era its own color and `pattern` its own texture, and both
+draw a legend. `group` splits the mark and shows nothing more. The three
+sentences below draw boxes and differ only in that channel. `theme(height = 900)`
+gives the arrangement room ([How big is the arrangement
+itself?](composition.qmd#how-big-is-the-arrangement-itself)).
 
 ```{r}
 ((data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
@@ -206,13 +181,12 @@ has room ([How big is the arrangement itself?](composition.qmd#how-big-is-the-ar
 color by era, above the same with pattern by era, above the same grouped by
 era."*
 
-The boxes are in the same places in all three plots. In the bottom one, every
-box has the same color, and nothing says which box is 1957 and which is 2007. Use
-`group` when another layer already shows the groups. The last plot in
-[Interval](marks/interval.qmd#a-bar-with-its-error-bar) has two layers, and both
-use `dodge`. The bars are split by `color(era)` and the error bars by
-`group(era)`. So each error bar is drawn in black on top of its own bar, and the
-bars' legend explains both.
+The boxes are in the same places in all three plots. In the bottom one, `group`
+draws no color and no legend, so nothing says which box is 1957 and which is
+2007. Use it when another layer already shows the groups. The last plot in
+[Interval](marks/interval.qmd#a-bar-with-its-error-bar) splits its bars by
+`color(era)` and its error bars by `group(era)`, so the bars' legend explains
+both.
 
 ## `*`: derive {#derive}
 
@@ -233,32 +207,23 @@ The rest of this section explains both.
 
 ### Why the order is fixed {#why-the-order-is-fixed}
 
-Start with the rule. In Hangeul, a syllable is always *initial consonant +
-vowel*, never the reverse. gog's `*` works the same way: the mark is the
-subject; the transform is what is done to it.
-
-`bin * bar` is refused, just as ㅏ (*a*) + ㄱ (*g*) is not a valid Hangeul
-syllable. In the right order, ㄱ (*g*) + ㅏ (*a*) makes 가 (*ga*). In the same
-way, the mark and then the transform make `bar * bin`:
+In Hangeul, a syllable is always an initial consonant and then a vowel:
+ㄱ (*g*) and ㅏ (*a*) make 가 (*ga*), and ㅏ and then ㄱ make no syllable. gog's
+`*` works the same way. The mark is the subject and comes first, and the
+transform is what is done to it:
 
 ```r
 bar * bin   # a bar mark, derived by binning
 ```
 
-gog refuses the other order:
+The other order is refused, and the message gives `bar * bin` as the fix:
 
 ```{r}
 #| error: true
 bin * bar
 ```
 
-The message gives `bar * bin` as an example of the fix: the mark on the left.
-
 ### One fixed place, and one free order {#one-fixed-place-and-one-free-order}
-
-The mark is always on the left, and a transform there is refused. That is
-what makes `bar * bin` a compound mark rather than a function call. [Why `+`,
-and not a pipe](#why-and-not-a-pipe) explains why it lets the atoms stay nouns.
 
 After the mark, the transforms commute, as the mark and channels do under
 `+`: any order of them draws the same plot. Here `bin` and `mean` are written
@@ -359,15 +324,16 @@ data(gapminder_2007) + line * density + x(life) +
 
 *"Given gapminder 2007: a line derived by density, x is life."*
 
-In each plot, the compound mark draws what its transform computed rather than
-the rows. The bars are counts of countries in bands of life expectancy. The line
-through the points is a fitted curve, and the last line is an estimated density.
-`gapminder_2007` has no `count` or `density` column. `bin` and `density` compute
-those numbers and put them on y themselves, so neither sentence needs a `y()`,
-and the axes are labeled Count and Density. You can also write `y(count)` or
-`y(density)`, in lowercase, to give the axis a setting such as `limits`. Any
-other name in `y()` is refused ([Columns a transform
-writes](transforms.qmd#columns-a-transform-writes)).
+In each plot, the compound mark draws what its transform computed, not the
+rows. The bars count the countries in each band of life expectancy: `bin`
+computes those counts and puts them on `y` itself, so the sentence needs no
+`y()`, and the axis is labeled Count. In the second plot, `smooth` fits a curve
+through the points. It reads both positions, so that sentence names `x(gdp)` and
+`y(life)`, written before the marks so that the points and the curve share them.
+The last line is the density of `life` that `density` estimates, again with no
+`y()` and an axis labeled Density. A transform's own names, such as `count` and
+`density`, are listed in [Columns a transform
+writes](transforms.qmd#columns-a-transform-writes).
 
 ## `|` and `/`: facet, or compose {#and-facet-or-compose}
 
@@ -421,7 +387,8 @@ shows a count, so each draws its own vertical axis. Two plots side by side
 share their `y` axis when they name the same column on it, with the same scale
 and limits. The shared axis is drawn once. In the same
 way, two plots stacked with `/` that name the same column on `x` share that
-axis.
+axis. [A column two plots share](composition.qmd#a-column-two-plots-share) draws
+both cases.
 
 Neither reading is new. The facet reading comes from Trellis display
 [@becker1996trellis], and the composition reading from patchwork
@@ -609,7 +576,9 @@ draws. Julia groups `|` together with `+`, from left to right. So `|` joins the
 first plot to the second plot's `data()` alone, and gog refuses the sentence.
 
 So whenever this book composes plots in R, Python or Julia, it writes each plot
-inside its own parentheses. Then every plot is complete before `|` or `/` joins
+inside its own parentheses. That is the usual advice in mathematics and in
+programming: when the grouping matters, write it out rather than rely on
+precedence. Then every plot is complete before `|` or `/` joins
 it, and the arrangement means the same thing in all three languages. In JavaScript each
 plot is written as `plot(…)`, so it is complete already.
 
@@ -734,13 +703,12 @@ pipe needs the plot as the first argument. And he judges that a new package
 built only to make this change would cost more work than the change would be
 worth. So ggplot2's `+` comes from its history, not a fresh choice, and a
 grammar designed today has to make that choice for itself. He gives two reasons
-for preferring the pipe, and neither applies to gog. A third consideration is
-gog's rather than his, and it is the one that decides the question.
+for preferring the pipe, and neither applies to gog. What decides the
+question is a third point: what a pipe would take away.
 
-His first reason is about one language. A pipe is a single idea that works
-everywhere in R, so a grammar that spells function composition differently is
-one more thing to learn. Switching between the two spellings is a frequent
-source of errors, his own included. That is true, and it is an argument about R
+His first reason concerns R alone. In R, the pipe joins one step to the next
+everywhere, while ggplot2 joins its steps with `+`, so an R user learns two ways
+to do the same thing. People mix them up often, Wickham among them. That is true, and it is an argument about R
 and its packages. gog is one syntax written in four languages, and that changes
 the answer. `+` can be given a meaning in R, Python and Julia. The pipe cannot
 be given a gog meaning. Julia's `|>` and R's two pipes already mean something
@@ -752,8 +720,7 @@ project exists to avoid that. JavaScript decides nothing here, because it cannot
 overload any operator at all, which is why it spells all four as words
 ([JavaScript](bindings/javascript.qmd)).
 
-His second reason is about arithmetic, and it is the stronger of his two
-reasons. A `+` looks like the plus sign of arithmetic, so you expect it to
+His second reason is about arithmetic. A `+` looks like the plus sign of arithmetic, so you expect it to
 behave like one, in two ways. The order should not matter: `a + b` should equal
 `b + a`. And the grouping should not matter: `a + (b + c)` should equal
 `(a + b) + c`. ggplot2's `+` does not always behave either way.
@@ -766,27 +733,26 @@ where a channel is written, and the order of the marks. In both, the order says
 something you chose: which marks a channel reaches, and which mark is drawn on
 top ([Which orders matter](#which-orders-matter)).
 
-The second half, the grouping, never comes up in gog. To group `b + c` first,
-`b + c` would have to mean something without `a`. In gog it cannot, because a
-sentence must start with a table. `+` joins an atom to a plot, and a plot starts
-with `data()`. So two atoms joined with no table before them, such as `point`
-and `x(gdp)`, are refused:
+Grouping, the second law, says that `a + (b + c)` should draw what
+`(a + b) + c` draws. In gog, regrouping never draws a different plot. To group
+`b + c` first, `b + c` would have to mean something without `a`, and it cannot:
+`+` joins an atom to a plot, and a plot starts with `data()`. So the regrouped
+sentence is refused, as ggplot2 refuses two layers added together. Here
+`point + x(gdp)` is grouped before the table joins it:
 
 ```{r}
 #| error: true
-point + x(gdp)
+data(gapminder_2007) + (point + x(gdp)) + y(life)
 ```
 
-The message shows the sentence starting with `data()`.
+The message gives the sentence without the parentheses, starting with `data()`.
 
-The third consideration is gog's own. It is not an
-argument against the pipe. It is a statement of what a pipe would remove. A
-pipe applies functions, so every atom would have to become a function taking a
-plot and returning one. Make `bar` a function, then ask what `bar * bin` could
-mean. There is no answer: you cannot multiply two functions and get a histogram.
-The derive operator exists only because marks and transforms are *things*
-rather than actions. They are values, and they
-combine with each other before either one is joined to a plot.
+That leaves the third point, what a pipe would take away. A pipe passes a plot
+from one function to the next, so every atom would have to be a function: `bar`
+would mean "add bars to the plot", an action. Then `bar * bin` would multiply two
+actions, which means nothing. In gog, `bar` and `bin` are not actions. Each is a
+value that describes a mark or a transform, so `*` can join them into one
+compound mark before anything is drawn.
 
 This is the decision the book opens with: a plot is a specification, not drawing
 code. Hangeul shows the same idea. ㄱ is a letter, not an instruction: it fills
@@ -794,16 +760,13 @@ one slot of a syllable block, and the block is built from its letters, not
 performed one step after another. gog's atoms fill slots in the same way. The
 mark is the initial consonant, `x`, `y` and `z` are the vowel, and a channel
 with a legend is the final consonant ([The grammar](grammar.qmd#channels-a-column-made-visible)).
-A layer is built from them as a block is built from its letters. Hangeul's
-letters are like nouns, and that is why they can be combined. gog makes its
-atoms nouns so that they can be combined in the same way. In a grammar built on the pipe, every atom is a
-verb. Such a grammar can layer, because layering really is a sequence of
-additions, but it cannot derive. ggplot was written as function composition,
-and it had no `*` either.
+A layer is built from them as a block is built from its letters. A grammar
+built on the pipe can layer, because layering is a series of additions, but it
+cannot combine a mark with a transform first.
 
 So `+` here is a choice rather than something inherited. Unlike the pipe, it can
 be given a meaning in R, Python and Julia. It commutes wherever order should not
-matter, and it leaves the atoms as nouns so that `*` can exist.
+matter, and it keeps the atoms as values, so that `*` can join them.
 
 ## Summary {#summary}
 
