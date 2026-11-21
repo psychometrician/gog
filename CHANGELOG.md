@@ -113,6 +113,24 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   transform, is drawn.** `line * range + size(life)` draws each boundary, and
   each boundary's row holds one value. It was refused with a message saying each
   band holds two values, which is true only of an `interval`.
+- **`cumulative` beside `proportion`, or beside a `stack` asked for shares, is
+  refused for its real reason.** The message said one of the two would be
+  discarded, and neither is. It now says a sentence rescales its measurement
+  once, and that plain `cumulative` draws the running shares of the whole plot
+  as the same lines, in the measurement's own units.
+- **`center` is refused toward the layer that draws it, with no "yet".** The
+  middle value of `confidence`, `deviation`, `smooth_band` and `straight_band`
+  is kept for the dot an `interval` draws. Naming it in `y()`, `label()` or
+  `order()` said gog did not draw it there yet; it now says it is not a column a
+  sentence names, and gives the layer that computes the same value: `line * mean`,
+  `text * mean` with a `label()`, `line * smooth`, `line * straight`, or
+  `order()` by the measured column.
+- **A sunburst's `color(name)` is refused toward the colorings that work, with
+  no "yet".** One legend would have mixed every level of the hierarchy. The
+  message now names the first level for each branch, the last level for each
+  part, and `color(depth)` for each ring. On a flow's slots, `color(name)` gets
+  the same refusal as any other color there: a slot takes its paint from
+  `style()`.
 
 ## 0.6.3 (2026-11-12)
 

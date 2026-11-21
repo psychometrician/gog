@@ -978,14 +978,75 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 continue;
             }
 
+            // A pair transform's middle value is kept for one purpose, the dot an
+            // `interval` draws, and is not a column a sentence names (ruled
+            // 2026-11-20, the author: another layer computes it any time). Every
+            // one is a statistic the grammar already has: the mean of `confidence`
+            // and `deviation`, the fit of `smooth_band` and `straight_band`. So the
+            // binding is refused toward that layer, not kept open as owed.
+            if written.is_some() && *field == crate::transform::SPAN_CENTER {
+                let instead = if layer.transforms.contains(&Transform::SmoothBand) {
+                    "To draw the fitted curve, add the layer that computes it: \
+                     `line * smooth`.".to_string()
+                } else if layer.transforms.contains(&Transform::StraightBand) {
+                    "To draw the fitted line, add the layer that computes it: \
+                     `line * straight`.".to_string()
+                } else {
+                    "To draw each mean, add a layer that computes it: `line * mean` joins \
+                     them, and `text * mean` with `label()` naming the measured column \
+                     prints them.".to_string()
+                };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field})` is not a column a sentence can name: `{chain}` \
+                         keeps it only to draw an `interval`'s dot. {instead}"
+                    ),
+                });
+                continue;
+            }
+
+            // A node's own name as its color (ruled 2026-11-20, the author: "do what
+            // you recommend"). Under `partition` one legend would mix the levels,
+            // give two nodes that share a name one color, repeat the labels, and
+            // outrun a palette; every coloring worth having is a column of the table
+            // or the ring. Refused toward those. Under `flow` the slot rule
+            // (`graph`) already refuses any color on a slot, so nothing is said twice.
+            if written.is_some() && *field == crate::transform::NODE_NAME
+                && *channel == Channel::Color
+            {
+                if layer.flow.is_some() { continue; }
+                if let Some(p) = layer.partition.as_ref() {
+                    let first = p.levels.first().map(String::as_str).unwrap_or("<first level>");
+                    let last = p.levels.last().map(String::as_str).unwrap_or("<last level>");
+                    let by_level = if first == last {
+                        format!("`color({first})` gives each part its own color")
+                    } else {
+                        format!("`color({first})` gives each branch its own color and \
+                                 `color({last})` each part at the last level")
+                    };
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: format!(
+                            "gog: `color(name)` would give every node of `{chain}` its own \
+                             color, with one legend for all the levels, and the names are \
+                             already what `text * partition + label(name)` writes. Color by \
+                             a level of the hierarchy instead: {by_level}, or by the ring, \
+                             with `color(depth)`."
+                        ),
+                    });
+                    continue;
+                }
+            }
+
             // The right kind on a channel that takes it, and not drawn there yet:
             // §12's Unsupported, the pair kept open rather than called a typo.
             if written.is_some() {
-                // A tally, a share or a mean is arithmetic a reader can do on the
-                // table; an estimate, a ring or a merge height is not, and leaving the
-                // binding out is the sentence that draws.
+                // A tally or a share is arithmetic a reader can do on the table; an
+                // estimate, a ring or a merge height is not, and leaving the binding
+                // out is the sentence that draws.
                 let computable = matches!(*field, crate::transform::CELL_COUNT
-                    | crate::transform::CELL_SHARE | crate::transform::SPAN_CENTER);
+                    | crate::transform::CELL_SHARE);
                 let instead = if computable {
                     format!(" To draw it now, compute `{field}` where your data lives and \
                              map that table's column.")

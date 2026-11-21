@@ -552,8 +552,10 @@ pub(super) fn check_flow(
             // ribbon for a category on `color`, so it is not said twice here.
             Channel::Color | Channel::Pattern if layer.mark == Mark::Ribbon => {}
             // A slot's own `name` is what names a node, so it is the column rules'
-            // to judge (spec §8): the right kind, and not drawn there yet.
-            _ if def.field == crate::transform::NODE_NAME => {}
+            // to judge (spec §8). Not on `color`: a slot takes its paint from
+            // `style()` whatever the column (ruled 2026-11-20, with `partition`'s
+            // `color(name)`), so it is refused here with every other color.
+            _ if def.field == crate::transform::NODE_NAME && *ch != Channel::Color => {}
             other => {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,

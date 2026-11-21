@@ -5918,6 +5918,51 @@ fn a_number_of_your_table_is_refused_on_rows_a_transform_replaced() {
 /// it under its own name), the wrong kind gets the channel's type refusal, a pair
 /// not drawn yet is refused as not built, and a real misspelling is still one.
 #[test]
+fn a_pair_transforms_middle_value_is_refused_toward_the_layer_that_computes_it() {
+    // A pair transform's middle value is kept for the dot an `interval` draws and
+    // is not a column a sentence names (ruled 2026-11-20): each one is a statistic
+    // another layer computes, so the refusal names that layer, and says no "yet".
+    for (t, layer) in [(Transform::Confidence, "`line * mean` joins them"),
+                       (Transform::Deviation, "`line * mean` joins them"),
+                       (Transform::SmoothBand, "`line * smooth`"),
+                       (Transform::StraightBand, "`line * straight`")] {
+        let d = check(&PlotSpec::new().data("t").x("gdp").y("center")
+            .layer(Layer::new(Mark::Line).transform(t.clone())), &data());
+        assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+            && x.message.contains("`y(center)` is not a column a sentence can name")
+            && x.message.contains(layer)), "{t:?}: {:?}", msgs(&d));
+        assert!(!d.iter().any(|x| x.message.contains("yet")), "{t:?}: {:?}", msgs(&d));
+    }
+    let d = check(&PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Text).transform(Transform::Confidence)
+            .encode(Channel::Label, "center")), &data());
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("`label(center)` is not a column a sentence can name")
+        && x.message.contains("`text * mean` with `label()`")), "{:?}", msgs(&d));
+    // `order()` by it is refused the same way, toward the measured column.
+    let d = check(&PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Interval).transform(Transform::Confidence))
+        .order("center"), &data());
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("`order(center)` is not a column a sentence can name")
+        && x.message.contains("`order(life)` ranks each category by the same value")),
+        "{:?}", msgs(&d));
+    assert!(!d.iter().any(|x| x.message.contains("yet")), "{:?}", msgs(&d));
+    // Turned on its side, the measure is on `x`, and so are the channel and the column.
+    let d = check(&PlotSpec::new().data("t").x("gdp").y("continent")
+        .layer(Layer::new(Mark::Interval).transform(Transform::Confidence))
+        .order("center"), &data());
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("`order(gdp)` ranks each category by the same value")),
+        "{:?}", msgs(&d));
+    let d = check(&PlotSpec::new().data("t").x("center").y("gdp")
+        .layer(Layer::new(Mark::Line).transform(Transform::Confidence)), &data());
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("`x(center)` is not a column a sentence can name")),
+        "{:?}", msgs(&d));
+}
+
+#[test]
 fn a_written_column_is_judged_by_its_channel_not_called_missing() {
     let one = |spec: PlotSpec| {
         let d = check(&spec, &data());
@@ -5968,13 +6013,18 @@ fn a_written_column_is_judged_by_its_channel_not_called_missing() {
         && x.message.contains("names the `count` that `bar * count` writes, a continuous")
         && x.message.contains("needs a categorical (text) column")), "{:?}", msgs(&d));
 
-    // The right kind, not drawn yet: a sunburst giving each node a color of its own.
+    // A sunburst giving each node a color of its own is refused, settled (ruled
+    // 2026-11-20), toward the colorings worth having: the first level, the last,
+    // and the ring. No "yet", since nothing is owed.
     let d = one(PlotSpec::new().data("t").x("gdp")
         .layer(Layer::new(Mark::Zone).partition(&["continent", "region"])
             .encode(Channel::Color, "name")));
-    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Unsupported
-        && x.message.contains("`color(name)` names the `name` that `zone * partition` writes")
-        && x.message.contains("leave `color(name)` out")), "{:?}", msgs(&d));
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("`color(name)` would give every node of `zone * partition`")
+        && x.message.contains("`color(continent)` gives each branch its own color")
+        && x.message.contains("`color(region)` each part at the last level")
+        && x.message.contains("by the ring, with `color(depth)`")), "{:?}", msgs(&d));
+    assert!(!d.iter().any(|x| x.message.contains("yet")), "{:?}", msgs(&d));
     // Drawn: a sunburst colored by its ring, and a ring's number printed on it.
     for (mark, ch) in [(Mark::Zone, Channel::Color), (Mark::Text, Channel::Label)] {
         let d = one(PlotSpec::new().data("t").x("gdp")
@@ -5990,14 +6040,15 @@ fn a_written_column_is_judged_by_its_channel_not_called_missing() {
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("an `edge` draws the links between the nodes")), "{:?}", msgs(&d));
 
-    // A slot's own name is what names a node, so flow's refusal of a slot's color
-    // stands aside for it, and a band, which crosses every stage, has none.
+    // A slot takes its paint from `style()`, whatever the column, its own name
+    // included (ruled 2026-11-20), and the refusal is said once; a band, which
+    // crosses every stage, has no one name.
     let slots = |mark: Mark| PlotSpec::new().data("t")
         .layer(Layer::new(mark).flow(&["continent", "region"]).encode(Channel::Color, "name"));
     let d = one(slots(Mark::Zone));
-    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Unsupported
-        && x.message.contains("names the `name` that `zone * flow` writes")), "{:?}", msgs(&d));
-    assert!(!d.iter().any(|x| x.message.contains("does not combine with")), "{:?}", msgs(&d));
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("`color()` does not combine with `zone` under `flow`")), "{:?}", msgs(&d));
+    assert!(!d.iter().any(|x| x.message.contains("names the `name`")), "{:?}", msgs(&d));
     let d = one(slots(Mark::Ribbon));
     assert!(d.iter().any(|x| x.message.contains("a `ribbon` draws the bands")), "{:?}", msgs(&d));
 

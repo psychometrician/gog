@@ -197,6 +197,27 @@ fn order_by_written(
     // Any other column a transform writes is a column (the column rules' first),
     // and not a misspelling; gog does not sort by it yet.
     if actual_type(table, key).is_none() && !written_order_draws(layer, table, key) {
+        // A pair transform's middle value is kept for an `interval`'s dot and is not
+        // a column a sentence names (ruled 2026-11-20, as `legality::mod` refuses it
+        // on a channel). It is the statistic of the measured column, so sorting by
+        // that column ranks the categories by it.
+        if key == crate::transform::SPAN_CENTER && written_column(spec, layer, key).is_some() {
+            let along_ch = if along == "x" { Channel::X } else { Channel::Y };
+            let measured = spec.position_for(layer, &along_ch).map(|e| e.field.clone());
+            let instead = match measured {
+                Some(f) => format!("`order({f})` ranks each category by the same value"),
+                None => "sorting by the column the transform reads ranks each category by \
+                         the same value".to_string(),
+            };
+            return Some((
+                DiagnosticKind::Illegal,
+                format!(
+                    "gog: `order({key})` is not a column a sentence can name: `{chain}` \
+                     keeps it only to draw an `interval`'s dot. {instead}, or write \
+                     `order({axis})`."
+                ),
+            ));
+        }
         if let Some(VarType::Continuous) = written_column(spec, layer, key) {
             return Some((
                 DiagnosticKind::Unsupported,

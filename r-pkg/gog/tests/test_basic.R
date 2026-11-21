@@ -8084,9 +8084,9 @@ local({
     stop("FAIL: each bar's count should be written on it")
   msg <- tryCatch({ render_svg(data(t) + zone * partition(food, nutrient) + x(amount) +
                                  color(name)); "DREW" }, error = conditionMessage)
-  if (!grepl("does not draw it on `color` yet", msg, fixed = TRUE) ||
+  if (!grepl("Color by a level of the hierarchy instead", msg, fixed = TRUE) ||
       grepl("not in the data", msg, fixed = TRUE))
-    stop("FAIL: a node's name on color should be refused as not built; got: ", msg)
+    stop("FAIL: a node's name on color should be refused toward the colorings that work; got: ", msg)
   svg <- render_svg(data(t) + text * partition(food, nutrient) + x(amount) + label(depth))
   if (!grepl('fill-opacity="1.000">1<', svg, fixed = TRUE) ||
       !grepl('fill-opacity="1.000">2<', svg, fixed = TRUE) || grepl(">1.5<", svg, fixed = TRUE))

@@ -287,19 +287,20 @@ pub(super) fn cumulative_scale_message(spec: &PlotSpec, layer: &Layer) -> String
     if ts.contains(&Transform::Proportion) {
         let whole = if names_a_column { " * sum".to_string() } else { before };
         format!(
-            "gog: `{chain}` reads the measurement on two scales at once: `proportion` \
-             divides it into shares of the whole plot, and `cumulative` adds each position \
-             to the ones before it, so one of the two would be discarded. For running shares \
-             that end at 1, write `{m}{measured} * cumulative` with its `share` set to true. \
-             For each position's share of the whole plot, drop `cumulative`: \
-             `{m}{whole} * proportion`."
+            "gog: `{chain}` rescales the measurement twice, and a sentence rescales it \
+             once: `proportion` divides it into shares of the whole plot, and `cumulative` \
+             turns it into running totals. For running shares that end at 1 in each group, \
+             write `{m}{measured} * cumulative` with its `share` set to true. Plain \
+             `{m}{measured} * cumulative` draws the same lines as running shares of the \
+             whole plot, in the measurement's own units. For each position's share of the \
+             whole plot, drop `cumulative`: `{m}{whole} * proportion`."
         )
     } else {
         format!(
             "gog: `{chain}`, with the `stack` asked for shares (its `share` set to true), \
-             reads the measurement on two scales at once: the `stack` divides each pile into \
-             shares, and `cumulative` adds each position to the ones before it, so one of \
-             the two would be discarded. To pile the running totals, keep the `stack` plain: \
+             rescales the measurement twice, and a sentence rescales it once: the `stack` \
+             divides each pile into shares, and `cumulative` turns it into running totals. \
+             To pile the running totals, keep the `stack` plain: \
              `{m}{measured} * cumulative * stack`. For running shares that end at 1 in each \
              group, write `{m}{measured} * cumulative` with its `share` set to true."
         )

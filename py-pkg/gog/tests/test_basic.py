@@ -5329,8 +5329,8 @@ try:
     _msg = "DREW"
 except GogError as _e:
     _msg = str(_e)
-assert "does not draw it on `color` yet" in _msg and "not in the data" not in _msg, \
-    f"a node's name on color should be refused as not built: {_msg}"
+assert "Color by a level of the hierarchy instead" in _msg and "not in the data" not in _msg, \
+    f"a node's name on color should be refused toward the colorings that work: {_msg}"
 svg = render_svg(data(_t, name="t") + text * partition(col.food, col.nutrient) + x(col.amount)
                  + label(col.depth))
 assert 'fill-opacity="1.000">1<' in svg and 'fill-opacity="1.000">2<' in svg and ">1.5<" not in svg, \

@@ -4638,7 +4638,7 @@ end
     svg = render_svg(data(t; name = "t") + bar * count + x(:food) + text * count + label(:count))
     @test occursin(">3<", svg) && occursin(">1<", svg)
     @refuses render_svg(data(t; name = "t") + zone * partition(:food, :nutrient) + x(:amount) +
-                        color(:name)) "does not draw it on `color` yet"
+                        color(:name)) "Color by a level of the hierarchy instead"
     svg = render_svg(data(t; name = "t") + text * partition(:food, :nutrient) + x(:amount) + label(:depth))
     @test occursin("fill-opacity=\"1.000\">1<", svg) && occursin("fill-opacity=\"1.000\">2<", svg) &&
           !occursin(">1.5<", svg)
