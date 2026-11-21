@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: style.qmd, commit: 7d685a2b}
+gog-translation: {lang: ko, source: style.qmd, commit: c4eaf7bc}
 ---
 
 # 설정과 매핑
@@ -841,7 +841,7 @@ peek(gm_eras)
 
 ## 정리 {#in-short}
 
-색, 크기, 모양, pattern, 불투명도에 열을 매핑하면 범례가 그려지고, 설정하면 범례가 그려지지 않습니다. 둘 가운데 어느 쪽을 썼는지는 이것으로 가장 빨리 알아볼 수 있습니다. 다만 `legend = FALSE`를 적은 매핑에도 범례가 없습니다. `color`, `size`, `shape`, `pattern`, `opacity`의 다섯 이름은 채널이면서 설정이기도 합니다. 어느 함수에 적는지에 따라 매핑이 되기도 하고 설정이 되기도 합니다.
+이 장에서는 마크의 모양을 정하는 두 가지 방법을 구별했습니다. 매핑은 열에 따라 정하며, 그 값을 풀어 주는 범례를 그립니다. 설정은 `style()`에서 레이어 전체에 값 하나를 정하며, 범례를 그리지 않습니다. `color`, `size`, `shape`, `pattern`, `opacity`는 둘 다 될 수 있고, 어느 쪽인지는 여러분이 적은 함수가 정합니다. `palette()`는 매핑에 쓸 색을 고릅니다. `theme()`에는 어느 마크에도 속하지 않는 설정이 모여 있습니다. 축, 범례, 격자선, 테두리, 글꼴, 띠, 배경, 그래프의 크기가 그렇고, 시작점으로 쓸 프리셋도 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

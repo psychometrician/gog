@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: 781492e2}
+gog-translation: {lang: ko, source: channels.qmd, commit: c4eaf7bc}
 ---
 
 # 채널과 범례
@@ -718,7 +718,7 @@ data(gapminder_2007) + bar * count + x(continent, legend = FALSE)
 
 ## 정리 {#in-short}
 
-채널에는 값이 아니라 열을 넣습니다. `color("red")`라고 적으면 gog는 거부하며, 거부 메시지에는 `style()`을 쓰라는 안내가 나옵니다. 다듬는 채널 다섯 개에는 범례가, `x`, `y`, `z`에는 축이 그려지며, 범례와 축은 각각 `legend = FALSE`와 `axis = FALSE`로 뺄 수 있습니다. `group`과 `label`에는 범례도 축도 그려지지 않고, `play`에는 지금 프레임의 이름을 적은 띠(strip)가 그려집니다. 마크에 어떤 채널을 쓸 수 있는지는 그 마크의 모양에 따라 정해집니다. `palette()`로는 색을 정합니다. 범주형 열에는 범주형 팔레트를, 연속형 열에는 색 램프를 씁니다.
+이 장에서는 열을 눈에 보이게 하는 방법을 살펴보았습니다. `x`, `y`, `z`는 마크의 위치를 정하고, `color`, `size`, `shape`, `pattern`, `opacity`는 저마다 열을 하나 더 나타내며, 범례가 그 값을 풀어 줍니다. `group`은 범례 없이 행을 나눕니다. 채널에는 언제나 값이 아니라 열을 적으며, 마크의 모양에 따라 쓸 수 있는 채널이 정해집니다. 색은 팔레트가 정합니다. 범주에는 범주형 팔레트를, 숫자에는 순차형이나 발산형 색 램프를 쓰고, 색을 직접 정할 수도 있습니다. 범례는 자리를 옮기거나 뺄 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

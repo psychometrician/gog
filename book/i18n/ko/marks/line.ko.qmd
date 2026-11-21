@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/line.qmd, commit: ec019c35}
+gog-translation: {lang: ko, source: marks/line.qmd, commit: c4eaf7bc}
 ---
 
 # 선(line)
@@ -704,7 +704,7 @@ data(gapminder_2007) + line * mean + x(continent) + y(life) + color(continent)
 
 ## 정리 {#in-short}
 
-범주형 `color`나 `group`, 매핑한 `pattern`을 쓰면 행이 범주마다 선 하나씩으로 나뉩니다. 선마다 위치가 적어도 둘 있어야 합니다. 나누지 않으면 선 하나가 모든 행을 잇습니다. 선(line)은 기준 축을 따라 정렬하므로, 행의 순서에는 아무 뜻이 없습니다. 기준 축은 범주형 열을 둔 축이며, 어느 축이든 됩니다. 세는 변환이 `y`의 연속형 열을 읽을 때는 그 축이 기준 축이고, 그 밖에는 `x`가 기준 축입니다. 연속형 열에 매핑한 `size`, `opacity`, `color`는 선을 따라 바뀝니다.
+이 장에서는 선을 그렸습니다. 선은 행을 `x` 순서로 잇는 획 하나로, 곧은 조각을 이어 붙일 뿐 그 사이를 매끄럽게 하지 않습니다. 범주형 `color`, `group`, 열에 매핑한 `pattern`은 범주마다 선을 하나씩 그리며, 선은 점이나 막대 위에 겹쳐 그릴 수도 있습니다. 기준 축에 범주를 놓으면 선은 profile이 됩니다. `line * smooth`는 추세선을, `line * cumulative`는 누적 합계를, `range` 같은 짝 변환은 두 경계선을 그립니다. 굵기와 불투명도는 레이어 전체에 정할 수도 있고, 열에 매핑해 획을 따라 바뀌게 할 수도 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

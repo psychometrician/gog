@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/point.qmd, commit: fedcfcc9}
+gog-translation: {lang: ko, source: marks/point.qmd, commit: c4eaf7bc}
 ---
 
 # 점(point)
@@ -551,7 +551,7 @@ gog는 점(point)에 통계값을 계산하는 변환이나 `dodge`를 함께 �
 
 ## 정리 {#in-short}
 
-점(point)이란 어떤 위치에 놓인 기호입니다. `point` 마크는 행마다 기호를 하나씩 그립니다. 다만 `mean` 같은 변환을 함께 쓰면, 변환이 먼저 행을 요약하고 마크는 그 결과를 그립니다. `shape`을 매핑할 수 있는 마크는 이 마크뿐입니다. 정해진 기호 가운데 하나를 그리는 마크가 이것뿐이기 때문입니다. 기호는 일곱 개이며, 여덟째 범주에는 다시 원이 붙습니다.
+이 장에서는 scatter plot을 그렸습니다. 행마다 그 위치에 기호를 하나씩 찍으며, 따로 고르지 않으면 점입니다. 한 축에 범주를 놓으면 점이 줄지어 strip plot이 되고, 세로로도 가로로도 그릴 수 있습니다. `color`는 열에 따라 점의 색을 칠하고, `size`와 `opacity`는 숫자를 나타내며, `point`만 쓸 수 있는 `shape`는 기호 일곱 가지 가운데 하나를 고르고 여덟째 범주는 다시 원으로 그립니다. `mean` 같은 변환을 쓰면 행 대신 집단마다 점이 하나씩 그려집니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

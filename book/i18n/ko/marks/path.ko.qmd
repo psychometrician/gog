@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/path.qmd, commit: 781492e2}
+gog-translation: {lang: ko, source: marks/path.qmd, commit: c4eaf7bc}
 ---
 
 # 행의 순서대로 잇는 선(path)
@@ -572,7 +572,7 @@ data(gapminder_2007) + path + x(gdp) + y(life) + group(country)
 
 ## 정리 {#in-short}
 
-path는 데이터에 행이 놓인 순서대로 행을 이으므로, 데이터를 정렬하면 그래프 모양이 바뀝니다. path라는 마크의 뜻이 바로 이 순서에 있습니다. 화살촉은 `path`와 `edge`에만 쓸 수 있고, path와 함께 쓸 수 있는 변환은 `density`와 `cluster` 둘입니다.
+이 장에서는 데이터에 행이 놓인 순서대로 행을 잇는 획을 그렸습니다. `line`이 하지 않는 단 한 가지가 이것이므로, 데이터의 행을 정렬하면 그림이 바뀝니다. connected scatter plot은 나라마다 해를 따라 움직이는 길을 그리며, 굵기나 불투명도가 길을 따라 바뀌게 할 수 있습니다. 마지막 행에 화살표를 그리면 길이 어느 쪽으로 가는지 보이고, `path * density`는 등고선을 그립니다. path는 `polar()`와 정육면체에서도 그릴 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

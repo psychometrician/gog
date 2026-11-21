@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/zone.qmd, commit: e8145e1c}
+gog-translation: {lang: ko, source: marks/zone.qmd, commit: c4eaf7bc}
 ---
 
 # 칠한 직사각형(zone)
@@ -1131,7 +1131,7 @@ data(iris_flowers) + zone * density(bandwidth = 0.5) +
 
 ## 정리 {#in-short}
 
-zone의 변을 정하는 방법은 다섯 가지입니다. `bounds`, `bin`, `density`, 범주의 자리, 그리고 `group`으로 묶은 경계선입니다. `partition`과 `flow`는 직사각형 전체를 직접 계산합니다. 변을 정하는 것이 없는 축에서는 zone이 패널 끝까지 이어지며, `ribbon`으로는 이렇게 그릴 수 없습니다. 어느 축의 경계를 정할지는 여러분이 적은 짝으로 정해지고, 어느 축이 측정값을 나타낼지는 열의 종류로 정해집니다.
+이 장에서는 직사각형을 칠했습니다. zone은 값의 짝 하나를 읽고, 짝을 주지 않은 축을 따라 끝까지 뻗으므로, 짝 하나는 패널을 가로지르는 띠를, 짝 둘은 여러분이 정한 직사각형을 그립니다. 직사각형이 곧 데이터일 수도 있습니다. `bounds`로 그린 candlestick, `bin`이 칸을 나눈 heatmap, 육각형, 칸이나 등급마다 칠한 density, 범주가 이미 칸을 만든 tile plot, 지도가 경계를 그린 choropleth가 그렇습니다. `partition`과 `flow`는 직사각형 전체를 직접 계산합니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

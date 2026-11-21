@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/area.qmd, commit: 8c237eaf}
+gog-translation: {lang: ko, source: marks/area.qmd, commit: c4eaf7bc}
 ---
 
 # 영역(area)
@@ -524,7 +524,7 @@ data(gapminder_2007) + area * mean + x(continent) + y(life) +
 
 ## 정리 {#in-short}
 
-영역(area)의 기준 축은 막대(bar)처럼 범주형 열을 둔 축이며, 그 열은 어느 축에 두어도 됩니다. 세는 변환이 `y`의 연속형 열을 읽을 때도 그 축이 기준 축입니다. 두 열이 모두 연속형이면 `x`가 기준 축입니다. `density`를 쓰면 범주형 열이 어느 축에 있든, 곡선은 범주마다 그 범주의 자리 안에 하나씩 그려집니다. `opacity`는 레이어에 속하고, `color`는 영역 하나하나에 속합니다. 영역이 차지하는 범위는 x, y, 기준선으로 정해지므로, `size`는 매핑하든 설정하든 gog가 거부합니다.
+이 장에서는 데이터와 0인 기준선 사이를 칠했으므로, 칠한 넓이가 양이 얼마나 컸는지를 보여 줍니다. `color`로 나누면 시리즈마다 영역이 하나씩 그려지고, 불투명도를 낮추면 뒤의 영역이 비쳐 보입니다. 영역마다 칠은 하나이며, 위에 `line`을 겹쳐 그리면 테두리가 생깁니다. 변환을 쓰면 영역은 density, 누적 합계, 쌓은 영역을 그립니다. 막대처럼 기준 축에 범주를 놓을 수도 있으며, 어느 축에 놓아도 됩니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

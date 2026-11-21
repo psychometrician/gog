@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/box.qmd, commit: d110685}
+gog-translation: {lang: ko, source: marks/box.qmd, commit: c4eaf7bc}
 ---
 
 # 상자(box)
@@ -348,7 +348,7 @@ data(iris_flowers) + box * mean + x(species) + y(petal_length)
 
 ## 정리 {#in-short}
 
-상자(box)는 집단마다 요약을 하나씩 그립니다. 사분위수와 중앙값을 그리고, 상자에서 사분위범위의 1.5배 거리 안에 있는 가장 먼 값까지 whisker를 이으며, 이상값마다 점을 하나씩 찍습니다. 요약은 마크 안에서 계산하므로, `box`에는 통계값을 계산하는 변환을 쓸 수 없고 `dodge`만 쓸 수 있습니다. 상자의 인수는 `whiskers` 하나뿐입니다. 선 굵기와 불투명도는 레이어 전체에 한 번만 정합니다. gog는 상자를 사분위수 사이에 그리므로, 한 집단의 값이 짝수 개이면 Tukey의 hinge와 조금 다를 수 있습니다.
+이 장에서는 집단마다 값이 퍼진 모양을 요약하는 box plot을 그렸습니다. 상자는 아래 사분위수에서 위 사분위수까지 이어지고, 중앙값에 선을 그으며, whisker는 사분위 범위의 1.5배 안에서 가장 멀리 있는 값까지 뻗고, 그 밖의 이상값은 점으로 찍습니다. 요약이 마크 안에 들어 있으므로 `box`에는 통계값 변환을 쓰지 않으며, `dodge`만 쓸 수 있습니다. 상자로는 여러 집단을 한꺼번에 비교할 수 있고, 집단을 `y`에 놓으면 가로로 눕으며, `color`로 나눌 수 있습니다. `box(whiskers = "range")`로 쓰면 whisker가 가장 작은 값과 가장 큰 값까지 뻗습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

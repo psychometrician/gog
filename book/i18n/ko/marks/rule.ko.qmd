@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/rule.qmd, commit: fedcfcc9}
+gog-translation: {lang: ko, source: marks/rule.qmd, commit: c4eaf7bc}
 ---
 
 # 값 하나에 긋는 선(rule)
@@ -444,7 +444,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## 정리 {#in-short}
 
-rule의 위치는 숫자가 아니라 언제나 열로 정하므로, 임계값이 세 개이면 데이터에 세 행을 둡니다. 열이 `x`에 있으면 선은 세로로, `y`에 있으면 가로로 그려집니다. `style(reach = "edge")`를 쓰면 rug의 짧은 선이 되고, polar 공간에서는 고리나 바큇살이 됩니다. 그래프의 데이터를 그대로 쓰는 rule에는 축을 꼭 하나만 적어야 하며, 그렇지 않으면 gog가 문장을 거부합니다. rule에는 변환을 쓸 수 없으므로, 평균 같은 값은 직접 계산해 열에 담고 그 데이터로 rule을 그립니다.
+이 장에서는 기준선을 그렸습니다. rule은 위치 하나를 읽고 그 자리에 패널을 가로지르는 선을 긋습니다. 위치는 언제나 열이므로 기준값 세 개는 행 세 개이며, 열을 `x`에 놓으면 세로선이, `y`에 놓으면 가로선이 됩니다. `style(reach = "edge")`는 선을 짧은 눈금으로 줄이고, 행마다 눈금을 하나씩 그으면 rug가 됩니다. rule은 `color`로 나눌 수 있고, 굵기나 불투명도를 열에서 가져올 수 있으며, `polar()`에서는 고리와 바큇살이 됩니다. rule에는 변환을 쓰지 않으므로, 평균에 선을 그으려면 그 평균을 담은 데이터를 따로 만듭니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: scales.qmd, commit: 4a63e1e1}
+gog-translation: {lang: ko, source: scales.qmd, commit: c4eaf7bc}
 ---
 
 # 척도
@@ -840,7 +840,7 @@ data(gapminder_2007) + point + x(gdp, axis = FALSE) + y(life) +
 
 ## 정리 {#in-short}
 
-척도는 값이 그려지는 위치를 바꾸고, 값 자체는 바꾸지 않습니다. 다만 적합선이나 묶음은 척도로 그린 축 위에서 구합니다. `limits`로는 채널이 나타낼 범위를 정합니다. 이 범위를 좁히면 행이 빠지고, gog가 몇 행이 빠졌는지 알려 줍니다. `tick_count`로 적는 개수는 목표일 뿐입니다. 축이 빽빽하면 gog는 숫자를 덜 그립니다. 범주 축에서는 이름을 빼기 전에 먼저 돌려 적습니다. `axis = FALSE`로는 척도는 그대로 두고 축만 그리지 않습니다. `percent`, `short`, `decimals`로는 숫자를 적는 방식만 바꿉니다.
+이 장에서는 숫자가 위치로 바뀌는 방식을 살펴보았습니다. 척도는 채널의 괄호 안, 열 바로 옆에 적으므로 다른 축에 잘못 붙을 일이 없습니다. 로그 척도는 한쪽 끝에 몰린 값을 펼쳐 주며 밑을 고를 수 있고, 날짜 열에는 달력 축이 그려집니다. 척도는 값을 그리는 위치만 바꿀 뿐 값 자체는 바꾸지 않으며, 통계값은 그려진 축 위에서 계산합니다. `limits`는 범위를 직접 정하고, `tick_count`는 축의 눈금 개수를 정하며, `percent`, `short`, `decimals`는 숫자를 적는 방식을 바꾸고, `axis = FALSE`는 축을 그리지 않습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: flow.qmd, commit: 730724b0}
+gog-translation: {lang: ko, source: flow.qmd, commit: c4eaf7bc}
 ---
 
 # Flow
@@ -626,6 +626,10 @@ data(trade_partners) + zone + x(importer) + y(exporter) + color(billions) +
 칸의 가로줄은 수출한 나라마다, 세로줄은 수입한 나라마다 하나씩입니다. 가장 진한 칸은 China가 United States에 수출한 5,000억 달러로, 데이터에서 가장 큰 금액입니다. Mexico와 Canada가 United States에 수출한 금액은 4,550억 달러와 4,200억 달러로, 두 칸도 거의 그만큼 진합니다. 그래서 색의 진하기만 보고는 세 칸 가운데 어느 것이 가장 큰지 알 수 없습니다. 사람은 색의 진하기보다 길이를 더 정확하게 비교하므로, 금액을 정확히 비교해야 할 때는 막대(bar)로 그리십시오.
 
 flow diagram을 그릴 때 도움이 되는 방법을 네 가지 더 들겠습니다. 첫째, 질문에 답해 주는 열로 band의 색을 정하십시오. 단계가 있는 flow에서는 첫 단계로 색을 정하면 집단마다 어디로 가는지를, 마지막 단계로 정하면 결과를 볼 수 있습니다. 둘째, `brush`를 더해 자리 하나를 선택하십시오. 그 자리에 이어진 band는 색이 그대로이고, 나머지는 흐려집니다. `brush`를 적어 두면 이 책의 웹판에서 자리를 클릭해 다른 곳을 선택할 수 있습니다. 셋째, 범주의 수를 줄이십시오. 그리기 전에 데이터에서 작은 범주를 Other 같은 이름 하나로 묶으십시오. layered flow에서는 서로 링크로 이어지지 않는 범주만 이렇게 묶으십시오. Other에서 Other로 가는 링크는 순환이기 때문입니다. 넷째, band가 얼마나 자주 엇갈리는지는 범주의 순서에 따라 달라지고, arc diagram과 chord diagram에서는 band의 길이도 달라집니다. 그러니 대륙별로 묶은 순서처럼 뜻이 있는 순서를 정해 두십시오([자리의 순서 정하기](#choosing-the-order-of-the-slots)).
+
+## 정리 {#in-short}
+
+이 장에서는 flow diagram을 그렸습니다. flow diagram은 양이 단계에서 단계로 옮겨 가는 모습을 그리며, 단계는 데이터의 열에서 읽습니다. 레이어 세 개가 diagram 하나를 이룹니다. `ribbon * flow`는 band를, `zone * flow`는 자리를, `label(name)`을 쓴 `text * flow`는 그 이름을 그리며, band의 두께는 band가 옮기는 양과 같습니다. 단계를 더하거나, 자리의 순서를 정하거나, band를 단계나 다른 열에 따라 칠할 수 있습니다. 두 열이 같은 장소를 가리키면 diagram은 arc diagram이 되고 `polar()`에서는 chord diagram이 되며, 연결을 계층으로 나누면 Sankey diagram이 됩니다. brush로 장소 하나를 고르면 그 장소의 band가 강조됩니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

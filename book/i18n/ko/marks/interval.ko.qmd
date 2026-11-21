@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/interval.qmd, commit: 40f40e11}
+gog-translation: {lang: ko, source: marks/interval.qmd, commit: c4eaf7bc}
 ---
 
 # 범위를 잇는 선(interval)
@@ -521,7 +521,7 @@ data(gapminder_2007) + interval * range + x(continent) + y(life) +
 
 ## 정리 {#in-short}
 
-interval 마크는 아무것도 계산하지 않습니다. 어떤 두 값을 이을지, 점을 찍을 가운데 값이 있는지는 변환이 정합니다. `caps`와 `center`는 설정이라서 열의 값과는 상관이 없습니다. pattern은 레이어 전체에 설정할 수도 있고, 열에 매핑할 수도 있습니다. 열에 매핑하면 `color`를 쓸 때처럼 whisker가 집단마다 나뉩니다. `size`와 `opacity`는 `bounds`를 쓸 때만 열에 매핑할 수 있으며, 이 변환은 데이터의 행마다 whisker를 하나씩 그립니다.
+이 장에서는 whisker를 그렸습니다. whisker는 집단마다 낮은 값에서 높은 값까지 이어지는 범위이며, 양 끝에는 cap을 긋습니다. 이 마크는 아무것도 계산하지 않습니다. 두 값은 변환이 정합니다. `range`는 전체 범위나 두 분위수 사이를, `confidence`는 평균의 신뢰구간을, `deviation`은 퍼진 정도를, `bounds`는 여러분이 가진 두 열을 줍니다. 통계값에 가운데 값이 있으면 그 자리에 점을 찍습니다. whisker는 가로로 눕힐 수 있고, `color`로 나눌 수 있으며, cap이나 가운데 점을 뺄 수 있고, 점선으로 그릴 수 있으며, 막대 위에 겹쳐 오차 막대로 쓸 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

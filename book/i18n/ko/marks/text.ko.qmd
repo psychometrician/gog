@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/text.qmd, commit: fedcfcc9}
+gog-translation: {lang: ko, source: marks/text.qmd, commit: c4eaf7bc}
 ---
 
 # 글자(text)
@@ -859,7 +859,7 @@ data(medals) + text + x(gold) + y(silver) + label(country) + group(country)
 
 ## 정리 {#in-short}
 
-`label`이 없으면 글자(text) 마크로 그래프를 그릴 수 없고, 다른 마크에는 이 채널을 쓸 수 없습니다. 레이블에 적는 문구는 열의 값이므로, 고정된 주석은 행 하나짜리 데이터로 만듭니다. `repel`은 레이블을 모두 그리고, 아직 겹친 레이블이 몇 개인지 메시지로 알려 줍니다. 어느 이름을 뺄지는 여러분이 정할 일이기 때문입니다.
+`text` 마크는 그래프에 단어가 필요한 곳에 단어를 적습니다. 레이블을 단 산점도의 이름, 막대마다의 개수, partition의 부분마다의 이름이 그렇습니다. 단어는 언제나 `label()`에 적은 열에서 오므로, 고정된 메모도 행이 하나인 데이터로 만듭니다. 이 장에서는 `nudge`로 레이블을 점에서 옮기고 `repel`로 레이블끼리 떼어 놓았으며, 막대마다 개수를 적되 그냥 막대, 나란히 놓은 막대, 쌓은 막대에 각각 적어 보았습니다. 또 글자의 색, 크기, 불투명도와 테두리, 기울기를 바꾸어 보았습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

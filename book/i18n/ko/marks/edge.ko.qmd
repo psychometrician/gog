@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/edge.qmd, commit: 781492e2}
+gog-translation: {lang: ko, source: marks/edge.qmd, commit: c4eaf7bc}
 ---
 
 # 두 노드를 잇는 선(edge)
@@ -215,6 +215,10 @@ data(trade_partners) + edge * layout(exporter, importer)
 거부 메시지에는 그리는 방법 두 가지가 나옵니다. 평면에 그리려면 `+ network()`를, 정육면체 안에 그리려면 `+ space(turn = 30, tilt = 25)`를 더합니다.
 
 [network](../network.qmd) 장에서는 gog가 문장을 거부하는 경우를 네 가지 더 보여 줍니다. `edge`, `point`, `text`가 아닌 마크에 `* layout`을 쓸 때, layout을 쓴 문장에 `x()`도 쓸 때, layout 없이 `network()`만 쓸 때, 그리고 관계가 시작하는 노드와 향하는 노드가 같은 행이 데이터에 있을 때입니다. network 공간에서 브러시(brush)를 쓸 수 없는 이유도 그 장에서 설명합니다.
+
+## 정리 {#in-short}
+
+이 장에서는 네트워크를 그렸습니다. edge 데이터의 행마다, 그 행이 가리키는 두 대상 사이에 획을 하나씩 긋습니다. 이름이 그래프의 어디에 놓일지 정하는 열이 없으므로, `edge`에는 이름마다 위치를 계산하는 `layout`이 필요하며, `network()`나 정육면체 안에 그립니다. 같은 `layout`으로 그린 점과 글자가 노드를 찍고 이름을 적습니다. 획마다 불투명도, 굵기, 색, 패턴을 그 행에서 가져올 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

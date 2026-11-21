@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/ribbon.qmd, commit: 8c237eaf}
+gog-translation: {lang: ko, source: marks/ribbon.qmd, commit: c4eaf7bc}
 ---
 
 # 범위를 칠한 band(ribbon)
@@ -676,7 +676,7 @@ data(gapminder_2007) + x(life) + y(continent) + color(continent) +
 
 ## 정리 {#in-short}
 
-ribbon은 두 경계선 사이를 칠하며, 변환이 두 경계선을 정해 주지 않으면 gog가 문장을 거부합니다. band가 무엇을 뜻하는지는 변환이 정합니다. `range`로는 가장 낮은 값과 가장 높은 값 사이를, 분위수 두 개로는 값의 가운데 부분을, `confidence`로는 평균의 불확실성을, `bounds`로는 다른 곳에서 미리 계산한 band를 칠합니다. 범주형 열이 있을 때 `density`를 쓰면 ribbon은 violin이 됩니다. 두 경계선이 모두 데이터에서 나오므로, band의 모양을 정하는 설정은 없습니다. `opacity`는 레이어에 속하고, `color`는 band 하나하나에 속합니다.
+이 장에서는 band를 그렸습니다. band는 기준 축을 따라 낮은 경계에서 높은 경계까지 칠한 영역입니다. ribbon은 변환이 두 경계를 계산해 주기 전에는 아무것도 그리지 않으며, band가 무엇을 뜻하는지도 변환이 정합니다. `range`는 전체 범위나 백분위 band를, `confidence`는 평균의 불확실성을, `smooth_band`는 적합선의 불확실성을, `bounds`는 따로 계산해 둔 band를 줍니다. band는 겹겹이 포개거나, 점선 두 개로 테두리만 그리거나, 집단마다 나눌 수 있습니다. 범주 위에서 `density`를 쓰면 ribbon은 violin이 되며, 옆으로 눕히거나, 반쪽만 그리거나, 능선처럼 겹쳐 그릴 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

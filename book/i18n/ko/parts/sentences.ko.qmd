@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: parts/sentences.qmd, commit: e8145e1c}
+gog-translation: {lang: ko, source: parts/sentences.qmd, commit: c4eaf7bc}
 ---
 
 # 문장
@@ -12,4 +12,4 @@ gog-translation: {lang: ko, source: parts/sentences.qmd, commit: e8145e1c}
 
 넷째는 좌표 공간(coordinate space)입니다. 좌표 공간마다 그래프를 그리는 바탕이 다릅니다. `space`에서는 중성에 해당하는 위치를 하나만 더 쓰면 됩니다. `z`를 더하면 평면에 그리던 그래프가 정육면체(cube) 안에 그려집니다. `polar`에서는 같은 평면을 원으로 구부려 그립니다. `nest`에서는 패널을 여러 구역으로 빈틈없이 나누고, 구역마다 그 구역의 측정값(measure)에 따라 크기를 정합니다. `map`에서는 지구를 평평하게 펴서 페이지에 그리며, `globe`에서는 지구를 구 모양으로 그립니다. 이 다섯 공간에서는 이미 쓸 줄 아는 문장으로 새로운 바탕에 그래프를 그립니다. `network`는 이 다섯 공간과 다릅니다. 네트워크를 그리는 데이터에는 위치가 아니라 관계가 들어 있어서, 노드(node)마다 놓일 위치를 `layout` 변환이 계산합니다. 다섯째는 시간입니다. `play`를 쓰면 그래프를 여러 프레임(frame)으로 나누어 하나씩 차례로 보여 줍니다. 마지막은 선택(selection)입니다. `brush`를 쓰면 그래프를 보는 사람이 포인터로 행(row)을 선택할 수 있고, 이때 선택하지 않은 행은 흐리게 표시됩니다.
 
-제3부의 장은 모두 [조합 불변성(Compositional Invariance)](../design-laws.qmd#law-6-compositional-invariance) 법칙 하나를 바탕으로 합니다. 이 법칙에 따르면, 단어를 조합해 만든 식(expression)은 어디에 나오든 뜻이 같습니다. 한 장에서 만든 식은 다음 장에서 써도 뜻이 그대로입니다. 그래서 여러 장에서 따로 배운 식을 이어 더 긴 문장을 만들 수 있습니다.
+제3부의 장은 모두 [조합 불변성(Compositional Invariance)](../design-laws.qmd#law-6-compositional-invariance) 법칙 하나를 바탕으로 합니다. 이 법칙에 따르면, 단어를 조합해 만든 표현(expression)은 어디에 나오든 뜻이 같습니다. 한 장에서 만든 표현은 다음 장에서 써도 뜻이 그대로입니다. 그래서 여러 장에서 따로 배운 표현을 이어 더 긴 문장을 만들 수 있습니다.

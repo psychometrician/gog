@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: 40f40e11}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: c4eaf7bc}
 ---
 
 # 막대(bar)
@@ -983,7 +983,7 @@ data(gm_eras) + bar + x(continent) + y(life) + group(era)
 
 ## 정리 {#in-short}
 
-막대(bar)는 범주형 열이 있는 축에 놓이고, 길이는 연속형 열이 있는 축에서 잽니다. 막대의 길이가 곧 값이며, `limits`를 직접 정하지 않으면 그 축은 0까지 이어집니다. 변환이 없으면 행마다 막대가 하나씩 그려지고, 범주가 같은 행은 한 자리에서 겹칩니다. 범주형 막대는 `gap`을 정하지 않으면 자리의 80%를 채웁니다. histogram의 막대는 구간 전체를 채우며, 구간의 폭은 `bin()`이 정합니다.
+이 장에서는 막대를 그렸습니다. 막대는 0에서 값까지 이어지는 직사각형으로, 범주가 `x`에 있으면 세로로, `y`에 있으면 가로로 그려집니다. 막대의 길이가 곧 값이므로 막대의 축은 0에서 시작합니다. 이 장에서는 막대를 정렬하고, 같은 범주가 여러 번 나오는 경우와 음수를 다루었으며, `bin`으로 histogram을 그리고 겹쳐 그리거나 누적해 그렸습니다. 집단으로 나누면 `dodge`는 막대를 나란히 놓고 `stack`은 위로 쌓으며, 100%로 쌓은 막대는 1까지 채워 쌓고 funnel은 가운데를 0에 맞춰 쌓습니다. waterfall은 막대마다 바로 앞 합계에서 시작합니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 
