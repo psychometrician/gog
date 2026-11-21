@@ -213,9 +213,9 @@ Four more transforms build a *shape* rather than a summary. `edge` takes only
 `layout`, and `text` takes `partition`, `flow` and `layout`. `partition` reads a
 hierarchy (`zone`, `text`), `flow` reads a path through stages (`ribbon`, `zone`, `text`), `layout` places a
 network (`edge`, `point`, `text`), and `cluster` orders the categories of an axis
-by similarity (`path`, `zone`). `flow` and `cluster` each have a chapter, [Flow](flow.qmd)
-and [Cluster](cluster.qmd). `layout` is taught in [Network](network.qmd), and
-`partition` in [Transforms](transforms.qmd#partition-a-whole-among-nested-parts).
+by similarity (`path`, `zone`). `partition`, `flow` and `cluster` each have a
+chapter, [Partition](partition.qmd), [Flow](flow.qmd) and [Cluster](cluster.qmd).
+`layout` is taught in [Network](network.qmd).
 
 ### Ranges and bands {#ranges-and-bands}
 

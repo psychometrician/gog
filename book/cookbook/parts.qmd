@@ -154,7 +154,7 @@ height.
 A **mosaic plot**, also called a **Marimekko chart**, shows each city's size and
 its shares at once. Each city's column is as wide as its number of people.
 Inside a column, each part's height is its share of that city, so each cell's
-area is the number of people in it ([The mosaic](../transforms.qmd#the-mosaic)):
+area is the number of people in it ([The mosaic](../partition.qmd#the-mosaic)):
 
 ```{r}
 data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +

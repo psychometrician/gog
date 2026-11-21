@@ -1527,7 +1527,7 @@ other item, such as Rent, `detail` is missing, so the top row is empty there.
 This plot is the **icicle chart**. The name comes from the usual drawing, where
 each level hangs below the one above it, like icicles from a roof; here the
 first level is the bottom row instead. With `cross = TRUE`, `zone * partition`
-draws the [mosaic](../transforms.qmd#the-mosaic) instead, where the second level
+draws the [mosaic](../partition.qmd#the-mosaic) instead, where the second level
 divides the height of each column of the first.
 
 Weigh it on `y` instead, and the icicle lies on its side. The groups make the
@@ -1725,7 +1725,7 @@ chapter draws the same two marks over a scatter of life expectancy, in
 
 But the mark is not only a highlight. It draws the candlestick, the heatmap's
 cells, [the icicle](#transforms-it-takes) and
-the [mosaic](../transforms.qmd#the-mosaic), and in every one of those the zone
+the [mosaic](../partition.qmd#the-mosaic), and in every one of those the zone
 *is* the data rather than a background behind it. There the composition above
 cannot help. A rule spans the whole panel, or makes a short tick at its edge, so
 it cannot outline one cell of a mosaic. So a zone takes `style(border_color = ,

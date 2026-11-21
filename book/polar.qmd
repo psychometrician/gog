@@ -699,7 +699,7 @@ share of the whole. A child is one ring further out, within its parent's
 angle. The sunburst has no mark of its own and needs none. A piece of a ring is
 a rectangle in angle and radius. `zone` is the mark bounded by a pair of values
 on each axis. This space is what bends that rectangle into a sector.
-[`partition`](transforms.qmd#partition-a-whole-among-nested-parts) is what turns
+[`partition`](partition.qmd) is what turns
 a hierarchy into those two pairs of values, one rectangle per node, meaning
 every group, item and detail in the tree.
 
@@ -742,7 +742,7 @@ is still drawn.
 
 The sunburst's weight is on `x` because `polar()` turns `x` into the angle. On a
 flat page a partition can be weighed on `y` instead, which lays it on its side
-([The mosaic](transforms.qmd#the-mosaic)). In `polar()` the weight on `y` is the
+([The mosaic](partition.qmd#the-mosaic)). In `polar()` the weight on `y` is the
 radius, and gog refuses it, pointing to `x`:
 
 ```{r}

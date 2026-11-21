@@ -497,7 +497,7 @@ compare than a length. So the rose shows the shape of each season more clearly,
 and the tiles give each count its own place, by month and category.
 
 Two other charts are made for tables of categories. A
-[mosaic](../transforms.qmd#the-mosaic) gives each combination an area as large
+[mosaic](../partition.qmd#the-mosaic) gives each combination an area as large
 as its count. An [alluvial diagram](../flow.qmd) makes each column a stage, and
 carries each count from one stage to the next in a band.
 

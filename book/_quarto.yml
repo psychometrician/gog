@@ -219,6 +219,7 @@ book:
         - encoding-scope.qmd
         - faceting.qmd
         - composition.qmd
+        - partition.qmd
         - flow.qmd
         - cluster.qmd
         - space.qmd

@@ -728,6 +728,6 @@ own, and takes only its size and the gap between its plots.
 ## What comes next {#what-comes-next}
 
 Composition places finished plots side by side or one above the other. None of
-the plots in this chapter shows how the parts of a total move from one stage to
-the next. [Flow](flow.qmd) draws that: it carries each amount through a series
-of stages, read from the table's own columns.
+the plots in this chapter shows how a whole divides into parts, and those parts
+into smaller ones. [Partition](partition.qmd) draws that: it divides a whole by
+the table's own columns, one level after another.

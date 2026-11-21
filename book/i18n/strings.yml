@@ -5,6 +5,8 @@
 #   peek_one          "`%s`: its one row"
 #   peek_all          "`%s`: all %d rows"
 #   peek_first        "`%s`: first %d of %d rows"
+#   crosstab_caption  "`%s` as a cross-tabulation: the sum of `%s`, one row for each `%s` and one column for each `%s`"
+#   crosstab_total    "Total"            (a cross-tabulation's last row and column)
 #   settings_setting  "Setting"          (the settings table's header)
 #   settings_value    "Value"
 #   corner_mark       "Mark"             (a glyph grid's corner)
@@ -45,6 +47,8 @@ ko:
   peek_one: "`%s`: 행 하나"
   peek_all: "`%s`: 행 %d개 모두"
   peek_first: "`%s`: 처음 %d개 행(전체 %d개)"
+  crosstab_caption: "`%s`의 교차표: `%s`의 합계, 행은 `%s`, 열은 `%s`"
+  crosstab_total: "합계"
   settings_setting: "설정"
   settings_value: "값"
   corner_mark: "마크"

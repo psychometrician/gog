@@ -183,6 +183,34 @@ peek <- function(x, n = 5) {
   knitr::kable(utils::head(x, n), caption = caption)
 }
 
+# A long table shown as a cross-tabulation: one row for each value of `rows`,
+# one column for each value of `cols`, the sum of `value` in each cell, and the
+# totals at the right and the bottom. It shows the counts that a mosaic draws as
+# areas. Values keep the order they first appear in, as the plot's do, and a
+# pair with no row counts 0. Like `peek()`, it is a view of the table and never
+# a sentence, so it has no tab for the other languages.
+crosstab <- function(x, rows, cols, value) {
+  name <- deparse(substitute(x))
+  r <- deparse(substitute(rows))
+  k <- deparse(substitute(cols))
+  v <- deparse(substitute(value))
+  row_levels <- unique(as.character(x[[r]]))
+  col_levels <- unique(as.character(x[[k]]))
+  m <- tapply(x[[v]], list(factor(x[[r]], row_levels), factor(x[[k]], col_levels)), sum)
+  m[is.na(m)] <- 0
+  m <- rbind(cbind(m, rowSums(m)), c(colSums(m), sum(m)))
+  total <- book_text("crosstab_total", "Total")
+  shown <- data.frame(c(row_levels, total), check.names = FALSE)
+  names(shown) <- r
+  for (j in seq_len(ncol(m))) {
+    shown[[c(col_levels, total)[j]]] <- formatC(round(m[, j]), format = "d", big.mark = ",")
+  }
+  caption <- sprintf(book_text("crosstab_caption",
+    "`%s` as a cross-tabulation: the sum of `%s`, one row for each `%s` and one column for each `%s`"),
+    name, v, r, k)
+  knitr::kable(shown, caption = caption, align = c("l", rep("r", ncol(m))))
+}
+
 # ---------------------------------------------------------------------------
 # Words the helpers write, in the chapter's language
 #

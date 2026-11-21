@@ -1955,6 +1955,21 @@ statistic you ask for, not another mark to remember. To keep the interval and
 hide its dot, write `style(center = FALSE)` ([Hiding the center
 dot](marks/interval.qmd#hiding-the-center-dot)).
 
+The dot is each group's mean, so a layer that computes the same means joins the
+dots with a line. Here `line * mean` runs through every year's dot:
+
+```{r}
+data(gm_all) + interval * confidence + x(year) + y(life) + line * mean +
+  y_label("Life expectancy") + title("Each year's mean, with its confidence interval")
+```
+
+*"Given all the gapminder years: intervals derived by confidence, x is year, y is
+life, and also a line derived by mean."*
+
+Beside `smooth_band` and `straight_band`, the layer that draws the middle is
+`line * smooth` or `line * straight`, as in
+[`smooth_band`](#smooth_band-the-band-around-the-curve).
+
 ## `deviation`: the spread of the data {#deviation-the-spread-of-the-data}
 
 `confidence` says how precisely a mean is known. `deviation` says how far the
@@ -2066,6 +2081,13 @@ such as `mean` for one value per group.
 
 ## `partition`: a whole among nested parts {#partition-a-whole-among-nested-parts}
 
+The next four transforms, `partition`, `flow`, `layout` and `cluster`, each
+compute a whole picture rather than a column. Each also has a chapter of its
+own: [Partition](partition.qmd), [Flow](flow.qmd), [Network](network.qmd) for
+`layout`, and [Cluster](cluster.qmd). So their sections here are shorter than
+the others. Each section shows what its transform reads and draws one plot, and
+the chapter teaches the rest.
+
 `partition` reads a **hierarchy**: groups inside groups, named by two or more
 columns, the largest first, such as continent, country, province and city. In
 the `commutes` table below, `city` names the large groups, and `mode`, the way
@@ -2075,31 +2097,14 @@ holds Ashford's car commuters. Each group at each level is a **node**, and
 a [`zone`](marks/zone.qmd) draws.
 
 The hierarchy's levels can run two ways, and the parameter `cross` chooses
-between them. **Nested** is the default: `cross = FALSE`, which is also what
-`partition` does when `cross` is not written. Every level divides the same axis,
-and the other axis adds one band per level. On a flat plot, nested levels draw the **icicle
-chart**: one row of rectangles for each level, with each rectangle over the part
-it belongs to ([Zone](marks/zone.qmd#transforms-it-takes) draws one). The name
-comes from the usual drawing, where each level hangs below the one above it,
-like icicles from a roof. gog draws the first level at the bottom. In
-[`polar()`](polar.qmd) each band becomes a ring, which is the sunburst, and that
-chapter works it through in full.
+between them. **Nested** is the default, `cross = FALSE`: every level divides
+the same axis, and the other axis adds one band per level. On a flat plot this
+draws the **icicle chart**, and in [`polar()`](polar.qmd) each band becomes a
+ring, the **sunburst**. **Crossed**, `cross = TRUE`, alternates the levels: the
+first divides the width, and the second divides the height *within* each of
+those columns. The plot it makes is the **mosaic**.
 
-**Crossed**, `cross = TRUE`, is the other, and it is the one this chapter draws
-most. The levels
-alternate: the first divides the width, the second divides the height *within*
-each of those columns, a third divides the width again. The plot it makes
-is the **mosaic**.
-
-### The mosaic {#the-mosaic}
-
-A cross-tabulation counts people by two categorical columns at once. It raises
-two questions: how the two columns are related, and how many people are in each
-cell. A mosaic answers both in one picture.
-
-`commutes` holds the results of a survey of how people get to work in four
-cities, one row per city and mode. The column `people` counts the people who use
-each mode:
+In `commutes`, the column `people` counts the people who use each mode:
 
 ```{r}
 #| echo: false
@@ -2117,230 +2122,18 @@ x is people, color by mode."*
 `partition(city, mode, cross = TRUE)` names the levels, largest first: `city`
 names the large groups, and `mode` the groups inside each city. `cross = TRUE`
 crosses the two levels, so `city` divides the width and `mode` divides the
-height inside each city's column. `cross` is optional, and its default is
-`FALSE`. Leave it out, or write `cross = FALSE`, and `partition` nests the
-levels instead. Both levels then divide the width, and each level gets a row of
-its own, the icicle chart:
-
-```{r}
-data(commutes) + x(people) + zone * partition(city, mode) + color(mode) +
-  style(border_color = "white", border_size = 2) +
-  text * partition(city) + label(name) + title("The same levels, nested")
-```
-
-*"Given the commutes: x is people, zones derived by partition through city and
-mode, colored by mode, with border color white and border size 2, and also text
-derived by partition through city, label by name."*
-
-The cities are gray: a city's cell holds all four modes, so it takes no one
-mode's color.
-
-The two plots draw the same people. Nested, each level gets a row of the same
-height, so the height says only which level a cell is on: the cities fill the
-bottom half and the modes the top half. A mode's share is then a width, and a
-width in a narrow city is hard to compare with one in a wide city. Crossed, each
-city's modes fill its column from the bottom to the top, so a mode's share is a
-height, and every column is the same height. That is why the mosaic crosses the
-levels.
-
-The mosaic's sentence binds `x(people)`, yet the cities are named along the bottom. That
-binding was not invented for the mosaic. It is the binding a stacked bar uses
-when it lies along `x`: the people are piled end to end, one segment for each
-city.
-
-```{r}
-data(commutes) + bar * sum * stack + x(people) + color(city) +
-  title("All the people, piled along x")
-```
-
-*"Given the commutes: bars derived by sum and stack, x is people, color by city."*
-
-A partition reads `x(people)` the same way. Each city's column takes the same
-share of the width as its segment in this bar. The mosaic then stretches each
-segment to the full height and divides it by mode. So the width still measures
-people, and the name under each column says which city those people belong to.
-
-When the table has one row per person, leave out `x()`. Each row then weighs 1,
-as `count` weighs it, so a cell's area is its number of rows, and no column of
-counts has to be made first.
-
-A bar can stand up with `y(people)` instead, and so can a partition. Weighed on
-`y`, the mosaic lies on its side. The cities divide the height from the top down
-and are named down the left. The modes divide each city's row and are named
-along the bottom, under the bottom row's cells.
-
-```{r}
-data(commutes) + zone * partition(city, mode, cross = TRUE) + y(people) +
-  color(mode) + title("The same mosaic, on its side")
-```
-
-*"Given the commutes: zones derived by partition through city and mode, crossed,
-y is people, color by mode."*
-
-The names down the left are written across, so a mosaic whose first level has
-long names, or many of them, is easier to read on its side. A partition is
-weighed by one position, so binding both `x(people)` and `y(people)` is refused:
-the levels can be laid along only one of them.
+height inside each city's column.
 
 Two marks read a partition, and `text` names the rectangles that `zone` draws:
 
 | Mark derived by `partition` | Shape |
 |---|---|
 | `text * partition` | the node's own name, at its center |
-| `zone * partition` | one rectangle per node, the plot above |
+| `zone * partition` | one rectangle per node |
 
-The plot shows two variables, one in each direction. A column's *width* is that
-city's share of everyone surveyed, so Ashford's column is three times as wide as
-Millbrook's. A cell's *height* is that mode's share *within its own city*, so
-every column is as tall as the panel, whatever its width. That is why a mosaic
-is drawn: a cell's *area* is the number of people in it, so a reader can compare
-any two cells in the panel.
-
-Area is also why Millbrook does not mislead. Its bicycle share is the largest of
-the four cities, and its column is the narrowest, because the fewest people were
-surveyed there. So the plot shows the share and the number of people behind it
-at once. Four stacked bars of equal width show only the share.
-
-The cities are written along the bottom, one name under each column, and that
-axis is named City. The modes are written down the left, beside the cells of the
-first column, Ashford, and that axis is named Mode. The other columns have their
-cells at other heights, so read those by their color. Neither side prints
-numbers, because neither position is a value a reader needs. A place along the
-bottom is a running count of the people to its left. A place up the left is a
-running share of one city's people, counted from the bottom.
-
-The space between the cells is part of the plot too. Each split leaves a gap
-between its parts, and each level's gap is narrower than the one before it. Here
-the gaps between the cities are the widest, and the gaps between the modes are
-narrower. So you can see each city's outline without the colors, and see which
-level each gap belongs to.
-
-The names down the left match the first column only. To name every cell, add a
-[`text`](marks/text.qmd) layer derived by the same partition. `partition`
-writes a `name` column that holds each node's own name, and the text layer
-reads it with `label(name)`. Both layers read the same computation, so each name
-is written in its own cell:
-
-```{r}
-data(commutes) + x(people) +
-  zone * partition(city, mode, cross = TRUE) + color(mode) +
-  text * partition(city, mode, cross = TRUE) + label(name) +
-  title("The same plot, with every cell named")
-```
-
-*"Given the commutes: x is people, zones derived by partition through city and
-mode, crossed, colored by mode, and also text derived by partition through city
-and mode, crossed, label by name."*
-
-A partition of one column is also legal: the **spine plot**, columns of
-different widths with nothing dividing them. It shows the marginal distribution
-of city on its own.
-
-```{r}
-data(commutes) + zone * partition(city, cross = TRUE) + x(people) +
-  color(city) + title("The cities alone: a spine plot")
-```
-
-*"Given the commutes: zones derived by partition through city, crossed, x is
-people, color by city."*
-
-The cities are written along the bottom. Nothing divides the height, so the left
-side has nothing to name and draws no axis.
-
-### More than two levels {#more-than-two-levels}
-
-The `titanic` table has four categorical columns, and the question is who
-survived. It counts the 2,201 people aboard the Titanic by class, sex, age and
-whether they survived:
-
-```{r}
-#| echo: false
-peek(titanic)
-```
-
-A third level divides each cell's width again, and a fourth divides its height
-again. The third level is named along the top, and the fourth down the right.
-This mosaic has three levels:
-
-```{r}
-data(titanic) + zone * partition(class, sex, survived, cross = TRUE) + x(n) +
-  color(survived) + title("Who survived the Titanic")
-```
-
-*"Given titanic: zones derived by partition through class, sex and survived,
-crossed, x is n, color by survived."*
-
-The classes are named along the bottom, the two sexes down the left, and Yes and
-No, for survived, along the top. The names along the top match the top row of
-cells only, so read the third level by its color. The widest gaps separate the
-classes, and narrower ones separate the women from the men. So the first two
-levels are clear without the colors. Read one column at a time. The table's
-counts give the detail: in first class, 141 of the 145 women survived, and in
-third class, 88 of the 510 men did.
-
-Three levels are as many as one mosaic shows clearly. A fourth level's gaps are
-narrower still and hard to see, and there is little room on the right for its
-names. So draw the fourth level as a [facet](faceting.qmd) instead, one mosaic
-for each of its values:
-
-```{r}
-data(titanic) + zone * partition(class, sex, survived, cross = TRUE) * proportion +
-  x(n) + color(survived) +
-  title("Who survived, adults and children apart") | facet(age)
-```
-
-*"Given titanic: zones derived by partition through class, sex and survived,
-crossed, and proportion, x is n, color by survived, split into panel columns by
-age."*
-
-Each panel names its own sides, because each panel has its own columns. No
-children were in the crew, so the children's panel has three columns. The top of
-each panel holds its strip, the label that names its age group, so only the
-colors and the legend show who survived.
-
-Faceted panels share one scale, so
-[`proportion`](#proportion-relative-frequency) is what makes each panel fill its
-width. It divides each panel's widths by that panel's own total, so each panel
-shows the shares within its own group. Both mosaics fill panels of the same
-size, so they compare survival within each group, not the size of each group:
-there were 2,092 adults and 109 children. Every child in first and second class
-survived. In third class, 27 of the 79 children did.
-
-### A mosaic or a treemap? {#a-mosaic-or-a-treemap}
-
-A mosaic looks like a [treemap](nest.qmd). Both divide a panel into rectangles,
-and in both a rectangle's area is its count or its amount. Both are built in the
-same way, too: divide the panel, then divide each part again.
-
-They differ in what the two directions mean. A mosaic divides the width, then
-the height, then the width again, in the order you name the levels. So each side
-names one level, and a category keeps its place in every column. A treemap packs
-its regions to keep each as close to square as it can. Its directions mean
-nothing, so it draws no axes. So a mosaic shows how two columns are related, and
-a treemap shows which parts are the largest. The table sets the two side by
-side:
-
-| | Mosaic | Treemap |
-|---|---|---|
-| What it reads | one to three levels, crossed; one level draws the spine plot | one level, or two with `x` |
-| What each direction means | one level on each side | nothing |
-| What its sides show | the names of the categories | no axes |
-| The question it answers | Does one column depend on another, such as survival on class? | Which parts are the largest, among many? |
-| Its sentence | `zone * partition(a, b, cross = TRUE) + x(n)` | `bar * sum + y(amount) + color(group) + nest()` |
-
-Use a mosaic when the question is how two columns are related, and each level
-has a few categories. Use a treemap when the question is about sizes, and there
-are more parts than the sides of a mosaic have room to name.
-
-### What `partition` refuses {#what-partition-refuses}
-
-`partition` refuses the same things whether it is crossed or nested, because the
-refusals are about the hierarchy and not about the layout. A level must be a
-categorical column, not a continuous one. A group may stop early, with nothing
-below it, but it may not skip a level and then continue. And a group that has a
-value of its own as well as groups inside it is the one genuine ambiguity, so it
-is refused rather than guessed. The [Polar](polar.qmd#what-a-tree-lets-the-grammar-check)
-chapter shows each refusal where it is easiest to see.
+The [Partition](partition.qmd) chapter reads the mosaic cell by cell, shows how
+to choose between crossing and nesting, adds more levels, and compares the
+mosaic with the icicle chart and the treemap.
 
 ## `flow`: a magnitude through its stages {#flow-a-magnitude-through-its-stages}
 
@@ -2350,19 +2143,28 @@ how many of each class reached each outcome.
 `flow` is similar to `partition` in three ways. Both read categorical columns
 named in the atom, both place their own marks, and both supply more than one
 mark from one computation. Where `partition` divides a whole among nested parts,
-`flow` carries a magnitude through a sequence of stages. One row of the table is
-one path through every stage the atom names. The `titanic` table is shown in
-[More than two levels](#more-than-two-levels).
+`flow` carries a magnitude through a sequence of stages. `titanic` counts the 2,201 people aboard the Titanic by class, sex, age and whether they survived:
+
+```{r}
+#| echo: false
+peek(titanic)
+```
 
 ```{r}
 data(titanic) + y(n) +
   ribbon * flow(class, survived) + color(class) +
   zone * flow(class, survived) +
+  text * flow(class, survived) + label(name) +
   title("Who survived, by class")
 ```
 
 *"Given titanic: y is n, ribbons derived by flow through class and survived,
-colored by class, and also zones derived by flow through class and survived."*
+colored by class, and also zones derived by flow through class and survived, and
+text derived by flow through class and survived, label by name."*
+
+Each row of the table is one path through every stage named in
+`flow(class, survived)`. The row for adult men in first class who did not
+survive runs from 1st, at the first stage, to No, at the second.
 
 Three marks read a flow, and a full diagram layers all three:
 
@@ -2387,15 +2189,13 @@ The [Flow](flow.qmd) chapter builds each diagram and gives the rules.
 
 ## `layout`: a graph placed from an edge table {#layout-a-graph-placed-from-an-edge-table}
 
-`partition`, `flow`, `layout` and `cluster` each compute a whole picture rather
-than a column. `layout` is the third of them, and the first whose output draws
-in a space of its own. `layout(from, to)` reads the two endpoint columns of an
-edge table and computes a position for every distinct name, in the engine, the
-same way in every language. Three marks read the placement, in `network()` or in the cube's `space()`:
+`layout` is the third of the four, and the first whose output draws in a space
+of its own. `layout(from, to)` reads the two endpoint columns of an
+edge table and computes a position for every distinct name. Three marks read
+the placement, in `network()` or in the cube's `space()`:
 `edge` the connections, `point` the nodes, `text` their names. Its positions
 mean nothing as quantities, so its space draws no axes. The
-[Network](network.qmd) chapter gives the rules, and this section shows where the
-atom fits among the transforms.
+[Network](network.qmd) chapter gives the rules.
 
 | Mark derived by `layout` | Shape |
 |---|---|
@@ -2462,8 +2262,7 @@ Two marks read a cluster:
 `path` draws the tree, and the height of a join says how different its two
 branches are. The same transform on `zone` reorders a tile plot's slots to the
 tree's leaf order. The [Cluster](cluster.qmd) chapter grows the tree, orders the
-tiles, and builds the clustered heatmap; this section only shows where the atom
-fits among the transforms.
+tiles, and builds the clustered heatmap.
 
 ## `dodge`: side by side instead of on top {#dodge-side-by-side-instead-of-on-top}
 
@@ -2486,13 +2285,26 @@ one that fits.
 When `color` splits a `bar`, a `box` or an `interval` into groups, the groups
 share their category's slot and are drawn on top of one another. A histogram
 reads well that way, because the overlapping bars are translucent. A grouped bar
-chart does not, because there you want the groups set side by side. `dodge` does
-exactly that:
+chart does not:
 
 ```{r}
 #| echo: false
 peek(gm_eras)
 ```
+
+```{r}
+data(gm_eras) + bar * mean + x(continent) + y(life) + color(era) +
+  y_label("Mean life expectancy") +
+  title("Without dodge, the two eras overlap")
+```
+
+*"Given the gapminder eras: bars derived by mean, x is continent, y is life,
+color by era."*
+
+In every continent, the 2007 bar covers the 1957 bar. Where the two overlap,
+their colors mix, so no bar shows the blue that the legend gives 1957. In a
+grouped bar chart you want the groups side by side, and `dodge` does exactly
+that:
 
 ```{r}
 data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
@@ -2510,7 +2322,7 @@ within its group's part. A `text` moves to its own group's bar:
 | Mark derived by `dodge` | Shape |
 |---|---|
 | `box * dodge` | one box per group, side by side in the slot |
-| `interval * dodge` | one whisker per group, side by side |
+| `interval * dodge` | one whisker per group, side by side: [Splitting by color](marks/interval.qmd#splitting-by-color) |
 | `point * dodge` | one part of the slot per group, each point moved within its part until none touch; with one group in each slot, the [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot) |
 | `bar * dodge` | one bar per group, the plot above |
 | `text * dodge` | each group's label over its own bar: [Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars) |
@@ -2518,13 +2330,13 @@ within its group's part. A `text` moves to its own group's bar:
 The two eras are next to each other in every continent, left and right because
 the continents are on `x`. Together they take the width of one bar, with a small
 gap between them, and `style(gap = )` sets how wide the gap is
-([Style](style.qmd#style-and-theme)). The bars no longer overlap, so they take
-the full fill of a single bar rather than the translucent one.
+([Style](style.qmd#style-and-theme)). The bars no longer overlap, so they are
+not drawn translucent.
 
 It is written after `*` like any transform, so it composes cleanly:
-`bar * mean * dodge` aggregates first and dodges the result; `box * dodge`
-dodges a box's own summary; `interval * range * dodge` dodges grouped whiskers.
-Here it sets each continent's two distributions side by side:
+`bar * mean * dodge` aggregates first and dodges the result, and `box * dodge`
+dodges a box's own summary. Here it sets each continent's two distributions side
+by side:
 
 ```{r}
 data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
@@ -2536,10 +2348,12 @@ data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
 color by era."*
 
 A point moves along the categorical axis only, within its group's part and only
-as far as it must to touch no other point, never along the measure axis. An
+as far as it must to touch no other point, never along the measure axis. On
+that axis a point's position is its value, so moving it there draws a value the
+table does not hold. An
 `area` is piled rather than set side by side, so `dodge` on an area is refused,
-and the message names `stack`. A `line` takes neither `dodge` nor `stack`: it is
-a thin stroke, so lines that meet cross rather than cover each other.
+and the message names `stack`. A `line` takes neither `dodge` nor `stack`, and
+both messages suggest a stacked `area` instead.
 
 On a `bar`, `box`, `interval` or `text`, `dodge` also needs a split to separate: a
 channel that splits the rows into groups, such as `color` or `group`. Without one
@@ -2551,18 +2365,30 @@ group takes its own part of the slot, as a dodged bar does, and its points are
 moved apart inside that part:
 
 ```{r}
+#| message: true
 data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
-  style(size = 2.5) + y_label("Life expectancy") +
+  y_label("Life expectancy") +
   title("Each era swarms in its half of the slot")
 ```
 
 *"Given the gapminder eras: points derived by dodge, x is continent, y is life,
 color by era."*
 
-The dots are drawn smaller here, with `style(size = 2.5)`. Each era has half a
-slot. At the default size, 17 of the 284 points, in three of the five
-continents, do not fit in it, and gog draws them against the edge of their slot
-and says how many.
+Each era has half a slot. At the default size, 21 of the 284 points, in three of
+the five continents, do not fit in it. gog still draws every point: one that
+does not fit goes against the edge of its slot, on top of its neighbors, and the
+message under the plot says how many. At the edges of Europe's 2007 swarm and
+Africa's 1957 swarm, dots lie on one another. Smaller dots give every point
+room, and with `style(size = 2.5)` no dot lies on another:
+
+```{r}
+data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
+  style(size = 2.5) + y_label("Life expectancy") +
+  title("The same swarm with smaller dots")
+```
+
+*"Given the gapminder eras: points derived by dodge, x is continent, y is life,
+color by era."*
 
 ## `stack`: piled up, not side by side {#stack-piled-up-not-side-by-side}
 
@@ -2601,13 +2427,13 @@ The measure changed because you stack quantities that *add up*. Two populations
 add up to a total, but two mean life expectancies do not: piled, Europe's two
 eras reach 144 years, a number that means nothing. So that comparison wants
 `dodge`, side by side. The grammar allows either, and the data decides which is right.
-Because the pile resolves the overlap, the bars take the same fill a single bar
-does, and the axis grows to the tallest *stack*: Asia passes five billion, the
-sum of its two eras.
+The axis grows to the tallest *stack*: Asia passes five billion, the sum of its
+two eras.
 
 What `stack` computes is one thing for every mark: a span from a foot to a top
-along the measure axis. Each mark draws that span its own way. A `bar` fills it,
-and an `area` fills it across x. A `point` has no length, so the span becomes
+along the measure axis. Each mark draws that span its own way. A `bar` extends
+from the foot to the top, and an `area` joins those spans along x into one
+region. A `point` has no length, so the span becomes
 *how many dots there are*, which is [the dot plot](#the-dot-plot). A `text` is
 placed at the middle of the span, inside the segment it labels.
 
@@ -2615,8 +2441,8 @@ A pile has five conditions, and gog refuses a sentence that breaks one:
 
 | What `stack` needs | Refused, for example | Where it is shown |
 |---|---|---|
-| a mark that can pile | `box * stack`, `line * stack`, `ribbon * stack` | this section |
-| a channel that splits the rows into groups, except on a `point` or a centered pile | `bar * stack` alone | this section |
+| a mark that can pile | `box * stack`, `line * stack`, `ribbon * stack` | just below |
+| a channel that splits the rows into groups, except on a `point` or a centered pile | `bar * stack` alone | just below |
 | on a `point`, a transform that counts the rows | `point * mean * stack` | [The dot plot](#the-dot-plot) |
 | values in one pile that all point the same way | sales of 5 and returns of −3 in one quarter | [A pile has one direction](#a-pile-has-one-direction) |
 | one value for each group in a pile | `gm_eras` stacked with no `sum` | [A pile holds one value for each group](#a-pile-holds-one-value-for-each-group) |
@@ -2682,17 +2508,43 @@ year, y is population, color by continent."*
 
 Now Asia's band holds about three fifths, and Europe's visibly narrows across
 those 55 years. Both facts were also in the stacked plot before this one, where
-the rising total hid them. The axis says `Share`, because whatever the numbers
+the rising total hid them. The y axis reads Share, because whatever the numbers
 were before, they are fractions of one now.
 
 This is not a second name for `proportion`. The two divide by different totals.
-`proportion` divides by the *whole plot's*, so its bars still say how big each
-slot is. This one divides by the *slot's own*, which deliberately discards the
-slot's size. So each year here is a set of shares of that year's world
-population, a reading `proportion` cannot give in a single panel. Filling is a
-*position* adjustment: it changes where the marks are drawn and what the scale reads,
-never what was counted, which is why it belongs to `stack` and not to a
-statistic.
+`proportion` divides by the *whole plot's*, so each year's pile still shows how
+big that year is. Here is the same plot with `proportion` written before
+`stack`:
+
+```{r}
+data(gm_all) + area * sum * proportion * stack + x(year) + y(population) +
+  color(continent) + title("Every year's share of all the years")
+```
+
+*"Given all the gapminder years: areas derived by sum, proportion and stack, x is
+year, y is population, color by continent."*
+
+Every pile is now a share of the world population summed over all twelve years.
+So the piles still rise as the world grows, from about 0.05 in 1952 to about
+0.12 in 2007, and the twelve piles together make 1. Filling divides by the
+*slot's own* total instead, which deliberately discards the slot's size. So each
+year in the filled plot is a set of shares of that year's world population.
+`proportion` gives that reading only with one panel for each year, because a
+facet divides inside each panel ([The total is the whole plot,
+always](#the-total-is-the-whole-plot-always)). The total that filling divides by
+is each pile's, and only `stack` makes piles, so filling is a parameter of
+`stack` and not a transform of its own.
+
+The two cannot be written together. `proportion` and then a filled `stack`
+divide the measurement twice, and the result is not a share of anything, so gog
+refuses the sentence. The message names both sentences above, so you keep the
+one whose total you meant:
+
+```{r}
+#| error: true
+data(gm_all) + area * sum * proportion * stack(share = TRUE) + x(year) +
+  y(population) + color(continent)
+```
 
 A `bar` fills the same way, and the result is the **100% stacked bar**, worked
 through in the [bar chapter](marks/bar.qmd#the-100-stacked-bar). One parameter,
@@ -2717,11 +2569,11 @@ explains.
 
 ### `stack(baseline = )`: where the pile starts {#stackbaseline-where-the-pile-starts}
 
-Two things about a pile can be changed. Its heights are one, and `share` is how
-you change them. Where the pile *starts* is the other, and `baseline` is how you
-change that.
+Two things about a pile can be changed. The first is the one just above:
+`share` changes its heights. The second is where the pile *starts*, and
+`baseline` changes that.
 
-The default is `"zero"`. Every pile starts at the axis, as in both plots above.
+The default is `"zero"`. Every pile starts at the axis, as in every plot so far.
 That layout has a known weakness. Only the bottom band has a shape you can read.
 Every band above it rests on the sum of the bands below, so its shape carries
 all of their movement as well as its own.
@@ -2760,8 +2612,8 @@ That symmetric layout is the **ThemeRiver** [@havre2000], named for the plot it
 was built to draw: how much each theme is written about, over time.
 
 `"wiggle"` instead chooses the foot that leaves the bands as flat as possible.
-The thickest bands move least, because a reader looks at them first. The
-movement is pushed into the thin bands instead:
+It keeps the thickest bands the flattest, because a reader looks at them first,
+and lets the thin bands rise and fall more:
 
 ```{r}
 data(listening) + area * stack(baseline = "wiggle") + x(week) + y(plays) +
@@ -2777,10 +2629,10 @@ wedge. No band changed thickness between these three plots. Only the starting pl
 each pile changed.
 
 The last plot is a streamgraph [@byron2008]. The middle one is a ThemeRiver. The
-two are often confused and they are not the same layout: one is symmetric, the
-other is chosen to reduce movement. The streamgraph's designers argue readers
-compare values more accurately on it, and that argument is the reason this
-option exists [@byron2008].
+two are often confused, but they are different layouts: the ThemeRiver is
+symmetric, and the streamgraph keeps the bands as flat as it can. The
+streamgraph's designers argue that readers compare values more accurately on
+it, and gog offers `"wiggle"` for that reason.
 
 Notice also that these two plots have no numbers on the measure axis. Once a
 pile has moved off zero, no value on that axis means anything. A band drawn from
@@ -2873,11 +2725,12 @@ are then stacking magnitudes, so say so in the column name or the axis label.
 
 `stack(share = TRUE)` fails for the same reason, and the failure is easier to
 see. A share is a fraction of the pile's total. Here the total is 5 plus −3,
-which is 2, so the two shares are 2.5 and -1.5. No rescaling fixes that.
+which is 2, so the two shares are 2.5 and −1.5. No rescaling fixes that.
 The problem is in the pile itself, not in how the pile is drawn.
 
-Piles at *different* positions may still point different ways. Each pile is read
-on its own. One quarter can be positive and the next negative in the same plot.
+The rule holds inside each pile only. In one plot, one quarter's values can all
+be positive and pile up from zero, while the next quarter's are all negative and
+pile down.
 
 ### A pile holds one value for each group {#a-pile-holds-one-value-for-each-group}
 
@@ -3042,10 +2895,11 @@ a smaller table with wider bins can get it too, and smaller dots can make it
 stop. On this table, though, the dots would have to be too small to count, so
 the next plot also cuts more bins.
 
-Which also means the warning is advice, not a limit. Two atoms usually answer it
-without removing a single dot, and the first is the one people forget: *more
-bins* spread the same rows over more piles, so every pile gets shorter without
-anything getting smaller. Then the dots themselves:
+So the warning is advice, not a limit. Two atoms usually answer it
+without removing a single dot. The first is easy to overlook, because a reader
+who sees dots overlap thinks of the dots: *more bins* spread the same rows over
+more piles, so every pile gets shorter without anything getting smaller. The
+second makes the dots smaller:
 
 ```{r}
 data(gm_all) + point * bin(40) * stack + x(life) + style(size = 1.5) +
@@ -3063,18 +2917,19 @@ What none of them changes is the arithmetic. Counting needs at least one
 dot-diameter of axis per row, so the tallest pile you can still count is about
 the panel's height divided by a dot. That is a few hundred with dots you can
 see, and a few dozen if you mean to count them one by one. Past that, a summary
-is the better answer, and the reason is the same one that makes the dot plot
-useful for small tables. A bin width or a bandwidth is a guess about structure
-when there are thirty rows. It is a reliable description when there are ten
-thousand. So the dot plot stops working at the same size where a summary starts
-working well.
+such as a histogram or a density curve is the better answer, for the same reason
+that the dot plot is the better answer for a small table. With thirty rows, a
+summary's shape depends on the bin width or bandwidth you choose, so it is partly
+a guess. With ten thousand rows, the summary describes the data reliably. So the
+dot plot stops working at about the size where a summary starts working well.
 
 ### One bar, split into its parts {#one-bar-split-into-its-parts}
 
-Not every question has a category for the x axis. Here the rows are the 264 wind
-observations of the `winds` table, shown in
+Sometimes there is nothing to compare along the x axis, and the only question is
+how one total divides into parts. Here the rows are the 264 wind observations of
+the `winds` table, shown in
 [The same `count`, tallying two axes](#the-same-count-tallying-two-axes).
-Together they make one total, and the only question is how that total divides by
+Together they make one total, and the question is how that total divides by
 direction.
 
 Every stacked bar so far has been drawn at a position, one pile per category on the x
@@ -3099,9 +2954,20 @@ with nothing to group by. `count` and `sum` reduce a set of rows to one number.
 `bin` and `density` describe how values spread *along* an axis, and there is no
 axis here.
 
-A single bar can also be horizontal when it adds up a column. With `sum`, the
-bar is drawn along the axis where you name that column. Here `x(population)`
-gives the bar's length, not a position:
+A single bar can also lie on its side. Name the column it measures on `x`, and
+the bar is drawn along that axis. For a count, that is the `count` column the
+transform writes ([Naming a written column on another
+channel](#other-columns-a-transform-writes)):
+
+```{r}
+data(winds) + bar * count * stack + x(count) + color(direction)
+```
+
+*"Given the winds: bars derived by count and stack, x is count, color by
+direction."*
+
+With `sum`, it is the column you add up. Here `x(population)` gives the bar's
+length, not a position:
 
 ```{r}
 data(gapminder_2007) + bar * sum * stack + x(population) + color(continent) +
@@ -3214,8 +3080,8 @@ data(gapminder_2007) + point * jitter(3) + x(continent) + y(life)
 The message names 2.5 as the widest amount, and `style(opacity = )` as a way to
 show where points overlap without moving any of them.
 
-The parameter has the same shape as `density`'s `adjust`, a dimensionless
-multiple of an automatic value. It is there for the same reason `density` and
+The parameter works like `density`'s `adjust`: both multiply a value gog
+computes, and neither has a unit. It is there for the same reason `density` and
 `bin` take a parameter while `dodge` does not. The jitter amount is a
 *legibility choice* with no single right value, whereas gog computes `dodge`'s
 offsets itself: from the group count on a bar, and from the other points in the
@@ -3275,7 +3141,10 @@ data(gm_europe) + point + style(color = "#9e9e9e") +
 life, label by country."*
 
 No two names overlap now. A label that ends up more than a line of text away
-from its point is joined to it by a thin line. Two rules set where each label
+from its point is joined to it by a thin line. No label here moved that far, and
+the plot of all 142 countries in [`repel`: moving labels off each
+other](marks/text.qmd#repel-moving-labels-off-each-other) shows those lines. Two
+rules set where each label
 rests. First, a label rests beside its dot, on whichever side has room. `repel`
 pulls the label toward its dot and pushes it away from every word and every dot,
 and the label stops where the two balance. A label with no neighbors is just
@@ -3420,16 +3289,42 @@ Each line reaches 1 at the longest petal of its species: 1.9 cm for setosa, 5.1
 cm for versicolor and 6.9 cm for virginica. After that, the line stays at 1, and
 before the shortest petal of its species it is at 0. A running total has a value
 at every position on the axis, for every group. Where a group has no rows, its
-total is the total so far, or 0 before its first row. That is also why stacked
-running totals stay correct: each group starts at the totals below it, even
-where a group below has no rows. Each species' line passes one half at the 25th
+total is the total so far, or 0 before its first row. Each species' line passes one half at the 25th
 of its 50 petals: 1.5 cm, 4.3 cm and 5.5 cm. Setosa's line has 9 flat parts, one
 for each petal length that occurs in that species. With `bin` in place of
 `count`, the line has one flat part for each bin instead.
 
-`proportion` cannot draw this plot. It divides by the total of the whole plot, so
-each species' line would end at one third, its share of all 150 flowers. gog
-refuses `proportion` beside `cumulative`, and the message points to `share`.
+Drawn with `line` instead of `step`, the same running totals look smoother:
+
+```{r}
+data(iris_flowers) + line * count * cumulative(share = TRUE) + x(petal_length) +
+  color(species) + x_label("Petal length (cm)") +
+  title("The same shares, joined by straight lines")
+```
+
+*"Given the iris flowers: lines derived by count and cumulative as shares, x is
+petal length, color by species."*
+
+The smoothness is not in the data. A share changes only at a petal length that
+occurs, and between two such lengths it stays where it is. A `line` joins the
+totals with slopes, so it draws values the table does not hold. The shortest
+versicolor petal is 3.0 cm, yet the versicolor line starts to rise at 1.9 cm. A
+`step` holds each total flat until the next value, which is how a running total
+changes.
+
+`proportion` cannot take the place of `share`. gog refuses `proportion` beside
+`cumulative`, in either order, and the message points to `share`:
+
+```{r}
+#| error: true
+data(iris_flowers) + step * count * proportion * cumulative + x(petal_length) +
+  color(species)
+```
+
+`proportion` divides by the whole plot's total, all 150 flowers, while
+`share = TRUE` divides each species' running total by its own 50 flowers.
+Running shares of all 150 flowers need no `proportion`: plain `cumulative`
+draws the same lines, counted in flowers.
 
 ### The order of a categorical axis {#the-order-of-a-category-axis}
 
@@ -3522,7 +3417,7 @@ but one does at least one of these jobs:
 
 | Transforms | Where the cells are | What is in them | What scale | Where the marks are drawn |
 |---|---|---|---|---|
-| `bin` | yes | yes, which it can give up | | |
+| `bin` | yes | yes, unless another transform fills them | | |
 | `density`, [`smooth`](#smooth-loess-trend-line), [`straight`](#straight-the-least-squares-line) and their bands, `partition`, `bounds` on a `zone` | yes | yes | | |
 | `count`, the six [summaries](#aggregation-family-sum-mean-median-max-min-quantile), [`range`](#range-a-lowhigh-pair), [`confidence`](#confidence-the-interval-of-the-mean), [`deviation`](#deviation-the-spread-of-the-data), `bounds` on other marks | | yes | | |
 | `proportion`, [`cumulative`](#cumulative-the-running-total), `stack(share = TRUE)` | | | yes | |
@@ -3530,7 +3425,8 @@ but one does at least one of these jobs:
 | `flow`, `layout`, `cluster` | yes | yes | yes | yes |
 | [`repel`](#repel-move-the-labels-off-each-other) | | | | |
 
-`bin` is the only transform that can give up a job, as the plots below show.
+`bin` is the only transform that can hand one of its jobs to another, as the
+plots below show.
 `repel` does none of the four. It moves labels after the work is done, so it
 never contradicts another transform. `flow`, `layout` and `cluster` do all four,
 so no transform that does a job can be written with them.
@@ -3546,8 +3442,8 @@ Because each job is filled once, the order you write them in does not change the
 picture. Still, write them in the order they are computed, so the sentence reads
 in the same order as the work.
 
-`bin` does two of the four jobs, and it is the only transform that can drop one
-of them. Cutting an axis is what makes it a `bin`; the tally it hands back is a
+`bin` does two of the four jobs, and it is the only transform that can hand one
+of them to another. Cutting an axis is what makes it a `bin`; the tally it hands back is a
 by-product of the cut. So when you compose it with another statistic, `bin`
 keeps the cut and the other statistic keeps the measurement. The plot uses the
 `gm_all` table, shown in
@@ -3594,44 +3490,44 @@ last, which draws:
 | `dodge * stack` | where the marks are drawn | refuses, and offers two plots side by side |
 | `count * proportion` | none; `count` adds nothing | draws, and names the shorter `bar * proportion` |
 
-The other two counting transforms cannot drop their measurement, because
-measuring is all they do. Take it away from `count` and nothing is left of it:
+`count` cannot hand its measurement to another transform, because measuring is
+all it does, and without it nothing is left:
 
 ```{r}
 #| error: true
 data(gm_all) + bar * count * mean + x(continent) + y(life)
 ```
 
-`density` fails a different test. Its places are points where the curve's
-height is read, not cells that hold rows, so there are no rows inside one for
-`mean` to average:
+`density` is refused for a different reason. It reads the curve's height at
+points, and a point holds no rows for `mean` to average:
 
 ```{r}
 #| error: true
 data(gm_all) + bar * density * mean + x(gdp) + y(life)
 ```
 
-`smooth` is refused against all three, including `bin`, for a reason none of
-them share. It fits a curve through the rows and already averages locally while
-it fits, so cutting them into cells first asks the same question a second time:
+`smooth` is refused beside all three counting transforms, `bin` included, and
+this time the reason is in `smooth` itself. It already averages nearby rows as it
+fits its curve, so cutting the rows into cells first asks the same question
+twice:
 
 ```{r}
 #| error: true
 data(gm_all) + bar * bin * smooth + x(gdp) + y(life)
 ```
 
-And two transforms that each write their own measurement are the same
-contradiction. `bin` gives up its measurement only to a transform that reduces a
-column you named, and `count` reads none, so a cell would be measured twice:
+Two transforms that each make their own measurement contradict each other too.
+`bin` hands its measurement only to a transform that reduces a column you named,
+and `count` reads no column, so each cell would be measured twice:
 
 ```{r}
 #| error: true
 data(gm_all) + bar * bin * count + x(life)
 ```
 
-Each refusal names both transforms you could drop. Each also names a third
-option, `bar * bin * mean`, because `bin` is the one transform that cuts without
-keeping its measurement.
+Each of these messages offers to keep either transform alone, and also offers
+`bar * bin * mean`, because `bin` is the one transform that cuts without keeping
+its measurement.
 
 The same rule applies to transforms that write a low and a high, and to the
 transforms that move marks. Two transforms that both write a low and a high
@@ -3655,8 +3551,8 @@ two:
 data(gm_all) + line * sum * range + x(year) + y(population)
 ```
 
-Two transforms that move marks are the same contradiction on the fourth job. A
-bar cannot be set beside its neighbor and piled on top of it at once, because a
+Two transforms that move marks contradict each other on the fourth job, where
+the marks are drawn. A bar cannot be set beside its neighbor and piled on top of it at once, because a
 bar can be in only one place:
 
 ```{r}
@@ -3667,8 +3563,8 @@ data(gm_all) + bar * count * dodge * stack + x(continent) + color(continent)
 The message offers either one alone, or `bar * dodge` and `bar * stack` as two
 plots side by side.
 
-A transform can also be unnecessary rather than contradictory, and that is a
-different answer. `proportion` divides a tally by its total, so it
+A transform can also be unnecessary rather than contradictory, and then gog
+answers differently. `proportion` divides a tally by its total, so it
 already counts the rows, which leaves `count` beside it with nothing to add. The
 plot is still exactly the plot you asked for, so gog draws it:
 
@@ -3684,11 +3580,10 @@ continent."*
 The note printed with the plot names the shorter sentence, `bar * proportion`,
 that draws the same picture.
 
-That is the difference between the two answers. When the two transforms cannot
-both be used, gog refuses rather than discard one. When both can stay and
-one of them simply changes nothing, it draws and says so. Neither answer is
-silence, which is the rule underneath both: a word you wrote is never read and
-then ignored.
+So gog answers in two ways. When the two transforms cannot both be used, gog
+refuses rather than discard one. When both can stay and one of them simply
+changes nothing, it draws and says so. Neither answer is silence, and both
+follow one rule: a word you wrote is never read and then ignored.
 
 ## Columns a transform writes {#columns-a-transform-writes}
 
@@ -3699,6 +3594,13 @@ binds `size(degree)`. None of those tables has a `count`, a `name` or a
 runs before anything is drawn, and it can write columns that your table never
 held. A sentence names some of those columns the way it names any other column.
 The transform sets each name, and a sentence must use it exactly.
+
+Naming a column you cannot see in your table takes some practice, and the
+practice pays back. Once you know which column each transform writes, one
+sentence can print each bar's count with `label(count)`, size a network's nodes
+by how many links they have with `size(degree)`, or name every stage of a flow
+diagram with `label(name)`. You compute none of those columns yourself. The
+transform writes them, and the sentence uses them.
 
 ### The column each transform writes {#the-column-each-transform-writes}
 
@@ -3715,7 +3617,6 @@ own.
 | `cumulative` | `cumulative` | the running total | `y(cumulative)`, `label(cumulative)` after `bin` or `count`; only `label(cumulative)` after a column on `y`, such as `sales` |
 | `direction` | `cumulative` | whether each row raised the running total or lowered it, `increase` or `decrease`, and `total` for the closing bar that `total = TRUE` adds. A table with its own `direction` column keeps it | `color(direction)` ([Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)) |
 | none of its own | `sum`, `mean`, `median`, `max`, `min`, `quantile` | the result, in the column named on `y` | that column's name, such as `label(life)` |
-| `center` | `confidence`, `deviation`, `smooth_band`, `straight_band` | the mean, or the fitted value, between the low and the high | no channel yet; an `interval` draws it as a dot |
 | `level` | `path * density` | the value each contour ring was traced at | `color(level)` ([Path](marks/path.qmd#the-parameters)) |
 | `name` | `partition`, `flow`, `layout` | the name of each node or slot | `label(name)`, which a `text` layer derived by these transforms may leave out, and under `flow` also `brush(name)` ([Polar](polar.qmd#naming-the-nodes), [Flow](flow.qmd#the-names), [Network](network.qmd#the-nodes-and-their-names)) |
 | `depth` | `partition` | the ring a node is on, counting the innermost as 1 | `y(depth)`, `color(depth)` on a `zone`, `label(depth)` ([Polar](polar.qmd#the-sunburst-depth-is-the-radius)) |
@@ -3736,17 +3637,19 @@ transforms](#chaining-transforms)).
 ### The name on a measure axis {#the-name-on-a-measure-axis}
 
 When they read one column, `bin`, `count`, `proportion` and `density` write
-their measurement on `y`, and they name it themselves. `bin` and `count` name it
+their measurement on the measure axis, which is `y`, or `x` when the plot lies on
+its side, and they name it themselves. `bin` and `count` name it
 `count`, `proportion` names it `proportion`, and `density` names it `density`.
 When `proportion` follows `bin` or `count`, as in `bar * bin * proportion`, the
 bars are shares, so the name is `proportion`. When `cumulative` follows them, as
 in `step * bin * cumulative`, the axis holds running totals, so the name is
-`cumulative`. You can write that name in `y()`,
-or leave `y()` out. Either way, the axis is labeled with that name, capitalized:
+`cumulative`. You can write that name in `y()`, or in `x()` when the plot lies
+on its side, or leave it out. Either way, the measure axis is labeled with that
+name, capitalized:
 "Count", "Proportion", "Density" or "Cumulative". Write the name, such as `y(count)`, when the
 axis needs a setting such as `limits`.
 
-Any other name in `y()` is refused. In other sentences, a name in `y()` chooses
+Any other name on the measure axis is refused. In other sentences, a name in `y()` chooses
 the column to draw. Here the transform has already chosen it, so a new name
 would change only the label on the axis. gog refuses it:
 
@@ -3770,11 +3673,9 @@ data(gapminder_2007) + bar * count + x(continent) + y_label("Countries") +
 The bars are the same counts. Only the axis label changes, to Countries.
 
 Because a new name is refused, a misspelled one is refused too. `y(cuont)` would
-otherwise draw an axis labeled "Cuont", and gog says it looks like `count`. Two
-other kinds of name are refused for the same reason. The first is a column of
-your table: `bar * bin + x(life) + y(gdp)` would label counts as `gdp`. The
-second is the name of another transform. On a histogram, `y(density)` would
-label counts as a density, so gog refuses it:
+otherwise draw an axis labeled "Cuont", and gog says it looks like `count`. The
+name of another transform is refused as well. A histogram's bars are counts, not
+a density, so `y(density)` is refused:
 
 ```{r}
 #| error: true
@@ -3796,8 +3697,9 @@ Horizontal bars follow the same rule, with `x()` and `x_label()`.
 
 ### Naming a written column on another channel {#other-columns-a-transform-writes}
 
-The names in the table are checked. Write another name, and gog refuses the
-sentence and says which name to use:
+gog checks the names listed in [The column each transform
+writes](#the-column-each-transform-writes). Write another name, and gog refuses
+the sentence and says which name to use:
 
 ```{r}
 #| error: true
@@ -3845,50 +3747,34 @@ Here the opacity repeats what the height already shows. The example shows only
 that `opacity` accepts a column that a transform writes, just as it accepts a
 column of your table.
 
-Some sentences that name a column a transform writes are valid grammar that gog
-does not draw yet. One is a sunburst with `color(name)`, which would give each
-node a color of its own. gog refuses it and draws nothing, and the message
-asks you to leave that `color()` out. `confidence`, `deviation`, `smooth_band` and
-`straight_band` write one more column, `center`. An `interval` draws it for you, as a dot. gog
-does not yet draw `center` on any channel, so a sentence that names it on one is
-refused.
+A sunburst is not colored by `name`. Each node would get a color of its own, all
+the levels would share one legend, and the names are already written on the plot
+by `label(name)`. gog refuses it, and the message names the colorings that work:
+the first level for each branch, the last level for each part, and `color(depth)`
+for each ring. [Polar](polar.qmd#the-sunburst-depth-is-the-radius) draws a
+sunburst colored by branch and one colored by ring.
 
 ### Your table's columns after a transform {#your-tables-columns-after-a-transform}
 
-You may want a plot of counts to show one more column of your table, such as
-`gdp` on `size`. A statistic such as `count` or `mean` replaces your rows with
-new ones, so that column may no longer be there. After `bar * count` there is one
-row for each bar, and every channel of that layer reads those rows.
-
-Your table may already have a column with the same name as one a transform
-writes. A table of counts often has a `count` column, and a table of people often
-has a `name` column. The name in your sentence still means the column the
-transform writes, because the new rows do not hold your `count` column. So
-`bar * count + y(count)` draws the transform's counts, and gog prints a message
-that says which `count` it drew. If your `count` column already holds counts, add
-them up instead with `bar * sum + y(count)`. The message gives that sentence
-too.
-
-Such a sentence is refused in one case: when another channel reads your table's
-column of that name. In `bar * count + x(count) + y(count)`, `x(count)` reads
-your column and `y(count)` names the transform's, so one name would mean two
-columns. Rename your table's column, or leave out `y(count)`, since
-`bar * count` writes `y` itself.
-
-The new rows also lack most other columns of your table, such as `gdp`. After
-`point * count + x(continent)` there is one row for each continent, and those
-rows have no `gdp`. So a sentence that sizes the points by `gdp` is refused:
+A statistic such as `count` or `mean` does not draw your rows. It draws new rows
+that it makes from them. `gapminder_2007` has 142 rows, one for each country,
+and each row holds that country's `gdp`. `point * count + x(continent)` turns
+them into five rows, one for each continent, and each new row holds only the
+continent and its number of countries. Every channel of that layer reads these
+five rows. A continent's row has no `gdp`, because its countries have many
+values of `gdp`, not one. So a sentence that sizes the points by `gdp` is
+refused:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + point * count + x(continent) + size(gdp)
 ```
 
-To size each point by its continent's mean `gdp`, make a new table in the host
-language, as the message describes. Give it one row for each continent, with its
-number of countries and its mean `gdp`.
-[Data](data.qmd#how-much-data-comes-back) makes the same counts with a database
-query. This book has made the table for you as `continents_2007`:
+The message says what to do instead: make a table with one row for each
+continent, holding its number of countries and a summary of its `gdp`, such as
+the mean `gdp`. Make that table in the host language, or with a database query,
+as [Data](data.qmd#how-much-data-comes-back) does. This book has made it for you
+as `continents_2007`:
 
 ```{r}
 #| echo: false
@@ -3909,12 +3795,36 @@ Here the height shows the count and the size shows the mean `gdp`. Africa has
 the most countries and the smallest point, and Oceania has two countries and the
 largest.
 
+Two plots can show the same two numbers without a table of your own. Draw the
+counts in one, the mean `gdp` in the other, and put `/` between them to set one
+above the other ([Composition](composition.qmd#two-plots-one-arrangement)):
+
+```{r}
+(data(gapminder_2007) + point * count + x(continent) + title("Countries")) /
+  (data(gapminder_2007) + point * mean + x(continent) + y(gdp) + size(gdp) +
+     title("Mean gdp"))
+```
+
+*"Given gapminder 2007: points derived by count, x is continent, above points
+derived by mean, x is continent, y is gdp, size by gdp."*
+
+The two plots share the continent axis, so each continent's count is directly
+above its mean `gdp`. Africa again has the most countries and the lowest mean `gdp`.
+
 Some statistics get different advice: the ones that fit a curve, such as
 `smooth`, and the ones that compute a low and a high value, such as `range`.
-For `line * smooth + color(population)`, the message says to draw your rows in a
-layer of their own. The points below are your rows, so `size(population)` reads
-them. `line * smooth` maps no `size`, since its curve holds no rows of your
-table, and it fits its curve through the same points:
+`line * smooth + size(population)` is refused, because the points of the curve
+have no `population`, and the message says to draw your rows in a layer of their
+own:
+
+```{r}
+#| error: true
+data(gapminder_2007) + x(gdp) + y(life) + line * smooth + size(population)
+```
+
+Below, the points are your rows, so `size(population)` reads them. `line * smooth`
+maps no `size`, since its curve holds no rows of your table, and it fits its
+curve through the same points:
 
 ```{r}
 data(gapminder_2007) + x(gdp) + y(life) + point + size(population) +
@@ -3943,15 +3853,28 @@ data(gapminder_2007) + bar * count + x(continent) + order(gdp, desc = TRUE)
 
 The message gives two sentences that draw. `order(count)` sorts the bars by
 their counts. `bar * mean + y(gdp) + order(gdp)` draws each continent's mean
-`gdp` and sorts by it.
+`gdp` and sorts by it. With `desc = TRUE`, as in the refused sentence, the
+largest comes first:
+
+```{r}
+data(gapminder_2007) + bar * mean + x(continent) + y(gdp) +
+  order(gdp, desc = TRUE) + title("Continents by mean gdp")
+```
+
+*"Given gapminder 2007: bars derived by mean, x is continent, y is gdp, ordered by
+gdp, largest first."*
+
+Oceania's mean `gdp` is the largest and Africa's the smallest.
 
 A column that a transform writes has the opposite limit. Four atoms read your
-table's rows before any transform runs. `group` and `play` split them, a facet
+table's rows before any transform runs. `group` and `play` split them, `facet()`
 splits them into panels, and `brush` selects them. None of the four can name a
 column that a transform writes, because the column does not exist yet. `color`
-is not one of the four. It splits the rows only by a category of your table, and
-given the count, as in `point * count + color(count)`, it reads the new rows. A
-sentence that names a written column in one of the four is refused:
+splits rows into groups too, as `group` does, but it is not one of the four. It
+splits the rows only when you give it a category of your table. Given a column a
+transform writes, as in `point * count + color(count)`, it reads the new rows
+instead, and colors each point by its count. A sentence that names a written
+column in one of the four is refused:
 
 ```{r}
 #| error: true
@@ -3960,6 +3883,19 @@ data(gapminder_2007) + point * count + x(continent) + play(count)
 
 `play()` needs a column of your table instead. [Play](play.qmd) counts the
 countries in each continent and plays them by `year`, a column of its table.
+
+Your table may already have a column with the same name as one a transform
+writes. A table of counts often has a `count` column, and a table of people often
+has a `name` column. The name in your sentence still means the column the
+transform writes, because the new rows do not hold your `count` column. So
+`bar * count + y(count)` draws the transform's counts, and gog prints a message
+that says which `count` it drew. If your `count` column already holds counts, add
+them up instead with `bar * sum + y(count)`. The message gives that sentence
+too.
+
+gog refuses such a sentence in one case only: when another channel reads your
+table's column of that name, so that one name would mean two columns. Rename
+your table's column, and the sentence draws.
 
 ## In short {#in-short}
 
