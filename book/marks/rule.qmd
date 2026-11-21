@@ -681,12 +681,12 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## In short {#in-short}
 
-A rule's position is a column and never a number, so three thresholds are three
-rows. With its column on `x` the line is vertical, and on `y` horizontal.
-`style(reach = "edge")` makes it a rug tick, and in polar it is a ring or a
-spoke. A rule on the plot's own table must name exactly one axis, or gog
-refuses it. It takes no transform, so you compute a mean in a table of its
-own.
+This chapter drew reference lines: a rule reads one position and draws a line
+there, across the whole panel. Its position is always a column, so three
+thresholds are three rows, and its column on `x` or on `y` decides whether the line is vertical or horizontal. `style(reach = "edge")` shortens each line to
+a tick, and one tick for each row is a rug. Rules split by `color`, take a width
+or opacity from a column, and in `polar()` become rings and spokes. A rule takes
+no transform, so a mean you want to mark goes in a table of its own.
 
 ## What comes next {#what-comes-next}
 

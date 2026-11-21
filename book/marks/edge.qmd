@@ -358,6 +358,15 @@ with `* layout`, an
 `x()` in a sentence with a layout, `network()` with no layout, and a row from a
 node to itself. It explains why a brush is refused there too.
 
+## In short {#in-short}
+
+This chapter drew networks: one stroke for each row of an edge table, between
+the two things that row names. No column places a name on the page, so an `edge`
+needs `layout`, which computes a position for every name, and it is drawn in
+`network()` or in the cube. Points and text drawn with the same `layout` show the
+nodes and their names. Each stroke can take its opacity, width, color or pattern
+from its own row.
+
 ## What comes next {#what-comes-next}
 
 An edge never has an axis, because a layout places both of its endpoints. Most

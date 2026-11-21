@@ -1653,12 +1653,13 @@ legend. On this table it still needs `mean * dodge` to draw one bar for each era
 
 ## In short {#in-short}
 
-The axis with the category places the bars, and the axis with the number
-measures them. A bar's length is its value, and that axis reaches
-zero unless you state your own `limits`. Without a transform one bar is drawn
-per row, and rows sharing a category overlap in one slot. A categorical bar
-fills 80% of its slot unless you set `gap`. A histogram bar fills its whole bin,
-and `bin()` decides how wide a bin is.
+This chapter drew bars: rectangles from zero to a value, upright when the
+categories are on `x` and on their side when they are on `y`. A bar's length is
+its value, so its axis reaches zero. The chapter ordered bars, handled duplicate
+categories and negative values, and drew histograms with `bin`, overlaid and
+cumulative. With a split, `dodge` sets the bars side by side and `stack` piles
+them, filled to one in the 100% stacked bar and centered on zero in a funnel. A
+waterfall starts each bar at the total before it.
 
 ## What comes next {#what-comes-next}
 

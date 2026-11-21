@@ -675,12 +675,13 @@ opacity](#stroke-width-and-opacity) shows.
 
 ## In short {#in-short}
 
-A step holds each value until it changes, so between two observations it
-draws no value that was not in the data. It takes the same channels and
-settings as a `line`. A `size`, `opacity` or `color` mapped to a continuous
-column changes along the staircase, and a categorical `color`, a `group` or a
-mapped `pattern` draws one staircase per category. With `bin` it outlines a
-histogram, on its side when the column is on `y`.
+This chapter drew values that hold until they jump: a staircase whose flat parts
+run from one observation to the next. It suits anything that does not change
+between observations, such as a running count, a survival probability or an
+interest rate, because it draws no value that was not in the data. A `step` takes
+the same channels and settings as a `line`: one staircase for each category of a
+split, a category on its domain, and a width or opacity that changes along the
+stroke. With `bin`, it outlines a histogram.
 
 ## What comes next {#what-comes-next}
 

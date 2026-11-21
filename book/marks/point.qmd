@@ -904,10 +904,12 @@ that show the groups: map `continent` to `color` or `shape` instead.
 
 ## In short {#in-short}
 
-A point is a glyph at a position. The `point` mark draws one per row, unless a
-transform such as `mean` summarizes the rows first. It is the only mark that maps `shape`, because
-it is the only mark that picks its glyph from a fixed set. There are seven
-glyphs, and an eighth category gets the circle again.
+This chapter drew the scatterplot: one glyph at the position of each row, a dot
+unless you choose another. With a category on one axis the points line up as a
+strip plot, upright or on its side. `color` colors the points by a column, `size`
+and `opacity` show a number, and `shape`, which only `point` maps, picks one of
+seven glyphs, with the circle again for an eighth category. A transform such as
+`mean` replaces the rows, and draws one point for each group.
 
 ## What comes next {#what-comes-next}
 

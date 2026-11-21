@@ -878,11 +878,12 @@ data(gapminder_2007) + area * mean + x(continent) + y(life) +
 
 ## In short {#in-short}
 
-An area's domain is a category on either axis, as a bar's is, or a number on `y`
-that a counting transform reads. With two numbers its domain is `x`.
-`density` reads a category on either axis as the slot its curve is drawn in.
-`opacity` belongs to the layer, and `color` to each region. Its extent comes from its x, its y and its baseline, so
-`size` is refused both ways.
+This chapter filled the region between the data and a baseline at zero, so the
+fill shows how large the quantity was. A `color` split draws one region for each
+series, and a low opacity lets the regions behind show through. Each region takes
+one fill, and a `line` drawn on top gives it an edge. With transforms, an area
+draws a density, a running total or a stack. Its domain can also be a category,
+on either axis, as a bar's is.
 
 ## What comes next {#what-comes-next}
 

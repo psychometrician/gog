@@ -762,13 +762,12 @@ they need and no more.
 
 ## In short {#in-short}
 
-The first `data()` names the plot's table; a later `data()` applies to the
-mark after it. gog refuses a sentence that
-names columns the table does not have; it never reshapes the table. `query()` is
-written where `data()` would be. A missing value drops its row only when the
-plot maps that column. A declared order goes with the column onto the axis and
-the legend; `order()` changes it for one plot, and the levels change it for
-every plot.
+This chapter was about the table a plot draws from. `data()` names it, a later
+`data()` gives one layer a table of its own, and `query()` reads one from a
+database. The table must be tidy, with one row for each observation and one
+column for each variable, because gog never reshapes it. A column can carry a
+declared order of categories onto its axis and its legend. A missing value drops
+its row only where the plot uses that column.
 
 ## What comes next {#what-comes-next}
 

@@ -620,12 +620,13 @@ summary.
 
 ## In short {#in-short}
 
-For each group, a box draws quartiles, a median, whiskers to the most extreme
-values within 1.5 times the IQR, and a dot for each outlier. The summary
-is inside the mark, so a `box` refuses every statistic and takes only `dodge`.
-`whiskers` is its one parameter. Its line width and opacity are set once for
-the layer. gog's box spans the quartiles, so when a group has an even number of
-values it can differ slightly from Tukey's hinges.
+This chapter drew the box plot, a summary of how each group is spread: a box
+from the lower quartile to the upper, a line at the median, whiskers to the most
+extreme values within 1.5 times the interquartile range, and a dot for each
+outlier. The summary is inside the mark, so a `box` takes no statistic, only
+`dodge`. Boxes compare many groups at once, lie on their side when the groups are
+on `y`, and split by `color`. `box(whiskers = "range")` reaches to the extremes
+instead.
 
 ## What comes next {#what-comes-next}
 

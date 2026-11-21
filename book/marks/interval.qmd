@@ -928,12 +928,13 @@ rows](#width-and-opacity-from-your-own-rows).
 
 ## In short {#in-short}
 
-An interval computes nothing. Its transform decides which two numbers it spans,
-and whether there is a center to draw. `caps` and `center` are settings, so
-neither reads a column. A pattern can be set for the whole layer, or mapped to a
-column, which splits the whiskers the way `color` does. `size` and `opacity`
-map a column only with `bounds`, which draws one whisker from each row of your
-table.
+This chapter drew whiskers: a span from a low value to a high one for each
+group, with a cap across each end. The mark computes nothing. Its transform
+decides the two numbers: the whole range or two quantiles with `range`, the
+mean's confidence interval with `confidence`, the spread with `deviation`, or
+your own columns with `bounds`. When the statistic has a center, a dot marks it.
+Whiskers can lie on their side, split by `color`, drop their caps or their dot,
+take a dashed pattern, and be drawn over a bar as its error bar.
 
 ## What comes next {#what-comes-next}
 

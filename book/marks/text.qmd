@@ -1384,10 +1384,12 @@ data(medals) + text + x(gold) + y(silver) + label(country) + group(country)
 
 ## In short {#in-short}
 
-A text mark will not draw without a `label`, and no other mark accepts one. Its
-words come from a column, so a fixed note is a table with one row. `repel`
-draws every label and reports how many still overlap, because which names to
-leave out is your decision.
+A `text` mark writes words where a plot needs them: the names in a labeled
+scatter, the number on each bar, and the names of a partition's parts. Its words
+always come from a column, through `label()`, so even a fixed note is a table of
+one row. This chapter moved labels off their points with `nudge` and off one
+another with `repel`, put a count on each bar, plain, dodged or stacked, and
+changed how the words look: their color, size and opacity, a halo, and an angle.
 
 ## What comes next {#what-comes-next}
 

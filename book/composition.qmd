@@ -719,11 +719,14 @@ rule turns into a single axis.
 
 ## In short {#in-short}
 
-`|` and `/` place the panels of one plot after a `facet()`, and whole plots in
-an arrangement. Composed plots that read the same column the same way, on the same axis,
-share one scale. On the axis the arrangement aligns, that scale is one axis,
-drawn once. A column read two ways gets two axes. An arrangement draws no mark of its
-own, and takes only its size and the gap between its plots.
+This chapter put separate plots into one figure. Each plot is written in its
+own parentheses, and `|` places two of them side by side and `/` one above the
+other; an arrangement can also hold another arrangement. Plots that read the same
+column the same way share one scale, and on the axis the arrangement aligns they
+share one drawn axis. The chapter built a marginal plot, a scatterplot matrix and
+an arrangement ordered by a clustered panel, and set the size of each plot and
+of the whole. Faceting splits one plot, layering draws several marks in one
+panel, and composition joins whole plots.
 
 ## What comes next {#what-comes-next}
 

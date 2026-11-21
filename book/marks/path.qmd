@@ -980,10 +980,12 @@ data(gapminder_2007) + path + x(gdp) + y(life) + group(country)
 
 ## In short {#in-short}
 
-A path joins the rows in the order the table holds them, so sorting the table
-changes the picture. That order is the mark's meaning. The arrowhead belongs to
-`path` and `edge` only, and the two transforms a path takes are `density` and
-`cluster`.
+This chapter drew a stroke through the rows in the order the table holds them,
+which is the one thing a `line` does not do: sorting the table changes the
+picture. The connected scatterplot follows each country year by year, with a
+width or opacity that changes along the route. An arrow at the last row shows
+which way the path runs, and `path * density` draws contours. A path also works
+in `polar()` and in the cube.
 
 ## What comes next {#what-comes-next}
 

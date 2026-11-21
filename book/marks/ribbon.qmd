@@ -1203,13 +1203,14 @@ Written after `area * density(reach = 2.2)`, as in that section,
 
 ## In short {#in-short}
 
-A ribbon fills the space between two boundaries, and refuses to draw until a
-transform supplies them. The transform decides what the band means: the
-extremes from `range`, the middle from two quantiles, the mean's uncertainty
-from `confidence`, and a band computed elsewhere from `bounds`. Over a category,
-`density` makes the ribbon a violin. Both edges come from the data, so the
-band's shape is never a setting. `opacity` belongs to the layer, and `color` to
-each band.
+This chapter drew bands: a filled region from a low boundary to a high one
+across the domain. A ribbon draws nothing until a transform supplies its two
+boundaries, and the transform decides what the band means: the full range or a
+percentile band from `range`, the mean's uncertainty from `confidence`, a fitted
+line's from `smooth_band`, or a band computed elsewhere from `bounds`. Bands can
+be nested, drawn as two dashed edges, or split by group. Over a category,
+`density` makes the ribbon a violin, which can lie on its side, be halved, or
+overlap as ridges.
 
 ## What comes next {#what-comes-next}
 

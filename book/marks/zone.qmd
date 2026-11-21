@@ -1957,11 +1957,13 @@ same on both.
 
 ## In short {#in-short}
 
-A zone's sides come from five places: `bounds`, `bin`, `density`, a category's
-slot, or a boundary named by `group`. `partition` and `flow` compute whole
-rectangles themselves. Where nothing gives sides, the zone
-reaches the panel edge, which a `ribbon` cannot do. The pair you name decides
-which axis it bounds; the column types decide which one measures.
+This chapter shaded rectangles. A zone takes a pair of values and spans the
+axis it was given no pair for, so one pair draws a band across the panel and two
+pairs draw a rectangle you placed. Rectangles can also be the data: a candlestick
+from `bounds`, a heatmap whose cells `bin` cuts, hexagons, a density shaded by
+cell or by level, a tile plot whose cells the categories already make, and a
+choropleth whose sides a map draws. `partition` and `flow` compute whole
+rectangles of their own.
 
 ## What comes next {#what-comes-next}
 

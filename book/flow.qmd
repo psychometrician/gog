@@ -1075,6 +1075,17 @@ an arc or a chord diagram also how long they are. So declare an order that means
 something, such as by continent ([Choosing the order of the
 slots](#choosing-the-order-of-the-slots)).
 
+## In short {#in-short}
+
+This chapter drew flow diagrams: amounts carried from stage to stage, with the
+stages read from the table's own columns. Three layers make one diagram:
+`ribbon * flow` draws the bands, `zone * flow` the slots, and `text * flow` with
+`label(name)` their names, and each band is as thick as the amount it carries.
+Stages can be added, slots put in order, and bands colored by a stage or by
+another column. When two columns name the same places, the diagram becomes an
+arc diagram, or a chord diagram in `polar()`, and links in layers make a Sankey
+diagram. A brush selects one place and highlights its bands.
+
 ## What comes next {#what-comes-next}
 
 A flow with stages stacks each stage's slots in the order you declare, or else

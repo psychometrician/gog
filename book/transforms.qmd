@@ -3899,13 +3899,15 @@ your table's column, and the sentence draws.
 
 ## In short {#in-short}
 
-The counting transforms and `proportion` name the measurement they write, so
-`y()` uses that name or is left out. The reading
-transforms refuse without the column they read. A statistic runs inside each
-group, so binding `color` changes what it computes. Four more transforms
-compute a whole picture, and four move overlapping marks. Two transforms compose
-when their jobs differ and contradict when they do not. Some transforms write
-columns a sentence can name, and a statistic replaces your rows.
+This chapter collected the transforms: words written after `*` that compute
+values from your rows before a mark draws them, while the mark stays what it is.
+Counting transforms such as `bin` and `density` make a measurement of their own,
+and reading transforms such as `mean` summarize a column you name, once for each
+group. Fits draw a curve or a line, and pair transforms give an `interval` or a
+`ribbon` its low and high values. Other transforms lay out a whole picture or
+move marks that overlap. Two transforms can be written together when their jobs
+differ, and the new rows a statistic makes decide which columns a sentence can
+still name.
 
 ## What comes next {#what-comes-next}
 

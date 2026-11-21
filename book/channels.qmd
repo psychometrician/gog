@@ -1111,12 +1111,13 @@ as [Scales](scales.qmd#axis-leaving-an-axis-out) shows.
 
 ## In short {#in-short}
 
-A channel takes a column, never a value: gog refuses `color("red")` and points
-to `style()`. The five refining channels get a legend, and `x`, `y` and `z` get
-an axis; `legend = FALSE` and `axis = FALSE` leave them out. `group` and `label`
-get neither, and `play` gets a strip that names the frame. A mark's geometry
-decides which channels it accepts. `palette()` chooses the colors: a categorical
-palette for a categorical column, a ramp for a continuous one.
+This chapter showed how a column becomes something you can see. `x`, `y` and
+`z` place a mark, and `color`, `size`, `shape`, `pattern` and `opacity` each show
+one more column, with a legend that decodes it. `group` splits the rows without a
+legend. A channel always takes a column, never a value, and a mark's geometry
+decides which channels it accepts. Palettes choose the colors: a categorical
+palette for categories, a sequential or diverging ramp for numbers, or colors you
+name yourself. A legend can move, or be left out.
 
 ## What comes next {#what-comes-next}
 

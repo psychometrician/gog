@@ -728,12 +728,14 @@ rather than calling it, as `do.call(sum, list(x))` does. See [R](bindings/r.qmd)
 
 ## In short {#in-short}
 
-The kernel has eleven kinds of word: five build a plot, and six refine or
-arrange one. The minimum sentence is a table, a mark, and that mark's required
-positions. A sentence gog cannot draw is refused, and the refusal says what to
-write instead. Most of `+`'s order is free, with two exceptions: the first mark
-is drawn at the bottom, and a channel applies to every layer only when it comes
-before every mark ([Encoding scope](encoding-scope.qmd)).
+This chapter was a short dictionary of gog's words. A source names the table, a
+mark picks the shape drawn for each row, channels make columns visible, and
+transforms compute values the table does not hold. Scales, spaces, settings,
+labels, facets and selections refine or arrange the plot. Four operators join
+the words: `+` layers, `*` combines, and `|` and `/` split a plot into panels or
+place plots together. The smallest sentence is a table, a mark and that mark's
+required positions. A sentence gog cannot draw is refused, and the message says
+what to write instead.
 
 ## What comes next {#what-comes-next}
 

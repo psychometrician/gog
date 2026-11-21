@@ -1226,11 +1226,13 @@ x is continent, y is life, with gap 60 between the two plots."*
 
 ## In short {#in-short}
 
-A mapping to color, size, shape, pattern or opacity gets a legend, and a
-setting gets none. That is the quickest test for which one you wrote; a
-mapping with `legend = FALSE` also has none. Five
-names are a channel and a setting at once: `color`, `size`, `shape`, `pattern`
-and `opacity`. Which call you write decides which you get.
+This chapter separated two ways of deciding how a mark looks. Mapping lets a
+column decide, and draws a legend to decode it. Setting fixes one value for the
+whole layer in `style()`, and draws no legend. `color`, `size`, `shape`,
+`pattern` and `opacity` can be either, and the call you write decides which.
+`palette()` chooses the colors a mapping uses. `theme()` holds the settings that
+belong to no mark: the axes, legends, gridlines and frame, the fonts, the strip,
+the background and the plot's size, with presets to start from.
 
 ## What comes next {#what-comes-next}
 

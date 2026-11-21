@@ -412,6 +412,17 @@ so gog refuses rather than guess. `partition` also refuses a weight that is not
 a column of numbers, a weight below zero, and a weight bound to both `x` and
 `y`.
 
+## In short {#in-short}
+
+This chapter divided a whole into parts, one level after another, from the
+table's own columns. Crossed, the levels take turns dividing the width and the
+height, and the plot is a mosaic: the chapter read one cell by cell and turned it
+on its side. Nested, every level divides the same axis, which draws an icicle
+chart, or a sunburst in `polar()`. A table whose second level appears under
+several values of the first suits crossing, and one whose parts each belong to a
+single parent suits nesting. The chapter compared the mosaic with the icicle
+chart and the treemap, and showed the hierarchies `partition` refuses.
+
 ## What comes next {#what-comes-next}
 
 A partition divides a whole into parts that stay where they are. [Flow](flow.qmd)

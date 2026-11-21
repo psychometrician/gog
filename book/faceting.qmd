@@ -513,12 +513,14 @@ them.
 
 ## In short {#in-short}
 
-Every panel is drawn by the same sentence and, unless you free a scale, on the
-same scales. `|` puts the panels in columns and `/` in rows. Writing both
-crosses two columns into a grid, with a panel for every pair, even one with no
-rows. `wrap` folds one long line into a rectangle, and `free` fits a panel's
-scale to its own rows. A layer whose table has no facet column is drawn in full
-in every panel.
+This chapter split one plot into small multiples, one panel for each category
+of a column. Every panel is drawn by the same sentence and on the same scales, so
+the panels can be compared at a glance. `| facet()` places the panels side by
+side, `/ facet()` places them one above the other, and both at once cross two
+columns into a grid. `wrap` folds a long line of panels into a rectangle, and
+`free` gives a panel a scale fitted to its own rows. A layer whose table has no
+facet column is drawn in full in every panel, so each part is seen against the
+whole.
 
 ## What comes next {#what-comes-next}
 

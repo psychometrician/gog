@@ -1323,13 +1323,14 @@ The message asks you to keep one of the two: drop `x_label()`, or set
 
 ## In short {#in-short}
 
-A scale changes where a number is drawn, never the number itself; a fit or a
-grouping works on the axis as drawn. `limits`
-states the range a channel covers, and narrowing it removes rows and reports how
-many. `tick_count` is a target. A crowded axis draws fewer numbers, and a crowded
-categorical axis turns its names first. `axis = FALSE` leaves an axis out and
-keeps its scale. `percent`, `short` and `decimals` change only how the numbers
-are written.
+This chapter was about how a number becomes a position. A scale is written
+inside its channel, beside the column, so it cannot land on the wrong axis. A log
+scale spreads values that crowd one end, with a base you can choose, and a date
+column gets a calendar axis. A scale moves where a value is drawn, never the
+value itself, and a statistic is computed on the axis as drawn. `limits` states
+the range yourself, `tick_count` sets how many ticks the axis aims for,
+`percent`, `short` and `decimals` change how the numbers are written, and
+`axis = FALSE` leaves an axis out.
 
 ## What comes next {#what-comes-next}
 

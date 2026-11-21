@@ -1175,12 +1175,13 @@ marks](#layering-a-line-over-other-marks).
 
 ## In short {#in-short}
 
-A categorical `color`, a `group` or a mapped `pattern` splits the rows into one
-line per category. Each line needs at least two positions. Without a split, one
-stroke joins every row. A line sorts along its domain, so row order means
-nothing to it. The domain is a category on either axis, a number on `y` that a
-counting transform reads, or else `x`. A `size`, `opacity` or `color` mapped to
-a continuous column changes along the line.
+This chapter drew lines: one stroke through the rows in the order of `x`, made
+of straight pieces with nothing smoothed between them. A categorical `color`, a
+`group` or a mapped `pattern` draws one line for each category, and a line can be
+layered over points or bars. With a category on its domain, a line becomes a
+profile. `line * smooth` draws a trend, `line * cumulative` a running total, and
+a pair transform such as `range` its two boundaries. Width and opacity can be set
+for the layer, or mapped to a column so that they change along the stroke.
 
 ## What comes next {#what-comes-next}
 

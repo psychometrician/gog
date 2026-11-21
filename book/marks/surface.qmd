@@ -1015,9 +1015,13 @@ message names what a surface uses instead: slope shading for its shape,
 
 ## In short {#in-short}
 
-A surface stretches between neighboring samples, so it needs a floor whose cells
-tile. A scatter's table does not give it one. A face needs all four of its
-corners, so a missing crossing leaves an opening rather than a guessed height.
+This chapter drew a sheet through samples taken on a grid: three positions, x,
+y and a height, so a surface is the one mark that must be drawn in the cube. It
+needs a floor whose cells tile, one row for each crossing, so a scatter's table
+does not give it one, and a missing crossing leaves an opening rather than a
+guessed height. Its faces can be colored by height or take an opacity from a
+measure, two sheets can share one floor, and the same sheet can be turned to four
+angles.
 
 ## What comes next {#what-comes-next}
 

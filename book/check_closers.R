@@ -28,6 +28,14 @@
 # are the chapter's own headings in other words, the chapter does not get one.
 # That last half is the only part a script can check, and it is checked below.
 #
+# Since 2026-11-20 the summary is one paragraph of prose, at most 120 words, that
+# says what the chapter was about at a high level (the author, reading the
+# summaries: "I don't need long summary but I don't want to omit some important
+# points for each chapter", then, shown a bulleted list, "personally i don't like
+# bullet points style. it would be nice to high level summary of what that
+# chapter is about"). The 80-word cap gave Transforms, with 67 headings, the same
+# room as Path, and its summary named none of the transforms it ended on.
+#
 # Four assertions per chapter in scope:
 #   1. The last section is `## What comes next`.
 #   2. It holds no code chunk. The closer is prose, and a chunk there would be a
@@ -53,7 +61,7 @@ check_closers <- function(book = "book") {
   HEAD <- "## What comes next"
   SHORT <- "## In short"
   MAX_WORDS <- 60
-  MAX_SHORT <- 80
+  MAX_SHORT <- 120
 
   yml <- readLines(file.path(book, "_quarto.yml"), warn = FALSE)
   # Same reader as `check_promises.R`: list entries only, trailing comments
@@ -122,28 +130,23 @@ check_closers <- function(book = "book") {
       if (any(grepl("^```", sbody)))
         problems <- c(problems, sprintf(
           "%s: `%s` holds a code chunk; it states rules, it does not draw", f, SHORT))
+      # The summary is prose: one paragraph that says what the chapter was about
+      # at a high level (ruled 2026-11-20, the author: "personally i don't like
+      # bullet points style. it would be nice to high level summary of what that
+      # chapter is about"). 120 words leaves a long chapter room for its overview.
+      if (any(grepl("^\\s*[-*] ", sbody)))
+        problems <- c(problems, sprintf(
+          "%s: `%s` is a list; it is one paragraph of prose", f, SHORT))
       sw <- length(unlist(strsplit(trimws(paste(sbody, collapse = " ")), "\\s+")))
       if (sw > MAX_SHORT)
         problems <- c(problems, sprintf(
-          "%s: `%s` runs to %d words, over %d. It is the rules, not the chapter",
+          "%s: `%s` runs to %d words, over %d. Say what the chapter was about, not all of it",
           f, SHORT, sw, MAX_SHORT))
 
-      # The restatement test, as far as a script can take it: a summary sentence
-      # may not contain one of this chapter's own headings word for word. A
-      # reader gets the headings from the sidebar for free, so a sentence that
-      # repeats one is spending the reader's attention on nothing. Headings of
-      # three words or more only: `Color` is a heading and also an ordinary word.
-      norm <- function(x) gsub("[^a-z ]", "", tolower(gsub("\\s+", " ", x)))
-      heads <- norm(sub("^##\\s*", "", trimws(ln[h2_at])))
-      heads <- heads[vapply(strsplit(heads, " "), length, integer(1)) >= 3]
-      sent <- unlist(strsplit(norm(paste(sbody, collapse = " ")), "(?<=[.]) ",
-                              perl = TRUE))
-      for (h in heads)
-        for (x in sent)
-          if (nzchar(h) && grepl(h, x, fixed = TRUE))
-            problems <- c(problems, sprintf(
-              "%s: `%s` repeats the heading \"%s\"; the sidebar already gives the reader that",
-              f, SHORT, h))
+      # A restatement test stood here until 2026-11-20: a summary sentence could
+      # not contain one of the chapter's own headings. It served the old rule,
+      # that the summary held only what the headings hide. A summary of what the
+      # chapter was about names its subjects, so the test went with that rule.
     }
 
     body <- ln[(tail(h2_at, 1) + 1):length(ln)]
@@ -183,6 +186,6 @@ check_closers <- function(book = "book") {
     any(grepl("^## In short", readLines(file.path(book, f), warn = FALSE))),
     logical(1)))
   cat("PASS: every teaching chapter names its edge and what follows (",
-      length(scope), "chapters,", n_short, "of them summarizing their rules first )\n")
+      length(scope), "chapters,", n_short, "of them with a summary first )\n")
   invisible(TRUE)
 }

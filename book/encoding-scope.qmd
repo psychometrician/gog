@@ -368,6 +368,15 @@ points."*
 Where you write `data()` matters here. A later `data()` gives its table to the
 next mark only. A mark written after that one reads the plot's table again.
 
+## In short {#in-short}
+
+This chapter was about which marks an atom applies to. Each mark starts a
+layer, an atom written after a mark belongs to that layer alone, and an atom
+written before every mark belongs to the whole plot. Positions follow the same
+rule, so two layers can each read their own column on one axis. A channel binds
+to one mark, which keeps one column to each legend and leaves the other marks as
+they were. A later `data()` gives the mark after it a table of its own.
+
 ## What comes next {#what-comes-next}
 
 Scope decides what an atom binds to inside one panel: the plot, or one layer.
