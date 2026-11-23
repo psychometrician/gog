@@ -10785,6 +10785,76 @@ fn a_freed_axis_is_fitted_per_panel_and_the_other_one_is_not() {
     assert_eq!(panel_count(&svg), 3);
 }
 
+/// **A panel with no rows has nothing to fit a freed axis to.** A crossing draws
+/// every pair, so the pair (b, low) below, which the table has no rows for, is an
+/// empty panel. Freed, its axis was fitted to nothing and printed the fit's
+/// fallback, 0 to 1, as if it were that panel's range. Every panel with rows
+/// spans 10 to 40 here, so a tick of 0.2 or 1.0 can only be that fallback.
+#[test]
+fn an_empty_panel_draws_no_numbers_on_a_freed_axis() {
+    let df = DataFrame::new()
+        .with_float("x", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+        .with_float("y", vec![10.0, 20.0, 15.0, 25.0, 30.0, 40.0])
+        .with_str("g", ["a", "a", "a", "a", "b", "b"].iter().map(|s| s.to_string()).collect())
+        .with_str("h", ["low", "low", "high", "high", "high", "high"].iter().map(|s| s.to_string()).collect());
+    let mut data = HashMap::new();
+    data.insert("t".to_string(), df);
+    let mut spec = PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Point))
+        .facet_col("g").facet_row("h");
+    spec.y = spec.y.map(|d| d.with_free());
+    let svg = SvgRenderer::default().render(&spec, &data);
+    assert_eq!(panel_count(&svg), 4, "a crossing draws every pair, the empty one too");
+    // `x` runs 1.0 to 2.0 and prints its own 1.0, so only the fallback writes these.
+    for fallback in [">0.0</text>", ">0.2</text>", ">0.4</text>", ">0.6</text>", ">0.8</text>"] {
+        assert!(!svg.contains(fallback), "the empty panel printed {fallback} on its freed axis");
+    }
+    assert!(svg.contains(">40</text>"), "panel (b, high) still ticks its own range");
+}
+
+/// **A shared axis is thinned in every panel, whichever other axis is freed.**
+/// Freeing one axis gives each panel its own copy of the axes, and the shared one
+/// was copied before it was thinned: freeing `y` left the shared `x` labels of five
+/// narrow columns unthinned, running together as "10K20K30K40K50K" where the same
+/// plot unfreed read 0, 20K, 40K. The `x` labels must be the same either way.
+#[test]
+fn freeing_y_leaves_the_shared_x_labels_as_thinned_as_before() {
+    let groups = ["a", "b", "c", "d", "e"];
+    let mut xs = Vec::new();
+    let mut ys = Vec::new();
+    let mut gs = Vec::new();
+    for (i, g) in groups.iter().enumerate() {
+        for k in 0..6 {
+            xs.push(k as f64 * 10_000.0);
+            ys.push((i * 10 + k) as f64);
+            gs.push(g.to_string());
+        }
+    }
+    let df = DataFrame::new().with_float("x", xs).with_float("y", ys).with_str("g", gs);
+    let mut data = HashMap::new();
+    data.insert("t".to_string(), df);
+    let spec = PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Point))
+        .facet_col("g");
+    let mut freed = spec.clone();
+    freed.y = freed.y.map(|d| d.with_free());
+    let x_labels = |svg: &str| -> Vec<String> {
+        let mut found: Vec<String> = svg.match_indices("K</text>")
+            .map(|(i, _)| {
+                let start = svg[..i].rfind('>').map_or(i, |s| s + 1);
+                svg[start..i + 1].to_string()
+            })
+            .collect();
+        found.sort();
+        found.dedup();
+        found
+    };
+    let shared = x_labels(&SvgRenderer::default().render(&spec, &data));
+    let with_free_y = x_labels(&SvgRenderer::default().render(&freed, &data));
+    assert!(!shared.is_empty(), "the test needs labels written short, such as 20K");
+    assert_eq!(with_free_y, shared, "freeing y changed the shared x labels");
+}
+
 /// A freed panel's **guides** are fitted with its marks, not with the plot.
 ///
 /// The bug this pins was a *statement order*: the per-panel axes were resolved

@@ -2662,6 +2662,22 @@ impl SvgRenderer {
                         .map(|fi| &panel_eff[fi * npanels + slot])
                         .collect();
                     let own = fit_axes(&moments);
+                    // **A panel with no rows has nothing to fit a freed axis to**
+                    // (2026-11-22). A crossing draws every pair, so a pair the table
+                    // holds no rows for is an empty panel, and its freed axis was
+                    // fitted to nothing: the fit's fallback, 0 to 1, printed as if it
+                    // were the panel's range. `| facet(continent) / facet(size)`
+                    // with `y(life, free = TRUE)` gave Oceania's empty `large` panel
+                    // a life axis from 0.0 to 1.0. Its freed axes now carry no ticks:
+                    // no numbers and no gridlines, so the panel reads as what it is,
+                    // empty. An axis nobody freed keeps the shared ticks, as before.
+                    let empty = moments.iter().all(|layers| layers.iter().all(DataFrame::is_empty));
+                    let own = if empty {
+                        PanelAxes { x_ticks: TickSpec::empty(), y_ticks: TickSpec::empty(),
+                                    z_ticks: TickSpec::empty(), ..own }
+                    } else {
+                        own
+                    };
                     PanelAxes {
                         x_ticks: if free_x { own.x_ticks } else { shared.x_ticks.clone() },
                         xs: if free_x { own.xs } else { shared.xs },
@@ -3295,6 +3311,19 @@ impl SvgRenderer {
             (true, false) => thin_numbers(&y_ticks, y_stride, y_linear),
             _ => y_ticks,
         };
+        // **A shared axis is thinned in every panel's copy too** (2026-11-22). Once
+        // any axis is freed, each panel carries its own axes (`per_panel`) and draws
+        // from them, and an axis nobody freed was copied there from the shared fit
+        // *before* it was thinned above. So freeing `y` left the shared `x` labels
+        // unthinned: on five narrow columns they ran together as
+        // "10K20K30K40K50K", where the same plot unfreed read 0, 20K, 40K. The
+        // copies of a shared axis take the thinned ticks; a freed one keeps its
+        // own.
+        let per_panel: Vec<PanelAxes> = per_panel.into_iter().map(|mut a| {
+            if !cell_x { a.x_ticks = x_ticks.clone(); }
+            if !cell_y { a.y_ticks = y_ticks.clone(); }
+            a
+        }).collect();
         if let (true, true, Some(n)) = (x_stride > 1, x_numbers, x_asked) {
             remarks.push(thinned_numbers('x', x_field, n, x_chosen, x_ticks.labels.len()));
         }

@@ -102,6 +102,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **An empty panel's freed axis has no numbers.** A crossing draws a panel for every
+  pair, so a pair with no rows is an empty panel, and a freed axis on it printed
+  0 to 1, a range fitted to nothing. It now has no numbers and no gridlines.
+- **Freeing one axis no longer crowds the other one's labels.** With `y` freed,
+  the shared `x` labels of narrow panels were not thinned and overlapped
+  ("10K20K30K40K50K"); they are thinned as they are when nothing is freed.
 - **A channel bound twice in one place is refused, not dropped.** A second
   `x()`, `color()` or any other channel written after the same mark, or before
   the marks, replaced the first in silence: `point + x(population) + x(gdp)` drew
