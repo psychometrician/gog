@@ -253,6 +253,11 @@ check_prose <- function(dirs = "book", notes = c("CHANGELOG.md", "NEWS.md"),
     # "income takes off", a phrasal verb for *starts to rise fast*, drawn on
     # plots in three chapters. Every inflection, since matching is fixed.
     "takes off", "take off", "taking off", "took off",
+    # Found in new refusal prose (November 2026) by a reader-review: "the way out"
+    # for *the fix*, and "break ties" for *order rows whose values are equal*.
+    # Every inflection, since matching is fixed.
+    "the way out", "break ties", "breaks ties", "breaking ties", "broke ties",
+    "break the tie", "breaks the tie",
     # Found in the Flow chapter's colors section by a reader-review: "more or
     # less see-through" for *how see-through*, since "more or less" also means
     # *roughly*. ("Stand out" was beside it; it is a pattern below, since

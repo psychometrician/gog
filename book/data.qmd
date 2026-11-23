@@ -61,11 +61,11 @@ The message above is R's. gog gives the same advice for a sentence with no
 data at all, `point + x(gdp)` with nothing before it. Each language's package writes
 this advice with its own way of naming a column.
 
-## The table has to be tidy {#the-table-has-to-be-tidy}
+## Tidy and wide tables {#the-table-has-to-be-tidy}
 
 Every table in this book has the same shape. Each row is one observation, and
-each column is one variable. That shape has a name, **tidy data**
-[@wickham2014tidy], and gog assumes it in every sentence you write.
+each column is one variable. That shape has a name, **tidy data** [@wickham2014tidy], and most of what you
+write in gog assumes it.
 
 The reason is the rule that defines a channel in [Grammar](grammar.qmd): a
 channel maps a column to a visual property, so anything you want to map has to
@@ -177,8 +177,17 @@ data(long) + line + x(year) + y(sales) + color(region)
 gog never reshapes a table, and no transform turns columns into rows. You do
 that work before you write the sentence, in the language you are already using.
 R has `tidyr::pivot_longer()`. Python has `pandas.melt()`. Julia has
-`DataFrames.stack()`. JavaScript has no standard table library, so you write a
-short loop instead.
+`DataFrames.stack()`. JavaScript has no standard table library, so you write a short loop instead.
+
+A wide table still suits some plots, because some sentences read two columns of
+one row on purpose. [`bounds(lower, upper)`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair)
+takes a band's two edges from two columns. A layer can also name its own column
+for an axis, so `data(wide) + x(year) + line + y(north) + line + y(south)` draws
+the two regions as two lines ([Encoding
+scope](encoding-scope.qmd#one-axis-and-which-column-each-layer-reads)). Nothing in
+that sentence maps the region, though. It draws no legend, and each line's color
+has to be set by hand. When the plot has to say which line is which region,
+reshape the table.
 
 On the shape of the table, gog asks no more than ggplot2 does. ggplot2 does
 not reshape tables either, and it refuses the wide table above just as gog does.
@@ -764,8 +773,10 @@ they need and no more.
 
 This chapter was about the table a plot draws from. `data()` names it, a later
 `data()` gives one layer a table of its own, and `query()` reads one from a
-database. The table must be tidy, with one row for each observation and one
-column for each variable, because gog never reshapes it. A column can carry a
+database. gog never reshapes a table, so a column the plot maps has to be in it: a tidy
+table, with one row for each observation and one column for each variable, gives
+every variable a column. A wide table suits a plot that reads two columns of one
+row, such as a band's two edges. A column can carry a
 declared order of categories onto its axis and its legend. A missing value drops
 its row only where the plot uses that column.
 

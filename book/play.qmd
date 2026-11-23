@@ -325,11 +325,53 @@ The three lines do not move while the points climb past them. Nothing was added
 to the grammar to allow that: the reference layer simply never mentioned `year`,
 and a layer with no `play` binding has no frames to be cut into.
 
+A trend line shows what the rule changes. With `play()` before the marks, the
+line is fitted separately in each frame, from that year's countries, and moves
+with the points:
+
+```{r}
+data(gm_all) + x(gdp, scale = "log") + y(life) + play(year) +
+  point + line * smooth
+```
+
+*"Given all the gapminder years: x is gdp on a log scale, y is life, played by
+year, points and also a line derived by smooth."*
+
+With `play()` after `point`, the line is fitted once, to every year together,
+and does not move while the points do:
+
+```{r}
+data(gm_all) + x(gdp, scale = "log") + y(life) + point + play(year) +
+  line * smooth
+```
+
+*"Given all the gapminder years: x is gdp on a log scale, y is life, points
+played by year, and also a line derived by smooth."*
+
 `nest()` is the one space where every layer has to play. There a `text` names
 the regions that a `bar` packs, and each layer is packed from the rows it is
-given. A `play()` written after one mark would pack that layer from one frame's
-rows and the other layer from every row, so the names would land in the wrong
-regions. gog refuses that sentence and asks for `play()` before the marks.
+given. With `play()` after one mark, the two layers are packed from different rows, and
+gog refuses the sentence:
+
+```{r}
+#| error: true
+data(gm_four) + bar + x(continent) + y(population) + color(continent) +
+  play(year) + text + label(country) + style(color = "white") + nest()
+```
+
+The message asks for `play()` before the marks. Written there, it reaches both
+layers, so in each frame the bars pack one year's countries and the text names
+them. The plot uses the `gm_four` table, shown in [The same sentence, as
+panels](#the-same-sentence-as-panels):
+
+```{r}
+data(gm_four) + play(year) + bar + x(continent) + y(population) +
+  color(continent) + text + label(country) + style(color = "white") + nest()
+```
+
+*"Given four of the gapminder years: played by year, bars, x is continent, y is
+population, colored by continent, and also text, label by country, in the
+nest."*
 
 The same scope rule works in the cube and across panels together.
 `thermal_marks` holds one row per glider per instant, saying where that glider

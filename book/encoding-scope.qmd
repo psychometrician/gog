@@ -5,14 +5,13 @@
 source("R/setup.R")
 ```
 
-If you write one `x()` before two marks, which marks use it? Both do. Each word
+If you write one `color()` before two marks, which marks use it? Both do. Each word
 you write in a sentence, such as `point`, `x()` or `style()`, is an
 [atom](grammar.qmd). Each atom binds to a **scope**: the whole plot, or one
 layer. Each mark you write starts a new layer. A layer holds that one mark, plus
 the atoms bound to the mark. For example, `color()` and `style()` are bound to a
 mark when you write them after it. In
-`point + color(continent) + style(size = 3)`, both are bound to the `point`. The
-`x()` in the question is written before any mark, so it binds to the whole plot.
+`point + color(continent) + style(size = 3)`, both are bound to the `point`. The `color()` in the question is written before any mark, so it binds to the whole plot.
 This chapter gives the rule that decides whether an atom binds to the plot or to
 one layer.
 
@@ -24,8 +23,8 @@ matters where you write them.
 
 | Atom | Scope | Depends on where you write it? |
 |-------------------------------------------|-------------------------------------------|--------------|
-| `x()`, `y()`, `z()` **before any mark** | **Plot**, every layer | Yes |
-| `x()`, `y()`, `z()` **after a mark** | **Layer**, the column that mark reads. A layer with no `x()` of its own reads the first `x()` in the sentence, and the same holds for `y()` and `z()` | Yes |
+| `x()`, `y()`, `z()` **before any mark** | **Plot**, every layer | Only with a second column for that axis |
+| `x()`, `y()`, `z()` **after a mark** | **Layer**, the column that mark reads. A layer with no `x()` of its own reads the first `x()` in the sentence, and the same holds for `y()` and `z()` | Only with a second column for that axis |
 | the **first** `data()` or `query()` | **Plot**, default table | Yes |
 | each **later** `data()` or `query()` | **Next layer** only | Yes |
 | `color()`, `size()`, `shape()`, `pattern()`, `opacity()`, `group()`, `label()`, `play()` **before any mark** | **Plot**, passed to every layer whose mark can take it. A layer that cannot take it is left unchanged, and gog says so ([below](#a-plot-scoped-channel-and-the-marks-left-unchanged)) | Yes |
@@ -34,27 +33,28 @@ matters where you write them.
 | `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()`, `palette()`, `theme()`, `order()`, `brush()`, and a space: `space()`, `polar()`, `nest()`, `map()`, `globe()` or `network()` | **Plot** | No |
 | `facet()`, written after `|` or `/` | **Plot**, split into panels | No |
 
-In every row marked **Yes**, where you write the atom decides its scope. Write a
-channel before any mark and it binds to the plot. Write a channel or `style()`
-after a mark and it binds to that mark. `data()` and `query()` work
-differently. The first `data()` or `query()` opens the sentence and is the
-plot's table. Each later one binds to the mark written directly after it, not to
-the mark before it. The atoms in the last two rows, marked **No**, belong to the
-plot wherever you write them. They are the title, the subtitle, the caption and
-the axis labels,
-`palette()`, `theme()`, `order()`, `brush()`, the spaces, and `facet()`, which
-always splits the whole plot.
+In every row marked **Yes**, where you write the atom decides its scope. Before
+any mark, a channel binds to the plot. After a mark, a channel or `style()`
+binds to that mark. `data()` and `query()` work differently: the first is the
+plot's table, and each later one binds to the mark written after it, not to the
+mark before it. The atoms marked **No** belong to the plot wherever you write
+them.
 
-The positions, `x()`, `y()` and `z()`, need a closer look when they are written
-after a mark, because this book writes them there in almost every sentence, as
-in `data(gapminder_2007) + point + x(gdp) + y(life)`. These positions belong to
-`point`. They still reach every other layer that names no column of its own for
-that axis. So in practice every layer reads them, except a layer that names
-its own column for that axis. The next section shows that case with an example.
+Positions, `x()`, `y()` and `z()`, have one more rule. Every mark needs its positions to be drawn. So a layer that names no column for
+an axis reads the first column written for that axis, wherever that column is
+written. With one `x()` and one `y()` in a sentence, where you write them does
+not change the plot. `point + x(gdp) + y(life) + line` draws a line through the points, and so
+do `x(gdp) + y(life) + point + line` and `point + line + x(gdp) + y(life)`. This
+book writes the positions after the first mark in almost every sentence.
+`color()` does not work this way: written after one mark, it never reaches
+another ([Which orders matter](operators.qmd#which-orders-matter) shows the
+difference with a trend line). Where you write a position matters only when the sentence names a second column
+for the same axis.
 
 When the plot and a layer both name a column for the same axis, the layer reads
-its own. A `data()` written between two marks works the same way: it gives the
-next layer its own table in place of the plot's.
+its own. In `x(session) + y(open) + line + line + y(close)`, the first line reads
+the plot's `open`, and the second line reads its own `close`. A `data()` written between two marks works the same way: it gives the next layer its own table in place of the plot's. The next section
+shows both cases.
 
 ## One axis, and which column each layer reads {#one-axis-and-which-column-each-layer-reads}
 
@@ -126,16 +126,6 @@ and `value` in `milestones` to `gdp` and `life`. Renaming is easy when you
 build the table yourself. When the table comes from somewhere else, renaming
 means changing data you did not write.
 
-A layer that names no column of its own reads the first column written for each
-axis, wherever the layer is written. So `point + x(gdp) + y(life) + line` draws
-a line through the points. `point + line + x(gdp) + y(life)` draws the same
-plot: the positions are written after `line`, and `point`, which names none,
-reads them too. `color()` does not work this way. Written after one mark, it
-never reaches another. [Which orders matter](operators.qmd#which-orders-matter)
-shows that difference with a trend line, and
-[Channels: plot-scoped or layer-scoped](#channels-plot-scoped-or-layer-scoped)
-below gives the rule.
-
 Naming a column per layer also lets you put two columns of one table on one
 axis:
 
@@ -158,9 +148,21 @@ The solid steelblue line is `open` and the dashed tomato line is `close`, both
 on one y axis. `y_label("Price")` names that axis. Without it, the axis would be
 named `Open`, after the first column written for it.
 
-That plot works, but there is usually a better way to draw two series. Reshape
-the table to [tidy data](data.qmd#the-table-has-to-be-tidy): one `value` column
-and a `type` column, mapped with `color(type)`. That form draws a legend, and it
+`open` and `close` each need a `line` of their own. Written after one `line`, the
+two `y()` are refused:
+
+```{r}
+#| error: true
+data(sessions) + x(session) + line + y(open) + y(close)
+```
+
+The plot above does what the message asks: it writes `close` after a second
+`line`.
+
+The plot with two layers works, but there is usually a better way to draw two
+series. Reshape the table so that the kind of price is a column of its own: one `value`
+column and a `type` column ([tidy data](data.qmd#the-table-has-to-be-tidy)),
+mapped with `color(type)`. That form draws a legend, and it
 works for any number of series. A `y()` in each layer, as above, is the better
 choice only in one of these situations:
 
@@ -183,15 +185,31 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 This sentence gives the points a linear x scale and the notes a log one. Two
 scales need two x axes, and a panel draws only one. The `milestones` plot wrote `x(at)`. This one writes
-`x(at, scale = "log")`, and that is the only difference. A layer names its own
-*column*, never its own scale.
+`x(at, scale = "log")`, and that is the only difference.
 
 The message names two fixes. Set the scale once for the plot, before the marks,
 as in `x(gdp, scale = "log")`. Or, when the two series are in different units,
 give each its own panel. Put both in one tidy table, with a `type` column as
 described above, and add `| facet(type)`. Then write `free = TRUE` in the
 position, and each panel's axis is fitted to its own rows ([Giving a panel its
-own scale](faceting.qmd#giving-a-panel-its-own-scale)).
+own scale](faceting.qmd#giving-a-panel-its-own-scale)). The `japan_measures`
+table is in that form. It holds Japan's life expectancy in years and its GDP per
+person in dollars, one row for each year and measure:
+
+```{r}
+#| echo: false
+peek(japan_measures)
+```
+
+```{r}
+data(japan_measures) + line + x(year) + y(value, free = TRUE) | facet(type)
+```
+
+*"Given the Japan measures: lines, x is year, y is value, freed, split into
+panel columns by type."*
+
+Each panel's y axis runs over its own measure: years of life in the first, and
+dollars in the second.
 
 ## Channels: plot-scoped or layer-scoped {#channels-plot-scoped-or-layer-scoped}
 
@@ -239,18 +257,18 @@ also lines derived by smooth."*
 
 Now the line takes `color` as well. A line colored by a categorical column
 splits into one line per category, so the plot draws five trends, one per
-country.
+country. Writing `color(country)` before the marks is the short form of writing it
+after each one: `point + color(country) + line * smooth + color(country)` draws
+the same plot, byte for byte.
 
-That is the same rule that `x` and `y` follow. Written before the marks, they
-apply to every mark. Written after one mark, they belong to that mark.
-Positions add the one rule from the previous section: a layer that names no
-column of its own reads the first column written for that axis.
+`play()` binds the same way as `color()`. Before the marks, it reaches the trend
+line too, so the line moves with the points. After `point`, the line does not
+move. [A layer with no frames](play.qmd#a-layer-with-no-frames) draws both.
 
 ### Why a channel binds to one mark only {#why-a-channel-binds-to-one-mark-only}
 
 Suppose you want the lines colored by country and only the points sized by
-population. A channel written after a mark binds to that mark alone, never to
-an earlier one:
+population. Write `size` after `point`:
 
 ```{r}
 # `size` is written after `point`, so it belongs to the points;
@@ -263,7 +281,6 @@ data(gapminder_asia) + x(year) + y(life) +
 *"Given gapminder Asia: x is year, y is life, lines colored by country, and
 also points sized by population."*
 
-A channel binds to one mark, and that is how this plot sizes only the points.
 Written after `point`, `size` never reaches the lines, so each line keeps one
 width while the points grow with population. A line can take its width from a
 column too ([Line](marks/line.qmd#stroke-width-and-opacity) shows it), so where
@@ -321,7 +338,7 @@ names all three kinds). The plot still draws:
 ```{r}
 #| message: true
 data(gapminder_asia) + x(year) + y(life) + size(population) +
-  box +
+  box + style(opacity = 0.3) +
   point
 ```
 
@@ -372,8 +389,8 @@ next mark only. A mark written after that one reads the plot's table again.
 
 This chapter was about which marks an atom applies to. Each mark starts a
 layer, an atom written after a mark belongs to that layer alone, and an atom
-written before every mark belongs to the whole plot. Positions follow the same
-rule, so two layers can each read their own column on one axis. A channel binds
+written before every mark belongs to the whole plot. Positions add one rule: a layer that names no column for an axis reads the first
+one written, and a layer can still name a column of its own on that axis. A channel binds
 to one mark, which keeps one column to each legend and leaves the other marks as
 they were. A later `data()` gives the mark after it a table of its own.
 

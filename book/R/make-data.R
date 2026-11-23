@@ -157,6 +157,20 @@ two_readings <- gm_all[gm_all$country == "France" & gm_all$year >= 2002, ]
 recent <- gm_all[gm_all$year >= 2002, ]
 stopifnot(nrow(two_readings) == 2, nrow(recent) == 284)
 
+# -- One country, two measures in different units (Encoding scope) -----------
+# Built here, not in the chapter. Japan's life expectancy in years and GDP per
+# person in dollars, one row for each year and measure, so that `| facet(type)`
+# gives each measure a panel and `free = TRUE` fits each panel's axis to its own
+# units. `type` runs life first, so the life panel comes first.
+.japan <- gm_all[gm_all$country == "Japan", ]
+japan_measures <- data.frame(
+  year  = rep(.japan$year, times = 2),
+  type  = rep(c("life", "gdp"), each = nrow(.japan)),
+  value = c(round(.japan$life, 1), round(.japan$gdp))
+)
+stopifnot(nrow(japan_measures) == 24)
+rm(.japan)
+
 # -- Income in log units, taken in the table (Scales) -----------------------
 # Built here, not in the chapter. The log is taken before the plot rather than by
 # the scale, so the chapter can show both draw one shape with different numbers.

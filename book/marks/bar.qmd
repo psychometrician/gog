@@ -186,6 +186,18 @@ like any other column of numbers. After `bar * proportion`, write
 | `order(silver, desc = TRUE)` | By another column of numbers |
 | `order(count, desc = TRUE)` | Descending by the count that `bar * count` writes (largest first) |
 
+`order()` sorts by one column. A second `order()` is refused, even when it names
+another column:
+
+```{r}
+#| error: true
+data(medals) + bar + x(country) + y(gold) +
+  order(gold, desc = TRUE) + order(silver, desc = TRUE)
+```
+
+To sort by gold and then by silver, sort the rows of the table that way and
+leave `order()` out: the bars keep the data order.
+
 ## Duplicate categories {#duplicate-categories}
 
 A table often holds several rows for one category, one per event or one per

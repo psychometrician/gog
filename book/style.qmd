@@ -336,6 +336,17 @@ any one and the other three are unchanged. Each mark's chapter lists its
 settings in a section called *What you can set*, starting with
 [Point](marks/point.qmd#what-you-can-set).
 
+The settings can also be split across two `style()` calls after one mark, and
+the two combine: `style(color = "#2a6f97", opacity = 0.45) + style(size = 7,
+shape = "diamond")` draws the plot above byte for byte. A mark takes one value
+for each setting, so a setting written in both calls is refused:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  style(size = 7) + style(size = 4)
+```
+
 ### CSS colors {#css-colors}
 
 A color usually comes as a hex value copied from a design document, or as a
@@ -894,6 +905,17 @@ gog has three presets. `"gog"`, the default, sets nothing: it is gog's own look.
 a journal](#a-figure-for-a-journal) shows. You can write more settings beside a
 preset. Each one is added to the preset or replaces the preset's own value, and
 here `ratio = 1` makes the panel square.
+
+Settings can also be split across two `theme()` calls, and the two combine:
+`theme("minimal") + theme(ratio = 1)` draws the plot above byte for byte. A plot
+takes one value for each setting, so a setting written in both calls is refused,
+and so is a second preset:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  theme("minimal", ratio = 1) + theme(ratio = 0.5)
+```
 
 ## Axes, legends, gridlines and the frame {#axes-legends-gridlines-and-the-frame}
 

@@ -1010,6 +1010,16 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 
 The message suggests the category you probably meant.
 
+Every name goes in one `palette()`. A second `palette()` is refused, even when it
+names other categories:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
+  palette(c(Africa = "seagreen", Americas = "goldenrod", Asia = "tomato")) +
+  palette(c(Europe = "steelblue", Oceania = "orchid"))
+```
+
 ### Colors for ordered categories {#ordered-categories}
 
 A column with a declared order is still a categorical column. `color()` gives

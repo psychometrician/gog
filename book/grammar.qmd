@@ -637,6 +637,29 @@ continent."*
 Each of the three makes the panel shorter by the height of its line. At the
 default size of 800 by 600 pixels, the three together take about 60 pixels.
 
+A plot has one title, one subtitle, one caption and one label for each axis. So a second `title()` is refused, and so is a second `subtitle()`, `caption()`
+or axis label:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  title("People in richer countries live longer") +
+  title("Life expectancy against GDP")
+```
+
+A second line that explains the title is a `subtitle()`. Two titles need two
+plots: side by side, they are two sentences, and each takes a title of its own:
+
+```{r}
+(data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+   title("Every country")) |
+  (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+     color(continent) + title("Colored by continent"))
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, beside
+points, x is gdp on a log scale, y is life, color by continent."*
+
 ## Facets: one panel per category {#facets-one-panel-per-category}
 
 When one plot shows too many groups to compare, a facet gives each group a panel

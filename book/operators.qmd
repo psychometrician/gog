@@ -409,9 +409,9 @@ and only one kind needs your attention.
 
 | Kind | What it means | Under `+` | Under `*` |
 |---|---|---|---|
-| **Free** | Either way draws exactly the same picture. | In a plot with one mark: the mark, its positions and its other channels, in any order. Labels go anywhere. Only `style()` must follow its mark. | The transforms after one mark, in any order. The book writes them in the order they run, as a style; the engine finds that order itself. |
+| **Free** | Either way draws exactly the same picture. | In a plot with one mark: the mark, its positions and its other channels, in any order. In any plot: a position, when the sentence names one column for its axis. Labels go anywhere. Only `style()` must follow its mark. | The transforms after one mark, in any order. The book writes them in the order they run, as a style; the engine finds that order itself. |
 | **Refused** | The engine stops and names what to write instead. | Atoms with no table named before them: `point + x(gdp)`. A `style()` written before any mark. | A transform on the left: `bin * bar`. |
-| **Meaningful** | No error, and a different picture. | A channel before the marks, or after one of them, once a plot has two. Two marks swapped: the second draws on top. | Nothing. No order under `*` changes the picture. |
+| **Meaningful** | No error, and a different picture. | A channel before the marks, or after one of them, once a plot has two; for a position, only when two layers name different columns for its axis. Two marks swapped: the second draws on top. | Nothing. No order under `*` changes the picture. |
 
 Start with the cell where `*` meets **Meaningful**. `*` fixes one thing only:
 the mark is on the left. Once the mark is there, the
