@@ -1032,9 +1032,12 @@ export declare function to_wire(table: Record<string, readonly unknown[] | Array
  * @param {string} name The table's name without the extension, such as
  *   `"gapminder_2007"`. A name the site does not have is refused, and a close
  *   one is suggested.
- * @param {string|Array<string>} [text] Columns that must stay text. A CSV
+ * @param {string|Array<string>} [text] More columns to keep as text. A CSV
  *   file stores only text, not whether a column holds numbers, so a column of
- *   01, 02, 03 comes back as the numbers 1, 2, 3 unless it is named here.
+ *   01, 02, 03 would come back as the numbers 1, 2, 3. The manual lists, for its
+ *   own tables, the columns that are text, the declared order of each
+ *   categorical column, and the columns of dates, and `gog_table()` applies them
+ *   without this argument, so the name alone reads a table as the manual draws it.
  * @returns {Promise<Object<string, Array>>} The table, as an object of columns.
  *
  * @example <caption>Not run: it fetches the table over the network.</caption>

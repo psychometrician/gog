@@ -10,9 +10,12 @@ gog_table(name, text = character())
 \item{name}{The table's name without the extension, such as
 \code{"gapminder_2007"}.}
 
-\item{text}{Columns that must stay text. A CSV file stores every value as
-characters and does not record its type, so a column of \code{01}, \code{02}, \code{03}
-comes back as the numbers 1, 2, 3 unless it is named here.}
+\item{text}{More columns to keep as text. A CSV file stores every value as
+characters and records no type, so a column of \code{01}, \code{02}, \code{03} would come
+back as the numbers 1, 2, 3. The manual lists, for its own tables, the
+columns that are text, the declared order of each categorical column, and
+the columns of dates, and \code{gog_table()} applies them without this argument,
+so the name alone reads a table as the manual draws it.}
 }
 \value{
 A data frame.

@@ -61,38 +61,21 @@ check_data <- function(book_dir = "book") {
     text <- paste(readLines(page, warn = FALSE), collapse = "\n")
 
     # The R spelling of the block after "takes a `text` argument".
-    after <- regexpr("takes a `text` argument", text, fixed = TRUE)
-    named <- character()
-    if (after > 0) {
-      rest <- substring(text, after)
-      spelled <- regmatches(rest, regexpr("r = r\"\\((.|\n)*?\\)\",\n  python", rest, perl = TRUE))
-      calls_r <- regmatches(spelled, gregexpr('gog_table\\("[^"]+", text = [^)]+\\)', spelled))[[1]]
-      for (one in calls_r) {
-        table <- sub('gog_table\\("([^"]+)".*', "\\1", one)
-        columns <- regmatches(sub('.*text = ', "", one), gregexpr('"[^"]+"', sub('.*text = ', "", one)))[[1]]
-        named <- c(named, paste0(table, "$", gsub('"', "", columns)))
-      }
-    }
-    named <- sort(unique(named))
-    missing <- setdiff(numeric_like, named)
-    extra <- setdiff(named, numeric_like)
+    # Book Data's table of labels written as numbers has to name exactly the
+    # columns data.R reads as text whose values look like numbers. Those are the
+    # columns gog_table() keeps as text from the list the book publishes, so a
+    # row missing here is a column a reader is never told about.
+    section <- regmatches(text, regexpr("\\{#labels-that-look-like-numbers\\}(.|\n)*?\\{#a-date\\}", text, perl = TRUE))
+    rows <- if (length(section)) regmatches(section, gregexpr("(?m)^\\| `[^`]+` \\| `[^`]+` \\|", section, perl = TRUE))[[1]] else character()
+    listed <- sort(unique(sub("^\\| `([^`]+)` \\| `([^`]+)` \\|$", "\\1$\\2", rows)))
+    missing <- setdiff(numeric_like, listed)
+    extra <- setdiff(listed, numeric_like)
     if (length(missing))
       problems <- c(problems, sprintf(
-        "  book-data.qmd spells no `text =` for %s, whose values look like numbers", missing))
+        "  book-data.qmd's table of labels does not list %s, whose values look like numbers", missing))
     if (length(extra))
       problems <- c(problems, sprintf(
-        "  book-data.qmd spells `text =` for %s, which data.R does not read as a number-like label", extra))
-
-    only <- regmatches(text, regexpr("Only (.|\n)*?need a\\s+`text`\\s+argument", text, perl = TRUE))
-    if (length(only)) {
-      said <- sort(unique(gsub("`", "", regmatches(only, gregexpr("`[^`]+`", only))[[1]])))
-      said <- setdiff(said, "text")
-      should <- sort(unique(sub("\\$.*", "", numeric_like)))
-      if (!identical(said, should))
-        problems <- c(problems, sprintf(
-          "  book-data.qmd's \"Only ... need a `text` argument\" names %s; the tables are %s",
-          paste(said, collapse = ", "), paste(should, collapse = ", ")))
-    }
+        "  book-data.qmd's table of labels lists %s, which data.R does not read as a number-like label", extra))
 
     words <- c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
                "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen")
@@ -111,8 +94,8 @@ check_data <- function(book_dir = "book") {
     cat("FAIL: what the book says about its tables does not match them\n")
     cat(paste(problems, collapse = "\n"), "\n")
     cat("  A new table goes into a tier of data/LICENSE.md. A column data.R reads\n",
-        "  as text with values like numbers is named in Book Data's `text =` block,\n",
-        "  its sentence of tables, and its counts.\n", sep = "")
+        "  as text with values like numbers is named in Book Data's table of labels\n",
+        "  and its counts.\n", sep = "")
     stop("check_data: ", length(problems), " mismatch(es)")
   }
   cat("PASS: every table has a license tier, and Book Data names its",

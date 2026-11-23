@@ -188,9 +188,12 @@ export function columns(rows, text = []) {
  * @param {string} name The table's name without the extension, such as
  *   `"gapminder_2007"`. A name the site does not have is refused, and a close
  *   one is suggested.
- * @param {string|Array<string>} [text] Columns that must stay text. A CSV
+ * @param {string|Array<string>} [text] More columns to keep as text. A CSV
  *   file stores only text, not whether a column holds numbers, so a column of
- *   01, 02, 03 comes back as the numbers 1, 2, 3 unless it is named here.
+ *   01, 02, 03 would come back as the numbers 1, 2, 3. The manual lists, for its
+ *   own tables, the columns that are text, the declared order of each
+ *   categorical column, and the columns of dates, and `gog_table()` applies them
+ *   without this argument, so the name alone reads a table as the manual draws it.
  * @returns {Promise<Object<string, Array>>} The table, as an object of columns.
  *
  * @example <caption>Not run: it fetches the table over the network.</caption>
@@ -236,7 +239,77 @@ export async function gog_table(name, text = []) {
   const body = (await response.text()).trim();
   const rows = parse_csv(body);
   unknown_text(name, text, rows[0] ?? [], "text");
-  return columns(rows, text);
+  // The columns kept as text: any the caller names, and the ones the manual
+  // lists for this table. Only the caller's are checked against the table.
+  const types = await published_types(name);
+  const keep = [...new Set([...text, ...types.map((f) => f[1])])];
+  return apply_column_types(columns(rows, keep), types);
+}
+
+// The columns of the manual's own tables whose type a CSV cannot record. A CSV
+// stores every value as characters and records no type, no category order and
+// no date, so a table read from one is not the table the manual drew: `gm_eras`'s
+// `era` ("1957", "2007") came back as numbers and a facet on it was refused,
+// `nightingale`'s months fell into row order, and dates came back as text. The
+// manual publishes beside its tables what it declares about their columns
+// (`column-types.txt`, generated from the code it reads its own tables with),
+// and `gog_table()` applies it, so the name alone reads a table as the manual
+// draws it. One line per column, separated by tabs: the table, the column, the
+// kind, and for an `order` its levels. A kind this version does not know is
+// passed over, so the list can grow without breaking an installed copy. Read once
+// a session; a list that cannot be reached counts as empty, and `text` still
+// works.
+let columnTypes = null;
+const KNOWN_KINDS = ["text", "order", "date", "datetime"];
+
+async function published_types(name) {
+  if (columnTypes === null) {
+    try {
+      const response = await fetch(`${BOOK_DATA_URL}column-types.txt`);
+      if (!response.ok) return [];
+      columnTypes = (await response.text()).split("\n");
+    } catch {
+      return [];
+    }
+  }
+  return types_for(columnTypes, name);
+}
+
+/** The lines listed for one table whose kind this version knows, as fields. */
+export function types_for(lines, name) {
+  return lines
+    .map((line) => line.replace(/\r$/, "").split("\t"))
+    .filter((f) => f.length >= 3 && f[0] === name && KNOWN_KINDS.includes(f[2]));
+}
+
+/**
+ * Every column a table's lines name, read as text first: a label written as a
+ * number has to arrive as written before it can be ordered, and a date is parsed
+ * from its text.
+ */
+export function text_columns(lines, name) {
+  return [...new Set(types_for(lines, name).map((f) => f[1]))];
+}
+
+// The declared order, and the dates, applied once the table is read. An empty
+// cell is a missing value, as the manual reads it. A declared order is carried
+// the way `ordered()` carries it, a `levels` property the column does not
+// enumerate. A date is read at local midnight and a date-time on the local
+// clock, the clock the engine reads a `Date` by.
+export function apply_column_types(table, types) {
+  for (const [, column, kind, ...levels] of types) {
+    if (!(column in table) || kind === "text") continue;
+    const values = table[column].map((v) => (v === null || v === undefined || v === "" ? null : v));
+    if (kind === "order") {
+      Object.defineProperty(values, "levels", { value: levels.map(String), enumerable: false });
+      table[column] = values;
+    } else if (kind === "date") {
+      table[column] = values.map((v) => (v === null ? null : new Date(`${v}T00:00`)));
+    } else if (kind === "datetime") {
+      table[column] = values.map((v) => (v === null ? null : new Date(v.replace(" ", "T"))));
+    }
+  }
+  return table;
 }
 
 // A column named in `text` that the table does not have was a typo with no

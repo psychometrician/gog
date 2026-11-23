@@ -2014,6 +2014,30 @@ end
     @test GrammarOfGraphics.BOOK_DATA_URL ==
           "https://psychometrician.github.io/gog-book/data/"
 
+    # The manual's list of what it declares about its tables' columns, which
+    # gog_table() applies so a table's name alone reads it as the manual draws it:
+    # tab-separated table, column, kind, and an order's levels. Every column listed
+    # is read as text first; an order carries `levels`, a date becomes a `Date`, a
+    # date-time a `DateTime`, and an empty cell is missing. A kind this version
+    # does not know, another table and a carriage return are passed over. The same
+    # block in all four bindings.
+    listing = ["gm_eras\tera\ttext", "gm_eras\tera\torder\t1957\t2007",
+               "sessions\tsession\ttext\r", "sessions\tday\tdate",
+               "monitoring\tat\tdatetime", "gm_eras\tera\tfuture"]
+    @test GrammarOfGraphics._text_columns(listing, "gm_eras") == ["era"]
+    @test GrammarOfGraphics._text_columns(listing, "sessions") == ["session", "day"]
+    @test isempty(GrammarOfGraphics._text_columns(listing, "census"))
+    typed = GrammarOfGraphics._apply_column_types(
+        Dict{String,Any}("era" => ["2007", "1957", ""], "day" => ["2024-01-05", ""],
+                         "at" => ["2024-03-04 06:00:00"]),
+        vcat(GrammarOfGraphics._types_for(listing, "gm_eras"),
+             GrammarOfGraphics._types_for(listing, "sessions"),
+             GrammarOfGraphics._types_for(listing, "monitoring")))
+    @test isequal(collect(typed["era"]), ["2007", "1957", missing])
+    @test typed["era"].levels == ["1957", "2007"]
+    @test typed["day"][1] == Dates.Date(2024, 1, 5) && ismissing(typed["day"][2])
+    @test Dates.hour(typed["at"][1]) == 6
+
     raw = ["1" "01" "x"; "2" "02" "y"]
     typed = GrammarOfGraphics._columns(raw, ["n", "s", "w"], ["s"])
     @test typed["n"] == [1.0, 2.0]          # every value a number, so numbers

@@ -108,3 +108,48 @@ if (!file.exists(manifest) ||
   writeLines(tables, manifest)
   cat("gog: ", length(tables), " table names listed for gog_table()\n", sep = "")
 }
+
+# What the book declares about its tables' columns, for `gog_table()`: the columns
+# it reads as text, the order of each column of categories, and the columns of
+# dates. A CSV records none of them, so a reader's `gog_table(name)` would
+# otherwise get a different table from the one this book drew: `gm_eras`'s `era`
+# as numbers a facet refuses, `nightingale`'s months in the order of the rows.
+# The text columns come from `data.R`'s `.gog_read(name, chr = )` calls; the
+# orders and dates from running `data.R` itself and reading what it built, so
+# the list is the book's own tables and cannot fall behind them. One line per
+# column, separated by tabs: the table, the column, the kind (`text`, `order`,
+# `date`, `datetime`), and for an order its levels. Generated, gitignored and
+# byte-compared for the same reasons as `tables.txt` above.
+declared <- list()
+walk_reads <- function(e) {
+  if (is.call(e)) {
+    if (identical(e[[1]], as.name(".gog_read")) && !is.null(e$chr))
+      declared[[length(declared) + 1L]] <<- list(table = as.character(e[[2]]),
+                                                  chr = eval(e$chr))
+    for (part in as.list(e)[-1]) walk_reads(part)
+  }
+}
+for (e in parse(file.path(getwd(), "R", "data.R"), keep.source = FALSE)) walk_reads(e)
+types <- unlist(lapply(declared, function(d) paste(d$table, d$chr, "text", sep = "\t")))
+built <- new.env()
+sys.source(file.path(getwd(), "R", "data.R"), envir = built)
+for (table in ls(built)) {
+  frame <- get(table, envir = built)
+  if (!is.data.frame(frame) ||
+        !file.exists(file.path(getwd(), "data", paste0(table, ".csv")))) next
+  for (column in names(frame)) {
+    v <- frame[[column]]
+    kind <- if (is.factor(v)) "order" else if (inherits(v, "POSIXct")) "datetime" else
+      if (inherits(v, "Date")) "date" else NULL
+    if (!is.null(kind))
+      types <- c(types, paste(c(table, column, kind, if (is.factor(v)) levels(v)),
+                              collapse = "\t"))
+  }
+}
+types <- sort(unique(types))
+types_file <- file.path(getwd(), "data", "column-types.txt")
+if (!file.exists(types_file) ||
+      !identical(readLines(types_file, warn = FALSE), types)) {
+  writeLines(types, types_file)
+  cat("gog: ", length(types), " column types listed for gog_table()\n", sep = "")
+}

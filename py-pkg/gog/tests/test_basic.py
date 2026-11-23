@@ -2163,10 +2163,33 @@ _guard_over("PostgreSQL", _postgres,
 # `render_svg`. The offline checks always run; the fetch is guarded, because a
 # suite has to pass on a laptop with no network.
 from gog.tables import (  # noqa: E402
-    BOOK_DATA_CHAPTER, BOOK_DATA_URL, _columns, _nearest_table, _unknown_table,
+    BOOK_DATA_CHAPTER, BOOK_DATA_URL, _apply_column_types, _columns, _nearest_table,
+    _text_columns, _types_for, _unknown_table,
 )
 
 assert BOOK_DATA_URL == "https://psychometrician.github.io/gog-book/data/"
+
+# The manual's list of what it declares about its tables' columns, which
+# gog_table() applies so a table's name alone reads it as the manual draws it:
+# tab-separated table, column, kind, and an order's levels. Every column listed is
+# read as text first; an order carries its categories, a date becomes a `date`, a
+# date-time a `datetime`, and an empty cell is missing. A kind this version does
+# not know and another table are passed over. The same block in all four bindings.
+_listing = ["gm_eras\tera\ttext", "gm_eras\tera\torder\t1957\t2007",
+            "sessions\tsession\ttext", "sessions\tday\tdate",
+            "monitoring\tat\tdatetime", "gm_eras\tera\tfuture"]
+assert _text_columns(_listing, "gm_eras") == ["era"]
+assert _text_columns(_listing, "sessions") == ["session", "day"]
+assert _text_columns(_listing, "census") == []
+_typed = _apply_column_types(
+    {"era": ["2007", "1957", ""], "day": ["2024-01-05", ""], "at": ["2024-03-04 06:00:00"]},
+    _types_for(_listing, "gm_eras") + _types_for(_listing, "sessions")
+    + _types_for(_listing, "monitoring"))
+assert list(_typed["era"]) == ["2007", "1957", None]
+assert _typed["era"].cat.categories == ["1957", "2007"]
+assert str(_typed["day"][0]) == "2024-01-05" and _typed["day"][1] is None
+assert _typed["at"][0].hour == 6
+ok("gog_table() applies the manual's text columns, orders and dates, and passes over other kinds")
 
 _rows = [{"n": "1", "s": "01", "w": "x"}, {"n": "2", "s": "02", "w": "y"}]
 _typed = _columns(_rows, text=("s",))

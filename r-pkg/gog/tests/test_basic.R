@@ -3573,12 +3573,12 @@ if (file.exists("book/check_data.R")) {
     writeLines(c('"code","value"', '"01",1', '"02",2'), file.path(d, "data", "t.csv"))
     writeLines(c('"a"', '1'), file.path(d, "data", "u.csv"))
     writeLines("`t` is original.", file.path(d, "data", "LICENSE.md"))
-    writeLines(c("Two columns in these tables need that.", "",
-                 "That is the whole reason `gog_table()` takes a `text` argument:", "",
-                 "```{r}", "spellings(",
-                 '  r = r"(t <- gog_table("t", text = "code"))",',
-                 '  python = r"(t = gog_table("t", text=("code",)))"', ")", "```", "",
-                 "Only `t` need a `text` argument."),
+    writeLines(c("Two columns in these tables are such labels.", "",
+                 "### Labels {#labels-that-look-like-numbers}", "",
+                 "| Table | Column | Example values | What the values name |",
+                 "|---|---|---|---|",
+                 "| `t` | `code` | `01`, `02` | codes |", "",
+                 "### A date {#a-date}"),
                file.path(d, "book-data.qmd"))
     said <- capture.output(r <- tryCatch(check_data(d), error = function(e) conditionMessage(e)))
     if (!isTRUE(grepl("2 mismatch(es)", r, fixed = TRUE)) ||
@@ -5146,6 +5146,29 @@ local({
   stopifnot(is.function(gog::gog_table))
   stopifnot(identical(gog:::book_data_url,
                       "https://psychometrician.github.io/gog-book/data/"))
+
+  # The manual's list of what it declares about its tables' columns, which
+  # gog_table() applies so a table's name alone reads it as the manual draws it:
+  # tab-separated table, column, kind, and an order's levels. Every column listed
+  # is read as text first; an order becomes a factor, a date a Date, a date-time
+  # a POSIXct, and an empty cell is missing. A kind this version does not know,
+  # another table and a carriage return are passed over. The same block in all
+  # four bindings.
+  listing <- c("gm_eras\tera\ttext", "gm_eras\tera\torder\t1957\t2007",
+               "sessions\tsession\ttext\r", "sessions\tday\tdate",
+               "monitoring\tat\tdatetime", "gm_eras\tera\tfuture")
+  stopifnot(identical(gog:::text_columns(listing, "gm_eras"), "era"),
+            identical(gog:::text_columns(listing, "sessions"), c("session", "day")),
+            identical(gog:::text_columns(listing, "census"), character()))
+  typed <- gog:::apply_column_types(
+    data.frame(era = c("2007", "1957", ""), day = c("2024-01-05", "", "2024-01-08"),
+               at = c("2024-03-04 06:00:00", "", ""), stringsAsFactors = FALSE),
+    c(gog:::types_for(listing, "gm_eras"), gog:::types_for(listing, "sessions"),
+      gog:::types_for(listing, "monitoring")))
+  stopifnot(identical(levels(typed$era), c("1957", "2007")), is.na(typed$era[3]),
+            inherits(typed$day, "Date"), is.na(typed$day[2]),
+            identical(format(typed$day[1]), "2024-01-05"),
+            inherits(typed$at, "POSIXct"), identical(format(typed$at[1], "%H:%M"), "06:00"))
 
   for (bad in list(42, c("a", "b"), NA_character_)) {
     msg <- tryCatch(gog::gog_table(bad), error = conditionMessage)

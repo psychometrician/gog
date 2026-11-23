@@ -188,10 +188,14 @@ value.
 
 # Arguments
 - `name`: the table's name without the extension, such as `"gapminder_2007"`.
-- `text`: the columns that must stay text, a vector of names (or one name). A
+- `text`: more columns to keep as text, a vector of names (or one name). The
+  manual lists, for its own tables, the columns that are text, the declared order
+  of each categorical column, and the columns of dates, and `gog_table` applies
+  them without this argument, so the name alone reads a table as the manual
+  draws it. A
   CSV file stores every value as characters and does not record its type, so a
-  column of `01`, `02`, `03` comes back as the numbers 1, 2, 3 unless it is
-  named here. A name that is not a column of the table is refused.
+  column of `01`, `02`, `03` would come back as the numbers 1, 2, 3. A name that
+  is not a column of the table is refused.
 
 Returns the table as a `Dict{String,Any}` of columns, which [`data`](@ref)
 takes.
@@ -235,10 +239,101 @@ function gog_table(name::AbstractString; text = String[])
     try
         raw, header = readdlm(path, ',', String; header = true)
         _unknown_text(name, text, [strip(String(c), '"') for c in vec(header)], "text = ")
-        _columns(raw, header, text)
+        # The columns kept as text: any the caller names, and the ones the manual
+        # lists for this table. Only the caller's are checked against the table.
+        types = _published_types(name)
+        keep = unique(vcat(String.(collect(text)), [f[2] for f in types]))
+        _apply_column_types(_columns(raw, header, keep), types)
     finally
         rm(path; force = true)
     end
+end
+
+# The columns of the manual's own tables whose type a CSV cannot record. A CSV
+# stores every value as characters and records no type, no category order and no
+# date, so a table read from one is not the table the manual drew: `gm_eras`'s
+# `era` ("1957", "2007") came back as numbers and a facet on it was refused,
+# `nightingale`'s months fell into row order, and dates came back as text. The
+# manual publishes beside its tables what it declares about their columns
+# (`column-types.txt`, generated from the code it reads its own tables with), and
+# `gog_table` applies it, so the name alone reads a table as the manual draws it.
+# One line per column, separated by tabs: the table, the column, the kind, and
+# for an `order` its levels. A kind this version does not know is passed over, so
+# the list can grow without breaking an installed copy. Read once a session; a
+# list that cannot be reached counts as empty, and `text` still works.
+const _COLUMN_TYPES = Ref{Union{Nothing,Vector{String}}}(nothing)
+const _KNOWN_KINDS = ("text", "order", "date", "datetime")
+
+function _published_types(name::AbstractString)
+    if _COLUMN_TYPES[] === nothing
+        body = try
+            io = IOBuffer()
+            Downloads.download(BOOK_DATA_URL * "column-types.txt", io)
+            String(take!(io))
+        catch
+            return Vector{String}[]
+        end
+        _COLUMN_TYPES[] = String.(split(body, '\n'))
+    end
+    _types_for(_COLUMN_TYPES[], name)
+end
+
+"""
+    _types_for(lines, name)
+
+The lines listed for one table whose kind this version knows, as fields.
+"""
+function _types_for(lines, name::AbstractString)
+    found = Vector{String}[]
+    for line in lines
+        fields = String.(split(rstrip(String(line), '\r'), '\t'))
+        if length(fields) >= 3 && fields[1] == name && fields[3] in _KNOWN_KINDS
+            push!(found, fields)
+        end
+    end
+    found
+end
+
+"""
+    _text_columns(lines, name)
+
+Every column a table's lines name, read as text first: a label written as a
+number has to arrive as written before it can be ordered, and a date is parsed
+from its text.
+"""
+_text_columns(lines, name::AbstractString) = unique([f[2] for f in _types_for(lines, name)])
+
+# A column with a declared category order, read the way a `CategoricalArray` is
+# (its levels), so `gog_table` can return the manual's order without
+# CategoricalArrays, which is not a dependency.
+struct _OrderedColumn <: AbstractVector{Union{Missing,String}}
+    values::Vector{Union{Missing,String}}
+    levels::Vector{String}
+end
+# `Base.size` on the right too: inside this module `size` is the channel.
+Base.size(c::_OrderedColumn) = Base.size(c.values)
+Base.getindex(c::_OrderedColumn, i::Int) = c.values[i]
+Base.IndexStyle(::Type{_OrderedColumn}) = IndexLinear()
+
+# The declared order, and the dates, applied once the table is read. An empty cell
+# is a missing value, as the manual reads it.
+function _apply_column_types(table::AbstractDict, types)
+    for fields in types
+        column, kind = fields[2], fields[3]
+        (haskey(table, column) && kind != "text") || continue
+        values = Union{Missing,String}[v isa AbstractString && !isempty(v) ? String(v) : missing
+                                       for v in table[column]]
+        table[column] = if kind == "order"
+            _OrderedColumn(values, fields[4:end])
+        elseif kind == "date"
+            Union{Missing,Dates.Date}[ismissing(v) ? missing : Dates.Date(v) for v in values]
+        else
+            Union{Missing,Dates.DateTime}[ismissing(v) ? missing :
+                                          Dates.DateTime(v, Dates.dateformat"yyyy-mm-dd HH:MM:SS")
+                                          for v in values]
+        end
+    end
+    table
 end
 
 # Anything that is not a string falls through the typed method above and lands

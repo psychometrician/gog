@@ -33,6 +33,71 @@
 book_data_url <- "https://psychometrician.github.io/gog-book/data/"
 book_data_chapter <- "https://psychometrician.github.io/gog-book/book-data.html"
 
+# The columns of the manual's own tables whose type a CSV cannot record.
+#
+# A CSV stores every value as characters and records no type, no category order
+# and no date, so a table read from one is not the table the manual drew. A label
+# written as a number came back as a number: `gm_eras$era` holds "1957" and
+# "2007", and a facet on it was refused, because a facet names its panels. An
+# order came back as the order of the rows: `nightingale`'s months fell into the
+# order the rows arrived in. A date came back as text. A reader who copied a
+# sentence from the manual and read its table with `gog_table()` could not draw
+# the same plot, and nothing on that page said why. The manual now publishes,
+# beside its tables, what it declares about their columns (`column-types.txt`,
+# generated from the code it reads its own tables with), and `gog_table()`
+# applies it, so the name alone reads a table as the manual draws it.
+#
+# One line per column, separated by tabs: the table, the column, the kind, and
+# for an `order` its levels. The kinds are `text`, `order`, `date` and `datetime`.
+# A kind this version does not know is passed over, so the list can grow without
+# breaking an installed copy. It is read once a session. A list that cannot be
+# reached counts as empty, and `text =` still works.
+column_types <- new.env(parent = emptyenv())
+known_kinds <- c("text", "order", "date", "datetime")
+
+published_types <- function(name) {
+  if (is.null(column_types$lines)) {
+    lines <- tryCatch(
+      suppressWarnings(readLines(paste0(book_data_url, "column-types.txt"), warn = FALSE)),
+      error = function(e) NULL
+    )
+    if (is.null(lines)) return(list())
+    column_types$lines <- lines
+  }
+  types_for(column_types$lines, name)
+}
+
+# The lines listed for one table whose kind this version knows, each split into
+# its fields.
+types_for <- function(lines, name) {
+  fields <- strsplit(sub("\r$", "", lines), "\t")
+  Filter(function(f) length(f) >= 3L && identical(f[[1L]], name) &&
+           f[[3L]] %in% known_kinds, fields)
+}
+
+# Every column a table's lines name is read as text first: a label written as a
+# number has to arrive as written before it can be ordered, and a date is parsed
+# from its text.
+text_columns <- function(lines, name) {
+  unique(vapply(types_for(lines, name), function(f) f[[2L]], character(1)))
+}
+
+# The declared order, and the dates, applied once the table is read. An empty
+# cell is a missing value, as the manual reads it.
+apply_column_types <- function(table, types) {
+  for (f in types) {
+    column <- f[[2L]]
+    if (!column %in% names(table) || f[[3L]] == "text") next
+    v <- as.character(table[[column]])
+    v[!is.na(v) & v == ""] <- NA
+    table[[column]] <- switch(f[[3L]],
+      order    = factor(v, levels = f[-(1:3)]),
+      date     = as.Date(v),
+      datetime = as.POSIXct(v, tz = "UTC"))
+  }
+  table
+}
+
 # The names of the tables, read from the site rather than carried.
 #
 # A list shipped inside the package would be fixed at the version it shipped
@@ -105,9 +170,12 @@ unknown_text <- function(name, text, columns, spelled) {
 #'
 #' @param name The table's name without the extension, such as
 #'   `"gapminder_2007"`.
-#' @param text Columns that must stay text. A CSV file stores every value as
-#'   characters and does not record its type, so a column of `01`, `02`, `03`
-#'   comes back as the numbers 1, 2, 3 unless it is named here.
+#' @param text More columns to keep as text. A CSV file stores every value as
+#'   characters and records no type, so a column of `01`, `02`, `03` would come
+#'   back as the numbers 1, 2, 3. The manual lists, for its own tables, the
+#'   columns that are text, the declared order of each categorical column, and
+#'   the columns of dates, and `gog_table()` applies them without this argument,
+#'   so the name alone reads a table as the manual draws it.
 #' @return A data frame.
 #' @examples
 #' \donttest{
@@ -126,8 +194,12 @@ gog_table <- function(name, text = character()) {
     stop("gog: `gog_table(name, text = )` takes the names of columns to keep as ",
          "text, as in `gog_table(\"sessions\", text = \"session\")`.", call. = FALSE)
   }
-  classes <- rep("character", length(text))
-  names(classes) <- text
+  # The columns this table keeps as text: the ones the manual lists for it, and
+  # any the caller names. Only the caller's are checked against the table below.
+  types <- published_types(name)
+  keep <- unique(c(text, vapply(types, function(f) f[[2L]], character(1))))
+  classes <- rep("character", length(keep))
+  names(classes) <- keep
 
   # A misspelt name is the commonest mistake this function has, and until the
   # refusal below it was answered by whichever words the host language happened
@@ -157,7 +229,7 @@ gog_table <- function(name, text = character()) {
   )
   if (!inherits(table, "error")) {
     unknown_text(name, text, names(table), "text = ")
-    return(table)
+    return(apply_column_types(table, types))
   }
 
   if (!is.null(status) && grepl("404", status, fixed = TRUE)) {

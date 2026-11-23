@@ -24,6 +24,7 @@ finally removed it, so it was not taken on.
 import csv
 import urllib.error
 import urllib.request
+from datetime import date, datetime
 
 from .errors import GogError
 
@@ -159,9 +160,13 @@ def gog_table(name, text=()):
         A name the site does not have is refused, with the nearest name when
         there is one.
     text : str, or list or tuple of str, optional
-        Columns that must stay text. A CSV file stores every value as
-        characters and does not record its type, so a column of 01, 02, 03
-        comes back as the numbers 1, 2, 3 unless it is named here.
+        More columns to keep as text. A CSV file stores every value as
+        characters and records no type, so a column of 01, 02, 03 would come
+        back as the numbers 1, 2, 3. The manual lists, for its own tables, the
+        columns that are text, the declared order of each categorical
+        column, and the columns of dates, and `gog_table()` applies them
+        without this argument, so the name alone reads a table as the manual
+        draws it.
 
     Returns
     -------
@@ -211,7 +216,86 @@ def gog_table(name, text=()):
     reader = csv.DictReader(body.splitlines())
     rows = list(reader)
     _unknown_text(name, text, list(reader.fieldnames or []), "text=")
-    return _columns(rows, text)
+    # The columns kept as text: any the caller names, and the ones the manual
+    # lists for this table. Only the caller's are checked against the table.
+    types = _published_types(name)
+    keep = list(dict.fromkeys(list(text) + [fields[1] for fields in types]))
+    return _apply_column_types(_columns(rows, keep), types)
+
+
+# The columns of the manual's own tables whose type a CSV cannot record. A CSV
+# stores every value as characters and records no type, no category order and no
+# date, so a table read from one is not the table the manual drew: `gm_eras`'s
+# `era` ("1957", "2007") came back as numbers and a facet on it was refused,
+# `nightingale`'s months fell into row order, and dates came back as text. The
+# manual publishes beside its tables what it declares about their columns
+# (`column-types.txt`, generated from the code it reads its own tables with), and
+# `gog_table()` applies it, so the name alone reads a table as the manual draws
+# it. One line per column, separated by tabs: the table, the column, the kind,
+# and for an `order` its levels. A kind this version does not know is passed over,
+# so the list can grow without breaking an installed copy. Read once a session; a
+# list that cannot be reached counts as empty, and `text=` still works.
+_COLUMN_TYPES = None
+_KNOWN_KINDS = ("text", "order", "date", "datetime")
+
+
+def _published_types(name):
+    global _COLUMN_TYPES
+    if _COLUMN_TYPES is None:
+        try:
+            with urllib.request.urlopen(f"{BOOK_DATA_URL}column-types.txt") as response:
+                _COLUMN_TYPES = response.read().decode("utf-8").splitlines()
+        except Exception:
+            return []
+    return _types_for(_COLUMN_TYPES, name)
+
+
+def _types_for(lines, name):
+    """The lines listed for one table whose kind this version knows, as fields."""
+    found = []
+    for line in lines:
+        fields = line.rstrip("\r").split("\t")
+        if len(fields) >= 3 and fields[0] == name and fields[2] in _KNOWN_KINDS:
+            found.append(fields)
+    return found
+
+
+def _text_columns(lines, name):
+    """Every column a table's lines name, read as text first: a label written as
+    a number has to arrive as written before it can be ordered, and a date is
+    parsed from its text."""
+    return list(dict.fromkeys(fields[1] for fields in _types_for(lines, name)))
+
+
+class _Ordered(list):
+    """A column with a declared category order, read the way a pandas
+    `Categorical` Series is read (its `.cat.categories`), so `gog_table()` can
+    return the manual's order without pandas."""
+
+    class _Cat:
+        def __init__(self, categories):
+            self.categories = categories
+
+    def __init__(self, values, categories):
+        super().__init__(values)
+        self.cat = _Ordered._Cat(list(categories))
+
+
+def _apply_column_types(table, types):
+    """The declared order, and the dates, applied once the table is read. An
+    empty cell is a missing value, as the manual reads it."""
+    for fields in types:
+        column, kind = fields[1], fields[2]
+        if column not in table or kind == "text":
+            continue
+        values = [None if v in (None, "") else v for v in table[column]]
+        if kind == "order":
+            table[column] = _Ordered(values, fields[3:])
+        elif kind == "date":
+            table[column] = [None if v is None else date.fromisoformat(v) for v in values]
+        elif kind == "datetime":
+            table[column] = [None if v is None else datetime.fromisoformat(v) for v in values]
+    return table
 
 
 def _unknown_text(name, text, columns, spelled):

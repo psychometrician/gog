@@ -53,6 +53,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **`gog_table()` reads the manual's tables from their name alone.** A CSV
+  records no type, no category order and no date, so a table read from the
+  manual differed from the one its plots drew: labels written as numbers, such
+  as `gm_eras`'s `era` (`1957`, `2007`), came back as numbers and a facet on
+  them was refused; `nightingale`'s months fell into the order of the rows; and
+  dates came back as text. The manual now lists, beside its tables, the text
+  columns, the declared order of 29 categorical columns and the 6 date columns,
+  and `gog_table()` applies them in all four languages. `text` still keeps any
+  other column as text.
 - **Plots arranged with `|` and `/` get panels of the same size.** An arrangement
   used to give each plot the same share of the page, so whatever a plot drew
   beside its panel came out of its own share. The plot whose axis its neighbor

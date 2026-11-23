@@ -2588,10 +2588,34 @@ test("query() refuses what it cannot draw, and says what to do", () => {
 // at all: JavaScript has no CSV parser in its standard library, so a reader had
 // to paste thirty-three lines of quote handling before drawing anything.
 test("gog_table: quoting, types, and a name it refuses", async () => {
-  const { parse_csv, columns, gog_table, BOOK_DATA_URL } =
+  const { parse_csv, columns, gog_table, text_columns, types_for, apply_column_types, BOOK_DATA_URL } =
     await import("../src/tables.js");
 
   assert.equal(BOOK_DATA_URL, "https://psychometrician.github.io/gog-book/data/");
+
+  // The manual's list of what it declares about its tables' columns, which
+  // gog_table() applies so a table's name alone reads it as the manual draws it:
+  // tab-separated table, column, kind, and an order's levels. Every column listed
+  // is read as text first; an order carries `levels`, a date becomes a `Date` at
+  // local midnight, a date-time a `Date` on the local clock, and an empty cell is
+  // missing. A kind this version does not know, another table and a carriage
+  // return are passed over. The same block in all four bindings.
+  const listing = ["gm_eras\tera\ttext", "gm_eras\tera\torder\t1957\t2007",
+                   "sessions\tsession\ttext\r", "sessions\tday\tdate",
+                   "monitoring\tat\tdatetime", "gm_eras\tera\tfuture"];
+  assert.deepEqual(text_columns(listing, "gm_eras"), ["era"]);
+  assert.deepEqual(text_columns(listing, "sessions"), ["session", "day"]);
+  assert.deepEqual(text_columns(listing, "census"), []);
+  const applied = apply_column_types(
+    { era: ["2007", "1957", ""], day: ["2024-01-05", ""], at: ["2024-03-04 06:00:00"] },
+    [...types_for(listing, "gm_eras"), ...types_for(listing, "sessions"),
+     ...types_for(listing, "monitoring")]);
+  assert.deepEqual([...applied.era], ["2007", "1957", null]);
+  assert.deepEqual(applied.era.levels, ["1957", "2007"]);
+  assert.equal(applied.day[0].getDate(), 5);
+  assert.equal(applied.day[0].getHours(), 0);
+  assert.equal(applied.day[1], null);
+  assert.equal(applied.at[0].getHours(), 6);
 
   // The reason the parser exists: one country's name holds a comma, so a line
   // split on commas gives that row more fields than the header has.
