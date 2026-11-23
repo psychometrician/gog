@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: faceting.qmd, commit: b4e41d26}
+gog-translation: {lang: ko, source: faceting.qmd, commit: eebe009a}
 ---
 
 # 패싯
@@ -209,6 +209,17 @@ data(gm_all) + point + x(gdp, free = TRUE) + y(life, free = TRUE) |
 
 이제 패널마다 두 축에 모두 그 패널의 눈금 숫자가 적힙니다. Asia의 gdp 축은 100K를 넘어서까지 이어지고, Oceania의 gdp 축은 10K 근처에서 시작합니다.
 
+축을 따로 맞추어도 빈 패널은 그 자리에 그대로 그려지며, 따로 맞춘 축에는 숫자가 적히지 않습니다. 맞출 행이 없기 때문입니다. 아래는 [두 열로 교차해 나누기](#crossing-into-a-grid)의 그래프에서 `life` 축을 따로 맞춘 것입니다.
+
+```{r}
+data(gm_sizes) + point + x(gdp) + y(life, free = TRUE) |
+  facet(continent) / facet(country_size)
+```
+
+*"gm sizes에서: point, x는 gdp, y는 life(패널마다 따로 맞춤), continent별로 나눈 패널을 옆으로 나란히, country size별로 나눈 패널을 위아래로."*
+
+Oceania의 `large` 패널은 비어 있고, y축에도 숫자가 없습니다. 다른 패널의 y축은 저마다 그 패널의 나라에 맞춰지고, gdp 축은 여전히 모든 패널이 함께 씁니다.
+
 세 번째 위치인 `z`에도 같은 방법으로 `free`를 적을 수 있으며, 문법에 새 단어가 필요하지 않습니다. 정육면체(cube)도 다른 그래프처럼 패널 안에 그립니다([space](space.qmd) 장). 아래 그래프에는 [패널을 옆으로 나란히 놓기](#panels-side-by-side)에서 본 `gapminder_2007` 데이터를 씁니다.
 
 ```{r}
@@ -297,7 +308,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 data(gapminder_2007) + point + x(gdp) + y(life) | facet(population)
 ```
 
-거부 메시지에는 고치는 방법이 두 가지 나옵니다. 첫째는 `country_size`처럼 열의 값을 이름 붙인 집단으로 나누는 방법입니다. 둘째는 열을 글자로 바꾸어 저장하는 방법인데, 그러면 값이 나라마다 하나씩 모두 142개이므로 패널도 142개가 그려집니다. 글자로 저장한 열은 파일에서 데이터를 다시 읽을 때도 글자로 남아 있어야 합니다. CSV를 읽는 함수는 `"1957"`을 숫자 1957로 바꾸어 읽고, 그러면 그 열로 나눈 패싯은 거부됩니다. `gog_table()`는 `gm_eras`의 `era`처럼 이 책의 데이터에서 레이블인 열을 글자로 읽습니다([숫자처럼 보이는 레이블](book-data.qmd#labels-that-look-like-numbers)). `shape`과 `group`도 집단에 이름을 붙일 뿐 그 크기를 재지는 않는 채널이므로, 범주형 열을 써야 합니다.
+거부 메시지에는 고치는 방법이 두 가지 나옵니다. 첫째는 `country_size`처럼 열의 값을 이름 붙인 집단으로 나누는 방법입니다. 둘째는 열을 글자로 바꾸어 저장하는 방법인데, 그러면 값이 나라마다 하나씩 모두 142개이므로 패널도 142개가 그려집니다. 글자로 저장한 열은 파일에서 데이터를 다시 읽을 때도 글자로 남아 있어야 합니다. CSV를 읽는 함수는 `"1957"`을 숫자 1957로 바꾸어 읽고, 그러면 그 열로 나눈 패싯은 거부됩니다. `gog_table()`는 `gm_eras`의 `era`처럼 이 책의 데이터에서 레이블인 열을 글자로 읽습니다([숫자처럼 보이는 레이블](book-data.qmd#labels-that-look-like-numbers)). `shape`과 `group`도 집단에 이름을 붙일 뿐 그 크기를 재지는 않는 채널이므로, 범주형 열을 써야 합니다. `play()`는 숫자 열도 받습니다. 프레임은 차례로 이어지는 단계이고, 숫자가 그 단계의 순서를 정해 주기 때문입니다. `facet()`과 `play()`가 각각 어떤 열을 받는지는 [열의 순서](play.qmd#the-columns-order)에서 비교합니다.
 
 ## 정리 {#in-short}
 
