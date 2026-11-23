@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: b70e4f24}
 ---
 
 # 막대(bar)
@@ -129,6 +129,16 @@ data(gapminder_2007) + bar * count + x(continent) +
 | `order(country, desc = TRUE)` | 나라 이름(country) Z → A |
 | `order(silver, desc = TRUE)` | 다른 연속형 열로 |
 | `order(count, desc = TRUE)` | `bar * count`가 만든 개수의 내림차순(큰 값부터) |
+
+`order()`는 열 하나로 순서를 정합니다. 다른 열을 적더라도, 두 번째 `order()`는 거부됩니다.
+
+```{r}
+#| error: true
+data(medals) + bar + x(country) + y(gold) +
+  order(gold, desc = TRUE) + order(silver, desc = TRUE)
+```
+
+금메달 수로 먼저, 다음으로 은메달 수로 정렬하려면, 데이터의 행을 그 순서로 정렬해 두고 `order()`를 쓰지 않습니다. 그러면 막대가 데이터 순서대로 그려집니다.
 
 ## 한 범주에 행이 여럿일 때 {#duplicate-categories}
 

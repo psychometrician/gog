@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: style.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: style.qmd, commit: b70e4f24}
 ---
 
 # 설정과 매핑
@@ -219,6 +219,14 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"gapminder 2007에서: point, x는 gdp, y는 life, #2a6f97 색으로 칠하고 opacity는 0.45, size는 7, shape는 diamond."*
 
 `style()` 하나에는 그 마크에 쓸 수 있는 설정을 몇 개든 함께 적을 수 있고, gog는 레이어의 모든 행을 그 설정대로 그립니다. 여기 적은 네 설정은 서로 영향을 주지 않으므로, 어느 하나를 빼도 나머지 세 설정은 달라지지 않습니다. 마크마다 쓸 수 있는 설정은 그 마크 장의 '설정할 수 있는 것' 부분에 나오며, [점(point)](marks/point.qmd#what-you-can-set) 장부터 이 부분이 있습니다.
+
+설정을 한 마크 뒤의 `style()` 두 개에 나누어 적어도 두 설정이 모두 적용됩니다. `style(color = "#2a6f97", opacity = 0.45) + style(size = 7, shape = "diamond")`로도 위 그래프가 바이트 하나까지 똑같이 그려집니다. 하지만 마크는 설정마다 값을 하나만 가지므로, 같은 설정을 두 번 적으면 거부됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  style(size = 7) + style(size = 4)
+```
 
 ### CSS 색 {#css-colors}
 
@@ -615,6 +623,14 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, minimal 프리셋과 정사각형 패널로."*
 
 gog의 프리셋은 세 가지입니다. 기본값인 `"gog"`는 아무 설정도 바꾸지 않은 gog 본래의 모습입니다. `"minimal"`은 `grid = "none"`을 정해 눈금선을 지웁니다. `"bw"`는 `background = "white"`, `frame = "full"`, `strip = "white"`를 정하며, 이 프리셋은 [학술지에 실을 그림](#a-figure-for-a-journal)에서 설명합니다. 프리셋 옆에 설정을 더 적을 수도 있습니다. 적은 설정은 프리셋에 더해지거나 프리셋의 값을 대신하며, 위 문장에서는 `ratio = 1`로 패널을 정사각형으로 그렸습니다.
+
+설정을 `theme()` 두 개에 나누어 적어도 두 설정이 모두 적용됩니다. `theme("minimal") + theme(ratio = 1)`로도 위 그래프가 바이트 하나까지 똑같이 그려집니다. 하지만 그래프는 설정마다 값을 하나만 가지므로, 같은 설정을 두 번 적으면 거부되며, 프리셋을 두 번 적어도 거부됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  theme("minimal", ratio = 1) + theme(ratio = 0.5)
+```
 
 ## 축, 범례, 눈금선, 축선 {#axes-legends-gridlines-and-the-frame}
 

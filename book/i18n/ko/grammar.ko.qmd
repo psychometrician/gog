@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: grammar.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: grammar.qmd, commit: b70e4f24}
 ---
 
 # 문법
@@ -114,7 +114,7 @@ SQL은 `query()` 괄호 안에만 씁니다. 그 뒤에 오는 열 이름은 여
 
 ## 채널: 열을 눈에 보이게 {#channels-a-column-made-visible}
 
-[첫 그래프](first-plot.qmd) 장에서 문장에 `color(continent)` 한 단어를 더하자 그래프 옆에 범례(legend)가 생겼습니다. 이 단어가 채널입니다. 채널은 데이터의 열을 마크의 시각적 속성(visual property)에 매핑(mapping)합니다. 마크는 행마다 하나씩 그려지고, 그 마크의 색이나 위치 같은 속성은 그 행의 값이 정합니다. `facet`도 열을 받지만, 패싯은 그래프 전체에 적용되고 채널은 그 채널을 적은 레이어에만 적용됩니다(패싯은 이 장 [뒷부분](#the-and-operators-faceting-or-composing)에서 다룹니다). 채널 가운데 `facet`과 가장 비슷한 것은 `play`입니다. 패싯이 행을 패널로 나누듯 이 채널은 행을 프레임(frame)으로 나누지만, 한 레이어는 움직이고 다른 레이어는 그대로 둘 수 있습니다. 그래서 문장에 채널을 하나 더하면, 그래프에서 볼 수 있는 것도 하나 늘어납니다.
+[첫 그래프](first-plot.qmd) 장에서 문장에 `color(continent)` 한 단어를 더하자 그래프 옆에 범례(legend)가 생겼습니다. 이 단어가 채널입니다. 채널은 데이터의 열을 마크의 시각적 속성(visual property)에 매핑(mapping)합니다. 마크는 행마다 하나씩 그려지고, 그 마크의 색이나 위치 같은 속성은 그 행의 값이 정합니다. `facet`도 열을 받지만, 패싯은 그래프에 적용되고 채널은 그 채널을 적은 레이어에만 적용됩니다(패싯은 이 장 [뒷부분](#the-and-operators-faceting-or-composing)에서 다룹니다). 채널 가운데 `facet`과 가장 비슷한 것은 `play`입니다. 패싯이 행을 패널로 나누듯 이 채널은 행을 프레임(frame)으로 나누지만, 한 레이어는 움직이고 다른 레이어는 그대로 둘 수 있습니다. 그래서 문장에 채널을 하나 더하면, 그래프에서 볼 수 있는 것도 하나 늘어납니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
@@ -423,6 +423,26 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 continent별."*
 
 제목, 부제목, 캡션은 저마다 자기 줄의 높이만큼 패널을 줄입니다. 기본 크기인 800 × 600 픽셀에서 세 가지를 모두 넣으면 패널이 약 60픽셀 줄어듭니다.
+
+그래프 하나에는 제목, 부제목, 캡션이 하나씩 있고, 축 이름도 축마다 하나씩 있습니다. 그래서 `title()`을 두 번 쓰면 거부되며, `subtitle()`, `caption()`, 축 이름을 두 번 써도 마찬가지로 거부됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  title("People in richer countries live longer") +
+  title("Life expectancy against GDP")
+```
+
+제목을 설명하는 둘째 줄은 `subtitle()`로 씁니다. 제목이 두 개 필요하다면 그래프도 두 개여야 합니다. 그래프 두 개를 나란히 그리면 문장도 두 개이므로, 그래프마다 제목을 따로 붙입니다.
+
+```{r}
+(data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+   title("Every country")) |
+  (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+     color(continent) + title("Colored by continent"))
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, 그 옆에 point, x는 log 척도의 gdp, y는 life, color는 continent별."*
 
 ## 패싯: 범주마다 패널 하나 {#facets-one-panel-per-category}
 

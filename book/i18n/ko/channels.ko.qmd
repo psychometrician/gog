@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: channels.qmd, commit: b70e4f24}
 ---
 
 # 채널과 범례
@@ -104,7 +104,7 @@ data(gapminder_asia) + x(year) + y(life) + color(country) +
 
 *"gapminder Asia에서: x는 year, y는 life, color는 country별, line 그리고 또 point."*
 
-위 그래프에서는 `color(country)`를 어느 마크보다도 앞에 적었으므로, 이 채널이 그래프 전체에 적용되어 선과 점이 모두 나라마다 다른 색으로 그려집니다. 아래에서는 같은 채널을 `line` 뒤에 적었습니다.
+위 그래프에서는 `color(country)`를 어느 마크보다도 앞에 적었으므로, 이 채널이 그래프에 적용되어 선과 점이 모두 나라마다 다른 색으로 그려집니다. 아래에서는 같은 채널을 `line` 뒤에 적었습니다.
 
 ```{r}
 data(gapminder_asia) + x(year) + y(life) +
@@ -429,7 +429,7 @@ data(gapminder_2007) + bar * count + x(continent) + color(continent) +
 | `"cividis"` | 이 계열에서 색을 잘 구별하지 못하는 사람에게 맞춰 만든 색 램프 | 이색형 색각(dichromacy)이 있는 사람도 색 램프 자체를 읽을 수 있어야 할 때 |
 | `"gray"` | 색상이 없습니다. 옅은 회색에서 거의 검정까지 | 흑백으로 인쇄할 그림 |
 
-이름 일곱 개만 보아서는 색 램프가 어떻게 생겼는지 알 수 없습니다. 기본값인 `blue`를 뺀 여섯 개로 Maunga Whau를 그려 보았습니다. Maunga Whau는 오클랜드에 있는 화산입니다. 화산을 칸(cell)으로 나누고, 칸마다 평균 고도(elevation)에 따라 색을 칠했습니다. 색 램프는 이처럼 가로세로로 촘촘하게 늘어선 칸마다 연속형 값이 있을 때 씁니다. `palette()`는 그래프 전체에 하나만 정할 수 있으므로, 색 램프 여섯 개를 보려면 그래프도 여섯 개가 있어야 합니다. `|`와 `/`로 여섯 그래프를 한 그림에 모았습니다.
+이름 일곱 개만 보아서는 색 램프가 어떻게 생겼는지 알 수 없습니다. 기본값인 `blue`를 뺀 여섯 개로 Maunga Whau를 그려 보았습니다. Maunga Whau는 오클랜드에 있는 화산입니다. 화산을 칸(cell)으로 나누고, 칸마다 평균 고도(elevation)에 따라 색을 칠했습니다. 색 램프는 이처럼 가로세로로 촘촘하게 늘어선 칸마다 연속형 값이 있을 때 씁니다. `palette()`는 그래프마다 하나만 정할 수 있으므로, 색 램프 여섯 개를 보려면 그래프도 여섯 개가 있어야 합니다. `|`와 `/`로 여섯 그래프를 한 그림에 모았습니다.
 
 ```{r}
 #| echo: false
@@ -652,6 +652,15 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 ```
 
 거부 메시지에는 여러분이 적으려 했을 범주의 이름이 나옵니다.
+
+이름을 붙인 색은 모두 `palette()` 하나에 적습니다. 다른 범주에 이름을 붙이더라도, 두 번째 `palette()`는 거부됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
+  palette(c(Africa = "seagreen", Americas = "goldenrod", Asia = "tomato")) +
+  palette(c(Europe = "steelblue", Oceania = "orchid"))
+```
 
 ### 순서가 있는 범주에 색 정하기 {#ordered-categories}
 
