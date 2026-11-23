@@ -364,6 +364,21 @@ into panel columns by continent, wrapped at 3."*
 Each panel now has its own numbers on both axes: Asia's gdp axis reaches past
 100K, and Oceania's starts near 10K.
 
+An empty panel keeps its place when an axis is freed, and its freed axis has no
+numbers, because it has no rows to fit them to. Here is the crossing from
+[Crossing into a grid](#crossing-into-a-grid), with `life` freed:
+
+```{r}
+data(gm_sizes) + point + x(gdp) + y(life, free = TRUE) |
+  facet(continent) / facet(country_size)
+```
+
+*"Given the gm sizes table: points, x is gdp, y is life, freed, split into panel
+columns by continent and panel rows by country size."*
+
+Oceania's `large` panel is empty, and its y axis is blank. The other panels'
+y axes each fit their own countries, and the gdp axis is still shared.
+
 There is a third position, `z`, and it takes `free` the same way, with no new
 word in the grammar. A cube is drawn in a panel like any other plot
 ([Space](space.qmd)). The plot below uses the `gapminder_2007` table, shown in
@@ -511,9 +526,11 @@ values, one per country, a panel of its own. A column stored as text has to stay
 a CSV reader turns `"1957"` into the number 1957, and a facet on it is then
 refused. `gog_table()` keeps the book's own label columns as text, `gm_eras`'s
 `era` among them ([Labels that look like
-numbers](book-data.qmd#labels-that-look-like-numbers)). `shape` and `group` also need a
-categorical column, because each of them names groups rather than measuring
-them.
+numbers](book-data.qmd#labels-that-look-like-numbers)). `shape` and `group` also need a categorical column, because each of them names
+groups rather than measuring them. `play()` takes a column of numbers as well,
+because its frames are steps in a sequence, and numbers give the steps their
+order. [The column's order](play.qmd#the-columns-order) compares what
+`facet()` and `play()` each take.
 
 ## In short {#in-short}
 

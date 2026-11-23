@@ -72,7 +72,16 @@ There, the faceted version above is what a reader sees instead of the motion.
 
 `play` and `facet` split the rows the same way, so you might expect the same
 columns to suit both. The same columns do not suit both. The test for playing a
-column is not its type. It is whether the column has an order.
+column is not its type. It is whether the column has an order. Here is what each
+one takes:
+
+| The column holds | `facet()` | `play()` |
+|---|---|---|
+| numbers or dates | refused: a facet names its panels | frames in numeric order, each shown for a time in proportion to the gap to the next value ([How fast](#how-fast)) |
+| categories with declared levels | panels in that order | frames in that order, each shown for the same time |
+| categories without declared levels | panels in the order the values first appear | frames in the order the values first appear |
+
+The last row looks the same for both, and it is where the two differ most.
 
 A facet lays its panels out across the page, and you can read a page in any
 order you like. Your eye goes to any panel you choose, then comes back. A
