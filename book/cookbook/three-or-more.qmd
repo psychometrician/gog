@@ -438,10 +438,8 @@ coordinates](#what-if-four-or-more-measurements-matter-equally).
 `storm_seasons` holds the counts for the 2,174 storms of hurricane strength from
 1980 to 2025. Each storm is counted once: in the month and hemisphere where its
 track begins, and in the category of its strongest wind. `category` holds the
-digits 1 to 5 as names, so `gog_table()` needs its `text` argument for this
-table ([Labels that look like
-numbers](../book-data.qmd#labels-that-look-like-numbers) shows it in all four
-languages):
+digits 1 to 5 as names, and `gog_table()` keeps them as text ([Labels that look
+like numbers](../book-data.qmd#labels-that-look-like-numbers)):
 
 ```{r}
 #| echo: false

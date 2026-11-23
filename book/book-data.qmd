@@ -71,11 +71,11 @@ A CSV file stores every value as text, so `gog_table()` converts each column
 when it reads the file. A column becomes numbers when every value in it is a
 number. An empty cell or `NA` counts as a missing value, not as text, so a
 column of numbers with gaps still becomes numbers. Every other column stays text. This rule gives
-the right type for most columns. It gives the wrong type for a label written as
-a number, and for a date, which stays text. The `text` argument keeps a column as
-text. Ten columns in these tables need it, and [Labels that
-look like numbers](#labels-that-look-like-numbers), below, explains which and
-why. `gog_table()` decides types this way so that the book's examples run with
+the right type for most columns. It would give the wrong type to a label written
+as a number, so the book lists those columns beside its tables, and
+`gog_table()` keeps them as text. Ten columns in these tables are such labels,
+and [Labels that look like numbers](#labels-that-look-like-numbers), below,
+names them. A date still stays text ([A date](#a-date) says what to do). `gog_table()` decides types this way so that the book's examples run with
 nothing else installed. If you already use readr, pandas or another reader, set each
 column's type there, where you can see and control it.
 
@@ -112,16 +112,25 @@ name, and its message suggests the nearest published name, or points to the list
 ## Three things a CSV cannot record {#three-things-a-csv-cannot-record}
 
 A CSV records the values in a column, and never says what kind of column it is.
-Three kinds of information are therefore lost when the file is written. You
-restore them when you read the file. Each one changes the plot: the order of
-the categories, whether an axis has one slot per value, and whether an axis is
-a calendar. This chapter explains each one.
+Three kinds of information are therefore lost when the file is written: the
+order of a categorical column, whether a column of labels written as numbers
+is text, and whether a column holds dates. Each one changes the plot: the order
+of the categories, whether an axis has one slot per value, and whether an axis
+is a calendar.
 
-Restoring them is data preparation, and the tools you already use for your
-data do it best: readr and `factor()` in R, pandas in Python, CSV.jl and
-CategoricalArrays in Julia. This chapter shows how the book's own tables get
-them only because `gog_table()` exists to read those tables quickly. For your
-own data, do this work with those tools, before the table reaches `data()`.
+For the book's own tables, `gog_table()` restores all three. The book lists, beside
+its tables, what it declares about each one's columns, taken from the code that
+reads them for this book. So `gog_table(name)` returns the table the book's plots
+draw, and the name is all you write.
+
+`gog_table()` reads only the book's tables. A CSV file of your own, or one someone
+sends you, is read with your language's usual reader: `read.csv()` or readr in R,
+pandas in Python, CSV.jl with DataFrames in Julia, and a CSV library such as
+d3-dsv in JavaScript, which has no reader of its own. Such a reader cannot know
+the three things either, so you restore them yourself, before the table reaches
+`data()`. The three sections below show how, with the book's own `winds.csv` and `sessions.csv` as
+examples of such files. Each reading draws the same plot in all
+four languages.
 
 ### A declared order {#a-declared-order}
 
@@ -138,9 +147,9 @@ peek(winds)
 The `direction` column of `winds` holds the eight compass points. Their
 order is N, NE, E, SE, S, SW, W, NW, clockwise from north. The
 [Data](data.qmd#declaring-the-order-of-categories) chapter shows how a declared
-order sets the axis, the color assignment and the legend. A CSV cannot record
-that declaration. `gog_table("winds")` therefore reads `direction` as plain
-text, so you declare the order yourself after reading the file.
+order sets the axis, the color assignment and the legend. A CSV cannot record that declaration. `gog_table("winds")` gives `direction` this
+order, because the book lists it. A file you read yourself does not, so you
+declare the order after reading it.
 
 Until you declare an order, gog places the categories in the order they first
 appear in the rows. The winds file lists its rows in compass order, so a plot
@@ -148,13 +157,14 @@ of `direction` made without the declaration reads correctly. Sort the rows by
 `speed`, and the axis shows S, N, NE, NW, SE, E, SW, W. The plot still draws,
 and nothing on it shows that the compass is in the wrong order.
 
-The example below reads the table, sorts it by `speed` so that the rows are no
-longer in compass order, and then declares the compass order:
+The example below reads the file with each language's reader, sorts it by `speed`
+so that the rows are no longer in compass order, and then declares the compass
+order:
 
 ```{r}
 #| echo: false
 spellings(
-  r = r"(winds <- gog_table("winds")
+  r = r"(winds <- read.csv("winds.csv")
 # `base::order`, because gog's `order()` masks it
 winds <- winds[base::order(winds$speed), ]
 compass <- c("N", "NE", "E", "SE", "S", "SW", "W", "NW")
@@ -163,29 +173,28 @@ winds$direction <- factor(winds$direction, levels = compass)
 data(winds) + bar * count + x(direction))",
   python = r"(import pandas as pd
 
-winds = gog_table("winds")
-by_speed = sorted(enumerate(winds["speed"]), key=lambda pair: pair[1])
-winds = {name: [column[i] for i, _ in by_speed]
-         for name, column in winds.items()}
+winds = pd.read_csv("winds.csv").sort_values("speed")
 compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 winds["direction"] = pd.Categorical(winds["direction"], categories=compass)
 
 data(winds) + bar * count + x(col.direction))",
-  julia = r"(using CategoricalArrays
+  julia = r"(using CSV, DataFrames, CategoricalArrays
 
-winds = gog_table("winds")
-by_speed = sortperm(winds["speed"])
-winds = Dict{String,Any}(name => column[by_speed] for (name, column) in winds)
+winds = sort(CSV.read("winds.csv", DataFrame), :speed)
 compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-winds["direction"] = CategoricalArray(winds["direction"]; levels = compass)
+winds.direction = categorical(winds.direction; levels = compass)
 
 data(winds) + bar * count + x(:direction))",
-  js = r"(const winds = await gog_table("winds");
-const by_speed = winds.speed.map((_, i) => i)
-  .sort((a, b) => winds.speed[a] - winds.speed[b]);
-for (const name in winds) winds[name] = by_speed.map((i) => winds[name][i]);
+  js = r"(import fs from "node:fs";
+import { csvParse } from "d3-dsv";
+
+const rows = csvParse(fs.readFileSync("winds.csv", "utf8"))
+  .sort((a, b) => Number(a.speed) - Number(b.speed));
 const compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-winds.direction = ordered(winds.direction, compass);
+const winds = {
+  direction: ordered(rows.map((r) => r.direction), compass),
+  speed: rows.map((r) => Number(r.speed)),
+};
 
 plot(data(winds), layer(bar, count), x(col.direction));)"
 )
@@ -225,9 +234,9 @@ The example sorts the rows only to take them out of compass order, so that you
 can see the declaration still works. The sort does not change the plot, so in
 your own code you need only the declaration.
 
-`direction` is one of many columns whose order the book declares. The list
-below names every such column in the shared tables, with a short description of
-each table. The last column says whether the file already lists the values in
+`direction` is one of many columns whose order the book declares, and
+`gog_table()` applies every one of them. The list below names every such column in
+the shared tables, with a short description of each table. The last column says whether the file already lists the values in
 the declared order.
 
 | Table | What it holds | Column | Declared order | In order in the file? |
@@ -274,13 +283,13 @@ list, alphabetical order is also wrong: `10th` comes before `1st`, `10` comes be
 
 ### Labels that look like numbers {#labels-that-look-like-numbers}
 
-The second thing a CSV cannot record is which columns are text. Ten columns
-in these tables hold labels written as numbers, and `gog_table()` reads each of
-them as numbers unless you name it in the `text` argument. Eight of their
-tables are in the list above. The other two are new: `eras` holds the outline
-of every country, with its life expectancy in 1957 and 2007. `ohio_turnout`
-holds the share of each Ohio county's citizens who voted in three elections.
-The list below names the ten columns.
+The second thing a CSV cannot record is which columns are text. Ten columns in
+these tables hold labels written as numbers. A CSV reader reads them as numbers,
+so the book lists them beside its tables, and `gog_table()` keeps each one as
+text. Eight of their tables are in the list above. The other two are new: `eras`
+holds the outline of every country, with its life expectancy in 1957 and 2007.
+`ohio_turnout` holds the share of each Ohio county's citizens who voted in three
+elections. The list below names the ten columns.
 
 | Table | Column | Example values | What the values name |
 |---|---|---|---|
@@ -297,110 +306,87 @@ The list below names the ten columns.
 
 Each of these values is a name, not a quantity. The `0` in `census` names the
 youngest age band; it does not measure anything. `sessions` shows a second
-problem: a number cannot keep a leading zero, so `gog_table()` reads `01` as
-`1`. These two problems are the reason `gog_table()` takes a `text` argument:
+problem: a number cannot keep a leading zero, so a reader that reads the column
+as numbers turns `01` into `1`. These two problems are why `gog_table()` keeps
+these columns as text: `gog_table("sessions")` returns `01`, `02` and so on, as
+the file writes them.
 
-```{r}
-#| echo: false
-spellings(
-  r = r"(census <- gog_table("census", text = "age")
-sessions <- gog_table("sessions", text = "session")
-candles <- gog_table("candles", text = "session")
-gm_eras <- gog_table("gm_eras", text = "era")
-gm_twelve_ends <- gog_table("gm_twelve_ends", text = "year")
-ohio_turnout <- gog_table("ohio_turnout", text = "election")
-eras <- gog_table("eras", text = "era")
-gm_four <- gog_table("gm_four", text = "period")
-thermal_moments <- gog_table("thermal_moments", text = "moment")
-storm_seasons <- gog_table("storm_seasons", text = "category"))",
-  python = r"(census = gog_table("census", text=("age",))
-sessions = gog_table("sessions", text=("session",))
-candles = gog_table("candles", text=("session",))
-gm_eras = gog_table("gm_eras", text=("era",))
-gm_twelve_ends = gog_table("gm_twelve_ends", text=("year",))
-ohio_turnout = gog_table("ohio_turnout", text=("election",))
-eras = gog_table("eras", text=("era",))
-gm_four = gog_table("gm_four", text=("period",))
-thermal_moments = gog_table("thermal_moments", text=("moment",))
-storm_seasons = gog_table("storm_seasons", text=("category",)))",
-  julia = r"(census = gog_table("census", text = ["age"])
-sessions = gog_table("sessions", text = ["session"])
-candles = gog_table("candles", text = ["session"])
-gm_eras = gog_table("gm_eras", text = ["era"])
-gm_twelve_ends = gog_table("gm_twelve_ends", text = ["year"])
-ohio_turnout = gog_table("ohio_turnout", text = ["election"])
-eras = gog_table("eras", text = ["era"])
-gm_four = gog_table("gm_four", text = ["period"])
-thermal_moments = gog_table("thermal_moments", text = ["moment"])
-storm_seasons = gog_table("storm_seasons", text = ["category"]))",
-  js = r"(const census = await gog_table("census", ["age"]);
-const sessions = await gog_table("sessions", ["session"]);
-const candles = await gog_table("candles", ["session"]);
-const gm_eras = await gog_table("gm_eras", ["era"]);
-const gm_twelve_ends = await gog_table("gm_twelve_ends", ["year"]);
-const ohio_turnout = await gog_table("ohio_turnout", ["election"]);
-const eras = await gog_table("eras", ["era"]);
-const gm_four = await gog_table("gm_four", ["period"]);
-const thermal_moments = await gog_table("thermal_moments", ["moment"]);
-const storm_seasons = await gog_table("storm_seasons", ["category"]);)"
-)
-```
-
-Without the `text` argument, `age` becomes numbers. A `point` or a `line` then
-places the bands along a continuous axis from 0 to 85, with ticks at 0, 20, 40,
-60 and 80. No band gets its own slot. The plot still looks reasonable, so
-nothing tells you the axis is wrong. With `age` read as numbers, the engine
-also refuses the population pyramid's sentence in
-[Many groups](cookbook/groups.qmd#where-does-a-population-pyramid-come-from),
-because it sorts the bands with `order()`, and `order()` needs a
-categorical axis. When `age` is read as text, it still needs its declared
-order. Without the declaration, `order()` sorts the bands alphabetically, one
+Read as numbers, as a CSV reader of your own reads it, `age` becomes numbers. A
+`point` or a `line` then places the bands along a continuous axis from 0 to 85,
+with ticks at 0, 20, 40, 60 and 80. No band gets its own slot. The plot still
+looks reasonable, so nothing tells you the axis is wrong. With `age` read as
+numbers, the engine also refuses the population pyramid's sentence in [Many
+groups](cookbook/groups.qmd#where-does-a-population-pyramid-come-from), because
+it sorts the bands with `order()`, and `order()` needs a categorical axis. When
+`age` is read as text, it still needs its declared order. Without the declaration, `order()` sorts the bands alphabetically, one
 character at a time. The band 5 is then drawn between 45 and 50.
 
-Each call above names one column, and a `text` argument can name more than
-one. `gm_eras` holds the same values in two columns: `year` as a number, `era`
-as a label. The calls above name only `era`, so `year` stays a number. To
-read the year as a label too, name both columns in one `text` argument:
+In a file of your own, keep such a column as text when you read it. In
+JavaScript, d3-dsv's `csvParse()` leaves every value as text, so a label stays as
+written, and you turn each column of numbers into numbers instead:
 
 ```{r}
 #| echo: false
 spellings(
-  r = r"(gm_eras <- gog_table("gm_eras", text = c("year", "era")))",
-  python = r"(gm_eras = gog_table("gm_eras", text=("year", "era")))",
-  julia = r"(gm_eras = gog_table("gm_eras", text = ["year", "era"]))",
-  js = r"(const gm_eras = await gog_table("gm_eras", ["year", "era"]);)"
+  r = r"(sessions <- read.csv("sessions.csv", colClasses = c(session = "character")))",
+  python = r"(sessions = pd.read_csv("sessions.csv", dtype={"session": str}))",
+  julia = r"(sessions = CSV.read("sessions.csv", DataFrame; types = Dict(:session => String)))",
+  js = r"(const rows = csvParse(fs.readFileSync("sessions.csv", "utf8"));
+const session = rows.map((r) => r.session);
+const close = rows.map((r) => Number(r.close));)"
 )
 ```
 
-Each language writes more than one name in its own way. R puts them inside
-`c()`, Python inside parentheses, and Julia and JavaScript inside square
-brackets. In Python, one name can also be written alone, as in `text="age"`.
-Inside parentheses it needs a trailing comma, as in `("age",)`, and two names do
-not. In Julia and JavaScript, the second name is
-added inside the brackets, after a comma.
+The `text` argument keeps more columns as text. `gm_eras` holds the same values in
+two columns: `year` as a number, `era` as a label. `gog_table()` keeps `era` as
+text and reads `year` as a number. To read the year as a label too, name it in
+`text`:
 
-Only `census`, `sessions`, `candles`, `gm_eras`, `gm_twelve_ends`, `ohio_turnout`,
-`eras`, `gm_four`, `thermal_moments` and `storm_seasons` need a `text` argument; no other shared table
-does.
+```{r}
+#| echo: false
+spellings(
+  r = r"(gm_eras <- gog_table("gm_eras", text = "year"))",
+  python = r"(gm_eras = gog_table("gm_eras", text="year"))",
+  julia = r"(gm_eras = gog_table("gm_eras", text = "year"))",
+  js = r"(const gm_eras = await gog_table("gm_eras", ["year"]);)"
+)
+```
+
+To name more than one column, each language writes the names in its own way: R
+puts them inside `c()`, Python inside parentheses, and Julia and JavaScript
+inside square brackets, with a comma between the names.
 
 ### A date {#a-date}
 
 The third thing a CSV cannot record is which columns are dates. Six tables
 have a column of dates: `day` in four of them (`six_weeks`, `revenue`,
 `sessions` and `candles`), `at` in `monitoring`, and `week` in `quakes_2011`.
-`gog_table()` returns each of these columns as text, so the axis gets one slot
-per date instead of a calendar axis. After reading, convert the column to your
-language's date or timestamp type. In R, that is `as.Date()` for `six_weeks`,
-`revenue`, `sessions`, `candles` and `quakes_2011`. `monitoring` also records
-the hour, so it takes `as.POSIXct()`.
-In JavaScript, write a time after each date, so that it is midnight in local
-time: `six_weeks.day.map((d) => new Date(d + "T00:00"))`. For `monitoring`,
-which has a time already, replace the space with a `T`:
-`new Date(t.replace(" ", "T"))`. The
+`gog_table()` returns each of them as dates, and `monitoring`'s `at` with its
+hour, so the axis is a calendar.
+
+A file you read yourself gives text or dates, depending on the reader. R's
+`read.csv()` and d3-dsv give text, pandas gives text unless the column is named
+in `parse_dates`, and CSV.jl reads a date written as `2026-03-02` as a date by
+itself. Text is turned into your language's date type like this:
+
+```{r}
+#| echo: false
+spellings(
+  r = r"(sessions$day <- as.Date(sessions$day))",
+  python = r"(sessions = pd.read_csv("sessions.csv", dtype={"session": str},
+                       parse_dates=["day"]))",
+  julia = r"(sessions = CSV.read("sessions.csv", DataFrame;
+                    types = Dict(:session => String)))",
+  js = r"(const day = rows.map((r) => new Date(`${r.day}T00:00`));)"
+)
+```
+
+A time of day needs its own type: `as.POSIXct()` in R, and in JavaScript the
+space replaced with a `T`, as in `new Date(t.replace(" ", "T"))`. In JavaScript, a
+date alone gets `T00:00` so that it is midnight in local time; the
 [JavaScript](bindings/javascript.qmd#the-table-and-its-name) chapter explains
-why.
-[Scales](scales.qmd#time-a-date-column-gets-a-calendar-axis) shows the calendar
-axis you get.
+why. [Scales](scales.qmd#time-a-date-column-gets-a-calendar-axis) shows the
+calendar axis you get.
 
 ## The tables {#the-tables}
 
