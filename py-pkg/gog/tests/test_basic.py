@@ -3497,6 +3497,62 @@ render_svg(data(_view) + point + x(col.a) + y(col.b) + z(col.c) + space() + spac
 ok("a second coordinate space is refused, and a restated one re-angles")
 
 
+# --- a channel bound twice in one scope ---------------------------------------
+# A second binding of the same channel replaced the first, in silence:
+# `point + x(col.a) + x(col.b)` drew `point + x(col.b)`. A second binding in one
+# scope is refused now, and so is a setting written twice for one mark; a layer's
+# own column beside the plot's, and two `style()` calls that set different things,
+# still draw. The same block runs in all four bindings.
+_twice = {"a": [1.0, 2.0, 3.0], "b": [2.0, 3.0, 1.0], "g": ["p", "q", "r"], "h": ["s", "t", "u"]}
+assert "`point` already maps `a` to `x`, and a second `x()` would replace it with `b`" in _refusal(
+    lambda: data(_twice) + point + x(col.a) + x(col.b) + y(col.b))
+assert "this plot already maps `a` to `x` before its marks" in _refusal(
+    lambda: data(_twice) + x(col.a) + x(col.b) + y(col.b) + point)
+assert "show the other column with another channel" in _refusal(
+    lambda: data(_twice) + point + x(col.a) + y(col.b) + color(col.g) + color(col.h))
+assert "`point` already sets `size` in `style()`" in _refusal(
+    lambda: data(_twice) + point + x(col.a) + y(col.b) + style(size=3) + style(size=5))
+render_svg(data(_twice) + x(col.a) + y(col.b) + point + line + x(col.b))
+render_svg(data(_twice) + point + x(col.a) + y(col.b) + style(size=3) + style(color="gray"))
+ok("a channel bound twice in one scope, and a setting written twice, are refused")
+
+# A plot has one title, one subtitle, one caption and one label for each axis, and
+# a second one replaced the first in silence. Each is refused when written twice;
+# one of each still draws. The same block runs in all four bindings.
+_plain = data({"a": [1.0, 2.0, 3.0], "b": [2.0, 3.0, 1.0]}) + point + x(col.a) + y(col.b)
+assert "this plot already has the title `A`, and a second `title()` would replace it with `B`" in _refusal(
+    lambda: _plain + title("A") + title("B"))
+assert "already has the subtitle `A`" in _refusal(lambda: _plain + subtitle("A") + subtitle("B"))
+assert "already has the caption `A`" in _refusal(lambda: _plain + caption("A") + caption("B"))
+assert "already has the x axis label `A`" in _refusal(lambda: _plain + x_label("A") + x_label("B"))
+assert "already has the y axis label `A`" in _refusal(lambda: _plain + y_label("A") + y_label("B"))
+render_svg(_plain + title("A") + subtitle("S") + caption("C") + x_label("X") + y_label("Y"))
+ok("a title, a subtitle, a caption or an axis label written twice is refused")
+
+# A plot has one palette and one order, and a second of either replaced the first
+# in silence; on a tile plot `order(col.col) + order(col.row)` sorted only the rows.
+# Two `theme()` calls still combine, but a setting written in both, or a second
+# preset, is refused, on an arrangement too. The same block runs in all four
+# bindings.
+_grid = (data({"row": ["r1", "r1", "r2", "r2"], "col": ["cb", "ca", "cb", "ca"], "v": [1.0, 2.0, 3.0, 4.0]})
+         + zone + x(col.col) + y(col.row) + color(col.v))
+assert "this plot already has a palette, and a second `palette()` would replace it" in _refusal(
+    lambda: _grid + palette("viridis") + palette("magma"))
+assert "this plot is already ordered by `col`, and a second `order()` would replace it with `row`" in _refusal(
+    lambda: _grid + order(col.col) + order(col.row))
+assert "sort the other axis by declaring the order of its column in the table" in _refusal(
+    lambda: _grid + order(col.col) + order(col.row))
+assert "this plot already sets `height` in `theme()`" in _refusal(
+    lambda: _grid + theme(height=300) + theme(height=200))
+assert "this plot already has the theme `minimal`, and a second preset would replace it with `bw`" in _refusal(
+    lambda: _grid + theme("minimal") + theme("bw"))
+assert "this arrangement already sets `gap` in `theme()`" in _refusal(
+    lambda: (_grid | _grid) + theme(gap=8) + theme(gap=16))
+render_svg(_grid + theme("minimal") + theme(height=300))
+render_svg((_grid | _grid) + theme(gap=8) + theme(height=300))
+ok("a second palette, a second order, and a theme setting written twice are refused")
+
+
 # --- a page reads one column two ways as two axes ---------------------------
 # A page shares an axis between plots that name the same column and read it the
 # same way. Two plots reading `gdp` through different scales each keep their own
@@ -4486,11 +4542,12 @@ ok("save_png writes one picture at twice the canvas, and refuses a played plot")
 # --- subtitle() and caption(): a second line under the title, a line at the foot -------
 # The subtitle is the middle size and never bold, so the title stays the first bold
 # line; the caption is the smallest size at the canvas's foot. Each is one string,
-# the last one written wins, it rides with a facet, and on an arrangement it is
-# refused toward the plot it describes. The same block runs in all four bindings.
+# written once (a second is refused, tested above), it rides with a facet, and on an
+# arrangement it is refused toward the plot it describes. The same block runs in all
+# four bindings.
 _st = {"a": [1.0, 2.0, 3.0], "b": [4.0, 6.0, 5.0]}
 _sp = (data(_st) + point + x(col.a) + y(col.b) + title("Title")
-       + subtitle("First") + subtitle("Sub line") + caption("Source: here"))
+       + subtitle("Sub line") + caption("Source: here"))
 _ssvg = render_svg(_sp)
 
 
@@ -4498,7 +4555,6 @@ def _line_of(svg, text):
     return [line for line in svg.split("\n") if f">{text}</text>" in line]
 
 
-assert not _line_of(_ssvg, "First"), "the last subtitle written should win"
 _sub = _line_of(_ssvg, "Sub line")
 assert len(_sub) == 1 and 'font-size="13"' in _sub[0] and "font-weight" not in _sub[0], _sub
 _cap = _line_of(_ssvg, "Source: here")

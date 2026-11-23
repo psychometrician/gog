@@ -6039,6 +6039,71 @@ local({
   cat("PASS: a second coordinate space is refused, and a restated one re-angles\n")
 })
 
+# A scope holds one column for each channel, and a second binding of the same
+# channel replaced the first, in silence: `point + x(a) + x(b)` drew
+# `point + x(b)`. A second binding in one scope is refused now, and so is a setting
+# written twice for one mark; a layer's own column beside the plot's, and two
+# `style()` calls that set different things, still draw. The same block runs in all
+# four bindings.
+local({
+  twice <- data.frame(a = c(1, 2, 3), b = c(2, 3, 1), g = c("p", "q", "r"), h = c("s", "t", "u"))
+  refuses("a second x() on one layer", data(twice) + point + x(a) + x(b) + y(b),
+          "`point` already maps `a` to `x`, and a second `x()` would replace it with `b`")
+  refuses("a second x() before the marks", data(twice) + x(a) + x(b) + y(b) + point,
+          "this plot already maps `a` to `x` before its marks")
+  refuses("a second color() on one layer",
+          data(twice) + point + x(a) + y(b) + color(g) + color(h),
+          "show the other column with another channel")
+  refuses("a setting written twice",
+          data(twice) + point + x(a) + y(b) + style(size = 3) + style(size = 5),
+          "`point` already sets `size` in `style()`")
+  render_svg(data(twice) + x(a) + y(b) + point + line + x(b))
+  render_svg(data(twice) + point + x(a) + y(b) + style(size = 3) + style(color = "gray"))
+  cat("PASS: a channel bound twice in one scope, and a setting written twice, are refused\n")
+})
+
+# A plot has one title, one subtitle, one caption and one label for each axis, and
+# a second one replaced the first in silence. Each is refused when written twice;
+# one of each still draws. The same block runs in all four bindings.
+local({
+  words <- data.frame(a = c(1, 2, 3), b = c(2, 3, 1))
+  plain <- data(words) + point + x(a) + y(b)
+  refuses("a second title", plain + title("A") + title("B"),
+          "this plot already has the title `A`, and a second `title()` would replace it with `B`")
+  refuses("a second subtitle", plain + subtitle("A") + subtitle("B"), "already has the subtitle `A`")
+  refuses("a second caption", plain + caption("A") + caption("B"), "already has the caption `A`")
+  refuses("a second x label", plain + x_label("A") + x_label("B"), "already has the x axis label `A`")
+  refuses("a second y label", plain + y_label("A") + y_label("B"), "already has the y axis label `A`")
+  render_svg(plain + title("A") + subtitle("S") + caption("C") + x_label("X") + y_label("Y"))
+  cat("PASS: a title, a subtitle, a caption or an axis label written twice is refused\n")
+})
+
+# A plot has one palette and one order, and a second of either replaced the first
+# in silence; on a tile plot `order(col) + order(row)` sorted only the rows. Two
+# `theme()` calls still combine, but a setting written in both, or a second
+# preset, is refused, on an arrangement too. The same block runs in all four
+# bindings.
+local({
+  tiles <- data.frame(row = c("r1", "r1", "r2", "r2"), col = c("cb", "ca", "cb", "ca"),
+                      v = c(1, 2, 3, 4))
+  grid <- data(tiles) + zone + x(col) + y(row) + color(v)
+  refuses("a second palette", grid + palette("viridis") + palette("magma"),
+          "this plot already has a palette, and a second `palette()` would replace it")
+  refuses("a second order", grid + order(col) + order(row),
+          "this plot is already ordered by `col`, and a second `order()` would replace it with `row`")
+  refuses("a second order says how to sort the other axis", grid + order(col) + order(row),
+          "sort the other axis by declaring the order of its column in the table")
+  refuses("a theme setting twice", grid + theme(height = 300) + theme(height = 200),
+          "this plot already sets `height` in `theme()`")
+  refuses("a second preset", grid + theme("minimal") + theme("bw"),
+          "this plot already has the theme `minimal`, and a second preset would replace it with `bw`")
+  refuses("an arrangement setting twice", (grid | grid) + theme(gap = 8) + theme(gap = 16),
+          "this arrangement already sets `gap` in `theme()`")
+  render_svg(grid + theme("minimal") + theme(height = 300))
+  render_svg((grid | grid) + theme(gap = 8) + theme(height = 300))
+  cat("PASS: a second palette, a second order, and a theme setting written twice are refused\n")
+})
+
 # A page shares an axis between plots that name the same column and read it the
 # same way. Two plots reading `gdp` through different scales were once merged into
 # one broken axis, every point at the panel's edge, and then refused; each now
@@ -7193,19 +7258,18 @@ local({
 # ---------------------------------------------------------------------------
 # The subtitle is the middle size and never bold, so the title stays the first
 # bold line; the caption is the smallest size at the canvas's foot. Each is one
-# string, the last one written wins, it rides with a facet, and on an
-# arrangement it is refused toward the plot it describes. The same block runs in
-# all four bindings.
+# string written once (a second is refused, tested above), it rides with a
+# facet, and on an arrangement it is refused toward the plot it describes. The
+# same block runs in all four bindings.
 local({
   t <- data.frame(a = c(1, 2, 3), b = c(4, 6, 5))
   p <- data(t) + point + x(a) + y(b) + title("Title") +
-    subtitle("First") + subtitle("Sub line") + caption("Source: here")
+    subtitle("Sub line") + caption("Source: here")
   svg <- render_svg(p)
   line_of <- function(text) {
     lines <- strsplit(svg, "\n", fixed = TRUE)[[1]]
     lines[grepl(paste0(">", text, "</text>"), lines, fixed = TRUE)]
   }
-  if (length(line_of("First")) != 0L) stop("FAIL: the last subtitle written should win")
   sub <- line_of("Sub line")
   if (length(sub) != 1L || !grepl('font-size="13"', sub, fixed = TRUE) ||
       grepl("font-weight", sub, fixed = TRUE))

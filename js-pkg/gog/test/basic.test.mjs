@@ -3637,6 +3637,64 @@ test("a second coordinate space is refused, and a restated one re-angles", () =>
   assert.ok(render_svg(plot(data(view), point, x(col.a), y(col.b), z(col.c), space(), space({ turn: 60 }))).includes("<svg"));
 });
 
+// A second binding of the same channel replaced the first, in silence:
+// `point, x(col.a), x(col.b)` drew only `b`. A second binding in one scope is
+// refused now, and so is a setting written twice for one mark; a layer's own
+// column beside the plot's, and two `style()` calls that set different things,
+// still draw. The same block runs in all four bindings.
+test("a channel bound twice in one scope, and a setting written twice, are refused", () => {
+  const twice = { a: [1, 2, 3], b: [2, 3, 1], g: ["p", "q", "r"], h: ["s", "t", "u"] };
+  assert.match(refusalOf(() => plot(data(twice), point, x(col.a), x(col.b), y(col.b))),
+    /`point` already maps `a` to `x`, and a second `x\(\)` would replace it with `b`/);
+  assert.match(refusalOf(() => plot(data(twice), x(col.a), x(col.b), y(col.b), point)),
+    /this plot already maps `a` to `x` before its marks/);
+  assert.match(refusalOf(() => plot(data(twice), point, x(col.a), y(col.b), color(col.g), color(col.h))),
+    /show the other column with another channel/);
+  assert.match(refusalOf(() => plot(data(twice), point, x(col.a), y(col.b), style({ size: 3 }), style({ size: 5 }))),
+    /`point` already sets `size` in `style\(\)`/);
+  assert.ok(render_svg(plot(data(twice), x(col.a), y(col.b), point, line, x(col.b))).includes("<svg"));
+  assert.ok(render_svg(plot(data(twice), point, x(col.a), y(col.b), style({ size: 3 }), style({ color: "gray" }))).includes("<svg"));
+});
+
+// A plot has one title, one subtitle, one caption and one label for each axis, and
+// a second one replaced the first in silence. Each is refused when written twice;
+// one of each still draws. The same block runs in all four bindings.
+test("a title, a subtitle, a caption or an axis label written twice is refused", () => {
+  const words = { a: [1, 2, 3], b: [2, 3, 1] };
+  const plain = (...rest) => plot(data(words), point, x(col.a), y(col.b), ...rest);
+  assert.match(refusalOf(() => plain(title("A"), title("B"))),
+    /this plot already has the title `A`, and a second `title\(\)` would replace it with `B`/);
+  assert.match(refusalOf(() => plain(subtitle("A"), subtitle("B"))), /already has the subtitle `A`/);
+  assert.match(refusalOf(() => plain(caption("A"), caption("B"))), /already has the caption `A`/);
+  assert.match(refusalOf(() => plain(x_label("A"), x_label("B"))), /already has the x axis label `A`/);
+  assert.match(refusalOf(() => plain(y_label("A"), y_label("B"))), /already has the y axis label `A`/);
+  assert.ok(render_svg(plain(title("A"), subtitle("S"), caption("C"), x_label("X"), y_label("Y"))).includes("<svg"));
+});
+
+// A plot has one palette and one order, and a second of either replaced the first
+// in silence; on a tile plot `order(col.col), order(col.row)` sorted only the rows.
+// Two `theme()` calls still combine, but a setting written in both, or a second
+// preset, is refused, on an arrangement too. The same block runs in all four
+// bindings.
+test("a second palette, a second order, and a theme setting written twice are refused", () => {
+  const tiles = { row: ["r1", "r1", "r2", "r2"], col: ["cb", "ca", "cb", "ca"], v: [1, 2, 3, 4] };
+  const grid = (...rest) => plot(data(tiles), zone, x(col.col), y(col.row), color(col.v), ...rest);
+  assert.match(refusalOf(() => grid(palette("viridis"), palette("magma"))),
+    /this plot already has a palette, and a second `palette\(\)` would replace it/);
+  assert.match(refusalOf(() => grid(order(col.col), order(col.row))),
+    /this plot is already ordered by `col`, and a second `order\(\)` would replace it with `row`/);
+  assert.match(refusalOf(() => grid(order(col.col), order(col.row))),
+    /sort the other axis by declaring the order of its column in the table/);
+  assert.match(refusalOf(() => grid(theme({ height: 300 }), theme({ height: 200 }))),
+    /this plot already sets `height` in `theme\(\)`/);
+  assert.match(refusalOf(() => grid(theme("minimal"), theme("bw"))),
+    /this plot already has the theme `minimal`, and a second preset would replace it with `bw`/);
+  assert.match(refusalOf(() => beside(grid(), grid(), theme({ gap: 8 }), theme({ gap: 16 }))),
+    /this arrangement already sets `gap` in `theme\(\)`/);
+  assert.ok(render_svg(grid(theme("minimal"), theme({ height: 300 }))).includes("<svg"));
+  assert.ok(render_svg(beside(grid(), grid(), theme({ gap: 8 }), theme({ height: 300 }))).includes("<svg"));
+});
+
 // A page shares an axis between plots that name the same column and read it the
 // same way. Two plots reading `gdp` through different scales each keep their own
 // scale and name their own axis. The same block runs in all four bindings.
@@ -4544,15 +4602,15 @@ test("save_png writes one picture at twice the canvas, and refuses a played plot
 // subtitle() and caption(): a second line under the title, a line at the foot. The
 // subtitle is the middle size and never bold, so the title stays the first bold
 // line; the caption is the smallest size at the canvas's foot. Each is one string,
-// the last one written wins, it rides with a facet, and on an arrangement it is
-// refused toward the plot it describes. The same block runs in all four bindings.
+// written once (a second is refused, tested above), it rides with a facet, and on
+// an arrangement it is refused toward the plot it describes. The same block runs in
+// all four bindings.
 test("subtitle() is a quieter line under the title and caption() sits at the foot", () => {
   const t = { a: [1, 2, 3], b: [4, 6, 5] };
   const p = plot(data(t), point, x(col.a), y(col.b), title("Title"),
-    subtitle("First"), subtitle("Sub line"), caption("Source: here"));
+    subtitle("Sub line"), caption("Source: here"));
   const svg = render_svg(p);
   const lineOf = (text) => svg.split("\n").filter((l) => l.includes(`>${text}</text>`));
-  assert.equal(lineOf("First").length, 0, "the last subtitle written should win");
   const sub = lineOf("Sub line");
   assert.ok(sub.length === 1 && sub[0].includes('font-size="13"') && !sub[0].includes("font-weight"));
   const cap = lineOf("Source: here");

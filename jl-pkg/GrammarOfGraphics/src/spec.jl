@@ -710,6 +710,11 @@ function Base.:+(left::Plot, right::Atom)
         set_style!(plot, right.fields[:props])
 
     elseif kind === :palette
+        if get(plot.spec, "palette", nothing) !== nothing
+            throw(GogError("gog: this plot already has a palette, and a second `palette()` " *
+                           "would replace it. Keep one. To give several categories their own " *
+                           "colors, name them all in one `palette()`."))
+        end
         plot.spec["palette"] = right.fields[:value]
 
     elseif kind === :theme
@@ -718,23 +723,32 @@ function Base.:+(left::Plot, right::Atom)
         # are written, keeping "said nothing" apart from "asked for the default"
         # (spec §7).
         haskey(plot.spec, "theme") || (plot.spec["theme"] = Dict{String,Any}())
-        for key in (:preset, :grid, :ratio, :tick_angle, :font_size, :background, :strip, :strip_text, :frame, :axis_label,
-                    :legend, :width, :height, :gap)
+        keys = (:preset, :grid, :ratio, :tick_angle, :font_size, :background, :strip, :strip_text, :frame, :axis_label,
+                :legend, :width, :height, :gap)
+        theme_free(plot.spec["theme"], right.fields, keys, "plot")
+        for key in keys
             value = right.fields[key]
             value === nothing || (plot.spec["theme"][String(key)] = value)
         end
 
-    elseif kind === :title
-        plot.spec["title"] = right.fields[:value]
-    elseif kind === :subtitle
-        plot.spec["subtitle"] = right.fields[:value]
-    elseif kind === :caption
-        plot.spec["caption"] = right.fields[:value]
+    elseif kind in (:title, :subtitle, :caption)
+        text_free(kind, get(plot.spec, String(kind), nothing), right.fields[:value])
+        plot.spec[String(kind)] = right.fields[:value]
 
     elseif kind in (:x_label, :y_label, :z_label)
-        plot.spec[string(String(kind)[1], "_axis")]["label"] = right.fields[:value]
+        axis = plot.spec[string(String(kind)[1], "_axis")]
+        text_free(kind, axis["label"], right.fields[:value])
+        axis["label"] = right.fields[:value]
 
     elseif kind === :order
+        if get(plot.spec, "order", nothing) !== nothing
+            was = plot.spec["order"]["field"]
+            throw(GogError("gog: this plot is already ordered by `$was`, and a second " *
+                           "`order()` would replace it with `$(right.fields[:field])`. A plot " *
+                           "takes one `order()`: keep one. On a plot with categories on " *
+                           "both axes, sort the other axis by declaring the order of its " *
+                           "column in the table."))
+        end
         plot.spec["order"] = Dict{String,Any}("field" => right.fields[:field],
                                               "descending" => right.fields[:descending])
 
@@ -807,19 +821,90 @@ channel_def(a::Atom) = Dict{String,Any}(
 # a second `data()` say where its own rows go. One axis with two column names,
 # never two axes — the scale, the ticks and the space stay the plot's.
 function set_position!(p::Plot, channel::AbstractString, a::Atom)
+    definition = channel_def(a)
     if p.current_layer === nothing
-        p.spec[channel] = channel_def(a)
+        channel_free(p, channel, get(p.spec, channel, nothing), definition)
+        p.spec[channel] = definition
     else
-        p.current_layer["encodings"][channel] = channel_def(a)
+        channel_free(p, channel, get(p.current_layer["encodings"], channel, nothing), definition)
+        p.current_layer["encodings"][channel] = definition
     end
 end
 
 function set_channel!(p::Plot, channel::AbstractString, a::Atom)
+    definition = channel_def(a)
     if p.current_layer === nothing
-        p.spec["channels"][channel] = channel_def(a)
+        channel_free(p, channel, get(p.spec["channels"], channel, nothing), definition)
+        p.spec["channels"][channel] = definition
     else
-        p.current_layer["encodings"][channel] = channel_def(a)
+        channel_free(p, channel, get(p.current_layer["encodings"], channel, nothing), definition)
+        p.current_layer["encodings"][channel] = definition
     end
+end
+
+# A scope holds one column for each channel, so a second binding of the same
+# channel in the same scope would replace the first. It did, in silence:
+# `point + x(:population) + x(:gdp)` drew `point + x(:gdp)`, and the dropped
+# column was never checked. The wire carries one binding per channel, so the
+# engine cannot see this, and each binding refuses it (spec §12).
+function channel_free(p::Plot, channel::AbstractString, taken, definition)
+    taken === nothing && return nothing
+    mark = p.current_layer === nothing ? nothing : p.current_layer["mark"]
+    throw(GogError(channel_twice(channel, taken["field"], definition["field"], mark)))
+end
+
+# Two `theme()` calls combine, as two `style()` calls on one mark do, but a
+# setting written in both replaced the first value in silence.
+function theme_free(was::AbstractDict, fields, keys, whose::AbstractString)
+    for key in keys
+        now = get(fields, key, nothing)
+        before = get(was, String(key), nothing)
+        (now === nothing || before === nothing) && continue
+        key === :preset && throw(GogError("gog: this $whose already has the theme " *
+                                          "`$before`, and a second preset would replace it " *
+                                          "with `$now`. Keep one."))
+        throw(GogError("gog: this $whose already sets `$key` in `theme()`, and a second " *
+                       "`$key` would replace it. Keep one."))
+    end
+    nothing
+end
+
+# A plot has one title, one subtitle, one caption and one label for each axis,
+# and a second one replaced the first in silence, as a second channel did. One
+# saved plot is shown under several titles by saving it without one and giving
+# each where it is drawn.
+function text_free(kind::Symbol, was, now)
+    was === nothing && return nothing
+    what = Dict(:title => "title", :subtitle => "subtitle", :caption => "caption",
+                :x_label => "x axis label", :y_label => "y axis label",
+                :z_label => "z axis label")[kind]
+    throw(GogError("gog: this plot already has the $what `$was`, and a second " *
+                   "`$kind()` would replace it with `$now`. Keep one. To show one " *
+                   "plot with a different $what each time, save it without one and " *
+                   "add the $what where the plot is drawn."))
+end
+
+# What to write instead depends on the channel. A position, `group` or `label` can
+# read the other column in a layer of its own. A channel with a legend cannot: a
+# legend names one column, so the other column needs a channel of its own.
+function channel_twice(channel, was, now, mark)
+    other = if channel in ("color", "size", "shape", "pattern", "opacity")
+        "show the other column with another channel"
+    elseif channel == "play"
+        nothing
+    elseif mark === nothing
+        "write each after the mark that should read it"
+    else
+        "write the other after a second mark"
+    end
+    way = other === nothing ? "." : ", or $other."
+    if mark === nothing
+        return "gog: this plot already maps `$was` to `$channel` before its marks, " *
+               "and a second `$channel()` would replace it with `$now`. Keep one$way"
+    end
+    return "gog: `$mark` already maps `$was` to `$channel`, and a second " *
+           "`$channel()` would replace it with `$now`. A layer maps one column to " *
+           "each channel: keep one$way"
 end
 
 function set_style!(p::Plot, props::Dict{String,Any})
@@ -828,6 +913,15 @@ function set_style!(p::Plot, props::Dict{String,Any})
                        "e.g. `point + style(color = \"tomato\")`."))
     end
     haskey(p.current_layer, "style") || (p.current_layer["style"] = Dict{String,Any}())
+    # A setting written twice for one mark would replace the first value, which it
+    # did in silence. Two `style()` calls that set different things still combine.
+    for name in keys(props)
+        if haskey(p.current_layer["style"], name)
+            mark = p.current_layer["mark"]
+            throw(GogError("gog: `$mark` already sets `$name` in `style()`, and a " *
+                           "second `$name` would replace it. Keep one."))
+        end
+    end
     merge!(p.current_layer["style"], props)
 end
 
@@ -1135,6 +1229,7 @@ function Base.:+(left::Arrangement, right::Atom)
     arrangement = Arrangement(deepcopy(left.spec), left.frames, left.names,
                               copy(left.generated))
     theme = get!(arrangement.spec, "theme", Dict{String,Any}())
+    theme_free(theme, right.fields, (:width, :height, :gap), "arrangement")
     for key in (:width, :height, :gap)
         value = right.fields[key]
         value === nothing || (theme[String(key)] = value)

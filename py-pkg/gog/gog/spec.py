@@ -718,6 +718,12 @@ class Plot:
             plot._set_style(other.fields["props"])
 
         elif kind == "palette":
+            if plot.spec.get("palette") is not None:
+                raise GogError(
+                    "gog: this plot already has a palette, and a second `palette()` "
+                    "would replace it. Keep one. To give several categories their own "
+                    "colors, name them all in one `palette()`."
+                )
             plot.spec["palette"] = other.fields["value"]
 
         elif kind == "theme":
@@ -726,22 +732,31 @@ class Plot:
             # are written, keeping "said nothing" apart from "asked for the
             # default" (spec §7).
             theme = plot.spec.setdefault("theme", {})
-            for key in ("preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text",
-                        "frame", "axis_label", "legend", "width", "height", "gap"):
+            keys = ("preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text",
+                    "frame", "axis_label", "legend", "width", "height", "gap")
+            _theme_free(theme, other.fields, keys, "plot")
+            for key in keys:
                 if other.fields.get(key) is not None:
                     theme[key] = other.fields[key]
 
-        elif kind == "title":
-            plot.spec["title"] = other.fields["value"]
-        elif kind == "subtitle":
-            plot.spec["subtitle"] = other.fields["value"]
-        elif kind == "caption":
-            plot.spec["caption"] = other.fields["value"]
+        elif kind in ("title", "subtitle", "caption"):
+            _text_free(kind, plot.spec.get(kind), other.fields["value"])
+            plot.spec[kind] = other.fields["value"]
 
         elif kind in ("x_label", "y_label", "z_label"):
-            plot.spec[f"{kind[0]}_axis"]["label"] = other.fields["value"]
+            axis = plot.spec[f"{kind[0]}_axis"]
+            _text_free(kind, axis["label"], other.fields["value"])
+            axis["label"] = other.fields["value"]
 
         elif kind == "order":
+            if plot.spec.get("order") is not None:
+                raise GogError(
+                    f"gog: this plot is already ordered by `{plot.spec['order']['field']}`, "
+                    f"and a second `order()` would replace it with "
+                    f"`{other.fields['field']}`. A plot takes one `order()`: keep one. "
+                    f"On a plot with categories on both axes, sort the other axis by "
+                    f"declaring the order of its column in the table."
+                )
             plot.spec["order"] = {
                 "field": other.fields["field"],
                 "descending": other.fields["descending"],
@@ -806,16 +821,31 @@ class Plot:
         """
         definition = _channel_def(atom)
         if self.current_layer is None:
+            self._channel_free(channel, self.spec.get(channel), definition)
             self.spec[channel] = definition
         else:
+            self._channel_free(channel, self.current_layer["encodings"].get(channel), definition)
             self.current_layer["encodings"][channel] = definition
 
     def _set_channel(self, channel: str, atom: Atom) -> None:
         definition = _channel_def(atom)
         if self.current_layer is None:
+            self._channel_free(channel, self.spec["channels"].get(channel), definition)
             self.spec["channels"][channel] = definition
         else:
+            self._channel_free(channel, self.current_layer["encodings"].get(channel), definition)
             self.current_layer["encodings"][channel] = definition
+
+    def _channel_free(self, channel: str, taken: Any, definition: Dict[str, Any]) -> None:
+        """A scope holds one column for each channel, so a second binding of the
+        same channel in the same scope would replace the first. It did, in silence:
+        `point + x(col.population) + x(col.gdp)` drew `point + x(col.gdp)`, and the
+        dropped column was never checked. The wire carries one binding per channel,
+        so the engine cannot see this, and each binding refuses it (spec §12)."""
+        if taken is None:
+            return
+        mark = None if self.current_layer is None else self.current_layer["mark"]
+        raise GogError(_channel_twice(channel, taken["field"], definition["field"], mark))
 
     def _set_style(self, props: Dict[str, Any]) -> None:
         if self.current_layer is None:
@@ -823,7 +853,16 @@ class Plot:
                 "gog: `style()` has no mark to style. Put it after a mark, e.g. "
                 "`point + style(color='tomato')`."
             )
-        self.current_layer.setdefault("style", {}).update(props)
+        style = self.current_layer.setdefault("style", {})
+        # A setting written twice for one mark would replace the first value, which
+        # it did in silence. Two `style()` calls that set different things combine.
+        for name in props:
+            if name in style:
+                raise GogError(
+                    f"gog: `{self.current_layer['mark']}` already sets `{name}` in "
+                    f"`style()`, and a second `{name}` would replace it. Keep one."
+                )
+        style.update(props)
 
     def _wire(self) -> Tuple[Dict[str, Any], Dict[str, Any]]:
         """The sealed spec and its tables, ready for the bridge.
@@ -990,6 +1029,7 @@ class Arrangement:
                     f"composing: `(plot + {written}) | other_plot`."
                 )
             theme = dict(self.theme)
+            _theme_free(theme, other.fields, ("width", "height", "gap"), "arrangement")
             for key in ("width", "height", "gap"):
                 if other.fields.get(key) is not None:
                     theme[key] = other.fields[key]
@@ -1274,6 +1314,63 @@ def _space_free(plot: "Plot", kind: str) -> None:
         f"second space. A plot is drawn in one coordinate space: keep one, or draw the "
         f"plot twice side by side, `(p + {was}()) | (p + {kind}())`."
     )
+
+
+def _theme_free(was: Dict[str, Any], fields: Dict[str, Any], keys: Any, whose: str) -> None:
+    """Two `theme()` calls combine, as two `style()` calls on one mark do, but a
+    setting written in both replaced the first value in silence."""
+    for key in keys:
+        if fields.get(key) is None or was.get(key) is None:
+            continue
+        if key == "preset":
+            raise GogError(
+                f"gog: this {whose} already has the theme `{was['preset']}`, and a second "
+                f"preset would replace it with `{fields['preset']}`. Keep one."
+            )
+        raise GogError(
+            f"gog: this {whose} already sets `{key}` in `theme()`, and a second `{key}` "
+            f"would replace it. Keep one."
+        )
+
+
+def _text_free(kind: str, was: Any, now: Any) -> None:
+    """A plot has one title, one subtitle, one caption and one label for each
+    axis, and a second one replaced the first in silence, as a second channel did.
+    One saved plot is shown under several titles by saving it without one and
+    giving each where it is drawn."""
+    if was is None:
+        return
+    what = {"title": "title", "subtitle": "subtitle", "caption": "caption",
+            "x_label": "x axis label", "y_label": "y axis label",
+            "z_label": "z axis label"}[kind]
+    raise GogError(
+        f"gog: this plot already has the {what} `{was}`, and a second `{kind}()` "
+        f"would replace it with `{now}`. Keep one. To show one plot with a different "
+        f"{what} each time, save it without one and add the {what} where the plot "
+        f"is drawn."
+    )
+
+
+def _channel_twice(channel: str, was: Any, now: Any, mark: Optional[str]) -> str:
+    """What to write instead depends on the channel. A position, `group` or
+    `label` can read the other column in a layer of its own. A channel with a
+    legend cannot: a legend names one column, so the other column needs a channel
+    of its own."""
+    if channel in ("color", "size", "shape", "pattern", "opacity"):
+        other: Optional[str] = "show the other column with another channel"
+    elif channel == "play":
+        other = None
+    elif mark is None:
+        other = "write each after the mark that should read it"
+    else:
+        other = "write the other after a second mark"
+    way = "." if other is None else f", or {other}."
+    if mark is None:
+        return (f"gog: this plot already maps `{was}` to `{channel}` before its marks, "
+                f"and a second `{channel}()` would replace it with `{now}`. Keep one{way}")
+    return (f"gog: `{mark}` already maps `{was}` to `{channel}`, and a second "
+            f"`{channel}()` would replace it with `{now}`. A layer maps one column to "
+            f"each channel: keep one{way}")
 
 
 def _facet_slot_free(plot: "Plot", slot: str) -> None:

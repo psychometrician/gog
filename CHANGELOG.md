@@ -93,6 +93,25 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A channel bound twice in one place is refused, not dropped.** A second
+  `x()`, `color()` or any other channel written after the same mark, or before
+  the marks, replaced the first in silence: `point + x(population) + x(gdp)` drew
+  `point + x(gdp)`, and a misspelled column in the first was never checked. Now
+  the sentence is refused, and the message says to keep one or write the other
+  after a second mark (for a channel with a legend, to show it with another
+  channel). A setting written twice for one mark, as in `style(size = 3) +
+  style(size = 5)`, is refused the same way. A layer's own column beside the
+  plot's, and two `style()` calls that set different things, are unchanged.
+- **A second `title()`, `subtitle()`, `caption()` or axis label is refused.** A
+  plot has one of each, and a second one replaced the first in silence. The
+  message names both texts. Two plots arranged with `|` or `/` are two sentences,
+  and each still takes a title of its own.
+- **A second `palette()` or `order()`, and a `theme()` setting written twice,
+  are refused.** Each replaced the first in silence. On a tile plot, whose two
+  axes both hold categories, `order(col) + order(row)` sorted only the rows; the
+  message now says to sort the other axis by declaring its column's order. Two
+  `theme()` calls still combine when they set different things, on a plot and on
+  an arrangement; a setting written in both, or a second preset, is refused.
 - **A partition draws `x(depth)` as it says.** The binding was dropped in silence
   and every leaf weighed 1; it now names the depth axis, so the partition lies on
   its side, tallied.

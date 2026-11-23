@@ -591,7 +591,9 @@ function compose(arrange, figures, word) {
   for (const figure of figures) {
     const atom = asAtom(figure);
     if (atom && atom.kind === "theme") {
-      theme = { ...(theme ?? {}), ...pageTheme(atom, word) };
+      const more = pageTheme(atom, word);
+      themeFree(theme ?? {}, more, ["width", "height", "gap"], "arrangement");
+      theme = { ...(theme ?? {}), ...more };
       continue;
     }
     if (!(figure instanceof Plot) && !(figure instanceof Arrangement)) {
@@ -968,6 +970,70 @@ export function query(connection, sql, options = {}) {
 // Plot — a finished sentence
 // ---------------------------------------------------------------------------
 
+// Two `theme()` calls combine, as two `style()` calls on one mark do, but a
+// setting written in both replaced the first value in silence.
+function themeFree(was, fields, keys, whose) {
+  for (const key of keys) {
+    const now = fields[key];
+    if (now === null || now === undefined || was[key] === null || was[key] === undefined) continue;
+    if (key === "preset") {
+      throw new GogError(
+        `gog: this ${whose} already has the theme \`${was.preset}\`, and a second preset ` +
+          `would replace it with \`${now}\`. Keep one.`
+      );
+    }
+    throw new GogError(
+      `gog: this ${whose} already sets \`${key}\` in \`theme()\`, and a second \`${key}\` ` +
+        `would replace it. Keep one.`
+    );
+  }
+}
+
+// A plot has one title, one subtitle, one caption and one label for each axis,
+// and a second one replaced the first in silence, as a second channel did. One
+// saved plot is shown under several titles by saving it without one and giving
+// each where it is drawn.
+function textFree(kind, was, now) {
+  if (was === undefined || was === null) return;
+  const what = {
+    title: "title", subtitle: "subtitle", caption: "caption",
+    x_label: "x axis label", y_label: "y axis label", z_label: "z axis label",
+  }[kind];
+  throw new GogError(
+    `gog: this plot already has the ${what} \`${was}\`, and a second \`${kind}()\` ` +
+      `would replace it with \`${now}\`. Keep one. To show one plot with a different ` +
+      `${what} each time, save it without one and add the ${what} where the plot is drawn.`
+  );
+}
+
+// What to write instead depends on the channel. A position, `group` or `label` can
+// read the other column in a layer of its own. A channel with a legend cannot: a
+// legend names one column, so the other column needs a channel of its own.
+function channelTwice(channel, was, now, mark) {
+  let other;
+  if (["color", "size", "shape", "pattern", "opacity"].includes(channel)) {
+    other = "show the other column with another channel";
+  } else if (channel === "play") {
+    other = null;
+  } else if (mark === null) {
+    other = "write each after the mark that should read it";
+  } else {
+    other = "write the other after a second mark";
+  }
+  const way = other === null ? "." : `, or ${other}.`;
+  if (mark === null) {
+    return (
+      `gog: this plot already maps \`${was}\` to \`${channel}\` before its marks, ` +
+      `and a second \`${channel}()\` would replace it with \`${now}\`. Keep one${way}`
+    );
+  }
+  return (
+    `gog: \`${mark}\` already maps \`${was}\` to \`${channel}\`, and a second ` +
+    `\`${channel}()\` would replace it with \`${now}\`. A layer maps one column to ` +
+    `each channel: keep one${way}`
+  );
+}
+
 /**
  * A finished sentence: a plot, ready to draw.
  *
@@ -1291,6 +1357,13 @@ class Builder {
         return;
 
       case "palette":
+        if (this.spec.palette !== null && this.spec.palette !== undefined) {
+          throw new GogError(
+            "gog: this plot already has a palette, and a second `palette()` would replace " +
+              "it. Keep one. To give several categories their own colors, name them all in one " +
+              "`palette()`."
+          );
+        }
         this.spec.palette = atom.fields.value;
         return;
 
@@ -1300,8 +1373,10 @@ class Builder {
         // are written, keeping "said nothing" apart from "asked for the default"
         // (spec §7).
         if (!this.spec.theme) this.spec.theme = {};
-        for (const key of ["preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text", "axis_label",
-                           "legend", "frame", "width", "height", "gap"]) {
+        const keys = ["preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text", "axis_label",
+                      "legend", "frame", "width", "height", "gap"];
+        themeFree(this.spec.theme, atom.fields, keys, "plot");
+        for (const key of keys) {
           if (atom.fields[key] !== null && atom.fields[key] !== undefined) {
             this.spec.theme[key] = atom.fields[key];
           }
@@ -1310,24 +1385,30 @@ class Builder {
       }
 
       case "title":
-        this.spec.title = atom.fields.value;
-        return;
-
       case "subtitle":
-        this.spec.subtitle = atom.fields.value;
-        return;
-
       case "caption":
-        this.spec.caption = atom.fields.value;
+        textFree(atom.kind, this.spec[atom.kind], atom.fields.value);
+        this.spec[atom.kind] = atom.fields.value;
         return;
 
       case "x_label":
       case "y_label":
-      case "z_label":
-        this.spec[`${atom.kind[0]}_axis`].label = atom.fields.value;
+      case "z_label": {
+        const axis = this.spec[`${atom.kind[0]}_axis`];
+        textFree(atom.kind, axis.label, atom.fields.value);
+        axis.label = atom.fields.value;
         return;
+      }
 
       case "order":
+        if (this.spec.order !== null && this.spec.order !== undefined) {
+          throw new GogError(
+            `gog: this plot is already ordered by \`${this.spec.order.field}\`, and a second ` +
+              `\`order()\` would replace it with \`${atom.fields.field}\`. A plot takes one ` +
+              `\`order()\`: keep one. On a plot with categories on both axes, sort the other ` +
+              `axis by declaring the order of its column in the table.`
+          );
+        }
         this.spec.order = {
           field: atom.fields.field,
           descending: atom.fields.descending,
@@ -1393,14 +1474,35 @@ class Builder {
   // names, never two axes — the scale, the ticks and the space stay the plot's.
   setPosition(channel, atom) {
     const definition = channelDef(atom);
-    if (this.currentLayer === null) this.spec[channel] = definition;
-    else this.currentLayer.encodings[channel] = definition;
+    if (this.currentLayer === null) {
+      this.channelFree(channel, this.spec[channel], definition);
+      this.spec[channel] = definition;
+    } else {
+      this.channelFree(channel, this.currentLayer.encodings[channel], definition);
+      this.currentLayer.encodings[channel] = definition;
+    }
   }
 
   setChannel(channel, atom) {
     const definition = channelDef(atom);
-    if (this.currentLayer === null) this.spec.channels[channel] = definition;
-    else this.currentLayer.encodings[channel] = definition;
+    if (this.currentLayer === null) {
+      this.channelFree(channel, this.spec.channels[channel], definition);
+      this.spec.channels[channel] = definition;
+    } else {
+      this.channelFree(channel, this.currentLayer.encodings[channel], definition);
+      this.currentLayer.encodings[channel] = definition;
+    }
+  }
+
+  // A scope holds one column for each channel, so a second binding of the same
+  // channel in the same scope would replace the first. It did, in silence:
+  // `x(col.population), x(col.gdp)` after one mark drew only `gdp`, and the
+  // dropped column was never checked. The wire carries one binding per channel,
+  // so the engine cannot see this, and each binding refuses it (spec §12).
+  channelFree(channel, taken, definition) {
+    if (taken === undefined || taken === null) return;
+    const mark = this.currentLayer === null ? null : this.currentLayer.mark;
+    throw new GogError(channelTwice(channel, taken.field, definition.field, mark));
   }
 
   setStyle(props) {
@@ -1411,6 +1513,16 @@ class Builder {
       );
     }
     if (!this.currentLayer.style) this.currentLayer.style = {};
+    // A setting written twice for one mark would replace the first value, which
+    // it did in silence. Two `style()` calls that set different things combine.
+    for (const name of Object.keys(props)) {
+      if (Object.prototype.hasOwnProperty.call(this.currentLayer.style, name)) {
+        throw new GogError(
+          `gog: \`${this.currentLayer.mark}\` already sets \`${name}\` in \`style()\`, ` +
+            `and a second \`${name}\` would replace it. Keep one.`
+        );
+      }
+    }
     Object.assign(this.currentLayer.style, props);
   }
 

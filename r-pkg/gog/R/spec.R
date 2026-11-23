@@ -898,7 +898,8 @@ resolve_query <- function(q, table) {
 
     style   = { lhs <- set_style(lhs, rhs$props) },
 
-    palette = { lhs$spec$palette <- rhs$value },
+    palette = { palette_free(lhs$spec$palette)
+                lhs$spec$palette <- rhs$value },
 
     # Merged rather than replaced, so two `theme()` calls in one sentence
     # accumulate the way two `style()` calls on one mark do. Only the properties
@@ -906,21 +907,30 @@ resolve_query <- function(q, table) {
     # distinct from "the caller asked for the default" (`ThemeSpec`, spec §7).
     theme = {
       if (is.null(lhs$spec$theme)) lhs$spec$theme <- list()
-      for (key in c("preset", "grid", "ratio", "tick_angle", "font_size",
-                    "background", "strip", "strip_text", "frame", "axis_label",
-                    "legend", "width", "height", "gap")) {
+      keys <- c("preset", "grid", "ratio", "tick_angle", "font_size",
+                "background", "strip", "strip_text", "frame", "axis_label",
+                "legend", "width", "height", "gap")
+      theme_free(lhs$spec$theme, rhs, keys, "plot")
+      for (key in keys) {
         if (!is.null(rhs[[key]])) lhs$spec$theme[[key]] <- rhs[[key]]
       }
     },
 
-    title   = { lhs$spec$title          <- rhs$value },
-    subtitle = { lhs$spec$subtitle      <- rhs$value },
-    caption = { lhs$spec$caption        <- rhs$value },
-    x_label = { lhs$spec$x_axis$label   <- rhs$value },
-    y_label = { lhs$spec$y_axis$label   <- rhs$value },
-    z_label = { lhs$spec$z_axis$label   <- rhs$value },
+    title   = { text_free("title", lhs$spec$title, rhs$value)
+                lhs$spec$title          <- rhs$value },
+    subtitle = { text_free("subtitle", lhs$spec$subtitle, rhs$value)
+                lhs$spec$subtitle      <- rhs$value },
+    caption = { text_free("caption", lhs$spec$caption, rhs$value)
+                lhs$spec$caption        <- rhs$value },
+    x_label = { text_free("x_label", lhs$spec$x_axis$label, rhs$value)
+                lhs$spec$x_axis$label   <- rhs$value },
+    y_label = { text_free("y_label", lhs$spec$y_axis$label, rhs$value)
+                lhs$spec$y_axis$label   <- rhs$value },
+    z_label = { text_free("z_label", lhs$spec$z_axis$label, rhs$value)
+                lhs$spec$z_axis$label   <- rhs$value },
 
     order = {
+      order_free(lhs$spec$order, rhs$order_field)
       lhs$spec$order <- list(field = rhs$order_field, descending = rhs$descending)
     },
 
@@ -981,6 +991,7 @@ PANEL_THEME <- c("preset", "grid", "ratio", "tick_angle", "font_size",
            "`(plot + ", written, ") | other_plot`.", call. = FALSE)
     }
     if (is.null(lhs$page$theme)) lhs$page$theme <- list()
+    theme_free(lhs$page$theme, rhs, c("width", "height", "gap"), "arrangement")
     for (key in c("width", "height", "gap")) {
       if (!is.null(rhs[[key]])) lhs$page$theme[[key]] <- rhs[[key]]
     }
@@ -1431,8 +1442,10 @@ set_position <- function(gog, ch, rhs) {
                     axis = rhs$axis, decimals = rhs$decimals,
                     short = rhs$short, percent = rhs$percent)
   if (is.null(gog$current_layer)) {
+    channel_free(gog, ch, gog$spec[[ch]], rhs$field)
     gog$spec[[ch]] <- cd                    # written before any mark → the plot's
   } else {
+    channel_free(gog, ch, gog$current_layer$encodings[[ch]], rhs$field)
     gog$current_layer$encodings[[ch]] <- cd # written after a mark → that layer's
   }
   gog
@@ -1458,11 +1471,55 @@ set_channel <- function(gog, ch, rhs) {
                     axis = rhs$axis, decimals = rhs$decimals,
                     short = rhs$short, percent = rhs$percent)
   if (is.null(gog$current_layer)) {
+    channel_free(gog, ch, gog$spec$channels[[ch]], rhs$field)
     gog$spec$channels[[ch]] <- cd   # written before any mark → plot-scoped
   } else {
+    channel_free(gog, ch, gog$current_layer$encodings[[ch]], rhs$field)
     gog$current_layer$encodings[[ch]] <- cd
   }
   gog
+}
+
+# A scope holds one column for each channel, so a second binding of the same
+# channel in the same scope would replace the first. It did, in silence, in all
+# four bindings: `point + x(population) + x(gdp)` drew `point + x(gdp)`, and
+# `x(nosuch) + x(gdp)` drew too, because the dropped column was never checked.
+# The engine cannot see this, since the wire carries one binding per channel, so
+# each binding refuses where the second is written (spec §12). A layer's own
+# column beside the plot's is not a second binding: those are two scopes, and the
+# layer reads its own.
+channel_free <- function(gog, ch, taken, field) {
+  if (is.null(taken)) return(invisible(TRUE))
+  stop(channel_twice(ch, taken$field, field,
+                     if (is.null(gog$current_layer)) NULL else gog$current_layer$mark),
+       call. = FALSE)
+}
+
+# What to write instead depends on the channel. A position, `group` or `label`
+# can read the other column in a layer of its own; before the marks it is each
+# column after its own mark, since a plot-wide binding that every mark overrides
+# is refused as unused. A channel with a legend cannot: a legend names one
+# column, so a second layer mapping another would be refused next, and the other
+# column needs a channel of its own instead.
+channel_twice <- function(ch, was, now, mark) {
+  other <- if (ch %in% c("color", "size", "shape", "pattern", "opacity")) {
+    "show the other column with another channel"
+  } else if (ch == "play") {
+    NULL
+  } else if (is.null(mark)) {
+    "write each after the mark that should read it"
+  } else {
+    "write the other after a second mark"
+  }
+  way <- if (is.null(other)) "." else paste0(", or ", other, ".")
+  if (is.null(mark)) {
+    paste0("gog: this plot already maps `", was, "` to `", ch, "` before its marks, ",
+           "and a second `", ch, "()` would replace it with `", now, "`. Keep one", way)
+  } else {
+    paste0("gog: `", mark, "` already maps `", was, "` to `", ch, "`, and a second `",
+           ch, "()` would replace it with `", now, "`. A layer maps one column to ",
+           "each channel: keep one", way)
+  }
 }
 
 # Apply constant settings to the nearest preceding mark — and only that one.
@@ -1480,8 +1537,76 @@ set_style <- function(gog, props) {
          "e.g. `point + style(color = \"tomato\")`.", call. = FALSE)
   }
   if (is.null(gog$current_layer$style)) gog$current_layer$style <- list()
-  for (nm in names(props)) gog$current_layer$style[[nm]] <- props[[nm]]
+  # A setting written twice for one mark would replace the first value, which it
+  # did in silence. Two `style()` calls that set different things still combine.
+  for (nm in names(props)) {
+    if (!is.null(gog$current_layer$style[[nm]])) {
+      stop(setting_twice(gog$current_layer$mark, nm), call. = FALSE)
+    }
+    gog$current_layer$style[[nm]] <- props[[nm]]
+  }
   gog
+}
+
+# A plot has one title, one subtitle, one caption and one label for each axis,
+# and a second one replaced the first in silence, as a second channel did. The
+# book writes each once, in the sentence that draws the plot, and that is also how
+# one saved plot is shown under several titles: saved without one, and given each
+# where it is drawn.
+text_free <- function(kind, was, now) {
+  if (is.null(was)) return(invisible(TRUE))
+  stop(text_twice(kind, was, now), call. = FALSE)
+}
+
+text_twice <- function(kind, was, now) {
+  what <- switch(kind, title = "title", subtitle = "subtitle", caption = "caption",
+                 x_label = "x axis label", y_label = "y axis label",
+                 z_label = "z axis label")
+  paste0("gog: this plot already has the ", what, " `", was, "`, and a second `",
+         kind, "()` would replace it with `", now, "`. Keep one. To show one plot ",
+         "with a different ", what, " each time, save it without one and add the ",
+         what, " where the plot is drawn.")
+}
+
+# A plot has one palette and one order, and a second of either replaced the first
+# in silence. Two `theme()` calls combine, as two `style()` calls on one mark do,
+# but a setting written in both replaced the first value the same way. A plot
+# whose two axes both carry categories, a tile plot, could lose an axis this way:
+# `order(col) + order(row)` sorted only the rows. Such a plot sorts its second
+# axis by the declared order of that column, which `order()` leaves alone, so the
+# refusal says so.
+palette_free <- function(was) {
+  if (is.null(was)) return(invisible(TRUE))
+  stop("gog: this plot already has a palette, and a second `palette()` would ",
+       "replace it. Keep one. To give several categories their own colors, name them ",
+       "all in one `palette()`.", call. = FALSE)
+}
+
+order_free <- function(was, now) {
+  if (is.null(was)) return(invisible(TRUE))
+  stop("gog: this plot is already ordered by `", was$field, "`, and a second ",
+       "`order()` would replace it with `", now, "`. A plot takes one `order()`: ",
+       "keep one. On a plot with categories on both axes, sort the other axis by ",
+       "declaring the order of its column in the table.", call. = FALSE)
+}
+
+theme_free <- function(was, rhs, keys, whose) {
+  for (key in keys) {
+    if (is.null(rhs[[key]]) || is.null(was[[key]])) next
+    if (key == "preset") {
+      stop("gog: this ", whose, " already has the theme `", was$preset, "`, and a ",
+           "second preset would replace it with `", rhs$preset, "`. Keep one.",
+           call. = FALSE)
+    }
+    stop("gog: this ", whose, " already sets `", key, "` in `theme()`, and a ",
+         "second `", key, "` would replace it. Keep one.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+setting_twice <- function(mark, name) {
+  paste0("gog: `", mark, "` already sets `", name, "` in `style()`, and a second `",
+         name, "` would replace it. Keep one.")
 }
 
 # Push the last open layer into spec$layers and return the sealed spec.
