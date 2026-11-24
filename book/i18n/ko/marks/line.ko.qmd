@@ -70,7 +70,7 @@ data(scrambled) + line + x(year) + y(life)
 
 *"gapminder Asia에서: line, x는 year, y는 life, color는 country별, 그 아래에 line, x는 year, y는 life, group은 country별."*
 
-두 그래프 모두 `country`의 값마다 선이 하나씩 그려집니다. `color`는 두 가지 일을 한꺼번에 합니다. 행을 나라마다 선 하나씩으로 나누고, 선마다 다른 색을 칠한 뒤 범례(legend)도 그리므로 어느 선이 어느 나라인지 알 수 있습니다. [`group`](../channels.qmd#group)은 그 가운데 첫째 일만 합니다. 아래쪽 그래프에서 선은 나뉘었지만 색은 모두 같고, 범례도 생기지 않았습니다. 선마다 어느 나라인지는 중요하지 않고 선 전체가 이루는 모양이 중요할 때 씁니다. [여러 그룹](../cookbook/groups.qmd#grouping-without-a-legend) 레시피에 그런 예가 있습니다.
+두 그래프 모두 `country`의 값마다 선이 하나씩 그려집니다. `color`는 두 가지 일을 한꺼번에 합니다. 행을 나라마다 선 하나씩으로 나누고, 선마다 다른 색을 칠한 뒤 범례(legend)도 그리므로 어느 선이 어느 나라인지 알 수 있습니다. [`group`](../channels.qmd#group)은 그 가운데 첫째 일만 합니다. 아래쪽 그래프에서 선은 나뉘었지만 색은 모두 같고, 범례도 생기지 않았습니다. 선마다 어느 나라인지는 중요하지 않고 선 전체가 이루는 모양이 중요할 때 씁니다. [여러 집단](../cookbook/groups.qmd#grouping-without-a-legend) 레시피에 그런 예가 있습니다.
 
 ## 다른 마크와 겹쳐 그리기 {#layering-a-line-over-other-marks}
 

@@ -1,0 +1,39 @@
+---
+gog-translation: {lang: ko, source: parts/cookbook.qmd, commit: 13436bb86aea0114cf83e17ab0433a8f482e0609}
+---
+
+# 쿡북
+
+1446년에 펴낸 『훈민정음』 해례본은 풀이 끝에 낱말 목록을 싣습니다. 용자례(用字例)라고 하는 이 목록에는 감, 얼음, 범, 별처럼 날마다 쓰는 낱말 아흔네 개가 새 글자로 적혀 있습니다. 용자례에서는 규칙을 설명하는 대신, 일상의 말을 새 글자로 적을 수 있다는 것을 낱말로 직접 보여 줍니다.
+
+gog의 기본 단위(atom)도, 기본 단위를 이어 문장을 만드는 방법도 지금까지 모두 배웠습니다. 이제 실제 질문으로 연습해 볼 차례입니다. 제4부는 gog의 용자례에 해당합니다. 여러분은 차트 이름을 알기 전부터 데이터(table)에 어떤 열(column)이 있고 무엇이 궁금한지 알고 있습니다. 그래서 제4부는 데이터의 열과 질문을 기준으로 짜여 있습니다. 예를 들어 이 쿡북에는 'histogram'이라는 장이 없습니다. 그 대신 '측정값은 어떻게 퍼져 있을까요?'라는 레시피가 있고, 이 레시피에 그 질문에 답하는 문장이 나옵니다. (차트 이름을 이미 알고 있다면 부록 [사전](../chart-names.qmd)에서 그 이름을 찾아보십시오. 그 차트를 어떤 문장으로 그리는지 나와 있습니다.)
+
+레시피의 그래프(plot)는 이 책의 예제가 함께 쓰는 데이터로 그렸습니다. 이 데이터는 [이 책의 데이터](../book-data.qmd) 장에서 내려받을 수 있습니다. 레시피를 담은 장에서는 데이터마다, 그 데이터로 그래프를 그리기 전에 첫 몇 행(row)을 보여 드립니다. 레시피에서는 제1부부터 제3부까지 배운 기본 단위만 씁니다. 그 기본 단위를 어느 장에서 자세히 다루는지는 레시피 대부분에서 링크로 알려 드리며, 이 링크는 흔히 '자세히 다루는 장'이라는 말 뒤에 나옵니다.
+
+레시피는 거의 모두 짜임이 같습니다. 질문이 먼저 나오고, 그 질문에 답하는 문장과 그 문장으로 그린 그래프가 이어집니다. 그다음에는 왜 이렇게 쓰면 되는지를 몇 문장으로 설명합니다. 많은 레시피에서는 이어서 기본 단위 하나만 차이 나는 문장도 다룹니다. 기본 단위 하나만 차이 난다는 것은, 기본 단위 하나를 다른 것으로 바꾸거나 그 기본 단위의 인수(argument) 하나를 바꾸는 식으로 같은 문장을 조금만 고쳤다는 뜻입니다. 정말 배워야 할 것은 이런 작은 차이입니다. 완성된 차트를 모아 놓은 쿡북에서는 차트를 하나하나 배우지만, 이 쿡북에서는 레시피가 서로 이어져 있다는 것을 배웁니다. 레시피에서 기본 단위 하나를 바꾸면 또 다른 레시피가 됩니다.
+
+제4부의 장은 대부분 '변수 하나', '변수 두 개', '세 번째 변수와 그 이상', '시간에 따른 변화', '여러 집단'처럼 여러분 데이터의 열을 기준으로 이름을 붙였습니다. 무엇을 보여 주고 싶은지는 정했는데 어느 장을 읽어야 할지 모르겠다면, 아래 표부터 보십시오. 표에는 줄마다, 왼쪽 칸에 적은 것을 그리는 방법이 나오는 레시피와 장의 링크를 달아 두었습니다. 링크한 곳은 제4부의 레시피일 때도 있고, 그보다 앞에 나오는 장일 때도 있습니다.
+
+| 보여 주고 싶은 것 | 먼저 읽을 곳 |
+|---|---|
+| 범주(category)별 행의 개수 | [범주마다 몇 개일까요?](../cookbook/one-variable.qmd#how-many-of-each), [데이터에 개수가 이미 들어 있다면?](../cookbook/two-variables.qmd#what-if-the-table-already-holds-the-count) |
+| 값이 가장 큰 범주와 범주 간 차이 | [어느 집단이 가장 클까요?](../cookbook/groups.qmd#which-group-is-biggest), [범주 비교하기](../cookbook/comparing.qmd) |
+| 집단별 평균 | [집단마다 대푯값은 얼마일까요?](../cookbook/two-variables.qmd#what-is-the-typical-value-per-group) |
+| 오차 막대(error bar)나 신뢰구간을 함께 그린 평균 | [막대와 오차 막대](../marks/interval.qmd#a-bar-with-its-error-bar), [가운데 값이 있는 신뢰구간](../marks/interval.qmd#a-confidence-interval-with-a-center) |
+| 한 가지 측정값의 분포(distribution) | [측정값은 어떻게 퍼져 있을까요?](../cookbook/one-variable.qmd#how-is-a-measurement-distributed), [매끄러운 곡선으로 그리면 어떤 모양일까요?](../cookbook/one-variable.qmd#what-is-its-smooth-shape) |
+| 집단에 따라 달라지는 분포 | [집단마다 분포는 어떻게 다를까요?](../cookbook/groups.qmd#how-do-the-groups-distributions-compare), [집단마다 값을 모두 그리면 어떻게 보일까요?](../cookbook/two-variables.qmd#what-does-every-value-per-group-look-like), [집단마다 패널이 따로 있어야 한다면?](../cookbook/groups.qmd#what-if-each-group-needs-its-own-panel), [상자(box)](../marks/box.qmd) |
+| 두 측정값의 관계 | [두 측정값은 서로 관련이 있을까요?](../cookbook/two-variables.qmd#are-two-measurements-related), [점들에는 어떤 추세가 있을까요?](../cookbook/two-variables.qmd#what-is-the-trend-through-the-points) |
+| 각 점이 속한 집단이나 세 번째 측정값 | [세 번째 변수와 그 이상](../cookbook/three-or-more.qmd) |
+| 각 행의 측정값 네 개 이상(모두 똑같이 중요할 때) | [측정 항목이 넷 이상이고 모두 똑같이 중요하다면?](../cookbook/three-or-more.qmd#what-if-four-or-more-measurements-matter-equally) |
+| 시간에 따른 변화 | [값은 어떻게 변했을까요?](../cookbook/over-time.qmd#how-did-it-change), [여러 대상은 각각 어떻게 변했을까요?](../cookbook/over-time.qmd#how-did-several-things-change), [아주 많은 대상은 각각 어떻게 변했을까요?](../cookbook/over-time.qmd#how-did-many-things-change) |
+| 두 해 사이에 범주마다 일어난 변화 | [나라마다 기대수명은 어떻게 바뀌었을까요?](../cookbook/comparing.qmd#how-did-each-country-change), [변화가 가장 중요하다면?](../cookbook/comparing.qmd#what-if-the-change-matters-most) |
+| 시간에 따라 바뀐 범주의 순서 | [순위는 해마다 어떻게 바뀌었을까요?](../cookbook/comparing.qmd#how-did-the-order-change-over-the-years) |
+| 각 값이 기준값에서 위나 아래로 떨어진 거리 | [기준값의 위와 아래](../cookbook/reference.qmd), [임계값에 긋는 선](../marks/rule.qmd#a-line-at-a-threshold) |
+| 0의 양쪽에 하나씩 놓고 비교하는 두 집단 | [0이 두 집단의 경계라면?](../cookbook/reference.qmd#what-if-zero-separates-two-groups), [population pyramid는 어떻게 그릴까요?](../cookbook/groups.qmd#where-does-a-population-pyramid-come-from) |
+| 전체를 이루는 부분 | [전체의 부분](../cookbook/parts.qmd), [범주마다 전체에서 차지하는 비율은 얼마일까요?](../cookbook/one-variable.qmd#what-share-of-the-whole-is-each), [구역으로 채운 패널(nest)](../nest.qmd), [pie chart: 범주를 어디에 두는가](../polar.qmd#the-pie-where-you-put-the-category) |
+| 방위나 하루의 시각처럼 끝에서 다시 처음으로 이어지는 값 | [극좌표(polar)](../polar.qmd) |
+| 한 단계(stage)에서 다음 단계로, 또는 한 장소에서 다른 장소로 옮겨 가는 양 | [흐름(flow)](../flow.qmd) |
+| 서로 연결된 대상 | [네트워크(network)](../network.qmd) |
+| 대상이 있는 곳 | [지도(map)](../map.qmd), [지구본(globe)](../globe.qmd) |
+| 지도에 나타낼 지역별 값 | [단계구분도: 지역마다 안을 칠한 지도](../map.qmd#filling-the-regions-the-choropleth) |
+| 서로 비슷한 범주 | [어떤 범주끼리 비슷할까요?](../cookbook/three-or-more.qmd#which-categories-are-alike) |

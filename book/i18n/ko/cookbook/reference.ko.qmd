@@ -1,0 +1,208 @@
+---
+gog-translation: {lang: ko, source: cookbook/reference.qmd, commit: 13436bb86aea0114cf83e17ab0433a8f482e0609}
+---
+
+# 기준값의 위와 아래
+
+```{r}
+#| include: false
+source("../R/setup.R")
+```
+
+값은 기준값(reference)보다 위에 있을까요, 아래에 있을까요? 또 기준값에서 얼마나 떨어져 있을까요? [범주 비교하기](comparing.qmd) 장에서는 12개 나라를 기대수명이 긴 순서대로 늘어놓습니다. 이 장에서는 그 대신 나라마다 기대수명을 기준값 하나와 비교합니다. 기준값으로는 세계 중앙값을 씁니다. [Cleveland dot plot](comparing.qmd#what-if-the-differences-are-small)에서 시작해, 기본 단위(atom)를 한 번에 몇 개씩 바꾸어 보겠습니다. 바꿀 때마다 그래프(plot)에 reference line을 하나 더하거나, 이름이 따로 있는 그래프를 그리게 됩니다. diverging lollipop chart, diverging bar chart, back-to-back bar chart가 그런 그래프입니다. 레시피는 하나만 빼고 모두 같은 12개 나라를 씁니다. gapminder 데이터(table)에 있는 동아시아, 동남아시아, 남아시아의 나라들입니다. back-to-back bar chart를 그리는 레시피에서만 `titanic` 데이터를 씁니다.
+
+## 세계 중앙값보다 기대수명이 긴 나라는 어디일까요? {#which-countries-live-longer-than-the-world-median}
+
+2007년에 gapminder 데이터의 142개 나라 가운데 절반은 기대수명이 71.94세보다 길었고, 나머지 절반은 이보다 짧았습니다. 이처럼 나라들을 절반으로 나누는 값 71.94세를 **세계 중앙값**이라고 합니다. `gm_twelve_2007` 데이터에는 12개 나라의 2007년 기대수명(life)이 나라마다 한 행(row)씩 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(gm_twelve_2007)
+```
+
+기준값은 숫자 하나이므로, 행이 하나뿐인 데이터를 따로 만들어 이 값을 담습니다. `rule`은 자기가 쓰는 데이터의 행마다 선을 하나씩 긋습니다. 어느 축(axis)에 선을 그을지는 gog가 그 데이터에 든 열(column)을 보고 정하며, 선은 그 축에서 열의 값이 있는 곳에 그어집니다([임계값에 긋는 선](../marks/rule.qmd#a-line-at-a-threshold)). 여기서는 데이터에 그래프의 `x`인 `life`가 들어 있으므로, 선이 패널(panel)에 세로로 그어집니다.
+
+```{r}
+reference <- data.frame(life = 71.94)
+
+data(gm_twelve_2007) + y(country) + x(life) + order(life, desc = TRUE) +
+  point + data(reference) + rule + style(pattern = "dashed") +
+  title("The world median as a line")
+```
+
+*"2007년의 gapminder twelve에서: y는 country, x는 life, life로 정렬, 큰 값부터, point, 그리고 또 reference 데이터에서: rule."*
+
+Cleveland dot plot에 레이어(layer)를 하나 더했습니다. 이렇게 기준값에 그은 선을 **reference line**이라고 합니다. Japan부터 China까지 여덟 나라는 선의 오른쪽에 있습니다. 기대수명이 세계 중앙값보다 길다는 뜻입니다. Philippines, Indonesia, Thailand, India는 선의 왼쪽에 있습니다. `style(pattern = "dashed")`로 선을 점선으로 그어서, 실선인 눈금선(gridline)과 헷갈리지 않게 했습니다.
+
+## 나라마다 중앙값에서 얼마나 떨어져 있을까요? {#how-far-is-each-country-from-the-median}
+
+reference line을 보면 나라마다 기대수명이 중앙값보다 긴지 짧은지는 알 수 있습니다. 하지만 중앙값에서 얼마나 떨어져 있는지는 그래프를 보는 사람이 나라마다 눈으로 어림해야 합니다. [lollipop chart](comparing.qmd#what-if-the-length-matters-too)에서는 0에서 값까지 줄기(stem)를 긋습니다. 줄기가 0 대신 중앙값에서 시작하게 하면, 줄기의 길이를 보고 기준값에서 얼마나 떨어져 있는지 알 수 있습니다. 이때 줄기는 중앙값에서 양쪽으로 갈라져 뻗으므로, 이런 그래프를 **diverging lollipop chart**라고 합니다. `interval * bounds(world, life)`는 두 열의 값 사이에 줄기를 긋습니다. 그래서 데이터에는 모든 행에 중앙값이 든 `world` 열이 있어야 합니다. 이 열을 데이터에 덧붙이고, 나라마다 기대수명이 중앙값보다 긴지 짧은지를 적은 `side` 열도 덧붙입니다.
+
+```{r}
+#| echo: false
+spellings(
+  r = r"(gm_twelve_2007$world <- 71.94
+gm_twelve_2007$side <- ifelse(gm_twelve_2007$life >= 71.94, "Above", "Below")
+
+data(gm_twelve_2007) + y(country) + x(life) + order(life, desc = TRUE) +
+  interval * bounds(world, life) + style(caps = FALSE) +
+  point + color(side) +
+  title("A stem from the median to each value"))",
+  python = r"(gm_twelve_2007["world"] = [71.94] * len(gm_twelve_2007["life"])
+gm_twelve_2007["side"] = ["Above" if v >= 71.94 else "Below"
+                          for v in gm_twelve_2007["life"]]
+
+(data(gm_twelve_2007) + y(col.country) + x(col.life) + order(col.life, desc = True) +
+  interval * bounds(col.world, col.life) + style(caps = False) +
+  point + color(col.side) +
+  title("A stem from the median to each value")))",
+  julia = r"(gm_twelve_2007["world"] = fill(71.94, length(gm_twelve_2007["life"]))
+gm_twelve_2007["side"] = [v >= 71.94 ? "Above" : "Below" for v in gm_twelve_2007["life"]]
+
+data(gm_twelve_2007) + y(:country) + x(:life) + order(:life, desc = true) +
+  interval * bounds(:world, :life) + style(caps = false) +
+  point + color(:side) + title("A stem from the median to each value"))",
+  js = r"(gm_twelve_2007.world = gm_twelve_2007.life.map(() => 71.94);
+gm_twelve_2007.side = gm_twelve_2007.life.map((v) => (v >= 71.94 ? "Above" : "Below"));
+
+plot(data(gm_twelve_2007), y(col.country), x(col.life),
+  order(col.life, { desc: true }),
+  layer(interval, bounds(col.world, col.life)), style({ caps: false }),
+  point, color(col.side), title("A stem from the median to each value"));)"
+)
+```
+
+```{r}
+#| echo: false
+# The plot the four tabs above describe.
+gm_twelve_2007$world <- 71.94
+gm_twelve_2007$side <- ifelse(gm_twelve_2007$life >= 71.94, "Above", "Below")
+
+data(gm_twelve_2007) + y(country) + x(life) + order(life, desc = TRUE) +
+  interval * bounds(world, life) + style(caps = FALSE) +
+  point + color(side) +
+  title("A stem from the median to each value")
+```
+
+*"2007년의 gapminder twelve에서: y는 country, x는 life, life로 정렬, 큰 값부터, world부터 life까지의 interval, 그리고 또 color가 side별인 point."*
+
+줄기는 모두 71.94에서 시작하고, 점은 저마다 그 나라의 기대수명이 있는 곳에 찍혀 있습니다. 기대수명이 중앙값보다 긴 나라 가운데서는 Japan의 줄기가, 짧은 나라 가운데서는 India의 줄기가 가장 깁니다. Philippines는 기대수명이 중앙값보다 0.25년 짧을 뿐이어서, 줄기가 아주 짧습니다. `color(side)`는 `point` 뒤에 적었으므로 점에만 색이 칠해지고, 줄기는 회색 그대로입니다([인코딩 범위](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). lollipop chart에서처럼 `style(caps = FALSE)`를 적었으므로, interval이 줄기 양 끝을 가로질러 긋는 짧은 선(cap)은 그려지지 않습니다.
+
+## 떨어진 거리만 중요하다면? {#what-if-only-the-distance-matters}
+
+diverging lollipop chart의 축은 여전히 기대수명을 나타내며, 약 65세부터 83세까지 이어집니다. 중앙값에서 떨어진 거리만 알고 싶다면, 모든 값에서 중앙값을 빼십시오. 그러면 중앙값은 0이 됩니다. 막대(bar)는 값이 0의 어느 쪽에 있든 0에서 그 값까지 그려집니다. 그래서 기대수명이 중앙값보다 긴 나라는 0의 오른쪽에, 짧은 나라는 0의 왼쪽에 막대가 그려집니다. 이런 그래프를 **diverging bar chart**라고 합니다. 기대수명과 중앙값의 차이를 `gap` 열로 데이터에 덧붙입니다.
+
+```{r}
+#| echo: false
+spellings(
+  r = r"(gm_twelve_2007$gap <- gm_twelve_2007$life - 71.94
+
+data(gm_twelve_2007) + bar + y(country) + x(gap) + order(gap, desc = TRUE) +
+  color(side) + title("Years above or below the world median"))",
+  python = r"(gm_twelve_2007["gap"] = [v - 71.94 for v in gm_twelve_2007["life"]]
+
+(data(gm_twelve_2007) + bar + y(col.country) + x(col.gap) + order(col.gap, desc = True) +
+  color(col.side) + title("Years above or below the world median")))",
+  julia = r"(gm_twelve_2007["gap"] = gm_twelve_2007["life"] .- 71.94
+
+data(gm_twelve_2007) + bar + y(:country) + x(:gap) + order(:gap, desc = true) +
+  color(:side) + title("Years above or below the world median"))",
+  js = r"(gm_twelve_2007.gap = gm_twelve_2007.life.map((v) => v - 71.94);
+
+plot(data(gm_twelve_2007), bar, y(col.country), x(col.gap),
+  order(col.gap, { desc: true }), color(col.side),
+  title("Years above or below the world median"));)"
+)
+```
+
+```{r}
+#| echo: false
+# The plot the four tabs above describe.
+gm_twelve_2007$gap <- gm_twelve_2007$life - 71.94
+
+data(gm_twelve_2007) + bar + y(country) + x(gap) + order(gap, desc = TRUE) +
+  color(side) + title("Years above or below the world median")
+```
+
+*"2007년의 gapminder twelve에서: bar, y는 country, x는 gap, gap으로 정렬, 큰 값부터, color는 side별."*
+
+이제 축은 기대수명이 중앙값에서 몇 년 떨어져 있는지를 나타냅니다. Japan은 기대수명이 중앙값보다 10.66년 길고, India는 7.24년 짧습니다. Vietnam과 Malaysia의 막대는 각각 2.31년과 2.30년으로 길이가 거의 같고, Indonesia와 Thailand의 막대도 각각 1.29년과 1.32년으로 거의 같습니다. 0의 양쪽에 막대를 그리는 데는 새 기본 단위가 필요 없습니다. 값이 음수이기만 하면 됩니다.
+
+## 시간이 지나면서 거리는 어떻게 달라졌을까요? {#how-did-the-distance-change-over-the-years}
+
+gapminder 데이터에는 5년 간격으로 값이 들어 있는데, 세계 중앙값은 그때마다 늘어나 1952년 45.14세에서 2007년 71.94세가 되었습니다. 그래서 해마다 그해의 기준값을 따로 써야 합니다. `gm_twelve_gap` 데이터에는 해마다 12개 나라의 값이 들어 있습니다. `world` 열에는 그해의 중앙값이, `gap` 열에는 기대수명과 중앙값의 차이가 들어 있고, `side` 열에는 기대수명이 중앙값보다 긴지 짧은지가 적혀 있습니다. 그해의 중앙값은 이 12개 나라가 아니라 142개 나라 모두의 기대수명으로 구하므로, `world`, `gap`, `side`는 이 데이터를 만들기 전에 미리 계산해 두었습니다.
+
+```{r}
+#| echo: false
+peek(gm_twelve_gap)
+```
+
+이번에는 나라마다 패널을 따로 두고, 패널마다 `x`에 연도(year)를, `y`에 기대수명과 중앙값의 차이(gap)를 놓아 diverging bar chart를 그립니다. `| facet(country, wrap = 4)`로 패널을 한 줄에 네 개씩 늘어놓습니다([패싯](../faceting.qmd)).
+
+```{r}
+data(gm_twelve_gap) + bar + x(year) + y(gap) + color(side) +
+  title("Each year's gap from the world median") | facet(country, wrap = 4)
+```
+
+*"gapminder twelve gaps에서: bar, x는 year, y는 gap, color는 side별, country별로 나눈 패널을 옆으로 나란히, 4개마다 줄을 바꿈."*
+
+데이터에 나라가 2007년 기대수명이 긴 순서대로 적혀 있으므로, 패널도 Japan부터 India까지 그 순서대로 놓입니다. Japan과 Singapore는 내내 중앙값보다 훨씬 위에 있었고, Hong Kong, China도 마찬가지였습니다. 하지만 세 나라 모두 그 차이가 점점 줄었습니다. 세계 중앙값이 이 나라들의 기대수명보다 더 빨리 늘어났기 때문입니다. Japan의 차이는 1952년 17.89년에서 2007년 10.66년으로 줄었습니다. Vietnam, Philippines, Thailand 세 나라는 중앙값의 반대쪽으로 넘어간 뒤 다시 돌아오지 않았습니다. Vietnam은 1992년까지 중앙값 아래에 있다가 1997년부터 위로 올라섰습니다. Philippines는 1982년에, Thailand는 1992년에 중앙값 아래로 내려갔습니다. China는 1952년과 1962년에는 중앙값 아래에 있었고, 나머지 해에는 모두 위에 있었습니다. India와 Indonesia는 모든 해에 중앙값 아래에 있었습니다.
+
+## 0이 두 집단의 경계라면? {#what-if-zero-separates-two-groups}
+
+지금까지 기준값은 데이터로 구한 중앙값이었습니다. 0처럼 정해진 수도 기준값으로 쓸 수 있습니다. 0을 사이에 두고 한 집단의 막대는 오른쪽으로, 다른 집단의 막대는 왼쪽으로 그린 그래프를 **back-to-back bar chart**라고 합니다. `titanic` 데이터에는 1912년에 침몰한 Titanic호에 탔던 사람들의 정보가 들어 있습니다. 행은 모두 32개로, `class`, `sex`, `age`, `survived`의 조합마다 하나씩 있습니다. `n` 열에는 그 조합에 해당하는 사람의 수가 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(titanic)
+```
+
+숨진 사람의 수를 음수로 바꾸면, 숨진 사람의 막대는 0의 왼쪽에, 살아남은 사람의 막대는 0의 오른쪽에 그려집니다. 이렇게 숨진 사람의 수만 음수로 바꾼 값을 `people` 열로 데이터에 덧붙입니다.
+
+```{r}
+#| echo: false
+spellings(
+  r = r"(titanic$people <- ifelse(titanic$survived == "No", -titanic$n, titanic$n)
+
+data(titanic) + bar * sum + y(class) + x(people) + color(survived) +
+  title("Who survived, and who died, in each class"))",
+  python = r"(titanic["people"] = [-n if s == "No" else n
+                     for n, s in zip(titanic["n"], titanic["survived"])]
+
+(data(titanic) + bar * sum + y(col["class"]) + x(col.people) + color(col.survived) +
+  title("Who survived, and who died, in each class")))",
+  julia = r"(titanic["people"] = [s == "No" ? -n : n for (n, s) in zip(titanic["n"], titanic["survived"])]
+
+data(titanic) + bar * sum + y(:class) + x(:people) + color(:survived) +
+  title("Who survived, and who died, in each class"))",
+  js = r"(titanic.people = titanic.n.map((n, i) => (titanic.survived[i] === "No" ? -n : n));
+
+plot(data(titanic), layer(bar, sum), y(col.class), x(col.people),
+  color(col.survived), title("Who survived, and who died, in each class"));)"
+)
+```
+
+```{r}
+#| echo: false
+# The plot the four tabs above describe.
+titanic$people <- ifelse(titanic$survived == "No", -titanic$n, titanic$n)
+
+data(titanic) + bar * sum + y(class) + x(people) + color(survived) +
+  title("Who survived, and who died, in each class")
+```
+
+*"titanic에서: sum으로 도출한 bar, y는 class, x는 people, color는 survived별."*
+
+한 등급(class) 안에서 `survived`의 값이 같은 행은 4개입니다. `sex`와 `age`의 조합마다 하나씩입니다. `color(survived)`가 살아남은 사람과 숨진 사람을 나누고, `sum`이 그 둘의 `people`을 각각 더하므로, 등급마다 0의 양쪽에 막대가 하나씩 그려집니다. 숨진 사람은 승무원(Crew)이 673명으로 가장 많았습니다. 살아남은 사람이 숨진 사람보다 많은 등급은 1등석(1st)뿐입니다. 1등석에서는 203명이 살아남고 122명이 숨졌습니다. 0의 왼쪽 눈금(tick)에는 -600, -400, -200이 적혀 있습니다. 숨진 사람의 수를 음수로 바꾸어 그렸기 때문입니다. [여러 집단](groups.qmd#where-does-a-population-pyramid-come-from) 장의 population pyramid도 back-to-back bar chart로, `y`에 연령대를 놓고 두 도시의 인구를 그립니다. 그 레시피에서는 gog가 축에 빼기 부호를 그대로 적는 이유도 설명합니다.
+
+## 이 장에서 거부하는 문장 {#what-this-section-refuses}
+
+[발산형 색 램프(diverging ramp)](../channels.qmd#diverging-ramps)는 값이 가운데에서 얼마나 떨어져 있는지를 색으로 나타냅니다. 그래서 diverging bar chart의 막대를 이 색 램프로 칠하면 될 것처럼 보입니다. 하지만 `bar`에서는 `color`에 범주형(categorical) 열만 매핑(mapping)할 수 있으므로, `color(gap)`을 쓴 문장(sentence)은 gog가 그래프로 그리지 않고 거부(refusal)합니다.
+
+```{r}
+#| error: true
+data(gm_twelve_2007) + bar + y(country) + x(gap) + color(gap) +
+  palette("blue_red")
+```
+
+거부 메시지에는 `bar`의 `color`에 범주형 열을 써야 한다는 이유와, 연속형(continuous) 열은 `opacity`로 나타낼 수 있다는 안내가 나옵니다. 그래서 앞의 diverging bar chart에서는 막대를 `gap`이 아니라 범주형 열인 `side`에 따라 칠했습니다.
