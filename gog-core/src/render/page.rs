@@ -974,7 +974,7 @@ fn extent(fit: &Fit, horizontal: bool) -> Option<(f64, f64)> {
 fn measured_is_fitted(spec: &PlotSpec) -> bool {
     let freed = spec.x.iter().chain(spec.y.iter()).any(|d| d.free)
         || spec.layers.iter().any(|l| l.encodings.values().any(|d| d.free));
-    let folded = spec.facet.as_ref().is_some_and(|f| f.wrap.is_some());
+    let folded = spec.facet.as_ref().is_some_and(|f| f.wrap.is_some() || f.within.is_some());
     spec.theme.resolved().ratio.is_none() && !freed && !folded
 }
 
@@ -992,7 +992,7 @@ fn measured_fits_on(spec: &PlotSpec, horizontal: bool) -> bool {
         axis.as_ref().is_some_and(|d| d.free)
             || spec.layers.iter().any(|l| l.encodings.get(&channel).is_some_and(|d| d.free))
     };
-    let folded = spec.facet.as_ref().is_some_and(|f| f.wrap.is_some());
+    let folded = spec.facet.as_ref().is_some_and(|f| f.wrap.is_some() || f.within.is_some());
     let across = if horizontal { Channel::Y } else { Channel::X };
     spec.theme.resolved().ratio.is_none() && !folded && !freed(across)
 }

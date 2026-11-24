@@ -2793,7 +2793,7 @@ impl ThemeSpec {
 // combination gets a panel, and a combination with no rows still gets an empty
 // one, because the frame says the combination is possible even when this data
 // has no example of it. (His nesting — draw only the combinations that exist —
-// is a different operation, deliberately not claimed by these operators.)
+// is a different operation, not claimed by these operators: `within` asks for it.)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2818,6 +2818,20 @@ pub struct FacetSpec {
     /// `legality::check_facet` refuses it there rather than picking a reading.
     #[serde(default, deserialize_with = "count::deserialize", skip_serializing_if = "Option::is_none")]
     pub wrap: Option<usize>,
+    /// The column the facet's column is nested in — `facet(country, within =
+    /// continent)` (spec §11, Wilkinson's *nesting*).
+    ///
+    /// A crossing draws every pair of two columns, and a pair with no rows is an
+    /// empty panel. That empty panel is information when the pair could have had
+    /// rows (no country of 50 million in Oceania), and only noise when it never
+    /// could (Brazil is never in Asia). Nesting draws the pairs that exist: each
+    /// value of `within` holds the facet column's values that occur with it. The
+    /// operator places the inner panels as it always does, and the outer values
+    /// run the other way: with `|`, one line of panels per outer value, each named
+    /// once by a strip across it; with `/`, one column each. `|` and `/` without
+    /// `within` still cross, so no sentence that crosses changes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub within: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -3209,6 +3223,14 @@ impl PlotSpec {
     pub fn facet_wrap(mut self, n: usize) -> Self {
         let mut f = self.facet.unwrap_or_default();
         f.wrap = Some(n);
+        self.facet = Some(f);
+        self
+    }
+
+    /// Nest the facet's column in another — `facet(g, within = k)`.
+    pub fn facet_within(mut self, field: impl Into<String>) -> Self {
+        let mut f = self.facet.unwrap_or_default();
+        f.within = Some(field.into());
         self.facet = Some(f);
         self
     }

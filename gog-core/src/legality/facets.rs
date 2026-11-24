@@ -31,6 +31,12 @@ pub(super) fn check_facet(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         }
     }
 
+    // **`within` nests one facet's column in another** (spec §11), so it needs a
+    // single line of panels to break into groups, and an outer column every inner
+    // value belongs to just once.
+    if let Some(within) = &facet.within {
+        if check_within(out, spec, data, facet, within) { return }
+    }
     // `wrap` folds a *line* of panels into a rectangle, so it needs a line to
     // fold. A crossing has already fixed the shape with two columns, and a count
     // beside it could only be read as a second, contradicting statement of it.
@@ -162,6 +168,78 @@ pub(super) fn check_facet(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
             });
         }
     }
+}
+
+/// The refusals a nested facet can earn, each with the sentence that would draw.
+/// Returns whether one was raised, so `check_facet` stops there as it does after
+/// its own first refusal.
+fn check_within(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
+                facet: &crate::ir::FacetSpec, within: &str) -> bool {
+    let mut refuse = |message: String| {
+        out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
+        true
+    };
+    let (inner, op) = match (&facet.col, &facet.row) {
+        (Some(col), Some(row)) => return refuse(format!(
+            "gog: `within` nests a facet's column in another, and `{col}` and `{row}` \
+             already cross into a grid. Nest one column, as in \
+             `| facet({col}, within = {within})`, or cross two, but not both."
+        )),
+        (Some(col), None) => (col.as_str(), "|"),
+        (None, Some(row)) => (row.as_str(), "/"),
+        (None, None) => return false,
+    };
+    if facet.wrap.is_some() {
+        return refuse(format!(
+            "gog: `wrap` and `within` both say where the line of panels breaks: \
+             `within` at each new `{within}`, and `wrap` every so many panels. Keep one: \
+             `{op} facet({inner}, within = {within})` gives each `{within}` a line of its own."
+        ));
+    }
+    if inner == within {
+        return refuse(format!(
+            "gog: `facet({inner}, within = {inner})` nests `{inner}` in itself, which \
+             leaves one panel in each group. Name the column `{inner}` belongs to, such \
+             as `within = continent` for `country`."
+        ));
+    }
+    // The outer column names its groups, so it is categorical, as the facet's
+    // own column is; and every inner value has one outer value.
+    let mut found = false;
+    let mut owner: HashMap<String, String> = HashMap::new();
+    for layer in &spec.layers {
+        let name = layer.data.as_ref().or(spec.data.as_ref());
+        let Some(df) = name.and_then(|n| data.get(n)) else { continue };
+        match actual_type(df, within) {
+            Some(VarType::Continuous) => return refuse(format!(
+                "gog: `within = {within}` names the groups the panels are drawn in, so it \
+                 needs a categorical column, and `{within}` holds numbers. Store it as \
+                 text, or cut it into named groups first."
+            )),
+            Some(_) => found = true,
+            None => continue,
+        }
+        let (Some(ins), Some(outs)) = (df.str_col(inner), df.str_col(within)) else { continue };
+        for (i, o) in ins.iter().zip(outs.iter()) {
+            match owner.get(i) {
+                Some(first) if first != o => return refuse(format!(
+                    "gog: the value `{i}` of `{inner}` occurs with two values of `{within}`, \
+                     `{first}` and `{o}`, so it cannot be nested in one of them. Cross the two columns \
+                     instead, `| facet({inner}) / facet({within})`, which draws every pair, \
+                     or give each `{inner}` one `{within}` in the table."
+                )),
+                Some(_) => {}
+                None => { owner.insert(i.clone(), o.clone()); }
+            }
+        }
+    }
+    if !found {
+        return refuse(format!(
+            "gog: `within = {within}` refers to a column that is not in the data. Check \
+             the spelling of `{within}`."
+        ));
+    }
+    false
 }
 
 // ---------------------------------------------------------------------------

@@ -266,7 +266,7 @@ test("wrap folds the line of panels, and the word says which way it runs", () =>
 
   refuses(() => across(col.group, { wrap: 2.5 }), /whole number/);
   refuses(() => across(col.group, { wrap: true }), /whole number/);
-  refuses(() => across(col.group, { ncol: 4 }), /\{ wrap \}/);
+  refuses(() => across(col.group, { ncol: 4 }), /\{ wrap, within \}/);
 });
 
 test("a free scale is fitted per panel, and only the axis that asked", () => {
@@ -329,6 +329,43 @@ test("wrap draws one panel per level and names every one", () => {
       ),
     /Drop `wrap`/
   );
+});
+
+test("within nests a split: the pairs that exist, one line per group", () => {
+  const nest = {
+    x: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+    y: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    g: [..."ppqqrrssttuu"],
+    k: [..."AAAAAABBCCCC"],
+  };
+  const nested = render_svg(
+    plot(data(nest), point, x(col.x), y(col.y), across(col.g, { within: col.k }))
+  );
+  // Six pairs exist, so six panels; the crossing of the same columns draws all 18.
+  assert.equal(nested.match(/fill="#f5f5f8"/g).length, 6);
+  const crossed = render_svg(
+    plot(data(nest), point, x(col.x), y(col.y), across(col.g), down(col.k))
+  );
+  assert.equal(crossed.match(/fill="#f5f5f8"/g).length, 18);
+  for (const name of ["A", "B", "C"]) {
+    assert.equal(nested.split(`>${name}</text>`).length - 1, 1, `${name} named once`);
+  }
+  assert.notEqual(
+    nested,
+    render_svg(plot(data(nest), point, x(col.x), y(col.y), down(col.g, { within: col.k })))
+  );
+  refuses(
+    () => render_svg(plot(data(nest), point, x(col.x), y(col.y), across(col.k, { within: col.g }))),
+    /occurs with two values/
+  );
+  refuses(
+    () =>
+      render_svg(
+        plot(data(nest), point, x(col.x), y(col.y), across(col.g, { within: col.k }), down(col.k))
+      ),
+    /already cross/
+  );
+  refuses(() => across(col.g, { inside: col.k }), /\{ wrap, within \}/);
 });
 
 test("facet() exists only to say where it went", () => {

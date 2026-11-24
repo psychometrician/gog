@@ -54,6 +54,11 @@ ALL_COLUMN_ARGS = {"bounds", "partition", "flow", "layout", "cluster"}
 # `flow(exporter, importer, shared = TRUE)` is the second, the same shape.
 KNOBS = {"partition": {"cross"}, "flow": {"shared", "layered"}}
 
+# The other way round: a *column* named by keyword on an atom whose keywords are
+# otherwise settings. `facet(country, within = continent)` names the column the
+# facet's column is nested in, beside `wrap`, which is a count.
+COLUMN_KEYWORDS = {"facet": {"within"}}
+
 
 def _is_bare_name(text: str) -> bool:
     """Is this argument a bare column name rather than a value?
@@ -162,7 +167,8 @@ def _columns(text: str, fired: List[str]) -> str:
             if keyword and keyword.group(1) in KNOBS.get(name, ()):
                 rewritten.append(body)
                 continue
-            if keyword and (every or keyword.group(1) in ("lower", "upper", "start", "end")):
+            if keyword and (every or keyword.group(1) in ("lower", "upper", "start", "end")
+                            or keyword.group(1) in COLUMN_KEYWORDS.get(name, ())):
                 if _is_bare_name(keyword.group(2).strip()):
                     rewritten.append(f"{keyword.group(1)}={_accessor(keyword.group(2).strip())}")
                     fired.append("column accessor")

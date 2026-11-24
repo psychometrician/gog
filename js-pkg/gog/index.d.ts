@@ -326,6 +326,13 @@ export declare function layer(...parts: Atom[]): Atom;
  *   three rows of four. Left out, the panels stay in one row. Wrapping is
  *   refused when both `across()` and `down()` are written, because that grid
  *   is already a rectangle.
+ * @param {Column} [options.within] The column `field` is nested in, such as
+ *   the continent each country is in. Each value of `within` gets a row of its
+ *   own, holding only the values that occur with it, and its name is written
+ *   once across that row. Crossing two columns draws every pair, so a
+ *   hierarchy, such as countries in continents, leaves most panels empty; nesting
+ *   draws the pairs that exist. Left out, the split does not nest. Each value
+ *   of `field` must occur with one value of `within`.
  * @returns {Atom} The split, to write into `plot()`.
  *
  * @example
@@ -344,6 +351,16 @@ export declare function layer(...parts: Atom[]): Atom;
  * // Two panels in each row.
  * const w = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   across(col.species, { wrap: 2 }));
+ *
+ * // Each country in the row of its own continent.
+ * const towns = {
+ *   country: ["Chile", "Peru", "Kenya"],
+ *   continent: ["Americas", "Americas", "Africa"],
+ *   year: [2000, 2000, 2000],
+ *   life: [77, 71, 52],
+ * };
+ * const n = plot(data(towns), point, x(col.year), y(col.life),
+ *   across(col.country, { within: col.continent }));
  */
 export declare function across(field: Column, options?: {
   /**
@@ -353,6 +370,16 @@ export declare function across(field: Column, options?: {
    * `down()` are written, because that grid is already a rectangle.
    */
   wrap?: number;
+  /**
+   * The column `field` is nested in, such as the continent each country is in.
+   * Each value of `within` gets a row of its own, holding only the values that
+   * occur with it, and its name is written once across that row. Crossing two
+   * columns draws every pair, so a hierarchy, such as countries in continents,
+   * leaves most panels empty; nesting draws the pairs that exist. Left out, the
+   * split does not nest. Each value of `field` must occur with one value of
+   * `within`.
+   */
+  within?: Column;
 }): Atom;
 
 /**
@@ -371,6 +398,11 @@ export declare function across(field: Column, options?: {
  *   make three columns of four. Left out, the panels stay in one column.
  *   Wrapping is refused when both `across()` and `down()` are written, because
  *   that grid is already a rectangle.
+ * @param {Column} [options.within] The column `field` is nested in, such as
+ *   the continent each country is in. Each value of `within` gets a column of
+ *   its own, holding only the values that occur with it, and its name is
+ *   written once above that column. Left out, the split does not nest. Each
+ *   value of `field` must occur with one value of `within`.
  * @returns {Atom} The split, to write into `plot()`.
  *
  * @example
@@ -395,6 +427,14 @@ export declare function down(field: Column, options?: {
    * rectangle.
    */
   wrap?: number;
+  /**
+   * The column `field` is nested in, such as the continent each country is in.
+   * Each value of `within` gets a column of its own, holding only the values
+   * that occur with it, and its name is written once above that column. Left
+   * out, the split does not nest. Each value of `field` must occur with one
+   * value of `within`.
+   */
+  within?: Column;
 }): Atom;
 
 /**

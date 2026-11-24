@@ -200,6 +200,29 @@ refuses(
 refuses("`facet(wrap=)` given something other than a whole number",
         lambda: facet(col.g, wrap="four"))
 
+# `within` nests one facet column in another: each outer value gets a line of its
+# own and is named once, and only the pairs that exist are drawn. The same two
+# columns crossed are 6 x 3 = 18 panels, twelve of them empty.
+nest_df = {"x": [0.0, 1.0] * 6, "y": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0],
+           "g": [v for v in "pqrstu" for _ in "ab"],
+           "k": [v for v in "AAABCC" for _ in "ab"]}
+nested = render_svg(data(nest_df) + point + x(col.x) + y(col.y) | facet(col.g, within=col.k))
+assert nested.count('fill="#f5f5f8"') == 6, "six pairs exist, so six panels"
+crossed = render_svg(data(nest_df) + point + x(col.x) + y(col.y) | facet(col.g) / facet(col.k))
+assert crossed.count('fill="#f5f5f8"') == 18, "the crossing draws every pair"
+for name in "ABC":
+    assert nested.count(f">{name}</text>") == 1, f"each outer value is named once; {name}"
+# `/` takes the atom written before it, and carries `within` through.
+assert (render_svg(data(nest_df) + point + x(col.x) + y(col.y) / facet(col.g, within=col.k))
+        == render_svg((data(nest_df) + point + x(col.x) + y(col.y)) / facet(col.g, within=col.k)))
+ok("`| facet(col.g, within=col.k)` draws the pairs that exist, one line per group")
+refuses("an inner value under two outer values",
+        lambda: render_svg(data(nest_df) + point + x(col.x) + y(col.y)
+                           | facet(col.k, within=col.g)))
+refuses("nesting a crossing",
+        lambda: render_svg(data(nest_df) + point + x(col.x) + y(col.y)
+                           | facet(col.g, within=col.k) / facet(col.k)))
+
 # A free scale fits each panel from its own rows — and only the axis that asked,
 # so x stays shared. Three groups three orders of magnitude apart.
 free_df = {"x": [1.0, 2.0, 1.0, 2.0, 1.0, 2.0],

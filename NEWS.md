@@ -14,6 +14,14 @@ Write the column on `y`, and the count or the density goes on `x`:
 density curve can stand to the right of a scatter in a marginal plot, beside the
 one above it, each on the axis it shares with the scatter.
 
+A facet can now nest one column in another. Crossing `country` with `continent`
+draws a panel for every pair, so the ten most populous countries, in three
+continents, make thirty panels. Twenty of them are empty, because each country
+is in one continent only. `| facet(country, within = continent)` draws only the
+pairs that exist: each continent gets a row of its own countries, with its name
+written once above the row. Wilkinson calls this *nesting*, and the plot with
+every pair a *crossing*.
+
 # gog 0.6.3 (2026-11-12)
 
 In Python and Julia, gog's own `ordered()` is removed, and Julia's `Ordered`

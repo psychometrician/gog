@@ -173,7 +173,9 @@ jl_atom <- function(e) {
   for (i in seq_along(parts)) {
     arg <- parts[[i]]; nm <- nms[i]
     if (nzchar(nm)) {
-      if ((every || nm %in% JL_PAIR_KEYWORDS) && is.name(arg)) {
+      # `within` is the one keyword of `facet()` that names a column.
+      if ((every || nm %in% JL_PAIR_KEYWORDS || (fn == "facet" && nm == "within")) &&
+          is.name(arg)) {
         out <- c(out, paste0(jl_keyword(nm), " = ", jl_symbol(as.character(arg))))
       } else {
         v <- jl_value(arg); if (is.na(v)) return(NA_character_)

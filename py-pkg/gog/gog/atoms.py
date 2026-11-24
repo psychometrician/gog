@@ -3898,7 +3898,8 @@ def order(field: Optional[Column] = None, desc: bool = False) -> Atom:
     return Atom("order", field=column_name(field, "order"), descending=desc)
 
 
-def facet(field: Optional[Column] = None, wrap: Optional[int] = None) -> Atom:
+def facet(field: Optional[Column] = None, wrap: Optional[int] = None,
+          within: Optional[Column] = None) -> Atom:
     """Name the column that splits the plot into panels: small multiples.
 
     `facet()` is joined to a plot with `|` or `/`, not with `+`:
@@ -3926,6 +3927,15 @@ def facet(field: Optional[Column] = None, wrap: Optional[int] = None) -> Atom:
     contradict itself. Wrapping a crossed facet is refused: a crossing
     already fills a rectangle.
 
+    `within` nests the facet's column in another: each value of `within` gets
+    its own line of panels, holding only the values that occur with it, and
+    its name is written once across that line. Crossing two columns draws
+    every pair, so a hierarchy, such as countries in continents, leaves most
+    panels empty; nesting draws the pairs that exist:
+
+        plot | facet(col.country, within=col.continent)   one row per continent
+        plot / facet(col.country, within=col.continent)   one column per continent
+
     Parameters
     ----------
     field : Column
@@ -3933,6 +3943,10 @@ def facet(field: Optional[Column] = None, wrap: Optional[int] = None) -> Atom:
     wrap : int, optional
         How many panels go in each line. Left out, the panels stay in one
         line.
+    within : Column, optional
+        The column `field` is nested in, written `col.name`, such as the
+        continent each country is in. Left out, the facet does not nest. Each
+        value of `field` must occur with one value of `within`.
 
     Returns
     -------
@@ -3960,6 +3974,14 @@ def facet(field: Optional[Column] = None, wrap: Optional[int] = None) -> Atom:
 
     >>> w = (data(flowers) + point + x(col.sepal_length) + y(col.petal_length)
     ...      | facet(col.species, wrap=2))
+
+    Each country in the line of its own continent.
+
+    >>> towns = {"country": ["Chile", "Peru", "Kenya"],
+    ...          "continent": ["Americas", "Americas", "Africa"],
+    ...          "year": [2000, 2000, 2000], "life": [77, 71, 52]}
+    >>> n = (data(towns) + point + x(col.year) + y(col.life)
+    ...      | facet(col.country, within=col.continent))
     """
     # A second column is a crossing, not a count: one `facet()` for each.
     if isinstance(wrap, Column):
@@ -3976,7 +3998,8 @@ def facet(field: Optional[Column] = None, wrap: Optional[int] = None) -> Atom:
             "gog: `facet(wrap=)` takes the number of panels to draw before the "
             "line of them turns — one whole number, e.g. `wrap=4`."
         )
-    return Atom("facet", field=column_name(field, "facet"), wrap=wrap)
+    return Atom("facet", field=column_name(field, "facet"), wrap=wrap,
+                within=None if within is None else column_name(within, "facet"))
 
 
 def palette(pal: Union[str, Sequence[str], Mapping[str, str]]) -> Atom:

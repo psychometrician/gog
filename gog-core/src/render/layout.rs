@@ -174,6 +174,14 @@ pub(crate) struct Panel {
     pub(crate) strip: Option<Layout>,
 }
 
+/// A nested facet's groups — `facet(country, within = continent)` — in the order
+/// they are drawn: each outer value's name and how many inner panels it holds.
+/// The inner values themselves arrive as the facet's levels, already grouped, so
+/// the slots `0..n` of the first group come first, and so on.
+pub(crate) struct Nest {
+    pub(crate) groups: Vec<(String, usize)>,
+}
+
 /// The plot's frames: the outer rectangle the margins leave free, divided
 /// into one panel per facet-category combination. Row-major, like reading.
 pub(crate) struct PanelGrid {
@@ -190,6 +198,10 @@ pub(crate) struct PanelGrid {
     /// set. Indexed by [`Panel::slot`], and the authority for whether this grid
     /// is a ribbon at all.
     pub(crate) wrap_values: Vec<String>,
+    /// A nested facet's outer names, each with the band it is written in: across
+    /// the top of its line of panels for `|`, across the top of its column for
+    /// `/`. Empty unless `within` is set.
+    pub(crate) group_strips: Vec<(Layout, String)>,
     /// The band naming the frame currently showing — `None` unless `play` is
     /// bound. A facet strip names one panel; this one names the whole plot,
     /// because a frame is the whole plot, so it spans the panel area and sits
@@ -259,6 +271,11 @@ impl PanelGrid {
         // levels are in `col_values` when `|` made the facet and in `row_values`
         // when `/` did, so which list is non-empty is which way the line runs.
         wrap: Option<usize>,
+        // `facet(g, within = k)` — the nested facet's groups (see [`Nest`]). Its
+        // levels are a ribbon like a folded one, read along the same direction,
+        // and the lines break where the outer value changes instead of every
+        // `wrap` panels.
+        nest: Option<&Nest>,
         // Which axes were freed — `y(life, free = TRUE)` (spec §11). A freed axis
         // is a different scale in every panel, so every panel draws its own ticks
         // and every cell owes them room.
@@ -391,26 +408,39 @@ impl PanelGrid {
         // panels; `check_facet` refuses `wrap` on a crossing and on no facet at
         // all, but `GOG_STRICT=0` downgrades an Illegal to a warning and draws
         // anyway, so the layout declines the fold rather than trusting the gate.
-        let wrap = wrap.filter(|n| *n > 0 && col_values.is_empty() != row_values.is_empty());
+        let one_line = col_values.is_empty() != row_values.is_empty();
+        let nest = nest.filter(|n| one_line && !n.groups.is_empty());
+        let wrap = if nest.is_some() { None } else { wrap.filter(|n| *n > 0 && one_line) };
         // Along the columns when `|` made the facet, down the rows when `/` did.
         let along_cols = !col_values.is_empty();
-        let wrap_values: Vec<String> = match wrap {
-            Some(_) if along_cols => col_values.clone(),
-            Some(_) => row_values.clone(),
-            None => Vec::new(),
+        let wrap_values: Vec<String> = match (wrap, nest) {
+            (Some(_), _) | (_, Some(_)) if along_cols => col_values.clone(),
+            (Some(_), _) | (_, Some(_)) => row_values.clone(),
+            _ => Vec::new(),
         };
+        // Where each nested group starts along the ribbon, and how many it holds.
+        let group_starts: Vec<(usize, usize)> = nest.map_or_else(Vec::new, |n| {
+            let mut at = 0;
+            n.groups.iter().map(|(_, k)| { let start = at; at += k; (start, *k) }).collect()
+        });
 
         // Folding replaces the line's own count with the rectangle's two. `wrap`
         // is the extent *in the direction the levels run*, and the other extent
         // is however many turns that takes — which is why one number is enough.
-        let (nrows, ncols) = match wrap {
-            Some(n) => {
+        let (nrows, ncols) = match (wrap, nest) {
+            // A nested facet: one line per group, as long as its largest group.
+            (_, Some(n)) => {
+                let lines = n.groups.len();
+                let longest = n.groups.iter().map(|(_, k)| *k).max().unwrap_or(1).max(1);
+                if along_cols { (lines, longest) } else { (longest, lines) }
+            }
+            (Some(n), _) => {
                 let levels = wrap_values.len().max(1);
                 let along = n.min(levels).max(1);
                 let across = levels.div_ceil(along);
                 if along_cols { (across, along) } else { (along, across) }
             }
-            None => (row_values.len().max(1), col_values.len().max(1)),
+            (None, None) => (row_values.len().max(1), col_values.len().max(1)),
         };
         let faceted = !col_values.is_empty() || !row_values.is_empty();
 
@@ -421,7 +451,13 @@ impl PanelGrid {
         // A folded ribbon claims neither band: its names do not belong to the
         // columns or to the rows, so they are not written once along an edge.
         // They cost a strip's height inside every cell instead (`cell_strip_h`).
-        let ribbon = wrap.is_some();
+        let ribbon = wrap.is_some() || nest.is_some();
+        // A nested facet names each group once. Across `|`, a group is a line of
+        // panels, and its name takes a band above that line; down `/`, a group is
+        // a column, and the names share one band along the top, as a crossing's
+        // column names do.
+        let group_h = if nest.is_some() && along_cols { STRIP_H } else { 0.0 };
+        let group_top = if nest.is_some() && !along_cols { STRIP_H } else { 0.0 };
         let strip_h = if col_values.is_empty() || ribbon { 0.0 } else { STRIP_H };
         let strip_w = if row_values.is_empty() || ribbon { 0.0 } else { STRIP_W };
         let cell_strip_h = if ribbon { STRIP_H } else { 0.0 };
@@ -448,13 +484,13 @@ impl PanelGrid {
             outer.x1 = x1 + strip_w;
         }
         if let Some((y0, y1)) = fit.panel_y {
-            outer.y0 = y0 - play_h - strip_h;
+            outer.y0 = y0 - play_h - strip_h - group_top;
             outer.y1 = y1;
         }
 
         let area_x0 = outer.x0;
         let area_x1 = outer.x1 - strip_w;
-        let area_y0 = outer.y0 + play_h + strip_h;
+        let area_y0 = outer.y0 + play_h + strip_h + group_top;
         let area_y1 = outer.y1;
 
         let cell_w = ((area_x1 - area_x0) - gap * (ncols as f64 - 1.0)) / ncols as f64;
@@ -468,7 +504,7 @@ impl PanelGrid {
         // a shared thing writes once along an edge, an unshared thing writes in
         // every cell. So `cell_axis` is subtracted here beside the strip, and the
         // panel is what is left inside its cell.
-        let cell_h = cell_h - cell_strip_h - cell_axis.1;
+        let cell_h = cell_h - cell_strip_h - cell_axis.1 - group_h;
         let cell_w = cell_w - cell_axis.0;
 
         // `theme(ratio = )` fixes the panel's width ÷ height. The cell keeps the
@@ -509,15 +545,26 @@ impl PanelGrid {
                 // down then across for `/` — and the cells past the last level are
                 // the slack the fold left over, not combinations with no rows, so
                 // they get no panel at all.
-                let slot = match wrap {
-                    Some(_) if along_cols => row * ncols + col,
-                    Some(_) => col * nrows + row,
-                    None => row * ncols + col,
+                // A nested facet's group is its line, and a cell past the end of
+                // its group is slack, as a folded ribbon's tail is.
+                let slot = if nest.is_some() {
+                    let (line, along) = if along_cols { (row, col) } else { (col, row) };
+                    match group_starts.get(line) {
+                        Some(&(start, k)) if along < k => start + along,
+                        _ => continue,
+                    }
+                } else {
+                    match wrap {
+                        Some(_) if along_cols => row * ncols + col,
+                        Some(_) => col * nrows + row,
+                        None => row * ncols + col,
+                    }
                 };
                 if wrap.is_some() && slot >= wrap_values.len() { continue }
 
                 let cell_x0 = area_x0 + col as f64 * (cell_w + cell_axis.0 + gap);
-                let cell_y0 = area_y0 + row as f64 * (cell_h + cell_strip_h + cell_axis.1 + gap);
+                let cell_y0 = area_y0 + row as f64 * (cell_h + cell_strip_h + cell_axis.1 + group_h + gap)
+                    + group_h;
                 let x0 = cell_x0 + cell_axis.0 + inset_x;
                 let y0 = cell_y0 + cell_strip_h + inset_y;
                 panels.push(Panel {
@@ -541,9 +588,27 @@ impl PanelGrid {
             }
         }
 
+        // Each group's name, once, across what the group holds: above its line of
+        // panels for `|`, above its column for `/`.
+        let group_strips: Vec<(Layout, String)> = nest.map_or_else(Vec::new, |n| {
+            n.groups.iter().enumerate().filter_map(|(g, (name, k))| {
+                if *k == 0 { return None }
+                if along_cols {
+                    let row_top = area_y0 + g as f64 * (cell_h + cell_strip_h + cell_axis.1 + group_h + gap);
+                    let x0 = area_x0 + cell_axis.0;
+                    let x1 = area_x0 + (*k - 1) as f64 * (cell_w + cell_axis.0 + gap) + cell_axis.0 + cell_w;
+                    Some((Layout { x0, y0: row_top + inset_y, x1, y1: row_top + inset_y + group_h }, name.clone()))
+                } else {
+                    let x0 = area_x0 + g as f64 * (cell_w + cell_axis.0 + gap) + cell_axis.0;
+                    let y0 = outer.y0 + play_h + inset_y;
+                    Some((Layout { x0, y0, x1: x0 + cell_w, y1: y0 + group_top }, name.clone()))
+                }
+            }).collect()
+        });
+
         let moved_x = outer.x0 - margin_x0;
         PanelGrid { outer, panels, nrows, ncols, col_values, row_values, wrap_values,
-                    inset: (inset_x, inset_y), moved_x,
+                    group_strips, inset: (inset_x, inset_y), moved_x,
                     play_strip, free }
     }
 
@@ -863,6 +928,7 @@ mod tests {
             false,
             has_play,
             wrap,
+            None,
             free,
             cell_axis,
             fit,
@@ -886,7 +952,7 @@ mod tests {
         let bare = |xt: &TickSpec, yt: &TickSpec, xl: &str, yl: &str| {
             PanelGrid::compute(800.0, 600.0, (12.0, 14.0, 18.0), xt, yt, xl, yl,
                                Heads::default(), LegendRoom::default(), vec![], vec![], None, None, false, false,
-                               None, (false, false), (0.0, 0.0), Fit::free())
+                               None, None, (false, false), (0.0, 0.0), Fit::free())
         };
         let cube = bare(&empty, &empty, "", "");
         let flat = bare(&ticked, &ticked, "X", "Y");

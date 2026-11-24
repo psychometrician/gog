@@ -3099,9 +3099,23 @@ check_desc <- function(desc) {
 #' cannot contradict itself.  Wrapping a *crossed* facet is refused: a crossing
 #' already fills a rectangle.
 #'
+#' \code{within} nests the facet's column in another: each value of
+#' \code{within} gets its own line of panels, holding only the values that occur
+#' with it, and its name is written once across that line.  Crossing two columns
+#' draws every pair, so a hierarchy, such as countries in continents, leaves most
+#' panels empty; nesting draws the pairs that exist.
+#'
+#' \preformatted{
+#' plot | facet(country, within = continent)  one row per continent
+#' plot / facet(country, within = continent)  one column per continent
+#' }
+#'
 #' @param field  Column to facet by (bare name).
 #' @param wrap   How many panels go in each line. \code{NULL} (the default)
 #'   leaves the panels in one line.
+#' @param within The column \code{field} is nested in (bare name), such as the
+#'   continent each country is in.  \code{NULL} (the default) does not nest.
+#'   Each value of \code{field} must occur with one value of \code{within}.
 #' @return A `gog_atom` joined to a plot with `|` or `/`.
 #' @examples
 #' # One panel for each species, side by side.
@@ -3113,8 +3127,15 @@ check_desc <- function(desc) {
 #' # Two panels in each row.
 #' w <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) |
 #'   facet(Species, wrap = 2)
+#'
+#' # Each country in the line of its own continent.
+#' towns <- data.frame(country = c("Chile", "Peru", "Kenya"),
+#'                     continent = c("Americas", "Americas", "Africa"),
+#'                     year = c(2000, 2000, 2000), life = c(77, 71, 52))
+#' n <- data(towns) + point + x(year) + y(life) |
+#'   facet(country, within = continent)
 #' @export
-facet <- function(field, wrap = NULL) {
+facet <- function(field, wrap = NULL, within = NULL) {
   # `wrap` is evaluated once, here, so a name that is not an object gets gog's
   # refusal rather than R's own "object not found".
   second <- substitute(wrap)
@@ -3136,8 +3157,10 @@ facet <- function(field, wrap = NULL) {
     stop("gog: `facet(wrap = )` takes the number of panels to draw before the ",
          "line of them turns \u2014 one whole number, e.g. `wrap = 4`.", call. = FALSE)
   }
+  outer <- substitute(within)
   structure(list(type = "facet", field = column_name(substitute(field), "facet"),
-                 wrap = if (is.null(value)) NULL else as_count(value)),
+                 wrap = if (is.null(value)) NULL else as_count(value),
+                 within = if (is.null(outer)) NULL else column_name(outer, "facet")),
             class = "gog_atom")
 }
 

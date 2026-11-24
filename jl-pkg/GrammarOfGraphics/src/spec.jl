@@ -771,6 +771,9 @@ function Base.:+(left::Plot, right::Atom)
         let w = get(right.fields, :wrap, nothing)
             w === nothing || (plot.spec["facet"]["wrap"] = w)
         end
+        let n = get(right.fields, :within, nothing)
+            n === nothing || (plot.spec["facet"]["within"] = n)
+        end
 
     else
         throw(GogError("gog: unknown atom `$kind`."))
@@ -1280,6 +1283,9 @@ function facet_join(left, right, slot::AbstractString, operator::AbstractString)
                     :first => left.fields[:field], :second => right.fields[:field],
                     :wrap => let l = get(left.fields, :wrap, nothing)
                         l === nothing ? get(right.fields, :wrap, nothing) : l
+                    end,
+                    :within => let l = get(left.fields, :within, nothing)
+                        l === nothing ? get(right.fields, :within, nothing) : l
                     end))
             end
             if left.kind === :facet_pair
@@ -1288,7 +1294,8 @@ function facet_join(left, right, slot::AbstractString, operator::AbstractString)
             end
             return Atom(:atom_then_facet, Dict{Symbol,Any}(
                 :atom => left, :facet => right.fields[:field], :slot => slot,
-                :wrap => get(right.fields, :wrap, nothing)))
+                :wrap => get(right.fields, :wrap, nothing),
+                :within => get(right.fields, :within, nothing)))
         end
         throw(GogError(
             "gog: `$operator` facets a *plot* — build the plot first, then facet it: " *
@@ -1319,5 +1326,9 @@ function facet_join(left, right, slot::AbstractString, operator::AbstractString)
     # spec §12 forbids.
     w = get(right.fields, :wrap, nothing)
     w === nothing || (plot.spec["facet"]["wrap"] = w)
+    # `within` the same way: it nests one column, and on a crossing the engine
+    # says why it cannot.
+    n = get(right.fields, :within, nothing)
+    n === nothing || (plot.spec["facet"]["within"] = n)
     plot
 end

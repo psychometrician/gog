@@ -3433,7 +3433,7 @@ facet(field, n::Integer; kw...) = throw(GogError(
 # `wrap` is untyped and checked here, so `wrap = "4"` gets gog's sentence rather
 # than a `TypeError`, and `wrap = 4.0` means 4, as it does in R and JavaScript.
 """
-    facet(field; wrap = nothing)
+    facet(field; wrap = nothing, within = nothing)
 
 Name the column that splits the plot into panels: small multiples.
 
@@ -3454,11 +3454,23 @@ operator chooses the direction: `| facet(:g, wrap = 4)` puts four in a row, and
 `/ facet(:g, wrap = 4)` four in a column. Wrapping a crossed facet is refused,
 since a crossing already fills a rectangle.
 
+`within` nests the facet's column in another: each value of `within` gets its own
+line of panels, holding only the values that occur with it, and its name is
+written once across that line. Crossing two columns draws every pair, so a
+hierarchy, such as countries in continents, leaves most panels empty; nesting
+draws the pairs that exist:
+
+    plot | facet(:country, within = :continent)   one row for each continent
+    plot / facet(:country, within = :continent)   one column for each continent
+
 # Arguments
 - `field`: the column whose categories become the panels, as a symbol:
   `facet(:species)`.
 - `wrap`: how many panels go in one line before the next line starts, one
   whole number. Left out (`nothing`), the panels stay in one line.
+- `within`: the column `field` is nested in, as a symbol, such as the continent
+  each country is in. Left out (`nothing`), the facet does not nest. Each value
+  of `field` must occur with one value of `within`.
 - `second`, `n`: not taken. `facet(:a, :b)` is refused, because one `facet()`
   takes one column: cross two columns with one `facet()` each, as in
   `plot | facet(:a) / facet(:b)`. `facet(:a, 4)` is refused too, and the
@@ -3483,16 +3495,25 @@ q = data(flowers) + point + x(:sepal_length) + y(:petal_length) / facet(:species
 # Two panels in each row.
 w = data(flowers) + point + x(:sepal_length) + y(:petal_length) |
     facet(:species, wrap = 2)
+
+# Each country in the line of its own continent.
+towns = (country = ["Chile", "Peru", "Kenya"],
+         continent = ["Americas", "Americas", "Africa"],
+         year = [2000, 2000, 2000], life = [77, 71, 52])
+n = data(towns) + point + x(:year) + y(:life) |
+    facet(:country, within = :continent)
 ```
 """
-function facet(field = nothing; wrap = nothing)
+function facet(field = nothing; wrap = nothing, within = nothing)
     wrap === nothing ||
         (wrap isa Real && !(wrap isa Bool) && isfinite(wrap) && isinteger(wrap)) ||
         throw(GogError(
             "gog: `facet(wrap = )` takes the number of panels to draw before the " *
             "line of them turns — one whole number, e.g. `wrap = 4`."))
     Atom(:facet, Dict{Symbol,Any}(:field => column_name(field, "facet"),
-                                  :wrap => wrap === nothing ? nothing : as_count(wrap)))
+                                  :wrap => wrap === nothing ? nothing : as_count(wrap),
+                                  :within => within === nothing ? nothing :
+                                             column_name(within, "facet")))
 end
 
 """

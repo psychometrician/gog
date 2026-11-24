@@ -272,11 +272,11 @@ function facetAtom(kind, field, options, word) {
         `options object: \`${word}(${field}, { wrap: ${JSON.stringify(options)} })\`.`
     );
   }
-  const { wrap = null, ...rest } = options ?? {};
+  const { wrap = null, within = null, ...rest } = options ?? {};
   const unknown = Object.keys(rest);
   if (unknown.length) {
     throw new GogError(
-      `gog: \`${word}()\` takes a column and \`{ wrap }\`, not ` +
+      `gog: \`${word}()\` takes a column and \`{ wrap, within }\`, not ` +
         `\`${unknown[0]}\`. Write \`${word}(col.g, { wrap: 4 })\`.`
     );
   }
@@ -286,7 +286,11 @@ function facetAtom(kind, field, options, word) {
         `before the line of them turns — one whole number, e.g. \`{ wrap: 4 }\`.`
     );
   }
-  return new Atom(kind, { field: columnName(field, word), wrap });
+  return new Atom(kind, {
+    field: columnName(field, word),
+    wrap,
+    within: within === null ? null : columnName(within, word),
+  });
 }
 
 /**
@@ -309,6 +313,13 @@ function facetAtom(kind, field, options, word) {
  *   three rows of four. Left out, the panels stay in one row. Wrapping is
  *   refused when both `across()` and `down()` are written, because that grid
  *   is already a rectangle.
+ * @param {Column} [options.within] The column `field` is nested in, such as
+ *   the continent each country is in. Each value of `within` gets a row of its
+ *   own, holding only the values that occur with it, and its name is written
+ *   once across that row. Crossing two columns draws every pair, so a
+ *   hierarchy, such as countries in continents, leaves most panels empty; nesting
+ *   draws the pairs that exist. Left out, the split does not nest. Each value
+ *   of `field` must occur with one value of `within`.
  * @returns {Atom} The split, to write into `plot()`.
  *
  * @example
@@ -327,6 +338,16 @@ function facetAtom(kind, field, options, word) {
  * // Two panels in each row.
  * const w = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   across(col.species, { wrap: 2 }));
+ *
+ * // Each country in the row of its own continent.
+ * const towns = {
+ *   country: ["Chile", "Peru", "Kenya"],
+ *   continent: ["Americas", "Americas", "Africa"],
+ *   year: [2000, 2000, 2000],
+ *   life: [77, 71, 52],
+ * };
+ * const n = plot(data(towns), point, x(col.year), y(col.life),
+ *   across(col.country, { within: col.continent }));
  */
 export function across(field, options) {
   return facetAtom("facet_col", field, options, "across");
@@ -348,6 +369,11 @@ export function across(field, options) {
  *   make three columns of four. Left out, the panels stay in one column.
  *   Wrapping is refused when both `across()` and `down()` are written, because
  *   that grid is already a rectangle.
+ * @param {Column} [options.within] The column `field` is nested in, such as
+ *   the continent each country is in. Each value of `within` gets a column of
+ *   its own, holding only the values that occur with it, and its name is
+ *   written once above that column. Left out, the split does not nest. Each
+ *   value of `field` must occur with one value of `within`.
  * @returns {Atom} The split, to write into `plot()`.
  *
  * @example
@@ -1438,6 +1464,11 @@ class Builder {
         // silence is what spec §12 forbids.
         if (atom.fields.wrap !== null && atom.fields.wrap !== undefined) {
           this.spec.facet.wrap = atom.fields.wrap;
+        }
+        // `within` the same way: it nests one column, and on a crossing the
+        // engine says why it cannot.
+        if (atom.fields.within !== null && atom.fields.within !== undefined) {
+          this.spec.facet.within = atom.fields.within;
         }
         return;
       }

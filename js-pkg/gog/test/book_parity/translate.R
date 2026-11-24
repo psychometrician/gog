@@ -224,15 +224,19 @@ js_facets <- function(e, direction) {
       inner <- as.list(e)[-1]
       named <- names(inner)
       if (is.null(named)) named <- rep("", length(inner))
-      # The column is the argument written bare; `wrap` is the only setting
-      # `facet()` takes, and JavaScript spells a setting as a trailing object.
+      # The column is the argument written bare; `wrap` (a count) and `within`
+      # (a column) are the settings `facet()` takes, and JavaScript spells them
+      # as a trailing object.
       bare <- inner[named == ""]
       wrap <- if ("wrap" %in% named) inner[[which(named == "wrap")]] else NULL
-      if (length(bare) == 1 && is.name(bare[[1]])) {
+      within <- if ("within" %in% named) inner[[which(named == "within")]] else NULL
+      if (length(bare) == 1 && is.name(bare[[1]]) && (is.null(within) || is.name(within))) {
         column <- js_column(as.character(bare[[1]]))
-        if (is.null(wrap))
+        options <- c(if (!is.null(wrap)) paste0("wrap: ", deparse(wrap)),
+                     if (!is.null(within)) paste0("within: ", js_column(as.character(within))))
+        if (!length(options))
           return(paste0(direction, "(", column, ")"))
-        return(paste0(direction, "(", column, ", { wrap: ", deparse(wrap), " })"))
+        return(paste0(direction, "(", column, ", { ", paste(options, collapse = ", "), " })"))
       }
     }
   }

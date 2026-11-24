@@ -948,6 +948,7 @@ resolve_query <- function(q, table) {
       facet_slot_free(lhs, rhs$slot)
       lhs$spec$facet[[rhs$slot]] <- rhs$facet
       if (!is.null(rhs$wrap)) lhs$spec$facet$wrap <- rhs$wrap
+      if (!is.null(rhs$within)) lhs$spec$facet$within <- rhs$within
     },
 
     warning("gog: unknown atom type '", rhs$type, "' \u2014 ignored")
@@ -1277,7 +1278,8 @@ facet_join <- function(lhs, rhs, slot, op) {
       if (lhs$type == "facet") {
         return(structure(
           list(type = "facet_pair", first = lhs$field, second = rhs$field,
-               wrap = if (is.null(lhs$wrap)) rhs$wrap else lhs$wrap),
+               wrap = if (is.null(lhs$wrap)) rhs$wrap else lhs$wrap,
+               within = if (is.null(lhs$within)) rhs$within else lhs$within),
           class = "gog_atom"
         ))
       }
@@ -1287,7 +1289,7 @@ facet_join <- function(lhs, rhs, slot, op) {
       }
       return(structure(
         list(type = "atom_then_facet", atom = lhs, facet = rhs$field,
-             slot = slot, wrap = rhs$wrap),
+             slot = slot, wrap = rhs$wrap, within = rhs$within),
         class = "gog_atom"
       ))
     }
@@ -1336,6 +1338,7 @@ facet_join <- function(lhs, rhs, slot, op) {
     # runs is already settled by the operator that brought us here, so nothing
     # about the slot is recorded twice.
     if (!is.null(rhs$wrap)) lhs$spec$facet$wrap <- rhs$wrap
+    if (!is.null(rhs$within)) lhs$spec$facet$within <- rhs$within
   } else {
     # `plot | facet(a) / facet(b)`: the operator's own slot takes the first
     # column written, the other slot the second — left to right, as read.
@@ -1343,8 +1346,10 @@ facet_join <- function(lhs, rhs, slot, op) {
     lhs$spec$facet[[other]] <- rhs$second
     # A crossing with a `wrap` on either column is refused by the engine, with
     # the reason. Carried rather than dropped: silently ignoring a binding is
-    # what spec §12 forbids, and the refusal is more use than a shrug.
+    # what spec §12 forbids, and the refusal is more use than a shrug. The same
+    # for `within`, which nests one column and cannot nest a crossing.
     if (!is.null(rhs$wrap)) lhs$spec$facet$wrap <- rhs$wrap
+    if (!is.null(rhs$within)) lhs$spec$facet$within <- rhs$within
   }
   lhs
 }

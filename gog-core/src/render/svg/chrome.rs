@@ -84,6 +84,31 @@ impl SvgRenderer {
                 ).unwrap();
             }
             writeln!(svg, "  </g>").unwrap();
+            // A nested facet's outer names, each once, across the panels its
+            // group holds (`PanelGrid::group_strips`).
+            if !grid.group_strips.is_empty() {
+                let room = grid.group_strips.iter().map(|(b, _)| b.w()).fold(f64::INFINITY, f64::min) - STRIP_PAD;
+                let names: Vec<&str> = grid.group_strips.iter().map(|(_, v)| v.as_str()).collect();
+                let (fs, names, cut) = fit_strip_names(&names, room, self.font_sm);
+                shortened += cut;
+                let cap = estimate_cap_height(fs);
+                writeln!(svg,
+                    r##"  <g font-family="system-ui,sans-serif" font-size="{fs}" fill="{strip_fg}" text-anchor="middle">"##
+                ).unwrap();
+                for ((band, _), value) in grid.group_strips.iter().zip(names.iter()) {
+                    let bh = band.h() - STRIP_GAP;
+                    writeln!(svg,
+                        r##"    <rect x="{x:.2}" y="{y:.2}" width="{w:.2}" height="{bh:.2}" fill="{strip_bg}"/>"##,
+                        x = band.x0, y = band.y0, w = band.w()
+                    ).unwrap();
+                    writeln!(svg,
+                        r#"    <text x="{cx:.2}" y="{ty:.2}">{v}</text>"#,
+                        cx = band.x0 + band.w() / 2.0, ty = band.y0 + bh / 2.0 + cap / 2.0,
+                        v = esc(value)
+                    ).unwrap();
+                }
+                writeln!(svg, "  </g>").unwrap();
+            }
             return shortened;
         }
 
@@ -535,7 +560,7 @@ pub(super) const TICK_GAP: f64 = 4.0;
 /// there before they moved with their panels, and which a title moved down could
 /// land on.
 pub(super) fn title_drop(spec: &PlotSpec, inset: (f64, f64)) -> f64 {
-    let strips_on_top = spec.facet.as_ref().is_some_and(|f| f.col.is_some() || f.wrap.is_some());
+    let strips_on_top = spec.facet.as_ref().is_some_and(|f| f.col.is_some() || f.wrap.is_some() || f.within.is_some());
     if strips_on_top { 0.0 } else { inset.1 }
 }
 

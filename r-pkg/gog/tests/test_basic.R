@@ -1442,6 +1442,41 @@ if (is.null(err_wrap) || !grepl("wrap", err_wrap))
   stop("FAIL: wrapping a crossed facet should refuse with direction")
 cat("PASS: wrapping a crossed facet refuses with direction\n")
 
+# `within` nests one facet column in another: each outer value gets a line of
+# its own and is named once, and only the pairs that exist are drawn. The same
+# two columns crossed are 6 x 3 = 18 panels, twelve of them empty.
+nest_df <- data.frame(
+  x = rep(c(0, 1), 6), y = 1:12,
+  g = rep(c("p", "q", "r", "s", "t", "u"), each = 2),
+  k = rep(c("A", "A", "A", "B", "C", "C"), each = 2)
+)
+svg_nest <- render_svg(data(nest_df) + point + x(x) + y(y) | facet(g, within = k))
+if (panel_count(svg_nest) != 6)
+  stop("FAIL: `| facet(g, within = k)` should draw the six pairs that exist")
+if (panel_count(render_svg(data(nest_df) + point + x(x) + y(y) | facet(g) / facet(k))) != 18)
+  stop("FAIL: the crossing of the same two columns should draw all 18 pairs")
+for (nm in c("A", "B", "C")) {
+  if (lengths(regmatches(svg_nest, gregexpr(paste0(">", nm, "</text>"), svg_nest))) != 1)
+    stop("FAIL: a nested facet names each outer value once; ", nm)
+}
+# `/` grabs the atom written before it, and carries `within` through.
+if (!identical(render_svg(data(nest_df) + point + x(x) + y(y) / facet(g, within = k)),
+               render_svg((data(nest_df) + point + x(x) + y(y)) / facet(g, within = k))))
+  stop("FAIL: `+ y(y) / facet(g, within = k)` should carry `within`")
+err_nest <- tryCatch(
+  { render_svg(data(nest_df) + point + x(x) + y(y) | facet(k, within = g)); NULL },
+  error = function(e) conditionMessage(e)
+)
+if (is.null(err_nest) || !grepl("occurs with two values", err_nest))
+  stop("FAIL: an outer value under two inner ones cannot nest, and should say so")
+err_nest2 <- tryCatch(
+  { render_svg(data(nest_df) + point + x(x) + y(y) | facet(g, within = k) / facet(k)); NULL },
+  error = function(e) conditionMessage(e)
+)
+if (is.null(err_nest2) || !grepl("already cross", err_nest2))
+  stop("FAIL: nesting a crossing should refuse with direction")
+cat("PASS: `| facet(g, within = k)` draws the pairs that exist, one line per group\n")
+
 # And the count has to be a whole number, refused at the door.
 err_wrap2 <- tryCatch({ facet(g, wrap = "four"); NULL }, error = function(e) conditionMessage(e))
 if (is.null(err_wrap2) || !grepl("whole number", err_wrap2))

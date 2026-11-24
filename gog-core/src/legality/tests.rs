@@ -6504,6 +6504,77 @@ fn wrapping_a_crossed_facet_is_illegal_with_direction() {
     assert!(d[0].message.contains("Drop `wrap`"), "{}", d[0].message);
 }
 
+// --- nested facets: `facet(g, within = k)` --------------------------------
+//
+// The fixture's continents each sit in one region (Asia and Africa North,
+// Europe South), so continent nests in region, and region does not nest in
+// continent: North occurs with two of them.
+
+#[test]
+fn a_facet_nested_in_the_column_it_belongs_to_is_legal() {
+    let spec = base().layer(Layer::new(Mark::Point))
+        .facet_col("continent").facet_within("region");
+    assert!(check(&spec, &data()).is_empty(), "{:?}", msgs(&check(&spec, &data())));
+    let down = base().layer(Layer::new(Mark::Point))
+        .facet_row("continent").facet_within("region");
+    assert!(check(&down, &data()).is_empty(), "{:?}", msgs(&check(&down, &data())));
+}
+
+/// A value under two outer values has no one group to sit in, and the message
+/// names it with both, then offers the crossing, which draws every pair.
+#[test]
+fn a_value_under_two_outer_values_cannot_nest_and_is_offered_the_crossing() {
+    let spec = base().layer(Layer::new(Mark::Point))
+        .facet_col("region").facet_within("continent");
+    let d = check(&spec, &data());
+    assert_eq!(kinds(&d), [DiagnosticKind::Illegal], "{:?}", msgs(&d));
+    let m = &d[0].message;
+    assert!(m.contains("the value `North` of `region` occurs with two values of `continent`, `Asia` and `Africa`"), "{m}");
+    assert!(m.contains("| facet(region) / facet(continent)"), "{m}");
+}
+
+#[test]
+fn nesting_a_crossing_is_illegal_with_direction() {
+    let spec = base().layer(Layer::new(Mark::Point))
+        .facet_col("continent").facet_row("value").facet_within("region");
+    let d = check(&spec, &data());
+    assert_eq!(kinds(&d), [DiagnosticKind::Illegal], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("already cross into a grid")
+        && d[0].message.contains("| facet(continent, within = region)"), "{}", d[0].message);
+}
+
+#[test]
+fn nesting_and_wrapping_together_is_illegal_with_direction() {
+    let spec = base().layer(Layer::new(Mark::Point))
+        .facet_col("continent").facet_within("region").facet_wrap(2);
+    let d = check(&spec, &data());
+    assert_eq!(kinds(&d), [DiagnosticKind::Illegal], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("Keep one"), "{}", d[0].message);
+}
+
+#[test]
+fn nesting_a_column_in_itself_is_illegal_with_direction() {
+    let spec = base().layer(Layer::new(Mark::Point))
+        .facet_col("continent").facet_within("continent");
+    let d = check(&spec, &data());
+    assert_eq!(kinds(&d), [DiagnosticKind::Illegal], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("nests `continent` in itself"), "{}", d[0].message);
+}
+
+#[test]
+fn nesting_in_a_number_or_a_missing_column_is_illegal_with_direction() {
+    let number = base().layer(Layer::new(Mark::Point))
+        .facet_col("continent").facet_within("value");
+    let d = check(&number, &data());
+    assert_eq!(kinds(&d), [DiagnosticKind::Illegal], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("needs a categorical column"), "{}", d[0].message);
+    let missing = base().layer(Layer::new(Mark::Point))
+        .facet_col("continent").facet_within("regoin");
+    let d = check(&missing, &data());
+    assert_eq!(kinds(&d), [DiagnosticKind::Illegal], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("Check the spelling of `regoin`"), "{}", d[0].message);
+}
+
 #[test]
 fn wrapping_nothing_is_illegal_with_direction() {
     let spec = base().layer(Layer::new(Mark::Point)).facet_wrap(3);

@@ -779,6 +779,8 @@ class Plot:
             plot.spec["facet"][other.fields["slot"]] = other.fields["facet"]
             if other.fields.get("wrap") is not None:
                 plot.spec["facet"]["wrap"] = other.fields["wrap"]
+            if other.fields.get("within") is not None:
+                plot.spec["facet"]["within"] = other.fields["within"]
 
         else:
             raise GogError(f"gog: unknown atom `{kind}`.")
@@ -1433,6 +1435,7 @@ def _facet_join(left: Any, right: Any, slot: str, operator: str) -> Any:
                     first=left.fields["field"],
                     second=right.fields["field"],
                     wrap=left.fields.get("wrap") or right.fields.get("wrap"),
+                    within=left.fields.get("within") or right.fields.get("within"),
                 )
             if left.kind == "facet_pair":
                 raise GogError(
@@ -1445,6 +1448,7 @@ def _facet_join(left: Any, right: Any, slot: str, operator: str) -> Any:
                 facet=right.fields["field"],
                 slot=slot,
                 wrap=right.fields.get("wrap"),
+                within=right.fields.get("within"),
             )
         # A plot on the right means two plots were being placed, and the operator,
         # which Python evaluates before `+`, caught the atom written just before it.
@@ -1501,4 +1505,8 @@ def _facet_join(left: Any, right: Any, slot: str, operator: str) -> Any:
     # spec §12 forbids.
     if right.fields.get("wrap") is not None:
         plot.spec["facet"]["wrap"] = right.fields["wrap"]
+    # `within` the same way: it nests one column, and on a crossing the engine
+    # says why it cannot.
+    if right.fields.get("within") is not None:
+        plot.spec["facet"]["within"] = right.fields["within"]
     return plot

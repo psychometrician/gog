@@ -724,6 +724,51 @@ impl SvgRenderer {
         };
         let col_values = facet_values(&col_field);
         let row_values = facet_values(&row_field);
+        // **A nested facet: the inner levels, grouped by the outer** (spec §11,
+        // `facet(country, within = continent)`). Each inner value belongs to the
+        // outer value it occurs with (`legality` refuses one that occurs with two),
+        // so its panel is cut by the inner value alone, exactly as a folded
+        // ribbon's is, and only the order changes: the outer values in their own
+        // order, and within each, its inner values in theirs. The layout breaks
+        // the line where the outer value changes and names each group once.
+        let nest_field = spec.facet.as_ref().and_then(|f| f.within.clone())
+            .filter(|_| col_values.is_empty() != row_values.is_empty());
+        let (col_values, row_values, nest) = match &nest_field {
+            Some(outer_field) => {
+                let inner_field = col_field.as_deref().or(row_field.as_deref()).unwrap_or_default();
+                let inner = if col_values.is_empty() { &row_values } else { &col_values };
+                let outers = crate::data::categories_across(&source_frames, outer_field);
+                // The outer value each inner value is first seen with.
+                let mut owner: HashMap<&str, &str> = HashMap::new();
+                for df in &source_frames {
+                    if let (Some(ins), Some(outs)) = (df.str_col(inner_field), df.str_col(outer_field)) {
+                        for (i, o) in ins.iter().zip(outs.iter()) {
+                            owner.entry(i.as_str()).or_insert(o.as_str());
+                        }
+                    }
+                }
+                let mut grouped: Vec<String> = Vec::with_capacity(inner.len());
+                let mut groups: Vec<(String, usize)> = Vec::new();
+                for o in &outers {
+                    let members: Vec<String> = inner.iter()
+                        .filter(|v| owner.get(v.as_str()) == Some(&o.as_str())).cloned().collect();
+                    if members.is_empty() { continue }
+                    groups.push((o.clone(), members.len()));
+                    grouped.extend(members);
+                }
+                // An inner value whose outer is missing still gets its panel, in a
+                // last group with no name, rather than being dropped in silence.
+                let orphans: Vec<String> = inner.iter()
+                    .filter(|v| !grouped.contains(v)).cloned().collect();
+                if !orphans.is_empty() {
+                    groups.push((String::new(), orphans.len()));
+                    grouped.extend(orphans);
+                }
+                let nest = Some(crate::render::layout::Nest { groups });
+                if col_values.is_empty() { (col_values, grouped, nest) } else { (grouped, row_values, nest) }
+            }
+            None => (col_values, row_values, None),
+        };
         let facet_wrap = spec.facet.as_ref().and_then(|f| f.wrap)
             .filter(|n| *n > 0 && col_values.is_empty() != row_values.is_empty());
         let ncols = col_values.len().max(1);
@@ -911,7 +956,7 @@ impl SvgRenderer {
         // Building the list here rather than indexing by `(row, col)` is what lets
         // the ragged tail exist: the panel count is the *level* count, so there is
         // nothing to filter for a cell no level maps to.
-        let panel_levels: Vec<(Option<&str>, Option<&str>)> = if facet_wrap.is_some() {
+        let panel_levels: Vec<(Option<&str>, Option<&str>)> = if facet_wrap.is_some() || nest.is_some() {
             let levels = if col_values.is_empty() { &row_values } else { &col_values };
             let along_cols = !col_values.is_empty();
             levels.iter()
@@ -3153,6 +3198,7 @@ impl SvgRenderer {
                 Self::axis_label_beside_theme(&spec.theme.resolved()),
                 play_def.is_some(),
                 facet_wrap,
+                nest.as_ref(),
                 (cell_x, cell_y),
                 cell_axis,
                 fit,

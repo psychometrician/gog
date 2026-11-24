@@ -113,6 +113,26 @@ end
     @refuses render_svg(data(wide) + point + x(:x) + y(:y) |
                         facet(:g, wrap = 2) / facet(:h)) "Drop `wrap`"
     @refuses facet(:g, wrap = true) "whole number"
+
+    # `within` nests one facet column in another: each outer value gets a line of
+    # its own and is named once, and only the pairs that exist are drawn. The
+    # same two columns crossed are 6 x 3 = 18 panels, twelve of them empty.
+    nest = Dict("x" => repeat([0.0, 1.0], 6), "y" => collect(1.0:12.0),
+                "g" => repeat(["p", "q", "r", "s", "t", "u"], inner = 2),
+                "k" => repeat(["A", "A", "A", "B", "C", "C"], inner = 2))
+    nested = render_svg(data(nest) + point + x(:x) + y(:y) | facet(:g, within = :k))
+    @test length(collect(eachmatch(r"fill=\"#f5f5f8\"", nested))) == 6
+    crossed = render_svg(data(nest) + point + x(:x) + y(:y) | facet(:g) / facet(:k))
+    @test length(collect(eachmatch(r"fill=\"#f5f5f8\"", crossed))) == 18
+    @test all(length(collect(eachmatch(Regex(">$name</text>"), nested))) == 1
+              for name in ("A", "B", "C"))
+    # `/` takes the atom written before it, and carries `within` through.
+    @test render_svg(data(nest) + point + x(:x) + y(:y) / facet(:g, within = :k)) ==
+          render_svg((data(nest) + point + x(:x) + y(:y)) / facet(:g, within = :k))
+    @refuses render_svg(data(nest) + point + x(:x) + y(:y) |
+                        facet(:k, within = :g)) "occurs with two values"
+    @refuses render_svg(data(nest) + point + x(:x) + y(:y) |
+                        facet(:g, within = :k) / facet(:k)) "already cross"
 end
 
 @testset "a free scale is fitted per panel, and only the axis that asked" begin

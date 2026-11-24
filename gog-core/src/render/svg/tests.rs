@@ -10961,6 +10961,90 @@ fn wrapping_down_stacks_the_first_levels_in_one_column() {
     assert!(cx > ax, "`c` starts the next column: {cx} vs {ax}");
 }
 
+// -- nested facets: `facet(g, within = k)` ------------------------------
+
+/// Six inner values in three outer groups of three, one and two: `p q r` in
+/// `A`, `s` in `B`, `t u` in `C`, two rows each.
+fn nested_points() -> (PlotSpec, HashMap<String, DataFrame>) {
+    let inner = ["p", "q", "r", "s", "t", "u"];
+    let outer = ["A", "A", "A", "B", "C", "C"];
+    let df = DataFrame::new()
+        .with_float("x", (0..12).map(|i| (i % 2) as f64).collect())
+        .with_float("y", (0..12).map(|i| i as f64).collect())
+        .with_str("g", (0..12).map(|i| inner[i / 2].to_string()).collect())
+        .with_str("k", (0..12).map(|i| outer[i / 2].to_string()).collect());
+    let mut data = HashMap::new();
+    data.insert("t".to_string(), df);
+    let spec = PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Point));
+    (spec, data)
+}
+
+/// Where a strip's name is written, read off its `<text>`.
+fn strip_at(svg: &str, name: &str) -> (f64, f64) {
+    let tag = format!(">{name}</text>");
+    let line = svg.lines().find(|l| l.contains(&tag) && l.contains("<text x="))
+        .unwrap_or_else(|| panic!("no strip for {name}"));
+    let num = |key: &str| -> f64 {
+        let s = &line[line.find(key).unwrap() + key.len()..];
+        s[..s.find('"').unwrap()].parse().unwrap()
+    };
+    (num("x=\""), num("y=\""))
+}
+
+/// **Nesting draws the pairs that exist; crossing draws every pair.** The same
+/// two columns crossed are 6 × 3 = 18 panels, twelve of them empty, because
+/// `s` is never in `A`. Nested they are six, each holding its own two rows.
+#[test]
+fn nesting_draws_only_the_pairs_that_exist() {
+    let (spec, data) = nested_points();
+    let crossed = SvgRenderer::default().render(&spec.clone().facet_col("g").facet_row("k"), &data);
+    assert_eq!(panel_count(&crossed), 18);
+    let nested = SvgRenderer::default().render(&spec.facet_col("g").facet_within("k"), &data);
+    assert_eq!(panel_count(&nested), 6, "one panel for each inner value");
+    assert_eq!(nested.matches("<circle").count(), 12, "each row drawn once, in its own panel");
+    // Six panels is also what `| facet(g)` alone draws; nesting adds the groups.
+    for name in ["A", "B", "C"] {
+        assert!(nested.contains(&format!(">{name}</text>")), "the group {name} is named");
+    }
+}
+
+/// Across `|`, each group is a line of its own, starting at the left edge, and
+/// its name is written once, above that line.
+#[test]
+fn nesting_across_gives_each_group_a_row_named_once() {
+    let (spec, data) = nested_points();
+    let svg = SvgRenderer::default().render(&spec.facet_col("g").facet_within("k"), &data);
+    for name in ["A", "B", "C", "p", "q", "r", "s", "t", "u"] {
+        assert_eq!(svg.matches(&format!(">{name}</text>")).count(), 1, "{name} once");
+    }
+    let (p, q, r, s, t) = (strip_at(&svg, "p"), strip_at(&svg, "q"), strip_at(&svg, "r"),
+                           strip_at(&svg, "s"), strip_at(&svg, "t"));
+    assert!((p.1 - q.1).abs() < 1e-6 && (q.1 - r.1).abs() < 1e-6, "A's three share a row");
+    assert!(p.0 < q.0 && q.0 < r.0, "in their own order");
+    assert!(s.1 > p.1 && (s.0 - p.0).abs() < 1e-6, "B starts a new row at the left: {s:?} {p:?}");
+    assert!(t.1 > s.1 && (t.0 - p.0).abs() < 1e-6, "C below B, at the left");
+    let (a, b) = (strip_at(&svg, "A"), strip_at(&svg, "B"));
+    assert!(a.1 < p.1 && p.1 < b.1 && b.1 < s.1, "each outer name above its own line");
+    assert!(a.0 > q.0 - 1.0 && a.0 < q.0 + 1.0, "A centered over its three panels: {a:?} {q:?}");
+}
+
+/// Down `/`, each group is a column, and the outer names share the top.
+#[test]
+fn nesting_down_gives_each_group_a_column() {
+    let (spec, data) = nested_points();
+    let svg = SvgRenderer::default().render(&spec.facet_row("g").facet_within("k"), &data);
+    assert_eq!(panel_count(&svg), 6);
+    let (p, q, s, t, u) = (strip_at(&svg, "p"), strip_at(&svg, "q"), strip_at(&svg, "s"),
+                           strip_at(&svg, "t"), strip_at(&svg, "u"));
+    assert!((p.0 - q.0).abs() < 1e-6 && q.1 > p.1, "A's run down one column");
+    assert!((s.1 - p.1).abs() < 1e-6 && s.0 > p.0, "B's first sits beside A's first");
+    assert!((u.0 - t.0).abs() < 1e-6 && t.0 > s.0, "C is the third column");
+    let (a, b, c) = (strip_at(&svg, "A"), strip_at(&svg, "B"), strip_at(&svg, "C"));
+    assert!((a.1 - b.1).abs() < 1e-6 && (b.1 - c.1).abs() < 1e-6 && a.1 < p.1,
+        "the outer names share one band along the top");
+}
+
 #[test]
 fn an_unfaceted_plot_is_the_one_panel_degenerate_case() {
     let (spec, data) = faceted_points();

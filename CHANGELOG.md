@@ -50,6 +50,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   left to right. Orientation is read off the bindings, as a bar's is. Weighing
   one partition on both `x` and `y` is refused, and a partition weighed on `y` in
   `polar()` is refused as not drawn yet, pointing to `x` for the sunburst.
+- **`facet(within = )` nests one facet column in another.** `| facet(country,
+  within = continent)` gives each continent a row of panels for only its own
+  countries, with the continent's name written once above the row. With `/`, each
+  continent gets a column. A crossing, `| facet(country) / facet(continent)`,
+  still draws every pair, empty or not. Every panel has the same size, so a
+  continent with fewer countries has a shorter row. In JavaScript the option is
+  `across(col.country, { within: col.continent })`. A value of the facet column
+  found with two values of `within` is refused, and the message names all three
+  and offers the crossing. `within` is also refused on a crossing, together with
+  `wrap`, on the facet's own column, and on a column of numbers.
 
 ### Changed
 

@@ -4,13 +4,17 @@
 \alias{facet}
 \title{Name the column that splits the plot into panels — small multiples.}
 \usage{
-facet(field, wrap = NULL)
+facet(field, wrap = NULL, within = NULL)
 }
 \arguments{
 \item{field}{Column to facet by (bare name).}
 
 \item{wrap}{How many panels go in each line. \code{NULL} (the default)
 leaves the panels in one line.}
+
+\item{within}{The column \code{field} is nested in (bare name), such as the
+continent each country is in.  \code{NULL} (the default) does not nest.
+Each value of \code{field} must occur with one value of \code{within}.}
 }
 \value{
 A \code{gog_atom} joined to a plot with \code{|} or \code{/}.
@@ -44,6 +48,17 @@ plot / facet(country, wrap = 4)  levels run down, 4 to a column
 That is one number where ggplot2 has \code{nrow} and \code{ncol}, and it
 cannot contradict itself.  Wrapping a \emph{crossed} facet is refused: a crossing
 already fills a rectangle.
+
+\code{within} nests the facet's column in another: each value of
+\code{within} gets its own line of panels, holding only the values that occur
+with it, and its name is written once across that line.  Crossing two columns
+draws every pair, so a hierarchy, such as countries in continents, leaves most
+panels empty; nesting draws the pairs that exist.
+
+\preformatted{
+plot | facet(country, within = continent)  one row per continent
+plot / facet(country, within = continent)  one column per continent
+}
 }
 \examples{
 # One panel for each species, side by side.
@@ -55,4 +70,11 @@ q <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) / facet(Species)
 # Two panels in each row.
 w <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) |
   facet(Species, wrap = 2)
+
+# Each country in the line of its own continent.
+towns <- data.frame(country = c("Chile", "Peru", "Kenya"),
+                    continent = c("Americas", "Americas", "Africa"),
+                    year = c(2000, 2000, 2000), life = c(77, 71, 52))
+n <- data(towns) + point + x(year) + y(life) |
+  facet(country, within = continent)
 }
