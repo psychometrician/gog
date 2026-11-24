@@ -118,6 +118,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **Freeing one axis no longer crowds the other one's labels.** With `y` freed,
   the shared `x` labels of narrow panels were not thinned and overlapped
   ("10K20K30K40K50K"); they are thinned as they are when nothing is freed.
+- **A freed axis's own numbers are thinned when they crowd.** Each panel of a
+  freed axis prints its own numbers, and in narrow panels they were printed over
+  one another, as "6008001000" under `x(gdp, free = TRUE)`. Each panel now leaves
+  some of them out, as a shared axis does, so the ones it draws can be read.
 - **A channel bound twice in one place is refused, not dropped.** A second
   `x()`, `color()` or any other channel written after the same mark, or before
   the marks, replaced the first in silence: `point + x(population) + x(gdp)` drew

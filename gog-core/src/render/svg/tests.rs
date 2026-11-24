@@ -10853,6 +10853,15 @@ fn freeing_y_leaves_the_shared_x_labels_as_thinned_as_before() {
     let with_free_y = x_labels(&SvgRenderer::default().render(&freed, &data));
     assert!(!shared.is_empty(), "the test needs labels written short, such as 20K");
     assert_eq!(with_free_y, shared, "freeing y changed the shared x labels");
+
+    // **A freed x is thinned in each panel by the same measure.** Every panel
+    // holds the same x values here, so its own fit is the shared one, and its
+    // numbers should be thinned to the same few. Unthinned they were
+    // 0, 10K, … 50K in each narrow column, written into one another.
+    let mut free_x = spec.clone();
+    free_x.x = free_x.x.map(|d| d.with_free());
+    let with_free_x = x_labels(&SvgRenderer::default().render(&free_x, &data));
+    assert_eq!(with_free_x, shared, "a freed x left its numbers unthinned");
 }
 
 /// A freed panel's **guides** are fitted with its marks, not with the plot.

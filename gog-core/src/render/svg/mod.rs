@@ -3365,9 +3365,33 @@ impl SvgRenderer {
         // "10K20K30K40K50K", where the same plot unfreed read 0, 20K, 40K. The
         // copies of a shared axis take the thinned ticks; a freed one keeps its
         // own.
+        //
+        // **And a freed axis is thinned in each panel, by the same measure**
+        // (2026-11-23). A freed axis has its own numbers in every panel, and they
+        // were never thinned at all: `x(gdp, free = TRUE)` over six columns ran
+        // Bangladesh's labels together as "6008001000…", where the same panels
+        // sharing `x` read 600, 1000, 1400. Each panel's numbers now take the
+        // stride its own ticks need in its own width (down a `y` axis, its own
+        // height), the rule the shared axis follows above. Names are left alone,
+        // as are a polar panel's and a shared flow's.
+        let own_x_numbers = free_x && !is_polar && cat_x.is_none() && !shared_x_names;
+        let own_y_numbers = free_y && !is_polar && cat_y.is_none() && !shared_y_names;
+        let first_panel: Option<&Layout> = grid.panels.first().map(|p| &p.rect);
         let per_panel: Vec<PanelAxes> = per_panel.into_iter().map(|mut a| {
             if !cell_x { a.x_ticks = x_ticks.clone(); }
             if !cell_y { a.y_ticks = y_ticks.clone(); }
+            if let (true, Some(r)) = (own_x_numbers, first_panel) {
+                let at: Vec<f64> = a.x_ticks.values.iter().map(|&v| r.map_x(v, a.xs.0, a.xs.1)).collect();
+                let k = crate::render::layout::numbers_stride(
+                    &a.x_ticks.values, &at, &widths(&a.x_ticks), r.x0, r.x1, grid.ncols > 1, x_linear);
+                if k > 1 { a.x_ticks = thin_numbers(&a.x_ticks, k, x_linear); }
+            }
+            if let (true, Some(r)) = (own_y_numbers, first_panel) {
+                let at: Vec<f64> = a.y_ticks.values.iter().map(|&v| r.map_y(v, a.ys.0, a.ys.1)).collect();
+                let k = crate::render::layout::numbers_stride_stacked(
+                    &a.y_ticks.values, &at, &widths(&a.y_ticks), across, y_linear);
+                if k > 1 { a.y_ticks = thin_numbers(&a.y_ticks, k, y_linear); }
+            }
             a
         }).collect();
         if let (true, true, Some(n)) = (x_stride > 1, x_numbers, x_asked) {
