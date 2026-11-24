@@ -6,15 +6,15 @@ source("../R/setup.R")
 ```
 
 You have more columns than the flat page has positions. Where do the rest go?
-`x` and `y` are already taken. A further variable can go in one of four places.
-The first is a refining channel: `color`, `size`, `shape`, `pattern` or
-`opacity`. The second is the third position, `z`. The third is `play`, which
-gives the variable one frame per value, and the fourth is `facet`, which gives
-it one panel per value. This chapter uses all four. Each channel answers one
-kind of question, and a refining channel gets the legend that decodes it.
-When many measurements matter equally, there is a fifth place: `x` itself.
-Each value of each measurement becomes a row, and the measurement names become
-the categories on `x`.
+`x` and `y` are already taken, so a further variable goes in one of four places.
+The first is a refining channel, one that draws a legend: `color`, `size`,
+`shape`, `pattern` or `opacity`. The second is `z`, the third position, which
+turns the plot into a cube. Next is `play`, which gives the variable one frame
+per value, and last is `facet`, which gives it one panel per value. When four or
+more measurements matter equally, there is one more way. Before you write the
+sentence, give each value of each measurement its own row. The measurement
+names then go on `x` as categories, and all the values share `y`. This chapter
+uses all five.
 
 ## Which plot fits which columns? {#which-plot-fits-which-columns}
 
@@ -23,11 +23,12 @@ instead, find the row below that describes your columns, and follow its links:
 
 | Your columns | What to try | Recipes |
 |---|---|---|
-| Measurements in one unit | three on `x`, `y` and `z` in a cube; four or more as parallel coordinates | [Three measurements](#what-if-three-measurements-matter-equally), [four or more](#what-if-four-or-more-measurements-matter-equally) |
-| Measurements in different units | two on `x` and `y`, a third on `size` or `color`; for four or more, standardize each one first | [Size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [four or more](#what-if-four-or-more-measurements-matter-equally) |
+| Three measurements that matter equally | one on each of `x`, `y` and `z`, in a cube | [Three measurements](#what-if-three-measurements-matter-equally) |
+| Four or more measurements that matter equally | parallel coordinates; when their units differ, standardize each one first | [Four or more](#what-if-four-or-more-measurements-matter-equally) |
+| Two measurements that matter most, and a third | the two on `x` and `y`, the third on `size` or `color` | [Size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous) |
 | Measurements and categories | a category on `color` or `shape`, or one panel or frame for each of its values | [Color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [panels and frames](#what-if-the-structure-needs-three-dimensions) |
 | Categories and one measurement | stacked bars in polar, or tiles with the measurement on `color`; a third category into panels | [Storm seasons](#what-if-every-column-is-categorical), [which are alike](#which-categories-are-alike) |
-| Categories only | count the rows, with [`count`](../transforms.qmd#count-frequency-aggregation) or in your language first; then as in the row above | [Storm seasons](#what-if-every-column-is-categorical) |
+| Categories only | count first, with [`count`](../transforms.qmd#count-frequency-aggregation) when each row is one observation, and otherwise with your language's data tools; then as in the row above | [Storm seasons](#what-if-every-column-is-categorical) |
 
 A table often has more columns than one plot can show. Choose the columns that
 answer your question, and leave the others out.
@@ -53,16 +54,26 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 continent."*
 
 **One atom away.** For the same split without hues, swap `color` for `shape`,
-and each continent gets its own glyph instead. The `group` channel cannot do
-this on a scatter. It splits a mark that joins rows, such as `line`, and a point
-joins nothing. See [Channels](../channels.qmd).
+and each continent gets its own glyph instead. `group` cannot show the
+continents, because it splits the rows without drawing any difference between
+them. On this scatter each row is already its own point, so splitting the rows
+changes nothing, and gog refuses `group(continent)`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  group(continent)
+```
+
+The message names `color` and `shape`, the two channels that show the groups.
+See [Channels](../channels.qmd#group).
 
 ## Will it read in gray? {#will-it-read-in-gray}
 
 That plot separates the continents by hue alone. Hue works on a screen, but not
 in grayscale print, in poor light, or for a colorblind reader. When a plot has
 to work in all three of those conditions, bind `color` *and* `shape` to the same
-column, so each group is said twice. The `iris_flowers` table has three species
+column, so each group is shown in two ways. The `iris_flowers` table has three species
 of flower, and here each one gets both its own color and its own glyph:
 
 ```{r}
@@ -81,7 +92,8 @@ species, shape by species, with the okabe palette."*
 
 Printed in gray, *setosa* and *versicolor* become nearly the same shade. Their
 glyphs, circles for *setosa* and squares for *versicolor*, still show which
-group is which. Saying one column twice is called **redundant encoding**.
+group is which. Showing one column on two channels is called **redundant
+encoding**.
 `palette()` chooses which colors the `color` channel uses: here the Okabe and
 Ito colorblind-safe set. Owning chapters: [Channels](../channels.qmd), [Setting
 vs mapping](../style.qmd).
@@ -91,8 +103,8 @@ vs mapping](../style.qmd).
 The last two recipes put a category on a channel. This one puts a measurement
 there, and it returns to the countries. Population is a third measurement of
 each country, and both positions are already taken by GDP per person and life
-expectancy. A magnitude is carried by `size`. That channel answers the question
-*how much*, so it accepts a continuous column and nothing else:
+expectancy. A magnitude is carried by `size`. A bigger dot means a bigger value,
+so `size` accepts a continuous column and nothing else:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
@@ -102,15 +114,15 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, size by
 population."*
 
-The two largest circles are China and India. A legend decodes the radius.
+The two largest dots are China and India. A legend decodes the radius.
 Owning chapter: [Channels](../channels.qmd).
 
 ## What if four variables matter? {#what-if-four-variables-matter}
 
-The recipes so far bound `color` to the continent and `size` to the population,
-one column at a time. You may need both at once, to see which continent a
-country is in and how many people live there. Channels compose: any channel a
-mark accepts works beside any other channel it accepts. That rule is
+Earlier recipes bound `color` to the continent and `size` to the population, one
+at a time. You may need both at once, to see which continent a country is in and
+how many people live there. Channels combine: a mark draws any channel it
+accepts together with any other channel it accepts. That rule is
 [Orthogonality](../design-laws.qmd#law-1-orthogonality). GDP per person, life expectancy,
 population and continent in one sentence:
 
@@ -124,9 +136,10 @@ data(gapminder_2007) + point +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
 continent, size by population."*
 
-Every channel keeps its own rule and its own legend; none of them changed
-meaning by being combined. Four variables are usually the most a single plot
-can carry. Beyond four, use [panels](../faceting.qmd) instead of more channels.
+Every channel keeps its own meaning and its own legend; none of them changed by
+being combined. Four variables are usually the most a single plot can carry.
+Beyond four, use [panels](../faceting.qmd) instead of more channels, or, when the
+measurements matter equally, the parallel coordinates below.
 
 ## What if the third variable is continuous? {#what-if-the-third-variable-is-continuous}
 
@@ -134,9 +147,18 @@ Now return to three columns. A continuous third column does not have to go on
 `size`. Here population goes on `color` instead, so every dot keeps the same
 size and the color carries the number. `color` accepts either kind of column. A
 continuous column gets a sequential ramp, from light to dark, instead of a
-categorical palette. A skewed column reads better on a log ramp. On a linear
-ramp, China and India would be alone at the dark end, and almost every other
-country would get the same light shade:
+categorical palette. With the default linear ramp, China and India are alone at
+the dark end, and almost every other country gets the same light shade:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(population)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+population."*
+
+A skewed column like this one is easier to read on a log ramp:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
@@ -146,17 +168,16 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
 population on a log scale."*
 
-The legend becomes a labeled ramp. The channel and its rule did not
-change; only the kind of column did. [Scales](../scales.qmd) owns the log scale.
+In both plots the legend is a labeled ramp rather than one swatch per category.
+The channel is the same as for `continent`; only the kind of column changed. [Scales](../scales.qmd) owns the log scale.
 
 ## What if three measurements matter equally? {#what-if-three-measurements-matter-equally}
 
 The iris flowers from the grayscale recipe above carry three measurements each,
-and none of them is less important than the others. `color` or `size` would make
-the third measurement a refinement, and the plot would still be about the other
-two. When three *measurements* matter equally, the third one is a position, not
-a refinement. Put one measurement on each of `x`, `y` and `z`, and the plot
-becomes a cube:
+and none of them is less important than the others. Put the third one on `color`
+or `size`, and it is a refinement: the plot is still about the other two. When
+three *measurements* matter equally, each goes on a position. Put one
+measurement on each of `x`, `y` and `z`, and the plot becomes a cube:
 
 ```{r}
 data(iris_flowers) + point +
@@ -189,15 +210,15 @@ From this side *versicolor* and *virginica* overlap less.
 
 ## What if four or more measurements matter equally? {#what-if-four-or-more-measurements-matter-equally}
 
-A cube has room for three measurements. The iris flowers have a fourth, petal
-width, and a table can have many more. A **parallel coordinates** plot gives
+A cube has room for three measurements. The flowers were also measured for petal
+width, which `iris_flowers` leaves out, and a table can have many more. A **parallel coordinates** plot gives
 each measurement a slot of its own on `x`, and draws each flower as one line
 through its values.
 
 For that, the table needs one row for each flower and measurement, with the
 measurement's name in one column and its value in another. Making that table is
-not gog's job: gog never reshapes a table, as [The table has to be
-tidy](../data.qmd#the-table-has-to-be-tidy) explains. You make it before you
+not gog's job: gog never reshapes a table, as [Tidy and wide
+tables](../data.qmd#the-table-has-to-be-tidy) explains. You make it before you
 write the sentence, with the data manipulation tools of the language you are
 already using: `tidyr::pivot_longer()` in R, `pandas.melt()` in Python,
 `DataFrames.stack()` in Julia, or a short loop in JavaScript.
@@ -223,8 +244,8 @@ table. The sentence has two `line` layers. In the first, `group(flower)` splits
 the 600 rows into 150 faint lines, and each line joins one flower's four values.
 `group(flower)` is written after the first `line`, so it splits that layer
 alone. The second layer is `line * mean`. `color(species)` is written before
-both marks, so it splits both layers, and in each slot `mean` averages the
-flowers of each species. Each species gets one thick line through its four
+both marks, so it splits both layers, and in each slot `mean` computes the mean
+of each species' flowers. Each species gets one thick line through its four
 means, and the faint lines show how far each flower is from its species' line.
 [Each country and its continent's mean or
 median](../marks/line.qmd#each-country-and-its-continents-mean-or-median) uses
@@ -236,7 +257,7 @@ and widest petals, and *versicolor*'s petals are between those of *setosa* and
 *virginica*.
 
 **One atom away.** Add `polar()`, and the slots are spread around a circle.
-Each flower's line closes into a star. This is the radar chart from
+Each flower's line returns to where it began, so it draws a star. This is the radar chart from
 [Line](../marks/line.qmd#a-category-on-the-domain-the-profile), drawn once for
 each flower instead of once through the continents' means:
 
@@ -250,21 +271,23 @@ data(iris_measurements) + x(measurement) + y(cm) + color(species) +
 lines grouped by flower, with opacity 0.2, and also lines derived by mean, with
 size 3, in polar."*
 
-The ring marked 0 is a small ring at the center, so each arm grows with the
-measurement in centimeters. Sepal length has the largest values, so every star
-is longest toward `sepal length`. The three thick stars, one for each species, have three
-shapes. *Setosa*'s star has very short petal arms. *Virginica*'s star is the
+The radial axis starts at 0, the small ring at the center, so the distance from
+that ring grows with the measurement in centimeters. Sepal length has the
+largest values, so every star is longest toward `sepal length`. The three thick
+stars, one for each species, have three shapes. *Setosa*'s star is very short
+toward both petal slots. *Virginica*'s star is the
 largest toward every slot except `sepal width`.
 
-All four measurements are in centimeters, so they share the `y` axis as they
-are. Every slot shares that one axis. So when the units differ, such as dollars
-and years, the measurement with the largest numbers sets the range of the axis,
-and the lines of the others look almost flat. In that case, standardize each
+All four measurements are in centimeters, so they can share the one `y` axis
+that every slot uses. When the units differ, such as dollars and years, the
+measurement with the largest numbers sets the range of that axis. The values of
+the others are then drawn close together, and their differences are hard to
+see. In that case, standardize each
 measurement before you plot: subtract its mean and divide by its standard
 deviation. Every measurement then has a mean of 0 and a standard deviation of 1.
 Like the reshaping, this is a step for the data manipulation tools of your
 language, done before you write the sentence. The iris measurements need no
-such step, but standardizing them shows something new: 0 becomes the average in
+such step, but standardizing them lets you read each line against the mean of
 every slot. The `standardized` column holds the result:
 
 ```{r}
@@ -279,7 +302,7 @@ mean, with size 3."*
 
 The axis is no longer in centimeters. Its unit is the standard deviation, and 0
 in each slot is the mean of that measurement over all 150 flowers. A line above
-0 marks a flower larger than average on that measurement. *Setosa*'s thick line
+0 marks a flower larger than the mean on that measurement. *Setosa*'s thick line
 is the only one above 0 in the `sepal width` slot, and it is the lowest in both
 petal slots.
 
@@ -308,7 +331,7 @@ glider."*
 
 Each route rises because each glider gains altitude. Both gliders start at 900
 meters and were recorded for the same 338 seconds. Bravo's first point is drawn
-higher than Alpha's, but only because it is at the back of the cube. In this
+higher than Alpha's, but only because it is farther back in the cube. In this
 view, the back is drawn higher on the page. By the end, Bravo has reached about
 2,500 meters and Alpha about 2,100, so Bravo climbs faster.
 
@@ -320,8 +343,8 @@ as the two gliders climb. Neither route is drawn entirely in front of the other:
 the pieces of both routes are sorted by depth together, as
 [Path](../marks/path.qmd#a-path-in-the-cube) explains.
 
-Turn the view, and the same two routes answer a different question. No binding
-changes:
+Turn the view to look from above, and the same two routes show how wide each
+circle is. None of the bindings change:
 
 ```{r}
 data(thermals) + path + x(east) + y(north) + z(altitude) +
@@ -343,22 +366,22 @@ also join their rows, so why is `path` the only one of the five that takes `z`?
 The answer is the difference that separates `path` from `line` on the flat
 page: the order in which each one joins its rows. A path joins rows in the
 table's order. That order does not depend on any axis, so a third axis does not
-change it. A `line` sorts its rows by `x`. In the cube, `x` is one of three
-equal positions. At some angles it points straight into the page, and then you
-cannot see the order the line was sorted in. That is why a rising route is drawn
-with `path`, and why `line` refuses `z` rather than draw a stroke you cannot
-read:
+change it. `line`, `step`, `area` and `ribbon` all sort their rows by `x`. In
+the cube, `x` is one of three equal positions. At some angles it points straight
+into the page, and then you cannot see the order the rows were sorted in. That
+is why a rising route is drawn with `path`, and why `line` refuses `z` rather
+than sort by an axis you cannot see:
 
 ```{r}
 #| error: true
 data(thermals) + line + x(east) + y(north) + z(altitude) + color(glider)
 ```
 
-## What if the structure needs three dimensions? {#what-if-the-structure-needs-three-dimensions}
+## What if a shape needs three dimensions? {#what-if-the-structure-needs-three-dimensions}
 
-A route is one kind of data that needs three positions, and a physical structure
-is another. `quakes_fiji` is the thousand earthquakes from [Map](../map.qmd),
-each with a place on the globe and a depth below it. Those three columns,
+A route is one kind of data that needs three positions, and a physical shape is
+another. `quakes_fiji` is the thousand earthquakes from [Map](../map.qmd), each
+with a longitude, a latitude and a depth. Those three columns,
 `east`, `north` and `elevation`, show together what no pair of them shows alone:
 
 ```{r}
@@ -373,7 +396,7 @@ data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
 ```
 
 *"Given quakes Fiji: points, x is east, y is north, z is elevation, color by
-magnitude."*
+magnitude, with the viridis palette, turned 120, tilted 20."*
 
 Color carries a fourth column here, the magnitude of each quake. The vertical
 axis is `elevation`, the height above sea level, so a quake 680 km down has the
@@ -387,23 +410,22 @@ do not lie on this sheet. They form a separate group. That sheet lies in three
 dimensions, so drawing it takes three positions. Any two of them show it
 flattened onto the page.
 
-Now cut the quakes into slices of depth and show the slices one after another.
-`play(slab)` steps through `slab`, a column that holds the depth in 90 km bands:
+The table also has `slab`, which holds each quake's depth in 90 km slices.
+`play(slab)` shows the slices one after another:
 
 ```{r}
 data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
   space(turn = 120, tilt = 20) + play(slab)
 ```
 
-*"Given quakes Fiji: points, x is east, y is north, z is elevation, played by
-slab."*
+*"Given quakes Fiji: points, x is east, y is north, z is elevation, turned 120,
+tilted 20, played by slab."*
 
 In the web edition the frames play one after another. As they run, the points
 move down, and their eastern end moves west. That movement is the slope of the
-sheet, read one slice at a time. The frames are not time here. `play` advances
-through the levels of an ordered column, and whether that column measures years
-or kilometers is a fact about the column, not about `play`. The same atom that
-steps through years steps through depths here.
+sheet, read one slice at a time. Here each frame is a slice of depth, not a
+moment in time. `play` steps through the values of a column with a declared
+order, whether that column holds years or kilometers.
 
 In the PDF, only the first frame is drawn, the slice from 0 to 90 km, and the
 panels below replace the motion. They lay the same slices out across the page
@@ -414,14 +436,14 @@ data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
   space(turn = 120, tilt = 20) | facet(slab, wrap = 4)
 ```
 
-*"Given quakes Fiji: points, x is east, y is north, z is elevation, split into
-panel columns by slab, wrapped at 4."*
+*"Given quakes Fiji: points, x is east, y is north, z is elevation, turned 120,
+tilted 20, split into panel columns by slab, wrapped at 4."*
 
 The eight panels share one set of scales. You compare two depths by looking from
 one panel to the next, not by remembering the frame that just played. Whether
 you choose panels or frames depends on your readers. Panels let them compare any
-two slices, and frames let them see the movement. [Play](../play.qmd) owns that
-choice.
+two slices, and frames let them see the movement. [Play](../play.qmd) compares
+the two in more detail.
 
 ## What if every column is categorical? {#what-if-every-column-is-categorical}
 
@@ -430,28 +452,30 @@ categories. The storms on the globe in [Play](../play.qmd#frames-on-the-globe)
 can be described this way. Each storm begins in one month and one hemisphere,
 and has one category on the Saffir-Simpson scale of strength, from 1, the
 weakest, to 5. Nothing can go on a continuous axis until you count the storms.
-The globe's table has a row for every twelve hours of each storm, so gog's
-`count` would count those positions, not storms. Making one row per storm and
+The globe's table, `cyclones`, has one row for every twelve hours of each storm,
+so `count` on it counts those rows, not storms. Making one row per storm and
 counting the storms is a step for the data manipulation tools of your language,
 like the reshaping for [parallel
 coordinates](#what-if-four-or-more-measurements-matter-equally).
 `storm_seasons` holds the counts for the 2,174 storms of hurricane strength from
 1980 to 2025. Each storm is counted once: in the month and hemisphere where its
-track begins, and in the category of its strongest wind. `category` holds the
-digits 1 to 5 as names, and `gog_table()` keeps them as text ([Labels that look
-like numbers](../book-data.qmd#labels-that-look-like-numbers)):
+track begins, and in the category of its strongest wind. `cyclones` joins the
+categories into three groups, and `storm_seasons` keeps all five. `category`
+holds the digits 1 to 5 as labels, not numbers. `gog_table()`, which reads the
+book's tables, keeps them as text ([Labels that look like
+numbers](../book-data.qmd#labels-that-look-like-numbers)):
 
 ```{r}
 #| echo: false
 peek(storm_seasons)
 ```
 
-Three categorical columns need three places. The column with the most
-different values goes on an axis, and the one with the fewest goes into panels.
+Three categorical columns need three places. A good start is to put the column
+with the most values on an axis, and the one with the fewest into panels.
 `month` has twelve values, `category` five and `hemisphere` two. The months
 repeat every year, so `polar()` puts them around a circle, with December next
-to January. `stack` puts the five categories of each month into one wedge, with
-category 1 at the center. This is a stacked **rose** ([Polar](../polar.qmd)):
+to January. `stack` puts the five storm categories of each month into one wedge,
+with category 1 at the center. This is a stacked **rose** ([Polar](../polar.qmd)):
 
 ```{r}
 data(storm_seasons) + bar * stack + x(month) + y(storms) + color(category) +
@@ -466,16 +490,16 @@ indigo, in polar, split into panel columns by hemisphere."*
 The two seasons fall in opposite halves of the year. In the Northern Hemisphere
 most storms begin from June to November, and September has the most, 378. In
 the Southern Hemisphere most begin from December to April, February has the
-most, 142, and no storm began in July or August. [Play](../play.qmd) counted
-477 storms for September in the north, because there a storm is counted in
+most, 142, and no storm began in July or August. In [Play](../play.qmd),
+September in the north has 477 storms, because that chapter counts a storm in
 every month it lasts. The north has more than twice as many storms, 1,560
 against 614. The colors run from light for category 1 to dark for category 5,
 and the strongest storms are the dark outer end of each wedge. Over the whole
 year, category 4 storms outnumber category 2 and category 3 storms in both
 hemispheres.
 
-You can also put the category on an axis and show each count as the shade of a
-tile. gog puts the first category at the top of a `y` axis.
+You can also put the storm category on an axis and show each count as the shade
+of a tile. On a categorical `y` axis, gog puts the first value at the top.
 `order(category, desc = TRUE)` runs the axis the other way, so category 1 is at
 the bottom, as in the [population
 pyramid](groups.qmd#where-does-a-population-pyramid-come-from):
@@ -495,24 +519,26 @@ compare than a length. So the rose shows the shape of each season more clearly,
 and the tiles give each count its own place, by month and category.
 
 Two other charts are made for tables of categories. A
-[mosaic](../partition.qmd#the-mosaic) gives each combination an area as large
-as its count. An [alluvial diagram](../flow.qmd) makes each column a stage, and
+[mosaic](../partition.qmd#the-mosaic) gives each combination an area in
+proportion to its count. An [alluvial diagram](../flow.qmd) makes each column a stage, and
 carries each count from one stage to the next in a band.
 
 ## Which categories are alike? {#which-categories-are-alike}
 
-The storm tiles had an order on both axes, months and categories. The
+The storm tiles had an order on both axes, months and storm categories. The
 `nutrients` table has none. It gives the amount of five nutrients in each of
 eight foods. The question is which foods resemble each other, and which
 nutrients are found in the same foods. As with the storms, the amount goes on
-`color` in a tile plot. The slot order on each axis is the order the rows arrived in,
-and that order carries no meaning. So here the amount also sets the order of
-both axes. Build a [cluster](../cluster.qmd) tree on each axis, then compose the
-three plots: the tree above, the tiles below it, and the second tree on the
-right. `theme(legend = "bottom")` puts the tile plot's legend under the tiles,
-so the tree on the right is next to them. Each shared axis takes its leaf
-order from the tree along that side.
-Tiles of similar color are then next to each other.
+`color` in a tile plot. The slot order on each axis is the order in which the
+values first appear in the table, and that order carries no meaning. So here
+the amount also sets the order of both axes. Build a [cluster](../cluster.qmd)
+tree on each axis, then arrange the three plots: the tree above, the tiles below
+it, and the second tree on the right. `theme(height = 150)` and
+`theme(width = 150)` make the two trees smaller than the tiles.
+`theme(legend = "bottom")` puts the tile plot's legend under the tiles, so the
+tree on the right is next to them. Where the tiles share an axis with a tree,
+that axis lists its values in the order of the tree's leaves, the ends of its
+branches. Tiles of similar color are then next to each other.
 
 ```{r}
 #| echo: false
@@ -532,9 +558,10 @@ peek(nutrients)
 above zones, x is food, y is nutrient, color by amount, beside paths derived by
 cluster on amount, over food, y is nutrient."*
 
-Chicken and salmon are side by side, both dark on protein, and oats, rice,
-beans and lentils are next to each other, dark on carbs. Almonds join the top tree last,
-and their fat tile is the darkest on the page. In the tree on the right, iron
+Chicken and salmon are side by side, with the two darkest protein tiles. Oats,
+rice, beans and lentils are next to each other, and each one's carbs tile is
+darker than its other tiles. Almonds join the top tree last, and their fat tile
+is the darkest on the page. In the tree on the right, iron
 and fiber join first: their amounts are the most alike across the eight foods.
 Owning chapters: [Cluster](../cluster.qmd), [Zone](../marks/zone.qmd).
 
@@ -542,10 +569,11 @@ Owning chapters: [Cluster](../cluster.qmd), [Zone](../marks/zone.qmd).
 
 An earlier recipe put population on `size`, and `shape` may look like a channel
 that could carry it too. The seven glyphs have no order from smallest to
-largest, so `shape` refuses a continuous column and names the channels that show
-one:
+largest, so gog refuses a continuous column on `shape`:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + point + x(gdp) + y(life) + shape(population)
 ```
+
+The message names `color`, `size` and `opacity`, the channels that show one.
