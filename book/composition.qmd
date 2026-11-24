@@ -18,9 +18,10 @@ the other, whether those things are panels or whole plots:
 * `plot_a | plot_b`: two plots, arranged side by side
 * `plot_a / plot_b`: two plots, one above the other
 
-A facet splits one plot by a column of its data. An **arrangement** places
-finished plots side by side or one above the other, and says nothing about any
-plot's data. `|` and `/` place things the
+A facet splits one plot by a column of its data. Composition places finished
+plots side by side or one above the other, and what it makes is an
+**arrangement**: one figure built from whole plots. An arrangement does not split
+or change any plot's data. `|` and `/` place things the
 same way in both cases. What you write after the operator decides what is
 placed: a `facet()` splits the plot into panels, and a second plot makes an arrangement.
 
@@ -62,8 +63,20 @@ width of the arrangement:
 *"Given gapminder 2007: points, x is gdp, y is life, above bars derived by
 count, x is continent."*
 
-One above the other, the two panels align at the left and the right, even when
-one plot's tick labels are wider.
+One above the other, the two panels align at the left and the right. They align
+even when the two plots' y-axis numbers take different room. Here `population`
+goes on the top plot's y axis, so its numbers reach `1000M`:
+
+```{r}
+(data(gapminder_2007) + point + x(gdp) + y(population)) /
+  (data(gapminder_2007) + bar * count + x(continent))
+```
+
+*"Given gapminder 2007: points, x is gdp, y is population, above bars derived by
+count, x is continent."*
+
+The top plot's numbers run to `1000M` and the bottom plot's only to `40`, yet the
+bottom panel starts where the top one does.
 
 Here the parentheses are required. `/` groups before `+`, so without them `/`
 joins only `y(life)` and the second `data()`, and gog refuses the sentence. With `|`, gog draws the arrangement without them in R and Python, but refuses
@@ -145,8 +158,9 @@ Two plots built from different tables share a scale whenever both name a column
 spelled the same way on the same axis, and read it the same way. That is correct when the two columns
 measure the same thing, such as `gdp` in two tables of countries. When they
 measure different things, rename one of them before you compose. Otherwise the
-plot with the smaller values is drawn in a small part of an axis sized for the
-larger.
+two plots share one axis. If one table's `score` runs from 0 to 10 and the other
+table's `score` from 0 to 1,000, the axis runs from 0 to 1,000 in both plots, and
+the first plot's points are all drawn near 0.
 
 There is one case where gog does know what an axis measures, because its own
 transform changed it. With `stack(share = TRUE)` or `proportion`, an axis that
@@ -203,9 +217,10 @@ peek(gm_populous)
 *"Given the ten most populous countries: points, x is gdp from 0, y is life;
 above points from gapminder 2007, x is gdp from 0, y is life."*
 
-The United States is the richest of the ten, at about 43,000 dollars, and it
-is directly above its own point in the world plot. The shared axis still runs
-past 50K, because its upper end is fitted to the world's richest country too.
+The United States is the richest of the ten, at about 43,000 dollars, and it is
+drawn directly above its own point in the world plot. No country in the top plot
+is richer, yet the shared axis runs past 50K, because its upper end is fitted to
+the world's richest country too.
 
 ### One axis, but not one legend {#one-axis-but-not-one-legend}
 
@@ -226,11 +241,11 @@ Look at what that figure draws once, and what it draws twice. Both plots read
 `continent` as well, and there you get *two* legends, saying exactly the same
 thing.
 
-Axes merge and legends do not, and that difference is deliberate. Axes merge
+Axes merge and legends do not. Axes merge
 because there is an exact test: when two plots read the same column the same
 way on the same axis, one scale is correct for both. A legend has no such test.
-These two plots do agree, because both read `continent` from one table. But each
-plot assigns its own colors, in the order the values first appear in its table.
+These two plots do agree, because both read `continent` from one table. But gog
+gives each plot its own colors, in the order the values first appear in its table.
 Here a plot of `gapminder_2007` and a plot of `gm_europe` both color by
 `continent`:
 
@@ -251,7 +266,7 @@ shows that.
 So gog merges no legend, and it never leaves one out on its own. By default,
 every plot in an arrangement draws its own legend. That is the safe choice, because a
 legend is always correct for the plot that draws it. But the two legends of the
-`gdp` and `population` plots above are identical: they say the same thing twice,
+`gdp` and `population` plots at the start of this section are identical: they say the same thing twice,
 and together they make both panels narrower.
 
 Leaving one of them out is your decision. When you know that both plots give
@@ -379,7 +394,7 @@ density at 32 places, x is life."*
 
 Nothing was refused, and gog prints no message about the cut. Both plots name
 `life` on `x` and read it the same way, so they share one scale. gog fits that
-scale to the rows, so the histogram's axis does not extend to the curve's tails.
+scale to the rows, so neither plot's axis extends to the curve's tails.
 When you want a plot to look
 exactly as it does alone, draw it as a figure of its own, or give it its own
 `limits`. Below, only the density states limits, from 25 to 100, wide enough for
@@ -471,7 +486,7 @@ expectancy.
 
 Many tools offer this figure as a function of its own. In gog it is nine
 ordinary sentences, written with words you already know. Wilkinson counts this
-figure as a kind of facet ([Faceting](faceting.qmd#crossing-into-a-grid)). gog's
+figure as a kind of facet ([Faceting](faceting.qmd)). gog's
 `facet()` cannot draw it: a facet draws one sentence in every panel, and here
 the plots read different columns.
 
@@ -534,7 +549,7 @@ shown at the end of this section.
 
 Plots side by side divide the arrangement's width and share one height. A height
 written into one of them is the height of all of them, and of the arrangement,
-so plots side by side that ask for different heights are refused:
+so gog refuses a sentence that gives plots side by side different heights:
 
 ```{r}
 #| error: true
@@ -546,8 +561,8 @@ The message offers two fixes: give the plots one height, or state it once on the
 arrangement. Plots one above the other share one width, by the same rule.
 
 A plot that asks for nothing still needs room, so the other plots must leave
-some of the arrangement's height for it. gog refuses an arrangement whose plots
-leave none:
+some of the arrangement's height for it. gog refuses a sentence whose other
+plots leave it none:
 
 ```{r}
 #| error: true
@@ -686,9 +701,10 @@ it.
 gog follows Wilkinson in most of its decisions, and this is one place where it
 does not. His graph algebra also has a `/`, and there it means *nesting*
 (`a/b`, "a within b"), not one plot above another. That nesting is not gog's
-`nest()` atom, which divides one panel into areas sized by a measure. gog's facet
-operators always cross and never nest, as the [Faceting](faceting.qmd) chapter
-explains, so gog can use `/` to place one plot above another.
+`nest()` atom, which divides one panel into areas sized by a measure. gog writes
+nesting with the word `within`
+([Faceting](faceting.qmd#nesting-one-column-in-another)), so it can use `/` to
+place one plot above another.
 
 ## Layering, faceting, or composition? {#layering-faceting-or-composition}
 
@@ -701,7 +717,8 @@ decides which one you want:
   note or a forecast. [Data](data.qmd#the-plots-table-and-a-layers-table) shows
   how to add a second table.
 * **Faceting.** The panels show *the same measurement* for different subsets.
-  One scale, one legend, and you can compare the panels directly.
+  By default they share one scale and one legend, so you can compare the panels
+  directly.
 * **Composition.** The plots show *different measurements* that a reader should see in
   one figure. Each keeps its own space, and the only thing they may share is a column.
 
