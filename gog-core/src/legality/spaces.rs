@@ -1305,10 +1305,9 @@ pub(super) fn check_nest(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
                 kind: DiagnosticKind::Illegal,
                 message: format!(
                     "gog: `{n}` decides what happens when two marks land in the same place, and \
-                     in a `nest()` plot none can — the packing gives every piece its own region, \
+                     in a `nest()` plot none can: the packing gives every piece its own region, \
                      which is what makes the areas add up to the panel. Drop `{n}`; the shares \
-                     are the same without it. For pieces laid end to end instead, `{n}` is at \
-                     home flat and in `polar()`."
+                     are the same without it. `{n}` works on a flat plot and in `polar()`."
                 ),
             });
         }

@@ -109,6 +109,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **A faceted mosaic names the sides of every panel.** Each panel has its own
   columns (the Titanic's children have no crew column), so each names its own.
   `* proportion` makes each panel fill its width.
+- **Two refusals give their direction in plainer words.** `facet()` on a
+  continuous column offered named groups "such as small and large", even for a
+  column of years. It now says to cut the column into named groups, with each
+  row's group name in a column of text. `stack`, `dodge` or `jitter` in a `nest()`
+  plot now ends by saying the word works on a flat plot and in `polar()`, which
+  holds for all three. It spoke of pieces laid end to end, which is `stack`'s
+  alone.
 
 ### Fixed
 

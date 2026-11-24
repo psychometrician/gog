@@ -1212,6 +1212,15 @@ fn a_collision_modifier_is_refused_in_a_packed_panel() {
         assert!(out.iter().any(|d| d.kind == DiagnosticKind::Illegal
                                 && d.message.contains(name)),
                 "{name} was accepted in a packed panel: {:?}", msgs(&out));
+        // The direction holds for all three words: each draws flat and in
+        // `polar()`. It once said "for pieces laid end to end", which is
+        // `stack`'s alone, in an idiom ("at home") a translation cannot keep.
+        let m = &out.iter()
+            .find(|d| d.message.contains(name) && d.message.contains("`nest()` plot"))
+            .unwrap_or_else(|| panic!("no nest refusal for {name}: {:?}", msgs(&out)))
+            .message;
+        assert!(m.contains(&format!("`{name}` works on a flat plot and in `polar()`"))
+                && !m.contains("at home") && !m.contains('\u{2014}'), "{m}");
     }
 }
 
@@ -6454,9 +6463,13 @@ fn facet_by_a_number_column_is_illegal_with_direction() {
     assert_eq!(kinds(&d), [DiagnosticKind::Illegal]);
     // Cutting is offered first; text is offered with the panels it would draw
     // counted, since a column like `population` holds a value for every row.
-    assert!(d[0].message.contains("Cut `gdp` into named groups first")
+    // A named group is said as what to make, a column of text, since no one
+    // example name ("small and large") fits every column, years among them.
+    assert!(d[0].message.contains("Cut `gdp` into named groups first, with each row's \
+             group name in a column of text")
         && d[0].message.contains("store it as text for one panel per value \
              (it holds 3 different values, so that is 3 panels)")
+        && !d[0].message.contains("small and large")
         && !d[0].message.contains("factor("), "{}", d[0].message);
 }
 

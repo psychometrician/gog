@@ -124,8 +124,9 @@ pub(super) fn check_facet(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                         message: format!(
                             "gog: `facet({field})` splits on a continuous column, but a facet \
                              names its panels, so it needs a categorical column. Cut \
-                             `{field}` into named groups first, such as small and large, or \
-                             store it as text for one panel per value{as_text}."
+                             `{field}` into named groups first, with each row's group name \
+                             in a column of text, or store it as text for one panel per \
+                             value{as_text}."
                         ),
                     });
                     return;
