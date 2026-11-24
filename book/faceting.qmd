@@ -27,6 +27,13 @@ statistics already uses for conditioning.
 [Composition](composition.qmd#where-these-operators-come-from) gives `|` a
 second meaning, and says where both meanings come from.
 
+*Facet* itself is Wilkinson's word [@wilkinson2005], from the Latin *facies*
+(*face*): one side of a many-sided thing, like one face of a cut diamond. gog
+takes his word because it is the most general of the names for this picture. To
+him a trellis is one of several forms a facet can take, such as the
+scatterplot matrix, a grid with one scatterplot for each pair of columns. A
+grammar needs one term that covers them all.
+
 Tufte's term, *small multiples* [@tufte1990], names the result rather than the
 operation, and this book keeps the two apart: small multiples for the picture,
 `facet` for the thing you write.
@@ -206,16 +213,11 @@ Oceania's panel in the `large` row is drawn, and it is empty. The empty panel
 is not a drawing error: it shows that Oceania has no country of 50 million
 people or more.
 Wilkinson's other operation, *nesting*,
-draws only the pairs that exist. gog's facet operators always cross. Despite its
+draws only the pairs that exist. In gog, two facets joined by `|` and `/`
+cross, and `within` nests one column in another ([Nesting one column in
+another](#nesting-one-column-in-another)). Despite its
 name, gog's `nest()` atom is not Wilkinson's nesting. It divides one panel into
 areas sized by a measure ([Nest](nest.qmd)), and it makes no panels.
-
-*Facet* is Wilkinson's word too [@wilkinson2005], from the Latin *facies*
-(*face*): one side of a many-sided thing, like one face of a cut diamond. gog
-takes his word because it is the most general of the names for this picture. To
-him a trellis is one of several forms a facet can take, such as the
-scatterplot matrix, a grid with one scatterplot for each pair of columns. A
-grammar needs one term that covers them all.
 
 ## Folding a long line of panels {#folding-a-long-line-of-panels}
 
@@ -299,6 +301,81 @@ data(gm_eras) + point + x(gdp) + y(life) |
 The message names the two columns that make the rectangle, and asks you to drop
 `wrap` or to facet by one column.
 
+## Nesting one column in another {#nesting-one-column-in-another}
+
+The ten countries in `gm_top` belong to three continents. One way to group their
+panels by continent is to cross the two columns, which gives every pair a panel:
+
+```{r}
+data(gm_top) + line + group(country) + x(year) + y(life) |
+  facet(country) / facet(continent)
+```
+
+*"Given the gm top table: lines, x is year, y is life, grouped by country, split
+into panel columns by country and panel rows by continent."*
+
+Thirty panels are drawn, and twenty of them are empty. These empty panels are
+not like Oceania's in [Crossing into a grid](#crossing-into-a-grid). Oceania
+has no large country, but it could have one, so its empty panel tells you
+something about the data. Brazil cannot be in Asia, so the empty panel for that
+pair tells you nothing new. Each country belongs to one continent. Wilkinson calls
+this *nesting*: each country is nested in its continent.
+
+`within` names the column that the facet column is nested in:
+
+```{r}
+data(gm_top) + line + group(country) + x(year) + y(life) |
+  facet(country, within = continent)
+```
+
+*"Given the gm top table: lines, x is year, y is life, grouped by country, split
+into panel columns by country, within continent."*
+
+Each continent now has a row of its own, holding only that continent's
+countries. Its name is written once, in a strip above the row. Every panel has
+the same size, so the rows have different lengths: six panels for Asia, three
+for the Americas and one for Africa. As in a folded line, each panel with no panel below it
+draws its own year labels.
+
+The operator decides the direction, as it does for `wrap`. With `/`, each
+continent has a column of its own, and its countries fill that column from top
+to bottom. Six panels one above another need more height, so this plot is 900
+pixels tall:
+
+```{r}
+data(gm_top) + line + group(country) + x(year) + y(life) + theme(height = 900) /
+  facet(country, within = continent)
+```
+
+*"Given the gm top table: lines, x is year, y is life, grouped by country, split
+into panel rows by country, within continent."*
+
+Asia's column holds six panels, the Americas' three and Africa's one, and each
+continent's name is written once, above its column.
+
+Nesting needs each value of the facet column to belong to one value of the
+`within` column. In `gm_eras`, every continent appears in both eras, so
+`continent` cannot be nested in `era`:
+
+```{r}
+#| error: true
+data(gm_eras) + point + x(gdp) + y(life) | facet(continent, within = era)
+```
+
+The message names Asia and its two eras, and offers two fixes: cross the two
+columns, which draws every pair, or give each continent one era in the table.
+`within` is also refused together with `wrap`, because both say where the line
+of panels breaks:
+
+```{r}
+#| error: true
+data(gm_top) + line + group(country) + x(year) + y(life) |
+  facet(country, within = continent, wrap = 3)
+```
+
+The message asks you to keep one of the two. `within` alone gives each continent
+a line of its own.
+
 ## Giving a panel its own scale {#giving-a-panel-its-own-scale}
 
 Everything so far has used one scale across every panel, which is what makes the
@@ -320,7 +397,7 @@ population, split into panel columns by continent, wrapped at 3."*
 
 Asia holds nearly four billion people and Oceania about twenty-five million. The
 axis is sized for Asia, so Oceania's line lies flat along the bottom. The line
-is drawn correctly, but the axis is too tall for its shape to show. What the
+is drawn correctly, but the axis covers too wide a range for its shape to show. What the
 plot shows is that the five totals are of very different sizes. But the
 question was how each continent grew, and the plot answers a different one.
 
@@ -386,11 +463,11 @@ word in the grammar. A cube is drawn in a panel like any other plot
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
-  z(population, free = TRUE) + color(continent) | facet(continent)
+  z(population, free = TRUE) + color(continent) | facet(continent, wrap = 3)
 ```
 
 *"Given gapminder 2007: points, x is gdp, y is life, z is population, freed,
-color by continent, split into panel columns by continent."*
+color by continent, split into panel columns by continent, wrapped at 3."*
 
 Freed, each cube's height axis is fitted to its own countries. Asia's reaches
 past 1,000 million, for China and India. Oceania's runs only from about 4
@@ -492,20 +569,36 @@ peek(world_median)
 ```{r}
 #| message: true
 data(gapminder_2007) + point + x(gdp) + y(life) +
-  data(world_median) + rule + style(color = "gray") |
+  data(world_median) + rule + style(color = "black") |
   facet(continent)
 ```
 
 *"Given gapminder 2007: points, x is gdp, y is life, and also rules from the
-world median, colored gray, split into panel columns by continent."*
+world median, colored black, split into panel columns by continent."*
 
-The gray rule, the median of all 142 countries, repeats in every panel, so each
+The black rule, the median of all 142 countries, repeats in every panel, so each
 continent is compared with the same line. gog reports this as an
 **Assumption**, a message that says what gog decided for you: `world_median`
 has no `continent` column, so its layer is drawn in every panel. If the layer
 should be split too, the message says to add `continent` to its table.
 [A line at a threshold](marks/rule.qmd#a-line-at-a-threshold) draws one rule per
 continent that way.
+
+With `y(life, free = TRUE)`, the rule keeps its value but not its height:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life, free = TRUE) +
+  data(world_median) + rule + style(color = "black") |
+  facet(continent)
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, freed, and also rules from
+the world median, colored black, split into panel columns by continent."*
+
+Each panel's axis is fitted to that panel's rows, so the median of 71.9 years is
+drawn higher in one panel and lower in another. The rule's value is included
+when each axis is fitted, so every panel's axis reaches the median. Oceania's two
+countries are both above 80 years, and its axis still goes down to the median.
 
 ## The facet column's type {#the-facet-columns-type}
 
@@ -538,9 +631,9 @@ This chapter split one plot into small multiples, one panel for each category
 of a column. Every panel is drawn by the same sentence and, by default, on
 the same scales, so the panels can be compared at a glance. `| facet()` places the panels side by
 side, `/ facet()` places them one above the other, and both at once cross two
-columns into a grid. `wrap` folds a long line of panels into a rectangle, and
-`free` gives a panel a scale fitted to its own rows. A layer whose table has no
-facet column is drawn in full in every panel, so each part is seen against the
+columns into a grid. `wrap` folds a long line of panels into a rectangle,
+`within` nests one column in another, and `free` gives a panel a scale fitted
+to its own rows. A layer whose table has no facet column is drawn in full in every panel, so each part is seen against the
 whole.
 
 ## What comes next {#what-comes-next}
