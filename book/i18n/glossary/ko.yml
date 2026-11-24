@@ -737,6 +737,28 @@ gloss:
   - {en: "offset a column", ko: "모든 값을 같은 만큼 옮기다", status: draft}
   - {en: "read-aloud: 'in the nest' / 'ordered by population, largest first'", ko: "nest 공간에서 / population으로 정렬, 큰 값부터", status: draft, note: "as polar 공간에서 and bar.ko"}
   - {en: "nest.ko headings that other chapters link", ko: "## 한 문장을 세 공간에 그리기 / ## 쌓은 막대로도 되는데 왜 넓이로 그릴까요 / ## 위치로 만드는 두 계층 / ## 구역으로 채운 패널에 없는 것 / ## 구역에 이름 적기 / ## 그 밖에 거부하는 문장 / ## 구역의 순서 정하기", status: draft, note: "translator's choice; editor-ko may have changed one, check nest.ko"}
+  # map.ko, globe.ko, network.ko, play.ko, selection.ko (2026-11-23, settled by the main session before the translators started)
+  - {en: "projection (a map's: the method that flattens the earth)", ko: "투영법(projection)", status: draft, note: "map.ko; space.ko's 투영 is the act, so the two agree. Mercator is 메르카토르 도법(Mercator) at first use"}
+  - {en: "view (what zooming changes)", ko: "화면(view)", status: draft, note: "map.ko and selection.ko: 확대는 **화면**(view)만 바꿉니다"}
+  - {en: "ring (one closed outline in boundary data)", ko: "고리(ring)", status: draft, note: "as polar's ring; the outline is 윤곽선, boundary data 경계 데이터"}
+  - {en: "choropleth / proportional-symbol map", ko: "단계구분도(choropleth) / 비례 기호 지도(proportional-symbol map)", status: draft}
+  - {en: "meridian / parallel / prime meridian / graticule", ko: "경선(meridian) / 위선(parallel) / 본초 자오선 / 경위선망(graticule)", status: draft, note: "map.ko, globe.ko: one pair, 경선 and 위선"}
+  - {en: "county / parish / poverty rate / turnout / reservation", ko: "카운티(county) / 패리시(parish) / 빈곤율 / 투표율 / 원주민 보호구역", status: draft}
+  - {en: "great circle / hemisphere / disk (the sphere seen from one side)", ko: "대원(great circle) / 반구 / 원판", status: draft}
+  - {en: "track (a storm's) / tropical cyclone", ko: "진로(track) / 열대저기압", status: draft}
+  - {en: "degree (a node's)", ko: "차수(degree)", status: draft, note: "network.ko, with its meaning at first use: 그 노드가 나오는 행의 수"}
+  - {en: "bound (a brush's low and high values)", ko: "선택 범위(bound)", status: draft, note: "selection.ko; 범위 alone is a scope (plot-scoped), so the bound always carries 선택"}
+  - {en: "stamp / free shape (lasso) / dim", ko: "스탬프(stamp) / 자유 도형 / 흐리게 하다", status: draft, note: "dim as flow.ko"}
+  - {en: "the map / the globe (in prose) / the map space, the globe (read-aloud)", ko: "지도 / 지구본 / map 공간에서, globe 공간에서", status: draft, note: "map.ko, globe.ko: 'map 공간' and 'globe 공간' only in read-aloud sentences; refusal headings 지도에서 / 지구본에서 거부하는 문장, as 정육면체에서 and 네트워크에서"}
+  - {en: "read-aloud: 'in the map space preserving area' / 'beside the same on the globe'", ko: "preserve가 area인 map 공간에서 / 그 옆에 globe 공간에서 그린 같은 그래프", status: draft, note: "map.ko editor: an argument is read as name + 가/이 + value + 인, as polar's start가 -180인 and turn이 20인; never a translated verb (area를 보존하는), which brings in a second word for preserve (the prose says 지키다)"}
+  - {en: "spike (a bar on the globe) / radius (the direction out from the center)", ko: "막대, first use 가시(spike)처럼 뻗은 막대 / 반지름 방향", status: draft, note: "globe.ko; 스파이크 reads as a sudden peak in data"}
+  - {en: "hurricane strength / knot / NOAA / ocean floor / a track turns", ko: "허리케인급 / 노트 / 미국 국립해양대기청(NOAA) / 해저 / 꺾이다", status: draft, note: "globe.ko: 바닥 is the cube's floor; a track turning is 꺾이다, 휘다 is a gradual bend"}
+  - {en: "magnitude (an earthquake's) / citizens / US Census Bureau", ko: "규모 / 시민권자 / 미국 인구조사국", status: draft, note: "map.ko"}
+  - {en: "place names (map, globe)", ko: "a value that appears in a table stays English (Fiji in the data, Issaquena County, United States of America); a place named only as a location is Korean (미시시피주, 콜럼버스, 인도양, 피지 for \"earthquakes near Fiji\")", status: draft, note: "map.ko, globe.ko, selection.ko; Greenland stays English where the prose points at it as a drawn region of world_borders; check the table's actual spelling first (District of Columbia, DC is in the table; French Southern and Antarctic Lands is not)"}
+  - {en: "graph distance: one step apart / two steps apart / the number of steps", ko: "선 하나로 바로 이어지다 / 선 두 개를 거쳐 이어지다 / (두 노드) 사이에 거치는 선의 수", status: draft, note: "network.ko; 단계 is a flow's stage. marks/edge.ko aligned to it (2026-11-23)"}
+  - {en: "the cube's outline (thin lines around a plot in space())", ko: "정육면체의 모서리", status: draft, avoid: ["상자"], note: "상자 is the box mark; space.ko, network.ko, marks/edge.ko"}
+  - {en: "stress majorization", ko: "stress majorization (English kept)", status: draft, note: "network.ko: 이렇게 노드를 놓는 방법을 stress majorization이라고 합니다; no settled Korean word"}
+
 never:
   - {pattern: "밀도 지도|2차원 (밀도|분포)", write: "이변량 밀도 (a field); 이변량 분포 for a two-dimensional distribution", why: "the author, 2026-11-04: field is not map, and 2차원 reads as wrong beside the 3-D surface"}
   - {pattern: "기본 (팔레트|색 램프)", write: "기본값인 팔레트, gog가 기본값으로 쓰는 색 램프", why: "channels.ko, 2026-11-04: 기본 alone reads as basic; came back seven times in one chapter"}

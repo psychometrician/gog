@@ -1,0 +1,200 @@
+---
+gog-translation: {lang: ko, source: network.qmd, commit: f315030891630c644dc1785df82456608561f978}
+---
+
+# 네트워크(network)
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+무엇이 무엇과 이어져 있을까요? 데이터(table) 가운데에는 무언가를 잰 값이 아니라 관계를 적어 둔 데이터도 있습니다. 이런 데이터에는 행(row)마다 한 대상이 다른 대상과 관계가 있다는 것이 적혀 있습니다. 이 관계를 그린 그래프(plot)를 network diagram이라고 합니다. network diagram에서는 대상 하나하나를 그림의 한 곳에 표시하는데, 이렇게 표시한 곳을 **노드**(node)라고 합니다. 관계 하나하나는 두 노드 사이에 선(stroke)을 그어 나타내며, 이 선을 **edge**라고 합니다.
+
+그런데 이런 데이터에는 노드를 어디에 놓아야 하는지 적혀 있지 않으므로, 노드의 위치는 따로 정해야 합니다. 이 장에서는 gog가 이 위치를 어떻게 정하는지 설명합니다. gog는 노드마다 위치를 계산하고, 그 결과를 `network()`라는 공간(space)에 그립니다. 이 공간에는 축(axis)이 하나도 없습니다.
+
+`trade_partners` 데이터에는 교역의 방향마다 행이 하나씩 있습니다. 행마다 수출국(exporter)과 수입국(importer), 수출한 상품의 금액(billions), 수출국이 속한 대륙(continent)이 들어 있으며, 금액은 10억 달러 단위로 반올림한 값입니다.
+
+```{r}
+#| echo: false
+peek(trade_partners)
+```
+
+## 행 하나에 edge 하나 {#one-row-is-one-edge}
+
+이 데이터를 보면 먼저 어느 나라가 어느 나라와 교역하는지 궁금해집니다. 행마다 선을 하나씩 그으면 바로 이 질문에 답할 수 있습니다. `edge` 마크(mark)를 쓰고, 그 마크가 놓일 위치를 정하는 `layout()` 변환(transform)을 붙입니다. 이 변환의 괄호 안에는 *from* 열(column)을 먼저, *to* 열을 그다음에 적습니다. 마지막으로 공간을 더합니다.
+
+```{r}
+data(trade_partners) + edge * layout(exporter, importer) + network()
+```
+
+*"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, network 공간에서."*
+
+행 하나에 선이 하나씩 그려집니다. 다섯 쌍의 나라는 서로 상대 나라에 수출하므로, 쌍마다 선 두 개가 같은 곳에 겹쳐 그려집니다. 그래서 행은 22개이지만, 따로 보이는 선은 17개뿐입니다. `layout`은 두 열을 모두 읽고, 서로 다른 이름마다 노드를 하나씩 만듭니다. 두 나라가 한 행에 함께 나오면, 두 나라는 선 하나로 바로 이어집니다. Mexico와 Canada는 교역 상대는 같지만 둘이 함께 나오는 행은 없으므로, 선 두 개를 거쳐야 이어집니다. 그런 다음 gog는 노드를 놓습니다. 이때 두 노드 사이의 거리를, 그 사이에 거치는 선의 수에 최대한 비례하게 맞춥니다. 이렇게 노드를 놓는 방법을 stress majorization이라고 합니다. 다만 언제나 정확히 비례하게 놓을 수 있는 것은 아닙니다. Mexico, Canada, India는 저마다 United States하고만 교역합니다. 세 나라는 United States와는 선 하나로 바로 이어지고, 서로는 선 두 개를 거쳐 이어집니다. 네 노드를 어떻게 놓아도, 세 나라에서 United States까지의 거리가 모두 같으면서 세 나라끼리의 거리는 그 두 배가 되게 할 수는 없습니다.
+
+노드의 위치는 여러분이 문장을 쓴 프로그래밍 언어가 아니라, 네 언어가 함께 쓰는 gog의 엔진이 계산합니다. 그래서 R, Python, Julia, JavaScript 가운데 어느 언어로 이 문장을 써도 같은 그래프가 그려지며, 네 언어로 그린 그림 파일도 서로 똑같습니다.
+
+`network()`는 축도, 눈금(tick)도, 눈금선(gridline)도 그리지 않으므로, 이 그래프의 패널(panel)에는 이런 것이 하나도 없습니다. layout이 정한 위치가 뜻하는 양은 없습니다. 그림을 좌우로 뒤집어도 뜻은 그대로이므로, 축에 숫자를 적어도 그 숫자로는 데이터에 대해 알 수 있는 것이 없습니다. 그래서 gog는 `layout`을 쓴 그래프를 두 공간에서만 그립니다. 그 두 공간은 평면에 그리는 `network()`와 [정육면체(cube)](space.qmd)이며, 정육면체에 그릴 때는 모서리에 숫자를 적지 않습니다. 그 밖의 공간에 layout을 쓰면, gog는 문장을 거부(refusal)합니다.
+
+## 노드와 그 이름 {#the-nodes-and-their-names}
+
+선만 보아서는 어느 노드가 어느 나라인지, 어느 나라의 교역 관계가 가장 많은지 알 수 없습니다. 레이어(layer)를 두 개 더 그리면 network diagram이 완성됩니다. `point` 레이어로 노드에 점을 찍고, `text` 레이어로 노드에 이름을 적습니다. 두 레이어에도 같은 `layout`을 쓰며, gog는 이 변환을 레이어마다 한 번씩 계산합니다. layout은 위치를 무작위로 정하지 않으므로, 세 레이어에서 노드의 위치가 모두 같습니다. 그래서 점은 모두 그 점에 닿는 선의 끝에 정확히 놓입니다.
+
+또 layout은 노드마다 값이 하나씩 든 두 열을 만듭니다. `name`에는 노드의 이름이, `degree`에는 그 노드가 나오는 행의 수가 들어 있습니다. 이 수를 노드의 차수(degree)라고 합니다. 서로 수출하는 쌍은 행이 두 개이므로 차수에 두 번 들어갑니다. 그래서 China는 7개 나라와 교역하지만, 차수는 9입니다. 여기에 `size(degree)`를 쓰면, 나오는 행이 많은 노드일수록 점이 크게 그려집니다. `text` 레이어에는 [`repel`](marks/text.qmd#repel-moving-labels-off-each-other)도 붙입니다. 이 겹침 조정(collision modifier)은 이름을 점에서도, 다른 이름에서도 떨어지게 옮기므로, 이름은 자기 점 옆에 적히고 점을 가리지 않습니다.
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) +
+  point * layout(exporter, importer) + size(degree) +
+  text * layout(exporter, importer) * repel + label(name) +
+  network() +
+  title("Who trades with whom")
+```
+
+*"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, size는 degree별, 그리고 또 exporter부터 importer까지의 layout과 repel로 도출한 text, label은 name별, network 공간에서."*
+
+China, United States, Germany의 점이 가장 크고, 세 나라는 그림의 가운데 가까이에 있습니다. 이 세 나라의 교역 관계가 가장 많다는 것은 데이터의 어느 행에도 적혀 있지 않습니다. layout이 나라마다 나오는 행을 세어 이 세 나라를 찾아냈습니다.
+
+## 자기 행의 열을 매핑하는 edge {#an-edge-carries-its-own-columns}
+
+지금까지는 교역액이 5,000억 달러이든 500억 달러이든 edge를 모두 똑같이 그렸습니다. edge 하나는 행 하나로 그리므로, edge마다 그 행의 값으로 굵기, 색, pattern, 불투명도(opacity)를 정할 수 있습니다. `color`와 `pattern`에는 범주형(categorical) 열을, `size`와 `opacity`에는 연속형(continuous) 열을 매핑(mapping)해야 합니다. `opacity(billions)`를 쓰면 edge마다 그 행의 `billions` 값에 따라 불투명도가 정해지므로, 교역액이 클수록 edge가 진하게 그려집니다. 서로 수출하는 두 나라 사이에는 edge 두 개가 같은 곳에 겹쳐 그려지므로, 그곳은 두 edge 가운데 어느 하나만 그렸을 때보다 진해 보입니다.
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + opacity(billions) +
+  point * layout(exporter, importer) + size(degree) +
+  text * layout(exporter, importer) * repel + label(name) +
+  network() +
+  title("More trade, darker stroke")
+```
+
+*"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, opacity는 billions별, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, size는 degree별, 그리고 또 exporter부터 importer까지의 layout과 repel로 도출한 text, label은 name별, network 공간에서."*
+
+노드는 사정이 다릅니다. 노드 하나는 그 노드가 나오는 행을 모두 대표하는데, 이 행들에 든 값은 서로 다를 수 있습니다. 예를 들어 China가 나오는 행의 `continent`에는 Asia, Europe, Oceania, Americas가 모두 있습니다. 그래서 `point` 레이어와 `text` 레이어에는 `name`과 `degree`만 매핑할 수 있으며, 그 밖의 열을 매핑한 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + point * layout(exporter, importer) + color(continent) +
+  network()
+```
+
+거부 메시지에는 이런 열을 `edge` 레이어에 매핑하라는 안내가 나옵니다. edge는 행 하나로 그리므로, edge마다 값이 하나뿐입니다.
+
+## 정육면체에 그린 네트워크 {#the-network-in-the-cube}
+
+지금까지 그린 그래프는 모두 평면 그래프입니다. 평면에서는 layout이 노드를 두 방향으로 놓지만, 정육면체에서는 세 방향으로 놓을 수 있고 정육면체를 돌려 볼 수도 있습니다. 노드가 빽빽한 네트워크(network)라면 세 방향으로 펼쳐 놓을 수 있고, 정육면체를 돌려 보면 어느 선이 다른 선의 앞을 지나는지 알 수 있습니다. `network()`를 쓰면 layout은 노드를 평면에 놓습니다. 이 공간 대신 `space()`를 쓰면 노드를 정육면체 안에 놓는데, 이 정육면체는 [정육면체(space)](space.qmd) 장에서 `z`가 있는 그래프를 그릴 때 쓴 것과 같습니다. 노드는 모두 새 위치에 놓입니다. 정육면체에 그리는 다른 그래프와 마찬가지로, 보는 각도(viewing angle)는 `space(turn = 35, tilt = 20)`처럼 정합니다. 괄호 안에 아무것도 적지 않고 `space()`라고만 쓰면, 기본값(default)인 turn 30, tilt 25에서 본 정육면체가 그려집니다. 아래 문장에서는 네트워크의 모양이 잘 보이도록 이름을 뺐습니다.
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + opacity(billions) +
+  point * layout(exporter, importer) + size(degree) +
+  space(turn = 35, tilt = 20) +
+  title("The same network in the cube")
+```
+
+*"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, opacity는 billions별, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, size는 degree별, turn이 35, tilt가 20인 정육면체 안에서."*
+
+데이터의 어느 열에도 노드의 세 번째 위치는 적혀 있지 않으므로, `z`에 연결(binding)할 열이 없습니다. 공간이 정육면체이므로 layout이 노드를 세 방향으로 놓습니다. gog가 정육면체의 모서리를 그려 두므로, 정육면체가 어떻게 돌아가 있는지 알 수 있습니다. 하지만 이 모서리에는 숫자가 없습니다. layout이 정한 위치는 무언가를 잰 값이 아니기 때문입니다. 같은 이유로, `network()`에서 평면에 그린 네트워크에도 축이 없습니다.
+
+이 책의 웹판에서는 [정육면체(space)](space.qmd) 장의 정육면체처럼, 이 정육면체도 끌어서(drag) 돌릴 수 있습니다. *reset* 버튼을 누르면 문장에 적은 각도로 되돌아갑니다. PDF판에는 문장에 적은 각도에서 본 그림만 실립니다.
+
+평면 그래프에서처럼 정육면체 안에서도 `text` 레이어로 노드에 이름을 적습니다. 이름은 저마다 자기 노드가 있는 곳에 적히고, `repel`은 이름을 다른 이름에서도, 점에서도 떨어지게 옮깁니다.
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + opacity(billions) +
+  point * layout(exporter, importer) + size(degree) +
+  text * layout(exporter, importer) * repel + label(name) +
+  space(turn = 35, tilt = 20) +
+  title("The same network, named in the cube")
+```
+
+*"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, opacity는 billions별, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, size는 degree별, 그리고 또 exporter부터 importer까지의 layout과 repel로 도출한 text, label은 name별, turn이 35, tilt가 20인 정육면체 안에서."*
+
+나라 이름은 모두 자기 점 옆에 적혀 있고, 점을 가리지 않습니다.
+
+## 네트워크에서 거부하는 문장 {#what-the-network-refuses}
+
+이 부분에서는 문장을 잘못 써서 gog가 거부하는 경우를 살펴봅니다. 가장 저지르기 쉬운 실수는 `network()`를 빠뜨리는 것입니다. 그래프는 대부분 공간을 적지 않아도 그려지기 때문입니다. 공간을 적지 않은 그래프에는 축이 그려지는데, layout이 정한 위치는 잰 값이 아니므로 gog는 아래 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + edge * layout(exporter, importer)
+```
+
+거부 메시지에는 고치는 방법 두 가지가 나옵니다. 평면에 그리려면 `network()`를, 정육면체에 그리려면 `space(turn = 30, tilt = 25)`를 쓰면 됩니다.
+
+layout과 함께 쓸 수 있는 마크는 세 개뿐인데, `bar`는 그중 하나가 아니므로 gog는 아래 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + bar * layout(exporter, importer) + network()
+```
+
+거부 메시지에는 세 마크가 모두 나옵니다. 노드를 잇는 선은 `edge`로, 노드는 `point`로, 노드의 이름은 `text`로 그립니다.
+
+노드의 위치는 layout이 이미 모두 정했으므로, `x()`로 정할 것은 남아 있지 않습니다. 그래서 gog는 아래 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + x(billions) +
+  edge * layout(exporter, importer) + network()
+```
+
+거부 메시지에는 `x()`를 지우라는 안내가 나옵니다.
+
+layout 없이 `network()`를 쓰면 놓을 노드가 없으므로, gog는 이 문장도 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + point + network()
+```
+
+거부 메시지에는 대신 쓸 문장으로 `edge * layout(from, to) + network()`가 나오고, 노드와 그 이름을 그리는 `point` 레이어와 `text` 레이어도 함께 나옵니다.
+
+`network()`는 네트워크를 평면에 그리므로, 괄호 안에 보는 각도를 적을 수 없습니다. 각도를 적은 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + edge * layout(exporter, importer) +
+  network(turn = 35, tilt = 20)
+```
+
+거부 메시지에는 각도는 그대로 두고 공간만 `space()`로 바꾸라는 안내가 나옵니다.
+
+## gog가 그리지 않는 네트워크 {#where-the-limits-are}
+
+문장을 바르게 써도, 데이터에 layout이 쓸 수 없는 행이 들어 있을 수 있습니다. *from* 열과 *to* 열에 같은 이름이 적힌 행이 그렇습니다. 이런 행이 데이터에 있으면, 그 행의 선은 길이가 없으므로 gog는 문장을 거부합니다. 아래 작은 데이터의 첫 행은 수출국(exporter)과 수입국(importer)이 모두 China입니다.
+
+```{r}
+#| error: true
+self_trade <- data.frame(exporter = c("China", "Mexico"),
+                         importer = c("China", "United States"),
+                         billions = c(500, 455))
+data(self_trade) + edge * layout(exporter, importer) + network()
+```
+
+그래프를 그리기 전에, *from* 열과 *to* 열에 같은 이름이 적힌 행은 데이터에서 지우십시오. *from* 열이나 *to* 열에 결측값(missing value)이 있는 행은 사정이 다릅니다. 이때 gog는 문장을 거부하지 않고, 그 행의 선만 긋지 않습니다. 뺀 행이 몇 개인지는 메시지에 나옵니다.
+
+여러분은 나라마다 어느 대륙에 속하는지처럼, edge만 보아서는 알 수 없는 것까지 알고 있을 수 있습니다. 하지만 gog는 노드를 설명하는 데이터를 따로 읽지 않으므로, 노드에는 edge에서 얻은 이름과 차수만 나타낼 수 있습니다. 그래도 이런 정보를 그래프에 나타낼 방법은 있습니다. 다만 노드가 아니라 edge에 나타내야 합니다. `trade_partners`에는 이미 이런 정보가 하나 들어 있는데, 수출국이 속한 대륙을 담은 `continent` 열입니다. 이 열은 `edge` 레이어에 매핑하십시오. [edge](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row) 장에서도 이 열을 `color(continent)`로 매핑했습니다. 여러분이 따로 알고 있는 정보는 먼저 gog와 함께 쓰는 프로그래밍 언어에서 행마다 덧붙여 두어야 합니다.
+
+그림의 일부를 끌어서 사각형으로 감싸고, 그 안에 든 것을 선택(selection)하고 싶을 수도 있습니다. 하지만 브러시(brush)로는 그래프의 축 위에서 값의 범위를 정해 선택하는데, 네트워크에는 축이 없습니다. 그래서 gog는 `brush`를 쓴 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(trade_partners) + edge * layout(exporter, importer) + brush + network()
+```
+
+거부 메시지에는 대신 열로 선택하라는 안내가 나옵니다. 이번에도 데이터를 고치면 됩니다. 선택하고 싶은 행을 표시한 열을 데이터에 덧붙이고, 그 열을 `edge` 레이어에서 `color()`로 매핑하십시오.
+
+데이터에 연도 열도 있다면, 교역이 어떻게 바뀌는지 보여 주고 싶을 수 있습니다. 대부분의 그래프에서는 `play`를 쓰면 됩니다. 그러면 gog가 해마다 프레임(frame)을 하나씩 그려 차례로 보여 줍니다. 그런데 네트워크에 `play`를 쓴 문장은 문법에는 맞지만, gog가 그래프로 그리지 않습니다.
+
+애니메이션 대신 `| facet(year)`로 그래프를 나누십시오. 패싯에는 범주형 열을 써야 하므로, 연도는 글자로 저장해 두어야 합니다. 그러면 연도마다 패널이 하나씩 그려집니다. 패널은 모두 같은 layout을 쓰므로, 나라마다 그 나라가 나오는 모든 패널에서 같은 곳에 놓입니다. 패널마다 그 패널에 든 행의 edge만 그려집니다. 앞 연도의 패널에 있던 edge가 뒤 연도의 패널에 없다면, 그 두 나라 사이의 교역이 끝났다는 뜻입니다.
+
+## 정리 {#in-short}
+
+이 장에서는 관계를 적은 데이터를 네트워크로 그렸습니다. `edge * layout(from, to) + network()`를 쓰면 행마다 선이 하나씩 그려지며, gog는 노드 사이의 거리가 그 사이에 거치는 선의 수를 따르도록 노드를 놓습니다. `point` 레이어와 `text` 레이어에도 같은 `layout`을 쓰며, 이 변환이 노드의 `name`과 `degree` 열을 만듭니다. edge에는 `opacity(billions)`처럼 자기 행의 열을 매핑하고, 노드에는 이 두 열만 매핑할 수 있습니다. `network()` 대신 `space()`를 쓰면 노드가 정육면체 안에 놓입니다. layout을 쓰고 두 공간 가운데 어느 것도 적지 않았을 때, 세 마크 말고 다른 마크에 layout을 썼을 때, layout과 함께 `x()`를 썼을 때, layout 없이 `network()`를 썼을 때, `network()`에 각도를 적었을 때, 브러시나 `play`를 썼을 때 gog는 문장을 거부합니다. *from* 열과 *to* 열에 같은 이름이 적힌 행이 데이터에 있을 때도 거부합니다. 연도를 글자로 저장해 두면, 애니메이션 대신 `| facet()`으로 패널을 나누어 그릴 수 있습니다.
+
+## 다음에 배울 내용 {#what-comes-next}
+
+네트워크는 데이터 하나를 그리므로, 시간에 따라 바뀌는 모습은 나타나지 않습니다. gog는 네트워크를 애니메이션으로 재생하지 않으므로, [gog가 그리지 않는 네트워크](#where-the-limits-are) 부분에서는 연도를 비교하려면 패널로 나누라고 했습니다. 네트워크가 아닌 그래프는 대부분 애니메이션으로 재생할 수 있습니다. [재생(play)](play.qmd) 장에서는 그래프에 시간의 흐름을 담는 방법을 설명합니다. gog는 그래프를 프레임으로 나누어 차례로 보여 주므로, 여러분은 그림이 바뀌는 모습을 지켜볼 수 있습니다.

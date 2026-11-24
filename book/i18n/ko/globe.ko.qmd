@@ -1,0 +1,290 @@
+---
+gog-translation: {lang: ko, source: globe.qmd, commit: f315030891630c644dc1785df82456608561f978}
+---
+
+# 지구본(globe)
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+데이터(table)를 둥근 지구 위에 그대로 그리면 어떻게 보일까요? map 장에서는 지구를 페이지에 담으려고 평평하게 폈습니다. 이 장에서는 지구를 둥근 모양 그대로 두고, 한쪽 면이 여러분을 향하도록 돌려서 그립니다.
+
+`quakes_fiji`에는 피지 근처에서 기록한 지진 1,000개가 한 행(row)에 하나씩 들어 있습니다. 다음 그래프(plot)의 왼쪽은 map 장의 첫 문장(sentence)으로 이 지진을 그린 것입니다. 오른쪽은 같은 문장에서 `map()` 대신 `globe()`를 쓰고, 피지가 정면으로 보이도록 돌려서 그렸습니다.
+
+```{r}
+#| echo: false
+peek(quakes_fiji)
+```
+
+```{r}
+(data(quakes_fiji) + point + x(east) + y(north) + map() +
+   title("map()")) |
+  (data(quakes_fiji) + point + x(east) + y(north) +
+     globe(turn = 178, tilt = -18) + title("globe(turn = 178, tilt = -18)"))
+```
+
+*"quakes Fiji에서: point, x는 east, y는 north, map 공간에서, 그 옆에 globe 공간에서 그린 같은 그래프."*
+
+지도에서와 똑같이 `x`는 경도(longitude)이고 `y`는 위도(latitude)입니다. 다만 두 숫자로 점을 페이지의 어디에 놓는지가 달라졌습니다. 이제 점은 구 위에서 저마다 그 행의 경도와 위도가 가리키는 곳에 그려집니다. 구는 한쪽에서 보면 원판처럼 보이므로, 그래프에는 이 원판이 그려집니다.
+
+## 바라보는 곳 {#the-view}
+
+지구본(globe)에서는 지구의 절반만 보이므로, 어느 쪽 절반을 볼지가 중요합니다. 어느 곳을 바라볼지는 `turn`과 `tilt`로 정하는데, 이 두 인수(parameter)는 `space()`에 쓰는 두 인수와 같습니다. `turn`은 원판 한가운데에 놓이는 곳의 경도이고, `tilt`는 그곳의 위도입니다. 이 장의 첫 그래프에서는 피지를 바라보았습니다. 두 인수를 모두 빼면 경도 0, 위도 0인 곳을 바라봅니다. 적도와 본초 자오선이 만나는 곳입니다.
+
+`turn`은 경도이므로, 190으로 정하든 -170으로 정하든 같은 곳을 바라봅니다. 동쪽으로 190도 간 곳은 서쪽으로 170도 간 곳과 같기 때문입니다. `tilt`는 위도이므로 -90부터 90까지만 쓸 수 있습니다.
+
+이 책의 웹판에서는 문장에 적은 각도로 지구본이 처음 열립니다. [정육면체(space)](space.qmd) 장의 정육면체(cube)처럼 지구본도 끌어서(drag) 돌릴 수 있으며, 돌리면 지구의 반대편 절반도 보입니다. 그래프 아래의 *reset* 버튼을 누르면 처음 각도로 되돌아갑니다. PDF판에는 그래프마다 한 각도에서 본 모습만 실리므로, 이 장에서는 일부 데이터를 다른 각도에서 한 번 더 그립니다.
+
+## 한쪽에서 볼 때 가려지는 데이터 {#what-a-view-hides}
+
+지구의 절반은 여러분과 반대쪽을 향하므로, 그 절반에 있는 데이터는 구 뒤에 가려집니다. gog가 가려진 행을 알리지 않고 빼 버리는 일은 없습니다. 가려진 행이 있으면 그 개수를 세어 그래프 위의 메시지에 적습니다. `world_borders`는 map 장에서 쓴 데이터로, 모든 나라의 윤곽선을 따라 놓인 점이 들어 있습니다. 다음 그래프에서는 이 데이터로 나라의 윤곽선을 그린 다음, 그 위에 지진을 겹쳐 그립니다.
+
+```{r}
+#| echo: false
+peek(world_borders)
+```
+
+```{r}
+#| message: true
+data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "#c9ccd6") +
+  data(quakes_fiji) + point + x(east) + y(north) +
+  style(color = "tomato", opacity = 0.35, size = 3) +
+  globe(turn = 178, tilt = -18) + title("The map chapter's layers, kept round")
+```
+
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 quakes Fiji에서: point, x는 east, y는 north, globe 공간에서."*
+
+그래프 위에 나온 메시지를 읽어 보십시오. 메시지에 나오는 개수는 `world_borders`의 행 4,150개 가운데 가려진 행의 수입니다. 이 데이터는 지구 전체에 걸쳐 있으므로, 어느 쪽을 바라보든 일부는 가려집니다. 이 각도에서는 윤곽선 데이터의 행이 대부분 지구 반대편에 있고, 지진은 모두 보이는 쪽에 있습니다. 다른 각도에서 바라보면 가려졌던 행이 대부분 보입니다.
+
+```{r}
+data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "#c9ccd6") +
+  globe(turn = 20, tilt = 5) + title("The other side")
+```
+
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음, turn이 20, tilt가 5인 globe 공간에서."*
+
+## 경위선망 {#the-graticule}
+
+지금까지 그린 지구본에는 모두 가는 회색 선이 구 위에 가로세로로 그어져 있었습니다. 이처럼 지구본에 그리는 눈금선(gridline)을 **경위선망**(graticule)이라고 합니다. 경위선망 가운데 **경선**(meridian)은 북극에서 남극까지 이어지며 경도 30도마다 하나씩 그려지고, **위선**(parallel)은 지구를 한 바퀴 두르며 위도 30도마다 하나씩 그려집니다. 평면 그래프의 패널(panel)에서는 눈금선이 곧게 그려집니다. [polar](polar.qmd) 공간(space)에서 눈금선이 동심원과 바큇살 모양으로 그려지듯이, 지구본에서는 눈금선이 구면을 따라 휘어 그려집니다.
+
+원판 옆에는 축(axis)이 없습니다. 구에는 축을 그릴 만한 곧은 가장자리가 없기 때문입니다. 위치는 축 대신 경위선망을 보고 읽습니다. `theme(grid = )`는 다른 그래프의 눈금선과 똑같이 경위선망에도 쓸 수 있습니다. 기본값(default)인 `"both"`로 정하면 경선과 위선이 모두 그려지고, `"x"`로 정하면 경선만, `"y"`로 정하면 위선만 그려지며, `"none"`으로 정하면 경위선망이 그려지지 않습니다.
+
+```{r}
+data(quakes_fiji) + point + x(east) + y(north) +
+  globe(turn = 178, tilt = -18) + theme(grid = "none") +
+  title("No graticule")
+```
+
+*"quakes Fiji에서: point, x는 east, y는 north, globe 공간에서."*
+
+경위선망을 빼면 원판만 보고는 극이 어디인지 알 수 없고, 이 원판이 구라는 것조차 알기 어렵습니다.
+
+## 구를 따라 휘는 경로 {#a-route-bends-with-the-sphere}
+
+구를 따라 휘는 것은 경위선망만이 아니며, 구에 그리는 것은 모두 그렇습니다. 이 점은 경로(route)를 그려 보면 가장 잘 드러납니다. 지도에서 `path`는 장소와 장소를 곧은 선으로 잇지만, 지구본에서는 두 장소 사이의 가장 짧은 길이 구면을 따라 휩니다. 이 길은 **대원**(great circle)을 따라 이어집니다. 대원이란 구 위의 원 가운데 중심이 지구의 중심과 같은 원을 말합니다. 지구본에서는 `path`도 이 대원을 따라 그려집니다.
+
+```{r}
+#| echo: false
+peek(flight)
+```
+
+```{r}
+data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "#c9ccd6") +
+  data(flight) + path + x(lon) + y(lat) +
+  style(color = "#3d5a80", arrow = "end") +
+  globe(turn = 178, tilt = -18) + title("Tokyo to Los Angeles")
+```
+
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 flight에서: path, x는 lon, y는 lat, globe 공간에서."*
+
+이 경로를 나타내는 행은 두 개뿐이며, 두 행 사이를 잇는 곡선은 구의 모양에 따라 정해집니다. 극 쪽으로 가는 길이 더 짧으므로, 이 곡선은 극 쪽으로 휘어 있습니다. 적도가 아닌 위선을 따라가는 길은 이보다 깁니다.
+
+## 지구본 하나에 그린 여러 경로 {#many-routes-are-a-network}
+
+앞의 데이터에는 경로가 하나뿐이었습니다. 데이터 하나에 경로를 모두 담아도 문장은 거의 바뀌지 않습니다. 경로마다 이름을 붙이고, 한 경로의 두 행에 각각 경도와 위도를 적으면 됩니다. 그런 다음 `group()`으로 행을 경로별로 묶으면, 호가 경로마다 하나씩 그려집니다. 앞에서 나라의 윤곽선을 따로 떨어진 조각마다 묶은 것과 똑같습니다. `point` 레이어(layer)로는 도시를 점으로 찍고, `text` 레이어로는 도시 이름을 적습니다. 그러면 모든 경로가 한 그래프에 한꺼번에 그려집니다.
+
+```{r}
+#| echo: false
+peek(routes)
+peek(cities)
+```
+
+```{r}
+#| message: true
+data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "#c9ccd6") +
+  data(routes) + path + x(lon) + y(lat) + group(route) +
+  style(color = "#3d5a80", opacity = 0.6) +
+  data(cities) + point + x(lon) + y(lat) +
+  data(cities) + text + x(lon) + y(lat) + label(city) + style(nudge = "up") +
+  globe(turn = 95, tilt = 30) + title("Routes between cities")
+```
+
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 routes에서: path, x는 lon, y는 lat, route별로 묶음; 그다음 cities에서: point, x는 lon, y는 lat; 그다음 cities에서: text, x는 lon, y는 lat, label은 city별, globe 공간에서."*
+
+호는 모두 구면을 따라 휘어 있습니다. gog는 레이어에 가려진 행이 있을 때만 그 개수를 적습니다. 이 각도에서는 도시와 호가 모두 보이는 쪽에 있으므로, 그래프 위의 메시지에는 나라 윤곽선 데이터에서 가려진 행의 개수만 나옵니다. 웹판에서 지구본을 끌어 돌리면 가려졌던 윤곽선도 보입니다. 장소 사이의 경로를 그리는 데는 문법에 새로운 단어가 필요하지 않습니다. 위치는 장소의 경도와 위도로 정하고, 어느 장소끼리 이을지는 `group()`으로 정하면 됩니다. 두 장소 사이의 가장 짧은 길은 구의 모양에 따라 정해집니다.
+
+도시마다 경도와 위도를 찾아 경로에 붙이는 일은 gog와 함께 쓰는 프로그래밍 언어에서 합니다. map 장에서 두 데이터를 합칠 때와 같습니다. 문장에는 경로를 그리는 레이어, 도시를 그리는 레이어, 도시 이름을 적는 레이어를 차례로 더하기만 하면 됩니다.
+
+## 경선과 위선 {#meridians-and-parallels}
+
+경위선망에서는 적도도 다른 위선과 똑같이 가는 회색 선으로 그려집니다. 적도만 다른 색으로 그리려면 `rule`로 그리십시오. `rule`은 `x`나 `y`의 값 하나에 선을 긋고, 이 선은 다른 축의 끝에서 끝까지 이어집니다. 지도에서는 위도 하나에 rule을 그었을 때 적도가 곧은 선으로 그려졌습니다. 같은 문장을 여기서 쓰면 적도가 구를 따라 휘어 그려집니다.
+
+```{r}
+#| echo: false
+peek(equator)
+```
+
+```{r}
+data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "#c9ccd6") +
+  data(equator) + rule + y(lat) + style(color = "#d4674f") +
+  globe(turn = 20, tilt = 30) + title("The equator, bent around the sphere")
+```
+
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 equator에서: rule, y는 lat, globe 공간에서."*
+
+여기서처럼 `y`로 위치를 정한 rule은 위선으로, `x`로 위치를 정한 rule은 경선으로 그려집니다.
+
+## 둥근 지구에 그린 단계구분도 {#the-choropleth-kept-round}
+
+rule과 path는 구에 선을 긋습니다. 이와 달리 `zone`은 지역 전체를 칠하는데, 원판의 가장자리에 걸친 지역은 가장자리에서 둘로 잘립니다. 데이터의 한 열(column)에 따라 지역마다 안을 칠한 지도를 **단계구분도**(choropleth)라고 합니다. map 장에서는 나라를 대륙에 따라 다른 색으로 칠했는데, 같은 문장을 쓰면 구 위의 나라도 똑같이 칠해집니다.
+
+```{r}
+data(world_borders) + zone + x(lon) + y(lat) + group(country) +
+  color(continent) + globe(turn = 20, tilt = 5) +
+  title("Every country, filled by continent")
+```
+
+*"world borders에서: zone, x는 lon, y는 lat, country별로 묶음, color는 continent별, globe 공간에서."*
+
+원판의 가장자리에서 잘린 나라를 보십시오. gog는 잘린 모양을 원판의 가장자리를 따라 닫으므로, 절반만 보이는 나라도 윤곽선이 열린 채로 남지 않고 안이 칠해진 지역으로 그려집니다.
+
+## 어두운 지구본에 그린 폭풍 진로 수천 개 {#thousands-of-storm-tracks-on-a-dark-globe}
+
+앞에서 그린 경로는 도시 사이를 잇는 호 몇 개뿐이었습니다. 실제 관측 기록을 담은 데이터에는 폭풍의 진로(track)가 수천 개 들어 있을 수 있고, 진로마다 `path`로 선을 하나씩 그립니다. 이렇게 많은 진로를 옅은 색 구에 가늘게 그리면 진로끼리 서로 겹쳐서, 진로 하나를 눈으로 따라가기 어렵습니다.
+
+`cyclones`가 바로 그런 데이터입니다. 1980년부터 2025년까지 허리케인급으로 발달한 폭풍 2,174개가 모두 들어 있습니다. 허리케인급이란 풍속이 64노트(시속 119킬로미터) 이상이라는 뜻입니다. 이 기록은 미국 국립해양대기청(NOAA)이 관리합니다. 허리케인, 태풍, 사이클론은 같은 종류의 폭풍을 바다마다 다르게 부르는 이름입니다. 과학자들은 이를 모두 열대저기압(tropical cyclone)이라고 부르며, 데이터의 이름도 여기서 따왔습니다.
+
+행 하나에는 폭풍 하나가 어느 한 시각에 있던 위치가 들어 있습니다. 한 폭풍의 위치를 차례로 이으면 그 폭풍이 지나간 길이 되는데, 이 길을 그 폭풍의 **진로**라고 합니다. 위치는 12시간 간격으로 기록되어 있으며, 폭풍의 풍속이 34노트(시속 63킬로미터) 이상이었던 동안의 위치만 들어 있습니다. 폭풍은 이 풍속에 이르면 이름이 붙습니다. `category` 열에는 Saffir-Simpson 등급으로 매긴 그 폭풍의 가장 높은 등급이 들어 있습니다. 이 등급은 가장 강한 바람에 따라 폭풍을 1등급부터 5등급까지 나눕니다. 이 열에는 폭풍마다 값이 하나씩 있으며, 값은 "1 or 2", "3 or 4", "5"의 세 가지로 묶여 있습니다. `month` 열은 이 장에서 쓰지 않습니다. [재생(play)](play.qmd) 장에서는 이 열로 같은 폭풍을 1월, 2월처럼 한 달씩 차례로 보여 줍니다.
+
+```{r}
+#| echo: false
+peek(cyclones)
+```
+
+지구본을 어둡게 그리는 데는 설정(setting) 세 가지를 씁니다. `theme(background = )`로는 구 자체의 색을 정하는데, 여기서는 거의 검은색입니다. `grid = "none"`으로는 경위선망을 뺍니다. 땅은 앞의 단계구분도와 같은 `zone` 레이어로 그리며, `style(color = )`로 모든 나라를 같은 짙은 회색으로 칠하므로 대륙은 어느 진로보다도 어둡게 그려집니다. 어두운 구에 밝은 진로를 그리면, 진로가 여럿 엇갈리는 곳에서도 잘 보입니다.
+
+```{r}
+data(world_borders) + zone + x(lon) + y(lat) + group(country) +
+  style(color = "#1c2636") +
+  data(cyclones) + path + x(lon) + y(lat) + group(storm) + color(category) +
+  palette(c("mediumvioletred", "darkorange", "gold")) + style(opacity = 0.6) +
+  globe(turn = 135, tilt = 10) + theme(background = "#050a14", grid = "none") +
+  title("Every storm that reached hurricane strength, 1980 to 2025")
+```
+
+*"world borders에서: zone, x는 lon, y는 lat, country별로 묶음; 그다음 cyclones에서: path, x는 lon, y는 lat, storm별로 묶음, color는 category별, palette는 mediumvioletred, darkorange, gold, globe 공간에서."*
+
+진로가 가장 많이 몰린 곳은 필리핀 양쪽의 북서태평양입니다. 폭풍 2,174개 가운데 3분의 1인 729개가 이곳에서 생겨났고, 5등급까지 발달한 폭풍 221개 가운데 125개도 이곳에서 생겨났습니다. 북반구에서는 진로가 대부분 서쪽으로 이어지다가, 그중 많은 진로가 북동쪽으로 꺾입니다. 남반구에서는 남동쪽으로 꺾이는 진로가 많습니다. 적도를 따라 이어지는 띠는 비어 있습니다. 적도에서 0.7도보다 가까운 위치는 하나도 없고, 적도에서 5도 안에 있는 위치도 29,669개 가운데 33개뿐입니다.
+
+금색 진로가 다른 진로 위에 겹쳐 그려진 것은 데이터의 행 순서 때문이지, 색 때문이 아닙니다. gog는 데이터에 적힌 순서대로 폭풍을 그리며, 나중에 그린 진로가 먼저 그린 진로를 덮습니다. 이 데이터에는 5등급 폭풍이 맨 끝에 적혀 있습니다. 행의 순서를 거꾸로 하면 gog는 금색 진로를 가장 먼저 그리므로, 금색 진로가 다른 진로 아래에 깔립니다.
+
+## 반지름 방향으로 나타내는 측정값 {#a-measure-along-the-radius}
+
+평평한 지도에서는 두 위치가 모두 장소를 나타내므로, 양을 나타내려면 `size`나 `color` 채널(channel)을 써야 합니다. 구에서는 장소를 나타내는 두 위치 말고도 쓸 수 있는 방향이 하나 더 남습니다. 구의 중심에서 각 장소를 지나 곧장 바깥으로 뻗는 이 방향을 반지름(radius) 방향이라고 합니다. `bar`는 행마다 그 장소에서 이 방향으로 가시(spike)처럼 뻗은 막대로 그려지며, 막대의 길이는 `z`로 정합니다. 막대의 길이로 나타내는 측정값(measure)은 `reach`입니다. 이 값은 `population_spikes`에 든 120개 나라마다 2007년 인구의 제곱근을 구한 것입니다.
+
+```{r}
+#| echo: false
+peek(population_spikes)
+```
+
+```{r}
+data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "#c9ccd6") +
+  data(population_spikes) + bar + x(lon) + y(lat) + z(reach) + color(continent) +
+  globe(turn = 20, tilt = 12) +
+  title("Population in 2007, one spike per country")
+```
+
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 population spikes에서: bar, x는 lon, y는 lat, z는 reach, color는 continent별, globe 공간에서."*
+
+원판의 가장자리를 보십시오. 막대의 일부가 구 자체에 가려지기도 합니다. 가장자리 바로 뒤에 있는 막대는 밑동이 가려지므로, 가장자리 밖으로 솟아 나온 부분만 그려집니다. 너무 짧아서 가장자리 밖으로 나오지 못하는 막대는 아예 그려지지 않습니다. 가장자리에서는 막대를 옆에서 보게 되므로 막대의 길이가 모두 보입니다. 여러분 쪽을 똑바로 향한 막대는 끝을 정면으로 마주 보게 되므로, 실제보다 짧아 보입니다. 웹판에서는 지구본을 돌려 이런 막대를 옆에서 볼 수 있습니다.
+
+나라마다 중심의 위치를 구하고 그 나라의 인구를 붙이는 일은, 앞에서 도시의 위치를 붙일 때처럼 gog와 함께 쓰는 프로그래밍 언어에서 합니다. 측정값을 어떻게 바꾸어 그릴지 정하는 일도 그 언어에서 합니다. 제곱근을 쓰면 China의 막대가 짧아지므로, 다른 나라의 막대도 눈에 보일 만큼 길게 그려집니다. 척도(scale)는 값이 축을 따라 어떻게 놓일지 정하는데, 지구본에는 축이 없습니다. 그래서 `z()`에 `scale =` 인수를 쓴 문장은 gog가 거부(refusal)합니다.
+
+```{r}
+#| error: true
+data(population_spikes) + bar + x(lon) + y(lat) + z(reach, scale = "log") +
+  globe(turn = 20, tilt = 12)
+```
+
+거부 메시지에는 값을 바꾸는 계산은 gog와 함께 쓰는 프로그래밍 언어에서 하라는 안내가 나옵니다. 그 언어에서는 열의 제곱근이나 로그를 한 줄로 구할 수 있습니다.
+
+## 정육면체에 그리는 깊이 {#the-depth-goes-to-the-cube}
+
+이 장의 첫 그래프에서 그린 피지의 지진 데이터에는 숫자가 하나 더 들어 있습니다. `elevation`에는 지표면에서 잰 지진의 깊이가 음수로 적혀 있습니다. 이 값은 지표면 위로 세워 그릴 높이가 아닙니다. 지진이 일어난 곳을 나타내는 셋째 좌표입니다. 그런데 지구본에서 `z`를 읽는 마크(mark)는 `bar`뿐입니다. 그래서 gog는 아래 문장을 짐작해서 그리지 않고 거부합니다.
+
+```{r}
+#| error: true
+data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
+  globe(turn = 178, tilt = -18)
+```
+
+거부 메시지에는 대신 할 수 있는 일이 세 가지 나옵니다. `bar` 레이어를 더하거나, `z()`를 빼거나, `globe()`를 빼고 정육면체에 그리는 것입니다.
+
+깊이가 있는 장소는 셋째 위치가 있는 공간인 정육면체에 그립니다. `space()`에도 `globe()`와 같은 두 인수를 씁니다. `slab`에는 지진마다 그 깊이가 어느 범위에 드는지가 적혀 있습니다.
+
+```{r}
+data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
+  color(slab) + space(turn = 130, tilt = 25) +
+  title("The same earthquakes, read by depth")
+```
+
+*"quakes Fiji에서: point, x는 east, y는 north, z는 elevation, color는 slab별."*
+
+지구본에서는 이 지진을 바로 위에서 내려다보았으므로, 깊은 지진과 얕은 지진이 거의 같은 곳에 그려졌습니다. 정육면체에서는 깊이가 셋째 위치이므로, 깊은 지진과 얕은 지진이 서로 떨어져 그려집니다. 지진은 대부분 비스듬히 기운 면 하나를 따라 놓여 있습니다. 이 면은 지구 속으로 가라앉고 있는 해저입니다. 이 그래프도 끌어서 돌려 보십시오. 지구본을 돌릴 때와 똑같이 끌면, 이번에는 정육면체가 돌아갑니다.
+
+## 지구본에서 거부하는 문장 {#what-a-globe-refuses}
+
+지도와 지구본에는 같은 장소가 서로 다른 모습으로 그려집니다. 지도에서는 구를 평평하게 펴므로 지구 전체를 한꺼번에 볼 수 있고, 지구본에서는 구를 그대로 두므로 반대편 절반이 가려집니다. 지도를 지구본으로, 또는 지구본을 지도로 바꾸려면 문장에서 단어 하나만 바꾸면 됩니다.
+
+지구본에는 지도에 그리는 마크인 `point`, `text`, `path`, `rule`, `zone`을 모두 그릴 수 있고, 반지름 방향으로 값을 나타내는 `bar`도 그릴 수 있습니다. 나머지 마크는 지도에서와 같은 이유로 그릴 수 없습니다. 평면 그래프에서처럼 지진을 `line`으로 잇고 싶을 수도 있습니다. 하지만 지구본에서도 지도에서와 똑같이 두 위치가 모두 장소를 나타내고, 반지름을 읽는 마크는 `bar`뿐입니다. `line`에는 값을 잴 축이 남지 않으므로, gog는 아래 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(quakes_fiji) + line + x(east) + y(north) + globe()
+```
+
+거부 메시지에는 고치는 방법이 세 가지 나옵니다. `globe()`를 빼고 `line`을 평면에 그리거나, 메시지에 나오는 마크 가운데 하나를 쓰거나, 양을 `size`나 `color` 채널로 나타내는 것입니다. 지구본에서는 이 장 앞부분에서 나라마다 인구를 막대로 그렸듯이, 반지름 방향으로 뻗은 막대의 길이로 양을 나타낼 수도 있습니다.
+
+극을 넘어선 위도에는 장소가 없으므로, 그런 위도를 바라보는 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(quakes_fiji) + point + x(east) + y(north) + globe(tilt = 100)
+```
+
+거부 메시지에는 가장 가까운 각도인 `globe(tilt = 90)`을 쓰거나, 극 너머를 바라보는 대신 `turn`을 바꾸어 지구를 옆으로 돌려 보라는 안내가 나옵니다.
+
+지구본에는 축이 하나도 없습니다. 그래서 축 이름을 적으면, gog는 축 이름을 빼고 그래프를 그리는 대신 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(quakes_fiji) + point + x(east) + y(north) + globe() + x_label("Longitude")
+```
+
+거부 메시지에는 축 이름을 빼라는 안내가 나옵니다. 그래프에 이름을 붙이는 `title()`은 지구본에서도 그대로 쓸 수 있습니다.
+
+## 정리 {#in-short}
+
+`globe()`를 쓰면 지도를 그리던 문장 그대로, 한쪽에서 바라본 구 위에 그래프가 그려집니다. 바라보는 곳의 경도는 `turn`으로, 위도는 `tilt`로 정합니다. gog는 가려진 행의 개수를 세어 메시지에 적고, 축 대신 경위선망을 그립니다. `path`는 두 장소 사이에서 대원을 따라 그려지므로, 경로는 구면을 따라 휩니다. `rule`은 위선이나 경선을 긋습니다. `zone`은 나라마다 안을 칠하며, 원판의 가장자리에서 잘린 나라도 가장자리를 따라 닫아서 칠합니다. 어두운 구에 그리면 가는 폭풍 진로도 잘 보입니다. `bar`는 각 장소에서 반지름 방향으로 뻗은 막대로 그려지며, 깊이가 있는 데이터는 정육면체에 그립니다. 지구본에서 축을 따라 값을 재는 마크를 쓰거나, 극 너머를 바라보거나, 축 이름을 적은 문장은 gog가 거부합니다.
+
+## 다음에 배울 내용 {#what-comes-next}
+
+지구본에는 행을 그 행의 두 숫자가 가리키는 장소에만 그릴 수 있습니다. [네트워크(network)](network.qmd) 장에서 그리는 데이터의 행에는 장소가 없고, 어느 두 노드(node)가 이어져 있는지만 적혀 있습니다. 노드마다 위치는 gog가 계산합니다.
