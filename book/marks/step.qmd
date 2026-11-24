@@ -610,7 +610,7 @@ the staircase, as [Stroke width and opacity](#stroke-width-and-opacity) shows.
 Set three of them at once and the staircase changes color, width and stroke
 pattern together. The `six_weeks` table holds 42 consecutive days of `orders`. Its `day`
 column holds dates, so the x axis is a calendar axis. A CSV file cannot record that
-a column holds dates, so after reading the table, with `gog_table()` or any other
+a column holds dates. `gog_table()` returns this one as dates, and after any other
 reader, convert the column; [A date](../book-data.qmd#a-date) shows how:
 
 ```{r}

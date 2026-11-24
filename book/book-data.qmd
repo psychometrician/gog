@@ -75,7 +75,7 @@ the right type for most columns. It would give the wrong type to a label written
 as a number, so the book lists those columns beside its tables, and
 `gog_table()` keeps them as text. Ten columns in these tables are such labels,
 and [Labels that look like numbers](#labels-that-look-like-numbers), below,
-names them. A date still stays text ([A date](#a-date) says what to do). `gog_table()` decides types this way so that the book's examples run with
+names them. A date column comes back as dates ([A date](#a-date)). `gog_table()` decides types this way so that the book's examples run with
 nothing else installed. If you already use readr, pandas or another reader, set each
 column's type there, where you can see and control it.
 
@@ -99,8 +99,8 @@ so the ten columns listed in [Labels that look like
 numbers](#labels-that-look-like-numbers) need whatever that reader offers for
 keeping a column as text. Second, declare the category order, because a CSV never records
 one. You declare it with `factor()` in R, a pandas `Categorical` in Python, a
-`CategoricalArray` in Julia, and `ordered()` in JavaScript. `gog_table()` does
-not declare the order either, so after it, too, you declare the order yourself.
+`CategoricalArray` in Julia, and `ordered()` in JavaScript. `gog_table()`
+declares it only for the book's own tables.
 [Three things a CSV cannot record](#three-things-a-csv-cannot-record) covers
 both, and dates as well.
 
