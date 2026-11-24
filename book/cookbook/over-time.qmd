@@ -75,8 +75,8 @@ followed on its own. Thirty-three lines cannot: the lines cross each other, and 
 reader can match 33 legend colors to 33 lines. The `gm_asia` table holds the 33
 countries of Asia in the gapminder data, each with one row for the same twelve
 years. In the gapminder data, Asia includes Western Asia, so Iraq, Israel and
-Saudi Arabia are among the 33. A **heatmap** gives each country a row and each
-year a column, and colors each cell by life expectancy:
+Saudi Arabia are among the 33. A **heatmap** gives each country a row of cells and
+each year a column of cells, and colors each cell by life expectancy:
 
 ```{r}
 #| echo: false
@@ -97,13 +97,15 @@ palette."*
 A zone needs sides, and a year is a number, which has no width.
 `bin(width = 5)` gives the years their sides. It cuts the axis into cells five
 years wide, from 1950 to 2010, and each cell holds one of the table's twelve
-years. `mean` then colors each cell by `life`. A cell holds one row, so its mean
-is that row's own value. Leave out either atom and gog refuses the sentence, as
+years. `mean` then computes one value of `life` for each cell, and `color(life)` colors
+the cell by that value. Each cell holds one row of the table, so its mean is
+that row's own value. Leave out either atom and gog refuses the sentence, as
 [Zone](../marks/zone.qmd#what-it-refuses) shows.
 
 `order(life, desc = TRUE)` sorts the countries by their mean life expectancy
-over all twelve years, with the longest lives at the top. `palette("cividis")`
-runs from dark blue for short lives to yellow for long ones.
+over all twelve years, with the highest life expectancy at the top.
+`palette("cividis")` runs from dark blue for low life expectancy to yellow for
+high.
 `style(border_color = "white")` draws a thin line around each cell, and
 `theme(legend = "top")` puts the legend above the panel.
 
@@ -195,11 +197,12 @@ holds every earthquake of magnitude 5 or more that the US Geological Survey
 recorded in 2011. That was the year of the magnitude 9.1 earthquake off the
 coast of Tohoku, in Japan, on March 11.
 
-The table is shaped for a sequence of weekly frames. `week` holds the first day
+`play(week)` cuts the plot into frames, one for each week, and shows them one
+after another. The table is prepared for those frames. `week` holds the first day
 of each seven-day week, counted from January 1, so every week here starts on a
-Saturday. A frame draws only its own rows, so an earthquake with a single row
-would appear for one week and then vanish. Each earthquake therefore has four
-rows. The first is in the week it struck, with `age` "this week". The other
+Saturday. A frame draws only its own rows, so one row shows an earthquake for one week
+only. To keep each earthquake on the globe for four weeks, the table gives it
+four rows, or fewer in the last three weeks of the year. The first is in the week it struck, with `age` "this week". The other
 three repeat it in each of the next three weeks, with `age` "1 week ago",
 "2 weeks ago" and "3 weeks ago". The land comes from `world_borders`, drawn as
 in the [Globe](../globe.qmd) chapter:
@@ -223,28 +226,32 @@ given quakes 2011: points, x is lon, y is lat, sized by magnitude, colored by ag
 with a palette of gold, darkorange, orangered and darkred, played by week at
 speed 3, on the globe."*
 
+`speed = 3` plays the frames three times as fast as the normal pace, and
+`turn = 150` puts longitude 150 east, near Japan, at the center of the globe.
+
 Fifty-three frames: 52 full weeks, and a last one that holds only December 31.
 A typical week adds about 40 new earthquakes, most of them along the edges of
-the Pacific. The frame for the week of March 5 adds 335, and 303 of them lie off
-the coast of Japan. Twenty-six of them came in the two days before the magnitude
-9.1 earthquake. The rest are the magnitude 9.1 earthquake itself and 276
-**aftershocks**, the smaller earthquakes that follow a large one, in the 18
-hours that remained in the week. Over the next three frames that cluster turns
-from gold to dark red. Meanwhile new aftershocks keep arriving off Japan: 201 in
-the following week, then 52, then 23.
+the Pacific. The frame for the week of March 5 adds 335 earthquakes, and 303 of
+them are off the coast of Japan. Of those 303, twenty-six struck in the two days
+before the magnitude 9.1 earthquake. The other 277 struck in the 18 hours left in the
+week: the magnitude 9.1 earthquake itself and 276 **aftershocks**, the smaller
+earthquakes that follow a large one. Over the next three frames, the earthquakes
+of that week turn from gold to dark red. New aftershocks still strike off Japan:
+201 in the following week, then 52, then 23.
 
-The palette runs from gold to dark red in the declared order of `age`, so an
-earthquake starts bright and darkens as it ages. The four rows were in the table
+The table declares the order of `age`, from "this week" to "3 weeks ago", and
+the palette gives its four colors in that order. So an earthquake starts gold and
+darkens as it ages. The four rows were in the table
 before gog read it, because `play` cannot keep a row visible for several frames
 by itself. The same preparation works for any event that should stay visible for
 several frames. Repeat its row once for each of those frames, and add a column
 that says how old each copy is. Owning chapters: [Play](../play.qmd),
 [Globe](../globe.qmd).
 
-**One atom away.** Swap `globe(turn = 150, tilt = 15)` for `map()`, and the
-whole earth shows at once, flattened. The earthquakes on the far side of this
-globe, in the Americas and along the middle of the Atlantic, then come into
-view. [Map](../map.qmd) owns the flat version.
+**One atom away.** Swap `globe(turn = 150, tilt = 15)` for `map()`, and gog
+draws the whole earth at once, flat. The earthquakes on the far side of this
+globe, in the Americas and along the middle of the Atlantic, are then visible
+too. [Map](../map.qmd) owns the flat map.
 
 ## What this section refuses {#what-this-section-refuses}
 
@@ -252,15 +259,18 @@ The recipes so far put time on `x` or gave it to `play`. Suppose instead you
 want one scatter of GDP per person and life expectancy for each year, with the
 years side by side. One panel per year is what [faceting](../faceting.qmd)
 does. A facet column *names* its panels, so it must be categorical, but `year`
-is a continuous column. gog refuses the sentence, and the message names two fixes:
+is a continuous column, so gog refuses the sentence:
 
 ```{r}
 #| error: true
 data(gapminder_asia) + point + x(gdp) + y(life) | facet(year)
 ```
 
-The second fix turns `year` into text, and the message counts what that would
-draw here: 12 panels, one for each year. The `gm_eras` table already holds two
-of the years as text, in the column `era`.
-[Many groups](groups.qmd#what-if-two-columns-group-the-rows) draws a plot split
-by `era`, with one row of panels for each of the two years.
+The message names two fixes. The first is to cut `year` into named groups. The
+second is to store `year` as text, for one panel per value, and the message
+counts those panels: 12, one for each year. The `gm_eras` table already
+holds two of the years, 1957 and 2007, as text, in the column `era`.
+[Crossing into a grid](../faceting.qmd#crossing-into-a-grid) draws a plot split
+by `era`, with the two years side by side, and
+[Many groups](groups.qmd#what-if-two-columns-group-the-rows) draws the same
+table with the years stacked.

@@ -11,9 +11,9 @@ the chapter that teaches its atoms. This chapter draws them from two tables and
 changes a few atoms at a time. The charts are the pie, the share-of-total
 column, the donut, the treemap, the stacked and 100% stacked bars, the mosaic, a
 pie for each whole and the sunburst. Most of them show `commutes`, 3,790 people
-in four cities, counted by their **mode** of travel to work: car, bus or tram,
-bicycle or on foot. The two sunbursts at the end show a household's month of
-spending, whose parts split more than once.
+in four cities, counted by their **mode** of travel to work. The four modes are car, bus or
+tram, bicycle, and on foot. The two sunbursts at the end show one month of a
+household's spending, which splits three times.
 
 ## What share does each mode of travel take? {#what-share-does-each-mode-of-travel-take}
 
@@ -41,10 +41,9 @@ totals end to end around the circle. The car takes almost half the circle:
 
 ## What if the shares are close? {#what-if-the-shares-are-close}
 
-The bus or tram carries 900 people and the bicycle 690, 24% and 18% of the
-whole. Angles this close can be hard to judge. Remove `polar()` and
-`axis = FALSE`, and the same sentence draws a **share-of-total column**, where
-the parts are lengths along one counted axis ([What a circle makes harder to
+900 people go by bus or tram and 690 by bicycle, 24% and 18% of the whole. Angles this close can be hard to judge. Remove `polar()` and
+`axis = FALSE`, and the rest of the sentence draws a **share-of-total column**,
+where the parts are lengths along one count axis ([What a circle makes harder to
 read](../polar.qmd#what-a-circle-makes-harder-to-read)):
 
 ```{r}
@@ -55,19 +54,20 @@ data(commutes) + bar * sum * stack + y(people) + color(mode) +
 *"Given the commutes: bars derived by sum and stack, y is people, color by
 mode."*
 
-Each part now starts where the one below it ends, and the axis counts people,
-so the bus or tram part is visibly longer than the bicycle part.
+Each part now starts where the one below it ends. On one axis, the bus or tram
+part is visibly longer than the bicycle part.
 
 ## What if the names go in the ring? {#what-if-the-names-go-in-the-ring}
 
 The pie needs its legend: you read a color, then look beside the plot for its
-name. A **donut** writes each name in its ring and leaves its middle empty. The
-pie's sentence cannot leave a hole, because it binds nothing to the radius. So
-in gog a donut is a hierarchy one level deep. `zone * partition(mode)` draws one
-part for each mode, and `x(people)` sets each part's share of the circle.
-`partition` also writes two columns of its own, `depth`, the ring a part is
-on, and `name`, the part's name. The ring is between 1 and 2 on `depth`, so
-`y(depth, limits = c(0, 2))` leaves the inner half of the radius empty. A `text`
+name. A **donut** is a pie with an empty middle, and its ring can hold each
+part's name. The pie's sentence cannot leave a hole, because it binds nothing to
+the radius. So gog draws a donut as a **hierarchy** one level deep: one whole,
+split once into the four modes. `zone * partition(mode)` draws one part for each
+mode, and `x(people)` sets each part's share of the circle. `partition` also
+writes two columns of its own: `depth` holds the ring a part is on, and `name`
+holds the part's name. The modes are on ring 1, which fills `depth` from 1 to 2,
+so `y(depth, limits = c(0, 2))` leaves the inner half of the radius empty. A `text`
 layer with the same partition writes each `name` in its part ([The donut: one
 level is still a tree](../polar.qmd#the-donut-one-level-is-still-a-tree)):
 
@@ -83,14 +83,18 @@ derived by partition through mode, colored by mode, and also text derived by
 partition through mode, label by name, in polar."*
 
 The shares are the same as in the pie, and each name is written in its own part.
+The legend is still drawn, because `color(mode)` maps a column, but you no
+longer need it to read the parts.
 
 ## What if there are many parts? {#what-if-there-are-many-parts}
 
-So far every chart has added the four cities together. Kept apart, the four
-cities and four modes make sixteen parts, and sixteen wedges in one circle would
-be hard to compare. A **treemap** gives each part an area instead. Its sentence
-uses `nest()` where the pie used `polar()`, and `bar` alone, because the rows
-already hold one count for each part. `x(city)` divides the panel into one
+So far every chart has added the four cities together. Keep the four cities
+apart, and their four modes make sixteen parts. Sixteen wedges in one circle are
+hard to compare. A **treemap** gives each part a rectangle sized by its count,
+instead of a wedge. Its sentence uses `nest()` where the pie used `polar()`, and
+`bar` with no `sum` or `stack`: the rows already hold one count for each part,
+and gog refuses `stack` in a `nest()` plot, as the last section shows. `y(people)` sizes each
+part. `x(city)` divides the panel into one
 region for each city, and each region is packed with its city's modes.
 `color(city)` colors the regions, and a `text` layer writes each mode in its
 part ([Two levels, from a position](../nest.qmd#two-levels-from-a-position)):
@@ -111,8 +115,8 @@ area is the bicycle's.
 
 ## How do the parts compare across several wholes? {#how-do-the-parts-compare-across-several-wholes}
 
-Each city is a whole of its own. Go back to the share-of-total column and add
-`x(city)`. Stacked bars then draw one column for each city and split it by
+Each city is a whole of its own. Go back to the share-of-total column of [What
+if the shares are close?](#what-if-the-shares-are-close) and add `x(city)` to its sentence. Stacked bars then draw one column for each city and split it by
 mode, so you can compare the cities' sizes and their parts at once. The rows
 already hold one count for each city and mode, so `stack` needs no `sum`
 ([Stacked bars: piled up](../marks/bar.qmd#stacked-bars-piled-up)):
@@ -132,8 +136,8 @@ of Ashford's people drive, or Ashford only has more people.
 ## What if only the shares matter? {#what-if-only-the-shares-matter}
 
 The question is whether a larger share of people drive in Ashford than in
-Millbrook. `stack(share = TRUE)` divides each column by its own total, so every
-column reaches 1 and the parts become shares ([The 100% stacked
+Millbrook. `stack(share = TRUE)` divides each part by its column's total, so
+every column reaches 1 and the parts become shares ([The 100% stacked
 bar](../marks/bar.qmd#the-100-stacked-bar)):
 
 ```{r}
@@ -152,9 +156,11 @@ height.
 ## What if each whole's size matters too? {#what-if-each-wholes-size-matters-too}
 
 A **mosaic plot**, also called a **Marimekko chart**, shows each city's size and
-its shares at once. Each city's column is as wide as its number of people.
-Inside a column, each part's height is its share of that city, so each cell's
-area is the number of people in it ([The mosaic](../partition.qmd#the-mosaic)):
+its shares at once. `partition(city, mode, cross = TRUE)` lets `city` divide the width
+and `mode` divide the height inside each city's column, and `x(people)` gives
+the counts. Each city's column is as wide as its share of the people. Inside a
+column, each cell's height is its share of that city, so each cell's area is
+the number of people in it ([The mosaic](../partition.qmd#the-mosaic)):
 
 ```{r}
 data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
@@ -165,13 +171,14 @@ data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
 x is people, color by mode."*
 
 Ashford's column takes about two fifths of the width, and its car cell is the
-largest area on the plot. Millbrook's column is narrow, so its large bicycle
-share is only 210 people.
+largest area on the plot. Millbrook's column is narrow, so its tall bicycle
+cell, 42% of the city, holds only 210 people.
 
 ## What about a pie for each whole? {#what-about-a-pie-for-each-whole}
 
-Many reports draw one pie for each city. That is the first pie's sentence with
-two changes, `stack(share = TRUE)` and `| facet(city)`:
+Many reports draw one pie for each city. That is the first pie's sentence ([What share does each mode
+of travel take?](#what-share-does-each-mode-of-travel-take)) with two changes,
+`stack(share = TRUE)` and `| facet(city)`:
 
 ```{r}
 data(commutes) + bar * sum * stack(share = TRUE) + y(people, axis = FALSE) +
@@ -182,17 +189,21 @@ data(commutes) + bar * sum * stack(share = TRUE) + y(people, axis = FALSE) +
 without an axis, color by mode, in polar, split into panel columns by city."*
 
 `stack(share = TRUE)` is what makes each pie a whole circle. With plain `stack`,
-the panels share one count axis, so only Ashford's pie would be a whole circle.
+the four panels share one count axis, which `axis = FALSE` hides. Ashford, the
+largest city, then fills its whole circle, and the other three cities fill only
+part of their circles.
 Each pie shows its city's parts, but comparing a share between cities means
-comparing angles in separate circles. When the comparison between cities is
-the point, use the 100% stacked bars above: they put the same shares side by
-side on one axis, which is usually easier to read.
+comparing angles in separate circles. To compare the cities, use the
+[100% stacked bars](#what-if-only-the-shares-matter): they put the same shares
+side by side on one axis, and lengths on one axis are usually easier to compare
+than angles.
 
-## What if the whole splits more than once? {#what-if-the-whole-splits-more-than-once}
+## What if the whole splits three times? {#what-if-the-whole-splits-more-than-once}
 
-Some wholes split more than once. `commutes` splits only into cities and modes,
-so this section uses `spending`, one month of a household's spending. It splits
-into groups, then items, and for two items into details:
+Some wholes split three times. `commutes` splits only twice, into cities and
+then modes, so this section uses `spending`, one month of a household's
+spending. It splits into groups, then items, and two items, Utilities and Car,
+split again into details:
 
 ```{r}
 #| echo: false
@@ -266,20 +277,22 @@ text derived by partition through whole, group, item and detail, label by name,
 in polar."*
 
 Housing takes more than half of the 2,490 spent, and Rent takes most of the
-Housing part. The center holds every group, so it has no group of its own to
-color, and it is drawn in gray. The white borders separate the parts, and
-`theme()` removes the grid, the frame and the gray background, so nothing is
-drawn around the uneven rim. A name too wide for its part turns, so the names
-of thin parts, such as Hobbies, each run along its own radius. Subscriptions and
+Housing part. The center holds every group, so it takes no group's color
+and is drawn in gray. The white borders separate the parts.
+`theme()` removes the grid, the frame and the gray panel background, so nothing
+is drawn around the uneven rim, where only Utilities and Car reach the outer
+ring. A name too wide for its part is turned to run along the part's radius, as
+Hobbies is. Subscriptions and
 Season ticket still do not fit, so they are drawn smaller ([Naming the
 nodes](../polar.qmd#naming-the-nodes)).
 
 ## What if the center should stay empty? {#what-if-the-center-should-stay-empty}
 
-In the first sunburst, the center says only All spending, and it takes the
-middle of the plot. To leave the center empty, as the donut does, leave out the
-`whole` level. Then `y(depth, limits = c(0, 4))` leaves the inner quarter of
-the radius empty ([The sunburst: depth is the
+In the first sunburst, the disc at the center holds only the name All spending,
+yet it fills the middle of the plot. To leave the middle empty, as the donut
+does, make two changes: leave out the `whole` level, and add
+`y(depth, limits = c(0, 4))`. The three rings then fill `depth` from 1 to 4,
+and the inner quarter of the radius is empty ([The sunburst: depth is the
 radius](../polar.qmd#the-sunburst-depth-is-the-radius)):
 
 ```{r}
@@ -302,7 +315,7 @@ The rings are the same three levels, and the groups are now the innermost ring.
 ## What this section refuses {#what-this-section-refuses}
 
 A treemap of the four modes alone is the pie's sentence with `nest()` in place
-of `polar()`, but one more atom must be removed. Keep `stack`, and the sentence
+of `polar()` and without `axis = FALSE`, but one more atom must be removed. Keep `stack`, and the sentence
 is refused:
 
 ```{r}

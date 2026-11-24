@@ -7,8 +7,8 @@ source("../R/setup.R")
 
 How do several groups compare? There are two ways to separate the groups. You
 can split the marks *inside* one panel, with `color` or `group`. You can split
-the plot *into* panels, with `|` or `/`. The recipes below use both. Two of them
-also put the groups in an order you choose.
+the plot *into* panels, with `facet()` after `|` or `/`. The recipes below use both. Two of them
+also put the categories in an order you choose.
 
 ## How do the groups' distributions compare? {#how-do-the-groups-distributions-compare}
 
@@ -16,8 +16,8 @@ The first way is to split the marks. The `iris_flowers` table holds three
 species, and every row carries a petal length. The question is whether those
 lengths overlap or are separate. An overlaid histogram answers it: one histogram
 per species, drawn in one panel. `bin` cuts the axis into intervals, called
-bins, and it cuts one set of bins from all the rows, so every species is counted
-into the same bins. Nothing in the sentence below asks for transparency. The
+bins. It cuts one set of bins for all the rows together, so every species is
+counted into the same bins. Nothing in the sentence below asks for transparency. The
 engine draws each species as a translucent fill under its own solid outline, so
 a fill that lies under another is still visible:
 
@@ -42,7 +42,7 @@ chapters: [Bar](../marks/bar.qmd), [Transforms](../transforms.qmd),
 ## What if the overlap gets worse? {#what-if-the-overlap-gets-worse}
 
 Three translucent fills are still readable. With more groups, or with groups
-closer together, the overlaps blend into one dark band, and you can no longer
+closer together, the overlaps blend into one dark color, and you can no longer
 see where one fill ends. Remove the fills entirely: `step * bin` draws each
 group's outline as an unfilled staircase. A thin outline hides almost nothing
 behind it:
@@ -55,15 +55,15 @@ data(iris_flowers) + step * bin + x(petal_length) + color(species)
 by species."*
 
 Only the mark changed, from `bar` to `step`. Each group is now one outline
-rather than a filled area, so far less of the plot is covered. Near 5 cm,
-versicolor's outline steps down where virginica's steps up, and both lines stay
-visible. [Step](../marks/step.qmd) owns the staircase.
+rather than a row of filled bars, so far less of the plot is covered. Near 5 cm,
+versicolor's outline steps down where virginica's steps up, and both outlines
+stay visible. [Step](../marks/step.qmd) owns the staircase.
 
 ## What if the names do not matter? {#grouping-without-a-legend}
 
 Both recipes above gave each group its own `color`, and a legend matched each
 color to a name. Sometimes the grouping matters and the names do not: you want
-the *shape* of many series, not a legend naming each. `group` splits the rows
+to see what the lines do together, not a legend naming each one. `group` splits the rows
 by country, and `line` draws one stroke for each. `group` binds no color, so
 there is nothing for a legend to decode:
 
@@ -86,9 +86,9 @@ country.
 
 ## What if each group needs its own panel? {#what-if-each-group-needs-its-own-panel}
 
-The first two recipes had only three groups to separate. The `gapminder_2007`
-table holds five continents, and on one histogram up to four of their fills
-would lie in the same bin. Split the plot instead of the marks, so that each
+The two histograms above separated only three species. The `gapminder_2007`
+table holds five continents, and one histogram colored by continent puts up to
+four fills in the same bin. Split the plot instead of the marks, so that each
 continent gets a panel of its own. Each panel counts only its own rows:
 
 ```{r}
@@ -103,20 +103,22 @@ data(gapminder_2007) + bar * bin + x(life) | facet(continent)
 *"Given gapminder 2007: bars derived by bin, x is life, split into panel columns
 by continent."*
 
-Each panel holds one continent's distribution of life expectancy. Africa's 52
-countries run from about 40 to 76 years, and 40 of them are below 60. All 30 of
+Each panel holds one continent's distribution of life expectancy. Life expectancy
+in Africa's 52 countries ranges from about 40 to 76 years, and 40 of those
+countries are below 60 years. All 30 of
 Europe's countries are above 70. Bins and the count axis are shared, so equal
 heights mean equal counts. [Faceting](../faceting.qmd) owns the rules,
 including why the bins are shared while each panel counts only its own rows.
 
-## What if two columns group the rows? {#what-if-two-columns-group-the-rows}
+## What if two columns split the rows? {#what-if-two-columns-group-the-rows}
 
 The recipe above split the plot by one column, `continent`. This recipe splits
 the plot a second time. You want each continent drawn in 1957 and again in 2007,
 to see what changed between the two years. `|` splits into panel
 columns, `/` into panel rows; written together they cross into a grid. Every
 combination gets a panel. The `gm_eras` table holds the rows for those two
-years. It records each year twice, as the number `year` and as the text `era`:
+years. Each row stores its year in two columns: `year`, a number, and `era`, the same
+year as text:
 
 ```{r}
 #| echo: false
@@ -132,11 +134,13 @@ data(gm_eras) + point + x(gdp, scale = "log") + y(life) |
 into panel columns by continent and panel rows by era."*
 
 Each panel column holds one continent, and its two panels show 1957 and 2007,
-fifty years apart. Stacked panels align their x axes, so read a panel column
-downward to see how income changed. To compare life expectancy, on y, put the years side by side instead, as
-[Crossing into a grid](../faceting.qmd#crossing-into-a-grid) does. The plot
-is split by `era`, not by `year`. A facet column must be categorical, because it
-names its panels, and `year` is a continuous column.
+fifty years apart. Panels stacked in a column align their x axes, so read each
+column downward to see how income changed. Panels side by side align their y
+axes, so to compare life expectancy, put the years side by side, as in
+[Crossing into a grid](../faceting.qmd#crossing-into-a-grid). The plot
+is split by `era`, not by `year`. The column named in `facet()`, the facet
+column, must be categorical, because its values name the panels. `year` is a
+continuous column.
 [Over time](over-time.qmd#what-this-section-refuses) shows the refusal you get
 for `facet(year)`.
 
@@ -166,21 +170,22 @@ values, and the categories are sorted by those values.
 
 **One atom away.** `desc = TRUE` puts the largest first. The table already lists
 the countries from most gold to least, so with `desc = TRUE` the bars keep the
-table's own order. A sentence with no `order()` draws the same plot. Writing the
+table's own order. Without `order()`, gog also draws the bars in that order, largest
+first. Writing the
 order anyway keeps the plot sorted if a later version of the table lists the
 countries in a different order.
 
-`order()` overrides a
-[declared order](../data.qmd#declaring-the-order-of-categories) as well. The
-next recipe uses it another way: it sorts by a column's declared order, not by
-size.
+Naming another column, as here, also overrides a
+[declared order](../data.qmd#declaring-the-order-of-categories). The next recipe
+names the categorical column itself, and then `order()` follows that column's
+declared order.
 
 ## Where does a population pyramid come from? {#where-does-a-population-pyramid-come-from}
 
 Two cities each have a population count in every age band, and the question is
 how the two age structures compare. The chart drawn for that question is the
-**population pyramid**. It is a named chart type, and no atom in the kernel
-carries that name. You never ask for a pyramid; you describe one.
+**population pyramid**. It is a named chart type, and gog has no mark with
+that name. You never ask for a pyramid; you describe one.
 
 The `census` table has three columns: an `age` band, a `city` (Busan or Seoul),
 and a `population`. `age` holds the band names as text, from 0 to 85, in a
@@ -194,8 +199,8 @@ peek(census)
 ```
 
 The mirrored shape comes from one minus sign. Busan's populations are negated,
-so Busan's bars run to the left of zero. That is arithmetic, so it happens in
-the table, before the sentence:
+so Busan's bars run to the left of zero. gog has no atom that negates a column,
+so the negation happens in the table, before the sentence:
 
 ```{r}
 mirrored <- census
@@ -217,7 +222,7 @@ data(mirrored) + bar + y(age) + x(population) + color(city) +
 ```
 
 *"Given the mirrored table: bars, y is age, x is population, color by city,
-ordered by age, largest first."*
+ordered by age, last to first."*
 
 No new atom, and none was needed. The pyramid comes from three rules the grammar
 already states. First, the engine takes the orientation from the bindings, so a
@@ -225,45 +230,44 @@ category on `y` makes the bars horizontal. Second, a bar runs from the zero
 baseline to its value, on whichever side of zero that value is, so a negative
 bar is not a special case. It is the same rectangle, extending the other way.
 Third, `stack` is something you ask for, never something the engine does on its
-own. This sentence does not ask for it, so the two bars in one slot are on
-opposite sides of zero. If you know ggplot2's `coord_flip()` or matplotlib's
-`barh()`, gog has no such word, because it would be a second way to say one
-thing.
+own. This sentence does not ask for it, so both bars of an age band start at zero,
+and their signs put one on each side. ggplot2 turns bars sideways with
+`coord_flip()`, and matplotlib with `barh()`. gog has no such word, because
+putting the category on `y` already says it.
 
 `order(age, desc = TRUE)` is the atom from the medals recipe, used in a second
-way. There it named `gold`, a different column from the one on the axis. Here it
-names the categorical column itself, so it asks for that column's own order: the
-declared order, youngest first. `desc = TRUE` reverses it. gog puts the first
-category at the top when the category is on `y`, so without `desc = TRUE` age 0
-would be at the top. A pyramid needs its youngest band at the bottom.
+way. There it named `gold`, not the categorical column `country`. Here it names
+the categorical column itself, so it asks for that column's own order: the
+declared order, youngest first. On `y`, gog puts the first category at the top,
+so that order alone puts age 0 at the top. A pyramid needs its youngest band at
+the bottom, and `desc = TRUE` reverses the order to put it there.
 
-Now look at the left half of the population axis. It reads -40K, not 40K.
+Now look at the left end of the population axis. It reads -40K, not 40K.
 
-Many versions of this chart replace each tick's text with its absolute value.
-The minus sign that placed one city's bars then disappears. gog keeps every
-tick showing the number at its own position, and this plot shows why. If the
-ticks were relabeled, the axis would carry two ticks reading 40K. Only a reader
-who knows the convention would know that the left 40K marks the position -40K.
-That reader could read -40K just as well, so the relabeling does not help. Any
-other reader gets bars whose positions no longer match the numbers on the axis.
-gog gives you no way to write your own tick text, and
-[Coverage](../coverage.qmd#not-decided-either-way) lists that among the
-capabilities with no decision recorded. These reasons argue against adding one.
+Many versions of this chart write each tick as its absolute value instead. Their
+axis has no minus sign, and two of its ticks read 40K. Only a reader who knows
+that convention knows that the left 40K marks the position -40K, and that reader
+can read -40K just as well. Every other reader sees bars whose positions do not
+match the numbers on the axis. So gog writes every tick as the number at its
+own position. gog has no way to write your own tick text, and
+[Coverage](../coverage.qmd#not-decided-either-way) lists it among the
+capabilities with no decision recorded. The reasons above are reasons not to add
+it.
 
 ## What this section refuses {#what-this-section-refuses}
 
 Most recipes here separated groups with `color`, `group` or a panel. `shape`
 separates categories too, with one glyph per category on a point, and you might
 expect the same on a bar. A bar is a rectangle; it has no glyph to vary, so
-`shape` on a `bar` is refused outright:
+`shape` on a `bar` is refused:
 
 ```{r}
 #| error: true
 data(medals) + bar + x(country) + y(gold) + shape(country)
 ```
 
-The message says a bar has no shape feature, and tells you to remove `shape` or
-to use a mark that has one. `point` is the only mark that does. One rule table
-decides every pairing of a mark and a channel, and it makes no exception for any
-mark. The [companion grid](../combinations.qmd#marks-and-channels) prints all of
-it.
+The message says a bar has no shape feature. It tells you to remove the
+`country` mapping from `shape`, or to use a mark that maps it, and it names
+`point`, the only such mark. gog decides every pairing of a mark and a channel
+from one rule table, with no exception for any mark. The [Marks and
+channels](../combinations.qmd#marks-and-channels) grid prints all of it.

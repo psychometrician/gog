@@ -6,8 +6,8 @@ source("../R/setup.R")
 ```
 
 How do many categories compare, and how did their order change over time?
-[Many groups](groups.qmd) splits one plot by a few groups, with color or with
-panels. This chapter compares one value for each of many categories. A ranked
+[Many groups](groups.qmd) compares several groups, each with many rows, by
+color or by panels. This chapter compares many categories, each with one value. A ranked
 bar chart answers the first question, and the chapter starts from that chart
 and changes a few atoms at a time. Each change draws a chart that has a name of
 its own: the Cleveland dot plot, the lollipop chart, the dumbbell chart, the
@@ -67,9 +67,10 @@ differ by 1.3 years, and the gap between their points is now easy to see.
 A bar's length says how large a value is, not only where it ranks. The
 Cleveland dot plot shows each value by a position only, with no length. A
 **lollipop chart** shows both: a thin stem from zero to the value, and a dot at
-the value. Add one layer to the Cleveland dot plot's sentence:
-`interval * bounds(zero, life)` draws each stem as an interval between two
-columns ([Interval](../marks/interval.qmd)). The table has no column of zeros,
+the value. Add one layer before `point`: `interval * bounds(zero, life)` draws
+each stem from the value in `zero` to the value in `life`
+([Interval](../marks/interval.qmd)). `x()` and `y()` now come first, before both
+marks, so both layers use them. The table has no column of zeros,
 so add one before you draw:
 
 ```{r}
@@ -113,8 +114,8 @@ data(gm_twelve_2007) + y(country) + x(life) + order(life, desc = TRUE) +
 largest first, intervals from zero to life, and also points."*
 
 The stems start at zero, as the bars did, and the dots mark the values. An
-interval draws a short crossbar, its cap, at each end, and
-`style(caps = FALSE)` leaves both out, so each stem is a plain line. The axis
+interval draws a short crossbar, called a cap, at each end.
+`style(caps = FALSE)` leaves both caps out, so each stem is a plain line. The axis
 starts at zero again, so the 1.3 years between China and Malaysia are as hard to
 see as in the bar chart. Use the lollipop chart when the size of each value
 matters more than the small gaps between values.
@@ -134,8 +135,8 @@ peek(gm_twelve_ends)
 
 A **dumbbell chart** joins each country's two values with a line. It keeps the
 lollipop chart's two layers and changes the stem's transform.
-`interval * range` draws one line for each country, from its smaller value to
-its larger one. `point + color(year)` marks the two ends:
+`interval * range` groups the rows by `country`, the column on `y`, and draws
+one line from each country's smaller value to its larger one. `point + color(year)` marks the two ends:
 
 ```{r}
 data(gm_twelve_ends) + y(country) + x(life) + order(life, desc = TRUE) +
@@ -148,8 +149,8 @@ data(gm_twelve_ends) + y(country) + x(life) + order(life, desc = TRUE) +
 by life, largest first, intervals derived by range, and also points colored by
 year."*
 
-Every country lived longer in 2007 than in 1952, so every orange point is to the
-right of its blue one. The longest lines belong to the countries that gained
+Life expectancy was higher in 2007 than in 1952 in every country, so every
+orange point is to the right of its blue one. The longest lines belong to the countries that gained
 the most: Vietnam gained 33.8 years, Indonesia 33.2 and Korea 31.2. Japan was
 already first in 1952 and gained 19.6. `order(life, desc = TRUE)` sorts the
 countries by their two values added together, which is why Korea is 5th here
@@ -157,16 +158,29 @@ but 4th in 2007 alone.
 
 `color(year)` comes after `point`, so it colors only the points ([Encoding
 scope](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). Written
-before the marks, it would also split each country's range by year. A range
-over a single value has no length, so the lines would disappear.
+before the marks, it also reaches the `interval` layer and splits each
+country's two rows by year. `range` then has one row in each part, so each line
+starts and ends at the same value. The lines have no length, and only the
+points can be seen:
+
+```{r}
+data(gm_twelve_ends) + y(country) + x(life) + order(life, desc = TRUE) +
+  color(year) + interval * range + style(caps = FALSE) + point +
+  title("color(year) written first")
+```
+
+*"Given the gapminder twelve in 1952 and 2007: y is country, x is life, ordered
+by life, largest first, color by year, intervals derived by range, and also
+points."*
 
 ## What if the change matters most? {#what-if-the-change-matters-most}
 
 The dumbbell chart shows each change as a length along one axis. A **slope
 chart** puts the two years on an axis of their own. Each change then becomes
 the slope of a line, and two lines that cross belong to two countries whose
-order changed. The same three columns move: `year` from `color` to `x`, `life`
-from `x` to `y`, and `country` from `y` to `color` ([Line](../marks/line.qmd)):
+order changed. The sentence keeps the dumbbell chart's three columns and gives each a new
+place: `year` moves from `color` to `x`, `life` from `x` to `y`, and `country`
+from `y` to `color` ([Line](../marks/line.qmd)):
 
 ```{r}
 data(gm_twelve_ends) + x(year) + y(life) + color(country) + line + point +
@@ -178,23 +192,26 @@ country, lines, and also points."*
 
 `year` is text, so the axis has two slots, 1952 and 2007. `color(country)`
 gives each country its own line, which joins that country's two values.
-Korea's line crosses four others. Korea was 8th in 1952, below Taiwan,
+Korea's line crosses four others, two of them close to its ends. Korea was 8th
+in 1952, below Taiwan,
 Thailand, Malaysia and the Philippines, and 4th in 2007, above all four.
 
 ## How did the order change over the years? {#how-did-the-order-change-over-the-years}
 
 A slope chart has two years. A **bump chart** follows the order through every
 year: it draws each country's rank instead of its value. `gm_twelve` holds the
-twelve years from 1952 to 2007, five years apart, with each country's rank in
-its year, from `1st` to `12th`:
+same twelve countries in each of the twelve years from 1952 to 2007, five years
+apart. Each row also holds the country's rank in that year, from `1st` to
+`12th`:
 
 ```{r}
 #| echo: false
 peek(gm_twelve)
 ```
 
-The ranks were computed from `life` before the table was written. gog draws a
-rank, but it does not compute one, so you compute it in your host language.
+The ranks were computed from `life` before the table was written, because gog
+has no transform that computes a rank. With your own table, compute the rank in
+your host language.
 Here `rank` is text with a declared order, so its values are placed on a categorical
 axis with `1st` at the top. The sentence is the slope chart's, with `gm_twelve`
 as the table, `rank` in place of `life` and `path` in place of `line`. A `path`
@@ -209,20 +226,21 @@ data(gm_twelve) + x(year) + y(rank) + color(country) + path + point +
 *"Given the gapminder twelve: x is year, y is rank, color by country, paths, and
 also points."*
 
-Japan is 1st and Hong Kong is 2nd in every year. Korea rises from 8th in 1952
-to 4th in 2002 and stays there. China jumps from 10th in 1962 to 5th in 1972,
-and then drops to 8th by 1997. The countries take the same colors as in the
+Japan is 1st and Hong Kong is 2nd in every year. Korea is 8th in 1952 and
+again in 1967, then rises to 4th in 2002 and stays there. China jumps from 10th in 1962 to 5th in 1972,
+and then falls to 7th in 1977 and to 8th in 1997. The countries take the same colors as in the
 slope chart, because both tables list them in the same order.
 
 ## Why not `line`? {#why-not-line}
 
 A bump chart looks like a line chart, so `line` is the mark you might try
-first. But `rank` is text, so it is categorical, and a `line` reads a
-categorical column as its **domain**, the axis it is read along, on either
-axis. With the rank on `y`, each country's line is read down the ranks, as a
-[turned profile](../marks/line.qmd#the-profile-turned) is. The years do not
-decide the order of its rows. The two plots below write the bump chart's
-sentence without `point`: the upper one with `line`, the lower one with `path`:
+first. But `rank` is text, so it is categorical. A `line` reads a
+categorical column as its **domain**, the axis it is read along, whether that
+column is on `x` or on `y`. With the rank on `y`, each country's line is read down the ranks, the same way as a
+[turned profile](../marks/line.qmd#the-profile-turned), a line with its
+categories on `y`. The years do not decide the order in which the line joins
+its rows. Below, the bump chart's sentence is drawn twice without `point`: the
+upper plot with `line`, the lower plot with `path`:
 
 ```{r}
 #| message: true
@@ -239,7 +257,7 @@ above paths, x is year, y is rank, color by country."*
 Above the plots, gog prints a message about the upper one, and it names `path`.
 Japan and Hong Kong keep the same rank in every year, so their lines are flat in
 both plots. In the upper plot, the other ten lines join their rows rank by rank,
-so each runs back and forth across the years. A bump chart is read along the
+so each one zigzags left and right across the years. A bump chart is read along the
 years, so each country's rows must be joined in year order. `path` joins them in
 the order the table holds them, which is year order in this table. So the lower
 plot is the bump chart in [How did the order change over the
@@ -259,6 +277,7 @@ nothing to span:
 data(gm_twelve_ends) + interval + y(country) + x(life)
 ```
 
-The message asks for a pair transform: `range`, which draws the min–max range
-per group, as the dumbbell chart does, or `bounds`, for a table that already
-holds a pre-computed low and high.
+The message asks for a pair transform, one that gives each line its low and its
+high value. `range` draws the min–max range per group, as the dumbbell chart
+does. `bounds` reads a pre-computed low and high from two columns, as the
+lollipop chart does.

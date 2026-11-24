@@ -8,12 +8,13 @@ source("../R/setup.R")
 How far is each value from a reference, and is it above or below?
 [Comparing categories](comparing.qmd) ranks twelve countries by how long their
 people lived. This chapter measures each one against a reference instead: the
-world median. The chapter starts from the Cleveland dot plot and changes a few
-atoms at a time. Each change adds a reference line or draws a chart that has a
+world median. The chapter starts from the [Cleveland dot
+plot](comparing.qmd#what-if-the-differences-are-small) and changes a few atoms
+at a time. Each change adds a reference line or draws a chart that has a
 name of its own: the diverging lollipop chart, the diverging bar chart and the
 back-to-back bar chart. Every section but one uses the same twelve countries of
 East, Southeast and South Asia, from the gapminder data. The back-to-back bar
-chart uses the Titanic.
+chart uses the `titanic` table instead.
 
 ## Which countries live longer than the world median? {#which-countries-live-longer-than-the-world-median}
 
@@ -28,9 +29,10 @@ peek(gm_twelve_2007)
 ```
 
 A reference is a single number, so give it a table with a single row. A `rule`
-draws one line for each row of its own table, on the axis whose column that
-table holds ([A line at a threshold](../marks/rule.qmd#a-line-at-a-threshold)).
-Here the table holds `life`, the plot's `x`, so the line runs up the panel:
+draws one line for each row of its own table. The line marks a value on the axis
+whose column that table holds ([A line at a
+threshold](../marks/rule.qmd#a-line-at-a-threshold)). Here the table holds
+`life`, the plot's `x`, so the line runs up the panel:
 
 ```{r}
 reference <- data.frame(life = 71.94)
@@ -46,16 +48,17 @@ largest first, points, and also rules from the reference table."*
 This is the Cleveland dot plot with one layer added, a **reference line**. The
 eight countries from Japan to China are to the right of the line, so their
 people lived longer than the median. The Philippines, Indonesia, Thailand and
-India are to its left. The line is dashed so that it does not read as a
-country's value.
+India are to its left. `style(pattern = "dashed")` draws the line dashed, so
+that it is not mistaken for one of the solid gridlines.
 
 ## How far is each country from the median? {#how-far-is-each-country-from-the-median}
 
-The reference line shows the side of each country, but the reader has to judge
-each distance from the line. The [lollipop
+The reference line shows on which side of the median each country is, but the
+reader has to judge each distance by eye. The [lollipop
 chart](comparing.qmd#what-if-the-length-matters-too) draws a stem from zero to
 each value. Start each stem at the median instead, and its length is the
-distance from the reference. That is the **diverging lollipop chart**.
+distance from the reference. The stems then run in two directions from the
+median, so this chart is called the **diverging lollipop chart**.
 `interval * bounds(world, life)` draws each stem between two columns, so the
 table needs a column `world` that holds the median in every row. Add it, and a
 column `side` that says on which side of the median each country falls:
@@ -169,20 +172,20 @@ and 1.32. Bars on both sides of zero need no new atom, only negative values.
 
 ## How did the distance change over the years? {#how-did-the-distance-change-over-the-years}
 
-The world median rose in every five-year step, from 45.14 years in 1952 to
-71.94 in 2007. So each year needs a reference of its own. `gm_twelve_gap` holds
+The data has one year every five years, and the world median rose each time,
+from 45.14 years in 1952 to 71.94 in 2007. So each year needs a reference of its own. `gm_twelve_gap` holds
 the twelve countries in every year, with that year's median in `world`, the
 difference in `gap`, and `side`. Each year's median comes from all 142
-countries, not from these twelve, so the table's file already holds `world` and
-`gap`:
+countries, not from these twelve, so `world`, `gap` and `side` were computed
+before the table was written:
 
 ```{r}
 #| echo: false
 peek(gm_twelve_gap)
 ```
 
-The diverging bar chart for one year becomes one panel for each country, with
-the years on `x` and the gap on `y`. `| facet(country, wrap = 4)` draws the
+Each country now gets a panel of its own: a diverging bar chart with the years
+on `x` and the gap on `y`. `| facet(country, wrap = 4)` draws the
 panels in rows of four ([Faceting](../faceting.qmd)):
 
 ```{r}
@@ -193,24 +196,24 @@ data(gm_twelve_gap) + bar + x(year) + y(gap) + color(side) +
 *"Given the gapminder twelve's gaps: bars, x is year, y is gap, color by side,
 split into panel columns by country, wrapped at 4."*
 
-The panels follow the order of 2007, because the table lists the countries in
-that order. Japan, Hong Kong and Singapore stayed far above the median, but
+The panels are in the order of life expectancy in 2007, from Japan to India,
+because the table lists the countries in that order. Japan, Hong Kong and Singapore stayed far above the median, but
 their gaps became smaller, because the median rose faster than their life
 expectancy. Japan's fell from 17.89 years in 1952 to 10.66 in 2007. Three
 countries moved to the other side of the median and stayed there. Vietnam was
 below the median until 1992 and above it from 1997. The Philippines moved below
-it in 1982, and Thailand in 1992. China was below the median in 1952 and 1962
-and above it in every other year. India and Indonesia were below it in every
+it in 1982, and Thailand in 1992. China was below the median in 1952 and 1962,
+and above it in all the other years. India and Indonesia were below it in every
 year.
 
 ## What if zero separates two groups? {#what-if-zero-separates-two-groups}
 
-So far the reference has been a median, computed from the data. It does not
-have to be. In a **back-to-back bar chart**, zero separates two groups: the bars
+So far the reference has been a median, computed from the data. It can also be
+a fixed number, such as zero. In a **back-to-back bar chart**, zero separates two groups: the bars
 of one group run to the right, and the bars of the other run to the left.
-`titanic` holds the passengers and crew of the Titanic, the ship that sank in
-1912, as 32 groups, one for each combination of `class`, `sex`, `age` and
-`survived`. `n` is the number of people in each group:
+`titanic` describes the people on the Titanic, the ship that sank in 1912. It
+has 32 rows, one for each combination of `class`, `sex`, `age` and `survived`,
+and `n` is the number of people in each:
 
 ```{r}
 #| echo: false
@@ -256,14 +259,15 @@ data(titanic) + bar * sum + y(class) + x(people) + color(survived) +
 *"Given titanic: bars derived by sum, y is class, x is people, color by
 survived."*
 
-`sum` adds up the groups that share a class and a value of `survived`, so each
-class has one bar on each side. The crew had the most deaths, 673. First class
+Each class has four rows for each value of `survived`, one for each
+combination of `sex` and `age`. `color(survived)` keeps the two values apart,
+and `sum` adds up the `people` of each, so each class has one bar on each side. The crew had the most deaths, 673. First class
 is the only class in which more people survived than died: 203 survived and 122
-died. The left half of the axis reads -600, -400 and -200, because those are
-counts of the dead, drawn as negative numbers. The population pyramid in [Many
+died. Left of zero, the axis reads -600, -400 and -200, because those are counts of
+the dead, drawn as negative numbers. The population pyramid in [Many
 groups](groups.qmd#where-does-a-population-pyramid-come-from) is a back-to-back
-bar chart too, with age bands on `y` and the populations of two cities. It also
-says why gog keeps the minus sign on the axis.
+bar chart too, with age bands on `y` and the populations of two cities. That
+section also says why gog keeps the minus sign on the axis.
 
 ## What this section refuses {#what-this-section-refuses}
 
