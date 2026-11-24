@@ -2,7 +2,7 @@
 gog-translation: {lang: ko, source: flow.qmd, commit: c4eaf7bc}
 ---
 
-# Flow
+# 흐름(flow)
 
 ```{r}
 #| include: false
@@ -398,7 +398,7 @@ data(titanic) + y(n) +
 
 ## 두 열에 같은 장소의 이름이 들어 있는 flow {#two-columns-that-name-the-same-places}
 
-지금까지는 `flow()` 안에 적은 열마다 단계가 하나씩 따로 있었습니다. 하지만 같은 종류의 장소 사이를 오간 양을 기록한 데이터도 있습니다. [network](network.qmd) 장에서 쓴 `trade_partners` 데이터에는 나라 사이의 무역이 들어 있습니다. 행마다 한 나라가 다른 나라에 수출한 금액이 10억 달러 단위로 들어 있고, 수출한 나라가 속한 대륙도 적혀 있습니다.
+지금까지는 `flow()` 안에 적은 열마다 단계가 하나씩 따로 있었습니다. 하지만 같은 종류의 장소 사이를 오간 양을 기록한 데이터도 있습니다. [네트워크(network)](network.qmd) 장에서 쓴 `trade_partners` 데이터에는 나라 사이의 무역이 들어 있습니다. 행마다 한 나라가 다른 나라에 수출한 금액이 10억 달러 단위로 들어 있고, 수출한 나라가 속한 대륙도 적혀 있습니다.
 
 ```{r}
 #| echo: false
@@ -612,7 +612,7 @@ data(accounts) + y(amount) + ribbon * flow(source, target, layered = TRUE)
 | `titanic`처럼, 집단 하나와 여러 단계에서 그 집단이 놓인 곳 | 집단마다 단계에서 단계로 어떻게 옮겨 갔을까요? | alluvial diagram ([완성한 그래프](#the-finished-diagram)) |
 | `budget`처럼, 링크 하나. 한 곳에서 다음 곳으로 옮겨 가는 양이며, 순환이 없음 | 전체가 차례차례 어디로 나뉘어 갈까요? | Sankey diagram ([링크와 계층](#links-in-layers)) |
 | `trade_partners`처럼, 같은 종류의 두 장소 사이를 오간 양. 양쪽 방향으로 오갈 때가 많음 | 누가 누구에게 보내며, 방향마다 얼마나 보낼까요? | arc diagram, 또는 같은 링크를 원에 그린 chord diagram ([두 열에 같은 장소의 이름이 들어 있는 flow](#two-columns-that-name-the-same-places)) |
-| 두 장소가 서로 이어져 있다는 것. 얼마나 오갔는지보다 누가 누구와 이어져 있는지가 중요할 때 | 무엇이 무엇과 이어져 있을까요? | network diagram ([network](network.qmd)) |
+| 두 장소가 서로 이어져 있다는 것. 얼마나 오갔는지보다 누가 누구와 이어져 있는지가 중요할 때 | 무엇이 무엇과 이어져 있을까요? | network diagram ([네트워크(network)](network.qmd)) |
 
 flow diagram을 보면 전체가 어떻게 옮겨 갔는지 알 수 있지만, 그래프에서 서로 떨어져 있는 band끼리는 비교하기 어렵습니다. [tile plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot)에서는 장소의 쌍마다 칸이 하나씩 있어서, 모든 쌍이 가로세로로 늘어선 칸 가운데 정해진 곳에 놓입니다.
 

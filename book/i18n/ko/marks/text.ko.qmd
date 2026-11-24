@@ -159,7 +159,7 @@ data(gapminder_2007) + point + style(color = "#9e9e9e") +
 
 붐비는 레이블에 공간을 더 주는 방법은 세 가지이고, 메시지에도 세 가지가 모두 나옵니다. 행을 줄이거나, `style(size = )`로 글씨를 작게 하거나, 그래프를 크게 그리면 됩니다. 그래프의 크기는 `theme(width =, height =)`로 정하며, 단위는 픽셀입니다. 그 방법은 [합성](../composition.qmd#how-thin-is-the-marginal-histogram-themewidth-height) 장에서 설명합니다.
 
-행을 줄이는 쪽이 맞을 때가 많습니다. 데이터가 크면 보통 중요한 몇 행에만 이름을 붙입니다. 그 행만 담은 데이터를 따로 만들어 `text` 레이어(layer)에 주면 됩니다. [주석도 레이어](#a-note-is-a-layer) 부분에서는 행 하나로 이렇게 합니다. 이 책의 웹판에서 `brush()`를 쓴 그래프의 점을 클릭하면 그 점 옆에 값이 나타나는데, [선택](../selection.qmd#stamping-a-point) 장에서는 이것을 stamp라고 합니다. stamp를 보면 이름을 붙일 행을 정하기 쉽습니다. stamp는 페이지를 새로 고치면 사라지지만, `text` 레이블은 문장에 적혀 있으므로 그래프를 그릴 때마다 다시 그려집니다.
+행을 줄이는 쪽이 맞을 때가 많습니다. 데이터가 크면 보통 중요한 몇 행에만 이름을 붙입니다. 그 행만 담은 데이터를 따로 만들어 `text` 레이어(layer)에 주면 됩니다. [주석도 레이어](#a-note-is-a-layer) 부분에서는 행 하나로 이렇게 합니다. 이 책의 웹판에서 `brush()`를 쓴 그래프의 점을 클릭하면 그 점 옆에 값이 나타나는데, [선택](../selection.qmd#stamping-a-point) 장에서는 이것을 스탬프(stamp)라고 합니다. 스탬프를 보면 이름을 붙일 행을 정하기 쉽습니다. 스탬프는 페이지를 새로 고치면 사라지지만, `text` 레이블은 문장에 적혀 있으므로 그래프를 그릴 때마다 다시 그려집니다.
 
 다음 그래프에서도 점은 `gapminder_2007` 데이터로 그립니다. 이름은 `gm_populous` 데이터로 적는데, 여기에는 2007년에 인구가 가장 많았던 10개 나라가 들어 있습니다. 이 데이터에도 같은 열이 있으므로, `text` 레이어는 `gdp`와 `life`를 이 데이터에서 읽습니다.
 
@@ -596,9 +596,9 @@ ggplot2의 `annotate()`보다 적을 것이 많습니다. 주석 하나를 달 �
 
 | 변환으로 도출한 글자(text) | 레이블을 붙이는 것 |
 |---|---|
-| `text * layout` | 네트워크의 노드. `point * layout`, `edge * layout`과 함께 그립니다([Network](../network.qmd#the-nodes-and-their-names)) |
-| `text * flow` | flow에서 단계(stage)마다 있는 자리. `ribbon * flow`, `zone * flow`와 함께 그립니다([Flow](../flow.qmd#the-names)) |
-| `text * partition` | 계층을 이루는 구역. `zone * partition`과 함께 그립니다([Polar](../polar.qmd#naming-the-nodes)) |
+| `text * layout` | 네트워크의 노드. `point * layout`, `edge * layout`과 함께 그립니다([네트워크(network)](../network.qmd#the-nodes-and-their-names)) |
+| `text * flow` | flow에서 단계(stage)마다 있는 자리. `ribbon * flow`, `zone * flow`와 함께 그립니다([흐름(flow)](../flow.qmd#the-names)) |
+| `text * partition` | 계층을 이루는 구역. `zone * partition`과 함께 그립니다([극좌표(polar)](../polar.qmd#naming-the-nodes)) |
 | `text * count`, `text * bin` | 막대마다 개수. `bar * count`나 `bar * bin`과 함께 그립니다([숫자 레이블](#number-labels-the-value-on-each-mark)) |
 | `text * mean`, `text * sum`과 다른 요약 변환 | 막대마다 요약한 값. `bar * mean`이나 `bar * sum`과 함께 그립니다([숫자 레이블](#number-labels-the-value-on-each-mark)) |
 | `text * dodge` | 한 자리 안에 나란히 놓은 집단별 막대. `bar * dodge`와 함께 그립니다([나란히 놓은 막대 위의 레이블](#labels-on-dodged-bars)) |

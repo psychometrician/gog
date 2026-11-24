@@ -17,7 +17,7 @@ source("R/setup.R")
 https://psychometrician.github.io/gog-book/data/<name>.csv
 ```
 
-`gapminder_2007.csv`에는 [첫 그래프](first-plot.qmd) 장에서 그린 142개 나라가 들어 있습니다. `medals.csv`에는 [읽기 연습](reading.qmd) 장에서 그린 메달 수가, `winds.csv`에는 [polar](polar.qmd) 장에서 그린 바람 관측값이 들어 있습니다.
+`gapminder_2007.csv`에는 [첫 그래프](first-plot.qmd) 장에서 그린 142개 나라가 들어 있습니다. `medals.csv`에는 [읽기 연습](reading.qmd) 장에서 그린 메달 수가, `winds.csv`에는 [극좌표(polar)](polar.qmd) 장에서 그린 바람 관측값이 들어 있습니다.
 
 이 파일을 읽는 데는 `gog_table()` 함수 하나면 됩니다. 이 함수는 네 언어의 gog 패키지에 모두 들어 있으므로, 다른 것을 더 설치할 필요가 없습니다.
 
@@ -142,7 +142,7 @@ data(winds) + bar * count + x(direction)
 
 *"winds에서: count로 도출한 bar, x는 direction."*
 
-행은 풍속 순서로 놓여 있는데도, 축은 여전히 N에서 NW까지 방위 순서입니다. 축의 순서는 행의 순서가 아니라 정해 둔 순서를 따르기 때문입니다. 그래프를 원처럼 다른 공간(space)에 그려도 정해 둔 순서는 그대로입니다. [polar](polar.qmd) 장에서는 방위마다 바람이 분 횟수를 나타낸 이 막대들을 그대로 wind rose로 그리는데, 문장(sentence)에서 달라지는 것은 단어 하나뿐입니다. `polar()`를 더하면 축이 원으로 그려지고, N이 맨 위에, 나머지 방위는 시계 방향으로 놓입니다.
+행은 풍속 순서로 놓여 있는데도, 축은 여전히 N에서 NW까지 방위 순서입니다. 축의 순서는 행의 순서가 아니라 정해 둔 순서를 따르기 때문입니다. 그래프를 원처럼 다른 공간(space)에 그려도 정해 둔 순서는 그대로입니다. [극좌표(polar)](polar.qmd) 장에서는 방위마다 바람이 분 횟수를 나타낸 이 막대들을 그대로 wind rose로 그리는데, 문장(sentence)에서 달라지는 것은 단어 하나뿐입니다. `polar()`를 더하면 축이 원으로 그려지고, N이 맨 위에, 나머지 방위는 시계 방향으로 놓입니다.
 
 ```{r}
 data(winds) + bar * count + x(direction) + polar()

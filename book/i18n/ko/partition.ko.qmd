@@ -2,7 +2,7 @@
 gog-translation: {lang: ko, source: partition.qmd, commit: c4eaf7bc}
 ---
 
-# Partition
+# 부분으로 나눈 전체(partition)
 
 ```{r}
 #| include: false
@@ -235,7 +235,7 @@ icicle 차트는 전체의 부분을 그리는 셋째 방법이며, `polar()`에
 
 ## `partition`이 거부하는 것 {#what-partition-refuses}
 
-교차 방식이든 내포 방식이든, `partition`은 세 가지 계층 구조를 거부합니다. 첫째, 계층에는 연속형 열이 아니라 범주형 열을 적어야 합니다. 둘째, 행은 마지막 계층에 이르기 전에 끝날 수는 있지만, 계층을 건너뛸 수는 없습니다. `spending`에서 Rent는 `detail`이 없어 항목에서 끝나는데, 이것은 괜찮습니다. 하지만 `detail`은 있는데 `item`이 없는 행은 거부합니다. 세부 항목은 반드시 어떤 항목에 속해야 하기 때문입니다. 셋째, 집단 안에 다른 집단이 있으면서 그 집단만의 값도 있으면 안 됩니다. [polar](polar.qmd#what-a-tree-lets-the-grammar-check) 장의 `mixed` 데이터에서 Housing은 자기 값 50을 가지면서, 값이 980인 Rent를 안에 담고 있습니다. 그러면 Housing의 폭을 980으로도, 1,030으로도 읽을 수 있으므로, gog는 짐작하지 않고 거부합니다. 또 `partition`은 크기를 정하는 열이 숫자가 아니거나, 0보다 작은 값이 있거나, `x`와 `y`에 함께 연결되어 있어도 거부합니다.
+교차 방식이든 내포 방식이든, `partition`은 세 가지 계층 구조를 거부합니다. 첫째, 계층에는 연속형 열이 아니라 범주형 열을 적어야 합니다. 둘째, 행은 마지막 계층에 이르기 전에 끝날 수는 있지만, 계층을 건너뛸 수는 없습니다. `spending`에서 Rent는 `detail`이 없어 항목에서 끝나는데, 이것은 괜찮습니다. 하지만 `detail`은 있는데 `item`이 없는 행은 거부합니다. 세부 항목은 반드시 어떤 항목에 속해야 하기 때문입니다. 셋째, 집단 안에 다른 집단이 있으면서 그 집단만의 값도 있으면 안 됩니다. [극좌표(polar)](polar.qmd#what-a-tree-lets-the-grammar-check) 장의 `mixed` 데이터에서 Housing은 자기 값 50을 가지면서, 값이 980인 Rent를 안에 담고 있습니다. 그러면 Housing의 폭을 980으로도, 1,030으로도 읽을 수 있으므로, gog는 짐작하지 않고 거부합니다. 또 `partition`은 크기를 정하는 열이 숫자가 아니거나, 0보다 작은 값이 있거나, `x`와 `y`에 함께 연결되어 있어도 거부합니다.
 
 ## 정리 {#in-short}
 

@@ -283,7 +283,7 @@ histogram은 저마다 `y`에 개수를 놓습니다. 같은 가로줄의 다른
 
 > 함께 쓰는 범주 축에서는, cluster를 쓴 패널이 계산한 순서대로 범주가 놓입니다.
 
-다른 패널에는 `cluster`를 따로 쓰지 않아도, 범주가 나무의 순서대로 놓입니다. 두 패널이 함께 쓰는 축 하나에 서로 다른 순서를 계산하면, gog는 그 문장을 거부합니다. 축 하나에 순서가 두 개일 수는 없기 때문입니다. 두 패널의 `cluster()`에 같은 열을 적거나, 나무 구조는 한 패널에서만 계산하십시오. [cluster](cluster.qmd#the-clustered-heatmap) 장에서는 이 규칙에 따라 tile plot의 두 변에 나무 구조를 하나씩 붙이고, 나무마다 축 하나의 순서를 정합니다.
+다른 패널에는 `cluster`를 따로 쓰지 않아도, 범주가 나무의 순서대로 놓입니다. 두 패널이 함께 쓰는 축 하나에 서로 다른 순서를 계산하면, gog는 그 문장을 거부합니다. 축 하나에 순서가 두 개일 수는 없기 때문입니다. 두 패널의 `cluster()`에 같은 열을 적거나, 나무 구조는 한 패널에서만 계산하십시오. [군집(cluster)](cluster.qmd#the-clustered-heatmap) 장에서는 이 규칙에 따라 tile plot의 두 변에 나무 구조를 하나씩 붙이고, 나무마다 축 하나의 순서를 정합니다.
 
 ## marginal histogram을 얼마나 가늘게 그릴까요? `theme(width =, height =)` {#how-thin-is-the-marginal-histogram-themewidth-height}
 

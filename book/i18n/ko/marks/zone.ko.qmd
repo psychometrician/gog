@@ -656,7 +656,7 @@ data(titanic) + zone * sum * proportion + x(class) + y(survived) + color(n) +
 
 *"titanic에서: sum과 proportion으로 도출한 zone, x는 class, y는 survived, color는 n별."*
 
-범례의 숫자가 이제 배에 탄 사람 전체에 대한 비율이므로, 범례의 제목은 Proportion입니다. `sum`이 더할 열은 여전히 `color(n)`으로 적습니다. 가장 진한 칸은 살아남지 못한 승무원(Crew, No)의 칸입니다. 비율은 0.306으로, 배에 탄 사람 10명 가운데 약 3명입니다. [space](../space.qmd#counts-already-in-the-table) 장에서는 같은 데이터를 `bar * sum`과 `z(n)`으로 3차원 막대로 그립니다. 거기서는 막대가 서로 가리지 않도록 보는 각도를 골라야 하지만, 이 tile plot에서는 여덟 칸이 한눈에 보입니다.
+범례의 숫자가 이제 배에 탄 사람 전체에 대한 비율이므로, 범례의 제목은 Proportion입니다. `sum`이 더할 열은 여전히 `color(n)`으로 적습니다. 가장 진한 칸은 살아남지 못한 승무원(Crew, No)의 칸입니다. 비율은 0.306으로, 배에 탄 사람 10명 가운데 약 3명입니다. [정육면체(space)](../space.qmd#counts-already-in-the-table) 장에서는 같은 데이터를 `bar * sum`과 `z(n)`으로 3차원 막대로 그립니다. 거기서는 막대가 서로 가리지 않도록 보는 각도를 골라야 하지만, 이 tile plot에서는 여덟 칸이 한눈에 보입니다.
 
 요약할 열 없이 `mean`만 쓰면, gog는 열을 짐작해서 정하지 않고 문장을 거부합니다. 메시지에는 요약할 열을 적으라는 안내가 나오며, 이 거부는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
 
@@ -892,7 +892,7 @@ data(titanic) + y(n) +
 
 *"titanic에서: y는 n, class와 survived를 거치는 flow로 도출한 ribbon, color는 survived별, 그리고 또 class와 survived를 거치는 flow로 도출한 zone, 그리고 class와 survived를 거치는 flow로 도출한 text, label은 name별."*
 
-zone은 흰 직사각형입니다. 왼쪽에는 등급마다, 오른쪽에는 생존 여부마다 하나씩 있으며, 높이는 그 자리에 있는 사람 수와 같습니다. band는 등급의 자리에서 나와 생존 여부의 자리로 들어갑니다. band마다 두께는 그 등급과 생존 여부에 해당하는 사람 수와 같습니다. 1등석(1st)에서 나오는 band는 Yes로 가는 쪽이 더 두껍고, 승무원(Crew)에서 나오는 band는 No로 가는 쪽이 더 두껍습니다. 이 그래프를 레이어 하나씩 쌓아 가며 만드는 과정은 [Flow](../flow.qmd) 장에서 볼 수 있습니다.
+zone은 흰 직사각형입니다. 왼쪽에는 등급마다, 오른쪽에는 생존 여부마다 하나씩 있으며, 높이는 그 자리에 있는 사람 수와 같습니다. band는 등급의 자리에서 나와 생존 여부의 자리로 들어갑니다. band마다 두께는 그 등급과 생존 여부에 해당하는 사람 수와 같습니다. 1등석(1st)에서 나오는 band는 Yes로 가는 쪽이 더 두껍고, 승무원(Crew)에서 나오는 band는 No로 가는 쪽이 더 두껍습니다. 이 그래프를 레이어 하나씩 쌓아 가며 만드는 과정은 [흐름(flow)](../flow.qmd) 장에서 볼 수 있습니다.
 
 `cluster`는 `nutrients` 데이터를 씁니다. 음식 여덟 가지마다 영양소 다섯 가지의 양이 들어 있는 데이터입니다.
 
@@ -910,7 +910,7 @@ data(nutrients) + zone * cluster(over = nutrient) + x(food) + y(nutrient) +
 
 *"nutrients에서: nutrient별 cluster로 도출한 zone, x는 food, y는 nutrient, color는 amount별."*
 
-`cluster`를 쓰지 않으면 음식은 행이 들어온 순서대로 salmon, rice, almonds, lentils, chicken, spinach, beans, oats로 그려집니다. 이 그래프에서는 단백질이 가장 많은 두 음식인 chicken과 salmon이 왼쪽에 나란히 있습니다. 탄수화물이 많고 지방이 적은 oats, rice, beans, lentils는 한데 모여 있고, 지방이 다른 어느 음식보다 훨씬 많은 almonds는 맨 끝에 있습니다. `cluster`는 가장 비슷한 음식부터 차례로 이어 이 순서를 정하며, 이렇게 이어서 만든 나무 구조(tree)는 [cluster](../cluster.qmd) 장에서 그립니다.
+`cluster`를 쓰지 않으면 음식은 행이 들어온 순서대로 salmon, rice, almonds, lentils, chicken, spinach, beans, oats로 그려집니다. 이 그래프에서는 단백질이 가장 많은 두 음식인 chicken과 salmon이 왼쪽에 나란히 있습니다. 탄수화물이 많고 지방이 적은 oats, rice, beans, lentils는 한데 모여 있고, 지방이 다른 어느 음식보다 훨씬 많은 almonds는 맨 끝에 있습니다. `cluster`는 가장 비슷한 음식부터 차례로 이어 이 순서를 정하며, 이렇게 이어서 만든 나무 구조(tree)는 [군집(cluster)](../cluster.qmd) 장에서 그립니다.
 
 위 표의 '거부하는 변환' 열에 있는 변환은 zone에 쓸 수 없습니다. `smooth`와 `straight` 두 변환은 적합선(fitted line)을 구하고, `cumulative`는 누적 합계를 계산합니다. 이 값은 [`line`](line.qmd), [`point`](point.qmd), [`bar`](bar.qmd)로 그립니다. 나머지 짝 변환은 행에서 낮은 값과 높은 값을 계산하며, 이 값은 [`interval`](interval.qmd), [`ribbon`](ribbon.qmd), [`line`](line.qmd), [`step`](step.qmd)으로 그립니다. 겹침 조정(collision modifier)은 [`bar`](bar.qmd), [`point`](point.qmd), [`text`](text.qmd)처럼 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. `layout`은 이름을 네트워크로 배치하며, 이 네트워크는 [`edge`](edge.qmd), [`point`](point.qmd), [`text`](text.qmd)로 그립니다.
 

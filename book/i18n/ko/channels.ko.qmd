@@ -33,7 +33,7 @@ channel(field)
 | `label(field)` | `text` 마크가 적는 글의 내용 | 모두 |
 | `play(field)` | 그래프를 여러 프레임으로 나누어 차례로 재생합니다 | 모두 |
 
-이 장 첫머리에서 본 다섯 채널 `color`, `size`, `shape`, `pattern`, `opacity`를 **다듬는 채널**(refining channel)이라고 합니다. 다듬는 채널에 열을 하나 연결하면, 따로 설정하지 않아도 범례가 그려집니다. `x`, `y`, `z`에는 범례 대신 축(axis)이 그려집니다. `group`은 마크를 나누기만 하고 아무것도 나타내지 않으므로 범례로 읽어 낼 값이 없고, 축도 범례도 그려지지 않습니다. `label`은 [`text`](marks/text.qmd) 마크의 채널이고, `play`는 [play](play.qmd) 장에서 따로 설명합니다.
+이 장 첫머리에서 본 다섯 채널 `color`, `size`, `shape`, `pattern`, `opacity`를 **다듬는 채널**(refining channel)이라고 합니다. 다듬는 채널에 열을 하나 연결하면, 따로 설정하지 않아도 범례가 그려집니다. `x`, `y`, `z`에는 범례 대신 축(axis)이 그려집니다. `group`은 마크를 나누기만 하고 아무것도 나타내지 않으므로 범례로 읽어 낼 값이 없고, 축도 범례도 그려지지 않습니다. `label`은 [`text`](marks/text.qmd) 마크의 채널이고, `play`는 [재생(play)](play.qmd) 장에서 따로 설명합니다.
 
 ## `color` {#color}
 

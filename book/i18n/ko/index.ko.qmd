@@ -491,7 +491,7 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
 - **`six_weeks`**: 42일 동안 날마다 기록한 `orders`이며, 날짜 축을 그릴 수 있도록 `day`를 실제
   `Date`로 저장했습니다.
 - **`winds`**: 바람 관측 264건으로, 열은 `direction`(나침반의 여덟 방위),
-  `bearing`(단위는 도), `speed`, `season`입니다. [polar](polar.qmd) 장의
+  `bearing`(단위는 도), `speed`, `season`입니다. [극좌표(polar)](polar.qmd) 장의
   wind rose가 이 데이터를 쓰고, 이 책의 reference line 예제와 band 예제도 이 데이터를 씁니다.
 - **`titanic`**: 타이태닉호의 승객과 승무원을 32개 집단으로 나눈 데이터로, 열은
   `class`, `sex`, `age`, `survived`, `n`(집단별 인원수)입니다.
@@ -507,7 +507,7 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
   데이터로, 열은 `city`, `mode`, `people`입니다. `spending`은 한 가구의 한 달 지출이며,
   열은 `group`, `item`, `detail`,
   `amount`입니다. 앞의 세 열은 위아래로 이어지는 계층입니다. 항목은 그룹 안에,
-  세부 항목은 항목 안에 들어갑니다. [polar](polar.qmd) 장의 sunburst는
+  세부 항목은 항목 안에 들어갑니다. [극좌표(polar)](polar.qmd) 장의 sunburst는
   `spending`을, [transforms](transforms.qmd) 장의 mosaic plot은
   `commutes`를 씁니다. [전체의 부분](cookbook/parts.qmd) 장은 둘 다 씁니다.
 
@@ -515,9 +515,9 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
 이 아홉 가지와 구조가 다른 데이터가 필요한데, 그런 데이터는 이 목록에 넣지 않고 그 데이터를 처음 그리는
 페이지에서 소개합니다.
 [평면 위의 높이를 그린 곡면(surface)](marks/surface.qmd) 장은 산 곳곳의 높이를 일정한 간격으로 잰 데이터를 쓰고,
-[space](space.qmd) 장은 3차원 공간에서 나선을 그리며 나는 글라이더 두 대의
-경로를 씁니다. [map](map.qmd) 장은 나라 경계를 그리고,
-[globe](globe.qmd) 장은 태평양 밑에서 일어난 지진을 그립니다.
+[정육면체(space)](space.qmd) 장은 3차원 공간에서 나선을 그리며 나는 글라이더 두 대의
+경로를 씁니다. [지도(map)](map.qmd) 장은 나라 경계를 그리고,
+[지구본(globe)](globe.qmd) 장은 태평양 밑에서 일어난 지진을 그립니다.
 [cluster](cluster.qmd) 변환은 음식별 영양소 데이터를 씁니다.
 [값 하나에 긋는 선(rule)](marks/rule.qmd) 장은 임계값을, [칠한 직사각형(zone)](marks/zone.qmd)
 장은 색칠할 구간을 씁니다. 이 가운데 몇몇은 같은 구조의 데이터가 다시 필요할 때

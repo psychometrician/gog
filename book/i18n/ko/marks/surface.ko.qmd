@@ -30,7 +30,7 @@ data(maunga_whau) + surface +
 
 *"Maunga Whau에서: surface, x는 east, y는 north, z는 elevation."*
 
-이 문장에는 위치 세 개와 마크 하나만 있습니다. `space()`는 쓰지 않았고, 쓸 필요도 없습니다. [3차원 scatter plot](../space.qmd)에서와 똑같이, `z`에 열을 연결하면 그래프가 정육면체 안에 그려지기 때문입니다. 인수 없이 `space()`를 덧붙여도 그래프는 똑같습니다. 다른 각도에서 보고 싶을 때는 `space(turn =, tilt =)`로 각도를 정합니다. `x_label()`이 첫째 축의 이름을 정하듯 `z_label()`은 셋째 축의 이름을 정하며, 이는 [space](../space.qmd#z_label-naming-the-third-axis) 장에서 설명합니다.
+이 문장에는 위치 세 개와 마크 하나만 있습니다. `space()`는 쓰지 않았고, 쓸 필요도 없습니다. [3차원 scatter plot](../space.qmd)에서와 똑같이, `z`에 열을 연결하면 그래프가 정육면체 안에 그려지기 때문입니다. 인수 없이 `space()`를 덧붙여도 그래프는 똑같습니다. 다른 각도에서 보고 싶을 때는 `space(turn =, tilt =)`로 각도를 정합니다. `x_label()`이 첫째 축의 이름을 정하듯 `z_label()`은 셋째 축의 이름을 정하며, 이는 [정육면체(space)](../space.qmd#z_label-naming-the-third-axis) 장에서 설명합니다.
 
 ## 교차점마다 행 하나 {#one-row-per-crossing}
 
@@ -417,9 +417,9 @@ data(relief) + surface + x(east) + y(north) + z(elevation) + opacity(steepness) 
 
 네 그래프 가운데 하나를 끌면, 네 그래프가 모두 같은 방향으로 함께 돌아가고 기울어집니다. `|`와 `/`로 네 그래프를 한 그림으로 합성했기 때문입니다. 패널마다 자기 문장에 적은 각도에서 시작하며, 끌면 모든 패널의 각도가 같은 만큼 바뀝니다. 그래서 네 그래프의 각도 차이는 그대로 유지되므로, 어느 각도에서든 네 모습을 비교해 볼 수 있습니다. *reset* 버튼을 누르면 모든 패널이 페이지를 처음 열었을 때의 각도로 되돌아갑니다. 한 그래프만 돌리고 싶다면 그 그래프만 따로 그리십시오.
 
-이 그림은 패싯(facet)이 아니라 합성으로 만들었습니다. 둘은 같은 두 연산자(operator)를 쓰지만, 패싯으로 나눌 때는 열을 적어야 합니다([패싯](../faceting.qmd)). 보는 각도(viewing angle)는 열이 아니라, `polar()`의 시작 각도처럼 좌표 공간(coordinate space)에서 정하는 값입니다. gog로는 열의 값마다 정육면체를 하나씩 그리는 small multiples도 그릴 수 있지만, 이 네 패널은 small multiples가 아닙니다. small multiples의 예는 [space](../space.qmd#faceting-one-cube-per-panel) 장에 있습니다.
+이 그림은 패싯(facet)이 아니라 합성으로 만들었습니다. 둘은 같은 두 연산자(operator)를 쓰지만, 패싯으로 나눌 때는 열을 적어야 합니다([패싯](../faceting.qmd)). 보는 각도(viewing angle)는 열이 아니라, `polar()`의 시작 각도처럼 좌표 공간(coordinate space)에서 정하는 값입니다. gog로는 열의 값마다 정육면체를 하나씩 그리는 small multiples도 그릴 수 있지만, 이 네 패널은 small multiples가 아닙니다. small multiples의 예는 [정육면체(space)](../space.qmd#faceting-one-cube-per-panel) 장에 있습니다.
 
-이 네 그래프에는 한계가 하나 드러납니다. 이 한계는 마크가 아니라 정육면체 때문에 생깁니다. 내려다보는 각도를 높인 왼쪽 아래 패널의 Elevation 축을 보십시오. 이 축을 따라 내려다보고 있으므로, 축이 원래 길이의 약 3분의 1로 그려집니다. gog는 이 축에 높이를 세 개만 적지만, 제목이 The default view인 왼쪽 위 그래프에는 다섯 개를 적습니다. gog는 숫자를 겹쳐 적지 않고 일부를 뺍니다. 눈금(tick) 숫자가 빽빽한 축에서 어느 숫자를 빼는지, 척도(scale) 자체는 왜 바뀌지 않는지는 [space](../space.qmd) 장에서 설명합니다.
+이 네 그래프에는 한계가 하나 드러납니다. 이 한계는 마크가 아니라 정육면체 때문에 생깁니다. 내려다보는 각도를 높인 왼쪽 아래 패널의 Elevation 축을 보십시오. 이 축을 따라 내려다보고 있으므로, 축이 원래 길이의 약 3분의 1로 그려집니다. gog는 이 축에 높이를 세 개만 적지만, 제목이 The default view인 왼쪽 위 그래프에는 다섯 개를 적습니다. gog는 숫자를 겹쳐 적지 않고 일부를 뺍니다. 눈금(tick) 숫자가 빽빽한 축에서 어느 숫자를 빼는지, 척도(scale) 자체는 왜 바뀌지 않는지는 [정육면체(space)](../space.qmd) 장에서 설명합니다.
 
 ## surface는 언제 쓸까요? {#what-a-surface-is-for}
 
