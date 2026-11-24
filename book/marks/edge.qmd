@@ -60,7 +60,7 @@ column holds a node's position, and turning or flipping the picture changes no
 distance, so a position on its own means nothing. In every other space, a
 position means something: a value on an axis, a place on the earth, or a share
 of a whole, so gog refuses an edge there. In the cube that `space()` draws, the
-box around the network carries no numbers, so a position is not read as a value
+lines that outline the cube carry no numbers, so a position is not read as a value
 there either.
 
 A `layout` is not for edges alone. It gives every node one position. It also

@@ -5,11 +5,12 @@
 source("R/setup.R")
 ```
 
-How did the whole picture change from year to year? `play` cuts the plot into
-**frames**, one picture for each value of a column, and shows them in sequence.
-It is [faceting](faceting.qmd) read in time. A facet splits the rows by a
-column's distinct values and lays the pieces out across the page; `play` splits
-them exactly the same way and lays them out in time, one after another.
+How did every country's income and life expectancy change from year to year?
+`play` cuts the plot into **frames**, one picture for each value of a column,
+and shows them in sequence. It is [faceting](faceting.qmd) read in time. A facet
+splits the rows by a column's distinct values and lays the pieces out across the
+page; `play` splits them exactly the same way and lays them out in time, one
+after another.
 
 ```{r}
 #| echo: false
@@ -34,8 +35,8 @@ choice between the two is easiest to judge over the same rows. `play` and
 `facet` split the rows in the same way, so here the sentence changes only at its
 end: `| facet(period)` becomes `+ play(period)`. The `gm_four` table holds the
 gapminder rows for 1952, 1972, 1992 and 2007. It stores the year twice: `year`
-is a number, and `period` is the same year as a label. `facet` names its panels,
-so it needs the label.
+is a number, and `period` is the same year stored as text. `facet` names its
+panels, so it needs the text.
 
 ```{r}
 #| echo: false
@@ -70,10 +71,9 @@ There, the faceted version above is what a reader sees instead of the motion.
 
 ## The column's order {#the-columns-order}
 
-`play` and `facet` split the rows the same way, so you might expect the same
-columns to suit both. The same columns do not suit both. The test for playing a
-column is not its type. It is whether the column has an order. Here is what each
-one takes:
+`play` and `facet` split the rows the same way, but the same columns do not suit
+both. The test for playing a column is not its type. It is whether the column
+has an order. Here is what each one takes:
 
 | The column holds | `facet()` | `play()` |
 |---|---|---|
@@ -133,12 +133,11 @@ reader can follow one of those things across the frames. The four frames above
 are that case: the same countries at four dates, and their points climb. The five
 continent frames above are not that case: each holds different countries, so
 nothing moves between them. The reader waits, and then has to remember what a
-facet would have shown at once. This needs saying plainly, because animation is
-the choice most people want to make.
+facet shows at once.
 
-How many values there are is a separate question, and the next section answers
-it. The gapminder years give twelve frames, and the glider flight in the next
-section gives 170. Both are worth animating, because in both the same things
+The number of values does not decide whether to play a column; the next section
+says what it does decide. The gapminder years give twelve frames, and the glider flight in the next
+section gives 170. Both are worth playing, because in both the same things
 change from frame to frame. A long sequence takes more of the reader's time
 without being harder to understand, and [`speed`](#how-fast) is there for that.
 
@@ -150,14 +149,14 @@ facet has to fit every piece on one page. A sequence shows them one at a time,
 so nothing limits how many it holds.
 
 A facet's limit is the point where its panels stop being readable. They share
-one page, so every panel added makes every panel smaller. `wrap` folds a long
-line into a rectangle, which makes each panel wider and shorter
-([Faceting](faceting.qmd)). The rectangle is still one page.
+one page, so every panel added makes every panel smaller. `wrap` puts the panels
+into a grid of several rows, which makes each panel wider and shorter
+([Faceting](faceting.qmd)). The grid is still one page.
 
 Here are the two gliders from [the cube](space.qmd), with one panel for each
 sample of the flight, taken every two seconds. The `thermal_moments` table is
 that flight with the time stored twice: `second` is a number, and `moment` is
-the same time as a label:
+the same time stored as text:
 
 ```{r}
 #| echo: false
@@ -172,13 +171,13 @@ data(thermal_moments) + point + x(east) + y(north) + color(glider) |
 *"Given the thermal moments: points, x is east, y is north, color by glider,
 split into panel columns by moment, wrapped at 13."*
 
-170 panels, already folded into a rectangle. Every panel still holds its two
-dots, one for each glider. Their positions are not readable. The tick labels
-have printed over one another. A dot cannot be read against them, and its
-position is all this plot measures. A reader can see that something changes, and
+170 panels, already wrapped into a grid. Every panel still holds its two
+dots, one for each glider. Their positions are not readable. Each axis has room
+for one tick label, 0, so a dot cannot be read against it, and its position is
+all this plot measures. A reader can see that something changes, and
 cannot see what.
 
-The same rows advanced in time instead, one frame per sample
+The same rows, played instead, one frame per sample
 ([`speed`](#how-fast) is explained below):
 
 ```{r}
@@ -199,10 +198,10 @@ One panel at full size, one pair of axes, and the two gliders circling through
 all 170 frames.
 
 gog drew both of those sentences. It refuses neither, and it never will. A plot
-is refused for not being well formed, never for being a poor idea ([Design
-laws](design-laws.qmd)). Which of the two says more about gliders is your
-judgment, not the engine's. What the engine does instead is name the one cost it
-can measure. The message above counts the frames and reports how long one loop
+is refused for not being well formed, never for being a poor idea
+([Design laws](design-laws.qmd)). Which of the two says more about gliders is
+your judgment, not gog's. What gog does instead is name the one cost it can
+measure. The message above counts the frames and reports how long one loop
 takes. It offers two answers: [`speed`](#how-fast), or a column with fewer
 values.
 
@@ -211,17 +210,13 @@ reader needs one glance to see that a facet was the wrong choice. A sequence
 has to be watched for as long as the loop runs. If it then shows nothing new,
 the reader has waited for nothing.
 
-The choice is easiest to see when the number of pieces is large. Imagine a year
-of hourly temperatures for New York, drawn as one curve for each day. As a facet
-that is 365 panels, and no fold leaves a curve large enough to read. As a
-sequence it is 365 frames, and a reader watches a year of weather pass. Below
-about ten pieces the panels usually read better, and [Faceting](faceting.qmd)
-shows ten of them wrapped and readable. Well above that the panels stop being
-readable, as the 170 glider panels did, and a sequence is the picture that still
-works.
+The number of pieces helps you choose. Below about ten pieces the panels usually
+read better, and [Faceting](faceting.qmd) shows ten of them wrapped and
+readable. Well above that the panels stop being readable, as the 170 glider
+panels did, and a sequence still reads.
 
 A sequence can hold more pieces, and that alone does not make it the better
-picture. It loses the thing a facet does best: two pieces side by side, where a
+choice. It loses the thing a facet does best: two pieces side by side, where a
 reader compares them instead of remembering them.
 
 ## What every frame shares {#what-every-frame-shares}
@@ -229,23 +224,19 @@ reader compares them instead of remembering them.
 When a plot is cut into frames, can one frame still be compared with the next?
 Every scale, the color palette and every legend are fitted across the whole
 sequence at once, never per frame. That shared fitting is what makes a sequence
-worth trusting, and the fastest way to see why is to imagine a plot without it.
-If each frame fitted its own axis, 1952's poorest countries and 2007's would
-both be at the left edge. Even if incomes tripled, the points would not
-move from frame to frame. The only thing actually moving would be the axis, silently, with
-nothing on the page to say so. So `free`, which fits a scale to each panel, is
-refused on a played plot, as
+worth trusting. `free` fits a scale to each panel. On a played plot that scale
+changes between frames, so a point can stay in place while its value grows,
+with nothing on the page to say so. So `free` is refused on a played plot, as
 [Faceting](faceting.qmd#giving-a-panel-its-own-scale) shows.
 
 Because the frames share their scales, movement on the page is movement in the
-data. In the gapminder sequence this chapter opened with, the points genuinely
-move right and up, and a country whose point stays in place had no change in
-income or life expectancy.
+data. In the gapminder sequence this chapter opened with, the points move right
+and up, and a country whose point stays in place had no change in income or
+life expectancy.
 
 The color palette is shared for a second reason. A reader follows a point by its
-color, so a palette that changed partway through would take away the one thing
-they are following. Every continent keeps its color in every frame, including
-frames where it happens to have no rows.
+color, so every continent keeps its color in every frame, including frames where
+it has no rows.
 
 The statistics are not shared. A transform sees each frame's rows as if they
 were the whole table, exactly as it sees a facet panel's rows. That is the No
@@ -265,9 +256,9 @@ data(gm_past60) + bar * count + x(continent) + play(year)
 played by year."*
 
 Each bar is that year's tally of the countries that had passed sixty years of
-life expectancy. Asia climbs from four to thirty, Africa opens with none and
-ends with twelve, and Europe starts at twenty-three and then runs out of
-countries to add.
+life expectancy. Asia climbs from four to thirty, Africa starts with none and
+ends with twelve, and Europe goes from twenty-three to all thirty of its
+countries by 1982.
 
 A tally can also be the same in every frame. Then bars that stay still are a
 correct result, not a mistake:
@@ -287,8 +278,8 @@ count did not change. The plot above this one reads `gm_past60`, which keeps
 only the rows where life expectancy is above 60. That turns a count of all
 countries into a count of the countries above 60.
 
-What the frames do share is the *cut*, when there is one. A `bin`'s edges are
-positions on the axis, and the axis is shared. One set of bins is cut from every
+What the frames do share is a `bin`'s edges. The edges are positions on the
+axis, and the axis is shared. One set of bins is cut from every
 frame's rows at once, and each frame then counts only its own rows into those
 bins. [Faceting](faceting.qmd) explains why, and the rule is the same with
 "panel" read as "frame".
@@ -304,8 +295,7 @@ The distribution moves right across half a century. Every frame uses the same
 bins, and that is what makes the movement readable.
 
 A `density` shares one thing across the frames too: its bandwidth, which sets
-how smooth the curve is. It is the average of the bandwidths each frame's rows
-would get alone. A change in the curve's shape from frame to frame therefore
+how smooth the curve is. So a change in the curve's shape from frame to frame
 comes from the data and not from the smoothing.
 
 ## A layer with no frames {#a-layer-with-no-frames}
@@ -330,13 +320,13 @@ data(gm_all) + point + x(gdp, scale = "log") + y(life) + play(year) +
 *"Given all the gapminder years: points, x is gdp on a log scale, y is life,
 played by year; then given the life bands: rules, y is life."*
 
-The three lines do not move while the points climb past them. Nothing was added
+The three rules do not move while the points climb past them. Nothing was added
 to the grammar to allow that: the reference layer simply never mentioned `year`,
 and a layer with no `play` binding has no frames to be cut into.
 
-A trend line shows what the rule changes. With `play()` before the marks, the
-line is fitted separately in each frame, from that year's countries, and moves
-with the points:
+A trend line shows what the place of `play()` changes. With `play()` before the
+marks, the line is fitted separately in each frame, from that year's countries,
+and moves with the points:
 
 ```{r}
 data(gm_all) + x(gdp, scale = "log") + y(life) + play(year) +
@@ -357,10 +347,10 @@ data(gm_all) + x(gdp, scale = "log") + y(life) + point + play(year) +
 *"Given all the gapminder years: x is gdp on a log scale, y is life, points
 played by year, and also a line derived by smooth."*
 
-`nest()` is the one space where every layer has to play. There a `text` names
+`nest()` is the one space where, if one layer plays, every layer has to. There a `text` names
 the regions that a `bar` packs, and each layer is packed from the rows it is
-given. With `play()` after one mark, the two layers are packed from different rows, and
-gog refuses the sentence:
+given. With `play()` after one mark, the two layers are packed from different
+rows, and gog refuses the sentence:
 
 ```{r}
 #| error: true
@@ -391,8 +381,8 @@ was at that moment:
 peek(thermal_marks)
 ```
 
-The route is the whole flight, drawn once; the marker is where the glider
-actually is:
+The route is the whole flight, drawn once; the point is where the glider is at
+each instant:
 
 ```{r}
 data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) +
@@ -404,19 +394,17 @@ glider; then given the thermal marks: points, played by instant at speed 3,
 split into panel columns by glider."*
 
 `play` is bound to the second layer because it is written after `point`, and a
-channel written after a mark reaches that mark alone. So the coil does not move
-in either panel while a dot climbs it. The route shows the shape of each climb,
-and only the moving dot shows its pace: the glider with the tighter coil climbs
-faster.
+channel written after a mark reaches that mark alone. So the route does not move
+in either panel while a point climbs it. The route shows the shape of each
+climb, and only the moving point shows its pace: the glider that circles more
+tightly climbs faster.
 
-One detail of the second table changes the number of frames, but not what the
-plot shows. `thermal_marks` calls its time
-column `instant` where `thermals` calls the same measurement `second`. The
-frames are gathered from every table that carries the played column, not only
-from the layer that bound `play`, on the same rule that gives the plot one scale
-rather than one per layer. If the marker had also called its column `second`,
-the route's 170 samples would have set the frame count, and the sequence would
-have run 170 frames instead of 17.
+`thermal_marks` calls its time column `instant`, where `thermals` calls the same
+measurement `second`. The frames are gathered from every table that carries the
+played column, not only from the layer that bound `play`, on the same rule that
+gives the plot one scale rather than one per layer. Only `thermal_marks` has
+`instant`, so its 17 instants are the frames, and the route's 170 samples add
+none.
 
 ## How fast {#how-fast}
 
@@ -435,18 +423,16 @@ data(gm_all) + point + x(gdp, scale = "log") + y(life) + color(continent) +
 color by continent, played by year at speed 3."*
 
 These are the same twelve frames the chapter opened with, running three times as
-fast. `speed = 0.5` would run them at half pace. `speed` exists for long
+fast. `speed = 0.5` runs them at half pace. `speed` exists for long
 sequences. The length of a loop is a default you did not choose, and the
-sentence does not show it. So when a sequence runs past thirty frames at the
-normal pace, gog reports how many seconds one loop takes.
+sentence does not show it. So when a sequence has more than thirty frames, gog
+reports how many seconds one loop takes.
 
 When the played column holds numbers or dates, gog shows each frame for a time
-in proportion to the gap between its value and the next. Each sequence is timed
-against its own gaps: a frame whose gap is the middle one, when the gaps are put
-in order, shows for the normal 0.8 seconds. The gapminder years are all five
-years apart, so their frames all show for the same time. Here are the four
-years [drawn as panels earlier](#the-same-sentence-as-panels), played by the
-number `year` instead of the category `period`:
+in proportion to the gap between its value and the next. The gapminder years are
+all five years apart, so their frames all show for the same time. Here are the
+four years [drawn as panels earlier](#the-same-sentence-as-panels), played by
+the number `year` instead of the category `period`:
 
 ```{r}
 data(gm_four) + point + x(gdp, scale = "log") + y(life) + color(continent) +
@@ -460,9 +446,7 @@ Twenty years separate 1952 from 1972 and 1972 from 1992, so 1952 and 1972 show
 for 0.8 seconds. Only fifteen separate 1992 from 2007, so 1992 shows for 0.6.
 The last frame has no next value and shows for 0.8. Categories have an order but
 no distance between them, so the earlier `play(period)` shows every frame for
-the same time. A frame shows for at most four times the normal 0.8 seconds, so
-one long gap cannot make the sequence seem to stop. It shows for at least a
-quarter of 0.8 seconds, however short its gap.
+the same time.
 
 ## The column that cannot do both jobs {#the-column-that-cannot-do-both-jobs}
 
@@ -481,15 +465,16 @@ data(gapminder_asia) + line + x(year) + y(life) + color(country) +
   play(year, speed = 3)
 ```
 
-A `line` needs at least two positions to connect. If each frame holds one year,
-that frame has one position and no domain to draw across. Drawn anyway, the plot
-would be axes and a legend around an empty panel, with a frame strip counting up
-over it and nothing to say why. The refusal says why instead.
+A `line` needs at least two positions to connect. Each frame holds one year, so
+it has one position and no domain to draw across. gog refuses the sentence
+rather than draw axes and a legend around an empty panel. The message offers two
+answers: play a different column, or use `point`, which places each row on its
+own.
 
-The engine refuses the same column split into panels, `| facet(year)`, for the
-same reason: [panels split the rows exactly as frames do](faceting.qmd). Marks
-that place each row on its own (`point`, `bar`, `box`) need no domain (no range
-of `x`) within a frame, so they draw in every frame:
+With `line`, gog refuses the same column split into panels, `| facet(year)`, for
+the same reason: [panels split the rows exactly as frames do](faceting.qmd).
+Marks that place each row on its own, such as `point` and `bar`, need no domain
+(no range of `x`) within a frame, so they draw in every frame:
 
 ```{r}
 data(gapminder_asia) + point + x(year) + y(life) + color(country) + play(year)
@@ -536,21 +521,20 @@ data(gm_all) + point + x(gdp, scale = "log") + y(life) + z(population) +
 *"Given all the gapminder years: points, x is gdp on a log scale, y is life, z
 is population, color by continent, played by year."*
 
-Three of the kernel's ideas meet in that sentence: the third position, the
-frames, and the selection. None of them was designed around the others, so they
-combine with no new rule. The sentence above uses two of them, and
-[Selection](selection.qmd) adds the third to the same sentence.
+The sentence above joins two of the kernel's ideas, the third position and the
+frames. Neither was designed around the other, so they combine with no new rule.
+[Selection](selection.qmd) adds a third idea, the selection, to the same
+sentence.
 
 The cube is fitted once across the whole sequence, exactly as a flat plot's axes
-are. A box that resized itself per frame would move its own corners while the
-points stayed where they were, and every apparent motion would belong to the guide
-rather than to the countries. Fitted once, the height axis has room for 2007's
-China from the first frame onward. That is why 1952 opens with the points low
+are, so its corners stay in place and every motion on the page belongs to the
+countries. Fitted once, the height axis has room for 2007's China from the first
+frame onward. That is why 1952 opens with the points low
 in the cube and only China and India far above the floor.
 
 A transform inside the cube is the same transform. The floor is cut once from
-every frame's rows and each frame then counts only its own into the cells, which
-is this chapter's shared-cut rule read with a second axis present:
+every frame's rows and each frame then counts only its own into the cells: the
+same shared bin edges, with a second axis present:
 
 ```{r}
 data(gm_all) + bar * bin(12) + x(life) + y(continent) + color(continent) +
@@ -561,14 +545,14 @@ data(gm_all) + bar * bin(12) + x(life) + y(continent) + color(continent) +
 continent, color by continent, with the okabe palette, in the cube, played by
 year."*
 
-Follow one continent's row of bars rather than the whole floor. Each pile slides
+Follow one continent's bars rather than the whole floor. Each pile slides
 toward longer lives as the sequence runs, and it slides against cells that never
 move, so what you are watching is the countries changing which cell they fall
 in. `color(continent)` names the same column the `y` axis does, and it is there
-so that following one row is possible at all. A floor axis in a cube runs
-diagonally into the picture. Finding a row along that axis means tracing a
-receding edge while five rows of bars block the view. The legend names the row
-at once; the axis makes you trace it.
+so that following one continent is easy. A floor axis in a cube runs
+diagonally into the picture. Finding a continent along that axis means tracing a
+receding edge while five continents' bars block the view. The legend names the
+continent at once; the axis makes you trace it.
 
 The sentence sets the palette by hand, and the cube is the reason for choosing
 the [`okabe` set](channels.qmd). A solid in space is shaded per face, so one
@@ -576,22 +560,19 @@ category is already three tones before any two categories are compared. Shading
 has therefore narrowed the gap between hues before the reader looks, and a
 palette whose hues are close together narrows it again. Okabe and Ito's eight
 are spaced for readers who cannot separate some hues at all, which is the same
-requirement as separating them once shading has removed a third of the light.
+requirement as separating them once shading has darkened some faces.
 
 What the frames do not touch is the viewing angle. `space(turn = , tilt = )` is
 a property of the space rather than of the data, so one angle serves the whole
-sequence and every frame is seen from the same place. That is a design choice,
-not something missing. A viewing angle that swung while the sequence played
-would add motion that no column asked for, and a reader would then have to
-separate it from the
-motion a column does explain. `play` moves the data, and the viewing angle stays
+sequence and every frame is seen from the same place. So every motion in the
+sequence comes from a column: `play` moves the data, and the viewing angle stays
 fixed.
 
-You can still turn the plot yourself while it runs, and that is not the same as
-a viewing angle that moves on its own. A reader who drags knows which motion is
-theirs, and can stop it. Turning matters more in this chapter than anywhere else
-in the book, because something is moving inside a solid shape. The only way to
-see what the near edge hides is to turn the cube and look from another side.
+You can still turn the plot yourself while it runs. A reader who drags knows
+which motion is theirs, and can stop it. Turning matters more in this chapter
+than anywhere else in the book, because something is moving inside a solid
+shape. The only way to see what the near edge hides is to turn the cube and look
+from another side.
 
 Panels and frames still compose in the cube. `facet` and `play` each split the
 rows by their own column, so crossing the two needs no new rule. Each panel
@@ -621,10 +602,11 @@ grid at twelve instants, in a shallow tank and a deep one.
 peek(ripples)
 ```
 
-One row is one grid node at one instant in one tank, so `instant` counts frames
-from 1 to 12 rather than measuring a time, and `height` is a signed height in
-millimeters. Depth sets how fast water carries a wave, so the same tapping makes
-crests 140 mm apart in the shallow tank and 220 mm apart in the deep one:
+One row is one crossing of the grid at one instant in one tank. `instant`
+counts frames from 1 to 12 rather than measuring a time, and `height` is a
+signed height in millimeters. Depth sets how fast water carries a wave, so the
+same tapping makes crests 140 mm apart in the shallow tank and 220 mm apart in
+the deep one:
 
 ```{r}
 data(ripples) + surface + x(across) + y(along) + z(height) +
@@ -640,8 +622,7 @@ instant, with the arcs already spread across both tanks and closer together in
 the shallow one. It is the same tapping in both panels, and the panels share
 every scale, so the closer spacing in the shallow tank is a shorter wavelength,
 not a different scale. `speed = 4` matters here: at the normal pace twelve
-frames take nearly ten seconds, which is a slideshow of a wave rather than a
-wave.
+frames take nearly ten seconds, too slow to read as one moving wave.
 
 The height is said twice, once as the third position and once as the color, and
 that is deliberate rather than a redundancy. A sheet seen from one angle hides
@@ -651,8 +632,7 @@ be guessed at the back. Bright crest bands stay readable after the projection
 where the height alone does not, and the wavelength this plot exists to compare
 is the spacing of those bands. `palette("plasma")` runs dark blue through
 magenta and orange to yellow. [Channels](channels.qmd) has the rest, including
-two diverging ramps whose neutral color would be at the still-water line if the
-sign of the height were the point.
+two diverging ramps, which put a neutral color at zero.
 
 ## Frames in polar {#frames-in-polar}
 
@@ -660,7 +640,7 @@ Every picture in the polar chapter held one moment, and a rose can grow across
 the years too. Polar is the second space this chapter plays a sequence in, and
 it composes with frames for the same reason the cube does.
 [`polar()`](polar.qmd) bends the panel, the frames choose the rows, and neither
-has to know about the other:
+depends on the other:
 
 ```{r}
 data(gm_all) + bar * mean + x(continent) + y(life) + polar() + play(year)
@@ -691,9 +671,9 @@ color by continent, in polar, played by year."*
 The circle does not close until the last frame. A pie's turn *is* its measure
 axis, and that axis is fitted across the whole sequence like every other. 1952's
 world population is a little under two fifths of 2007's, so 1952 sweeps a little
-under two fifths of the turn. The identical sentence without `polar()` draws a
-stacked bar that stops far below the top of its axis, and nobody finds that
-surprising. A pie that does not close is that stacked bar bent.
+under two fifths of the turn. Without `polar()`, the same sentence draws a
+stacked bar that stops far below the top of its axis, and a pie that does not
+close is that stacked bar bent.
 
 If the question is each year's *shares* rather than each year's total, the
 sentence can say so, and then every frame closes:
@@ -806,13 +786,13 @@ console.log(basename(wave), Math.round(statSync(wave).size / 1024), "KB");)",
 )
 ```
 
-Nothing has to be installed first. The engine converts and encodes the file
-itself, so the same call works on every machine that can draw the plot at all.
+Nothing has to be installed first. gog converts and encodes the file itself, so
+the same call works on every machine that can draw the plot at all.
 
 `scale` multiplies the canvas. A plot is 800 by 600 pixels unless its theme says
 otherwise, which is small for a post, so `scale = 2` doubles both numbers. You
 do not restate the pace. This sequence was written with `speed = 4`, so each
-frame holds for a fifth of a second in the file, exactly as it does on the page.
+frame shows for a fifth of a second in the file, exactly as it does on the page.
 
 The file cannot disagree with the plot beside it, and the reason is the one
 [Design laws](design-laws.qmd) gives for having one renderer. The frames are not
@@ -840,6 +820,9 @@ save_gif(still, "still.gif");)",
 )
 ```
 
+The message offers `play()` on a column with an order, or saving the still
+picture as it is.
+
 And the path has to end in `.gif`, because the name of a file is a claim about
 what is inside it:
 
@@ -860,13 +843,13 @@ save_gif(moving, "wave.png");)",
 )
 ```
 
-An arrangement of two plots is refused as well, because each plot keeps its own clock
-and nothing says which one the file should follow. Save the played plot on its
-own.
+An arrangement of two plots is refused as well, because each plot keeps its own
+clock and nothing says which one the file should follow. Save the played plot on
+its own.
 
 One thing changes when the file is written, and you should know it before you
-send the file rather than after. A GIF is pixels. The text stops being text, so
-it becomes blurred when a reader zooms in, and every color in the plot is
+send the file rather than after. A GIF is pixels. The text becomes pixels too,
+so it is blurred when a reader zooms in, and every color in the plot is
 matched to one of 256. The SVG remains the plot itself. The GIF is a copy of it
 made for somewhere that cannot read the original.
 
@@ -877,36 +860,39 @@ one frame, because a PNG holds one picture.
 
 ### Why a GIF and not a video {#why-a-gif-and-not-a-video}
 
-A video file would be smaller and sharper than a GIF, and a few places accept
+A video file is smaller and sharper than a GIF, and a few places accept
 video and nothing else. gog writes no video, and the reason is about what a
 package can carry rather than about what a plot is.
 
 Making a video needs a video encoder. The one nearly everybody uses is more than
-ten times the size of this whole engine, and a package would need one copy for
+ten times the size of gog's whole engine, and a package needs one copy of it for
 every platform it supports. Its license also does not allow it to be included in
 a package licensed the way this one is. The other choice is to require the
-reader to install the encoder separately. That sounds harmless, until you count the readers who
-cannot install a separate program. A prebuilt package cannot supply the encoder
-for them either, because the encoder cannot be included in it. The feature would
-work for some readers and refuse for others, which is a worse answer than not
-having it.
+reader to install the encoder separately. Some readers cannot install a separate
+program, and a prebuilt package cannot supply the encoder for them either,
+because the encoder cannot be included in it. So gog writes no video for anyone,
+and every reader gets the same GIF.
 
-A GIF needs nothing else installed. The engine writes it on every machine that
+A GIF needs nothing else installed. gog writes it on every machine that
 can draw the plot, in every one of the four languages. When the file looks
-blurry, raise `scale`. When you genuinely need a video, converting a GIF into
+blurry, raise `scale`. When you need a video, converting a GIF into
 one is easy, and free converters online do it in one step.
 
 ## What it refuses {#what-it-refuses}
 
-Two more sentences are refused, and neither has appeared yet. Earlier in this
-chapter, frames and panels were used together, so you may try one column for
-both. A column names the panels or the frames, not both. If it were drawn, every
-panel but one would be empty in every frame:
+Three more sentences are refused, and none has appeared yet. Earlier in this
+chapter, frames and panels were used together, so you may want one column for
+both. A column names the panels or the frames, not both. Each frame holds one
+value of the column, so it fills one panel and leaves the others empty. gog
+refuses the sentence:
 
 ```{r}
 #| error: true
 data(gm_four) + point + x(gdp) + y(life) + play(period) | facet(period)
 ```
+
+The message says to split the panels by one column and the frames by another, or
+to drop `| facet(period)`.
 
 A `speed` of zero or less is refused as soon as `play()` is written:
 
@@ -915,15 +901,20 @@ A `speed` of zero or less is refused as soon as `play()` is written:
 data(gm_all) + point + x(gdp) + y(life) + play(year, speed = 0)
 ```
 
+The message says a speed is a multiple of the normal pace, so it has to be above
+zero.
+
 `speed` belongs to `play` and to nothing else, because nothing else in the
 grammar takes time to draw: a color is drawn all at once, so there is no
-duration for a multiplier to scale. This page cannot show a refusal for `speed`
-on another channel. None of the four packages gives any other channel a `speed`
-argument at all, so `color(continent, speed = 2)` fails in R, Python, Julia or
-JavaScript before a specification is ever built. The engine still checks it,
-because a specification can also be written by hand. You will never see that
-message from a sentence, though: the language you are writing in refuses first,
-which is the earlier and better place for it.
+duration for a multiplier to scale. On any other channel, `speed` is refused:
+
+```{r}
+#| error: true
+data(gm_all) + point + x(gdp) + y(life) + color(continent, speed = 2) +
+  play(year)
+```
+
+The message says to put `speed` on `play()`, or to drop it.
 
 ## What the page adds {#what-the-page-adds}
 
@@ -937,14 +928,13 @@ little to the right of them, and they control the clock:
 | the pause | Stops the clock. It becomes a play arrow, which starts it again |
 | the right arrow | Goes forward one frame, and stops the clock |
 
-Stepping stops the clock, and it has to. A running clock would move past the
-frame you just asked for, often in less than a second. So the arrows stop it, and
-the middle button is how you start it again.
+Stepping stops the clock, because a running clock moves past the frame you just
+asked for, often in less than a second. So the arrows stop it, and the middle
+button is how you start it again.
 
 The two ends are connected. Go back from the first frame and you arrive at the
-last. The sequence already runs that way: it loops, so the last frame is
-followed by the first, every time. Buttons that stopped at the ends would
-disagree with the sequence they control.
+last. The sequence runs the same way: it loops, so the last frame is followed by
+the first, every time.
 
 No button shows which frame you are on, because the strip above the panel
 already names it. That strip is the sequence's guide, drawn on every played
@@ -958,7 +948,7 @@ said. So it is like turning a cube ([Space](space.qmd)), which changes how you
 look at the plot and never what is drawn. Neither one needs a word in the grammar.
 
 Stop the clock and the camera photographs the frame you stopped on. That follows
-from the camera's own rule, not from a rule about animation: it saves what you
+from the camera's own rule, not from a rule about sequences: it saves what you
 are looking at, the same way it saves how far you have zoomed in.
 
 The PDF shows no buttons, because they belong to the web page rather than to
@@ -968,22 +958,26 @@ the plot.
 
 The arrows move from one frame to the next, which raises a question about what
 happens in between. Nothing happens in between. Frames do not blend into one
-another: the frame for 1957 and the frame for 1962 are two complete pictures
+another: the frame for 1957 and the frame for 1962 are two complete frames
 shown in turn. Moving a point smoothly between them needs a **key**, something
 that says Afghanistan in one frame is the same country as Afghanistan in the
 next. The grammar has no such word. [`group`](channels.qmd#group) looks like
-that word, and it is not: a `point` does not take `group`. The mark everyone
-imagines moving smoothly is exactly the mark that cannot carry a key. So what is
-missing is a word in the vocabulary, not an ability in the engine.
+that word, and it is not: a `point` drawn with no transform does not take
+`group`. A point is the mark a
+reader expects to move smoothly, and it cannot carry a key. So what is missing
+is a word in the vocabulary.
 
 ## In short {#in-short}
 
-`play` splits the rows exactly as a facet does and lays the pieces out in time.
-One set of scales and one palette serve every frame. A sequence claims that one
-frame follows another, so playing an unordered column prints a message naming
-the two answers. A `line` draws a curve along the column bound to `x`, so
-playing that same column leaves one position in every frame, and gog refuses the
-pair.
+This chapter played the gapminder years as frames, and four of them as panels
+and as frames. It played `continent`, which has no order, and 170 glider
+samples, too many for readable panels. Every frame shares one set of scales, and
+a `count` or `bin` counts each frame's own rows. Rules, a `smooth` line and the
+glider routes were drawn whole in every frame. `speed` set the pace, and `line`
+was refused with one column on both `x` and `play`. Frames then crossed a facet,
+the cube, a wave `surface`, a polar rose and pie, and the cyclones on the globe.
+`save_gif()` wrote a file, three buttons step through the frames, and points
+jump because the grammar has no key.
 
 ## What comes next {#what-comes-next}
 

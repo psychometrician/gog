@@ -32,13 +32,14 @@ choosing in advance which part of the plot to select.
 
 Every country is still drawn while you drag, so the group is read *against* what
 it was taken from. Remove the other rows and the plot no longer shows that the
-rich countries are at the top right of the whole world.
+rich countries are at the top right of the plot of all 142 countries.
 
 ## Saying where the selection starts {#saying-where-the-selection-starts}
 
 In the PDF nothing can be dragged, so a reader of the first plot
 must still find the rich countries without help. Name a column and the brush
-states a **bound** on it: the low and high values the selection starts at. That
+states a **bound** on it: the low and high values of the selection when the plot
+first draws. That
 is how you point at something rather than let a reader look for it:
 
 ```{r}
@@ -49,8 +50,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 *"Given gapminder 2007: points, x is gdp, y is life, color by continent, and let
 the reader select gdp, starting from 20000 to 60000."*
 
-The thirty or so countries above 20,000 dollars keep their color, and almost all
-of them are above 75 years. A bound written into the sentence points the reader
+The 33 countries from 20,000 to 60,000 dollars keep their color, and all but one
+have a life expectancy above 75 years. A bound written into the sentence points the reader
 at a group, as a note on the plot would. The sentence has done the selecting,
 and a reader can still drag across the panel to replace the bound.
 
@@ -62,7 +63,7 @@ selection also appears in the PDF.
 
 A brush highlights rows and never removes them. That rule separates `brush`
 from an atom you already know. [`limits`](scales.qmd) also takes a range in a
-column's own units, and it puts that range to a different use.
+column's own units, and it uses that range differently.
 
 `limits` on a column of the table runs *before* the statistics. It removes rows,
 and the transform then reads the rows that are left as if they were the whole
@@ -88,7 +89,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"Given gapminder 2007: points, x is gdp, y is life, and let the reader select
 gdp, starting from 20000 to 60000."*
 
-The `limits` plot is drawn from fewer rows. Its axis runs from 20,000 to 60,000,
+The `limits` plot is drawn from fewer rows. Its x axis runs from 20,000 to 60,000,
 only the countries inside that range are drawn, and both axes were fitted to the
 rows that were left. Look at its y axis: the lowest number on it is 74, because
 the poorer countries were removed, and they included every country with a low
@@ -97,7 +98,7 @@ silence.
 
 The `brush` plot is the whole world, with one group keeping its color. Its axes
 are the axes of all 142 countries, so the selected points are exactly where an
-unbrushed plot would have put them.
+unbrushed plot puts them.
 
 The two plots do not share an axis, even though one is drawn above the other.
 A country at 30,000 dollars is a quarter of the way along the top plot's axis
@@ -135,7 +136,7 @@ position is one column at a time, and so is a bound.
 
 Both bounds so far have been ranges of numbers. What happens when the column
 holds names instead? `at` is still where the selection starts, and the column
-decides which reading you get, in the same way it decides whether `color` uses a
+decides what `at` means, in the same way it decides whether `color` uses a
 ramp or a palette. Numbers are a range. Names are a set of slots:
 
 ```{r}
@@ -146,19 +147,27 @@ data(gapminder_2007) + point + x(continent) + y(life) + color(continent) +
 *"Given gapminder 2007: points, x is continent, y is life, color by continent,
 and let the reader select continent, starting with Europe and Oceania."*
 
-Drag across the slots and the selection follows them, whole slots at a time,
-because a slot cannot be split.
+Drag across the slots and the selection grows or shrinks by whole slots, because
+a slot cannot be split.
 
 The column is on the `x` axis here, and that matters. A drag can only change a
-bound on a column that one of the panel's axes shows. Add the same
-`brush(continent, at = ...)` to the first scatter in this chapter, where
-`continent` is only a color. The sentence is still legal and still dims the
-right countries. But no axis shows continents, so a drag cannot change the
-selection the sentence chose.
+bound on a column that one of the panel's axes shows. Here is the same
+`brush(continent, at = ...)` on the first scatter in this chapter, where
+`continent` is only a color:
 
-Without `at`, `brush(continent)` on that scatter could never select a row,
-because no drag could ever set its bound. So gog refuses the sentence, and its
-message names two ways to fix it:
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
+  theme(width = 620) + brush(continent, at = c("Europe", "Oceania"))
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, color by continent, and let
+the reader select continent, starting with Europe and Oceania."*
+
+The sentence is still legal and still dims the right countries. But no axis
+shows continents, so a drag cannot change the selection the sentence chose.
+
+Without `at`, `brush(continent)` on that scatter never selects a row, because no
+drag can set its bound. So gog refuses the sentence:
 
 ```{r}
 #| error: true
@@ -166,7 +175,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
   brush(continent)
 ```
 
-The second fix, a plot beside it that can select, is drawn in [Two views, one
+The message names two ways to fix it: say where the selection is with `at`, or
+put a plot beside it that can select. The second is drawn in [Two views, one
 selection](#two-views-one-selection).
 
 It does not matter *which* axis places the column. Here is the first plot of
@@ -180,18 +190,17 @@ data(gapminder_2007) + point + x(life) + y(continent) + color(continent) +
 *"Given gapminder 2007: points, x is life, y is continent, color by continent,
 and let the reader select continent, starting with Europe and Oceania."*
 
-The slots now run up the left side, and the same two continents keep their
+The slots are now on the `y` axis, and the same two continents keep their
 color. Drag on the panel and the selected band is horizontal instead of
 vertical, still one whole slot at a time. The bound never mentions an axis. It
-names a column, so moving the column to the other axis turns the drag from
-vertical to horizontal, and the `brush` stays exactly as it was written.
+names a column, so moving the column to the other axis turns the selected band
+from vertical to horizontal, and the `brush` stays exactly as it was written.
 
 ## Two views, one selection {#two-views-one-selection}
 
 A brush is most useful across two plots. A selection inside one plot marks a
-group you can already see there. The useful
-question is *where is this group in a different picture*, and that needs
-a second picture:
+group you can already see there. To see where that group is in a different
+picture, you need a second picture:
 
 ```{r}
 (data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -204,10 +213,10 @@ a second picture:
 gdp, starting from 20000 to 60000, above points, x is gdp, y is population on a
 log scale, and let the reader select gdp, starting from 20000 to 60000."*
 
-Two plots are in one arrangement. In both plots, the same countries keep their color.
-Drag in either and the other follows. The top plot says the rich countries live
+Two plots are in one arrangement. In both plots, the same countries keep their
+color. Drag in either and the other plot changes with it. The top plot says the rich countries live
 long. The bottom plot says their populations run from under a million to over
-three hundred million. Neither plot could have told you both.
+three hundred million. Neither plot alone shows both.
 
 Nothing was added to the grammar to link them. Look at what the two sentences
 share: each one says `brush(gdp, at = c(20000, 60000))`. A bound is a fact about
@@ -241,12 +250,13 @@ selected only if its GDP per person is 10,000 dollars or less and its life
 expectancy is from 60 to 80 years. In both plots, those 48 countries keep their
 color and the other 94 are dimmed. So each plot dims some countries inside its
 own bound. On the left, 40 countries below 10,000 dollars are dimmed, because
-they live less than 60 years. A third plot of the same table, composed with
+their life expectancy is below 60. A third plot of the same table, composed with
 these two but with no `brush`, dims nothing. In the web edition, the count of
 selected rows reads `48 of 142 selected`.
 
 A plot can also brush a column that none of its axes shows. Here the left plot
-from above is beside a plot of `population` against `life` with `brush(gdp)`:
+from above is beside a plot with `population` on `x` and `life` on `y`, and
+`brush(gdp)`:
 
 ```{r}
 (data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -283,10 +293,10 @@ many and Africa has none, which is the comparison the split was made for.
 `facet` splits the rows into panels, `brush` dims the rows outside the bound,
 and neither atom refers to the other.
 
-In the web edition, resting the pointer on a mark shows that row's values. A
-bound is shared across panels, because it names a column. The pointer is not:
-its values come from the panel you are pointing at, never from a row another
-panel drew.
+In the web edition, resting the pointer on a mark shows a card with that row's
+values. A bound is shared across panels, because it names a column. The card is
+not shared: it shows a row from the panel you are pointing at, never a row
+another panel drew.
 
 ## Which one is that? {#which-one-is-that}
 
@@ -314,17 +324,15 @@ each atom follows its own rule, and this plot uses both.
 
 ## What can be brushed {#what-can-be-brushed}
 
-A selection marks rows, so a shape can be brushed only when all of its rows are
-selected, or none are. The simplest case is *one row is one shape*. Five marks
+A brush dims whole shapes, so it works only where each shape's rows are always
+selected together. The simplest case is *one row is one shape*. Five marks
 meet that test and draw a selection: `point`, `bar`, `text`, `rule` and `zone`.
 An `interval` with the
 [`bounds`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair) transform meets
 the test too, because each whisker's two ends come from one row.
 
-A brush draws the selected bars and the others as two groups. A bar's width
-depends on how closely the bars are spaced, so gog measures the spacing over all
-of them first. Each bar keeps its width, and the brush only dims the bars
-outside the bound:
+A brush draws the selected bars and the others as two groups. Every bar keeps
+its place and its width, and the brush only dims the bars outside the bound:
 
 ```{r}
 #| echo: false
@@ -370,8 +378,8 @@ revenue, color by channel, and let the reader select revenue, starting from 4.5
 to 8."*
 
 Three bars have a revenue from 4.5 to 8: both bars of the second quarter and
-the online bar of the third. That bar sold exactly 8, and a bound includes both
-its ends. The three keep their color, and each bar stays beside the other bar of
+the online bar of the third. That bar's revenue is exactly 8, and a bound
+includes both its ends. The three keep their color, and each bar stays beside the other bar of
 its quarter.
 
 A brush on `quarter` selects whole slots, as
@@ -387,8 +395,7 @@ data(channel_sales) + bar * dodge + x(quarter) + y(revenue) + color(channel) +
 revenue, color by channel, and let the reader select quarter, starting with Q2
 and Q3."*
 
-Split into panels, the bars keep their width too, because gog measures the
-spacing over all the bars in a panel, selected or not:
+Split into panels, the bars keep their width too:
 
 ```{r}
 data(channel_sales) + bar + x(quarter) + y(revenue) +
@@ -399,16 +406,16 @@ data(channel_sales) + bar + x(quarter) + y(revenue) +
 reader select revenue, starting from 4.5 to 8, split into panel columns by
 channel."*
 
-The retail panel keeps one bar, the second quarter's, and the online panel
-keeps two.
+In the retail panel one bar keeps its color, the second quarter's; in the online
+panel, two do.
 
 gog accepts only some brushes on stacked bars.
 [`stack`](transforms.qmd#stack-piled-up-not-side-by-side) sets each quarter's
 bars one on top of the other. The top of each bar is a running total: its own
 revenue plus the revenue below it. `stack` writes those totals into `revenue`,
-so a brush on `revenue` would dim by the totals while the count tests each row's
-own value. Q3's online bar sold 8, but its top is at 12. The two would disagree,
-so gog refuses it:
+so a selection on `revenue` follows the pile rather than each row's own value.
+Q3's online bar sold 8, inside the bound, but its top is at 12, outside it. So
+gog refuses the brush:
 
 ```{r}
 #| error: true
@@ -416,9 +423,19 @@ data(channel_sales) + bar * stack + x(quarter) + y(revenue) + color(channel) +
   brush(revenue, at = c(4.5, 8))
 ```
 
-A bare `brush` is refused too, because it selects on the plot's positions, and
-`revenue` is one of them. A brush on `quarter` or on `channel` is accepted,
-because `stack` does not change those columns:
+The message offers a brush on the category instead, or bars set side by side
+with `dodge`, where each bar is drawn at its own value. A bare `brush` is
+refused too, because it selects on the plot's positions, and `revenue` is one
+of them:
+
+```{r}
+#| error: true
+data(channel_sales) + bar * stack + x(quarter) + y(revenue) + color(channel) +
+  brush
+```
+
+A brush on `quarter` or on `channel` is accepted, because `stack` does not
+change those columns:
 
 ```{r}
 data(channel_sales) + bar * stack + x(quarter) + y(revenue) + color(channel) +
@@ -432,20 +449,40 @@ Online."*
 The online part of each bar keeps its color, and the retail part is dimmed.
 
 A jittered `point`, a swarmed `point` and a repelled `text` refuse, because each
-one's place depends on the rows drawn with it. A jittered point's offset is
-derived from its place in the table. A swarmed point, `point * dodge`, is placed
-by where the other points in its slot are. A repelled label is placed by what
-the other labels around it are doing. Drawn as two groups, every one of these
-marks would move when the selection changed. An `edge` also draws one shape per
-row, and it refuses as well. The
-[Network](network.qmd) chapter gives the reason: a network has no axes, so there
-is nothing for a range of values to be measured on.
+one's place depends on the rows drawn with it, and a brush must leave every mark
+where it is. A jittered point's offset is set by its row's place in the table:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * jitter + x(continent) + y(life) +
+  brush(life, at = c(70, 80))
+```
+
+A swarmed point, `point * dodge`, is placed by where the other points in its
+slot are:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * dodge + x(continent) + y(life) +
+  brush(life, at = c(70, 80))
+```
+
+A repelled label is placed by what the other labels around it are doing:
+
+```{r}
+#| error: true
+data(gapminder_2007) + text * repel + x(gdp) + y(life) + label(country) +
+  brush(gdp, at = c(30000, 60000))
+```
+
+Each message says to brush a layer whose marks stay in place, or to drop the
+brush. An `edge` also draws one shape per row, and gog refuses a brush on it as
+well, as [Network](network.qmd#where-the-limits-are) shows.
 
 A `line` does not meet the test at all. It draws one shape *through* many rows,
 so a row is a corner of the line rather than a thing of its own. Selecting half
-of a line would mean cutting it in two. `group()` cuts a line into pieces, but
-each piece still runs through many rows, so the engine refuses even this
-sentence:
+of a line means cutting it in two. `group()` cuts a line into pieces, but each
+piece still runs through many rows, so gog refuses even this sentence:
 
 ```{r}
 #| echo: false
@@ -462,9 +499,9 @@ The refusal lists the layers that draw a selection. A brushed plot needs at
 least one of them.
 
 A summarized layer refuses for a different reason. A bar of `bar * count` stands
-for as many as fifty-two countries at once. There is no way to draw "twelve of
-these are selected": dimming the whole bar would be wrong, and dimming part of
-it would invent a mark nobody asked for. gog says so instead of guessing:
+for as many as fifty-two countries at once. In 20,000 to 60,000 dollars,
+nineteen of Europe's thirty countries are selected, and no bar can show that
+without a new kind of mark. gog says so instead of guessing:
 
 ```{r}
 #| error: true
@@ -472,13 +509,16 @@ data(gapminder_2007) + bar * count + x(continent) +
   brush(gdp, at = c(20000, 60000))
 ```
 
+The message says to brush the layer that draws the rows themselves, or to drop
+the brush.
+
 A [flow](flow.qmd#selecting-one-place) is the only summary that answers a
 brush. Each band stands for the rows that share a place at every stage, so a
 brush on a stage keeps or dims a whole band, and never part of one.
 
-Apart from the `edge`'s, none of the refusals above applies when the plot also
-carries a layer that *can* answer. The plot draws, and gog reports which layer
-it left whole:
+Apart from the `edge`'s and the stacked bars', none of the refusals above
+applies when the plot also carries a layer that *can* answer. The plot draws,
+and gog reports which layer it draws whole, without dimming:
 
 ```{r}
 #| message: true
@@ -491,8 +531,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 smooth, and let the reader select gdp, starting from 20000 to 60000."*
 
 The points answer the selection and the trend line does not, so the line is
-drawn once, undimmed, through all 142 countries. That is the right answer: a
-trend fitted to the selection alone would be a different statistic, and the
+drawn once, undimmed, through all 142 countries. That is gog's choice: a
+trend fitted to the selection alone is a different statistic, and the
 sentence did not ask for one.
 
 A range written from high to low selects nothing, so it is a mistake rather than
@@ -504,9 +544,11 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
   brush(gdp, at = c(60000, 20000))
 ```
 
+The message says to write the smaller number first.
+
 A map cannot be brushed at all. It projects longitude and latitude to new
-positions before it draws anything, and a brush on it would count one set of
-rows while it dims another. So gog refuses any sentence with both `brush` and
+positions before it draws anything, so the rows a bound counts are not the rows
+the map dims. So gog refuses any sentence with both `brush` and
 `map()`. `quakes_fiji` records earthquakes near Fiji, with longitude in `east`
 and latitude in `north`:
 
@@ -538,14 +580,14 @@ east, starting from 178 to 182."*
 The earthquakes inside the band keep their color.
 
 Apart from the backward range, the `edge` and the map, every refusal in this
-section comes from two questions. Can the engine say which rows your selection holds?
+section comes from two questions. Can gog say which rows your selection holds?
 And can it dim them while every mark keeps its place and its size? A played
 plot raises the first question again, because it draws only some of its rows at
 a time. The next section answers it.
 
 ## Selecting while the plot plays {#selecting-while-the-plot-plays}
 
-A sequence draws one year at a time, and you still want one group marked in
+A sequence draws one year at a time, and you may want one group marked in
 every year. A frame is a subset of the rows, and a bound is a test on a column's
 values, so the two combine without either one changing. The bound is tested
 again inside every frame:
@@ -573,7 +615,7 @@ skip a frame.
 
 ### What the count includes {#what-the-count-includes}
 
-Stop the clock, draw a small box, and the count under the plot (the line reading
+Pause the sequence, draw a small box, and the count under the plot (the line reading
 `17 of 1704 selected`) looks far too large. The number is right. A bound is a
 test on a column's values, so it is true or false for every row in the table. It
 does not stop at the frame you can see. The count and `show rows`, a button
@@ -582,14 +624,14 @@ you one frame of it.
 
 The played plot in this section makes that concrete. `gm_all` is 1,704 rows,
 which is 142 countries in each of twelve years, and one frame draws 142 of them.
-Stop on 1982 and drag across the four countries furthest to the left, and the
+Pause at 1982 and drag across the four countries furthest to the left, and the
 count reads far more than four. This brush tests only `gdp`, so the box covers
 the whole height of the panel, and it tests every year's rows, not only 1982's.
 In other years, other countries had a `gdp` in that range too. The four you can
 see are the 1982 rows of a selection that spans all twelve years.
 
 The table that `show rows` opens is where you check it. It lists the `year` of
-every selected row, beside the other columns the sentence maps. You can see
+every selected row, beside the other columns the sentence names. You can see
 which frame each row belongs to, and pick out the four that belong to the frame
 on screen.
 
@@ -599,28 +641,30 @@ shows one frame of twelve at a time, so most of the selected rows are not on the
 screen. They are in other frames. The rule is the same one; only the picture
 differs.
 
-### Choosing a bound the data crosses {#choosing-a-bound-the-data-crosses}
+### Choosing a bound for every frame {#choosing-a-bound-the-data-crosses}
 
 A bound chosen for the late frames can mislead a reader in the early ones. Count
-what a bound selects in each frame before you write it down. From 3,000 to
-20,000 dollars selects between 52 and 74 countries in every frame here. From
-20,000 to 60,000 dollars selects none at all in 1952 and 1957, one in 1962, and
+what a bound selects in each frame before you write it down. A bound from 3,000
+to 20,000 dollars selects between 52 and 74 countries in every frame here. A
+bound from 20,000 to 60,000 dollars selects none at all in 1952 and 1957, one in 1962, and
 four by 1972. The second bound draws a true picture, and it still reads as a
 broken plot, because a reader cannot tell *nothing is selected here* from *this
 is not working*. To see it, drag across the panel from 20,000 to 60,000 dollars
 and step back to 1952: every country in that frame is dimmed.
 
-One column cannot both cut the frames and carry a bound. Brushing the column the
-frames are cut on would select frames rather than rows inside one, and that is a
-scrub bar, a control for moving through time, rather than a selection:
+One column cannot both cut the frames and carry a bound. A brush on the column
+the frames are cut on names frames, not rows inside one, and that is a scrub
+bar, a control for moving through time, rather than a selection:
 
 ```{r}
 #| error: true
 data(gm_all) + point + x(gdp) + y(life) + play(year) + brush(year, at = c(1980, 2007))
 ```
 
-A scrub bar belongs to the viewer, the page a plot is shown on, not to the
-sentence that describes the plot. That is what the buttons under a played plot do, and
+The message says to brush a column the frames are not cut on.
+
+A scrub bar belongs to the web page the plot is shown on, not to the sentence
+that describes the plot. That is what the buttons under a played plot do, and
 [Play](play.qmd#what-the-page-adds) says why they have no word here.
 
 ## All three at once {#all-three-at-once}
@@ -649,16 +693,18 @@ on the other.
 One thing is different in the cube. There the drag turns the plot, so it cannot
 also draw a selection, and you name the bound in the sentence. Every plot in
 this chapter follows one rule: a drag does one thing at a time. In the cube,
-that one thing is turning. A brush with no `at` could never select a row here,
-as `brush(continent)` could not on the scatter in [A categorical column selects
-slots](#a-categorical-column-selects-slots). So gog refuses it and asks for the
-bound, or for a flat plot beside the cube:
+that one thing is turning. A brush with no `at` never selects a row here, as
+`brush(continent)` did not on the scatter in [A categorical column selects
+slots](#a-categorical-column-selects-slots). So gog refuses it:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) + z(population) +
   brush(gdp)
 ```
+
+The message asks for the bound, `brush(gdp, at = ...)`, or for a flat plot
+beside the cube.
 
 A drag on the cube cannot change the selection, but you can still read it. The
 count and `show rows` are on their own line under the plot, and you can read
@@ -728,23 +774,32 @@ Wherever the flat plot is drawn, a drag selects only when it starts in its
 panel.
 
 Alone, the cube has no other plot's selection to show, so gog refuses its bare
-`brush`, as it refused `brush(gdp)` above. The message suggests two fixes: name
-the bound, or put the cube beside a brushed flat plot. A plot on a globe and a
-polar plot work the same way. Beside such a plot, a bare `brush` shows its
-selection, and alone it is refused.
+`brush`, as it refused `brush(gdp)` above:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) + z(population) +
+  brush
+```
+
+The message suggests two fixes: name the bound, or put the cube beside a brushed
+flat plot. A plot on a globe and a polar plot work the same way. Placed beside a
+brushed flat plot, either one with a bare `brush` shows that plot's selection;
+alone, it is refused.
 
 ## Changing the bound yourself {#changing-the-bound-yourself}
 
-After the first one, every brushed plot in this chapter states where its
-selection starts. In the web edition, drag across a flat panel and your range
+After the first one, most brushed plots in this chapter state where their
+selection starts. In the web edition, drag across a flat panel and your drag
 replaces the sentence's bound. The plot redraws as you drag. On a flow, a click
 on a slot moves the bound instead, as [Selecting one
 place](flow.qmd#selecting-one-place) shows.
 
-This changes nothing about the sentence, and the cube works the same way. `space(turn =, tilt =)` chooses the angle a plot starts at, and the
-pointer moves it from there. `brush(gdp, at = )` chooses the bound a plot starts
+This changes nothing about the sentence. A cube's angle works the same way:
+`space(turn =, tilt =)` chooses the angle a plot starts at, and the pointer
+moves it from there. `brush(gdp, at = )` chooses the bound a plot starts
 with, and the pointer replaces it from there. Drag to find a selection, read its
-two ends off the axis, and write them into the sentence.
+two ends on the axis, and write them into the sentence.
 
 In the PDF, each plot shows the bound its sentence asked for. That
 is why naming it matters even though a reader of the web edition can replace
@@ -777,7 +832,7 @@ carries](first-plot.qmd#the-boxes-under-every-plot):
 | the camera | Saves what you are looking at as a picture file |
 
 It is first, directly under the picture, on a plain plot and a brushed one
-alike. This matters. A reader who has found the magnifiers once finds them in
+alike. So a reader who has found the magnifiers once finds them in
 the same place under every plot in this book, rather than in a place that moves
 with whatever else the plot needed.
 
@@ -808,29 +863,30 @@ A control drawn as an icon names itself when the pointer rests on it. So do
 
 A bound written in the sentence is a starting point, and a drag replaces it.
 Drag across the panel. A dotted box follows the pointer, and it shows *exactly*
-what is bound. On a plot with one brush the box spans the whole panel in the
-other direction, because that direction was not selected. On a plot with two, it
-is a rectangle. A box that narrowed an axis you never bound would claim a range
-you did not choose. The box disappears when you release the pointer, and from
-then on the dimming shows the bound.
+the range you are selecting. With a brush that names one column, the box spans
+the whole panel in the other direction, because that direction was not
+selected. With two, the box stops at the bound on both axes. So the box never
+limits an axis the brush
+does not name. The box disappears when you release the pointer, and from then
+on the dimming shows the bound.
 
 Dragging in either direction gives the same bound, so you can start from any
-corner. A click on empty space empties the selection, so nothing is dimmed. A
-click that lands on a
-mark does something else, and [Stamping a point](#stamping-a-point) is about
+corner. A click on empty space removes the selection, so no point is dimmed. A
+click that lands on a mark does something else, and [Stamping a point](#stamping-a-point) is about
 that.
 
 ### Drawing around a group {#drawing-around-a-group}
 
-A rectangle is what a sentence can say. Some groups are not rectangles. The points
+A sentence can state only a rectangle: one range for each column. Some groups
+are not rectangles. The points
 of a scatter often form a shape: a narrow tail to one side, a curve, a group
 far from the rest. A box drawn around such a group includes points you did not
 mean.
 
 The second icon beside `drag:` is the **free shape**. Choose it, then draw
 around the group with the pointer held down. The outline closes itself when you
-release the pointer, and everything inside it is selected. The count and the row
-table read exactly as they do for a box, because a shape and a bound ask the
+release the pointer, and everything inside it is selected. The count and the
+table that `show rows` opens read exactly as they do for a box, because a shape and a bound ask the
 same question: which rows do you mean.
 
 Nothing about the sentence changes. You do not type a shape, and the PDF
@@ -851,19 +907,19 @@ because no sentence can state a drawn shape.
 
 The dimming shows where a group is, but not which rows are in it. The count
 says how many rows are selected, and `show rows` opens the row table.
-It lists the columns the sentence maps, not every column of your data, because
+It lists the columns the sentence names, not every column of your data, because
 the columns you did not plot are not what you are looking at. On a
 [flow](flow.qmd#selecting-a-place-in-either-column) it also lists the columns
 named in `flow()`, so each row shows its place in each of them.
 
 A long selection arrives ten rows at a time. The line under the table says which
 rows you are reading, as `11–20 of 40`, and the two arrows beside it move you
-through the rest. Every row you selected is reachable, and none of them pushes
-the plot off the screen. A selection short enough to fit shows no arrows at all.
+through the rest. Every row you selected is reachable, and the table never grows
+so long that the plot scrolls out of view. A selection short enough to fit shows no arrows at all.
 
 The row table lists every row you selected, with those columns, in one place,
 away from the picture. It shows country names only when the
-sentence maps `country`, as the labeled plot in
+sentence names `country`, as the labeled plot in
 [Which one is that?](#which-one-is-that) does. Draw a bound tight around one
 point and the table lists that point alone.
 
@@ -902,11 +958,11 @@ section is about that. On a plot without `brush`, a click does nothing.
 
 The pointer shows one row's values at a time, and they disappear as soon as you
 move away from the mark. That is right for a quick look and wrong for a
-comparison. Suppose three points on a scatter interest you. Reading them one
+comparison. You may want to compare three points on a scatter. Reading them one
 after another means remembering the first two while you look at the third.
 
-On a brushed plot, click a mark and its values stay. That is a **stamp**: a dot on the mark, a
-short line, and a small card saying what the pointer said. Click as many as you
+On a brushed plot, click a mark and its values stay. That is a **stamp**: a dot
+on the mark, a short line, and a small card with the same values. Click as many as you
 want to compare. The card is on the picture beside the mark it belongs to,
 which is the difference between a stamp and the row table. The row table names
 rows. A stamp labels the plot.
@@ -916,12 +972,12 @@ points you want to read. So drag a card and it goes where you put it. The
 line stretches to follow, and a long line ends in an arrowhead at the stamped
 point. Move four cards out to the edges and the picture underneath stays whole.
 
-A card keeps the distance you gave it from its point. Zoom in, pan across, or
-drag a new bound, and the card moves with its point. Zoom far enough that the
+A card keeps the distance you gave it from its point. Zoom in, move the picture,
+or drag a new bound, and the card moves with its point. Zoom far enough that the
 point leaves the picture on screen, and the whole stamp goes out of sight with
-it. It has nothing left to point at, and a card left over an
-unrelated corner would claim a point that is not there. Bring the point back and
-the card is where you left it.
+it. It has nothing left to point at, so it is hidden rather than drawn over
+another part of the plot. Bring the point back and the card is where you left
+it.
 
 A played plot works the same way, for the same reason. A row there is one
 country in one year, so a stamp made in 1972 names something the 1987 frame does
@@ -929,14 +985,14 @@ not draw. The stamp is hidden while the other frames run, and it returns to its
 point when the sequence comes back to 1972. The card names the year it holds.
 Stamp the same country in three frames and each card appears in its own frame.
 
-There are three ways to take a stamp off. The `×` in the corner of a card
+There are three ways to remove a stamp. The `×` in the corner of a card
 removes that card. Clicking the card itself does the same, as long as you did
 not move it: if the pointer moved between press and release, the click counted
 as a drag instead. `unstamp` removes every stamp at once.
 
 `clear` does not remove the stamps, because a stamp is not a selection. A click
-on empty space does not remove them either. It empties the selection, so every
-point returns to full strength, and every stamp is still there. `clear`,
+on empty space does not remove them either. It removes the selection, so no
+point is dimmed, and every stamp is still there. `clear`,
 `unstamp` and the frame button each undo one thing, which [Three controls,
 three things](#three-controls-three-things) sets out.
 
@@ -984,19 +1040,21 @@ So the pointer shows nothing, rather than the values of the wrong row. Nothing
 can be stamped either. The page never reads positions from the picture itself.
 It only computes them.
 
-The same reason applies to a drag. The page would read the box you drag as a
-range of values on a straight axis. On a polar plot, the rows in that range are
+The same reason applies to a drag. The page reads the box you drag as a range of
+values on a straight axis. On a polar plot, the rows in that range are
 drawn somewhere else, not under the box. So on a brushed polar plot, a drag
 never changes the selection.
 
 The bound the sentence names still works: gog tests it against each row's
 values, so the count and the dimmed marks agree. That is why gog accepts a brush
-with a bound on a polar plot, and no brush on a map. As in the cube, you choose
+with a bound on a polar plot. A map is refused for its own reason, given in
+[What can be brushed](#what-can-be-brushed): its projection moves the rows
+before they are drawn. As in the cube, you choose
 the selection by naming the bound in the sentence, or by dragging across a flat
 plot beside the polar plot ([A cube beside a flat
 plot](#a-cube-beside-a-flat-plot)). On a
-polar plot alone, a `brush` with no `at` would never select a row, so gog
-refuses it.
+polar plot alone, a `brush` with no `at` never selects a row, so gog refuses
+it.
 
 Here the medal bars from [What can be brushed](#what-can-be-brushed) are bent
 into a circle. The bound in the sentence still selects China and Great Britain,
@@ -1018,8 +1076,8 @@ In the cube, as on a polar plot, the pointer shows no values, and nothing can
 be stamped. There the viewing angle moves every mark, so the page cannot
 compute where each row was drawn.
 
-The pointer still shows values on a plot with a layer whose marks are not drawn
-at their rows' values. `jitter` sets each point beside its value, `repel` moves
+On a brushed plot, the pointer still shows values when a layer's marks are not
+drawn at their rows' values. `jitter` sets each point beside its value, `repel` moves
 each label away from the others, and a summary such as `bin` or `mean` draws
 one shape for many rows. As [What can be brushed](#what-can-be-brushed)
 showed, a layer like that either refuses the brush or is drawn whole beside a
@@ -1040,8 +1098,7 @@ as `point`, and the card appears on that layer's marks. In polar, in the cube,
 on a map and on a globe, no layer shows it.
 
 One more limit is size. A plot without `brush` whose table has more than 20,000
-rows shows no card, because carrying all those rows would make the page much
-larger. [Your data on the page](#your-data-on-the-page) says what the page
+rows shows no card, because carrying all those rows makes the page much larger. [Your data on the page](#your-data-on-the-page) says what the page
 carries.
 
 ### Looking closer {#looking-closer}
@@ -1061,7 +1118,7 @@ arrow. A drag there has no bound to change, so it draws no box. Resting the
 pointer on a point still shows its card, and a click still stamps it. Once you
 zoom in, a drag moves the picture, as on a polar plot.
 
-This is a *view*, so it *recomputes nothing*. The bars are the same bars and the
+Zooming changes only the view, so it recomputes nothing. The bars are the same bars and the
 ticks are the same ticks, drawn larger. Zoom far enough into a histogram and you
 will see the same bins, not finer ones. If you want the statistics re-run over a
 narrower range, that is [`limits`](scales.qmd), the atom this chapter compared
@@ -1072,7 +1129,7 @@ with `brush`.
 Three of these controls undo something, and pressing the wrong one removes work
 you meant to keep. `clear` acts on the **selection**, `unstamp` acts on the
 **stamps**, and the frame button acts on the **view**. Each one undoes only its
-own thing, so pressing one never costs you the other two. The frame button is
+own thing, so pressing one never undoes the other two. The frame button is
 on the line above the other two, beside the magnifiers. It puts back the view they
 changed.
 
@@ -1101,15 +1158,18 @@ instead.
 
 ## In short {#in-short}
 
-A selection runs after the axes and statistics are computed: it dims rows,
-removes none, and leaves the axes where they were. The column decides the
-reading, a range for numbers and a set for categories. A bound tests a column's
-values rather than a panel, so the brushed plots of one table share one
-selection. Everything a brush needs is already inside the web page: every row
-of the table, but only the columns the sentence names.
+This chapter added `brush`, which lets a reader select rows. A bare `brush` left
+the choice to the reader, and `at` made it in the sentence. Unlike `limits`, a
+brush dimmed rows and removed none. Two brushes made a rectangle, and a
+categorical column selected whole slots. Plots of one table shared one
+selection, across an arrangement or facet panels, and `text` labels were dimmed
+with their points. Points and bars were brushed; a line, a count and a map were
+refused. The bound was tested in every frame of a played plot, in the cube,
+beside a flat plot and in polar. The page added a count, a row table, cards and
+stamps.
 
 ## What comes next {#what-comes-next}
 
-Selection is the last atom this book teaches. The chapters so far started from
+`brush` is the last atom this book teaches. The chapters so far started from
 the grammar; [the cookbook](cookbook/one-variable.qmd) starts from your data
 instead: one variable first, then two, then more.

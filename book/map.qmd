@@ -31,16 +31,15 @@ data(quakes_fiji) + point + x(east) + y(north) + map()
 That is a thousand earthquakes recorded near Fiji. `x` is longitude and `y` is
 latitude, and `map()` is the only word that makes it a map. The axes are labeled
 in degrees, because that is what the columns hold. Every `north` value is
-negative, because Fiji lies south of the equator. `east` keeps counting past 180
-instead of turning negative, so 185 means 175 degrees west.
+negative, because Fiji lies south of the equator. `east` goes above 180 instead
+of becoming negative, so 185 means 175 degrees west.
 
 In the web edition, the buttons under the plot work here too: the two
 magnifiers zoom in and out, and the frame button shows the whole map again. Once you
 have zoomed in, dragging moves the map around inside the panel, and the frame
 button undoes both. A map needs those controls more than most plots do, because a map
-is full of detail at every zoom level, from a whole ocean down to one street.
-Zooming changes only the **view**: it magnifies the picture and changes nothing
-the plot claims.
+is full of small detail. Zooming changes only the **view**: it magnifies the
+picture, and every mark keeps its place.
 
 Zooming cannot change the **projection**, the method that flattens the round
 earth onto the page. You choose the projection, and the next section shows what
@@ -53,8 +52,12 @@ without distorting it, and the choice is not between a good projection and a bad
 one. You choose which distortion you accept.
 
 Two properties matter most: the area of a region, and the shape of a small
-region. A projection can keep one of them, never both. A projection that keeps
-every angle keeps every small shape, so `preserve` takes `"area"` or `"angle"`:
+region. A projection can keep one of them, never both. Keeping every angle is the
+same as keeping every small shape, so `preserve` takes `"area"` to keep areas
+and `"angle"` to keep shapes. The
+plot below draws `world_borders`, a table of the points that trace every
+country's outline, and [Drawing the outlines](#drawing-the-outlines) explains
+how it is laid out:
 
 ```{r}
 #| echo: false
@@ -71,13 +74,14 @@ peek(world_borders)
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece, in the
 map space preserving area, above the same preserving angle."*
 
-Look at Greenland, at the top left of each map, and compare it with Africa.
+Look at Greenland, near the top of each map and left of center, and compare it
+with Africa.
 Under `preserve = "area"`, Greenland is small, which is correct: Africa is about
 fourteen times larger. Under `preserve = "angle"`, the **Mercator** projection
 most web maps use, Greenland is drawn as large as Africa. The `"angle"` map
 keeps the true shape of every small region, and the areas it draws are wrong.
 
-Both plots name `lon` on `x`, so `/` treats that as one axis: one scale, and one
+Both plots put `lon` on `x`, so `/` treats that as one axis: one scale, and one
 panel width. The projection sets each height, and the two heights differ.
 Keeping every small shape is what stretches the second one north and south.
 
@@ -85,29 +89,25 @@ Keeping every small shape is what stretches the second one north and south.
 how much area each region covers. A projection that draws the far north too
 large makes every region there look bigger than it is.
 
-The world map above comes from a table like any other, and the next section says
-how that table is laid out.
-
 ## Drawing the outlines {#drawing-the-outlines}
 
-To draw a boundary of your own, you need a table laid out the way the engine
-reads it. `world_borders` holds one row for every point along a coastline or a
+To draw outlines of your own, you need a table laid out the way gog reads it. `world_borders` holds one row for every point along a coastline or a
 border, and it repeats the country and the continent on each of those rows.
 
 `path` connects rows in the order the table gives them, which is exactly what
-tracing a coastline needs. A **ring** is one closed loop of points, ending where
-it returns to its starting point. `group(piece)` says where one ring ends and
+tracing a coastline needs. A **ring** is a set of points in order, ending at the
+point it started from. `group(piece)` says where one ring ends and
 the next begins. A country is not always a single ring. An island is a ring of
 its own, and a country that encloses another needs a second ring for the hole.
 So `piece` has one value for each ring, not one for each country.
 
-Without `group(piece)`, `path` would join the last point of one country to the
-first point of the next. That would draw a line straight across the ocean
-between them. Grouping by `country` is not enough either, because a `path`
-joins every row of its group in order: South Africa's outline would gain a line
-to the ring around Lesotho.
+Without `group(piece)`, `path` joins the last point of one country to the first
+point of the next, and draws a line straight across the ocean between them.
+Grouping by `country` is not enough either, because a `path` joins every row of
+its group in order: South Africa's outline is joined to the ring around Lesotho,
+a country inside South Africa.
 
-## The second layer is the data {#the-second-layer-is-the-data}
+## The data as a second layer {#the-second-layer-is-the-data}
 
 The chapter's first plot drew the earthquakes with no coastline, so nothing said
 where on the earth they were. The outline supplies that, and here it is the
@@ -131,7 +131,7 @@ Australia, so a reader can see where they are. Nothing in the sentence is new:
 two tables, two marks, and the second `data()` binds to the mark that follows
 it.
 
-## A quantity goes on a channel {#a-quantity-goes-on-a-channel}
+## Quantities on a channel {#a-quantity-goes-on-a-channel}
 
 The earthquakes differ in magnitude, and the picture so far shows only where
 they were. In a flat plot, a cube or a polar plot, an axis can carry a quantity.
@@ -153,8 +153,8 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 given quakes Fiji: points, x is east, y is north, sized by magnitude, in the map
 space."*
 
-That plot has a name, the **proportional-symbol map**, and no single atom draws
-it. It is `point` with `size` bound, in this space.
+That plot has a name, the **proportional-symbol map**, and gog has no mark with
+that name. It is `point` with `size` bound, in this space.
 
 Color works the same way. Here the column bound to it is a category, so each
 continent is given its own hue:
@@ -170,8 +170,9 @@ continent, in the map space."*
 
 `color` reads the category exactly as it does on a flat plot. The space changed;
 the channel did not. The legend's seventh entry, *Seven seas (open ocean)*, is
-not a continent. The outline comes from Natural Earth, which puts the French
-Southern and Antarctic Lands under that name. They are islands in the southern
+not a continent. The outline comes from Natural Earth, a free collection of map
+data, which puts the French Southern and Antarctic Lands under that name (the
+table writes it *Fr. S. Antarctic Lands*). They are islands in the southern
 Indian Ocean.
 
 ## Meridians and parallels {#meridians-and-parallels}
@@ -268,10 +269,11 @@ data(quakes_fiji) + bar * bin + x(east) + map()
 ```
 
 The message names the marks that do draw, and it says what to do instead. Put
-the quantity on `size`, as the magnitude map above does, or on `color`.
+the quantity on `size`, as the magnitude map above does, or on `color`. Or drop
+`map()`, and the same sentence draws the histogram flat.
 
-A `point` does draw on a map, but `point * bin` would put each bin's count on
-`y`, which on a map is latitude. A count is not a place, so that is refused as
+A `point` does draw on a map, but `point * bin` puts each bin's count on `y`,
+which on a map is latitude. A count is not a place, so that is refused as
 well:
 
 ```{r}
@@ -295,8 +297,10 @@ peek(gapminder_2007)
 data(gapminder_2007) + point + x(continent) + y(life) + map()
 ```
 
-The projection also sets the panel's width divided by its height, which
-`theme(ratio = )` would change:
+The message says to put `continent` on a channel instead, `color(continent)`.
+
+The projection also sets the panel's width divided by its height. On a flat
+plot, `theme(ratio = )` sets that number, and a map refuses it:
 
 ```{r}
 #| error: true
@@ -304,15 +308,16 @@ data(quakes_fiji) + point + x(east) + y(north) + map() + theme(ratio = 1)
 ```
 
 A map drawn with `preserve = "area"` and stretched into a square panel no longer
-keeps area, though it still looks like a map. A reader cannot see that error, so
-the engine refuses `ratio` on a map instead of accepting the number and ignoring
-it.
+keeps area, though it still looks like a map. A reader cannot see that
+distortion, so gog refuses the sentence rather than draw a stretched map.
+To change how much room the map takes, the message offers
+`theme(width = , height = )`.
 
 ## Where Mercator stops {#where-mercator-stops}
 
 Some sentences are drawn with a message instead of refused. Mercator has a limit
-that `preserve = "area"` does not. It would draw the poles infinitely far from
-the equator, so it has to stop before it reaches them. It stops at 85.05 degrees
+that `preserve = "area"` does not. It places the poles infinitely far from the
+equator, so it has to stop before it reaches them. It stops at 85.05 degrees
 north and south. A row beyond that is drawn at the edge, and gog reports how
 many rows were moved that way:
 
@@ -330,9 +335,10 @@ data(far_north) + point + x(lon) + y(lat) + map(preserve = "angle")
 preserving angle."*
 
 Read the message above the plot. One row is beyond the limit and was drawn at
-the edge instead of where it belongs. Nothing was dropped, because dropping it
-would misreport how many places there are. `preserve = "area"` reaches both
-poles and has no such limit.
+the edge instead of where it belongs. gog does not drop the row, because a
+dropped row changes how many places the map shows. The message offers
+`preserve = "area"`, which reaches both poles, or leaving those rows out on
+purpose.
 
 ## Filling the regions: the choropleth {#filling-the-regions-the-choropleth}
 
@@ -341,10 +347,11 @@ quantity is the most familiar kind of map, and it has a name: the
 **choropleth**. The map below fills each country by its continent first; the
 next section fills it by a quantity.
 
-The mark is `zone`, which shades a region. Everywhere else in this book a zone
-takes its sides from its own row: a category's slot, a pair of `bounds`, a bin,
-a density cell, or a region that `partition` or `flow` computes. A country's
-outline is different: it is the only case where many rows make one shape. So
+The mark is `zone`, which fills a region. Everywhere else in this book, except
+the filled contour, each zone comes from one row: a category's slot, a pair of
+`bounds`, a bin, a density cell, or a region that `partition` or `flow`
+computes. A country's outline is different: many rows of your table make one
+shape. So
 the sentence needs a word for which rows belong to which region, and `group` is
 that word already:
 
@@ -356,7 +363,8 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 *"Given the world borders: zones, x is lon, y is lat, grouped by country, color
 by continent, in the map space."*
 
-Compare that with the earlier map that colored each continent. Apart from the
+Compare that with the map in [Quantities on a
+channel](#a-quantity-goes-on-a-channel) that colored each continent. Apart from the
 title, only two things changed: `path` became `zone`, and `group(piece)` became
 `group(country)`. A `path` traces one ring at a time, so it groups by ring. A
 `zone` fills a whole country, so it groups by country.
@@ -393,8 +401,10 @@ colors the 120 countries that `filled` holds. A name matches
 only when both tables spell it the same way. The outline says *United States of
 America* and `gapminder_2007` says *United States*, so the United States stays
 gray, and so do 14 other countries whose names the two tables spell differently.
-Without the gray layer, the 56 unmatched countries would simply be absent, and a
-reader could not tell "no match" from "no country".
+The other 41 gray countries are not in `gapminder_2007` at all. Seven countries
+of `gapminder_2007`, such as Singapore and Bahrain, have no outline of their own
+in `world_borders`. Without the gray layer, the 56 gray countries are absent,
+and a reader cannot tell "no match" from "no country".
 
 Compare the map with the scatter plot in [A first plot](first-plot.qmd), which
 shows life expectancy against GDP per person, one point per country. The map
@@ -440,15 +450,16 @@ life, with the viridis palette, in the map space, split into panel rows by
 era."*
 
 `/ facet(era)` stacks the two panels, one above the other. In the default
-projection a world map is about twice as wide as it is tall, so side by side
-each map would be about half as wide. Both panels share one color scale, and
+projection a world map is about twice as wide as it is tall, so stacked, each
+map can take the full width. Both panels share one color scale, and
 that is what makes them comparable: the same shade means the same life
 expectancy in 1957 and in 2007.
 
 `palette("viridis")` colors the shortest life expectancy dark purple and the
-longest yellow. In the map above, dark meant the longest. Dark purple is clearly
-different from the pale gray of the unmatched countries, so a short life
-expectancy never looks like a missing value.
+longest yellow. In the map in [Life expectancy on the
+map](#life-expectancy-on-the-map), drawn with the default colors, the shortest
+was light blue, close to the pale gray of the unmatched countries. Dark purple is clearly different from that
+gray, so a short life expectancy never looks like a missing value.
 
 Most countries are greener or yellower in 2007 than in 1957. Counted from the
 table, life expectancy rose in 117 of the 120 colored countries, and the median
@@ -464,11 +475,11 @@ explains the rule.
 
 A `zone` groups by `country`, not by `piece`, so nothing in its sentence says
 where one ring ends. gog finds each ring by closure: a ring ends where it
-returns to the point it started from. Boundary data is written that way, so
+returns to the point it started from. Most boundary data is written that way, so
 nothing extra has to be said.
 
 Finding rings by closure is what lets a country contain a hole. Lesotho, one of
-the three countries above, lies entirely inside South Africa, and South Africa's boundary has a second ring
+the three countries above, lies entirely inside South Africa, and South Africa's outline has a second ring
 around Lesotho. The `enclave` table holds the outlines of the two countries,
 each with its 2007 life expectancy:
 
@@ -479,21 +490,21 @@ peek(enclave)
 
 ```{r}
 data(enclave) + zone + x(lon) + y(lat) + group(country) + color(life) +
-  map() + title("Lesotho is not painted on top of South Africa")
+  map() + title("Lesotho is a hole in South Africa")
 ```
 
 *"Given the enclave table: zones, x is lon, y is lat, grouped by country, color
 by life, in the map space."*
 
-Lesotho is a hole in South Africa, not a patch laid over it. The difference
-matters because the two countries have different values. A patch is right only
-when it is drawn after the region beneath it, and nothing in the sentence says
+South Africa's shape has a hole where Lesotho is, so each country shows its own
+color, whichever one gog draws first. Without the hole, Lesotho shows its own
+color only when it is drawn after South Africa, and nothing in the sentence says
 which region is drawn first.
 
-Real boundary data is not always written this carefully. GeoJSON and
+Boundary data from other sources does not always close its rings. GeoJSON and
 shapefiles, two common file formats for boundaries, repeat each ring's first
-point as its last. Some plotting tools join a shape's last point to its first by
-themselves. A table made for one of them might not repeat the first point. If a
+point as its last. Some plotting tools join a shape's last point to its first
+automatically. A table made for one of them might not repeat the first point. If a
 ring in your data does not close, gog cannot tell where one ring ends and the
 next begins. It draws the region and warns you that the ring ends had to be
 guessed. Because of the guess, an island can be joined to the mainland. To fix
@@ -510,17 +521,17 @@ map of the counties shows where the high rates and the low rates are.
 
 The `us_counties` table holds 3,109 counties: those of the 48 states between
 Canada and Mexico, plus the District of Columbia, which counts as one county.
-Alaska and Hawaii are left out. Many maps of the United States move them into
-small boxes beside the other states. In gog, a map draws every place at its own
+Alaska and Hawaii are left out. Many maps of the United States draw them as
+small separate maps beside the other states. In gog, a map draws every place at its own
 longitude and latitude. Alaska lies far to the northwest and Hawaii far to the
-southwest, so including them would make the 48 states much smaller.
+southwest, so a map that includes them draws the 48 states much smaller.
 
 The outlines and the rates both come from the US Census Bureau, for 2023. Like
 `world_borders`, the table has one row for each point of an outline, and
 `piece` names each ring. `poverty` holds each county's rate, repeated on every
 row of its outline, so the map needs no join.
 
-The sentence below is a choropleth, built like the map in [Life expectancy on
+The sentence below draws a choropleth, built like the map in [Life expectancy on
 the map](#life-expectancy-on-the-map). `group(county)` says which rows make one
 county, and `color(poverty)` shades each county by its rate. Three more choices
 differ from that map. First, `palette()` names four colors, from seashell
@@ -529,14 +540,13 @@ differ from that map. First, `palette()` names four colors, from seashell
 Second, `preserve = "angle"` draws the map with Mercator. The default,
 `preserve = "area"`, draws only the meridian at 0 degrees as a straight vertical
 line, as [Meridians and parallels](#meridians-and-parallels) showed. The others
-curve more the farther they lie from it. So the United States,
-at about 100 degrees west, would be drawn slanted. Mercator draws every meridian
-straight.
+curve more the farther they lie from it. So the United States, at about 100
+degrees west, is drawn slanted. Mercator draws every meridian straight.
 
 Third, `theme(height = 470)` sets the image's height to 470 pixels, shorter
-than the default. A map keeps the proportions its projection gives it, so it
-never stretches to fill a tall image. Without the setting, empty space would be
-left above and below the map.
+than the default of 600. A map keeps the proportions its projection gives it, so it
+never stretches to fill a tall image. Without the setting, the image keeps its
+default height, with empty space above and below the map.
 
 ```{r}
 #| echo: false
@@ -573,8 +583,8 @@ In South Dakota, the darkest counties lie on reservations, areas of land
 reserved for Native American nations. Ziebach County had 46.2%, and Oglala
 Lakota County had 37.1%. South Dakota also had the lowest rate of all: 3.3% in
 Lincoln County, which holds the southern part of the city of Sioux Falls. A map
-with one color for each state would give all of South Dakota one color. It
-would show neither Ziebach County's rate nor Lincoln County's.
+with one color for each state gives all of South Dakota one color, and shows
+neither Ziebach County's rate nor Lincoln County's.
 
 ## One state over three elections {#one-state-over-three-elections}
 
@@ -599,7 +609,7 @@ three panels share one color scale, as the two years did in [Two years on one
 color scale](#two-years-on-one-color-scale). `axis = FALSE` on `x` and on `y`
 leaves out both axes: their numbers, their tick marks and their names. A reader
 finds a county by its place on the map, not by its longitude and latitude. In
-three small panels, the axis numbers would take space the maps need. The
+three small panels, axis numbers take space the maps need. The
 `theme()` settings remove the gridlines and the panel's frame and make each
 panel white. Each panel then holds only its counties, under a strip that names
 the election.
@@ -630,6 +640,18 @@ The number of citizens is an average over the five years that end in the
 election year. In a county that grew quickly, such as Delaware County, that
 average is smaller than the number on election day. So the percent is a little
 too high.
+
+## In short {#in-short}
+
+`map()` draws `x` as longitude and `y` as latitude, and `preserve` chooses what
+the projection keeps: area, the default, or angle, which is Mercator. The
+outline is a `path` grouped by ring, and your data is a second layer over it. A
+quantity goes on a channel, such as `size`. A `rule` draws the
+equator and the meridians, and `text` names places. A map refuses a mark that
+measures along an axis, a categorical position and `theme(ratio = )`, and
+Mercator moves a row past 85.05 degrees to its edge. A `zone` grouped by country
+fills each region: by continent, by life expectancy, across two years, around an
+enclave, for US counties, and for Ohio over three elections.
 
 ## What comes next {#what-comes-next}
 
