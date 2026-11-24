@@ -306,6 +306,52 @@ pub(super) fn check_page_orders(
             }
         }
     }
+    // **A panel's `order()` on an axis a clustered panel orders** (2026-11-23).
+    // The arrangement hands the tree's order to every panel that names the same
+    // column on that axis (`render::page`), so an `order()` written on one of
+    // them was dropped in silence, while the same two orders inside one plot
+    // refuse (`graph.rs`, check 7). Which axes an `order()` sorts follows the
+    // renderer's rule (`order_for` in `render/svg`): the axis that holds the
+    // ordered column, and any categorical axis when it names a column of
+    // neither, but never the other categorical axis when it names that axis's
+    // own column (sorting a tile plot's profile axis stays legal). A plot that
+    // clusters the axis itself is left to the one-plot check.
+    for spec in figure.plots() {
+        let Some(o) = &spec.order else { continue };
+        let resolved = resolve_scopes(spec);
+        let tables: Vec<&DataFrame> = resolved.layers.iter()
+            .filter_map(|l| l.data.as_ref().or(resolved.data.as_ref()).and_then(|n| data.get(n)))
+            .collect();
+        let categorical = |field: &str| !field.is_empty()
+            && tables.iter().any(|df| df.str_col(field).is_some());
+        let bound = |ch: &Channel| resolved.layers.iter()
+            .find_map(|l| resolved.position_for(l, ch).map(|d| d.field.clone()))
+            .unwrap_or_default();
+        let (x, y) = (bound(&Channel::X), bound(&Channel::Y));
+        for (ch, field, other) in [(Channel::X, &x, &y), (Channel::Y, &y, &x)] {
+            if !categorical(field) {
+                continue;
+            }
+            let sorts = o.field == *field || o.field != *other || !categorical(other);
+            let clustered_elsewhere = derived.iter().any(|(c, f, _)| *c == ch && f == field);
+            let clusters_here = resolved.layers.iter().any(|l| {
+                l.transforms.contains(&Transform::Cluster)
+                    && resolved.position_for(l, &ch).is_some_and(|d| d.field == *field)
+            });
+            if sorts && clustered_elsewhere && !clusters_here {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `order({by})` sorts the `{field}` axis, and another panel in \
+                         this arrangement orders that axis from its `cluster` tree. A shared \
+                         axis holds one order, and the arrangement gives it the tree's. Drop \
+                         `order({by})`, or drop the `cluster` and keep the sort.",
+                        by = o.field,
+                    ),
+                });
+            }
+        }
+    }
     for (ch, field, orders) in derived {
         if orders.len() > 1 {
             out.push(Diagnostic {

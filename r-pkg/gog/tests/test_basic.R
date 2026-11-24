@@ -4665,6 +4665,18 @@ if (!grepl(">Distance<", marginal, fixed = TRUE))
   stop("FAIL: the marginal figure carries the tree above the tiles")
 cat("PASS: `cluster` draws the tree, reorders the tiles, and composes\n")
 
+# The arrangement gives the shared axis the tree's order, so an `order()` on it
+# in another panel is refused, as the same two orders are inside one plot.
+err_ord <- tryCatch({
+  render_svg((data(pantry) + path * cluster(amount, over = nutrient) + x(food)) /
+               (data(pantry) + zone + x(food) + y(nutrient) + color(amount) +
+                  order(amount)))
+  NULL
+}, error = function(e) conditionMessage(e))
+if (is.null(err_ord) || !grepl("orders that axis from its `cluster` tree", err_ord, fixed = TRUE))
+  stop("FAIL: an order() on the axis a clustered panel orders should refuse")
+cat("PASS: an `order()` on the axis a tree orders is refused in an arrangement too\n")
+
 refuses("a mark with no cluster reading",
         render_svg(data(pantry) + bar * cluster(amount, over = nutrient) + x(food)),
         "path * cluster")

@@ -1980,6 +1980,17 @@ sorted_tiles = render_svg(data(pantry, name="pantry")
 assert plain != sorted_tiles, "the reorder reading must visibly reorder"
 ok("`cluster` draws the tree, lies down, and reorders the tiles")
 
+# The arrangement gives the shared axis the tree's order, so an `order()` on it
+# in another panel is refused, as the same two orders are inside one plot.
+try:
+    render_svg((data(pantry) + path * cluster(col.amount, over=col.nutrient) + x(col.food))
+               / (data(pantry) + zone + x(col.food) + y(col.nutrient) + color(col.amount)
+                  + order(col.amount)))
+    raise AssertionError("an order() on the axis a clustered panel orders should refuse")
+except GogError as e:
+    assert "orders that axis from its `cluster` tree" in str(e), str(e)
+ok("an `order()` on the axis a tree orders is refused in an arrangement too")
+
 refuses(
     "a mark with no cluster reading",
     lambda: render_svg(data(pantry, name="pantry")

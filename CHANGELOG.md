@@ -118,6 +118,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **Freeing one axis no longer crowds the other one's labels.** With `y` freed,
   the shared `x` labels of narrow panels were not thinned and overlapped
   ("10K20K30K40K50K"); they are thinned as they are when nothing is freed.
+- **An `order()` on an axis that a clustered panel orders is refused in an
+  arrangement too.** Composed with a `cluster` tree, a panel's `order()` on the
+  axis they share was dropped in silence, and the tree's order drawn; inside one
+  plot the same two orders were already refused. The message says to drop the
+  `order()`, or to drop the `cluster` and keep the sort. Sorting the axis the
+  tree does not order, such as a tile plot's profile axis, still draws.
 - **A freed axis's own numbers are thinned when they crowd.** Each panel of a
   freed axis prints its own numbers, and in narrow panels they were printed over
   one another, as "6008001000" under `x(gdp, free = TRUE)`. Each panel now leaves

@@ -1851,6 +1851,12 @@ end
     @refuses render_svg(data(pantry, name = "pantry") +
                         path * cluster(:amount, over = :nutrient) +
                         x(:food) + y(:amount)) "y(distance, limits = "
+    # The arrangement gives the shared axis the tree's order, so an `order()` on
+    # it in another panel is refused, as the same two orders are inside one plot.
+    @refuses render_svg((data(pantry, name = "pantry") +
+                         path * cluster(:amount, over = :nutrient) + x(:food)) /
+                        (data(pantry, name = "pantry") + zone + x(:food) + y(:nutrient) +
+                         color(:amount) + order(:amount))) "orders that axis from its `cluster` tree"
 end
 
 @testset "partition(cross = true) is the mosaic" begin

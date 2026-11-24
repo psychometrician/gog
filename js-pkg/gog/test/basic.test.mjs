@@ -2421,6 +2421,14 @@ test("`cluster` draws the tree, lies down, and reorders the tiles", () => {
   refuses(() => render_svg(plot(data(pantry, { name: "pantry" }),
     layer(path, cluster(col.amount, { over: col.nutrient })),
     x(col.food), y(col.amount))), /y\(distance, limits = /);
+  // The arrangement gives the shared axis the tree's order, so an `order()` on
+  // it in another panel is refused, as the same two orders are inside one plot.
+  refuses(() => render_svg(below(
+    plot(data(pantry, { name: "pantry" }),
+      layer(path, cluster(col.amount, { over: col.nutrient })), x(col.food)),
+    plot(data(pantry, { name: "pantry" }), zone, x(col.food), y(col.nutrient),
+      color(col.amount), order(col.amount)))),
+    /orders that axis from its `cluster` tree/);
 });
 
 // One parameter apart from the icicle, and it buys the whole plot: the levels

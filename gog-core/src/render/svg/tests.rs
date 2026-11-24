@@ -1024,6 +1024,39 @@ fn two_disagreeing_cluster_orders_on_one_shared_axis_refuse() {
         "{:?}", err.iter().map(|d| &d.message).collect::<Vec<_>>());
 }
 
+/// **A panel's `order()` on an axis a clustered panel orders refuses**, as the
+/// same two orders refuse inside one plot. The arrangement gives the shared
+/// axis the tree's order, so the sort was dropped without a word. Sorting the
+/// tile plot's other axis, the profile axis the tree does not order, stays
+/// legal, and so does a sort in a plot that does not share the tree's column.
+#[test]
+fn an_order_on_an_axis_a_clustered_panel_orders_refuses() {
+    let tree = || PlotSpec::new().data("t").x("leaf")
+        .layer(Layer::new(Mark::Path).cluster(Some("v"), Some("g")));
+    let tiles = |by: &str| PlotSpec::new().data("t").x("leaf").y("g")
+        .layer(Layer::new(Mark::Zone).encode(Channel::Color, "v")).order(by);
+    let below = |a: PlotSpec, b: PlotSpec| crate::ir::Figure::Page(crate::ir::PageSpec {
+        arrange: crate::ir::Arrange::Below,
+        cells: vec![crate::ir::Figure::Plot(Box::new(a)), crate::ir::Figure::Plot(Box::new(b))],
+        theme: Default::default(),
+    });
+    for by in ["v", "leaf"] {
+        let Err(err) = crate::plot::render_figure(&below(tree(), tiles(by)), &cluster_table()) else {
+            panic!("`order({by})` beside the tree's order must refuse");
+        };
+        assert!(err.iter().any(|d| d.message.contains(&format!("`order({by})` sorts the `leaf` axis"))),
+            "{:?}", err.iter().map(|d| &d.message).collect::<Vec<_>>());
+    }
+    // The profile axis is not the tree's: sorting it draws.
+    assert!(crate::plot::render_figure(&below(tree(), tiles("g")), &cluster_table()).is_ok(),
+        "sorting the profile axis stays legal");
+    // A plot that names another column on x shares nothing with the tree.
+    let other = PlotSpec::new().data("t").x("g").y("v")
+        .layer(Layer::new(Mark::Bar)).order("v");
+    assert!(crate::plot::render_figure(&below(tree(), other), &cluster_table()).is_ok(),
+        "a sort on an axis the tree does not order stays legal");
+}
+
 // -----------------------------------------------------------------------
 // Network — the layout's three readers (spec §15, the network entry)
 // -----------------------------------------------------------------------
