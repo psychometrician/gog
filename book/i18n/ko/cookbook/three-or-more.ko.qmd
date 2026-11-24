@@ -1,0 +1,358 @@
+---
+gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 3fd90f66b005b50da554f21add94ac29b669e90e}
+---
+
+# 세 번째 변수와 그 이상
+
+```{r}
+#| include: false
+source("../R/setup.R")
+```
+
+평평한 페이지의 두 위치에 열을 하나씩 놓고 나서도, 데이터(table)에 열(column)이 남을 때가 있습니다. 나머지 열은 어디에 놓아야 할까요? `x`와 `y`는 이미 썼으므로, 그 밖의 변수(variable)는 다음 네 곳 가운데 한 곳에 놓습니다. 첫째는 다듬는 채널(refining channel)인 `color`, `size`, `shape`, `pattern`, `opacity`이며, 이 채널에 열을 놓으면 범례(legend)가 그려집니다. 둘째는 세 번째 위치인 `z`로, 이 위치에 열을 놓으면 그래프(plot)가 정육면체(cube) 안에 그려집니다. 셋째는 변수의 값마다 프레임(frame)을 하나씩 그리는 `play`이고, 넷째는 값마다 패널(panel)을 하나씩 그리는 `facet`입니다. 측정 항목이 넷 이상이고 모두 똑같이 중요할 때는 방법이 하나 더 있습니다. 문장(sentence)을 쓰기 전에, 잰 값 하나가 행(row) 하나에 들어가도록 데이터의 형식을 바꾸어 두는 방법입니다. 그러면 측정 항목의 이름은 범주(category)로 `x`에 놓고, 잰 값은 모두 같은 `y`에 놓을 수 있습니다. 이 장에서는 이 다섯 가지 방법을 모두 씁니다.
+
+## 어떤 열에는 어떤 그래프가 맞을까요? {#which-plot-fits-which-columns}
+
+이 장의 레시피는 모두 질문에서 출발합니다. 질문이 아니라 여러분의 데이터에서 출발하려면, 아래 표에서 데이터의 열에 맞는 줄을 찾은 다음, 그 줄에 적힌 레시피를 읽어 보십시오.
+
+| 여러분의 열 | 해 볼 방법 | 레시피 |
+|---|---|---|
+| 똑같이 중요한 측정 항목 세 개 | `x`, `y`, `z`에 하나씩 놓고 정육면체에 그리기 | [측정 항목 세 개](#what-if-three-measurements-matter-equally) |
+| 똑같이 중요한 측정 항목 네 개 이상 | parallel coordinates. 단위가 서로 다르면 먼저 측정 항목마다 표준화(standardize)하기 | [네 개 이상](#what-if-four-or-more-measurements-matter-equally) |
+| 가장 중요한 측정 항목 두 개와 그 밖의 측정 항목 하나 | 두 개는 `x`와 `y`에, 나머지 하나는 `size`나 `color`에 놓기 | [size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous) |
+| 측정 항목과 범주형 열 | 범주형 열을 `color`나 `shape`에 놓거나, 그 열의 값마다 패널이나 프레임을 하나씩 그리기 | [color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [패널과 프레임](#what-if-the-structure-needs-three-dimensions) |
+| 범주형 열과 측정 항목 하나 | polar 공간(space)에 그린 쌓은 막대(stacked bar), 또는 측정 항목을 `color`에 놓은 tile plot. 범주형 열이 하나 더 있으면 그 열로 패널 나누기 | [폭풍의 계절](#what-if-every-column-is-categorical), [비슷한 범주](#which-categories-are-alike) |
+| 범주형 열뿐 | 먼저 개수를 세기. 행 하나가 관측값(observation) 하나이면 [`count`](../transforms.qmd#count-frequency-aggregation)로, 그렇지 않으면 여러분이 쓰는 언어에서 데이터를 다루는 도구로 센 다음, 바로 위 줄처럼 그리기 | [폭풍의 계절](#what-if-every-column-is-categorical) |
+
+데이터에는 그래프 하나에 다 나타낼 수 없을 만큼 열이 많을 때가 흔합니다. 그럴 때는 질문에 답하는 데 필요한 열만 고르고, 나머지 열은 그래프에서 빼십시오.
+
+## 각 행은 어느 집단에 속할까요? {#which-group-does-each-row-belong-to}
+
+[변수 두 개](two-variables.qmd) 장의 첫 scatter plot에서는 1인당 GDP(gdp)에 따른 기대수명(life)을 그렸습니다. 이 그래프에서는 나라가 모두 똑같은 점으로 그려지므로, 어느 나라가 어느 대륙에 속하는지 알 수 없습니다. `continent` 열은 범주형(categorical) 열입니다. 범주형 열을 `color`에 놓으면, 범주마다 팔레트(palette)에서 색상(hue)이 하나씩 정해집니다.
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별."*
+
+**기본 단위 하나 차이.** 색상 없이 대륙을 똑같이 나누려면 `color` 대신 `shape`을 쓰십시오. 그러면 대륙마다 색상 대신 서로 다른 기호(glyph)가 그려집니다. `group`으로는 대륙을 구별할 수 없습니다. 행을 나누기만 하고, 나눈 무리를 서로 다르게 그리지는 않기 때문입니다. 이 scatter plot에서는 행마다 이미 점이 하나씩 따로 그려지므로 행을 나누어도 달라지는 것이 없고, gog는 `group(continent)`를 쓴 문장을 거부(refusal)합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  group(continent)
+```
+
+거부 메시지에는 `color`와 `shape`이 나옵니다. 두 채널 모두 집단을 눈에 보이게 나눕니다. 자세한 내용은 [채널과 범례](../channels.qmd#group) 장을 보십시오.
+
+## 흑백으로도 읽힐까요? {#will-it-read-in-gray}
+
+앞의 그래프에서는 대륙을 색상으로만 구별했습니다. 화면에서는 색상만으로도 대륙을 구별할 수 있습니다. 하지만 흑백으로 인쇄하거나 조명이 어두우면 색상을 알아보기 어렵고, 색을 잘 구별하지 못하는 사람에게도 마찬가지입니다. 이 세 경우에 모두 그래프를 읽을 수 있어야 한다면, 같은 열을 `color`와 `shape`에 함께 연결(binding)하십시오. 그러면 집단을 두 가지 방식으로 구별할 수 있습니다. `iris_flowers` 데이터에는 붓꽃(iris) 세 종이 들어 있습니다. 아래 그래프에서는 종마다 색과 기호가 모두 다릅니다.
+
+```{r}
+#| echo: false
+peek(iris_flowers)
+```
+
+```{r}
+data(iris_flowers) + point + x(petal_length) + y(sepal_length) +
+  color(species) + shape(species) +
+  palette("okabe")
+```
+
+*"iris flowers에서: point, x는 petal length, y는 sepal length, color는 species별, shape은 species별, okabe 팔레트로."*
+
+흑백으로 인쇄하면 *setosa*와 *versicolor*는 거의 같은 회색이 됩니다. 그래도 *setosa*는 원(circle), *versicolor*는 사각형(square)으로 기호가 다르므로, 어느 점이 어느 종인지 알 수 있습니다. 이처럼 열 하나를 두 채널로 나타내는 것을 **중복 인코딩**(redundant encoding)이라고 합니다.
+`palette()`는 `color` 채널에 쓸 색을 정합니다. 여기서는 Okabe와 Ito가 색을 잘 구별하지 못하는 사람도 알아볼 수 있게 고른 색을 썼습니다. 자세히 다루는 장: [채널과 범례](../channels.qmd), [설정과 매핑](../style.qmd).
+
+## 관측값은 저마다 얼마나 클까요? {#how-big-is-each-observation}
+
+앞의 두 레시피에서는 범주형 열을 채널에 놓았습니다. 이번에는 다시 나라 데이터로 돌아가, 측정 항목을 채널에 놓습니다. 인구(population)는 나라마다 잰 세 번째 측정 항목인데, 두 위치에는 이미 1인당 GDP(gdp)와 기대수명(life)을 놓았습니다. 값의 크기는 `size`로 나타냅니다. 점이 클수록 값이 크다는 뜻이므로, `size`에는 연속형(continuous) 열만 매핑(mapping)할 수 있습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size(population)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, size는 population별."*
+
+가장 큰 두 점은 China와 India입니다. 점의 반지름이 얼마를 뜻하는지는 범례에서 읽을 수 있습니다.
+자세히 다루는 장: [채널과 범례](../channels.qmd).
+
+## 변수 네 개가 모두 중요하다면? {#what-if-four-variables-matter}
+
+앞의 레시피에서는 대륙(continent)을 `color`에, 인구(population)를 `size`에 따로따로 연결했습니다. 그런데 나라가 어느 대륙에 있는지와 인구가 얼마나 되는지를 한꺼번에 보아야 할 때도 있습니다. 채널은 함께 쓸 수 있습니다. 마크(mark)에 쓸 수 있는 채널이라면, 몇 개를 함께 써도 모두 그 마크에 나타납니다. 이 규칙을 [직교성(Orthogonality)](../design-laws.qmd#law-1-orthogonality) 법칙이라고 합니다. 아래 문장 하나에 1인당 GDP(gdp), 기대수명(life), 인구(population), 대륙(continent)을 모두 담았습니다.
+
+```{r}
+data(gapminder_2007) + point +
+  x(gdp, scale = "log") + y(life) +
+  color(continent) + size(population) +
+  title("The health and wealth of nations, 2007")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, size는 population별."*
+
+채널을 함께 써도 달라지는 것은 없습니다. 채널마다 뜻은 그대로이고, 범례도 채널마다 따로 그려집니다. 그래프 하나로 나타낼 수 있는 변수는 대개 네 개까지입니다. 변수가 그보다 많으면 채널을 더 늘리지 말고 [패널](../faceting.qmd)로 나누어 그리십시오. 측정 항목이 모두 똑같이 중요하다면 아래에서 그리는 parallel coordinates를 쓰면 됩니다.
+
+## 세 번째 변수가 연속형 열이라면? {#what-if-the-third-variable-is-continuous}
+
+다시 세 열로 돌아가 보겠습니다. 세 번째 열이 연속형 열이라고 해서 꼭 `size`에 놓아야 하는 것은 아닙니다. 여기서는 인구(population)를 그 대신 `color`에 놓았으므로, 점의 크기는 모두 같고 인구는 색으로 나타납니다. `color`에는 범주형 열과 연속형 열을 모두 매핑할 수 있습니다. 연속형 열을 매핑하면 gog는 범주형 팔레트 대신, 밝은 색에서 어두운 색으로 이어지는 순차형(sequential) 색 램프(ramp)를 씁니다. 기본값인 선형(linear) 색 램프로 그리면, 가장 어두운 색의 점은 China와 India뿐이고 나머지 나라의 점은 거의 모두 같은 옅은 색입니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(population)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 population별."*
+
+이 열처럼 값이 한쪽으로 치우친 열은 색 램프에 로그 척도(log scale)를 쓰면 읽기 쉽습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(population, scale = "log")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 log 척도의 population별."*
+
+두 그래프 모두 범례에는 범주마다 색 견본이 하나씩 있지 않고, 값이 적힌 색 램프가 하나 있습니다. 채널은 `continent`를 놓았을 때와 같고, 바뀐 것은 열의 종류뿐입니다. 로그 척도는 [척도](../scales.qmd) 장에서 자세히 다룹니다.
+
+## 측정 항목 세 개가 모두 똑같이 중요하다면? {#what-if-three-measurements-matter-equally}
+
+흑백 인쇄를 다룬 앞의 레시피에서 쓴 붓꽃 데이터에는 꽃마다 측정 항목이 세 개 있고, 세 항목은 모두 똑같이 중요합니다. 셋째 항목을 `color`나 `size`에 놓으면 그 항목은 그래프를 다듬는 데 그칩니다. 그래프를 보는 사람은 여전히 위치에 놓은 두 항목을 중심으로 그래프를 읽습니다. 세 측정 항목이 똑같이 중요하다면 세 항목을 모두 위치에 놓으십시오. `x`, `y`, `z`에 측정 항목을 하나씩 놓으면 그래프가 정육면체 안에 그려집니다.
+
+```{r}
+data(iris_flowers) + point +
+  x(sepal_length) + y(sepal_width) + z(petal_length) +
+  color(species)
+```
+
+*"iris flowers에서: point, x는 sepal length, y는 sepal width, z는 petal length, color는 species별."*
+
+*setosa*는 꽃잎이 짧아서, 다른 두 종과 떨어져 정육면체의 아래쪽에 모여 있습니다.
+*versicolor*와 *virginica*는 그보다 위에 있으며, 이 각도에서 보면 서로 겹칩니다.
+
+**기본 단위 하나 차이.** 보는 각도(viewing angle)는 데이터가 아니라 공간에 딸려 있습니다. `turn`은 정육면체를 어느 쪽에서 볼지 정하고, `tilt`는 얼마나 높은 곳에서 볼지 정합니다.
+
+```{r}
+data(iris_flowers) + point +
+  x(sepal_length) + y(sepal_width) + z(petal_length) +
+  color(species) +
+  space(turn = -50, tilt = 15)
+```
+
+*"iris flowers에서: point, x는 sepal length, y는 sepal width, z는 petal length, color는 species별, turn은 -50, tilt는 15."*
+
+이 각도에서 보면 *versicolor*와 *virginica*가 덜 겹칩니다.
+셋째 차원은 [정육면체(space)](../space.qmd) 장에서 자세히 다룹니다.
+
+## 측정 항목이 넷 이상이고 모두 똑같이 중요하다면? {#what-if-four-or-more-measurements-matter-equally}
+
+정육면체에는 측정 항목을 세 개까지 놓을 수 있습니다. 붓꽃은 꽃잎 너비도 쟀지만, `iris_flowers` 데이터에는 이 값이 빠져 있습니다. 측정 항목이 이보다 훨씬 많은 데이터도 있습니다. **parallel coordinates**에서는 측정 항목마다 `x`에 자리(slot)가 하나씩 있고, 꽃 한 송이를 그 꽃에서 잰 값을 차례로 잇는 선 하나로 그립니다.
+
+이렇게 그리려면 꽃과 측정 항목의 짝마다 행이 하나씩 있고, 측정 항목의 이름은 한 열에, 잰 값은 다른 열에 들어 있어야 합니다. 이런 데이터는 gog가 만들지 않습니다. [정돈된 데이터와 넓은 형태의 데이터](../data.qmd#the-table-has-to-be-tidy)에서 설명하듯이, gog는 데이터의 형식을 바꾸지 않습니다. 문장을 쓰기 전에, 여러분이 이미 쓰고 있는 프로그래밍 언어에서 데이터를 다루는 도구로 미리 만들어 두십시오. R에서는 `tidyr::pivot_longer()`, Python에서는 `pandas.melt()`, Julia에서는 `DataFrames.stack()`을 쓰고, JavaScript에서는 짧은 반복문을 쓰면 됩니다.
+`iris_measurements` 데이터에는 꽃 150송이가 이런 형식으로 행 600개에 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(iris_measurements)
+```
+
+```{r}
+data(iris_measurements) + x(measurement) + y(cm) + color(species) +
+  line + group(flower) + style(opacity = 0.2) +
+  line * mean + style(size = 3)
+```
+
+*"iris measurements에서: x는 measurement, y는 cm, color는 species별, flower별로 묶은 line, opacity는 0.2, 그리고 또 mean으로 도출한 line, size는 3."*
+
+측정 항목은 데이터에 처음 나오는 순서대로 `x`에 자리를 하나씩 차지합니다. 이 문장에는 `line` 레이어(layer)가 두 개 있습니다. 첫째 레이어에서는 `group(flower)`로 행 600개를 흐린 선 150개로 나누며, 선 하나가 꽃 한 송이에서 잰 네 값을 잇습니다. `group(flower)`는 첫째 `line` 뒤에 썼으므로 이 레이어만 나눕니다. 둘째 레이어는 `line * mean`입니다. `color(species)`는 두 마크보다 앞에 썼으므로 두 레이어를 모두 나누고, 둘째 레이어에서는 `mean`이 자리마다 종별로 꽃의 평균을 계산합니다. 종마다 네 평균을 잇는 굵은 선이 하나씩 그려지고, 흐린 선을 보면 꽃마다 자기 종의 굵은 선에서 얼마나 떨어져 있는지 알 수 있습니다. [나라별 선과 대륙의 평균 또는 중앙값](../marks/line.qmd#each-country-and-its-continents-mean-or-median)에서도 같은 두 레이어를 씁니다.
+
+굵은 선 세 개는 모양이 저마다 다릅니다. *setosa*의 선은 꽃잎을 잰 두 자리에서 모두 낮아서, 다른 두 종보다 훨씬 아래에 있습니다. *virginica*는 꽃잎이 가장 길고 너비도 가장 넓습니다. *versicolor*의 꽃잎은 길이와 너비가 모두 *setosa*와 *virginica* 사이입니다.
+
+**기본 단위 하나 차이.** `polar()`를 더하면 자리가 원 둘레를 따라 놓입니다. 꽃마다 선이 출발한 곳으로 되돌아오므로, 선 하나하나가 별 모양을 이룹니다. 이 그래프는 [선(line)](../marks/line.qmd#a-category-on-the-domain-the-profile) 장에서 그린 radar chart입니다. 그 장에서는 대륙의 평균을 잇는 radar chart를 하나만 그렸지만, 여기서는 꽃마다 하나씩 그립니다.
+
+```{r}
+data(iris_measurements) + x(measurement) + y(cm) + color(species) +
+  line + group(flower) + style(opacity = 0.2) +
+  line * mean + style(size = 3) + polar()
+```
+
+*"iris measurements에서: x는 measurement, y는 cm, color는 species별, flower별로 묶은 line, opacity는 0.2, 그리고 또 mean으로 도출한 line, size는 3, polar 공간에서."*
+
+반지름 축(radial axis)은 한가운데의 작은 고리(ring)에서 0으로 시작합니다. 그래서 이 고리에서 멀수록 센티미터로 잰 값이 큽니다. 꽃받침 길이는 값이 가장 크므로, 별은 모두 `sepal length` 쪽으로 가장 길게 뻗어 있습니다. 종마다 하나씩 그린 굵은 별 세 개도 모양이 저마다 다릅니다. *setosa*의 별은 꽃잎을 잰 두 자리 쪽으로 아주 짧습니다. *virginica*의 별은 `sepal width`를 뺀 모든 자리 쪽으로 가장 멀리 뻗어 있습니다.
+
+네 측정 항목은 모두 센티미터로 쟀으므로, 모든 자리가 같은 `y`축을 써도 됩니다. 달러로 잰 값과 햇수로 잰 값처럼 단위가 서로 다르면, 숫자가 가장 큰 측정 항목에 맞춰 이 축의 범위가 정해집니다. 그러면 나머지 항목의 값은 좁은 범위에 몰려 그려지므로, 값 사이의 차이가 잘 보이지 않습니다. 이럴 때는 그래프를 그리기 전에 측정 항목마다 값에서 평균을 빼고 표준편차로 나누어 표준화하십시오. 그러면 어느 측정 항목이든 평균은 0, 표준편차는 1이 됩니다. 데이터의 형식을 바꿀 때와 마찬가지로, 이 일도 문장을 쓰기 전에 여러분이 쓰는 언어에서 데이터를 다루는 도구로 합니다. 붓꽃의 측정 항목은 표준화할 필요가 없지만, 표준화하면 선마다 각 자리의 평균보다 큰지 작은지를 읽을 수 있습니다. 표준화한 값은 `standardized` 열에 들어 있습니다.
+
+```{r}
+data(iris_measurements) + x(measurement) + y(standardized) + color(species) +
+  line + group(flower) + style(opacity = 0.2) +
+  line * mean + style(size = 3)
+```
+
+*"iris measurements에서: x는 measurement, y는 standardized, color는 species별, flower별로 묶은 line, opacity는 0.2, 그리고 또 mean으로 도출한 line, size는 3."*
+
+이제 축의 단위는 센티미터가 아니라 표준편차입니다. 각 자리의 0은 꽃 150송이 전체에서 구한 그 측정 항목의 평균입니다. 어느 자리에서 선이 0보다 위에 있으면, 그 꽃은 그 측정 항목이 평균보다 큽니다. `sepal width` 자리에서 0보다 위에 있는 굵은 선은 *setosa*의 선뿐이며, 이 선은 꽃잎을 잰 두 자리에서는 가장 아래에 있습니다.
+
+## 행이 경로를 이룬다면? {#what-if-the-rows-form-a-route}
+
+앞에서 정육면체에 그린 붓꽃 그래프에서는 꽃마다 점이 하나씩 따로 그려졌고, 행의 순서에는 아무 뜻이 없었습니다. 그런데 행의 순서가 중요할 때도 있습니다. [행의 순서대로 잇는 선(path)](../marks/path.qmd) 장의 두 글라이더를 다시 보겠습니다. 행 하나에는 글라이더 하나가 어느 한 순간에 있던 위치가 적혀 있고, 같은 글라이더의 다음 행은 2초 뒤의 위치입니다. 그러므로 행은 기록한 순서대로 이어야 합니다. 행을 데이터에 적힌 순서대로 이으려면 `path`를 씁니다.
+
+```{r}
+#| echo: false
+peek(thermals)
+```
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude) +
+  color(glider) +
+  title("Two gliders, one thermal")
+```
+
+*"thermals에서: path, x는 east, y는 north, z는 altitude, color는 glider별."*
+
+글라이더가 고도를 높여 가므로 경로(route)도 위로 올라갑니다. 두 글라이더는 모두 900미터에서 출발했고, 똑같이 338초 동안 기록되었습니다. Bravo의 첫 점은 Alpha의 첫 점보다 높이 그려져 있지만, 더 높은 곳에서 출발해서가 아니라 정육면체에서 더 뒤쪽에 있기 때문입니다. 이 각도에서는 뒤쪽에 있을수록 페이지에서 더 높이 그려집니다. 마지막에는 Bravo가 약 2,500미터, Alpha가 약 2,100미터까지 올라가므로, Bravo가 더 빨리 올라갑니다.
+
+문장 어디에도 나선(spiral)을 그리라는 말은 없고, `path`로 행을 차례로 이으라고만 적었습니다. 글라이더는 원을 그리며 올라가므로, 행을 차례로 이으면 나선이 됩니다. 두 경로가 엇갈리는 곳도 보십시오. 엇갈리는 곳마다 눈에 더 가까운 경로가 뒤에 있는 경로를 가립니다. 어느 경로가 더 가까운지는 두 글라이더가 올라가는 동안 바뀝니다. gog는 두 경로를 이루는 짧은 선분(segment)을 한데 모아 깊이 순서대로 그리므로, 어느 경로도 다른 경로보다 통째로 앞에 그려지지는 않습니다. 이 방법은 [행의 순서대로 잇는 선(path)](../marks/path.qmd#a-path-in-the-cube) 장에서 설명합니다.
+
+보는 각도를 바꾸어 위에서 내려다보면, 같은 두 경로에서 원이 저마다 얼마나 큰지 알 수 있습니다. 채널에 연결한 열은 하나도 바꾸지 않았습니다.
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude) +
+  color(glider) +
+  space(turn = 20, tilt = 80) +
+  title("The same two routes, seen from overhead")
+```
+
+*"thermals에서: path, x는 east, y는 north, z는 altitude, color는 glider별, turn은 20, tilt는 80."*
+
+거의 바로 위에서 내려다보면 올라가는 모습은 더 이상 보이지 않습니다. 대신 원 두 개가 보이는데, 한 원이 다른 원 안에 들어 있습니다. Bravo가 그린 원은 지름이 Alpha가 그린 원의 절반입니다. 두 각도에서 본 그래프를 함께 보면, Bravo가 더 빨리 올라가면서 더 작은 원을 그리며 돈다는 것을 알 수 있습니다.
+
+두 그래프를 보면 질문이 하나 더 생깁니다. `line`, `step`, `area`, `ribbon`도 행을 잇는데, 다섯 마크 가운데 왜 `path`에만 `z`를 쓸 수 있을까요? 평면 그래프에서 `path`와 `line`이 어떻게 다른지 떠올리면 답을 알 수 있습니다. 두 마크는 행을 잇는 순서가 다릅니다. path는 데이터에 적힌 순서대로 행을 잇습니다. 이 순서는 어느 축과도 상관이 없으므로, 셋째 축이 생겨도 달라지지 않습니다. 반면 `line`, `step`, `area`, `ribbon`은 모두 `x`의 값에 따라 행을 정렬합니다. 정육면체에서 `x`는 동등한 세 위치 가운데 하나일 뿐입니다. 어떤 각도에서는 이 축이 페이지 안쪽을 곧장 향하는데, 그러면 행이 어떤 순서로 정렬되었는지 볼 수 없습니다. 그래서 올라가는 경로는 `path`로 그립니다. `line`에 `z`를 쓰면 gog는 보이지 않는 축으로 행을 정렬하지 않고, 이 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(thermals) + line + x(east) + y(north) + z(altitude) + color(glider)
+```
+
+## 3차원이 필요한 모양이라면? {#what-if-the-structure-needs-three-dimensions}
+
+위치가 세 개 필요한 데이터는 경로만이 아닙니다. 실제 공간에 있는 물체의 모양도 그렇습니다. `quakes_fiji`에는 [지도(map)](../map.qmd) 장에서 본 지진 1,000개가 들어 있으며, 지진마다 경도, 위도, 깊이가 적혀 있습니다. 세 열 `east`, `north`, `elevation`을 함께 그려야만 보이는 것이 있습니다. 그중 어느 두 열만 골라 그려서는 보이지 않습니다.
+
+```{r}
+#| echo: false
+peek(quakes_fiji)
+```
+
+```{r}
+data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
+  color(magnitude) + palette("viridis") + space(turn = 120, tilt = 20) +
+  title("A thousand earthquakes, and the sheet they lie on")
+```
+
+*"quakes Fiji에서: point, x는 east, y는 north, z는 elevation, color는 magnitude별, viridis 팔레트로, turn은 120, tilt는 20."*
+
+여기서는 넷째 열인 지진의 규모(magnitude)를 색으로 나타냅니다. 세로축은 해수면을 기준으로 잰 높이인 `elevation`이므로, 680km 깊이에서 일어난 지진은 값이 −680입니다. 데이터에서 가장 깊은 지진입니다.
+
+지진은 정육면체 안에 아무렇게나 흩어져 있지 않고, 땅속으로 비스듬히 가라앉는 해저의 판을 따라 놓여 있습니다. 이 각도에서는 동쪽이 왼쪽입니다. 판은 동쪽 가장자리의 지표 가까이에서 시작해, 서쪽으로 갈수록 깊어집니다. 그 가장자리에서 3분의 1쯤 들어간 곳에서는 깊이가 600km를 넘습니다. 그보다 서쪽에 있는 얕은 지진은 이 판에 놓여 있지 않고, 따로 무리를 이룹니다. 이 판은 3차원 공간에 놓여 있으므로, 그리려면 위치가 세 개 필요합니다. 그 가운데 어느 두 위치만 골라 쓰면, 판은 페이지에 납작하게 눌려 보입니다.
+
+데이터에는 `slab` 열도 있습니다. 이 열에는 지진마다 깊이를 90km 간격으로 나눈 깊이 구간이 적혀 있습니다.
+`play(slab)`을 쓰면 이 깊이 구간을 하나씩 차례로 볼 수 있습니다.
+
+```{r}
+data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
+  space(turn = 120, tilt = 20) + play(slab)
+```
+
+*"quakes Fiji에서: point, x는 east, y는 north, z는 elevation, turn은 120, tilt는 20, slab별로 재생."*
+
+이 책의 웹판에서는 프레임이 차례로 재생됩니다. 프레임이 넘어갈수록 점은 아래로 내려가고, 점이 모인 곳의 동쪽 끝은 서쪽으로 옮겨 갑니다. 이 움직임에서 판의 기울기를 깊이 구간 하나씩 읽을 수 있습니다. 여기서 프레임 하나는 어느 한 순간이 아니라 깊이 구간 하나입니다. `play`는 연도가 든 열이든 킬로미터가 든 열이든, 순서를 정해 둔 열이면 그 값을 하나씩 차례로 보여 줍니다.
+
+PDF판에서는 첫 프레임만 그려지는데, 이 프레임은 0km부터 90km까지의 깊이 구간입니다. 아래에서는 움직임 대신 패널을 씁니다. 같은 깊이 구간을 시간에 따라 하나씩 보여 주지 않고, 페이지에 나란히 늘어놓습니다.
+
+```{r}
+data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
+  space(turn = 120, tilt = 20) | facet(slab, wrap = 4)
+```
+
+*"quakes Fiji에서: point, x는 east, y는 north, z는 elevation, turn은 120, tilt는 20, slab별로 나눈 패널을 옆으로 나란히, 4개마다 줄을 바꿈."*
+
+패널 여덟 개는 모두 같은 척도(scale)를 씁니다. 두 깊이를 비교할 때 방금 재생된 프레임을 기억해 둘 필요 없이, 이 패널에서 저 패널로 눈을 옮기면 됩니다. 패널과 프레임 가운데 어느 쪽을 쓸지는 그래프를 보는 사람에 따라 다릅니다. 패널로 그리면 어느 두 깊이 구간이든 비교할 수 있고, 프레임으로 그리면 움직임을 볼 수 있습니다. 두 방법은 [재생(play)](../play.qmd) 장에서 더 자세히 비교합니다.
+
+## 모든 열이 범주형 열이라면? {#what-if-every-column-is-categorical}
+
+앞의 레시피에는 모두 측정 항목이 하나 이상 있었습니다. 그런데 측정 항목 없이 범주형 열만 있는 데이터도 있습니다. [재생(play)](../play.qmd#frames-on-the-globe) 장에서 지구본에 그린 폭풍도 범주형 열만으로 나타낼 수 있습니다. 폭풍마다 시작한 달과 반구가 하나씩 있고, 세기에 따라 매긴 Saffir-Simpson 등급도 하나씩 있습니다. 등급은 가장 약한 1등급부터 5등급까지입니다. 폭풍의 수를 세기 전에는 연속형 축에 놓을 열이 없습니다. 지구본에 그린 데이터인 `cyclones`에는 폭풍마다 12시간에 한 행씩 들어 있으므로, 이 데이터에 `count`를 쓰면 폭풍의 수가 아니라 행의 개수를 셉니다. 폭풍마다 행을 하나로 줄이고 폭풍의 수를 세는 일은, [parallel coordinates](#what-if-four-or-more-measurements-matter-equally)를 그리려고 데이터의 형식을 바꿀 때처럼 여러분이 쓰는 언어에서 데이터를 다루는 도구로 합니다.
+`storm_seasons`는 1980년부터 2025년까지 허리케인급으로 발달한 폭풍 2,174개를 이렇게 세어 둔 데이터입니다. 폭풍은 하나하나 한 번씩만 세는데, 진로(track)가 시작된 달과 반구, 그리고 가장 강했던 바람으로 매긴 등급에 넣어 셉니다. `cyclones`에서는 등급을 세 무리로 묶었지만, `storm_seasons`에는 다섯 등급이 모두 따로 있습니다. `category` 열에는 1부터 5까지의 숫자가 수가 아니라 레이블로 들어 있습니다. 이 책의 데이터를 읽는 `gog_table()`는 이 값을 숫자로 바꾸지 않고 글자 그대로 둡니다([숫자처럼 보이는 레이블](../book-data.qmd#labels-that-look-like-numbers)).
+
+```{r}
+#| echo: false
+peek(storm_seasons)
+```
+
+범주형 열이 세 개이면 놓을 곳도 세 군데가 필요합니다. 처음에는 값의 종류가 가장 많은 열을 축에, 가장 적은 열을 패널에 놓아 보면 좋습니다.
+`month`의 값은 12개, `category`의 값은 5개, `hemisphere`의 값은 2개입니다. 12개월은 매년 되풀이되므로, `polar()`를 쓰면 달이 원 둘레에 놓이고 12월이 1월 바로 옆에 옵니다. `stack`은 달마다 다섯 등급의 폭풍 수를 부채꼴(wedge) 하나에 쌓으며, 1등급을 중심 쪽에 놓습니다. 이런 그래프를 쌓아 그린 **rose**라고 합니다([극좌표(polar)](../polar.qmd) 장).
+
+```{r}
+data(storm_seasons) + bar * stack + x(month) + y(storms) + color(category) +
+  palette(c("gold", "yellowgreen", "lightseagreen", "royalblue", "indigo")) +
+  polar() | facet(hemisphere)
+```
+
+*"storm seasons에서: stack으로 도출한 bar, x는 month, y는 storms, color는 category별, palette는 gold, yellowgreen, lightseagreen, royalblue, indigo, polar 공간에서, hemisphere별로 나눈 패널을 옆으로 나란히."*
+
+두 반구는 폭풍이 많이 생기는 철이 한 해의 서로 반대쪽 반년에 있습니다. 북반구에서는 폭풍이 대부분 6월부터 11월 사이에 생기며, 9월에 378개로 가장 많습니다. 남반구에서는 대부분 12월부터 4월 사이에 생기고, 2월에 142개로 가장 많습니다. 7월과 8월에 생긴 폭풍은 하나도 없습니다. [재생(play)](../play.qmd) 장에서는 북반구의 9월 폭풍이 477개였습니다. 그 장에서는 폭풍 하나를 그 폭풍이 이어진 모든 달에 한 번씩 세었기 때문입니다. 폭풍은 북반구에 1,560개, 남반구에 614개로, 북반구가 두 배 넘게 많습니다. 색은 1등급의 밝은 색부터 5등급의 어두운 색까지 이어지므로, 부채꼴마다 바깥쪽 끝의 어두운 부분이 가장 강한 폭풍입니다. 한 해 전체로 보면, 두 반구 모두 4등급 폭풍이 2등급 폭풍보다도, 3등급 폭풍보다도 많습니다.
+
+폭풍의 등급을 축에 놓고, 개수를 칸(cell)의 색으로 나타낼 수도 있습니다. 범주형 `y`축에서는 gog가 첫 값을 맨 위에 놓습니다. `order(category, desc = TRUE)`를 쓰면 축의 순서가 거꾸로 되어, [population pyramid](groups.qmd#where-does-a-population-pyramid-come-from)에서처럼 1등급이 맨 아래에 놓입니다.
+
+```{r}
+data(storm_seasons) + zone + x(month) + y(category) + color(storms) +
+  order(category, desc = TRUE) | facet(hemisphere)
+```
+
+*"storm seasons에서: zone, x는 month, y는 category, color는 storms별, category로 정렬, 큰 값부터, hemisphere별로 나눈 패널을 옆으로 나란히."*
+
+칸 하나가 개수 하나를 나타내며, 비어 있는 칸은 폭풍이 하나도 없었던 달과 등급입니다. 가장 어두운 칸 세 개는 모두 북반구에 있습니다. 8월과 9월의 1등급 칸(116개, 111개)과 9월의 4등급 칸(103개)입니다. 색의 진하기는 길이보다 비교하기 어렵습니다. 그래서 폭풍 철의 모양은 rose에서 더 분명하게 보이고, tile plot에서는 달과 등급의 짝마다 개수가 제자리에 따로 놓입니다.
+
+범주형 열로만 된 데이터를 그리는 그래프가 두 가지 더 있습니다.
+[mosaic](../partition.qmd#the-mosaic)에서는 범주의 조합이 저마다 개수에 비례하는 넓이를 차지합니다. [alluvial diagram](../flow.qmd)에서는 열이 저마다 단계(stage) 하나가 되고, 개수는 band를 따라 한 단계에서 다음 단계로 이어집니다.
+
+## 어떤 범주끼리 비슷할까요? {#which-categories-are-alike}
+
+앞에서 폭풍을 칸으로 그린 그래프에서는 두 축의 달과 등급에 모두 순서가 있었습니다. `nutrients` 데이터에는 이런 순서가 없습니다. 이 데이터에는 음식 여덟 가지마다 영양소 다섯 가지의 양이 적혀 있습니다. 여기서 알아보려는 것은 어떤 음식끼리 서로 비슷한지, 어떤 영양소가 같은 음식에 함께 들어 있는지입니다. 폭풍에서처럼 양(amount)은 tile plot의 `color`에 놓습니다. 축마다 자리의 순서는 데이터에 값이 처음 나오는 순서이며, 이 순서에는 아무 뜻이 없습니다. 그래서 여기서는 두 축의 순서도 양(amount)으로 정합니다. 축마다 [cluster](../cluster.qmd)로 나무 구조(tree)를 만든 다음, 세 그래프를 배치합니다. 위에는 나무 구조를, 그 아래에는 tile plot을, tile plot의 오른쪽에는 둘째 나무 구조를 놓습니다. `theme(height = 150)`과 `theme(width = 150)`으로 두 나무 구조를 tile plot보다 작게 그립니다.
+`theme(legend = "bottom")`으로 tile plot의 범례를 칸 아래에 놓으면, 오른쪽 나무 구조가 칸 바로 옆에 붙습니다. tile plot이 나무 구조와 축을 함께 쓰는 곳에서는, 그 축의 값이 나무 구조의 잎(leaf)이 놓인 순서대로 늘어섭니다. 잎은 갈래(branch)의 끝을 말합니다. 이렇게 하면 색이 비슷한 칸끼리 이웃하게 됩니다.
+
+```{r}
+#| echo: false
+peek(nutrients)
+```
+
+```{r}
+(data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+   theme(height = 150)) /
+  ((data(nutrients) + zone + x(food) + y(nutrient) + color(amount) +
+      theme(legend = "bottom")) |
+     (data(nutrients) + path * cluster(amount, over = food) + y(nutrient) +
+        theme(width = 150)))
+```
+
+*"nutrients에서: nutrient별 amount의 cluster로 도출한 path, x는 food; 그 아래에 zone, x는 food, y는 nutrient, color는 amount별, 그 옆에 food별 amount의 cluster로 도출한 path, y는 nutrient."*
+
+chicken과 salmon은 나란히 놓여 있으며, 두 음식의 protein 칸은 protein 가로줄에서 가장 어두운 두 칸입니다. oats, rice, beans, lentils는 서로 이웃해 있고, 네 음식 모두 carbs 칸이 그 음식의 다른 칸보다 어둡습니다. almonds는 위쪽 나무 구조에서 가장 마지막에 묶이며, almonds의 fat 칸은 그래프 전체에서 가장 어둡습니다. 오른쪽 나무 구조에서는 iron과 fiber가 가장 먼저 묶입니다. 음식 여덟 가지에 든 양이 서로 가장 비슷하기 때문입니다.
+자세히 다루는 장: [군집(cluster)](../cluster.qmd), [칠한 직사각형(zone)](../marks/zone.qmd).
+
+## 이 장에서 거부하는 문장 {#what-this-section-refuses}
+
+앞의 레시피에서는 인구(population)를 `size`에 놓았는데, `shape`도 인구를 나타낼 수 있는 채널처럼 보일 수 있습니다. 하지만 기호 일곱 가지에는 작은 것부터 큰 것으로 이어지는 순서가 없으므로, gog는 `shape`에 연속형 열을 매핑한 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) + shape(population)
+```
+
+거부 메시지에는 `color`, `size`, `opacity`가 나옵니다. 모두 연속형 열을 나타낼 수 있는 채널입니다.

@@ -1,0 +1,170 @@
+---
+gog-translation: {lang: ko, source: cookbook/two-variables.qmd, commit: 3fd90f66b005b50da554f21add94ac29b669e90e}
+---
+
+# 변수 두 개
+
+```{r}
+#| include: false
+source("../R/setup.R")
+```
+
+두 열(column)을 함께 보면 무엇을 알 수 있을까요? 열은 연속형(continuous) 열과 범주형(categorical) 열, 두 종류로 나뉩니다. 두 열이 각각 어느 종류인지에 따라 물을 수 있는 질문이 달라집니다. 연속형 열에는 측정값이 들어 있습니다. 두 열에 모두 측정값이 들어 있으면 둘의 '관계'를 묻습니다. 한쪽이 높으면 다른 쪽도 높을까요? 두 측정값 가운데 하나가 시간이면 '양'을 물을 수도 있습니다. 해마다 값이 얼마나 컸을까요? 범주(category) 하나와 측정값 하나가 있으면 집단끼리 '비교'하는 질문을 합니다. 어떤 집단에서는 다른 집단보다 측정값이 더 클까요?
+
+## 두 측정값은 서로 관련이 있을까요? {#are-two-measurements-related}
+
+`gapminder_2007` 데이터(table)에는 나라마다 달러 단위의 1인당 GDP(gdp)와 기대수명(life)이 들어 있습니다. 부유한 나라일수록 기대수명도 길까요? 문장에는 이 두 측정값을 x와 y에 하나씩 적기만 하면 됩니다.
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life)
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life."* 점은 오른쪽으로 갈수록 높은 곳에 찍혀 있습니다. 대체로 부유한 나라일수록 기대수명이 길다는 뜻입니다.
+
+**기본 단위 하나 차이.** `gdp`의 값은 약 300달러부터 약 49,000달러까지입니다. 이처럼 열의 값이 수백에서 수만까지 걸쳐 있으면, 그 열을 놓은 축(axis)을 로그 척도(log scale)로 그리십시오. 척도는 `x()`의 괄호 안에 열 이름과 함께 인수(argument)로 적습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life."*
+
+이제 가난한 나라가 왼쪽 끝에 몰려 있지 않고, 점은 거의 직선을 이루며 오른쪽 위로 올라갑니다. 자세히 다루는 장: [점(point)](../marks/point.qmd), [척도](../scales.qmd).
+
+## 점들에는 어떤 추세가 있을까요? {#what-is-the-trend-through-the-points}
+
+이 장의 첫 scatter plot에는 142개 나라가 저마다 점 하나로 찍혀 있습니다. 점을 보면 1인당 GDP가 높을수록 기대수명도 길다는 것을 알 수 있습니다. 하지만 1인당 GDP가 5,000달러에 못 미치는 나라들은 기대수명이 40세에서 74세까지 퍼져 있어서, 추세를 알아보기 어렵습니다. 추세를 보면서도 나라를 하나도 빼지 않고 그래프(plot)에 남겨 두려면, 점에 선(line)을 레이어(layer)로 겹쳐 그리면 됩니다. 두 마크(mark)를 한 패널(panel)에 함께 그릴 때는 `+`를 쓰고, 모든 점으로 곡선 하나를 구할 때는 `* smooth`를 씁니다.
+
+```{r}
+data(gapminder_2007) + x(gdp) + y(life) +
+  point + color(continent) +
+  line * smooth
+```
+
+*"gapminder 2007에서: x는 gdp, y는 life, color가 continent별인 point, 그리고 또 smooth로 도출한 line."*
+
+곡선은 왼쪽에서는 가파르게, 오른쪽에서는 훨씬 완만하게 올라갑니다. 1인당 GDP가 10,000달러에 이르기도 전에, 곡선은 전체 오름폭의 절반 넘게 올라갑니다. 맨 오른쪽에서는 곡선이 가장 부유한 다섯 나라의 점보다 위로 지나갑니다. 점이 적은 데이터 가장자리에서는 매끄러운 곡선을 가장 믿기 어렵습니다.
+
+위치는 어느 마크보다도 앞에 적었으므로, 두 레이어가 같은 위치를 씁니다. `color`는 `point` 뒤에 적었으므로 점만 대륙별 집단으로 나뉩니다. 곡선은 대륙마다 따로 구하지 않고, 142개 나라를 모두 써서 구했습니다. `smooth` 변환(transform)은 [변환](../transforms.qmd) 장에서, `color`가 점에만 적용되는 이유는 [인코딩 범위](../encoding-scope.qmd) 장에서 자세히 다룹니다.
+
+곡선으로는 추세의 모양을 볼 수 있지만, 추세를 숫자 하나로 나타낼 수는 없습니다. 이 장의 첫 레시피에서 보았듯이, GDP를 로그 척도로 그리면 점이 직선 가까이에 놓입니다. 그러니 이 점들은 직선 하나로 요약해도 좋습니다. `* straight`를 쓰면 최소제곱법(least squares)으로 구한 직선이 그려지고, `ribbon * straight_band`를 더하면 그 직선을 얼마나 정확하게 추정했는지 나타내는 band가 그려집니다. `style()`은 열을 매핑(mapping)하지 않고 값을 직접 정합니다. 여기서는 band의 불투명도(opacity)를 0.3으로 정해 반투명하게 그렸습니다.
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) +
+  ribbon * straight_band + style(opacity = 0.3) +
+  line * straight
+```
+
+*"gapminder 2007에서: x는 log 척도의 gdp, y는 life, color가 continent별인 point, 그리고 또 straight_band로 도출한 ribbon, 그리고 또 straight로 도출한 line."*
+
+`x`를 로그 척도로 그렸으므로, `straight` 변환은 `gdp`의 로그값으로 직선을 구합니다. 그래서 이 축에서는 선이 곧게 그려집니다. 이 직선의 기울기를 보면 추세를 숫자 하나로 알 수 있습니다. 1인당 GDP가 10배 늘 때마다, 예를 들어 1,000달러에서 10,000달러가 될 때마다 기대수명은 약 16.6년씩 길어집니다. 나라가 142개면 직선을 정확하게 추정하기에 충분하므로, band의 폭은 몇 년밖에 되지 않습니다. 그래도 나라의 점은 대부분 band 밖에 있습니다. band는 나라들이 얼마나 퍼져 있는지가 아니라, 직선을 얼마나 정확하게 추정했는지를 나타내기 때문입니다. `straight`와 `straight_band`는 [변환](../transforms.qmd#straight-the-least-squares-line) 장에서, 로그값으로 직선을 구하는 이유는 [척도](../scales.qmd#the-order-of-a-scale-and-a-transform) 장에서 자세히 다룹니다.
+
+## 시점마다 양은 얼마였을까요? {#how-much-was-there-at-each-time}
+
+이 장 첫머리의 두 번째 질문은 '양'이었습니다. 시간 하나와 양 하나를 함께 보는 질문입니다. `actuals` 데이터에는 해마다 매출(sales)이 하나씩 들어 있습니다. 매출이 늘었는지가 아니라, 해마다 매출이 얼마였는지를 알고 싶을 때가 있습니다. `line`은 값이 어디에 있었는지를, `area`는 얼마나 있었는지를 보여 줍니다. 영역(area)은 칠한 부분으로 양을 나타내므로, 0부터 칠합니다.
+
+```{r}
+#| echo: false
+peek(actuals)
+```
+
+```{r}
+data(actuals) + area + x(year) + y(sales)
+```
+
+*"actuals에서: area, x는 year, y는 sales."*
+
+매출은 어느 해에나 120과 168 사이입니다. 영역을 0부터 칠하므로, 2021년에 135에서 128로 줄어든 것은 작아 보입니다.
+
+**기본 단위 하나 차이.** 0이 '하나도 없음'을 뜻할 때, 이 0을 진짜 0(true zero)이라고 합니다. 측정값 가운데에는 진짜 0이 없는 것도 있습니다. 섭씨온도가 그렇습니다. 0 °C는 물이 어는 온도일 뿐입니다. 이런 측정값은 `area` 대신 [`line`](../marks/line.qmd)으로 그리십시오. 자세히 다루는 장: [선(line)](../marks/line.qmd), [영역(area)](../marks/area.qmd).
+
+## 집단마다 대푯값은 얼마일까요? {#what-is-the-typical-value-per-group}
+
+이 장 첫머리의 마지막 질문은 '비교'였습니다. 범주 하나와 측정값 하나를 함께 보는 질문입니다. 대륙마다 나라가 여러 개 있고, 나라마다 기대수명이 하나씩 있습니다. 대륙끼리 비교하려면 대륙마다 숫자가 하나씩 있어야 하므로, 범주마다 측정값을 요약합니다. 이렇게 요약하는 변환을 요약 변환(aggregation family)이라고 하며, `sum`, `mean`, `median`, `max`, `min`, `quantile`이 있습니다. 요약 변환은 모두 범주에 따라 행(row)을 묶고, 집단마다 측정값을 값 하나로 줄입니다. 이 가운데 `quantile`만은 괄호 안에 확률을 적어야 합니다. `quantile(0.9)`는 집단마다 90번째 백분위수(90th percentile)를 구합니다. 아래는 `mean`으로 대륙마다 평균 기대수명을 그린 그래프입니다.
+
+```{r}
+data(gapminder_2007) + bar * mean + x(continent) + y(life)
+```
+
+*"gapminder 2007에서: mean으로 도출한 bar, x는 continent, y는 life."*
+
+평균 기대수명은 Oceania가 81세, Europe이 78세, Africa가 55세입니다.
+
+**기본 단위 하나 차이.** 아주 크거나 아주 작은 값이 몇 개만 있어도 평균은 눈에 띄게 달라집니다. 중앙값은 그보다 훨씬 덜 달라지므로, 집단에 이런 값이 몇 개 있으면 `mean` 대신 `median`을 쓰십시오.
+
+```{r}
+data(gapminder_2007) + bar * median + x(continent) + y(life)
+```
+
+*"gapminder 2007에서: median으로 도출한 bar, x는 continent, y는 life."*
+
+평균으로 그린 막대와 비교하면, Africa의 막대는 약 2년 짧고 Asia의 막대는 약 2년 깁니다. Europe, Americas, Oceania의 막대는 1년도 채 차이 나지 않습니다. 두 막대의 길이가 다른 대륙에서는 아주 크거나 아주 작은 값 몇 개 때문에 평균이 달라졌습니다. Africa에서는 7개 나라의 기대수명이 71세에서 76세 사이로, 나머지 45개 나라보다 훨씬 깁니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [변환](../transforms.qmd).
+
+## 집단마다 값을 모두 그리면 어떻게 보일까요? {#what-does-every-value-per-group-look-like}
+
+`bar * mean`으로 그리면 대륙마다 숫자가 하나만 남습니다. 이 숫자만 보아서는 한 대륙 안에서 나라마다 기대수명이 얼마나 다른지 알 수 없습니다. 평균이 아니라 나라를 하나하나 모두 보고 싶을 때가 있습니다. 한 축에 범주를 놓고 이렇게 행을 모두 그리는 그래프를 **strip plot**이라고 합니다. strip plot의 문장은 `bar * mean` 문장과 두 군데가 다릅니다. `* mean`을 지우고, `bar` 대신 `point`를 씁니다. 그러면 행마다 점이 하나씩 찍힙니다. 점은 저마다 자기 범주의 자리(slot) 안에서, 그 행의 값에 해당하는 높이에 놓입니다.
+
+```{r}
+data(gapminder_2007) + point + x(continent) + y(life)
+```
+
+*"gapminder 2007에서: point, x는 continent, y는 life."*
+
+대륙의 자리마다 점이 세로로 한 줄을 이루고, 값이 거의 같은 점끼리는 서로 가립니다. `* jitter`는 점을 옆으로 퍼뜨립니다. 점을 범주 축 방향으로만 옮기므로, 점의 높이는 조금도 달라지지 않습니다. gog는 점끼리 겹치지 않게 하려는 경우에도, 측정하지 않은 값에는 점을 찍지 않습니다. 그래서 `x`와 `y`에 모두 연속형 열이 있으면, `jitter`를 쓴 문장은 gog가 거부(refusal)합니다. 이 거부는 [점(point)](../marks/point.qmd#what-it-refuses) 장에서 볼 수 있습니다. 여기서는 `style()`로 `opacity`를 기본값보다 낮은 0.6으로 정해, 점이 겹친 곳이 보이게 했습니다.
+
+```{r}
+data(gapminder_2007) + point * jitter + x(continent) + y(life) + style(opacity = 0.6)
+```
+
+*"gapminder 2007에서: jitter로 도출한 point, x는 continent, y는 life."*
+
+**기본 단위 하나 차이.** x와 y의 열을 서로 맞바꾸면 대륙마다 점이 가로로 한 줄을 이룹니다. 범주 이름이 길 때는 이렇게 그리면 읽기 쉽습니다. 자세히 다루는 장: [점(point)](../marks/point.qmd), [변환](../transforms.qmd), [설정과 매핑](../style.qmd).
+
+## 데이터에 개수가 이미 들어 있다면? {#what-if-the-table-already-holds-the-count}
+
+앞의 `mean` 레시피와 `median` 레시피에서는 데이터에 없는 값을 계산해 그렸습니다. `medals` 데이터에는 나라마다 행이 하나씩 있습니다. 이번에는 나라마다 동메달을 몇 개 땄는지 알아보겠습니다. 이 개수는 이미 `bronze` 열에 들어 있으므로, 변환이 필요 없습니다. `bar`는 데이터에 적힌 수를 그대로 그립니다.
+
+```{r}
+#| echo: false
+peek(medals)
+```
+
+```{r}
+data(medals) + bar + x(country) + y(bronze)
+```
+
+*"medals에서: bar, x는 country, y는 bronze."*
+
+**기본 단위 하나 차이.** `order()`는 괄호 안에 적은 열의 값에 따라 범주를 정렬하고, `desc = TRUE`를 적으면 큰 값부터 놓습니다. 데이터에는 나라가 금메달을 많이 딴 순서대로 적혀 있으며, 첫 그래프에도 나라가 이 순서대로 놓여 있습니다. 동메달 수도 거의 같은 순서이므로, 동메달 수로 정렬하면 서로 순서가 바뀌는 나라는 Germany와 Russia뿐입니다.
+
+```{r}
+data(medals) + bar + x(country) + y(bronze) + order(bronze, desc = TRUE)
+```
+
+*"medals에서: bar, x는 country, y는 bronze, bronze로 정렬, 큰 값부터."*
+
+gog는 여러분이 문장으로 요청하지 않은 값은 계산하지 않습니다. 계산이 필요하면 그 계산을 하는 변환의 이름을 문장에 씁니다. 그래서 [범주마다 몇 개일까요?](one-variable.qmd#how-many-of-each) 레시피의 문장에는 `* count`가 있고, 이 레시피의 문장에는 없습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [데이터](../data.qmd).
+
+## 이 장에서 거부하는 문장 {#what-this-section-refuses}
+
+이 장의 레시피에서는 모두 연속형 열을 하나 이상 썼습니다. 하지만 나라와 그 나라가 속한 대륙처럼, 두 열이 모두 범주형 열일 때도 있습니다. 막대(bar)를 그리려면 연속형 열을 놓은 축이 적어도 하나 있어야 합니다. 그 축의 값으로 막대의 길이를 정하기 때문입니다. 범주형 열만 두 개 있으면 막대의 길이로 나타낼 값이 없으므로, 두 축에 범주형 열을 하나씩 놓은 `bar` 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar + x(country) + y(continent)
+```
+
+범주형 열만 두 개 있어도 행의 개수는 셀 수 있으므로, 거부 메시지에는 `bar * count + x(country)`나 `bar * count + x(continent)`처럼 열 하나로 행을 세라는 안내가 나옵니다. 막대를 나머지 열에 따라 색으로 나누는 `color()`와, 두 열을 모두 쓰는 `space()`도 함께 나옵니다. `bar * count`는 행의 개수를 `y`에 그리므로 `y(continent)`를 읽지 않습니다. 그래서 `space()` 없이 `* count`만 더하고 두 열을 그대로 둔 문장도 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * count + x(country) + y(continent)
+```
+
+두 거부 메시지에 모두 나오는 `space()`를 문장에 더하면, gog는 [정육면체](../space.qmd) 안에서 두 축의 범주끼리 짝을 지어, 짝마다 막대를 하나씩 그립니다. 나라는 저마다 한 대륙에만 속하므로, 이렇게 그린 3차원 막대는 모두 높이가 1입니다. 대륙마다 나라가 몇 개인지 세려면, [범주마다 몇 개일까요?](one-variable.qmd#how-many-of-each)에서처럼 `bar * count + x(continent)`라고 쓰면 됩니다.
