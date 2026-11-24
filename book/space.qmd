@@ -41,28 +41,29 @@ data(iris_flowers) + point +
 *"Given the iris flowers: points, x is petal length, y is sepal length, z is
 sepal width, color by species."*
 
-That is the whole idea. A 3-D scatter is not a different chart with a different
+That is the main idea of this chapter. A 3-D scatter is not a different chart with a different
 name; it is `point` with its third position bound, the same way a horizontal bar
 is just `bar` with its categories on `y`. A flat plot is a 3-D plot with `z`
 held constant. So every flat plot you have read so far was a special case of
 the cube, and the same rules place a mark in both.
 
 Drawing a 3-D plot on a flat page takes two steps, and the second is the one
-every flat plot already uses. First the engine turns the three coordinates of
-every point to match the angle you are looking from. Then it draws the turned
-points on the page, the way it draws any flat plot. Points nearer to you are
+every flat plot already uses. First gog turns the three coordinates of every
+point to match the angle you are looking from. Then it draws the turned points
+on the page, the way it draws any flat plot. This second step is called
+**projection**. Points nearer to you are
 drawn last, so they cover the ones behind them. The fill is translucent, so a
 point behind still shows through the one in front. The drawing order is what
 gives a flat picture its depth.
 
-The faint box behind the points is a guide rather than part of the
-data. Points alone give you no way to tell which direction is `x`,
-which is `y` and which is `z`. The box draws the edges of the space the points
-are drawn in, and each of the three axes puts its numbers along one of those edges.
-Those three edges are drawn darker than the other nine.
+The faint lines behind the points are the edges of the cube. They are a guide
+rather than part of the data. Points alone give you no way to tell which
+direction is `x`, which is `y` and which is `z`. The edges show the space the
+points are drawn in, and each of the three axes puts its numbers along one of
+them. Those three edges are drawn darker than the other nine.
 
 Now look at the flowers. At this opening angle *setosa* is separate from the
-other two, as it was on the flat page, but *versicolor* and *virginica* overlap
+other two, as it was on the flat plot, but *versicolor* and *virginica* overlap
 much more than they did there. The data has not changed, so the extra overlap
 comes from the angle you are looking from.
 
@@ -94,16 +95,16 @@ This is the first cube again, seen from another side and from a little lower
 down. The choice matters. From this side petal length runs across the page, and
 sepal length runs into the page, away from you. *Virginica* has the longer
 petals, so it is to the right of *versicolor*, and the two barely overlap. At
-the default angle the two lengths ran in opposite directions across the page, so
-most of the difference between the two species was lost. The low tilt points the
-`z` axis up the page and flattens the floor. Sepal width and petal length are
+the default angle, both lengths ran across the page, petal length toward the
+left and sepal length toward the right, so most of the difference between the
+two species was lost. The low tilt points the `z` axis up the page and flattens
+the **floor**, the face of the cube where `x` and `y` meet. Sepal width and petal length are
 easy to read, but the flat floor squeezes sepal length into a short axis. A
 higher tilt does the reverse: the floor takes up more of the page and the
 heights grow shorter.
 
-Turning the plot changes *how you look* at the data, never *what the plot
-claims* about it. That is why the angle is set in `space()`, and not by a
-channel or a mark. Omit `space()` and the plot opens at a default angle; use
+Turning the plot changes *how you look* at the data, never the data or the
+marks. Omit `space()` and the plot opens at a default angle; use
 `space()` when that default hides what you want to see.
 
 Both angles are given in degrees, and both move your eye rather than the data.
@@ -117,7 +118,7 @@ A negative turn moves your eye around the other way, and a full circle is 360
 degrees.
 
 `tilt` says how high your eye is. At `tilt = 0` you are level with the floor and
-see the cube from the side. Raise it and you look down from higher up. At
+see the cube from the side. Raise the tilt and you look down from higher up. At
 `tilt = 90` you are directly above the cube, looking straight down. The floor
 fills the picture. The `z` axis now points straight at you, so it has no length
 left on the page and even its label disappears. A negative tilt puts your eye
@@ -131,10 +132,12 @@ default. Name one angle and the other keeps its default, so `space(tilt = 85)`
 looks down from high up without changing which side you stand on. Writing
 `space()` with nothing inside it takes both defaults, which is how the histogram
 sentences later in this chapter ask for a cube. (Astronomy calls these two
-angles *azimuth* and *elevation*, and the plain words say the same thing.)
+angles *azimuth* and *elevation*. An azimuth is also called a *bearing*, the
+word a message uses.)
 
 A network has no `z` to bind, so it is put in the cube by writing `space()` in
-place of `network()`, and the layout places the nodes in three dimensions. The
+place of `network()`, and the `layout` transform places the nodes in three
+dimensions. The
 angles mean the same there ([The network in the
 cube](network.qmd#the-network-in-the-cube)).
 
@@ -142,7 +145,7 @@ cube](network.qmd#the-network-in-the-cube)).
 
 In the web edition you turn every cube in this book the same way, by dragging
 it. The cube follows your pointer. Drag right and the side facing you moves
-right; drag down and it tips down to show you the top. A row under each cube
+right; drag down and it tips down to show you the top. A line under each cube
 shows the two angles of the current view, and the numbers change as you drag.
 So you can find an angle by hand, then write it into the sentence as
 `space(turn = , tilt = )`.
@@ -154,13 +157,14 @@ then there is nothing to undo.
 
 The same [buttons under every plot](first-plot.qmd#the-boxes-under-every-plot)
 are on a line of their own, between the plot and the angles, and each button does
-the same work here as on a flat plot. The camera saves the picture as you are
-looking at it, so the angle you turned the cube to is saved with it.
+the same work here as on a flat plot. The camera button saves the picture as
+you are looking at it, so the angle you turned the cube to is saved with it.
 
 The cube differs from a flat plot in two ways, and both follow from one fact:
 dragging turns the cube and everything in it, rather than moving the picture
-across the page. So a zoomed cube cannot be dragged to one side, and the cube
-has a second control that undoes something: *reset*. The two undo different
+across the page. On a zoomed flat plot, a drag moves the picture to one side; on
+a zoomed cube, a drag still turns the cube. And the cube has a second control
+that undoes something: *reset*. The two undo different
 things: the frame button undoes the zoom, and *reset* undoes the angle. So zooming in
 never loses the angle you found, and going back to the opening angle keeps the
 zoom you set. A flat plot has no angle to restore, so it has no *reset*.
@@ -203,27 +207,23 @@ glider."*
 
 Nothing in that sentence asks for a spiral. `path` was told to join the rows in
 order, and the gliders circled while they climbed. The spiral is what that
-looks like when it is drawn. The same three bindings would draw a straight line
-for an aircraft flying level, and a tangle for a tumbling one, because the route
-is only the order of the rows.
+looks like when it is drawn. The route is only the order of the rows.
 
 Look at where the two routes cross. The one in front covers the one behind, and
 which is which changes along the climb, so neither glider is simply "on top". A
 stroke running through the cube has no single distance from the eye. Its far end
-and its near end are different distances. So the engine sorts the *segments*
-rather than the strokes, and sorts the segments of both routes together. Sorting
-whole strokes would put one glider entirely in front of the other: a picture of
-two coils that never meet, instead of two that pass through each other along the
-climb.
+and its near end are different distances. So gog sorts the *segments*, the
+straight pieces from one row to the next, rather than whole strokes, and it
+sorts the segments of both routes together. So the two routes pass through each
+other along the climb.
 
 `path` is the only mark that draws a route through the cube. The reason is the
-one that already separates it from `line` on the flat page: the order of the
-rows. An order belongs to no axis, so it means the same thing when the plane
-becomes a cube. A `line` sorts by `x` and draws one `y` for each, read left to
+one that already separates it from `line` on a flat plot: the order of the
+rows. An order belongs to no axis, so it means the same thing when the flat
+plot becomes a cube. A `line` sorts by `x` and draws one `y` for each, read left to
 right along a domain. The cube has no left to right. `x` is one of three equal
 positions, and at some angles it runs straight into the page and becomes depth.
-A line in the cube would be sorted by an axis you cannot see, so the engine
-refuses it instead:
+A line in the cube is sorted by an axis you cannot see, so gog refuses it:
 
 ```{r}
 #| error: true
@@ -268,14 +268,14 @@ nothing by length, so its count has to become a color. A `bar` *is* a length
 from a baseline, so its count becomes a height. The bar's color then carries
 nothing, so every bar has the same color, and `style()` only chooses which one.
 
-Nothing was added to the grammar to do that, and the rule that decided it was
-written for the flat page. How many axes a transform cuts is decided by the
-mark. `bar * bin` cuts one: a bar uses one axis for the domain and keeps the
+Nothing was added to the grammar to do that. The rule that decided which
+attribute carries the count was written for flat plots. How many axes a
+transform cuts is decided by the mark. `bar * bin` cuts one: a bar uses one axis for the domain and keeps the
 other to measure along. `zone * bin` cuts two, because a zone keeps none. A cube
 gives the bar a third axis. It can use two for the floor and still have one to
-measure along, so the same `bar * bin` that cuts one axis on the page cuts two
-here. Read that way, the 3-D histogram needs no feature of its own. It is what
-the flat rule already said, applied to three axes.
+measure along, so the same `bar * bin` that cuts one axis on a flat plot cuts
+two here. Read that way, the 3-D histogram needs no feature of its own. It is
+what the rule for flat plots already said, applied to three axes.
 
 Note also what the sentence leaves out. There is no `z()`, for the same reason
 a flat histogram needs no `y()`. The transform writes the count itself, so you
@@ -286,19 +286,19 @@ easily. The heatmap shows every cell at once, and no cell hides another, but
 cells with similar shades are hard to rank, because you read a shade less
 precisely than a length [@munzner2014]. The bars show the counts as heights,
 but a tall bar can hide a shorter one behind it. In the web edition you turn the
-cube until no bar hides another; in print you see only the angle written in
-`space(turn = , tilt = )`. Draw the heatmap to see which regions hold many rows,
+cube until no bar hides another; in the PDF you see the angle the sentence
+names, or the default angle. Draw the heatmap to see which regions hold many rows,
 and the bars to compare how many rows each cell holds.
 
 ## Transforms in the cube {#transforms-in-the-cube}
 
 That floor was cut from two continuous axes. A floor is made of cells, so the
 question is where the cells come from. The [zone](marks/zone.qmd) chapter
-answered it for a plane, and the same two answers hold here. A continuous axis
-has to be **cut** into cells before anything can be counted in them; a
-categorical axis arrives already cut, because a category *is* a cell. So which
-transform you want depends on which kind of axis you have. Two categorical axes
-arrive already cut:
+answered it for a flat plot, and the same two answers apply here. A continuous
+axis has to be **cut** into cells before anything can be counted in them; a
+categorical axis is already divided into cells, because a category *is* a cell.
+So which transform you want depends on which kind of axis you have. Two
+categorical axes are already divided into cells:
 
 ```{r}
 #| echo: false
@@ -327,7 +327,7 @@ Compare the two floors. The `count` floor holds a category on both axes, so its
 bars leave a gap in both directions. The `bin` floor holds one axis of each
 kind, so its bars *touch* along the binned axis and leave a gap along the
 categorical one. That is not a decision about how a 3-D plot should look; it is
-the flat rule, per axis. A histogram's bins are adjacent intervals, so its bars
+the rule for flat plots, applied to each axis. A histogram's bins are adjacent intervals, so its bars
 fill them and meet. A category is one slot, and its neighbors are separate slots
 rather than adjacent intervals. A bar fills four fifths of its slot and leaves
 one fifth empty, and that gap is what says the categories are separate. So a
@@ -335,13 +335,15 @@ floor cut on one axis and slotted on the other has no gaps one way and gaps the
 other. Each axis follows the rule for its own kind of column, and neither
 depends on the other.
 
-Ask for a cut where there is nothing to cut and the engine names the other
-transform, exactly as it does on the plane:
+Ask for a cut where there is nothing to cut, on two categorical axes:
 
 ```{r}
 #| error: true
 data(gm_eras) + bar * bin + x(continent) + y(era) + space()
 ```
+
+The message names the other transform, `count`, exactly as it does on a flat
+plot.
 
 `count` and `bin` both supply their *own* measure: you give `count` no column to
 reduce, because it counts rows. The other kind of statistic is the kind you give
@@ -360,7 +362,7 @@ Each bar is on the cell of one continent and one era, and its height is that
 group's mean life expectancy. Read that beside the flat
 `bar * mean + x(continent) + y(life)`. The rule is the
 same in both. A summary reduces the column on the axis the mark measures along,
-and groups by the other positions. On the flat page, that bar measures with `y`, so
+and groups by the other positions. On a flat plot, that bar measures with `y`, so
 it groups by `x` and averages `y`. In the cube it measures with `z`, so it
 groups by the *pair* and averages `z`. Nothing about `mean` changed. The mark
 simply has one more position to group by.
@@ -375,9 +377,16 @@ The two kinds of statistic differ in what you give them, not in what they can
 draw. `count` and `bin` write their own measurement, so they need no column, and a
 color or a height shows the count. `mean`, `sum`, `median`, `max`, `min` and
 `quantile` reduce a column you name, so the sentence has to name it. Leave `z()`
-off and the engine says so rather than guessing.
+off and gog refuses the sentence rather than guess which column to reduce:
 
-One statistic does stay on the plane. It is `smooth`, which fits a curve
+```{r}
+#| error: true
+data(gm_eras) + bar * mean + x(continent) + y(era) + space()
+```
+
+The message says to add `z(<column>)`.
+
+One statistic cannot be drawn in the cube. It is `smooth`, which fits a curve
 instead of reducing a column:
 
 ```{r}
@@ -385,9 +394,9 @@ instead of reducing a column:
 data(gm_eras) + bar * smooth + x(continent) + y(era) + z(life) + space()
 ```
 
-The engine gives two reasons, and only the second belongs to the cube. The first
-would refuse the same sentence on the flat page, because both floor columns are
-categorical. The second holds on any floor: a smoother traces a curve of one
+gog gives two reasons, and only the second belongs to the cube. The first
+refuses the same sentence on a flat plot too, because both floor columns are
+categorical. The second applies to any floor: a smoother traces a curve of one
 column against another, and a curve needs a domain to run along. The cube's
 floor is a pair of positions with no left to right. That is why `line` and
 `area` cannot be drawn here either. It is the same reason, stated by a transform
@@ -395,7 +404,7 @@ this time instead of by a mark.
 
 ### Counts already in the table {#counts-already-in-the-table}
 
-Some tables arrive already counted. Each row of `titanic` is a group of people
+Some tables already hold counts. Each row of `titanic` is a group of people
 aboard, and `n` is the size of the group:
 
 ```{r}
@@ -403,7 +412,7 @@ aboard, and `n` is the size of the group:
 peek(titanic)
 ```
 
-Counting rows would tally the groups, not the people, so the sentence adds up
+Counting rows tallies the groups, not the people, so the sentence adds up
 `n` with `sum`. `z(n)` names `n` on the axis the bar measures along.
 `color(survived)` gives the two outcomes their own colors. A channel such as
 `color` also splits the rows into groups, as
@@ -431,7 +440,7 @@ groups at once with no angle to choose.
 
 A mean per cell hides how far the values in that cell spread, and the spread is
 often the question. A bar is not the only mark that is drawn in a slot and
-measures along the other axis. An `interval` does the same with a whisker, which
+measures along the other axis. In the cube, a slot is a cell of the floor. An `interval` does the same with a whisker, which
 spans a range from end to end, and a `box` does it with its quartiles and its
 median. So all three can be drawn in the cube, each on one *cell* of the floor,
 measuring along `z`:
@@ -445,11 +454,10 @@ data(gm_eras) + interval * range + x(continent) + y(era) + z(life) + space() +
 era, z is life."*
 
 Every cell's whisker spans that cell's own low and high. The caps (the short
-lines across each end of a whisker) are a **cross** rather than a single tick,
-and that is not decoration. On the flat page a cap runs across the slot, in the
-one direction the whisker does not use. A cube has two such directions. Picking
-one of them would be arbitrary, and a reader would look for a meaning that is
-not there. So the cap runs in both.
+lines across each end of a whisker) are a **cross** rather than a single short
+line, for a reason. On a flat plot a cap runs across the slot, in the one
+direction the whisker does not use. A cube has two such directions, and neither
+means more than the other. So the cap runs in both.
 
 Ask for `confidence`, which carries a center as well as two ends, and gog draws
 the **pointrange**: a dot at the center with a whisker on each side.
@@ -471,18 +479,18 @@ data(gm_eras) + box + x(continent) + y(era) + z(life) + space() + style(color = 
 
 *"Given the gapminder eras: boxes, x is continent, y is era, z is life."*
 
-Look at the median on each box. It is drawn only where the box's own sides face
-you. The median is a plane *inside* an opaque solid, so the far half of it is
-behind the box. That is the back-face rule (a face turned away is not drawn),
+Look at the median on each box. You see it as a line across each side of the
+box that faces you. The median is a plane *inside* an opaque solid, so the far
+half of it is behind the box. That is the back-face rule (a face turned away is not drawn),
 the same rule the solid's own six faces follow. One case is handled differently.
 When every value in a group is the same, its two quartiles are equal, so the box
 has no height and no sides to turn toward you. The whole median is drawn
-instead, as a flat rectangle. On the flat page, a box of no height becomes a
+instead, as a flat rectangle. On a flat plot, a box of no height becomes a
 single line in the same way.
 
 The small dots beyond the whiskers are outliers, each drawn at the
 center of its cell. [Interval](marks/interval.qmd) and [Box](marks/box.qmd) are
-the chapters for these two marks on the flat page.
+the chapters for these two marks on a flat plot.
 
 ## `z_label()`: naming the third axis {#z_label-naming-the-third-axis}
 
@@ -490,7 +498,9 @@ The bar, the interval and the box were each placed by `x` and `y` and measured
 along `z`. Whatever is drawn in the cube, the third axis still needs a label. Each
 axis takes its label from the name of the column bound to it, and you can
 replace any of the three. Each position has its own label function, and
-`z_label()` is the third. Units are the usual reason to set all three at once:
+`z_label()` is the third. Units are the usual reason to set all three at once.
+The plot below uses the `thermals` table, shown in [`path`: the route through
+the cube](#path-the-route-through-the-cube):
 
 ```{r}
 data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) +
@@ -543,28 +553,27 @@ has no logarithm.
 
 ## What the cube refuses {#what-the-cube-refuses}
 
-Three sentences in this chapter have been refused already, each with a message
-that says why. What follows is what the cube itself will not do, and why. The
-first two are not refusals but fixed drawing orders, and the engine draws the
-plot without a message. The first concerns the guide box: the engine does not
-sort it by depth with the marks. The box is drawn *behind* the marks and its
-labels are drawn over them, whatever the angle. So an edge of the box never
-passes in front of a point, even where the edge is nearer to you. And no mark
-can cover the numbers that say what it measures, because a guide describes the
-scene rather than being part of it.
+Four sentences in this chapter have been refused already, each with a message
+that says why. What follows is what the cube itself does not do, and why. The
+first two are fixed drawing orders, and gog draws the plot without a message.
+The first concerns the cube's edges: gog does not sort them by depth with the
+marks. The edges are drawn *behind* the marks and the axis labels are drawn over
+them, whatever the angle. So an edge never passes in front of a point, even
+where the edge is nearer to you. And no mark can cover the numbers that say
+what it measures, because a guide describes the cube rather than being part of
+the data.
 
-Turning the whole cube is cheap, and the engine does it every time you drag.
-Working out, piece by piece, which part of the box hides which point costs far
-more computing, and the renderer does not do it. That is a limit of the
-renderer, not a rule of the grammar, so the box stays behind the marks however
-far you turn the scene.
+Turning the whole cube is fast, and gog does it every time you drag. Working
+out which part of an edge hides which point takes far longer, and gog does not
+do it. That is a limit of how gog draws, not a rule of the grammar, so the
+edges stay behind the marks at every angle.
 
 Layers keep a fixed order as well. The depth sort runs *within* a layer, and
-layers are painted in the order you wrote them, exactly as they are on the flat
-page. So a `point` layer written after a `path` is drawn in front of the whole route
+layers are painted in the order you wrote them, exactly as they are on a flat
+plot. So a `point` layer written after a `path` is drawn in front of the whole route
 rather than passing through it. That is the ordinary layering rule applied in
 the cube, not a new exception, so read a layered 3-D plot as layers, not as one
-depth-sorted scene.
+cube sorted by depth.
 
 A tilt beyond 90 or -90 is refused, and a turn beyond a full circle is not. One
 of the two angles has an end and the other does not, and that is the whole
@@ -576,10 +585,9 @@ data(thermals) + point + x(east) + y(north) + z(altitude) + space(tilt = 95)
 ```
 
 `tilt` is how high your eye is, and there is a highest point. At 90 you are
-directly above the cube, and at -90 directly underneath. Going past either end
-would turn the scene upside down, and an upside-down cube shows nothing the
-sentence asked for. So dragging stops at both ends, and a written tilt must stay
-between them.
+directly above the cube, and at -90 directly underneath. Past either end the
+cube turns upside down. So dragging stops at both ends, and a written tilt must
+stay between them.
 
 `turn` is which side you stand on, and it has no end. A full circle brings you
 back, so 390 is the same view as 30 and gog draws it without comment:
@@ -592,54 +600,47 @@ data(thermals) + point + x(east) + y(north) + z(altitude) + space(turn = 390)
 390."*
 
 That is `space(turn = 30)` drawn a second time: 390 is 30 plus a full circle, so
-the two sentences produce exactly the same file. `tilt` has two ends and `turn`
+`space(turn = 390)` and `space(turn = 30)` produce exactly the same file. `tilt` has two ends and `turn`
 has none, so the two rules come from the angles themselves, not from a choice
 gog made.
 
-When the cube refuses a sentence, the engine's message gives one of three
-reasons. The grammar may forbid it: that is **decided**. Drawing it may need the
-renderer to work out, piece by piece, what hides what: that is **blocked**. Or
-the engine may only lack the drawing code: that is **not built**.
+When gog refuses a sentence in the cube, the reason is one of three kinds. The
+grammar may forbid it: that is **decided**. Drawing it may need gog to work
+out, piece by piece, what hides what: that is **blocked**. Or gog may only lack
+the drawing code: that is **not built**.
 
-Some marks are **decided**. `line`, `step`, `area` and `ribbon` read a *domain* left
-to right. They sort by `x` and draw one value for each, which is what makes a
-line a function rather than a route. A cube has no left to right, so all four
-are refused there. The `path` section showed that refusal for `line`. It is a
-rule rather than a missing feature, and the refusal says so: the route through
-three dimensions is [`path`](marks/path.qmd), which is `line` with exactly that
-sort removed. On the page `line` and `path` differ by one rule: whether the rows
-are sorted by `x`. In the cube that one rule decides which of the two can be
-drawn at all.
+The refusal of `line`, `step`, `area` and `ribbon` is decided. All four read a
+*domain* left to right, and a cube has no left to right, as
+[the `path` section](#path-the-route-through-the-cube) showed for `line`. It is a
+rule rather than a missing feature, and the message gives the mark to use: the
+route through three dimensions is [`path`](marks/path.qmd).
 
-## What the cube blocks {#what-the-cube-blocks}
+## Blocked, and not built {#what-the-cube-blocks}
 
-The second reason is blocked, and it is a different kind of refusal. A `rule`
+The second kind is blocked. A `rule`
 in a cube is a *plane*. It takes one position, as it does on a flat plot, and
-spans the other two axes. Here `z(altitude)` places the rule, so each row would
-be a horizontal plane at its own altitude, and the engine refuses the sentence:
+spans the other two axes. Here `z(altitude)` places the rule, so each row is a
+horizontal plane at its own altitude, and gog refuses the sentence:
 
 ```{r}
 #| error: true
 data(thermals) + rule + z(altitude) + space()
 ```
 
-Marks in the cube are painted in order, from far to near. The engine sorts each
-solid, such as a bar, into that order by its footprint, the part of the floor it
-covers. A
-horizontal plane spans the whole floor, so part of it is nearer to you than a
-given point and part is farther away. Drawn in one piece, it could only be
+Marks in the cube are painted in order, from far to near. gog sorts each solid,
+such as a bar, into that order by its footprint, the part of the floor it
+covers. A horizontal plane spans the whole floor, so part of it is nearer to you
+than a given point and part is farther away. Drawn in one piece, it can only be
 entirely in front of the data or entirely behind it, but its purpose is to cut
-*through* the data. A `zone` in a cube is a slab, a plane with thickness,
-and it is refused for the same reason. Neither is drawn, because drawing one
-means working out, piece by piece, what hides what, and the engine does not do
-that.
+*through* the data. A `zone` in a cube is a slab, a plane with thickness, and it
+is refused for the same reason. Neither is drawn, because drawing one means
+working out, piece by piece, what hides what, and gog does not do that.
 
-The third reason is that the drawing is not built: the grammar allows the
-sentence, and the engine has no drawing code for it. Three of the four
-collision modifiers are refused for this reason. On the flat page, `dodge` and
-`stack` arrange bars that share a slot, and `jitter` spreads points within one.
-In the cube a slot is a cell of the floor, and the engine has no code that
-arranges marks inside a cell:
+The third kind is not built: the grammar allows the sentence, and gog has no
+drawing code for it. Three collision modifiers, `dodge`, `stack` and `jitter`,
+are refused for this reason. On a flat plot, `dodge` and `stack` arrange bars that share a slot, and
+`jitter` spreads points within one. In the cube a slot is a cell of the floor,
+and gog has no code that arranges marks inside a cell:
 
 ```{r}
 #| error: true
@@ -647,8 +648,8 @@ data(gm_eras) + point * jitter + x(continent) + y(era) + z(life) + space()
 ```
 
 So nothing can move two bars apart inside one cell, and a plain bar is refused
-when a cell holds more than one row. Bars in the cube are solids, so two in one
-cell would be drawn inside one another, and only the largest would show. The
+when a cell holds more than one row. Bars in the cube are solids, and two in one
+cell are drawn inside one another, so only the largest shows. The
 `gm_eras` table has many countries in each cell of continent and era:
 
 ```{r}
@@ -657,22 +658,44 @@ data(gm_eras) + bar + x(continent) + y(era) + z(life) + space()
 ```
 
 The message offers `bar * sum` or `bar * mean`, which draw one bar for each
-cell, as in [Transforms in the cube](#transforms-in-the-cube). When `color()`
-splits the bars, it also offers `| facet()` and `play()`, which give each group
-its own cube or its own frame. A statistic on a `point` or a `text` is not built
-in the cube either. Its message explains that in the cube a statistic draws its
-answer along `z` in each cell of the floor, and names `bar`, `box` and
-`interval` as the marks that do this.
+cell, as in [Transforms in the cube](#transforms-in-the-cube). The same bars
+split by `color()` are refused too:
+
+```{r}
+#| error: true
+data(gm_eras) + bar + x(continent) + y(era) + z(life) + color(continent) +
+  space()
+```
+
+Here the message also offers `| facet()` and `play()`, which give each group its
+own cube or its own frame.
+
+A summary on a `point` or a `text` is not built in the cube either:
+
+```{r}
+#| error: true
+data(gm_eras) + point * mean + x(continent) + y(era) + z(life) + space()
+```
+
+The message explains that in the cube a summary draws its answer along `z` in
+each cell of the floor, and names `bar`, `box` and `interval` as the marks that
+do this.
 
 A `pattern` on a bar or a box is refused in the cube, for the reason the
 [surface](marks/surface.qmd) refuses it. A fill texture is drawn in the page's own
 units, and the projection shrinks each face of a solid by a different amount,
-so one texture would look denser on some faces than on others. Use `color()` to
-tell the groups apart in the cube.
+so one texture looks denser on some faces than on others:
 
-Every refusal above comes with a message that says why. Silence would be worse
-than a refusal, because a plot that quietly dropped a dimension would still look
-finished and would answer a question you never asked.
+```{r}
+#| error: true
+data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) + space() +
+  style(pattern = "hatch")
+```
+
+The message says to use `color()` to tell the groups apart in the cube.
+
+Every refusal above comes with a message that says why. gog refuses these
+sentences rather than draw a plot with one of your columns left out.
 
 ## Faceting: one cube per panel {#faceting-one-cube-per-panel}
 
@@ -689,11 +712,10 @@ data(gapminder_2007) + point + x(gdp) + y(life) + z(population) +
 *"Given gapminder 2007: points, x is gdp, y is life, z is population, color by
 continent, split into panel columns by continent."*
 
-The scales are shared, exactly as they are on the flat page, so the five cubes
-share one set of axes, and a given height means the same population in every
-panel. Oceania
-holds two countries, so its cube is nearly empty, and that is the correct
-reading. The shared scale is what makes the difference visible.
+The scales are shared, exactly as they are on a flat plot, so the five cubes
+share the same ranges, and a given height means the same population in every
+panel. Oceania holds two countries, so its cube is nearly empty, which is a
+true picture of the data.
 
 The same split, on a route rather than a scatter:
 
@@ -712,34 +734,25 @@ drawn on the panel's boundary is drawn once, because the panels share that
 boundary. A guide drawn inside the panel appears in every panel, because there
 is no boundary to share it on. A faceted polar plot works the same way: each
 panel draws the category names around its own circle. A cube's three axes are
-edges of the cube,
-and the cube is inside the panel. A shared column of numbers beside the page
-would have nothing to point at. The tick reading -200 lands in a different place
-in every panel, because each panel projects from its own rectangle.
+edges of the cube, and the cube is inside the panel. A shared column of numbers
+beside the page has nothing to point at. The tick reading -200 is drawn at a
+different place on the page in each panel, because each panel projects from its
+own rectangle.
 
-Each axis puts its numbers along one of the three darker edges. Which edges they
-are depends on the viewing angle, and the engine picks them by a rule. The cube
-has four edges parallel to each axis. Two of the four edges parallel to `x` lie
-on the floor, and `x` takes the one that is lower in the picture. `y` does the
-same with its own two floor edges. Seen from above, with a positive `tilt`, the
-lower edges are the ones nearest you. Seen from below, with a negative `tilt`,
-they are the ones farthest from you. From below, the floor edges nearest you
-cross the middle of the picture, so numbers on them would cover the data. In
-both views, the two numbered edges form a V shape at the bottom of the picture.
-`z` takes the vertical edge on the left side of the cube's outline, the edges
-around the outside of the drawn cube. All three lie on that outline, so their
-numbers are outside the cube, away from the marks.
-[Surface](marks/surface.qmd#one-sheet-four-angles) shows the same rule: the
-surface fills most of the picture, and the `z` numbers are still outside the
-surface.
+Each axis puts its numbers along one of the three darker edges, and which edges
+they are depends on the viewing angle. gog always picks edges on the outline of
+the drawn cube, so the numbers are outside the cube, away from the marks.
+[Surface](marks/surface.qmd#one-sheet-four-angles) shows the same: the surface
+fills most of the picture, and the `z` numbers are still outside the surface.
 
-Before any text is drawn, the engine checks the numbers and axis labels against
-each other for overlap. Where two would overlap, it moves one of them farther
+Before any text is drawn, gog checks the numbers and axis labels against each
+other for overlap. Where two overlap, it moves one of them farther
 from the cube, or leaves it out. So numbers from two axes never overlap where
 their edges meet, and an axis label never covers its own numbers.
 
 One case is left: an axis that is drawn very short. Raise the tilt and the
-measure axis is drawn shorter, until its numbers no longer fit. Here is the same
+**measure axis**, the axis the bars are measured along (here `z`), is drawn
+shorter, until its numbers no longer fit. Here is the same
 summary at two tilts; the second is seen from almost straight above:
 
 ```{r}
@@ -756,25 +769,24 @@ summary at two tilts; the second is seen from almost straight above:
 life, beside the same tilted 85."*
 
 The right-hand plot draws fewer numbers up its measure axis, and that is all it
-does about the crowding: it drops *numbers* and never changes the scale. A
-coarser tick step would also clear the crowding, and gog does not use it. The
-step decides where the axis stops, so a bigger step pushes the top of the axis
-above the tallest bar and leaves empty space above the bars. The numbers that
-remain are always a subset of the ones the left-hand plot shows. Each one is
+does about the crowding: it drops *numbers* and never changes the scale. The
+numbers that remain are always a subset of the ones the left-hand plot shows. Each one is
 at the same height in both, so a value read from either panel is the same value.
 
-A second kind of split lays the panels out in time instead of across the page.
-[`play`](play.qmd) is that chapter, and it also shows the two kinds of split
-used together.
+A second kind of split shows the groups one after another, as frames, instead
+of side by side as panels. [`play`](play.qmd) is that chapter, and it also
+shows the two kinds of split used together.
 
 ## In short {#in-short}
 
-Binding `z` places a mark in the cube, and nothing else in the sentence
-changes. A transform cuts or groups by each position the mark does not measure
-along, so `bin` cuts two axes in the cube and one on the page. Only `path` draws
-a route through the cube: it follows the order of the rows, and an order belongs
-to no axis. Turning the plot changes how you look at it, never what it claims
-about the data.
+This chapter drew plots in a cube. Binding `z` places a mark in three
+dimensions, and `space(turn = , tilt = )` sets the angle the plot opens at.
+`path` draws a route through the cube, and `line` is refused. A transform cuts
+or groups by each position the mark does not measure along, so `bar * bin`
+draws a 3-D histogram, and `bar * count` and `bar * mean` draw one bar in each
+cell of the floor. `interval` and `box` show a spread in each cell. `z` takes
+`z_label()` and a log scale, and a facet draws one cube per panel. Turning the
+plot changes how you look at the data, never the data or the marks.
 
 ## What comes next {#what-comes-next}
 

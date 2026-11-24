@@ -19,13 +19,10 @@ Turkish empire's territory, and that is the first pie chart [@playfair1801].
 Florence Nightingale's 1858 diagram of what killed British soldiers in the
 Crimea [@nightingale1858] is a bar chart in polar coordinates. It has three
 names: a **coxcomb**, a **rose**, or, most precisely, a **polar area diagram**.
-That third name is the only one that says what the wedges mean. Her wedges put
-each month's death rate into the wedge's *area*, so their radius grows as the
-square root of the rate. In gog, a polar bar maps the value directly to the
-radius. Both are correct drawings, but they are not the same drawing, so check
-which one you have before you compare them. The section [Nightingale's
-rose](#nightingales-rose), later in this chapter, draws a rose from her own
-numbers.
+That third name is the only one that says what the wedges mean: her wedges show
+each value as an *area*. The section [Nightingale's rose](#nightingales-rose),
+later in this chapter, draws a rose from her own numbers and says how it differs
+from hers.
 
 The line version has even more names: **radar** plot, **spider** plot, **star**
 plot, and **Kiviat** diagram in engineering. As with the rose and the pie, none
@@ -54,8 +51,6 @@ Read the two ends. North is at the far left and north-west at the far right,
 with the whole compass between them, although the two directions are 45 degrees
 apart in the world. The chart has cut the circle open and flattened it, and the
 cut is invisible: nothing in the picture says that the two ends belong together.
-A reader who did not already know the compass could not tell from this chart
-that north-west is next to north.
 
 Now add one atom to the same sentence:
 
@@ -81,9 +76,10 @@ two positions became the angle. `x` becomes the **angle** and `y` becomes the
 **radius**. That order is Wilkinson's [@wilkinson2005]. His reason is that the
 first position says where a mark is, and in a circle that is an angle. The
 second says how much, and that becomes how far out from the center the mark
-reaches. (That is the rule when both positions are
-bound. Bind only one and there is nothing to choose, so the one you have becomes
-the angle: that is the pie, and it has its own section below.)
+reaches. (That is the rule when the plot has both positions. When it has only
+one, as when `count` writes `y` and no `x` is bound, there is nothing to choose,
+so that one becomes the angle: that is the pie, and it has its own section
+below.)
 
 So `x(direction)` still says what it always said, that the `direction` column
 gives each bar its position. `polar()` changes one thing only: how positions are read.
@@ -104,8 +100,8 @@ season, in polar."*
 
 `color` splits the count by season, and `dodge` sets the two seasons' bars side
 by side inside each slot instead of on top of each other. The legend decodes the
-colors. Every one of those works in a circle exactly as it works on a flat page,
-because none of them was ever written in terms of pixels.
+colors. Every one of those works in a circle exactly as it works on a flat plot,
+because each of them works on rows and values, never on places on the page.
 
 Change `dodge` to `stack` and the seasons pile outward from the center instead,
 one season outside the other:
@@ -118,23 +114,23 @@ data(winds) + bar * count * stack + x(direction) + color(season) + polar()
 season, in polar."*
 
 Summer starts at the center and winter is stacked outside it, so each wedge
-now reaches the total of both seasons. West runs out to 63. In the dodged rose
-above, west stopped at 38, the longer of its two bars. The radial axis now
-reaches 63 rather than 38. That is why `stack` is a transform and not a drawing
-option: a transform runs before the scale is set, so the scale can read the
-totals `stack` adds up.
+now reaches the total of both seasons. West runs out to 63, where in the dodged
+rose above it stopped at 38, the longer of its two bars. The radial axis can
+reach 63 because `stack` is a transform and not a drawing option: a transform
+runs before the scale is set, so the scale can read the totals `stack` adds
+up.
 
 Read the pair together, because each hides what the other shows. Stacked, each
-wedge shows the total wind from its direction, and west is plainly the most
+wedge shows the total wind from its direction, and west is clearly the most
 common direction. Dodged, the seasons are side by side, and you can see that
 the south-west wind comes mostly in summer (30 against 17), and the west wind
 mostly in winter (38 against 25). Neither is the correct rose. The rose is not a
 chart with its own options at all. It is `bar`, with its axis bent.
 
 [`play`](play.qmd) also works in a circle, with no new atom. The animation
-chooses the rows for each frame, and `polar()` bends those rows into a circle,
-so neither step changes the other. The Play chapter's "Frames in polar"
-animates a rose and two pies across half a century.
+chooses the rows for each frame, and `polar()` draws those rows in a circle,
+so neither step changes the other. [Frames in polar](play.qmd#frames-in-polar),
+in the Play chapter, animates a rose and two pies across half a century.
 
 ## Where the circle starts {#where-the-circle-starts}
 
@@ -161,29 +157,20 @@ data(day_cycle) + line + x(hour) + y(trips) + polar(start = -180)
 *"Given the day cycle: a line, x is hour, y is trips, in polar, starting at
 -180."*
 
-Those are the same trips, turned half a circle. Noon is at the top now and
+The plot is turned half a circle from the default. Noon is at the top now and
 midnight at the bottom, which is the better choice if you are reading the
 working day rather than the day from midnight to midnight. `start` is a property
 of the space rather than of the data, the polar counterpart of the
 `space(turn =, tilt =)` that sets the angle a 3-D plot is viewed from (see
 [Space](space.qmd)). It changes how you look at the plot, never what is drawn.
 
-On a categorical angle, `start` points at the first category rather than at the
-scale's origin, and the reason is in how a categorical scale is built. A
-categorical scale runs from half a slot before the first category to half a slot
-after the last, so the scale's own origin is padding rather than any place in
-the data. A start angle aimed at the padding would put north at 22.5 degrees, so
-you would have to write `-180/8` to correct it. A flat categorical axis already
-puts its tick at the category's center, so the circle agrees with it: `start`
-points at the category, not at the gap before it.
-
 ## One turn, whatever the data spans {#one-turn-whatever-the-data-spans}
 
 The angular axis is **periodic**: one full turn is the whole of the axis, so its
 first value and its last value land on the same spoke, the same line out from
 the center. That is what closes the circle without a gap or an empty wedge, and
-it has one consequence: the circle needs the whole cycle, or the two ends will
-meet in the wrong place.
+it has one consequence: the circle needs the whole cycle, or the two ends meet
+in the wrong place.
 
 The day of trips, turned half a circle above, closes, and the reason is in the
 table's first and last rows. It runs from hour 0 to hour 24 with *both*
@@ -213,9 +200,9 @@ data(tide) + line + x(hour) + y(height) + polar()
 
 *"Given the tide: a line, x is hour, y is height, in polar."*
 
-One turn covers 1 to 22, so hour 1 and hour 22 land on the *same spoke*. The
-first and last readings are drawn on top of each other, three hours apart in the
-world and zero degrees apart on the page. Every reading between them is at the
+One turn covers 1 to 22, so hour 1 and hour 22, the first and last readings,
+land on the *same spoke*: three hours apart in the world and zero degrees apart
+on the page. Every reading between them is at the
 wrong angle too, spread over 21 hours instead of 24.
 
 The axis cannot know how long your cycle is: nothing in a column of hours says
@@ -227,7 +214,7 @@ data(tide) + line + x(hour, limits = c(0, 24)) + y(height) + polar()
 
 *"Given the tide: a line, x is hour from 0 to 24, y is height, in polar."*
 
-Now each reading is where a 24-hour clock would put it. Hour 1 is a
+Now each reading is where a 24-hour clock puts it. Hour 1 is a
 twenty-fourth of a turn past midnight, and hour 22 is a twelfth of a turn before
 it. The two are 45 degrees apart, which matches the three hours between them.
 
@@ -235,7 +222,7 @@ The curve still does not close, which is the second case, and that is the
 correct picture. The gauge took no reading at midnight, and `limits` states a
 range; it does not invent an observation. The gap you can see between hour 22
 and hour 1 *is* the three-hour gap in the data, drawn at the size it is.
-Contrast the trips above, which close because a reading at 24 genuinely exists.
+Contrast the trips above, which close because a reading at 24 exists.
 A categorical angle is the third case, and it closes for a different reason.
 Every slot is filled there, so the last category is next to the first whatever
 the data holds.
@@ -256,14 +243,17 @@ data(day_cycle) + area + x(hour) + y(trips) + polar()
 
 *"Given the day cycle: an area, x is hour, y is trips, in polar."*
 
+The two busiest hours reach farthest from the center: 8 in the morning, with
+141 trips, and 17 in the afternoon, with 158.
+
 ## The radar: a categorical angle {#the-radar-a-categorical-angle}
 
 A categorical angle closes differently. An hour axis closes only when the table
 holds both ends of the cycle, 0 and 24, which the scale puts on one spoke.
-Categories cannot do that: each appears exactly once, by definition, so there is
-no repeated endpoint to land on. Instead the categories together fill the whole
-turn, which makes the last one genuinely next to the first. So the engine joins
-the last category back to the first, and a line across categories closes:
+Categories cannot do that: each category has one slot, so there is no repeated
+endpoint to land on. Instead the categories together fill the whole turn, which
+puts the last one next to the first. So gog joins the
+last category back to the first, and a line across categories closes:
 
 ```{r}
 #| echo: false
@@ -336,9 +326,10 @@ data(iris_measurements) + area * mean + x(measurement) + y(cm) + color(species) 
 *"Given the iris measurements: areas derived by mean, x is measurement, y is cm,
 color by species, with opacity 0.3, in polar."*
 
-Setosa's outline leans toward sepal width, at 3.4 cm the widest of the three,
-and its petals are short. Virginica reaches furthest on the other three spokes.
-With `facet()`, each species gets a radar of its own. Two panels to a row leave
+On the sepal width spoke, setosa's outline reaches farthest, at 3.4 cm, and its
+petals are short. Virginica reaches farthest on the other three
+spokes. With `facet()` ([Faceting](faceting.qmd)), each species gets a radar of
+its own. Two panels to a row leave
 each circle room for its spoke names:
 
 ```{r}
@@ -351,17 +342,17 @@ data(iris_measurements) + area * mean + x(measurement) + y(cm) +
 color by species, without a legend, in polar, split into panel columns by
 species, wrapped at 2."*
 
-All four spokes share one scale in centimeters, so a long spoke is a long
-measurement. A sepal is longer than a petal for every species, and the outlines
-show that before they show anything about the species.
+All four spokes share one scale in centimeters, so the farther an outline
+reaches along a spoke, the longer the measurement. The first thing the outlines show is that a sepal is longer than a
+petal for every species.
 
 The radar shares a problem with the rose, explained under
 [What a circle makes harder to read](#what-a-circle-makes-harder-to-read): the
 eye reads the area the outline encloses, and no number in the table states that
 area. That area also changes when the categories are put in a different order.
-Use it when the categories really are a closed set with no first or last member,
-which is the case a straight axis misreports by having to pick an order. When
-the question is which continent is highest, the flat bar chart of the same
+Use it when the categories form a cycle, with no first or last member, which is
+the case a straight axis misreports by having to pick an order. When the
+question is which category reaches highest, the flat bar chart of the same
 sentence answers it precisely, and is two atoms away.
 
 ## An angle that is measured, not named {#an-angle-that-is-measured-not-named}
@@ -378,9 +369,9 @@ data(winds) + point + x(bearing) + y(speed) + color(season) + polar()
 *"Given the winds: points, x is bearing, y is speed, color by season, in
 polar."*
 
-Each dot is at its own bearing. Its distance from the center is its speed. No
-two readings share a bearing, so a dot can be at any angle, not only at the
-eight compass points. The dots crowd on the western side, where most of the
+Each dot is at its own bearing. Its distance from the center is its speed.
+`bearing` is continuous, so a dot can be at any angle, not only at the eight
+compass points. The dots crowd on the western side, where most of the
 wind came from. The gridline circles mark speed, read outward from the center. A dot near
 the rim is a fast wind, whichever way it was blowing.
 
@@ -458,11 +449,11 @@ segment's share of the height is its slice's share of the circle.
 Nothing new was added to the grammar to reach it. There is no `pie()` atom, no
 `type = "pie"`, and no argument anywhere that says which chart to draw. Two
 things happen on their own. First, a bar split only by color is in one
-slot, so it needs no position axis. Dropping `x` is how you say that. Second, a
-plot with one position bound has nothing to choose between: that position
-becomes the angle, and the radius is left as the constant that sets the pie's
-size. Wilkinson's book has both rules: its one-argument polar function is a
-separate tool from the two-argument one.
+slot, so it needs no position axis. Dropping `x` is how you say that. Second,
+`count` writes `y`, the plot's only position, so there is nothing to choose
+between: `y` becomes the angle, and the radius is left as the constant that
+sets the pie's size. Wilkinson's book makes the same distinction: its
+one-argument polar function is a separate tool from the two-argument one.
 
 The measure can be any single number that summarizes a group, not just a count.
 Swap `count` for `sum`, name the column it should total, and the same eight
@@ -505,6 +496,8 @@ only means something *along* an axis:
 data(winds) + bar * bin * stack + color(season) + polar()
 ```
 
+The message offers `count` or `sum`, which give one value for each group.
+
 ## Nightingale's rose {#nightingales-rose}
 
 The start of this chapter named Florence Nightingale's diagram of the deaths in
@@ -543,11 +536,10 @@ Each wedge is one month, and its length from the center is the number of
 soldiers who died that month. The blue segment shows the deaths from disease,
 and the pink and gray segments outside it show the deaths from wounds and from
 other causes. `polar(start = -90)` turns the circle 90 degrees counterclockwise,
-so April, the first month, is on the left, where her diagrams start. Two atoms
-are new to this chapter. The
-[palette](style.qmd#palette-choosing-the-colors-a-mapping-uses) gives each cause
-a lighter form of her blue, red and black, and `| facet(period)` draws one panel
-for each year, earliest first ([Faceting](faceting.qmd)).
+so April, the first month, is on the left, where her diagrams start. The
+[palette](style.qmd#palette-choosing-the-colors-a-mapping-uses) is new to this
+chapter: it gives each cause a lighter form of her blue, red and black.
+`| facet(period)` draws one panel for each year, earliest first.
 
 The first winter has the longest wedges. In January 1855, 3,168 soldiers died:
 2,761 of disease, 83 of wounds and 324 of other causes. A year later, January
@@ -556,8 +548,8 @@ The first winter has the longest wedges. In January 1855, 3,168 soldiers died:
 Her diagram differs from this one in four ways. She put her first year on the
 right. She drew the three causes on top of each other, each measured from the
 center, while `stack` piles them, so each wedge here reaches the month's total.
-Her wedges show the yearly death rate per 1,000 soldiers, which allows for an
-army that grew from about 8,600 men to over 40,000. And her radius grows as the
+Her wedges show the yearly death rate per 1,000 soldiers, which takes account of
+an army that grew from about 8,600 men to over 40,000. And her radius grows as the
 square root of that rate, so a wedge's area is in proportion to it. Here the
 radius is the number of deaths itself, as for every polar bar in gog. So the
 first winter looks larger, beside the other months, than it does in her
@@ -567,20 +559,19 @@ diagram. The next section explains why that matters.
 
 The grammar draws every rose in this chapter, and drawing one is not the same as
 recommending it. A wedge's *area* grows with the square of its radius, so a
-count that doubles gets four times the area, not twice. Wilkinson says it
-plainly of the rose: the polar bar chart confounds area with
-radius, and growing the radius as the square root only partly repairs it. Most
-readers judge filled shapes by area. A reader who does that will read a stronger
-west wind than the numbers support.
+count that doubles gets four times the area, not twice. Wilkinson says of the
+rose that the polar bar chart mixes up area and radius, and that growing the
+radius as the square root fixes this only in part. Most
+people judge filled shapes by area. If you judge the wedges by area, the west
+wind looks more frequent than the numbers support.
 
-[Law 8](design-laws.qmd#law-8-pronounceable-usable) states the limit: the engine
+[Law 8](design-laws.qmd#law-8-pronounceable-usable) states the limit: gog
 guarantees a plot is well formed, never that it is well chosen. Use a circle
-when the variable really is a cycle, which is the case a flat axis misreports.
+when the variable is a cycle, which is the case a flat axis misreports.
 Use the flat bar chart when the comparison must be precise.
 
 The pie avoids that criticism and has one of its own. Its slices are angles
-rather than radii, so a share of the total really is the same share of the
-circle, and readers judge that share well. Angles are poor for *ranking*: the
+rather than radii, so a share of the total is the same share of the circle, and readers judge that share well. Angles are poor for *ranking*: the
 east and south-west slices of the count pie, 16% and 18%, are hard to order in
 the circle and easier to order as lengths in the stacked bar. When ranking is
 the question, drop the last atom and read the bar. Both pictures come from the
@@ -590,7 +581,7 @@ same sentence.
 
 The rose counted observations per direction. How fast the wind blew from each
 direction, and how much that varied, is a question for the marks that
-summarize: `box`, `interval` and `ribbon`. Every mark that draws on a flat page
+summarize: `box`, `interval` and `ribbon`. Every mark that draws on a flat plot
 also draws in a circle. These three read here exactly as they read flat: a box
 still shows the quartiles and the median, a whisker still shows how far the
 values reach, a band is still a spread. Only the geometry changed.
@@ -616,9 +607,11 @@ data(winds) + interval * range + x(direction) + y(speed) + polar()
 *"Given the winds: intervals derived by range, x is direction, y is speed, in
 polar."*
 
+The west whisker reaches farthest, to 25.4, the fastest wind in the table.
+
 A ribbon works the same way. `range` gives each compass point a low and a high
-value, and `polar()` turns the ribbon into a **radar band**, the filled
-counterpart of the radar that `line` drew.
+value, and `polar()` turns the ribbon into a **radar band**: a band around the
+circle from each compass point's lowest speed to its highest.
 
 ```{r}
 data(winds) + ribbon * range + x(direction) + y(speed) + polar()
@@ -626,6 +619,9 @@ data(winds) + ribbon * range + x(direction) + y(speed) + polar()
 
 *"Given the winds: a ribbon derived by range, x is direction, y is speed, in
 polar."*
+
+The band lies farthest out toward the west, where both the lowest and the
+highest speeds are larger than in any other direction.
 
 A staircase holds each value from its own category around to the next rather
 than sloping between them, so in a circle it is a series of arcs joined by
@@ -640,11 +636,11 @@ data(winds) + step * mean + x(direction) + y(speed) + polar()
 in polar."*
 
 Look at where the value changes. Every jump is a straight line out from the
-center, and every held value is a genuine arc rather than a chord cutting across
-it. That distinction is the only thing the marks in this section needed in order
-to bend. A segment that *holds* a value across a span has to follow the circle
-at its radius. A straight line between the same two points falls inside the
-circle, and every point along it would be at a radius no reading has.
+center, and every held value is an arc rather than a chord cutting across it.
+That distinction is what lets the marks in this section be drawn in a circle. A
+segment that *holds* a value across a span has to follow
+the circle at its radius. A straight line between the same two points cuts
+inside the circle, at radii no reading has.
 
 A `zone` shades a region, and in this space a region is a wedge. Put a category
 on each axis and a tile plot bends into a disc, with one cell for every pair:
@@ -656,9 +652,11 @@ data(winds) + zone * count + x(direction) + y(season) + polar()
 *"Given the winds: zones derived by count, x is direction, y is season, in
 polar."*
 
+The darkest cell is west in winter, with 38 observations.
+
 Two marks do not draw in a circle, and in neither case is the circle the reason.
 A `surface` needs three positions, so it needs the cube, the 3-D space that
-[Space](space.qmd) describes; it does not draw on a flat page either. An `edge`
+[Space](space.qmd) describes; it does not draw on a flat plot either. An `edge`
 needs the [network](network.qmd) space, which places its nodes. A plot is also
 drawn in one space and not two, so asking for `polar()` and `z()`
 together is refused rather than one of the two being ignored.
@@ -683,20 +681,23 @@ because a bent plane is not such a plane either. A hexagon exists to keep every
 cell the same size and shape. A bent plane has no fixed distance to measure that
 against, because a step of angle at the rim is longer than the same step near
 the center. A rectangle still works after the bend, because a bent rectangle is
-a sector and that is a shape the engine draws.
+a sector and that is a shape gog draws. The message offers two fixes: drop the
+tiling, so each cell is such a sector, or drop `polar()` to cut
+a flat plot into hexagons.
 
 Which marks draw in which coordinate space is stated in full, on one page, by
 the Mark × Space grid in [Combinations](combinations.qmd). It is generated from
-the engine's own table, so it cannot promise a plot the engine will not draw.
+gog's own table, so it cannot promise a plot gog will not draw.
 
 ## The sunburst: depth is the radius {#the-sunburst-depth-is-the-radius}
 
 A pie divides one whole into parts. The rest of this chapter is about dividing
-each part again. Where does a household's money go, and inside each group, which
+each part again. What does a household spend its money on, and inside each group, which
 items cost the most? That is a tree of shares, one level inside another. A
 **sunburst** draws a tree: one ring per level, and each piece is as wide as its
 share of the whole. A child is one ring further out, within its parent's
-angle. The sunburst has no mark of its own and needs none. A piece of a ring is
+angle. The sunburst has no mark of its own, because `zone` already draws its
+pieces. A piece of a ring is
 a rectangle in angle and radius. `zone` is the mark bounded by a pair of values
 on each axis. This space is what bends that rectangle into a sector.
 [`partition`](partition.qmd) is what turns
@@ -731,25 +732,28 @@ total amount. Apart from `polar()`, nothing in the sentence is about circles,
 and nothing in it names a sunburst.
 
 The sunburst draws no ticks, no gridlines and no axis names, and its sentence
-does not have to turn them off. The radial axis holds the depth the transform
-computed, and the rings show that depth without numbers. The angle holds a
+does not have to turn them off. The radial axis holds which ring each node is
+on, which the transform computed, and the rings show that depth without numbers. The angle holds a
 running total: a place on the circle is the amount of everything before it,
-which a reader has no reason to read. The engine decides this from what each
-axis holds. It has no word for a sunburst, just as it has no word for a pie
+which you have no reason to read. gog decides this from what each axis
+holds. It has no word for a sunburst, just as it has no word for a pie
 ([The pie](#the-pie-where-you-put-the-category)): in both, what is drawn follows
 from what the sentence binds. A name you write with `x_label()` or `y_label()`
 is still drawn.
 
 The sunburst's weight is on `x` because `polar()` turns `x` into the angle. On a
-flat page a partition can be weighed on `y` instead, which lays it on its side
+flat plot a partition can be weighed on `y` instead
 ([The mosaic](partition.qmd#the-mosaic)). In `polar()` the weight on `y` is the
-radius, and gog refuses it, pointing to `x`:
+radius, and gog does not draw it:
 
 ```{r}
 #| error: true
 data(spending) + zone * partition(group, item, detail) + y(amount) +
   color(group) + polar()
 ```
+
+The message says this is valid grammar that gog does not draw, and points to
+`x(amount)` for the sunburst.
 
 Bind nothing to `x` and every leaf weighs 1, the same weight `count` gives every
 row. The rings are then split by how many leaves each branch has rather than by
@@ -767,8 +771,8 @@ Housing fills half the circle above and a third of it here, because it holds
 made between `count` and `sum`, this time on a tree.
 
 Read the outer rim. It is solid outside Utilities and Car and blank outside
-every other item, because those two are the only items with a third level. A
-ragged rim is what a real hierarchy looks like, and it comes from the missing
+every other item, because those two are the only items with a third level. An
+uneven outer ring is common in a real hierarchy, and it comes from the missing
 values rather than from anything in the sentence.
 
 The radial axis carries **depth**, which says which ring a node is on. The
@@ -776,7 +780,7 @@ groups fill the ring from 1 to 2, the items the ring from 2 to 3, and the
 details the ring from 3 to 4. `partition` computes depth and writes it under
 that name, so it is a column you can bind like any other, even though your
 table never held it. Binding it to `y` is how you say what the radius runs over,
-and stating limits that start below the first ring is what hollows out the
+and stating limits that start below the first ring is what makes a hole in the
 middle:
 
 ```{r}
@@ -787,7 +791,7 @@ data(spending) + zone * partition(group, item, detail) + x(amount) +
 *"Given the spending table: zones derived by partition through group, item and
 detail, x is amount, y is depth from 0 to 4, color by group, in polar."*
 
-The hole is not a setting, and the reason matters. A hole is a stretch of the
+The hole is not a setting. A hole is a stretch of the
 radial axis with nothing drawn on it. The innermost ring starts at 1, so
 writing that the axis starts at 0 leaves the first unit of radius empty. Widen the
 stretch and the hole widens with it, because `limits` states a range and the
@@ -808,8 +812,8 @@ data(spending) + zone * partition(group, item, detail) + x(amount) +
 detail, x is amount, y is depth from 0 to 4, color by depth, in polar."*
 
 In a sunburst this color repeats what the radius already shows, so it adds no
-new information, and `color(group)` stays the usual choice. It works as a
-reading aid: it shows which ring a node is on, without counting the rings from
+new information, and `color(group)` stays the usual choice. `color(depth)` works
+as a reading aid: it shows which ring a node is on, without counting the rings from
 the center. A `text` layer can print each node's ring number with
 `label(depth)`, as [Naming the nodes](#naming-the-nodes) shows.
 
@@ -849,8 +853,8 @@ data(spending) + x(amount) + y(depth, limits = c(0, 2)) +
 by partition through group, colored by group, and also text derived by partition
 through group, label by name, in polar."*
 
-The group names are now written in two places, in the legend and in the ring, so
-a published plot would keep only one. Both are kept here, so that you can compare
+The group names are now written in two places, in the legend and in the ring,
+and a published plot usually keeps only one. Both are kept here, so that you can compare
 the two ways of decoding a wedge.
 
 The pie is the one plot in this space that cannot have a hole, and that follows
@@ -889,7 +893,7 @@ at the center.
 Go back to the three-level sunburst. The legend decodes the groups and nothing
 inside them, so the items on the middle ring are unnamed. `partition` writes the
 **center** of each node, the middle of its own region, as well as its four
-edges. That is why a second mark can read the same computation. `text` takes
+edges. That is why a second mark can use the same partition. `text` takes
 that center and labels the node:
 
 ```{r}
@@ -910,11 +914,11 @@ exactly the same places, because each node's width is decided by the leaves
 underneath it, and those did not change.
 
 Most of the names are upright. A name too wide for its sector turns along the
-sector's radius or along its arc, whichever fits more of it. So Hobbies and
-Subscriptions, the two thinnest items, each run along its own radius, and
-Transport and Eating out run along their arcs. A name that still does not fit
-is drawn smaller, at the size that fits. Subscriptions and Season ticket are the
-clearest case, and Utilities and Eating out are a little smaller too. So every
+sector's radius or along its arc, whichever fits more of it. So the four thinnest
+items, Subscriptions, Hobbies, Season ticket and Repairs, each run along its own
+radius, and Transport and Eating out run along their arcs. A name that still
+does not fit is drawn smaller, at the size that fits. Subscriptions and Season
+ticket are the clearest case, and Eating out is a little smaller too. So every
 name is drawn, and none crosses the edge of its sector. `style(angle = 0)` keeps
 every name upright and at full size, and any other angle turns every name by
 that angle.
@@ -936,8 +940,8 @@ derived by partition through group, item and detail, label by depth, in polar."*
 ## What a tree lets the grammar check {#what-a-tree-lets-the-grammar-check}
 
 A hierarchy has two rules that rectangles do not: every child lies inside its
-parent, and children of one parent do not overlap. Give the engine four edge
-numbers per node and it cannot check either rule. It will draw a wrong sunburst
+parent, and children of one parent do not overlap. Give gog four edge numbers
+per node and it cannot check either rule. It will draw a wrong sunburst
 and say nothing. Give it the *tree* and it can check both. One case is shown
 here because it is a real ambiguity rather than a mistake:
 
@@ -953,12 +957,12 @@ Housing has a number of its own *and* a child with a number. That can be read
 two ways, and the two draw different pictures: either Housing is as wide as its
 child's 980, or Housing's own 50 is added to the 980 and Housing is wider.
 Plotly answers it with a setting called `branchvalues`. gog does not choose for
-you, because that sum is a decision about your data, not about the plot. Put
+you, because adding the 50 or not is a decision about your data, not about the plot. Put
 every number on a leaf and let the parents be the sums, which is what a
 partition computes.
 
 Three other refusals are smaller. A level must be a **name** that a branch
-shares, so a continuous column is refused and sent to `x()`, where a
+shares, so a continuous column is refused, and the message points to `x()`, where a
 measurement belongs. A branch may stop early but may not skip a level: a row
 with a detail and no item is refused, because a detail must be inside an item,
 and this row has none. And a mark that cannot read a region, such as `point` or `bar`, is
@@ -974,12 +978,15 @@ own rules. Each transform reads the shape it is built for.
 
 ## In short {#in-short}
 
-`x` becomes the angle and `y` the radius, because the first position says where
-and the second says how much. Bind only one position and it becomes the angle: a
-stacked bar then draws a pie. A categorical angle closes, so the last category
-is beside the first. A cycle whose table lacks its ends needs `limits` to fill
-the turn. `partition` draws a hierarchy as rings of depth, and limits below
-the first ring make the hole.
+This chapter drew marks you already know in the circle `polar()` makes, with `x`
+as the angle and `y` as the radius. The wind counts became a rose, dodged and
+then stacked by season, and `start` turned a day of trips. The tide showed that
+a cycle missing its ends needs `limits`. A `line` or an `area` over categories
+drew a radar, `bin` drew a wind rose, and a stacked bar with no `x` drew a pie.
+Nightingale's deaths drew her rose, and a wedge's area showed why a flat bar
+compares more precisely. `box`, `interval`, `ribbon`, `step` and `zone` drew in
+the circle too. Last, `partition` drew a sunburst, a donut, an icicle chart and
+named nodes.
 
 ## What comes next {#what-comes-next}
 

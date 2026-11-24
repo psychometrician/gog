@@ -527,8 +527,8 @@ Neither shape needs anything special in the sentence you write. You write the
 ring and the spoke as you write a straight rule, and gog takes the axis from the
 column in the rule's table: the ring's table holds `speed`, a radius, and the
 spoke's holds `direction`, an angle. In a cube a rule is a plane, and gog
-refuses to draw it. [What the cube
-blocks](../space.qmd#what-the-cube-blocks) explains why.
+refuses to draw it. The section [Blocked, and not
+built](../space.qmd#what-the-cube-blocks) in Space explains why.
 
 ## Transforms it takes {#transforms-it-takes}
 
