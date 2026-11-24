@@ -296,8 +296,7 @@ has the same color in both.
 
 When your two plots could be one plot split by a column, use
 [faceting](faceting.qmd) instead. A facet colors every panel with one scale, so
-its single legend is correct for every panel. The choice between composing and
-faceting is the choice between two plots and one.
+its single legend is correct for every panel.
 
 ## The marginal plot {#the-marginal-plot}
 
@@ -310,20 +309,21 @@ and the picture is the marginal plot, which many tools offer as a named chart
 type:
 
 ```{r}
-(data(gapminder_2007) + bar * bin + x(gdp) + theme(height = 130)) /
+(data(gapminder_2007) + bar * bin + x(gdp) + style(color = "gray") +
+   theme(height = 130)) /
   ((data(gapminder_2007) + point + x(gdp) + y(life)) |
-     (data(gapminder_2007) + bar * bin + y(life) + theme(width = 130)))
+     (data(gapminder_2007) + bar * bin + y(life) + style(color = "gray") +
+        theme(width = 130)))
 ```
 
-*"Given gapminder 2007: bars derived by bin, x is gdp; above points, x is gdp, y
-is life, beside bars derived by bin, y is life."*
+*"Given gapminder 2007: bars derived by bin, x is gdp, colored gray; above
+points, x is gdp, y is life, beside bars derived by bin, y is life, colored
+gray."*
 
 That figure is built from three ordinary plots and two operators. The top
 histogram shares `gdp` with the scatter, so its panel is drawn exactly as wide
 as the scatter's. The right-hand one shares `life`, so its panel is exactly as
-tall as the scatter's, and the `life` axis is drawn once, on the left. Nothing
-in the sentence draws the empty top-right corner. Both marginals stop where the
-scatter's panel stops, and the corner is the room left over.
+tall as the scatter's, and the `life` axis is drawn once, on the left.
 
 The marginals need no special rule either. `bar * bin + y(life)` is the
 histogram you already know. Its bars run left to right, because `y` now carries
@@ -335,8 +335,16 @@ around each panel separate them.
 
 A density curve can be drawn above the scatter instead of a histogram. The
 curve continues past the smallest and the largest `gdp` until it is nearly zero
-at both ends. Drawn alone, the curve starts near −12,000 dollars, where no
-country is, so its axis starts below 0. Above the scatter, the shared axis
+at both ends. Drawn alone, the curve runs from about −12,000 dollars, where no
+country is, to past 60,000 dollars, so its axis starts below 0 and ends past 60K:
+
+```{r}
+data(gapminder_2007) + line * density + x(gdp)
+```
+
+*"Given gapminder 2007: a line derived by density, x is gdp."*
+
+Above the scatter, the shared axis
 covers only the rows of both plots, not the curve's tails. The scatter's axis is
 then the same as when it is drawn alone. The curve is cut to fit it, from the
 smallest to the largest `gdp` in the table:
@@ -351,6 +359,22 @@ gdp, y is life."*
 
 The curve starts high, at the poorest country, because it is cut there rather
 than falling to zero.
+
+To keep the tails, give both plots the same `limits`. They still read `gdp` the
+same way, so they still share one axis, but now over the range you state, and
+the scatter's axis widens to match:
+
+```{r}
+(data(gapminder_2007) + line * density + x(gdp, limits = c(-15000, 65000)) +
+   theme(height = 130)) /
+  (data(gapminder_2007) + point + x(gdp, limits = c(-15000, 65000)) + y(life))
+```
+
+*"Given gapminder 2007: a line derived by density, x is gdp from -15000 to
+65000, above points, x is gdp from -15000 to 65000, y is life."*
+
+The curve now falls to zero at both ends. In exchange, the scatter's axis runs
+below 0, where no country is.
 
 A density can go beside the scatter as well. With its column on `y`, the
 curve runs up the page and the density goes on `x`, so the plot on the right
@@ -412,7 +436,9 @@ density at 32 places, x is life from 25 to 100."*
 
 The density is now drawn from one tail to the other. The two plots no longer
 share a scale, so their `x` axes mark different ranges: about 40 to 83 on the
-left, and 25 to 100 on the right.
+left, and 25 to 100 on the right. To keep one shared axis and still draw the
+tails, give both plots the same `limits`, as the marginal density does in [The
+marginal plot](#the-marginal-plot).
 
 ### A shared categorical column {#a-shared-categorical-column}
 
@@ -440,8 +466,10 @@ pair of columns. Each pair appears twice, once on each side of the diagonal,
 with `x` and `y` swapped. The grid takes `life`, `gdp` and `population` in that
 order, from left to right and from top to bottom. Each plot puts its grid
 column's name on `x` and its grid row's name on `y`. A plot of a column against
-itself is only a straight line, so the diagonal holds each column's histogram, the picture the marginal plot drew
-along its edges. The figure is nine ordinary plots, three in each grid row,
+itself is only a straight line, so the diagonal shows each column's own
+distribution instead. Here it is a histogram, the picture the marginal plot drew
+along its edges. Any plot of one column's distribution works the same way, such
+as a density curve (`line * density`). The figure is nine ordinary plots, three in each grid row,
 joined by `|`, with the three grid rows joined by `/`:
 
 ```{r}
@@ -499,14 +527,62 @@ leaves along the axis gives an order that puts similar categories next to each
 other. When a clustered panel is
 composed with another, the axis they share takes the order the tree computed.
 
+The `nutrients` table holds one row per pair of food and nutrient: eight
+everyday foods, each measured on five nutrients. The [Cluster](cluster.qmd)
+chapter builds its trees from it:
+
+```{r}
+#| echo: false
+peek(nutrients)
+```
+
+A tile plot of it draws the foods in the order of the table's rows, which says
+nothing about the foods:
+
+```{r}
+data(nutrients) + zone + x(food) + y(nutrient) + color(amount)
+```
+
+*"Given nutrients: zones, x is food, y is nutrient, color by amount."*
+
+`path * cluster(amount, over = nutrient)` draws the tree. It compares the foods
+by their amounts of the five nutrients, and the most similar foods join first,
+low in the tree. Put the tree above the tile plot, and the tile plot's food axis
+takes the tree's order:
+
+```{r}
+(data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+   theme(height = 150)) /
+  (data(nutrients) + zone + x(food) + y(nutrient) + color(amount))
+```
+
+*"Given nutrients: paths derived by cluster on amount, over nutrient, x is food,
+above zones, x is food, y is nutrient, color by amount."*
+
+The tile plot has no `cluster` of its own. It shares `food` with the tree, so its
+columns follow the tree's leaves: chicken and salmon, high in protein, are now
+side by side, and oats, rice, beans and lentils, high in carbohydrates, are
+together.
+
 > A shared categorical axis takes the order a clustered panel computed for it.
 
-The other panels need no `cluster` of their own, and their categories take the
-tree's order. gog refuses two panels that derive different orders for one shared
+gog refuses two panels that derive different orders for one shared
 axis, because one axis cannot hold two orders. Give both the same columns to
-`cluster()`, or cluster in one panel alone. The
-[Cluster](cluster.qmd#the-clustered-heatmap) chapter uses this rule: a tile plot
-with a tree on two of its sides, each tree deciding one axis.
+`cluster()`, or cluster in one panel alone. For the same reason, gog refuses an
+`order()` written on that axis in another panel, since the arrangement gives the
+axis the tree's order:
+
+```{r}
+#| error: true
+(data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+   theme(height = 150)) /
+  (data(nutrients) + zone + x(food) + y(nutrient) + color(amount) +
+     order(amount))
+```
+
+The message says to drop `order(amount)`, or to drop the `cluster` and keep the
+sort. The [Cluster](cluster.qmd#the-clustered-heatmap) chapter uses this rule: a
+tile plot with a tree on two of its sides, each tree deciding one axis.
 
 ## How thin is the marginal histogram? `theme(width =, height =)` {#how-thin-is-the-marginal-histogram-themewidth-height}
 
@@ -615,14 +691,17 @@ Here the marginal plot's gap is 4 pixels instead of the default 20, so the
 histograms are drawn closer to the scatter:
 
 ```{r}
-((data(gapminder_2007) + bar * bin + x(gdp) + theme(height = 130)) /
+((data(gapminder_2007) + bar * bin + x(gdp) + style(color = "gray") +
+    theme(height = 130)) /
   ((data(gapminder_2007) + point + x(gdp) + y(life)) |
-     (data(gapminder_2007) + bar * bin + y(life) + theme(width = 130)))) +
+     (data(gapminder_2007) + bar * bin + y(life) + style(color = "gray") +
+        theme(width = 130)))) +
   theme(gap = 4)
 ```
 
-*"Given gapminder 2007: bars derived by bin, x is gdp; above points, x is gdp, y
-is life, beside bars derived by bin, y is life, with gap 4 between the plots."*
+*"Given gapminder 2007: bars derived by bin, x is gdp, colored gray; above
+points, x is gdp, y is life, beside bars derived by bin, y is life, colored
+gray, with gap 4 between the plots."*
 
 An arrangement takes three settings and no others: `width`, `height` and `gap`.
 Every other property `theme()` sets belongs to one plot: its gridlines, its
