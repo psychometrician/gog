@@ -370,9 +370,10 @@ No, for survived, along the top. The names along the top are placed over the
 cells of the top row, and the row below splits at other places, so read the
 third level by its color. The widest gaps separate the
 classes, and narrower ones separate the women from the men. So the first two
-levels are clear without the colors. Read one column at a time. The table's
-counts give the detail: in first class, 141 of the 145 women survived, and in
-third class, 88 of the 510 men did.
+levels are clear without the colors. Read one column at a time. The plot shows
+how large each cell is next to the others, but not how many people it holds.
+Those counts are in the table: in first class, 141 of the 145 women survived,
+and in third class, 88 of the 510 men did.
 
 The table has a fourth column, `age`. Name it as a fourth level, and it divides
 each cell's height again:
@@ -418,8 +419,8 @@ second class in the adults' panel shows only No.
 its width. It divides each panel's widths by that panel's own total, so each
 panel shows the shares within its own group. Both mosaics fill panels of the
 same size, so they compare survival within each group, not the size of each
-group. Every child in first and second class survived. In third class, 27 of the
-79 children did.
+group. Every child in first and second class survived. The table gives the
+count for third class: 27 of the 79 children survived.
 
 By default, faceted panels share one scale. So without `* proportion`, the widths in both
 panels count people on that one scale:
@@ -433,9 +434,18 @@ data(titanic) + zone * partition(class, sex, survived, cross = TRUE) +
 *"Given titanic: zones derived by partition through class, sex and survived,
 crossed, x is n, color by survived, split into panel columns by age."*
 
-The 2,092 adults fill their panel, and the 109 children fill about a twentieth
-of theirs. The names of their classes are written over one another, and their
-cells are too narrow to read.
+The table counts 2,092 adults and 109 children. The adults fill their panel, and
+the children fill about a twentieth of theirs. The names of their classes are
+written over one another, and their cells are too narrow to read.
+
+Each of the two plots shows something the other cannot. Without `* proportion`,
+the widths show how large each group is next to the other. But the children's
+cells are then too narrow, and the pattern inside them cannot be seen. With `*
+proportion`, each panel fills its width, so the pattern of survival within each
+group is clear in both panels. The panels then do not show which group is
+larger. Here the question is how often the children and the adults survived, so
+the pattern within each panel matters more than the sizes, and `* proportion` is
+the better choice.
 
 Two columns can also split the plot, one with each operator, into a
 [grid of panels](faceting.qmd#crossing-into-a-grid). `| facet(age)` makes the
@@ -453,8 +463,9 @@ and proportion, x is n, color by survived, split into panel columns by age and
 panel rows by sex."*
 
 Each panel now holds the people of one age group and one sex, and its mosaic
-has two levels. So survival by class is easy to read in each panel. In second
-class, 14 of the 168 adult men survived, and all 11 boys did. The names down the
+has two levels. So survival by class is easy to read in each panel. The table
+gives the counts: in second class, 14 of the 168 adult men survived, and all 11
+boys did. The names down the
 left of each panel are at the heights of its cells for first class. Every child in first class
 survived, so both children's panels name only Yes. Women and men are harder to
 compare here: they are in separate panel rows, and a class's column has a
@@ -467,12 +478,39 @@ A mosaic looks like a [treemap](nest.qmd). Both divide a panel into rectangles,
 and in both a rectangle's area is its count or its amount. Both are built in the
 same way, too: divide the panel, then divide each part again.
 
-They differ in what the two directions mean. A mosaic divides the width, then
-the height, then the width again, in the order you name the levels. So each side
-names one level, and a category keeps its order in every column. A treemap packs
-its regions to keep each as close to square as it can. Its directions mean
-nothing, so it draws no axes. So a mosaic shows how two columns are related, and
-a treemap shows which parts are the largest.
+gog draws a treemap in the `nest()` space. Here is the `spending` table as a
+treemap. The icicle chart above drew the same table:
+
+```{r}
+data(spending) + bar * sum + x(group) + y(amount) + color(item) + nest() +
+  title("The spending table as a treemap")
+```
+
+*"Given the spending table: bars derived by sum, x is group, y is amount, color
+by item, in the nest."*
+
+Read the sentence as you would read a bar chart: `x(group)` places a bar for each
+group, `y(amount)` gives the bar its size, and `color(item)` splits it into one
+part for each item. `nest()` then packs each bar into a region of the panel
+instead of drawing it along an axis, so the place becomes a region and the size
+becomes its area. Neither draws an axis. `stack` keeps bars at one place from
+covering one another, and regions in a packing never cover one another, so the
+sentence has no `stack`. With the positions swapped, as `x(amount) + y(group)`,
+the sentence draws the same treemap, because a packing's directions mean nothing
+([`x` and `y` in a packing](nest.qmd#x-and-y-in-a-packing)).
+
+The thick lines mark the four groups, and the thin lines divide each group into
+its items. Housing, about half of the budget, fills the left side. The plot
+names no group and no item, and only the legend tells you which item each color
+is. The treemap has a chapter of its own, [Nest](nest.qmd), if you want to know
+more about it.
+
+A mosaic and a treemap differ in what the two directions mean. A mosaic divides
+the width, then the height, then the width again, in the order you name the
+levels. So each side names one level, and a category keeps its order in every
+column. A treemap packs its regions to keep each as close to square as it can.
+Its directions mean nothing, so it draws no axes. So a mosaic shows how two
+columns are related, and a treemap shows which parts are the largest.
 
 The icicle chart is a third way to draw the parts of a whole, and in `polar()`
 it becomes the sunburst. A treemap draws each part inside the part it belongs
@@ -482,11 +520,11 @@ band for each level. The table sets the three side by side:
 
 | | Mosaic | Icicle or sunburst | Treemap |
 |---|---|---|---|
-| What it reads | any number of levels, crossed, and three read clearly; two levels draw the spine plot | any number of levels, nested | one level, or two with `x` |
+| What it reads | any number of levels, crossed, and three read clearly; two levels draw the spine plot | any number of levels, nested | one level, or two when a position names a category |
 | What each direction means | one level on each side | along one, a part's length is its share; the other holds one band for each level | nothing |
 | What its sides show | the names of the categories | no names; a `text` layer writes them in the cells | no axes |
 | The question it answers | Does one column depend on another, such as survival on class? | How does the whole split, level by level? | Which parts are the largest, among many? |
-| Its sentence | `zone * partition(a, b, cross = TRUE) + x(n)` | `zone * partition(a, b) + x(n)` | `bar * sum + y(amount) + color(group) + nest()` |
+| Its sentence | `zone * partition(a, b, cross = TRUE) + x(n)` | `zone * partition(a, b) + x(n)` | `bar * sum + x(a) + y(n) + color(b) + nest()` |
 
 Use a mosaic when the question is how two columns are related, and each level
 has a few categories. Use a treemap when the question is about sizes, and there
