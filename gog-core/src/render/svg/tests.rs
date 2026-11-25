@@ -3363,6 +3363,44 @@ fn a_faceted_mosaic_names_its_sides_in_every_panel() {
     assert!(!svg.contains(r##"<g stroke="#d2d2da" stroke-width="1">"##), "a mosaic draws no gridlines");
 }
 
+/// **A faceted mosaic names its top and its right in every panel too**
+/// (2026-11-24). The strip sits where a single mosaic writes its third level's
+/// names, and those names were left out, so a facet took them off the plot. Now
+/// each panel writes them under its strip, and the fourth level's beside it, and
+/// each side's title stands once, as the bottom's and the left's do.
+#[test]
+fn a_faceted_mosaic_names_its_top_and_right_in_every_panel() {
+    let (mut f, mut g, mut i, mut k, mut m, mut v) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut n = 0.0;
+    for ff in ["one", "two"] { for gg in ["a", "b"] { for ii in ["p", "q"] {
+        for kk in ["yes", "no"] { for mm in ["u", "w"] {
+            n += 1.0;
+            f.push(ff.to_string()); g.push(gg.to_string()); i.push(ii.to_string());
+            k.push(kk.to_string()); m.push(mm.to_string()); v.push(1.0 + n % 3.0);
+        } }
+    } } }
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("f", f).with_str("g", g).with_str("i", i)
+        .with_str("k", k).with_str("m", m).with_float("v", v))]);
+    let spec = PlotSpec::new().data("t").x("v")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["g", "i", "k", "m"]).transform(Transform::Proportion))
+        .facet_col("f");
+    let svg = SvgRenderer { width: 1600.0, height: 1000.0, ..SvgRenderer::default() }.render(&spec, &data);
+    let labels = text_of(&svg);
+    let count = |s: &str| labels.iter().filter(|l| *l == s).count();
+    assert!(count("yes") >= 2 && count("no") >= 2, "both panels name their top: {labels:?}");
+    assert!(count("u") >= 2 && count("w") >= 2, "both panels name their right: {labels:?}");
+    assert_eq!((count("K"), count("M")), (1, 1), "each side's title stands once: {labels:?}");
+    // Under the strip and over the cells: every top name sits above the cells.
+    let top_cell = zone_rects(&svg).iter().map(|(_, y, _, _)| *y).fold(f64::INFINITY, f64::min);
+    let y_of = |name: &str| svg.split("<text").skip(1)
+        .filter(|t| t.split_once('>').is_some_and(|(_, r)| r.starts_with(&format!("{name}</text>"))))
+        .filter_map(|t| t.split(" y=\"").nth(1)?.split('"').next()?.parse::<f64>().ok())
+        .collect::<Vec<f64>>();
+    assert!(y_of("yes").iter().all(|y| *y < top_cell), "the top names stand over the cells");
+}
+
 /// **A mosaic weighed on `y` lies on its side** (2026-11-19), as a bar does when its
 /// measure moves: the first level divides the height, read from the top, and is
 /// named down the left; the second divides each row and is named along the bottom,

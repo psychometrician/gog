@@ -2762,6 +2762,26 @@ impl SvgRenderer {
             let h = if cell_x { estimate_cap_height(self.font_sm) + 8.0 } else { 0.0 };
             (w, h)
         };
+        // **A faceted mosaic names its top and its right in every panel too**
+        // (2026-11-24). Its strip sits where a single mosaic writes the third
+        // level's names, and those names were left out, so `| facet(age)` took
+        // Yes and No off the Titanic's mosaic and left only the colors (the
+        // author: "we should be consistent without facet … put survived (yes/no)
+        // into top"). The strip stays on the outside and the names go inside it,
+        // against the panel they name, as a facet's own axes do. Each cell owes
+        // the band they need: a row of names under its strip, a column of names
+        // on its right.
+        let cell_sides = match mosaic_cells {
+            false => (0.0, 0.0),
+            true => {
+                let top = mosaic_panels.iter().any(|m| !m.top.is_empty());
+                let right = mosaic_panels.iter().flat_map(|m| m.right.iter())
+                    .map(|(_, name)| estimate_text_width(name, self.font_sm))
+                    .fold(0.0_f64, f64::max);
+                (if top { estimate_cap_height(self.font_sm) + 8.0 } else { 0.0 },
+                 if right > 0.0 { right + 10.0 } else { 0.0 })
+            }
+        };
 
         // Named after the transform when the transform is what put it there — the
         // same rule `x`/`y` get from `axis_label` below, which the third position
@@ -3060,13 +3080,17 @@ impl SvgRenderer {
         // beside whatever the legend took: a row of names under a title above the
         // panel, a column of names before a turned title beside it. The legend on
         // the right moves out by the same band (`write_legends` below).
+        // Faceted, the names are in every cell (`cell_sides`), and the band here
+        // holds only each side's title, once, as the bottom's and the left's are.
         let mosaic_top = match mosaic.as_ref().is_some_and(|m| !m.top.is_empty()) {
             true => estimate_cap_height(self.font_sm) + 6.0 + estimate_cap_height(self.font_md) + 10.0,
+            false if cell_sides.0 > 0.0 => estimate_cap_height(self.font_md) + 10.0,
             false => 0.0,
         };
         let mosaic_right = match mosaic.as_ref().filter(|m| !m.right.is_empty()) {
             Some(m) => m.right.iter().map(|(_, s)| estimate_text_width(s, self.font_sm))
                 .fold(0.0_f64, f64::max) + 8.0 + estimate_cap_height(self.font_md) + 12.0,
+            None if cell_sides.1 > 0.0 => estimate_cap_height(self.font_md) + 12.0,
             None => 0.0,
         };
         let room = LegendRoom { top: room.top + mosaic_top, right: room.right + mosaic_right, ..room };
@@ -3201,6 +3225,7 @@ impl SvgRenderer {
                 nest.as_ref(),
                 (cell_x, cell_y),
                 cell_axis,
+                cell_sides,
                 fit,
             );
         let stated_angle = spec.theme.resolved().tick_angle;
@@ -4103,64 +4128,63 @@ impl SvgRenderer {
 
         // The mosaic's top and right sides (`MosaicSides`): the third level's names
         // over the top row's cells, the fourth's beside the last column's, each
-        // under or beside its column's name. A name that would run into the one
-        // before it is left out and counted, as a crowded axis's are.
-        if let (Some(m), Some(i)) = (mosaic.as_ref(), partition_at) {
-            if let Some(panel) = grid.panels.first() {
-                let l = &panel.rect;
-                let levels = spec.layers[i].partition.as_ref().map(|p| p.levels.clone()).unwrap_or_default();
-                let (cap_sm, cap_md) = (estimate_cap_height(self.font_sm), estimate_cap_height(self.font_md));
-                let ink = "#3c3c46";
-                let mut left_out = 0usize;
-                if !m.top.is_empty() {
-                    let base = l.y0 - 6.0;
-                    let mut last_end = f64::NEG_INFINITY;
-                    writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="middle">"##,
-                        fs = self.font_sm).unwrap();
-                    for (v, name) in &m.top {
-                        let x = l.map_x(*v, xs.0, xs.1);
-                        let half = estimate_text_width(name, self.font_sm) / 2.0;
-                        if x - half < last_end + 4.0 { left_out += 1; continue; }
-                        last_end = x + half;
-                        writeln!(svg, r#"    <text x="{x:.2}" y="{base:.2}">{}</text>"#, esc(name)).unwrap();
+        // side titled with its column's name. A name that would run into the one
+        // before it is left out and counted, as a crowded axis's are. A single
+        // mosaic titles each side beside its names; a faceted one names each
+        // panel's sides inside its cell (`cell_sides`) and titles each side once,
+        // along the outer edge, as it does its bottom and its left.
+        if let Some(i) = partition_at.filter(|_| mosaic.is_some() || mosaic_cells) {
+            let levels = spec.layers[i].partition.as_ref().map(|p| p.levels.clone()).unwrap_or_default();
+            let (cap_sm, cap_md) = (estimate_cap_height(self.font_sm), estimate_cap_height(self.font_md));
+            let (top_level, right_level) = if mosaic_turned { (3, 2) } else { (2, 3) };
+            let title = |svg: &mut String, name: &str, x: f64, y: f64, turned: bool| {
+                let turn = match turned {
+                    true => format!(r#" transform="rotate(-90 {x:.2} {y:.2})""#),
+                    false => String::new(),
+                };
+                writeln!(svg, r##"  <text x="{x:.2}" y="{y:.2}"{turn} font-family="system-ui,sans-serif" font-size="{fs}" fill="#3c3c46" text-anchor="middle">{}</text>"##,
+                    esc(&auto_label(name)), fs = self.font_md).unwrap();
+            };
+            let mut left_out = 0usize;
+            match (&mosaic, grid.panels.first()) {
+                (Some(m), Some(panel)) => {
+                    let l = &panel.rect;
+                    left_out += write_mosaic_top(&mut svg, l, m, xs, self.font_sm);
+                    if let (false, Some(name)) = (m.top.is_empty(), levels.get(top_level)) {
+                        title(&mut svg, name, (l.x0 + l.x1) / 2.0, l.y0 - 6.0 - cap_sm - 8.0, false);
                     }
-                    writeln!(svg, "  </g>").unwrap();
-                    if let Some(name) = levels.get(if mosaic_turned { 3 } else { 2 }) {
-                        writeln!(svg, r##"  <text x="{x:.2}" y="{y:.2}" font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="middle">{}</text>"##,
-                            esc(&auto_label(name)), x = (l.x0 + l.x1) / 2.0, y = base - cap_sm - 8.0,
-                            fs = self.font_md).unwrap();
-                    }
-                }
-                if !m.right.is_empty() {
-                    let x = l.x1 + 6.0;
-                    // Top to bottom: each name's top must clear the last one's baseline.
-                    let mut last_base = f64::NEG_INFINITY;
-                    writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="start">"##,
-                        fs = self.font_sm).unwrap();
-                    for (v, name) in m.right.iter().rev() {
-                        let y = l.map_y(*v, ys.0, ys.1) + cap_sm / 2.0;
-                        if y - cap_sm < last_base + 4.0 { left_out += 1; continue; }
-                        last_base = y;
-                        writeln!(svg, r#"    <text x="{x:.2}" y="{y:.2}">{}</text>"#, esc(name)).unwrap();
-                    }
-                    writeln!(svg, "  </g>").unwrap();
-                    if let Some(name) = levels.get(if mosaic_turned { 2 } else { 3 }) {
+                    left_out += write_mosaic_right(&mut svg, l, m, ys, self.font_sm);
+                    if let (false, Some(name)) = (m.right.is_empty(), levels.get(right_level)) {
                         let widest = m.right.iter().map(|(_, s)| estimate_text_width(s, self.font_sm))
                             .fold(0.0_f64, f64::max);
-                        let tx = x + widest + 8.0 + cap_md;
-                        let ty = (l.y0 + l.y1) / 2.0;
-                        writeln!(svg, r##"  <text x="{tx:.2}" y="{ty:.2}" transform="rotate(-90 {tx:.2} {ty:.2})" font-family="system-ui,sans-serif" font-size="{fs}" fill="{ink}" text-anchor="middle">{}</text>"##,
-                            esc(&auto_label(name)), fs = self.font_md).unwrap();
+                        title(&mut svg, name, l.x1 + 6.0 + widest + 8.0 + cap_md, (l.y0 + l.y1) / 2.0, true);
                     }
                 }
-                if left_out > 0 {
-                    remarks.push(Diagnostic {
-                        kind: crate::legality::DiagnosticKind::Assumption,
-                        message: format!(
-                            "gog: {left_out} of the names on the mosaic's top and right sides would have run into the name before them, so they were left out. A larger plot, `theme(width = )` and `theme(height = )`, has room for more, and a `text` layer derived by the same `partition` names every tile."
-                        ),
-                    });
+                _ => {
+                    for panel in &grid.panels {
+                        let Some(m) = mosaic_panels.get(panel.slot) else { continue };
+                        let (pxs, pys) = per_panel.get(panel.slot).map_or((xs, ys), |a| (a.xs, a.ys));
+                        left_out += write_mosaic_top(&mut svg, &panel.rect, m, pxs, self.font_sm);
+                        left_out += write_mosaic_right(&mut svg, &panel.rect, m, pys, self.font_sm);
+                    }
+                    let (x0, x1, y0, y1) = grid.panels.iter().fold(
+                        (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY),
+                        |(a, b, c, d), p| (a.min(p.rect.x0), b.max(p.rect.x1), c.min(p.rect.y0), d.max(p.rect.y1)));
+                    if let (true, Some(name)) = (cell_sides.0 > 0.0, levels.get(top_level)) {
+                        title(&mut svg, name, (x0 + x1) / 2.0, grid.outer.y0 - 8.0, false);
+                    }
+                    if let (true, Some(name)) = (cell_sides.1 > 0.0, levels.get(right_level)) {
+                        title(&mut svg, name, grid.outer.x1 + 8.0 + cap_md, (y0 + y1) / 2.0, true);
+                    }
                 }
+            }
+            if left_out > 0 {
+                remarks.push(Diagnostic {
+                    kind: crate::legality::DiagnosticKind::Assumption,
+                    message: format!(
+                        "gog: {left_out} of the names on the mosaic's top and right sides would have run into the name before them, so they were left out. A larger plot, `theme(width = )` and `theme(height = )`, has room for more, and a `text` layer derived by the same `partition` names every tile."
+                    ),
+                });
             }
         }
 

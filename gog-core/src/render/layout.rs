@@ -285,6 +285,13 @@ impl PanelGrid {
         // metrics and has every panel's own labels in hand; `(0.0, 0.0)` whenever
         // nothing is freed, which is every plot drawn before free scales existed.
         cell_axis: (f64, f64),
+        // What each cell owes a faceted mosaic's other two sides: (height under
+        // the cell's strip for the third level's names, width on the cell's right
+        // for the fourth's). A mosaic names all four sides in every panel, so the
+        // names its strip would otherwise cover go between the strip and the
+        // panel, and the names beside it go between the panel and the next cell.
+        // `(0.0, 0.0)` for every plot that is not a faceted mosaic that deep.
+        cell_sides: (f64, f64),
         // What a page has already decided (see [`Fit`]). `Fit::free()` for a plot
         // drawn on its own, which is every plot that is not composed.
         fit: Fit,
@@ -504,8 +511,12 @@ impl PanelGrid {
         // a shared thing writes once along an edge, an unshared thing writes in
         // every cell. So `cell_axis` is subtracted here beside the strip, and the
         // panel is what is left inside its cell.
-        let cell_h = cell_h - cell_strip_h - cell_axis.1 - group_h;
-        let cell_w = cell_w - cell_axis.0;
+        let cell_h = cell_h - cell_strip_h - cell_sides.0 - cell_axis.1 - group_h;
+        let cell_w = cell_w - cell_axis.0 - cell_sides.1;
+        // One cell to the next, across and down: the panel and everything each
+        // cell owes beside it.
+        let step_x = cell_w + cell_axis.0 + cell_sides.1 + gap;
+        let step_y = cell_h + cell_strip_h + cell_sides.0 + cell_axis.1 + group_h + gap;
 
         // `theme(ratio = )` fixes the panel's width ÷ height. The cell keeps the
         // size the grid gave it and the *panel* shrinks inside it on whichever
@@ -562,11 +573,10 @@ impl PanelGrid {
                 };
                 if wrap.is_some() && slot >= wrap_values.len() { continue }
 
-                let cell_x0 = area_x0 + col as f64 * (cell_w + cell_axis.0 + gap);
-                let cell_y0 = area_y0 + row as f64 * (cell_h + cell_strip_h + cell_axis.1 + group_h + gap)
-                    + group_h;
+                let cell_x0 = area_x0 + col as f64 * step_x;
+                let cell_y0 = area_y0 + row as f64 * step_y + group_h;
                 let x0 = cell_x0 + cell_axis.0 + inset_x;
-                let y0 = cell_y0 + cell_strip_h + inset_y;
+                let y0 = cell_y0 + cell_strip_h + cell_sides.0 + inset_y;
                 panels.push(Panel {
                     rect: Layout { x0, y0, x1: x0 + panel_w, y1: y0 + panel_h },
                     row,
@@ -594,12 +604,12 @@ impl PanelGrid {
             n.groups.iter().enumerate().filter_map(|(g, (name, k))| {
                 if *k == 0 { return None }
                 if along_cols {
-                    let row_top = area_y0 + g as f64 * (cell_h + cell_strip_h + cell_axis.1 + group_h + gap);
+                    let row_top = area_y0 + g as f64 * step_y;
                     let x0 = area_x0 + cell_axis.0;
-                    let x1 = area_x0 + (*k - 1) as f64 * (cell_w + cell_axis.0 + gap) + cell_axis.0 + cell_w;
+                    let x1 = area_x0 + (*k - 1) as f64 * step_x + cell_axis.0 + cell_w;
                     Some((Layout { x0, y0: row_top + inset_y, x1, y1: row_top + inset_y + group_h }, name.clone()))
                 } else {
-                    let x0 = area_x0 + g as f64 * (cell_w + cell_axis.0 + gap) + cell_axis.0;
+                    let x0 = area_x0 + g as f64 * step_x + cell_axis.0;
                     let y0 = outer.y0 + play_h + inset_y;
                     Some((Layout { x0, y0, x1: x0 + cell_w, y1: y0 + group_top }, name.clone()))
                 }
@@ -931,6 +941,7 @@ mod tests {
             None,
             free,
             cell_axis,
+            (0.0, 0.0),
             fit,
         )
     }
@@ -952,7 +963,7 @@ mod tests {
         let bare = |xt: &TickSpec, yt: &TickSpec, xl: &str, yl: &str| {
             PanelGrid::compute(800.0, 600.0, (12.0, 14.0, 18.0), xt, yt, xl, yl,
                                Heads::default(), LegendRoom::default(), vec![], vec![], None, None, false, false,
-                               None, None, (false, false), (0.0, 0.0), Fit::free())
+                               None, None, (false, false), (0.0, 0.0), (0.0, 0.0), Fit::free())
         };
         let cube = bare(&empty, &empty, "", "");
         let flat = bare(&ticked, &ticked, "X", "Y");

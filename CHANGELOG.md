@@ -107,7 +107,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   than the one above it, so the gaps alone show the levels, with no color or
   border. An empty combination takes no gap, and a mosaic draws no gridlines.
 - **A faceted mosaic names the sides of every panel.** Each panel has its own
-  columns (the Titanic's children have no crew column), so each names its own.
+  columns (the Titanic's children have no crew column), so each names its own,
+  on all four sides: a third level's names are written along each panel's top,
+  under its strip, and a fourth level's down its right. Each side's title is
+  written once.
   `* proportion` makes each panel fill its width.
 - **Two refusals give their direction in plainer words.** `facet()` on a
   continuous column offered named groups "such as small and large", even for a

@@ -1060,6 +1060,54 @@ pub(crate) struct MosaicSides {
     pub(crate) right: Vec<(f64, String)>,
 }
 
+/// Write a mosaic's top names against one panel: the third level's, over the
+/// cells of its top row. The same for a single mosaic and for each panel of a
+/// faceted one, so a facet changes where the names go and never whether they
+/// are written. A name that would run into the one before it is left out; the
+/// count comes back so the caller can say so once for the whole plot.
+pub(crate) fn write_mosaic_top(svg: &mut String, l: &Layout, m: &MosaicSides,
+                               xs: (f64, f64), font_sm: f64) -> usize {
+    let ink = "#3c3c46";
+    let mut left_out = 0usize;
+    if !m.top.is_empty() {
+        let base = l.y0 - 6.0;
+        let mut last_end = f64::NEG_INFINITY;
+        writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{font_sm}" fill="{ink}" text-anchor="middle">"##).unwrap();
+        for (v, name) in &m.top {
+            let x = l.map_x(*v, xs.0, xs.1);
+            let half = estimate_text_width(name, font_sm) / 2.0;
+            if x - half < last_end + 4.0 { left_out += 1; continue; }
+            last_end = x + half;
+            writeln!(svg, r#"    <text x="{x:.2}" y="{base:.2}">{}</text>"#, esc(name)).unwrap();
+        }
+        writeln!(svg, "  </g>").unwrap();
+    }
+    left_out
+}
+
+/// Write a mosaic's right names against one panel: the fourth level's, beside
+/// the cells of its last column, by [`write_mosaic_top`]'s rule.
+pub(crate) fn write_mosaic_right(svg: &mut String, l: &Layout, m: &MosaicSides,
+                                 ys: (f64, f64), font_sm: f64) -> usize {
+    let cap_sm = estimate_cap_height(font_sm);
+    let ink = "#3c3c46";
+    let mut left_out = 0usize;
+    if !m.right.is_empty() {
+        let x = l.x1 + 6.0;
+        // Top to bottom: each name's top must clear the last one's baseline.
+        let mut last_base = f64::NEG_INFINITY;
+        writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{font_sm}" fill="{ink}" text-anchor="start">"##).unwrap();
+        for (v, name) in m.right.iter().rev() {
+            let y = l.map_y(*v, ys.0, ys.1) + cap_sm / 2.0;
+            if y - cap_sm < last_base + 4.0 { left_out += 1; continue; }
+            last_base = y;
+            writeln!(svg, r#"    <text x="{x:.2}" y="{y:.2}">{}</text>"#, esc(name)).unwrap();
+        }
+        writeln!(svg, "  </g>").unwrap();
+    }
+    left_out
+}
+
 /// The four sides of a mosaic, read off the leaves a crossed `partition` wrote:
 /// each carries every level's name and its four edges ([`crate::transform::CELL_START`]).
 pub(crate) fn mosaic_sides(df: &DataFrame, levels: &[String], turned: bool) -> MosaicSides {
