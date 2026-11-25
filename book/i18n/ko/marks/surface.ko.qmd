@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/surface.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: marks/surface.qmd, commit: 4a5aee68f47b7612b812122dc8719bc89185a20e}
 ---
 
 # 평면 위의 높이를 그린 곡면(surface)
@@ -9,7 +9,7 @@ gog-translation: {lang: ko, source: marks/surface.qmd, commit: c4eaf7bc}
 source("../R/setup.R")
 ```
 
-땅의 높이를 가로세로 일정한 간격으로 쟀다면, 그 지형은 어떤 모양일까요? `surface`는 여러분이 잰 값을 지나는 곡면(sheet)을 그립니다. 곡면을 그리려면 x, y, 높이의 세 위치(position)가 있어야 합니다. 높이는 `z`에 연결(binding)한 열(column)에서 가져오거나 변환(transform)으로 계산합니다. 높이가 없으면 곡면을 아예 그릴 수 없으므로, 마크 가운데 surface만은 반드시 [정육면체](../space.qmd)(cube) 안에 그려야 합니다. 정육면체에서는 셋째 축(axis)이 높이를 나타냅니다. 나머지 마크는 모두 평면에 그립니다. 그 가운데 `point`, `bar`, `interval`, `box`, `text`, `path` 여섯 가지는 정육면체 안에도 그릴 수 있습니다.
+땅의 높이를 가로세로 일정한 간격으로 쟀다면, 그 지형은 어떤 모양일까요? `surface`는 여러분이 잰 값을 지나는 곡면(sheet)을 그립니다. 곡면을 그리려면 x, y, 높이의 세 위치(position)가 있어야 합니다. 높이는 `z`에 연결(binding)한 열(column)에서 가져오거나 변환(transform)으로 계산합니다. 높이가 없으면 곡면을 아예 그릴 수 없으므로, 마크 가운데 surface만은 반드시 [정육면체](../space.qmd)(cube) 안에 그려야 합니다. 정육면체에서는 셋째 축(axis)이 높이를 나타냅니다. 나머지 마크는 모두 평면에 그립니다. 그 가운데 `point`, `bar`, `interval`, `box`, `text`, `path`, `edge` 일곱 가지는 정육면체 안에도 그릴 수 있습니다.
 
 surface는 [`area`](area.qmd)에 `z`를 붙인 마크가 아닙니다. 영역(area)은 곡선과 기준선(baseline) 사이를 칠하지만, surface에는 기준선이 없습니다. 두 마크의 공통점은 안을 칠한다는 것 하나뿐입니다.
 

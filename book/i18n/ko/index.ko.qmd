@@ -555,7 +555,7 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
 채널, 마크와 변환, 마크와 공간, 변환과 변환을 서로 짝지었을 때 어떤 조합을 쓸 수 있고
 어떤 조합은 gog가 받아들이지 않는지 한눈에 볼 수 있습니다. 이 표는 페이지를 만들 때마다
 gog의 규칙 표에서 새로 만들므로, 코드와 어긋날 일이 없습니다.
-[사전](chart-names.qmd)에서는 차트 이름으로 문장을 찾을 수 있습니다.
+[차트 이름 사전](chart-names.qmd)에서는 차트 이름으로 문장을 찾을 수 있습니다.
 [표현집](phrasebook.qmd)에는 ggplot2 코드를 gog로 옮긴 표현을 모았습니다. 마지막
 부록인 [지원 범위](coverage.qmd)에는 gog와 ggplot2 가운데 한쪽만
 그릴 수 있는 것을 모아 두었습니다.

@@ -1,0 +1,297 @@
+---
+gog-translation: {lang: ko, source: combinations.qmd, commit: 4a5aee68f47b7612b812122dc8719bc89185a20e}
+---
+
+# 조합표
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+문법으로 함께 쓸 수 있는 조합을 모두 이 페이지에 모아, 네 가지 **교차**(crossing)로 정리했습니다. Wilkinson이 말하는 교차란 기본 단위(atom)의 목록 하나를 세로로, 다른 목록을 가로로 늘어놓고, 두 목록에서 하나씩 고른 짝이 모두 표에 한 번씩 나오게 하는 것입니다. [패싯](faceting.qmd#crossing-into-a-grid)에서도 같은 방법으로 두 열(column)을 교차해 패널(panel)을 가로세로로 늘어놓습니다. 첫째 교차에서는 마크(mark)에 어떤 채널(channel)을 매핑(mapping)할 수 있는지, 둘째 교차에서는 마크에 어떤 변환(transform)을 쓸 수 있는지, 셋째 교차에서는 어떤 두 변환을 한 마크에 이어 쓸 수 있는지, 넷째 교차에서는 마크를 어느 좌표 공간(space)에 그릴 수 있는지를 봅니다. 셋째를 뺀 세 교차를 보면 마크마다 무엇을 쓸 수 있고 무엇을 쓸 수 없는지, 그리고 뜻밖에도 문법에 맞는 짝은 무엇인지 알 수 있습니다. 셋째 교차에서는 마크 대신 두 변환을 짝지어 같은 것을 따집니다.
+
+네 교차의 표를 보면 직교성(Orthogonality) 법칙이 짝 하나하나에 어떻게 적용되는지 알 수 있습니다. [법칙 1](design-laws.qmd#law-1-orthogonality)에 따르면 서로 맞는 기본 단위는 어느 것이든 함께 쓸 수 있는데, 표에는 짝마다 함께 쓸 수 있는지가 하나씩 적혀 있습니다. 한글을 배울 때 보는 음절표도 이와 비슷합니다. 음절표에는 자음이 한쪽에 세로로, 모음이 위쪽에 가로로 늘어서 있고, 둘이 만나는 곳에는 두 글자를 모아 쓴 음절이 있습니다. 이 책은 처음부터 자음과 모음의 짝으로 문법을 설명했습니다. 마크는 자음에, 위치(position)는 모음에 해당하며, 어느 한쪽만으로는 그래프가 그려지지 않습니다. gog의 문법으로 만들 수 있는 음절은 모두 이 페이지의 표 어딘가에 있습니다.
+
+다만 문법에 맞는다고 해서 쓸모가 있는 것은 아닙니다. 발음할 수 있음 ≠ 쓸모 있음(Pronounceable ≠ Usable)이라는 [법칙 8](design-laws.qmd#law-8-pronounceable-usable)에 따라, gog는 ✅ 표시가 있는 짝을 그리는 것까지만 책임집니다. 그 짝으로 그래프를 그릴지 말지는 여러분이 판단할 일입니다. gog가 거부하는 짝에서도 그리는 짝만큼 많은 것을 알 수 있습니다. gog가 짝을 거부하는 이유는 세 가지 가운데 하나입니다. 마크의 모양으로는 정말 그릴 수 없거나, 설계할 때 그렇게 정했거나, gog에 그 짝을 그리는 코드가 없기 때문입니다. 실수로 거부하는 짝은 하나도 없습니다.
+
+이 페이지의 표는 모두 책을 만들 때마다 gog의 규칙표에서 바로 새로 만들어집니다. gog는 여러분이 쓴 문장을 그릴지 거부할지 정할 때도 이 규칙표를 봅니다. 손으로 옮겨 적은 표는 코드가 바뀌면 코드와 어긋날 수 있지만, 코드에서 바로 만든 표는 어긋날 수 없습니다. 어휘(kernel)에 마크나 채널, 변환, 공간이 새로 생기면, 이 페이지의 표에도 그 가로줄이나 세로줄이 저절로 생깁니다.
+
+## 마크와 채널 {#marks-and-channels}
+
+먼저 채널부터 살펴봅니다. 아래 표에서는 마크를 왼쪽에 세로로, 채널을 위쪽에 가로로 늘어놓았습니다. 표를 보면 마크마다 어느 채널에 열을 매핑할 수 있는지 알 수 있습니다.
+
+```{r}
+#| echo: false
+#| results: asis
+# Generated from `gog-cli --rules`, which dumps `rule_for` (the one legality
+# table) as JSON. The glyph for each cell is read straight off that answer, so
+# the grid can never claim something the engine would not enforce.
+cli   <- find_gog_cli()
+rules <- jsonlite::fromJSON(paste(system2(cli, "--rules", stdout = TRUE), collapse = "\n"))
+
+marks <- rules$marks$name[rules$marks$drawable]  # the drawn marks, kernel order
+chans <- rules$channels                          # every channel, kernel order
+cells <- rules$cells
+
+# Five states, each a straight reading of the rule:
+#   ●  a required position (Must)
+#   ✅ a column maps here and the engine draws it
+#   ○  not mappable per row, but style() can set it once for the layer
+#   ◌  valid grammar the engine does not draw: the blocked `z` cells, and `play` on `edge`
+#   —  the mark has no such feature, or the grammar does not allow the pairing
+glyph <- function(ob, renders, settable) {
+  if (ob == "must")         "●"  # ●
+  else if (!is.na(renders)) "✅"  # ✅
+  else if (ob == "can")     "◌"  # ◌  valid grammar, not drawn
+  else if (settable)        "○"  # ○  set-only
+  else                      "—"  # no such feature, or decided
+}
+lookup <- setNames(
+  mapply(glyph, cells$obligation, cells$renders, cells$settable),
+  paste(cells$mark, cells$channel)
+)
+
+glyph_grid("Mark", marks, chans, function(m, c) lookup[[paste(m, c)]])
+```
+
+다섯 기호는 이렇게 읽습니다.
+
+- **● 필수**: 꼭 있어야 하는 채널입니다. 이 채널이 없으면 마크가 그려지지 않습니다. `point`에는 `x`와 `y`가, `text`에는 `label`이 있어야 합니다.
+- **✅ 매핑**: 데이터(table)의 열을 이 채널에 연결하면 gog가 그립니다. 가장 흔한 경우이며, 열의 값이 이 채널로 나타납니다. 변환이 만든 열도 gog는 같은 규칙으로 따집니다([변환이 만든 열을 다른 채널에 쓰기](transforms.qmd#other-columns-a-transform-writes)).
+- **○ 설정만**: 마크에 이 속성은 있지만, 행(row)마다 다르게 정할 수는 없습니다. `area`는 영역 하나를 한 번에 칠하므로, `opacity`도 레이어(layer) 전체에 값 하나뿐입니다. 이 값은 매핑하지 않고 [`style()`](style.qmd)로 한 번 정합니다. 이렇게 한 번 정해 두는 값을 설정(setting)이라고 하며, 설정은 [모든 마크와 모든 설정을 모은 표](style.qmd#what-you-can-set)에 따로 정리되어 있습니다. 설정 가운데 아홉 가지는 채널 표에 아예 나오지 않습니다. `border_color`, `border_size`, `caps`, `center`, `nudge`, `angle`, `arrow`, `reach`, `gap`은 설정으로만 쓸 수 있습니다. [서로 다른 두 질문](style.qmd#two-questions-not-one)의 표 하나를 보면, 속성 다섯 가지를 저마다 어느 마크에 매핑할 수 있고 어느 마크에는 설정만 할 수 있는지 알 수 있습니다.
+- **◌ 그리지 않음**: gog가 이 짝을 쓴 문장을 거부하고 아무것도 그리지 않으며, 거부 메시지에는 대신 쓸 것이 나옵니다. ◌ 표시가 있는 짝은 세 개입니다. 그 가운데 두 개는 `rule`과 `zone`에 쓴 `z`입니다. 정육면체(cube)에서 두 마크는 각각 평면과 두께가 있는 평면(slab)이 되는데, 어느 쪽도 깊이가 하나로 정해지지 않아 다른 마크와 앞뒤 순서를 정할 수 없습니다([정육면체(space)](space.qmd#what-the-cube-blocks)). 이런 마크를 그리려면 무엇이 무엇을 가리는지 계산해야 하는데, gog는 그런 계산을 하지 않습니다. 셋째는 `edge`에 쓴 `play`입니다. edge는 언제나 `layout`이 정한 위치에 그려지는데, gog는 네트워크를 애니메이션으로 재생하지 않습니다. 거부 메시지에는 대신 `| facet()`이 나옵니다. 패싯으로 나누면 모든 패널이 같은 layout을 쓰므로, 노드(node)는 어느 패널에서나 같은 위치에 놓입니다.
+- **— 없음**: 마크에 그런 속성이 없거나, 문법에서 그 짝을 허용하지 않습니다. `shape`은 마크를 그리는 기호(glyph)를 바꾸는데, `bar`는 기호로 그리지 않습니다. `label`은 마크에 적을 글씨를 정하는데, `point`는 글씨를 적는 마크가 아닙니다. 이런 연결에는 아무 뜻이 없으므로 gog는 문장을 거부하며, 거부 메시지에도 그 이유가 나옵니다. 문법에서 허용하지 않아 — 표시를 한 짝은 **금지**(decided)라고 하며, `line`, `step`, `area`, `ribbon`에 쓴 `z`가 여기에 해당합니다. 이 네 마크는 `x`의 순서대로 그려지는데, 정육면체에서는 `x`축이 화면 안쪽을 향할 수도 있어서 그 순서를 눈으로 볼 수 없습니다. 거부 메시지에는 대신 `path`가 나오는데, `area`나 `ribbon` 대신 이 마크를 쓰면 윤곽선만 그려집니다.
+
+기호를 읽는 법을 알았으니, 이제 눈여겨볼 점 다섯 가지를 살펴봅니다. 그 가운데 세 가지는 표에서 바로 읽을 수 있습니다. 나머지 두 가지는 채널에 쓸 수 있는 열의 종류를 다룹니다. 열의 종류는 이 표에 나오지 않으며, [채널과 범례](channels.qmd) 장에 정리되어 있습니다.
+
+- **`group`으로 `line`은 나눌 수 있지만, 변환 없이 쓴 `bar`는 나눌 수 없습니다.** `group` 세로줄을 위에서 아래로 읽어 보면 대부분의 마크에 ✅ 표시가 있는데, 이 표시의 뜻은 두 가지입니다. `line`처럼 여러 행으로 모양 하나를 그리는 마크에서는 `group`이 그 모양을 나눕니다. `point`, `bar`, `text`는 행마다 모양이나 레이블(label)을 하나씩 그리므로, 이 세 마크에 `group`을 쓰려면 함께 쓴 변환이 있어야 합니다. 통계값(statistic)을 계산하는 변환이나 `dodge`를 쓰거나, `bar`와 `text`에서는 `stack`을 써도 됩니다. 이런 변환 없이 `group`만 쓰면 나눌 것이 없으므로, gog는 그런 문장을 거부합니다. `zone`에는 지도나 지구본에서만 `group`을 쓸 수 있으며, 이때는 행이 이 채널에 따라 구역 하나로 묶입니다. `rule`과 `edge`에는 `group`을 아예 쓸 수 없습니다.
+- **`label`은 `text`에만 씁니다.** 이 채널의 세로줄에서 ● 표시는 `text`에만 있고, 나머지 마크에는 모두 `—` 표시가 있습니다. 레이블을 붙인 scatter plot은 `point + text`처럼 레이어 두 개로 그립니다. `point`에 `label`을 매핑하지는 않습니다.
+- **범주형 열은 `x`에도 `y`에도 놓을 수 있습니다.** 위치가 있는 마크는 `surface`만 빼고 모두 `x`와 `y`에 범주형(categorical) 열과 연속형(continuous) 열을 둘 다 쓸 수 있습니다. `bar`, `line`, `area`처럼 한 축(axis)을 따라 읽는 마크는 언제나 범주형 열을 놓은 축을 따라 읽습니다. 그래서 범주형 열을 `y`에 놓으면, 가로 막대처럼 마크가 가로로 그려집니다. 예외는 `surface` 하나뿐입니다. 이 마크의 두 위치에는 모두 연속형 열이 있어야 하기 때문입니다. 곡면(sheet)은 높이를 나타내고, 두 위치로는 그 높이를 어디에서 읽을지 정합니다.
+- **● 표시가 하나도 없는 가로줄이 세 개 있습니다.** `rule`과 `zone`은 두 위치에 모두 ✅ 표시가 있고, 어느 쪽에도 ● 표시가 없습니다. 두 마크에 무엇이 필요한지는 표의 한 곳에 ● 표시를 하는 것만으로는 나타낼 수 없기 때문입니다. `rule`에는 두 위치 가운데 꼭 하나만 있어야 하며, 다른 축 방향으로는 패널을 끝에서 끝까지 가로지릅니다([값 하나에 긋는 선(rule)](marks/rule.qmd)). `zone`에는 꼭 있어야 하는 것이 따로 정해져 있지 않습니다. 범주형 열이나 날짜 열을 놓은 위치, `bounds`, `bin`, `density`, `partition`, `flow`, 지도 위의 경계선 가운데 어느 것으로든 변을 정할 수 있습니다([칠한 직사각형(zone)](marks/zone.qmd)). 셋째 가로줄은 `edge`이며, 이 마크에는 위치를 아예 쓸 수 없습니다. gog는 이 세 마크에 필요한 것이 있는지를 이 표가 아니라 마크마다 따로 정한 규칙으로 확인합니다.
+- **`zone`과 `surface`는 `color`에 두 종류의 열을 모두 쓸 수 있습니다.** 면을 칠하는 다섯 마크 가운데 연속형 열을 쓸 수 있는 것은 `zone`뿐이고, `bar`, `box`, `area`, `ribbon`에는 범주형 열만 쓸 수 있습니다. `surface`는 면을 칠하는 마크가 아니라 곡면을 그리는 마크인데, 이 마크에도 연속형 열을 쓸 수 있습니다. 두 마크 모두 연속형 열의 값을 색 램프(ramp)로 나타냅니다.
+
+## 마크와 변환 {#marks-and-transforms}
+
+둘째 교차에서는 마크에 무엇을 매핑할 수 있는지가 아니라, 무엇을 도출(derive)할 수 있는지를 봅니다. 변환은 `*`로 마크에 붙입니다(`bar * bin`, `interval * range`, `point * jitter`). 마크에 어떤 변환을 쓸 수 있는지는 마크의 모양과 변환의 종류가 서로 맞는지에 따라 정해집니다. 변환은 세 종류이며, 아래에서 종류마다 표를 하나씩 봅니다.
+
+표에는 다음 세 기호 가운데 하나가 적혀 있습니다.
+
+- **✅ 함께 씀**: 이 마크에 이 변환을 쓸 수 있고, gog가 그래프를 그립니다.
+- **● 필수**: `interval`, `ribbon`, `edge`는 ● 표시가 있는 변환 가운데 하나가 있어야 그려지므로, 그 변환은 이 마크의 [최소 음절(Minimum Syllable)](design-laws.qmd#law-7-minimum-syllable)에 들어갑니다. 한 가로줄에 `●` 표시가 여러 개 있으면, 모두 쓰는 것이 아니라 그 가운데 하나를 고르면 됩니다. 예외는 `zone`입니다. 이 마크에서 ● 표시가 있는 변환은 변을 정하는 여러 방법 가운데 하나일 뿐입니다. 범주형 열을 놓은 위치로도 변을 정할 수 있으므로, `zone`은 변환을 쓰지 않아도 그려집니다.
+- **— 없음**: 이 마크에는 이 종류의 변환이 쓸모가 없습니다. gog는 문장을 거부하며, 거부 메시지에는 대신 쓸 것이 나옵니다.
+
+```{r}
+#| include: false
+# One dump, read once; each grid below is a slice of it by transform class, so
+# adding a transform widens the right grid on its own.
+tmarks <- rules$marks$name[rules$marks$drawable]
+tf     <- rules$transforms          # name, class
+tcells <- rules$transform_cells     # transform, mark, state
+tglyph <- c(required = "●", combines = "✅", none = "—")
+tlook  <- setNames(unname(tglyph[tcells$state]), paste(tcells$transform, tcells$mark))
+tf_block <- function(cls) {
+  cols <- tf$name[tf$class == cls]
+  glyph_grid("Mark", tmarks, cols, function(m, t) tlook[[paste(t, m)]])
+}
+```
+
+### 통계값을 계산하는 변환: 집단마다 값 하나 {#statistics-a-value-per-group}
+
+세 종류 가운데 첫째인 통계값을 계산하는 변환은 수도 가장 많습니다. 요약하는 변환은 대부분 x마다 데이터를 값 하나로 줄입니다. 구간(bin)마다 든 행의 개수, 집단마다 구한 `mean`, 매끄러운 곡선의 높이가 그런 값입니다. x마다 값을 하나씩 그리는 마크라면 이런 요약값도 그릴 수 있으므로, 그런 마크의 가로줄에는 요약하는 변환마다 ✅ 표시가 있습니다. 그래서 gog에는 histogram 하나에 모양 옵션을 두는 대신, 분포를 그리는 문장이 여러 가지 있습니다. `bar * bin`은 histogram, `line * bin`은 frequency polygon, `step * bin`은 계단선을 그립니다.
+
+```{r}
+#| echo: false
+#| results: asis
+tf_block("statistic")
+```
+
+다섯 마크(`point`, `line`, `area`, `bar`, `step`)에는 요약하는 변환을 모두 쓸 수 있습니다. `text`에는 `smooth`와 `straight`만 빼고 모두 쓸 수 있으므로, 변환이 계산한 값을 레이블로 적을 수 있습니다([숫자 레이블: 마크마다 값 적기](marks/text.qmd#number-labels-the-value-on-each-mark)). `smooth`와 `straight`는 곡선이나 직선의 값을 변환이 따로 정한 지점에서 계산하는데, 그 지점에는 레이블로 적을 데이터의 값이 없습니다. `interval`, `box`, `rule`에는 이 종류의 변환을 하나도 쓸 수 없으며, 이유는 마크마다 다릅니다. `interval`에는 값 하나가 아니라 짝이 필요합니다. `box`는 요약을 직접 계산합니다. 상자의 다섯 값은 여러분이 붙인 변환이 아니라 마크에서 나오므로, 통계값을 계산하는 변환은 쓸모가 없습니다. `rule`은 길이가 패널에서 정해지므로, 계산할 값이 없습니다.
+
+요약값이 아니라 모양을 만드는 변환도 네 개 더 있습니다. `edge`에는 `layout`만 쓸 수 있고, `text`에는 `partition`, `flow`, `layout`을 쓸 수 있습니다. `partition`은 계층 구조(hierarchy)를 읽고(`zone`, `text`), `flow`는 여러 단계를 차례로 거쳐 가는 흐름을 읽으며(`ribbon`, `zone`, `text`), `layout`은 네트워크의 노드 위치를 정하고(`edge`, `point`, `text`), `cluster`는 축의 범주를 비슷한 것끼리 가깝게 늘어놓습니다(`path`, `zone`). `partition`, `flow`, `cluster`에는 저마다 따로 장이 있습니다([부분으로 나눈 전체(partition)](partition.qmd), [흐름(flow)](flow.qmd), [군집(cluster)](cluster.qmd)). `layout`은 [네트워크(network)](network.qmd) 장에서 설명합니다.
+
+### 범위와 band {#ranges-and-bands}
+
+둘째 종류는 값을 하나가 아니라 두 개 계산합니다. 이 종류의 여섯 변환은 낮은 경계와 높은 경계를 한 짝으로 만듭니다. 대부분은 집단마다 짝을 하나씩 만들고, `smooth_band`와 `straight_band`는 구한 곡선이나 직선을 따라 x의 위치마다 짝을 하나씩 만듭니다. [`range`](transforms.qmd#range-a-lowhigh-pair), [`confidence`](transforms.qmd#confidence-the-interval-of-the-mean), [`deviation`](transforms.qmd#deviation-the-spread-of-the-data), [`smooth_band`](transforms.qmd#smooth_band-the-band-around-the-curve), [`straight_band`](transforms.qmd#straight_band-the-band-around-the-line)는 데이터로 짝을 계산하고, [`bounds`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair)는 여러분이 이미 계산해 두 열에 담아 둔 값을, 다른 짝 변환이 계산한 것과 같은 짝으로 넘겨줍니다. 이런 짝은 어느 것이든 네 마크로 그릴 수 있습니다. `interval`은 짝을 whisker로 나타내고, `ribbon`은 두 경계 사이를 칠하며, `line`과 `step`은 두 경계를 각각 따라 그립니다. 다섯째 마크인 `zone`은 `bounds`의 짝을 두 변으로 읽습니다.
+
+```{r}
+#| echo: false
+#| results: asis
+tf_block("pair")
+```
+
+`interval`과 `ribbon`의 `●` 표시는 써도 된다는 뜻이 아니라 꼭 써야 한다는 뜻입니다. `interval`에는 시작할 기준선(baseline)이 없으므로, 짝 변환(pair transform)으로 낮은 값과 높은 값을 구해야 그려집니다. 변환 없이 `interval`만 쓴 문장은 gog가 거부하며, `x`와 `y`를 적은 `interval * range`면 최소 음절이 모두 갖추어집니다. `ribbon`에도 짝이 있어야 합니다. 다만 짝 대신, 통계값을 계산하는 변환 가운데 `density`나 `flow`를 써도 band가 그려집니다. `zone`에서 `bounds` 아래의 `●` 표시는 변을 정하는 여러 방법 가운데 하나입니다. `line`과 `step`은 짝 변환 없이도 그려지므로, 짝 변환을 쓰면 이 두 마크를 또 한 가지 방법으로 쓸 수 있습니다. 나머지 마크로는 짝을 그릴 수 없습니다. `point`나 `bar`에 짝 변환을 쓰면 gog가 문장을 거부하며, 거부 메시지에는 두 값 사이를 그리는 두 마크 `interval`과 `ribbon`이 나옵니다. `area`에 쓰면 거부 메시지에 `ribbon`이 나오는데, 이 마크는 기준선 대신 경계가 두 개 있는 `area`입니다.
+
+### 겹침 조정: 값은 그대로 두고 위치만 옮기기 {#collision-modifiers-an-offset-not-a-statistic}
+
+마크가 한 위치에서 겹치면, 겹침 조정(collision modifier) 네 가지로 마크를 떼어 놓을 수 있습니다. 마크에 어느 겹침 조정을 쓸 수 있는지는 마크의 모양과, 마크가 어느 축에서 겹치는지에 따라 정해집니다. `dodge`는 범주의 자리(slot) 안에 집단을 나란히 놓습니다. 폭이 있는 마크(`bar`, `box`, `interval`)에서는 그 폭을 집단끼리 나누어 씁니다. `point`에는 나눌 폭이 없으므로, `dodge`는 자리를 나누어 집단마다 한 부분씩 줍니다. 그런 다음 각 부분 안에서 점을 다른 점과 닿지 않을 만큼만 옮깁니다. 자리마다 집단이 하나뿐이면 이렇게 그린 그래프가 [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot)입니다. `stack`은 마크를 측정값 축(measure axis)을 따라 쌓습니다. `bar`나 `area`는 길이로 쌓입니다. `point`에는 따로 길이가 없으므로 점으로 쌓이며, 이렇게 점을 쌓은 그래프가 dot plot입니다. `text`에도 `dodge`와 `stack`을 쓸 수 있어서, 레이블마다 자기 막대에 적을 수 있습니다([나란히 놓은 막대 위의 레이블](marks/text.qmd#labels-on-dodged-bars), [쌓은 막대 위의 레이블](marks/text.qmd#labels-on-stacked-bars)). `jitter`도 범주 축을 따라 점을 옮기는데, 점마다 옮기는 거리가 조금씩 다릅니다. 이 변환은 `point`에만 쓸 수 있습니다. `repel`을 어느 마크에 쓸 수 있는지는 다른 기준으로 정해집니다. 마크의 모양이 아니라, 마크가 무엇으로 이루어져 있는지가 기준입니다. 레이블은 단어 길이만큼 폭을 차지하므로, 점끼리는 겹치지 않는 곳에서도 레이블끼리는 겹칠 수 있습니다. 단어로 이루어진 마크는 `text`뿐입니다.
+
+```{r}
+#| echo: false
+#| results: asis
+tf_block("collision")
+```
+
+겹침 조정을 쓸 수 있는 마크는 여섯 개입니다. `point`와 `text`에는 세 가지씩, `bar`에는 두 가지, `area`, `interval`, `box`에는 한 가지씩 쓸 수 있습니다. `bar`에는 폭도 있고 측정값 축도 있으므로 `dodge`와 `stack`을 모두 쓸 수 있습니다. `point`가 측정값 축을 따라 겹칠 때 `stack`을 쓰면, 점이 쌓여 하나씩 셀 수 있게 됩니다. `jitter`와 `dodge`는 범주 축을 따라 점을 옮겨서 같은 겹침을 해결합니다. 범주 축은 크기를 나타내지 않으므로, 점을 옮겨도 값은 바뀌지 않습니다. `jitter`는 점마다 조금씩 다른 만큼 옮기고, `dodge`는 다른 점과 닿지 않을 만큼만 옮깁니다. `text`에는 `bar`와 같은 두 가지에 `repel`까지 쓸 수 있습니다. 여섯 마크는 저마다 쓸 수 있는 겹침 조정이 정해져 있습니다. 그래서 그 마크에 쓸 수 없는 겹침 조정을 쓰면, 거부 메시지에 대신 쓸 수 있는 것이 나옵니다. 예를 들어 `area * dodge`를 쓰면 거부 메시지에 `stack`이 나옵니다. 겹침 조정이 통계값을 계산하는 변환과 다르다는 것은 `box`를 보면 가장 잘 알 수 있습니다. 상자는 요약을 직접 계산하므로 통계값을 계산하는 변환은 쓸 수 없지만, `dodge`는 쓸 수 있습니다. 집단으로 나눈 상자를 나란히 놓는 것은 위치를 정하는 일이어서, 상자마다 이미 계산해 둔 요약과는 상관이 없습니다.
+
+## 변환과 변환 {#transforms-and-transforms}
+
+셋째 교차에서만 마크 없이 변환끼리 짝을 짓습니다. 마크 하나에는 변환을 두 개 이어 쓸 수 있습니다. `bar * bin * mean`은 축을 구간으로 나눈 다음, 구간마다 평균을 구합니다. 어떤 두 변환을 이렇게 이어 쓸 수 있는지는 마크와 상관없이 변환만 보고 정해지며, 따르는 규칙도 하나뿐입니다.
+
+변환은 데이터의 **칸**(cell)마다 결과를 하나씩 냅니다. 칸이란 구간 하나, 집단 하나, 또는 곡선 위의 한 지점을 말합니다. 또 변환마다 **맡은 일**(job)이 있습니다. 맡은 일은 네 가지이며, gog의 변환은 `repel`만 빼고 모두 적어도 한 가지 일을 맡습니다.
+
+| 맡은 일 | 정하는 것 | 이 일을 맡는 변환 |
+|:--|:--|:--|
+| **칸 나누기**(extent) | 칸이 어디에 있는지 | `bin`, `density`, `smooth`, `straight`, `smooth_band`, `straight_band`, `partition`, `zone`에 쓴 `bounds` |
+| **값 구하기**(measure) | 칸 안에 무엇이 있는지 | `count`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `bounds` |
+| **척도 정하기**(scale) | 계산한 값을 어떤 척도로 읽는지 | `proportion`, `cumulative`, `stack(share = TRUE)` |
+| **위치 정하기**(position) | 마크를 어디에 그리는지 | `dodge`, `stack`, `jitter` |
+| **네 가지를 한꺼번에**(all four at once) | 그래프 전체가 어떤 모양인지 | `flow`, `layout`, `cluster` |
+
+`cumulative`도 `proportion`처럼 척도 정하기를 맡습니다. 측정값은 그대로 두고, 그 값을 그때까지의 누적 합계(running total)로 읽습니다. 그래서 `proportion`, `stack(share = TRUE)`와 서로 어긋납니다.
+
+`repel`은 어떤 일도 맡지 않습니다. 다른 일이 모두 끝난 뒤에 레이블을 옮기므로, 어떤 변환과도 어긋나지 않습니다. 아래 표에서 `—` 표시가 하나도 없는 가로줄은 이 변환의 가로줄뿐이므로, 이 가로줄의 짝은 모두 함께 쓸 수 있습니다. 다만 `repel`과 `jitter`처럼, 두 변환을 모두 쓸 수 있는 마크가 없어서 함께 쓰면 gog가 문장을 거부하는 짝도 몇 개 있습니다. 표에는 이런 짝에 ∅ 표시를 했습니다. `flow`, `layout`, `cluster`는 네 가지 일을 한꺼번에 맡습니다. 세 변환은 저마다 그래프 전체의 모양을 계산하므로, 이 가운데 하나와 함께 쓸 수 있는 변환은 `repel`뿐입니다. 하지만 `cluster`와 `repel`을 함께 쓸 수 있는 마크는 없습니다.
+
+두 변환이 서로 다른 일을 맡으면 함께 쓸 수 있고, 같은 일을 맡으면 서로 어긋납니다. 칸 하나에는 칸 나누기, 값 구하기, 척도 정하기, 위치 정하기의 결과가 저마다 하나씩만 있습니다. 그래서 첫째 변환이 이미 한 일을 둘째 변환이 또 하면, gog는 두 결과를 모두 지닐 수 없습니다. 이때 gog는 하나만 골라 그리지 않고 문장을 거부합니다.
+
+이 규칙에는 예외인 변환이 하나 있습니다. 이 변환 덕분에, 이어 쓴 변환 하나로 축을 구간으로 나누면서 여러분이 적은 열의 값도 구할 수 있습니다. `bin`은 두 가지 일을 합니다. 축을 구간으로 나누고, 구간마다 행이 몇 개 드는지 셉니다. 개수는 구간을 나누면서 덤으로 얻는 값이므로, `bin`이 꼭 지니고 있을 필요가 없습니다. 값 구하기는 `mean`처럼 여러분이 적은 열을 값 하나로 줄이는 변환에 넘깁니다. 칸 나누기를 맡는 다른 변환도 두 가지 일을 하지만, 어느 것도 일을 넘길 수 없습니다. `density`나 `smooth`의 칸은 추정한 곡선 위의 한 지점일 뿐이고, 그 안에는 데이터의 행이 하나도 들어 있지 않아서 줄일 것이 없습니다. `bin`이 칸을 정하고 `mean`이 그 칸의 값을 구하므로, `bar * bin * mean`은 이어 쓸 수 있습니다. 하지만 `count`는 여러분이 적은 열을 읽지 않으므로, `bar * bin * count`는 이어 쓸 수 없습니다.
+
+```{r}
+#| echo: false
+#| results: asis
+# The chain grid, generated from the same predicate the engine refuses with, so it
+# cannot claim a pair the engine would reject. Adding a transform widens it.
+cc   <- rules$chain_cells
+# A pair that composes but that no mark takes both halves of is drawn ∅ (the set of
+# marks that take both is empty): the grid must not promise a sentence that draws.
+tc   <- rules$transform_cells
+both <- function(a, b) any(vapply(rules$marks$name[rules$marks$drawable], function(m)
+  all(tc$state[tc$mark == m & tc$transform %in% c(a, b)] != "none"), TRUE))
+look <- setNames(ifelse(cc$legal, ifelse(mapply(both, cc$a, cc$b), "✅", "∅"), "—"),
+                 paste(cc$a, cc$b))
+cols <- rules$transforms$name
+glyph_grid("", cols, cols, function(a, b) if (a == b) "·" else look[[paste(a, b)]])
+```
+
+∅ 표시가 있는 짝은 두 변환끼리는 함께 쓸 수 있지만, 두 변환을 모두 쓸 수 있는 마크가 없습니다. 그래서 두 변환을 함께 적은 문장은 어느 것이든 gog가 거부합니다. 예를 들어 `range`는 `line`, `step`, `interval`, `ribbon`으로 그릴 수 있고, `stack`은 `bar`, `area`, `point`, `text`를 쌓습니다. 따라서 `bar`에 두 변환을 쓰면 `range` 때문에, `line`에 쓰면 `stack` 때문에 gog가 문장을 거부합니다.
+
+이 표는 대칭입니다. 두 변환이 서로 어긋나는지는 두 변환이 맡은 일로 정해질 뿐, 어느 쪽을 먼저 적었는지와는 상관이 없기 때문입니다. 그래서 변환을 어떤 순서로 쓰든 그래프는 같습니다. gog는 칸 나누기를 가장 먼저 하고 위치 정하기를 가장 나중에 합니다. 변환을 이 순서대로 적으면, 문장을 읽는 순서가 계산하는 순서와 같아집니다. 대각선의 `·` 표시는 같은 변환끼리 만나는 곳입니다. 같은 변환을 두 번 쓰면 자기 일을 되풀이하게 되므로, gog는 다른 변환이 같은 일을 되풀이할 때와 마찬가지로 이 문장을 거부합니다. `repel`은 되풀이할 일이 없으므로 두 번 써도 됩니다. 두 번 써도 되는 변환은 이 변환 하나뿐입니다.
+
+값 구하기를 맡는 변환은 11개인데, 모두 같은 일을 맡으므로 이 가운데 어느 두 변환도 함께 쓸 수 없습니다. 이 11개 변환의 가로줄을 서로 맞대어 보면, 두 변환이 만나는 곳은 모두 `—`입니다. 그래서 `bar * count * mean`, `bar * mean * sum`, `interval * range * confidence` 같은 문장은 gog가 거부합니다. 이번에는 `bin`의 가로줄을 `smooth`, `straight`, `density`의 가로줄과 비교해 보십시오. 이 세 변환은 값 구하기를 맡는 변환과 하나도 이어 쓸 수 없지만, `bin`은 11개 가운데 9개와 이어 쓸 수 있습니다. 이어 쓸 수 없는 두 변환은 `count`와 `bounds`입니다. `count`는 여러분이 적은 열을 읽지 않습니다. `bounds`는 열을 두 개 읽지만, 어느 열도 값 하나로 줄이지 않습니다. 행마다 그 행의 낮은 값과 높은 값을 그대로 그리므로, 구간 하나에 든 행에서는 짝이 여러 개 나올 뿐 값 하나가 나오지 않습니다. 앞에서 설명한 예외가 표에도 그대로 드러나 있습니다.
+
+맡은 일이 서로 다른데도 함께 쓸 수 없는 짝도 있습니다. gog는 다음 세 규칙에 따라 이런 짝을 거부합니다. 첫째로, 비율과 누적 합계는 칸마다 값 하나를 다룹니다. 그런데 `range` 같은 짝 변환은 낮은 값과 높은 값, 두 값을 계산합니다. 또 `density` 같은 곡선의 점은 곡선을 계산한 지점일 뿐, 전체를 이루는 부분이 아닙니다. 그래서 `proportion`과 `cumulative`는 짝 변환 여섯 개와 함께 쓸 수 없고, 곡선이나 직선을 계산하는 다섯 변환 `density`, `smooth`, `straight`, `smooth_band`, `straight_band`와도 함께 쓸 수 없습니다. `cumulative`는 `partition`과도 함께 쓸 수 없습니다. partition은 노드를 축을 따라 놓지 않고 부모 노드를 기준으로 놓으므로, 노드를 차례로 더해 나갈 순서가 없습니다. 둘째로, `stack`과 `dodge`는 한 위치에 함께 놓인 마크를 옮깁니다. 그런데 `density`, `smooth`, `straight`, `smooth_band`, `straight_band`는 집단마다 그 집단의 값이 걸친 범위 안의 지점에서 곡선이나 직선을 계산하므로, 집단마다 점이 놓이는 곳이 다릅니다. 그래서 `stack`과 `dodge`는 이 다섯 변환과 함께 쓸 수 없습니다. 셋째로, `jitter`는 범주의 자리 안에서 점을 퍼뜨립니다. 그런데 `bin`, `density`, `smooth`, `straight`, `smooth_band`, `straight_band`는 모두 연속형 축을 따라 값을 계산하므로, 점을 퍼뜨릴 자리가 없습니다.
+
+표에 나타낼 수 없는 어긋남이 하나 있습니다. 이 어긋남은 두 변환 말고 다른 것에도 달려 있기 때문입니다. `stack(share = TRUE)`는 위치마다 쌓은 값을 그 위치의 합계로 나누므로, 척도 정하기를 맡습니다. 여기에 `proportion`으로 한 번 더 나누면, 두 번 나눈 값은 무엇의 비율도 아닙니다. gog는 이 문장을 거부하며, 표에는 더 흔한 경우인 `share`를 쓰지 않은 `stack`을 나타냈습니다.
+
+이어 쓴 변환이 맡는 일은 많아야 네 가지이며, 이 한계도 앞의 규칙에서 나옵니다. 일은 네 가지이고 일마다 변환을 많아야 하나만 쓸 수 있으므로, 일을 맡는 다섯째 변환은 다른 변환이 이미 맡은 일을 되풀이할 수밖에 없습니다. 이렇게 같은 일을 되풀이하면, 지금까지 설명한 어긋남이 생깁니다. `repel`은 일을 맡지 않으므로 변환 네 개를 이어 쓴 뒤에도 덧붙일 수 있습니다. 예를 들어 `text * bin * mean * proportion * dodge * repel`로도 그래프가 그려집니다.
+
+### 길게 이어 쓴 변환의 모양 {#the-shapes-a-long-chain-can-take}
+
+앞의 규칙에 따르면 변환은 세 개나 네 개까지 이어 쓸 수 있습니다. 그러면 이렇게 이어 쓴 변환은 모두 몇 가지일까요? 그리 많지 않습니다. 일마다 변환을 많아야 하나만 쓰고 마크마다 쓸 수 있는 변환만 따지면, 이어 쓴 변환은 세 개짜리든 네 개짜리든 모두 아래 표의 모양 가운데 하나입니다. 꺾쇠괄호 안의 두 이름은 변환 하나의 이름이 아니라, 여러 변환을 한데 묶어 부르는 이름입니다. `<aggregation>`은 요약 변환인 `sum`, `mean`, `median`, `max`, `min`, `quantile` 가운데 어느 것이든 되고, `<collision modifier>`는 `dodge`, `stack`, `jitter` 가운데 그 마크에 쓸 수 있는 것입니다. `repel`은 일을 맡지 않으므로 표에서 뺐습니다. `text` 레이어에서는 이 마크에 쓸 수 있는 이어 쓴 변환이면 어디에든 덧붙일 수 있습니다.
+
+```{r}
+#| echo: false
+#| results: asis
+# The shapes, derived rather than listed: every chain of three or four the pair grid
+# above allows on some mark, collapsed to the family each slot stands for. Nothing is
+# typed, so a new transform widens this by itself, and it cannot claim a chain the
+# engine refuses, because it reads the same cells the grid does.
+# `quantile` belongs to the aggregation family the prose names, and leaving it out
+# printed five extra rows that said the same thing five times. The pair transforms
+# are deliberately *not* folded: `smooth_band`, `straight_band` and `bounds` do not chain with
+# `bin`, while `range`, `confidence` and `deviation` do, so a family slot there
+# would claim chains the engine refuses.
+# `repel` is left out of the shapes altogether, as the prose says: it fills no job,
+# so a `text` layer can add it to any chain. Folded into the collision slot, it
+# printed chains of three with two slots and chains of four that filled three jobs.
+fam <- c(sum = "<aggregation>", mean = "<aggregation>", median = "<aggregation>",
+         max = "<aggregation>", min = "<aggregation>", quantile = "<aggregation>",
+         dodge = "<collision modifier>", stack = "<collision modifier>",
+         jitter = "<collision modifier>")
+jobof  <- setNames(rules$transforms$jobs, rules$transforms$name)
+rankof <- c(extent = 1, measure = 2, scale = 3, position = 4)
+slot   <- function(t) if (t %in% names(fam)) unname(fam[t]) else t
+# A transform's plain job, the first the engine lists, which is the one it does
+# whatever the mark and settings are. `bin` fills extent and measure and hands the
+# second over; `stack` rescales only when given `share = TRUE`. Taking the first is
+# what keeps `stack` a position transform here rather than a scale one. A transform
+# that lists no job sorts last.
+jobt   <- function(t) if (length(jobof[[t]])) jobof[[t]][1] else NA_character_
+rank   <- function(t) if (is.na(jobt(t))) length(rankof) + 1 else rankof[[jobt(t)]]
+tlegal <- setNames(rules$transform_cells$state,
+                   paste(rules$transform_cells$transform, rules$transform_cells$mark))
+pairok <- setNames(rules$chain_cells$legal, paste(rules$chain_cells$a, rules$chain_cells$b))
+shapes <- list()
+for (m in rules$marks$name[rules$marks$drawable]) {
+  take <- Filter(function(t) t != "repel" && tlegal[[paste(t, m)]] != "none",
+                 rules$transforms$name)
+  for (k in c(3, 4)) {
+    if (length(take) < k) next
+    combos <- combn(take, k, simplify = FALSE)
+    for (C in combos) {
+      if (!all(apply(combn(C, 2), 2, function(p) pairok[[paste(p[1], p[2])]]))) next
+      # `base::order`, because gog exports its own `order()`, which masks base R's.
+      C <- C[base::order(vapply(C, rank, 1))]
+      key <- paste(unique(vapply(C, slot, "")), collapse = " * ")
+      if (is.null(shapes[[key]])) shapes[[key]] <- list(n = k, jobs = vapply(C, jobt, ""))
+    }
+  }
+}
+ord <- base::order(vapply(shapes, function(s) s$n, 1), names(shapes))
+# The header and the job names go through `book_text()`, so a translated edition
+# prints them in its own words; the shapes themselves are code and stay as they are.
+job_word <- function(j) book_text(paste0("job_", j), j)
+cat(paste0("| ", book_text("shapes_how_many", "how many"), " | ",
+           book_text("shapes_shape", "the shape"), " | ",
+           book_text("shapes_jobs", "the jobs it fills"), " |"),
+    "|:--:|:--|:--|",
+    vapply(ord, function(i) sprintf("| %d | `%s` | %s |",
+      shapes[[i]]$n, names(shapes)[i],
+      paste(vapply(unique(na.omit(shapes[[i]]$jobs)), job_word, ""),
+            collapse = ", ")), ""),
+    sep = "\n")
+```
+
+먼저 변환 개수가 4인 두 가로줄을 보십시오. 두 모양은 모두 네 가지 일을 한 번씩 맡습니다. 칸 나누기는 언제나 `bin`이 맡는데, 값 구하기를 다른 변환에 넘길 수 있는 변환은 이 변환 하나뿐이기 때문입니다. 척도 정하기는 `proportion`이나 `cumulative`가 맡습니다. 남은 것은 요약 변환과 겹침 조정입니다. 요약 변환은 여섯 가지 가운데 어느 것이든 되고, 겹침 조정은 마크에 따라 다릅니다. `bar`와 `text`에는 `dodge`나 `stack`을, `area`에는 `stack`을 쓸 수 있습니다. `point`는 변환을 네 개 이어 쓰면 두 겹침 조정을 모두 쓸 수 없습니다. 이 마크의 `dodge`에는 범주 축이 있어야 하고, `stack`에는 행의 개수가 있어야 하기 때문입니다. 그러니 변환 네 개를 이어 쓸 수는 있지만, 그 모양은 이 두 가지뿐입니다.
+
+이 표에 나온 모양은 변환끼리 함께 쓸 수 있는지만 보고 정한 것입니다. 모든 짝에 ✅ 표시가 있는 이어 쓴 변환이라도, 마크의 모양 때문에 gog가 그 문장을 거부할 때가 있습니다. 이런 경우는 어느 표에도 나오지 않습니다. 가장 분명한 예는 `point * bin * proportion * stack`입니다. dot plot은 관측값(observation) 하나마다 점을 하나씩 쌓는데, `proportion`은 개수를 비율로 바꿉니다. 이 비율은 1보다 작아서 점 하나에도 못 미칩니다. 그래서 gog는 `point`에서는 이 문장을 거부하지만, `bar * bin * proportion * stack`으로는 그래프를 그립니다.
+
+## 마크와 공간 {#marks-and-spaces}
+
+넷째 교차에서는 마크 자체가 아니라, 그래프 전체를 그리는 좌표 공간을 봅니다. 이 교차에서 마크마다 따지는 것은 앞의 교차와 다릅니다. 평면을 구부리거나 정육면체로 넓혀도 이 마크의 모양을 그릴 수 있을까요? `polar()`로 그린 막대(bar)는 부채꼴이 되고, `polar()`로 그린 선(line)은 중심 둘레를 따라 이어지며, `z`가 있는 scatter plot은 정육면체 안에 그려집니다. 모두 평면에 그릴 때와 같은 문장으로 그립니다.
+
+이 표의 기호는 다섯 가지가 아니라 두 가지뿐입니다. gog는 이 공간에 이 마크를 그리거나, 그리지 않고 거부 메시지를 냅니다.
+
+- **✅ 그림**: 이 공간에 이 마크가 그려집니다.
+- **— 그리지 않음**: gog가 문장을 거부하고, 거부 메시지에는 대신 쓸 것이 나옵니다. 반쯤만 그리는 일은 없습니다. 아래 문단에서는 `—` 표시가 있는 곳을 **빈칸**이라고 부릅니다. `space` 세로줄의 빈칸은 막힘(blocked)이나 금지, 두 가지 이유 가운데 하나로 생깁니다. 채널 표에서는 막힘을 ◌ 표시로, 금지를 `—` 표시로 나타냅니다. 나머지 빈칸은 이유가 더 단순합니다. `surface`에 정육면체가 있어야 하듯, 마크에 필요한 것이 그 공간에 없을 뿐입니다. 표 아래 문단에서는 세로줄마다 빈칸이 생긴 이유를 설명합니다.
+
+```{r}
+#| echo: false
+#| results: asis
+spaces <- rules$spaces
+scells <- rules$space_cells
+slook  <- setNames(ifelse(scells$drawn, "✅", "—"), paste(scells$space, scells$mark))
+glyph_grid("Mark", marks, spaces, function(m, s) slook[[paste(s, m)]])
+```
+
+`flat`에는 `surface`와 `edge`만 빼고 모든 마크가 그려집니다. `surface`부터 보십시오. 이 마크는 평면에는 아예 그려지지 않습니다. 곡면은 세 위치를 지나는 면이므로, 셋째 위치가 없으면 곡면도 없습니다. 그래서 이 마크의 최소 음절에는 정육면체가 들어갑니다. 정육면체에만 그려지고 다른 곳에는 그려지지 않는 마크는 이 마크 하나뿐입니다([평면 위의 높이를 그린 곡면(surface)](marks/surface.qmd)). 평면에 그려지는 마크 가운데 여섯 개는 정육면체에도 그려집니다. `edge`가 빈칸인 이유는 이와 다릅니다. 이 마크는 위치를 하나도 쓰지 않으므로, `layout`이 노드를 놓는 곳에만 그려집니다. 평면에서는 `network()`에, 정육면체에서는 `space()`에 그려집니다. 뒤에 나오는 세로줄에서도 `edge` 가로줄의 빈칸은 모두 이 이유 하나 때문입니다.
+
+`space` 세로줄에는 ✅ 표시가 여덟 개 있습니다. 그 가운데 일곱 마크는 정육면체에서도 평면에서와 같은 것을 나타냅니다. `point`는 한 곳을 나타내고, `text`는 한 곳에 레이블을 적으며, `path`는 행을 차례로 잇고, `surface`는 곡면을 그립니다. `bar`, `interval`, `box`는 자리 안에 그려지고, 다른 축을 따라 값을 잽니다. 막대는 길이를, interval은 두 값 사이의 범위를, 상자는 요약을 나타내며, gog의 문법에서는 이 세 마크를 한 마크 패밀리(family)로 묶습니다. 여덟째인 `edge`에는 정육면체에서도 지켜야 할 자기 위치가 따로 없습니다. `layout`이 노드를 놓으며, 공간이 정육면체이면 세 방향으로 놓습니다([네트워크(network)](network.qmd#the-network-in-the-cube)).
+
+이 세로줄의 빈칸은 두 가지 이유 가운데 하나로 생기며, 이유마다 거부 메시지가 다릅니다. `line`, `step`, `area`, `ribbon`은 기준 축(domain)을 왼쪽에서 오른쪽으로 읽는데, 정육면체에는 왼쪽과 오른쪽이 없습니다. 그래서 이 네 마크는 **금지**입니다. gog의 문법에서는 정육면체에 이 마크를 쓸 수 없으며, 거부 메시지에는 대신 `path`가 나옵니다. `rule`과 `zone`은 채널 표에서 `z`가 막힘인 것과 마찬가지로 **막힘**입니다. 평면과 두께가 있는 평면은 깊이가 하나로 정해지지 않으므로, 그리는 순서를 정할 수 없습니다. 이런 마크를 데이터 사이에 놓으려면 무엇이 무엇을 가리는지 계산해야 하는데, gog는 그런 계산을 하지 않습니다([정육면체(space)](space.qmd)).
+
+`polar` 세로줄은 `flat` 세로줄과 같습니다. 같은 마크 12개가 그려지고, 같은 두 마크가 그려지지 않습니다. 평면에 그려지는 마크는 모두 원에도 그려집니다. 평면을 구부리면 마크의 윤곽선을 그리는 방법만 바뀝니다. 막대의 윗변처럼 값이 그대로 이어지는 부분은 호(arc)가 되고, 두 점을 잇는 선은 곧은 현(chord)이 됩니다. `ribbon`의 두 경계도 `line`이 긋는 것과 같은 현입니다. 빈칸 두 개는 `surface`와 `edge`인데, 둘 다 극좌표 때문에 생긴 빈칸이 아닙니다. 곡면에는 정육면체가 있어야 하고, edge에는 `network()`나 `space()`가 있어야 하기 때문입니다([극좌표(polar)](polar.qmd)).
+
+`nest` 세로줄은 모양이 이와 반대입니다. ✅ 표시는 두 개뿐이고 나머지는 모두 빈칸입니다. 이 빈칸은 기능이 모자라서 생긴 것이 아닙니다. `flat`, `space`, `polar`, `globe`, `map`에서는 공간이 평면을 바꾼 뒤에도 마크의 모양을 그릴 수 있으면 그 마크가 그려집니다. `nest`는 평면을 바꾸지 않습니다. 행마다 직사각형(rectangle)을 하나씩 정해 패널을 빈틈없이 채우므로, 그 직사각형을 쓸 수 있는 마크만 그려집니다. `bar`는 쓸 수 있습니다. 막대는 측정값을 나타내기 때문입니다. 측정값은 평면에서는 길이, 원에서는 반지름이나 각도이고, nest에서는 직사각형의 넓이입니다. `text`도 쓸 수 있으며, 여기서 구역(region)을 칠하지 않고 구역에 이름을 적는 마크는 이 마크뿐입니다. 직사각형은 이미 위치가 정해져 있으므로, 레이블은 그 한가운데에 놓입니다. 구역이 100개나 되면 범례(legend)로는 이름을 다 붙일 수 없으므로, treemap에서는 이름을 저마다 자기 직사각형 안에 적습니다([구역으로 채운 패널(nest)](nest.qmd)).
+
+`edge`를 빼면, `nest` 세로줄의 빈칸은 모두 이유가 같습니다. 빈칸인 마크는 모두 위치로 놓이는 마크입니다. `point`는 위치가 정해져야 그릴 수 있습니다. `line`, `step`, `area`, `ribbon`, `path`는 여러 곳을 차례로 잇는데, nest에서는 맞닿은 두 구역이라도 데이터에서 가깝다는 뜻은 아닙니다. `rule`과 `zone`은 축을 가로지르고, `box`, `interval`, `surface`는 축을 따라 값을 재는데, nest에는 그런 축이 없습니다. 이 목록에 `text`는 없습니다. nest에서는 레이블이 위치가 아니라 구역에 따라 놓이기 때문입니다. 막대도 구역에 따라 놓입니다.
+
+여섯째 세로줄인 `map`에는 ✅ 표시가 다섯 개 있습니다. 이 세로줄의 모양은 한 가지 사실로 설명할 수 있습니다. 지도에서는 두 위치를 모두 경도와 위도에 써서 장소를 나타낸다는 것입니다. 그려지는 마크는 무언가를 장소에 놓는 마크입니다. `point`는 장소를, `path`는 경로를, `text`는 장소에 적은 이름을 나타냅니다. `rule`은 한 위치에 놓이고 다른 방향으로는 끝까지 이어지므로, 경선(meridian)이나 위선(parallel)이 됩니다. `zone`은 경계선으로 변을 정하며, 이렇게 그린 지도가 단계구분도(choropleth)입니다([지도(map)](map.qmd)). 빈칸은 모두 이유가 같습니다. 빈칸인 마크에는 저마다 값을 잴 축이나 기준 축으로 읽을 축이 따로 있어야 하는데, 지도에는 내줄 축이 없습니다. 그래서 지도에서는 양을 `size`나 `color`로 나타냅니다.
+
+그 앞 세로줄인 `globe`에는 ✅ 표시가 여섯 개 있습니다. 다섯 개는 `map`의 다섯 개와 같고, 나머지 하나는 평면 지도에는 있을 수 없는 것입니다. 지구본과 지도는 둘 다 장소가 어디에 있는지를 나타냅니다. 그래서 무언가를 장소에 놓는 마크는 두 공간에 모두 그려지며, 그래프를 보는 사람에게 보이는 모습만 달라집니다. 지구의 뒤쪽 절반은 구에 가려 보이지 않습니다. 경로는 대원(great circle)을 따라 휘어지고, rule은 자기가 놓인 경선이나 위선 전체를 그립니다. 여섯째 ✅ 표시는 `bar`입니다. 구에서만 비어 있는 방향이 하나 남기 때문입니다. 그 방향은 어느 장소에서나 표면에서 곧게 바깥으로 뻗는 반지름 방향입니다. 이 방향으로 그린 막대는 가시(spike)처럼 뻗으며, 막대의 측정값은 `z`로 정합니다([지구본(globe)](globe.qmd)). 빈칸은 `map`의 빈칸에서 `bar`를 뺀 것입니다. 구에도 지도처럼 이런 마크에 내줄 축이 따로 없어서, 지구본에서도 그려지지 않습니다.
+
+`network` 세로줄에는 ✅ 표시가 세 개 있습니다. `edge`는 두 위치 가운데 어느 것으로도 놓이지 않으므로, 이 공간과 정육면체에만 그려집니다. `layout`이 노드마다 놓일 곳을 계산하고, `network()`에서는 그곳을 평면에 그리며, edge는 그 가운데 두 곳을 잇습니다([네트워크(network)](network.qmd)). `point`는 노드로, `text`는 노드의 이름으로 이 공간에 함께 그려집니다. `layout`이 놓지 않는 마크는 모두 빈칸입니다.
+
+이것으로 마지막 세로줄까지 보았습니다. 네 교차 가운데 세 교차에는 가로줄마다 마크가 있으므로, 마크 하나를 세 표에 걸쳐 함께 읽을 수도 있습니다. path는 채널 표에서는 거의 모든 채널을 쓸 수 있지만, 변환 표에서는 쓸 수 있는 변환이 거의 없습니다. path는 행을 차례로 이은 것인데, 통계값을 계산하는 변환은 대부분 행을 새 행으로 바꾸기 때문입니다. 변환 표에서 `rule`의 가로줄은 모두 빈칸이며, 그 이유는 통계값을 계산하는 변환의 표 아래에서 이미 설명했습니다. 이 마크는 길이가 패널에서 정해지므로, 계산할 값이 없습니다. 또 통계값을 계산하는 변환의 표에서 `surface` 가로줄에는 평면을 덮는 변환이 있습니다. `density`는 가로세로 일정한 간격으로 놓인 모든 지점에서 값을 추정하고, `bin`은 평면을 서로 맞닿은 칸으로 나누며, `sum`, `mean`, `median`, `max`, `min`, `quantile`은 칸마다 든 행을 높이 하나로 줄입니다. `path`에 변환을 붙여 그릴 수 있는 것은 두 가지입니다. `density`와 함께 쓰면 이변량 밀도(bivariate density, field)의 등고선(contour)을 그립니다. `surface`가 곡면으로 들어 올려 그리는 바로 그 이변량 밀도입니다. `cluster`와 함께 쓰면 비슷한 범주끼리 묶어 나가는 나무 구조인 dendrogram을 그립니다.
+
+이 네 교차에 [모든 마크와 모든 설정을 모은 표](style.qmd#what-you-can-set)까지 더하면 직교성 법칙이 빠짐없이 정리됩니다. 마크마다 무엇을 매핑하고 무엇을 설정할 수 있는지, 어떤 변환을 쓸 수 있는지, 그 마크에 어떤 변환을 이어 쓸 수 있는지, 마크를 어디에 그릴 수 있는지가 모두 여기에 나와 있습니다.

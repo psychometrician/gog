@@ -1,0 +1,103 @@
+---
+gog-translation: {lang: ko, source: phrasebook.qmd, commit: 4a5aee68f47b7612b812122dc8719bc89185a20e}
+---
+
+# ggplot2 표현집
+
+ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 날마다 일하는 데 쓰는 도구가 될 수 있다는 것을 보여 주었습니다. 여러분 가운데 대부분은 ggplot2를 이미 알고 있을 것입니다. gog는 ggplot2와 같은 문법을 따르지만, 세부 사항은 다르게 정했습니다. 이 부록에서는 ggplot2에서 쓰던 코드를 gog로는 어떻게 쓰는지와, gog에서는 무엇이 다르게 동작하는지를 설명합니다. 이 페이지의 ggplot2 코드는 모두 ggplot2 4.0.3을 기준으로 적었습니다 [@wickham2026ggplot2pkg].
+
+이 페이지에서는 여러분이 그리려는 그래프(plot)를 gog로 그릴 수 있다고 보고 코드를 옮겼습니다. gog로 그릴 수 있는지는 [지원 범위](coverage.qmd)에서 확인하십시오. 그 부록에서는 ggplot2 문서의 함수 목록(reference index) 전체를 gog의 [어휘(kernel)](grammar.qmd#the-kernel)와 양쪽에서 비교합니다. gog로는 그릴 수 있지만 ggplot2로는 그릴 수 없는 것과, 거꾸로 ggplot2로는 그릴 수 있지만 gog로는 그릴 수 없는 것을 모두 그 부록에서 볼 수 있습니다.
+
+## 한눈에 비교하기 {#side-by-side}
+
+첫 번째 표에서는 용어를 하나씩 비교하지 않고, ggplot2와 gog를 큰 틀에서 비교합니다.
+
+| | ggplot2 | gog |
+|---|---|---|
+| 언어 | R | R, Python, Julia, JavaScript. 네 언어 모두 같은 엔진을 씁니다 |
+| 이름 | `geom_point`, `aes`, `alpha` | `point`, 평범한 단어로 된 채널(channel) 이름, `opacity` |
+| `x`와 `y`를 적는 곳 | 그래프나 레이어(layer)에 쓰는 `aes()`. 레이어마다 그래프의 `aes()`를 덮어쓸 수 있습니다 | 어느 마크(mark)보다도 앞에 쓰면 모든 레이어에, 마크 뒤에 쓰면 그 마크에 적용됩니다. 어떤 축(axis)에 자기 열(column)이 없는 레이어는 그 축에 처음 적은 열을 읽습니다. |
+| histogram | `geom_histogram()` 또는 `stat_bin(geom = "bar")` | `bar * bin` |
+| 로그 축 | `scale_x_log10()` | `x(gdp, scale = "log")`. 척도(scale)를 채널의 괄호 안에 적습니다 |
+| 3차원 | ggplot2 밖의 다른 패키지 | 위치(position) `z`를 하나 더 씁니다 |
+| 애니메이션 | 별도 패키지인 gganimate | 어휘에 있는 채널 `play`를 `+ play(year)`처럼 더합니다 |
+
+## ggplot2 코드를 gog로 옮기기 {#translations}
+
+이 표에서는 ggplot2 코드를 하나씩 gog로 옮겼습니다. 왼쪽에서 ggplot2 코드를 찾으면, 바로 오른쪽에 같은 일을 하는 gog 코드가 있습니다.
+
+| ggplot2에서 쓰는 코드 | gog에서 쓰는 코드 |
+|---|---|
+| `ggplot(df, aes(x = a, y = b))` | `data(df) + x(a) + y(b) + …` |
+| `geom_point()` | `point` |
+| `geom_line()` | `line` |
+| `geom_step()` | `step` |
+| `geom_area()` | `area` |
+| `geom_col()` | `bar`. 행(row)마다 막대를 하나씩 그립니다. 한 범주(category)에 행이 여러 개이면 `geom_col()`은 그 행을 쌓지만, `bar`는 행마다 막대를 0부터 그리므로 막대가 서로 겹칩니다. 그 행의 합계를 그리려면 `bar * sum`이라고 씁니다 |
+| `geom_bar()`. 행을 알아서 셉니다 | `bar * count`. `bar`만 쓰면 아무것도 세지 않기 때문입니다 |
+| `geom_histogram(bins = 30)` | `bar * bin(30)`. 구간(bin)은 똑같이 30개이지만 놓이는 곳이 다릅니다. gog의 구간은 가장 작은 값에서 시작해 정확히 가장 큰 값에서 끝납니다. `geom_histogram()`은 구간마다 폭을 조금 넓혀, 첫 구간과 마지막 구간의 가운데가 가장 작은 값과 가장 큰 값에 놓이게 합니다([구간의 경계는 어디에 놓일까요](marks/bar.qmd#where-the-bin-edges-fall)) |
+| `geom_histogram(binwidth = 5)` | `bar * bin(width = 5)`. 폭은 같지만 구간의 경계가 다릅니다. gog는 0에 경계를 두므로 35부터 40까지가 한 구간이 되고, `geom_histogram()`은 구간 하나의 가운데를 0에 두므로 37.5부터 42.5까지가 한 구간이 됩니다([폭 정하기](transforms.qmd#choosing-a-width)) |
+| `geom_histogram(aes(y = after_stat(density)))` | `bar * bin * proportion`. 막대는 저마다 전체 행 가운데 그 구간에 든 행의 비율을 나타내며, ggplot2의 밀도(density)는 이 비율을 구간의 폭으로 나눈 값입니다. 구간이 같으면 비율로 그린 histogram과 ggplot2가 밀도로 그린 histogram은 모양이 같고, 축에 적힌 숫자만 다릅니다. `bar * bin + y(density)`라고 쓰면 gog는 그래프를 그리지 않고 문장(sentence)을 거부(refusal)합니다. 이 문장에서는 `y()`로 축 이름만 바뀌어, 개수를 나타내는 축에 density라는 이름이 붙을 뿐이기 때문입니다([측정값 축의 이름](transforms.qmd#the-name-on-a-measure-axis)) |
+| `geom_*()` 안에 쓴 `position = "stack"`, `"dodge"`, `"fill"` | 통계값을 계산하는 변환(transform) 뒤에 겹침 조정(collision modifier)을 씁니다. `bar * count * stack`, `bar * count * dodge`, `bar * count * stack(share = TRUE)`처럼 쓰며, histogram에서는 `bin` 뒤에 똑같이 씁니다. `share = TRUE`를 쓰면 층(segment)마다 값을 그 막대의 합계로 나누므로, 막대의 높이가 모두 1이 됩니다. 따로 정하지 않으면 ggplot2는 집단을 쌓고, gog는 겹쳐 그립니다. 그래서 ggplot2의 기본값(default)처럼 그리려면 `stack`을 씁니다([100%로 쌓은 막대](marks/bar.qmd#the-100-stacked-bar)) |
+| `geom_freqpoly()` | `line * bin`. 선은 첫 구간의 개수에서 시작해 마지막 구간의 개수에서 끝납니다. `geom_freqpoly()`는 양 끝에 빈 구간을 하나씩 덧붙이므로, 선이 0에서 시작해 0에서 끝납니다. 또 이 함수는 따로 정하지 않으면 구간을 30개로 나누며, `line * bin(30)`이라고 쓰면 gog도 같은 개수로 나눕니다 |
+| `geom_density()` | `line * density` |
+| `geom_histogram(aes(y = after_stat(density))) + geom_density()`. histogram 위에 밀도 곡선을 겹쳐 그립니다 | `histogram / curve`처럼 그래프 두 개를 위아래로 놓습니다. 여기서 `histogram`은 `bar * bin + x(v)`로, `curve`는 `line * density + x(v)`로 그린 그래프이며, 두 그래프 모두 같은 데이터(table)를 씁니다. x축은 두 그래프가 함께 쓰고, y축은 그래프마다 따로 있습니다. gog에는 구간으로 나눈 막대를 밀도의 척도로 그리는 방법이 없으므로, 막대는 개수를 나타내며 `bar * bin * proportion`으로 쓰면 비율을 나타냅니다. 막대와 밀도 곡선을 한 패널(panel)에 함께 그리는 문장은 gog가 거부합니다. 밀도 추정값은 개수나 비율과는 종류가 다른 값이기 때문입니다([매끄러운 곡선으로 그리면 어떤 모양일까요?](cookbook/one-variable.qmd#what-is-its-smooth-shape)) |
+| `geom_smooth()` | `ribbon * smooth_band + line * smooth`. band와 곡선은 레이어 두 개로 따로 그립니다. `smooth`는 x 위치마다 가까운 행으로 직선을 구합니다. `geom_smooth()`는 모든 집단의 행이 1,000개보다 적으면 위치마다 가까운 행으로 작은 포물선을 구하고, 그렇지 않으면 다른 모형을 씁니다. 그래서 관계가 휘어 있는 곳에서는 두 곡선이 다를 수 있습니다([LOESS 추세선](transforms.qmd#smooth-loess-trend-line)) |
+| `geom_smooth(se = FALSE)` | `line * smooth`. 바로 위 줄의 곡선을 band 없이 그립니다 |
+| `geom_smooth()`의 `span = 0.3` | `line * smooth(span = 0.3)`. 위치마다 국소 회귀(local fit)에 쓰는 행의 비율을 정합니다. 기본값은 두 패키지 모두 0.75입니다 |
+| `geom_smooth(method = "lm")` | `ribbon * straight_band + line * straight`. 최소제곱법으로 구한 직선과 그 신뢰구간 band를 그립니다. 직선과 band는 `lm()`과 `predict(interval = "confidence")`로 구한 것과 같습니다([최소제곱법으로 구한 직선](transforms.qmd#straight-the-least-squares-line)). band 없이 그리려면 `line * straight`라고 씁니다 |
+| `geom_density()`의 `n = 512`, `geom_smooth()`의 `n = 80`, `geom_density_2d()`의 `n = 100` | `places`. `line * density(places = 512)`, `line * smooth(places = 80)`, `path * density(places = 100)`처럼 씁니다. 왼쪽에 적은 숫자는 ggplot2의 기본값이고, gog의 기본값은 차례로 256과 100, 그리고 축마다 64입니다([지점 개수 정하기](transforms.qmd#how-many-places-places)) |
+| `stat_summary(fun = mean, geom = "bar")` | `bar * mean` |
+| `geom_boxplot()` | `box`. `geom_boxplot()`과 마찬가지로 이 마크가 요약값을 직접 계산합니다 |
+| `geom_violin()` | `ribbon * density`. 범주형(categorical) 열은 `x`에 놓습니다. 기본값으로 그리면 두 패키지의 violin 모양이 다릅니다. gog의 violin은 집단의 가장 작은 값과 가장 큰 값을 넘어 이어지다가 한 점으로 좁아집니다. violin의 넓이는 행의 개수에 비례하고, 모든 violin이 같은 대역폭(bandwidth)을 씁니다. `geom_violin()`은 양 끝을 평평하게 끊고, 넓이가 모두 같은 violin을 그리며, violin마다 대역폭을 따로 정합니다. `density(compare = "shape")`라고 쓰면 gog도 넓이가 모두 같은 violin을 그립니다([ggplot2의 violin과 비교하기](marks/ribbon.qmd#compared-with-ggplot2s-violin)) |
+| `geom_jitter()` | `point * jitter`. 범주 축에 씁니다. ggplot2는 따로 정하지 않으면 점을 위아래로도 옮기는데, 많게는 값과 값 사이의 가장 작은 간격의 0.4만큼 옮깁니다. 그래서 반올림한 데이터에서는 점이 자기 값보다 위나 아래에 그려질 수 있습니다. gog는 ggplot2에서 `height = 0`을 쓴 것처럼 점을 범주 축 방향으로만 옮기며, 점을 옮기는 거리도 무작위로 정하지 않고 데이터로 계산합니다. gog가 기본값으로 퍼뜨리는 폭도 ggplot2의 절반이어서, 점은 자리(slot)의 가운데에서 양쪽으로 자리 폭의 0.2까지만 옮겨집니다. `jitter(2)`라고 쓰면 ggplot2와 같은 폭이 됩니다. 두 축이 모두 연속형(continuous) 축이면 gog는 이 문장을 거부합니다. 옮긴 점은 측정한 적이 없는 값에 찍히기 때문입니다. 거부 메시지에는 대신 `style(opacity = )`를 쓰라는 안내가 나옵니다. |
+| `geom_errorbar()`, `geom_linerange()` | 양 끝 값이 이미 데이터에 있으면 `interval * bounds(lower, upper)`를, 양 끝 값을 계산하려면 `interval * confidence`를 씁니다. `style(caps = FALSE)`로 cap을 빼면 linerange를 그릴 수 있습니다 |
+| `geom_ribbon()` | `ribbon * bounds(lower, upper)` |
+| `geom_tile()` | `zone + x(a) + y(b) + color(v)`. `a`와 `b`는 범주형 열이며, 범주마다 자리를 하나씩 차지합니다 |
+| `geom_bin_2d()`, `geom_bin2d()` | `zone * bin + x(a) + y(b)`. `bin`이 두 축을 구간으로 나누어 칸(cell)을 만들고, `color()`를 적지 않아도 칸마다 든 행의 개수에 따라 칸의 색이 정해집니다([구간으로 나눈 칸: heatmap](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)) |
+| `geom_hex()` | `zone * bin(tiling = "hex") + x(a) + y(b)`. 칸을 육각형으로 나누어 똑같이 행을 셉니다([육각형으로 나눈 mesh](marks/zone.qmd#hexagons-the-other-mesh)) |
+| `stat_summary_2d(aes(z = v), fun = mean)` | `zone * bin * mean + x(a) + y(b) + color(v)`. zone은 값을 색으로 나타내므로, 요약할 열은 `color`에 적습니다. `sum`, `median`, `max`, `min`도 같은 방식으로 씁니다([구간으로 나눈 뒤 요약한 칸: 요약 heatmap](marks/zone.qmd#cells-cut-then-summarized-the-summary-heatmap)) |
+| `geom_hline()`, `geom_vline()` | 가로선은 `data(t) + rule + y(v)`로, 세로선은 `data(t) + rule + x(v)`로 긋습니다. 선을 그을 위치는 `t` 데이터에 들어 있습니다 |
+| `geom_text()` | `text + label(g)` |
+| `geom_text(angle = 90)` | `text + label(g) + style(angle = 90)`. 레이어의 레이블(label)을 모두 같은 각도만큼 돌립니다. 각도는 도 단위로, 시계 반대 방향으로 잽니다([레이블 돌리기](marks/text.qmd#turning-a-label)) |
+| `geom_path()` | `path`. 행을 데이터에 있는 순서대로 잇습니다 |
+| `aes(color = g)` | `color(g)` |
+| `aes(fill = g)` | `color(g)`. 막대의 안쪽을 칠하는 색도, 선의 색도 이 채널 하나로 정하며, `fill`이라는 채널은 없습니다 |
+| `aes(size = v)` | `size(v)` |
+| `aes(shape = g)` | `shape(g)` |
+| `aes(alpha = v)` | `opacity(v)` |
+| `aes(linetype = g)` | `pattern(g)`. 선이면 선에 쓰는 pattern 값으로, 칠한 부분이면 면에 쓰는 pattern 값으로 그립니다 |
+| `aes(group = g)` | `group(g)` |
+| `scale_x_log10()` | `x(v, scale = "log")` |
+| `xlim(58, 68)`, `scale_x_continuous(limits = c(58, 68))` | `x(v, limits = c(58, 68))`. ggplot2에서처럼 gog도 정한 범위 밖의 행을 빼며, 두 패키지 모두 몇 행을 뺐는지가 메시지에 나옵니다. 남는 행이 하나도 없으면 ggplot2는 빈 패널을 그리지만, gog는 문장을 거부합니다([`limits`: 표시 범위를 직접 정하기](scales.qmd#limits-stating-the-range-yourself)) |
+| `scale_color_viridis_c()` | `color(v) + palette("viridis")` |
+| `scale_color_manual(values = c(a = "red", b = "blue"))` | `color(g) + palette(c(a = "red", b = "blue"))`. 색을 범주의 이름 옆에 적으므로, 행을 정렬해도 색이 바뀌지 않습니다. 열에 없는 이름을 적거나, 이름을 적지 않은 범주가 있으면 gog는 문장을 거부합니다([범주 이름으로 색 정하기](channels.qmd#colors-by-name)) |
+| `guides(color = "none")`, `show.legend = FALSE` | `color(g, legend = FALSE)`. 범례(legend)를 그리지 않을 채널의 괄호 안에 적습니다 |
+| `guides(x = "none")`과 `labs(x = NULL)`, 또는 `theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank())` | `x(v, axis = FALSE)`. 축을 그리지 않을 위치 채널의 괄호 안에 적습니다. 축의 숫자와 눈금(tick), 축 이름이 함께 빠지며, 척도는 바뀌지 않습니다([`axis`: 축을 그리지 않기](scales.qmd#axis-leaving-an-axis-out)) |
+| `theme(legend.position = "bottom")` | `theme(legend = "bottom")`. 다른 쪽에 두려면 `"top"`이나 `"left"`를 쓰며, 기본값은 `"right"`입니다. 범례를 패널 위나 아래에 두면 범례의 항목이 가로로 나란히 놓입니다([범례의 위치](channels.qmd#legend-placement)). ggplot2에서는 `legend.position = "none"`으로 범례를 모두 빼지만, gog에서는 `color(g, legend = FALSE)`처럼 채널마다 `legend = FALSE`를 적습니다 |
+| `facet_grid(r ~ c)` | `| facet(c) / facet(r)` |
+| `facet_wrap(~ g, ncol = 4)` | `| facet(g, wrap = 4)`라고 쓰면 한 가로줄에 패널이 4개씩 놓이고, `/ facet(g, wrap = 4)`라고 쓰면 한 세로줄에 4개씩 놓입니다. 방향은 연산자로 이미 정했으므로, 숫자 하나로 `nrow`와 `ncol`을 모두 대신합니다. |
+| `facet_*(scales = "free_y")` | `y(v, free = TRUE)`. 패널마다 따로 맞출 축의 위치 채널에 적습니다. 어느 축인지는 그 채널로 이미 정해지므로, 축을 한 번 더 고르지 않아도 됩니다. |
+| patchwork의 <code>p1 &#124; p2</code>, `p1 / p2` | <code>plot_a &#124; plot_b</code>, `plot_a / plot_b`. patchwork와 같은 연산자 두 개를 씁니다. 연산자가 하는 일은 오른쪽에 무엇을 쓰느냐에 따라 달라집니다. 오른쪽에 그래프를 쓰면 그 그래프가 옆이나 아래에 놓이고, `facet()`을 쓰면 그래프가 패널 여러 개로 나뉩니다. |
+| ggrepel의 `geom_text_repel()` | `text * repel`. 겹침 조정 네 가지 가운데 하나이며, 나머지 세 가지는 `dodge`, `stack`, `jitter`입니다 |
+| ggExtra의 `ggMarginal()` | <code>top / (main &#124; right)</code>. 평범한 그래프 세 개를 합성해서 만듭니다([합성](composition.qmd)) |
+| patchwork의 `plot_spacer()`, `plot_layout(widths = )` | 옆에 다른 그래프가 있는 그래프에는 `theme(width = )`를, 위나 아래에 다른 그래프가 있는 그래프에는 `theme(height = )`를 픽셀 단위로 적습니다. 남은 폭이나 높이는 gog가 크기를 정하지 않은 그래프에 나누어 줍니다. 바로 위 줄의 배치(arrangement)에서는 비어 있는 귀퉁이를 채울 그래프를 따로 넣지 않아도 됩니다. |
+| `coord_flip()` | `x`와 `y`의 열을 서로 바꿉니다. gog는 범주형 열이 있는 축을 보고 마크의 방향을 정하므로, 방향을 바꾸는 단어를 따로 쓸 필요가 없습니다 |
+| `coord_polar()` | `polar()` |
+| `labs(title = , subtitle = , caption = , x = , y = )` | `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()` |
+| `geom_*()` 안에 쓴 `color = "red"`, `alpha = 0.5` | `style(color = "red", opacity = 0.5)` |
+| `theme(…)` | `theme()`. 크기, 눈금선(gridline), 배경처럼 레이어 하나가 아니라 그래프 전체의 모습을 정합니다. 레이어 하나의 모습은 `style()`로 정합니다 |
+| `ggsave("plot.svg")` | `save_svg(p, "plot.svg")`. gog는 그래프를 모두 SVG로 그리므로, 파일의 확장자는 `.svg`여야 합니다. 이 함수를 쓰는 법은 어느 언어에서나 똑같으며, [도우미 함수](utilities.qmd#save_svg)에서 볼 수 있습니다. |
+
+## 알아 둘 여섯 가지 차이 {#six-differences-to-expect}
+
+ggplot2의 단어는 gog의 단어로 옮길 수 있지만, gog에서는 여섯 가지가 다르게 동작합니다.
+
+- **gog는 이유가 있어 `+`를 그대로 씁니다.** ggplot2를 만든 사람은 파이프(pipe)를 썼더라면 더 나았을 것이라고 말한 적이 있습니다 [@wickham2018pipe]. 그래도 gog가 `+`를 고른 이유는 두 가지입니다. 첫째, 파이프에는 gog의 뜻을 새로 줄 수 없습니다. Python에는 파이프 연산자가 없고, R과 Julia에서는 파이프에 이미 다른 뜻이 있습니다. 둘째, 파이프를 쓰면 기본 단위(atom)가 모두 함수가 되는데, 양쪽이 모두 함수이면 `bar * bin`은 아무 뜻도 없는 표현이 됩니다. 자세한 내용은 [연산자](operators.qmd) 장에서 설명하며, 어떤 기본 단위는 순서를 바꿔 써도 같은 그래프가 그려지는지도 그 장에 나옵니다.
+- **행을 세려면 세는 단어를 적습니다.** `bar`는 데이터에 있는 값을 바꾸지 않고 그대로 그립니다. `geom_bar()`는 알아서 행을 세지만, gog는 `count`나 `bin` 같은 세는 변환을 적을 때만 행을 셉니다. 변환을 적지 않아도 계산하는 마크는 `box` 하나뿐입니다. box plot은 데이터를 요약한 값을 그리는 그래프이기 때문입니다.
+- **쓰는 방법은 하나뿐입니다.** gog에는 ggplot2의 geom 함수와 stat 함수처럼 같은 일을 하는 함수가 둘씩 있지 않으므로, 둘 가운데 하나를 고를 일이 없습니다. gog에서 서로 다른 두 기본 단위가 같은 일을 한다면 버그이니, 프로젝트 저장소에 [알려 주십시오](https://github.com/psychometrician/gog/issues).
+- **척도는 채널의 괄호 안에 적습니다.** `scale`, `limits`, `free`, `legend`, `axis` 같은 옵션은 `x(gdp, scale = "log")`나 `color(g, legend = FALSE)`처럼 채널의 괄호 안에 적는 인수(argument)이며, `scale_*()` 같은 함수는 없습니다. 색 척도의 색은 그래프에 속하는 `palette()`로 정합니다.
+- **설정(setting)과 매핑(mapping)은 다릅니다.** 고정값은 열을 매핑하지 않으므로 범례가 그려지지 않습니다. 고정값은 `style()`에 적으십시오. ggplot2에서는 `aes(color = "red")`라고 써도 되며, 그러면 "red"라는 항목 하나만 있는 범례가 그려집니다. 채널에는 값이 아니라 열을 적어야 하므로, gog는 `color("red")`라고 쓴 문장을 거부합니다. 거부 메시지에는 고치는 방법으로 `style(color = "red")`가 나옵니다.
+- **거부 메시지에는 고칠 방법이 나옵니다.** gog는 그릴 수 없는 문장을 거부하며, 거부 메시지에는 무엇을 바꾸면 되는지가 나옵니다. ggplot2는 모르는 인수가 있으면 경고만 하고 그래프를 그리지만, gog는 문장을 거부하고 아무것도 그리지 않습니다. 이 책에서는 gog가 거부하는 문장도 일부러 보여 줍니다. 그 문장을 실제로 실행해서, 여러분이 받게 될 메시지를 그대로 실었습니다.
+
+여러분이 쓰는 ggplot2 코드가 두 표 어디에도 없다면, gog로 그 그래프를 그릴 수 있는지부터 [지원 범위](coverage.qmd)에서 확인하십시오.

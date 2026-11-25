@@ -1,0 +1,52 @@
+---
+gog-translation: {lang: ko, source: kernel-card.qmd, commit: 4a5aee68f47b7612b812122dc8719bc89185a20e}
+---
+
+# 어휘 카드
+
+gog의 문법 전체를 한 페이지에 모았습니다. 아래 표에는 gog 문법에 있는 단어가 하나도 빠짐없이 들어 있습니다. 이렇게 문법의 단어를 모두 모은 목록을 어휘(kernel)라고 합니다. 소스(source), 마크(mark), 채널(channel), 변환(transform)을 비롯해 서로 이어 쓰는 단어 하나하나는 **기본 단위**(atom)라고 합니다. 기본 단위를 연산자(operator)로 이으면, 어떤 그래프(plot)를 그릴지 적은 **문장**(sentence)이 됩니다. 척도(scale)는 `x(gdp, scale = "log")`처럼 위치(position) 채널의 괄호 안에 함께 적습니다. 이 표는 문법 장의 [어휘](grammar.qmd#the-kernel) 부분에 있는 표와 같은 표이므로, 두 곳의 표가 서로 어긋나는 일은 없습니다. `render_svg()`처럼 문장 안에 쓰지 않는 함수는 [도우미 함수](utilities.qmd)에 모아 두었고, 한 언어에만 있는 몇몇 함수는 그 언어를 다루는 장에 있습니다.
+
+```{r}
+#| echo: false
+#| results: asis
+# The kernel is a table, not a monospace listing, so the rows are emitted as
+# markdown rather than wrapped in a code fence, which would print their pipes
+# and asterisks at the reader.
+#
+# The table is the first one in the section, and a sentence may introduce it,
+# so its rows are read from the first one to the end of their unbroken run.
+# A translated card copies its own edition's table: its front matter names the
+# language, its kernel chapter is `grammar.<lang>.qmd` beside the English one,
+# and the section is found by its id, which every edition keeps. With no
+# translation of the kernel chapter, the English table stands in.
+fm <- rmarkdown::yaml_front_matter(knitr::current_input(dir = TRUE))
+lang <- fm[["gog-translation"]][["lang"]]
+if (is.null(lang)) lang <- "en"
+g <- readLines(Filter(file.exists, c(paste0("grammar.", lang, ".qmd"), "grammar.qmd"))[1])
+start <- grep("{#the-kernel}", g, fixed = TRUE)[1]
+rest  <- g[(start + 1):length(g)]
+rest  <- rest[seq_len(c(grep("^## ", rest) - 1, length(rest))[1])]
+first <- which(grepl("^\\|", rest))[1]
+rest  <- if (is.na(first)) character() else rest[first:length(rest)]
+cat(rest[cumprod(grepl("^\\|", rest)) == 1], sep = "\n")
+```
+
+그래프를 그리려면 적어도 소스(`data()`나 `query()`)와 마크, 그리고 그 마크에 필요한 위치 채널이 있어야 합니다. 이 세 가지만 쓴 문장을 **최소 문장**(minimum sentence)이라고 하며, 다음과 같이 씁니다.
+
+```
+data(table) + mark + x(column) + y(column)
+```
+
+`+`로 잇는 순서가 중요한 곳은 몇 군데뿐입니다. 마크를 하나 쓸 때마다 **레이어**(layer)가 하나 새로 생깁니다. 레이어에는 그 마크와 함께, 그 마크에 적용되는 채널과 설정(setting)이 들어 있습니다. 마크가 하나인 그래프에서는 마크와 채널을 어떤 순서로 써도 됩니다. 이 책에서는 대개 데이터(table), 마크, 위치, 다듬는 단어의 순서로 씁니다. 다듬는 단어(refinement)란 `color`나 `title`처럼 꼭 쓰지 않아도 되는 단어를 말합니다. 이 순서 가운데 꼭 지켜야 하는 규칙은 세 가지뿐입니다. 문장은 소스로 시작해야 하고, `style()` 앞에는 그 설정을 적용할 마크가 있어야 하며, 두 번째부터 쓰는 `data()` 뒤에는 그 데이터를 쓸 마크가 와야 합니다. 이 가운데 하나라도 어긴 문장은 gog가 그래프를 그리지 않고 거부(refusal)합니다.
+
+순서에 따라 그래프가 달라지는 것도 두 가지 있습니다. 하나는 채널이나 데이터가 어느 마크에 적용되는지이고, 다른 하나는 어느 마크가 위에 겹쳐 그려지는지입니다. 어느 마크보다도 앞에 쓴 채널은 그 채널을 쓸 수 있는 레이어에 모두 적용됩니다. `color` 같은 채널을 마크 뒤에 쓰면, 그 채널은 그 마크에만 적용됩니다. 위치는 이와 다릅니다. 자기 `x`나 `y`가 없는 마크는 문장에 처음 쓴 `x`와 `y`의 열(column)을 읽습니다. 두 번째부터 쓰는 `data()`는 바로 뒤에 쓴 마크에 적용되고, `style()`은 앞에 쓴 마크 가운데 가장 가까운 마크에 적용됩니다. 마크는 쓴 순서대로 그려지므로, 뒤에 쓴 마크가 앞에 쓴 마크 위에 겹쳐 그려집니다. 자세한 규칙은 연산자 장의 [어떤 순서가 중요한가](operators.qmd#which-orders-matter)와 [인코딩 범위](encoding-scope.qmd) 장에서 설명합니다.
+
+`*`로 마크에 변환을 붙이는 일을 **도출**(deriving)이라고 합니다. 이때 마크는 언제나 변환의 왼쪽에 씁니다. 마크 하나에 변환을 여러 개 이어 쓸 수도 있습니다. 예를 들어 `bar * bin * mean`이라고 쓰면, gog는 `x`축(axis)을 구간으로 나눈 다음 구간마다 `y`의 평균을 구합니다. 마크 하나에 쓴 변환은 저마다 맡은 일이 달라야 합니다. 맡은 일을 다른 변환에 넘길 수 있는 변환은 `bin` 하나뿐입니다. `mean` 같은 요약 변환과 함께 쓰면, 이 변환은 축을 구간으로 나누기만 하고 구간마다 들어갈 값은 요약 변환이 구합니다. gog는 변환이 맡은 일을 언제나 같은 순서로 하므로, 변환을 어떤 순서로 써도 그래프는 같습니다. 이 책에서는 gog가 계산하는 순서대로 변환을 적습니다. 변환이 맡는 네 가지 일이 무엇인지는 [변환 이어 쓰기](transforms.qmd#chaining-transforms)에서 설명합니다.
+
+문장에 연산자가 둘 이상 있으면, 어느 연산자를 먼저 묶을지는 언어마다 정해져 있습니다. 이 순서를 **우선순위**(precedence)라고 합니다. R과 Python에서는 `*`와 `/`를 가장 먼저 묶고, 그다음 `+`, 마지막으로 `|`를 묶습니다. Julia에서는 `|`의 우선순위가 `+`와 같아서, 둘이 만나면 먼저 쓴 쪽을 먼저 묶습니다. JavaScript에서는 연산자를 단어로 쓰므로 외워야 할 우선순위가 없습니다. R, Python, Julia에서는 그래프가 하나이면, `data(table) + bar * bin + x(a) | facet(g)`처럼 패싯(facet)이 있어도 괄호가 필요 없습니다.
+
+완성된 그래프 두 개를 `|`나 `/`로 이어 만든 그림 하나를 **배치**(arrangement)라고 합니다. 배치에서는 그래프마다 괄호를 씌워 `(…) / (…)`처럼 씁니다. 괄호가 없으면 `/`를 `+`보다 먼저 묶으므로, 첫 그래프의 마지막 기본 단위와 둘째 그래프의 `data()`가 이어집니다. 이런 문장은 gog가 거부합니다. 배치 안에 배치를 넣을 때도 `((…) | (…)) / (…)`처럼 안쪽 배치를 괄호로 묶습니다. 배치 전체에 `theme()`을 더하려면, 먼저 배치를 괄호로 묶어야 합니다. 언어마다 무엇을 먼저 묶는지는 [무엇을 먼저 묶는가](operators.qmd#what-groups-first)에서, 그 순서 때문에 배치가 어떻게 달라지는지는 [배치 안의 괄호](operators.qmd#parentheses-in-an-arrangement)에서 설명합니다.
+
+gog가 문장을 거부하면, 거부 메시지에는 어느 규칙에 걸렸는지와 대신 무엇을 쓰면 되는지가 나옵니다. 거부는 두 가지로 나뉘며, 어느 쪽인지는 메시지의 문구를 보면 알 수 있습니다. **문법에 맞지 않음**(Illegal)은 여러분이 쓴 문장을 문법이 허용하지 않는다는 뜻입니다. 이때는 문장을 고쳐 써야 합니다. **아직 지원하지 않음**(Unsupported)은 문법은 허용하지만 gog로는 아직 그릴 수 없다는 뜻이며, 이런 거부 메시지에는 그 문장이 문법에 맞는다는 말(valid grammar)이 나옵니다. 이때는 메시지에 나온 기본 단위를 빼거나, gog로 그릴 수 있는 다른 기본 단위로 바꾸면 됩니다. 이 규칙은 [문법에 맞지 않는 문장과 아직 지원하지 않는 문장](design-laws.qmd#illegal-is-not-the-same-as-unsupported)에서, 두 종류의 거부 메시지를 하나씩 보여 주며 설명합니다.
+
+gog가 문장을 거부하는 대신, 문장에 없는 것을 가정하고 그래프를 그릴 때도 있습니다. 이때 나오는 메시지를 **가정**(Assumption)이라고 합니다. 가정 메시지에는 문장에 적혀 있지 않아서 gog가 정한 것이 나옵니다. 메시지를 읽고, gog가 정한 것이 여러분이 뜻한 것과 같은지 확인하십시오.

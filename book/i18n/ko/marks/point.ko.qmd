@@ -13,7 +13,7 @@ source("../R/setup.R")
 
 이 마크로 그리는 그래프는 **scatter plot**이며, 다른 기초적인 그래프보다 늦게 나왔습니다. William Playfair는 1786년에 line chart와 bar chart를 [@playfair1786], 1801년에 pie chart를 내놓았습니다 [@playfair1801]. 첫 scatter plot은 pie chart보다 30년쯤 뒤인 1833년에 나왔습니다. 측정한 열(column) 두 개를 두 축에 하나씩 놓고 처음 그린 사람으로, 역사가들은 보통 John Herschel을 꼽습니다. Herschel은 쌍성(double star)의 위치를 연도별로 점으로 찍은 뒤, 점 사이로 매끄러운 곡선을 그어 추세가 드러나게 했습니다 [@friendly2005]. 같은 그래프를 scatter diagram이나 scattergram이라고도 부릅니다. `size`에 세 번째 열을 매핑(mapping)하면 이 그래프를 bubble chart라고 합니다.
 
-gog에는 이런 그래프 이름을 단어로 두지 않았습니다. `point`는 그래프 종류가 아니라 **마크**(mark)입니다. `point + x(gdp) + y(life)`는 scatter plot이고 `point + x(continent) + y(life)`는 **strip plot**이지만, 두 문장의 마크는 같습니다. 그래프 이름은 gog의 어휘(kernel)에 있는 어느 한 단어가 아니라 문장(sentence) 전체에 붙는 이름입니다. 그래서 그래프 이름은 어휘에 넣지 않고 부록인 [사전](../chart-names.qmd)에 모아 두었습니다.
+gog에는 이런 그래프 이름을 단어로 두지 않았습니다. `point`는 그래프 종류가 아니라 **마크**(mark)입니다. `point + x(gdp) + y(life)`는 scatter plot이고 `point + x(continent) + y(life)`는 **strip plot**이지만, 두 문장의 마크는 같습니다. 그래프 이름은 gog의 어휘(kernel)에 있는 어느 한 단어가 아니라 문장(sentence) 전체에 붙는 이름입니다. 그래서 그래프 이름은 어휘에 넣지 않고 부록인 [차트 이름 사전](../chart-names.qmd)에 모아 두었습니다.
 
 ## 기본 사용법 {#basic-usage}
 

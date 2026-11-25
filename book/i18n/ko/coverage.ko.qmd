@@ -1,0 +1,338 @@
+---
+gog-translation: {lang: ko, source: coverage.qmd, commit: 4a5aee68f47b7612b812122dc8719bc89185a20e}
+---
+
+# 지원 범위: 양쪽에서 비교하기
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+[ggplot2 표현집](phrasebook.qmd)에서는 ggplot2 코드를 gog로는 어떻게 쓰는지 알아봅니다. 이 부록은 그보다 앞선 질문을 다룹니다. ggplot2로 그리던 그래프(plot)를 애초에 gog로 그릴 수 있을까요? 이 질문에 답하려고 ggplot2 공식 문서의 함수 목록(reference index)에 있는 항목을 하나하나 gog의 어휘(kernel)와 비교했습니다. 그 결과 길이가 크게 다른 목록 두 개와, 두 패키지가 동작하는 방식의 차이를 정리한 표 하나가 나왔습니다.
+
+아래 표에는 모두 ggplot2에서 어떻게 하는지 적은 세로줄이 있습니다. 이 세로줄의 내용은 이 책에서 테스트할 수 없으므로, 어디에서 언제 읽은 것인지 밝혀 둡니다. 출처는 2026-07-26에 읽은 ggplot2 4.0.3의 함수 목록입니다 [@wickham2026ggplot2pkg]. 이 책은 일부러 ggplot2 없이 만들 수 있게 해 두었으므로, 책을 만들 때 ggplot2를 실행하는 일은 없습니다. 이와 달리 이 페이지의 그래프는 책을 만들 때마다 gog가 직접 그립니다. 뒤에서 보여 드릴 거부(refusal) 하나도 마찬가지로, 책을 만들 때마다 gog가 그 문장을 실제로 거부합니다.
+
+첫째 목록에는 gog로는 할 수 있지만 ggplot2로는 할 수 없는 것을 모았는데, 항목이 몇 개 되지 않습니다. 둘째 목록에는 ggplot2로는 그리지만 gog로는 그리지 않는 것을 모았는데, 훨씬 깁니다. 둘째 목록의 항목은 gog에 없는 이유에 따라 네 종류로 나뉘며, 그 가운데 세 종류는 따져 보고 정해 둔 것입니다. 이 부록의 뒷부분에서는 함수 목록을 비교할 때 다루지 않은 ggplot2의 확장 패키지(extension package)와 gog를 비교하고, 확장 패키지로 그리는 그래프 다섯 개를 gog로 그려 봅니다. 이 그래프에 쓰는 데이터(table)는 R, Python, Julia, JavaScript처럼 gog를 불러 쓰는 프로그래밍 언어에서 계산했습니다. 이런 언어를 gog와 함께 쓰는 언어(host language)라고 합니다.
+
+## gog에는 있고 ggplot2에는 없는 것 {#what-gog-does-that-ggplot2-does-not}
+
+아래 첫 부분에서는 ggplot2로는 그릴 수 없는 그래프를 보여 줍니다. 나머지 두 부분에서는 그릴 수 있는 그래프는 같고 쓰는 단어만 다른 경우를 살펴봅니다.
+
+### 정육면체 안에 그리는 그래프 {#anything-in-the-cube}
+
+`z`에 열(column)을 연결(binding)하면 그래프에 셋째 위치(position)가 생기고, `surface`로는 평면 위의 높이를 그릴 수 있습니다.
+
+```{r}
+#| echo: false
+peek(maunga_whau)
+```
+
+```{r}
+data(maunga_whau) + surface + x(east) + y(north) + z(elevation) +
+  color(elevation) + palette("plasma") +
+  title("Maunga Whau, one row per crossing")
+```
+
+*"Maunga Whau에서: surface, x는 east, y는 north, z는 elevation, color는 elevation별."*
+
+정육면체 안에는 마크(mark) 여덟 가지를 그릴 수 있습니다. `point`, `text`, `path`, `bar`, `interval`, `box`, `surface`, 그리고 `layout`이 노드(node)를 3차원 공간에 놓는 `edge`입니다. 보는 각도는 `space(turn = , tilt = )`로 정합니다. `facet`과 `play`는 다른 그래프에서와 똑같이 정육면체의 행(row)을 나눕니다. `| facet(g)`를 쓰면 패널(panel)마다 정육면체가 하나씩 그려지고, `+ play(t)`를 쓰면 정육면체 하나에 프레임(frame)이 차례로 그려집니다. ggplot2에는 깊이를 나타내는 위치가 없고, 셋째 위치를 쓰는 좌표계도 없습니다. ggplot2를 만든 사람이 쓴 책에도 진짜 3차원 곡면은 지원하지 않는다고 적혀 있습니다 [@wickham2016ggplot2]. R에서는 이런 그래프를 plotly, rgl, lattice로 그리는데, 패키지마다 문법이 따로 있습니다. gog에서는 `z`도 같은 문장에 적는 채널(channel) 하나일 뿐입니다. 자세한 내용은 [정육면체(space)](space.qmd) 장에서 설명합니다.
+
+### 색과 따로 쓰는 pattern 채널 {#texture-a-channel-of-its-own}
+
+`pattern`은 범주형(categorical) 열을 pattern 값에 매핑(mapping)합니다. 안을 칠한 부분에는 면에 쓰는 값(fill texture)을, 선에는 선에 쓰는 값(stroke pattern)을 씁니다. `color`와 같은 열을 매핑하면 시리즈(series)를 색상과 pattern으로 한꺼번에 구별할 수 있고, 범례(legend)는 하나로 합쳐집니다.
+
+```{r}
+#| echo: false
+peek(iris_flowers)
+```
+
+```{r}
+data(iris_flowers) + bar * mean + x(species) + y(petal_length) +
+  color(species) + pattern(species) +
+  title("Hue and texture, one legend")
+```
+
+*"iris flowers에서: mean으로 도출한 bar, x는 species, y는 petal length, color는 species별, pattern은 species별."*
+
+색상과 pattern이 모두 종(species)을 나타내므로, 위 그래프는 회색조(grayscale)로 보아도, 색각 이상(color blindness)이 있는 사람이 보아도 종을 구별할 수 있습니다. ggplot2에서도 막대 안을 pattern으로 채울 수 있습니다. 다만 ggplot2에서는 R의 grid 패키지로 pattern을 하나하나 직접 만들어야 하고, 막대는 칠할 색 대신 그 pattern으로 채워집니다. gog에서는 `pattern`이 `color`와 따로 있는 채널이므로, 색상과 pattern에 서로 다른 열을 매핑할 수도 있습니다. 선에서는 같은 단어로 여러 가지 점선을 그리지만, ggplot2에서는 `linetype`이라는 단어가 하나 더 필요합니다.
+
+### ggplot2와 같은 그래프를 새 단어 없이 그리기 {#the-same-plot-without-a-word-for-it}
+
+violin plot은 두 패키지로 모두 그릴 수 있는데, gog는 어휘에 단어를 하나도 더하지 않고 그립니다. ggplot2에서는 마크를 geom이라고 부르며, violin에는 `geom_violin()`이라는 geom이 따로 있고 이와 짝을 이루는 `stat_ydensity()`도 있습니다. gog에서는 [`ribbon * density`](marks/ribbon.qmd#the-violin-a-distribution-per-category)로 그립니다. `ribbon`은 두 경계선 사이를 칠하고, `density`는 범주(category)마다 분포(distribution)를 하나씩 추정합니다.
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+data(gapminder_2007) + ribbon * density + x(continent) + y(life) +
+  y_label("Life expectancy") + title("ribbon * density: no new word required")
+```
+
+*"gapminder 2007에서: density로 도출한 ribbon, x는 continent, y는 life."*
+
+`area`는 곡선에서 둘째 경계선까지가 아니라, 범주의 가운데 선까지 칠합니다. 그래서 `area * density + x(continent) + y(life)`로는 violin의 한쪽 반만 그려지는데, 이런 그래프를 half violin이라고 합니다. gog는 어휘에 단어를 더하지 않고도 이런 그래프를 그릴 수 있도록 직교성(Orthogonality) 법칙을 지킵니다.
+
+donut도 gog가 새 단어 없이 그리는 그래프입니다. ggplot2에서는 donut을 geom이 아니라, 원의 안쪽 반지름을 숫자로 정하는 인수(argument)인 `coord_radial(inner.radius = )`로 그립니다. gog에는 원에 구멍(hole)을 내는 설정이 따로 없습니다. 구멍은 반지름 축(axis)에서 아무것도 그리지 않은 범위일 뿐입니다. 그래서 계층이 하나인 partition을 `polar()`로 그릴 때 `depth` 축이 첫 고리보다 아래에서 시작하면 donut이 됩니다. `y(depth)`에는 노드가 몇 번째 고리에 있는지를 나타내는 열을 연결하는데, 이 열은 `partition`이 계산해 덧붙인 열입니다([변환(transform)이 만든 열을 다른 채널에 쓰기](transforms.qmd#other-columns-a-transform-writes)).
+
+```{r}
+#| echo: false
+peek(spending)
+```
+
+```{r}
+data(spending) + zone * partition(group) + x(amount) +
+  y(depth, limits = c(0, 2)) + color(group) + polar() +
+  title("A donut is a sunburst of a one-level tree")
+```
+
+*"spending 데이터에서: group으로 나누는 partition으로 도출한 zone, x는 amount, y는 0부터 2까지의 depth, color는 group별, polar 공간에서."*
+
+이 문장의 기본 단위(atom) 가운데 donut만을 위한 것은 하나도 없습니다. `depth`에 `limits`를 정하면 계층이 세 개인 [sunburst](polar.qmd)도 한가운데가 비고, icicle 차트에서도 맨 아래에 빈 띠가 생깁니다. icicle 차트는 같은 partition을 `polar()` 없이 그린 그래프이며, icicle은 고드름이라는 뜻입니다. 그러니 구멍은 `polar()` 때문이 아니라, 척도(scale)의 범위를 정해서 생깁니다. 이렇게 구멍을 낼 수 없는 그래프는 평범한 pie chart뿐입니다. pie chart에는 반지름에 연결한 열이 없으므로, 넓힐 범위도 없습니다.
+
+marginal plot도 새 단어 없이 그리는데, 이번에는 완성된 그래프 여러 개를 잇습니다. ggplot2로 그리려면 ggExtra 패키지의 `ggMarginal()`과, 그래프를 한데 모으는 patchwork 패키지를 씁니다. gog에서는 그래프를 `|`와 `/`로 이어 합성하며, 이렇게 만든 그림을 배치(arrangement)라고 합니다. 가장자리의 두 그래프(marginal)는 저마다 scatter plot과 함께 쓰는 축에 같은 열을 적었으므로, scatter plot과 축이 맞습니다([합성](composition.qmd)).
+
+```{r}
+(data(gapminder_2007) + bar * bin + x(gdp) + theme(height = 130)) /
+  ((data(gapminder_2007) + point + x(gdp) + y(life)) |
+     (data(gapminder_2007) + bar * bin + y(life) + theme(width = 130)))
+```
+
+*"gapminder 2007에서: bin으로 도출한 bar, x는 gdp; 그 아래에 point, x는 gdp, y는 life, 그 옆에 bin으로 도출한 bar, y는 life."*
+
+gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2로는 확장 패키지를 써야만 그릴 수 있는 그래프는 [확장 패키지가 더하는 그래프](#what-the-extensions-add)에서 더 그려 봅니다. 그 밖에 gog로 그리는 그래프는 모두 ggplot2로도 그릴 수 있습니다. ggplot2만으로 그리기도 하고 treemapify, ggmosaic, ggdendro 같은 확장 패키지를 써서 그리기도 하며, 정할 수 있는 설정은 대개 ggplot2 쪽이 더 많습니다.
+
+## 없는 것이 아니라 다른 것 {#what-is-different-rather-than-missing}
+
+이 부분에서는 무엇을 그릴 수 있는지 비교하지 않습니다. 아래 표의 차이는 두 패키지가 동작하는 방식의 차이이며, 모두 저마다 그 패키지를 만든 목적에서 나온 것입니다.
+
+| | ggplot2 | gog |
+|---|---|---|
+| 쓸 수 있는 언어 | R | R, Python, Julia, JavaScript. 엔진은 하나이며, 어느 언어로 그려도 똑같은 SVG가 나옵니다 |
+| 그래프는 무엇인가 | R에서만 쓸 수 있는 R 객체 | 어떤 엔진과도 분리된 JSON 설계도(specification). 저장하거나, 서로 비교하거나, 다른 곳에 보내거나, 프로그램으로 만들어 낼 수 있습니다 |
+| 그릴 수 없는 코드를 썼을 때 | 대개 경고를 내고, 쓸 수 없는 부분을 뺀 채 그래프를 그립니다 | 그래프를 그리지 않으며, 메시지에는 gog가 받아들이는 문장이 나옵니다. 결측값(missing value)이 있는 행은 이와 다릅니다. 두 패키지 모두 그 행을 빼고 그리며, 뺀 행의 개수가 메시지에 나옵니다 |
+| 무엇과 무엇을 함께 쓸 수 있는가 | geom마다 문서에 따로 적혀 있습니다 | 어느 짝을 쓸 수 있는지 모두 규칙 표 하나에 정해 두었습니다. 이 표는 gog로 출력해 볼 수 있으며, [조합표](combinations.qmd)에서도 볼 수 있습니다 |
+| 포인터로 일부 행 선택하기 | 패키지 밖에서 합니다. 그래프는 움직이지 않는 그림이므로 plotly나 shiny를 써야 합니다 | `brush`는 문장에 적는 단어이므로, 문장에 적은 선택은 화면뿐 아니라 PDF판에도 나타납니다. 선택하지 않은 마크를 흐리게 그릴 뿐, 행은 하나도 빼지 않습니다. [선택](selection.qmd) 장에서 설명합니다 |
+| 겹친 레이블 떼어 놓기 | 별도 패키지인 ggrepel을 쓰며, 이 패키지에는 글자를 그리는 geom 대신 쓰는 geom이 따로 있습니다 | `text * repel`. `repel`은 `dodge`, `stack`, `jitter`처럼 겹친 마크를 옮기는 단어이므로, 다른 마크로 바꾸지 않고 평범한 `text` 마크에 그대로 붙여 씁니다. 레이블을 멀리 옮기면 그 점까지 가는 선을 긋습니다. 레이블을 모두 떼어 놓을 수 없을 때도 레이블을 하나도 빼지 않고 모두 그리며, 겹친 레이블이 몇 개인지 메시지에 나옵니다 |
+| 변환이 만든 열을 다른 채널에 쓰기 | `aes()` 안에 쓰는 `after_stat()`, 또는 개수를 세어 점으로 그리는 geom인 `geom_count()` | 변환이 만든 열도 데이터에 있던 열처럼 이름으로 씁니다. `point * count + size(count)`는 점마다 그 개수에 따라 크기를 정하고, `bar * count + text * count + label(count)`는 막대마다 그 개수를 글자로 적습니다([변환](transforms.qmd#other-columns-a-transform-writes)). `color(depth)`로는 sunburst의 고리마다 다른 색으로 칠합니다([극좌표(polar)](polar.qmd#the-sunburst-depth-is-the-radius)) |
+| 선의 굵기에 열 매핑하기 | 선을 그리는 모든 geom에 쓰는 `aes(linewidth = )` | 선으로 그리는 모든 마크에 쓰는 `size()`. `edge`, `rule`, 그리고 `bounds`로 그린 `interval`에서는 행마다 굵기가 다른 선을 하나씩 그립니다([두 노드를 잇는 선(edge)](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row)). 여러 행을 선 하나로 잇는 `line`, `step`, `path`에서는 선을 따라 굵기가 바뀝니다([선(line)](marks/line.qmd#stroke-width-and-opacity)) |
+| 그래프 하나를 쓰는 방법의 수 | 두 가지인 경우가 많습니다(`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | 한 가지 |
+| 로그 척도 적기 | 값을 바꾸는 방식마다 따로 있는 척도 함수인 `scale_x_log10()` | 채널의 괄호 안에 적는 `x(gdp, scale = "log")` |
+| 로그 축에 놓인 0 이하인 값 | 경고를 내고 뺍니다 | 문장을 거부하고, 어떻게 고치면 되는지가 메시지에 나옵니다 |
+| 로그 축에 그리는 평균 | 기하평균(geometric mean) | 데이터의 단위 그대로 계산한 평균 |
+| 발산형(diverging) 색 램프의 가운데 정하기 | `scale_color_gradient2(midpoint = 0)`. 가운데 값을 고정하고, 양쪽을 저마다 데이터의 끝까지 늘입니다 | 이미 범위를 정하는 데 쓰는 인수인 `limits = c(-k, k)`. 이 범위의 한가운데가 그대로 가운데 값이 되므로, 가운데 값을 정하는 인수를 따로 두지 않았습니다. 가운데의 양쪽 어디에서나 값이 같은 만큼 바뀌면 색도 같은 만큼 바뀌므로, 색 램프는 선형(linear)입니다. |
+
+## ggplot2로는 그리지만 gog로는 그리지 않는 것 {#what-ggplot2-draws-that-gog-does-not}
+
+아래에서는 gog에 없는 것을 그 이유에 따라 표 네 개로 나누었습니다. 이유를 보면 앞으로도 계속 없을 것인지 알 수 있기 때문입니다. 어떻게 하기로 정하고 그 결정을 적어 둔 것과, 아직 아무도 정하지 않은 것은 서로 다릅니다.
+
+### 거부하기로 정해 둔 것 {#refused-with-the-ruling-on-record}
+
+아래 표에 있는 것은 gog로 그리지 않기로 정한 것입니다. 항목마다 그렇게 정한 내용을 적어 두었고, 그 대신 무엇을 쓰면 되는지도 함께 밝혀 두었습니다. 이런 결정의 바탕이 되는 법칙은 [설계 법칙](design-laws.qmd) 장에서 설명합니다.
+
+| ggplot2에서 | 결정한 내용 |
+|---|---|
+| `sec_axis()`, `dup_axis()` | y축을 하나 더 두면 패널 하나에 좌표 공간 두 개를 그리게 됩니다. 측정 항목에 따라 패싯(facet)으로 나누거나, 단위가 정말 같다면 레이어(layer)로 겹쳐 그리십시오. |
+| `geom_histogram(aes(y = after_stat(density)))` 위에 `geom_density()`를 겹쳐 그리기 | gog는 density histogram을 그리지 않습니다. `bar * bin`은 구간마다 행을 세고 `bar * bin * proportion`은 그 비율을 구하지만, 밀도 곡선의 높이는 밀도입니다. 축 하나에는 한 종류의 숫자만 놓으므로, 막대와 곡선은 x축을 함께 쓰는 두 그래프에 나누어 위아래로 그립니다([매끄러운 곡선으로 그리면 어떤 모양일까요?](cookbook/one-variable.qmd#what-is-its-smooth-shape)). |
+| 다 그린 도형이나 이미지를 그래프 위에 놓는 `annotation_custom()`, `annotation_raster()` | 그래프에 붙여 넣은 그림은 데이터의 열을 매핑한 것이 아니라 그리기 명령입니다. 그런데 설계도는 크기를 바꾸어도, 패싯으로 나누어도, 구 위에 그려도 뜻이 같아야 합니다. 데이터의 한 위치에 적는 주석(annotation)에는 새 단어가 필요 없습니다. 작은 데이터로 마크를 그려 레이어로 겹치면 됩니다. ggplot2의 `annotate()`도 주석을 데이터의 좌표에 놓으며, gog에서는 같은 주석을 `data(one_row) + text + label(note)`로 적습니다. |
+| `ggproto()`, 사용자가 직접 만든 geom과 stat | [조합표](combinations.qmd)에 적힌 약속은 모두, 사용자가 어휘에 단어를 더할 수 없어야 지킬 수 있습니다. 규칙 표에 없는 기본 단위는 조합표에 들어갈 가로줄이 없고, 예외 없음(No Exceptions) 법칙을 어기며, JSON에 적을 수도 없습니다. 새 단어를 만드는 대신 있는 단어를 조합하십시오. |
+| `coord_flip()` | 따로 적을 것이 없습니다. gog는 범주형 열이 어느 축에 있는지 보고 방향을 정하므로, 두 연결을 맞바꾸기만 하면 그래프의 가로와 세로가 바뀝니다. ggplot2도 지금은 이 함수를 더 이상 권하지 않습니다. |
+| `geom_bar()`와 `geom_col()`, `geom_histogram()`과 `stat_bin(geom = "bar")` | gog에서는 이런 그래프마다 쓰는 법이 한 가지뿐입니다. `bar`는 데이터에 든 숫자를 그대로 그립니다. `bar * count`는 행을 세어 그리며, `bar * bin`은 값을 구간으로 나누어 그립니다. |
+| `geom_smooth(method = "lm")` | gog는 서로 다른 적합 방법 가운데 하나를 고르는 인수를 쓴 문장을 거부합니다. 최소제곱법으로 구한 직선과 국소 회귀(local regression)로 구한 곡선은 서로 다른 통계값이므로, 직선에는 따로 쉬운 이름이 있습니다. 직선은 `line * straight`로, 그 둘레의 band는 `ribbon * straight_band`로 그립니다([최소제곱법으로 구한 직선](transforms.qmd#straight-the-least-squares-line)). |
+| 밑을 이름에 넣은 `scale_x_log10()` | 인수 하나로 로그의 밑(base)을 무엇이든 정할 수 있습니다. `x(gdp, scale = "log", base = 2)`처럼 적고, `base = 10`이나 `base = exp(1)`로도 쓸 수 있습니다. |
+| `coord_polar(theta = "y")` | 어느 축이 각도가 될지는 인수로 고르지 않고, gog가 연결을 보고 정합니다. |
+| `qplot()`, 데이터에 담지 않은 벡터를 그대로 그리기 | gog에서 그래프는 데이터의 열을 매핑해 그립니다. 벡터는 먼저 데이터 하나에 담으십시오. |
+| 저마다 따로 있는 마크인 `geom_vline()`, `geom_hline()`, `geom_rug()` | 같은 일을 하는 마크가 세 개입니다. gog에서는 세 가지 모두 `rule` 하나로 그립니다. 이 마크에는 값이 아니라 열을 연결하므로, 기준값을 담은 데이터 하나로 선을 모두 한꺼번에 그릴 수 있습니다. rug는 `rule`에 `style(reach = "edge")`를 써서 그립니다. |
+| plotmath, `label_parsed()`, `label_bquote()` | plotmath는 R에만 있는 수식 표기법이므로, 네 언어가 함께 쓰는 문법이 아니라 R 한 언어에 딸려 있습니다. 로그 척도 눈금(tick)의 위첨자 지수나 그리스 문자, 레이블 안의 아래첨자와 위첨자처럼 필요한 기호는 유니코드(Unicode)로 적을 수 있습니다. |
+| `coord_cartesian(xlim = )` | ggplot2의 이 함수는 다 그린 그림을 확대할 뿐, 행을 하나도 빼지 않습니다. 확대하면 그래프를 보는 방법만 바뀔 뿐 그래프에 담긴 내용은 그대로이므로, gog에는 확대를 나타내는 단어가 없습니다. 이 책의 웹판에서는 그래프마다 아래에 있는 `−`와 `+` 버튼으로 그림을 축소하고 확대할 수 있으며, [액자 버튼](utilities.qmd#the-buttons-under-a-plot)을 누르면 그림 전체가 다시 보입니다. 범위를 좁히고 통계값을 다시 계산하는 것은 이와 다른 일이며, gog에서는 `limits`를 씁니다. 이때 범위 밖이라서 뺀 행이 몇 개인지 메시지에 나옵니다. |
+| plotly 같은 상호작용: 점을 클릭해 그 점이 무엇인지 읽기 | 어휘에 단어를 더하지 않아도 됩니다. 다른 도구는 이 일을 세 가지 방법으로 합니다. Plotly는 점을 클릭하면 여러분이 만든 프로그램에 메시지를 보냅니다. Vega-Lite는 이름을 적은 열에 거는 조건으로 선택을 설계도에 적습니다. D3에서는 그래프를 만드는 사람이 행마다 키(key)를 붙이는데, 이 키는 행을 선택하는 데가 아니라 행이 움직이는 애니메이션을 그리는 데 씁니다. gog에도 이 세 가지에 해당하는 방법이 저마다 따로 있습니다. 행의 값을 읽는 기능은 문장에 적지 않고, 그래프를 보여 주는 페이지에 들어 있습니다. 마크를 저마다 자기 행의 값에 그리는 그래프에서는, `brush`가 있든 없든 마크 위에 포인터를 올리면 그 행의 값이 나옵니다([마크 가리키기](selection.qmd#pointing-at-a-mark)). 브러시(brush)를 쓴 그래프에서 마크를 클릭하면 그 값이 [스탬프(stamp)](selection.qmd#stamping-a-point)로 그래프에 남습니다. 열에 거는 조건은 `brush`로 적습니다. gog의 애니메이션은 프레임마다 그림을 따로 그리므로, 행마다 키가 필요 없습니다([재생(play)](play.qmd)). |
+| 포인터로 점 몇 개를 둘러 그린 자유 도형(free shape)으로 선택하기 | 어휘에는 `lasso`라는 단어가 없습니다. 다른 선택은 모두 문장에 적을 수 있습니다. `brush(gdp, at = c(1200, 45000))`처럼 범위를 적으면, PDF판에도 그 범위를 선택한 그래프가 실립니다. 자유 도형은 꼭짓점을 길게 늘어놓아야만 적을 수 있는데, 이런 목록을 문장에 적는 사람은 없습니다. 그래서 단어만 없을 뿐 선택은 할 수 있습니다. 이 책의 웹판에서는 포인터로 도형을 그려 선택할 수 있으며, 이때도 문장에는 `brush`만 적습니다. |
+
+ggplot2를 쓰던 사람이 가장 흔히 겪을 거부는 표의 첫째 줄에 있는 둘째 y축이므로, 이 거부를 직접 보여 드리겠습니다. 아래 문장은 시리즈 `sales` 하나를 레이어 두 개로 그리려 합니다. 그런데 둘째 레이어에서, 두 레이어가 함께 쓰는 y축에 척도를 따로 정했습니다.
+
+```{r}
+#| echo: false
+peek(quarterly)
+```
+
+```{r}
+#| error: true
+data(quarterly) + x(year) + y(sales) + line +
+  point + y(sales, scale = "log")
+```
+
+gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그 대신 무엇을 쓰면 되는지가 나옵니다.
+
+### gog와 함께 쓰는 언어가 할 일 {#the-host-languages-job}
+
+아래 표에 있는 것은 그림이 아니라 계산입니다. gog는 여러분이 넘긴 데이터를 그릴 뿐입니다. 적합값(fitted value), 이론 분위수(theoretical quantile), 데이터로 바꾼 모형은 그래프를 그리기 전에 R, Python, Julia, JavaScript에서 계산하십시오. 이 언어에는 이런 계산을 하는 더 나은 도구가 이미 있습니다.
+
+| ggplot2에서 | 대신 하는 방법 |
+|---|---|
+| `stat_qq()`, `stat_qq_line()` | 이론 분위수를 계산한 뒤 `point`와 `line`으로 그립니다 |
+| `stat_ellipse()` | 타원을 계산한 뒤 `path`로 그립니다 |
+| `stat_quantile()` | 분위수 회귀(quantile regression)를 적합한 뒤 `line`으로 그립니다 |
+| `stat_function()`, `geom_function()` | 일정한 간격으로 놓은 여러 지점에서 함수의 값을 계산한 뒤 `line`으로 그립니다 |
+| `stat_unique()` | 데이터에서 중복된 행을 뺍니다 |
+| `cut_interval()`, `cut_number()`, `cut_width()` | 열을 구간으로 나누거나, `bin`을 씁니다 |
+| `mean_cl_boot()` | 부트스트랩(bootstrap)으로 아래 끝과 위 끝을 구한 뒤 `ribbon * bounds(lower, upper)`로 그립니다. 같은 도움말 페이지에 실린 함수 두 개는 gog에서는 기본 단위로 씁니다. 평균 양쪽으로 표준편차의 두 배만큼 떨어진 범위를 구하는 `mean_sdl()`은 `deviation(2)`로 쓰고, `median_hilow()`는 `range(0.025, 0.975)`와 `point * median`으로 씁니다 |
+| `fortify()`, `autoplot()`, `map_data()` | 모형이나 지도의 경계선은 gog와 함께 쓰는 언어에서 구하고, gog에는 데이터로 넘깁니다 |
+| 상관행렬(correlation matrix) | 상관계수는 gog와 함께 쓰는 언어에서, 예를 들어 R이라면 `cor()`로 계산합니다. 행마다 변수 한 쌍이 들어가도록 결과의 구조를 바꾼 뒤 `zone + x(var1) + y(var2) + color(r)`로 그립니다 |
+
+이 표만 보면 gog가 할 일과 gog와 함께 쓰는 언어가 할 일이 실제보다 쉽게 나뉘는 것처럼 보입니다. gog도 계산을 합니다. `bin`은 값을 구간으로 나누고, `density`는 밀도를 추정하고, `smooth`는 국소 회귀로 곡선을 구하며, `straight` 변환은 최소제곱법으로 직선을 구합니다. `confidence`는 신뢰구간을 구하고, `deviation`은 값이 퍼진 정도를 잽니다. `quantile`은 집단마다 정해 둔 비율만큼의 값이 그 아래에 놓이는 값을 찾고, `cumulative`는 누적 합계(running total)를 구합니다. 그래서 `step * count * cumulative(share = TRUE)`로 `stat_ecdf()`와 같은 곡선을 그릴 수 있습니다. 어느 쪽이 계산을 맡을지는, 그 계산 없이도 그림이 있을 수 있는지를 보고 정합니다. histogram은 행을 구간으로 나누기 전에는 막대가 하나도 없으므로, `bin`은 그래프에 속합니다. 분위수 회귀는 먼저 계산해서 얻는 결과이고 그래프는 그 결과를 선으로 그릴 뿐이므로, 적합은 gog와 함께 쓰는 언어가 맡습니다. 다만 새로운 경우 가운데에는 이 기준으로도 어느 쪽에 속할지 아직 정하지 못한 것이 있습니다.
+
+### 없지만 방향은 정해 둔 것 {#missing-with-the-direction-already-settled}
+
+아래 표에 있는 것은 gog로 그리지 않습니다. 하지만 하나하나가 문법에 이미 있는 단어 가운데 어디에 들어갈지 정해져 있고, 이를 두고 다른 의견도 없습니다.
+
+| ggplot2에서 | gog에서는 |
+|---|---|
+| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | 빠진 것은 shapefile 같은 공간 데이터 파일을 읽는 기능입니다. `map` 공간으로는 이미 그릴 수 있으므로, 투영한 지구 위의 한 곳에 마크를 놓는 것도 평범한 문장으로 적습니다. `group(country)`를 쓴 `zone`은 데이터에 든 경계선을 따라 지역마다 안을 칠하며, 구멍은 비워 둡니다([지도(map)](map.qmd)). 경계선은 점을 담은 평범한 데이터로 넘기면 되는데, `map_data()`로 얻는 데이터가 바로 이런 모양입니다 |
+| `geom_dotplot()` | `point * bin * stack`은 폭이 같은 구간으로 dot plot을 그립니다([dot plot](transforms.qmd#the-dot-plot)). ggplot2는 따로 정하지 않으면 점이 모인 곳에 구간을 놓는데, gog에는 그렇게 구간을 정하는 규칙이 없습니다 |
+| `scale_x_binned()`, 개수가 같은 구간 | 빠진 것은 구간마다 행의 개수가 같도록 나누는 기능입니다. `bin`은 폭이 같은 구간으로만 나누며, 개수가 같은 구간은 새 단어가 아니라 `bin`의 둘째 규칙으로 넣어야 합니다 |
+
+### 넣을지 말지 정하지 않은 것 {#not-decided-either-way}
+
+아래 표에 있는 것은 넣을지 말지 어느 쪽으로도 정하지 않았습니다. [여러 집단](cookbook/groups.qmd#where-does-a-population-pyramid-come-from)에서 눈금에 적을 글씨를 직접 정하는 기능에 반대하는 이유를 들었지만, 이유를 든 것일 뿐 넣지 않기로 정한 것은 아닙니다.
+
+| ggplot2에서 | gog에 없는 것 |
+|---|---|
+| `scale_*_continuous(breaks =, labels =)` | 눈금을 놓을 위치와 눈금에 적을 글씨를 직접 정하기. `tick_count`로 눈금 개수를 정하면 어디에 놓을지는 gog가 정하므로, '0, 50, 100에 눈금 놓기'나 범주 이름을 다른 글씨로 바꾸기는 적을 수 없습니다. 숫자를 적는 방식은 정할 수 있습니다. `percent`, `short`, `decimals`로 `scales::percent`가 하는 일, K, M, B, T를 붙여 줄인 숫자, 소수점 아래 자릿수를 고정한 숫자를 모두 적을 수 있습니다([척도](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
+| `scale_y_reverse()` | 값이 거꾸로 놓이는 연속형 축. 범주 축은 `x(continent) + order(continent, desc = TRUE)`로 Z부터 A까지 거꾸로 정렬하며, [정해 둔 순서](data.qmd#declaring-the-order-of-categories)가 있으면 마지막 범주부터 거꾸로 놓습니다. |
+| `scale_x_sqrt()`, `coord_trans()` | 제곱근 같은 거듭제곱 척도(power scale). gog는 `log10`처럼 로그의 밑마다 따로 붙인 척도 이름은 거부하지만, 거듭제곱 척도는 넣을지 말지 정하지 않았습니다. |
+| `labs(alt = )`, `get_alt_text()` | 여러분이 직접 쓰는 대체 텍스트(alt text). 그래프마다 화면 낭독 프로그램(screen reader)이 읽을 이름이 이미 붙어 있습니다. 그 이름은 그래프의 제목이고, 제목이 없으면 "Points, x is gdp, y is life"처럼 무엇을 그렸는지 말하는 문장입니다. 이와 따로 여러분이 쓴 글을 붙일 수는 없습니다. |
+| `after_scale()`, `stage()` | 척도가 값을 색으로 바꾼 다음, 그 색으로 다른 채널의 값을 계산하기. 막대 색보다 어둡게 그린 테두리가 그 예입니다 |
+| `geom_label()` | 글자만 적는 `text`가 아니라, 네모난 바탕 위에 적은 글자 |
+| `geom_curve()` | 두 점을 잇는 곡선. `path`는 두 점을 직선으로 잇습니다 |
+| `z`에 값을 직접 넣어 그리는 `geom_contour()` | 평면 위에 여러분이 계산해 둔 값의 등고선(contour). `path * density`는 gog가 추정한 이변량 밀도(bivariate density, field)의 등고선을 그립니다. |
+| `geom_text()`의 `aes(angle = )`, 그리고 ggplot2에서 극좌표에 적는 글자 전반 | 열에서 읽어 레이블마다 따로 정하는 각도. `style(angle = )`는 레이어의 레이블을 모두 같은 각도로 돌립니다. gog가 레이블을 알아서 돌리는 경우는 두 가지입니다. [sunburst](polar.qmd#naming-the-nodes)에서는 부채꼴에 다 들어가지 않는 이름을 부채꼴의 반지름이나 호를 따라 돌리고, 그래도 들어가지 않으면 글씨를 작게 적습니다. [flow](flow.qmd#the-chord-diagram)에서는 장소의 이름을 돌립니다. arc diagram에서는 축을 따라 세워 적고, chord diagram에서는 원 둘레에서 반지름 방향으로 적습니다. rose 둘레에 적는 이름 같은 다른 레이블은 레이어 전체가 같은 각도를 씁니다. |
+
+## 확장 패키지가 더하는 그래프 {#what-the-extensions-add}
+
+앞의 표는 모두 gog를 ggplot2 자체와 비교했습니다. 그런데 ggplot2로 그리는 그래프 가운데 많은 수는 ggplot2 자체가 아니라 확장 패키지에서 나옵니다. 확장 패키지란 ggplot2에 새 그래프를 더하는 별도의 패키지입니다. 이런 그래프 가운데 몇 가지는 gog로도 이미 그릴 수 있습니다. [네트워크(network)](network.qmd) 장의 node-link diagram, [흐름(flow)](flow.qmd) 장의 alluvial diagram, [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot), [ridgeline plot](marks/ribbon.qmd#letting-the-ridges-overlap), 레이블 둘레에 두르는 [테두리(halo)](marks/text.qmd#a-halo-around-each-label), [`play`](play.qmd)로 그리는 애니메이션이 그렇습니다. 그 밖의 그래프는 먼저 값을 계산해야 하고, 그다음에는 평범하게 그리면 됩니다. gog와 함께 쓰는 언어에서 데이터를 계산하고, gog는 이미 있는 단어로 그 데이터를 그립니다. 아래에서 이런 그래프 다섯 개를 그려 봅니다.
+
+### 유의성 검정 결과를 적은 별표 {#stars-from-a-significance-test}
+
+ggsignif나 ggpubr 같은 패키지는 통계 검정의 결과를 그래프에 표시합니다. 검정은 계산이므로 gog와 함께 쓰는 언어에서 하며, 그 결과로 작은 데이터 두 개를 만듭니다. 하나에는 괄호(bracket)마다 꼭짓점이 들어 있습니다. 괄호는 비교한 두 집단을 잇는 선으로, 양 끝에 아래로 내려오는 짧은 선이 붙어 있습니다. 다른 하나에는 검정마다 p값(p-value)에 따라 적는 별표가 들어 있습니다. 별표가 많을수록 p값이 작습니다. 여기서는 t 검정(t-test)으로 versicolor와 virginica의 꽃잎 길이(petal_length)를 차례로 setosa와 비교합니다. setosa는 나머지 두 종과 비교하는 기준 집단입니다.
+
+```{r}
+#| echo: false
+peek(petal_brackets)
+peek(petal_stars)
+```
+
+```{r}
+data(iris_flowers) + box + x(species) + y(petal_length) +
+  data(petal_brackets) + path + group(pair) +
+  data(petal_stars) + text + label(stars) + style(nudge = "up") +
+  y_label("Petal length") + title("Each species against setosa")
+```
+
+*"iris flowers에서: box, x는 species, y는 petal length, 그리고 또 petal brackets에서: path, pair별로 묶음, 그리고 또 petal stars에서: text, label은 stars별."*
+
+괄호 하나는 네 행으로 이루어지며, `path`가 이 행을 차례로 잇습니다. setosa에서 위로 올라갔다가, 옆으로 건너간 다음, 비교한 종으로 내려옵니다. `group(pair)`로 묶었으므로 두 괄호가 하나로 이어지지 않습니다. 별표는 비교한 종 위에 있으며, 별표 세 개는 p값이 0.001보다 작다는 뜻입니다.
+
+### 위험 대상자 수를 함께 적은 survival curve {#a-survival-curve-with-the-numbers-at-risk}
+
+Kaplan–Meier 곡선은 날마다 아직 살아 있는 환자의 비율을 추정합니다. [계단(step)](marks/step.qmd) 장에서 그리는 생존 확률이 바로 이 비율입니다. survminer 같은 패키지는 곡선 아래에 표를 하나 더 붙여, 200일마다 위험 대상자 수(number at risk)를 적습니다. 위험 대상자란 아직 살아 있고 연구에서도 빠지지 않은 환자입니다. 곡선을 추정하고 위험 대상자를 세는 일은 gog와 함께 쓰는 언어에서 합니다. 아래 두 데이터는 R의 survival 패키지로 계산했으며, 이 패키지에 든 진행성 폐암 환자 228명의 데이터를 썼습니다.
+
+```{r}
+#| echo: false
+peek(lung_survival)
+peek(lung_at_risk)
+```
+
+곡선은 `step`으로 그리며, 위험 대상자 수는 첫째 그래프 아래에 둔 둘째 그래프에 `text`로 적습니다. 두 그래프는 `days` 축을 함께 쓰며, 둘 다 `tick_count = 8`을 똑같이 적었습니다. 그래서 두 축에는 200일마다 같은 눈금이 놓이고, 위험 대상자 수는 저마다 위쪽 곡선 그래프의 세로 눈금선 바로 아래에 놓입니다.
+
+```{r}
+(data(lung_survival) + step + x(days, tick_count = 8) + y(surviving) +
+   color(sex) + palette(c(Female = "#e15759", Male = "#4e79a7")) +
+   y_label("Share surviving") +
+   title("Survival of 228 patients with advanced lung cancer, by sex")) /
+  (data(lung_at_risk) + text + x(days, tick_count = 8) + y(sex) +
+     label(at_risk) + color(sex, legend = FALSE) +
+     palette(c(Female = "#e15759", Male = "#4e79a7")) +
+     theme(height = 110) + y_label("At risk"))
+```
+
+*"lung survival 데이터에서: step 윤곽선, x는 days, 눈금은 8개, y는 surviving, color는 sex별; 그 아래에 lung at risk 데이터에서: text, x는 days, 눈금은 8개, y는 sex, label은 at risk별, color는 sex별, 범례 없음."*
+
+색은 그래프마다 따로 정해지므로, 팔레트(palette)를 두 그래프에 모두 적었습니다. 팔레트에서 성별마다 색을 하나씩 정해 두었으므로, 행이 어떤 순서로 놓여 있든 같은 성별은 늘 같은 색으로 그려집니다. 둘째 범례는 `legend = FALSE`를 적어 그리지 않았습니다. 이 연구에서는 여성이 더 오래 살았습니다. 400일에서 곡선을 보면 여성은 약 절반이 살아 있지만, 남성은 3분의 1이 채 되지 않습니다. 위험 대상자 수는 곡선보다 빨리 줄어듭니다. 위험 대상자로는 연구에 남아 있는 환자만 세는데, 63명은 살아 있는 채로 연구에서 빠졌기 때문입니다.
+
+### 선 끝에 적은 이름 {#names-at-the-ends-of-the-lines}
+
+선마다 끝에 이름을 적으면, 그래프를 보는 사람이 색을 범례와 하나하나 맞춰 보지 않아도 됩니다. directlabels 같은 패키지가 이렇게 그립니다. 선은 `gapminder_asia`로 그립니다. 이름은 둘째 데이터로 적는데, 이 데이터에는 선마다 마지막 해인 2007년의 행이 하나씩 있습니다.
+
+```{r}
+#| echo: false
+peek(gapminder_asia)
+peek(asia_2007)
+```
+
+```{r}
+data(gapminder_asia) + line + x(year, limits = c(1952, 2016)) + y(life) +
+  color(country, legend = FALSE) +
+  data(asia_2007) + text + label(country) + color(country) +
+  style(nudge = "right") +
+  y_label("Life expectancy") + title("Each line named at its end")
+```
+
+*"gapminder Asia에서: line, x는 1952부터 2016까지의 year, y는 life, color는 country별, 범례 없음, 그리고 또 Asia 2007 데이터에서: text, label은 country별, color는 country별."*
+
+이름이 범례를 대신하므로, `legend = FALSE`를 적어 범례는 그리지 않았습니다. 마크 뒤에 적은 채널은 그 마크에만 적용되므로([인코딩 범위](encoding-scope.qmd)), `text` 뒤에도 `color(country)`를 한 번 더 적었습니다. `year`에 정한 `limits`로 축을 데이터의 마지막 해보다 뒤인 2016년까지 늘렸으므로, 이름이 패널 안에 들어갑니다.
+
+### 집합이 어떻게 겹치는지 {#how-sets-overlap}
+
+한 사람이 답을 여러 개 고를 수 있는 질문이라면, 답을 어떻게 조합해 고른 사람이 몇 명인지 궁금해집니다. 이럴 때는 UpSet plot을 그립니다. UpSetR이나 ComplexUpset 같은 패키지는 집합의 조합마다 막대를 하나씩 그립니다. 막대 아래에 가로세로로 늘어놓은 점을 보면, 조합마다 어느 집합이 들어 있는지 알 수 있습니다. 85명에게 뉴스를 어디에서 보는지 물었다고 해 봅시다. 답은 종이 신문, 라디오, 웹 가운데 고를 수 있습니다. gog와 함께 쓰는 언어에서 답의 조합마다 사람 수를 세어 데이터 세 개를 만듭니다. `news_counts`에는 조합마다 사람 수가 들어 있는데, 사람이 많은 조합부터 차례로 적혀 있습니다. 막대도 이 순서로 놓입니다. `news_members`에는 조합(combination)과 매체(source)의 짝마다 행이 하나씩 있고, 그 매체가 조합에 드는지가 적혀 있습니다. `news_links`에는 매체가 조합에 드는 행만 있으며, 진한 점을 잇는 선은 이 데이터로 그립니다.
+
+```{r}
+#| echo: false
+peek(news_counts)
+peek(news_members)
+peek(news_links)
+```
+
+```{r}
+(data(news_counts) + bar + x(combination) + y(people) + x_label("") +
+   y_label("People") + title("Where 85 people get their news")) /
+  (data(news_links) + path + x(combination) + y(source) + group(combination) +
+     style(size = 2, color = "#333333") +
+     data(news_members) + point + color(member, legend = FALSE) +
+     palette(c(yes = "#333333", no = "#d6d6d6")) + style(size = 7) +
+     x_label("") + y_label(""))
+```
+
+*"news counts에서: bar, x는 combination, y는 people; 그 아래에 news links에서: path, x는 combination, y는 source, combination별로 묶음, #333333 색으로 칠하고 size는 2, 그리고 또 news members에서: point, color는 member별, 범례 없음, palette는 yes에 #333333, no에 #d6d6d6, size는 7."*
+
+두 그래프가 `combination` 축을 함께 쓰므로, 막대는 저마다 같은 조합의 점 바로 위에 놓입니다. 진한 점은 그 조합에 드는 매체를 나타내고, 선은 한 조합의 진한 점끼리 잇습니다.
+
+### horizon chart {#a-horizon-chart}
+
+horizon chart는 긴 시계열을 높이가 낮은 패널에 그립니다. 값은 모두 기준으로 정한 값 하나에서 얼마나 떨어졌는지로 재는데, 여기서는 평균을 기준으로 씁니다. 값이 기준보다 높으면 그 차이를 기준선(baseline)에서 위쪽으로 그리며, 한 색상을 진하기만 달리해 칠합니다. 값이 기준보다 낮을 때도 그 차이를 위쪽으로 뒤집어 그리며, 이때는 다른 색상을 진하기만 달리해 칠합니다. 층(band)마다 담을 수 있는 높이가 정해져 있어서, 차이가 그 높이를 넘으면 넘는 부분을 기준선에서 다시 시작해 옅은 층 위에 더 진한 색으로 겹쳐 그립니다. ggHoriPlot 같은 패키지가 이 그래프를 그립니다. 차이를 일정한 높이로 나누는 일은 간단한 계산이므로 gog와 함께 쓰는 언어에서 합니다. 아래 데이터는 R의 airquality 데이터에서 가져온 것으로, 1973년 5월부터 9월까지 뉴욕의 하루 최고 기온이 화씨로 들어 있습니다. 행마다 하루와 층 하나가 짝지어 있으며, 그날 기온과 평균의 차이 가운데 그 층에 드는 만큼이 적혀 있습니다. 층은 평균 위로 세 개, 아래로 세 개입니다.
+
+```{r}
+#| echo: false
+peek(nyc_horizon)
+```
+
+처음 몇 행은 값이 0입니다. 5월 초에는 기온이 평균보다 낮아서, 이 무렵에는 평균보다 따뜻한 쪽의 층에 들어갈 부분이 없기 때문입니다.
+
+```{r}
+data(nyc_horizon) + area + x(day) + y(degrees) + color(band) +
+  palette(c(warm = "#fcbba1", warmer = "#fb6a4a", warmest = "#a50f15",
+            cool = "#c6dbef", cooler = "#6baed6", coolest = "#08519c")) +
+  style(opacity = 1) + y_label("") +
+  title("New York's daily highs, May to September 1973") / facet(month)
+```
+
+*"nyc horizon 데이터에서: area, x는 day, y는 degrees, color는 band별, month별로 나눈 패널을 위아래로."*
+
+달마다 패널이 하나씩 있습니다. 빨간색은 평균보다 따뜻했던 날을, 파란색은 평균보다 서늘했던 날을 나타내며, 층의 색이 진할수록 평균과 차이가 큽니다. `style(opacity = 1)`로 층을 모두 불투명하게 칠하므로, 진한 층이 그 아래의 옅은 층을 가립니다. 층은 데이터에 처음 나오는 순서대로 그려지므로, 데이터에는 옅은 층을 그 위에 그릴 진한 층보다 먼저 적었습니다.
+
+## 찾는 그래프가 여기 없다면 {#if-your-plot-is-not-here}
+
+이 부록의 목록은 ggplot2의 함수 목록에서 뽑은 것이며, 확장 패키지의 함수는 들어 있지 않습니다. 그래서 확장 패키지로 그리는 그래프는 [확장 패키지가 더하는 그래프](#what-the-extensions-add)에서 그린 것이 아니면 이 부록에 없을 수 있습니다.
+
+이름을 아는 그래프라면 [차트 이름 사전](chart-names.qmd)에서 찾아보십시오. 이 사전에는 어떤 그래프를 gog로 그릴 수 있는지도 나옵니다. 이름이 아니라 질문으로 찾는다면 [쿡북](parts/cookbook.qmd)에서 시작하십시오.

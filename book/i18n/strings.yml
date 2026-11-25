@@ -42,6 +42,13 @@
 #   style_map_number_or_set   "map a number or set"
 #   style_map_or_set          "map or set"
 #   style_set_only            "set only"
+#   shapes_how_many   "how many"         (combinations' table of chain shapes)
+#   shapes_shape      "the shape"
+#   shapes_jobs       "the jobs it fills"
+#   job_extent        "extent"           (a transform's four jobs, as the jobs table names them)
+#   job_measure       "measure"
+#   job_scale         "scale"
+#   job_position      "position"
 
 ko:
   peek_one: "`%s`: 행 하나"
@@ -84,3 +91,10 @@ ko:
   style_map_number_or_set: "연속형 열을 매핑하거나 설정"
   style_map_or_set: "매핑하거나 설정"
   style_set_only: "설정만"
+  shapes_how_many: "변환 개수"
+  shapes_shape: "모양"
+  shapes_jobs: "맡는 일"
+  job_extent: "칸 나누기"
+  job_measure: "값 구하기"
+  job_scale: "척도 정하기"
+  job_position: "위치 정하기"

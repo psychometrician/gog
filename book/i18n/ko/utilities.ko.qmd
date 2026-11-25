@@ -1,0 +1,565 @@
+---
+gog-translation: {lang: ko, source: utilities.qmd, commit: 4a5aee68f47b7612b812122dc8719bc89185a20e}
+---
+
+# 도우미 함수
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+어휘(kernel)에 있는 단어는 모두 문장 안에 넣어 씁니다. `point`는 마크(mark), `x`는
+채널(channel), `bin`은 변환(transform)입니다. 이런 단어는 혼자서는 아무 뜻이 없고,
+문장 안에 들어가야 비로소 뜻이 생깁니다.
+
+이 부록에서 설명하는 함수는 단어가 아닙니다. 여섯 함수 가운데 다섯은 완성된 그래프를
+텍스트나 파일로 바꾸고, 나머지 하나는 문장에 이름을 적어 쓸 데이터(table)를 가져옵니다.
+어느 함수도 `+`나 `*`로 문장에 넣을 수 없으며, 문법에 속하지도 않습니다.
+
+이름만 보고는 어떤 함수가 문법의 단어인지 알 수 없습니다. `x_label`은 문법의
+단어인데, 이름은 `render_svg`와 똑같이 두 부분을 밑줄로 이은 모양입니다. 둘은 쓰는 곳이
+다릅니다. 문법의 단어는 `+`나 `*`로 이어 문장 안에 씁니다. 아래 여섯 함수는 어느 것도
+이렇게 이어 쓰지 않습니다. 다섯 함수에는 다 쓴 문장을 넘깁니다. `gog_table()`는 데이터를
+만들 뿐이고, 그 데이터의 이름은 `data()`에 적습니다. 그래서 여섯 함수는 하나도
+[어휘 카드](kernel-card.qmd)에 나오지 않습니다.
+
+| | 얻는 것 |
+|---|---|
+| `render_svg(plot)` | 그래프를 담은 텍스트 |
+| `save_svg(plot, path)` | 그래프를 담은 SVG 파일 |
+| `save_gif(plot, path)` | 재생하는 그래프를 담은 GIF 파일 |
+| `save_png(plot, path)` | 그래프를 담은 PNG 파일 |
+| `save_json(plot, path)` | 엔진이 읽는 형태 그대로 그래프를 담은 JSON 파일 |
+| `gog_table(name)` | 이 책에서 함께 쓰는 데이터 하나 |
+
+아래에서는 위 표의 순서대로 함수마다 한 부분씩 설명합니다. 첫 번째 함수인
+`render_svg()`는 완성된 그래프를 텍스트로 바꿉니다. 마지막 부분에서는 이 책의 웹판에서
+그래프마다 그 아래에 있는 버튼을 정리합니다. 이 버튼은 단어도 함수도 아닙니다.
+
+## `render_svg()` {#render_svg}
+
+여러분이 쓴 문장은 무엇을 그릴지 적어 둔 설계도(specification)일 뿐이고, 그림은 gog가
+이 문장대로 그립니다. 그런데 이렇게 그린 그림 자체가 필요할 때가 있습니다. 그림을 파일로 저장하거나, 직접
+만든 웹 페이지에 넣으려 할 때입니다. `render_svg()`는 그래프를 그린 다음, 그 그림을
+평범한 텍스트로 돌려줍니다. 인수(argument)는 그래프 하나뿐이고, 이 함수는 네 언어에서
+이름이 모두 같습니다.
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+#| echo: false
+run_spellings(
+  r = r"(picture <- render_svg(data(gapminder_2007) + point + x(gdp) + y(life))
+cat(substr(picture, 1, 51), "\n")
+cat(nchar(picture), "characters\n"))",
+  python = r"(picture = render_svg(data(gapminder_2007) + point + x(col.gdp) + y(col.life))
+print(picture[:51])
+print(len(picture), "characters"))",
+  julia = r"(picture = render_svg(data(gapminder_2007) + point + x(:gdp) + y(:life))
+println(first(picture, 51))
+println(length(picture), " characters"))",
+  js = r"(const picture = render_svg(plot(data(gapminder_2007), point, x(col.gdp), y(col.life)));
+console.log(picture.slice(0, 51));
+console.log(picture.length, "characters");)"
+)
+```
+
+출력의 첫 줄에는 돌려받은 텍스트의 앞부분이, 둘째 줄에는 텍스트 전체의 길이가
+나옵니다. 이 책의 그래프는 모두 이런 텍스트로 그린 것입니다. 이 텍스트는 SVG로 적혀
+있는데, SVG는 그림을 텍스트로 저장하는 파일 형식입니다. 텍스트 맨 앞의 `<svg` 바로
+뒤에는 그림의 폭이 적혀 있고, 그 뒤로 점, 눈금(tick), 레이블(label)마다 위치가 하나도
+빠짐없이 나옵니다.
+
+이 텍스트 하나에 그림 전체가 들어 있습니다. 노트북(notebook)에서도, 이 책에서도 이
+텍스트가 그대로 그림으로 나타납니다. 이 텍스트를 이름이 `.svg`로 끝나는 파일에
+저장하면, 어느 웹 브라우저에서나 그 파일을 그림으로 열 수 있습니다. 또 파일에는 색을
+칠한 점을 가로세로로 늘어놓은 것이 아니라 도형이 적혀 있으므로, Inkscape 같은 벡터
+그래픽(vector graphics) 프로그램으로 고칠 수도 있습니다.
+
+[`save_svg()`](#save_svg)를 쓰면 네 언어 어디에서나 이 파일을 바로 저장할 수 있습니다.
+
+### 파일에 담기는 것 {#what-the-file-carries}
+
+SVG 파일은 텍스트이므로, 텍스트 편집기로 열면 누구나 그 안의 내용을 모두 읽을 수
+있습니다. 파일에는 그림만 들어 있고 다른 것은 없지만, 그림 자체에 숨겨야 할 값이 드러날
+수 있습니다. 데이터에 숨겨야 할 값이 들어 있다면, 파일을 공개하기 전에 직접 열어
+읽어 보십시오.
+
+gog는 문장에 적은 열(column)만 써서 그래프를 그립니다. 문장에 한 번도 적지 않은 열은
+그 값은 물론 열 이름도 파일에 들어가지 않습니다.
+
+```{r}
+#| echo: false
+patients_spelled <- list(
+  python = r"(patients = {
+  "patient": ["A. Smith", "B. Jones", "C. Brown", "D. Taylor"],
+  "email": ["as@ex.com", "bj@ex.com", "cb@ex.com", "dt@ex.com"],
+  "weight": [61.2, 74.8, 55.4, 68.0],
+})",
+  julia = r"(patients = (
+  patient = ["A. Smith", "B. Jones", "C. Brown", "D. Taylor"],
+  email = ["as@ex.com", "bj@ex.com", "cb@ex.com", "dt@ex.com"],
+  weight = [61.2, 74.8, 55.4, 68.0],
+))",
+  js = r"(const patients = {
+  patient: ["A. Smith", "B. Jones", "C. Brown", "D. Taylor"],
+  email: ["as@ex.com", "bj@ex.com", "cb@ex.com", "dt@ex.com"],
+  weight: [61.2, 74.8, 55.4, 68],
+};)"
+)
+run_spellings(
+  r = r"(patients <- data.frame(
+  patient = c("A. Smith", "B. Jones", "C. Brown", "D. Taylor"),
+  email   = c("as@ex.com", "bj@ex.com", "cb@ex.com", "dt@ex.com"),
+  weight  = c(61.2, 74.8, 55.4, 68.0)
+)
+
+picture <- render_svg(data(patients) + bar * bin + x(weight))
+sapply(c("A. Smith", "email", "ex.com", "61.2"), grepl, x = picture, fixed = TRUE))",
+  python = paste0(patients_spelled$python, r"(
+
+picture = render_svg(data(patients) + bar * bin + x(col.weight))
+for text in ["A. Smith", "email", "ex.com", "61.2"]:
+    print(text + ":", text in picture))"),
+  julia = paste0(patients_spelled$julia, r"(
+
+picture = render_svg(data(patients) + bar * bin + x(:weight))
+for text in ["A. Smith", "email", "ex.com", "61.2"]
+    println(text, ": ", occursin(text, picture))
+end)"),
+  js = paste0(patients_spelled$js, r"(
+
+const picture = render_svg(plot(data(patients), layer(bar, bin), x(col.weight)));
+for (const text of ["A. Smith", "email", "ex.com", "61.2"]) {
+  console.log(text + ":", picture.includes(text));
+})")
+)
+```
+
+위 코드로 네 가지를 찾아보았지만, 하나도 나오지 않습니다. 문장에 적은 열이 하나뿐이므로,
+gog는 그 열 하나만 써서 그림을 그렸습니다. 몸무게(weight) 값조차 파일에 없습니다. `bin`이
+이 값을 구간으로 나누어 구간마다 행(row)이 몇 개인지 세고, 막대에는 그 개수만 나타나기
+때문입니다.
+
+다만 몸무게(weight) 값은 `bin`이 개수로 바꾸었기 때문에 파일에 없었을 뿐입니다.
+변환을 쓰지 않은 `point`는 행마다 그 행의 값으로 정한 위치에
+기호(glyph)를 하나씩 그립니다.
+
+```{r}
+#| echo: false
+run_spellings(
+  r = r"(picture <- render_svg(data(patients) + point + x(weight) + y(patient))
+lengths(gregexpr("<circle", picture)))",
+  python = r"(picture = render_svg(data(patients) + point + x(col.weight) + y(col.patient))
+print(picture.count("<circle")))",
+  julia = r"(picture = render_svg(data(patients) + point + x(:weight) + y(:patient))
+println(length(findall("<circle", picture))))",
+  js = r"(const picture = render_svg(plot(data(patients), point, x(col.weight), y(col.patient)));
+console.log(picture.split("<circle").length - 1);)",
+  setup = patients_spelled
+)
+```
+
+네 행은 원 네 개로 그려지고, 축(axis)에는 환자 이름(patient) 네 개가 적힙니다. gog만
+이렇게 그리는 것은 아닙니다. 어떤 그래프 도구로 그리든, scatter plot에는 넘겨준 행마다
+점이 하나씩 찍힙니다.
+
+파일에 몸무게(weight)가 숫자로 적혀 있지는 않습니다. 하지만 원마다 이 값으로 위치가
+정해지므로, 그림에서 원의 위치를 재어 보면 누구나 값을 모두 알아낼 수 있습니다.
+
+그러니 이 파일이 언제나 안전한 것은 아닙니다. 파일을 공개하면 문장에 적은 것은 모두
+함께 공개됩니다. `facet()`에만 적은 열도 그 값이 패널(panel) 이름으로 적히므로 함께
+공개됩니다. 문장에 한 번도 적지 않은 열은 파일 어디에도 없으므로, 남에게 알려지지
+않습니다.
+
+### 데이터를 담는 그래프 {#plots-that-carry-the-table}
+
+저장한 SVG 파일에는 그림만 담깁니다. 하지만 웹 페이지에는 그보다 많은 것이 담길 수
+있고, 노트북이나 Quarto가 만들어 주는 페이지도 마찬가지입니다. 페이지를 공개하기 전에
+그 안에 무엇이 담기는지 알아 두십시오.
+
+어떤 그래프는 두 번 그려집니다. gog가 먼저 그린 다음, 페이지를 보는 사람의 브라우저가
+한 번 더 그립니다. 보는 사람이 선택 범위를 옮기거나 그래프를 돌려 볼 수 있기
+때문입니다. 이렇게 두 번 그려지는 그래프는 세 종류로, [`brush()`](selection.qmd)를 쓴 그래프,
+[정육면체](space.qmd) 안의 그래프, [지구본](globe.qmd) 위의 그래프입니다.
+[정육면체에 그린 네트워크](network.qmd#the-network-in-the-cube)도 정육면체 안의
+그래프이므로 두 번 그려집니다. 브라우저가 다시 그리려면 값이 있어야 하므로, 웹
+페이지에는 데이터의 복사본도 들어갑니다. 이 복사본은 페이지의 코드 안에 있습니다.
+화면에는 보이지 않지만, 페이지의 코드를 열어 보면 누구나 읽을 수 있습니다.
+
+브라우저가 다시 그리지 않는데도 데이터를 담는 그래프가 한 종류 더 있습니다. scatter
+plot처럼 행마다 그 행의 값으로 정한 위치에 마크를 하나씩 그리는 평면 그래프입니다. 이런
+그래프에서는 마크 위에 포인터를 올려 두면 그 마크에 해당하는 행의 값이 나타나므로,
+페이지에 행이 들어 있어야 합니다. 이 내용은
+[마크 가리키기](selection.qmd#pointing-at-a-mark)에서 설명합니다. 이런 그래프의
+데이터가 20,000행보다 많으면 페이지에 복사본이 들어가지 않고, 마크 위에 포인터를 올려도
+값이 나타나지 않습니다. 브러시(brush)를 쓴 그래프, 정육면체 안의 그래프, 지구본 위의
+그래프에는 행이 몇 개든 복사본이 들어갑니다.
+
+페이지에 복사본이 들어갈 때는 데이터의 행이 모두 들어가지만, 열은 문장에 적은 것만
+들어갑니다. 저장한 SVG 파일과 마찬가지로, 문장에 한 번도 적지 않은 열은 페이지에도
+없습니다. 다만 값을 담는 방식이 다릅니다. 페이지에는 행마다 정확한 값이 들어 있고,
+파일에는 그 값을 그린 그림만 들어 있습니다. 이번에는 `patients`를 브러시와 함께 다시
+그려 보겠습니다.
+
+```{r}
+data(patients) + point + x(weight) + y(patient) + brush(weight)
+```
+
+*"patients에서: point, x는 weight, y는 patient, 그리고 weight를 선택할 수 있음."*
+
+이 문장에는 브러시가 있고, 이 그래프에는 행마다 점이 하나씩 있습니다. 둘 가운데 하나만
+있어도 이 페이지의 웹판에는 데이터의 복사본이 들어갑니다. 문장에 적은 열이 `weight`와
+`patient` 두 열이므로, 복사본에는 이 두 열이 들어 있습니다. `email` 열은 복사본 어디에도
+없습니다. 웹판에서는 이 그래프 아래에 `show rows` 버튼이 있으며, 이 버튼은
+[선택](selection.qmd) 장에서 설명합니다. 이 버튼을 누르면 열리는 표에도 같은 두 열이
+나옵니다.
+
+SVG 파일에는 문장에 브러시가 있더라도 데이터가 담기지 않습니다.
+`render_svg()`가 돌려주는 것은 그림뿐입니다.
+
+### '바이트 하나까지 같다'는 말 {#what-byte-for-byte-means}
+
+이 책은 여러 곳에서 네 언어가 바이트 하나까지 같은 그림을 그린다고 말합니다. 이때 같다는
+것은 `render_svg()`가 돌려주는 텍스트가 같다는 뜻입니다.
+
+화면에서 그래프는 그림으로 보이지만, 그 그림은 이 텍스트로 그린 것입니다. 컴퓨터는
+텍스트를 바이트(byte) 단위로 저장하는데, 영어 알파벳 한 글자, 숫자 하나, 빈칸 하나가
+각각 1바이트입니다. 두 그래프는 텍스트가 바이트 하나까지 같을 때 같다고 봅니다.
+텍스트가 비슷하기만 하면, 두 그림이 똑같아 보이더라도 검사를 통과하지 못합니다.
+
+이 책은 바로 이 기준으로 네 언어가 같은 그림을 그리는지 확인합니다. 거의 모든 문장을 R,
+Python, Julia, JavaScript 네 언어로 모두 적어 두고, 그래프를 그리는 문장마다 텍스트로
+바꿉니다. 그런 다음 Python, Julia, JavaScript에서 나온 텍스트를 R에서 나온 텍스트와
+바이트 하나하나 비교합니다. 한 바이트만 달라도 결과가 어긋난 것으로 보며, 어긋난 결과가
+하나라도 있으면 검사 전체가 실패합니다.
+
+작은 차이도 그림이 잘못되었다는 뜻일 수 있으므로, 이 검사에서는 아무리 작은 차이라도
+실패로 봅니다. 그림을 눈으로 보고 비교하지 않는 데도 이유가 있습니다. 막대의 폭이 반
+픽셀 더 넓거나 색이 조금 다르면, 사람의 눈으로는 알아볼 수 없기 때문입니다. 텍스트를
+비교하면 이 두 차이를 모두 찾아낼 수 있고, 몇 번을 비교하든 늘 같은 결과가 나옵니다.
+
+## `save_svg()` {#save_svg}
+
+`save_svg()`는 그래프를 그려서 그 그림을 파일로 저장합니다. 인수는 그래프와, `.svg`로
+끝나는 파일 경로입니다. 이 함수도 네 언어에서 이름이 모두 같습니다.
+
+```{r}
+#| echo: false
+run_spellings(
+  r = r"(path <- file.path(tempdir(), "life.svg")
+save_svg(data(gapminder_2007) + point + x(gdp) + y(life), path)
+cat(basename(path), file.size(path), "bytes\n"))",
+  python = r"(import os, tempfile
+
+path = os.path.join(tempfile.gettempdir(), "life.svg")
+save_svg(data(gapminder_2007) + point + x(col.gdp) + y(col.life), path)
+print(os.path.basename(path), os.path.getsize(path), "bytes"))",
+  julia = r"(path = joinpath(tempdir(), "life.svg")
+save_svg(data(gapminder_2007) + point + x(:gdp) + y(:life), path)
+println(basename(path), " ", filesize(path), " bytes"))",
+  js = r"(import { tmpdir } from "node:os";
+import { join, basename } from "node:path";
+import { statSync } from "node:fs";
+
+const path = join(tmpdir(), "life.svg");
+save_svg(plot(data(gapminder_2007), point, x(col.gdp), y(col.life)), path);
+console.log(basename(path), statSync(path).size, "bytes");)"
+)
+```
+
+출력에는 저장한 파일의 이름과 크기가 나옵니다. 이 파일에는 `render_svg()`가 돌려주는
+텍스트가 바이트 하나까지 그대로 들어 있으므로, 같은 그래프는 어느 언어로 저장해도 같은
+파일이 됩니다. 그래프 `p`를 저장하는 코드도 네 언어에서 똑같습니다.
+
+| | |
+|---|---|
+| R | `save_svg(p, "life.svg")` |
+| Python | `save_svg(p, "life.svg")` |
+| Julia | `save_svg(p, "life.svg")` |
+| JavaScript | `save_svg(p, "life.svg")` |
+
+`.svg`로 끝나지 않는 경로를 적으면 gog는 저장을 거부(refusal)하며, 거부 메시지에는
+확장자만 바로잡은 같은 경로가 나옵니다. gog는 파일을 쓰기 전에 그래프부터
+그리므로, 문장을 거부할 때는 그 경로에 이미 있던 파일이 바뀌지 않고 그대로 남습니다.
+
+## `save_gif()` {#save_gif}
+
+`play()`를 쓴 그래프는 그림 한 장이 아니라, 그림 여러 장이 차례로 이어지는
+시퀀스(sequence)입니다. SVG 파일에 프레임(frame)마다 언제 보여 줄지가 적혀 있으므로,
+브라우저에서는 이 그래프가 움직입니다. 하지만 채팅 메시지나 발표 슬라이드, 소셜 미디어
+게시물에서는 이렇게 움직이는 그래프를 볼 수 없습니다.
+[`save_gif()`](play.qmd#taking-the-sequence-with-you)를 쓰면 같은 시퀀스를 그런
+곳에서도 재생되는 파일로 저장할 수 있습니다.
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+```{r}
+#| echo: false
+run_spellings(
+  r = r"(ring <- file.path(tempdir(), "ring.gif")
+save_gif(data(gm_all) + bar * mean + x(continent) + y(life) + polar() +
+           play(year),
+         ring, scale = 2)
+cat(basename(ring), round(file.size(ring) / 1024), "KB\n"))",
+  python = r"(import os, tempfile
+
+ring = os.path.join(tempfile.gettempdir(), "ring.gif")
+save_gif(data(gm_all) + bar * mean + x(col.continent) + y(col.life) + polar() +
+           play(col.year),
+         ring, scale=2)
+print(os.path.basename(ring), round(os.path.getsize(ring) / 1024), "KB"))",
+  julia = r"(ring = joinpath(tempdir(), "ring.gif")
+save_gif(data(gm_all) + bar * mean + x(:continent) + y(:life) + polar() +
+           play(:year),
+         ring, scale = 2)
+println(basename(ring), " ", round(Int, filesize(ring) / 1024), " KB"))",
+  js = r"(import { tmpdir } from "node:os";
+import { join, basename } from "node:path";
+import { statSync } from "node:fs";
+
+const ring = join(tmpdir(), "ring.gif");
+save_gif(plot(data(gm_all), layer(bar, mean), x(col.continent), y(col.life),
+              polar(), play(col.year)),
+         ring, { scale: 2 });
+console.log(basename(ring), Math.round(statSync(ring).size / 1024), "KB");)",
+  tables = "gm_all"
+)
+```
+
+출력에는 저장한 파일의 이름과 크기가 나옵니다. GIF 파일은 gog가 직접 만들므로, 다른
+프로그램을 설치하지 않아도 됩니다.
+
+`scale`은 그림의 가로와 세로를 몇 배로 늘릴지 정합니다. `theme()`으로 크기를 따로 정하지
+않으면 그래프는 가로 800픽셀, 세로 600픽셀이므로, `scale = 2`로 저장한 GIF는 가로
+1600픽셀, 세로 1200픽셀입니다. `scale`을 적지 않으면 1이므로, 이때 GIF는 가로 800픽셀,
+세로 600픽셀입니다.
+
+네 언어 가운데 세 언어에서는 이름을 붙인 인수(named argument)로 `scale`을 적습니다.
+JavaScript에는 이름을 붙인 인수가 없으므로, `scale`을 호출의 맨 끝에 둔 객체에
+넣습니다.
+
+| | |
+|---|---|
+| R | `save_gif(p, "ring.gif", scale = 2)` |
+| Python | `save_gif(p, "ring.gif", scale=2)` |
+| Julia | `save_gif(p, "ring.gif", scale = 2)` |
+| JavaScript | `save_gif(p, "ring.gif", { scale: 2 })` |
+
+`play()`가 없는 그래프를 저장하려 하면, gog는 프레임이 하나뿐인 파일을 만드는 대신
+거부합니다. 이 거부는 [재생(play)](play.qmd) 장에 나오며, gog가 동영상 파일을 만들지
+않는 이유도 그 장에서 설명합니다.
+
+## `save_png()` {#save_png}
+
+SVG는 화면에 보여 줄 때마다 다시 그리는 텍스트이므로, 어떤 크기로 보여 주어도
+선명합니다. 하지만 픽셀로 된 그림만 넣을 수 있는 곳도 있습니다. 오래된 문서 작성
+프로그램이나 일부 슬라이드 프로그램, 대부분의 채팅 메시지가 그렇습니다. `save_png()`는
+그래프를 이런 곳 어디에나 넣을 수 있는 PNG 파일로 저장합니다. 인수는 그래프와,
+`.png`로 끝나는 파일 경로입니다. 이 함수도 네 언어에서 이름이 모두 같습니다.
+
+```{r}
+#| echo: false
+run_spellings(
+  r = r"(path <- file.path(tempdir(), "life.png")
+save_png(data(gapminder_2007) + point + x(gdp) + y(life) + color(continent), path)
+cat(basename(path), round(file.size(path) / 1024), "KB\n"))",
+  python = r"(import os, tempfile
+
+path = os.path.join(tempfile.gettempdir(), "life.png")
+save_png(data(gapminder_2007) + point + x(col.gdp) + y(col.life) + color(col.continent), path)
+print(os.path.basename(path), round(os.path.getsize(path) / 1024), "KB"))",
+  julia = r"(path = joinpath(tempdir(), "life.png")
+save_png(data(gapminder_2007) + point + x(:gdp) + y(:life) + color(:continent), path)
+println(basename(path), " ", round(Int, filesize(path) / 1024), " KB"))",
+  js = r"(import { tmpdir } from "node:os";
+import { join, basename } from "node:path";
+import { statSync } from "node:fs";
+
+const path = join(tmpdir(), "life.png");
+save_png(plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.continent)), path);
+console.log(basename(path), Math.round(statSync(path).size / 1024), "KB");)"
+)
+```
+
+출력에는 저장한 파일의 이름과 크기가 나옵니다. `save_gif()`와 마찬가지로 이 그림도
+gog가 직접 만들므로, 다른 프로그램을 설치하지 않아도 됩니다.
+
+`theme()`으로 크기를 따로 정하지 않으면 그래프는 가로 800픽셀, 세로 600픽셀입니다.
+`scale`은 가로와 세로를 몇 배로 늘릴지 정하는데, 적지 않으면 2이므로 위에서 저장한
+파일은 가로 1600픽셀, 세로 1200픽셀입니다. 이 정도면 문서나 슬라이드에 넣어도 대부분의
+화면에서 선명하게 보입니다. `scale = 1`로 저장하면 가로 800픽셀, 세로 600픽셀이 되고,
+`scale = 3`으로 저장하면 가로 2400픽셀, 세로 1800픽셀이 됩니다. JavaScript에서는
+`save_gif()`에서처럼 `scale`을 호출의 맨 끝에 둔 객체에 넣습니다.
+
+| | |
+|---|---|
+| R | `save_png(p, "life.png", scale = 3)` |
+| Python | `save_png(p, "life.png", scale=3)` |
+| Julia | `save_png(p, "life.png", scale = 3)` |
+| JavaScript | `save_png(p, "life.png", { scale: 3 })` |
+
+PNG 파일에는 그림을 한 장만 담을 수 있으므로, 프레임이 둘 이상인 그래프를 저장하려 하면
+gog는 첫 프레임만 저장하는 대신 거부합니다.
+
+```{r}
+#| echo: false
+#| error: true
+run_spellings(
+  r = r"(moving <- data(gm_all) + point + x(gdp) + y(life) + play(year)
+save_png(moving, "life.png"))",
+  python = r"(moving = data(gm_all) + point + x(col.gdp) + y(col.life) + play(col.year)
+save_png(moving, "life.png"))",
+  julia = r"(moving = data(gm_all) + point + x(:gdp) + y(:life) + play(:year)
+save_png(moving, "life.png"))",
+  js = r"(const moving = plot(data(gm_all), point, x(col.gdp), y(col.life), play(col.year));
+save_png(moving, "life.png");)",
+  tables = "gm_all",
+  refusal = TRUE
+)
+```
+
+그래프 여러 개를 합성해 만든 배치(arrangement)는 그림 한 장으로 저장됩니다.
+`save_svg()`와 마찬가지로 `.png`로 끝나지 않는 경로를 적으면 gog는 저장을 거부합니다.
+또 gog가 문장을 거부하면, 그 경로에 이미 있던 파일은 바뀌지 않고 그대로 남습니다.
+
+PNG는 픽셀로 된 그림이므로, 확대하면 글씨가 흐려집니다. 글씨는 PNG를 저장하는 컴퓨터에
+설치된 글꼴로 그리므로, 같은 그래프라도 두 컴퓨터에서 저장하면 조금씩 다른 그림이 나올
+수 있습니다. 일부 서버처럼 글꼴이 하나도 설치되지 않은 컴퓨터에서 저장하면 글씨가 하나도
+없는 그림이 나오며, 이때는 글씨 없이 저장했다는 메시지가 나옵니다. 웹 페이지에는 SVG를
+쓰십시오. SVG의 글씨는 얼마나 확대해도 선명합니다.
+
+## `save_json()` {#save_json}
+
+gog가 그래프를 잘못 그렸다면, gog를 고치는 사람이 같은 그래프를 직접 그려 보아야
+합니다. 그런데 여러분의 코드만으로는 그렇게 할 수 없습니다. 그 코드가 읽는 데이터가
+여러분에게만 있기 때문입니다.
+
+어느 언어로 쓰든, 그 언어의 gog 패키지는 여러분의 문장을 엔진에 보낼 요청(request)
+하나로 바꿉니다. 이 요청에는 문장과, 여러분이 데이터마다 붙인 이름, 그리고 문장에 적은
+열이 모두 들어 있습니다. 엔진은 이 요청 하나만으로 그래프를 그립니다. `save_json()`은
+이 요청을 파일로 저장합니다. 파일 형식은 JSON입니다. JSON은 구조화된 데이터를 일반
+텍스트로 적는 형식이므로, 어느 텍스트 편집기로나 열 수 있습니다. `save_svg()`처럼
+인수는 그래프와 파일 경로이며, 경로는 `.json`으로 끝납니다.
+
+아래 코드는 [파일에 담기는 것](#what-the-file-carries)에서 그린 `patients`의 histogram을
+저장합니다. 그런 다음 그 부분에서 찾아본 네 가지를 이 파일에서도 찾아봅니다.
+
+```{r}
+#| echo: false
+run_spellings(
+  r = r"(path <- file.path(tempdir(), "weights.json")
+save_json(data(patients) + bar * bin + x(weight), path)
+request <- readLines(path)
+sapply(c("A. Smith", "email", "ex.com", "61.2"), grepl, x = request, fixed = TRUE))",
+  python = r"(import os, tempfile
+
+path = os.path.join(tempfile.gettempdir(), "weights.json")
+save_json(data(patients) + bar * bin + x(col.weight), path)
+request = open(path).read()
+for text in ["A. Smith", "email", "ex.com", "61.2"]:
+    print(text + ":", text in request))",
+  julia = r"(path = joinpath(tempdir(), "weights.json")
+save_json(data(patients) + bar * bin + x(:weight), path)
+request = read(path, String)
+for text in ["A. Smith", "email", "ex.com", "61.2"]
+    println(text, ": ", occursin(text, request))
+end)",
+  js = r"(import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
+const path = join(tmpdir(), "weights.json");
+save_json(plot(data(patients), layer(bar, bin), x(col.weight)), path);
+const request = readFileSync(path, "utf8");
+for (const text of ["A. Smith", "email", "ex.com", "61.2"]) {
+  console.log(text + ":", request.includes(text));
+})",
+  setup = patients_spelled
+)
+```
+
+문장에 `patient`와 `email` 열을 한 번도 적지 않았으므로, 파일에는 이 두 열의 값도
+이름도 없습니다. 하지만 SVG 파일에는 없던 `61.2`가 이 파일에는 있습니다. 첫 번째 환자의
+몸무게(weight)입니다. SVG 파일에는 `bin`이 계산한 개수만 그려져 있지만, 요청에는 문장에
+적은 열의 값이 하나도 빠짐없이 들어 있습니다. 엔진이 그래프를 그리려면 그 값이 모두
+있어야 하기 때문입니다.
+
+그러니 파일을 다른 사람에게 보내기 전에 먼저 읽어 보십시오. 문장에 적은 열에 숨겨야 할
+값이 들어 있다면, 데이터에서 그 열의 값을 지어낸 값으로 바꾸십시오. 그런 다음
+그래프를 다시 그려 문제가 여전히 나타나는지 확인하고, 파일을 다시 저장하십시오.
+
+버그를 알릴 때는 이 파일을 함께 보내십시오. 엔진은 여러분의 코드도, 데이터의 나머지
+부분도 없이 이 파일 하나만으로 여러분이 본 그래프를 바이트 하나까지 똑같이 그립니다.
+`save_svg()`와 달리 `save_json()`은 gog가 문장을 거부할 때도 파일을 저장합니다. gog가
+잘못 거부했다고 생각되는 문장도 버그로 알려 줄 만하기 때문입니다. `.json`으로 끝나지 않는 경로를
+적으면 gog는 저장을 거부하며, 거부 메시지에는 확장자만 바로잡은 같은 경로가 나옵니다.
+
+R에서는 [reprex](https://reprex.tidyverse.org) 패키지 [@bryan2024reprex]로 코드를
+재현 가능한 예제(reproducible example)로 만들 수 있는데, 이렇게 만든 예제를 reprex라고
+합니다. reprex도 `save_json()`으로 저장한 파일처럼, gog를 고치는 사람이 같은 그래프를
+그리는 데 필요한 것을 모두 건네려고 만듭니다. 다만 둘은 담는 것이 다릅니다. reprex는 R을
+새로 시작해 아무것도 없는 상태에서 코드를 실행하므로, 코드 안에서 데이터 몇 행을 먼저
+직접 만들어야 하고, 어느 행을 넣을지는 여러분이 정합니다. 반면 `save_json()`으로 저장한
+파일에는 그래프에 필요한 데이터가 이미 들어 있습니다. 그래서 이 파일은 보내기 전에 먼저
+읽어 보아야 합니다. 네 언어 어디에서나 이 파일을 저장할 수 있으며, 어느 언어로 저장한
+파일이든 엔진은 같은 그래프를 그립니다.
+
+## `gog_table()` {#gog_table}
+
+이 책의 예제는 모두 데이터에서 시작합니다. 예제는 `gapminder_2007`처럼 이 책 전체에서
+함께 쓰는 데이터로 그리며, 이 데이터는 모두 CSV 파일로 책과 함께 공개되어 있습니다.
+`gog_table()`에 데이터 이름을 적으면 그 데이터를 읽어 오므로, 파일을 직접 찾아 저장하지
+않아도 어느 예제든 실행해 볼 수 있습니다. 다른 다섯 함수는 다 만든 그래프에
+쓰지만, 이 함수는 그래프를 만들기 전에 씁니다.
+
+```r
+gapminder_2007 <- gog_table("gapminder_2007")
+data(gapminder_2007) + point + x(gdp) + y(life)
+```
+
+이 책은 위 코드를 실행하지 않으므로, 코드 아래에 그래프가 없습니다. 이 함수는
+데이터를 인터넷으로 읽어 오므로, 여기서 실행하면 인터넷에 연결되어 있을 때만 이 책을
+만들 수 있게 됩니다.
+
+`gog_table()`는 이 책의 예제를 실행해 볼 수 있도록 넣어 둔 함수이며, 여러분의 데이터로
+일할 때 쓰라고 만든 함수는 아닙니다. 여러분의 데이터는 `read.csv()`나 pandas처럼 늘
+쓰던 도구로 읽고, 그 데이터의 이름을 `data()`에 적으십시오. 이때 `gog_table()`는 쓸
+필요가 전혀 없습니다.
+
+CSV 파일에는 값은 적혀 있지만, 그 값이 어떤 종류인지는 적혀 있지 않습니다. `01`,
+`02`, `03`이 든 열은 숫자처럼 보이므로 읽어 들이면 1, 2, 3이 되고, 앞자리의 0이
+사라집니다. 이 책의 데이터에서 이런 레이블이 든 열은 따로 목록으로 정해
+두었고, `gog_table()`는 이 열을 알아서 모두 글자(text)로 읽습니다. 어느 열인지는
+[숫자처럼 보이는 레이블](book-data.qmd#labels-that-look-like-numbers)에 나와 있습니다.
+다른 열도 글자로 읽으려면, `gog_table()`의 두 번째 인수인 `text`에 그 열을 적으십시오.
+
+이 함수는 [이 책의 데이터](book-data.qmd) 장에서 자세히 설명합니다. 그 장에는 이 책에서
+함께 쓰는 데이터가 모두 나와 있고, 네 언어로 이 함수를 호출하는 코드도 나와 있습니다.
+
+## 그래프 아래의 버튼 {#the-buttons-under-a-plot}
+
+이 책의 웹판에서는 모든 그래프 아래에 버튼이 한 줄로 놓여 있습니다. 버튼을 누르면
+그래프를 보는 방식이 바뀌거나 지금 보이는 모습이 저장될 뿐, 그래프의 문장은 바뀌지
+않습니다. 그래서 어느 버튼도 문법의 단어가 아닙니다.
+
+| 버튼 | 하는 일 |
+|---|---|
+| 돋보기 버튼, `−`와 `+` | 그래프를 축소하거나 확대합니다 |
+| 액자 버튼(작은 사각형 둘레를 네 모서리가 감싼 모양) | 그래프 전체를 다시 보여 줍니다 |
+| 카메라 버튼 | 지금 보고 있는 그대로 PNG 파일로 저장합니다. 크기가 넉넉해서 발표 슬라이드나 학술지 그림으로도 쓸 수 있습니다 |
+
+재생하는 그래프에는 같은 줄에 버튼이 세 개 더 있으며, 이 버튼으로 재생을 멈추거나
+프레임을 하나씩 넘길 수 있습니다([재생(play)](play.qmd#what-the-page-adds)). 브러시를
+쓴 그래프에는 선택에 쓰는 도구가 한 줄 더 있고([선택](selection.qmd#what-the-page-adds)),
+정육면체 안의 그래프에는 바라보는 각도를 바꾸는 도구가 한 줄 더
+있습니다([정육면체(space)](space.qmd#turning-the-plot-yourself)). 모든 그래프 아래에
+있는 버튼 줄은 [버튼과 카드](first-plot.qmd#the-boxes-under-every-plot)에서 처음
+소개했습니다.
