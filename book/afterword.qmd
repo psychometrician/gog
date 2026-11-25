@@ -31,8 +31,8 @@ are found.
 
 The second claim was about what the letters could write: any sound at all. gog
 has the same goal for plots, but it does not promise that every plot is
-possible. The kernel you learned is its whole vocabulary. The engine draws every
-word in it, though not every *pairing* of words.
+possible. The kernel you learned is its whole vocabulary. Every word in it works,
+though not every *pairing* of words draws.
 [Combinations](combinations.qmd) shows which pairs it draws and which it
 refuses.
 
@@ -102,8 +102,8 @@ quickly: you read good writing, and you practice. Visualization is no
 different. This tool is new and still has problems, but I hope it is already a
 good tool to practice with.
 
-The 1446 story makes the same distinction, between making a writing system and
-writing with it. King Sejong made the alphabet. Other people wrote most of the
+In 1446 too, making a writing system and writing with it were separate tasks.
+King Sejong made the alphabet. Other people wrote most of the
 books that used it. I designed gog, but I am not a great author of plots. What
 I do have is many years as a user of visualization tools, watching and
 listening and reading. The design comes from that experience, and the result is
