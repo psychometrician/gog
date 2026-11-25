@@ -1,11 +1,13 @@
 # The kernel card
 
 The whole grammar, on one page. The table below is the kernel, the list of
-every word in the grammar. Each word is an **atom**, and the operators join
-atoms into a **sentence** that describes a plot. The table is copied from [The
-kernel](grammar.qmd#the-kernel) each time the book is built, so it always
-matches that chapter. Functions you never write into a sentence, such as
-`render_svg()`, are in [Functions around the grammar](utilities.qmd).
+every word in the grammar. The sources, marks, channels, transforms and the
+other words you join are **atoms**, and the operators join atoms into a
+**sentence** that describes a plot. A scale is named inside a position, as in
+`x(gdp, scale = "log")`. The table is the one in [The
+kernel](grammar.qmd#the-kernel), so the two always match. Functions you never write into a sentence, such as
+`render_svg()`, are in [Functions around the grammar](utilities.qmd), and the
+few that only one language has are in that language's chapter.
 
 ```{r}
 #| echo: false
@@ -16,12 +18,15 @@ matches that chapter. Functions you never write into a sentence, such as
 #
 # The table is the first one in the section, and a sentence may introduce it,
 # so its rows are read from the first one to the end of their unbroken run.
-# In a translated edition an untranslated chapter is rendered under the
-# edition's name, so the kernel chapter may be `grammar.ko.qmd`; its table is
-# the English one either way.
-g <- readLines(Filter(file.exists, c("grammar.qmd",
-  paste0("grammar.", Sys.getenv("GOG_BOOK_LANG"), ".qmd")))[1])
-start <- grep("^## The kernel", g)[1]
+# A translated card copies its own edition's table: its front matter names the
+# language, its kernel chapter is `grammar.<lang>.qmd` beside the English one,
+# and the section is found by its id, which every edition keeps. With no
+# translation of the kernel chapter, the English table stands in.
+fm <- rmarkdown::yaml_front_matter(knitr::current_input(dir = TRUE))
+lang <- fm[["gog-translation"]][["lang"]]
+if (is.null(lang)) lang <- "en"
+g <- readLines(Filter(file.exists, c(paste0("grammar.", lang, ".qmd"), "grammar.qmd"))[1])
+start <- grep("{#the-kernel}", g, fixed = TRUE)[1]
 rest  <- g[(start + 1):length(g)]
 rest  <- rest[seq_len(c(grep("^## ", rest) - 1, length(rest))[1])]
 first <- which(grepl("^\\|", rest))[1]
@@ -29,45 +34,47 @@ rest  <- if (is.na(first)) character() else rest[first:length(rest)]
 cat(rest[cumprod(grepl("^\\|", rest)) == 1], sep = "\n")
 ```
 
-**The minimum sentence** is a source, a mark, and the position channels that
-mark needs:
+**The minimum sentence** is a source (`data()` or `query()`), a mark, and the
+position channels that mark needs:
 
 ```
 data(table) + mark + x(column) + y(column)
 ```
 
-**The order of `+`** matters in a few places only. Each mark starts a
+The order of `+` matters in a few places only. Each mark starts a
 **layer**: the mark, and the channels and settings that apply to it. In a plot
 with one mark, the mark and its channels may be written in any order. This book
 usually writes a sentence as *data, mark, positions, refinements*, where the
-refinements are the optional parts, such as `color` and `title`. Only two parts
-of the order are rules. A sentence must start with a source (`data()` or
-`query()`), and a `style()` needs a mark before it. The engine refuses a sentence
-that breaks either rule.
+refinements are the optional parts, such as `color` and `title`. Only three
+parts of the order are rules. A sentence must start with a source, a `style()`
+needs a mark before it, and a later `data()` needs a mark after it. The engine
+refuses a sentence that breaks any of them.
 
-What the order does change is which marks each channel or table applies to, and
-which mark is drawn on top. A channel written before any mark applies to every
-layer that can accept it, and this book writes a channel there when every layer
-should use it. A channel such as `color`, written after a mark, belongs to that
-mark alone. Positions are the exception: a mark with no `x` or `y` of its own
-reads the first ones written. Each later `data()` applies to the mark written
-directly after it, and a `style()` styles the nearest mark before it. Two marks
-draw in the order you wrote them, so the second is drawn on top of the first.
-[Which orders matter](operators.qmd#which-orders-matter) and [Encoding
-scope](encoding-scope.qmd) have the rules in full.
+The order does change two things: which marks each channel or table applies to,
+and which mark is drawn on top. A channel written before any mark applies to
+every layer that can accept it. A channel such as `color`, written after a mark,
+belongs to that mark alone. Positions work differently: a mark with no `x` or
+`y` of its own uses the first `x` and `y` in the sentence. Each later `data()`
+applies to the mark written directly after it, and a `style()` styles the
+nearest mark before it. Marks are drawn in the order you write them, so a later
+mark is drawn on top of an earlier one. The rules in full are in [Which orders
+matter](operators.qmd#which-orders-matter) and [Encoding
+scope](encoding-scope.qmd).
 
 **Deriving** is what `*` does: it joins a transform to a mark, and the mark is
 always on the left. More than one transform can follow one mark: `bar * bin *
 mean` cuts the `x` axis into bands, then averages `y` inside each band.
-Transforms on one mark must each do a different job, and each job is done at
-its own step. So the order you write them in does not change the picture, and
-writing them in the order they happen is the convention. [Chaining
+Transforms on one mark must each do a different job. The one transform that can
+hand a job to another is `bin`: written with a summary such as `mean`, it still
+cuts the axis, and the summary computes the value in each band. The engine always does the jobs in the same order, so the order you write
+the transforms in does not change the picture. This book writes them in the
+order the engine does them. [Chaining
 transforms](transforms.qmd#chaining-transforms) names the four jobs.
 
 **Precedence** is the order in which a language groups its operators. In R and
 Python, `*` and `/` group first, then `+`, then `|`. Julia groups `|` together
 with `+`, from left to right. JavaScript spells the operators as words, so it
-has no precedence to remember. In every language, one plot needs no
+has no precedence to remember. In R, Python and Julia, one plot needs no
 parentheses, even with a facet: `data(table) + bar * bin + x(a) | facet(g)`.
 
 Two whole plots joined by `|` or `/` make an **arrangement**. In an arrangement,
@@ -75,17 +82,19 @@ put each plot inside its own parentheses: `(…) / (…)`. Without them, `/` gro
 joins the first plot's last atom to the second plot's `data()`, and gog refuses
 that sentence. Put parentheses around an arrangement inside an arrangement too:
 `((…) | (…)) / (…)`. Put them around a whole arrangement before you add a
-`theme()` to it. [What groups first](operators.qmd#what-groups-first) gives the order in each
-language, and [Parentheses in an arrangement](operators.qmd#parentheses-in-an-arrangement)
-shows what that order does to an arrangement.
+`theme()` to it. The order in each language is in [What groups
+first](operators.qmd#what-groups-first), and its effect on an arrangement is in
+[Parentheses in an arrangement](operators.qmd#parentheses-in-an-arrangement).
 
-**When gog refuses**, the message names the rule, and says what to write
-instead. **Illegal** means the grammar forbids the sentence you wrote: rewrite
-it. **Unsupported** means the grammar allows it and this engine does not draw
-it: remove the atom the message names, or use one this engine draws. [Illegal is not the same as
-unsupported](design-laws.qmd#illegal-is-not-the-same-as-unsupported) has the
-rule, and a refusal of each kind, printed by the engine when the book is built.
+When gog refuses, the message names the rule and says what to write instead.
+A refusal is one of two kinds, and the message's wording tells you which.
+**Illegal** means the grammar forbids the sentence you wrote: rewrite it.
+**Unsupported** means the grammar allows it and this engine does not draw it
+yet, and its message says the sentence is valid grammar: remove the atom the
+message names, or use one this engine draws. The rule, with a refusal of each
+kind printed by the engine, is in [Illegal is not the same as
+unsupported](design-laws.qmd#illegal-is-not-the-same-as-unsupported).
 
-**When gog assumes** instead of refusing, the plot still draws. The message is
-an **Assumption**: it says what gog decided for you. Read it, and check that the
-decision was what you meant.
+When gog assumes something instead of refusing, the plot still draws. The
+message is an **Assumption**: it says what gog decided because the sentence did
+not say. Read it, and check that the decision was what you meant.

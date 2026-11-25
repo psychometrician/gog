@@ -725,7 +725,7 @@ data(spending) + zone * partition(group, item, detail) + x(amount) +
 *"Given the spending table: zones derived by partition through group, item and
 detail, x is amount, color by group, in polar."*
 
-`partition(group, item, detail)` names the levels from the top of the tree down,
+`partition(group, item, detail)` names the levels from the largest parts to the smallest,
 so `group` is the innermost ring and `detail` the rim. `x(amount)` is the column
 that weights each branch: a branch's share of the circle is its share of the
 total amount. Apart from `polar()`, nothing in the sentence is about circles,

@@ -10,8 +10,8 @@ through your samples. It is a sheet through *three* positions: x, y and a
 height. The height comes from a column bound to `z` or from a transform, and
 without it there is no sheet at all. That makes it the only mark that *must* be
 drawn in the [cube](../space.qmd), where a third axis carries the height. Every
-other mark draws in the plane. Six of them can also draw in the cube: `point`,
-`bar`, `interval`, `box`, `text` and `path`.
+other mark draws in the plane. Seven of them can also draw in the cube: `point`,
+`bar`, `interval`, `box`, `text`, `path` and `edge`.
 
 It is not [`area`](area.qmd) with a `z`. An area fills the space between a curve
 and a baseline. A surface has no baseline. Both are fills, and that is all they

@@ -10,20 +10,22 @@ channel, `bin` is a transform, and none of them means anything on its own. They
 are words, and a word needs a sentence.
 
 The functions in this appendix are not words. Five of them take a finished
-plot and act on it. The sixth gives you a table that your sentence can name. None of
+plot and turn it into text or a file. The sixth gives you a table that your
+sentence can name. None of
 them can be written into a sentence with `+` or `*`, and none of them is part of
 the grammar.
 
 The name alone will not tell you whether a function is a word of the grammar.
 `x_label` is a word of the grammar, and its name joins two parts with an
-underscore, exactly as `render_svg` does. What separates them is where each one
-is written. A word of the grammar is written inside a sentence. The six
-functions below are always written outside one, which is why none of them
-appears in [The kernel card](kernel-card.qmd).
+underscore, exactly as `render_svg` does. The difference between them is where
+each one is written. A word of the grammar is written inside a sentence with `+`
+or `*`. None of the six functions below is joined that way: five take a finished
+sentence, and `gog_table()` only makes a table for `data()` to name. That is why
+none of them appears in [The kernel card](kernel-card.qmd).
 
 | | What it gives you |
 |---|---|
-| `render_svg(plot)` | The plot as text, in one string |
+| `render_svg(plot)` | The plot as text |
 | `save_svg(plot, path)` | The plot as an SVG file |
 | `save_gif(plot, path)` | A played plot as a GIF file |
 | `save_png(plot, path)` | The plot as a PNG file |
@@ -31,7 +33,7 @@ appears in [The kernel card](kernel-card.qmd).
 | `gog_table(name)` | One of this book's shared tables |
 
 Each function has a section below, in the same order as the rows above. The
-first turns a finished plot into text. The last section lists the buttons under
+first, `render_svg()`, turns a finished plot into text. The last section lists the buttons under
 each plot in the web edition. They are neither words nor functions.
 
 ## `render_svg()` {#render_svg}
@@ -66,13 +68,14 @@ console.log(picture.length, "characters");)"
 ```
 
 The first line of output shows where that text begins. The second line gives its
-whole length. So every plot in this book is also a piece of text. It starts with
+whole length. Every plot in this book is drawn from a text like this one, written
+in SVG, a picture format stored as text. It starts with
 `<svg` and gives the width of the picture. After that it gives the position of
 every point, every tick and every label.
 
 That text is the whole picture. A notebook displays it, and so does this book.
-Write it to a file whose name ends in `.svg`, and any web browser can open that
-file as a picture. A vector drawing program, such as Inkscape, can edit it too,
+If you write it to a file whose name ends in `.svg`, any web browser can open
+that file as a picture. A vector drawing program, such as Inkscape, can edit it too,
 because the file describes shapes rather than a grid of colored dots.
 
 [`save_svg()`](#save_svg) writes that file for you, in all four languages.
@@ -136,12 +139,12 @@ for (const text of ["A. Smith", "email", "ex.com", "61.2"]) {
 ```
 
 None of the four searches finds anything. The sentence names one column, so the
-drawing uses one column. Even the weights are gone: `bin` cuts the weights into
-intervals and counts the rows in each, so the bars show only the counts.
+drawing uses one column. Even the weights are not in the file: `bin` cuts the
+weights into intervals and counts the rows in each, so the bars show only the
+counts.
 
-The weights are absent because of the transform, not because a plot never
-carries values. A `point` with no transform draws one glyph per row, and each
-glyph is placed from one value:
+The weights are absent only because `bin` replaced them with counts. A `point`
+with no transform draws one glyph per row, at that row's values:
 
 ```{r}
 #| echo: false
@@ -163,35 +166,37 @@ along the axis. This is not special to gog: a scatterplot in any plotting tool
 draws a point for every row you give it.
 
 The weights are not written in the file as numbers. But each circle is placed by
-its weight, so a reader who measures the drawing can recover every weight.
+its weight, so a reader who measures the drawing can find every weight.
 
-So the rule is not that the file is safe. It is narrower: what your sentence
-names is what you publish. That includes a column named only in `facet()`,
-whose values are printed as panel labels. A column the sentence never names
-cannot be recovered from the file, so it stays private.
+So the file is not always safe. Everything your sentence names is published
+with it. That includes a column named only in `facet()`, whose values are
+printed as panel labels. A column the sentence never names cannot be found in
+the file, so it stays private.
 
 ### Plots that carry the table {#plots-that-carry-the-table}
 
-A saved SVG file carries only the drawing. A web page can carry more, and that
-includes a page that a notebook or Quarto makes for you. You should know what it
+A saved SVG file carries only the drawing. A web page can carry more, and so
+can a page that a notebook or Quarto makes for you. You should know what it
 carries before you publish it.
 
 Some plots are drawn twice. The engine makes the first drawing. The reader's
 browser makes the second, because the reader can move a selection or turn the
 view. Three kinds of plot do this: one that binds [`brush()`](selection.qmd),
-one in the [cube](space.qmd), and one on the [globe](globe.qmd). A
-[network in the cube](network.qmd#the-network-in-the-cube) is one of them. The second drawing needs the numbers, so
+one in the [cube](space.qmd), and one on the [globe](globe.qmd). A [network drawn
+in the cube](network.qmd#the-network-in-the-cube) is a plot in the cube, so it
+does this too. The second drawing needs the numbers, so
 the web page also holds a copy of the table. That copy is in the page's code:
 the screen does not show it, but anyone who opens the page's code can read it.
 
-One more kind of plot carries the table, although the browser never draws it
-again. It is a plot that draws each mark at its own row's values, such as a
-scatter. Resting the pointer on a mark shows the values of the mark's row, as
-[Pointing at a mark](selection.qmd#pointing-at-a-mark) explains, so the page
-needs the rows. A plot without `brush` whose table has more than 20,000 rows
-carries no copy, and its marks show no values.
+One more kind of plot carries the table, although the browser does not draw
+that plot a second time. It is a flat plot that draws each mark at its own row's
+values, such as a scatterplot. Resting the pointer on a mark shows the values of
+the mark's row, as [Pointing at a mark](selection.qmd#pointing-at-a-mark)
+explains, so the page needs the rows. When a plot of this kind has more than
+20,000 rows, the page carries no copy, and its marks show no values. A brushed
+plot, a cube and a globe carry their copy at any size.
 
-Where the page holds a copy, it holds every row of the table, but only the
+When the page carries a copy, it carries every row of the table, but only the
 columns the sentence names.
 As in a saved SVG file, a column the sentence never names is not in the page.
 The difference is in the values: the page holds each row's exact numbers, and
@@ -204,10 +209,10 @@ data(patients) + point + x(weight) + y(patient) + brush(weight)
 *"Given the patients: points, x is weight, y is patient, and let the reader select
 weight."*
 
-That sentence names a brush and draws one point for each row. Either one is
-enough for the web edition of this page to carry a copy of the table. The copy has two columns, `weight` and `patient`, because the
+That sentence names a brush, and its plot has one point for each row. Either
+one is enough for the web edition of this page to carry a copy of the table. The copy has two columns, `weight` and `patient`, because the
 sentence names those two. The `email` column is not in that copy at all. In the
-web version, the plot has a `show rows` button under it, which
+web edition, the plot has a `show rows` button under it, which
 [Selection](selection.qmd) explains. The table that button opens lists the same
 two columns.
 
@@ -222,17 +227,18 @@ byte for byte. That claim is about the text that `render_svg()` returns.
 A plot looks like a picture on your screen, and that picture is drawn from this
 text. A byte is the unit a computer stores text in: one English letter, digit or
 space takes one byte. Two plots are the same when their text is the same, byte
-for byte. Text that is only similar does not count, even when the two pictures
+for byte. Text that is only similar fails the check, even when the two pictures
 look the same.
 
-That is how gog checks that the four languages draw the same picture. Nearly
+That is how this book checks that the four languages draw the same picture. Nearly
 every sentence in this book is written in R, in Python, in Julia and in
 JavaScript. Each one that draws is turned into its text, and the text from
 Python, Julia and JavaScript is compared with R's, byte for byte. One wrong byte
 counts as a disagreement, and one disagreement makes the whole check fail.
 
-A test that allowed small differences would accept pictures that are not the
-same. The pictures are not compared by eye, because a person cannot see a bar
+The check allows no small difference, because a small difference can be a
+wrong picture. The pictures are not compared by looking at them, because a
+person cannot see a bar
 that is half a pixel too wide, or a color that is slightly wrong. Comparing the
 text finds both differences, and it works the same way every time.
 
@@ -278,15 +284,15 @@ same file in every language. For a plot `p`, the call is the same in all four:
 
 A path that does not end in `.svg` is refused, and the message repeats the path
 with the right ending. gog draws the plot before it writes anything. So when gog
-refuses the plot, a file already at that path stays unchanged.
+refuses the sentence, a file already at that path stays unchanged.
 
 ## `save_gif()` {#save_gif}
 
 A plot that binds `play()` is a sequence of pictures rather than one. It moves
-in a browser, because the SVG carries its own timing. A chat message, a slide in
-a talk and a post on a social site cannot show that movement.
+in a browser, because the SVG file holds the time of each frame. A chat
+message, a slide in a talk and a post on social media cannot show that movement.
 [`save_gif()`](play.qmd#taking-the-sequence-with-you) writes the same sequence
-as a file that those places do play:
+as a file that those places can play:
 
 ```{r}
 #| echo: false
@@ -330,8 +336,9 @@ The output names the file that was written and its size. The engine writes the
 GIF itself, so no other program has to be installed.
 
 `scale` multiplies the width and the height of the picture. A plot is 800 by 600
-pixels unless its theme says otherwise, so `scale = 2` writes a GIF of 1600 by
-1200 pixels.
+pixels unless `theme()` sets another size, so `scale = 2` writes a GIF of 1600
+by 1200 pixels. `scale` is 1 if you leave it out, so the GIF is then 800 by 600
+pixels.
 
 Three of the four languages take `scale` as a named argument. JavaScript has no
 named arguments, so it takes `scale` in an object at the end of the call:
@@ -382,9 +389,9 @@ console.log(basename(path), Math.round(statSync(path).size / 1024), "KB");)"
 The output names the file that was written and its size. As with `save_gif()`,
 the engine writes the picture itself, so no other program has to be installed.
 
-A plot is 800 by 600 pixels unless its theme says otherwise. `scale` multiplies
-the width and the height, and it is 2 if you leave it out, so the picture above
-is 1600 by 1200 pixels. That is sharp enough for a document or a slide on most
+A plot is 800 by 600 pixels unless `theme()` sets another size. `scale`
+multiplies the width and the height, and it is 2 if you leave it out, so the
+file written above is 1600 by 1200 pixels. That is sharp enough for a document or a slide on most
 screens. `scale = 1` saves the plot at 800 by 600, and `scale = 3` at 2400 by
 1800. JavaScript takes `scale` in an object at the end of the call, as it does
 for `save_gif()`:
@@ -396,9 +403,8 @@ for `save_gif()`:
 | Julia | `save_png(p, "life.png", scale = 3)` |
 | JavaScript | `save_png(p, "life.png", { scale: 3 })` |
 
-A PNG holds one picture, so a plot that plays more than one frame is refused.
-Saving only its first frame would drop every other frame, and nothing would tell
-you. The message names `save_gif()`, which writes every frame:
+A PNG holds one picture, so gog refuses a plot that plays more than one frame
+instead of saving its first frame alone:
 
 ```{r}
 #| echo: false
@@ -419,23 +425,24 @@ save_png(moving, "life.png");)",
 
 An arrangement of plots is saved as one picture. As with `save_svg()`, a path
 that does not end in `.png` is refused, and a file already at the path stays
-unchanged when gog refuses the plot.
+unchanged when gog refuses the sentence.
 
 A PNG is pixels, so its text becomes blurred when a reader zooms in. Its letters
 are drawn with the fonts installed on the computer that saves it, so the same
 plot saved on two computers can give two slightly different pictures. A computer
-with no fonts at all, such as a bare server, gives a picture with no text, and
+with no fonts at all, as some servers are, gives a picture with no text, and
 gog says so when it saves one. For a web page, use the SVG, whose text stays
 sharp at any zoom.
 
 ## `save_json()` {#save_json}
 
-When a plot is drawn wrong, the person who fixes it has to draw the same plot.
+When gog draws a plot wrongly, the person who fixes gog has to draw the same
+plot.
 Your code alone cannot do that, because it reads a table that only you have.
 
 Every language turns your sentence into one request for the engine. The request
-holds the sentence and every column the sentence names, and the engine draws
-the plot from that request alone. `save_json()` writes the request to a file.
+holds the sentence, the name you gave each table, and every column the sentence
+names, and the engine draws the plot from that request alone. `save_json()` writes the request to a file.
 The file is in JSON, a plain-text format for structured data, so any text editor
 can open it. Like `save_svg()`, it takes the plot and a path, and the path ends
 in `.json`.
@@ -481,7 +488,7 @@ for (const text of ["A. Smith", "email", "ex.com", "61.2"]) {
 The file leaves out the `patient` and `email` columns, their values and their
 names, because the sentence never names them. But it holds `61.2`, the first
 patient's weight, which the SVG file did not hold. The SVG file shows only the
-counts that `bin` made. The request holds every value of each column the
+counts that `bin` computes. The request holds every value of each column the
 sentence names, because the engine needs those values to draw the plot.
 
 So read the file before you share it. If a column the sentence names holds
@@ -491,14 +498,14 @@ plot again and check that it still shows the problem, then save the file again.
 This file is what to attach to a bug report. From the file alone, the engine
 draws the plot you saw, byte for byte, without your code and without the rest of
 your table. Unlike `save_svg()`, `save_json()` writes the file even when gog
-refuses the plot, because a refusal you think is wrong is also worth reporting.
+refuses the sentence, because a refusal you think is wrong is also worth reporting.
 A path that does not end in `.json` is refused, and the message repeats the path
 with the right ending.
 
 In R, the [reprex](https://reprex.tidyverse.org) package [@bryan2024reprex]
 turns your code into a reproducible example, called a reprex. It has the same
-aim as this file: give the person who fixes a problem everything they need to
-draw it again. The difference is in what each one holds. A reprex runs your
+aim as the file from `save_json()`: give the person who fixes gog everything
+they need to draw the same plot. The difference is in what each one holds. A reprex runs your
 code in a new, empty session, so your code must first build a few rows of data
 itself, and you choose which rows. The file from `save_json()` already holds the
 data the plot needs, which is why you read it before you share it. All four
@@ -509,7 +516,7 @@ languages write this file, and the engine draws the same plot from each one.
 Every example in this book starts from a table. The examples draw from a set of
 shared tables, such as `gapminder_2007`, and each one is published with the book
 as a CSV file. `gog_table()` reads one by its name, so you can run any example
-without finding and saving the file yourself. Unlike the other four, this
+without finding and saving the file yourself. Unlike the other five, this
 function comes before the plot rather than after it:
 
 ```r
@@ -522,17 +529,17 @@ reads the table over the network, and running it here would mean the book could
 be built only with a network connection.
 
 `gog_table()` is there so that you can run this book's examples, not for your
-own work. When the data is yours, bind it with `data()` and skip `gog_table()`
-entirely.
+own work. When the data is yours, read it with your usual tool, such as
+`read.csv()` or pandas, name it with `data()`, and skip `gog_table()` entirely.
 
-`gog_table()` takes a second argument, `text`. A CSV file records each value but
-never what kind of value it is. A column of `01`, `02`, `03` looks like numbers,
-so it is read as 1, 2, 3, and the leading zeros are lost. To keep such a column
-as text, list it in `text`.
-[Labels that look like numbers](book-data.qmd#labels-that-look-like-numbers)
-names the three columns in the book's tables that need it.
+A CSV file records each value but never what kind of value it is. A column of
+`01`, `02`, `03` looks like numbers, so it is read as 1, 2, 3, and the leading
+zeros are lost. The book lists the columns in its tables that hold labels like
+these, and `gog_table()` keeps each of them as text by itself; [Labels that look
+like numbers](book-data.qmd#labels-that-look-like-numbers) names them. To keep
+any other column as text, list it in `gog_table()`'s second argument, `text`.
 
-[The book's data](book-data.qmd) explains this function in full. It lists every
+The chapter [The book's data](book-data.qmd) explains this function in full. It lists every
 shared table in the book and shows the call in each of the four languages.
 
 ## The buttons under a plot {#the-buttons-under-a-plot}
@@ -543,7 +550,7 @@ So none of them is a word of the grammar:
 
 | Button | What it does |
 |---|---|
-| the magnifiers, `−` and `+` | Make the picture smaller or larger |
+| the magnifiers, `−` and `+` | Makes the picture smaller or larger |
 | the frame button (four corners around a small square) | Returns to the whole picture |
 | the camera | Saves what you are looking at as a PNG file, large enough for a slide or a journal figure |
 
@@ -552,5 +559,5 @@ and step through its frames ([Play](play.qmd#what-the-page-adds)). A brushed
 plot adds a line of controls for its selection
 ([Selection](selection.qmd#what-the-page-adds)), and a plot in the cube adds a
 line for its viewing angle ([Space](space.qmd#turning-the-plot-yourself)).
-[The buttons under every plot](first-plot.qmd#the-boxes-under-every-plot)
-introduces this line.
+The line of buttons under every plot is introduced in [The buttons and the
+card](first-plot.qmd#the-boxes-under-every-plot).

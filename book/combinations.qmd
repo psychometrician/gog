@@ -6,16 +6,18 @@ source("R/setup.R")
 ```
 
 This page holds the whole of what the grammar lets you combine, in four
-crossings. The first is what a mark lets you *map*, which is the channels. The
-second is what a mark lets you *derive*, which is the transforms. The third is
-which two transforms can be *chained* on one mark. The fourth is where a
+crossings. A **crossing**, in Wilkinson's sense, sets one list of atoms against
+another and gives every pair a cell. [Faceting](faceting.qmd#crossing-into-a-grid)
+crosses two columns into a grid of panels in the same way. The first crossing
+is what a mark lets you *map*, which is the channels. The second is what a mark
+lets you *derive*, which is the transforms. The third is which two transforms can be *chained* on one mark. The fourth is where a
 mark can be *drawn*, which is the coordinate spaces. Three of them show what a
 mark takes, what it does not, and the surprising pairings that are legal anyway.
 The third asks the same question of two transforms.
 
-These grids are the orthogonality law made visible. [Law 1](design-laws.qmd#law-1-orthogonality)
-says every compatible atom combines with every other; a table is that promise
-enumerated, one cell at a time. It is the direct analog of the letter chart a
+These grids show the orthogonality law, one pair at a time. [Law 1](design-laws.qmd#law-1-orthogonality)
+says every compatible atom combines with every other, and each cell of a grid
+gives the answer for one pair. A grid is like the letter chart a
 Hangeul (한글) learner reads, with the consonants down one side and the vowels
 across the top. A syllable block is what those letters assemble into. This book
 has used that pairing from the start: a mark is a consonant and a position is a
@@ -25,8 +27,8 @@ somewhere in these grids.
 Legal is not the same as useful. [Law 8](design-laws.qmd#law-8-pronounceable-usable), Pronounceable ≠
 Usable, guarantees only that the engine draws what a ✅ cell allows. Whether it
 should be drawn is your judgment. A cell the engine refuses teaches as much as
-one it draws. It records a real limit of the geometry, a ruling, or a part of
-the engine that is not built, and never an oversight.
+one it draws. It records a real limit of the geometry, a design decision, or a
+part of the engine that is not built. It is never a mistake.
 
 Every crossing here is generated live from the engine's own rule table, each
 time the book is built. That is the same table the engine consults to accept or
@@ -36,9 +38,9 @@ page gains the row or the column by itself.
 
 ## Marks and channels {#marks-and-channels}
 
-Start with the channels. The marks run down the side and the channels across
-the top, and each cell says whether you may map a column to that channel on that
-mark.
+Start with the channels. The marks are listed down the left side and the
+channels across the top, and each cell says whether you may map a column to that
+channel on that mark.
 
 ```{r}
 #| echo: false
@@ -74,16 +76,16 @@ lookup <- setNames(
 glyph_grid("Mark", marks, chans, function(m, c) lookup[[paste(m, c)]])
 ```
 
-Reading the five glyphs:
+Reading the five symbols:
 
 - **● must**: a required channel. The mark does not render without it. A
   `point` needs an `x` and a `y`; a `text` needs its `label`.
 - **✅ maps**: bind a column of your table here and the engine draws it. This
   is the ordinary case: the channel shows the column. A column that a transform
-  writes is checked the same way, and a few of those are not drawn yet ([Naming a
-  written column on another channel](transforms.qmd#other-columns-a-transform-writes)).
+  writes is checked by the same rules ([Naming a written column on another
+  channel](transforms.qmd#other-columns-a-transform-writes)).
 - **○ set**: the mark has this feature, but not row by row. An `area` is filled
-  once, so its `opacity` is a single value for the whole layer, fixed with
+  once, so its `opacity` is a single value for the whole layer, set once with
   [`style()`](style.qmd) rather than mapped. Those constants have
   their own [settings grid](style.qmd#what-you-can-set). Nine of them never
   appear on the channel grid at all: `border_color`, `border_size`, `caps`,
@@ -91,71 +93,64 @@ Reading the five glyphs:
   nothing else. [Two
   questions, not one](style.qmd#two-questions-not-one) shows in one table where
   each of five properties can be mapped and where it can only be set.
-- **◌ not drawn**: the engine refuses this pairing and gives you a
-  direction instead of a wrong picture. Three cells are marked this way. Two
+- **◌ not drawn**: the engine refuses this pairing, draws nothing, and tells
+  you what to write instead. Three cells are marked this way. Two
   are `z` on `rule` and on `zone`. Their 3-D forms are a plane and a slab with
   no single depth to sort by ([Space](space.qmd#what-the-cube-blocks)). Drawing
-  one means working out what hides what, and the engine does not do that. The
-  third is `play` on `edge`. An edge is always placed by `layout`, and the
-  engine does not play a network yet. The message points to `| facet()`: every
+  one means computing which shape hides which, and the engine does not do that.
+  The third is `play` on `edge`. An edge is always placed by `layout`, and the
+  engine does not play a network. The message names `| facet()` instead: every
   panel shares one layout, so each node keeps its place.
 - **— none**: the mark has no such feature, or the grammar does not allow the
-  pairing. A `bar` has no glyph for `shape` to change, and a `point` has no line
-  for `group` to divide. Either binding means nothing, and the engine says so.
+  pairing. A `bar` has no glyph for `shape` to change, and a `point` has no text
+  for `label` to print. Either binding means nothing, and the engine says so.
   **Decided**: `z` on `line`, `step`, `area` and `ribbon`. These marks sort by
   `x`, and in a cube `x` can point into the page, so the order cannot be seen.
-  The refusal points to `path` instead, which for an `area` or a `ribbon` draws
-  only the edge.
+  The refusal names `path` instead, which for an `area` or a `ribbon` draws
+  only the outline.
 
-With the glyphs read, the grid itself shows five patterns:
+With the symbols read, five patterns follow. Three of them can be read in the
+grid. The other two are about the type of column a channel accepts, which the
+grid does not show; [Channels](channels.qmd) lists the types.
 
-- **`group` splits a `line`, not a `bar`.** Read
-  down the `group` column: ✅ on every mark that builds one shape out of many
-  rows. `point`, `bar` and `text` draw one shape or one label per row, and on
-  them `group` splits only what a statistic or `dodge` acts on (and on a `bar`,
-  `stack`). A bare `group` there has no line to divide, and is refused. `rule`
-  and `edge` take no `group` at all.
+- **`group` divides a `line`, not a bare `bar`.** Read down the
+  `group` column: it is ✅ on most marks, and the ✅ means one of two things. On a mark that
+  builds one shape out of many rows, such as a `line`, `group` divides that
+  shape. `point`, `bar` and `text` draw one shape or one label per row, so on
+  them `group` needs something to act on: a statistic, `dodge`, or, on a `bar`
+  or a `text`, `stack`. A bare `group` there has nothing to divide, and is
+  refused. A `zone` takes `group` only on a map or a globe, where it gathers
+  rows into one region. `rule` and `edge` take no `group` at all.
 - **`label` belongs to `text` alone.** Its column is ● on `text` and `—`
   everywhere else. A labeled scatter is two layers, `point + text`, never
   a `label` given to the `point`.
-- **Categories on `x` and on `y`.** A category on `x` reaches every mark that
-  has positions except `surface`, and on `y` it reaches fewer of them. Read the
-  `x` and `y` columns against each other. Which types each accepts is in
-  [Channels](channels.qmd), and the split divides the other marks with positions
-  in two. The marks drawn at one place (`point`, `text`) and the marks
-  drawn in a slot, which measure along the other axis (`bar`, `interval`, `box`),
-  take either type on *both* positions. A point's or a label's two axes are the
-  same kind, which is why it takes either type on both. That one rule is where a
-  strip plot, a horizontal bar and a categorical box all come from. Three more
-  marks do the same. A `path` sorts nothing, so it has no domain. A `rule`
-  measures nothing on either axis. A `zone` measures nothing by length, and that
-  is what makes a heatmap cell a zone rather than a second kind of bar. The
-  stroke and region marks (`line`, `step`, `area`, `ribbon`) take either type on
-  `x` alone. Their `x` is the domain the mark is read along, and their `y` is
-  the quantity it traces. Those are two different kinds of axis. `surface`
-  is outside the split, because both of its
-  positions measure. A sheet is a height, and the two positions say where that
-  height is read.
+- **Categories on `x` and on `y`.** Every mark with positions except `surface`
+  accepts either type on both `x` and `y`. On a mark that is read along one
+  axis, such as a `bar`, a `line` or an `area`, a category is always that axis.
+  So with its category on `y`, the mark is drawn horizontally, as a horizontal
+  bar is. `surface` is the one exception, because both of its positions measure.
+  A sheet is a height, and the two positions say where that height is read.
 - **Three rows have no ● at all.** `rule` and `zone` show ✅ on both positions
   and ● on neither, because no single cell can state what they need. A `rule`
   needs exactly one of the two, and the panel supplies the other
-  ([Rule](marks/rule.qmd)). A `zone` has no fixed need: a categorical position,
-  `bounds`, `bin`, `density` or a boundary on a map can each give it its sides
-  ([Zone](marks/zone.qmd)). `edge` is the third, and it takes no position at all.
-  Those obligations are stated once in the engine instead.
-- **`zone` and `surface` take either type on `color`.** Of the five filled
-  regions, `zone` is the only one that takes a number: `bar`, `box`, `area` and
-  `ribbon` take a category only. `surface`, a sheet rather than a region, takes a
-  number as well, and both read the ramp.
+  ([Rule](marks/rule.qmd)). A `zone` has no fixed need: a categorical position
+  or a date, `bounds`, `bin`, `density`, `partition`, `flow` or a boundary on a
+  map can each give it its sides ([Zone](marks/zone.qmd)). `edge` is the third,
+  and it takes no position at all. The engine checks what these three marks
+  need with rules of their own, not with the cells of this grid.
+- **`zone` and `surface` accept either type on `color`.** Of the five filled
+  regions, `zone` is the only one that accepts a number: `bar`, `box`, `area` and
+  `ribbon` accept a category only. `surface`, a sheet rather than a region,
+  accepts a number as well, and both read the ramp.
 
 ## Marks and transforms {#marks-and-transforms}
 
 The second crossing: not what a mark maps, but what it *derives*. A transform
-enters through `*` (`bar * bin`, `interval * range`, `point * jitter`), and
-which transform a mark takes is decided by the mark's geometry against the
+is joined to its mark with `*` (`bar * bin`, `interval * range`,
+`point * jitter`), and which transform a mark takes is decided by the mark's geometry against the
 transform's kind. There are three kinds, and each has its own grid below.
 
-Each cell holds one of three glyphs:
+Each cell holds one of three symbols:
 
 - **✅ combines**: the transform applies to this mark and renders.
 - **● required**: on `interval`, `ribbon` and `edge`, the mark does not draw
@@ -165,7 +160,7 @@ Each cell holds one of three glyphs:
   one way to give it its sides, and a categorical position is another, so a
   `zone` can draw with no transform at all.
 - **— none**: the mark has no use for this kind of transform, and the engine
-  refuses it with a direction toward the transform its geometry does want.
+  refuses it and says what to write instead.
 
 ```{r}
 #| include: false
@@ -199,10 +194,11 @@ tf_block("statistic")
 ```
 
 Five marks (`point`, `line`, `area`, `bar`, `step`) take the whole family of
-summaries. `text` takes all of them except `smooth`, so it can print the number
-each one writes as a label ([Number
-labels](marks/text.qmd#number-labels-the-value-on-each-mark)). `smooth` fits a
-curve at points of its own, which hold no value of your table to print. `interval`, `box`
+summaries. `text` takes all of them except `smooth` and `straight`, so it can
+print the number each one writes as a label ([Number
+labels](marks/text.qmd#number-labels-the-value-on-each-mark)). `smooth` and
+`straight` fit a curve or a line at points of their own, which hold no value of
+your table to print. `interval`, `box`
 and `rule` take none, and each has its own reason. An `interval` needs a *pair*,
 not a single value. A `box` carries its own summary.
 Its five numbers come from the mark, not from a transform you compose, so no
@@ -229,7 +225,8 @@ curve or line.
 [`smooth_band`](transforms.qmd#smooth_band-the-band-around-the-curve) and
 [`straight_band`](transforms.qmd#straight_band-the-band-around-the-line) compute
 the pair from your data; [`bounds`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair)
-reshapes a pair you computed already. Four marks draw any such pair: `interval`
+passes on a low and a high you computed already, in two columns, as the same
+pair the others compute. Four marks draw any such pair: `interval`
 shows it as a whisker, `ribbon` fills it, and `line` and `step` trace its two
 boundaries. A fifth, `zone`, reads a `bounds` pair as two sides.
 
@@ -248,27 +245,30 @@ transform gives it a low and a high. A bare `interval` is refused, and
 gets its sides. A `line` or a `step` already draws on its own, so the same
 transform is optional there, a second way to use the mark. Everywhere
 else there is nothing for the pair to draw. On a `point` or a `bar`, gog refuses
-it and names the two span marks instead, `interval` and `ribbon`. On an `area`
+it and names the two marks that draw a span, `interval` and `ribbon`. On an `area`
 it names `ribbon`, which is the `area` with two boundaries instead of a
 baseline.
 
 ### Collision modifiers: an offset, not a statistic {#collision-modifiers-an-offset-not-a-statistic}
 
-When marks collide at one position, four offsets separate them, and which one a
-mark takes is decided by its geometry and by the *axis* the collision is on.
-`dodge` sets groups side by side within a category's slot. On the marks that
-have a *width* (`bar`, `box`, `interval`), it subdivides that width among the
+When marks collide at one position, four collision modifiers separate them, and
+which one a mark takes is decided by its geometry and by the *axis* the collision
+is on. `dodge` sets groups side by side within a category's slot. On the marks
+that have a *width* (`bar`, `box`, `interval`), it subdivides that width among the
 groups. A `point` has no width to subdivide, so `dodge` gives each group a part
 of the slot. It then moves each point within that part, only as far as it must
 to touch no other point. With one group in each slot, that is the
 [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot). `stack`
 piles marks along the *measure* axis. A `bar` or an `area` piles as lengths. A
 `point` has no length of its own, so it piles as dots, which is the dot plot.
-`jitter` also moves a point along a *categorical* axis, by a small amount that
-varies from point to point, and it serves `point` alone. Which marks take `repel` is decided by a
-different question: not what geometry a mark has, but what it is made of. A label is as
-wide as the word it draws, so two labels overlap where their points do not, and
-`text` is the only mark made of words.
+A `text` takes `dodge` and `stack` too, so each label is drawn on its own bar
+([Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars), [Labels on
+stacked bars](marks/text.qmd#labels-on-stacked-bars)). `jitter` also moves a
+point along a *categorical* axis, by a small amount that varies from point to
+point, and only `point` takes it. Which marks take `repel` is decided by a
+different question: not what geometry a mark has, but what it is made of. A
+label is as wide as the word it draws, so two labels overlap where their points
+do not, and `text` is the only mark made of words.
 
 ```{r}
 #| echo: false
@@ -276,17 +276,21 @@ wide as the word it draws, so two labels overlap where their points do not, and
 tf_block("collision")
 ```
 
-Six marks take an offset. `bar` takes two, `point` takes three, and the other
-four take one. `bar` has both a width and a measure axis, so it takes `dodge` and
-`stack`. For a `point`, `stack` answers an overlap along the measure axis, which
-is a pile of dots you can count. `jitter` and `dodge` answer the same overlap by
-moving points along a categorical axis, which carries no magnitude, so no value
-changes. `jitter` moves each point a small amount that varies from point to
-point; `dodge` moves each only as far as it must to touch no other point. Each of the six
-takes a known offset, so when you ask one of them for an offset it does not take,
-the engine can name one it does: `area * dodge` names `stack`. A `box` shows most clearly that an offset is not a statistic. It takes no statistic, because its own is built in, yet it
-still takes `dodge`. Setting grouped boxes side by side is a question about
-position, and that is orthogonal to the summary each box already carries.
+Six marks take a collision modifier. `point` and `text` take three each, `bar`
+takes two, and `area`, `interval` and `box` take one each. `bar` has both a
+width and a measure axis, so it takes `dodge` and `stack`. For a `point`,
+`stack` answers an overlap along the measure axis, which is a pile of dots you
+can count. `jitter` and `dodge` answer the same overlap by moving points along a
+categorical axis, which carries no magnitude, so no value changes. `jitter`
+moves each point a small amount that varies from point to point; `dodge` moves
+each only as far as it must to touch no other point. A `text` takes the same two
+as a `bar`, and `repel` as well. Each of the six takes a known collision
+modifier, so when you ask one of them for one it does not take, the engine can
+name one it does: `area * dodge` names `stack`. A `box` shows most clearly that
+a collision modifier is not a statistic. A box computes its own summary, so it
+takes no statistic, yet it still takes `dodge`. Setting grouped boxes side by
+side is a question about position, and that is orthogonal to the summary each
+box already carries.
 
 ## Transforms and transforms {#transforms-and-transforms}
 
@@ -295,8 +299,9 @@ can follow one mark: `bar * bin * mean` cuts the axis into bands, then averages
 inside each. Which pairs can do that is decided by the transforms alone, and by
 one rule.
 
-A transform has a **job**. There are four of them, and every transform in gog
-fills at least one, except `repel`:
+A transform gives one answer for each **cell** of the data. A cell is a bin, a
+group, or one point on a curve. A transform also has a **job**. There are four
+of them, and every transform in gog fills at least one, except `repel`:
 
 | job | the question it answers | the transforms that answer it |
 |:--|:--|:--|
@@ -306,33 +311,35 @@ fills at least one, except `repel`:
 | **position** | where are the marks drawn? | `dodge`, `stack`, `jitter` |
 | **all four at once** | what is the whole picture? | `flow`, `layout`, `cluster` |
 
-`cumulative` fills the scale job as well: it keeps the measurement, and reads it
-as a total so far. So it contradicts `proportion` and `stack(share = TRUE)`.
+`cumulative` fills the scale job, as `proportion` does: it keeps the
+measurement and reads it as a total so far. So it contradicts `proportion` and
+`stack(share = TRUE)`.
 
 `repel` fills no job at all. It moves a label after every job has run, so it
-contradicts nothing. Its row in the grid below is the only one with no refused
-pair, not even under the other three offsets. `flow`, `layout` and `cluster`
+contradicts nothing. Its row in the grid below is the only one with no `—`, so
+every pair in it composes. A few of those pairs, such as `repel` with `jitter`,
+are still refused, because no mark takes both; the grid marks them ∅. `flow`,
+`layout` and `cluster`
 fill all four jobs at once. Each computes the whole picture, so `repel` is the
 only transform that composes with one. No mark takes `cluster` and `repel`
 together, though.
 
 Two transforms compose when they do different jobs, and contradict when they do
-the same one. Each cell a transform computes (a bin, a group, a point on a curve)
-holds one extent, one measure, one scale and one position. So a second transform
-doing a job the first already did leaves the engine no reading that keeps both, and it refuses rather than drawing one and
+the same one. Each cell holds one extent, one measure, one scale and one
+position. So when a second transform does a job the first already did, the
+engine cannot keep both answers. It refuses, rather than drawing one and
 discarding the other.
 
-One transform is the exception, and it is the exception that makes chaining
-useful. `bin` does two jobs: it cuts the axis, and it counts what lands in each
+One transform is the exception, and it lets one chain both cut the axis and
+measure a column you name. `bin` does two jobs: it cuts the axis, and it counts what falls in each
 band. The count is a by-product of the cut, so `bin` does not have to keep it.
-It hands the measure job to a transform that reduces a column you named, such
+It hands the measure job to a transform that reduces a column you name, such
 as `mean`. The other extent transforms do two jobs as well, and none of them can
-hand one over. A `density` or
-a `smooth` cell is a point on an estimated curve, which is *between* the rows
-rather than holding any of them, so there is nothing inside it to reduce. That
-is why `bar * bin * mean` composes: `bin` supplies the cells and `mean` supplies
-their value. And it is why `bar * bin * count` does not, since `count` was never
-handed a column to reduce.
+hand one over. A `density` or a `smooth` cell is one point on an estimated
+curve, and it holds none of your rows, so there is nothing inside it to reduce.
+That is why `bar * bin * mean` composes: `bin` supplies the cells and `mean`
+supplies their value. And it is why `bar * bin * count` does not, since `count`
+reads no column you name.
 
 ```{r}
 #| echo: false
@@ -354,13 +361,15 @@ glyph_grid("", cols, cols, function(a, b) if (a == b) "·" else look[[paste(a, b
 A ∅ marks a pair that composes but that no mark takes together, so the engine
 refuses every sentence that writes both. `range` is drawn by a `line`, a `step`,
 an `interval` or a `ribbon`. `stack` piles a `bar`, an `area`, a `point` or a `text`. So
-on a `bar` the engine refuses `range`, and on a `line` it refuses `stack`.
+a sentence that writes both on a `bar` is refused because of `range`, and on a
+`line` because of `stack`.
 
 The grid is symmetric, and the rule is the reason. Whether two transforms
 contradict is a fact about their jobs, and it has nothing to do with which one
-you typed first. So the order is yours to choose. Each job has its own step in the engine,
-extent first and position last. Write the transforms in that order, and the
-sentence reads the way it runs. The `·` on the diagonal pairs a transform with
+you typed first. So you can write the transforms in any order, and the plot is
+the same. The engine computes the extent first and the position last. Write the
+transforms in that order, and the sentence reads in the order the work is done.
+The `·` on the diagonal pairs a transform with
 itself. Written twice, a transform repeats its own job, and the engine refuses
 it like any other repeat. `repel` has no job to repeat, so it is the one
 transform the engine lets you write twice.
@@ -368,22 +377,25 @@ transform the engine lets you write twice.
 Eleven transforms measure, so no two of them combine: read their rows against
 each other, and every cell between two of them is `—`. That is why chains such
 as `bar * count * mean`, `bar * mean * sum` and `interval * range * confidence`
-are refused. Now
-compare `bin`'s row with `smooth`'s, `straight`'s and `density`'s. Those three
-chain with no measure transform at all. `bin` chains with nine of the eleven. The two it
-refuses are `count` and `bounds`. `count` was never handed a column. `bounds`
-reads two columns but reduces neither: it draws each row's own low and high, so
-a bin would hold many pairs and no one value. That is the exception above,
+are refused. Then compare `bin`'s row with `smooth`'s, `straight`'s and
+`density`'s. Those three chain with no measure transform at all. `bin` chains
+with nine of the eleven. The two it refuses are `count` and `bounds`. `count`
+reads no column you name. `bounds` reads two columns but reduces neither: it
+draws each row's own low and high, so the rows of a bin give many pairs and no
+one value. That is the exception above,
 written out in the grid.
 
 Three more rules refuse a pair whose jobs differ. A share and a running total
-each add up one number per cell. `range` computes two, a low and a high, and
-the points of a curve such as `density` are where it was computed, not parts of
-a whole. So `proportion` and `cumulative` refuse both. `stack` and `dodge` move
-marks that share one position. `density`, `smooth`, `straight`, `smooth_band`
-and `straight_band` compute each group's curve or line at points along that
-group's own range, and the groups' points do not line up. That is why `stack`
-and `dodge` refuse all five. And `jitter` spreads points within a category's
+each work on one number per cell. A pair transform such as `range` computes two,
+a low and a high. The points of a curve such as `density` are where the curve
+was computed, not parts of a whole. So `proportion` and `cumulative` refuse all
+six pair transforms, and the five that compute a curve or a line: `density`,
+`smooth`, `straight`, `smooth_band` and `straight_band`. `cumulative` also
+refuses `partition`. A partition places its nodes by their parents, not along
+an axis, so there is no order to add them up in. `stack` and `dodge` move marks
+that share one position. `density`, `smooth`, `straight`, `smooth_band` and
+`straight_band` compute each group's curve or line at points along that group's
+own range, so one group's points fall at different places from another's. That is why `stack` and `dodge` refuse all five. And `jitter` spreads points within a category's
 slot. `bin`, `density`, `smooth`, `straight`, `smooth_band` and `straight_band`
 each compute a value along a continuous axis, so there is no slot to spread
 in.
@@ -394,8 +406,8 @@ which is a *scale*. `proportion` divides again, and a number divided twice is
 not a share of anything. The engine refuses it, and the grid shows the common
 case: `stack` without `share`.
 
-A chain fills at most four jobs, and the number was not chosen. There are four
-jobs and each takes at most one transform, so a fifth transform that fills a job
+A chain fills at most four jobs, and that limit follows from the rule. There
+are four jobs and each takes at most one transform, so a fifth transform that fills a job
 has to repeat one. Repeating one is the contradiction this whole section is
 about. `repel` fills no job, so it can still follow a chain of four:
 `text * bin * mean * proportion * dodge * repel` draws.
@@ -405,10 +417,11 @@ about. `repel` fills no job, so it can still follow a chain of four:
 The rule above allows chains of three and four, so the next question is how many
 there are. The answer is a short list. Once each job is filled at most once, and
 the marks are asked which transforms they take, every chain of three or four
-takes one of the shapes below. Two slots stand for a family rather than a
-transform: `<aggregation>` is any of `sum`, `mean`, `median`, `max`, `min`,
-`quantile`, and `<collision modifier>` is `dodge`, `stack`, `jitter` or `repel`,
-whichever the mark takes.
+takes one of the shapes below. Two names in angle brackets stand for a family
+rather than a transform: `<aggregation>` is any of `sum`, `mean`, `median`,
+`max`, `min`, `quantile`, and `<collision modifier>` is `dodge`, `stack` or
+`jitter`, whichever the mark takes. `repel` fills no job, so the table leaves it
+out: a `text` layer can add it to any chain it takes.
 
 ```{r}
 #| echo: false
@@ -422,18 +435,21 @@ whichever the mark takes.
 # are deliberately *not* folded: `smooth_band`, `straight_band` and `bounds` do not chain with
 # `bin`, while `range`, `confidence` and `deviation` do, so a family slot there
 # would claim chains the engine refuses.
+# `repel` is left out of the shapes altogether, as the prose says: it fills no job,
+# so a `text` layer can add it to any chain. Folded into the collision slot, it
+# printed chains of three with two slots and chains of four that filled three jobs.
 fam <- c(sum = "<aggregation>", mean = "<aggregation>", median = "<aggregation>",
          max = "<aggregation>", min = "<aggregation>", quantile = "<aggregation>",
          dodge = "<collision modifier>", stack = "<collision modifier>",
-         jitter = "<collision modifier>", repel = "<collision modifier>")
+         jitter = "<collision modifier>")
 jobof  <- setNames(rules$transforms$jobs, rules$transforms$name)
 rankof <- c(extent = 1, measure = 2, scale = 3, position = 4)
 slot   <- function(t) if (t %in% names(fam)) unname(fam[t]) else t
 # A transform's plain job, the first the engine lists, which is the one it does
 # whatever the mark and settings are. `bin` fills extent and measure and hands the
 # second over; `stack` rescales only when given `share = TRUE`. Taking the first is
-# what keeps `stack` a position transform here rather than a scale one. `repel`
-# lists no job, so it fills none and goes last, after the offsets it is grouped with.
+# what keeps `stack` a position transform here rather than a scale one. A transform
+# that lists no job sorts last.
 jobt   <- function(t) if (length(jobof[[t]])) jobof[[t]][1] else NA_character_
 rank   <- function(t) if (is.na(jobt(t))) length(rankof) + 1 else rankof[[jobt(t)]]
 tlegal <- setNames(rules$transform_cells$state,
@@ -441,7 +457,8 @@ tlegal <- setNames(rules$transform_cells$state,
 pairok <- setNames(rules$chain_cells$legal, paste(rules$chain_cells$a, rules$chain_cells$b))
 shapes <- list()
 for (m in rules$marks$name[rules$marks$drawable]) {
-  take <- Filter(function(t) tlegal[[paste(t, m)]] != "none", rules$transforms$name)
+  take <- Filter(function(t) t != "repel" && tlegal[[paste(t, m)]] != "none",
+                 rules$transforms$name)
   for (k in c(3, 4)) {
     if (length(take) < k) next
     combos <- combn(take, k, simplify = FALSE)
@@ -455,25 +472,35 @@ for (m in rules$marks$name[rules$marks$drawable]) {
   }
 }
 ord <- base::order(vapply(shapes, function(s) s$n, 1), names(shapes))
-cat("| how many | the shape | the jobs it fills |",
+# The header and the job names go through `book_text()`, so a translated edition
+# prints them in its own words; the shapes themselves are code and stay as they are.
+job_word <- function(j) book_text(paste0("job_", j), j)
+cat(paste0("| ", book_text("shapes_how_many", "how many"), " | ",
+           book_text("shapes_shape", "the shape"), " | ",
+           book_text("shapes_jobs", "the jobs it fills"), " |"),
     "|:--:|:--|:--|",
     vapply(ord, function(i) sprintf("| %d | `%s` | %s |",
       shapes[[i]]$n, names(shapes)[i],
-      paste(unique(na.omit(shapes[[i]]$jobs)), collapse = ", ")), ""),
+      paste(vapply(unique(na.omit(shapes[[i]]$jobs)), job_word, ""),
+            collapse = ", ")), ""),
     sep = "\n")
 ```
 
 Read the two four-transform rows first. Each fills every job exactly once.
 `bin` always takes the extent, because only it hands its measure job to
 another. The scale is `proportion` or `cumulative`. That leaves the
-aggregation, which is free among six, and the offset, which the mark narrows to
-one or two. So chains of four exist, but few of them.
+aggregation, which can be any of the six, and the collision modifier, which
+depends on the mark. A `bar` or a `text` takes `dodge` or `stack`, and an `area`
+takes `stack`. A `point` refuses both in a chain of four, because its `dodge`
+needs a categorical axis and its `stack` needs a count of rows. So chains of four
+exist, and they take only these two shapes.
 
 The shapes say what the *transforms* allow. A mark can still refuse a chain
 whose every pair is ✅, for a reason about its own geometry, and no grid shows
-it. `point * proportion * stack` is the clearest case. A dot
-plot piles one whole dot per observation, and a share is less than one dot. So
-the chain is refused on `point` and drawn on `bar`.
+it. `point * bin * proportion * stack` is the clearest case. A dot plot piles
+one dot per observation, and `proportion` turns the count into a fraction,
+which is less than one whole dot. So the chain is refused on `point`, and
+`bar * bin * proportion * stack` draws.
 
 ## Marks and spaces {#marks-and-spaces}
 
@@ -483,16 +510,16 @@ Once the plane is bent, or extended into a cube, can this geometry still be
 drawn? A `polar()` bar is a wedge, a `polar()` line runs around the center, and a
 scatter with a `z` is drawn in a cube, all from the same sentences that draw them flat.
 
-Two glyphs here, not five. Either the engine draws this mark in this space,
+Two symbols here, not five. Either the engine draws this mark in this space,
 or it does not and says so:
 
 - **✅ drawn**: the mark renders in this space.
 - **— not drawn**: refused, with a message that says what to write instead,
-  never half-drawn. A `—` in the `space` column has
-  one of two reasons, blocked or decided. On the channel grid a blocked cell
-  shows as ◌ and a decided one as `—`. Every other blank is simpler: the mark needs what the space lacks, as a
-  `surface` needs the cube. The paragraphs under
-  the table say why each column's blanks are blank.
+  never half-drawn. The paragraphs below call a `—` cell a *blank*. A blank in
+  the `space` column has one of two reasons, blocked or decided. On the channel
+  grid a blocked cell shows as ◌ and a decided one as `—`. Every other blank is
+  simpler: the mark needs what the space lacks, as a `surface` needs the cube.
+  The paragraphs under the table say why each column's blanks are blank.
 
 ```{r}
 #| echo: false
@@ -506,7 +533,7 @@ glyph_grid("Mark", marks, spaces, function(m, s) slook[[paste(s, m)]])
 `flat` holds every mark except `surface` and `edge`. Read `surface` first: it
 does not draw in the plane at all. A surface is a sheet through three positions,
 and there is no such thing without the third, so its minimum syllable includes
-the cube. It is the only mark that draws in the cube and not in the plane
+the cube. It is the only mark that draws in the cube and nowhere else
 ([Surface](marks/surface.qmd)). Six of the marks that draw in the plane also draw
 in the cube. An `edge` is the other kind of blank. It takes no position at all,
 so it draws only where `layout` places its nodes: flat in `network()`, and in
@@ -525,38 +552,39 @@ its nodes, in three directions when the space is the cube
 Each blank in that column has one of two reasons, and each reason has its own
 refusal message. `line`, `step`, `area` and `ribbon` read a *domain* left to
 right, and a cube has no left to right. So they are **decided**: the grammar
-forbids them in a cube, and the refusal points to `path` instead. `rule` and
-`zone` are **blocked**, as their `z` cells are. A plane and a
-slab have no single depth to sort by. Placing one among the data means working
-out what hides what, and the engine does not do that ([Space](space.qmd)).
+forbids them in a cube, and the refusal names `path` instead. `rule` and
+`zone` are **blocked**, as their `z` cells are. A plane and a slab have no
+single depth to sort by. Placing one among the data means computing which shape
+hides which, and the engine does not do that ([Space](space.qmd)).
 
 `polar` matches `flat`: the same twelve marks draw, and the same two do not.
 Every mark that draws on the page also draws in the circle. Bending the plane
-changes only how a mark's outline is drawn: a held value becomes an arc, and a
-line between two points becomes a straight chord. A `ribbon`'s boundaries are
+changes only how a mark's outline is drawn. A stretch where the value stays the
+same, such as the top of a bar, becomes an arc, and a line between two points
+becomes a straight chord. A `ribbon`'s boundaries are
 the same chords a `line` draws. The two blanks are `surface` and `edge`, and
 neither is a polar refusal: a sheet needs the cube, and an edge needs
 `network()` or `space()` ([Polar](polar.qmd)).
 
 `nest` is a column of the opposite shape: two cells filled and the rest blank.
-Those blanks are not unfinished work. This space asks a different
-question from `flat`, `space`, `polar`, `globe` and `map`. In those five, a mark
-draws if its geometry survives what the space does to the plane. A nesting is not a transformation of the
-plane at all, so it can draw any mark that accepts *a rectangle*. A `bar`
-accepts one, because a bar is a measure. A measure has been a length on the page
-and a radius or an angle in the circle, and here it becomes the size of a
-rectangle. `text`
-can take one too, and it is the only mark here that names a region rather than
-filling one. The rectangle is already computed, so the label goes to its center.
-That is what a published treemap shows. A legend cannot name a hundred regions,
-so the label has to be written in the rectangle ([Nest](nest.qmd)).
+Those blanks are not unfinished work. In `flat`, `space`, `polar`, `globe` and
+`map`, a mark draws if its shape can still be drawn after the space changes the
+plane. `nest` does not change the plane. It packs each row into a rectangle, so
+it draws only the marks that can use the rectangle it gives them. A `bar`
+can, because a bar shows a measure. A measure is a length on the page and a
+radius or an angle in the circle, and in a nest it is the size of a rectangle. A
+`text` can too, and it is the only mark here that names a region rather than
+filling one. The rectangle is already placed, so the label goes to its center.
+A legend cannot name a hundred regions, so in a treemap each name is written
+inside its own rectangle ([Nest](nest.qmd)).
 
-Apart from `edge`, the blanks share one reason: they are the marks placed by a
+Apart from `edge`, `nest`'s blanks share one reason: they are the marks placed by a
 *position*. `point` needs a place to be drawn. `line`, `step`, `area`, `ribbon` and
 `path` join places in order, and two touching regions here are not near each
 other in the data. `rule` and `zone` span an axis that is not there, and `box`,
-`interval` and `surface` measure along one. `text` is missing from that list because no position places it here. The region places
-it, and the region is what places the bar too.
+`interval` and `surface` measure along one. `text` is missing from that list
+because no position places it here. The region places it, and the region is
+what places the bar too.
 
 `map`, the sixth column, fills five cells, and the shape of its column comes
 from one fact: longitude and latitude use both positions for the place. The
@@ -565,9 +593,8 @@ marks that draw are the ones that place something. A `point` is a place, a
 spans the other, which makes it a meridian or a parallel. A `zone` takes its
 sides from a boundary, which is the choropleth ([Map](map.qmd)). The blanks
 share one reason: each of them needs an axis of its own, either to measure along
-or to read a domain along, and a map has neither to give. The quantity
-moves to `size` or `color` instead, which is what cartography does with a
-measure once both positions are gone.
+or to read a domain along, and a map has neither to give. So on a map, a
+quantity is shown with `size` or `color` instead.
 
 `globe`, the column before it, fills six cells. Five of them are `map`'s five,
 and the sixth is one a flat map cannot have. A globe and a map answer
@@ -589,13 +616,14 @@ their names. The blanks are the marks a `layout` does not place.
 
 That is the last column. Three of the four crossings have a mark on every row,
 so one mark can also be read across all three at once. A path takes nearly
-every channel on Mark × Channel and almost nothing on Mark × Transform, because a path *is* its rows in order
-and every statistic replaces them. `rule` reads the same way on the transform
-grid, and for the reason the statistics grid already gave: it takes its length
+every channel on Mark × Channel and almost nothing on Mark × Transform, because
+a path *is* its rows in order and most statistics replace them. `rule`'s row on the transform
+grid is empty, for the reason the statistics grid already gave: it takes its length
 from the panel, so it has no measure to compute. And `surface`'s row on the
 statistics grid holds the transforms that cover a plane. `density` estimates a
 value at every point of a grid and `bin` cuts adjacent cells, while `sum`,
-`mean`, `median`, `max` and `min` reduce the rows in each cell to one height. `path` derives two things. With `density` it draws
+`mean`, `median`, `max`, `min` and `quantile` reduce the rows in each cell to
+one height. `path` derives two things. With `density` it draws
 the contour of a field, the same field a `surface` lifts into a sheet. With
 `cluster` it draws the dendrogram, the tree that joins similar categories.
 

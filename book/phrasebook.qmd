@@ -1,7 +1,7 @@
 # The ggplot2 phrasebook
 
-ggplot2 proved that a grammar of graphics could be a working tool and not only a
-theory. Most readers of this book already know it. gog follows the same grammar
+ggplot2 proved that a grammar of graphics could be a tool for daily work and not
+only a theory. Most readers of this book already know it. gog follows the same grammar
 and decides the details differently. This appendix answers two questions: what to
 write in gog, and what behaves differently. The ggplot2 calls on this page
 are those of ggplot2 4.0.3 [@wickham2026ggplot2pkg].
@@ -20,7 +20,7 @@ This first table compares the two systems as a whole, rather than term by term.
 |---|---|---|
 | Languages | R | R, Python, Julia and JavaScript, all four calling one engine |
 | Naming | `geom_point`, `aes`, `alpha` | `point`, channels by plain name, `opacity` |
-| Where `x`/`y` are written | `aes()` at the plot or the layer, and a layer may override the plot's `aes()` | before any mark, for every layer; after a mark, for that mark. A layer with no column of its own reads the first column written for that axis. |
+| Where `x`/`y` are written | `aes()` at the plot or the layer, and a layer may override the plot's `aes()` | before any mark, for every layer; after a mark, for that mark. A layer that names no column for an axis reads the first column written for that axis. |
 | The histogram | `geom_histogram()` *or* `stat_bin(geom = "bar")` | `bar * bin` |
 | Log axis | `scale_x_log10()` | `x(gdp, scale = "log")`, written on the binding |
 | 3-D | external packages | one more position: `z` |
@@ -29,7 +29,7 @@ This first table compares the two systems as a whole, rather than term by term.
 ## Translations {#translations}
 
 This table is term by term. Find the ggplot2 call on the left; the gog spelling
-that does the same job is beside it on the right.
+that does the same thing is beside it on the right.
 
 | You write in ggplot2 | You write in gog |
 |---|---|
@@ -38,31 +38,31 @@ that does the same job is beside it on the right.
 | `geom_line()` | `line` |
 | `geom_step()` | `step` |
 | `geom_area()` | `area` |
-| `geom_col()` | `bar`, one bar per row; with several rows per category, `bar * sum` gives their total |
+| `geom_col()` | `bar`, one bar per row. `geom_col()` stacks the rows of one category, while `bar` draws them overlapping, each from zero. With several rows per category, write `bar * sum` for their total |
 | `geom_bar()`, which counts the rows for you | `bar * count`, because `bar` alone counts nothing |
 | `geom_histogram(bins = 30)` | `bar * bin(30)`. The thirty bins are placed differently: gog's run exactly from the smallest value to the largest, while `geom_histogram()` makes each bin a little wider and centers the first and last on the smallest and largest values ([Where the bin edges fall](marks/bar.qmd#where-the-bin-edges-fall)) |
-| `geom_histogram(binwidth = 5)` | `bar * bin(width = 5)`. The width is the same, but the edges differ: gog puts an edge at zero, so the bins run 35 to 40, while `geom_histogram()` centers a bin on zero, so they run 37.5 to 42.5 ([Choosing a width](transforms.qmd#choosing-a-width)) |
-| `geom_histogram(aes(y = after_stat(density)))` | `bar * bin * proportion`. Each bar is its bin's share of the rows, and ggplot2's density is that share divided by the bin width. On the same bins, the share histogram and ggplot2's density histogram have the same shape, and only the numbers on the axis differ. `bar * bin + y(density)` is refused: there `y()` could change only the label, so counts would be labeled as a density ([The name on a measure axis](transforms.qmd#the-name-on-a-measure-axis)) |
+| `geom_histogram(binwidth = 5)` | `bar * bin(width = 5)`. The width is the same, but the edges differ: gog puts an edge at zero, so one bin runs from 35 to 40, while `geom_histogram()` centers a bin on zero, so one runs from 37.5 to 42.5 ([Choosing a width](transforms.qmd#choosing-a-width)) |
+| `geom_histogram(aes(y = after_stat(density)))` | `bar * bin * proportion`. Each bar is its bin's share of the rows, and ggplot2's density is that share divided by the bin width. On the same bins, the share histogram and ggplot2's density histogram have the same shape, and only the numbers on the axis differ. `bar * bin + y(density)` is refused, because there `y()` changes only the label: it puts the name density on an axis of counts ([The name on a measure axis](transforms.qmd#the-name-on-a-measure-axis)) |
 | `position = "stack"`, `"dodge"` or `"fill"` inside a `geom_*()` | a collision modifier after the statistic: `bar * count * stack`, `bar * count * dodge` or `bar * count * stack(share = TRUE)`, and the same after `bin` for a histogram. With `share = TRUE`, each segment is divided by its bar's total, so every bar reaches 1. With no position written, ggplot2 stacks the groups and gog overlays them, so write `stack` to get ggplot2's default ([The 100% stacked bar](marks/bar.qmd#the-100-stacked-bar)) |
 | `geom_freqpoly()` | `line * bin`. The line starts at the first bin's count and ends at the last one's. `geom_freqpoly()` adds an empty bin at each end, so its line starts and ends at zero. It also uses 30 bins by default, and `line * bin(30)` gives the same number |
 | `geom_density()` | `line * density` |
-| `geom_histogram(aes(y = after_stat(density))) + geom_density()`, a density curve over a histogram | two plots, one above the other: `histogram / curve`, where `histogram` is `bar * bin + x(v)` and `curve` is `line * density + x(v)` over the same table. They share the x axis, and each keeps its own y axis. The bars stay counts, because gog draws no density histogram. In one panel the pair is refused, because a density estimate is a different kind of number from a count or a share ([What is its smooth shape?](cookbook/one-variable.qmd#what-is-its-smooth-shape)) |
-| `geom_smooth()` | `ribbon * smooth_band + line * smooth`: the band and the curve are two layers. `smooth` fits a straight line locally and `geom_smooth()` fits a parabola, so the two curves can differ where the relationship is curved ([LOESS trend line](transforms.qmd#smooth-loess-trend-line)) |
+| `geom_histogram(aes(y = after_stat(density))) + geom_density()`, a density curve over a histogram | two plots, one above the other: `histogram / curve`, where `histogram` is `bar * bin + x(v)` and `curve` is `line * density + x(v)` over the same table. They share the x axis, and each keeps its own y axis. The bars show counts, or shares with `bar * bin * proportion`, because gog has no form that puts binned bars on a density scale. In one panel the pair is refused, because a density estimate is a different kind of number from a count or a share ([What is its smooth shape?](cookbook/one-variable.qmd#what-is-its-smooth-shape)) |
+| `geom_smooth()` | `ribbon * smooth_band + line * smooth`: the band and the curve are two layers. `smooth` fits a straight line locally. When every group has fewer than 1,000 rows, `geom_smooth()` fits a small parabola locally, and otherwise it fits a different model, so the two curves can differ where the relationship is curved ([LOESS trend line](transforms.qmd#smooth-loess-trend-line)) |
 | `geom_smooth(se = FALSE)` | `line * smooth`: the curve of the row above, without its band |
-| `span = 0.3` in `geom_smooth()` | `line * smooth(span = 0.3)`: the share of the rows each local fit reads, 0.75 when not given in both |
+| `span = 0.3` in `geom_smooth()` | `line * smooth(span = 0.3)`: the share of the rows each local fit reads. The default is 0.75 in both |
 | `geom_smooth(method = "lm")` | `ribbon * straight_band + line * straight`: the least-squares line and its confidence band, the same line and band as `lm()` and `predict(interval = "confidence")` ([The least-squares line](transforms.qmd#straight-the-least-squares-line)). Without the band, `line * straight` |
-| `n = 512` in `geom_density()`, `n = 80` in `geom_smooth()`, `n = 100` in `geom_density_2d()` | `places`: `line * density(places = 512)`, `line * smooth(places = 80)`, `path * density(places = 100)`. The numbers above are ggplot2's defaults; gog's are 256, 100, and 64 along each axis ([How many places](transforms.qmd#how-many-places-places)) |
+| `n = 512` in `geom_density()`, `n = 80` in `geom_smooth()`, `n = 100` in `geom_density_2d()` | `places`: `line * density(places = 512)`, `line * smooth(places = 80)`, `path * density(places = 100)`. The numbers in the left column are ggplot2's defaults; gog's are 256, 100, and 64 along each axis ([How many places](transforms.qmd#how-many-places-places)) |
 | `stat_summary(fun = mean, geom = "bar")` | `bar * mean` |
 | `geom_boxplot()` | `box`, which computes its own summary, as `geom_boxplot()` does |
-| `geom_violin()` | `ribbon * density`, with the categories on `x`. The default shapes differ. gog's violins run past the data and narrow to a point, weight each area by row count, and share one bandwidth. `geom_violin()` cuts each end flat, draws equal areas, and gives each violin its own bandwidth. `density(compare = "shape")` gives equal areas ([Compared with ggplot2's violin](marks/ribbon.qmd#compared-with-ggplot2s-violin)) |
-| `geom_jitter()` | `point * jitter`, on a categorical axis. ggplot2 also moves each point up and down by default, by up to 0.4 of the smallest gap between values, so on rounded data a point is drawn off its value. gog moves it along the category only, as `height = 0` does in ggplot2, and computes the spread from the data instead of at random. gog's default spread is also half as wide, 0.2 of a slot each way; `jitter(2)` gives ggplot2's width. On two continuous axes gog refuses it, because a moved point would show a value that was never measured, and suggests `style(opacity = )` instead. |
+| `geom_violin()` | `ribbon * density`, with the categories on `x`. The default shapes differ. gog's violins continue past each group's smallest and largest values and narrow to a point, weight each area by row count, and share one bandwidth. `geom_violin()` cuts each end flat, draws equal areas, and gives each violin its own bandwidth. `density(compare = "shape")` gives equal areas ([Compared with ggplot2's violin](marks/ribbon.qmd#compared-with-ggplot2s-violin)) |
+| `geom_jitter()` | `point * jitter`, on a categorical axis. ggplot2 also moves each point up and down by default, by up to 0.4 of the smallest gap between values, so on rounded data a point can be drawn above or below its own value. gog moves it along the category only, as `height = 0` does in ggplot2, and computes the spread from the data instead of at random. gog's default spread is also half as wide, 0.2 of a slot each way; `jitter(2)` gives ggplot2's width. On two continuous axes gog refuses it, because a moved point shows a value that was never measured, and suggests `style(opacity = )` instead. |
 | `geom_errorbar()`, `geom_linerange()` | `interval * bounds(lower, upper)` for ends you already have, or `interval * confidence` to compute them; `style(caps = FALSE)` removes the caps, which gives a linerange |
 | `geom_ribbon()` | `ribbon * bounds(lower, upper)` |
 | `geom_tile()` | `zone + x(a) + y(b) + color(v)`, with `a` and `b` categorical: each category gets its own slot |
 | `geom_bin_2d()`, `geom_bin2d()` | `zone * bin + x(a) + y(b)`: `bin` cuts both axes into cells, and the count in each cell becomes its color, with no `color()` written ([Cells cut from the data: the heatmap](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)) |
-| `geom_hex()` | `zone * bin(tiling = "hex") + x(a) + y(b)`: the same count, in hexagonal cells ([Hexagons: the other mesh](marks/zone.qmd#hexagons-the-other-mesh)) |
+| `geom_hex()` | `zone * bin(tiling = "hex") + x(a) + y(b)`: rows counted the same way, in hexagonal cells ([Hexagons: the other mesh](marks/zone.qmd#hexagons-the-other-mesh)) |
 | `stat_summary_2d(aes(z = v), fun = mean)` | `zone * bin * mean + x(a) + y(b) + color(v)`: the column to summarize goes on `color`, because a zone shows its value as color. `sum`, `median`, `max` and `min` work the same way ([Cells cut, then summarized: the summary heatmap](marks/zone.qmd#cells-cut-then-summarized-the-summary-heatmap)) |
-| `geom_hline()`, `geom_vline()` | `data(t) + rule + y(v)` for horizontal lines, and `x(v)` for vertical ones, where the table `t` holds the positions |
+| `geom_hline()`, `geom_vline()` | `data(t) + rule + y(v)` for horizontal lines, and `data(t) + rule + x(v)` for vertical ones, where the table `t` holds the positions |
 | `geom_text()` | `text + label(g)` |
 | `geom_text(angle = 90)` | `text + label(g) + style(angle = 90)`: one angle for every label in the layer, in degrees counterclockwise ([Turning a label](marks/text.qmd#turning-a-label)) |
 | `geom_path()` | `path`, which joins the rows in the table's order |
@@ -86,7 +86,7 @@ that does the same job is beside it on the right.
 | patchwork's <code>p1 &#124; p2</code>, `p1 / p2` | <code>plot_a &#124; plot_b</code>, `plot_a / plot_b`: the same two operators. What is written on the right decides what happens: a plot is placed beside or below, and a `facet()` splits the plot into panels. |
 | ggrepel's `geom_text_repel()` | `text * repel`, one of the four collision modifiers, with `dodge`, `stack` and `jitter` |
 | ggExtra's `ggMarginal()` | <code>top / (main &#124; right)</code>, three ordinary plots ([Composition](composition.qmd)) |
-| patchwork's `plot_spacer()`, `plot_layout(widths = )` | `theme(width = )` on a plot placed beside others, or `theme(height = )` on one stacked above or below, in pixels; the plots that ask for nothing share what is left. In the marginal layout above, the empty corner needs no spacer. |
+| patchwork's `plot_spacer()`, `plot_layout(widths = )` | `theme(width = )` on a plot placed beside others, or `theme(height = )` on one stacked above or below, in pixels; the plots that set no width or height share the space that is left. In the marginal layout above, the empty corner needs no spacer. |
 | `coord_flip()` | swap the `x` and `y` bindings: orientation is taken from whichever axis carries the categories, so there is nothing to switch |
 | `coord_polar()` | `polar()` |
 | `labs(title = , subtitle = , caption = , x = , y = )` | `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()` |
@@ -98,19 +98,19 @@ that does the same job is beside it on the right.
 
 The words translate, but six things work differently in gog.
 
-- **`+` is still `+`, and on purpose.** ggplot2's author has said the pipe would
+- **gog keeps `+`, on purpose.** ggplot2's author has said the pipe would
   have been the better interface [@wickham2018pipe]. gog chose `+` for two
-  reasons. A pipe cannot be given a gog meaning: Python has no pipe operator,
-  and the pipes of R and Julia already mean something else. A pipe also makes
+  reasons. A pipe cannot carry a gog meaning. Python has no pipe operator, and
+  in R and Julia the pipe already means something else. A pipe also makes
   every atom a function, and `bar * bin` has no meaning once both sides are
   functions. [Operators](operators.qmd) covers this in full, including which
   atoms give the same plot in any order.
 - **A count is a word you write.** `bar` draws your numbers unchanged.
   `geom_bar()` counts rows on its own, and gog counts only when you write a
   counting transform, such as `count` or `bin`. The one mark that computes by itself is `box`, because a box
-  plot *is* a summary.
+  plot draws a summary of the data.
 - **There is one spelling.** There are no geom/stat pairs, so you never choose
-  between two functions. If two different atoms in gog do the same job, that
+  between two functions. If two different atoms in gog do the same thing, that
   is a bug: [report it](https://github.com/psychometrician/gog/issues) on the
   project's repository.
 - **The scale belongs to the binding.** Options such as `scale`, `limits`,
@@ -126,7 +126,7 @@ The words translate, but six things work differently in gog.
 - **Refusals name the fix.** A sentence gog cannot draw is refused, and the
   message says what to change. Where ggplot2 warns about an unknown
   argument and draws anyway, gog stops and draws nothing. This book shows refusals on purpose: it
-  runs the refused sentence and prints the message you would see.
+  runs the refused sentence and prints the message you get.
 
 If a call you use is in neither table, [Coverage](coverage.qmd) says whether
 gog draws that plot at all.

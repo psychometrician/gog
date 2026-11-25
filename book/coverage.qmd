@@ -6,29 +6,31 @@ source("R/setup.R")
 ```
 
 The [phrasebook](phrasebook.qmd) answers "how do I spell this in gog". This
-appendix answers the question underneath it: *can* it be spelled. Every entry in
-ggplot2's reference index was read against the kernel. The result is two lists
-of very different lengths, and a table of differences between them.
+appendix answers an earlier question: can it be spelled in gog at all? Every
+entry in ggplot2's reference index was compared with gog's vocabulary. The
+result is two lists of very different lengths, and a table of the ways the two
+packages work differently.
 
-Each table below has a ggplot2 column, and it is dated on purpose, because
-nothing here can check it: reference index of ggplot2 4.0.3, read 2026-07-26
-[@wickham2026ggplot2pkg]. ggplot2 is deliberately not a dependency of this book,
-so building the book never runs it. The plots on this page, and the one refusal
-shown further down, are different: the engine draws them each time the book is
-built.
+Each table below has a ggplot2 column. The book cannot test that column, so it
+names its source and its date: the reference index of ggplot2 4.0.3, read on
+2026-07-26 [@wickham2026ggplot2pkg]. ggplot2 is deliberately not a dependency
+of this book, so building the book never runs it. The plots on this page are
+different: the engine draws them each time the book is built, and it refuses the
+one refused sentence shown further down each time too.
 
 The first list is short: what gog does that ggplot2 does not. The second is
 long: what ggplot2 draws that gog does not. Each gap on it is one of four kinds,
-and three of the four were decided on purpose. A later section turns to
-ggplot2's extension packages, which the reading of the index did not include,
-and draws five of their plots from tables the host language computes.
+and three of the four were decided on purpose. A later section compares gog
+with ggplot2's extension packages, which the reading of the index did not
+include. It draws five of their plots from tables computed in the host
+language: R, Python, Julia or JavaScript, the language you call gog from.
 
 ## What gog does that ggplot2 does not {#what-gog-does-that-ggplot2-does-not}
 
 The first section below shows a picture ggplot2 cannot draw. The other two show
 differences in vocabulary, not in what can be drawn.
 
-### Anything in the cube {#anything-in-the-cube}
+### Plots in the cube {#anything-in-the-cube}
 
 Binding `z` gives a plot a third position, and `surface` draws a height over a
 plane:
@@ -47,15 +49,16 @@ data(maunga_whau) + surface + x(east) + y(north) + z(elevation) +
 *"Given Maunga Whau: a surface, x is east, y is north, z is elevation, color by
 elevation."*
 
-Seven marks draw in the cube: `point`, `text`, `path`, `bar`, `interval`, `box`
-and `surface`. `space(turn = , tilt = )` sets the viewing angle. `facet` and `play`
-split a cube's rows as they split any other plot's: `| facet(g)` gives one
-projected box per panel, `+ play(t)` runs the sequence inside a single box.
-ggplot2 has no depth position, and no coordinate system that would read one. Its
-own book says it does not support true 3-D surfaces [@wickham2016ggplot2]. In R
-these plots come from plotly, rgl or lattice, each with a grammar of its own.
-Here `z` is one more channel in the same sentence, and [Space](space.qmd) is the
-chapter.
+Eight marks draw in the cube: `point`, `text`, `path`, `bar`, `interval`, `box`,
+`surface`, and `edge`, whose nodes `layout` places in three directions.
+`space(turn = , tilt = )` sets the viewing angle. `facet` and `play` split a
+cube's rows as they split any other plot's: `| facet(g)` draws one cube in each
+panel, and `+ play(t)` shows the frames one after another in a single cube.
+ggplot2 has no depth position, and none of its coordinate systems reads a third
+position. Its own book says it does not support true 3-D surfaces
+[@wickham2016ggplot2]. In R these plots come from plotly, rgl or lattice, each
+with a grammar of its own. Here `z` is one more channel in the same sentence,
+and [Space](space.qmd) explains it.
 
 ### Texture, a channel of its own {#texture-a-channel-of-its-own}
 
@@ -87,9 +90,9 @@ word draws dashed and dotted lines, while ggplot2 needs a second word, `linetype
 
 ### The same plot, without a word for it {#the-same-plot-without-a-word-for-it}
 
-This is also a picture ggplot2 can draw, and gog draws it without adding a word.
-`geom_violin()` is a mark of its own there, with `stat_ydensity()` beside it.
-Here it is [`ribbon *
+Both packages draw the violin plot, and gog draws it without adding a word. In ggplot2 a mark is called a *geom*, and the violin is a geom
+of its own, `geom_violin()`, with `stat_ydensity()` beside it. Here it is
+[`ribbon *
 density`](marks/ribbon.qmd#the-violin-a-distribution-per-category). A `ribbon`
 fills the region between two boundaries, and `density` estimates one
 distribution for each category.
@@ -111,11 +114,12 @@ boundary. So `area * density + x(continent) + y(life)` draws half of each
 violin: the half violin. That is the purpose of orthogonality: gog draws the
 plot without adding a word to its vocabulary.
 
-The donut is the same case arriving from a *parameter* rather than a geom.
-ggplot2 spells it `coord_radial(inner.radius = )`, a number given to the space;
-here the hole is not a property of the circle at all. It is a stretch of the
-radial axis with nothing drawn on it. So a tree one level deep is a donut when
-its axis starts below the first ring. `y(depth)` binds the ring
+The donut is another plot that gog draws without a new word. In ggplot2 it
+comes from an argument rather than from a geom: `coord_radial(inner.radius = )`,
+a number given to the circle. In gog the hole is not a property of the circle at
+all. It is a stretch of the radial axis with nothing drawn on it. So a partition
+of one level, drawn in `polar()`, is a donut when its `depth` axis starts below
+the first ring. `y(depth)` binds the ring
 number, a column that `partition` writes ([Other columns a transform
 writes](transforms.qmd#other-columns-a-transform-writes)):
 
@@ -135,14 +139,16 @@ amount, y is depth from 0 to 2, color by group, in polar."*
 
 No atom in that sentence is about donuts. `limits` on `depth` also leaves the
 middle of the three-level [sunburst](polar.qmd) empty, and leaves an empty band
-under the flat icicle, which has no `polar()`. So the hole comes from the scale,
+under the icicle chart, which is the same partition drawn without `polar()`. So
+the hole comes from the scale,
 not from `polar()`. Only the plain pie cannot have a hole this way: nothing is
 bound to its radius, so there is no range to widen.
 
-The marginal plot is the same again, this time between whole plots. ggExtra adds
-`ggMarginal()` to ggplot2 and patchwork adds a layout algebra beside it; here an
-arrangement is two plots joined by `|` or `/`, and the marginals follow from one rule
-about what a shared column means ([Composition](composition.qmd)):
+The marginal plot is drawn without a new word too, this time by joining whole
+plots. With ggplot2, the ggExtra package adds `ggMarginal()`, and the patchwork
+package arranges plots. In gog, an arrangement is plots joined by `|` and `/`.
+Each marginal lines up with the main plot because the two name the same column
+on a shared axis ([Composition](composition.qmd)):
 
 ```{r}
 (data(gapminder_2007) + bar * bin + x(gdp) + theme(height = 130)) /
@@ -155,22 +161,23 @@ is life, beside bars derived by bin, y is life."*
 
 Those are all the differences in this direction. [What the extensions
 add](#what-the-extensions-add) shows more plots that ggplot2 draws only with an
-extension package. Everything else gog draws, ggplot2 draws too, usually with
-more settings.
+extension package. ggplot2 draws everything else that gog draws, either by itself
+or through an extension package such as treemapify, ggmosaic or ggdendro, and
+usually with more settings.
 
 ## What is different rather than missing {#what-is-different-rather-than-missing}
 
-The rest is not about pictures at all. These rows are differences in how the two
+This section is not about pictures. These rows are differences in how the two
 packages work: each one follows from what its own package was built for.
 
 | | ggplot2 | gog |
 |---|---|---|
 | Where it runs | R | R, Python, Julia and JavaScript, one engine, the same SVG out of each |
-| What a plot *is* | R closures, alive in the session | an engine-neutral JSON specification you can store, compare, send or generate |
-| A sentence the package cannot draw | a warning, and a plot with those rows removed (`Removed 12 rows containing missing values`) | no plot, and a message naming the sentence it would accept |
-| What combines with what | documented per geom | one rule table, every pair decided, dumped from the engine into [Combinations](combinations.qmd) |
-| Picking out a subset with the pointer | outside the package: the plot is a still image, and the answer is plotly or shiny | `brush` is a word in the sentence, so the selection appears in the PDF as well as on screen. It dims what you did not pick and removes no rows. [Selection](selection.qmd) is the chapter |
-| Moving overlapping labels apart | ggrepel, a separate package, with a geom of its own to use instead | `text * repel`, a collision modifier beside `dodge`, `stack` and `jitter`, so it composes with the `text` mark that was already there. It draws a thin line back to the point when a label has moved far, and where no placement fits, it still draws every label and reports how many overlap |
+| What a plot *is* | an R object, which only R can use | a JSON specification, separate from any engine, that you can save, compare, send, or write with a program |
+| A sentence the package cannot draw | usually a warning, and a plot drawn anyway, without what it could not use | no plot, and a message naming a sentence gog accepts. A row with a missing value is a separate case: both packages leave the row out and say how many rows they left out |
+| What combines with what | documented separately for each geom | one rule table, with every pair decided. The engine prints the table, and [Combinations](combinations.qmd) shows it |
+| Picking out a subset with the pointer | outside the package: the plot is a still image, and you need plotly or shiny | `brush` is a word in the sentence, so a selection written in the sentence appears in the PDF as well as on screen. It dims what you did not pick and removes no rows. [Selection](selection.qmd) explains it |
+| Moving overlapping labels apart | ggrepel, a separate package, with a geom of its own to use instead | `text * repel`. Like `dodge`, `stack` and `jitter`, `repel` moves marks that overlap, so it joins the ordinary `text` mark instead of replacing it. When a label has moved far, it draws a thin line back to the point. When the labels cannot all fit, it still draws every label and reports how many overlap |
 | A transform's column on a second channel | `after_stat()` inside `aes()`, or `geom_count()`, a geom for counted points | the column the transform writes is named like a column of your table: `point * count + size(count)` sizes each point by its count, and `bar * count + text * count + label(count)` prints the count on each bar ([Transforms](transforms.qmd#other-columns-a-transform-writes)). `color(depth)` gives each ring of a sunburst its own color ([Polar](polar.qmd#the-sunburst-depth-is-the-radius)) |
 | A column mapped to stroke width | `aes(linewidth = )`, on every geom that draws a line | `size()` on every stroke mark. On `edge`, `rule`, and `interval` with `bounds`, each row draws one stroke with its own width ([Edge](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row)). On `line`, `step` and `path`, which join many rows into one stroke, the width changes along the stroke ([Line](marks/line.qmd#stroke-width-and-opacity)) |
 | Spellings per plot | often two (`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | one |
@@ -182,36 +189,36 @@ packages work: each one follows from what its own package was built for.
 ## What ggplot2 draws that gog does not {#what-ggplot2-draws-that-gog-does-not}
 
 The gaps below are sorted into four tables by reason, because the reason tells
-you whether a gap is final. A gap with a written ruling behind it is a different
-thing from a gap nobody has ruled on.
+you whether a gap is final. A gap with a written decision behind it is a
+different thing from a gap nobody has decided.
 
-### Refused, with the ruling on record {#refused-with-the-ruling-on-record}
+### Refused, with a written decision {#refused-with-the-ruling-on-record}
 
-gog will not draw these. Each has a written ruling, and the ruling names the
+gog will not draw these. Each has a written decision, and the decision names the
 direction to go instead. [Design laws](design-laws.qmd) is where the laws behind
 them live.
 
-| In ggplot2 | The ruling |
+| In ggplot2 | The decision |
 |---|---|
 | `sec_axis()`, `dup_axis()` | A second y-axis is two coordinate spaces drawn in one panel. Facet on the measure, or layer if the units really are shared. |
-| `geom_histogram(aes(y = after_stat(density)))` with `geom_density()` over it | gog draws no density histogram: its bars are counts of rows or shares of the rows, and a curve's height is a density. One axis holds one kind of number, so the bars and the curve go in two plots, one above the other, which share the x axis ([What is its smooth shape?](cookbook/one-variable.qmd#what-is-its-smooth-shape)). |
-| `annotate()` at page coordinates, `annotation_custom()`, `annotation_raster()` | A shape at pixel (120, 340) is a drawing command, and the specification has to mean the same thing at another size, in a facet, or on a sphere. Annotation in *data* space needs no new word: layer a mark over a small table. |
-| `ggproto()`, user-written geoms and stats | Every promise on the [Combinations](combinations.qmd) grid depends on the vocabulary being fixed. An atom missing from the rule table has no row on that grid, breaks No Exceptions, and cannot be written into the JSON. Compose instead. |
+| `geom_histogram(aes(y = after_stat(density)))` with `geom_density()` over it | gog draws no density histogram. `bar * bin` counts the rows in each bin, and `bar * bin * proportion` gives their shares, while a density curve's height is a density. One axis holds one kind of number, so the bars and the curve go in two plots, one above the other, which share the x axis ([What is its smooth shape?](cookbook/one-variable.qmd#what-is-its-smooth-shape)). |
+| `annotation_custom()`, `annotation_raster()`, which place a finished drawing or an image on the plot | A drawing pasted onto a plot is a drawing command, not a mapping from a table, and the specification has to mean the same thing at another size, in a facet, or on a sphere. A note at a place in the data needs no new word: layer a mark over a small table. ggplot2's `annotate()` also places its notes in data coordinates, and in gog the same note is `data(one_row) + text + label(note)`. |
+| `ggproto()`, user-written geoms and stats | Every promise on the [Combinations](combinations.qmd) grid depends on a vocabulary that no user can add to. An atom missing from the rule table has no row on that grid, breaks No Exceptions, and cannot be written into the JSON. Compose instead. |
 | `coord_flip()` | Nothing to write: orientation is read from which axis carries the categories, so swapping the two bindings turns the plot sideways. ggplot2 has since superseded it. |
 | `geom_bar()` beside `geom_col()`; `geom_histogram()` beside `stat_bin(geom = "bar")` | gog spells each of these one way. `bar` draws your numbers, `bar * count` counts them, `bar * bin` bins them. |
-| `geom_smooth(method = "lm")` | A family of fits behind one argument is exactly the enumeration this grammar refuses. A least-squares line is a different statistic from a local smoother, so it has its own plain name: `line * straight`, with its band `ribbon * straight_band` ([The least-squares line](transforms.qmd#straight-the-least-squares-line)). |
-| `scale_x_log10()`, `scale_x_sqrt()` as *names* | One parameter derives the family: `base = 2`, `base = 10`, `base = exp(1)`. |
+| `geom_smooth(method = "lm")` | gog refuses one argument that chooses among a list of different fits. A least-squares line is a different statistic from a local smoother, so it has its own plain name: `line * straight`, with its band `ribbon * straight_band` ([The least-squares line](transforms.qmd#straight-the-least-squares-line)). |
+| `scale_x_log10()` as a *name* | One argument covers every base of a logarithm: `x(gdp, scale = "log", base = 2)`, `base = 10` or `base = exp(1)`. |
 | `coord_polar(theta = "y")` | Which axis is the angle is read from the bindings, not chosen by an argument. |
 | `qplot()`, and plotting bare vectors | A plot is a mapping from a table. Put the vectors in one. |
-| `geom_vline()`, `geom_hline()` as separate marks | Three marks for one idea. They are one `rule`, which takes a *column*, so a table of thresholds draws all of them at once, and which is also the rug via `style(reach = "edge")`. |
-| plotmath, `label_parsed()`, `label_bquote()` | A TeX engine belongs to one output format, not to the grammar. Unicode covers what readers need: superscript powers on log ticks, Greek, sub- and superscripts in a label. |
-| `coord_cartesian(xlim = )` | This ggplot2 name covers two different operations. *Narrowing the range and running the statistics again* is `limits`, which already reports how many rows it removed. *Magnifying the finished picture* changes how you look at it and not what the plot claims. So magnifying needs no word. Under every plot in the web edition, `−` and `+` magnify the picture, and [the frame button](utilities.qmd#the-buttons-under-a-plot) returns to the whole of it. |
-| plotly-style interaction: click a point, and read what it is | This needs no word in the kernel, and the survey of what other tools do is what decided it. Plotly hands your application an *event*; Vega-Lite puts a predicate over named fields in the specification; D3 asks the author for a row identity, and uses it for animation rather than for selection. gog answers each of the three elsewhere. Reading a row belongs to the page a plot is shown on, not to the sentence. On a plot that draws each mark at its own row's values, resting the pointer on a mark shows the values of its row, with or without `brush` ([Pointing at a mark](selection.qmd#pointing-at-a-mark)). On a brushed plot, a click keeps them on the plot as a [stamp](selection.qmd#stamping-a-point). A predicate over a column is `brush`. A row identity is what an animation needs, and the grammar has no word for it ([Animation](play.qmd)). |
-| a free-shape selection, drawn around some points with the pointer | There is no `lasso` word in the kernel. Every other selection can be written down: `brush(gdp, at = c(1200, 45000))` names a range, and the PDF then shows the plot that range asks for. A free shape can only be written as a long list of corners, which nobody writes in a sentence. The *act* was not refused, only the word: in the web edition you draw the shape with the pointer and the sentence still says `brush`. |
+| `geom_vline()`, `geom_hline()`, `geom_rug()` as separate marks | Three marks for one idea. They are one `rule`, which takes a *column*, so a table of thresholds draws all of them at once. The rug is `rule` with `style(reach = "edge")`. |
+| plotmath, `label_parsed()`, `label_bquote()` | plotmath is R's own notation for mathematics, so it belongs to one language, not to the grammar that four languages share. Unicode covers what readers need: superscript powers on log ticks, Greek, sub- and superscripts in a label. |
+| `coord_cartesian(xlim = )` | This ggplot2 call zooms in on the finished picture and keeps every row. Zooming changes how you look at a plot, not what the plot claims, so gog has no word for it. Under every plot in the web edition, `−` and `+` zoom the picture out and in, and [the frame button](utilities.qmd#the-buttons-under-a-plot) returns to the whole of it. Narrowing the range and computing the statistics again is a different operation, and in gog it is `limits`, which reports how many rows it removed. |
+| plotly-style interaction: click a point, and read what it is | No word in the kernel is needed for this. Other tools answer it in three ways. Plotly sends a message to your own program when a point is clicked. Vega-Lite writes a selection into the specification, as a condition on named columns. D3 asks the author to give each row a key, and uses the key to animate the rows, not to select them. gog covers each of the three in its own way. Reading a row's values is a job for the page that shows the plot, not for the sentence. On a plot that draws each mark at its own row's values, resting the pointer on a mark shows the values of its row, with or without `brush` ([Pointing at a mark](selection.qmd#pointing-at-a-mark)). On a brushed plot, a click keeps them on the plot as a [stamp](selection.qmd#stamping-a-point). A condition on a column is `brush`. An animation in gog shows each frame as a separate picture, so it needs no key for each row ([Animation](play.qmd)). |
+| a free-shape selection, drawn around some points with the pointer | There is no `lasso` word in the kernel. Every other selection can be written down: `brush(gdp, at = c(1200, 45000))` names a range, and the PDF then shows the plot with that range selected. A free shape can only be written as a long list of corners, which nobody writes in a sentence. So only the word is refused, not the selection: in the web edition you can draw the shape with the pointer, and the sentence still says `brush`. |
 
 The refusal a ggplot2 reader is most likely to meet is the first one, so
-here it is, live. Two series in different units, the second asking for its own
-scale:
+here it is, live. The sentence draws one series, `sales`, as two layers, and the
+second layer writes its own scale on the shared y axis:
 
 ```{r}
 #| echo: false
@@ -224,8 +231,8 @@ data(quarterly) + x(year) + y(sales) + line +
   point + y(sales, scale = "log")
 ```
 
-Every refusal in gog has that shape: it says what the rule is, and what to write
-instead.
+Every refusal in gog is written the same way: it states the rule, and it says
+what to write instead.
 
 ### The host language's job {#the-host-languages-job}
 
@@ -242,20 +249,21 @@ tools for them.
 | `stat_function()`, `geom_function()` | evaluate the function onto a grid, then `line` |
 | `stat_unique()` | de-duplicate the table |
 | `cut_interval()`, `cut_number()`, `cut_width()` | cut the column, or use `bin` |
-| `mean_cl_boot()` | bootstrap a lower and an upper bound, then `ribbon * bounds(lower, upper)`. Two helpers documented beside it are gog atoms instead: `mean_sdl()` is `deviation`, and `median_hilow()` is `range(0.025, 0.975)` with `point * median` |
-| `fortify()`, `autoplot()`, `map_data()` | get the model or the map boundaries in the host, then give gog a table |
-| a correlation matrix | `cor()` where the data lives, reshape it long, then `zone + x(var1) + y(var2) + color(r)` |
+| `mean_cl_boot()` | bootstrap a lower and an upper bound, then `ribbon * bounds(lower, upper)`. Two helpers documented beside it are gog atoms instead: `mean_sdl()` is `deviation(2)`, two standard deviations each side of the mean, and `median_hilow()` is `range(0.025, 0.975)` with `point * median` |
+| `fortify()`, `autoplot()`, `map_data()` | get the model or the map boundaries in the host language, then give gog a table |
+| a correlation matrix | compute the correlations in the host language, for example with R's `cor()`, reshape the result so that each row holds one pair of variables, then `zone + x(var1) + y(var2) + color(r)` |
 
 The table makes the split between gog and the host language look simpler than it
 is. gog *does* compute. `bin` cuts, `density` estimates, `smooth` fits a local
 regression, and `straight` fits a least-squares line. `confidence` builds an
-interval, `deviation` measures spread, `quantile` cuts a distribution, and
-`cumulative` adds up a running total, so `step * count * cumulative(share =
-TRUE)` draws the curve `stat_ecdf()` draws.
-The test is whether the picture can exist without the computation. A histogram
-has no bars until something bins. A quantile regression is a separate answer
-that is then drawn as a line. How the test applies to a new case is not
-settled.
+interval, `deviation` measures spread, `quantile` finds the value below which a
+chosen share of each group falls, and `cumulative` adds up a running total, so
+`step * count * cumulative(share = TRUE)` draws the curve `stat_ecdf()` draws.
+The question is whether the picture exists without the computation. A histogram
+has no bars until the rows are cut into bins, so `bin` belongs to the plot. A
+quantile regression is an answer you compute first, and the plot only draws it
+as a line, so the fit belongs to the host language. This question does not yet
+have an answer for every new case.
 
 ### Missing, with the direction already settled {#missing-with-the-direction-already-settled}
 
@@ -264,27 +272,27 @@ and nothing about them is disputed.
 
 | In ggplot2 | Here |
 |---|---|
-| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | the `map` space draws, so a mark at a place on a projected earth is an ordinary sentence, and `zone` with `group(country)` fills each region from a boundary the data carries, holes included ([Map](map.qmd)). gog reads no spatial file. A boundary arrives as an ordinary table of points, which is the shape `map_data()` returns |
-| `geom_dotplot()` | gog would need a mesh that follows the data's clusters, and a second rule for choosing bin edges |
-| `scale_x_binned()`, equal-count bins | the other cutpoint rule, the same parameter |
+| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | What is missing is reading a spatial file, such as a shapefile. The `map` space draws, so a mark at a place on a projected earth is an ordinary sentence, and `zone` with `group(country)` fills each region from a boundary the data carries, holes included ([Map](map.qmd)). A boundary arrives as an ordinary table of points, which is the shape `map_data()` returns |
+| `geom_dotplot()` | `point * bin * stack` draws a dot plot on equal-width bins ([The dot plot](transforms.qmd#the-dot-plot)). ggplot2's default places each bin where the dots cluster, and gog has no rule for that |
+| `scale_x_binned()`, equal-count bins | bins that each hold the same number of rows. `bin` cuts only bins of equal width, and equal-count bins belong in `bin` as a second rule, not in a new word |
 
 ### Not decided either way {#not-decided-either-way}
 
-None of these has a ruling in either direction. [Many
+None of these has a decision in either direction. [Many
 groups](cookbook/groups.qmd#where-does-a-population-pyramid-come-from) gives
-reasons against custom tick text, but that is an argument, not a ruling.
+reasons against custom tick text, but that is an argument, not a decision.
 
 | In ggplot2 | What is missing here |
 |---|---|
 | `scale_*_continuous(breaks =, labels =)` | tick *positions* and tick *text* of your own. `tick_count` asks for a number of ticks and the engine chooses them, so "tick at 0, 50 and 100" and relabeling a category cannot be written. You can choose how the numbers are written: `percent`, `short` and `decimals` cover `scales::percent`, the K, M, B and T labels and a fixed number of places ([Scales](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
 | `scale_y_reverse()` | a reversed continuous axis. `x(continent) + order(continent, desc = TRUE)` sorts a categorical axis from Z to A, or a [declared order](data.qmd#declaring-the-order-of-categories) from last to first. |
-| `scale_x_sqrt()`, `coord_trans()` | a power scale. The `log10`-style *naming* is refused; the capability never was. |
-| `labs(alt = )`, `get_alt_text()` | alt text on the rendered plot |
+| `scale_x_sqrt()`, `coord_trans()` | a power scale, such as the square root. gog refuses a separate scale name for each base of a logarithm, such as `log10`, but no decision has been made about a power scale. |
+| `labs(alt = )`, `get_alt_text()` | alt text that you write yourself. Every plot already carries a name for a screen reader: its title, or, with no title, a sentence saying what it draws, such as "Points, x is gdp, y is life". A separate text of your own cannot be written. |
 | `after_scale()`, `stage()` | one channel's value computed from another's after the scale has turned it into a color, such as a border drawn darker than the bar's own color |
 | `geom_label()` | text in a box, rather than bare `text` |
 | `geom_curve()` | a curved connector between two points; `path` joins them straight |
 | `geom_contour()` over a supplied `z` | iso-lines of a field you computed. `path * density` traces a field gog estimated. |
-| `aes(angle = )` on `geom_text()`, and ggplot2's polar text generally | a separate angle for each label, read from a column. `style(angle = )` turns every label in a layer by the same angle. A [sunburst](polar.qmd#naming-the-nodes) is the one plot where gog turns labels by itself: each name too wide for its sector turns along the sector's radius or its arc, and one that still does not fit is drawn smaller. Other labels in `polar`, such as names around a rose, take one angle for the whole layer. |
+| `aes(angle = )` on `geom_text()`, and ggplot2's polar text generally | a separate angle for each label, read from a column. `style(angle = )` turns every label in a layer by the same angle. gog turns labels by itself in two places. In a [sunburst](polar.qmd#naming-the-nodes), a name too wide for its sector turns along the sector's radius or its arc, and one that still does not fit is drawn smaller. In a [flow](flow.qmd#the-chord-diagram), the names of the places turn: upright along the arc diagram's axis, and along the radius around a chord diagram. Other labels, such as names around a rose, take one angle for the whole layer. |
 
 ## What the extensions add {#what-the-extensions-add}
 
@@ -304,8 +312,9 @@ words it already has. Five of these plots follow.
 Packages such as ggsignif and ggpubr mark a plot with the result of a
 statistical test. The test is a computation, so it belongs to the host language,
 which builds two small tables from its result. One holds the corners of each
-bracket: a line that joins the two groups compared, with a short leg down at
-each end. The other holds the stars that stand for each p-value. Here a t-test
+bracket: a line that joins the two groups compared, with a short line down at
+each end. The other holds the stars that show each p-value: more stars mean a
+smaller p-value. Here a t-test
 compares the petal length of versicolor, and then of virginica, with that of
 setosa, the group the other two are compared with:
 
@@ -336,7 +345,7 @@ The stars are above the species compared, and three stars mean a p-value below
 A Kaplan–Meier curve estimates, for each day, the share of patients still
 alive: the survival probability that [Step](marks/step.qmd) draws. Packages such
 as survminer add a table beneath the curve. It gives the number at risk every
-200 days: the patients still alive and still followed by the study. The host
+200 days: the patients who are still alive and still in the study. The host
 language fits the curve and counts those at risk. These two tables were computed
 with R's survival package, from its data on 228 patients with advanced lung
 cancer:
@@ -348,8 +357,9 @@ peek(lung_at_risk)
 ```
 
 gog draws the curve as a `step` and the counts as `text`, in a second plot below
-the first. The two plots share the `days` axis, and both ask for 8 ticks, so
-each count has a tick above it:
+the first. The two plots share the `days` axis, and both write the same
+`tick_count = 8`. So both axes get the same ticks, one every 200 days, and each
+count is directly under a vertical gridline of the curve:
 
 ```{r}
 (data(lung_survival) + step + x(days, tick_count = 8) + y(surviving) +
@@ -366,12 +376,12 @@ each count has a tick above it:
 surviving, color by sex; above text from the lung at risk table, x is days with
 8 ticks, y is sex, label by at risk, color by sex, without a legend."*
 
-Each plot chooses its own colors, so the palette is written in both plots. It
+Colors are set separately in each plot, so the palette is written in both plots. It
 ties each sex to one color, whatever the order of the rows, and `legend = FALSE`
 leaves the second legend out. Women lived longer in this study: at 400 days the
-curve shows about half of them alive, against under a third of the men. The
+curve shows about half of the women alive, and less than a third of the men. The
 counts fall faster than the curves, because 63 patients left the study alive,
-and a patient counts as at risk only while the study still follows them.
+and a patient counts as at risk only while they are still in the study.
 
 ### Names at the ends of the lines {#names-at-the-ends-of-the-lines}
 
@@ -414,8 +424,9 @@ get their news: from a printed newspaper, the radio or the web. The host
 language counts each combination of answers and writes three tables.
 `news_counts` holds the count for each combination, largest first, which is the
 order of the bars. `news_members` holds one row for each combination and
-source, saying whether the source is in it. `news_links` keeps only the sources
-that are, for the line that joins them:
+source, saying whether the source is in it. `news_links` holds only the rows
+where the source is in the combination, and the lines that join the dark dots
+are drawn from it:
 
 ```{r}
 #| echo: false
@@ -440,8 +451,8 @@ colored #333333, with size 2, and also points from the news members,
 colored by member, without a legend, with a palette naming yes #333333 and
 no #d6d6d6, and with size 7."*
 
-The two plots share the `combination` axis, so each bar is above its column
-of dots. A dark dot marks a source in the combination, and a line joins the dark
+The two plots share the `combination` axis, so each bar is directly above the
+dots for the same combination. A dark dot marks a source in the combination, and a line joins the dark
 dots of one combination.
 
 ### A horizon chart {#a-horizon-chart}
@@ -477,16 +488,16 @@ data(nyc_horizon) + area + x(day) + y(degrees) + color(band) +
 *"Given the nyc horizon table: areas, x is day, y is degrees, color by band,
 split into panel rows by month."*
 
-Each month is one panel. Red shows the days warmer than the mean, blue the
-cooler days, and a darker band a larger difference. `style(opacity = 1)` draws
+Each month is one panel. Red shows the days warmer than the mean, blue shows the
+cooler days, and a darker band shows a larger difference. `style(opacity = 1)` draws
 each band solid, so a darker band hides the lighter one beneath it. The bands
 are drawn in the order they first appear in the table, so the table lists each
 lighter band before the darker one drawn over it.
 
 ## If your plot is not here {#if-your-plot-is-not-here}
 
-This chapter compares gog with ggplot2's reference index, not with its
-extensions. So a plot from an extension may be absent from this chapter, unless
+The lists in this appendix come from ggplot2's reference index, not from its
+extensions. So a plot from an extension may be absent from this appendix, unless
 [What the extensions add](#what-the-extensions-add) draws it.
 
 For a plot you can name, [Chart names](chart-names.qmd) is the dictionary and
