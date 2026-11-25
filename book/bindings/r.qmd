@@ -5,27 +5,28 @@
 source("../R/setup.R")
 ```
 
-Every sentence in this book so far was written first in R, and each tab for
-another language shows a translation of it. So this chapter adds nothing to the
-grammar. It answers the eight questions R raises. The first two are how the two
-pipes reach `data()` and how R groups the operators. Then come where a plot
-appears, which of gog's words R's own packages already use, which two kinds of R
-value gog refuses, how to write a small table inside the sentence, how a
-database table reaches a plot, and how the package installs. [Data](../data.qmd) covers what a
-table is and how you pass one. A table is an ordinary R data frame, and needs no
-package of its own.
+Every sentence in this book so far was written first in R, and each of the
+other tabs shows the same sentence in another programming language. You have
+read R all along, so this chapter adds nothing to the grammar. It answers eight
+questions that come up only in R. The first two are how a piped table reaches
+`data()` and how R groups the operators. The next two are where a plot appears
+and which of gog's names R already uses. After those come two kinds of R value
+gog refuses, a small table written inside the sentence, a table from a
+database, and installing the package. [Data](../data.qmd) covers what a table
+is and how you pass one. A table is an ordinary R data frame, so you need no
+extra package to make one.
 
-Every R block on this page ran when the page was built, except the database and
-install commands, which are shown but not run. Every plot came from the same
+Every R block on this page ran when the page was built, except the database,
+install and loading commands, which are shown but not run. Every plot came from the same
 engine every other chapter uses.
 
 ## Pipes {#pipes}
 
 Much R code prepares a table in a chain of steps joined by a pipe, and you will
 often want the last step to be a plot. R has two pipes in common use, and which
-one you write decides whether gog learns the table's name ([Data](../data.qmd)
-explains why the name matters). Write the native pipe, `|>`: it keeps the name,
-and draws exactly the plot that
+one you write decides whether gog receives the table's name ([Data](../data.qmd)
+explains why the name matters). Write the native pipe, `|>`, which is built into
+R itself. It keeps the name, and the piped sentence draws exactly the plot that
 `data(gapminder_2007) + point + x(gdp) + y(life)` draws.
 
 ```{r}
@@ -65,11 +66,11 @@ gm_all |> data() + bar * count + x(continent)
 
 *"Given all the gapminder years: bars derived by count, x is continent."*
 
-The second is *when* it happens. The native pipe is a rule of R's parser, the
-part of R that reads your code before running it: writing `df |> data()`
-produces the code `data(df)` before any of it runs. That timing matters because
-`data()` reads the table's name from the expression you wrote, and the native
-pipe leaves that expression a bare name. `data()` keeps the name as well as the
+The second is *when* R rewrites the pipe. The native pipe is a rule of R's
+parser, the part of R that reads your code before running it: writing
+`df |> data()` produces the code `data(df)` before any of it runs. That timing
+matters because `data()` reads the table's name from the expression you wrote,
+and after the native pipe that expression is still a bare name. `data()` keeps the name as well as the
 rows ([Data](../data.qmd)), and a later layer looks up its columns in the table
 with that name.
 
@@ -84,10 +85,10 @@ gapminder_2007 |> data(name = "gapminder") + point + x(gdp) + y(life)
 
 ## If your code uses `%>%` {#if-your-code-uses}
 
-The magrittr pipe, `%>%`, is the one most R code still uses, and it does not
+The pipe from the magrittr package, `%>%`, is common in R code, and it does not
 keep the table's name. It is an ordinary function rather than a rule of the
-parser, so it *evaluates* the left side and gives `data()` the placeholder `.`
-instead of the table's name:
+parser, so it first *evaluates* the left side, computing its rows, and gives
+`data()` the placeholder `.` instead of the table's name:
 
 ```{r}
 #| warning: true
@@ -108,10 +109,10 @@ gapminder_2007 %>% data(name = "gapminder_2007") + point + x(gdp) + y(life)
 *"Given gapminder 2007: points, x is gdp, y is life."*
 
 Only the placeholder `.` raises that warning. The native pipe raises none, even
-when what you pipe in is an expression rather than a bare name. Its most useful
-case is filtering the table before `data()`. Unlike `.`, that expression is
-different for every table, so gog uses the whole expression as the table's
-name.
+when you pipe in an expression rather than a bare name, such as a filter on the
+table before `data()`. The placeholder `.` is the same for every table, but an
+expression is different for each one, so gog uses the whole expression as the
+table's name.
 
 ```{r}
 gm_all |> subset(year == 2007 & continent == "Europe") |> data() +
@@ -134,9 +135,10 @@ gm_all |> subset(year == 2007 & continent == "Europe") |> data(name = "europe") 
 
 ## Two tables with one name {#two-tables-with-one-name}
 
-The name matters once a plot has two tables. A second `data()` gives a layer its
-own table, and the "nearest table wins" rule finds each table *by name*. So gog
-refuses two different tables that you gave the same name:
+The name matters once a plot has two tables. A second `data()` gives the mark
+after it its own table ([Bind-Once](../design-laws.qmd#law-4-bind-once)), and
+gog finds each table *by name*. So gog refuses two different tables that you
+gave the same name:
 
 ```{r}
 #| echo: false
@@ -150,37 +152,57 @@ data(actuals, name = "series") + x(year) + y(sales) + line +
   data(forecast, name = "series") + point
 ```
 
-Without that refusal the plot would draw the first table twice and report the
-second table's columns as misspellings. You would have spelled the columns
-correctly, and gog would have checked them against the wrong table. Two `%>%`
-tables do not cause this refusal. gog calls them `data` and `data2`, warns once
+A layer finds its table by name, so with two tables under one name, one of
+them is never reached. Here both tables have the columns `year` and `sales`, so
+no misspelled column points to the mistake, and the refusal is the only message
+you get. Two `%>%` tables do not cause this refusal. gog calls them `data` and `data2`, warns once
 for each, and draws the plot. Naming the tables yourself removes both
 warnings.
 
 ## What the pipe does not change {#what-the-pipe-does-not-change}
 
-The pipe supplies the table that `data()` names. It does not replace `+`, and
-there is no piped form of the rest of the sentence. Marks, channels, and
+The pipe only passes a table to `data()`. It does not replace `+`, and there is
+no piped form of the rest of the sentence. Marks, channels, and
 transforms compose with `+` and `*` as they do everywhere else in this book. gog
 has no pipe of its own, because R already has two.
 
 The pipe question is R's alone. Julia has a `|>`, but Julia's `data()` never
 reads a table's name from your code, so its pipe changes nothing. Neither Python
-nor JavaScript has a pipe operator. The other three chapters do not raise it.
+nor JavaScript has a pipe operator, so the other three chapters do not discuss
+pipes.
 
 ## The operators, and their precedence {#the-operators-and-their-precedence}
 
 That was the first question. The second is how R groups the four operators of a
 sentence. The pipe section used one case of precedence: `|>` groups before `*`
 and `+`. Among gog's operators, R groups `*` and `/` first, then `+`, then `|`.
-That order is R's, not gog's, so it applies to every sentence you write ([What
-groups first](../operators.qmd#what-groups-first)).
+R sets that order, and gog cannot change it, so it is the same in every sentence
+you write in R ([What groups first](../operators.qmd#what-groups-first)).
 
-In that order, one plot needs no parentheses, even with a facet. An arrangement,
-two plots joined by `|` or `/`, is different, because R groups `/` before `+` and `|` after it. gog draws an arrangement
+Because of this order, a single plot needs no parentheses, even when it ends
+with a facet. An arrangement, two plots joined by `|` or `/`, is different,
+because R groups `/` before `+` and `|` after it. gog draws an arrangement
 written with `|` and no parentheses, because `|` groups last, after both plots
-are complete. It refuses the same arrangement written with `/`, because `/` joins the
-first plot's last atom to the second plot's `data()`. Inside an arrangement, `/` also
+are complete. It refuses the same arrangement written with `/`, because `/` joins
+the first plot's last atom to the second plot's `data()`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) /
+  data(gapminder_2007) + bar * count + x(continent)
+```
+
+With each plot inside its own parentheses, the same two plots draw:
+
+```{r}
+(data(gapminder_2007) + point + x(gdp) + y(life)) /
+  (data(gapminder_2007) + bar * count + x(continent))
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, above bars derived by
+count, x is continent."*
+
+Inside an arrangement, `/` also
 groups before `|`, so `a | b / c` is read as `a | (b / c)`. And a `theme()`
 added after an arrangement with no parentheses around it goes to the second plot, not to
 the arrangement, because `+` groups before `|`.
@@ -188,9 +210,9 @@ the arrangement, because `+` groups before `|`.
 So in an arrangement, write each plot inside its own parentheses, whichever
 operator joins them. When one arrangement holds another, put the inner one in
 parentheses too. Put the whole arrangement in parentheses before a `theme()` for
-it. The arrangement then means the same thing in all three
-languages, including Julia, which groups `|` together with `+` ([Parentheses in
-an arrangement](../operators.qmd#parentheses-in-an-arrangement)).
+it. The arrangement then means the same thing in R, Python and Julia, even
+though Julia groups `|` together with `+` ([Parentheses in an
+arrangement](../operators.qmd#parentheses-in-an-arrangement)).
 
 ## Showing the plot {#showing-the-plot}
 
@@ -202,11 +224,12 @@ sentence, and where it appears depends on where you work:
   viewer pane, it opens in your web browser.
 - In a Quarto or R Markdown document, it is drawn under the chunk, as every plot
   in this book is.
-- In a Jupyter notebook with the R kernel, it appears under the cell. `print()`
-  shows it too, so a loop can show several plots one after another.
+- In a Jupyter notebook that runs R, it appears under the cell.
 
-To keep the drawing itself, [`render_svg()`](../utilities.qmd#render_svg)
-returns it as text.
+Inside a loop or a function, R does not show a value by itself, so write
+`print()` around each plot to show it, wherever you work. When you want the
+drawing itself rather than a display,
+[`render_svg()`](../utilities.qmd#render_svg) returns it as SVG text.
 
 ## Twenty names R already uses {#twenty-names-r-already-uses}
 
@@ -223,15 +246,15 @@ gog provides are also names in the packages R loads when it starts, and
 | `base` | `jitter` `max` `mean` `min` `order` `range` `sum` |
 
 Eight of the twenty cannot affect an ordinary call, and `library(gog)` leaves
-those eight out of its message. A rule in R itself is the reason. A mark that
-takes no argument is an *object* rather than a function, and so is a transform
-that takes no argument. When R evaluates a call, it looks for a function of that
+those eight out of its message. A mark that takes no argument is an *object*
+rather than a function, and so is a transform that takes no argument. And R
+has a rule of its own for calls: when it evaluates a call, it looks for a function of that
 name and skips any object of that name that is not a function. So a call still
 reaches base R's `mean`, even though `library(gog)` attached its own:
 
 ```{r}
 is.function(mean)   # gog's `mean` is an object, so a call cannot reach it
-mean(1:10)          # and base R's function answers anyway
+mean(1:10)          # so the call runs base R's function
 ```
 
 The same is usually true when you pass `mean` to another function, because most
@@ -244,48 +267,51 @@ sapply(gapminder_2007["life"], mean)
 
 The other twelve are functions, and a call does reach gog's: `box`, `data`,
 `density`, `jitter`, `layout`, `order`, `palette`, `quantile`, `range`,
-`smooth`, `stack` and `title`. To choose one, give it a prefix: the package's name and
-`::`, as in `base::order`. Both remain available:
+`smooth`, `stack` and `title`. To call R's own function instead, give it a
+prefix: the package's name and `::`, as in `base::order`. Both remain
+available:
 
 | you write | you get | for R's own, write |
 |---|---|---|
 | `order(population)` | the plot's sort order | `base::order(df$population)` |
 | `data(gapminder_2007)` | the plot's table | `utils::data(mtcars)` |
-| `density(2)` | the density transform | `stats::density(x)` |
-| `jitter(0.5)` | the offset transform | `base::jitter(x)` |
-| `layout(exporter, importer)` | the layout transform | `graphics::layout(mat)` |
-| `quantile(0.9)` | the 90th percentile transform | `stats::quantile(df$gdp)` |
-| `range(0.25, 0.75)` | the band transform | `base::range(df$gdp)` |
-| `smooth(places = 200)` | the fitted-curve transform | `stats::smooth(x)` |
-| `stack(share = TRUE)` | the piling transform | `utils::stack(df)` |
+| `density(2)` | gog's `density` transform | `stats::density(x)` |
+| `jitter(0.5)` | gog's `jitter` transform | `base::jitter(x)` |
+| `layout(exporter, importer)` | gog's `layout` transform | `graphics::layout(mat)` |
+| `quantile(0.9)` | gog's `quantile` transform, at 0.9 | `stats::quantile(df$gdp)` |
+| `range(0.25, 0.75)` | gog's `range` transform | `base::range(df$gdp)` |
+| `smooth(places = 200)` | gog's `smooth` transform | `stats::smooth(x)` |
+| `stack(share = TRUE)` | gog's `stack` transform | `utils::stack(df)` |
 | `palette("soft")` | the plot's colors | `grDevices::palette()` |
 | `title("Life expectancy")` | the plot's title | `graphics::title(main = "…")` |
-| `box()` | the box-and-whisker mark | `graphics::box()` |
+| `box()` | gog's `box` mark | `graphics::box()` |
 
-gog's `range` takes two numbers, so it is a function rather than an object, and
-R does not skip past it. Writing `range(0.25, 0.75)` therefore reaches gog's
-`range` and never base R's. gog then reads the argument you passed. If you pass
+gog's `range` takes two numbers, so it is a function, and writing
+`range(0.25, 0.75)` calls gog's `range`, never base R's. gog then reads the
+argument you passed. If you pass
 a vector where gog expects two numbers between 0 and 1, you meant base R's
-`range`, and gog's refusal says so:
+`range`, and gog refuses the call:
 
 ```{r}
 #| error: true
 range(c(3, 1, 4, 1, 5))
 ```
 
+The message names `base::range()`.
+
 Of the twelve, `order` causes the most errors, because you often sort a table
 while you are making plots. gog's `order` returns an atom, not the row positions
-that `[` expects. Without a refusal, R would stop with
-`invalid subscript type 'list'`, which names neither `order` nor gog. So
-whenever the argument is not a bare name, the refusal says which function you
-reached and how to reach the other one:
+that `[` expects. When gog cannot refuse, as with `order(pop)` below, R stops
+with `invalid subscript type 'list'`, which names neither `order` nor gog. So
+whenever the argument is not a bare name, gog refuses the call:
 
 ```{r}
 #| error: true
 gapminder_2007[order(gapminder_2007$population), ]
 ```
 
-With the prefix, it sorts:
+The message says which function you called and how to call the other one. With
+the prefix, it sorts:
 
 ```{r}
 ranked <- gapminder_2007[base::order(-gapminder_2007$population), ]
@@ -295,32 +321,36 @@ head(ranked[c("country", "population")], 3)
 Several other chapters write `base::order` for exactly this reason.
 
 Three of the twelve refuse nothing, because gog cannot tell from the argument
-which function you meant. `data(mtcars)` is well formed for both. It starts a
-plot and raises no complaint, so write `utils::data()` when you mean to load a
-dataset. `title("...")` is the same case: a string is what both want. So is
-`box()`, which both accept with no argument at all. Seven of the others report the
-mistake, because what R's function usually takes, a vector, a matrix or a table,
-is an argument gog refuses. The last two catch only part of it. `order` reports
+which function you meant. `data(mtcars)` is well formed for both. gog reads it
+as the start of a plot, and at the console the engine then refuses that
+sentence because it has no mark. That message does not mention R's own `data()`, so
+write `utils::data()` when you mean to load a dataset. `title("...")` is the
+same case: a string is what both want. So is `box()`, which both accept with no
+argument at all. Seven of the others report the mistake. R's functions usually
+take a vector, a matrix or a table, and gog refuses all three as arguments. The
+last two report it only in some cases. `order` reports
 `order(df$population)` but not `order(pop)`, where `pop` is a bare name holding
 a vector. `palette` reports `palette()` but not `palette("R4")`, because a
 palette name is what both want.
 
-The names stay as they are, because renaming `order` to `sort_by` would replace
-a word every reader knows with one that only gog uses. [The grammar
-chapter](../grammar.qmd#names-the-host-language-already-uses) gives the full
-reason and compares how each language handles a name it already uses. R's own
-packages are not the only source of a collision. Another package may define a
-name gog also defines. Load gog with `library(gog)` after that package, so R
+The names stay as they are, because `order` is the word every reader knows. A
+longer name would not avoid R either: base R has its own `sort_by()`. [The
+grammar chapter](../grammar.qmd#names-the-host-language-already-uses) gives the
+full reason and compares how each language handles a name it already uses. R's
+own packages are not the only ones that share names with gog. Another package
+may define a name gog also defines. Load gog with `library(gog)` after that package, so R
 finds gog's name first, or write the name with the prefix `gog::`.
 
 ## Five calls that still need a prefix {#five-calls-that-still-need-a-prefix}
 
 The eight words that are objects in gog, such as `mean`, are safe in ordinary
-code, and `sapply()` was only one example: `lapply()`, `tapply()`, `mapply()`,
-`Map()`, `Reduce()` and `apply()` are all safe for the same reason.
+code. `sapply()` was only one example: `lapply()`, `tapply()`, `mapply()`,
+`Map()`, `Reduce()` and `apply()` are safe too, because they also look the name
+up as a function and skip an object.
 
-Five ways of writing a call still fail, for two different reasons. The first is
-a name that one function passes to a second function before R looks it up:
+Five ways of writing a call in base R still fail, for two different reasons.
+The first reason: some functions pass the name on to a second function, and R
+looks it up only there, under a new name:
 
 ```{r}
 #| error: true
@@ -335,29 +365,32 @@ form of `aggregate()` looks the name up one step earlier, so
 `aggregate(gapminder_2007["life"], gapminder_2007["continent"], mean)` works
 unchanged.
 
-The second reason is a name used as a value rather than called.
+The second reason is a name that is stored or passed as a value instead of
+being called.
 `do.call(sum, list(x))` wants a function and receives an object, so write
 `do.call("sum", list(x))` or `do.call(base::sum, list(x))`. And `f <- mean`
 copies the object, so `f(x)` reports that it could not find a function called
 `f`.
 
-That is the whole cost, and one habit avoids all five failures: when you pass
-one of those eight words to another function, or store it in a variable, write it
-with its prefix, as in `base::mean`. The functions listed above work without the
-prefix, but the prefixed name works everywhere. Only four of the eight are base
+Functions from other packages that take a function as an argument can fail
+the same way, such as `purrr::map(x, mean)` and `dplyr::across(life, mean)`.
+One habit avoids all of these failures: when you pass one of those eight words
+to another function, or store it in a variable, write it with its prefix, as in
+`base::mean`. `sapply()` and the functions listed at the start of this section
+work without the prefix, but the prefixed name works everywhere. Only four of the eight are base
 R's own: `max`, `mean`, `min` and `sum`. `line`, `median` and `step`
 belong to `stats`, and `text` belongs to `graphics`, so write `stats::median`;
 `base::median` is itself an error.
 
 ## Two kinds of value gog refuses {#two-kinds-of-value-gog-refuses}
 
-The fifth question is which values in a data frame gog cannot draw. R has two
+The fifth question is which values in a table gog cannot draw. R has two
 kinds of value that are stored as numbers, and no scale can place either of
 them.
 
 The first is an infinite number. `log10(0)` is `-Inf`, and `1 / 0` is `Inf`. An
 infinite value is not a missing one, so gog does not drop its row. It refuses
-the plot and names the column:
+the sentence:
 
 ```{r}
 #| error: true
@@ -366,16 +399,16 @@ growth$log_cells <- log10(growth$cells)
 data(growth) + point + x(day) + y(log_cells)
 ```
 
-If a row with an infinite value should be left out, write `NA` in its place:
+The message names the column. If a row with an infinite value should be left out, write `NA` in its place:
 `growth$log_cells[is.infinite(growth$log_cells)] <- NA`. gog then drops that
 row and says so, as [Missing values](../data.qmd#missing-values) shows.
 
 The second is a length of time. Subtracting one date or date-time from another
 gives a `difftime`, R's type for a duration, and so does `as.difftime()`. gog
 has no scale for a duration, and one duration can be shown in minutes, hours or
-days. gog does not choose the unit for you. `travel` holds how many minutes the
-trip to work took on five days. gog refuses the plot and names the column, and
-the message gives the code that makes it a number:
+days. gog does not choose the unit for you. `travel` holds how long the trip to
+work took on five days, and gog refuses a sentence that puts that column on an
+axis:
 
 ```{r}
 #| error: true
@@ -386,7 +419,8 @@ travel <- data.frame(
 data(travel) + line + point + x(day) + y(time)
 ```
 
-Choose the unit you want to read on the axis. Here it is minutes:
+The message names the column and gives the code that makes it a number. Choose
+the unit you want to read on the axis. Here it is minutes:
 
 ```{r}
 travel$minutes <- as.numeric(travel$time, units = "mins")
@@ -402,8 +436,8 @@ either.
 
 ## A small table inside the sentence {#a-small-table-inside-the-sentence}
 
-The sixth question is how to draw from a table of one or two rows, such as the
-value for a reference line. A table that small does not need a file or a name of
+The sixth question is how to draw from a table of one or two rows, such as one
+holding the value of a reference line. A table that small does not need a file or a name of
 its own. Write it inside the sentence with `data.frame()`:
 
 ```{r}
@@ -414,11 +448,11 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"Given gapminder 2007: points, x is gdp, y is life; then given one row with
 life 67: a rule."*
 
-The line is drawn at 67.0 years, the mean life expectancy in 2007. `data()`
+The rule is drawn at 67.0 years, the mean life expectancy in 2007. `data()`
 takes the table's name from the expression you wrote, as it does for a filtered
-table in [If your code uses `%>%`](#if-your-code-uses), so this table is called
-`data.frame(life = 67)`. Two rows draw two lines, and a second column can name
-each one for `color`:
+table in [If your code uses `%>%`](#if-your-code-uses). R writes `67.0` as
+`67`, so this table is called `data.frame(life = 67)`. Two rows draw two rules,
+and a second column gives each rule a category for `color`:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -435,10 +469,11 @@ short name. The plot is the same either way.
 
 ## Reading from a database {#reading-from-a-database}
 
-The seventh question is how a table in a database reaches a plot. `query()` runs
-a query on a database, and it takes a **DBI** connection. DBI is R's database
-standard, so the same call reaches SQLite, Postgres, MariaDB, BigQuery, and
-anything with an ODBC driver.
+The seventh question is how a table in a database reaches a plot. `query()`
+sends SQL to a database and draws from the rows that come back. It takes a
+connection made with **DBI**, the package that gives R one way of working with
+many databases, so the same call reaches SQLite, Postgres, MariaDB, BigQuery,
+and anything with an ODBC driver.
 
 ```r
 con <- DBI::dbConnect(RSQLite::SQLite(), "sales.db")
@@ -446,8 +481,9 @@ con <- DBI::dbConnect(RSQLite::SQLite(), "sales.db")
 query(con, "SELECT status, revenue FROM orders") + bar + x(status) + y(revenue)
 ```
 
-DBI and the drivers are optional: gog's DESCRIPTION file lists DBI and RSQLite
-under **Suggests**, R's field for optional packages, so installing gog does not
+DBI and the drivers are optional. A driver is the package for one kind of
+database, such as RSQLite. gog's DESCRIPTION file lists DBI and RSQLite under
+**Suggests**, R's field for optional packages, so installing gog does not
 install them. If you never write SQL, you need neither. If you do, install DBI
 and the one driver your database needs:
 
@@ -464,21 +500,27 @@ much data comes back.
 
 The last question is how you install gog. Every plot is drawn by the engine, a
 separate program written in Rust, so the R package has to be able to find it.
-An installed copy of the package carries its own engine. The package's
-`configure` script, which runs during the install, puts the engine inside the
-package, and it stops the install rather than leave you a package that cannot
-draw.
+An installed copy of the package contains its own copy of the engine. When the
+package is built from source, its `configure` script puts the engine inside the
+package. If it cannot, it stops the install, so you never get a package that
+cannot draw.
 
 ```r
 install.packages("gog", repos = c("https://psychometrician.r-universe.dev",
                                   "https://cloud.r-project.org"))
 ```
 
-gog is published on [r-universe](https://psychometrician.r-universe.dev/gog).
-For the current version of R and the one before it, r-universe builds a
-ready-to-install copy of the package for macOS and Windows, with the engine
-already inside it, so installing needs no Rust toolchain. With an older version
-of R, the command installs from source, as it does on Linux.
+The `repos` argument names two addresses because gog is not on CRAN, R's main
+package repository. The first address is the r-universe repository that holds
+gog. The second is an ordinary CRAN mirror. It is there for `jsonlite`, the one
+package gog needs that r-universe does not hold.
+
+gog is published on [r-universe](https://psychometrician.r-universe.dev/gog), a
+service that builds R packages and hosts them. For the current version of R and
+the one before it, r-universe builds a ready-to-install copy of the package for
+macOS and Windows, with the engine already inside it, so installing needs no
+Rust toolchain. With an older version of R, the command installs from source,
+as it does on Linux, so it needs Rust too, and on Windows also Rtools.
 
 On Linux the same command installs from source, and the source build compiles
 the engine. That needs Rust 1.75 or newer and a network connection. If the
@@ -496,20 +538,16 @@ The build also needs memory. On a machine with little memory, such as some Posit
 Cloud projects, the compiler may need more memory than the machine has. The
 operating system then stops the compiler, and the install stops with a message
 that says so. The message also gives the R code that downloads the engine already
-built, so nothing has to be compiled. Run that code, then install gog again in
-the same session.
-
-The `repos` argument names two addresses because gog is not on CRAN. The first
-address is the r-universe repository that holds gog. The second is an ordinary
-CRAN mirror. It is there for `jsonlite`, the one package gog needs that
-r-universe does not hold.
+built, so nothing has to be compiled. Run that code, then install gog again
+without restarting R, because that code sets `GOG_CLI_PATH` only until R
+closes.
 
 You can also work from a checkout, a copy of gog's source repository on your own
 computer; that is how you change gog itself. Besides the packages that come with
 R, gog needs one package, `jsonlite`, which turns the sentence you write into
-the JSON that the engine reads. `install.packages()` installs it along with
-gog. Loading from a checkout needs `pkgload` as well, which loads a package from
-a folder instead of from a library. Working from a checkout installs neither, so install both if you
+JSON, the text format the engine reads. `install.packages()` installs it along
+with gog. Loading from a checkout needs `pkgload` as well, which loads a
+package straight from its source folder, without installing it. Working from a checkout installs neither, so install both if you
 do not have them:
 
 ```r
@@ -530,28 +568,27 @@ cargo build --release -p gog-cli
 pkgload::load_all("r-pkg/gog")
 ```
 
-If you change gog's source, installing from the checkout checks more than
-loading it does, because the install runs `configure`, which puts the engine
-inside the installed package:
+If you change gog's source, also install it from the checkout. Only the install
+runs `configure`, which puts the engine inside the installed package:
 
 ```bash
 R CMD INSTALL r-pkg/gog
 ```
 
 The R package looks for the engine in five places. In order: the `GOG_CLI_PATH`
-environment variable, a `target/` build in a surrounding checkout, the copy
-inside the installed package, `gog-cli` on your `PATH`, and last a search upward
-from the working directory. A checkout is searched before the bundled copy on
-purpose. Inside a checkout the bundled engine is a copy an earlier install left
-behind. Using it would draw with an old engine while you are changing the
-engine's source. If `GOG_CLI_PATH` names no file, gog refuses to draw and says
-which path it was given, and `R CMD INSTALL` stops for the same reason. Neither
-moves on to the next place, because a mistyped path would then draw with an
-engine you did not choose.
+environment variable, a build in the `target/` folder of the checkout that
+contains the package, the copy inside the installed package, `gog-cli` on your
+`PATH`, and last a `target/` folder in the working directory or a folder above
+it. A checkout is searched before the bundled copy on purpose. Inside a
+checkout, the bundled engine is the copy an earlier install made, and it can be
+older than the source you are changing. If `GOG_CLI_PATH` holds a path with no
+file at it, gog refuses to draw and prints that path, and `R CMD INSTALL` stops
+for the same reason. Neither tries the next place on the list, so a mistyped
+path stops at once instead of drawing with an engine you did not choose.
 
 ## What comes next {#what-comes-next}
 
-R's sentence is the one every chapter before this has written.
-[Python](python.qmd) writes the same sentence with `col.gdp` where R writes a
-bare name, and draws the same picture, byte for byte.
+Every chapter before this one wrote its sentences in R. [Python](python.qmd)
+writes the same sentence with `col.gdp` where R writes a bare name, and draws
+the same picture, byte for byte.
 

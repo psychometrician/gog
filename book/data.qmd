@@ -43,7 +43,7 @@ JavaScript an object of columns or an array of rows. You do not register the
 table or convert it to a special type first. Part VI, [The host language](parts/bindings.qmd),
 shows how each language builds one.
 The [R](bindings/r.qmd) chapter also lists the twenty names that gog and base R
-both use. For the eleven that are functions, it shows how to call base R's
+both use. For the twelve that are functions, it shows how to call base R's
 version, such as `base::order()`.
 
 When you write `data(gapminder_2007)`, gog receives the table's values and also

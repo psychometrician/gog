@@ -460,7 +460,7 @@ is ideal, because the picture it should produce is already familiar to
 everybody.
 
 Here is why that comparison is worth so much. This package tests itself
-thoroughly, but in one direction only. Every sentence in this book is drawn in
+thoroughly, but in one direction only. Nearly every sentence in this book is drawn in
 all four languages, and the four files have to match byte for byte. Every refusal
 on these pages is run again on every build. All of that proves gog agrees with
 itself. None of it proves the picture is right. A box whose whiskers reached

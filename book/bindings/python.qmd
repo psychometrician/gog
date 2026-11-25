@@ -7,20 +7,21 @@ source("../R/python.R")
 ```
 
 The grammar does not change when the language does. One engine reads one
-specification, so a sentence means the same thing no matter who wrote it.
-Everything in this book up to here is as true in Python as it is in R. What
+specification, so a sentence means the same thing in every language.
+Everything in the chapters before this part of the book is as true in Python as
+it is in R. What
 differs is short enough to state in one chapter. The sections below cover how a
 column is named, how a sentence is written over several lines, how values are
 written, and what counts as a table. Then come computed columns, showing a
 plot, and the six names Python already uses. After them comes the operators
-section. Python groups the operators in the same order as R, and an arrangement, two
-plots joined by `|` or `/`, needs two kinds of parentheses. The vocabulary and the refusals follow, and they do
+section. Python groups the operators in the same order as R. An arrangement,
+two plots joined by `|` or `/`, needs parentheses in two places. The vocabulary and the refusals follow, and they do
 not change. Reading from a database and installing the
 package come last.
 
 Every Python block on this page was run when the page was built, through the
 same engine every other chapter uses. Each block runs after `from gog import *`,
-and after `gapminder_2007` is read as the section [The table](#the-table)
+and after `gapminder_2007` is read from its file, as [The table](#the-table)
 shows. The blocks leave those lines out. The database and install commands at
 the end are shown, not run.
 
@@ -28,7 +29,7 @@ the end are shown, not run.
 
 In Python, gog marks each column with four characters, `col.`, so that a column
 is never mistaken for a value. R writes a column as a bare name and Julia as a
-symbol. Python writes it through `col`, a small object called an **accessor**:
+symbol. Python writes it with `col`, an object called an **accessor**:
 `col.gdp` names the column `gdp`:
 
 ```{r}
@@ -47,14 +48,12 @@ continent."*
 This is the sentence from [A first plot](../first-plot.qmd), without its title
 and with `col.` in front of each column. The four characters are needed because
 R and Python pass an argument differently. In R, the call `x(gdp)` receives the
-word `gdp` itself, not a value. Python always passes values, so a bare `gdp`
-would have to be a variable you defined earlier. In this grammar, a plain string
-is how you spell a *value*: `style(color="tomato")`, `title("…")`,
-`palette("okabe")`. Without the accessor, a column and a value would both be
-plain strings, and gog could not tell which one you meant.
+word `gdp` itself, not a value. Python always passes values, and in Python a
+bare name such as `gdp` is a variable. In this grammar, a plain string is how
+you spell a *value*: `style(color="tomato")`, `title("…")`, `palette("okabe")`.
+So a column needs a spelling of its own, and `col.` is that spelling.
 
-So a string where a column belongs is refused, and the message says what to
-write:
+So gog refuses a string where a column belongs:
 
 ```{r}
 #| echo: false
@@ -65,8 +64,14 @@ The message names the column spelling, `x(col.gdp)`. Where one name is both a
 channel and a setting, such as `color`, the message gives both spellings,
 because the two do different things. A channel *maps* a column and the plot
 gets a legend for it; a setting *sets* one value and gets none
-([Setting vs mapping](../style.qmd)). The opposite mistake, a column where a
-value belongs, is refused the same way:
+([Setting vs mapping](../style.qmd)):
+
+```{r}
+#| echo: false
+py_error("data(gapminder_2007) + point + x(col.gdp) + y(col.life) + color('red')")
+```
+
+The opposite mistake, a column where a value belongs, is refused the same way:
 
 ```{r}
 #| echo: false
@@ -82,7 +87,7 @@ written in square brackets instead: `col["life exp"]`, `col["gdp.2007"]`,
 it as a column. Be careful with a hyphen: Python reads `col.life-exp` as
 `col.life` minus a variable named `exp`, so write `col["life-exp"]`.
 
-Python also keeps some words for its own syntax, such as `class`, `from` and
+Python also reserves some words for its own syntax, such as `class`, `from` and
 `global`. These **reserved words** need brackets too: `col["class"]`. If you
 write `col.class`, Python stops with `SyntaxError: invalid syntax` before any
 gog code runs. Unlike gog's messages above, this message comes from Python, so
@@ -96,8 +101,9 @@ The bracket form works for any name.
 ## A sentence over several lines {#a-sentence-over-several-lines}
 
 The second thing you type differently is about lines rather than names. R
-continues a line that ends in `+`. Python ends the statement there, so a
-sentence spanning several lines is wrapped in parentheses:
+continues a line that ends in `+`. Python does not: a line that ends in `+`
+stops with `SyntaxError: invalid syntax`. So a sentence over several lines is
+wrapped in parentheses, and inside them a line may end or begin with `+`:
 
 ```{r}
 #| echo: false
@@ -109,12 +115,13 @@ continent, size by population."*
 
 That is Python's rule about lines, not a rule of gog's. Those parentheses and
 the accessor are nearly the only things you will type differently. The rest is
-as in R, except that values take Python's spelling.
+as in R, except that values are written in Python's spelling.
 
 ## How values are written {#how-values-are-written}
 
 In the other chapters, a code block that is a sentence has a tab for each
-language. Code written inside the text has none, so it is written in R, as in
+language. Code written inside the text has no tabs, and the book writes it in
+R, as in
 `x(life, limits = c(37.5, 87.5))`. Most of it reads the same in Python once
 `col.` is written before each column. The values are what change. R writes
 several values inside `c()`, and Python writes them in a list, inside square
@@ -133,8 +140,8 @@ uses:
 
 So `x(life, limits = c(37.5, 87.5))` in the text is
 `x(col.life, limits=[37.5, 87.5])` in Python. A tuple works too:
-`limits=(37.5, 87.5)`. A missing value leaves that end of an axis open, so the
-data decides it: `y(sales, limits = c(100, NA))` in the text is
+`limits=(37.5, 87.5)`. A missing value in place of one limit lets the data set
+that end of the axis: `y(sales, limits = c(100, NA))` in the text is
 `y(col.sales, limits=[100, None])` in Python. A named argument is written as in
 R, because Python has named arguments of its own: `legend = FALSE` is
 `legend=False`. A pandas
@@ -154,8 +161,8 @@ py_plot("data({'level': ['Low', 'Medium', 'High'], 'count': [30.0, 20.0, 10.0]},
 
 *"Given the small table: bars, x is level, y is count."*
 
-Any object with a `.columns` attribute that you can index by column name is also
-a table, which covers pandas and polars. The binding imports neither one, so
+An object is also a table if it has a `.columns` attribute and returns a column
+when indexed by its name. pandas and polars tables both work this way. The binding imports neither one, so
 neither is a dependency. You read a file the way you already do.
 `GAPMINDER_CSV` here is the path to the book's `gapminder_2007.csv`, and [The
 book's data](../book-data.qmd) says where to get that file:
@@ -165,30 +172,31 @@ book's data](../book-data.qmd) says where to get that file:
 py_show("import pandas as pd\n\ngapminder_2007 = pd.read_csv(GAPMINDER_CSV)\nprint(gapminder_2007.shape, list(gapminder_2007.columns))")
 ```
 
-Apart from the small bar plot above, every plot on this page draws from this
-table or from a table computed from it.
+Most plots on this page draw from this table or from a table computed from
+it.
 
-The column kinds follow the Python types. A column of numbers is read as
+A column's kind comes from its Python type. A column of numbers is read as
 continuous, and a column of text as categorical. A column of `datetime64`,
 `date` or `datetime` values is drawn on a calendar axis. `NaN` and `None` are
-missing values. A row with one in a column the plot maps is left out, and the
-engine says how many rows it left out. A pandas `Categorical` keeps its declared
-order when the engine reads it. It is the pandas counterpart of R's
-`factor(x, levels = …)`. It can be a column of a pandas DataFrame, or a column
+missing values. A row with a missing value in a column the plot maps is left
+out, and the engine says how many rows it left out. A pandas `Categorical` keeps
+its declared order when the engine reads it. It can be a column of a pandas DataFrame, or a column
 of a plain dict of lists: `pd.Categorical(values, categories=levels)`, as the
 [Data](../data.qmd#declaring-the-order-of-categories) chapter shows. A polars
 `Enum` column keeps its order in the same way. gog has no function of its own
 for this in Python, because these types already declare an order. A column with
 a declared order is categorical even when its values are numbers, such as years.
 
-A pyarrow `Table` is a table too. A dictionary-encoded column, pyarrow's form
-of a category, keeps the order of its categories, as a pandas `Categorical`
+A pyarrow `Table` is a table too. A dictionary-encoded column, which is how
+pyarrow stores categories, keeps the order of its categories, as a pandas `Categorical`
 does. A polars `LazyFrame` is a query that has not been run yet, so it holds no
 rows. gog refuses it and names the call that runs it, `frame.collect()`.
 
 Two kinds of value are refused rather than drawn. The first is an infinite
 number. `numpy.log10(0)` is `-inf`, and an infinite value is not a missing one,
-so gog does not drop its row. The first value of `log_cells` is `-inf`:
+so gog does not drop its row. The first value of `log_cells` is `-inf`, and
+numpy also prints a warning about dividing by zero, which is numpy's, not
+gog's:
 
 ```{r}
 #| include: false
@@ -203,20 +211,19 @@ growth <- paste0(
 py_show(paste0(growth, "print(growth['log_cells'])"))
 ```
 
-gog refuses the plot and names the column:
+gog refuses a sentence that maps this column:
 
 ```{r}
 #| echo: false
 py_error("data(growth) + point + x(col.day) + y(col.log_cells)", setup = growth)
 ```
 
-If a row with an infinite value should be left out, write `None` in its place,
+The message names the column. If a row with an infinite value should be left out, write `None` in its place,
 and gog drops that row and says so.
 
 The second is a length of time. A `timedelta`, or a pandas, polars or numpy
 column of them, can be shown in minutes, hours or days. gog does not choose the
-unit for you. `travel` holds how many minutes the trip to work took on five
-days:
+unit for you. `travel` holds how long the trip to work took on five days:
 
 ```{r}
 #| include: false
@@ -235,15 +242,15 @@ travel_both <- paste0(travel, travel_minutes)
 py_show(travel)
 ```
 
-gog refuses the plot and names the column, and the message gives the code that
-makes it a number:
+gog refuses a sentence that maps this column:
 
 ```{r}
 #| echo: false
 py_error("data(travel) + line + point + x(col.day) + y(col.time)", setup = travel)
 ```
 
-Choose the unit you want to read on the axis. Here it is minutes:
+The message names the column and gives the code that makes it a number. Choose
+the unit you want to read on the axis. Here it is minutes:
 
 ```{r}
 #| echo: false
@@ -262,8 +269,8 @@ still holds `time`, and this plot draws, because it never reads that column.
 
 ### A small table inside the sentence {#a-small-table-inside-the-sentence}
 
-A table of one or two rows, such as the value for a reference line, needs no
-file and no variable. Write it inside the sentence as a dict, as the small bar
+A table of one or two rows, such as one holding the value of a reference line,
+needs no file and no variable. Write it inside the sentence as a dict, as the small bar
 plot above did, and give it a name with `name=`:
 
 ```{r}
@@ -274,10 +281,11 @@ py_plot("data(gapminder_2007) + point + x(col.gdp) + y(col.life) +\n  data({'lif
 *"Given gapminder 2007: points, x is gdp, y is life; then given one row with
 life 67: a rule."*
 
-The line is drawn at 67.0 years, the mean life expectancy in 2007. Python takes
-a table's name from the variable you pass, and a dict written in the call has
-none. Without `name=`, gog calls the table `data` and warns that it did. Two
-rows draw two lines, and a second column can name each one for `color`:
+The rule is drawn at 67.0 years, the mean life expectancy in 2007. In Python,
+gog takes a table's name from the variable you pass, and a dict written in the
+call has no variable. Without `name=`, gog calls the table `data` and warns that
+it did. Two rows draw two rules, and a second column gives each rule a category
+for `color`:
 
 ```{r}
 #| echo: false
@@ -287,13 +295,14 @@ py_plot("data(gapminder_2007) + point + x(col.gdp) + y(col.life) +\n  data({'lif
 *"Given gapminder 2007: points, x is gdp, y is life; then given two rows with
 life 60 and 70: rules, colored by band."*
 
-Each column is a list, even when it holds one value. A bare value is refused,
-and the message gives the list:
+Each column is a list, even when it holds one value. A single value is refused:
 
 ```{r}
 #| echo: false
 py_error("data(gapminder_2007) + point + x(col.gdp) + y(col.life) +\n  data({'life': 67.0}, name='life_mean') + rule")
 ```
+
+The message shows the value written as a list.
 
 ## Computing a column first {#computing-a-column-first}
 
@@ -302,13 +311,14 @@ all four languages. There is no `x(log(col.gdp))`, and gog has no language of
 its own for deriving values, because Python already has one. So compute the
 column first, then bind it by name.
 
-Dividing a column inside the channel is a natural thing to try. gog refuses
-it, and says where the computation belongs:
+You may try to divide a column inside the channel. gog refuses it:
 
 ```{r}
 #| echo: false
 py_error("data(gapminder_2007) + point + x(col.gdp / 1000) + y(col.life)")
 ```
+
+The message says where the computation belongs.
 
 ```{r}
 #| include: false
@@ -341,17 +351,19 @@ population, colored steelblue."*
 
 You did the division in pandas, in a line of your own code that you can check.
 The plot then names a column that exists. Keeping the computing and the plotting
-apart is deliberate rather than a missing feature. A plot is a mapping from a
-table ([Data](../data.qmd)), so a channel names one of its columns. Anything you
+apart is deliberate rather than a missing feature. A plot is drawn from a
+table's columns ([Data](../data.qmd)), so a channel names one of them. Anything you
 want to compute is computed before you write the sentence.
 
 ## Showing the plot {#showing-the-plot}
 
-The plots above appear on this page because the book drew each one when it was
-built. In your own session, where a plot appears depends on how you are running
-Python. In a Jupyter notebook, a plot on the last line of a cell is drawn below
-that cell, as the R console draws a plot you type. A script displays nothing on
-its own, so you ask for the picture yourself:
+The plots above appear on this page because the book drew each one when the
+page was built. In your own session, where a plot appears depends on how you are
+running Python. In a Jupyter notebook, a plot on the last line of a cell is
+drawn below that cell, as the R console draws a plot you type. At the Python
+prompt, a plot you type prints one line of text, the first line `print()` gives
+below. A script displays nothing on its own, so you ask for the picture
+yourself:
 
 ```{r}
 #| echo: false
@@ -373,25 +385,28 @@ for the rest of the file or notebook. gog's
 [R package shares names with R](r.qmd#twenty-names-r-already-uses) as well, and
 `max`, `min`, `range` and `sum` are four of them. gog does not rename an atom
 to avoid a name the language already uses. If you call `sum`, `min`, `max` or
-`map` as you would call Python's builtin, gog refuses the call. So does `range`
-with whole numbers outside 0 to 1. The message says the name is gog's, and how
-to reach Python's builtin:
+`map` as you would call Python's builtin, gog refuses the call. `range` refuses
+too when its numbers are whole numbers outside 0 to 1, as in `range(10)`. The
+message says the name is gog's, and how to use Python's builtin:
 
 ```{r}
 #| echo: false
 py_show("try:\n    range(10)\nexcept GogError as error:\n    print(error)")
 ```
 
-That is `range`'s message. Its word for this is *shadows*: after the import, the
-name reaches gog's atom instead of Python's builtin. `sum`, `min`, `max` and
-`map` share a different message, which lists all six names and says how to
-reach Python's builtin.
+That is `range`'s message. To use `builtins.range`, first write
+`import builtins`. The message's word for this is *shadows*: once gog is
+imported, the name means gog's atom instead of Python's builtin. `sum`, `min`,
+`max` and `map` get a different message, much the same for all four, which
+lists all six names and says how to use Python's builtin.
 
 One name, `bin`, gives no message at all. `bin(5)` is also how you ask gog for
 five bins, so it returns a transform instead of Python's string `'0b101'`.
 
-If a file needs Python's builtins as well as gog, write `import gog` and then
-`gog.point`, or restore one builtin with `from builtins import sum`.
+If a file needs Python's builtins as well as gog, write `import gog` and put
+`gog.` before each atom, as in `gog.point`. Or restore one builtin with
+`from builtins import sum`, and then write gog's transform as `gog.sum`, after
+`import gog`.
 
 ## The operators, and their precedence {#the-operators-and-their-precedence}
 
@@ -409,8 +424,9 @@ py_plot("(data(gapminder_2007) + bar * mean + x(col.continent) + y(col.life)\n +
 *"Given gapminder 2007: bars derived by mean, x is continent, y is life, ordered
 by life, largest first."*
 
-The same order decides where an arrangement needs parentheses. In an arrangement, Python has
-two kinds of parentheses, and they do different jobs. The outer pair, around the
+The same order decides where an arrangement needs parentheses. In an
+arrangement, the parentheses are in two places, and each pair does a different
+job. The outer pair, around the
 whole sentence, lets it continue on the next line ([A sentence over several
 lines](#a-sentence-over-several-lines)). It groups nothing inside the sentence.
 So an arrangement with only the outer pair is still refused when `/` joins its plots. `/`
@@ -423,8 +439,8 @@ py_error("(data(gapminder_2007) + point + x(col.gdp) + y(col.life) /\n  data(gap
 ```
 
 The inner pairs, one around each plot, are the ones that group. Each plot is
-then complete before `/` joins it. This book writes both kinds whenever it
-composes plots:
+then complete before `/` joins it. This book writes both pairs whenever it
+joins plots:
 
 ```{r}
 #| echo: false
@@ -435,48 +451,48 @@ py_plot("((data(gapminder_2007) + point + x(col.gdp) + y(col.life)) /\n  (data(g
 count, x is continent."*
 
 With `|` between the plots, gog draws the arrangement without the inner pairs,
-because `|` groups after `+`. Write them anyway. The arrangement then means the same
-thing with either operator, and the same as in Julia, which groups `|` together
-with `+`. An arrangement inside an arrangement needs a pair of its own too, and so does a whole
-arrangement before a `theme()` for it. Inside an arrangement, `/` groups before `|`, so
+because `|` groups after `+`. Write them anyway. Then each plot is complete
+before it is joined, with either operator, and in Julia too, which groups `|`
+together with `+`. An arrangement inside another arrangement needs its own pair
+too. So does a whole arrangement before you add a `theme()` to it. Inside an
+arrangement, `/` groups before `|`, so
 `a | b / c` is read as `a | (b / c)`. Without the pair around a whole arrangement, `+`
 groups before `|`, and the `theme()` goes to the second plot ([Parentheses in an
 arrangement](../operators.qmd#parentheses-in-an-arrangement)).
 
 ## The same vocabulary and the same refusals {#the-same-vocabulary-and-the-same-refusals}
 
-Like the operators, the vocabulary does not change: every mark, transform,
-channel, setting and plot-level atom in [the kernel card](../kernel-card.qmd)
-keeps its name in Python. An engine refusal does not change either. The engine
-does not know which binding asked, so it sends you the same words it sends an R
-user:
+Like the operators, the vocabulary does not change: every atom in [the kernel
+card](../kernel-card.qmd) keeps its name in Python. An engine refusal does not
+change either. The engine is not told which binding sent the sentence, so it
+sends you the same words it sends an R user:
 
 ```{r}
 #| echo: false
 py_error("data(gapminder_2007) + bar + x(col.continent)")
 ```
 
-The refusals that differ are the binding's own, like the two about the accessor.
+The refusals that differ are the binding's own, like the two about the
+accessor: a string where a column belongs, and a column where a value belongs.
 Each of those has to teach the spelling of the language you are writing in.
 
-This chapter's examples are only a small sample. On every change to the project,
-its automated tests translate the book's sentences into Python and draw them
-again. How far the two spellings differ was measured that way, sentence by
-sentence. Of the book's 926 sentences, eleven have no Python spelling at all.
-Nine are in the [R](r.qmd) chapter and use R's own syntax, such as the pipe. Two
-are the GIF exports in the [Play](../play.qmd) chapter. Every one of the rest was
-translated by rule and run through the Python binding. Of those, 708 drew the
-same plot, byte for byte, and 187 gave the same refusal, word for word. The
-other 20 were refused in both languages, in a message worded for each one. Two
-rewrites do nearly all of the translating. The accessor is needed in 909
-sentences, and the parentheses in 635.
+This chapter's examples are only a small sample of the sentences that draw in
+Python. On every change to the project,
+its automated tests rewrite the book's R sentences in Python and draw them
+again. They leave out a few, such as the sentences in the [R](r.qmd) chapter
+that use R's own syntax, and [The host language](../parts/bindings.qmd) lists
+them all. Every other sentence is rewritten by rule and run through the Python
+binding. Each one draws the same plot, byte for byte, or gives the same refusal.
+Where the binding refuses before the engine sees the sentence, its message is
+worded for Python. Two changes do nearly all of the rewriting: nearly every
+sentence needs the accessor, and about three in four need the parentheses.
 
 ## Reading from a database {#reading-from-a-database}
 
 Your table may be stored in a database rather than held in your session.
 Python's database standard is DB-API, also called PEP 249, and `query()` reads
 any connection that follows it. It also reads a Spark session, because many
-Python users reach their data through Spark.
+Python users read their data with Spark.
 
 Any connection with a `.cursor()` method works: `sqlite3` from Python's
 standard library, DuckDB, `psycopg`, `pyodbc`, Snowflake's connector, and the
@@ -499,7 +515,7 @@ Databricks table:
 plot = query(spark, "SELECT status, revenue FROM main.sales.orders") + bar + x(col.status) + y(col.revenue)
 ```
 
-In a Databricks notebook the session is already there, under the name `spark`,
+In a Databricks notebook the session is already there, with the name `spark`,
 and `%pip install gog` is the only setup step.
 
 Neither way adds a dependency to gog. You open the connection, and gog only
@@ -508,24 +524,26 @@ reads rows from it.
 ## Installing gog {#installing-gog}
 
 A plot is drawn by the engine, which is a compiled Rust binary, so the Python
-package has to be able to find one. The released package carries it. A Python
-package is released as **wheels**, ready-built files for one platform each, and
-each wheel holds the engine built for its platform. So installing needs no Rust
+package has to be able to find one. The released package carries it. gog's
+Python package is released as **wheels**: ready-built files, one for each
+platform, and each wheel holds the engine built for its platform. So installing needs no Rust
 toolchain.
 
 ```bash
 pip install gog
 ```
 
-That command works. gog is on [PyPI](https://pypi.org/project/gog/) as five
-wheels. They cover macOS on Intel and ARM processors, Linux on Intel, AMD and
-ARM processors, and Windows on Intel and AMD processors. On any other platform,
-`pip install gog` stops with an error, because there is no wheel for it. The
+gog is on [PyPI](https://pypi.org/project/gog/) as five wheels. They cover
+macOS on Intel and ARM processors, Linux on Intel, AMD and ARM processors, and
+Windows on Intel and AMD processors. The Linux wheels need glibc 2.28 or newer,
+which Ubuntu 20.04 and later have, and every wheel needs Python 3.9 or newer. On
+any other platform, including Alpine Linux, `pip install gog` stops with an
+error, because there is no wheel for it. The
 other three bindings install from their own registries, and the
 [preface](../index.qmd#installing-gog) lists all four commands.
 
-To work from a checkout instead, a copy of gog's source repository, build the
-engine once. Then start Python in the repository's top folder and import the
+To work from a checkout instead, a copy of gog's source repository, install
+Rust and build the engine once. Then start Python in the repository's top folder and import the
 package from there:
 
 ```bash
@@ -541,15 +559,16 @@ from gog import *
 
 The engine is looked for in four places, in this order: the `GOG_CLI_PATH`
 environment variable, the copy inside the installed package, `gog-cli` on your
-`PATH`, and a local `target/release` build. Only a checkout has the fourth,
-which also accepts a `target/debug` build. This page used the first: the book
-sets `GOG_CLI_PATH` to a local build before any Python runs. If `GOG_CLI_PATH` names no file, gog refuses to draw and says which path it
-was given. It does not move on to the next place, because a mistyped path would
-then draw with an engine you did not choose.
+`PATH`, and a local `target/release` build. Only a checkout has a `target`
+folder, and there gog also accepts a `target/debug` build. This page used the
+first: the book sets `GOG_CLI_PATH` to a local build before any Python runs. If
+`GOG_CLI_PATH` holds a path with no file at it, gog refuses to draw and prints
+that path. It does not try the next place, so a mistyped path never draws with
+an engine you did not choose.
 
 ## What comes next {#what-comes-next}
 
 Python's differences are spelling rather than grammar. [Julia](julia.qmd) has
-four differences of its own. A column is a symbol, `|` has a different
+four differences from R. A column is a symbol, `|` has a different
 precedence, nine names need one extra import line, and the package has a
-different name.
+different name. Its values, like Python's, are written in its own spelling.

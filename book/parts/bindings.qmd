@@ -1,40 +1,47 @@
 # The host language
 
-The 1446 book had no host language to explain: its letters were the whole
-system. gog's letters are typed in four programming languages, and this part
-says what each language adds.
+The letters of the 1446 book were a complete system, and nothing else was
+needed to use them. gog's words are typed inside a programming language, the
+**host language**, and this part says what each of the four host languages
+adds.
 
-Everything so far has been the same in every language, because the grammar does
-not change with the language you type it in. One engine reads one specification,
-so the same sentence draws the same plot in every language.
+Everything so far has been the same in every language. One engine reads every
+sentence, so the same sentence draws the same plot whichever language you type
+it in.
 
-Some things belong to the language you type in rather than to the grammar, and
-they cannot be stated once for everybody. How does a table reach `data()`? How
-does a plot display where you work? How does gog's `+` work beside the operators
-the language already has? Those are real questions. One answer in the grammar
-chapters would be wrong for readers of the other three languages.
+Some things belong to the language you type in rather than to the grammar. How
+does a table reach `data()`?
+Where does a plot appear while you work? In what order does the language group
+gog's operators? Each language answers these questions in its own way, so the
+grammar chapters cannot answer them once for all four.
 
 Each of the four languages has a chapter here [@rcore2026;
 @vanrossum2009python; @bezanson2017julia; @ecma2025javascript]. A language's gog
 package is called a *binding*. The same word also names a channel with its
 column, such as `x(gdp)`; in this part, *binding* means the package. The grammar
 chapters mention a language only where something belongs to that language
-alone, such as R's `factor()`, and this part holds the rest.
+alone, such as R's `factor()`, and this part covers everything else that
+belongs to one language.
 
 The four chapters are ordered R, Python, Julia, JavaScript, and the order has a
 reason. You write the same sentence in the first three. The operators are
 identical, and the main change is the column name: a bare `gdp`, then `col.gdp`,
 then `:gdp`. Values such as `TRUE` and `c("a", "b")` also take each language's
-own spelling. If you have read the R in this book you can read the Python and
-the Julia already. JavaScript is the one that genuinely reads differently. It is
-the only one of the four that cannot give `+`, `*`, `|` and `/` new meanings, so
-it spells them as words. It is last for that reason, so the pattern the other
-three share is read first.
+own spelling. In Python, a sentence that runs over several lines also goes
+inside parentheses, and Julia groups `|` in its own way, which its chapter
+shows. If
+you have read the R in this book you can read the Python and the Julia already.
+Only JavaScript looks different. It is the only one of the four that cannot give
+`+`, `*`, `|` and `/` new meanings, so it spells them as words. It is last for
+that reason, so the pattern the other three share is read first.
 
-The claim that one sentence draws one plot in every language is tested. Every
-sentence in this book that describes a plot was translated into each language
-and drawn by its binding, and the four plots match byte for byte. The four
-bindings refuse the same sentences: in the engine's own words where the engine
-refuses, and in each language's own spelling where the binding refuses. The test
-skips only the sentences about a host language itself, and two that write a file
-rather than draw a plot.
+The claim that one sentence draws one plot in every language is tested. The
+book's R sentences were rewritten in each of the other three languages and
+drawn by its binding, and the four plots match byte for byte. The four bindings
+refuse the same sentences. Where the engine refuses, all four print its
+message. Where a binding refuses first, its message writes the code in that
+language's spelling. The test leaves out a few sentences: the ones about a host
+language itself, such as R's pipes, and the refused sentences that ask for a
+GIF or PNG file. It also leaves out the plots that read from a database, and the
+R plots whose table holds a length of time or an infinite number. JavaScript
+also skips a few refused sentences whose operators it cannot group the same way.

@@ -741,7 +741,7 @@ name write one.
 
 Each binding chapter carries three things for its language: the full list of
 collisions, that language's rule from the table above as code you can run, and
-the few calls the rule does not cover. In R there are five such calls, and they
+the few calls the rule does not cover. In base R there are five such calls, and they
 fail for two reasons. Three hand a
 word to one function that passes it to a second, the way
 `aggregate(v ~ g, df, mean)` passes `mean` on. Two use the word as a value

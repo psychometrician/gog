@@ -6,15 +6,15 @@ source("R/setup.R")
 ```
 
 gog is governed by nine laws.
-They are not preferences or style guides; they are rules
+They are not preferences or matters of style; they are rules
 the package *never* breaks.
 
 Every new feature, every argument, every naming decision is checked against
 these rules. If a proposed addition breaks one, it is rejected.
 
 Laws 1 to 5 govern the grammar you write every day. Laws 6 to 8 govern the
-grammar's structure: what composes, what renders, and what the engine may
-refuse. Those three follow Hangeul (한글), the Korean alphabet, most closely, and
+grammar's structure: how its parts combine, when a plot draws, and what the
+engine may refuse. Those three follow Hangeul (한글), the Korean alphabet, most closely, and
 each opens with an example from it. Law 9 says what a specification is, and what
 it must never contain.
 
@@ -24,9 +24,12 @@ it must never contain.
 > No atom is redundant.
 
 `color` works with `point`, `line`, `bar`, `area`, and every other mark.
-Whenever a mark's geometry can show a channel, gog accepts that channel on that
-mark. A mark can still limit the kind of column: a `bar` takes a categorical
-`color` only.
+Whenever a mark's geometry can show a channel, the grammar allows that channel
+on that mark. gog draws nearly all of these pairs, and the few it does not draw
+yet are refused with a message that says so
+([Illegal is not the same as unsupported](#illegal-is-not-the-same-as-unsupported)).
+A mark can still limit the kind of column: a `bar` takes a categorical `color`
+only.
 
 One rule follows from this. A mark-specific version of a channel, such as
 `point_color` beside `bar_color`, breaks the law. The channel must be
@@ -62,27 +65,32 @@ derived by bin, x is life."*
 The same bins and the same counts are drawn four ways. You get rectangles, a
 line through the bin centers, that same line filled, and the counts as a
 staircase. Read any bar's height, then read the same bin in the panel beside
-it: the number is the same. The transform never asks which mark will draw its
-result. A transform that one mark ignored would be a **silent letter**: a
-letter that is written but never pronounced, like the *k* in *knife*.
+it: the number is the same. The transform computes its result without knowing
+which mark will draw it. A transform that one mark ignored would be a **silent
+letter**: a letter that is written but never pronounced, like the *k* in
+*knife*.
 
 This is the hardest law to keep as the package grows. Every user request that
 begins "but for maps I need…" or "histograms are special because…" is asking for
-this law to be broken. The engine keeps the law in two places. The code that
-computes a transform never looks at the mark, and one table records a decision
-for every pair of a mark and a transform, even when the decision is a refusal.
+this law to be broken. Two parts of the engine keep the law. The code that
+computes a transform is never told which mark will draw it. And one table
+records a decision for every pair of a mark and a transform, refusals included.
 
 ## Law 3: Plain Names {#law-3-plain-names}
 
-> Every taught name is a common English word.
+> Every name you learn is a common English word.
 > No acronyms. No abbreviations. Two words maximum, joined by `_`.
 > The only exceptions are `x`, `y` and `z`.
 
 If a new user has to look up what a name means, it fails this law. `svg`,
-`png` and `gif` are acronyms, but a new user does not have to look them up:
-they are the usual names of three file formats. So `render_svg()`,
-`save_svg()`, `save_png()` and `save_gif()` keep them. The table pairs a
-name you may know from another library with the plain name gog uses:
+`png`, `gif` and `json` are acronyms, but a new user already knows them: they
+are the usual names of four file formats. So `render_svg()`, `save_svg()`,
+`save_png()`, `save_gif()` and `save_json()` keep them. The law covers gog's
+own names. How a binding writes a column, such as `col.gdp` in Python and
+JavaScript, is a spelling of that language, and
+[Python](bindings/python.qmd#a-column-is-written-col.gdp) explains it. The
+table pairs a name you may know from another library with the plain name gog
+uses:
 
 | The name you may know | The plain name here |
 |---|---|
@@ -97,9 +105,9 @@ In the last row a word was *removed* rather than replaced: the *by* of
 `size_by(population)`. The suffix marks the argument as a column, which adds
 nothing in gog, because every channel takes a column. Now read
 `color(continent)` aloud. It is *"color by continent"*. The word *by* is already
-in how you read the sentence, so writing it into the name says it twice. In Law
-2's terms, that is a silent letter, and every channel would have had to carry
-one.
+in how you read the sentence, so writing it into the name says it twice. A word
+written into a name that adds nothing to what you read is, in Law 2's terms, a
+silent letter.
 
 ### One spelling of English {#one-spelling-of-english}
 
@@ -109,22 +117,24 @@ There is no British alternative. ggplot2 takes both spellings, so
 `scale_colour_manual()` and `scale_color_manual()` are one function in that
 package. gog has one spelling and no second one to learn.
 
-Two spellings for one word is a silent letter, and Law 2 refuses silent letters
-in the vocabulary as well as in the grammar. The person who already knows both
+A second spelling is a silent letter too: the *u* in `colour` is written and
+changes nothing. Law 2 refuses silent letters in the vocabulary as well as in
+the grammar. The person who already knows both
 spellings notices nothing. Everyone else has more to learn and more to check. If
 gog took both spellings, a reader of your code would have to know both, a search
 for `color(` would miss every `colour(`, and every list of the vocabulary would
 list some words twice.
 
-Many readers meet the spelling rule for the first time by typing `colour`, so
-the refusal names the word to write instead:
+Many readers meet the spelling rule for the first time by typing `colour`, and
+gog refuses it:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + point + x(gdp) + y(life) + style(colour = "tomato")
 ```
 
-That refusal was for a **setting**, a fixed value written in `style()`.
+The message names the word to write instead. That refusal was for a
+**setting**, a fixed value written in `style()`.
 Writing `colour` as a channel is refused the same way. `colour()` is not a
 channel: it exists only so that gog can name the channel you meant.
 
@@ -133,16 +143,16 @@ channel: it exists only so that gog can name the channel you meant.
 data(gapminder_2007) + point + x(gdp) + y(life) + colour(continent)
 ```
 
-`border_colour`, `centre` and `palette("grey")` are refused too, each with the
-American word in its message. A color value is different: it is one of the color
+`style(border_colour = )`, `style(centre = )` and `palette("grey")` are refused
+too, each with the American word in its message. A color value is different: it is one of the color
 names web pages use, not a word of the grammar, and that list holds both `gray`
 and `grey`.
 
-## Law 4: Bind Once {#law-4-bind-once}
+## Law 4: Bind-Once {#law-4-bind-once}
 
 > A table is named once.
 > Columns are then bare names.
-> The nearest `data()` wins.
+> A `data()` written directly before a mark is that mark's table.
 
 Other plotting libraries often repeat the table in every call, or quote each
 column as a string. Naming the table once is what lets the rest of the sentence
@@ -156,28 +166,30 @@ data(gapminder_2007) + point + x(gdp) + y(life)
 *"Given gapminder 2007: points, x is gdp, y is life."*
 
 Quoting a column name is not a typo. It is a habit brought from other plotting
-libraries, so gog names the fix instead of only reporting the error:
+libraries, and gog refuses it:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + point + x("gdp") + y("life")
 ```
 
+The message names the fix instead of only reporting the error.
+
 This law makes a plot specification readable as an English sentence. It also
-lets gog refuse a quoted column as soon as the sentence runs, before the engine
+lets gog refuse a quoted column as soon as your code runs, before the engine
 draws anything.
 
 The law's third line is about a second table. A `data()` written directly
-before a mark is the nearest one, and that mark reads it. Every other mark reads
-the plot's table, the one named first. [Data](data.qmd) draws both cases.
+before a mark gives that mark its own table. Every other mark reads the plot's
+table, the one named first. [Data](data.qmd) draws both cases.
 
 ## Law 5: Explicit Over Implicit {#law-5-explicit-over-implicit}
 
 > Short is better than long, unless short is ambiguous.
 > Then write the longer form.
 
-Implicit behavior saves typing now and costs clarity later. gog chooses
-clarity: when a short spelling would make a reader guess what the engine
+Implicit behavior saves typing now, and later it makes a reader guess. gog
+chooses clarity: when a short spelling would make a reader guess what the engine
 decided, gog asks you for the longer form.
 
 This law also decides what an error message must say. A refusal tells you what
@@ -185,16 +197,25 @@ gog cannot do and what to write instead, never only that something went wrong.
 
 ### Setting is not mapping {#setting-is-not-mapping}
 
-The clearest case of a short spelling that would make a reader guess is one
-fixed color for every row. The spelling a reader might try first is
-`color("red")`: the same channel, with quotes to say that `red` is a value and
-not a column. The quotes cannot always decide. `color("continent")` is genuinely
-ambiguous: a column, or a color named "continent". gog could decide by asking
-*"is this a column in the table?"*. Then the same expression would mean one
-thing with one table and something else with the next.
+The clearest example of this law is one fixed color for every row. The spelling you might try
+first is `color("red")`: the same channel, with quotes to say that `red` is a
+value and not a column. Quotes cannot always show which one you mean. In the
+`medals` table, `color("gold")` could mean the column `gold` or the color gold.
+gog could decide by asking *"is this a column in the table?"*. Then the same
+expression would mean one thing with one table and something else with the
+next.
 
-So gog does not reuse the channel. A fixed value gets a word of its own
-instead: mapping is a channel, and setting is [`style()`](style.qmd):
+So gog does not reuse the channel. A channel takes a column, so gog refuses a
+quoted value in it:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) + color("red")
+```
+
+The message gives both spellings, the column and the setting. A fixed value gets
+a word of its own instead: mapping is a channel, and setting
+is [`style()`](style.qmd):
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -208,20 +229,18 @@ Separating them also lets each operation follow its own rules. A mapping gets a
 legend and a setting does not. And `area` cannot *map* `opacity`, because a
 region is filled once, but it can still *set* it.
 
-ggplot2 puts the boundary between mapping and setting in a different place.
-There the boundary is a pair of parentheses: `color = "red"` inside `aes()` is a
-mapping, and the same words outside `aes()` are a setting. gog moves that
-boundary from a punctuation mark to a word, so the atom you write says which one
-you meant. The parentheses can fail in one way a word cannot.
-`aes(color = "red")` is legal, and it maps every row to one category whose only
-level is "red". You get a legend with one entry labeled "red", and points drawn in
-the palette's first color rather than in red.
+In ggplot2, parentheses separate mapping from setting: `color = "red"` inside
+`aes()` is a mapping, and the same words outside `aes()` are a setting. In gog,
+a word separates them, so the atom you write says which one you meant.
+Parentheses can fail in one way a word cannot. `aes(color = "red")` is legal,
+and it maps every row to one category, "red". You get a legend with one entry
+labeled "red", and points drawn in the palette's first color rather than in
+red.
 
 ### An unknown name must not become a default {#an-unknown-name-must-not-become-a-default}
 
-A palette name that matches nothing could be answered two ways: refuse it, or
-quietly draw in the default colors. gog refuses, and the message lists every
-name it would have accepted:
+gog could do one of two things with a palette name that matches nothing:
+refuse it, or draw in the default colors without a word. gog refuses it:
 
 ```{r}
 #| error: true
@@ -229,7 +248,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
   color(continent) + palette("red")
 ```
 
-A default breaks this law without announcing it: the plot still appears, so
+The message lists every name it accepts. A default breaks this law without announcing it: the plot still appears, so
 nothing looks wrong, and the person reading the plot is the one misled.
 
 ### Illegal is not the same as unsupported {#illegal-is-not-the-same-as-unsupported}
@@ -240,7 +259,7 @@ because each one needs you to do something different:
 | Refusal | Meaning | What to do |
 |---|---|---|
 | **Illegal** | The grammar forbids it. | Rewrite the sentence. |
-| **Unsupported** | The grammar allows it; this engine does not draw it. | Remove the atom the message names, or use one this engine draws. |
+| **Unsupported** | The grammar allows it; this engine does not draw it yet. | Remove the atom the message names, or use one this engine draws. |
 
 Calling a valid combination "illegal" would teach you a rule that does not
 exist. So an Unsupported refusal says that the grammar allows the sentence and
@@ -260,13 +279,13 @@ data(gapminder_2007) + point + x(gdp) + y(life) + size(continent)
 
 ```{r}
 #| error: true
-# Illegal: a bar has no size feature at all; its extent is y
+# Illegal: a bar has no size feature at all; its length comes from y
 data(medals) + bar + x(country) + y(gold) + size(gold)
 ```
 
 ```{r}
 #| error: true
-# Illegal: `z` gives a `point`, `path` or `bar` a third position (see Space),
+# Illegal: `z` gives a mark such as `point`, `path` or `bar` a third position (see Space),
 # but a `line` is read along its x axis, and a cube has no left to right
 data(medals) + line + x(country) + y(gold) + z(silver)
 ```
@@ -274,8 +293,8 @@ data(medals) + line + x(country) + y(gold) + z(silver)
 The third refusal is easy to mistake for an Unsupported one. It is not: the
 grammar forbids a 3-D `line`, and the refusal above gives the reason. In a cube you
 can look straight along `x`, and a line sorted along `x` would then have no
-order you can see. The refusal suggests `path` instead, which is `line` without
-that sort, and `path` draws in space.
+order you can see. The refusal suggests `path` instead: a `line` that does not
+sort its rows by `x`. A `path` can be drawn in a cube.
 
 An Unsupported refusal is worded differently. It says that what you wrote *is
 valid grammar*, but *this engine does not draw it*:
@@ -295,15 +314,16 @@ In every case gog *refuses to render*. It does not quietly drop the channel and
 return a plot that looks finished. A silently ignored mapping is a silent
 letter in software. You wrote it, and it changes nothing in the picture.
 
-An Illegal refusal instead says why the grammar forbids what you wrote. That is
-the whole distinction. All four refusals are *live*: the engine prints them when
-this page is built. A check re-runs every refused sentence in the book, and fails
+The four refusals in this section are *live*: the engine prints them when this
+page is built. A check re-runs every refused sentence in the book, and fails
 if one draws a plot.
 
 ### Drawing it anyway {#drawing-it-anyway}
 
-Every refusal the engine makes ends with the same offer: fix it, *or set
-`GOG_STRICT=0` to draw anyway.* That switch turns refusals into warnings. You
+Every refusal the engine makes ends with the same sentence: *Fix the above, or
+set GOG_STRICT=0 to draw anyway.* `GOG_STRICT` is an environment variable: a
+named setting that a running program, such as R, passes to every program it
+starts, the engine included. Set to `0`, it turns refusals into warnings. You
 get the same message, in the same words, and the plot is drawn as well.
 
 Set `GOG_STRICT` on a line of its own, before the sentence you want drawn. The
@@ -313,14 +333,14 @@ again:
 | Language | Set it with | Clear it with |
 |---|---|---|
 | R | `Sys.setenv(GOG_STRICT = 0)` | `Sys.unsetenv("GOG_STRICT")` |
-| Python | `os.environ["GOG_STRICT"] = "0"` | `del os.environ["GOG_STRICT"]` |
+| Python, after `import os` | `os.environ["GOG_STRICT"] = "0"` | `del os.environ["GOG_STRICT"]` |
 | Julia | `ENV["GOG_STRICT"] = "0"` | `delete!(ENV, "GOG_STRICT")` |
 | JavaScript | `process.env.GOG_STRICT = "0"` | `delete process.env.GOG_STRICT` |
 | Shell | `export GOG_STRICT=0` | `unset GOG_STRICT` |
 
-Only `0` works. `GOG_STRICT=false` and `GOG_STRICT=no` still refuse, because a
-switch this simple is better with one spelling than with a list of words to
-guess at.
+Only `0` works. With `GOG_STRICT=false` or `GOG_STRICT=no` the engine still
+refuses, because a switch this simple is better with one spelling than with a
+list of words to guess at.
 
 What you get is the plot the engine can still draw. The refused mapping is not
 always dropped: `bar + size(gold)` draws the bars at one width, and beside them
@@ -333,9 +353,9 @@ stop reading them. Clear it once you have seen the plot you wanted.
 
 Your binding makes some refusals before the engine is ever asked. The switch
 cannot change those, because only the engine reads it, and the engine is never
-reached. Your binding catches a quoted column name, a British spelling such as
-`colour`, a sentence that does not begin with `data()`, and a malformed atom
-such as `box(whiskers = "middle")`.
+reached. Your binding catches a quoted column name, a British spelling of a
+channel or a setting such as `colour`, a sentence that does not begin with
+`data()`, and a malformed atom such as `box(whiskers = "middle")`.
 
 ## Law 6: Compositional Invariance {#law-6-compositional-invariance}
 
@@ -346,12 +366,12 @@ The Korean syllable 하 (*ha*) is pronounced identically in 하늘 (*haneul*, sk
 하루 (*haru*, a day), and 하지만 (*hajiman*, but). 하 can be reused because its
 sound never changes, not because it carries a meaning of its own. English
 letters do not keep their sound: "ough" is a different sound in *though*,
-*through*, *thought*, *tough*, *cough*, and *bough*. A gog expression must be
-하, never "ough": layering, faceting, or animating a plot may add to it, but may
-not change what the existing part meant.
+*through*, *thought*, *tough*, *cough*, and *bough*. A gog expression must
+behave like 하, never like "ough": layering, faceting, or animating a plot may
+add to it, but may not change what the existing part meant.
 
 You can see the law by using one sub-expression in two sentences. `bar * bin`
-is one sub-expression: a mark and its transform, composed once.
+is one sub-expression: a mark joined to its transform by `*`, a compound mark.
 
 ```{r}
 data(gapminder_2007) + bar * bin + x(life)
@@ -369,7 +389,8 @@ data(gapminder_2007) + bar * bin + x(life) | facet(continent)
 by continent."*
 
 The enclosing expression added panels. It did not reinterpret the
-sub-expression: each panel bins and counts exactly as the single plot did. That
+sub-expression: each panel bins and counts its own rows the same way the single
+plot did. That
 is the whole law, and it is what lets you read a long sentence one piece at a
 time. A sub-expression can also be kept in a variable, and the variable then
 stands for `bar * bin` wherever you write it.
@@ -379,23 +400,29 @@ stands for `bar * bin` wherever you write it.
 > A visible plot is a mark plus its required positions.
 > A mark alone is silent; a position alone has no carrier.
 
-In Hangeul the smallest pronounceable unit is a consonant plus a vowel: ㄱ (*g*)
-alone is silent, and 가 (*ga*) is the minimum syllable. A bare vowel cannot stand
-alone either: ㅏ (*a*) is written 아 (*a*), with the silent consonant ㅇ in front
-of it as its carrier.
+In Hangeul a syllable is written with at least a consonant and a vowel: ㄱ (*g*)
+alone is silent, and 가 (*ga*) is the minimum syllable. A vowel is not written
+alone either: ㅏ (*a*) is written 아 (*a*), with ㅇ in front of it as its
+carrier. At the start of a syllable ㅇ has no sound.
 
-A mark is the silent consonant: `point` with no positions draws nothing, because
-there is nowhere to draw it. gog refuses that sentence, and the refusal names
-each position that is missing:
+A mark is the consonant with no vowel: `point` with no positions draws nothing,
+because there is nowhere to draw it. gog refuses that sentence:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + point
 ```
 
-Add `x(gdp)` and `y(life)` and the same sentence draws. A position with no mark
-is the vowel with no carrier: `x(gdp)` alone answers no question, because
-nothing says what is drawn at that x.
+The message names each position that is missing. Add `x(gdp)` and `y(life)` and
+the same sentence draws. A position with no mark is the vowel with no carrier:
+nothing says what is drawn at that x, so gog refuses it too:
+
+```{r}
+#| error: true
+data(gapminder_2007) + x(gdp)
+```
+
+The message suggests a mark to carry it.
 
 ## Law 8: Pronounceable ≠ Usable {#law-8-pronounceable-usable}
 
@@ -403,8 +430,8 @@ nothing says what is drawn at that x.
 > Grammar is law; taste is advice.
 
 꿲 (*kkwek*) obeys every Hangeul syllable rule and you can pronounce it, yet no
-Korean word uses it. Plots work the same way. This renders, because it is
-grammatically sound; whether it *says* anything is your judgment, not the
+Korean word uses it. Plots work the same way. This plot draws, because it is
+valid grammar. Whether it *shows* anything useful is your judgment, not the
 engine's:
 
 ```{r}
@@ -419,13 +446,13 @@ It draws, and almost nothing is visible. No legal combination is ever refused
 for being ugly. A combination that looks pointless to one person can be exactly
 the plot another person needs.
 
-The law has a second half, that well-formedness is enforced, and two `space()`
-arguments show it. `space(turn = 390)` is a full circle plus 30 degrees, so it
+The law has a second half: well-formedness, the sentence obeying the grammar's
+rules, is enforced. Two `space()` arguments show it. `space(turn = 390)` is a full circle plus 30 degrees, so it
 is the same view as `space(turn = 30)`, and gog draws it without comment.
 `space(tilt = 95)` is refused. The difference is not that one is uglier. A turn
-repeats every 360 degrees, so 390 is the same direction as 30, and you can
-stand there. A tilt stops at 90, where you are looking straight down, and going
-past 90 would turn the scene upside down. Taste never makes gog refuse a plot,
+repeats every 360 degrees, so 390 is the same view as 30. A tilt stops at 90,
+where you look straight down, and past 90 the scene turns upside down, so gog
+refuses it. Taste never makes gog refuse a sentence,
 and gog enforces well-formedness with no exceptions. [Space](space.qmd) shows
 both sentences, and shows why one of them is refused.
 
@@ -439,9 +466,11 @@ That advice is about the picture. A sentence needs the same care, because
 other people read it too. Two sentences can draw the identical plot while one is
 much harder to follow. As Law 4 says, a second `data()` applies only to the mark
 written directly after it, and the mark after that one reads the plot's table
-again. A reader who does not know this reads such a sentence wrong. The grammar
-accepts the marks in either order, so the fix is a writing habit: write each
-mark next to the table it draws from. [Data](data.qmd) shows both orders.
+again. In `… + line + data(forecast) + point + area`, the `area` draws from the
+plot's table, not from `forecast`, and a reader who does not know the rule reads
+that sentence wrong. Writing `line + area` before `data(forecast)` draws the same
+plot and is easier to read. So the fix is a writing habit: write each mark next
+to the table it draws from. [Data](data.qmd) shows both orders.
 
 ## Law 9: Universal Transcription {#law-9-universal-transcription}
 
@@ -453,39 +482,42 @@ draw it. The form is far older than software. "And God said, Let there be light:
 and there was light" [@kingjamesbible1769] states an outcome and
 nothing else. There is no procedure in it, no order of steps, and no mention of
 how the light is made. Every declarative sentence leaves that part out, and
-something else has to supply it. In gog the engine does, and every stroke on
-these pages was drawn from a sentence that never mentioned strokes.
+something else has to supply it. In gog the engine does, and every stroke in
+this book's plots was drawn from a sentence that never mentioned strokes.
 
-What you write becomes a small, renderer-neutral specification: which marks,
-which columns on which channels, which transforms. One renderer reads that
-specification, and that renderer draws every SVG on these pages. The same
-specification, unchanged, is what all four bindings build. Being
-renderer-neutral also means that a specification holds no drawing command, such
+What you write becomes a small specification that names no drawing program:
+which marks, which columns on which channels, which transforms. One
+**renderer**, the part of the engine that turns a specification into a picture,
+reads it, and that renderer draws every plot in this book. The same
+specification, unchanged, is what all four bindings build. Because it
+names no drawing program, a specification also holds no drawing command, such
 as "draw a line from here to there": it says what to see, and the renderer
 decides how to draw it.
 
 ### Why that renderer writes SVG {#why-that-renderer-writes-svg}
 
-The law says the specification is neutral. It does not say which format the
-renderer writes, and SVG is a choice with reasons.
+The law says the specification names no drawing program. It does not say which
+format the renderer writes. The renderer writes SVG, a file format for
+pictures made of shapes, and that choice has reasons.
 
 The first reason is visible in the picture itself. An SVG stores shapes and
 coordinates, not a grid of colored dots. A plot therefore redraws at any size it
 is given, and stays sharp at every one. Print one at poster size and its curves
-are still curves.
+are still smooth.
 
-The second is that text stays text. Every axis label, tick number and title is
-written as characters in the file, not drawn as a picture of characters. You can
-select them, a search can find them, and a screen reader can read them aloud. It
-is also what lets a plot in this book carry Hangeul, or any other writing
-system, without the engine drawing a single letter: it writes the characters,
-and the font draws them.
+The second is that every word in the plot is stored as text. Every axis label,
+tick number and title is written as characters in the file, not drawn as a
+picture of characters. You can select them, a search can find them, and a
+screen reader can read them aloud. Because the file holds characters, a plot can
+show Hangeul or any other writing system. The engine draws no letter itself: it
+writes the characters, and the font draws them.
 
 The third reason is the one this project depends on most, and it is the least
-obvious. An SVG is a text file, so two of them can be compared character by
-character. That is what makes the promise of four bindings checkable: every
-sentence in this book is drawn from R, Python, Julia and JavaScript, and the
-four files must match exactly. Comparing pictures instead would mean comparing
+obvious. An SVG is a text file, so two of them can be compared byte for byte.
+That is how the book checks that the four bindings draw the same plots. A test
+draws nearly every plot sentence in this book again in Python, Julia and
+JavaScript, and the four files must match exactly. The few it leaves out, such
+as R's pipe, are listed in [The host language](parts/bindings.qmd). Comparing pictures instead would mean comparing
 colored dots, and those dots change with the version of whatever drew them. An
 exact test would become an approximate one, and a small disagreement between
 two languages could be mistaken for a rounding difference.
@@ -500,16 +532,16 @@ Those four reasons decide the format. One question is left: why only one
 renderer writes it. gog has exactly one renderer, and the reason is the set of
 decisions a second renderer would have to copy.
 
-A renderer decides five things the specification does not name: layout, tick
-selection, palettes, axis ranges, and label formatting. Write a second renderer
-beside the first and those five decisions exist twice. Two copies of a decision
-do not stay equal. One renderer would put ticks at 0, 20 and 40, the other at
+A renderer makes five kinds of decision that a specification leaves to it unless
+you set them: layout, tick selection, palettes, axis ranges, and label
+formatting. A second renderer beside the first would hold a second copy of
+those five decisions, and two copies of a decision do not stay equal. One renderer would put ticks at 0, 20 and 40, the other at
 0, 25 and 50, and one specification would then draw two different pictures.
 
-That would break Law 9 from the renderer's side: one specification would no
-longer describe one picture, and nothing in the design would show it. So there
-is exactly *one* renderer. A second one is possible only once those five
-decisions live in a single shared layer that both would read.
+That would break Law 9: one specification would no longer describe one
+picture, and nothing in the specification would say which picture you get. So
+there is exactly *one* renderer. A second renderer becomes possible only when
+those five decisions are made in one shared part of the code that both use.
 
 Raster output, a picture stored as a grid of colored dots such as a PNG file,
 comes from converting the SVG rather than from a second renderer.
@@ -543,11 +575,11 @@ drawing and which part is converting. [`save_png()`](utilities.qmd#save_png) sav
 plot as a picture for a document or a slide. A plot that binds `play()` moves in
 a browser and nowhere else, so
 [`save_gif()`](play.qmd#taking-the-sequence-with-you) writes the same sequence
-as a picture that a slide or a message will play. Both are still conversion in
+as a picture that a slide or a chat message can play. Both are still conversion in
 the sense this section means. The one renderer draws the plot, and the code that
 writes each file only turns the drawing into pixels. It chooses no tick and no
-layout, and its letters are drawn with the fonts installed on the computer, as a
-browser draws the SVG's. The GIF code makes one decision of its own: how to fit
+layout, and its letters are drawn with the fonts installed on the computer, the
+same way a browser draws an SVG's letters. The GIF code makes one decision of its own: how to fit
 each frame into the 256 colors a GIF file can hold.
 
 ## The settable rule {#the-settable-rule}
@@ -559,34 +591,40 @@ A setting (`style(…)`) is an atom like any other, so Orthogonality and No
 Exceptions govern it as well. A setting is available on every mark whose
 geometry can carry it, and it behaves the same way on all of them. That
 uniformity is No Exceptions: there is no mark-specific gap you have to memorize.
-A setting is absent only where composing two marks already says the same thing
-better, and that absence follows Law 1's second line: no atom is redundant.
+Where a mark's geometry cannot carry a setting, the setting is refused. Where
+the geometry can carry it, the setting is missing in one case only: when a
+second, layered mark already draws the same thing better. That absence follows
+Law 1's second line: no atom is redundant.
 
 `style(border_color =, border_size =)` draws an outline distinct from the fill.
-It is available on all five closed-shape fills: `bar`, `box`, `point`, `zone`
-and `surface`. No second layer can draw their perimeter, so a setting is the
+It is available on all five marks drawn as closed shapes: `bar`, `box`,
+`point`, `zone` and `surface`. No second layer can draw their perimeter, so a setting is the
 only way to draw it. An `area` or a `ribbon` is filled too, but a layered `line`
 traces its edge, so neither takes a border. The letters of a label are filled
 shapes too, so `text` takes both settings, and there they draw a **halo**, a
-band of color under the letters. One setting takes one form in each class, as
-`pattern` does below.
+band of color under the letters. A mark drawn with a stroke, such as `line`,
+takes no border: it is not a filled shape, so it has no separate border.
 
-`style(pattern = )` gives a mark's paint a **texture**, and each class of
-geometry shows that texture its own way. On the six stroke marks (`line`,
+`style(pattern = )` gives a mark's stroke or fill a **texture**, and each class
+of geometry shows that texture its own way. On the six stroke marks (`line`,
 `step`, `interval`, `path`, `rule`, `edge`) it is a **stroke pattern**, such as
 `"dashed"` or `"dotted"`. On the five filled regions (`bar`, `box`, `area`,
 `ribbon`, `zone`) it is a **fill texture**, such as `"hatch"` or `"dots"`. One setting
 takes one form in each class. That is what `color` already does: a stroke on a
-line, a fill on a bar.
+line, a fill on a bar. A `point` and a `text` take no texture, because neither
+is a stroke or a fill: a point's form is set by its `shape`, and a label's by
+the words it shows. A `surface` takes no
+fill texture, because a flat tile of texture looks different on every tilted
+face.
 
-A curve fill (`area`, `ribbon`) takes the fill textures, because a region can be
-textured. It takes no *border*, because its edge is a data curve, which already
+An `area` or a `ribbon`, a **curve fill** whose edge is a data curve, takes the
+fill textures, because a region can be textured. It takes no *border*, because its edge is a data curve, which already
 *is* a `line` (`area + line`, `line * bounds`) and can do more than any border.
 The class decides which settings a mark takes, not the individual mark, and
 [Setting vs mapping](style.qmd) shows which marks take each setting.
 
 This prevents one particular surprise: you learn a setting on one mark, then
-find it missing on a sibling mark for no reason you can see. A setting written
+find it missing on another mark of the same class for no reason you can see. A setting written
 outside its class is refused, and the refusal is Illegal: the grammar forbids
 it.
 
@@ -601,16 +639,16 @@ like these:
 - *"Can there be a `histogram()` function? Everyone draws histograms."*
 - *"Can I just write `alpha`? Everyone knows what it means."*
 
-Each one is reasonable on its own, and each one costs more than the one before
-it: the tenth exception makes the first nine harder to remember.
+Each one is reasonable on its own, and each one is harder to learn than the one
+before it: the tenth exception makes the first nine harder to remember.
 
-The laws are the answer: not "no, because we don't want to," but
-"no, because that would break Law 2 / Law 3 / …"
-The rule, not the maintainer, says no.
+The laws are the answer. A request is refused because it breaks a named law,
+such as Law 2 or Law 3, not because someone dislikes it. The rule says no, not
+the people who maintain gog.
 
 ## What comes next {#what-comes-next}
 
-The laws say what the grammar will and will not do, in any language.
-[R](bindings/r.qmd) opens the four chapters that say what belongs to your
+The laws say what the grammar will and will not do, in any language. The next
+four chapters, starting with [R](bindings/r.qmd), say what belongs to your
 language instead, such as how you install gog and how it reads from a
 database.

@@ -7,13 +7,14 @@ source("../R/julia.R")
 ```
 
 The grammar does not change when the language does. One engine reads one
-specification, so a sentence means the same thing no matter who wrote it.
-Everything in this book up to here is as true in Julia as it is in R.
+specification, so a sentence means the same thing in every language.
+Everything in the chapters before this part of the book is as true in Julia as
+it is in R.
 
 Of the three languages that are not R, Julia asks for the fewest changes to the
 sentence you already know. Like R and Python, it lets a package give `+`, `*`,
-`|` and `/` new meanings. Like R, it also keeps a column apart from a value in
-the syntax itself. So the sentence below differs from the R version only by a
+`|` and `/` new meanings. Like R, it also writes a column differently from a
+value, in the language's own syntax. So the sentence below differs from the R version only by a
 colon in front of each column:
 
 ```r
@@ -26,15 +27,16 @@ data(gm) + bar * bin + x(:life) | facet(:era)
 
 The first sections cover how a column is written, how to break a sentence
 across lines, and how values are written. The next one shows where Julia groups
-the operators differently from R. Then come the tables Julia accepts, showing a
-plot, the nine names gog shares with `Base`, reading from a database, and
+the operators differently from R. Then come the tables Julia accepts, how to
+show a plot, the nine names gog shares with `Base`, reading from a database, and
 installing the package.
 
 Every Julia block on this page that shows a plot, a refusal or printed output
 ran when the page was built, through the same engine every other chapter uses.
-The other blocks are shown but not run. Each block ran after `gapminder_2007`
-was fetched as [The table](#the-table) shows, and after these two lines, which
-[Nine names Julia already uses](#nine-names-julia-already-uses) explains:
+The other blocks are shown but not run. Each block that ran had the table
+`gapminder_2007` already defined, and ran after the two lines below. The section
+[The table](#the-table) shows how to get the table, and the section [Nine names
+Julia already uses](#nine-names-julia-already-uses) explains the two lines:
 
 ```julia
 using GrammarOfGraphics
@@ -68,15 +70,14 @@ Python's `col.` accessor. A channel takes a column and never a value. Because a
 symbol and a string look different, both you and the package can see when a
 value is written where a column belongs.
 
-So a string where a column belongs is refused, and the message says what to
-write:
+So gog refuses a string where a column belongs:
 
 ```{r}
 #| echo: false
 jl_error("data(gapminder_2007) + point + x(\"gdp\") + y(:life)")
 ```
 
-The opposite mistake, a column where a value belongs, is refused the same way
+The message says what to write there. The opposite mistake, a column where a value belongs, is refused the same way
 and for the same reason ([Setting vs mapping](../style.qmd)):
 
 ```{r}
@@ -84,14 +85,15 @@ and for the same reason ([Setting vs mapping](../style.qmd)):
 jl_error("data(gapminder_2007) + point + x(:gdp) + y(:life) + style(color = :continent)")
 ```
 
-A column name with a space or a dot in it is written `Symbol("life exp")`. A
+A column name that is not a valid Julia name, such as one with a space, a dot or
+a hyphen, or one that starts with a digit, is written `Symbol("life exp")`. A
 name in another writing system needs no `Symbol()`: `:지역` (*region*) is an
 ordinary symbol. Julia accepts letters from any writing system in a name.
 
 ## A sentence over several lines {#a-sentence-over-several-lines}
 
 A long sentence can be broken across lines, and Julia asks for nothing extra.
-Like R, it continues a line that ends in `+`:
+Like R, it reads a line that ends in `+` as continuing on the next line:
 
 ```{r}
 #| echo: false
@@ -103,16 +105,18 @@ continent, size by population."*
 
 What does not work is the opposite: a line that *starts* with the
 operator. Julia ends the statement at the line break and reads the next line on
-its own, so it reports an error about `+` instead of drawing. To write a
-sentence that way, put the whole sentence inside parentheses. The Python chapter
-writes every multi-line sentence this way ([Python](python.qmd)), and inside
-parentheses a line may begin with `+` in Julia too. Values also take Julia's
-spelling, as the next section shows.
+its own, so it stops with `MethodError: no method matching +(::Atom)` instead of
+drawing. To write a sentence that way, put the whole sentence inside
+parentheses. The Python chapter writes every multi-line sentence this way
+([Python](python.qmd)), and inside parentheses a line may begin with `+` in
+Julia too. Values are written in Julia's own way too, which the next section
+shows.
 
 ## How values are written {#how-values-are-written}
 
 In the other chapters, a code block that is a sentence has a tab for each
-language. Code written inside the text has none, so it is written in R, as in
+language. Code written inside the text has no tabs, and the book writes it in
+R, as in
 `x(life, limits = c(37.5, 87.5))`. Most of it reads the same in Julia once each
 column is a symbol. The values are what change. R writes several values inside
 `c()`, and Julia writes them in a vector, inside square brackets. The table
@@ -131,13 +135,13 @@ gives the Julia spelling of each kind of value the book uses:
 So `x(life, limits = c(37.5, 87.5))` in the text is
 `x(:life, limits = [37.5, 87.5])` in Julia. Write several values in square
 brackets. A tuple in parentheses also works for `limits`, but `palette()` does
-not accept one. A missing value leaves that end of an axis open, so the data
-decides it: `y(sales, limits = c(100, NA))` in the text is
+not accept one. A missing value in place of one limit lets the data set that end
+of the axis: `y(sales, limits = c(100, NA))` in the text is
 `y(:sales, limits = [100, missing])` in Julia. A named argument is written as in
 R, because Julia has named arguments of its own: `legend = FALSE` is
 `legend = false`. A `CategoricalArray`
-declares the order of a column's categories, as R's `factor()` does, and the
-next section says more about it.
+declares the order of a column's categories, as R's `factor()` does, and [The
+table](#the-table) says more about it.
 
 ## The operators, and their precedence {#the-operators-and-their-precedence}
 
@@ -160,10 +164,11 @@ left of the `|` is joined first. In the second and third, `*` and `/` group
 first in every language. Only the last row differs, because it is the only one
 with a `+` after the `|`. When `b` is a facet and `c` an atom such as `title()`,
 the difference does not change the plot. R joins the atom to the facet first,
-and Julia joins it to the plot directly. Both draw the same plot as a sentence
-with the atom written before the facet.
+and Julia joins it to the plot directly. Both draw the plot that `a + c | b`
+draws, with the atom written before the facet.
 
-Faceting therefore reads exactly as it does in R:
+So a facet at the end of a sentence, the first row of the table, reads exactly
+as it does in R:
 
 ```{r}
 #| echo: false
@@ -185,17 +190,20 @@ jl_plot("data(gapminder_2007) + bar * mean + x(:continent) + y(:life)")
 
 The last row of the table matters in an arrangement, two plots joined by `|` or
 `/`. The plot on the right of `|` starts with its own `data()`, and its other atoms
-follow with `+`. So an arrangement written in full has a `+` after the `|`. Without parentheses, Julia groups the first plot
-with that `data()` alone, and gog refuses an arrangement that it draws in R and Python:
+follow with `+`. So when the second plot holds more than its table, the `|` is
+followed by a `+`. Without parentheses, Julia groups the first plot with that
+`data()` alone, and gog refuses this sentence in Julia, although R and Python
+draw the arrangement:
 
 ```{r}
 #| echo: false
 jl_error("data(gapminder_2007) + point + x(:gdp) + y(:life) |\n  data(gapminder_2007) + bar * count + x(:continent)")
 ```
 
-So in an arrangement, put each plot inside its own parentheses, with `|` as well
-as with `/`, which groups before `+` in all three languages. Each plot is then complete
-before `|` joins it, and the arrangement draws as it does in R:
+So in an arrangement, put each plot inside its own parentheses. Do the same
+with `/`: it groups before `+` in all three languages, so without parentheses it
+joins only the atoms next to it. Each plot is then complete before `|` joins it,
+and the arrangement draws as it does in R:
 
 ```{r}
 #| echo: false
@@ -205,18 +213,19 @@ jl_plot("(data(gapminder_2007) + point + x(:gdp) + y(:life)) |\n  (data(gapminde
 *"Given gapminder 2007: points, x is gdp, y is life, beside bars derived by
 count, x is continent."*
 
-The same row decides where a `theme()` for the whole arrangement goes. Written after an
-arrangement with no parentheses around it, the `theme()` goes to the arrangement in Julia, and
-to the second plot in R and Python. Put parentheses around the arrangement before the
-`theme()`, as in `((…) | (…)) + theme(height = 260)`. Then the `theme()` goes
-to the arrangement in all three languages ([Parentheses in an
+The same row decides where a `theme()` for the whole arrangement applies. When
+`theme(width = 500)` follows an arrangement with no parentheses around it,
+Julia applies it to the whole arrangement, and R and Python apply it only to the
+second plot. Put parentheses around the arrangement first, as in
+`((…) | (…)) + theme(width = 500)`, and the `theme()` applies to the
+arrangement in all three languages ([Parentheses in an
 arrangement](../operators.qmd#parentheses-in-an-arrangement)).
 
 ## The table {#the-table}
 
-Every sentence starts from a table. The simplest table in Julia is a named tuple
-of columns, which the language provides, so a first plot needs nothing
-installed:
+Every sentence starts from a table. The simplest table in Julia is a named
+tuple: names and values in parentheses, such as `(person = […], cm = […])`. It
+is built into Julia, so a first plot needs no other package:
 
 ```{r}
 #| echo: false
@@ -235,9 +244,9 @@ in Julia, because that type already declares an order. gog does not install
 CategoricalArrays, so add it yourself. Put the `CategoricalArray` in the table
 when you build it, or assign it into a `Dict{String,Any}`, the type
 `gog_table()` returns. A `Dict` built from plain vectors, such as
-`Dict("level" => ["High", "Low"], "count" => [30.0, 10.0])`, has a narrower
-type than `Dict{String,Any}`. Julia turns a `CategoricalArray` assigned into it
-back into a plain vector, and the order is lost before gog sees the table.
+`Dict("level" => ["High", "Low"], "count" => [30.0, 10.0])`, accepts only plain
+vectors, so Julia converts a `CategoricalArray` placed in it into a plain
+vector, and the declared order is lost before gog sees the table.
 
 The other plots use `gapminder_2007`, one of the book's shared tables, and
 `gapminder_2007 = gog_table("gapminder_2007")` fetches it. `gog_table()` fetches
@@ -245,21 +254,21 @@ any of the shared tables by name, as it does in the other three languages
 ([The book's data](../book-data.qmd)).
 
 Julia has both a `Date` and a `DateTime`. R and Python each have the same pair
-of types under their own names. A `Date` column never gets clock ticks, and a
-`DateTime` column can, because it stores a time of day
+of types under their own names. A `Date` column never gets ticks at hours of
+the day, and a `DateTime` column can, because it stores a time of day
 ([Scales](../scales.qmd)). The package tells the two apart by type, so nothing
 is guessed.
 
 In R, `data()` reads a table's name from the expression you wrote. In Julia,
 `data()` receives only the table itself, so an unnamed table gets a generated
-name instead: `data`, then `data2`. Some messages name the table they are about,
+name instead: `data` for the first such table, `data2` for the second. Some messages name the table they are about,
 such as the warning about missing values, so write `data(df, name = "notes")`
 when you want that message to say `notes` ([Data](../data.qmd)).
 
-A column of lengths of time is refused. A `Period` from `Dates`, such as
+A sentence that names a column of lengths of time is refused. A `Period` from
+`Dates`, such as
 `Minute(42)`, can be shown in minutes, hours or days, and gog does not choose the
-unit for you. `travel` holds how many minutes the trip to work took on five
-days:
+unit for you. `travel` holds how long the trip to work took on five days:
 
 ```{r}
 #| include: false
@@ -280,9 +289,9 @@ jl_travel_both <- paste0(jl_travel, jl_travel_minutes)
 jl_show(jl_travel)
 ```
 
-gog refuses the plot and names the column, and the message gives the code that
-makes it a number. That code uses the table's name, so the sentence below gives
-the table one. Without it, the message would write `data.time`, which is not
+gog refuses the sentence, and the message names the column and gives the code
+that makes it a number. That code uses the table's name, so the sentence below gives
+the table one. Without a name, the message writes `data.time`, which is not
 your variable:
 
 ```{r}
@@ -306,13 +315,13 @@ jl_plot("data(travel, name = \"travel\") + line + point + x(:day) + y(:minutes)"
 
 *"Given the travel table: a line and also points, x is day, y is minutes."*
 
-`travel` still holds `time`, and this plot draws, because gog checks only the
-columns the sentence names.
+`travel` still holds `time`, and this plot draws, because a length of time is
+refused only in a column the sentence names.
 
 ### A small table inside the sentence {#a-small-table-inside-the-sentence}
 
-A table of one or two rows, such as the value for a reference line, needs no
-file and no variable. Write it inside the sentence as a named tuple, as the
+A table of one or two rows, such as one holding the value of a reference line,
+needs no file and no variable. Write it inside the sentence as a named tuple, as the
 heights table above was:
 
 ```{r}
@@ -323,19 +332,18 @@ jl_plot("data(gapminder_2007) + point + x(:gdp) + y(:life) +\n  data((life = [67
 *"Given gapminder 2007: points, x is gdp, y is life; then given one row with
 life 67: a rule."*
 
-The line is drawn at 67.0 years, the mean life expectancy in 2007. A named tuple
+The rule is drawn at 67.0 years, the mean life expectancy in 2007. A named tuple
 with one column needs the comma before its closing parenthesis:
 `(life = [67.0],)`. Without it, Julia reads `data((life = [67.0]))` as a named
-argument `life` passed to `data()`, and gog refuses the call with the comma in
-its message:
+argument `life` passed to `data()`, and gog refuses the call:
 
 ```{r}
 #| echo: false
 jl_error("data(gapminder_2007) + point + x(:gdp) + y(:life) +\n  data((life = [67.0])) + rule")
 ```
 
-Each column is a vector, even when it holds one value. Two rows draw two lines,
-and a second column can name each one for `color`:
+The message shows where the comma goes. Each column is a vector, even when it holds one value. Two rows draw two rules,
+and a second column gives each rule a category for `color`:
 
 ```{r}
 #| echo: false
@@ -346,40 +354,43 @@ jl_plot("data(gapminder_2007) + point + x(:gdp) + y(:life) +\n  data((life = [60
 life 60 and 70: rules, colored by band."*
 
 The table gets a generated name, as any unnamed table does, and
-`name = "life_mean"` gives it one of your own. A column called `end` is written
+`name = "bands"` gives it one of your own. A column called `end` is written
 `var"end"`, because `end` is a word Julia reserves: `(start = [0], var"end" =
-[5000],)`. The same escape names the last argument of `bounds()`, which is
-written by name: `bounds(:lower, :upper, start = :start, var"end" = :end)`.
+[5000],)`. Write the last argument of `bounds()` the same way, by name:
+`bounds(:lower, :upper, start = :start, var"end" = :end)`.
 
 ## Showing the plot {#showing-the-plot}
 
 The plots on this page appear under their code. In your own session, where a
-plot appears depends on where you run it. In a notebook, such as Jupyter or
-Pluto, the notebook asks the package for a picture, and the plot is drawn under
-the cell. At the REPL, Julia's prompt in a terminal, a plot prints as one line
-of text, such as `<gog plot: bar on heights>` for the heights plot in [The
-table](#the-table). To see the picture, assign the plot to a variable such as
+plot appears depends on where you run it. In a notebook, the notebook asks the
+package for a picture and draws the plot with the cell: below the cell in
+Jupyter, and above it in Pluto. At the REPL, Julia's prompt in a terminal, a
+plot prints as one line of text, such as `<gog plot: bar on heights>` for the
+heights plot in the section [The table](#the-table). To see the picture, assign the plot to a variable such as
 `p`, write it to a file with `save_svg(p, "plot.svg")`, and open that file in a web
 browser. [`render_svg(p)`](../utilities.qmd#render_svg) returns the same drawing
 as text.
 
-Julia also exports three functions that R and Python do not. You need them
-only to build a tool with gog, such as a web server, and never to write a
-sentence. `svg_block(svg)` puts the text from `render_svg()` in centered HTML for
-a web page. Given the plot too, `svg_block(svg, p)` adds its controls.
-`find_gog_cli()` returns the path of the engine the package found
-([Installing gog](#installing-gog)). `to_wire(table, name)` returns the table as
-gog sends it to the engine, before it becomes JSON; `name` labels its messages.
-JavaScript exports the same three.
+Julia also exports three functions for building tools, which R and Python do
+not. You need them only to build a tool with gog, such as a web server, and
+never to write a sentence. `svg_block(svg)` puts the text from `render_svg()` in
+centered HTML for a web page. When you also pass the plot, `svg_block(svg, p)`
+adds the plot's buttons. `find_gog_cli()` returns the path of the engine the
+package found ([Installing gog](#installing-gog)). `to_wire(table, name)`
+returns the table as gog sends it to the engine, before it becomes JSON; `name`
+is the name any message about the table uses. JavaScript exports the same
+three.
 
 ## Nine names Julia already uses {#nine-names-julia-already-uses}
 
-Every plot above ran after two lines that its block leaves out, and this section
-explains them. Nine of the kernel's words are also names in `Base`: `count`,
-`sum`, `min`, `max`, `range`, `size`, `step`, `stack` and `map`. Julia will not
-choose between two modules that export the same name, and the rule is the
-language's own. Writing one of these nine without an import stops with an
-`UndefVarError` and a hint, rather than quietly calling the wrong function. The
+The blocks above that ran all ran after two lines they leave out, and this
+section explains them. Nine of the kernel's words are also names in `Base`, the module
+Julia loads every time it starts: `count`, `sum`, `min`, `max`, `range`, `size`,
+`step`, `stack` and `map`. (`stack` joined `Base` in Julia 1.9, so before that
+version there are eight.) Julia will not choose between two modules that export
+the same name. This is a rule of Julia, not of gog. Writing one of these nine
+without an import stops with an `UndefVarError` and a hint, rather than calling
+the wrong function without a message. The
 fix is one more import line:
 
 ```julia
@@ -397,18 +408,21 @@ jl_show("println(sum)\nprintln(Base.sum([1, 2, 3]))")
 `bin` is not in the import line, because `Base.bin` is not exported, so there is
 no second `bin` to choose between.
 
-The import line treats the nine names alike, but your existing code does not
-use them equally. `map` and `size` appear in ordinary Julia code constantly.
-After the import, a call such as `map(f, xs)` or `size(A)` in that code reaches
-gog's word instead, and the error appears on a line you did not change. Write
-`Base.map` or `Base.size` there, and the same prefix works for any of the
-nine.
+After the import, all nine names mean gog's words, and two of them, `map` and
+`size`, are common in ordinary Julia code. A call such as `map(f, xs)` or
+`size(A)` then calls gog's atom instead of Julia's function, so an error appears
+on a line you did not change. Write `Base.map` or
+`Base.size` there, and the same prefix works for any of the nine.
 
-R, Python and Julia all have this problem, and each one solves it in its own
-way. R's `range`, `sum` and `min` belong to base R, Python's `bin`,
-`sum` and `max` are builtins, and Julia's belong to `Base`. A grammar keeps its
-own vocabulary; what changes is how each language asks you to say which one you
-meant.
+Other packages can share names with gog too. Statistics exports `mean`,
+`median` and `quantile`, and DataFrames exports `order`. If you load one of them,
+add those names to the import line, and write `Statistics.mean` when you want
+the average of numbers.
+
+R, Python and Julia all share some of gog's names. R's `range`, `sum` and `min`
+belong to base R; Python's `bin`, `sum` and `max` are builtins; Julia's nine
+belong to `Base`. gog keeps the same names in every language. What differs is
+how each language lets you choose between two functions with one name.
 
 ## Reading from a database {#reading-from-a-database}
 
@@ -425,24 +439,28 @@ query(con, "SELECT status, revenue FROM orders") + bar + x(:status) + y(:revenue
 ```
 
 `GrammarOfGraphics` does not depend on DBInterface. Every dependency the package
-declares is a Julia standard library, and many readers never write SQL, so none
-of them should have to install a database package. Instead, the package uses the
-DBInterface that your driver loads. If no driver is loaded, drawing the plot
+declares is a Julia standard library, and a reader who never writes SQL should
+not have to install a database package. Instead, gog uses the DBInterface that
+your driver loads. A driver is the package for one kind of database, such as
+SQLite.jl. If no driver is loaded, drawing the plot
 stops with a message that names DBInterface and the line that loads it.
 
 ## Installing gog {#installing-gog}
 
 The Julia package is named `GrammarOfGraphics`. The name is longer than the one
-R and Python use, and the registry is the reason. Julia's registry checks a new
-name automatically. The name must be at least five letters long and must start
-with a capital. A lowercase `gog` is too short and has no capital.
+R and Python use, because of a rule in Julia's registry, the list of packages
+Julia can install by name. The registry checks a new name automatically. A name
+of at least five characters that starts with a capital letter is accepted
+without waiting for a person to review it. A lowercase `gog` is too short and
+has no capital.
 
 Every plot is drawn by the engine, a separate program written in Rust, so the
-Julia package has to be able to find it. Python and JavaScript each publish the
-engine built for every common platform, and the install picks the one for your
-computer. R builds it during the install, or installs one already built. Julia
-fetches it as an **artifact**, which is how a Julia package distributes a
-program it needs. `Pkg` downloads the copy of the engine built for your computer
+Julia package has to be able to find it. The Python and JavaScript packages
+each come with the engine built for every common platform, and the install
+picks the one for your computer. The R package builds it during the install, or
+installs one already built. The Julia package fetches it as an **artifact**,
+which is how a Julia package distributes a program it needs. `Pkg`, Julia's
+package manager, downloads the copy of the engine built for your computer
 along with the package, so one call to `Pkg.add` installs everything:
 
 ```julia
@@ -467,20 +485,26 @@ Pkg.develop(path = "jl-pkg/GrammarOfGraphics")
 using GrammarOfGraphics
 ```
 
-The Julia package looks for the engine in six places. In order: the
-`GOG_CLI_PATH` environment variable, a build in the checkout that holds the
-package, the artifact the install fetched, a copy you placed inside the package
-yourself, `gog-cli` on your `PATH`, and last a build found by searching upward
-from the working directory. The search stops at the first place that holds the
-engine. An installed copy is not inside a checkout, so it uses the artifact.
-Inside a checkout, your own build is searched before the artifact on purpose.
-The artifact is the engine of the last release, and using it would draw with an
-old engine while you are changing the engine's source. If `GOG_CLI_PATH` names no file, gog refuses to draw and says which path it
-was given. It does not move on to the next place, because a mistyped path would
-then draw with an engine you did not choose.
+The Julia package looks for the engine in six places, in this order:
+
+1. the `GOG_CLI_PATH` environment variable;
+2. a build in the checkout that holds the package;
+3. the artifact the install fetched;
+4. a copy you placed inside the package yourself;
+5. `gog-cli` on your `PATH`;
+6. a build in the working directory or a folder above it.
+
+The search stops at the first place that holds the engine. An installed copy is
+not inside a checkout, so it uses the artifact. Inside a checkout, gog looks for
+your own build before the artifact, on purpose: the artifact is the engine of
+the last release, older than the source you are changing. If `GOG_CLI_PATH`
+holds a path with no file at it, gog refuses to draw and prints that path. It
+does not try the next place, so a mistyped path never draws with an engine you
+did not choose.
 
 ## What comes next {#what-comes-next}
 
 R, Python and Julia write one sentence three ways, and the main difference is
-how a column is named. [JavaScript](javascript.qmd) reads differently, because
-it cannot give `+ * | /` new meanings, so it spells them as words.
+how a column is named. A [JavaScript](javascript.qmd) sentence looks different,
+because JavaScript cannot give `+ * | /` new meanings, so it spells them as
+words.
