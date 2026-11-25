@@ -69,19 +69,16 @@ x is people, color by mode."*
 `partition(city, mode, cross = TRUE)` names the levels, largest first: `city`
 names the large groups, and `mode` the groups inside each city. `cross = TRUE`
 crosses the two levels, so `city` divides the width and `mode` divides the
-height inside each city's column.
+height inside each city's column. In this table `mode` can hold the large groups
+instead, and [Crossed or nested?](#crossed-or-nested) draws that mosaic.
 
 The plot shows two variables, one in each direction. A column's *width* is that
 city's share of everyone surveyed, its row total in the table above, so Ashford's column is three times as wide as
 Millbrook's. A cell's *height* is that mode's share *within its own city*, so
 every column is as tall as the panel, whatever its width. That is why a mosaic
 is drawn: a cell's *area* is the number of people in it, so a reader can compare
-any two cells in the panel.
-
-Area is also why Millbrook does not mislead. Its bicycle share is the largest of
-the four cities, and its column is the narrowest, because the fewest people were
-surveyed there. So the plot shows both the share and how many people it is a
-share of. Four stacked bars of equal width show only the share.
+any two cells in the panel. A mosaic of two levels, such as this one, is also
+called a **spine plot**.
 
 The cities are written along the bottom, one name under each column, and that
 axis is named City. The modes are written down the left, beside the cells of the
@@ -97,6 +94,31 @@ the gaps between the cities are the widest, and the gaps between the modes are
 narrower. So you can see each city's outline without the colors, and see which
 level each gap belongs to.
 
+A cell's area also keeps a reader from misreading Millbrook. Of the four cities,
+Millbrook has the largest bicycle share, 42 percent, yet Calder has more
+cyclists, 240 against 210. Millbrook's column is the narrowest, because the
+fewest people were surveyed there. So its bicycle cell is taller than Calder's,
+but smaller in area. The mosaic shows both the share and how many people it is a
+share of. Four stacked bars of equal width show only the share. Here are those
+four bars, drawn from the same table.
+[`stack(share = TRUE)`](transforms.qmd#stackshare-true-every-pile-filled-to-one)
+divides each mode's people by the city's total, so every bar reaches 1.
+
+```{r}
+data(commutes) + bar * sum * stack(share = TRUE) + x(city) + y(people) +
+  color(mode) + title("The same table as stacked bars")
+```
+
+*"Given the commutes: bars derived by sum and stack as shares, x is city, y is
+people, color by mode."*
+
+Each bar holds the same four modes as that city's column in the mosaic, in the
+same order and with the same shares. What changes is the width. Every bar is
+equally wide, so Millbrook's bicycle segment, 42 percent of 500 people, looks
+larger than Calder's, 32 percent of 750 people. Yet it holds fewer people. The
+bars have one thing the mosaic does not: an axis on the left, named Share, from 0
+to 1. A segment's share is the distance from its bottom to its top on that axis.
+
 Two marks read a partition, and `text` names the rectangles that `zone` draws:
 
 | Mark derived by `partition` | Shape |
@@ -104,12 +126,15 @@ Two marks read a partition, and `text` names the rectangles that `zone` draws:
 | `text * partition` | the node's own name, at its center |
 | `zone * partition` | one rectangle per node |
 
-In the mosaic above, each mode's cells are at a different height in each city.
+In the first mosaic of this chapter, each mode's cells are at a different height in each city.
 How do you write a mode's name inside every one of them? Add a
-[`text`](marks/text.qmd) layer derived by the same partition. `partition`
-writes a `name` column that holds each node's own name, and the text layer
-reads it with `label(name)`. Both layers read the same computation, so each name
-is written in its own cell:
+[`text`](marks/text.qmd) layer derived by the same partition, and bind
+`label(name)`. The `commutes` table has no `name` column. `partition` writes
+each node's own name into a new column, `name`, the way `bin` writes its counts
+into a new column, `count`. The text layer reads that column, like any column of
+the table. [Columns a transform writes](transforms.qmd#columns-a-transform-writes)
+lists every column a transform adds. Both layers read the same computation, so
+each name is written in its own cell:
 
 ```{r}
 data(commutes) + x(people) +
@@ -135,16 +160,19 @@ data(commutes) + bar * sum * stack + x(people) + color(city) +
 *"Given the commutes: bars derived by sum and stack, x is people, color by city."*
 
 A partition reads `x(people)` the same way. Each city's column takes the same
-share of the width as its segment in this bar. The mosaic then stretches each
-segment to the full height and divides it by mode. So the width still measures
-people, and the name under each column says which city those people belong to.
+share of the width as its segment in this bar. Inside each column, the modes are
+piled as in that city's bar among the stacked bars filled to 1 above, with the
+same shares. So a mosaic puts two bar charts together: this bar gives each column
+its width, and the stacked bars give each cell its height. The width still
+measures people, and the name under each column says which city those people
+belong to.
 
 When the table has one row per person, leave out `x()`. Each row then weighs 1,
 as `count` weighs it, so a cell's area is its number of rows, and no column of
 counts has to be made first.
 
-A bar can stand up with `y(people)` instead, and so can a partition. Weighed on
-`y`, the mosaic lies on its side. The cities divide the height from the top down
+A bar can be drawn upright with `y(people)` instead, and so can a partition.
+Weighed on `y`, the mosaic is drawn on its side. The cities divide the height from the top down
 and are named down the left. The modes divide each city's row and are named
 along the bottom, under the bottom row's cells.
 
@@ -161,13 +189,12 @@ long names, or many of them, is easier to read on its side. A partition is
 weighed by one position, so binding both `x(people)` and `y(people)` is refused:
 the levels can be laid along only one of them.
 
-A partition of one column is also legal: the **spine plot**, columns of
-different widths with nothing dividing them. It shows the marginal distribution
-of city on its own.
+A partition of one column is also legal. It draws the columns alone, with
+nothing dividing them, and shows the marginal distribution of city on its own.
 
 ```{r}
 data(commutes) + zone * partition(city, cross = TRUE) + x(people) +
-  color(city) + title("The cities alone: a spine plot")
+  color(city) + title("The cities alone")
 ```
 
 *"Given the commutes: zones derived by partition through city, crossed, x is
@@ -177,7 +204,18 @@ The cities are written along the bottom. Nothing divides the height, so nothing 
 written down the left. With one level there is nothing to cross, but
 `cross = TRUE` still changes the plot. It draws the columns as the mosaic does,
 with gaps between them and the cities named along the bottom. Without `cross`,
-the columns touch and nothing names them, as in the icicle chart.
+the columns touch and nothing names them, as in the icicle chart:
+
+```{r}
+data(commutes) + zone * partition(city) + x(people) + color(city) +
+  title("The cities alone, without cross")
+```
+
+*"Given the commutes: zones derived by partition through city, x is people,
+color by city."*
+
+The columns are as wide as in the plot above, so this plot shows the same
+marginal distribution. Only the legend tells you which column is which city.
 
 ## Crossed or nested? {#crossed-or-nested}
 
@@ -196,7 +234,9 @@ mode, colored by mode, with border color white and border size 2, and also text
 derived by partition through city, label by name."*
 
 The cities are gray: a city's cell holds all four modes, so it takes no one
-mode's color.
+mode's color. The white borders keep the gray cells apart, and the text layer,
+cut by `city` alone, names only the cities' cells; the modes are read by their
+color.
 
 This plot and the first mosaic draw the same table, laid out two ways. Nested, each level gets a row of the same
 height, so the height says only which level a cell is on: the cities fill the
@@ -212,8 +252,41 @@ each mode appears in all four cities, the levels are crossed. Write
 `cross = TRUE`, and the mosaic shows whether one column depends on the other. If
 each of its values belongs to only one value of the first level, as a country
 belongs to only one continent, the levels are nested. Leave `cross` out, and the
-icicle chart, or the sunburst in `polar()`, shows how the whole splits into
-parts.
+icicle chart shows how the whole splits into parts.
+
+Crossed levels are symmetric: each mode appears in every city, so either column
+can hold the groups inside the other. Both orders are correct, and which one to
+name first depends on your question. The first mosaic, from
+[The mosaic](#the-mosaic), is drawn again here. Its sentence names `city` first,
+so each column shows how one city's people get to work:
+
+```{r}
+data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
+  color(mode) + title("How four cities get to work")
+```
+
+*"Given the commutes: zones derived by partition through city and mode, crossed,
+x is people, color by mode."*
+
+Name `mode` first, and each column holds the people who use one mode:
+
+```{r}
+data(commutes) + zone * partition(mode, city, cross = TRUE) + x(people) +
+  color(city) + title("The same table, mode first")
+```
+
+*"Given the commutes: zones derived by partition through mode and city, crossed,
+x is people, color by city."*
+
+Now the modes divide the width, and the cities divide the height inside each
+mode's column. Both plots have the same 16 cells, and in both a cell's area is
+its number of people. What changes is what a column shows. In the Car column,
+more than half of the people are from Ashford. Almost two thirds of the cyclists
+are from Calder and Millbrook, the two cities with the fewest people surveyed.
+
+Most hierarchies have only one order, because their levels are nested. A country
+belongs to one continent, so the continent holds the countries and is named
+first.
 
 `spending` is a nested table. It holds a household budget, and `amount` holds
 the money spent on each row. Each item belongs to only one group: Rent belongs
@@ -257,10 +330,14 @@ group and item, crossed, colored by group, with border color white and border
 size 2, and also text derived by partition through group and item, crossed,
 label by name."*
 
-Each group's column holds only its own items. In the commuting mosaic, each
-mode has a cell in every city, so you can compare a mode's heights across the
-columns. Here no item has a cell in two columns, so there is nothing to compare.
-The names down the left are also Housing's items alone.
+gog draws it, but for this table the plot makes no sense. Each group's column
+holds only its own items. In the commuting mosaic, each mode has a cell in every
+city, so you can compare a mode's heights across the columns. Here no item has a
+cell in two columns, so there is nothing to compare. The axis on the left also
+misleads. It is named Item, but it names only Housing's items, Rent, Utilities
+and Repairs, beside the first column. At the height of Rent, the other columns
+hold Groceries, Car and Holidays. When each item belongs to one group, as here,
+leave `cross` out and draw the icicle chart above.
 
 ## More than two levels {#more-than-two-levels}
 
@@ -273,9 +350,12 @@ whether they survived:
 peek(titanic)
 ```
 
-A third level divides each cell's width again, and a fourth divides its height
-again. The third level is named along the top, and the fourth down the right.
-This mosaic has three levels:
+In the commuting mosaic, the first level divided the width and the second
+divided the height. A third level divides each cell's width again, and a fourth
+divides its height again. So the levels take turns, width and then height. The
+first level is named along the bottom, the second down the left, the third along
+the top, and the fourth down the right. The mosaic below has three levels:
+`class` divides the width, `sex` the height, and `survived` the width again:
 
 ```{r}
 data(titanic) + zone * partition(class, sex, survived, cross = TRUE) + x(n) +
@@ -294,10 +374,27 @@ levels are clear without the colors. Read one column at a time. The table's
 counts give the detail: in first class, 141 of the 145 women survived, and in
 third class, 88 of the 510 men did.
 
-Three levels are as many as one mosaic shows clearly. A fourth level's gaps are
-narrower still and hard to see, and there is little room on the right for its
-names. So draw the fourth level as a [facet](faceting.qmd) instead, one mosaic
-for each of its values:
+The table has a fourth column, `age`. Name it as a fourth level, and it divides
+each cell's height again:
+
+```{r}
+data(titanic) + zone * partition(class, sex, survived, age, cross = TRUE) +
+  x(n) + color(survived) + title("All four columns in one mosaic")
+```
+
+*"Given titanic: zones derived by partition through class, sex, survived and
+age, crossed, x is n, color by survived."*
+
+The plot holds every count in the table, but a pattern is hard to find in it.
+The gaps between the adults and the children are the narrowest in the plot, so
+the children's cells are hard to see. The side on the right is named Age, yet it
+reads only Adult, twice. A fourth level's names are written beside the last
+column, and here that is the crew who did not survive. The crew had no children,
+so that column has only Adult cells to name.
+
+Three levels are as many as one mosaic shows clearly. To compare how often the
+children and the adults survived, draw the fourth level as a
+[facet](faceting.qmd) instead, one mosaic for each of its values:
 
 ```{r}
 data(titanic) + zone * partition(class, sex, survived, cross = TRUE) * proportion +
@@ -310,9 +407,12 @@ crossed, and proportion, x is n, color by survived, split into panel columns by
 age."*
 
 Each panel names its own sides, because each panel has its own columns. No
-children were in the crew, so the children's panel has three columns. The top of
-each panel holds its strip, the label that names its age group, so only the
-colors and the legend show who survived.
+children were in the crew, so the children's panel has three columns. Each
+panel's strip, the label that names its age group, is above the panel. The third
+level's names, Yes and No, are written under the strip, over the cells of the
+panel's top row, and the name of that side, Survived, is written once above the
+strips. Where two names would run into each other, the second is left out, so
+second class in the adults' panel shows only No.
 
 [`proportion`](transforms.qmd#proportion-relative-frequency) is what makes each panel fill
 its width. It divides each panel's widths by that panel's own total, so each
@@ -321,7 +421,7 @@ same size, so they compare survival within each group, not the size of each
 group. Every child in first and second class survived. In third class, 27 of the
 79 children did.
 
-Faceted panels share one scale. So without `* proportion`, the widths in both
+By default, faceted panels share one scale. So without `* proportion`, the widths in both
 panels count people on that one scale:
 
 ```{r}
@@ -369,7 +469,7 @@ same way, too: divide the panel, then divide each part again.
 
 They differ in what the two directions mean. A mosaic divides the width, then
 the height, then the width again, in the order you name the levels. So each side
-names one level, and a category keeps its place in every column. A treemap packs
+names one level, and a category keeps its order in every column. A treemap packs
 its regions to keep each as close to square as it can. Its directions mean
 nothing, so it draws no axes. So a mosaic shows how two columns are related, and
 a treemap shows which parts are the largest.
@@ -382,7 +482,7 @@ band for each level. The table sets the three side by side:
 
 | | Mosaic | Icicle or sunburst | Treemap |
 |---|---|---|---|
-| What it reads | any number of levels, crossed, and three read clearly; one level draws the spine plot | any number of levels, nested | one level, or two with `x` |
+| What it reads | any number of levels, crossed, and three read clearly; two levels draw the spine plot | any number of levels, nested | one level, or two with `x` |
 | What each direction means | one level on each side | along one, a part's length is its share; the other holds one band for each level | nothing |
 | What its sides show | the names of the categories | no names; a `text` layer writes them in the cells | no axes |
 | The question it answers | Does one column depend on another, such as survival on class? | How does the whole split, level by level? | Which parts are the largest, among many? |
@@ -418,9 +518,10 @@ This chapter divided a whole into parts, one level after another, from the
 table's own columns. Crossed, the levels take turns dividing the width and the
 height, and the plot is a mosaic: the chapter read one cell by cell and turned it
 on its side. Nested, every level divides the same axis, which draws an icicle
-chart, or a sunburst in `polar()`. A table whose second level appears under
-several values of the first suits crossing, and one whose parts each belong to a
-single parent suits nesting. The chapter compared the mosaic with the icicle
+chart, or a sunburst in `polar()`. When each value of the second level appears
+under several values of the first, the levels are crossed, in either order. When
+each part belongs to one part of the first level, they are nested, in one order.
+The chapter compared the mosaic with the icicle
 chart and the treemap, and showed the hierarchies `partition` refuses.
 
 ## What comes next {#what-comes-next}

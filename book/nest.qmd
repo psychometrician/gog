@@ -150,6 +150,16 @@ common treemap puts countries inside continents, and a legend for it needs 142
 entries. The section [Naming the regions](#naming-the-regions), later in this
 chapter, shows how to write each name inside its own region instead.
 
+[`partition`](partition.qmd) draws levels inside levels too, as a mosaic or an
+icicle chart. Like a packing, both divide a panel into rectangles whose areas
+are the measure. Unlike a packing, both give each direction a meaning: a mosaic
+names one level along each side, and an icicle chart gives each level a band of
+its own. A packing places its regions only to keep them close to square, so its
+directions mean nothing. It also reads two levels at most, while `partition`
+reads any number.
+[A mosaic, an icicle chart or a treemap?](partition.qmd#a-mosaic-or-a-treemap)
+compares the three and says when to use each.
+
 ## What a packed panel does not have {#what-a-packed-panel-does-not-have}
 
 Look for the axes. There are none, and no setting adds them.
