@@ -924,6 +924,12 @@ gloss:
   - {en: "a dataset loaded with utils::data() / DESCRIPTION file / Suggests", ko: "R의 예제 데이터 / DESCRIPTION 파일 / **Suggests** 필드", status: draft, note: "r.ko: grammar.ko's 예제 데이터, which also avoids 데이터셋 (the 셋 never-phrase); Suggests is bold, not code, as the English sets it"}
   - {en: "a network connection (needed to build)", ko: "인터넷에 접속할 수 있어야", status: draft, avoid: ["연결되어 있어야"], note: "r.ko: 연결 is binding's word; index.ko line 'needs a network connection' may need the same"}
   - {en: "a hint (in Julia's UndefVarError) / printed output / a time of day", ko: "힌트 / 출력 결과 / 하루 중 시각", status: draft}
+  # afterword.ko (2026-11-24)
+  - {en: "Afterword (the chapter title)", ko: "맺음말", status: draft, note: "javascript.ko links it with this text"}
+  - {en: "the 1446 book's postface", ko: "후서", status: draft, note: "index.ko and afterword.ko; morning.ko line 7 writes 책 끝에 실린 정인지의 서문, a second name for the same text"}
+  - {en: "the 1446 claims / 'does not promise' (one word family through the afterword)", ko: "장담 / 장담하지는 않습니다", status: draft, note: "index.ko's 세종의 장담은 빈말이 아니었습니다"}
+  - {en: "a different kind of table (rows along a border) / a pairing of words / editable examples", ko: "짜임이 다른 데이터 / 단어끼리 짝지은 조합 / 페이지에서 직접 고칠 수 있는 예제", status: draft, note: "afterword.ko; 짝 alone belongs to 짝 변환"}
+  - {en: "afterword headings", ko: "열흘 동안 해 볼 과제 / 새 단어 없이 그리는 새 그래프 / 아직 남은 목표 하나 / 빨리 쓰는 것과 잘 쓰는 것 / 그래프를 기다리는 시간", status: draft}
   - {en: "how far above or below a reference / values that go around a circle / differences between categories (table cells)", ko: "기준값에서 위나 아래로 떨어진 거리 / 끝에서 다시 처음으로 이어지는 값 / 범주 간 차이", status: draft, note: "parts/cookbook.ko editing pass: 기준값의 아래로 떨어진 reads as a drop; the circle as polar.ko's opening says it; a Sino-Korean compound binds tighter than 사이의 in a cell"}
 never:
   - {pattern: "밀도 지도|2차원 (밀도|분포)", write: "이변량 밀도 (a field); 이변량 분포 for a two-dimensional distribution", why: "the author, 2026-11-04: field is not map, and 2차원 reads as wrong beside the 3-D surface"}

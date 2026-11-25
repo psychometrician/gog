@@ -1,0 +1,8 @@
+---
+gog-translation: {lang: ko, source: references.qmd, commit: 0c52a758dfa2ada4773583bdf05084bc4d6e112e}
+---
+
+# 참고문헌 {.unnumbered}
+
+::: {#refs}
+:::
