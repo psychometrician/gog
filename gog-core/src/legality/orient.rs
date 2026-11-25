@@ -406,25 +406,53 @@ pub fn slot_reach(
     (lo, hi)
 }
 
+/// Which of a packed layer's two positions is its **measure**: `Vertical` when
+/// `y` is, `Horizontal` when `x` is.
+///
+/// **A bar written on its side packs as the upright one does** (the author,
+/// 2026-11-24, reversing the 2026-07-27 rule that the space fixed `y` as the
+/// measure, spec §15). A packing has no direction, so the only thing a bar keeps
+/// in it is its two roles: the category it stands at becomes its region, and the
+/// amount it measures becomes the region's area. Which position names which role
+/// is read as the plane reads it, so `x(amount) + y(group)` is a bar on its side
+/// flat and the same treemap as `x(group) + y(amount)` here. Fixed on `y`, the
+/// sideways sentence read `group` as the measure, found no number in it and drew
+/// an empty panel, with only `sum`'s single-row note to explain it (§12).
+///
+/// Both positions bound: [`columns_orient`], the plane's own rule. One alone:
+/// the measure is on `x` when `x` names a measure, or when `y` names a key (a
+/// text column, or the key a tally counts), the rule
+/// [`super::bar_is_one_pile_sideways`] states for the flat pile. Otherwise, or
+/// with neither bound: upright.
+fn nest_orient(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Orient {
+    let Some(layer) = spec.layers.iter().find(|l| matches!(l.mark, Mark::Bar | Mark::Text)) else {
+        return Orient::Vertical;
+    };
+    let df = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
+    let x = spec.position_for(layer, &Channel::X).map(|c| c.field.as_str());
+    let y = spec.position_for(layer, &Channel::Y).map(|c| c.field.as_str());
+    match (x, y, df) {
+        (Some(xf), Some(yf), Some(df)) => columns_orient(df, xf, yf),
+        (Some(xf), None, df) if !super::positions::names_a_key(layer, df, xf) => Orient::Horizontal,
+        // `y` alone naming the key: a tally counts it and measures along `x`,
+        // as `bar * count + y(season)` lies on its side flat.
+        (None, Some(yf), df) if super::positions::names_a_key(layer, df, yf) => Orient::Horizontal,
+        _ => Orient::Vertical,
+    }
+}
+
 /// The plot's orientation, taken from its first slot-mark layer.
 ///
 /// Layers share one coordinate space, so a plot has a single orientation. A
 /// plot with no slot mark is `Vertical`; nothing reads it.
 pub fn plot_orient(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Orient {
-    // **A packing has no orientation to read**, because the space fixes what each
-    // position means before any layer is consulted: `y` is the measure it turns
-    // into an area and `x` is the outer partition (spec §15). So a bar here is
-    // never on its side, split or no split — which is the *unconditional* form of
-    // the pie's rule below, and had been getting the conditional one.
-    //
-    // Found by Law 7's third relaxation, immediately: once `x` stopped being
-    // required here, `bar + y(population) + nest()` with no `color` became legal,
-    // and `slot_orient` read the unbound `x` as "the axis a transform will fill
-    // in" — so the measure became the *key*, `float_col("")` found nothing, and
-    // the plot drew an **empty panel**. Exactly the failure the pie's guard was
-    // written for, reached from the other side.
+    // **A packing reads its bar the way the plane does, and then forgets the
+    // direction** ([`nest_orient`]). Its own rule, ahead of everything below,
+    // because nothing below may read an unbound `x` as "the axis a transform will
+    // fill in": `bar + y(population) + nest()` with no `color` once drew an empty
+    // panel exactly that way.
     if space_of(spec) == SpaceKind::Nest {
-        return Orient::Vertical;
+        return nest_orient(spec, data);
     }
     // A cluster tree's orientation is its leaf axis's: leaves on `y` lay the
     // tree on its side, and the distance axis — the measured one — is `x`,

@@ -1247,6 +1247,18 @@ assert not [l for l in one.splitlines() if "<rect" in l and 'fill="none"' in l],
     "a one-level packing outlined a region against nothing"
 ok("a bound position packs a second level inside each region")
 
+# A bar written on its side packs as the upright one does: a packing has no
+# direction. The rectangles are compared; the read-aloud label and the ids
+# derived from it name the sentence as written.
+def rects(s):
+    return [l for l in s.splitlines() if "<rect" in l]
+sideways = render_svg(data(sales, name="sales") + bar * sum + x(col.revenue) + y(col.region) +
+                      color(col.product) + nest())
+assert rects(two) == rects(sideways), "the sideways sentence packed differently"
+one_side = render_svg(data(sales, name="sales") + bar * sum + x(col.revenue) + color(col.region) + nest())
+assert rects(one) == rects(one_side), "the one-level sideways sentence packed differently"
+ok("a packing draws a sentence and its sideways twin alike")
+
 refuses("a collision modifier in a packed panel",
         lambda: render_svg(data(sales, name="sales") + bar * sum * stack + y(col.revenue) +
                            color(col.region) + nest()))

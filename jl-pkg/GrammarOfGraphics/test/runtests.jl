@@ -1620,6 +1620,17 @@ end
     @test outlines(two) == 4
     @test outlines(one) == 0
 
+    # A bar written on its side packs as the upright one does: a packing has no
+    # direction. The rectangles are compared; the read-aloud label and the ids
+    # derived from it name the sentence as written.
+    rects(s) = filter(l -> occursin("<rect", l), split(s, "\n"))
+    sideways = render_svg(data(sales) + bar * GrammarOfGraphics.sum + x(:revenue) + y(:region) +
+                          color(:product) + nest())
+    @test rects(sideways) == rects(two)
+    one_side = render_svg(data(sales) + bar * GrammarOfGraphics.sum + x(:revenue) +
+                          color(:region) + nest())
+    @test rects(one_side) == rects(one)
+
     # The space's own refusals.
     @refuses render_svg(data(sales) + bar * GrammarOfGraphics.sum * stack + y(:revenue) +
                         color(:region) + nest()) "own region"

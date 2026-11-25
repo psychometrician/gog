@@ -2106,6 +2106,23 @@ test("a bound position packs a second level inside each region", () => {
   assert.equal(outlines(one).length, 0, "a one-level packing outlined a region against nothing");
 });
 
+// A bar written on its side packs as the upright one does: a packing has no
+// direction. The rectangles are compared; the read-aloud label and the ids
+// derived from it name the sentence as written.
+test("a packing draws a sentence and its sideways twin alike", () => {
+  const rects = (s) => s.split("\n").filter((l) => l.includes("<rect"));
+  const two = render_svg(
+    plot(data(sales), layer(bar, sum), x(col.region), y(col.revenue), color(col.product), nest()));
+  const sideways = render_svg(
+    plot(data(sales), layer(bar, sum), x(col.revenue), y(col.region), color(col.product), nest()));
+  assert.deepEqual(rects(sideways), rects(two), "the sideways sentence packed differently");
+  const one = render_svg(
+    plot(data(sales), layer(bar, sum), y(col.revenue), color(col.region), nest()));
+  const oneSide = render_svg(
+    plot(data(sales), layer(bar, sum), x(col.revenue), color(col.region), nest()));
+  assert.deepEqual(rects(oneSide), rects(one), "the one-level sideways sentence packed differently");
+});
+
 test("the packed space refuses what a packing cannot hold", () => {
   refuses(
     () => render_svg(plot(data(sales), layer(bar, sum, stack), y(col.revenue), color(col.region), nest())),

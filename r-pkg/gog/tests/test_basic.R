@@ -2858,6 +2858,17 @@ if (length(grep('<rect.*fill="none"', strsplit(one, "\n")[[1]])) != 0)
   stop("FAIL: a one-level packing outlined a region against nothing")
 cat("PASS: a bound position packs a second level inside each region\n")
 
+# A bar written on its side packs as the upright one does: a packing has no
+# direction, so `x(revenue) + y(region)` is the same treemap, and `x(revenue)`
+# alone the same as `y(revenue)` alone. The rectangles are compared; the read-aloud
+# label and the ids derived from it name the sentence as written.
+rects <- function(s) grep("<rect", strsplit(s, "\n")[[1]], value = TRUE)
+sideways <- render_svg(data(sales) + bar * sum + x(revenue) + y(region) + color(product) + nest())
+if (!identical(rects(two), rects(sideways))) stop("FAIL: the sideways sentence packed differently")
+one_side <- render_svg(data(sales) + bar * sum + x(revenue) + color(region) + nest())
+if (!identical(rects(one), rects(one_side))) stop("FAIL: the one-level sideways sentence packed differently")
+cat("PASS: a packing draws a sentence and its sideways twin alike\n")
+
 # The space's own refusals, each naming what to do instead.
 m <- refuses("a collision modifier in a packed panel",
              render_svg(data(sales) + bar * sum * stack + y(revenue) + color(region) + nest()),

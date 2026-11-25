@@ -733,6 +733,8 @@ gloss:
   - {en: "polar.ko heading 'The marks in a circle' (#the-marks-in-a-circle)", ko: "## 원에 그리는 마크", status: draft, note: "not 원 위에 그리는 마크: 위에 reads as 'above', as 바큇살 위에 does in space.ko and cluster.ko; the body says 원에 그리다 throughout"}
   # nest.ko, 2026-11-23 (translator's drafts)
   - {en: "packing (what nest() does to a panel)", ko: "채워 넣기(packing) / 구역으로 채운 패널", status: draft, note: "the verb is 채워 넣다, as index.ko's 채워 넣은 구역; 패킹 avoided: in everyday Korean it reads as a rubber gasket"}
+  - {en: "a position's job: where a bar is placed / its measure (nest.qmd, `x` and `y` in a packing)", ko: "위치가 맡은 일: 막대가 놓이는 곳 / 막대가 나타내는 값", status: draft, avoid: ["막대가 서는 곳"], note: "nest.ko 2026-11-24; the English avoids 'where a bar stands' (a body verb), so the Korean uses 놓이다. 'gog tells the jobs apart by the columns, not by the letters' is 글자가 아니라 열로 구별합니다"}
+  - {en: "a bar on its side / with the positions swapped", ko: "막대를 옆으로 눕혀 / 두 위치를 서로 바꿔", status: draft, note: "nest.ko and partition.ko 2026-11-24: a bar lies on its side, a sentence does not, so for the sentence it is 두 위치를 서로 바꿔 쓰다"}
   - {en: "region (of a nest)", ko: "구역(region)", status: draft, note: "as faceting.ko, polar.ko, parts/sentences.ko; 영역 is the area mark"}
   - {en: "dimension hierarchy (Wilkinson)", ko: "차원 계층 구조(dimension hierarchy)", status: draft}
   - {en: "squarified (Bruls, Huizing, van Wijk)", ko: "*squarified* 방법", status: draft, note: "English kept, italic at first use as the English has it"}

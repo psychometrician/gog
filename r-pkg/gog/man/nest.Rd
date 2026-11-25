@@ -24,7 +24,11 @@ A packed panel has \strong{no axes}: its two directions carry no variable, and t
 neighboring regions are not near each other in the data. So there is nothing
 to label and nothing to tick, and the color legend is what decodes the
 regions. Bind a position to split the packing one level further — each
-category gets a region of its own and its rows are packed inside it.
+category gets a region of its own and its rows are packed inside it. The bar
+may be written upright or on its side: \code{x(region) + y(revenue)} and
+\code{x(revenue) + y(region)} draw the same packing, because a packing has no
+direction. Only the two jobs remain: the category a bar belongs to, and how
+much it measures.
 
 \code{dodge}, \code{stack} and \code{jitter} are refused here: they decide what happens when
 two marks land in the same place, and in a packing none can.

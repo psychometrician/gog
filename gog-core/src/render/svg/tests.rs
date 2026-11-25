@@ -3751,6 +3751,41 @@ fn a_bound_domain_axis_packs_a_second_level_inside_each_region() {
     }
 }
 
+/// **A bar written on its side packs as the upright one does** (2026-11-24). A
+/// packing has no direction, so `x(v) + y(g)` is the same treemap as
+/// `x(g) + y(v)`: every cell in the same place, the outer regions in the same
+/// order, names included. Fixed on `y`, the sideways sentence read `g` as the
+/// measure and drew an empty panel. The one-level form is checked too, with the
+/// measure on `x` and nothing on `y`.
+#[test]
+fn a_packing_draws_a_sentence_and_its_sideways_twin_alike() {
+    let data: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_str("g", ["a", "a", "b", "b", "c"].into_iter().map(String::from).collect())
+            .with_str("p", ["x", "y", "x", "y", "x"].into_iter().map(String::from).collect())
+            .with_float("v", vec![3.0, 1.0, 4.0, 4.0, 2.0]),
+    )]);
+    let bars = || Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "p");
+    let names = || Layer::new(Mark::Text).encode(Channel::Label, "p");
+    let draw = |spec: PlotSpec| {
+        let svg = SvgRenderer::default().render(&spec.coord(CoordSpace::Nest), &data);
+        (packed_cells(&svg), svg.matches("<text").count())
+    };
+    let upright = draw(PlotSpec::new().data("t").x("g").y("v").layer(bars()).layer(names()));
+    let sideways = draw(PlotSpec::new().data("t").x("v").y("g").layer(bars()).layer(names()));
+    assert_eq!(upright.0.len(), 5, "expected one cell per (group, product): {upright:?}");
+    assert_eq!(upright, sideways, "the sideways sentence packed differently");
+
+    let one = |spec: PlotSpec| {
+        let layer = Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "g");
+        packed_cells(&SvgRenderer::default().render(&spec.coord(CoordSpace::Nest).layer(layer), &data))
+    };
+    let up = one(PlotSpec::new().data("t").y("v"));
+    assert_eq!(up.len(), 3, "expected one region per group: {up:?}");
+    assert_eq!(up, one(PlotSpec::new().data("t").x("v")), "the one-level sideways sentence packed differently");
+}
+
 /// A one-level packing has nothing coarser to show, so it draws no outlines at
 /// all — the guard that keeps the two-level cue from becoming a border round
 /// every treemap.

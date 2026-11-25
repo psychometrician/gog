@@ -2455,7 +2455,11 @@ nothing to do and is refused.
 A packed panel has no axes: its two directions carry no column, and two
 neighboring regions are not near each other in the data. The color legend
 decodes the regions. Bind a position to split the packing one level further:
-each category gets a region of its own, and its rows are packed inside it.
+each category gets a region of its own, and its rows are packed inside it. The
+bar may be written upright or on its side: `x(:region) + y(:revenue)` and
+`x(:revenue) + y(:region)` draw the same packing, because a packing has no
+direction. Only the two jobs remain: the category a bar belongs to, and how
+much it measures.
 
 `dodge`, `stack` and `jitter` are refused here. They decide what happens when
 two marks land in the same place, and in a packing no two marks do.

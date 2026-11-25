@@ -147,7 +147,11 @@ impl SvgRenderer {
         // threading a third meaning through the position resolution, the region
         // case answers itself and returns.
         if let Some(nst) = nest {
-            self.write_text_nest(svg, layer, df, whole, x_field, y_field, cat_x, labels,
+            // A sentence written on its side (`x(amount) + y(group)`) has its
+            // measure on `x`; the region and its size are the same either way.
+            let (slot_field, weight_field, slot_cats) =
+                if nst.is_turned() { (y_field, x_field, cat_y) } else { (x_field, y_field, cat_x) };
+            self.write_text_nest(svg, layer, df, whole, slot_field, weight_field, slot_cats, labels,
                                  color_map, clip, ground, nst, remarks);
             return Crowding::default();
         }

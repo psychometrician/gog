@@ -122,6 +122,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A treemap written on its side draws the same treemap.** In `nest()`,
+  `bar * sum + x(amount) + y(group) + color(item)` drew an empty panel, and so
+  did `bar * sum + x(amount) + color(group)`, with only a note about `sum`
+  that pointed the wrong way. A packing has no direction, so a bar on its side
+  now packs exactly as the upright one does: the category gives each bar its
+  region and the measure its area. `bar + x(population) + nest()` no longer asks
+  for a `y`, as `bar + y(population) + nest()` never asked for an `x`.
 - **An empty panel's freed axis has no numbers.** A crossing draws a panel for every
   pair, so a pair with no rows is an empty panel, and a freed axis on it printed
   0 to 1, a range fitted to nothing. It now has no numbers and no gridlines.

@@ -3942,7 +3942,7 @@ impl SvgRenderer {
             // panel's regions fill *it* and the shares are read within the panel —
             // the analog of a shared scale, which is the only thing a packing can
             // offer in its place.
-            let nst = is_nest.then(|| Nest::new(l));
+            let nst = is_nest.then(|| Nest::new(l).turned(horizontal));
             let pol_ref = pol.as_ref();
             // One group per moment, wrapping the marks and nothing else. The
             // panel behind them, its gridlines and its axes are shared by every

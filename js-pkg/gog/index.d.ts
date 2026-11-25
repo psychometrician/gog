@@ -3543,7 +3543,11 @@ export declare const polar: Atom & {
  *
  * A packed panel has no axes: its two directions carry no variable, so the
  * color legend is what decodes the regions. Bind a position to split the
- * packing one level further. `dodge`, `stack` and `jitter` are refused here,
+ * packing one level further. The bar may be written upright or on its side:
+ * `x(col.region), y(col.revenue)` and `x(col.revenue), y(col.region)` draw the
+ * same packing, because a packing has no direction. Only the two jobs remain:
+ * the category a bar belongs to, and how much it measures.
+ * `dodge`, `stack` and `jitter` are refused here,
  * since in a packing no two marks land in the same place. `nest()` takes no
  * arguments.
  *

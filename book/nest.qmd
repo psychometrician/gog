@@ -185,6 +185,52 @@ The message offers `title()` for the plot's own name, and the color legend to
 say what the regions are. The legend decodes a nest exactly as it decodes a
 pie.
 
+## `x` and `y` in a packing {#x-and-y-in-a-packing}
+
+A packing has no axes, yet its sentence binds `x` and `y`. That can look odd at
+first. `polar()` binds `x` and `y` too, and draws neither as a straight axis.
+Both follow from the one job each position does.
+
+A bar's two positions each do one job. One says where the bar is placed, and
+the other gives its measure. In `bar * sum + x(continent) + y(population)`,
+`x(continent)` gives each continent a place for its bar, and `y(population)`
+gives the bar its length. The space decides how each job is drawn:
+
+| Space | `x(continent)`: where each bar is placed | `y(population)`: its measure |
+|---|---|---|
+| Flat | a place along the bottom | a height along the left side |
+| `polar()` | an angle around the circle | a distance from the center |
+| `nest()` | the region the bar is packed into | the area of that region |
+
+Read down the `x(continent)` column: the job is the same in every row, and only
+the space changes what a place is. In a packing a place is a region, not a point
+on an axis, which is why, as the previous section showed, there is no axis to
+draw. The `polar()` row is for a sentence with both positions bound, as in
+[What `polar()` changes and what it keeps](polar.qmd#what-polar-changes-and-what-it-keeps).
+With only `y` bound, as in the pie at the top of this chapter, `y` becomes the
+angle instead.
+
+A flat bar can also lie on its side. With `x(population) + y(continent)`, the
+bars are placed down the left side and grow to the right. gog tells the two jobs
+apart by the columns, not by the letters: the categorical column gives the
+place, and the continuous column gives the measure. A packing's directions mean
+nothing, so only the two jobs decide the regions. With the positions swapped,
+the sentence draws the same treemap. Here are the two sentences side by side:
+
+```{r}
+(data(gm_eras) + bar * sum + x(continent) + y(population) + color(era) +
+   nest() + title("Upright")) |
+  (data(gm_eras) + bar * sum + x(population) + y(continent) + color(era) +
+     nest() + title("On its side"))
+```
+
+*"Given the gapminder eras: bars derived by sum, x is continent, y is
+population, color by era, in the nest, beside bars derived by sum, x is
+population, y is continent, color by era, in the nest."*
+
+Every region has the same place and the same size in both. So bind the two
+positions whichever way you find natural, and gog draws the same treemap.
+
 ## Naming the regions {#naming-the-regions}
 
 A legend works while it has few enough entries to read. With many entries, you
@@ -336,7 +382,8 @@ where they are.
 This chapter drew the treemap. The sentence that draws a stacked bar draws a pie
 with `polar()`, and without `stack` it draws a packing with `nest()`, where each
 share is an area. Area fits many small shares, but lengths are easier to
-compare. Binding `x` adds an outer level, sized by each category's total, and
+compare. Binding a category, to `x` or to `y`, adds an outer level, sized by
+each category's total, and
 `color` makes the inner one, which the legend decodes. A packed panel has no
 axes, so `x_label()` is refused. A `text` layer with `label()` names each region
 at its center. `point`, negative values and a log scale are refused too. The

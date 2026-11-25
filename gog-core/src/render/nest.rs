@@ -55,11 +55,26 @@ pub(crate) struct Cell {
 /// [`polar::Polar`]: crate::render::polar::Polar
 pub(crate) struct Nest {
     panel: Cell,
+    /// The layers' measure is on `x` and their category on `y`: a bar written on
+    /// its side (`legality::plot_orient`). A packing has no direction, so this
+    /// changes only which column each mark reads, never a region.
+    turned: bool,
 }
 
 impl Nest {
     pub(crate) fn new(l: &Layout) -> Self {
-        Nest { panel: Cell { x: l.x0, y: l.y0, w: l.w(), h: l.h() } }
+        Nest { panel: Cell { x: l.x0, y: l.y0, w: l.w(), h: l.h() }, turned: false }
+    }
+
+    /// The same frame for layers whose measure is on `x`.
+    pub(crate) fn turned(self, turned: bool) -> Self {
+        Nest { turned, ..self }
+    }
+
+    /// Is the measure on `x`? A `bar` is told by its own orientation; a `text`
+    /// layer asks here, so the two read the same columns.
+    pub(crate) fn is_turned(&self) -> bool {
+        self.turned
     }
 
     /// The whole panel as one region — the outer level's rectangle.
@@ -96,8 +111,13 @@ impl Nest {
         let n = slots.len().min(weights.len());
         // A category sits at its own index, so ascending slot order *is* the axis
         // order — which is what keeps `order()` meaningful for the regions rather
-        // than the packing choosing for itself.
-        let slot_of = |i: usize| (slots[i] * 1e6).round() as i64;
+        // than the packing choosing for itself. A categorical `y` numbers its
+        // categories from the bottom, so that the first reads at the top; on its
+        // side the first category is the *highest* index, and the order is read
+        // from there down. That is what makes the turned sentence pack exactly as
+        // the upright one, `order()` included.
+        let sign = if self.turned { -1.0 } else { 1.0 };
+        let slot_of = |i: usize| (sign * slots[i] * 1e6).round() as i64;
         let weight = |i: usize| weights[i].max(0.0);
         let mut keys: Vec<i64> = (0..n).map(slot_of).collect();
         keys.sort_unstable();

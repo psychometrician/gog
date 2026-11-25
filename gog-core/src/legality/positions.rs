@@ -60,7 +60,7 @@ pub fn bar_is_one_pile(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -
 /// Does a pile's one position name its key rather than its measure? A tally makes
 /// its measure itself, so a column it is handed is the key; a text column cannot be
 /// added up, so it is the key whatever the chain.
-fn names_a_key(layer: &Layer, df: Option<&DataFrame>, field: &str) -> bool {
+pub(super) fn names_a_key(layer: &Layer, df: Option<&DataFrame>, field: &str) -> bool {
     let kind = df.and_then(|d| actual_type(d, field));
     kind == Some(VarType::Discrete)
         || (synthesizes_measure(&layer.mark, &layer.transforms) && kind.is_some())
@@ -81,6 +81,18 @@ pub fn bar_is_one_pile_sideways(spec: &PlotSpec, layer: &Layer, df: Option<&Data
     }
     spec.position_for(layer, &Channel::X)
         .is_some_and(|x| !names_a_key(layer, df, &x.field))
+}
+
+/// Does a layer in `nest()` carry its measure on `x`, with no `y` at all? The
+/// packing's sideways one-level sentence (`bar + x(population) + nest()`): a
+/// packing has no direction, so it needs no `y`, exactly as the upright sentence
+/// needs no `x` (the author, 2026-11-24: a sentence and its sideways twin pack
+/// alike). `x` naming a key (a text column, or what a tally counts) is not a
+/// measure, and keeps the requirement.
+pub fn measure_on_x_in_nest(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {
+    space_of(spec) == SpaceKind::Nest
+        && spec.position_for(layer, &Channel::Y).is_none()
+        && spec.position_for(layer, &Channel::X).is_some_and(|x| !names_a_key(layer, df, &x.field))
 }
 
 /// Is a missing `x` well formed on this layer? **The one answer**, read by the

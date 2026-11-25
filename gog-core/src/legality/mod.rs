@@ -1189,9 +1189,14 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             if channel == Channel::Y && bar_is_one_pile_sideways(spec, layer, df) {
                 continue;
             }
-            // `y` relaxes for a partition alone, and never for the packing: there
-            // `y` is the **measure**, the one thing a space with no coordinates
-            // cannot do without. A partition is the other way about — it supplies
+            // In the packing the measure is the one position a space with no
+            // coordinates cannot do without, and it may be on either (2026-11-24):
+            // `x(population)` with no `y` is the sideways twin of `y(population)`
+            // with no `x`, which the `x` arm above already lets through.
+            if channel == Channel::Y && measure_on_x_in_nest(spec, layer, df) {
+                continue;
+            }
+            // `y` relaxes for a partition alone. A partition supplies
             // both positions, so naming either is optional and still means
             // something when you do (`x(amount)` weighs the arcs, `y(depth,
             // limits = c(0, 4))` is the hole).
