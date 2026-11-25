@@ -1,0 +1,487 @@
+---
+gog-translation: {lang: ko, source: bindings/julia.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
+---
+
+# Julia
+
+```{r}
+#| include: false
+source("../R/setup.R")
+source("../R/julia.R")
+```
+
+언어가 바뀌어도 문법은 바뀌지 않습니다. 어느 언어로 쓰든 엔진 하나가 같은 설계도(specification)를
+읽으므로, 같은 문장은 어느 언어에서나 뜻이 같습니다. 제6부보다 앞에 나오는 장의 내용은 R에서와
+마찬가지로 Julia에서도 모두 그대로 맞습니다.
+
+R이 아닌 세 언어 가운데 Julia에서는 지금까지 익힌 문장에서 고칠 곳이 가장 적습니다. R이나
+Python처럼 Julia에서도 패키지가 `+`, `*`, `|`, `/`에 새 뜻을 붙일 수 있습니다. 또 R처럼 Julia도
+언어 자체의 문법으로 열(column)을 값과 다르게 씁니다. 그래서 아래의 R 문장과 Julia 문장은 열
+앞에 콜론(:)이 있느냐 없느냐만 다릅니다.
+
+```r
+data(gm) + bar * bin + x(life) | facet(era)
+```
+
+```julia
+data(gm) + bar * bin + x(:life) | facet(:era)
+```
+
+이 장에서는 먼저 열을 어떻게 쓰는지, 문장을 여러 줄에 걸쳐 쓰려면 어떻게 하는지, 값은 어떻게
+적는지를 설명합니다. 이어서 Julia가 연산자(operator)를 R과 다르게 묶는 경우를 살펴봅니다.
+그다음에는 Julia에서 어떤 데이터(table)를 쓸 수 있는지, 그래프(plot)는 어떻게 보는지, gog와
+Julia의 `Base`에 모두 있는 이름 아홉 개는 어떻게 쓰는지, 데이터베이스에서 데이터를 어떻게
+읽는지, 패키지는 어떻게 설치하는지를 차례로 설명합니다.
+
+이 페이지의 Julia 블록 가운데 그래프나 거부(refusal) 메시지, 출력 결과가 함께 나오는 블록은
+모두 페이지를 만들 때 실제로 실행했으며, 다른 장과 같은 엔진을 썼습니다. 나머지 블록은 보여
+주기만 하고 실행하지는 않았습니다. 블록을 실행하기 전에는 언제나 `gapminder_2007` 데이터를
+가져오고, 아래 두 줄을 먼저 실행해 두었습니다. 이 데이터를 가져오는 방법은
+[데이터](#the-table) 부분에서, 두 줄이 왜 필요한지는 [Julia에 이미 있는 이름
+아홉 개](#nine-names-julia-already-uses) 부분에서 설명합니다.
+
+```julia
+using GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+```
+
+## 열은 심볼로 씁니다 {#a-column-is-a-symbol}
+
+R 문장과 비교해 가장 크게 달라지는 곳이 이 콜론이므로, 이 부분에서는 먼저 콜론을 쓴 문장으로
+그래프를 그려 봅니다. R에서는 열을 이름만 그대로 적고, Python에서는 `col.gdp`처럼 적습니다.
+Julia에서는 열을 심볼(symbol)로 적는데, 심볼이란 `:gdp`처럼 이름 앞에 콜론을 붙인 것입니다.
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+#| echo: false
+jl_plot("data(gapminder_2007) + point + x(:gdp, scale = \"log\") + y(:life) + color(:continent)")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별."*
+
+이 문장은 [첫 그래프](../first-plot.qmd) 장의 문장에서 제목을 빼고, 열마다 앞에 콜론을 붙인
+것입니다. gog의 문법에서 문자열(string)은 `style(color = "tomato")`나 `palette("okabe")`에서처럼
+값을 나타냅니다. 심볼은 한눈에 보아도 문자열과 다르므로, 콜론만 붙이면 R에서 이름만 적거나
+Python에서 `col.` 접근자(accessor)를 쓴 것과 마찬가지로 열을 나타낼 수 있습니다. 채널(channel)의 괄호
+안에는 언제나 열을 적으며, 값을 적는 일은 없습니다. 심볼과 문자열은 생김새가 다르므로, 열을
+적어야 할 곳에 값을 적으면 여러분도 패키지도 알아볼 수 있습니다.
+
+그래서 열을 적어야 할 곳에 문자열을 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| echo: false
+jl_error("data(gapminder_2007) + point + x(\"gdp\") + y(:life)")
+```
+
+거부 메시지에는 그 자리에 무엇을 적어야 하는지가 나옵니다. 반대로 값을 적어야 할 곳에 열을
+쓴 문장도 gog는 같은 이유로 똑같이 거부합니다([설정과 매핑](../style.qmd)).
+
+```{r}
+#| echo: false
+jl_error("data(gapminder_2007) + point + x(:gdp) + y(:life) + style(color = :continent)")
+```
+
+빈칸이나 마침표, 하이픈이 들어 있거나 숫자로 시작하는 열 이름은 Julia의 이름 규칙에 맞지
+않으므로, 이런 열은 `Symbol("life exp")`처럼 적습니다. 반면 Julia에서는 어느 문자로든 이름을
+지을 수 있으므로, 한글처럼 로마자가 아닌 문자로 쓴 이름에는 `Symbol()`이 필요 없습니다.
+`:지역`도 보통의 심볼입니다.
+
+## 여러 줄에 걸쳐 쓰는 문장 {#a-sentence-over-several-lines}
+
+긴 문장은 여러 줄로 나누어 쓸 수 있으며, Julia에서는 이때 따로 덧붙여 쓸 것이 없습니다. R처럼
+Julia도 `+`로 끝나는 줄을 보면 문장이 다음 줄로 이어진다고 읽습니다.
+
+```{r}
+#| echo: false
+jl_plot("data(gapminder_2007) + point + x(:gdp, scale = \"log\") + y(:life) +\n    color(:continent) +\n    size(:population)")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, size는 population별."*
+
+반대로 연산자로 시작하는 줄은 앞줄에 이어지지 않습니다. Julia는 줄이 바뀌는 곳에서 코드 한
+줄이 끝났다고 보고 다음 줄을 따로 읽으므로, 그래프를 그리지 못하고
+`MethodError: no method matching +(::Atom)`이라는 오류를 내며 멈춥니다. 줄을 연산자로
+시작하고 싶다면 문장 전체를 괄호로 감싸십시오. [Python](python.qmd) 장에서는 여러 줄에 걸친
+문장을 모두 이렇게 씁니다. Julia에서도 괄호 안에서는 줄을 `+`로 시작해도 됩니다. 열뿐 아니라
+값도 Julia의 방식으로 적는데, 그 방법은 다음 부분에서 설명합니다.
+
+## 값을 적는 방법 {#how-values-are-written}
+
+다른 장에서는 gog 문장을 담은 코드 블록마다 언어별로 탭이 하나씩 있습니다. 본문 안에
+넣은 코드에는 탭이 없으며, 이 책은 이런 코드를 `x(life, limits = c(37.5, 87.5))`처럼
+R로 씁니다. 열을 심볼로 바꾸면 이런 코드는 대부분 Julia에서도 똑같이 쓸 수 있습니다. 다만 값은
+Julia에서 다르게 적습니다. R에서는 여러 값을 `c()` 안에 적지만, Julia에서는 대괄호 안에 적어
+벡터(vector)로 만듭니다. 이 책에서 쓰는 값을 종류별로 Julia에서 어떻게 적는지 아래 표에
+정리했습니다.
+
+| 값의 종류 | R | Julia |
+|---|---|---|
+| true 또는 false | `TRUE`, `FALSE` | `true`, `false` |
+| 숫자 여러 개 | `c(37.5, 87.5)` | `[37.5, 87.5]` |
+| 색 이름처럼 문자열 여러 개 | `c("tomato", "steelblue")` | `["tomato", "steelblue"]` |
+| 범주마다 정한 색 | `c(Asia = "tomato", Europe = "steelblue")` | `["Asia" => "tomato", "Europe" => "steelblue"]` |
+| 결측값(missing value) | `NA` | `missing` |
+| 자연상수 *e* | `exp(1)` | `exp(1)` 또는 `ℯ` |
+| 정해 둔 범주의 순서 | `factor(values, levels = c("Low", "High"))` | `using CategoricalArrays`를 실행한 다음 `CategoricalArray(values; levels = ["Low", "High"])` |
+
+그래서 본문의 `x(life, limits = c(37.5, 87.5))`는 Julia에서
+`x(:life, limits = [37.5, 87.5])`라고 적습니다. 여러 값은 대괄호 안에 적으십시오. `limits`에는
+괄호로 감싼 튜플(tuple)을 써도 되지만, `palette()`에는 튜플을 쓸 수 없습니다. 축(axis)의 한쪽
+끝을 결측값으로 적으면, 그 끝은 데이터에 맞춰 정해집니다. 본문의
+`y(sales, limits = c(100, NA))`는 Julia에서 `y(:sales, limits = [100, missing])`이라고 적습니다.
+Julia에도 이름을 붙인 인수(named argument)가 있으므로, 이런 인수는 R과 같은 모양으로 적습니다.
+`legend = FALSE`는 Julia에서 `legend = false`입니다. 열에 든 범주의 순서는 R에서 `factor()`로
+정하듯 Julia에서는 `CategoricalArray`로 정하며, 자세한 내용은 [데이터](#the-table) 부분에서
+설명합니다.
+
+## 연산자와 우선순위 {#the-operators-and-their-precedence}
+
+한 문장에 연산자를 네 가지까지 쓸 수 있으므로, Julia가 어느 연산자를 먼저 묶는지가
+중요합니다. 연산자를 묶는 이 순서를 **우선순위**(precedence)라고 하며, Julia의 우선순위는 R과
+다릅니다. R과 Python은 `|`를 `+`보다 나중에 묶지만, Julia에서는 `|`의 우선순위가 `+`와
+같아서 둘을 왼쪽부터 차례로 묶습니다. 이 차이 때문에 문장이 다르게 묶일 수도 있으므로, 네
+가지 표현(expression)을 세 언어가 각각 어떻게 읽는지 아래 표에서 비교합니다.
+
+| 표현 | Julia에서는 | R과 Python에서는 |
+|---|---|---|
+| `a + b + c | d` | `(a + b + c) | d` | Julia와 같음 |
+| `a | b / c` | `a | (b / c)` | Julia와 같음 |
+| `a * b + c` | `(a * b) + c` | Julia와 같음 |
+| `a | b + c` | `(a | b) + c` | `a | (b + c)` |
+
+표의 위 세 줄은 세 언어가 모두 같은 방식으로 읽습니다. 첫째 줄에서는 Julia가 `|`를 `+`와 함께
+왼쪽부터 차례로 묶으므로, `|`의 왼쪽에 있는 것을 모두 먼저 잇습니다. 둘째 줄과 셋째
+줄에서는 어느 언어에서나 `*`와 `/`를 먼저 묶습니다. 마지막 줄만 언어마다 다르게 읽는데, `|`
+뒤에 `+`가 오는 줄은 이 줄 하나뿐이기 때문입니다. `b`가 패싯(facet)이고 `c`가 `title()` 같은
+기본 단위(atom)라면, 이렇게 묶는 방식이 달라도 그래프는 같습니다. R은 기본 단위를 먼저 패싯에
+잇고, Julia는 그래프에 바로 잇습니다. 어느 쪽이든 `a + c | b`처럼 기본 단위를 패싯보다 앞에
+적었을 때와 같은 그래프가 그려집니다.
+
+그래서 표의 첫째 줄처럼 문장 끝에 패싯을 적으면, Julia도 R과 똑같이 읽습니다.
+
+```{r}
+#| echo: false
+jl_plot("data(gapminder_2007) + point + x(:gdp, scale = \"log\") + y(:life) | facet(:continent)")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, continent별로 나눈 패널을 옆으로 나란히."*
+
+두 언어 모두 `*`를 `+`보다 먼저 묶으므로, 변환(transform)은 R에서처럼 먼저 마크(mark)에
+붙습니다.
+
+```{r}
+#| echo: false
+jl_plot("data(gapminder_2007) + bar * mean + x(:continent) + y(:life)")
+```
+
+*"gapminder 2007에서: mean으로 도출한 bar, x는 continent, y는 life."*
+
+`|`나 `/`로 두 그래프를 이어 만든 배치(arrangement)에서는 표의 마지막 줄이 중요해집니다.
+`|`의 오른쪽 그래프는 자기 `data()`로 시작하고 나머지 기본 단위는 그 뒤에 `+`로 이으므로, 둘째
+그래프에 데이터 말고 다른 단어도 적으면 `|` 뒤에 `+`가 옵니다. 괄호가 없으면 Julia는 첫째
+그래프를 그 `data()` 하나와만 먼저 묶습니다. R과 Python에서는 이 문장으로 배치가 그려지지만,
+Julia에서는 gog가 이 문장을 거부합니다.
+
+```{r}
+#| echo: false
+jl_error("data(gapminder_2007) + point + x(:gdp) + y(:life) |\n  data(gapminder_2007) + bar * count + x(:continent)")
+```
+
+그러니 배치에서는 그래프마다 괄호로 감싸십시오. `/`로 이을 때도 마찬가지입니다. 세 언어 모두
+이 연산자를 `+`보다 먼저 묶으므로, 괄호가 없으면 바로 양옆에 있는 기본 단위끼리만 이어집니다.
+괄호로 감싸면 각 그래프가 먼저 완성된 뒤에 `|`로 이어지므로, Julia에서도 R에서와 같은 배치가
+그려집니다.
+
+```{r}
+#| echo: false
+jl_plot("(data(gapminder_2007) + point + x(:gdp) + y(:life)) |\n  (data(gapminder_2007) + bar * count + x(:continent))")
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life, 그 옆에 count로 도출한 bar, x는 continent."*
+
+배치 전체에 쓰는 `theme()`이 어디에 적용되는지도 표의 마지막 줄에 따라 정해집니다. 괄호로
+감싸지 않은 배치 뒤에 `theme(width = 500)`을 적으면, Julia는 이 설정을 배치 전체에 적용하지만
+R과 Python은 둘째 그래프에만 적용합니다. `((…) | (…)) + theme(width = 500)`처럼 배치를 먼저
+괄호로 감싸면, 세 언어 모두 `theme()`을 배치 전체에 적용합니다([배치 안의
+괄호](../operators.qmd#parentheses-in-an-arrangement)).
+
+## 데이터 {#the-table}
+
+문장은 모두 데이터에서 시작합니다. Julia에서 가장 간단한 데이터는 named tuple입니다. named
+tuple이란 `(person = […], cm = […])`처럼 괄호 안에 이름과 값을 나란히 적은 것입니다. named
+tuple은 Julia에 처음부터 들어 있으므로, 첫 그래프를 그릴 때는 다른 패키지를 설치하지 않아도
+됩니다.
+
+```{r}
+#| echo: false
+jl_plot("data((person = [\"Ada\", \"Alan\", \"Grace\"], cm = [160.0, 172.0, 181.0]),\n     name = \"heights\") + bar + x(:person) + y(:cm)")
+```
+
+*"heights 데이터에서: bar, x는 person, y는 cm."*
+
+위 데이터는 세 사람의 이름과 키를 호출 안에 바로 적어 만들었습니다. 열을 담은 `Dict`도 쓸 수
+있습니다. DataFrame처럼 `names(table)`과 `table[!, col]`을 쓸 수 있는 객체라면 무엇이든
+데이터로 쓸 수 있습니다. gog 패키지는 DataFrames를 불러오지 않으므로, DataFrame을 쓰지
+않는다면 따로 설치할 것이 없습니다. CategoricalArrays 패키지의 `CategoricalArray`로 만든 열은
+R의 factor처럼, 정해 둔 수준(level)의 순서대로 그려집니다. 이 형식(type)에 이미 순서가 정해져 있으므로, gog는 Julia에서
+순서를 정하는 함수를 따로 두지 않았습니다. gog를 설치해도 CategoricalArrays는 설치되지 않으니
+직접 설치하십시오. `CategoricalArray`는 데이터를 만들 때 함께 넣거나, `gog_table()`가
+돌려주는 형식인 `Dict{String,Any}`에 넣으십시오. 반면
+`Dict("level" => ["High", "Low"], "count" => [30.0, 10.0])`처럼 보통 벡터로 만든 `Dict`에는
+보통 벡터만 들어갈 수 있습니다. 여기에 `CategoricalArray`를 넣으면 Julia가 이를 보통 벡터로
+바꾸므로, gog가 데이터를 읽기도 전에 정해 둔 순서가 사라집니다.
+
+이 장의 나머지 그래프는 이 책의 데이터 가운데 하나인 `gapminder_2007`로 그렸으며, 이 데이터는
+`gapminder_2007 = gog_table("gapminder_2007")`로 가져옵니다. 다른 세 언어에서와 마찬가지로,
+`gog_table()`에 이름만 적으면 이 책의 데이터는 어느 것이든 가져올 수 있습니다([이 책의
+데이터](../book-data.qmd)).
+
+Julia에는 `Date`와 `DateTime`이라는 두 형식이 모두 있으며, R과 Python에도 이름만 다를 뿐
+같은 두 형식이 있습니다. `Date` 열을 놓은 축에는 하루 중 시각에 눈금(tick)이 놓이지 않지만,
+`DateTime` 열은 시각까지 담고 있으므로 시각에도 눈금이 놓일 수 있습니다([척도](../scales.qmd)).
+패키지는 열의 형식을 보고 둘을 구별하므로, 어느 쪽인지 짐작하는 일이 없습니다.
+
+R의 `data()`는 괄호 안에 쓴 코드에서 데이터의 이름을 읽어 냅니다. Julia에서는 `data()`에
+데이터 자체만 넘어가므로, 이름이 없는 데이터에는 gog가 이름을 붙입니다. 이름이 없는 첫째
+데이터에는 `data`, 둘째에는 `data2`라는 이름이 붙습니다. 결측값이 있다는 경고처럼 데이터의
+이름이 나오는 메시지도 있으므로, 그런 메시지에 `notes`라는 이름이 나오게 하려면
+`data(df, name = "notes")`라고 적으십시오([데이터](../data.qmd)).
+
+시간의 길이(length of time)를 담은 열은 문장에 쓸 수 없습니다. `Minute(42)`처럼 `Dates`의
+`Period`로 만든 값은 분으로도, 시간으로도, 일로도 나타낼 수 있는데, gog는 그중 어느 단위로
+그릴지 정해 주지 않습니다. `travel`에는 닷새 동안 날마다 출근하는 데 걸린 시간이 들어 있습니다.
+
+```{r}
+#| include: false
+jl_travel <- paste0(
+  "using Dates\n\n",
+  "travel = (day = Date(2024, 5, 6) .+ Day.(0:4),\n",
+  "          time = Minute.([42, 38, 55, 40, 47]))\n"
+)
+jl_travel_minutes <- paste0(
+  "travel = merge(travel,\n",
+  "               (minutes = Dates.value.(Dates.Second.(travel.time)) ./ 60,))\n"
+)
+jl_travel_both <- paste0(jl_travel, jl_travel_minutes)
+```
+
+```{r}
+#| echo: false
+jl_show(jl_travel)
+```
+
+gog는 이 열을 쓴 문장을 거부합니다. 거부 메시지에는 그 열의 이름과 함께, 열을 숫자로 바꾸는
+코드가 나옵니다. 이 코드에는 데이터의 이름이 들어가므로, 아래 문장에서는 데이터에 이름을
+붙였습니다. 이름을 붙이지 않으면 메시지에는 `data.time`이라고 나오는데, 여러분의 코드에는 이런
+변수가 없습니다.
+
+```{r}
+#| echo: false
+jl_error("data(travel, name = \"travel\") + line + point + x(:day) + y(:time)",
+         setup = jl_travel)
+```
+
+축에서 어느 단위로 읽고 싶은지 직접 정하십시오. 여기서는 분으로 정합니다.
+
+```{r}
+#| echo: false
+jl_show(paste0(jl_travel_minutes, "println(travel.minutes)"), setup = jl_travel)
+```
+
+```{r}
+#| echo: false
+jl_plot("data(travel, name = \"travel\") + line + point + x(:day) + y(:minutes)",
+        setup = jl_travel_both)
+```
+
+*"travel 데이터에서: line 그리고 또 point, x는 day, y는 minutes."*
+
+`travel`에는 아직 `time` 열이 들어 있지만, 이 그래프는 그려집니다. gog는 시간의 길이를 담은
+열을 문장에 썼을 때만 그 문장을 거부하기 때문입니다.
+
+### 문장 안에 적는 작은 데이터 {#a-small-table-inside-the-sentence}
+
+기준선의 값을 담은 데이터처럼 행(row)이 한두 개뿐인 데이터는 파일로 저장하거나 변수에 담지
+않아도 됩니다. 위의 heights 데이터처럼 named tuple로 문장 안에 바로 적으십시오.
+
+```{r}
+#| echo: false
+jl_plot("data(gapminder_2007) + point + x(:gdp) + y(:life) +\n  data((life = [67.0],)) + rule")
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life; 그다음 life가 67인 행 하나에서: rule."*
+
+rule은 2007년의 평균 기대수명인 67.0세에 그려집니다. 열이 하나뿐인 named tuple은
+`(life = [67.0],)`처럼 닫는 괄호 앞에 쉼표를 찍어야 합니다. 쉼표가 없으면 Julia는
+`data((life = [67.0]))`의 `life`를 `data()`에 넘긴, 이름을 붙인 인수로 읽습니다. 그러면 gog는 이
+호출을 거부합니다.
+
+```{r}
+#| echo: false
+jl_error("data(gapminder_2007) + point + x(:gdp) + y(:life) +\n  data((life = [67.0])) + rule")
+```
+
+거부 메시지에는 쉼표를 어디에 찍어야 하는지가 나옵니다. 열은 값이 하나뿐이어도 벡터로 적습니다.
+행이 두 개이면 rule도 두 개 그려지고, 열을 하나 더 두면 rule마다 `color`에 쓸 범주를 정할 수 있습니다.
+
+```{r}
+#| echo: false
+jl_plot("data(gapminder_2007) + point + x(:gdp) + y(:life) +\n  data((life = [60, 70], band = [\"Low\", \"Middle\"])) + rule + color(:band)")
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life; 그다음 life가 60과 70인 행 두 개에서: rule, color는 band별."*
+
+이름이 없는 다른 데이터와 마찬가지로 이 데이터에도 gog가 이름을 붙이며, `name = "bands"`라고
+적으면 원하는 이름을 붙일 수 있습니다. `end`는 Julia의 예약어(reserved word)이므로, 이름이
+`end`인 열은 `(start = [0], var"end" = [5000],)`처럼 `var"end"`라고 적습니다. `bounds()`의
+마지막 인수도 이름을 붙여 적는데, 이 이름도 열 이름과 같은 방식으로
+`bounds(:lower, :upper, start = :start, var"end" = :end)`처럼 적습니다.
+
+## 그래프 보기 {#showing-the-plot}
+
+이 페이지에서는 그래프가 코드 바로 아래에 나옵니다. 여러분이 직접 실행할 때는, 코드를 어디에서
+실행하느냐에 따라 그래프가 나오는 곳이 다릅니다. 노트북(notebook)에서는 패키지가 만든 그래프가
+셀(cell)과 함께 나옵니다. 그래프는 Jupyter에서는 셀 아래에, Pluto에서는 셀 위에 놓입니다. 터미널에서
+Julia를 실행했을 때 코드를 입력하는 곳을 REPL이라고 하는데, REPL에서는 그래프가 한 줄의 글로만
+출력됩니다. 예를 들어 [데이터](#the-table) 부분의 heights 그래프는
+`<gog plot: bar on heights>`라고 출력됩니다. 그래프를 그림으로 보려면 `p` 같은 변수에 그래프를
+담아 `save_svg(p, "plot.svg")`로 파일에 저장한 다음, 그 파일을 웹 브라우저에서 여십시오.
+[`render_svg(p)`](../utilities.qmd#render_svg)는 같은 그래프를 문자열로 돌려줍니다.
+
+Julia 패키지에는 도구를 만들 때 쓰는 함수가 세 개 더 있는데, R과 Python 패키지에는 없는
+함수입니다. 이 세 함수는 웹 서버처럼 gog로 도구를 만들 때만 필요하고, 문장을 쓸 때는 필요
+없습니다. `svg_block(svg)`는 `render_svg()`가 돌려준 문자열을 웹 페이지에 넣을 수 있도록 가운데
+정렬한 HTML로 감쌉니다. `svg_block(svg, p)`처럼 그래프도 넘기면 그래프에 딸린 버튼까지 넣습니다.
+`find_gog_cli()`는 패키지가 찾은 엔진의 경로를 돌려줍니다([gog 설치하기](#installing-gog)).
+`to_wire(table, name)`은 gog가 엔진에 보내는 모양 그대로, JSON으로 바꾸기 전의 데이터를
+돌려줍니다. `name`은 그 데이터에 관한 메시지에 나오는 이름입니다. JavaScript 패키지에도 같은 세
+함수가 있습니다.
+
+## Julia에 이미 있는 이름 아홉 개 {#nine-names-julia-already-uses}
+
+위의 블록을 실행할 때는 언제나, 블록에는 보이지 않는 두 줄을 먼저 실행해 두었습니다. 이
+부분에서는 그 두 줄을 설명합니다. Julia는 시작할 때마다 `Base`라는 모듈(module)을 불러오는데,
+어휘(kernel)의 단어 가운데 아홉 개는 이 모듈에도 같은 이름으로 들어 있습니다. 바로 `count`, `sum`,
+`min`, `max`, `range`, `size`, `step`, `stack`, `map`입니다. (`stack`은 Julia 1.9부터 `Base`에
+들어갔으므로, 그보다 앞선 버전에서는 여덟 개입니다.) 두 모듈이 같은 이름을 내보내면(export),
+Julia는 둘 가운데 어느 쪽을 쓸지 정하지 않습니다. 이것은 gog가 아니라 Julia가 정한 규칙입니다.
+이 아홉 이름 가운데 하나를 따로 불러오지 않고 쓰면, Julia는 `UndefVarError`와 함께 힌트를
+보여 주고 멈춥니다. 알리지 않고 엉뚱한 함수를 호출하는 일은 없습니다. 고치려면 불러오는 줄을
+하나 더 쓰면 됩니다.
+
+```julia
+using GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+```
+
+이 두 줄을 실행하고 나면 `sum`이라고만 쓴 이름은 gog의 변환이 되고, 숫자를 더할 때는 여전히
+`Base.sum`을 쓰면 됩니다.
+
+```{r}
+#| echo: false
+jl_show("println(sum)\nprintln(Base.sum([1, 2, 3]))")
+```
+
+`bin`은 불러오는 줄에 없습니다. `Base.bin`은 내보낸 이름이 아니어서, Julia가 두
+`bin` 가운데 하나를 골라야 하는 일이 생기지 않기 때문입니다.
+
+불러오는 줄을 실행하고 나면 아홉 이름은 모두 gog의 단어를 뜻하는데, 그 가운데 `map`과
+`size`는 보통의 Julia 코드에도 자주 나옵니다. 이때 `map(f, xs)`나 `size(A)`라고 쓰면 Julia의
+함수가 아니라 gog의 기본 단위가 호출되므로, 고치지도 않은 줄에서 오류가 납니다. 그런 곳에는
+`Base.map`이나 `Base.size`라고 적으십시오. 아홉 이름 어느 것에나 이 접두어(prefix)를 붙여 쓸 수
+있습니다.
+
+다른 패키지에도 gog와 이름이 겹치는 함수가 있을 수 있습니다. Statistics는 `mean`, `median`,
+`quantile`을 내보내고, DataFrames는 `order`를 내보냅니다. 이런 패키지를 불러온다면 겹치는
+이름도 불러오는 줄에 넣고, 숫자의 평균을 구할 때는 `Statistics.mean`이라고 적으십시오.
+
+R, Python, Julia에는 모두 gog의 단어와 이름이 같은 함수가 있습니다. R의 `range`, `sum`,
+`min`은 base R의 함수이고, Python의 `bin`, `sum`, `max`는 내장 함수(builtins)이며, Julia의
+아홉 이름은 `Base`에 들어 있습니다. gog는 어느 언어에서나 같은 이름을 쓰며, 이름이 같은 두
+함수 가운데 하나를 골라 쓰는 방법만 언어마다 다릅니다.
+
+## 데이터베이스에서 읽기 {#reading-from-a-database}
+
+데이터가 메모리가 아니라 데이터베이스에 저장되어 있을 수도 있습니다. 이때는 `query()`로 그
+데이터베이스에 SQL 질의(query)를 실행하며, 이 함수에는 **DBInterface.jl**을 따르는
+접속(connection)을 넘깁니다. DBInterface.jl은 Julia에서 데이터베이스를 다루는 표준이며,
+SQLite.jl, LibPQ.jl, MySQL.jl, DuckDB.jl이 모두 이 표준을 따릅니다.
+
+```julia
+using DBInterface, SQLite, GrammarOfGraphics
+
+con = SQLite.DB("sales.db")
+query(con, "SELECT status, revenue FROM orders") + bar + x(:status) + y(:revenue)
+```
+
+SQL을 쓰지 않는 사람이 데이터베이스 패키지까지 설치할 필요가 없도록, `GrammarOfGraphics`는
+DBInterface에 의존하지 않습니다. 이 패키지의 의존 패키지(dependency)는 모두 Julia의 표준
+라이브러리(standard library)입니다. 그 대신 gog는 여러분이 쓰는 드라이버(driver)가 불러온
+DBInterface를 씁니다. 드라이버란 SQLite.jl처럼 데이터베이스 한 종류에 접속할 때 쓰는
+패키지입니다. 드라이버를 하나도 불러오지 않은 채 그래프를 그리면 gog가 멈추고, 메시지에
+DBInterface와 이를 불러오는 줄이 나옵니다.
+
+## gog 설치하기 {#installing-gog}
+
+Julia 패키지의 이름은 `GrammarOfGraphics`로, R과 Python에서 쓰는 이름보다 깁니다. Julia의
+레지스트리(registry)에 이름에 관한 규칙이 있기 때문입니다. 레지스트리란 Julia에서 이름만 적어
+설치할 수 있는 패키지를 모아 둔 목록입니다. 레지스트리는 새 이름을 자동으로 검사하는데, 다섯
+글자 이상이고 대문자로 시작하는 이름은 사람이 검토할 때까지 기다리지 않고 바로 등록됩니다.
+소문자로 쓴 `gog`는 너무 짧고 대문자도 없습니다.
+
+그래프는 모두 엔진이 그립니다. 엔진은 Rust로 만든 별도의 프로그램이므로, Julia 패키지는 엔진이
+어디에 있는지 찾을 수 있어야 합니다. Python과 JavaScript 패키지에는 흔히 쓰는 플랫폼(platform)마다
+빌드한 엔진이 모두 들어 있고, 설치할 때 그 가운데 여러분의 컴퓨터에 맞는 엔진이 설치됩니다.
+R 패키지는 설치하면서 엔진을
+빌드하거나, 미리 빌드한 엔진을 설치합니다. Julia 패키지는 엔진을 **아티팩트**(artifact)로
+가져옵니다. 아티팩트는 Julia 패키지에 필요한 프로그램을 배포할 때 쓰는 방식입니다. Julia의
+패키지 관리자(package manager)인 `Pkg`는 패키지와 함께 여러분의 컴퓨터에 맞게 빌드한 엔진도
+내려받으므로, `Pkg.add`를 한 번만 호출하면 모두 설치됩니다.
+
+```julia
+using Pkg
+Pkg.add("GrammarOfGraphics")
+```
+
+gog의 소스 저장소를 여러분의 컴퓨터에 복사해 둔 것을 소스 저장소의 복사본(checkout)이라고
+합니다. 이 복사본에서 작업하려면 먼저 복사본의 맨 위 폴더에서 엔진을 한 번 빌드하십시오(Rust가
+필요합니다).
+
+```bash
+cargo build --release -p gog-cli
+```
+
+그다음 같은 폴더에서 `Pkg.develop`을 실행하십시오.
+
+```julia
+using Pkg
+Pkg.develop(path = "jl-pkg/GrammarOfGraphics")
+
+using GrammarOfGraphics
+```
+
+Julia 패키지는 다음 여섯 곳에서 이 순서대로 엔진을 찾습니다.
+
+1. 환경 변수(environment variable) `GOG_CLI_PATH`
+2. 이 패키지가 들어 있는 저장소 복사본에서 빌드한 엔진
+3. 설치할 때 가져온 아티팩트
+4. 여러분이 직접 패키지 안에 넣어 둔 엔진
+5. `PATH`에 있는 `gog-cli`
+6. 작업 디렉터리(working directory)나 그보다 위에 있는 폴더에서 빌드한 엔진
+
+엔진이 있는 곳을 하나 찾으면 거기서 찾기를 멈춥니다. 설치한 패키지는 저장소 복사본 안에 있지
+않으므로 아티팩트를 씁니다. 저장소 복사본 안에서는 gog가 아티팩트보다 여러분이 빌드한 엔진을
+먼저 찾는데, 여기에는 이유가 있습니다. 아티팩트에 든 엔진은 마지막으로 배포한 버전이어서,
+여러분이 고치고 있는 소스 코드보다 오래되었습니다. `GOG_CLI_PATH`에 적힌 경로에 파일이 없으면
+gog는 그래프를 그리지 않고, 메시지에 그 경로가 나옵니다. 다음 위치는 찾아보지 않으므로, 경로를
+잘못 적었다고 해서 여러분이 고르지 않은 엔진으로 그래프가 그려지는 일은 없습니다.
+
+## 다음에 배울 내용 {#what-comes-next}
+
+R, Python, Julia에서는 같은 문장을 세 가지로 조금씩 다르게 적는데, 가장 크게 다른 점은 열
+이름을 적는 방식입니다. JavaScript에서는 `+ * | /`에 새 뜻을 붙일 수 없어서 이 기호 대신
+단어를 씁니다. 그래서 [JavaScript](javascript.qmd) 문장은 생김새가 다릅니다.

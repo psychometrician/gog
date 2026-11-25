@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: data.qmd, commit: b70e4f24}
+gog-translation: {lang: ko, source: data.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
 ---
 
 # 데이터
@@ -30,7 +30,7 @@ data(gapminder_2007) + point + x(gdp) + y(life)
 
 gog는 `gdp`와 `life`를 `gapminder_2007` 안에서 알아서 찾습니다. 이 규칙을 **Bind-Once 법칙**이라고 합니다. 데이터 이름은 한 번만 적고, 그 뒤로는 열 이름을 자유롭게 씁니다.
 
-여기서 `gapminder_2007`은 메모리에 있는 보통의 데이터이며, 언어마다 부르는 이름만 다릅니다. R에서는 data frame, Python에서는 열을 담은 dict나 pandas DataFrame입니다. Julia에서는 열을 담은 named tuple이나 DataFrame, JavaScript에서는 열을 담은 객체나 행(row)을 담은 배열입니다. 데이터를 미리 등록하거나 특별한 형식으로 바꿀 필요는 없습니다. 언어마다 이런 데이터를 만드는 방법은 [제6부, 언어별 패키지](parts/bindings.qmd)에서 보여 줍니다. [R](bindings/r.qmd) 장에는 gog와 base R에 모두 있는 이름 스무 개도 나옵니다. 그 가운데 열한 개는 함수인데, `base::order()`처럼 base R 쪽 함수를 호출하는 방법도 함께 나옵니다.
+여기서 `gapminder_2007`은 메모리에 있는 보통의 데이터이며, 언어마다 부르는 이름만 다릅니다. R에서는 data frame, Python에서는 열을 담은 dict나 pandas DataFrame입니다. Julia에서는 열을 담은 named tuple이나 DataFrame, JavaScript에서는 열을 담은 객체나 행(row)을 담은 배열입니다. 데이터를 미리 등록하거나 특별한 형식으로 바꿀 필요는 없습니다. 언어마다 이런 데이터를 만드는 방법은 [제6부, 언어별 패키지](parts/bindings.qmd)에서 보여 줍니다. [R](bindings/r.qmd) 장에는 gog와 base R에 모두 있는 이름 스무 개도 나옵니다. 그 가운데 12개는 함수인데, `base::order()`처럼 base R 쪽 함수를 호출하는 방법도 함께 나옵니다.
 
 `data(gapminder_2007)`라고 쓰면 gog는 데이터의 값과 함께 `gapminder_2007`이라는 데이터 이름도 받아 둡니다. 이 이름은 그래프에 데이터가 둘 이상일 때 필요합니다. 레이어(layer)마다 열 이름을 어느 데이터에서 찾을지 정해야 하는데, gog는 그 데이터를 이름으로 찾기 때문입니다. `data()`를 빼면 데이터가 이름 없이 전달되므로, gog는 문장을 거부(refusal)하고 무엇을 써야 하는지 알려 줍니다.
 

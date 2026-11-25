@@ -846,6 +846,79 @@ gloss:
   - {en: "one measurement (in a scan cell)", ko: "한 가지 측정값", status: draft, note: "parts/cookbook.ko: 측정값 하나 reads as one measured value"}
   - {en: "Those small changes are the real lesson / what is one atom away, defined", ko: "정말 배워야 할 것은 이런 작은 차이입니다 / 기본 단위 하나만 차이 난다는 것은 … 같은 문장을 조금만 고쳤다는 뜻입니다", status: draft, note: "parts/cookbook.ko editing pass; the definition introduces the recipes' bold label"}
   - {en: "look it up in the chart names appendix", ko: "부록 [사전](../chart-names.qmd)에서 그 이름을 찾아보십시오", status: draft, note: "parts/cookbook.ko"}
+  # design-laws.ko, bindings/{r,python,julia,javascript}.ko, parts/{reasons,bindings}.ko
+  # (2026-11-24): settled before the five translators start, so parallel
+  # chapters write one word per concept. Law names follow what eight
+  # translated chapters already link with.
+  - {en: "Design laws (the chapter title)", ko: "설계 법칙", status: draft, note: "the link text grammar.ko, play.ko and index.ko already use"}
+  - {en: "the nine laws, by name (headings Law N: Name)", ko: "법칙 1: 직교성(Orthogonality) / 법칙 2: 예외 없음(No Exceptions) / 법칙 3: 쉬운 이름(Plain Names) / 법칙 4: Bind-Once / 법칙 5: 명시가 암시보다 낫다(Explicit Over Implicit) / 법칙 6: 조합 불변성(Compositional Invariance) / 법칙 7: 최소 음절(Minimum Syllable) / 법칙 8: 발음할 수 있음 ≠ 쓸모 있음(Pronounceable ≠ Usable) / 법칙 9: 보편 표기(Universal Transcription)", status: draft, note: "1 to 7 are the names already in translated chapters' links (Bind-Once stays English, the 2026-10-17 ruling on 연결). 8 and 9 are new: 쓸모 있음 because the law means fit to use, not usable at all; 표기 because transcription here is writing one thing in a form any reader can read, and 전사 is a linguist's word. In running prose a law is [법칙 N] or its Korean name with 법칙 after it (예외 없음 법칙)"}
+  - {en: "silent letter (written but never pronounced, like the k in knife)", ko: "소리 나지 않는 글자(silent letter)", status: draft, avoid: ["묵음"], note: "design-laws.ko; knife의 k처럼 적기만 하고 소리 내지 않는 글자. 묵음 names the sound, not the letter"}
+  - {en: "the expert's shortcut", ko: "전문가의 지름길(the expert's shortcut)", status: draft, note: "design-laws.ko and parts/reasons.ko; the English chose shortcut because it is concrete, so the Korean keeps the concrete word and the next sentence says what it is (전문가는 몇 번 덜 타이핑하고, 처음 배우는 사람은 외울 예외가 하나 늘어나는 특별한 경우)"}
+  - {en: "Illegal / Unsupported (the two kinds of refusal, as table labels)", ko: "**문법에 맞지 않음**(Illegal) / **아직 지원하지 않음**(Unsupported)", status: draft, note: "the existing drafts 문법에 맞지 않는 / 아직 지원하지 않는, as nouns for the labels; the engine's messages stay English"}
+  - {en: "renderer / one renderer / a second renderer", ko: "그래프를 그리는 프로그램(renderer) / 그리는 프로그램 하나 / 두 번째 프로그램", status: draft, avoid: ["렌더러"], note: "play.ko's wording, 2026-11-xx: 그래프를 그리는 프로그램(renderer)"}
+  - {en: "raster output (a picture stored as a grid of colored dots, such as a PNG)", ko: "래스터(raster) 그림: 색을 칠한 점을 가로세로로 빼곡히 늘어놓아 저장한 그림", status: draft, avoid: ["격자"], note: "격자 is avoided by the author's ruling; say how the dots lie"}
+  - {en: "renderer-neutral (a specification that holds no drawing command)", ko: "어느 프로그램이 그릴지와 상관없는 설계도", status: draft, note: "design-laws.ko; 중립 alone reads as political"}
+  - {en: "a declarative sentence (the King James verse)", ko: "선언형 문장", status: draft, note: "the ruled 선언형. The verse is the King James one, cited as the English cites it; translate its words plainly (빛이 있으라 is the wording Korean readers know), and add no Korean Bible as a second source"}
+  - {en: "closed-shape fills / curve fills / stroke marks (the settable rule's classes)", ko: "안을 칠한 닫힌 도형 / 곡선을 경계로 칠하는 마크(curve fill) / 선으로 그리는 마크", status: draft, note: "design-laws.ko follows style.ko, which the author reviewed (and the older entries above); this block's first draft wrote 곡선 아래를 칠하는 마크, wrong for a ribbon, which fills between two curves. The pattern ruling: 선에 쓰는 pattern 값, 면에 쓰는 pattern 값, and texture alone is pattern"}
+  - {en: "The reasons (Part V) / The host language (Part VI)", ko: "제5부, 이유 / 제6부, 언어별 패키지", status: draft, note: "the H1s of parts/reasons.ko and parts/bindings.ko, as index.ko lists them; a new H1 needs the full edition render"}
+  - {en: "the 1446 book's explanatory chapters, lost and found in 1940", ko: "『훈민정음』 해례본, 제자해", status: draft, note: "parts/reasons.ko: the English says the chapter that explains why; in Korean the lost book is the 해례본, and the chapter on the letters' shapes is 제자해, the names Korean readers learned at school (as parts/sentences.ko's 합자해 and parts/cookbook.ko's 용자례)"}
+  - {en: "headings the four binding chapters share", ko: "값을 적는 방법 / 연산자와 우선순위 / 데이터 / 데이터와 데이터 이름 (JS) / 문장 안에 적는 작은 데이터 / 그래프 보기 / 데이터베이스에서 읽기 / gog 설치하기 / 다음에 배울 내용 / 열은 `col.gdp`로 씁니다 (Python, JS) / 여러 줄에 걸쳐 쓰는 문장 (Python, Julia)", status: draft, note: "one wording in all four chapters; gog 설치하기 and 다음에 배울 내용 are index.ko's and every chapter's"}
+  - {en: "headings other chapters already link", ko: "이름이 같은 두 데이터 (r.qmd#two-tables-with-one-name, surface.ko) / gog가 거부하는 두 가지 값 (r.qmd#two-kinds-of-value-gog-refuses, data.ko) / 그래도 그리기 (design-laws.qmd#drawing-it-anyway, writing.ko) / 설정 규칙(settable rule) (style.ko, interval.ko, surface.ko)", status: draft, note: "the binding chapters' headings must match these link texts"}
+  - {en: "Twenty / Six / Nine names R / Python / Julia already uses", ko: "R에 이미 있는 이름 스무 개 / Python에 이미 있는 이름 여섯 개 / Julia에 이미 있는 이름 아홉 개", status: draft, note: "the other twelve, eight of the twenty: 나머지 12개, 스무 개 가운데 8개; never 열두 beside 열 (the 2026-11-04 ruling)"}
+  - {en: "precedence", ko: "우선순위(precedence)", status: draft, note: "the existing entry; an operator 먼저 묶입니다, never 먼저 적용됩니다"}
+  - {en: "the pipe / the native pipe / the magrittr pipe / the placeholder `.`", ko: "파이프(pipe) / R에 내장된 파이프 `|>` / magrittr 파이프 `%>%` / 자리 표시자(placeholder) `.`", status: draft}
+  - {en: "parser (the part of R that reads code before running it) / evaluate", ko: "파서(parser) / 평가하다(evaluate): 값을 계산해 내다", status: draft}
+  - {en: "prefix (base::, gog::)", ko: "접두어(prefix): 패키지 이름과 `::`를 앞에 붙인 이름", status: draft}
+  - {en: "object (a mark with no argument is an object) / function", ko: "객체(object) / 함수(function)", status: draft}
+  - {en: "a length of time (difftime, timedelta, Period, a duration)", ko: "시간의 길이(length of time)", status: draft, avoid: ["기간"], note: "기간 reads as a period between two dates"}
+  - {en: "console / viewer pane / chunk / cell / notebook", ko: "콘솔(console) / Viewer 창 / 청크(chunk) / 셀(cell) / 노트북(notebook)", status: draft}
+  - {en: "a Jupyter notebook with the R kernel", ko: "R을 쓰는 Jupyter 노트북", status: draft, avoid: ["R 커널"], note: "커널 is a never-phrase (the kernel is 어휘); name the language instead"}
+  - {en: "your session / the same session / held in your session", ko: "R을 끝낼 때까지 / R을 다시 시작하지 말고 / 메모리에 있는", status: draft, avoid: ["세션"], note: "세션 is a never-phrase (the author: 메모리); say what happens to the running program"}
+  - {en: "checkout (a copy of gog's source repository on your own computer)", ko: "소스 저장소의 복사본(checkout)", status: draft, note: "afterwards 저장소 복사본; the English defines it each time, so the Korean does too"}
+  - {en: "install from source / compile / a compiled binary / ready-built copy", ko: "소스에서 설치하다 / 컴파일하다 / 컴파일한 실행 파일 / 미리 빌드한 패키지", status: draft}
+  - {en: "toolchain (Rust)", ko: "Rust 개발 도구(toolchain)", status: draft, note: "the existing 개발 도구 entry"}
+  - {en: "mirror / repository (r-universe) / registry (General, npm, PyPI)", ko: "미러(mirror) / 저장소(repository) / 레지스트리(registry)", status: draft}
+  - {en: "wheel (a ready-built Python package for one platform) / artifact (Julia)", ko: "휠(wheel) 파일 / 아티팩트(artifact)", status: draft}
+  - {en: "dependency / optional dependency / Suggests (DESCRIPTION's field)", ko: "의존 패키지 / 선택적 의존 패키지(optional dependency) / `Suggests` 필드", status: draft}
+  - {en: "accessor (col) / identifier / reserved word / builtins", ko: "접근자(accessor) / 식별자(identifier) / 예약어(reserved word) / 내장 함수(builtins)", status: draft}
+  - {en: "symbol (Julia's :gdp)", ko: "심볼(symbol)", status: draft}
+  - {en: "list / tuple / dict / vector / array / object / named tuple / DataFrame", ko: "리스트 / 튜플 / dict / 벡터 / 배열 / 객체 / named tuple / DataFrame", status: draft, note: "data.ko keeps dict, named tuple and DataFrame in English"}
+  - {en: "named argument / positional argument / a trailing options object (JS)", ko: "이름을 붙인 인수(named argument) / 위치로 정해지는 인수 / 인수 맨 끝에 놓는 객체 하나", status: draft}
+  - {en: "nesting calls (JS: layer(bar, mean) inside plot())", ko: "호출 안에 호출을 넣다", status: draft, avoid: ["중첩", "내포"], note: "내포 is facet nesting (within =), 중첩 reads as overlap"}
+  - {en: "Promise / await / synchronous / asynchronous (driver)", ko: "Promise / `await` / 동기 / 비동기", status: draft}
+  - {en: "typed array / BigInt / local time / UTC", ko: "형식화 배열(typed array) / BigInt / 현지 시각 / UTC", status: draft, note: "MDN-ko's 형식화 배열"}
+  - {en: "a security policy that forbids WebAssembly", ko: "WebAssembly를 허용하지 않는 보안 정책", status: draft}
+  - {en: "a generated name (data, data2)", ko: "gog가 붙인 이름", status: draft}
+  - {en: "the parity test (every sentence drawn in four languages, byte for byte)", ko: "네 언어로 그린 그래프가 바이트 하나까지 같은지 확인하는 테스트", status: draft, note: "the ruled 테스트"}
+  - {en: "a query (SQL) / a connection (DBI, DB-API, DBInterface.jl)", ko: "질의(query) / 접속(connection)", status: draft, avoid: ["연결"], note: "the existing drafts; 연결 is binding"}
+  # The five translators' terms (2026-11-24), added after their reports.
+  - {en: "host language (in running prose)", ko: "gog와 함께 쓰는 언어(host language)", status: draft, note: "parts/bindings.ko; the part's title stays 언어별 패키지. As the 2026-11-01 ruling's gog와 함께 쓰는 프로그래밍 언어; never 호스트 언어"}
+  - {en: "acronym / abbreviation / suffix", ko: "머리글자로 만든 이름(acronym) / 줄임말(abbreviation) / 접미사(suffix)", status: draft, note: "design-laws.ko, Law 3; the preface's 머리글자"}
+  - {en: "silently (reinterpret, ignore, draw defaults)", ko: "알리지 않고", status: draft, note: "design-laws.ko; never 말없이 (swept 2026-11-15) or 조용히"}
+  - {en: "a renderer's five decisions: layout / tick selection / palettes / axis ranges / label formatting", ko: "그래프의 각 부분을 어디에 놓을지 / 눈금을 어디에 둘지 / 팔레트 / 축의 범위를 어디까지로 할지 / 눈금과 범례의 글씨를 어떤 형식으로 적을지", status: draft, note: "design-laws.ko; layout is not 배치, which is the arrangement"}
+  - {en: "byte for byte / rounding difference", ko: "바이트 하나까지 / 반올림 오차", status: draft}
+  - {en: "characters in a file / a writing system / drawn letters (the SVG section)", ko: "문자 / 문자 체계 / 글씨", status: draft, note: "design-laws.ko"}
+  - {en: "a few keystrokes / the people who maintain gog", ko: "키를 몇 번 덜 누르다 / gog를 관리하는 사람", status: draft, note: "design-laws.ko, the expert's shortcut; never 메인테이너"}
+  - {en: "plane (a rule in a cube) / sequence (save_gif) / shell", ko: "평면 / 시퀀스(sequence) / 셸(shell)", status: draft, note: "시퀀스 as play.ko writes it"}
+  - {en: "module / export (a name) / import / standard library / package manager", ko: "모듈(module) / 내보내다(export) / 불러오다 / 표준 라이브러리(standard library) / 패키지 관리자(package manager)", status: draft, note: "julia.ko; `Base` is Julia가 시작할 때마다 불러오는 모듈"}
+  - {en: "REPL / prompt / script", ko: "REPL / 프롬프트(prompt) / 스크립트(script)", status: draft, note: "julia.ko defines REPL as 터미널에서 Julia를 실행했을 때 코드를 입력하는 곳"}
+  - {en: "a language's statement (Julia ends the statement at a line break)", ko: "코드 / 코드 한 줄", status: draft, avoid: ["문장"], note: "julia.ko: 문장 is the gog sentence. An SQL statement is SQL 문(statement)"}
+  - {en: "working directory / folder for temporary files", ko: "작업 디렉터리(working directory) / 임시 파일 폴더", status: draft}
+  - {en: "attribute / method / variable / type (of a value or column)", ko: "속성(attribute) / 메서드(method) / 변수(variable) / 형식(type)", status: draft, note: "python.ko and julia.ko; a column's kind (continuous, categorical) stays 종류"}
+  - {en: "a Spark session", ko: "SparkSession", status: draft, note: "python.ko: the PySpark class name, plain text; 세션 is a never-phrase. Any library object named session, kernel or binding is written by its class name"}
+  - {en: "dictionary-encoded column (pyarrow) / connector (Snowflake, Databricks)", ko: "딕셔너리 인코딩(dictionary encoding)으로 저장한 열 / 커넥터", status: draft}
+  - {en: "the number e (values tables)", ko: "자연상수 *e*", status: draft, note: "python.ko and julia.ko; javascript.ko's 수 *e* aligned at editing"}
+  - {en: "a declared order / true or false (values tables)", ko: "정해 둔 범주의 순서 / true 또는 false", status: draft, note: "the three binding chapters' tables read the same; true 또는 false as strings.yml writes it"}
+  - {en: "square brackets / underscore / hyphen", ko: "대괄호 / 밑줄 / 하이픈(-)", status: draft}
+  - {en: "another writing system (a name such as col.국가)", ko: "한글처럼 로마자가 아닌 문자", status: draft, note: "python.ko, julia.ko, javascript.ko; the English gloss (*country*, *region*) is dropped"}
+  - {en: "platform / main package (npm) / command-line flag / numeric libraries", ko: "플랫폼(platform) / 주 패키지 / 명령줄 플래그(flag) / 수치 계산 라이브러리", status: draft}
+  - {en: "the response (a server's) / viewer window / turned into pixels / flat plot", ko: "응답 / 뷰어 창 / 픽셀로 바꾸다 / 평면 그래프", status: draft, note: "javascript.ko"}
+  - {en: "UTC midnight / local midnight", ko: "UTC 0시 / 현지 시각 0시", status: draft, note: "javascript.ko: 0시, not 자정 (the earlier midnight ruling); scales.ko:410 writes 지역 시간 for local time and should become 현지 시각"}
+  - {en: "read-aloud: below(a, b) — a, then b under it", ko: "…, 그 아래에 …", status: draft, note: "javascript.ko, as composition.ko: the English 'above' reads the top plot first; a Korean 위에 would invert the picture"}
+  - {en: "matrix / loop / compiler / operating system / date-time", ko: "행렬(matrix) / 반복문 / 컴파일러 / 운영체제 / 날짜·시각", status: draft, note: "r.ko"}
+  - {en: "a dataset loaded with utils::data() / DESCRIPTION file / Suggests", ko: "R의 예제 데이터 / DESCRIPTION 파일 / **Suggests** 필드", status: draft, note: "r.ko: grammar.ko's 예제 데이터, which also avoids 데이터셋 (the 셋 never-phrase); Suggests is bold, not code, as the English sets it"}
+  - {en: "a network connection (needed to build)", ko: "인터넷에 접속할 수 있어야", status: draft, avoid: ["연결되어 있어야"], note: "r.ko: 연결 is binding's word; index.ko line 'needs a network connection' may need the same"}
+  - {en: "a hint (in Julia's UndefVarError) / printed output / a time of day", ko: "힌트 / 출력 결과 / 하루 중 시각", status: draft}
   - {en: "how far above or below a reference / values that go around a circle / differences between categories (table cells)", ko: "기준값에서 위나 아래로 떨어진 거리 / 끝에서 다시 처음으로 이어지는 값 / 범주 간 차이", status: draft, note: "parts/cookbook.ko editing pass: 기준값의 아래로 떨어진 reads as a drop; the circle as polar.ko's opening says it; a Sino-Korean compound binds tighter than 사이의 in a cell"}
 never:
   - {pattern: "밀도 지도|2차원 (밀도|분포)", write: "이변량 밀도 (a field); 이변량 분포 for a two-dimensional distribution", why: "the author, 2026-11-04: field is not map, and 2차원 reads as wrong beside the 3-D surface"}

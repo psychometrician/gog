@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: grammar.qmd, commit: b70e4f24}
+gog-translation: {lang: ko, source: grammar.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
 ---
 
 # 문법
@@ -485,7 +485,7 @@ gog의 단어와 같은 이름이 언어에 이미 있으면, 그 이름을 불�
 
 이름이 겹치는 문제를 없애려면 무언가를 포기해야 합니다. 단어마다 `gog_mean`, `gog_range`처럼 접두어를 붙이면 어휘를 만든 이유가 사라집니다. 여러분은 접두어까지 함께 익혀야 하므로 단어를 모두 두 번 배우는 셈이고, 단어도 더는 평범한 영어가 아닙니다. `order`를 `sort_by`로 바꾸면 여러분이 이미 아는 단어를 쓸 수 없게 됩니다. 그래서 단어는 그대로 두고, 꼭 필요한 몇 곳에서만 앞에 패키지 이름을 붙인 이름(qualified name)을 씁니다.
 
-언어별 패키지(binding)마다 이 책 끝에 장이 하나씩 있습니다. 그 장에는 그 언어에서 이름이 겹치는 단어의 전체 목록, 위 표에 적은 그 언어의 규칙을 직접 실행해 볼 수 있는 코드, 그리고 그 규칙대로 되지 않는 몇몇 호출을 실었습니다. R에서는 규칙대로 되지 않는 호출이 다섯 가지이고, 이유는 두 가지입니다. 세 가지는 단어를 한 함수에 넘기고, 그 함수가 다시 다른 함수에 넘기는 경우입니다. `aggregate(v ~ g, df, mean)`이 `mean`을 넘기는 것이 그 예입니다. 나머지 두 가지는 단어를 호출하지 않고 값으로 쓰는 경우로, `do.call(sum, list(x))`가 그 예입니다. 각 언어의 장은 [R](bindings/r.qmd), [Python](bindings/python.qmd), [Julia](bindings/julia.qmd), [JavaScript](bindings/javascript.qmd)입니다.
+언어별 패키지(binding)마다 이 책 끝에 장이 하나씩 있습니다. 그 장에는 그 언어에서 이름이 겹치는 단어의 전체 목록, 위 표에 적은 그 언어의 규칙을 직접 실행해 볼 수 있는 코드, 그리고 그 규칙대로 되지 않는 몇몇 호출을 실었습니다. base R에서는 규칙대로 되지 않는 호출이 다섯 가지이고, 이유는 두 가지입니다. 세 가지는 단어를 한 함수에 넘기고, 그 함수가 다시 다른 함수에 넘기는 경우입니다. `aggregate(v ~ g, df, mean)`이 `mean`을 넘기는 것이 그 예입니다. 나머지 두 가지는 단어를 호출하지 않고 값으로 쓰는 경우로, `do.call(sum, list(x))`가 그 예입니다. 각 언어의 장은 [R](bindings/r.qmd), [Python](bindings/python.qmd), [Julia](bindings/julia.qmd), [JavaScript](bindings/javascript.qmd)입니다.
 
 ## 정리 {#in-short}
 

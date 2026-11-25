@@ -1,0 +1,374 @@
+---
+gog-translation: {lang: ko, source: bindings/python.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
+---
+
+# Python
+
+```{r}
+#| include: false
+source("../R/setup.R")
+source("../R/python.R")
+```
+
+언어가 바뀌어도 문법은 바뀌지 않습니다. 어느 언어로 쓰든 엔진 하나가 같은 설계도(specification)를 읽으므로, 같은 문장은 어느 언어에서나 뜻이 같습니다. 제6부보다 앞에 나오는 장의 내용은 R에서와 마찬가지로 Python에서도 모두 그대로 맞습니다. 언어에 따라 달라지는 점은 장 하나로 모두 설명할 수 있을 만큼 많지 않습니다. 아래에서는 먼저 열(column) 이름을 어떻게 쓰는지, 여러 줄에 걸친 문장을 어떻게 쓰는지, 값을 어떻게 적는지, 어떤 객체를 데이터(table)로 쓸 수 있는지를 설명합니다. 이어서 열을 미리 계산하는 방법, 그래프를 보는 방법, Python에 이미 있는 이름 여섯 개를 다룹니다. 그다음에는 연산자(operator)를 설명하는데, Python은 연산자를 R과 같은 순서로 묶습니다. `|`나 `/`로 두 그래프를 이어 놓은 것을 배치(arrangement)라고 하며, 배치에는 괄호를 두 군데에 써야 합니다. 그 뒤에서는 어휘(kernel)와 거부(refusal)를 살펴보는데, 둘 다 언어가 바뀌어도 그대로입니다. 마지막으로 데이터베이스에서 데이터를 읽는 방법과 패키지를 설치하는 방법을 설명합니다.
+
+이 페이지의 Python 블록은 모두 페이지를 만들 때 실제로 실행했으며, 다른 장과 같은 엔진을 썼습니다. 블록마다 그 앞에서 `from gog import *`를 실행하고, 파일에서 `gapminder_2007`을 읽어 두었습니다. 파일을 읽는 방법은 [데이터](#the-table) 부분에 나옵니다. 이 코드는 블록에서 뺐습니다. 끝부분에 나오는 데이터베이스 명령과 설치 명령은 보여 주기만 하고 실행하지는 않았습니다.
+
+## 열은 `col.gdp`로 씁니다 {#a-column-is-written-col.gdp}
+
+Python에서는 열이 값으로 잘못 읽히지 않도록, 열마다 앞에 `col.`이라는 네 글자를 붙입니다. R에서는 열을 이름만으로 쓰고, Julia에서는 심볼(symbol)로 씁니다. Python에서는 **접근자**(accessor)라고 부르는 객체 `col`을 씁니다. `col.gdp`라고 쓰면 `gdp`라는 열을 가리킵니다.
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+#| echo: false
+py_plot("data(gapminder_2007) + point + x(col.gdp, scale='log') + y(col.life) + color(col.continent)")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별."*
+
+위 문장은 [첫 그래프](../first-plot.qmd) 장의 문장에서 제목을 빼고, 열마다 앞에 `col.`을 붙인 것입니다. R과 Python은 인수(argument)를 넘기는 방식이 달라서, Python에서는 이 네 글자가 꼭 있어야 합니다. R에서 `x(gdp)`를 호출하면, 함수에는 값이 아니라 `gdp`라는 단어 자체가 넘어갑니다. 그런데 Python은 언제나 값을 넘기고, `gdp`처럼 이름만 쓰면 그 이름을 변수(variable)로 읽습니다. 또 gog의 문법에서는 값을 평범한 문자열(string)로 적습니다. `style(color="tomato")`, `title("…")`, `palette("okabe")`가 그 예입니다. 그래서 열은 값과 다른 방법으로 적어야 하며, Python에서는 열 이름 앞에 `col.`을 붙입니다.
+
+따라서 열을 적어야 할 곳에 문자열을 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| echo: false
+py_error("data(gapminder_2007) + point + x('gdp') + y(col.life)")
+```
+
+메시지에는 그 대신 써야 할 코드인 `x(col.gdp)`가 나옵니다. 채널(channel)과 설정(setting)은 하는 일이 서로 다릅니다. 채널은 열을 매핑(mapping)하고, 그래프에는 그 열의 범례(legend)가 붙습니다. 설정은 값 하나를 정하고, 범례는 붙지 않습니다([설정과 매핑](../style.qmd)). 이처럼 둘이 하는 일이 다르므로, `color`처럼 채널에도 설정에도 있는 이름이면 메시지에 두 가지 쓰는 법이 모두 나옵니다.
+
+```{r}
+#| echo: false
+py_error("data(gapminder_2007) + point + x(col.gdp) + y(col.life) + color('red')")
+```
+
+반대로 값을 적어야 할 곳에 열을 쓴 문장도, 앞의 두 문장처럼 gog가 거부합니다.
+
+```{r}
+#| echo: false
+py_error("data(gapminder_2007) + point + x(col.gdp) + y(col.life) + style(color=col.continent)")
+```
+
+### 대괄호로 감싸야 하는 이름 {#names-that-need-brackets}
+
+Python에서는 `col.` 뒤에 **식별자**(identifier)만 쓸 수 있습니다. 식별자란 글자, 숫자, 밑줄로 이루어지고 숫자로 시작하지 않는 이름입니다. 그 밖의 이름은 점 대신 대괄호로 감싸서 `col["life exp"]`, `col["gdp.2007"]`, `col["2007"]`처럼 씁니다. 대괄호 안의 이름은 문자열이지만, 앞에 `col`이 있으므로 gog는 그 이름을 열로 읽습니다. 하이픈이 든 이름에는 주의하십시오. Python은 `col.life-exp`를 `col.life`에서 `exp`라는 변수를 뺀 것으로 읽으므로, `col["life-exp"]`라고 써야 합니다.
+
+Python에는 `class`, `from`, `global`처럼 문법에 쓰려고 따로 정해 둔 단어도 있습니다. 이런 **예약어**(reserved word)도 `col["class"]`처럼 대괄호로 감싸야 합니다. `col.class`라고 쓰면, gog 코드가 하나도 실행되기 전에 Python이 `SyntaxError: invalid syntax`를 내며 멈춥니다. 이 메시지는 앞에서 본 gog의 메시지와 달리 Python이 내는 것이어서, `col["class"]`라고 쓰라는 안내는 나오지 않습니다. 예약어 전체 목록은 `help("keywords")`로 볼 수 있습니다.
+
+Python에서는 어느 문자 체계의 글자든 이름에 쓸 수 있으므로, 한글처럼 로마자가 아닌 문자로 쓴 이름에는 대괄호가 필요 없습니다. `col.국가`처럼 점을 써도 됩니다. 대괄호로 감싸는 방법은 어떤 이름에나 쓸 수 있습니다.
+
+## 여러 줄에 걸쳐 쓰는 문장 {#a-sentence-over-several-lines}
+
+R과 다르게 써야 하는 것이 하나 더 있는데, 이번에는 이름이 아니라 줄 바꿈입니다. R에서는 줄이 `+`로 끝나면 다음 줄로 이어서 읽습니다. Python은 그렇지 않아서, 줄이 `+`로 끝나면 `SyntaxError: invalid syntax`를 내며 멈춥니다. 그래서 여러 줄에 걸쳐 쓰는 문장은 전체를 괄호로 감쌉니다. 괄호 안에서는 줄이 `+`로 끝나거나 시작해도 됩니다.
+
+```{r}
+#| echo: false
+py_plot("(data(gapminder_2007) + point + x(col.gdp, scale='log') + y(col.life)\n + color(col.continent) + size(col.population)\n + title('Wealth and life expectancy, 2007'))")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, size는 population별."*
+
+줄을 어떻게 이어 읽을지는 gog가 아니라 Python이 정합니다. R과 다르게 입력할 것은 이 괄호와 접근자 정도뿐입니다. 나머지는 값을 Python의 방식으로 적는다는 점만 빼면 R과 같습니다.
+
+## 값을 적는 방법 {#how-values-are-written}
+
+다른 장에서는 gog 문장을 담은 코드 블록마다 언어별 탭이 있습니다. 하지만 `x(life, limits = c(37.5, 87.5))`처럼 본문 안에 쓴 코드에는 탭이 없어서, 이 책에서는 R로 적었습니다. 이런 코드는 대부분 열마다 앞에 `col.`을 붙이기만 하면 Python에서도 똑같습니다. 다만 값은 다르게 적습니다. R에서는 값 여러 개를 `c()` 안에 적고, Python에서는 대괄호로 감싼 리스트(list)에 적습니다. 아래 표에 이 책에서 쓰는 값을 종류마다 Python으로 어떻게 적는지 정리했습니다.
+
+| 값의 종류 | R | Python |
+|---|---|---|
+| true 또는 false | `TRUE`, `FALSE` | `True`, `False` |
+| 숫자 여러 개 | `c(37.5, 87.5)` | `[37.5, 87.5]` |
+| 색 이름처럼 문자열 여러 개 | `c("tomato", "steelblue")` | `["tomato", "steelblue"]` |
+| 범주마다 정한 색 | `c(Asia = "tomato", Europe = "steelblue")` | `{"Asia": "tomato", "Europe": "steelblue"}` |
+| 결측값(missing value) | `NA` | `None` |
+| 자연상수 *e* | `exp(1)` | `import math`를 실행한 뒤 `math.e` |
+| 정해 둔 범주의 순서 | `factor(values, levels = c("Low", "High"))` | `import pandas as pd`를 실행한 뒤 `pd.Categorical(values, categories=["Low", "High"])` |
+
+이 표대로 쓰면, 본문에 나오는 `x(life, limits = c(37.5, 87.5))`는 Python에서 `x(col.life, limits=[37.5, 87.5])`입니다. 튜플(tuple)로 `limits=(37.5, 87.5)`라고 써도 됩니다. 범위의 한쪽 끝 대신 결측값을 적으면, 축(axis)의 그 끝은 데이터에 맞춰 정해집니다. 본문의 `y(sales, limits = c(100, NA))`는 Python에서 `y(col.sales, limits=[100, None])`입니다. Python에도 이름을 붙인 인수(named argument)가 있으므로, 이런 인수는 R과 같은 모양으로 씁니다. `legend = FALSE`는 Python에서 `legend=False`입니다. pandas의 `Categorical`은 R의 `factor()`처럼 열에 든 범주의 순서를 정해 둡니다. 이 형식과, 순서를 담을 수 있는 다른 열 형식은 다음 부분에서 더 설명합니다.
+
+## 데이터 {#the-table}
+
+가장 간단한 데이터는 열을 담은 dict이므로, 처음 그래프를 그릴 때는 gog 말고 다른 패키지가 필요 없습니다.
+
+```{r}
+#| echo: false
+py_plot("data({'level': ['Low', 'Medium', 'High'], 'count': [30.0, 20.0, 10.0]},\n     name='small') + bar + x(col.level) + y(col.count)")
+```
+
+*"small 데이터에서: bar, x는 level, y는 count."*
+
+`.columns` 속성(attribute)이 있고, 열 이름으로 인덱싱하면 그 열이 나오는 객체도 데이터로 쓸 수 있습니다. pandas와 polars의 데이터가 모두 이런 객체입니다. Python의 언어별 패키지(binding)는 pandas도 polars도 불러오지(import) 않으므로, 둘 다 gog의 의존 패키지(dependency)가 아닙니다. 파일은 평소에 쓰던 방법으로 읽으면 됩니다. 아래 코드의 `GAPMINDER_CSV`는 이 책의 `gapminder_2007.csv` 파일이 있는 경로이며, 이 파일을 어디서 구하는지는 [이 책의 데이터](../book-data.qmd) 장에서 설명합니다.
+
+```{r}
+#| echo: false
+py_show("import pandas as pd\n\ngapminder_2007 = pd.read_csv(GAPMINDER_CSV)\nprint(gapminder_2007.shape, list(gapminder_2007.columns))")
+```
+
+이 페이지의 그래프는 대부분 이 데이터로 그렸거나, 이 데이터에서 계산해 만든 데이터로 그렸습니다.
+
+gog는 열의 종류를 그 열의 Python 형식(type)을 보고 정합니다. 숫자로 된 열은 연속형(continuous) 열로, 글자로 된 열은 범주형(categorical) 열로 읽습니다. `datetime64`, `date`, `datetime` 값으로 된 열은 달력(calendar) 축에 그립니다. `NaN`과 `None`은 결측값입니다. 그래프가 매핑하는 열에 결측값이 있는 행(row)은 gog가 빼며, 몇 행을 뺐는지는 메시지에 나옵니다. gog는 pandas의 `Categorical`로 정해 둔 순서를 그대로 읽습니다. `pd.Categorical(values, categories=levels)`로 만든 열은 pandas DataFrame의 열로도, 리스트를 담은 평범한 dict의 열로도 쓸 수 있으며, [데이터](../data.qmd#declaring-the-order-of-categories) 장에서 그 예를 볼 수 있습니다. polars의 `Enum` 열에 정해 둔 순서도 gog가 그대로 읽습니다. 이런 형식으로 이미 순서를 정할 수 있으므로, Python에서는 gog에 순서를 정하는 함수를 따로 두지 않았습니다. 순서를 정해 둔 열은 연도처럼 값이 숫자여도 gog가 범주형 열로 읽습니다.
+
+pyarrow의 `Table`도 데이터로 쓸 수 있습니다. pyarrow는 범주를 딕셔너리 인코딩(dictionary encoding)으로 저장하는데, 이렇게 저장한 열에 정해 둔 범주의 순서도 pandas의 `Categorical`처럼 gog가 그대로 읽습니다. polars의 `LazyFrame`은 아직 실행하지 않은 질의(query)이므로 행이 하나도 없습니다. gog는 이런 객체를 거부합니다. 거부 메시지에는 이 질의를 실행하는 호출인 `frame.collect()`가 나옵니다.
+
+gog가 그래프에 그리지 않고 거부하는 값이 두 가지 있습니다. 첫째는 무한대 값(infinite value)입니다. `numpy.log10(0)`의 값은 `-inf`인데, 무한대 값은 결측값이 아니므로 gog는 그 행을 빼지 않습니다. 아래 `log_cells`의 첫 값이 `-inf`입니다. 0으로 나누었다는 경고도 함께 출력되는데, 이 경고는 gog가 아니라 numpy가 내는 것입니다.
+
+```{r}
+#| include: false
+growth <- paste0(
+  "import numpy as np\n\n",
+  "growth = {'day': [1, 2, 3, 4], 'log_cells': np.log10([0, 12, 150, 1900])}\n"
+)
+```
+
+```{r}
+#| echo: false
+py_show(paste0(growth, "print(growth['log_cells'])"))
+```
+
+무한대 값이 든 열을 매핑한 문장은 gog가 거부합니다.
+
+```{r}
+#| echo: false
+py_error("data(growth) + point + x(col.day) + y(col.log_cells)", setup = growth)
+```
+
+메시지에는 그 열의 이름이 나옵니다. 무한대 값이 든 행을 빼고 싶다면 그 값 대신 `None`을 적으십시오. 그러면 gog가 그 행을 빼고, 행을 뺐다는 메시지가 나옵니다.
+
+둘째는 시간의 길이(length of time)입니다. `timedelta` 값이나, 이런 값을 담은 pandas, polars, numpy의 열은 분 단위로도, 시간 단위로도, 일 단위로도 나타낼 수 있습니다. 어느 단위로 나타낼지는 gog가 대신 정해 주지 않습니다. `travel`에는 5일 동안 날마다 출근하는 데 걸린 시간이 들어 있습니다.
+
+```{r}
+#| include: false
+travel <- paste0(
+  "travel = pd.DataFrame({\n",
+  "    'day': pd.date_range('2024-05-06', periods=5),\n",
+  "    'time': pd.to_timedelta([42, 38, 55, 40, 47], unit='min'),\n",
+  "})\n"
+)
+travel_minutes <- "travel['minutes'] = travel['time'].dt.total_seconds() / 60\n"
+travel_both <- paste0(travel, travel_minutes)
+```
+
+```{r}
+#| echo: false
+py_show(travel)
+```
+
+시간의 길이가 든 열을 매핑한 문장도 gog가 거부합니다.
+
+```{r}
+#| echo: false
+py_error("data(travel) + line + point + x(col.day) + y(col.time)", setup = travel)
+```
+
+메시지에는 그 열의 이름과, 그 열을 숫자로 바꾸는 코드가 나옵니다. 단위는 축에서 읽고 싶은 것으로 직접 정하십시오. 여기서는 분 단위로 바꿉니다.
+
+```{r}
+#| echo: false
+py_show(paste0(travel_minutes, "print(travel['minutes'].tolist())"), setup = travel)
+```
+
+```{r}
+#| echo: false
+py_plot("data(travel) + line + point + x(col.day) + y(col.minutes)", setup = travel_both)
+```
+
+*"travel 데이터에서: line 그리고 또 point, x는 day, y는 minutes."*
+
+gog는 그래프가 매핑하는 열에서만 무한대 값이나 시간의 길이가 있는지 확인합니다. `travel`에는 여전히 `time` 열이 있지만, 이 그래프는 그 열을 읽지 않으므로 gog가 그래프를 그립니다.
+
+### 문장 안에 적는 작은 데이터 {#a-small-table-inside-the-sentence}
+
+reference line의 값을 담은 데이터처럼, 행이 한두 개뿐인 데이터는 파일로 만들거나 변수에 담을 필요가 없습니다. 앞에서 작은 막대 그래프를 그릴 때처럼 문장 안에 dict로 적고, `name=` 인수로 이름을 붙이면 됩니다.
+
+```{r}
+#| echo: false
+py_plot("data(gapminder_2007) + point + x(col.gdp) + y(col.life) +\n  data({'life': [67.0]}, name='life_mean') + rule")
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life; 그다음 life가 67인 행 하나에서: rule."*
+
+rule은 2007년의 평균 기대수명인 67.0세에 그려집니다. Python에서 gog는 여러분이 넘긴 변수의 이름을 데이터의 이름으로 쓰는데, 호출 안에 바로 적은 dict에는 변수가 없습니다. `name=` 인수를 쓰지 않으면 gog가 이 데이터에 `data`라는 이름을 붙이고, 그렇게 이름을 붙였다는 경고가 나옵니다. 행이 두 개이면 rule도 두 개 그려지고, 열을 하나 더 두면 rule마다 `color`에 쓸 범주를 정할 수 있습니다.
+
+```{r}
+#| echo: false
+py_plot("data(gapminder_2007) + point + x(col.gdp) + y(col.life) +\n  data({'life': [60, 70], 'band': ['Low', 'Middle']}, name='bands') +\n  rule + color(col.band)")
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life; 그다음 life가 60과 70인 행 두 개에서: rule, color는 band별."*
+
+열은 값이 하나뿐이어도 리스트로 적습니다. 리스트로 감싸지 않고 값 하나만 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| echo: false
+py_error("data(gapminder_2007) + point + x(col.gdp) + y(col.life) +\n  data({'life': 67.0}, name='life_mean') + rule")
+```
+
+메시지에는 그 값을 리스트로 고쳐 쓴 코드가 나옵니다.
+
+## 열을 먼저 계산하기 {#computing-a-column-first}
+
+채널에는 열 이름만 적을 수 있고, 값을 계산하는 표현(expression)은 적을 수 없습니다. 이 규칙은 네 언어에서 모두 같습니다. `x(log(col.gdp))` 같은 코드는 쓸 수 없습니다. Python으로 이미 값을 계산할 수 있으므로, gog에는 값을 계산하는 언어를 따로 두지 않았습니다. 그러니 열을 먼저 계산해 두고, 그 열의 이름을 채널에 적으십시오.
+
+채널 안에서 열을 바로 나누어 보고 싶을 수도 있지만, 이런 문장은 gog가 거부합니다.
+
+```{r}
+#| echo: false
+py_error("data(gapminder_2007) + point + x(col.gdp / 1000) + y(col.life)")
+```
+
+메시지에는 그 계산을 어디서 해야 하는지가 나옵니다.
+
+```{r}
+#| include: false
+# One definition, used by the block the reader sees and again by the plot below
+# it: each snippet on this page is its own process, so the frame is rebuilt
+# rather than carried, and rebuilding it by re-running the shown code is what
+# keeps the two from drifting.
+europe <- paste0(
+  "europe = gapminder_2007[gapminder_2007.continent == 'Europe'].copy()\n",
+  "europe['gdp_thousands'] = europe.gdp / 1000\n",
+  "europe = europe.sort_values('life', ascending=False)\n"
+)
+```
+
+```{r}
+#| echo: false
+py_show(paste0(europe, "print(europe[['country', 'gdp_thousands', 'life']].head(3).to_string(index=False))"))
+```
+
+이렇게 계산한 결과도 여느 데이터와 같습니다. 이 데이터로 그래프를 그리는 문장도 지금까지 써 온 문장과 다르지 않습니다.
+
+```{r}
+#| echo: false
+py_plot("(data(europe) + point + x(col.gdp_thousands) + y(col.life)\n + size(col.population) + style(color='steelblue')\n + x_label('GDP per person (thousands)')\n + title('Europe, 2007'))", setup = europe)
+```
+
+*"europe 데이터에서: point, x는 gdp thousands, y는 life, size는 population별, steelblue 색으로 칠함."*
+
+나눗셈은 여러분이 직접 확인할 수 있는 pandas 코드 한 줄로 했습니다. 그다음 그래프에는 데이터에 실제로 있는 열의 이름을 적었습니다. 계산과 그리기를 따로 하는 것은 기능이 모자라서가 아니라 gog가 일부러 정한 규칙입니다. 그래프는 데이터의 열로 그리므로([데이터](../data.qmd)), 채널에는 그 열 가운데 하나를 적습니다. 계산이 필요한 값은 문장을 쓰기 전에 모두 계산해 둡니다.
+
+## 그래프 보기 {#showing-the-plot}
+
+앞의 그래프는 페이지를 만들 때 하나하나 그려 두었으므로 이 페이지에 보입니다. 여러분이 직접 Python을 쓸 때는, 그래프가 어디에 나타나는지가 Python을 실행하는 방식에 따라 다릅니다. Jupyter 노트북(notebook)에서는 셀(cell)의 마지막 줄에 문장을 쓰면 그 셀 아래에 그래프가 그려집니다. R 콘솔(console)에 문장을 입력하면 그래프가 그려지는 것과 같습니다. Python 프롬프트(prompt)에서 문장을 입력하면 글자 한 줄만 출력됩니다. 아래에서 `print()`로 출력한 첫 줄과 같은 줄입니다. 스크립트(script)에서는 아무것도 저절로 나타나지 않으므로, 그림을 보려면 아래처럼 직접 요청해야 합니다.
+
+```{r}
+#| echo: false
+py_show("plot = data(gapminder_2007) + point + x(col.gdp) + y(col.life)\nprint(plot)\nprint(save_svg(plot, '/tmp/life.svg'))")
+```
+
+그래프를 출력하면 마크(mark)와 데이터의 이름이 든 한 줄만 나오고, 그림은 나오지 않습니다. `save_svg()`는 SVG를 파일로 저장하고 그 경로를 돌려줍니다. 위에서 두 번째로 출력된 줄이 그 경로입니다. `plot.show()`는 SVG를 브라우저에서 열고, `render_svg(plot)`은 SVG를 문자열로 돌려줍니다. R에서는 `print()`가 그림을 그리지만, Python에서는 그리지 않습니다. 두 언어 모두 원래 따르던 관례를 그대로 따른 것입니다.
+
+## Python에 이미 있는 이름 여섯 개 {#six-names-python-already-uses}
+
+gog의 이름 가운데 `bin`, `map`, `max`, `min`, `range`, `sum` 여섯 개는 Python의 **내장 함수**(builtins)와 이름이 같습니다. 내장 함수란 아무것도 불러오지 않아도 Python에서 쓸 수 있는 함수입니다. `from gog import *`를 실행하면, 그 파일이나 노트북이 끝날 때까지 이 여섯 이름은 Python의 내장 함수가 아니라 gog의 기본 단위(atom)를 가리킵니다. gog의 R 패키지에도 R과 이름이 겹치는 단어가 있는데([R에 이미 있는 이름 스무 개](r.qmd#twenty-names-r-already-uses)), `max`, `min`, `range`, `sum`은 R에서도 이름이 겹칩니다. gog는 언어에 이미 있는 이름을 피하려고 기본 단위의 이름을 바꾸지 않습니다. `sum`, `min`, `max`, `map`을 Python의 내장 함수처럼 호출하면 gog가 그 호출을 거부합니다. `range(10)`처럼 0과 1 사이를 벗어난 정수를 `range`에 넘겨도 gog가 거부합니다. 메시지에는 이 이름이 gog의 단어라는 것과, Python의 내장 함수를 쓰는 방법이 나옵니다.
+
+```{r}
+#| echo: false
+py_show("try:\n    range(10)\nexcept GogError as error:\n    print(error)")
+```
+
+위는 `range`의 메시지입니다. `builtins.range`를 쓰려면 먼저 `import builtins`를 실행합니다. gog를 불러온 뒤에 이름이 Python의 내장 함수 대신 gog의 기본 단위를 가리키게 되는 것을, 메시지에서는 *shadows*라고 표현합니다. `sum`, `min`, `max`, `map`의 메시지는 이와 다르며, 네 이름의 메시지는 내용이 거의 같습니다. 이 메시지에는 여섯 이름이 모두 나오고, Python의 내장 함수를 쓰는 방법도 나옵니다.
+
+여섯 이름 가운데 `bin`은 Python의 내장 함수처럼 호출해도 메시지가 전혀 나오지 않습니다. `bin(5)`는 gog에서 구간(bin) 다섯 개로 나누라는 뜻이기도 하므로, Python의 문자열 `'0b101'` 대신 변환(transform)을 돌려줍니다.
+
+한 파일에서 gog와 함께 Python의 내장 함수도 써야 한다면, `import gog`라고 쓰고 `gog.point`처럼 기본 단위마다 앞에 `gog.`을 붙이십시오. 아니면 `from builtins import sum`으로 내장 함수 하나만 되살리고, gog의 변환은 `import gog`를 실행한 뒤 `gog.sum`으로 쓸 수도 있습니다.
+
+## 연산자와 우선순위 {#the-operators-and-their-precedence}
+
+R에서 Python으로 바꾸어도 네 연산자는 그대로이고, **우선순위**(precedence)도 같습니다. 우선순위란 연산자를 어떤 순서로 묶는지를 말합니다. `*`와 `/`를 가장 먼저 묶고, 그다음 `+`, 마지막으로 `|`를 묶습니다. 이 순서는 Python에 원래 정해져 있는 순서이며, R의 순서도 같습니다. 그래서 아래의 `bar * mean`은 `+`로 이어지기 전에 먼저 묶여 복합 마크(compound mark) 하나를 이룹니다. [연산자](../operators.qmd#what-groups-first) 장에서 설명한 그대로입니다.
+
+```{r}
+#| echo: false
+py_plot("(data(gapminder_2007) + bar * mean + x(col.continent) + y(col.life)\n + order(col.life, desc=True)\n + title('Mean life expectancy, highest first'))")
+```
+
+*"gapminder 2007에서: mean으로 도출한 bar, x는 continent, y는 life, life로 정렬, 큰 값부터."*
+
+배치에서 괄호를 어디에 써야 하는지도 이 순서로 정해집니다. 배치에는 괄호를 두 군데에 쓰는데, 두 괄호가 하는 일은 서로 다릅니다. 문장 전체를 바깥 괄호로 감싸면, 문장을 다음 줄로 이어 쓸 수 있습니다([여러 줄에 걸쳐 쓰는 문장](#a-sentence-over-several-lines)). 바깥 괄호는 문장 안의 어떤 부분도 묶지 않습니다. `/`는 `+`보다 먼저 묶이므로, 바깥 괄호만 있으면 첫 그래프의 마지막 기본 단위와 둘째 그래프의 `data()`가 `/`로 이어집니다. 그래서 이 연산자로 그래프를 이을 때 바깥 괄호만 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| echo: false
+py_error("(data(gapminder_2007) + point + x(col.gdp) + y(col.life) /\n  data(gapminder_2007) + bar * count + x(col.continent))")
+```
+
+그래프를 하나씩 감싸는 안쪽 괄호가 실제로 묶는 일을 합니다. 안쪽 괄호를 쓰면 그래프가 저마다 완성된 다음에 `/`로 이어집니다. 이 책에서는 그래프를 이을 때마다 두 괄호를 모두 씁니다.
+
+```{r}
+#| echo: false
+py_plot("((data(gapminder_2007) + point + x(col.gdp) + y(col.life)) /\n  (data(gapminder_2007) + bar * count + x(col.continent)))")
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life, 그 아래에 count로 도출한 bar, x는 continent."*
+
+`|`는 `+`보다 나중에 묶이므로, 그래프 사이에 `|`를 쓰면 안쪽 괄호가 없어도 gog가 배치를 그립니다. 그래도 안쪽 괄호는 쓰십시오. 그러면 어느 연산자로 잇든 그래프가 저마다 완성된 다음에 이어집니다. `|`와 `+`의 우선순위가 같은 Julia에서도 마찬가지입니다. 배치 안에 다른 배치를 넣을 때도 안쪽 배치를 괄호로 감싸야 하고, 배치 전체에 `theme()`을 더할 때도 배치 전체를 먼저 괄호로 감싸야 합니다. 배치 안에서는 `/`를 `|`보다 먼저 묶으므로, `a | b / c`라고 쓰면 `a | (b / c)`로 묶입니다. 배치 전체를 감싸는 괄호가 없으면 `+`를 `|`보다 먼저 묶으므로, `theme()`이 둘째 그래프에만 적용됩니다([배치 안의 괄호](../operators.qmd#parentheses-in-an-arrangement)).
+
+## 어휘도 거부도 같습니다 {#the-same-vocabulary-and-the-same-refusals}
+
+연산자와 마찬가지로 어휘도 바뀌지 않습니다. [어휘 카드](../kernel-card.qmd)에 있는 기본 단위는 Python에서도 모두 이름이 그대로입니다. 엔진이 내는 거부 메시지도 바뀌지 않습니다. 엔진은 어느 언어별 패키지가 문장을 보냈는지 모르므로, R을 쓰는 사람이 받는 것과 같은 메시지가 나옵니다.
+
+```{r}
+#| echo: false
+py_error("data(gapminder_2007) + bar + x(col.continent)")
+```
+
+언어에 따라 다른 거부는 언어별 패키지가 직접 하는 거부뿐입니다. 앞에서 본 접근자에 관한 두 거부가 그 예입니다. 하나는 열을 적을 곳에 문자열을 쓴 경우이고, 다른 하나는 값을 적을 곳에 열을 쓴 경우입니다. 이런 메시지에는 여러분이 쓰고 있는 프로그래밍 언어로 어떻게 적는지가 나와야 합니다.
+
+이 장의 예제는 Python으로 그릴 수 있는 문장 가운데 일부에 지나지 않습니다. gog 프로젝트는 코드가 바뀔 때마다 자동 테스트를 실행하는데, 이 테스트는 이 책의 R 문장을 Python으로 옮겨 쓴 뒤 그래프를 다시 그립니다. [R](r.qmd) 장에서 R에만 있는 문법을 쓴 문장처럼 몇몇 문장은 빼는데, 뺀 문장은 [제6부, 언어별 패키지](../parts/bindings.qmd)에 모두 나와 있습니다. 나머지 문장은 모두 정해진 규칙에 따라 Python으로 옮긴 뒤, Python의 언어별 패키지로 실행합니다. 그러면 문장마다 R에서 그린 것과 바이트 하나까지 같은 그래프가 그려지거나, R에서와 같은 거부 메시지가 나옵니다. 엔진이 문장을 받기 전에 언어별 패키지가 거부할 때는, 그 메시지가 Python에 맞추어 적혀 있습니다. R 문장을 Python으로 옮길 때 고치는 곳은 거의 다 다음 두 가지입니다. 거의 모든 문장에는 접근자를 붙여야 하고, 네 문장 가운데 세 문장 정도는 괄호로 감싸야 합니다.
+
+## 데이터베이스에서 읽기 {#reading-from-a-database}
+
+데이터가 메모리에 있지 않고 데이터베이스에 저장되어 있을 수도 있습니다. Python에서 데이터베이스에 접속하는 표준은 DB-API이며, PEP 249라고도 합니다. `query()`로는 이 표준을 따르는 접속(connection)이라면 무엇이든 읽을 수 있습니다. Spark로 데이터를 읽는 Python 사용자가 많으므로, SparkSession도 읽을 수 있습니다.
+
+`.cursor()` 메서드(method)가 있는 접속이면 무엇이든 쓸 수 있습니다. Python 표준 라이브러리의 `sqlite3`, DuckDB, `psycopg`, `pyodbc`, Snowflake의 커넥터, Databricks SQL 커넥터가 그 예입니다.
+
+```python
+import sqlite3
+from gog import query, bar, x, y, col, save_svg
+
+con = sqlite3.connect("sales.db")
+plot = query(con, "SELECT status, revenue FROM orders") + bar + x(col.status) + y(col.revenue)
+save_svg(plot, "orders.svg")
+```
+
+Spark에서는 SparkSession 자체를 `query()`에 넘깁니다. SQL에는 데이터의 전체 이름을 `main.sales.orders`처럼 Spark에 나오는 그대로 적습니다. Databricks의 데이터는 이렇게 읽습니다.
+
+```python
+plot = query(spark, "SELECT status, revenue FROM main.sales.orders") + bar + x(col.status) + y(col.revenue)
+```
+
+Databricks 노트북에는 SparkSession이 `spark`라는 이름으로 이미 만들어져 있으므로, 미리 할 일은 `%pip install gog` 하나뿐입니다.
+
+어느 방법을 쓰든 gog의 의존 패키지는 늘어나지 않습니다. 접속은 여러분이 직접 열고, gog는 그 접속에서 행을 읽기만 합니다.
+
+## gog 설치하기 {#installing-gog}
+
+그래프는 Rust로 컴파일한 실행 파일인 엔진이 그리므로, Python 패키지는 이 엔진을 찾을 수 있어야 합니다. 배포한 패키지에는 엔진이 들어 있습니다. gog의 Python 패키지는 **휠**(wheel) 파일로 배포합니다. 휠 파일은 플랫폼(platform)마다 하나씩 미리 빌드해 둔 파일이며, 휠 파일마다 그 플랫폼에 맞게 빌드한 엔진이 들어 있습니다. 그래서 설치할 때 Rust 개발 도구(toolchain)가 필요 없습니다.
+
+```bash
+pip install gog
+```
+
+[PyPI](https://pypi.org/project/gog/)에는 gog의 휠 파일이 다섯 개 올라 있습니다. macOS용 휠 파일은 Intel 프로세서와 ARM 프로세서에서 쓸 수 있습니다. Linux용은 Intel, AMD, ARM 프로세서에서, Windows용은 Intel과 AMD 프로세서에서 쓸 수 있습니다. Linux용 휠 파일에는 glibc 2.28 이상이 필요한데, Ubuntu 20.04 이후 버전에는 이 glibc가 들어 있습니다. 또 어느 휠 파일이든 Python 3.9 이상이 필요합니다. Alpine Linux를 비롯한 그 밖의 플랫폼에는 휠 파일이 없으므로, `pip install gog`가 오류를 내며 멈춥니다. 나머지 세 언어별 패키지는 저마다 자기 레지스트리(registry)에서 설치하며, 네 언어의 설치 명령은 [머리말](../index.qmd#installing-gog)에 모두 나와 있습니다.
+
+pip로 설치하는 대신 gog 소스 저장소의 복사본(checkout)으로 작업하려면, Rust를 설치하고 엔진을 한 번 빌드하십시오. 그다음 저장소의 맨 위 폴더에서 Python을 시작해, 그곳에서 패키지를 불러옵니다.
+
+```bash
+cargo build --release -p gog-cli
+```
+
+```python
+import sys
+sys.path.insert(0, "py-pkg/gog")
+
+from gog import *
+```
+
+gog는 엔진을 네 곳에서 이 순서대로 찾습니다. 첫째는 환경 변수(environment variable) `GOG_CLI_PATH`, 둘째는 설치한 패키지 안에 든 엔진, 셋째는 `PATH`에 있는 `gog-cli`, 넷째는 직접 빌드해 `target/release`에 둔 엔진입니다. `target` 폴더는 저장소 복사본에만 있으며, 이때는 gog가 `target/debug`에 빌드한 엔진도 씁니다. 이 페이지에서는 첫째인 환경 변수를 썼습니다. 이 책은 Python 코드를 실행하기 전에 `GOG_CLI_PATH`에 직접 빌드한 엔진의 경로를 적어 둡니다. `GOG_CLI_PATH`에 적힌 경로에 파일이 없으면 gog는 그래프를 그리지 않고, 메시지에 그 경로가 나옵니다. 다음 위치는 찾아보지 않으므로, 경로를 잘못 적었다고 해서 여러분이 고르지 않은 엔진으로 그래프가 그려지는 일은 없습니다.
+
+## 다음에 배울 내용 {#what-comes-next}
+
+Python이 R과 다른 점은 문법이 아니라 표기에 있습니다. [Julia](julia.qmd)가 R과 다른 점은 네 가지입니다. 열을 심볼로 쓰고, `|`의 우선순위가 다르며, 이름 아홉 개를 쓰려면 불러오는 코드를 한 줄 더 써야 하고, 패키지 이름도 다릅니다. 값은 Python과 마찬가지로 Julia의 방식으로 적습니다.
