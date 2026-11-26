@@ -9,9 +9,9 @@ Every word in the kernel belongs to a sentence. `point` is a mark, `x` is a
 channel, `bin` is a transform, and none of them means anything on its own. They
 are words, and a word needs a sentence.
 
-The functions in this appendix are not words. Five of them take a finished
-plot and turn it into text or a file. The sixth gives you a table that your
-sentence can name. None of
+The six functions that all four languages share are not words. Five of them
+take a finished plot and turn it into text or a file. The sixth gives you a
+table that your sentence can name. None of
 them can be written into a sentence with `+` or `*`, and none of them is part of
 the grammar.
 
@@ -32,9 +32,11 @@ none of them appears in [The kernel card](kernel-card.qmd).
 | `save_json(plot, path)` | The plot as the engine reads it, in a JSON file |
 | `gog_table(name)` | One of this book's shared tables |
 
-Each function has a section below, in the same order as the rows above. The
-first, `render_svg()`, turns a finished plot into text. The last section lists the buttons under
-each plot in the web edition. They are neither words nor functions.
+Each of the six has a section below, in the same order as the rows above. The
+first, `render_svg()`, turns a finished plot into text. A later section lists
+the few functions that only JavaScript and Julia have. The last section lists
+the buttons under each plot in the web edition. They are neither words nor
+functions.
 
 ## `render_svg()` {#render_svg}
 
@@ -541,6 +543,25 @@ any other column as text, list it in `gog_table()`'s second argument, `text`.
 
 The chapter [The book's data](book-data.qmd) explains this function in full. It lists every
 shared table in the book and shows the call in each of the four languages.
+
+## Functions in JavaScript and Julia only {#functions-in-javascript-and-julia-only}
+
+The six functions above are the same in all four languages. JavaScript and Julia
+also have a few that R and Python do not. They put a plot on a web page, or
+help you build a tool with gog, such as a web server. You never need them to
+write a sentence:
+
+| | Languages | What it gives you |
+|---|---|---|
+| `html_block(plot)` | JavaScript | The plot as HTML for a web page, with its buttons |
+| `show(plot)` | JavaScript | The HTML from `html_block()`, saved as a page in your computer's folder for temporary files, and the path of that page. It does not open a browser |
+| `svg_block(svg)` | JavaScript, Julia | The text from `render_svg()`, inside HTML that centers the picture on a web page. In Julia, `svg_block(svg, plot)` also adds the plot's buttons |
+| `find_gog_cli()` | JavaScript, Julia | The path of the engine that the package uses |
+| `to_wire(table, name)` | JavaScript, Julia | The table as gog sends it to the engine, before it becomes JSON. `name` is what any message about the table calls it |
+
+Each language's chapter shows them in use:
+[JavaScript](bindings/javascript.qmd#a-plot-for-a-web-page-html_block) and
+[Julia](bindings/julia.qmd#showing-the-plot).
 
 ## The buttons under a plot {#the-buttons-under-a-plot}
 
