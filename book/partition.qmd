@@ -288,11 +288,11 @@ Most hierarchies have only one order, because their levels are nested. A country
 belongs to one continent, so the continent holds the countries and is named
 first.
 
-`spending` is a nested table. It holds a household budget, and `amount` holds
-the money spent on each row. Each item belongs to only one group: Rent belongs
-to Housing alone, and Groceries to Food alone. The third column, `detail`,
-divides two items, Utilities and Car, into smaller parts, so each of them takes
-two rows. The plots here use only `group` and `item`:
+`spending` is a nested table. It holds a household budget. Each row is one
+expense, and `amount` holds what it cost. Each item belongs to only one group:
+Rent belongs to Housing alone, and Groceries to Food alone. The third column,
+`detail`, divides two items, Utilities and Car, into smaller parts, so each of
+them takes two rows. The plots here use only `group` and `item`:
 
 ```{r}
 #| echo: false
@@ -371,9 +371,26 @@ cells of the top row, and the row below splits at other places, so read the
 third level by its color. The widest gaps separate the
 classes, and narrower ones separate the women from the men. So the first two
 levels are clear without the colors. Read one column at a time. The plot shows
-how large each cell is next to the others, but not how many people it holds.
-Those counts are in the table: in first class, 141 of the 145 women survived,
-and in third class, 88 of the 510 men did.
+how large each cell is next to the others, but not how many people it holds. A
+`text` layer can write the counts into the cells. `label(n)` prints each cell's
+people:
+
+```{r}
+data(titanic) + zone * partition(class, sex, survived, cross = TRUE) + x(n) +
+  color(survived) + text * partition(class, sex, survived, cross = TRUE) +
+  label(n) + title("Who survived, with the counts")
+```
+
+*"Given titanic: zones derived by partition through class, sex and survived,
+crossed, x is n, colored by survived, and also text derived by partition through
+class, sex and survived, crossed, label by n."*
+
+Each number is the sum of `n` over the cell's rows, so the adults and the
+children are counted together. The counts can now be read from the plot: in
+first class, 141 of the 145 women survived, and in third class, 88 of the 510
+men did. A number is written at the center of its cell, so in the narrowest
+cells, such as the 4 first-class women who did not survive, the number is wider
+than the cell.
 
 The table has a fourth column, `age`. Name it as a fourth level, and it divides
 each cell's height again:
@@ -474,12 +491,21 @@ different width in each. So write the columns you most want to compare inside
 
 ## A mosaic, an icicle chart or a treemap? {#a-mosaic-or-a-treemap}
 
-A mosaic looks like a [treemap](nest.qmd). Both divide a panel into rectangles,
-and in both a rectangle's area is its count or its amount. Both are built in the
-same way, too: divide the panel, then divide each part again.
+This chapter has drawn two plots of parts inside parts, the mosaic and the
+icicle chart. A third is the **treemap**. It draws the parts of a whole as
+rectangles packed into one panel, with no gaps between them. Each rectangle's
+area is its part's share of the whole, and where a rectangle is placed means
+nothing. The [Nest](nest.qmd) chapter, later in this book, teaches it in full.
 
-gog draws a treemap in the `nest()` space. Here is the `spending` table as a
-treemap. The icicle chart above drew the same table:
+A mosaic looks like a treemap. Both divide a panel into rectangles, and in both
+a rectangle's area is its count or its amount. Both are built in the same way,
+too: divide the panel, then divide each part again.
+
+gog draws a treemap in the `nest()` space, which
+[Grammar](grammar.qmd#spaces-the-surface-a-plot-is-drawn-on) listed among the
+spaces as rectangles inside rectangles. Here is the `spending` table as a
+treemap, with its groups and their items. The icicle chart above drew the same
+table:
 
 ```{r}
 data(spending) + bar * sum + x(group) + y(amount) + color(item) + nest() +
@@ -493,24 +519,28 @@ Read the sentence as you would read a bar chart: `x(group)` places a bar for eac
 group, `y(amount)` gives the bar its size, and `color(item)` splits it into one
 part for each item. `nest()` then packs each bar into a region of the panel
 instead of drawing it along an axis, so the place becomes a region and the size
-becomes its area. Neither draws an axis. `stack` keeps bars at one place from
-covering one another, and regions in a packing never cover one another, so the
-sentence has no `stack`. With the positions swapped, as `x(amount) + y(group)`,
-the sentence draws the same treemap, because a packing's directions mean nothing
-([`x` and `y` in a packing](nest.qmd#x-and-y-in-a-packing)).
+becomes its area. Neither `x` nor `y` draws an axis, although the sentence binds
+both ([`x` and `y` in a packing](nest.qmd#x-and-y-in-a-packing) says why).
+With the positions swapped, as `x(amount) + y(group)`, the sentence draws the
+same treemap, because a packing's directions mean nothing.
 
-The thick lines mark the four groups, and the thin lines divide each group into
-its items. Housing, about half of the budget, fills the left side. The plot
-names no group and no item, and only the legend tells you which item each color
-is. The treemap has a chapter of its own, [Nest](nest.qmd), if you want to know
-more about it.
+Each word of the sentence shows in the plot. `x(group)` makes the four groups,
+and `nest()` separates them with thick lines, as gaps separate the bars of a bar
+chart. `color(item)` splits each group into its items, and the thin lines are
+the edges of those parts. `y(amount)` sizes every part, so Housing, about half
+of the budget, fills the left side. The outer level, `group`, therefore goes on
+`x`, and the level inside it, `item`, on `color`. Written the other way, as
+`x(item) + color(group)`, every item is its own region with a thick line, and no
+line goes around a group. The plot names no group and no item, and only the
+legend tells you which item each color is.
 
 A mosaic and a treemap differ in what the two directions mean. A mosaic divides
 the width, then the height, then the width again, in the order you name the
 levels. So each side names one level, and a category keeps its order in every
 column. A treemap packs its regions to keep each as close to square as it can.
-Its directions mean nothing, so it draws no axes. So a mosaic shows how two
-columns are related, and a treemap shows which parts are the largest.
+In the treemap above, Food's two items are placed side by side, while
+Transport's are placed one above the other: the packing chose each layout only
+to keep the rectangles close to square. Its directions mean nothing, so it draws no axes.
 
 The icicle chart is a third way to draw the parts of a whole, and in `polar()`
 it becomes the sunburst. A treemap draws each part inside the part it belongs
@@ -520,21 +550,45 @@ band for each level. The table sets the three side by side:
 
 | | Mosaic | Icicle or sunburst | Treemap |
 |---|---|---|---|
-| What it reads | any number of levels, crossed, and three read clearly; two levels draw the spine plot | any number of levels, nested | one level, or two when a position names a category |
-| What each direction means | one level on each side | along one, a part's length is its share; the other holds one band for each level | nothing |
-| What its sides show | the names of the categories | no names; a `text` layer writes them in the cells | no axes |
+| What it reads | crossed levels; three are as many as one mosaic shows clearly, and two draw the spine plot | nested levels, any number, even one that only some items have, like `detail` | one level, or two when `x` or `y` holds a categorical column, nested or crossed |
+| How you compare parts | by height, as a share of its column, across columns that are all the same height; the widths show each column's total | by length along a band | by area, which the eye judges less accurately than length |
+| What its sides show | the names of the categories, one level on each side | no names; a `text` layer writes them in the cells | no axes; the legend decodes the colored level, and a `text` layer can name every region |
 | The question it answers | Does one column depend on another, such as survival on class? | How does the whole split, level by level? | Which parts are the largest, among many? |
 | Its sentence | `zone * partition(a, b, cross = TRUE) + x(n)` | `zone * partition(a, b) + x(n)` | `bar * sum + x(a) + y(n) + color(b) + nest()` |
 
-Use a mosaic when the question is how two columns are related, and each level
-has a few categories. Use a treemap when the question is about sizes, and there
-are more parts than the sides of a mosaic have room to name.
+Draw a mosaic when the levels are crossed and the question is whether one column
+depends on another. Unlike the stacked bars filled to 1 in
+[The mosaic](#the-mosaic), its widths show how many people each city has, and
+its sides name the levels. It needs few categories in each level, because each
+category is named on a side. Past three levels, draw the next one as a facet, as
+in [More than two levels](#more-than-two-levels). With `* proportion`, each
+panel then shows the pattern within its group, but no longer which group is
+larger.
 
-For a nested table, choose between the icicle chart and the treemap. The icicle
-chart gives each level a band of its own, so the levels are easy to see. It
-takes any number of levels. A treemap draws each level inside the one above it,
-so it is harder to tell which level the line between two regions marks. It
-reads two levels at most.
+Draw an icicle chart when the levels are nested. It reads any number of levels,
+even one that only some items have, like `detail`
+([Polar](polar.qmd#the-same-sentence-on-a-flat-page) draws it). Its parts are
+compared by length, which the eye judges more accurately than area. Its weakness
+is that it divides only one direction, so with many parts the small ones become
+very narrow. The budget in [Crossed or nested?](#crossed-or-nested) shows this:
+its items' names had to be turned upright.
+
+Draw a treemap when there are many parts and the question is which of them are
+the largest. It divides both directions, so even a small part still has a region
+large enough to see. `color` shows one of its two levels, and that is the level
+you compare first
+([Which level the color shows](nest.qmd#which-level-the-color-shows)). It reads
+two levels at most, and only a line's thickness tells which level it divides,
+where an icicle chart gives each level its own band. For a third level, draw an
+icicle chart when the levels are nested, or a mosaic when they are crossed.
+
+A treemap draws crossed levels too, but nothing names the outer level. Inside
+each region the categories are packed largest first, so a category can change
+place from one region to the next. Crossed levels are clearer in a mosaic.
+
+With two nested levels, as in the budget, both the icicle chart and the treemap
+draw the table. Choose the icicle chart to compare the parts closely, and the
+treemap when there are too many parts for the icicle chart's bands.
 
 ## What `partition` refuses {#what-partition-refuses}
 

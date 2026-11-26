@@ -85,6 +85,13 @@ data(gapminder_2007) + bar * sum * stack + y(population) + color(continent) +
 ```
 
 The message says to drop `stack`, because the shares are the same without it.
+So the three sentences differ in two words, `stack` and the space:
+
+| Sentence | Draws | Each share is |
+|---|---|---|
+| `bar * sum * stack + y(population) + color(continent)` | one stacked column | a length |
+| `bar * sum * stack + y(population) + color(continent) + polar()` | a pie | an angle |
+| `bar * sum + y(population) + color(continent) + nest()` | a treemap | an area |
 
 ## Why area, when a column already works {#why-area-when-a-column-already-works}
 
@@ -144,19 +151,24 @@ in another](faceting.qmd#nesting-one-column-in-another)), and there every panel
 has the same size. Here the nesting happens inside one panel: `x` divides it as
 an outer facet would, but by share.
 
-The inner level comes from `color`, and the legend is what decodes it. So the
-inner level needs few enough values to fit in the legend beside the plot. A
-common treemap puts countries inside continents, and a legend for it needs 142
-entries. The section [Naming the regions](#naming-the-regions), later in this
-chapter, shows how to write each name inside its own region instead.
+In this plot the inner level comes from `color`, and the legend is what decodes
+it. So the inner level needs few enough values to fit in the legend beside the
+plot. A common treemap puts countries inside continents, and a legend for it
+needs 142 entries. The section [Naming the regions](#naming-the-regions), later
+in this chapter, writes each name inside its own region instead.
+[Which level the color shows](#which-level-the-color-shows) then says which of
+the two levels to color.
 
 [`partition`](partition.qmd) draws levels inside levels too, as a mosaic or an
 icicle chart. Like a packing, both divide a panel into rectangles whose areas
 are the measure. Unlike a packing, both give each direction a meaning: a mosaic
 names one level along each side, and an icicle chart gives each level a band of
 its own. A packing places its regions only to keep them close to square, so its
-directions mean nothing. It also reads two levels at most, while `partition`
-reads any number.
+directions mean nothing. It also reads two levels at most, so a third level
+needs `partition`, as an icicle chart or a mosaic. The continents and eras above
+are crossed levels, since each era appears in every continent. A mosaic shows
+crossed levels more clearly: it names both, and each category keeps its order in
+every column.
 [A mosaic, an icicle chart or a treemap?](partition.qmd#a-mosaic-or-a-treemap)
 compares the three and says when to use each.
 
@@ -252,8 +264,8 @@ The sentence has two layers, and the second is the ordinary `text` mark: `label`
 says which column supplies the name, exactly as it does on a scatter. `label`
 does not say where to put the name. In a nest, the packing decides. A label goes
 to the center of the region its own row was packed into. That is the same region
-the bar drew. Both marks read one packing, so no name is drawn inside another
-country's region.
+the bar drew. Both marks pack the same rows in the same way, so no name is drawn
+inside another country's region.
 
 Notice what is missing from that sentence: the text layer carries no `x` and no
 `y` of its own. The sentence's `x(continent)` and `y(population)` place the names
@@ -281,10 +293,73 @@ Two things make the small names larger: fewer categories, and a larger plot with
 grows past its region. gog has no separate setting for fitting names into
 regions.
 
+## Which level the color shows {#which-level-the-color-shows}
+
+The plot in [Naming the regions](#naming-the-regions) gave `color` to the outer
+level, the continents, and wrote the countries' names inside. `color` can show
+the inner level instead, but 142 countries are too many colors, so this section
+uses a smaller table. The level `color` shows is the one you compare first,
+because its regions are the ones that differ in color.
+
+The `spending` table holds a household budget. Each row is one expense, and
+`amount` holds what it cost. Each item belongs to one group: Rent belongs to
+Housing, and Groceries to Food. The third column, `detail`, divides two items,
+Utilities and Car, into smaller parts, so each of them takes two rows:
+
+```{r}
+#| echo: false
+peek(spending, n = 12)
+```
+
+Colored by group, each group is a region of one color, and a name in each
+smaller region says which item it holds:
+
+```{r}
+data(spending) + bar * sum + x(group) + y(amount) + color(group) + group(item) +
+  text * sum + group(item) + label(item) + style(color = "white") + nest() +
+  title("Colored by group")
+```
+
+*"Given the spending table: bars derived by sum, x is group, y is amount,
+colored by group, grouped by item, and also text derived by sum, grouped by
+item, label by item, in the nest."*
+
+`x(group)` gives each group its region and `y(amount)` sets each region's size,
+although neither draws an axis ([`x` and `y` in a
+packing](#x-and-y-in-a-packing) says why). Each layer in a nest packs its own
+rows, so both layers need the same `sum`. `group(item)` makes each `sum` add up
+one item, not a whole group. Car takes two rows in the table, Fuel and
+Insurance, and the sum adds them into one region with one name. `group(item)` is
+the [`group`](channels.qmd#group) channel, not the `group` column: it divides
+each region into items and gives them no color of their own, so every item has
+its group's color. Here you compare the groups first: Housing is about half of
+the budget, and Food is the next largest. The names then say which items each
+group holds.
+
+Colored by item, each item has a color of its own:
+
+```{r}
+data(spending) + bar * sum + x(group) + y(amount) + color(item) + nest() +
+  title("Colored by item")
+```
+
+*"Given the spending table: bars derived by sum, x is group, y is amount, color
+by item, in the nest."*
+
+Each item is now a region of its own color, and you compare the items first.
+Rent is the largest of them, more than twice Groceries, the next largest. The
+thick lines still mark the groups, but nothing names them, and the legend names
+only the items.
+
+Each plot answers a different question. If the question is about the groups,
+such as how much of the budget is spent on housing, color by group. If it is
+about the items, such as which items cost the most, color by item.
+
 ## The other refusals {#the-other-refusals}
 
-`x_label()` is one of several refusals in a nest, and the three below all come
-from what a region is: an area, with a center but no position on an axis. A
+The refusal of `x_label()`, in
+[What a packed panel does not have](#what-a-packed-panel-does-not-have), is one
+of several in a nest, and the three below all come from what a region is: an area, with a center but no position on an axis. A
 `text` mark can be drawn at a region's center, but a `point` is placed by its
 own `x` and `y`, and a packing has no axis to read them on:
 
@@ -335,7 +410,9 @@ and the order of the categories, which you can change. The method is the
 in strips, and each strip is chosen so its rectangles are as close to square as
 they can be. A simpler method divides one direction at a time, which makes long
 thin regions, and a long thin region is the hardest kind to judge. gog uses the
-squarified method for every packing.
+squarified method for every packing. The packing starts at the top left. Each
+strip runs along the shorter side of the space that is left, so the first
+regions fill the left side or the top, and the last ones the bottom right.
 
 Squarified packing gives the squarest regions when it takes the values largest
 first, which is why published treemaps sort largest first. Inside a region, the
@@ -383,8 +460,8 @@ This chapter drew the treemap. The sentence that draws a stacked bar draws a pie
 with `polar()`, and without `stack` it draws a packing with `nest()`, where each
 share is an area. Area fits many small shares, but lengths are easier to
 compare. Binding a category, to `x` or to `y`, adds an outer level, sized by
-each category's total, and
-`color` makes the inner one, which the legend decodes. A packed panel has no
+each category's total. `color` shows either level, the outer or the inner, and
+you compare that level first. A packed panel has no
 axes, so `x_label()` is refused. A `text` layer with `label()` names each region
 at its center. `point`, negative values and a log scale are refused too. The
 squarified method packs the regions, and `order()` sorts the outer ones.

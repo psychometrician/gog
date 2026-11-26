@@ -455,6 +455,16 @@ between: `y` becomes the angle, and the radius is left as the constant that
 sets the pie's size. Wilkinson's book makes the same distinction: its
 one-argument polar function is a separate tool from the two-argument one.
 
+One more space draws the same shares. Drop `stack` and write `nest()` instead of
+`polar()`, and each share becomes an area: the treemap, which [Nest](nest.qmd)
+teaches later. The three sentences differ in two words, `stack` and the space:
+
+| Sentence | Draws | Each share is |
+|---|---|---|
+| `bar * count * stack + color(direction)` | one stacked column | a length |
+| `bar * count * stack + color(direction) + polar()` | a pie | an angle |
+| `bar * count + color(direction) + nest()` | a treemap | an area |
+
 The measure can be any single number that summarizes a group, not just a count.
 Swap `count` for `sum`, name the column it should total, and the same eight
 directions are weighted by wind speed rather than by how often the wind blew:
