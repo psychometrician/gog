@@ -947,7 +947,13 @@ gloss:
   - {en: "phrasebook headings: Side by side / Translations / Six differences to expect; the table header You write in ggplot2 | You write in gog", ko: "한눈에 비교하기 / ggplot2 코드를 gog로 옮기기 / 알아 둘 여섯 가지 차이; ggplot2에서 쓰는 코드 | gog에서 쓰는 코드", status: draft}
   - {en: "grammar of graphics / local fit / override / deriving", ko: "그래픽 문법(grammar of graphics) / 국소 회귀 / 덮어쓰다 / **도출**(deriving)", status: draft, note: "kernel-card.ko, phrasebook.ko"}
   - {en: "how far above or below a reference / values that go around a circle / differences between categories (table cells)", ko: "기준값에서 위나 아래로 떨어진 거리 / 끝에서 다시 처음으로 이어지는 값 / 범주 간 차이", status: draft, note: "parts/cookbook.ko editing pass: 기준값의 아래로 떨어진 reads as a drop; the circle as polar.ko's opening says it; a Sino-Korean compound binds tighter than 사이의 in a cell"}
+  # The appendices' second pass (2026-11-25): rows the English lacked, added in both editions.
+  - {en: "a line segment (geom_segment) / its two ends", ko: "선분 / 양 끝", status: draft}
+  - {en: "a pointrange's center, already in the table", ko: "가운데 값", status: draft, note: "as chart-names.ko's Pointrange row"}
+  - {en: "the panel's width divided by its height (theme(ratio)) / ggplot2's aspect.ratio", ko: "패널의 너비를 높이로 나눈 값 / 높이를 너비로 나눈 값", status: draft, note: "the two are inverses, so the phrasebook row says both in full"}
+  - {en: "Functions in JavaScript and Julia only (utilities section)", ko: "JavaScript와 Julia에만 있는 함수", status: draft}
 never:
+  - {pattern: "호스트 언어", write: "gog와 함께 쓰는 언어 (in running prose; the part title is 언어별 패키지)", why: "the author's 2026-11-01 ruling, gog와 함께 쓰는 프로그래밍 언어; it lived only in the gloss note, so a 2026-11-25 brief wrote it into a new row and verify passed"}
   - {pattern: "밀도 지도|2차원 (밀도|분포)", write: "이변량 밀도 (a field); 이변량 분포 for a two-dimensional distribution", why: "the author, 2026-11-04: field is not map, and 2차원 reads as wrong beside the 3-D surface"}
   - {pattern: "기본 (팔레트|색 램프)", write: "기본값인 팔레트, gog가 기본값으로 쓰는 색 램프", why: "channels.ko, 2026-11-04: 기본 alone reads as basic; came back seven times in one chapter"}
   - {pattern: "연결에 (적|쓰)", write: "채널의 괄호 안에 적다 (for \"written on the binding\")", why: "scales.ko, 2026-11-04: came back five times in a new chapter although ko-patterns already ruled it; 연결에 적다 reads as writing onto a connection"}

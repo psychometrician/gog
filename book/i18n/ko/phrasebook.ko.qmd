@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: phrasebook.qmd, commit: 4a5aee68f47b7612b812122dc8719bc89185a20e}
+gog-translation: {lang: ko, source: phrasebook.qmd, commit: ab7e367291326d7e20a6711277725477abdde97d}
 ---
 
 # ggplot2 표현집
@@ -42,6 +42,8 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `geom_freqpoly()` | `line * bin`. 선은 첫 구간의 개수에서 시작해 마지막 구간의 개수에서 끝납니다. `geom_freqpoly()`는 양 끝에 빈 구간을 하나씩 덧붙이므로, 선이 0에서 시작해 0에서 끝납니다. 또 이 함수는 따로 정하지 않으면 구간을 30개로 나누며, `line * bin(30)`이라고 쓰면 gog도 같은 개수로 나눕니다 |
 | `geom_density()` | `line * density` |
 | `geom_histogram(aes(y = after_stat(density))) + geom_density()`. histogram 위에 밀도 곡선을 겹쳐 그립니다 | `histogram / curve`처럼 그래프 두 개를 위아래로 놓습니다. 여기서 `histogram`은 `bar * bin + x(v)`로, `curve`는 `line * density + x(v)`로 그린 그래프이며, 두 그래프 모두 같은 데이터(table)를 씁니다. x축은 두 그래프가 함께 쓰고, y축은 그래프마다 따로 있습니다. gog에는 구간으로 나눈 막대를 밀도의 척도로 그리는 방법이 없으므로, 막대는 개수를 나타내며 `bar * bin * proportion`으로 쓰면 비율을 나타냅니다. 막대와 밀도 곡선을 한 패널(panel)에 함께 그리는 문장은 gog가 거부합니다. 밀도 추정값은 개수나 비율과는 종류가 다른 값이기 때문입니다([매끄러운 곡선으로 그리면 어떤 모양일까요?](cookbook/one-variable.qmd#what-is-its-smooth-shape)) |
+| `geom_density_2d()`, `geom_density_2d_filled()` | `path * density + x(a) + y(b)`는 평면 위에서 추정한 밀도의 등고선(contour)을 긋고, `zone * density(levels = 8) + x(a) + y(b)`는 등고선의 높이(level)를 경계로 나눈 여덟 부분을 칠합니다. `path`에도 높이를 여덟 개로 정하면, 칠한 부분의 경계가 등고선과 정확히 겹칩니다([높이마다 나누어 칠한 부분](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)) |
+| `stat_ecdf()` | `step * count * cumulative(share = TRUE) + x(v)`. `count`는 서로 다른 값마다 행을 셉니다. `cumulative(share = TRUE)`는 그 개수를 차례로 더해 나가면서, 그때까지의 합계를 전체 행의 개수로 나눈 비율로 나타냅니다. 그래서 계단선은 1에서 끝납니다([1에서 끝나는 누적 합계](transforms.qmd#ending-at-1-cumulativeshare-true)) |
 | `geom_smooth()` | `ribbon * smooth_band + line * smooth`. band와 곡선은 레이어 두 개로 따로 그립니다. `smooth`는 x 위치마다 가까운 행으로 직선을 구합니다. `geom_smooth()`는 모든 집단의 행이 1,000개보다 적으면 위치마다 가까운 행으로 작은 포물선을 구하고, 그렇지 않으면 다른 모형을 씁니다. 그래서 관계가 휘어 있는 곳에서는 두 곡선이 다를 수 있습니다([LOESS 추세선](transforms.qmd#smooth-loess-trend-line)) |
 | `geom_smooth(se = FALSE)` | `line * smooth`. 바로 위 줄의 곡선을 band 없이 그립니다 |
 | `geom_smooth()`의 `span = 0.3` | `line * smooth(span = 0.3)`. 위치마다 국소 회귀(local fit)에 쓰는 행의 비율을 정합니다. 기본값은 두 패키지 모두 0.75입니다 |
@@ -51,9 +53,10 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `geom_boxplot()` | `box`. `geom_boxplot()`과 마찬가지로 이 마크가 요약값을 직접 계산합니다 |
 | `geom_violin()` | `ribbon * density`. 범주형(categorical) 열은 `x`에 놓습니다. 기본값으로 그리면 두 패키지의 violin 모양이 다릅니다. gog의 violin은 집단의 가장 작은 값과 가장 큰 값을 넘어 이어지다가 한 점으로 좁아집니다. violin의 넓이는 행의 개수에 비례하고, 모든 violin이 같은 대역폭(bandwidth)을 씁니다. `geom_violin()`은 양 끝을 평평하게 끊고, 넓이가 모두 같은 violin을 그리며, violin마다 대역폭을 따로 정합니다. `density(compare = "shape")`라고 쓰면 gog도 넓이가 모두 같은 violin을 그립니다([ggplot2의 violin과 비교하기](marks/ribbon.qmd#compared-with-ggplot2s-violin)) |
 | `geom_jitter()` | `point * jitter`. 범주 축에 씁니다. ggplot2는 따로 정하지 않으면 점을 위아래로도 옮기는데, 많게는 값과 값 사이의 가장 작은 간격의 0.4만큼 옮깁니다. 그래서 반올림한 데이터에서는 점이 자기 값보다 위나 아래에 그려질 수 있습니다. gog는 ggplot2에서 `height = 0`을 쓴 것처럼 점을 범주 축 방향으로만 옮기며, 점을 옮기는 거리도 무작위로 정하지 않고 데이터로 계산합니다. gog가 기본값으로 퍼뜨리는 폭도 ggplot2의 절반이어서, 점은 자리(slot)의 가운데에서 양쪽으로 자리 폭의 0.2까지만 옮겨집니다. `jitter(2)`라고 쓰면 ggplot2와 같은 폭이 됩니다. 두 축이 모두 연속형(continuous) 축이면 gog는 이 문장을 거부합니다. 옮긴 점은 측정한 적이 없는 값에 찍히기 때문입니다. 거부 메시지에는 대신 `style(opacity = )`를 쓰라는 안내가 나옵니다. |
-| `geom_errorbar()`, `geom_linerange()` | 양 끝 값이 이미 데이터에 있으면 `interval * bounds(lower, upper)`를, 양 끝 값을 계산하려면 `interval * confidence`를 씁니다. `style(caps = FALSE)`로 cap을 빼면 linerange를 그릴 수 있습니다 |
+| `geom_errorbar()`, `geom_linerange()` | 양 끝 값이 이미 데이터에 있으면 `interval * bounds(lower, upper)`를, 양 끝 값을 계산하려면 `interval * confidence`를 씁니다. `confidence`는 평균에 점도 찍는데, `style(center = FALSE)`를 쓰면 이 점을 빼고 그립니다. `style(caps = FALSE)`로 cap을 빼면 linerange를 그릴 수 있습니다 |
+| `geom_pointrange()` | `interval * confidence + style(caps = FALSE)`. `confidence`는 집단마다 평균과 그 평균의 신뢰구간을 계산하고 평균에 점을 찍으며, `caps = FALSE`는 `geom_pointrange()`에 없는 cap을 뺍니다. 양 끝 값과 가운데 값이 이미 데이터에 있으면 `interval * bounds(lower, upper) + style(caps = FALSE) + point + y(center)`라고 씁니다. `bounds`는 가운데 값을 계산하지 않으므로, 점은 `point` 레이어로 따로 찍습니다 |
 | `geom_ribbon()` | `ribbon * bounds(lower, upper)` |
-| `geom_tile()` | `zone + x(a) + y(b) + color(v)`. `a`와 `b`는 범주형 열이며, 범주마다 자리를 하나씩 차지합니다 |
+| `geom_tile()`, `geom_raster()` | `zone + x(a) + y(b) + color(v)`. `a`와 `b`는 범주형 열이며, 범주마다 자리를 하나씩 차지합니다 |
 | `geom_bin_2d()`, `geom_bin2d()` | `zone * bin + x(a) + y(b)`. `bin`이 두 축을 구간으로 나누어 칸(cell)을 만들고, `color()`를 적지 않아도 칸마다 든 행의 개수에 따라 칸의 색이 정해집니다([구간으로 나눈 칸: heatmap](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)) |
 | `geom_hex()` | `zone * bin(tiling = "hex") + x(a) + y(b)`. 칸을 육각형으로 나누어 똑같이 행을 셉니다([육각형으로 나눈 mesh](marks/zone.qmd#hexagons-the-other-mesh)) |
 | `stat_summary_2d(aes(z = v), fun = mean)` | `zone * bin * mean + x(a) + y(b) + color(v)`. zone은 값을 색으로 나타내므로, 요약할 열은 `color`에 적습니다. `sum`, `median`, `max`, `min`도 같은 방식으로 씁니다([구간으로 나눈 뒤 요약한 칸: 요약 heatmap](marks/zone.qmd#cells-cut-then-summarized-the-summary-heatmap)) |
@@ -61,6 +64,7 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `geom_text()` | `text + label(g)` |
 | `geom_text(angle = 90)` | `text + label(g) + style(angle = 90)`. 레이어의 레이블(label)을 모두 같은 각도만큼 돌립니다. 각도는 도 단위로, 시계 반대 방향으로 잽니다([레이블 돌리기](marks/text.qmd#turning-a-label)) |
 | `geom_path()` | `path`. 행을 데이터에 있는 순서대로 잇습니다 |
+| `geom_segment()` | `path + group(g)`. 선분마다 양 끝을 한 행씩 적은 데이터로 그리며, `g`는 선분의 이름이 든 열입니다. `style(arrow = "end")`를 쓰면 선분마다 두 번째 행에 적은 끝에 화살촉(arrowhead)을 그립니다. ggplot2에서 `arrow = arrow()`를 쓴 것과 같습니다 |
 | `aes(color = g)` | `color(g)` |
 | `aes(fill = g)` | `color(g)`. 막대의 안쪽을 칠하는 색도, 선의 색도 이 채널 하나로 정하며, `fill`이라는 채널은 없습니다 |
 | `aes(size = v)` | `size(v)` |
@@ -68,10 +72,13 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `aes(alpha = v)` | `opacity(v)` |
 | `aes(linetype = g)` | `pattern(g)`. 선이면 선에 쓰는 pattern 값으로, 칠한 부분이면 면에 쓰는 pattern 값으로 그립니다 |
 | `aes(group = g)` | `group(g)` |
+| `aes(x = reorder(g, v))` | `x(g) + order(v)`. 범주를 `v`의 값에 따라 정렬합니다. `bar * mean`처럼 마크에 통계값을 계산하는 변환을 쓰면, 그 변환이 범주마다 계산한 값에 따라 정렬합니다. 가장 큰 값을 맨 앞에 두려면 `order(v, desc = TRUE)`라고 씁니다([막대의 순서 정하기](marks/bar.qmd#ordering-bars)) |
 | `scale_x_log10()` | `x(v, scale = "log")` |
 | `xlim(58, 68)`, `scale_x_continuous(limits = c(58, 68))` | `x(v, limits = c(58, 68))`. ggplot2에서처럼 gog도 정한 범위 밖의 행을 빼며, 두 패키지 모두 몇 행을 뺐는지가 메시지에 나옵니다. 남는 행이 하나도 없으면 ggplot2는 빈 패널을 그리지만, gog는 문장을 거부합니다([`limits`: 표시 범위를 직접 정하기](scales.qmd#limits-stating-the-range-yourself)) |
-| `scale_color_viridis_c()` | `color(v) + palette("viridis")` |
-| `scale_color_manual(values = c(a = "red", b = "blue"))` | `color(g) + palette(c(a = "red", b = "blue"))`. 색을 범주의 이름 옆에 적으므로, 행을 정렬해도 색이 바뀌지 않습니다. 열에 없는 이름을 적거나, 이름을 적지 않은 범주가 있으면 gog는 문장을 거부합니다([범주 이름으로 색 정하기](channels.qmd#colors-by-name)) |
+| `scale_y_continuous(labels = scales::percent)` | `y(v, percent = TRUE)`. 채널의 괄호 안에 쓰면, 비율 0.3을 나타내는 눈금에 30%라고 적힙니다. 같은 괄호 안에 `short = TRUE`를 쓰면 큰 수에 K(천), M(백만), B(10억), T(조)를 붙여 짧게 적고, `decimals`로는 소수점 아래 자릿수를 정합니다([`percent`, `short`, `decimals`: 숫자를 적는 방식](scales.qmd#percent-short-and-decimals-writing-the-numbers)) |
+| `scale_color_viridis_c()`, `scale_fill_viridis_c()` | `color(v) + palette("viridis")` |
+| `scale_color_manual(values = c(a = "red", b = "blue"))`, `scale_fill_manual()` | `color(g) + palette(c(a = "red", b = "blue"))`. 색을 범주의 이름 옆에 적으므로, 행을 정렬해도 색이 바뀌지 않습니다. 열에 없는 이름을 적거나, 이름을 적지 않은 범주가 있으면 gog는 문장을 거부합니다([범주 이름으로 색 정하기](channels.qmd#colors-by-name)) |
+| `scale_color_brewer(palette = "Set2")`, `scale_fill_brewer(palette = "Set2")` | `color(g) + palette("soft")`. Set2와 똑같은 색 여덟 가지를 씁니다([범주형 팔레트](channels.qmd#categorical-palettes)) |
 | `guides(color = "none")`, `show.legend = FALSE` | `color(g, legend = FALSE)`. 범례(legend)를 그리지 않을 채널의 괄호 안에 적습니다 |
 | `guides(x = "none")`과 `labs(x = NULL)`, 또는 `theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank())` | `x(v, axis = FALSE)`. 축을 그리지 않을 위치 채널의 괄호 안에 적습니다. 축의 숫자와 눈금(tick), 축 이름이 함께 빠지며, 척도는 바뀌지 않습니다([`axis`: 축을 그리지 않기](scales.qmd#axis-leaving-an-axis-out)) |
 | `theme(legend.position = "bottom")` | `theme(legend = "bottom")`. 다른 쪽에 두려면 `"top"`이나 `"left"`를 쓰며, 기본값은 `"right"`입니다. 범례를 패널 위나 아래에 두면 범례의 항목이 가로로 나란히 놓입니다([범례의 위치](channels.qmd#legend-placement)). ggplot2에서는 `legend.position = "none"`으로 범례를 모두 빼지만, gog에서는 `color(g, legend = FALSE)`처럼 채널마다 `legend = FALSE`를 적습니다 |
@@ -81,12 +88,17 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | patchwork의 <code>p1 &#124; p2</code>, `p1 / p2` | <code>plot_a &#124; plot_b</code>, `plot_a / plot_b`. patchwork와 같은 연산자 두 개를 씁니다. 연산자가 하는 일은 오른쪽에 무엇을 쓰느냐에 따라 달라집니다. 오른쪽에 그래프를 쓰면 그 그래프가 옆이나 아래에 놓이고, `facet()`을 쓰면 그래프가 패널 여러 개로 나뉩니다. |
 | ggrepel의 `geom_text_repel()` | `text * repel`. 겹침 조정 네 가지 가운데 하나이며, 나머지 세 가지는 `dodge`, `stack`, `jitter`입니다 |
 | ggExtra의 `ggMarginal()` | <code>top / (main &#124; right)</code>. 평범한 그래프 세 개를 합성해서 만듭니다([합성](composition.qmd)) |
+| gganimate의 `transition_time(year)` | `play(year)`. `year`의 값마다 프레임(frame)을 하나씩 그립니다. gganimate는 두 값 사이를 채우는 프레임도 그려 넣지만, gog는 이런 프레임을 그리지 않습니다. 웹 페이지에 놓인 그래프에는 재생을 멈추는 버튼과 프레임을 하나씩 넘겨 보는 버튼이 있습니다([웹 페이지에만 있는 버튼](play.qmd#what-the-page-adds)) |
 | patchwork의 `plot_spacer()`, `plot_layout(widths = )` | 옆에 다른 그래프가 있는 그래프에는 `theme(width = )`를, 위나 아래에 다른 그래프가 있는 그래프에는 `theme(height = )`를 픽셀 단위로 적습니다. 남은 폭이나 높이는 gog가 크기를 정하지 않은 그래프에 나누어 줍니다. 바로 위 줄의 배치(arrangement)에서는 비어 있는 귀퉁이를 채울 그래프를 따로 넣지 않아도 됩니다. |
 | `coord_flip()` | `x`와 `y`의 열을 서로 바꿉니다. gog는 범주형 열이 있는 축을 보고 마크의 방향을 정하므로, 방향을 바꾸는 단어를 따로 쓸 필요가 없습니다 |
 | `coord_polar()` | `polar()` |
-| `labs(title = , subtitle = , caption = , x = , y = )` | `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()` |
+| `coord_map()`, `coord_sf()` | `map()`. `map(preserve = "angle")`은 `coord_map()`의 기본값인 메르카토르 도법으로 그리며, 이 투영법(projection)은 작은 지역의 모양을 모두 지킵니다. gog의 기본값인 `map(preserve = "area")`는 그 대신 모든 지역의 넓이를 지킵니다. gog는 shapefile 같은 공간 데이터 파일을 읽지 않으므로, 경계선은 경계를 따라 놓인 점이 든 데이터로 넘깁니다([투영법 고르기](map.qmd#choosing-a-projection)) |
+| `coord_map("orthographic")` | `globe(turn = , tilt = )`. 지구를 한쪽에서 바라본 둥근 모습으로 그립니다. `turn`은 지구본 한가운데에 보이는 곳의 경도이고, `tilt`는 그곳의 위도입니다([바라보는 곳](globe.qmd#the-view)) |
+| `labs(title = , subtitle = , caption = , x = , y = )`, `ggtitle()` | `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()` |
 | `geom_*()` 안에 쓴 `color = "red"`, `alpha = 0.5` | `style(color = "red", opacity = 0.5)` |
 | `theme(…)` | `theme()`. 크기, 눈금선(gridline), 배경처럼 레이어 하나가 아니라 그래프 전체의 모습을 정합니다. 레이어 하나의 모습은 `style()`로 정합니다 |
+| `theme_bw()` | `theme("bw")`. bw 프리셋(preset)을 쓰면 패널이 흰색으로 칠해지고, 패널의 네 변에 모두 선이 그어집니다. 배경과 이 선, 그리고 패싯의 띠(strip)만 바뀌고, 마크의 색은 그대로입니다([학술지에 실을 그림](style.qmd#a-figure-for-a-journal)) |
+| `theme(aspect.ratio = 0.5)` | `theme(ratio = 2)`. gog의 `ratio`는 패널의 너비를 높이로 나눈 값이고, ggplot2의 `aspect.ratio`는 높이를 너비로 나눈 값입니다. 지도의 모양은 투영법이 정하므로, 지도를 그리는 문장에 `ratio`를 쓰면 gog가 문장을 거부합니다 |
 | `ggsave("plot.svg")` | `save_svg(p, "plot.svg")`. gog는 그래프를 모두 SVG로 그리므로, 파일의 확장자는 `.svg`여야 합니다. 이 함수를 쓰는 법은 어느 언어에서나 똑같으며, [도우미 함수](utilities.qmd#save_svg)에서 볼 수 있습니다. |
 
 ## 알아 둘 여섯 가지 차이 {#six-differences-to-expect}
