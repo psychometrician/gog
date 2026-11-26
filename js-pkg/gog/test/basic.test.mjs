@@ -2317,6 +2317,17 @@ test("a partition is the icicle flat and the sunburst bent", () => {
   const named = render_svg(plot(data(budget, { name: "budget" }), tree(), x(col.amount),
     layer(text, partition(col.group, col.item, col.detail)), label(col.name), polar()));
   assert.match(named, />deep</);
+
+  // A label naming the weight prints each node's weight, not its place.
+  const amounts = (s) => [...s.matchAll(/>([0-9.]+)</g)].map((m) => Number(m[1])).sort((a, b) => a - b);
+  const crossed = render_svg(plot(data(budget, { name: "budget" }),
+    layer(zone, partition(col.group, col.item, { cross: true })), x(col.amount),
+    layer(text, partition(col.group, col.item, { cross: true })), label(col.amount)));
+  assert.deepEqual(amounts(crossed), [4, 6, 10]);
+  const nested = render_svg(plot(data(budget, { name: "budget" }),
+    layer(zone, partition(col.group, col.item)), x(col.amount),
+    layer(text, partition(col.group, col.item)), label(col.amount)));
+  assert.deepEqual(amounts(nested), [4, 6, 10, 10, 10]);
 });
 
 test("a partition refuses what it cannot mean", () => {

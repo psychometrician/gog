@@ -1848,6 +1848,22 @@ named = render_svg(
 assert ">deep<" in named, "`text * partition + label(name)` names each node"
 ok("a partition feeds a rectangle and a label at once")
 
+# A label naming the weight prints each node's weight, not its place.
+def amounts(s):
+    import re
+    return sorted(float(v) for v in re.findall(r">([0-9.]+)<", s))
+crossed = render_svg(
+    data(budget, name="budget") + zone * partition(col.group, col.item, cross=True) + x(col.amount)
+    + text * partition(col.group, col.item, cross=True) + label(col.amount)
+)
+assert amounts(crossed) == [4.0, 6.0, 10.0], f"crossed label(amount) printed {amounts(crossed)}"
+nested = render_svg(
+    data(budget, name="budget") + zone * partition(col.group, col.item) + x(col.amount)
+    + text * partition(col.group, col.item) + label(col.amount)
+)
+assert amounts(nested) == [4.0, 6.0, 10.0, 10.0, 10.0], f"nested label(amount) printed {amounts(nested)}"
+ok("a label naming a partition's weight prints each node's weight")
+
 refuses(
     "a mark with no region reading",
     lambda: render_svg(data(budget, name="budget")

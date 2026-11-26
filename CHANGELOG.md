@@ -122,6 +122,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A label or a color that names a partition's weight reads the weight.**
+  `text * partition(city, mode, cross = TRUE) + label(people)` printed each
+  column's position, the same number in every cell of a column, and
+  `color(people)` on the `zone` colored by those positions, with no message. Each
+  cell now prints its own people, and a nested group its total, with or without
+  `* proportion` and in `polar()`.
 - **A treemap written on its side draws the same treemap.** In `nest()`,
   `bar * sum + x(amount) + y(group) + color(item)` drew an empty panel, and so
   did `bar * sum + x(amount) + color(group)`, with only a note about `sum`

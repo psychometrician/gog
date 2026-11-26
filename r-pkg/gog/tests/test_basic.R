@@ -4461,6 +4461,19 @@ if (!grepl(">deep<", named, fixed = TRUE))
 cat("PASS: a partition feeds a rectangle and a label from one computation
 ")
 
+# A label naming the weight prints each node's weight, not its place
+# (2026-11-25): the place has a column of its own. q's two rows add up to 6.
+amounts <- function(s) sort(as.numeric(gsub("[<>]", "", regmatches(s, gregexpr(">[0-9.]+<", s))[[1]])))
+crossed <- render_svg(data(budget) + zone * partition(group, item, cross = TRUE) + x(amount) +
+                        text * partition(group, item, cross = TRUE) + label(amount))
+if (!identical(amounts(crossed), c(4, 6, 10)))
+  stop("FAIL: `label(amount)` on a crossed partition printed ", paste(amounts(crossed), collapse = " "))
+nested <- render_svg(data(budget) + zone * partition(group, item) + x(amount) +
+                       text * partition(group, item) + label(amount))
+if (!identical(amounts(nested), c(4, 6, 10, 10, 10)))
+  stop("FAIL: `label(amount)` on a nested partition printed ", paste(amounts(nested), collapse = " "))
+cat("PASS: a label naming a partition's weight prints each node's weight\n")
+
 # The engine's refusals need the render — `refuses()` only forces the expression,
 # and building a sentence is not asking for it to be drawn.
 refuses("a mark with no region reading",

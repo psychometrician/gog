@@ -4380,6 +4380,15 @@ pub const NODE_NAME: &str = "name";
 /// stretch of the radial axis with nothing standing on it).
 pub const NODE_DEPTH: &str = "depth";
 
+/// A partition node's **place** along the weight axis: the center of its
+/// rectangle, where a `text` layer writes its name. It has a name of its own
+/// because the weight column keeps the weight (2026-11-25): written over the
+/// weight's own name, the place was what `label(people)` printed (723.8 in all four
+/// of Ashford's cells) and what `color(people)` colored by, with no message. The
+/// renderer reads a partition's weight axis from here, as the network reads its
+/// positions from [`LAYOUT_X`].
+pub const NODE_PLACE: &str = "node_place";
+
 /// Where each leaf's path stops, and whether any interior node carries a value.
 ///
 /// Split out from [`partition`] because **`legality` asks the same question
@@ -4602,6 +4611,7 @@ pub fn partition(
     // One region per level; a node is a run of consecutive rows sharing a prefix,
     // and its extent is that run's.
     let mut name = Vec::new();
+    let mut total = Vec::new();
     let mut x_center = Vec::new();
     let mut y_center = Vec::new();
     let mut ring = Vec::new();
@@ -4736,6 +4746,10 @@ pub fn partition(
                 continue;
             }
             name.push(key[d - 1].clone());
+            // The node's own weight: the leaves it covers, added up, in the
+            // measure's units and before any gap, so `label(people)` prints the
+            // people in a cell and `* proportion` leaves it alone.
+            total.push(a1 - a0);
             x_center.push((rect.0 + rect.1) / 2.0);
             y_center.push((rect.2 + rect.3) / 2.0);
             ring.push(d as f64 + 0.5);
@@ -4788,6 +4802,17 @@ pub fn partition(
         // `text` layer reads its label's height from it. Nested, it holds the ring,
         // which is that reading's whole vertical story.
         out = out.with_float(depth_out, if cross { y_center } else { ring });
+    }
+    // **The weight column holds each node's weight**, under the name the sentence
+    // gave it (or the tally's, when nothing is weighed), so every channel that
+    // names it reads an amount rather than a place: `label(people)` prints a cell's
+    // people and `color(people)` colors by them. The place has its own column.
+    let weight_name = measure.unwrap_or(CELL_COUNT);
+    if weight_name != measure_out && weight_name != depth_out
+        && weight_name != NODE_NAME && weight_name != NODE_DEPTH
+        && !levels.iter().any(|l| l == weight_name)
+    {
+        out = out.with_float(weight_name, total);
     }
     for (l, col) in level_vals.into_iter().enumerate() {
         // A level column keeps its declared order, so a factor's levels survive

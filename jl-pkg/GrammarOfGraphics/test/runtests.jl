@@ -1757,6 +1757,17 @@ end
                        text * partition(:group, :item, :detail) + label(:name) + polar())
     @test occursin(">deep<", named)
 
+    # A label naming the weight prints each node's weight, not its place.
+    amounts(s) = sort([parse(Float64, m.captures[1]) for m in eachmatch(r">([0-9.]+)<", s)])
+    crossed = render_svg(data(budget, name = "budget") +
+                         zone * partition(:group, :item; cross = true) + x(:amount) +
+                         text * partition(:group, :item; cross = true) + label(:amount))
+    @test amounts(crossed) == [4.0, 6.0, 10.0]
+    nested = render_svg(data(budget, name = "budget") +
+                        zone * partition(:group, :item) + x(:amount) +
+                        text * partition(:group, :item) + label(:amount))
+    @test amounts(nested) == [4.0, 6.0, 10.0, 10.0, 10.0]
+
     @refuses render_svg(data(budget, name = "budget") +
                         bar * partition(:group, :item) + x(:amount)) "no reading for a region"
     @refuses partition() "outermost first"

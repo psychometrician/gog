@@ -587,9 +587,12 @@ impl SvgRenderer {
         // label ran along a diagonal.
         let partitions = spec.layers.iter()
             .any(|l| l.transforms.contains(&Transform::Partition));
-        let x_field = match (x_field, partitions) {
-            ("", true) => crate::transform::CELL_COUNT,
-            _ => x_field,
+        // And bound or not, the place is read from the transform's own column, so
+        // the weight's name keeps the weight (`transform::NODE_PLACE`): channels
+        // that name it read amounts, never centers.
+        let x_field = match partitions {
+            true => crate::transform::NODE_PLACE,
+            false => x_field,
         };
         let (x_field, y_field) = match partition_turned {
             false => (x_field, y_field),

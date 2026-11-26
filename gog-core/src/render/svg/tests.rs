@@ -3306,6 +3306,39 @@ fn a_partition_layer_naming_no_measure_reads_the_first_one_written() {
         "the only measure, written after one layer, weighs both");
 }
 
+/// **A channel naming a partition's weight reads each node's weight**
+/// (2026-11-25). The transform wrote each node's place under the weight's own
+/// name, so `label(v)` printed positions (each column's center, the same number in
+/// every cell of it) and `color(v)` colored by them, with no message. Nested, the
+/// groups print their totals and the leaves their own; crossed, each cell its own
+/// value, with or without `* proportion`, and laid on its side the same.
+#[test]
+fn a_label_naming_the_partitions_weight_prints_each_nodes_weight() {
+    let numbers = |svg: &str| -> Vec<f64> {
+        svg.split("<text").skip(1)
+            .filter_map(|t| t.split('>').nth(1)?.split('<').next()?.trim().parse::<f64>().ok())
+            .collect()
+    };
+    let draw = |cross: bool, proportion: bool, turned: bool| {
+        let with = |mark: Mark| {
+            let l = Layer::new(mark);
+            let l = if cross { l.partition_crossed(&["g", "i"]) } else { l.transform(Transform::Partition).partition(&["g", "i"]) };
+            if proportion { l.transform(Transform::Proportion) } else { l }
+        };
+        let s = if turned { PlotSpec::new().data("t").y("v") } else { PlotSpec::new().data("t").x("v") };
+        let svg = SvgRenderer::default().render(
+            &s.layer(with(Mark::Zone)).layer(with(Mark::Text).encode(Channel::Label, "v")), &tree_data());
+        let mut got = numbers(&svg);
+        got.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        got
+    };
+    // a = 3 + 1, b = 2 + 2; the leaves 3, 1, 2, 2.
+    assert_eq!(draw(false, false, false), vec![1.0, 2.0, 2.0, 3.0, 4.0, 4.0], "nested: the groups' totals and the leaves'");
+    assert_eq!(draw(false, false, true), vec![1.0, 2.0, 2.0, 3.0, 4.0, 4.0], "nested on its side");
+    assert_eq!(draw(true, false, false), vec![1.0, 2.0, 2.0, 3.0], "crossed: each cell its own value");
+    assert_eq!(draw(true, true, false), vec![1.0, 2.0, 2.0, 3.0], "`* proportion` moves the cells, not the values");
+}
+
 /// **A crossed partition with nothing bound draws on its panel.** With neither
 /// position bound, the widths and the heights were handed one column name, the
 /// heights were overwritten by the widths, and the cells were drawn off the panel
