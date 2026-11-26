@@ -36,6 +36,23 @@ pub(super) fn check_order(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         .map(|enc| enc.field.as_str())
         .collect();
     let Some(axis) = categorical.first().copied() else {
+        // A flow has no categorical position axis at all: its stages are drawn from
+        // the atom's own columns. The general advice, to bind a category to `x` or
+        // `y`, is itself refused under `flow`, so a flow is told only the declaration
+        // (2026-11-26, found by the Flow chapter's fact check).
+        if spec.layers.iter().any(|l| l.transforms.contains(&Transform::Flow)) {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `order({})` sorts a **categorical position axis**, and a flow has \
+                     none: its stages come from the columns named in `flow()`. To set the \
+                     order of a stage's slots, declare the column's order in the table: \
+                     {DECLARE_LEVELS}.",
+                    order.field
+                ),
+            });
+            return;
+        }
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(

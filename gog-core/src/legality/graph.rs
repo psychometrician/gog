@@ -438,6 +438,39 @@ pub(super) fn check_flow(
         });
     }
 
+    // 2f. **Every layer of a flow lays out one flow** (2026-11-26, found by the
+    //     Flow chapter's fact check). The layout is one computation shared by the
+    //     bands, the slots and the names, so a layer naming other stages, another
+    //     order, or another `shared`/`layered`, drew a stage with no bands (`zone *
+    //     flow(class, age, survived)` beside the ribbon's `sex`) or quietly took the
+    //     ribbon's order, with no message.
+    if let Some(first) = spec.layers.iter()
+        .find(|l| l.transforms.contains(&Transform::Flow) && l.flow.is_some())
+    {
+        let theirs = first.flow.as_ref().map(|f| f.stages.as_slice()).unwrap_or(&[]);
+        let differs = theirs != stages
+            || first.flow_is_shared() != shared
+            || first.flow_is_layered() != layered;
+        if !std::ptr::eq(first, layer) && differs {
+            let say = |l: &Layer, st: &[String]| {
+                let set = if l.flow_is_shared() { " with `shared` set to true" }
+                    else if l.flow_is_layered() { " with `layered` set to true" } else { "" };
+                format!("`{} * flow({})`{set}", mark_name(&l.mark), st.join(", "))
+            };
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: the layers of one flow share one computation of where every slot \
+                     goes, and {} and {} name different stages. Write the same columns, in \
+                     the same order and with the same settings, in every `flow()` of the \
+                     plot.",
+                    say(first, theirs), say(layer, stages),
+                ),
+            });
+            return;
+        }
+    }
+
     // 3. The space. A flow reads its stages along one axis and its magnitude up
     //    the other, which only the flat plane offers. A **shared** flow has one
     //    axis, its count, so `polar()` puts that on the angle, as a pie's, and the
@@ -467,16 +500,35 @@ pub(super) fn check_flow(
         // Said of the whole flow, not of "the bands": a `zone` draws the stages' slots
         // and a `text` their names, and each layer printed the ribbon's sentence. One
         // sentence for every layer is also said once (`check` keeps one of each).
+        // The chord diagram is offered with the sentence's own columns only when
+        // they name one set of places; otherwise the advice drew a ring of classes
+        // and outcomes that means nothing (2026-11-26, the Flow fact check).
         SpaceKind::Polar => {
+            let same_places = stages.len() == 2 && df.is_some_and(|d| {
+                match (d.str_col(&stages[0]), d.str_col(&stages[1])) {
+                    (Some(a), Some(b)) => {
+                        let from: std::collections::HashSet<&str> =
+                            a.iter().map(String::as_str).filter(|v| !v.is_empty()).collect();
+                        b.iter().any(|v| from.contains(v.as_str()))
+                    }
+                    _ => false,
+                }
+            });
+            let chord = if same_places {
+                format!("`{}` and `{}` name one set of places, so `flow({}, {})` with \
+                         `shared` set to true draws them in `polar()` as the chord diagram.",
+                        stages[0], stages[1], stages[0], stages[1])
+            } else {
+                "The chord diagram, which `polar()` does draw, needs two columns that \
+                 name one set of places, such as an exporter and an importer: \
+                 `flow(<from>, <to>)` with `shared` set to true.".to_string()
+            };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
                 message: format!(
                     "gog: `flow` in `polar()` is valid grammar, a flow bent round a rim \
                      with a ring for each stage, but this engine does not draw it. Draw \
-                     the flow flat. If two columns name one set of places, `flow({}, {})` \
-                     with `shared` set to true draws them in `polar()` as the chord \
-                     diagram.",
-                    stages[0], stages[1]
+                     the flow flat. {chord}"
                 ),
             });
             return;
@@ -526,6 +578,30 @@ pub(super) fn check_flow(
         }
     }
 
+    // 4b. **A flow's amount has no log reading** (2026-11-26, found by the Flow
+    //     chapter's fact check). Each stage piles its slots end to end, so an
+    //     edge is a running total, and the bands are drawn in the amount's own
+    //     units: `y(n, scale = "log")` drew the linear picture under ticks from
+    //     10^101 to 10^1865, a shared or layered flow ignored the scale, and `x`
+    //     refused only the zeros. A log of a sum is not a sum of logs, so no
+    //     drawing of it means the scale. Refused for every flow.
+    for ch in [Channel::X, Channel::Y] {
+        let Some(enc) = spec.position_for(layer, &ch) else { continue };
+        if matches!(enc.scale, Some(ScaleType::Log)) {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{c}({f}, scale = \"log\")` on a flow. A band is as thick as its \
+                     amount, and each stage piles its slots end to end, so every edge is a \
+                     running total. A log scale cannot read a running total, since the log \
+                     of a sum is not the sum of the logs. Drop the scale: `{c}({f})`.",
+                    c = channel_name(&ch), f = enc.field,
+                ),
+            });
+            return;
+        }
+    }
+
     // 5. Mapped aesthetics. A band is a whole path, so any *stage* names
     //    something every band holds, and any other column of categories splits
     //    a band into parts that each hold one value (2026-10-03, as a color of
@@ -562,8 +638,8 @@ pub(super) fn check_flow(
                     message: format!(
                         "gog: `{}()` does not combine with `{}` under `flow`. A band \
                          takes `color(<categorical column>)` on the `ribbon` layer; a \
-                         slot takes its paint from `style()`; and `y(<amount>)` weighs \
-                         the paths.",
+                         slot or a name takes its color from `style()` on its own layer; \
+                         and `y(<amount>)` weighs the paths.",
                         channel_name(other), mark_name(&layer.mark),
                     ),
                 });
@@ -639,6 +715,30 @@ pub(super) fn check_flow(
                 ),
             });
             return;
+        }
+    }
+
+    // 7a. **A shared flow places each place once, so its two columns declare one
+    //     order** (2026-11-26, found by the Flow chapter's fact check). With
+    //     `exporter` and `importer` declared in opposite orders, the importer's
+    //     order was dropped with no message.
+    if shared && stages.len() == 2 {
+        if let (Some(a), Some(b)) = (df.levels(&stages[0]), df.levels(&stages[1])) {
+            let common: Vec<&String> = a.iter().filter(|v| b.contains(v)).collect();
+            let in_b: Vec<&String> = b.iter().filter(|v| a.contains(v)).collect();
+            if common != in_b {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `flow({0}, {1})` with `shared` set to true puts each place \
+                         once on one axis, in one order, and `{0}` and `{1}` declare \
+                         different orders for the places they share. Declare the same \
+                         order on both columns ({2}), or declare it on one of them only.",
+                        stages[0], stages[1], super::order::DECLARE_LEVELS,
+                    ),
+                });
+                return;
+            }
         }
     }
 

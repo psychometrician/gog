@@ -1271,6 +1271,17 @@ test("a flow's count on x runs its stages top to bottom", () => {
     /both `x\(n\)` and `y\(n\)` are bound/);
 });
 
+// Sentences a flow drew wrong or answered wrongly, refused or reworded (2026-11-26).
+test("a flow refuses a log amount and other stages, and order() points to the declaration", () => {
+  const fl = { from: ["a", "a", "b", "c"], to: ["b", "c", "c", "a"], kind: ["p", "q", "p", "q"], n: [1, 2, 3, 4] };
+  refuses(() => render_svg(plot(data(fl), y(col.n, { scale: "log" }), layer(ribbon, flow(col.from, col.to)))),
+    /cannot read a running total/);
+  refuses(() => render_svg(plot(data(fl), y(col.n), layer(ribbon, flow(col.from, col.to)),
+    layer(zone, flow(col.from, col.kind)))), /share one computation/);
+  refuses(() => render_svg(plot(data(fl), y(col.n), layer(ribbon, flow(col.from, col.to)), order(col.kind))),
+    /a flow has none/);
+});
+
 // A value the declared order leaves out keeps its slot, after the listed ones,
 // rather than losing its rows.
 test("a flow keeps a value its declared order leaves out, after the listed ones", () => {

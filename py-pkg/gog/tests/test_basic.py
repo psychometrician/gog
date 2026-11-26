@@ -1915,6 +1915,24 @@ assert first == alluvial(), "one flow sentence is one picture, every run"
 ok("`ribbon * flow` bands, `zone * flow` slots, `text * flow` names")
 
 refuses("flow with one stage", lambda: flow(col.klass))
+
+# Sentences a flow drew wrong or answered wrongly, refused or reworded (2026-11-26).
+_fl = {"from": ["a", "a", "b", "c"], "to": ["b", "c", "c", "a"],
+       "kind": ["p", "q", "p", "q"], "n": [1.0, 2.0, 3.0, 4.0]}
+def _flow_says(thunk, fragment):
+    try:
+        thunk()
+    except GogError as error:
+        assert fragment in str(error), f"expected {fragment!r} in: {error}"
+        return
+    raise AssertionError(f"FAIL: expected a refusal saying {fragment!r}")
+_flow_says(lambda: render_svg(data(_fl, name="fl") + y(col.n, scale="log")
+                              + ribbon * flow(col["from"], col.to)), "cannot read a running total")
+_flow_says(lambda: render_svg(data(_fl, name="fl") + y(col.n) + ribbon * flow(col["from"], col.to)
+                              + zone * flow(col["from"], col.kind)), "share one computation")
+_flow_says(lambda: render_svg(data(_fl, name="fl") + y(col.n) + ribbon * flow(col["from"], col.to)
+                              + order(col.kind)), "a flow has none")
+ok("a flow refuses a log amount and other stages, and order() points to the declaration")
 refuses(
     "a mark with no flow reading",
     lambda: render_svg(data(voyage, name="voyage") + y(col.n)

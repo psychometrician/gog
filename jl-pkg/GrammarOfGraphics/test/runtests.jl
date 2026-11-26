@@ -849,6 +849,15 @@ end
     @refuses render_svg(data(fl) + x(:n) + y(:n) + ribbon * flow(:from, :to)) "both `x(n)` and `y(n)` are bound"
 end
 
+# Sentences a flow drew wrong or answered wrongly, refused or reworded (2026-11-26).
+@testset "a flow refuses a log amount and other stages, and order() points to the declaration" begin
+    fl = Dict("from" => ["a", "a", "b", "c"], "to" => ["b", "c", "c", "a"],
+              "kind" => ["p", "q", "p", "q"], "n" => [1.0, 2.0, 3.0, 4.0])
+    @refuses render_svg(data(fl) + y(:n; scale = "log") + ribbon * flow(:from, :to)) "cannot read a running total"
+    @refuses render_svg(data(fl) + y(:n) + ribbon * flow(:from, :to) + zone * flow(:from, :kind)) "share one computation"
+    @refuses render_svg(data(fl) + y(:n) + ribbon * flow(:from, :to) + order(:kind)) "a flow has none"
+end
+
 # A value the declared order leaves out keeps its slot after the listed ones.
 # Julia cannot write that table: a `CategoricalArray` refuses a value its levels
 # do not list. The case is JavaScript's, whose `ordered()` keeps the value, and

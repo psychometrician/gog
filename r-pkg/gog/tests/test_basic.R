@@ -4565,6 +4565,28 @@ cat("PASS: `ribbon * flow` bands, `zone * flow` slots, `text * flow` names
 
 refuses("flow with one stage", flow(class), "at least two stage columns")
 
+# Four sentences a flow drew wrong or answered wrongly, refused or reworded
+# (2026-11-26): a log scale on the amount drew linear bands under impossible
+# ticks; a layer naming other stages drew a stage with no bands; `order()` was
+# told to bind a category, which a flow refuses; and a shared flow whose columns
+# declare two orders dropped one in silence.
+fl <- data.frame(from = c("a", "a", "b", "c"), to = c("b", "c", "c", "a"),
+                 kind = c("p", "q", "p", "q"), n = c(1, 2, 3, 4))
+refuses("a log scale on a flow's amount",
+        render_svg(data(fl) + y(n, scale = "log") + ribbon * flow(from, to)),
+        "cannot read a running total")
+refuses("layers of one flow naming other stages",
+        render_svg(data(fl) + y(n) + ribbon * flow(from, to) + zone * flow(from, kind)),
+        "share one computation")
+refuses("order() under a flow, pointed at the declaration",
+        render_svg(data(fl) + y(n) + ribbon * flow(from, to) + order(kind)),
+        "a flow has none")
+fl_two <- transform(fl, from = factor(from, levels = c("a", "b", "c")),
+                    to = factor(to, levels = c("c", "b", "a")))
+refuses("a shared flow whose columns declare two orders",
+        render_svg(data(fl_two) + x(n) + ribbon * flow(from, to, shared = TRUE)),
+        "declare different orders")
+
 # A setting written after `...` matches by its whole name only, so a misspelled
 # one arrived as one more stage, and the render refused "`flow(TRUE)` names a
 # column" without naming the setting (0.6.2's test round). Refused at the line,

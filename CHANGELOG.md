@@ -122,6 +122,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A flow refuses a log scale on its amount.** `y(n, scale = "log")` on a flow
+  drew the linear bands under ticks from 10^101 upward, and a shared or layered
+  flow ignored the scale. A slot's edges are running totals, which a log scale
+  cannot show, so the message says to drop it.
+- **The layers of one flow name one flow.** A `zone * flow()` or `text * flow()`
+  naming other stages, or the same stages in another order, drew a stage with no
+  bands or took the bands' order in silence; it is now refused. So is a shared
+  flow whose two columns declare different orders, which dropped one of them.
+- **Three flow messages say what works.** `order()` on a flow points only to
+  declaring the column's order, not to binding a category, which a flow refuses.
+  `polar()` on a stage flow offers the chord diagram with the sentence's own
+  columns only when they name one set of places. A color written before a flow's
+  marks says that a slot or a name takes its color from `style()`.
 - **A label or a color that names a partition's weight reads the weight.**
   `text * partition(city, mode, cross = TRUE) + label(people)` printed each
   column's position, the same number in every cell of a column, and

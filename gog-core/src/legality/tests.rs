@@ -3380,6 +3380,83 @@ fn a_brush_on_a_flow_names_a_stage_or_a_column_that_splits_its_bands() {
 /// columns that name one set of places; a shared flow's one axis bends into the
 /// ring, the chord diagram. A shared flow joins two columns, and a third is
 /// refused. A brush on the flow's own `name` passes, though no table has it.
+/// **A flow refuses what it drew wrong, and its advice draws** (2026-11-26, found
+/// by the Flow chapter's fact check). A log scale on the amount drew the linear
+/// picture under impossible ticks; layers naming other stages drew a stage with no
+/// bands; a shared flow whose columns declare two orders dropped one; `order()`
+/// advised binding a category, which a flow refuses; and `polar()` advised a
+/// chord diagram of columns that name no place in common.
+#[test]
+fn a_flow_refuses_a_log_amount_other_stages_and_two_shared_orders() {
+    let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let table = HashMap::from([(
+        "f".to_string(),
+        DataFrame::new()
+            .with_str("from", names(&["a", "a", "b", "c"]))
+            .with_str("to", names(&["b", "c", "c", "a"]))
+            .with_str("kind", names(&["p", "q", "p", "q"]))
+            .with_float("n", vec![1.0, 2.0, 3.0, 4.0]),
+    )]);
+    let fatal = |spec: &PlotSpec, data: &HashMap<String, DataFrame>| -> Vec<String> {
+        check(spec, data).into_iter().filter(|d| d.is_fatal()).map(|d| d.message).collect()
+    };
+    let stage = |m: Mark, s: &[&str]| Layer::new(m).flow(s);
+
+    // A log scale on the amount, on either axis.
+    let log = PlotSpec::new().data("f").y_scaled("n", ScaleType::Log)
+        .layer(stage(Mark::Ribbon, &["from", "to"]));
+    assert!(fatal(&log, &table).iter().any(|m| m.contains("cannot read a running total")),
+        "{:?}", fatal(&log, &table));
+
+    // Layers that name other stages, or the same stages in another order.
+    for other in [&["from", "kind"][..], &["to", "from"][..]] {
+        let mixed = PlotSpec::new().data("f").y("n")
+            .layer(stage(Mark::Ribbon, &["from", "to"])).layer(stage(Mark::Zone, other));
+        assert!(fatal(&mixed, &table).iter().any(|m| m.contains("share one computation")),
+            "{other:?}: {:?}", fatal(&mixed, &table));
+    }
+    let same = PlotSpec::new().data("f").y("n")
+        .layer(stage(Mark::Ribbon, &["from", "to"])).layer(stage(Mark::Zone, &["from", "to"]));
+    assert!(fatal(&same, &table).is_empty(), "{:?}", fatal(&same, &table));
+
+    // `order()` under a flow names the declaration and nothing a flow refuses.
+    let ordered = PlotSpec::new().data("f").y("n").order("kind")
+        .layer(stage(Mark::Ribbon, &["from", "to"]));
+    let said = fatal(&ordered, &table);
+    assert!(said.iter().any(|m| m.contains("a flow has none") && m.contains("declare")
+        && !m.contains("Bind a category")), "{said:?}");
+
+    // `polar()` offers the chord diagram with these columns, which share places.
+    let bent = PlotSpec::new().data("f").y("n").coord(CoordSpace::Polar(crate::ir::PolarView::default()))
+        .layer(stage(Mark::Ribbon, &["from", "to"]));
+    assert!(msgs(&check(&bent, &table)).iter()
+        .any(|m| m.contains("`from` and `to` name one set of places")), "{:?}", msgs(&check(&bent, &table)));
+
+    // A shared flow whose two columns declare different orders.
+    let abc = names(&["a", "b", "c"]);
+    let cba = names(&["c", "b", "a"]);
+    let declared = HashMap::from([(
+        "f".to_string(),
+        DataFrame::new()
+            .with_levels("from", names(&["a", "a", "b", "c"]), abc.clone())
+            .with_levels("to", names(&["b", "c", "c", "a"]), cba)
+            .with_float("n", vec![1.0, 2.0, 3.0, 4.0]),
+    )]);
+    let mut shared = Layer::new(Mark::Ribbon).flow(&["from", "to"]);
+    shared.flow.as_mut().unwrap().shared = true;
+    let two = PlotSpec::new().data("f").x("n").layer(shared.clone());
+    assert!(fatal(&two, &declared).iter().any(|m| m.contains("declare different orders")),
+        "{:?}", fatal(&two, &declared));
+    let one = HashMap::from([(
+        "f".to_string(),
+        DataFrame::new()
+            .with_levels("from", names(&["a", "a", "b", "c"]), abc.clone())
+            .with_levels("to", names(&["b", "c", "c", "a"]), abc)
+            .with_float("n", vec![1.0, 2.0, 3.0, 4.0]),
+    )]);
+    assert!(fatal(&two, &one).is_empty(), "one order on both draws: {:?}", fatal(&two, &one));
+}
+
 #[test]
 fn a_shared_flow_draws_in_polar_and_joins_two_columns() {
     let polar = || CoordSpace::Polar(crate::ir::PolarView::default());
@@ -3392,8 +3469,12 @@ fn a_shared_flow_draws_in_polar_and_joins_two_columns() {
     let stage = PlotSpec::new().data("t").y("gdp").coord(polar())
         .layer(Layer::new(Mark::Ribbon).flow(&["continent", "region"]));
     let said = msgs(&check(&stage, &data()));
+    // `continent` and `region` name no place in common, so the chord diagram is
+    // offered in general terms, never as `flow(continent, region)` with `shared`
+    // (2026-11-26: that advice drew a ring of unrelated places).
     assert!(said.iter().any(|m| m.contains("a ring for each stage")
-        && m.contains("`flow(continent, region)` with `shared` set to true")), "{said:?}");
+        && m.contains("needs two columns that name one set of places")
+        && !m.contains("`flow(continent, region)` with `shared`")), "{said:?}");
 
     let mut three = Layer::new(Mark::Ribbon).flow(&["continent", "region", "life"]);
     three.flow.as_mut().unwrap().shared = true;
