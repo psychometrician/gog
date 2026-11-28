@@ -367,6 +367,8 @@ data(spiral) + line + x(a) + y(r) + polar() +
 
 *"spiral에서: line, x는 a, y는 r, polar 공간에서."*
 
+polar 공간에서도 path의 선분은 평면에서처럼 곧게 그려집니다. 선분이 구부러지는 path는 cluster로 그린 나무뿐입니다. 이 나무에서 두 갈래(branch)를 잇는 가로선은 한쪽 끝에서 다른 쪽 끝까지 같은 거리에 그려지므로, polar 공간에서는 그 거리에 놓인 호(arc)가 됩니다([군집(cluster)](../cluster.qmd#the-circular-tree) 장).
+
 선에서 두 점 사이를 잇는 곧은 부분 하나를 **선분**(segment)이라고 합니다. `line`은 긋지만 `path`는 긋지 않는 선분이 하나 있습니다. 선(line) 장의 [기준 축의 범주: profile plot](line.qmd#a-category-on-the-domain-the-profile)에서처럼 profile을 원 둘레에 그린 radar chart를 닫는 선분입니다. `continents_2007` 데이터에는 대륙마다 행이 하나씩 있고, 그 대륙에 속한 나라들의 1인당 GDP 평균이 들어 있습니다.
 
 ```{r}
@@ -513,7 +515,7 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
 
 *"nutrients에서: nutrient별 amount의 cluster로 도출한 path, x는 food."*
 
-음식은 저마다 다섯 영양소의 `amount` 값으로 나타내며, 이 값이 가장 비슷한 음식끼리 먼저 이어집니다. `cluster`는 `distance`라는 열을 새로 만들고, `y`축에는 이 열이 Distance라는 이름으로 나타납니다. 두 가지가 이어지는 높이를 보면, 양쪽 음식의 양이 얼마나 다른지 알 수 있습니다. beans와 lentils가 가장 낮은 곳에서 이어지므로 둘이 가장 비슷하고, almonds는 맨 위에서 나머지 음식과 이어집니다. 나무를 만드는 방법은 [군집(cluster)](../cluster.qmd) 장에서 설명합니다.
+음식은 저마다 다섯 영양소의 `amount` 값으로 나타내며, 이 값이 가장 비슷한 음식끼리 먼저 이어집니다. `cluster`는 `distance`라는 열을 새로 만들고, `y`축에는 이 열이 Distance라는 이름으로 나타납니다. 두 갈래가 이어지는 높이를 보면, 양쪽 음식의 양이 얼마나 다른지 알 수 있습니다. beans와 lentils가 가장 낮은 곳에서 이어지므로 둘이 가장 비슷하고, almonds는 맨 위에서 나머지 음식과 이어집니다. 나무를 만드는 방법은 [군집(cluster)](../cluster.qmd) 장에서 설명합니다.
 
 위 표의 '거부하는 변환' 열에 있는 변환은 path에 쓸 수 없습니다. 그 이유는 [쓸 수 있는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 요약 변환을 예로 들어 설명했습니다. 변환이 계산한 새 행에는 path가 이을 순서가 따로 없습니다. 세는 변환, 요약 변환, 적합선(fitted line), 누적 합계(running total)가 계산한 값은 [`line`](line.qmd)으로 왼쪽에서 오른쪽으로 이어 그립니다. 짝 변환(pair transform)은 [`interval`](interval.qmd)과 [`ribbon`](ribbon.qmd)으로 그립니다. 겹침 조정(collision modifier)은 [`point`](point.qmd), [`bar`](bar.qmd), [`text`](text.qmd)처럼 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. `partition`은 [`zone`](zone.qmd)으로, `flow`는 [`ribbon`](ribbon.qmd)으로 그립니다. `layout`은 네트워크를 배치하며, 이 네트워크는 [`point`](point.qmd), [`text`](text.qmd), [`edge`](edge.qmd)로 그립니다.
 

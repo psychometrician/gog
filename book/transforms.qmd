@@ -3620,7 +3620,7 @@ own.
 | `name` | `partition`, `flow`, `layout` | the name of each node or slot | `label(name)`, which a `text` layer derived by these transforms may leave out, and under `flow` also `brush(name)` ([Polar](polar.qmd#naming-the-nodes), [Flow](flow.qmd#the-names), [Network](network.qmd#the-nodes-and-their-names)) |
 | `depth` | `partition` | the ring a node is on, counting the innermost as 1 | `y(depth)`, `color(depth)` on a `zone`, `label(depth)` ([Polar](polar.qmd#the-sunburst-depth-is-the-radius)) |
 | `degree` | `layout` | the number of rows that name the node | `size(degree)`, `color(degree)`, `label(degree)` |
-| `distance` | `path * cluster` | the distance at which each pair of branches joins | `y(distance)`, or `x(distance)` for a tree drawn sideways; both may be left out ([Cluster](cluster.qmd#the-tree)) |
+| `distance` | `path * cluster` | the distance at which each pair of branches joins | `y(distance)`, or `x(distance)` for a tree drawn sideways, which may be left out; `color(distance)` ([Cluster](cluster.qmd#the-tree)) |
 
 The other transforms write no column of their own either. `smooth` and
 `straight` write their fitted values, and `range` and the bands their low and

@@ -156,7 +156,7 @@ edge와 함께 쓸 수 있는 변환은 `layout` 하나입니다. layout이 없�
 
 정육면체 안에도 같은 선 22개가 그려집니다. 노드는 모두 정육면체 안에서 새 위치에 놓입니다. layout이 노드를 두 방향이 아니라 세 방향으로 놓기 때문입니다. network 장의 [정육면체에 그린 네트워크](../network.qmd#the-network-in-the-cube) 부분에서는 정육면체 안의 노드마다 이름을 적고, 이 책의 웹판에서 정육면체를 끌어서(drag) 돌리는 방법도 보여 줍니다.
 
-위 표의 '거부하는 변환' 열에 있는 변환은 edge에 쓸 수 없습니다. 이 가운데 대부분은 축에 놓을 값을 계산하거나 축을 따라 마크를 옮기는 변환인데, edge에는 축이 없습니다. 나머지 세 변환은 표에서 `layout`과 같은 줄에 있지만, 다른 마크가 그릴 모양을 계산합니다. `partition`은 [`zone`](zone.qmd)이 그릴 직사각형(rectangle)을, `flow`는 [`ribbon`](ribbon.qmd)이 그릴 band를, `cluster`는 [`path`](path.qmd)가 그릴 나무 구조의 가지를 계산합니다.
+위 표의 '거부하는 변환' 열에 있는 변환은 edge에 쓸 수 없습니다. 이 가운데 대부분은 축에 놓을 값을 계산하거나 축을 따라 마크를 옮기는 변환인데, edge에는 축이 없습니다. 나머지 세 변환은 표에서 `layout`과 같은 줄에 있지만, 다른 마크가 그릴 모양을 계산합니다. `partition`은 [`zone`](zone.qmd)이 그릴 직사각형(rectangle)을, `flow`는 [`ribbon`](ribbon.qmd)이 그릴 band를, `cluster`는 [`path`](path.qmd)가 그릴 나무 구조의 갈래를 계산합니다.
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 

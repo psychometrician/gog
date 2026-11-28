@@ -7,8 +7,9 @@ source("R/setup.R")
 
 Which categories in a table are most alike? A table of numbers holds the answer,
 but you cannot see it by reading the rows. The `cluster` transform computes it. It
-treats each category of an axis as a **leaf** of a tree. It finds the two
-closest leaves and joins them into one branch. Then it measures again, treating
+treats each category of an axis as a **leaf** of a tree. It measures how far
+apart every two leaves are in their values, and joins the two closest leaves
+into one branch. Then it measures again, treating
 that new branch as one item, and joins the closest two again. It repeats until
 one tree holds every leaf. The finished tree is called a **dendrogram**. gog has
 no mark with that name: `path` draws it, with the `cluster` transform.
@@ -37,9 +38,10 @@ carbs, fiber and iron. Two numbers place a point on a scatter plot, and five
 numbers place a point the same way, along five axes that are never drawn. The
 distance between two leaves is the straight-line distance between their points,
 the **Euclidean distance**. Beans and lentils are the closest pair, 3.97 apart,
-so they join first. A single leaf counts as a branch too. The distance between
-two branches is the average of the distances from every leaf on one branch to
-every leaf on the other. This rule is called **average linkage**. Spinach, for
+so they join first. After that, a branch may hold one leaf or several, and one
+rule gives the distance between any two branches: the average of the distances
+from every leaf on one branch to every leaf on the other. This rule is called
+**average linkage**. Spinach, for
 example, joins the branch of oats, rice, beans and lentils at 18.6, the average
 of its four distances to them, 14.6, 19.5, 22.0 and 18.4. At each step the two closest
 branches join. The place where they meet is a **join**, and it is drawn at that
@@ -67,8 +69,10 @@ branches are. Beans and lentils join lowest,
 and rice and oats join just above them. Almonds join at the greatest distance of
 all, so almonds are the food least like the rest.
 
-The transform writes the distances into a column called `distance`. Name it in
-`y()` when you want to change the distance axis, for example to set its range
+The transform writes the distances into a column called `distance`, as `bin`
+writes `count` and `flow` writes `name`. [Columns a transform
+writes](transforms.qmd#columns-a-transform-writes) lists them all. Name
+`distance` in `y()` when you want to change the distance axis, for example to set its range
 with `limits`. Here the axis runs from 0 to 60, a round number above the last
 join, at 52.2:
 
@@ -103,22 +107,29 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
 Besides `y`, you can bind `distance` to `color`. Each place on the tree is at one
 distance, its height. `color(distance)` colors each straight segment by the
 distance at its middle. A join's horizontal segment takes the join's distance,
-and the vertical segments below it are lighter:
+and the vertical segments below it are lighter. Lines of the default width are
+too thin to show these colors well, so `style(size = 3)` draws them thicker:
 
 ```{r}
 data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
-  color(distance)
+  color(distance) + style(size = 3)
 ```
 
 *"Given nutrients: paths derived by cluster on amount, over nutrient, x is food,
-color by distance."*
+color by distance, with size 3."*
 
 The color repeats what the height already shows. The darkest segment is at the top,
-where almonds join the other seven foods.
+where almonds join the other seven foods. `style(size = 3)` draws every line at
+the same width. To make the width show the distance as well, map it with
+`size(distance)` instead: the lines near the top are then thick, and the lines
+near the leaves stay thin.
 
 Bind `food` to `y` instead of `x`, and the same tree is drawn sideways, with the
 leaves down the left edge. The distance axis is then `x`, so settings such as
-`limits` are written in `x(distance)`. This tree needs none:
+`limits` are written in `x(distance)`. A sideways tree helps for the same reason
+[horizontal bars](marks/bar.qmd#horizontal-bars) do: on a vertical axis each
+name is written across the page, so a long name does not have to fit under one
+leaf:
 
 ```{r}
 data(nutrients) + path * cluster(amount, over = nutrient) + y(food)
@@ -129,14 +140,27 @@ food."*
 
 Whichever axis carries the leaves, the tree is the same. Two things about how
 `cluster` builds it cannot be changed. First, distance is measured on the values
-as they are, with no rescaling. Fat runs from 0.3 to 49.9 grams and iron from
+as they are, without normalizing them. Fat runs from 0.3 to 49.9 grams and iron from
 0.5 to 3.7 milligrams, so fat has far more effect on the distance than iron
 does. If you want every nutrient to have the same effect on the distance,
-rescale `amount` separately within each nutrient, in the host language, before
+normalize `amount` separately within each nutrient, in the host language, before
 you draw: for example, divide each amount by the largest amount of its nutrient.
+Standardizing is also common: subtract each nutrient's mean and divide by its
+standard deviation.
 Second, branches join at their average distance, so a join is never closer to
 the leaf axis than the joins inside its two branches: spinach joins at 18.6,
 above the 9.97 at which oats, rice, beans and lentils became one branch.
+
+Other tools offer other rules for joining branches, and other distances. On
+some tables each choice gives a different tree. Single linkage joins two
+branches at the smallest distance from a leaf on one to a leaf on the other.
+Complete linkage uses the largest. Ward's method uses how much the spread of the
+leaves grows when two branches become one, which is not a distance between
+leaves. Average linkage uses every pair of a leaf on one branch and a leaf on
+the other, and joins the branches at the average of their distances. So the
+height of a join describes all the leaves on both branches, and it is still a
+distance you can read on the axis. That is why gog uses average linkage. Its
+distance is always the Euclidean distance.
 
 ## The order {#the-order}
 
@@ -177,10 +201,14 @@ So far one tree has ordered one axis. Put a tree on two sides of the tiles,
 above and to the right, and each axis takes its order from the tree along that
 side. A tile plot colored by a value is often called a heatmap, so the result
 is usually called a **clustered heatmap**. It is three plots joined by two
-operators: `/` puts a tree above the tile plot, and `|` puts a second tree to
-the right of the tiles. The top tree puts the distance on `y`, where the tiles
-have `nutrient`, and the tree on the right puts it on `x`, where the tiles have
-`food`, so neither tree can be drawn as a layer over the tiles it orders. The plots align because they share
+operators. `|` puts the tile plot and a second tree side by side, and `/` puts
+the first tree above that row. The parentheses around the row make `|` join
+first ([Parentheses in an
+arrangement](operators.qmd#parentheses-in-an-arrangement)). The top tree draws
+its distance on `y`, and the tile plot draws `nutrient` there. One plot has only
+one `y`, so the tree cannot be a layer of the tile plot, and it is drawn as a
+plot of its own. The tree on the right is a plot of its own for the same reason:
+it draws its distance on `x`, where the tile plot draws `food`. The plots align because they share
 axes, as the marginal plot in [Composition](composition.qmd#the-marginal-plot)
 does. A second rule from
 [that chapter](composition.qmd#a-clustered-panel-decides-the-order) sets the
@@ -190,28 +218,67 @@ its own. It
 is the same plain tile plot drawn earlier in this chapter, without its title.
 A legend is on the right unless you move it, which would put it between the
 tiles and the tree on the right. `theme(legend = "bottom")` puts it under the
-tiles, so that tree is next to the tiles it orders. The tile plot takes its column order
+tiles, so that tree is next to the tiles it orders. `background = "white"` in
+each tree's `theme()` draws the trees on white instead of gray, so they read as
+part of the tile plot ([Axes, legends, gridlines and the
+frame](style.qmd#axes-legends-gridlines-and-the-frame)). The tile plot takes its column order
 from the tree above and its row order from the tree on the right.
 
 ```{r}
 (data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
-   theme(height = 150)) /
+   theme(height = 150, background = "white")) /
   ((data(nutrients) + zone + x(food) + y(nutrient) + color(amount) +
       theme(legend = "bottom")) |
      (data(nutrients) + path * cluster(amount, over = food) + y(nutrient) +
-        theme(width = 150)))
+        theme(width = 150, background = "white")))
 ```
 
-*"Given nutrients: paths derived by cluster on amount, over nutrient, x is food;
-above zones, x is food, y is nutrient, color by amount, beside paths derived by
-cluster on amount, over food, y is nutrient."*
+*"Given nutrients: paths derived by cluster on amount, over nutrient, x is food,
+with a white background; above zones, x is food, y is nutrient, color by amount,
+beside paths derived by cluster on amount, over food, y is nutrient, with a white
+background."*
 
 Each column of tiles is one food. Follow the tree upward from a column to its
 first join: that join shows which food, or which group of foods, the column's
 food is most like. The tree on the right swaps food and nutrient: its leaves
 are the five nutrients, and each nutrient's profile is its amount in the eight
 foods. Iron and fiber join first, because both are small amounts in most foods,
-the effect of measuring with no rescaling described in [The tree](#the-tree).
+the effect of measuring without normalizing, described in [The tree](#the-tree).
+
+## The circular tree {#the-circular-tree}
+
+Trees are often drawn in a circle, with the leaves around the rim. A tree with
+many leaves needs a long leaf axis, and the rim of a circle is about three
+times as long as the circle is wide. [`polar()`](polar.qmd) draws a plot in a
+circle, and a tree drawn there bends with it. On flat axes a join's horizontal
+segment keeps one distance along its whole length. In a circle it becomes an arc
+at that distance, and the vertical segments run straight out from the center.
+
+In `polar()` the distance axis runs from the center to the rim, so the leaves,
+at distance 0, meet at the center:
+
+```{r}
+data(nutrients) + path * cluster(amount, over = nutrient) + x(food) + polar()
+```
+
+*"Given nutrients: paths derived by cluster on amount, over nutrient, x is
+food, in polar."*
+
+All eight leaves start at the same point, and their names are far away on the
+rim. `y(distance, reverse = TRUE)` reverses the distance axis, so the leaves are
+on the rim and the last join is near the center ([`reverse`](scales.qmd#reverse-an-axis-from-high-to-low)):
+
+```{r}
+data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+  y(distance, reverse = TRUE) + polar()
+```
+
+*"Given nutrients: paths derived by cluster on amount, over nutrient, x is
+food, y is distance, reversed, in polar."*
+
+The tree is read as the first one was: the farther a join is from the leaves,
+the more different its two branches are. Beans and lentils join just inside the
+rim, and almonds join the other seven foods near the center.
 
 ## What cluster refuses {#what-cluster-refuses}
 
@@ -298,37 +365,24 @@ And `style()` draws the whole tree in one color, such as `style(color =
 
 ## Where the limits are {#where-the-limits-are}
 
-Each refusal above has a fix, in the sentence or in your table. The limits
-below are different: they are trees that gog does not draw, or that the grammar
-has no word for.
+Each refusal above has a fix, in the sentence or in your table. The case below
+is different: it is a way of coloring a tree that the grammar has no word for.
 
-Trees are often drawn in a circle, with the leaves around the rim, so you may
-want to draw one that way. [`polar()`](polar.qmd) draws a plot in a circle, and
-a tree inside it is valid grammar that gog does not draw. A circular tree
-needs curved segments, and `path` draws straight ones, so gog refuses it:
-
-```{r}
-#| error: true
-data(nutrients) + path * cluster(amount, over = nutrient) + x(food) + polar()
-```
-
-The message gives that reason and says to drop `polar()`.
-
-You may also want to choose a distance and give each branch below it its own
-color, one color for each group of foods. The grammar has no word for that, so
-gog cannot draw it.
+You may want to choose a distance and give each branch below it its own color,
+one color for each group of foods. The grammar has no word for that, so gog
+cannot draw it.
 
 ## In short {#in-short}
 
 This chapter drew a dendrogram with `path * cluster`. Each category on the leaf
 axis is a leaf, its profile is its values across the column named in `over`, and
 the two closest branches join first, at their average distance. The transform
-writes that distance as a column, `distance`, which can set the axis or
-`color`. `zone * cluster` uses the same tree only for its order, so similar
-categories are next to each other on a tile plot. Three plots composed with `/`
-and `|` make a clustered heatmap, where each tree orders the axis it shares with
-the tiles. gog refuses a second order, a continuous profile column, and a
-profile entry with more than one row.
+writes that distance as a column, `distance`. `zone * cluster` uses the same
+tree only for its order, and three plots composed with `/` and `|` make a
+clustered heatmap. In `polar()` the tree bends into a circle, and
+`y(distance, reverse = TRUE)` puts its leaves on the rim. gog refuses what the
+tree cannot draw, such as a second order, a continuous profile column, or two
+rows for one profile entry.
 
 ## What comes next {#what-comes-next}
 

@@ -2272,7 +2272,7 @@ data(gm_all) + bar * count * proportion + x(continent) +
 | `name` | `partition`, `flow`, `layout` | 노드나 자리마다 그 이름 | `label(name)`. 이 변환으로 도출한 `text` 레이어에서는 빼도 되며, `flow`에서는 `brush(name)`에도 씀 ([극좌표(polar)](polar.qmd#naming-the-nodes), [흐름(flow)](flow.qmd#the-names), [네트워크(network)](network.qmd#the-nodes-and-their-names)) |
 | `depth` | `partition` | 노드가 놓인 고리. 가장 안쪽 고리가 1 | `y(depth)`, `zone`에 쓴 `color(depth)`, `label(depth)` ([극좌표(polar)](polar.qmd#the-sunburst-depth-is-the-radius)) |
 | `degree` | `layout` | 그 노드의 이름이 나오는 행의 개수 | `size(degree)`, `color(degree)`, `label(degree)` |
-| `distance` | `path * cluster` | 두 갈래를 묶는 거리 | `y(distance)`, 나무 구조를 가로로 그릴 때는 `x(distance)`. 둘 다 빼도 됨 ([군집(cluster)](cluster.qmd#the-tree)) |
+| `distance` | `path * cluster` | 두 갈래가 묶이는 거리 | `y(distance)`, 나무 구조를 가로로 그릴 때는 `x(distance)`. 이 둘은 빼도 됨. `color(distance)` ([군집(cluster)](cluster.qmd#the-tree)) |
 
 다른 변환도 따로 열을 만들지 않습니다. `smooth`와 `straight`는 적합값을, `range`와 band 변환은 낮은 값과 높은 값을 `x`와 `y`에 이미 적은 열에 적습니다. `text * mean + x(continent) + y(life)`로 구한 평균을 적으려면 `label(life)`를 더하십시오. `mean`이라는 열은 없으므로, `label(mean)`이라고 쓰면 gog는 그 문장을 거부합니다.
 

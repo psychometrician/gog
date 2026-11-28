@@ -446,7 +446,7 @@ data(trade_partners) + edge * layout(exporter, importer) +
 
 *"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, network 공간에서."*
 
-위 표의 '거부하는 변환' 열에 있는 변환은 점(point)에 쓸 수 없습니다. 짝 변환(pair transform)은 `x`의 값마다 `y`의 낮은 값과 높은 값을 계산하며, 이 두 값은 [`interval`](interval.qmd), [`ribbon`](ribbon.qmd), [`line`](line.qmd), [`step`](step.qmd)으로 그립니다. `partition`, `flow`, `cluster`는 차례로 직사각형, band, 가지를 배치하며, 이 모양은 [`zone`](zone.qmd), [`ribbon`](ribbon.qmd), [`path`](path.qmd)로 그립니다. `repel`은 [`text`](text.qmd) 레이블끼리 겹치지 않게 서로 떼어 놓습니다.
+위 표의 '거부하는 변환' 열에 있는 변환은 점(point)에 쓸 수 없습니다. 짝 변환(pair transform)은 `x`의 값마다 `y`의 낮은 값과 높은 값을 계산하며, 이 두 값은 [`interval`](interval.qmd), [`ribbon`](ribbon.qmd), [`line`](line.qmd), [`step`](step.qmd)으로 그립니다. `partition`, `flow`, `cluster`는 차례로 직사각형, band, 갈래를 배치하며, 이 모양은 [`zone`](zone.qmd), [`ribbon`](ribbon.qmd), [`path`](path.qmd)로 그립니다. `repel`은 [`text`](text.qmd) 레이블끼리 겹치지 않게 서로 떼어 놓습니다.
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 

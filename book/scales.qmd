@@ -1247,6 +1247,66 @@ mark](selection.qmd#pointing-at-a-mark) explains. With `x(gdp, short = TRUE)`,
 the card writes Germany's gdp as 32.2K rather than 32170.37442. Without any of
 the three, the card writes the number as it is in your table.
 
+## `reverse`: an axis from high to low {#reverse-an-axis-from-high-to-low}
+
+A position runs from its low end to its high end: `x` from left to right, `y`
+from bottom to top, and the radius of [`polar()`](polar.qmd) from the center to
+the rim. `reverse = TRUE` on the binding runs it the other way. The values, the
+ticks and `limits` stay the same, and only the direction changes.
+
+An icicle chart is one reason to reverse an axis. `partition` writes a column,
+`depth`, that numbers the levels from 1 for the first level ([Columns a
+transform writes](transforms.qmd#columns-a-transform-writes)). gog draws the
+first level at the bottom, but the chart is named for the usual drawing, where
+each level hangs below the one above it. `y(depth, reverse = TRUE)` draws the
+first level at the top, with each level below the one it belongs to.
+The `commutes` table holds a survey of how people get to work in four cities:
+
+```{r}
+#| echo: false
+peek(commutes)
+```
+
+```{r}
+data(commutes) + x(people) + y(depth, reverse = TRUE) +
+  zone * partition(city, mode) + color(mode) +
+  style(border_color = "white", border_size = 2) +
+  text * partition(city) + label(name)
+```
+
+*"Given the commutes: x is people, y is depth, reversed, zones derived by
+partition through city and mode, colored by mode, with border color white and
+border size 2, and also text derived by partition through city, label by
+name."*
+
+The cities are the top row, and each city's ways of getting to work hang below
+it.
+
+`limits` are still written low end first, and gog refuses a pair written the
+other way:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life, limits = c(90, 30))
+```
+
+The message says to keep the low end first and add `reverse = TRUE`.
+
+A categorical axis has an order of its own, set with
+[`order()`](marks/bar.qmd#ordering-bars), so gog refuses `reverse` there:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * count + x(continent, reverse = TRUE)
+```
+
+The message says to write `order(continent)` with `desc` set to true, which runs
+the categories the other way.
+
+In `polar()`, a reversed `y` puts the high end at the center, and a reversed `x`
+runs the angle counterclockwise. [Cluster](cluster.qmd#the-circular-tree) uses a
+reversed `y` to put a tree's leaves on the rim.
+
 ## `axis`: leaving an axis out {#axis-leaving-an-axis-out}
 
 A person looking at a plot reads a position's value from an axis, as they read
@@ -1329,8 +1389,9 @@ scale spreads values that crowd one end, with a base you can choose, and a date
 column gets a calendar axis. A scale moves where a value is drawn, never the
 value itself, and a statistic is computed on the axis as drawn. `limits` states
 the range yourself, `tick_count` sets how many ticks the axis aims for,
-`percent`, `short` and `decimals` change how the numbers are written, and
-`axis = FALSE` leaves an axis out.
+`percent`, `short` and `decimals` change how the numbers are written,
+`reverse = TRUE` runs an axis from high to low, and `axis = FALSE` leaves an
+axis out.
 
 ## What comes next {#what-comes-next}
 

@@ -25,7 +25,8 @@ and the other axis adds one band per level. On a flat plot, nested levels draw t
 chart**: one row of rectangles for each level, with each rectangle over the part
 it belongs to ([Zone](marks/zone.qmd#transforms-it-takes) draws one). The name
 comes from the usual drawing, where each level hangs below the one above it,
-like icicles from a roof. gog draws the first level at the bottom. In
+like icicles from a roof. gog draws the first level at the bottom, and
+[`reverse`](scales.qmd#reverse-an-axis-from-high-to-low) draws it at the top. In
 [`polar()`](polar.qmd) each band becomes a ring, which is the sunburst, and that
 chapter works it through in full.
 

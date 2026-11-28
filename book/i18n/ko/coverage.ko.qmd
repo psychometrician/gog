@@ -120,6 +120,7 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | 선의 굵기에 열 매핑하기 | 선을 그리는 모든 geom에 쓰는 `aes(linewidth = )` | 선으로 그리는 모든 마크에 쓰는 `size()`. `edge`, `rule`, 그리고 `bounds`로 그린 `interval`에서는 행마다 굵기가 다른 선을 하나씩 그립니다([두 노드를 잇는 선(edge)](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row)). 여러 행을 선 하나로 잇는 `line`, `step`, `path`에서는 선을 따라 굵기가 바뀝니다([선(line)](marks/line.qmd#stroke-width-and-opacity)) |
 | 그래프 하나를 쓰는 방법의 수 | 두 가지인 경우가 많습니다(`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | 한 가지 |
 | 로그 척도 적기 | 값을 바꾸는 방식마다 따로 있는 척도 함수인 `scale_x_log10()` | 채널의 괄호 안에 적는 `x(gdp, scale = "log")` |
+| 축을 거꾸로 놓기 | 척도 함수인 `scale_y_reverse()` | 채널의 괄호 안에 적는 `y(depth, reverse = TRUE)`. 범주 축에서는 그 대신 `order(continent, desc = TRUE)`로 범주의 순서를 정합니다([척도](scales.qmd#reverse-an-axis-from-high-to-low)) |
 | 로그 축에 놓인 0 이하인 값 | 경고를 내고 뺍니다 | 문장을 거부하고, 어떻게 고치면 되는지가 메시지에 나옵니다 |
 | 로그 축에 그리는 평균 | 기하평균(geometric mean) | 데이터의 단위 그대로 계산한 평균 |
 | 발산형(diverging) 색 램프의 가운데 정하기 | `scale_color_gradient2(midpoint = 0)`. 가운데 값을 고정하고, 양쪽을 저마다 데이터의 끝까지 늘입니다 | 이미 범위를 정하는 데 쓰는 인수인 `limits = c(-k, k)`. 이 범위의 한가운데가 그대로 가운데 값이 되므로, 가운데 값을 정하는 인수를 따로 두지 않았습니다. 가운데의 양쪽 어디에서나 값이 같은 만큼 바뀌면 색도 같은 만큼 바뀌므로, 색 램프는 선형(linear)입니다. |
@@ -201,7 +202,6 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 | ggplot2에서 | gog에 없는 것 |
 |---|---|
 | `scale_*_continuous(breaks =, labels =)` | 눈금을 놓을 위치와 눈금에 적을 글씨를 직접 정하기. `tick_count`로 눈금 개수를 정하면 어디에 놓을지는 gog가 정하므로, '0, 50, 100에 눈금 놓기'나 범주 이름을 다른 글씨로 바꾸기는 적을 수 없습니다. 숫자를 적는 방식은 정할 수 있습니다. `percent`, `short`, `decimals`로 `scales::percent`가 하는 일, K, M, B, T를 붙여 줄인 숫자, 소수점 아래 자릿수를 고정한 숫자를 모두 적을 수 있습니다([척도](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
-| `scale_y_reverse()` | 값이 거꾸로 놓이는 연속형 축. 범주 축은 `x(continent) + order(continent, desc = TRUE)`로 Z부터 A까지 거꾸로 정렬하며, [정해 둔 순서](data.qmd#declaring-the-order-of-categories)가 있으면 마지막 범주부터 거꾸로 놓습니다. |
 | `scale_x_sqrt()`, `coord_trans()` | 제곱근 같은 거듭제곱 척도(power scale). gog는 `log10`처럼 로그의 밑마다 따로 붙인 척도 이름은 거부하지만, 거듭제곱 척도는 넣을지 말지 정하지 않았습니다. |
 | `labs(alt = )`, `get_alt_text()` | 여러분이 직접 쓰는 대체 텍스트(alt text). 그래프마다 화면 낭독 프로그램(screen reader)이 읽을 이름이 이미 붙어 있습니다. 그 이름은 그래프의 제목이고, 제목이 없으면 "Points, x is gdp, y is life"처럼 무엇을 그렸는지 말하는 문장입니다. 이와 따로 여러분이 쓴 글을 붙일 수는 없습니다. |
 | `after_scale()`, `stage()` | 척도가 값을 색으로 바꾼 다음, 그 색으로 다른 채널의 값을 계산하기. 막대 색보다 어둡게 그린 테두리가 그 예입니다 |

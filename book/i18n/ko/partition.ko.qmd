@@ -13,7 +13,7 @@ source("R/setup.R")
 
 `partition`은 **계층 구조**(hierarchy)를 읽습니다. 계층 구조란 대륙, 나라, 주, 도시처럼 집단 안에 다시 집단이 있는 구조입니다. 이 구조는 두 열 이상으로 나타내며, 가장 큰 집단을 나타내는 열부터 차례로 적습니다. 아래의 `commutes` 데이터에서는 `city`가 큰 집단인 도시를, `mode`가 도시 안의 작은 집단인 출근 교통수단을 나타냅니다. 예를 들어 Ashford, Car 행(row)에는 Ashford에서 차로 출근하는 사람들이 들어 있습니다. 계층마다 있는 집단 하나하나를 **노드**(node)라고 합니다. `partition`은 노드마다 직사각형을 하나씩 계산하는데, 직사각형의 크기는 그 노드가 전체에서 차지하는 비율에 따라 정해집니다. 이 직사각형은 [`zone`](marks/zone.qmd)이 그립니다.
 
-계층에 따라 패널(panel)을 나누는 방식은 두 가지이며, 어느 방식으로 나눌지는 인수 `cross`로 정합니다. 기본값인 `cross = FALSE`는 **내포**(nested) 방식입니다. 모든 계층이 같은 축(axis)을 나누고, 다른 축 방향으로는 계층마다 줄이 하나씩 놓입니다. 평면에 그리면 **icicle** 차트가 됩니다. icicle 차트에서는 계층마다 직사각형이 한 줄씩 늘어서고, 각 직사각형은 자기가 속한 부분 바로 위에 놓입니다([칠한 직사각형(zone)](marks/zone.qmd#transforms-it-takes) 장에서 하나 그려 봅니다). icicle은 고드름이라는 뜻입니다. 흔히 계층마다 줄을 바로 위 계층 아래에 매달아 그리는데, 그 모양이 처마 끝에 매달린 고드름 같아서 붙은 이름입니다. gog는 첫째 계층을 맨 아래 줄에 그립니다. [`polar()`](polar.qmd)에서는 이 줄이 고리로 그려지는데, 이 그래프를 sunburst라고 합니다. sunburst는 극좌표(polar) 장에서 자세히 다룹니다.
+계층에 따라 패널(panel)을 나누는 방식은 두 가지이며, 어느 방식으로 나눌지는 인수 `cross`로 정합니다. 기본값인 `cross = FALSE`는 **내포**(nested) 방식입니다. 모든 계층이 같은 축(axis)을 나누고, 다른 축 방향으로는 계층마다 줄이 하나씩 놓입니다. 평면에 그리면 **icicle** 차트가 됩니다. icicle 차트에서는 계층마다 직사각형이 한 줄씩 늘어서고, 각 직사각형은 자기가 속한 부분 바로 위에 놓입니다([칠한 직사각형(zone)](marks/zone.qmd#transforms-it-takes) 장에서 하나 그려 봅니다). icicle은 고드름이라는 뜻입니다. 흔히 계층마다 줄을 바로 위 계층 아래에 매달아 그리는데, 그 모양이 처마 끝에 매달린 고드름 같아서 붙은 이름입니다. gog는 첫째 계층을 맨 아래 줄에 그리는데, [`reverse`](scales.qmd#reverse-an-axis-from-high-to-low)를 쓰면 첫째 계층을 맨 위 줄에 그릴 수 있습니다. [`polar()`](polar.qmd)에서는 이 줄이 고리로 그려지는데, 이 그래프를 sunburst라고 합니다. sunburst는 극좌표(polar) 장에서 자세히 다룹니다.
 
 다른 하나는 `cross = TRUE`인 **교차**(crossed) 방식이며, 이 장에서는 주로 이 방식으로 그립니다. 교차 방식에서는 계층마다 나누는 축이 번갈아 바뀝니다. 첫째 계층은 폭을 나누고, 둘째 계층은 그렇게 나눈 세로줄 하나하나 안에서 높이를 나누며, 셋째 계층은 다시 폭을 나눕니다. 이렇게 그린 그래프를 **mosaic plot**이라고 합니다.
 
@@ -68,7 +68,7 @@ partition의 결과를 그리는 마크는 두 가지이며, `zone`이 그리는
 | `text * partition` | 노드마다 가운데에 적은 그 노드의 이름 |
 | `zone * partition` | 노드마다 직사각형 하나 |
 
-이 장의 첫 mosaic plot을 보면 교통수단의 칸은 도시마다 높이가 다릅니다. 이렇게 높이가 제각각인 칸마다 그 안에 교통수단의 이름을 적으려면 어떻게 할까요? 같은 partition으로 도출한 [`text`](marks/text.qmd) 레이어(layer)를 더하고 `label(name)`을 연결하면 됩니다. `commutes`에는 `name` 열이 없습니다. `bin`이 구간마다 센 개수를 새 열 `count`에 적듯이, `partition`은 노드마다 그 노드의 이름을 새 열 `name`에 적습니다. 글자 레이어는 이 열을 데이터에 원래 있던 열과 똑같이 읽습니다. 변환이 만드는 열은 [변환이 만드는 열](transforms.qmd#columns-a-transform-writes)에 모두 정리해 두었습니다. 두 레이어가 같은 partition의 계산 결과를 쓰므로, 이름이 저마다 자기 칸 안에 적힙니다.
+이 장의 첫 mosaic plot을 보면 교통수단의 칸은 도시마다 높이가 다릅니다. 이렇게 높이가 제각각인 칸마다 그 안에 교통수단의 이름을 적으려면 어떻게 할까요? 같은 partition으로 도출한 [`text`](marks/text.qmd) 레이어(layer)를 더하고 `label(name)`을 연결하면 됩니다. `commutes`에는 `name` 열이 없습니다. `bin`이 구간마다 행을 세어 그 개수를 새 열 `count`에 적듯이, `partition`은 노드마다 그 노드의 이름을 새 열 `name`에 적습니다. 글자 레이어는 이 열을 데이터에 원래 있던 열과 똑같이 읽습니다. 변환이 만드는 열은 [변환이 만드는 열](transforms.qmd#columns-a-transform-writes)에 모두 정리해 두었습니다. 두 레이어가 같은 partition의 계산 결과를 쓰므로, 이름이 저마다 자기 칸 안에 적힙니다.
 
 ```{r}
 data(commutes) + x(people) +
@@ -225,7 +225,7 @@ data(titanic) + zone * partition(class, sex, survived, cross = TRUE) + x(n) +
 
 칸마다 적힌 수는 그 칸에 속한 행의 `n`을 더한 값이므로, 어른과 어린이가 함께 세어집니다. 이제 사람 수를 그래프에서 바로 읽을 수 있습니다. 1등석에서는 여자 145명 가운데 141명이, 3등석에서는 남자 510명 가운데 88명이 살아남았습니다. 수는 칸의 가운데에 적히므로, 살아남지 못한 1등석 여자 4명의 칸처럼 아주 좁은 칸에서는 수가 칸보다 넓습니다.
 
-이 데이터에는 넷째 열 `age`가 더 있습니다. `age`를 넷째 계층으로 적으면, 칸 하나하나의 높이를 다시 나눕니다.
+이 데이터에는 넷째 열 `age`가 더 있습니다. 이 열을 넷째 계층으로 적으면, 칸 하나하나의 높이를 다시 나눕니다.
 
 ```{r}
 data(titanic) + zone * partition(class, sex, survived, age, cross = TRUE) +
@@ -282,7 +282,7 @@ data(titanic) + zone * partition(class, survived, cross = TRUE) * proportion +
 
 mosaic plot은 treemap과 비슷해 보입니다. 둘 다 패널을 직사각형으로 나누고, 직사각형의 넓이는 그 직사각형에 든 개수나 양을 나타냅니다. 그리는 방법도 같아서, 패널을 나눈 다음 나눈 부분을 다시 나눕니다.
 
-gog에서는 treemap을 `nest()` 공간에서 그립니다. [문법](grammar.qmd#spaces-the-surface-a-plot-is-drawn-on) 장에서 공간을 나열할 때 `nest`를 직사각형 안의 직사각형이라고 소개했습니다. 이번에는 `spending` 데이터의 group과 그 안의 item을 treemap으로 그려 보겠습니다. 위의 icicle 차트와 같은 데이터입니다.
+gog에서는 treemap을 `nest()` 공간에서 그립니다. [문법](grammar.qmd#spaces-the-surface-a-plot-is-drawn-on) 장에서 공간을 나열할 때 이 공간을 직사각형 안의 직사각형이라고 소개했습니다. 이번에는 `spending` 데이터의 group과 그 안의 item을 treemap으로 그려 보겠습니다. 위의 icicle 차트와 같은 데이터입니다.
 
 ```{r}
 data(spending) + bar * sum + x(group) + y(amount) + color(item) + nest() +
@@ -291,9 +291,9 @@ data(spending) + bar * sum + x(group) + y(amount) + color(item) + nest() +
 
 *"spending 데이터에서: sum으로 도출한 bar, x는 group, y는 amount, color는 item별, nest 공간에서."*
 
-이 문장은 막대 그래프를 읽듯이 읽으면 됩니다. `x(group)`은 group마다 막대를 하나씩 놓고, `y(amount)`는 막대의 크기를 정하며, `color(item)`은 막대를 item마다 한 부분씩 나눕니다. 그런 다음 `nest()`가 막대를 축을 따라 그리는 대신 패널의 구역 하나에 채워 넣으므로, 자리는 구역이 되고 크기는 그 구역의 넓이가 됩니다. 문장에 `x`와 `y`를 썼지만, 둘 다 축을 그리지는 않습니다. 그 까닭은 [구역으로 채운 패널의 `x`와 `y`](nest.qmd#x-and-y-in-a-packing)에서 설명합니다. 두 위치를 서로 바꿔 `x(amount) + y(group)`으로 써도, 구역으로 채운 패널에서는 가로 방향과 세로 방향에 뜻이 없으므로 같은 treemap이 그려집니다.
+이 문장은 막대 그래프를 읽듯이 읽으면 됩니다. `x(group)`은 group마다 막대를 하나씩 놓고, `y(amount)`는 막대의 크기를 정하며, `color(item)`은 막대를 item마다 한 부분씩 나눕니다. 그런 다음 `nest()`가 막대를 축을 따라 그리는 대신 패널의 구역 하나에 채워 넣으므로, 자리는 구역이 되고 크기는 그 구역의 넓이가 됩니다. 문장에 `x`와 `y`를 썼지만, 둘 다 축을 그리지는 않습니다. 그 이유는 [구역으로 채운 패널의 `x`와 `y`](nest.qmd#x-and-y-in-a-packing)에서 설명합니다. 두 위치를 서로 바꿔 `x(amount) + y(group)`으로 써도, 구역으로 채운 패널에서는 가로 방향과 세로 방향에 뜻이 없으므로 같은 treemap이 그려집니다.
 
-문장의 단어마다 그래프에서 하는 일이 보입니다. `x(group)`은 네 group을 만들고, `nest()`는 막대 그래프에서 간격이 막대를 구분하듯이 이 group들을 굵은 선으로 구분합니다. `color(item)`은 group마다 그 안을 item으로 나누며, 가는 선은 이렇게 나뉜 부분의 경계입니다. `y(amount)`는 부분마다 크기를 정하므로, 예산의 절반쯤을 차지하는 Housing이 왼쪽을 채웁니다. 그러니 바깥 계층인 group은 `x`에, 그 안에 들어가는 item은 `color`에 연결합니다. 반대로 `x(item) + color(group)`으로 쓰면 item마다 굵은 선으로 둘러싼 구역이 되고, group을 둘러싸는 선은 그려지지 않습니다. 그래프에는 group의 이름도 item의 이름도 적히지 않으므로, 어느 색이 어느 item인지는 범례로만 알 수 있습니다.
+문장의 단어마다 그래프에서 하는 일이 보입니다. `x(group)`은 네 group을 만들고, `nest()`는 막대 그래프에서 간격이 막대를 구분하듯이 이 group들을 굵은 선으로 구분합니다. `color(item)`은 group마다 그 안을 item으로 나누며, 가는 선은 이렇게 나뉜 부분의 경계입니다. `y(amount)`는 부분마다 크기를 정하므로, 예산의 절반쯤을 차지하는 Housing이 왼쪽을 채웁니다. 그러니 바깥 계층인 `group`은 `x`에, 그 안에 들어가는 `item`은 `color`에 연결합니다. 반대로 `x(item) + color(group)`으로 쓰면 item마다 굵은 선으로 둘러싼 구역이 되고, group을 둘러싸는 선은 그려지지 않습니다. 그래프에는 group의 이름도 item의 이름도 적히지 않으므로, 어느 색이 어느 item인지는 범례로만 알 수 있습니다.
 
 mosaic plot과 treemap은 가로 방향과 세로 방향이 나타내는 것이 다릅니다. mosaic plot은 계층을 적은 순서대로 폭, 높이, 다시 폭을 번갈아 나눕니다. 그래서 변마다 계층 하나의 이름이 적히고, 범주는 어느 세로줄에서나 같은 순서로 놓입니다. treemap은 구역(region)을 하나하나 되도록 정사각형에 가깝게 채워 넣습니다. 위의 treemap에서 Food의 두 item은 옆으로 나란히 놓이지만, Transport의 두 item은 위아래로 놓입니다. 직사각형을 정사각형에 가깝게 만들려고 그렇게 놓았을 뿐입니다. 두 방향에는 뜻이 없으므로 축을 그리지 않습니다.
 
@@ -309,7 +309,7 @@ icicle 차트는 전체를 이루는 부분을 그리는 셋째 방법이며, `p
 
 계층이 교차 방식으로 나뉘고, 한 열이 다른 열에 따라 달라지는지 알고 싶다면 mosaic plot을 그리십시오. [mosaic plot](#the-mosaic)에서 그린 1까지 채워 쌓은 막대와 달리, mosaic plot의 폭에는 도시마다 사람이 얼마나 많은지가 나타나고, 변에는 계층의 이름이 적힙니다. 범주를 저마다 변에 적어야 하므로, 계층마다 범주가 몇 개 되지 않아야 합니다. 계층이 세 개보다 많으면, [계층이 세 개 이상일 때](#more-than-two-levels)에서처럼 넷째 계층부터는 패싯으로 나누어 그리십시오. 이때 `* proportion`을 쓰면 패널마다 그 집단 안의 패턴이 잘 보이지만, 어느 집단이 더 큰지는 보이지 않습니다.
 
-계층이 내포 방식으로 나뉜다면 icicle 차트를 그리십시오. icicle 차트는 계층이 몇 개든 그릴 수 있고, `detail`처럼 일부 item에만 있는 계층도 그릴 수 있습니다([극좌표(polar)](polar.qmd#the-same-sentence-on-a-flat-page) 장에서 그려 봅니다). 부분을 길이로 비교하는데, 사람은 길이를 넓이보다 더 정확하게 비교합니다. 약점은 한 방향으로만 나눈다는 것입니다. 그래서 부분이 많으면 작은 부분이 아주 좁아집니다. [교차 방식인가, 내포 방식인가](#crossed-or-nested)에서 그린 예산 그래프에서도 item의 이름을 세워서 적어야 했습니다.
+계층이 내포 방식으로 나뉜다면 icicle 차트를 그리십시오. icicle 차트는 계층이 몇 개든 그릴 수 있고, `detail`처럼 일부 item에만 있는 계층도 그릴 수 있습니다([극좌표(polar)](polar.qmd#the-same-sentence-on-a-flat-page) 장에서 그려 봅니다). 부분을 길이로 비교하는데, 사람은 길이를 넓이보다 더 정확하게 비교합니다. 단점은 한 방향으로만 나눈다는 것입니다. 그래서 부분이 많으면 작은 부분이 아주 좁아집니다. [교차 방식인가, 내포 방식인가](#crossed-or-nested)에서 그린 예산 그래프에서도 item의 이름을 세워서 적어야 했습니다.
 
 부분이 많고 그 가운데 어느 것이 가장 큰지 알고 싶다면 treemap을 그리십시오. treemap은 가로와 세로 두 방향으로 나누므로, 작은 부분도 눈에 보일 만큼의 구역을 차지합니다. `color`는 두 계층 가운데 하나를 보여 주며, 색으로 보여 주는 계층을 먼저 비교하게 됩니다([색으로 보여 줄 계층](nest.qmd#which-level-the-color-shows)). treemap으로는 계층을 두 개까지만 그릴 수 있고, 선이 어느 계층을 나누는지는 선의 굵기로만 알 수 있습니다. icicle 차트는 계층마다 줄을 따로 둡니다. 셋째 계층이 있다면, 계층이 내포 방식으로 나뉠 때는 icicle 차트를, 교차 방식으로 나뉠 때는 mosaic plot을 그리십시오.
 
