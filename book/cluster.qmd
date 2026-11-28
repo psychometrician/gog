@@ -10,14 +10,16 @@ but you cannot see it by reading the rows. The `cluster` transform computes it. 
 treats each category of an axis as a **leaf** of a tree. It finds the two
 closest leaves and joins them into one branch. Then it measures again, treating
 that new branch as one item, and joins the closest two again. It repeats until
-one tree holds every leaf. The finished tree is called a **dendrogram**. As with
-a pie chart, gog has no mark with that name.
+one tree holds every leaf. The finished tree is called a **dendrogram**. gog has
+no mark with that name: `path` draws it, with the `cluster` transform.
 
-This chapter builds the tree, uses it to order a
+[Composition](composition.qmd#a-clustered-panel-decides-the-order) drew this tree
+above a tile plot. This chapter shows how it is built, uses it to order a
 [tile plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot), and then
 puts the two together as a clustered heatmap. `nutrients` holds one row per pair
 of food and nutrient. There are eight everyday foods, and each one is measured
-on five nutrients:
+on five nutrients, roughly per 100 grams of food: protein, fat, carbs and fiber
+in grams, and iron in milligrams:
 
 ```{r}
 #| echo: false
@@ -30,14 +32,18 @@ Which two of the eight foods are most alike, and which one is least like all the
 rest? To answer that, gog needs to know what to compare. Each leaf is
 described by a **profile**. `cluster(amount, over = nutrient)` says that one
 leaf's profile is its `amount` in every category of `nutrient`. So each food's
-profile is five numbers. Two numbers place a point on a scatter plot, and five
+profile is five numbers: salmon's is 25.4, 12.4, 0, 0 and 0.5, for protein, fat,
+carbs, fiber and iron. Two numbers place a point on a scatter plot, and five
 numbers place a point the same way, along five axes that are never drawn. The
 distance between two leaves is the straight-line distance between their points,
-the **Euclidean distance**. A single leaf counts as a branch too. The distance
-between two branches is the average of the distances from every leaf on one
-branch to every leaf on the other. This rule is called **average linkage**. At
-each step the two closest branches join. The place where they meet is a
-**join**, and it is drawn at that distance.
+the **Euclidean distance**. Beans and lentils are the closest pair, 3.97 apart,
+so they join first. A single leaf counts as a branch too. The distance between
+two branches is the average of the distances from every leaf on one branch to
+every leaf on the other. This rule is called **average linkage**. Spinach, for
+example, joins the branch of oats, rice, beans and lentils at 18.6, the average
+of its four distances to them, 14.6, 19.5, 22.0 and 18.4. At each step the two closest
+branches join. The place where they meet is a **join**, and it is drawn at that
+distance.
 
 ```{r}
 data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
@@ -63,7 +69,8 @@ all, so almonds are the food least like the rest.
 
 The transform writes the distances into a column called `distance`. Name it in
 `y()` when you want to change the distance axis, for example to set its range
-with `limits`. Here the axis runs from 0 to 60:
+with `limits`. Here the axis runs from 0 to 60, a round number above the last
+join, at 52.2:
 
 ```{r}
 data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
@@ -72,6 +79,15 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
 
 *"Given nutrients: paths derived by cluster on amount, over nutrient, x is
 food, y is distance from 0 to 60."*
+
+Limits must cover the whole tree, from 0 at the leaves to the last join. Limits
+that stop at 30 would cut the joins above 30, so gog refuses them:
+
+```{r}
+#| error: true
+data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+  y(distance, limits = c(0, 30))
+```
 
 You can also bind `distance` to `color`. Each place on the tree is at one
 distance, its height. `color(distance)` colors each straight segment by the
@@ -102,15 +118,14 @@ food."*
 
 Whichever axis carries the leaves, the tree is the same. Two things about how
 `cluster` builds it cannot be changed. First, distance is measured on the values
-as they are, with no rescaling. Fat runs from 0.3 to 49.9 and iron from 0.5 to
-3.7, so fat has far more effect on the distance than iron does. If you want
-every nutrient to have the same effect on the distance, rescale `amount`
-separately within each nutrient, in the host language, before you draw: for
-example, divide each amount by the largest amount of its nutrient. Second,
-branches join at their average distance, so a join is never closer to the leaf
-axis than the joins inside its two branches. Because distance is measured on
-the values themselves, two leaves with identical profiles are at distance zero,
-and their join is drawn at zero, where every leaf's segment begins.
+as they are, with no rescaling. Fat runs from 0.3 to 49.9 grams and iron from
+0.5 to 3.7 milligrams, so fat has far more effect on the distance than iron
+does. If you want every nutrient to have the same effect on the distance,
+rescale `amount` separately within each nutrient, in the host language, before
+you draw: for example, divide each amount by the largest amount of its nutrient.
+Second, branches join at their average distance, so a join is never closer to
+the leaf axis than the joins inside its two branches: spinach joins at 18.6,
+above the 9.97 at which oats, rice, beans and lentils became one branch.
 
 ## The order {#the-order}
 
@@ -128,7 +143,7 @@ data(nutrients) + zone + x(food) + y(nutrient) + color(amount) +
 *"Given nutrients: zones, x is food, y is nutrient, color by amount."*
 
 `zone * cluster` draws the same tiles in the tree's order. On a tile plot,
-`amount` is already bound to `color`, so `cluster` does not name it again. `over`
+`amount` is already bound to `color`, so `cluster` need not name it again. `over`
 names the profile column, `nutrient`, which is on `y`. The other axis, `food` on
 `x`, holds the leaves, and that is the axis the tree reorders:
 
@@ -141,8 +156,9 @@ data(nutrients) + zone * cluster(over = nutrient) +
 *"Given nutrients: zones derived by cluster over nutrient, x is food, y is
 nutrient, color by amount."*
 
-Chicken and salmon are next to each other on the left, and oats, rice, beans and
-lentils are together between spinach and almonds.
+The dark protein cells of chicken and salmon are now next to each other on the
+left, and the carbs row is dark across oats, rice, beans and lentils. Almonds, at
+the right edge, have the darkest cell of all, their fat.
 
 ## The clustered heatmap {#the-clustered-heatmap}
 
@@ -150,9 +166,10 @@ So far one tree has ordered one axis. Put a tree on two sides of the tiles,
 above and to the right, and each axis takes its order from the tree along that
 side. A tile plot colored by a value is often called a heatmap, so the result
 is usually called a **clustered heatmap**. It is three plots joined by two
-operators: a tree above, the tile plot below it, and a second tree to the right
-of the tiles. A tree uses the position that does not hold the leaves for the
-distance, so it cannot be drawn as a layer over the tiles it orders. The plots align because they share
+operators: `/` puts a tree above the tile plot, and `|` puts a second tree to
+the right of the tiles. The top tree puts the distance on `y`, where the tiles
+have `nutrient`, and the tree on the right puts it on `x`, where the tiles have
+`food`, so neither tree can be drawn as a layer over the tiles it orders. The plots align because they share
 axes, as the marginal plot in [Composition](composition.qmd#the-marginal-plot)
 does. A second rule from
 [that chapter](composition.qmd#a-clustered-panel-decides-the-order) sets the
@@ -160,8 +177,9 @@ order of each shared axis: a shared categorical axis takes the order a clustered
 panel computed for it. The tile plot under the top tree carries no `cluster` of
 its own. It
 is the same plain tile plot drawn earlier in this chapter, without its title.
-`theme(legend = "bottom")` puts its legend under the tiles, so the tree on the
-right is next to the tiles it orders. The tile plot takes its column order
+A legend is on the right unless you move it, which would put it between the
+tiles and the tree on the right. `theme(legend = "bottom")` puts it under the
+tiles, so that tree is next to the tiles it orders. The tile plot takes its column order
 from the tree above and its row order from the tree on the right.
 
 ```{r}
@@ -181,8 +199,8 @@ Each column of tiles is one food. Follow the tree upward from a column to its
 first join: that join shows which food, or which group of foods, the column's
 food is most like. The tree on the right swaps food and nutrient: its leaves
 are the five nutrients, and each nutrient's profile is its amount in the eight
-foods. Iron and fiber join first. The two trees decide the order of the foods
-across the page and of the nutrients down it.
+foods. Iron and fiber join first, because both are small amounts in most foods,
+the effect of measuring with no rescaling described in [The tree](#the-tree).
 
 ## What cluster refuses {#what-cluster-refuses}
 
@@ -237,6 +255,22 @@ data(gm_eras) + path * cluster(life, over = era) + x(continent)
 Aggregate to one row per continent and era in the host language first, for
 example with each continent's mean `life` in each era.
 
+You may want to color the tree by food, so that each food has its own color.
+But each stroke of the tree joins many rows, so no one value of `food` belongs
+to it, and gog refuses `color(food)`:
+
+```{r}
+#| error: true
+data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+  color(food)
+```
+
+The message points to two sentences that work. `color(distance)` reads the
+tree's own distance: `cluster` computes one for every place on the tree, joins
+included, while `food` has a value only at the leaves ([The tree](#the-tree)).
+And `style()` draws the whole tree in one color, such as `style(color =
+"firebrick")`.
+
 ## Where the limits are {#where-the-limits-are}
 
 Each refusal above has a fix, in the sentence or in your table. The limits
@@ -246,28 +280,14 @@ has no word for.
 Trees are often drawn in a circle, with the leaves around the rim, so you may
 want to draw one that way. [`polar()`](polar.qmd) draws a plot in a circle, and
 a tree inside it is valid grammar that gog does not draw. A circular tree
-needs curved segments, and `path` draws straight ones. Write `polar()`, and
-gog says so:
+needs curved segments, and `path` draws straight ones, so gog refuses it:
 
 ```{r}
 #| error: true
 data(nutrients) + path * cluster(amount, over = nutrient) + x(food) + polar()
 ```
 
-You may want to color the tree by food, so that each food has its own color.
-But a join connects two or more foods, so it has no single food to take a color
-from, and gog refuses `color(food)`:
-
-```{r}
-#| error: true
-data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
-  color(food)
-```
-
-To draw the whole tree in one color instead, name the color in `style()`, such
-as `style(color = "steelblue")`. `color(distance)` works, because `distance`
-is not a column of your table: `cluster` writes it, and each place on the tree
-has one distance ([The tree](#the-tree)).
+The message gives that reason and says to drop `polar()`.
 
 You may also want to choose a distance and give each branch below it its own
 color, one color for each group of foods. The grammar has no word for that, so
@@ -278,15 +298,15 @@ gog cannot draw it.
 This chapter drew a dendrogram with `path * cluster`. Each category on the leaf
 axis is a leaf, its profile is its values across the column named in `over`, and
 the two closest branches join first, at their average distance. The transform
-writes that distance as a column, `distance`, which can set the axis or the
-color. `zone * cluster` uses the same tree only for its order, so similar
+writes that distance as a column, `distance`, which can set the axis or
+`color`. `zone * cluster` uses the same tree only for its order, so similar
 categories are next to each other on a tile plot. Three plots composed with `/`
 and `|` make a clustered heatmap, where each tree orders the axis it shares with
-the tiles. `cluster` refuses a second order, a continuous profile column, and a
+the tiles. gog refuses a second order, a continuous profile column, and a
 profile entry with more than one row.
 
 ## What comes next {#what-comes-next}
 
-`cluster` reorders an axis, and the plot still uses two positions.
-[Space](space.qmd) adds the third position, `z`, and draws the marks inside a
-cube you can turn.
+`cluster` orders an axis, and every plot in this chapter uses two positions.
+[Space](space.qmd) adds a third, `z`, and draws the marks inside a cube you can
+turn.

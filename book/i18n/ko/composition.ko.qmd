@@ -342,7 +342,7 @@ tile plot에는 `cluster`가 따로 없습니다. 나무와 `food`를 함께 쓰
      order(amount))
 ```
 
-거부 메시지에는 `order(amount)`를 빼거나, `cluster`를 빼고 정렬을 남기라는 안내가 나옵니다. [cluster](cluster.qmd#the-clustered-heatmap) 장에서는 이 규칙에 따라 tile plot의 두 변에 나무 구조를 하나씩 붙이고, 나무마다 축 하나의 순서를 정합니다.
+거부 메시지에는 `order(amount)`를 빼거나, `cluster`를 빼고 정렬을 남기라는 안내가 나옵니다. [군집(cluster)](cluster.qmd#the-clustered-heatmap) 장에서는 이 규칙에 따라 tile plot의 두 변에 나무 구조를 하나씩 붙이고, 나무마다 축 하나의 순서를 정합니다.
 
 ## marginal histogram을 얼마나 가늘게 그릴까요? `theme(width =, height =)` {#how-thin-is-the-marginal-histogram-themewidth-height}
 
