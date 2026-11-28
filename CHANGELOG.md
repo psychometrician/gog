@@ -6,6 +6,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ## 0.6.4 (unreleased)
 
+One change needs a new spelling in existing code: `flow(shared = TRUE)` is now
+`flow(same_places = TRUE)`, in all four languages, and the old name is refused
+with a message that names the new one. Some sentences that drew before are now
+refused, each with a message. Most wrote one value twice in one place: a
+channel, a setting, a title, a `palette()` or an `order()`. The others set a
+cluster tree's `distance`, ordered an axis that a clustered panel orders, or
+gave a flow a log scale, a misspelled weight, or layers that disagree.
+
 ### Added
 
 - **`reverse = TRUE` runs a position from its high end to its low end.** It is
@@ -31,17 +39,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   faint at its start and dark at its end. A mapped width runs from 1 to 6
   pixels, as on `edge`, `interval` and `rule`, and the legend draws a short line
   at each width and opacity. It works flat, in `polar()`, on a globe, and for a
-  `path` in the cube. A category still splits the rows into one stroke for each
-  group. A width or an opacity from a column that a summary replaced, such as
+  `path` in the cube. Over a pair transform, `line * range + size(life)` widens
+  each boundary by its own row. A categorical `color` or `group` still splits
+  the rows into one stroke for each group. A width or an opacity from a column that a summary replaced, such as
   `line * mean + size(population)`, is refused, as on `point * mean`. A plot-wide
   `size()` or `opacity()` written before the marks now reaches a line too.
 - **A `line`, a `step` or an `area` that counts lies on its side with its column
   on `y`, as a `bar` does.** With `bin`, `count`, `density` or `proportion` and a
-  column of numbers on `y`, the transform's result goes on `x` and the mark runs
-  up the page: `line * density + y(life)` draws the density curve on its side,
+  column of numbers on `y`, the transform's result goes on `x`, and the mark runs
+  up the page. `line * density + y(life)` draws the density curve on its side,
   `area * density + y(life)` fills it from zero on `x`, and `step * bin +
   y(life)` draws the histogram outline on its side. These sentences were refused,
-  with the direction to move the column to `x`. A density can now stand to the
+  with the direction to move the column to `x`. A density can now be drawn to the
   right of a scatter in a marginal plot, sharing its `y` axis. Turned this way, a
   line does not bend into `polar()`, and the message gives the upright sentence,
   which does.
@@ -52,17 +61,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `smooth_band` takes the same `span`, so a band can match its line. A span
   outside that range is refused, and so is one that leaves a group's local fit
   fewer than 3 rows (4 for a band); the message names the smallest span that
-  works. `straight` and `straight_band` fit one line through every row and refuse
-  a span.
+  works. `straight` fits one line through every row and refuses a span.
 - **An arrowhead takes the width and the opacity of the row it points at.** On a
   `path` whose width changes, the stroke stops at the base of the head, so the
   two meet instead of one covering the other.
 - **A partition weighed on `y` lies on its side.** `zone * partition(city, mode,
   cross = TRUE) + y(people)` draws the mosaic with the cities dividing the height,
   from the top down, named down the left; nested, the icicle's levels run from
-  left to right. Orientation is read off the bindings, as a bar's is. Weighing
-  one partition on both `x` and `y` is refused, and a partition weighed on `y` in
-  `polar()` is refused as not drawn yet, pointing to `x` for the sunburst.
+  left to right. Its direction follows from the bindings, as a bar's does.
+  Weighing one partition on both `x` and `y` is refused, and a partition weighed
+  on `y` in `polar()` is refused as valid grammar the engine does not draw, with
+  `x` named for the sunburst.
 - **`facet(within = )` nests one facet column in another.** `| facet(country,
   within = continent)` gives each continent a row of panels for only its own
   countries, with the continent's name written once above the row. With `/`, each
@@ -91,31 +100,32 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **Flow messages name the setting, not a made-up kind of flow.** Where a
   message said "a layered flow", it now says "a flow with `layered` set to
   true".
-- **`gog_table()` reads the manual's tables from their name alone.** A CSV
-  records no type, no category order and no date, so a table read from the
-  manual differed from the one its plots drew: labels written as numbers, such
-  as `gm_eras`'s `era` (`1957`, `2007`), came back as numbers and a facet on
-  them was refused; `nightingale`'s months fell into the order of the rows; and
-  dates came back as text. The manual now lists, beside its tables, the text
-  columns, the declared order of 29 categorical columns and the 6 date columns,
-  and `gog_table()` applies them in all four languages. `text` still keeps any
-  other column as text.
+- **`gog_table()` reads the book's tables from their name alone.** A CSV records
+  no type, no category order and no date, so a table read from the book
+  differed from the one its plots drew. Labels written as numbers, such as
+  `gm_eras`'s `era` (`1957`, `2007`), came back as numbers, and a facet on them
+  was refused. `nightingale`'s months fell into the order of the rows, and dates
+  came back as text. The book now lists, beside its tables, the columns that
+  hold text, the declared order of 29 categorical columns and the 6 date
+  columns, and `gog_table()` applies them in all four languages. The `text`
+  argument of `gog_table()` still keeps any other column as text.
 - **Plots arranged with `|` and `/` get panels of the same size.** An arrangement
-  used to give each plot the same share of the page, so whatever a plot drew
-  beside its panel came out of its own share. The plot whose axis its neighbor
-  drew had a wider panel, and a plot with a legend had a narrower one. Now each
+  used to give each plot the same share of the page, so the room a plot needed
+  beside its panel was taken from its own share. Where two plots share an axis,
+  only one draws it, so the other had a wider panel, and a plot with a legend had
+  a narrower one. Now each
   plot first gets the room for its axes, its title and its legend, and only the
   rest is split evenly between the panels. Two plots of the same table side by
   side, or one above the other, have panels of one size, and `theme(width = )`
   is no longer needed to match them. A plot that asks for a size with
-  `theme(width =, height =)` still gets it. A plot with a stated `ratio`, or a
-  `map`, is placed as before.
+  `theme(width =, height =)` still gets it. A plot with a stated `ratio`, a `map`,
+  a freed axis or a wrapped facet is placed as before.
 - **One legend key decodes every layer that shares its column.** When layers of
   different marks map one column to `size` or `opacity`, such as a line and a
-  point both sized by `population`, each key row draws every layer's key on top
-  of each other: a short line at that width with a dot of that radius on it.
-  The key used to draw only the first layer's, so the other layer's sizes went
-  undecoded.
+  point both sized by `population`, each key row draws the keys of every layer,
+  one over the other: a short line at that width with a dot of that radius on
+  it. The key used to draw only the first layer's, so the other layer's sizes had
+  no key.
 - **A legend over a column of whole numbers names a whole number in the middle.**
   A continuous key shows the column's smallest value, its middle and its
   largest. Over years from 1952 to 2007 the middle read 1979.5, a year no row
@@ -128,8 +138,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   bottom and `b`'s down the left, each side titled with its column, and a third
   and a fourth level along the top and down the right. The icicle and the
   sunburst draw no ticks either. A place on these axes was a running total, and
-  a height deep in a mosaic a share of a share, so the numbers answered nothing a
-  reader asks. A name written with `x_label()` or `y_label()` is still drawn.
+  a height deep in a mosaic a share of a share, so a reader has no use for those
+  numbers. A name written with `x_label()` or `y_label()` is still drawn.
 - **A mosaic leaves a gap between its parts, narrower at each level.** The gap
   between two columns is the widest, and each deeper level's gap is narrower
   than the one above it, so the gaps alone show the levels, with no color or
@@ -157,43 +167,47 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 ### Fixed
 
 - **A flow refuses a log scale on its amount.** `y(n, scale = "log")` on a flow
-  drew the linear bands under ticks from 10^101 upward, and a shared or layered
-  flow ignored the scale. A slot's edges are running totals, which a log scale
+  drew the linear bands under ticks from 10^101 upward, and a flow with
+  `same_places` or `layered` set to true ignored the scale. A slot's edges are running totals, which a log scale
   cannot show, so the message says to drop it.
 - **The layers of one flow name one flow.** A `zone * flow()` or `text * flow()`
   naming other stages, or the same stages in another order, drew a stage with no
-  bands or took the bands' order in silence; it is now refused. So is a shared
-  flow whose two columns declare different orders, which dropped one of them.
+  bands or took the bands' order in silence; it is now refused. So is a flow with
+  `same_places = TRUE` whose two columns declare different orders, which
+  dropped one of them.
 - **Settings on a cluster tree's `distance` are checked.** `y(distance, scale =
   "log")` drew linear positions under ticks from 1 to 10^52; it is refused, since
   every leaf is at distance 0. `scale = "time"` and `"category"`, `free` on a
   plot with one panel, and `limits` that would cut the tree's joins were ignored
-  or cut joins silently; each is refused with what to write instead. The same
+  or cut joins in silence; each is refused with what to write instead. The same
   holds on `color`, `size` and `opacity`.
 - **Cluster messages say what works.** `color(food)` on a tree is named, not
-  printed as `color(...)`, and points to `color(distance)`. Several rows per leaf
-  with no `over` names the column that indexes them, as in `cluster(amount, over =
-  nutrient)`. `distance` on both positions, and `color(distance)` on a clustered
-  tile plot, each get one message that says what to write.
+  printed as `color(...)`, and points to `color(distance)`. With several rows per
+  leaf and no `over`, the message names the column that indexes them, as in
+  `cluster(amount, over = nutrient)`. `distance` on both positions, and
+  `color(distance)` on a clustered tile plot, each get one message that says
+  what to write. The messages say "join" where they said "elbow" and "merge
+  distance".
 - **`style(angle = )` turns a Sankey diagram's names.** On a flow with
   `layered = TRUE`, the setting was accepted and ignored, while the other flows
-  honored it. Each name now turns about the edge of its slot and runs away from
+  honored it. Each name now turns around the edge of its slot and points away from
   it, so `x(amount)` with `style(angle = 90)` on the `text` layer draws a Sankey
   diagram from top to bottom whose names hang below their slots.
 - **A flow refuses a misspelled weight on `y`.** `data(titanic) + y(nn) +
   ribbon * flow(class, survived)`, with a typo for `n`, drew every row as one
   person with no message, while the same typo on `x` was refused. Both are
   refused now. `count` is the one name the table need not hold: on a table with
-  no `count` column it is the number of rows on each path, on either axis, so
-  `x(count)` draws a flow of one row per person from top to bottom. Off the
+  no `count` column it is the number of rows on each path, on either axis. On a
+  table with one row per person, `x(count)` draws a flow from top to bottom. Off the
   axes, `label(count)` says to write `label(name)`, and `color(count)` on the
   bands says that a band's color takes a category, where both said to check the
   spelling.
 - **Three flow messages say what works.** `order()` on a flow points only to
   declaring the column's order, not to binding a category, which a flow refuses.
   `polar()` on a stage flow offers the chord diagram with the sentence's own
-  columns only when they name one set of places. A color written before a flow's
-  marks says that a slot or a name takes its color from `style()`.
+  columns only when they name one set of places. For a color written before a
+  flow's marks, the message says that a slot or a name takes its color from
+  `style()`.
 - **A label or a color that names a partition's weight reads the weight.**
   `text * partition(city, mode, cross = TRUE) + label(people)` printed each
   column's position, the same number in every cell of a column, and
@@ -218,7 +232,7 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   axis they share was dropped in silence, and the tree's order drawn; inside one
   plot the same two orders were already refused. The message says to drop the
   `order()`, or to drop the `cluster` and keep the sort. Sorting the axis the
-  tree does not order, such as a tile plot's profile axis, still draws.
+  tree does not order, such as the other axis of a tile plot, still draws.
 - **A freed axis's own numbers are thinned when they crowd.** Each panel of a
   freed axis prints its own numbers, and in narrow panels they were printed over
   one another, as "6008001000" under `x(gdp, free = TRUE)`. Each panel now leaves
@@ -228,8 +242,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   the marks, replaced the first in silence: `point + x(population) + x(gdp)` drew
   `point + x(gdp)`, and a misspelled column in the first was never checked. Now
   the sentence is refused, and the message says to keep one or write the other
-  after a second mark (for a channel with a legend, to show it with another
-  channel). A setting written twice for one mark, as in `style(size = 3) +
+  after a second mark, or, for a channel with a legend, to show the other column
+  with another channel. A setting written twice for one mark, as in `style(size = 3) +
   style(size = 5)`, is refused the same way. A layer's own column beside the
   plot's, and two `style()` calls that set different things, are unchanged.
 - **A second `title()`, `subtitle()`, `caption()` or axis label is refused.** A
@@ -242,9 +256,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   message now says to sort the other axis by declaring its column's order. Two
   `theme()` calls still combine when they set different things, on a plot and on
   an arrangement; a setting written in both, or a second preset, is refused.
-- **A partition draws `x(depth)` as it says.** The binding was dropped in silence
-  and every leaf weighed 1; it now names the depth axis, so the partition lies on
-  its side, tallied.
+- **A partition draws `x(depth)` instead of dropping it.** The binding was
+  dropped in silence and every leaf weighed 1; it now names the depth axis, so
+  the partition lies on its side, and each leaf counts as one.
 - **A partition read as shares keeps its own axis when it is arranged beside
   another plot of the same column.** `zone * partition(…) * proportion` placed
   with `|` or `/` beside a plain partition shared one axis with it, running to
@@ -258,10 +272,6 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   mark but `line` was told "the point radius, default 4.5"; a `step`, an
   `interval`, a `rule` and an `edge` are now told their default width of 1.5, a
   `path` 2, and a `text` its font size of 13.
-- **A width or an opacity from the measured column, on a `line` over a pair
-  transform, is drawn.** `line * range + size(life)` draws each boundary, and
-  each boundary's row holds one value. It was refused with a message saying each
-  band holds two values, which is true only of an `interval`.
 - **`cumulative` beside `proportion`, or beside a `stack` asked for shares, is
   refused for its real reason.** The message said one of the two would be
   discarded, and neither is. It now says a sentence rescales its measurement
@@ -278,7 +288,7 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   no "yet".** One legend would have mixed every level of the hierarchy. The
   message now names the first level for each branch, the last level for each
   part, and `color(depth)` for each ring. On a flow's slots, `color(name)` gets
-  the same refusal as any other color there: a slot takes its paint from
+  the same refusal as any other color there: a slot takes its color from
   `style()`.
 
 ## 0.6.3 (2026-11-12)

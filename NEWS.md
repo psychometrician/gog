@@ -4,22 +4,22 @@ An axis can now run from its high end to its low end. `reverse = TRUE` is
 written on the binding, as a scale is, and only the direction changes: the
 values, the ticks and the limits stay the same. `y(depth, reverse = TRUE)` draws
 an icicle chart's first level at the top. In `polar()` a reversed radius puts
-the high end at the center. A cluster tree drawn with `y(distance, reverse =
-TRUE)` then has its leaves on the rim and its joins bent into arcs.
+the high end at the center. A cluster tree now draws in `polar()`, its joins
+bent into arcs, and `y(distance, reverse = TRUE)` puts its leaves on the rim.
 
 A line, a step or a path can now take its width and its opacity from a column,
 as it already took its color. These marks join many rows into one stroke, and
 the width and the opacity change along it: each straight piece is drawn halfway
 between the two rows it joins. `path + x(gdp) + y(life) + color(country) +
-size(population)` draws each country's route wider as its population grows, in
-the way Minard drew Napoleon's army, and `opacity(year)` draws each route faint
-at its start and dark at its end, so its direction shows without an arrow.
+size(population)` draws each country's route wider as its population grows.
+`opacity(year)` draws each route faint at its start and dark at its end, so its
+direction shows without an arrow.
 
 A line, a step or an area that counts can now lie on its side, as a bar could.
 Write the column on `y`, and the count or the density goes on `x`:
 `line * density + y(life)` draws the density curve running up the page. So a
-density curve can stand to the right of a scatter in a marginal plot, beside the
-one above it, each on the axis it shares with the scatter.
+marginal plot can draw one density curve above a scatter and another to its
+right, each on the axis it shares with the scatter.
 
 A facet can now nest one column in another. Crossing `country` with `continent`
 draws a panel for every pair, so the ten most populous countries, in three

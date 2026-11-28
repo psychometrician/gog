@@ -19,7 +19,10 @@ gog의 문법 전체를 한 페이지에 모았습니다. 아래 표에는 gog �
 # language, its kernel chapter is `grammar.<lang>.qmd` beside the English one,
 # and the section is found by its id, which every edition keeps. With no
 # translation of the kernel chapter, the English table stands in.
-fm <- rmarkdown::yaml_front_matter(knitr::current_input(dir = TRUE))
+# Outside a render no chapter is being knitted, so there is no front matter to
+# read and the English table stands in, as it does for an untranslated card.
+input <- tryCatch(knitr::current_input(dir = TRUE), error = function(e) NULL)
+fm <- if (length(input) && file.exists(input)) rmarkdown::yaml_front_matter(input) else list()
 lang <- fm[["gog-translation"]][["lang"]]
 if (is.null(lang)) lang <- "en"
 g <- readLines(Filter(file.exists, c(paste0("grammar.", lang, ".qmd"), "grammar.qmd"))[1])
