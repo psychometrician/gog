@@ -27,7 +27,7 @@ use crate::render::palette::{NEUTRAL_INK, PALETTE_GOG};
 use crate::render::pattern::{FillTexture, PatternMap};
 use crate::render::svg::SvgRenderer;
 use crate::render::polar::{Polar, RING_NAME_GAP};
-use crate::render::text::{esc, estimate_cap_height};
+use crate::render::text::{esc, estimate_cap_height, turn_attr, turn_of};
 use crate::render::{Layout, Whole};
 use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER, FLOW_ARRIVE, FLOW_PATH, FLOW_STAGE, NODE_NAME};
 
@@ -297,7 +297,11 @@ impl SvgRenderer {
         let opacity = st.opacity.unwrap_or(1.0);
         let fill = st.color.as_deref().map(esc).unwrap_or_else(|| NEUTRAL_INK.to_string());
         let cap = estimate_cap_height(fs);
-        // Which layer comes last is read off the layers' numbers, among every
+        // `style(angle = )` turns each name about the edge of its slot, anchored at
+        // the end nearest the slot so that the name runs away from it, never across
+        // it. Written but ignored until 2026-11-27, while the stage flow and the
+        // shared flow honored it: a silent drop (§12) and a gap in the settable rule.
+        let turn = turn_of(st);
         // layer the axis holds: not the axis's list order, which runs bottom to
         // top down a page, and not this frame's rows, which a selection's pass
         // cuts down to the places it draws.
@@ -308,24 +312,62 @@ impl SvgRenderer {
             let Some(k) = cats.iter().position(|c| *c == stage[r]) else { continue };
             let mid = (lo[r] + hi[r]) / 2.0;
             let after = number(&stage[r]) < last;
-            let (x, y, anchor) = if down {
-                let (a, b) = layered_edges(l.map_y(k as f64, ys.0, ys.1));
-                let x = l.map_x(mid, xs.0, xs.1);
-                match after {
-                    true => (x, a.max(b) + LAYERED_NAME_GAP + cap, "middle"),
-                    false => (x, a.min(b) - LAYERED_NAME_GAP, "middle"),
+            let (x, y, anchor) = match turn {
+                None if down => {
+                    let (a, b) = layered_edges(l.map_y(k as f64, ys.0, ys.1));
+                    let x = l.map_x(mid, xs.0, xs.1);
+                    match after {
+                        true => (x, a.max(b) + LAYERED_NAME_GAP + cap, "middle"),
+                        false => (x, a.min(b) - LAYERED_NAME_GAP, "middle"),
+                    }
                 }
-            } else {
-                let (a, b) = layered_edges(l.map_x(k as f64, xs.0, xs.1));
-                let y = l.map_y(mid, ys.0, ys.1) + cap / 2.0;
-                match after {
-                    true => (b + LAYERED_NAME_GAP, y, "start"),
-                    false => (a - LAYERED_NAME_GAP, y, "end"),
+                None => {
+                    let (a, b) = layered_edges(l.map_x(k as f64, xs.0, xs.1));
+                    let y = l.map_y(mid, ys.0, ys.1) + cap / 2.0;
+                    match after {
+                        true => (b + LAYERED_NAME_GAP, y, "start"),
+                        false => (a - LAYERED_NAME_GAP, y, "end"),
+                    }
+                }
+                Some(angle) => {
+                    // The point on the slot's edge the name hangs from, and the
+                    // direction out of the slot.
+                    let (ex, ey, out) = if down {
+                        let (a, b) = layered_edges(l.map_y(k as f64, ys.0, ys.1));
+                        let x = l.map_x(mid, xs.0, xs.1);
+                        match after {
+                            true => (x, a.max(b) + LAYERED_NAME_GAP, (0.0, 1.0)),
+                            false => (x, a.min(b) - LAYERED_NAME_GAP, (0.0, -1.0)),
+                        }
+                    } else {
+                        let (a, b) = layered_edges(l.map_x(k as f64, xs.0, xs.1));
+                        let y = l.map_y(mid, ys.0, ys.1);
+                        match after {
+                            true => (b + LAYERED_NAME_GAP, y, (1.0, 0.0)),
+                            false => (a - LAYERED_NAME_GAP, y, (-1.0, 0.0)),
+                        }
+                    };
+                    // On the page, a name turned by `angle` reads along (cos, -sin),
+                    // and its letters stand up along (-sin, -cos).
+                    let (s, c) = angle.to_radians().sin_cos();
+                    let along = c * out.0 - s * out.1;
+                    let up = (-s, -c);
+                    if along.abs() > 1e-9 {
+                        // The name runs away from the slot: its letters centered on
+                        // the slot's middle.
+                        let anchor = if along > 0.0 { "start" } else { "end" };
+                        (ex - cap / 2.0 * up.0, ey - cap / 2.0 * up.1, anchor)
+                    } else {
+                        // The name runs along the slot's side: all of its height
+                        // kept outside the slot.
+                        let lift = if up.0 * out.0 + up.1 * out.1 >= 0.0 { 0.0 } else { cap };
+                        (ex + lift * out.0, ey + lift * out.1, "middle")
+                    }
                 }
             };
             writeln!(svg,
-                r#"    <text x="{x:.2}" y="{y:.2}" text-anchor="{anchor}" fill="{fill}" fill-opacity="{opacity:.3}">{}</text>"#,
-                esc(&names[r]),
+                r#"    <text x="{x:.2}" y="{y:.2}" text-anchor="{anchor}" fill="{fill}" fill-opacity="{opacity:.3}"{}>{}</text>"#,
+                turn_attr(turn, x, y), esc(&names[r]),
             ).unwrap();
         }
         writeln!(svg, "  </g>").unwrap();

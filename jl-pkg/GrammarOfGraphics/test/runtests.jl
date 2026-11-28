@@ -1000,6 +1000,12 @@ end
            ribbon * flow(:source, :target; layered = true, same_places = true) +
            zone * flow(:source, :target; same_places = true, layered = true)
     @test render_svg(both) == drawn
+    turned = render_svg(data(links; name = "links") + x(:amount) +
+                        ribbon * flow(:source, :target; layered = true) +
+                        zone * flow(:source, :target; layered = true) +
+                        text * flow(:source, :target; layered = true) + label(:name) +
+                        style(angle = 90))
+    @test occursin("rotate(-90.00", turned)
     ring = Dict("source" => ["A", "B"], "target" => ["B", "A"], "amount" => [1.0, 2.0])
     @refuses render_svg(data(ring; name = "ring") + y(:amount) +
                         ribbon * flow(:source, :target; layered = true)) "form a cycle"

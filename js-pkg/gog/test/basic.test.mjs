@@ -1442,6 +1442,12 @@ test("a layered flow draws the Sankey diagram", () => {
     layer(ribbon, flow(col.source, col.target, { layered: true, same_places: true })),
     layer(zone, flow(col.source, col.target, { same_places: true, layered: true }))));
   assert.equal(both, drawn, "same_places beside layered draws the same Sankey diagram");
+  const turned = render_svg(plot(data(links, { name: "links" }), x(col.amount),
+    layer(ribbon, flow(col.source, col.target, { layered: true })),
+    layer(zone, flow(col.source, col.target, { layered: true })),
+    layer(text, flow(col.source, col.target, { layered: true })), label(col.name),
+    style({ angle: 90 })));
+  assert.ok(turned.includes("rotate(-90.00"), "style({ angle: 90 }) turns a layered flow's names");
   refuses(() => flow(col.source, col.target, { layered: "yes" }), /true or false/);
 });
 

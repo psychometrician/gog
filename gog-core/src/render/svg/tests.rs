@@ -527,6 +527,32 @@ fn a_layered_flow_is_the_sankey_diagram() {
     assert!(name("Rent").contains(r#"text-anchor="end""#), "before the last layer's slot");
 }
 
+/// **`style(angle = )` turns a layered flow's names about their slots**
+/// (2026-11-27). It was written and ignored while the stage and shared flows
+/// honored it. A turned name hangs from its slot's edge and runs away from it:
+/// at 90 degrees, top to bottom, a name reads upward below its slot (`end`),
+/// and in the last layer, where nothing follows, above it (`start`). With no
+/// angle nothing is turned.
+#[test]
+fn a_layered_flows_names_turn_about_their_slots() {
+    let plain = SvgRenderer::default().render(&layered_spec(), &link_table());
+    assert!(!plain.contains("rotate("), "no angle, no turn: {plain}");
+    let mut spec = layered_spec();
+    spec.x = spec.y.take();
+    spec.layers[2].style.angle = Some(90.0);
+    let svg = SvgRenderer::default().render(&spec, &link_table());
+    let name = |p: &str| svg.lines().find(|l| l.contains(&format!(">{p}</text>")))
+        .unwrap_or_else(|| panic!("{p} is named: {svg}")).to_string();
+    for p in ["Salary", "Income", "Housing"] {
+        let l = name(p);
+        assert!(l.contains("rotate(-90.00") && l.contains(r#"text-anchor="end""#), "{p} hangs below: {l}");
+    }
+    for p in ["Rent", "Repairs"] {
+        let l = name(p);
+        assert!(l.contains("rotate(-90.00") && l.contains(r#"text-anchor="start""#), "{p} stands above: {l}");
+    }
+}
+
 /// **A brush on a layered flow's `name` keeps the place's own links**, one
 /// step each way: the two incomes into `Income` and its links to `Taxes` and
 /// `Housing` stay, while `Housing`'s own links step back, since a band out of

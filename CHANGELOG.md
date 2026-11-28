@@ -145,6 +145,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   naming other stages, or the same stages in another order, drew a stage with no
   bands or took the bands' order in silence; it is now refused. So is a shared
   flow whose two columns declare different orders, which dropped one of them.
+- **`style(angle = )` turns a Sankey diagram's names.** On a flow with
+  `layered = TRUE`, the setting was accepted and ignored, while the other flows
+  honored it. Each name now turns about the edge of its slot and runs away from
+  it, so `x(amount)` with `style(angle = 90)` on the `text` layer draws a Sankey
+  diagram from top to bottom whose names hang below their slots.
 - **A flow refuses a misspelled weight on `y`.** `data(titanic) + y(nn) +
   ribbon * flow(class, survived)`, with a typo for `n`, drew every row as one
   person with no message, while the same typo on `x` was refused. Both are

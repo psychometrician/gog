@@ -2571,6 +2571,12 @@ _both = (data(_links, name="links") + y(col.amount)
          + ribbon * flow(col.source, col.target, layered=True, same_places=True)
          + zone * flow(col.source, col.target, same_places=True, layered=True))
 assert render_svg(_both) == _drawn, "same_places=True beside layered=True draws the same Sankey"
+_turned = render_svg(data(_links, name="links") + x(col.amount)
+                     + ribbon * flow(col.source, col.target, layered=True)
+                     + zone * flow(col.source, col.target, layered=True)
+                     + text * flow(col.source, col.target, layered=True) + label(col.name)
+                     + style(angle=90))
+assert "rotate(-90.00" in _turned, "style(angle=90) turns a layered flow's names"
 ok("a layered flow draws the Sankey diagram")
 
 _cat = render_svg(data(_brush_df, name="bt") + point + x(col.v) + y(col.w)

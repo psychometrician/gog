@@ -3259,6 +3259,13 @@ both <- data(links) + y(amount) +
   zone * flow(source, target, same_places = TRUE, layered = TRUE)
 if (!identical(render_svg(both), drawn))
   stop("FAIL: same_places = TRUE beside layered = TRUE should draw the same Sankey diagram")
+# `style(angle = )` turns a layered flow's names, as on the other flows; it was
+# accepted and ignored (2026-11-27).
+turned <- render_svg(data(links) + x(amount) + ribbon * flow(source, target, layered = TRUE) +
+  zone * flow(source, target, layered = TRUE) +
+  text * flow(source, target, layered = TRUE) + label(name) + style(angle = 90))
+if (!grepl("rotate(-90.00", turned, fixed = TRUE))
+  stop("FAIL: style(angle = 90) should turn a layered flow's names")
 cat("PASS: a layered flow draws the Sankey diagram\n")
 
 m <- tryCatch({

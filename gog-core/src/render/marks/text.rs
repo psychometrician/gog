@@ -9,7 +9,7 @@ use crate::render::nest::Nest;
 use crate::render::polar::Polar;
 use crate::render::encode::{opacity_at, text_size_at};
 use crate::render::svg::{SvgRenderer, TEXT_FILL};
-use crate::render::text::{esc, estimate_cap_height, estimate_text_width};
+use crate::render::text::{esc, estimate_cap_height, estimate_text_width, turn_attr, turn_of};
 use crate::render::svg::unit_norm;
 use crate::render::{hash01, Layout, Whole};
 
@@ -1205,21 +1205,6 @@ impl<'a> Mapped<'a> {
     }
 }
 
-/// `style(angle = )`, in degrees counterclockwise, or `None` for an upright label.
-/// Zero is upright and asks for no transform, so the sentence without the setting
-/// and the one with `angle = 0` write the same bytes.
-fn turn_of(st: &StyleSpec) -> Option<f64> {
-    st.angle.filter(|a| a.is_finite() && a.rem_euclid(360.0) != 0.0)
-}
-
-/// The SVG turn for one label about `(cx, cy)`, the point it names. SVG measures
-/// a rotation clockwise, because its y runs down the page, so the sign flips.
-fn turn_attr(turn: Option<f64>, cx: f64, cy: f64) -> String {
-    match turn {
-        Some(a) => format!(r#" transform="rotate({:.2} {cx:.2} {cy:.2})""#, -a),
-        None => String::new(),
-    }
-}
 
 /// A partition node's sector in polar: two angles, clockwise from twelve o'clock in
 /// radians as [`Polar::angle`] gives them, and two radii in pixels.
