@@ -1903,6 +1903,17 @@ end
     @test plain != sorted
 
     @refuses render_svg(data(pantry, name = "pantry") +
+                        path * cluster(:amount, over = :nutrient) + x(:food) +
+                        y(:distance; scale = "log")) "every leaf is at distance 0"
+    @refuses render_svg(data(pantry, name = "pantry") +
+                        path * cluster(:amount, over = :nutrient) + x(:food) +
+                        y(:distance; limits = (0, 1))) "leaves part of the tree outside"
+    @refuses render_svg(data(pantry, name = "pantry") +
+                        path * cluster(:amount, over = :nutrient) + x(:food) +
+                        color(:food)) "`color(distance)` sets each stroke"
+    @refuses render_svg(data(pantry, name = "pantry") +
+                        path * cluster(:amount) + x(:food)) "`cluster(amount, over = nutrient)`"
+    @refuses render_svg(data(pantry, name = "pantry") +
                         bar * cluster(:amount, over = :nutrient) +
                         x(:food)) "path * cluster"
     @refuses render_svg(data(pantry, name = "pantry") +

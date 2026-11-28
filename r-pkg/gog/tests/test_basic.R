@@ -4749,6 +4749,20 @@ marginal <- render_svg(
     (data(pantry) + zone + x(food) + y(nutrient) + color(amount)))
 if (!grepl(">Distance<", marginal, fixed = TRUE))
   stop("FAIL: the marginal figure carries the tree above the tiles")
+# Settings on the tree's own `distance` are judged as a table column's are, and
+# the refusals name what works (2026-11-27).
+refuses("a log scale on a cluster's distance",
+        render_svg(data(pantry) + path * cluster(amount, over = nutrient) + x(food) +
+                     y(distance, scale = "log")), "every leaf is at distance 0")
+refuses("limits that cut a cluster tree",
+        render_svg(data(pantry) + path * cluster(amount, over = nutrient) + x(food) +
+                     y(distance, limits = c(0, 1))), "leaves part of the tree outside")
+refuses("color(food) on a cluster tree",
+        render_svg(data(pantry) + path * cluster(amount, over = nutrient) + x(food) +
+                     color(food)), "`color(distance)` sets each stroke")
+refuses("a cluster with several rows per leaf and no over",
+        render_svg(data(pantry) + path * cluster(amount) + x(food)),
+        "`cluster(amount, over = nutrient)`")
 cat("PASS: `cluster` draws the tree, reorders the tiles, and composes\n")
 
 # The arrangement gives the shared axis the tree's order, so an `order()` on it

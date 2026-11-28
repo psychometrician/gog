@@ -2474,6 +2474,13 @@ test("`cluster` draws the tree, lies down, and reorders the tiles", () => {
   const sideways = render_svg(plot(data(pantry, { name: "pantry" }),
     layer(path, cluster(col.amount, { over: col.nutrient })), y(col.food)));
   assert.match(sideways, />Distance</, "the sideways tree titles its axis");
+  const tree = (...more) => plot(data(pantry, { name: "pantry" }),
+    layer(path, cluster(col.amount, { over: col.nutrient })), x(col.food), ...more);
+  refuses(() => render_svg(tree(y(col.distance, { scale: "log" }))), /every leaf is at distance 0/);
+  refuses(() => render_svg(tree(y(col.distance, { limits: [0, 1] }))), /leaves part of the tree outside/);
+  refuses(() => render_svg(tree(color(col.food))), /`color\(distance\)` sets each stroke/);
+  refuses(() => render_svg(plot(data(pantry, { name: "pantry" }),
+    layer(path, cluster(col.amount)), x(col.food))), /`cluster\(amount, over = nutrient\)`/);
   const plain = render_svg(plot(data(pantry, { name: "pantry" }),
     layer(zone), x(col.food), y(col.nutrient), color(col.amount)));
   const sorted = render_svg(plot(data(pantry, { name: "pantry" }),

@@ -678,6 +678,23 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 }
             }
 
+            // `check_cluster` owns the tree's `distance` where it refuses it: on
+            // both positions at once, and on a tile plot's `color`. The column
+            // checks below then said it again, wrongly ("does not draw it on `y`
+            // yet", "not in the data") (2026-11-27).
+            if layer.transforms.contains(&Transform::Cluster)
+                && *field == crate::transform::CLUSTER_DISTANCE
+            {
+                let names = |ch: &Channel| spec.position_for(layer, ch)
+                    .is_some_and(|d| d.field == crate::transform::CLUSTER_DISTANCE);
+                let both = names(&Channel::X) && names(&Channel::Y);
+                if (both && matches!(channel, Channel::X | Channel::Y))
+                    || (*mark == Mark::Zone && *channel == Channel::Color)
+                {
+                    continue;
+                }
+            }
+
             // A layer the graph places takes its positions from the layout, and its
             // own refusals say so: `check_layout` for a bound position under `layout`
             // and for an `edge` with none, `check_network` for a network nothing

@@ -2043,6 +2043,17 @@ sorted_tiles = render_svg(data(pantry, name="pantry")
                           + zone * cluster(over=col.nutrient)
                           + x(col.food) + y(col.nutrient) + color(col.amount))
 assert plain != sorted_tiles, "the reorder reading must visibly reorder"
+_flow_says(lambda: render_svg(data(pantry, name="pantry")
+                              + path * cluster(col.amount, over=col.nutrient) + x(col.food)
+                              + y(col.distance, scale="log")), "every leaf is at distance 0")
+_flow_says(lambda: render_svg(data(pantry, name="pantry")
+                              + path * cluster(col.amount, over=col.nutrient) + x(col.food)
+                              + y(col.distance, limits=(0, 1))), "leaves part of the tree outside")
+_flow_says(lambda: render_svg(data(pantry, name="pantry")
+                              + path * cluster(col.amount, over=col.nutrient) + x(col.food)
+                              + color(col.food)), "`color(distance)` sets each stroke")
+_flow_says(lambda: render_svg(data(pantry, name="pantry") + path * cluster(col.amount)
+                              + x(col.food)), "`cluster(amount, over = nutrient)`")
 ok("`cluster` draws the tree, lies down, and reorders the tiles")
 
 # The arrangement gives the shared axis the tree's order, so an `order()` on it

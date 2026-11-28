@@ -6637,6 +6637,16 @@ fn cluster_fit(
 
 /// The leaf order a `cluster` computed — `zone`'s reading, and the levels the
 /// tree frame declares. Display order, low slot first.
+/// The distance of the tree's last join, the top of its distance axis; the leaves
+/// sit at 0. `None` when the profiles make no tree. Read by `check_cluster`, which
+/// refuses `limits` on `distance` that would cut joins.
+pub fn cluster_top(
+    df: &DataFrame, leaf_field: &str, value: &str, over: Option<&str>,
+) -> Option<f64> {
+    let fit = cluster_fit(df, leaf_field, value, over)?;
+    fit.nodes.iter().map(|n| n.height).filter(|h| h.is_finite()).reduce(f64::max)
+}
+
 pub fn cluster_order(
     df: &DataFrame, leaf_field: &str, value: &str, over: Option<&str>,
 ) -> Option<Vec<String>> {

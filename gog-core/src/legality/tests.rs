@@ -2602,6 +2602,51 @@ fn tile_spec() -> PlotSpec {
             .encode(Channel::Color, "amount"))
 }
 
+/// **Settings on the tree's own `distance` are judged as a table column's are**
+/// (2026-11-27). `distance` is written by the transform, which the
+/// synthesized-axis exemption passed over, so each of these drew with no
+/// message. Each now refuses, and a binding that works still draws.
+#[test]
+fn a_cluster_judges_the_settings_on_its_distance() {
+    let fatal = |spec: &PlotSpec| -> Vec<String> {
+        check(spec, &cluster_table()).into_iter().filter(|d| d.is_fatal()).map(|d| d.message).collect()
+    };
+    let with_y = |def: crate::ir::ChannelDef| { let mut s = tree_spec(); s.y = Some(def); s };
+    let dist = || crate::ir::ChannelDef::field(crate::transform::CLUSTER_DISTANCE);
+    let mut log = dist(); log.scale = Some(ScaleType::Log);
+    assert!(fatal(&with_y(log)).iter().any(|m| m.contains("every leaf is at distance 0")), "log");
+    for sc in [ScaleType::Time, ScaleType::Category] {
+        let name = format!("{sc:?}");
+        let mut d = dist(); d.scale = Some(sc);
+        assert!(fatal(&with_y(d)).iter().any(|m| m.contains("has nothing to read")), "{name}");
+    }
+    let mut free = dist(); free.free = true;
+    assert!(fatal(&with_y(free)).iter().any(|m| m.contains("one panel")), "free");
+    let mut narrow = dist(); narrow.limits = Some([Some(0.0), Some(0.5)]);
+    assert!(fatal(&with_y(narrow)).iter().any(|m| m.contains("leaves part of the tree outside")), "limits");
+    let mut wide = dist(); wide.limits = Some([Some(0.0), Some(1000.0)]);
+    let said = fatal(&with_y(wide));
+    assert!(said.is_empty(), "{said:?}");
+    let mut color_log = dist(); color_log.scale = Some(ScaleType::Log);
+    let mut spec = tree_spec();
+    spec.layers[0] = spec.layers[0].clone().encode_def(Channel::Color, color_log);
+    assert!(fatal(&spec).iter().any(|m| m.contains("`color(distance, scale = \"log\")`")), "{:?}", fatal(&spec));
+
+    // Both positions on `distance` leave no leaf axis, in one message.
+    let mut both = tree_spec(); both.x = Some(dist()); both.y = Some(dist());
+    let said = fatal(&both);
+    assert!(said.len() == 1 && said[0].contains("both positions name `distance`"), "{said:?}");
+    // No `over` with several rows per leaf names the column that indexes them.
+    let bare = PlotSpec::new().data("t").x("food")
+        .layer(Layer::new(Mark::Path).cluster(Some("amount"), None));
+    assert!(fatal(&bare).iter().any(|m| m.contains("`cluster(amount, over = nutrient)`")), "{:?}", fatal(&bare));
+    // A tile plot's `color(distance)`, in one message.
+    let mut tile = tile_spec();
+    tile.layers[0] = tile.layers[0].clone().encode(Channel::Color, crate::transform::CLUSTER_DISTANCE);
+    let said = fatal(&tile);
+    assert!(said.len() == 1 && said[0].contains("drawn by the tree itself"), "{said:?}");
+}
+
 /// The two readings draw and every sentence-fact malformation refuses with
 /// its direction — the wrong mark toward the two sentences that exist, the
 /// bound distance axis, the missing leaf axis, the unnamed value, the
@@ -2657,8 +2702,8 @@ fn a_cluster_refuses_its_sentence_malformations_with_direction() {
 
     // The aesthetics the tree cannot split by, and the plane it stays in.
     let aesthetic_cases: [(fn(Layer) -> Layer, &str); 3] = [
-        (|l| l.encode(Channel::Color, "nutrient"), "no column is left"),
-        (|l| l.encode(Channel::Group, "nutrient"), "no column is left"),
+        (|l| l.encode(Channel::Color, "nutrient"), "`color(distance)` sets each stroke"),
+        (|l| l.encode(Channel::Group, "nutrient"), "no one value of `nutrient` belongs to it"),
         (|l| l.encode(Channel::Z, "price"), "no depth"),
     ];
     for (build, needle) in aesthetic_cases {

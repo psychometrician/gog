@@ -145,6 +145,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   naming other stages, or the same stages in another order, drew a stage with no
   bands or took the bands' order in silence; it is now refused. So is a shared
   flow whose two columns declare different orders, which dropped one of them.
+- **Settings on a cluster tree's `distance` are checked.** `y(distance, scale =
+  "log")` drew linear positions under ticks from 1 to 10^52; it is refused, since
+  every leaf is at distance 0. `scale = "time"` and `"category"`, `free` on a
+  plot with one panel, and `limits` that would cut the tree's joins were ignored
+  or cut joins silently; each is refused with what to write instead. The same
+  holds on `color`, `size` and `opacity`.
+- **Cluster messages say what works.** `color(food)` on a tree is named, not
+  printed as `color(...)`, and points to `color(distance)`. Several rows per leaf
+  with no `over` names the column that indexes them, as in `cluster(amount, over =
+  nutrient)`. `distance` on both positions, and `color(distance)` on a clustered
+  tile plot, each get one message that says what to write.
 - **`style(angle = )` turns a Sankey diagram's names.** On a flow with
   `layered = TRUE`, the setting was accepted and ignored, while the other flows
   honored it. Each name now turns about the edge of its slot and runs away from

@@ -1042,7 +1042,7 @@ pub(super) fn check_cluster(
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `cluster` joins the closest leaves under one elbow, and `{}` \
+                "gog: `cluster` joins the closest leaves into one branch, and `{}` \
                  has no reading for that. Two marks do: `path * cluster(<value>, \
                  over = <profile>) + x(<leaves>)` draws the tree, and `zone * \
                  cluster(over = <profile>)` reorders a tile plot's slots to the \
@@ -1068,13 +1068,27 @@ pub(super) fn check_cluster(
             d.is_some_and(|d| d.field == crate::transform::CLUSTER_DISTANCE)
         };
         match (&x_def, &y_def) {
+            // Both positions naming `distance` leave none for the leaves; the
+            // check below then read the leaf axis as "``" (2026-11-27).
+            (Some(_), Some(_)) if names_distance(&x_def) && names_distance(&y_def) => {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: "gog: a cluster tree's leaves are the levels of a bound \
+                              categorical position, and here both positions name \
+                              `distance`. Bind the leaves on one of them: \
+                              `x(<leaves>) + y(distance)`, or `y(<leaves>) + \
+                              x(distance)` for the sideways tree."
+                        .to_string(),
+                });
+                return;
+            }
             (Some(_), Some(_)) if names_distance(&x_def) || names_distance(&y_def) => {}
             (Some(_), Some(_)) => {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: "gog: under `cluster` one position holds the leaves and \
-                              the other carries the merge distance, which the tree \
-                              writes as `distance`. Bind the leaf axis alone: \
+                              the other carries the distance at which branches join, \
+                              which the tree writes as `distance`. Bind the leaf axis alone: \
                               `x(<leaves>)` grows the tree up, `y(<leaves>)` grows \
                               it sideways. To give the distance axis its settings, \
                               name it: `x(<leaves>) + y(distance, limits = …)`."
@@ -1197,6 +1211,23 @@ pub(super) fn check_cluster(
     let color_field = layer.encodings.get(&Channel::Color).map(|d| d.field.clone());
     if on_zone {
         match (&cl.value, &color_field) {
+            // The tree's `distance` belongs to the tree's own reading: on a tile
+            // plot `color` shows the profile values (2026-11-27; it was told the
+            // two names differ, then that `distance` is not in the data).
+            (_, Some(c)) if c == crate::transform::CLUSTER_DISTANCE => {
+                let value = cl.value.as_deref().unwrap_or("<value>");
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: on a clustered tile plot `color` shows the profile \
+                         values, `color({value})`, and `cluster` only orders the \
+                         slots. The distance at which branches join is drawn by \
+                         the tree itself: `path * cluster({value}, over = <profile>) \
+                         + x(<leaves>) + color(distance)`."
+                    ),
+                });
+                return;
+            }
             (Some(v), Some(c)) if v != c => {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
@@ -1233,17 +1264,27 @@ pub(super) fn check_cluster(
             // The tree's own `distance` is something to read, so it is the column
             // rules' to judge: on `color` every vertex holds the distance it is
             // drawn at, and the path ramps by it.
-            if layer.encodings.get(&ch)
-                .is_some_and(|d| d.field != crate::transform::CLUSTER_DISTANCE)
+            if let Some(d) = layer.encodings.get(&ch)
+                .filter(|d| d.field != crate::transform::CLUSTER_DISTANCE)
             {
+                // Named, and pointed at what does work (2026-11-27): it printed
+                // `color(...)` and said nothing was left to measure by, while the
+                // tree's own `distance` reads on `color`, `size` and `opacity`.
+                let c = channel_name(&ch);
+                let distance = match ch {
+                    Channel::Color | Channel::Size | Channel::Opacity => format!(
+                        " The tree's own distance can be read: `{c}(distance)` sets \
+                         each stroke by the distance at which it is drawn."),
+                    _ => String::new(),
+                };
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
-                        "gog: `{}(...)` under `cluster` has nothing to read — the \
-                         tree's strokes are computed from every row, so no column \
-                         is left to split or measure them by. `style(color = )` paints the \
-                         tree; coloring its branches by a cut is not designed.",
-                        channel_name(&ch),
+                        "gog: `{c}({})` under `cluster` has nothing to read: each \
+                         stroke of the tree joins many rows, so no one value of \
+                         `{}` belongs to it.{distance} `style(color = )` paints the \
+                         whole tree; coloring its branches by a cut is not designed.",
+                        d.field, d.field,
                     ),
                 });
                 return;
@@ -1462,6 +1503,36 @@ pub(super) fn check_cluster(
                 });
                 return;
             }
+            if n > 1 && cl.over.is_none() {
+                // No `over`: the rows are a profile nobody indexed. Name the column
+                // that tells them apart (2026-11-27; it was told to aggregate "to
+                // one row per pair", and there was no pair).
+                let rows: Vec<usize> = (0..df.len().min(keys.len()))
+                    .filter(|&r| keys[r] == leaves[li]).collect();
+                let indexes = df.column_names().into_iter()
+                    .filter(|c| *c != leaf_field && *c != value_field)
+                    .find(|c| df.str_col(c).is_some_and(|col| {
+                        let mut seen: Vec<&String> = rows.iter().map(|&r| &col[r]).collect();
+                        seen.sort();
+                        seen.dedup();
+                        seen.len() == rows.len()
+                    }));
+                let fix = match indexes {
+                    Some(o) => format!("Name it with `over`: `cluster({value_field}, over = {o})`."),
+                    None => "Name it with `over`: `cluster(<value>, over = <profile>)`.".to_string(),
+                };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{leaf_field}` = {} holds {n} rows, and with no `over` \
+                         each leaf is one value, so gog cannot tell which row is \
+                         which entry of its profile. A column indexes the entries. \
+                         {fix}",
+                        leaves[li],
+                    ),
+                });
+                return;
+            }
             if n > 1 {
                 let place = match cl.over.as_deref() {
                     Some(o) => format!(" at `{o}` = {}", coords[ci]),
@@ -1482,9 +1553,85 @@ pub(super) fn check_cluster(
         }
     }
     // 12. With several rows per leaf and no profile axis named, the vectors
-    //     have no alignment — refused above as a duplicate of the one implicit
-    //     coordinate, so the direction here rides that message. (A bare
-    //     `cluster(<value>)` is the one-row-per-leaf case.)
+    //     have no alignment — refused above, with the column that would index
+    //     them named. (A bare `cluster(<value>)` is the one-row-per-leaf case.)
+
+    // 13. The settings on a binding of the tree's own `distance` (2026-11-27).
+    //     `distance` is a column the transform writes, which the
+    //     synthesized-axis exemption passes over, so each of these drew with no
+    //     message: a log scale labeled linear positions 1, 10M, 100T …, `time`
+    //     and `category` and a one-panel `free` were ignored, and `limits`
+    //     narrower than the tree ran joins off the plot. A table column is
+    //     refused for each, and so is this one.
+    if on_zone {
+        return;
+    }
+    let top = crate::transform::cluster_top(df, &leaf_field, &value_field, cl.over.as_deref());
+    let mut bound: Vec<(Channel, ChannelDef)> = Vec::new();
+    for ch in [Channel::X, Channel::Y] {
+        if let Some(d) = spec.position_for(layer, &ch)
+            .filter(|d| d.field == crate::transform::CLUSTER_DISTANCE)
+        {
+            bound.push((ch, d.clone()));
+        }
+    }
+    for ch in [Channel::Color, Channel::Size, Channel::Opacity] {
+        if let Some(d) = layer.encodings.get(&ch)
+            .filter(|d| d.field == crate::transform::CLUSTER_DISTANCE)
+        {
+            bound.push((ch, d.clone()));
+        }
+    }
+    for (ch, def) in &bound {
+        let c = channel_name(ch);
+        match def.scale {
+            Some(ScaleType::Log) => {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}(distance, scale = \"log\")` has no place for the \
+                         tree's leaves: every leaf is at distance 0, and a logarithm \
+                         is undefined at zero. Drop the scale: `{c}(distance)`."
+                    ),
+                });
+                return;
+            }
+            Some(ScaleType::Time) | Some(ScaleType::Category) => {
+                let s = if def.scale == Some(ScaleType::Time) { "time" } else { "category" };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}(distance, scale = \"{s}\")` has nothing to read: \
+                         the tree's `distance` is a number, the distance at which \
+                         two branches join, from 0 at the leaves. Drop the scale: \
+                         `{c}(distance)`."
+                    ),
+                });
+                return;
+            }
+            _ => {}
+        }
+        let before = out.len();
+        super::facets::check_free(out, def, c, crate::transform::CLUSTER_DISTANCE, ch, spec);
+        if out.len() > before {
+            return;
+        }
+        if let (Some([lo, hi]), Some(top)) = (def.limits, top) {
+            if lo.is_some_and(|v| v > 0.0) || hi.is_some_and(|v| v < top) {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}(distance, limits = …)` leaves part of the tree \
+                         outside: the leaves are at 0 and the last join is at \
+                         {top:.1}, so the joins outside the limits would be cut or \
+                         run off the plot. Widen the limits to cover 0 to {top:.1}, \
+                         or leave them out."
+                    ),
+                });
+                return;
+            }
+        }
+    }
 }
 
 /// Does this spec compute a leaf order for `field` on `channel` — is it an
