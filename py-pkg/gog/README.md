@@ -138,9 +138,9 @@ save_svg(p, "volcano.svg")
 trade_partners = gog_table("trade_partners")
 
 p = (data(trade_partners) + x(col.billions) +
-     ribbon * flow(col.exporter, col.importer, shared=True) + color(col.exporter) +
-     zone * flow(col.exporter, col.importer, shared=True) +
-     text * flow(col.exporter, col.importer, shared=True) + label(col.name) +
+     ribbon * flow(col.exporter, col.importer, same_places=True) + color(col.exporter) +
+     zone * flow(col.exporter, col.importer, same_places=True) +
+     text * flow(col.exporter, col.importer, same_places=True) + label(col.name) +
      polar() + title("Trade between countries, as a chord diagram"))
 save_svg(p, "chord.svg")
 ```

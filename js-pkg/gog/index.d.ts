@@ -2649,7 +2649,9 @@ export declare function partition(...levels: Column[] | [...levels: Column[], op
  * `layer(zone, flow(...))` the stacked slots of each stage, and
  * `layer(text, flow(...))` with `label(col.name)` writes each slot's name on
  * it. Give `y` the column that sizes each path; with no `y`, every path counts
- * as 1. Given to `x` instead, the stages run from top to bottom. On the band
+ * as 1. Given to `x` instead, the stages run from top to bottom. On a table
+ * with no `count` column, `count` names the number of rows on each path, so
+ * `x(col.count)` runs a table of one row per person from top to bottom. On the band
  * layer, `color()` of a stage colors every band by the category its path holds
  * at that stage. `color()` of any other categorical column splits each band
  * by its values. Set the slots' color with `style()`.
@@ -2658,8 +2660,8 @@ export declare function partition(...levels: Column[] | [...levels: Column[], op
  * carries only the count, never a stage. To reorder the stages, reorder the
  * arguments.
  *
- * Two columns that name one set of places take `{ shared: true }`:
- * `flow(col.exporter, col.importer, { shared: true })` reads each row as an
+ * Two columns that name the same places take `{ same_places: true }`:
+ * `flow(col.exporter, col.importer, { same_places: true })` reads each row as an
  * amount leaving one place and arriving at another, and gives each place one
  * slot. In the ordinary space, that draws the arc diagram; in `polar()` it
  * draws the chord diagram. Each slot is in two parts. The first part, in the
@@ -2675,12 +2677,13 @@ export declare function partition(...levels: Column[] | [...levels: Column[], op
  * @param {...(Column|object)} stages The stage columns, in reading order, at
  *   least two, and then, if you need it, an options object.
  * @param {object} [options] Settings, by name, after the columns.
- * @param {boolean} [options.shared] `true` when the two columns name one set of
+ * @param {boolean} [options.same_places] `true` when the two columns name the same
  *   places, the place each amount leaves and the place it arrives at. `false`
  *   unless given.
  * @param {boolean} [options.layered] `true` when each row is a link between two
  *   places, and the places are arranged in layers worked out from the links:
- *   the Sankey diagram. `false` unless given. Not together with `shared: true`.
+ *   the Sankey diagram. `false` unless given. `same_places: true` beside it
+ *   changes nothing, since the two columns name the same places too.
  * @returns {Atom} The transform, with its stages.
  *
  * @example
@@ -2704,14 +2707,15 @@ export declare function partition(...levels: Column[] | [...levels: Column[], op
  */
 export declare function flow(...stages: Column[] | [...stages: Column[], options: {
   /**
-   * `true` when the two columns name one set of places, the place each amount
+   * `true` when the two columns name the same places, the place each amount
    * leaves and the place it arrives at. `false` unless given.
    */
-  shared?: boolean;
+  same_places?: boolean;
   /**
    * `true` when each row is a link between two places, and the places are
    * arranged in layers worked out from the links: the Sankey diagram. `false`
-   * unless given. Not together with `shared: true`.
+   * unless given. `same_places: true` beside it changes nothing, since the two
+   * columns name the same places too.
    */
   layered?: boolean;
 }]): Atom;

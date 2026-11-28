@@ -3204,8 +3204,8 @@ cat("PASS: a brush on a flow's stage selects whole bands and its own slots\n")
 # back.
 tp <- data.frame(from = c("a", "a", "b", "c"), to = c("b", "c", "c", "a"),
                  n = c(3, 2, 4, 1), stringsAsFactors = FALSE)
-shared_flow <- data(tp) + y(n) + ribbon * flow(from, to, shared = TRUE) +
-  zone * flow(from, to, shared = TRUE)
+shared_flow <- data(tp) + y(n) + ribbon * flow(from, to, same_places = TRUE) +
+  zone * flow(from, to, same_places = TRUE)
 if (count_in(" C ", render_svg(shared_flow)) != 8)
   stop("FAIL: a shared flow should draw four arches")
 chord <- render_svg(shared_flow + polar())
@@ -3227,7 +3227,7 @@ if (grepl(frame_line, flat, fixed = TRUE))
   stop("FAIL: a shared flow should draw no frame by default")
 if (!grepl(frame_line, render_svg(shared_flow + theme(frame = "axes")), fixed = TRUE))
   stop("FAIL: theme(frame = \"axes\") should draw a shared flow's frame")
-refuses("flow(shared = ) that is not true or false", flow(from, to, shared = "yes"),
+refuses("flow(same_places = ) that is not true or false", flow(from, to, same_places = "yes"),
         "is true or false")
 cat("PASS: a shared flow draws the arc diagram flat and the chord diagram in polar\n")
 
@@ -3252,6 +3252,13 @@ refuses("a layered flow whose links form a cycle",
         "form a cycle")
 refuses("flow(layered = ) that is not true or false", flow(source, target, layered = "yes"),
         "is true or false")
+# `same_places = TRUE` beside `layered` is true of a Sankey's two columns, so it
+# draws the same picture; it was refused as a contradiction (2026-11-27).
+both <- data(links) + y(amount) +
+  ribbon * flow(source, target, layered = TRUE, same_places = TRUE) +
+  zone * flow(source, target, same_places = TRUE, layered = TRUE)
+if (!identical(render_svg(both), drawn))
+  stop("FAIL: same_places = TRUE beside layered = TRUE should draw the same Sankey diagram")
 cat("PASS: a layered flow draws the Sankey diagram\n")
 
 m <- tryCatch({
@@ -4584,16 +4591,42 @@ refuses("order() under a flow, pointed at the declaration",
 fl_two <- transform(fl, from = factor(from, levels = c("a", "b", "c")),
                     to = factor(to, levels = c("c", "b", "a")))
 refuses("a shared flow whose columns declare two orders",
-        render_svg(data(fl_two) + x(n) + ribbon * flow(from, to, shared = TRUE)),
+        render_svg(data(fl_two) + x(n) + ribbon * flow(from, to, same_places = TRUE)),
         "declare different orders")
+
+# A flow's `y` names its weight, so a misspelled one is refused, as on `x`; it
+# drew every row as 1 in silence. `count`, on a table with no such column, is
+# the number of rows on each path, on either axis, so `x(count)` runs a flow of
+# one row per person from top to bottom (2026-11-26).
+refuses("a misspelled flow weight on y",
+        render_svg(data(fl) + y(nn) + ribbon * flow(from, to)), "`nn`")
+local({
+  rows <- fl[, c("from", "to")]
+  svg <- render_svg(data(rows) + x(count) + ribbon * flow(from, to) + zone * flow(from, to))
+  at <- function(name) as.numeric(sub('.* y="([0-9.]+)".*', "\\1",
+    grep(paste0(">", name, "</text>"), strsplit(svg, "\n")[[1]], value = TRUE)[1]))
+  if (!(at("from") < at("to"))) stop("FAIL: x(count) should run the flow top to bottom")
+  if (!grepl(">Count</text>", svg, fixed = TRUE)) stop("FAIL: x(count) should title its axis Count")
+  cat("PASS: x(count) runs a flow of one row per path from top to bottom\n")
+  said <- refuses("label(count) on a flow's text",
+                  render_svg(data(rows) + zone * flow(from, to) + text * flow(from, to) + label(count)),
+                  "write `label(name)`, not `label(count)`")
+  if (grepl("Check the spelling", said, fixed = TRUE)) stop("FAIL: label(count) also read as a misspelling")
+  refuses("color(count) on a flow's bands",
+          render_svg(data(rows) + ribbon * flow(from, to) + color(count)),
+          "names the number of rows on each path")
+})
 
 # A setting written after `...` matches by its whole name only, so a misspelled
 # one arrived as one more stage, and the render refused "`flow(TRUE)` names a
 # column" without naming the setting (0.6.2's test round). Refused at the line,
 # while a column written with a name stays a stage, as it always drew.
 refuses("a misspelled flow setting", flow(class, survived, sharde = TRUE),
-        "takes `shared` and `layered`")
+        "takes `same_places` and `layered`")
 refuses("a misspelled flow setting", flow(class, survived, layerd = TRUE), "Got: `layerd`")
+# The setting's earlier name is answered with its name now (renamed 2026-11-27).
+refuses("flow(shared = ) under its earlier name", flow(class, survived, shared = TRUE),
+        "calls this setting `same_places`")
 refuses("a misspelled partition setting", partition(decade, theme, cros = TRUE),
         "takes `cross`")
 local({

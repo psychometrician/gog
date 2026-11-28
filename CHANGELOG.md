@@ -63,6 +63,21 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **`flow(shared = TRUE)` is now `flow(same_places = TRUE)`.** The setting
+  says that the two columns name the same places, as an exporter and an
+  importer both name countries. Elsewhere "shared" describes an axis or a table
+  that several plots use, and `shared` was one letter from `stack(share = )`,
+  which means something else. Code that writes `shared` is refused with a
+  message that names `same_places`. The same in all four languages:
+  `same_places=True` in Python, `{ same_places: true }` in JavaScript,
+  `same_places = true` in Julia.
+- **`same_places = TRUE` beside `layered = TRUE` draws the Sankey diagram.** The
+  two columns of a Sankey diagram name the same places, so the pair is a true
+  statement and draws the same picture as `layered = TRUE` alone. It used to be
+  refused as a contradiction.
+- **Flow messages name the setting, not a made-up kind of flow.** Where a
+  message said "a layered flow", it now says "a flow with `layered` set to
+  true".
 - **`gog_table()` reads the manual's tables from their name alone.** A CSV
   records no type, no category order and no date, so a table read from the
   manual differed from the one its plots drew: labels written as numbers, such
@@ -130,6 +145,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   naming other stages, or the same stages in another order, drew a stage with no
   bands or took the bands' order in silence; it is now refused. So is a shared
   flow whose two columns declare different orders, which dropped one of them.
+- **A flow refuses a misspelled weight on `y`.** `data(titanic) + y(nn) +
+  ribbon * flow(class, survived)`, with a typo for `n`, drew every row as one
+  person with no message, while the same typo on `x` was refused. Both are
+  refused now. `count` is the one name the table need not hold: on a table with
+  no `count` column it is the number of rows on each path, on either axis, so
+  `x(count)` draws a flow of one row per person from top to bottom. Off the
+  axes, `label(count)` says to write `label(name)`, and `color(count)` on the
+  bands says that a band's color takes a category, where both said to check the
+  spelling.
 - **Three flow messages say what works.** `order()` on a flow points only to
   declaring the column's order, not to binding a category, which a flow refuses.
   `polar()` on a stage flow offers the chord diagram with the sentence's own

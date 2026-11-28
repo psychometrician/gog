@@ -176,7 +176,7 @@ carry_partition_params <- function(layer, tr) {
     layer$flow <- list(stages = I(as.character(tr$stages)))
     # Sent only when TRUE, as `cross` is, so a stage flow's wire form is the
     # bytes it always was.
-    if (isTRUE(tr$shared)) layer$flow$shared <- TRUE
+    if (isTRUE(tr$same_places)) layer$flow$same_places <- TRUE
     if (isTRUE(tr$layered)) layer$flow$layered <- TRUE
   }
   # And a layout its two endpoints.

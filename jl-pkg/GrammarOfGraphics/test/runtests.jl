@@ -858,6 +858,22 @@ end
     @refuses render_svg(data(fl) + y(:n) + ribbon * flow(:from, :to) + order(:kind)) "a flow has none"
 end
 
+# A flow's `y` names its weight, so a misspelled one is refused, as on `x`; and
+# `count`, on a table with no such column, runs the flow from top to bottom on
+# `x` (2026-11-26).
+@testset "a flow refuses a misspelled weight, and x(count) runs one row per path top to bottom" begin
+    fl = Dict("from" => ["a", "a", "b", "c"], "to" => ["b", "c", "c", "a"], "n" => [1.0, 2.0, 3.0, 4.0])
+    @refuses render_svg(data(fl) + y(:nn) + ribbon * flow(:from, :to)) "`nn`"
+    rows = Dict("from" => fl["from"], "to" => fl["to"])
+    down = render_svg(data(rows) + x(:count) + ribbon * flow(:from, :to) + zone * flow(:from, :to))
+    row_y(svg, name) = parse(Float64, match(r" y=\"([0-9.]+)\"",
+        first(filter(l -> occursin(">$name</text>", l), split(svg, "\n")))).captures[1])
+    @test row_y(down, "from") < row_y(down, "to")
+    @test occursin(">Count</text>", down)
+    @refuses render_svg(data(rows) + zone * flow(:from, :to) + text * flow(:from, :to) + label(:count)) "write `label(name)`, not `label(count)`"
+    @refuses render_svg(data(rows) + ribbon * flow(:from, :to) + color(:count)) "names the number of rows on each path"
+end
+
 # A value the declared order leaves out keeps its slot after the listed ones.
 # Julia cannot write that table: a `CategoricalArray` refuses a value its levels
 # do not list. The case is JavaScript's, whose `ordered()` keeps the value, and
@@ -921,8 +937,8 @@ end
 @testset "a shared flow draws the arc diagram flat and the chord diagram in polar" begin
     tp = Dict("from" => ["a", "a", "b", "c"], "to" => ["b", "c", "c", "a"],
               "n" => [3.0, 2.0, 4.0, 1.0])
-    shared_flow = data(tp; name = "tp") + y(:n) + ribbon * flow(:from, :to; shared = true) +
-                  zone * flow(:from, :to; shared = true)
+    shared_flow = data(tp; name = "tp") + y(:n) + ribbon * flow(:from, :to; same_places = true) +
+                  zone * flow(:from, :to; same_places = true)
     @test Base.count(" C ", render_svg(shared_flow)) == 8
     chord = render_svg(shared_flow + polar())
     disc = match(r"<circle cx=\"([0-9.]+)\" cy=\"([0-9.]+)\"", chord)
@@ -980,6 +996,10 @@ end
         push!(kept, line)
     end
     @test Base.count(" C ", Base.join(kept, "\n")) == 4
+    both = data(links; name = "links") + y(:amount) +
+           ribbon * flow(:source, :target; layered = true, same_places = true) +
+           zone * flow(:source, :target; same_places = true, layered = true)
+    @test render_svg(both) == drawn
     ring = Dict("source" => ["A", "B"], "target" => ["B", "A"], "amount" => [1.0, 2.0])
     @refuses render_svg(data(ring; name = "ring") + y(:amount) +
                         ribbon * flow(:source, :target; layered = true)) "form a cycle"
@@ -1312,7 +1332,9 @@ end
     # other three bindings print outside their quotes. `flow`'s two and
     # `partition`'s one were declared `::Bool`, which turned a word away before
     # the body ran, with Julia's own `TypeError` and no direction.
-    @refuses flow(:a, :b; shared = "yes") "is true or false — true lays two columns"
+    @refuses flow(:a, :b; same_places = "yes") "is true or false — true lays two columns"
+    @refuses flow(:a, :b; shared = true) "calls this setting `same_places`"
+    @refuses flow(:a, :b; sharde = true) "Got: `sharde`"
     @refuses flow(:a, :b; layered = "yes") "is true or false — true reads each row as a link"
     @refuses GrammarOfGraphics.partition(:a, :b; cross = "yes") "is true or false — true crosses the levels"
     @refuses color(:g, legend = "no") "is true or false — false leaves this channel's legend out of the plot"

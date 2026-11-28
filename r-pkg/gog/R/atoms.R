@@ -1283,9 +1283,11 @@ partition <- function(..., cross = FALSE) {
 #' exact; `text * flow(...) + label(name)` writes each slot's name on the slot.
 #' Layer any two or all three.
 #'
-#' The size of each path comes from the column on `y`: `+ y(count)` uses that
+#' The size of each path comes from the column on `y`: `+ y(n)` uses that
 #' column, and with no `y` every row counts as 1.  Bound to `x` instead, the
-#' count runs the stages from top to bottom.  On the band layer,
+#' count runs the stages from top to bottom.  On a table with no `count`
+#' column, `count` names the number of rows on each path, so `+ x(count)` runs
+#' a table of one row per person from top to bottom.  On the band layer,
 #' `color(<stage>)` colors every band by the category its path holds at that
 #' stage.  `color()` of any other categorical column splits each band by its
 #' values.  The slots take their color from `style()`.
@@ -1294,15 +1296,15 @@ partition <- function(..., cross = FALSE) {
 #' carries only the count, never a stage.  To reorder the stages, reorder the
 #' arguments.
 #'
-#' **Two columns that name one set of places** take `shared = TRUE`:
-#' `flow(exporter, importer, shared = TRUE)` reads each row as an amount leaving
+#' **Two columns that name the same places** take `same_places = TRUE`:
+#' `flow(exporter, importer, same_places = TRUE)` reads each row as an amount leaving
 #' one place and arriving at another, gives each place one slot whichever column
 #' names it, and lays every slot on the one count axis.  On its own, that draws
 #' the arc diagram, each band arching from one place to the other; in [polar()]
 #' the count goes around the circle and it draws the chord diagram.  Each slot
 #' is in two parts with no line between them.  The first part, in the slot's
 #' color, holds the bands that leave the place; the second, a shade darker,
-#' holds the bands that arrive at it.  So `flow(importer, exporter, shared = TRUE)` shades
+#' holds the bands that arrive at it.  So `flow(importer, exporter, same_places = TRUE)` shades
 #' the exports instead of the imports.  The panel is white and has no frame
 #' unless [theme()] says otherwise, since the plot has no numbers to read.
 #'
@@ -1317,12 +1319,13 @@ partition <- function(..., cross = FALSE) {
 #'
 #' @param ... The stage columns, bare names, in reading order.  At least two,
 #'   since a flow goes from one stage to the next.
-#' @param shared `TRUE` when the two columns name one set of places, the place
+#' @param same_places `TRUE` when the two columns name the same places, the place
 #'   each amount leaves and the place it arrives at, laid on one axis.
 #'   `FALSE`, the default, runs the columns as stages side by side.
 #' @param layered `TRUE` when each row is a link between two places, and the
 #'   places are put in layers computed from the links: the Sankey diagram.
-#'   Not together with `shared = TRUE`.
+#'   `same_places = TRUE` beside it changes nothing, since the two columns
+#'   name the same places too.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples
 #' # The people aboard the Titanic, from class to survival. Each band is as
@@ -1330,13 +1333,18 @@ partition <- function(..., cross = FALSE) {
 #' titanic <- as.data.frame(Titanic)
 #' p <- data(titanic) + ribbon * flow(Class, Survived) + y(Freq)
 #' @export
-flow <- function(..., shared = FALSE, layered = FALSE) {
+flow <- function(..., same_places = FALSE, layered = FALSE) {
   # As in `partition()`: a misspelled setting would otherwise be one more stage.
   given <- not_a_column(as.list(substitute(list(...)))[-1L])
+  if ("shared" %in% given) {
+    stop("gog: `flow()` calls this setting `same_places`: ",
+         "`flow(exporter, importer, same_places = TRUE)` lays two columns that ",
+         "name the same places on one axis.", call. = FALSE)
+  }
   if (length(given)) {
-    stop("gog: `flow()` takes `shared` and `layered` \u2014 ",
-         "`flow(exporter, importer, shared = TRUE)` lays two columns that name one ",
-         "set of places on one axis, and `flow(source, target, layered = TRUE)` ",
+    stop("gog: `flow()` takes `same_places` and `layered` \u2014 ",
+         "`flow(exporter, importer, same_places = TRUE)` lays two columns that name ",
+         "the same places on one axis, and `flow(source, target, layered = TRUE)` ",
          "puts them in layers worked out from the links. Got: `",
          paste(given, collapse = "`, `"), "`.", call. = FALSE)
   }
@@ -1346,9 +1354,9 @@ flow <- function(..., shared = FALSE, layered = FALSE) {
          "`flow(class, sex, survived)` runs each row from its `class` to its ",
          "`survived`. One column has no between.", call. = FALSE)
   }
-  if (!is.logical(shared) || length(shared) != 1L || is.na(shared)) {
-    stop("gog: `flow(shared = )` is true or false \u2014 true lays two columns that name ",
-         "one set of places on one axis, `flow(exporter, importer, shared = TRUE)`; ",
+  if (!is.logical(same_places) || length(same_places) != 1L || is.na(same_places)) {
+    stop("gog: `flow(same_places = )` is true or false \u2014 true lays two columns that ",
+         "name the same places on one axis, `flow(exporter, importer, same_places = TRUE)`; ",
          "false runs the columns as stages side by side.", call. = FALSE)
   }
   if (!is.logical(layered) || length(layered) != 1L || is.na(layered)) {
@@ -1358,7 +1366,7 @@ flow <- function(..., shared = FALSE, layered = FALSE) {
          "stages side by side.", call. = FALSE)
   }
   structure(
-    list(type = "transform", transform = "flow", stages = stages, shared = shared,
+    list(type = "transform", transform = "flow", stages = stages, same_places = same_places,
          layered = layered),
     class = "gog_atom"
   )

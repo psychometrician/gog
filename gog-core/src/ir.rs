@@ -1144,8 +1144,10 @@ pub struct FlowSpec {
     /// column, and one row of the table is one path through all of them.
     #[serde(default)]
     pub stages: Vec<String>,
-    /// **The two columns share one set of places** (`flow(exporter, importer,
-    /// shared = TRUE)`, 2026-10-03, at the author's word). A place is one slot
+    /// **The two columns name the same places** (`flow(exporter, importer,
+    /// same_places = TRUE)`, 2026-10-03, at the author's word; named `shared` until
+    /// 2026-11-27, when the author renamed it: "shared" elsewhere means an axis or a
+    /// table several plots use, and it sat one letter from `stack(share = )`). A place is one slot
     /// whichever column names it, as long as its rows' amounts leaving and
     /// arriving, and every slot lies on the one count axis: flat that is the arc
     /// diagram, and in `polar()`, where the count goes on the angle by the pie's
@@ -1153,13 +1155,13 @@ pub struct FlowSpec {
     /// either are stages side by side or name one set of places, and a string
     /// would invite a third reading.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub shared: bool,
+    pub same_places: bool,
     /// **Each row is a link, and the places stand in layers worked out from the
     /// links** (`flow(source, target, layered = TRUE)`, 2026-10-03, at the
     /// author's word): the Sankey diagram drawn from a list of links. A place
     /// stands in the first layer after every place that sends to it, so a band
     /// may skip a layer or stop before the last one, which stage columns cannot
-    /// say. Its own boolean rather than a value of `shared`: the two say where
+    /// say. Its own boolean rather than a value of `same_places`: the two say where
     /// the places stand, one axis or layers, and a sentence that says both is
     /// refused as a contradiction rather than ranked.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -2173,20 +2175,20 @@ impl Layer {
         self.transforms.push(Transform::Flow);
         self.flow = Some(FlowSpec {
             stages: stages.iter().map(|s| s.to_string()).collect(),
-            shared: false,
+            same_places: false,
             layered: false,
         });
         self
     }
 
     /// Attach a `flow` whose two columns share one set of places
-    /// (`flow(from, to, shared = TRUE)`): the arc diagram, or the chord diagram
+    /// (`flow(from, to, same_places = TRUE)`): the arc diagram, or the chord diagram
     /// in `polar()`.
     pub fn flow_shared(mut self, from: &str, to: &str) -> Self {
         self.transforms.push(Transform::Flow);
         self.flow = Some(FlowSpec {
             stages: vec![from.to_string(), to.to_string()],
-            shared: true,
+            same_places: true,
             layered: false,
         });
         self
@@ -2199,15 +2201,20 @@ impl Layer {
         self.transforms.push(Transform::Flow);
         self.flow = Some(FlowSpec {
             stages: vec![from.to_string(), to.to_string()],
-            shared: false,
+            same_places: false,
             layered: true,
         });
         self
     }
 
-    /// Does this layer read a flow whose columns share one set of places?
+    /// Does this layer read a flow whose columns name the same places, laid on
+    /// one axis? A layered flow's two columns name the same places too, so
+    /// `same_places` beside `layered` says nothing more, and the places stand in
+    /// layers (2026-11-27, at the author's word: refused as a contradiction while
+    /// the setting was `shared`, "one shared axis", it is a true statement once
+    /// the name says what the columns are).
     pub fn flow_is_shared(&self) -> bool {
-        self.flow.as_ref().is_some_and(|f| f.shared)
+        self.flow.as_ref().is_some_and(|f| f.same_places && !f.layered)
     }
 
     /// Does this layer read a flow whose places stand in layers worked out from
@@ -2221,7 +2228,7 @@ impl Layer {
     /// name places of either end, which is what a brush and a click on a slot
     /// read.
     pub fn flow_reads_links(&self) -> bool {
-        self.flow.as_ref().is_some_and(|f| f.shared || f.layered)
+        self.flow.as_ref().is_some_and(|f| f.same_places || f.layered)
     }
 
     /// Attach a `layout` transform naming the two endpoint columns

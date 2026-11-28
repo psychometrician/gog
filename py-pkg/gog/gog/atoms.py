@@ -1702,7 +1702,8 @@ def partition(*levels: Column, cross: bool = False) -> Atom:
     )
 
 
-def flow(*stages: Column, shared: bool = False, layered: bool = False) -> Atom:
+def flow(*stages: Column, same_places: bool = False, layered: bool = False,
+         **rest: Any) -> Atom:
     """Draw how an amount moves through a series of stages: the flow diagram.
 
     The stages are given as columns, in reading order. One row of the table
@@ -1717,9 +1718,11 @@ def flow(*stages: Column, shared: bool = False, layered: bool = False) -> Atom:
     exact; and `text * flow(...) + label(col.name)` writes each slot's name
     on the slot. Layer any two or all three.
 
-    The size of each path comes from the column on `y`: `+ y(col.count)` uses
+    The size of each path comes from the column on `y`: `+ y(col.n)` uses
     that column, and with no `y` every row counts as 1. Bound to `x` instead,
-    the count runs the stages from top to bottom. On the band layer,
+    the count runs the stages from top to bottom. On a table with no `count`
+    column, `count` names the number of rows on each path, so `+ x(col.count)`
+    runs a table of one row per person from top to bottom. On the band layer,
     `color()` of a stage column colors each band by its category at that
     stage. `color()` of any other categorical column splits each band by its
     values. The slots take their color from `style()`.
@@ -1733,10 +1736,10 @@ def flow(*stages: Column, shared: bool = False, layered: bool = False) -> Atom:
     *stages : Column
         The stage columns, in reading order. At least two, since a flow goes
         from one stage to the next.
-    shared : bool, default False
-        True when the two columns name one set of places: the place each
+    same_places : bool, default False
+        True when the two columns name the same places: the place each
         amount leaves and the place it arrives at.
-        `flow(col.exporter, col.importer, shared=True)` gives each place one
+        `flow(col.exporter, col.importer, same_places=True)` gives each place one
         slot, whichever column names it, and lays every slot on the one count
         axis. On its own, that draws the arc diagram; in `polar()` the count
         goes around the circle and it draws the chord diagram. Each slot is in
@@ -1749,8 +1752,12 @@ def flow(*stages: Column, shared: bool = False, layered: bool = False) -> Atom:
         places are put in layers computed from the links: the Sankey diagram.
         Each place is in the first layer after every place that sends to
         it, so a band may skip a layer, and a flow may stop before the last
-        layer. Links that form a cycle have no layers and are refused. Not
-        together with `shared=True`. It is a keyword.
+        layer. Links that form a cycle have no layers and are refused.
+        `same_places=True` beside it changes nothing, since the two columns
+        name the same places too. It is a keyword.
+    **rest
+        Refused. A keyword `flow()` does not take is answered with the two it
+        does, and `shared=` with `same_places=`.
 
     Returns
     -------
@@ -1774,11 +1781,25 @@ def flow(*stages: Column, shared: bool = False, layered: bool = False) -> Atom:
             '`flow(col["class"], col.sex, col.survived)` runs each row from its '
             '`col["class"]` to its `col.survived`. One column has no between.'
         )
-    if not isinstance(shared, bool):
+    if "shared" in rest:
         raise GogError(
-            "gog: `flow(shared=)` is true or false — true lays two columns that name "
-            "one set of places on one axis, `flow(col.exporter, col.importer, "
-            "shared=True)`; false runs the columns as stages side by side."
+            "gog: `flow()` calls this setting `same_places`: `flow(col.exporter, "
+            "col.importer, same_places=True)` lays two columns that name the same "
+            "places on one axis."
+        )
+    if rest:
+        raise GogError(
+            "gog: `flow()` takes `same_places` and `layered` — `flow(col.exporter, "
+            "col.importer, same_places=True)` lays two columns that name the same "
+            "places on one axis, and `flow(col.source, col.target, layered=True)` "
+            "puts them in layers worked out from the links. Got: `"
+            + "`, `".join(rest) + "`."
+        )
+    if not isinstance(same_places, bool):
+        raise GogError(
+            "gog: `flow(same_places=)` is true or false — true lays two columns that "
+            "name the same places on one axis, `flow(col.exporter, col.importer, "
+            "same_places=True)`; false runs the columns as stages side by side."
         )
     if not isinstance(layered, bool):
         raise GogError(
@@ -1793,7 +1814,7 @@ def flow(*stages: Column, shared: bool = False, layered: bool = False) -> Atom:
         stages=[column_name(stage, "flow") for stage in stages],
         # Sent only when True, as `partition`'s `cross` is, so a stage flow's
         # wire form is the bytes it always was.
-        shared=True if shared else None,
+        same_places=True if same_places else None,
         layered=True if layered else None,
     )
 

@@ -1169,7 +1169,7 @@ test("a click on a chord diagram's ring selects the place at both ends", async (
         y: { field: "n" },
         layers: ["ribbon", "zone"].map((mark) => ({
           mark, encodings: {}, transforms: ["flow"],
-          flow: { stages: ["from", "to"], shared: true },
+          flow: { stages: ["from", "to"], same_places: true },
         })),
         coord: { polar: {} },
         brush: [{ field: "" }],
@@ -1217,7 +1217,7 @@ test("a click on an arc diagram's slot selects the place at both ends", async ()
         x: { field: "n" },
         layers: ["ribbon", "zone"].map((mark) => ({
           mark, encodings: {}, transforms: ["flow"],
-          flow: { stages: ["from", "to"], shared: true },
+          flow: { stages: ["from", "to"], same_places: true },
         })),
         brush: [{ field: "" }],
       },

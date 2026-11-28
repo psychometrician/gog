@@ -651,6 +651,33 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             let c = channel_name(channel);
             let r = rule_for(mark, channel);
 
+            // **A flow's position names its weight, a column of the table** (spec
+            // §12, ruled 2026-11-26). `flow` is on the list of transforms that
+            // write the measure axis, and that list spares the axis the
+            // missing-column check, so `y(nn)`, a misspelled `y(n)`, drew every row
+            // as one person without a word while `x(nn)` was refused. The one name
+            // the table need not hold is `count`: on a table with no such column it
+            // is the number of rows on each path, the name `bin` and `count` give
+            // their tally, so `x(count)` runs a flow of one row per person from top
+            // to bottom as `x(n)` runs a table of counts.
+            // Off the axes, that `count` is not a misspelling either, so it is left to
+            // `check_flow`, which says where it belongs: a `text` names the slots,
+            // and a band's color takes a category.
+            if layer.transforms.contains(&Transform::Flow)
+                && df.is_some_and(|d| actual_type(d, field).is_none())
+            {
+                if *field == crate::transform::CELL_COUNT {
+                    continue;
+                }
+                if matches!(channel, Channel::X | Channel::Y) {
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: missing_column_message(c, mark_name(mark), field, channel),
+                    });
+                    continue;
+                }
+            }
+
             // A layer the graph places takes its positions from the layout, and its
             // own refusals say so: `check_layout` for a bound position under `layout`
             // and for an `edge` with none, `check_network` for a network nothing

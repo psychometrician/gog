@@ -3376,7 +3376,7 @@ fn a_brush_on_a_flow_names_a_stage_or_a_column_that_splits_its_bands() {
 
 /// **A shared flow draws in `polar()`, and a stage flow there points at it**
 /// (2026-10-03). Bent, a stage flow keeps a ring or an angle per stage, a
-/// circular alluvial, so it refuses as unbuilt and names `shared = TRUE` for two
+/// circular alluvial, so it refuses as unbuilt and names `same_places = TRUE` for two
 /// columns that name one set of places; a shared flow's one axis bends into the
 /// ring, the chord diagram. A shared flow joins two columns, and a third is
 /// refused. A brush on the flow's own `name` passes, though no table has it.
@@ -3386,6 +3386,55 @@ fn a_brush_on_a_flow_names_a_stage_or_a_column_that_splits_its_bands() {
 /// bands; a shared flow whose columns declare two orders dropped one; `order()`
 /// advised binding a category, which a flow refuses; and `polar()` advised a
 /// chord diagram of columns that name no place in common.
+#[test]
+fn a_flows_weight_is_a_column_and_count_is_the_row_count_on_either_axis() {
+    // A flow's `y` names its weight, so a misspelled one is refused as `x`'s
+    // always was, instead of drawing every row as 1 (ruled 2026-11-26). `count`,
+    // on a table with no such column, is the number of rows on each path, so
+    // `x(count)` runs a flow of one row per person from top to bottom.
+    let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let table = HashMap::from([(
+        "f".to_string(),
+        DataFrame::new()
+            .with_str("from", names(&["a", "a", "b", "c"]))
+            .with_str("to", names(&["b", "c", "c", "a"]))
+            .with_float("n", vec![1.0, 2.0, 3.0, 4.0]),
+    )]);
+    let fatal = |spec: &PlotSpec| -> Vec<String> {
+        check(spec, &table).into_iter().filter(|d| d.is_fatal()).map(|d| d.message).collect()
+    };
+    let flow = |m: Mark| Layer::new(m).flow(&["from", "to"]);
+    for spec in [
+        PlotSpec::new().data("f").y("nn").layer(flow(Mark::Ribbon)),
+        PlotSpec::new().data("f").x("nn").layer(flow(Mark::Ribbon)),
+        PlotSpec::new().data("f").y("nn").layer(flow(Mark::Zone)).layer(flow(Mark::Text)),
+    ] {
+        assert!(fatal(&spec).iter().any(|m| m.contains("`nn`") && m.contains("not in the data")),
+            "{:?}", fatal(&spec));
+    }
+    for spec in [
+        PlotSpec::new().data("f").y("n").layer(flow(Mark::Ribbon)),
+        PlotSpec::new().data("f").x("n").layer(flow(Mark::Ribbon)),
+        PlotSpec::new().data("f").y("count").layer(flow(Mark::Ribbon)).layer(flow(Mark::Zone)),
+        PlotSpec::new().data("f").x("count").layer(flow(Mark::Ribbon)).layer(flow(Mark::Zone)),
+    ] {
+        assert!(fatal(&spec).is_empty(), "{:?}", fatal(&spec));
+    }
+    let down = PlotSpec::new().data("f").x("count").layer(flow(Mark::Ribbon));
+    assert!(super::flow_runs_down(&down, &down.layers[0]));
+
+    // Off the axes that `count` is no misspelling: each use says where it belongs,
+    // in one message.
+    let named = PlotSpec::new().data("f")
+        .layer(flow(Mark::Zone)).layer(flow(Mark::Text).encode(Channel::Label, "count"));
+    let said = fatal(&named);
+    assert!(said.iter().any(|m| m.contains("write `label(name)`, not `label(count)`")), "{said:?}");
+    assert!(!said.iter().any(|m| m.contains("Check the spelling")), "{said:?}");
+    let painted = PlotSpec::new().data("f").layer(flow(Mark::Ribbon).encode(Channel::Color, "count"));
+    let said = fatal(&painted);
+    assert!(said.len() == 1 && said[0].contains("names the number of rows on each path"), "{said:?}");
+}
+
 #[test]
 fn a_flow_refuses_a_log_amount_other_stages_and_two_shared_orders() {
     let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
@@ -3443,7 +3492,7 @@ fn a_flow_refuses_a_log_amount_other_stages_and_two_shared_orders() {
             .with_float("n", vec![1.0, 2.0, 3.0, 4.0]),
     )]);
     let mut shared = Layer::new(Mark::Ribbon).flow(&["from", "to"]);
-    shared.flow.as_mut().unwrap().shared = true;
+    shared.flow.as_mut().unwrap().same_places = true;
     let two = PlotSpec::new().data("f").x("n").layer(shared.clone());
     assert!(fatal(&two, &declared).iter().any(|m| m.contains("declare different orders")),
         "{:?}", fatal(&two, &declared));
@@ -3470,14 +3519,14 @@ fn a_shared_flow_draws_in_polar_and_joins_two_columns() {
         .layer(Layer::new(Mark::Ribbon).flow(&["continent", "region"]));
     let said = msgs(&check(&stage, &data()));
     // `continent` and `region` name no place in common, so the chord diagram is
-    // offered in general terms, never as `flow(continent, region)` with `shared`
+    // offered in general terms, never as `flow(continent, region)` with `same_places`
     // (2026-11-26: that advice drew a ring of unrelated places).
     assert!(said.iter().any(|m| m.contains("a ring for each stage")
         && m.contains("needs two columns that name one set of places")
-        && !m.contains("`flow(continent, region)` with `shared`")), "{said:?}");
+        && !m.contains("`flow(continent, region)` with `same_places`")), "{said:?}");
 
     let mut three = Layer::new(Mark::Ribbon).flow(&["continent", "region", "life"]);
-    three.flow.as_mut().unwrap().shared = true;
+    three.flow.as_mut().unwrap().same_places = true;
     let said = msgs(&check(&PlotSpec::new().data("t").y("gdp").layer(three), &data()));
     assert!(said.iter().any(|m| m.contains("between two columns only")), "{said:?}");
 
@@ -3498,7 +3547,7 @@ fn repel_on_a_shared_or_layered_flows_names_is_refused() {
         .layer(Layer::new(Mark::Zone).flow_shared("continent", "region"))
         .layer(names(Layer::new(Mark::Text).flow_shared("continent", "region")));
     let said = msgs(&check(&arcs, &data()));
-    assert!(said.iter().any(|m| m.contains("a shared flow's names are not moved")
+    assert!(said.iter().any(|m| m.contains("the names of a flow with `same_places` set to true are not moved")
         && m.contains("`theme(width = )`") && m.contains("`polar()`")), "{said:?}");
 
     // A layered flow's names stand beside their slots, placed the same way.
@@ -3510,7 +3559,7 @@ fn repel_on_a_shared_or_layered_flows_names_is_refused() {
     let sankey = PlotSpec::new().data("t").y("gdp")
         .layer(layered(Mark::Zone)).layer(names(layered(Mark::Text)));
     let said = msgs(&check(&sankey, &data()));
-    assert!(said.iter().any(|m| m.contains("a layered flow's names are not moved")
+    assert!(said.iter().any(|m| m.contains("the names of a flow with `layered` set to true are not moved")
         && m.contains("`theme(height = )`")), "{said:?}");
 
     let stages = PlotSpec::new().data("t").y("gdp")
@@ -3521,9 +3570,10 @@ fn repel_on_a_shared_or_layered_flows_names_is_refused() {
 }
 
 /// **A layered flow is the Sankey diagram, between two columns, drawn flat**
-/// (2026-10-03). It draws with a brush on `name`; a third column, `polar()`,
-/// and `shared = TRUE` beside it are refused, and links that form a
-/// cycle are refused with the cycle named and the shared flow offered.
+/// (2026-10-03). It draws with a brush on `name`, and with `same_places = TRUE`
+/// beside it (2026-11-27: its columns name the same places too); a third column
+/// and `polar()` are refused, and links that form a cycle are refused with the
+/// cycle named and the shared flow offered.
 #[test]
 fn a_layered_flow_is_flat_between_two_columns_and_has_no_cycle() {
     let layered = |m: Mark| Layer::new(m).flow_layered("continent", "region");
@@ -3533,19 +3583,24 @@ fn a_layered_flow_is_flat_between_two_columns_and_has_no_cycle() {
     assert!(!d.iter().any(|x| x.is_fatal()), "the Sankey diagram draws: {:?}", msgs(&d));
 
     let mut both = layered(Mark::Ribbon);
-    both.flow.as_mut().unwrap().shared = true;
-    let said = msgs(&check(&PlotSpec::new().data("t").y("gdp").layer(both), &data()));
-    assert!(said.iter().any(|m| m.contains("Keep one")), "{said:?}");
+    both.flow.as_mut().unwrap().same_places = true;
+    let d = check(&PlotSpec::new().data("t").y("gdp").layer(both.clone()), &data());
+    assert!(!d.iter().any(|x| x.is_fatal()), "same_places beside layered draws: {:?}", msgs(&d));
+    assert!(both.flow_is_layered() && !both.flow_is_shared(), "it is the layered flow");
+    // The two layers of one Sankey may say it differently and still agree (2f).
+    let mixed = PlotSpec::new().data("t").y("gdp").layer(both).layer(layered(Mark::Zone));
+    let d = check(&mixed, &data());
+    assert!(!d.iter().any(|x| x.is_fatal()), "{:?}", msgs(&d));
 
     let mut three = Layer::new(Mark::Ribbon).flow(&["continent", "region", "life"]);
     three.flow.as_mut().unwrap().layered = true;
     let said = msgs(&check(&PlotSpec::new().data("t").y("gdp").layer(three), &data()));
-    assert!(said.iter().any(|m| m.contains("a layered flow between two columns only")), "{said:?}");
+    assert!(said.iter().any(|m| m.contains("`layered` set to true and 3 columns")), "{said:?}");
 
     let bent = PlotSpec::new().data("t").y("gdp").layer(layered(Mark::Ribbon))
         .coord(CoordSpace::Polar(crate::ir::PolarView::default()));
     let said = msgs(&check(&bent, &data()));
-    assert!(said.iter().any(|m| m.contains("a layered flow in `polar()`")), "{said:?}");
+    assert!(said.iter().any(|m| m.contains("a flow with `layered` set to true in `polar()`")), "{said:?}");
 
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
     let ring = HashMap::from([("r".to_string(), DataFrame::new()
@@ -3555,7 +3610,7 @@ fn a_layered_flow_is_flat_between_two_columns_and_has_no_cycle() {
         .layer(Layer::new(Mark::Ribbon).flow_layered("a", "b"));
     let d = check(&looped, &ring);
     assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("A → B → C → A")
-        && x.message.contains("Set `shared` to true in place of `layered`: `flow(a, b)`")),
+        && x.message.contains("Set `same_places` to true in place of `layered`: `flow(a, b)`")),
         "{:?}", msgs(&d));
 }
 
@@ -3585,7 +3640,7 @@ fn a_transform_written_twice_is_told_so_once() {
 
 /// **No message the engine writes spells R's `TRUE` or `FALSE`.** The engine
 /// speaks to four languages and those two words are R's alone, so a Python,
-/// Julia or JavaScript reader told to write `shared = TRUE` is told to write R.
+/// Julia or JavaScript reader told to write `same_places = TRUE` is told to write R.
 /// 0.4.0 put such settings into words ("with its `share` set to true"), and
 /// 0.5.0's flow and axis messages brought the spelling back in nine places,
 /// found only by asking every new refusal in all four bindings. A message is

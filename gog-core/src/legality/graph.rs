@@ -368,27 +368,16 @@ pub(super) fn check_flow(
     //     route through three places on one axis, which this engine does not draw.
     let shared = layer.flow_is_shared();
     let layered = layer.flow_is_layered();
-    // 2d. Two answers to where the places stand: one axis, or layers worked out
-    //     from the links. A contradiction, so refused rather than ranked.
-    if shared && layered {
-        out.push(Diagnostic {
-            kind: DiagnosticKind::Illegal,
-            message: format!(
-                "gog: `flow({}, {})` with both `shared` and `layered` set to true says two \
-                 things about where the places go. `shared` puts every place on one \
-                 axis, the arc diagram, and `layered` puts them in layers worked out \
-                 from the links, the Sankey diagram. Keep one.",
-                stages[0], stages[1]
-            ),
-        });
-        return;
-    }
+    // 2d. `same_places` and `layered` together are no contradiction: a layered
+    //     flow's columns name the same places, and `layered` says where they
+    //     stand. `flow_is_shared` is false for such a layer, so it draws the
+    //     Sankey diagram as `layered` alone does (2026-11-27).
     if layered && stages.len() != 2 {
         out.push(Diagnostic {
             kind: DiagnosticKind::Unsupported,
             message: format!(
                 "gog: a `flow` with `layered` set to true and {} columns is valid grammar, \
-                 but this engine draws a layered flow between two columns only: the place \
+                 but this engine draws such a flow between two columns only: the place \
                  each amount leaves, then the place it arrives at, as in `flow({}, {})` \
                  with `layered` set to true.",
                 stages.len(), stages[0], stages[1]
@@ -400,10 +389,10 @@ pub(super) fn check_flow(
         out.push(Diagnostic {
             kind: DiagnosticKind::Unsupported,
             message: format!(
-                "gog: a `flow` with `shared` set to true and {} columns is valid grammar, \
-                 but this engine draws a shared flow between two columns only: the place \
+                "gog: a `flow` with `same_places` set to true and {} columns is valid grammar, \
+                 but this engine draws such a flow between two columns only: the place \
                  each amount leaves, then the place it arrives at, as in `flow({}, {})` \
-                 with `shared` set to true.",
+                 with `same_places` set to true.",
                 stages.len(), stages[0], stages[1]
             ),
         });
@@ -420,12 +409,13 @@ pub(super) fn check_flow(
         && layer.transforms.contains(&Transform::Repel)
     {
         let (placed, room) = if shared {
-            ("a shared flow's names are not moved: each is written beyond the place it \
-              names, turned when the places are close",
+            ("the names of a flow with `same_places` set to true are not moved: each is \
+              written beyond the place it names, turned when the places are close",
              "a wider plot gives them room, `theme(width = )`, or `polar()` draws the \
               same flow as a chord diagram, where each name points outward from its place")
         } else {
-            ("a layered flow's names are not moved: each is written beside the place it names",
+            ("the names of a flow with `layered` set to true are not moved: each is \
+              written beside the place it names",
              "a taller plot gives them room, `theme(height = )`")
         };
         out.push(Diagnostic {
@@ -441,7 +431,7 @@ pub(super) fn check_flow(
     // 2f. **Every layer of a flow lays out one flow** (2026-11-26, found by the
     //     Flow chapter's fact check). The layout is one computation shared by the
     //     bands, the slots and the names, so a layer naming other stages, another
-    //     order, or another `shared`/`layered`, drew a stage with no bands (`zone *
+    //     order, or another `same_places`/`layered`, drew a stage with no bands (`zone *
     //     flow(class, age, survived)` beside the ribbon's `sex`) or quietly took the
     //     ribbon's order, with no message.
     if let Some(first) = spec.layers.iter()
@@ -453,7 +443,7 @@ pub(super) fn check_flow(
             || first.flow_is_layered() != layered;
         if !std::ptr::eq(first, layer) && differs {
             let say = |l: &Layer, st: &[String]| {
-                let set = if l.flow_is_shared() { " with `shared` set to true" }
+                let set = if l.flow_is_shared() { " with `same_places` set to true" }
                     else if l.flow_is_layered() { " with `layered` set to true" } else { "" };
                 format!("`{} * flow({})`{set}", mark_name(&l.mark), st.join(", "))
             };
@@ -488,9 +478,9 @@ pub(super) fn check_flow(
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
                 message: format!(
-                    "gog: a layered flow in `polar()` is valid grammar, its layers bent \
+                    "gog: a flow with `layered` set to true in `polar()` is valid grammar, its layers bent \
                      into rings, but this engine does not draw it. Draw it flat, or set \
-                     `shared` to true in place of `layered`: `flow({}, {})` in `polar()` \
+                     `same_places` to true in place of `layered`: `flow({}, {})` in `polar()` \
                      is then the chord diagram, which puts every place on one ring.",
                     stages[0], stages[1]
                 ),
@@ -516,12 +506,12 @@ pub(super) fn check_flow(
             });
             let chord = if same_places {
                 format!("`{}` and `{}` name one set of places, so `flow({}, {})` with \
-                         `shared` set to true draws them in `polar()` as the chord diagram.",
+                         `same_places` set to true draws them in `polar()` as the chord diagram.",
                         stages[0], stages[1], stages[0], stages[1])
             } else {
                 "The chord diagram, which `polar()` does draw, needs two columns that \
                  name one set of places, such as an exporter and an importer: \
-                 `flow(<from>, <to>)` with `shared` set to true.".to_string()
+                 `flow(<from>, <to>)` with `same_places` set to true.".to_string()
             };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
@@ -625,8 +615,28 @@ pub(super) fn check_flow(
             }
             // A stage, or any other column of categories, which splits each band.
             // A number is refused by the ribbon's own rule, which asks every
-            // ribbon for a category on `color`, so it is not said twice here.
-            Channel::Color | Channel::Pattern if layer.mark == Mark::Ribbon => {}
+            // ribbon for a category on `color`, so it is not said twice here. The
+            // one number that rule never sees is the flow's own `count` on a table
+            // without one, which the column check leaves to this function.
+            Channel::Color | Channel::Pattern if layer.mark == Mark::Ribbon => {
+                let own_count = def.field == crate::transform::CELL_COUNT
+                    && df.is_some_and(|d| d.float_col(&def.field).is_none()
+                        && d.str_col(&def.field).is_none());
+                if own_count {
+                    let c = channel_name(ch);
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: format!(
+                            "gog: `{c}(count)` names the number of rows on each path, a \
+                             number, and `{c}` on a band takes a category. A stage, \
+                             `{c}(<stage>)`, gives each band the value its path holds \
+                             there, and another categorical column splits each band. \
+                             The count is drawn on the count axis: `y(count)`, or \
+                             `x(count)` to run the stages from top to bottom."
+                        ),
+                    });
+                }
+            }
             // A slot's own `name` is what names a node, so it is the column rules'
             // to judge (spec §8). Not on `color`: a slot takes its paint from
             // `style()` whatever the column (ruled 2026-11-20, with `partition`'s
@@ -730,7 +740,7 @@ pub(super) fn check_flow(
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
-                        "gog: `flow({0}, {1})` with `shared` set to true puts each place \
+                        "gog: `flow({0}, {1})` with `same_places` set to true puts each place \
                          once on one axis, in one order, and `{0}` and `{1}` declare \
                          different orders for the places they share. Declare the same \
                          order on both columns ({2}), or declare it on one of them only.",
@@ -751,10 +761,10 @@ pub(super) fn check_flow(
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
                 message: format!(
-                    "gog: these links form a cycle, {}, and a layered flow puts \
-                     each place after every place that sends to it, so a cycle has no \
+                    "gog: these links form a cycle, {}, and with `layered` set to true each \
+                     place goes after every place that sends to it, so a cycle has no \
                      order. A cycle drawn as a loop is valid grammar this engine does not \
-                     draw. Set `shared` to true in place of `layered`: `flow({}, {})` then \
+                     draw. Set `same_places` to true in place of `layered`: `flow({}, {})` then \
                      puts every place on one axis and draws a cycle as arcs. Or remove one \
                      of the links.",
                     cycle.join(" → "), stages[0], stages[1]

@@ -815,7 +815,7 @@ for _what, _thunk, _says in [
     ("stack(share=)", lambda: stack(share=1), "is true or false — true fills every pile to 1"),
     ("partition(cross=)", lambda: partition(col.a, col.b, cross="yes"),
      "is true or false — true crosses the levels"),
-    ("flow(shared=)", lambda: flow(col.a, col.b, shared="yes"),
+    ("flow(same_places=)", lambda: flow(col.a, col.b, same_places="yes"),
      "is true or false — true lays two columns"),
     ("flow(layered=)", lambda: flow(col.a, col.b, layered="yes"),
      "is true or false — true reads each row as a link"),
@@ -1933,6 +1933,25 @@ _flow_says(lambda: render_svg(data(_fl, name="fl") + y(col.n) + ribbon * flow(co
 _flow_says(lambda: render_svg(data(_fl, name="fl") + y(col.n) + ribbon * flow(col["from"], col.to)
                               + order(col.kind)), "a flow has none")
 ok("a flow refuses a log amount and other stages, and order() points to the declaration")
+# A flow's `y` names its weight, so a misspelled one is refused, as on `x`; and
+# `count`, on a table with no such column, runs the flow from top to bottom on
+# `x` (2026-11-26).
+_flow_says(lambda: render_svg(data(_fl, name="fl") + y(col.nn)
+                              + ribbon * flow(col["from"], col.to)), "`nn`")
+_rows = {"from": _fl["from"], "to": _fl["to"]}
+_down = render_svg(data(_rows, name="rows") + x(col.count)
+                   + ribbon * flow(col["from"], col.to) + zone * flow(col["from"], col.to))
+def _tick_y(svg, name):
+    line = next(l for l in svg.split("\n") if f">{name}</text>" in l)
+    return float(re.search(r' y="([0-9.]+)"', line).group(1))
+assert _tick_y(_down, "from") < _tick_y(_down, "to"), "x(count) should run the flow top to bottom"
+assert ">Count</text>" in _down, "x(count) should title its axis Count"
+_flow_says(lambda: render_svg(data(_rows, name="rows") + zone * flow(col["from"], col.to)
+                              + text * flow(col["from"], col.to) + label(col.count)),
+           "write `label(name)`, not `label(count)`")
+_flow_says(lambda: render_svg(data(_rows, name="rows") + ribbon * flow(col["from"], col.to)
+                              + color(col.count)), "names the number of rows on each path")
+ok("a flow refuses a misspelled weight, and x(count) runs one row per path top to bottom")
 refuses(
     "a mark with no flow reading",
     lambda: render_svg(data(voyage, name="voyage") + y(col.n)
@@ -2503,8 +2522,8 @@ ok("a brush on a flow's stage selects whole bands and its own slots")
 # back.
 _tp = {"from": ["a", "a", "b", "c"], "to": ["b", "c", "c", "a"], "n": [3.0, 2.0, 4.0, 1.0]}
 _shared = (data(_tp, name="tp") + y(col.n)
-           + ribbon * flow(col["from"], col.to, shared=True)
-           + zone * flow(col["from"], col.to, shared=True))
+           + ribbon * flow(col["from"], col.to, same_places=True)
+           + zone * flow(col["from"], col.to, same_places=True))
 assert render_svg(_shared).count(" C ") == 8, "a shared flow draws four arches"
 _chord = render_svg(_shared + polar())
 _disc = re.search(r'<circle cx="([0-9.]+)" cy="([0-9.]+)"', _chord)
@@ -2519,8 +2538,10 @@ assert _flat.count('fill="black" fill-opacity="0.100"') == 3, "each second part 
 _frame_line = '<g stroke="#5a5a64" stroke-width="1.5" fill="none">'
 assert _frame_line not in _flat, "a shared flow draws no frame by default"
 assert _frame_line in render_svg(_shared + theme(frame="axes")), "the theme's frame is drawn"
-refuses("flow(shared=) that is not true or false",
-        lambda: flow(col["from"], col.to, shared="yes"))
+refuses("flow(same_places=) that is not true or false",
+        lambda: flow(col["from"], col.to, same_places="yes"))
+_flow_says(lambda: flow(col["from"], col.to, shared=True), "calls this setting `same_places`")
+_flow_says(lambda: flow(col["from"], col.to, sharde=True), "Got: `sharde`")
 ok("a shared flow draws the arc diagram flat and the chord diagram in polar")
 
 # A list of links whose places stand in layers is the Sankey diagram: six links
@@ -2546,6 +2567,10 @@ except GogError as _cycle:
     assert "form a cycle" in str(_cycle), str(_cycle)
 refuses("flow(layered=) that is not true or false",
         lambda: flow(col.source, col.target, layered="yes"))
+_both = (data(_links, name="links") + y(col.amount)
+         + ribbon * flow(col.source, col.target, layered=True, same_places=True)
+         + zone * flow(col.source, col.target, same_places=True, layered=True))
+assert render_svg(_both) == _drawn, "same_places=True beside layered=True draws the same Sankey"
 ok("a layered flow draws the Sankey diagram")
 
 _cat = render_svg(data(_brush_df, name="bt") + point + x(col.v) + y(col.w)

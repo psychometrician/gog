@@ -5147,7 +5147,7 @@ pub fn flow_bands(
 /// leaving end first, so the writer pairs them as it pairs a stage flow's rows.
 pub const FLOW_END: &str = "end";
 
-/// A shared flow's layout (`flow(from, to, shared = TRUE)`): one count axis, one
+/// A shared flow's layout (`flow(from, to, same_places = TRUE)`): one count axis, one
 /// slot per place, and each band's two ends on it.
 ///
 /// **A place is one slot, whichever column names it.** Its interval is as long as

@@ -162,10 +162,10 @@ const trade_partners = await gog_table("trade_partners");
 
 const chords = plot(
   data(trade_partners), x(col.billions),
-  layer(ribbon, flow(col.exporter, col.importer, { shared: true })),
+  layer(ribbon, flow(col.exporter, col.importer, { same_places: true })),
   color(col.exporter),
-  layer(zone, flow(col.exporter, col.importer, { shared: true })),
-  layer(text, flow(col.exporter, col.importer, { shared: true })),
+  layer(zone, flow(col.exporter, col.importer, { same_places: true })),
+  layer(text, flow(col.exporter, col.importer, { same_places: true })),
   label(col.name), polar(),
   title("Trade between countries, as a chord diagram"));
 save_svg(chords, "chord.svg");

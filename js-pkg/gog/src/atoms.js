@@ -1898,7 +1898,9 @@ export function partition(...levels) {
  * `layer(zone, flow(...))` the stacked slots of each stage, and
  * `layer(text, flow(...))` with `label(col.name)` writes each slot's name on
  * it. Give `y` the column that sizes each path; with no `y`, every path counts
- * as 1. Given to `x` instead, the stages run from top to bottom. On the band
+ * as 1. Given to `x` instead, the stages run from top to bottom. On a table
+ * with no `count` column, `count` names the number of rows on each path, so
+ * `x(col.count)` runs a table of one row per person from top to bottom. On the band
  * layer, `color()` of a stage colors every band by the category its path holds
  * at that stage. `color()` of any other categorical column splits each band
  * by its values. Set the slots' color with `style()`.
@@ -1907,8 +1909,8 @@ export function partition(...levels) {
  * carries only the count, never a stage. To reorder the stages, reorder the
  * arguments.
  *
- * Two columns that name one set of places take `{ shared: true }`:
- * `flow(col.exporter, col.importer, { shared: true })` reads each row as an
+ * Two columns that name the same places take `{ same_places: true }`:
+ * `flow(col.exporter, col.importer, { same_places: true })` reads each row as an
  * amount leaving one place and arriving at another, and gives each place one
  * slot. In the ordinary space, that draws the arc diagram; in `polar()` it
  * draws the chord diagram. Each slot is in two parts. The first part, in the
@@ -1924,12 +1926,13 @@ export function partition(...levels) {
  * @param {...(Column|object)} stages The stage columns, in reading order, at
  *   least two, and then, if you need it, an options object.
  * @param {object} [options] Settings, by name, after the columns.
- * @param {boolean} [options.shared] `true` when the two columns name one set of
+ * @param {boolean} [options.same_places] `true` when the two columns name the same
  *   places, the place each amount leaves and the place it arrives at. `false`
  *   unless given.
  * @param {boolean} [options.layered] `true` when each row is a link between two
  *   places, and the places are arranged in layers worked out from the links:
- *   the Sankey diagram. `false` unless given. Not together with `shared: true`.
+ *   the Sankey diagram. `false` unless given. `same_places: true` beside it
+ *   changes nothing, since the two columns name the same places too.
  * @returns {Atom} The transform, with its stages.
  *
  * @example
@@ -1963,21 +1966,28 @@ export function flow(...stages) {
         "`col.class` to its `col.survived`. One column has no between."
     );
   }
-  const { shared = false, layered = false, ...rest } = options;
+  const { same_places = false, layered = false, ...rest } = options;
   const unknown = Object.keys(rest);
+  if (unknown.includes("shared")) {
+    throw new GogError(
+      "gog: `flow()` calls this setting `same_places`: `flow(col.exporter, " +
+        "col.importer, { same_places: true })` lays two columns that name the same " +
+        "places on one axis."
+    );
+  }
   if (unknown.length) {
     throw new GogError(
-      "gog: `flow()` takes `shared` and `layered` — `flow(col.exporter, col.importer, " +
-        `{ shared: true })\` lays two columns that name one set of places on one axis, ` +
+      "gog: `flow()` takes `same_places` and `layered` — `flow(col.exporter, col.importer, " +
+        `{ same_places: true })\` lays two columns that name the same places on one axis, ` +
         "and `flow(col.source, col.target, { layered: true })` puts them in layers " +
         `worked out from the links. Got: \`${unknown.join("`, `")}\`.`
     );
   }
-  if (typeof shared !== "boolean") {
+  if (typeof same_places !== "boolean") {
     throw new GogError(
-      "gog: `flow({ shared })` is true or false — true lays two columns that name " +
-        "one set of places on one axis, `flow(col.exporter, col.importer, " +
-        "{ shared: true })`; false runs the columns as stages side by side."
+      "gog: `flow({ same_places })` is true or false — true lays two columns that " +
+        "name the same places on one axis, `flow(col.exporter, col.importer, " +
+        "{ same_places: true })`; false runs the columns as stages side by side."
     );
   }
   if (typeof layered !== "boolean") {
@@ -1993,7 +2003,7 @@ export function flow(...stages) {
     stages: stages.map((stage) => columnName(stage, "flow")),
     // Sent only when true, as `partition`'s `cross` is, so a stage flow's wire
     // form is the bytes it always was — `carry` drops an `undefined`.
-    shared: shared ? true : undefined,
+    same_places: same_places ? true : undefined,
     layered: layered ? true : undefined,
   });
 }

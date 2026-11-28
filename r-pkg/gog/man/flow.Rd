@@ -4,19 +4,20 @@
 \alias{flow}
 \title{Draw how an amount moves through a series of stages — the flow diagram.}
 \usage{
-flow(..., shared = FALSE, layered = FALSE)
+flow(..., same_places = FALSE, layered = FALSE)
 }
 \arguments{
 \item{...}{The stage columns, bare names, in reading order.  At least two,
 since a flow goes from one stage to the next.}
 
-\item{shared}{\code{TRUE} when the two columns name one set of places, the place
+\item{same_places}{\code{TRUE} when the two columns name the same places, the place
 each amount leaves and the place it arrives at, laid on one axis.
 \code{FALSE}, the default, runs the columns as stages side by side.}
 
 \item{layered}{\code{TRUE} when each row is a link between two places, and the
 places are put in layers computed from the links: the Sankey diagram.
-Not together with \code{shared = TRUE}.}
+\code{same_places = TRUE} beside it changes nothing, since the two columns
+name the same places too.}
 }
 \value{
 A \code{gog_atom} joined to a mark with \code{*}.
@@ -34,9 +35,11 @@ stage's \strong{slots}, stacked with no gaps, so lengths on the count axis stay
 exact; \code{text * flow(...) + label(name)} writes each slot's name on the slot.
 Layer any two or all three.
 
-The size of each path comes from the column on \code{y}: \code{+ y(count)} uses that
+The size of each path comes from the column on \code{y}: \code{+ y(n)} uses that
 column, and with no \code{y} every row counts as 1.  Bound to \code{x} instead, the
-count runs the stages from top to bottom.  On the band layer,
+count runs the stages from top to bottom.  On a table with no \code{count}
+column, \code{count} names the number of rows on each path, so \code{+ x(count)} runs
+a table of one row per person from top to bottom.  On the band layer,
 \verb{color(<stage>)} colors every band by the category its path holds at that
 stage.  \code{color()} of any other categorical column splits each band by its
 values.  The slots take their color from \code{style()}.
@@ -45,15 +48,15 @@ The stage axis comes from the columns given to \code{flow()}, so \code{x()} or \
 carries only the count, never a stage.  To reorder the stages, reorder the
 arguments.
 
-\strong{Two columns that name one set of places} take \code{shared = TRUE}:
-\code{flow(exporter, importer, shared = TRUE)} reads each row as an amount leaving
+\strong{Two columns that name the same places} take \code{same_places = TRUE}:
+\code{flow(exporter, importer, same_places = TRUE)} reads each row as an amount leaving
 one place and arriving at another, gives each place one slot whichever column
 names it, and lays every slot on the one count axis.  On its own, that draws
 the arc diagram, each band arching from one place to the other; in \code{\link[=polar]{polar()}}
 the count goes around the circle and it draws the chord diagram.  Each slot
 is in two parts with no line between them.  The first part, in the slot's
 color, holds the bands that leave the place; the second, a shade darker,
-holds the bands that arrive at it.  So \code{flow(importer, exporter, shared = TRUE)} shades
+holds the bands that arrive at it.  So \code{flow(importer, exporter, same_places = TRUE)} shades
 the exports instead of the imports.  The panel is white and has no frame
 unless \code{\link[=theme]{theme()}} says otherwise, since the plot has no numbers to read.
 

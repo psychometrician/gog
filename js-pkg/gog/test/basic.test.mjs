@@ -1282,6 +1282,25 @@ test("a flow refuses a log amount and other stages, and order() points to the de
     /a flow has none/);
 });
 
+// A flow's `y` names its weight, so a misspelled one is refused, as on `x`; and
+// `count`, on a table with no such column, runs the flow from top to bottom on
+// `x` (2026-11-26).
+test("a flow refuses a misspelled weight, and x(count) runs one row per path top to bottom", () => {
+  const fl = { from: ["a", "a", "b", "c"], to: ["b", "c", "c", "a"], n: [1, 2, 3, 4] };
+  refuses(() => render_svg(plot(data(fl), y(col.nn), layer(ribbon, flow(col.from, col.to)))), /`nn`/);
+  const rows = { from: fl.from, to: fl.to };
+  const down = render_svg(plot(data(rows), x(col.count), layer(ribbon, flow(col.from, col.to)),
+    layer(zone, flow(col.from, col.to))));
+  const tickY = (svg, name) => Number(svg.split("\n").find((l) => l.includes(`>${name}</text>`))
+    .match(/ y="([0-9.]+)"/)[1]);
+  assert.ok(tickY(down, "from") < tickY(down, "to"), "x(count) should run the flow top to bottom");
+  assert.ok(down.includes(">Count</text>"), "x(count) should title its axis Count");
+  refuses(() => render_svg(plot(data(rows), layer(zone, flow(col.from, col.to)),
+    layer(text, flow(col.from, col.to)), label(col.count))), /write `label\(name\)`, not `label\(count\)`/);
+  refuses(() => render_svg(plot(data(rows), layer(ribbon, flow(col.from, col.to)), color(col.count))),
+    /names the number of rows on each path/);
+});
+
 // A value the declared order leaves out keeps its slot, after the listed ones,
 // rather than losing its rows.
 test("a flow keeps a value its declared order leaves out, after the listed ones", () => {
@@ -1354,8 +1373,8 @@ test("a shared flow draws the arc diagram flat and the chord diagram in polar", 
   const tp = { from: ["a", "a", "b", "c"], to: ["b", "c", "c", "a"], n: [3, 2, 4, 1] };
   const count = (s, part) => s.split(part).length - 1;
   const parts = (...more) => plot(data(tp, { name: "tp" }), y(col.n),
-    layer(ribbon, flow(col.from, col.to, { shared: true })),
-    layer(zone, flow(col.from, col.to, { shared: true })), ...more);
+    layer(ribbon, flow(col.from, col.to, { same_places: true })),
+    layer(zone, flow(col.from, col.to, { same_places: true })), ...more);
   assert.equal(count(render_svg(parts()), " C "), 8, "a shared flow draws four arches");
   const chord = render_svg(parts(polar()));
   const [, cx, cy] = /<circle cx="([0-9.]+)" cy="([0-9.]+)"/.exec(chord);
@@ -1382,7 +1401,8 @@ test("a shared flow draws the arc diagram flat and the chord diagram in polar", 
   const frameLine = '<g stroke="#5a5a64" stroke-width="1.5" fill="none">';
   assert.ok(!flat.includes(frameLine), "a shared flow draws no frame by default");
   assert.ok(render_svg(parts(theme({ frame: "axes" }))).includes(frameLine), "the theme's frame is drawn");
-  refuses(() => flow(col.from, col.to, { shared: "yes" }), /true or false/);
+  refuses(() => flow(col.from, col.to, { same_places: "yes" }), /true or false/);
+  refuses(() => flow(col.from, col.to, { shared: true }), /calls this setting `same_places`/);
 });
 
 // A list of links whose places stand in layers is the Sankey diagram: six links
@@ -1418,6 +1438,10 @@ test("a layered flow draws the Sankey diagram", () => {
   const ring = { source: ["A", "B"], target: ["B", "A"], amount: [1, 2] };
   refuses(() => render_svg(plot(data(ring, { name: "ring" }), y(col.amount),
     layer(ribbon, flow(col.source, col.target, { layered: true })))), /form a cycle/);
+  const both = render_svg(plot(data(links, { name: "links" }), y(col.amount),
+    layer(ribbon, flow(col.source, col.target, { layered: true, same_places: true })),
+    layer(zone, flow(col.source, col.target, { same_places: true, layered: true }))));
+  assert.equal(both, drawn, "same_places beside layered draws the same Sankey diagram");
   refuses(() => flow(col.source, col.target, { layered: "yes" }), /true or false/);
 });
 

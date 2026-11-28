@@ -178,9 +178,9 @@ save_svg(volcano, "volcano.svg");
 trade_partners <- gog_table("trade_partners")
 
 p <- data(trade_partners) + x(billions) +
-  ribbon * flow(exporter, importer, shared = TRUE) + color(exporter) +
-  zone * flow(exporter, importer, shared = TRUE) +
-  text * flow(exporter, importer, shared = TRUE) + label(name) +
+  ribbon * flow(exporter, importer, same_places = TRUE) + color(exporter) +
+  zone * flow(exporter, importer, same_places = TRUE) +
+  text * flow(exporter, importer, same_places = TRUE) + label(name) +
   polar() + title("Trade between countries, as a chord diagram")
 save_svg(p, "chord.svg")
 ```
@@ -192,9 +192,9 @@ save_svg(p, "chord.svg")
 trade_partners = gog_table("trade_partners")
 
 p = (data(trade_partners) + x(col.billions) +
-     ribbon * flow(col.exporter, col.importer, shared=True) + color(col.exporter) +
-     zone * flow(col.exporter, col.importer, shared=True) +
-     text * flow(col.exporter, col.importer, shared=True) + label(col.name) +
+     ribbon * flow(col.exporter, col.importer, same_places=True) + color(col.exporter) +
+     zone * flow(col.exporter, col.importer, same_places=True) +
+     text * flow(col.exporter, col.importer, same_places=True) + label(col.name) +
      polar() + title("Trade between countries, as a chord diagram"))
 save_svg(p, "chord.svg")
 ```
@@ -203,9 +203,9 @@ save_svg(p, "chord.svg")
 trade_partners = gog_table("trade_partners")
 
 p = data(trade_partners) + x(:billions) +
-    ribbon * flow(:exporter, :importer, shared = true) + color(:exporter) +
-    zone * flow(:exporter, :importer, shared = true) +
-    text * flow(:exporter, :importer, shared = true) + label(:name) +
+    ribbon * flow(:exporter, :importer, same_places = true) + color(:exporter) +
+    zone * flow(:exporter, :importer, same_places = true) +
+    text * flow(:exporter, :importer, same_places = true) + label(:name) +
     polar() + title("Trade between countries, as a chord diagram")
 save_svg(p, "chord.svg")
 ```
@@ -215,10 +215,10 @@ const trade_partners = await gog_table("trade_partners");
 
 const chords = plot(
   data(trade_partners), x(col.billions),
-  layer(ribbon, flow(col.exporter, col.importer, { shared: true })),
+  layer(ribbon, flow(col.exporter, col.importer, { same_places: true })),
   color(col.exporter),
-  layer(zone, flow(col.exporter, col.importer, { shared: true })),
-  layer(text, flow(col.exporter, col.importer, { shared: true })),
+  layer(zone, flow(col.exporter, col.importer, { same_places: true })),
+  layer(text, flow(col.exporter, col.importer, { same_places: true })),
   label(col.name), polar(),
   title("Trade between countries, as a chord diagram"));
 save_svg(chords, "chord.svg");

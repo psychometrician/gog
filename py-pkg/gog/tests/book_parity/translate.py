@@ -51,8 +51,8 @@ ALL_COLUMN_ARGS = {"bounds", "partition", "flow", "layout", "cluster"}
 # one flag, and without this the flag is rewritten to `col.TRUE` — `TRUE` being a
 # perfectly good Python identifier, so nothing complains until the sentence is
 # executed. Keyed by atom, because `cross` would be a column name anywhere else.
-# `flow(exporter, importer, shared = TRUE)` is the second, the same shape.
-KNOBS = {"partition": {"cross"}, "flow": {"shared", "layered"}}
+# `flow(exporter, importer, same_places = TRUE)` is the second, the same shape.
+KNOBS = {"partition": {"cross"}, "flow": {"same_places", "layered"}}
 
 # The other way round: a *column* named by keyword on an atom whose keywords are
 # otherwise settings. `facet(country, within = continent)` names the column the

@@ -1622,7 +1622,7 @@ function partition(levels...; cross = false)
 end
 
 """
-    flow(stages...; shared = false, layered = false)
+    flow(stages...; same_places = false, layered = false)
 
 Show how an amount divides across a series of stages: the flow diagram.
 
@@ -1635,7 +1635,9 @@ Three marks can draw this layout. `ribbon * flow(...)` draws the bands,
 `zone * flow(...)` the stacked slots (one slot for each category of a stage), and
 `text * flow(...) + label(:name)` names each slot where it is drawn. The column
 on `y` gives each path its amount; with no `y`, each path counts as 1. Bound to
-`x` instead, the amount runs the stages from top to bottom. On the band layer,
+`x` instead, the amount runs the stages from top to bottom. On a table with no
+`count` column, `count` names the number of rows on each path, so `x(:count)`
+runs a table of one row per person from top to bottom. On the band layer,
 `color()` of a stage colors every band by the category its path holds there,
 and `color()` of any other categorical column splits each band by its values.
 The slots take their color from `style()`.
@@ -1647,8 +1649,9 @@ arguments.
 # Arguments
 - `stages...`: the stage columns, as symbols, in reading order. At least two,
   since a flow goes from one stage to another.
-- `shared`: `true` when two columns name one set of places, the place each amount
-  leaves and the place it arrives at. `flow(:exporter, :importer, shared = true)`
+- `same_places`: `true` when two columns name the same places, the place each
+  amount leaves and the place it arrives at.
+  `flow(:exporter, :importer, same_places = true)`
   gives each place one slot, whichever column names it, and lays every slot on
   one axis. On its own, that is the arc diagram; in `polar()` the amount goes
   around the circle, and it is the chord diagram. Each slot has two parts with no
@@ -1662,7 +1665,10 @@ arguments.
   `flow(:source, :target, layered = true)` puts each place in the first layer
   after every place that sends to it. A band may skip a layer, and a flow may
   stop before the last layer. Links that form a cycle have no layers and are
-  refused. Not together with `shared = true`. `false` is the default.
+  refused. `same_places = true` beside it changes nothing, since the two
+  columns name the same places too. `false` is the default.
+- `kwargs...`: refused. A keyword `flow()` does not take is answered with the two
+  it does, and `shared = ` with `same_places = `.
 
 Returns an [`Atom`](@ref) that `*` joins to a mark.
 
@@ -1683,19 +1689,29 @@ q = data(titanic) + y(:people) +
     text * flow(:travel_class, :survived) + label(:name)
 ```
 """
-function flow(stages...; shared = false, layered = false)
+function flow(stages...; same_places = false, layered = false, kwargs...)
     if length(stages) < 2
         throw(GogError(
             "gog: `flow()` needs at least two stage columns, in reading order — " *
             "`flow(:class, :sex, :survived)` runs each row from its `:class` " *
             "to its `:survived`. One column has no between."))
     end
+    haskey(kwargs, :shared) && throw(GogError(
+        "gog: `flow()` calls this setting `same_places`: `flow(:exporter, " *
+        ":importer, same_places = true)` lays two columns that name the same places " *
+        "on one axis."))
+    isempty(kwargs) || throw(GogError(
+        "gog: `flow()` takes `same_places` and `layered` — `flow(:exporter, " *
+        ":importer, same_places = true)` lays two columns that name the same places " *
+        "on one axis, and `flow(:source, :target, layered = true)` puts them in " *
+        "layers worked out from the links. Got: `" *
+        join(string.(keys(kwargs)), "`, `") * "`."))
     # Checked here rather than declared `::Bool`, for the reason `partition`'s
     # `cross` is.
-    shared isa Bool || throw(GogError(
-        "gog: `flow(shared = )` is true or false — true lays two columns that name " *
-        "one set of places on one axis, `flow(:exporter, :importer, shared = true)`; " *
-        "false runs the columns as stages side by side."))
+    same_places isa Bool || throw(GogError(
+        "gog: `flow(same_places = )` is true or false — true lays two columns that " *
+        "name the same places on one axis, `flow(:exporter, :importer, " *
+        "same_places = true)`; false runs the columns as stages side by side."))
     layered isa Bool || throw(GogError(
         "gog: `flow(layered = )` is true or false — true reads each row as a link " *
         "and puts the places in layers worked out from the links, " *
@@ -1706,7 +1722,7 @@ function flow(stages...; shared = false, layered = false)
         :stages => [column_name(st, "flow") for st in stages])
     # Sent only when true, as `partition`'s `cross` is, so a stage flow's wire
     # form is the bytes it always was.
-    shared && (fields[:shared] = true)
+    same_places && (fields[:same_places] = true)
     layered && (fields[:layered] = true)
     Atom(:transform, fields)
 end

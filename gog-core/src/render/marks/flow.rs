@@ -334,7 +334,7 @@ impl SvgRenderer {
     // -----------------------------------------------------------------------
     // The shared flow — two columns that name one set of places
     //
-    // `flow(from, to, shared = TRUE)` puts every place on the one count axis, so
+    // `flow(from, to, same_places = TRUE)` puts every place on the one count axis, so
     // a band runs from one place to another *on the same axis*. Flat, the slots
     // stand along the count axis and each band arches into the panel: the arc
     // diagram. In `polar()` the count goes on the angle, as a pie's does, so the
