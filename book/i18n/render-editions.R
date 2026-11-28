@@ -171,6 +171,19 @@ if (length(chapters)) {
     babelquarto:::add_cross_links(page, path_language = lang, main_language = "en",
                                   config = config, site_url = site_url, output_folder = out)
   }
+  # The browser engine the pages load. It is staged into the copy before each
+  # render, but only a whole render carried it to the served folder, so after an
+  # engine change the edition's pages kept an older `gog.wasm`, and that engine
+  # refused every brushed plot whose sentence used a newer setting. Copied only
+  # when the bytes differ, as `copy-assets.R` does.
+  for (asset in c("gog.wasm", "interactive.js", "view.js")) {
+    from <- file.path(stage, asset)
+    if (!file.exists(from)) next
+    for (to in file.path(c(out, file.path(out, lang)), asset)) {
+      if (!file.exists(to) || unname(tools::md5sum(from)) != unname(tools::md5sum(to)))
+        file.copy(from, to, overwrite = TRUE)
+    }
+  }
   cat(sprintf("rendered %s in %.1f minutes, into %s\n", paste(chapters, collapse = ", "),
               as.numeric(difftime(Sys.time(), started, units = "mins")), file.path(out, lang)))
   quit(save = "no")

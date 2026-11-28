@@ -158,7 +158,7 @@ check_prose <- function(dirs = "book", notes = c("CHANGELOG.md", "NEWS.md"),
   # into any of them. It becomes nonsense, or 26 translators invent 26 different
   # replacements.
   idioms <- c(
-    "earns its keep", "earn their keep", "pays off", "the giveaway",
+    "earns its keep", "earn their keep", "pays off", "pays back", "the giveaway",
     "under the hood", "out of the box", "rule of thumb", "at the end of the day",
     "boils down", "in a nutshell", "hand in hand", "bread and butter",
     "low-hanging", "heavy lifting", "moving parts", "sweet spot",
