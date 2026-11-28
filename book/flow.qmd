@@ -1202,13 +1202,12 @@ peek(budget)
 Taxes and Savings are one step after Income, and no band leaves them. Rent is
 one step later, and no band leaves it either. Utilities, at the same step as
 Rent, divides again into Energy and Water. Stage columns cannot hold that,
-because they need a value in every row at every stage. `layered = TRUE` says that
-each row is a link between two places. gog then puts the places in **layers**. A
-layer is drawn like a stage, but gog computes it from the links instead of
-reading a column. It is a different thing from a layer of the sentence, such as
-the `ribbon` layer. The two columns name the same places, as in a flow with
-`same_places = TRUE`, so writing that setting too draws the same picture:
-`layered` puts the places in layers rather than on one axis:
+because they need a value in every row at every stage. `layered = TRUE` puts the
+places in **layers** rather than on one axis, reading each row as a link between
+two places. A layer is drawn like a stage, but it is not a column. The two
+columns hold the two ends of each link, and gog works out the layers by following
+the links: `budget` has two columns and five layers, from Salary and Side work to
+Energy, Water, Fuel and Insurance:
 
 ```{r}
 data(budget) + y(amount) +
@@ -1224,7 +1223,7 @@ and target, layered, and text derived by flow through source and target,
 layered, label by name."*
 
 This picture is a Sankey diagram. Each place is in the layer just after the
-rightmost place that sends to it. Salary and Side work send to Income,
+places that send to it. Salary and Side work send to Income,
 so Income is in the second layer. Taxes is in the third layer, and no
 band leaves it. Energy is in the fifth layer, after Housing in the third and
 Utilities in the fourth. Each slot is as tall as the larger of what arrives at
@@ -1236,10 +1235,63 @@ cross. The slots are too narrow
 to hold a name, so each name is written beside its slot. In every layer but the
 last, the name is on the slot's right, on top of any bands that leave the place. In the
 last layer it is on the slot's left. Like a flow with `same_places = TRUE`, a flow with `layered = TRUE` writes no
-numbers on its axes.
-Its layers have no names to write along one axis. Along the other, the gaps
-between places take space too, so the edge of a slot is not a running total
-there.
+numbers on its axes. Along the axis that holds the layers, there is nothing to
+write, because the layers have no names. Along the other axis, a small gap
+separates the places of each layer: Housing's slot begins a little above Taxes's
+slot. So the edge of a slot does not mark the total of the amounts below it, as
+it does in a flow of stages, and numbers on that axis would read wrong.
+
+As with the other flows, `x(amount)` in place of `y(amount)` runs the layers
+from top to bottom. Each name is then written under its slot, where it has only
+the slot's width, so the names of the small places in the lower layers crowd.
+`style(angle = 90)` on the `text` layer turns them, as in [Room for long
+names](#room-for-long-names):
+
+```{r}
+data(budget) + x(amount) +
+  ribbon * flow(source, target, layered = TRUE) + color(source) +
+  zone * flow(source, target, layered = TRUE) +
+  text * flow(source, target, layered = TRUE) + label(name) + style(angle = 90) +
+  title("The same budget, from top to bottom")
+```
+
+*"Given the budget: x is amount, ribbons derived by flow through source and
+target, layered, colored by source, and also zones derived by flow through source
+and target, layered, and text derived by flow through source and target,
+layered, label by name, with angle 90."*
+
+Each name now reads upward and hangs below its slot, so Hobbies, Subscriptions
+and Holidays, which overlap when the names are level, have room. In the last
+layer, where nothing follows, the names are above their slots.
+
+The same links can be drawn as a chord diagram. Write `same_places = TRUE` in
+place of `layered = TRUE`, and add `polar()`. `brush()` lets you click a place
+in the web edition and follow its bands:
+
+```{r}
+data(budget) + y(amount) +
+  ribbon * flow(source, target, same_places = TRUE) + color(source) +
+  zone * flow(source, target, same_places = TRUE) +
+  text * flow(source, target, same_places = TRUE) + label(name) +
+  polar() + brush() +
+  title("The same budget, as chords")
+```
+
+*"Given the budget: y is amount, ribbons derived by flow through source and
+target, with the same places, colored by source, and also zones derived by flow
+through source and target, with the same places, and text derived by flow
+through source and target, with the same places, label by name, in polar, and
+let the reader select any slot."*
+
+Every link is still there, but the steps are gone. The places go around the
+ring in the order they first appear in the table, so Income is between Salary
+and Side work, and nothing shows that the money reaches Rent only after Housing,
+or Energy only after Utilities. Each slot is split into a white part for the
+money the place sends and a gray part for the money it receives, which is hard
+to read with 23 places on one ring. The smallest places, such as Fuel,
+Insurance and Subscriptions, crowd together at the top. When the money divides
+in steps, with no cycle, the Sankey diagram shows those steps; the chord diagram
+suits places that all trade with each other, as countries do.
 
 ## A Sankey diagram and an alluvial diagram {#a-sankey-diagram-and-an-alluvial-diagram}
 
@@ -1247,9 +1299,10 @@ A flow with `layered = TRUE` adds up the amounts that arrive at a place. Salary 
 both arrive at Income. The band from Income to Housing holds money from each,
 and the picture cannot show how much. The alluvial diagram at the start of this
 chapter keeps each group of people on its own band, from the first stage to the
-last. So when every row has a value at every stage, name those columns as
-stages, and each band keeps its group. Use `layered = TRUE` for a table of
-links, which stage columns cannot hold.
+last: the 141 first-class women who survived are one band, from `1st` through
+`Female` to `Yes`. So when every row has a value at every stage, write those
+columns as the stages of `flow()`. Use `layered = TRUE` for a table of links,
+which stage columns cannot hold.
 
 Adding up at each place also decides what a selection keeps.
 `brush(name, at = "Housing")` keeps the links of Housing itself: the band that
@@ -1271,9 +1324,9 @@ source and target, layered, and text derived by flow through source and target,
 layered, label by name, and let the reader select name, starting with Housing."*
 
 The bands from Utilities to Energy and Water stay dimmed, although here all of
-their money passed through Housing. As this section's first paragraph says, a
-band that leaves Income carries money from Salary and Side work, in amounts the
-picture cannot show. So a selection keeps only the bands that
+their money passed through Housing. A place pools the money that arrives at it,
+as Income pools Salary and Side work, so a band that leaves a place cannot say
+where its money came from. A selection therefore keeps only the bands that
 arrive at the place or leave it, whatever the table holds. In the web edition, a click on a slot
 selects that place, as on the other flows.
 
@@ -1389,16 +1442,49 @@ back across the diagram, and gog does not draw a loop.
 
 ## Choosing a flow diagram {#choosing-a-flow-diagram}
 
-This chapter has drawn four kinds of flow diagram: alluvial, Sankey, arc and
-chord. To choose one, start from what one row of your table says. The last row
+This chapter has drawn four kinds of flow diagram: alluvial, arc, chord and
+Sankey. To choose one, start from what one row of your table says. The last row
 of the table is a fifth choice, the network diagram:
 
 | What one row says | A question it answers | The diagram |
 |---|---|---|
 | a group and its place at each of several stages, as in `titanic` | How did each group move from stage to stage? | an alluvial diagram ([The finished diagram](#the-finished-diagram)) |
-| a link, an amount that moves from one place to the next, with no cycles, as in `budget` | Where does the total go, step by step? | a Sankey diagram ([Links in layers](#links-in-layers)) |
 | an amount between two places of one kind, often in both directions, as in `trade_partners` | Who sends to whom, and how much each way? | an arc diagram, or the same links on a ring, a chord diagram ([Two columns that name the same places](#two-columns-that-name-the-same-places)) |
+| a link, an amount that moves from one place to the next, with no cycles, as in `budget` | Where does the total go, step by step? | a Sankey diagram ([Links in layers](#links-in-layers)) |
 | a connection between two places, when who is connected matters more than how much | What is connected to what? | a network diagram ([Network](network.qmd)) |
+
+The first row of the table above, the alluvial diagram, fits any table whose
+rows place a group at two or more stages.
+`commutes`, the survey drawn as a mosaic in [The mosaic](partition.qmd#the-mosaic),
+is one: each row is the people of one town who get to work one way.
+
+```{r}
+#| echo: false
+peek(commutes)
+```
+
+```{r}
+data(commutes) + y(people, axis = FALSE) +
+  ribbon * flow(city, mode) + color(mode) +
+  zone * flow(city, mode) +
+  text * flow(city, mode) + label(name) +
+  theme(grid = "none", frame = "none", background = "white") + brush() +
+  title("How each town gets to work")
+```
+
+*"Given the commutes: y is people without an axis, ribbons derived by flow
+through city and mode, colored by mode, and also zones derived by flow through
+city and mode, and text derived by flow through city and mode, label by name,
+with grid none, frame none and a white background, and let the reader select any
+slot."*
+
+Each band is the people of one town who use one way of getting to work. The
+thickest band runs from Ashford to Car: 980 of Ashford's 1,540 people drive.
+Millbrook's widest band goes to Bicycle, 210 of its 500 people. The mosaic of
+the same table gives each town a column of its own, so the shares within one
+town are easier to compare there. The alluvial diagram measures the towns and
+the ways of getting to work by the same count of people, so it shows which towns
+each way draws its people from.
 
 The arc diagram keeps the places on one straight axis, where the slots' lengths
 are easiest to compare. The chord diagram puts the same slots on a ring. In
@@ -1407,7 +1493,9 @@ both, a band's area can mislead ([The chord diagram](#the-chord-diagram)).
 A flow diagram shows how the whole moved, but a band is hard to compare
 with a band in another part of the picture. A [tile
 plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot) gives each pair
-of places its own cell, so every pair has a fixed place in a grid:
+of places its own cell, so every pair has a fixed place in a grid. The plot below
+draws the `trade_partners` table, shown in [Two columns that name the same
+places](#two-columns-that-name-the-same-places), as tiles:
 
 ```{r}
 data(trade_partners) + zone + x(importer) + y(exporter) + color(billions) +

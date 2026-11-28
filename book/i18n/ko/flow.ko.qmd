@@ -726,7 +726,7 @@ data(trade_partners) + x(billions) +
 peek(budget)
 ```
 
-Taxes와 Savings는 Income 바로 다음 차례에 오며, 이 두 항목에서 나가는 band는 없습니다. Rent는 그다음 차례에 오고, Rent에서도 나가는 band가 없습니다. Rent와 같은 차례에 있는 Utilities는 다시 Energy와 Water로 나뉩니다. 단계를 나타내는 열로는 이런 구조를 담을 수 없습니다. 단계 열에는 행마다 모든 단계의 값이 있어야 하기 때문입니다. `layered = TRUE`는 행 하나하나가 두 항목을 잇는 링크라는 뜻입니다. 그러면 gog는 항목을 **계층**(layer)으로 나누어 놓습니다. 계층은 단계처럼 그려지지만, gog는 계층을 열에서 읽지 않고 링크로 계산합니다. 이 계층은 `ribbon` 레이어처럼 문장에 적는 레이어와는 다릅니다. 두 열에는 `same_places = TRUE`를 적은 flow에서처럼 같은 장소의 이름이 들어 있으므로, 이 설정을 함께 적어도 같은 그래프가 그려집니다. 장소를 축 하나가 아니라 계층에 나누어 놓는 것은 `layered`가 정합니다.
+Taxes와 Savings는 Income 바로 다음 차례에 오며, 이 두 항목에서 나가는 band는 없습니다. Rent는 그다음 차례에 오고, Rent에서도 나가는 band가 없습니다. Rent와 같은 차례에 있는 Utilities는 다시 Energy와 Water로 나뉩니다. 단계를 나타내는 열로는 이런 구조를 담을 수 없습니다. 단계 열에는 행마다 모든 단계의 값이 있어야 하기 때문입니다. `layered = TRUE`를 적으면 gog는 행 하나하나를 두 항목을 잇는 링크로 읽고, 항목을 축 하나에 늘어놓는 대신 **계층**(layer)에 나누어 놓습니다. 계층은 단계처럼 그려지지만, 열 하나가 계층 하나가 되는 것은 아닙니다. 두 열에는 링크마다 양 끝의 항목이 들어 있고, gog는 링크를 따라가며 계층을 정합니다. `budget`은 열이 두 개이지만, Salary와 Side work에서 Energy, Water, Fuel, Insurance까지 계층은 다섯 개입니다.
 
 ```{r}
 data(budget) + y(amount) +
@@ -738,13 +738,42 @@ data(budget) + y(amount) +
 
 *"budget 데이터에서: y는 amount, source와 target을 거쳐 계층으로 놓는 flow로 도출한 ribbon, color는 source별, 그리고 또 source와 target을 거쳐 계층으로 놓는 flow로 도출한 zone, 그리고 source와 target을 거쳐 계층으로 놓는 flow로 도출한 text, label은 name별."*
 
-이 그래프가 Sankey diagram입니다. 항목은 저마다 그 항목으로 돈을 보내는 항목의 바로 다음 계층에 놓입니다. 돈을 보내는 항목이 여럿이면, 그 가운데 가장 오른쪽에 있는 항목을 기준으로 합니다. Salary와 Side work가 Income으로 돈을 보내므로, Income은 둘째 계층에 놓입니다. Taxes는 셋째 계층에 있으며, Taxes에서 나가는 band는 없습니다. Energy는 셋째 계층의 Housing, 넷째 계층의 Utilities 다음인 다섯째 계층에 있습니다. 자리의 높이는 그 항목으로 들어오는 금액과 나가는 금액 가운데 더 큰 쪽과 같습니다. 같은 계층의 항목 사이에는 좁은 간격이 있습니다. `color(source)`를 쓰면 band의 색은 출발한 항목에 따라 정해집니다.
+이 그래프가 Sankey diagram입니다. 항목은 저마다 그 항목으로 돈을 보내는 항목의 바로 다음 계층에 놓입니다. Salary와 Side work가 Income으로 돈을 보내므로, Income은 둘째 계층에 놓입니다. Taxes는 셋째 계층에 있으며, Taxes에서 나가는 band는 없습니다. Energy는 셋째 계층의 Housing, 넷째 계층의 Utilities 다음인 다섯째 계층에 있습니다. 자리의 높이는 그 항목으로 들어오는 금액과 나가는 금액 가운데 더 큰 쪽과 같습니다. 같은 계층의 항목 사이에는 좁은 간격이 있습니다. `color(source)`를 쓰면 band의 색은 출발한 항목에 따라 정해집니다.
 
-gog는 band가 적게 엇갈리도록 계층마다 항목의 순서도 정합니다. 자리가 좁아서 이름이 들어가지 않으므로, 이름은 자리 옆에 적힙니다. 마지막 계층을 뺀 모든 계층에서는 이름이 자리의 오른쪽에 적히며, 그 항목에서 나가는 band가 있으면 그 band에 겹쳐 적힙니다. 마지막 계층에서는 이름이 자리의 왼쪽에 적힙니다. `layered = TRUE`를 적은 flow도 `same_places = TRUE`를 적은 flow와 마찬가지로 축에 숫자가 적히지 않습니다. 계층에는 이름이 없으므로, 계층이 놓이는 축에는 적을 것이 없습니다. 다른 축에서는 항목 사이의 간격도 길이를 차지하므로, 자리의 경계가 놓인 위치는 그 아래 금액을 모두 더한 값과 맞지 않습니다.
+gog는 band가 적게 엇갈리도록 계층마다 항목의 순서도 정합니다. 자리가 좁아서 이름이 들어가지 않으므로, 이름은 자리 옆에 적힙니다. 마지막 계층을 뺀 모든 계층에서는 이름이 자리의 오른쪽에 적히며, 그 항목에서 나가는 band가 있으면 그 band에 겹쳐 적힙니다. 마지막 계층에서는 이름이 자리의 왼쪽에 적힙니다. `layered = TRUE`를 적은 flow도 `same_places = TRUE`를 적은 flow와 마찬가지로 축에 숫자가 적히지 않습니다. 계층이 놓이는 축에는 적을 것이 없습니다. 계층에는 이름이 없기 때문입니다. 다른 축에서는 같은 계층의 항목 사이에 좁은 간격이 있습니다. 예를 들어 Housing의 자리는 Taxes의 자리보다 조금 위에서 시작합니다. 그래서 단계를 거치는 flow에서와 달리 자리의 경계가 그 아래 금액을 모두 더한 값을 가리키지 않으므로, 이 축에 숫자를 적으면 잘못 읽게 됩니다.
+
+다른 flow와 마찬가지로, `y(amount)` 대신 `x(amount)`를 적으면 계층이 위에서 아래로 놓입니다. 그러면 이름이 자리 아래에 적히고 자리의 폭만큼밖에 쓸 수 없으므로, 아래쪽 계층에 있는 작은 항목의 이름이 붐빕니다. [긴 이름 적기](#room-for-long-names)에서처럼 `text` 레이어에 `style(angle = 90)`을 적으면 이름이 돌아갑니다.
+
+```{r}
+data(budget) + x(amount) +
+  ribbon * flow(source, target, layered = TRUE) + color(source) +
+  zone * flow(source, target, layered = TRUE) +
+  text * flow(source, target, layered = TRUE) + label(name) + style(angle = 90) +
+  title("The same budget, from top to bottom")
+```
+
+*"budget 데이터에서: x는 amount, source와 target을 거쳐 계층으로 놓는 flow로 도출한 ribbon, color는 source별, 그리고 또 source와 target을 거쳐 계층으로 놓는 flow로 도출한 zone, 그리고 source와 target을 거쳐 계층으로 놓는 flow로 도출한 text, label은 name별, angle은 90."*
+
+이제 이름은 저마다 위쪽을 향해 적히고 자리 아래에 매달리므로, 이름을 가로로 적을 때 겹치던 Hobbies, Subscriptions, Holidays에도 자리가 생깁니다. 다음 계층이 없는 마지막 계층에서는 이름이 자리 위에 놓입니다.
+
+같은 링크를 chord diagram으로 그릴 수도 있습니다. `layered = TRUE` 대신 `same_places = TRUE`를 적고, `polar()`를 더합니다. `brush()`도 더했으므로, 웹판에서는 항목을 클릭해 그 항목의 band를 따라가 볼 수 있습니다.
+
+```{r}
+data(budget) + y(amount) +
+  ribbon * flow(source, target, same_places = TRUE) + color(source) +
+  zone * flow(source, target, same_places = TRUE) +
+  text * flow(source, target, same_places = TRUE) + label(name) +
+  polar() + brush() +
+  title("The same budget, as chords")
+```
+
+*"budget 데이터에서: y는 amount, source와 target을 같은 장소로 읽는 flow로 도출한 ribbon, color는 source별, 그리고 또 source와 target을 같은 장소로 읽는 flow로 도출한 zone, 그리고 source와 target을 같은 장소로 읽는 flow로 도출한 text, label은 name별, polar 공간에서, 그리고 어느 자리든 선택할 수 있음."*
+
+링크는 모두 그대로 있지만, 단계는 사라졌습니다. 항목은 데이터에 처음 나오는 순서대로 원에 놓이므로, Income은 Salary와 Side work 사이에 있습니다. 그래서 돈이 Housing을 거친 다음에야 Rent에 닿고, Utilities를 거친 다음에야 Energy에 닿는다는 것이 보이지 않습니다. 자리마다 그 항목이 보낸 돈을 나타내는 흰 부분과 받은 돈을 나타내는 회색 부분으로 나뉘는데, 원 하나에 항목이 23개나 있으면 이 두 부분을 읽기 어렵습니다. Fuel, Insurance, Subscriptions처럼 가장 작은 항목들은 맨 위에 몰려 붐빕니다. 돈이 순환 없이 단계를 거쳐 나뉠 때는 Sankey diagram이 그 단계를 보여 줍니다. chord diagram은 나라들처럼 모든 장소가 서로 주고받을 때 어울립니다.
 
 ## Sankey diagram과 alluvial diagram {#a-sankey-diagram-and-an-alluvial-diagram}
 
-`layered = TRUE`를 적은 flow는 한 항목으로 들어오는 금액을 모두 더합니다. Salary와 Side work는 둘 다 Income으로 들어갑니다. Income에서 Housing으로 가는 band에는 두 곳에서 온 돈이 섞여 있지만, 각각 얼마인지는 그래프에서 알 수 없습니다. 이 장 처음의 alluvial diagram에서는 사람들의 집단마다 band가 따로 있어서, 첫 단계부터 마지막 단계까지 집단이 섞이지 않습니다. 그러니 행마다 모든 단계에 값이 있다면 그 열을 단계로 적으십시오. 그러면 band마다 자기 집단이 그대로 남습니다. 단계 열로는 담을 수 없는 링크 데이터에는 `layered = TRUE`를 쓰십시오.
+`layered = TRUE`를 적은 flow는 한 항목으로 들어오는 금액을 모두 더합니다. Salary와 Side work는 둘 다 Income으로 들어갑니다. Income에서 Housing으로 가는 band에는 두 곳에서 온 돈이 섞여 있지만, 각각 얼마인지는 그래프에서 알 수 없습니다. 이 장 처음의 alluvial diagram에서는 사람들의 집단마다 band가 따로 있어서, 첫 단계부터 마지막 단계까지 집단이 섞이지 않습니다. 살아남은 1등석 여자 141명은 `1st`에서 `Female`을 거쳐 `Yes`까지 band 하나로 이어집니다. 그러니 행마다 모든 단계에 값이 있다면, 그 열들을 `flow()`의 단계로 적으십시오. 단계 열로는 담을 수 없는 링크 데이터에는 `layered = TRUE`를 쓰십시오.
 
 항목마다 금액을 더하므로, 항목을 선택했을 때 어떤 band가 남는지도 이에 따라 정해집니다. `brush(name, at = "Housing")`을 쓰면 Housing 자체의 링크만 남습니다. Housing으로 들어오는 band와, Housing에서 Rent, Utilities, Repairs로 나가는 band입니다.
 
@@ -759,7 +788,7 @@ data(budget) + y(amount) +
 
 *"budget 데이터에서: y는 amount, source와 target을 거쳐 계층으로 놓는 flow로 도출한 ribbon, color는 source별, 그리고 또 source와 target을 거쳐 계층으로 놓는 flow로 도출한 zone, 그리고 source와 target을 거쳐 계층으로 놓는 flow로 도출한 text, label은 name별, 그리고 name을 선택할 수 있음, 처음 선택은 Housing."*
 
-이 데이터에서는 Energy와 Water로 가는 돈이 모두 Housing을 거쳐 왔는데도, Utilities에서 이 두 항목으로 가는 band는 흐려진 채입니다. 이 부분의 첫 문단에서 설명했듯이, Income에서 나가는 band에는 Salary와 Side work에서 온 돈이 섞여 있고, 각각 얼마인지는 그래프에서 알 수 없습니다. 그래서 데이터에 무엇이 들어 있든, 항목을 선택하면 그 항목으로 들어오거나 그 항목에서 나가는 band만 남습니다. 이 책의 웹판에서는 다른 flow에서처럼 자리를 클릭하면 그 항목이 선택됩니다.
+이 데이터에서는 Energy와 Water로 가는 돈이 모두 Housing을 거쳐 왔는데도, Utilities에서 이 두 항목으로 가는 band는 흐려진 채입니다. Income에 Salary와 Side work의 돈이 함께 모이듯이, 항목에는 그 항목으로 들어온 돈이 한데 모입니다. 그래서 어떤 항목에서 나가는 band만 보고는 그 돈이 어디에서 왔는지 알 수 없습니다. 그러므로 데이터에 무엇이 들어 있든, 항목을 선택하면 그 항목으로 들어오거나 그 항목에서 나가는 band만 남습니다. 이 책의 웹판에서는 다른 flow에서처럼 자리를 클릭하면 그 항목이 선택됩니다.
 
 ## flow에서 거부하는 문장 {#what-flow-refuses}
 
@@ -848,18 +877,38 @@ data(accounts) + y(amount) + ribbon * flow(source, target, layered = TRUE)
 
 ## 어떤 flow diagram을 그릴까 {#choosing-a-flow-diagram}
 
-이 장에서는 alluvial diagram, Sankey diagram, arc diagram, chord diagram의 네 가지 flow diagram을 그렸습니다. 어느 것을 그릴지는 여러분의 데이터에서 행 하나가 무엇을 나타내는지를 보고 정합니다. 아래 표의 마지막 줄에는 다섯째 선택지로 network diagram을 넣었습니다.
+이 장에서는 alluvial diagram, arc diagram, chord diagram, Sankey diagram의 네 가지 flow diagram을 그렸습니다. 어느 것을 그릴지는 여러분의 데이터에서 행 하나가 무엇을 나타내는지를 보고 정합니다. 아래 표의 마지막 줄에는 다섯째 선택지로 network diagram을 넣었습니다.
 
 | 행 하나가 나타내는 것 | 답할 수 있는 질문 | 그릴 그래프 |
 |---|---|---|
 | `titanic`처럼, 집단 하나와 여러 단계에서 그 집단이 놓인 곳 | 집단마다 단계에서 단계로 어떻게 옮겨 갔을까요? | alluvial diagram ([완성한 그래프](#the-finished-diagram)) |
-| `budget`처럼, 한 곳에서 다음 곳으로 옮겨 가는 양을 나타내는 링크 하나(순환은 없음) | 전체가 차례차례 어디로 나뉘어 갈까요? | Sankey diagram ([링크와 계층](#links-in-layers)) |
 | `trade_partners`처럼, 같은 종류의 두 장소 사이를 오간 양(양쪽 방향으로 오갈 때가 많음) | 누가 누구에게 보내며, 방향마다 얼마나 보낼까요? | arc diagram, 또는 같은 링크를 원에 그린 chord diagram ([두 열에 같은 장소의 이름이 들어 있는 flow](#two-columns-that-name-the-same-places)) |
+| `budget`처럼, 한 곳에서 다음 곳으로 옮겨 가는 양을 나타내는 링크 하나(순환은 없음) | 전체가 차례차례 어디로 나뉘어 갈까요? | Sankey diagram ([링크와 계층](#links-in-layers)) |
 | 두 장소가 서로 이어져 있다는 것(얼마나 오갔는지보다 누가 누구와 이어져 있는지가 중요할 때) | 무엇이 무엇과 이어져 있을까요? | network diagram ([네트워크(network)](network.qmd)) |
+
+위 표의 첫째 줄인 alluvial diagram은 행마다 한 집단이 둘 이상의 단계에서 놓인 곳을 적은 데이터라면 어디에나 들어맞습니다. [mosaic plot](partition.qmd#the-mosaic) 부분에서 그린 설문 `commutes`도 그렇습니다. 행 하나는 한 도시에서 한 가지 방법으로 출근하는 사람들을 나타냅니다.
+
+```{r}
+#| echo: false
+peek(commutes)
+```
+
+```{r}
+data(commutes) + y(people, axis = FALSE) +
+  ribbon * flow(city, mode) + color(mode) +
+  zone * flow(city, mode) +
+  text * flow(city, mode) + label(name) +
+  theme(grid = "none", frame = "none", background = "white") + brush() +
+  title("How each town gets to work")
+```
+
+*"commutes 데이터에서: y는 축 없는 people, city와 mode를 거치는 flow로 도출한 ribbon, color는 mode별, 그리고 또 city와 mode를 거치는 flow로 도출한 zone, 그리고 city와 mode를 거치는 flow로 도출한 text, label은 name별, grid는 none, 축선은 none, 배경색은 white, 그리고 어느 자리든 선택할 수 있음."*
+
+band 하나는 한 도시에서 한 가지 방법으로 출근하는 사람들을 나타냅니다. 가장 두꺼운 band는 Ashford에서 Car로 가는 band로, Ashford 사람 1,540명 가운데 980명이 차로 출근합니다. Millbrook에서 가장 넓은 band는 Bicycle로 가며, Millbrook 사람 500명 가운데 210명입니다. 같은 데이터로 그린 mosaic plot에서는 도시마다 열이 따로 있으므로, 한 도시 안의 비율을 비교하기가 더 쉽습니다. alluvial diagram은 도시와 출근 방법을 같은 사람 수로 재므로, 출근 방법마다 어느 도시에서 사람이 왔는지를 보여 줍니다.
 
 arc diagram에서는 장소가 모두 곧은 축 하나를 따라 놓이는데, 이렇게 곧은 축에서는 자리의 길이를 비교하기가 가장 쉽습니다. chord diagram에서는 같은 자리가 원을 따라 놓입니다. 두 그래프 모두 band의 넓이를 보고 잘못 읽기 쉽습니다([chord diagram](#the-chord-diagram)).
 
-flow diagram을 보면 전체가 어떻게 옮겨 갔는지 알 수 있지만, 그래프에서 서로 떨어져 있는 band끼리는 비교하기 어렵습니다. [tile plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot)에서는 장소의 쌍마다 칸이 하나씩 있어서, 모든 쌍이 가로세로로 늘어선 칸 가운데 정해진 곳에 놓입니다.
+flow diagram을 보면 전체가 어떻게 옮겨 갔는지 알 수 있지만, 그래프에서 서로 떨어져 있는 band끼리는 비교하기 어렵습니다. [tile plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot)에서는 장소의 쌍마다 칸이 하나씩 있어서, 모든 쌍이 가로세로로 늘어선 칸 가운데 정해진 곳에 놓입니다. 아래 그래프는 [두 열에 같은 장소의 이름이 들어 있는 flow](#two-columns-that-name-the-same-places)에서 본 `trade_partners` 데이터를 칸으로 그립니다.
 
 ```{r}
 data(trade_partners) + zone + x(importer) + y(exporter) + color(billions) +
