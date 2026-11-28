@@ -3405,9 +3405,22 @@ impl SvgRenderer {
         let own_x_numbers = free_x && !is_polar && cat_x.is_none() && !shared_x_names;
         let own_y_numbers = free_y && !is_polar && cat_y.is_none() && !shared_y_names;
         let first_panel: Option<&Layout> = grid.panels.first().map(|p| &p.rect);
+        // A faceted mosaic's bottom and left names are each panel's own, and a
+        // name that would run into the one before it is left out, as on the top
+        // and right sides; the count joins theirs in one note (`spaced_names`).
+        let mosaic_names_out = std::cell::Cell::new(0usize);
         let per_panel: Vec<PanelAxes> = per_panel.into_iter().map(|mut a| {
             if !cell_x { a.x_ticks = x_ticks.clone(); }
             if !cell_y { a.y_ticks = y_ticks.clone(); }
+            if let (true, Some(r)) = (mosaic_cells, first_panel) {
+                let (bottom, out_b) = spaced_names(&a.x_ticks, |v| r.map_x(v, a.xs.0, a.xs.1),
+                    |s| estimate_text_width(s, self.font_sm));
+                let cap = estimate_cap_height(self.font_sm);
+                let (left, out_l) = spaced_names(&a.y_ticks, |v| r.map_y(v, a.ys.0, a.ys.1), |_| cap);
+                a.x_ticks = bottom;
+                a.y_ticks = left;
+                mosaic_names_out.set(mosaic_names_out.get() + out_b + out_l);
+            }
             if let (true, Some(r)) = (own_x_numbers, first_panel) {
                 let at: Vec<f64> = a.x_ticks.values.iter().map(|&v| r.map_x(v, a.xs.0, a.xs.1)).collect();
                 let k = crate::render::layout::numbers_stride(
@@ -4210,11 +4223,12 @@ impl SvgRenderer {
                     }
                 }
             }
+            let left_out = left_out + mosaic_names_out.get();
             if left_out > 0 {
                 remarks.push(Diagnostic {
                     kind: crate::legality::DiagnosticKind::Assumption,
                     message: format!(
-                        "gog: {left_out} of the names on the mosaic's top and right sides would have run into the name before them, so they were left out. A larger plot, `theme(width = )` and `theme(height = )`, has room for more, and a `text` layer derived by the same `partition` names every tile."
+                        "gog: {left_out} of the names along the mosaic's sides would have run into the name before them, so they were left out. A larger plot, `theme(width = )` and `theme(height = )`, has room for more, and a `text` layer derived by the same `partition` names every tile."
                     ),
                 });
             }

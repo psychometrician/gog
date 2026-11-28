@@ -138,8 +138,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   columns (the Titanic's children have no crew column), so each names its own,
   on all four sides: a third level's names are written along each panel's top,
   under its strip, and a fourth level's down its right. Each side's title is
-  written once.
-  `* proportion` makes each panel fill its width.
+  written once. Without `* proportion`, a panel is as wide as its total, so the
+  children's panel is narrow; `* proportion` makes each panel fill its width. On
+  every side, a name that would run into the one before it is left out, and one
+  note says how many.
 - **Two refusals give their direction in plainer words.** `facet()` on a
   continuous column offered named groups "such as small and large", even for a
   column of years. It now says to cut the column into named groups, with each

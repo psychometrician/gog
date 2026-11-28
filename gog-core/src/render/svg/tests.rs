@@ -3460,6 +3460,54 @@ fn a_faceted_mosaic_names_its_top_and_right_in_every_panel() {
     assert!(y_of("yes").iter().all(|y| *y < top_cell), "the top names stand over the cells");
 }
 
+/// **A faceted mosaic's narrow panel leaves out the names that would collide**
+/// (2026-11-28, the 0.6.4 audit). Without `* proportion` a panel is as wide as
+/// its total, so the panel of a small total is narrow, and its bottom names were
+/// written over one another, as the Titanic's children's "1st 2nd 3rd" were.
+/// Now the bottom and the left keep the rule the top and the right follow: a
+/// name that would run into the one before it is left out and counted in the
+/// plot's one note. With `* proportion` both panels fill their width, and every
+/// name is written.
+#[test]
+fn a_faceted_mosaics_narrow_panel_leaves_out_names_that_would_collide() {
+    let (mut f, mut g, mut i, mut v) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (ff, w) in [("big", 100.0), ("small", 1.0)] {
+        for gg in ["first", "second", "third"] { for ii in ["p", "q"] {
+            f.push(ff.to_string()); g.push(gg.to_string()); i.push(ii.to_string()); v.push(w);
+        } }
+    }
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("f", f).with_str("g", g).with_str("i", i).with_float("v", v))]);
+    let mosaic = |shares: bool| {
+        let layer = Layer::new(Mark::Zone).partition_crossed(&["g", "i"]);
+        let layer = if shares { layer.transform(Transform::Proportion) } else { layer };
+        PlotSpec::new().data("t").x("v").layer(layer).facet_col("f")
+    };
+    let narrow = SvgRenderer::default().render(&mosaic(false), &data);
+    let labels = text_of(&narrow);
+    let count = |s: &str| labels.iter().filter(|l| *l == s).count();
+    assert_eq!(count("third"), 1, "the narrow panel leaves out what would collide: {labels:?}");
+    assert_eq!(count("first"), 2, "and keeps its first name: {labels:?}");
+    // No two bottom names of one panel overlap: each starts after the last ends.
+    let bottom: Vec<(f64, f64)> = narrow.split("<text").skip(1)
+        .filter_map(|t| {
+            let (head, rest) = t.split_once('>')?;
+            let name = rest.split("</text>").next()?;
+            if !["first", "second", "third"].contains(&name) { return None }
+            let x: f64 = head.split(" x=\"").nth(1)?.split('"').next()?.parse().ok()?;
+            let half = crate::render::text::estimate_text_width(name, SvgRenderer::default().font_sm) / 2.0;
+            Some((x - half, x + half))
+        }).collect();
+    let mut sorted = bottom.clone();
+    sorted.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    assert!(sorted.windows(2).all(|w| w[1].0 >= w[0].1), "bottom names overlap: {sorted:?}");
+    let shares = SvgRenderer::default().render(&mosaic(true), &data);
+    let labels = text_of(&shares);
+    let count = |s: &str| labels.iter().filter(|l| *l == s).count();
+    assert_eq!((count("first"), count("second"), count("third")), (2, 2, 2),
+        "filling its width, each panel names every column: {labels:?}");
+}
+
 /// **A mosaic weighed on `y` lies on its side** (2026-11-19), as a bar does when its
 /// measure moves: the first level divides the height, read from the top, and is
 /// named down the left; the second divides each row and is named along the bottom,

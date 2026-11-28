@@ -1060,6 +1060,36 @@ pub(crate) struct MosaicSides {
     pub(crate) right: Vec<(f64, String)>,
 }
 
+/// A mosaic panel's own bottom or left names, keeping only those that clear the
+/// one before them by 4 px, the rule [`write_mosaic_top`] and
+/// [`write_mosaic_right`] follow on the other two sides; the count left out comes
+/// back. `at` places a name on the page along its side and `extent` is how much
+/// of that side it takes: its width along the bottom, its cap height down the
+/// left. A faceted mosaic writes these as each panel's own axis labels, which
+/// were never thinned, so the narrow panel of a total too small to fill its
+/// width printed its names on top of each other (2026-11-28, the 0.6.4 audit:
+/// the Titanic's children, "1st 2nd 3rd" in one place).
+pub(crate) fn spaced_names(t: &TickSpec, at: impl Fn(f64) -> f64,
+                           extent: impl Fn(&str) -> f64) -> (TickSpec, usize) {
+    let mut order: Vec<usize> = (0..t.values.len()).collect();
+    order.sort_by(|&i, &j| at(t.values[i]).partial_cmp(&at(t.values[j])).unwrap_or(std::cmp::Ordering::Equal));
+    let mut keep = vec![false; t.values.len()];
+    let mut last_end = f64::NEG_INFINITY;
+    let mut left_out = 0usize;
+    for i in order {
+        let (p, half) = (at(t.values[i]), extent(&t.labels[i]) / 2.0);
+        if p - half < last_end + 4.0 { left_out += 1; continue; }
+        last_end = p + half;
+        keep[i] = true;
+    }
+    let spaced = TickSpec {
+        values: t.values.iter().zip(&keep).filter(|(_, k)| **k).map(|(v, _)| *v).collect(),
+        labels: t.labels.iter().zip(&keep).filter(|(_, k)| **k).map(|(s, _)| s.clone()).collect(),
+        ..t.clone()
+    };
+    (spaced, left_out)
+}
+
 /// Write a mosaic's top names against one panel: the third level's, over the
 /// cells of its top row. The same for a single mosaic and for each panel of a
 /// faceted one, so a facet changes where the names go and never whether they

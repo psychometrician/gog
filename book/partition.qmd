@@ -453,8 +453,9 @@ data(titanic) + zone * partition(class, sex, survived, cross = TRUE) +
 crossed, x is n, color by survived, split into panel columns by age."*
 
 The table counts 2,092 adults and 109 children. The adults fill their panel, and
-the children fill about a twentieth of theirs. The names of their classes are
-written over one another, and their cells are too narrow to read.
+the children fill about a twentieth of theirs. Only the first of their class
+names fits there, so gog leaves the others out and says so in a note, and their
+cells are too narrow to read.
 
 Each of the two plots shows something the other cannot. Without `* proportion`,
 the widths show how large each group is next to the other. But the children's
