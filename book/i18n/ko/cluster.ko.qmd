@@ -50,7 +50,15 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
   y(distance, limits = c(0, 30))
 ```
 
-`distance`를 `color`에 매핑(mapping)할 수도 있습니다. 나무의 어느 곳이든 거리는 하나뿐이고, 그 거리는 그곳의 높이로 나타납니다. `color(distance)`를 쓰면 나무를 이루는 곧은 선마다 선 한가운데의 거리로 색이 정해집니다. 이음점의 가로선은 그 이음점의 거리로 색이 정해지고, 그 아래의 세로선은 이보다 옅게 그려집니다.
+처음 네 이음점은 모두 11보다 낮아 잎 가까이에 모여 있습니다. 그래서 [로그 척도](scales.qmd#what-a-log-scale-refuses)(log scale)로 이 이음점들의 간격을 벌려 보고 싶을 수 있습니다. 하지만 gog는 로그 척도를 거부합니다. 잎은 모두 거리 0에 놓이는데, 0에는 로그값이 없으므로 로그 축에는 잎이 놓일 자리가 없습니다.
+
+```{r}
+#| error: true
+data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+  y(distance, scale = "log")
+```
+
+`distance`는 `y`뿐 아니라 `color`에도 매핑(mapping)할 수 있습니다. 나무의 어느 곳이든 거리는 하나뿐이고, 그 거리는 그곳의 높이로 나타납니다. `color(distance)`를 쓰면 나무를 이루는 곧은 선마다 선 한가운데의 거리로 색이 정해집니다. 이음점의 가로선은 그 이음점의 거리로 색이 정해지고, 그 아래의 세로선은 이보다 옅게 그려집니다.
 
 ```{r}
 data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
@@ -150,6 +158,15 @@ data(gm_eras) + path * cluster(life, over = era) + x(continent)
 ```
 
 먼저 gog와 함께 쓰는 프로그래밍 언어에서 대륙과 시기의 짝마다 행이 하나가 되도록 데이터를 요약하십시오. 예를 들어 시기마다 대륙별 `life`의 평균을 구하면 됩니다.
+
+`over`를 빼면 잎마다 프로파일이 값 하나뿐이므로, 잎 하나에 행도 하나만 있어야 합니다. `nutrients`에서는 음식마다 영양소별로 행이 다섯 개씩 있으므로, gog는 `cluster(amount)`를 거부합니다.
+
+```{r}
+#| error: true
+data(nutrients) + path * cluster(amount) + x(food)
+```
+
+gog는 salmon의 다섯 행에서 값이 모두 다른 열을 찾습니다. 이 열이 프로파일의 항목을 구별해 줍니다. 거부 메시지는 그 열을 넣은 `cluster(amount, over = nutrient)`를 고칠 방법으로 보여 줍니다. 이 장의 첫 나무도 이렇게 썼습니다.
 
 나무의 색을 음식마다 달리하고 싶을 수도 있습니다. 하지만 나무를 이루는 선은 하나하나가 여러 행을 이으므로, 선마다 `food` 값을 하나로 정할 수 없습니다. 그래서 gog는 `color(food)`를 적은 문장을 거부합니다.
 

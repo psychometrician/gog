@@ -312,7 +312,10 @@ check_prose <- function(dirs = "book", notes = c("CHANGELOG.md", "NEWS.md"),
   # `"solid"` is neither, so the group names claimed the setting turned into one
   # of its values. A sentence about a plot drawn with `"hatch"` or `"dashed"`
   # still says hatch or dash. The packages' help text says the same.
-  retired <- c("divides the rows" = "splits the rows", "divide the rows" = "split the rows",
+  # The book says "log scale", 203 times in 27 files when Cluster wrote
+  # "logarithmic scale" once, so a reader met a second name for one scale.
+  retired <- c("logarithmic scale" = "log scale",
+               "divides the rows" = "splits the rows", "divide the rows" = "split the rows",
                "divided the rows" = "split the rows", "dividing the rows" = "splitting the rows",
                "the mouse" = "the pointer", "legal grammar" = "valid grammar",
                "derived layer" = "compound mark",

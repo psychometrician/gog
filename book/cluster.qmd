@@ -89,7 +89,18 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
   y(distance, limits = c(0, 30))
 ```
 
-You can also bind `distance` to `color`. Each place on the tree is at one
+The first four joins are all below 11, close to the leaves, so you may want a
+[log scale](scales.qmd#what-a-log-scale-refuses) to spread them out. gog refuses
+it. Every leaf is at distance 0, and a logarithm is undefined at zero, so a log
+axis has no place for the leaves:
+
+```{r}
+#| error: true
+data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
+  y(distance, scale = "log")
+```
+
+Besides `y`, you can bind `distance` to `color`. Each place on the tree is at one
 distance, its height. `color(distance)` colors each straight segment by the
 distance at its middle. A join's horizontal segment takes the join's distance,
 and the vertical segments below it are lighter:
@@ -254,6 +265,20 @@ data(gm_eras) + path * cluster(life, over = era) + x(continent)
 
 Aggregate to one row per continent and era in the host language first, for
 example with each continent's mean `life` in each era.
+
+Leave `over` out, and each leaf's profile is one value, so each leaf must hold
+one row. In `nutrients` each food holds five rows, one for each nutrient, so gog
+refuses `cluster(amount)`:
+
+```{r}
+#| error: true
+data(nutrients) + path * cluster(amount) + x(food)
+```
+
+gog looks for the column that indexes the entries, one whose values differ
+across salmon's five rows. The message names it in the fix,
+`cluster(amount, over = nutrient)`, which is how this chapter's first tree was
+written.
 
 You may want to color the tree by food, so that each food has its own color.
 But each stroke of the tree joins many rows, so no one value of `food` belongs
