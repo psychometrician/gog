@@ -8,6 +8,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **`reverse = TRUE` runs a position from its high end to its low end.** It is
+  written on the binding, beside `scale` and `limits`, in all four languages:
+  `y(depth, reverse = TRUE)` draws an icicle chart's first level at the top. The
+  values, the ticks and `limits` stay the same, and only the direction changes.
+  This works on flat axes, in the cube, and in `polar()`, where a reversed `y`
+  puts the high end at the center and a reversed `x` runs the angle
+  counterclockwise. It is refused on a channel that has no axis, on a
+  categorical axis (where `order(continent, desc = TRUE)` runs the categories
+  the other way), and in `globe()`, `nest()`, `network()` and `map()`.
+- **A cluster tree draws in `polar()`.** A join's horizontal segment becomes an
+  arc at its distance, and the vertical segments run straight out from the
+  center. `path * cluster(amount, over = nutrient) + x(food) + y(distance,
+  reverse = TRUE) + polar()` puts the leaves on the rim. It was refused.
 - **`size` and `opacity` map a column on `line`, `step` and `path`, and change
   along the stroke.** These marks join many rows into one stroke. gog draws each
   straight piece of the stroke on its own, halfway in width and opacity between
@@ -134,6 +147,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   plot now ends by saying the word works on a flat plot and in `polar()`, which
   holds for all three. It spoke of pieces laid end to end, which is `stack`'s
   alone.
+- **`limits` written high end first on a position now point to `reverse`.**
+  `y(life, limits = c(90, 30))` is still refused, and the message now adds:
+  keep the low end first and add `reverse = TRUE`. `order(life, desc = TRUE)` on
+  a plot with no categorical axis points there too.
 
 ### Fixed
 

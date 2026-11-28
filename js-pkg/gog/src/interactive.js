@@ -424,7 +424,10 @@ export function boundOn(axis, a, b) {
   // for, and without it a drag on a log axis produced a bound in units the
   // engine does not compare against.
   const undo = (f) => (axis.log ? axis.log ** value(f) : value(f));
-  return { at: [undo(f0), undo(f1)] };
+  // An axis run from high to low (`reverse`) states its domain high end first,
+  // so the two numbers come back in that order; a bound is low end first.
+  const [u0, u1] = [undo(f0), undo(f1)];
+  return { at: u0 <= u1 ? [u0, u1] : [u1, u0] };
 }
 
 

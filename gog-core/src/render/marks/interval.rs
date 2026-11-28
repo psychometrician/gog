@@ -109,7 +109,7 @@ impl SvgRenderer {
         let dodge = Dodge::resolve(layer, df, pos_field);
         // `bar`'s rule: pixels flat, a fraction of the turn bent, with the dodge
         // offsets inheriting whichever it is.
-        let pos_span = (pos_scale.1 - pos_scale.0).max(1e-12);
+        let pos_span = (pos_scale.1 - pos_scale.0).abs().max(1e-12);
         let slot_px = if dodge.is_some() { bar_thickness_svg(&pos_vals, n, pos_px, pos_scale, false) } else { 0.0 };
         let slot = match polar {
             None => slot_px,
@@ -316,7 +316,7 @@ impl SvgRenderer {
         let draw_caps = st.caps.unwrap_or(true);
         let draw_center = st.center.unwrap_or(true);
         let centers = if draw_center { df.float_col(crate::transform::SPAN_CENTER) } else { None };
-        let base = unit_norm(0.0_f64.clamp(zs.0, zs.1), zs);
+        let base = unit_norm(crate::render::clamp_in(0.0, zs), zs);
 
         // Rows pair up (low, high), and both rows of a pair share one cell — so the
         // pair is sorted by the *low* row's footprint, which is the same footprint.

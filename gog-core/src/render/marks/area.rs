@@ -107,7 +107,7 @@ impl SvgRenderer {
 
         // The baseline, clamped to the measure axis: one line every region closes
         // along, horizontal upright and vertical turned.
-        let base_m = base.clamp(m_rng.0, m_rng.1);
+        let base_m = crate::render::clamp_in(base, m_rng);
         if !at(0.0, base_m).0.is_finite() || !at(0.0, base_m).1.is_finite() { return; }
 
         // The boundary in x order, then back along the baseline to close. No
@@ -133,7 +133,7 @@ impl SvgRenderer {
             if base_col.is_some() || polar.is_some() {
                 for &i in idxs.iter().rev() {
                     let b = base_col.and_then(|bs| bs.get(i).copied()).unwrap_or(base);
-                    let (px, py) = at(x_vals[i], b.clamp(m_rng.0, m_rng.1));
+                    let (px, py) = at(x_vals[i], crate::render::clamp_in(b, m_rng));
                     let _ = write!(pts, "{px:.2},{py:.2} ");
                 }
             } else {
@@ -211,7 +211,7 @@ impl SvgRenderer {
                         if idxs.iter().any(|&i| (floor(i) - base).abs() > 1e-9) {
                             let mut pts = String::with_capacity(idxs.len() * 16);
                             for &i in &idxs {
-                                let (px, py) = at(x_vals[i], floor(i).clamp(m_rng.0, m_rng.1));
+                                let (px, py) = at(x_vals[i], crate::render::clamp_in(floor(i), m_rng));
                                 let _ = write!(pts, "{px:.2},{py:.2} ");
                             }
                             seams.push(pts.trim_end().to_string());

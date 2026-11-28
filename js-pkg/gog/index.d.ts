@@ -3043,6 +3043,11 @@ export declare const repel: Atom;
  *   tick marks, its numbers and its name, and the margin they used. The
  *   scale is unchanged, so the gridlines and the frame stay;
  *   `theme({ grid: "none" })` and `theme({ frame: "none" })` remove those.
+ * @param {boolean} [options.reverse] `true` runs this axis from its high end to
+ *   its low end: on `y`, the largest value is at the bottom; in `polar()`, at the
+ *   center. The values, `limits` and the ticks are unchanged. Only on a
+ *   continuous axis; a categorical one is ordered with
+ *   `order(col.name, { desc: true })`.
  * @param {number} [options.decimals] How many decimal places each number on the
  *   axis is printed with, a whole number from 0 to 10. If the axis writes its
  *   numbers with a letter (K, M, B or T), the letter stays. If rounding would
@@ -3068,6 +3073,9 @@ export declare const repel: Atom;
  * const q = plot(data(cars), point, x(col.hp, { scale: "log" }), y(col.mpg));
  * const r = plot(data(cars), point, x(col.hp, { scale: "log", base: 2 }),
  *   y(col.mpg));
+ *
+ * // The axis turned around: the heaviest cars on the left.
+ * const v = plot(data(cars), point, x(col.wt, { reverse: true }), y(col.mpg));
  */
 export declare function x(field: Column, options?: {
   /**
@@ -3125,6 +3133,13 @@ export declare function x(field: Column, options?: {
    * "none" })` remove those.
    */
   axis?: boolean;
+  /**
+   * `true` runs this axis from its high end to its low end: on `y`, the largest
+   * value is at the bottom; in `polar()`, at the center. The values, `limits`
+   * and the ticks are unchanged. Only on a continuous axis; a categorical one
+   * is ordered with `order(col.name, { desc: true })`.
+   */
+  reverse?: boolean;
   /**
    * How many decimal places each number on the axis is printed with, a whole
    * number from 0 to 10. If the axis writes its numbers with a letter (K, M, B
@@ -3189,6 +3204,11 @@ export declare function x(field: Column, options?: {
  *   tick marks, its numbers and its name, and the margin they used. The
  *   scale is unchanged, so the gridlines and the frame stay;
  *   `theme({ grid: "none" })` and `theme({ frame: "none" })` remove those.
+ * @param {boolean} [options.reverse] `true` runs this axis from its high end to
+ *   its low end: on `y`, the largest value is at the bottom; in `polar()`, at the
+ *   center. The values, `limits` and the ticks are unchanged. Only on a
+ *   continuous axis; a categorical one is ordered with
+ *   `order(col.name, { desc: true })`.
  * @param {number} [options.decimals] How many decimal places each number on the
  *   axis is printed with, a whole number from 0 to 10. If the axis writes its
  *   numbers with a letter (K, M, B or T), the letter stays. If rounding would
@@ -3273,6 +3293,13 @@ export declare function y(field: Column, options?: {
    */
   axis?: boolean;
   /**
+   * `true` runs this axis from its high end to its low end: on `y`, the largest
+   * value is at the bottom; in `polar()`, at the center. The values, `limits`
+   * and the ticks are unchanged. Only on a continuous axis; a categorical one
+   * is ordered with `order(col.name, { desc: true })`.
+   */
+  reverse?: boolean;
+  /**
    * How many decimal places each number on the axis is printed with, a whole
    * number from 0 to 10. If the axis writes its numbers with a letter (K, M, B
    * or T), the letter stays. If rounding would print one number on two ticks,
@@ -3339,6 +3366,11 @@ export declare function y(field: Column, options?: {
  *   tick marks, its numbers and its name, and the margin they used. The
  *   scale is unchanged, so the gridlines and the frame stay;
  *   `theme({ grid: "none" })` and `theme({ frame: "none" })` remove those.
+ * @param {boolean} [options.reverse] `true` runs this axis from its high end to
+ *   its low end: on `y`, the largest value is at the bottom; in `polar()`, at the
+ *   center. The values, `limits` and the ticks are unchanged. Only on a
+ *   continuous axis; a categorical one is ordered with
+ *   `order(col.name, { desc: true })`.
  * @param {number} [options.decimals] How many decimal places each number on the
  *   axis is printed with, a whole number from 0 to 10. If the axis writes its
  *   numbers with a letter (K, M, B or T), the letter stays. If rounding would
@@ -3421,6 +3453,13 @@ export declare function z(field: Column, options?: {
    * "none" })` remove those.
    */
   axis?: boolean;
+  /**
+   * `true` runs this axis from its high end to its low end: on `y`, the largest
+   * value is at the bottom; in `polar()`, at the center. The values, `limits`
+   * and the ticks are unchanged. Only on a continuous axis; a categorical one
+   * is ordered with `order(col.name, { desc: true })`.
+   */
+  reverse?: boolean;
   /**
    * How many decimal places each number on the axis is printed with, a whole
    * number from 0 to 10. If the axis writes its numbers with a letter (K, M, B
@@ -3768,6 +3807,9 @@ export declare const map: Atom & {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -3847,6 +3889,11 @@ export declare function color(field: Column, options?: {
    * when the plot is drawn, and names the three positions.
    */
   axis?: boolean;
+  /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
   /**
    * How many decimal places each number in the legend is printed with, a whole
    * number from 0 to 10.
@@ -3931,6 +3978,9 @@ export declare function colour(): never;
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -3992,6 +4042,11 @@ export declare function group(field: Column, options?: {
    */
   axis?: boolean;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
+  /**
    * Not taken: this channel tells categories apart and prints no numbers. gog
    * refuses it when the plot is drawn.
    */
@@ -4047,6 +4102,9 @@ export declare function group(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -4113,6 +4171,11 @@ export declare function size(field: Column, options?: {
    */
   axis?: boolean;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
+  /**
    * How many decimal places each number in the legend is printed with, a whole
    * number from 0 to 10.
    */
@@ -4162,6 +4225,9 @@ export declare function size(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -4225,6 +4291,11 @@ export declare function shape(field: Column, options?: {
    */
   axis?: boolean;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
+  /**
    * Not taken: this channel tells categories apart and prints no numbers. gog
    * refuses it when the plot is drawn.
    */
@@ -4277,6 +4348,9 @@ export declare function shape(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -4343,6 +4417,11 @@ export declare function opacity(field: Column, options?: {
    */
   axis?: boolean;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
+  /**
    * How many decimal places each number in the legend is printed with, a whole
    * number from 0 to 10.
    */
@@ -4392,6 +4471,9 @@ export declare function opacity(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] How many decimal places each number is
  *   printed with, a whole number from 0 to 10:
  *   `label(col.life, { decimals: 1 })` prints 70.72848 as 70.7. The places are
@@ -4470,6 +4552,11 @@ export declare function label(field: Column, options?: {
    */
   axis?: boolean;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
+  /**
    * How many decimal places each number is printed with, a whole number from 0
    * to 10: `label(col.life, { decimals: 1 })` prints 70.72848 as 70.7. The
    * places are fixed, so 77 prints as 77.0, and a column of labels reads as one
@@ -4529,6 +4616,9 @@ export declare function label(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -4591,6 +4681,11 @@ export declare function pattern(field: Column, options?: {
    */
   axis?: boolean;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
+  /**
    * Not taken: this channel tells categories apart and prints no numbers. gog
    * refuses it when the plot is drawn.
    */
@@ -4647,6 +4742,9 @@ export declare function pattern(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
+ *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
+ *   names the three positions.
  * @param {number} [options.decimals] Not taken yet: the strip above the panel
  *   writes each frame's name in its own way. gog refuses it when the plot is
  *   drawn.
@@ -4710,6 +4808,11 @@ export declare function play(field: Column, options?: {
    * when the plot is drawn, and names the three positions.
    */
   axis?: boolean;
+  /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
+   * gog refuses it when the plot is drawn, and names the three positions.
+   */
+  reverse?: boolean;
   /**
    * Not taken yet: the strip above the panel writes each frame's name in its
    * own way. gog refuses it when the plot is drawn.

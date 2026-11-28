@@ -1076,7 +1076,10 @@ function shapeOf(plot, panel, df, placed) {
     const [measure, slot] = sideways ? [panel.x, panel.y] : [panel.y, panel.x];
     const low = Math.min(measure.lo, measure.hi);
     const high = Math.max(measure.lo, measure.hi);
-    const foot = measure.log ? measure.lo : Math.min(high, Math.max(low, placeOn(measure, 0)));
+    // On a log axis a bar stands on the axis's low end, which is the pixel of the
+    // smaller number: `lo` on a usual axis, `hi` on one run from high to low.
+    const footOfLog = measure.from <= measure.to ? measure.lo : measure.hi;
+    const foot = measure.log ? footOfLog : Math.min(high, Math.max(low, placeOn(measure, 0)));
     const fill = typeof bar.style?.gap === "number" ? 1 - bar.style.gap : 0.8;
     // A slot of categories is one step of the axis. A measured one is the
     // smallest step between two bars, as the engine measures it, and a lone bar

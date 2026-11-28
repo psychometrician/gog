@@ -817,7 +817,9 @@ channel_def(a::Atom) = Dict{String,Any}(
     # Whether the channel's large numbers are written short (3.81B).
     "short" => get(a.fields, :short, nothing),
     # Whether the numbers are written as percents (25%).
-    "percent" => get(a.fields, :percent, nothing))
+    "percent" => get(a.fields, :percent, nothing),
+    # Whether a position runs from its high end to its low end.
+    "reverse" => get(a.fields, :reverse, nothing))
 
 # A position is scoped by position, like every other channel. Written before any
 # mark it is the plot's; written after one it is that layer's, which is what lets

@@ -53,13 +53,24 @@ pub(super) fn check_order(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
             });
             return;
         }
+        // `desc = TRUE` on a plot whose positions are numbers is most often a
+        // wish to run a continuous axis from high to low, which `reverse` does.
+        // Only where `reverse` is taken: a nest, a globe, a network and a map
+        // refuse it, and a suggestion must be a sentence that draws.
+        let turns = !matches!(spec.coord, crate::ir::CoordSpace::Nest | crate::ir::CoordSpace::Globe(_)
+            | crate::ir::CoordSpace::Network(_) | crate::ir::CoordSpace::Map(_));
+        let turn = match order.descending && turns {
+            true => " To run a continuous axis from high to low instead, set `reverse` to true \
+                     on that axis's binding, such as `y()`.",
+            false => "",
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `order({})` sorts a **categorical position axis**, and this plot has none — \
                  so there is nothing for it to put in order. Bind a category to `x` or `y`, or, if \
                  what you meant was the order of a color split, declare the column's levels in \
-                 the table: {DECLARE_LEVELS}.",
+                 the table: {DECLARE_LEVELS}.{turn}",
                 order.field
             ),
         });

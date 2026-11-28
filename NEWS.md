@@ -1,5 +1,12 @@
 # gog 0.6.4 (unreleased)
 
+An axis can now run from its high end to its low end. `reverse = TRUE` is
+written on the binding, as a scale is, and only the direction changes: the
+values, the ticks and the limits stay the same. `y(depth, reverse = TRUE)` draws
+an icicle chart's first level at the top. In `polar()` a reversed radius puts
+the high end at the center. A cluster tree drawn with `y(distance, reverse =
+TRUE)` then has its leaves on the rim and its joins bent into arcs.
+
 A line, a step or a path can now take its width and its opacity from a column,
 as it already took its color. These marks join many rows into one stroke, and
 the width and the opacity change along it: each straight piece is drawn halfway

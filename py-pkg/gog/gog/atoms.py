@@ -1980,7 +1980,7 @@ def _check_base(base: Optional[float]) -> Optional[float]:
 Limits = Optional[Sequence[Optional[float]]]
 
 
-def _check_limits(limits: Limits) -> Limits:
+def _check_limits(limits: Limits, position: bool = False) -> Limits:
     """The domain the channel runs over, when the data is not the authority.
 
     Two numbers, either of which may be ``None`` on its own to leave that end to
@@ -2023,9 +2023,11 @@ def _check_limits(limits: Limits) -> Limits:
         # names are gog's transforms, so calling them here raises the shadowing
         # error at the user instead of the message they need.
         low, high = (lo, hi) if lo < hi else (hi, lo)
+        turn = (" To run the axis from high to low, keep the low end first and add "
+                "`reverse=True`.") if position and lo > hi else ""
         raise GogError(
             f"gog: `limits=({lo}, {hi})` runs backwards or has no width — the first "
-            f"number is the low end. Write `({low}, {high})`."
+            f"number is the low end. Write `({low}, {high})`.{turn}"
         )
     return out
 
@@ -2178,16 +2180,32 @@ def _check_axis(axis: Any) -> Optional[bool]:
     return axis
 
 
+def _check_reverse(reverse: Any) -> Optional[bool]:
+    """`reverse=True` — run this position from its high end to its low end
+    (spec §10). It follows `axis=`: every channel takes it and forwards it, and
+    the engine refuses it on any channel but a position, and on a categorical
+    one. Only the shape is checked here.
+    """
+    if reverse is None:
+        return None
+    if reverse is not True and reverse is not False:
+        raise GogError(
+            "gog: `reverse=` is true or false — true runs this position from its high "
+            "end to its low end, e.g. `y(col.depth, reverse=True)` puts 0 at the top."
+        )
+    return reverse
+
+
 def _position(kind: str, name: str, field: Any, scale: Any, base: Any, limits: Any = None,
               tick_count: Any = None, free: Any = None, legend: Any = None,
               speed: Any = None, axis: Any = None, decimals: Any = None,
-              short: Any = None, percent: Any = None) -> Atom:
+              short: Any = None, percent: Any = None, reverse: Any = None) -> Atom:
     return Atom(
         kind,
         field=column_name(field, name),
         scale=_check_scale(scale),
         base=_check_base(base),
-        limits=_check_limits(limits),
+        limits=_check_limits(limits, position=True),
         tick_count=_check_tick_count(tick_count),
         speed=_check_speed(speed),
         free=_check_free(free, name),
@@ -2196,13 +2214,14 @@ def _position(kind: str, name: str, field: Any, scale: Any, base: Any, limits: A
         decimals=_check_decimals(decimals),
         short=_check_short(short),
         percent=_check_percent(percent),
+        reverse=_check_reverse(reverse),
     )
 
 
 def _channel(kind: str, field: Any, scale: Any = None, base: Any = None, limits: Any = None,
              tick_count: Any = None, speed: Any = None, free: Any = None,
              legend: Any = None, axis: Any = None, decimals: Any = None,
-             short: Any = None, percent: Any = None) -> Atom:
+             short: Any = None, percent: Any = None, reverse: Any = None) -> Atom:
     """A channel with every parameter a binding can carry, each checked for shape
     and forwarded: the engine decides where one means nothing, and says so in the
     same words in all four bindings, where Python would only raise `TypeError`."""
@@ -2220,6 +2239,7 @@ def _channel(kind: str, field: Any, scale: Any = None, base: Any = None, limits:
         decimals=_check_decimals(decimals),
         short=_check_short(short),
         percent=_check_percent(percent),
+        reverse=_check_reverse(reverse),
     )
 
 
@@ -2278,6 +2298,12 @@ _AXIS_NOT_TAKEN = """
     axis : bool, optional
         Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
         refuses it when the plot is drawn, and names the three positions.
+"""
+_REVERSE_NOT_TAKEN = """
+    reverse : bool, optional
+        Not taken: only a position, `x`, `y` or `z`, has an axis to turn
+        around. gog refuses it when the plot is drawn, and names the three
+        positions.
 """
 _LEGEND_TAKEN = """
     legend : bool, optional
@@ -2366,6 +2392,14 @@ _POSITION_PARAMETERS = dict(
             `limits` stays in the column's own units. Not together with
             `short`.
     """,
+    reverse="""
+        reverse : bool, optional
+            True runs this axis from its high end to its low end: on `y`, the
+            largest value is at the bottom; in `polar()`, at the center. The
+            values, `limits` and the ticks are unchanged. Only on a continuous
+            axis; a categorical one is ordered with
+            `order(col.name, desc=True)`.
+    """,
 )
 
 
@@ -2376,7 +2410,8 @@ def x(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       axis: Optional[bool] = None,
       decimals: Optional[int] = None,
       short: Optional[bool] = None,
-      percent: Optional[bool] = None) -> Atom:
+      percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Bind the x axis to a column.
 
     `x` is the horizontal position. A column of numbers gives a continuous
@@ -2406,9 +2441,13 @@ def x(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
 
     >>> q = data(cars) + point + x(col.hp, scale="log") + y(col.mpg)
     >>> r = data(cars) + point + x(col.hp, scale="log", base=2) + y(col.mpg)
+
+    The axis turned around: the heaviest cars on the left.
+
+    >>> v = data(cars) + point + x(col.wt, reverse=True) + y(col.mpg)
     """
     return _position("coord_x", "x", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent)
+                     speed, axis, decimals, short, percent, reverse)
 
 
 @_with_parameters(_POSITION_PARAMETERS)
@@ -2418,7 +2457,8 @@ def y(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       axis: Optional[bool] = None,
       decimals: Optional[int] = None,
       short: Optional[bool] = None,
-      percent: Optional[bool] = None) -> Atom:
+      percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Bind the y axis to a column.
 
     `y` is the vertical position. A column of numbers gives a continuous
@@ -2453,7 +2493,7 @@ def y(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     >>> r = data(cars) + point + x(col.wt) + y(col.mpg, limits=(0, 40))
     """
     return _position("coord_y", "y", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent)
+                     speed, axis, decimals, short, percent, reverse)
 
 
 @_with_parameters(_POSITION_PARAMETERS)
@@ -2463,7 +2503,8 @@ def z(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       axis: Optional[bool] = None,
       decimals: Optional[int] = None,
       short: Optional[bool] = None,
-      percent: Optional[bool] = None) -> Atom:
+      percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Bind the z axis to a column: the third position.
 
     Binding `z` is what makes a plot three-dimensional: one more position,
@@ -2494,7 +2535,7 @@ def z(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     ...      + z(col.petal_length) + color(col.species))
     """
     return _position("coord_z", "z", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent)
+                     speed, axis, decimals, short, percent, reverse)
 
 
 def _degrees(value, atom: str, name: str) -> float:
@@ -2991,6 +3032,7 @@ _MEASURE_PARAMETERS = dict(
             True writes each number in the legend as a percent: 0.25 is 25%.
             Not together with `short`.
     """,
+    reverse=_REVERSE_NOT_TAKEN,
 )
 
 # What a channel that tells categories apart says: `group`, `shape`, `pattern`,
@@ -3016,6 +3058,7 @@ _CATEGORY_PARAMETERS = dict(
     """,
     short="",
     percent="",
+    reverse=_REVERSE_NOT_TAKEN,
 )
 
 
@@ -3045,7 +3088,8 @@ def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           axis: Optional[bool] = None,
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
-          percent: Optional[bool] = None) -> Atom:
+          percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Map fill or stroke color to a column.
 
     A channel maps a column to something the reader can see, and gets a
@@ -3085,7 +3129,7 @@ def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + color(col.hp)
     """
     return _channel("color", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 # The British spelling of `color()`, refused with direction.
@@ -3149,7 +3193,8 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
          axis: Optional[bool] = None,
          decimals: Optional[int] = None,
          short: Optional[bool] = None,
-         percent: Optional[bool] = None) -> Atom:
+         percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Map size to a continuous column.
 
     On a `point` it is the radius, and on `text` the size of the letters. On
@@ -3179,7 +3224,7 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + size(col.hp)
     """
     return _channel("size", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 @_with_parameters(_MEASURE_PARAMETERS, field="""
@@ -3197,7 +3242,8 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
             axis: Optional[bool] = None,
             decimals: Optional[int] = None,
             short: Optional[bool] = None,
-            percent: Optional[bool] = None) -> Atom:
+            percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Map opacity to a continuous column.
 
     A larger value draws a more solid mark, and a smaller one a fainter mark.
@@ -3225,7 +3271,7 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + opacity(col.hp)
     """
     return _channel("opacity", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3244,7 +3290,8 @@ def group(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           axis: Optional[bool] = None,
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
-          percent: Optional[bool] = None) -> Atom:
+          percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Split a layer into groups without coloring them.
 
     `group()` splits the rows by a column. A `line` or `path` then draws one
@@ -3274,7 +3321,7 @@ def group(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     ...      + group(col.tree))
     """
     return _channel("group", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3288,7 +3335,8 @@ def shape(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           axis: Optional[bool] = None,
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
-          percent: Optional[bool] = None) -> Atom:
+          percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Map a categorical column to the shape of each point.
 
     Each category of the column gets its own symbol on `point`: a circle, a
@@ -3320,7 +3368,7 @@ def shape(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     ...      + shape(col.species))
     """
     return _channel("shape", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3334,7 +3382,8 @@ def pattern(field: Optional[Column] = None, scale: Optional[str] = None, base: O
             axis: Optional[bool] = None,
             decimals: Optional[int] = None,
             short: Optional[bool] = None,
-            percent: Optional[bool] = None) -> Atom:
+            percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Map paint texture to a categorical column: like `shape`, for fills and strokes.
 
     `pattern` tells categories apart by texture rather than by hue. On a filled
@@ -3369,7 +3418,7 @@ def pattern(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     ...      + pattern(col.species))
     """
     return _channel("pattern", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3413,7 +3462,8 @@ def label(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           axis: Optional[bool] = None,
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
-          percent: Optional[bool] = None) -> Atom:
+          percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Draw a column's values as text: the `text` mark's content.
 
     `label` supplies the string a `text` mark draws, the way `x` and `y`
@@ -3443,7 +3493,7 @@ def label(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     >>> p = data(cars) + text + x(col.wt) + y(col.mpg) + label(col.car)
     """
     return _channel("label", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 def _check_speed(speed: Optional[float]) -> Optional[float]:
@@ -3492,7 +3542,8 @@ def play(field: Optional[Column] = None, speed: Optional[float] = None, scale: O
          axis: Optional[bool] = None,
          decimals: Optional[int] = None,
          short: Optional[bool] = None,
-         percent: Optional[bool] = None) -> Atom:
+         percent: Optional[bool] = None,
+        reverse: Optional[bool] = None) -> Atom:
     """Cut the plot into frames and play them: the time dimension.
 
     `play` works like `facet`, but in time. Both split the rows by the values
@@ -3536,7 +3587,7 @@ def play(field: Optional[Column] = None, speed: Optional[float] = None, scale: O
     ...      + play(col.tree))
     """
     return _channel("play", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent)
+                    decimals, short, percent, reverse)
 
 
 def _check_brush_at(at):

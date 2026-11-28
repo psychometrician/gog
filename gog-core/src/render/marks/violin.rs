@@ -115,7 +115,7 @@ impl SvgRenderer {
         // for its reason: flat, a slot is a count of pixels; bent, it is a fraction of
         // the turn, and `place` below wants scale units in either space.
         let (pos_px, pos_scale) = if horizontal { (l.h(), ys) } else { (l.w(), xs) };
-        let pos_span = (pos_scale.1 - pos_scale.0).max(1e-12);
+        let pos_span = (pos_scale.1 - pos_scale.0).abs().max(1e-12);
         let slot_px = bar_thickness_svg(&pos_vals, n, pos_px, pos_scale, false);
         let slot_units = slot_px * pos_span / pos_px;
         let dodge = Dodge::resolve(layer, df, pos_field);

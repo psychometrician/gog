@@ -331,6 +331,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_legend(&mut out, spec);
     // The same reading for the guide a position draws.
     check_axis(&mut out, spec);
+    check_reverse(&mut out, spec);
     // Which layers' labels the pass below fills rather than the sentence writing
     // them, read before it runs: a name nobody wrote cannot clash with anything.
     let label_written: Vec<bool> = spec.layers.iter()
@@ -641,6 +642,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                             let c = channel_name(channel);
                             check_scale(&mut out, def, c, field, d, actual, channel, true);
                             check_limits(&mut out, def, c, field, actual, channel);
+                            check_reverse_kind(&mut out, def, c, field, actual, channel, layer);
                             check_tick_count(&mut out, def, c, field, actual, channel);
                             check_free(&mut out, def, c, field, channel, spec);
                         }
@@ -1129,6 +1131,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 // A stated domain is a scale property, so it is judged against
                 // the same two facts and on the same axis-role distinction.
                 check_limits(&mut out, def, c, field, actual, channel);
+                check_reverse_kind(&mut out, def, c, field, actual, channel, layer);
                 // A stated tick count is a scale property too, but on a narrower
                 // set — `limits` needs a domain and this needs an axis.
                 check_tick_count(&mut out, def, c, field, actual, channel);

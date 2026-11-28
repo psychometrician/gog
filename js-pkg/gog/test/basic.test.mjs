@@ -4836,14 +4836,21 @@ test("a zone's transform refusal says why and lists what a zone takes", () => {
   );
 });
 
-// The circular-tree refusal names the tree's horizontal bars, not "treads", a word
-// the book does not use. The same block runs in all four bindings.
-test("the circular-tree refusal names the tree's horizontal bars", () => {
+// A circular tree draws, and `reverse` turns a position around. The same block
+// runs in all four bindings.
+test("a circular tree draws, and `reverse` turns a position around", () => {
   const ct = { g: ["a", "a", "b", "b", "c", "c"], k: ["u", "v", "u", "v", "u", "v"], v: [1, 2, 2, 1, 3, 3] };
-  assert.throws(
-    () => render_svg(plot(data(ct), layer(path, cluster(col.v, { over: col.k })), x(col.g), polar())),
-    (e) => e.message.includes("the tree's horizontal bars") && !e.message.includes("treads")
-  );
+  const round = render_svg(plot(data(ct), layer(path, cluster(col.v, { over: col.k })), x(col.g), polar()));
+  const rim = render_svg(plot(data(ct), layer(path, cluster(col.v, { over: col.k })), x(col.g),
+    y(col.distance, { reverse: true }), polar()));
+  assert.ok(round.includes("<polyline") && round !== rim, "a circular tree draws, and turns around");
+  assert.notStrictEqual(
+    render_svg(plot(data(ct), point, x(col.v), y(col.v, { reverse: true }))),
+    render_svg(plot(data(ct), point, x(col.v), y(col.v))));
+  assert.throws(() => render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.v, { reverse: true }))),
+    (e) => e.message.includes("belongs on the three positions"));
+  assert.throws(() => render_svg(plot(data(ct), layer(bar, count), x(col.g, { reverse: true }))),
+    (e) => e.message.includes("whose order is set with `order()`"));
 });
 
 // A clustered tile plot with one position says it needs a category on each: it

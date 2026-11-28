@@ -654,7 +654,7 @@ fn smallest_step(vals: &[f64]) -> Option<f64> {
 fn bar_thickness_svg(pos_vals: &[f64], n: usize, pos_px: f64, pos_scale: (f64, f64), contiguous: bool) -> f64 {
     if n == 1 { return pos_px * 0.20; }
     let Some(min_gap) = smallest_step(&pos_vals[..n]) else { return pos_px * 0.20 };
-    let span = (pos_scale.1 - pos_scale.0).max(1e-12);
+    let span = (pos_scale.1 - pos_scale.0).abs().max(1e-12);
     // A histogram's bins are adjacent intervals on a continuous axis, so a bar
     // fills its whole bin and touches its neighbors (factor 1.0). A categorical
     // bar leaves a fifth of its slot empty — that gap is what *says* the

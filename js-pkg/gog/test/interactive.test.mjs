@@ -375,6 +375,13 @@ test("a refusal mid-gesture keeps the picture, so a click cannot kill the plot",
 const X_AXIS = { field: "gdp", from: 0, to: 50000, lo: 0, hi: 100, cats: null };
 const Y_AXIS = { field: "life", from: 40, to: 90, lo: 100, hi: 0, cats: null };
 
+test("a bound on a reversed axis still runs from its low end to its high end", () => {
+  // `reverse = TRUE` states the domain high end first: on x, 50000 at the left.
+  const turned = { field: "gdp", from: 50000, to: 0, lo: 0, hi: 100, cats: null };
+  assert.deepEqual(boundOn(turned, 20, 60).at, [20000, 40000]);
+  assert.deepEqual(boundOn(turned, 60, 20).at, [20000, 40000]);
+});
+
 test("a bound runs upward whichever way the pointer was dragged", () => {
   // x: left to right, then right to left. The same range either way.
   assert.deepEqual(boundOn(X_AXIS, 20, 60).at, [10000, 30000]);

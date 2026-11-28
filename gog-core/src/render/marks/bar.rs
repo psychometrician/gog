@@ -92,7 +92,7 @@ impl SvgRenderer {
         // pixel width to a wedge. Same slot and the same 80%-of-it / fill-the-bin
         // rule either way — only the unit it is measured in changes, and the
         // dodge offsets below inherit whichever it is.
-        let pos_span = (pos_scale.1 - pos_scale.0).max(1e-12);
+        let pos_span = (pos_scale.1 - pos_scale.0).abs().max(1e-12);
         // The share of its slot `bar_thickness_svg` gives a bar, which a written
         // `gap` replaces: a histogram's bins touch, a category leaves a fifth.
         let slot_fill = if is_hist { 1.0 } else { 0.80 };
@@ -273,7 +273,7 @@ impl SvgRenderer {
             let geom = match polar {
                 Some(p) => {
                     let (ext_scale, pos_ax_scale) = if horizontal { (xs, ys) } else { (ys, xs) };
-                    let e0 = unit_norm(row_base.clamp(ext_scale.0, ext_scale.1), ext_scale);
+                    let e0 = unit_norm(crate::render::clamp_in(row_base, ext_scale), ext_scale);
                     let e1 = unit_norm(ext_vals[i], ext_scale);
                     if !e0.is_finite() || !e1.is_finite() { continue; }
                     let d = if p.measure_on_angle {
@@ -311,12 +311,12 @@ impl SvgRenderer {
                     // standing at its own value.
                     let t = d_thick.max(1.0);
                     let (rect_x, rect_y, w, h) = if horizontal {
-                        let base = l.map_x(row_base.clamp(xs.0, xs.1), xs.0, xs.1);
+                        let base = l.map_x(crate::render::clamp_in(row_base, xs), xs.0, xs.1);
                         let tip  = l.map_x(ext_vals[i], xs.0, xs.1);
                         let cy   = l.map_y(pos_vals[i], ys.0, ys.1) + d_off;
                         (base.min(tip), cy - t / 2.0, (tip - base).abs(), t)
                     } else {
-                        let base = l.map_y(row_base.clamp(ys.0, ys.1), ys.0, ys.1);
+                        let base = l.map_y(crate::render::clamp_in(row_base, ys), ys.0, ys.1);
                         let tip  = l.map_y(ext_vals[i], ys.0, ys.1);
                         let cx   = l.map_x(pos_vals[i], xs.0, xs.1) + d_off;
                         (cx - t / 2.0, base.min(tip), t, (base - tip).abs())
@@ -472,7 +472,7 @@ impl SvgRenderer {
 
         // The floor the columns stand on, in scale units: zero, or on a log `z`
         // the bottom of the axis, where `NEG_INFINITY` clamps.
-        let base = unit_norm(z_base.clamp(zs.0, zs.1), zs);
+        let base = unit_norm(crate::render::clamp_in(z_base, zs), zs);
 
         // Far foot first — `floor_order`, shared with the other two slot marks for
         // the reason the footprint is (see `marks::floor_order`).

@@ -93,7 +93,7 @@ impl SvgRenderer {
         // *data* units, because the vertices below are: a staircase's corners are
         // the two axes' own values, and which page they land on is the coordinate
         // space's business rather than the builder's (`place`).
-        let base_v = ext_base.clamp(if turned { xs.0 } else { ys.0 }, if turned { xs.1 } else { ys.1 });
+        let base_v = crate::render::clamp_in(ext_base, if turned { xs } else { ys });
 
         // The stepped point string for one group's rows, or `None` if too few to
         // draw. Sorts by x, then builds the silhouette (binned) or the

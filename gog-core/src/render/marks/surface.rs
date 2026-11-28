@@ -267,7 +267,7 @@ impl SvgRenderer {
             // the same — that is what makes it a *floor* sort — and this is the one
             // `write_bars_3d` uses, so a terraced sheet and the histogram of the same
             // table occlude in the same order.
-            let base = unit_norm(0.0_f64.clamp(zs.0, zs.1), zs);
+            let base = unit_norm(crate::render::clamp_in(0.0, zs), zs);
             let n = z_col.len().min(x0s.len()).min(y0s.len());
             // **Sorted by footprint, not by a face's own depth** (spec §15). A lid
             // floats at its cell's height, so its own mean depth would let a tall far

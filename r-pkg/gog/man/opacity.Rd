@@ -16,7 +16,8 @@ opacity(
   axis = NULL,
   decimals = NULL,
   short = NULL,
-  percent = NULL
+  percent = NULL,
+  reverse = NULL
 )
 }
 \arguments{
@@ -59,6 +60,9 @@ T, as \code{label()} does.}
 
 \item{percent}{\code{TRUE} writes each number in the legend as a percent: 0.25 is
 25\%. Not with \code{short}.}
+
+\item{reverse}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis to
+turn around. gog refuses it here and names the three positions.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

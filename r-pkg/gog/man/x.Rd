@@ -16,7 +16,8 @@ x(
   axis = NULL,
   decimals = NULL,
   short = NULL,
-  percent = NULL
+  percent = NULL,
+  reverse = NULL
 )
 }
 \arguments{
@@ -67,6 +68,11 @@ B or T. With it, an axis that reads 1000K, 1500K reads 1M, 1.5M.}
 
 \item{percent}{\code{TRUE} writes each number on the axis as a percent: 0.25 is
 25\%. \code{limits} stays in the column's own units. Not with \code{short}.}
+
+\item{reverse}{\code{TRUE} runs this axis from its high end to its low end: on
+\code{y}, the largest value is at the bottom; in \code{polar()}, at the center. The
+values, \code{limits} and the ticks are unchanged. Only on a continuous axis;
+a categorical one is ordered with \code{order(column, desc = TRUE)}.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.
@@ -80,4 +86,7 @@ p <- data(mtcars) + point + x(wt) + y(mpg)
 # A logarithmic axis, in powers of 10 or of 2.
 q <- data(mtcars) + point + x(hp, scale = "log") + y(mpg)
 r <- data(mtcars) + point + x(hp, scale = "log", base = 2) + y(mpg)
+
+# The axis turned around: the heaviest cars on the left.
+v <- data(mtcars) + point + x(wt, reverse = TRUE) + y(mpg)
 }

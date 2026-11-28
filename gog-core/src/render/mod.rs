@@ -281,17 +281,33 @@ pub(crate) struct AxisFacts {
     pub(crate) estimate_rows: Option<(f64, f64)>,
 }
 
+/// The width of a scale range, keeping its sign. A position's range runs from its
+/// low end to its high end, or the other way for `reverse = TRUE`, and a mapping
+/// that divides by the width must keep the direction. A range of no width maps
+/// as one a hair wide, as before.
+pub(crate) fn signed_span(lo: f64, hi: f64) -> f64 {
+    let span = hi - lo;
+    if span.abs() < 1e-12 { if span < 0.0 { -1e-12 } else { 1e-12 } } else { span }
+}
+
+/// `v` held inside a scale range in either direction. `f64::clamp` needs its low
+/// end first and panics otherwise, and a reversed position hands its ends over
+/// high first.
+pub(crate) fn clamp_in(v: f64, range: (f64, f64)) -> f64 {
+    v.clamp(range.0.min(range.1), range.0.max(range.1))
+}
+
 impl Layout {
     pub(crate) fn w(&self) -> f64 { self.x1 - self.x0 }
     pub(crate) fn h(&self) -> f64 { self.y1 - self.y0 }
 
     pub(crate) fn map_x(&self, v: f64, smin: f64, smax: f64) -> f64 {
-        let span = (smax - smin).max(1e-12);
+        let span = signed_span(smin, smax);
         self.x0 + (v - smin) / span * self.w()
     }
 
     pub(crate) fn map_y(&self, v: f64, smin: f64, smax: f64) -> f64 {
-        let span = (smax - smin).max(1e-12);
+        let span = signed_span(smin, smax);
         self.y1 - (v - smin) / span * self.h()
     }
 }

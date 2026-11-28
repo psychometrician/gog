@@ -1955,7 +1955,7 @@ const LIMITS_TWO_NUMBERS =
     "date axis use dates: `(Date(2024, 1, 1), Date(2024, 12, 31))`. Use `nothing` " *
     "for an end the data should decide: `(0, nothing)`."
 
-function check_limits(limits)
+function check_limits(limits, position::Bool = false)
     limits === nothing && return nothing
     (limits isa Union{Tuple,AbstractVector} && length(limits) == 2) ||
         throw(GogError(LIMITS_TWO_NUMBERS))
@@ -1985,8 +1985,11 @@ function check_limits(limits)
         # instead of the message they need. The third binding this has bitten
         # (spec §8) — Python has it too, R does not, since R's are `base::`.
         low, high = lo < hi ? (lo, hi) : (hi, lo)
+        turn = position && lo > hi ?
+            " To run the axis from high to low, keep the low end first and add " *
+            "`reverse = true`." : ""
         throw(GogError("gog: `limits = ($lo, $hi)` runs backwards or has no width — " *
-                       "the first number is the low end. Write `($low, $high)`."))
+                       "the first number is the low end. Write `($low, $high)`." * turn))
     end
     out
 end
@@ -2113,11 +2116,27 @@ function check_axis(axis)
     axis
 end
 
+"""
+    check_reverse(reverse)
+
+`reverse = true`: run this position from its high end to its low end (spec §10).
+It follows `axis`: every channel takes it and forwards it, and the engine refuses
+it on any channel but a position, and on a categorical one. Only the shape is
+checked here.
+"""
+function check_reverse(rev)
+    rev === nothing && return nothing
+    rev isa Bool || throw(GogError(
+        "gog: `reverse = ` is true or false — true runs this position from its high " *
+        "end to its low end, e.g. `y(:depth, reverse = true)` puts 0 at the top."))
+    rev
+end
+
 position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
               tick_count, free, legend = nothing, speed = nothing, axis = nothing,
-              decimals = nothing, short = nothing, percent = nothing) =
+              decimals = nothing, short = nothing, percent = nothing, reverse = nothing) =
     channel_atom(kind, name, field; scale, base, limits, tick_count, speed, free, legend, axis,
-                 decimals, short, percent)
+                 decimals, short, percent, reverse)
 
 # Every channel takes every parameter a binding can carry, checks its shape and
 # forwards it: the engine decides where one means nothing and says so in the same
@@ -2125,11 +2144,11 @@ position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
 channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = nothing,
              limits = nothing, tick_count = nothing, speed = nothing, free = false,
              legend = nothing, axis = nothing, decimals = nothing, short = nothing,
-             percent = nothing) =
+             percent = nothing, reverse = nothing) =
     Atom(kind, Dict{Symbol,Any}(:field => column_name(field, name),
                                 :scale => check_scale(scale),
                                 :base => check_base(base),
-                                :limits => check_limits(limits),
+                                :limits => check_limits(limits, kind in (:coord_x, :coord_y, :coord_z)),
                                 :tick_count => check_tick_count(tick_count),
                                 :speed => check_speed(speed),
                                 :free => check_free(free, name),
@@ -2137,7 +2156,8 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
                                 :axis => check_axis(axis),
                                 :decimals => check_decimals(decimals),
                                 :short => check_short(short),
-                                :percent => check_percent(percent)))
+                                :percent => check_percent(percent),
+                                :reverse => check_reverse(reverse)))
 
 # The argument help the channels share. Every channel takes the same keywords
 # (`channel_atom`), and the engine refuses the ones that mean nothing on it, so
@@ -2199,6 +2219,9 @@ const HELP_LEGEND = """
 const HELP_NO_AXIS = """
 - `axis`: not taken. Only a position, `x`, `y` or `z`, draws an axis. gog
   refuses it when the plot is drawn, and names the three positions."""
+const HELP_NO_REVERSE = """
+- `reverse`: not taken. Only a position, `x`, `y` or `z`, has an axis to turn
+  around. gog refuses it when the plot is drawn, and names the three positions."""
 const HELP_LEGEND_NUMBERS = """
 - `decimals`: how many decimal places each number in the legend is printed
   with, a whole number from 0 to 10.
@@ -2252,13 +2275,17 @@ $HELP_BASE
   T. With it, an axis that reads 1000K, 1500K reads 1M, 1.5M.
 - `percent`: `true` writes each number on the axis as a percent: 0.25 is 25%.
   `limits` stays in the column's own units. Not together with `short`.
+- `reverse`: `true` runs this axis from its high end to its low end: on `y`, the
+  largest value is at the bottom; in `polar()`, at the center. The values,
+  `limits` and the ticks are unchanged. Only on a continuous axis; a categorical
+  one is ordered with `order(:name, desc = true)`.
 $HELP_NO_SPEED
 
 $HELP_POSITION_RETURNS"""
 
 """
     x(field; scale, base, limits, tick_count, free, legend, axis,
-      decimals, short, percent, speed)
+      decimals, short, percent, reverse, speed)
 
 Bind the x axis to a column.
 
@@ -2275,17 +2302,20 @@ p = data(cars) + point + x(:wt) + y(:mpg)
 # A logarithmic axis, in powers of 10 or of 2.
 q = data(cars) + point + x(:hp, scale = "log") + y(:mpg)
 r = data(cars) + point + x(:hp, scale = "log", base = 2) + y(:mpg)
+
+# The axis turned around: the heaviest cars on the left.
+v = data(cars) + point + x(:wt, reverse = true) + y(:mpg)
 ```
 """
 x(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing) =
+  short = nothing, percent = nothing, reverse = nothing) =
     position_atom(:coord_x, "x", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent)
+                  axis, decimals, short, percent, reverse)
 
 """
     y(field; scale, base, limits, tick_count, free, legend, axis,
-      decimals, short, percent, speed)
+      decimals, short, percent, reverse, speed)
 
 Bind the y axis to a column.
 
@@ -2308,13 +2338,13 @@ r = data(cars) + point + x(:wt) + y(:mpg, limits = [0, 40])
 """
 y(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing) =
+  short = nothing, percent = nothing, reverse = nothing) =
     position_atom(:coord_y, "y", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent)
+                  axis, decimals, short, percent, reverse)
 
 """
     z(field; scale, base, limits, tick_count, free, legend, axis,
-      decimals, short, percent, speed)
+      decimals, short, percent, reverse, speed)
 
 Bind the z axis to a column.
 
@@ -2340,9 +2370,9 @@ p = data(flowers) + point + x(:sepal_length) + y(:sepal_width) +
 """
 z(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing) =
+  short = nothing, percent = nothing, reverse = nothing) =
     position_atom(:coord_z, "z", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent)
+                  axis, decimals, short, percent, reverse)
 
 # The four atoms that take an angle, each with its own call to show. JavaScript
 # has carried these examples since it was written and the other three did not,
@@ -2691,7 +2721,7 @@ plain_channel(kind::Symbol, name::AbstractString) =
 
 """
     color(field; scale, base, limits, tick_count, speed, free, legend, axis,
-          decimals, short, percent)
+          decimals, short, percent, reverse)
 
 Map the fill and stroke color to a column.
 
@@ -2713,6 +2743,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 $HELP_LEGEND_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2788,7 +2819,7 @@ colour(args...; kwargs...) = throw(GogError(
 
 """
     size(field; scale, base, limits, tick_count, speed, free, legend, axis,
-         decimals, short, percent)
+         decimals, short, percent, reverse)
 
 Map a column of numbers to the size of a point, a text label or a stroke.
 
@@ -2813,6 +2844,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 $HELP_LEGEND_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2833,7 +2865,7 @@ const size = scaled_channel(:size, "size")
 
 """
     opacity(field; scale, base, limits, tick_count, speed, free, legend, axis,
-            decimals, short, percent)
+            decimals, short, percent, reverse)
 
 Map the opacity of each mark to a column of numbers.
 
@@ -2853,6 +2885,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 $HELP_LEGEND_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2871,7 +2904,7 @@ const opacity = scaled_channel(:opacity, "opacity")
 
 """
     group(field; scale, base, limits, tick_count, speed, free, legend, axis,
-          decimals, short, percent)
+          decimals, short, percent, reverse)
 
 Split a layer into groups without coloring them.
 
@@ -2890,6 +2923,7 @@ $HELP_NO_FREE
   draws no legend. gog refuses it when the plot is drawn, and names the five
   channels that draw one.
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 $HELP_NO_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2908,7 +2942,7 @@ const group = plain_channel(:group, "group")
 
 """
     shape(field; scale, base, limits, tick_count, speed, free, legend, axis,
-          decimals, short, percent)
+          decimals, short, percent, reverse)
 
 Map a categorical column to the shape of each point.
 
@@ -2925,6 +2959,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 $HELP_NO_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2945,7 +2980,7 @@ const shape = plain_channel(:shape, "shape")
 
 """
     pattern(field; scale, base, limits, tick_count, speed, free, legend, axis,
-            decimals, short, percent)
+            decimals, short, percent, reverse)
 
 Map the texture of each mark to a categorical column, as [`shape`](@ref)
 maps the shape of each point.
@@ -2969,6 +3004,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 $HELP_NO_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2988,7 +3024,7 @@ const pattern = plain_channel(:pattern, "pattern")
 
 """
     label(field; scale, base, limits, tick_count, speed, free, legend, axis,
-          decimals, short, percent)
+          decimals, short, percent, reverse)
 
 Draw a column's values as text: the content of the `text` mark.
 
@@ -3011,6 +3047,7 @@ $HELP_NO_FREE
   legend. gog refuses it when the plot is drawn, and names the five channels
   that draw one.
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 - `decimals`: how many decimal places each number is printed with, a whole
   number from 0 to 10: `label(:life, decimals = 1)` prints 70.72848 as 70.7. The
   places are fixed, so 77 prints as 77.0, and all the labels show the same
@@ -3099,6 +3136,7 @@ $HELP_NO_FREE
   it is shown, so `play` draws no legend. gog refuses it when the plot is drawn,
   and names the five channels that draw one.
 $HELP_NO_AXIS
+$HELP_NO_REVERSE
 - `decimals`, `short`, `percent`: not taken yet. The strip above the panel
   writes each frame's name in its own way. gog refuses each of them when the
   plot is drawn.

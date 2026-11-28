@@ -1126,6 +1126,8 @@ function channelDef(atom) {
     short: atom.fields.short ?? null,
     // Whether the numbers are written as percents (25%).
     percent: atom.fields.percent ?? null,
+    // Whether a position runs from its high end to its low end.
+    reverse: atom.fields.reverse ?? null,
   };
 }
 

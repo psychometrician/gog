@@ -15231,3 +15231,91 @@ fn a_key_over_whole_numbers_names_a_whole_middle() {
         &PlotSpec::new().data("t").x("year").y("v").layer(Layer::new(Mark::Point).encode(Channel::Size, "v")), &data);
     assert!(svg.contains(">198.2<") || svg.contains(">198.20<") || svg.contains(">198.2"), "the middle of 195.45..200.95: {svg}");
 }
+
+/// **A reversed position draws from high to low, and every mark survives it**
+/// (2026-11-28). The low tick of a reversed `y` is drawn at the top; a reversed
+/// `x` mirrors the points; and each mark that clamps to its range or measures a
+/// slot draws, flat, in a circle and in the cube, instead of panicking on a
+/// range given high end first.
+#[test]
+fn a_reversed_position_draws_from_high_to_low_and_nothing_panics() {
+    let t = || {
+        let df = DataFrame::new()
+            .with_float("a", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+            .with_float("b", vec![10.0, 30.0, 20.0, 50.0, 40.0, 60.0])
+            .with_float("c", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+            .with_str("g", vec!["p".into(), "q".into(), "p".into(), "q".into(), "p".into(), "q".into()]);
+        HashMap::from([("t".to_string(), df)])
+    };
+    let turned = |f: &str| ChannelDef::field(f).with_reverse();
+    let tick_y = |svg: &str, label: &str| -> f64 {
+        svg.lines().find(|l| l.contains("<text") && l.contains(&format!(">{label}<")))
+            .and_then(|l| l.split(" y=\"").nth(1)).and_then(|s| s.split('"').next())
+            .and_then(|s| s.parse().ok()).unwrap_or(f64::NAN)
+    };
+    let mut up = PlotSpec::new().data("t").x("a").y("b").layer(Layer::new(Mark::Point));
+    let plain = SvgRenderer::default().render(&up, &t());
+    up.y = Some(turned("b"));
+    let down = SvgRenderer::default().render(&up, &t());
+    assert!(tick_y(&plain, "20") > tick_y(&plain, "60"), "plain: 20 below 60");
+    assert!(tick_y(&down, "20") < tick_y(&down, "60"), "reversed: 20 above 60");
+
+    let marks = [Mark::Point, Mark::Line, Mark::Area, Mark::Step, Mark::Bar, Mark::Path, Mark::Text];
+    for mark in marks {
+        for (rx, ry) in [(true, false), (false, true), (true, true)] {
+            let mut s = PlotSpec::new().data("t").x("a").y("b").layer({
+                let l = Layer::new(mark.clone());
+                if matches!(mark, Mark::Text) { l.encode(Channel::Label, "g") } else { l }
+            });
+            if rx { s.x = Some(turned("a")); }
+            if ry { s.y = Some(turned("b")); }
+            let flat = SvgRenderer::default().render(&s, &t());
+            assert!(flat.contains("<svg"), "{mark:?} flat draws");
+            let round = s.clone().coord(CoordSpace::Polar(crate::ir::PolarView::default()));
+            assert!(SvgRenderer::default().render(&round, &t()).contains("<svg"), "{mark:?} polar draws");
+        }
+    }
+    // Summaries over a category with the measure reversed: box, interval, bar.
+    for (mark, tr) in [(Mark::Box, None), (Mark::Interval, Some(Transform::Range)), (Mark::Bar, Some(Transform::Mean))] {
+        let l = match tr { Some(t) => Layer::new(mark.clone()).transform(t), None => Layer::new(mark.clone()) };
+        let mut s = PlotSpec::new().data("t").x("g").y("b").layer(l);
+        s.y = Some(turned("b"));
+        assert!(SvgRenderer::default().render(&s, &t()).contains("<svg"), "{mark:?} draws");
+    }
+    // The cube, with each axis turned.
+    let mut cube = PlotSpec::new().data("t").x("a").y("b").z("c")
+        .layer(Layer::new(Mark::Point))
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default()));
+    cube.z = Some(turned("c"));
+    assert!(SvgRenderer::default().render(&cube, &t()).contains("<svg"), "the cube draws");
+}
+
+/// **A cluster tree bends into the circle** (2026-11-28): in `polar()` every
+/// join's bar is an arc and the risers run along the radii. With the distance
+/// turned around, the leaves are on the rim and the root's arc is the
+/// smallest; without it, the root's arc is the largest.
+#[test]
+fn a_cluster_tree_in_polar_draws_its_bars_as_arcs() {
+    let df = DataFrame::new()
+        .with_str("food", ["rice", "rice", "oats", "oats", "beans", "beans", "salmon", "salmon"]
+            .iter().map(|s| s.to_string()).collect())
+        .with_str("nutrient", ["iron", "protein"].iter().cycle().take(8).map(|s| s.to_string()).collect())
+        .with_float("amount", vec![0.8, 2.7, 1.8, 3.4, 2.1, 8.5, 0.5, 25.4]);
+    let t = HashMap::from([("t".to_string(), df)]);
+    let tree = PlotSpec::new().data("t").x("food")
+        .layer(Layer::new(Mark::Path).cluster(Some("amount"), Some("nutrient")))
+        .coord(CoordSpace::Polar(crate::ir::PolarView::default()));
+    let svg = SvgRenderer::default().render(&tree, &t);
+    // Three joins: each a polyline with more points than its four rows, since
+    // its bar is cut into chords along the arc.
+    let polys: Vec<usize> = svg.lines().filter(|l| l.contains("<polyline"))
+        .map(|l| l.split("points=\"").nth(1).and_then(|s| s.split('"').next())
+            .map_or(0, |p| p.split_whitespace().count())).collect();
+    assert_eq!(polys.len(), 3, "three joins: {svg}");
+    assert!(polys.iter().all(|&n| n > 4), "each bar bends into the circle: {polys:?}");
+    let mut rim = tree.clone();
+    rim.y = Some(ChannelDef::field(crate::transform::CLUSTER_DISTANCE).with_reverse());
+    let turned = SvgRenderer::default().render(&rim, &t);
+    assert_ne!(svg, turned, "turning the distance around moves the tree");
+    assert!(turned.contains("<polyline"), "the turned tree draws");
+}

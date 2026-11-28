@@ -7512,17 +7512,30 @@ local({
 })
 
 # ---------------------------------------------------------------------------
-# The circular-tree refusal names the tree's horizontal bars, not "treads", a
-# word the book does not use. The same block runs in all four bindings.
+# A circular cluster tree draws (2026-11-28), its bars bent into arcs, and
+# `reverse = TRUE` turns a position around: it draws on a number axis and is
+# refused on `color` and on a category. The same block runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
   t <- data.frame(g = c("a", "a", "b", "b", "c", "c"), k = c("u", "v", "u", "v", "u", "v"),
                   v = c(1, 2, 2, 1, 3, 3))
-  said <- tryCatch({ render_svg(data(t) + path * cluster(v, over = k) + x(g) + polar()); "" },
-                   error = function(e) conditionMessage(e))
-  if (!grepl("the tree's horizontal bars", said, fixed = TRUE) || grepl("treads", said, fixed = TRUE))
-    stop("FAIL: the circular-tree refusal should name the horizontal bars: ", said)
-  cat("PASS: the circular-tree refusal names the tree's horizontal bars\n")
+  round <- render_svg(data(t) + path * cluster(v, over = k) + x(g) + polar())
+  rim <- render_svg(data(t) + path * cluster(v, over = k) + x(g) +
+                      y(distance, reverse = TRUE) + polar())
+  if (!grepl("<polyline", round, fixed = TRUE) || identical(round, rim))
+    stop("FAIL: a circular tree should draw, and turning its distance around should move it")
+  turned <- render_svg(data(t) + point + x(v) + y(v, reverse = TRUE))
+  if (identical(turned, render_svg(data(t) + point + x(v) + y(v))))
+    stop("FAIL: `reverse = TRUE` should turn the axis around")
+  on_color <- tryCatch({ render_svg(data(t) + point + x(v) + y(v) + color(v, reverse = TRUE)); "" },
+                       error = function(e) conditionMessage(e))
+  if (!grepl("belongs on the three positions", on_color, fixed = TRUE))
+    stop("FAIL: `reverse` on color should be refused: ", on_color)
+  on_names <- tryCatch({ render_svg(data(t) + bar * count + x(g, reverse = TRUE)); "" },
+                       error = function(e) conditionMessage(e))
+  if (!grepl("whose order is set with `order()`", on_names, fixed = TRUE))
+    stop("FAIL: `reverse` on a category should point to order(): ", on_names)
+  cat("PASS: a circular tree draws, and `reverse` turns a position around\n")
 })
 
 # ---------------------------------------------------------------------------

@@ -1293,6 +1293,8 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
         "short": atom.fields.get("short"),
         # Whether the numbers are written as percents (25%).
         "percent": atom.fields.get("percent"),
+        # Whether a position runs from its high end to its low end.
+        "reverse": atom.fields.get("reverse"),
     }
 
 

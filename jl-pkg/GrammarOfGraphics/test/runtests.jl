@@ -4132,17 +4132,19 @@ end
     @test occursin("`smooth` fits a curve along a domain", said) && occursin("A zone takes `bin`", said)
 end
 
-# The circular-tree refusal names the tree's horizontal bars, not "treads", a word
-# the book does not use. The same block runs in all four bindings.
-@testset "the circular-tree refusal names the tree's horizontal bars" begin
+# A circular tree draws, and `reverse` turns a position around. The same block
+# runs in all four bindings.
+@testset "a circular tree draws, and `reverse` turns a position around" begin
     ct = (g = ["a", "a", "b", "b", "c", "c"], k = ["u", "v", "u", "v", "u", "v"],
           v = [1.0, 2.0, 2.0, 1.0, 3.0, 3.0])
-    said = try
-        render_svg(data(ct) + path * cluster(:v, over = :k) + x(:g) + polar()); ""
-    catch e
-        sprint(showerror, e)
-    end
-    @test occursin("the tree's horizontal bars", said) && !occursin("treads", said)
+    round = render_svg(data(ct) + path * cluster(:v, over = :k) + x(:g) + polar())
+    rim = render_svg(data(ct) + path * cluster(:v, over = :k) + x(:g) +
+                     y(:distance, reverse = true) + polar())
+    @test occursin("<polyline", round) && round != rim
+    @test render_svg(data(ct) + point + x(:v) + y(:v, reverse = true)) !=
+          render_svg(data(ct) + point + x(:v) + y(:v))
+    @refuses render_svg(data(ct) + point + x(:v) + y(:v) + color(:v, reverse = true)) "belongs on the three positions"
+    @refuses render_svg(data(ct) + bar * count + x(:g, reverse = true)) "whose order is set with `order()`"
 end
 
 # A clustered tile plot with one position says it needs a category on each: it

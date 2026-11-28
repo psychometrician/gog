@@ -16,7 +16,8 @@ label(
   axis = NULL,
   decimals = NULL,
   short = NULL,
-  percent = NULL
+  percent = NULL,
+  reverse = NULL
 )
 }
 \arguments{
@@ -56,6 +57,9 @@ significant digits unless \code{decimals} gives the places after the point, so
 \item{percent}{\code{TRUE} prints each number as a percent:
 \code{label(proportion, percent = TRUE)} prints 0.25 as 25\%. With \code{decimals} it
 gives the places after the point. Not with \code{short}.}
+
+\item{reverse}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis to
+turn around. gog refuses it here and names the three positions.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

@@ -97,7 +97,7 @@ impl SvgRenderer {
         let (pos_px, pos_scale) = if horizontal { (l.h(), ys) } else { (l.w(), xs) };
         // `bar`'s rule, unchanged: flat the slot is a count of pixels, bent it is a
         // fraction of the turn, and the dodge offsets inherit whichever it is.
-        let pos_span = (pos_scale.1 - pos_scale.0).max(1e-12);
+        let pos_span = (pos_scale.1 - pos_scale.0).abs().max(1e-12);
         let slot_px = bar_thickness_svg(&pos_vals, n, pos_px, pos_scale, false);
         let slot = match polar {
             None => slot_px,
@@ -396,7 +396,7 @@ impl SvgRenderer {
         let fill_o = st.opacity.unwrap_or(1.0);
         let line_w = st.border_size.unwrap_or(st.size.unwrap_or(1.5));
         let border_color = st.border_color.as_deref();
-        let base = unit_norm(0.0_f64.clamp(zs.0, zs.1), zs);
+        let base = unit_norm(crate::render::clamp_in(0.0, zs), zs);
 
         // Box rows carry a finite `middle`; the NaN-`middle` sentinel marks an
         // outlier row, drawn as a dot. `interval`'s pairing, unchanged.

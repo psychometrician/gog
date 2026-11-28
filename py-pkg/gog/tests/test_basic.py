@@ -4766,17 +4766,21 @@ except GogError as refusal:
 ok("a zone's transform refusal says why and lists what a zone takes")
 
 
-# --- The circular-tree refusal names the tree's horizontal bars -------------------------
-# Not "treads", a word the book does not use. The same block runs in all four
-# bindings.
+# --- A circular tree draws, and `reverse` turns a position around -----------------------
+# The same block runs in all four bindings.
 _ct = {"g": ["a", "a", "b", "b", "c", "c"], "k": ["u", "v", "u", "v", "u", "v"],
        "v": [1.0, 2.0, 2.0, 1.0, 3.0, 3.0]}
-try:
-    render_svg(data(_ct, name="ct") + path * cluster(col.v, over=col.k) + x(col.g) + polar())
-    raise AssertionError("a circular cluster tree drew")
-except GogError as refusal:
-    assert "the tree's horizontal bars" in str(refusal) and "treads" not in str(refusal), refusal
-ok("the circular-tree refusal names the tree's horizontal bars")
+_round = render_svg(data(_ct, name="ct") + path * cluster(col.v, over=col.k) + x(col.g) + polar())
+_rim = render_svg(data(_ct, name="ct") + path * cluster(col.v, over=col.k) + x(col.g)
+                  + y(col.distance, reverse=True) + polar())
+assert "<polyline" in _round and _round != _rim, "a circular tree draws, and turns around"
+assert render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v, reverse=True)) != \
+    render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v)), "reverse turns the axis"
+_flow_says(lambda: render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v)
+                              + color(col.v, reverse=True)), "belongs on the three positions")
+_flow_says(lambda: render_svg(data(_ct, name="ct") + bar * count + x(col.g, reverse=True)),
+           "whose order is set with `order()`")
+ok("a circular tree draws, and `reverse` turns a position around")
 
 
 # --- A clustered tile plot with one position says it needs a category on each ---------

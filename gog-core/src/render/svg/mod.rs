@@ -3422,6 +3422,35 @@ impl SvgRenderer {
             }
             a
         }).collect();
+        // **`reverse = TRUE` turns the drawn range around, and nothing before it**
+        // (ruled 2026-11-28). Every axis above was fitted, ticked and thinned in
+        // data order, so `limits`, the round ticks and the crowding measures read
+        // the values as they are; from here on the ranges are the page's, and a
+        // reversed one runs from its high end to its low end. `unit_norm` and the
+        // layout's mappings read a range in either direction, so every mark, tick,
+        // gridline, the polar radius and the cube follow without being told. This
+        // is Wilkinson's reflection: applied to the coordinates, after the scales
+        // and the statistics. A categorical axis is ordered with `order()` and is
+        // never turned here, nor is any space with no such axis (`legality`
+        // refuses those, and under `GOG_STRICT=0` they draw unreversed, the way
+        // `domain_of` drops limits it cannot use).
+        let (fit_xs, fit_ys) = (xs, ys);
+        let axis_space = !(is_globe || is_nest || is_network) && map_degrees.is_none();
+        let rev_x = axis_space && cat_x.is_none() && spec.reverses(&Channel::X);
+        let rev_y = axis_space && cat_y.is_none() && spec.reverses(&Channel::Y);
+        let rev_z = axis_space && is_3d && spec.reverses(&Channel::Z);
+        let turn = |r: (f64, f64), on: bool| if on { (r.1, r.0) } else { r };
+        let (xs, ys, zs) = (turn(xs, rev_x), turn(ys, rev_y), turn(zs, rev_z));
+        let per_panel: Vec<PanelAxes> = per_panel.into_iter().map(|mut a| {
+            a.xs = turn(a.xs, rev_x);
+            a.ys = turn(a.ys, rev_y);
+            a.zs = turn(a.zs, rev_z);
+            // The spokes start at the cells' inner edge; turned around, that edge
+            // is outside, so they run from the center as on any other plot.
+            if rev_y { a.inner_edge = 0.0; }
+            a
+        }).collect();
+        let inner_edge = if rev_y { 0.0 } else { inner_edge };
         if let (true, true, Some(n)) = (x_stride > 1, x_numbers, x_asked) {
             remarks.push(thinned_numbers('x', x_field, n, x_chosen, x_ticks.labels.len()));
         }
@@ -4505,17 +4534,25 @@ impl SvgRenderer {
                 (open && lo.is_none() && !(baseline && range.0 == 0.0),
                  open && hi.is_none() && !(baseline && range.1 == 0.0))
             };
-            let free_ends_x = ends(Channel::X, xs, (has_any_bar && horizontal) || area_x || step_hist_x,
+            let free_ends_x = ends(Channel::X, fit_xs, (has_any_bar && horizontal) || area_x || step_hist_x,
                 !free_x && cat_x.is_none() && !x_field.is_empty());
-            let free_ends_y = ends(Channel::Y, ys,
+            let free_ends_y = ends(Channel::Y, fit_ys,
                 (has_any_bar && !horizontal) || area_y || step_hist_y,
                 !free_y && cat_y.is_none() && !y_field.is_empty());
+            // Room is measured in data order. On a reversed axis the ink that
+            // reaches past the high end is the ink on the low side of the page.
             let along_x: Vec<(f64, f64, f64, f64)> = label_ink.iter()
-                .map(|k| (k.at.0, k.left, k.right, k.panel.0)).collect();
+                .map(|k| match rev_x {
+                    false => (k.at.0, k.left, k.right, k.panel.0),
+                    true => (k.at.0, k.right, k.left, k.panel.0),
+                }).collect();
             let along_y: Vec<(f64, f64, f64, f64)> = label_ink.iter()
-                .map(|k| (k.at.1, k.down, k.up, k.panel.1)).collect();
-            let room = [room_for_labels(xs, &along_x, free_ends_x),
-                        room_for_labels(ys, &along_y, free_ends_y)];
+                .map(|k| match rev_y {
+                    false => (k.at.1, k.down, k.up, k.panel.1),
+                    true => (k.at.1, k.up, k.down, k.panel.1),
+                }).collect();
+            let room = [room_for_labels(fit_xs, &along_x, free_ends_x),
+                        room_for_labels(fit_ys, &along_y, free_ends_y)];
             if room.iter().any(|r| r.0.is_some() || r.1.is_some()) {
                 return SvgRenderer { fit: self.fit.clone(), label_room: Some(room), ..*self }
                     .draw(given, data);
@@ -4527,9 +4564,9 @@ impl SvgRenderer {
         Drawn {
             svg: namespace_ids(&svg),
             panel: area,
-            x: facts(x_offered, xs, cat_x.as_ref(), x_log, x_base, shared.x_extent,
+            x: facts(x_offered, fit_xs, cat_x.as_ref(), x_log, x_base, shared.x_extent,
                      estimate_rows(true)),
-            y: facts(y_offered, ys, cat_y.as_ref(), y_log, y_base, shared.y_extent,
+            y: facts(y_offered, fit_ys, cat_y.as_ref(), y_log, y_base, shared.y_extent,
                      estimate_rows(false)),
             y_name,
             remarks,

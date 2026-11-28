@@ -1657,6 +1657,17 @@ pub struct ChannelDef {
     /// a split, the text itself or a strip, and has no axis to leave out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub axis: Option<bool>,
+    /// Run this position from its high end to its low end —
+    /// `y(distance, reverse = TRUE)` puts 0 at the top, or, in `polar()`, at the
+    /// rim. The scale is fitted in data order and only the drawn range is turned
+    /// around, Wilkinson's reflection: `limits`, the ticks and every statistic
+    /// read the values as they are. `None` and `Some(false)` both keep the usual
+    /// direction; `Some(false)` is only ever written beside another binding.
+    ///
+    /// Only `x`, `y` and `z` accept it, and only on a continuous axis: a
+    /// categorical axis is ordered with `order(<column>, desc = TRUE)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverse: Option<bool>,
     /// How many decimal places a number this channel prints is given —
     /// `label(life, decimals = 1)` prints the mean 70.72848 as `70.7`.
     ///
@@ -1737,6 +1748,7 @@ impl ChannelDef {
             free: false,
             legend: None,
             axis: None,
+            reverse: None,
             decimals: None,
             short: None,
             percent: None,
@@ -1771,6 +1783,18 @@ impl ChannelDef {
     /// does; saying nothing keeps the axis.
     pub fn hides_axis(&self) -> bool {
         self.axis == Some(false)
+    }
+
+    /// Run this position high to low — `y(distance, reverse = TRUE)`.
+    pub fn with_reverse(mut self) -> Self {
+        self.reverse = Some(true);
+        self
+    }
+
+    /// Whether this binding turns its axis around. Only an explicit
+    /// `reverse = TRUE` does.
+    pub fn reverses(&self) -> bool {
+        self.reverse == Some(true)
     }
 
     pub fn with_scale(mut self, scale: ScaleType) -> Self {
@@ -3408,6 +3432,20 @@ impl PlotSpec {
             .chain(self.channels.get(channel))
             .chain(self.layers.iter().filter_map(|l| l.encodings.get(channel)))
             .any(ChannelDef::hides_axis)
+    }
+
+    /// Whether this plot runs a position from high to low. As with `axis`, one
+    /// binding that says `reverse = TRUE` turns the whole axis around, since a
+    /// panel has one axis per position; a binding that says `FALSE` beside it is
+    /// the contradiction `legality` refuses.
+    pub fn reverses(&self, channel: &Channel) -> bool {
+        if !matches!(channel, Channel::X | Channel::Y | Channel::Z) {
+            return false;
+        }
+        self.position(channel).into_iter()
+            .chain(self.channels.get(channel))
+            .chain(self.layers.iter().filter_map(|l| l.encodings.get(channel)))
+            .any(ChannelDef::reverses)
     }
 
     pub fn coord(mut self, coord: CoordSpace) -> Self {

@@ -180,7 +180,7 @@ impl SvgRenderer {
         let moved: Option<Vec<f64>> = super::Dodge::resolve(layer, df, slot_field).map(|d| {
             let m = slot_vals.len();
             let fill = layer.transforms.contains(&Transform::Bin);
-            let span = (slot_scale.1 - slot_scale.0).max(1e-12);
+            let span = (slot_scale.1 - slot_scale.0).abs().max(1e-12);
             let slot = super::bar_thickness_svg(slot_vals, m, slot_px, slot_scale, fill) * span / slot_px;
             (0..m).map(|i| slot_vals[i] + sign * d.offset_at(i, slot)).collect()
         });
@@ -259,7 +259,8 @@ impl SvgRenderer {
             .flatten();
         let whole_turn = |i: usize| spans.is_some_and(|(s, e)| {
             let tol = (xs.1 - xs.0).abs() * 1e-9;
-            s.get(i).is_some_and(|v| *v <= xs.0 + tol) && e.get(i).is_some_and(|v| *v >= xs.1 - tol)
+            let (lo, hi) = (xs.0.min(xs.1), xs.0.max(xs.1));
+            s.get(i).is_some_and(|v| *v <= lo + tol) && e.get(i).is_some_and(|v| *v >= hi - tol)
         });
         // Only the innermost node takes the center. A whole turn further out, as
         // the one group of a table under a root is, has the root inside it, so its

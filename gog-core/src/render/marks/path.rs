@@ -486,15 +486,45 @@ impl SvgRenderer {
 
         for (idxs, stroke, dash) in &series {
             if idxs.len() < 2 { continue; }
-            let pts: Vec<(f64, f64)> = idxs.iter()
-                .map(|&i| super::place(l, polar, x_vals[i], y_vals[i], xs, ys))
-                .collect();
+            // **A cluster tree bends into the circle** (2026-11-28). Each segment
+            // of an elbow holds one coordinate: a join's bar holds its distance,
+            // a riser its leaf's slot. In `polar()` the one that holds the radius
+            // is an arc, the rule a step's tread follows (§15: a held value is an
+            // arc, an interpolated one a chord), cut into chords within 0.1 px
+            // so every writer below draws it as it draws any route. Which held
+            // span bends is read off the structure the transform wrote, never
+            // guessed from two rows that happen to share a value, so an ordinary
+            // path keeps its chords. `seg_of` names the row segment each drawn
+            // segment belongs to, for the color, the width and the heads.
+            let mut pts: Vec<(f64, f64)> = vec![super::place(l, polar, x_vals[idxs[0]], y_vals[idxs[0]], xs, ys)];
+            let mut seg_of: Vec<usize> = Vec::with_capacity(idxs.len());
+            for k in 0..idxs.len() - 1 {
+                let (a, b) = (idxs[k], idxs[k + 1]);
+                let held = polar.filter(|_| cluster_at
+                    && (y_vals[a] - y_vals[b]).abs() < 1e-12
+                    && (x_vals[a] - x_vals[b]).abs() > 1e-12);
+                match held {
+                    Some(p) => {
+                        let arc = p.hold_points(unit_norm(x_vals[a], xs), unit_norm(x_vals[b], xs),
+                            unit_norm(y_vals[a], ys), stroke_w, 0.1);
+                        seg_of.extend(std::iter::repeat(k).take(arc.len()));
+                        pts.extend(arc);
+                    }
+                    None => {
+                        pts.push(super::place(l, polar, x_vals[b], y_vals[b], xs, ys));
+                        seg_of.push(k);
+                    }
+                }
+            }
+            // The row a drawn point ends: the first point is the first row's, and
+            // every other closes a segment of the row segment `seg_of` names.
+            let row_of = |pi: usize| if pi == 0 { 0 } else { seg_of[pi - 1] + 1 };
             let last = pts.len() - 1;
             // A route whose width or opacity changes along it is tiled. An arrowed
             // end stops at the head's base, so the head and the stroke share an
             // edge instead of painting the end twice.
             if let super::StrokeMode::Tiled { seam, group } = mode {
-                let tip = |r: usize| ink_of(idxs[r], idxs[r], stroke, group);
+                let tip = |r: usize| ink_of(idxs[row_of(r)], idxs[row_of(r)], stroke, group);
                 let (mut route, mut look, mut first) = (pts.clone(), round, 0usize);
                 if matches!(arrow, Some("start") | Some("both")) {
                     route = crate::render::stroke::trim(&route, false, super::head_depth(tip(0).width));
@@ -506,7 +536,7 @@ impl SvgRenderer {
                     look.end = crate::render::stroke::Cap::Butt;
                 }
                 let ink = |j: usize| {
-                    let k = (first + j).min(last - 1);
+                    let k = seg_of[(first + j).min(last - 1)];
                     ink_of(idxs[k], idxs[k + 1], stroke, group)
                 };
                 if let Some(o) = group { writeln!(svg, r#"    <g opacity="{o:.3}">"#).unwrap(); }
@@ -539,7 +569,7 @@ impl SvgRenderer {
             if let Some(f) = faded { writeln!(svg, r#"    <g opacity="{f:.3}">"#).unwrap(); }
             let stroke_o = if faded.is_some() { 1.0 } else { stroke_o };
             if let Some(rc) = &ramp_color {
-                super::write_ramped_runs(svg, &pts, &|k| rc.segment(idxs[k], idxs[k + 1]),
+                super::write_ramped_runs(svg, &pts, &|k| rc.segment(idxs[seg_of[k]], idxs[seg_of[k] + 1]),
                     stroke_w, stroke_o, dash, 0.0, "round", "round");
             } else {
             let points: String = pts.iter()
@@ -565,7 +595,7 @@ impl SvgRenderer {
                     // A ramped route's head takes the color of the value it ends
                     // at, so the arrow agrees with the stroke it caps.
                     let c = match &ramp_color {
-                        Some(rc) => rc.segment(idxs[tip_row], idxs[tip_row]),
+                        Some(rc) => rc.segment(idxs[row_of(tip_row)], idxs[row_of(tip_row)]),
                         None => stroke.clone(),
                     };
                     writeln!(svg,

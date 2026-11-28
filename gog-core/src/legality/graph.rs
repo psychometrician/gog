@@ -1299,17 +1299,9 @@ pub(super) fn check_cluster(
             });
             return;
         }
-        if space_of(spec) == SpaceKind::Polar {
-            out.push(Diagnostic {
-                kind: DiagnosticKind::Unsupported,
-                message: "gog: a circular cluster tree is valid grammar, but this \
-                          engine does not draw it: the tree's horizontal bars \
-                          would bend into arcs, and a path's segments draw \
-                          straight. Drop `polar()`."
-                    .to_string(),
-            });
-            return;
-        }
+        // A circular tree draws (2026-11-28). Each join's bar holds one distance
+        // across its span, so in `polar()` it is an arc, as a step's tread is;
+        // `y(distance, reverse = TRUE)` puts the leaves on the rim.
     }
 
     // 6. A played or faceted cluster would re-derive the leaf order per frame
@@ -1616,7 +1608,9 @@ pub(super) fn check_cluster(
         if out.len() > before {
             return;
         }
-        if let (Some([lo, hi]), Some(top)) = (def.limits, top) {
+        // A pair that runs backwards is `check_reverse`'s to refuse, in its words.
+        let backwards = matches!(def.limits, Some([Some(l), Some(h)]) if !(l < h));
+        if let (Some([lo, hi]), Some(top), false) = (def.limits, top, backwards) {
             if lo.is_some_and(|v| v > 0.0) || hi.is_some_and(|v| v < top) {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,

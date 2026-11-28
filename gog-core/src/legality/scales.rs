@@ -884,19 +884,11 @@ pub(super) fn check_limits(
         return;
     }
 
+    // A pair that runs backwards or has no width is refused by `check_reverse`,
+    // which reads every binding as written, an axis a transform writes included.
+    // Nothing more is judged of it here.
     if let (Some(l), Some(h)) = (lo, hi) {
-        if !(l < h) {
-            out.push(Diagnostic {
-                kind: DiagnosticKind::Illegal,
-                message: format!(
-                    "gog: the `limits` of `{c}({field})`, {l} to {h}, run backwards or have no \
-                     width — the first number is the low end. Write {} to {}, or leave one end \
-                     missing to let the data decide it.",
-                    l.min(h), l.max(h),
-                ),
-            });
-            return;
-        }
+        if !(l < h) { return; }
     }
 
     // A logarithm is undefined at zero and below, so an end there is an end the
@@ -1197,4 +1189,130 @@ pub(super) fn check_axis(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     messages.sort();
     messages.dedup();
     out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
+}
+
+/// `reverse = TRUE`, judged on the sentence as written (ruled 2026-11-28). It
+/// turns a position around, so it is refused on a channel with no axis, in a
+/// space whose directions carry no variable or belong to the earth, and when
+/// two bindings of one position disagree. Here too, for every binding and
+/// before any type is known, `limits` that run backwards are refused: the
+/// per-binding `check_limits` never sees an axis a transform writes, so
+/// `y(count, limits = c(40, 0))` drew with the pair dropped in silence.
+pub(super) fn check_reverse(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
+    let mut written: Vec<(&Channel, &ChannelDef)> = Vec::new();
+    for (channel, def) in [(&Channel::X, &spec.x), (&Channel::Y, &spec.y), (&Channel::Z, &spec.z)] {
+        if let Some(def) = def {
+            written.push((channel, def));
+        }
+    }
+    written.extend(spec.channels.iter());
+    for layer in &spec.layers {
+        written.extend(layer.encodings.iter());
+    }
+    let position = |c: &Channel| matches!(c, Channel::X | Channel::Y | Channel::Z);
+
+    let fixed = match &spec.coord {
+        CoordSpace::Globe(_) => Some(
+            "a `globe()` plot has no axis to turn around: a position there is a place on \
+             the sphere",
+        ),
+        CoordSpace::Nest => Some("a `nest()` packing has no axis: its two directions carry no variable"),
+        CoordSpace::Network(_) => Some(
+            "a network has no axis: its positions are the layout's, not measurements",
+        ),
+        CoordSpace::Map(_) => Some(
+            "a `map()` plot's directions belong to the earth, east to the right and north \
+             up, and turning one around would mirror the coastlines",
+        ),
+        _ => None,
+    };
+
+    let mut messages: Vec<String> = Vec::new();
+    for (channel, def) in &written {
+        let c = channel_name(channel);
+        let field = &def.field;
+        if let Some([Some(l), Some(h)]) = def.limits {
+            if !(l < h) {
+                let turn = match position(channel) && l > h {
+                    true => " To run the axis from high to low, keep the low end first and set \
+                             `reverse` to true.",
+                    false => "",
+                };
+                messages.push(format!(
+                    "gog: the `limits` of `{c}({field})`, {l} to {h}, run backwards or have no \
+                     width — the first number is the low end. Write {} to {}, or leave one end \
+                     missing to let the data decide it.{turn}",
+                    l.min(h), l.max(h),
+                ));
+            }
+        }
+        if def.reverse.is_none() { continue }
+        if !position(channel) {
+            let why = match channel {
+                Channel::Group => "`group` splits the rows and draws nothing to turn around.".to_string(),
+                Channel::Label => "`label` is the text a `text` mark writes.".to_string(),
+                Channel::Play => "`play` shows one frame at a time, along no axis.".to_string(),
+                _ => format!("`{c}` is read from its legend, not along an axis."),
+            };
+            messages.push(format!(
+                "gog: `{c}({field})` is given `reverse`, and `{c}` has no axis to turn around: \
+                 {why} `reverse` belongs on the three positions, `x`, `y` and `z`."
+            ));
+            continue;
+        }
+        if let (Some(why), true) = (fixed, def.reverses()) {
+            messages.push(format!(
+                "gog: `{c}({field})` with `reverse` set to true turns an axis around, and \
+                 {why}. Drop `reverse`."
+            ));
+        }
+    }
+
+    for channel in [Channel::X, Channel::Y, Channel::Z] {
+        let turned = written.iter().find(|(c, d)| **c == channel && d.reverse == Some(true));
+        let kept = written.iter().find(|(c, d)| **c == channel && d.reverse == Some(false));
+        if let (Some((_, on)), Some((_, off))) = (turned, kept) {
+            let c = channel_name(&channel);
+            messages.push(format!(
+                "gog: `{c}({})` runs its axis from high to low and `{c}({})` from low to high, \
+                 and a plot draws one `{c}` axis. Keep one of them.",
+                on.field, off.field,
+            ));
+        }
+    }
+
+    messages.sort();
+    messages.dedup();
+    out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
+}
+
+/// `reverse = TRUE` on a categorical position. Its order is a setting of its
+/// own, `order()`, which sorts the categories either way; turning the axis
+/// around would be a second word for the same picture. On a cluster tree's
+/// leaf axis the tree decides the order, and `order()` is refused there too.
+pub(super) fn check_reverse_kind(
+    out: &mut Vec<Diagnostic>,
+    def: &ChannelDef,
+    c: &str,
+    field: &str,
+    actual: VarType,
+    channel: &Channel,
+    layer: &Layer,
+) {
+    if !def.reverses() || !matches!(channel, Channel::X | Channel::Y | Channel::Z) { return }
+    let categorical = matches!(def.scale.as_ref(), Some(ScaleType::Category))
+        || (def.scale.is_none() && actual == VarType::Discrete);
+    if !categorical { return }
+    let message = match layer.transforms.contains(&Transform::Cluster) {
+        true => format!(
+            "gog: `{c}({field})` with `reverse` set to true turns a continuous axis around, and \
+             `{field}` holds the tree's leaves, whose order the tree decides. Drop `reverse`."
+        ),
+        false => format!(
+            "gog: `{c}({field})` with `reverse` set to true turns a continuous axis around, and \
+             `{field}` is a categorical axis, whose order is set with `order()`. To run its \
+             categories the other way, write `order({field})` with `desc` set to true."
+        ),
+    };
+    out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
 }

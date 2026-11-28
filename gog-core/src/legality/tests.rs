@@ -2716,13 +2716,17 @@ fn a_cluster_refuses_its_sentence_malformations_with_direction() {
             "expected `{needle}`: {:?}", msgs(&d));
     }
 
-    // The waits: polar, play, facet — valid grammar, not drawn yet.
+    // A circular tree draws (2026-11-28), with its leaves at the center or, turned
+    // around, on the rim. Play and facet still wait: valid grammar, not drawn yet.
     let polar = PlotSpec::new().data("t").x("food")
         .coord(CoordSpace::Polar(crate::ir::PolarView::default()))
         .layer(Layer::new(Mark::Path).cluster(Some("amount"), Some("nutrient")));
-    assert!(check(&polar, &cluster_table()).iter()
-        .any(|x| x.kind == DiagnosticKind::Unsupported),
-        "a circular tree waits: {:?}", msgs(&check(&polar, &cluster_table())));
+    assert!(!check(&polar, &cluster_table()).iter().any(Diagnostic::is_fatal),
+        "a circular tree draws: {:?}", msgs(&check(&polar, &cluster_table())));
+    let mut rim = polar.clone();
+    rim.y = Some(ChannelDef::field(crate::transform::CLUSTER_DISTANCE).with_reverse());
+    assert!(!check(&rim, &cluster_table()).iter().any(Diagnostic::is_fatal),
+        "a circular tree with its leaves on the rim draws: {:?}", msgs(&check(&rim, &cluster_table())));
     let mut faceted = tree_spec();
     faceted.facet = Some(crate::ir::FacetSpec {
         col: Some("nutrient".into()), ..Default::default()
@@ -13113,4 +13117,78 @@ fn a_count_on_its_side_is_refused_in_polar_with_the_upright_sentence() {
     let d = check(&spec, &data());
     assert!(d.iter().any(|d| d.message.contains("because `line * density` counts the values of `y(life)`")
         && d.message.contains("`line * density + x(life) + polar()`")), "{:?}", msgs(&d));
+}
+
+/// **`reverse` turns a position around, and is refused everywhere else**
+/// (2026-11-28). It passes on a continuous `x`, `y` or `z`, and on an axis a
+/// transform writes; it is refused off a position, on a categorical axis
+/// (toward `order()`), in the spaces with no axis or with the earth's
+/// directions, and when two bindings of one axis disagree. Backwards `limits`
+/// are refused on every axis, a written one included, with the direction to
+/// `reverse`, and `order()` with `desc` on a plot of numbers points there too.
+#[test]
+fn reverse_is_judged_where_it_is_written() {
+    let refused = |s: &PlotSpec, needle: &str| {
+        let d = check(s, &data());
+        assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal && x.message.contains(needle)),
+            "expected `{needle}`: {:?}", msgs(&d));
+    };
+    let draws = |s: &PlotSpec| {
+        let d = check(s, &data());
+        assert!(!d.iter().any(Diagnostic::is_fatal), "expected to draw: {:?}", msgs(&d));
+    };
+    let turned = |f: &str| ChannelDef::field(f).with_reverse();
+
+    let mut s = base().layer(Layer::new(Mark::Point));
+    s.y = Some(turned("life"));
+    draws(&s);
+    let mut s = base().layer(Layer::new(Mark::Point));
+    s.x = Some(turned("gdp"));
+    s.y = Some(turned("life"));
+    draws(&s);
+    // A written axis: a histogram's count turned around.
+    let mut s = PlotSpec::new().data("t").x("gdp").layer(Layer::new(Mark::Bar).transform(Transform::Bin));
+    s.y = Some(turned("count"));
+    draws(&s);
+
+    let s = base().layer(Layer::new(Mark::Point).encode_def(Channel::Color, turned("value")));
+    refused(&s, "`color` has no axis to turn around");
+    let mut s = PlotSpec::new().data("t").x("continent")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Count));
+    s.x = Some(turned("continent"));
+    refused(&s, "with `desc` set to true");
+    let mut s = spec_in(SpaceKind::Map);
+    s.x = Some(turned("gdp"));
+    refused(&s, "belong to the earth");
+    let mut s = spec_in(SpaceKind::Globe);
+    s.x = Some(turned("gdp"));
+    refused(&s, "Drop `reverse`");
+    let mut s = base().layer(Layer::new(Mark::Point).encode_def(Channel::Y, {
+        let mut d = ChannelDef::field("value"); d.reverse = Some(false); d }));
+    s.y = Some(turned("life"));
+    refused(&s, "from high to low and `y(value)` from low to high");
+
+    // Backwards limits, on a table column and on a column a transform writes.
+    let mut s = base().layer(Layer::new(Mark::Point));
+    s.y = Some(ChannelDef::field("life").with_limits(Some(9.0), Some(1.0)));
+    refused(&s, "set `reverse` to true");
+    let mut s = PlotSpec::new().data("t").x("continent")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Count));
+    s.y = Some(ChannelDef::field("count").with_limits(Some(40.0), Some(0.0)));
+    refused(&s, "run backwards");
+    // A cluster's distance gets the backwards message, not the coverage one.
+    let mut s = tree_spec();
+    s.y = Some(ChannelDef::field(crate::transform::CLUSTER_DISTANCE).with_limits(Some(60.0), Some(0.0)));
+    let d = check(&s, &cluster_table());
+    assert!(d.iter().any(|x| x.message.contains("run backwards"))
+        && !d.iter().any(|x| x.message.contains("leaves part of the tree")), "{:?}", msgs(&d));
+    // A cluster's leaf axis is ordered by the tree.
+    let mut s = tree_spec();
+    s.x = Some(turned("food"));
+    let d = check(&s, &cluster_table());
+    assert!(d.iter().any(|x| x.message.contains("whose order the tree decides")), "{:?}", msgs(&d));
+
+    // order() with desc on numbers.
+    let s = base().layer(Layer::new(Mark::Point)).order_desc("life");
+    refused(&s, "set `reverse` to true on that axis");
 }

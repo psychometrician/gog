@@ -16,7 +16,8 @@ play(
   axis = NULL,
   decimals = NULL,
   short = NULL,
-  percent = NULL
+  percent = NULL,
+  reverse = NULL
 )
 }
 \arguments{
@@ -48,6 +49,9 @@ name in its own way. gog refuses it when the plot is drawn.}
 \item{short}{Not taken yet, for the same reason.}
 
 \item{percent}{Not taken yet, for the same reason.}
+
+\item{reverse}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis to
+turn around. gog refuses it here and names the three positions.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.
