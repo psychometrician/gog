@@ -1363,7 +1363,7 @@ flow의 결과를 그리는 마크는 세 가지이며, flow diagram을 완성�
 | 쓰는 법 | 두 열이 나타내는 것 | 그려지는 그래프 |
 |---|---|---|
 | `flow(class, survived)` | 차례로 이어지는 두 단계 | alluvial diagram, 위의 그래프 |
-| `flow(exporter, importer, shared = TRUE)` | 숫자가 없는 축 하나에 늘어놓은 장소 한 벌 | [arc diagram](flow.qmd#two-columns-that-name-the-same-places), `polar()`에서는 [chord diagram](flow.qmd#the-chord-diagram) |
+| `flow(exporter, importer, same_places = TRUE)` | 숫자가 없는 축 하나에 늘어놓은 장소 한 벌 | [arc diagram](flow.qmd#two-columns-that-name-the-same-places), `polar()`에서는 [chord diagram](flow.qmd#the-chord-diagram) |
 | `flow(source, target, layered = TRUE)` | 행마다 한 장소에서 다른 장소로 이어지는 연결 | [Sankey diagram](flow.qmd#a-sankey-diagram-and-an-alluvial-diagram) |
 
 각 diagram을 그리는 방법과 규칙은 [흐름(flow)](flow.qmd) 장에서 설명합니다.
@@ -2254,7 +2254,7 @@ data(gm_all) + bar * count * proportion + x(continent) +
 
 이 책의 문장 가운데에는 데이터에 없는 열의 이름을 적은 것이 많습니다. histogram에는 `y(count)`를, flow diagram에는 `label(name)`을, 네트워크 그래프에는 `size(degree)`를 적습니다. 그런데 이 데이터에는 `count`, `name`, `degree` 열이 없습니다. 모두 변환이 만드는 열입니다. 변환은 그래프를 그리기 전에 계산하며, 데이터에 없던 열을 새로 만들 수 있습니다. 문장에는 이런 열 가운데 일부의 이름을 다른 열과 똑같이 적을 수 있습니다. 열의 이름은 변환이 정하므로, 문장에는 그 이름을 정확히 그대로 적어야 합니다.
 
-데이터에 보이지 않는 열의 이름을 적는 일은 익숙해지기까지 시간이 조금 걸리지만, 익히고 나면 얻는 것이 많습니다. 변환마다 어떤 열을 만드는지 알고 나면, 문장 하나로 막대마다 개수를 적거나(`label(count)`), 네트워크의 노드를 연결 수에 따라 크게 그리거나(`size(degree)`), flow diagram의 단계마다 이름을 적을 수 있습니다(`label(name)`). 이 열들은 여러분이 따로 계산하지 않아도 됩니다. 변환이 만든 열을 문장에서 그대로 쓰면 됩니다.
+데이터에 보이지 않는 열의 이름을 적는 일은 익숙해지기까지 시간이 조금 걸립니다. 변환마다 어떤 열을 만드는지 알고 나면, 문장 하나로 막대마다 개수를 적거나(`label(count)`), 네트워크의 노드를 연결 수에 따라 크게 그리거나(`size(degree)`), flow diagram의 단계마다 이름을 적을 수 있습니다(`label(name)`). 이 열들은 여러분이 따로 계산하지 않아도 됩니다. 변환이 만든 열을 문장에서 그대로 쓰면 됩니다.
 
 ### 변환마다 만드는 열 {#the-column-each-transform-writes}
 
@@ -2262,7 +2262,7 @@ data(gm_all) + bar * count * proportion + x(continent) +
 
 | 열 | 만드는 변환 | 담긴 값 | 쓰는 방법 |
 |---|---|---|---|
-| `count` | `bin`, `count` | 구간, 값, 칸마다 든 행의 개수 | `y(count)`, `label(count)`. `zone * bin`처럼 두 열을 읽을 때는 `color(count)` ([zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)) |
+| `count` | `bin`, `count`, `flow` | 구간, 값, 칸, 경로마다 든 행의 개수 | `y(count)`, `label(count)`. `zone * bin`처럼 두 열을 읽을 때는 `color(count)` ([zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). `flow`에서는 `count` 열이 없는 데이터일 때 축에만 적습니다. `y(count)`나, 단계를 위에서 아래로 놓는 `x(count)` ([flow](flow.qmd#one-row-per-person)) |
 | `proportion` | `proportion` | 전체 행 가운데 각각이 차지하는 비율로, 모두 더하면 1 | 혼자 쓰거나 `bin`, `count` 뒤에 쓰면 `y(proportion)`, `label(proportion)`. `sum` 같은 요약 변환 뒤에서는 `label(proportion)`만. 두 열을 읽을 때는 `color(proportion)` ([zone](marks/zone.qmd#bin-cuts-count-tallies)) |
 | `density` | `density` | 추정한 곡선의 높이, 또는 칸이나 면마다 추정한 밀도 | `y(density)`, `label(density)`. 두 열을 읽을 때는 `color(density)` ([zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [surface](marks/surface.qmd#color-by-height-per-face)) |
 | `cumulative` | `cumulative` | 누적 합계 | `bin`, `count` 뒤에서는 `y(cumulative)`, `label(cumulative)`. `sales`처럼 `y`에 적은 열을 더할 때는 `label(cumulative)`만 |
@@ -2280,7 +2280,7 @@ data(gm_all) + bar * count * proportion + x(continent) +
 
 ### 측정값 축의 이름 {#the-name-on-a-measure-axis}
 
-`bin`, `count`, `proportion`, `density`는 열 하나를 읽을 때 측정값을 측정값 축에 적고, 그 이름도 직접 정합니다. 측정값 축은 `y`이고, 그래프를 옆으로 눕히면 `x`입니다. `bin`과 `count`는 `count`, `proportion`은 `proportion`, `density`는 `density`라는 이름을 붙입니다. `bar * bin * proportion`처럼 `bin`이나 `count` 뒤에 `proportion`을 쓰면 막대가 비율을 나타내므로 이름은 `proportion`이 됩니다. `step * bin * cumulative`처럼 그 뒤에 `cumulative`를 쓰면 축에 누적 합계가 나타나므로 이름은 `cumulative`가 됩니다. 이 이름을 `y()`에, 옆으로 눕힌 그래프에서는 `x()`에 적어도 되고, 빼도 됩니다. 어느 쪽이든 측정값 축의 이름은 이 이름의 첫 글자를 대문자로 바꾼 "Count", "Proportion", "Density", "Cumulative"가 됩니다. `limits` 같은 설정을 축에 적어야 할 때는 `y(count)`처럼 이름을 적으십시오.
+`bin`, `count`, `proportion`, `density`는 열 하나를 읽을 때 측정값을 측정값 축에 적고, 그 이름도 직접 정합니다. 측정값 축은 `y`이고, 그래프를 옆으로 눕히면 `x`입니다. `bin`과 `count`는 `count`, `proportion`은 `proportion`, `density`는 `density`라는 이름을 붙입니다. `bar * bin * proportion`처럼 `bin`이나 `count` 뒤에 `proportion`을 쓰면 막대가 비율을 나타내므로 이름은 `proportion`이 됩니다. `step * bin * cumulative`처럼 그 뒤에 `cumulative`를 쓰면 축에 누적 합계가 나타나므로 이름은 `cumulative`가 됩니다. 이 이름을 `y()`에, 옆으로 눕힌 그래프에서는 `x()`에 적어도 되고, 빼도 됩니다. 어느 쪽이든 측정값 축의 이름은 이 이름의 첫 글자를 대문자로 바꾼 "Count", "Proportion", "Density", "Cumulative"가 됩니다. `limits` 같은 설정을 축에 적어야 할 때는 `y(count)`처럼 이름을 적으십시오. 행을 세는 flow도 그 개수를 `count`라고 부르지만, 측정값 축에 "Count"라는 이름이 붙는 것은 이 이름을 적었을 때뿐입니다([flow](flow.qmd#one-row-per-person)).
 
 측정값 축에 다른 이름을 적으면 gog는 그 문장을 거부합니다. 다른 문장에서는 `y()`에 적은 이름으로 그릴 열을 정합니다. 하지만 여기서는 변환이 이미 열을 정했으므로, 새 이름을 적어도 축 이름만 바뀔 뿐입니다.
 

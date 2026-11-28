@@ -669,7 +669,7 @@ data(gapminder_2007) + bar * mean + x(continent) + y(life) +
 
 이제 패널의 네 변에 모두 선이 있습니다. `style(border_color = )`에서 border라는 말을 이미 다른 뜻으로 쓰므로, 이 설정의 이름은 `border`가 아니라 `frame`입니다. 테두리는 막대(bar)나 점(point) 같은 마크에 딸려 있고, 축선은 패널 둘레에 긋는 선입니다.
 
-[두 열에 같은 장소의 이름이 들어 있는 flow](flow.qmd#two-columns-that-name-the-same-places)를 `flow(a, b, shared = TRUE)`로 그리면 기본값 두 가지가 다릅니다. 이 그래프에는 값을 읽을 숫자가 없으므로, 패널에 축선이 없고 패널이 회색이 아니라 흰색입니다. 다른 그래프와 마찬가지로 `frame`과 [`background`](#the-panels-background)로 둘 다 바꿀 수 있습니다.
+[두 열에 같은 장소의 이름이 들어 있는 flow](flow.qmd#two-columns-that-name-the-same-places)를 `flow(a, b, same_places = TRUE)`로 그리면 기본값 두 가지가 다릅니다. 이 그래프에는 값을 읽을 숫자가 없으므로, 패널에 축선이 없고 패널이 회색이 아니라 흰색입니다. 다른 그래프와 마찬가지로 `frame`과 [`background`](#the-panels-background)로 둘 다 바꿀 수 있습니다.
 
 ## 학술지에 실을 그림 {#a-figure-for-a-journal}
 

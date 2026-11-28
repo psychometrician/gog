@@ -2182,7 +2182,7 @@ Two parameters change what the columns name, and so which diagram is drawn:
 | Written | What the two columns name | The diagram |
 |---|---|---|
 | `flow(class, survived)` | two stages, one after the other | the alluvial diagram, the plot above |
-| `flow(exporter, importer, shared = TRUE)` | one set of places, on one axis with no numbers | the [arc diagram](flow.qmd#two-columns-that-name-the-same-places), or in `polar()` the [chord diagram](flow.qmd#the-chord-diagram) |
+| `flow(exporter, importer, same_places = TRUE)` | one set of places, on one axis with no numbers | the [arc diagram](flow.qmd#two-columns-that-name-the-same-places), or in `polar()` the [chord diagram](flow.qmd#the-chord-diagram) |
 | `flow(source, target, layered = TRUE)` | a link from one place to another, in each row | the [Sankey diagram](flow.qmd#a-sankey-diagram-and-an-alluvial-diagram) |
 
 The [Flow](flow.qmd) chapter builds each diagram and gives the rules.
@@ -3595,8 +3595,7 @@ runs before anything is drawn, and it can write columns that your table never
 held. A sentence names some of those columns the way it names any other column.
 The transform sets each name, and a sentence must use it exactly.
 
-Naming a column you cannot see in your table takes some practice, and the
-practice pays back. Once you know which column each transform writes, one
+Naming a column you cannot see in your table takes some practice. Once you know which column each transform writes, one
 sentence can print each bar's count with `label(count)`, size a network's nodes
 by how many links they have with `size(degree)`, or name every stage of a flow
 diagram with `label(name)`. You compute none of those columns yourself. The
@@ -3611,7 +3610,7 @@ own.
 
 | Column | Written by | What it holds | Named with |
 |---|---|---|---|
-| `count` | `bin`, `count` | the number of rows in each bin, value or cell | `y(count)`, `label(count)`; on two columns, as in `zone * bin`, `color(count)` ([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)) |
+| `count` | `bin`, `count`, `flow` | the number of rows in each bin, value, cell or path | `y(count)`, `label(count)`; on two columns, as in `zone * bin`, `color(count)` ([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)); under `flow`, on a table with no `count` column, only `y(count)`, or `x(count)` to run the stages from top to bottom ([Flow](flow.qmd#one-row-per-person)) |
 | `proportion` | `proportion` | each one's share of all the rows, so the shares sum to 1 | `y(proportion)`, `label(proportion)` alone or after `bin` or `count`; only `label(proportion)` after a summary such as `sum`; on two columns, `color(proportion)` ([Zone](marks/zone.qmd#bin-cuts-count-tallies)) |
 | `density` | `density` | the height of the estimated curve, or the estimate in each cell or face | `y(density)`, `label(density)`; on two columns, `color(density)` ([Zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [Surface](marks/surface.qmd#color-by-height-per-face)) |
 | `cumulative` | `cumulative` | the running total | `y(cumulative)`, `label(cumulative)` after `bin` or `count`; only `label(cumulative)` after a column on `y`, such as `sales` |
@@ -3647,7 +3646,9 @@ in `step * bin * cumulative`, the axis holds running totals, so the name is
 on its side, or leave it out. Either way, the measure axis is labeled with that
 name, capitalized:
 "Count", "Proportion", "Density" or "Cumulative". Write the name, such as `y(count)`, when the
-axis needs a setting such as `limits`.
+axis needs a setting such as `limits`. A flow that counts rows names its count
+`count` too, but its count axis is labeled "Count" only when you write the name
+([Flow](flow.qmd#one-row-per-person)).
 
 Any other name on the measure axis is refused. In other sentences, a name in `y()` chooses
 the column to draw. Here the transform has already chosen it, so a new name

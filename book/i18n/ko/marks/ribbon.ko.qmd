@@ -540,7 +540,7 @@ data(titanic) + y(n) +
 
 가장 두꺼운 band는 `Crew`에서 `No`로 이어집니다. 승무원 885명 가운데 673명이 살아남지 못했습니다.
 
-사람 수를 나타내는 축은 그래프를 만드는 동안에는 쓸모가 있습니다. 단계마다 band를 모두 더하면 합계가 같다는 것을 이 축으로 확인할 수 있기 때문입니다. 완성한 그래프를 발표할 때는 보통 이 축과 눈금선, 축선(frame)을 빼고 그립니다([사람 수 축과 눈금선 빼기](../flow.qmd#leaving-out-the-count-axis-and-the-grid)). 아래 그래프에서는 `y(n, axis = FALSE)`로 사람 수 축을 빼고, `theme(grid = "none", frame = "none", background = "white")`로 눈금선과 축선을 빼고 패널을 흰색으로 칠했습니다.
+사람 수를 나타내는 축은 그래프를 만드는 동안에는 쓸모가 있습니다. 단계마다 band를 모두 더하면 합계가 같다는 것을 이 축으로 확인할 수 있기 때문입니다. 완성한 그래프를 발표하거나 출판할 때는 보통 이 축과 눈금선, 축선(frame)을 빼고 그립니다([사람 수 축과 눈금선 빼기](../flow.qmd#leaving-out-the-count-axis-and-the-grid)). 아래 그래프에서는 `y(n, axis = FALSE)`로 사람 수 축을 빼고, `theme(grid = "none", frame = "none", background = "white")`로 눈금선과 축선을 빼고 패널을 흰색으로 칠했습니다.
 
 ```{r}
 data(titanic) + y(n, axis = FALSE) +
