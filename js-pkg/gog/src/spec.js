@@ -1126,8 +1126,10 @@ function channelDef(atom) {
     short: atom.fields.short ?? null,
     // Whether the numbers are written as percents (25%).
     percent: atom.fields.percent ?? null,
-    // Whether a position runs from its high end to its low end.
-    reverse: atom.fields.reverse ?? null,
+    // Whether a position runs from its high end to its low end (0.6.4). Sent only
+    // when it is set: an older engine refuses a key it does not know, so a `null`
+    // sent with every binding would stop it drawing anything.
+    ...(atom.fields.reverse == null ? {} : { reverse: atom.fields.reverse }),
   };
 }
 

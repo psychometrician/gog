@@ -522,8 +522,15 @@ impl SvgRenderer {
         // A shared flow's count goes on the angle whichever axis it was bound to:
         // its radius measures nothing, so a ring or a spoke would decode nothing,
         // and its running count round the rim would sit among the place names.
+        // A cluster tree on its side leaves `x` unbound too, but there `x` is the
+        // tree's own distance, read off its numbers, and the radius holds the
+        // leaves' names: it is no pie, so it keeps both sets of labels
+        // (2026-11-28, 0.6.4 round (a): the sideways tree in `polar()` drew no
+        // name and no number).
+        let tree_on_its_side = spec.layers.iter()
+            .any(|l| l.mark == Mark::Path && l.transforms.contains(&Transform::Cluster));
         let measure_on_angle = is_polar
-            && ((x_field.is_empty() && !supplies_positions) || shared_flow);
+            && ((x_field.is_empty() && !supplies_positions && !tree_on_its_side) || shared_flow);
         let view = match &spec.coord {
             CoordSpace::Space(v) => *v,
             // The network cube, written `space()`, seen from that space's view.

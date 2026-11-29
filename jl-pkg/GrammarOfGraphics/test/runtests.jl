@@ -4147,6 +4147,18 @@ end
     @refuses render_svg(data(ct) + bar * count + x(:g, reverse = true)) "whose order is set with `order()`"
 end
 
+# A request carries `reverse` only when the sentence sets it (0.6.4 round (a)).
+@testset "a request carries `reverse` only when it is set" begin
+    t = (a = [1.0, 2.0, 3.0], b = [3.0, 1.0, 2.0])
+    mktempdir() do d
+        f = joinpath(d, "plot.json")
+        save_json(data(t) + point + x(:a) + y(:b), f)
+        @test !occursin("\"reverse\"", read(f, String))
+        save_json(data(t) + point + x(:a) + y(:b, reverse = true), f)
+        @test occursin("\"reverse\":true", replace(read(f, String), " " => ""))
+    end
+end
+
 # A clustered tile plot with one position says it needs a category on each: it
 # refused the empty leaf axis as "``", a name the table does not have. The same
 # block runs in all four bindings.

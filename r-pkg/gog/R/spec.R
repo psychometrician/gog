@@ -1420,11 +1420,16 @@ channel_def <- function(field, scale = NULL, base = NULL, limits = NULL,
                         tick_count = NULL, speed = NULL, free = NULL, legend = NULL,
                         axis = NULL, decimals = NULL, short = NULL, percent = NULL,
                         reverse = NULL) {
-  list(field = field, scale = scale, base = base,
-       limits = if (is.null(limits)) NULL else I(limits),
-       tick_count = tick_count, speed = speed, free = free, legend = legend,
-       axis = axis, decimals = decimals, short = short, percent = percent,
-       reverse = reverse)
+  out <- list(field = field, scale = scale, base = base,
+              limits = if (is.null(limits)) NULL else I(limits),
+              tick_count = tick_count, speed = speed, free = free, legend = legend,
+              axis = axis, decimals = decimals, short = short, percent = percent)
+  # `reverse` (0.6.4) is sent only when it is set. An engine older than the
+  # binding refuses a key it does not know, so a `null` sent with every binding
+  # would stop it drawing anything; left out, the older engine still draws every
+  # sentence that does not ask for a reversed axis.
+  if (!is.null(reverse)) out$reverse <- reverse
+  out
 }
 
 # A position binding, scoped by position like every other channel.

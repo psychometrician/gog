@@ -4782,6 +4782,16 @@ _flow_says(lambda: render_svg(data(_ct, name="ct") + bar * count + x(col.g, reve
            "whose order is set with `order()`")
 ok("a circular tree draws, and `reverse` turns a position around")
 
+# A request carries `reverse` only when the sentence sets it (0.6.4 round (a)).
+import tempfile as _tf, os as _os
+with _tf.TemporaryDirectory() as _d:
+    _f = _os.path.join(_d, "plot.json")
+    save_json(data(_ct, name="ct") + point + x(col.v) + y(col.v), _f)
+    assert '"reverse"' not in open(_f).read(), "no reversed axis, no `reverse` key"
+    save_json(data(_ct, name="ct") + point + x(col.v) + y(col.v, reverse=True), _f)
+    assert '"reverse":true' in open(_f).read().replace(" ", ""), "a reversed axis says so"
+ok("a request carries `reverse` only when it is set")
+
 
 # --- A clustered tile plot with one position says it needs a category on each ---------
 # It refused the empty leaf axis as "``", a name the table does not have. The same

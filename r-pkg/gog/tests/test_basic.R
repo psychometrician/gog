@@ -7538,6 +7538,21 @@ local({
   cat("PASS: a circular tree draws, and `reverse` turns a position around\n")
 })
 
+# A request carries `reverse` only when the sentence sets it, so an engine older
+# than the binding, which refuses a key it does not know, still draws every
+# sentence that does not reverse an axis (0.6.4 round (a), note 2).
+local({
+  t <- data.frame(a = 1:3, b = c(3, 1, 2))
+  f <- tempfile(fileext = ".json")
+  save_json(data(t) + point + x(a) + y(b), f)
+  if (grepl('"reverse"', paste(readLines(f, warn = FALSE), collapse = ""), fixed = TRUE))
+    stop("FAIL: a request with no reversed axis should carry no `reverse` key")
+  save_json(data(t) + point + x(a) + y(b, reverse = TRUE), f)
+  if (!grepl('"reverse":true', gsub(" ", "", paste(readLines(f, warn = FALSE), collapse = "")), fixed = TRUE))
+    stop("FAIL: a reversed axis should carry `reverse: true`")
+  cat("PASS: a request carries `reverse` only when it is set\n")
+})
+
 # ---------------------------------------------------------------------------
 # A clustered tile plot with one position bound says it needs a category on
 # each: it refused the empty leaf axis as "``", a name the table does not have.

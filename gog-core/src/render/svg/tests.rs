@@ -15367,3 +15367,48 @@ fn a_cluster_tree_in_polar_draws_its_bars_as_arcs() {
     assert_ne!(svg, turned, "turning the distance around moves the tree");
     assert!(turned.contains("<polyline"), "the turned tree draws");
 }
+
+/// **Arranged plots that read one column in opposite directions draw two axes**
+/// (2026-11-28, 0.6.4 round (a)). The direction is part of an axis's reading,
+/// so `x(gdp, reverse = TRUE)` over `x(gdp)` is two axes, one each way, where
+/// one shared axis read one panel backwards. Two plots that agree still share.
+#[test]
+fn arranged_plots_that_disagree_on_reverse_draw_two_axes() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![0.0, 25.0, 50.0]).with_float("b", vec![1.0, 2.0, 3.0]))]);
+    let plain = PlotSpec::new().data("t").x("a").y("b").layer(Layer::new(Mark::Point));
+    let mut turned = plain.clone();
+    turned.x = Some(ChannelDef::field("a").with_reverse());
+    let count = |svg: &str, label: &str| text_of(svg).iter().filter(|l| *l == label).count();
+    let stacked = |a: &PlotSpec, b: &PlotSpec| crate::ir::Figure::Page(crate::ir::PageSpec {
+        arrange: crate::ir::Arrange::Below,
+        cells: vec![crate::ir::Figure::Plot(Box::new(a.clone())), crate::ir::Figure::Plot(Box::new(b.clone()))],
+        theme: Default::default(),
+    });
+    let both = crate::plot::render_figure(&stacked(&turned, &plain), &t).expect("draws").svg;
+    let same = crate::plot::render_figure(&stacked(&plain, &plain), &t).expect("draws").svg;
+    assert_eq!(count(&both, "50"), 2, "one axis each way: {:?}", text_of(&both));
+    assert_eq!(count(&same, "50"), 1, "agreeing plots share one axis: {:?}", text_of(&same));
+}
+
+/// **A cluster tree on its side keeps its labels in `polar()`** (2026-11-28,
+/// 0.6.4 round (a)). Its unbound `x` is the tree's distance, not a pie's
+/// measure, so the leaves are named along the radius and the distance is
+/// numbered around the rim.
+#[test]
+fn a_sideways_cluster_tree_in_polar_names_its_leaves() {
+    let df = DataFrame::new()
+        .with_str("food", ["rice", "rice", "oats", "oats", "beans", "beans", "salmon", "salmon"]
+            .iter().map(|s| s.to_string()).collect())
+        .with_str("nutrient", ["iron", "protein"].iter().cycle().take(8).map(|s| s.to_string()).collect())
+        .with_float("amount", vec![0.8, 2.7, 1.8, 3.4, 2.1, 8.5, 0.5, 25.4]);
+    let t = HashMap::from([("t".to_string(), df)]);
+    let tree = PlotSpec::new().data("t").y("food")
+        .layer(Layer::new(Mark::Path).cluster(Some("amount"), Some("nutrient")))
+        .coord(CoordSpace::Polar(crate::ir::PolarView::default()));
+    let labels = text_of(&SvgRenderer::default().render(&tree, &t));
+    for food in ["rice", "oats", "beans", "salmon"] {
+        assert!(labels.iter().any(|l| l == food), "{food} is named: {labels:?}");
+    }
+    assert!(labels.iter().any(|l| l.parse::<f64>().is_ok()), "the distance is numbered: {labels:?}");
+}

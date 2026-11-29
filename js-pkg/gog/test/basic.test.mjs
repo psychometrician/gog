@@ -4853,6 +4853,20 @@ test("a circular tree draws, and `reverse` turns a position around", () => {
     (e) => e.message.includes("whose order is set with `order()`"));
 });
 
+// A request carries `reverse` only when the sentence sets it (0.6.4 round (a)).
+test("a request carries `reverse` only when it is set", async () => {
+  const { mkdtempSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "gog-rev-"));
+  const t = { a: [1, 2, 3], b: [3, 1, 2] };
+  const f = join(dir, "plot.json");
+  save_json(plot(data(t), point, x(col.a), y(col.b)), f);
+  assert.ok(!readFileSync(f, "utf8").includes('"reverse"'), "no reversed axis, no `reverse` key");
+  save_json(plot(data(t), point, x(col.a), y(col.b, { reverse: true })), f);
+  assert.ok(readFileSync(f, "utf8").replace(/\s/g, "").includes('"reverse":true'), "a reversed axis says so");
+});
+
 // A clustered tile plot with one position says it needs a category on each: it
 // refused the empty leaf axis as "``", a name the table does not have. The same
 // block runs in all four bindings.

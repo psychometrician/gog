@@ -1275,7 +1275,7 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
     authority (spec §10) — two numbers with ``None`` for an end the data should
     decide, which is already the engine's ``[0, null]``.
     """
-    return {
+    out = {
         "field": atom.fields["field"],
         "scale": atom.fields.get("scale"),
         "base": atom.fields.get("base"),
@@ -1293,9 +1293,13 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
         "short": atom.fields.get("short"),
         # Whether the numbers are written as percents (25%).
         "percent": atom.fields.get("percent"),
-        # Whether a position runs from its high end to its low end.
-        "reverse": atom.fields.get("reverse"),
     }
+    # Whether a position runs from its high end to its low end (0.6.4). Sent only
+    # when it is set: an older engine refuses a key it does not know, so a `None`
+    # sent with every binding would stop it drawing anything.
+    if atom.fields.get("reverse") is not None:
+        out["reverse"] = atom.fields["reverse"]
+    return out
 
 
 # ---------------------------------------------------------------------------

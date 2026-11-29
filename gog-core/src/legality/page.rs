@@ -247,6 +247,10 @@ pub(crate) struct AxisReading {
     log_base: Option<f64>,
     category: bool,
     limits: Option<[Option<f64>; 2]>,
+    /// The direction is part of the reading (2026-11-28, 0.6.4 round (a)): two
+    /// plots that read one column the opposite ways cannot share one axis, or
+    /// one panel reads backwards under the other's numbers.
+    reverse: bool,
 }
 
 impl AxisReading {
@@ -255,6 +259,7 @@ impl AxisReading {
             log_base: (def.scale == Some(ScaleType::Log)).then(|| def.base.unwrap_or(10.0)),
             category: def.scale == Some(ScaleType::Category),
             limits: def.limits.filter(|l| l[0].is_some() || l[1].is_some()),
+            reverse: def.reverses(),
         }
     }
 }

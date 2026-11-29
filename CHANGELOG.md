@@ -24,11 +24,15 @@ gave a flow a log scale, a misspelled weight, or layers that disagree.
   puts the high end at the center and a reversed `x` runs the angle
   counterclockwise. It is refused on a channel that has no axis, on a
   categorical axis (where `order(continent, desc = TRUE)` runs the categories
-  the other way), and in `globe()`, `nest()`, `network()` and `map()`.
+  the other way), and in `globe()`, `nest()`, `network()` and `map()`. Two plots
+  arranged with `|` or `/` that read one column in opposite directions each draw
+  their own axis.
 - **A cluster tree draws in `polar()`.** A join's horizontal segment becomes an
   arc at its distance, and the vertical segments run straight out from the
   center. `path * cluster(amount, over = nutrient) + x(food) + y(distance,
-  reverse = TRUE) + polar()` puts the leaves on the rim. It was refused.
+  reverse = TRUE) + polar()` puts the leaves on the rim. On its side, `y(food) +
+  polar()` names the leaves along the radius and numbers the distance around
+  the rim. It was refused.
 - **`size` and `opacity` map a column on `line`, `step` and `path`, and change
   along the stroke.** These marks join many rows into one stroke. gog draws each
   straight piece of the stroke on its own, halfway in width and opacity between

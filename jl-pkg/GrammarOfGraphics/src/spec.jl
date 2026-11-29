@@ -800,7 +800,17 @@ end
 # `limits` is the domain the channel runs over when the data is not the
 # authority (spec §10) — two numbers with `nothing` for an end the data should
 # decide, which `json.jl` writes as the engine's `[0, null]`.
-channel_def(a::Atom) = Dict{String,Any}(
+function channel_def(a::Atom)
+    out = channel_def_fields(a)
+    # Whether a position runs from its high end to its low end (0.6.4). Sent only
+    # when it is set: an older engine refuses a key it does not know, so a
+    # `nothing` sent with every binding would stop it drawing anything.
+    rev = get(a.fields, :reverse, nothing)
+    rev === nothing || (out["reverse"] = rev)
+    out
+end
+
+channel_def_fields(a::Atom) = Dict{String,Any}(
     "field" => a.fields[:field],
     "scale" => get(a.fields, :scale, nothing),
     "base" => get(a.fields, :base, nothing),
@@ -817,9 +827,7 @@ channel_def(a::Atom) = Dict{String,Any}(
     # Whether the channel's large numbers are written short (3.81B).
     "short" => get(a.fields, :short, nothing),
     # Whether the numbers are written as percents (25%).
-    "percent" => get(a.fields, :percent, nothing),
-    # Whether a position runs from its high end to its low end.
-    "reverse" => get(a.fields, :reverse, nothing))
+    "percent" => get(a.fields, :percent, nothing))
 
 # A position is scoped by position, like every other channel. Written before any
 # mark it is the plot's; written after one it is that layer's, which is what lets
