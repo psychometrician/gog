@@ -77,10 +77,11 @@ two numbers into the sentence, so the plot opens at the angle you found.
 ## The viewing angle {#the-viewing-angle}
 
 A 3-D plot has to be seen from *somewhere*, and that angle is not part of the
-data. It is a property of the space the data is drawn in, the way a polar plot needs
-to know where its circle starts. [Polar](polar.qmd) is the next chapter, and
-`polar(start = )` is the same kind of parameter. So the angle is not a channel
-(it maps no column) and not a mark. It is `space()`:
+data. It is a property of the space the data is drawn in. So the angle is not a channel
+(it maps no column) and not a mark. It is `space()`. When `x`, `y` and `z` all
+name columns, the plot is drawn in the cube without `space()`, as the first iris
+plot was. So there you write `space()` only to choose the angle, with `turn` and
+`tilt`:
 
 ```{r}
 data(iris_flowers) + point +
@@ -209,13 +210,16 @@ Nothing in that sentence asks for a spiral. `path` was told to join the rows in
 order, and the gliders circled while they climbed. The spiral is what that
 looks like when it is drawn. The route is only the order of the rows.
 
-Look at where the two routes cross. The one in front covers the one behind, and
-which is which changes along the climb, so neither glider is simply "on top". A
-stroke running through the cube has no single distance from the eye. Its far end
-and its near end are different distances. So gog sorts the *segments*, the
-straight pieces from one row to the next, rather than whole strokes, and it
-sorts the segments of both routes together. So the two routes pass through each
-other along the climb.
+Look at where the two routes cross. The one in front covers the one behind.
+Alpha flies the wider circle, so it covers Bravo on the near side of its circle,
+and Bravo covers it on the far side. So neither glider is simply "on top".
+
+gog can draw this because it does not draw a route as one piece. Even within
+one route, the near part and the far part are at different distances from you.
+So gog draws each *segment*, the straight piece from one row to the next, on its
+own. It takes the segments of both routes together and draws the farthest first
+and the nearest last, the same way it draws points. Where the routes cross, the
+nearer segment is drawn last and covers the other.
 
 `path` is the only mark that draws a route through the cube. The reason is the
 one that already separates it from `line` on a flat plot: the order of the
@@ -268,8 +272,10 @@ nothing by length, so its count has to become a color. A `bar` *is* a length
 from a baseline, so its count becomes a height. The bar's color then carries
 nothing, so every bar has the same color, and `style()` only chooses which one.
 
-Nothing was added to the grammar to do that. The rule that decided which
-attribute carries the count was written for flat plots. How many axes a
+Nothing was added to the grammar to draw this 3-D histogram. The rule that the mark decides
+how the count is drawn is the rule flat plots already follow: on a flat plot,
+too, `zone * bin` draws the count as a color and `bar * bin` draws it as a
+height. How many axes a
 transform cuts is decided by the mark. `bar * bin` cuts one: a bar uses one axis for the domain and keeps the
 other to measure along. `zone * bin` cuts two, because a zone keeps none. A cube
 gives the bar a third axis. It can use two for the floor and still have one to
@@ -279,9 +285,17 @@ what the rule for flat plots already said, applied to three axes.
 
 Note also what the sentence leaves out. There is no `z()`, for the same reason
 a flat histogram needs no `y()`. The transform writes the count itself, so you
-do not have to name it.
+do not have to name it. That is also why this sentence writes `space()`. A plot
+with a column on `z` is drawn in the cube without it, as the iris plot was. Here
+no column is on `z`, so something else has to ask for the cube. `space()` does,
+and so does `z(count)`, which names the
+[column `bin` writes](transforms.qmd#the-column-each-transform-writes), the way
+`y(count)` does on a flat histogram. The two draw the same plot, so write
+whichever reads more clearly to you. With neither,
+the sentence is a flat `bar * bin`, which draws the count on `y`, and gog refuses
+`y(life)`.
 
-The two plots hold the same counts. What differs is what each one lets you see
+The heatmap and the 3-D histogram hold the same counts. What differs is what each one lets you see
 easily. The heatmap shows every cell at once, and no cell hides another, but
 cells with similar shades are hard to rank, because you read a shade less
 precisely than a length [@munzner2014]. The bars show the counts as heights,
@@ -313,7 +327,8 @@ data(gm_eras) + bar * count + x(continent) + y(era) + space() + style(color = "#
 the cube."*
 
 That sentence counts the rows for every pair of categories, and each count is
-drawn as a bar's height. A floor with one axis of each kind is a distribution
+drawn as a bar's height. `count` names its column `count` too, so here as well
+`z(count)` in place of `space()` draws the same plot. A floor with one axis of each kind is a distribution
 per category, drawn as bars:
 
 ```{r}
@@ -345,33 +360,61 @@ data(gm_eras) + bar * bin + x(continent) + y(era) + space()
 The message names the other transform, `count`, exactly as it does on a flat
 plot.
 
-`count` and `bin` both supply their *own* measure: you give `count` no column to
-reduce, because it counts rows. The other kind of statistic is the kind you give
-a column to reduce: a mean, a sum, a median. Those work on a floor too, and the
-sentence names the column on the axis that measures:
+`count` and `bin` both supply their *own* measure. They count rows, so you bind
+no column for the height: the count is the height. The other kind of statistic
+reduces a column you give it to one value for each cell: a mean, a sum, a
+median. Those can also draw one bar on each cell of a floor. The sentence names
+the column on the axis that measures, here `z`:
 
 ```{r}
-data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) + space() +
-  style(color = "#2a9d8f")
+data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) + color(era)
 ```
 
 *"Given the gapminder eras: bars derived by mean, x is continent, y is era, z is
-life."*
+life, color by era."*
 
 Each bar is on the cell of one continent and one era, and its height is that
-group's mean life expectancy. Read that beside the flat
-`bar * mean + x(continent) + y(life)`. The rule is the
-same in both. A summary reduces the column on the axis the mark measures along,
-and groups by the other positions. On a flat plot, that bar measures with `y`, so
-it groups by `x` and averages `y`. In the cube it measures with `z`, so it
-groups by the *pair* and averages `z`. Nothing about `mean` changed. The mark
-simply has one more position to group by.
+group's mean life expectancy. Read that beside the flat plot of the same ten
+means, in the same colors. It puts `life` on `y` and uses
+[`dodge`](transforms.qmd#dodge-side-by-side-instead-of-on-top) to set each
+continent's two eras side by side:
 
-That is the same rule the histogram used, applied a second time: take the
-positions the space offers, and set aside the one the mark measures along.
-Applied to `bin`, it says how many axes are cut. Applied to `mean`, it says how
-many columns the rows are grouped by. One rule answers both questions, and in
-both the answer depends on the mark.
+```{r}
+data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era)
+```
+
+*"Given the gapminder eras: bars derived by mean and dodge, x is continent, y is
+life, color by era."*
+
+The rule is the same in both. A summary reduces the column on the axis the mark
+measures along, and groups by the rest. On a flat plot, that bar measures with
+`y`, so it groups by `x` and by the color, and averages `y`. In the cube it
+measures with `z`, so it groups by the *pair* `x` and `y`, and averages `z`.
+Both plots draw the same ten means. Nothing about `mean` changed. The cube gives
+the bar one more position to group by, so there `era` is a position, `y`, as
+well as a color.
+
+This is the rule the histogram used, applied a second time: from the positions
+the space offers, set aside the one the mark measures along, and the transform
+works on the rest.
+
+- **A bar on a flat plot.** A flat plot offers two positions, and a bar measures
+  along one, so one is left. `bar * bin` cuts that one axis, and `bar * mean`
+  groups by it.
+- **A bar in the cube.** The cube offers three positions, so two are left. The
+  same bar cuts two axes, or groups by the pair.
+- **A zone on a flat plot.** A `zone` measures along no position, so both are
+  left, and `zone * bin` cuts both.
+
+So one rule answers two questions, how many axes `bin` cuts and what `mean`
+groups by, and the answer depends on the mark.
+
+A flat bar can measure along either axis, but in the cube a bar always measures
+along `z`, so the column to summarize always goes on `z`. When all three
+columns are continuous, you choose which one is averaged by putting it on `z`.
+`bar * bin * mean + x(gdp) + y(population) + z(life)` cuts `gdp` and
+`population` into cells and averages `life` in each. Put `gdp` on `z` instead,
+and it averages `gdp`.
 
 The two kinds of statistic differ in what you give them, not in what they can
 draw. `count` and `bin` write their own measurement, so they need no column, and a
@@ -386,8 +429,9 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + space()
 
 The message says to add `z(<column>)`.
 
-One statistic cannot be drawn in the cube. It is `smooth`, which fits a curve
-instead of reducing a column:
+Two statistics cannot be drawn in the cube: the fitted lines `smooth` and
+`straight`, which fit a curve or a straight line instead of reducing a column.
+Here is `smooth`:
 
 ```{r}
 #| error: true
@@ -398,9 +442,17 @@ gog gives two reasons, and only the second belongs to the cube. The first
 refuses the same sentence on a flat plot too, because both floor columns are
 categorical. The second applies to any floor: a smoother traces a curve of one
 column against another, and a curve needs a domain to run along. The cube's
-floor is a pair of positions with no left to right. That is why `line` and
-`area` cannot be drawn here either. It is the same reason, stated by a transform
-this time instead of by a mark.
+floor is a pair of positions with no left to right. For this reason gog refused
+the mark `line` in the cube, in
+[`path`: the route through the cube](#path-the-route-through-the-cube), and it
+refuses `area` too. Here gog refuses a transform, `smooth`, for the same reason.
+
+gog refuses `straight` for the same reason, and the bands around the two fits,
+`smooth_band` and `straight_band`, as well. Every other statistic in the
+[table of transforms](grammar.qmd#transforms-values-the-data-does-not-hold)
+draws in the cube, and so do `range`, `confidence` and `deviation`. gog refuses
+`cumulative` for a different reason: it adds values up along one axis, and the
+cube's floor has two.
 
 ### Counts already in the table {#counts-already-in-the-table}
 
@@ -435,6 +487,48 @@ of its top, and the two tallest are at the back.
 [The zone chapter](marks/zone.qmd#count-tallies-rows-mean-reduces-a-column)
 draws the same table as a tile plot, with `n` on `color`, and shows all eight
 groups at once with no angle to choose.
+
+The table holds one more category, `sex`. Color the bars by `sex` instead, and
+each cell holds two groups, the men and the women. Two solids in one cell would
+be drawn inside one another, so gog refuses the sentence:
+
+```{r}
+#| error: true
+data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(sex)
+```
+
+The message offers three ways. `| facet(sex)` gives each sex its own cube:
+
+```{r}
+data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(survived) +
+  space(turn = 210, tilt = 30) | facet(sex)
+```
+
+*"Given titanic: bars derived by sum, x is class, y is survived, z is n, color
+by survived, turned 210, tilted 30, split into panel columns by sex."*
+
+The two cubes share one `z` axis, so a bar in one compares with a bar in the
+other. Among the men, more did not survive than survived in every class. Among
+the women, more survived in every class but third, where 106 did not survive
+and 90 did.
+
+`play(sex)` gives each sex its own frame instead, one after the other.
+`* stack` keeps one cube and piles the two groups in
+each cell, the second group's piece directly above the first, as in a stacked
+bar on a flat plot:
+
+```{r}
+data(titanic) + bar * sum * stack + x(class) + y(survived) + z(n) + color(sex) +
+  space(turn = 210, tilt = 30)
+```
+
+*"Given titanic: bars derived by sum and stack, x is class, y is survived, z is
+n, color by sex, turned 210, tilted 30."*
+
+Each pile is as tall as the bar in the same cell of the plot above, and its
+pieces show who was in the group. Of the 673 crew members who did not survive,
+670 were men. Among the first-class passengers who survived, the women's piece
+is more than twice the men's, 141 against 62.
 
 ## `interval` and `box` in the cube {#interval-and-box-in-the-cube}
 
@@ -553,7 +647,7 @@ has no logarithm.
 
 ## What the cube refuses {#what-the-cube-refuses}
 
-Four sentences in this chapter have been refused already, each with a message
+Five sentences in this chapter have been refused already, each with a message
 that says why. What follows is what the cube itself does not do, and why. The
 first two are fixed drawing orders, and gog draws the plot without a message.
 The first concerns the cube's edges: gog does not sort them by depth with the
@@ -637,18 +731,21 @@ is refused for the same reason. Neither is drawn, because drawing one means
 working out, piece by piece, what hides what, and gog does not do that.
 
 The third kind is not built: the grammar allows the sentence, and gog has no
-drawing code for it. Three collision modifiers, `dodge`, `stack` and `jitter`,
-are refused for this reason. On a flat plot, `dodge` and `stack` arrange bars that share a slot, and
-`jitter` spreads points within one. In the cube a slot is a cell of the floor,
-and gog has no code that arranges marks inside a cell:
+drawing code for it. Two collision modifiers, `dodge` and `jitter`, are refused
+for this reason. On a flat plot, `dodge` sets the bars that share a slot side by
+side, and `jitter` spreads points within one. In the cube a slot is a cell of
+the floor, and moving a mark across the cell means choosing a direction on the
+floor, along `x` or along `y`. gog has no code that makes that choice. `stack`
+is drawn, because a pile moves its pieces along `z`, the axis the bar already
+measures ([Counts already in the table](#counts-already-in-the-table)):
 
 ```{r}
 #| error: true
 data(gm_eras) + point * jitter + x(continent) + y(era) + z(life) + space()
 ```
 
-So nothing can move two bars apart inside one cell, and a plain bar is refused
-when a cell holds more than one row. Bars in the cube are solids, and two in one
+So nothing can set two bars side by side inside one cell, and a plain bar is
+refused when a cell holds more than one row. Bars in the cube are solids, and two in one
 cell are drawn inside one another, so only the largest shows. The
 `gm_eras` table has many countries in each cell of continent and era:
 
@@ -658,17 +755,10 @@ data(gm_eras) + bar + x(continent) + y(era) + z(life) + space()
 ```
 
 The message offers `bar * sum` or `bar * mean`, which draw one bar for each
-cell, as in [Transforms in the cube](#transforms-in-the-cube). The same bars
-split by `color()` are refused too:
-
-```{r}
-#| error: true
-data(gm_eras) + bar + x(continent) + y(era) + z(life) + color(continent) +
-  space()
-```
-
-Here the message also offers `| facet()` and `play()`, which give each group its
-own cube or its own frame.
+cell, as in [Transforms in the cube](#transforms-in-the-cube). When a column
+such as `color(sex)` splits each cell into groups, the message also offers
+`| facet()`, `play()` and `* stack`, as the Titanic plots in
+[Counts already in the table](#counts-already-in-the-table) showed.
 
 A summary on a `point` or a `text` is not built in the cube either:
 
@@ -783,10 +873,10 @@ This chapter drew plots in a cube. Binding `z` places a mark in three
 dimensions, and `space(turn = , tilt = )` sets the angle the plot opens at.
 `path` draws a route through the cube, and `line` is refused. A transform cuts
 or groups by each position the mark does not measure along, so `bar * bin`
-draws a 3-D histogram, and `bar * count` and `bar * mean` draw one bar in each
-cell of the floor. `interval` and `box` show a spread in each cell. `z` takes
-`z_label()` and a log scale, and a facet draws one cube per panel. Turning the
-plot changes how you look at the data, never the data or the marks.
+draws a 3-D histogram. `bar * count` and `bar * mean` draw one bar in each cell
+of the floor, and `* stack` piles a cell's groups. `interval` and `box` show
+each cell's spread. `z` takes `z_label()` and a log scale, and a facet draws one
+cube per panel. Turning the plot changes the view, never the data or the marks.
 
 ## What comes next {#what-comes-next}
 
