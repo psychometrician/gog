@@ -4,6 +4,34 @@ All four packages share one version number and are released together: `gog` on
 CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 `grammar-of-graphics` on npm. A version means the same grammar in every one.
 
+## 0.6.5 (unreleased)
+
+### Added
+
+- **A bar in the cube piles its groups with `* stack`.** `bar * sum * stack +
+  x(class) + y(survived) + z(n) + color(sex)` stands each group's piece on the
+  one below it in each cell of the floor, along `z`, as a stacked bar piles its
+  groups on a flat plot. `stack(share = TRUE)` fills every pile to one and titles
+  the axis Share. It was refused as not built. `dodge` and `jitter` are still
+  refused in the cube.
+
+### Fixed
+
+- **Each piece of a stacked bar on a log axis starts where the one below it
+  ends.** On a log `y`, every piece above the first was drawn from a foot in the
+  data's units, so it floated far up the axis and was cut off at the top of the
+  panel.
+- **A crowded cell in the cube names the column that crowds it.** With
+  `color(survived) + pattern(sex)` over a floor of `class` and `survived`, the
+  message suggested `facet(survived)`, a column the floor already places. It now
+  names `sex`, and for a bar it also offers `* stack`. A plain bar whose color
+  repeats a position is offered `bar * sum` or `bar * mean`, not a facet that
+  would leave every cell as crowded as before.
+- **In the cube, "no groups to pile up" no longer suggests
+  `stack(baseline = "center")`**, which the cube refuses.
+- **The cube's note about names it cannot fit reads "the cube's `x` axis has no
+  room for …"**, where it said "have" when several names were left off.
+
 ## 0.6.4 (unreleased)
 
 One change needs a new spelling in existing code: `flow(shared = TRUE)` is now

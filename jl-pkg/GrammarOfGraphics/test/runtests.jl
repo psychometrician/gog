@@ -1097,6 +1097,14 @@ end
     @test sheet != render_svg(data(surf) + surface + x(:gx) + y(:gy) + z(:h) +
                               space(110, 40))
 
+    # A cube's bar piles its groups in the cell (2026-11-29): `stack` stands each
+    # group on the one below along `z`, so two groups in every cell draw twice the
+    # solids of one bar per cell.
+    pile_t = (a = ["p", "p", "q", "q"], b = fill("u", 4), g = ["one", "two", "one", "two"],
+              v = [1.0, 2.0, 3.0, 4.0])
+    @test faces(render_svg(data(pile_t) + bar * sum * stack + x(:a) + y(:b) + z(:v) + color(:g))) ==
+          2 * faces(render_svg(data(pile_t) + bar * sum + x(:a) + y(:b) + z(:v)))
+
     # The mesh lines: the seam hairline each face already carried, handed over.
     @test occursin("stroke=\"white\"",
                    render_svg(data(surf) + surface + x(:gx) + y(:gy) + z(:h) +

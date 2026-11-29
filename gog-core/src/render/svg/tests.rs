@@ -5196,6 +5196,102 @@ fn a_cube_bar_on_a_log_z_stands_on_the_axis_bottom() {
     assert!(short < 15.0, "the 0.01 bar does not stand on the floor: {heights:?}");
 }
 
+/// The highest point of the solids in a cube, in screen `y` (smaller is higher),
+/// read from the shaded faces every solid is drawn with.
+fn solids_top(svg: &str) -> (f64, usize) {
+    let mut top = f64::MAX;
+    let mut faces = 0;
+    for l in svg.lines().filter(|l| l.trim_start().starts_with("<path d=\"M") && l.contains("fill-opacity")) {
+        faces += 1;
+        let Some(d) = l.split("d=\"M").nth(1).and_then(|r| r.split('"').next()) else { continue };
+        for p in d.trim_end_matches(" Z").split(" L") {
+            if let Some(y) = p.trim().split_once(',').and_then(|(_, y)| y.parse::<f64>().ok()) {
+                top = top.min(y);
+            }
+        }
+    }
+    (top, faces)
+}
+
+/// **A cube's bar piles its groups in the cell** (built 2026-11-29). Two groups in
+/// one cell stand one on another along `z`: the pile reaches exactly the top of one
+/// bar of their total, and draws twice the solids.
+#[test]
+fn a_cube_bar_piles_its_groups_in_the_cell() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let piled: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "p", "q"])).with_str("b", s(&["u", "u", "u"]))
+        .with_str("g", s(&["one", "two", "one"])).with_float("v", vec![2.0, 3.0, 5.0]))]);
+    let whole: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "q"])).with_str("b", s(&["u", "u"]))
+        .with_str("g", s(&["one", "one"])).with_float("v", vec![5.0, 5.0]))]);
+    let cube = |stack: bool| {
+        let l = Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "g");
+        PlotSpec::new().data("t").x("a").y("b").z("v")
+            .coord(CoordSpace::Space(SpaceView::default()))
+            .layer(if stack { l.transform(Transform::Stack) } else { l })
+    };
+    let pile = SvgRenderer::default().render(&cube(true), &piled);
+    let one = SvgRenderer::default().render(&cube(false), &whole);
+    assert!(!pile.contains("NaN"), "a piece lost a corner");
+    let ((pt, pf), (ot, of)) = (solids_top(&pile), solids_top(&one));
+    assert!((pt - ot).abs() < 0.01, "the pile tops out at {pt}, one bar of the total at {ot}");
+    assert!(pf > of, "the pile draws its pieces: {pf} faces against {of}");
+    // Filled to one, the pile reads shares on `z`, as a flat one does on `y`.
+    let mut filled = cube(true);
+    filled.layers[0].stack = Some(crate::ir::StackSpec { share: Some(true), baseline: None });
+    let svg = SvgRenderer::default().render(&filled, &piled);
+    assert!(svg.contains(">Share</text>"), "the share pile titles its axis Share");
+}
+
+/// **The cube's dropped names are said with the axis as the subject** (2026-11-29):
+/// "the cube's `x` axis has no room for …", whatever the count. The verb agreed
+/// with the list, so several names read "the cube's `x` axis have no room".
+#[test]
+fn a_cubes_dropped_names_are_said_with_the_axis_as_subject() {
+    let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let a: Vec<String> = months.iter().flat_map(|m| [m.to_string(), m.to_string()]).collect();
+    let b: Vec<String> = months.iter().flat_map(|_| ["North".to_string(), "South".to_string()]).collect();
+    let v: Vec<f64> = (0..24).map(|i| 1.0 + i as f64).collect();
+    let data: HashMap<String, DataFrame> = HashMap::from([("t".to_string(),
+        DataFrame::new().with_str("a", a).with_str("b", b).with_float("v", v))]);
+    let spec = PlotSpec::new().data("t").x("a").y("b").z("v")
+        .coord(CoordSpace::Space(SpaceView::default()))
+        .layer(Layer::new(Mark::Bar));
+    let drawn = SvgRenderer::default().draw(&spec, &data);
+    let note = drawn.remarks.iter().find(|d| d.message.contains("no room for"))
+        .map(|d| d.message.clone()).expect("twelve months crowd the cube's axis");
+    assert!(note.contains("\" and \""), "several names are dropped, or the old verb passed too: {note}");
+    assert!(note.contains("axis has no room") && !note.contains("axis have"), "{note}");
+}
+
+/// **A pile on a log axis stands piece on piece** (2026-11-29, found building the
+/// cube's pile). Only the tops were taken to the log, so the second piece's foot
+/// stood in the data's units, far up the axis.
+#[test]
+fn a_pile_on_a_log_axis_stands_piece_on_piece() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let data: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "p"])).with_str("g", s(&["one", "two"]))
+        .with_float("v", vec![100.0, 900.0]))]);
+    let spec = PlotSpec::new().data("t").x("a").y_scaled("v", ScaleType::Log)
+        .layer(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Stack)
+            .encode(Channel::Color, "g"));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    let attr = |l: &str, k: &str| -> f64 {
+        l.split(&format!(" {k}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+    };
+    // The legend's swatches are rects too; they are 12 high and the pieces are not.
+    let rects: Vec<(f64, f64)> = svg.lines()
+        .filter(|l| l.trim_start().starts_with("<rect x=") && l.contains("fill-opacity"))
+        .map(|l| (attr(l, "y"), attr(l, "y") + attr(l, "height")))
+        .filter(|(top, foot)| foot - top > 13.0)
+        .collect();
+    assert_eq!(rects.len(), 2, "both pieces draw: {rects:?}");
+    let (upper, lower) = if rects[0].0 < rects[1].0 { (rects[0], rects[1]) } else { (rects[1], rects[0]) };
+    assert!((upper.1 - lower.0).abs() < 0.05, "the upper piece floats: {rects:?}");
+}
+
 /// **A box on a log axis places its body by the logarithm too.** Its whisker ends
 /// were logged and its three quartiles were not, so the whiskers stood in place
 /// and the body was drawn tens of thousands of pixels off the panel (found

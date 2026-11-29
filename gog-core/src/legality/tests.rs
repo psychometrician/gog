@@ -8503,7 +8503,7 @@ fn transform_grid_agrees_with_the_dedicated_checks() {
             Mark::Point => split(Transform::Stack).transform(Transform::Count),
             _ => split(Transform::Stack),
         };
-        check_stack(&mut out, &stack_layer);
+        check_stack(&mut out, &cat_x, &stack_layer);
         assert_eq!(out.is_empty(), expect(Transform::Stack), "{m:?} stack: {out:?}");
 
         let mut out = Vec::new();
@@ -12585,10 +12585,15 @@ fn the_spaces_say_what_they_do_not_draw() {
     let in_cube = |layer: Layer| PlotSpec::new().data("c").x("food").y("nutrient").z("amount")
         .coord(cube()).layer(layer);
 
-    // An offset in the cube is not built.
-    for t in [Transform::Dodge, Transform::Stack] {
-        let d = check(&in_cube(Layer::new(Mark::Bar).transform(t.clone()).encode(Channel::Color, "method")), &cube3);
-        assert!(says(&d, DiagnosticKind::Unsupported, "in `space()` is valid grammar"), "{t:?}: {:?}", msgs(&d));
+    // A sideways offset in the cube is not built: it would have to choose a floor
+    // direction. A pile is (2026-11-29): it stands along `z`, the bar's own axis.
+    let d = check(&in_cube(Layer::new(Mark::Bar).transform(Transform::Dodge).encode(Channel::Color, "method")), &cube3);
+    assert!(says(&d, DiagnosticKind::Unsupported, "in `space()` is valid grammar"), "{:?}", msgs(&d));
+    for ts in [vec![Transform::Stack], vec![Transform::Sum, Transform::Stack]] {
+        let mut l = Layer::new(Mark::Bar).encode(Channel::Color, "method");
+        for t in &ts { l = l.transform(t.clone()); }
+        let d = check(&in_cube(l), &cube3);
+        assert!(!d.iter().any(Diagnostic::is_fatal), "{ts:?} piles in the cube: {:?}", msgs(&d));
     }
     // Two solids in one cell hide one another.
     let d = check(&in_cube(Layer::new(Mark::Bar).encode(Channel::Color, "method")), &cube3);
@@ -12613,6 +12618,42 @@ fn the_spaces_say_what_they_do_not_draw() {
     assert!(says(&d, DiagnosticKind::Illegal, "would be drawn as degrees"), "{:?}", msgs(&d));
     let d = check(&on_map(Layer::new(Mark::Point).transform(Transform::Mean), true), &geo);
     assert!(!d.iter().any(Diagnostic::is_fatal), "a mean of latitudes is a latitude: {:?}", msgs(&d));
+}
+
+/// **A crowded cell names the column that crowds it** (2026-11-29). The message took
+/// the layer's first split column, so `color(survived) + pattern(sex)` over a floor
+/// of `class` and `survived` told the reader to facet by `survived`, the column the
+/// floor already places, while `sex` put two solids in each cell. And a cube's bar
+/// that piles is offered `* stack`, while the funnel hint, which the cube refuses,
+/// is offered only flat.
+#[test]
+fn a_crowded_cell_names_the_column_that_crowds_it() {
+    let msgs = |d: &[Diagnostic]| d.iter().map(|x| x.message.clone()).collect::<Vec<_>>().join(" ");
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let mut t = HashMap::new();
+    t.insert("t".to_string(), DataFrame::new()
+        .with_str("class", s(&["1st", "1st", "1st", "1st"]))
+        .with_str("survived", s(&["Yes", "Yes", "No", "No"]))
+        .with_str("sex", s(&["Male", "Female", "Male", "Female"]))
+        .with_float("n", vec![57.0, 140.0, 118.0, 4.0]));
+    let cube = |l: Layer| PlotSpec::new().data("t").x("class").y("survived").z("n")
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default())).layer(l);
+    let d = msgs(&check(&cube(Layer::new(Mark::Bar).transform(Transform::Sum)
+        .encode(Channel::Color, "survived").encode(Channel::Pattern, "sex")), &t));
+    assert!(d.contains("`| facet(sex)`") && !d.contains("facet(survived)"), "{d}");
+    assert!(d.contains("add `* stack` and `color(sex)`"), "{d}");
+    let d = msgs(&check(&cube(Layer::new(Mark::Bar).transform(Transform::Sum)
+        .encode(Channel::Color, "sex")), &t));
+    assert!(d.contains("To pile them in one bar in each cell, add `* stack`."), "{d}");
+    // The pile itself draws, and a pile of one is refused without the funnel.
+    let d = check(&cube(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Stack)
+        .encode(Channel::Color, "sex")), &t);
+    assert!(!d.iter().any(Diagnostic::is_fatal), "{}", msgs(&d));
+    let d = msgs(&check(&cube(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Stack)), &t));
+    assert!(d.contains("has no groups to pile up") && !d.contains("funnel"), "{d}");
+    let flat = PlotSpec::new().data("t").x("class").y("n")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Stack));
+    assert!(msgs(&check(&flat, &t)).contains("funnel"));
 }
 
 #[test]

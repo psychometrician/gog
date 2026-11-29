@@ -722,6 +722,22 @@ if (identical(turned, render_svg(data(surf_grid) + surface + x(gx) + y(gy) + z(h
   stop("FAIL: space(turn=, tilt=) did not turn the sheet")
 cat("PASS: `z` is the trigger and `space()` sets the angle\n")
 
+# A cube's bar piles its groups in the cell (2026-11-29): `stack` stands each
+# group on the one below along `z`, so two groups in every cell draw twice the
+# solids of one bar per cell. And a crowded cell names the column that crowds it.
+pile_t <- data.frame(a = c("p", "p", "q", "q"), b = "u", g = c("one", "two"),
+                     v = c(1, 2, 3, 4))
+pile <- sfaces(data(pile_t) + bar * sum * stack + x(a) + y(b) + z(v) + color(g))
+single <- sfaces(data(pile_t) + bar * sum + x(a) + y(b) + z(v))
+if (pile != 2L * single) stop("FAIL: a pile of two in each cell drew ", pile,
+                              " faces against ", single, " for one bar per cell")
+crowd <- tryCatch({ render_svg(data(pile_t) + bar * sum + x(a) + y(b) + z(v) +
+                                 color(b) + group(g)); "" },
+                  error = function(e) conditionMessage(e))
+if (!grepl("facet(g)", crowd, fixed = TRUE) || grepl("facet(b)", crowd, fixed = TRUE))
+  stop("FAIL: the crowded cell should name `g`, which splits it: ", crowd)
+cat("PASS: a cube's bar piles its groups, and a crowded cell names its column\n")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 meshed <- render_svg(data(surf_grid) + surface + x(gx) + y(gy) + z(h) +
                        style(border_color = "white", border_size = 0.6))

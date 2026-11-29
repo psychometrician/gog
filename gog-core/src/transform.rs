@@ -580,6 +580,38 @@ fn stack_frame(df: &DataFrame, key_field: &str, out_field: &str, group_fields: &
     df.clone().with_float(out_field, top).with_float(STACK_BASE, base)
 }
 
+/// **A pile in the cube stands in a cell of the floor** (2026-11-29, at the author's
+/// word: "yes build it"). Flat, `stack` piles the groups that share one position;
+/// in the cube a bar's position is a *pair*, the cell its footprint covers, and it
+/// measures along `z`. So the pile is the same arithmetic with the cell as its key:
+/// each group's foot is the summed height of the groups below it in that cell,
+/// written to [`STACK_BASE`], and its top goes back into the measure column, which
+/// is what the `z` axis is fitted from. Nothing moves sideways inside the cell,
+/// which is why this one of the three collision modifiers could be built and
+/// `dodge` and `jitter`, which would have to choose a floor direction, are not.
+///
+/// A cell is named by what places it: a category by its name, a cut axis by the
+/// cell's near edge, which `bin` publishes ([`CELL_START`], [`CELL_LOWER`]).
+pub fn stack_cells(
+    df: &DataFrame, x_field: &str, y_field: &str, out_field: &str,
+    group_fields: &[&str], spec: Option<&StackSpec>,
+) -> DataFrame {
+    const KEY: &str = "\u{1f}cell";
+    let part = |edge: &str, field: &str, i: usize| -> String {
+        if let Some(c) = df.float_col(edge) { return format!("{:e}", c[i]); }
+        if let Some(c) = df.str_col(field) { return c[i].clone(); }
+        if let Some(c) = df.float_col(field) { return format!("{:e}", c[i]); }
+        String::new()
+    };
+    let keys: Vec<String> = (0..df.len())
+        .map(|i| format!("{}\u{1f}{}", part(CELL_START, x_field, i), part(CELL_LOWER, y_field, i)))
+        .collect();
+    let fields: Vec<&str> = group_fields.iter().copied()
+        .filter(|g| df.str_col(g).is_some_and(|c| !c.is_empty()))
+        .collect();
+    stack_frame(&df.clone().with_str(KEY, keys), KEY, out_field, &fields, spec).without_col(KEY)
+}
+
 /// The distinct positions a pile can stand at, **in the order they are drawn** —
 /// which is what a displaced baseline has to walk, since `"wiggle"` carries a running
 /// offset from one position to the next.
@@ -10492,6 +10524,32 @@ mod tests {
         for t in [Transform::Partition, Transform::Flow, Transform::Layout, Transform::Cluster] {
             assert_eq!(cell_measure(&[t.clone(), Transform::Proportion]), None, "{t:?}");
         }
+    }
+
+    /// **A pile in the cube is keyed by its cell** (2026-11-29): two groups in the cell
+    /// `(p, u)` pile, the lone group in `(p, v)` stands on the floor, though both share
+    /// `x`. A cut axis keys by the cell's near edge, so two cells of one bin row stay
+    /// apart, and the key column the pile used is gone from the frame afterwards.
+    #[test]
+    fn a_pile_in_the_cube_is_keyed_by_its_cell() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let df = DataFrame::new()
+            .with_str("a", s(&["p", "p", "p"]))
+            .with_str("b", s(&["u", "u", "v"]))
+            .with_str("g", s(&["one", "two", "two"]))
+            .with_float("n", vec![2.0, 3.0, 4.0]);
+        let out = stack_cells(&df, "a", "b", "n", &["g"], None);
+        assert_eq!(out.float_col(STACK_BASE).unwrap(), &vec![0.0, 2.0, 0.0]);
+        assert_eq!(out.float_col("n").unwrap(), &vec![2.0, 5.0, 4.0]);
+        assert_eq!(out.column_names().count(), df.column_names().count() + 1, "only the foot is added");
+
+        let cut = DataFrame::new()
+            .with_float(CELL_START, vec![0.0, 0.0, 1.0])
+            .with_float(CELL_LOWER, vec![0.0, 0.0, 0.0])
+            .with_str("g", s(&["one", "two", "two"]))
+            .with_float("count", vec![1.0, 1.0, 1.0]);
+        let out = stack_cells(&cut, "x", "y", "count", &["g"], None);
+        assert_eq!(out.float_col(STACK_BASE).unwrap(), &vec![0.0, 1.0, 0.0]);
     }
 
     /// A pile split by two columns stacks every combination, the first column

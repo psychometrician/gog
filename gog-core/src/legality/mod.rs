@@ -413,7 +413,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // `stack` is `dodge`'s sibling: legal only on the accumulating marks
         // (`bar`, `area`), and only with a group split to pile — the same two
         // conditions, refused with the geometry-aware direction (spec §5).
-        check_stack(&mut out, layer);
+        check_stack(&mut out, spec, layer);
         // Where the pile hangs: a baseline that names one of the three, and a space
         // with an origin to spend. Structural, so it sits with `check_stack` rather
         // than in the df-gated block below.

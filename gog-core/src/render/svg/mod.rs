@@ -196,6 +196,20 @@ fn log_summary(done: DataFrame, layer: &Layer, field: &str, base: f64) -> DataFr
             }
         }
     }
+    // **A pile's feet are placed with its tops** (2026-11-29, found building the
+    // cube's pile). `stack` writes each piece's top into the measure and its foot
+    // into `stack_base`, and only the top was taken to the log, so on a log axis
+    // every piece above the first stood on a foot in the data's units: the upper
+    // pieces floated far up the axis and were clipped. A foot of zero goes to the
+    // axis's own foot, as an unstacked bar's baseline does.
+    if let Some(feet) = out.float_col(crate::transform::STACK_BASE) {
+        // `to_log` answers NaN at zero, which no clamp can place; a foot on zero is
+        // the axis's own foot, the `NEG_INFINITY` an unstacked bar's baseline is.
+        let feet: Vec<f64> = feet.iter()
+            .map(|&v| if v > 0.0 { scale::to_log(v, base) } else { f64::NEG_INFINITY })
+            .collect();
+        out = out.with_float(crate::transform::STACK_BASE, feet);
+    }
     out
 }
 
@@ -1496,7 +1510,17 @@ impl SvgRenderer {
                             Cut::Reduce(field, _) | Cut::CutReduce(field, _) => Some(field),
                             _ => None,
                         };
-                        crate::transform::share_cells(&cells, ts, reduced)
+                        let cells = crate::transform::share_cells(&cells, ts, reduced);
+                        // **A cube's bar piles its groups in the cell** (2026-11-29):
+                        // after the statistic and the share, as flat, since a pile
+                        // reads across the groups every statistic kept apart. The
+                        // measure is the column `z` reads.
+                        if is_3d && layer.mark == Mark::Bar && ts.contains(&Transform::Stack) {
+                            crate::transform::stack_cells(&cells, x_field, y_field, z_field,
+                                &split, layer.stack.as_ref())
+                        } else {
+                            cells
+                        }
                     } else if layer.mark == Mark::Zone {
                         let mut out = base;
                         if let Some(b) = layer.bounds.as_ref() {
@@ -1510,13 +1534,25 @@ impl SvgRenderer {
                             }
                         }
                         out
-                    } else if layer.transforms.is_empty() {
+                    } else if layer.transforms.is_empty()
+                        || (is_3d && layer.mark == Mark::Bar && layer.transforms == [Transform::Stack])
+                    {
                         // Nothing groups and nothing writes, so the two halves of
                         // the rule coincide: scale whichever axes asked for it.
                         let mut out = base;
                         if x_log { out = scale::log_column(&out, x_field, x_base); }
                         if y_log { out = scale::log_column(&out, y_field, y_base); }
-                        out
+                        // A plain bar piled in the cube: its rows stand one on another
+                        // in each cell, as a plain bar's do at one position flat. The
+                        // one-key path below would pile along `x` and write the tops
+                        // into `y`.
+                        if layer.transforms.is_empty() {
+                            out
+                        } else {
+                            let split = crate::legality::split_fields_of(layer);
+                            crate::transform::stack_cells(&out, x_field, y_field, z_field,
+                                &split, layer.stack.as_ref())
+                        }
                     } else {
                         // A transform groups by the position axis and writes to the
                         // measured one. For a horizontal slot mark those are y and x
@@ -2805,7 +2841,12 @@ impl SvgRenderer {
             let shares_on_z = is_3d && spec.z_axis.label.is_none()
                 && spec.layers.iter().any(|l| crate::transform::shares_a_statistic(&l.transforms)
                     && !crate::legality::has_no_measure_axis(&l.mark));
-            if shares_on_z {
+            // A filled pile is read as shares on `z` as it is on a flat `y`, and over
+            // a bound column's name, for the reason `axis_label` gives (2026-11-29,
+            // when the cube's bar began to pile: it titled its fractions `N`).
+            if is_3d && spec.z_axis.label.is_none() && share_stacked(spec) {
+                "Share".to_string()
+            } else if shares_on_z {
                 "Proportion".to_string()
             } else if explicit.is_empty() && is_3d && bound_z.is_empty() {
                 synth_y_label(spec).unwrap_or_default()

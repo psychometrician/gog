@@ -1010,6 +1010,17 @@ assert sheet != render_svg(data(surf, name="surf") + surface + x(col.gx) + y(col
                            z(col.h) + space(turn=110, tilt=40))
 ok("`z` is the trigger and `space()` sets the angle")
 
+# A cube's bar piles its groups in the cell (2026-11-29): `stack` stands each group
+# on the one below along `z`, so two groups in every cell draw twice the solids.
+pile_t = {"a": ["p", "p", "q", "q"], "b": ["u"] * 4, "g": ["one", "two"] * 2,
+          "v": [1.0, 2.0, 3.0, 4.0]}
+_pile = render_svg(data(pile_t, name="pile_t") + bar * sum * stack + x(col.a) + y(col.b) +
+                   z(col.v) + color(col.g)).count('<path d="M')
+_single = render_svg(data(pile_t, name="pile_t") + bar * sum + x(col.a) + y(col.b) +
+                     z(col.v)).count('<path d="M')
+assert _pile == 2 * _single, (_pile, _single)
+ok("a cube's bar piles its groups in the cell")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 assert 'stroke="white"' in render_svg(
     data(surf, name="surf") + surface + x(col.gx) + y(col.gy) + z(col.h) +

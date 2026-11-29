@@ -389,15 +389,18 @@ impl SvgRenderer {
             let names: Vec<String> = unplaced.iter().filter(|(a, _)| *a == axis)
                 .map(|(_, t)| format!("\"{t}\"")).collect();
             if names.is_empty() { continue }
-            let (list, verb) = match names.as_slice() {
-                [one] => (one.clone(), "has"),
-                [init @ .., last] => (format!("{} and {last}", init.join(", ")), "have"),
+            // The axis is the subject, so the verb is "has" however many names it
+            // drops; it agreed with the list until 2026-11-29 ("the cube's `x` axis
+            // have no room").
+            let list = match names.as_slice() {
+                [one] => one.clone(),
+                [init @ .., last] => format!("{} and {last}", init.join(", ")),
                 [] => unreachable!(),
             };
             remarks.push(Diagnostic {
                 kind: crate::legality::DiagnosticKind::Assumption,
                 message: format!(
-                    "gog: at `turn = {turn:.0}, tilt = {tilt:.0}` the cube's `{c}` axis {verb} no room \
+                    "gog: at `turn = {turn:.0}, tilt = {tilt:.0}` the cube's `{c}` axis has no room \
                      for {list}, so {} not labeled. Turn the view to bring {} back, as in \
                      `space(turn = {other:.0})`, or give the plot more room.",
                     if names.len() == 1 { "it is" } else { "they are" },

@@ -356,9 +356,16 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
             if let Some(o) = layer.transforms.iter()
                 .find(|t| matches!(t, Transform::Dodge | Transform::Stack | Transform::Jitter))
             {
+                // **A bar piles in the cube** (built 2026-11-29): each cell's groups
+                // stand one on another along `z`, the axis the bar measures, so
+                // nothing moves across the floor (`transform::stack_cells`). A pile
+                // moved off the floor is `check_baseline`'s, which refuses a baseline
+                // in every space but the plane.
+                //
                 // A point's swarm is said by `check_swarm`, and a mark that does not
                 // take the offset is refused by its own check.
-                if !(layer.mark == Mark::Point && *o == Transform::Dodge)
+                if !(layer.mark == Mark::Bar && *o == Transform::Stack)
+                    && !(layer.mark == Mark::Point && *o == Transform::Dodge)
                     && mark_takes_transform(&layer.mark, o) != TransformLegality::None
                 {
                     let o = transform_name(o);
@@ -1610,7 +1617,8 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
     if let Some(p) = layer.encodings.get(&Channel::Play) {
         keys.push(p.field.as_str());
     }
-    let mut cells: HashMap<Vec<String>, std::collections::HashSet<Vec<String>>> = HashMap::new();
+    type Cell = (std::collections::HashSet<Vec<String>>, Vec<std::collections::HashSet<String>>);
+    let mut cells: HashMap<Vec<String>, Cell> = HashMap::new();
     for r in 0..df.len() {
         let key: Vec<String> = keys.iter().map(|k| text(k, r)).collect();
         let unit: Vec<String> = if summarizes {
@@ -1618,21 +1626,44 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
         } else {
             vec![r.to_string()]
         };
-        cells.entry(key).or_default().insert(unit);
+        let cell = cells.entry(key)
+            .or_insert_with(|| (Default::default(), vec![Default::default(); splits.len()]));
+        cell.0.insert(unit);
+        for (k, s) in splits.iter().enumerate() {
+            cell.1[k].insert(text(s, r));
+        }
     }
-    let crowded = cells.values().filter(|u| u.len() > 1).count();
+    let crowded = cells.values().filter(|c| c.0.len() > 1).count();
     if crowded == 0 {
         return;
     }
+    // **The column the message names is one that splits a cell** (2026-11-29). It
+    // was the layer's first split column, so `color(survived) + pattern(sex)` over a
+    // floor of `class` and `survived` said "to show each `survived`, give it its own
+    // cube", naming the column the floor already places, while `sex` was what put
+    // two solids in each cell. A split column the cell's own positions fix varies in
+    // no cell, so it is passed over.
+    let splitting: Option<&str> = splits.iter().enumerate()
+        .find(|(k, _)| cells.values().any(|c| c.0.len() > 1 && c.1[*k].len() > 1))
+        .map(|(_, s)| *s);
     let m = mark_name(&layer.mark);
     let unit = if summarizes { "group" } else { "row" };
     let mut ways: Vec<String> = Vec::new();
-    if let Some(s) = splits.first() {
+    if let Some(s) = splitting {
+        // A bar can pile the groups in one column since `stack` was built in the
+        // cube; a box or an interval has nothing to pile.
+        let colored = layer.encodings.get(&Channel::Color).is_some_and(|e| e.field == s);
+        let pile = match (layer.mark == Mark::Bar, colored) {
+            (true, true) => " To pile them in one bar in each cell, add `* stack`.".to_string(),
+            (true, false) => format!(
+                " To pile them in one bar in each cell, add `* stack` and `color({s})`."),
+            _ => String::new(),
+        };
         ways.push(format!("To show each `{s}`, give it its own cube with `| facet({s})`, \
-                           or its own frame with `play({s})`."));
+                           or its own frame with `play({s})`.{pile}"));
     }
     if !summarizes {
-        ways.push(match splits.first() {
+        ways.push(match splitting {
             Some(s) => format!("To draw one bar for each cell, leave out the split by `{s}` \
                                 and summarize the rows: `bar * sum` or `bar * mean`."),
             None => "To draw one bar for each cell, summarize the rows: `bar * sum` or \

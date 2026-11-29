@@ -763,6 +763,18 @@ test("every mark the kernel has draws", () => {
   }
 });
 
+// A cube's bar piles its groups in the cell (2026-11-29): `stack` stands each group
+// on the one below along `z`, so two groups in every cell draw twice the solids.
+test("a cube's bar piles its groups in the cell", () => {
+  const pile = { a: ["p", "p", "q", "q"], b: ["u", "u", "u", "u"],
+                 g: ["one", "two", "one", "two"], v: [1, 2, 3, 4] };
+  const faces = (svg) => svg.split('<path d="M').length - 1;
+  const piled = render_svg(plot(data(pile), layer(bar, sum, stack), x(col.a), y(col.b), z(col.v),
+                                color(col.g)));
+  const single = render_svg(plot(data(pile), layer(bar, sum), x(col.a), y(col.b), z(col.v)));
+  assert.equal(faces(piled), 2 * faces(single));
+});
+
 test("a viewing angle is a number and a label is a string, refused where typed", () => {
   refuses(() => space("left"), /number of degrees/);
   refuses(() => polar("top"), /number of degrees/);

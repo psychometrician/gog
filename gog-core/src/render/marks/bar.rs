@@ -473,10 +473,34 @@ impl SvgRenderer {
         // The floor the columns stand on, in scale units: zero, or on a log `z`
         // the bottom of the axis, where `NEG_INFINITY` clamps.
         let base = unit_norm(crate::render::clamp_in(z_base, zs), zs);
+        // **A piled bar stands on the group below it** (2026-11-29): `stack_cells`
+        // wrote each piece's foot, and its top is the measure column, as flat.
+        let feet = layer.transforms.contains(&Transform::Stack)
+            .then(|| df.float_col(crate::transform::STACK_BASE)).flatten();
+        let foot = |i: usize| match feet {
+            Some(f) => unit_norm(crate::render::clamp_in(f[i], zs), zs),
+            None => base,
+        };
 
         // Far foot first — `floor_order`, shared with the other two slot marks for
-        // the reason the footprint is (see `marks::floor_order`).
-        let order = super::floor_order(n, &x0s, &x1s, &y0s, &y1s, xs, ys, base, scene);
+        // the reason the footprint is (see `marks::floor_order`). The pieces of one
+        // pile share a footprint, so they tie there, and the tie is settled by how
+        // high each piece sits: from above, the lower piece first, so the one
+        // standing on it covers its top; from below, the other way.
+        let mut order = super::floor_order(n, &x0s, &x1s, &y0s, &y1s, xs, ys, base, scene);
+        if feet.is_some() {
+            let depth = |i: usize| {
+                let (cx, cy) = ((x0s[i] + x1s[i]) / 2.0, (y0s[i] + y1s[i]) / 2.0);
+                let (lo, hi) = (foot(i), unit_norm(z_col[i], zs));
+                (scene.to_screen(unit_norm(cx, xs), unit_norm(cy, ys), base).depth,
+                 scene.to_screen(unit_norm(cx, xs), unit_norm(cy, ys), (lo + hi) / 2.0).depth)
+            };
+            order.sort_by(|&a, &b| {
+                let ((fa, ha), (fb, hb)) = (depth(a), depth(b));
+                fb.partial_cmp(&fa).unwrap_or(std::cmp::Ordering::Equal)
+                    .then(hb.partial_cmp(&ha).unwrap_or(std::cmp::Ordering::Equal))
+            });
+        }
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
         for i in order {
@@ -493,7 +517,7 @@ impl SvgRenderer {
             // The column itself is `write_solid`, shared with `box`'s body: the two
             // are the same shape and differ only in where their two ends come from —
             // a baseline and a value here, two quartiles there.
-            super::write_solid(svg, scene, (nx0, nx1), (ny0, ny1), (base, top), color, o, &layer.style);
+            super::write_solid(svg, scene, (nx0, nx1), (ny0, ny1), (foot(i), top), color, o, &layer.style);
         }
         writeln!(svg, "  </g>").unwrap();
     }

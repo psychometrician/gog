@@ -302,7 +302,7 @@ pub(super) fn check_group_gathers(
 ///      so a pile of points is a **count of rows** and the layer needs the transform
 ///      that counts them — `bin` on a continuous axis, `count` on a categorical
 ///      one. It needs no split: the dot plot piles a single series.
-pub(super) fn check_stack(out: &mut Vec<Diagnostic>, layer: &Layer) {
+pub(super) fn check_stack(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Layer) {
     if !layer.transforms.contains(&Transform::Stack) {
         return;
     }
@@ -424,13 +424,21 @@ pub(super) fn check_stack(out: &mut Vec<Diagnostic>, layer: &Layer) {
     // the floor is a plain bar, and a lone band has no neighbors to keep flat.
     let centered = layer.stack.as_ref().and_then(|s| s.baseline.as_deref()) == Some("center");
     if split_fields_of(layer).is_empty() && !centered {
+        // The funnel is offered only where a pile can be moved: `check_baseline`
+        // refuses a centered pile outside the plane, and a message must not suggest
+        // a sentence the next check refuses (found 2026-11-29, when the cube's bar
+        // began to pile).
+        let funnel = if space_of(spec) == SpaceKind::Flat {
+            " To center each pile of one on zero instead, write \
+             `stack(baseline = \"center\")`, which is how a funnel is drawn."
+        } else {
+            ""
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{name} * stack` has no groups to pile up — nothing splits the mark. Add \
-                 `color(<field>)` (or `group(<field>)`) so there are groups to stack. To center \
-                 each pile of one on zero instead, write `stack(baseline = \"center\")`, which \
-                 is how a funnel is drawn."
+                 `color(<field>)` (or `group(<field>)`) so there are groups to stack.{funnel}"
             ),
         });
     }
