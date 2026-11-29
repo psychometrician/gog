@@ -32,7 +32,7 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **The cube's note about names it cannot fit reads "the cube's `x` axis has no
   room for …"**, where it said "have" when several names were left off.
 
-## 0.6.4 (unreleased)
+## 0.6.4 (2026-11-28)
 
 One change needs a new spelling in existing code: `flow(shared = TRUE)` is now
 `flow(same_places = TRUE)`, in all four languages, and the old name is refused

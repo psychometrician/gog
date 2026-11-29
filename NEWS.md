@@ -1,4 +1,4 @@
-# gog 0.6.4 (unreleased)
+# gog 0.6.4 (2026-11-28)
 
 An axis can now run from its high end to its low end. `reverse = TRUE` is
 written on the binding, as a scale is, and only the direction changes: the

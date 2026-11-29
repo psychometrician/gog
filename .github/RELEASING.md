@@ -498,6 +498,10 @@ do them by hand.
    0.6.3 that check matched whole words, and Hangul counts as letters, so the
    Korean preface's "0.6.2이고" (the number followed by a particle) never matched.
    The 0.6.3 book was published with it. The check is now bounded by digits.
+   Date the notes by hand in the same commit: the newest heading of
+   `CHANGELOG.md` (`## 0.6.4 (unreleased)`) and of `NEWS.md`
+   (`# gog 0.6.4 (unreleased)`) takes the day of the bump. Nothing checks this,
+   and 0.6.4 shipped with both headings still unreleased.
    Then regenerate the three files that carry the number without being checked,
    in the *same* commit, because the push is what r-universe builds from and there is
    no later chance to correct the tarball it compiles:
