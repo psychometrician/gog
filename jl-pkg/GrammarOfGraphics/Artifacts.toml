@@ -7,73 +7,73 @@
 [[gog_cli]]
 arch = "aarch64"
 os = "macos"
-git-tree-sha1 = "a9a7008a0438160e7b573cf0502f4f680456d6d9"
+git-tree-sha1 = "c696293a03ec3c321d6f361ae6d4bebf84c65435"
 lazy = false
 
     [[gog_cli.download]]
-    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.3/gog-cli-darwin-arm64.tar.gz"
-    sha256 = "cf151344c47572fc5ac52a66b5180d1520bdd647c3c2d97db2fec4036eff9ebb"
+    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.4/gog-cli-darwin-arm64.tar.gz"
+    sha256 = "2223f47cebe35e3bb4c556970437e8dbc0b7bc71f3e445e87928760eec54acba"
 
 [[gog_cli]]
 arch = "x86_64"
 os = "macos"
-git-tree-sha1 = "babe0b6a2147d7ea956ff84a258750dd56576682"
+git-tree-sha1 = "d584db516a3e3d17a4753a64625c303e3c0a4227"
 lazy = false
 
     [[gog_cli.download]]
-    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.3/gog-cli-darwin-x64.tar.gz"
-    sha256 = "772b785ad43d44822f13e878c7af29c1f54309bc8b7f941ea95751b9b27f86ff"
+    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.4/gog-cli-darwin-x64.tar.gz"
+    sha256 = "1d39acd7410de744d8856206e47f75a85630f4e065888f78396cf73db50ead9f"
 
 [[gog_cli]]
 arch = "x86_64"
 os = "linux"
 libc = "glibc"
-git-tree-sha1 = "137ae07ead513204fdb852987b5763d2e9c6c02d"
+git-tree-sha1 = "228e4a0a11b750539373ee9ff052184c47cf27e0"
 lazy = false
 
     [[gog_cli.download]]
-    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.3/gog-cli-linux-x64.tar.gz"
-    sha256 = "9270884254eee2773a83b55fd8ce5496ade6ce63d0cbbb263d5448930c237584"
+    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.4/gog-cli-linux-x64.tar.gz"
+    sha256 = "c7aa3e716a3b8acb32e9fd0fc6f25681dfc8a1f93027d61d3b1b10471e934552"
 
 [[gog_cli]]
 arch = "x86_64"
 os = "linux"
 libc = "musl"
-git-tree-sha1 = "137ae07ead513204fdb852987b5763d2e9c6c02d"
+git-tree-sha1 = "228e4a0a11b750539373ee9ff052184c47cf27e0"
 lazy = false
 
     [[gog_cli.download]]
-    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.3/gog-cli-linux-x64.tar.gz"
-    sha256 = "9270884254eee2773a83b55fd8ce5496ade6ce63d0cbbb263d5448930c237584"
+    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.4/gog-cli-linux-x64.tar.gz"
+    sha256 = "c7aa3e716a3b8acb32e9fd0fc6f25681dfc8a1f93027d61d3b1b10471e934552"
 
 [[gog_cli]]
 arch = "aarch64"
 os = "linux"
 libc = "glibc"
-git-tree-sha1 = "dd017b24f5376d98126d4fb9556ab86d3dc3111c"
+git-tree-sha1 = "65faa273a772a22740eb16051531eb6b7a5ce21c"
 lazy = false
 
     [[gog_cli.download]]
-    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.3/gog-cli-linux-arm64.tar.gz"
-    sha256 = "4525e8211bb4bd5de32dd9ea68d1d885d335653a1a6bac61054ca779181cee08"
+    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.4/gog-cli-linux-arm64.tar.gz"
+    sha256 = "7ef9ddfa9e77716d63d8e45338601e06b01a6d1c5f07c8e9235e41c452665fec"
 
 [[gog_cli]]
 arch = "aarch64"
 os = "linux"
 libc = "musl"
-git-tree-sha1 = "dd017b24f5376d98126d4fb9556ab86d3dc3111c"
+git-tree-sha1 = "65faa273a772a22740eb16051531eb6b7a5ce21c"
 lazy = false
 
     [[gog_cli.download]]
-    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.3/gog-cli-linux-arm64.tar.gz"
-    sha256 = "4525e8211bb4bd5de32dd9ea68d1d885d335653a1a6bac61054ca779181cee08"
+    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.4/gog-cli-linux-arm64.tar.gz"
+    sha256 = "7ef9ddfa9e77716d63d8e45338601e06b01a6d1c5f07c8e9235e41c452665fec"
 
 [[gog_cli]]
 arch = "x86_64"
 os = "windows"
-git-tree-sha1 = "a55eb1ed9efa69a6c5e71715392bcc43c24a64b3"
+git-tree-sha1 = "9273f7ca3f30cd69b32b2c66b59234a90882c3e5"
 lazy = false
 
     [[gog_cli.download]]
-    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.3/gog-cli-win32-x64.tar.gz"
-    sha256 = "ce2a074206ed428931c7ce6f84016e1d4d79d2109e18c2cb6bc069d33bd56c67"
+    url = "https://github.com/psychometrician/gog/releases/download/engine-v0.6.4/gog-cli-win32-x64.tar.gz"
+    sha256 = "31b65c0a294d7507bc15760480537d42e05776fa3ad5e3b0312711473b98d9e0"
