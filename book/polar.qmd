@@ -31,10 +31,16 @@ end, which is what the rest of this chapter is about.
 
 ## A circular variable on a straight axis {#a-circular-variable-on-a-straight-axis}
 
-How often the wind blew from each direction is a count per compass point, so
-start with the plot you know. It shows what a straight axis loses. Here are wind
-observations from two seasons, summer and winter, drawn as an ordinary bar chart
-with one bar per compass point:
+How often the wind blew from each direction is a count per compass point. A
+count per category is usually drawn as a bar chart, so start there and see what
+its straight axis loses. The `winds` table holds wind observations from two
+seasons, summer and winter. `direction` names the compass point each wind blew
+from, and `bearing` records the same direction in degrees, counted clockwise
+from north: 0 is north and 90 is east. The compass points keep their order, N,
+NE, E and on to NW, because `direction` declares it ([A declared
+order](book-data.qmd#a-declared-order)). Without one, they go around the circle
+in the order they first appear in the rows. The bar chart has one bar per
+compass point:
 
 ```{r}
 #| echo: false
@@ -73,13 +79,9 @@ read in a circle.
 
 One word changed the whole picture, so the next thing to settle is which of the
 two positions became the angle. `x` becomes the **angle** and `y` becomes the
-**radius**. That order is Wilkinson's [@wilkinson2005]. His reason is that the
-first position says where a mark is, and in a circle that is an angle. The
-second says how much, and that becomes how far out from the center the mark
-reaches. (That is the rule when the plot has both positions. When it has only
-one, as when `count` writes `y` and no `x` is bound, there is nothing to choose,
-so that one becomes the angle: that is the pie, and it has its own section
-below.)
+**radius**. That order is Wilkinson's [@wilkinson2005]. The first position, which says
+where a mark is, becomes the angle. The second, which says how much, becomes how
+far out from the center the mark reaches.
 
 So `x(direction)` still says what it always said, that the `direction` column
 gives each bar its position. `polar()` changes one thing only: how positions are read.
@@ -115,31 +117,43 @@ season, in polar."*
 
 Summer starts at the center and winter is stacked outside it, so each wedge
 now reaches the total of both seasons. West runs out to 63, where in the dodged
-rose above it stopped at 38, the longer of its two bars. The radial axis can
-reach 63 because `stack` is a transform and not a drawing option: a transform
-runs before the scale is set, so the scale can read the totals `stack` adds
-up.
+rose above it stopped at 38, the longer of its two bars. The radial axis runs
+to 63, the largest total, because `stack` is a transform and not a drawing
+option.
 
-Read the pair together, because each hides what the other shows. Stacked, each
+Read the pair together, because each hides what the other shows. Here they are
+side by side. `theme(legend = "bottom")` puts each legend under its rose, so the
+two roses are drawn larger ([Legend placement](channels.qmd#legend-placement)):
+
+```{r}
+((data(winds) + bar * count * dodge + x(direction) + color(season) + polar() +
+    title("Dodged: the seasons side by side") + theme(legend = "bottom")) |
+   (data(winds) + bar * count * stack + x(direction) + color(season) + polar() +
+      title("Stacked: the total of both") + theme(legend = "bottom"))) +
+  theme(height = 460)
+```
+
+*"Given the winds: bars derived by count and dodge, x is direction, color by
+season, in polar, beside the same with bars derived by count and stack."*
+
+Stacked, each
 wedge shows the total wind from its direction, and west is clearly the most
 common direction. Dodged, the seasons are side by side, and you can see that
 the south-west wind comes mostly in summer (30 against 17), and the west wind
-mostly in winter (38 against 25). Neither is the correct rose. The rose is not a
-chart with its own options at all. It is `bar`, with its axis bent.
-
-[`play`](play.qmd) also works in a circle, with no new atom. The animation
-chooses the rows for each frame, and `polar()` draws those rows in a circle,
-so neither step changes the other. [Frames in polar](play.qmd#frames-in-polar),
-in the Play chapter, animates a rose and two pies across half a century.
+mostly in winter (38 against 25). The two roses complement each other. A rose has
+no options of its own: each is `bar`, with its axis bent.
 
 ## Where the circle starts {#where-the-circle-starts}
 
 The angular axis begins at the top and runs clockwise, which is how a clock and
-a compass are both read. The middle of the first category's slot is at the
-top, not the edge of the slot. That is why north points straight up in the rose
-above: north is the first of the eight directions.
+a compass are both read. Each category gets an equal share of the circle,
+and the first category's share is centered on the top. In the rose above, each
+of the eight directions gets an eighth of the circle. North comes first, so its
+wedge points straight up, rather than starting at the top and leaning to the
+right.
 
-The `day_cycle` table holds one day of trips, hour by hour:
+The `day_cycle` table holds one day of trips, hour by hour, from hour 0 to hour
+24:
 
 ```{r}
 #| echo: false
@@ -148,21 +162,25 @@ peek(day_cycle)
 
 The axis starts at the top, so midnight is there. A working day reads better
 with noon at the top. `polar(start = )` turns the whole space by a number of
-degrees:
+degrees. Here is the default beside `start = -180`:
 
 ```{r}
-data(day_cycle) + line + x(hour) + y(trips) + polar(start = -180)
+((data(day_cycle) + line + x(hour) + y(trips) + polar() +
+    title("Default: midnight at the top")) |
+   (data(day_cycle) + line + x(hour) + y(trips) + polar(start = -180) +
+      title("start = -180: noon at the top"))) +
+  theme(height = 420)
 ```
 
-*"Given the day cycle: a line, x is hour, y is trips, in polar, starting at
--180."*
+*"Given the day cycle: a line, x is hour, y is trips, in polar, beside the same
+in polar, starting at -180."*
 
-The plot is turned half a circle from the default. Noon is at the top now and
+The right-hand plot is the left one turned half a circle. Noon is at the top now and
 midnight at the bottom, which is the better choice if you are reading the
 working day rather than the day from midnight to midnight. `start` is a property
 of the space rather than of the data, the polar counterpart of the
 `space(turn =, tilt =)` that sets the angle a 3-D plot is viewed from (see
-[Space](space.qmd)). It changes how you look at the plot, never what is drawn.
+[Space](space.qmd)). It turns the plot and never changes what is drawn.
 
 ## One turn, whatever the data spans {#one-turn-whatever-the-data-spans}
 
@@ -231,8 +249,8 @@ the data holds.
 data. That is the general fix and not a polar one. The same argument, `limits`,
 keeps one color ramp fixed across plots built from different tables, which
 [Scales](scales.qmd) explains in full. Note what `limits` did not do. No reading
-was dropped, because 1 through 22 all lie inside 0 through 24. Stating limits
-widens an axis as easily as it narrows one.
+was dropped, because 1 through 22 all lie inside 0 through 24. Stating limits can
+widen an axis as well as narrow it.
 
 Fill the day of trips with `area`. Its baseline is zero, which in a circle is
 the center, so the area fills everything between the curve and the center:
@@ -272,11 +290,12 @@ That is a radar plot, and there is no `radar` atom in this grammar. The same
 sentence without `polar()` is the profile from the [Line](marks/line.qmd)
 chapter, minus its point layer. There the axis is straight, so the line has two
 ends. Bending the space is what joins them. Filled, it is the shape people
-usually mean by the name:
+usually mean by the name. `style(opacity = 0.4)` lets the circles of the radial
+axis and their numbers show through the fill:
 
 ```{r}
 data(gapminder_2007) + area * mean + x(continent) + y(life) + polar() +
-  title("area * mean: the filled radar")
+  style(opacity = 0.4) + title("area * mean: the filled radar")
 ```
 
 *"Given gapminder 2007: an area derived by mean, x is continent, y is life, in
@@ -292,14 +311,15 @@ peek(gm_eras)
 
 ```{r}
 data(gm_eras) + line * mean + x(continent) + y(life) + color(era) + polar() +
-  title("half a century apart, two rings")
+  style(size = 2.5) + title("half a century apart, two rings")
 ```
 
 *"Given the gapminder eras: lines derived by mean, x is continent, y is life,
 color by era, in polar."*
 
 The 2007 outline lies outside the 1957 one for every continent, and the gap is
-widest at Asia, about 21 years.
+widest at Asia, about 21 years. `style(size = 2.5)` draws each ring 2.5 pixels
+wide, against the default of 1.5.
 
 So far the spokes have been the categories of one column, the continents. The
 more common radar puts a different measurement on each spoke, and draws one
@@ -353,7 +373,21 @@ area. That area also changes when the categories are put in a different order.
 Use it when the categories form a cycle, with no first or last member, which is
 the case a straight axis misreports by having to pick an order. When the
 question is which category reaches highest, the flat bar chart of the same
-sentence answers it precisely, and is two atoms away.
+sentence answers it precisely. It is two atoms away: `bar` in place of `area`,
+and no `polar()`:
+
+```{r}
+data(iris_measurements) + bar * mean + x(measurement) + y(cm) +
+  color(species, legend = FALSE) +
+  title("One bar chart per species") | facet(species, wrap = 2)
+```
+
+*"Given the iris measurements: bars derived by mean, x is measurement, y is cm,
+color by species, without a legend, split into panel columns by species,
+wrapped at 2."*
+
+Each species' tallest bar is its sepal length: 5.0 cm for setosa, 5.9 for
+versicolor and 6.6 for virginica.
 
 ## An angle that is measured, not named {#an-angle-that-is-measured-not-named}
 
@@ -363,13 +397,16 @@ beside each reading. `bearing` is the same wind observation recorded in degrees,
 a continuous position that happens to run around a circle:
 
 ```{r}
-data(winds) + point + x(bearing) + y(speed) + color(season) + polar()
+data(winds) + point + x(bearing, limits = c(0, 360)) + y(speed) + color(season) +
+  polar()
 ```
 
-*"Given the winds: points, x is bearing, y is speed, color by season, in
-polar."*
+*"Given the winds: points, x is bearing from 0 to 360, y is speed, color by
+season, in polar."*
 
-Each dot is at its own bearing. Its distance from the center is its speed.
+`limits = c(0, 360)` states that one turn is the whole compass, as `c(0, 24)`
+stated a whole day for the tide, so north is at the top and the angle reads 0,
+90, 180 and 270. Each dot is at its own bearing. Its distance from the center is its speed.
 `bearing` is continuous, so a dot can be at any angle, not only at the eight
 compass points. The dots crowd on the western side, where most of the
 wind came from. The gridline circles mark speed, read outward from the center. A dot near
@@ -379,10 +416,10 @@ the rim is a fast wind, whichever way it was blowing.
 bars:
 
 ```{r}
-data(winds) + bar * bin + x(bearing) + polar()
+data(winds) + bar * bin + x(bearing, limits = c(0, 360)) + polar()
 ```
 
-*"Given the winds: bars derived by bin, x is bearing, in polar."*
+*"Given the winds: bars derived by bin, x is bearing from 0 to 360, in polar."*
 
 That is a wind rose, one atom different from a histogram: `bar * bin` in both
 cases, read on a line or read in a circle. The name comes from the *rosa
@@ -391,25 +428,29 @@ century to mark the directions of the winds. The bins touch here as they touch
 there, because a histogram cuts a continuous axis into adjacent intervals, and
 that is true whichever shape the axis has been bent into.
 
-A compass turn is 360 degrees, but the axis cannot know that, just as it could
-not know the length of a day. The axis is fitted to what was observed, so the
-turn is the span of the *bins*, from 2.6 to 359.7 degrees. The readings here
-cover nearly the whole compass, so north lands only 2.6 degrees counterclockwise
-of the top.
+As for the points, `limits = c(0, 360)` makes one turn the whole compass. `bin`
+cuts its wedges on that range too: ten wedges of 36 degrees each, the first
+starting at north.
 
-Stating the range with `limits`, as with the tide readings, puts north at the
-top:
+`bin` takes a count or a width here, as on a flat axis ([Choosing the bin
+count](transforms.qmd#choosing-the-bin-count)). Sixteen wedges match the 16
+compass directions, N, NNE, NE and on around, 22.5 degrees each, and a width of
+10 degrees gives 36:
 
 ```{r}
-data(winds) + bar * bin + x(bearing, limits = c(0, 360)) + polar()
+((data(winds) + bar * bin(16) + x(bearing, limits = c(0, 360)) + polar() +
+    title("bin(16): 16 wedges of 22.5 degrees")) |
+   (data(winds) + bar * bin(width = 10) + x(bearing, limits = c(0, 360)) +
+      polar() + title("bin(width = 10): 36 wedges"))) +
+  theme(height = 420)
 ```
 
-*"Given the winds: bars derived by bin, x is bearing from 0 to 360, in polar."*
+*"Given the winds: bars derived by bin into 16, x is bearing from 0 to 360, in
+polar, beside the same with bars derived by bin at width 10."*
 
-The turn now runs from 0 to 360 degrees, whatever the readings span. `bin` cuts
-its wedges on the stated range as well. It makes ten wedges, as above, so each
-covers 36 degrees and the first starts at north. The label 0 at the top, missing
-from the rose above, marks where that wedge begins.
+The narrower the wedge, the fewer readings it holds, so neighboring wedges
+differ more from one another. West is the most common direction at both
+widths.
 
 ## The pie: where you put the category {#the-pie-where-you-put-the-category}
 
@@ -567,7 +608,7 @@ diagram. The next section explains why that matters.
 
 ## What a circle makes harder to read {#what-a-circle-makes-harder-to-read}
 
-The grammar draws every rose in this chapter, and drawing one is not the same as
+gog draws every rose in this chapter, and drawing one is not the same as
 recommending it. A wedge's *area* grows with the square of its radius, so a
 count that doubles gets four times the area, not twice. Wilkinson says of the
 rose that the polar bar chart mixes up area and radius, and that growing the
@@ -647,10 +688,9 @@ in polar."*
 
 Look at where the value changes. Every jump is a straight line out from the
 center, and every held value is an arc rather than a chord cutting across it.
-That distinction is what lets the marks in this section be drawn in a circle. A
-segment that *holds* a value across a span has to follow
-the circle at its radius. A straight line between the same two points cuts
-inside the circle, at radii no reading has.
+A held value keeps its radius across its whole span, so it is an arc. A straight
+line between the same two points cuts inside the circle, at radii no reading
+has.
 
 A `zone` shades a region, and in this space a region is a wedge. Put a category
 on each axis and a tile plot bends into a disc, with one cell for every pair:
@@ -669,7 +709,15 @@ A `surface` needs three positions, so it needs the cube, the 3-D space that
 [Space](space.qmd) describes; it does not draw on a flat plot either. An `edge`
 needs the [network](network.qmd) space, which places its nodes. A plot is also
 drawn in one space and not two, so asking for `polar()` and `z()`
-together is refused rather than one of the two being ignored.
+together is refused rather than one of the two being ignored:
+
+```{r}
+#| error: true
+data(winds) + point + x(direction) + y(speed) + z(bearing) + polar()
+```
+
+The message offers both ways out: drop `z()` to keep the circle, or drop
+`polar()` to keep the cube.
 
 One sentence is refused here, because a hexagon needs a plane where the same
 step is the same distance everywhere:
@@ -684,10 +732,8 @@ peek(gm_all)
 data(gm_all) + zone * bin(tiling = "hex") + x(gdp) + y(life) + polar()
 ```
 
-`bin(tiling = )` says how to divide a *plane* into cells. It is refused on a
-one-dimensional bin because an interval is not a plane, and on a categorical
-axis because slots are an order rather than a distance. Here it is refused
-because a bent plane is not such a plane either. A hexagon exists to keep every
+`bin(tiling = )` says how to divide a *plane* into cells, and a bent plane is not
+such a plane. A hexagon exists to keep every
 cell the same size and shape. A bent plane has no fixed distance to measure that
 against, because a step of angle at the rim is longer than the same step near
 the center. A rectangle still works after the bend, because a bent rectangle is
@@ -696,8 +742,7 @@ tiling, so each cell is such a sector, or drop `polar()` to cut
 a flat plot into hexagons.
 
 Which marks draw in which coordinate space is stated in full, on one page, by
-the Mark × Space grid in [Combinations](combinations.qmd). It is generated from
-gog's own table, so it cannot promise a plot gog will not draw.
+the Mark × Space grid in [Combinations](combinations.qmd).
 
 ## The sunburst: depth is the radius {#the-sunburst-depth-is-the-radius}
 
@@ -745,8 +790,8 @@ The sunburst draws no ticks, no gridlines and no axis names, and its sentence
 does not have to turn them off. The radial axis holds which ring each node is
 on, which the transform computed, and the rings show that depth without numbers. The angle holds a
 running total: a place on the circle is the amount of everything before it,
-which you have no reason to read. gog decides this from what each axis
-holds. It has no word for a sunburst, just as it has no word for a pie
+which you have no reason to read. gog decides whether to draw ticks and
+axis names from what each axis holds. It has no word for a sunburst, just as it has no word for a pie
 ([The pie](#the-pie-where-you-put-the-category)): in both, what is drawn follows
 from what the sentence binds. A name you write with `x_label()` or `y_label()`
 is still drawn.
@@ -901,10 +946,9 @@ at the center.
 ## Naming the nodes {#naming-the-nodes}
 
 Go back to the three-level sunburst. The legend decodes the groups and nothing
-inside them, so the items on the middle ring are unnamed. `partition` writes the
-**center** of each node, the middle of its own region, as well as its four
-edges. That is why a second mark can use the same partition. `text` takes
-that center and labels the node:
+inside them, so the items on the middle ring are unnamed. A `text` layer with
+the same `partition` labels each node at its **center**, the middle of its own
+region:
 
 ```{r}
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
@@ -923,13 +967,10 @@ the rim is bare. A shallower partition of the same table puts its nodes in
 exactly the same places, because each node's width is decided by the leaves
 underneath it, and those did not change.
 
-Most of the names are upright. A name too wide for its sector turns along the
-sector's radius or along its arc, whichever fits more of it. So the four thinnest
-items, Subscriptions, Hobbies, Season ticket and Repairs, each run along its own
-radius, and Transport and Eating out run along their arcs. A name that still
-does not fit is drawn smaller, at the size that fits. Subscriptions and Season
-ticket are the clearest case, and Eating out is a little smaller too. So every
-name is drawn, and none crosses the edge of its sector. `style(angle = 0)` keeps
+Most of the names are upright. The four thinnest items, Subscriptions, Hobbies,
+Season ticket and Repairs, run along their radii, Transport and Eating out run
+along their arcs, and a few are drawn smaller, so every name fits inside its
+sector. `style(angle = 0)` keeps
 every name upright and at full size, and any other angle turns every name by
 that angle.
 
