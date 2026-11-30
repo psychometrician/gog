@@ -429,13 +429,33 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + space()
 
 The message says to add `z(<column>)`.
 
+A summary on a `point` draws one dot in each cell of the floor, at the cell's
+value on `z`. A dot's height is hard to judge in the cube, so this plot gives each
+dot a stem from the floor, as the flat [lollipop
+chart](cookbook/comparing.qmd#what-if-the-length-matters-too) does. The stem is a
+`bar * mean` with `gap = 0.99`, which leaves almost all of each cell empty and
+draws the bar as a thin line ([The gap beside each
+bar](marks/bar.qmd#the-gap-beside-each-bar)). `x()`, `y()` and `z()` come before
+both marks, so both layers use them:
+
+```{r}
+data(gm_eras) + x(continent) + y(era) + z(life) +
+  bar * mean + style(gap = 0.99, color = "gray") + point * mean + color(era)
+```
+
+*"Given the gapminder eras: x is continent, y is era, z is life, bars derived by
+mean, and also points derived by mean colored by era."*
+
+The dots are the ten means that the first `bar * mean` plot in this section drew
+as heights.
+
 Two statistics cannot be drawn in the cube: the fitted lines `smooth` and
 `straight`, which fit a curve or a straight line instead of reducing a column.
 Here is `smooth`:
 
 ```{r}
 #| error: true
-data(gm_eras) + bar * smooth + x(continent) + y(era) + z(life) + space()
+data(gm_eras) + bar * smooth + x(continent) + y(era) + z(life)
 ```
 
 gog gives two reasons, and only the second belongs to the cube. The first
@@ -497,22 +517,29 @@ be drawn inside one another, so gog refuses the sentence:
 data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(sex)
 ```
 
-The message offers three ways. `| facet(sex)` gives each sex its own cube:
+The message offers three ways: `| facet(sex)`, `play(sex)` and `* stack`.
+`| facet(sex)` gives each sex its own cube.
+There were 1,731 men aboard and 470 women, so this plot also writes
+[`proportion`](transforms.qmd#proportion-relative-frequency). In a facet,
+`proportion` divides by each panel's own total, so the eight bars of each cube
+add up to 1:
 
 ```{r}
-data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(survived) +
-  space(turn = 210, tilt = 30) | facet(sex)
+data(titanic) + bar * sum * proportion + x(class) + y(survived) + z(n) +
+  color(survived) + space(turn = 210, tilt = 30) | facet(sex)
 ```
 
-*"Given titanic: bars derived by sum, x is class, y is survived, z is n, color
-by survived, turned 210, tilted 30, split into panel columns by sex."*
+*"Given titanic: bars derived by sum and proportion, x is class, y is survived,
+z is n, color by survived, turned 210, tilted 30, split into panel columns by
+sex."*
 
-The two cubes share one `z` axis, so a bar in one compares with a bar in the
-other. Among the men, more did not survive than survived in every class. Among
-the women, more survived in every class but third, where 106 did not survive
-and 90 did.
+Each cube shows how its own people were spread over the eight groups, so the
+two compare by shape, whatever their sizes. The largest share of the men is the
+crew who did not survive, 0.39. The largest share of the women is the
+first-class passengers who survived, 0.30. Among the men, more did not survive
+than survived in every class. Among the women, more survived in every class but
+third, where 106 did not survive and 90 did.
 
-`play(sex)` gives each sex its own frame instead, one after the other.
 `* stack` keeps one cube and piles the two groups in
 each cell, the second group's piece directly above the first, as in a stacked
 bar on a flat plot:
@@ -525,7 +552,7 @@ data(titanic) + bar * sum * stack + x(class) + y(survived) + z(n) + color(sex) +
 *"Given titanic: bars derived by sum and stack, x is class, y is survived, z is
 n, color by sex, turned 210, tilted 30."*
 
-Each pile is as tall as the bar in the same cell of the plot above, and its
+Each pile is as tall as the bar in the same cell of the first Titanic plot, and its
 pieces show who was in the group. Of the 673 crew members who did not survive,
 670 were men. Among the first-class passengers who survived, the women's piece
 is more than twice the men's, 141 against 62.
@@ -540,7 +567,7 @@ median. So all three can be drawn in the cube, each on one *cell* of the floor,
 measuring along `z`:
 
 ```{r}
-data(gm_eras) + interval * range + x(continent) + y(era) + z(life) + space() +
+data(gm_eras) + interval * range + x(continent) + y(era) + z(life) +
   style(color = "#2a9d8f")
 ```
 
@@ -558,27 +585,31 @@ the **pointrange**: a dot at the center with a whisker on each side.
 
 ```{r}
 data(gm_eras) + interval * confidence + x(continent) + y(era) + z(life) +
-  space() + style(color = "#2a9d8f")
+  style(color = "#2a9d8f")
 ```
 
 *"Given the gapminder eras: intervals derived by confidence, x is continent, y
 is era, z is life."*
 
 The box plot is drawn in the cube the same way. Its box is a solid between the
-two quartiles, and its whiskers reach beyond the box:
+two quartiles, and its whiskers reach beyond the box. With a box, a median and
+whiskers in every cell, the cube holds a lot, so this plot sets two things in
+`style()`. `caps = FALSE` leaves the crosses off the whisker ends, and
+`border_color = "black"` draws each box's edges, median and whiskers in black,
+which keeps apart the boxes that overlap on the page:
 
 ```{r}
-data(gm_eras) + box + x(continent) + y(era) + z(life) + space() + style(color = "#2a9d8f")
+data(gm_eras) + box + x(continent) + y(era) + z(life) +
+  style(color = "#2a9d8f", caps = FALSE, border_color = "black")
 ```
 
 *"Given the gapminder eras: boxes, x is continent, y is era, z is life."*
 
 Look at the median on each box. You see it as a line across each side of the
 box that faces you. The median is a plane *inside* an opaque solid, so the far
-half of it is behind the box. That is the back-face rule (a face turned away is not drawn),
-the same rule the solid's own six faces follow. One case is handled differently.
-When every value in a group is the same, its two quartiles are equal, so the box
-has no height and no sides to turn toward you. The whole median is drawn
+half of it is behind the box. One case is handled differently.
+When a group's two quartiles are equal, for example when all its values are the
+same, the box has no height and no sides to turn toward you. The whole median is drawn
 instead, as a flat rectangle. On a flat plot, a box of no height becomes a
 single line in the same way.
 
@@ -590,8 +621,10 @@ the chapters for these two marks on a flat plot.
 
 The bar, the interval and the box were each placed by `x` and `y` and measured
 along `z`. Whatever is drawn in the cube, the third axis still needs a label. Each
-axis takes its label from the name of the column bound to it, and you can
-replace any of the three. Each position has its own label function, and
+axis takes its label from the name of the column bound to it. An axis with no
+column bound, such as the `z` of the 3-D histograms, takes the name of the
+column the transform writes, Count, as a flat histogram's `y` does. You can
+replace any of the three labels. Each position has its own label function, and
 `z_label()` is the third. Units are the usual reason to set all three at once.
 The plot below uses the `thermals` table, shown in [`path`: the route through
 the cube](#path-the-route-through-the-cube):
@@ -645,29 +678,78 @@ write a [`base`](scales.qmd#choosing-the-base), and a column with a value at or
 below zero is [refused](scales.qmd#what-a-log-scale-refuses), because that value
 has no logarithm.
 
+## When an axis is drawn short {#when-an-axis-is-drawn-short}
+
+Raise the tilt and the **measure axis**, the axis the bars are measured along (here `z`), is drawn
+shorter, until its numbers no longer fit. Here is the same
+summary at two tilts; the second is seen from almost straight above:
+
+```{r}
+((data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
+    style(color = "#2a9d8f") +
+    z_label("Mean life expectancy") + title("The default view")) |
+   (data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
+      space(tilt = 85) + style(color = "#2a9d8f") +
+      z_label("Mean life expectancy") + title("Tilted up, with fewer numbers"))) +
+  theme(height = 430)
+```
+
+*"Given the gapminder eras: bars derived by mean, x is continent, y is era, z is
+life, beside the same tilted 85."*
+
+The right-hand plot draws fewer numbers up its measure axis, and that is all it
+does about the crowding: it drops *numbers* and never changes the scale. The
+numbers that remain are always a subset of the ones the left-hand plot shows. Each one is
+at the same height in both, so a value read from either panel is the same value.
+
+## Faceting: one cube per panel {#faceting-one-cube-per-panel}
+
+A cube of 142 countries mixes five continents together. The question is how one
+continent's points differ from another's. A facet splits the rows into panels,
+and a panel is a rectangle. The cube is drawn inside a rectangle. So a faceted
+3-D plot is one cube per panel. A cube needs about as much width as height. Five
+panels side by side are each tall and narrow, and a cube drawn to fit the
+panel's width fills only a small part of it, in the middle. So `wrap = 3` puts
+three panels in each row, and each panel is close to a square ([Folding a
+long line of panels](faceting.qmd#folding-a-long-line-of-panels)):
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + z(population) +
+  color(continent) | facet(continent, wrap = 3)
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, z is population, color by
+continent, split into panel columns by continent, wrapped at 3."*
+
+The scales are shared, exactly as they are on a flat plot, so the five cubes
+share the same ranges, and a given height means the same population in every
+panel. Oceania holds two countries, so its cube is nearly empty, which is a
+true picture of the data.
+
+The same split, on a route rather than a scatter:
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) |
+  facet(glider)
+```
+
+*"Given the thermals: paths, x is east, y is north, z is altitude, color by
+glider, split into panel columns by glider."*
+
+The guides differ from a faceted flat plot, which writes each axis once, along
+an edge of the page. A cube's axes are edges of the cube, and the cube is inside
+the panel, so each cube draws its own tick numbers and its own three axis
+labels. A faceted polar plot works the same way: each panel draws the category
+names around its own circle.
+
+A second kind of split shows the groups one after another, as frames, instead
+of side by side as panels. [`play`](play.qmd) is that chapter, and it also
+shows the two kinds of split used together.
+
 ## What the cube refuses {#what-the-cube-refuses}
 
 Five sentences in this chapter have been refused already, each with a message
-that says why. What follows is what the cube itself does not do, and why. The
-first two are fixed drawing orders, and gog draws the plot without a message.
-The first concerns the cube's edges: gog does not sort them by depth with the
-marks. The edges are drawn *behind* the marks and the axis labels are drawn over
-them, whatever the angle. So an edge never passes in front of a point, even
-where the edge is nearer to you. And no mark can cover the numbers that say
-what it measures, because a guide describes the cube rather than being part of
-the data.
-
-Turning the whole cube is fast, and gog does it every time you drag. Working
-out which part of an edge hides which point takes far longer, and gog does not
-do it. That is a limit of how gog draws, not a rule of the grammar, so the
-edges stay behind the marks at every angle.
-
-Layers keep a fixed order as well. The depth sort runs *within* a layer, and
-layers are painted in the order you wrote them, exactly as they are on a flat
-plot. So a `point` layer written after a `path` is drawn in front of the whole route
-rather than passing through it. That is the ordinary layering rule applied in
-the cube, not a new exception, so read a layered 3-D plot as layers, not as one
-cube sorted by depth.
+that says why. What follows is what the cube itself does not do, and why.
 
 A tilt beyond 90 or -90 is refused, and a turn beyond a full circle is not. One
 of the two angles has an end and the other does not, and that is the whole
@@ -687,61 +769,52 @@ stay between them.
 back, so 390 is the same view as 30 and gog draws it without comment:
 
 ```{r}
-data(thermals) + point + x(east) + y(north) + z(altitude) + space(turn = 390)
+data(thermals) + point + x(east) + y(north) + z(altitude) + color(glider) +
+  space(turn = 390)
 ```
 
-*"Given the thermals: points, x is east, y is north, z is altitude, turned
-390."*
+*"Given the thermals: points, x is east, y is north, z is altitude, color by
+glider, turned 390."*
 
-That is `space(turn = 30)` drawn a second time: 390 is 30 plus a full circle, so
-`space(turn = 390)` and `space(turn = 30)` produce exactly the same file. `tilt` has two ends and `turn`
-has none, so the two rules come from the angles themselves, not from a choice
+390 is 30 plus a full circle, so `space(turn = 390)` draws the same plot as
+`space(turn = 30)`. `tilt` has two ends and `turn` has none, so the two rules come from the angles themselves, not from a choice
 gog made.
 
-When gog refuses a sentence in the cube, the reason is one of three kinds. The
-grammar may forbid it: that is **decided**. Drawing it may need gog to work
-out, piece by piece, what hides what: that is **blocked**. Or gog may only lack
-the drawing code: that is **not built**.
-
-The refusal of `line`, `step`, `area` and `ribbon` is decided. All four read a
+The refusal of `line`, `step`, `area` and `ribbon` is a rule of the grammar. All four read a
 *domain* left to right, and a cube has no left to right, as
-[the `path` section](#path-the-route-through-the-cube) showed for `line`. It is a
-rule rather than a missing feature, and the message gives the mark to use: the
-route through three dimensions is [`path`](marks/path.qmd).
+[the `path` section](#path-the-route-through-the-cube) showed for `line`. The
+message gives the mark to use: the route through three dimensions is [`path`](marks/path.qmd).
 
 ## Blocked, and not built {#what-the-cube-blocks}
 
-The second kind is blocked. A `rule`
-in a cube is a *plane*. It takes one position, as it does on a flat plot, and
+The other refusals in the cube are of sentences the grammar allows and gog does
+not draw. A `rule` in a cube is a *plane*. It takes one position, as it does on a flat plot, and
 spans the other two axes. Here `z(altitude)` places the rule, so each row is a
 horizontal plane at its own altitude, and gog refuses the sentence:
 
 ```{r}
 #| error: true
-data(thermals) + rule + z(altitude) + space()
+data(thermals) + rule + z(altitude)
 ```
 
-Marks in the cube are painted in order, from far to near. gog sorts each solid,
-such as a bar, into that order by its footprint, the part of the floor it
-covers. A horizontal plane spans the whole floor, so part of it is nearer to you
-than a given point and part is farther away. Drawn in one piece, it can only be
-entirely in front of the data or entirely behind it, but its purpose is to cut
-*through* the data. A `zone` in a cube is a slab, a plane with thickness, and it
-is refused for the same reason. Neither is drawn, because drawing one means
-working out, piece by piece, what hides what, and gog does not do that.
+A plane spans the whole floor, so part of it is nearer to you than a given point
+and part is farther away. Its purpose is to cut *through* the data, and drawing
+that means working out, piece by piece, what hides what, which gog does not do.
+On a flat plot a rule is a line, so the message says to draw the plot flat. A
+`zone` in a cube is a slab, a plane with thickness, and it is refused for the
+same reason.
 
-The third kind is not built: the grammar allows the sentence, and gog has no
-drawing code for it. Two collision modifiers, `dodge` and `jitter`, are refused
-for this reason. On a flat plot, `dodge` sets the bars that share a slot side by
+Two collision modifiers, `dodge` and `jitter`, are not drawn in the cube
+either. On a flat plot, `dodge` sets the bars that share a slot side by
 side, and `jitter` spreads points within one. In the cube a slot is a cell of
 the floor, and moving a mark across the cell means choosing a direction on the
-floor, along `x` or along `y`. gog has no code that makes that choice. `stack`
+floor, along `x` or along `y`, and gog does not choose one. `stack`
 is drawn, because a pile moves its pieces along `z`, the axis the bar already
 measures ([Counts already in the table](#counts-already-in-the-table)):
 
 ```{r}
 #| error: true
-data(gm_eras) + point * jitter + x(continent) + y(era) + z(life) + space()
+data(gm_eras) + point * jitter + x(continent) + y(era) + z(life)
 ```
 
 So nothing can set two bars side by side inside one cell, and a plain bar is
@@ -751,7 +824,7 @@ cell are drawn inside one another, so only the largest shows. The
 
 ```{r}
 #| error: true
-data(gm_eras) + bar + x(continent) + y(era) + z(life) + space()
+data(gm_eras) + bar + x(continent) + y(era) + z(life)
 ```
 
 The message offers `bar * sum` or `bar * mean`, which draw one bar for each
@@ -760,25 +833,13 @@ such as `color(sex)` splits each cell into groups, the message also offers
 `| facet()`, `play()` and `* stack`, as the Titanic plots in
 [Counts already in the table](#counts-already-in-the-table) showed.
 
-A summary on a `point` or a `text` is not built in the cube either:
-
-```{r}
-#| error: true
-data(gm_eras) + point * mean + x(continent) + y(era) + z(life) + space()
-```
-
-The message explains that in the cube a summary draws its answer along `z` in
-each cell of the floor, and names `bar`, `box` and `interval` as the marks that
-do this.
-
 A `pattern` on a bar or a box is refused in the cube, for the reason the
-[surface](marks/surface.qmd) refuses it. A fill texture is drawn in the page's own
-units, and the projection shrinks each face of a solid by a different amount,
-so one texture looks denser on some faces than on others:
+[surface](marks/surface.qmd) refuses it. Each face of a solid is seen at its own slant,
+so one fill texture looks denser on some faces than on others:
 
 ```{r}
 #| error: true
-data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) + space() +
+data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
   style(pattern = "hatch")
 ```
 
@@ -787,94 +848,14 @@ The message says to use `color()` to tell the groups apart in the cube.
 Every refusal above comes with a message that says why. gog refuses these
 sentences rather than draw a plot with one of your columns left out.
 
-## Faceting: one cube per panel {#faceting-one-cube-per-panel}
-
-A cube of 142 countries mixes five continents together. The question is how one
-continent's points differ from another's. A facet splits the rows into panels,
-and a panel is a rectangle. The cube is drawn inside a rectangle. So a faceted
-3-D plot is one cube per panel, each projected into its own panel:
-
-```{r}
-data(gapminder_2007) + point + x(gdp) + y(life) + z(population) +
-  color(continent) | facet(continent)
-```
-
-*"Given gapminder 2007: points, x is gdp, y is life, z is population, color by
-continent, split into panel columns by continent."*
-
-The scales are shared, exactly as they are on a flat plot, so the five cubes
-share the same ranges, and a given height means the same population in every
-panel. Oceania holds two countries, so its cube is nearly empty, which is a
-true picture of the data.
-
-The same split, on a route rather than a scatter:
-
-```{r}
-data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) |
-  facet(glider)
-```
-
-*"Given the thermals: paths, x is east, y is north, z is altitude, color by
-glider, split into panel columns by glider."*
-
-The guides are the one thing that needs explaining. Each cube draws its own tick
-numbers and its own three axis labels. A faceted flat plot writes each axis once,
-along an edge of the page. That is a rule rather than an oversight. A guide
-drawn on the panel's boundary is drawn once, because the panels share that
-boundary. A guide drawn inside the panel appears in every panel, because there
-is no boundary to share it on. A faceted polar plot works the same way: each
-panel draws the category names around its own circle. A cube's three axes are
-edges of the cube, and the cube is inside the panel. A shared column of numbers
-beside the page has nothing to point at. The tick reading -200 is drawn at a
-different place on the page in each panel, because each panel projects from its
-own rectangle.
-
-Each axis puts its numbers along one of the three darker edges, and which edges
-they are depends on the viewing angle. gog always picks edges on the outline of
-the drawn cube, so the numbers are outside the cube, away from the marks.
-[Surface](marks/surface.qmd#one-sheet-four-angles) shows the same: the surface
-fills most of the picture, and the `z` numbers are still outside the surface.
-
-Before any text is drawn, gog checks the numbers and axis labels against each
-other for overlap. Where two overlap, it moves one of them farther
-from the cube, or leaves it out. So numbers from two axes never overlap where
-their edges meet, and an axis label never covers its own numbers.
-
-One case is left: an axis that is drawn very short. Raise the tilt and the
-**measure axis**, the axis the bars are measured along (here `z`), is drawn
-shorter, until its numbers no longer fit. Here is the same
-summary at two tilts; the second is seen from almost straight above:
-
-```{r}
-((data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) + space() +
-    style(color = "#2a9d8f") +
-    z_label("Mean life expectancy") + title("The default view")) |
-   (data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
-      space(tilt = 85) + style(color = "#2a9d8f") +
-      z_label("Mean life expectancy") + title("Tilted up, with fewer numbers"))) +
-  theme(height = 430)
-```
-
-*"Given the gapminder eras: bars derived by mean, x is continent, y is era, z is
-life, beside the same tilted 85."*
-
-The right-hand plot draws fewer numbers up its measure axis, and that is all it
-does about the crowding: it drops *numbers* and never changes the scale. The
-numbers that remain are always a subset of the ones the left-hand plot shows. Each one is
-at the same height in both, so a value read from either panel is the same value.
-
-A second kind of split shows the groups one after another, as frames, instead
-of side by side as panels. [`play`](play.qmd) is that chapter, and it also
-shows the two kinds of split used together.
-
 ## In short {#in-short}
 
 This chapter drew plots in a cube. Binding `z` places a mark in three
 dimensions, and `space(turn = , tilt = )` sets the angle the plot opens at.
 `path` draws a route through the cube, and `line` is refused. A transform cuts
 or groups by each position the mark does not measure along, so `bar * bin`
-draws a 3-D histogram. `bar * count` and `bar * mean` draw one bar in each cell
-of the floor, and `* stack` piles a cell's groups. `interval` and `box` show
+draws a 3-D histogram. `bar * mean` draws one bar in each cell of the floor,
+`point * mean` one dot, and `* stack` piles a cell's groups. `interval` and `box` show
 each cell's spread. `z` takes `z_label()` and a log scale, and a facet draws one
 cube per panel. Turning the plot changes the view, never the data or the marks.
 

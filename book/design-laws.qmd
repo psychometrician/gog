@@ -303,7 +303,7 @@ valid grammar*, but *this engine does not draw it*:
 #| error: true
 # Unsupported: in a cube a `rule` is a plane (see Space). That is valid
 # grammar, but this engine does not draw it
-data(medals) + rule + z(gold) + space()
+data(medals) + rule + z(gold)
 ```
 
 The last two refusals both put a mark in a cube. The grammar forbids a `line`
