@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: design-laws.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
+gog-translation: {lang: ko, source: design-laws.qmd, commit: ea67fdfb567b0d7efc409fda77b49552360e107a}
 ---
 
 # 설계 법칙
@@ -206,7 +206,7 @@ data(medals) + line + x(country) + y(gold) + z(silver)
 #| error: true
 # Unsupported: in a cube a `rule` is a plane (see Space). That is valid
 # grammar, but this engine does not draw it
-data(medals) + rule + z(gold) + space()
+data(medals) + rule + z(gold)
 ```
 
 마지막 두 문장은 모두 마크를 정육면체 안에 놓습니다. 정육면체 안의 `line`은 문법이 허용하지 않으므로, gog는 이 문장을 문법에 맞지 않는 문장으로 거부합니다. 정육면체 안의 평면은 문법이 허용하지만 gog가 그리지 않으므로, 아직 지원하지 않는 문장으로 거부합니다.
