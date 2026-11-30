@@ -22,6 +22,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   The dot plot's pile, `point * stack`, is still refused in the cube, and so is
   a summary on a `text`, whose message now names `point`.
 
+### Changed
+
+- **The angle of `polar()` is labeled at even parts of the turn.** A day of
+  0 to 24 hours reads 0, 6, 12 and 18, where it read 0, 10 and 20, and
+  `x(bearing, limits = c(0, 360))` reads 0, 90, 180 and 270, where it read 0,
+  100, 200 and 300. `tick_count` picks the division: 8 gives eighths, 12
+  twelfths. A turn whose parts do not land on round numbers, such as 1 to 22,
+  keeps its round-number ticks; `limits` states the whole turn.
+
 ### Fixed
 
 - **A summary on a `point` over two categories is refused.** In `point * mean +

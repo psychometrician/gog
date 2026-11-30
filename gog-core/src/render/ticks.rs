@@ -818,6 +818,49 @@ fn format_tick(v: f64, step: f64) -> String {
     }
 }
 
+/// Ticks that divide one **turn** evenly: the angle of `polar()`, where the
+/// axis's two ends are the same spoke (spec §15).
+///
+/// A straight axis is ticked at round steps of 1, 2 or 5 times a power of ten,
+/// and a turn read that way is labeled at places that mean nothing on a circle:
+/// a day of 0 to 24 hours took 0, 10 and 20, and a compass of 0 to 360 degrees
+/// took 0, 100, 200 and 300 (found 2026-11-29 reviewing the Polar chapter; the
+/// author: "10 and 20 hours marks are located at some strange place"). A circle
+/// is read by its quarters and their halves, so the ticks divide the turn into
+/// 4, 8, 12, 6, 3, 24, 36 or 2 equal parts, the division nearest `target`
+/// (quarters by default), and a day reads 0, 6, 12, 18 and a compass 0, 90, 180,
+/// 270.
+///
+/// **Only where the parts land on round numbers.** A division is taken when its
+/// step has at most two significant digits and the turn's start falls on it, so
+/// the labels are numbers a reader would write. A turn that has none, such as the
+/// tide's own 1 to 22 hours, returns `None` and keeps the round-number ticks it
+/// had; `limits = c(0, 24)` states the turn, and then it divides. The last part
+/// ends where the first begins, so the end of the turn is not ticked twice.
+pub fn turn_ticks(lo: f64, hi: f64, target: usize) -> Option<TickSpec> {
+    const DIVISIONS: [usize; 8] = [4, 8, 12, 6, 3, 24, 36, 2];
+    let span = hi - lo;
+    if !(span > 0.0) || !lo.is_finite() || !hi.is_finite() {
+        return None;
+    }
+    let whole = |x: f64| (x - x.round()).abs() <= 1e-9 * x.abs().max(1.0);
+    let round = |step: f64| {
+        let unit = 10f64.powi(step.log10().floor() as i32 - 1);
+        whole(step / unit) && whole(lo / step)
+    };
+    let n = DIVISIONS.iter().copied()
+        .filter(|&n| round(span / n as f64))
+        .min_by_key(|&n| ((n as i64 - target as i64).abs(), n))?;
+    let step = span / n as f64;
+    let values: Vec<f64> = (0..n).map(|k| {
+        let v = lo + step * k as f64;
+        // Clean the float error out of `lo + k * step`, so 0.1 * 3 is 0.3.
+        let unit = 10f64.powi(step.log10().floor() as i32 - 2);
+        (v / unit).round() * unit
+    }).collect();
+    Some(ticks_at(values))
+}
+
 /// Build a `TickSpec` from explicit tick positions (used for bar charts, where
 /// ticks belong under each bar rather than at "nice" numbers).
 /// The step is inferred from the minimum spacing; labels are formatted accordingly.
@@ -926,6 +969,23 @@ pub fn ticks_with_labels(values: Vec<f64>, labels: Vec<String>) -> TickSpec {
 
 #[cfg(test)]
 mod tests {
+    /// A turn is ticked at its quarters (or the division asked for) where they
+    /// fall on round numbers, and keeps the round-number ticks where none do.
+    #[test]
+    fn a_turn_is_ticked_at_its_even_parts() {
+        let labels = |t: TickSpec| t.labels;
+        assert_eq!(labels(turn_ticks(0.0, 24.0, 4).unwrap()), ["0", "6", "12", "18"]);
+        assert_eq!(labels(turn_ticks(0.0, 360.0, 4).unwrap()), ["0", "90", "180", "270"]);
+        assert_eq!(labels(turn_ticks(0.0, 24.0, 12).unwrap()).len(), 12);
+        assert_eq!(labels(turn_ticks(0.0, 360.0, 8).unwrap())[1], "45");
+        assert_eq!(labels(turn_ticks(0.0, 1.0, 4).unwrap()), ["0.00", "0.25", "0.50", "0.75"]);
+        // No even division lands on round numbers: the caller keeps its ticks.
+        assert!(turn_ticks(1.0, 22.0, 4).is_none(), "the tide's own 1 to 22 hours");
+        assert!(turn_ticks(0.0, std::f64::consts::TAU, 4).is_none(), "a turn in radians");
+        assert!(turn_ticks(2.6, 359.7, 4).is_none(), "bearings with no stated turn");
+        assert!(turn_ticks(5.0, 5.0, 4).is_none(), "no span");
+    }
+
     use super::*;
 
     #[test]

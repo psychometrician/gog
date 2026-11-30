@@ -5244,6 +5244,25 @@ fn a_cube_bar_piles_its_groups_in_the_cell() {
     assert!(svg.contains(">Share</text>"), "the share pile titles its axis Share");
 }
 
+/// **A polar angle is labeled at the turn's even parts** (2026-11-29): a day of
+/// hours reads 0, 6, 12, 18 rather than the straight axis's 0, 10, 20, and with
+/// `start = -180` noon is the label at the top. A turn with no round division
+/// keeps the round-number ticks.
+#[test]
+fn a_polar_angle_is_labeled_at_the_turns_even_parts() {
+    let hours: Vec<f64> = (0..=24).map(|h| h as f64).collect();
+    let trips: Vec<f64> = hours.iter().map(|h| 150.0 + 40.0 * (h / 24.0 * 6.28).sin()).collect();
+    let data: HashMap<String, DataFrame> = HashMap::from([("t".to_string(),
+        DataFrame::new().with_float("hour", hours).with_float("trips", trips))]);
+    let spec = PlotSpec::new().data("t").x("hour").y("trips")
+        .coord(CoordSpace::Polar(Default::default())).layer(Layer::new(Mark::Line));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    for h in [">0<", ">6<", ">12<", ">18<"] {
+        assert!(svg.contains(h), "the day's quarter {h} is labeled");
+    }
+    assert!(!svg.contains(">10<") && !svg.contains(">20<"), "no straight-axis steps on the turn");
+}
+
 /// **A point reads the cube's floor as a bar does** (2026-11-29): `point * mean`
 /// draws one dot in each cell, standing where a plain point of the cell's mean
 /// would, and `point * bin` over two numbers one dot in each cell that holds rows.

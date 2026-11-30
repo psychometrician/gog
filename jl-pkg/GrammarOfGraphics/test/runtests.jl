@@ -1112,6 +1112,13 @@ end
     flat_mean = try; render_svg(data(pile_t) + point * mean + x(:a) + y(:b)); "" catch e; e.msg end
     @test occursin("nothing for it to summarize", flat_mean)
 
+    # A polar angle is labeled at the turn's even parts (2026-11-29): a day of
+    # hours reads 0, 6, 12, 18, not the straight axis's 0, 10, 20.
+    day_t = (hour = collect(0.0:24.0), trips = [150 + 40 * sin(h / 24 * 6.28) for h in 0:24])
+    day_svg = render_svg(data(day_t) + line + x(:hour) + y(:trips) + polar())
+    @test all(h -> occursin(h, day_svg), (">0<", ">6<", ">12<", ">18<"))
+    @test !occursin(">10<", day_svg)
+
     # The mesh lines: the seam hairline each face already carried, handed over.
     @test occursin("stroke=\"white\"",
                    render_svg(data(surf) + surface + x(:gx) + y(:gy) + z(:h) +

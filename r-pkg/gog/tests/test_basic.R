@@ -750,6 +750,15 @@ if (!grepl("nothing for it to summarize", flat_mean, fixed = TRUE))
   stop("FAIL: point * mean over two categories should be refused; got: ", flat_mean)
 cat("PASS: a cube's point draws one dot in each cell, and a point over two categories has nothing to summarize\n")
 
+# A polar angle is labeled at the turn's even parts (2026-11-29): a day of hours
+# reads 0, 6, 12, 18, not the straight axis's 0, 10, 20.
+day_t <- data.frame(hour = 0:24, trips = 150 + 40 * sin((0:24) / 24 * 6.28))
+day_svg <- render_svg(data(day_t) + line + x(hour) + y(trips) + polar())
+for (h in c(">0<", ">6<", ">12<", ">18<"))
+  if (!grepl(h, day_svg, fixed = TRUE)) stop("FAIL: the day's quarter ", h, " should be labeled")
+if (grepl(">10<", day_svg, fixed = TRUE)) stop("FAIL: a turn of hours should not be labeled 10")
+cat("PASS: a polar angle is labeled at the turn's even parts\n")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 meshed <- render_svg(data(surf_grid) + surface + x(gx) + y(gy) + z(h) +
                        style(border_color = "white", border_size = 0.6))

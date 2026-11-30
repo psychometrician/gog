@@ -2357,6 +2357,19 @@ impl SvgRenderer {
             && sides.is_empty()
             && eff.iter().all(|df| df.float_col("").is_none() && df.str_col("").is_none());
         let x_ticks = if unbound(x_field, &x_sides) { TickSpec::empty() } else { x_ticks };
+        // **A polar angle is ticked at the turn's even parts** (2026-11-29,
+        // `ticks::turn_ticks`): a day reads 0, 6, 12, 18 rather than 0, 10, 20. Only
+        // a continuous angle: a category already has one tick per slot, a log or a
+        // calendar angle keeps its own steps, and a pie's angle is its measure.
+        let x_ticks = if is_polar && !measure_on_angle && cat_x.is_none() && !x_log
+            && x_time.is_none() && !x_ticks.values.is_empty()
+        {
+            crate::render::ticks::turn_ticks(
+                xs.0, xs.1, scale::tick_count_of(spec.axis_def(&Channel::X)).unwrap_or(4))
+                .unwrap_or(x_ticks)
+        } else {
+            x_ticks
+        };
         let y_ticks = if unbound(y_field, &y_sides) { TickSpec::empty() } else { y_ticks };
 
         // A **cut** tiling *is* the panel, so the panel is fitted to it rather than to

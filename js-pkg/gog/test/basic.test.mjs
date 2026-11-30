@@ -785,6 +785,16 @@ test("a cube's point draws one dot in each cell", () => {
     /nothing for it to summarize/);
 });
 
+// A polar angle is labeled at the turn's even parts (2026-11-29): a day of hours
+// reads 0, 6, 12, 18, not the straight axis's 0, 10, 20.
+test("a polar angle is labeled at the turn's even parts", () => {
+  const hours = Array.from({ length: 25 }, (_, h) => h);
+  const day = { hour: hours, trips: hours.map((h) => 150 + 40 * Math.sin(h / 24 * 6.28)) };
+  const svg = render_svg(plot(data(day), line, x(col.hour), y(col.trips), polar()));
+  for (const h of [">0<", ">6<", ">12<", ">18<"]) assert.ok(svg.includes(h), `the day's quarter ${h}`);
+  assert.ok(!svg.includes(">10<"), "no straight-axis step on the turn");
+});
+
 test("a viewing angle is a number and a label is a string, refused where typed", () => {
   refuses(() => space("left"), /number of degrees/);
   refuses(() => polar("top"), /number of degrees/);

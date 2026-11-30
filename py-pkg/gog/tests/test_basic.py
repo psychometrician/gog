@@ -1030,6 +1030,16 @@ ok("a cube's point draws one dot in each cell")
 refuses("point * mean over two categories",
         lambda: render_svg(data(pile_t, name="pile_t") + point * mean + x(col.a) + y(col.b)))
 
+# A polar angle is labeled at the turn's even parts (2026-11-29): a day of hours
+# reads 0, 6, 12, 18, not the straight axis's 0, 10, 20.
+import math as _math
+_day = {"hour": [float(h) for h in builtins.range(25)],
+        "trips": [150 + 40 * _math.sin(h / 24 * 6.28) for h in builtins.range(25)]}
+_day_svg = render_svg(data(_day, name="day") + line + x(col.hour) + y(col.trips) + polar())
+assert all(h in _day_svg for h in (">0<", ">6<", ">12<", ">18<")), "the day's quarters"
+assert ">10<" not in _day_svg, "no straight-axis step on the turn"
+ok("a polar angle is labeled at the turn's even parts")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 assert 'stroke="white"' in render_svg(
     data(surf, name="surf") + surface + x(col.gx) + y(col.gy) + z(col.h) +
