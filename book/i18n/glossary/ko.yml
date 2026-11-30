@@ -138,6 +138,7 @@ gloss:
   - {en: formal system, ko: 형식 체계, status: draft}
   - {en: ambition, ko: 목표, status: draft, avoid: [야심], note: "야심 carries greed or self-interest"}
   - {en: aesthetics, ko: 미적 속성, status: draft, note: "Wilkinson's and ggplot2's term"}
+  - {en: "algebra (Wilkinson's graphics algebra; Henderson's picture algebra)", ko: "대수(algebra)", status: draft, note: "first use 대수(algebra), then 대수: index.ko, composition.ko, bindings/javascript.ko. Not 대수학"}
   - {en: argument, ko: 인수, status: draft, note: "a function's argument; 인수 also means 'factor', so its English matters at first use"}
   - {en: well-formedness, ko: 적격성, status: draft, note: "Law 8's word"}
   - {en: scope, ko: 범위, status: draft, note: "the book's concept; collides with 지원 범위 for coverage"}
@@ -728,7 +729,7 @@ gloss:
   - {en: "hole (a sunburst's or donut's empty middle)", ko: "구멍(hole)", status: draft, note: "polar.ko; the same word as surface's 구멍(opening), each glossed in its own chapter. To make one is 구멍이 생기다 / 구멍을 내다; a donut is 계층이 하나인 sunburst의 한가운데를 비우면 **donut**이 됩니다 (한가운데, since 가운데 is a node's center later in the chapter). 'The hole is not a setting' is 구멍을 만드는 설정은 따로 없습니다"}
   - {en: "center (of a node: the middle of its region, what partition writes for text)", ko: "가운데(center)", status: draft, note: "polar.ko: 중심 stays the circle's center in the same chapter, so a node's center is **가운데**(center), 그 노드가 차지한 구역의 한가운데. Near it, 가운데 gives up its other senses: 'among' is 그중 or 중에서 (그중 두 계층에만, 반지름 방향과 호 방향 중에서, 둘 중 하나), 'the middle ring' is 둘째 고리, and a midpoint or the empty middle is 한가운데"}
   - {en: "radar band / coxcomb / polar area diagram / spider plot / star plot / Kiviat diagram / donut", ko: "(English, plot terms)", status: draft, note: "polar.ko, by the plot-terms rule; the English here says radar plot where line.ko and rule.ko say radar chart, and each chapter follows its own English. icicle chart keeps the glossary's **icicle** 차트 with one clause (icicle은 고드름이라는 뜻입니다)"}
-  - {en: "polar coordinates", ko: "극좌표(polar coordinates)", status: draft, note: "polar.ko, as index.ko; the space itself is polar 공간"}
+  - {en: "polar coordinates / polar (the space) / circle (the picture)", ko: "극좌표 / polar 공간 / 원", status: ruled, note: "the author, 2026-11-29: 'should we say 원 or 극좌표 … i'm okay if 원 should be allowed with 극좌표'. Three words, three jobs, as the English has them: 극좌표 names the coordinate system (the title 극좌표(polar), first use 극좌표(polar coordinates), the Nightingale and Wilkinson sentences); polar 공간 is gog's space written `polar()` (read-aloud 'in polar' → polar 공간에서); 원 is the shape a plot is drawn in ('in a circle' → 원에, 'around the circle' → 원을 따라). The opening ties them: 원에 그리는 공간을 `polar`라고 합니다. Not 극좌표에서 for 'in a circle'"}
   - {en: "read-aloud: 'in polar, starting at -180'", ko: "start가 -180인 polar 공간에서", status: draft, note: "polar.ko, the setting before the noun it describes, as 'turn이 N인 정육면체 안에서'"}
   - {en: "trips (day_cycle) / tide gauge / sanitary commission (Nightingale)", ko: "이동 횟수(trips) / 관측소(tide gauge) / 위생 위원회", status: draft, note: "polar.ko; 관측소 as scales.ko"}
   - {en: "the Turkish empire (Playfair's pie)", ko: "오스만 제국", status: draft, note: "polar.ko: the name Korean textbooks give the same state"}
