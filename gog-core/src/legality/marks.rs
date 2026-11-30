@@ -28,7 +28,13 @@ pub(super) fn check_slot_shape(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
     // could turn a profile down the page, `rule_for` stopped refusing a categorical
     // `y` on `line`/`step`/`area`/`ribbon`, and a category on both axes is the one
     // pair with nothing to trace, as it is the one with nothing for a bar to measure.
-    if !(is_slot_mark(&layer.mark) || is_path_mark(&layer.mark))
+    // **And a point that summarizes** (2026-11-29): `point * mean + x(<a>) + y(<b>)`
+    // has no number to take the mean of, as a bar has nothing to measure, and drew
+    // every row with the statistic dropped. A plain point over two categories is a
+    // legal grid of rows; only the reduction asks for a number.
+    let summarizing_point = layer.mark == Mark::Point
+        && crate::transform::has_reduction(&layer.transforms);
+    if !(is_slot_mark(&layer.mark) || is_path_mark(&layer.mark) || summarizing_point)
         || cuts_both_positions(&layer.mark, space_of(spec))
     {
         return;
@@ -97,6 +103,7 @@ pub(super) fn check_slot_shape(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
         Mark::Line | Mark::Step => ("trace", "the value the stroke traces across the categories"),
         Mark::Area => ("fill", "the value the region fills to"),
         Mark::Ribbon => ("span", "the column the band's low and high come from"),
+        Mark::Point => ("summarize", "the column the statistic reduces"),
         _ => ("measure", "the length of the bar"),
     };
     let (a, b) = (&x.field, &y.field);

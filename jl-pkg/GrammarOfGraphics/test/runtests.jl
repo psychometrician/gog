@@ -1105,6 +1105,13 @@ end
     @test faces(render_svg(data(pile_t) + bar * sum * stack + x(:a) + y(:b) + z(:v) + color(:g))) ==
           2 * faces(render_svg(data(pile_t) + bar * sum + x(:a) + y(:b) + z(:v)))
 
+    # A point reads the cube's floor as a bar does (2026-11-29): `point * mean`
+    # draws one dot in each cell, and with no number on any axis there is nothing
+    # to summarize, so the flat sentence is refused rather than drawing every row.
+    @test Base.count("<circle", render_svg(data(pile_t) + point * mean + x(:a) + y(:b) + z(:v))) == 2
+    flat_mean = try; render_svg(data(pile_t) + point * mean + x(:a) + y(:b)); "" catch e; e.msg end
+    @test occursin("nothing for it to summarize", flat_mean)
+
     # The mesh lines: the seam hairline each face already carried, handed over.
     @test occursin("stroke=\"white\"",
                    render_svg(data(surf) + surface + x(:gx) + y(:gy) + z(:h) +
@@ -3042,7 +3049,7 @@ end
 @testset "a smoothed point in the cube is refused toward the plane" begin
     drift = (g = [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], h = [3.0, 1.0, 4.0, 1.0, 5.0, 9.0],
              n = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
-    @refuses render_svg(data(drift) + point * smooth + x(:g) + y(:h) + z(:n)) "`bar * mean + x(<a>) + y(<b>) + z(<column>) + space()`"
+    @refuses render_svg(data(drift) + point * smooth + x(:g) + y(:h) + z(:n)) "`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`"
     @test occursin("<svg", render_svg(data(drift) + point * smooth + x(:g) + y(:h)))
 end
 
@@ -5145,7 +5152,7 @@ end
           method = ["raw", "fried", "raw", "fried"], amount = [1.0, 2.0, 3.0, 4.0])
     @refuses render_svg(data(c3; name = "c3") + bar + x(:food) + y(:nutrient) + z(:amount) + color(:method)) "draws one solid in each cell"
     @refuses render_svg(data(c3; name = "c3") + bar * dodge + x(:food) + y(:nutrient) + z(:amount) + color(:method)) "in `space()` is valid grammar"
-    @refuses render_svg(data(c3; name = "c3") + point * mean + x(:food) + y(:nutrient) + z(:amount)) "in `space()` is valid grammar"
+    @refuses render_svg(data(c3; name = "c3") + point * jitter + x(:food) + y(:nutrient) + z(:amount)) "in `space()` is valid grammar"
     @refuses render_svg(data(c3; name = "c3") + bar * count + x(:food) + space()) "needs `y()`"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point * count + x(:lon) + map()) "would be drawn as degrees"
 end

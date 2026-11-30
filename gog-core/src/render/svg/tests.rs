@@ -5244,6 +5244,44 @@ fn a_cube_bar_piles_its_groups_in_the_cell() {
     assert!(svg.contains(">Share</text>"), "the share pile titles its axis Share");
 }
 
+/// **A point reads the cube's floor as a bar does** (2026-11-29): `point * mean`
+/// draws one dot in each cell, standing where a plain point of the cell's mean
+/// would, and `point * bin` over two numbers one dot in each cell that holds rows.
+/// It was refused, as having a second reading in the dot plot's pile, which the
+/// cube keeps behind `* stack` as the plane does.
+#[test]
+fn a_cube_point_draws_one_dot_in_each_cell() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let rows: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "p", "q"])).with_str("b", s(&["u", "u", "u"]))
+        .with_float("v", vec![2.0, 4.0, 5.0]))]);
+    let means: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "q"])).with_str("b", s(&["u", "u"]))
+        .with_float("v", vec![3.0, 5.0]))]);
+    let cube = |l: Layer| PlotSpec::new().data("t").x("a").y("b").z("v")
+        .coord(CoordSpace::Space(SpaceView::default())).layer(l);
+    let summary = SvgRenderer::default().render(&cube(Layer::new(Mark::Point).transform(Transform::Mean)), &rows);
+    let plain = SvgRenderer::default().render(&cube(Layer::new(Mark::Point)), &means);
+    assert_eq!(summary.matches("<circle").count(), 2, "one dot for each of the two cells");
+    // The two differ only in the sentence they read aloud ("derived by mean").
+    let unspoken = |svg: &str| svg.lines().filter(|l| !l.contains("aria-label")).collect::<Vec<_>>().join("\n");
+    assert_eq!(unspoken(&summary), unspoken(&plain), "each dot stands where a plain point of its cell's mean does");
+
+    let xs: Vec<f64> = (0..40).map(|i| (i % 8) as f64).collect();
+    let ys: Vec<f64> = (0..40).map(|i| (i / 8) as f64).collect();
+    let field: HashMap<String, DataFrame> = HashMap::from([("t".to_string(),
+        DataFrame::new().with_float("x", xs).with_float("y", ys))]);
+    let spec = PlotSpec::new().data("t").x("x").y("y")
+        .coord(CoordSpace::Space(SpaceView::default()))
+        .layer(Layer::new(Mark::Point).transform(Transform::Bin));
+    let svg = SvgRenderer::default().render(&spec, &field);
+    assert!(svg.contains(">Count</text>"), "the count stands on `z`, titled Count");
+    let cells = crate::transform::bin2d(&field["t"], "x", "y", None, Default::default()).len();
+    let dots = svg.matches("<circle").count();
+    assert!(cells > 1 && cells < 40, "the cut groups rows: {cells} cells for 40 rows");
+    assert_eq!(dots, cells, "one dot for each cell that holds rows, not each row");
+}
+
 /// **The cube's dropped names are said with the axis as the subject** (2026-11-29):
 /// "the cube's `x` axis has no room for …", whatever the count. The verb agreed
 /// with the list, so several names read "the cube's `x` axis have no room".

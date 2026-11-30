@@ -1021,6 +1021,15 @@ _single = render_svg(data(pile_t, name="pile_t") + bar * sum + x(col.a) + y(col.
 assert _pile == 2 * _single, (_pile, _single)
 ok("a cube's bar piles its groups in the cell")
 
+# A point reads the cube's floor as a bar does (2026-11-29): `point * mean` draws
+# one dot in each cell, and with no number on any axis there is nothing to summarize.
+_dots = render_svg(data(pile_t, name="pile_t") + point * mean + x(col.a) + y(col.b) +
+                   z(col.v)).count("<circle")
+assert _dots == 2, _dots
+ok("a cube's point draws one dot in each cell")
+refuses("point * mean over two categories",
+        lambda: render_svg(data(pile_t, name="pile_t") + point * mean + x(col.a) + y(col.b)))
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 assert 'stroke="white"' in render_svg(
     data(surf, name="surf") + surface + x(col.gx) + y(col.gy) + z(col.h) +
@@ -3548,7 +3557,7 @@ ok("a bare space() over a transform in the plane is drawn flat")
 # as every smooth in the cube is. The same block runs in all four bindings.
 _drift = {"g": [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], "h": [3.0, 1.0, 4.0, 1.0, 5.0, 9.0],
           "n": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]}
-assert "`bar * mean + x(<a>) + y(<b>) + z(<column>) + space()`" in _refusal(
+assert "`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`" in _refusal(
     lambda: render_svg(data(_drift) + point * smooth + x(col.g) + y(col.h) + z(col.n)))
 render_svg(data(_drift) + point * smooth + x(col.g) + y(col.h))
 ok("a smoothed point in the cube is refused toward the plane")
@@ -5984,7 +5993,7 @@ _refused(lambda: data(_c3, name="c3") + bar + x(col.food) + y(col.nutrient) + z(
          + color(col.method), "draws one solid in each cell")
 _refused(lambda: data(_c3, name="c3") + bar * dodge + x(col.food) + y(col.nutrient) + z(col.amount)
          + color(col.method), "in `space()` is valid grammar")
-_refused(lambda: data(_c3, name="c3") + point * mean + x(col.food) + y(col.nutrient) + z(col.amount),
+_refused(lambda: data(_c3, name="c3") + point * jitter + x(col.food) + y(col.nutrient) + z(col.amount),
          "in `space()` is valid grammar")
 _refused(lambda: data(_c3, name="c3") + bar * count + x(col.food) + space(), "needs `y()`")
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}, name="g") + point * count

@@ -1779,14 +1779,14 @@ fn a_page_reads_one_column_two_ways_without_refusing() {
 
 /// A smoothed point in the cube lost its third position and drew an empty cube,
 /// in silence. It is refused as every smooth in the cube is, and pointed at the
-/// bar for a floor summary, since a point was never given the pairwise group-by.
+/// point's own floor summary, one dot per cell (since 2026-11-29).
 #[test]
 fn a_smoothed_point_in_the_cube_is_refused_toward_the_plane() {
     let d = check(&base().z("value")
         .layer(Layer::new(Mark::Point).transform(Transform::Smooth)), &data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("`point * smooth` fits a curve")
-        && x.message.contains("`bar * mean + x(<a>) + y(<b>) + z(<column>) + space()`")),
+        && x.message.contains("`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`")),
         "point * smooth with z: {:?}", msgs(&d));
     let flat = check(&base().layer(Layer::new(Mark::Point).transform(Transform::Smooth)), &data());
     assert!(!flat.iter().any(Diagnostic::is_fatal), "flat point * smooth: {:?}", msgs(&flat));
@@ -12601,10 +12601,38 @@ fn the_spaces_say_what_they_do_not_draw() {
     assert!(says(&d, DiagnosticKind::Illegal, "`| facet(method)`"));
     let d = check(&in_cube(Layer::new(Mark::Bar).transform(Transform::Sum)), &cube3);
     assert!(!d.iter().any(Diagnostic::is_fatal), "one bar per cell draws: {:?}", msgs(&d));
-    // A statistic on a point in the cube is not built.
-    let d = check(&in_cube(Layer::new(Mark::Point).transform(Transform::Mean)), &cube3);
-    assert!(says(&d, DiagnosticKind::Unsupported, "`bar * mean + x(<a>) + y(<b>) + z(<column>)"),
+    // A statistic on a point reads the floor as a bar's does (2026-11-29): one dot
+    // in each cell, at its value on `z`. Its pile is still not built, and a text has
+    // no `z` to stand a summary on, so its refusal names the point.
+    for t in [Transform::Mean, Transform::Sum, Transform::Median] {
+        let d = check(&in_cube(Layer::new(Mark::Point).transform(t.clone())), &cube3);
+        assert!(!d.iter().any(Diagnostic::is_fatal), "point * {t:?} in the cube: {:?}", msgs(&d));
+    }
+    let tally = PlotSpec::new().data("c").x("food").y("method").coord(cube())
+        .layer(Layer::new(Mark::Point).transform(Transform::Count));
+    let d = check(&tally, &cube3);
+    assert!(!d.iter().any(Diagnostic::is_fatal), "point * count on a floor: {:?}", msgs(&d));
+    let d = check(&in_cube(Layer::new(Mark::Point).transform(Transform::Count).transform(Transform::Stack)), &cube3);
+    assert!(says(&d, DiagnosticKind::Unsupported, "`point * stack` in `space()`"), "{:?}", msgs(&d));
+    let d = check(&in_cube(Layer::new(Mark::Text).transform(Transform::Mean)
+        .encode(Channel::Label, "amount")), &cube3);
+    assert!(says(&d, DiagnosticKind::Unsupported,
+        "`point * mean + x(<a>) + y(<b>) + z(<column>) + space()` draws it as a dot"), "{:?}", msgs(&d));
+    // With no number on any axis there is nothing to summarize, flat or with a bare
+    // `space()`; the point drew every row with its mean dropped.
+    let floor = |coord: bool| {
+        let s = PlotSpec::new().data("c").x("food").y("method")
+            .layer(Layer::new(Mark::Point).transform(Transform::Mean));
+        if coord { s.coord(cube()) } else { s }
+    };
+    let d = check(&floor(false), &cube3);
+    assert!(says(&d, DiagnosticKind::Illegal, "so there is nothing for it to summarize. One axis"),
         "{:?}", msgs(&d));
+    let d = check(&floor(true), &cube3);
+    assert!(says(&d, DiagnosticKind::Illegal, "In the cube, `x` and `y` are the floor and `z` is \
+        the column the statistic reduces: add `z(<column>)`"), "{:?}", msgs(&d));
+    let plain = PlotSpec::new().data("c").x("food").y("method").layer(Layer::new(Mark::Point));
+    assert!(!check(&plain, &cube3).iter().any(Diagnostic::is_fatal), "a plain point over two categories draws");
 
     // On a map a count is not a latitude; a reduction keeps its degrees.
     let mut geo = HashMap::new();

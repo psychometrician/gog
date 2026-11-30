@@ -14,9 +14,21 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   groups on a flat plot. `stack(share = TRUE)` fills every pile to one and titles
   the axis Share. It was refused as not built. `dodge` and `jitter` are still
   refused in the cube.
+- **A point in the cube draws one dot in each cell of the floor.** `point * mean
+  + x(continent) + y(era) + z(life)` draws each cell's mean as a dot at its
+  height, as `bar * mean` draws a bar, and with `space()` a `point * count` or
+  `point * bin` stands its count there. A thin bar under each dot, `bar * mean +
+  style(gap = 0.99)`, makes a 3-D lollipop chart. It was refused as not built.
+  The dot plot's pile, `point * stack`, is still refused in the cube, and so is
+  a summary on a `text`, whose message now names `point`.
 
 ### Fixed
 
+- **A summary on a `point` over two categories is refused.** In `point * mean +
+  x(continent) + y(era)` no axis holds a number to take the mean of, and the plot
+  drew every row with the mean left out. It now says that one axis must hold a
+  continuous column, or in the cube that `z(<column>)` is missing, as `bar` and
+  `line` already did.
 - **Each piece of a stacked bar on a log axis starts where the one below it
   ends.** On a log `y`, every piece above the first was drawn from a foot in the
   data's units, so it floated far up the axis and was cut off at the top of the

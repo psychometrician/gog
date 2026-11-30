@@ -738,6 +738,18 @@ if (!grepl("facet(g)", crowd, fixed = TRUE) || grepl("facet(b)", crowd, fixed = 
   stop("FAIL: the crowded cell should name `g`, which splits it: ", crowd)
 cat("PASS: a cube's bar piles its groups, and a crowded cell names its column\n")
 
+# A point reads the cube's floor as a bar does (2026-11-29): `point * mean` draws
+# one dot in each cell at the cell's mean, and with no number on any axis there is
+# nothing to summarize, so the flat sentence is refused rather than drawing every row.
+dot_svg <- render_svg(data(pile_t) + point * mean + x(a) + y(b) + z(v))
+dots <- lengths(regmatches(dot_svg, gregexpr("<circle", dot_svg, fixed = TRUE)))
+if (dots != 2L) stop("FAIL: point * mean in the cube should draw a dot in each of 2 cells; drew ", dots)
+flat_mean <- tryCatch({ render_svg(data(pile_t) + point * mean + x(a) + y(b)); "" },
+                      error = function(e) conditionMessage(e))
+if (!grepl("nothing for it to summarize", flat_mean, fixed = TRUE))
+  stop("FAIL: point * mean over two categories should be refused; got: ", flat_mean)
+cat("PASS: a cube's point draws one dot in each cell, and a point over two categories has nothing to summarize\n")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 meshed <- render_svg(data(surf_grid) + surface + x(gx) + y(gy) + z(h) +
                        style(border_color = "white", border_size = 0.6))
@@ -6118,7 +6130,7 @@ local({
                       n = c(1, 2, 3, 4, 5, 6))
   refuses("a smoothed point in the cube",
           render_svg(data(drift) + point * smooth + x(g) + y(h) + z(n)),
-          "`bar * mean + x(<a>) + y(<b>) + z(<column>) + space()`")
+          "`point * mean + x(<a>) + y(<b>) + z(<column>) + space()`")
   render_svg(data(drift) + point * smooth + x(g) + y(h))
   cat("PASS: a smoothed point in the cube is refused toward the plane\n")
 })
@@ -8835,7 +8847,7 @@ local({
                    stringsAsFactors = FALSE)
   refused(data(c3) + bar + x(food) + y(nutrient) + z(amount) + color(method), "draws one solid in each cell")
   refused(data(c3) + bar * dodge + x(food) + y(nutrient) + z(amount) + color(method), "in `space()` is valid grammar")
-  refused(data(c3) + point * mean + x(food) + y(nutrient) + z(amount), "in `space()` is valid grammar")
+  refused(data(c3) + point * jitter + x(food) + y(nutrient) + z(amount), "in `space()` is valid grammar")
   refused(data(c3) + bar * count + x(food) + space(), "needs `y()`")
   g <- data.frame(lon = c(10, 10, 50), lat = c(0, 60, 30))
   refused(data(g) + point * count + x(lon) + map(), "would be drawn as degrees")

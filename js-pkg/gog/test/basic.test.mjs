@@ -775,6 +775,16 @@ test("a cube's bar piles its groups in the cell", () => {
   assert.equal(faces(piled), 2 * faces(single));
 });
 
+// A point reads the cube's floor as a bar does (2026-11-29): `point * mean` draws
+// one dot in each cell, and with no number on any axis there is nothing to summarize.
+test("a cube's point draws one dot in each cell", () => {
+  const t = { a: ["p", "p", "q", "q"], b: ["u", "u", "u", "u"], v: [1, 2, 3, 4] };
+  const svg = render_svg(plot(data(t), layer(point, mean), x(col.a), y(col.b), z(col.v)));
+  assert.equal(svg.split("<circle").length - 1, 2);
+  refuses(() => render_svg(plot(data(t), layer(point, mean), x(col.a), y(col.b))),
+    /nothing for it to summarize/);
+});
+
 test("a viewing angle is a number and a label is a string, refused where typed", () => {
   refuses(() => space("left"), /number of degrees/);
   refuses(() => polar("top"), /number of degrees/);
@@ -3709,7 +3719,7 @@ test("a bare space() over a transform in the plane is drawn flat", () => {
 test("a smoothed point in the cube is refused toward the plane", () => {
   const drift = { g: [1.5, 2.5, 3.1, 4.2, 5.3, 6.1], h: [3, 1, 4, 1, 5, 9], n: [1, 2, 3, 4, 5, 6] };
   assert.match(refusalOf(() => render_svg(plot(data(drift), layer(point, smooth),
-    x(col.g), y(col.h), z(col.n)))), /`bar \* mean \+ x\(<a>\) \+ y\(<b>\) \+ z\(<column>\) \+ space\(\)`/);
+    x(col.g), y(col.h), z(col.n)))), /`point \* mean \+ x\(<a>\) \+ y\(<b>\) \+ z\(<column>\) \+ space\(\)`/);
   assert.ok(render_svg(plot(data(drift), layer(point, smooth), x(col.g), y(col.h))).includes("<svg"));
 });
 
@@ -5952,7 +5962,7 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
     /draws one solid in each cell/);
   refuses(() => render_svg(plot(d, layer(bar, dodge), x(col.food), y(col.nutrient), z(col.amount), color(col.method))),
     /in `space\(\)` is valid grammar/);
-  refuses(() => render_svg(plot(d, layer(point, mean), x(col.food), y(col.nutrient), z(col.amount))),
+  refuses(() => render_svg(plot(d, layer(point, jitter), x(col.food), y(col.nutrient), z(col.amount))),
     /in `space\(\)` is valid grammar/);
   refuses(() => render_svg(plot(d, layer(bar, count), x(col.food), space())), /needs `y\(\)`/);
   refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30] }, { name: "g" }), layer(point, count),

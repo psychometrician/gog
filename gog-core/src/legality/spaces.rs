@@ -298,9 +298,9 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     // **`point` is asked too, though it cuts no floor.** A smoothed point is the
     // fitted curve drawn as dots, and in the cube it has the same want of a domain:
     // the fit came back with `x` and `y` and no `z`, so every dot lost its third
-    // position and the plot was an empty cube with a 0 to 1 axis, in silence. Its
-    // way to summarize a floor is the bar's, since a point was never given the
-    // pairwise group-by (`cuts_both_positions`), so the direction names `bar`.
+    // position and the plot was an empty cube with a 0 to 1 axis, in silence. Since
+    // 2026-11-29 a point reads the floor as a bar does (`cuts_both_positions`), so
+    // the direction names the point's own summary, one dot per cell.
     if projects {
         for layer in &spec.layers {
             let cuts = cuts_both_positions(&layer.mark, SpaceKind::Space);
@@ -311,7 +311,7 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                 Transform::Smooth | Transform::Straight => true,
                 // A band on a point is refused wherever it stands, since a point
                 // draws one value and a band is a span, so it is said there, once.
-                Transform::SmoothBand | Transform::StraightBand => cuts,
+                Transform::SmoothBand | Transform::StraightBand => cuts && layer.mark != Mark::Point,
                 _ => false,
             }) else {
                 continue;
@@ -346,9 +346,10 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     // unmoved; `point * mean + x(continent) + y(era) + z(life)` drew every row, and
     // over two numbers an empty cube with a 0 to 1 axis; `point * bin + x(life) +
     // space()` put the count on two axes; and `path * density + z(year)` drew no
-    // line at all. A point is not given the floor's two-dimensional reading here,
-    // because it has two (a dot for each cell, or a pile of dots), and choosing is a
-    // design not yet made; the bar already reads the floor, so the direction names it.
+    // line at all. A point was refused here too, as having two readings of the floor
+    // (a dot for each cell, or a pile of dots). Since 2026-11-29 it takes the first,
+    // the reading `point * mean` has flat, and its pile stays refused as `stack`
+    // above. A text still has no `z` to stand a summary on.
     if projects {
         for layer in &spec.layers {
             let m = mark_name(&layer.mark);
@@ -389,7 +390,7 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                     continue;
                 }
             }
-            if matches!(layer.mark, Mark::Point | Mark::Text) {
+            if layer.mark == Mark::Text {
                 if let Some(t) = layer.transforms.iter().find(|t| matches!(t,
                     Transform::Bin | Transform::Count | Transform::Density | Transform::Proportion
                         | Transform::Sum | Transform::Mean | Transform::Median
@@ -405,10 +406,10 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                             "gog: `{m} * {t}` in `space()` is valid grammar, but this engine \
                              does not draw it: in the cube a statistic summarizes the rows in \
                              each cell of the floor and draws the answer along `z`, and of \
-                             the marks the cube draws, `bar`, `box` and `interval` read the \
-                             floor that way. `bar * {t} + x(<a>) + y(<b>){column} + space()` \
-                             draws it as a bar in each cell. To draw `{m} * {t}` flat, drop \
-                             {flat}."
+                             the marks the cube draws, `bar`, `point`, `box` and `interval` \
+                             read the floor that way. `point * {t} + x(<a>) + y(<b>){column} + \
+                             space()` draws it as a dot in each cell, and `bar * {t}` as a \
+                             bar. To draw `{m} * {t}` flat, drop {flat}."
                         ),
                     });
                     continue;

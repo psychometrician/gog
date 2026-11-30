@@ -492,23 +492,25 @@ pub fn has_no_measure_axis(mark: &Mark) -> bool {
 /// Asked in one place so the transform stage, the axis fitting, the legality checks
 /// and the mark writers cannot disagree about how many dimensions a layer is in.
 ///
-/// Restricted to the marks that **take an extent on the floor and measure up**,
-/// rather than stated for every mark with a measure axis. `point` also leaves an axis
-/// free (the dot plot's pile is `point * bin * stack`), so the subtraction would give
-/// it two dimensions in space as well — a reading nobody has designed, and claiming it
-/// here would be the enumeration §5 refuses. `box`/`interval` inherit the widening for
-/// free on the day they learn to stand in the cube, because that is exactly what
-/// `mark_draws_in_space` will then say.
+/// Restricted to the marks that **measure up from the floor**, rather than stated for
+/// every mark with a measure axis. `box`/`interval` inherited the widening for free
+/// on the day they learned to stand in the cube, because that is exactly what
+/// `mark_draws_in_space` then said.
 ///
-/// The set is the slot marks **plus `surface`**, and the two halves differ in what
+/// The set is the slot marks **plus `surface` and `point`**, and they differ in what
 /// they take off the floor rather than in the subtraction: a slot mark stands *in* a
 /// cell and reads its edges, a surface spans the whole floor and reads its rows as
-/// nodes (spec §15). Both spend the third axis on the measurement, which is the only
-/// thing this predicate asks.
+/// nodes (spec §15), and a point stands at a cell's center (2026-11-29). All three
+/// spend the third axis on the measurement, which is the only thing this predicate
+/// asks. A point had been left out because it has a second reading, the dot plot's
+/// pile, but flat that pile is asked for with `* stack` and a plain `point * mean`
+/// is one dot per slot; the cube keeps the same split, one dot per cell, and its pile
+/// stays unbuilt (`check_space` refuses `point * stack` there). A plain point
+/// has no statistic, so nothing groups it and it stays a scatter.
 pub fn cuts_both_positions(mark: &Mark, space: SpaceKind) -> bool {
     has_no_measure_axis(mark)
         || (space == SpaceKind::Space
-            && (is_slot_mark(mark) || *mark == Mark::Surface)
+            && (is_slot_mark(mark) || matches!(mark, Mark::Surface | Mark::Point))
             && mark_draws_in_space(mark, space))
 }
 
