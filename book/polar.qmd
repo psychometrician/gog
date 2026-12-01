@@ -470,8 +470,13 @@ data(winds) + bar * count * stack + color(direction) + polar()
 polar."*
 
 Read the sentence: a bar, counted, stacked, colored by direction, in polar. Not
-one word of it is about pies. The slices are the segments of a stacked bar, and
-the angles are their shares. The legend says which direction each slice is.
+one word of it is about pies. It has no `y()` either. `count` counts the rows for
+each direction, and `y` draws those counts, as in any bar chart derived by
+`count`. You can still write `y(count)` to say so in the sentence, and it draws
+the same pie ([Columns a transform
+writes](transforms.qmd#columns-a-transform-writes)). The slices are the segments
+of a stacked bar, and the angles are their shares. The legend says
+which direction each slice is.
 
 The flat form is the same sentence without the last atom, and it is a real chart
 of its own, the one column that shows how a total divides:
@@ -482,6 +487,9 @@ data(winds) + bar * count * stack + color(direction)
 
 *"Given the winds: bars derived by count and stack, color by direction."*
 
+The plot seems to have an `x` axis, but nothing is on it: no name and no ticks.
+No column is on `x`, so the axis has nothing to show.
+
 Those two pictures carry identical numbers. Wilkinson's second chapter is called
 *How To Make a Pie*, and his answer is exactly this: a pie chart is a stacked
 bar in polar coordinates. The column's height is the pie's full turn, and each
@@ -489,12 +497,19 @@ segment's share of the height is its slice's share of the circle.
 
 Nothing new was added to the grammar to reach it. There is no `pie()` atom, no
 `type = "pie"`, and no argument anywhere that says which chart to draw. Two
-things happen on their own. First, a bar split only by color is in one
-slot, so it needs no position axis. Dropping `x` is how you say that. Second,
-`count` writes `y`, the plot's only position, so there is nothing to choose
-between: `y` becomes the angle, and the radius is left as the constant that
-sets the pie's size. Wilkinson's book makes the same distinction: its
-one-argument polar function is a separate tool from the two-argument one.
+things happen on their own. First, the plot has one bar. No column is on `x` to
+split the rows into several bars, so the whole total stacks into one. Second,
+`y` is then the plot's only position, so there is nothing to choose between: `y` becomes the
+angle. The radius shows no data and only sets the
+pie's size.
+
+Wilkinson's book makes the same distinction with two functions. His
+*polar.theta* takes one position and makes it the angle, and it draws a pie. His
+*polar* takes two positions, the angle and the radius, and it draws a rose like
+Nightingale's. In gog one `polar()` does both, and the positions in the sentence
+decide which. `bar * count * stack + color(direction) + polar()` has one
+position and draws the pie above. `bar * count + x(direction) + polar()` has two
+and draws the rose at the start of this chapter.
 
 One more space draws the same shares. Drop `stack` and write `nest()` instead of
 `polar()`, and each share becomes an area: the treemap, which [Nest](nest.qmd)
@@ -506,8 +521,8 @@ teaches later. The three sentences differ in two words, `stack` and the space:
 | `bar * count * stack + color(direction) + polar()` | a pie | an angle |
 | `bar * count + color(direction) + nest()` | a treemap | an area |
 
-The measure can be any single number that summarizes a group, not just a count.
-Swap `count` for `sum`, name the column it should total, and the same eight
+The measure does not have to be the number of rows. Any total works, because
+totals add up to a whole. Swap `count` for `sum`, name the column it should total, and the same eight
 directions are weighted by wind speed rather than by how often the wind blew:
 
 ```{r}
@@ -524,19 +539,55 @@ gentlest, so theirs shrink by roughly two fifths, even though exactly the same
 observations went into them. Swapping one atom changed which question the circle
 answers.
 
+`mean`, `median`, `max` and `min` draw a pie too, but their values do not add up.
+The full circle then stands for a total of averages, which means nothing. A stack
+of means has the same problem ([Stacked bars](marks/bar.qmd#stacked-bars-piled-up)).
+To compare averages around the circle, draw a rose:
+`bar * mean + x(direction) + y(speed) + polar()`.
+
 Swap `count` for `proportion` instead, and the angles stay the same, because in
-a pie each slice's angle is already its share of the whole. In the pie, only the
-axis name changes. The flat stacked bar is where the change shows, because its
-axis now runs from 0 to 1:
+a pie each slice's angle is already its share of the whole. Below, the pie on the
+right differs from the count pie only in its axis name. The flat stacked bar on
+the left is where the change shows, because its axis now runs from 0 to 1:
 
 ```{r}
-data(winds) + bar * proportion * stack + color(direction)
+((data(winds) + bar * proportion * stack + color(direction) +
+    title("Flat: shares from 0 to 1") + theme(legend = "bottom")) |
+   (data(winds) + bar * proportion * stack + color(direction) + polar() +
+      title("Polar: shares as angles") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
-*"Given the winds: bars derived by proportion and stack, color by direction."*
+*"Given the winds: bars derived by proportion and stack, color by direction,
+beside the same in polar."*
 
 Each segment's height is now its share. West runs from 0.66 to 0.90, a share of
 0.24, which is the quarter of the circle its slice takes in the count pie.
+
+Most pies also print each slice's share inside the slice. A `text` layer with
+the same two transforms does that, as it labels the segments of a stacked bar
+([Labels on stacked bars](marks/text.qmd#labels-on-stacked-bars)).
+`group(direction)` splits the labels the way `color(direction)` splits the bars,
+so each label lands in its own slice. `percent = TRUE` writes each share as a
+percent, and `style(color = "white")` makes the letters readable on every color:
+
+```{r}
+data(winds) + bar * proportion * stack + color(direction) +
+  text * proportion * stack + group(direction) +
+  label(proportion, percent = TRUE) + style(color = "white") + polar()
+```
+
+*"Given the winds: bars derived by proportion and stack, colored by direction,
+and also text derived by proportion and stack, grouped by direction, label by
+proportion written as a percent, in polar."*
+
+Each label is at the middle of its slice, halfway out from the center. West
+reads 23.9%. Without `polar()`, each of the same labels is in its own segment of
+the stacked column. To print the counts instead, write `count` in place of
+`proportion` in both layers, and `label(count)`. If the labels are too small or
+too large, `style(size = )` sets their size in pixels, 13 by default, beside
+`color` in the same `style()` ([Styling: one color, one
+size](marks/text.qmd#styling-one-color-one-size)).
 
 The split has to be there. A stack with nothing to pile, or a bar with neither a
 position nor a split, is refused rather than guessed at. So is a statistic that
