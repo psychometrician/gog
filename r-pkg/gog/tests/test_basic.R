@@ -759,6 +759,19 @@ for (h in c(">0<", ">6<", ">12<", ">18<"))
 if (grepl(">10<", day_svg, fixed = TRUE)) stop("FAIL: a turn of hours should not be labeled 10")
 cat("PASS: a polar angle is labeled at the turn's even parts\n")
 
+# A text stands in the pile's one slot by the bar's rule (2026-11-30), so a pie
+# carries a label in each slice; without a split the text still needs its `x`.
+pie_t <- data.frame(g = c("a", "a", "a", "b", "b", "c"))
+pie_svg <- render_svg(data(pie_t) + bar * count * stack + color(g) +
+                        text * count * stack + group(g) + label(count) + polar())
+for (n in c(">3<", ">2<", ">1<"))
+  if (!grepl(n, pie_svg, fixed = TRUE)) stop("FAIL: the pie should label its slice ", n)
+lone_text <- tryCatch({ render_svg(data(pie_t) + text * count * stack + label(count)); "" },
+                      error = function(e) conditionMessage(e))
+if (!grepl("`text` needs `x()`", lone_text, fixed = TRUE))
+  stop("FAIL: an unsplit text with no x should be refused; got: ", lone_text)
+cat("PASS: a pie carries a label in each slice, and an unsplit text still needs its x\n")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 meshed <- render_svg(data(surf_grid) + surface + x(gx) + y(gy) + z(h) +
                        style(border_color = "white", border_size = 0.6))

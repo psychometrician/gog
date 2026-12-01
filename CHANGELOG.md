@@ -21,6 +21,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   style(gap = 0.99)`, makes a 3-D lollipop chart. It was refused as not built.
   The dot plot's pile, `point * stack`, is still refused in the cube, and so is
   a summary on a `text`, whose message now names `point`.
+- **A pie carries a label in each slice.** A `text` stacked and split the way
+  the bar is takes the same one slot, so `bar * proportion * stack +
+  color(direction) + text * proportion * stack + group(direction) +
+  label(proportion, percent = TRUE) + polar()` writes each slice's share at its
+  middle, halfway out from the center. Without `polar()` each label is in its
+  own segment of the one stacked column. A `text` with no `x` was refused; with
+  no split it still is.
 
 ### Changed
 

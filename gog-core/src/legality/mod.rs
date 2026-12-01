@@ -1233,7 +1233,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 continue;
             }
             // The horizontal pile needs no `y`, as the upright one needs no `x`.
-            if channel == Channel::Y && bar_is_one_pile_sideways(spec, layer, df) {
+            if channel == Channel::Y && is_one_pile_sideways(spec, layer, df) {
                 continue;
             }
             // In the packing the measure is the one position a space with no

@@ -2518,7 +2518,7 @@ impl SvgRenderer {
         // tick list so no axis is drawn under a chart that has none.
         let one_slot = x_field.is_empty()
             && spec.layers.iter()
-                .any(|l| crate::legality::bar_is_one_pile(spec, l, ctx.resolve_data(&l.data)));
+                .any(|l| crate::legality::is_one_pile(spec, l, ctx.resolve_data(&l.data)));
         let (x_ticks, xs) = if one_slot {
             (TickSpec::empty(), (-0.5, 0.5))
         } else {
@@ -2527,7 +2527,7 @@ impl SvgRenderer {
         // The horizontal pile has the same one slot, on `y` (F8).
         let one_slot_y = y_field.is_empty()
             && spec.layers.iter()
-                .any(|l| crate::legality::bar_is_one_pile_sideways(spec, l, ctx.resolve_data(&l.data)));
+                .any(|l| crate::legality::is_one_pile_sideways(spec, l, ctx.resolve_data(&l.data)));
         let (y_ticks, ys) = if one_slot_y {
             (TickSpec::empty(), (-0.5, 0.5))
         } else {

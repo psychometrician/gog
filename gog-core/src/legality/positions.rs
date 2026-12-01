@@ -18,20 +18,33 @@ use super::*;
 // reads the bindings, the way `slot_orient` does), and it means the same thing in
 // both coordinate spaces, so Law 2 holds. Without the split it stays refused —
 // every row would pile into one place with nothing to tell them apart.
+//
+// **`text` stands in the same slot** (ruled 2026-11-30, the author: "most of pie
+// chart excel created have labels in pie section"). A text layer is how a pile's
+// segments are labeled: `text * stack` sets each label at the middle of its own
+// segment, and with an `x` that already labeled stacked bars and the rings
+// `polar()` bends them into. With no `x` it was refused for the missing position,
+// so the pie, the one pile with no key at all, was the one pile that could not
+// carry its shares, while Wilkinson's own pie (§9.1.6.1, Figure 9.20) labels its
+// slices. Under `GOG_STRICT=0` the labels drew in the wrong slices, because no
+// rule had placed them in the slot. The condition is the bar's, read for the
+// text's own splits (`color`, `group`): take the split away and `x` is required
+// again.
 // ---------------------------------------------------------------------------
 
-pub fn bar_divides_one_slot(layer: &Layer) -> bool {
-    // Any channel that splits a bar, which is `color` and `pattern`: the same
-    // split that piles and dodges a bar everywhere else divides its one slot here
-    // (Law 2). This asked for `group`, which a bar refuses, and not `pattern`, so
-    // a hatched one-slot pile was refused while a colored one drew.
-    layer.mark == Mark::Bar
-        && splitting_channels(&Mark::Bar).iter().any(|ch| layer.encodings.contains_key(ch))
+pub fn divides_one_slot(layer: &Layer) -> bool {
+    // Any channel that splits the mark: for a bar `color` and `pattern`, for a
+    // text `color` and `group`. The same split that piles and dodges the mark
+    // everywhere else divides its one slot here (Law 2). This asked a bar for
+    // `group`, which a bar refuses, and not `pattern`, so a hatched one-slot pile
+    // was refused while a colored one drew.
+    matches!(layer.mark, Mark::Bar | Mark::Text)
+        && splitting_channels(&layer.mark).iter().any(|ch| layer.encodings.contains_key(ch))
 }
 
 /// Is this bar **one pile** the split divides, with no key axis at all? Law 7's
 /// relaxation (spec §4) is for a bar that needs no position axis, and
-/// `bar_divides_one_slot` says only that the split is there.
+/// `divides_one_slot` says only that the split is there.
 ///
 /// A `y` naming a column that a tally does not read *is* a position axis: a tally
 /// makes its measure itself, so that column can only be the key, as `slot_orient`
@@ -48,8 +61,8 @@ pub fn bar_divides_one_slot(layer: &Layer) -> bool {
 /// the length of the pile, found nothing to add up, and drew an empty panel in
 /// silence (§12). Read as a key, the bar is short of its measure, and the missing
 /// position says so.
-pub fn bar_is_one_pile(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {
-    if !bar_divides_one_slot(layer) || spec.position_for(layer, &Channel::X).is_some() {
+pub fn is_one_pile(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {
+    if !divides_one_slot(layer) || spec.position_for(layer, &Channel::X).is_some() {
         return false;
     }
     let keyed = spec.position_for(layer, &Channel::Y)
@@ -75,8 +88,8 @@ pub(super) fn names_a_key(layer: &Layer, df: Option<&DataFrame>, field: &str) ->
 /// and wrong for a statistic (it measures it). So the rule is the upright one,
 /// mirrored: with no other position, a tally's `x` is its key, and so is a text
 /// column, and anything else is the measure.
-pub fn bar_is_one_pile_sideways(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {
-    if !bar_divides_one_slot(layer) || spec.position_for(layer, &Channel::Y).is_some() {
+pub fn is_one_pile_sideways(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {
+    if !divides_one_slot(layer) || spec.position_for(layer, &Channel::Y).is_some() {
         return false;
     }
     spec.position_for(layer, &Channel::X)
@@ -117,7 +130,7 @@ pub fn measure_on_x_in_nest(spec: &PlotSpec, layer: &Layer, df: Option<&DataFram
 ///   one of the three that is a property of the **space** rather than of the
 ///   layer — which is why it is asked of `spec` and not of `layer` alone.
 pub fn x_needs_no_binding(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {
-    bar_is_one_pile(spec, layer, df)
+    is_one_pile(spec, layer, df)
         || layer.transforms.contains(&Transform::Partition)
         || layer.transforms.contains(&Transform::Flow)
         // A sideways cluster tree: leaves on `y`, and `x` carries the merge
@@ -671,7 +684,7 @@ pub(super) fn check_has_a_mark(
 pub(super) fn check_sideways_pile_in_polar(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>,
 ) {
-    if space_of(spec) != SpaceKind::Polar || !bar_is_one_pile_sideways(spec, layer, df) {
+    if space_of(spec) != SpaceKind::Polar || !is_one_pile_sideways(spec, layer, df) {
         return;
     }
     let Some(x) = spec.position_for(layer, &Channel::X) else { return };

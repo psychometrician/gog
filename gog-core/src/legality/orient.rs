@@ -422,7 +422,7 @@ pub fn slot_reach(
 /// Both positions bound: [`columns_orient`], the plane's own rule. One alone:
 /// the measure is on `x` when `x` names a measure, or when `y` names a key (a
 /// text column, or the key a tally counts), the rule
-/// [`super::bar_is_one_pile_sideways`] states for the flat pile. Otherwise, or
+/// [`super::is_one_pile_sideways`] states for the flat pile. Otherwise, or
 /// with neither bound: upright.
 fn nest_orient(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Orient {
     let Some(layer) = spec.layers.iter().find(|l| matches!(l.mark, Mark::Bar | Mark::Text)) else {
@@ -484,10 +484,10 @@ pub fn plot_orient(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Orient
         // *key*, so the statistic found no column to summarize and the pie came out
         // empty.
         let df = layer.data.as_ref().or(spec.data.as_ref()).and_then(|name| data.get(name));
-        if bar_is_one_pile(spec, layer, df) {
+        if is_one_pile(spec, layer, df) {
             return Orient::Vertical;
         }
-        if bar_is_one_pile_sideways(spec, layer, df) {
+        if is_one_pile_sideways(spec, layer, df) {
             return Orient::Horizontal;
         }
         let Some(df) = df else {

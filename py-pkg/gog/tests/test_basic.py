@@ -1040,6 +1040,16 @@ assert all(h in _day_svg for h in (">0<", ">6<", ">12<", ">18<")), "the day's qu
 assert ">10<" not in _day_svg, "no straight-axis step on the turn"
 ok("a polar angle is labeled at the turn's even parts")
 
+# A text stands in the pile's one slot by the bar's rule (2026-11-30), so a pie
+# carries a label in each slice; without a split the text still needs its `x`.
+_pie = {"g": ["a", "a", "a", "b", "b", "c"]}
+_pie_svg = render_svg(data(_pie, name="pie") + bar * count * stack + color(col.g) +
+                      text * count * stack + group(col.g) + label(col.count) + polar())
+assert all(n in _pie_svg for n in (">3<", ">2<", ">1<")), "a label in each slice"
+ok("a pie carries a label in each slice")
+refuses("an unsplit text with no x",
+        lambda: render_svg(data(_pie, name="pie") + text * count * stack + label(col.count)))
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 assert 'stroke="white"' in render_svg(
     data(surf, name="surf") + surface + x(col.gx) + y(col.gy) + z(col.h) +

@@ -99,7 +99,19 @@ impl SvgRenderer {
             && layer.cumulative.as_ref().is_some_and(|c| c.from_previous());
         let stack_base = (stacked || floating)
             .then(|| df.float_col(crate::transform::STACK_BASE)).flatten();
-        let measure_field = if cat_y.is_some() && cat_x.is_none() { x_field } else { y_field };
+        // **A text that divides one slot stands in it** (2026-11-30), as the bar it
+        // labels does (`divides_one_slot`): the pile has no key axis, so every label
+        // is at the slot's center and only its height along the measure differs.
+        // Flat that is the share-of-total column with each segment named; bent, the
+        // pie with a label in each slice. The upright pile leaves `x` unbound, the
+        // horizontal one `y`. Read here, before the measure is chosen, because the
+        // horizontal pile measures along `x` with no category on `y` to say so.
+        let one_slot = crate::legality::divides_one_slot(layer)
+            && !layer.transforms.contains(&Transform::Partition);
+        let upright_pile = one_slot && x_field.is_empty();
+        let sideways_pile = one_slot && !upright_pile && y_field.is_empty();
+        let along_y = (cat_y.is_some() && cat_x.is_none()) || sideways_pile;
+        let measure_field = if along_y { x_field } else { y_field };
         // The label reads the stacked measure when it names that column, or when a
         // counting transform with no `y()` wrote the same tops under its own name
         // too (`text * count * stack + label(count)`): its numbers are then the tops.
@@ -158,8 +170,12 @@ impl SvgRenderer {
 
         // Position: the one resolution every mark shares — `text` is `point`'s
         // sibling and places its glyph the same way, so no per-mark exception.
-        let Some(x_vals) = super::positions(df, x_field, cat_x) else { return Crowding::default() };
-        let Some(y_vals) = super::positions(df, y_field, cat_y) else { return Crowding::default() };
+        // The pile's one slot is position zero, where `write_bars` stands every bar
+        // of it, and the renderer fits that axis to the unit slot around it.
+        let center = |m: &str| df.float_col(m).map(|c| std::borrow::Cow::Owned(vec![0.0; c.len()]));
+        let x_vals = if upright_pile { center(y_field) } else { super::positions(df, x_field, cat_x) };
+        let y_vals = if sideways_pile { center(x_field) } else { super::positions(df, y_field, cat_y) };
+        let (Some(x_vals), Some(y_vals)) = (x_vals, y_vals) else { return Crowding::default() };
 
         // **`text * dodge`: each label stands over its own group's bar** (spec §5).
         // The label moves to the tile of the slot its group takes, by the bar's own
@@ -167,7 +183,6 @@ impl SvgRenderer {
         // `bar * mean * dodge + color(era)` read `text * mean * dodge + group(era)`
         // and land over the bars they name. Moved in the scales' units, so in
         // `polar()` the move bends with the slot, as a dodged wedge's does.
-        let along_y = cat_y.is_some() && cat_x.is_none();
         let (slot_field, slot_vals, slot_scale, slot_px) = if along_y {
             (y_field, &y_vals, ys, l.h())
         } else {
@@ -313,6 +328,12 @@ impl SvgRenderer {
                 }
                 (None, None) => match polar {
                     Some(p) if disk(i) => (p.cx, p.cy),
+                    // The pie: the pile's measure runs round the circle and its one
+                    // slot is the radius, as the bar's sector is drawn, so a label
+                    // stands at its slice's middle angle, halfway out along the
+                    // radius the slot spans.
+                    Some(p) if upright_pile && p.measure_on_angle =>
+                        p.at(unit_norm(y_vals[i], ys), unit_norm(x_vals[i], xs)),
                     _ => super::place(l, polar, x_vals[i], y_vals[i], xs, ys),
                 },
             };

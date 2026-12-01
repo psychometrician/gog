@@ -3638,6 +3638,63 @@ fn a_pie_is_a_stacked_bar_in_polar_coordinates() {
     }
 }
 
+/// **A label in each slice** (2026-11-30): a `text` stacked and split as the bar
+/// is stands in the same one slot, so the pie carries its numbers, as Wilkinson's
+/// own pie labels its slices (§9.1.6.1). Each label must sit inside its own slice:
+/// at the slice's middle angle, halfway out along the radius, with the count of
+/// its own segment. Under `GOG_STRICT=0` they once drew along a line from the
+/// center, in the wrong slices. Flat, the same sentence puts each label at the
+/// column's center, halfway up its own segment.
+#[test]
+fn a_pie_carries_a_label_in_each_slice() {
+    let render = |polar: bool| {
+        let mut s = PlotSpec::new().data("t")
+            .layer(Layer::new(Mark::Bar).transform(Transform::Count).transform(Transform::Stack)
+                .encode(Channel::Color, "g"))
+            .layer(Layer::new(Mark::Text).transform(Transform::Count).transform(Transform::Stack)
+                .encode(Channel::Group, "g").encode(Channel::Label, "count"));
+        if polar {
+            s = s.coord(CoordSpace::Polar(crate::ir::PolarView::default()));
+        }
+        SvgRenderer::default().render(&s, &pie_data())
+    };
+    // Each label's anchor, by the number it prints. A mark's text carries a
+    // `fill-opacity`; an axis's tick numbers do not.
+    let labels = |svg: &str| -> Vec<(String, f64, f64)> {
+        svg.lines().filter(|l| l.contains("<text x=") && l.contains("fill-opacity")).filter_map(|l| {
+            let body = l.split('>').nth(1)?.split('<').next()?.to_string();
+            if !["1", "2", "3"].contains(&body.as_str()) { return None; }
+            let attr = |k: &str| -> f64 {
+                l.split(&format!(r#" {k}=""#)).nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+            };
+            Some((body, attr("x"), attr("y")))
+        }).collect()
+    };
+
+    let pie = render(true);
+    let (cx, cy, r) = disc(&pie);
+    let found = labels(&pie);
+    assert_eq!(found.len(), 3, "one label per slice: {found:?}");
+    // The slices run a (3 rows) from twelve o'clock, then b (2), then c (1).
+    for (body, mid) in [("3", 0.25), ("2", 2.0 / 3.0), ("1", 11.0 / 12.0)] {
+        let &(_, x, y) = found.iter().find(|(b, _, _)| b == body).unwrap();
+        let t = (x - cx).atan2(cy - y);
+        let turn = if t < 0.0 { t + std::f64::consts::TAU } else { t } / std::f64::consts::TAU;
+        assert!((turn - mid).abs() < 0.03, "label {body} at {turn:.3} of a turn, its slice's middle is {mid:.3}");
+        let out = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt() / r;
+        assert!((0.3..0.7).contains(&out), "label {body} at {out:.2} of the radius");
+    }
+
+    let flat = render(false);
+    let found = labels(&flat);
+    assert_eq!(found.len(), 3, "one label per segment: {found:?}");
+    let xs: Vec<f64> = found.iter().map(|(_, x, _)| *x).collect();
+    assert!(xs.iter().all(|x| (x - xs[0]).abs() < 0.5), "the labels share the column's center: {xs:?}");
+    // Up the page is down the SVG: a (the foot) lowest, then b, then c on top.
+    let y_of = |b: &str| found.iter().find(|(l, _, _)| l == b).unwrap().2;
+    assert!(y_of("3") > y_of("2") && y_of("2") > y_of("1"), "each label in its own segment: {found:?}");
+}
+
 /// The slices must cover the circle exactly. They stop short if the measured
 /// axis keeps its usual 5% headroom, which on a circle is not clearance but a
 /// wedge of background at twelve o'clock — the bug this pins.

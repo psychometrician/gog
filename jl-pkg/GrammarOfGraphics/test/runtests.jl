@@ -1119,6 +1119,15 @@ end
     @test all(h -> occursin(h, day_svg), (">0<", ">6<", ">12<", ">18<"))
     @test !occursin(">10<", day_svg)
 
+    # A text stands in the pile's one slot by the bar's rule (2026-11-30), so a
+    # pie carries a label in each slice; without a split the text still needs `x`.
+    pie_t = (g = ["a", "a", "a", "b", "b", "c"],)
+    pie_svg = render_svg(data(pie_t) + bar * count * stack + color(:g) +
+                         text * count * stack + group(:g) + label(:count) + polar())
+    @test all(n -> occursin(n, pie_svg), (">3<", ">2<", ">1<"))
+    lone_text = try; render_svg(data(pie_t) + text * count * stack + label(:count)); "" catch e; e.msg end
+    @test occursin("`text` needs `x()`", lone_text)
+
     # The mesh lines: the seam hairline each face already carried, handed over.
     @test occursin("stroke=\"white\"",
                    render_svg(data(surf) + surface + x(:gx) + y(:gy) + z(:h) +

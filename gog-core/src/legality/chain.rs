@@ -1538,7 +1538,7 @@ pub(super) fn check_marks_that_take_no_transform(out: &mut Vec<Diagnostic>, laye
 pub(super) fn check_keyless_statistic(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
 ) {
-    if !bar_is_one_pile(spec, layer, df) {
+    if !is_one_pile(spec, layer, df) {
         return;
     }
     for t in &layer.transforms {
@@ -1548,10 +1548,11 @@ pub(super) fn check_keyless_statistic(
             continue;
         }
         let n = transform_name(t);
+        let m = mark_name(&layer.mark);
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `{n}` describes how values are spread along an axis, and this `bar` has \
+                "gog: `{n}` describes how values are spread along an axis, and this `{m}` has \
                  no `x()` to spread them along. Add `x(<column>)` to draw the distribution, \
                  or use `count`/`sum` for one value per group."
             ),

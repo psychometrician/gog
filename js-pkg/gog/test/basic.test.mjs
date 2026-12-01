@@ -795,6 +795,17 @@ test("a polar angle is labeled at the turn's even parts", () => {
   assert.ok(!svg.includes(">10<"), "no straight-axis step on the turn");
 });
 
+// A text stands in the pile's one slot by the bar's rule (2026-11-30), so a pie
+// carries a label in each slice; without a split the text still needs its `x`.
+test("a pie carries a label in each slice", () => {
+  const t = { g: ["a", "a", "a", "b", "b", "c"] };
+  const svg = render_svg(plot(data(t), layer(bar, count, stack), color(col.g),
+    layer(text, count, stack), group(col.g), label(col.count), polar()));
+  for (const n of [">3<", ">2<", ">1<"]) assert.ok(svg.includes(n), `a label in slice ${n}`);
+  refuses(() => render_svg(plot(data(t), layer(text, count, stack), label(col.count))),
+    /`text` needs `x\(\)`/);
+});
+
 test("a viewing angle is a number and a label is a string, refused where typed", () => {
   refuses(() => space("left"), /number of degrees/);
   refuses(() => polar("top"), /number of degrees/);

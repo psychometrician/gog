@@ -5769,14 +5769,14 @@ fn one_pile_can_be_horizontal() {
     let summed = Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Stack)
         .encode(Channel::Color, "continent");
     let spec = pile(summed.clone(), Some("gdp"));
-    assert!(bar_is_one_pile_sideways(&spec, &spec.layers[0], data().get("t")));
+    assert!(is_one_pile_sideways(&spec, &spec.layers[0], data().get("t")));
     assert!(check(&spec, &data()).is_empty(), "{:?}", msgs(&check(&spec, &data())));
     assert_eq!(plot_orient(&spec, &data()), Orient::Horizontal);
     // A tally's `x` is its key: bars per category, upright.
     let counted = Layer::new(Mark::Bar).transform(Transform::Count).transform(Transform::Stack)
         .encode(Channel::Color, "region");
     let spec = pile(counted, Some("continent"));
-    assert!(!bar_is_one_pile_sideways(&spec, &spec.layers[0], data().get("t")));
+    assert!(!is_one_pile_sideways(&spec, &spec.layers[0], data().get("t")));
     assert_eq!(plot_orient(&spec, &data()), Orient::Vertical);
     // In polar one pile is a pie only along `y`: the horizontal form is refused,
     // toward the pie.
@@ -5867,12 +5867,12 @@ fn a_text_column_alone_is_a_key_and_not_a_pile() {
     let stacked = Layer::new(Mark::Bar).transform(Transform::Stack)
         .encode(Channel::Color, "continent");
     let flat = PlotSpec::new().data("t").x("continent").layer(stacked.clone());
-    assert!(!bar_is_one_pile_sideways(&flat, &flat.layers[0], df));
+    assert!(!is_one_pile_sideways(&flat, &flat.layers[0], df));
     let out = check(&flat, &d);
     assert!(out.iter().any(|x| x.is_fatal() && x.message.contains("`bar` needs `y()`")
         && x.message.contains("write `bar * count * stack`")), "{:?}", msgs(&out));
     let upright = PlotSpec::new().data("t").y("continent").layer(stacked);
-    assert!(!bar_is_one_pile(&upright, &upright.layers[0], df));
+    assert!(!is_one_pile(&upright, &upright.layers[0], df));
     let out = check(&upright, &d);
     assert!(out.iter().any(|x| x.is_fatal() && x.message.contains("`bar` needs `x()`")
         && x.message.contains("write `bar * count * stack`")), "{:?}", msgs(&out));
@@ -5897,7 +5897,7 @@ fn a_text_column_alone_is_a_key_and_not_a_pile() {
     // A number alone is still the measure of one pile.
     let summed = PlotSpec::new().data("t").x("gdp").layer(Layer::new(Mark::Bar)
         .transform(Transform::Stack).encode(Channel::Color, "continent"));
-    assert!(bar_is_one_pile_sideways(&summed, &summed.layers[0], df));
+    assert!(is_one_pile_sideways(&summed, &summed.layers[0], df));
 }
 
 /// **After `sum * proportion`, the column `sum` read still holds the sums** (ruled
@@ -9629,6 +9629,37 @@ fn an_unsupported_refusal_says_valid_grammar_and_none_promises_a_future() {
 // both halves — that it is allowed where it means something, and refused where
 // it does not, which is what keeps it a rule rather than an exception.
 
+/// **A text stands in the pile's one slot by the bar's rule** (2026-11-30), so
+/// a pie can carry its shares: `text * proportion * stack + group(g) +
+/// label(proportion)` with no `x` labels each slice. The condition is the bar's,
+/// read for the text's own splits, so without one the text still needs its `x`,
+/// and the refusal still names it.
+#[test]
+fn a_text_labels_the_one_slot_by_the_bars_rule() {
+    let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());
+    let text = |split: Option<Channel>| {
+        let mut l = Layer::new(Mark::Text).transform(Transform::Count)
+            .transform(Transform::Stack).encode(Channel::Label, "count");
+        if let Some(ch) = split { l = l.encode(ch, "continent"); }
+        l
+    };
+    for ch in [Channel::Group, Channel::Color] {
+        assert!(divides_one_slot(&text(Some(ch.clone()))), "{ch:?} divides the text's slot");
+        let spec = PlotSpec::new().data("t")
+            .layer(Layer::new(Mark::Bar).transform(Transform::Count).transform(Transform::Stack)
+                .encode(Channel::Color, "continent"))
+            .layer(text(Some(ch.clone())));
+        let d = check(&spec, &data());
+        assert!(!fatal(&d), "a labeled pile was refused: {:?}", msgs(&d));
+        assert_eq!(synth_axis(&spec, &spec.layers[1], data().get("t")), Channel::Y,
+            "the label's count is written where the bar's is");
+    }
+    assert!(!divides_one_slot(&text(None)));
+    let d = check(&PlotSpec::new().data("t").layer(text(None)), &data());
+    assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("`text` needs `x()`")),
+        "an unsplit text with no x must still be refused: {:?}", msgs(&d));
+}
+
 #[test]
 fn a_bar_may_drop_its_position_when_a_split_divides_the_one_slot() {
     let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());
@@ -9650,11 +9681,12 @@ fn a_bar_may_drop_its_position_when_a_split_divides_the_one_slot() {
 }
 
 #[test]
-fn exactly_three_marks_may_drop_a_position() {
+fn exactly_four_marks_may_drop_a_position() {
     // Law 7's floor has not moved; the point of this test is that the list of
     // marks standing off it is closed and each member has a reason stated once
     // in the engine. `bar` drops `x` when a split divides its one slot
-    // (`bar_divides_one_slot`). `rule` is *placed* by one position and spans
+    // (`divides_one_slot`), and `text` by the same rule, to label the pile's
+    // segments (2026-11-30). `rule` is *placed* by one position and spans
     // the other (`rule_axis`). `zone` is *bounded* on one axis and spans the
     // other (`check_bounds`) — the same relaxation as `rule`'s, one dimension
     // up, which is why the two arrived together rather than the second being
@@ -9662,7 +9694,7 @@ fn exactly_three_marks_may_drop_a_position() {
     // both positions.
     let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());
     for m in &ALL_MARKS {
-        if matches!(m, Mark::Bar | Mark::Rule | Mark::Zone) || !is_drawable(m) {
+        if matches!(m, Mark::Bar | Mark::Text | Mark::Rule | Mark::Zone) || !is_drawable(m) {
             continue;
         }
         let spec = PlotSpec::new().data("t").y("life")
@@ -9677,6 +9709,9 @@ fn exactly_three_marks_may_drop_a_position() {
     for spec in [
         PlotSpec::new().data("t").y("life").layer(
             Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "continent")),
+        PlotSpec::new().data("t").y("life").layer(
+            Layer::new(Mark::Text).transform(Transform::Sum).encode(Channel::Group, "continent")
+                .encode(Channel::Label, "continent")),
         PlotSpec::new().data("t").y("life").layer(Layer::new(Mark::Rule)),
         // `y` names one of the zone's own sides: a position no layer reads is
         // refused (`a_position_no_layer_reads_is_refused`), and `life` is not in
@@ -10686,8 +10721,8 @@ fn a_bar_is_split_and_advised_by_the_channels_it_takes() {
         && !m.contains("shape("), "{m}");
     let one_slot = |ch: Channel| Layer::new(Mark::Bar).transform(Transform::Count)
         .transform(Transform::Stack).encode(ch, "region");
-    assert!(bar_divides_one_slot(&one_slot(Channel::Pattern)), "a hatched pile has one slot");
-    assert!(bar_divides_one_slot(&one_slot(Channel::Color)));
+    assert!(divides_one_slot(&one_slot(Channel::Pattern)), "a hatched pile has one slot");
+    assert!(divides_one_slot(&one_slot(Channel::Color)));
     let d = check(&PlotSpec::new().data("t").layer(one_slot(Channel::Pattern)), &data());
     assert!(!d.iter().any(|x| x.is_fatal()), "{:?}", msgs(&d));
 }
@@ -11328,7 +11363,7 @@ fn a_split_tally_with_a_key_on_y_lies_on_its_side() {
     for (t, y) in [(Transform::Count, "continent"), (Transform::Count, "life"),
                    (Transform::Proportion, "continent"), (Transform::Bin, "life")] {
         let spec = pile(t.clone(), Some(y));
-        assert!(!bar_is_one_pile(&spec, &spec.layers[0], df), "{t:?} + y({y}) is a key");
+        assert!(!is_one_pile(&spec, &spec.layers[0], df), "{t:?} + y({y}) is a key");
         assert_eq!(synth_axis(&spec, &spec.layers[0], df), Channel::X,
                    "{t:?} + y({y}) is counted along x");
         let out = check(&spec, &d);
@@ -11336,7 +11371,7 @@ fn a_split_tally_with_a_key_on_y_lies_on_its_side() {
     }
     for spec in [pile(Transform::Count, None), pile(Transform::Sum, Some("life")),
                  pile(Transform::Count, Some("count"))] {
-        assert!(bar_is_one_pile(&spec, &spec.layers[0], df), "{:?}", spec.layers[0].transforms);
+        assert!(is_one_pile(&spec, &spec.layers[0], df), "{:?}", spec.layers[0].transforms);
         let out = check(&spec, &d);
         assert!(!out.iter().any(Diagnostic::is_fatal), "{:?}", msgs(&out));
     }

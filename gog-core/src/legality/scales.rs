@@ -118,14 +118,15 @@ pub fn synth_axis(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> Cha
         }
         (m, _) if cuts_both_positions(m, space_of(spec)) && !has_no_measure_axis(m) => Channel::Z,
         // A bar that is one pile has no key axis, so its measure is on `y`: the rule
-        // the plot's orientation states first (`bar_is_one_pile`), asked here too so
+        // the plot's orientation states first (`is_one_pile`), asked here too so
         // the two cannot disagree about which axis the tally writes. They did, for a
         // `y` naming a column under a tally: the orientation drew one pile while this
         // sent the column to `slot_orient` as a key, so it was never checked and only
         // titled the pile's axis. That `y` is a key now in both, and the bar lies on
-        // its side.
-        (Mark::Bar, _) if bar_is_one_pile(spec, layer, df) => Channel::Y,
-        (Mark::Bar, _) if bar_is_one_pile_sideways(spec, layer, df) => Channel::X,
+        // its side. A text that labels the pile is one pile too (`divides_one_slot`),
+        // so the shares it prints are written to the axis the bar's are.
+        (_, _) if is_one_pile(spec, layer, df) => Channel::Y,
+        (_, _) if is_one_pile_sideways(spec, layer, df) => Channel::X,
         (_, Some(df)) if orients(spec, layer, df) => {
             let field = |ch: Channel| spec.position_for(layer, &ch).map_or("", |c| c.field.as_str());
             match layer_orient(layer, df, field(Channel::X), field(Channel::Y)) {
