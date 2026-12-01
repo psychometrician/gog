@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: polar.qmd, commit: c6a6dc591babdfaef7c506f66ee13831d941120b}
+gog-translation: {lang: ko, source: polar.qmd, commit: 4322343f7539186158c3dbc6489e9940226cbdbb}
 ---
 
 # 극좌표(polar)
@@ -285,7 +285,7 @@ data(winds) + bar * bin + x(bearing, limits = c(0, 360)) + polar()
 
 지금까지 rose를 그릴 때는 방위를 위치에 두었습니다. `x(direction)`으로 방위마다 자리를 하나씩 주고, 부채꼴이 얼마나 멀리 뻗을지는 바람이 분 횟수로 정했습니다. pie chart는 그 반대입니다. 범주로 위치를 정하지 않고 전체를 나누며, 측정값(measure)은 원 둘레를 따라 각도로 나타납니다.
 
-두 그래프는 이 점만 다르며, 문법으로 이 차이를 그대로 적을 수 있습니다. 범주를 `x`에서 빼서 `color`에 매핑(mapping)하고, 나뉜 부분을 끝과 끝이 맞닿게 쌓으라고 적으면 됩니다.
+두 그래프는 이 점만 다르고, 문법으로 적을 때도 이 점만 바꾸면 됩니다. 범주를 `x`에서 빼서 `color`에 매핑(mapping)하고, 나뉜 부분을 끝과 끝이 맞닿게 쌓으라고 적습니다.
 
 ```{r}
 data(winds) + bar * count * stack + color(direction) + polar()
@@ -293,7 +293,7 @@ data(winds) + bar * count * stack + color(direction) + polar()
 
 *"winds에서: count와 stack으로 도출한 bar, color는 direction별, polar 공간에서."*
 
-이 문장에 적힌 것은 막대, 개수 세기, 쌓기, 방위(direction)에 따른 색, polar 공간뿐입니다. pie chart를 가리키는 단어는 하나도 없습니다. pie chart의 조각은 쌓은 막대(stacked bar)의 층(segment)이고, 조각의 각도는 그 층이 전체에서 차지하는 비율을 나타냅니다. 범례를 보면 조각마다 어느 방위인지 알 수 있습니다.
+이 문장에 적힌 것은 막대, 개수 세기, 쌓기, 방위(direction)에 따른 색, polar 공간뿐입니다. pie chart를 가리키는 단어는 하나도 없습니다. `y()`도 없습니다. `count`로 그린 bar chart가 모두 그렇듯이, `count`가 방위마다 행의 개수를 세고 `y`가 그 개수를 그립니다. 이를 문장에 드러내고 싶다면 `y(count)`라고 적어도 되며, 그래도 같은 pie chart가 그려집니다([변환이 만드는 열](transforms.qmd#columns-a-transform-writes)). pie chart의 조각은 쌓은 막대(stacked bar)의 층(segment)이고, 조각의 각도는 그 층이 전체에서 차지하는 비율을 나타냅니다. 범례를 보면 조각마다 어느 방위인지 알 수 있습니다.
 
 같은 문장에서 마지막 기본 단위를 빼면 평면 그래프가 되는데, 이 그래프도 그 자체로 쓸모가 있습니다. 합계가 어떻게 나뉘는지를 세로 막대 하나로 보여 주기 때문입니다.
 
@@ -303,9 +303,13 @@ data(winds) + bar * count * stack + color(direction)
 
 *"winds에서: count와 stack으로 도출한 bar, color는 direction별."*
 
+`x` 축이 있는 것처럼 보이지만, 축에는 이름도 눈금도 없습니다. `x`에 매핑한 열이 없으므로 축에 나타낼 것이 없기 때문입니다.
+
 두 그래프에 담긴 숫자는 똑같습니다. Wilkinson의 책에서 둘째 장의 제목은 *How To Make a Pie*인데, Wilkinson은 그 장에서 pie chart가 극좌표에 그린 쌓은 막대라고 답합니다. 막대의 높이 전체가 pie chart의 한 바퀴가 되고, 층마다 막대의 높이에서 차지하는 비율만큼 그 층의 조각이 원을 차지합니다.
 
-pie chart를 그리려고 문법에 새로 더한 것은 없습니다. `pie()`라는 단어도, `type = "pie"`라는 설정도 없고, 어떤 차트를 그릴지 정하는 인수도 어디에도 없습니다. 따로 적지 않아도 두 가지가 저절로 정해집니다. 첫째, 색으로만 나눈 막대는 자리 하나에 그려지므로 위치를 정하는 축이 필요 없습니다. 문장에서는 `x`를 빼서 이것을 나타냅니다. 둘째, `count`가 계산한 값이 들어가는 `y`는 그래프의 유일한 위치이므로, 어느 위치를 각도로 할지 고를 필요 없이 `y`가 각도가 됩니다. 반지름은 pie chart의 크기를 정하는 고정값으로 남습니다. Wilkinson의 책도 위치가 하나일 때와 둘일 때를 구별합니다. 그 책에서는 인수가 하나인 polar 함수와 인수가 두 개인 polar 함수를 서로 다른 도구로 둡니다.
+pie chart를 그리려고 문법에 새로 더한 것은 없습니다. `pie()`라는 단어도, `type = "pie"`라는 설정도 없고, 어떤 차트를 그릴지 정하는 인수도 어디에도 없습니다. 따로 적지 않아도 두 가지가 저절로 정해집니다. 첫째, 막대가 하나만 그려집니다. 행을 여러 막대로 나눌 열이 `x`에 없으므로, 전체가 막대 하나에 쌓입니다. 둘째, 그러면 `y`가 그래프의 유일한 위치이므로, 어느 위치를 각도로 할지 고를 필요 없이 `y`가 각도가 됩니다. 반지름은 데이터를 나타내지 않고, pie chart의 크기만 정합니다.
+
+Wilkinson의 책도 같은 구별을 함수 두 개로 합니다. *polar.theta*는 위치 하나를 받아 각도로 삼고, 이것으로 pie chart를 그립니다. *polar*는 위치 두 개를 받아 각도와 반지름으로 삼고, 이것으로 Nightingale의 그래프 같은 rose를 그립니다. gog에서는 `polar()` 하나로 둘 다 그리며, 어느 쪽이 될지는 문장에 적힌 위치가 정합니다. `bar * count * stack + color(direction) + polar()`는 위치가 하나이므로 위의 pie chart를 그립니다. `bar * count + x(direction) + polar()`는 위치가 둘이므로 이 장 첫머리의 rose를 그립니다.
 
 같은 비율을 그릴 수 있는 공간이 하나 더 있습니다. `stack`을 빼고 `polar()` 대신 `nest()`를 쓰면, 비율을 넓이로 나타내는 treemap이 그려집니다. treemap은 뒤에 나오는 [구역으로 채운 패널(nest)](nest.qmd) 장에서 다룹니다. 세 문장은 `stack`과 공간, 두 단어만 다릅니다.
 
@@ -315,7 +319,7 @@ pie chart를 그리려고 문법에 새로 더한 것은 없습니다. `pie()`�
 | `bar * count * stack + color(direction) + polar()` | pie chart | 각도 |
 | `bar * count + color(direction) + nest()` | treemap | 넓이 |
 
-측정값은 개수가 아니어도 됩니다. 집단마다 하나로 요약한 값이면 무엇이든 쓸 수 있습니다. `count`를 `sum`으로 바꾸고 합할 열을 적으면, 같은 여덟 방위의 조각 크기가 바람이 분 횟수가 아니라 풍속의 합으로 정해집니다.
+측정값이 꼭 행의 개수일 필요는 없습니다. 합계는 더하면 전체가 되므로, 어떤 합계든 쓸 수 있습니다. `count`를 `sum`으로 바꾸고 합할 열을 적으면, 같은 여덟 방위의 조각 크기가 바람이 분 횟수가 아니라 풍속의 합으로 정해집니다.
 
 ```{r}
 data(winds) + bar * sum * stack + y(speed) + color(direction) + polar()
@@ -325,15 +329,33 @@ data(winds) + bar * sum * stack + y(speed) + color(direction) + polar()
 
 앞의 pie chart와 비교해 보십시오. 범주는 같지만 조각의 크기가 다릅니다. W는 가장 흔한 방위이면서 바람도 가장 세므로, W의 조각이 원의 약 4분의 1에서 3분의 1로 넓어집니다. N과 S에서 분 바람은 가장 약하므로, 똑같은 관측값으로 계산했는데도 두 조각이 약 5분의 2만큼 줄어듭니다. 기본 단위 하나를 바꾸었을 뿐인데, 이 원으로 답할 수 있는 질문이 바뀌었습니다.
 
-`count` 대신 `proportion`을 쓰면 각도는 그대로입니다. pie chart에서는 조각의 각도가 이미 그 조각이 전체에서 차지하는 비율을 나타내기 때문입니다. pie chart에서 바뀌는 것은 축 이름뿐입니다. 차이는 평면에 그린 쌓은 막대에서 드러납니다. 이 막대의 축은 이제 0부터 1까지 이어집니다.
+`mean`, `median`, `max`, `min`으로도 pie chart가 그려지지만, 이 값들은 더해도 전체가 되지 않습니다. 그러면 원 한 바퀴가 평균들의 합계를 나타내는데, 이 합계에는 아무 의미가 없습니다. 평균을 쌓은 막대도 같은 문제가 있습니다([쌓은 막대](marks/bar.qmd#stacked-bars-piled-up)). 평균을 원 둘레에서 비교하려면 rose로 그리십시오. `bar * mean + x(direction) + y(speed) + polar()`처럼 적으면 됩니다.
+
+`count` 대신 `proportion`을 쓰면 각도는 그대로입니다. pie chart에서는 조각의 각도가 이미 그 조각이 전체에서 차지하는 비율을 나타내기 때문입니다. 아래 오른쪽의 pie chart는 개수로 그린 pie chart와 축 이름만 다릅니다. 차이는 왼쪽의 평면에 그린 쌓은 막대에서 드러납니다. 이 막대의 축은 이제 0부터 1까지 이어집니다.
 
 ```{r}
-data(winds) + bar * proportion * stack + color(direction)
+((data(winds) + bar * proportion * stack + color(direction) +
+    title("Flat: shares from 0 to 1") + theme(legend = "bottom")) |
+   (data(winds) + bar * proportion * stack + color(direction) + polar() +
+      title("Polar: shares as angles") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
-*"winds에서: proportion과 stack으로 도출한 bar, color는 direction별."*
+*"winds에서: proportion과 stack으로 도출한 bar, color는 direction별, 그 옆에 polar 공간에서 그린 같은 그래프."*
 
 이제 층마다 높이가 그 층의 비율을 나타냅니다. W의 층은 0.66에서 0.90까지이므로 비율은 0.24입니다. 0.24는 개수로 그린 pie chart에서 W의 조각이 차지한 원의 4분의 1에 해당합니다.
+
+pie chart에는 보통 조각마다 그 조각의 비율도 적혀 있습니다. 같은 두 변환을 쓴 `text` 레이어를 더하면 이렇게 적을 수 있습니다. 쌓은 막대의 층에 값을 적을 때와 같은 방법입니다([쌓은 막대 위의 레이블](marks/text.qmd#labels-on-stacked-bars)). `color(direction)`가 막대를 나누듯 `group(direction)`가 레이블을 나누므로, 레이블이 저마다 자기 조각에 놓입니다. `percent = TRUE`는 비율을 퍼센트로 적고, `style(color = "white")`는 어느 색 위에서도 글자가 잘 보이게 합니다.
+
+```{r}
+data(winds) + bar * proportion * stack + color(direction) +
+  text * proportion * stack + group(direction) +
+  label(proportion, percent = TRUE) + style(color = "white") + polar()
+```
+
+*"winds에서: proportion과 stack으로 도출한 bar, color는 direction별, 그리고 또 proportion과 stack으로 도출한 text, direction별로 묶음, label은 proportion별, 퍼센트로 씀, polar 공간에서."*
+
+레이블은 조각마다 가운데 각도에, 중심과 가장자리의 중간쯤에 놓입니다. W에는 23.9%라고 적힙니다. `polar()`를 빼면 같은 레이블이 쌓은 막대의 층마다 하나씩 놓입니다. 비율 대신 개수를 적으려면 두 레이어 모두에서 `proportion` 대신 `count`를 쓰고, `label(count)`라고 적으면 됩니다. 레이블이 너무 작거나 크면, 같은 `style()` 안에 `color`와 함께 `style(size = )`로 크기를 픽셀 단위로 정합니다. 기본값은 13픽셀입니다([모든 레이블에 같은 색과 크기](marks/text.qmd#styling-one-color-one-size)).
 
 나눌 기준은 꼭 있어야 합니다. 쌓을 것이 없는데 쌓으라고 적거나, 막대에 위치도 나눌 기준도 없으면, gog는 짐작해서 그리지 않고 문장을 거부(refusal)합니다. 축을 따라서만 뜻이 있는 통계값(statistic)을 써도 gog는 문장을 거부합니다.
 
