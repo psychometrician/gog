@@ -638,9 +638,9 @@ Each wedge is one month, and its length from the center is the number of
 soldiers who died that month. The blue segment shows the deaths from disease,
 and the pink and gray segments outside it show the deaths from wounds and from
 other causes. `polar(start = -90)` turns the circle 90 degrees counterclockwise,
-so April, the first month, is on the left, where her diagrams start. The
-[palette](style.qmd#palette-choosing-the-colors-a-mapping-uses) is new to this
-chapter: it gives each cause a lighter form of her blue, red and black.
+so April, the first month, is on the left, where her diagrams start.
+`palette()` gives each cause, by name, a lighter form of her blue, red and black
+([`palette`](style.qmd#palette-choosing-the-colors-a-mapping-uses)).
 `| facet(period)` draws one panel for each year, earliest first.
 
 The first winter has the longest wedges. In January 1855, 3,168 soldiers died:
@@ -675,9 +675,21 @@ Use the flat bar chart when the comparison must be precise.
 The pie avoids that criticism and has one of its own. Its slices are angles
 rather than radii, so a share of the total is the same share of the circle, and readers judge that share well. Angles are poor for *ranking*: the
 east and south-west slices of the count pie, 16% and 18%, are hard to order in
-the circle and easier to order as lengths in the stacked bar. When ranking is
-the question, drop the last atom and read the bar. Both pictures come from the
-same sentence.
+the circle. In a bar chart every direction starts from the same baseline, so SW
+is plainly the taller. When ranking is the question, give each direction its own
+bar with `x(direction)`:
+
+```{r}
+((data(winds) + bar * count * stack + color(direction) + polar() +
+    title("Polar: E and SW as angles") + theme(legend = "bottom")) |
+   (data(winds) + bar * count + x(direction) + color(direction, legend = FALSE) +
+      title("Flat: E and SW as bars"))) +
+  theme(height = 460)
+```
+
+*"Given the winds: bars derived by count and stack, color by direction, in
+polar, beside bars derived by count, x is direction, color by direction, without
+a legend."*
 
 ## The marks in a circle {#the-marks-in-a-circle}
 
@@ -700,10 +712,11 @@ Drawn flat, the same sentence gives boxes with the same parts.
 
 An `interval` shows less: one line from the lowest to the highest value, with no
 box. It is the one to use when the quartiles are more detail than the question
-needs:
+needs. Here `style()` draws every line in steelblue and 4 pixels wide:
 
 ```{r}
-data(winds) + interval * range + x(direction) + y(speed) + polar()
+data(winds) + interval * range + x(direction) + y(speed) +
+  style(color = "steelblue", size = 4) + polar()
 ```
 
 *"Given the winds: intervals derived by range, x is direction, y is speed, in
@@ -713,10 +726,13 @@ The west whisker reaches farthest, to 25.4, the fastest wind in the table.
 
 A ribbon works the same way. `range` gives each compass point a low and a high
 value, and `polar()` turns the ribbon into a **radar band**: a band around the
-circle from each compass point's lowest speed to its highest.
+circle from each compass point's lowest speed to its highest. Here `style()`
+fills the band in seagreen with an opacity of 0.6, so the grid circles show
+through it:
 
 ```{r}
-data(winds) + ribbon * range + x(direction) + y(speed) + polar()
+data(winds) + ribbon * range + x(direction) + y(speed) +
+  style(color = "seagreen", opacity = 0.6) + polar()
 ```
 
 *"Given the winds: a ribbon derived by range, x is direction, y is speed, in
@@ -728,32 +744,55 @@ highest speeds are larger than in any other direction.
 A staircase holds each value from its own category around to the next rather
 than sloping between them, so in a circle it is a series of arcs joined by
 straight jumps. And because the categories fill the whole turn, the last arc
-carries all the way around to the spoke the first one started from:
+carries all the way around to the spoke the first one started from. Here
+`style()` draws the outline in red and 3 pixels wide, and the same means are
+drawn as bars beside it:
 
 ```{r}
-data(winds) + step * mean + x(direction) + y(speed) + polar()
+((data(winds) + step * mean + x(direction) + y(speed) +
+    style(color = "red", size = 3) + polar() +
+    title("Step: mean speed by direction")) |
+   (data(winds) + bar * mean + x(direction) + y(speed) + polar() +
+      title("Bars: mean speed by direction"))) +
+  theme(height = 460)
 ```
 
 *"Given the winds: a step outline derived by mean, x is direction, y is speed,
-in polar."*
+in polar, beside bars derived by mean, x is direction, y is speed, in polar."*
 
-Look at where the value changes. Every jump is a straight line out from the
+Look at where the step's value changes. Every jump is a straight line out from the
 center, and every held value is an arc rather than a chord cutting across it.
 A held value keeps its radius across its whole span, so it is an arc. A straight
 line between the same two points cuts inside the circle, at radii no reading
 has.
 
+The two plots show the same means but put them in different places. A bar is
+centered on its own compass point, so the longest bar points at W. A step
+starts at its compass point and holds the value until the next one, so W's
+mean, 21.3, is the arc from the W spoke to the NW spoke. At NW the outline
+drops to NW's mean, 12.5. The two radii also start from different values.
+Every bar starts from zero at the center, while the step's radius starts near
+8, so the same mean is at a different distance from the center.
+
 A `zone` shades a region, and in this space a region is a wedge. Put a category
-on each axis and a tile plot bends into a disc, with one cell for every pair:
+on each axis and a tile plot bends into a disc, with one cell for every pair.
+The flat tile plot is on the left, and the same sentence with `polar()` is on
+the right:
 
 ```{r}
-data(winds) + zone * count + x(direction) + y(season) + polar()
+((data(winds) + zone * count + x(direction) + y(season) +
+    title("Flat: a tile plot") + theme(legend = "bottom")) |
+   (data(winds) + zone * count + x(direction) + y(season) + polar() +
+      title("Polar: a disc") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
-*"Given the winds: zones derived by count, x is direction, y is season, in
-polar."*
+*"Given the winds: zones derived by count, x is direction, y is season, beside
+zones derived by count, x is direction, y is season, in polar."*
 
-The darkest cell is west in winter, with 38 observations.
+The darkest cell is west in winter, with 38 observations. The bottom row of the
+tile plot, Winter, becomes the inner ring of the disc, and the top row, Summer,
+becomes the outer ring.
 
 Two marks do not draw in a circle, and in neither case is the circle the reason.
 A `surface` needs three positions, so it needs the cube, the 3-D space that
@@ -823,29 +862,52 @@ In this table, a missing value does not mean an unknown value. It means the
 branch stops: Rent has no sub-parts, so it reaches the second level and no
 further.
 
+The sunburst is on the left. On the right is the same tree drawn flat, as an
+icicle chart: one row for each level where the sunburst has one ring.
+[Partition](partition.qmd#crossed-or-nested) draws this table the same way, with
+`group` and `item` only:
+
 ```{r}
-data(spending) + zone * partition(group, item, detail) + x(amount) +
-  color(group) + polar()
+((data(spending) + zone * partition(group, item, detail) + x(amount) +
+    color(group) + style(border_color = "white", border_size = 2) + polar() +
+    title("Polar: a sunburst") + theme(legend = "bottom")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      color(group) + style(border_color = "white", border_size = 2) +
+      title("Flat: an icicle chart") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
 *"Given the spending table: zones derived by partition through group, item and
-detail, x is amount, color by group, in polar."*
+detail, x is amount, color by group, in polar, beside zones derived by partition
+through group, item and detail, x is amount, color by group."*
 
 `partition(group, item, detail)` names the levels from the largest parts to the smallest,
-so `group` is the innermost ring and `detail` the rim. `x(amount)` is the column
-that weights each branch: a branch's share of the circle is its share of the
-total amount. Apart from `polar()`, nothing in the sentence is about circles,
-and nothing in it names a sunburst.
+so `group` is the innermost ring and the bottom row, and `detail` is the rim
+and the top row. `x(amount)` is the column that weights each branch: a branch's
+share of the circle, or of the width, is its share of the total amount. The two
+sentences differ only by `polar()`. Nothing else in them is about circles, and
+nothing in them names a sunburst. Both draw white borders with `style()`,
+because the items of a group take its color and would otherwise merge into one
+block.
 
-The sunburst draws no ticks, no gridlines and no axis names, and its sentence
-does not have to turn them off. The radial axis holds which ring each node is
-on, which the transform computed, and the rings show that depth without numbers. The angle holds a
-running total: a place on the circle is the amount of everything before it,
-which you have no reason to read. gog decides whether to draw ticks and
-axis names from what each axis holds. It has no word for a sunburst, just as it has no word for a pie
-([The pie](#the-pie-where-you-put-the-category)): in both, what is drawn follows
-from what the sentence binds. A name you write with `x_label()` or `y_label()`
-is still drawn.
+The circle still changes how large a piece looks. In both plots a piece's share
+sets its angle or its width, but a ring farther out is longer around, so in the
+sunburst the children look bigger than their parent. Car's two details, Fuel and
+Insurance, cost 205 together, the same as Car, and cover the same angle. Yet
+together they have more area than Car. In the icicle chart
+every row has the same height, so the details are as wide as Car and have the
+same area. A rose's wedges mislead for the same
+reason ([What a circle makes harder to
+read](#what-a-circle-makes-harder-to-read)).
+
+Neither plot draws ticks, gridlines or axis names, and neither sentence turns
+them off. gog leaves them out because nothing on these axes is worth reading.
+The radius, or the height, holds the level, which the rings and rows already
+show. The angle, or the width, holds a running total, the sum of the amounts
+before each place. gog has no word for a sunburst, just as it has no word for a
+pie ([The pie](#the-pie-where-you-put-the-category)): what is drawn follows from
+what the sentence binds. A name you write with `x_label()` or `y_label()` is
+still drawn.
 
 The sunburst's weight is on `x` because `polar()` turns `x` into the angle. On a
 flat plot a partition can be weighed on `y` instead
@@ -861,9 +923,47 @@ data(spending) + zone * partition(group, item, detail) + y(amount) +
 The message says this is valid grammar that gog does not draw, and points to
 `x(amount)` for the sunburst.
 
-Bind nothing to `x` and every leaf weighs 1, the same weight `count` gives every
-row. The rings are then split by how many leaves each branch has rather than by
-what they cost:
+To see what the engine declines to draw, set `GOG_STRICT=0`, which turns the
+refusal into a warning ([Drawing it
+anyway](design-laws.qmd#drawing-it-anyway) gives the line in each language).
+The plot below was drawn that way. On the left is the same sentence without
+`polar()`, which gog draws as it is: the amounts divide the height, and the
+levels run from left to right. On the right, `polar()` bends it into a circle:
+
+```{r}
+#| echo: false
+Sys.setenv(GOG_STRICT = 0)
+```
+
+```{r}
+((data(spending) + zone * partition(group, item, detail) + y(amount) +
+    color(group) + style(border_color = "white", border_size = 2) +
+    title("Flat: weighed on y") + theme(legend = "bottom")) |
+   (data(spending) + zone * partition(group, item, detail) + y(amount) +
+      color(group) + style(border_color = "white", border_size = 2) + polar() +
+      title("Polar: weighed on y, drawn anyway") + theme(legend = "bottom"))) +
+  theme(height = 460)
+```
+
+*"Given the spending table: zones derived by partition through group, item and
+detail, y is amount, color by group, beside zones derived by partition through
+group, item and detail, y is amount, color by group, in polar."*
+
+```{r}
+#| echo: false
+Sys.unsetenv("GOG_STRICT")
+```
+
+In the circle, each level takes a third of the turn, and each group is a band
+along the radius. A band farther out has more area for the same share. Housing,
+half of the budget, is the outer band and fills most of its third, while
+Leisure is a small wedge at the center. That is why gog refuses
+the sentence and points to `x(amount)`. Clear `GOG_STRICT` again once you have
+seen the plot.
+
+Bind nothing to `x` and every row weighs 1, as it does under `count`. Each row
+of `spending` is one leaf, so the rings are then split by how many leaves each
+branch has rather than by what they cost:
 
 ```{r}
 data(spending) + zone * partition(group, item, detail) + color(group) + polar()
@@ -883,9 +983,11 @@ values rather than from anything in the sentence.
 
 The radial axis carries **depth**, which says which ring a node is on. The
 groups fill the ring from 1 to 2, the items the ring from 2 to 3, and the
-details the ring from 3 to 4. `partition` computes depth and writes it under
-that name, so it is a column you can bind like any other, even though your
-table never held it. Binding it to `y` is how you say what the radius runs over,
+details the ring from 3 to 4. `partition` computes depth and writes it as a
+column named `depth`, just as `count` writes the `count` column that `y(count)`
+named in [the pie](#the-pie-where-you-put-the-category). Your table never held
+it, but you can bind it like any other column ([Columns a transform
+writes](transforms.qmd#columns-a-transform-writes)). Binding it to `y` is how you say what the radius runs over,
 and stating limits that start below the first ring is what makes a hole in the
 middle:
 
@@ -901,21 +1003,54 @@ The hole is not a setting. A hole is a stretch of the
 radial axis with nothing drawn on it. The innermost ring starts at 1, so
 writing that the axis starts at 0 leaves the first unit of radius empty. Widen the
 stretch and the hole widens with it, because `limits` states a range and the
-rings keep the places they always had. With `c(-1, 4)` the hole takes two fifths
-of the radius rather than a quarter.
+rings keep the places they always had. The lower limit can be any number below
+1, a negative number or a decimal. The four plots below lower it step by step.
+`c(1, 4)` leaves no hole and draws the same plot as no limits at all. With
+`c(0.5, 4)` the hole takes one seventh of the radius, with `c(0, 4)` a quarter,
+and with `c(-1, 4)` two fifths. The colors are the groups' from the plots
+above, so `legend = FALSE` leaves out the four legends:
+
+```{r}
+((data(spending) + zone * partition(group, item, detail) + x(amount) +
+    y(depth, limits = c(1, 4)) + color(group, legend = FALSE) + polar() +
+    title("limits = c(1, 4)")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(0.5, 4)) + color(group, legend = FALSE) + polar() +
+      title("limits = c(0.5, 4)"))) /
+  ((data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(0, 4)) + color(group, legend = FALSE) + polar() +
+      title("limits = c(0, 4)")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(-1, 4)) + color(group, legend = FALSE) + polar() +
+      title("limits = c(-1, 4)"))) +
+  theme(height = 760)
+```
+
+*"Given the spending table: zones derived by partition through group, item and
+detail, x is amount, y is depth from 1 to 4, color by group, without a legend,
+in polar, beside the same with depth from 0.5 to 4; above the same with depth
+from 0 to 4, beside the same with depth from -1 to 4."*
 
 Because `depth` is a column, `color()` can name it too. A number on `color`
 usually gets a ramp. A ring's depth is a whole number, though, and each ring is
 one flat color, so the legend has one swatch for each ring, labeled with the
-ring's depth: 1 for the groups, 2 for the items, 3 for the details:
+ring's depth: 1 for the groups, 2 for the items, 3 for the details. On the
+right, `palette("viridis")` takes the three colors from the viridis
+[ramp](channels.qmd#ramps) instead, and the rings differ more clearly:
 
 ```{r}
-data(spending) + zone * partition(group, item, detail) + x(amount) +
-  y(depth, limits = c(0, 4)) + color(depth) + polar()
+((data(spending) + zone * partition(group, item, detail) + x(amount) +
+    y(depth, limits = c(0, 4)) + color(depth) + polar() +
+    title("The default colors") + theme(legend = "bottom")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(0, 4)) + color(depth) + palette("viridis") + polar() +
+      title("palette(\"viridis\")") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
 *"Given the spending table: zones derived by partition through group, item and
-detail, x is amount, y is depth from 0 to 4, color by depth, in polar."*
+detail, x is amount, y is depth from 0 to 4, color by depth, in polar, beside
+the same with the viridis palette."*
 
 In a sunburst this color repeats what the radius already shows, so it adds no
 new information, and `color(group)` stays the usual choice. `color(depth)` works
@@ -925,10 +1060,9 @@ the center. A `text` layer can print each node's ring number with
 
 ## The donut: one level is still a tree {#the-donut-one-level-is-still-a-tree}
 
-A hierarchy one level deep is still a hierarchy, and everything above is true of
-it as well. A **donut** is the hollow sunburst with one level. One level is one
-ring, that ring runs from 1 to 2, and an axis running from 0 to 2 leaves the
-first of its two units empty:
+A hierarchy one level deep is still a hierarchy. A **donut** is the hollow
+sunburst with one level: its one ring runs from 1 to 2, so `limits = c(0, 2)`
+leaves the first unit empty:
 
 ```{r}
 data(spending) + zone * partition(group) + x(amount) +
@@ -938,13 +1072,9 @@ data(spending) + zone * partition(group) + x(amount) +
 *"Given the spending table: zones derived by partition through group, x is
 amount, y is depth from 0 to 2, color by group, in polar."*
 
-There is no `donut` atom, no `hole =` setting, and nothing in that sentence
-about donuts. It is the sunburst's sentence with one level named instead of
-three, drawn on a radial axis whose first unit is empty.
-
 The donut you usually see published writes its names in the ring, and that is
-the `text` layer explained under [Naming the nodes](#naming-the-nodes), two
-sections later, with one level instead of two. In the sentence below,
+the `text` layer explained in the next section, [Naming the
+nodes](#naming-the-nodes), with one level instead of two. In the sentence below,
 `label(name)` reads a column that `partition` writes ([The column each transform
 writes](transforms.qmd#the-column-each-transform-writes)):
 
@@ -963,47 +1093,24 @@ The group names are now written in two places, in the legend and in the ring,
 and a published plot usually keeps only one. Both are kept here, so that you can compare
 the two ways of decoding a wedge.
 
-The pie is the one plot in this space that cannot have a hole, and that follows
-from what a pie binds. A [pie](#the-pie-where-you-put-the-category) puts its
+A [pie](#the-pie-where-you-put-the-category) cannot have a hole. It puts its
 measurement on the angle and leaves the radius constant, so it has no radial
-range to widen. No setting adds a hole to a pie. A hole appears only
-where the radial axis runs below the innermost ring, so only a plot that binds
-the radius can have one. The donut binds it with `y(depth, limits = c(0, 2))`.
-
-## The same sentence on a flat page {#the-same-sentence-on-a-flat-page}
-
-This chapter has said that the circle is one word, `polar()`. If that is true,
-taking the word away should leave a readable plot. Take `polar()` off the
-three-level sunburst and change nothing else:
-
-```{r}
-data(spending) + zone * partition(group, item, detail) + x(amount) +
-  y(depth, limits = c(0, 4)) + color(group)
-```
-
-*"Given the spending table: zones derived by partition through group, item and
-detail, x is amount, y is depth from 0 to 4, color by group."*
-
-That is an **icicle chart**: depth going up instead of outward, share going
-across instead of around. The two pictures are one coordinate space apart, and
-that space is the only difference between two charts with two names. A rose and
-a bar chart differ in the same way, and so do a pie and a stacked bar.
-
-The empty band along the bottom is the hole, and seeing it flat shows most
-clearly what a hole is. A hole is not a shape. It is a stretch of the depth
-axis with nothing on it, and bending the picture wraps that stretch into a disc
-at the center.
+axis to start below the ring. Only a plot that binds the radius can have a hole.
+The donut binds it to `depth`, the column `partition` writes, with
+`y(depth, limits = c(0, 2))`.
 
 ## Naming the nodes {#naming-the-nodes}
 
 Go back to the three-level sunburst. The legend decodes the groups and nothing
 inside them, so the items on the middle ring are unnamed. A `text` layer with
 the same `partition` labels each node at its **center**, the middle of its own
-region:
+region. The first `style()` belongs to the zone layer and draws white borders
+between the nodes, and the second writes the names in white:
 
 ```{r}
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   zone * partition(group, item, detail) + color(group) +
+  style(border_color = "white", border_size = 2) +
   text * partition(group, item) + label(name) + style(color = "white") +
   polar()
 ```
@@ -1021,16 +1128,18 @@ underneath it, and those did not change.
 Most of the names are upright. The four thinnest items, Subscriptions, Hobbies,
 Season ticket and Repairs, run along their radii, Transport and Eating out run
 along their arcs, and a few are drawn smaller, so every name fits inside its
-sector. `style(angle = 0)` keeps
-every name upright and at full size, and any other angle turns every name by
-that angle.
+sector. The default is usually the best choice. `style(angle = 0)` keeps every
+name upright and at full size, but then Hobbies and Subscriptions overlap, and a
+few names run past their sectors. Any other angle turns every name by that
+angle.
 
 `label(depth)` prints each node's ring number in place of its name: 1 on the
-groups, 2 on the items and 3 on the details.
+groups, 2 on the items and 3 on the details:
 
 ```{r}
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   zone * partition(group, item, detail) + color(group) +
+  style(border_color = "white", border_size = 2) +
   text * partition(group, item, detail) + label(depth) + style(color = "white") +
   polar()
 ```
@@ -1041,11 +1150,13 @@ derived by partition through group, item and detail, label by depth, in polar."*
 
 ## What a tree lets the grammar check {#what-a-tree-lets-the-grammar-check}
 
-A hierarchy has two rules that rectangles do not: every child lies inside its
-parent, and children of one parent do not overlap. Give gog four edge numbers
-per node and it cannot check either rule. It will draw a wrong sunburst
-and say nothing. Give it the *tree* and it can check both. One case is shown
-here because it is a real ambiguity rather than a mistake:
+A hierarchy has two rules: every child lies inside its parent, and children of
+one parent do not overlap. In the sunburst, Groceries and Eating out lie within
+Food's angle, side by side, so no part of the circle belongs to both.
+`partition` reads the tree from your columns and
+computes every node's place from it, so both rules always hold. gog also checks
+the tree itself before it draws. The tree below is refused because it can be
+read two ways:
 
 ```{r}
 #| error: true
@@ -1057,26 +1168,27 @@ data(mixed) + x(amount) + zone * partition(group, item) + polar()
 
 Housing has a number of its own *and* a child with a number. That can be read
 two ways, and the two draw different pictures: either Housing is as wide as its
-child's 980, or Housing's own 50 is added to the 980 and Housing is wider.
-Plotly answers it with a setting called `branchvalues`. gog does not choose for
-you, because adding the 50 or not is a decision about your data, not about the plot. Put
-every number on a leaf and let the parents be the sums, which is what a
-partition computes.
+child's 980, or Housing's own 50 is added to the 980 and Housing is wider. gog
+does not choose for you, because adding the 50 or not is a decision about your
+data, not about the plot. Put every number on a leaf and let the parents be the
+sums, which is what a partition computes.
 
 Three other refusals are smaller. A level must be a **name** that a branch
 shares, so a continuous column is refused, and the message points to `x()`, where a
-measurement belongs. A branch may stop early but may not skip a level: a row
-with a detail and no item is refused, because a detail must be inside an item,
-and this row has none. And a mark that cannot read a region, such as `point` or `bar`, is
+measurement belongs. A branch may stop early but may not skip a level. Rent
+stops early, with no detail, and that is allowed. A row with Housing as its
+group, no item and Energy as its detail skips the item level, and it is refused,
+because Energy must be inside an item. And a mark that cannot read a region, such as `point` or `bar`, is
 refused. The message sends you to `zone`, which draws the region, or to `text`,
 which labels its center.
 
-`partition` deliberately does not read a tree stored as a parent column and a
-child column. It reads a hierarchy written as columns, one per level, which is
-what faceting reads too. A parent column and a child column can describe a tree
-of any depth, and that is the shape a *network* has. [Network](network.qmd) is
-where that shape is read: `layout(parent, child)` places it, in a space with its
-own rules. Each transform reads the shape it is built for.
+`partition` reads a tree written as one column per level, as `spending` holds
+`group`, `item` and `detail`. The same tree can also be written as two columns,
+a parent and a child, with one row for each link: Housing and Rent, Housing and
+Utilities, Utilities and Energy. Two columns like these are the shape a
+*network* has, and `partition` does not read them as a tree.
+[Network](network.qmd) reads that shape, and `layout(parent, child)` places its
+nodes in a space with its own rules.
 
 ## In short {#in-short}
 

@@ -569,7 +569,7 @@ larger.
 
 Draw an icicle chart when the levels are nested. It reads any number of levels,
 even one that only some items have, like `detail`
-([Polar](polar.qmd#the-same-sentence-on-a-flat-page) draws it). Its parts are
+([Polar](polar.qmd#the-sunburst-depth-is-the-radius) draws it). Its parts are
 compared by length, which the eye judges more accurately than area. Its weakness
 is that it divides only one direction, so with many parts the small ones become
 very narrow. The budget in [Crossed or nested?](#crossed-or-nested) shows this:
