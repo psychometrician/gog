@@ -392,7 +392,7 @@ pub(super) fn quoted_levels(levels: &[String]) -> String {
 /// Check a palette that binds a color to each level by name (spec §10, "A color
 /// bound to a level by name").
 ///
-/// **Refused in both directions, and that is the rule the author ruled in.** A
+/// **Refused in both directions.** A
 /// name that is no level would color nothing, and a typo is exactly how that
 /// happens: `Asai = "tomato"` beside a column holding `Asia` used to draw Asia in
 /// some other color with nothing said. A drawn level with no name would have to

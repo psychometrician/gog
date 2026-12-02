@@ -23,10 +23,10 @@
 //!   whatever the angles, so the panel fit is a circle bounded by the shorter
 //!   side — the same rule that keeps a polar plot a circle in a wide panel and
 //!   the cube square in `Scene::new`.
-//! - **The graticule is the panel grid** (the user's ruling): every space draws
-//!   gridlines, `polar` bends them into rings and spokes, and this space bends
-//!   them into meridians and parallels. An *emphasized* meridian or parallel is
-//!   a `rule` mark, not furniture.
+//! - **The graticule is the panel grid**: every space draws gridlines, `polar`
+//!   bends them into rings and spokes, and this space bends them into meridians
+//!   and parallels. An *emphasized* meridian or parallel is a `rule` mark, not
+//!   furniture.
 
 use crate::ir::GlobeView;
 use crate::render::project::Screen;

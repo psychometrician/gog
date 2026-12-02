@@ -3632,8 +3632,8 @@ fn a_shared_flow_draws_in_polar_and_joins_two_columns() {
 }
 
 /// **A shared or layered flow's names are not moved, so `repel` there is
-/// refused** (2026-10-04, the author's ruling for the shared flow; the layered
-/// flow drew the same bytes too). A stage flow's names sit in their slots,
+/// refused** (ruled 2026-10-04 for the shared flow; the layered flow drew the
+/// same bytes too). A stage flow's names sit in their slots,
 /// where `repel` moves them, so it stays legal there.
 #[test]
 fn repel_on_a_shared_or_layered_flows_names_is_refused() {
@@ -4891,8 +4891,8 @@ fn a_categorical_y_turns_bar_and_the_line_family_alike() {
     // A category on `y` lays a bar on its side, and since 2026-10-23 it turns a
     // `line`, `step`, `area` or `ribbon` the same way: the profile runs down the
     // page. Until then the line was refused here, "a line has no notion of
-    // sitting on a category"; the author ruled the profile goes both ways, as the
-    // dot plot does.
+    // sitting on a category"; since then the profile goes both ways, as the dot
+    // plot does.
     assert!(check(
         &PlotSpec::new().data("t").x("gdp").y("continent").layer(Layer::new(Mark::Bar)),
         &data()
@@ -4931,7 +4931,7 @@ fn a_turned_profile_is_refused_in_polar_toward_the_radar() {
 
 /// Only a category turns a path: a date on `y` keeps a line upright, though it
 /// lays a bar on its side, so the two in one plot are refused rather than read
-/// one axis two ways (the author, 2026-10-23).
+/// one axis two ways (ruled 2026-10-23).
 #[test]
 fn a_date_on_y_keeps_a_line_upright_and_a_bar_beside_it_is_refused() {
     let t = HashMap::from([("t".to_string(), DataFrame::new()
@@ -6911,7 +6911,7 @@ fn wrapping_wider_than_the_ribbon_is_legal() {
 /// layout or not at all, and a played layout is not built yet (`graph.rs`, which
 /// refuses it toward `| facet()`). So its cell is ◌, valid grammar not drawn. This
 /// test asserted it drawn until 2026-10-13, while the gate refused every such
-/// sentence; walking the mark × channel grid with the author found it.
+/// sentence; walking the mark × channel grid found it.
 #[test]
 fn play_is_legal_on_every_mark_and_drawn_on_all_but_the_edge() {
     for m in &ALL_MARKS {
@@ -7714,7 +7714,7 @@ fn dodge_needs_a_width_bearing_mark_and_refuses_the_rest_with_direction() {
     };
 
     // A point swarms: `point * dodge` over a category is the beeswarm, drawn,
-    // not refused toward `jitter` as it was before the author's ruling.
+    // not refused toward `jitter`, as it once was.
     let d = check(&split(Mark::Point, "continent"), &data());
     assert!(
         !d.iter().any(|x| x.is_fatal()),
@@ -10515,7 +10515,7 @@ fn a_line_is_told_it_zigzags_only_where_rows_share_an_x() {
 /// A split narrows the question rather than ending it: rows are counted within
 /// each series. `color(species)` over a long table of measurements joined every
 /// flower of a species at each measurement, and the note was silent because a
-/// split existed (the author, 2026-10-24). A finer `group` answers it.
+/// split existed (ruled 2026-10-24). A finer `group` answers it.
 #[test]
 fn rows_at_one_x_inside_a_series_are_said_and_name_the_split() {
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
@@ -10547,7 +10547,7 @@ fn rows_at_one_x_inside_a_series_are_said_and_name_the_split() {
 /// rank, back and forth across the years. When each series holds one row per
 /// `x`, the note names `path`, which joins the rows in table order; when a series
 /// holds many rows at one `x`, it is several cases mixed and `group` stays the
-/// advice. Only `line` is offered `path` (the author, 2026-10-24).
+/// advice. Only `line` is offered `path` (ruled 2026-10-24).
 #[test]
 fn a_turned_line_with_one_row_per_x_in_each_series_is_offered_path() {
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
@@ -10982,8 +10982,8 @@ fn a_categorical_position_bounds_a_zone_and_a_continuous_one_does_not() {
     };
     assert!(highlight(Some("continent"), None).is_empty(), "a category bounds its own axis");
     assert!(highlight(None, Some("region")).is_empty(), "and so does the other one");
-    // **A number bound beside the category is refused** (2026-10-02, at the
-    // author's word). It was read for the axis and dropped from the zone, which
+    // **A number bound beside the category is refused** (ruled 2026-10-02). It
+    // was read for the axis and dropped from the zone, which
     // spanned the panel instead: the silent drop §12 forbids, asserted here as
     // "one of each still draws" until then.
     for (x, y, n) in [("continent", "life", "y(life)"), ("gdp", "region", "x(gdp)")] {
@@ -13228,8 +13228,8 @@ fn a_boundary_line_takes_a_width_from_its_own_value() {
 }
 
 /// **A counting transform runs along whichever position its column is on, on every
-/// mark that takes it** (the author, 2026-11-15: "I think it is consistency
-/// issue"). `bar * bin + y(life)` was a histogram on its side, and `point` and
+/// mark that takes it**, for consistency (ruled 2026-11-15).
+/// `bar * bin + y(life)` was a histogram on its side, and `point` and
 /// `text` counted down the page too, while `line`, `step` and `area` refused the
 /// same sentence with a number on `y`. Now they lie on their side as well: `x`
 /// holds what the transform writes and `y` is the domain.

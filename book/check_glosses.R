@@ -13,10 +13,10 @@
 # and so did every later plot that used an element no earlier plot in the
 # chapter had used. A plot that only changed a column, a table, a title or the
 # orientation was taken to repeat a sentence already read, and carried none;
-# 188 plots in 34 chapters had none. The author, reading the Korean interval
-# chapter as a reader would, met two of them and asked why the sentence was
-# missing, and chose the rule that has no exceptions: a reader who meets a plot
-# with no sentence cannot tell an omission from a repetition.
+# 188 plots in 34 chapters had none. A reading of the Korean interval chapter,
+# as a reader would read it, met two of them and could not tell why the sentence
+# was missing, so the rule became one with no exceptions: a reader who meets a
+# plot with no sentence cannot tell an omission from a repetition.
 #
 # So it is checked at the source, like the titles and the refusals. This guard
 # reads each chapter's chunks and fails on a plot that draws without a sentence

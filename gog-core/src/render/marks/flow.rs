@@ -15,7 +15,7 @@
 //! stages to the bands, which are the ink a reader follows.
 //!
 //! **And white inside a black line unless the sentence says otherwise**
-//! (2026-10-03, at the author's word). The default was the palette's first
+//! (ruled 2026-10-03). The default was the palette's first
 //! color, solid: the bands' own blue, with nothing marking where one slot ends,
 //! so every flow in the book wrote `style(color = "white", border_color =
 //! "black")` to make its slots readable. A default every reader has to override
@@ -38,8 +38,8 @@ use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER, FLOW_ARRIVE
 /// **Wide enough to hold a name** (0.12 since 2026-10-02, from 0.055). A slot is
 /// where a reader finds which place a band passes through, and at 0.055 the names
 /// a `text * flow` layer writes spilled across the bands on either side, so a
-/// diagram with every slot named still read as unlabeled. Chosen by the author
-/// from renders at 0.055, 0.12 and 0.17, the last being ggalluvial's default.
+/// diagram with every slot named still read as unlabeled. Chosen from renders
+/// at 0.055, 0.12 and 0.17, the last being ggalluvial's default.
 /// 0.12 holds "Female" at the book's size and leaves the bands room to curve.
 const SLOT_HALF: f64 = 0.12;
 
@@ -775,8 +775,8 @@ fn ring_band(p: &Polar, a: (f64, f64), b: (f64, f64), xs: (f64, f64), ys: (f64, 
 }
 
 /// **A shared or layered flow is drawn on white and with no frame, unless
-/// `theme()` says otherwise** (2026-10-03, at the author's word; the layered
-/// flow joined the same day, for the same reason). Neither of its axes measures
+/// `theme()` says otherwise** (ruled 2026-10-03; the layered flow joined the
+/// same day, for the same reason). Neither of its axes measures
 /// anything a reader can use, so neither is drawn, and the frame's two lines
 /// were left bounding nothing: along the count the slots stand on the line and
 /// draw it themselves, and the line across it was an axis with nothing on it.

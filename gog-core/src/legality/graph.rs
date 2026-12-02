@@ -210,8 +210,8 @@ pub(super) fn check_partition(
     // **Turned and bent has no drawing yet.** In `polar()` the weight on `y` is the
     // radius and the depth goes round the angle: a rose of the levels, not a
     // sunburst, and the sector labels are placed for a sunburst. Valid grammar the
-    // engine does not draw (the author, 2026-11-19: "Refuse for now"), pointed at
-    // the sentence that draws the sunburst.
+    // engine does not draw, refused (ruled 2026-11-19) and pointed at the
+    // sentence that draws the sunburst.
     if turned && space_of(spec) == SpaceKind::Polar {
         let w = y.map(|e| e.field.clone()).unwrap_or_else(|| "<weight>".to_string());
         out.push(Diagnostic {
@@ -400,8 +400,8 @@ pub(super) fn check_flow(
     }
     // 2e. A shared or layered flow's names stay where they are. Each is written
     //     beyond the place it names (a shared flow's under the axis or round the
-    //     ring, turned when the places are close and never thinned, the author's
-    //     ruling of 2026-10-03) or beside it (a layered flow's), so its position is
+    //     ring, turned when the places are close and never thinned, ruled
+    //     2026-10-03) or beside it (a layered flow's), so its position is
     //     the only thing saying which place it names. `repel` was accepted on both
     //     and drew the same picture, the silent drop §12 forbids; a stage flow's
     //     names sit inside their slots, where it does move them.
@@ -538,8 +538,8 @@ pub(super) fn check_flow(
 
     // 4. Which axis the stages take is read off the bindings, as a bar's
     //    orientation is (spec §6): the count on `y` runs the stages left to right,
-    //    and the count on `x` runs them top to bottom (2026-10-02, at the author's
-    //    word). A *category* on `x` is a second answer to where the stages sit,
+    //    and the count on `x` runs them top to bottom (ruled 2026-10-02). A
+    //    *category* on `x` is a second answer to where the stages sit,
     //    Law 5's ambiguity, and a count on both axes is two weights for one path.
     if let Some(x) = spec.position_for(layer, &Channel::X) {
         let categorical = df.and_then(|d| actual_type(d, &x.field)) == Some(VarType::Discrete);

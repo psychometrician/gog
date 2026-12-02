@@ -1026,7 +1026,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
 
             // A pair transform's middle value is kept for one purpose, the dot an
             // `interval` draws, and is not a column a sentence names (ruled
-            // 2026-11-20, the author: another layer computes it any time). Every
+            // 2026-11-20: another layer computes it any time). Every
             // one is a statistic the grammar already has: the mean of `confidence`
             // and `deviation`, the fit of `smooth_band` and `straight_band`. So the
             // binding is refused toward that layer, not kept open as owed.
@@ -1052,8 +1052,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 continue;
             }
 
-            // A node's own name as its color (ruled 2026-11-20, the author: "do what
-            // you recommend"). Under `partition` one legend would mix the levels,
+            // A node's own name as its color (ruled 2026-11-20). Under `partition`
+            // one legend would mix the levels,
             // give two nodes that share a name one color, repeat the labels, and
             // outrun a palette; every coloring worth having is a column of the table
             // or the ring. Refused toward those. Under `flow` the slot rule

@@ -23,9 +23,9 @@
 #   1. The chapter ends `## Transforms it takes`, `## What you can set`,
 #      `## What it refuses`, then `## What comes next`, with an optional
 #      `## In short` between the last two. "Transforms it takes" joined on
-#      2026-10-22 (the author: mark × transform is "the most valuable at the same
-#      time most tricky part that readers should master"); before it, no mark
-#      chapter listed the transforms its mark takes.
+#      2026-10-22, because mark × transform is the most valuable part for a
+#      reader to master and also the hardest; before it, no mark chapter listed
+#      the transforms its mark takes.
 #      The closer joined the template on 2026-09-18 and is the last section in
 #      every chapter of the book that has one, so a mark chapter ends the way the
 #      rest of the book does. The summary is optional because it is only worth a
@@ -120,9 +120,9 @@ check_template <- function(book = "book") {
 
     # The paragraph after that table names the marks that draw what this one
     # refuses, and every one of them is a link to its chapter, every time it is
-    # named. Linking only a mark's first mention in the chapter left `line` and
-    # `step` bare beside a linked `interval` and `ribbon` in one sentence (the
-    # author, 2026-10-23: "we need to be consistent. add [links] to all or not").
+    # named, so the links are consistent: on every mention or on none (ruled
+    # 2026-10-23). Linking only a mark's first mention in the chapter left `line`
+    # and `step` bare beside a linked `interval` and `ribbon` in one sentence.
     paras <- split(takes_body, cumsum(!nzchar(trimws(takes_body))))
     paras <- vapply(paras, paste, "", collapse = " ")
     refusing <- grep("refuses every transform in the Refuses column above", paras,
@@ -140,9 +140,8 @@ check_template <- function(book = "book") {
 
     # The settings section points to the chapter on settings before its table,
     # so a reader learns where settings are explained before reading the list
-    # (the author, 2026-10-23: "if you know more about style settings, there
-    # should be chapter link for this"). The link at the section's end is about
-    # which marks share a list, and sits after the table.
+    # (ruled 2026-10-23). The link at the section's end is about which marks
+    # share a list, and sits after the table.
     set_at <- h2_at[which(trimws(ln[h2_at]) == SET)]
     set_body <- ln[set_at:(min(h2_at[h2_at > set_at]) - 1)]
     before_table <- set_body[seq_len(which(grepl("^```", set_body))[1] - 1)]
@@ -165,20 +164,20 @@ check_template <- function(book = "book") {
                                   "be titled one"),
                             basename(f), REFUSES))
 
-    # **Each refusal there is this mark's own** (the author, 2026-11-04, reviewing
-    # path: "some of refusal is not path but about line"). path's section had
-    # grown three refusals of `line`; each belonged beside the paragraph that
-    # explains it. So every `error: true` chunk in this section must write the
-    # chapter's own mark, as a word of the sentence, not only another mark's,
-    # unless the chunk is marked `#| other-mark: true` (below).
+    # **Each refusal there is this mark's own** (ruled 2026-11-04, reviewing
+    # path). path's section had grown three refusals of `line`; each belonged
+    # beside the paragraph that explains it. So every `error: true` chunk in this
+    # section must write the chapter's own mark, as a word of the sentence, not
+    # only another mark's, unless the chunk is marked `#| other-mark: true`
+    # (below).
     mark <- sub("\\.qmd$", "", basename(f))
     fence <- grep("^```", body)
     if (length(fence) >= 2) for (k in seq(1, length(fence) - 1, by = 2)) {
       chunk <- body[(fence[k] + 1):(fence[k + 1] - 1)]
       if (!any(grepl("error:\\s*true", grep("^#\\|", chunk, value = TRUE)))) next
       # A refusal placed here on purpose though it is another mark's (ribbon's
-      # color clash on its ridges' `line` layer, which the author asked for at
-      # the end of that section) says so with the chunk option `other-mark: true`.
+      # color clash on its ridges' `line` layer, kept at the end of that section)
+      # says so with the chunk option `other-mark: true`.
       if (any(grepl("^#\\|\\s*other-mark:\\s*true", chunk))) next
       code <- grep("^#", chunk, value = TRUE, invert = TRUE)
       if (!any(grepl(sprintf("(^|[^A-Za-z_.$])%s([^A-Za-z_(]|$)", mark), code)))

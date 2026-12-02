@@ -824,10 +824,9 @@ fn format_tick(v: f64, step: f64) -> String {
 /// A straight axis is ticked at round steps of 1, 2 or 5 times a power of ten,
 /// and a turn read that way is labeled at places that mean nothing on a circle:
 /// a day of 0 to 24 hours took 0, 10 and 20, and a compass of 0 to 360 degrees
-/// took 0, 100, 200 and 300 (found 2026-11-29 reviewing the Polar chapter; the
-/// author: "10 and 20 hours marks are located at some strange place"). A circle
-/// is read by its quarters and their halves, so the ticks divide the turn into
-/// 4, 8, 12, 6, 3, 24, 36 or 2 equal parts, the division nearest `target`
+/// took 0, 100, 200 and 300 (found 2026-11-29 reviewing the Polar chapter). A
+/// circle is read by its quarters and their halves, so the ticks divide the turn
+/// into 4, 8, 12, 6, 3, 24, 36 or 2 equal parts, the division nearest `target`
 /// (quarters by default), and a day reads 0, 6, 12, 18 and a compass 0, 90, 180,
 /// 270.
 ///

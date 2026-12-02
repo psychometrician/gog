@@ -609,10 +609,10 @@ pub(super) fn check_one_row_groups(
     // **A ribbon of one-row bands draws nothing.** Every band runs from a value to
     // itself, so it has no height, and the panel comes out empty under its legend:
     // the failure refused above all others, which an Assumption ending "Drawn as
-    // asked" let through (found 2026-10-13 walking the mark × channel grid, with
-    // `color(country)` splitting `gapminder_asia`'s five rows a year into one each;
-    // the author: "yes do what you recommended"). An `interval` still draws a
-    // one-row span, its caps meeting at the value, so it keeps the note.
+    // asked" let through (ruled 2026-10-13, found walking the mark × channel
+    // grid, with `color(country)` splitting `gapminder_asia`'s five rows a year
+    // into one each). An `interval` still draws a one-row span, its caps meeting
+    // at the value, so it keeps the note.
     if layer.mark == Mark::Ribbon
         && matches!(stat, Transform::Range | Transform::Confidence | Transform::Deviation)
     {
@@ -692,7 +692,7 @@ pub(super) fn check_one_row_groups(
 /// carry `stack`.
 ///
 /// **A pile holds one value for each group at a position**, and that is asked first
-/// (2026-10-13, at the author's word, found walking the marks × transforms grid).
+/// (ruled 2026-10-13, found walking the marks × transforms grid).
 /// `stack_frame` lifts a group by *every* row below it at the position, but piles
 /// the rows of one group on nothing: they all start at the group's foot. So
 /// `data(gm_eras) + bar * stack + x(continent) + y(life) + color(era)` lifted

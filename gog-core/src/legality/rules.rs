@@ -591,8 +591,8 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             // collection of faces, and the sheet stays one sheet. Sheets are
             // `group`'s, one lattice per value (below). This comment said a category
             // split the mark into sheets, which the engine never did; corrected
-            // 2026-10-13 rather than built, on the author's word, because splitting
-            // by color would open a gap where `band`'s two colors meet.
+            // 2026-10-13 rather than built, because splitting by color would open a
+            // gap where `band`'s two colors meet.
             Color => rule(Can, Either, Some(Either)).settable(),
             // **Mapped, and for `color`'s reason one line up rather than `area`'s.**
             // This cell read `renders: None` and cited an area's refusal — *a face has
@@ -663,7 +663,7 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             // shares one placement. Every other mark plays where it has no layout,
             // but an edge is drawn under a layout or not at all, so its cell never
             // draws. It read ✅ until 2026-10-13, when walking the mark × channel
-            // grid with the author found it promising a picture the gate refuses.
+            // grid found it promising a picture the gate refuses.
             Play => rule(Can, Either, None),
         },
     }

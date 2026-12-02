@@ -99,9 +99,9 @@ impl SvgRenderer {
     /// The globe's panel: the disk, its graticule, and the limb.
     ///
     /// The disk is the panel background bent onto the sphere — `write_polar_frame`'s
-    /// circular panel, one space over — and **the graticule is the panel grid**
-    /// (the user's ruling): every space draws gridlines, `polar` bends them into
-    /// rings and spokes, and this space bends them into meridians and parallels.
+    /// circular panel, one space over — and **the graticule is the panel grid**:
+    /// every space draws gridlines, `polar` bends them into rings and spokes, and
+    /// this space bends them into meridians and parallels.
     /// `theme(grid = )` names the sets by *axis*, polar's own rule: `x`'s
     /// gridlines are the meridians here (lines of constant longitude, where `x`
     /// is bound) and `y`'s the parallels. An *emphasized* meridian or parallel

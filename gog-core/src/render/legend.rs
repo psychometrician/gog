@@ -739,7 +739,7 @@ pub(crate) fn collect_legends(
         // column at the same three values, so each circle is drawn as the mark is.
         //
         // **A color ramp is not merged into the circles** (ruled the same day,
-        // reversing an option the author first chose from a drawn pair): a ramp is
+        // reversing an option first chosen from a drawn pair): a ramp is
         // shown as a strip because a reader can picture the sizes between three
         // circles and cannot picture the colors between three swatches, which
         // `channels.qmd` states as the legend rule. Three colored circles would break

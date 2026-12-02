@@ -912,8 +912,8 @@ export function mountView(target, options = {}, lines = []) {
 //
 // **Here, below `interactive.js`, because two kinds of plot read it.** A brushed
 // plot always did, inside `attachBrush`; since 2026-10-15 a plain plot whose
-// marks are rows does too (the author: hover "on every plot whose marks are
-// rows", reversing the 2026-09-26 "not now"). A plain plot's block loads this file
+// marks are rows does too (ruled 2026-10-15, reversing the 2026-09-26 ruling
+// that put it off). A plain plot's block loads this file
 // alone, with no engine: finding the row under the pointer is arithmetic over
 // the table the block carries and the frame the engine wrote (`readPanels`), so a
 // host that refuses WebAssembly still reads rows. A helper two modules need moves

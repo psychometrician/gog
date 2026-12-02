@@ -154,8 +154,8 @@ pub(super) fn selection_draws(layer: &Layer) -> Option<&'static str> {
 /// question the renderer needs. Kept here rather than in the renderer so the
 /// picture cannot disagree with the diagnostic the reader was given.
 pub fn layer_answers_selection(layer: &Layer) -> bool {
-    // **A flow answers by its paths, not by its rows** (2026-10-03, at the
-    // author's word). It sums rows into paths, which is what `transform_collapses_rows`
+    // **A flow answers by its paths, not by its rows** (ruled 2026-10-03). It sums
+    // rows into paths, which is what `transform_collapses_rows`
     // refuses everywhere else, but the sum never mixes two paths: a band is the
     // rows that share a place at every stage. A bound on a stage, or on a column
     // that splits the bands, is therefore all or nothing for each band, and
@@ -588,8 +588,8 @@ pub(super) fn check_brush(
     // selects: a flat scatter's drag dims the same countries in the cube beside it.
     // The drag on this plot keeps its own job, turning the view.
     //
-    // **And a flat plot is asked the same question** (ruled 2026-10-16, the
-    // author's E2). `brush(gdp)` on a plot of population against life could never
+    // **And a flat plot is asked the same question** (ruled 2026-10-16).
+    // `brush(gdp)` on a plot of population against life could never
     // select a row either: no axis there shows `gdp`, so no drag sets it. Refused
     // alone, as in the cube; accepted when a drag on another plot of the
     // arrangement sets it, or a plot of its table can start the selection.
@@ -818,7 +818,7 @@ pub(super) fn check_brush(
     }
 
     // **A flow selects whole bands, so its brush names a column every band holds
-    // one value of** (2026-10-03, at the author's word): a stage, which each path
+    // one value of** (ruled 2026-10-03): a stage, which each path
     // passes through at one place, or a column of categories that colors or
     // patterns the bands, which splits each path into parts that hold one value
     // each. Any other column cuts across a band, and a band drawn half selected

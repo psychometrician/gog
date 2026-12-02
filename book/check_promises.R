@@ -92,7 +92,7 @@ check_promises <- function(book = "book") {
   # rather than a pattern, and no screenshot of a plot can live under
   # `zenodo.org/badge/DOI/`.
   #
-  # The fourth, added 2026-10-17 at the author's word, is the preface's diagram
+  # The fourth, added 2026-10-17, is the preface's diagram
   # of how a plot is drawn: four languages, one specification, one engine, the
   # plot. It is a drawing of the package's structure, not a plot of any data,
   # and the preface's list of static images names it. A translated edition

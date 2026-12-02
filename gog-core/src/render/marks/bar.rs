@@ -114,8 +114,8 @@ impl SvgRenderer {
         let floating = layer.transforms.contains(&Transform::Cumulative)
             && layer.cumulative.as_ref().is_some_and(|c| c.from_previous());
         let base_col = if stacked || floating { df.float_col(crate::transform::STACK_BASE) } else { None };
-        // **Inside a pile, every segment that holds a value is drawn** (2026-10-13,
-        // at the author's word). A bar standing alone under half a pixel is skipped,
+        // **Inside a pile, every segment that holds a value is drawn** (ruled
+        // 2026-10-13). A bar standing alone under half a pixel is skipped,
         // which leaves only empty space where nothing legible would be. In a pile
         // the segments above keep their places, so a skipped one left a gap in the
         // column that read as a boundary the data does not have: `gm_eras`

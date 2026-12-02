@@ -1071,10 +1071,10 @@ pub fn places_limit(field: bool) -> usize {
 /// takes** (0.80 of a slot). At 0.5 the default band is 0.4 of a slot, so a point
 /// moves at most 0.2 of a slot either way and each category stays a column of its
 /// own, with clear space before the next. It was 1.0 until 2026-10-21, a band of
-/// 0.8 of a slot, the same spread as ggplot2's `geom_jitter()`. The author found it
-/// "too spready": on the strip plot of continents, points near a slot's edge sat
-/// nearly halfway to the next continent and could not be told apart. Drawn at 1,
-/// 0.6, 0.5 and 0.4, the author chose between 0.5 and 0.6, and 0.5 was taken.
+/// 0.8 of a slot, the same spread as ggplot2's `geom_jitter()`. That spread too
+/// far: on the strip plot of continents, points near a slot's edge sat nearly
+/// halfway to the next continent and could not be told apart. Drawn at 1, 0.6,
+/// 0.5 and 0.4, the choice narrowed to 0.5 and 0.6, and 0.5 was taken.
 pub const JITTER_BAND: f64 = 0.5;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1145,8 +1145,8 @@ pub struct FlowSpec {
     #[serde(default)]
     pub stages: Vec<String>,
     /// **The two columns name the same places** (`flow(exporter, importer,
-    /// same_places = TRUE)`, 2026-10-03, at the author's word; named `shared` until
-    /// 2026-11-27, when the author renamed it: "shared" elsewhere means an axis or a
+    /// same_places = TRUE)`, ruled 2026-10-03; named `shared` until 2026-11-27,
+    /// when it was renamed: "shared" elsewhere means an axis or a
     /// table several plots use, and it sat one letter from `stack(share = )`). A place is one slot
     /// whichever column names it, as long as its rows' amounts leaving and
     /// arriving, and every slot lies on the one count axis: flat that is the arc
@@ -1157,8 +1157,8 @@ pub struct FlowSpec {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub same_places: bool,
     /// **Each row is a link, and the places stand in layers worked out from the
-    /// links** (`flow(source, target, layered = TRUE)`, 2026-10-03, at the
-    /// author's word): the Sankey diagram drawn from a list of links. A place
+    /// links** (`flow(source, target, layered = TRUE)`, ruled 2026-10-03): the
+    /// Sankey diagram drawn from a list of links. A place
     /// stands in the first layer after every place that sends to it, so a band
     /// may skip a layer or stop before the last one, which stage columns cannot
     /// say. Its own boolean rather than a value of `same_places`: the two say where
@@ -1700,7 +1700,7 @@ pub struct ChannelDef {
     /// this column's numbers become text. The two combine: the short form keeps
     /// three significant digits unless `decimals` gives the places after the point,
     /// so `decimals = 1` prints `3.8B`. Asked for, never the default, so no label
-    /// that printed a number in full changes (ruled 2026-10-10, the author).
+    /// that printed a number in full changes (ruled 2026-10-10).
     ///
     /// Printed where `decimals` is. On an axis each tick takes its own letter, so
     /// a 250K step reads 1M, 1.25M, 1.5M where the axis alone writes 1000K,
@@ -1712,11 +1712,11 @@ pub struct ChannelDef {
     ///
     /// **On the binding, beside `decimals` and `short`**, for their reason, and
     /// asked for, never the default: a share axis prints 0.25 unless the sentence
-    /// says otherwise, so no plot drawn before it changes (ruled 2026-10-15, the
-    /// author: "percent = TRUE (Recommended)"). Any numeric column may take it,
-    /// a share or a rate already between 0 and 1; `limits` stays in the column's
-    /// own units. With `decimals` it gives the places after the point (`25.0%`);
-    /// with `short` it is refused, as two ways to write one number.
+    /// says otherwise, so no plot drawn before it changes (ruled 2026-10-15). Any
+    /// numeric column may take it, a share or a rate already between 0 and 1;
+    /// `limits` stays in the column's own units. With `decimals` it gives the
+    /// places after the point (`25.0%`); with `short` it is refused, as two ways
+    /// to write one number.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub percent: Option<bool>,
 }
@@ -1993,8 +1993,8 @@ pub struct StyleSpec {
     /// categories; a dodged mark's place is its share of the group. Unset, a
     /// category bar leaves 0.2, a binned bar 0, and a box keeps its usual width.
     ///
-    /// **A setting, not a `dodge` parameter**, at the author's word ("this is more
-    /// style issue"): no datum decides it, and readers want different gaps for the
+    /// **A setting, not a `dodge` parameter**, because a gap is a matter of
+    /// style: no datum decides it, and readers want different gaps for the
     /// same data. `dodge` still has no width knob, since its tiles are determined
     /// (`1/G` of the group); the gap is how much of a tile a mark leaves empty.
     #[serde(default)]
@@ -2238,9 +2238,9 @@ impl Layer {
     /// Does this layer read a flow whose columns name the same places, laid on
     /// one axis? A layered flow's two columns name the same places too, so
     /// `same_places` beside `layered` says nothing more, and the places stand in
-    /// layers (2026-11-27, at the author's word: refused as a contradiction while
-    /// the setting was `shared`, "one shared axis", it is a true statement once
-    /// the name says what the columns are).
+    /// layers (ruled 2026-11-27: refused as a contradiction while the setting was
+    /// `shared`, "one shared axis", it is a true statement once the name says what
+    /// the columns are).
     pub fn flow_is_shared(&self) -> bool {
         self.flow.as_ref().is_some_and(|f| f.same_places && !f.layered)
     }

@@ -232,8 +232,8 @@ fn normalize_shares(df: &DataFrame, out_field: &str) -> DataFrame {
 // cumulative — the running total along the measured axis
 // ---------------------------------------------------------------------------
 
-/// **A running total has a value at every position, for every group** (2026-10-14,
-/// at the author's word, found reading the chains of three and four). A group with
+/// **A running total has a value at every position, for every group** (ruled
+/// 2026-10-14, found reading the chains of three and four). A group with
 /// no rows at a position still has a total there: the total so far, or zero before
 /// its first row. Without one, `bar * bin * sum * cumulative * stack + color(era)`
 /// stood 2007's bar on zero in the last bin, where 1957 had no countries, so the
@@ -580,10 +580,10 @@ fn stack_frame(df: &DataFrame, key_field: &str, out_field: &str, group_fields: &
     df.clone().with_float(out_field, top).with_float(STACK_BASE, base)
 }
 
-/// **A pile in the cube stands in a cell of the floor** (2026-11-29, at the author's
-/// word: "yes build it"). Flat, `stack` piles the groups that share one position;
-/// in the cube a bar's position is a *pair*, the cell its footprint covers, and it
-/// measures along `z`. So the pile is the same arithmetic with the cell as its key:
+/// **A pile in the cube stands in a cell of the floor** (ruled 2026-11-29). Flat,
+/// `stack` piles the groups that share one position; in the cube a bar's position
+/// is a *pair*, the cell its footprint covers, and it measures along `z`. So the
+/// pile is the same arithmetic with the cell as its key:
 /// each group's foot is the summed height of the groups below it in that cell,
 /// written to [`STACK_BASE`], and its top goes back into the measure column, which
 /// is what the `z` axis is fitted from. Nothing moves sideways inside the cell,
@@ -4374,8 +4374,8 @@ fn slot_density(df: &DataFrame, key_field: &str, val_field: &str, spec: Option<&
 
 /// **Where a one-dimensional estimate is drawn**: three bandwidths past its
 /// smallest and largest rows, so that it falls back to nearly zero, **and never
-/// past an end the author stated** (`support`, ruled 2026-10-09: the author's
-/// choice of "C only, keep tails" after seeing the alternatives rendered). A
+/// past an end the author stated** (`support`, ruled 2026-10-09 from the
+/// alternatives rendered: the tails stay, cut only at a stated end). A
 /// `gdp` curve ran to −12K, over incomes no country has; with `x(gdp, limits =
 /// c(0, NA))` it starts at 0 and is corrected there ([`kernel_density_at`]).
 /// Drawing every curve over its rows alone was rendered and set aside: wherever
@@ -4727,8 +4727,8 @@ pub fn partition(
 
     for d in 1..=levels.len() {
         // **Each split leaves a gap between its parts, narrower at each level**
-        // (crossed only; the author, 2026-11-18: "how we can reliably differentiate
-        // 1st and 2nd group? without color"). The mosaic tools all do it, base R's
+        // (crossed only; ruled 2026-11-18), so a first-level group can be told
+        // from a second-level one without color. The mosaic tools all do it, base R's
         // `mosaicplot()`, `vcd` and `statsmodels`, whose gap "will be updated with a
         // decreasing gap": the outline of a first-level group is then the widest
         // channel on the page, and color is free for the last level. A node needs
@@ -5244,8 +5244,8 @@ pub const FLOW_END: &str = "end";
 /// as a stage flow's are, so the count axis keeps its real ticks.
 ///
 /// **A slot is in two parts: the ends where its place is named in the first
-/// column, then the ends where it is named in the second** (2026-10-03, at the
-/// author's word). In a table of trade that is what a country sends and then what
+/// column, then the ends where it is named in the second** (ruled 2026-10-03).
+/// In a table of trade that is what a country sends and then what
 /// it receives, so a reader can tell the two apart by where a band meets the slot.
 /// The bands' color could not say it: colored by exporter, every band at China
 /// was either China's own color, an export, or a partner's, an import, and the two
@@ -5519,7 +5519,7 @@ pub fn shared_flow_bands(
 // `flow(source, target, layered = TRUE)` reads each row as a link, as the shared
 // flow does, and stands the places in layers worked out from the links: the
 // Sankey diagram in its general form. Three rules place everything, each fixed
-// and with no setting, chosen by the author from renders on 2026-10-03:
+// and with no setting, chosen from renders on 2026-10-03:
 //
 // 1. **A place stands in the first layer after every place that sends to it.**
 //    A place nothing reaches stands in the first layer, so every flow starts
@@ -7016,7 +7016,7 @@ mod tests {
     }
 
     /// **A layer is sorted by its places' partners, and the order is kept while
-    /// the places move** (the author's choice from the prototype's renders). In
+    /// the places move** (chosen from the prototype's renders). In
     /// the prototype's energy table, five sources feed `Electricity`, `Gas` also
     /// feeds two sectors, and `Oil` feeds `Transport`. d3's layout, which starts
     /// from the table's order and re-sorts each layer as it moves the places,

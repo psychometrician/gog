@@ -242,11 +242,11 @@ struct PanelFacts<'a> {
     time: (bool, bool),
 }
 
-/// The longest table a page reads under the pointer (ruled 2026-10-15, the
-/// author: "As ruled, with a row limit"). A page that reads rows carries the
-/// plot's named columns as text; measured, that adds 8% to a block at 142 rows
-/// and 44% at 10,000, while finding the row under the pointer stays well under a
-/// millisecond. Above this a plot keeps its picture and its buttons, and no card.
+/// The longest table a page reads under the pointer (ruled 2026-10-15). A page
+/// that reads rows carries the plot's named columns as text; measured, that adds
+/// 8% to a block at 142 rows and 44% at 10,000, while finding the row under the
+/// pointer stays well under a millisecond. Above this a plot keeps its picture
+/// and its buttons, and no card.
 pub(crate) const POINTER_ROWS: usize = 20_000;
 
 // ---------------------------------------------------------------------------
@@ -465,7 +465,7 @@ impl SvgRenderer {
         // taken. The ticks are still chosen, because the gridlines stand on them.
         let draw_x_axis = self.fit.draw_x_axis && !spec.hides_axis(&Channel::X);
         let draw_y_axis = self.fit.draw_y_axis && !spec.hides_axis(&Channel::Y);
-        // **A shared flow draws neither axis** (2026-10-03, at the author's word).
+        // **A shared flow draws neither axis** (ruled 2026-10-03).
         // The axis across the count measures nothing: the bands reach into the
         // panel by a convention. The count axis is a running total in which every
         // amount stands twice, once at each end, so its numbers are no reading of
@@ -1809,8 +1809,8 @@ impl SvgRenderer {
             };
             // **A map with no longitude spans the world** (and with no latitude, the
             // world's height): a lone `rule + y(lat)` read nothing on `x`, so the
-            // panel had no width and drew as a sliver (2026-10-13, the mark × space
-            // grid; the author: "yes do"). A position the data fills keeps its own
+            // panel had no width and drew as a sliver (ruled 2026-10-13, the mark ×
+            // space grid). A position the data fills keeps its own
             // extent, and a stated `limits` still decides (`map_domain`).
             let (lon_span, lat_span) = (span(x_field), span(y_field));
             let degrees = match (lon_span, lat_span) {
@@ -1913,8 +1913,8 @@ impl SvgRenderer {
         // browser, and a warning only the CLI can hear is half a warning.
         let mut remarks: Vec<Diagnostic> = Vec::new();
 
-        // **An interval a pair transform computed is said apart** (the author's
-        // ruling, 2026-11-12): its rows are the transform's, so "filter those
+        // **An interval a pair transform computed is said apart** (ruled
+        // 2026-11-12): its rows are the transform's, so "filter those
         // rows" was advice about rows the reader never wrote, and a low end with no
         // place is drawn now, to the axis's start (`write_interval`). Every other
         // layer is counted as before.
@@ -2347,8 +2347,8 @@ impl SvgRenderer {
         // **An axis nobody bound carries no scale.** A lone `rule + y(life)`, or a
         // `zone` bounded on one axis, spans the other axis and reads nothing on it,
         // so `build_axis` fitted that axis to a placeholder 0 to 1 and printed ticks
-        // for a quantity that is not there (found 2026-10-13 walking the mark ×
-        // channel grid; the author: "yes do what you recommended"). The empty name
+        // for a quantity that is not there (ruled 2026-10-13, found walking the
+        // mark × channel grid). The empty name
         // is not enough to tell: with no position bound a `count` publishes its
         // tallies under it, and that axis is real. So unbound means no field, no
         // column under the empty name, and no bounded zone's sides on the axis. The
@@ -2824,9 +2824,9 @@ impl SvgRenderer {
         // **A faceted mosaic names its top and its right in every panel too**
         // (2026-11-24). Its strip sits where a single mosaic writes the third
         // level's names, and those names were left out, so `| facet(age)` took
-        // Yes and No off the Titanic's mosaic and left only the colors (the
-        // author: "we should be consistent without facet … put survived (yes/no)
-        // into top"). The strip stays on the outside and the names go inside it,
+        // Yes and No off the Titanic's mosaic and left only the colors, though
+        // the same mosaic without the facet writes them along its top. The strip
+        // stays on the outside and the names go inside it,
         // against the panel they name, as a facet's own axes do. Each cell owes
         // the band they need: a row of names under its strip, a column of names
         // on its right.
@@ -2974,8 +2974,8 @@ impl SvgRenderer {
         };
 
         // **A partition's coordinates are running totals, so it draws no numbers**
-        // (spec §5, `partition`; the author, 2026-11-18: "a mosaic plot is all about
-        // sizes of zones"). Its leaves lie end to end along the measure, so a tick
+        // (spec §5, `partition`; ruled 2026-11-18: a mosaic is read by the sizes
+        // of its zones). Its leaves lie end to end along the measure, so a tick
         // there marks how many came before, which no reader asks, and a crossed
         // partition's other axis is a share within a share once it is deeper than
         // two levels. The icicle and the sunburst lose their numbers here, as a

@@ -30,8 +30,8 @@ use super::*;
 // function for all three.
 //
 // A *path* (`line`/`step`/`area`/`ribbon`) has a domain it is read along and a
-// measure it traces, and until 2026-10-23 the domain was always `x`. The author
-// then ruled that the profile plot goes both ways, as the dot plot does: a
+// measure it traces, and until 2026-10-23 the domain was always `x`. Since then
+// the profile plot goes both ways, as the dot plot does: a
 // category on `y` makes `y` the domain, and the profile runs down the page.
 // Without a category nothing says which axis to read along, so `x` stays the
 // domain, a date on `y` included (`path_orient`).
@@ -96,9 +96,9 @@ pub fn reads_orientation(layer: &Layer) -> bool {
 /// Then the transform fills `x`, so the layer runs down the page: the measurement
 /// goes on `x` and the column it counts is the domain on `y`. It is the rule a
 /// `bar` already followed (`bar * bin + y(life)`, a histogram on its side), asked
-/// of the path marks too (the author, 2026-11-15: "I think it is consistency
-/// issue"). An `x` naming the transform's own column is not a column of the table,
-/// so it counts as unbound here, as it does for a bar.
+/// of the path marks too, for consistency (ruled 2026-11-15). An `x` naming the
+/// transform's own column is not a column of the table, so it counts as unbound
+/// here, as it does for a bar.
 pub fn counts_along_y(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> bool {
     let ts = &layer.transforms;
     let counting = ts.iter().any(|t| matches!(t, Transform::Bin | Transform::Count | Transform::Density))
@@ -192,7 +192,7 @@ pub fn columns_orient(df: &DataFrame, x_field: &str, y_field: &str) -> Orient {
 /// [`slot_orient`] without its two clauses that read a continuous pair: an unbound
 /// `x` beside a number on `y` is not a profile on its side but a sentence missing
 /// its domain, and a date on `y` is a measure-against-time plot read along `x`, as
-/// every line with two continuous positions is (the author, 2026-10-23: only a
+/// every line with two continuous positions is (ruled 2026-10-23: only a
 /// category turns a line). Two categories measure nothing; `check_slot_shape`
 /// refuses that, and `Vertical` is only the fallback.
 pub fn path_orient(x: Option<VarType>, y: Option<VarType>) -> Orient {
@@ -300,8 +300,8 @@ pub fn zone_orient(cat_x: bool, cat_y: bool) -> Orient {
 /// slot, as a `bar` over dates does, so the axis of dates is the one its
 /// rectangles stand on and a `bounds` measure pair goes to the other: a
 /// candlestick over trading days stands upright on `x(day)` and lies on its side
-/// on `y(day)`. The author: "it has clear boundary. also within date, there is no
-/// difference".
+/// on `y(day)`. A date has clear boundaries and nothing differs within one, so it
+/// can serve as a slot.
 ///
 /// A category wins wherever it is, so a schedule with a date axis beside it keeps
 /// its tasks as the slots. Two dates measure nothing along either, as
@@ -409,7 +409,7 @@ pub fn slot_reach(
 /// Which of a packed layer's two positions is its **measure**: `Vertical` when
 /// `y` is, `Horizontal` when `x` is.
 ///
-/// **A bar written on its side packs as the upright one does** (the author,
+/// **A bar written on its side packs as the upright one does** (ruled
 /// 2026-11-24, reversing the 2026-07-27 rule that the space fixed `y` as the
 /// measure, spec §15). A packing has no direction, so the only thing a bar keeps
 /// in it is its two roles: the category it stands at becomes its region, and the
@@ -513,8 +513,8 @@ pub fn plot_orient(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Orient
 /// A path layer whose own
 /// [`path_orient`] differs from [`plot_orient`] would be keyed on one axis and
 /// read along the other. Only a date or an unbound axis gets here, since a
-/// category turns a bar and a path alike; the author ruled it refused
-/// (2026-10-23), naming which layer faces which way.
+/// category turns a bar and a path alike. It is refused (ruled 2026-10-23),
+/// naming which layer faces which way.
 pub(super) fn check_path_direction(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
 ) {
@@ -526,8 +526,8 @@ pub(super) fn check_path_direction(
         let field = |ch| spec.position_for(layer, &ch).map(|c| c.field.clone()).unwrap_or_default();
         let (xf, yf) = (field(Channel::X), field(Channel::Y));
         let own = path_layer_orient(layer, df, &xf, &yf);
-        // **A turned profile does not bend into polar** (the author, 2026-10-23:
-        // refuse for now, point to the radar). Bent, the measure would go round the
+        // **A turned profile does not bend into polar** (ruled 2026-10-23:
+        // refused, pointed to the radar). Bent, the measure would go round the
         // circle and the categories out along the radius; the radar is the same
         // profile with the category on `x`, already drawn.
         // Why the path is read down `y`: a category there, or a transform counting

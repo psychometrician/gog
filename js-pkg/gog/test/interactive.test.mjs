@@ -521,7 +521,7 @@ test("nothing selected is nothing caught, not everything caught", () => {
   const seen = selectedRows(resting);
   assert.equal(seen.kept, 0);
   // Out of the table's five rows, where it used to read `0 of 0`, which said the
-  // plot had no rows at all (the author's ruling, 2026-10-04).
+  // plot had no rows at all (ruled 2026-10-04).
   assert.equal(seen.total, 5, "a resting brush counts nothing out of every row");
   assert.equal(seen.rows.length, 0, "and lists none");
 });

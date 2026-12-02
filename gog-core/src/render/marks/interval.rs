@@ -164,7 +164,7 @@ impl SvgRenderer {
         let mut i = 0;
         while i + 1 < n {
             // **A low end with no place on a log axis starts the whisker at the
-            // axis's own start** (the author's ruling, 2026-11-12, from the 0.6.3
+            // axis's own start** (ruled 2026-11-12, from the 0.6.3
             // test round). Oceania's 95% interval over `gdp` reaches below zero, and
             // the whole whisker went, center dot included. Draw what has a place, as
             // a bar on a log axis starts at the axis bottom: the span runs to the

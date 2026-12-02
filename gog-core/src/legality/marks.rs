@@ -459,7 +459,7 @@ pub(super) fn check_surface(
 /// - a pair on the same axis simply wins, being the more specific request (Law 5).
 ///   `zone * bounds(start = "Mar", end = "Jun")` says two named categories, and the
 ///   slot default was never a request to override.
-/// **A cell holds one row** (2026-10-03, at the author's word). A plain zone over
+/// **A cell holds one row** (ruled 2026-10-03). A plain zone over
 /// categorical positions draws one opaque rectangle per row, so rows that share a
 /// cell are drawn on top of one another and the cell shows only the last of them.
 /// `zone + x(year) + y(continent) + color(life)`, with `year` stored as text, drew
@@ -847,7 +847,7 @@ pub(super) fn check_joined_rows(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
     // series, since a stroke zigzags as much inside one color as with no color
     // at all. `color(species)` over a long table of iris measurements joined 50
     // flowers at every measurement, and the note stayed silent because a split
-    // existed (the author, 2026-10-24: "yes do it").
+    // existed (ruled 2026-10-24).
     let ramped = layer.encodings.get(&Channel::Color).filter(|c| df.float_col(&c.field).is_some());
     let splits: Vec<(Channel, &str)> = [Channel::Color, Channel::Group, Channel::Pattern]
         .into_iter()
@@ -903,7 +903,7 @@ pub(super) fn check_joined_rows(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
     // holds them, which is the bump chart. Only for `line`, the one mark `path`
     // replaces, and only when each series has one row per `x`: a series holding
     // many rows at one `x` is several cases mixed, where `path` would chain case
-    // after case and `group` is the fix (the author, 2026-10-24).
+    // after case and `group` is the fix (ruled 2026-10-24).
     let along_x = (dom == Channel::Y && layer.mark == Mark::Line)
         .then(|| spec.position_for(layer, &Channel::X))
         .flatten()

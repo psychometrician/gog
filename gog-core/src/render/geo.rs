@@ -267,8 +267,8 @@ pub(crate) fn project_frame(
 /// map has a seam there: its left and right edges are one meridian. Two
 /// consecutive points more than 180 degrees apart in longitude are a step taken
 /// the short way, across the seam, and drawn as they stood they were joined by a
-/// line across the whole map: 74 of `cyclones`' 2174 storms did that (found
-/// 2026-10-13 walking the mark × space grid; the author: "yes do"). Each such
+/// line across the whole map: 74 of `cyclones`' 2174 storms did that (ruled
+/// 2026-10-13, found walking the mark × space grid). Each such
 /// step gains a point on the seam at the latitude the step crosses it, read along
 /// the short way, then a break, then the same latitude on the opposite edge. A
 /// path breaks its stroke at a row with no position, so the break is a row whose

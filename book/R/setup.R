@@ -392,9 +392,9 @@ mark_options <- function(mark) {
 # ---------------------------------------------------------------------------
 # The per-mark transforms table
 #
-# Every mark chapter has a "Transforms it takes" section (the author, 2026-10-22:
-# mark × transform is "the most valuable at the same time most tricky part that
-# readers should master"). Its table is generated from the same `gog-cli --rules`
+# Every mark chapter has a "Transforms it takes" section (ruled 2026-10-22):
+# mark × transform is the most valuable part for readers to master, and the
+# hardest. Its table is generated from the same `gog-cli --rules`
 # dump as the settings table, so a mark that gains or loses a transform changes
 # its chapter on the next build. The chapter's galleries draw each one; this
 # table is the complete list, refusals included.

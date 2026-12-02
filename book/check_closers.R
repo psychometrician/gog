@@ -29,12 +29,10 @@
 # That last half is the only part a script can check, and it is checked below.
 #
 # Since 2026-11-20 the summary is one paragraph of prose, at most 120 words, that
-# says what the chapter was about at a high level (the author, reading the
-# summaries: "I don't need long summary but I don't want to omit some important
-# points for each chapter", then, shown a bulleted list, "personally i don't like
-# bullet points style. it would be nice to high level summary of what that
-# chapter is about"). The 80-word cap gave Transforms, with 67 headings, the same
-# room as Path, and its summary named none of the transforms it ended on.
+# says what the chapter was about at a high level: short, but not so short that
+# it leaves out a chapter's important points, and prose rather than a bulleted
+# list. The 80-word cap gave Transforms, with 67 headings, the same room as Path,
+# and its summary named none of the transforms it ended on.
 #
 # Four assertions per chapter in scope:
 #   1. The last section is `## What comes next`.
@@ -131,9 +129,8 @@ check_closers <- function(book = "book") {
         problems <- c(problems, sprintf(
           "%s: `%s` holds a code chunk; it states rules, it does not draw", f, SHORT))
       # The summary is prose: one paragraph that says what the chapter was about
-      # at a high level (ruled 2026-11-20, the author: "personally i don't like
-      # bullet points style. it would be nice to high level summary of what that
-      # chapter is about"). 120 words leaves a long chapter room for its overview.
+      # at a high level, not a bulleted list (ruled 2026-11-20). 120 words leaves
+      # a long chapter room for its overview.
       if (any(grepl("^\\s*[-*] ", sbody)))
         problems <- c(problems, sprintf(
           "%s: `%s` is a list; it is one paragraph of prose", f, SHORT))

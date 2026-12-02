@@ -479,7 +479,7 @@ impl SvgRenderer {
         if let Some(caption) = &spec.caption {
             let cy = self.height - 8.0;
             let width = estimate_text_width(caption, self.font_sm);
-            // Left, chosen by the author over the right edge (2026-10-15).
+            // Left rather than the right edge (ruled 2026-10-15).
             let x = (l.x0 + inset.0).min((self.width - width - EDGE).max(EDGE));
             writeln!(svg,
                 r##"  <text x="{x:.2}" y="{cy:.2}" font-family="system-ui,sans-serif" font-size="{fs}" fill="#3c3c46" text-anchor="start">{caption}</text>"##,

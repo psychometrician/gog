@@ -189,8 +189,8 @@ impl SvgRenderer {
             // **A date owns one** (2026-11-07): the smallest step between this
             // zone's dates, the slot a `bar` over the same dates takes, so a candle
             // body over trading days is a day wide less its `gap`, and a weekend
-            // stays empty. The author: "it has clear boundary. also within date,
-            // there is no difference". A category's step is 1, its slot's width.
+            // stays empty. A date has clear boundaries, and nothing differs within
+            // one. A category's step is 1, its slot's width.
             let p = super::positions(df, field, cats)?;
             let step = if df.str_col(field).is_some() {
                 1.0

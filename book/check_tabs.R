@@ -27,8 +27,8 @@
 # It reuses the emitters rather than reimplementing them, so it cannot disagree
 # with what the book actually renders.
 #
-# It has a second job, added on 2026-10-08 at the author's word ("we should
-# always have tabset for other languages"). A chunk that builds or subsets a
+# It has a second job, added on 2026-10-08: a chunk always has its tabs for the
+# other languages. A chunk that builds or subsets a
 # table in R is not tabbable at all, so it never reaches a translator and the
 # first job never sees it: the page shows R alone, with no warning. Twenty-nine
 # chunks were in that state at once, and this guard's first job had passed them

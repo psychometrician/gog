@@ -7,8 +7,8 @@ use super::*;
 /// the flat network and `space()` the cube, for a layout as for a `z`, so a viewing
 /// angle only ever sets the view and never the dimension, as it does in `space()`
 /// and `globe()`. This reverses the 2026-08-17 ruling that a stated angle on
-/// `network()` states the cube: the author found it strange that an angle switched
-/// 2-D to 3-D in one space and nowhere else.
+/// `network()` states the cube: an angle switched 2-D to 3-D in that one space
+/// and nowhere else.
 ///
 /// The engine still draws the cube as the network space with a view, so a `space()`
 /// that a `layout` feeds is read as that, here, before any check or drawing asks

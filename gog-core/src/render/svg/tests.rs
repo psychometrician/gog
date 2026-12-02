@@ -295,8 +295,8 @@ fn dimmed_pass(svg: &str) -> String {
     out
 }
 
-/// **A brush on a flow's stage selects whole bands** (2026-10-03, at the
-/// author's word). A path holds one place at each stage, so the bound keeps or
+/// **A brush on a flow's stage selects whole bands** (ruled 2026-10-03). A
+/// path holds one place at each stage, so the bound keeps or
 /// leaves the whole of it: of the four paths, the two through `First` are drawn
 /// at full strength and the two through `Third` are pushed back, and no band is
 /// cut or drawn twice. The brushed stage's slots answer by their own place, and
@@ -413,8 +413,8 @@ fn a_shared_flow_in_polar_is_the_chord_diagram() {
 }
 
 /// **A shared flow's slot holds what its place sends, then what it receives,
-/// the second part shaded and no line between the two** (2026-10-03, at the
-/// author's word). Each of the three places sends and receives, so each slot
+/// the second part shaded and no line between the two** (ruled 2026-10-03).
+/// Each of the three places sends and receives, so each slot
 /// is one fill, one shade over its second part, and one outline round the
 /// whole place, flat and on the ring alike. The fill and the shade carry no
 /// line of their own, so nothing divides a place in two.
@@ -439,7 +439,7 @@ fn a_shared_flows_slot_shades_what_arrives_with_no_line_inside_a_place() {
 }
 
 /// **A shared flow is drawn on white and with no frame unless `theme()`
-/// says otherwise** (2026-10-03, at the author's word). Its axes measure
+/// says otherwise** (ruled 2026-10-03). Its axes measure
 /// nothing a reader can use, so the frame's two lines bounded nothing. A
 /// background or a frame the theme names is kept, and so is a preset's.
 #[test]
@@ -5694,8 +5694,8 @@ fn the_title_follows_a_panel_a_ratio_shortened_unless_strips_run_on_top() {
 /// at the foot** (2026-10-15). The subtitle is the middle size and never the
 /// title's weight, so the title stays the one bold line (tests across four
 /// bindings find the title as the first weight-600 text). The caption is the
-/// smallest size, at the canvas's foot, starting at the plot's left edge, the
-/// author's choice over the right. Each takes a band of height from the panel,
+/// smallest size, at the canvas's foot, starting at the plot's left edge rather
+/// than the right. Each takes a band of height from the panel,
 /// and a plot with neither is drawn exactly as before.
 #[test]
 fn a_subtitle_sits_under_the_title_and_a_caption_at_the_foot() {
@@ -9312,7 +9312,7 @@ fn a_stated_domain_holds_a_polar_axis_open_to_its_period() {
 
 #[test]
 fn a_stated_domain_puts_each_reading_at_its_true_angle_and_does_not_close_the_curve() {
-    // A user asked whether the open curve was a defect (spec §8c). It is not,
+    // The open curve can look like a defect (spec §8c). It is not,
     // and both halves of the answer are pinned here because the tempting fix
     // — treating a stated domain like a categorical one and wrapping — would
     // draw a segment between two rows that are not neighbors.
@@ -14884,7 +14884,7 @@ fn a_cube_interval_by_deviation_draws_its_mean() {
 #[test]
 fn a_pointranges_dot_is_smaller_than_a_point() {
     // At a point's 4.5 px the dot covered a short whisker and its caps: a 95%
-    // interval of a large group (2026-10-30, the author: "it is a bit bigger").
+    // interval of a large group (ruled 2026-10-30).
     // The dot has its own radius; a `point` layer beside it keeps the default.
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
     let df = DataFrame::new()
@@ -15300,7 +15300,7 @@ fn an_intervals_center_dot_is_placed_on_a_log_axis() {
 }
 
 /// **An interval whose low end has no place on a log axis is drawn to the axis's
-/// start** (the author's ruling, 2026-11-12, from the 0.6.3 test round): the dot
+/// start** (ruled 2026-11-12, from the 0.6.3 test round): the dot
 /// and the high cap are drawn, the whisker runs to the panel's edge with no cap
 /// there, and the note names the transform and the group instead of asking the
 /// reader to filter rows the transform made.

@@ -19,8 +19,8 @@ use super::*;
 // both coordinate spaces, so Law 2 holds. Without the split it stays refused —
 // every row would pile into one place with nothing to tell them apart.
 //
-// **`text` stands in the same slot** (ruled 2026-11-30, the author: "most of pie
-// chart excel created have labels in pie section"). A text layer is how a pile's
+// **`text` stands in the same slot** (ruled 2026-11-30): most pie charts carry
+// a label inside each slice. A text layer is how a pile's
 // segments are labeled: `text * stack` sets each label at the middle of its own
 // segment, and with an `x` that already labeled stacked bars and the rings
 // `polar()` bends them into. With no `x` it was refused for the missing position,
@@ -99,7 +99,7 @@ pub fn is_one_pile_sideways(spec: &PlotSpec, layer: &Layer, df: Option<&DataFram
 /// Does a layer in `nest()` carry its measure on `x`, with no `y` at all? The
 /// packing's sideways one-level sentence (`bar + x(population) + nest()`): a
 /// packing has no direction, so it needs no `y`, exactly as the upright sentence
-/// needs no `x` (the author, 2026-11-24: a sentence and its sideways twin pack
+/// needs no `x` (ruled 2026-11-24: a sentence and its sideways twin pack
 /// alike). `x` naming a key (a text column, or what a tally counts) is not a
 /// measure, and keeps the requirement.
 pub fn measure_on_x_in_nest(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {

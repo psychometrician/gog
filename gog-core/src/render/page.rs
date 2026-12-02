@@ -15,7 +15,7 @@
 //! The blank top-right corner is not a spacer anyone asked for — it is the room
 //! the shared extent left over.
 //!
-//! **Panels in one row or column line up** (2026-09-26, ruled by the author from
+//! **Panels in one row or column line up** (ruled 2026-09-26 from
 //! before-and-after renders). After sharing, `align` moves each panel edge on a
 //! common page line inward to the widest margin on that line, so a row shares a
 //! top and a bottom and a column a left and a right, whether or not the plots
@@ -28,7 +28,7 @@
 //! narrower margin gives up the difference, up to a legend's width above or
 //! below a neighbor with a key.
 //!
-//! **Panels, not cells, are the same size** (2026-11-14, ruled by the author
+//! **Panels, not cells, are the same size** (ruled 2026-11-14
 //! from before-and-after renders of the book's 98 composed figures). The page
 //! measures what each plot keeps outside its panels (tick labels, axis names,
 //! its title, a legend at its side), gives each plot that, and splits only what
@@ -179,8 +179,8 @@ pub(crate) fn render_for(
 
 /// Divide the canvas between a page's plots, and measure each in its cell.
 ///
-/// **The panels come out the same size, not the cells** (2026-11-14, the
-/// author: "different width or height are not good looking"). Splitting the
+/// **The panels come out the same size, not the cells** (ruled 2026-11-14):
+/// panels of different widths or heights look uneven. Splitting the
 /// page evenly gave every plot the same cell, and whatever a plot kept beside
 /// its panel came out of its own share: a legend, the y axis the plot to its
 /// right gave up, a wider set of tick labels. So the same scatter twice side

@@ -537,8 +537,8 @@ pub(super) fn computes_center(transforms: &[Transform]) -> bool {
 /// setting hides a center that exists and cannot make one (`marks/interval.qmd`,
 /// "Hiding the center dot"), so on `range` or `bounds` it drew no dot and said
 /// nothing: an instruction accepted and dropped, which §12 forbids. Refused since
-/// 2026-10-13, found walking the settings grid; the author: "yes to give it a
-/// message". Only a written `TRUE` is asked about. Unset, it is the default and
+/// 2026-10-13, found walking the settings grid. Only a written `TRUE` is asked
+/// about. Unset, it is the default and
 /// asks for nothing, and `FALSE` asks for no dot and gets none. The message writes
 /// the setting blank, `style(center = )`, as every engine message does, since the
 /// same words reach four languages that spell the value four ways.
