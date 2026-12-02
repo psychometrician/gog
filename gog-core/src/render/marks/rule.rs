@@ -3,7 +3,8 @@
 //! Every other mark in this directory reads two positions and draws between
 //! them. This one reads *one* and asks the panel for the rest, which is what
 //! makes it both the reference line and the rug: those differ only in how far it
-//! reaches (`style(reach = )`), not in what it is.
+//! reaches (`style(reach = )`), not in what it is. A rug stands at the start of
+//! the axis it crosses (`"edge"`) or at its end (`"far_edge"`).
 //!
 //! The whole file turns on one sentence — **a rule spans the axis it does not
 //! name, whole** — and the polar readings are that sentence unchanged rather
@@ -43,6 +44,31 @@ const MERIDIAN_STEPS: usize = 48;
 
 fn edge_len(axis_px: f64) -> f64 {
     (axis_px.abs() * EDGE_FRAC).clamp(EDGE_MIN, EDGE_MAX)
+}
+
+/// How far a rule crosses the axis it does not name, read once from
+/// `style(reach = )` (the values are `REACHES`, which the legality check holds a
+/// sentence to before it reaches here).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Reach {
+    /// All the way across: a reference line. The default.
+    Panel,
+    /// A short tick at the start of the crossed axis: the bottom for a rule on
+    /// `x`, the left for one on `y`; in `polar()`, the center and the turn's start.
+    Edge,
+    /// The same tick at the crossed axis's end: the top, the right; in `polar()`,
+    /// the rim and the turn's end.
+    FarEdge,
+}
+
+impl Reach {
+    fn of(reach: Option<&str>) -> Reach {
+        match reach {
+            Some("edge") => Reach::Edge,
+            Some("far_edge") => Reach::FarEdge,
+            _ => Reach::Panel,
+        }
+    }
 }
 
 impl SvgRenderer {
@@ -98,7 +124,7 @@ impl SvgRenderer {
         let each = super::StrokeRows::resolve(layer, df, whole, 1.5, 0.9);
         let set_color = super::set_color(layer);
         let dash_attr = pattern_dasharray(st.pattern.as_deref());
-        let to_edge = st.reach.as_deref() == Some("edge");
+        let reach = Reach::of(st.reach.as_deref());
 
         // Color and dash are per *row* here, not per series: a rule has nothing
         // to connect, so each row is already its own segment and needs no
@@ -173,12 +199,19 @@ impl SvgRenderer {
                     let (px, py) = geo.project(lon, lat);
                     (l.map_x(px, xs.0, xs.1), l.map_y(py, ys.0, ys.1))
                 };
-                if to_edge {
+                if reach == Reach::Edge {
                     // A rug tick stands where the meridian meets the bottom edge.
                     let (px, _) = at(south);
                     writeln!(svg,
                         r##"    <line x1="{px:.2}" y1="{:.2}" x2="{px:.2}" y2="{:.2}" {stroke_attrs}/>"##,
                         l.y1, l.y1 - edge_len(l.h())
+                    ).unwrap();
+                } else if reach == Reach::FarEdge {
+                    // And at the far edge, where it meets the top.
+                    let (px, _) = at(north);
+                    writeln!(svg,
+                        r##"    <line x1="{px:.2}" y1="{:.2}" x2="{px:.2}" y2="{:.2}" {stroke_attrs}/>"##,
+                        l.y0, l.y0 + edge_len(l.h())
                     ).unwrap();
                 } else {
                     let points: Vec<String> = (0..=MERIDIAN_STEPS)
@@ -200,25 +233,32 @@ impl SvgRenderer {
                     if on_x {
                         let theta = p.angle(u);
                         // "The start of the other axis" is the center, which is
-                        // where a flat x-rule's ticks sit on the bottom edge. The
-                        // same rule, bent.
-                        let outer = if to_edge { edge_len(p.r_max) } else { p.r_max };
-                        let (x0, y0) = p.polar_px(theta, 0.0);
+                        // where a flat x-rule's ticks sit on the bottom edge, and
+                        // its end is the rim, where they sit on the top. The same
+                        // rule, bent.
+                        let (inner, outer) = match reach {
+                            Reach::Panel => (0.0, p.r_max),
+                            Reach::Edge => (0.0, edge_len(p.r_max)),
+                            Reach::FarEdge => (p.r_max - edge_len(p.r_max), p.r_max),
+                        };
+                        let (x0, y0) = p.polar_px(theta, inner);
                         let (x1, y1) = p.polar_px(theta, outer);
                         writeln!(svg,
                             r##"    <line x1="{x0:.2}" y1="{y0:.2}" x2="{x1:.2}" y2="{y1:.2}" {stroke_attrs}/>"##
                         ).unwrap();
                     } else {
                         let r = p.radius(u);
-                        if to_edge {
+                        if reach != Reach::Panel {
                             // A stub of the turn, sampled: the arc is the one
                             // shape here that is not a straight line or a whole
                             // circle, and a few segments draw it exactly enough.
+                            // It stands at the turn's start, or at its end.
                             let sweep = edge_len(p.r_max) / p.r_max.max(1e-9);
+                            let from = if reach == Reach::FarEdge { 1.0 - sweep } else { 0.0 };
                             let pts: Vec<String> = (0..=ARC_STEPS)
                                 .map(|i| {
                                     let t = i as f64 / ARC_STEPS as f64;
-                                    let (px, py) = p.polar_px(p.angle(t * sweep), r);
+                                    let (px, py) = p.polar_px(p.angle(from + t * sweep), r);
                                     format!("{px:.2},{py:.2}")
                                 })
                                 .collect();
@@ -236,21 +276,27 @@ impl SvgRenderer {
                 }
                 // Flat: a straight line across the panel, or a tick standing on
                 // the start of the axis it crosses — the bottom for a rule on x,
-                // the left for one on y.
+                // the left for one on y — or on its end, the top or the right.
                 None => {
                     if on_x {
                         let px = l.map_x(v, xs.0, xs.1);
-                        let y1 = if to_edge { l.y1 - edge_len(l.h()) } else { l.y0 };
+                        let (y0, y1) = match reach {
+                            Reach::Panel => (l.y1, l.y0),
+                            Reach::Edge => (l.y1, l.y1 - edge_len(l.h())),
+                            Reach::FarEdge => (l.y0, l.y0 + edge_len(l.h())),
+                        };
                         writeln!(svg,
-                            r##"    <line x1="{px:.2}" y1="{:.2}" x2="{px:.2}" y2="{y1:.2}" {stroke_attrs}/>"##,
-                            l.y1
+                            r##"    <line x1="{px:.2}" y1="{y0:.2}" x2="{px:.2}" y2="{y1:.2}" {stroke_attrs}/>"##
                         ).unwrap();
                     } else {
                         let py = l.map_y(v, ys.0, ys.1);
-                        let x1 = if to_edge { l.x0 + edge_len(l.w()) } else { l.x1 };
+                        let (x0, x1) = match reach {
+                            Reach::Panel => (l.x0, l.x1),
+                            Reach::Edge => (l.x0, l.x0 + edge_len(l.w())),
+                            Reach::FarEdge => (l.x1, l.x1 - edge_len(l.w())),
+                        };
                         writeln!(svg,
-                            r##"    <line x1="{:.2}" y1="{py:.2}" x2="{x1:.2}" y2="{py:.2}" {stroke_attrs}/>"##,
-                            l.x0
+                            r##"    <line x1="{x0:.2}" y1="{py:.2}" x2="{x1:.2}" y2="{py:.2}" {stroke_attrs}/>"##
                         ).unwrap();
                     }
                 }
@@ -264,6 +310,15 @@ impl SvgRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_legal_reach_is_read_and_anything_else_is_the_panel() {
+        // `REACHES` is the list the legality check holds a sentence to, so a
+        // value added there and not here would draw as a reference line.
+        let read: Vec<Reach> = crate::legality::REACHES.iter().map(|r| Reach::of(Some(r))).collect();
+        assert_eq!(read, [Reach::Panel, Reach::Edge, Reach::FarEdge]);
+        assert_eq!(Reach::of(None), Reach::Panel);
+    }
 
     #[test]
     fn an_edge_reach_is_a_short_fraction_of_the_axis_held_between_two_bounds() {

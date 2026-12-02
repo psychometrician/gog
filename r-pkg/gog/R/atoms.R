@@ -220,7 +220,8 @@ path  <- structure(list(type = "mark", mark = "path"),  class = "gog_atom")
 # because a vertical and a horizontal reference line differ only in which axis
 # carries the position, and the grammar reads that off the bindings the way it
 # reads a bar's orientation.  One mark rather than two (rule + rug), because a
-# rug tick is the same geometry reaching a shorter way: `style(reach = "edge")`.
+# rug tick is the same geometry reaching a shorter way: `style(reach = "edge")`,
+# or `"far_edge"` for the rug on the other side, along the top or up the right.
 #
 # Its position is a *column*, never a bare number, which is the rule the whole
 # grammar keeps -- and it pays: one table of thresholds draws every line at once.
@@ -2907,8 +2908,9 @@ reject_setting <- function(name) {
 #' @param arrow   Which end of a `path` or an `edge` carries an arrowhead:
 #'   `"end"`, `"start"` or `"both"`.
 #' @param reach   How far a `rule` reaches across the axis it does not name:
-#'   `"panel"` (the default, a line all the way across) or `"edge"` (a short
-#'   tick at the start of that axis, which makes a rug).
+#'   `"panel"` (the default, a line all the way across), `"edge"` (a short tick
+#'   at the start of that axis, which makes a rug) or `"far_edge"` (the same tick
+#'   at the end of that axis: a rug along the top, or up the right).
 #' @param angle   Degrees to turn a `text` label, counterclockwise from
 #'   horizontal: `90` reads upward. Each label turns about the point it names.
 #' @param gap     The share of the space each category or date gives a `bar`, a `box` or a
@@ -3030,15 +3032,16 @@ style <- function(color = NULL, opacity = NULL, size = NULL, shape = NULL,
   }
 
   # `reach` is how far a `rule` crosses the axis it does not name: all the way
-  # (a reference line) or a short tick at that axis's start (a rug).  There is no
-  # distance argument -- the tick length comes from the panel, the way a nudge's
-  # comes from the font size.
+  # (a reference line), or a short tick at that axis's start or its end (a rug).
+  # There is no distance argument -- the tick length comes from the panel, the
+  # way a nudge's comes from the font size.
   if (!is.null(props$reach) &&
       (!is.character(props$reach) || length(props$reach) != 1L ||
-       !props$reach %in% c("panel", "edge"))) {
+       !props$reach %in% c("panel", "edge", "far_edge"))) {
     stop("gog: `style(reach = )` needs \"panel\" (the default \u2014 a `rule` all the ",
-         "way across, a reference line) or \"edge\" (a short tick at the start of ",
-         "that axis, a rug).", call. = FALSE)
+         "way across, a reference line), \"edge\" (a short tick at the start of ",
+         "that axis, a rug) or \"far_edge\" (the same tick at the end of that axis).",
+         call. = FALSE)
   }
 
   structure(list(type = "style", props = props), class = "gog_atom")

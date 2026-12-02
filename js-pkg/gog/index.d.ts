@@ -1187,7 +1187,9 @@ export declare const path: Atom;
  * A rule is placed by one position and spans the whole panel on the other, so
  * its values usually come from a small table of their own, written with a
  * second `data()`. With `style({ reach: "edge" })` each rule is a short tick at
- * the start of the axis instead: a rug. A rule takes no transform.
+ * the start of the axis instead: a rug. `style({ reach: "far_edge" })` puts the
+ * rug at the end of the axis, along the top or up the right. A rule takes no
+ * transform.
  *
  * Write `rule` bare, without parentheses. Calling it, as `rule()`, throws a
  * `GogError`, because a mark takes no arguments.
@@ -4938,9 +4940,10 @@ export declare const brush: Atom & {
  *   `"crosshatch"`, `"stripes"`, `"grid"` or `"dots"`.
  * @param {"end"|"start"|"both"} [props.arrow] Which end of a `path` or an
  *   `edge` carries an arrowhead.
- * @param {"panel"|"edge"} [props.reach] How far a `rule` crosses the panel:
- *   `"panel"` (the default) all the way, a reference line; `"edge"` a short
- *   tick at the start of the axis, a rug.
+ * @param {"panel"|"edge"|"far_edge"} [props.reach] How far a `rule` crosses the
+ *   panel: `"panel"` (the default) all the way, a reference line; `"edge"` a
+ *   short tick at the start of the axis, a rug; `"far_edge"` the same tick at
+ *   the end of the axis, a rug along the top or up the right.
  * @param {number} [props.angle] Degrees to turn a `text` label,
  *   counterclockwise from horizontal: at 90 the text reads from bottom to top.
  *   Each label turns around its point.
@@ -5032,9 +5035,11 @@ export declare function style(props: {
   arrow?: "end" | "start" | "both";
   /**
    * How far a `rule` crosses the panel: `"panel"` (the default) all the way, a
-   * reference line; `"edge"` a short tick at the start of the axis, a rug.
+   * reference line; `"edge"` a short tick at the start of the axis, a rug;
+   * `"far_edge"` the same tick at the end of the axis, a rug along the top or
+   * up the right.
    */
-  reach?: "panel" | "edge";
+  reach?: "panel" | "edge" | "far_edge";
   /**
    * Degrees to turn a `text` label, counterclockwise from horizontal: at 90 the
    * text reads from bottom to top. Each label turns around its point.

@@ -74,8 +74,9 @@ pub(super) fn check_reach(out: &mut Vec<Diagnostic>, mark: &Mark, style: &StyleS
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `style(reach = \"{reach}\")` is not a reach. Use \"panel\" (the default \
-                 — a line all the way across, a reference line) or \"edge\" (a short tick at \
-                 the start of that axis, a rug)."
+                 — a line all the way across, a reference line), \"edge\" (a short tick at \
+                 the start of that axis, a rug) or \"far_edge\" (the same tick at the end of \
+                 that axis)."
             ),
         });
     }

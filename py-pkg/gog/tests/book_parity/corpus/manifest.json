@@ -41,7 +41,7 @@
   "marks/path": "40febf2cd06ccb03496fb3a441a1bfe2f652e22a56d95c1a38afaafec7256942",
   "marks/point": "63e7beb63ceb98c2f1641c198116f5e6b1570ec8f1ced6891f80ae0bfb3a8c07",
   "marks/ribbon": "8b596989e22a0429807fcc0ac2d037d86948ceb22923c9f813a9fa716447acf5",
-  "marks/rule": "c46c4d7dc6d79b5bc2729612aab9bab7b8fd434d7a80292bbd974c4f5dc22e85",
+  "marks/rule": "60dd2e3b80970fb8ff9d9bc85652703feb26e28fb4bd3c89481d3bda4655caae",
   "marks/step": "a188d8fb9f4f27ecf2650d9e977cfa6fa763a582c15d90a195a93c944f4c9d23",
   "marks/surface": "f6fef208d0dc14f9f109200c19a74ddb2fa16c7350a9e4c0a41ec3fd22708756",
   "marks/text": "0f9076442c35d0267abdc0db642e91d8cabc6165bc2fd88c4ea787b963112247",
@@ -69,6 +69,6 @@
   "utilities": "e3e5375f4bc86a1cb5fe109a569287ddae72b070bab92ad0428f498f7957c645",
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
- "engine": "010e5afd894888468433316b18c4f545f64c690d390d0de2d3d8b7320cf7f7fe",
- "sentences": 1455
+ "engine": "ad39c3532576e50bd5906ea645b8cb8e18b6ce2c1febeb075489b8ddf6feed11",
+ "sentences": 1458
 }

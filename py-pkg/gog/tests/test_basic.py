@@ -862,7 +862,7 @@ for _what, _thunk, _says in [
     ("palette() of numbers", lambda: palette([1, 2]),
      "takes a palette name, a list of colors, or a color for each level by name"),
     ("style(reach=)", lambda: style(reach="far"),
-     'or "edge" (a short tick at the start of that axis, a rug)'),
+     'or "far_edge" (the same tick at the end of that axis)'),
     ("style(arrow=)", lambda: style(arrow="yes"),
      'needs one of "end", "start", "both" — which end'),
     ("style(nudge=)", lambda: style(nudge=5), "which way a text label is moved from its point"),
@@ -6416,3 +6416,24 @@ _low = {"g": ["a", "a", "b", "b", "b"], "v": [1.0, 100.0, 10.0, 11.0, 12.0]}
 _svg = render_svg(data(_low, name="low") + interval * confidence + x(col.g) + y(col.v, scale="log"))
 assert _svg.count("<circle ") == 2, "both center dots"
 ok("an interval reaching below zero on a log axis runs to the axis's start")
+
+# `reach="far_edge"` is the rug on the other side: where `"edge"` stands a rule's
+# ticks on the bottom edge, it hangs them from the top, the same length, at the
+# same place along x. A panel line runs bottom to top, so its ends are the edges.
+_pts = {"a": [1.0, 2.0, 3.0], "b": [10.0, 30.0, 20.0]}
+
+
+def _rug(reach):
+    svg = render_svg(data(_pts, name="pts") + point + x(col.a) + y(col.b)
+                     + rule + x(col.a) + style(color="crimson", reach=reach))
+    m = re.search(r'<line x1="([-0-9.]+)" y1="([-0-9.]+)" x2="([-0-9.]+)" y2="([-0-9.]+)" '
+                  r'fill="none" stroke="crimson"', svg)
+    assert m, "a crimson rule is drawn"
+    return [float(v) for v in m.groups()]
+
+
+_whole, _near, _far = _rug("panel"), _rug("edge"), _rug("far_edge")
+assert _near[1] == _whole[1] and _far[1] == _whole[3], (_whole, _near, _far)
+assert _far[0] == _near[0], (_near, _far)
+assert abs(abs(_far[3] - _far[1]) - abs(_near[3] - _near[1])) < 0.02, (_near, _far)
+ok('style(reach="far_edge") draws edge\'s tick on the top edge')

@@ -591,10 +591,27 @@ if (span("edge") >= span("panel") / 4)
   stop("FAIL: an edge rule should be a short tick, got ", span("edge"), " of ", span("panel"))
 cat("PASS: style(reach = \"edge\") draws a tick, \"panel\" the whole crossing\n")
 
+# `"far_edge"` is the same tick on the other side: where `"edge"` stands on the
+# bottom edge, it hangs from the top, the same length, at the same place along x.
+# A panel line runs bottom (y1) to top (y2), so its two ends are the two edges.
+local({
+  at <- function(reach) seg_of(render_svg(data(df) + point + x(x) + y(y) + data(cuts_x) +
+                                            rule + style(color = "crimson", reach = reach)))
+  whole <- at("panel"); near <- at("edge"); far <- at("far_edge")
+  if (!isTRUE(all.equal(near[2], whole[2])) || !isTRUE(all.equal(far[2], whole[4])))
+    stop("FAIL: edge should stand on the bottom and far_edge hang from the top, got ",
+         paste(near, collapse = ","), " and ", paste(far, collapse = ","))
+  if (!isTRUE(all.equal(abs(far[4] - far[2]), abs(near[4] - near[2]))) ||
+      !isTRUE(all.equal(far[1], near[1])))
+    stop("FAIL: far_edge should be edge's tick at the same x and length, got ",
+         paste(near, collapse = ","), " and ", paste(far, collapse = ","))
+})
+cat("PASS: style(reach = \"far_edge\") draws edge's tick on the top edge\n")
+
 # R validates the value before the wire, so the error names the line that wrote it.
 bad_reach <- tryCatch({ style(reach = "halfway"); NA_character_ },
                       error = function(e) conditionMessage(e))
-if (is.na(bad_reach) || !grepl("\"edge\"", bad_reach))
+if (is.na(bad_reach) || !grepl("\"edge\"", bad_reach) || !grepl("\"far_edge\"", bad_reach))
   stop("FAIL: style(reach = \"halfway\") should be refused in R, got: ", bad_reach)
 cat("PASS: refused — style(reach) with a value that is not a reach\n")
 
@@ -2282,7 +2299,7 @@ refuses("a palette of numbers", palette(c(1, 2)),
 refuses("style(caps) that is not true or false", style(caps = "yes"),
         "needs true or false \u2014 `caps = FALSE` draws a bare linerange")
 refuses("style(reach) that is not a value", style(reach = "far"),
-        "or \"edge\" (a short tick at the start of that axis, a rug)")
+        "or \"far_edge\" (the same tick at the end of that axis)")
 refuses("style(arrow) that is not a value", style(arrow = "yes"),
         "needs one of \"end\", \"start\", \"both\" \u2014 which end")
 refuses("free on x, not true or false", x(a, free = "yes"), "`x(<name>, free = TRUE)` frees x")

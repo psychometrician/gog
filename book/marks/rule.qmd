@@ -216,8 +216,10 @@ no table of its own, so it reads the scatter's, which holds both `gdp` and
 `life`. The rule could be placed on either axis, so it has to say which one it
 is on.
 
-`style(reach = )` takes one of two words: `panel`, the default, and `edge`. A
-tick's length comes from the panel: 3.5 percent of the panel's height, or of
+`style(reach = )` takes one of three words. `panel` is the default and draws
+the whole line. `edge` draws the short tick in the plot above, and `far_edge`
+draws it on the opposite edge, as [The opposite edge](#the-opposite-edge)
+shows. A tick's length comes from the panel: 3.5 percent of the panel's height, or of
 its width for a rug up the side. It is never less than 4 pixels and never more
 than 14. The minimum keeps a tick visible in a small facet, and the maximum
 keeps it short in a large plot. Every setting except `reach` works as on any
@@ -287,6 +289,66 @@ are dense above 70, thinnest between 60 and 70, and a little denser again from
 them, not a single group. The bottom rug cannot show this, because its ticks are
 placed by income. In the scatter it is harder to see, because the same
 countries are spread over two axes.
+
+### The opposite edge {#the-opposite-edge}
+
+A rug can also compare one group with all the rows: every country along the
+bottom of the income axis, and only the European ones along the top. That needs
+a rug on the opposite edge.
+
+Each rug so far is on the edge where its axis is drawn: the bottom for `x`, the
+left for `y`. `style(reach = "far_edge")` draws the same ticks on the opposite
+edge, down from the top for a rule on `x` and in from the right for a rule on
+`y`. The ticks have the same length and are placed at the same values. First,
+the two rugs of the last plot, moved to the opposite edges:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.45) +
+  rule + x(gdp)  + style(color = "firebrick", reach = "far_edge") +
+  rule + y(life) + style(color = "firebrick", reach = "far_edge") +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("Both margins, on the opposite edges") +
+  theme(grid = "none")
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, and also rules, x is gdp,
+colored firebrick, with reach far edge, and also rules, y is life, colored
+firebrick, with reach far edge."*
+
+The ticks are now drawn down from the top and in from the right. The tick
+labels are still at the bottom and the left. The two rugs show the same
+distributions as before.
+
+So the `gdp` axis can carry two rugs, one along the bottom and one along the
+top, and each can read a table of its own. `gm_europe` holds the 30 European
+countries of `gapminder_2007`:
+
+```{r}
+#| echo: false
+peek(gm_europe)
+```
+
+The rug along the bottom has a tick for every country, and the rug along the
+top only for the European ones:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.45) +
+  rule + x(gdp) + style(reach = "edge") +
+  data(gm_europe) + rule + x(gdp) +
+    style(color = "firebrick", reach = "far_edge") +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("Every country below, Europe above") +
+  theme(grid = "none")
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, and also rules, x is gdp,
+with reach edge; then given gapminder Europe: rules, x is gdp, colored
+firebrick, with reach far edge."*
+
+The top rug has no tick below $5,000, where the bottom rug is one solid block
+of 66 countries. Its leftmost tick is at about $5,900. Above $20,000, most ticks
+along the bottom have a tick at the same income along the top: 19 of the 33
+countries there are European.
 
 ## Coloring the lines {#coloring-the-lines}
 
@@ -530,6 +592,35 @@ spoke's holds `direction`, an angle. In a cube a rule is a plane, and gog
 refuses to draw it. The section [Blocked, and not
 built](../space.qmd#what-the-cube-blocks) in Space explains why.
 
+A rug can show which directions the wind comes from most often. `winds` also
+has `bearing`, the direction of each observation in degrees, counted clockwise
+from north: 0 is north and 90 is east. On the angular axis, each tick of a rug
+is a short spoke. In polar the bottom of the panel, where `y` starts, becomes
+the center, and the top becomes the rim. So `reach = "edge"` draws each tick out
+from the center, and `reach = "far_edge"` draws it in from the rim. Here is a
+scatter of speed by bearing, with a rug of `bearing` drawn both ways:
+
+```{r}
+(data(winds) + point + x(bearing, limits = c(0, 360)) + y(speed, limits = c(0, NA)) +
+   style(opacity = 0.45) + polar() +
+   rule + x(bearing) + style(color = "firebrick", reach = "edge") +
+   title("A rug at the center") + theme(grid = "none")) |
+  (data(winds) + point + x(bearing, limits = c(0, 360)) + y(speed, limits = c(0, NA)) +
+     style(opacity = 0.45) + polar() +
+     rule + x(bearing) + style(color = "firebrick", reach = "far_edge") +
+     title("A rug on the rim") + theme(grid = "none"))
+```
+
+*"Given the winds: points, x is bearing from 0 to 360, y is speed from 0, in
+polar, and also rules, x is bearing, colored firebrick, with reach edge; beside
+the same with reach far edge."*
+
+On the left, all 264 ticks start at the center, so they cover one another and
+look like one red dot. On the right, each tick is on the rim at its own bearing.
+The ticks are densest from 225 to 270 degrees, from southwest to west, at the
+lower left. That eighth of the circle holds 60 of the 264 observations. So in
+`polar()`, write a rug on the angle with `far_edge`.
+
 ## Transforms it takes {#transforms-it-takes}
 
 A transform computes new values from the rows, and the mark draws those values
@@ -567,8 +658,9 @@ mark_options("rule")
 ```
 
 Four of those are a stroke's ordinary controls, and one is the mark's own.
-`style(reach = )` sets how far the rule reaches across the panel. The value
-`edge` shortens it to a tick. The other four behave as they do when set on
+`style(reach = )` sets how far the rule reaches across the panel. The values
+`edge` and `far_edge` shorten it to a tick: `edge` on the bottom or the left
+edge, `far_edge` on the top or the right. The other four behave as they do when set on
 `line` or `path`:
 
 ```{r}
@@ -684,7 +776,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 This chapter drew reference lines: a rule reads one position and draws a line
 there, across the whole panel. Its position is always a column, so three
 thresholds are three rows, and its column on `x` or on `y` decides whether the line is vertical or horizontal. `style(reach = "edge")` shortens each line to
-a tick, and one tick for each row is a rug. Rules split by `color`, take a width
+a tick, and one tick for each row is a rug. `"far_edge"` puts the rug on the
+opposite edge, so one axis can carry two rugs. Rules split by `color`, take a width
 or opacity from a column, and in `polar()` become rings and spokes. A rule takes
 no transform, so a mean you want to mark goes in a table of its own.
 

@@ -1392,7 +1392,7 @@ end
         @refuses gog_table("titanic"; text = 5) "takes the names of columns to keep as text"
         @refuses palette([1, 2]) "takes a palette name, a list of colors, or a color for each level by name"
         @refuses palette("Asia" => 5) "both written as text"
-        @refuses style(reach = "far") "or \"edge\" (a short tick at the start of that axis, a rug)"
+        @refuses style(reach = "far") "or \"far_edge\" (the same tick at the end of that axis)"
         @refuses style(arrow = "yes") "needs one of \"end\", \"start\", \"both\" — which end"
         @refuses style(nudge = 5) "which way a text label is moved from its point"
         @refuses style(shape = 5) "`style(shape = \"square\")`"
@@ -5542,4 +5542,23 @@ end
     fit = (a = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], v = [1.0, 3.0, 2.0, 5.0, 4.0, 6.0])
     @refuses render_svg(data(fit) + interval * smooth_band + x(:a) + y(:v) + size(:v)) "no one `v`"
     @refuses render_svg(data(fit) + interval * straight_band + x(:a) + y(:v) + opacity(:v)) "no one `v`"
+end
+
+# `reach = "far_edge"` is the rug on the other side: where `"edge"` stands a rule's
+# ticks on the bottom edge, it hangs them from the top, the same length, at the
+# same place along x. A panel line runs bottom to top, so its ends are the edges.
+@testset "style(reach = \"far_edge\") draws edge's tick on the top edge" begin
+    pts = (a = [1.0, 2.0, 3.0], b = [10.0, 30.0, 20.0])
+    function rug(reach)
+        svg = render_svg(data(pts) + point + x(:a) + y(:b) + rule + x(:a) +
+                         style(color = "crimson", reach = reach))
+        m = match(r"<line x1=\"([-0-9.]+)\" y1=\"([-0-9.]+)\" x2=\"([-0-9.]+)\" y2=\"([-0-9.]+)\" fill=\"none\" stroke=\"crimson\"", svg)
+        @test m !== nothing
+        parse.(Float64, m.captures)
+    end
+    whole, near, far = rug("panel"), rug("edge"), rug("far_edge")
+    @test near[2] == whole[2]
+    @test far[2] == whole[4]
+    @test far[1] == near[1]
+    @test abs(abs(far[4] - far[2]) - abs(near[4] - near[2])) < 0.02
 end

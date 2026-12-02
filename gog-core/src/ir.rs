@@ -1947,8 +1947,9 @@ pub struct StyleSpec {
     #[serde(default)]
     pub arrow: Option<String>,
     /// How far a `rule` reaches across the axis it does not name — `"panel"`
-    /// (the default: all the way, a reference line) or `"edge"` (a short tick at
-    /// the start of that axis, a rug).
+    /// (the default: all the way, a reference line), `"edge"` (a short tick at
+    /// the start of that axis, a rug) or `"far_edge"` (the same tick at its end:
+    /// a rug along the top, or up the right).
     ///
     /// **Rule-only**, and not an exception to the settable rule (spec §4): the
     /// geometry class is "a mark whose extent the panel supplies", and `rule` is
@@ -1959,7 +1960,10 @@ pub struct StyleSpec {
     /// A *value* rather than a boolean, on `arrow`'s reasoning rather than
     /// `caps`': the two readings have names ("a reference line", "a rug"), and a
     /// third reach is a plausible want, where a flag would have to be replaced
-    /// rather than extended. There is no distance parameter — the tick length is
+    /// rather than extended. The third came as `"far_edge"` (2026-12-01), the rug
+    /// on the opposite side, and is named for the axis's end rather than for
+    /// "top" or "right", which have no meaning in `polar()`: there it is the rim
+    /// and the turn's end. There is no distance parameter — the tick length is
     /// derived from the panel, the way `nudge`'s is derived from the font size.
     #[serde(default)]
     pub reach: Option<String>,

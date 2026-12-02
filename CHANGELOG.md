@@ -28,6 +28,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   middle, halfway out from the center. Without `polar()` each label is in its
   own segment of the one stacked column. A `text` with no `x` was refused; with
   no split it still is.
+- **A rug can be drawn on the top or the right.** `style(reach = "far_edge")`
+  draws a rule's short ticks on the opposite edge: down from the top for `rule +
+  x(gdp)`, in from the right for `rule + y(life)`. `"edge"` still draws them on
+  the bottom and the left, so one axis can carry two rugs, one on each side. In
+  `polar()` the ticks of a rule on `x` are drawn at the rim. A globe refuses it,
+  as it refuses `"edge"`.
 
 ### Changed
 

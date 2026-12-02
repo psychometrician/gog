@@ -111,7 +111,8 @@ rule = _helped(Atom("mark", mark="rule"), "The rule mark: a reference line acros
     table of three values draws three lines. It marks a value on the axis its
     table has a column for, and spans the other axis.
     `style(reach="edge")` draws a short tick instead, which makes a rug plot:
-    one short tick at each value.
+    one short tick at each value. `style(reach="far_edge")` puts the rug on
+    the other side, along the top or up the right.
 """, """
     A line at 20 miles per gallon. The line's own table holds one value, in a
     column named like the plot's `y`.
@@ -3700,7 +3701,7 @@ _STYLE_VALUES: Dict[str, Sequence[str]] = {
     "pattern": ("solid", "dashed", "dotted", "dotdash", "longdash",
                 "hatch", "crosshatch", "stripes", "grid", "dots"),
     "arrow": ("end", "start", "both"),
-    "reach": ("panel", "edge"),
+    "reach": ("panel", "edge", "far_edge"),
 }
 _STYLE_PROPS = (
     _STYLE_STRINGS + _STYLE_NUMBERS + _STYLE_FLAGS + tuple(_STYLE_VALUES)
@@ -3790,9 +3791,10 @@ def style(**props: Any) -> Atom:
         "start" or "both".
     reach : str
         How far a `rule` reaches across the axis it does not name: "panel"
-        (the default, a reference line all the way across) or "edge" (a short
+        (the default, a reference line all the way across), "edge" (a short
         tick at the start of that axis, which makes a rug plot: one short tick
-        at each value).
+        at each value) or "far_edge" (the same tick at the end of that axis: a
+        rug along the top, or up the right).
     angle : float
         Degrees to turn a `text` label, counterclockwise from horizontal: 90
         reads upward. Each label turns about the point it names.
@@ -3888,13 +3890,14 @@ def style(**props: Any) -> Atom:
                     'or a fill texture '
                     '("hatch", "crosshatch", "stripes", "grid", "dots").'
                 )
-            # `reach` says what each of its two values draws, which is the
+            # `reach` says what each of its three values draws, which is the
             # whole of what a reader needs to choose between them.
             if name == "reach":
                 raise GogError(
                     'gog: `style(reach=)` needs "panel" (the default — a `rule` all '
-                    'the way across, a reference line) or "edge" (a short tick at the '
-                    "start of that axis, a rug)."
+                    'the way across, a reference line), "edge" (a short tick at the '
+                    'start of that axis, a rug) or "far_edge" (the same tick at the '
+                    "end of that axis)."
                 )
             allowed = ", ".join(f'"{v}"' for v in _STYLE_VALUES[name])
             raise GogError(

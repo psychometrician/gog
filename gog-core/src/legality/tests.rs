@@ -9971,7 +9971,7 @@ fn the_axis_a_rule_spans_is_not_reported_as_a_missing_column() {
 }
 
 #[test]
-fn reach_is_rule_only_and_takes_one_of_two_values() {
+fn reach_is_rule_only_and_takes_only_a_listed_value() {
     let styled = |m: Mark, v: &str| {
         let mut layer = Layer::new(m);
         layer.style.reach = Some(v.to_string());
@@ -9990,8 +9990,19 @@ fn reach_is_rule_only_and_takes_one_of_two_values() {
     }
     let d = check(&styled(Mark::Rule, "middle"), &data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
-            && x.message.contains("is not a reach")),
-        "an invented reach must be refused: {:?}", msgs(&d));
+            && x.message.contains("is not a reach")
+            && x.message.contains("\"far_edge\" (the same tick at the end of that axis)")),
+        "an invented reach must be refused, naming all three: {:?}", msgs(&d));
+
+    // A rug stands on an axis edge, and a globe has none: both rugs are refused
+    // there, each named as written, and the whole rule is not.
+    for v in REACHES {
+        let d = check(&styled(Mark::Rule, v).coord(CoordSpace::Globe(crate::ir::GlobeView::default())),
+                      &data());
+        let refused = d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+            && x.message.contains(&format!("`style(reach = \"{v}\")` draws a rule's ticks")));
+        assert_eq!(refused, v != "panel", "`{v}` on a globe: {:?}", msgs(&d));
+    }
 }
 
 #[test]

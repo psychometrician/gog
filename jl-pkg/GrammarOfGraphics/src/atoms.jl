@@ -189,7 +189,8 @@ A reference line across the panel, the line everything else is compared with.
 
 A rule is placed by one column and runs across the whole panel on the other
 axis. With `style(reach = "edge")` it is a short tick at the edge of the panel
-instead; one tick for each row makes a rug.
+instead; one tick for each row makes a rug. `style(reach = "far_edge")` puts the
+rug on the other side, along the top or up the right.
 
 $MARK_HELP
 
@@ -3254,7 +3255,7 @@ const STYLE_VALUES = Dict(
     "pattern" => ["solid", "dashed", "dotted", "dotdash", "longdash",
                   "hatch", "crosshatch", "stripes", "grid", "dots"],
     "arrow" => ["end", "start", "both"],
-    "reach" => ["panel", "edge"])
+    "reach" => ["panel", "edge", "far_edge"])
 const STYLE_PROPS = vcat(STYLE_STRINGS, STYLE_NUMBERS, STYLE_FLAGS, collect(keys(STYLE_VALUES)))
 # An example the setting itself would take: `style(shape = "tomato")` was the
 # example a refused shape was given. The same values in all four bindings.
@@ -3318,7 +3319,8 @@ so is a column symbol given as a value.
   `"start"` or `"both"`.
 - `reach`: how far a `rule` reaches: `"panel"` (the default) runs it all the way
   across, a reference line; `"edge"` draws a short tick at the start of its
-  axis; one tick for each row makes a rug.
+  axis; one tick for each row makes a rug; `"far_edge"` draws the same tick at
+  the end of its axis, a rug along the top or up the right.
 - `angle`: degrees to turn a `text` label, counterclockwise from horizontal: `90`
   reads upward. Each label turns about the point it names.
 - `gap`: the share of the space each category or date gives a `bar`, a `box` or a `zone`
@@ -3398,12 +3400,13 @@ function style(; props...)
                                "(\"hatch\", \"crosshatch\", \"stripes\", \"grid\", " *
                                "\"dots\")."))
             end
-            # `reach` says what each of its two values draws, which is the
+            # `reach` says what each of its three values draws, which is the
             # whole of what a reader needs to choose between them.
             name == "reach" && throw(GogError(
                 "gog: `style(reach = )` needs \"panel\" (the default — a `rule` all " *
-                "the way across, a reference line) or \"edge\" (a short tick at the " *
-                "start of that axis, a rug)."))
+                "the way across, a reference line), \"edge\" (a short tick at the " *
+                "start of that axis, a rug) or \"far_edge\" (the same tick at the end " *
+                "of that axis)."))
             throw(GogError("gog: `style($name = )` needs one of " *
                            join(["\"$v\"" for v in STYLE_VALUES[name]], ", ") *
                            get(STYLE_MEANINGS, name, ".")))

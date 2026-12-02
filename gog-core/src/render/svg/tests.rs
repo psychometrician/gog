@@ -4390,6 +4390,106 @@ fn an_axis_nobody_bound_carries_no_numbers() {
     assert!(tick_numbers(&svg, "end") > 0, "a tally's axis is bound, by the transform");
 }
 
+/// **`"far_edge"` is `"edge"`'s rug on the other side of the panel.** A rule on
+/// `x` hangs its ticks from the top edge where `"edge"` stands them on the
+/// bottom, and a rule on `y` runs them in from the right where `"edge"` starts at
+/// the left: the same length, at the same places along the axis the rule names.
+/// In `polar()` the far end of the radius is the rim, and the far end of the turn
+/// is where the turn closes.
+#[test]
+fn a_far_edge_rug_stands_on_the_other_side_of_the_panel() {
+    let df = DataFrame::new()
+        .with_float("a", vec![1.0, 2.0, 3.0])
+        .with_float("b", vec![10.0, 30.0, 20.0]);
+    let data = HashMap::from([("t".to_string(), df)]);
+    let num = |l: &str, k: &str| -> f64 {
+        let at = l.find(k).unwrap() + k.len();
+        l[at..].split('"').next().unwrap().parse().unwrap()
+    };
+    // Each firebrick segment, as (x1, y1, x2, y2), or a polyline's points.
+    let segments = |svg: &str| -> Vec<(f64, f64, f64, f64)> {
+        svg.lines()
+            .filter(|l| l.contains(r#"stroke="firebrick""#) && l.trim_start().starts_with("<line"))
+            .map(|l| (num(l, r#"x1=""#), num(l, r#"y1=""#), num(l, r#"x2=""#), num(l, r#"y2=""#)))
+            .collect()
+    };
+    let arcs = |svg: &str| -> Vec<Vec<(f64, f64)>> {
+        svg.lines()
+            .filter(|l| l.contains(r#"stroke="firebrick""#) && l.trim_start().starts_with("<polyline"))
+            .map(|l| {
+                let at = l.find(r#"points=""#).unwrap() + r#"points=""#.len();
+                l[at..].split('"').next().unwrap().split(' ').map(|p| {
+                    let (x, y) = p.split_once(',').unwrap();
+                    (x.parse().unwrap(), y.parse().unwrap())
+                }).collect()
+            })
+            .collect()
+    };
+    let draw = |on: Channel, reach: &str, polar: bool| -> String {
+        let mut rule = Layer::new(Mark::Rule).encode(on.clone(), if on == Channel::X { "a" } else { "b" });
+        rule.style.reach = Some(reach.to_string());
+        rule.style.color = Some("firebrick".to_string());
+        let mut spec = PlotSpec::new().data("t").x("a").y("b")
+            .layer(Layer::new(Mark::Point)).layer(rule);
+        if polar {
+            spec = spec.coord(CoordSpace::Polar(crate::ir::PolarView::default()));
+        }
+        SvgRenderer::default().render(&spec, &data)
+    };
+    let near = |a: f64, b: f64| (a - b).abs() < 0.02;
+
+    // Flat, on x: the bottom edge and the top edge.
+    let svg = draw(Channel::X, "edge", false);
+    let (_, py, _, ph) = panel_rect(&svg);
+    let near_side = segments(&svg);
+    let far_side = segments(&draw(Channel::X, "far_edge", false));
+    assert_eq!((near_side.len(), far_side.len()), (3, 3), "one tick a row");
+    for (n, f) in near_side.iter().zip(&far_side) {
+        assert!(near(n.1, py + ph) && n.3 < n.1, "`edge` stands on the bottom: {n:?}");
+        assert!(near(f.1, py) && f.3 > f.1, "`far_edge` hangs from the top: {f:?}");
+        assert!(near(n.0, f.0), "at the same place along x: {n:?} {f:?}");
+        assert!(near(n.1 - n.3, f.3 - f.1), "the same length: {n:?} {f:?}");
+    }
+
+    // Flat, on y: the left edge and the right edge.
+    let svg = draw(Channel::Y, "edge", false);
+    let (px, _, pw, _) = panel_rect(&svg);
+    let near_side = segments(&svg);
+    let far_side = segments(&draw(Channel::Y, "far_edge", false));
+    assert_eq!((near_side.len(), far_side.len()), (3, 3), "one tick a row");
+    for (n, f) in near_side.iter().zip(&far_side) {
+        assert!(near(n.0, px) && n.2 > n.0, "`edge` starts at the left: {n:?}");
+        assert!(near(f.0, px + pw) && f.2 < f.0, "`far_edge` starts at the right: {f:?}");
+        assert!(near(n.1, f.1), "at the same place along y: {n:?} {f:?}");
+        assert!(near(n.2 - n.0, f.0 - f.2), "the same length: {n:?} {f:?}");
+    }
+
+    // Polar, on x: a spoke's stub at the center, or at the rim.
+    let spokes = segments(&draw(Channel::X, "panel", true));
+    let near_side = segments(&draw(Channel::X, "edge", true));
+    let far_side = segments(&draw(Channel::X, "far_edge", true));
+    for ((s, n), f) in spokes.iter().zip(&near_side).zip(&far_side) {
+        let whole = (s.2 - s.0).hypot(s.3 - s.1);
+        assert!(near(n.0, s.0) && near(n.1, s.1), "`edge` starts at the center: {n:?}");
+        assert!(near(f.2, s.2) && near(f.3, s.3), "`far_edge` ends at the rim: {f:?}");
+        let stub = (f.2 - f.0).hypot(f.3 - f.1);
+        assert!(stub > 1.0 && stub < whole / 4.0, "a short tick, not the spoke: {stub} of {whole}");
+    }
+
+    // Polar, on y: a stub of the turn where it starts, or where it closes. A
+    // whole turn closes where it starts, so the far stub ends at the point the
+    // near one begins, and comes to it from the other side.
+    let near_side = arcs(&draw(Channel::Y, "edge", true));
+    let far_side = arcs(&draw(Channel::Y, "far_edge", true));
+    assert_eq!((near_side.len(), far_side.len()), (3, 3), "one stub a row");
+    for (n, f) in near_side.iter().zip(&far_side) {
+        let (n0, f1) = (n[0], f[f.len() - 1]);
+        assert!(near(n0.0, f1.0) && near(n0.1, f1.1), "both meet where the turn closes: {n0:?} {f1:?}");
+        let (n1, f0) = (n[n.len() - 1], f[0]);
+        assert!((n1.0 - f0.0).hypot(n1.1 - f0.1) > 1.0, "from opposite sides: {n1:?} {f0:?}");
+    }
+}
+
 /// **On a map, a path crossing the 180th meridian ends at one edge and goes on
 /// from the other.** It was one stroke joined straight across the whole map. Two
 /// strokes now, the first ending at the right edge at the height the second

@@ -1275,7 +1275,7 @@ test("each setting refuses a value of the wrong kind, in the four bindings' word
   says(() => order(col.a, { desc: "yes" }), "`order({ desc })` is true or false — true reverses the order");
   says(() => order({ desc: "yes" }), "`order({ desc })` is true or false");
   says(() => style({ caps: "yes" }), "needs true or false — `caps: false` draws a bare linerange");
-  says(() => style({ reach: "far" }), 'or "edge" (a short tick at the start of that axis, a rug)');
+  says(() => style({ reach: "far" }), 'or "far_edge" (the same tick at the end of that axis)');
   says(() => style({ arrow: "yes" }), 'needs one of "end", "start", "both" — which end');
   says(() => style({ nudge: 5 }), "which way a text label is moved from its point");
   says(() => style({ shape: 5 }), '`style({ shape: "square" })`');
@@ -6134,4 +6134,24 @@ test("a computed whisker takes no width or opacity from its own measure", async 
   const fit = { a: [1, 2, 3, 4, 5, 6], v: [1, 3, 2, 5, 4, 6] };
   refuses(() => render_svg(plot(data(fit), layer(interval, smooth_band), x(col.a), y(col.v), size(col.v))), /no one `v`/);
   refuses(() => render_svg(plot(data(fit), layer(interval, straight_band), x(col.a), y(col.v), opacity(col.v))), /no one `v`/);
+});
+
+// `reach: "far_edge"` is the rug on the other side: where `"edge"` stands a
+// rule's ticks on the bottom edge, it hangs them from the top, the same length,
+// at the same place along x. A panel line runs bottom to top, so its ends are
+// the edges.
+test('style({ reach: "far_edge" }) draws edge\'s tick on the top edge', () => {
+  const pts = { a: [1, 2, 3], b: [10, 30, 20] };
+  const rug = (reach) => {
+    const svg = render_svg(plot(data(pts), point, x(col.a), y(col.b),
+      rule, x(col.a), style({ color: "crimson", reach })));
+    const m = svg.match(/<line x1="([-0-9.]+)" y1="([-0-9.]+)" x2="([-0-9.]+)" y2="([-0-9.]+)" fill="none" stroke="crimson"/);
+    assert.ok(m, "a crimson rule is drawn");
+    return m.slice(1, 5).map(Number);
+  };
+  const [whole, near, far] = [rug("panel"), rug("edge"), rug("far_edge")];
+  assert.equal(near[1], whole[1], "edge stands on the bottom");
+  assert.equal(far[1], whole[3], "far_edge hangs from the top");
+  assert.equal(far[0], near[0], "at the same place along x");
+  assert.ok(Math.abs(Math.abs(far[3] - far[1]) - Math.abs(near[3] - near[1])) < 0.02, "the same length");
 });

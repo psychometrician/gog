@@ -61,8 +61,9 @@ letters.}
 \code{"end"}, \code{"start"} or \code{"both"}.}
 
 \item{reach}{How far a \code{rule} reaches across the axis it does not name:
-\code{"panel"} (the default, a line all the way across) or \code{"edge"} (a short
-tick at the start of that axis, which makes a rug).}
+\code{"panel"} (the default, a line all the way across), \code{"edge"} (a short tick
+at the start of that axis, which makes a rug) or \code{"far_edge"} (the same tick
+at the end of that axis: a rug along the top, or up the right).}
 
 \item{angle}{Degrees to turn a \code{text} label, counterclockwise from
 horizontal: \code{90} reads upward. Each label turns about the point it names.}

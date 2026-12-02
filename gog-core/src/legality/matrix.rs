@@ -158,9 +158,10 @@ pub(super) fn mark_takes_setting(mark: &Mark, setting: Setting) -> bool {
 
 /// The legal values for `style(reach = )`: how far a `rule` crosses the axis it
 /// does not name. `"panel"` is the default (a reference line); `"edge"` is a
-/// short tick at the start of that axis (a rug). The one list the legality check
-/// and the renderer both read, on `FILL_TEXTURES`' precedent.
-pub(crate) const REACHES: [&str; 2] = ["panel", "edge"];
+/// short tick at the start of that axis (a rug); `"far_edge"` is the same tick at
+/// its end, so a rug can stand on the top or the right. The one list the
+/// legality check and the renderer both read, on `FILL_TEXTURES`' precedent.
+pub(crate) const REACHES: [&str; 3] = ["panel", "edge", "far_edge"];
 
 /// The legal values for `bin(tiling = )`: how the plane is partitioned. `"rect"`
 /// is the default (equal-interval cutpoints on each axis); `"hex"` staggers

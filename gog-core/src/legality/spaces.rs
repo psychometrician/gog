@@ -1012,14 +1012,16 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
     // than drawn whole in silence, since the sentence asked for something
     // shorter than what it would get.
     for layer in &spec.layers {
-        if layer.mark == Mark::Rule && layer.style.reach.as_deref() == Some("edge") {
+        let reach = layer.style.reach.as_deref();
+        if let (Mark::Rule, Some(r @ ("edge" | "far_edge"))) = (&layer.mark, reach) {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
-                message: "gog: `style(reach = \"edge\")` draws a rule's ticks on an axis \
-                          edge, and a `globe()` plot has no axes — a rule here is the whole \
-                          meridian or parallel it holds. Drop `reach` to draw it whole, or \
-                          drop `globe()` for the flat rug."
-                    .to_string(),
+                message: format!(
+                    "gog: `style(reach = \"{r}\")` draws a rule's ticks on an axis \
+                     edge, and a `globe()` plot has no axes — a rule here is the whole \
+                     meridian or parallel it holds. Drop `reach` to draw it whole, or \
+                     drop `globe()` for the flat rug."
+                ),
             });
         }
     }
