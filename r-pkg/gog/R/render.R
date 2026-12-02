@@ -399,20 +399,46 @@ wire_json <- function(gog, salt = NULL, pointer = FALSE) {
 #' @export
 render_svg <- function(gog) draw_svg(gog)
 
+# Run the engine and hand back what it wrote to standard output, byte for byte,
+# with its exit status.
+#
+# Through a file, never `system2(stdout = TRUE)`. That returns *lines*, and R on
+# Windows splits a line longer than 8095 bytes in two (`?system`: "on some
+# systems"). The engine writes a whole line or area as one line of SVG, so a
+# line through 1,461 days is a `<polyline>` 20,000 bytes long. The split put a
+# newline inside a number, `146.29` became `146` and `.29`, and every point after
+# it was drawn with its x and y swapped. Nothing here could see it, because the
+# split does not happen on macOS or Linux. The pruned request (`--prune`) is one
+# line of JSON and broke the same way.
+#
+# A file has no line length, and it also keeps the engine's trailing newline,
+# which the lines dropped and R alone among the four bindings had to put back by
+# hand. Python, JavaScript and Julia all read the bytes; now R does too.
+run_engine <- function(args = character(), input, stderr = FALSE,
+                       cli = find_gog_cli()) {
+  out_file <- tempfile()
+  on.exit(unlink(out_file), add = TRUE)
+
+  # suppressWarnings: a non-zero exit is a legality refusal the caller reports,
+  # not an R-level warning worth showing on top of the real message.
+  status <- suppressWarnings(
+    system2(cli, args, stdout = out_file, stderr = stderr, input = input)
+  )
+
+  size <- file.size(out_file)
+  out <- if (is.na(size) || size == 0) "" else rawToChar(readBin(out_file, "raw", size))
+  Encoding(out) <- "UTF-8"
+  list(out = out, status = status)
+}
+
 # `render_svg()`, with the salt and the pointer a page block passes (`html_of()`).
 draw_svg <- function(gog, salt = NULL, pointer = FALSE) {
   json_str <- wire_json(gog, salt, pointer)
 
-  cli_path <- find_gog_cli()
-
   stderr_file <- tempfile()
   on.exit(unlink(stderr_file), add = TRUE)
 
-  # suppressWarnings: a non-zero exit is a legality refusal we report ourselves,
-  # not an R-level warning worth showing on top of the real message.
-  result <- suppressWarnings(
-    system2(cli_path, stdout = TRUE, stderr = stderr_file, input = json_str)
-  )
+  run <- run_engine(input = json_str, stderr = stderr_file)
 
   msgs <- if (file.exists(stderr_file)) {
     readLines(stderr_file, warn = FALSE)
@@ -420,8 +446,7 @@ draw_svg <- function(gog, salt = NULL, pointer = FALSE) {
     character()
   }
 
-  status <- attr(result, "status")
-  if (!is.null(status) && status != 0L) {
+  if (!identical(as.integer(run$status), 0L)) {
     # The diagnostics ARE the error. Surface them as-is rather than wrapping
     # them in an exit-code message that says nothing actionable.
     stop(paste(msgs, collapse = "\n"), call. = FALSE)
@@ -431,19 +456,7 @@ draw_svg <- function(gog, salt = NULL, pointer = FALSE) {
   # they appear in the console without corrupting the SVG on stdout.
   if (length(msgs) > 0L) message(paste(msgs, collapse = "\n"))
 
-  # `stdout = TRUE` hands back *lines*, with their separators removed, so
-  # rejoining them cannot reproduce a trailing newline. The engine writes the
-  # SVG with `print!` and adds nothing, which means that newline is part of the
-  # document rather than punctuation from the shell: Python, JavaScript and
-  # Julia all return it, and R alone returned a file one byte shorter than the
-  # other three drew. The law this package is held to is byte-identical output,
-  # so one byte is the whole of it.
-  #
-  # Restored rather than stripped everywhere else, because three bindings
-  # passing the engine's bytes through untouched is the behavior worth keeping,
-  # and R reconstructing them is the outlier.
-  svg <- paste(result, collapse = "\n")
-  if (nzchar(svg)) paste0(svg, "\n") else svg
+  run$out
 }
 
 # ---------------------------------------------------------------------------
@@ -926,14 +939,13 @@ pruned_request <- function(request) {
 # needs to tell the two apart: a page may carry the whole request, but a file
 # written to be shared must not.
 engine_pruned <- function(request) {
-  out <- tryCatch(
-    suppressWarnings(system2(find_gog_cli(), "--prune", stdout = TRUE, stderr = FALSE,
-                             input = as.character(request))),
-    error = function(e) NULL)
-  text <- trimws(paste(out, collapse = "\n"))
-  if (is.null(out) || !is.null(attr(out, "status")) || !startsWith(text, "{")) {
-    return(NULL)
-  }
+  # `run_engine()`, not `stdout = TRUE`: the answer is the whole table as one
+  # line of JSON, which R on Windows would cut every 8095 bytes.
+  run <- tryCatch(run_engine("--prune", input = as.character(request)),
+                  error = function(e) NULL)
+  if (is.null(run) || !identical(as.integer(run$status), 0L)) return(NULL)
+  text <- trimws(run$out)
+  if (!startsWith(text, "{")) return(NULL)
   text
 }
 

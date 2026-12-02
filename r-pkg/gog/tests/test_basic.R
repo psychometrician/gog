@@ -9119,3 +9119,59 @@ local({
     stop("FAIL: a tick count too large to hold should be refused: ", msg)
   cat("PASS: a computed whisker takes no width from its own measure, and a huge tick count is refused\n")
 })
+
+# A long plot comes back whole. R on Windows returns a command's output in
+# lines of at most 8095 bytes (`?system`: "on some systems"), and a line through
+# 1,461 days is one line of SVG about 20,000 bytes long. Read that way, a
+# newline landed inside a number, `146.29` became `146` and `.29`, and every
+# point after it was drawn with its x and y swapped. The pruned request a page
+# and `save_json()` carry is one line of JSON and broke the same way. This
+# block gives the package a `system2()` that splits as Windows R does, so it
+# can break on every platform and not only on the one where the defect lives.
+local({
+  n <- 1461
+  i <- seq_len(n)
+  t <- data.frame(day = i, temp = round(50 + 30 * sin(i / 58) + 10 * cos(i * 1.7), 2))
+  p <- data(t) + line + x(day) + y(temp)
+  whole_svg <- render_svg(p)
+  json_path <- tempfile(fileext = ".json")
+  on.exit(unlink(json_path), add = TRUE)
+  read_bytes <- function(path) readChar(path, file.size(path), useBytes = TRUE)
+  save_json(p, json_path)
+  whole_json <- read_bytes(json_path)
+  if (max(nchar(strsplit(whole_svg, "\n")[[1]], type = "bytes")) <= 8095L ||
+      max(nchar(strsplit(whole_json, "\n")[[1]], type = "bytes")) <= 8095L)
+    stop("FAIL: the long-plot test needs a line of SVG and of JSON over 8095 bytes")
+
+  real <- base::system2
+  windows_like <- function(command, args = character(), stdout = "", stderr = "", ...) {
+    out <- real(command, args, stdout = stdout, stderr = stderr, ...)
+    if (!isTRUE(stdout)) return(out)
+    cut <- unlist(lapply(out, function(line) {
+      b <- charToRaw(line)
+      if (length(b) <= 8095L) return(line)
+      starts <- seq(1L, length(b), by = 8095L)
+      vapply(starts, function(s) rawToChar(b[s:min(s + 8094L, length(b))]), "")
+    }))
+    attributes(cut) <- attributes(out)
+    cut
+  }
+  homes <- list(.BaseNamespaceEnv, baseenv())
+  swap <- function(f) for (env in homes) {
+    unlockBinding("system2", env)
+    assign("system2", f, envir = env)
+    lockBinding("system2", env)
+  }
+  split_json <- tempfile(fileext = ".json")
+  on.exit(unlink(split_json), add = TRUE)
+  swap(windows_like)
+  split_svg <- tryCatch({
+    save_json(p, split_json)
+    render_svg(p)
+  }, finally = swap(real))
+  if (!identical(split_svg, whole_svg))
+    stop("FAIL: a line of SVG over 8095 bytes should come back whole where R splits long lines")
+  if (!identical(read_bytes(split_json), whole_json))
+    stop("FAIL: save_json() should write a request over 8095 bytes whole where R splits long lines")
+  cat("PASS: a plot whose SVG or request has a line over 8095 bytes comes back whole\n")
+})

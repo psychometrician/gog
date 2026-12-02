@@ -59,6 +59,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `stack(baseline = "center")`**, which the cube refuses.
 - **The cube's note about names it cannot fit reads "the cube's `x` axis has no
   room for …"**, where it said "have" when several names were left off.
+- **In R on Windows, a line through many points draws whole.** A line or an area
+  through several hundred points, such as a daily series over four years, was
+  drawn correctly for its first part. It then jumped back to the left and drew
+  every later point with its `x` and `y` swapped. A brushed plot's page and a
+  file from `save_json()` could carry a broken table for the same reason. R on
+  macOS and Linux, and the other three languages, drew these plots correctly.
 
 ## 0.6.4 (2026-11-28)
 
