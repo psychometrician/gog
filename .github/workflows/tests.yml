@@ -487,3 +487,64 @@ jobs:
             if (!grepl("<circle", svg, fixed = TRUE)) stop("the installed package drew no point")
             cat("drew", nchar(svg), "bytes of SVG\n")
           '
+
+  # ---------------------------------------------------------------------------
+  # R on Windows, where the package meets the operating system.
+  #
+  # Every other R job runs on Linux, and r-universe builds the Windows binary
+  # without running the suite, so a defect that lives only on Windows had
+  # nothing that could see it. One did: R there returns a command's output in
+  # lines of at most 8095 bytes, the package read the engine's SVG as lines,
+  # and the 0.6.4 Windows binary drew a line through 1,461 days with every point
+  # after the first cut swapped. The grammar and the engine need no second
+  # platform, since they draw the same bytes everywhere. What this job checks
+  # is the edge between the package and the system: the engine's output, file
+  # paths, and text crossing between the two. The checks are listed in
+  # `.github/check-r-on-windows.R`.
+  #
+  # It installs the package as r-universe builds the Windows binary: the tarball
+  # `R CMD build` makes, with `configure.win` compiling the engine from the
+  # staged sources. Then it draws from a folder with no checkout above it and
+  # no engine path, the way a user meets it.
+  #
+  # Report-only for its first runs: a new check gets one read of its log on the
+  # runner before it may fail a build, since the runner is a machine nobody here
+  # has run it on. Remove `continue-on-error` once a run has been read.
+  windows-r:
+    name: R on Windows, where the package meets the system
+    runs-on: windows-latest
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      # The package's own imports, not the suggested packages the book's checks
+      # need: this job runs no part of the suite, only the installed package.
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: r-pkg/gog
+          dependencies: '"hard"'
+
+      - name: Stage the engine sources
+        run: cd r-pkg/gog && sh .prepare
+
+      - name: Build the tarball and install it, with no engine path
+        run: |
+          unset GOG_CLI_PATH
+          mkdir -p "$RUNNER_TEMP/rbuild" "$RUNNER_TEMP/lib"
+          cd "$RUNNER_TEMP/rbuild"
+          R CMD build --no-build-vignettes --no-manual "$GITHUB_WORKSPACE/r-pkg/gog"
+          R CMD INSTALL --no-docs --library="$RUNNER_TEMP/lib" gog_*.tar.gz
+
+      - name: Draw where the package meets the system
+        run: |
+          unset GOG_CLI_PATH
+          mkdir -p "$RUNNER_TEMP/reader"
+          cp .github/check-r-on-windows.R "$RUNNER_TEMP/reader/"
+          cd "$RUNNER_TEMP/reader"
+          R_LIBS="$RUNNER_TEMP/lib" Rscript check-r-on-windows.R
