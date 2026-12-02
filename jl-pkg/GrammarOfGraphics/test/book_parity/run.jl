@@ -213,7 +213,12 @@ function main()
             end
         end
 
-        kind, text = outcome_of(scalar(translation["julia"]), tables)
+        # Drawn with the refusals turned into warnings, as the book draws it
+        # (see `extract.R`).
+        lenient = scalar(get(sentence, "strict", "")) == "0"
+        kind, text = withenv("GOG_STRICT" => (lenient ? "0" : nothing)) do
+            outcome_of(scalar(translation["julia"]), tables)
+        end
         source = scalar(translation["julia"])
 
         if kind === :missing

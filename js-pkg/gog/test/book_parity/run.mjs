@@ -240,6 +240,10 @@ function main() {
       }
     }
 
+    // Drawn with the refusals turned into warnings, as the book draws it
+    // (see `extract.R`).
+    if (scalar(sentence.strict) === "0") process.env.GOG_STRICT = "0";
+    else delete process.env.GOG_STRICT;
     const got = outcomeOf(scalar(translation.js), tables);
     if (got.kind === "missing") {
       bump("table or name missing from the corpus");

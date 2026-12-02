@@ -253,7 +253,7 @@ for (chapter in chapters) {
       }
 
       stats["sentences"] <- stats["sentences"] + 1
-      sentences[[length(sentences) + 1]] <- list(
+      record <- list(
         id       = paste0(chapter_id, "#", stats["sentences"]),
         chapter  = chapter_id,
         source   = source_text,
@@ -261,6 +261,12 @@ for (chapter in chapters) {
         outcome  = outcome,
         tables   = used
       )
+      # A chapter may draw a refused sentence anyway, between hidden chunks that
+      # set `GOG_STRICT` to 0 and clear it again, to show what the refusal
+      # protects the reader from. The runners set it for that sentence too, so
+      # the four bindings are compared on the same drawing.
+      if (identical(Sys.getenv("GOG_STRICT"), "0")) record$strict <- "0"
+      sentences[[length(sentences) + 1]] <- record
     }
   }
 

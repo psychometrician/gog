@@ -163,6 +163,12 @@ def main():
         for name, index in (own.items() if isinstance(own, dict) else ()):
             scope[name] = pool[_index(index) - 1]
 
+        # Drawn with the refusals turned into warnings, as the book draws it
+        # (see `extract.R`).
+        if sentence.get("strict") == "0":
+            os.environ["GOG_STRICT"] = "0"
+        else:
+            os.environ.pop("GOG_STRICT", None)
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
