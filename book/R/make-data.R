@@ -1454,6 +1454,16 @@ stopifnot(
 rm(.hardy, .high)
 rm(.cr)
 
+# -- mpg: the EPA's fuel economy figures, from the ggplot2 package ------------
+# 234 versions of 38 car models, from 1999 and 2008, from fueleconomy.gov. Read from
+# ggplot2's copy, so this generator needs ggplot2 and the book does not. Kept
+# whole, every column, because it is the table readers of ggplot2 know by name.
+# `cyl` counts cylinders, and the book facets by it, so it is written as text and
+# declared in the order of the count in `data.R`.
+mpg <- as.data.frame(ggplot2::mpg)
+mpg$cyl <- as.character(mpg$cyl)
+stopifnot(nrow(mpg) == 234, ncol(mpg) == 11)
+
 # The same `gog-cli/` marker `data.R` and `setup.R` walk up for, so all three
 # agree about where the repository is regardless of the working directory.
 .gog_out <- local({

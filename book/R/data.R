@@ -220,6 +220,12 @@ quakes_fiji$slab <- .gog_ordered(
   paste0(utils::head(.edges, -1), "-", .edges[-1], " km"))
 rm(.edges)
 
+# The EPA's fuel economy figures for 38 car models, from ggplot2. `cyl` is a
+# number of cylinders the book facets by, a category, so it is text, in the order
+# of the count.
+mpg <- .gog_read("mpg", chr = "cyl")
+mpg$cyl <- .gog_ordered(mpg$cyl, c("4", "5", "6", "8"))
+
 # The world's coastlines and borders, one row per vertex. `piece` is the ring a
 # vertex belongs to and is what `group()` splits on: a country is not always one
 # closed shape, since islands are separate rings and a country wholly inside
@@ -331,6 +337,7 @@ stopifnot(
   length(unique(gm_asia$country)) == 33,
   nrow(quakes_fiji) == 1000,
   !anyNA(quakes_fiji$slab),
+  nrow(mpg) == 234, !anyNA(mpg$cyl),
   !anyNA(census$age),
   !anyNA(winds$direction),
   !anyNA(six_weeks$day),

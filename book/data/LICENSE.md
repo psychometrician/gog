@@ -149,6 +149,18 @@ book draws and is what keeps the file small. Antarctica is dropped because at
 this resolution its coastline is a ragged strip cut off at the bottom of the
 data rather than a shape, and a reader would fairly read that as a bug.
 
+## The EPA's fuel economy figures, from the ggplot2 package — public domain
+
+`mpg` is the `mpg` table of the ggplot2 R package, written out unchanged except
+that `cyl`, the number of cylinders, is written as text so that a facet can name
+its panels. It holds 234 versions of 38 car models, from the 1999 and 2008 model
+years, built by `book/R/make-data.R` from ggplot2's copy.
+
+The figures are the US Environmental Protection Agency's, published at
+<https://fueleconomy.gov/>. Works of the United States government are in the
+public domain in the United States. ggplot2, which selected and packaged them, is
+released under the MIT license, by Hadley Wickham and the ggplot2 authors.
+
 ## Public records of US government agencies — public domain
 
 Five frames are real observations, downloaded and reshaped by

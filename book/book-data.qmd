@@ -73,7 +73,7 @@ number. An empty cell or `NA` counts as a missing value, not as text, so a
 column of numbers with gaps still becomes numbers. Every other column stays text. This rule gives
 the right type for most columns. It would give the wrong type to a label written
 as a number, so the book lists those columns beside its tables, and
-`gog_table()` keeps them as text. Ten columns in these tables are such labels,
+`gog_table()` keeps them as text. Eleven columns in these tables are such labels,
 and [Labels that look like numbers](#labels-that-look-like-numbers), below,
 names them. A date column comes back as dates ([A date](#a-date)). `gog_table()` decides types this way so that the book's examples run with
 nothing else installed. If you already use readr, pandas or another reader, set each
@@ -270,6 +270,7 @@ the declared order.
 | `gm_eras` | the Gapminder countries in 1957 and 2007 | `era` | 1957, 2007 | yes |
 | `gm_twelve_ends` | the same twelve countries as `gm_twelve`, in 1952 and 2007 | `year` | 1952, 2007 | yes |
 | `gm_four` | the Gapminder countries in 1952, 1972, 1992 and 2007 | `period` | 1952, 1972, 1992, 2007 | yes |
+| `mpg` | the fuel economy of 38 car models, from 1999 and 2008 | `cyl` | 4, 5, 6, 8 | no |
 
 A file that already lists its values in order still needs the declaration.
 Without it, the plot keeps that order only until you sort the rows, as the example above
@@ -283,13 +284,13 @@ list, alphabetical order is also wrong: `10th` comes before `1st`, `10` comes be
 
 ### Labels that look like numbers {#labels-that-look-like-numbers}
 
-The second thing a CSV cannot record is which columns are text. Ten columns in
+The second thing a CSV cannot record is which columns are text. Eleven columns in
 these tables hold labels written as numbers. A CSV reader reads them as numbers,
 so the book lists them beside its tables, and `gog_table()` keeps each one as
-text. Eight of their tables are in the list above. The other two are new: `eras`
+text. Nine of their tables are in the list above. The other two are new: `eras`
 holds the outline of every country, with its life expectancy in 1957 and 2007.
 `ohio_turnout` holds the share of each Ohio county's citizens who voted in three
-elections. The list below names the ten columns.
+elections. The list below names the eleven columns.
 
 | Table | Column | Example values | What the values name |
 |---|---|---|---|
@@ -303,9 +304,12 @@ elections. The list below names the ten columns.
 | `gm_four` | `period` | `1952`, `1972`, `1992`, `2007` | four years |
 | `thermal_moments` | `moment` | `0`, `2`, `4`, ..., `338` | the samples of a flight |
 | `storm_seasons` | `category` | `1` to `5` | the categories of a storm's strength |
+| `mpg` | `cyl` | `4`, `5`, `6`, `8` | four groups of engines, by number of cylinders |
 
 Each of these values is a name, not a quantity. The `0` in `census` names the
-youngest age band; it does not measure anything. `sessions` shows a second
+youngest age band; it does not measure anything. `cyl` in `mpg` does count
+cylinders, but the book uses its four values only to split the cars into groups.
+`sessions` shows a second
 problem: a number cannot keep a leading zero, so a reader that reads the column
 as numbers turns `01` into `1`. These two problems are why `gog_table()` keeps
 these columns as text: `gog_table("sessions")` returns `01`, `02` and so on, as
@@ -435,7 +439,9 @@ earthquakes of magnitude 5 or more in 2011, the Census Bureau's counties of the
 48 states between Canada and Mexico, with their
 poverty rates in 2023, and the share of each Ohio county's citizens who voted
 in 2016, 2020 and 2024, from the Election Assistance Commission and the Census
-Bureau. Everything
+Bureau. `mpg` is a US government record too: the Environmental Protection
+Agency's fuel economy figures for 38 car models from 1999 and 2008. It comes from
+the ggplot2 R package. Everything
 else was made for this book, each table to show one thing; `census` is two plausible city profiles, not
 a real census. The terms for each are in [`data/LICENSE.md`](data/LICENSE.md).
 
