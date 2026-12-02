@@ -776,7 +776,7 @@ data(gapminder_2007) + x(gdp) + y(life) +
 | `step * smooth` | 계단 모양으로 그린 곡선 |
 | `line * smooth` | 위에서 그린 적합 곡선 |
 
-`smooth`의 인수는 두 가지이며, 둘 다 이름을 붙여 적습니다. `span`은 곡선이 행을 얼마나 가까이 따라갈지 정하고([span 정하기](#choosing-the-span)), `places`는 곡선을 몇 개 지점에서 계산할지 정합니다([지점 개수 정하기](#how-many-places-places)). `x`와 `y`에 모두 연속형 열이 있어야 하고, 집단마다 행이 적어도 세 개 있어야 합니다. 두 가지 거부는 아래의 [두 축에 모두 연속형 열이 있어야 합니다](#a-fit-needs-numbers-on-both-axes)와 [곡선을 구할 만큼 행이 있어야 합니다](#a-fit-needs-rows-to-fit-through)에서 봅니다. 적합값은 같은 `x`와 `y` 이름으로 적으므로, 축 이름은 그대로입니다.
+`smooth`의 인수는 두 가지이며, 둘 다 이름을 붙여 적습니다. `span`은 곡선이 행을 얼마나 가까이 따라갈지 정하고([span 정하기](#choosing-the-span)), `places`는 곡선을 몇 개 지점에서 계산할지 정합니다([지점 개수 정하기](#how-many-places-places)). `x`와 `y`에 모두 연속형 열이 있어야 하고, 어느 집단에 곡선을 그리려면 그 집단에 행이 적어도 세 개 있어야 합니다. 두 가지 거부는 아래의 [두 축에 모두 연속형 열이 있어야 합니다](#a-fit-needs-numbers-on-both-axes)와 [곡선을 구할 만큼 행이 있어야 합니다](#a-fit-needs-rows-to-fit-through)에서 봅니다. 적합값은 같은 `x`와 `y` 이름으로 적으므로, 축 이름은 그대로입니다.
 
 ggplot2의 `geom_smooth()`도 span으로 같은 0.75를 쓰지만, 두 가지가 다릅니다. 첫째, ggplot2는 따로 정하지 않으면 국소 이차식(local quadratic)으로 곡선을 구합니다. gog처럼 x 위치마다 그 주변의 점으로 직선을 구하지 않고 작은 포물선을 구하므로, 관계가 휘어 있는 곳, 대개 곡선의 왼쪽 끝과 오른쪽 끝에서 두 곡선이 다를 수 있습니다. 둘째, 행이 1,000개 이상인 집단이 하나라도 있으면 `geom_smooth()`는 LOESS 대신 일반화 가법 모형(generalized additive model)을 구합니다. 이때는 두 곡선을 서로 다른 방법으로 구하므로 차이가 더 클 수 있습니다.
 
@@ -799,7 +799,7 @@ ggplot2의 `geom_smooth()`도 span으로 같은 0.75를 쓰지만, 두 가지가
 
 0.25에서는 곡선이 몇 안 되는 나라의 무리에 따라 휘며, 기대수명이 짧은 나라가 몇 있는 12,000달러 근처에서 아래로 처집니다. 1에서는 국소 회귀마다 모든 행을 읽으므로, 가장 가난한 나라들 사이의 가파른 오르막을 놓치고, 나라가 거의 없는 58년 근처에서 시작합니다. 기본값 0.75는 둘 사이에 있습니다. 대역폭과 마찬가지로 기본값은 시작하기에 무난한 값입니다. 위에서처럼 여러분의 데이터를 span 몇 가지로 그려 보고, 그려진 곡선을 비교해 본 뒤에 고르십시오.
 
-국소 회귀마다 그 집단의 행이 적어도 세 개 있어야 하므로, 데이터에 비해 너무 작은 span은 거부되며, 거부 메시지에는 쓸 수 있는 가장 작은 span이 나옵니다. `smooth_band`도 같은 `span`을 받습니다([`smooth_band`](#smooth_band-the-band-around-the-curve)).
+국소 회귀마다 그 집단의 행이 적어도 세 개 있어야 합니다. 모든 집단에서 국소 회귀의 행이 세 개보다 적어지는 span은 거부되며, 거부 메시지에는 쓸 수 있는 가장 작은 span이 나옵니다. 일부 집단에서만 행이 모자라게 되는 span이면 그 집단에는 곡선을 그리지 않으며, 메시지에 그 집단의 이름과 그 집단에도 곡선을 그릴 수 있는 span이 나옵니다. `smooth_band`도 같은 `span`을 받습니다([`smooth_band`](#smooth_band-the-band-around-the-curve)).
 
 ### 두 축에 모두 연속형 열이 있어야 합니다 {#a-fit-needs-numbers-on-both-axes}
 
@@ -838,6 +838,19 @@ data(recent) + line * smooth + x(year) + y(life) + group(country) |
 ```
 
 이 데이터에는 행이 284개 있지만 gog는 그래도 거부합니다. 패널마다 나라 하나하나에 곡선을 따로 구하는데, 나라마다 행이 두 개뿐이기 때문입니다. 거부 메시지에는 행을 나눈 두 열이 모두 나오므로, 어느 쪽을 빼면 되는지 알 수 있습니다. `group(country)`를 빼면 패널마다 그 대륙의 모든 행으로 곡선을 하나 구하며, 어느 대륙이든 곡선에 필요한 세 행보다 행이 많습니다.
+
+gog가 거부하는 것은 행이 충분한 집단이 하나도 없을 때뿐입니다. 행이 충분한 집단이 있으면 그 집단마다 곡선을 그리고, 곡선을 그리지 못한 집단의 이름이 메시지에 나옵니다. `gapminder_2007`에서 Oceania에는 나라가 두 개뿐이고, 다른 대륙에는 모두 25개 이상 있습니다.
+
+```{r}
+#| message: true
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) + color(continent) +
+  point + line * smooth +
+  title("A curve for each continent with three countries or more")
+```
+
+*"gapminder 2007에서: x는 log 척도의 gdp, y는 life, color는 continent별, point, 그리고 또 smooth로 도출한 line."*
+
+네 대륙에는 곡선이 있습니다. Oceania의 두 나라는 곡선 없이 점으로만 그려지고, 그래프 위의 메시지에 `Oceania`라는 이름이 나옵니다. 패싯도 행을 집단으로 나눕니다. `| facet(continent)`로 나누면 Oceania의 패널에는 곡선이 없고, 메시지에 그 패널의 이름이 나옵니다.
 
 ### `smooth_band`: 곡선을 둘러싼 band {#smooth_band-the-band-around-the-curve}
 
@@ -941,7 +954,7 @@ data(gapminder_2007) + x(gdp, scale = "log") + y(life) + color(continent) +
 
 대륙 안에서는 직선이 더 완만합니다. 모든 나라로 구한 직선은 10배마다 16.6년씩 올라가는데, 대륙별 직선은 약 8년에서 12년씩입니다. 모든 나라로 구한 직선이 더 가파른 데에는 대륙끼리의 차이도 한몫합니다. 부유한 대륙일수록 사람들이 평균적으로 더 오래 삽니다. Oceania에는 나라가 두 개뿐이므로, 직선이 두 나라를 모두 지납니다.
 
-`straight` 변환도 `smooth`처럼 `x`와 `y`에 연속형 열이 있어야 합니다. 집단마다 행이 적어도 두 개 있어야 하고, 그 행의 `x` 값이 두 가지 이상이어야 합니다. 어느 축에든 범주형 열을 놓으면 gog가 거부하며, 이 거부는 `smooth`의 거부와 같습니다([두 축에 모두 연속형 열이 있어야 합니다](#a-fit-needs-numbers-on-both-axes)). 적합값은 같은 `x`와 `y` 이름으로 적으므로, 축 이름은 그대로입니다.
+`straight` 변환도 `smooth`처럼 `x`와 `y`에 연속형 열이 있어야 합니다. 집단마다 행이 적어도 두 개 있어야 하고, 그 행의 `x` 값이 두 가지 이상이어야 합니다. 행이 그보다 적거나 `x` 값이 한 가지뿐인 집단에는 직선을 그리지 않으며, `smooth`에서처럼 메시지에 그 집단의 이름이 나옵니다. 어느 축에든 범주형 열을 놓으면 gog가 거부하며, 이 거부는 `smooth`의 거부와 같습니다([두 축에 모두 연속형 열이 있어야 합니다](#a-fit-needs-numbers-on-both-axes)). 적합값은 같은 `x`와 `y` 이름으로 적으므로, 축 이름은 그대로입니다.
 
 `y`가 로그 축이면 점은 `y`의 로그값에 그려지고, `straight` 변환도 이 로그값으로 직선을 구하므로, 직선이 그래프에서도 곧게 그려집니다. 이 직선은 `x`가 같은 만큼 늘 때마다 같은 비율만큼 올라갑니다. `gapminder_asia` 데이터에는 Asia의 다섯 나라가 1952년부터 2007년까지 기록한 인구가 들어 있습니다.
 
@@ -959,6 +972,28 @@ data(gapminder_asia) + x(year) + y(population, scale = "log") +
 *"gapminder Asia에서: x는 year, y는 log 척도의 population, color는 country별, point, 그리고 또 straight로 도출한 line."*
 
 직선마다 해마다 일정한 비율만큼 올라가며, 그 비율은 나라마다 다릅니다. India는 한 해에 약 2.1%, Indonesia는 1.9%, China와 South Korea(데이터에서는 `Korea, Rep.`)는 1.6%, Japan은 0.7%로, Japan의 직선이 가장 완만합니다. [`straight`: 로그 축 위의 직선](scales.qmd#straight-a-line-on-a-log-axis)에서는 이 그래프를 선형 축에 그린 같은 직선과 나란히 놓습니다.
+
+### 패널마다 긋는 직선 {#a-line-in-each-panel}
+
+패싯으로 나눈 그래프는 패널마다 직선을 구하므로, 패널에 직선이 없는 두 가지 이유를 그래프 하나에서 모두 볼 수 있습니다. `mpg` 데이터에는 미국 Environmental Protection Agency가 측정한 1999년과 2008년 자동차 모델 38종의 연비가 들어 있습니다. 이 데이터는 ggplot2 패키지에 들어 있는 것입니다. 모델 하나에도 엔진과 변속기가 다른 차가 여럿 있어서, 행은 모두 234개입니다.
+
+```{r}
+#| echo: false
+peek(mpg)
+```
+
+이 그래프는 열 11개 가운데 4개를 읽습니다. `displ`은 리터 단위의 엔진 배기량이고, `hwy`는 고속도로에서 연료 1갤런으로 몇 마일을 가는지입니다. `class`는 `compact`나 `pickup` 같은 차종이고, `cyl`은 실린더 개수입니다. 차종마다 패널을 한 열씩, 실린더 개수마다 한 줄씩 놓고, `straight` 변환으로 패널마다 직선을 구합니다.
+
+```{r}
+#| message: true
+data(mpg) + x(displ) + y(hwy) + point + style(color = "lightgray") +
+  line * straight |
+  facet(class) / facet(cyl)
+```
+
+*"mpg 데이터에서: x는 displ, y는 hwy, point, lightgray 색으로 칠함, 그리고 또 straight로 도출한 line, class별로 나눈 패널을 옆으로 나란히, cyl별로 나눈 패널을 위아래로."*
+
+직선이 있는 패널은 15개입니다. 행은 있는데 직선이 없는 패널이 4개이며, 그래프 위의 두 메시지에 그 이름이 나옵니다. 메시지는 패널을 차종, 실린더 개수 순서로 부릅니다. `minivan / 4`는 실린더가 4개인 minivan입니다. 이 패널에는 행이 하나뿐이어서, 직선에 필요한 행 두 개보다 적습니다. `pickup / 4`, `compact / 5`, `subcompact / 5`에서는 모든 행의 `displ`이 같은데, 직선의 기울기를 구하려면 `x` 값이 두 가지 이상이어야 합니다. `compact / 5`의 두 행은 `hwy`도 같아서 점 하나로 그려집니다. 나머지 아홉 패널은 비어 있습니다. 그 차종에 그 실린더 개수인 자동차가 없기 때문입니다. ggplot2 4.0.3의 `geom_smooth(method = "lm")`도 같은 직선 15개를 그리며, 하나 나오는 경고 "NaNs produced"에는 패널 이름이 없습니다.
 
 ### `straight_band`: 직선을 둘러싼 band {#straight_band-the-band-around-the-line}
 
