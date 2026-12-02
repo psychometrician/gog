@@ -4390,6 +4390,29 @@ fn an_axis_nobody_bound_carries_no_numbers() {
     assert!(tick_numbers(&svg, "end") > 0, "a tally's axis is bound, by the transform");
 }
 
+/// **A fit is drawn in every panel it can be fitted to, and in no other** (ruled
+/// 2026-12-02). The plot was refused whole when one panel could not be fitted;
+/// before that refusal, such a panel drew its own rows as the fit. Three panels
+/// here: one fits, one has a single value of `x` (three rows at 5.4, whose mean is
+/// a rounding error away from 5.4), and one has too few rows.
+#[test]
+fn a_fit_is_drawn_in_the_panels_it_can_be_fitted_to_and_no_other() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let df = DataFrame::new()
+        .with_float("x", vec![1.0, 2.0, 3.0, 5.4, 5.4, 5.4, 2.0, 3.0])
+        .with_float("y", vec![1.0, 3.0, 2.0, 17.0, 18.0, 17.0, 4.0, 5.0])
+        .with_str("p", s(&["fits", "fits", "fits", "one x", "one x", "one x", "two rows", "two rows"]));
+    let data = HashMap::from([("t".to_string(), df)]);
+    let count = |t: Transform| {
+        let spec = PlotSpec::new().data("t").x("x").y("y").facet_col("p")
+            .layer(Layer::new(Mark::Point))
+            .layer(Layer::new(Mark::Line).transform(t));
+        SvgRenderer::default().render(&spec, &data).matches("<polyline").count()
+    };
+    assert_eq!(count(Transform::Straight), 2, "a line in `fits` and in `two rows`, none in `one x`");
+    assert_eq!(count(Transform::Smooth), 1, "a curve in `fits` only");
+}
+
 /// **`"far_edge"` is `"edge"`'s rug on the other side of the panel.** A rule on
 /// `x` hangs its ticks from the top edge where `"edge"` stands them on the
 /// bottom, and a rule on `y` runs them in from the right where `"edge"` starts at

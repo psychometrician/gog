@@ -830,6 +830,14 @@ pub(crate) fn split_fields_of(layer: &Layer) -> Vec<&str> {
 /// inside each group, and faceting splits before any of it, so six rows can pass a
 /// whole-frame count while all three of its panels fail. Both splits are read the
 /// way the renderer reads them.
+///
+/// **Refused only when no cell can be fitted** (ruled 2026-12-02). A faceted
+/// `line * straight` over `mpg` was refused whole because 4 of its 32 panels hold
+/// one value of `displ`, throwing away 28 fits that exist. Each cell is now asked [`crate::transform::no_fit`], the answer
+/// the transform reads too: a cell that cannot be fitted draws no fit, and a note
+/// names every such cell by every column that makes it ([`note_unfitted`]). When
+/// none is left to draw, the sentence asks for a fit and gets none anywhere, and it
+/// is refused as before, in the same words.
 pub(super) fn check_smooth_rows(
     out: &mut Vec<Diagnostic>,
     spec: &PlotSpec,
@@ -868,7 +876,12 @@ pub(super) fn check_smooth_rows(
         .collect();
 
     let rows = df.len();
-    let mut counts: HashMap<Vec<String>, usize> = HashMap::new();
+    // Each cell's values of `x`, cells in the order their first row comes. With no
+    // `x` column to read, each row stands for a value of its own, so only the rows
+    // are counted.
+    let xs = spec.position_for(layer, &Channel::X).and_then(|d| df.float_col(&d.field));
+    let mut order: Vec<Vec<String>> = Vec::new();
+    let mut cells: HashMap<Vec<String>, Vec<f64>> = HashMap::new();
     for r in 0..rows {
         let cell: Vec<String> = keys
             .iter()
@@ -878,23 +891,44 @@ pub(super) fn check_smooth_rows(
                     .unwrap_or_default()
             })
             .collect();
-        *counts.entry(cell).or_insert(0) += 1;
+        if !cells.contains_key(&cell) {
+            order.push(cell.clone());
+        }
+        let x = xs.and_then(|c| c.get(r).copied()).unwrap_or(r as f64);
+        cells.entry(cell).or_default().push(x);
     }
 
-    // The same threshold the transform uses (`transform::fit_min_rows`), so the
-    // refusal and the `GOG_STRICT=0` fallback agree about which fits exist. It is
-    // read from the transform the reader wrote, which also names it in the message:
-    // the band needs more rows than its curve.
+    // The same answer the transform reads (`transform::no_fit`), so the note, the
+    // refusal and the drawing agree about which fits exist. It is read from the
+    // transform the reader wrote, which also names it in the message: the band
+    // needs more rows than its curve.
     let fit = layer.transforms.iter()
         .find(|t| crate::transform::is_fitted(t))
         .cloned()
         .unwrap_or(Transform::Smooth);
     let min_rows = crate::transform::fit_min_rows(&fit);
-    let smallest = counts.values().copied().min().unwrap_or(rows);
+    let span = written_span(layer, &fit);
+    let turned: Vec<Unfitted> = order.iter()
+        .filter_map(|c| {
+            let xs = &cells[c];
+            crate::transform::no_fit(&fit, xs, span)
+                .map(|why| Unfitted { cell: c.clone(), why, rows: xs.len() })
+        })
+        .collect();
+    if turned.is_empty() {
+        return;
+    }
+    if turned.len() < order.len() {
+        note_unfitted(out, spec, layer, &fit, &keys, &turned, order.len(), span);
+        return;
+    }
+    // No cell can be fitted: the refusals, in the words they had before.
+    let smallest = cells.values().map(Vec::len).min().unwrap_or(rows);
     if smallest >= min_rows {
         check_loess_window(out, layer, &fit, smallest, &keys);
-        if crate::transform::line_of(&fit) == Transform::Straight {
-            check_straight_slope(out, spec, df, layer, &fit, &keys);
+        if turned.iter().any(|t| t.why == crate::transform::NoFit::OneX) {
+            let every = turned.iter().all(|t| t.why == crate::transform::NoFit::OneX);
+            refuse_one_x(out, spec, layer, &fit, &keys, every);
         }
         return;
     }
@@ -963,12 +997,7 @@ pub(super) fn check_smooth_rows(
 /// asked about: the default always clears it once the row count does.
 fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
                       smallest: usize, keys: &[&str]) {
-    let span = match fit {
-        Transform::Smooth => layer.smooth.as_ref().and_then(|f| f.span),
-        Transform::SmoothBand => layer.smooth_band.as_ref().and_then(|c| c.span),
-        _ => None,
-    };
-    let Some(span) = span.filter(|s| *s > 0.0 && *s <= 1.0) else { return };
+    let Some(span) = written_span(layer, fit).filter(|s| *s > 0.0 && *s <= 1.0) else { return };
     let window = crate::transform::loess_window(smallest, span);
     let need = crate::transform::loess_min_window(fit);
     if window >= need {
@@ -1005,48 +1034,165 @@ fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
     });
 }
 
-/// **A least-squares line needs two different `x` values** (spec §5, `straight`).
-/// Over a single `x` the slope is undefined: the fit has a mean and no direction, and
-/// drawing a point or a vertical stroke in its place would be a picture of a fit that
-/// does not exist. Asked per group and panel, as the row count is.
-fn check_straight_slope(
+/// One cell a fit turns down, and why: the cell's values in `keys` order.
+struct Unfitted {
+    cell: Vec<String>,
+    why: crate::transform::NoFit,
+    rows: usize,
+}
+
+/// The `span` the reader wrote on a LOESS fit, the only one a window is asked about:
+/// the default always clears it once the row count does.
+fn written_span(layer: &Layer, fit: &Transform) -> Option<f64> {
+    match fit {
+        Transform::Smooth => layer.smooth.as_ref().and_then(|f| f.span),
+        Transform::SmoothBand => layer.smooth_band.as_ref().and_then(|c| c.span),
+        _ => None,
+    }
+}
+
+/// **A fit needs two different `x` values** (spec §5, `straight` and `smooth`).
+/// Over a single `x` a least-squares line has no slope and a curve has no length:
+/// the fit has a mean and no direction, and drawing a point or a vertical stroke in
+/// its place would be a picture of a fit that does not exist. Refused here only when
+/// no cell has two; a cell among others that do is [`note_unfitted`]'s.
+fn refuse_one_x(
     out: &mut Vec<Diagnostic>,
     spec: &PlotSpec,
-    df: &DataFrame,
     layer: &Layer,
     fit: &Transform,
     keys: &[&str],
+    every: bool,
 ) {
-    let Some(xdef) = spec.position_for(layer, &Channel::X) else { return };
-    let Some(xs) = df.float_col(&xdef.field) else { return };
-    let mut groups: HashMap<Vec<String>, Vec<f64>> = HashMap::new();
-    for (r, &x) in xs.iter().enumerate() {
-        let cell: Vec<String> = keys.iter()
-            .map(|k| df.str_col(k).and_then(|c| c.get(r).cloned()).unwrap_or_default())
-            .collect();
-        groups.entry(cell).or_default().push(x);
-    }
-    if groups.values().all(|g| crate::transform::distinct_x(g) >= 2) {
-        return;
-    }
     let name = transform_name(fit);
-    let x = &xdef.field;
+    let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()).unwrap_or("x");
     let found = if keys.is_empty() {
         format!("Every row has the same `{x}`.")
     } else {
         format!(
-            "Split by {}, a group has one value of `{x}`.",
-            or_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>())
+            "Split by {}, {} group has one value of `{x}`.",
+            or_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>()),
+            if every { "every" } else { "a" },
         )
+    };
+    let reads = match crate::transform::line_of(fit) == Transform::Straight {
+        true => "fits a line through the rows, and a line needs two different values of `x` \
+                 to have a slope.",
+        false => "fits a curve across the rows' values of `x`, and needs two different ones.",
     };
     out.push(Diagnostic {
         kind: DiagnosticKind::Illegal,
         message: format!(
-            "gog: `{name}` fits a line through the rows, and a line needs two different \
-             values of `x` to have a slope. {found} Plot what you have with `point` and no \
+            "gog: `{name}` {reads} {found} Plot what you have with `point` and no \
              transform, or summarize it with `point * mean`."
         ),
     });
+}
+
+/// **The cells a fit is not drawn in, said by name** (ruled 2026-12-02). The fit is
+/// drawn in every cell [`crate::transform::no_fit`] accepts and in no other, so this
+/// is an Assumption rather than a refusal: the sentence draws, and here is what it
+/// left out and why. One note for each reason, since each has its own fix.
+///
+/// **Each cell is named by every column that makes it**, or a reader cannot tell
+/// which panel or group a name means. The names follow the ones a path gives the
+/// series it leaves out: a panel as `` `col / row` ``, a group as `` `value` ``, and
+/// a group inside a panel as `` `value` (panel `col / row`) ``. Up to four are
+/// named; past four, three are named and the rest counted.
+#[allow(clippy::too_many_arguments)]
+fn note_unfitted(
+    out: &mut Vec<Diagnostic>,
+    spec: &PlotSpec,
+    layer: &Layer,
+    fit: &Transform,
+    keys: &[&str],
+    turned: &[Unfitted],
+    cells: usize,
+    span: Option<f64>,
+) {
+    use crate::transform::NoFit;
+    let facet: Vec<&str> = spec.facet.as_ref().into_iter()
+        .flat_map(|f| [f.col.as_deref(), f.row.as_deref()])
+        .flatten()
+        .collect();
+    let (one, many) = match keys.iter().all(|k| facet.contains(k)) {
+        true => ("panel", "panels"),
+        false => ("group", "groups"),
+    };
+    let name_of = |cell: &[String]| -> String {
+        let (mut panel, mut series): (Vec<&str>, Vec<&str>) = (Vec::new(), Vec::new());
+        for (k, v) in keys.iter().zip(cell) {
+            if facet.contains(k) { panel.push(v) } else { series.push(v) }
+        }
+        match (series.is_empty(), panel.is_empty()) {
+            (true, _) => format!("`{}`", panel.join(" / ")),
+            (false, true) => format!("`{}`", series.join(", ")),
+            (false, false) => format!("`{}` (panel `{}`)", series.join(", "), panel.join(" / ")),
+        }
+    };
+    let name = transform_name(fit);
+    let noun = match crate::transform::is_fit_band(fit) {
+        true => "band",
+        false => crate::transform::fit_shape(fit),
+    };
+    let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()).unwrap_or("x");
+    let drawn = cells - turned.len();
+    let rest = match drawn {
+        1 => format!("The other {one} is drawn."),
+        n => format!("The other {n} are drawn."),
+    };
+    let together = format!(
+        "Without the split by {}, one {noun} reads all the rows.",
+        and_list(&keys.iter().map(|k| format!("`{k}`")).collect::<Vec<_>>())
+    );
+    for why in [NoFit::Rows, NoFit::OneX, NoFit::Window] {
+        let these: Vec<&Unfitted> = turned.iter().filter(|t| t.why == why).collect();
+        if these.is_empty() {
+            continue;
+        }
+        // Every name up to four; past that, three and a count, so the count is never
+        // "1 more" where the name would have fit.
+        const SHOWN: usize = 3;
+        let shown = if these.len() <= SHOWN + 1 { these.len() } else { SHOWN };
+        let mut listed: Vec<String> = these.iter().take(shown).map(|t| name_of(&t.cell)).collect();
+        if these.len() > shown {
+            listed.push(format!("{} more", these.len() - shown));
+        }
+        let list = and_list(&listed);
+        let k = these.len();
+        let (which, get, they, them) = match k {
+            1 => (format!("the {one}"), "gets", "it", "it"),
+            _ => (format!("the {k} {many}"), "get", "they", "them"),
+        };
+        let message = match why {
+            NoFit::Rows => format!(
+                "gog: `{name}` needs at least {} rows to fit its {noun}, so {which} with fewer \
+                 {get} no {noun}: {list}. {rest} {together}",
+                crate::transform::fit_min_rows(fit)
+            ),
+            NoFit::OneX => {
+                let reads = match crate::transform::line_of(fit) == Transform::Straight {
+                    true => "fits a line through the rows, and a line needs two different \
+                             values of `x` to have a slope",
+                    false => "fits a curve across the rows' values of `x`, and needs two \
+                              different ones",
+                };
+                format!("gog: `{name}` {reads}, so {which} where every row has one value of \
+                         `{x}` {get} no {noun}: {list}. {rest} {together}")
+            }
+            NoFit::Window => {
+                let span = span.unwrap_or(crate::ir::DEFAULT_SPAN);
+                let need = crate::transform::loess_min_window(fit);
+                let fewest = these.iter().map(|t| t.rows).min().unwrap_or(1).max(1);
+                let least = ((((need - 1) as f64 / fewest as f64) * 100.0).floor() + 1.0) / 100.0;
+                let least = least.min(1.0);
+                format!("gog: `{name}(span = {span})` leaves each local fit too few rows in \
+                         {which} with the fewest rows, so {they} {get} no {noun}: {list}. \
+                         {rest} A span of at least {least} fits {them} too.")
+            }
+        };
+        out.push(Diagnostic { kind: DiagnosticKind::Assumption, message });
+    }
 }
 
 pub(super) fn check_distribution_axis(

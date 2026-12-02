@@ -5562,3 +5562,19 @@ end
     @test far[1] == near[1]
     @test abs(abs(far[4] - far[2]) - abs(near[4] - near[2])) < 0.02
 end
+
+# A fit is drawn in every group it can be fitted to, and the groups it cannot be
+# are named in a note; only when no group can be fitted is the sentence refused
+# (ruled 2026-12-02). The same block runs in all four bindings.
+@testset "a fit draws in the groups it can be fitted to, names the rest, and refuses when none can" begin
+    fg = (x = [1.0, 2.0, 3.0, 2.0, 2.0], y = [1.0, 3.0, 2.0, 4.0, 5.0], g = ["a", "a", "a", "b", "b"])
+    path, io = mktemp()
+    svg = redirect_stderr(io) do
+        render_svg(data(fg) + line * straight + x(:x) + y(:y) + color(:g))
+    end
+    close(io)
+    @test Base.count("<polyline", svg) == 1
+    @test occursin("gets no line: `b`.", read(path, String))
+    @refuses render_svg(data((x = fill(2.0, 5), y = fg.y, g = fg.g)) + line * straight +
+                        x(:x) + y(:y) + color(:g)) "every group has one value of `x`"
+end

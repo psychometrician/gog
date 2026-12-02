@@ -6437,3 +6437,16 @@ assert _near[1] == _whole[1] and _far[1] == _whole[3], (_whole, _near, _far)
 assert _far[0] == _near[0], (_near, _far)
 assert abs(abs(_far[3] - _far[1]) - abs(_near[3] - _near[1])) < 0.02, (_near, _far)
 ok('style(reach="far_edge") draws edge\'s tick on the top edge')
+
+# A fit is drawn in every group it can be fitted to, and the groups it cannot be
+# are named in a note; only when no group can be fitted is the sentence refused
+# (ruled 2026-12-02). The same block runs in all four bindings.
+_fg = {"x": [1.0, 2.0, 3.0, 2.0, 2.0], "y": [1.0, 3.0, 2.0, 4.0, 5.0], "g": ["a", "a", "a", "b", "b"]}
+_said = io.StringIO()
+with contextlib.redirect_stderr(_said):
+    _svg = render_svg(data(_fg, name="fg") + line * straight + x(col.x) + y(col.y) + color(col.g))
+assert _svg.count("<polyline") == 1 and "gets no line: `b`." in _said.getvalue(), _said.getvalue()
+_refused(lambda: render_svg(data(dict(_fg, x=[2.0] * 5), name="fg") + line * straight
+                            + x(col.x) + y(col.y) + color(col.g)),
+         "every group has one value of `x`")
+ok("a fit draws in the groups it can be fitted to, names the rest, and refuses when none can")

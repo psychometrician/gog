@@ -3008,12 +3008,51 @@ pub fn fit_min_rows(t: &Transform) -> usize {
 }
 
 /// How many different `x` values a group's rows hold, up to two: a least-squares
-/// line has no slope over a single `x`, so `straight` needs two.
+/// line has no slope over a single `x`, and a curve has no length, so every fit
+/// needs two.
 pub fn distinct_x(xs: &[f64]) -> usize {
     match xs.first() {
         None => 0,
         Some(&first) => if xs.iter().any(|&x| x != first) { 2 } else { 1 },
     }
+}
+
+/// Why a fit cannot be fitted to one group's rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoFit {
+    /// Fewer rows than [`fit_min_rows`].
+    Rows,
+    /// Every row has one value of `x`: a line has no slope there, a curve no length.
+    OneX,
+    /// A written `span` leaves each local fit fewer rows than [`loess_min_window`].
+    Window,
+}
+
+/// Whether a fit can be fitted to one group, whose `x` values are `xs`, and if not,
+/// why. **The one answer the transform and the legality check both read**
+/// (ruled 2026-12-02): the transform draws nothing for such a group, and `legality`
+/// says which groups those are, or refuses the sentence when no group is left to
+/// draw. Asked in the order a reader fixes them: rows first, then their values,
+/// then the span. `span` is the layer's, or the default, which never fails once
+/// the rows are enough.
+pub fn no_fit(t: &Transform, xs: &[f64], span: Option<f64>) -> Option<NoFit> {
+    if xs.len() < fit_min_rows(t) { return Some(NoFit::Rows) }
+    if distinct_x(xs) < 2 { return Some(NoFit::OneX) }
+    let loess = matches!(t, Transform::Smooth | Transform::SmoothBand);
+    match span.filter(|s| loess && *s > 0.0 && *s <= 1.0) {
+        Some(s) if loess_window(xs.len(), s) < loess_min_window(t) => Some(NoFit::Window),
+        _ => None,
+    }
+}
+
+/// What a fit draws for a group [`no_fit`] turns down: no rows, under the fit's own
+/// columns. It used to be the group's rows, unchanged, the `GOG_STRICT=0` fallback
+/// behind a refusal of the whole plot. Since the refusal became a note about the
+/// groups left out (2026-12-02), this is what every such group draws, and the raw
+/// rows would be a scatter passed off as a fit beside the groups that were fitted.
+fn unfitted(x_field: &str, y_field: &str, band: bool) -> DataFrame {
+    let df = DataFrame::new().with_float(x_field, Vec::new()).with_float(y_field, Vec::new());
+    if band { df.with_float(SPAN_CENTER, Vec::new()) } else { df }
 }
 
 /// How many places a fit is computed at: the layer's `places`, or
@@ -3029,9 +3068,9 @@ fn fit_places(places: Option<usize>) -> usize {
 /// (100 unless `places` says). Uses a tricube kernel and local linear regression
 /// at each evaluation point.
 ///
-/// Each local fit reads the `⌈n · span⌉` nearest rows ([`loess_window`]). A window
-/// too small to fit is refused by `legality` before this runs; the floor of 2 here
-/// is only the `GOG_STRICT=0` fallback.
+/// Each local fit reads the `⌈n · span⌉` nearest rows ([`loess_window`]). A group
+/// too small to fit, by rows, by its values of `x` or by its window, draws nothing
+/// ([`no_fit`]), and `legality` says which groups those are.
 fn smooth(df: &DataFrame, x_field: &str, y_field: &str, m: usize, span: f64) -> DataFrame {
     // Both axes categorical-checked by `legality::check_distribution_axis` (fatally,
     // and before this runs); see the note on `bin`. Returning the input unchanged is
@@ -3043,7 +3082,9 @@ fn smooth(df: &DataFrame, x_field: &str, y_field: &str, m: usize, span: f64) -> 
     let Some(xs) = df.float_col(x_field) else { return df.clone() };
     let Some(ys) = df.float_col(y_field) else { return df.clone() };
     let n = xs.len().min(ys.len());
-    if n < fit_min_rows(&Transform::Smooth) { return df.clone(); }
+    if no_fit(&Transform::Smooth, &xs[..n], Some(span)).is_some() {
+        return unfitted(x_field, y_field, false);
+    }
 
     // Sort by x
     let mut pts: Vec<(f64, f64)> = xs[..n].iter()
@@ -3151,15 +3192,23 @@ impl LeastSquares {
 
 /// `straight` — the least-squares line of `y` against `x`, evaluated at `smooth`'s 100
 /// points across the rows' range. One fit per call; the caller splits by group, as it
-/// does for `smooth`. Returns the input unchanged where no line exists, the
-/// `GOG_STRICT=0` fallback `smooth` keeps, after the legality check has refused it.
+/// does for `smooth`. Where no line exists (fewer than two rows, or one value of
+/// `x`) the group draws nothing ([`no_fit`]).
 fn straight(df: &DataFrame, x_field: &str, y_field: &str, m: usize) -> DataFrame {
     if df.str_col(x_field).is_some() || df.str_col(y_field).is_some() {
         return df.clone();
     }
     let Some(xs) = df.float_col(x_field) else { return df.clone() };
     let Some(ys) = df.float_col(y_field) else { return df.clone() };
-    let Some(fit) = LeastSquares::of(xs, ys) else { return df.clone() };
+    // Asked before the arithmetic, not left to it: three rows at 5.4 have a mean of
+    // 5.3999999999999995, so their spread in `x` is a rounding error above zero and
+    // the least-squares slope through them is enormous. `no_fit` compares the values
+    // themselves, as the legality check does, so both agree there is no line.
+    let n = xs.len().min(ys.len());
+    if no_fit(&Transform::Straight, &xs[..n], None).is_some() {
+        return unfitted(x_field, y_field, false);
+    }
+    let Some(fit) = LeastSquares::of(xs, ys) else { return unfitted(x_field, y_field, false) };
     let (gx, gy): (Vec<f64>, Vec<f64>) = fit.grid(m).map(|x| (x, fit.at(x))).unzip();
     DataFrame::new().with_float(x_field, gx).with_float(y_field, gy)
 }
@@ -3177,8 +3226,11 @@ fn straight_band(df: &DataFrame, x_field: &str, y_field: &str,
     }
     let Some(xs) = df.float_col(x_field) else { return df.clone() };
     let Some(ys) = df.float_col(y_field) else { return df.clone() };
-    let Some(fit) = LeastSquares::of(xs, ys) else { return df.clone() };
-    if fit.n < fit_min_rows(&Transform::StraightBand) { return df.clone(); }
+    let n = xs.len().min(ys.len());
+    if no_fit(&Transform::StraightBand, &xs[..n], None).is_some() {
+        return unfitted(x_field, y_field, true);
+    }
+    let Some(fit) = LeastSquares::of(xs, ys) else { return unfitted(x_field, y_field, true) };
     let level = spec.and_then(|s| s.level).unwrap_or(0.95);
     let dof = (fit.n - 2) as f64;
     let s = (fit.rss / dof).sqrt();
@@ -3222,7 +3274,10 @@ fn smooth_band(df: &DataFrame, x_field: &str, y_field: &str,
     let Some(xs) = df.float_col(x_field) else { return df.clone() };
     let Some(ys) = df.float_col(y_field) else { return df.clone() };
     let n = xs.len().min(ys.len());
-    if n < fit_min_rows(&Transform::SmoothBand) { return df.clone(); }
+    let span_of = spec.and_then(|s| s.span).unwrap_or(crate::ir::DEFAULT_SPAN);
+    if no_fit(&Transform::SmoothBand, &xs[..n], Some(span_of)).is_some() {
+        return unfitted(x_field, y_field, true);
+    }
     let level = spec.and_then(|s| s.level).unwrap_or(0.95);
 
     let mut pts: Vec<(f64, f64)> = xs[..n].iter()
@@ -9067,10 +9122,27 @@ mod tests {
         }
     }
 
+    /// A group `smooth` cannot be fitted to draws nothing, under the fit's own columns,
+    /// for each reason [`no_fit`] gives: too few rows, one value of `x`, a written
+    /// span too small. Its rows were returned unchanged, and drawn as the fit.
     #[test]
-    fn smooth_needs_at_least_three_points() {
-        let out = smooth(&xy(&[0.0, 1.0], &[0.0, 1.0]), "x", "y", DEFAULT_FIT_PLACES, crate::ir::DEFAULT_SPAN);
-        assert_eq!(col(&out, "x").len(), 2, "too few points → data returned unchanged");
+    fn smooth_draws_nothing_for_a_group_it_cannot_fit() {
+        let none = |out: DataFrame, why: &str| {
+            assert_eq!(out.len(), 0, "{why}: no rows");
+            assert!(out.float_col("x").is_some() && out.float_col("y").is_some(), "{why}: its columns");
+        };
+        let span = crate::ir::DEFAULT_SPAN;
+        none(smooth(&xy(&[0.0, 1.0], &[0.0, 1.0]), "x", "y", DEFAULT_FIT_PLACES, span), "two rows");
+        none(smooth(&xy(&[2.0, 2.0, 2.0, 2.0], &[1.0, 2.0, 3.0, 4.0]), "x", "y", DEFAULT_FIT_PLACES, span),
+             "one value of x");
+        let twelve: Vec<f64> = (0..12).map(|i| i as f64).collect();
+        none(smooth(&xy(&twelve, &twelve), "x", "y", DEFAULT_FIT_PLACES, 0.15), "a window of 2");
+        assert_eq!(smooth(&xy(&twelve, &twelve), "x", "y", DEFAULT_FIT_PLACES, 0.2).len(),
+                   DEFAULT_FIT_PLACES, "a window of 3 is a fit");
+        assert_eq!(no_fit(&Transform::Smooth, &[0.0, 1.0], None), Some(NoFit::Rows));
+        assert_eq!(no_fit(&Transform::Straight, &[5.4, 5.4, 5.4], None), Some(NoFit::OneX));
+        assert_eq!(no_fit(&Transform::Smooth, &twelve, Some(0.15)), Some(NoFit::Window));
+        assert_eq!(no_fit(&Transform::Straight, &twelve, Some(0.15)), None, "a line has no span");
     }
 
     // -- density -----------------------------------------------------------
@@ -10409,8 +10481,8 @@ mod tests {
     }
 
     /// Below five rows every local fit passes through its own two points, so the band
-    /// had no residual to measure and was drawn at zero width. It now returns the frame
-    /// unchanged there, as `smooth` does below three, and from five it has a width.
+    /// had no residual to measure and was drawn at zero width. Below five it draws
+    /// nothing now, as `smooth` does below three, and from five it has a width.
     #[test]
     fn a_band_is_drawn_from_five_rows_and_has_a_width_there() {
         let frame = |n: usize| {
@@ -10420,8 +10492,8 @@ mod tests {
         };
         for n in [3, 4] {
             let out = smooth_band(&frame(n), "x", "y", None);
-            assert!(out.float_col("center").is_none(), "{n} rows: the frame, unchanged");
-            assert_eq!(out.len(), n);
+            assert_eq!(out.len(), 0, "{n} rows: no band");
+            assert!(out.float_col("center").is_some(), "{n} rows: the band's columns, empty");
         }
         let out = smooth_band(&frame(5), "x", "y", None);
         let y = col(&out, "y");
@@ -10477,19 +10549,25 @@ mod tests {
     }
 
     /// A line needs two rows and two different `x`; its band needs three rows, since
-    /// its width is measured on n - 2 degrees of freedom. Short of either, the frame
-    /// comes back unchanged (the `GOG_STRICT=0` fallback; the legality check refuses
-    /// it first). Rows that lie exactly on a line give a band of zero width, which is
-    /// true of them.
+    /// its width is measured on n - 2 degrees of freedom. Short of either, the group
+    /// draws nothing: no rows, under the fit's own columns, never its own rows passed
+    /// off as a fit. Rows that lie exactly on a line give a band of zero width, which
+    /// is true of them.
     #[test]
     fn straight_needs_two_x_values_and_its_band_three_rows() {
+        // Three rows at 5.4 average to 5.4000000000000004, so the arithmetic alone
+        // finds a spread in `x` and fits an enormous slope. The values are compared.
+        let lincoln = DataFrame::new().with_float("x", vec![5.4, 5.4, 5.4]).with_float("y", vec![17.0, 18.0, 17.0]);
+        assert_eq!(straight(&lincoln, "x", "y", DEFAULT_FIT_PLACES).len(), 0, "rounding is not a slope");
         let frame = |xs: Vec<f64>, ys: Vec<f64>| DataFrame::new().with_float("x", xs).with_float("y", ys);
         let one_x = frame(vec![2.0, 2.0, 2.0], vec![1.0, 2.0, 3.0]);
-        assert_eq!(straight(&one_x, "x", "y", DEFAULT_FIT_PLACES).len(), 3, "one x: no slope, the frame unchanged");
-        assert!(straight_band(&one_x, "x", "y", None).float_col("center").is_none());
+        let none = straight(&one_x, "x", "y", DEFAULT_FIT_PLACES);
+        assert_eq!(none.len(), 0, "one x: no slope, no line");
+        assert!(none.float_col("y").is_some(), "the fit's columns, empty");
+        assert_eq!(straight_band(&one_x, "x", "y", None).len(), 0);
         let two = frame(vec![1.0, 2.0], vec![1.0, 3.0]);
         assert_eq!(straight(&two, "x", "y", DEFAULT_FIT_PLACES).len(), 100, "two rows draw a line");
-        assert!(straight_band(&two, "x", "y", None).float_col("center").is_none(),
+        assert_eq!(straight_band(&two, "x", "y", None).len(), 0,
             "two rows have no degree of freedom left for a band");
         let exact = frame(vec![1.0, 2.0, 3.0], vec![1.0, 3.0, 5.0]);
         let band = straight_band(&exact, "x", "y", None);

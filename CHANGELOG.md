@@ -43,6 +43,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   100, 200 and 300. `tick_count` picks the division: 8 gives eighths, 12
   twelfths. A turn whose parts do not land on round numbers, such as 1 to 22,
   keeps its round-number ticks; `limits` states the whole turn.
+- **A fit is drawn in every panel and group it can be fitted to.** `smooth`,
+  `straight` and their bands refused the whole plot when one facet panel or one
+  group had too few rows or a single value of `x`. Now the fit is drawn
+  everywhere else, the groups without one show their rows only, and a note
+  names each of them: `line * straight` over `mpg`, faceted by class and
+  manufacturer, draws 28 lines and names the 4 panels where every car has the
+  same `displ`. A plot is refused only when no group can be fitted. `smooth`
+  now needs two different values of `x` in a group, as `straight` always did.
 
 ### Fixed
 

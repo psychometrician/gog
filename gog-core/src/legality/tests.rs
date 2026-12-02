@@ -952,22 +952,68 @@ fn straight_draws_on_a_log_y_axis_and_on_a_log_x_axis() {
     assert!(!check(&xlog, &five).iter().any(|x| x.is_fatal()), "{:?}", msgs(&check(&xlog, &five)));
 }
 
-/// A least-squares line has no slope over one `x`, so `straight` is refused where a
-/// group's rows share one, per group and panel as the row count is.
+/// A least-squares line has no slope over one `x`, and a curve has no length, so a
+/// fit is not drawn in a group whose rows share one. **Refused only when no group is
+/// left** (ruled 2026-12-02): a group among others that can be fitted is named in a
+/// note, and the others are drawn.
 #[test]
-fn straight_is_refused_where_every_row_has_one_x() {
+fn a_fit_skips_a_group_with_one_x_and_is_refused_only_when_every_group_has_one() {
     let mut flat = HashMap::new();
     flat.insert("t".to_string(), DataFrame::new()
         .with_float("gdp", vec![2.0, 2.0, 2.0, 4.0, 5.0, 6.0])
         .with_float("life", vec![4.0, 6.0, 5.0, 7.0, 6.0, 8.0])
         .with_str("g", vec!["a".into(), "a".into(), "a".into(), "b".into(), "b".into(), "b".into()]));
     let spec = |l: Layer| base().layer(l);
-    let one = msgs(&check(&spec(Layer::new(Mark::Line).transform(Transform::Straight)
-        .encode(Channel::Color, "g")), &flat));
-    assert!(one.iter().any(|m| m.contains("needs two different values of `x`")
-        && m.contains("Split by `g`")), "{one:?}");
-    assert!(!check(&spec(Layer::new(Mark::Line).transform(Transform::Straight)), &flat)
-        .iter().any(|x| x.is_fatal()), "together, the rows hold four values of x");
+    for (t, noun) in [(Transform::Straight, "line"), (Transform::Smooth, "curve")] {
+        let d = check(&spec(Layer::new(Mark::Line).transform(t.clone())
+            .encode(Channel::Color, "g")), &flat);
+        assert_eq!(kinds(&d), [DiagnosticKind::Assumption], "{t:?}: a note, not a refusal: {:?}", msgs(&d));
+        let m = &d[0].message;
+        assert!(m.contains("the group where every row has one value of `gdp` gets no ")
+            && m.contains(&format!("no {noun}: `a`.")) && m.contains("The other group is drawn.")
+            && m.contains("Without the split by `g`"), "{m}");
+        assert!(!check(&spec(Layer::new(Mark::Line).transform(t.clone())), &flat)
+            .iter().any(|x| x.is_fatal()), "together, the rows hold four values of x");
+    }
+    // Every group with one `x`: nothing is left to draw, and it is refused.
+    let mut both = HashMap::new();
+    both.insert("t".to_string(), DataFrame::new()
+        .with_float("gdp", vec![2.0, 2.0, 5.0, 5.0])
+        .with_float("life", vec![4.0, 6.0, 7.0, 6.0])
+        .with_str("g", vec!["a".into(), "a".into(), "b".into(), "b".into()]));
+    let d = check(&spec(Layer::new(Mark::Line).transform(Transform::Straight)
+        .encode(Channel::Color, "g")), &both);
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("needs two different values of `x`")
+        && x.message.contains("Split by `g`, every group has one value of `gdp`.")), "{:?}", msgs(&d));
+}
+
+/// **A cell is named by every column that makes it.** Faceted, a cell is a panel,
+/// `col / row`; split as well, a group inside its panel. The rows a fit needs are
+/// counted per cell, and a cell short of them is named the same way.
+#[test]
+fn a_note_about_unfitted_cells_names_each_by_every_column() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let mut m = HashMap::new();
+    m.insert("t".to_string(), DataFrame::new()
+        .with_float("gdp", vec![1.0, 2.0, 3.0, 1.0, 2.0, 1.0, 2.0, 3.0, 1.0, 2.0, 3.0])
+        .with_float("life", vec![1.0, 2.0, 2.0, 3.0, 1.0, 2.0, 3.0, 1.0, 2.0, 1.0, 3.0])
+        .with_str("p", s(&["P", "P", "P", "P", "P", "Q", "Q", "Q", "Q", "Q", "Q"]))
+        .with_str("r", s(&["R", "R", "R", "S", "S", "R", "R", "R", "S", "S", "S"]))
+        .with_str("g", s(&["a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a"])));
+    // Panels only: P/S has two rows, the other three have three.
+    let panels = base().facet_col("p").facet_row("r")
+        .layer(Layer::new(Mark::Line).transform(Transform::Smooth));
+    let d = check(&panels, &m);
+    assert_eq!(kinds(&d), [DiagnosticKind::Assumption], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("needs at least 3 rows to fit its curve, so the panel with \
+             fewer gets no curve: `P / S`. The other 3 are drawn."), "{}", d[0].message);
+    // Split inside the panels as well: a group, named with its panel.
+    let groups = base().facet_col("p").facet_row("r")
+        .layer(Layer::new(Mark::Line).transform(Transform::Smooth).encode(Channel::Color, "g"));
+    let d = check(&groups, &m);
+    assert!(d[0].message.contains("so the group with fewer gets no curve: `a` (panel `P / S`)."),
+            "{}", d[0].message);
 }
 
 #[test]

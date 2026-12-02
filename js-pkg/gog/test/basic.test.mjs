@@ -97,6 +97,7 @@ import {
   stack,
   repel,
   step,
+  straight,
   style,
   theme,
   text,
@@ -6154,4 +6155,22 @@ test('style({ reach: "far_edge" }) draws edge\'s tick on the top edge', () => {
   assert.equal(far[1], whole[3], "far_edge hangs from the top");
   assert.equal(far[0], near[0], "at the same place along x");
   assert.ok(Math.abs(Math.abs(far[3] - far[1]) - Math.abs(near[3] - near[1])) < 0.02, "the same length");
+});
+
+// A fit is drawn in every group it can be fitted to, and the groups it cannot be
+// are named in a note; only when no group can be fitted is the sentence refused
+// (ruled 2026-12-02). The same block runs in all four bindings.
+test("a fit draws in the groups it can be fitted to, names the rest, and refuses when none can", () => {
+  const fg = { x: [1, 2, 3, 2, 2], y: [1, 3, 2, 4, 5], g: ["a", "a", "a", "b", "b"] };
+  const write = process.stderr.write;
+  let said = "";
+  process.stderr.write = (chunk) => { said += chunk; return true; };
+  let svg;
+  try {
+    svg = render_svg(plot(data(fg), layer(line, straight), x(col.x), y(col.y), color(col.g)));
+  } finally { process.stderr.write = write; }
+  assert.equal(svg.split("<polyline").length - 1, 1, "a line in group a only");
+  assert.ok(said.includes("gets no line: `b`."), said);
+  refuses(() => render_svg(plot(data({ ...fg, x: [2, 2, 2, 2, 2] }), layer(line, straight),
+    x(col.x), y(col.y), color(col.g))), /every group has one value of `x`/);
 });

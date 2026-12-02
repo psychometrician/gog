@@ -9192,3 +9192,20 @@ local({
     stop("FAIL: save_json() should write a request over 8095 bytes whole where R splits long lines")
   cat("PASS: a plot whose SVG or request has a line over 8095 bytes comes back whole\n")
 })
+
+# A fit is drawn in every group it can be fitted to, and the groups it cannot be
+# are named in a note; only when no group can be fitted is the sentence refused
+# (ruled 2026-12-02). The same block runs in all four bindings.
+local({
+  t <- data.frame(x = c(1, 2, 3, 2, 2), y = c(1, 3, 2, 4, 5), g = c("a", "a", "a", "b", "b"))
+  out <- capture_msgs(render_svg(data(t) + line * straight + x(x) + y(y) + color(g)))
+  lines <- lengths(regmatches(out$value, gregexpr("<polyline", out$value)))
+  if (lines != 1L || !grepl("gets no line: `b`.", out$msgs, fixed = TRUE))
+    stop("FAIL: a fit should draw in group a and name group b, got ", lines, " lines: ", out$msgs)
+  refused <- tryCatch({
+    render_svg(data(transform(t, x = 2)) + line * straight + x(x) + y(y) + color(g)); ""
+  }, error = function(e) conditionMessage(e))
+  if (!grepl("every group has one value of `x`", refused, fixed = TRUE))
+    stop("FAIL: a fit no group can take should be refused, got: ", refused)
+  cat("PASS: a fit draws in the groups it can be fitted to, names the rest, and refuses when none can\n")
+})

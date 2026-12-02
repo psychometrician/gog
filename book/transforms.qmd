@@ -1257,8 +1257,8 @@ and only the shape changes:
 `smooth` takes two settings, both by name: `span`, how closely the curve
 follows the rows ([Choosing the span](#choosing-the-span)), and `places`, how
 many places the curve is computed at ([How many places](#how-many-places-places)).
-It needs continuous columns on `x` and `y`, and at least three rows in each
-group. [A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes) and
+It needs continuous columns on `x` and `y`, and at least three rows in a group
+to draw a curve there. [A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes) and
 [A fit needs rows to fit through](#a-fit-needs-rows-to-fit-through), below, show
 both refusals. It writes its fitted values under the same `x` and `y` names, so
 the axes keep their labels.
@@ -1302,8 +1302,10 @@ starts near 58 years, where few countries are. The default, 0.75, lies between
 the two. As with a bandwidth, the default is a sensible start. Draw your own data
 at a few spans, as above, and look at the curves before you choose one.
 
-Each local fit needs at least three rows of its group, so a span too small for
-the data is refused, and the message names the smallest span that works.
+Each local fit needs at least three rows of its group. A span that leaves every
+group fewer than three is refused, and the message names the smallest span that
+works. A span that leaves only some groups too few draws no curve in those
+groups, and the message names them and a span that fits them too.
 `smooth_band` takes the same `span`
 ([`smooth_band`](#smooth_band-the-band-around-the-curve)).
 
@@ -1360,6 +1362,26 @@ panel is its own fit and each has only two rows. The message names both splits,
 so you know which one to remove. Drop `group(country)` and each panel fits one
 curve through a continent's rows, and every continent has more than the three
 rows a fit needs.
+
+gog refuses only when no group has enough rows. When some groups do, each of
+those gets its curve, and the message names the groups that get no curve. In
+`gapminder_2007`, Oceania has two countries, and every other continent has 25 or
+more:
+
+```{r}
+#| message: true
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) + color(continent) +
+  point + line * smooth +
+  title("A curve for each continent with three countries or more")
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, color by continent,
+points, and also lines derived by smooth."*
+
+Four continents have a curve. Oceania's two countries are drawn as points with no
+curve, and the message above the plot names `Oceania`. Faceting splits the rows
+into groups too: with `| facet(continent)`, Oceania's panel gets no curve, and
+the message names it.
 
 ### `smooth_band`: the band around the curve {#smooth_band-the-band-around-the-curve}
 
@@ -1518,7 +1540,9 @@ continents, people also live longer on average. Oceania has only two countries,
 so its line passes through both of them.
 
 `straight` needs continuous columns on `x` and `y`, as `smooth` does. In each
-group it needs at least two rows, with two different values of `x`. The
+group it needs at least two rows, with two different values of `x`. A group
+with fewer rows, or with one value of `x`, gets no line, and the message names
+it, as it does for `smooth`. The
 refusals for a category on either axis are the ones `smooth` has ([A fit needs
 numbers on both axes](#a-fit-needs-numbers-on-both-axes)). It writes
 its fitted values under the same `x` and `y` names, so the axes keep their
@@ -1549,6 +1573,46 @@ about 2.1% a year for India, 1.9% for Indonesia, 1.6% for China and South Korea
 [`straight`: a
 line on a log axis](scales.qmd#straight-a-line-on-a-log-axis) sets this plot
 beside the same lines on a linear axis.
+
+### A line in each panel {#a-line-in-each-panel}
+
+A faceted plot fits a line in each panel, so one plot can show both reasons a
+panel gets none. The `mpg` table holds the fuel economy of 38 car models from
+1999 and 2008, measured by the US Environmental Protection Agency. It comes from
+the ggplot2 package. Each of its 234 rows is one version of a model, with its own
+engine and transmission:
+
+```{r}
+#| echo: false
+peek(mpg)
+```
+
+The plot reads four of its eleven columns. `displ` is the engine size in liters,
+and `hwy` is how many miles the car goes on one gallon of fuel on the highway.
+`class` is the type of car, such as `compact` or `pickup`, and `cyl` is the
+number of cylinders. Each class gets a column of panels and each number of
+cylinders a row, and `straight` fits a line in each panel:
+
+```{r}
+#| message: true
+data(mpg) + x(displ) + y(hwy) + point + style(color = "lightgray") +
+  line * straight |
+  facet(class) / facet(cyl)
+```
+
+*"Given the mpg table: x is displ, y is hwy, points, colored lightgray, and also
+a line derived by straight, split into panel columns by class and panel rows by
+cyl."*
+
+Fifteen panels have a line. Four have rows but no line, and the two messages
+above the plot name them. A message names a panel by its class, then its number
+of cylinders: `minivan / 4` is the 4-cylinder minivans. It holds one row, fewer
+than the two rows a line needs. In `pickup / 4`, `compact / 5` and
+`subcompact / 5`, every row has the same `displ`, and a line needs two different
+values of `x` to have a slope. The two rows in `compact / 5` also share `hwy`, so
+they are drawn as one point. The other nine panels are empty: no car has that
+class and that number of cylinders. ggplot2 4.0.3's `geom_smooth(method = "lm")`
+draws the same 15 lines, and its one warning, "NaNs produced", names no panel.
 
 ### `straight_band`: the band around the line {#straight_band-the-band-around-the-line}
 
