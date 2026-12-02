@@ -39,7 +39,7 @@
   "marks/interval": "0453070228dd6930a960b40ed717fe00a7a83c9af4748fee492c90b3fde85101",
   "marks/line": "61a772b5dff2338e3b36b4482b555347d5a780d3ffb5f359f53ac13396124a36",
   "marks/path": "40febf2cd06ccb03496fb3a441a1bfe2f652e22a56d95c1a38afaafec7256942",
-  "marks/point": "63e7beb63ceb98c2f1641c198116f5e6b1570ec8f1ced6891f80ae0bfb3a8c07",
+  "marks/point": "81e9ee0fa1c908e739f9a83fdbef44c9de34dab1bc434d2021cec1dad6be8f6c",
   "marks/ribbon": "8b596989e22a0429807fcc0ac2d037d86948ceb22923c9f813a9fa716447acf5",
   "marks/rule": "60dd2e3b80970fb8ff9d9bc85652703feb26e28fb4bd3c89481d3bda4655caae",
   "marks/step": "a188d8fb9f4f27ecf2650d9e977cfa6fa763a582c15d90a195a93c944f4c9d23",
@@ -69,6 +69,6 @@
   "utilities": "e3e5375f4bc86a1cb5fe109a569287ddae72b070bab92ad0428f498f7957c645",
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
- "engine": "e66e958b7d0b2a24eaa6e9e7c9032853a5473578af77fd4269ef5eea41ef7a29",
- "sentences": 1460
+ "engine": "3b1722447ac86238d9e0b6f6be816db22a5c148c6a6abbf5ecf57ee575308be0",
+ "sentences": 1461
 }

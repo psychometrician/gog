@@ -757,6 +757,10 @@ A point takes six settings, and it is the only mark that can set `shape`.
 Every glyph except the cross is filled with color, so a point is also one of
 the marks that draw a border. `size` is the radius in pixels, and
 `border_color` and `border_size` give that border its own color and width.
+ggplot2's `size` uses a different unit, so the same number gives a point of a
+different size: ggplot2's `size = 3` is close to gog's `size = 5.25`. The
+[phrasebook](../phrasebook.qmd#translations) gives the rule for converting a
+ggplot2 size.
 
 A point layer can take several settings at once:
 
@@ -777,8 +781,26 @@ no fill to outline, so `border_color` and `border_size` change nothing on that
 glyph.
 
 A border can also be the whole point. Set the fill color to `"none"` and give
-the border a color, and each point is drawn hollow: an outline with no fill. A
-hollow point can be partly transparent as well. `opacity` fades what `color`
+the border a color, and each point is drawn hollow: an outline with no fill.
+`color = "transparent"` draws the same hollow point as `color = "none"`. Here the
+countries of 2007 are drawn hollow, with a black outline:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  style(color = "transparent", border_color = "black") +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("Hollow points with a black outline")
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, colored transparent, with
+border color black."*
+
+Each country is a black circle with no fill. The poorest countries are close
+together near the left edge, and where their circles overlap, every outline stays
+visible. In the same plot under [Basic usage](#basic-usage), filled dots cover
+each other there.
+
+The outline of a hollow point can also be partly transparent. `opacity` fades what `color`
 paints, and `color = "none"` paints nothing, so gog refuses `opacity` on a
 hollow point. Put the transparency in the border's color instead. In
 `"#4682b44d"`, the first six hex digits are steelblue, and the last
@@ -797,8 +819,7 @@ data(gm_all) + point + x(gdp) + y(life) +
 *"Given all the gapminder years: points, x is gdp, y is life, colored none, with
 border color #4682b44d and size 3."*
 
-Where hollow points overlap, every outline stays visible, and where many pile
-up, the outlines add up to a darker area. The plot shows each point and the
+Where many points pile up, the faint outlines add up to a darker area. The plot shows each point and the
 crowding at once. Neither this nor opacity moves a point off its measured value,
 which is why they, and not `jitter`, are the answers for a crowded scatterplot. On a categorical axis,
 `jitter` and `dodge` move points apart instead, as the [strip
@@ -884,7 +905,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 ```
 
 The message suggests `border_color = "#4682b44d"` instead. In `"#4682b44d"` the
-transparency is part of the border's own color, as in the hollow points under
+transparency is part of the border's own color, as in the last plot under
 [What you can set](#what-you-can-set).
 
 The fifth refusal is `group` on points with no statistic and no `dodge`. On a `line`,

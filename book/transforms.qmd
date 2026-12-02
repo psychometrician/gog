@@ -2441,7 +2441,7 @@ color by era."*
 Each era has half a slot. At the default size, 21 of the 284 points, in three of
 the five continents, do not fit in it. gog still draws every point: one that
 does not fit goes against the edge of its slot, on top of its neighbors, and the
-message under the plot says how many. At the edges of Europe's 2007 swarm and
+message above the plot says how many. At the edges of Europe's 2007 swarm and
 Africa's 1957 swarm, dots lie on one another. Smaller dots give every point
 room, and with `style(size = 2.5)` no dot lies on another:
 
