@@ -1301,7 +1301,8 @@ data(gapminder_2007) + bar * count + x(continent, reverse = TRUE)
 ```
 
 The message says to write `order(continent)` with `desc` set to true, which runs
-the categories the other way.
+the categories the other way. gog refuses `reverse` on a categorical `y` too.
+`z` takes only continuous columns, so this refusal never applies to `z`.
 
 In `polar()`, a reversed `y` puts the high end at the center, and a reversed `x`
 runs the angle counterclockwise. [Cluster](cluster.qmd#the-circular-tree) uses a

@@ -829,7 +829,7 @@ data(gapminder_2007) + point + x(gdp) + y(life, limits = c(90, 30))
 data(gapminder_2007) + bar * count + x(continent, reverse = TRUE)
 ```
 
-거부 메시지에는 `order(continent)`에 `desc`를 true로 적으라는 안내가 나옵니다. 그러면 범주가 반대 순서로 놓입니다.
+거부 메시지에는 `order(continent)`에 `desc`를 true로 적으라는 안내가 나옵니다. 그러면 범주가 반대 순서로 놓입니다. `y`가 범주 축이어도 gog는 `reverse`를 거부합니다. `z`에는 연속형 열만 매핑할 수 있으므로, 이 거부는 `z`에는 해당하지 않습니다.
 
 `polar()`에서 `y`를 거꾸로 놓으면 큰 값이 중심에 놓이고, `x`를 거꾸로 놓으면 각도가 시계 반대 방향으로 커집니다. [군집(cluster)](cluster.qmd#the-circular-tree) 장에서는 `y`를 거꾸로 놓아 나무의 잎을 원의 바깥 둘레에 놓습니다.
 
