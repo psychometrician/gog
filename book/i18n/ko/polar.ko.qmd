@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: polar.qmd, commit: 4322343f7539186158c3dbc6489e9940226cbdbb}
+gog-translation: {lang: ko, source: polar.qmd, commit: 45fcbae26c491cfaee323dd5ff495625e8ecee6e}
 ---
 
 # 극좌표(polar)
@@ -388,7 +388,7 @@ data(nightingale) + bar * stack + x(month) + y(deaths) + color(cause) +
 
 *"nightingale 데이터에서: stack으로 도출한 bar, x는 month, y는 deaths, color는 cause별, palette는 Disease에 lightsteelblue, Wounds에 lightcoral, Other에 dimgray, start가 -90인 polar 공간에서, period별로 나눈 패널을 옆으로 나란히."*
 
-부채꼴 하나는 한 달을 나타내며, 중심에서 뻗은 길이로 그달에 죽은 군인의 수를 나타냅니다. 파란 층은 병으로 죽은 군인을, 그 바깥의 분홍 층과 회색 층은 부상과 그 밖의 원인으로 죽은 군인을 나타냅니다. `polar(start = -90)`은 원을 시계 반대 방향으로 90도 돌리므로, 첫 달인 Apr의 부채꼴이 왼쪽에 놓입니다. Nightingale의 그래프도 이곳에서 시작합니다. [팔레트(palette)](style.qmd#palette-choosing-the-colors-a-mapping-uses)는 이 장에서 처음 씁니다. 이 팔레트는 원인마다 Nightingale이 쓴 파랑, 빨강, 검정을 조금 옅게 한 색을 정합니다. `| facet(period)`는 해마다 패널을 하나씩 그리며, 이른 해가 먼저 옵니다.
+부채꼴 하나는 한 달을 나타내며, 중심에서 뻗은 길이로 그달에 죽은 군인의 수를 나타냅니다. 파란 층은 병으로 죽은 군인을, 그 바깥의 분홍 층과 회색 층은 부상과 그 밖의 원인으로 죽은 군인을 나타냅니다. `polar(start = -90)`은 원을 시계 반대 방향으로 90도 돌리므로, 첫 달인 Apr의 부채꼴이 왼쪽에 놓입니다. Nightingale의 그래프도 이곳에서 시작합니다. `palette()`는 원인의 이름마다 Nightingale이 쓴 파랑, 빨강, 검정을 조금 옅게 한 색을 정합니다([`palette`](style.qmd#palette-choosing-the-colors-a-mapping-uses)). `| facet(period)`는 해마다 패널을 하나씩 그리며, 이른 해가 먼저 옵니다.
 
 첫 겨울의 부채꼴이 가장 깁니다. 1855년 1월에는 3,168명이 죽었는데, 병으로 2,761명, 부상으로 83명, 그 밖의 원인으로 324명이 죽었습니다. 1년 뒤인 1856년 1월에는 부채꼴이 중심 가까이에 작게 그려지며, 세 원인을 모두 합쳐 92명입니다.
 
@@ -396,11 +396,21 @@ Nightingale의 그래프는 이 그래프와 네 가지가 다릅니다. 첫째,
 
 ## 원에 그리면 읽기 어려워지는 것 {#what-a-circle-makes-harder-to-read}
 
-이 장의 rose는 모두 gog로 그렸지만, gog로 그릴 수 있다고 해서 rose를 권하는 것은 아닙니다. 부채꼴의 넓이는 반지름의 제곱에 비례해 커지므로, 개수가 두 배가 되면 넓이는 두 배가 아니라 네 배가 됩니다. Wilkinson은 rose처럼 polar 공간에 그린 bar chart에서는 넓이와 반지름이 뒤섞이며, 반지름을 값의 제곱근에 비례하게 그려도 이 문제는 일부만 해결된다고 했습니다. 사람들은 대부분 칠한 도형의 크기를 넓이로 가늠합니다. 부채꼴의 크기를 넓이로 가늠하면, W 바람이 실제 횟수보다 더 자주 분 것처럼 보입니다.
+이 장의 rose는 모두 gog로 그렸지만, 그릴 수 있다고 해서 rose를 써도 좋다는 뜻은 아닙니다. 부채꼴의 넓이는 반지름의 제곱에 비례해 커지므로, 개수가 두 배가 되면 넓이는 두 배가 아니라 네 배가 됩니다. Wilkinson은 rose처럼 polar 공간에 그린 bar chart에서는 넓이와 반지름이 뒤섞이며, 반지름을 값의 제곱근에 비례하게 그려도 이 문제는 일부만 해결된다고 했습니다. 사람들은 대부분 칠한 도형의 크기를 넓이로 가늠합니다. 부채꼴의 크기를 넓이로 가늠하면, W 바람이 실제 횟수보다 더 자주 분 것처럼 보입니다.
 
 [법칙 8](design-laws.qmd#law-8-pronounceable-usable)에서 밝히듯이, gog는 그래프가 문법에 맞는지는 책임지지만 알맞은 그래프를 골랐는지는 책임지지 않습니다. 변수가 주기를 이룰 때는 원을 쓰십시오. 평면 그래프의 축으로는 이런 변수를 잘못 나타내게 됩니다. 정확하게 비교해야 할 때는 평면에 그린 bar chart를 쓰십시오.
 
-pie chart에는 이 문제가 없지만, 다른 단점이 있습니다. 조각은 반지름이 아니라 각도로 값을 나타내므로, 합계에서 차지하는 비율이 그대로 원에서 차지하는 비율이 됩니다. 그래프를 보는 사람은 이런 비율을 잘 가늠합니다. 하지만 각도로는 순위를 매기기 어렵습니다. 개수로 그린 pie chart에서 E와 SW의 조각은 16%와 18%입니다. 원에서는 어느 쪽이 더 큰지 알아보기 어렵지만, 쌓은 막대에서 길이로 비교하면 더 쉽게 알 수 있습니다. 순위가 궁금하다면 마지막 기본 단위를 빼고 막대를 읽으십시오. 두 그래프는 같은 문장에서 나옵니다.
+pie chart에는 이 문제가 없지만, 다른 단점이 있습니다. 조각은 반지름이 아니라 각도로 값을 나타내므로, 합계에서 차지하는 비율이 그대로 원에서 차지하는 비율이 됩니다. 그래프를 보는 사람은 이런 비율을 잘 가늠합니다. 하지만 각도로는 순위를 매기기 어렵습니다. 개수로 그린 pie chart에서 E와 SW의 조각은 16%와 18%입니다. 원에서는 어느 쪽이 더 큰지 알아보기 어렵습니다. bar chart에서는 모든 방위가 같은 기준선에서 시작하므로, SW의 막대가 더 길다는 것이 바로 보입니다. 순위가 궁금하다면 `x(direction)`으로 방위마다 막대를 하나씩 그리십시오.
+
+```{r}
+((data(winds) + bar * count * stack + color(direction) + polar() +
+    title("Polar: E and SW as angles") + theme(legend = "bottom")) |
+   (data(winds) + bar * count + x(direction) + color(direction, legend = FALSE) +
+      title("Flat: E and SW as bars"))) +
+  theme(height = 460)
+```
+
+*"winds에서: count와 stack으로 도출한 bar, color는 direction별, polar 공간에서, 그 옆에 count로 도출한 bar, x는 direction, color는 direction별, 범례 없음."*
 
 ## 원에 그리는 마크 {#the-marks-in-a-circle}
 
@@ -414,45 +424,58 @@ data(winds) + box + x(direction) + y(speed) + polar()
 
 상자는 고리(ring)의 일부를 잘라 낸 모양이며, 제1사분위수에서 바깥쪽의 제3사분위수까지 이어집니다. 중앙값은 상자를 가로지르는 호(arc)로 그려지고, whisker는 중심에서 뻗어 나가는 선을 따라 놓입니다. 같은 문장으로 평면 그래프를 그려도 상자는 같은 부분으로 이루어집니다.
 
-`interval`은 상자 없이, 가장 작은 값에서 가장 큰 값까지 선 하나만 그립니다. 상자보다 보여 주는 것이 적으므로, 사분위수까지 볼 필요가 없을 때 씁니다.
+`interval`은 상자 없이, 가장 작은 값에서 가장 큰 값까지 선 하나만 그립니다. 상자보다 보여 주는 것이 적으므로, 사분위수까지 볼 필요가 없을 때 씁니다. 여기서는 `style()`로 모든 선을 steelblue 색, 4픽셀 굵기로 그렸습니다.
 
 ```{r}
-data(winds) + interval * range + x(direction) + y(speed) + polar()
+data(winds) + interval * range + x(direction) + y(speed) +
+  style(color = "steelblue", size = 4) + polar()
 ```
 
 *"winds에서: range로 도출한 interval, x는 direction, y는 speed, polar 공간에서."*
 
 W의 whisker가 가장 멀리, 데이터에서 가장 빠른 바람인 25.4까지 뻗습니다.
 
-ribbon도 같은 방식으로 씁니다. `range`가 방위마다 가장 낮은 값과 가장 높은 값을 계산하고, `polar()`를 쓰면 ribbon이 방위마다 가장 느린 풍속에서 가장 빠른 풍속까지 원을 한 바퀴 두르는 band로 그려집니다. 이런 band를 **radar band**라고 합니다.
+ribbon도 같은 방식으로 씁니다. `range`가 방위마다 가장 낮은 값과 가장 높은 값을 계산하고, `polar()`를 쓰면 ribbon이 방위마다 가장 느린 풍속에서 가장 빠른 풍속까지 원을 한 바퀴 두르는 band로 그려집니다. 이런 band를 **radar band**라고 합니다. 여기서는 `style()`로 band를 seagreen 색, 불투명도 0.6으로 칠해서 band 아래의 격자 원이 비쳐 보이게 했습니다.
 
 ```{r}
-data(winds) + ribbon * range + x(direction) + y(speed) + polar()
+data(winds) + ribbon * range + x(direction) + y(speed) +
+  style(color = "seagreen", opacity = 0.6) + polar()
 ```
 
 *"winds에서: range로 도출한 ribbon, x는 direction, y는 speed, polar 공간에서."*
 
 band는 W 쪽에서 가장 바깥에 놓입니다. W에서는 가장 느린 바람도, 가장 빠른 바람도 다른 어느 방위보다 빠르기 때문입니다.
 
-계단(step)은 범주마다 값을 다음 범주까지 그대로 유지할 뿐 범주 사이를 비스듬히 잇지 않으므로, 원에서는 호 여러 개를 곧은 선으로 이은 모양이 됩니다. 또 범주가 한 바퀴를 모두 채우므로, 마지막 호는 원을 따라 첫 호가 시작한 바큇살까지 이어집니다.
+계단(step)은 범주마다 값을 다음 범주까지 그대로 유지할 뿐 범주 사이를 비스듬히 잇지 않으므로, 원에서는 호 여러 개를 곧은 선으로 이은 모양이 됩니다. 또 범주가 한 바퀴를 모두 채우므로, 마지막 호는 원을 따라 첫 호가 시작한 바큇살까지 이어집니다. 여기서는 `style()`로 윤곽선을 빨간색, 3픽셀 굵기로 그렸고, 그 옆에 같은 평균을 막대로 그렸습니다.
 
 ```{r}
-data(winds) + step * mean + x(direction) + y(speed) + polar()
+((data(winds) + step * mean + x(direction) + y(speed) +
+    style(color = "red", size = 3) + polar() +
+    title("Step: mean speed by direction")) |
+   (data(winds) + bar * mean + x(direction) + y(speed) + polar() +
+      title("Bars: mean speed by direction"))) +
+  theme(height = 460)
 ```
 
-*"winds에서: mean으로 도출한 step 윤곽선, x는 direction, y는 speed, polar 공간에서."*
+*"winds에서: mean으로 도출한 step 윤곽선, x는 direction, y는 speed, polar 공간에서, 그 옆에 mean으로 도출한 bar, x는 direction, y는 speed, polar 공간에서."*
 
-값이 바뀌는 곳을 보십시오. 값이 바뀔 때마다 중심에서 뻗어 나가는 곧은 선이 그려지고, 값을 유지하는 곳은 호를 가로지르는 현(chord)이 아니라 호로 그려집니다. 유지되는 값은 그 범위 내내 반지름이 같으므로 호가 됩니다. 같은 두 점을 곧게 이으면 선이 원 안쪽으로 들어가, 어떤 관측값에도 없는 반지름을 지납니다.
+계단에서 값이 바뀌는 곳을 보십시오. 값이 바뀔 때마다 중심에서 뻗어 나가는 곧은 선이 그려지고, 값을 유지하는 곳은 호를 가로지르는 현(chord)이 아니라 호로 그려집니다. 유지되는 값은 그 범위 내내 반지름이 같으므로 호가 됩니다. 같은 두 점을 곧게 이으면 선이 원 안쪽으로 들어가, 어떤 관측값에도 없는 반지름을 지납니다.
 
-`zone`은 직사각형을 칠하는데, 이 공간에서는 그 직사각형이 부채꼴이 됩니다. 두 축에 모두 범주형 열을 놓으면 tile plot이 원판 모양으로 구부러지며, 범주의 짝마다 칸이 하나씩 그려집니다.
+두 그래프는 같은 평균을 나타내지만, 값을 놓는 자리가 다릅니다. 막대는 자기 방위를 가운데에 두고 그려지므로, 가장 긴 막대가 W를 가리킵니다. 계단은 자기 방위에서 시작해 다음 방위까지 값을 유지하므로, W의 평균 21.3은 W 바큇살에서 NW 바큇살까지의 호로 그려집니다. NW에서 윤곽선은 NW의 평균인 12.5로 떨어집니다. 반지름이 시작하는 값도 다릅니다. 막대는 모두 중심의 0에서 시작하지만 계단의 반지름은 8쯤에서 시작하므로, 같은 평균이라도 중심에서 떨어진 거리가 다릅니다.
+
+`zone`은 직사각형을 칠하는데, 이 공간에서는 그 직사각형이 부채꼴이 됩니다. 두 축에 모두 범주형 열을 놓으면 tile plot이 원판 모양으로 구부러지며, 범주의 짝마다 칸이 하나씩 그려집니다. 왼쪽은 평면 tile plot이고, 오른쪽은 같은 문장에 `polar()`를 더한 그래프입니다.
 
 ```{r}
-data(winds) + zone * count + x(direction) + y(season) + polar()
+((data(winds) + zone * count + x(direction) + y(season) +
+    title("Flat: a tile plot") + theme(legend = "bottom")) |
+   (data(winds) + zone * count + x(direction) + y(season) + polar() +
+      title("Polar: a disc") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
-*"winds에서: count로 도출한 zone, x는 direction, y는 season, polar 공간에서."*
+*"winds에서: count로 도출한 zone, x는 direction, y는 season, 그 옆에 count로 도출한 zone, x는 direction, y는 season, polar 공간에서."*
 
-가장 진한 칸은 Winter의 W로, 관측값이 38개입니다.
+가장 진한 칸은 Winter의 W로, 관측값이 38개입니다. tile plot의 아래 행인 Winter는 원판의 안쪽 고리가 되고, 위 행인 Summer는 바깥쪽 고리가 됩니다.
 
 원에 그릴 수 없는 마크가 두 개 있지만, 두 경우 모두 원 때문은 아닙니다. `surface`는 위치가 세 개 있어야 하므로 [정육면체(space)](space.qmd) 장에서 설명한 3차원 공간인 정육면체(cube)에 그려야 하며, 평면 그래프에도 그릴 수 없습니다. `edge`에는 노드(node)의 위치를 정하는 [network](network.qmd) 공간이 필요합니다. 또 그래프 하나는 한 공간에만 그려지므로, `polar()`와 `z()`를 함께 쓰면 gog는 둘 가운데 하나만 골라 그리지 않고 문장을 거부합니다.
 
@@ -492,16 +515,25 @@ peek(spending, n = 6)
 
 이 데이터에서 결측값(missing value)은 값을 모른다는 뜻이 아니라, 그 갈래가 거기서 끝난다는 뜻입니다. Rent는 더 작은 부분으로 나뉘지 않으므로 둘째 계층까지만 내려갑니다.
 
+왼쪽이 sunburst입니다. 오른쪽은 같은 나무 구조를 평면에 그린 icicle chart로, sunburst에서 계층마다 고리가 하나씩 있던 자리에 계층마다 행이 하나씩 있습니다. [부분으로 나눈 전체(partition)](partition.qmd#crossed-or-nested) 장에서도 이 데이터를 `group`과 `item`만으로 이렇게 그렸습니다.
+
 ```{r}
-data(spending) + zone * partition(group, item, detail) + x(amount) +
-  color(group) + polar()
+((data(spending) + zone * partition(group, item, detail) + x(amount) +
+    color(group) + style(border_color = "white", border_size = 2) + polar() +
+    title("Polar: a sunburst") + theme(legend = "bottom")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      color(group) + style(border_color = "white", border_size = 2) +
+      title("Flat: an icicle chart") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
-*"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, color는 group별, polar 공간에서."*
+*"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, color는 group별, polar 공간에서, 그 옆에 group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, color는 group별."*
 
-`partition(group, item, detail)`에는 가장 큰 부분을 나타내는 열부터 차례로 계층을 적으므로, `group`이 가장 안쪽 고리가 되고 `detail`이 가장 바깥 고리가 됩니다. `x(amount)`로는 갈래마다 크기를 정합니다. 갈래가 원에서 차지하는 비율은 그 갈래가 전체 금액에서 차지하는 비율과 같습니다. 문장에서 원과 관련된 단어는 `polar()`뿐이며, sunburst라는 이름은 어디에도 없습니다.
+`partition(group, item, detail)`에는 가장 큰 부분을 나타내는 열부터 차례로 계층을 적으므로, `group`이 가장 안쪽 고리이자 맨 아래 행이 되고, `detail`이 가장 바깥 고리이자 맨 위 행이 됩니다. `x(amount)`로는 갈래마다 크기를 정합니다. 갈래가 원이나 너비에서 차지하는 비율은 그 갈래가 전체 금액에서 차지하는 비율과 같습니다. 두 문장은 `polar()` 하나만 다릅니다. 그 밖에는 원과 관련된 단어가 없으며, sunburst라는 이름도 어디에도 없습니다. 그룹에 속한 항목은 그룹과 같은 색으로 칠해져 한 덩어리로 보이므로, 두 그래프 모두 `style()`로 흰 테두리를 그렸습니다.
 
-sunburst에는 눈금(tick)도, 눈금선도, 축 이름도 그려지지 않으며, 문장에서 따로 빼라고 적을 필요도 없습니다. 반지름 축의 값은 변환이 계산한 것으로, 노드가 몇 번째 고리에 있는지를 나타냅니다. 고리만 보아도 이것을 알 수 있으므로 숫자를 적지 않습니다. 각도 축에는 누적 합계(running total)가 들어 있습니다. 원 둘레의 어느 곳에서나 그곳의 값은 그곳에 이르기까지 놓인 모든 부분의 금액을 합한 값인데, 이런 값은 읽을 일이 없습니다. 눈금과 축 이름을 그릴지는 축마다 무엇이 들었는지에 따라 gog가 정합니다. gog에 pie chart를 가리키는 단어가 없듯이([pie chart](#the-pie-where-you-put-the-category)), sunburst를 가리키는 단어도 없습니다. 두 그래프 모두, 무엇이 그려지는지는 문장에서 무엇을 연결했는지에 따라 정해집니다. `x_label()`이나 `y_label()`로 여러분이 적은 축 이름은 그대로 그려집니다.
+그래도 원에서는 조각의 크기가 달라 보입니다. 두 그래프 모두 조각의 비율로 각도나 너비를 정하지만, 바깥 고리일수록 둘레가 길어서 sunburst에서는 자식이 부모보다 커 보입니다. Car의 세부 항목인 Fuel과 Insurance는 합하면 205로 Car와 금액이 같고, 같은 각도를 차지합니다. 그런데도 두 세부 항목을 합한 넓이는 Car보다 큽니다. icicle chart에서는 행의 높이가 모두 같으므로, 세부 항목의 너비가 Car와 같고 넓이도 같습니다. rose의 부채꼴이 잘못 읽히는 것도 같은 이유입니다([원에 그리면 읽기 어려워지는 것](#what-a-circle-makes-harder-to-read)).
+
+두 그래프 모두 눈금(tick)도, 눈금선도, 축 이름도 그려지지 않으며, 문장에서 따로 빼라고 적지도 않았습니다. 이 축들에는 읽을 만한 값이 없으므로 gog가 그리지 않습니다. 반지름 축과 세로축에는 계층이 들어 있는데, 이것은 고리와 행만 보아도 알 수 있습니다. 각도 축과 가로축에는 그 자리까지 놓인 금액을 모두 합한 누적 합계(running total)가 들어 있습니다. gog에 pie chart를 가리키는 단어가 없듯이([pie chart](#the-pie-where-you-put-the-category)), sunburst를 가리키는 단어도 없습니다. 무엇이 그려지는지는 문장에서 무엇을 연결했는지에 따라 정해집니다. `x_label()`이나 `y_label()`로 여러분이 적은 축 이름은 그대로 그려집니다.
 
 `polar()`는 `x`를 각도로 바꾸므로, sunburst에서는 갈래의 크기를 정하는 열을 `x`에 적습니다. 평면 그래프에서는 partition의 크기를 정하는 열을 `y`에 적을 수도 있습니다([mosaic plot](partition.qmd#the-mosaic)). 하지만 `polar()`를 쓰면 `y`가 반지름이 되므로, gog는 이 문장으로 그래프를 그리지 않습니다.
 
@@ -513,7 +545,33 @@ data(spending) + zone * partition(group, item, detail) + y(amount) +
 
 거부 메시지에는 이 문장이 문법에는 맞지만 gog가 그리지 않는 문장이라는 설명과 함께, sunburst를 그리려면 `x(amount)`를 쓰라는 안내가 나옵니다.
 
-`x`에 아무것도 연결하지 않으면 잎마다 크기가 1이 됩니다. `count`가 행마다 1씩 세는 것과 같습니다. 그러면 고리는 금액이 아니라 갈래마다 잎이 몇 개인지에 따라 나뉩니다.
+gog가 그리지 않는 그래프가 어떤 모양인지 보려면, `GOG_STRICT=0`으로 거부를 경고로 바꾸면 됩니다(언어마다 이 설정을 적는 줄은 [그래도 그리기](design-laws.qmd#drawing-it-anyway)에 있습니다). 아래 그래프는 이렇게 그렸습니다. 왼쪽은 같은 문장에서 `polar()`를 뺀 그래프로, gog가 그대로 그립니다. 금액이 높이를 나누고, 계층은 왼쪽에서 오른쪽으로 놓입니다. 오른쪽은 `polar()`가 이 그래프를 원으로 구부린 것입니다.
+
+```{r}
+#| echo: false
+Sys.setenv(GOG_STRICT = 0)
+```
+
+```{r}
+((data(spending) + zone * partition(group, item, detail) + y(amount) +
+    color(group) + style(border_color = "white", border_size = 2) +
+    title("Flat: weighed on y") + theme(legend = "bottom")) |
+   (data(spending) + zone * partition(group, item, detail) + y(amount) +
+      color(group) + style(border_color = "white", border_size = 2) + polar() +
+      title("Polar: weighed on y, drawn anyway") + theme(legend = "bottom"))) +
+  theme(height = 460)
+```
+
+*"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, y는 amount, color는 group별, 그 옆에 group, item, detail로 나누는 partition으로 도출한 zone, y는 amount, color는 group별, polar 공간에서."*
+
+```{r}
+#| echo: false
+Sys.unsetenv("GOG_STRICT")
+```
+
+원에서는 계층마다 한 바퀴의 3분의 1씩을 차지하고, 그룹은 저마다 반지름을 따라 띠가 됩니다. 바깥쪽 띠일수록 같은 비율이라도 넓이가 더 큽니다. 예산의 절반인 Housing은 가장 바깥 띠가 되어 자기 몫인 3분의 1 부채꼴의 대부분을 채우고, Leisure는 중심의 작은 부채꼴이 됩니다. 그래서 gog는 이 문장을 거부하고 `x(amount)`를 안내합니다. 그래프를 확인한 뒤에는 `GOG_STRICT`를 다시 지우십시오.
+
+`x`에 아무것도 연결하지 않으면 행마다 크기가 1이 됩니다. `count`가 행마다 1씩 세는 것과 같습니다. `spending`에서는 행 하나가 잎 하나이므로, 고리는 금액이 아니라 갈래마다 잎이 몇 개인지에 따라 나뉩니다.
 
 ```{r}
 data(spending) + zone * partition(group, item, detail) + color(group) + polar()
@@ -525,7 +583,7 @@ Housing은 앞의 그래프에서는 원의 절반을, 여기서는 3분의 1을
 
 가장 바깥 고리를 보십시오. Utilities와 Car 바깥에는 칠한 부분이 있고, 다른 항목 바깥은 비어 있습니다. 셋째 계층이 있는 항목이 이 두 항목뿐이기 때문입니다. 실제 계층 구조에서는 바깥 고리가 이렇게 들쭉날쭉한 경우가 흔합니다. 문장 때문이 아니라 결측값 때문입니다.
 
-노드가 몇 번째 고리에 있는지를 **깊이**(depth)라고 하며, 반지름 축에는 이 깊이가 들어 있습니다. 그룹은 1에서 2까지, 항목은 2에서 3까지, 세부 항목은 3에서 4까지의 고리를 채웁니다. `partition`은 깊이를 계산해 depth라는 열을 새로 만들므로, 여러분의 데이터에는 없던 열이지만 다른 열처럼 연결할 수 있습니다. 이 열을 `y`에 연결하면 반지름 축에 무엇을 놓을지 직접 정할 수 있습니다. 또 첫 고리보다 아래에서 시작하도록 범위를 정하면, 원의 한가운데에 구멍(hole)이 생깁니다.
+노드가 몇 번째 고리에 있는지를 **깊이**(depth)라고 하며, 반지름 축에는 이 깊이가 들어 있습니다. 그룹은 1에서 2까지, 항목은 2에서 3까지, 세부 항목은 3에서 4까지의 고리를 채웁니다. `partition`은 깊이를 계산해 `depth`라는 열을 새로 만듭니다. [pie chart](#the-pie-where-you-put-the-category)에서 `count`가 만든 `count` 열을 `y(count)`로 적은 것과 같습니다. 여러분의 데이터에는 없던 열이지만 다른 열처럼 연결할 수 있습니다([변환이 만드는 열](transforms.qmd#columns-a-transform-writes)). 이 열을 `y`에 연결하면 반지름 축에 무엇을 놓을지 직접 정할 수 있습니다. 또 첫 고리보다 아래에서 시작하도록 범위를 정하면, 원의 한가운데에 구멍(hole)이 생깁니다.
 
 ```{r}
 data(spending) + zone * partition(group, item, detail) + x(amount) +
@@ -534,22 +592,45 @@ data(spending) + zone * partition(group, item, detail) + x(amount) +
 
 *"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, y는 0부터 4까지의 depth, color는 group별, polar 공간에서."*
 
-구멍을 만드는 설정은 따로 없습니다. 구멍이란 반지름 축에서 아무것도 그리지 않은 범위입니다. 가장 안쪽 고리는 1에서 시작하므로, 축이 0에서 시작한다고 적으면 반지름의 처음 한 단위가 비게 됩니다. 비워 둔 범위를 넓히면 구멍도 함께 넓어집니다. `limits`는 범위를 정할 뿐이고, 고리는 늘 있던 곳에 그대로 있기 때문입니다. `c(-1, 4)`로 정하면 구멍이 반지름의 4분의 1이 아니라 5분의 2를 차지합니다.
-
-`depth`는 열이므로 `color()`에도 적을 수 있습니다. `color`에 연속형 열을 적으면 보통은 색 램프로 나타납니다. 그런데 고리의 깊이는 정수이고 고리마다 한 가지 색으로 칠하므로, 범례에는 고리마다 색 견본이 하나씩 있고, 견본 옆에는 그 고리의 깊이가 적혀 있습니다. 그룹은 1, 항목은 2, 세부 항목은 3입니다.
+구멍을 만드는 설정은 따로 없습니다. 구멍이란 반지름 축에서 아무것도 그리지 않은 범위입니다. 가장 안쪽 고리는 1에서 시작하므로, 축이 0에서 시작한다고 적으면 반지름의 처음 한 단위가 비게 됩니다. 비워 둔 범위를 넓히면 구멍도 함께 넓어집니다. `limits`는 범위를 정할 뿐이고, 고리는 늘 있던 곳에 그대로 있기 때문입니다. 아래쪽 한계는 1보다 작은 수라면 음수든 소수든 무엇이든 됩니다. 아래 네 그래프는 이 값을 조금씩 낮춘 것입니다. `c(1, 4)`로 정하면 구멍이 없으며, 범위를 정하지 않았을 때와 같은 그래프가 그려집니다. `c(0.5, 4)`로 정하면 구멍이 반지름의 7분의 1을, `c(0, 4)`로 정하면 4분의 1을, `c(-1, 4)`로 정하면 5분의 2를 차지합니다. 색은 앞의 그래프들과 같은 그룹의 색이므로, `legend = FALSE`로 네 범례를 모두 뺐습니다.
 
 ```{r}
-data(spending) + zone * partition(group, item, detail) + x(amount) +
-  y(depth, limits = c(0, 4)) + color(depth) + polar()
+((data(spending) + zone * partition(group, item, detail) + x(amount) +
+    y(depth, limits = c(1, 4)) + color(group, legend = FALSE) + polar() +
+    title("limits = c(1, 4)")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(0.5, 4)) + color(group, legend = FALSE) + polar() +
+      title("limits = c(0.5, 4)"))) /
+  ((data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(0, 4)) + color(group, legend = FALSE) + polar() +
+      title("limits = c(0, 4)")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(-1, 4)) + color(group, legend = FALSE) + polar() +
+      title("limits = c(-1, 4)"))) +
+  theme(height = 760)
 ```
 
-*"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, y는 0부터 4까지의 depth, color는 depth별, polar 공간에서."*
+*"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, y는 1부터 4까지의 depth, color는 group별, 범례 없음, polar 공간에서, 그 옆에 depth가 0.5부터 4까지인 같은 그래프; 그 아래에 depth가 0부터 4까지인 같은 그래프, 그 옆에 depth가 -1부터 4까지인 같은 그래프."*
+
+`depth`는 열이므로 `color()`에도 적을 수 있습니다. `color`에 연속형 열을 적으면 보통은 색 램프로 나타납니다. 그런데 고리의 깊이는 정수이고 고리마다 한 가지 색으로 칠하므로, 범례에는 고리마다 색 견본이 하나씩 있고, 견본 옆에는 그 고리의 깊이가 적혀 있습니다. 그룹은 1, 항목은 2, 세부 항목은 3입니다. 오른쪽 그래프에서는 `palette("viridis")`로 세 색을 viridis [색 램프](channels.qmd#ramps)에서 가져왔으며, 고리를 구별하기가 더 쉽습니다.
+
+```{r}
+((data(spending) + zone * partition(group, item, detail) + x(amount) +
+    y(depth, limits = c(0, 4)) + color(depth) + polar() +
+    title("The default colors") + theme(legend = "bottom")) |
+   (data(spending) + zone * partition(group, item, detail) + x(amount) +
+      y(depth, limits = c(0, 4)) + color(depth) + palette("viridis") + polar() +
+      title("palette(\"viridis\")") + theme(legend = "bottom"))) +
+  theme(height = 460)
+```
+
+*"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, y는 0부터 4까지의 depth, color는 depth별, polar 공간에서, 그 옆에 viridis 팔레트로 칠한 같은 그래프."*
 
 sunburst에서는 이 색이 나타내는 것을 반지름으로 이미 알 수 있으므로, 색을 칠해도 새로 알게 되는 것은 없습니다. 보통은 그대로 `color(group)`을 씁니다. `color(depth)`는 읽기를 도울 때 씁니다. 중심에서부터 고리를 세지 않아도 노드가 몇 번째 고리에 있는지 알 수 있기 때문입니다. 뒤의 [노드에 이름 적기](#naming-the-nodes)에서 보듯이, `text` 레이어에 `label(depth)`를 쓰면 노드마다 고리 번호를 적을 수도 있습니다.
 
 ## donut: 계층이 하나뿐인 나무 구조 {#the-donut-one-level-is-still-a-tree}
 
-계층이 하나뿐이어도 계층 구조이므로, 앞에서 설명한 내용은 계층이 하나일 때도 모두 마찬가지입니다. 계층이 하나인 sunburst의 한가운데를 비우면 **donut**이 됩니다. 계층이 하나이면 고리도 하나이고, 이 고리는 1에서 2까지입니다. 축을 0에서 2까지로 정하면 두 단위 가운데 첫 단위가 비게 됩니다.
+계층이 하나뿐이어도 계층 구조입니다. 계층이 하나인 sunburst의 한가운데를 비우면 **donut**이 됩니다. 하나뿐인 고리가 1에서 2까지이므로, `limits = c(0, 2)`로 정하면 첫 단위가 비게 됩니다.
 
 ```{r}
 data(spending) + zone * partition(group) + x(amount) +
@@ -558,9 +639,7 @@ data(spending) + zone * partition(group) + x(amount) +
 
 *"spending 데이터에서: group으로 나누는 partition으로 도출한 zone, x는 amount, y는 0부터 2까지의 depth, color는 group별, polar 공간에서."*
 
-`donut`이라는 마크도, `hole =`이라는 설정도 없고, 이 문장에는 donut과 관련된 단어가 하나도 없습니다. sunburst의 문장에서 계층을 세 개가 아니라 하나만 적고, 반지름 축의 첫 단위를 비워 둔 것뿐입니다.
-
-책이나 기사에 실리는 donut에는 대개 고리 안에 이름이 적혀 있습니다. 이렇게 그리려면 두 부분 뒤의 [노드에 이름 적기](#naming-the-nodes)에서 설명하는 `text` 레이어를 쓰되, 계층을 두 개가 아니라 하나만 적으면 됩니다. 아래 문장에서 `label(name)`은 `partition`이 만드는 열을 읽습니다([변환마다 만드는 열](transforms.qmd#the-column-each-transform-writes)).
+책이나 기사에 실리는 donut에는 대개 고리 안에 이름이 적혀 있습니다. 이렇게 그리려면 바로 다음 부분인 [노드에 이름 적기](#naming-the-nodes)에서 설명하는 `text` 레이어를 쓰되, 계층을 두 개가 아니라 하나만 적으면 됩니다. 아래 문장에서 `label(name)`은 `partition`이 만드는 열을 읽습니다([변환마다 만드는 열](transforms.qmd#the-column-each-transform-writes)).
 
 ```{r}
 data(spending) + x(amount) + y(depth, limits = c(0, 2)) +
@@ -573,30 +652,16 @@ data(spending) + x(amount) + y(depth, limits = c(0, 2)) +
 
 이제 그룹 이름이 범례와 고리 두 곳에 적혀 있습니다. 책이나 기사에 싣는 그래프에서는 대개 하나만 남깁니다. 여기서는 부채꼴이 무엇인지 알아보는 두 방법을 비교할 수 있도록 둘 다 남겨 두었습니다.
 
-이 공간에서 구멍을 낼 수 없는 그래프는 pie chart 하나뿐인데, pie chart가 무엇을 연결하는지 보면 그 이유를 알 수 있습니다. [pie chart](#the-pie-where-you-put-the-category)는 측정값을 각도에 두고 반지름은 고정하므로, 넓힐 반지름의 범위가 없습니다. 구멍을 내는 설정도 따로 없습니다. 구멍은 반지름 축이 가장 안쪽 고리보다 아래까지 이어질 때만 생기므로, 반지름에 열을 연결한 그래프에만 구멍이 생길 수 있습니다. donut은 `y(depth, limits = c(0, 2))`로 반지름에 열을 연결합니다.
-
-## 같은 문장으로 평면에 그리기 {#the-same-sentence-on-a-flat-page}
-
-이 장에서는 원이 `polar()`라는 단어 하나에서 나온다고 했습니다. 그렇다면 이 단어를 빼도 읽을 수 있는 그래프가 남아야 합니다. 세 계층으로 그린 sunburst에서 `polar()`만 빼고 나머지는 그대로 두겠습니다.
-
-```{r}
-data(spending) + zone * partition(group, item, detail) + x(amount) +
-  y(depth, limits = c(0, 4)) + color(group)
-```
-
-*"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, y는 0부터 4까지의 depth, color는 group별."*
-
-깊이가 바깥쪽이 아니라 위쪽으로, 비율이 원 둘레가 아니라 가로로 이어지는 이 그래프를 **icicle** 차트라고 합니다. icicle은 고드름이라는 뜻입니다. 두 그래프는 이름이 다른 차트이지만, 다른 점은 좌표 공간 하나뿐입니다. rose와 bar chart도, pie chart와 쌓은 막대도 같은 식으로 다릅니다.
-
-맨 아래에 가로로 길게 비어 있는 부분이 바로 구멍입니다. 평면에 그려 보면 구멍이 무엇인지 가장 잘 알 수 있습니다. 구멍은 도형이 아니라 깊이 축에서 아무것도 그리지 않은 범위이며, 그래프를 구부리면 이 범위가 원의 중심에서 둥근 빈 곳이 됩니다.
+[pie chart](#the-pie-where-you-put-the-category)에는 구멍을 낼 수 없습니다. 측정값을 각도에 두고 반지름은 고정하므로, 고리보다 아래에서 시작하게 할 반지름 축이 없기 때문입니다. 반지름에 열을 연결한 그래프에만 구멍을 낼 수 있습니다. donut은 `y(depth, limits = c(0, 2))`로 `partition`이 만든 `depth` 열을 반지름에 연결합니다.
 
 ## 노드에 이름 적기 {#naming-the-nodes}
 
-세 계층으로 그린 sunburst를 다시 보겠습니다. 범례에는 그룹 이름만 있으므로, 둘째 고리에 있는 항목은 이름을 알 수 없습니다. 같은 `partition`을 쓴 `text` 레이어는 노드마다 그 노드가 차지한 구역의 한가운데, 곧 노드의 **가운데**(center)에 이름을 적습니다.
+세 계층으로 그린 sunburst를 다시 보겠습니다. 범례에는 그룹 이름만 있으므로, 둘째 고리에 있는 항목은 이름을 알 수 없습니다. 같은 `partition`을 쓴 `text` 레이어는 노드마다 그 노드가 차지한 구역의 한가운데, 곧 노드의 **가운데**(center)에 이름을 적습니다. 첫 번째 `style()`은 zone 레이어에 속하며 노드 사이에 흰 테두리를 그리고, 두 번째는 이름을 흰색으로 적습니다.
 
 ```{r}
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   zone * partition(group, item, detail) + color(group) +
+  style(border_color = "white", border_size = 2) +
   text * partition(group, item) + label(name) + style(color = "white") +
   polar()
 ```
@@ -605,13 +670,14 @@ data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
 
 `label(name)`은 변환이 만든 열을 읽습니다. zone은 세 계층을 모두 그리지만, 글자(text) 레이어는 그중 두 계층에만 이름을 적습니다. 셋째 계층에는 레이블이 없으므로, 가장 바깥 고리에는 이름이 없습니다. 같은 데이터를 더 적은 계층으로 나누어도, 노드는 정확히 같은 곳에 놓입니다. 노드의 폭은 그 아래에 있는 잎으로 정해지는데, 잎은 바뀌지 않았기 때문입니다.
 
-이름은 대부분 가로로 똑바로 적혀 있습니다. 가장 좁은 네 항목인 Subscriptions, Hobbies, Season ticket, Repairs는 반지름을 따라, Transport와 Eating out은 호를 따라 적히며, 몇몇 이름은 작게 줄여 적히므로 모든 이름이 자기 부채꼴 안에 들어갑니다. `style(angle = 0)`을 쓰면 모든 이름이 원래 크기로 가로로 적히고, 다른 각도를 쓰면 모든 이름이 그 각도만큼 돌려서 적힙니다.
+이름은 대부분 가로로 똑바로 적혀 있습니다. 가장 좁은 네 항목인 Subscriptions, Hobbies, Season ticket, Repairs는 반지름을 따라, Transport와 Eating out은 호를 따라 적히며, 몇몇 이름은 작게 줄여 적히므로 모든 이름이 자기 부채꼴 안에 들어갑니다. 대개는 이 기본 배치가 가장 좋습니다. `style(angle = 0)`을 쓰면 모든 이름이 원래 크기로 가로로 적히지만, Hobbies와 Subscriptions가 서로 겹치고 몇몇 이름은 자기 부채꼴 밖으로 나옵니다. 다른 각도를 쓰면 모든 이름이 그 각도만큼 돌려서 적힙니다.
 
 `label(depth)`를 쓰면 노드마다 이름 대신 고리 번호가 적힙니다. 그룹에는 1, 항목에는 2, 세부 항목에는 3이 적힙니다.
 
 ```{r}
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   zone * partition(group, item, detail) + color(group) +
+  style(border_color = "white", border_size = 2) +
   text * partition(group, item, detail) + label(depth) + style(color = "white") +
   polar()
 ```
@@ -620,7 +686,7 @@ data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
 
 ## 나무 구조로 gog가 확인하는 것 {#what-a-tree-lets-the-grammar-check}
 
-계층 구조에는 직사각형에는 없는 규칙이 두 가지 있습니다. 자식은 모두 부모 안에 있어야 하고, 부모가 같은 자식끼리는 겹치지 않아야 합니다. 노드마다 네 변의 위치를 숫자로 적어 주면, gog는 어느 규칙도 확인할 수 없습니다. 그러면 gog는 잘못된 sunburst를 그리면서도 아무것도 알리지 않습니다. 나무 구조를 그대로 주면 gog는 두 규칙을 모두 확인할 수 있습니다. 여기서는 gog가 거부하는 경우 가운데 하나만 살펴보겠습니다. 실수가 아니라 정말로 두 가지로 읽을 수 있는 경우이기 때문입니다.
+계층 구조에는 규칙이 두 가지 있습니다. 자식은 모두 부모 안에 있어야 하고, 부모가 같은 자식끼리는 겹치지 않아야 합니다. sunburst에서 Groceries와 Eating out은 Food의 각도 안에 나란히 놓이므로, 원의 어느 부분도 둘 모두에 속하지 않습니다. `partition`은 여러분의 열에서 나무 구조를 읽고 그 구조로 노드마다 자리를 계산하므로, 두 규칙은 언제나 지켜집니다. 또 gog는 그리기 전에 나무 구조 자체를 확인합니다. 아래의 나무 구조는 두 가지로 읽을 수 있어서 거부됩니다.
 
 ```{r}
 #| error: true
@@ -630,11 +696,11 @@ mixed <- data.frame(group = c("Housing", "Housing"),
 data(mixed) + x(amount) + zone * partition(group, item) + polar()
 ```
 
-Housing에는 자기 값도 있고, 값이 있는 자식도 있습니다. 이 데이터는 두 가지로 읽을 수 있고, 어떻게 읽느냐에 따라 그래프가 달라집니다. Housing의 폭을 자식인 Rent의 980과 같게 볼 수도 있고, Housing의 값 50을 980에 더해 더 넓게 볼 수도 있습니다. Plotly에서는 `branchvalues`라는 설정으로 둘 가운데 하나를 고릅니다. gog는 둘 가운데 하나를 골라 그리지 않습니다. 50을 더할지 말지는 그래프가 아니라 데이터에 관한 결정이기 때문입니다. 숫자는 모두 잎에만 적으십시오. 부모의 값은 partition이 잎의 값을 합해 계산합니다.
+Housing에는 자기 값도 있고, 값이 있는 자식도 있습니다. 이 데이터는 두 가지로 읽을 수 있고, 어떻게 읽느냐에 따라 그래프가 달라집니다. Housing의 폭을 자식인 Rent의 980과 같게 볼 수도 있고, Housing의 값 50을 980에 더해 더 넓게 볼 수도 있습니다. gog는 둘 가운데 하나를 골라 그리지 않습니다. 50을 더할지 말지는 그래프가 아니라 데이터에 관한 결정이기 때문입니다. 숫자는 모두 잎에만 적으십시오. 부모의 값은 partition이 잎의 값을 합해 계산합니다.
 
-이보다 간단한 거부가 세 가지 더 있습니다. 계층을 나타내는 열의 값은 같은 갈래에 속한 행들이 함께 쓰는 이름이어야 하므로, 연속형 열은 거부합니다. 거부 메시지에는 측정값은 `x()`에 적으라는 안내가 나옵니다. 갈래는 일찍 끝날 수는 있어도 계층을 건너뛸 수는 없습니다. 그래서 세부 항목은 있는데 항목이 없는 행도 거부합니다. 세부 항목은 반드시 어떤 항목 안에 있어야 하는데, 이 행에는 항목이 없기 때문입니다. 또 이 변환을 `point`나 `bar`처럼 구역을 읽을 수 없는 마크에 쓰면 거부합니다. 이때 거부 메시지에는 구역을 그리는 `zone`이나, 구역의 가운데에 이름을 적는 `text`를 쓰라는 안내가 나옵니다.
+이보다 간단한 거부가 세 가지 더 있습니다. 계층을 나타내는 열의 값은 같은 갈래에 속한 행들이 함께 쓰는 이름이어야 하므로, 연속형 열은 거부합니다. 거부 메시지에는 측정값은 `x()`에 적으라는 안내가 나옵니다. 갈래는 일찍 끝날 수는 있어도 계층을 건너뛸 수는 없습니다. Rent는 세부 항목 없이 둘째 계층에서 끝나는데, 이것은 괜찮습니다. 하지만 group이 Housing이고, item은 비어 있으며, detail이 Energy인 행은 항목 계층을 건너뛰므로 거부됩니다. Energy는 반드시 어떤 항목 안에 있어야 하기 때문입니다. 또 이 변환을 `point`나 `bar`처럼 구역을 읽을 수 없는 마크에 쓰면 거부합니다. 이때 거부 메시지에는 구역을 그리는 `zone`이나, 구역의 가운데에 이름을 적는 `text`를 쓰라는 안내가 나옵니다.
 
-`partition`이 부모 열과 자식 열로 저장한 나무 구조를 읽지 않는 데는 이유가 있습니다. 이 변환은 계층마다 열을 하나씩 둔 계층 구조를 읽으며, 패싯도 이런 열을 읽습니다. 부모 열과 자식 열로는 깊이와 상관없이 어떤 나무 구조든 나타낼 수 있는데, 이렇게 두 열로 적은 데이터는 네트워크와 모양이 같습니다. 이런 모양의 데이터는 [네트워크(network)](network.qmd) 장에서 다룹니다. 그 장에서는 `layout(parent, child)`가 자기만의 규칙이 있는 공간에 노드를 놓습니다. 변환은 저마다 자기에게 맞는 모양의 데이터를 읽습니다.
+`partition`은 `spending`의 `group`, `item`, `detail`처럼 계층마다 열을 하나씩 둔 나무 구조를 읽습니다. 같은 나무 구조를 부모 열과 자식 열, 두 열로 적을 수도 있습니다. 이때는 Housing과 Rent, Housing과 Utilities, Utilities와 Energy처럼 연결마다 행을 하나씩 둡니다. 이렇게 두 열로 적은 데이터는 *네트워크*와 모양이 같으며, `partition`은 이것을 나무 구조로 읽지 않습니다. 이런 모양의 데이터는 [네트워크(network)](network.qmd) 장에서 다루며, 그 장에서는 `layout(parent, child)`가 자기만의 규칙이 있는 공간에 노드를 놓습니다.
 
 ## 정리 {#in-short}
 
