@@ -465,6 +465,8 @@ gloss:
   - {en: "read-aloud: turned N, tilted M (network, the cube)", ko: "turn이 N, tilt가 M인 … 공간에서 / turn이 N인 정육면체 안에서 / turn이 N인 같은 그래프", status: draft, note: "the setting before the noun it describes, as bar.ko's 'gap이 0.5인 같은 그래프'; no unit, since the English read-aloud has none"}
   - {en: "rug tick", ko: "짧은 선", status: draft, avoid: [눈금], note: "index.ko's word; 눈금(tick) is ruled for the axis tick; no (tick) gloss"}
   - {en: "reference line / rug", ko: "reference line / rug", status: draft, note: "plot names stay English; never 기준선, which is a baseline"}
+  - {en: "the opposite edge (a rug from `reach = \"far_edge\"`)", ko: "반대쪽 가장자리", status: draft, note: "rule.ko 2026-12-01: the section title is 반대쪽 가장자리의 rug {#the-opposite-edge}, beside 다른 축의 rug; a far-edge tick still reads 짧은 선; the read-aloud keeps the value in English, reach는 far edge"}
+  - {en: "European countries, when Europe is a value in the table", ko: "Europe의 나라", status: draft, avoid: [유럽 나라], note: "editor-ko on rule.ko 2026-12-01: a data value stays as the table writes it (faceting.ko, composition.ko already do); step.ko still writes 유럽 나라 once, for its next review"}
   - {en: "ring (a rule in polar)", ko: "고리(ring)", status: draft, note: "as line.ko; 원 stays for the polar circle itself"}
   - {en: "turn (one full circle in polar)", ko: "한 바퀴(turn)", status: draft}
   - {en: "rim (of the polar circle)", ko: "원의 바깥 둘레", status: draft, avoid: [테두리], note: "테두리 is a border"}
