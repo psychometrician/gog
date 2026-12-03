@@ -257,9 +257,9 @@ pub(super) enum Retick {
 /// `fit_to_cells`, which must not fit it away. Two copies is how the second one
 /// came to disagree with the first.
 pub(super) fn stated_domain(
-    limits: (Option<f64>, Option<f64>), is_log: bool, base: f64,
+    limits: (Option<f64>, Option<f64>), is_log: bool, base: scale::Warp,
 ) -> (Option<f64>, Option<f64>) {
-    let to_axis = |v: f64| if is_log { scale::to_log(v, base) } else { v };
+    let to_axis = |v: f64| if is_log { base.to(v) } else { v };
     (
         limits.0.map(to_axis).filter(|v| v.is_finite()),
         limits.1.map(to_axis).filter(|v| v.is_finite()),
@@ -364,8 +364,10 @@ pub(super) fn build_axis(
     // sits flush to its data rather than leaving an empty band each side.
     flush: bool,
     tick_count: Option<usize>,
+    // A log or a power axis (`scale::Warp`): `is_log` says whether the column
+    // holds positions rather than values, `base` how they were bent.
     is_log: bool,
-    base: f64,
+    base: scale::Warp,
     time: Option<crate::time::TimeUnit>,
     // The domain the binding states, in the data's own units (spec §10). Each
     // end is independent: `c(0, NA)` pins the baseline and leaves the top to the
@@ -525,7 +527,7 @@ pub(super) fn build_axis(
     // the first center sat well above 10^2. Both are the one mistake, and the
     // asymmetry is why it read as two: bracketing outward is invisible below the
     // data and fatal above it.
-    if is_log {
+    if let (true, Some(base)) = (is_log, base.log_base()) {
         // A bar owns a slot, so the range has to hold the half-slot beyond the
         // first and last one or the end bars are sliced by the frame. Everything
         // else fits with the ordinary free-end breathing, and an `area` fills
@@ -608,7 +610,33 @@ pub(super) fn build_axis(
     let (show_lo, show_hi) = (stated.0.unwrap_or(lo), stated.1.unwrap_or(hi));
     let shown = Some((show_lo, show_hi));
     let (tlo, thi) = over(mn, mx);
-    let mut t = nice_ticks_within(tlo, thi, tick_count.unwrap_or(default_target), shown);
+    // **A power axis ticks at round numbers in the data's units** (ruled
+    // 2026-12-02). Its column holds positions, the values raised to the exponent,
+    // so round numbers chosen there would label the axis 10, 20, 30 for a square
+    // root whose data runs to 900. The ticks are chosen over the same span taken
+    // back to the data's units, and each is placed at its power: 0, 200, 400, 600,
+    // 800 on a square-root axis, closer together as they rise, which is the picture
+    // the scale was asked for. The step stays in the data's units, where the labels
+    // are written. A log axis took its own branch above; every other axis passes
+    // through unchanged.
+    let power = match (is_log, base) {
+        (true, scale::Warp::Power(p)) => Some(scale::Warp::Power(p)),
+        _ => None,
+    };
+    let pick = |tlo: f64, thi: f64, target: usize, shown: Option<(f64, f64)>| -> TickSpec {
+        let Some(w) = power else { return nice_ticks_within(tlo, thi, target, shown) };
+        let back = |v: f64| w.from(v.max(0.0));
+        let mut t = nice_ticks_within(back(tlo), back(thi), target,
+                                      shown.map(|(a, b)| (back(a), back(b))));
+        let placed: Vec<(f64, String)> = t.values.iter().zip(&t.labels)
+            .filter(|(v, _)| **v >= 0.0)
+            .map(|(v, l)| (w.to(*v), l.clone()))
+            .collect();
+        t.values = placed.iter().map(|p| p.0).collect();
+        t.labels = placed.into_iter().map(|p| p.1).collect();
+        t
+    };
+    let mut t = pick(tlo, thi, tick_count.unwrap_or(default_target), shown);
     if tick_count.is_some() {
         let mut target = tick_count.unwrap_or(default_target);
         // Bounded: each step is at least a factor 2 finer, so a handful of tries
@@ -616,7 +644,7 @@ pub(super) fn build_axis(
         for _ in 0..8 {
             if ticks_inside(&t, lo, hi).1 >= 2 { break }
             target += 1;
-            t = nice_ticks_within(tlo, thi, target, shown);
+            t = pick(tlo, thi, target, shown);
         }
     } else if ticks_inside(&t, show_lo, show_hi).1 < 3 {
         // Raising the target by one does not always change the step, so the
@@ -624,7 +652,7 @@ pub(super) fn build_axis(
         let mut target = default_target;
         for _ in 0..16 {
             target += 1;
-            let finer = nice_ticks_within(tlo, thi, target, shown);
+            let finer = pick(tlo, thi, target, shown);
             if ticks_inside(&finer, show_lo, show_hi).1 >= 3 {
                 t = finer;
                 break;
@@ -916,8 +944,9 @@ pub(super) fn warn_outside_domains(out: &mut Vec<Diagnostic>, axes: &[StatedAxis
 /// saying so is the one outcome gog forbids (§12) — which is why
 /// this lands in `remarks` rather than on stderr: a browser has no stderr, and
 /// a dropped-rows report only the CLI can hear is the silent drop one hop out.
-pub(super) fn warn_unplaceable(out: &mut Vec<Diagnostic>, eff: &[&DataFrame], field: &str, is_log: bool, axis: &str) {
-    if !is_log || field.is_empty() { return }
+pub(super) fn warn_unplaceable(out: &mut Vec<Diagnostic>, eff: &[&DataFrame], field: &str, warp: Option<scale::Warp>, axis: &str) {
+    let Some(warp) = warp else { return };
+    if field.is_empty() { return }
     let (mut bad, mut total) = (0usize, 0usize);
     for df in eff {
         let Some(vals) = df.float_col(field) else { continue };
@@ -925,14 +954,19 @@ pub(super) fn warn_unplaceable(out: &mut Vec<Diagnostic>, eff: &[&DataFrame], fi
         bad += vals.iter().filter(|v| !v.is_finite()).count();
     }
     if bad == 0 { return }
-    out.push(Diagnostic {
-        kind: crate::legality::DiagnosticKind::Assumption,
-        message: format!(
+    let message = match warp {
+        scale::Warp::Log(_) => format!(
             "gog: {bad} of {total} rows have no place on the log `{axis}` axis — a \
              logarithm is undefined at zero and below, so they are not drawn. Filter \
              those rows, or drop `scale = \"log\"` from `{axis}({field})`."
         ),
-    });
+        scale::Warp::Power(_) => format!(
+            "gog: {bad} of {total} rows have no place on the power `{axis}` axis — a \
+             power scale places values from zero up, so they are not drawn. Filter \
+             those rows, or drop `scale = \"power\"` from `{axis}({field})`."
+        ),
+    };
+    out.push(Diagnostic { kind: crate::legality::DiagnosticKind::Assumption, message });
 }
 
 pub(super) fn channel_range_eff(eff: &[&DataFrame], field: &str) -> Option<(f64, f64)> {

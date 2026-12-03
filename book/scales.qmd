@@ -406,6 +406,81 @@ data(octaves) + point + x(freq, base = 2) + y(level)
 
 The message asks you to add `scale = "log"` or remove the base.
 
+## A power scale: the square root {#a-power-scale-the-square-root}
+
+A log scale has no place for zero. But many columns that crowd one end of an
+axis can hold a zero: a count, a population, an area. A **power scale** places
+each value at that value raised to a power, and `exponent` says which power.
+`exponent = 0.5` is the square root:
+
+```r
+x(population, scale = "power", exponent = 0.5)
+```
+
+The `population` column of `gapminder_2007` runs from about 200 thousand to 1.3
+billion. On a linear axis, the 120 countries with fewer than 50 million people
+share a narrow strip at the left edge. On a square-root axis, the same countries
+take up more of the axis, and zero is still where the axis starts:
+
+```{r}
+((data(gapminder_2007) + point + x(population) + y(life) +
+    title("Linear: most countries at the left edge")) /
+   (data(gapminder_2007) + point +
+      x(population, scale = "power", exponent = 0.5) + y(life) +
+      title("Square root: the smaller countries spread out"))) +
+  theme(height = 800)
+```
+
+*"Given gapminder 2007: points, x is population, y is life, above points, x is
+population on a power scale with exponent 0.5, y is life."*
+
+Both axes are labeled in people, at 0, 500M and 1000M. On the linear axis the
+two steps between these ticks have the same length. On the square-root axis the
+first step is more than twice as long as the second. A square root brings the
+large values closer together, but less than a logarithm does, and it keeps a
+place for zero.
+
+An exponent above 1 does the opposite and spreads out the large values. Life
+expectancy in 2007 crowds the high end: 83 of the 142 countries have 70 years
+or more. `exponent = 2` places each value at its square:
+
+```{r}
+data(gapminder_2007) + point + x(life, scale = "power", exponent = 2) +
+  y(gdp, scale = "log") +
+  title("Square: the longest lives spread out")
+```
+
+*"Given gapminder 2007: points, x is life on a power scale with exponent 2, y
+is gdp on a log scale."*
+
+The ticks are ten years apart, and each step along the axis is longer than the
+one before it. So the countries from 70 years up take more of the axis than they
+do on a linear one.
+
+A power scale has no default exponent, so you always write one. Without it, gog
+refuses the sentence and suggests `exponent = 0.5` for a square root or
+`exponent = 2` for a square:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(population, scale = "power") + y(life)
+```
+
+A value below zero has no place on a power axis. Of the four depths in
+`depth_readings`, the log scale [above](#what-a-log-scale-refuses) refused two,
+0 and -4. A power scale has a place for the 0, so the message names one row, the
+-4:
+
+```{r}
+#| error: true
+data(depth_readings) + point + x(depth, scale = "power", exponent = 0.5) +
+  y(temp)
+```
+
+[Nightingale's rose](polar.qmd#nightingales-rose), in the Polar chapter, draws
+the radius on a square-root scale, so that the area of each wedge is in
+proportion to its deaths.
+
 ## Time: a date column gets a calendar axis {#time-a-date-column-gets-a-calendar-axis}
 
 A column of dates raises a question the other columns do not. Where do the
@@ -645,14 +720,15 @@ data(six_weeks) + point + x(day) + y(orders) + color(day) +
 
 ## The scales {#the-scales}
 
-The chapter has used `linear`, `log` and `time` so far, and `category` comes
-later, in [The column's type picks the axis](#the-columns-type-picks-the-axis).
-The table names all four and what each one does.
+The chapter has used `linear`, `log`, `power` and `time` so far, and `category`
+comes later, in [The column's type picks the axis](#the-columns-type-picks-the-axis).
+The table names all five and what each one does.
 
 | Scale | What it does |
 |---|---|
 | `linear` | Equal steps for equal differences. The default |
 | `log` | Equal steps for equal ratios, on `x`, `y`, `z`, `color`, `size` and `opacity`, with any `base` above 1 |
+| `power` | Places each value at the value raised to `exponent`, on the same six channels, with any `exponent` above 0. `exponent = 0.5` is the square root. Zero has a place, and a value below zero has none |
 | `time` | Positions dates and times, chosen from the column type: columns of dates and date-times, on every channel that measures |
 | `category` | One slot per distinct value, chosen from the column type: columns of text, and columns with a declared order |
 
@@ -954,7 +1030,7 @@ section states the rule behind both. Other tools, ggplot2 among them, make you
 name a scale whenever you want to change one, so you may expect to write
 `scale = "category"`.
 
-The four scales are not all chosen the same way. You ask for `log`. A continuous
+The five scales are not all chosen the same way. You ask for `log` and `power`. A continuous
 column gets `linear` when you ask for nothing. You do not ask for `time` or `category`:
 gog reads those off the column. A column of dates gets a calendar axis, and a
 column of text gets one slot per distinct value.
@@ -1386,8 +1462,8 @@ The message asks you to keep one of the two: drop `x_label()`, or set
 
 This chapter was about how a number becomes a position. A scale is written
 inside its channel, beside the column, so it cannot land on the wrong axis. A log
-scale spreads values that crowd one end, with a base you can choose, and a date
-column gets a calendar axis. A scale moves where a value is drawn, never the
+or a power scale spreads values that crowd one end, and a date column gets a
+calendar axis. A scale moves where a value is drawn, never the
 value itself, and a statistic is computed on the axis as drawn. `limits` states
 the range yourself, `tick_count` sets how many ticks the axis aims for,
 `percent`, `short` and `decimals` change how the numbers are written,

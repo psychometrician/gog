@@ -32,6 +32,7 @@ import {
   eachPlot,
   escapeText,
   formatFor,
+  fromScale,
   hoverLabel,
   attachReadout,
   makeTip,
@@ -422,8 +423,9 @@ export function boundOn(axis, a, b) {
   // positions are linear in, so interpolating between its two numbers gives a
   // logarithm rather than a value. Undoing that is the whole of what `log` is
   // for, and without it a drag on a log axis produced a bound in units the
-  // engine does not compare against.
-  const undo = (f) => (axis.log ? axis.log ** value(f) : value(f));
+  // engine does not compare against. A power axis states its domain in powers
+  // for the same reason, and `fromScale` undoes either.
+  const undo = (f) => fromScale(axis, value(f));
   // An axis run from high to low (`reverse`) states its domain high end first,
   // so the two numbers come back in that order; a bound is low end first.
   const [u0, u1] = [undo(f0), undo(f1)];
@@ -444,7 +446,7 @@ export function valueOn(axis, px) {
   if (!axis || axis.cats) return null;
   const f = (px - axis.lo) / (axis.hi - axis.lo || 1);
   const v = axis.from + f * (axis.to - axis.from);
-  return axis.log ? axis.log ** v : v;
+  return fromScale(axis, v);
 }
 
 /**

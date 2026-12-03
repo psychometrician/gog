@@ -17,14 +17,15 @@ color(
   decimals = NULL,
   short = NULL,
   percent = NULL,
-  reverse = NULL
+  reverse = NULL,
+  exponent = NULL
 )
 }
 \arguments{
 \item{field}{Column to bind (bare name).  Text picks colors from the
 palette; a number runs along a sequential ramp.}
 
-\item{scale}{\code{"linear"} (the default) or \code{"log"}. \code{"time"} and \code{"category"}
+\item{scale}{\code{"linear"} (the default), \code{"log"} or \code{"power"}. \code{"time"} and \code{"category"}
 are accepted only when the column already holds dates or categories, and
 there they change nothing; to color numbers as categories, store them as
 text or as a factor first. On a log scale, equal ratios get equal steps of
@@ -67,6 +68,11 @@ T, as \code{label()} does.}
 
 \item{reverse}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis to
 turn around. gog refuses it here and names the three positions.}
+
+\item{exponent}{The exponent of a \code{"power"} scale, a number greater than 0,
+and required with it. Each value is read at its power: 0.5 is the square
+root, which tells the small values apart. The legend still shows the
+column's own values.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

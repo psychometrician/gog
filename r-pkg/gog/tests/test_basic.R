@@ -7625,6 +7625,34 @@ local({
   cat("PASS: a request carries `reverse` only when it is set\n")
 })
 
+# A power scale places each value at its power, `exponent = 0.5` for a square
+# root, and labels the axis in the column's own units (ruled 2026-12-02). Its
+# exponent is required, and a request carries it only when it is set. The same
+# block runs in all four bindings.
+local({
+  t <- data.frame(n = c(0, 100, 400, 900), v = c(1, 2, 3, 4))
+  plain <- render_svg(data(t) + point + x(n) + y(v))
+  root <- render_svg(data(t) + point + x(n, scale = "power", exponent = 0.5) + y(v))
+  if (identical(plain, root) || !grepl(">400<", root, fixed = TRUE))
+    stop("FAIL: a square-root axis should move the points and keep the column's units")
+  said <- tryCatch({ render_svg(data(t) + point + x(n, scale = "power") + y(v)); "" },
+                   error = function(e) conditionMessage(e))
+  if (!grepl("needs an exponent", said, fixed = TRUE))
+    stop("FAIL: a power scale with no exponent should be refused: ", said)
+  said <- tryCatch({ x(n, scale = "power", exponent = -1); "" },
+                   error = function(e) conditionMessage(e))
+  if (!grepl("greater than 0", said, fixed = TRUE))
+    stop("FAIL: a negative exponent should be refused: ", said)
+  f <- tempfile(fileext = ".json")
+  save_json(data(t) + point + x(n) + y(v), f)
+  if (grepl('"exponent"', paste(readLines(f, warn = FALSE), collapse = ""), fixed = TRUE))
+    stop("FAIL: a request with no power scale should carry no `exponent` key")
+  save_json(data(t) + point + x(n, scale = "power", exponent = 0.5) + y(v), f)
+  if (!grepl('"exponent":0.5', gsub(" ", "", paste(readLines(f, warn = FALSE), collapse = "")), fixed = TRUE))
+    stop("FAIL: a power scale should carry its exponent")
+  cat("PASS: a power scale draws, needs its exponent, and sends it only when set\n")
+})
+
 # ---------------------------------------------------------------------------
 # A clustered tile plot with one position bound says it needs a category on
 # each: it refused the empty leaf axis as "``", a name the table does not have.

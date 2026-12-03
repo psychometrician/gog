@@ -807,6 +807,9 @@ function channel_def(a::Atom)
     # `nothing` sent with every binding would stop it drawing anything.
     rev = get(a.fields, :reverse, nothing)
     rev === nothing || (out["reverse"] = rev)
+    # The exponent of a power scale, by the same rule.
+    ex = get(a.fields, :exponent, nothing)
+    ex === nothing || (out["exponent"] = ex)
     out
 end
 

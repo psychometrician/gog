@@ -214,6 +214,10 @@ pub enum Channel {
 pub enum ScaleType {
     Linear,
     Log,
+    /// `x(n, scale = "power", exponent = 0.5)`: each value placed at its power,
+    /// the square root at 0.5. Its one parameter, `exponent`, rides beside it as
+    /// `base` rides beside `Log`.
+    Power,
     Time,
     Category,
 }
@@ -1535,6 +1539,13 @@ pub struct ChannelDef {
     /// scale, and `legality` says so rather than ignoring it.
     #[serde(default)]
     pub base: Option<f64>,
+    /// The exponent of a `power` scale: 0.5 is the square root (ruled
+    /// 2026-12-02). Carried beside `scale` for `base`'s reason, and required with
+    /// it, since no one power is the obvious default the way base 10 is.
+    /// Omitted from the wire when unset, so a request that does not use it reads
+    /// the same to an engine that predates it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exponent: Option<f64>,
     /// The domain this channel runs over, when the data is not the authority
     /// (spec §10). `None` derives it from the data, which is the default and the
     /// overwhelmingly common case.
@@ -1742,6 +1753,7 @@ impl ChannelDef {
             field: name.into(),
             scale: None,
             base: None,
+            exponent: None,
             limits: None,
             tick_count: None,
             speed: None,
@@ -1805,6 +1817,12 @@ impl ChannelDef {
     /// Set the base of a log scale — 2 for doublings, `E` for e-foldings.
     pub fn with_base(mut self, base: f64) -> Self {
         self.base = Some(base);
+        self
+    }
+
+    /// Set the exponent of a power scale — 0.5 for the square root.
+    pub fn with_exponent(mut self, exponent: f64) -> Self {
+        self.exponent = Some(exponent);
         self
     }
 
@@ -3734,6 +3752,20 @@ impl std::ops::Add<Layer> for PlotSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **A binding sends `exponent` only when it is set** (the 0.6.4 lesson): an
+    /// engine older than the field refuses a key it does not know, so a plain
+    /// binding must read the same to it as before.
+    #[test]
+    fn an_unset_exponent_stays_off_the_wire() {
+        let plain = serde_json::to_string(&ChannelDef::field("n")).unwrap();
+        assert!(!plain.contains("exponent"), "{plain}");
+        let pow = ChannelDef::field("n").with_scale(ScaleType::Power).with_exponent(0.5);
+        let wire = serde_json::to_string(&pow).unwrap();
+        assert!(wire.contains("\"exponent\":0.5") && wire.contains("\"scale\":\"power\""), "{wire}");
+        let back: ChannelDef = serde_json::from_str(&wire).unwrap();
+        assert_eq!(back.exponent, Some(0.5));
+    }
 
     // -----------------------------------------------------------------------
     // The traced region — the gesture's value, and the only one no human types

@@ -577,6 +577,21 @@ pub(super) fn check_flow(
     //     drawing of it means the scale. Refused for every flow.
     for ch in [Channel::X, Channel::Y] {
         let Some(enc) = spec.position_for(layer, &ch) else { continue };
+        // A power scale is refused by the same argument (ruled 2026-12-02): the
+        // square root of a sum is not the sum of the square roots.
+        if matches!(enc.scale, Some(ScaleType::Power)) {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{c}({f}, scale = \"power\")` on a flow. A band is as thick as its \
+                     amount, and each stage piles its slots end to end, so every edge is a \
+                     running total. A power scale cannot read a running total, since the \
+                     power of a sum is not the sum of the powers. Drop the scale: `{c}({f})`.",
+                    c = channel_name(&ch), f = enc.field,
+                ),
+            });
+            continue;
+        }
         if matches!(enc.scale, Some(ScaleType::Log)) {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,

@@ -208,7 +208,7 @@ them live.
 | `coord_flip()` | Nothing to write: orientation is read from which axis carries the categories, so swapping the two bindings turns the plot sideways. ggplot2 has since superseded it. |
 | `geom_bar()` beside `geom_col()`; `geom_histogram()` beside `stat_bin(geom = "bar")` | gog spells each of these one way. `bar` draws your numbers, `bar * count` counts them, `bar * bin` bins them. |
 | `geom_smooth(method = "lm")` | gog refuses one argument that chooses among a list of different fits. A least-squares line is a different statistic from a local smoother, so it has its own plain name: `line * straight`, with its band `ribbon * straight_band` ([The least-squares line](transforms.qmd#straight-the-least-squares-line)). |
-| `scale_x_log10()` as a *name* | One argument covers every base of a logarithm: `x(gdp, scale = "log", base = 2)`, `base = 10` or `base = exp(1)`. |
+| `scale_x_log10()` and `scale_x_sqrt()` as *names* | One argument covers every base of a logarithm: `x(gdp, scale = "log", base = 2)`, `base = 10` or `base = exp(1)`. One more covers every power: `x(population, scale = "power", exponent = 0.5)` is the square root ([A power scale](scales.qmd#a-power-scale-the-square-root)). |
 | `coord_polar(theta = "y")` | Which axis is the angle is read from the bindings, not chosen by an argument. |
 | `qplot()`, and plotting bare vectors | A plot is a mapping from a table. Put the vectors in one. |
 | `geom_vline()`, `geom_hline()`, `geom_rug()` as separate marks | Three marks for one idea. They are one `rule`, which takes a *column*, so a table of thresholds draws all of them at once. The rug is `rule` with `style(reach = "edge")`, or with `"far_edge"` for a rug on the top or the right edge ([The opposite edge](marks/rule.qmd#the-opposite-edge)). |
@@ -287,7 +287,7 @@ reasons against custom tick text, but that is an argument, not a decision.
 | In ggplot2 | What is missing here |
 |---|---|
 | `scale_*_continuous(breaks =, labels =)` | tick *positions* and tick *text* of your own. `tick_count` asks for a number of ticks and the engine chooses them, so "tick at 0, 50 and 100" and relabeling a category cannot be written. You can choose how the numbers are written: `percent`, `short` and `decimals` cover `scales::percent`, the K, M, B and T labels and a fixed number of places ([Scales](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
-| `scale_x_sqrt()`, `coord_trans()` | a power scale, such as the square root. gog refuses a separate scale name for each base of a logarithm, such as `log10`, but no decision has been made about a power scale. |
+| `coord_transform()`, `coord_trans()` | a change of the coordinates after the statistics are computed, which bends a straight line into a curve. gog's `log` and `power` scales apply before a transform on the grouping axis and after it on the measured axis ([The order of a scale and a transform](scales.qmd#the-order-of-a-scale-and-a-transform)). No decision has been made about changing the coordinates after the statistics. |
 | `labs(alt = )`, `get_alt_text()` | alt text that you write yourself. Every plot already carries a name for a screen reader: its title, or, with no title, a sentence saying what it draws, such as "Points, x is gdp, y is life". A separate text of your own cannot be written. |
 | `after_scale()`, `stage()` | one channel's value computed from another's after the scale has turned it into a color, such as a border drawn darker than the bar's own color |
 | `geom_label()` | text in a box, rather than bare `text` |

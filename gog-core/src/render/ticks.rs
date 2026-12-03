@@ -926,17 +926,35 @@ fn reads_as(label: &str, value: f64) -> bool {
 /// ticks are what show a direction as well as a place, the rule `tick_count`
 /// keeps. Then the ticks are left as they were and the second value is `true`,
 /// for the drawing to refuse with the range and the places it would need.
-pub(crate) fn relabel(mut t: TickSpec, format: &NumberFormat) -> (TickSpec, bool) {
+///
+/// A power axis (`warp`) holds its ticks at their positions, the values raised to
+/// the exponent, while its step and its labels are in the data's units. So the
+/// values are taken back to the data's units to be kept and written, and each
+/// kept tick stays at its position.
+pub(crate) fn relabel(mut t: TickSpec, format: &NumberFormat,
+                      warp: Option<crate::scale::Warp>) -> (TickSpec, bool) {
     if !format.is_stated() || t.values.is_empty() {
         return (t, false);
     }
+    // Taken back to the data's units and snapped onto the step it was chosen on:
+    // the square of the square root of a billion is 999,999,999.99…, which a
+    // short label writes as 1000M rather than 1B.
+    let step0 = t.step;
+    let data = |v: f64| match warp {
+        None => v,
+        Some(w) => {
+            let d = w.from(v);
+            let on = if step0 > 0.0 { (d / step0).round() * step0 } else { d };
+            if (on - d).abs() <= step0 * 1e-6 { on } else { d }
+        }
+    };
+    let values: Vec<f64> = t.values.iter().map(|&v| data(v)).collect();
     let mut too_few = false;
-    if let Some(floor) = format.min_step(t.step, &t.values) {
+    if let Some(floor) = format.min_step(t.step, &values) {
         if t.step > 0.0 && t.step < floor * (1.0 - 1e-9) {
             let wider = t.step * (floor / t.step - 1e-9).ceil();
-            let kept: Vec<f64> = t.values.iter().copied()
-                .filter(|v| ((v / wider).round() * wider - v).abs() <= wider * 1e-6)
-                .collect();
+            let on = |v: f64| ((v / wider).round() * wider - v).abs() <= wider * 1e-6;
+            let kept: Vec<f64> = t.values.iter().copied().filter(|&v| on(data(v))).collect();
             if kept.len() >= 2 || t.values.len() < 2 {
                 t.values = kept;
                 t.step = wider;
@@ -946,7 +964,7 @@ pub(crate) fn relabel(mut t: TickSpec, format: &NumberFormat) -> (TickSpec, bool
         }
     }
     let step = t.step;
-    t.labels = t.values.iter().map(|&v| format.tick(v, step)).collect();
+    t.labels = t.values.iter().map(|&v| format.tick(data(v), step)).collect();
     (t, too_few)
 }
 

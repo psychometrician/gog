@@ -1919,7 +1919,7 @@ end
 # Positions and coordinate spaces — always the plot's, unless a layer says so
 # ---------------------------------------------------------------------------
 
-const SCALE_NAMES = ("linear", "log", "time", "category")
+const SCALE_NAMES = ("linear", "log", "power", "time", "category")
 
 function check_scale(scale)
     scale === nothing && return nothing
@@ -1941,6 +1941,21 @@ function check_base(base)
         "gog: `base = $base` is not a base a logarithm can have — it must be greater " *
         "than 1. Use 10 (the default), 2 for doublings, or `ℯ` for e-foldings."))
     Float64(base)
+end
+
+# The exponent of a power scale, a plain number like the base: `exponent = 0.5`
+# is the square root. Required with `scale = "power"`, which the engine says,
+# since no one power is the obvious default the way base 10 is (ruled
+# 2026-12-02).
+function check_exponent(exponent)
+    exponent === nothing && return nothing
+    (exponent isa Real && !(exponent isa Bool) && isfinite(exponent)) ||
+        throw(GogError("gog: `exponent = ` needs a single number, e.g. " *
+                       "`x(:n, scale = \"power\", exponent = 0.5)` for a square root."))
+    exponent > 0 || throw(GogError(
+        "gog: `exponent = $exponent` is not an exponent a power scale can use — it must " *
+        "be a number greater than 0. Use 0.5 for a square root, or 2 for a square."))
+    Float64(exponent)
 end
 
 # The domain the channel runs over, when the data is not the authority (spec
@@ -2135,9 +2150,10 @@ end
 
 position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
               tick_count, free, legend = nothing, speed = nothing, axis = nothing,
-              decimals = nothing, short = nothing, percent = nothing, reverse = nothing) =
+              decimals = nothing, short = nothing, percent = nothing, reverse = nothing,
+              exponent = nothing) =
     channel_atom(kind, name, field; scale, base, limits, tick_count, speed, free, legend, axis,
-                 decimals, short, percent, reverse)
+                 decimals, short, percent, reverse, exponent)
 
 # Every channel takes every parameter a binding can carry, checks its shape and
 # forwards it: the engine decides where one means nothing and says so in the same
@@ -2145,7 +2161,7 @@ position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
 channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = nothing,
              limits = nothing, tick_count = nothing, speed = nothing, free = false,
              legend = nothing, axis = nothing, decimals = nothing, short = nothing,
-             percent = nothing, reverse = nothing) =
+             percent = nothing, reverse = nothing, exponent = nothing) =
     Atom(kind, Dict{Symbol,Any}(:field => column_name(field, name),
                                 :scale => check_scale(scale),
                                 :base => check_base(base),
@@ -2158,15 +2174,16 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
                                 :decimals => check_decimals(decimals),
                                 :short => check_short(short),
                                 :percent => check_percent(percent),
-                                :reverse => check_reverse(reverse)))
+                                :reverse => check_reverse(reverse),
+                                :exponent => check_exponent(exponent)))
 
 # The argument help the channels share. Every channel takes the same keywords
 # (`channel_atom`), and the engine refuses the ones that mean nothing on it, so
 # each channel's help lists them all and says which it refuses. Written once
 # here, so that one wording serves every channel that takes an argument.
 const HELP_SCALE = """
-- `scale`: how a number is placed along the scale: `"linear"` (the default) or
-  `"log"`. `"time"` and `"category"` are accepted only when the column already
+- `scale`: how a number is placed along the scale: `"linear"` (the default),
+  `"log"` or `"power"`. `"time"` and `"category"` are accepted only when the column already
   holds dates or categories, and there they change nothing. To show numbers as
   categories, store them as text first, or in a `CategoricalArray`. A log scale
   keeps the data in its own units and labels them 1, 10, 100. That is not the
@@ -2175,15 +2192,15 @@ const HELP_SCALE = """
 # `size` and `opacity` measure, so a column of categories is refused on them
 # whatever its scale: "category" is not offered there.
 const HELP_SCALE_MEASURE = """
-- `scale`: how a number is placed along the scale: `"linear"` (the default) or
-  `"log"`. `"time"` is accepted only on a column of dates, where it changes
+- `scale`: how a number is placed along the scale: `"linear"` (the default),
+  `"log"` or `"power"`. `"time"` is accepted only on a column of dates, where it changes
   nothing; `"category"` is refused, since this channel needs numbers. On a log
   scale, equal ratios get equal steps (1 to 10 is the same step as 10 to 100),
   and the legend still shows the column's own values."""
 # `color` takes categories as well as numbers, but has a legend, not an axis.
 const HELP_SCALE_COLOR = """
-- `scale`: how a number is placed along the scale: `"linear"` (the default) or
-  `"log"`. `"time"` and `"category"` are accepted only when the column already
+- `scale`: how a number is placed along the scale: `"linear"` (the default),
+  `"log"` or `"power"`. `"time"` and `"category"` are accepted only when the column already
   holds dates or categories, and there they change nothing. To show numbers as
   categories, store them as text first, or in a `CategoricalArray`. On a log
   scale, equal ratios get equal steps of color (1 to 10 is the same step as 10
@@ -2192,16 +2209,25 @@ const HELP_BASE = """
 - `base`: the base of a `"log"` scale, a number greater than 1; 10 when left
   out. Use 2 when each step doubles, and `ℯ` (or `exp(1)`) for the natural
   logarithm. The base does not move the data. It changes only where the
-  gridlines fall and how the ticks are labeled."""
+  gridlines fall and how the ticks are labeled.
+- `exponent`: the exponent of a `"power"` scale, a number greater than 0, and
+  required with it. Each value is placed at its power: 0.5 is the square root,
+  which spreads out the small values, and 2 is the square, which spreads out the
+  large ones. The ticks are still labeled in the column's own units. Zero has a
+  place on a power axis; a value below zero has none."""
 const HELP_BASE_LEGEND = """
 - `base`: the base of a `"log"` scale, a number greater than 1; 10 when left
   out. Use 2 when each step doubles, and `ℯ` (or `exp(1)`) for the natural
   logarithm. The base does not change the picture: the scale is fitted to its
-  own range, and the legend shows the same values whatever the base."""
+  own range, and the legend shows the same values whatever the base.
+- `exponent`: the exponent of a `"power"` scale, a number greater than 0, and
+  required with it. Each value is read at its power: 0.5 is the square root,
+  which tells the small values apart. The legend still shows the column's own
+  values."""
 const HELP_NO_SCALE = """
-- `scale`, `base`, `limits`: not taken. This channel tells categories apart
-  rather than measuring them, so there is no scale or range along it. gog
-  refuses each of them when the plot is drawn."""
+- `scale`, `base`, `exponent`, `limits`: not taken. This channel tells
+  categories apart rather than measuring them, so there is no scale or range
+  along it. gog refuses each of them when the plot is drawn."""
 const HELP_NO_TICKS = """
 - `tick_count`: not taken. Only a position, `x`, `y` or `z`, has an axis with
   ticks to count. gog refuses it when the plot is drawn."""
@@ -2285,7 +2311,7 @@ $HELP_NO_SPEED
 $HELP_POSITION_RETURNS"""
 
 """
-    x(field; scale, base, limits, tick_count, free, legend, axis,
+    x(field; scale, base, exponent, limits, tick_count, free, legend, axis,
       decimals, short, percent, reverse, speed)
 
 Bind the x axis to a column.
@@ -2306,16 +2332,19 @@ r = data(cars) + point + x(:hp, scale = "log", base = 2) + y(:mpg)
 
 # The axis turned around: the heaviest cars on the left.
 v = data(cars) + point + x(:wt, reverse = true) + y(:mpg)
+
+# A square-root axis: the small values spread out, and zero keeps its place.
+w = data(cars) + point + x(:hp, scale = "power", exponent = 0.5) + y(:mpg)
 ```
 """
 x(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing) =
     position_atom(:coord_x, "x", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse)
+                  axis, decimals, short, percent, reverse, exponent)
 
 """
-    y(field; scale, base, limits, tick_count, free, legend, axis,
+    y(field; scale, base, exponent, limits, tick_count, free, legend, axis,
       decimals, short, percent, reverse, speed)
 
 Bind the y axis to a column.
@@ -2339,12 +2368,12 @@ r = data(cars) + point + x(:wt) + y(:mpg, limits = [0, 40])
 """
 y(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing) =
     position_atom(:coord_y, "y", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse)
+                  axis, decimals, short, percent, reverse, exponent)
 
 """
-    z(field; scale, base, limits, tick_count, free, legend, axis,
+    z(field; scale, base, exponent, limits, tick_count, free, legend, axis,
       decimals, short, percent, reverse, speed)
 
 Bind the z axis to a column.
@@ -2371,9 +2400,9 @@ p = data(flowers) + point + x(:sepal_length) + y(:sepal_width) +
 """
 z(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing) =
     position_atom(:coord_z, "z", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse)
+                  axis, decimals, short, percent, reverse, exponent)
 
 # The four atoms that take an angle, each with its own call to show. JavaScript
 # has carried these examples since it was written and the other three did not,
@@ -2721,7 +2750,7 @@ plain_channel(kind::Symbol, name::AbstractString) =
     (field = nothing; kwargs...) -> channel_atom(kind, name, field; kwargs...)
 
 """
-    color(field; scale, base, limits, tick_count, speed, free, legend, axis,
+    color(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Map the fill and stroke color to a column.
@@ -2819,7 +2848,7 @@ colour(args...; kwargs...) = throw(GogError(
     "there is no British alternative."))
 
 """
-    size(field; scale, base, limits, tick_count, speed, free, legend, axis,
+    size(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
          decimals, short, percent, reverse)
 
 Map a column of numbers to the size of a point, a text label or a stroke.
@@ -2865,7 +2894,7 @@ p = data(cars) + point + x(:wt) + y(:mpg) + size(:hp)
 const size = scaled_channel(:size, "size")
 
 """
-    opacity(field; scale, base, limits, tick_count, speed, free, legend, axis,
+    opacity(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
             decimals, short, percent, reverse)
 
 Map the opacity of each mark to a column of numbers.
@@ -2904,7 +2933,7 @@ p = data(cars) + point + x(:wt) + y(:mpg) + opacity(:hp)
 const opacity = scaled_channel(:opacity, "opacity")
 
 """
-    group(field; scale, base, limits, tick_count, speed, free, legend, axis,
+    group(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Split a layer into groups without coloring them.
@@ -2942,7 +2971,7 @@ p = data(trees) + line + x(:age) + y(:circumference) + group(:tree)
 const group = plain_channel(:group, "group")
 
 """
-    shape(field; scale, base, limits, tick_count, speed, free, legend, axis,
+    shape(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Map a categorical column to the shape of each point.
@@ -2980,7 +3009,7 @@ p = data(flowers) + point + x(:sepal_length) + y(:petal_length) + shape(:species
 const shape = plain_channel(:shape, "shape")
 
 """
-    pattern(field; scale, base, limits, tick_count, speed, free, legend, axis,
+    pattern(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
             decimals, short, percent, reverse)
 
 Map the texture of each mark to a categorical column, as [`shape`](@ref)
@@ -3024,7 +3053,7 @@ p = data(flowers) + bar * mean + x(:species) + y(:petal_length) + pattern(:speci
 const pattern = plain_channel(:pattern, "pattern")
 
 """
-    label(field; scale, base, limits, tick_count, speed, free, legend, axis,
+    label(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Draw a column's values as text: the content of the `text` mark.
@@ -3038,9 +3067,9 @@ refused: a label is text to write, not an amount to measure.
 # Arguments
 - `field`: the column whose values are drawn as the text, as a symbol:
   `label(:car)`.
-- `scale`, `base`, `limits`: not taken. `label` writes each value as text rather
-  than measuring it, so there is no scale or range along it. gog refuses each of
-  them when the plot is drawn.
+- `scale`, `base`, `exponent`, `limits`: not taken. `label` writes each value
+  as text rather than measuring it, so there is no scale or range along it. gog
+  refuses each of them when the plot is drawn.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3097,7 +3126,7 @@ function check_speed(speed)
 end
 
 """
-    play(field; speed, scale, base, limits, tick_count, free, legend, axis,
+    play(field; speed, scale, base, exponent, limits, tick_count, free, legend, axis,
          decimals, short, percent)
 
 Cut the plot into frames and play them, one after another: the time dimension.
@@ -3128,9 +3157,9 @@ converter makes a still picture of it, the first frame is what it shows.
   `play(:year)`.
 - `speed`: how many times faster than normal the frames run, one positive
   number: `2` is twice as fast, `0.5` half.
-- `scale`, `base`, `limits`: not taken. `play` shows each value as a frame of
-  its own rather than measuring it, so there is no scale or range along it. gog
-  refuses each of them when the plot is drawn.
+- `scale`, `base`, `exponent`, `limits`: not taken. `play` shows each value as
+  a frame of its own rather than measuring it, so there is no scale or range
+  along it. gog refuses each of them when the plot is drawn.
 $HELP_NO_TICKS
 $HELP_NO_FREE
 - `legend`: not taken. Each frame is named in the strip above the panel while

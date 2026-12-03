@@ -1299,6 +1299,9 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
     # sent with every binding would stop it drawing anything.
     if atom.fields.get("reverse") is not None:
         out["reverse"] = atom.fields["reverse"]
+    # The exponent of a power scale, by the same rule.
+    if atom.fields.get("exponent") is not None:
+        out["exponent"] = atom.fields["exponent"]
     return out
 
 

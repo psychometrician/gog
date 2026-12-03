@@ -3011,8 +3011,8 @@ export declare const repel: Atom;
  *
  * @param {Column} field The column to place along the horizontal axis.
  * @param {object} [options] Settings for the axis, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number
- *   becomes a position: `"linear"` (the default) or `"log"`. `"time"` and
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number
+ *   becomes a position: `"linear"` (the default), `"log"` or `"power"`. `"time"` and
  *   `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`. A log scale keeps the data in
@@ -3023,6 +3023,12 @@ export declare const repel: Atom;
  *   Use 2 when each step doubles, and `Math.E` for the natural logarithm.
  *   Every base puts the data in the same places; it chooses only where the
  *   gridlines go and how they are labeled.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is placed at its
+ *   power: 0.5 is the square root, which spreads out the small values, and 2 is
+ *   the square, which spreads out the large ones. The ticks are still labeled
+ *   in the column's own units. Zero has a place on a power axis; a value below
+ *   zero has none.
  * @param {Array<(number|Date|null)>} [options.limits] The two ends of the axis,
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
@@ -3078,18 +3084,22 @@ export declare const repel: Atom;
  *
  * // The axis turned around: the heaviest cars on the left.
  * const v = plot(data(cars), point, x(col.wt, { reverse: true }), y(col.mpg));
+ *
+ * // A square-root axis: the small values spread out, and zero keeps its place.
+ * const w = plot(data(cars), point, x(col.hp, { scale: "power", exponent: 0.5 }),
+ *   y(col.mpg));
  */
 export declare function x(field: Column, options?: {
   /**
-   * How a number becomes a position: `"linear"` (the default) or `"log"`.
-   * `"time"` and `"category"` are accepted only when the column already holds
-   * dates or categories, and there they change nothing. To show numbers as
-   * categories, store them as text first, or use `ordered()`. A log scale keeps
-   * the data in its own units and labels the ticks 1, 10, 100. It is not the
-   * same as plotting the logarithm of the column, which would run the axis 0,
-   * 1, 2, and the reader would have to convert each number back.
+   * How a number becomes a position: `"linear"` (the default), `"log"` or
+   * `"power"`. `"time"` and `"category"` are accepted only when the column
+   * already holds dates or categories, and there they change nothing. To show
+   * numbers as categories, store them as text first, or use `ordered()`. A log
+   * scale keeps the data in its own units and labels the ticks 1, 10, 100. It
+   * is not the same as plotting the logarithm of the column, which would run
+   * the axis 0, 1, 2, and the reader would have to convert each number back.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * The base of a `"log"` scale; 10 unless given. Use 2 when each step doubles,
    * and `Math.E` for the natural logarithm. Every base puts the data in the
@@ -3097,6 +3107,14 @@ export declare function x(field: Column, options?: {
    * labeled.
    */
   base?: number;
+  /**
+   * The exponent of a `"power"` scale, a number greater than 0, and required
+   * with it. Each value is placed at its power: 0.5 is the square root, which
+   * spreads out the small values, and 2 is the square, which spreads out the
+   * large ones. The ticks are still labeled in the column's own units. Zero has
+   * a place on a power axis; a value below zero has none.
+   */
+  exponent?: number;
   /**
    * The two ends of the axis, `[low, high]`. `null` at either end leaves that
    * end to the data, so `[0, null]` starts the axis at zero. On a date axis the
@@ -3172,8 +3190,8 @@ export declare function x(field: Column, options?: {
  *
  * @param {Column} field The column to place along the vertical axis.
  * @param {object} [options] Settings for the axis, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number
- *   becomes a position: `"linear"` (the default) or `"log"`. `"time"` and
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number
+ *   becomes a position: `"linear"` (the default), `"log"` or `"power"`. `"time"` and
  *   `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`. A log scale keeps the data in
@@ -3184,6 +3202,12 @@ export declare function x(field: Column, options?: {
  *   Use 2 when each step doubles, and `Math.E` for the natural logarithm.
  *   Every base puts the data in the same places; it chooses only where the
  *   gridlines go and how they are labeled.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is placed at its
+ *   power: 0.5 is the square root, which spreads out the small values, and 2 is
+ *   the square, which spreads out the large ones. The ticks are still labeled
+ *   in the column's own units. Zero has a place on a power axis; a value below
+ *   zero has none.
  * @param {Array<(number|Date|null)>} [options.limits] The two ends of the axis,
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
@@ -3240,15 +3264,15 @@ export declare function x(field: Column, options?: {
  */
 export declare function y(field: Column, options?: {
   /**
-   * How a number becomes a position: `"linear"` (the default) or `"log"`.
-   * `"time"` and `"category"` are accepted only when the column already holds
-   * dates or categories, and there they change nothing. To show numbers as
-   * categories, store them as text first, or use `ordered()`. A log scale keeps
-   * the data in its own units and labels the ticks 1, 10, 100. It is not the
-   * same as plotting the logarithm of the column, which would run the axis 0,
-   * 1, 2, and the reader would have to convert each number back.
+   * How a number becomes a position: `"linear"` (the default), `"log"` or
+   * `"power"`. `"time"` and `"category"` are accepted only when the column
+   * already holds dates or categories, and there they change nothing. To show
+   * numbers as categories, store them as text first, or use `ordered()`. A log
+   * scale keeps the data in its own units and labels the ticks 1, 10, 100. It
+   * is not the same as plotting the logarithm of the column, which would run
+   * the axis 0, 1, 2, and the reader would have to convert each number back.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * The base of a `"log"` scale; 10 unless given. Use 2 when each step doubles,
    * and `Math.E` for the natural logarithm. Every base puts the data in the
@@ -3256,6 +3280,14 @@ export declare function y(field: Column, options?: {
    * labeled.
    */
   base?: number;
+  /**
+   * The exponent of a `"power"` scale, a number greater than 0, and required
+   * with it. Each value is placed at its power: 0.5 is the square root, which
+   * spreads out the small values, and 2 is the square, which spreads out the
+   * large ones. The ticks are still labeled in the column's own units. Zero has
+   * a place on a power axis; a value below zero has none.
+   */
+  exponent?: number;
   /**
    * The two ends of the axis, `[low, high]`. `null` at either end leaves that
    * end to the data, so `[0, null]` starts the axis at zero. On a date axis the
@@ -3334,8 +3366,8 @@ export declare function y(field: Column, options?: {
  *
  * @param {Column} field The column to place along the third axis.
  * @param {object} [options] Settings for the axis, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number
- *   becomes a position: `"linear"` (the default) or `"log"`. `"time"` and
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number
+ *   becomes a position: `"linear"` (the default), `"log"` or `"power"`. `"time"` and
  *   `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`. A log scale keeps the data in
@@ -3346,6 +3378,12 @@ export declare function y(field: Column, options?: {
  *   Use 2 when each step doubles, and `Math.E` for the natural logarithm.
  *   Every base puts the data in the same places; it chooses only where the
  *   gridlines go and how they are labeled.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is placed at its
+ *   power: 0.5 is the square root, which spreads out the small values, and 2 is
+ *   the square, which spreads out the large ones. The ticks are still labeled
+ *   in the column's own units. Zero has a place on a power axis; a value below
+ *   zero has none.
  * @param {Array<(number|Date|null)>} [options.limits] The two ends of the axis,
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
@@ -3401,15 +3439,15 @@ export declare function y(field: Column, options?: {
  */
 export declare function z(field: Column, options?: {
   /**
-   * How a number becomes a position: `"linear"` (the default) or `"log"`.
-   * `"time"` and `"category"` are accepted only when the column already holds
-   * dates or categories, and there they change nothing. To show numbers as
-   * categories, store them as text first, or use `ordered()`. A log scale keeps
-   * the data in its own units and labels the ticks 1, 10, 100. It is not the
-   * same as plotting the logarithm of the column, which would run the axis 0,
-   * 1, 2, and the reader would have to convert each number back.
+   * How a number becomes a position: `"linear"` (the default), `"log"` or
+   * `"power"`. `"time"` and `"category"` are accepted only when the column
+   * already holds dates or categories, and there they change nothing. To show
+   * numbers as categories, store them as text first, or use `ordered()`. A log
+   * scale keeps the data in its own units and labels the ticks 1, 10, 100. It
+   * is not the same as plotting the logarithm of the column, which would run
+   * the axis 0, 1, 2, and the reader would have to convert each number back.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * The base of a `"log"` scale; 10 unless given. Use 2 when each step doubles,
    * and `Math.E` for the natural logarithm. Every base puts the data in the
@@ -3417,6 +3455,14 @@ export declare function z(field: Column, options?: {
    * labeled.
    */
   base?: number;
+  /**
+   * The exponent of a `"power"` scale, a number greater than 0, and required
+   * with it. Each value is placed at its power: 0.5 is the square root, which
+   * spreads out the small values, and 2 is the square, which spreads out the
+   * large ones. The ticks are still labeled in the column's own units. Zero has
+   * a place on a power axis; a value below zero has none.
+   */
+  exponent?: number;
   /**
    * The two ends of the axis, `[low, high]`. `null` at either end leaves that
    * end to the data, so `[0, null]` starts the axis at zero. On a date axis the
@@ -3781,8 +3827,8 @@ export declare const map: Atom & {
  * @param {Column} field The column to map. Categories pick colors from the
  *   palette; numbers run along a ramp.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number is
- *   read along the color scale: `"linear"` (the default) or `"log"`. `"time"`
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number is
+ *   read along the color scale: `"linear"` (the default), `"log"` or `"power"`. `"time"`
  *   and `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`.
@@ -3790,6 +3836,10 @@ export declare const map: Atom & {
  *   Given without `scale: "log"`, it is refused. The base does not change
  *   the picture: the scale is fitted to its own range, and the legend shows
  *   the same values whatever the base.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is read at its
+ *   power: 0.5 is the square root, which tells the small values apart. The
+ *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the color
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
  *   that end to the data.
@@ -3846,18 +3896,25 @@ export declare const map: Atom & {
  */
 export declare function color(field: Column, options?: {
   /**
-   * How a number is read along the color scale: `"linear"` (the default) or
-   * `"log"`. `"time"` and `"category"` are accepted only when the column
-   * already holds dates or categories, and there they change nothing. To show
-   * numbers as categories, store them as text first, or use `ordered()`.
+   * How a number is read along the color scale: `"linear"` (the default),
+   * `"log"` or `"power"`. `"time"` and `"category"` are accepted only when the
+   * column already holds dates or categories, and there they change nothing. To
+   * show numbers as categories, store them as text first, or use `ordered()`.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * The base of a `"log"` scale; 10 unless given. Given without `scale: "log"`,
    * it is refused. The base does not change the picture: the scale is fitted to
    * its own range, and the legend shows the same values whatever the base.
    */
   base?: number;
+  /**
+   * The exponent of a `"power"` scale, a number greater than 0, and required
+   * with it. Each value is read at its power: 0.5 is the square root, which
+   * tells the small values apart. The legend still shows the column's own
+   * values.
+   */
+  exponent?: number;
   /**
    * The two ends of the color scale, `[low, high]`, for a column of numbers.
    * `null` at either end leaves that end to the data.
@@ -3959,10 +4016,11 @@ export declare function colour(): never;
  *
  * @param {Column} field The column whose values name the groups.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: this
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: this
  *   channel tells categories apart rather than measuring them, so there is no
  *   scale along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -4006,11 +4064,15 @@ export declare function group(field: Column, options?: {
    * Not taken: this channel tells categories apart rather than measuring them,
    * so there is no scale along it. gog refuses it when the plot is drawn.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * Not taken, for the same reason.
    */
   base?: number;
+  /**
+   * Not taken, for the same reason.
+   */
+  exponent?: number;
   /**
    * Not taken, for the same reason.
    */
@@ -4077,14 +4139,18 @@ export declare function group(field: Column, options?: {
  *
  * @param {Column} field The column of numbers to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number is
- *   read along the size scale: `"linear"` (the default) or `"log"`. `"time"`
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number is
+ *   read along the size scale: `"linear"` (the default), `"log"` or `"power"`. `"time"`
  *   is accepted only on a column of dates, where it changes nothing;
  *   `"category"` is refused, since this channel needs numbers.
  * @param {number} [options.base] The base of a `"log"` scale; 10 unless given.
  *   Given without `scale: "log"`, it is refused. The base does not change
  *   the picture: the scale is fitted to its own range, and the legend shows
  *   the same values whatever the base.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is read at its
+ *   power: 0.5 is the square root, which tells the small values apart. The
+ *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the size
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
  *   that end to the data.
@@ -4128,17 +4194,25 @@ export declare function group(field: Column, options?: {
  */
 export declare function size(field: Column, options?: {
   /**
-   * How a number is read along the size scale: `"linear"` (the default) or
-   * `"log"`. `"time"` is accepted only on a column of dates, where it changes
-   * nothing; `"category"` is refused, since this channel needs numbers.
+   * How a number is read along the size scale: `"linear"` (the default),
+   * `"log"` or `"power"`. `"time"` is accepted only on a column of dates, where
+   * it changes nothing; `"category"` is refused, since this channel needs
+   * numbers.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * The base of a `"log"` scale; 10 unless given. Given without `scale: "log"`,
    * it is refused. The base does not change the picture: the scale is fitted to
    * its own range, and the legend shows the same values whatever the base.
    */
   base?: number;
+  /**
+   * The exponent of a `"power"` scale, a number greater than 0, and required
+   * with it. Each value is read at its power: 0.5 is the square root, which
+   * tells the small values apart. The legend still shows the column's own
+   * values.
+   */
+  exponent?: number;
   /**
    * The two ends of the size scale, `[low, high]`, for a column of numbers.
    * `null` at either end leaves that end to the data.
@@ -4205,10 +4279,11 @@ export declare function size(field: Column, options?: {
  *
  * @param {Column} field The categorical column to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: this
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: this
  *   channel tells categories apart rather than measuring them, so there is no
  *   scale along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -4255,11 +4330,15 @@ export declare function shape(field: Column, options?: {
    * Not taken: this channel tells categories apart rather than measuring them,
    * so there is no scale along it. gog refuses it when the plot is drawn.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * Not taken, for the same reason.
    */
   base?: number;
+  /**
+   * Not taken, for the same reason.
+   */
+  exponent?: number;
   /**
    * Not taken, for the same reason.
    */
@@ -4323,14 +4402,18 @@ export declare function shape(field: Column, options?: {
  *
  * @param {Column} field The column of numbers to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number is
- *   read along the opacity scale: `"linear"` (the default) or `"log"`.
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number is
+ *   read along the opacity scale: `"linear"` (the default), `"log"` or `"power"`.
  *   `"time"` is accepted only on a column of dates, where it changes nothing;
  *   `"category"` is refused, since this channel needs numbers.
  * @param {number} [options.base] The base of a `"log"` scale; 10 unless given.
  *   Given without `scale: "log"`, it is refused. The base does not change
  *   the picture: the scale is fitted to its own range, and the legend shows
  *   the same values whatever the base.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is read at its
+ *   power: 0.5 is the square root, which tells the small values apart. The
+ *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the opacity
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
  *   that end to the data.
@@ -4374,17 +4457,25 @@ export declare function shape(field: Column, options?: {
  */
 export declare function opacity(field: Column, options?: {
   /**
-   * How a number is read along the opacity scale: `"linear"` (the default) or
-   * `"log"`. `"time"` is accepted only on a column of dates, where it changes
-   * nothing; `"category"` is refused, since this channel needs numbers.
+   * How a number is read along the opacity scale: `"linear"` (the default),
+   * `"log"` or `"power"`. `"time"` is accepted only on a column of dates, where
+   * it changes nothing; `"category"` is refused, since this channel needs
+   * numbers.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * The base of a `"log"` scale; 10 unless given. Given without `scale: "log"`,
    * it is refused. The base does not change the picture: the scale is fitted to
    * its own range, and the legend shows the same values whatever the base.
    */
   base?: number;
+  /**
+   * The exponent of a `"power"` scale, a number greater than 0, and required
+   * with it. Each value is read at its power: 0.5 is the square root, which
+   * tells the small values apart. The legend still shows the column's own
+   * values.
+   */
+  exponent?: number;
   /**
    * The two ends of the opacity scale, `[low, high]`, for a column of numbers.
    * `null` at either end leaves that end to the data.
@@ -4452,10 +4543,11 @@ export declare function opacity(field: Column, options?: {
  *
  * @param {Column} field The column whose values are written.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: a label
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: a label
  *   writes each value as text rather than measuring it, so there is no scale
  *   along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -4517,11 +4609,15 @@ export declare function label(field: Column, options?: {
    * Not taken: a label writes each value as text rather than measuring it, so
    * there is no scale along it. gog refuses it when the plot is drawn.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * Not taken, for the same reason.
    */
   base?: number;
+  /**
+   * Not taken, for the same reason.
+   */
+  exponent?: number;
   /**
    * Not taken, for the same reason.
    */
@@ -4596,10 +4692,11 @@ export declare function label(field: Column, options?: {
  *
  * @param {Column} field The categorical column to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: this
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: this
  *   channel tells categories apart rather than measuring them, so there is no
  *   scale along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -4645,11 +4742,15 @@ export declare function pattern(field: Column, options?: {
    * Not taken: this channel tells categories apart rather than measuring them,
    * so there is no scale along it. gog refuses it when the plot is drawn.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * Not taken, for the same reason.
    */
   base?: number;
+  /**
+   * Not taken, for the same reason.
+   */
+  exponent?: number;
   /**
    * Not taken, for the same reason.
    */
@@ -4726,10 +4827,11 @@ export declare function pattern(field: Column, options?: {
  * @param {number} [options.speed] How many times faster than usual the frames
  *   run, one positive number: 2 is twice as fast, 0.5 half. At the usual speed,
  *   1, each frame shows for 0.8 seconds.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: each
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: each
  *   value is a frame of its own rather than an amount, so there is no scale
  *   along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -4779,11 +4881,15 @@ export declare function play(field: Column, options?: {
    * Not taken: each value is a frame of its own rather than an amount, so there
    * is no scale along it. gog refuses it when the plot is drawn.
    */
-  scale?: "linear" | "log" | "time" | "category";
+  scale?: "linear" | "log" | "power" | "time" | "category";
   /**
    * Not taken, for the same reason.
    */
   base?: number;
+  /**
+   * Not taken, for the same reason.
+   */
+  exponent?: number;
   /**
    * Not taken, for the same reason.
    */

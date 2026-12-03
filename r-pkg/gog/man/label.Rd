@@ -17,13 +17,14 @@ label(
   decimals = NULL,
   short = NULL,
   percent = NULL,
-  reverse = NULL
+  reverse = NULL,
+  exponent = NULL
 )
 }
 \arguments{
 \item{field}{Column whose values are drawn as the text, as a bare name.}
 
-\item{scale, base, limits}{Not taken: \code{label} writes each value as text rather
+\item{scale, base, limits, exponent}{Not taken: \code{label} writes each value as text rather
 than measuring it, so there is no scale or range along it. gog refuses each
 of them here.}
 

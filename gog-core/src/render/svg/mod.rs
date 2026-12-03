@@ -182,17 +182,17 @@ fn field_split(layer: &Layer) -> Vec<&str> {
 /// quartiles were left in the data's units until 2026-11-12, so a box on a log
 /// axis drew its whiskers in place and its body off the panel. The same rule
 /// serves the flat measure and the cube's log `z`.
-fn log_summary(done: DataFrame, layer: &Layer, field: &str, base: f64) -> DataFrame {
-    let mut out = scale::log_column(&done, field, base);
+fn log_summary(done: DataFrame, layer: &Layer, field: &str, base: scale::Warp) -> DataFrame {
+    let mut out = scale::warp_column(&done, field, base);
     let centered = layer.transforms.iter()
         .any(|t| matches!(t, Transform::Confidence | Transform::Deviation));
     if centered && out.float_col(crate::transform::SPAN_CENTER).is_some() {
-        out = scale::log_column(&out, crate::transform::SPAN_CENTER, base);
+        out = scale::warp_column(&out, crate::transform::SPAN_CENTER, base);
     }
     if layer.transforms.contains(&Transform::Box) {
         for quartile in ["lower", "middle", "upper"] {
             if out.float_col(quartile).is_some() {
-                out = scale::log_column(&out, quartile, base);
+                out = scale::warp_column(&out, quartile, base);
             }
         }
     }
@@ -205,9 +205,7 @@ fn log_summary(done: DataFrame, layer: &Layer, field: &str, base: f64) -> DataFr
     if let Some(feet) = out.float_col(crate::transform::STACK_BASE) {
         // `to_log` answers NaN at zero, which no clamp can place; a foot on zero is
         // the axis's own foot, the `NEG_INFINITY` an unstacked bar's baseline is.
-        let feet: Vec<f64> = feet.iter()
-            .map(|&v| if v > 0.0 { scale::to_log(v, base) } else { f64::NEG_INFINITY })
-            .collect();
+        let feet: Vec<f64> = feet.iter().map(|&v| base.foot(v)).collect();
         out = out.with_float(crate::transform::STACK_BASE, feet);
     }
     out
@@ -572,8 +570,9 @@ impl SvgRenderer {
         // **A log `z`, in the cube only** (2026-11-12): the third edge takes the
         // logarithm as `x` and `y` do. A globe reads `z` as a spike's radius and
         // refuses its `scale` in `legality`, so it never asks.
-        let z_log = is_3d && scale::is_log(spec.axis_def(&Channel::Z));
-        let z_base = scale::log_base(spec.axis_def(&Channel::Z));
+        let z_warp_of = if is_3d { scale::warp_of(spec.axis_def(&Channel::Z)) } else { None };
+        let z_warped = z_warp_of.is_some();
+        let z_warp = z_warp_of.unwrap_or(scale::Warp::Log(scale::DEFAULT_LOG_BASE));
 
         // A **partition**'s radial axis falls back to the ring it synthesized, the
         // same rule the 3-D reading just applied to `z`: the axis, the scale and
@@ -714,10 +713,15 @@ impl SvgRenderer {
         // binding is a layer's still gets its scale. One scale per axis is the
         // invariant `check_layer_position` enforces: a layer asking for a
         // different one is the secondary axis §18 refuses.
-        let x_log = scale::is_log(spec.axis_def(&Channel::X));
-        let y_log = scale::is_log(spec.axis_def(&Channel::Y));
-        let x_base = scale::log_base(spec.axis_def(&Channel::X));
-        let y_base = scale::log_base(spec.axis_def(&Channel::Y));
+        // A log or a power scale (`scale::Warp`): `x_warped` says whether the axis
+        // bends, `x_warp` how. Read once here, as the log base was, so every pass
+        // below bends the same column the same way.
+        let x_warp_of = scale::warp_of(spec.axis_def(&Channel::X));
+        let y_warp_of = scale::warp_of(spec.axis_def(&Channel::Y));
+        let x_warped = x_warp_of.is_some();
+        let y_warped = y_warp_of.is_some();
+        let x_warp = x_warp_of.unwrap_or(scale::Warp::Log(scale::DEFAULT_LOG_BASE));
+        let y_warp = y_warp_of.unwrap_or(scale::Warp::Log(scale::DEFAULT_LOG_BASE));
 
         // Which axes carry moments in time. Like `category`, the time scale is
         // chosen from the column's type — a date column *is* temporal, and
@@ -920,7 +924,7 @@ impl SvgRenderer {
         // the page wrote to line this plot up with its neighbors is not one
         // (`Fit::shared_domain_x`): it holds their margins, and nothing is cut on it.
         // The end the author stated beside it still is.
-        let authored_domain = |ch: Channel, is_log: bool, base_of: f64| -> (Option<f64>, Option<f64>) {
+        let authored_domain = |ch: Channel, is_log: bool, base_of: scale::Warp| -> (Option<f64>, Option<f64>) {
             let page_ends = match ch {
                 Channel::X => self.fit.shared_domain_x,
                 Channel::Y => self.fit.shared_domain_y,
@@ -951,8 +955,8 @@ impl SvgRenderer {
                 // A stated domain (spec §10) is where the bins start and stop: the
                 // rows outside it are gone already, and cutting over the survivors'
                 // own range left the stated ends out of every bin.
-                let logged = |ch: Channel, field: &str, is_log: bool, base_of: f64| -> Option<crate::transform::BinLayout> {
-                    let df = if is_log { scale::log_column(&base, field, base_of) } else { base.clone() };
+                let logged = |ch: Channel, field: &str, is_log: bool, base_of: scale::Warp| -> Option<crate::transform::BinLayout> {
+                    let df = if is_log { scale::warp_column(&base, field, base_of) } else { base.clone() };
                     let stated = authored_domain(ch, is_log, base_of);
                     df.float_col(field)
                         .and_then(|xs| crate::transform::bin_layout_within(xs, layer.bin.as_ref(), stated))
@@ -962,13 +966,13 @@ impl SvgRenderer {
                 if crate::legality::reads_two_dimensions(
                     &layer.mark, &layer.transforms, crate::legality::space_of(spec)) {
                     crate::transform::BinCut {
-                        x: logged(Channel::X, x_field, x_log, x_base),
-                        y: logged(Channel::Y, y_field, y_log, y_base),
+                        x: logged(Channel::X, x_field, x_warped, x_warp),
+                        y: logged(Channel::Y, y_field, y_warped, y_warp),
                     }
                 } else if key_is_x(layer, &base) {
-                    crate::transform::BinCut { x: logged(Channel::X, x_field, x_log, x_base), y: None }
+                    crate::transform::BinCut { x: logged(Channel::X, x_field, x_warped, x_warp), y: None }
                 } else {
-                    crate::transform::BinCut { x: None, y: logged(Channel::Y, y_field, y_log, y_base) }
+                    crate::transform::BinCut { x: None, y: logged(Channel::Y, y_field, y_warped, y_warp) }
                 }
         };
         let layer_cuts: Vec<crate::transform::BinCut> =
@@ -1029,16 +1033,16 @@ impl SvgRenderer {
             if crate::legality::reads_two_dimensions(
                 &layer.mark, &layer.transforms, crate::legality::space_of(spec)) {
                 let mut input = base;
-                if x_log { input = scale::log_column(&input, x_field, x_base); }
-                if y_log { input = scale::log_column(&input, y_field, y_base); }
+                if x_warped { input = scale::warp_column(&input, x_field, x_warp); }
+                if y_warped { input = scale::warp_column(&input, y_field, y_warp); }
                 crate::transform::density2d_own_bandwidths(&input, x_field, y_field, &field_split(layer))
             } else if layer.mark == Mark::Zone {
                 Default::default()
             } else {
                 let on_x = key_is_x(layer, &base);
-                let (key, key_log, key_base, out) =
-                    if on_x { (x_field, x_log, x_base, y_field) } else { (y_field, y_log, y_base, x_field) };
-                let input = if key_log { scale::log_column(&base, key, key_base) } else { base };
+                let (key, key_warped, key_warp, out) =
+                    if on_x { (x_field, x_warped, x_warp, y_field) } else { (y_field, y_warped, y_warp, x_field) };
+                let input = if key_warped { scale::warp_column(&base, key, key_warp) } else { base };
                 let own = crate::transform::density_own_bandwidths(
                     &input, key, out, &crate::legality::split_fields_of(layer));
                 // A curve spreads along its key, a violin along its measure.
@@ -1379,8 +1383,8 @@ impl SvgRenderer {
                         // vertices come out already scaled, so nothing downstream has
                         // to know.
                         let mut input = base;
-                        if x_log { input = scale::log_column(&input, x_field, x_base); }
-                        if y_log { input = scale::log_column(&input, y_field, y_base); }
+                        if x_warped { input = scale::warp_column(&input, x_field, x_warp); }
+                        if y_warped { input = scale::warp_column(&input, y_field, y_warp); }
                         let d = layer.density.as_ref();
                         // One field per group, every group at the layer's smoothing.
                         let split = field_split(layer);
@@ -1524,12 +1528,12 @@ impl SvgRenderer {
                     } else if layer.mark == Mark::Zone {
                         let mut out = base;
                         if let Some(b) = layer.bounds.as_ref() {
-                            for (col, is_log, lg_base) in [
-                                (&b.start, x_log, x_base), (&b.end, x_log, x_base),
-                                (&b.lower, y_log, y_base), (&b.upper, y_log, y_base),
+                            for (col, is_log, lg_warp) in [
+                                (&b.start, x_warped, x_warp), (&b.end, x_warped, x_warp),
+                                (&b.lower, y_warped, y_warp), (&b.upper, y_warped, y_warp),
                             ] {
                                 if let (Some(c), true) = (col.as_deref(), is_log) {
-                                    out = scale::log_column(&out, c, lg_base);
+                                    out = scale::warp_column(&out, c, lg_warp);
                                 }
                             }
                         }
@@ -1540,8 +1544,8 @@ impl SvgRenderer {
                         // Nothing groups and nothing writes, so the two halves of
                         // the rule coincide: scale whichever axes asked for it.
                         let mut out = base;
-                        if x_log { out = scale::log_column(&out, x_field, x_base); }
-                        if y_log { out = scale::log_column(&out, y_field, y_base); }
+                        if x_warped { out = scale::warp_column(&out, x_field, x_warp); }
+                        if y_warped { out = scale::warp_column(&out, y_field, y_warp); }
                         // A plain bar piled in the cube: its rows stand one on another
                         // in each cell, as a plain bar's do at one position flat. The
                         // one-key path below would pile along `x` and write the tops
@@ -1569,12 +1573,12 @@ impl SvgRenderer {
                         // that is nothing but violins would answer `Vertical` for a
                         // sideways one.
                         let on_x = key_is_x(layer, &base);
-                        let ((key, key_log, key_base), (out, out_log, out_base)) = if on_x {
-                            ((x_field, x_log, x_base), (y_field, y_log, y_base))
+                        let ((key, key_warped, key_warp), (out, out_warped, out_warp)) = if on_x {
+                            ((x_field, x_warped, x_warp), (y_field, y_warped, y_warp))
                         } else {
-                            ((y_field, y_log, y_base), (x_field, x_log, x_base))
+                            ((y_field, y_warped, y_warp), (x_field, x_warped, x_warp))
                         };
-                        let input = if key_log { scale::log_column(&base, key, key_base) } else { base };
+                        let input = if key_warped { scale::warp_column(&base, key, key_warp) } else { base };
                         // **A fit is fitted to the points as drawn** (decided
                         // 2026-11-12, reversing the refusal of `straight` on a log
                         // `y`). `smooth`, `straight` and their bands describe the
@@ -1586,7 +1590,7 @@ impl SvgRenderer {
                         // rest compute a quantity in the data's own units, and the
                         // scale places it after (spec §10's ordering rule, kept).
                         let fits = layer.transforms.iter().any(crate::transform::is_fitted);
-                        let input = if out_log && fits { scale::log_column(&input, out, out_base) } else { input };
+                        let input = if out_warped && fits { scale::warp_column(&input, out, out_warp) } else { input };
                         // Every channel that splits splits the statistic: the
                         // transform runs within each combination and tags every
                         // output row with each column, so a histogram split by
@@ -1614,9 +1618,9 @@ impl SvgRenderer {
                             } else {
                                 (Channel::Y, self.fit.shared_domain_y)
                             };
-                            let logged = (spreads_x == on_x) && key_log;
+                            let logged = (spreads_x == on_x) && key_warped;
                             let units = |v: Option<f64>| v.and_then(|v| match logged {
-                                true if v > 0.0 => Some(scale::to_log(v, key_base)),
+                                true if key_warp.places(v) => Some(key_warp.to(v)),
                                 true => None,
                                 false => Some(v),
                             });
@@ -1671,8 +1675,8 @@ impl SvgRenderer {
                             done
                         };
                         // A running total is drawn on the measure's scale too.
-                        let done = match out_log && crate::transform::accumulates(&layer.transforms) {
-                            true => scale::log_column(&done, crate::transform::CELL_CUMULATIVE, out_base),
+                        let done = match out_warped && crate::transform::accumulates(&layer.transforms) {
+                            true => scale::warp_column(&done, crate::transform::CELL_CUMULATIVE, out_warp),
                             false => done,
                         };
                         // A summary's measure is placed after it is computed, and so
@@ -1682,8 +1686,8 @@ impl SvgRenderer {
                         // thousands of pixels off the panel and clipped (found
                         // 2026-11-12). A fit's values, center included, are already
                         // positions.
-                        if out_log && !fits {
-                            log_summary(done, layer, out, out_base)
+                        if out_warped && !fits {
+                            log_summary(done, layer, out, out_warp)
                         } else {
                             done
                         }
@@ -1695,8 +1699,8 @@ impl SvgRenderer {
                 // the scale places the answer. A layer with no statistic is the
                 // same rule with nothing computed.
                 .zip(spec.layers.iter())
-                .map(|(df, layer)| if z_log && !df.is_empty() {
-                    log_summary(df, layer, z_field, z_base)
+                .map(|(df, layer)| if z_warped && !df.is_empty() {
+                    log_summary(df, layer, z_field, z_warp)
                 } else {
                     df
                 })
@@ -1880,7 +1884,7 @@ impl SvgRenderer {
         let stated_axes: Vec<StatedAxis> = if map_degrees.is_some() {
             Vec::new()
         } else {
-            [(Channel::X, x_field, x_log, x_base), (Channel::Y, y_field, y_log, y_base)]
+            [(Channel::X, x_field, x_warped, x_warp), (Channel::Y, y_field, y_warped, y_warp)]
                 .into_iter()
                 .filter(|&(_, field, _, _)| !field.is_empty())
                 .map(|(channel, field, log, base)| StatedAxis {
@@ -1924,16 +1928,16 @@ impl SvgRenderer {
         let plain_eff: Vec<&DataFrame> = panel_eff.iter()
             .flat_map(|p| p.iter().zip(&spec.layers).filter(|(_, l)| !pair_interval(l)).map(|(d, _)| d))
             .collect();
-        warn_unplaceable(&mut remarks, &plain_eff, x_field, x_log, "x");
-        warn_unplaceable(&mut remarks, &plain_eff, y_field, y_log, "y");
-        warn_unplaceable(&mut remarks, &plain_eff, z_field, z_log, "z");
+        warn_unplaceable(&mut remarks, &plain_eff, x_field, x_warp_of, "x");
+        warn_unplaceable(&mut remarks, &plain_eff, y_field, y_warp_of, "y");
+        warn_unplaceable(&mut remarks, &plain_eff, z_field, z_warp_of, "z");
         for (li, layer) in spec.layers.iter().enumerate().filter(|(_, l)| pair_interval(l)) {
             let (axis, ext, pos, log) = if is_3d {
-                ("z", z_field, x_field, z_log)
+                ("z", z_field, x_field, z_warped)
             } else if horizontal {
-                ("x", x_field, y_field, x_log)
+                ("x", x_field, y_field, x_warped)
             } else {
-                ("y", y_field, x_field, y_log)
+                ("y", y_field, x_field, y_warped)
             };
             if !log { continue; }
             // A group is named by every column that defines it: the slot, the
@@ -2317,7 +2321,7 @@ impl SvgRenderer {
             (has_any_bar && horizontal) || area_x || step_hist_x,
             flush_x,
             scale::tick_count_of(spec.axis_def(&Channel::X)),
-            x_log, x_base, x_time,
+            x_warped, x_warp, x_time,
             fit_domain(Channel::X),
             crate::legality::slot_reach(spec, data, Channel::X),
             self.fit.ticks_x,
@@ -2338,7 +2342,7 @@ impl SvgRenderer {
             // not clearance — the same reason the angular axis is always flush.
             measure_on_angle || (flush_y && cat_y.is_none()),
             scale::tick_count_of(spec.axis_def(&Channel::Y)),
-            y_log, y_base, y_time,
+            y_warped, y_warp, y_time,
             fit_domain(Channel::Y),
             crate::legality::slot_reach(spec, data, Channel::Y),
             self.fit.ticks_y,
@@ -2361,7 +2365,7 @@ impl SvgRenderer {
         // `ticks::turn_ticks`): a day reads 0, 6, 12, 18 rather than 0, 10, 20. Only
         // a continuous angle: a category already has one tick per slot, a log or a
         // calendar angle keeps its own steps, and a pie's angle is its measure.
-        let x_ticks = if is_polar && !measure_on_angle && cat_x.is_none() && !x_log
+        let x_ticks = if is_polar && !measure_on_angle && cat_x.is_none() && !x_warped
             && x_time.is_none() && !x_ticks.values.is_empty()
         {
             crate::render::ticks::turn_ticks(
@@ -2422,13 +2426,13 @@ impl SvgRenderer {
         let (x_ticks, xs) = fit_to_cells(
             &cell_frames, crate::transform::CELL_START, crate::transform::CELL_END,
             crate::transform::CELL_X, crate::transform::CELL_DX, x_ticks, xs,
-            stated_domain(fit_domain(Channel::X), x_log, x_base),
-            retick(Channel::X, cat_x.is_some(), x_log, x_time.is_some()));
+            stated_domain(fit_domain(Channel::X), x_warped, x_warp),
+            retick(Channel::X, cat_x.is_some(), x_warped, x_time.is_some()));
         let (y_ticks, ys) = fit_to_cells(
             &cell_frames, crate::transform::CELL_LOWER, crate::transform::CELL_UPPER,
             crate::transform::CELL_Y, crate::transform::CELL_DY, y_ticks, ys,
-            stated_domain(fit_domain(Channel::Y), y_log, y_base),
-            retick(Channel::Y, cat_y.is_some(), y_log, y_time.is_some()));
+            stated_domain(fit_domain(Channel::Y), y_warped, y_warp),
+            retick(Channel::Y, cat_y.is_some(), y_warped, y_time.is_some()));
 
         // A **network** is fitted to the unit square by statement, not from its
         // columns: the layout normalizes to [0, 1], the margin keeps a glyph at
@@ -2481,7 +2485,7 @@ impl SvgRenderer {
         // `x(bearing, limits = c(0, 360))`, and moved 0 off the top.
         let xs = if is_polar && cat_x.is_none() && !bar_frames.is_empty() {
             let wide = widen_to_slot_support(&bar_frames, x_field, xs);
-            let stated = authored_domain(Channel::X, x_log, x_base);
+            let stated = authored_domain(Channel::X, x_warped, x_warp);
             (if stated.0.is_some() { xs.0 } else { wide.0 }, if stated.1.is_some() { xs.1 } else { wide.1 })
         } else {
             xs
@@ -2567,7 +2571,7 @@ impl SvgRenderer {
             // where the same column on `x` reads `Mar 4`.
             let (t, range, _) = build_axis(&eff, &[], &[], z_field, None, false, true, has_any_bar && is_3d, false,
                        scale::tick_count_of(spec.axis_def(&Channel::Z)),
-                       z_log, z_base, detect_time(&ctx, z_field),
+                       z_warped, z_warp, detect_time(&ctx, z_field),
                        scale::domain_of(spec.axis_def(&Channel::Z)),
                        // A violin stands on a *flat* slot axis; the cube has none.
                        (0.0, 0.0),
@@ -2586,17 +2590,21 @@ impl SvgRenderer {
             // a freed facet's, a circle's radius and the cube's third included. A
             // plain numeric axis only; `legality` refuses the three on a log, a
             // date or a categorical axis, and the map relabels its own in degrees.
-            let written = |ch: Channel, cats: bool, log: bool, time: bool| {
-                if cats || log || time {
+            // A power axis writes its numbers in the data's units, as a plain one
+            // does, so it is written alike.
+            let written = |ch: Channel, cats: bool, warp: Option<scale::Warp>, time: bool| {
+                if cats || matches!(warp, Some(scale::Warp::Log(_))) || time {
                     NumberFormat::default()
                 } else {
                     NumberFormat::of(spec.axis_def(&ch))
                 }
             };
-            let (x_ticks, x_few) = relabel(x_ticks, &written(Channel::X, cat_x.is_some(), x_log, x_time.is_some()));
-            let (y_ticks, y_few) = relabel(y_ticks, &written(Channel::Y, cat_y.is_some(), y_log, y_time.is_some()));
-            let (z_ticks, _) = relabel(z_ticks, &written(Channel::Z, false, z_log,
-                detect_time(&ctx, z_field).is_some()));
+            let (x_ticks, x_few) = relabel(x_ticks,
+                &written(Channel::X, cat_x.is_some(), x_warp_of, x_time.is_some()), x_warp_of);
+            let (y_ticks, y_few) = relabel(y_ticks,
+                &written(Channel::Y, cat_y.is_some(), y_warp_of, y_time.is_some()), y_warp_of);
+            let (z_ticks, _) = relabel(z_ticks, &written(Channel::Z, false, z_warp_of,
+                detect_time(&ctx, z_field).is_some()), z_warp_of);
 
             PanelAxes {
                 x_ticks, xs, y_ticks, ys, z_ticks, zs, cat_x, cat_y, inner_edge,
@@ -2872,11 +2880,11 @@ impl SvgRenderer {
         // infinitely far down it. The bars measure from the bottom of the scale
         // instead, which `clamp` yields from negative infinity without needing a
         // second code path inside `write_bars`.
-        let ext_log = if horizontal { x_log } else { y_log };
-        let ext_base = if ext_log { f64::NEG_INFINITY } else { 0.0 };
+        let ext_base = if horizontal { x_warp_of } else { y_warp_of }
+            .map_or(0.0, |w| w.foot(0.0));
         // The cube's bars stand on the floor by the same rule: zero on a linear
         // `z`, and the bottom of the axis on a log one, where zero has no place.
-        let z_bar_base = if z_log { f64::NEG_INFINITY } else { 0.0 };
+        let z_bar_base = z_warp_of.map_or(0.0, |w| w.foot(0.0));
 
         // An area measures along `y`, unless a category on `y` has turned it, and
         // then along `x` (`legality::path_orient`); its direction always matches
@@ -3394,8 +3402,8 @@ impl SvgRenderer {
             false => stated_angle,
         };
         let grid = if tick_angle != stated_angle { compute_grid(grid_xt, grid_yt, tick_angle) } else { grid };
-        let x_linear = !x_log && x_time.is_none() && !projected;
-        let y_linear = !y_log && y_time.is_none() && !projected;
+        let x_linear = !x_warped && x_time.is_none() && !projected;
+        let y_linear = !y_warped && y_time.is_none() && !projected;
         let x_stride = match (x_names, x_numbers, tick_angle) {
             (true, _, a) | (_, true, a @ Some(_)) => crate::render::layout::names_stride(
                 &x_at(&grid, grid_xt), &widths(grid_xt), across, a.unwrap_or(0.0)),
@@ -3700,7 +3708,7 @@ impl SvgRenderer {
             };
             self.write_brush_frame(&mut svg, spec, l, xs, ys, cat_x.as_ref(), cat_y.as_ref(),
                                    x_field, y_field, !is_nest && !is_3d && !is_globe && !is_network,
-                                   x_log.then_some(x_base), y_log.then_some(y_base), &facts);
+                                   x_warped.then_some(x_warp), y_warped.then_some(y_warp), &facts);
             // Which subset this panel shows at moment `fi`. Moments are the outer
             // stride, so at one frame this is exactly the index it always was.
             let eff_at = |fi: usize| &panel_eff[fi * npanels + panel.slot];
@@ -4474,7 +4482,7 @@ impl SvgRenderer {
         // its range as before. The rows are the ones the estimate is made from,
         // logged where the axis is, so the range is in the scale's units.
         let estimate_rows = |on_x: bool| -> Option<(f64, f64)> {
-            let (field, log, base) = if on_x { (x_field, x_log, x_base) } else { (y_field, y_log, y_base) };
+            let (field, log, base) = if on_x { (x_field, x_warped, x_warp) } else { (y_field, y_warped, y_warp) };
             let mut reach: Option<(f64, f64)> = None;
             for layer in &spec.layers {
                 if !layer.transforms.contains(&Transform::Density) || layer.mark == Mark::Zone
@@ -4488,7 +4496,7 @@ impl SvgRenderer {
                 if spreads_x != on_x {
                     return None;
                 }
-                let rows = if log { scale::log_column(&rows, field, base) } else { rows };
+                let rows = if log { scale::warp_column(&rows, field, base) } else { rows };
                 for &v in rows.float_col(field)?.iter().filter(|v| v.is_finite()) {
                     reach = Some(reach.map_or((v, v), |(lo, hi)| (lo.min(v), hi.max(v))));
                 }
@@ -4496,12 +4504,12 @@ impl SvgRenderer {
             reach
         };
         let facts = |field: &str, range: (f64, f64), cats: Option<&Vec<String>>, log: bool,
-                     base: f64, ticks_over: (f64, f64), estimate: Option<(f64, f64)>| AxisFacts {
+                     base: scale::Warp, ticks_over: (f64, f64), estimate: Option<(f64, f64)>| AxisFacts {
             field: if offers { field.to_string() } else { String::new() },
             reading: reading_of(field),
             range,
             cats: cats.cloned(),
-            log_base: log.then_some(base),
+            warp: log.then_some(base),
             projected,
             ticks_over,
             estimate_rows: if cats.is_some() { None } else { estimate },
@@ -4639,9 +4647,9 @@ impl SvgRenderer {
         Drawn {
             svg: namespace_ids(&svg),
             panel: area,
-            x: facts(x_offered, fit_xs, cat_x.as_ref(), x_log, x_base, shared.x_extent,
+            x: facts(x_offered, fit_xs, cat_x.as_ref(), x_warped, x_warp, shared.x_extent,
                      estimate_rows(true)),
-            y: facts(y_offered, fit_ys, cat_y.as_ref(), y_log, y_base, shared.y_extent,
+            y: facts(y_offered, fit_ys, cat_y.as_ref(), y_warped, y_warp, shared.y_extent,
                      estimate_rows(false)),
             y_name,
             remarks,

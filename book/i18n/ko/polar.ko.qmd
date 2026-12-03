@@ -392,7 +392,23 @@ data(nightingale) + bar * stack + x(month) + y(deaths) + color(cause) +
 
 첫 겨울의 부채꼴이 가장 깁니다. 1855년 1월에는 3,168명이 죽었는데, 병으로 2,761명, 부상으로 83명, 그 밖의 원인으로 324명이 죽었습니다. 1년 뒤인 1856년 1월에는 부채꼴이 중심 가까이에 작게 그려지며, 세 원인을 모두 합쳐 92명입니다.
 
-Nightingale의 그래프는 이 그래프와 네 가지가 다릅니다. 첫째, Nightingale은 첫해를 오른쪽에 그렸습니다. 둘째, Nightingale은 세 원인을 모두 중심에서부터 재어 겹쳐 그렸지만, 여기서는 `stack`으로 세 원인을 쌓았으므로 부채꼴마다 그달의 합계까지 뻗습니다. 셋째, Nightingale의 부채꼴은 군인 1,000명당 연간 사망률을 나타내며, 이 사망률에는 군대가 약 8,600명에서 4만 명 넘게 늘어난 것까지 반영되어 있습니다. 넷째, Nightingale은 반지름이 이 사망률의 제곱근에 비례하게 그렸으므로, 부채꼴의 넓이가 사망률에 비례합니다. 이 그래프에서는 반지름이 사망자 수를 그대로 나타냅니다. gog가 polar 공간에 그리는 막대는 모두 그렇습니다. 그래서 다른 달과 비교하면, 첫 겨울이 Nightingale의 그래프에서보다 이 그래프에서 더 크게 보입니다. 이 차이가 왜 중요한지는 다음 부분에서 설명합니다.
+Nightingale의 그래프는 이 그래프와 네 가지가 다릅니다. 첫째, Nightingale은 첫해를 오른쪽에 그렸습니다. 둘째, Nightingale은 세 원인을 모두 중심에서부터 재어 겹쳐 그렸지만, 여기서는 `stack`으로 세 원인을 쌓았으므로 부채꼴마다 그달의 합계까지 뻗습니다. 셋째, Nightingale의 부채꼴은 군인 1,000명당 연간 사망률을 나타내며, 이 사망률에는 군대가 약 8,600명에서 4만 명 넘게 늘어난 것까지 반영되어 있습니다. 넷째, Nightingale은 반지름이 이 사망률의 제곱근에 비례하게 그렸으므로, 부채꼴의 넓이가 사망률에 비례합니다. 이 그래프에서는 반지름이 사망자 수를 그대로 나타냅니다. 기본값인 선형 척도로 polar 공간에 그린 막대는 모두 그렇습니다. 그래서 다른 달과 비교하면, 첫 겨울이 Nightingale의 그래프에서보다 이 그래프에서 더 크게 보입니다.
+
+Nightingale이 쓴 제곱근은 `exponent = 0.5`인 [거듭제곱 척도](scales.qmd#a-power-scale-the-square-root)이며, 다른 척도처럼 `y`에 적습니다.
+
+```{r}
+data(nightingale) + bar * stack + x(month) +
+  y(deaths, scale = "power", exponent = 0.5) + color(cause) +
+  palette(c(Disease = "lightsteelblue", Wounds = "lightcoral",
+            Other = "dimgray")) +
+  polar(start = -90) +
+  title("The same deaths, with each wedge's area in proportion to them") |
+  facet(period)
+```
+
+*"nightingale 데이터에서: stack으로 도출한 bar, x는 month, y는 지수가 0.5인 power 척도의 deaths, color는 cause별, palette는 Disease에 lightsteelblue, Wounds에 lightcoral, Other에 dimgray, start가 -90인 polar 공간에서, period별로 나눈 패널을 옆으로 나란히."*
+
+이제 부채꼴마다 넓이가 그달의 사망자 수에 비례합니다. Nightingale의 그래프에서 넓이가 사망률에 비례하는 것과 같습니다. 색을 칠한 층도 마찬가지여서, 층마다 넓이가 그 원인으로 죽은 군인의 수에 비례합니다. 층의 넓이는 바깥 반지름의 제곱과 안쪽 반지름의 제곱의 차이에 비례하는데, 이 척도에서는 그 차이가 그 층의 사망자 수와 같습니다. 첫 겨울은 여전히 가장 크지만, 둘째 해의 부채꼴들이 더는 중심 가까이에 몰려 있지 않습니다. 넓이가 왜 중요한지는 다음 부분에서 설명합니다.
 
 ## 원에 그리면 읽기 어려워지는 것 {#what-a-circle-makes-harder-to-read}
 

@@ -18,13 +18,14 @@ pattern(
   decimals = NULL,
   short = NULL,
   percent = NULL,
-  reverse = NULL
+  reverse = NULL,
+  exponent = NULL
 )
 }
 \arguments{
 \item{field}{Column to bind to the texture, as a bare name.}
 
-\item{scale, base, limits}{Not taken: this channel distinguishes categories
+\item{scale, base, limits, exponent}{Not taken: this channel distinguishes categories
 rather than measuring them, so there is no scale or range along it. gog
 refuses each of them here.}
 

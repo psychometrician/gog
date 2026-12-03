@@ -202,10 +202,10 @@ check_vocabulary <- function(book = "book", namespace = "r-pkg/gog/NAMESPACE") {
   # These are real, and are the reason the rule is not simply "exported":
   #   `flat`                            the default space — what you get by
   #                                     binding no other one, never called
-  #   `linear` `log` `time` `category`  values of a position's `scale =`
-  #                                     argument, x(gdp, scale = "log"),
+  #   `linear` `log` `power` `time`     values of a position's `scale =`
+  #   `category`                        argument, x(gdp, scale = "log"),
   #                                     not functions
-  not_called <- c("flat", "linear", "log", "time", "category")
+  not_called <- c("flat", "linear", "log", "power", "time", "category")
   vapor <- setdiff(all_names, c(exported, undrawn, not_called, "data", "colour"))
   if (length(vapor))
     fail("FAIL: in the kernel block in grammar.qmd, but nothing ships it — ",

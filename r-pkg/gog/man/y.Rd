@@ -17,13 +17,14 @@ y(
   decimals = NULL,
   short = NULL,
   percent = NULL,
-  reverse = NULL
+  reverse = NULL,
+  exponent = NULL
 )
 }
 \arguments{
 \item{field}{Column to bind (bare name).}
 
-\item{scale}{\code{"linear"} (the default) or \code{"log"}.  \code{"time"}
+\item{scale}{\code{"linear"} (the default), \code{"log"} or \code{"power"}.  \code{"time"}
 and \code{"category"} are accepted only when the column already holds
 dates or categories, and there they change nothing; to show numbers as
 categories, store them as text or as a factor first.  A log scale
@@ -73,6 +74,13 @@ B or T. With it, an axis that reads 1000K, 1500K reads 1M, 1.5M.}
 \code{y}, the largest value is at the bottom; in \code{polar()}, at the center. The
 values, \code{limits} and the ticks are unchanged. Only on a continuous axis;
 a categorical one is ordered with \code{order(column, desc = TRUE)}.}
+
+\item{exponent}{The exponent of a \code{"power"} scale, a number greater
+than 0, and required with it.  Each value is placed at its power: 0.5 is
+the square root, which spreads out the small values, and 2 is the square,
+which spreads out the large ones.  The ticks are still labeled in the
+column's own units.  Zero has a place on a power axis; a value below zero
+has none.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

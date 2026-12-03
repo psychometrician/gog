@@ -921,6 +921,19 @@ export function mountView(target, options = {}, lines = []) {
 // ---------------------------------------------------------------------------
 
 /**
+ * A number of the axis's domain taken back to the column's own units. A log
+ * axis states its domain in powers of its base and a power axis in the values
+ * raised to its exponent, because those are the spaces positions are linear
+ * in. A place below zero on a power axis is left of every value, and reads as
+ * the axis's zero.
+ */
+export function fromScale(axis, v) {
+  if (axis.log) return axis.log ** v;
+  if (axis.power) return Math.max(0, v) ** (1 / axis.power);
+  return v;
+}
+
+/**
  * Where a value sits on an axis, in the units the panel rectangle is written
  * in. `boundOn` run forwards, and the only other arithmetic the browser needs.
  */
@@ -935,8 +948,11 @@ export function placeOn(axis, value) {
     return axis.lo + ((i - axis.from) / (axis.to - axis.from || 1)) * (axis.hi - axis.lo);
   }
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  const v = axis.log ? Math.log(value) / Math.log(axis.log) : value;
-  // A zero or a negative has no place on a log axis. It came back as `-Infinity`
+  const v = axis.log ? Math.log(value) / Math.log(axis.log)
+    : axis.power ? (value >= 0 ? value ** axis.power : NaN)
+    : value;
+  // A zero or a negative has no place on a log axis, nor a negative on a power
+  // one. It came back as `-Infinity`
   // or `NaN`, and a `NaN` met first silenced a whole panel's readout, since no
   // distance is smaller than it. The engine refuses such a value in the column
   // it places, so one arrives only from a table the axis does not measure.
@@ -1152,6 +1168,7 @@ export function readPanels(container) {
       const [from, to] = span.split(" ").map(Number);
       const cats = g.getAttribute(`data-${name}-cats`);
       const log = g.getAttribute(`data-${name}-log`);
+      const power = g.getAttribute(`data-${name}-power`);
       const drawn = g.getAttribute(`data-${name}-fields`);
       return {
         field: g.getAttribute(`data-${name}-field`),
@@ -1161,6 +1178,7 @@ export function readPanels(container) {
         fields: drawn === null ? [] : drawn.split("|"),
         from, to, lo, hi,
         log: log === null ? null : Number(log),
+        power: power === null ? null : Number(power),
         cats: cats === null ? null : cats.split("|"),
       };
     };

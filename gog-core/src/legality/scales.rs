@@ -261,7 +261,7 @@ pub(super) fn check_scale(
 ) {
     let scaled_channel = reads_a_scale(channel);
     // Nothing said about scaling — the overwhelmingly common case.
-    if def.scale.is_none() && def.base.is_none() {
+    if def.scale.is_none() && def.base.is_none() && def.exponent.is_none() {
         return;
     }
 
@@ -273,9 +273,11 @@ pub(super) fn check_scale(
             message: format!(
                 "gog: `{what}` on `{c}({field})`: {why}, so there is no scale for it to run \
                  along. Drop `{what}`.",
-                what = match (def.scale.is_some(), def.base.is_some()) {
-                    (true, true) => "scale` and `base",
-                    (false, true) => "base",
+                what = match (def.scale.is_some(), def.base.is_some(), def.exponent.is_some()) {
+                    (true, true, _) => "scale` and `base",
+                    (true, _, true) => "scale` and `exponent",
+                    (false, true, _) => "base",
+                    (false, _, true) => "exponent",
                     _ => "scale",
                 }
             ),
@@ -292,6 +294,19 @@ pub(super) fn check_scale(
             message: format!(
                 "gog: `{c}({field}, base = …)` has no scale to be the base of. A base belongs to \
                  a logarithm — add `scale = \"log\"`, or remove the base."
+            ),
+        });
+        return;
+    }
+
+    // An exponent belongs to a power scale by the same rule (ruled 2026-12-02).
+    if def.exponent.is_some() && def.scale != Some(ScaleType::Power) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{c}({field}, exponent = …)` has no scale to be the exponent of. An \
+                 exponent belongs to a power scale — add `scale = \"power\"`, or remove the \
+                 exponent."
             ),
         });
         return;
@@ -407,6 +422,80 @@ pub(super) fn check_scale(
                          Removing the scale alone would leave the continuous axis you were trying \
                          to escape. Store `{field}` as a categorical column before plotting, and \
                          drop the scale. To cut the numbers into ranges instead, use `bin`."
+                    ),
+                });
+            }
+        }
+
+        // **A power scale is the log scale's sibling** (ruled 2026-12-02): each
+        // value placed at its power, the square root at `exponent = 0.5`. It asks
+        // the questions the log arm below asks, in the same order, and differs in
+        // two answers. Its one parameter has no default, since no single power is
+        // the obvious one the way base 10 is, so it is required. And zero has a
+        // place, which is what a square root of a count has over a logarithm; only
+        // the values below zero have none.
+        ScaleType::Power => {
+            match def.exponent {
+                None => {
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: format!(
+                            "gog: `{c}({field}, scale = \"power\")` needs an exponent to raise \
+                             each value to. Write it beside the scale: `exponent = 0.5` for a \
+                             square root, `exponent = 2` for a square."
+                        ),
+                    });
+                    return;
+                }
+                Some(p) if !p.is_finite() || p <= 0.0 => {
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: format!(
+                            "gog: `{c}({field}, exponent = {p})` is not an exponent a power \
+                             scale can use — it must be a number greater than 0, or the axis \
+                             would run backwards or collapse to one point. Use 0.5 for a square \
+                             root, or 2 for a square."
+                        ),
+                    });
+                    return;
+                }
+                Some(_) => {}
+            }
+            if actual == VarType::Discrete {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field}, scale = \"power\")` needs a continuous column to \
+                         raise to a power, but `{field}` is categorical. A categorical column \
+                         already gets a categorical axis — remove `scale = \"power\"`."
+                    ),
+                });
+                return;
+            }
+            if df.time_unit(field).is_some() {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field}, scale = \"power\")` — `{field}` is a date column, \
+                         and a moment in time has no power: the calendar's zero is an arbitrary \
+                         origin. Put the power scale on the measured axis instead, or remove \
+                         the scale."
+                    ),
+                });
+                return;
+            }
+            if !values_are_the_input {
+                return;
+            }
+            let warp = crate::scale::Warp::Power(def.exponent.unwrap_or(1.0));
+            if let Some(u) = crate::scale::unplaceable_by(df, field, warp) {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field}, scale = \"power\")` has no place for {} of {} rows — \
+                         a power scale places values from zero up, and `{field}` reaches {}. \
+                         Filter those rows before plotting, or use a linear scale.",
+                        u.count, u.total, u.smallest,
                     ),
                 });
             }
@@ -895,6 +984,25 @@ pub(super) fn check_limits(
     // A logarithm is undefined at zero and below, so an end there is an end the
     // axis cannot reach. Refused for the same reason a base ≤ 1 is: falling back
     // silently would draw a range nobody asked for.
+    // A power scale's axis starts at zero, so an end below it is refused by the
+    // same rule.
+    if matches!(def.scale.as_ref(), Some(ScaleType::Power)) {
+        for (which, end) in [("lower", lo), ("upper", hi)] {
+            if let Some(v) = end {
+                if v < 0.0 {
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: format!(
+                            "gog: `{c}({field}, scale = \"power\", limits = …)` puts its {which} \
+                             end at {v}, and a power scale places values from zero up. Use 0 or \
+                             a larger end."
+                        ),
+                    });
+                    return;
+                }
+            }
+        }
+    }
     if matches!(def.scale.as_ref(), Some(ScaleType::Log)) {
         for (which, end) in [("lower", lo), ("upper", hi)] {
             if let Some(v) = end {

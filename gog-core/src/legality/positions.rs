@@ -237,6 +237,7 @@ pub(super) fn check_layer_position(out: &mut Vec<Diagnostic>, spec: &PlotSpec, l
         }
         if !overrides(&own.scale, &axis.scale)
             && !overrides(&own.base, &axis.base)
+            && !overrides(&own.exponent, &axis.exponent)
             && !overrides(&own.limits, &axis.limits)
             && !overrides(&own.tick_count, &axis.tick_count)
         {

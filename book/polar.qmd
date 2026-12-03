@@ -653,9 +653,36 @@ center, while `stack` piles them, so each wedge here reaches the month's total.
 Her wedges show the yearly death rate per 1,000 soldiers, which takes account of
 an army that grew from about 8,600 men to over 40,000. And her radius grows as the
 square root of that rate, so a wedge's area is in proportion to it. Here the
-radius is the number of deaths itself, as for every polar bar in gog. So the
-first winter looks larger, beside the other months, than it does in her
-diagram. The next section explains why that matters.
+radius is the number of deaths itself, as for a polar bar on the default linear
+scale. So the first winter looks larger, beside the other months, than it does
+in her diagram.
+
+The square root she used is a
+[power scale](scales.qmd#a-power-scale-the-square-root) with `exponent = 0.5`,
+written on `y` like any other scale:
+
+```{r}
+data(nightingale) + bar * stack + x(month) +
+  y(deaths, scale = "power", exponent = 0.5) + color(cause) +
+  palette(c(Disease = "lightsteelblue", Wounds = "lightcoral",
+            Other = "dimgray")) +
+  polar(start = -90) +
+  title("The same deaths, with each wedge's area in proportion to them") |
+  facet(period)
+```
+
+*"Given the nightingale table: bars derived by stack, x is month, y is deaths
+on a power scale with exponent 0.5, color by cause, with a palette naming
+Disease lightsteelblue, Wounds lightcoral and Other dimgray, in polar, starting
+at -90, split into panel columns by period."*
+
+Now the area of each wedge is in proportion to the month's deaths, as the area
+in her diagram is to the death rate. The same holds for each colored piece: its
+area is in proportion to the deaths from its cause. A piece's area is in
+proportion to the difference between the squares of its outer and inner radius.
+On this scale, that difference is the piece's own deaths. The first winter is
+still the largest, but the wedges of the second year are no longer crowded near
+the center. The next section explains why the area matters.
 
 ## What a circle makes harder to read {#what-a-circle-makes-harder-to-read}
 

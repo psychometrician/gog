@@ -27,7 +27,7 @@ Here is the whole vocabulary: eleven kinds of word, and every word in each kind.
 | **Channels** | `x` `y` `z` `color` `size` `shape` `pattern` `opacity` `group` `label` `play` |
 | **Transforms** | `bin` `smooth` `straight` `count` `density` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, and the four collision modifiers, `dodge` `stack` `jitter` `repel` |
 | **Operators** | `+` layers, `*` derives, `|` and `/` arrange |
-| **Scales** | `linear` `log` `time` `category` `order` |
+| **Scales** | `linear` `log` `power` `time` `category` `order` |
 | **Spaces** | `flat` `space` `polar` `nest` `map` `globe` `network` |
 | **Settings** | `style` `theme` `palette` |
 | **Labels** | `title` `subtitle` `caption` `x_label` `y_label` `z_label` |
@@ -532,6 +532,7 @@ covers all six.
 |-------|-------------|
 | `linear` | Equal steps for equal differences. The default |
 | `log` | Equal steps for equal ratios, on `x`, `y`, `z`, `color`, `size` and `opacity`, with any `base` above 1 |
+| `power` | Places each value at the value raised to `exponent`, on the same six channels; `exponent = 0.5` is the square root |
 | `time` | Positions dates and times, chosen from the column type: dates and date-times |
 | `category` | One slot per distinct value, chosen from the column type: columns of text, and columns with a declared order |
 | `order` | The order of the categories along an axis. You can also [declare the order on the column](data.qmd): a factor in R, a pandas `Categorical` in Python, a `CategoricalArray` in Julia, `ordered()` in JavaScript |

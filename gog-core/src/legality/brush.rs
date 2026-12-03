@@ -294,20 +294,38 @@ fn selection_keeps(
     // a reader can write one, and what `at` means everywhere else — would be
     // compared against numbers it shares no scale with, and would match nothing
     // at all. Every plot in the manual that draws fully dimmed was log-scaled.
-    let logged = |field: &str| -> Option<f64> {
+    // A power scale rewrites its column the same way, so its bounds are taken
+    // into power space by the same rule.
+    let logged = |field: &str| -> Option<crate::scale::Warp> {
         for ch in [Channel::X, Channel::Y, Channel::Z] {
             if let Some(def) = spec.axis_def(&ch) {
-                if def.field == field && crate::scale::is_log(Some(def)) {
-                    return Some(crate::scale::log_base(Some(def)));
+                if def.field == field {
+                    if let Some(w) = crate::scale::warp_of(Some(def)) {
+                        return Some(w);
+                    }
                 }
             }
         }
         None
     };
+    // A bound below zero on a power axis is below every place on it, so it keeps
+    // everything as a lower end and nothing as an upper one. A log bound keeps
+    // the reading it always had.
+    let bound = |w: crate::scale::Warp, v: f64| match w {
+        crate::scale::Warp::Log(b) => v.log(b),
+        crate::scale::Warp::Power(_) if v < 0.0 => f64::NEG_INFINITY,
+        w => w.to(v),
+    };
+    // A corner of a traced outline below zero is drawn at the axis's zero, which
+    // is where the browser places a pointer that went past it.
+    let corner = |w: crate::scale::Warp, v: f64| match w {
+        crate::scale::Warp::Log(b) => v.log(b),
+        w => w.to(v.max(0.0)),
+    };
     for b in active {
         if let Some(at) = b.at {
             let at = match logged(&b.field) {
-                Some(base) => [at[0].log(base), at[1].log(base)],
+                Some(w) => [bound(w, at[0]), bound(w, at[1])],
                 None => at,
             };
             if let Some(col) = df.float_col(&b.field) {
@@ -341,7 +359,7 @@ fn selection_keeps(
                     .path
                     .iter()
                     .map(|[px, py]| {
-                        [bx.map_or(*px, |b| px.log(b)), by.map_or(*py, |b| py.log(b))]
+                        [bx.map_or(*px, |w| corner(w, *px)), by.map_or(*py, |w| corner(w, *py))]
                     })
                     .collect(),
             };

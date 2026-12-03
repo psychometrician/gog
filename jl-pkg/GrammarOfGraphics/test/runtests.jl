@@ -4193,6 +4193,26 @@ end
     end
 end
 
+# A power scale places each value at its power, `exponent = 0.5` for a square
+# root, and labels the axis in the column's own units (ruled 2026-12-02). Its
+# exponent is required, and a request carries it only when it is set. The same
+# block runs in all four bindings.
+@testset "a power scale draws, needs its exponent, and sends it only when set" begin
+    t = (n = [0.0, 100.0, 400.0, 900.0], v = [1.0, 2.0, 3.0, 4.0])
+    root = render_svg(data(t) + point + x(:n, scale = "power", exponent = 0.5) + y(:v))
+    @test root != render_svg(data(t) + point + x(:n) + y(:v))
+    @test occursin(">400<", root)
+    @refuses render_svg(data(t) + point + x(:n, scale = "power") + y(:v)) "needs an exponent"
+    @refuses x(:n, scale = "power", exponent = -1) "greater than 0"
+    mktempdir() do d
+        f = joinpath(d, "plot.json")
+        save_json(data(t) + point + x(:n) + y(:v), f)
+        @test !occursin("\"exponent\"", read(f, String))
+        save_json(data(t) + point + x(:n, scale = "power", exponent = 0.5) + y(:v), f)
+        @test occursin("\"exponent\":0.5", replace(read(f, String), " " => ""))
+    end
+end
+
 # A clustered tile plot with one position says it needs a category on each: it
 # refused the empty leaf axis as "``", a name the table does not have. The same
 # block runs in all four bindings.

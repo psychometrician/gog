@@ -7868,7 +7868,7 @@ fn a_calendar_axis_ends_the_way_the_mark_needs_it_to() {
             true,                                 // bar_at_values
             false,                                // bar_extent (that is y's job)
             mark == Mark::Area,                   // flush
-            None, false, 10.0, Some(crate::time::TimeUnit::Day), (None, None), (0.0, 0.0),
+            None, false, crate::scale::Warp::Log(10.0), Some(crate::time::TimeUnit::Day), (None, None), (0.0, 0.0),
             None, (None, None));
         (xs.1 - xs.0) / SECS_PER_DAY
     };
@@ -7933,6 +7933,64 @@ fn a_log_axis_is_labeled_in_data_units_not_exponents() {
     // The whole difference between a log scale and plotting log(gdp).
     assert!(svg.contains(">10<") && svg.contains(">10K<"),
             "expected decade labels in the reader's units");
+}
+
+/// **A power axis ticks at round numbers in the data's units, placed at their
+/// powers** (ruled 2026-12-02). On a square-root axis from 0 to 900 the tick at
+/// 225 stands halfway along, where the axis's middle is, and every label is a
+/// value of the column rather than its square root.
+#[test]
+fn a_power_axis_is_labeled_in_data_units_and_placed_at_the_powers() {
+    let n: Vec<f64> = (0..=30).map(|i| (i * i) as f64).collect();
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("n", n.clone()).with_float("v", n.iter().map(|v| 1000.0 + v.sqrt()).collect()))]);
+    let mut spec = PlotSpec::new().data("t").y("v").layer(Layer::new(Mark::Point));
+    spec.x = Some(ChannelDef::field("n").with_scale(ScaleType::Power).with_exponent(0.5));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    for label in [">0<", ">200<", ">400<", ">800<"] {
+        assert!(svg.contains(label), "no {label} tick");
+    }
+    assert!(!svg.contains(">10<") && !svg.contains(">20<"), "a tick names a square root");
+    // Every point stands on one straight line: `v` is the square root of `n`
+    // (moved up by 1000), and the axis places `n` at its square root.
+    let centers: Vec<(f64, f64)> = svg.lines()
+        .filter(|l| l.trim_start().starts_with("<circle"))
+        .filter_map(|l| {
+            let a = |k: &str| l.split(&format!(" {k}=\"")).nth(1)?.split('"').next()?.parse::<f64>().ok();
+            Some((a("cx")?, a("cy")?))
+        })
+        .collect();
+    assert_eq!(centers.len(), 31, "every point draws");
+    let (a, b) = (centers[0], centers[30]);
+    for &(x, y) in &centers {
+        let on = a.1 + (x - a.0) / (b.0 - a.0) * (b.1 - a.1);
+        assert!((y - on).abs() < 0.05, "({x}, {y}) is off the line");
+    }
+}
+
+/// A bar on a power axis stands on zero, which has a place there, where a log
+/// axis sends it to the axis's own foot.
+#[test]
+fn a_bar_on_a_power_axis_stands_on_zero() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "q"])).with_float("v", vec![100.0, 400.0]))]);
+    let mut spec = PlotSpec::new().data("t").x("a").layer(Layer::new(Mark::Bar));
+    spec.y = Some(ChannelDef::field("v").with_scale(ScaleType::Power).with_exponent(0.5));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    let attr = |l: &str, k: &str| -> f64 {
+        l.split(&format!(" {k}=\"")).nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+    };
+    let bars: Vec<(f64, f64)> = svg.lines()
+        .filter(|l| l.trim_start().starts_with("<rect x=") && l.contains("fill-opacity"))
+        .map(|l| (attr(l, "y"), attr(l, "height")))
+        .collect();
+    assert_eq!(bars.len(), 2, "{bars:?}");
+    // Both stand on one foot, and the square roots 10 and 20 make the second
+    // bar twice the first.
+    assert!((bars[0].0 + bars[0].1 - (bars[1].0 + bars[1].1)).abs() < 0.05, "{bars:?}");
+    assert!((bars[1].1 / bars[0].1 - 2.0).abs() < 0.01, "{bars:?}");
+    assert!(svg.contains(">0<"), "zero is a tick on the axis the bars stand on");
 }
 
 #[test]
@@ -9175,7 +9233,7 @@ fn a_derived_axis_left_with_two_ticks_takes_a_finer_step() {
         let df = DataFrame::new().with_float("v", vec![lo, hi]);
         let refs: Vec<&DataFrame> = vec![&df];
         let (t, _, _) = build_axis(
-            &refs, &[], &[], "v", None, false, true, false, false, count, false, 10.0,
+            &refs, &[], &[], "v", None, false, true, false, false, count, false, crate::scale::Warp::Log(10.0),
             None, (None, None), (0.0, 0.0), None, (None, None));
         t.values
     };
@@ -9258,7 +9316,7 @@ fn a_log_axis_holds_its_bars_rather_than_its_decades() {
     let (_, range, _) = build_axis(
         &[&df], &[&df], &[], "gdp", None,
         /* bar_position */ true, /* bar_at_values */ true, false, false, None,
-        /* is_log */ true, 10.0, None, (None, None), (0.0, 0.0), None,
+        /* is_log */ true, crate::scale::Warp::Log(10.0), None, (None, None), (0.0, 0.0), None,
         (None, None),
     );
     // The half-slot beyond the end bars is inside the axis, both ends.
@@ -9399,7 +9457,7 @@ fn a_stated_end_is_not_pulled_back_to_the_baseline() {
     let df = data.get("t").unwrap();
     let eff: Vec<DataFrame> = spec.layers.iter().map(|_| df.clone()).collect();
     let refs: Vec<&DataFrame> = eff.iter().collect();
-    let (_, ys, _) = build_axis(&refs, &[], &[], "v", None, false, true, true, false, None, false, 10.0, None,
+    let (_, ys, _) = build_axis(&refs, &[], &[], "v", None, false, true, true, false, None, false, crate::scale::Warp::Log(10.0), None,
                              crate::scale::domain_of(spec.axis_def(&Channel::Y)), (0.0, 0.0), None, (None, None));
     assert_eq!(ys.0, 20.0, "the stated end holds against the stretch-to-zero");
 }
@@ -9952,7 +10010,7 @@ fn axis_range_x(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> (TickSpec
     // assertion then passes against the (0, 1) fallback.
     let field = spec.axis_def(&Channel::X).map(|d| d.field.clone()).unwrap_or_default();
     let (t, range, _) = build_axis(&refs, &[], &[], &field, None, false, true, false,
-               has_area && !has_point, None, false, 10.0, None,
+               has_area && !has_point, None, false, crate::scale::Warp::Log(10.0), None,
                crate::scale::domain_of(spec.axis_def(&Channel::X)), (0.0, 0.0), None, (None, None));
     (t, range)
 }

@@ -1291,6 +1291,13 @@ fn a_log_scale_on_a_packed_measure_is_refused() {
     let out = check(&spec, &data());
     assert!(out.iter().any(|d| d.message.contains("share of the total")),
             "a log scale was accepted in a packed panel: {:?}", msgs(&out));
+    // A power scale changes nothing there either (ruled 2026-12-02).
+    let mut spec = PlotSpec::new().data("t").coord(CoordSpace::Nest)
+        .layer(Layer::new(Mark::Bar).transform(Transform::Sum));
+    spec.y = Some(ChannelDef::field("gdp").with_scale(ScaleType::Power).with_exponent(0.5));
+    let out = check(&spec, &data());
+    assert!(out.iter().any(|d| d.message.contains("`y(scale = \"power\")` with `nest()`")),
+            "a power scale was accepted in a packed panel: {:?}", msgs(&out));
 }
 
 #[test]
@@ -3012,6 +3019,47 @@ fn a_log_scale_names_the_rows_it_cannot_place() {
     assert!(d[0].message.contains("-4"), "{}", d[0].message);
 }
 
+/// **A power scale asks the log scale's questions** (ruled 2026-12-02): an
+/// exponent it cannot do without, one greater than zero, a column of numbers,
+/// and values it can place. Zero is one of them; a value below zero is not.
+#[test]
+fn a_power_scale_needs_its_exponent_and_numbers_from_zero_up() {
+    let df = DataFrame::new()
+        .with_float("v", vec![0.0, 4.0, -9.0, 100.0])
+        .with_float("n", vec![0.0, 1.0, 4.0, 9.0])
+        .with_float("y", vec![1.0, 2.0, 3.0, 4.0])
+        .with_str("c", vec!["a".into(), "b".into(), "c".into(), "d".into()]);
+    let m = HashMap::from([("t".to_string(), df)]);
+    let with = |def: ChannelDef| {
+        let mut spec = PlotSpec::new().data("t").y("y");
+        spec.x = Some(def);
+        check(&spec.layer(Layer::new(Mark::Point)), &m)
+    };
+    let pow = |f: &str| ChannelDef::field(f).with_scale(ScaleType::Power);
+
+    // Zero and above: drawn.
+    assert!(with(pow("n").with_exponent(0.5)).is_empty());
+    assert!(with(pow("n").with_exponent(2.0)).is_empty());
+    let refused = |d: Vec<Diagnostic>, says: &str| {
+        assert_eq!(kinds(&d), vec![DiagnosticKind::Illegal], "{:?}", msgs(&d));
+        assert!(d[0].message.contains(says), "{}", d[0].message);
+    };
+    refused(with(pow("n")), "needs an exponent");
+    refused(with(pow("n").with_exponent(0.0)), "greater than 0");
+    refused(with(pow("n").with_exponent(-1.0)), "greater than 0");
+    refused(with(ChannelDef::field("n").with_exponent(0.5)), "add `scale = \"power\"`");
+    refused(with(ChannelDef::field("n").with_scale(ScaleType::Log).with_exponent(0.5)),
+            "no scale to be the exponent of");
+    refused(with(pow("n").with_exponent(0.5).with_base(2.0)), "base belongs to");
+    refused(with(pow("c").with_exponent(0.5)), "is categorical");
+    let d = with(pow("v").with_exponent(0.5));
+    refused(d.clone(), "1 of 4");
+    assert!(d[0].message.contains("-9"), "{}", d[0].message);
+    refused(with(pow("n").with_exponent(0.5).with_limits(Some(-1.0), None)),
+            "places values from zero up");
+    assert!(with(pow("n").with_exponent(0.5).with_limits(Some(0.0), None)).is_empty());
+}
+
 #[test]
 fn a_transforms_output_axis_is_not_judged_on_its_raw_column() {
     // `bar * sum` over profits that are individually negative but sum to a
@@ -3551,6 +3599,11 @@ fn a_flow_refuses_a_log_amount_other_stages_and_two_shared_orders() {
         .layer(stage(Mark::Ribbon, &["from", "to"]));
     assert!(fatal(&log, &table).iter().any(|m| m.contains("cannot read a running total")),
         "{:?}", fatal(&log, &table));
+    // A power scale, by the same argument (ruled 2026-12-02).
+    let mut power = PlotSpec::new().data("f").layer(stage(Mark::Ribbon, &["from", "to"]));
+    power.y = Some(ChannelDef::field("n").with_scale(ScaleType::Power).with_exponent(0.5));
+    assert!(fatal(&power, &table).iter().any(|m| m.contains("A power scale cannot read a running total")),
+        "{:?}", fatal(&power, &table));
 
     // Layers that name other stages, or the same stages in another order.
     for other in [&["from", "kind"][..], &["to", "from"][..]] {

@@ -76,7 +76,7 @@ impl SvgRenderer {
                          xs: (f64, f64), ys: (f64, f64),
                          cat_x: Option<&Vec<String>>, cat_y: Option<&Vec<String>>,
                          x_field: &str, y_field: &str, plane: bool,
-                         x_log: Option<f64>, y_log: Option<f64>,
+                         x_log: Option<crate::scale::Warp>, y_log: Option<crate::scale::Warp>,
                          facts: &PanelFacts<'_>) {
         // A packing has regions rather than coordinates, so there is no domain to
         // state and nothing for a gesture to invert. The dimming still works
@@ -87,10 +87,10 @@ impl SvgRenderer {
         if !(brushed || pointed) || !plane {
             return;
         }
-        // Named per axis rather than renamed after the fact. The log base below
-        // is built with a `replace`, and the same trick applied here would have
-        // emitted `data-cats` twice — once per axis, colliding — which is what it
-        // did, so a drag on a categorical axis could never find its slots.
+        // Named per axis rather than renamed after the fact. A `replace` here would
+        // have emitted `data-cats` twice — once per axis, colliding — which is what
+        // it did, so a drag on a categorical axis could never find its slots. The
+        // warp below is named per axis the same way.
         let cats = |axis: &str, c: Option<&Vec<String>>| {
             c.map(|v| format!(" data-{axis}-cats=\"{}\"", v.iter()
                 .map(|s| crate::render::text::esc(s)).collect::<Vec<_>>().join("|")))
@@ -106,7 +106,13 @@ impl SvgRenderer {
         // travels with the domain and says how to come back: `base^v`. Without
         // it a drag on a log axis produces a bound in the wrong units entirely,
         // and the engine then compares it against raw values.
-        let base = |b: Option<f64>| b.map(|b| format!(" data-log=\"{b}\"")).unwrap_or_default();
+        // A power axis states its domain in power space for the same reason, and its
+        // exponent says how to come back: `v^(1/exponent)`.
+        let base = |axis: &str, w: Option<crate::scale::Warp>| match w {
+            Some(crate::scale::Warp::Log(b)) => format!(" data-{axis}-log=\"{b}\""),
+            Some(crate::scale::Warp::Power(p)) => format!(" data-{axis}-power=\"{p}\""),
+            None => String::new(),
+        };
         // Which slice of the table this panel holds. A faceted plot is one plot
         // over one table, so a browser walking the rows cannot tell which panel
         // a row belongs in: it answers a pointer in the Europe panel with an
@@ -185,9 +191,9 @@ impl SvgRenderer {
                     r#"{fc}{fr}{pp}{pl}/>"#),
             x0 = l.x0, y0 = l.y0, x1 = l.x1, y1 = l.y1,
             xn = crate::render::text::esc(x_field), xa = fields("x", &along_x), xf = xs.0, xt = xs.1,
-            xc = cats("x", cat_x), xl = base(x_log).replace("data-log", "data-x-log"),
+            xc = cats("x", cat_x), xl = base("x", x_log),
             yn = crate::render::text::esc(y_field), ya = fields("y", &along_y), yf = ys.0, yt = ys.1,
-            yc = cats("y", cat_y), yl = base(y_log).replace("data-log", "data-y-log"),
+            yc = cats("y", cat_y), yl = base("y", y_log),
             fc = slice("col", facts.facet_col), fr = slice("row", facts.facet_row),
             pp = play, pl = place,
         ).unwrap();

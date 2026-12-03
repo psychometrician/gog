@@ -684,6 +684,39 @@ test("placeOn is boundOn run forwards, on every kind of axis", () => {
   assert.equal(placeOn(cats, "Nowhere"), null);
 });
 
+test("a power axis states its domain in powers, and the browser comes back", () => {
+  // A square-root axis over 0..900: the engine states 0 to 30.
+  const sqrt = { from: 0, to: 30, lo: 0, hi: 300, log: null, power: 0.5, cats: null };
+  const { at } = boundOn(sqrt, 0, 300);
+  assert.ok(Math.abs(at[1] - 900) < 1e-9, `got ${at[1]}`);
+  assert.equal(at[0], 0);
+  // 225 is halfway along, where the square root is 15, and the round trip holds.
+  assert.ok(Math.abs(placeOn(sqrt, 225) - 150) < 1e-9);
+  assert.ok(Math.abs(valueOn(sqrt, placeOn(sqrt, 400)) - 400) < 1e-9);
+  // Below zero there is no place, and a pointer past zero reads as zero.
+  assert.equal(placeOn(sqrt, -1), null);
+  const past = { from: -2, to: 30, lo: 0, hi: 320, log: null, power: 0.5, cats: null };
+  assert.equal(valueOn(past, 0), 0);
+});
+
+test("the engine's frame states a power axis, and the page reads it", { skip: !have }, async () => {
+  const engine = await loadEngine(fs.readFileSync(WASM));
+  const req = {
+    spec: {
+      data: "t",
+      x: { field: "n", scale: "power", exponent: 0.5 }, y: { field: "v" },
+      layers: [{ mark: "point", encodings: {}, transforms: [] }],
+      brush: [{ field: "n" }],
+    },
+    data: { t: { floats: { n: [0, 100, 400, 900], v: [1, 2, 3, 4] } } },
+  };
+  const { svg, error } = renderSpec(engine, req);
+  assert.equal(error, null, error);
+  assert.ok(svg.includes('data-x-power="0.5"'), "the frame states the exponent");
+  assert.ok(!svg.includes("data-x-log"), "a power axis is not a log axis");
+  assert.equal(svg, viaCli(req), "the browser engine draws what the CLI draws");
+});
+
 // ---------------------------------------------------------------------------
 // The traced shape — a selection that is not a rectangle
 // ---------------------------------------------------------------------------

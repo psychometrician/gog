@@ -143,6 +143,123 @@ pub fn log_of(def: Option<&ChannelDef>) -> Option<f64> {
     if is_log(def) { Some(log_base(def)) } else { None }
 }
 
+// ---------------------------------------------------------------------------
+// Warp — the two scales that bend the line: a logarithm and a power
+// ---------------------------------------------------------------------------
+
+/// How a continuous scale bends the line between a value and its position.
+///
+/// **A power scale is a log scale's sibling, and every rule the log scale keeps,
+/// it keeps** (ruled 2026-12-02): the column is taken into scale space before the
+/// transform that groups by it and after the one that writes it (this module's
+/// ordering rule), a fit is fitted to the points as drawn, and a stated end
+/// arrives in the data's units. So the renderer carries one `Warp` where it
+/// carried a log base, and asks it the two questions: where a value goes, and
+/// what value is at a position. Only two things differ, and the variant answers
+/// both: which values have no position (a log has none at or below zero, a power
+/// none below zero), and how the ticks are chosen (powers of the base for a log,
+/// round numbers in the data's units for a power).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Warp {
+    /// `log(v)` in this base.
+    Log(f64),
+    /// `v` raised to this exponent: 0.5 is the square root.
+    Power(f64),
+}
+
+impl Warp {
+    /// A value's position, or `NaN` where it has none.
+    pub fn to(self, v: f64) -> f64 {
+        match self {
+            Warp::Log(b) => to_log(v, b),
+            Warp::Power(p) => to_power(v, p),
+        }
+    }
+
+    /// The value at a position: labels a tick, and reads a pointer back.
+    pub fn from(self, x: f64) -> f64 {
+        match self {
+            Warp::Log(b) => from_log(x, b),
+            Warp::Power(p) => from_power(x, p),
+        }
+    }
+
+    /// Where a pile's foot of `v` stands. A foot of zero on a log axis is the
+    /// axis's own foot, which no finite position names; on a power axis zero is
+    /// a position like any other.
+    pub fn foot(self, v: f64) -> f64 {
+        match self {
+            Warp::Log(_) if v <= 0.0 => f64::NEG_INFINITY,
+            w => w.to(v),
+        }
+    }
+
+    /// Does this value have a position here?
+    pub fn places(self, v: f64) -> bool {
+        v.is_finite() && match self {
+            Warp::Log(_) => v > 0.0,
+            Warp::Power(_) => v >= 0.0,
+        }
+    }
+
+    /// The log base, for the two things only a log axis does with it.
+    pub fn log_base(self) -> Option<f64> {
+        match self { Warp::Log(b) => Some(b), Warp::Power(_) => None }
+    }
+}
+
+/// The exponent a power scale's binding names, when it names a usable one.
+pub fn power_exponent(def: Option<&ChannelDef>) -> Option<f64> {
+    def.and_then(|d| d.exponent).filter(|p| *p > 0.0 && p.is_finite())
+}
+
+/// The warp this binding asks for: a log scale's base, or a power scale's
+/// exponent. `None` for every other scale, and for a power scale with no usable
+/// exponent, which `legality` refuses before it reaches a drawing.
+pub fn warp_of(def: Option<&ChannelDef>) -> Option<Warp> {
+    match def.and_then(|d| d.scale.as_ref()) {
+        Some(ScaleType::Log) => Some(Warp::Log(log_base(def))),
+        Some(ScaleType::Power) => power_exponent(def).map(Warp::Power),
+        _ => None,
+    }
+}
+
+/// A value's position on a power scale, or `NaN` below zero, where a fractional
+/// power has no real value and an even one would fold the negatives onto the
+/// positives. Zero is a position, which is what a power scale has over a log.
+pub fn to_power(v: f64, exponent: f64) -> f64 {
+    if !(v >= 0.0) {
+        return f64::NAN;
+    }
+    if exponent == 0.5 { v.sqrt() } else { v.powf(exponent) }
+}
+
+/// The value at a power-scale position.
+pub fn from_power(x: f64, exponent: f64) -> f64 {
+    if !(x >= 0.0) {
+        return f64::NAN;
+    }
+    if exponent == 0.5 { x * x } else { x.powf(1.0 / exponent) }
+}
+
+/// Replace one column with its positions under `warp`, every other column kept.
+pub fn warp_column(df: &DataFrame, field: &str, warp: Warp) -> DataFrame {
+    let names: Vec<String> = df.column_names().map(str::to_string).collect();
+    let mut out = DataFrame::new();
+    for name in names {
+        if let Some(vals) = df.float_col(&name) {
+            out = if name == field {
+                out.with_float(name, vals.iter().map(|&v| warp.to(v)).collect())
+            } else {
+                out.with_float(name, vals.clone())
+            };
+        } else if let Some(vals) = df.str_col(&name) {
+            out = out.with_str(name, vals.clone());
+        }
+    }
+    out
+}
+
 /// The stated domain for this binding, in the data's own units (spec §10).
 ///
 /// Either end is `None` on its own, which leaves that end to the data:
@@ -224,10 +341,11 @@ pub fn within_domain(lo: Option<f64>, hi: Option<f64>, v: f64) -> bool {
 /// three times: `color`, `size` and `opacity` differ in what they do with the
 /// fraction, not in how they compute it.
 pub struct ChannelScale {
-    /// Range ends, already in scale space — log positions when `base` is set.
+    /// Range ends, already in scale space — log or power positions when `warp`
+    /// is set.
     lo: f64,
     hi: f64,
-    base: Option<f64>,
+    warp: Option<Warp>,
 }
 
 impl ChannelScale {
@@ -239,7 +357,7 @@ impl ChannelScale {
     /// was a real risk with eight call sites — the compiler now asks both at
     /// once.
     pub fn of(col: &[f64], def: Option<&ChannelDef>) -> Self {
-        Self::of_parts(col, log_of(def), domain_of(def))
+        Self::of_parts(col, warp_of(def), domain_of(def))
     }
 
     /// The mechanism under [`of`](Self::of): a column's own range, then the
@@ -252,11 +370,11 @@ impl ChannelScale {
     /// The stated ends arrive in the **data's own units** and are converted into
     /// scale space here, which is what makes `color(gdp, scale = "log", limits =
     /// c(100, 1e5))` mean what it reads as: dollars, on a decade ramp.
-    pub fn of_parts(col: &[f64], base: Option<f64>, limits: (Option<f64>, Option<f64>)) -> Self {
+    pub fn of_parts(col: &[f64], warp: Option<Warp>, limits: (Option<f64>, Option<f64>)) -> Self {
         let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
         for &v in col {
-            let x = match base {
-                Some(b) => to_log(v, b),
+            let x = match warp {
+                Some(w) => w.to(v),
                 None => v,
             };
             if x.is_finite() {
@@ -271,8 +389,8 @@ impl ChannelScale {
         // A stated end wins outright — that is the whole point of stating it —
         // and each end is independent, so a half-stated domain leaves the other
         // to the data.
-        let to_scale = |v: f64| match base {
-            Some(b) => to_log(v, b),
+        let to_scale = |v: f64| match warp {
+            Some(w) => w.to(v),
             None => v,
         };
         if let Some(l) = limits.0 {
@@ -283,19 +401,19 @@ impl ChannelScale {
             let h = to_scale(h);
             if h.is_finite() { hi = h }
         }
-        Self { lo, hi, base }
+        Self { lo, hi, warp }
     }
 
     /// A scale for a channel that is not bound — everything sits at the bottom.
     pub fn unbound() -> Self {
-        Self { lo: 0.0, hi: 1.0, base: None }
+        Self { lo: 0.0, hi: 1.0, warp: None }
     }
 
     /// Where `v` sits between the ends. `NaN` when a log scale cannot place it,
     /// which the caller must skip rather than draw.
     pub fn fraction(&self, v: f64) -> f64 {
-        let x = match self.base {
-            Some(b) => to_log(v, b),
+        let x = match self.warp {
+            Some(w) => w.to(v),
             None => v,
         };
         (x - self.lo) / (self.hi - self.lo).max(1e-12)
@@ -305,8 +423,8 @@ impl ChannelScale {
     /// used by legends to label what a swatch actually stands for.
     pub fn value_at(&self, f: f64) -> f64 {
         let x = self.lo + f * (self.hi - self.lo);
-        match self.base {
-            Some(b) => from_log(x, b),
+        match self.warp {
+            Some(w) => w.from(x),
             None => x,
         }
     }
@@ -339,8 +457,14 @@ pub struct Unplaceable {
 /// branch on. A missing or non-numeric column is also `None`: it is a different
 /// defect, reported by a different rule.
 pub fn unplaceable(df: &DataFrame, field: &str) -> Option<Unplaceable> {
+    unplaceable_by(df, field, Warp::Log(DEFAULT_LOG_BASE))
+}
+
+/// [`unplaceable`] for either warp: zero and below for a log, below zero for a
+/// power.
+pub fn unplaceable_by(df: &DataFrame, field: &str, warp: Warp) -> Option<Unplaceable> {
     let vals = df.float_col(field)?;
-    let bad: Vec<f64> = vals.iter().copied().filter(|v| *v <= 0.0 || !v.is_finite()).collect();
+    let bad: Vec<f64> = vals.iter().copied().filter(|v| !warp.places(*v)).collect();
     if bad.is_empty() {
         return None;
     }
@@ -359,6 +483,43 @@ pub fn unplaceable(df: &DataFrame, field: &str) -> Option<Unplaceable> {
 mod tests {
     use super::*;
     use crate::ir::ChannelDef;
+
+    /// **A power scale places zero and refuses only what lies below it** (ruled
+    /// 2026-12-02), and its two directions undo each other.
+    #[test]
+    fn a_power_warp_places_zero_and_comes_back() {
+        let sqrt = Warp::Power(0.5);
+        assert_eq!(sqrt.to(0.0), 0.0);
+        assert_eq!(sqrt.to(900.0), 30.0);
+        assert_eq!(sqrt.from(30.0), 900.0);
+        assert!(sqrt.to(-1.0).is_nan());
+        assert!(sqrt.places(0.0) && !sqrt.places(-0.5) && !sqrt.places(f64::NAN));
+        let square = Warp::Power(2.0);
+        assert_eq!(square.to(3.0), 9.0);
+        assert!((square.from(9.0) - 3.0).abs() < 1e-12);
+        // A pile's foot at zero is a position on a power axis, and the axis's
+        // own bottom on a log one.
+        assert_eq!(sqrt.foot(0.0), 0.0);
+        assert_eq!(Warp::Log(10.0).foot(0.0), f64::NEG_INFINITY);
+        assert!(!Warp::Log(10.0).places(0.0));
+    }
+
+    /// The binding names the warp: a power scale with its exponent, and none when
+    /// the exponent is missing, which `legality` refuses before any drawing.
+    #[test]
+    fn the_binding_names_its_warp() {
+        let pow = ChannelDef::field("n").with_scale(ScaleType::Power).with_exponent(0.5);
+        assert_eq!(warp_of(Some(&pow)), Some(Warp::Power(0.5)));
+        let bare = ChannelDef::field("n").with_scale(ScaleType::Power);
+        assert_eq!(warp_of(Some(&bare)), None);
+        let log = ChannelDef::field("n").with_scale(ScaleType::Log).with_base(2.0);
+        assert_eq!(warp_of(Some(&log)), Some(Warp::Log(2.0)));
+        assert_eq!(warp_of(Some(&ChannelDef::field("n"))), None);
+        // A square-root scale's middle is a quarter of the way along the values.
+        let sc = ChannelScale::of_parts(&[0.0, 100.0], Some(Warp::Power(0.5)), (None, None));
+        assert!((sc.fraction(25.0) - 0.5).abs() < 1e-12);
+        assert!((sc.value_at(0.5) - 25.0).abs() < 1e-9);
+    }
 
     #[test]
     fn log_positions_are_decades() {
@@ -465,25 +626,25 @@ mod tests {
         let mid = col[col.len() / 2];
 
         assert!(ChannelScale::of_parts(&col, None, (None, None)).fraction(mid) < 0.02);
-        assert!((ChannelScale::of_parts(&col, Some(10.0), (None, None)).fraction(mid) - 0.5).abs() < 0.05);
+        assert!((ChannelScale::of_parts(&col, Some(Warp::Log(10.0)), (None, None)).fraction(mid) - 0.5).abs() < 0.05);
     }
 
     #[test]
     fn the_middle_of_a_log_scale_is_the_geometric_mean() {
         // Not `(min + max) / 2`. A legend's middle label has to name the color
         // painted half way along the strip, and on a log ramp that is √(min·max).
-        let sc = ChannelScale::of_parts(&[100.0, 10_000.0], Some(10.0), (None, None));
+        let sc = ChannelScale::of_parts(&[100.0, 10_000.0], Some(Warp::Log(10.0)), (None, None));
         assert!((sc.mid() - 1000.0).abs() < 1e-6, "got {}", sc.mid());
         assert_eq!(ChannelScale::of_parts(&[100.0, 10_000.0], None, (None, None)).mid(), 5050.0);
     }
 
     #[test]
     fn a_value_a_log_channel_cannot_place_yields_no_fraction() {
-        let sc = ChannelScale::of_parts(&[1.0, 100.0], Some(10.0), (None, None));
+        let sc = ChannelScale::of_parts(&[1.0, 100.0], Some(Warp::Log(10.0)), (None, None));
         assert!(sc.fraction(0.0).is_nan());
         assert!(sc.fraction(-1.0).is_nan());
         // And one unplaceable row must not drag the ends to infinity.
-        let sc = ChannelScale::of_parts(&[1.0, 0.0, 100.0], Some(10.0), (None, None));
+        let sc = ChannelScale::of_parts(&[1.0, 0.0, 100.0], Some(Warp::Log(10.0)), (None, None));
         assert_eq!(sc.min(), 1.0);
         assert!((sc.max() - 100.0).abs() < 1e-9);
     }

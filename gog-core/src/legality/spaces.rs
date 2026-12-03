@@ -1423,14 +1423,15 @@ pub(super) fn check_nest(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
     // defect exactly (§18), caught this time before it shipped.
     for ch in [Channel::X, Channel::Y] {
         let Some(enc) = spec.axis_def(&ch) else { continue };
-        if matches!(enc.scale, Some(ScaleType::Log)) {
+        if let Some(s @ (ScaleType::Log | ScaleType::Power)) = enc.scale.as_ref() {
+            let s = if *s == ScaleType::Log { "log" } else { "power" };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: format!(
-                    "gog: `{}(scale = \"log\")` with `nest()` — a packed region's size is its \
+                    "gog: `{}(scale = \"{s}\")` with `nest()` — a packed region's size is its \
                      **share of the total**, which is arithmetic on the values themselves, so a \
-                     log scale would change nothing about the picture. Drop the scale, or drop \
-                     `nest()` to read the values against a log axis.",
+                     {s} scale would change nothing about the picture. Drop the scale, or drop \
+                     `nest()` to read the values against a {s} axis.",
                     channel_name(&ch)
                 ),
             });

@@ -239,12 +239,14 @@ pub(super) fn check_page_facets(out: &mut Vec<Diagnostic>, figure: &Figure) {
 /// sentence states decides instead. A linear histogram of `gdp` above or beside a
 /// log scatter of `gdp` is the usual way to show what a log scale does, and both
 /// readings are written out, so each plot keeps its own scale and draws its own
-/// axis. Compared: the scale (log, with its base, or category, against the
+/// axis. Compared: the scale (log, with its base, power, with its exponent, or
+/// category, against the
 /// column's own reading) and the limits. `linear` and `time` stated outright are
 /// the column's own reading, so they match a binding that says nothing.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct AxisReading {
-    log_base: Option<f64>,
+    /// A log scale with its base, or a power scale with its exponent.
+    warp: Option<crate::scale::Warp>,
     category: bool,
     limits: Option<[Option<f64>; 2]>,
     /// The direction is part of the reading (2026-11-28, 0.6.4 round (a)): two
@@ -256,7 +258,7 @@ pub(crate) struct AxisReading {
 impl AxisReading {
     pub(crate) fn of(def: &ChannelDef) -> Self {
         AxisReading {
-            log_base: (def.scale == Some(ScaleType::Log)).then(|| def.base.unwrap_or(10.0)),
+            warp: crate::scale::warp_of(Some(def)),
             category: def.scale == Some(ScaleType::Category),
             limits: def.limits.filter(|l| l[0].is_some() || l[1].is_some()),
             reverse: def.reverses(),

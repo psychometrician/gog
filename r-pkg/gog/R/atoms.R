@@ -1688,7 +1688,7 @@ repel <- structure(list(type = "transform", transform = "repel"), class = "gog_a
 
 # The scales a binding may name.  Kept beside the atoms that accept it rather
 # than duplicated into each one.
-SCALE_NAMES <- c("linear", "log", "time", "category")
+SCALE_NAMES <- c("linear", "log", "power", "time", "category")
 
 # Validate here rather than in Rust, for the same reason `style()` does: the
 # caller gets the error at the line that wrote it, and a misspelling never
@@ -1723,6 +1723,25 @@ check_base <- function(base) {
          "for e-foldings.", call. = FALSE)
   }
   as.numeric(base)
+}
+
+# The exponent of a power scale, a plain number like the base: `exponent = 0.5`
+# is the square root, and one parameter derives every power rather than a
+# `"sqrt"` scale beside a `"square"` one.  Required with `scale = "power"`, which
+# the engine says, since no one power is the obvious default the way base 10 is
+# (ruled 2026-12-02).
+check_exponent <- function(exponent) {
+  if (is.null(exponent)) return(NULL)
+  if (!is.numeric(exponent) || length(exponent) != 1L || !is.finite(exponent)) {
+    stop("gog: `exponent = ` needs a single number, e.g. ",
+         "`x(n, scale = \"power\", exponent = 0.5)` for a square root.", call. = FALSE)
+  }
+  if (exponent <= 0) {
+    stop("gog: `exponent = ", exponent, "` is not an exponent a power scale can use ",
+         "\u2014 it must be a number greater than 0. Use 0.5 for a square root, ",
+         "or 2 for a square.", call. = FALSE)
+  }
+  as.numeric(exponent)
 }
 
 # The domain the channel runs over, when the data is not the authority (spec
@@ -1925,7 +1944,7 @@ check_speed <- function(speed) {
 #' Bind the x-axis to a column.
 #'
 #' @param field  Column to bind (bare name).
-#' @param scale  \code{"linear"} (the default) or \code{"log"}.  \code{"time"}
+#' @param scale  \code{"linear"} (the default), \code{"log"} or \code{"power"}.  \code{"time"}
 #'   and \code{"category"} are accepted only when the column already holds
 #'   dates or categories, and there they change nothing; to show numbers as
 #'   categories, store them as text or as a factor first.  A log scale
@@ -1936,6 +1955,12 @@ check_speed <- function(speed) {
 #'   each step doubles, and \code{exp(1)} for the natural logarithm.  The base
 #'   does not move the data.  It changes only where the gridlines fall and how
 #'   the ticks are labeled.
+#' @param exponent  The exponent of a \code{"power"} scale, a number greater
+#'   than 0, and required with it.  Each value is placed at its power: 0.5 is
+#'   the square root, which spreads out the small values, and 2 is the square,
+#'   which spreads out the large ones.  The ticks are still labeled in the
+#'   column's own units.  Zero has a place on a power axis; a value below zero
+#'   has none.
 #'
 #' @param limits  The two ends of the axis, as `c(low, high)`. `NA` on either
 #'   end leaves that end fitted to the data.
@@ -1975,17 +2000,22 @@ check_speed <- function(speed) {
 #'
 #' # The axis turned around: the heaviest cars on the left.
 #' v <- data(mtcars) + point + x(wt, reverse = TRUE) + y(mpg)
+#'
+#' # A square-root axis: the small values spread out, and zero keeps its place.
+#' w <- data(mtcars) + point + x(hp, scale = "power", exponent = 0.5) + y(mpg)
 #' @export
 x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "coord_x", field = column_name(substitute(field), "x"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
                  tick_count = check_tick_count(tick_count), speed = check_speed(speed),
                  free = check_free(free, "x"), legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2032,14 +2062,16 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #' @export
 y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "coord_y", field = column_name(substitute(field), "y"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
                  tick_count = check_tick_count(tick_count), speed = check_speed(speed),
                  free = check_free(free, "y"), legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2082,14 +2114,16 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #' @export
 z <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "coord_z", field = column_name(substitute(field), "z"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
                  tick_count = check_tick_count(tick_count), speed = check_speed(speed),
                  free = check_free(free, "z"), legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2327,7 +2361,7 @@ map <- function(preserve = "area") {
 #' @param field  Column to bind (bare name).  Text picks colors from the
 #'   palette; a number runs along a sequential ramp.
 #' @inheritParams x
-#' @param scale  `"linear"` (the default) or `"log"`. `"time"` and `"category"`
+#' @param scale  `"linear"` (the default), `"log"` or `"power"`. `"time"` and `"category"`
 #'   are accepted only when the column already holds dates or categories, and
 #'   there they change nothing; to color numbers as categories, store them as
 #'   text or as a factor first. On a log scale, equal ratios get equal steps of
@@ -2336,6 +2370,10 @@ map <- function(preserve = "area") {
 #' @param base  Base of a `"log"` scale; 10 unless given. The base does not
 #'   change the picture: the scale is fitted to its own range, and the legend
 #'   shows the same values whatever the base.
+#' @param exponent  The exponent of a `"power"` scale, a number greater than 0,
+#'   and required with it. Each value is read at its power: 0.5 is the square
+#'   root, which tells the small values apart. The legend still shows the
+#'   column's own values.
 #' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
@@ -2367,14 +2405,16 @@ map <- function(preserve = "area") {
 #' @export
 color <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "color", field = column_name(substitute(field), "color", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
                  speed = check_speed(speed), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2408,7 +2448,7 @@ colour <- function(...) {
 #' @param field  Column to group by, as a bare name.
 #' @param legend  Not taken: `group` splits without encoding anything, so it
 #'   draws no legend. gog refuses it here and names the five channels that do.
-#' @param scale,base,limits  Not taken: this channel distinguishes categories
+#' @param scale,base,limits,exponent  Not taken: this channel distinguishes categories
 #'   rather than measuring them, so there is no scale or range along it. gog
 #'   refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
@@ -2433,14 +2473,16 @@ colour <- function(...) {
 #' @export
 group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "group", field = column_name(substitute(field), "group"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
                  speed = check_speed(speed), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2458,7 +2500,11 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @param base  Base of a `"log"` scale; 10 unless given. The base does not
 #'   change the picture: the scale is fitted to its own range, and the legend
 #'   shows the same values whatever the base.
-#' @param scale  `"linear"` (the default) or `"log"`. `"time"` is accepted only
+#' @param exponent  The exponent of a `"power"` scale, a number greater than 0,
+#'   and required with it. Each value is read at its power: 0.5 is the square
+#'   root, which tells the small values apart. The legend still shows the
+#'   column's own values.
+#' @param scale  `"linear"` (the default), `"log"` or `"power"`. `"time"` is accepted only
 #'   on a column of dates, where it changes nothing. `"category"` is refused,
 #'   since this channel needs numbers.
 #' @param limits  The two ends of the size scale, as `c(low, high)`. `NA` on
@@ -2491,14 +2537,16 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @export
 size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                  speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "size", field = column_name(substitute(field), "size", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
                  speed = check_speed(speed), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2513,7 +2561,7 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
 #'   lines.
-#' @param scale,base,limits  Not taken: this channel distinguishes categories
+#' @param scale,base,limits,exponent  Not taken: this channel distinguishes categories
 #'   rather than measuring them, so there is no scale or range along it. gog
 #'   refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
@@ -2538,14 +2586,16 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 #' @export
 shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "shape", field = column_name(substitute(field), "shape", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
                  speed = check_speed(speed), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2569,7 +2619,7 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
 #'   lines.
-#' @param scale,base,limits  Not taken: this channel distinguishes categories
+#' @param scale,base,limits,exponent  Not taken: this channel distinguishes categories
 #'   rather than measuring them, so there is no scale or range along it. gog
 #'   refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
@@ -2594,14 +2644,16 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @export
 pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "pattern", field = column_name(substitute(field), "pattern", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
                  speed = check_speed(speed), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2616,7 +2668,11 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #' @param base  Base of a `"log"` scale; 10 unless given. The base does not
 #'   change the picture: the scale is fitted to its own range, and the legend
 #'   shows the same values whatever the base.
-#' @param scale  `"linear"` (the default) or `"log"`. `"time"` is accepted only
+#' @param exponent  The exponent of a `"power"` scale, a number greater than 0,
+#'   and required with it. Each value is read at its power: 0.5 is the square
+#'   root, which tells the small values apart. The legend still shows the
+#'   column's own values.
+#' @param scale  `"linear"` (the default), `"log"` or `"power"`. `"time"` is accepted only
 #'   on a column of dates, where it changes nothing. `"category"` is refused,
 #'   since this channel needs numbers.
 #' @param limits  The two ends of the scale, as `c(low, high)`. `NA` on either
@@ -2649,14 +2705,16 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #' @export
 opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "opacity", field = column_name(substitute(field), "opacity", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
                  speed = check_speed(speed), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2671,7 +2729,7 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #' @param field  Column whose values are drawn as the text, as a bare name.
 #' @param legend  Not taken: a label is read where it is written, so it draws
 #'   no legend. gog refuses it here and names the five channels that do.
-#' @param scale,base,limits  Not taken: `label` writes each value as text rather
+#' @param scale,base,limits,exponent  Not taken: `label` writes each value as text rather
 #'   than measuring it, so there is no scale or range along it. gog refuses each
 #'   of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
@@ -2705,14 +2763,16 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #' @export
 label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "label", field = column_name(substitute(field), "label"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
                  speed = check_speed(speed), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 
@@ -2741,7 +2801,7 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @param legend  Not taken: each frame is named in the strip above the panel
 #'   as it is shown, so `play` draws no legend. gog refuses it here and names the
 #'   five channels that do.
-#' @param scale,base,limits  Not taken: `play` shows each value as a frame of
+#' @param scale,base,limits,exponent  Not taken: `play` shows each value as a frame of
 #'   its own rather than measuring it, so there is no scale or range along it.
 #'   gog refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
@@ -2764,14 +2824,16 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @export
 play <- function(field, speed = NULL, scale = NULL, base = NULL, limits = NULL,
                  tick_count = NULL, free = FALSE, legend = NULL, axis = NULL,
-                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL) {
+                  decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
+                  exponent = NULL) {
   structure(list(type = "play", field = column_name(substitute(field), "play"),
                  speed = check_speed(speed), scale = check_scale(scale),
                  base = check_base(base), limits = check_limits(limits),
                  tick_count = check_tick_count(tick_count), free = check_free(free),
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
-                 percent = check_percent(percent), reverse = check_reverse(reverse)),
+                 percent = check_percent(percent), reverse = check_reverse(reverse),
+                 exponent = check_exponent(exponent)),
             class = "gog_atom")
 }
 

@@ -265,6 +265,58 @@ data(octaves) + point + x(freq, base = 2) + y(level)
 
 거부 메시지에는 `scale = "log"`를 더하거나 밑을 빼라는 안내가 나옵니다.
 
+## 거듭제곱 척도: 제곱근 {#a-power-scale-the-square-root}
+
+로그 척도에는 0을 놓을 자리가 없습니다. 그런데 축의 한쪽 끝에 몰리는 열 가운데에는 0이 들어 있을 수 있는 것이 많습니다. 개수, 인구, 넓이가 그런 예입니다. **거듭제곱 척도**(power scale)는 값마다 그 값을 거듭제곱한 자리에 놓으며, 몇 제곱인지는 지수(`exponent`)로 정합니다. `exponent = 0.5`는 제곱근입니다.
+
+```r
+x(population, scale = "power", exponent = 0.5)
+```
+
+`gapminder_2007` 데이터의 `population` 열은 약 20만에서 13억까지입니다. 선형 축에서는 인구가 5천만 명보다 적은 나라 120개가 왼쪽 끝의 좁은 띠에 모여 있습니다. 제곱근 축에서는 같은 나라들이 축을 더 넓게 차지하고, 축은 여전히 0에서 시작합니다.
+
+```{r}
+((data(gapminder_2007) + point + x(population) + y(life) +
+    title("Linear: most countries at the left edge")) /
+   (data(gapminder_2007) + point +
+      x(population, scale = "power", exponent = 0.5) + y(life) +
+      title("Square root: the smaller countries spread out"))) +
+  theme(height = 800)
+```
+
+*"gapminder 2007에서: point, x는 population, y는 life, 그 아래에 point, x는 지수가 0.5인 power 척도의 population, y는 life."*
+
+두 축 모두 0, 500M, 1000M에 사람 수로 눈금이 적혀 있습니다. 선형 축에서는 이 눈금 사이의 두 간격이 길이가 같습니다. 제곱근 축에서는 첫째 간격이 둘째 간격보다 두 배 넘게 깁니다. 제곱근도 큰 값들을 서로 가깝게 모으지만 로그보다는 덜 모으며, 0을 놓을 자리도 있습니다.
+
+지수가 1보다 크면 반대로 큰 값들이 펼쳐집니다. 2007년의 기대 수명은 높은 쪽 끝에 몰려 있어서, 나라 142개 가운데 83개가 70년 이상입니다. `exponent = 2`는 값마다 그 값의 제곱 자리에 놓습니다.
+
+```{r}
+data(gapminder_2007) + point + x(life, scale = "power", exponent = 2) +
+  y(gdp, scale = "log") +
+  title("Square: the longest lives spread out")
+```
+
+*"gapminder 2007에서: point, x는 지수가 2인 power 척도의 life, y는 log 척도의 gdp."*
+
+눈금은 10년 간격으로 적혀 있지만, 축 위에서는 뒤의 간격일수록 길어집니다. 그래서 기대 수명이 70년 이상인 나라들이 선형 축에서보다 축을 더 넓게 차지합니다.
+
+거듭제곱 척도에는 지수의 기본값이 없으므로, 지수를 늘 적어야 합니다. 지수를 적지 않으면 gog는 문장을 거부하고, 제곱근에는 `exponent = 0.5`를, 제곱에는 `exponent = 2`를 쓰라고 제안합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(population, scale = "power") + y(life)
+```
+
+0보다 작은 값은 거듭제곱 축에 놓을 자리가 없습니다. `depth_readings` 데이터의 깊이 네 개 가운데 [앞에서](#what-a-log-scale-refuses) 로그 척도는 0과 -4, 두 개를 거부했습니다. 거듭제곱 척도에는 0을 놓을 자리가 있으므로, 거부 메시지에는 -4가 든 행 하나만 나옵니다.
+
+```{r}
+#| error: true
+data(depth_readings) + point + x(depth, scale = "power", exponent = 0.5) +
+  y(temp)
+```
+
+극좌표 장의 [Nightingale의 rose](polar.qmd#nightingales-rose)는 반지름을 제곱근 척도로 그려서, 부채꼴마다 넓이가 사망자 수에 비례하게 합니다.
+
 ## 시간: 날짜 열에는 달력 축을 그립니다 {#time-a-date-column-gets-a-calendar-axis}
 
 날짜 열을 그릴 때는 다른 열에서는 생기지 않는 질문이 생깁니다. 값을 10이나 100씩 세지 않고 몇 년, 몇 달로 셀 때, 눈금은 어디에 놓이고 무엇을 적어야 할까요?
@@ -420,14 +472,15 @@ data(six_weeks) + point + x(day) + y(orders) + color(day) +
 
 *"six weeks 데이터에서: point, x는 day, y는 orders, color는 day별."*
 
-## 척도 네 가지 {#the-scales}
+## 척도 다섯 가지 {#the-scales}
 
-이 장에서는 지금까지 `linear`, `log`, `time`을 썼고, `category`는 뒤의 [열의 종류에 따라 정해지는 축](#the-columns-type-picks-the-axis)에서 나옵니다. 아래 표에 네 척도와 각 척도가 하는 일을 정리했습니다.
+이 장에서는 지금까지 `linear`, `log`, `power`, `time`을 썼고, `category`는 뒤의 [열의 종류에 따라 정해지는 축](#the-columns-type-picks-the-axis)에서 나옵니다. 아래 표에 다섯 척도와 각 척도가 하는 일을 정리했습니다.
 
 | 척도 | 하는 일 |
 |---|---|
 | `linear` | 차이가 같으면 간격도 같습니다. 기본값입니다 |
 | `log` | 비율이 같으면 간격도 같습니다. `x`, `y`, `z`, `color`, `size`, `opacity`에 쓸 수 있고, 밑(`base`)은 1보다 큰 수이면 무엇이든 정할 수 있습니다 |
+| `power` | 값마다 그 값을 `exponent`만큼 거듭제곱한 자리에 놓습니다. 같은 여섯 채널에 쓸 수 있고, 지수(`exponent`)는 0보다 큰 수이면 무엇이든 정할 수 있습니다. `exponent = 0.5`는 제곱근입니다. 0은 놓을 자리가 있고, 0보다 작은 값은 없습니다 |
 | `time` | 날짜와 시각을 위치로 바꿉니다. gog가 열의 종류(날짜 열, 날짜와 시각 열)를 보고 정하며, 값을 재는 채널이면 어디에나 쓸 수 있습니다 |
 | `category` | 서로 다른 값마다 자리를 하나씩 둡니다. gog가 열의 종류(글자로 된 열, 순서를 정해 둔 열)를 보고 정합니다 |
 
@@ -608,7 +661,7 @@ data(gapminder_2007) + bar * mean + x(continent, limits = c(0, 3)) + y(life)
 
 시간 부분에서는 날짜 열에 따로 정하지 않아도 달력 축이 그려지는 것을 보았습니다. 글자로 된 열에도 마찬가지로, 따로 정하지 않아도 범주 축이 그려집니다. 이 부분에서는 두 경우가 따르는 규칙을 설명합니다. ggplot2를 비롯한 다른 도구에서는 척도를 바꿀 때마다 척도 이름을 적어야 하므로, `scale = "category"`라고 적어야 하리라 생각할 수도 있습니다.
 
-네 척도는 정해지는 방법이 서로 다릅니다. `log`는 여러분이 적어야 합니다. 연속형 열에 아무것도 적지 않으면 `linear`가 됩니다. `time`과 `category`는 gog가 열을 보고 정하므로 적을 필요가 없습니다. 날짜 열에는 달력 축을 그리며, 글자로 된 열에는 서로 다른 값마다 자리를 하나씩 둡니다.
+다섯 척도는 정해지는 방법이 서로 다릅니다. `log`와 `power`는 여러분이 적어야 합니다. 연속형 열에 아무것도 적지 않으면 `linear`가 됩니다. `time`과 `category`는 gog가 열을 보고 정하므로 적을 필요가 없습니다. 날짜 열에는 달력 축을 그리며, 글자로 된 열에는 서로 다른 값마다 자리를 하나씩 둡니다.
 
 그래도 적을 수는 있습니다. 날짜 열에 `scale = "time"`을 적을 때처럼, 범주형 열에 `scale = "category"`를 적어도 되고 달라지는 것은 없습니다. 아래 그래프는 척도만 뺀 같은 문장으로 그린 그래프와 똑같습니다.
 
@@ -882,7 +935,7 @@ data(gapminder_2007) + point + x(gdp, axis = FALSE) + y(life) +
 
 ## 정리 {#in-short}
 
-이 장에서는 숫자가 위치로 바뀌는 방식을 살펴보았습니다. 척도는 채널의 괄호 안, 열 바로 옆에 적으므로 다른 축에 잘못 붙을 일이 없습니다. 로그 척도는 한쪽 끝에 몰린 값을 펼쳐 주며 밑을 고를 수 있고, 날짜 열에는 달력 축이 그려집니다. 척도는 값을 그리는 위치만 바꿀 뿐 값 자체는 바꾸지 않으며, 통계값은 그려진 축 위에서 계산합니다. `limits`는 범위를 직접 정하고, `tick_count`는 축의 눈금 개수를 정하며, `percent`, `short`, `decimals`는 숫자를 적는 방식을 바꾸고, `reverse = TRUE`는 축을 큰 값에서 작은 값 쪽으로 놓으며, `axis = FALSE`는 축을 그리지 않습니다.
+이 장에서는 숫자가 위치로 바뀌는 방식을 살펴보았습니다. 척도는 채널의 괄호 안, 열 바로 옆에 적으므로 다른 축에 잘못 붙을 일이 없습니다. 로그 척도나 거듭제곱 척도는 한쪽 끝에 몰린 값을 펼쳐 주고, 날짜 열에는 달력 축이 그려집니다. 척도는 값을 그리는 위치만 바꿀 뿐 값 자체는 바꾸지 않으며, 통계값은 그려진 축 위에서 계산합니다. `limits`는 범위를 직접 정하고, `tick_count`는 축의 눈금 개수를 정하며, `percent`, `short`, `decimals`는 숫자를 적는 방식을 바꾸고, `reverse = TRUE`는 축을 큰 값에서 작은 값 쪽으로 놓으며, `axis = FALSE`는 축을 그리지 않습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

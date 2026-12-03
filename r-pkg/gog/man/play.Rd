@@ -17,7 +17,8 @@ play(
   decimals = NULL,
   short = NULL,
   percent = NULL,
-  reverse = NULL
+  reverse = NULL,
+  exponent = NULL
 )
 }
 \arguments{
@@ -25,7 +26,7 @@ play(
 
 \item{speed}{A multiple of the normal pace: \code{2} is twice as fast.}
 
-\item{scale, base, limits}{Not taken: \code{play} shows each value as a frame of
+\item{scale, base, limits, exponent}{Not taken: \code{play} shows each value as a frame of
 its own rather than measuring it, so there is no scale or range along it.
 gog refuses each of them here.}
 

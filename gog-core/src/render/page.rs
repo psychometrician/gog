@@ -721,9 +721,9 @@ fn share(
                 // The range is in the units the *scale* works in; a stated
                 // domain arrives in the data's own (spec §10), so a log axis
                 // converts back out of decades before it says so.
-                let base = axis(&measured[i], channel).log_base;
-                let out = |v: f64| match base {
-                    Some(b) => b.powf(v),
+                let warp = axis(&measured[i], channel).warp;
+                let out = |v: f64| match warp {
+                    Some(w) => w.from(v),
                     None => v,
                 };
                 // Only beside a domain the page stated: a plot whose caller stated

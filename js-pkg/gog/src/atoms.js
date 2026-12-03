@@ -2153,7 +2153,7 @@ export function cluster(value, options = {}) {
 // Positions and coordinate spaces — always the plot's, unless a layer says so
 // ---------------------------------------------------------------------------
 
-const SCALE_NAMES = ["linear", "log", "time", "category"];
+const SCALE_NAMES = ["linear", "log", "power", "time", "category"];
 
 function checkScale(scale) {
   if (scale === undefined || scale === null) return null;
@@ -2183,6 +2183,27 @@ function checkBase(base) {
     );
   }
   return base;
+}
+
+// The exponent of a power scale, a plain number like the base: `exponent: 0.5`
+// is the square root. Required with `scale: "power"`, which the engine says,
+// since no one power is the obvious default the way base 10 is (ruled
+// 2026-12-02).
+function checkExponent(exponent) {
+  if (exponent === undefined || exponent === null) return null;
+  if (typeof exponent !== "number" || !Number.isFinite(exponent)) {
+    throw new GogError(
+      "gog: `exponent` needs a single number, e.g. " +
+        '`x(col.n, { scale: "power", exponent: 0.5 })` for a square root.'
+    );
+  }
+  if (exponent <= 0) {
+    throw new GogError(
+      `gog: \`exponent: ${exponent}\` is not an exponent a power scale can use — it must ` +
+        "be a number greater than 0. Use 0.5 for a square root, or 2 for a square."
+    );
+  }
+  return exponent;
 }
 
 // The domain the channel runs over, when the data is not the authority (spec
@@ -2385,11 +2406,11 @@ function checkReverse(reverse) {
 // forwards it: the engine decides where one means nothing and says so in the same
 // words in all four bindings, where JavaScript would only say "has no `speed`".
 const CHANNEL_ARGS = ["field", "scale", "base", "limits", "tick_count", "speed", "free", "legend",
-                      "axis", "decimals", "short", "percent", "reverse"];
+                      "axis", "decimals", "short", "percent", "reverse", "exponent"];
 
 function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
   const { field, scale, base, limits, tick_count: tickCount, speed, free, legend, axis,
-    decimals, short, percent, reverse } = readArgs(raw, name, names);
+    decimals, short, percent, reverse, exponent } = readArgs(raw, name, names);
   return new Atom(kind, {
     field: columnName(field, name),
     scale: checkScale(scale),
@@ -2404,6 +2425,7 @@ function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
     short: checkShort(short),
     percent: checkPercent(percent),
     reverse: checkReverse(reverse),
+    exponent: checkExponent(exponent),
   });
 }
 
@@ -2423,8 +2445,8 @@ function positionAtom(kind, name, raw) {
  *
  * @param {Column} field The column to place along the horizontal axis.
  * @param {object} [options] Settings for the axis, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number
- *   becomes a position: `"linear"` (the default) or `"log"`. `"time"` and
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number
+ *   becomes a position: `"linear"` (the default), `"log"` or `"power"`. `"time"` and
  *   `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`. A log scale keeps the data in
@@ -2435,6 +2457,12 @@ function positionAtom(kind, name, raw) {
  *   Use 2 when each step doubles, and `Math.E` for the natural logarithm.
  *   Every base puts the data in the same places; it chooses only where the
  *   gridlines go and how they are labeled.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is placed at its
+ *   power: 0.5 is the square root, which spreads out the small values, and 2 is
+ *   the square, which spreads out the large ones. The ticks are still labeled
+ *   in the column's own units. Zero has a place on a power axis; a value below
+ *   zero has none.
  * @param {Array<(number|Date|null)>} [options.limits] The two ends of the axis,
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
@@ -2490,6 +2518,10 @@ function positionAtom(kind, name, raw) {
  *
  * // The axis turned around: the heaviest cars on the left.
  * const v = plot(data(cars), point, x(col.wt, { reverse: true }), y(col.mpg));
+ *
+ * // A square-root axis: the small values spread out, and zero keeps its place.
+ * const w = plot(data(cars), point, x(col.hp, { scale: "power", exponent: 0.5 }),
+ *   y(col.mpg));
  */
 export function x(...raw) {
   return positionAtom("coord_x", "x", raw);
@@ -2507,8 +2539,8 @@ export function x(...raw) {
  *
  * @param {Column} field The column to place along the vertical axis.
  * @param {object} [options] Settings for the axis, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number
- *   becomes a position: `"linear"` (the default) or `"log"`. `"time"` and
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number
+ *   becomes a position: `"linear"` (the default), `"log"` or `"power"`. `"time"` and
  *   `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`. A log scale keeps the data in
@@ -2519,6 +2551,12 @@ export function x(...raw) {
  *   Use 2 when each step doubles, and `Math.E` for the natural logarithm.
  *   Every base puts the data in the same places; it chooses only where the
  *   gridlines go and how they are labeled.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is placed at its
+ *   power: 0.5 is the square root, which spreads out the small values, and 2 is
+ *   the square, which spreads out the large ones. The ticks are still labeled
+ *   in the column's own units. Zero has a place on a power axis; a value below
+ *   zero has none.
  * @param {Array<(number|Date|null)>} [options.limits] The two ends of the axis,
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
@@ -2592,8 +2630,8 @@ export function y(...raw) {
  *
  * @param {Column} field The column to place along the third axis.
  * @param {object} [options] Settings for the axis, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number
- *   becomes a position: `"linear"` (the default) or `"log"`. `"time"` and
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number
+ *   becomes a position: `"linear"` (the default), `"log"` or `"power"`. `"time"` and
  *   `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`. A log scale keeps the data in
@@ -2604,6 +2642,12 @@ export function y(...raw) {
  *   Use 2 when each step doubles, and `Math.E` for the natural logarithm.
  *   Every base puts the data in the same places; it chooses only where the
  *   gridlines go and how they are labeled.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is placed at its
+ *   power: 0.5 is the square root, which spreads out the small values, and 2 is
+ *   the square, which spreads out the large ones. The ticks are still labeled
+ *   in the column's own units. Zero has a place on a power axis; a value below
+ *   zero has none.
  * @param {Array<(number|Date|null)>} [options.limits] The two ends of the axis,
  *   `[low, high]`. `null` at either end leaves that end to the data, so
  *   `[0, null]` starts the axis at zero. On a date axis the ends are dates:
@@ -3027,8 +3071,8 @@ function checkSpeed(speed) {
  * @param {Column} field The column to map. Categories pick colors from the
  *   palette; numbers run along a ramp.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number is
- *   read along the color scale: `"linear"` (the default) or `"log"`. `"time"`
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number is
+ *   read along the color scale: `"linear"` (the default), `"log"` or `"power"`. `"time"`
  *   and `"category"` are accepted only when the column already holds dates or
  *   categories, and there they change nothing. To show numbers as categories,
  *   store them as text first, or use `ordered()`.
@@ -3036,6 +3080,10 @@ function checkSpeed(speed) {
  *   Given without `scale: "log"`, it is refused. The base does not change
  *   the picture: the scale is fitted to its own range, and the legend shows
  *   the same values whatever the base.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is read at its
+ *   power: 0.5 is the square root, which tells the small values apart. The
+ *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the color
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
  *   that end to the data.
@@ -3152,14 +3200,18 @@ export function colour() {
  *
  * @param {Column} field The column of numbers to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number is
- *   read along the size scale: `"linear"` (the default) or `"log"`. `"time"`
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number is
+ *   read along the size scale: `"linear"` (the default), `"log"` or `"power"`. `"time"`
  *   is accepted only on a column of dates, where it changes nothing;
  *   `"category"` is refused, since this channel needs numbers.
  * @param {number} [options.base] The base of a `"log"` scale; 10 unless given.
  *   Given without `scale: "log"`, it is refused. The base does not change
  *   the picture: the scale is fitted to its own range, and the legend shows
  *   the same values whatever the base.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is read at its
+ *   power: 0.5 is the square root, which tells the small values apart. The
+ *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the size
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
  *   that end to the data.
@@ -3214,14 +3266,18 @@ export const size = scaledChannel("size");
  *
  * @param {Column} field The column of numbers to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] How a number is
- *   read along the opacity scale: `"linear"` (the default) or `"log"`.
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] How a number is
+ *   read along the opacity scale: `"linear"` (the default), `"log"` or `"power"`.
  *   `"time"` is accepted only on a column of dates, where it changes nothing;
  *   `"category"` is refused, since this channel needs numbers.
  * @param {number} [options.base] The base of a `"log"` scale; 10 unless given.
  *   Given without `scale: "log"`, it is refused. The base does not change
  *   the picture: the scale is fitted to its own range, and the legend shows
  *   the same values whatever the base.
+ * @param {number} [options.exponent] The exponent of a `"power"` scale, a
+ *   number greater than 0, and required with it. Each value is read at its
+ *   power: 0.5 is the square root, which tells the small values apart. The
+ *   legend still shows the column's own values.
  * @param {Array<(number|null)>} [options.limits] The two ends of the opacity
  *   scale, `[low, high]`, for a column of numbers. `null` at either end leaves
  *   that end to the data.
@@ -3276,10 +3332,11 @@ export const opacity = scaledChannel("opacity");
  *
  * @param {Column} field The column whose values name the groups.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: this
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: this
  *   channel tells categories apart rather than measuring them, so there is no
  *   scale along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -3331,10 +3388,11 @@ export const group = plainChannel("group");
  *
  * @param {Column} field The categorical column to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: this
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: this
  *   channel tells categories apart rather than measuring them, so there is no
  *   scale along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -3395,10 +3453,11 @@ export const shape = plainChannel("shape");
  *
  * @param {Column} field The categorical column to map.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: this
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: this
  *   channel tells categories apart rather than measuring them, so there is no
  *   scale along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -3453,10 +3512,11 @@ export const pattern = plainChannel("pattern");
  *
  * @param {Column} field The column whose values are written.
  * @param {object} [options] Settings, by name.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: a label
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: a label
  *   writes each value as text rather than measuring it, so there is no scale
  *   along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -3547,10 +3607,11 @@ export const label = plainChannel("label");
  * @param {number} [options.speed] How many times faster than usual the frames
  *   run, one positive number: 2 is twice as fast, 0.5 half. At the usual speed,
  *   1, each frame shows for 0.8 seconds.
- * @param {"linear"|"log"|"time"|"category"} [options.scale] Not taken: each
+ * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: each
  *   value is a frame of its own rather than an amount, so there is no scale
  *   along it. gog refuses it when the plot is drawn.
  * @param {number} [options.base] Not taken, for the same reason.
+ * @param {number} [options.exponent] Not taken, for the same reason.
  * @param {Array<(number|null)>} [options.limits] Not taken, for the same
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
@@ -3591,7 +3652,7 @@ export const label = plainChannel("label");
  */
 export const play = (...raw) => channelAtom("play", "play", raw,
   ["field", "speed", "scale", "base", "limits", "tick_count", "free", "legend", "axis",
-   "decimals", "short", "percent", "reverse"]);
+   "decimals", "short", "percent", "reverse", "exponent"]);
 
 // What `at` was given, and which of the two readings it is. One option rather
 // than two, because the *value* answers the question the way a column answers it

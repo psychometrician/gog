@@ -4915,6 +4915,29 @@ test("a request carries `reverse` only when it is set", async () => {
   assert.ok(readFileSync(f, "utf8").replace(/\s/g, "").includes('"reverse":true'), "a reversed axis says so");
 });
 
+// A power scale places each value at its power, `exponent: 0.5` for a square
+// root, and labels the axis in the column's own units (ruled 2026-12-02). Its
+// exponent is required, and a request carries it only when it is set. The same
+// block runs in all four bindings.
+test("a power scale draws, needs its exponent, and sends it only when set", async () => {
+  const { mkdtempSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const t = { n: [0, 100, 400, 900], v: [1, 2, 3, 4] };
+  const root = render_svg(plot(data(t), point, x(col.n, { scale: "power", exponent: 0.5 }), y(col.v)));
+  assert.notEqual(root, render_svg(plot(data(t), point, x(col.n), y(col.v))), "the points move");
+  assert.ok(root.includes(">400<"), "the ticks are in the column's own units");
+  assert.throws(() => render_svg(plot(data(t), point, x(col.n, { scale: "power" }), y(col.v))),
+    (e) => e.message.includes("needs an exponent"));
+  assert.throws(() => x(col.n, { scale: "power", exponent: -1 }),
+    (e) => e.message.includes("greater than 0"));
+  const f = join(mkdtempSync(join(tmpdir(), "gog-pow-")), "plot.json");
+  save_json(plot(data(t), point, x(col.n), y(col.v)), f);
+  assert.ok(!readFileSync(f, "utf8").includes('"exponent"'), "no power scale, no `exponent` key");
+  save_json(plot(data(t), point, x(col.n, { scale: "power", exponent: 0.5 }), y(col.v)), f);
+  assert.ok(readFileSync(f, "utf8").replace(/\s/g, "").includes('"exponent":0.5'), "a power scale sends its exponent");
+});
+
 // A clustered tile plot with one position says it needs a category on each: it
 // refused the empty leaf axis as "``", a name the table does not have. The same
 // block runs in all four bindings.

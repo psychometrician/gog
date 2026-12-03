@@ -4837,6 +4837,32 @@ with _tf.TemporaryDirectory() as _d:
     assert '"reverse":true' in open(_f).read().replace(" ", ""), "a reversed axis says so"
 ok("a request carries `reverse` only when it is set")
 
+# A power scale places each value at its power, `exponent=0.5` for a square root,
+# and labels the axis in the column's own units (ruled 2026-12-02). Its exponent
+# is required, and a request carries it only when it is set. The same block runs
+# in all four bindings.
+_pw = {"n": [0.0, 100.0, 400.0, 900.0], "v": [1.0, 2.0, 3.0, 4.0]}
+_root = render_svg(data(_pw, name="t") + point + x(col.n, scale="power", exponent=0.5) + y(col.v))
+assert _root != render_svg(data(_pw, name="t") + point + x(col.n) + y(col.v)), "the points move"
+assert ">400<" in _root, "the ticks are in the column's own units"
+try:
+    render_svg(data(_pw, name="t") + point + x(col.n, scale="power") + y(col.v))
+    raise AssertionError("a power scale with no exponent drew")
+except GogError as refusal:
+    assert "needs an exponent" in str(refusal), refusal
+try:
+    x(col.n, scale="power", exponent=-1)
+    raise AssertionError("a negative exponent was taken")
+except GogError as refusal:
+    assert "greater than 0" in str(refusal), refusal
+with _tf.TemporaryDirectory() as _d:
+    _f = _os.path.join(_d, "plot.json")
+    save_json(data(_pw, name="t") + point + x(col.n) + y(col.v), _f)
+    assert '"exponent"' not in open(_f).read(), "no power scale, no `exponent` key"
+    save_json(data(_pw, name="t") + point + x(col.n, scale="power", exponent=0.5) + y(col.v), _f)
+    assert '"exponent":0.5' in open(_f).read().replace(" ", ""), "a power scale sends its exponent"
+ok("a power scale draws, needs its exponent, and sends it only when set")
+
 
 # --- A clustered tile plot with one position says it needs a category on each ---------
 # It refused the empty leaf axis as "``", a name the table does not have. The same

@@ -1419,7 +1419,7 @@ print.gog_arrangement <- print.gog_spec
 channel_def <- function(field, scale = NULL, base = NULL, limits = NULL,
                         tick_count = NULL, speed = NULL, free = NULL, legend = NULL,
                         axis = NULL, decimals = NULL, short = NULL, percent = NULL,
-                        reverse = NULL) {
+                        reverse = NULL, exponent = NULL) {
   out <- list(field = field, scale = scale, base = base,
               limits = if (is.null(limits)) NULL else I(limits),
               tick_count = tick_count, speed = speed, free = free, legend = legend,
@@ -1429,6 +1429,8 @@ channel_def <- function(field, scale = NULL, base = NULL, limits = NULL,
   # would stop it drawing anything; left out, the older engine still draws every
   # sentence that does not ask for a reversed axis.
   if (!is.null(reverse)) out$reverse <- reverse
+  # `exponent`, the power scale's, by the same rule.
+  if (!is.null(exponent)) out$exponent <- exponent
   out
 }
 
@@ -1453,7 +1455,7 @@ set_position <- function(gog, ch, rhs) {
                     speed = rhs$speed, free = rhs$free, legend = rhs$legend,
                     axis = rhs$axis, decimals = rhs$decimals,
                     short = rhs$short, percent = rhs$percent,
-                    reverse = rhs$reverse)
+                    reverse = rhs$reverse, exponent = rhs$exponent)
   if (is.null(gog$current_layer)) {
     channel_free(gog, ch, gog$spec[[ch]], rhs$field)
     gog$spec[[ch]] <- cd                    # written before any mark → the plot's
@@ -1483,7 +1485,7 @@ set_channel <- function(gog, ch, rhs) {
                     speed = rhs$speed, free = rhs$free, legend = rhs$legend,
                     axis = rhs$axis, decimals = rhs$decimals,
                     short = rhs$short, percent = rhs$percent,
-                    reverse = rhs$reverse)
+                    reverse = rhs$reverse, exponent = rhs$exponent)
   if (is.null(gog$current_layer)) {
     channel_free(gog, ch, gog$spec$channels[[ch]], rhs$field)
     gog$spec$channels[[ch]] <- cd   # written before any mark → plot-scoped

@@ -34,6 +34,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   the bottom and the left, so one axis can carry two rugs, one on each side. In
   `polar()` the ticks of a rule on `x` are drawn at the rim. A globe refuses it,
   as it refuses `"edge"`.
+- **A power scale, such as the square root.** `x(population, scale = "power",
+  exponent = 0.5)` places each value at its square root, and any exponent above
+  0 works the same way: `exponent = 2` is the square. Zero has a place on the
+  axis, and the ticks are labeled in the column's own units. It works on `x`,
+  `y`, `z`, `color`, `size` and `opacity`, wherever a log scale does. The
+  exponent is required, and a value below zero is refused, with the smallest one
+  named. A flow and a `nest()` refuse it, as they refuse a log scale.
 
 ### Changed
 

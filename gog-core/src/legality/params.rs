@@ -558,7 +558,7 @@ pub(super) fn check_counts(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Optio
     };
     for ch in axes {
         let Some(field) = spec.position_for(layer, &ch).map(|e| e.field.clone()) else { continue };
-        let logged = spec.axis_def(&ch).is_some_and(|d| d.scale == Some(crate::ir::ScaleType::Log));
+        let logged = crate::scale::warp_of(spec.axis_def(&ch)).is_some();
         let Some(vals) = df.float_col(&field) else { continue };
         if logged { continue }
         let (lo, hi) = vals.iter().filter(|v| v.is_finite())

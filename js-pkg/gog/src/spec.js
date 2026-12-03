@@ -1130,6 +1130,8 @@ function channelDef(atom) {
     // when it is set: an older engine refuses a key it does not know, so a `null`
     // sent with every binding would stop it drawing anything.
     ...(atom.fields.reverse == null ? {} : { reverse: atom.fields.reverse }),
+    // The exponent of a power scale, by the same rule.
+    ...(atom.fields.exponent == null ? {} : { exponent: atom.fields.exponent }),
   };
 }
 

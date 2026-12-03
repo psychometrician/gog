@@ -235,10 +235,10 @@ pub(crate) struct AxisFacts {
     pub(crate) range: (f64, f64),
     /// The categories, in order, when the axis is categorical.
     pub(crate) cats: Option<Vec<String>>,
-    /// The base, when the axis is logarithmic. A stated domain arrives in the
-    /// data's own units (spec §10), so a shared range has to be converted back
-    /// out of decades before it can be handed to the other plot.
-    pub(crate) log_base: Option<f64>,
+    /// The warp, when the axis is a log or a power scale. A stated domain arrives
+    /// in the data's own units (spec §10), so a shared range has to be converted
+    /// back out of scale space before it can be handed to the other plot.
+    pub(crate) warp: Option<crate::scale::Warp>,
     /// Does this axis measure in units that are **not the column's own**?
     ///
     /// True for exactly one space today: a `map` reprojects its frames before the
@@ -253,8 +253,9 @@ pub(crate) struct AxisFacts {
     /// numbers scale correctly and exclude every row. So a page reads this and
     /// declines to share the scale at all, rather than picking a side.
     ///
-    /// [`log_base`](Self::log_base) looks like the same problem and is not: decades
-    /// convert back by `base.powf`, so one range serves both jobs. A projection
+    /// [`warp`](Self::warp) looks like the same problem and is not: decades
+    /// convert back by `base.powf`, and a power's positions by the inverse power,
+    /// so one range serves both jobs. A projection
     /// mixes the two axes together, so no per-axis formula recovers degrees from it.
     ///
     /// Before this, composing two maps wrote each cell a domain of projected

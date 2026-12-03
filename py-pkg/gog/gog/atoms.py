@@ -1947,7 +1947,7 @@ def cluster(value=None, *, over=None):
 # Positions and coordinate spaces — always the plot's, unless a layer says so
 # ---------------------------------------------------------------------------
 
-SCALE_NAMES = ("linear", "log", "time", "category")
+SCALE_NAMES = ("linear", "log", "power", "time", "category")
 
 
 def _check_scale(scale: Optional[str]) -> Optional[str]:
@@ -1976,6 +1976,27 @@ def _check_base(base: Optional[float]) -> Optional[float]:
             f"than 1. Use 10 (the default), 2 for doublings, or `math.e` for e-foldings."
         )
     return float(base)
+
+
+def _check_exponent(exponent: Optional[float]) -> Optional[float]:
+    """The exponent of a power scale, a plain number like the base: `exponent=0.5`
+    is the square root. Required with `scale="power"`, which the engine says,
+    since no one power is the obvious default the way base 10 is (ruled
+    2026-12-02)."""
+    if exponent is None:
+        return None
+    if (isinstance(exponent, bool) or not isinstance(exponent, (int, float))
+            or not _math.isfinite(exponent)):
+        raise GogError(
+            'gog: `exponent=` needs a single number, e.g. '
+            '`x(col.n, scale="power", exponent=0.5)` for a square root.'
+        )
+    if exponent <= 0:
+        raise GogError(
+            f"gog: `exponent={exponent}` is not an exponent a power scale can use — it "
+            f"must be a number greater than 0. Use 0.5 for a square root, or 2 for a square."
+        )
+    return float(exponent)
 
 
 Limits = Optional[Sequence[Optional[float]]]
@@ -2200,7 +2221,8 @@ def _check_reverse(reverse: Any) -> Optional[bool]:
 def _position(kind: str, name: str, field: Any, scale: Any, base: Any, limits: Any = None,
               tick_count: Any = None, free: Any = None, legend: Any = None,
               speed: Any = None, axis: Any = None, decimals: Any = None,
-              short: Any = None, percent: Any = None, reverse: Any = None) -> Atom:
+              short: Any = None, percent: Any = None, reverse: Any = None,
+              exponent: Any = None) -> Atom:
     return Atom(
         kind,
         field=column_name(field, name),
@@ -2216,13 +2238,15 @@ def _position(kind: str, name: str, field: Any, scale: Any, base: Any, limits: A
         short=_check_short(short),
         percent=_check_percent(percent),
         reverse=_check_reverse(reverse),
+        exponent=_check_exponent(exponent),
     )
 
 
 def _channel(kind: str, field: Any, scale: Any = None, base: Any = None, limits: Any = None,
              tick_count: Any = None, speed: Any = None, free: Any = None,
              legend: Any = None, axis: Any = None, decimals: Any = None,
-             short: Any = None, percent: Any = None, reverse: Any = None) -> Atom:
+             short: Any = None, percent: Any = None, reverse: Any = None,
+             exponent: Any = None) -> Atom:
     """A channel with every parameter a binding can carry, each checked for shape
     and forwarded: the engine decides where one means nothing, and says so in the
     same words in all four bindings, where Python would only raise `TypeError`."""
@@ -2241,6 +2265,7 @@ def _channel(kind: str, field: Any, scale: Any = None, base: Any = None, limits:
         short=_check_short(short),
         percent=_check_percent(percent),
         reverse=_check_reverse(reverse),
+        exponent=_check_exponent(exponent),
     )
 
 
@@ -2324,8 +2349,8 @@ _POSITION_PARAMETERS = dict(
     """,
     scale="""
         scale : str, optional
-            How a number becomes a position: "linear" (the default) or
-            "log". "time" and "category" are accepted only when the column
+            How a number becomes a position: "linear" (the default),
+            "log" or "power". "time" and "category" are accepted only when the column
             already holds dates or categories, and there they change nothing.
             To show numbers as categories, store them as text first, or as
             a pandas `Categorical`. A log scale leaves the data in its own units and
@@ -2339,6 +2364,15 @@ _POSITION_PARAMETERS = dict(
             step doubles, and `math.e` for the natural logarithm. The base
             does not move the data. It changes only where the gridlines fall
             and how the ticks are labeled.
+    """,
+    exponent="""
+        exponent : float, optional
+            The exponent of a "power" scale, a number greater than 0, and
+            required with it. Each value is placed at its power: 0.5 is the
+            square root, which spreads out the small values, and 2 is the
+            square, which spreads out the large ones. The ticks are still
+            labeled in the column's own units. Zero has a place on a power
+            axis; a value below zero has none.
     """,
     limits="""
         limits : tuple of two numbers, optional
@@ -2412,7 +2446,8 @@ def x(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       decimals: Optional[int] = None,
       short: Optional[bool] = None,
       percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Bind the x axis to a column.
 
     `x` is the horizontal position. A column of numbers gives a continuous
@@ -2446,9 +2481,13 @@ def x(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     The axis turned around: the heaviest cars on the left.
 
     >>> v = data(cars) + point + x(col.wt, reverse=True) + y(col.mpg)
+
+    A square-root axis: the small values spread out, and zero keeps its place.
+
+    >>> w = data(cars) + point + x(col.hp, scale="power", exponent=0.5) + y(col.mpg)
     """
     return _position("coord_x", "x", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent, reverse)
+                     speed, axis, decimals, short, percent, reverse, exponent)
 
 
 @_with_parameters(_POSITION_PARAMETERS)
@@ -2459,7 +2498,8 @@ def y(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       decimals: Optional[int] = None,
       short: Optional[bool] = None,
       percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Bind the y axis to a column.
 
     `y` is the vertical position. A column of numbers gives a continuous
@@ -2494,7 +2534,7 @@ def y(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     >>> r = data(cars) + point + x(col.wt) + y(col.mpg, limits=(0, 40))
     """
     return _position("coord_y", "y", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent, reverse)
+                     speed, axis, decimals, short, percent, reverse, exponent)
 
 
 @_with_parameters(_POSITION_PARAMETERS)
@@ -2505,7 +2545,8 @@ def z(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       decimals: Optional[int] = None,
       short: Optional[bool] = None,
       percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Bind the z axis to a column: the third position.
 
     Binding `z` is what makes a plot three-dimensional: one more position,
@@ -2536,7 +2577,7 @@ def z(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     ...      + z(col.petal_length) + color(col.species))
     """
     return _position("coord_z", "z", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent, reverse)
+                     speed, axis, decimals, short, percent, reverse, exponent)
 
 
 def _degrees(value, atom: str, name: str) -> float:
@@ -2999,8 +3040,8 @@ map = with_help(_Map("coord_map", preserve="area"), """
 _MEASURE_PARAMETERS = dict(
     scale="""
         scale : str, optional
-            How a number is read along the scale: "linear" (the default) or
-            "log". "time" is accepted only on a column of dates, where it
+            How a number is read along the scale: "linear" (the default),
+            "log" or "power". "time" is accepted only on a column of dates, where it
             changes nothing; "category" is refused, since this channel needs
             numbers. On a log scale, equal ratios get equal steps (1 to 10 is
             the same step as 10 to 100), and the legend still shows the
@@ -3012,6 +3053,13 @@ _MEASURE_PARAMETERS = dict(
             step doubles, and `math.e` for the natural logarithm. The base
             does not change the picture: the scale is fitted to its own range,
             and the legend shows the same values whatever the base.
+    """,
+    exponent="""
+        exponent : float, optional
+            The exponent of a "power" scale, a number greater than 0, and
+            required with it. Each value is read at its power: 0.5 is the
+            square root, which tells the small values apart. The legend still
+            shows the column's own values.
     """,
     tick_count=_TICK_COUNT_NOT_TAKEN,
     speed=_SPEED_NOT_TAKEN,
@@ -3040,12 +3088,13 @@ _MEASURE_PARAMETERS = dict(
 # and with their own exceptions `label` and `play`.
 _CATEGORY_PARAMETERS = dict(
     scale="""
-        scale, base, limits : optional
+        scale, base, limits, exponent : optional
             Not taken: this channel tells categories apart rather than
             measuring them, so there is no scale or range along it. gog refuses
             each of them when the plot is drawn.
     """,
     base="",
+    exponent="",
     limits="",
     tick_count=_TICK_COUNT_NOT_TAKEN,
     speed=_SPEED_NOT_TAKEN,
@@ -3069,8 +3118,8 @@ _CATEGORY_PARAMETERS = dict(
         palette; a number runs along a ramp from low to high.
 """, scale="""
     scale : str, optional
-        How a number is read along the scale: "linear" (the default) or
-        "log". "time" and "category" are accepted only when the column
+        How a number is read along the scale: "linear" (the default),
+        "log" or "power". "time" and "category" are accepted only when the column
         already holds dates or categories, and there they change nothing. To
         show numbers as categories, store them as text first, or as a pandas
         `Categorical`. On a log scale, equal ratios get equal steps of color
@@ -3090,7 +3139,8 @@ def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
           percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Map fill or stroke color to a column.
 
     A channel maps a column to something the reader can see, and gets a
@@ -3130,7 +3180,7 @@ def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + color(col.hp)
     """
     return _channel("color", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 # The British spelling of `color()`, refused with direction.
@@ -3195,7 +3245,8 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
          decimals: Optional[int] = None,
          short: Optional[bool] = None,
          percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Map size to a continuous column.
 
     On a `point` it is the radius, and on `text` the size of the letters. On
@@ -3225,7 +3276,7 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + size(col.hp)
     """
     return _channel("size", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 @_with_parameters(_MEASURE_PARAMETERS, field="""
@@ -3244,7 +3295,8 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
             decimals: Optional[int] = None,
             short: Optional[bool] = None,
             percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Map opacity to a continuous column.
 
     A larger value draws a more solid mark, and a smaller one a fainter mark.
@@ -3272,7 +3324,7 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + opacity(col.hp)
     """
     return _channel("opacity", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3292,7 +3344,8 @@ def group(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
           percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Split a layer into groups without coloring them.
 
     `group()` splits the rows by a column. A `line` or `path` then draws one
@@ -3322,7 +3375,7 @@ def group(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     ...      + group(col.tree))
     """
     return _channel("group", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3337,7 +3390,8 @@ def shape(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
           percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Map a categorical column to the shape of each point.
 
     Each category of the column gets its own symbol on `point`: a circle, a
@@ -3369,7 +3423,7 @@ def shape(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     ...      + shape(col.species))
     """
     return _channel("shape", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3384,7 +3438,8 @@ def pattern(field: Optional[Column] = None, scale: Optional[str] = None, base: O
             decimals: Optional[int] = None,
             short: Optional[bool] = None,
             percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Map paint texture to a categorical column: like `shape`, for fills and strokes.
 
     `pattern` tells categories apart by texture rather than by hue. On a filled
@@ -3419,14 +3474,14 @@ def pattern(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     ...      + pattern(col.species))
     """
     return _channel("pattern", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
     field : Column
         The column whose values are drawn as the text, written `col.name`.
 """, scale="""
-    scale, base, limits : optional
+    scale, base, limits, exponent : optional
         Not taken: a label prints each value as text rather than measuring
         it, so there is no scale or range along it. gog refuses each of them
         when the plot is drawn.
@@ -3464,7 +3519,8 @@ def label(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           decimals: Optional[int] = None,
           short: Optional[bool] = None,
           percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Draw a column's values as text: the `text` mark's content.
 
     `label` supplies the string a `text` mark draws, the way `x` and `y`
@@ -3494,7 +3550,7 @@ def label(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     >>> p = data(cars) + text + x(col.wt) + y(col.mpg) + label(col.car)
     """
     return _channel("label", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 def _check_speed(speed: Optional[float]) -> Optional[float]:
@@ -3522,7 +3578,7 @@ def _check_speed(speed: Optional[float]) -> Optional[float]:
         How many times faster than the default pace the frames run, one
         positive number: 2 is twice as fast, 0.5 half.
 """, scale="""
-    scale, base, limits : optional
+    scale, base, limits, exponent : optional
         Not taken: each value is a frame of its own rather than a quantity
         to measure, so there is no scale or range along it. gog refuses each
         of them when the plot is drawn.
@@ -3544,7 +3600,8 @@ def play(field: Optional[Column] = None, speed: Optional[float] = None, scale: O
          decimals: Optional[int] = None,
          short: Optional[bool] = None,
          percent: Optional[bool] = None,
-        reverse: Optional[bool] = None) -> Atom:
+        reverse: Optional[bool] = None,
+        exponent: Optional[float] = None) -> Atom:
     """Cut the plot into frames and play them: the time dimension.
 
     `play` works like `facet`, but in time. Both split the rows by the values
@@ -3588,7 +3645,7 @@ def play(field: Optional[Column] = None, speed: Optional[float] = None, scale: O
     ...      + play(col.tree))
     """
     return _channel("play", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse)
+                    decimals, short, percent, reverse, exponent)
 
 
 def _check_brush_at(at):
