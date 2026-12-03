@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/one-variable.qmd, commit: 3fd90f66b005b50da554f21add94ac29b669e90e}
+gog-translation: {lang: ko, source: cookbook/one-variable.qmd, commit: 9358cfc292de2de218b278d93ebf4cf14a2c2e5d}
 ---
 
 # 변수 하나
