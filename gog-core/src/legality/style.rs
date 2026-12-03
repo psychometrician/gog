@@ -404,9 +404,9 @@ pub(super) fn check_style(
 /// direction is the exact color that draws what was asked.
 pub(super) fn check_nothing_to_fade(out: &mut Vec<Diagnostic>, mark: &Mark, layer: &Layer) {
     let st = &layer.style;
-    let paints_nothing = st.color.as_deref().is_some_and(|c| {
-        matches!(c.trim().to_ascii_lowercase().as_str(), "none" | "transparent")
-    });
+    // The one answer every caller reads (`color::paints_nothing`), so a zero-alpha
+    // hex is refused here as the two words are.
+    let paints_nothing = st.color.as_deref().is_some_and(crate::color::paints_nothing);
     if !paints_nothing {
         return;
     }

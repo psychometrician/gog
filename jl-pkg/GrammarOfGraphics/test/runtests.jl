@@ -2671,6 +2671,9 @@ end
     @refuses render_svg(data(strip) + rule + z(:v)) "`rule + z(v)` in a cube is a **plane**"
     @refuses render_svg(data(strip) + point + x(:n) + y(:v) +
                         style(color = "none", border_color = "steelblue", opacity = 0.3)) "#4682b44d"
+    # A zero-alpha hex is no fill either (ruled 2026-12-02), named as written.
+    @refuses render_svg(data(strip) + point + x(:n) + y(:v) +
+                        style(color = "#00000000", border_color = "steelblue", opacity = 0.3)) "`color = \"#00000000\"` paints nothing"
     @refuses render_svg(data(strip) + zone * bin + x(:g) + y(:k)) "are both categorical"
     for thunk in (() -> render_svg(data(strip) + path * mean + x(:g) + y(:v)),
                   () -> render_svg(data(strip) + zone * bin + x(:g) + y(:k)))

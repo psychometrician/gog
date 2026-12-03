@@ -82,14 +82,29 @@ pub const CSS_COLORS: &[(&str, u32)] = &[
     ("yellowgreen", 0x9ACD32),
 ];
 
-/// Does `s` name no paint at all — `transparent` or `none`?
+/// Does `s` name no paint at all — `transparent`, `none`, or a hex color whose
+/// alpha is zero (`#RRGGBB00`, `#RGB0`)?
 ///
-/// The two words the color vocabulary accepts that leave whatever is behind the
-/// shape showing. A theme's background asks the question, because a figure that
-/// paints nothing behind its panel has to paint nothing behind the rest of it
-/// too, or the page never shows through.
+/// The colors that leave whatever is behind the shape showing. A theme's
+/// background asks the question, because a figure that paints nothing behind its
+/// panel has to paint nothing behind the rest of it too, or the page never shows
+/// through; so does `opacity` on a hollow mark, which has nothing to fade, and the
+/// strip's label ink, which has no color to read. **A zero alpha is the same
+/// answer as the two words** (ruled 2026-12-02): `#00000000` was a fill nothing
+/// could see that `opacity` still faded in silence, and `#ffffff00` a background
+/// the page could not show through. `rgba()` and `hsla()` are not read, as no
+/// functional notation is anywhere in this crate ([`parse_rgb`]).
 pub fn paints_nothing(s: &str) -> bool {
-    matches!(s.trim().to_ascii_lowercase().as_str(), "transparent" | "none")
+    let t = s.trim();
+    if let Some(hex) = t.strip_prefix('#') {
+        return hex.chars().all(|c| c.is_ascii_hexdigit())
+            && match hex.len() {
+                4 => &hex[3..] == "0",
+                8 => &hex[6..] == "00",
+                _ => false,
+            };
+    }
+    matches!(t.to_ascii_lowercase().as_str(), "transparent" | "none")
 }
 
 /// Is `s` a color SVG will actually paint?
@@ -186,6 +201,11 @@ fn contrast(a: u32, b: u32) -> f64 {
 /// otherwise paint the default near-black label on a near-black band and print a
 /// panel name nobody can read — a silently empty guide, which §12 forbids.
 pub fn better_ink<'a>(background: &str, a: &'a str, b: &'a str) -> Option<&'a str> {
+    // A background that paints nothing has no color to read, whatever its digits
+    // say: `#00000000` is not black.
+    if paints_nothing(background) {
+        return None;
+    }
     let bg = parse_rgb(background)?;
     let (ra, rb) = (parse_rgb(a)?, parse_rgb(b)?);
     Some(if contrast(bg, ra) >= contrast(bg, rb) { a } else { b })
@@ -274,6 +294,24 @@ mod tests {
         for none in ["transparent", "none", "rgb(1,2,3)", "hsl(10, 50%, 50%)", "nosuch"] {
             assert_eq!(parse_rgb(none), None, "{none} has no RGB to read");
         }
+    }
+
+    /// A zero alpha paints nothing, as `transparent` and `none` do, in both hex
+    /// forms that carry an alpha; any other alpha paints, and so does a hex with
+    /// no alpha at all. The functional forms are not read.
+    #[test]
+    fn a_zero_alpha_paints_nothing_as_transparent_does() {
+        for nothing in ["transparent", "none", " NONE ", "#00000000", "#ffffff00", "#FFF0", "#0000"] {
+            assert!(paints_nothing(nothing), "{nothing} paints nothing");
+        }
+        for paints in ["black", "#000", "#000000", "#00000001", "#ffffff4d", "#fff1", "rgba(0,0,0,0)", "#0000000g"] {
+            assert!(!paints_nothing(paints), "{paints} is not read as no paint");
+        }
+        // The strip's ink: a transparent band, however it is spelled, has no color
+        // to read, so the label keeps its default rather than turning white on a
+        // band that is not black.
+        assert_eq!(better_ink("#00000000", "#222222", "#ffffff"), None);
+        assert_eq!(better_ink("#000000", "#222222", "#ffffff"), Some("#ffffff"));
     }
 
     #[test]

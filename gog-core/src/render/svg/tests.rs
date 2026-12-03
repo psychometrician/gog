@@ -5622,6 +5622,11 @@ fn a_transparent_background_leaves_the_canvas_and_the_key_unpainted() {
     // A color keeps the white canvas around the panel it paints.
     spec.theme = ThemeSpec { background: Some("lavender".into()), ..Default::default() };
     assert!(SvgRenderer::default().render(&spec, &data).contains(canvas));
+    // A zero alpha paints nothing too (ruled 2026-12-02): no canvas, no card.
+    spec.theme = ThemeSpec { background: Some("#ffffff00".into()), ..Default::default() };
+    let hex = SvgRenderer::default().render(&spec, &data);
+    assert!(!hex.contains(canvas), "a zero-alpha background kept the white canvas");
+    assert!(hex.contains(r##"fill="none" stroke="#d2d2da""##), "a zero-alpha background kept the card");
 }
 
 /// Where the rotated y name was drawn: the pivot of its `rotate(-90 …)`.

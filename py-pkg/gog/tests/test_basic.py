@@ -3177,6 +3177,11 @@ for _what, _thunk, _fragment in [
      lambda: render_svg(data(_strip) + point + x(col.n) + y(col.v)
                         + style(color="none", border_color="steelblue", opacity=0.3)),
      "#4682b44d"),
+    # A zero-alpha hex is no fill either (ruled 2026-12-02), named as written.
+    ("opacity on a point whose fill has a zero alpha",
+     lambda: render_svg(data(_strip) + point + x(col.n) + y(col.v)
+                        + style(color="#00000000", border_color="steelblue", opacity=0.3)),
+     '`color = "#00000000"` paints nothing'),
     ("zone * bin over two categories",
      lambda: render_svg(data(_strip) + zone * bin + x(col.g) + y(col.k)),
      "are both categorical"),

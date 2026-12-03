@@ -3264,6 +3264,10 @@ test("the refusals of 2026-09-23 refuse once, with direction", () => {
     /`rule \+ z\(v\)` in a cube is a \*\*plane\*\*/);
   refuses(() => render_svg(plot(data(strip), point, x(col.n), y(col.v),
     style({ color: "none", border_color: "steelblue", opacity: 0.3 }))), /#4682b44d/);
+  // A zero-alpha hex is no fill either (ruled 2026-12-02), named as written.
+  refuses(() => render_svg(plot(data(strip), point, x(col.n), y(col.v),
+    style({ color: "#00000000", border_color: "steelblue", opacity: 0.3 }))),
+    /`color = "#00000000"` paints nothing/);
   refuses(() => render_svg(plot(data(strip), layer(zone, bin), x(col.g), y(col.k))),
     /are both categorical/);
   for (const thunk of [

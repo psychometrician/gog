@@ -444,6 +444,23 @@ A point's fill is drawn at 0.82 opacity unless you set `opacity`, so
 `#4682b44d` as a point's fill shows at about 25%. To fade a fill, set `opacity`
 instead.
 
+Two digits of `00` make a color fully transparent, but only as the seventh and
+eighth digits, as in `"#00000000"`. In the six-digit `"#ff0000"`, the `00` is the
+blue pair, and the color is red. In the four-digit short form, a last digit of
+`0` does the same, as in `"#0000"`. gog treats such a color as it treats
+`"none"`, so a point drawn in it is hollow. In `theme(background = )` it paints
+nothing either, as [the panel's background](#the-panels-background) describes.
+And `opacity` beside it has nothing to fade, so gog refuses it:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  style(color = "#00000000", border_color = "steelblue", opacity = 0.3)
+```
+
+The message gives the setting to write instead, `border_color = "#4682b44d"`.
+That is the 30% outline of the right-hand plot above.
+
 ## What settings are for {#what-settings-are-for}
 
 The grid above says what you *can* set. Besides giving a mark the color and
@@ -1117,8 +1134,8 @@ deciding as soon as you say it. The engine guarantees the plot is well-formed
 and leaves taste to you, which is [Law
 8](design-laws.qmd#law-8-pronounceable-usable).
 
-With `strip = "transparent"`, the band shows whatever is behind it, so gog has no
-color to read. The label stays dark, which suits the white page a band is usually
+With `strip = "transparent"`, or a hex value ending in `00`, the band shows
+whatever is behind it, so gog has no color to read. The label stays dark, which suits the white page a band is usually
 drawn on.
 
 ## The panel's background {#the-panels-background}
@@ -1150,7 +1167,9 @@ The same line separates the cells of a [treemap](nest.qmd). It also separates
 the parts of a stack that `group` splits, when they all share one color.
 
 `background = "transparent"` paints nothing at all: not the panel, not the
-margin around it, and not the legend's box. The page under the figure shows
+margin around it, and not the legend's box. An eight-digit [hex
+value](#transparency-in-a-hex-value) ending in `00`, such as `"#ffffff00"`, does
+the same. The page under the figure shows
 through. A journal often asks for this, because it prints the figure on a page
 whose color gog does not know. With no panel color to take, the thin line
 between touching bars is drawn in gog's light gray.

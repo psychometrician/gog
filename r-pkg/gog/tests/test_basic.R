@@ -5738,6 +5738,11 @@ local({
           render_svg(data(strip) + point + x(n) + y(v) +
                        style(color = "none", border_color = "steelblue", opacity = 0.3)),
           "#4682b44d")
+  # A zero-alpha hex is no fill either (ruled 2026-12-02), named as written.
+  refuses("opacity on a point whose fill has a zero alpha",
+          render_svg(data(strip) + point + x(n) + y(v) +
+                       style(color = "#00000000", border_color = "steelblue", opacity = 0.3)),
+          "`color = \"#00000000\"` paints nothing")
   if (count_refusals(render_svg(data(strip) + path * mean + x(g) + y(v))) != 1L)
     stop("FAIL: `path * mean` should be refused once")
   if (count_refusals(render_svg(data(strip) + zone * bin + x(g) + y(k))) != 1L)

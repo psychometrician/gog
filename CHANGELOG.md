@@ -54,6 +54,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A fully transparent hex color paints nothing, as `"transparent"` does.** An
+  eight-digit hex color ending in `00`, such as `"#00000000"`, or a four-digit
+  one ending in `0`, is now read as `"transparent"`. `opacity` beside it was
+  accepted in silence and is now refused with the border color to use. In
+  `theme(background = )` it kept a white margin around the panel and now lets the
+  page show through. In `theme(strip = )` it was read as black and given a white
+  label, which now stays dark.
 - **A summary on a `point` over two categories is refused.** In `point * mean +
   x(continent) + y(era)` no axis holds a number to take the mean of, and the plot
   drew every row with the mean left out. It now says that one axis must hold a

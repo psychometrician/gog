@@ -12153,6 +12153,22 @@ fn opacity_with_nothing_to_fade_is_refused_toward_a_translucent_border() {
     line.style.opacity = Some(0.5);
     let d = check(&base().layer(line), &data());
     assert!(d.iter().any(|x| x.message.contains("give the line a color")), "{:?}", msgs(&d));
+    // A zero alpha is no paint too (ruled 2026-12-02), and the refusal quotes the
+    // color as written. A fill with any alpha left still fades.
+    for clear in ["#00000000", "#fff0"] {
+        let d = hollow(|s| {
+            s.color = Some(clear.into());
+            s.border_color = Some("steelblue".into());
+            s.opacity = Some(0.3);
+        });
+        assert!(d.iter().any(|x| x.message.contains(&format!("`color = \"{clear}\"` paints nothing"))),
+            "{clear}: {:?}", msgs(&d));
+    }
+    assert!(hollow(|s| {
+        s.color = Some("#00000001".into());
+        s.border_color = Some("steelblue".into());
+        s.opacity = Some(0.3);
+    }).is_empty(), "an alpha of 1 still paints");
 }
 
 /// Every channel that splits, splits: `pattern` and `shape` are a split for a
