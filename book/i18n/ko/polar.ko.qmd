@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: polar.qmd, commit: 45fcbae26c491cfaee323dd5ff495625e8ecee6e}
+gog-translation: {lang: ko, source: polar.qmd, commit: 0937109116c899680dac6838f1330ff08f0a374b}
 ---
 
 # 극좌표(polar)
