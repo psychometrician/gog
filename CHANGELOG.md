@@ -58,6 +58,24 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   manufacturer, draws 28 lines and names the 4 panels where every car has the
   same `displ`. A plot is refused only when no group can be fitted. `smooth`
   now needs two different values of `x` in a group, as `straight` always did.
+- **The default categorical palette's fifth color is a darker green**,
+  `#22720c` in place of `#59a14f`. To a reader with red-green color blindness
+  (deuteranopia, about one man in sixteen) the old green was the same color as
+  the palette's red, the third, so in a plot of five categories two of them
+  looked alike. Every plot of five or more categories on the default palette
+  changes its fifth color. `palette("okabe")` is still the palette made for
+  colorblind readers.
+- **A ramp of your own keeps its color between its stops.** `palette(c("yellow",
+  "blue"))` passed through gray at its middle and now passes through a
+  green-blue, and `palette(c("white", "navy"))` stays blue all the way, where it
+  turned slightly violet. The colors between two stops are blended in OKLab, a
+  color space spaced for the eye, so the lightness also changes evenly. The
+  legend's strip shows the same colors as the marks. The named ramps change
+  very little.
+- **`viridis`, `magma`, `inferno`, `plasma` and `cividis` match the published
+  colormaps.** Each was drawn from six of its colors, and the colors between
+  them strayed visibly from the published map, most of all in `cividis`. Each
+  now has seventeen.
 
 ### Fixed
 

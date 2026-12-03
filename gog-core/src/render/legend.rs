@@ -600,7 +600,7 @@ pub(crate) fn collect_legends(
         boxes.push(LegendBox {
             title,
             rows,
-            gradient: Some(ramp.clone()),
+            gradient: Some(crate::render::palette::strip_stops(&stops)),
             opacity: None,
         });
         break 'color_ramp;

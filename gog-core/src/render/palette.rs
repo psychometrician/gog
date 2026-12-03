@@ -21,8 +21,22 @@ use crate::render::text::esc;
 // ---------------------------------------------------------------------------
 
 /// gog default — 20 visually distinct colors.
+///
+/// **The fifth is a darker green, `#22720c`** (ruled 2026-12-02). It was
+/// `#59a14f`, which under deuteranopia (about one man in sixteen) is the same
+/// olive as the third, red `#e15759`: ΔE 1 there, against 38 in normal vision, so
+/// in any plot of five categories two of them could not be told apart. Under that
+/// vision red and green differ almost only in lightness, so the green is darker:
+/// it is now at least ΔE 20 from each of the other nine under deuteranopia and 23
+/// under protanopia, and every pair of the first ten stays 10 apart under
+/// deuteranopia. Under protanopia two pairs the green is not in are still close
+/// (ΔE 2): red and brown, the third and the ninth, and pink and gray, the eighth
+/// and the tenth, so they meet only in a plot of nine categories or more. Of the
+/// candidates rendered, this was the middle one, separated enough without being
+/// the darkest color by far. `okabe` remains the palette built for colorblind
+/// readers.
 pub(crate) const PALETTE_GOG: &[&str] = &[
-    "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f",
+    "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#22720c",
     "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#bab0ac",
     "#a0cbe8", "#ffbe7d", "#ff9d9a", "#86bcb6", "#8cd17d",
     "#b6992d", "#f1ce63", "#d7b5a6", "#499894", "#d4a6c8",
@@ -91,8 +105,17 @@ pub(crate) const RAMP_BLUE: &[&str] = &["#8faed5", "#4375a6", "#004383"];
 /// this trades the instant readability of a single hue for finer discrimination
 /// across many levels. Worth having for dense data, and it is what people
 /// arriving from matplotlib or ggplot2 expect to be able to ask for.
+///
+/// **Seventeen stops, so the ramp is the published one** (ruled 2026-12-02). With
+/// six, the colors between them strayed up to ΔE 7 from the published map
+/// (viridis) and up to 15 (cividis), which a reader can see; seventeen, blended in
+/// OKLab by [`ramp_at`], keep every point within ΔE 1.7 of the published viridis,
+/// near the smallest difference a reader can see, and the four siblings below
+/// within 1.5 to 4.2 of theirs (cividis the farthest).
 pub(crate) const RAMP_VIRIDIS: &[&str] = &[
-    "#440154", "#414487", "#2a788e", "#22a884", "#7ad151", "#fde725",
+    "#440154", "#48186a", "#472d7b", "#424086", "#3b528b", "#33638d", "#2c728e", "#26828e",
+    "#21908c", "#1f9f88", "#27ad81", "#3ebc74", "#5dc863", "#82d34d", "#aadc32", "#d5e21a",
+    "#fde725",
 ];
 
 /// Viridis's three siblings, sampled from matplotlib's tables (public domain).
@@ -109,24 +132,32 @@ pub(crate) const RAMP_VIRIDIS: &[&str] = &[
 /// very top of the scale is nearly invisible where a filled region would be
 /// fine. It is also why the default is a single hue and not one of these.
 pub(crate) const RAMP_MAGMA: &[&str] = &[
-    "#000004", "#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf",
+    "#000004", "#0a0822", "#1d1147", "#36106b", "#51127c", "#691c81", "#822681", "#9c2e7f",
+    "#b63679", "#cf406f", "#e65164", "#f46a5c", "#fb8861", "#fea571", "#fec287", "#fde0a1",
+    "#fcfdbf",
 ];
 
 /// See [`RAMP_MAGMA`] — same family, hotter hue path.
 pub(crate) const RAMP_INFERNO: &[&str] = &[
-    "#000004", "#420a68", "#932667", "#dd513a", "#fca50a", "#fcffa4",
+    "#000004", "#0b0724", "#210c4a", "#3d0965", "#56106e", "#71196e", "#89226a", "#a32c61",
+    "#bb3754", "#d14545", "#e35932", "#f1721e", "#f98c0a", "#fcaa0f", "#f9c932", "#f2e865",
+    "#fcffa4",
 ];
 
 /// See [`RAMP_MAGMA`] — same family, running blue through magenta to yellow.
 pub(crate) const RAMP_PLASMA: &[&str] = &[
-    "#0d0887", "#6a00a8", "#b12a90", "#e16462", "#fca636", "#f0f921",
+    "#0d0887", "#310597", "#4c02a1", "#6600a7", "#7e03a8", "#9511a1", "#a92395", "#bc3488",
+    "#cc4678", "#da596a", "#e56b5d", "#f07f4f", "#f89441", "#fdab33", "#fdc328", "#f9dd25",
+    "#f0f921",
 ];
 
 /// See [`RAMP_MAGMA`] — the family's colorblind-optimized member, and the one
 /// to ask for when the ramp itself has to survive dichromacy rather than merely
 /// be readable by most people.
 pub(crate) const RAMP_CIVIDIS: &[&str] = &[
-    "#00204d", "#31446b", "#666970", "#958f78", "#cab969", "#ffea46",
+    "#00204d", "#002c69", "#05366e", "#2d426c", "#414d6b", "#52596c", "#61646f", "#6f7073",
+    "#7c7b78", "#8b8779", "#9b9477", "#aca174", "#bcaf6f", "#cebc68", "#e0cb5e", "#f2da50",
+    "#ffea46",
 ];
 
 /// The one gray a scale turns through when it means "nothing here" — the center
@@ -267,10 +298,17 @@ pub(crate) fn parse_color(s: &str) -> Option<(f64, f64, f64)> {
 
 /// Sample a ramp at `t` in `0..=1`.
 ///
-/// Interpolates in sRGB between adjacent stops. That is not perceptually exact,
-/// but the stops are close enough together that the error stays under a
-/// just-noticeable difference — and picking the stops in HCL is what makes the
-/// ramp uniform, not the interpolation between them.
+/// **Blends in OKLab between adjacent stops** (ruled 2026-12-02). It blended in
+/// sRGB, which is close enough between the named ramps' near stops, but a ramp of
+/// your own may have two stops far apart, and there sRGB takes the shortcut
+/// through gray: `palette(c("yellow", "blue"))` was `#808080` at its middle, a
+/// color neither end has. OKLab is spaced for the eye, so the lightness changes
+/// evenly and the middle keeps a hue between the two ends: yellow to blue passes
+/// through a green-blue, and white to navy stays blue. CIELAB, which ggplot2
+/// blends in, was built first and rendered beside it: it turns white to navy
+/// violet in the middle and yellow to blue pink, the bias OKLab was designed to
+/// remove. OKLab is also what CSS Color 4 blends a gradient in by default. A stop
+/// itself is returned exactly as written.
 pub(crate) fn ramp_at(stops: &[&str], t: f64) -> String {
     if stops.is_empty() {
         return PALETTE_GOG[0].to_string();
@@ -286,8 +324,62 @@ pub(crate) fn ramp_at(stops: &[&str], t: f64) -> String {
     let (Some(a), Some(b)) = (parse_color(stops[i]), parse_color(stops[i + 1])) else {
         return PALETTE_GOG[0].to_string();
     };
-    let mix = |x: f64, y: f64| (x + (y - x) * f).round() as u8;
-    format!("#{:02x}{:02x}{:02x}", mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2))
+    let hex = |c: (f64, f64, f64)| {
+        let u = |v: f64| v.round().clamp(0.0, 255.0) as u8;
+        format!("#{:02x}{:02x}{:02x}", u(c.0), u(c.1), u(c.2))
+    };
+    if f <= 0.0 {
+        return hex(a);
+    }
+    if f >= 1.0 {
+        return hex(b);
+    }
+    let (la, lb) = (srgb_to_oklab(a), srgb_to_oklab(b));
+    let mix = |x: f64, y: f64| x + (y - x) * f;
+    hex(oklab_to_srgb((mix(la.0, lb.0), mix(la.1, lb.1), mix(la.2, lb.2))))
+}
+
+/// The stops a legend's strip is drawn with: the ramp sampled at evenly spaced
+/// places. An SVG gradient blends its stops in sRGB, so a strip given only the
+/// ramp's own stops would take the sRGB shortcut between two far stops that the
+/// marks, blended in OKLab, do not. Seventeen samples keep the two within about
+/// a just-noticeable difference; the first and the last are the ramp's ends.
+pub(crate) fn strip_stops(stops: &[&str]) -> Vec<String> {
+    const SAMPLES: usize = 17;
+    (0..SAMPLES).map(|i| ramp_at(stops, i as f64 / (SAMPLES - 1) as f64)).collect()
+}
+
+// OKLab (Björn Ottosson, 2020), from sRGB through linear light.
+
+fn srgb_to_oklab(c: (f64, f64, f64)) -> (f64, f64, f64) {
+    let lin = |v: f64| {
+        let v = v / 255.0;
+        if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    let (r, g, b) = (lin(c.0), lin(c.1), lin(c.2));
+    let l = (0.412_221_470_8 * r + 0.536_332_536_3 * g + 0.051_445_992_9 * b).cbrt();
+    let m = (0.211_903_498_2 * r + 0.680_699_545_1 * g + 0.107_396_956_6 * b).cbrt();
+    let s = (0.088_302_461_9 * r + 0.281_718_837_6 * g + 0.629_978_700_5 * b).cbrt();
+    (
+        0.210_454_255_3 * l + 0.793_617_785_0 * m - 0.004_072_046_8 * s,
+        1.977_998_495_1 * l - 2.428_592_205_0 * m + 0.450_593_709_9 * s,
+        0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766_0 * s,
+    )
+}
+
+fn oklab_to_srgb(lab: (f64, f64, f64)) -> (f64, f64, f64) {
+    let (ll, a, b) = lab;
+    let l = (ll + 0.396_337_777_4 * a + 0.215_803_757_3 * b).powi(3);
+    let m = (ll - 0.105_561_345_8 * a - 0.063_854_172_8 * b).powi(3);
+    let s = (ll - 0.089_484_177_5 * a - 1.291_485_548_0 * b).powi(3);
+    let r = 4.076_741_662_1 * l - 3.307_711_591_3 * m + 0.230_969_929_2 * s;
+    let g = -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s;
+    let bl = -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701_0 * s;
+    let gamma = |v: f64| {
+        let v = v.clamp(0.0, 1.0);
+        255.0 * if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
+    };
+    (gamma(r), gamma(g), gamma(bl))
 }
 
 /// Darken a color toward black — `0.0` leaves it alone, `1.0` is black.
@@ -504,6 +596,57 @@ mod tests {
         // Hex forms still work, long and short.
         assert_eq!(ramp_at(&["#fff", "#000"], 0.0), "#ffffff");
         assert_eq!(ramp_at(&["#ffffff", "#000000"], 1.0), "#000000");
+    }
+
+    /// **The default's red and green differ in lightness** (ruled 2026-12-02).
+    /// Under deuteranopia they differ in little else, and at `#59a14f` the green
+    /// had the red's lightness, so the two were one olive. A contrast of 1.5 or
+    /// more between them is what the darker green buys; the old one was 1.16.
+    #[test]
+    fn the_default_red_and_green_differ_in_lightness() {
+        let (red, green) = (lum(PALETTE_GOG[2]), lum(PALETTE_GOG[4]));
+        let ratio = (red.max(green) + 0.05) / (red.min(green) + 0.05);
+        assert!(ratio >= 1.5, "red and green are {ratio:.2}:1 apart in lightness");
+    }
+
+    /// **Two far stops keep their color in the middle** (ruled 2026-12-02). Blended
+    /// in sRGB, yellow to blue passed through `#808080`, a gray neither end has; in
+    /// OKLab its middle is a green-blue, `#6cabc7`. And white to navy stays blue,
+    /// where CIELAB turned it violet: its middle has more blue than red or green.
+    #[test]
+    fn two_far_stops_keep_their_color_in_the_middle() {
+        let stops = ["yellow", "blue"];
+        assert_eq!(ramp_at(&stops, 0.0), "#ffff00");
+        assert_eq!(ramp_at(&stops, 1.0), "#0000ff");
+        let mid = parse_color(&ramp_at(&stops, 0.5)).unwrap();
+        for (got, want) in [(mid.0, 108.0), (mid.1, 171.0), (mid.2, 199.0)] {
+            assert!((got - want).abs() <= 1.0, "{mid:?} is not OKLab's middle");
+        }
+        let navy = parse_color(&ramp_at(&["white", "navy"], 0.5)).unwrap();
+        assert!(navy.2 > navy.0 + 40.0 && navy.0 < navy.1, "white to navy turned violet: {navy:?}");
+    }
+
+    /// The viridis family is the published map: seventeen stops, and the middle
+    /// of viridis is matplotlib's own middle color.
+    #[test]
+    fn the_viridis_family_is_the_published_map() {
+        for ramp in [RAMP_VIRIDIS, RAMP_MAGMA, RAMP_INFERNO, RAMP_PLASMA, RAMP_CIVIDIS] {
+            assert_eq!(ramp.len(), 17);
+        }
+        assert_eq!(ramp_at(RAMP_VIRIDIS, 0.5), "#21908c");
+        assert_eq!(ramp_at(RAMP_VIRIDIS, 0.25), "#3b528b");
+    }
+
+    /// A legend's strip is the ramp sampled, so the browser's sRGB blend between
+    /// its stops cannot take a path the marks do not.
+    #[test]
+    fn a_legend_strip_is_sampled_from_the_ramp() {
+        let stops = ["yellow", "blue"];
+        let strip = strip_stops(&stops);
+        assert_eq!(strip.len(), 17);
+        assert_eq!(strip[0], "#ffff00");
+        assert_eq!(strip[16], "#0000ff");
+        assert_eq!(strip[8], ramp_at(&stops, 0.5));
     }
 
     /// Relative luminance, WCAG's definition — what "light" and "dark" actually
