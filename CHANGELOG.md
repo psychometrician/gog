@@ -48,6 +48,22 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   beside the color it now has. `size` and `opacity` reverse the same way. A
   categorical `color` is refused, with direction to name its colors in
   `palette()`; `shape`, `pattern`, `group`, `label` and `play` still refuse it.
+- **A histogram can be drawn as a density, with a density curve over it.**
+  `bar * bin * density + line * density + x(life)` divides each bin's count by
+  the number of rows and the bin's width, so the bars have an area of 1 and
+  share the curve's y axis, titled Density. Split by `color`, each group's
+  heights are divided by its own number of rows, as each group's curve is, and
+  `dodge` sets the groups' bars side by side. `density * bin` draws the same.
+  `line`, `area`, `step` and `point` take `bin * density` too, and
+  `zone * bin * density` divides each cell's count by the number of rows and the
+  cell's area, on rectangles or hexagons. `bin * density` was refused as
+  measuring each bin twice, so the histogram and the curve could share no axis.
+  `bar * bin + line * density` is still refused, and its message now offers
+  `bar * bin * density`, as does the refusal of `y(density)` on a histogram.
+  After `bin`, gog refuses `density`'s parameters for a curve (`adjust`,
+  `bandwidth` and the rest), a statistic of a column such as `mean`, a second
+  rescaling (`proportion`, `cumulative`, `stack(share = TRUE)`), a pile with
+  `stack`, and a category on either axis of a `zone`.
 
 ### Changed
 

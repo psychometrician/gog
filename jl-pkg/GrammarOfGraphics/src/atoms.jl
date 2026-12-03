@@ -868,6 +868,10 @@ The mark decides how many axes `bin` cuts. `bar * bin + x(:a)` cuts one axis and
 draws a histogram. `zone * bin + x(:a) + y(:b)` cuts both and shades each cell by
 its count. Bare `bin` lets the engine choose the number of bins.
 
+With `density` after it, each bar is its bin's count divided by the number of
+rows and the bin's width, so the bars have an area of 1 and a `line * density`
+curve draws on the same axis.
+
 # Arguments
 - `bins`: the number of bins, one positive whole number. It is the one argument
   given by position: `bin(30)`.
@@ -891,6 +895,9 @@ h = data(geyser) + bar * bin + x(:eruptions)
 # Twenty bins, or bins a quarter of a minute wide.
 h20 = data(geyser) + bar * bin(20) + x(:eruptions)
 hw = data(geyser) + bar * bin(width = 0.25) + x(:eruptions)
+
+# The histogram drawn as a density: the bars have an area of 1.
+hd = data(geyser) + bar * bin * density + x(:eruptions)
 
 # Both axes cut, into hexagons.
 hex = data(geyser) + zone * bin(tiling = "hex") + x(:eruptions) + y(:waiting)
@@ -929,6 +936,13 @@ the other position, `ribbon * density + x(:group) + y(:a)` draws a violin for
 each category. With two numeric positions, the estimate is a field over the
 plane: `zone * density` shades it, `path * density` traces its contour lines,
 and `surface * density` raises it in the cube.
+
+After `bin`, `density` reads the bins instead of a smooth window: each bin's
+height is its count divided by the number of rows and the bin's width. The bars
+then have an area of 1, the histogram drawn as a density, and a `line * density`
+curve draws on the same axis. With `color()`, each group's bars have an area of
+1, as each group's curve does. The settings below shape the smooth curve, so gog
+refuses them after `bin`; give `bin` a width or a number of bins instead.
 
 # Arguments
 - `adjust`: a multiplier on the bandwidth the engine chooses: `density(2)`
@@ -978,6 +992,9 @@ d2 = data(geyser) + line * density(2) + x(:eruptions)
 
 # The curve computed at twelve places, drawn as dots.
 d3 = data(geyser) + point * density(places = 12) + x(:eruptions)
+
+# A histogram drawn as a density, with the smooth curve over it.
+d4 = data(geyser) + bar * bin * density + line * density + x(:eruptions)
 ```
 """
 const density = Atom(:transform, Dict{Symbol,Any}(:transform => "density"),

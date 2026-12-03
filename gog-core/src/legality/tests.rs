@@ -9558,8 +9558,11 @@ fn only_bin_gives_its_measurement_up_when_two_transforms_compose() {
     // tallied and `proportion` then read the binned frame as its population, where
     // every cell appears exactly once. Refusing the sentence for what the
     // implementation did to it is the mistake this line records.
+    //
+    // `bin * density` left this list on 2026-12-02, for the same reason: over bins
+    // `density` divides the tally into rows per unit, the histogram drawn as a
+    // density, and is asserted in `a_density_over_bins_is_the_histogram_as_a_density`.
     for (a, b) in [
-        (Transform::Bin,   Transform::Density),
         (Transform::Bin,   Transform::Count),
         (Transform::Count, Transform::Density),
     ] {
@@ -12363,6 +12366,78 @@ fn an_axis_takes_one_invented_measure() {
         let d = with(&layers, "gdp");
         assert!(d.iter().all(|m| !m.message.contains(one)), "{layers:?}: {:?}", msgs(&d));
     }
+}
+
+/// **A density over bins is the histogram drawn as a density** (ruled 2026-12-02).
+/// It draws in either order, shares an axis with a kernel `density`, names its axis
+/// `density`, and offers itself where a histogram beside a curve is refused. What
+/// would discard something stays refused, each for its own reason: the kernel's
+/// settings, a statistic of a column, a second rescaling, a pile, and a category.
+#[test]
+fn a_density_over_bins_is_the_histogram_as_a_density() {
+    let layer = |mark: Mark, ts: &[Transform]| {
+        let mut l = Layer::new(mark);
+        for t in ts { l = l.transform(t.clone()); }
+        l
+    };
+    let fatal = |d: &[Diagnostic]| d.iter().filter(|m| m.kind == DiagnosticKind::Illegal)
+        .map(|m| m.message.clone()).collect::<Vec<_>>();
+    use Transform::{Bin, Density, Mean, Proportion, Cumulative, Stack, Dodge};
+
+    // Draws, in either order, and beside the kernel curve on one axis.
+    for ts in [&[Bin, Density][..], &[Density, Bin][..]] {
+        let d = check(&PlotSpec::new().data("t").x("life").layer(layer(Mark::Bar, ts))
+            .layer(layer(Mark::Line, &[Density])), &data());
+        assert!(fatal(&d).is_empty(), "{ts:?} beside a curve: {:?}", msgs(&d));
+    }
+    // Named `density`, never `count`.
+    let named = |y: &str| check(&PlotSpec::new().data("t").x("life").y(y)
+        .layer(layer(Mark::Bar, &[Bin, Density])), &data());
+    assert!(fatal(&named("density")).is_empty(), "{:?}", msgs(&named("density")));
+    assert!(fatal(&named("count")).iter().any(|m| m.contains("Write `y(density)`")),
+        "{:?}", msgs(&named("count")));
+    // The histogram beside a curve is still refused, and now offers this.
+    let d = check(&PlotSpec::new().data("t").x("life").layer(layer(Mark::Bar, &[Bin]))
+        .layer(layer(Mark::Line, &[Density])), &data());
+    assert!(fatal(&d).iter().any(|m| m.contains("An axis holds one kind of number")
+        && m.contains("`bar * bin * density`")), "{:?}", msgs(&d));
+
+    // The kernel's settings, every one named, toward the bins' own.
+    let mut l = layer(Mark::Bar, &[Bin, Density]);
+    l.density = Some(crate::ir::DensitySpec { adjust: Some(2.0), places: Some(64), ..Default::default() });
+    let d = check(&PlotSpec::new().data("t").x("life").layer(l), &data());
+    assert!(fatal(&d).iter().any(|m| m.contains("`adjust` and `places`")
+        && m.contains("bin(width = 5)")), "{:?}", msgs(&d));
+
+    // One refusal each, in its own words.
+    for (ts, color, said) in [
+        (&[Bin, Density, Mean][..], false, "no count is left to divide"),
+        (&[Bin, Density, Proportion][..], false, "rescales the bins' counts twice"),
+        (&[Bin, Density, Cumulative][..], false, "rescales the bins' counts twice"),
+        (&[Bin, Density, Stack][..], true, "is not a density of anything"),
+    ] {
+        let mut l = layer(Mark::Bar, ts);
+        if color { l = l.encode(Channel::Color, "continent") }
+        // `mean` reads a column, so it is the one chain written with `y()`.
+        let spec = PlotSpec::new().data("t").x("life");
+        let spec = if ts.contains(&Mean) { spec.y("gdp") } else { spec };
+        let d = fatal(&check(&spec.layer(l), &data()));
+        assert_eq!(d.iter().filter(|m| m.contains(said)).count(), 1, "{ts:?}: {d:?}");
+        assert_eq!(d.len(), 1, "one mistake, one refusal: {ts:?}: {d:?}");
+    }
+    // The groups share the bins' edges, so they can stand side by side.
+    let d = check(&PlotSpec::new().data("t").x("life")
+        .layer(layer(Mark::Bar, &[Bin, Density, Dodge]).encode(Channel::Color, "continent")), &data());
+    assert!(fatal(&d).is_empty(), "{:?}", msgs(&d));
+    // A column nothing reads, said in the density's own words.
+    let d = check(&PlotSpec::new().data("t").x("life").y("gdp")
+        .layer(layer(Mark::Bar, &[Bin, Density])), &data());
+    assert!(fatal(&d).iter().any(|m| m.contains("divides each bin's count by the number of rows")
+        && m.contains("names a column it never reads")), "{:?}", msgs(&d));
+    // A category's cells have no area.
+    let d = check(&PlotSpec::new().data("t").x("life").y("continent")
+        .layer(layer(Mark::Zone, &[Bin, Density])), &data());
+    assert!(fatal(&d).iter().any(|m| m.contains("so its cells have no area")), "{:?}", msgs(&d));
 }
 
 /// A reading that makes its own measure axis names it too, so that axis takes

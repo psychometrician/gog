@@ -424,6 +424,10 @@ edge <- structure(list(type = "mark", mark = "edge"), class = "gog_atom")
 # argument", which says nothing about what gog does take.
 #' Bin a continuous variable into equal-width buckets (the histogram transform).
 #'
+#' Each bar counts the rows in its bin. With `density` after it, each bar is
+#' its bin's count divided by the number of rows and the bin's width, so the
+#' bars have an area of 1 and a `line * density` curve draws on the same axis.
+#'
 #' @param bins  Number of bins — one positive whole number. Positional: `bin(30)`.
 #' @param width Bin width in the data's own units, e.g. `bin(width = 5)`.
 #'   Mutually exclusive with `bins`.
@@ -439,6 +443,9 @@ edge <- structure(list(type = "mark", mark = "edge"), class = "gog_atom")
 #' # Twenty bins, or bins a quarter of a minute wide.
 #' h20 <- data(faithful) + bar * bin(20) + x(eruptions)
 #' hw <- data(faithful) + bar * bin(width = 0.25) + x(eruptions)
+#'
+#' # The histogram drawn as a density: the bars have an area of 1.
+#' hd <- data(faithful) + bar * bin * density + x(eruptions)
 #' @export
 bin <- function(bins = NULL, width = NULL, tiling = NULL, ...) {
   dots <- list(...)
@@ -674,6 +681,14 @@ count   <- structure(list(type = "transform", transform = "count"),   class = "g
 #' Estimate the smooth probability density of a continuous variable (a kernel
 #' density estimate).
 #'
+#' After `bin`, `density` reads the bins instead of a smooth window: each bin's
+#' height is its count divided by the number of rows and the bin's width. The
+#' bars then have an area of 1, the histogram drawn as a density, and a
+#' `line * density` curve draws on the same axis. With `color()`, each group's
+#' bars have an area of 1, as each group's curve does. The settings below shape
+#' the smooth curve, so gog refuses them after `bin`; give `bin` a width or a
+#' number of bins instead.
+#'
 #' @param adjust    Multiplier on the automatically-chosen bandwidth: `density(2)`
 #'   doubles the bandwidth, so the curve is smoother; `density(0.5)` halves it.
 #'   Positional: `density(2)`.
@@ -719,6 +734,9 @@ count   <- structure(list(type = "transform", transform = "count"),   class = "g
 #'
 #' # The curve computed at twelve places, drawn as dots.
 #' d3 <- data(faithful) + point * density(places = 12) + x(eruptions)
+#'
+#' # A histogram drawn as a density, with the smooth curve over it.
+#' d4 <- data(faithful) + bar * bin * density + line * density + x(eruptions)
 #' @export
 density <- function(adjust = NULL, bandwidth = NULL, levels = NULL, compare = NULL,
                     reach = NULL, places = NULL) {

@@ -1052,7 +1052,7 @@ impl SvgRenderer {
         let smoothing_over = |layer: &Layer, panels: &[Vec<Slice<'_>>]| -> crate::transform::Smoothing {
             let d = layer.density.as_ref();
             // A stated bandwidth is already one length for every group.
-            if !layer.transforms.contains(&Transform::Density) || d.is_some_and(|s| s.bandwidth.is_some()) {
+            if !crate::transform::kernel_density(&layer.transforms) || d.is_some_and(|s| s.bandwidth.is_some()) {
                 return crate::transform::Smoothing::default();
             }
             let moments: Vec<Option<&crate::data::FrameLevel>> =
@@ -1460,6 +1460,11 @@ impl SvgRenderer {
                                 crate::transform::density2d_contour(sub, x_field, y_field, d, smoothing)
                             }
                             // The heatmap, counted: one row per non-empty cell.
+                            // The heatmap as a density: each group's tally divided by
+                            // its rows and the cell's area.
+                            Cut::Cells if crate::transform::density_over_bins(ts) => {
+                                crate::transform::bin2d_density(sub, x_field, y_field, layer.bin.as_ref(), cut)
+                            }
                             Cut::Cells if ts.contains(&Transform::Bin) => {
                                 crate::transform::bin2d(sub, x_field, y_field, layer.bin.as_ref(), cut)
                             }
@@ -2195,7 +2200,8 @@ impl SvgRenderer {
         // puts its bars at places it computed, and those take the ordinary axis
         // rather than a tick under each bar (`build_axis`).
         let bars_at_values = !spec.layers.iter().any(|l| l.mark == Mark::Bar
-            && l.transforms.iter().any(|t| crate::transform::is_fit(t) || *t == Transform::Density));
+            && (l.transforms.iter().any(crate::transform::is_fit)
+                || crate::transform::kernel_density(&l.transforms)));
 
         // The frames bar positions are read from: bar layers only, every panel
         // being fitted over.
@@ -4485,7 +4491,7 @@ impl SvgRenderer {
             let (field, log, base) = if on_x { (x_field, x_warped, x_warp) } else { (y_field, y_warped, y_warp) };
             let mut reach: Option<(f64, f64)> = None;
             for layer in &spec.layers {
-                if !layer.transforms.contains(&Transform::Density) || layer.mark == Mark::Zone
+                if !crate::transform::kernel_density(&layer.transforms) || layer.mark == Mark::Zone
                     || crate::legality::reads_two_dimensions(
                         &layer.mark, &layer.transforms, crate::legality::space_of(spec)) {
                     return None;

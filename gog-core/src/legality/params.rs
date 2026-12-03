@@ -232,6 +232,40 @@ pub(super) fn check_quantile_params(out: &mut Vec<Diagnostic>, layer: &Layer) {
 pub(super) fn check_density_params(out: &mut Vec<Diagnostic>, plot: &PlotSpec, df: Option<&DataFrame>,
                         layer: &Layer, space: SpaceKind) {
     let Some(spec) = layer.density.as_ref() else { return };
+    // **Over bins there is no kernel to set** (ruled 2026-12-02). After `bin`,
+    // `density` divides each bin's tally by the rows and the bin's width, so the bins
+    // are its window, and every setting of the kernel window or its curve would be
+    // discarded. Each one written is named, in one refusal, toward the bins' own
+    // settings.
+    if crate::transform::density_over_bins(&layer.transforms) {
+        let written: Vec<&str> = [
+            ("adjust", spec.adjust.is_some()), ("bandwidth", spec.bandwidth.is_some()),
+            ("levels", spec.levels.is_some()), ("compare", spec.compare.is_some()),
+            ("reach", spec.reach.is_some()), ("places", spec.places.is_some()),
+        ].into_iter().filter(|(_, set)| *set).map(|(name, _)| name).collect();
+        if written.is_empty() { return }
+        let m = mark_name(&layer.mark);
+        let names = match written.split_last() {
+            Some((last, rest)) if !rest.is_empty() => format!(
+                "{} and `{last}`",
+                rest.iter().map(|w| format!("`{w}`")).collect::<Vec<_>>().join(", ")),
+            _ => format!("`{}`", written[0]),
+        };
+        let (they, it) = if written.len() > 1 { ("they set", "them") } else { ("it sets", "it") };
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{m} * bin * density` reads the bins: it divides each bin's count by \
+                 the number of rows and the bin's width. `density` is given {names}, and \
+                 {they} the window of a smooth curve, which this layer does not draw. To \
+                 change the bins, give `bin` a width or a number of bins: `bin(width = 5)` \
+                 or `bin(20)`. To draw the curve as well, add a layer, \
+                 `{m} * bin * density + line * density`, and give {it} to that layer's \
+                 `density`."
+            ),
+        });
+        return;
+    }
     // A *field*, not merely cells: `levels` cuts a continuous surface into level sets
     // and `bandwidth` is a length along one, so neither reaches a tally into
     // categorical slots. Asking `measures_cells` here would let `zone * count +

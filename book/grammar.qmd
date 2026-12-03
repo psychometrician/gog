@@ -256,7 +256,7 @@ Twelve of them replace values with a computed statistic. The five summaries
 | `bin` | Cuts a continuous column into bands and counts the rows in each |
 | `count` | Tallies the rows in each category |
 | `proportion` | The same tally, as a share of the whole |
-| `density` | A smooth curve of where the rows lie |
+| `density` | A smooth curve of where the rows lie; after `bin`, each bin's count divided by the number of rows and the bin's width |
 | `smooth` | A trend line fitted through the points |
 | `straight` | The straight line fitted through the points by least squares |
 | `sum` `mean` `median` `max` `min` | Reduce a column to one value per group |

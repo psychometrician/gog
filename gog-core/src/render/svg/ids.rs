@@ -29,8 +29,12 @@ pub(super) fn accessible_name(spec: &PlotSpec) -> String {
     // measures, then what rescales, then what moves), which is the order the book
     // asks a reader to write them in, and it keeps the name, like the picture, the
     // same for every spelling of one chain.
-    let runs = |t: &Transform| {
-        let j = crate::transform::jobs(t, crate::transform::JobContext::default());
+    // A cut in the chain makes `density` a rescaling, so it is read after `bin`.
+    let runs = |t: &Transform, ts: &[Transform]| {
+        let ctx = crate::transform::JobContext {
+            cut: ts.contains(&Transform::Bin), ..crate::transform::JobContext::default()
+        };
+        let j = crate::transform::jobs(t, ctx);
         [j.extent, j.measure, j.scale, j.position].iter().position(|b| *b).unwrap_or(4)
     };
     let mut marks: Vec<String> = Vec::new();
@@ -38,7 +42,7 @@ pub(super) fn accessible_name(spec: &PlotSpec) -> String {
         let mut ordered: Vec<&Transform> = layer.transforms.iter()
             .filter(|t| **t != Transform::Box)
             .collect();
-        ordered.sort_by_key(|t| runs(t));
+        ordered.sort_by_key(|t| runs(t, &layer.transforms));
         let derived: Vec<&str> = ordered.into_iter()
             .map(crate::legality::transform_name)
             .collect();

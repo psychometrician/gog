@@ -1239,6 +1239,9 @@ pub(super) fn check_repel(out: &mut Vec<Diagnostic>, layer: &Layer) {
 /// samples each group's curve along that group's own range, so the groups' points do
 /// not line up. Returns whether it refused.
 fn offset_on_estimate(out: &mut Vec<Diagnostic>, layer: &Layer, offset: &Transform) -> bool {
+    // Over bins every group shares the bins' edges, so the groups' bars line up:
+    // `dodge` sets them side by side, and a pile is `check_density_over_bins`'s.
+    if crate::transform::density_over_bins(&layer.transforms) { return false }
     let Some(e) = layer.transforms.iter()
         .find(|t| **t == Transform::Density || crate::transform::is_fitted(t))
     else { return false };

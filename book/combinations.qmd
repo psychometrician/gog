@@ -307,13 +307,22 @@ of them, and every transform in gog fills at least one, except `repel`:
 |:--|:--|:--|
 | **extent** | where are the cells? | `bin`, `density`, `smooth`, `straight`, `smooth_band`, `straight_band`, `partition`, and `bounds` on a `zone` |
 | **measure** | what is in them? | `count`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `bounds` |
-| **scale** | what scale is the answer read on? | `proportion`, `cumulative`, and `stack(share = TRUE)` |
+| **scale** | what scale is the answer read on? | `proportion`, `cumulative`, `stack(share = TRUE)`, and `density` after `bin` |
 | **position** | where are the marks drawn? | `dodge`, `stack`, `jitter` |
 | **all four at once** | what is the whole picture? | `flow`, `layout`, `cluster` |
 
 `cumulative` fills the scale job, as `proportion` does: it keeps the
 measurement and reads it as a total so far. So it contradicts `proportion` and
 `stack(share = TRUE)`.
+
+`density` fills a different job after `bin`. Alone, it says where the points of
+its curve are and how high the curve is there, an extent and a measure. After
+`bin`, the bins are the cells and their counts are the measure, so `density` only
+reads each count on a new scale: the count divided by the number of rows and the
+bin's width ([A histogram as a
+density](transforms.qmd#a-histogram-as-a-density)). So `bin * density`
+composes, while in `bin * density * proportion` the transforms `density` and
+`proportion` both fill the scale job, and contradict each other.
 
 `repel` fills no job at all. It moves a label after every job has run, so it
 contradicts nothing. Its row in the grid below is the only one with no `—`, so

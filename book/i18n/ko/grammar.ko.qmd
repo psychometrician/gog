@@ -161,7 +161,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 | `bin` | 연속형 열을 구간으로 나누고, 구간마다 행의 수를 셉니다 |
 | `count` | 범주마다 행의 수를 셉니다 |
 | `proportion` | 같은 수를 전체에 대한 비율로 나타냅니다 |
-| `density` | 행이 어디에 몰려 있는지 나타내는 매끄러운 곡선 |
+| `density` | 행이 어디에 몰려 있는지 나타내는 매끄러운 곡선. `bin` 뒤에서는 구간마다 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값 |
 | `smooth` | 점에 맞춘 추세선 |
 | `straight` | 최소제곱법으로 점에 맞춘 직선 |
 | `sum` `mean` `median` `max` `min` | 열을 그룹마다 값 하나로 줄입니다 |

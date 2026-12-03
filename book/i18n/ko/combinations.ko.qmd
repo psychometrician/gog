@@ -144,11 +144,13 @@ tf_block("collision")
 |:--|:--|:--|
 | **칸 나누기**(extent) | 칸이 어디에 있는지 | `bin`, `density`, `smooth`, `straight`, `smooth_band`, `straight_band`, `partition`, `zone`에 쓴 `bounds` |
 | **값 구하기**(measure) | 칸 안에 무엇이 있는지 | `count`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `bounds` |
-| **척도 정하기**(scale) | 계산한 값을 어떤 척도로 읽는지 | `proportion`, `cumulative`, `stack(share = TRUE)` |
+| **척도 정하기**(scale) | 계산한 값을 어떤 척도로 읽는지 | `proportion`, `cumulative`, `stack(share = TRUE)`, `bin` 뒤에 쓴 `density` |
 | **위치 정하기**(position) | 마크를 어디에 그리는지 | `dodge`, `stack`, `jitter` |
 | **네 가지를 한꺼번에**(all four at once) | 그래프 전체가 어떤 모양인지 | `flow`, `layout`, `cluster` |
 
 `cumulative`도 `proportion`처럼 척도 정하기를 맡습니다. 측정값은 그대로 두고, 그 값을 그때까지의 누적 합계(running total)로 읽습니다. 그래서 `proportion`, `stack(share = TRUE)`와 서로 어긋납니다.
+
+`density`는 `bin` 뒤에서 다른 일을 맡습니다. 혼자 쓰면 곡선의 점이 어디에 있는지와 그곳에서 곡선이 얼마나 높은지를 정하므로, 칸 나누기와 값 구하기를 맡습니다. `bin` 뒤에서는 구간이 칸이 되고 구간마다 든 행의 개수가 값이 되므로, `density`는 개수마다 전체 행의 수와 구간의 폭으로 나누어 새 척도로 읽기만 합니다([밀도로 그린 histogram](transforms.qmd#a-histogram-as-a-density)). 그래서 `bin * density`는 함께 쓸 수 있지만, `bin * density * proportion`에서는 `density`와 `proportion`이 둘 다 척도 정하기를 맡으므로 서로 어긋납니다.
 
 `repel`은 어떤 일도 맡지 않습니다. 다른 일이 모두 끝난 뒤에 레이블을 옮기므로, 어떤 변환과도 어긋나지 않습니다. 아래 표에서 `—` 표시가 하나도 없는 가로줄은 이 변환의 가로줄뿐이므로, 이 가로줄의 짝은 모두 함께 쓸 수 있습니다. 다만 `repel`과 `jitter`처럼, 두 변환을 모두 쓸 수 있는 마크가 없어서 함께 쓰면 gog가 문장을 거부하는 짝도 몇 개 있습니다. 표에는 이런 짝에 ∅ 표시를 했습니다. `flow`, `layout`, `cluster`는 네 가지 일을 한꺼번에 맡습니다. 세 변환은 저마다 그래프 전체의 모양을 계산하므로, 이 가운데 하나와 함께 쓸 수 있는 변환은 `repel`뿐입니다. 하지만 `cluster`와 `repel`을 함께 쓸 수 있는 마크는 없습니다.
 

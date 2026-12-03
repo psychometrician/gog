@@ -4838,12 +4838,18 @@ end
 end
 
 # A histogram's counts and a density curve have no scale in common, so the pair
-# is refused toward two plots. Two tallies still share the axis. The same block
-# runs in all four.
+# is refused toward two plots, or toward the bins drawn as a density. Two
+# tallies still share the axis, and so do `bin * density` and `density`, which
+# both draw densities; the kernel's settings are refused after `bin`. The same
+# block runs in all four.
 @testset "an axis holds one kind of number, and two tallies share one" begin
     t = (v = [1.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 5.0],)
     @refuses render_svg(data(t; name = "t") + bar * bin + line * density + x(:v)) "An axis holds one kind of number"
+    @refuses render_svg(data(t; name = "t") + bar * bin + line * density + x(:v)) "`bar * bin * density`"
     @test occursin("<svg", render_svg(data(t; name = "t") + bar * bin + line * bin + x(:v)))
+    @test occursin(">Density</text>",
+        render_svg(data(t; name = "t") + bar * bin * density + line * density + x(:v)))
+    @refuses render_svg(data(t; name = "t") + bar * bin * density(2) + x(:v)) "reads the bins"
 end
 
 # A color the reading fills by itself is a mapping, so setting it too is refused;

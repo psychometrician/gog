@@ -606,6 +606,53 @@ data(gapminder_2007) + bar * bin + y(life) +
 
 *"Given gapminder 2007: bars derived by bin, y is life."*
 
+### A histogram as a density {#a-histogram-as-a-density}
+
+`bin` counts rows, so a histogram's y axis holds counts. To compare a histogram
+with a density curve, or two groups of different sizes, draw the bars as a
+density instead: write `density` after `bin`. Each bar's height is then the
+count in its bin, divided by the number of rows and by the bin's width, and the
+bars have an area of 1 ([A histogram as a
+density](../transforms.qmd#a-histogram-as-a-density)).
+
+Split by `color`, each group's heights are divided by its own number of rows,
+as each group's curve is. The `three_continents` table holds the 2007 rows of
+Africa, the Americas and Europe:
+
+```{r}
+#| echo: false
+peek(three_continents)
+```
+
+`dodge` sets the three continents' bars side by side in each bin, and each
+continent's `line * density` curve is drawn over its own bars:
+
+```{r}
+data(three_continents) + bar * bin * density * dodge + color(continent) +
+  line * density + color(continent) + x(life) +
+  x_label("Life expectancy (years)")
+```
+
+*"Given the three continents: bars derived by bin, density and dodge, colored
+by continent, and also lines derived by density, colored by continent, x is
+life."*
+
+Africa has 52 countries and Europe 30, but each continent's heights are
+divided by its own number of countries, so the bars compare the continents'
+shapes, not their sizes. Europe's countries lie close together, between about
+72 and 82 years, so its bars are tall. Africa's countries spread from about 40
+to 76 years, so its bars are low.
+
+Piled with `stack`, the three continents' bars have a total area of 3, so the
+pile's height is not a density of anything, and gog refuses it. The message
+offers the bars overlaid with some opacity, `dodge`, or
+`bar * bin * proportion * stack` for each continent's share of all the rows:
+
+```{r}
+#| error: true
+data(three_continents) + bar * bin * density * stack + x(life) + color(continent)
+```
+
 ### Where the bin edges fall {#where-the-bin-edges-fall}
 
 This section reads the edges of the five-year histogram from

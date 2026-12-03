@@ -5604,12 +5604,18 @@ test("a brushed bar keeps its width, and a stacked bar's measure is refused", ()
 
 test("an axis holds one kind of number, and two tallies share one", () => {
   // A histogram's counts and a density curve have no scale in common, so the
-  // pair is refused toward two plots. The same block runs in all four.
+  // pair is refused toward two plots, or toward the bins drawn as a density.
+  // `bin * density` and `density` both draw densities and share the axis, and
+  // the kernel's settings are refused after `bin`. The same block runs in all four.
   const t = { v: [1, 2, 2, 3, 3, 3, 4, 4, 5] };
   refuses(() => render_svg(plot(data(t, { name: "t" }), layer(bar, bin), layer(line, density), x(col.v))),
-    /An axis holds one kind of number/);
+    /An axis holds one kind of number[\s\S]*`bar \* bin \* density`/);
   assert.ok(render_svg(plot(data(t, { name: "t" }), layer(bar, bin), layer(line, bin), x(col.v))).includes("<svg"),
     "two tallies should share their axis");
+  assert.ok(render_svg(plot(data(t, { name: "t" }), layer(bar, bin, density), layer(line, density), x(col.v)))
+    .includes(">Density</text>"), "the bins drawn as a density should share the curve's axis");
+  refuses(() => render_svg(plot(data(t, { name: "t" }), layer(bar, bin, density(2)), x(col.v))),
+    /reads the bins/);
 });
 
 test("a reading's own color is a mapping, and a written name over a table's column draws with a note", () => {

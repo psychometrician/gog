@@ -15838,3 +15838,32 @@ fn a_sideways_cluster_tree_in_polar_names_its_leaves() {
     }
     assert!(labels.iter().any(|l| l.parse::<f64>().is_ok()), "the distance is numbered: {labels:?}");
 }
+
+/// **A histogram drawn as a density shares its axis with the kernel curve**
+/// (ruled 2026-12-02). Over bins `density` rescales the tally, so the axis is titled
+/// `Density` whichever was written first, the bars stand at count ÷ (rows × width),
+/// and the curve beside them draws on the same scale.
+#[test]
+fn a_density_over_bins_is_drawn_on_the_density_axis() {
+    let xs: Vec<f64> = vec![1.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 5.0, 7.5, 9.0];
+    let data = HashMap::from([("t".to_string(), DataFrame::new().with_float("v", xs))]);
+    let draw = |ts: &[Transform], curve: bool| {
+        let mut bars = Layer::new(Mark::Bar);
+        for t in ts { bars = bars.transform(t.clone()); }
+        bars.bin = Some(crate::ir::BinSpec { width: Some(2.0), ..Default::default() });
+        let mut spec = PlotSpec::new().data("t").x("v").layer(bars);
+        if curve { spec = spec.layer(Layer::new(Mark::Line).transform(Transform::Density)); }
+        SvgRenderer::default().render(&spec, &data)
+    };
+    let title = |svg: &str| svg.contains(">Density</text>");
+    let (one, other) = (draw(&[Transform::Bin, Transform::Density], false),
+                        draw(&[Transform::Density, Transform::Bin], false));
+    assert!(title(&one) && title(&other), "the axis is the density's in both spellings");
+    assert!(!one.contains(">Count</text>"), "a density titled as counts");
+    // The tallest bar, 5 rows of 11 in a bin 2 wide, stands at 5/22: the axis's top
+    // tick reads at least 0.2 and no count-sized tick appears.
+    assert!(one.contains(">0.2</text>"), "the bars are not on the density's scale");
+    assert!(!one.contains(">5</text>"), "a count-sized tick on a density axis");
+    let both = draw(&[Transform::Bin, Transform::Density], true);
+    assert!(both.contains("<polyline") && title(&both), "the curve did not draw beside the bars");
+}

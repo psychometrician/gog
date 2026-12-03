@@ -136,7 +136,6 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | ggplot2에서 | 결정한 내용 |
 |---|---|
 | `sec_axis()`, `dup_axis()` | y축을 하나 더 두면 패널 하나에 좌표 공간 두 개를 그리게 됩니다. 측정 항목에 따라 패싯(facet)으로 나누거나, 단위가 정말 같다면 레이어(layer)로 겹쳐 그리십시오. |
-| `geom_histogram(aes(y = after_stat(density)))` 위에 `geom_density()`를 겹쳐 그리기 | gog는 density histogram을 그리지 않습니다. `bar * bin`은 구간마다 행을 세고 `bar * bin * proportion`은 그 비율을 구하지만, 밀도 곡선의 높이는 밀도입니다. 축 하나에는 한 종류의 숫자만 놓으므로, 막대와 곡선은 x축을 함께 쓰는 두 그래프에 나누어 위아래로 그립니다([매끄러운 곡선으로 그리면 어떤 모양일까요?](cookbook/one-variable.qmd#what-is-its-smooth-shape)). |
 | 다 그린 도형이나 이미지를 그래프 위에 놓는 `annotation_custom()`, `annotation_raster()` | 그래프에 붙여 넣은 그림은 데이터의 열을 매핑한 것이 아니라 그리기 명령입니다. 그런데 설계도는 크기를 바꾸어도, 패싯으로 나누어도, 구 위에 그려도 뜻이 같아야 합니다. 데이터의 한 위치에 적는 주석(annotation)에는 새 단어가 필요 없습니다. 작은 데이터로 마크를 그려 레이어로 겹치면 됩니다. ggplot2의 `annotate()`도 주석을 데이터의 좌표에 놓으며, gog에서는 같은 주석을 `data(one_row) + text + label(note)`로 적습니다. |
 | `ggproto()`, 사용자가 직접 만든 geom과 stat | [조합표](combinations.qmd)에 적힌 약속은 모두, 사용자가 어휘에 단어를 더할 수 없어야 지킬 수 있습니다. 규칙 표에 없는 기본 단위는 조합표에 들어갈 가로줄이 없고, 예외 없음(No Exceptions) 법칙을 어기며, JSON에 적을 수도 없습니다. 새 단어를 만드는 대신 있는 단어를 조합하십시오. |
 | `coord_flip()` | 따로 적을 것이 없습니다. gog는 범주형 열이 어느 축에 있는지 보고 방향을 정하므로, 두 연결을 맞바꾸기만 하면 그래프의 가로와 세로가 바뀝니다. ggplot2도 지금은 이 함수를 더 이상 권하지 않습니다. |

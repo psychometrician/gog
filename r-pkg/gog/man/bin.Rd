@@ -22,7 +22,9 @@ Mutually exclusive with \code{bins}.}
 A \code{gog_atom} joined to a mark with \code{*}.
 }
 \description{
-Bin a continuous variable into equal-width buckets (the histogram transform).
+Each bar counts the rows in its bin. With \code{density} after it, each bar is
+its bin's count divided by the number of rows and the bin's width, so the
+bars have an area of 1 and a \code{line * density} curve draws on the same axis.
 }
 \examples{
 # A histogram: each bar counts the rows that fall in its bin.
@@ -31,4 +33,7 @@ h <- data(faithful) + bar * bin + x(eruptions)
 # Twenty bins, or bins a quarter of a minute wide.
 h20 <- data(faithful) + bar * bin(20) + x(eruptions)
 hw <- data(faithful) + bar * bin(width = 0.25) + x(eruptions)
+
+# The histogram drawn as a density: the bars have an area of 1.
+hd <- data(faithful) + bar * bin * density + x(eruptions)
 }

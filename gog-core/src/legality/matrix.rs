@@ -1166,7 +1166,7 @@ pub(super) fn transform_jobs_wire(t: &Transform) -> Vec<&'static str> {
     let mut out = Vec::new();
     for ctx in [
         crate::transform::JobContext::default(),
-        crate::transform::JobContext { measures_by_color: true, stack_shares: true },
+        crate::transform::JobContext { measures_by_color: true, stack_shares: true, cut: true },
     ] {
         let j = crate::transform::jobs(t, ctx);
         for (fills, name) in [

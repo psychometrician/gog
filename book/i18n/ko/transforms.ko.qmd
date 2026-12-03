@@ -29,7 +29,7 @@ mark * transform
 | `smooth` | `(x, y)` 쌍으로 LOESS 곡선(국소 가중 회귀, locally weighted regression)을 구합니다 |
 | `straight` | `(x, y)` 쌍으로 최소제곱법(least squares) 직선을 구합니다 |
 | `count` | 서로 다른 `x` 값마다 행을 셉니다 |
-| `density` | 정규분포 모양의 곡선(Gaussian kernel)으로 `x`의 분포(distribution)를 추정합니다 |
+| `density` | 정규분포 모양의 곡선(Gaussian kernel)으로 `x`의 분포(distribution)를 추정합니다. `bin` 뒤에서는 구간마다 든 행의 수를 전체 행의 수와 구간의 폭으로 나눕니다 |
 | `proportion` | 측정값(measurement)을 그 합계로 나누어, 비율을 모두 더하면 1이 되게 합니다 |
 | `sum` | `x`마다 `y`를 모두 더합니다 |
 | `mean` | `x`마다 `y`의 평균을 구합니다 |
@@ -724,6 +724,54 @@ data(gapminder_2007) + line * density(compare = "count") + x(life)
 violin은 패널 전체가 아니라 자리 하나에 그리므로, 곡선보다 지점이 적어도 됩니다. 지점 개수를 2보다 작게 정하거나 위 표의 최댓값보다 크게 정하면, gog는 그 문장을 거부합니다. 거부 메시지에는 그 형태의 기본값이 나옵니다.
 
 이변량 밀도에서는 계산할 양이 `places`의 제곱에 비례해 늘어납니다. 가로세로 일정한 간격으로 놓인 지점에서 계산하기 때문입니다. `places = 128`이면 128 × 128 = 16,384개 지점에서 계산하므로, 기본값인 64 × 64개의 네 배입니다. `zone`은 이웃한 지점 네 개로 둘러싸인 직사각형마다 칸을 하나씩, `surface`는 면(face)을 하나씩 그리므로, 파일 크기도 같은 비율로 커집니다. [칠한 직사각형(zone)](marks/zone.qmd#cells-the-data-estimated-zone-density) 장에서 붓꽃 데이터로 그린 heatmap은 기본값에서 약 0.5 MB, 지점 128개에서 2.2 MB, 256개에서 8.9 MB입니다. 같은 이변량 밀도를 `surface`로 그리면 약 세 배인 1.6, 6.4, 26 MB입니다. 이런 크기의 그래프가 몇 개만 있어도 페이지를 열거나 스크롤할 때 느려집니다. 높이를 나눈 그래프는 다릅니다. `path * density`는 높이마다 고리를, `zone * density(levels = 8)`은 높이마다 띠를 하나씩 그리므로, 지점을 늘려도 모양의 개수는 그대로이고 윤곽선만 더 매끄러워집니다. 그래서 두 그래프는 256개 지점에서도 약 60 KB 이하입니다. 그러니 이변량 밀도에서는 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리고, 파일이 너무 크면 줄이십시오.
+
+### 밀도로 그린 histogram: `bin * density` {#a-histogram-as-a-density}
+
+histogram의 막대는 행의 수를 세고, 밀도 곡선의 높이는 밀도이므로, 두 그래프의 y축에는 서로 다른 종류의 값이 놓입니다. `bin` 뒤에 `density`를 쓰면 막대도 밀도로 그려집니다. 막대의 높이는 구간에 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값이 됩니다. 그러면 곡선처럼 막대의 넓이도 모두 합해 1이 되고, `line * density` 레이어가 막대와 y축을 함께 씁니다.
+
+```{r}
+data(gapminder_2007) + bar * bin(width = 5) * density + line * density + x(life)
+```
+
+*"gapminder 2007에서: 폭 5의 bin과 density로 도출한 bar, 그리고 또 density로 도출한 line, x는 life."*
+
+70세에서 75세까지의 구간에는 나라 142개 가운데 39개가 듭니다. 이 막대의 높이는 39를 142와 5로 나눈 값인 0.055쯤입니다. 나라의 27%쯤이 5년에 걸쳐 퍼져 있으므로, 1년마다 5.5%쯤이라는 뜻입니다. 이 막대가 가장 높습니다. 곡선의 봉우리는 75세쯤, 곧 이 구간과 다음 구간의 경계에 있습니다. `bin * density`와 `density * bin`은 어느 순서로 쓰든 같은 막대를 그립니다.
+
+구간을 다르게 나누면 막대는 달라지지만 곡선은 그대로입니다. 아래에서는 막대와 곡선을 네 번 그립니다. 위 줄은 구간의 폭이 1년과 10년이고, 아래 줄은 구간이 5개와 30개로, 폭은 각각 8.6년쯤과 1.4년쯤입니다. `y()`를 적지 않으면 그래프마다 그리는 것에 맞추어 y축을 따로 정합니다. 여기서는 그래프마다 `y(density)`를 적어, `density`가 막대와 곡선에 만드는 열의 이름을 y에 둡니다([측정값 축의 이름](#the-name-on-a-measure-axis)). 그러면 네 그래프가 같은 축에서 한 열을 읽으므로 척도 하나를 함께 씁니다([두 그래프가 함께 쓰는 열](composition.qmd#a-column-two-plots-share)). 같은 높이는 어느 그래프에서나 같은 밀도를 뜻합니다.
+
+```{r}
+((data(gapminder_2007) + bar * bin(width = 1) * density + line * density +
+    x(life) + y(density) + title("bin(width = 1)")) |
+   (data(gapminder_2007) + bar * bin(width = 10) * density + line * density +
+      x(life) + y(density) + title("bin(width = 10)"))) /
+  ((data(gapminder_2007) + bar * bin(5) * density + line * density +
+      x(life) + y(density) + title("bin(5)")) |
+     (data(gapminder_2007) + bar * bin(30) * density + line * density +
+        x(life) + y(density) + title("bin(30)")))
+```
+
+*"gapminder 2007에서: 폭 1의 bin과 density로 도출한 bar, 그리고 또 density로 도출한 line, x는 life, y는 density, 그 옆에 폭이 10인 같은 그래프; 그 아래에 구간이 5개인 같은 그래프, 그 옆에 구간이 30개인 같은 그래프."*
+
+구간이 좁으면 행의 수를 작은 폭으로 나누므로 막대가 높아질 수 있습니다. 72세에서 73세까지의 구간에는 나라 12개가 들므로, 막대의 높이는 12를 142와 1로 나눈 0.085쯤이고, 왼쪽 위 그래프에서 가장 높습니다. 70세에서 80세까지의 구간에는 나라 70개가 들지만, 막대의 높이는 70을 142와 10으로 나눈 0.049쯤에 그칩니다. 어느 막대들이든 곡선처럼 넓이를 모두 합하면 1입니다. 곡선은 구간과 상관이 없으므로 네 그래프에서 모두 같은 선입니다. 좁은 구간에는 행이 몇 개 들지 않으므로, 이웃한 막대의 높이가 크게 다를 수 있습니다. 넓은 구간에는 행이 많이 들어 막대의 높이가 곡선에 더 가깝지만, 봉우리의 위치는 덜 정확하게 보여 줍니다. 구간이 5개이면 가장 높은 막대가 74세쯤부터 83세쯤까지 걸쳐 있고, 곡선의 봉우리는 75세쯤에 있습니다. 폭을 고르는 방법은 [폭 정하기](#choosing-a-width)에서 다룹니다.
+
+여기서는 `bin`이 막대를 정하고, 이 레이어는 곡선을 그리지 않습니다. 그래서 gog는 `adjust`나 `bandwidth`처럼 곡선의 모양을 정하는 인수를 거부합니다. 거부 메시지에는 `bin`에 폭이나 구간의 개수를 적는 방법과, 이 인수를 받는 `line * density` 레이어를 하나 더 쓰는 방법이 나옵니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * bin * density(2) + x(life)
+```
+
+`color`로 나누면, 집단마다 그 집단의 곡선처럼 막대의 넓이를 모두 합해 1이 됩니다([막대(bar)](marks/bar.qmd#a-histogram-as-a-density)에서 세 대륙을 이렇게 그립니다). 그러면 세 집단을 쌓은 막대의 넓이는 3이 되어 밀도가 아니므로, gog는 여기서 `stack`을 거부합니다. 거부 메시지에는 집단을 겹쳐 그리는 방법과 `dodge`로 나란히 놓는 방법이 나옵니다.
+
+위치 두 개를 쓰면, `zone * bin * density`는 칸마다 든 행의 수를 전체 행의 수와 칸의 넓이로 나눕니다. 아래는 [폭 정하기](#choosing-a-width)에서 본 Fiji 근처의 지진 데이터를 폭 2도쯤, 높이 2.5도쯤의 칸으로 나눈 그래프입니다.
+
+```{r}
+data(quakes_fiji) + zone * bin * density + x(east) + y(north)
+```
+
+*"quakes Fiji에서: bin과 density로 도출한 zone, x는 east, y는 north."*
+
+가장 진한 칸에는 지진 1,000개 가운데 96개가 들어 있고, 칸의 넓이는 5.2제곱도쯤입니다. 이 칸의 값은 96을 1,000과 5.2로 나눈 0.0186쯤이며, 색 척도의 맨 위 값입니다. 칸의 값에 칸의 넓이를 곱하면 그 칸에 든 행의 비율이 되고, 이 비율을 모두 더하면 1입니다. `zone * density`가 추정하는 장(field)도 마찬가지입니다.
 
 ## `bin`과 `density`를 쓸 수 없는 경우 {#what-bin-density-and-smooth-refuse}
 
@@ -2170,7 +2218,7 @@ data(income) + line * cumulative(start_from = "previous") + x(item) + y(amount)
 | `bin` | 예 | 예, 다른 변환이 채우지 않을 때 | | |
 | `density`, [`smooth`](#smooth-loess-trend-line), [`straight`](#straight-the-least-squares-line)와 그 band, `partition`, `zone`에 쓴 `bounds` | 예 | 예 | | |
 | `count`, 요약 변환 [여섯 개](#aggregation-family-sum-mean-median-max-min-quantile), [`range`](#range-a-lowhigh-pair), [`confidence`](#confidence-the-interval-of-the-mean), [`deviation`](#deviation-the-spread-of-the-data), 다른 마크에 쓴 `bounds` | | 예 | | |
-| `proportion`, [`cumulative`](#cumulative-the-running-total), `stack(share = TRUE)` | | | 예 | |
+| `proportion`, [`cumulative`](#cumulative-the-running-total), `stack(share = TRUE)`, `bin` 뒤에 쓴 `density` | | | 예 | |
 | [`dodge`](#dodge-side-by-side-instead-of-on-top), [`stack`](#stack-piled-up-not-side-by-side), [`jitter`](#jitter-spread-sideways-along-the-category) | | | | 예 |
 | `flow`, `layout`, `cluster` | 예 | 예 | 예 | 예 |
 | [`repel`](#repel-move-the-labels-off-each-other) | | | | |
@@ -2203,9 +2251,9 @@ data(gm_all) + point * bin(20) * median + x(gdp, scale = "log") + y(life) +
 
 ### 이어 쓸 수 없는 변환과 그 이유 {#what-cannot-be-chained-and-why}
 
-아래 표의 조합은 두 변환이 같은 일을 맡으므로 거부됩니다. 마지막 조합만 그려집니다.
+아래 표의 조합은 그 가운데 두 변환이 같은 일을 맡으므로 거부됩니다. 마지막 조합만 그려집니다.
 
-| 함께 쓴 변환 | 둘 다 맡는 일 | gog가 하는 일 |
+| 함께 쓴 변환 | 그 가운데 둘이 맡는 일 | gog가 하는 일 |
 |---|---|---|
 | `count * mean` | 칸 안에 무엇이 있는지 | 거부하고, `bin * mean`을 알려 줌 |
 | `density * mean` | 칸 안에 무엇이 있는지 | 거부하고, `bin * mean`을 알려 줌 |
@@ -2213,6 +2261,7 @@ data(gm_all) + point * bin(20) * median + x(gdp, scale = "log") + y(life) +
 | `bin * count` | 칸 안에 무엇이 있는지 | 거부하고, `bin * mean`이나 `bin * proportion`을 알려 줌 |
 | `range * confidence` | 칸 안에 무엇이 있는지 | 거부하고, 두 레이어로 나누어 쓰라고 알려 줌 |
 | `sum * range` | 칸 안에 무엇이 있는지 | 거부하고, 두 레이어로 나누어 쓰라고 알려 줌 |
+| `bin * density * proportion` | 계산한 값을 어떤 단위로 읽을지 | 거부하고, `bin * density`나 `bin * proportion`을 알려 줌 |
 | `dodge * stack` | 마크를 어디에 그릴지 | 거부하고, 두 그래프를 옆에 놓으라고 알려 줌 |
 | `count * proportion` | 없음, `count`가 바꾸는 것이 없음 | 그리고, 더 짧은 `bar * proportion`을 알려 줌 |
 
@@ -2262,6 +2311,13 @@ data(gm_all) + interval * range * confidence + x(continent) + y(life)
 data(gm_all) + line * sum * range + x(year) + y(population)
 ```
 
+`bin` 뒤에 쓴 `density`는 개수를 새 단위로 바꿉니다. 개수마다 전체 행의 수와 구간의 폭으로 나눕니다([밀도로 그린 histogram](#a-histogram-as-a-density)). `proportion`도 개수를 새 단위로 바꾸는데, 전체 행의 수로만 나눕니다. 둘 다 셋째 일인 계산한 값을 어떤 단위로 읽을지를 맡으므로, gog는 둘을 함께 쓴 문장을 거부하고 거부 메시지에서 둘 가운데 하나를 쓰라고 알려 줍니다.
+
+```{r}
+#| error: true
+data(gm_all) + bar * bin * density * proportion + x(life)
+```
+
 마크를 옮기는 두 변환은 넷째 일인 마크를 그릴 위치에서 서로 어긋납니다. 막대(bar) 하나는 한곳에만 그릴 수 있으므로, 이웃한 막대 옆에 놓으면서 동시에 그 위에 쌓을 수는 없습니다.
 
 ```{r}
@@ -2299,7 +2355,7 @@ data(gm_all) + bar * count * proportion + x(continent) +
 |---|---|---|---|
 | `count` | `bin`, `count`, `flow` | 구간, 값, 칸, 경로마다 든 행의 개수 | `y(count)`, `label(count)`. `zone * bin`처럼 두 열을 읽을 때는 `color(count)` ([zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). `flow`에서는 `count` 열이 없는 데이터일 때 축에만 적습니다. `y(count)`나, 단계를 위에서 아래로 놓는 `x(count)` ([flow](flow.qmd#one-row-per-person)) |
 | `proportion` | `proportion` | 전체 행 가운데 각각이 차지하는 비율로, 모두 더하면 1 | 혼자 쓰거나 `bin`, `count` 뒤에 쓰면 `y(proportion)`, `label(proportion)`. `sum` 같은 요약 변환 뒤에서는 `label(proportion)`만. 두 열을 읽을 때는 `color(proportion)` ([zone](marks/zone.qmd#bin-cuts-count-tallies)) |
-| `density` | `density` | 추정한 곡선의 높이, 또는 칸이나 면마다 추정한 밀도 | `y(density)`, `label(density)`. 두 열을 읽을 때는 `color(density)` ([zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [surface](marks/surface.qmd#color-by-height-per-face)) |
+| `density` | `density`, 단독으로 쓰거나 `bin` 뒤에 쓴 것 | 추정한 곡선의 높이, 칸이나 면마다 추정한 밀도, 또는 `bin` 뒤에서는 구간마다 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값 | `y(density)`, `label(density)`. 두 열을 읽을 때는 `color(density)` ([zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [surface](marks/surface.qmd#color-by-height-per-face)) |
 | `cumulative` | `cumulative` | 누적 합계 | `bin`, `count` 뒤에서는 `y(cumulative)`, `label(cumulative)`. `sales`처럼 `y`에 적은 열을 더할 때는 `label(cumulative)`만 |
 | `direction` | `cumulative` | 행마다 누적 합계를 늘렸는지 줄였는지를 나타내는 `increase`나 `decrease`, 그리고 `total = TRUE`로 더한 합계 막대의 `total`. 데이터에 `direction` 열이 이미 있으면 그 열을 그대로 씀 | `color(direction)` ([bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)) |
 | 따로 만들지 않음 | `sum`, `mean`, `median`, `max`, `min`, `quantile` | 계산한 값이 `y`에 적은 열에 들어감 | 그 열의 이름, 예를 들어 `label(life)` |
@@ -2311,11 +2367,11 @@ data(gm_all) + bar * count * proportion + x(continent) +
 
 다른 변환도 따로 열을 만들지 않습니다. `smooth`와 `straight`는 적합값을, `range`와 band 변환은 낮은 값과 높은 값을 `x`와 `y`에 이미 적은 열에 적습니다. `text * mean + x(continent) + y(life)`로 구한 평균을 적으려면 `label(life)`를 더하십시오. `mean`이라는 열은 없으므로, `label(mean)`이라고 쓰면 gog는 그 문장을 거부합니다.
 
-`bin`은 행을 셀 때만 `count` 열을 만듭니다. `bar * bin * mean`처럼 뒤에 다른 통계값 변환이 오면 구간을 나누기만 합니다. 이때는 구간의 가운데 값을 `x`에 적고, `y`에 적은 열은 뒤의 변환이 요약합니다([변환 이어 쓰기](#chaining-transforms)).
+`bin`은 행을 셀 때만 `count` 열을 만듭니다. 뒤에 `density`가 오면 행을 세기는 하지만 열 이름은 `density`입니다. `density`가 개수마다 전체 행의 수와 구간의 폭으로 나눈 값을 적기 때문입니다. `bar * bin * mean`처럼 뒤에 다른 통계값 변환이 오면 구간을 나누기만 합니다. 이때는 구간의 가운데 값을 `x`에 적고, `y`에 적은 열은 뒤의 변환이 요약합니다([변환 이어 쓰기](#chaining-transforms)).
 
 ### 측정값 축의 이름 {#the-name-on-a-measure-axis}
 
-`bin`, `count`, `proportion`, `density`는 열 하나를 읽을 때 측정값을 측정값 축에 적고, 그 이름도 직접 정합니다. 측정값 축은 `y`이고, 그래프를 옆으로 눕히면 `x`입니다. `bin`과 `count`는 `count`, `proportion`은 `proportion`, `density`는 `density`라는 이름을 붙입니다. `bar * bin * proportion`처럼 `bin`이나 `count` 뒤에 `proportion`을 쓰면 막대가 비율을 나타내므로 이름은 `proportion`이 됩니다. `step * bin * cumulative`처럼 그 뒤에 `cumulative`를 쓰면 축에 누적 합계가 나타나므로 이름은 `cumulative`가 됩니다. 이 이름을 `y()`에, 옆으로 눕힌 그래프에서는 `x()`에 적어도 되고, 빼도 됩니다. 어느 쪽이든 측정값 축의 이름은 이 이름의 첫 글자를 대문자로 바꾼 "Count", "Proportion", "Density", "Cumulative"가 됩니다. `limits` 같은 설정을 축에 적어야 할 때는 `y(count)`처럼 이름을 적으십시오. 행을 세는 flow도 그 개수를 `count`라고 부르지만, 측정값 축에 "Count"라는 이름이 붙는 것은 이 이름을 적었을 때뿐입니다([flow](flow.qmd#one-row-per-person)).
+`bin`, `count`, `proportion`, `density`는 열 하나를 읽을 때 측정값을 측정값 축에 적고, 그 이름도 직접 정합니다. 측정값 축은 `y`이고, 그래프를 옆으로 눕히면 `x`입니다. `bin`과 `count`는 `count`, `proportion`은 `proportion`, `density`는 `density`라는 이름을 붙입니다. `bar * bin * proportion`처럼 `bin`이나 `count` 뒤에 `proportion`을 쓰면 막대가 비율을 나타내므로 이름은 `proportion`이 됩니다. `step * bin * cumulative`처럼 그 뒤에 `cumulative`를 쓰면 축에 누적 합계가 나타나므로 이름은 `cumulative`가 됩니다. `bar * bin * density`처럼 `bin` 뒤에 `density`를 쓰면 막대가 밀도를 나타내므로 이름은 `density`가 됩니다. 이 이름을 `y()`에, 옆으로 눕힌 그래프에서는 `x()`에 적어도 되고, 빼도 됩니다. 어느 쪽이든 측정값 축의 이름은 이 이름의 첫 글자를 대문자로 바꾼 "Count", "Proportion", "Density", "Cumulative"가 됩니다. `limits` 같은 설정을 축에 적어야 할 때는 `y(count)`처럼 이름을 적으십시오. 행을 세는 flow도 그 개수를 `count`라고 부르지만, 측정값 축에 "Count"라는 이름이 붙는 것은 이 이름을 적었을 때뿐입니다([flow](flow.qmd#one-row-per-person)).
 
 측정값 축에 다른 이름을 적으면 gog는 그 문장을 거부합니다. 다른 문장에서는 `y()`에 적은 이름으로 그릴 열을 정합니다. 하지만 여기서는 변환이 이미 열을 정했으므로, 새 이름을 적어도 축 이름만 바뀔 뿐입니다.
 
@@ -2344,7 +2400,7 @@ gog는 새 이름을 거부하므로, 철자를 틀린 이름도 거부합니다
 data(gapminder_2007) + bar * bin + x(life) + y(density)
 ```
 
-거부 메시지에는 밀도 곡선을 그리는 `line * density`가 나옵니다. 막대는 그대로 두고 높이만 바꾸려면 `bar * bin * proportion`을 쓰십시오. 그러면 막대의 높이가 그 구간의 행이 전체 행에서 차지하는 비율이 됩니다. 비율은 밀도가 아니지만, 같은 구간으로 그린 밀도 histogram과 모양이 같습니다. 밀도 곡선과 histogram을 함께 보여 주려면, [변수 하나](cookbook/one-variable.qmd#what-is-its-smooth-shape) 장에서처럼 두 그래프를 위아래로 놓으십시오. 패널 하나에 둘을 함께 그리면 gog는 그 문장을 거부합니다.
+거부 메시지에는 막대를 밀도로 그리는 `bar * bin * density`가 나옵니다. 그러면 열 이름이 `density`가 되고, `y(density)`가 이 열을 가리킵니다([밀도로 그린 histogram](#a-histogram-as-a-density)). `bar * bin * proportion`은 그 대신 구간마다 전체 행에서 차지하는 비율을 `proportion`이라는 이름으로 그립니다.
 
 위치마다 1까지 채워 쌓는 `stack(share = TRUE)`를 써도 열 이름은 변환이 정한 이름 그대로이며, `bin`이라면 `count`입니다. 값을 같은 열 안에서 비율로 바꿀 뿐이기 때문입니다. 다만 `y(count)`라고 적어도 축 이름은 "Share"가 됩니다. 가로 막대에도 같은 규칙이 적용되며, 이때는 `x()`와 `x_label()`을 씁니다.
 

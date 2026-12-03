@@ -869,6 +869,8 @@ fn apply_seq(
     // cuts), and `bar * sum * proportion + y(<column>)` is each slot's summed
     // column as a share of the total.
     let measured = measures_beside_share(transforms);
+    // A density over bins skips its kernel and divides the tally below.
+    let over_bins = density_over_bins(transforms);
     let mut current = if cut_first {
         bin_cut(df, key_field, bin_spec, layout)
     } else {
@@ -878,9 +880,56 @@ fn apply_seq(
         // The cut already ran, above, wherever it was written.
         if cut_first && *t == Transform::Bin { continue }
         if *t == Transform::Proportion && measured { continue }
+        if *t == Transform::Density && over_bins { continue }
         current = apply_one(&current, t, key_field, out_field, bin_spec, density_spec, range_spec, conf_spec, dev_spec, q_spec, box_spec, bounds_spec, fit_spec, layout);
     }
+    if over_bins {
+        // The same cut `bin` made: the shared one when the caller resolved it, or
+        // the one `bin` derived from these rows.
+        let cut = layout.copied()
+            .or_else(|| df.float_col(key_field).and_then(|xs| bin_layout(xs, bin_spec)));
+        if let Some(l) = cut {
+            current = tally_as_density(&current, out_field, l.step);
+        }
+    }
     current
+}
+
+/// **A histogram drawn as a density** (ruled 2026-12-02): each cell's tally divided
+/// by (the rows tallied × the cell's size), so the cells have an area of 1, as a
+/// kernel estimate's curve does.
+///
+/// Within one group, since [`apply_seq`] and the 2-D dispatch call it once per
+/// group, for the reason a kernel estimate is per group: each group's bars then sit
+/// under that group's curve. `proportion` divides by the whole frame instead, which
+/// is a different word with a different meaning. An empty frame, or one that
+/// tallied no rows, is returned as it came.
+fn tally_as_density(df: &DataFrame, field: &str, cell_size: f64) -> DataFrame {
+    let Some(counts) = df.float_col(field) else { return df.clone() };
+    let rows: f64 = counts.iter().filter(|v| v.is_finite()).sum();
+    if !(rows > 0.0) || !(cell_size > 0.0) { return df.clone() }
+    let heights: Vec<f64> = counts.iter().map(|c| c / (rows * cell_size)).collect();
+    df.clone().with_float(field, heights)
+}
+
+/// Does `density` read bins rather than a kernel window?
+///
+/// True when the chain cuts with `bin` and nothing else was handed a column to
+/// measure: then `density` divides the tally into rows per unit of the axis
+/// ([`tally_as_density`]). `bin * density * mean` is refused upstream
+/// (`legality::check_density_over_bins`), so the second condition only keeps a
+/// strict-off chain from dividing a mean.
+pub fn density_over_bins(transforms: &[Transform]) -> bool {
+    transforms.contains(&Transform::Bin) && transforms.contains(&Transform::Density)
+        && !measures_a_column(transforms)
+}
+
+/// Is this chain's `density` the kernel estimate, a curve with a window of its own?
+///
+/// The reading every density check and every kernel setting is about. Over bins
+/// ([`density_over_bins`]) there is no window, no bandwidth and no curve.
+pub fn kernel_density(transforms: &[Transform]) -> bool {
+    transforms.contains(&Transform::Density) && !transforms.contains(&Transform::Bin)
 }
 
 /// Did some transform other than `proportion` make a measurement, so `proportion`
@@ -991,6 +1040,12 @@ pub struct JobContext {
     /// element by its own pile's total first, which is a scale — and that is why
     /// `proportion` beside it is two divisions that cancel.
     pub stack_shares: bool,
+    /// Does the chain cut an axis, with `bin`?
+    ///
+    /// Set by [`job_conflict`] from the chain itself, so no caller can disagree with
+    /// it. A cut changes `density`'s job: with bins to read it estimates nothing of
+    /// its own, and only rescales the tally ([`density_over_bins`]).
+    pub cut: bool,
 }
 
 /// Which jobs one transform fills, and on what terms.
@@ -1049,8 +1104,21 @@ pub fn jobs(t: &Transform, ctx: JobContext) -> Jobs {
         // and the fit is its own measurement, and it can give up neither: a curve
         // sampled at somebody else's cells is not the curve.
         Transform::Smooth | Transform::SmoothBand | Transform::Straight
-        | Transform::StraightBand | Transform::Density => Jobs {
+        | Transform::StraightBand => Jobs {
             extent: true, measure: true, ..Jobs::default()
+        },
+        // **Over bins, a density is a scale** (ruled 2026-12-02). `density` says how
+        // densely the rows lie along the axis: rows per unit, with an area of 1.
+        // Alone, a kernel window decides which rows are near a point, so the window is
+        // its extent and the estimate its measurement. After `bin`, the bins decide
+        // it, and each bin's tally divided by (rows × the bin's width) is the same
+        // quantity: the histogram as a density. That reading cuts nothing and counts
+        // nothing, so it fills the job `proportion` fills, and two rescalings of one
+        // tally still collide.
+        Transform::Density => if ctx.cut {
+            Jobs { scale: true, ..Jobs::default() }
+        } else {
+            Jobs { extent: true, measure: true, ..Jobs::default() }
         },
         // Carves one rectangle into a hierarchy of them, and measures each node.
         Transform::Partition => Jobs { extent: true, measure: true, ..Jobs::default() },
@@ -1146,6 +1214,7 @@ pub fn jobs(t: &Transform, ctx: JobContext) -> Jobs {
 /// deliberate — a transform's job is a fact about frames, which is this module's
 /// subject, while a refusal is a sentence addressed to a person, which is not.
 pub fn job_conflict(ts: &[Transform], ctx: JobContext) -> Option<(Transform, Transform, Job)> {
+    let ctx = JobContext { cut: ts.contains(&Transform::Bin), ..ctx };
     let of = |t: &Transform| jobs(t, ctx);
 
     // Measure. `bin` steps aside only when somebody else reduces a column it was
@@ -1752,6 +1821,37 @@ pub fn bin2d(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&BinSpec
         .with_float(CELL_LOWER, lower)
         .with_float(CELL_UPPER, upper)
         .with_float(CELL_COUNT, n)
+}
+
+/// [`bin2d`] read as a density (ruled 2026-12-02): each cell's tally divided by
+/// (the rows tallied × the cell's area), under the name [`FIELD_DENSITY`], so the
+/// cells have a volume of 1, as `zone * density`'s field does.
+///
+/// A rectangle's area is one step of each cut. A hexagon's is half of one step of
+/// each lattice unit, since the two interleaved lattices put two centers in every
+/// unit rectangle and each center owns the cell nearest it. Called once per group,
+/// so each group's cells hold that group's density. The mixed mesh is refused
+/// upstream (`legality::check_density_over_bins`) and keeps its tally here.
+pub fn bin2d_density(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&BinSpec>, cut: BinCut) -> DataFrame {
+    let cells = bin2d(df, x_field, y_field, spec, cut);
+    let (Some(xs), Some(ys)) = (df.float_col(x_field), df.float_col(y_field)) else {
+        return cells;
+    };
+    let (Some(lx), Some(ly)) = (
+        cut.x.or_else(|| bin_layout(xs, spec)),
+        cut.y.or_else(|| bin_layout(ys, spec)),
+    ) else {
+        return cells;
+    };
+    let area = if spec.and_then(|s| s.tiling.as_deref()) == Some("hex") {
+        let mesh = HexMesh::of(&lx, &ly);
+        mesh.cx_unit * mesh.cy_unit / 2.0
+    } else {
+        lx.step * ly.step
+    };
+    let Some(counts) = cells.float_col(CELL_COUNT).cloned() else { return cells };
+    let dense = tally_as_density(&cells.clone().with_float(FIELD_DENSITY, counts), FIELD_DENSITY, area);
+    dense.without_col(CELL_COUNT)
 }
 
 /// Cut **one** axis and take the other's cells from the categories — the mixed
@@ -2493,6 +2593,9 @@ pub fn cell_measure(transforms: &[Transform]) -> Option<&'static str> {
     // the user's own column, rescaled in place, so there is no synthesized name.
     } else if transforms.contains(&Transform::Proportion) {
         if measures_a_column(transforms) { None } else { Some(CELL_SHARE) }
+    // A density over bins rescales the tally in place, and the cells hold densities.
+    } else if density_over_bins(transforms) {
+        Some(FIELD_DENSITY)
     } else if transforms.contains(&Transform::Bin) || transforms.contains(&Transform::Count) {
         Some(CELL_COUNT)
     } else if transforms.contains(&Transform::Density) {
@@ -7732,7 +7835,7 @@ mod tests {
         for t in &EVERY_TRANSFORM {
             for ctx in [
                 JobContext::default(),
-                JobContext { measures_by_color: true, stack_shares: true },
+                JobContext { measures_by_color: true, stack_shares: true, cut: true },
             ] {
                 let j = jobs(t, ctx);
                 assert!(
@@ -7773,7 +7876,7 @@ mod tests {
         let cases: &[(&[Transform], JobContext, bool, &str)] = &[
             // Already refused, and the rule has to keep refusing them.
             (&[Bin, Count],        flat, false, "a cut and a tally each invent a measurement"),
-            (&[Bin, Density],      flat, false, "two things cut the axis"),
+            (&[Density, Smooth],   flat, false, "two estimates each claim the curve"),
             (&[Bin, Smooth],       flat, false, "a curve is not sampled at somebody else's cells"),
             (&[Count, Mean],       flat, false, "a tally cannot hand its cells to a reduction"),
             (&[Density, Mean],     flat, false, "same, one estimator over"),
@@ -7792,6 +7895,13 @@ mod tests {
             (&[Cluster, Bin],      flat, false, "a tree and a cut each claim the cells"),
             // Legal, and the rule must not take them away — every one is in the book.
             (&[Bin, Mean],         flat, true, "the cut yields its tally to the reduction"),
+            // Ruled 2026-12-02: over bins `density` rescales the tally, the histogram
+            // drawn as a density, in either order, and a second rescaling collides.
+            (&[Bin, Density],      flat, true, "the bins' counts, as rows per unit"),
+            (&[Density, Bin],      flat, true, "the same, written the other way round"),
+            (&[Bin, Density, Proportion], flat, false, "two rescalings of one tally"),
+            (&[Bin, Density, Cumulative], flat, false, "a density and a running total"),
+            (&[Bin, Density, Stack], share, false, "a density and a pile's shares"),
             (&[Bin, Range],        flat, true, "and to a pair just the same"),
             // Reversed 2026-10-13: off a zone `bounds` is the measurement, but it reduces
             // nothing within a bin, so the cut keeps its tally and the two collide.
@@ -9047,6 +9157,76 @@ mod tests {
         let first = shares[0];
         assert!(shares.iter().any(|s| (s - first).abs() > 1e-9),
                 "every bar the same height — the 1/12 plot is back: {shares:?}");
+    }
+
+    /// **A density over bins is the histogram drawn as a density** (ruled
+    /// 2026-12-02): each bin's count divided by (the rows × the bin's width), so the
+    /// bars have an area of 1. The values are R's `hist(x, breaks = seq(0, 10, 2),
+    /// right = FALSE)$density`, and the two spellings of the chain agree.
+    #[test]
+    fn a_density_over_bins_is_the_histogram_as_a_density() {
+        let df = num("x", &[1.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 5.0, 7.5, 9.0]);
+        let width = BinSpec { width: Some(2.0), ..BinSpec::default() };
+        let r = [0.045454545454545456, 0.227272727272727265, 0.136363636363636354,
+                 0.045454545454545456, 0.045454545454545456];
+        for ts in [[Transform::Bin, Transform::Density], [Transform::Density, Transform::Bin]] {
+            let out = apply(&df, &ts, "x", "y", Some(&width), None, None, None, None, None, None);
+            let heights = col(&out, "y");
+            assert_eq!(heights.len(), r.len(), "{ts:?} cut different bins: {heights:?}");
+            for (h, want) in heights.iter().zip(r) {
+                assert!((h - want).abs() < 1e-12, "{ts:?}: {h} where R's hist() gives {want}");
+            }
+            assert_eq!(col(&out, "x"), &vec![1.0, 3.0, 5.0, 7.0, 9.0], "the bins moved");
+        }
+    }
+
+    /// Each group's bars have an area of 1, as each group's kernel curve does, so a
+    /// group's histogram sits under its own curve. `proportion` divides by the whole
+    /// frame instead, and the two must stay different words.
+    #[test]
+    fn a_density_over_bins_has_an_area_of_one_in_each_group() {
+        let xs: Vec<f64> = (0..30).map(|i| (i % 9) as f64 + 0.25 * (i / 9) as f64).collect();
+        let gs: Vec<String> = (0..30).map(|i| if i < 21 { "a" } else { "b" }.to_string()).collect();
+        let df = num("x", &xs).with_str("g", gs);
+        let out = apply(&df, &[Transform::Bin, Transform::Density], "x", "y",
+                        None, None, None, None, None, None, Some("g"));
+        let (heights, centers, groups) = (col(&out, "y"), col(&out, "x"), out.str_col("g").unwrap());
+        let mut sorted = centers.clone();
+        sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        sorted.dedup();
+        let step = sorted[1] - sorted[0];
+        for g in ["a", "b"] {
+            let area: f64 = heights.iter().zip(groups).filter(|(_, k)| *k == g)
+                .map(|(h, _)| h * step).sum();
+            assert!((area - 1.0).abs() < 1e-12, "group {g}'s bars have an area of {area}");
+        }
+    }
+
+    /// The 2-D reading: each cell's count divided by (the rows × the cell's area),
+    /// for a rectangle and for a hexagon, so the cells have a volume of 1.
+    #[test]
+    fn a_density_over_two_dimensional_bins_has_a_volume_of_one() {
+        let xs: Vec<f64> = (0..60).map(|i| ((i * 7) % 13) as f64 + 0.1 * i as f64).collect();
+        let ys: Vec<f64> = (0..60).map(|i| ((i * 5) % 11) as f64 * 2.0 + 0.05 * i as f64).collect();
+        let df = num("x", &xs).with_float("y", ys);
+
+        let rect = super::bin2d_density(&df, "x", "y", None, BinCut::default());
+        assert!(rect.float_col(CELL_COUNT).is_none(), "the tally stayed beside the density");
+        let volume: f64 = (0..rect.len()).map(|i| {
+            let (w, h) = (col(&rect, CELL_END)[i] - col(&rect, CELL_START)[i],
+                          col(&rect, CELL_UPPER)[i] - col(&rect, CELL_LOWER)[i]);
+            col(&rect, FIELD_DENSITY)[i] * w * h
+        }).sum();
+        assert!((volume - 1.0).abs() < 1e-12, "the rectangles' volume is {volume}");
+
+        // A hexagon drawn with half-extents (dx, dy) has an area of 3·dx·dy
+        // (`marks::zone`), which is half of one unit of each lattice.
+        let hex = BinSpec { tiling: Some("hex".into()), ..BinSpec::default() };
+        let cells = super::bin2d_density(&df, "x", "y", Some(&hex), BinCut::default());
+        let volume: f64 = (0..cells.len()).map(|i| {
+            col(&cells, FIELD_DENSITY)[i] * 3.0 * col(&cells, CELL_DX)[i] * col(&cells, CELL_DY)[i]
+        }).sum();
+        assert!((volume - 1.0).abs() < 1e-12, "the hexagons' volume is {volume}");
     }
 
     /// `stack(share = true)` fills every pile to exactly 1, whatever measured it.

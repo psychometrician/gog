@@ -155,47 +155,44 @@ the two: gog refuses a `density()` given both.
 
 A histogram and a density curve can show a different number of peaks, because
 a wide bin or a wide bandwidth can merge two peaks into one. When the number of
-peaks matters, draw both. Put each in a plot of its own, and join the two plots with `/`, which places the first above the
-second:
+peaks matters, draw both in one panel. A bar's height is a count, up to 44
+flowers here, and the curve's height is a density, never above 0.3. An axis
+holds one kind of number, so the bars are drawn as a density too:
+`bar * bin * density` divides the count in each bin by the number of flowers and
+by the bin's width. The bars then have an area of 1, as the curve does, and the
+two share one y axis:
 
 ```{r}
-(data(iris_flowers) + bar * bin + x(petal_length)) /
-  (data(iris_flowers) + line * density + x(petal_length))
+data(iris_flowers) + bar * bin * density + line * density + x(petal_length)
 ```
 
-*"Given the iris flowers: bars derived by bin, x is petal length, above a line
+*"Given the iris flowers: bars derived by bin and density, and also a line
 derived by density, x is petal length."*
 
-The two plots read the same column, so they share one x axis. The curve's two
-peaks are below the two groups of bars. The two methods agree, so the groups are
-in the data, not made by the bins or the bandwidth. Each plot keeps its own y axis. A bar
-counts the flowers in its bin, and the curve's height is a density, which shows
-how closely the flowers crowd around each petal length.
+The curve's two peaks are over the two groups of bars. Both show the same two
+groups, so the groups are in the data, not made by the bins or the bandwidth.
+The y axis shows how closely the flowers crowd around each petal length.
 
-In this arrangement, the curve is cut at the shortest and the longest petal. So it
-begins at 1 cm, high in its panel, rather than below zero. [The marginal
-plot](../composition.qmd#the-marginal-plot) explains why a shared axis cuts it.
-
-You may want to draw the curve over the bars, in one panel. A bar's height is a
-count, up to 44 flowers here, and the curve's height is a density, never above
-0.3. An axis holds one kind of number, so gog refuses the sentence:
+Without `density` after `bin`, the bars are counts, and gog refuses the
+sentence. The message offers `bar * bin * density`:
 
 ```{r}
 #| error: true
 data(iris_flowers) + bar * bin + line * density + x(petal_length)
 ```
 
-The message offers the arrangement drawn above. gog also refuses
-`bar * bin * proportion`, a histogram of shares, in one panel with the curve,
-because a share is not a density either:
+gog also refuses `bar * bin * proportion`, a histogram of shares, in one panel
+with the curve. A share divides the count by the number of flowers only. Make
+the bins twice as wide and each share about doubles, while the curve stays the
+same:
 
 ```{r}
 #| error: true
 data(iris_flowers) + bar * bin * proportion + line * density + x(petal_length)
 ```
 
-Owning chapters: [Line](../marks/line.qmd), [Transforms](../transforms.qmd),
-[Composition](../composition.qmd).
+Owning chapters: [Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
+[Transforms](../transforms.qmd).
 
 ## How does the distribution look as a staircase? {#how-does-the-distribution-look-as-a-staircase}
 

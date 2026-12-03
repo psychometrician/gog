@@ -611,6 +611,10 @@ pub(super) fn synth_y_label(spec: &PlotSpec) -> Option<String> {
         return Some("Proportion".into());
     }
     for layer in &spec.layers {
+        // Over bins, `density` rescales the tally, whichever was written first.
+        if crate::transform::density_over_bins(&layer.transforms) {
+            return Some("Density".into());
+        }
         for t in &layer.transforms {
             match t {
                 Transform::Count      => return Some("Count".into()),

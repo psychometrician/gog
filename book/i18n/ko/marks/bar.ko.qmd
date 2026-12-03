@@ -392,6 +392,36 @@ data(gapminder_2007) + bar * bin + y(life) +
 
 *"gapminder 2007에서: bin으로 도출한 bar, y는 life."*
 
+### 밀도로 그린 histogram {#a-histogram-as-a-density}
+
+`bin`은 행을 세므로, histogram의 y축에는 개수가 놓입니다. histogram을 밀도 곡선과 비교하거나, 크기가 다른 두 집단을 비교하려면 막대를 밀도로 그리십시오. `bin` 뒤에 `density`를 쓰면 됩니다. 그러면 막대의 높이는 구간에 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값이 되고, 막대의 넓이는 모두 합해 1이 됩니다([밀도로 그린 histogram](../transforms.qmd#a-histogram-as-a-density)).
+
+`color`로 나누면, 집단마다 높이를 그 집단의 행의 수로 나눕니다. 집단마다 그리는 곡선도 그렇게 계산합니다. `three_continents` 데이터(table)에는 Africa, Americas, Europe의 2007년 행이 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(three_continents)
+```
+
+`dodge`는 구간마다 세 대륙의 막대를 나란히 놓고, 대륙마다 `line * density` 곡선을 그 대륙의 막대 위에 그립니다.
+
+```{r}
+data(three_continents) + bar * bin * density * dodge + color(continent) +
+  line * density + color(continent) + x(life) +
+  x_label("Life expectancy (years)")
+```
+
+*"three continents에서: bin, density, dodge로 도출하고 color가 continent별인 bar, 그리고 또 density로 도출하고 color가 continent별인 line, x는 life."*
+
+Africa에는 나라가 52개, Europe에는 30개 있지만, 대륙마다 높이를 그 대륙의 나라 수로 나누므로 막대는 대륙의 크기가 아니라 분포의 모양을 비교합니다. Europe의 나라들은 72세쯤에서 82세쯤 사이에 몰려 있어서 막대가 높습니다. Africa의 나라들은 40세쯤부터 76세쯤까지 넓게 퍼져 있어서 막대가 낮습니다.
+
+`stack`으로 쌓으면 세 대륙의 막대 넓이를 모두 합한 값이 3이 되므로, 쌓은 높이는 아무것의 밀도도 아닙니다. 그래서 gog는 이 문장을 거부합니다. 거부 메시지에는 막대를 반투명하게 겹쳐 그리는 방법, `dodge`, 그리고 대륙마다 전체 행에서 차지하는 비율을 쌓는 `bar * bin * proportion * stack`이 나옵니다.
+
+```{r}
+#| error: true
+data(three_continents) + bar * bin * density * stack + x(life) + color(continent)
+```
+
 ### 구간의 경계는 어디에 놓일까요 {#where-the-bin-edges-fall}
 
 이 부분에서는 [Histogram](#histogram)의 5년 폭 histogram에서 구간의 경계를 읽으므로, 그 그래프를 여기에 다시 그립니다.

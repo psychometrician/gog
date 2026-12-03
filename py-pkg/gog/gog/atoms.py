@@ -731,6 +731,9 @@ bin = with_help(_Bin("transform", transform="bin"), """
     `bin` cuts both axes into cells, which is the heatmap. Used bare,
     `bar * bin`, it chooses the number of bins from the number of rows
     (Sturges' rule); called, `bar * bin(20)`, it takes the number given.
+    With `density` after it, each bar is its bin's count divided by the
+    number of rows and the bin's width, so the bars have an area of 1 and a
+    `line * density` curve draws on the same axis.
 
     After `from gog import *`, the name `bin` is this transform and not
     Python's builtin, and `bin(5)` asks for five bins rather than returning
@@ -765,6 +768,10 @@ bin = with_help(_Bin("transform", transform="bin"), """
 
     >>> h20 = data(geyser) + bar * bin(20) + x(col.eruptions)
     >>> hw = data(geyser) + bar * bin(width=0.25) + x(col.eruptions)
+
+    The histogram drawn as a density: the bars have an area of 1.
+
+    >>> hd = data(geyser) + bar * bin * density + x(col.eruptions)
 """)
 
 
@@ -827,6 +834,14 @@ density = with_help(_Density("transform", transform="density"), """
     them. With a category on
     one axis it draws a violin for each category: `ribbon * density`. Used
     bare, it chooses the bandwidth itself; called, it takes the values given.
+
+    After `bin`, `density` reads the bins instead of a smooth window: each
+    bin's height is its count divided by the number of rows and the bin's
+    width. The bars then have an area of 1, the histogram drawn as a density,
+    and a `line * density` curve draws on the same axis. With `color()`, each
+    group's bars have an area of 1, as each group's curve does. The settings
+    below shape the smooth curve, so gog refuses them after `bin`; give `bin`
+    a width or a number of bins instead.
 
     Parameters
     ----------
@@ -892,6 +907,11 @@ density = with_help(_Density("transform", transform="density"), """
     The curve computed at twelve places, drawn as dots.
 
     >>> d3 = data(geyser) + point * density(places=12) + x(col.eruptions)
+
+    A histogram drawn as a density, with the smooth curve over it.
+
+    >>> d4 = (data(geyser) + bar * bin * density + line * density
+    ...       + x(col.eruptions))
 """)
 
 

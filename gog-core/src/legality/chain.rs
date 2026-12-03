@@ -236,6 +236,8 @@ pub(super) fn check_chain_jobs(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
     let ctx = JobContext {
         measures_by_color: has_no_measure_axis(&layer.mark),
         stack_shares: layer.stack.as_ref().is_some_and(|s| s.share.unwrap_or(false)),
+        // Read off the chain by `job_conflict` itself.
+        cut: false,
     };
     let Some((a, b, job)) = job_conflict(ts, ctx) else {
         // **A transform that changes nothing is still a transform nobody read.** Two
@@ -287,10 +289,89 @@ pub(super) fn check_chain_jobs(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
     // shares that `text * flow * cumulative` never wrote (2026-10-13).
     let lays_out = [&a, &b].iter().any(|t| is_whole_picture(t));
     let message = match (job, [&a, &b].contains(&&Transform::Cumulative)) {
+        (Job::Scale, _) if [&a, &b].contains(&&Transform::Density) =>
+            density_scale_message(m, if a == Transform::Density { &b } else { &a }, ts),
         (Job::Scale, true) if !lays_out => cumulative_scale_message(spec, layer),
         _ => chain_message(&layer.mark, m, job, (&a, an), (&b, bn), &bind, ts),
     };
     out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
+}
+
+/// **A density over bins beside a second rescaling** (ruled 2026-12-02). After `bin`,
+/// `density` divides the tally into rows per unit of the axis, so `proportion`,
+/// `cumulative` or a sharing `stack` would rescale the same tally a second time, and a
+/// bin holds one number. Each way out is a sentence that draws.
+fn density_scale_message(m: &str, other: &Transform, ts: &[Transform]) -> String {
+    let chain = std::iter::once(m.to_string())
+        .chain(ts.iter().map(|t| transform_name(t).to_string()))
+        .collect::<Vec<_>>().join(" * ");
+    let (does, keep) = match other {
+        Transform::Proportion => (
+            "`proportion` divides it by all the rows, into shares of the whole plot",
+            format!("`{m} * bin * proportion` for each bin's share of the rows"),
+        ),
+        Transform::Cumulative => (
+            "`cumulative` adds the bins up from left to right",
+            format!("`{m} * bin * cumulative`, with its `share` set to true, for the share \
+                     of rows up to each bin"),
+        ),
+        _ => (
+            "the `stack` asked for shares divides each pile into shares of one",
+            format!("`{m} * bin * stack`, with its `share` set to true, for each group's \
+                     share of every pile"),
+        ),
+    };
+    format!(
+        "gog: `{chain}` rescales the bins' counts twice. After `bin`, `density` divides \
+         each count by the number of rows and the bin's width, and {does}. A bin holds one number, \
+         so one of the two would be discarded. Keep whichever you meant: \
+         `{m} * bin * density` for a histogram drawn as a density, or {keep}."
+    )
+}
+
+/// **A density over bins reads the bins' counts** (ruled 2026-12-02), so it is
+/// refused beside a statistic that measures a column in the bins instead, and on a
+/// mark that piles the groups' densities.
+///
+/// With `mean`, each bin holds the mean of a column and no count is left for
+/// `density` to divide: the chain passes [`check_chain_jobs`], because `bin` gives
+/// its measure up to `mean` and `density` only rescales, and drew the means divided
+/// by nothing anyone wrote. A pile is refused because each group's bars have an area
+/// of 1: a pile of three groups has an area of 3, and its height is not a density of
+/// anything. A refusal rather than a pile, since one is reversible and the other is
+/// a drawing people build on.
+pub(super) fn check_density_over_bins(out: &mut Vec<Diagnostic>, layer: &Layer) {
+    let ts = &layer.transforms;
+    if !(ts.contains(&Transform::Bin) && ts.contains(&Transform::Density)) { return }
+    let m = mark_name(&layer.mark);
+    if let Some(s) = ts.iter().find(|t| reads_a_column(t)) {
+        let s = transform_name(s);
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{m} * bin * density * {s}` asks two things of each bin. `density` \
+                 divides the bin's count by the number of rows and the bin's width, and `{s}` \
+                 measures a column in the bin instead, so no count is left to divide. \
+                 Keep whichever you meant: `{m} * bin * density` for a histogram drawn as a \
+                 density, or `{m} * bin * {s}` for the {s} in each bin."
+            ),
+        });
+        return;
+    }
+    let shares = layer.stack.as_ref().is_some_and(|s| s.share.unwrap_or(false));
+    if ts.contains(&Transform::Stack) && !shares {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{m} * bin * density * stack` piles the groups' densities, and each \
+                 group's bars have an area of 1, so a pile of several groups is not a \
+                 density of anything. To compare the groups' densities, overlay them: \
+                 `{m} * bin * density + color(<group>) + style(opacity = 0.5)`, or set \
+                 them side by side: `{m} * bin * density * dodge`. For each group's share \
+                 of all the rows, piled, write `{m} * bin * proportion * stack`."
+            ),
+        });
+    }
 }
 
 /// What to say about a pair of transforms that do the same job.
@@ -597,7 +678,9 @@ pub(super) fn check_share_composition(out: &mut Vec<Diagnostic>, layer: &Layer) 
     // 1. A density is already normalized — it integrates to 1 by construction — and
     //    its cells are sample points rather than parts of a whole, so the sum of its
     //    heights is not a quantity anything is a share *of*. Dividing by it would
-    //    hand back a number with no reading at all.
+    //    hand back a number with no reading at all. Over bins the two are two
+    //    rescalings of one tally, which `check_chain_jobs` refuses.
+    if crate::transform::density_over_bins(ts) { return }
     if ts.contains(&Transform::Density) {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -1263,6 +1346,9 @@ pub(super) fn check_distribution_axis(
             // needs two axes with somewhere to spread and refuses a category on
             // either. Asked of `has_no_measure_axis` rather than of a mark name, so
             // the `zone` heatmap and the `path` contour cannot answer it differently.
+            // Two categories leave `bin` nothing to cut, which `bin` says itself.
+            Transform::Density if both && layer.transforms.contains(&Transform::Bin)
+                && (xt, yt) == (Some(VarType::Discrete), Some(VarType::Discrete)) => continue,
             Transform::Density if both => {
                 (&[Channel::X, Channel::Y], VarType::Discrete)
             }
@@ -1296,6 +1382,9 @@ pub(super) fn check_distribution_axis(
             // than written out again here — the fourth reading of one transform, on
             // the pattern `path`/`zone` set (spec §5).
             Transform::Density if slot_density(spec, layer, Some(df)).is_some() => continue,
+            // Over bins, `bin` owns the key axis and says so itself; a second refusal
+            // of the same category would read as a second problem.
+            Transform::Density if layer.transforms.contains(&Transform::Bin) => continue,
             Transform::Bin | Transform::Density => (std::slice::from_ref(&key), VarType::Discrete),
             // A cut supplies the cells, so the tally has somewhere to land and the
             // axis's own type stops mattering — the same exemption `check_pair_summary`
@@ -1367,6 +1456,18 @@ pub(super) fn check_distribution_axis(
             // The same sentence for a field, whose plane is the two axes rather than a
             // mesh cut across them: an estimate needs somewhere to spread, and a
             // category is one slot with no room to spread in.
+            // **The mixed mesh, as a density** (ruled 2026-12-02). Each cell would be
+            // its count divided by the rows and the cell's area, and a category's slot
+            // has no area; divided within each category instead, the cells would be
+            // conditional densities under one color scale, the reason given above.
+            Transform::Density if both && layer.transforms.contains(&Transform::Bin) => format!(
+                "gog: `{m} * bin * density` divides each cell's count by the number of rows \
+                 and the cell's area, and `{binding}` {is} categorical: a category is one slot, with \
+                 no width, so its cells have no area. To compare how a number is spread in \
+                 each `{first_field}`, draw one histogram per group: \
+                 `bar * bin * density + x(<measure>) + color({first_field})`. To count the \
+                 rows in each cell, `{m} * bin` draws the mixed mesh."
+            ),
             Transform::Density if both => format!(
                 "gog: `{m} * density` estimates a density over the *plane*, and `{binding}` \
                  {is} categorical — a category is one slot, with no interval for the estimate \

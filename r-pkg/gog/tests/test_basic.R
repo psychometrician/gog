@@ -8411,16 +8411,26 @@ local({
 
 # Layers whose transforms invent their measure on one axis must invent the same
 # one: a histogram's counts and a density curve have no scale in common, so the
-# pair is refused toward two plots. Two tallies still share the axis. The same
+# pair is refused toward two plots, or toward the bins drawn as a density. Two
+# tallies still share the axis, and so do `bin * density` and `density`, which
+# both draw densities; the kernel's settings are refused after `bin`. The same
 # block runs in all four.
 local({
   t <- data.frame(v = c(1, 2, 2, 3, 3, 3, 4, 4, 5))
   msg <- tryCatch({ render_svg(data(t) + bar * bin + line * density + x(v)); "DREW" },
                   error = conditionMessage)
-  if (!grepl("An axis holds one kind of number", msg, fixed = TRUE))
-    stop("FAIL: counts and a density on one axis should be refused; got: ", msg)
+  if (!grepl("An axis holds one kind of number", msg, fixed = TRUE) ||
+      !grepl("`bar * bin * density`", msg, fixed = TRUE))
+    stop("FAIL: counts and a density on one axis should be refused toward `bin * density`; got: ", msg)
   if (!grepl("<svg", render_svg(data(t) + bar * bin + line * bin + x(v)), fixed = TRUE))
     stop("FAIL: two tallies should share their axis")
+  both <- render_svg(data(t) + bar * bin * density + line * density + x(v))
+  if (!grepl(">Density</text>", both, fixed = TRUE))
+    stop("FAIL: the bins drawn as a density should share the curve's axis")
+  msg <- tryCatch({ render_svg(data(t) + bar * bin * density(2) + x(v)); "DREW" },
+                  error = conditionMessage)
+  if (!grepl("reads the bins", msg, fixed = TRUE))
+    stop("FAIL: a kernel setting after `bin` should be refused; got: ", msg)
   cat("PASS: an axis holds one kind of number, and two tallies share one\n")
 })
 

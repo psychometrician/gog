@@ -453,6 +453,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // *which transform owns the measurement* but *is there one number per cell
         // for a share to be a share of*.
         check_share_composition(&mut out, layer);
+        chain::check_density_over_bins(&mut out, layer);
         // A mark that reads a domain, cut by the column that supplies it — the
         // subset holds one position and there is nothing left to read between.
         // Asked per layer because the mark decides it, and it covers both

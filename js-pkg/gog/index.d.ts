@@ -1534,6 +1534,10 @@ export declare const surface: Atom;
  * given cuts the plane into tiles. Write `bin` bare for the default number of
  * bins, or call it to choose.
  *
+ * With `density` after it, each bar is its bin's count divided by the number
+ * of rows and the bin's width, so the bars have an area of 1 and a
+ * `layer(line, density)` curve draws on the same axis.
+ *
  * @param {number} [bins] How many bins, one positive whole number: `bin(30)`.
  *   Not together with `width`.
  * @param {object} [options] Settings, by name.
@@ -1557,6 +1561,9 @@ export declare const surface: Atom;
  * const h6 = plot(data(geyser), layer(bar, bin(6)), x(col.eruptions));
  * const hw = plot(data(geyser), layer(bar, bin({ width: 0.5 })),
  *   x(col.eruptions));
+ *
+ * // The histogram drawn as a density: the bars have an area of 1.
+ * const hd = plot(data(geyser), layer(bar, bin, density), x(col.eruptions));
  */
 export declare const bin: Atom & {
   (bins?: number, options?: {
@@ -1906,6 +1913,14 @@ export declare const count: Atom;
  * `path` and as a sheet by `surface`. Write `density` bare for the automatic
  * bandwidth, or call it to adjust.
  *
+ * After `bin`, `density` reads the bins instead of a smooth window: each bin's
+ * height is its count divided by the number of rows and the bin's width. The
+ * bars then have an area of 1, the histogram drawn as a density, and a
+ * `layer(line, density)` curve draws on the same axis. With `color()`, each
+ * group's bars have an area of 1, as each group's curve does. The settings
+ * below shape the smooth curve, so gog refuses them after `bin`; give `bin` a
+ * width or a number of bins instead.
+ *
  * @param {number} [adjust] A multiplier on the automatic bandwidth, one
  *   positive number: `density(2)` doubles the bandwidth, so the curve is
  *   smoother; `density(0.5)` halves it. Not together with `bandwidth`.
@@ -1959,6 +1974,10 @@ export declare const count: Atom;
  *
  * // The curve computed at twelve places, drawn as dots.
  * const d3 = plot(data(geyser), layer(point, density({ places: 12 })),
+ *   x(col.eruptions));
+ *
+ * // A histogram drawn as a density, with the smooth curve over it.
+ * const d4 = plot(data(geyser), layer(bar, bin, density), layer(line, density),
  *   x(col.eruptions));
  *
  * @example

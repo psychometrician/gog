@@ -124,6 +124,8 @@ pub(super) fn synth_axis_names_a_column(
     let ctx = crate::transform::JobContext {
         measures_by_color: has_no_measure_axis(&layer.mark),
         stack_shares: layer.stack.as_ref().is_some_and(|s| s.share.unwrap_or(false)),
+        // Read off the chain by `job_conflict` itself.
+        cut: false,
     };
     if crate::transform::job_conflict(ts, ctx).is_some() {
         return None;
@@ -171,6 +173,8 @@ pub(super) fn synth_axis_names_a_column(
     // What the chain draws on the axis, in words about the transform that makes it.
     let does = match maker {
         _ if piles => "piles one dot for each row it counts".to_string(),
+        _ if crate::transform::density_over_bins(ts) => "cuts its other axis into bins and \
+            divides each bin's count by the number of rows and the bin's width".to_string(),
         Transform::Bin => "cuts its other axis into bins and counts the rows in each".to_string(),
         Transform::Density => "estimates how the rows are spread".to_string(),
         Transform::Proportion => "counts the rows in each slot as a share of all of them".to_string(),
@@ -199,6 +203,9 @@ pub(super) fn synth_axis_names_a_column(
         (VarType::Discrete, _) => format!(
             "To split the rows by `{field}`, `color({field})` colors each group, and \
              `/ facet({field})` draws one panel per category."
+        ),
+        (_, Transform::Bin) if crate::transform::density_over_bins(ts) => format!(
+            "To summarize `{field}` inside each bin instead, `{m} * bin * mean` averages it."
         ),
         (_, Transform::Bin) => format!(
             "To summarize `{field}` inside each bin instead of counting rows, \
@@ -316,6 +323,10 @@ pub(super) fn synth_axis_takes_its_measure_name(
     let why = if transform_word {
         let instead = match field {
             // A density is estimated along a number, and drawn standing up from it.
+            // Over bins `density` rescales the tally (ruled 2026-12-02), which is
+            // what a density name on a histogram's axis asks for.
+            "density" if *maker == Transform::Bin && !stack_shares && !accumulates => format!(
+                " To draw the bars as a density, write `{chain} * density`."),
             "density" => match numeric_key {
                 Some(("x", d)) if *channel == Channel::Y => format!(
                     " For a density curve, `line * density + x({})` estimates one.", d.field),
@@ -440,13 +451,25 @@ pub(super) fn check_one_measure_per_axis(
         };
         said.push(axis.clone());
         let c = channel_name(axis);
+        // **A histogram beside a density can be drawn as one** (ruled 2026-12-02):
+        // `bin * density` puts the bins on the density's scale, so the sentence that
+        // shares the axis is the histogram's own chain with `density` in place of a
+        // share. Offered only for a cut beside a density estimate.
+        let pair = [(*what, chain.as_str()), (*other_what, other_chain.as_str())];
+        let as_density = pair.iter().any(|(w, _)| *w == "density estimates").then(|| {
+            pair.iter().find(|(w, ch)| *w != "density estimates" && ch.contains(" * bin"))
+        }).flatten().map(|(_, ch)| {
+            let kept: Vec<&str> = ch.split(" * ").filter(|t| *t != "proportion").collect();
+            format!(" Or draw the bins as a density too, and the two share the axis: \
+                     `{} * density`.", kept.join(" * "))
+        }).unwrap_or_default();
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{chain}` draws {what} on `{c}`, and `{other_chain}` draws \
                  {other_what} there. An axis holds one kind of number, so one layer would \
                  be drawn in the other's units. Give each its own plot, the second below \
-                 the first with `/`, so that each `{c}` axis measures one thing."
+                 the first with `/`, so that each `{c}` axis measures one thing.{as_density}"
             ),
         });
     }

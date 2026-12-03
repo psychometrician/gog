@@ -60,8 +60,13 @@ file is four times the default's size, at 256 sixteen times.
 A \code{gog_atom} joined to a mark with \code{*}.
 }
 \description{
-Estimate the smooth probability density of a continuous variable (a kernel
-density estimate).
+After \code{bin}, \code{density} reads the bins instead of a smooth window: each bin's
+height is its count divided by the number of rows and the bin's width. The
+bars then have an area of 1, the histogram drawn as a density, and a
+\code{line * density} curve draws on the same axis. With \code{color()}, each group's
+bars have an area of 1, as each group's curve does. The settings below shape
+the smooth curve, so gog refuses them after \code{bin}; give \code{bin} a width or a
+number of bins instead.
 }
 \examples{
 # A smooth estimate of how eruption times are spread.
@@ -72,4 +77,7 @@ d2 <- data(faithful) + line * density(2) + x(eruptions)
 
 # The curve computed at twelve places, drawn as dots.
 d3 <- data(faithful) + point * density(places = 12) + x(eruptions)
+
+# A histogram drawn as a density, with the smooth curve over it.
+d4 <- data(faithful) + bar * bin * density + line * density + x(eruptions)
 }

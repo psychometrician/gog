@@ -5571,7 +5571,9 @@ print("PASS: a brushed bar keeps its width, and a stacked bar's measure is refus
 
 # Layers whose transforms invent their measure on one axis must invent the same
 # one: a histogram's counts and a density curve have no scale in common, so the
-# pair is refused toward two plots. Two tallies still share the axis. The same
+# pair is refused toward two plots, or toward the bins drawn as a density. Two
+# tallies still share the axis, and so do `bin * density` and `density`, which
+# both draw densities; the kernel's settings are refused after `bin`. The same
 # block runs in all four.
 _t = {"v": [1.0, 2.0, 2.0, 3.0, 3.0, 3.0, 4.0, 4.0, 5.0]}
 try:
@@ -5579,10 +5581,19 @@ try:
     _msg = "DREW"
 except GogError as _e:
     _msg = str(_e)
-assert "An axis holds one kind of number" in _msg, \
-    f"counts and a density on one axis should be refused: {_msg}"
+assert "An axis holds one kind of number" in _msg and "`bar * bin * density`" in _msg, \
+    f"counts and a density on one axis should be refused toward `bin * density`: {_msg}"
 assert "<svg" in render_svg(data(_t, name="t") + bar * bin + line * bin + x(col.v)), \
     "two tallies should share their axis"
+assert ">Density</text>" in render_svg(
+    data(_t, name="t") + bar * bin * density + line * density + x(col.v)), \
+    "the bins drawn as a density should share the curve's axis"
+try:
+    render_svg(data(_t, name="t") + bar * bin * density(2) + x(col.v))
+    _msg = "DREW"
+except GogError as _e:
+    _msg = str(_e)
+assert "reads the bins" in _msg, f"a kernel setting after `bin` should be refused: {_msg}"
 print("PASS: an axis holds one kind of number, and two tallies share one")
 
 # A color the reading fills by itself is a mapping, so setting it too is refused;

@@ -176,6 +176,9 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
 
     // What the total would be a total of. Each refusal names the measurement that
     // does add up, so the way out is a sentence that draws.
+    // Over bins, `density` and `cumulative` are two rescalings of one tally, which
+    // `check_chain_jobs` refuses in those words.
+    if crate::transform::density_over_bins(ts) { return }
     let Some(t) = ts.iter().find(|t| matches!(t,
         Transform::Density | Transform::Smooth | Transform::SmoothBand | Transform::Straight
             | Transform::StraightBand | Transform::Range | Transform::Confidence | Transform::Deviation | Transform::Bounds

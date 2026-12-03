@@ -44,7 +44,7 @@ The result is the same mark drawing derived values, not a new atom to memorize.
 | `smooth` | fits a LOESS curve (locally weighted regression) through the `(x, y)` pairs |
 | `straight` | fits the least-squares line through the `(x, y)` pairs |
 | `count` | counts the rows at each distinct `x` |
-| `density` | estimates the distribution of `x` with a Gaussian kernel |
+| `density` | estimates the distribution of `x` with a Gaussian kernel; after `bin`, divides each bin's count by the number of rows and the bin's width |
 | `proportion` | divides the measurement by its total, so the shares sum to 1 |
 | `sum` | totals `y` within each `x` |
 | `mean` | averages `y` within each `x` |
@@ -1172,6 +1172,97 @@ points along each outline, which makes it smoother. Both stay at about 60 KB or
 less, even at 256.
 So raise `places` on a field only when its cells are too coarse to read, and
 lower it when the file is too large.
+
+### A histogram as a density: `bin * density` {#a-histogram-as-a-density}
+
+A histogram's bars count rows, and a density curve's height is a density, so
+their y axes hold different kinds of number. Write `density` after `bin`, and
+the bars are drawn as a density too. Each bar's height is the count in its bin,
+divided by the number of rows and by the bin's width. The bars then have an area
+of 1, as the curve does, and a `line * density` layer shares their y axis:
+
+```{r}
+data(gapminder_2007) + bar * bin(width = 5) * density + line * density + x(life)
+```
+
+*"Given gapminder 2007: bars derived by bin at width 5 and density, and also a
+line derived by density, x is life."*
+
+The bin from 70 to 75 years holds 39 of the 142 countries. Its bar's height is
+39 divided by 142 and by 5, about 0.055: about 27% of the countries, spread over five
+years, so about 5.5% for each year. It is the tallest bar. The curve's peak is
+at about 75 years, at the edge between that bin and the next. Written in either
+order, `bin * density` and `density * bin` draw the same bars.
+
+A different cut changes the bars but not the curve. Below, the bars and the
+curve are drawn four times. The top row has bins 1 and 10 years wide. The bottom
+row has 5 and 30 bins, about 8.6 and 1.4 years wide. Without `y()`, each plot
+fits its own y axis to what it draws. Here each plot writes `y(density)`, which
+names the column that `density` writes for its bars and its curve ([The name on
+a measure axis](#the-name-on-a-measure-axis)). The four plots then read one
+column on the same axis, so they share one scale ([A column two plots
+share](composition.qmd#a-column-two-plots-share)). The same height means the
+same density in every plot:
+
+```{r}
+((data(gapminder_2007) + bar * bin(width = 1) * density + line * density +
+    x(life) + y(density) + title("bin(width = 1)")) |
+   (data(gapminder_2007) + bar * bin(width = 10) * density + line * density +
+      x(life) + y(density) + title("bin(width = 10)"))) /
+  ((data(gapminder_2007) + bar * bin(5) * density + line * density +
+      x(life) + y(density) + title("bin(5)")) |
+     (data(gapminder_2007) + bar * bin(30) * density + line * density +
+        x(life) + y(density) + title("bin(30)")))
+```
+
+*"Given gapminder 2007: bars derived by bin at width 1 and density, and also a
+line derived by density, x is life, y is density, beside the same at width 10;
+above the same into 5, beside the same into 30."*
+
+A narrow bin divides its count by a small width, so its bar can be tall. The bin
+from 72 to 73 years holds 12 countries, so its bar's height is 12 divided by 142
+and by 1, about 0.085, the tallest in the top-left plot. The bin from 70 to 80
+years holds 70 countries, but its bar's height is 70 divided by 142 and by 10,
+only about 0.049. Every set of bars still has an area of 1, as the curve does.
+The curve does not depend on the bins, so it is the same line in all four plots.
+A narrow bin holds few rows, so neighboring bars can differ widely. Wider bins
+hold more rows, so their heights stay closer to the curve, but they show the
+peak less exactly. With 5 bins, the tallest bar runs from about 74 to 83 years,
+while the curve peaks at about 75. [Choosing a width](#choosing-a-width) shows
+how to choose one.
+
+`bin` decides the bars here, and this layer draws no curve, so gog refuses the
+parameters that shape a curve, such as `adjust` and `bandwidth`. The message
+points to a width or a number of bins for `bin`, or to a second layer,
+`line * density`, that takes them:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * bin * density(2) + x(life)
+```
+
+Split by `color`, each group's bars have an area of 1, as each group's curve
+does ([Bar](marks/bar.qmd#a-histogram-as-a-density) draws three continents this
+way). A pile of three groups then has an area of 3 and is not a density, so gog
+refuses `stack` here. The message offers the groups overlaid, or set side by
+side with `dodge`.
+
+With two positions, `zone * bin * density` divides each cell's count by the
+number of rows and by the cell's area. Here are the earthquakes near Fiji, shown
+in [Choosing a width](#choosing-a-width), cut into cells about 2 degrees wide and
+2.5 degrees tall:
+
+```{r}
+data(quakes_fiji) + zone * bin * density + x(east) + y(north)
+```
+
+*"Given quakes Fiji: zones derived by bin and density, x is east, y is north."*
+
+The darkest cell holds 96 of the 1,000 earthquakes, and its area is about 5.2
+square degrees. Its value is 96 divided by 1,000 and by 5.2, about 0.0186, the
+top of the color scale. A cell's value times its area is its share of the rows,
+and these shares add up to 1, as they do for the field that `zone * density`
+estimates.
 
 ## What `bin` and `density` refuse {#what-bin-density-and-smooth-refuse}
 
@@ -3485,7 +3576,7 @@ but one does at least one of these jobs:
 | `bin` | yes | yes, unless another transform fills them | | |
 | `density`, [`smooth`](#smooth-loess-trend-line), [`straight`](#straight-the-least-squares-line) and their bands, `partition`, `bounds` on a `zone` | yes | yes | | |
 | `count`, the six [summaries](#aggregation-family-sum-mean-median-max-min-quantile), [`range`](#range-a-lowhigh-pair), [`confidence`](#confidence-the-interval-of-the-mean), [`deviation`](#deviation-the-spread-of-the-data), `bounds` on other marks | | yes | | |
-| `proportion`, [`cumulative`](#cumulative-the-running-total), `stack(share = TRUE)` | | | yes | |
+| `proportion`, [`cumulative`](#cumulative-the-running-total), `stack(share = TRUE)`, and `density` after `bin` | | | yes | |
 | [`dodge`](#dodge-side-by-side-instead-of-on-top), [`stack`](#stack-piled-up-not-side-by-side), [`jitter`](#jitter-spread-sideways-along-the-category) | | | | yes |
 | `flow`, `layout`, `cluster` | yes | yes | yes | yes |
 | [`repel`](#repel-move-the-labels-off-each-other) | | | | |
@@ -3541,10 +3632,10 @@ gdp on a log scale, y is life."*
 
 ### What cannot be chained, and why {#what-cannot-be-chained-and-why}
 
-Each pair below is refused because both transforms do the same job, except the
-last, which draws:
+Each chain below is refused because two of its transforms do the same job,
+except the last, which draws:
 
-| Pair | The job both do | What gog does |
+| Chain | The job two of them do | What gog does |
 |---|---|---|
 | `count * mean` | what is in the cells | refuses, and offers `bin * mean` |
 | `density * mean` | what is in the cells | refuses, and offers `bin * mean` |
@@ -3552,6 +3643,7 @@ last, which draws:
 | `bin * count` | what is in the cells | refuses, and offers `bin * mean` or `bin * proportion` |
 | `range * confidence` | what is in the cells | refuses, and offers the two as two layers |
 | `sum * range` | what is in the cells | refuses, and offers the two as two layers |
+| `bin * density * proportion` | what scale the answer is read on | refuses, and offers `bin * density` or `bin * proportion` |
 | `dodge * stack` | where the marks are drawn | refuses, and offers two plots side by side |
 | `count * proportion` | none; `count` adds nothing | draws, and names the shorter `bar * proportion` |
 
@@ -3616,6 +3708,18 @@ two:
 data(gm_all) + line * sum * range + x(year) + y(population)
 ```
 
+After `bin`, `density` puts the counts on a new scale: it divides each by the
+number of rows and the bin's width ([A histogram as a
+density](#a-histogram-as-a-density)). `proportion` also puts them on a new
+scale, dividing by the number of rows alone. Both do the third job, what scale
+the answer is read on, so gog refuses the pair, and the message offers either
+one:
+
+```{r}
+#| error: true
+data(gm_all) + bar * bin * density * proportion + x(life)
+```
+
 Two transforms that move marks contradict each other on the fourth job, where
 the marks are drawn. A bar cannot be set beside its neighbor and piled on top of it at once, because a
 bar can be in only one place:
@@ -3677,7 +3781,7 @@ own.
 |---|---|---|---|
 | `count` | `bin`, `count`, `flow` | the number of rows in each bin, value, cell or path | `y(count)`, `label(count)`; on two columns, as in `zone * bin`, `color(count)` ([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)); under `flow`, on a table with no `count` column, only `y(count)`, or `x(count)` to run the stages from top to bottom ([Flow](flow.qmd#one-row-per-person)) |
 | `proportion` | `proportion` | each one's share of all the rows, so the shares sum to 1 | `y(proportion)`, `label(proportion)` alone or after `bin` or `count`; only `label(proportion)` after a summary such as `sum`; on two columns, `color(proportion)` ([Zone](marks/zone.qmd#bin-cuts-count-tallies)) |
-| `density` | `density` | the height of the estimated curve, or the estimate in each cell or face | `y(density)`, `label(density)`; on two columns, `color(density)` ([Zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [Surface](marks/surface.qmd#color-by-height-per-face)) |
+| `density` | `density`, alone or after `bin` | the height of the estimated curve, the estimate in each cell or face, or after `bin` each bin's count divided by the number of rows and the bin's width | `y(density)`, `label(density)`; on two columns, `color(density)` ([Zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [Surface](marks/surface.qmd#color-by-height-per-face)) |
 | `cumulative` | `cumulative` | the running total | `y(cumulative)`, `label(cumulative)` after `bin` or `count`; only `label(cumulative)` after a column on `y`, such as `sales` |
 | `direction` | `cumulative` | whether each row raised the running total or lowered it, `increase` or `decrease`, and `total` for the closing bar that `total = TRUE` adds. A table with its own `direction` column keeps it | `color(direction)` ([Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)) |
 | none of its own | `sum`, `mean`, `median`, `max`, `min`, `quantile` | the result, in the column named on `y` | that column's name, such as `label(life)` |
@@ -3693,7 +3797,9 @@ high values, into the columns already named on `x` and `y`. To print the means
 of `text * mean + x(continent) + y(life)`, add `label(life)`. `label(mean)` is
 refused, because no column is called `mean`.
 
-`bin` writes `count` only when it counts. Followed by another statistic, as in
+`bin` writes `count` only when it counts. Followed by `density`, it still
+counts, but the column is `density`: `density` writes each count divided by the
+number of rows and the bin's width. Followed by another statistic, as in
 `bar * bin * mean`, cutting is all it does: it writes the bin centers to `x`, and
 the statistic after it reduces the column on `y` ([Chaining
 transforms](#chaining-transforms)).
@@ -3707,7 +3813,8 @@ its side, and they name it themselves. `bin` and `count` name it
 When `proportion` follows `bin` or `count`, as in `bar * bin * proportion`, the
 bars are shares, so the name is `proportion`. When `cumulative` follows them, as
 in `step * bin * cumulative`, the axis holds running totals, so the name is
-`cumulative`. You can write that name in `y()`, or in `x()` when the plot lies
+`cumulative`. When `density` follows `bin`, as in `bar * bin * density`, the
+bars are densities, so the name is `density`. You can write that name in `y()`, or in `x()` when the plot lies
 on its side, or leave it out. Either way, the measure axis is labeled with that
 name, capitalized:
 "Count", "Proportion", "Density" or "Cumulative". Write the name, such as `y(count)`, when the
@@ -3748,13 +3855,10 @@ a density, so `y(density)` is refused:
 data(gapminder_2007) + bar * bin + x(life) + y(density)
 ```
 
-The message offers `line * density` for a density curve. To keep the bars and
-change their heights, write `bar * bin * proportion`: each bar is then its bin's
-share of all the rows. A share is not a density, but a density histogram on the
-same bins has the same shape. To show a density curve and a histogram
-together, put them in two plots, one above the other, as [One
-variable](cookbook/one-variable.qmd#what-is-its-smooth-shape) shows. In one
-panel the pair is refused.
+The message offers `bar * bin * density`, which draws the bars as a density:
+the column is then named `density`, and `y(density)` names it ([A histogram as
+a density](#a-histogram-as-a-density)). `bar * bin * proportion` draws each bin's
+share of all the rows instead, under the name `proportion`.
 
 A stack that fills each pile to one, `stack(share = TRUE)`, keeps the
 transform's name, such as `count` for `bin`, because it rescales the values in

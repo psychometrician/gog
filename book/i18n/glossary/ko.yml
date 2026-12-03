@@ -432,6 +432,8 @@ gloss:
   - {en: "mirror image (a violin's second boundary)", ko: "대칭인 곡선", status: draft, note: "first use 대칭인 곡선(mirror image)"}
   - {en: "confidence band", ko: "신뢰구간 band", status: draft, note: "the heading A confidence band is 신뢰구간 band"}
   - {en: "tail (of a density curve)", ko: 꼬리, status: draft, note: "first use 꼬리(tail)"}
+  - {en: "a histogram as a density (`bin * density`)", ko: "밀도로 그린 histogram", status: draft, note: "2026-12-03, the section title in transforms and bar: 막대의 높이는 구간에 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값; the bars' area adds up to 1: 막대의 넓이를 모두 합하면 1"}
+  - {en: "read-aloud: 'bin at width 5 and density'", ko: "폭 5의 bin과 density로 도출한", status: draft, note: "2026-12-03; three transforms are a comma list, 'bin, density, dodge로 도출하고 color가 continent별인 bar', as 'sum, proportion, stack으로 도출한 area'"}
   - {en: "kernel (the bell-shaped curve density places on each value)", ko: "종 모양 곡선", status: draft, note: "커널 is avoided for the grammar's kernel and would read the same; describe it"}
   - {en: "stage (of a flow)", ko: 단계, status: draft, note: "first use 단계(stage)"}
   - {en: "read-aloud: density's and flow's arguments", ko: "\"모양을 비교하는 density\", \"자리 2.5개까지 닿는 density\", \"class와 survived를 거치는 flow\", \"group과 item으로 나누는 partition\"", status: draft}
