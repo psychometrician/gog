@@ -1543,7 +1543,7 @@ export const confidence = callableAtom(
  *   takes. Give the band the span of its line, so its center is that line:
  *   `layer(ribbon, smooth_band({ span: 0.5 }))` with
  *   `layer(line, smooth({ span: 0.5 }))`. Each local fit of the band needs at
- *   least four rows.
+ *   least five rows.
  * @returns {Atom} The transform, with its level, its count of places and its
  *   span.
  *

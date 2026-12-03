@@ -6236,9 +6236,9 @@ _refused(lambda: data(_geyser, name="geyser") + ribbon * smooth_band(span=1.5)
 _refused_with(lambda: smooth(span="a"), "`smooth(span=)` needs one number")
 _refused_with(lambda: straight(span=0.5), "has no span to set")
 _refused_with(lambda: smooth(0.5), "`smooth(span=0.5)`")
-# 30 rows: 0.05 of them, rounded up, is 2, too few; 0.07 is 3.
-_refused(lambda: _geyser_curve(span=0.05), "Give a span of at least 0.07")
-render_svg(_geyser_curve(span=0.07))
+# 30 rows: 0.05 of them, rounded down as R's loess() rounds, is 1, too few; 0.1 is 3.
+_refused(lambda: _geyser_curve(span=0.05), "Give a span of at least 0.1, or")
+render_svg(_geyser_curve(span=0.1))
 print("PASS: `smooth(span=)` sets the share of the rows each local fit reads")
 # A count too large to hold, and a width that asks for too many bins, reach gog's
 # refusal: each used to fail as a JSON parse error naming the figure enum.

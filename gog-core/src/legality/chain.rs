@@ -987,10 +987,10 @@ pub(super) fn check_smooth_rows(
 }
 
 /// **A span must leave every local fit enough rows** (spec §5, `smooth`). Each local
-/// fit of a LOESS curve reads the `⌈n · span⌉` nearest rows of its group
+/// fit of a LOESS curve reads the `⌊n · span⌋` nearest rows of its group, R's rule
 /// ([`crate::transform::loess_window`]), and that window must be at least what the
 /// default span gives the fewest rows the fit accepts
-/// ([`crate::transform::loess_min_window`]): 3 for a curve, 4 for its band. A
+/// ([`crate::transform::loess_min_window`]): 3 for a curve, 5 for its band. A
 /// smaller window was widened in silence before `span` could be written, which
 /// would now draw a different span from the one asked for, so it is refused, with
 /// the smallest span that works on these rows. Only a span that was written is
@@ -1003,10 +1003,7 @@ fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
     if window >= need {
         return;
     }
-    // The smallest span, in hundredths, whose window holds `need` rows: the window
-    // is ⌈n · span⌉, so the span has to pass (need − 1) / n.
-    let least = ((((need - 1) as f64 / smallest as f64) * 100.0).floor() + 1.0) / 100.0;
-    let least = least.min(1.0);
+    let least = crate::transform::least_span(smallest, need);
     let name = transform_name(fit);
     let shape = crate::transform::fit_shape(fit);
     let piece = if crate::transform::is_fit_band(fit) {
@@ -1026,7 +1023,7 @@ fn check_loess_window(out: &mut Vec<Diagnostic>, layer: &Layer, fit: &Transform,
         kind: DiagnosticKind::Illegal,
         message: format!(
             "gog: `{name}(span = {span})` leaves each local fit too few rows. A span is a \
-             share of the rows: {span} of {whose}, rounded up, is {window}, and each local \
+             share of the rows: {span} of {whose}, rounded down, is {window}, and each local \
              fit of {piece} needs at least {need}. Give a span of at least {least}, or \
              leave `span` out for the default, {}.",
             crate::ir::DEFAULT_SPAN
@@ -1184,8 +1181,7 @@ fn note_unfitted(
                 let span = span.unwrap_or(crate::ir::DEFAULT_SPAN);
                 let need = crate::transform::loess_min_window(fit);
                 let fewest = these.iter().map(|t| t.rows).min().unwrap_or(1).max(1);
-                let least = ((((need - 1) as f64 / fewest as f64) * 100.0).floor() + 1.0) / 100.0;
-                let least = least.min(1.0);
+                let least = crate::transform::least_span(fewest, need);
                 format!("gog: `{name}(span = {span})` leaves each local fit too few rows in \
                          {which} with the fewest rows, so {they} {get} no {noun}: {list}. \
                          {rest} A span of at least {least} fits {them} too.")

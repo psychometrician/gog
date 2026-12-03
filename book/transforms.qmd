@@ -1218,13 +1218,14 @@ them.
 Income and life expectancy rise together across the scatter, and one curve
 states that relationship more plainly than 142 separate points.
 
-`smooth` fits a locally weighted linear regression (LOESS) [@cleveland1979]. At
-each of 100 evenly spaced places along `x`, it fits a straight line through the
-rows nearest to that place, giving nearer rows more weight, and reads the line's
-height there. The places are not bins. Each local fit reads the nearest three
-quarters of the rows by default. Nearest means nearest in `x`: among the 142
-countries of 2007, each local fit reads the 107 whose GDP is closest to its
-place, and gives the farthest of them no weight. Neighboring places share most of
+`smooth` fits a locally weighted regression (LOESS) [@cleveland1979;
+@cleveland1988]. At each of 100 evenly spaced places along `x`, it fits a small
+parabola through the rows nearest to that place, giving nearer rows more weight,
+and reads the parabola's height there. Where the points curve, a parabola can
+curve with them; a straight line cannot. The places are not bins. Each local
+fit reads the nearest three quarters of the rows by default. Nearest means
+nearest in `x`: among the 142 countries of 2007, each local fit reads the 106
+whose GDP is closest to its place, and gives the farthest of them no weight. Neighboring places share most of
 their rows, and that is why the curve is smooth. To cut `x` into bins and average `y` inside
 each, write `bin * mean` instead. Each local regression is fitted once, with no
 second fit that gives outliers less weight. The curve is the engine's own, so it
@@ -1263,13 +1264,12 @@ to draw a curve there. [A fit needs numbers on both axes](#a-fit-needs-numbers-o
 both refusals. It writes its fitted values under the same `x` and `y` names, so
 the axes keep their labels.
 
-ggplot2's `geom_smooth()` uses the same span, 0.75, but differs in two ways.
-First, its default fit is a local quadratic: a small parabola around each x
-position, not a straight line. So the two curves can differ where the
-relationship is curved, most often at their left and right ends. Second, when
-any group has 1,000 rows or more, `geom_smooth()` fits a generalized additive
-model instead of LOESS. In that case, the two curves come from different
-methods, and the difference can be larger.
+When every group has fewer than 1,000 rows, `geom_smooth()` uses R's `loess()`,
+which fits the same small parabolas with the same span, 0.75. By default
+`loess()` computes the exact fit at only a few values of `x` and estimates the
+rest, so its curve can differ slightly from gog's. When any group has 1,000 rows
+or more, `geom_smooth()` fits a generalized additive model instead of LOESS. In that case, the two curves come from
+different methods, and the difference can be larger.
 
 ### Choosing the span: `smooth(span = )` {#choosing-the-span}
 
@@ -1295,10 +1295,10 @@ at four spans:
 a line derived by smooth at span 0.25, beside the same at span 0.5; above the
 same at span 0.75, beside the same at span 1."*
 
-At 0.25 the curve bends with small groups of countries, and dips near 12,000
-dollars, where a few countries have short lives. At 1 every local fit reads all
+At 0.25 the curve bends with small groups of countries. It dips near 4,500 and
+near 12,000 dollars, where a few countries have short lives. At 1 every local fit reads all
 the rows, so the curve misses the steep rise among the poorest countries and
-starts near 58 years, where few countries are. The default, 0.75, lies between
+starts near 55 years, above most of them. The default, 0.75, lies between
 the two. As with a bandwidth, the default is a sensible start. Draw your own data
 at a few spans, as above, and look at the curves before you choose one.
 
@@ -1327,7 +1327,8 @@ data(gapminder_2007) + point * smooth + x(continent) + y(life)
 
 `smooth` also needs enough rows. It fits a curve, and two points make a
 straight line while one is only a point, so it needs at least three rows in each
-group. A table filtered to its last few years can have fewer. When it does, the
+group. In a group of three, each place fits a straight line rather than a
+parabola. A table filtered to its last few years can have fewer. When it does, the
 message suggests drawing the rows with `point` and no transform. The `two_readings` table holds France's rows for 2002 and
 2007, the last two years of the gapminder data:
 
@@ -1406,8 +1407,8 @@ by smooth_band, and also a line derived by smooth."*
 
 The band widens at the right, where only a few rich countries lie. Where fewer
 rows lie near an x position, the trend there is known less precisely. The band
-shows the uncertainty of the curve, not the spread of the countries, so three
-countries in four lie outside it. Its center is `smooth`'s curve exactly. The
+shows the uncertainty of the curve, not the spread of the countries, so more than
+half of the countries lie outside it. Its center is `smooth`'s curve exactly. The
 confidence level is 0.95 unless you name another, and `smooth_band(0.99)` draws
 a wider band. The four plots below draw the band at 0.5, 0.8, 0.95 and 0.99:
 
@@ -1454,8 +1455,8 @@ a ribbon derived by smooth_band at span 0.5, and also a line derived by smooth a
 span 0.5, beside x is gdp, y is life, points, colored lightgray, and also a
 ribbon derived by smooth_band, and also a line derived by smooth at span 0.5."*
 
-On the right, the band was computed for a smoother curve than the line, so near
-5,000 dollars the line runs outside its own band.
+In the right-hand plot, the band was computed for a smoother curve than the line.
+Between about 2,000 and 3,000 dollars, the line runs outside the band.
 
 Like `smooth`, `smooth_band` needs two continuous columns, but it needs five
 rows in each group, not three. The band's width is computed from how far the

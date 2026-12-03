@@ -76,6 +76,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   colormaps.** Each was drawn from six of its colors, and the colors between
   them strayed visibly from the published map, most of all in `cividis`. Each
   now has seventeen.
+- **`smooth` fits a small parabola at each place, as R's `loess()` does.** It
+  fitted a straight line, so its curve differed from `loess()` and from
+  `geom_smooth()` where the rows bend and at the ends: by up to 7.7 miles per
+  gallon on `mpg`. `smooth` and `smooth_band` now give `loess()`'s curve and
+  band, and `geom_smooth()`'s for groups of fewer than 1,000 rows. Each local fit
+  reads `n × span` rows rounded down, as `loess()` counts them. A written span
+  that leaves each local fit of a band fewer than five rows is refused (it was
+  four); the default draws every group it drew before.
 
 ### Fixed
 

@@ -1007,7 +1007,7 @@ smooth_band = with_help(_SmoothBand("transform", transform="smooth_band"), """
         at most 1; 0.75 when not given, the span its line takes. Give the
         band the span of its line, so its center is that line:
         `ribbon * smooth_band(span=0.5) + line * smooth(span=0.5)`. Each
-        local fit of the band needs at least four rows.
+        local fit of the band needs at least five rows.
 
     Returns
     -------

@@ -466,7 +466,7 @@ that, and `line * mean` draws it. In [Basic usage](#basic-usage), five countries
 share each year, so their average means something. Here each country has its own
 `gdp`, so the average at each `x` would be the row itself. `smooth` computes the
 curve at 100 evenly spaced places along `x` instead. At each place, it fits a
-straight line through the 75% of the rows whose `x` is nearest to that place.
+small parabola through the 75% of the rows whose `x` is nearest to that place.
 Nearer rows get more weight in that fit. Each fit gives one value at its place,
 and the line joins those values ([`smooth`](../transforms.qmd#smooth-loess-trend-line)
 has the details).

@@ -13002,7 +13002,7 @@ fn places_is_refused_outside_each_readings_range_and_on_plain_confidence() {
 /// every local fit enough rows** (spec §5, `smooth`). Outside (0, 1] it is refused
 /// as not a share; on `straight`, `straight_band` and `confidence` it is refused with
 /// the transforms that take it; and a span whose window in the smallest group holds
-/// fewer than 3 rows (4 for a band) is refused naming the smallest span that works,
+/// fewer than 3 rows (5 for a band) is refused naming the smallest span that works,
 /// which then draws. Without a written span nothing new is asked.
 #[test]
 fn a_span_is_a_share_of_the_rows_and_must_leave_each_local_fit_enough() {
@@ -13058,22 +13058,21 @@ fn a_span_is_a_share_of_the_rows_and_must_leave_each_local_fit_enough() {
     let m = refusal(&PlotSpec::new().data("t").x("g").y("y").layer(l));
     assert!(m.contains("`confidence(span = 0.5)`") && m.contains("fits no curve"), "{m}");
 
-    // The window, per group: 0.2 of 12 rows is ⌈2.4⌉ = 3, enough for a curve;
-    // 0.15 of 12 is 2, refused with 0.17 (⌈2.04⌉ = 3), which draws.
-    draws(&fit(Transform::Smooth, 0.2, true));
-    let m = refusal(&fit(Transform::Smooth, 0.15, true));
+    // The window, per group, rounded down as R's `loess()` rounds it: 0.25 of 12
+    // rows is 3, enough for a curve; 0.2 of 12 is ⌊2.4⌋ = 2, refused with 0.25.
+    draws(&fit(Transform::Smooth, 0.25, true));
+    let m = refusal(&fit(Transform::Smooth, 0.2, true));
     assert!(m.contains("leaves each local fit too few rows") && m.contains("12 rows (split by `g`)")
-        && m.contains("is 2") && m.contains("needs at least 3")
-        && m.contains("at least 0.17"), "{m}");
-    draws(&fit(Transform::Smooth, 0.17, true));
-    // The whole table, 24 rows: 0.05 → 2, refused with 0.09.
+        && m.contains("rounded down, is 2") && m.contains("needs at least 3")
+        && m.contains("at least 0.25"), "{m}");
+    // The whole table, 24 rows: 0.05 → 1, refused with 0.13 (⌊3.12⌋ = 3).
     let m = refusal(&fit(Transform::Smooth, 0.05, false));
-    assert!(m.contains("the table's 24 rows") && m.contains("at least 0.09"), "{m}");
-    draws(&fit(Transform::Smooth, 0.09, false));
-    // A band needs 4: 0.25 of 12 is 3, refused with 0.26.
+    assert!(m.contains("the table's 24 rows") && m.contains("at least 0.13"), "{m}");
+    draws(&fit(Transform::Smooth, 0.13, false));
+    // A band needs 5: 0.25 of 12 is 3, refused with 0.42 (⌊5.04⌋ = 5).
     let m = refusal(&fit(Transform::SmoothBand, 0.25, true));
-    assert!(m.contains("a band around a curve needs at least 4") && m.contains("at least 0.26"), "{m}");
-    draws(&fit(Transform::SmoothBand, 0.26, true));
+    assert!(m.contains("a band around a curve needs at least 5") && m.contains("at least 0.42"), "{m}");
+    draws(&fit(Transform::SmoothBand, 0.42, true));
 }
 
 /// **`bin` and `density(levels = )` have ceilings, and a width is a count too.**

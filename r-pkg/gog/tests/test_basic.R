@@ -4367,10 +4367,11 @@ refuses("a band's span above one",
 refuses("a span that is not a number", smooth(span = "a"), "`smooth(span = )` needs one number")
 refuses("a span on straight", straight(span = 0.5), "has no span to set")
 refuses("an unnamed span", smooth(0.5), "`smooth(span = 0.5)`")
-# 272 rows: 0.005 of them, rounded up, is 2, too few; 0.01 is 3.
+# 272 rows: 0.005 of them, rounded down as R's loess() rounds, is 1, too few; 0.01
+# is 2, still too few; 0.02 is 5.
 refuses("a span too small for its rows", render_svg(geyser_curve(span = 0.005)),
-        "Give a span of at least 0.01")
-invisible(render_svg(geyser_curve(span = 0.01)))
+        "Give a span of at least 0.02, or")
+invisible(render_svg(geyser_curve(span = 0.02)))
 cat("PASS: `smooth(span = )` sets the share of the rows each local fit reads\n")
 # A count too large for an R integer is sent as the number it is: `as.integer()`
 # turned `bin(1e20)` into `NA`, with a warning, and the default histogram drew.

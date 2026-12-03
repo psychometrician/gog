@@ -1180,7 +1180,7 @@ fn apply_one(df: &DataFrame, t: &Transform, key_field: &str, out_field: &str, bi
         Transform::Bin     => bin(df, key_field, out_field, bin_spec, layout),
         Transform::Count   => count(df, key_field, out_field),
         Transform::Smooth  => smooth(df, key_field, out_field, fit_places(fit_spec.and_then(|f| f.places)),
-                                     fit_spec.and_then(|f| f.span).unwrap_or(crate::ir::DEFAULT_SPAN)),
+                                     fit_spec.and_then(|f| f.span)),
         Transform::Straight => straight(df, key_field, out_field, fit_places(fit_spec.and_then(|f| f.places))),
         Transform::Density => density(df, key_field, out_field, density_spec),
         Transform::Sum        => aggregate(df, key_field, out_field, AggFn::Sum),
@@ -2967,21 +2967,42 @@ fn proportion(df: &DataFrame, x_field: &str, y_field: &str) -> DataFrame {
 // smooth — LOESS (locally weighted scatter-plot smoother)
 // ---------------------------------------------------------------------------
 
-/// How many rows each local fit of a LOESS curve reads: the `⌈n · span⌉` nearest,
-/// the rule R's `loess()` uses. The tricube weight of the farthest of them is zero,
-/// so a window of `w` rows fits through `w − 1` that count.
+/// How many rows each local fit of a LOESS curve reads: the `⌊n · span⌋` nearest,
+/// the rule R's `loess()` uses (ruled 2026-12-02; it was rounded up, one row more
+/// than R's on 142 rows, which left the curve a few hundredths off R's). The tricube
+/// weight of the farthest of them is zero, so a window of `w` rows fits through
+/// `w − 1` that count.
 pub fn loess_window(n: usize, span: f64) -> usize {
-    (n as f64 * span).ceil() as usize
+    (n as f64 * span).floor() as usize
+}
+
+/// The window a fit actually reads: [`loess_window`], widened to
+/// [`loess_min_window`] for a group so small that the default span leaves it
+/// less, and never more than the group. A span that was written is refused before
+/// this when it leaves less (`legality`), so only the default is ever widened, and
+/// the default never turns a group away once [`fit_min_rows`] holds.
+pub fn loess_fit_window(t: &Transform, n: usize, span: f64) -> usize {
+    loess_window(n, span).max(loess_min_window(t)).max(2).min(n)
+}
+
+/// The smallest span, in hundredths, whose window ([`loess_window`]) holds `need`
+/// of `n` rows: what a refusal of a too-small span suggests instead.
+pub fn least_span(n: usize, need: usize) -> f64 {
+    (1..=100).map(|h| h as f64 / 100.0)
+        .find(|&s| loess_window(n, s) >= need)
+        .unwrap_or(1.0)
 }
 
 /// The smallest window a LOESS fit takes ([`loess_window`]): what the default span
 /// gives the fewest rows each one accepts ([`fit_min_rows`]). A curve needs 3, so
-/// that two rows carry weight and a line runs through them; a band needs 4, so that
-/// three rows carry weight and the curve misses some of them, which is what its
-/// width is measured from. A `span` that leaves a group less is refused with the
-/// smallest span that would not (`legality`).
+/// that two rows carry weight; a parabola needs three, so a window that thin fits a
+/// line instead ([`local_fit`]). A band needs 5, so that four rows carry weight and
+/// the parabola misses some of them, which is what the band's width is measured
+/// from: through three it passes exactly, and the band was drawn at zero width. A
+/// `span` that leaves a group less is refused with the smallest span that would not
+/// (`legality`).
 pub fn loess_min_window(t: &Transform) -> usize {
-    if is_fit_band(t) { 4 } else { 3 }
+    if is_fit_band(t) { 5 } else { 3 }
 }
 
 /// The fewest rows a fit is drawn from, read by the transform and by the legality
@@ -2989,10 +3010,11 @@ pub fn loess_min_window(t: &Transform) -> usize {
 /// exist. Two points are a line and one is a point; three is where a *local*
 /// regression has a neighborhood to weight.
 ///
-/// The band needs five. Each local fit weights the nearest three-quarters of the rows
-/// and gives the farthest of those no weight, so below five every fit rests on two
-/// points and passes through both. No residual is left to measure the band's width
-/// from, and it was drawn at zero width: a curve claiming to be known exactly.
+/// The band needs five. Each local fit gives the farthest row of its window no
+/// weight, and a parabola passes exactly through three, so a window needs five rows
+/// for four to carry weight and leave a residual to measure the band's width from.
+/// With fewer, every fit passed through its rows and the band was drawn at zero
+/// width: a curve claiming to be known exactly. Five rows is a window of all five.
 ///
 /// A least-squares line needs two rows, and its band three: the band's width is
 /// measured on n − 2 degrees of freedom. Rows that all lie on the line give a band of
@@ -3033,8 +3055,8 @@ pub enum NoFit {
 /// (ruled 2026-12-02): the transform draws nothing for such a group, and `legality`
 /// says which groups those are, or refuses the sentence when no group is left to
 /// draw. Asked in the order a reader fixes them: rows first, then their values,
-/// then the span. `span` is the layer's, or the default, which never fails once
-/// the rows are enough.
+/// then the span. `span` is the one the layer wrote, `None` for the default, which
+/// never fails once the rows are enough ([`loess_fit_window`] widens it).
 pub fn no_fit(t: &Transform, xs: &[f64], span: Option<f64>) -> Option<NoFit> {
     if xs.len() < fit_min_rows(t) { return Some(NoFit::Rows) }
     if distinct_x(xs) < 2 { return Some(NoFit::OneX) }
@@ -3063,15 +3085,82 @@ fn fit_places(places: Option<usize>) -> usize {
     places.unwrap_or(DEFAULT_FIT_PLACES).max(MIN_PLACES)
 }
 
-/// Fit a LOESS curve through `(x_field, y_field)` with the given `span` (0.75
-/// unless `smooth(span = )` says) and evaluate it at `m` evenly spaced x points
-/// (100 unless `places` says). Uses a tricube kernel and local linear regression
-/// at each evaluation point.
+/// One local fit of a LOESS curve at `xi`: a weighted least-squares **parabola**
+/// through the `neighbors`, each weighted by the tricube of its distance over `h`,
+/// read at `xi`. Returns the fitted value and each neighbor's share of it, `lᵢ`, so
+/// that the fit is `Σ lᵢ·yᵢ`; `smooth_band` measures its variance from them.
 ///
-/// Each local fit reads the `⌈n · span⌉` nearest rows ([`loess_window`]). A group
-/// too small to fit, by rows, by its values of `x` or by its window, draws nothing
+/// **A parabola, as R's `loess()` fits by default** (ruled 2026-12-02). It was a
+/// line, which is `lowess`'s degree without `lowess`'s second, robust pass, and so
+/// was neither of R's two smoothers: on `mpg` the two curves parted by 7.7 at the
+/// right end, and by 5 years where life expectancy bends against GDP. A parabola
+/// follows a bend a line cuts across, and R's and ggplot2's curves are the ones a
+/// reader compares with. Computed exactly at every place (R's `loess()` interpolates
+/// between a few, by default, which moves its curve a little).
+///
+/// **Too few distinct weighted values for a parabola** (a window of three rows has
+/// two with weight) fits the line instead, and one value fits their weighted mean,
+/// so every group that drew before still draws. Distances are taken over `h`, so
+/// the arithmetic is the same at any scale of `x`.
+fn local_fit(pts: &[(f64, f64)], neighbors: &mut dyn Iterator<Item = usize>, xi: f64, h: f64)
+    -> (f64, Vec<(usize, f64)>) {
+    let h = h.max(1e-12);
+    let mut near: Vec<(usize, f64, f64)> = Vec::new(); // (row, v = (x − xi)/h, weight)
+    let (mut s0, mut s1, mut s2, mut s3, mut s4) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    let mut distinct: Vec<f64> = Vec::with_capacity(3);
+    for i in neighbors {
+        let v = (pts[i].0 - xi) / h;
+        let w = (1.0 - v.abs().powi(3)).powi(3).max(0.0);
+        if w > 0.0 && distinct.len() < 3 && !distinct.contains(&pts[i].0) {
+            distinct.push(pts[i].0);
+        }
+        s0 += w;
+        s1 += w * v;
+        s2 += w * v * v;
+        s3 += w * v * v * v;
+        s4 += w * v * v * v * v;
+        near.push((i, v, w));
+    }
+    // The first row of the inverse of the normal equations: the fit at `xi` is
+    // `Σ wᵢ (c0 + c1·vᵢ + c2·vᵢ²) yᵢ`.
+    let (c0, c1, c2) = 'coef: {
+        if distinct.len() >= 3 {
+            let det = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s2 * s3) + s2 * (s1 * s3 - s2 * s2);
+            if det.is_finite() && det.abs() > 1e-14 * s0.powi(3) {
+                break 'coef ((s2 * s4 - s3 * s3) / det, (s2 * s3 - s1 * s4) / det, (s1 * s3 - s2 * s2) / det);
+            }
+        }
+        if distinct.len() >= 2 {
+            let det = s0 * s2 - s1 * s1;
+            if det.is_finite() && det.abs() > 1e-14 * s0 * s0 {
+                break 'coef (s2 / det, -s1 / det, 0.0);
+            }
+        }
+        if s0 > 0.0 {
+            break 'coef (1.0 / s0, 0.0, 0.0);
+        }
+        // No row carries weight: the plain mean of the window.
+        let k = near.len().max(1) as f64;
+        let ls: Vec<(usize, f64)> = near.iter().map(|&(i, _, _)| (i, 1.0 / k)).collect();
+        let fit = ls.iter().map(|&(i, l)| l * pts[i].1).sum();
+        return (fit, ls);
+    };
+    let ls: Vec<(usize, f64)> = near.iter()
+        .map(|&(i, v, w)| (i, w * (c0 + c1 * v + c2 * v * v)))
+        .collect();
+    let fit = ls.iter().map(|&(i, l)| l * pts[i].1).sum();
+    (fit, ls)
+}
+
+/// Fit a LOESS curve through `(x_field, y_field)` and evaluate it at `m` evenly
+/// spaced x points (100 unless `places` says). Each place's fit is [`local_fit`]'s
+/// tricube-weighted parabola through its nearest rows.
+///
+/// `span` is the one the layer wrote, `None` for the default, 0.75. Each local fit
+/// reads the `⌊n · span⌋` nearest rows ([`loess_fit_window`]). A group too small to
+/// fit, by rows, by its values of `x` or by a written span's window, draws nothing
 /// ([`no_fit`]), and `legality` says which groups those are.
-fn smooth(df: &DataFrame, x_field: &str, y_field: &str, m: usize, span: f64) -> DataFrame {
+fn smooth(df: &DataFrame, x_field: &str, y_field: &str, m: usize, written: Option<f64>) -> DataFrame {
     // Both axes categorical-checked by `legality::check_distribution_axis` (fatally,
     // and before this runs); see the note on `bin`. Returning the input unchanged is
     // the honest fallback for `GOG_STRICT=0` — but it is *why* this had to move: the
@@ -3082,9 +3171,10 @@ fn smooth(df: &DataFrame, x_field: &str, y_field: &str, m: usize, span: f64) -> 
     let Some(xs) = df.float_col(x_field) else { return df.clone() };
     let Some(ys) = df.float_col(y_field) else { return df.clone() };
     let n = xs.len().min(ys.len());
-    if no_fit(&Transform::Smooth, &xs[..n], Some(span)).is_some() {
+    if no_fit(&Transform::Smooth, &xs[..n], written).is_some() {
         return unfitted(x_field, y_field, false);
     }
+    let span = written.unwrap_or(crate::ir::DEFAULT_SPAN);
 
     // Sort by x
     let mut pts: Vec<(f64, f64)> = xs[..n].iter()
@@ -3093,7 +3183,7 @@ fn smooth(df: &DataFrame, x_field: &str, y_field: &str, m: usize, span: f64) -> 
         .collect();
     pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
-    let window  = loess_window(n, span).max(2).min(n);
+    let window  = loess_fit_window(&Transform::Smooth, n, span);
     let x_lo    = pts[0].0;
     let x_hi    = pts[n - 1].0;
 
@@ -3110,28 +3200,7 @@ fn smooth(df: &DataFrame, x_field: &str, y_field: &str, m: usize, span: f64) -> 
         dists.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
         let h = dists[window - 1].0.max(1e-12);
-
-        // Weighted linear regression: y = a + b·x, weights via tricube kernel
-        let (mut sw, mut swx, mut swy, mut swxx, mut swxy) = (0.0, 0.0, 0.0, 0.0, 0.0);
-        for &(_, idx) in &dists[..window] {
-            let u = (pts[idx].0 - xi).abs() / h;
-            let w = (1.0 - u.powi(3)).powi(3).max(0.0);
-            let (px, py) = pts[idx];
-            sw   += w;
-            swx  += w * px;
-            swy  += w * py;
-            swxx += w * px * px;
-            swxy += w * px * py;
-        }
-
-        let denom = sw * swxx - swx * swx;
-        if denom.abs() < 1e-12 {
-            swy / sw.max(1e-12)
-        } else {
-            let b = (sw * swxy - swx * swy) / denom;
-            let a = (swy - b * swx) / sw;
-            a + b * xi
-        }
+        local_fit(&pts, &mut dists[..window].iter().map(|&(_, i)| i), xi, h).0
     }).collect();
 
     DataFrame::new()
@@ -3252,8 +3321,8 @@ fn straight_band(df: &DataFrame, x_field: &str, y_field: &str,
 /// `smooth_band` — the LOESS fit's **confidence band**, `smooth`'s pair form as
 /// `confidence` is `mean`'s.
 ///
-/// At each of `smooth`'s 100 evaluation points the fit is the same local linear
-/// regression, computed with `smooth`'s own arithmetic in the same order, so the band's
+/// At each of `smooth`'s 100 evaluation points the fit is the same local parabola,
+/// computed by [`local_fit`] as `smooth` computes it, so the band's
 /// center is `smooth`'s line to the bit and `ribbon * smooth_band + line * smooth` is
 /// one trend with its band. The fit is linear in the data, `ŷ(x) = Σ lᵢ(x)·yᵢ`, so its
 /// standard error is `σ̂·√Σ lᵢ(x)²`, and σ̂ comes from the residuals at the data points
@@ -3274,8 +3343,7 @@ fn smooth_band(df: &DataFrame, x_field: &str, y_field: &str,
     let Some(xs) = df.float_col(x_field) else { return df.clone() };
     let Some(ys) = df.float_col(y_field) else { return df.clone() };
     let n = xs.len().min(ys.len());
-    let span_of = spec.and_then(|s| s.span).unwrap_or(crate::ir::DEFAULT_SPAN);
-    if no_fit(&Transform::SmoothBand, &xs[..n], Some(span_of)).is_some() {
+    if no_fit(&Transform::SmoothBand, &xs[..n], spec.and_then(|s| s.span)).is_some() {
         return unfitted(x_field, y_field, true);
     }
     let level = spec.and_then(|s| s.level).unwrap_or(0.95);
@@ -3287,43 +3355,14 @@ fn smooth_band(df: &DataFrame, x_field: &str, y_field: &str,
     pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
     let span   = spec.and_then(|s| s.span).unwrap_or(crate::ir::DEFAULT_SPAN);
-    let window = loess_window(n, span).max(2).min(n);
+    let window = loess_fit_window(&Transform::SmoothBand, n, span);
     let x_lo   = pts[0].0;
     let x_hi   = pts[n - 1].0;
     let m      = fit_places(spec.and_then(|s| s.places));
 
-    // One point's local fit over a given set of neighbors: the fit, and the sum of
-    // the squared weights `lᵢ` it gives the data (the variance factor), and each
-    // neighbor's own weight, for the residual pass.
-    let local = |xi: f64, idx: &mut dyn Iterator<Item = usize>, h: f64|
-        -> (f64, Vec<(usize, f64)>) {
-        let (mut sw, mut swx, mut swy, mut swxx, mut swxy) = (0.0, 0.0, 0.0, 0.0, 0.0);
-        let mut ws: Vec<(usize, f64)> = Vec::new();
-        for i in idx {
-            let u = (pts[i].0 - xi).abs() / h;
-            let w = (1.0 - u.powi(3)).powi(3).max(0.0);
-            let (px, py) = pts[i];
-            sw   += w;
-            swx  += w * px;
-            swy  += w * py;
-            swxx += w * px * px;
-            swxy += w * px * py;
-            ws.push((i, w));
-        }
-        let denom = sw * swxx - swx * swx;
-        if denom.abs() < 1e-12 {
-            let fit = swy / sw.max(1e-12);
-            let ls = ws.iter().map(|&(i, w)| (i, w / sw.max(1e-12))).collect();
-            (fit, ls)
-        } else {
-            let b = (sw * swxy - swx * swy) / denom;
-            let a = (swy - b * swx) / sw;
-            let ls = ws.iter()
-                .map(|&(i, w)| (i, w / denom * (swxx - swx * (pts[i].0 + xi) + sw * xi * pts[i].0)))
-                .collect();
-            (a + b * xi, ls)
-        }
-    };
+    // One point's local fit over a given set of neighbors: the fit, and each
+    // neighbor's share of it, for the variance and the residual pass.
+    let local = |xi: f64, idx: &mut dyn Iterator<Item = usize>, h: f64| local_fit(&pts, idx, xi, h);
 
     // The residual pass: every data point's fit over its own `window` nearest
     // neighbors, which in sorted order are one contiguous run that only moves right.
@@ -9101,7 +9140,7 @@ mod tests {
     fn smooth_evaluates_at_100_points_across_the_data_span() {
         let xs: Vec<f64> = (0..20).map(|i| i as f64).collect();
         let ys: Vec<f64> = xs.iter().map(|&x| x * x).collect();
-        let out = smooth(&xy(&xs, &ys), "x", "y", DEFAULT_FIT_PLACES, crate::ir::DEFAULT_SPAN);
+        let out = smooth(&xy(&xs, &ys), "x", "y", DEFAULT_FIT_PLACES, None);
         let sx = col(&out, "x");
         assert_eq!(sx.len(), 100);
         assert!((sx[0] - 0.0).abs() < 1e-9 && (sx[99] - 19.0).abs() < 1e-9,
@@ -9115,7 +9154,7 @@ mod tests {
         // evaluation point including the one-sided boundaries.
         let xs: Vec<f64> = (0..30).map(|i| i as f64 * 0.5).collect();
         let ys: Vec<f64> = xs.iter().map(|&x| 2.0 * x + 1.0).collect();
-        let out = smooth(&xy(&xs, &ys), "x", "y", DEFAULT_FIT_PLACES, crate::ir::DEFAULT_SPAN);
+        let out = smooth(&xy(&xs, &ys), "x", "y", DEFAULT_FIT_PLACES, None);
         let (sx, sy) = (col(&out, "x"), col(&out, "y"));
         for (&x, &y) in sx.iter().zip(sy.iter()) {
             assert!((y - (2.0 * x + 1.0)).abs() < 1e-6, "LOESS bent a line at x={x}: y={y}");
@@ -9131,14 +9170,18 @@ mod tests {
             assert_eq!(out.len(), 0, "{why}: no rows");
             assert!(out.float_col("x").is_some() && out.float_col("y").is_some(), "{why}: its columns");
         };
-        let span = crate::ir::DEFAULT_SPAN;
-        none(smooth(&xy(&[0.0, 1.0], &[0.0, 1.0]), "x", "y", DEFAULT_FIT_PLACES, span), "two rows");
-        none(smooth(&xy(&[2.0, 2.0, 2.0, 2.0], &[1.0, 2.0, 3.0, 4.0]), "x", "y", DEFAULT_FIT_PLACES, span),
+        none(smooth(&xy(&[0.0, 1.0], &[0.0, 1.0]), "x", "y", DEFAULT_FIT_PLACES, None), "two rows");
+        none(smooth(&xy(&[2.0, 2.0, 2.0, 2.0], &[1.0, 2.0, 3.0, 4.0]), "x", "y", DEFAULT_FIT_PLACES, None),
              "one value of x");
         let twelve: Vec<f64> = (0..12).map(|i| i as f64).collect();
-        none(smooth(&xy(&twelve, &twelve), "x", "y", DEFAULT_FIT_PLACES, 0.15), "a window of 2");
-        assert_eq!(smooth(&xy(&twelve, &twelve), "x", "y", DEFAULT_FIT_PLACES, 0.2).len(),
+        // R's window rounds down: 12 × 0.2 is 2 rows, 12 × 0.25 is 3.
+        none(smooth(&xy(&twelve, &twelve), "x", "y", DEFAULT_FIT_PLACES, Some(0.2)), "a window of 2");
+        assert_eq!(smooth(&xy(&twelve, &twelve), "x", "y", DEFAULT_FIT_PLACES, Some(0.25)).len(),
                    DEFAULT_FIT_PLACES, "a window of 3 is a fit");
+        // The default never turns a group away once its rows are enough: three rows
+        // are a window of 2 at 0.75, widened to 3.
+        assert_eq!(smooth(&xy(&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0]), "x", "y", DEFAULT_FIT_PLACES, None).len(),
+                   DEFAULT_FIT_PLACES, "three rows draw at the default span");
         assert_eq!(no_fit(&Transform::Smooth, &[0.0, 1.0], None), Some(NoFit::Rows));
         assert_eq!(no_fit(&Transform::Straight, &[5.4, 5.4, 5.4], None), Some(NoFit::OneX));
         assert_eq!(no_fit(&Transform::Smooth, &twelve, Some(0.15)), Some(NoFit::Window));
@@ -10421,7 +10464,7 @@ mod tests {
         let xs: Vec<f64> = (0..40).map(|i| i as f64).collect();
         let ys: Vec<f64> = xs.iter().map(|x| (x / 6.0).sin() * 3.0 + (x * 7.0 % 5.0)).collect();
         let df = DataFrame::new().with_float("x", xs).with_float("y", ys);
-        let line = smooth(&df, "x", "y", DEFAULT_FIT_PLACES, crate::ir::DEFAULT_SPAN);
+        let line = smooth(&df, "x", "y", DEFAULT_FIT_PLACES, None);
         let band = smooth_band(&df, "x", "y", None);
         let (lx, ly) = (col(&line, "x"), col(&line, "y"));
         let (bx, by, bc) = (col(&band, "x"), col(&band, "y"), col(&band, "center"));
@@ -10449,7 +10492,7 @@ mod tests {
         let xs: Vec<f64> = (0..60).map(|i| i as f64).collect();
         let ys: Vec<f64> = xs.iter().map(|x| x / 10.0 + (x / 3.0).sin() * 2.0).collect();
         let df = DataFrame::new().with_float("x", xs.clone()).with_float("y", ys);
-        let at = |span: f64| smooth(&df, "x", "y", DEFAULT_FIT_PLACES, span);
+        let at = |span: f64| smooth(&df, "x", "y", DEFAULT_FIT_PLACES, Some(span));
         let bits = |f: &DataFrame| col(f, "y").iter().map(|v| v.to_bits()).collect::<Vec<_>>();
         assert_eq!(bits(&at(crate::ir::DEFAULT_SPAN)), bits(&at(0.75)), "the default is 0.75");
         // How far a curve wanders from the straight trend y = x / 10.
@@ -10457,7 +10500,13 @@ mod tests {
             .map(|(x, y)| (y - x / 10.0).abs()).sum::<f64>();
         assert!(wander(&at(0.2)) > 2.0 * wander(&at(0.75)),
             "a small span follows the zigzag: {} against {}", wander(&at(0.2)), wander(&at(0.75)));
-        assert!(wander(&at(1.0)) < wander(&at(0.75)), "a span of 1 is smoother still");
+        // Smoother is less bending: how much the curve's slope changes from place to
+        // place. A local parabola over every row still bends near the ends, so how far
+        // it strays from the trend is no measure of it.
+        let bend = |f: &DataFrame| col(f, "y").windows(3)
+            .map(|w| (w[2] - 2.0 * w[1] + w[0]).abs()).sum::<f64>();
+        assert!(bend(&at(1.0)) < bend(&at(0.75)) && bend(&at(0.75)) < bend(&at(0.2)),
+            "a larger span bends less: {} {} {}", bend(&at(1.0)), bend(&at(0.75)), bend(&at(0.2)));
 
         let band = smooth_band(&df, "x", "y",
             Some(&ConfidenceSpec { level: None, places: None, span: Some(0.2) }));
@@ -10468,16 +10517,93 @@ mod tests {
         }
     }
 
-    /// The window is `⌈n · span⌉`, the rule `loess()` uses, and the smallest a fit
-    /// takes is what the default gives its fewest rows: 3 for a curve, 4 for a band.
+    /// The window is `⌊n · span⌋`, the rule R's `loess()` uses: 106 of 142 rows at
+    /// the default. The smallest a fit takes is 3 for a curve and 5 for a band, and
+    /// the default widens to it, so it never turns away a group with enough rows.
     #[test]
-    fn a_loess_window_is_the_span_of_the_rows_rounded_up() {
-        assert_eq!(loess_window(24, 0.05), 2);
-        assert_eq!(loess_window(24, 0.09), 3);
-        assert_eq!(loess_window(3, 0.75), loess_min_window(&Transform::Smooth));
-        assert_eq!(loess_window(5, 0.75), loess_min_window(&Transform::SmoothBand));
+    fn a_loess_window_is_the_span_of_the_rows_rounded_down() {
+        assert_eq!(loess_window(142, 0.75), 106);
+        assert_eq!(loess_window(24, 0.05), 1);
+        assert_eq!(loess_window(24, 0.13), 3);
+        assert_eq!(loess_min_window(&Transform::Smooth), 3);
+        assert_eq!(loess_min_window(&Transform::SmoothBand), 5);
+        assert_eq!(loess_fit_window(&Transform::Smooth, 3, 0.75), 3);
+        assert_eq!(loess_fit_window(&Transform::SmoothBand, 5, 0.75), 5);
+        assert_eq!(loess_fit_window(&Transform::Smooth, 142, 0.75), 106);
+        assert_eq!(least_span(24, 3), 0.13);
+        assert_eq!(least_span(12, 5), 0.42);
         assert_eq!(fit_min_rows(&Transform::Smooth), 3);
         assert_eq!(fit_min_rows(&Transform::SmoothBand), 5);
+    }
+
+    /// **`smooth` is R's `loess()`** (ruled 2026-12-02): at the default span, on R's
+    /// `cars` table, its curve is `predict(loess(dist ~ speed, cars, surface =
+    /// "direct"))`, and its band's half-width is R's exact standard error times
+    /// Student's t on the residual degrees of freedom, `one.delta`. Reference values
+    /// computed in R 4 with `statistics = "exact"`, at speeds 4 to 25.
+    #[test]
+    fn smooth_and_its_band_are_r_loess() {
+        let speed = [4.0, 4.0, 7.0, 7.0, 8.0, 9.0, 10.0, 10.0, 10.0, 11.0, 11.0, 12.0, 12.0, 12.0,
+            12.0, 13.0, 13.0, 13.0, 13.0, 14.0, 14.0, 14.0, 14.0, 15.0, 15.0, 15.0, 16.0, 16.0, 17.0,
+            17.0, 17.0, 18.0, 18.0, 18.0, 18.0, 19.0, 19.0, 19.0, 20.0, 20.0, 20.0, 20.0, 20.0, 22.0,
+            23.0, 24.0, 24.0, 24.0, 24.0, 25.0];
+        let dist = [2.0, 10.0, 4.0, 22.0, 16.0, 10.0, 18.0, 26.0, 34.0, 17.0, 28.0, 14.0, 20.0, 24.0,
+            28.0, 26.0, 34.0, 34.0, 46.0, 26.0, 36.0, 60.0, 80.0, 20.0, 26.0, 54.0, 32.0, 40.0, 32.0,
+            40.0, 50.0, 42.0, 56.0, 76.0, 84.0, 36.0, 46.0, 68.0, 32.0, 48.0, 52.0, 56.0, 64.0, 66.0,
+            54.0, 70.0, 92.0, 93.0, 120.0, 85.0];
+        let r_fit = [5.8870567520, 7.7410058296, 9.9265956153, 12.4424238030, 15.2810822240,
+            18.4257115108, 21.8653153729, 25.7134128742, 29.3503858819, 33.2306603492,
+            37.1679351832, 41.2052261978, 45.7815438881, 48.3558889751, 50.0671477860,
+            51.9867021666, 56.4452633533, 62.0254039683, 68.5693129092, 76.1931111236,
+            85.0533636525, 95.3005225129];
+        let r_half = [19.9164271105, 15.2326329744, 11.9974673416, 10.0907007679, 9.1605553588,
+            8.7006826390, 8.2934612026, 7.9320193024, 7.4896852363, 7.6120509330, 8.2464977335,
+            9.4916536575, 8.8563898876, 8.1340036757, 8.4241771599, 8.0710750397, 8.1777643167,
+            8.1216599268, 8.2120686233, 9.2302003990, 11.9841464540, 16.7243077038];
+        let df = xy(&speed, &dist);
+        // 22 places from 4 to 25 are the whole speeds.
+        let line = smooth(&df, "x", "y", 22, None);
+        for (i, (got, want)) in col(&line, "y").iter().zip(r_fit).enumerate() {
+            assert!((got - want).abs() < 1e-6, "speed {}: {got} against R's {want}", 4 + i);
+        }
+        // A written span reads the same share of the rows as R's `span =`: at 0.3 the
+        // window is 15 of the 50 rows, and where its weighted rows hold fewer than three
+        // speeds R and gog fall back alike (35 at speed 13 is the mean of its rows).
+        let r_03 = [6.1386565156, 7.7251884881, 9.6334345636, 11.9699834525, 14.1624352726,
+            19.8268919506, 23.3321142604, 21.9234942604, 21.5000000000, 35.0000000000,
+            50.5000000000, 33.3333333333, 36.0000000000, 40.6666666667, 64.5000000000,
+            50.0000000000, 49.5122581730, 55.7930936586, 55.8075854267, 74.2752764621,
+            86.1080937847, 96.6676580081];
+        let r_1 = [4.0591255194, 6.9500999302, 9.9549613509, 13.0611314468, 16.2557652676,
+            19.5264767327, 22.8635637116, 26.2654159733, 29.7421898948, 33.3496748587,
+            37.1950859161, 40.2269610618, 42.8947010210, 46.4100488368, 50.4720790215,
+            54.9643827302, 59.8328689718, 65.0679905058, 70.6922296570, 76.7372231570,
+            83.2400473316, 90.2420353899];
+        for (span, want) in [(0.3, r_03), (1.0, r_1)] {
+            let line = smooth(&df, "x", "y", 22, Some(span));
+            for (i, (got, want)) in col(&line, "y").iter().zip(want).enumerate() {
+                assert!((got - want).abs() < 1e-6, "span {span}, speed {}: {got} against R's {want}", 4 + i);
+            }
+        }
+        let band = smooth_band(&df, "x", "y",
+            Some(&ConfidenceSpec { level: None, places: Some(22), span: None }));
+        let (ys, ctr) = (col(&band, "y"), col(&band, "center"));
+        for (i, want) in r_half.iter().enumerate() {
+            let half = (ys[2 * i + 1] - ys[2 * i]) / 2.0;
+            assert!((half - want).abs() < 1e-4, "speed {}: half-width {half} against R's {want}", 4 + i);
+            assert!((ctr[2 * i] - r_fit[i]).abs() < 1e-6, "the band's center is the curve");
+        }
+    }
+
+    /// A window whose weighted rows cannot carry a parabola fits a line through them,
+    /// so the thinnest group that drew before still draws, and on a straight trend it
+    /// is that trend.
+    #[test]
+    fn a_window_too_thin_for_a_parabola_fits_a_line() {
+        let out = smooth(&xy(&[0.0, 1.0, 2.0], &[1.0, 3.0, 5.0]), "x", "y", 5, None);
+        for (x, y) in col(&out, "x").iter().zip(col(&out, "y")) {
+            assert!((y - (2.0 * x + 1.0)).abs() < 1e-9, "x {x}: {y}");
+        }
     }
 
     /// Below five rows every local fit passes through its own two points, so the band
@@ -10822,7 +10948,7 @@ mod tests {
         let ys: Vec<f64> = xs.iter().enumerate().map(|(i, x)| x * 0.5 + (i % 3) as f64).collect();
         let pts: Vec<f64> = (0..40).map(|i| i as f64).collect();
         let df = xy(&pts, &ys);
-        assert_eq!(smooth(&df, "x", "y", 10, crate::ir::DEFAULT_SPAN).len(), 10);
+        assert_eq!(smooth(&df, "x", "y", 10, None).len(), 10);
         assert_eq!(straight(&df, "x", "y", 7).len(), 7);
         let band = |f: fn(&DataFrame, &str, &str, Option<&ConfidenceSpec>) -> DataFrame, n: usize| {
             f(&df, "x", "y", Some(&ConfidenceSpec { level: None, places: Some(n), span: None }))
@@ -10830,6 +10956,6 @@ mod tests {
         assert_eq!(band(smooth_band, 10).len(), 2 * 10, "a low and a high at each place");
         assert_eq!(band(straight_band, 7).len(), 2 * 7);
         assert_eq!(col(&band(smooth_band, 10), "x").iter().step_by(2).copied().collect::<Vec<_>>(),
-                   *col(&smooth(&df, "x", "y", 10, crate::ir::DEFAULT_SPAN), "x"), "the band is computed where its line is");
+                   *col(&smooth(&df, "x", "y", 10, None), "x"), "the band is computed where its line is");
     }
 }

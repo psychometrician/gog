@@ -1622,9 +1622,9 @@ end
     @refuses smooth(span = "a") "`smooth(span = )` needs one number"
     @refuses straight(span = 0.5) "has no span to set"
     @refuses smooth(0.5) "`smooth(span = 0.5)`"
-    # 30 rows: 0.05 of them, rounded up, is 2, too few; 0.07 is 3.
-    @refuses render_svg(curve(span = 0.05)) "Give a span of at least 0.07"
-    @test occursin("<svg", render_svg(curve(span = 0.07)))
+    # 30 rows: 0.05 of them, rounded down as R's loess() rounds, is 1, too few; 0.1 is 3.
+    @refuses render_svg(curve(span = 0.05)) "Give a span of at least 0.1, or"
+    @test occursin("<svg", render_svg(curve(span = 0.1)))
     # A count too large to be an exact integer reaches gog's refusal, not
     # `InexactError`, and so does a width that asks for too many bins.
     @refuses render_svg(data(geyser) + line * density(places = 1e20) + x(:eruptions)) "`density(places = …)`"

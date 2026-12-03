@@ -1683,7 +1683,7 @@ export declare const smooth: Atom & ((options?: {
  *   takes. Give the band the span of its line, so its center is that line:
  *   `layer(ribbon, smooth_band({ span: 0.5 }))` with
  *   `layer(line, smooth({ span: 0.5 }))`. Each local fit of the band needs at
- *   least four rows.
+ *   least five rows.
  * @returns {Atom} The transform, with its level, its count of places and its
  *   span.
  *
@@ -1713,7 +1713,7 @@ export declare const smooth_band: Atom & {
      * most 1; 0.75 when not given, the span its line takes. Give the band the
      * span of its line, so its center is that line: `layer(ribbon,
      * smooth_band({ span: 0.5 }))` with `layer(line, smooth({ span: 0.5 }))`.
-     * Each local fit of the band needs at least four rows.
+     * Each local fit of the band needs at least five rows.
      */
     span?: number;
   }): Atom;
@@ -1736,7 +1736,7 @@ export declare const smooth_band: Atom & {
      * most 1; 0.75 when not given, the span its line takes. Give the band the
      * span of its line, so its center is that line: `layer(ribbon,
      * smooth_band({ span: 0.5 }))` with `layer(line, smooth({ span: 0.5 }))`.
-     * Each local fit of the band needs at least four rows.
+     * Each local fit of the band needs at least five rows.
      */
     span?: number;
   }): Atom;
