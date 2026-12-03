@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/line.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: marks/line.qmd, commit: e7270d2eaaef2b58f1ba4d5e6e01371da61d4241}
 ---
 
 # 선(line)
