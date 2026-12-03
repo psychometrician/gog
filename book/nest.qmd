@@ -85,7 +85,7 @@ data(gapminder_2007) + bar * sum * stack + y(population) + color(continent) +
 ```
 
 The message says to drop `stack`, because the shares are the same without it.
-So the three sentences differ in two words, `stack` and the space:
+In all, the three sentences differ in two words, `stack` and the space:
 
 | Sentence | Draws | Each share is |
 |---|---|---|
@@ -95,18 +95,18 @@ So the three sentences differ in two words, `stack` and the space:
 
 ## Why area, when a column already works {#why-area-when-a-column-already-works}
 
-Read the column again and look for Oceania. It holds 0.4% of the world's
+Look again at the stacked column above and find Oceania. It holds 0.4% of the world's
 population, so its segment is about two pixels tall. The border drawn around it
-takes about a quarter of that height. In the packing the same share is a region
+takes about a quarter of that height. In the treemap the same share is a region
 about ten pixels wide, because a column has only its length to divide, and a
-packing divides both width and height.
+treemap divides both width and height.
 
 Oceania's region is about five times as wide as its segment was tall, and it still
 reports the same 0.4%. With only five parts, this extra width is the only
-gain. The advantage grows with the number of parts. A packing is for the case
+gain. The advantage grows with the number of parts. A treemap is for the case
 where there are *many* shares and the question is which of them are large. In a
 column, every new category makes the segments thinner, and small ones become
-too thin to see at far fewer categories than in a packing.
+too thin to see at far fewer categories than in a treemap.
 
 Area has one weakness, and the pie's angles share it: the eye compares two
 lengths more accurately than two areas or two angles. If the comparison has to be precise, draw the
@@ -114,11 +114,13 @@ flat column.
 
 ## Two levels, from a position {#two-levels-from-a-position}
 
-How much did each continent grow between 1957 and 2007? A packing can show that
+How much did each continent grow between 1957 and 2007? A treemap can show that
 by nesting one level of regions inside another. Binding a position is what adds
 the outer level. Each category gets a region sized by its own total, and the
 rows inside it are packed into that region. Here each continent's region is
-divided between its two years:
+divided between its two years, and a `text` layer derived by the same `sum`
+writes each continent's name at the center of its region ([Naming the
+regions](#naming-the-regions) explains the layer):
 
 ```{r}
 #| echo: false
@@ -126,30 +128,34 @@ peek(gm_eras)
 ```
 
 ```{r}
-data(gm_eras) + bar * sum + x(continent) + y(population) + color(era) +
+data(gm_eras) + x(continent) + y(population) +
+  bar * sum + color(era) +
+  text * sum + label(continent) + style(color = "white") +
   nest() + title("Two eras, inside each continent")
 ```
 
-*"Given the gapminder eras: bars derived by sum, x is continent, y is
-population, color by era, in the nest."*
+*"Given the gapminder eras: x is continent, y is population, bars derived by
+sum, colored by era, and also text derived by sum, label by continent, in the
+nest."*
 
-Each continent's region is sized by its two years added together. No continent
-ever had that population at one time, so the region's size means little by
-itself, and the plot compares its two parts. The thick lines, in the panel's
+Each continent's region is sized by its two years added together. Asia's region
+stands for about 1.6 billion people in 1957 plus about 3.8 billion in 2007,
+about 5.4 billion in all, and Asia never had that many people in any one year.
+So the size of a whole region means little by itself, and the plot compares its
+two parts. The thick lines, in the panel's
 own color, mark the continents, and the thin ones divide each continent between
 the two eras. The
-legend decodes only the eras, and no continent is named in the plot. Asia fills
-the left side. Europe, Africa and the Americas fill the right side, from top to
-bottom, and Oceania is a thin strip, about seven pixels wide, at the bottom
-right. Africa's region is the most uneven: more than three quarters of it is the
+legend decodes the eras, and the text layer names the continents. Oceania is a
+thin strip, about seven pixels wide, at the bottom right, too narrow for its
+name to be read. Africa's region is the most uneven: more than three quarters of it is the
 2007 part, because its population more than tripled in those fifty years.
 
-The nesting in this plot needs no new word. Levels inside levels are called a
-**dimension hierarchy**, and Wilkinson shows that a dimension hierarchy *is* a
-nested facet [@wilkinson2005]. A facet nests with `within` ([Nesting one column
-in another](faceting.qmd#nesting-one-column-in-another)), and there every panel
-has the same size. Here the nesting happens inside one panel: `x` divides it as
-an outer facet would, but by share.
+Nesting one level in another needs no new word: `x` makes the outer level.
+Faceting can also put one column inside another, with `within` ([Nesting one
+column in another](faceting.qmd#nesting-one-column-in-another)), but there every
+panel has the same size. Here the nesting happens inside one panel: `x` divides the
+panel as an outer facet would, but into regions sized by their share, not into
+panels of one size.
 
 In this plot the inner level comes from `color`, and the legend is what decodes
 it. So the inner level needs few enough values to fit in the legend beside the
@@ -160,11 +166,11 @@ in this chapter, writes each name inside its own region instead.
 the two levels to color.
 
 [`partition`](partition.qmd) draws levels inside levels too, as a mosaic or an
-icicle chart. Like a packing, both divide a panel into rectangles whose areas
-are the measure. Unlike a packing, both give each direction a meaning: a mosaic
+icicle chart. Like a treemap, both divide a panel into rectangles whose areas
+are the measure. Unlike a treemap, both give each direction a meaning: a mosaic
 names one level along each side, and an icicle chart gives each level a band of
-its own. A packing places its regions only to keep them close to square, so its
-directions mean nothing. It also reads two levels at most, so a third level
+its own. A treemap places its regions only to make each as close to a square as it can, so its
+directions mean nothing. It also draws two levels at most, so a third level
 needs `partition`, as an icicle chart or a mosaic. The continents and eras above
 are crossed levels, since each era appears in every continent. A mosaic shows
 crossed levels more clearly: it names both, and each category keeps its order in
@@ -200,13 +206,33 @@ pie.
 ## `x` and `y` in a packing {#x-and-y-in-a-packing}
 
 A packing has no axes, yet its sentence binds `x` and `y`. That can look odd at
-first. `polar()` binds `x` and `y` too, and draws neither as a straight axis.
-Both follow from the one job each position does.
+first, so start from a bar chart. On the left,
+`bar * sum + x(continent) + y(population)` draws five bars, one for each
+continent. On the right is the same sentence with `nest()` added, and a `text`
+layer that names each region: the same five bars, packed into one panel. Each
+bar became a region, and the bar's length became the region's area:
 
-A bar's two positions each do one job. One says where the bar is placed, and
-the other gives its measure. In `bar * sum + x(continent) + y(population)`,
-`x(continent)` gives each continent a place for its bar, and `y(population)`
-gives the bar its length. The space decides how each job is drawn:
+```{r}
+((data(gapminder_2007) + bar * sum + x(continent) + y(population) +
+    color(continent, legend = FALSE) + title("Flat: five bars")) |
+   (data(gapminder_2007) + bar * sum + x(continent) + y(population) +
+      color(continent, legend = FALSE) +
+      text * sum + label(continent) + style(color = "white") + nest() +
+      title("nest(): the same five bars, packed"))) +
+  theme(height = 420)
+```
+
+*"Given gapminder 2007: bars derived by sum, x is continent, y is population,
+color by continent, without a legend, beside bars derived by sum, x is
+continent, y is population, colored by continent, without a legend, and also
+text derived by sum, label by continent, in the nest."*
+
+`x` and `y` each do one job, and `nest()` keeps both.
+`x(continent)` gives each continent a place for its bar: a place along the
+bottom on the left, a region on the right. `y(population)` gives each bar its
+size: a height on the left, an area on the right. A sentence with `polar()`
+keeps the two jobs too, and bends them into a circle. The space decides how
+each job is drawn:
 
 | Space | `x(continent)`: where each bar is placed | `y(population)`: its measure |
 |---|---|---|
@@ -214,42 +240,68 @@ gives the bar its length. The space decides how each job is drawn:
 | `polar()` | an angle around the circle | a distance from the center |
 | `nest()` | the region the bar is packed into | the area of that region |
 
-Read down the `x(continent)` column: the job is the same in every row, and only
-the space changes what a place is. In a packing a place is a region, not a point
-on an axis, which is why, as the previous section showed, there is no axis to
-draw. The `polar()` row is for a sentence with both positions bound, as in
-[What `polar()` changes and what it keeps](polar.qmd#what-polar-changes-and-what-it-keeps).
-With only `y` bound, as in the pie at the top of this chapter, `y` becomes the
-angle instead.
+Read down the `x(continent)` column of the table: in every row it gives each
+continent a place, and only the space changes what a place is. In a treemap a
+place is a region, the area inside the thick lines, not a point on an axis. That
+is why, as the previous section showed, a treemap has no axis to draw.
 
-A flat bar can also lie on its side. With `x(population) + y(continent)`, the
-bars are placed down the left side and grow to the right. gog tells the two jobs
-apart by the columns, not by the letters: the categorical column gives the
-place, and the continuous column gives the measure. A packing's directions mean
-nothing, so only the two jobs decide the regions. With the positions swapped,
-the sentence draws the same treemap. Here are the two sentences side by side:
+The `polar()` row describes a rose, where both `x` and `y` are bound: each
+continent gets an angle around the circle, and its population sets how far its
+wedge reaches from the center ([What `polar()` changes and what it
+keeps](polar.qmd#what-polar-changes-and-what-it-keeps)). The pie at the top of
+this chapter is different. It binds only `y`, so the continents are stacked in
+one bar, and `polar()` turns that bar's length into the angle around the
+circle. The rose is on the left, and the pie on the right:
 
 ```{r}
-(data(gm_eras) + bar * sum + x(continent) + y(population) + color(era) +
-   nest() + title("Upright")) |
-  (data(gm_eras) + bar * sum + x(population) + y(continent) + color(era) +
-     nest() + title("On its side"))
+((data(gapminder_2007) + bar * sum + x(continent) + y(population) +
+    color(continent, legend = FALSE) + polar() + title("polar(): a rose")) |
+   (data(gapminder_2007) + bar * sum * stack + y(population) +
+      color(continent) + polar() + title("Only y: the pie") +
+      theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
-*"Given the gapminder eras: bars derived by sum, x is continent, y is
-population, color by era, in the nest, beside bars derived by sum, x is
-population, y is continent, color by era, in the nest."*
+*"Given gapminder 2007: bars derived by sum, x is continent, y is population,
+color by continent, without a legend, in polar, beside bars derived by sum and
+stack, y is population, color by continent, in polar."*
 
-Every region has the same place and the same size in both. So bind the two
-positions whichever way you find natural, and gog draws the same treemap.
+A flat bar can also be drawn horizontally. With `x(population) + y(continent)`,
+the bars are placed down the left side and extend to the right. gog tells the
+two jobs apart by the columns, not by whether a position is `x` or `y`: the categorical column gives the
+place, and the continuous column gives the measure. A treemap's directions mean
+nothing, so only the two jobs decide the regions. With the positions swapped,
+the sentence draws the same treemap. Here are the two sentences from the start
+of this section, with the positions swapped:
+
+```{r}
+((data(gapminder_2007) + bar * sum + x(population) + y(continent) +
+    color(continent, legend = FALSE) + title("Flat: on its side")) |
+   (data(gapminder_2007) + bar * sum + x(population) + y(continent) +
+      color(continent, legend = FALSE) +
+      text * sum + label(continent) + style(color = "white") + nest() +
+      title("nest(): the same treemap"))) +
+  theme(height = 420)
+```
+
+*"Given gapminder 2007: bars derived by sum, x is population, y is continent,
+color by continent, without a legend, beside bars derived by sum, x is
+population, y is continent, colored by continent, without a legend, and also
+text derived by sum, label by continent, in the nest."*
+
+The flat bars turned on their side. The treemap did not change: every region has
+the same place and the same size as in the treemap at the start of this
+section. So bind the two positions whichever way you find natural, and gog
+draws the same treemap.
 
 ## Naming the regions {#naming-the-regions}
 
 A legend works while it has few enough entries to read. With many entries, you
 have to search the legend for each color, and 142 countries are far too
-many to search. So put the name where the region is. This sentence has no `sum`:
-without it, each row is its own region, so every country gets one inside its
-continent.
+many to search. So put the name where the region is. This sentence has no `sum`.
+Without it, each row of the table is its own region, and `gapminder_2007` has
+one row per country, so every country gets a region inside its continent.
+`label(country)` only writes each region's name.
 
 ```{r}
 data(gapminder_2007) + bar + x(continent) + y(population) + color(continent) +
@@ -274,13 +326,34 @@ inside it. Once a region has a size and a place, the name inside it has a place
 too. On a flat panel a `text` mark needs two positions before it can be drawn
 at all. Here it needs a measure and a name.
 
-All 142 countries are named. A name that does not fit its region is drawn
+Each thin line is one country's border. Every region is outlined in the
+panel's color, so the countries of one continent, which share its color, stay
+apart. All 142 countries are named. A name that does not fit its region is drawn
 smaller, at the size that fits. Most of the small names can be read when you
 zoom in on the plot, and the few smallest stay too small even then. The largest
-countries come first inside each continent, so their regions are close to square
-and their names keep their full size. The Polar chapter's ring chart, the
+countries come first inside each continent, and their regions are large enough
+for their names to keep their full size. The Polar chapter's ring chart, the
 sunburst, shrinks a name to fit its sector the same way ([Naming the
 nodes](polar.qmd#naming-the-nodes)).
+
+Take `nest()` out of the sentence, and the same rows draw a flat bar chart. It
+shows what the packing does for them:
+
+```{r}
+data(gapminder_2007) + bar + x(continent) + y(population) + color(continent) +
+  title("Without nest(): 142 bars in five places")
+```
+
+*"Given gapminder 2007: bars, x is continent, y is population, color by
+continent."*
+
+gog draws it, because the sentence is well formed, but the picture misleads.
+With no `sum`, each row is still its own bar, and the 33 countries of Asia
+share Asia's one place on the axis, drawn over each other. So the top of Asia's
+column is its largest country, China, with 1.3 billion people, not Asia's total
+of about 3.8 billion. In a treemap the same rows cannot fall on each other,
+because the packing gives every row a region of its own. On a flat plot, write
+`bar * sum` to draw each continent's total.
 
 A share too small to have a region at all has nowhere to put its name. A name
 is left out only in that case, and a message above the plot says how many names
@@ -298,10 +371,11 @@ regions.
 The plot in [Naming the regions](#naming-the-regions) gave `color` to the outer
 level, the continents, and wrote the countries' names inside. `color` can show
 the inner level instead, but 142 countries are too many colors, so this section
-uses a smaller table. The level `color` shows is the one you compare first,
-because its regions are the ones that differ in color.
+switches to a smaller table, `spending`.
 
-The `spending` table holds a household budget. Each row is one expense, and
+`spending` holds a household budget, the same one
+[Partition](partition.qmd#crossed-or-nested) and
+[Polar](polar.qmd#the-sunburst-depth-is-the-radius) drew. Each row is one expense, and
 `amount` holds what it cost. Each item belongs to one group: Rent belongs to
 Housing, and Groceries to Food. The third column, `detail`, divides two items,
 Utilities and Car, into smaller parts, so each of them takes two rows:
@@ -311,45 +385,43 @@ Utilities and Car, into smaller parts, so each of them takes two rows:
 peek(spending, n = 12)
 ```
 
-Colored by group, each group is a region of one color, and a name in each
-smaller region says which item it holds:
+Here is one treemap of `spending`, drawn twice. The two sentences differ in one
+word, inside `color()`: `color(group)` on the left, `color(item)` on the right.
+The left one also names each item with a `text` layer:
 
 ```{r}
-data(spending) + bar * sum + x(group) + y(amount) + color(group) + group(item) +
-  text * sum + group(item) + label(item) + style(color = "white") + nest() +
-  title("Colored by group")
+((data(spending) + bar * sum + x(group) + y(amount) + color(group) + group(item) +
+    text * sum + group(item) + label(item) + style(color = "white") + nest() +
+    title("color(group)") + theme(legend = "bottom")) |
+   (data(spending) + bar * sum + x(group) + y(amount) + color(item) + nest() +
+      title("color(item)") + theme(legend = "bottom"))) +
+  theme(height = 520)
 ```
 
 *"Given the spending table: bars derived by sum, x is group, y is amount,
 colored by group, grouped by item, and also text derived by sum, grouped by
-item, label by item, in the nest."*
+item, label by item, in the nest, beside bars derived by sum, x is group, y is
+amount, color by item, in the nest."*
+
+The regions are the same in both plots, and only the colors differ. The level
+`color` shows is the one you compare first, because its regions are the ones
+that differ in color. On the left, four colors make you compare the groups:
+Housing is about half of the budget, and Food is the next largest. The names
+inside then say which items each group holds. On the right, ten colors make you
+compare the items: Rent is the largest of them, more than twice Groceries, the
+next largest. The thick lines still mark the groups, but nothing names them,
+and the legend names only the items.
 
 `x(group)` gives each group its region and `y(amount)` sets each region's size,
 although neither draws an axis ([`x` and `y` in a
-packing](#x-and-y-in-a-packing) says why). Each layer in a nest packs its own
-rows, so both layers need the same `sum`. `group(item)` makes each `sum` add up
-one item, not a whole group. Car takes two rows in the table, Fuel and
-Insurance, and the sum adds them into one region with one name. `group(item)` is
-the [`group`](channels.qmd#group) channel, not the `group` column: it divides
-each region into items and gives them no color of their own, so every item has
-its group's color. Here you compare the groups first: Housing is about half of
-the budget, and Food is the next largest. The names then say which items each
-group holds.
-
-Colored by item, each item has a color of its own:
-
-```{r}
-data(spending) + bar * sum + x(group) + y(amount) + color(item) + nest() +
-  title("Colored by item")
-```
-
-*"Given the spending table: bars derived by sum, x is group, y is amount, color
-by item, in the nest."*
-
-Each item is now a region of its own color, and you compare the items first.
-Rent is the largest of them, more than twice Groceries, the next largest. The
-thick lines still mark the groups, but nothing names them, and the legend names
-only the items.
+packing](#x-and-y-in-a-packing) says why). In the left plot, `group` is used in
+two ways. In `x(group)` and `color(group)`, it is a column of `spending`. In
+`group(item)`, it is the [`group`](channels.qmd#group) channel, bound to the
+`item` column. Each layer in a nest packs its own rows, so both layers of the left plot need the same `sum`. `group(item)` makes
+each `sum` add up one item, not a whole group. Car takes two rows in the table,
+Fuel and Insurance, and the sum adds them into one region with one name.
+This channel divides each group's region into items but gives them no color of
+their own, so every item has its group's color.
 
 Each plot answers a different question. If the question is about the groups,
 such as how much of the budget is spent on housing, color by group. If it is
@@ -361,7 +433,7 @@ The refusal of `x_label()`, in
 [What a packed panel does not have](#what-a-packed-panel-does-not-have), is one
 of several in a nest, and the three below all come from what a region is: an area, with a center but no position on an axis. A
 `text` mark can be drawn at a region's center, but a `point` is placed by its
-own `x` and `y`, and a packing has no axis to read them on:
+own `x` and `y`, and a treemap has no axis to read them on, so gog refuses it:
 
 ```{r}
 #| error: true
@@ -373,7 +445,7 @@ The message offers to drop `nest()`, or to use `bar` or `text`.
 An area cannot be negative. A measure with values below zero cannot be packed
 into regions. On a flat plot, a bar below the baseline points down, and you can
 see the sign. A region has no direction to point in, so nothing in the picture
-shows the sign. The parts also add up to more than the whole:
+shows the sign. The positive parts also add up to more than the whole:
 in the `cashflow` table below, the positive parts add up to 165, and the whole
 is only 101.
 
@@ -381,6 +453,8 @@ is only 101.
 #| echo: false
 peek(cashflow)
 ```
+
+So gog refuses to pack a measure with values below zero:
 
 ```{r}
 #| error: true
@@ -391,7 +465,7 @@ The message offers to filter or offset the column, or to draw it flat.
 
 A log scale is refused too. A region's size is its share of the total, and that
 share is computed from the values as they are. A log scale places the values so
-that equal distances stand for equal ratios. A packing draws no distances, so a
+that equal distances stand for equal ratios. A treemap draws no distances, so a
 log scale has nothing to change, and gog refuses it.
 
 ```{r}
@@ -417,31 +491,35 @@ regions fill the left side or the top, and the last ones the bottom right.
 Squarified packing gives the squarest regions when it takes the values largest
 first, which is why published treemaps sort largest first. Inside a region, the
 rows have no position on any axis, so nothing else gives them an order, and gog packs
-them largest first. The regions themselves are different. They are the
+them largest first. The outer regions are different. They are the
 categories of a position, and they follow the order in which the continents
 first appear in the table, or a declared order if the column has one. To sort
-them, you add `order()`:
+them, you add `order()`, as the right plot does:
 
 ```{r}
-data(gapminder_2007) + bar * sum + x(continent) + y(population) +
-  color(continent) + order(population, desc = TRUE) + nest() +
-  title("Largest continent first")
+((data(gapminder_2007) + bar * sum + x(continent) + y(population) +
+    color(continent) + nest() +
+    title("In table order") + theme(legend = "bottom")) |
+   (data(gapminder_2007) + bar * sum + x(continent) + y(population) +
+      color(continent) + order(population, desc = TRUE) + nest() +
+      title("Largest continent first") + theme(legend = "bottom"))) +
+  theme(height = 460)
 ```
 
-*"Given gapminder 2007: bars derived by sum, x is continent, y is
-population, color by continent, ordered by population, largest first, in the
-nest."*
+*"Given gapminder 2007: bars derived by sum, x is continent, y is population,
+color by continent, in the nest, beside the same ordered by population, largest
+first."*
 
-This is the same `order()` that sorts a bar chart. The regions now follow the
-populations, largest first, so the packing matches the one-level treemap at the
-start of the chapter. Without `order()`, they follow the table, so Europe comes
-right after Asia and takes the top right. Sorted, Europe is at the bottom right,
+This is the same `order()` that sorts a bar chart. On the right, the regions
+follow the populations, largest first, so the packing matches the one-level
+treemap at the start of the chapter. On the left, without `order()`, they follow
+the table, so Europe comes right after Asia and takes the top right. Sorted, Europe is at the bottom right,
 beside Oceania's strip.
 
 `order()` sorts the categories on a position, `x` or `y`, so a plot needs a
 categorical position before it can be sorted. In a nest that position draws no
 axis, but its categories still have an order. A one-level treemap binds no
-position at all, so there the atom has nothing to sort:
+position at all, so there the atom has nothing to sort, and gog refuses it:
 
 ```{r}
 #| error: true
@@ -450,18 +528,19 @@ data(gapminder_2007) + bar * sum + y(population) + color(continent) +
 ```
 
 That refusal does not come from `nest()`. It comes from `order()`, and it
-applies in every space. The message also offers to declare the column's levels.
-In a nest, that changes which color each continent gets, and the regions stay
-where they are.
+applies in every space. The message offers two fixes: bind a category to `x` or
+`y`, as the sorted plot above does, or declare the column's levels in the table.
+In a nest, the second changes which color each continent gets, and the regions
+stay where they are.
 
 ## In short {#in-short}
 
 This chapter drew the treemap. The sentence that draws a stacked bar draws a pie
-with `polar()`, and without `stack` it draws a packing with `nest()`, where each
+with `polar()`, and without `stack` it draws a treemap with `nest()`, where each
 share is an area. Area fits many small shares, but lengths are easier to
 compare. Binding a category, to `x` or to `y`, adds an outer level, sized by
 each category's total. `color` shows either level, the outer or the inner, and
-you compare that level first. A packed panel has no
+you compare that level first. A treemap has no
 axes, so `x_label()` is refused. A `text` layer with `label()` names each region
 at its center. `point`, negative values and a log scale are refused too. The
 squarified method packs the regions, and `order()` sorts the outer ones.
