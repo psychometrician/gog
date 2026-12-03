@@ -7587,7 +7587,9 @@ local({
 # ---------------------------------------------------------------------------
 # A circular cluster tree draws (2026-11-28), its bars bent into arcs, and
 # `reverse = TRUE` turns a position around: it draws on a number axis and is
-# refused on `color` and on a category. The same block runs in all four bindings.
+# refused on a categorical axis. It also turns a measured color around, and is
+# refused on a categorical color and a shape. The same block runs in all four
+# bindings.
 # ---------------------------------------------------------------------------
 local({
   t <- data.frame(g = c("a", "a", "b", "b", "c", "c"), k = c("u", "v", "u", "v", "u", "v"),
@@ -7600,10 +7602,19 @@ local({
   turned <- render_svg(data(t) + point + x(v) + y(v, reverse = TRUE))
   if (identical(turned, render_svg(data(t) + point + x(v) + y(v))))
     stop("FAIL: `reverse = TRUE` should turn the axis around")
-  on_color <- tryCatch({ render_svg(data(t) + point + x(v) + y(v) + color(v, reverse = TRUE)); "" },
+  # A measured color turns around too; a categorical color and a shape are
+  # refused, each with direction (ruled 2026-12-02).
+  if (identical(render_svg(data(t) + point + x(v) + y(v) + color(v, reverse = TRUE)),
+                render_svg(data(t) + point + x(v) + y(v) + color(v))))
+    stop("FAIL: `reverse` on a measured color should turn its ramp around")
+  on_color <- tryCatch({ render_svg(data(t) + point + x(v) + y(v) + color(g, reverse = TRUE)); "" },
                        error = function(e) conditionMessage(e))
-  if (!grepl("belongs on the three positions", on_color, fixed = TRUE))
-    stop("FAIL: `reverse` on color should be refused: ", on_color)
+  if (!grepl("takes the palette's next color", on_color, fixed = TRUE))
+    stop("FAIL: `reverse` on a categorical color should point to palette(): ", on_color)
+  on_shape <- tryCatch({ render_svg(data(t) + point + x(v) + y(v) + shape(g, reverse = TRUE)); "" },
+                       error = function(e) conditionMessage(e))
+  if (!grepl("has no scale to turn around", on_shape, fixed = TRUE))
+    stop("FAIL: `reverse` on a shape should be refused: ", on_shape)
   on_names <- tryCatch({ render_svg(data(t) + bar * count + x(g, reverse = TRUE)); "" },
                        error = function(e) conditionMessage(e))
   if (!grepl("whose order is set with `order()`", on_names, fixed = TRUE))

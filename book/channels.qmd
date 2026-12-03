@@ -246,6 +246,20 @@ by gdp."*
 Japan's line, the top one, widens from the 1960s, and Korea's, second from the
 top in 2007, widens from the 1980s.
 
+To make the shortest lives easier to see, `reverse = TRUE` runs the sizes the other
+way, so the largest value is drawn smallest and the smallest value largest:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size(life, reverse = TRUE)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, size by
+life, reversed."*
+
+The legend still lists the smallest value, 39.61 years, at the top, now beside
+the largest circle.
+
 ## `shape` {#shape}
 
 A journal prints your figure in black and white, and the colors you chose print
@@ -411,6 +425,20 @@ opacity by population."*
 China's line, with the dip in 1962, and India's, the lowest in 2007, are the
 darkest, and the other three are faint throughout. An `edge`, a `rule` and an `interval` drawn with `bounds` draw one stroke
 for each row, so on those marks each stroke takes its own row's opacity.
+
+`reverse = TRUE` runs the opacity the other way, so a line is faint where its
+population was large:
+
+```{r}
+data(gapminder_asia) + line + x(year) + y(life) + group(country) +
+  opacity(population, reverse = TRUE)
+```
+
+*"Given gapminder Asia: lines, x is year, y is life, grouped by country,
+opacity by population, reversed."*
+
+Now China's and India's lines are the faintest, and they grow fainter as their
+populations grow. The other three lines are dark throughout.
 
 To give every line the same opacity instead, set it. Here `group(country)`
 splits the rows into one line per country, and `style(opacity = 0.4)` draws all
@@ -761,6 +789,53 @@ The message says why. It offers three fixes: a categorical palette, a list with
 one color for each category, or `shape()` for a figure printed in black and
 white.
 
+### Running a ramp the other way: `reverse` {#running-a-ramp-the-other-way}
+
+With `blue`, the shortest lives are the palest points, and you may want them
+dark instead. `reverse = TRUE`, written on the channel, runs the scale from its
+high end to its low end, so the largest and the smallest value swap colors. It is
+the same argument that reverses a position
+([`reverse`](scales.qmd#reverse-an-axis-from-high-to-low)), and it works with
+every ramp. The four plots below color the countries of 2007 by life
+expectancy, with the default ramp above and `viridis` below. On the right, each
+ramp is reversed:
+
+```{r}
+#| fig-height: 7
+((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+    color(life) + title("blue")) |
+   (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+      color(life, reverse = TRUE) + title("blue, reversed"))) /
+  ((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+      color(life) + palette("viridis") + title("viridis")) |
+     (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+        color(life, reverse = TRUE) + palette("viridis") +
+        title("viridis, reversed")))
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+life, beside the same with color by life, reversed; above the same pair with the
+viridis palette."*
+
+In the reversed `blue` plot, the longest lives are the palest points, and the
+shortest lives are dark blue. In the reversed `viridis` plot, the longest lives
+are dark purple and the shortest are yellow. Each legend still lists the longest
+life at the top, beside the color it now has. `reverse` reverses a `size` and an
+`opacity` in the same way ([`size`](#size), [`opacity`](#opacity)). On a diverging
+ramp it swaps the two ends ([Diverging ramps](#diverging-ramps)).
+
+A categorical column has no high end and no low end, so `reverse` on it is
+refused:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  color(continent, reverse = TRUE)
+```
+
+The message says to name each category's color in `palette()` instead
+([Colors by name](#colors-by-name)).
+
 ### Diverging ramps {#diverging-ramps}
 
 A sequential ramp means *more*. A diverging ramp means *away from a center, in
@@ -824,6 +899,22 @@ and the three negative points (Refunds, Costs and Tax) are a pale gray-blue.
 Accept that when the sign is what matters, since zero has to be painted gray.
 When the sign does not matter, a sequential ramp such as `blue` uses all of its
 colors.
+
+In a financial statement, a negative amount is usually red. `blue_red` paints
+negative amounts blue. `reverse = TRUE` swaps its two ends, so they are red, and
+zero stays gray:
+
+```{r}
+data(cashflow) + point + x(step) + y(delta) +
+  color(delta, limits = c(-120, 120), reverse = TRUE) + palette("blue_red") +
+  style(size = 9) + title("Reversed: a negative amount is red")
+```
+
+*"Given the cashflow table: points, x is step, y is delta, color by delta from
+-120 to 120, reversed, with the blue red palette."*
+
+The three negative points are now a pale red, and the Opening point, at 120, is
+dark blue.
 
 ### Stops of your own {#stops-of-your-own}
 

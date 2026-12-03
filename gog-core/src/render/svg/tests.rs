@@ -7935,6 +7935,36 @@ fn a_log_axis_is_labeled_in_data_units_not_exponents() {
             "expected decade labels in the reader's units");
 }
 
+/// **`reverse` turns a color ramp around** (ruled 2026-12-02): the largest value
+/// takes the ramp's first color, and the key still lists the largest value at the
+/// top, its strip turned so each label sits beside its own color.
+#[test]
+fn a_reversed_color_gives_the_largest_value_the_first_color() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("x", vec![0.0, 1.0, 2.0]).with_float("v", vec![0.0, 5.0, 10.0]))]);
+    let draw = |reverse: bool| {
+        let mut def = ChannelDef::field("v");
+        if reverse { def = def.with_reverse(); }
+        let mut spec = PlotSpec::new().data("t").x("x").y("v")
+            .layer(Layer::new(Mark::Point).encode_def(Channel::Color, def));
+        spec.palette = crate::ir::PaletteDef::Named("viridis".into());
+        SvgRenderer::default().render(&spec, &data)
+    };
+    let fills = |svg: &str| svg.lines().filter(|l| l.trim_start().starts_with("<circle"))
+        .filter_map(|l| l.split("fill=\"").nth(1)?.split('"').next().map(str::to_string))
+        .collect::<Vec<_>>();
+    let (plain, turned) = (draw(false), draw(true));
+    assert_eq!(fills(&plain)[0], "#440154");
+    assert_eq!(fills(&plain)[2], "#fde725");
+    assert_eq!(fills(&turned)[0], "#fde725", "the smallest value takes the last color");
+    assert_eq!(fills(&turned)[2], "#440154", "the largest value takes the first color");
+    // The strip runs from the smallest value at the bottom (offset 0) to the
+    // largest at the top, so turned, its bottom is the ramp's last color.
+    assert!(plain.contains(r##"<stop offset="0.0000" stop-color="#440154"/>"##));
+    assert!(turned.contains(r##"<stop offset="0.0000" stop-color="#fde725"/>"##));
+    assert!(turned.contains(r##"<stop offset="1.0000" stop-color="#440154"/>"##));
+}
+
 /// **A power axis ticks at round numbers in the data's units, placed at their
 /// powers** (ruled 2026-12-02). On a square-root axis from 0 to 900 the tick at
 /// 225 stands halfway along, where the axis's middle is, and every label is a

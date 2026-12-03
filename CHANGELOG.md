@@ -41,6 +41,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `y`, `z`, `color`, `size` and `opacity`, wherever a log scale does. The
   exponent is required, and a value below zero is refused, with the smallest one
   named. A flow and a `nest()` refuse it, as they refuse a log scale.
+- **`reverse = TRUE` reverses a color ramp, a size or an opacity.**
+  `color(life, reverse = TRUE) + palette("viridis")` paints the longest lives
+  dark purple and the shortest yellow, and on `blue_red` it swaps the two ends, so
+  negative values are red. The legend still lists the largest value at the top,
+  beside the color it now has. `size` and `opacity` reverse the same way. A
+  categorical `color` is refused, with direction to name its colors in
+  `palette()`; `shape`, `pattern`, `group`, `label` and `play` still refuse it.
 
 ### Changed
 

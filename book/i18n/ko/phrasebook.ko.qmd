@@ -83,6 +83,7 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `scale_color_brewer(palette = "Set2")`, `scale_fill_brewer(palette = "Set2")` | `color(g) + palette("soft")`. Set2와 똑같은 색 여덟 가지를 씁니다([범주형 팔레트](channels.qmd#categorical-palettes)) |
 | `guides(color = "none")`, `show.legend = FALSE` | `color(g, legend = FALSE)`. 범례(legend)를 그리지 않을 채널의 괄호 안에 적습니다 |
 | `guides(x = "none")`과 `labs(x = NULL)`, 또는 `theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank())` | `x(v, axis = FALSE)`. 축을 그리지 않을 위치 채널의 괄호 안에 적습니다. 축의 숫자와 눈금(tick), 축 이름이 함께 빠지며, 척도는 바뀌지 않습니다([`axis`: 축을 그리지 않기](scales.qmd#axis-leaving-an-axis-out)) |
+| `scale_color_viridis_c(direction = -1)` | `color(v, reverse = TRUE) + palette("viridis")`. 위치를 거꾸로 놓는 `reverse`를 채널에 적습니다. 어느 색 램프에나 쓸 수 있으며, 가장 큰 값과 가장 작은 값의 색이 서로 바뀌고, 범례에는 여전히 가장 큰 값이 맨 위에 있습니다([색 램프를 거꾸로 놓기](channels.qmd#running-a-ramp-the-other-way)) |
 | `scale_y_reverse()` | `y(v, reverse = TRUE)`. 방향을 거꾸로 바꿀 위치 채널의 괄호 안에 적습니다. 값과 눈금은 그대로이고 방향만 바뀝니다. 범주 축에서는 그 대신 `order(v, desc = TRUE)`로 범주의 순서를 정합니다([`reverse`: 축을 큰 값에서 작은 값 쪽으로 놓기](scales.qmd#reverse-an-axis-from-high-to-low)) |
 | `theme(legend.position = "bottom")` | `theme(legend = "bottom")`. 다른 쪽에 두려면 `"top"`이나 `"left"`를 쓰며, 기본값은 `"right"`입니다. 범례를 패널 위나 아래에 두면 범례의 항목이 가로로 나란히 놓입니다([범례의 위치](channels.qmd#legend-placement)). ggplot2에서는 `legend.position = "none"`으로 범례를 모두 빼지만, gog에서는 `color(g, legend = FALSE)`처럼 채널마다 `legend = FALSE`를 적습니다 |
 | `facet_grid(r ~ c)` | `| facet(c) / facet(r)` |

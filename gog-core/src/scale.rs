@@ -346,6 +346,13 @@ pub struct ChannelScale {
     lo: f64,
     hi: f64,
     warp: Option<Warp>,
+    /// `reverse = TRUE` on the binding: the scale runs from its high end to its
+    /// low end, so the largest value takes the ramp's first color, the smallest
+    /// radius, the faintest opacity (ruled 2026-12-02). Every mark reads the
+    /// channel through [`fraction`](Self::fraction), so turning it there turns
+    /// all of them at once, as `reverse` on a position turns the drawn range
+    /// after everything is fitted.
+    reversed: bool,
 }
 
 impl ChannelScale {
@@ -357,7 +364,9 @@ impl ChannelScale {
     /// was a real risk with eight call sites — the compiler now asks both at
     /// once.
     pub fn of(col: &[f64], def: Option<&ChannelDef>) -> Self {
-        Self::of_parts(col, warp_of(def), domain_of(def))
+        let mut sc = Self::of_parts(col, warp_of(def), domain_of(def));
+        sc.reversed = def.is_some_and(ChannelDef::reverses);
+        sc
     }
 
     /// The mechanism under [`of`](Self::of): a column's own range, then the
@@ -401,26 +410,36 @@ impl ChannelScale {
             let h = to_scale(h);
             if h.is_finite() { hi = h }
         }
-        Self { lo, hi, warp }
+        Self { lo, hi, warp, reversed: false }
     }
 
     /// A scale for a channel that is not bound — everything sits at the bottom.
     pub fn unbound() -> Self {
-        Self { lo: 0.0, hi: 1.0, warp: None }
+        Self { lo: 0.0, hi: 1.0, warp: None, reversed: false }
     }
 
-    /// Where `v` sits between the ends. `NaN` when a log scale cannot place it,
-    /// which the caller must skip rather than draw.
+    /// Where `v` sits along the channel as drawn: 0 at the ramp's first color,
+    /// the smallest radius, the faintest opacity. That is the low end of the
+    /// values, or the high end on a reversed scale. `NaN` when a log scale cannot
+    /// place it, which the caller must skip rather than draw.
     pub fn fraction(&self, v: f64) -> f64 {
         let x = match self.warp {
             Some(w) => w.to(v),
             None => v,
         };
-        (x - self.lo) / (self.hi - self.lo).max(1e-12)
+        self.turn((x - self.lo) / (self.hi - self.lo).max(1e-12))
     }
 
-    /// The value a given fraction of the way along — the inverse of `fraction`,
-    /// used by legends to label what a swatch actually stands for.
+    /// A fraction in the values' own order, as the channel draws it: itself, or
+    /// `1 − f` on a reversed scale.
+    pub fn turn(&self, f: f64) -> f64 {
+        if self.reversed { 1.0 - f } else { f }
+    }
+
+    /// The value a given fraction of the way from the smallest value to the
+    /// largest, whichever way the scale is drawn. A legend lists its values in
+    /// this order and asks [`turn`](Self::turn) or [`fraction`](Self::fraction)
+    /// for each one's swatch.
     pub fn value_at(&self, f: f64) -> f64 {
         let x = self.lo + f * (self.hi - self.lo);
         match self.warp {

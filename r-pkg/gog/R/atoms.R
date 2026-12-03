@@ -2387,8 +2387,11 @@ map <- function(preserve = "area") {
 #'   write it on a position.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  `TRUE` runs the scale from its high end to its low end: the
+#'   largest value takes the ramp's first color, is drawn smallest, or is drawn
+#'   faintest. The legend still lists the values in their own order. Only on a
+#'   column of numbers; to choose the colors of categories, name them in
+#'   `palette()`.
 #' @param decimals  How many decimal places each number in the legend is
 #'   printed with, a whole number from 0 to 10.
 #' @param short  `TRUE` writes each number in the legend short, with K, M, B or
@@ -2461,8 +2464,8 @@ colour <- function(...) {
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  Not taken: only a position, or a `color`, `size` or `opacity`
+#'   that measures a number, has a scale to turn around. gog refuses it here.
 #' @param decimals  Not taken: this channel tells categories apart and prints
 #'   no numbers. gog refuses it when the plot is drawn.
 #' @param short  Not taken, for the same reason.
@@ -2522,8 +2525,11 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   write it on a position.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  `TRUE` runs the scale from its high end to its low end: the
+#'   largest value takes the ramp's first color, is drawn smallest, or is drawn
+#'   faintest. The legend still lists the values in their own order. Only on a
+#'   column of numbers; to choose the colors of categories, name them in
+#'   `palette()`.
 #' @param decimals  How many decimal places each number in the legend is
 #'   printed with, a whole number from 0 to 10.
 #' @param short  `TRUE` writes each number in the legend short, with K, M, B or
@@ -2574,8 +2580,8 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  Not taken: only a position, or a `color`, `size` or `opacity`
+#'   that measures a number, has a scale to turn around. gog refuses it here.
 #' @param decimals  Not taken: this channel tells categories apart and prints
 #'   no numbers. gog refuses it when the plot is drawn.
 #' @param short  Not taken, for the same reason.
@@ -2632,8 +2638,8 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  Not taken: only a position, or a `color`, `size` or `opacity`
+#'   that measures a number, has a scale to turn around. gog refuses it here.
 #' @param decimals  Not taken: this channel tells categories apart and prints
 #'   no numbers. gog refuses it when the plot is drawn.
 #' @param short  Not taken, for the same reason.
@@ -2690,8 +2696,11 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   write it on a position.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  `TRUE` runs the scale from its high end to its low end: the
+#'   largest value takes the ramp's first color, is drawn smallest, or is drawn
+#'   faintest. The legend still lists the values in their own order. Only on a
+#'   column of numbers; to choose the colors of categories, name them in
+#'   `palette()`.
 #' @param decimals  How many decimal places each number in the legend is
 #'   printed with, a whole number from 0 to 10.
 #' @param short  `TRUE` writes each number in the legend short, with K, M, B or
@@ -2742,8 +2751,8 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  Not taken: only a position, or a `color`, `size` or `opacity`
+#'   that measures a number, has a scale to turn around. gog refuses it here.
 #' @param decimals  How many decimal places each number is printed with, a
 #'   whole number from 0 to 10: `label(life, decimals = 1)` prints 70.72848 as
 #'   70.7. The places are fixed, so 77 prints as 77.0 and a column of labels
@@ -2812,8 +2821,8 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
-#' @param reverse  Not taken: only a position, `x`, `y` or `z`, has an axis to
-#'   turn around. gog refuses it here and names the three positions.
+#' @param reverse  Not taken: only a position, or a `color`, `size` or `opacity`
+#'   that measures a number, has a scale to turn around. gog refuses it here.
 #' @param decimals  Not taken yet: the strip above the panel writes each frame's
 #'   name in its own way. gog refuses it when the plot is drawn.
 #' @param short  Not taken yet, for the same reason.

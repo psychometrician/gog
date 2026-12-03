@@ -546,8 +546,8 @@ the range of values a channel covers, when you want a range other than the one
 in the data. `tick_count` says how many ticks an axis should have. Both describe the
 scale, so both are written where the scale is written. Three more say how the
 numbers on an axis or a legend are written: `percent`, `short` and `decimals`.
-One more, `reverse`, runs a position from its high end to its low end. [Scales](scales.qmd)
-has all of them.
+One more, `reverse`, runs a scale from its high end to its low end, on a position
+or on `color`, `size` or `opacity`. [Scales](scales.qmd) has all of them.
 
 ## Spaces: the surface a plot is drawn on {#spaces-the-surface-a-plot-is-drawn-on}
 

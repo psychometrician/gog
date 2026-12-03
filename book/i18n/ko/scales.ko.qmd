@@ -886,6 +886,8 @@ data(gapminder_2007) + bar * count + x(continent, reverse = TRUE)
 
 `polar()`에서 `y`를 거꾸로 놓으면 큰 값이 중심에 놓이고, `x`를 거꾸로 놓으면 각도가 시계 반대 방향으로 커집니다. [군집(cluster)](cluster.qmd#the-circular-tree) 장에서는 `y`를 거꾸로 놓아 나무의 잎을 원의 바깥 둘레에 놓습니다.
 
+`reverse = TRUE`는 숫자로 된 열을 나타내는 `color`, `size`, `opacity`도 거꾸로 놓으므로, 가장 큰 값과 가장 작은 값의 색이나 크기나 불투명도가 서로 바뀝니다. color는 [색 램프를 거꾸로 놓기](channels.qmd#running-a-ramp-the-other-way)에서, 나머지 둘은 [`size`](channels.qmd#size)와 [`opacity`](channels.qmd#opacity) 부분에서 그 그래프를 볼 수 있습니다.
+
 ## `axis`: 축을 그리지 않기 {#axis-leaving-an-axis-out}
 
 그래프를 보는 사람은 범례에서 색의 값을 읽듯이, 축에서 위치의 값을 읽습니다. 그런데 축이 필요 없을 때도 있습니다. 지도를 보는 사람은 경도와 위도가 아니라 땅의 모양과 이웃한 곳을 보고 위치를 찾습니다. 채널의 괄호 안에 `scale`, `limits`와 함께 `axis = FALSE`를 적으면 그 축을 그리지 않습니다. 눈금도, 숫자도, 축 이름도 모두 빠집니다. 아래 지도는 `world_borders` 데이터로 그립니다. 이 데이터에는 해안선이나 국경을 따라 놓인 점마다 행이 하나씩 있습니다.

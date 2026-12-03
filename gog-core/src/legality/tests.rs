@@ -13380,8 +13380,15 @@ fn reverse_is_judged_where_it_is_written() {
     s.y = Some(turned("count"));
     draws(&s);
 
-    let s = base().layer(Layer::new(Mark::Point).encode_def(Channel::Color, turned("value")));
-    refused(&s, "`color` has no axis to turn around");
+    // A measured `color`, `size` or `opacity` turns around too (ruled 2026-12-02);
+    // a categorical color and a shape have no high end to turn to.
+    for ch in [Channel::Color, Channel::Size, Channel::Opacity] {
+        draws(&base().layer(Layer::new(Mark::Point).encode_def(ch, turned("gdp"))));
+    }
+    let s = base().layer(Layer::new(Mark::Point).encode_def(Channel::Color, turned("continent")));
+    refused(&s, "takes the palette's next color");
+    let s = base().layer(Layer::new(Mark::Point).encode_def(Channel::Shape, turned("continent")));
+    refused(&s, "`shape` tells categories apart and has no scale to turn around");
     let mut s = PlotSpec::new().data("t").x("continent")
         .layer(Layer::new(Mark::Bar).transform(Transform::Count));
     s.x = Some(turned("continent"));

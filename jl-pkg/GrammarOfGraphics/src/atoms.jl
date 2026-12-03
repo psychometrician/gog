@@ -2247,8 +2247,14 @@ const HELP_NO_AXIS = """
 - `axis`: not taken. Only a position, `x`, `y` or `z`, draws an axis. gog
   refuses it when the plot is drawn, and names the three positions."""
 const HELP_NO_REVERSE = """
-- `reverse`: not taken. Only a position, `x`, `y` or `z`, has an axis to turn
-  around. gog refuses it when the plot is drawn, and names the three positions."""
+- `reverse`: not taken. Only a position, or a `color`, `size` or `opacity` that
+  measures a number, has a scale to turn around. gog refuses it when the plot is
+  drawn."""
+const HELP_REVERSE_MEASURE = """
+- `reverse`: `true` runs the scale from its high end to its low end: the largest
+  value takes the ramp's first color, is drawn smallest, or is drawn faintest. The
+  legend still lists the values in their own order. Only on a column of numbers;
+  to choose the colors of categories, name them in `palette()`."""
 const HELP_LEGEND_NUMBERS = """
 - `decimals`: how many decimal places each number in the legend is printed
   with, a whole number from 0 to 10.
@@ -2773,7 +2779,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
-$HELP_NO_REVERSE
+$HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2874,7 +2880,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
-$HELP_NO_REVERSE
+$HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 
 $HELP_CHANNEL_RETURNS
@@ -2915,7 +2921,7 @@ $HELP_NO_SPEED
 $HELP_NO_FREE
 $HELP_LEGEND
 $HELP_NO_AXIS
-$HELP_NO_REVERSE
+$HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
 
 $HELP_CHANNEL_RETURNS

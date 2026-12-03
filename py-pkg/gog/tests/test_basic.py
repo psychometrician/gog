@@ -4821,8 +4821,14 @@ _rim = render_svg(data(_ct, name="ct") + path * cluster(col.v, over=col.k) + x(c
 assert "<polyline" in _round and _round != _rim, "a circular tree draws, and turns around"
 assert render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v, reverse=True)) != \
     render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v)), "reverse turns the axis"
+# A measured color turns around too; a categorical color and a shape are refused,
+# each with direction (ruled 2026-12-02).
+assert render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v) + color(col.v, reverse=True)) != \
+    render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v) + color(col.v)), "reverse turns a ramp"
 _flow_says(lambda: render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v)
-                              + color(col.v, reverse=True)), "belongs on the three positions")
+                              + color(col.g, reverse=True)), "takes the palette's next color")
+_flow_says(lambda: render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v)
+                              + shape(col.g, reverse=True)), "has no scale to turn around")
 _flow_says(lambda: render_svg(data(_ct, name="ct") + bar * count + x(col.g, reverse=True)),
            "whose order is set with `order()`")
 ok("a circular tree draws, and `reverse` turns a position around")

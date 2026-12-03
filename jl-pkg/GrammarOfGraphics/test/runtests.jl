@@ -4177,7 +4177,12 @@ end
     @test occursin("<polyline", round) && round != rim
     @test render_svg(data(ct) + point + x(:v) + y(:v, reverse = true)) !=
           render_svg(data(ct) + point + x(:v) + y(:v))
-    @refuses render_svg(data(ct) + point + x(:v) + y(:v) + color(:v, reverse = true)) "belongs on the three positions"
+    # A measured color turns around too; a categorical color and a shape are
+    # refused, each with direction (ruled 2026-12-02).
+    @test render_svg(data(ct) + point + x(:v) + y(:v) + color(:v, reverse = true)) !=
+          render_svg(data(ct) + point + x(:v) + y(:v) + color(:v))
+    @refuses render_svg(data(ct) + point + x(:v) + y(:v) + color(:g, reverse = true)) "takes the palette's next color"
+    @refuses render_svg(data(ct) + point + x(:v) + y(:v) + shape(:g, reverse = true)) "has no scale to turn around"
     @refuses render_svg(data(ct) + bar * count + x(:g, reverse = true)) "whose order is set with `order()`"
 end
 

@@ -2327,9 +2327,17 @@ _AXIS_NOT_TAKEN = """
 """
 _REVERSE_NOT_TAKEN = """
     reverse : bool, optional
-        Not taken: only a position, `x`, `y` or `z`, has an axis to turn
-        around. gog refuses it when the plot is drawn, and names the three
-        positions.
+        Not taken: only a position, or a `color`, `size` or `opacity` that
+        measures a number, has a scale to turn around. gog refuses it when
+        the plot is drawn.
+"""
+_REVERSE_MEASURE = """
+    reverse : bool, optional
+        True runs the scale from its high end to its low end: the largest
+        value takes the ramp's first color, is drawn smallest, or is drawn
+        faintest. The legend still lists the values in their own order. Only
+        on a column of numbers; to choose the colors of categories, name them
+        in `palette()`.
 """
 _LEGEND_TAKEN = """
     legend : bool, optional
@@ -3081,7 +3089,7 @@ _MEASURE_PARAMETERS = dict(
             True writes each number in the legend as a percent: 0.25 is 25%.
             Not together with `short`.
     """,
-    reverse=_REVERSE_NOT_TAKEN,
+    reverse=_REVERSE_MEASURE,
 )
 
 # What a channel that tells categories apart says: `group`, `shape`, `pattern`,

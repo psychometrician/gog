@@ -3859,9 +3859,11 @@ export declare const map: Atom & {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] `true` runs the scale from its high end to
+ *   its low end: the largest value takes the ramp's first color, is drawn
+ *   smallest, or is drawn faintest. The legend still lists the values in their
+ *   own order. Only on a column of numbers; to choose the colors of categories,
+ *   name them in `palette()`.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -3949,8 +3951,10 @@ export declare function color(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * `true` runs the scale from its high end to its low end: the largest value
+   * takes the ramp's first color, is drawn smallest, or is drawn faintest. The
+   * legend still lists the values in their own order. Only on a column of
+   * numbers; to choose the colors of categories, name them in `palette()`.
    */
   reverse?: boolean;
   /**
@@ -4038,9 +4042,9 @@ export declare function colour(): never;
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -4106,8 +4110,9 @@ export declare function group(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * Not taken: only a position, or a `color`, `size` or `opacity` that measures
+   * a number, has a scale to turn around. gog refuses it when the plot is
+   * drawn.
    */
   reverse?: boolean;
   /**
@@ -4170,9 +4175,11 @@ export declare function group(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] `true` runs the scale from its high end to
+ *   its low end: the largest value takes the ramp's first color, is drawn
+ *   smallest, or is drawn faintest. The legend still lists the values in their
+ *   own order. Only on a column of numbers; to choose the colors of categories,
+ *   name them in `palette()`.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -4247,8 +4254,10 @@ export declare function size(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * `true` runs the scale from its high end to its low end: the largest value
+   * takes the ramp's first color, is drawn smallest, or is drawn faintest. The
+   * legend still lists the values in their own order. Only on a column of
+   * numbers; to choose the colors of categories, name them in `palette()`.
    */
   reverse?: boolean;
   /**
@@ -4302,9 +4311,9 @@ export declare function size(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -4372,8 +4381,9 @@ export declare function shape(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * Not taken: only a position, or a `color`, `size` or `opacity` that measures
+   * a number, has a scale to turn around. gog refuses it when the plot is
+   * drawn.
    */
   reverse?: boolean;
   /**
@@ -4433,9 +4443,11 @@ export declare function shape(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] `true` runs the scale from its high end to
+ *   its low end: the largest value takes the ramp's first color, is drawn
+ *   smallest, or is drawn faintest. The legend still lists the values in their
+ *   own order. Only on a column of numbers; to choose the colors of categories,
+ *   name them in `palette()`.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -4510,8 +4522,10 @@ export declare function opacity(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * `true` runs the scale from its high end to its low end: the largest value
+   * takes the ramp's first color, is drawn smallest, or is drawn faintest. The
+   * legend still lists the values in their own order. Only on a column of
+   * numbers; to choose the colors of categories, name them in `palette()`.
    */
   reverse?: boolean;
   /**
@@ -4565,9 +4579,9 @@ export declare function opacity(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] How many decimal places each number is
  *   printed with, a whole number from 0 to 10:
  *   `label(col.life, { decimals: 1 })` prints 70.72848 as 70.7. The places are
@@ -4650,8 +4664,9 @@ export declare function label(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * Not taken: only a position, or a `color`, `size` or `opacity` that measures
+   * a number, has a scale to turn around. gog refuses it when the plot is
+   * drawn.
    */
   reverse?: boolean;
   /**
@@ -4715,9 +4730,9 @@ export declare function label(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -4784,8 +4799,9 @@ export declare function pattern(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * Not taken: only a position, or a `color`, `size` or `opacity` that measures
+   * a number, has a scale to turn around. gog refuses it when the plot is
+   * drawn.
    */
   reverse?: boolean;
   /**
@@ -4846,9 +4862,9 @@ export declare function pattern(field: Column, options?: {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken yet: the strip above the panel
  *   writes each frame's name in its own way. gog refuses it when the plot is
  *   drawn.
@@ -4917,8 +4933,9 @@ export declare function play(field: Column, options?: {
    */
   axis?: boolean;
   /**
-   * Not taken: only a position, `x`, `y` or `z`, has an axis to turn around.
-   * gog refuses it when the plot is drawn, and names the three positions.
+   * Not taken: only a position, or a `color`, `size` or `opacity` that measures
+   * a number, has a scale to turn around. gog refuses it when the plot is
+   * drawn.
    */
   reverse?: boolean;
   /**

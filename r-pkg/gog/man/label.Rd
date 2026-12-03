@@ -59,8 +59,8 @@ significant digits unless \code{decimals} gives the places after the point, so
 \code{label(proportion, percent = TRUE)} prints 0.25 as 25\%. With \code{decimals} it
 gives the places after the point. Not with \code{short}.}
 
-\item{reverse}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis to
-turn around. gog refuses it here and names the three positions.}
+\item{reverse}{Not taken: only a position, or a \code{color}, \code{size} or \code{opacity}
+that measures a number, has a scale to turn around. gog refuses it here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

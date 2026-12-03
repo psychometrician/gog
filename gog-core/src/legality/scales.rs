@@ -1301,9 +1301,14 @@ pub(super) fn check_axis(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
 }
 
 /// `reverse = TRUE`, judged on the sentence as written (ruled 2026-11-28). It
-/// turns a position around, so it is refused on a channel with no axis, in a
-/// space whose directions carry no variable or belong to the earth, and when
-/// two bindings of one position disagree. Here too, for every binding and
+/// turns a position around, so it is refused in a space whose directions carry no
+/// variable or belong to the earth, and when two bindings of one position
+/// disagree. **It also turns a measured `color`, `size` or `opacity` around**
+/// (ruled 2026-12-02): the scale runs from its high end to its low end, so the
+/// largest value takes the ramp's first color, the smallest radius, the faintest
+/// opacity. One argument flips every ramp, where other tools name a reversed twin
+/// of each (`"viridis_r"`) or add an argument (`direction = -1`). It is refused on
+/// the channels with no scale (`group`, `label`, `play`, `shape`, `pattern`). Here too, for every binding and
 /// before any type is known, `limits` that run backwards are refused: the
 /// per-binding `check_limits` never sees an axis a transform writes, so
 /// `y(count, limits = c(40, 0))` drew with the pair dropped in silence.
@@ -1356,16 +1361,19 @@ pub(super) fn check_reverse(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
             }
         }
         if def.reverse.is_none() { continue }
+        let measured = matches!(channel, Channel::Color | Channel::Size | Channel::Opacity);
+        if measured { continue }
         if !position(channel) {
             let why = match channel {
                 Channel::Group => "`group` splits the rows and draws nothing to turn around.".to_string(),
                 Channel::Label => "`label` is the text a `text` mark writes.".to_string(),
                 Channel::Play => "`play` shows one frame at a time, along no axis.".to_string(),
-                _ => format!("`{c}` is read from its legend, not along an axis."),
+                _ => format!("`{c}` tells categories apart and has no scale to turn around."),
             };
             messages.push(format!(
-                "gog: `{c}({field})` is given `reverse`, and `{c}` has no axis to turn around: \
-                 {why} `reverse` belongs on the three positions, `x`, `y` and `z`."
+                "gog: `{c}({field})` is given `reverse`, and {why} `reverse` belongs on the \
+                 three positions, `x`, `y` and `z`, and on a `color`, `size` or `opacity` that \
+                 measures a number."
             ));
             continue;
         }
@@ -1398,7 +1406,9 @@ pub(super) fn check_reverse(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
 /// `reverse = TRUE` on a categorical position. Its order is a setting of its
 /// own, `order()`, which sorts the categories either way; turning the axis
 /// around would be a second word for the same picture. On a cluster tree's
-/// leaf axis the tree decides the order, and `order()` is refused there too.
+/// leaf axis the tree decides the order, and `order()` is refused there too. On
+/// a categorical `color` there is no high end to turn to: `palette()` names the
+/// colors instead.
 pub(super) fn check_reverse_kind(
     out: &mut Vec<Diagnostic>,
     def: &ChannelDef,
@@ -1408,10 +1418,25 @@ pub(super) fn check_reverse_kind(
     channel: &Channel,
     layer: &Layer,
 ) {
-    if !def.reverses() || !matches!(channel, Channel::X | Channel::Y | Channel::Z) { return }
+    if !def.reverses() { return }
     let categorical = matches!(def.scale.as_ref(), Some(ScaleType::Category))
         || (def.scale.is_none() && actual == VarType::Discrete);
     if !categorical { return }
+    // A categorical color has no high end and no low end: each category takes the
+    // palette's next color. Naming the colors is how one is chosen.
+    if *channel == Channel::Color {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{c}({field})` with `reverse` set to true turns a scale of numbers around, \
+                 and `{field}` is categorical: each category takes the palette's next color. \
+                 To give a category a color of your own, name it in `palette()`, as in \
+                 `palette(c(name = \"tomato\", …))`, with every category named."
+            ),
+        });
+        return;
+    }
+    if !matches!(channel, Channel::X | Channel::Y | Channel::Z) { return }
     let message = match layer.transforms.contains(&Transform::Cluster) {
         true => format!(
             "gog: `{c}({field})` with `reverse` set to true turns a continuous axis around, and \

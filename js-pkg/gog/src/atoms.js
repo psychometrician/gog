@@ -3103,9 +3103,11 @@ function checkSpeed(speed) {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] `true` runs the scale from its high end to
+ *   its low end: the largest value takes the ramp's first color, is drawn
+ *   smallest, or is drawn faintest. The legend still lists the values in their
+ *   own order. Only on a column of numbers; to choose the colors of categories,
+ *   name them in `palette()`.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -3231,9 +3233,11 @@ export function colour() {
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] `true` runs the scale from its high end to
+ *   its low end: the largest value takes the ramp's first color, is drawn
+ *   smallest, or is drawn faintest. The legend still lists the values in their
+ *   own order. Only on a column of numbers; to choose the colors of categories,
+ *   name them in `palette()`.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -3297,9 +3301,11 @@ export const size = scaledChannel("size");
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] `true` runs the scale from its high end to
+ *   its low end: the largest value takes the ramp's first color, is drawn
+ *   smallest, or is drawn faintest. The legend still lists the values in their
+ *   own order. Only on a column of numbers; to choose the colors of categories,
+ *   name them in `palette()`.
  * @param {number} [options.decimals] How many decimal places each number in the
  *   legend is printed with, a whole number from 0 to 10.
  * @param {boolean} [options.short] `true` writes each number in the legend
@@ -3354,9 +3360,9 @@ export const opacity = scaledChannel("opacity");
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -3411,9 +3417,9 @@ export const group = plainChannel("group");
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -3476,9 +3482,9 @@ export const shape = plainChannel("shape");
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken: this channel tells categories
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
@@ -3534,9 +3540,9 @@ export const pattern = plainChannel("pattern");
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] How many decimal places each number is
  *   printed with, a whole number from 0 to 10:
  *   `label(col.life, { decimals: 1 })` prints 70.72848 as 70.7. The places are
@@ -3626,9 +3632,9 @@ export const label = plainChannel("label");
  * @param {boolean} [options.axis] Not taken: only a position, `x`, `y` or `z`,
  *   draws an axis. gog refuses it when the plot is drawn, and names the three
  *   positions.
- * @param {boolean} [options.reverse] Not taken: only a position, `x`, `y` or
- *   `z`, has an axis to turn around. gog refuses it when the plot is drawn, and
- *   names the three positions.
+ * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
+ *   `size` or `opacity` that measures a number, has a scale to turn around. gog
+ *   refuses it when the plot is drawn.
  * @param {number} [options.decimals] Not taken yet: the strip above the panel
  *   writes each frame's name in its own way. gog refuses it when the plot is
  *   drawn.

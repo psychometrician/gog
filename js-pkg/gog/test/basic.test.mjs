@@ -4895,8 +4895,15 @@ test("a circular tree draws, and `reverse` turns a position around", () => {
   assert.notStrictEqual(
     render_svg(plot(data(ct), point, x(col.v), y(col.v, { reverse: true }))),
     render_svg(plot(data(ct), point, x(col.v), y(col.v))));
-  assert.throws(() => render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.v, { reverse: true }))),
-    (e) => e.message.includes("belongs on the three positions"));
+  // A measured color turns around too; a categorical color and a shape are
+  // refused, each with direction (ruled 2026-12-02).
+  assert.notStrictEqual(
+    render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.v, { reverse: true }))),
+    render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.v))));
+  assert.throws(() => render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.g, { reverse: true }))),
+    (e) => e.message.includes("takes the palette's next color"));
+  assert.throws(() => render_svg(plot(data(ct), point, x(col.v), y(col.v), shape(col.g, { reverse: true }))),
+    (e) => e.message.includes("has no scale to turn around"));
   assert.throws(() => render_svg(plot(data(ct), layer(bar, count), x(col.g, { reverse: true }))),
     (e) => e.message.includes("whose order is set with `order()`"));
 });

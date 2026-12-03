@@ -149,6 +149,17 @@ data(gapminder_asia) + line + x(year) + y(life) + group(country) + size(gdp)
 
 맨 위의 일본 선은 1960년대부터 굵어지고, 2007년에 위에서 둘째인 한국 선은 1980년대부터 굵어집니다.
 
+기대수명이 가장 짧은 나라가 눈에 띄도록, `reverse = TRUE`로 크기를 반대로 정하면 가장 큰 값이 가장 작게, 가장 작은 값이 가장 크게 그려집니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size(life, reverse = TRUE)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, size는 거꾸로 놓은 life별."*
+
+범례에는 여전히 가장 작은 값인 39.61년이 맨 위에 있고, 이제 그 옆에 가장 큰 원이 놓입니다.
+
 ## `shape` {#shape}
 
 학술지가 그림을 흑백으로 인쇄하면, 여러분이 고른 색이 서로 거의 똑같아 보이는 회색으로 나옵니다. 이럴 때는 색 대신 기호로 무리를 나누어야 합니다.
@@ -261,6 +272,17 @@ data(gapminder_asia) + line + x(year) + y(life) + group(country) +
 *"gapminder Asia에서: line, x는 year, y는 life, country별로 묶음, opacity는 population별."*
 
 1962년에 아래로 꺾이는 중국 선과 2007년에 가장 낮은 인도 선이 가장 진하고, 나머지 세 선은 처음부터 끝까지 흐립니다. `edge`와 `rule`, 그리고 `bounds`로 그린 `interval`은 행마다 선을 하나씩 그리므로, 이런 마크에서는 선마다 그 행의 불투명도를 씁니다.
+
+`reverse = TRUE`를 적으면 불투명도가 반대로 정해져서, 인구가 많았던 곳일수록 선이 흐립니다.
+
+```{r}
+data(gapminder_asia) + line + x(year) + y(life) + group(country) +
+  opacity(population, reverse = TRUE)
+```
+
+*"gapminder Asia에서: line, x는 year, y는 life, country별로 묶음, opacity는 거꾸로 놓은 population별."*
+
+이제 중국 선과 인도 선이 가장 흐리고, 인구가 늘수록 더 흐려집니다. 나머지 세 선은 처음부터 끝까지 진합니다.
 
 모든 선에 같은 불투명도를 주려면 설정을 씁니다. 여기서는 `group(country)`로 행을 나라마다 선 하나로 나누고, `style(opacity = 0.4)`로 다섯 선의 불투명도를 모두 0.4로 정했습니다.
 
@@ -474,6 +496,37 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 거부 메시지에는 그 이유와 함께 고치는 방법 세 가지가 나옵니다. 범주형 팔레트를 쓰거나, 범주마다 색을 하나씩 적은 목록을 쓰거나, 흑백으로 인쇄할 그림이라면 `shape()`을 쓰는 것입니다.
 
+### 색 램프를 거꾸로 놓기: `reverse` {#running-a-ramp-the-other-way}
+
+`blue`에서는 기대수명이 가장 짧은 나라가 가장 옅은 점으로 그려지는데, 이 나라들을 진한 색으로 나타내고 싶을 수도 있습니다. 채널에 `reverse = TRUE`를 적으면 척도가 큰 값 쪽에서 작은 값 쪽으로 놓이므로, 가장 큰 값과 가장 작은 값의 색이 서로 바뀝니다. 위치를 거꾸로 놓을 때 쓰는 인수와 같으며([`reverse`](scales.qmd#reverse-an-axis-from-high-to-low)), 어느 색 램프에나 쓸 수 있습니다. 아래 그래프 네 개는 2007년의 나라들을 기대수명에 따라 색칠합니다. 위에는 gog가 기본값으로 쓰는 색 램프를, 아래에는 `viridis`를 썼고, 오른쪽 그래프에서는 색 램프를 거꾸로 놓았습니다.
+
+```{r}
+#| fig-height: 7
+((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+    color(life) + title("blue")) |
+   (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+      color(life, reverse = TRUE) + title("blue, reversed"))) /
+  ((data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+      color(life) + palette("viridis") + title("viridis")) |
+     (data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+        color(life, reverse = TRUE) + palette("viridis") +
+        title("viridis, reversed")))
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 life별, 그 옆에 color를 거꾸로 놓은 life별로 바꾼 같은 그래프; 그 아래에 viridis 팔레트로 바꾼 같은 두 그래프."*
+
+거꾸로 놓은 `blue` 그래프에서는 기대수명이 가장 긴 나라가 가장 옅은 점으로, 가장 짧은 나라가 진한 파랑으로 그려집니다. 거꾸로 놓은 `viridis` 그래프에서는 가장 긴 나라가 진한 보라, 가장 짧은 나라가 노랑입니다. 범례에는 어느 그래프에서나 가장 긴 기대수명이 맨 위에 있고, 그 옆에 바뀐 색이 놓입니다. `size`와 `opacity`도 `reverse`로 같은 방식으로 거꾸로 놓을 수 있습니다([`size`](#size), [`opacity`](#opacity)). 발산형 색 램프에 쓰면 양 끝의 색이 서로 바뀝니다([발산형 색 램프](#diverging-ramps)).
+
+범주형 열에는 큰 쪽도 작은 쪽도 없으므로, 범주형 열에 쓴 `reverse`는 거부됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  color(continent, reverse = TRUE)
+```
+
+거부 메시지에는 그 대신 `palette()`에 범주마다 색을 적으라는 안내가 나옵니다([범주 이름으로 색 정하기](#colors-by-name)).
+
 ### 발산형 색 램프 {#diverging-ramps}
 
 순차형 색 램프는 값이 얼마나 큰지를 나타냅니다. 발산형 색 램프는 값이 가운데에서 어느 쪽으로 얼마나 떨어져 있는지를 나타냅니다. 변화량, 잔차, 상관계수, 평소 값과의 차이(anomaly)는 모두 0보다 클 수도 있고 작을 수도 있습니다. gog에는 발산형 색 램프가 두 개 있습니다.
@@ -515,6 +568,18 @@ data(cashflow) + point + x(step) + y(delta) +
 `limits`로 색 램프의 가운데를 정할 때 알아 둘 점이 두 가지 있습니다. 첫째, 가운데를 정해도 색이 바뀌는 정도는 양쪽이 같습니다. 가운데의 어느 쪽에서든 색이 같은 만큼 다르면 데이터도 같은 만큼 다르며, 이런 색 램프를 **선형**(linear)이라고 합니다. 어떤 그래프 도구는 가운데 값을 정한 다음 양쪽을 저마다 데이터의 끝까지 늘이는데, 이렇게 만든 척도는 더 이상 선형이 아닙니다. 둘째, `limits`를 정하면 gog는 [그 범위 밖의 행을 뺍니다](scales.qmd). 그러니 범위는 데이터가 다 들어갈 만큼 넓게 잡아야 합니다. 여기서 `c(-50, 50)`을 쓰면 `delta`가 120인 Opening 행이 빠지고, 메시지에는 6개 행 가운데 1개가 범위 밖에 있다는 내용이 나옵니다.
 
 대칭인 범위에는 단점이 하나 있으며, 위 그래프에서 그 단점을 볼 수 있습니다. `delta`의 가장 작은 값은 -32이므로, 색 램프의 파란 쪽 절반 가운데 -32부터 -120까지는 쓰이지 않습니다. 음수인 세 점(Refunds, Costs, Tax)은 옅은 회청색으로 그려집니다. 그래도 값이 0보다 큰지 작은지가 중요하다면 대칭인 범위를 쓰십시오. 0이 회색으로 나타나야 하기 때문입니다. 0보다 큰지 작은지가 중요하지 않다면 `blue` 같은 순차형 색 램프를 쓰십시오. 그러면 색 램프의 색을 처음부터 끝까지 모두 쓸 수 있습니다.
+
+재무제표에서는 흔히 음수인 금액을 빨강으로 나타냅니다. `blue_red`에서는 음수인 금액의 마크가 파랑으로 칠해집니다. `reverse = TRUE`로 양 끝의 색을 서로 바꾸면 이 마크가 빨강이 되고, 0은 그대로 회색입니다.
+
+```{r}
+data(cashflow) + point + x(step) + y(delta) +
+  color(delta, limits = c(-120, 120), reverse = TRUE) + palette("blue_red") +
+  style(size = 9) + title("Reversed: a negative amount is red")
+```
+
+*"cashflow 데이터에서: point, x는 step, y는 delta, color는 -120부터 120까지의 거꾸로 놓은 delta별, blue red 팔레트로."*
+
+이제 음수인 세 점은 옅은 빨강이고, 120인 Opening 점은 진한 파랑입니다.
 
 ### 기준색 직접 정하기 {#stops-of-your-own}
 

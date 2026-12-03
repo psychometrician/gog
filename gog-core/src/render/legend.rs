@@ -600,7 +600,14 @@ pub(crate) fn collect_legends(
         boxes.push(LegendBox {
             title,
             rows,
-            gradient: Some(crate::render::palette::strip_stops(&stops)),
+            // The strip runs from the smallest value at the bottom to the largest
+            // at the top, as its labels do; on a reversed scale its colors run
+            // the other way, so it is read upside down.
+            gradient: Some({
+                let mut strip = crate::render::palette::strip_stops(&stops);
+                if sc.turn(0.0) > 0.5 { strip.reverse() }
+                strip
+            }),
             opacity: None,
         });
         break 'color_ramp;
@@ -780,6 +787,11 @@ pub(crate) fn collect_legends(
 /// middle as 1980, not 1979.5. A size or an opacity key draws it exactly there;
 /// a color strip's labels sit at fixed rows, so its middle label stays within a
 /// pixel of its place on the strip.
+///
+/// `f` is in the values' order, so a key lists its values the same way on a
+/// reversed scale; the fraction returned is where the swatch is drawn
+/// ([`ChannelScale::turn`]), so on a reversed scale the largest value takes the
+/// first color.
 fn key_stop(sc: &ChannelScale, col: &[f64], f: f64) -> (f64, f64) {
     let v = sc.value_at(f);
     let whole = col.iter().filter(|x| x.is_finite()).all(|x| x.fract() == 0.0);
@@ -790,7 +802,7 @@ fn key_stop(sc: &ChannelScale, col: &[f64], f: f64) -> (f64, f64) {
             return (r, at);
         }
     }
-    (v, f)
+    (v, sc.turn(f))
 }
 
 fn drawn_scale(

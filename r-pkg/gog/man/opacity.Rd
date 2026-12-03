@@ -62,8 +62,11 @@ T, as \code{label()} does.}
 \item{percent}{\code{TRUE} writes each number in the legend as a percent: 0.25 is
 25\%. Not with \code{short}.}
 
-\item{reverse}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis to
-turn around. gog refuses it here and names the three positions.}
+\item{reverse}{\code{TRUE} runs the scale from its high end to its low end: the
+largest value takes the ramp's first color, is drawn smallest, or is drawn
+faintest. The legend still lists the values in their own order. Only on a
+column of numbers; to choose the colors of categories, name them in
+\code{palette()}.}
 
 \item{exponent}{The exponent of a \code{"power"} scale, a number greater than 0,
 and required with it. Each value is read at its power: 0.5 is the square

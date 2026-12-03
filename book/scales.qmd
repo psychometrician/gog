@@ -1384,6 +1384,12 @@ In `polar()`, a reversed `y` puts the high end at the center, and a reversed `x`
 runs the angle counterclockwise. [Cluster](cluster.qmd#the-circular-tree) uses a
 reversed `y` to put a tree's leaves on the rim.
 
+`reverse = TRUE` also reverses a `color`, `size` or `opacity` that maps a column
+of numbers, so the largest and the smallest value swap colors, sizes or
+opacities. [Running a ramp the other way](channels.qmd#running-a-ramp-the-other-way)
+draws it for a color, and the [`size`](channels.qmd#size) and
+[`opacity`](channels.qmd#opacity) sections draw the other two.
+
 ## `axis`: leaving an axis out {#axis-leaving-an-axis-out}
 
 A person looking at a plot reads a position's value from an axis, as they read
