@@ -134,7 +134,9 @@ pub(super) fn check_area_overlap(
 ///
 /// Whether the points have a slot to swarm in at all is data-aware, so it is asked
 /// by [`check_swarm`] with the axis types in hand.
-pub(super) fn check_dodge(out: &mut Vec<Diagnostic>, layer: &Layer) {
+pub(super) fn check_dodge(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
+) {
     if !layer.transforms.contains(&Transform::Dodge) {
         return;
     }
@@ -178,19 +180,60 @@ pub(super) fn check_dodge(out: &mut Vec<Diagnostic>, layer: &Layer) {
     // 2. A split to separate: any channel that splits, the same list the statistics
     //    split by (`split_fields_of`). `pattern` alone counts, since 2026-09-23: it
     //    splits a mark, so its groups are groups to set side by side.
-    if split_fields_of(layer).is_empty() {
+    if splits_of(spec, layer, df).is_empty() {
         // The channels this mark takes that split it, and no other: advising
         // `group` on a `bar`, which refuses it, sent the reader to a second refusal.
+        let (why, ramped) = nothing_splits(spec, layer, df, name);
         let add = or_list(&splitting_channels(&layer.mark).iter()
-            .map(|ch| format!("`{}(<field>)`", channel_name(ch)))
+            .map(|ch| if ramped && *ch == Channel::Color {
+                "a categorical `color(<field>)`".to_string()
+            } else {
+                format!("`{}(<field>)`", channel_name(ch))
+            })
             .collect::<Vec<_>>());
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `{name} * dodge` has no groups to set side by side — nothing splits the \
-                 mark. Add {add} so there are groups to dodge."
+                "gog: `{name} * dodge` has no groups to set side by side — {why}. Add {add} \
+                 so there are groups to dodge."
             ),
         });
+    }
+}
+
+/// The columns that split a layer into groups for `stack` and `dodge`: those of
+/// the splitting channels (`split_fields_of`), less a numeric one. A numeric
+/// `color` gives each mark one color from the ramp and splits nothing (ruled
+/// 2026-12-03, when a bar's color began to take numbers), which is how the
+/// statistics and the writers already read it (`transform::apply` keeps only text
+/// columns). A column a transform writes is judged by the kind of value it writes;
+/// a table's column by its own type. Without the table, every field counts, as
+/// before.
+pub(super) fn splits_of<'a>(
+    spec: &PlotSpec, layer: &'a Layer, df: Option<&DataFrame>,
+) -> Vec<&'a str> {
+    split_fields_of(layer).into_iter().filter(|f| {
+        match super::columns::written_column(spec, layer, f) {
+            Some(kind) => kind != VarType::Continuous,
+            None => df.map_or(true, |d| actual_type(d, f) != Some(VarType::Continuous)),
+        }
+    }).collect()
+}
+
+/// Why there are no groups, and whether a numeric `color` is the reason: nothing
+/// splits the mark, or the `color` maps numbers, which split nothing. The second
+/// sends the reader to a categorical column, since a `color` is already written.
+fn nothing_splits(
+    spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>, name: &str,
+) -> (String, bool) {
+    let numeric = layer.encodings.get(&Channel::Color).map(|d| d.field.as_str())
+        .filter(|f| !splits_of(spec, layer, df).contains(f)
+            && split_fields_of(layer).contains(f));
+    match numeric {
+        Some(f) => (format!(
+            "`color({f})` maps numbers, which give each `{name}` one color from the ramp \
+             and split nothing"), true),
+        None => ("nothing splits the mark".to_string(), false),
     }
 }
 
@@ -310,7 +353,9 @@ pub(super) fn check_group_gathers(
 ///      so a pile of points is a **count of rows** and the layer needs the transform
 ///      that counts them — `bin` on a continuous axis, `count` on a categorical
 ///      one. It needs no split: the dot plot piles a single series.
-pub(super) fn check_stack(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Layer) {
+pub(super) fn check_stack(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
+) {
     if !layer.transforms.contains(&Transform::Stack) {
         return;
     }
@@ -431,7 +476,7 @@ pub(super) fn check_stack(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &La
     // reader in a circle. `"zero"` and `"wiggle"` keep the refusal: a lone pile on
     // the floor is a plain bar, and a lone band has no neighbors to keep flat.
     let centered = layer.stack.as_ref().and_then(|s| s.baseline.as_deref()) == Some("center");
-    if split_fields_of(layer).is_empty() && !centered {
+    if splits_of(spec, layer, df).is_empty() && !centered {
         // The funnel is offered only where a pile can be moved: `check_baseline`
         // refuses a centered pile outside the plane, and a message must not suggest
         // a sentence the next check refuses (found 2026-11-29, when the cube's bar
@@ -442,11 +487,13 @@ pub(super) fn check_stack(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &La
         } else {
             ""
         };
+        let (why, ramped) = nothing_splits(spec, layer, df, name);
+        let color = if ramped { "a categorical `color(<field>)`" } else { "`color(<field>)`" };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `{name} * stack` has no groups to pile up — nothing splits the mark. Add \
-                 `color(<field>)` (or `group(<field>)`) so there are groups to stack.{funnel}"
+                "gog: `{name} * stack` has no groups to pile up — {why}. Add {color} (or \
+                 `group(<field>)`) so there are groups to stack.{funnel}",
             ),
         });
     }

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use crate::data::DataFrame;
 use crate::ir::{Channel, Layer, Transform};
-use crate::render::palette::PALETTE_GOG;
+use crate::render::palette::{ramp_at, PALETTE_GOG};
 use crate::render::encode::{opacity_at, OPACITY_DEFAULT};
 use crate::render::pattern::{FillTexture, PatternMap};
 use crate::render::nest::Nest;
@@ -36,6 +36,9 @@ impl SvgRenderer {
         // axis, negative infinity on a log one (clamped to the axis foot).
         ext_base: f64,
         color_map: &HashMap<String, String>,
+        // The sequential ramp a numeric `color` reads (ruled 2026-12-03): one color
+        // per bar, the way a zone's cell or a point takes one.
+        ramp: &[String],
         clip: &str,
         // Polar: when `Some`, the position axis is bent into a circle and every
         // bar becomes an annular sector — a wedge of the rose. Nothing above the
@@ -125,6 +128,9 @@ impl SvgRenderer {
         // it leaves no gap.
         let too_short = |len: f64, least: f64| if stacked || floating { !(len > 0.0) } else { len < least };
         let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
+        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field));
+        let color_scale = whole.channel_scale(layer, &Channel::Color);
+        let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
         let opacity_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.float_col(&c.field));
         let op_scale = whole.channel_scale(layer, &Channel::Opacity);
 
@@ -190,9 +196,13 @@ impl SvgRenderer {
             if keep.is_some_and(|k| !k.get(i).copied().unwrap_or(false)) {
                 continue;
             }
+            let ramped: String;
             let color: &str = if let Some(labels) = color_labels {
                 let lbl = labels.get(i).map(String::as_str).unwrap_or("");
                 color_map.get(lbl).map(String::as_str).unwrap_or(&default_color)
+            } else if let Some(vals) = color_vals {
+                ramped = ramp_at(&stops, color_scale.fraction(vals.get(i).copied().unwrap_or(f64::NAN)));
+                &ramped
             } else {
                 &default_color
             };
@@ -430,6 +440,10 @@ impl SvgRenderer {
         x_field: &str, y_field: &str, z_field: &str,
         cat_x: Option<&[String]>, cat_y: Option<&[String]>,
         color_map: &HashMap<String, String>,
+        // A numeric `color` gives each column one color from the ramp (ruled
+        // 2026-12-03), which the faces then shade as they shade a palette color.
+        whole: &Whole<'_>,
+        ramp: &[String],
         clip: &str,
         scene: &Scene,
         z_base: f64,
@@ -466,6 +480,9 @@ impl SvgRenderer {
         if n == 0 { return; }
 
         let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
+        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field));
+        let color_scale = whole.channel_scale(layer, &Channel::Color);
+        let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
         let st = &layer.style;
         let default_color = super::set_color(layer).unwrap_or_else(|| PALETTE_GOG[0].to_string());
         let o = st.opacity.unwrap_or(1.0);
@@ -504,12 +521,17 @@ impl SvgRenderer {
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
         for i in order {
-            let color: &str = match color_labels {
-                Some(labels) => {
+            let ramped: String;
+            let color: &str = match (color_labels, color_vals) {
+                (Some(labels), _) => {
                     let lbl = labels.get(i).map(String::as_str).unwrap_or("");
                     color_map.get(lbl).map(String::as_str).unwrap_or(&default_color)
                 }
-                None => &default_color,
+                (None, Some(vals)) => {
+                    ramped = ramp_at(&stops, color_scale.fraction(vals.get(i).copied().unwrap_or(f64::NAN)));
+                    &ramped
+                }
+                (None, None) => &default_color,
             };
             let top = unit_norm(z_col[i], zs);
             let (nx0, nx1) = (unit_norm(x0s[i], xs), unit_norm(x1s[i], xs));

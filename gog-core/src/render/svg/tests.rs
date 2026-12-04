@@ -15879,6 +15879,44 @@ fn arranged_plots_that_disagree_on_reverse_draw_two_axes() {
     assert_eq!(count(&same, "50"), 1, "agreeing plots share one axis: {:?}", text_of(&same));
 }
 
+/// **A numeric `color` gives each bar one color from the ramp** (ruled 2026-12-03).
+/// The renderer read only a text color on a bar, so a numeric one, refused until
+/// now, would have drawn every bar in the default blue. Flat, as a histogram, bent
+/// into a rose and stood up in the cube, each bar takes the ramp's color for its
+/// own value, and the plot draws the ramp's key.
+#[test]
+fn a_numeric_color_gives_each_bar_its_own_color_from_the_ramp() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("kind", ["a", "a", "a", "b", "b", "c"].iter().map(|s| s.to_string()).collect())
+        .with_float("v", vec![1.0, 2.0, 2.5, 4.0, 4.5, 8.0])
+        .with_float("w", vec![3.0, 1.0, 2.0, 5.0, 4.0, 2.0]))]);
+    let fills = |svg: &str| -> std::collections::BTreeSet<String> {
+        svg.split("<rect").chain(svg.split("<path").skip(1)).skip(1)
+            .filter_map(|el| el.split("fill=\"").nth(1).map(|f| f[..f.find('"').unwrap()].to_string()))
+            .filter(|f| f.starts_with('#') && f.len() == 7)
+            .collect()
+    };
+    let counted = Layer::new(Mark::Bar).transform(Transform::Count).encode(Channel::Color, "count");
+    let flat = PlotSpec::new().data("t").x("kind").layer(counted.clone());
+    let rose = flat.clone().coord(CoordSpace::Polar(crate::ir::PolarView::default()));
+    let hist = PlotSpec::new().data("t").x("v")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Bin).encode(Channel::Color, "count"));
+    let cube = PlotSpec::new().data("t").x("v").y("w")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Bin).encode(Channel::Color, "count"))
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default()));
+    for (name, spec) in [("flat", &flat), ("rose", &rose), ("hist", &hist), ("cube", &cube)] {
+        let svg = SvgRenderer::default().render(spec, &t);
+        let colors = fills(&svg);
+        assert!(colors.len() >= 3, "{name}: the bars take several ramp colors: {colors:?}");
+        assert!(svg.contains("linearGradient"), "{name}: the ramp's key is drawn");
+    }
+    // The default blue a plain bar takes is gone: every bar reads the ramp.
+    let plain = PlotSpec::new().data("t").x("kind").layer(Layer::new(Mark::Bar).transform(Transform::Count));
+    assert!(fills(&SvgRenderer::default().render(&plain, &t)).contains("#4e79a7"));
+    let ramped = fills(&SvgRenderer::default().render(&flat, &t));
+    assert!(!ramped.contains("#4e79a7"), "{ramped:?}");
+}
+
 /// **A whole-plot `group` beside points draws as the line's own `group` does**
 /// (ruled 2026-12-03). The points draw each row on their own, so the plot's
 /// `group` passes over them to the line, and the picture is the one where

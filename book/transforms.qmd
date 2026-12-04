@@ -3779,8 +3779,8 @@ own.
 
 | Column | Written by | What it holds | Named with |
 |---|---|---|---|
-| `count` | `bin`, `count`, `flow` | the number of rows in each bin, value, cell or path | `y(count)`, `label(count)`; on two columns, as in `zone * bin`, `color(count)` ([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)); under `flow`, on a table with no `count` column, only `y(count)`, or `x(count)` to run the stages from top to bottom ([Flow](flow.qmd#one-row-per-person)) |
-| `proportion` | `proportion` | each one's share of all the rows, so the shares sum to 1 | `y(proportion)`, `label(proportion)` alone or after `bin` or `count`; only `label(proportion)` after a summary such as `sum`; on two columns, `color(proportion)` ([Zone](marks/zone.qmd#bin-cuts-count-tallies)) |
+| `count` | `bin`, `count`, `flow` | the number of rows in each bin, value, cell or path | `y(count)`, `label(count)`, `color(count)` on a bar ([below](#other-columns-a-transform-writes)); on two columns, as in `zone * bin`, `color(count)` on a zone ([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)); under `flow`, on a table with no `count` column, only `y(count)`, or `x(count)` to run the stages from top to bottom ([Flow](flow.qmd#one-row-per-person)) |
+| `proportion` | `proportion` | each one's share of all the rows, so the shares sum to 1 | `y(proportion)`, `label(proportion)` and, on a bar, `color(proportion)` alone or after `bin` or `count`; only `label(proportion)` after a summary such as `sum`; on two columns, `color(proportion)` ([Zone](marks/zone.qmd#bin-cuts-count-tallies)) |
 | `density` | `density`, alone or after `bin` | the height of the estimated curve, the estimate in each cell or face, or after `bin` each bin's count divided by the number of rows and the bin's width | `y(density)`, `label(density)`; on two columns, `color(density)` ([Zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [Surface](marks/surface.qmd#color-by-height-per-face)) |
 | `cumulative` | `cumulative` | the running total | `y(cumulative)`, `label(cumulative)` after `bin` or `count`; only `label(cumulative)` after a column on `y`, such as `sales` |
 | `direction` | `cumulative` | whether each row raised the running total or lowered it, `increase` or `decrease`, and `total` for the closing bar that `total = TRUE` adds. A table with its own `direction` column keeps it | `color(direction)` ([Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)) |
@@ -3893,18 +3893,18 @@ A cluster tree takes `color(distance)` the same way
 each bar, as
 [Text](marks/text.qmd#number-labels-the-value-on-each-mark) shows. A `zone`'s
 color takes a continuous column, so `color(count)` draws a heatmap, as the table
-above shows. A bar's color needs a categorical
-column, and `count` is continuous, so this sentence is refused:
+above shows. A bar's color takes a continuous column too, so `color(count)`
+gives each bar one color from a ramp, darker for a larger count:
 
 ```{r}
-#| error: true
 data(gapminder_2007) + bar * count + x(continent) + color(count)
 ```
 
-To color the bars, name a categorical column, such as `color(continent)`. To
-show each bar's count by how faint it is, write `opacity(count)`, the channel the
-message names. `opacity` takes a continuous column, so the count is accepted.
-Oceania, with two countries, has the faintest bar:
+*"Given gapminder 2007: bars derived by count, x is continent, color by count."*
+
+Africa, with 52 countries, has the darkest bar. `opacity(count)` shows the
+count another way, by how faint each bar is. Oceania, with two countries, has
+the faintest bar:
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + opacity(count)
@@ -3913,9 +3913,9 @@ data(gapminder_2007) + bar * count + x(continent) + opacity(count)
 *"Given gapminder 2007: bars derived by count, x is continent, opacity by
 count."*
 
-Here the opacity repeats what the height already shows. The example shows only
-that `opacity` accepts a column that a transform writes, just as it accepts a
-column of your table.
+Here the color and the opacity repeat what the height already shows.
+`color(count)` and `opacity(count)` show only that each channel accepts a column
+that a transform writes, just as it accepts a column of your table.
 
 A sunburst is not colored by `name`. Each node would get a color of its own, all
 the levels would share one legend, and the names are already written on the plot

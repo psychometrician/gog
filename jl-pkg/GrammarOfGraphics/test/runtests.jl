@@ -4282,6 +4282,16 @@ end
     @refuses render_svg(data(boys) + x(:age) + y(:height) + group(:boy) + point) "`group` on a `point`"
 end
 
+# A numeric `color` gives each bar one color from the ramp (ruled 2026-12-03),
+# with the ramp's key; it splits nothing, so `stack` alone with it is refused.
+# The same block runs in all four bindings.
+@testset "a numeric color gives each bar its own color from the ramp" begin
+    cars = (kind = ["a", "a", "a", "b", "b", "c"],)
+    svg = render_svg(data(cars) + bar * count + x(:kind) + color(:count))
+    @test occursin("linearGradient", svg) && !occursin("#4e79a7", svg)
+    @refuses render_svg(data(cars) + bar * count * stack + x(:kind) + color(:count)) "`color(count)` maps numbers"
+end
+
 # A clustered tile plot with one position says it needs a category on each: it
 # refused the empty leaf axis as "``", a name the table does not have. The same
 # block runs in all four bindings.
@@ -4480,9 +4490,10 @@ end
 end
 
 # A type refusal offers only the channels that take the column on that mark.
-# `size(<category>)` on a point offered `pattern`, which a point refuses, and
-# `bar + color(<number>)` was given no direction, though `opacity` draws it. The same
-# block runs in all four bindings.
+# `size(<category>)` on a point offered `pattern`, which a point refuses, and a numeric
+# `color` on a whisker is sent to `size` or `opacity`. (A bar was the second case until
+# 2026-12-03, when its color began to take numbers.) The same block runs in all four
+# bindings.
 @testset "a type refusal offers only the channels the mark takes" begin
     t = (g = ["a", "b", "c"], v = [1.0, 2.0, 3.0], w = [3.0, 5.0, 4.0])
     said(p) = try
@@ -4492,7 +4503,9 @@ end
     end
     sized = said(data(t) + point + x(:v) + y(:w) + size(:g))
     @test occursin("Use `color` or `shape` to distinguish categories", sized) && !occursin("pattern", sized)
-    @test occursin("Use `opacity` to show a continuous column", said(data(t) + bar + x(:g) + y(:v) + color(:w)))
+    @test occursin("Use `size` or `opacity` to show a continuous column",
+                   said(data(t) + interval * range + x(:g) + y(:v) + color(:w)))
+    @test said(data(t) + bar + x(:g) + y(:v) + color(:w)) == ""
 end
 
 # A channel a mark does not have is refused toward the marks that do. The mapping

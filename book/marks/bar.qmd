@@ -70,6 +70,28 @@ The legend repeats the names on the x axis, because the same column is on
 both. `color(country, legend = FALSE)` keeps the colors and [leaves the legend
 out](../channels.qmd#leaving-a-legend-out).
 
+A bar's height shows one number, and its color can show a second. `color` also
+takes a continuous column: each bar gets one color from a **ramp**, a range of
+colors from light to dark, darker for a larger number
+([Sequential ramps](../channels.qmd#ramps)). The legend shows the ramp. Each
+bar's height is a country's gold medals, and its color is that country's silver
+medals:
+
+```{r}
+data(medals) + bar + x(country) + y(gold) + color(silver)
+```
+
+*"Given the medals: bars, x is country, y is gold, color by silver."*
+
+USA has the most silver medals, 37, and the darkest bar. Germany has the
+fewest, 10, and the palest. Unlike a category, a number on `color` does not
+split the rows into groups: each country still has one bar. So
+[`dodge`](#grouped-bars-side-by-side) has no groups to set side by side, and
+[`stack`](#stacked-bars-piled-up) none to pile up ([What it
+refuses](#what-it-refuses)). The cookbook colors bars that run left and right
+from zero with a ramp from blue to red ([Above and below a
+reference](../cookbook/reference.qmd#can-the-color-show-the-distance-too)).
+
 ## Ordering bars {#ordering-bars}
 
 In what order should the bars appear? A reader looking for the largest value
@@ -1669,8 +1691,8 @@ derived by cumulative, x is year, y is sales."*
 top of one another. On a bar they place the
 bars that would share one slot. `dodge` sets them side by side, and `stack`
 piles them up. `stack(share = TRUE)` also piles them up, and divides each piece
-by its bar's total. All three need the rows split by `color`, `pattern` or
-`group`, so that each slot holds more than one bar. The `gm_eras` table, shown in
+by its bar's total. All three need the rows split by a categorical `color`, or
+by `pattern` or `group`, so that each slot holds more than one bar. The `gm_eras` table, shown in
 [Horizontal bars](#horizontal-bars), holds one row for each country in each era,
 so each plot also needs a summary before the modifier. The `dodge`
 plot averages `life`. The two stacks add up `population`, because only an amount
@@ -1748,11 +1770,12 @@ row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
 
 ## What it refuses {#what-it-refuses}
 
-The five refusals below have different causes. The first two belong to the
+The six refusals below have different causes. The first two belong to the
 transform rather than the mark: `bin` needs a continuous axis to cut, and `count`
-computes the number it draws. The other three belong to the mark: a bar is a
-fill rather than a stroke, a bar needs a number to measure, and on a bar with no
-transform, splitting by `group` would change nothing.
+computes the number it draws. The other four belong to the mark: a bar is a
+fill rather than a stroke, a bar needs a number to measure, on a bar with no
+transform splitting by `group` would change nothing, and a number on `color`
+gives `stack` nothing to pile.
 
 Binning cuts a continuous axis into intervals, so there is nothing for it to cut
 on a categorical one:
@@ -1821,15 +1844,30 @@ the second fix as well: a statistic such as `mean`, as in
 `color(era)` in place of `group(era)`, which gives each era its own color and a
 legend. On this table it still needs `mean * dodge` to draw one bar for each era.
 
+The sixth refusal is `stack` with only a number on `color`. A number gives each
+bar one color from a ramp but does not split the rows, so each slot still holds
+one bar, and there is nothing to pile up:
+
+```{r}
+#| error: true
+data(gm_eras) + bar * sum * stack + x(continent) + y(population) +
+  color(population)
+```
+
+The message asks for a categorical column on `color`. `color(era)` splits each
+continent's population into its two eras, and `stack` piles them, as in
+[Stacked bars: piled up](#stacked-bars-piled-up).
+
 ## In short {#in-short}
 
 This chapter drew bars: rectangles from zero to a value, upright when the
 categories are on `x` and on their side when they are on `y`. A bar's length is
-its value, so its axis reaches zero. The chapter ordered bars, handled duplicate
-categories and negative values, and drew histograms with `bin`, overlaid and
-cumulative. With a split, `dodge` sets the bars side by side and `stack` piles
-them, filled to one in the 100% stacked bar and centered on zero in a funnel. A
-waterfall starts each bar at the total before it.
+its value, so its axis reaches zero. `color` gives each category its own color,
+or, with a continuous column, each bar one color from a ramp. The chapter
+ordered bars, handled duplicate categories and negative values, and drew
+histograms with `bin`, overlaid and cumulative. With a split, `dodge` sets the bars side by side and
+`stack` piles them, filled to one in the 100% stacked bar and centered on zero
+in a funnel. A waterfall starts each bar at the total before it.
 
 ## What comes next {#what-comes-next}
 

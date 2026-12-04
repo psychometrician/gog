@@ -122,7 +122,7 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             X => rule(Must, Either, Some(Either)), // categorical x = strip plot
             Y => rule(Must, Either, Some(Either)), // categorical y = horizontal strip plot
             // Both: a categorical palette for text, a sequential ramp for
-            // numbers. `line` and `bar` stay discrete-only — see their rows.
+            // numbers. `area` and `ribbon` stay discrete-only — see their rows.
             Color => rule(Can, Either, Some(Either)).settable(),
             Size => rule(Can, Continuous, Some(Continuous)).settable(),
             Shape => rule(Can, Discrete, Some(Discrete)).settable(),
@@ -225,7 +225,14 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             // "Orientation" below.
             X => rule(Must, Either, Some(Either)),
             Y => rule(Must, Either, Some(Either)),
-            Color => rule(Can, Discrete, Some(Discrete)).settable(),
+            // Both (ruled 2026-12-03): a categorical column splits the bars and
+            // takes the palette, a numeric one gives each bar one color from the
+            // ramp. A bar is one rectangle holding one value, which is the test a
+            // measured color asks of a mark (a stroke's segments, a mesh's faces,
+            // a zone's cells); an `area` is one region and stays discrete. A
+            // numeric color splits nothing, so it gives `stack` and `dodge` no
+            // groups (`collision::splits_of`).
+            Color => rule(Can, Either, Some(Either)).settable(),
             Size => CANNOT,  // bar extent is y; size would be redundant
             Shape => CANNOT, // a bar has no glyph
             Pattern => rule(Can, Discrete, Some(Discrete)).settable(), // one hatch per category

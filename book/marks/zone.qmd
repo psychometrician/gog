@@ -539,9 +539,10 @@ bar shows a larger number. The legend shows about how many rows each shade
 stands for.
 
 A zone's `color` takes a continuous column like the count, and gives each value
-a color from a [ramp](../channels.qmd#ramps). `bar`, `area` and `ribbon` take
-only categories in `color`. A bar, an area and a ribbon already show a number by
-their length or by their edges. A heatmap cell does not: `bin` sets the size and
+a color from a [ramp](../channels.qmd#ramps). A bar, an area and a ribbon
+already show a number by their length or by their edges, so a bar's color can
+show a second number, and an area and a ribbon take only categories in `color`.
+A heatmap cell has no length: `bin` sets the size and
 edges of every cell, so only a cell's color shows its count. That is why a
 heatmap needs no new mark: its cells are zones, colored by their counts.
 

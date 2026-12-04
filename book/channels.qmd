@@ -71,9 +71,9 @@ Which points belong together? A scatterplot of positions alone cannot say, so th
 come from a column.
 
 `color(field)` maps a column to color, and a legend appears automatically. On
-`point`, `line`, `step`, `path`, `zone` and `surface` it takes *either* kind of
-column, and the kind decides what color means. On the other marks it takes only
-a categorical column.
+`point`, `line`, `step`, `path`, `bar`, `zone` and `surface` it takes *either*
+kind of column, and the kind decides what color means. On the other marks it
+takes only a categorical column.
 
 It is spelled `color`, and only `color`. gog writes American English throughout
 and accepts no second spelling, so `colour`, which ggplot2 accepts, does not

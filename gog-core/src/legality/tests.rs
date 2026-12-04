@@ -2478,12 +2478,21 @@ fn a_layer_may_name_its_own_measurement_on_color_whichever_channel_carries_it() 
 #[test]
 fn a_mark_whose_color_cannot_hold_a_number_says_so_rather_than_blaming_the_spelling() {
     // The other side of the exemption, and the reason it is gated rather than
-    // general. A 3-D `bar` measures with `z` exactly as a surface does, and takes a
-    // **categorical** color only — a column is a region, which is `area`'s ruling.
-    // So `color(count)` there must stay refused: waving it through would hand the
-    // renderer a binding it drops in silence, and a silently ignored binding is the
-    // silent letter this grammar is built against. What it must not do is call a
-    // correctly spelled word a typo.
+    // general. An `area` is one region, and its color takes categories only, so
+    // `color(density)` over its own estimate must stay refused: waving it through
+    // would hand the renderer a binding it drops in silence, and a silently ignored
+    // binding is the silent letter this grammar is built against. What it must not
+    // do is call a correctly spelled word a typo. (A 3-D `bar` was this test's mark
+    // until 2026-12-03, when a bar's color, flat or in the cube, took numbers: one
+    // color per column. It is now the accepted half below.)
+    let curve = PlotSpec::new().data("t").x("gdp")
+        .layer(Layer::new(Mark::Area).transform(Transform::Density)
+            .encode(Channel::Color, "density"));
+    let d = check(&curve, &data());
+    assert!(d.iter().any(|x| x.is_fatal()), "{:?}", msgs(&d));
+    assert!(d.iter().all(|x| !x.message.contains("spelling")), "spelled right: {:?}", msgs(&d));
+    assert!(d.iter().any(|x| x.message.contains("categorical")), "say what color needs: {:?}",
+            msgs(&d));
     let df = HashMap::from([(
         "t".to_string(),
         DataFrame::new()
@@ -2498,9 +2507,7 @@ fn a_mark_whose_color_cannot_hold_a_number_says_so_rather_than_blaming_the_spell
                 .encode(Channel::Color, "count"),
         );
     let d = check(&spec, &df);
-    assert_eq!(kinds(&d), vec![DiagnosticKind::Illegal], "{:?}", msgs(&d));
-    assert!(!d[0].message.contains("spelling"), "the word is spelled right: {}", d[0].message);
-    assert!(d[0].message.contains("categorical"), "say what color needs: {}", d[0].message);
+    assert!(d.iter().all(|x| !x.is_fatal()), "a column takes its count's color: {:?}", msgs(&d));
 }
 
 #[test]
@@ -3956,15 +3963,49 @@ fn every_channel_a_type_refusal_offers_draws() {
         }
     }
     assert!(offered > 10, "the offers were exercised: {offered}");
-    // The two recorded cases, whole.
+    // The two recorded cases, whole. A bar's color takes numbers since 2026-12-03,
+    // so the numeric case is a whisker's, whose color still takes categories only.
+    let whisker = check(&PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Interval).transform(Transform::Range)
+            .encode(Channel::Color, "gdp")), &data());
+    assert!(whisker.iter().any(|x| x.message.contains(
+        "Use `size` or `opacity` to show a continuous column")), "{:?}", msgs(&whisker));
     let bar = check(&PlotSpec::new().data("t").x("continent").y("life")
         .layer(Layer::new(Mark::Bar).encode(Channel::Color, "gdp")), &data());
-    assert!(bar[0].message.contains("Use `opacity` to show a continuous column"), "{:?}", bar[0]);
+    assert!(bar.iter().all(|x| !x.is_fatal()), "a bar takes a numeric color: {:?}", msgs(&bar));
     let text = check(&PlotSpec::new().data("t").x("gdp").y("life")
         .layer(Layer::new(Mark::Text).encode(Channel::Label, "continent")
             .encode(Channel::Size, "continent")), &data());
     assert!(text.iter().any(|x| x.message.contains("Use `color` to distinguish categories")),
         "{:?}", msgs(&text));
+}
+
+/// **A numeric `color` splits nothing, so it gives `stack` and `dodge` no groups**
+/// (ruled 2026-12-03, when a bar's color began to take numbers). Counted as a
+/// split, `bar * count * stack + color(count)` would pass and pile nothing; the
+/// refusal says why there are no groups and asks for a categorical column. With
+/// a categorical color beside it, the pile has its groups.
+#[test]
+fn a_numeric_color_gives_stack_and_dodge_no_groups() {
+    let counted = |offset: Transform, color: &str| PlotSpec::new().data("t").x("continent")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Count).transform(offset)
+            .encode(Channel::Color, color));
+    for (offset, word) in [(Transform::Stack, "stack"), (Transform::Dodge, "dodge")] {
+        let d = check(&counted(offset.clone(), "count"), &data());
+        assert!(d.iter().any(|x| x.is_fatal()
+            && x.message.contains(&format!("`bar * {word}` has no groups"))
+            && x.message.contains("`color(count)` maps numbers, which give each `bar` one \
+                color from the ramp and split nothing")
+            && x.message.contains("a categorical `color(<field>)`")), "{word}: {:?}", msgs(&d));
+        // A table's numeric column is judged by the table.
+        let d = check(&PlotSpec::new().data("t").x("continent").y("life")
+            .layer(Layer::new(Mark::Bar).transform(Transform::Mean).transform(offset.clone())
+                .encode(Channel::Color, "life")), &data());
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("maps numbers")),
+                "{word}: {:?}", msgs(&d));
+        let d = check(&counted(offset, "region"), &data());
+        assert!(d.iter().all(|x| !x.is_fatal()), "{word}: {:?}", msgs(&d));
+    }
 }
 
 #[test]
@@ -5849,8 +5890,8 @@ fn a_count_turned_into_a_share_is_named_not_called_a_misspelling() {
     assert!(m.contains("drop `proportion` from every layer that has it"), "{m}");
     let m = refusal(PlotSpec::new().data("t").x("life")
         .layer(shares(Layer::new(Mark::Bar)).encode(Channel::Color, "count")));
-    assert!(m.contains("`color` on `bar` draws neither, and `opacity(proportion)` shows the share"),
-            "{m}");
+    // A bar's color reads numbers since 2026-12-03, so it is sent to the share.
+    assert!(m.contains("`color(proportion)` reads the share"), "{m}");
     // `proportion` alone counts the rows too, and writes only the share.
     let m = refusal(PlotSpec::new().data("t").x("continent")
         .layer(Layer::new(Mark::Point).transform(Transform::Proportion).encode(Channel::Size, "count")));
@@ -6343,12 +6384,16 @@ fn a_written_column_is_judged_by_its_channel_not_called_missing() {
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Assumption
         && x.message.contains("not your table's `count` column")), "{:?}", msgs(&d));
 
-    // The wrong kind: the channel's own type refusal.
+    // The wrong kind: the channel's own type refusal. A label's color takes
+    // categories only; a bar's takes the count since 2026-12-03.
+    let d = one(PlotSpec::new().data("t").x("continent")
+        .layer(counted(Mark::Text).encode(Channel::Label, "count").encode(Channel::Color, "count")));
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("names the `count` that `text * count` writes, a continuous")
+        && x.message.contains("needs a categorical (text) column")), "{:?}", msgs(&d));
     let d = one(PlotSpec::new().data("t").x("continent")
         .layer(counted(Mark::Bar).encode(Channel::Color, "count")));
-    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
-        && x.message.contains("names the `count` that `bar * count` writes, a continuous")
-        && x.message.contains("needs a categorical (text) column")), "{:?}", msgs(&d));
+    assert!(!d.iter().any(|x| x.is_fatal()), "a bar's color takes its count: {:?}", msgs(&d));
 
     // A sunburst giving each node a color of its own is refused, settled (ruled
     // 2026-11-20), toward the colorings worth having: the first level, the last,
@@ -8633,7 +8678,7 @@ fn transform_grid_agrees_with_the_dedicated_checks() {
         let expect = |t: Transform| mark_takes_transform(m, &t) != TransformLegality::None;
 
         let mut out = Vec::new();
-        check_dodge(&mut out, &split(Transform::Dodge));
+        check_dodge(&mut out, &cat_x, None, &split(Transform::Dodge));
         assert_eq!(out.is_empty(), expect(Transform::Dodge), "{m:?} dodge: {out:?}");
 
         // `stack`'s secondary condition is not the same sentence for every mark,
@@ -8646,7 +8691,7 @@ fn transform_grid_agrees_with_the_dedicated_checks() {
             Mark::Point => split(Transform::Stack).transform(Transform::Count),
             _ => split(Transform::Stack),
         };
-        check_stack(&mut out, &cat_x, &stack_layer);
+        check_stack(&mut out, &cat_x, None, &stack_layer);
         assert_eq!(out.is_empty(), expect(Transform::Stack), "{m:?} stack: {out:?}");
 
         let mut out = Vec::new();

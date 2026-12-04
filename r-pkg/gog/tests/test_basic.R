@@ -7788,6 +7788,23 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# A numeric `color` gives each bar one color from the ramp (ruled 2026-12-03),
+# with the ramp's key; it splits nothing, so `stack` alone with it is refused.
+# The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  cars <- data.frame(kind = c("a", "a", "a", "b", "b", "c"))
+  svg <- render_svg(data(cars) + bar * count + x(kind) + color(count))
+  if (!grepl("linearGradient", svg, fixed = TRUE) || grepl("#4e79a7", svg, fixed = TRUE))
+    stop("FAIL: a numeric color on a bar should ramp, with its key")
+  said <- tryCatch({ render_svg(data(cars) + bar * count * stack + x(kind) + color(count)); "" },
+                   error = function(e) conditionMessage(e))
+  if (!grepl("`color(count)` maps numbers", said, fixed = TRUE))
+    stop("FAIL: a numeric color gives stack no groups: ", said)
+  cat("PASS: a numeric color gives each bar its own color from the ramp\n")
+})
+
+# ---------------------------------------------------------------------------
 # A clustered tile plot with one position bound says it needs a category on
 # each: it refused the empty leaf axis as "``", a name the table does not have.
 # The same block runs in all four bindings.
@@ -8008,18 +8025,20 @@ local({
 
 # ---------------------------------------------------------------------------
 # A type refusal offers only the channels that take the column on that mark.
-# `size(<category>)` on a point offered `pattern`, which a point refuses, and
-# `bar + color(<number>)` was given no direction, though `opacity` draws it.
-# The same block runs in all four bindings.
+# `size(<category>)` on a point offered `pattern`, which a point refuses, and a
+# numeric `color` on a whisker is sent to `size` or `opacity`. (A bar was the
+# second case until 2026-12-03, when its color began to take numbers.) The same
+# block runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
   t <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 3), w = c(3, 5, 4))
   said <- function(p) tryCatch({ render_svg(p); "" }, error = function(e) conditionMessage(e))
   sized <- said(data(t) + point + x(v) + y(w) + size(g))
-  colored <- said(data(t) + bar + x(g) + y(v) + color(w))
+  colored <- said(data(t) + interval * range + x(g) + y(v) + color(w))
   if (!grepl("Use `color` or `shape` to distinguish categories", sized, fixed = TRUE) ||
       grepl("pattern", sized, fixed = TRUE) ||
-      !grepl("Use `opacity` to show a continuous column", colored, fixed = TRUE))
+      !grepl("Use `size` or `opacity` to show a continuous column", colored, fixed = TRUE) ||
+      nzchar(said(data(t) + bar + x(g) + y(v) + color(w))))
     stop("FAIL: a type refusal should offer only what the mark takes: ", sized, "\n", colored)
   cat("PASS: a type refusal offers only the channels the mark takes\n")
 })

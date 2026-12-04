@@ -408,12 +408,12 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
 
         // `dodge` is legal on the slot marks, with a group split to separate, and on
         // `point`, whose own rows collide — refused with direction otherwise (spec §5).
-        check_dodge(&mut out, layer);
+        check_dodge(&mut out, spec, df, layer);
 
         // `stack` is `dodge`'s sibling: legal only on the accumulating marks
         // (`bar`, `area`), and only with a group split to pile — the same two
         // conditions, refused with the geometry-aware direction (spec §5).
-        check_stack(&mut out, spec, layer);
+        check_stack(&mut out, spec, df, layer);
         // Where the pile hangs: a baseline that names one of the three, and a space
         // with an origin to spend. Structural, so it sits with `check_stack` rather
         // than in the df-gated block below.
@@ -865,12 +865,12 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // ordinary missing-column check — the exemption is for this layer's own
             // measurement, not for every color binding on a mark that has one.
             if *channel == Channel::Color && measurement_column(spec, layer) == Some(*field) {
-                // Only where the mark's color can actually carry a number. A 3-D
-                // `bar` measures with `z` too and takes a **categorical** color only
-                // (a column is a region, `area`'s ruling), so exempting it here would
-                // hand the renderer a binding it drops in silence — §12's silent
-                // letter, and the one failure the manual promises never happens. It
-                // gets the refusal it always deserved instead of a spelling hint.
+                // Only where the mark's color can actually carry a number: exempting
+                // a mark whose color cannot would hand the renderer a binding it
+                // drops in silence — §12's silent letter, and the one failure the
+                // manual promises never happens. It gets a refusal instead of a
+                // spelling hint. A `bar`, flat or in the cube, carries one since
+                // 2026-12-03 (one value per column); `area` and `ribbon` do not.
                 if r.renders.is_some_and(|v| v.accepts(VarType::Continuous)) {
                     continue;
                 }

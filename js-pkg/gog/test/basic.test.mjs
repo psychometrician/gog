@@ -5020,6 +5020,18 @@ test("a whole-plot group passes over points to the line, with a note", () => {
     /`group` on a `point`/);
 });
 
+// A numeric `color` gives each bar one color from the ramp (ruled 2026-12-03),
+// with the ramp's key; it splits nothing, so `stack` alone with it is refused.
+// The same block runs in all four bindings.
+test("a numeric color gives each bar its own color from the ramp", () => {
+  const cars = data({ kind: ["a", "a", "a", "b", "b", "c"] }, { name: "cars" });
+  const svg = render_svg(plot(cars, layer(bar, count), x(col.kind), color(col.count)));
+  assert.ok(svg.includes("linearGradient") && !svg.includes("#4e79a7"),
+    "a numeric color on a bar should ramp");
+  refuses(() => render_svg(plot(cars, layer(bar, count, stack), x(col.kind), color(col.count))),
+    /`color\(count\)` maps numbers/);
+});
+
 // A clustered tile plot with one position says it needs a category on each: it
 // refused the empty leaf axis as "``", a name the table does not have. The same
 // block runs in all four bindings.
@@ -5207,9 +5219,10 @@ test("a ribbon with z hears only the cube", () => {
 });
 
 // A type refusal offers only the channels that take the column on that mark.
-// `size(<category>)` on a point offered `pattern`, which a point refuses, and
-// `bar + color(<number>)` was given no direction, though `opacity` draws it. The same
-// block runs in all four bindings.
+// `size(<category>)` on a point offered `pattern`, which a point refuses, and a numeric
+// `color` on a whisker is sent to `size` or `opacity`. (A bar was the second case until
+// 2026-12-03, when its color began to take numbers.) The same block runs in all four
+// bindings.
 test("a type refusal offers only the channels the mark takes", () => {
   const t = { g: ["a", "b", "c"], v: [1, 2, 3], w: [3, 5, 4] };
   assert.throws(
@@ -5217,9 +5230,10 @@ test("a type refusal offers only the channels the mark takes", () => {
     (e) => e.message.includes("Use `color` or `shape` to distinguish categories") && !e.message.includes("pattern")
   );
   assert.throws(
-    () => render_svg(plot(data(t), bar, x(col.g), y(col.v), color(col.w))),
-    (e) => e.message.includes("Use `opacity` to show a continuous column")
+    () => render_svg(plot(data(t), layer(interval, range), x(col.g), y(col.v), color(col.w))),
+    (e) => e.message.includes("Use `size` or `opacity` to show a continuous column")
   );
+  render_svg(plot(data(t), bar, x(col.g), y(col.v), color(col.w)));  // a bar takes a numeric color
 });
 
 // A channel a mark does not have is refused toward the marks that do. The mapping

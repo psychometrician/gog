@@ -170,6 +170,40 @@ India 7.24 years below. The bars of Vietnam and Malaysia are nearly the same
 length, 2.31 and 2.30 years, and so are the bars of Indonesia and Thailand, 1.29
 and 1.32. Bars on both sides of zero need no new atom, only negative values.
 
+## Can the color show the distance too? {#can-the-color-show-the-distance-too}
+
+`color(side)` gives the two sides two colors, but every bar on one side gets the
+same color. A diverging ramp such as `blue_red` colors each value by its
+distance from a center: blue below the center, red above it, and gray at it
+([Diverging ramps](../channels.qmd#diverging-ramps)). Mapping `gap` to `color`
+with `blue_red` colors each bar by how far its country is from the median:
+
+```{r}
+data(gm_twelve_2007) + bar + y(country) + x(gap) + order(gap, desc = TRUE) +
+  color(gap) + palette("blue_red")
+```
+
+*"Given the gapminder twelve in 2007: bars, y is country, x is gap, ordered by
+gap, largest first, color by gap, with the blue red palette."*
+
+China's bar is blue, although China is 1.02 years above the median. The gray
+center of the ramp is halfway between the smallest gap, -7.24, and the largest,
+10.66: 1.71 years. China is the only country with a gap between 0 and 1.71.
+`limits = c(-11, 11)` holds every gap and puts the gray center at zero, the
+median:
+
+```{r}
+data(gm_twelve_2007) + bar + y(country) + x(gap) + order(gap, desc = TRUE) +
+  color(gap, limits = c(-11, 11)) + palette("blue_red") +
+  title("Years above or below the world median")
+```
+
+*"Given the gapminder twelve in 2007: bars, y is country, x is gap, ordered by
+gap, largest first, color by gap from -11 to 11, with the blue red palette."*
+
+Japan, 10.66 years above the median, has the darkest red bar, and India, 7.24
+years below it, has the darkest blue bar. China's bar is now nearly gray.
+
 ## How did the distance change over the years? {#how-did-the-distance-change-over-the-years}
 
 The data has one year every five years, and the world median rose each time,
@@ -271,17 +305,18 @@ section also says why gog keeps the minus sign on the axis.
 
 ## What this section refuses {#what-this-section-refuses}
 
-A [diverging ramp](../channels.qmd#diverging-ramps) colors each value by its
-distance from a center, so it might seem the natural way to color the
-diverging bar chart. On a `bar`, `color` takes only a categorical column, so the
-sentence with `color(gap)` is refused:
+The section above colors `gap`, a continuous column. `blue_red` is a diverging
+ramp for a continuous column, and `side` is a categorical column with the values
+Above and Below, so this sentence is refused:
 
 ```{r}
 #| error: true
-data(gm_twelve_2007) + bar + y(country) + x(gap) + color(gap) +
+data(gm_twelve_2007) + bar + y(country) + x(gap) + color(side) +
   palette("blue_red")
 ```
 
-The message says that `color` on a `bar` needs a categorical column, and that
-`opacity` can show a continuous one. That is why the diverging bar chart is
-colored by `side`, a categorical column, and not by `gap`.
+The message offers the categorical palettes `gog`, `okabe` and `soft`, or one
+color for each category. To color the two sides red and blue, write each
+category's name beside its color ([Colors by name](../channels.qmd#colors-by-name)):
+`palette(c(Above = "#b2182b", Below = "#2166ac"))` gives Above a dark red and
+Below a dark blue.

@@ -85,6 +85,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   kept with a message. `ticks` sets only where the ticks go: their labels still
   come from the axis and from `percent`, `short` and `decimals`.
 
+- **A bar takes a column of numbers on `color`.** Each bar gets one color from
+  the ramp, with the ramp's key, flat, in `polar()` and in the cube:
+  `bar * count + x(class) + color(count)`, or a diverging bar chart colored by
+  its own distance, `color(gap, limits = c(-11, 11)) + palette("blue_red")`.
+  It was refused toward `opacity`. A number on `color` does not split the bars,
+  so `stack` or `dodge` with only a numeric `color` is refused, and the message
+  asks for a categorical column.
+
 ### Changed
 
 - **In R, a gog name masked by a package attached after gog is refused with

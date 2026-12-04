@@ -4069,7 +4069,7 @@ impl SvgRenderer {
                             // projector turns into a solid.
                             Mark::Bar => self.write_bars_3d(&mut svg, layer, df, xs, ys, zs,
                                 x_field, y_field, z_field, cat_x.as_deref(), cat_y.as_deref(),
-                                &color_map, &clip, &scene, z_bar_base),
+                                &color_map, whole, &ramp, &clip, &scene, z_bar_base),
                             // The sheet through the samples, and the one mark that draws
                             // *only* here. It takes no `cat_x`/`cat_y`: a face asserts
                             // every value between two nodes, so both positions are
@@ -4259,7 +4259,7 @@ impl SvgRenderer {
                         }
                         Mark::Line  => self.write_line(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, &color_map, &ramp, &clip, pol_ref),
                         Mark::Area  => self.write_area(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, area_base, &color_map, &clip, pol_ref, &ground),
-                        Mark::Bar   => self.write_bars(&mut svg, layer, share, keep.as_deref(), whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, ext_base, &color_map, &clip, pol_ref, &ground, nst.as_ref()),
+                        Mark::Bar   => self.write_bars(&mut svg, layer, share, keep.as_deref(), whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, ext_base, &color_map, &ramp, &clip, pol_ref, &ground, nst.as_ref()),
                         Mark::Step  => self.write_step(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, area_base, &color_map, &ramp, &clip, pol_ref),
                         Mark::Interval => self.write_interval(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, &color_map, &clip, pol_ref),
                         Mark::Box => self.write_box(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, &color_map, &clip, pol_ref),
