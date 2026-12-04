@@ -121,6 +121,7 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | 그래프 하나를 쓰는 방법의 수 | 두 가지인 경우가 많습니다(`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | 한 가지 |
 | 로그 척도 적기 | 값을 바꾸는 방식마다 따로 있는 척도 함수인 `scale_x_log10()` | 채널의 괄호 안에 적는 `x(gdp, scale = "log")` |
 | 축을 거꾸로 놓기 | 척도 함수인 `scale_y_reverse()` | 채널의 괄호 안에 적는 `y(depth, reverse = TRUE)`. 범주 축에서는 그 대신 `order(continent, desc = TRUE)`로 범주의 순서를 정합니다([척도](scales.qmd#reverse-an-axis-from-high-to-low)) |
+| 눈금을 놓을 자리 정하기 | 척도 함수인 `scale_x_continuous(breaks = c(…))` | 채널의 괄호 안에 적는 `x(year, ticks = c(1952, 1972, 1992, 2007))`. 자리만 정하고, 눈금 글씨는 축이 적습니다. 축 밖의 눈금은 경고 없이 빼지 않고 거부합니다([척도](scales.qmd#ticks-ticks-where-you-choose)) |
 | 로그 축에 놓인 0 이하인 값 | 경고를 내고 뺍니다 | 문장을 거부하고, 어떻게 고치면 되는지가 메시지에 나옵니다 |
 | 로그 축에 그리는 평균 | 기하평균(geometric mean) | 데이터의 단위 그대로 계산한 평균 |
 | 발산형(diverging) 색 램프의 가운데 정하기 | `scale_color_gradient2(midpoint = 0)`. 가운데 값을 고정하고, 양쪽을 저마다 데이터의 끝까지 늘입니다 | 이미 범위를 정하는 데 쓰는 인수인 `limits = c(-k, k)`. 이 범위의 한가운데가 그대로 가운데 값이 되므로, 가운데 값을 정하는 인수를 따로 두지 않았습니다. 가운데의 양쪽 어디에서나 값이 같은 만큼 바뀌면 색도 같은 만큼 바뀌므로, 색 램프는 선형(linear)입니다. |
@@ -200,7 +201,7 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 
 | ggplot2에서 | gog에 없는 것 |
 |---|---|
-| `scale_*_continuous(breaks =, labels =)` | 눈금을 놓을 위치와 눈금에 적을 글씨를 직접 정하기. `tick_count`로 눈금 개수를 정하면 어디에 놓을지는 gog가 정하므로, '0, 50, 100에 눈금 놓기'나 범주 이름을 다른 글씨로 바꾸기는 적을 수 없습니다. 숫자를 적는 방식은 정할 수 있습니다. `percent`, `short`, `decimals`로 `scales::percent`가 하는 일, K, M, B, T를 붙여 줄인 숫자, 소수점 아래 자릿수를 고정한 숫자를 모두 적을 수 있습니다([척도](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
+| `scale_*_continuous(labels = )` | 눈금에 적을 글씨를 직접 정하기. 눈금을 놓을 자리는 `ticks`로 적을 수 있지만([척도](scales.qmd#ticks-ticks-where-you-choose)), 눈금이나 범주에 다른 글씨를 적는 방법은 없습니다. 숫자를 적는 방식은 정할 수 있습니다. `percent`, `short`, `decimals`로 `scales::percent`가 하는 일, K, M, B, T를 붙여 줄인 숫자, 소수점 아래 자릿수를 고정한 숫자를 모두 적을 수 있습니다([척도](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
 | `coord_transform()`, `coord_trans()` | 통계값을 계산한 뒤에 좌표를 바꾸는 방식. 이렇게 하면 직선이 곡선으로 휩니다. gog의 `log`와 `power` 척도는 기준 축에서는 변환보다 먼저, 측정값 축에서는 변환 뒤에 적용됩니다([척도와 변환의 순서](scales.qmd#the-order-of-a-scale-and-a-transform)). 통계값을 계산한 뒤에 좌표를 바꾸는 방식은 넣을지 말지 정하지 않았습니다. |
 | `labs(alt = )`, `get_alt_text()` | 여러분이 직접 쓰는 대체 텍스트(alt text). 그래프마다 화면 낭독 프로그램(screen reader)이 읽을 이름이 이미 붙어 있습니다. 그 이름은 그래프의 제목이고, 제목이 없으면 "Points, x is gdp, y is life"처럼 무엇을 그렸는지 말하는 문장입니다. 이와 따로 여러분이 쓴 글을 붙일 수는 없습니다. |
 | `after_scale()`, `stage()` | 척도가 값을 색으로 바꾼 다음, 그 색으로 다른 채널의 값을 계산하기. 막대 색보다 어둡게 그린 테두리가 그 예입니다 |
@@ -246,20 +247,20 @@ peek(lung_survival)
 peek(lung_at_risk)
 ```
 
-곡선은 `step`으로 그리며, 위험 대상자 수는 첫째 그래프 아래에 둔 둘째 그래프에 `text`로 적습니다. 두 그래프는 `days` 축을 함께 쓰며, 둘 다 `tick_count = 8`을 똑같이 적었습니다. 그래서 두 축에는 200일마다 같은 눈금이 놓이고, 위험 대상자 수는 저마다 위쪽 곡선 그래프의 세로 눈금선 바로 아래에 놓입니다.
+곡선은 `step`으로 그리며, 위험 대상자 수는 첫째 그래프 아래에 둔 둘째 그래프에 `text`로 적습니다. 두 그래프는 `days` 축을 함께 쓰며, 둘 다 `ticks = c(0, 200, 400, 600, 800, 1000)`으로 같은 눈금을 적었습니다. 그래서 두 축에는 200일마다 같은 눈금이 놓이고, 위험 대상자 수는 저마다 위쪽 곡선 그래프의 세로 눈금선 바로 아래에 놓입니다.
 
 ```{r}
-(data(lung_survival) + step + x(days, tick_count = 8) + y(surviving) +
-   color(sex) + palette(c(Female = "#e15759", Male = "#4e79a7")) +
+(data(lung_survival) + step + x(days, ticks = c(0, 200, 400, 600, 800, 1000)) +
+   y(surviving) + color(sex) + palette(c(Female = "#e15759", Male = "#4e79a7")) +
    y_label("Share surviving") +
    title("Survival of 228 patients with advanced lung cancer, by sex")) /
-  (data(lung_at_risk) + text + x(days, tick_count = 8) + y(sex) +
-     label(at_risk) + color(sex, legend = FALSE) +
+  (data(lung_at_risk) + text + x(days, ticks = c(0, 200, 400, 600, 800, 1000)) +
+     y(sex) + label(at_risk) + color(sex, legend = FALSE) +
      palette(c(Female = "#e15759", Male = "#4e79a7")) +
      theme(height = 110) + y_label("At risk"))
 ```
 
-*"lung survival 데이터에서: step 윤곽선, x는 days, 눈금은 8개, y는 surviving, color는 sex별; 그 아래에 lung at risk 데이터에서: text, x는 days, 눈금은 8개, y는 sex, label은 at risk별, color는 sex별, 범례 없음."*
+*"lung survival 데이터에서: step 윤곽선, x는 days, 눈금은 0, 200, 400, 600, 800, 1000, y는 surviving, color는 sex별; 그 아래에 lung at risk 데이터에서: text, x는 days, 눈금은 같은 자리, y는 sex, label은 at risk별, color는 sex별, 범례 없음."*
 
 색은 그래프마다 따로 정해지므로, 팔레트(palette)를 두 그래프에 모두 적었습니다. 팔레트에서 성별마다 색을 하나씩 정해 두었으므로, 행이 어떤 순서로 놓여 있든 같은 성별은 늘 같은 색으로 그려집니다. 둘째 범례는 `legend = FALSE`를 적어 그리지 않았습니다. 이 연구에서는 여성이 더 오래 살았습니다. 400일에서 곡선을 보면 여성은 약 절반이 살아 있지만, 남성은 3분의 1이 채 되지 않습니다. 위험 대상자 수는 곡선보다 빨리 줄어듭니다. 위험 대상자로는 연구에 남아 있는 환자만 세는데, 63명은 살아 있는 채로 연구에서 빠졌기 때문입니다.
 
