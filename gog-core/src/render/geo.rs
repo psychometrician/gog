@@ -263,6 +263,72 @@ pub(crate) fn project_frame(
     df.clone().with_float(x_field, xs).with_float(y_field, ys)
 }
 
+/// The longest step, in degrees, a cell's edge is drawn in once it is projected.
+/// A parallel is straight under both projections, but under `preserve = "area"` a
+/// meridian bends toward the poles, so an edge is sampled at least this often to
+/// follow it. Two degrees is finer than a pixel on a world map at ordinary sizes.
+const CELL_EDGE_STEP: f64 = 2.0;
+
+/// **A cell cut in degrees becomes a ring, before it is projected** (ruled
+/// 2026-12-04). `zone * bin` and `zone * density` cut the same cells on a map as on a
+/// flat plot, equal steps of longitude and latitude, and the projection bends each one
+/// as it bends a border: a cell's four edges are a stretch of two parallels and two
+/// meridians, which is a rectangle only under Mercator.
+///
+/// So each row of four edges becomes one closed ring of vertices in degrees, its
+/// edges sampled every [`CELL_EDGE_STEP`] degrees or closer, numbered by
+/// [`FIELD_RING`](crate::transform::FIELD_RING) the way a traced level set is, so
+/// `zone` fills it as it fills a band. Every other column rides along on each vertex:
+/// what the cell measured, and the columns that split, facet and play the layer. The
+/// four edge columns are dropped, since they are degrees and every number downstream
+/// of the projection is a projected one. A latitude past a pole is not a place, so an
+/// edge stops at ±90.
+pub(crate) fn cells_to_rings(
+    df: &crate::data::DataFrame,
+    lon_field: &str,
+    lat_field: &str,
+) -> crate::data::DataFrame {
+    use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER, FIELD_RING};
+    let (Some(x0), Some(x1), Some(y0), Some(y1)) = (
+        df.float_col(CELL_START), df.float_col(CELL_END),
+        df.float_col(CELL_LOWER), df.float_col(CELL_UPPER),
+    ) else {
+        return df.clone();
+    };
+    let n = x0.len().min(x1.len()).min(y0.len()).min(y1.len());
+    let (mut idx, mut lons, mut lats, mut ring) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut rings = 0.0_f64;
+    for i in 0..n {
+        let (w, e) = (x0[i].min(x1[i]), x0[i].max(x1[i]));
+        let (s, nn) = (y0[i].min(y1[i]).clamp(-90.0, 90.0), y0[i].max(y1[i]).clamp(-90.0, 90.0));
+        if ![w, e, s, nn].iter().all(|v| v.is_finite()) || !(e > w) || !(nn > s) {
+            continue;
+        }
+        let steps = |a: f64, b: f64| ((b - a) / CELL_EDGE_STEP).ceil().max(1.0) as usize;
+        let (k_lon, k_lat) = (steps(w, e), steps(s, nn));
+        let mut corner: Vec<(f64, f64)> = Vec::with_capacity(2 * (k_lon + k_lat) + 1);
+        // South edge west to east, east edge up, north edge back, west edge down.
+        for k in 0..k_lon { corner.push((w + (e - w) * k as f64 / k_lon as f64, s)); }
+        for k in 0..k_lat { corner.push((e, s + (nn - s) * k as f64 / k_lat as f64)); }
+        for k in 0..k_lon { corner.push((e - (e - w) * k as f64 / k_lon as f64, nn)); }
+        for k in 0..k_lat { corner.push((w, nn - (nn - s) * k as f64 / k_lat as f64)); }
+        corner.push((w, s));
+        rings += 1.0;
+        for (lon, lat) in corner {
+            idx.push(i);
+            lons.push(lon);
+            lats.push(lat);
+            ring.push(rings);
+        }
+    }
+    df.take_rows(&idx)
+        .without_col(CELL_START).without_col(CELL_END)
+        .without_col(CELL_LOWER).without_col(CELL_UPPER)
+        .with_float(lon_field, lons)
+        .with_float(lat_field, lats)
+        .with_float(FIELD_RING, ring)
+}
+
 /// **A path that crosses the 180th meridian is cut at the map's edge.** A flat
 /// map has a seam there: its left and right edges are one meridian. Two
 /// consecutive points more than 180 degrees apart in longitude are a step taken
@@ -584,5 +650,43 @@ mod tests {
         // written two ways is no step: neither is cut, and nothing divides by zero.
         let mixed = df.clone().with_float("lon", vec![190.0, -170.0]);
         assert_eq!(cut_at_seam(&mixed, "lon", "lat", &["g"]).len(), 2);
+    }
+
+    /// **A cell cut in degrees is a ring the projection bends** (ruled 2026-12-04):
+    /// one closed ring per cell, its edges sampled finely enough to follow a bent
+    /// meridian, each vertex carrying the cell's measure; a rectangle again under
+    /// Mercator, and never past a pole.
+    #[test]
+    fn a_cell_becomes_a_closed_ring_the_projection_bends() {
+        use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER, FIELD_RING};
+        let cells = crate::data::DataFrame::new()
+            .with_float("lon", vec![15.0, 45.0])
+            .with_float("lat", vec![45.0, 85.0])
+            .with_float(CELL_START, vec![10.0, 40.0])
+            .with_float(CELL_END, vec![20.0, 50.0])
+            .with_float(CELL_LOWER, vec![40.0, 80.0])
+            .with_float(CELL_UPPER, vec![50.0, 95.0])
+            .with_float("count", vec![3.0, 7.0]);
+        let rings = cells_to_rings(&cells, "lon", "lat");
+        assert!(rings.float_col(CELL_START).is_none(), "the edges in degrees are gone");
+        let (lon, lat, ring, count) = (
+            rings.float_col("lon").unwrap(), rings.float_col("lat").unwrap(),
+            rings.float_col(FIELD_RING).unwrap(), rings.float_col("count").unwrap(),
+        );
+        let first: Vec<usize> = (0..ring.len()).filter(|&i| ring[i] == 1.0).collect();
+        // Ten degrees each way, in steps of two: five a side, and the corner again.
+        assert_eq!(first.len(), 4 * 5 + 1);
+        let (a, z) = (first[0], *first.last().unwrap());
+        assert_eq!((lon[a], lat[a]), (lon[z], lat[z]), "the ring closes where it began");
+        assert!(first.iter().all(|&i| count[i] == 3.0), "each vertex carries its cell's count");
+        assert!(lat.iter().all(|&v| v <= 90.0), "an edge past the pole stops at it");
+
+        // Equal Earth bends the meridian a cell's east edge runs along, Mercator
+        // keeps it straight.
+        let east: Vec<usize> = first.iter().copied().filter(|&i| lon[i] == 20.0).collect();
+        let xs = |g: Geo| -> Vec<f64> { east.iter().map(|&i| g.project(lon[i], lat[i]).0).collect() };
+        let (bent, straight) = (xs(area()), xs(angle()));
+        assert!(bent.iter().any(|&x| (x - bent[0]).abs() > 1e-4), "a meridian bends under Equal Earth");
+        assert!(straight.iter().all(|&x| (x - straight[0]).abs() < 1e-12), "and not under Mercator");
     }
 }

@@ -9086,6 +9086,13 @@ local({
   refused(data(c3) + bar * count + x(food) + space(), "needs `y()`")
   g <- data.frame(lon = c(10, 10, 50), lat = c(0, 60, 30))
   refused(data(g) + point * count + x(lon) + map(), "would be drawn as degrees")
+  refused(data(g) + point + x(lon, scale = "log") + y(lat) + map(), "warps an axis")
+  g$side <- c("a", "a", "b")
+  refused(data(g) + zone * bin + x(lon) + y(lat) + group(side) + map(), "cuts the rows into cells")
+  # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
+  svg <- render_svg(data(g) + zone * bin + x(lon) + y(lat) + map())
+  if (!grepl('fill-rule="evenodd"', svg, fixed = TRUE)) stop("FAIL: a map draws its cells as rings")
+  refused(data(g) + zone * bin(tiling = "hex") + x(lon) + y(lat) + map(), "geodesic grid")
   cat("PASS: the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine\n")
 })
 

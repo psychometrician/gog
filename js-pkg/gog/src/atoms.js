@@ -1367,6 +1367,12 @@ export const bin = callableAtom(new Atom("transform", { transform: "bin" }), (..
  * below shape the smooth curve, so gog refuses them after `bin`; give `bin` a
  * width or a number of bins instead.
  *
+ * On a `map()` or a `globe()`, the two positions are a place on the earth, so a
+ * two-dimensional density is estimated over distance along the earth's
+ * surface, in rows per square degree of the earth. On a map,
+ * `layer(zone, bin, density)` divides each cell's count by the cell's area on
+ * the earth.
+ *
  * @param {number} [adjust] A multiplier on the automatic bandwidth, one
  *   positive number: `density(2)` doubles the bandwidth, so the curve is
  *   smoother; `density(0.5)` halves it. Not together with `bandwidth`.
@@ -3101,6 +3107,14 @@ export const network = callableAtom(
  * shaped by the projection, so `theme({ ratio })` is refused here. Write `map`
  * bare for the default, or call it to choose.
  *
+ * Where many rows share one place, `layer(zone, bin)` cuts the map into cells
+ * of longitude and latitude, the same cells it cuts on a flat plot, and colors
+ * each cell by the number of rows in it. The projection bends each cell as it
+ * bends a border. `layer(zone, bin, density)` divides each count by the cell's
+ * area on the earth, so a cell near a pole can be compared with one at the
+ * equator, and `layer(zone, density)` estimates the density along the earth's
+ * surface. Hexagons, `bin({ tiling: "hex" })`, are refused on a map.
+ *
  * @param {object} [options] Settings, by name.
  * @param {"area"|"angle"} [options.preserve] What the flattening keeps.
  *   `"area"` (the default, the Equal Earth projection) gives every region an
@@ -3122,6 +3136,10 @@ export const network = callableAtom(
  *
  * // The same places, keeping their shapes instead of their areas.
  * const q = plot(data(quakes), point, x(col.long), y(col.lat),
+ *   map({ preserve: "angle" }));
+ *
+ * // The same earthquakes, counted in cells of longitude and latitude.
+ * const r = plot(data(quakes), layer(zone, bin), x(col.long), y(col.lat),
  *   map({ preserve: "angle" }));
  */
 export const map = callableAtom(new Atom("coord_map", { preserve: "area" }), (...raw) => {

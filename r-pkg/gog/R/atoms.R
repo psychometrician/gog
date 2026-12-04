@@ -689,6 +689,11 @@ count   <- structure(list(type = "transform", transform = "count"),   class = "g
 #' the smooth curve, so gog refuses them after `bin`; give `bin` a width or a
 #' number of bins instead.
 #'
+#' On a `map()` or a `globe()`, the two positions are a place on the earth, so a
+#' two-dimensional density is estimated over distance along the earth's surface,
+#' in rows per square degree of the earth. On a map, `zone * bin * density`
+#' divides each cell's count by the cell's area on the earth.
+#'
 #' @param adjust    Multiplier on the automatically-chosen bandwidth: `density(2)`
 #'   doubles the bandwidth, so the curve is smoother; `density(0.5)` halves it.
 #'   Positional: `density(2)`.
@@ -2447,11 +2452,22 @@ network <- function(turn = NULL, tilt = NULL) {
 #' `theme(ratio = )` is refused here: an equal-area map stretched to fit a box is
 #' no longer equal-area, though it still looks like a map.
 #'
+#' Where many rows share one place, `zone * bin` cuts the map into cells of
+#' longitude and latitude, the same cells it cuts on a flat plot, and colors each
+#' cell by the number of rows in it. The projection bends each cell as it bends a
+#' border. `zone * bin * density` divides each count by the cell's area on the
+#' earth, so a cell near a pole can be compared with one at the equator, and
+#' `zone * density` estimates the density along the earth's surface. Hexagons,
+#' `bin(tiling = "hex")`, are refused on a map.
+#'
 #' @param preserve What the flattening keeps: `"area"` or `"angle"`.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # Earthquakes near Fiji, at their longitude and latitude.
 #' p <- data(quakes) + point + x(long) + y(lat) + map()
+#'
+#' # The same earthquakes, counted in cells of longitude and latitude.
+#' q <- data(quakes) + zone * bin + x(long) + y(lat) + map(preserve = "angle")
 #' @export
 map <- function(preserve = "area") {
   # Validated at the line the caller wrote, rather than at the wire. The engine

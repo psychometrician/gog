@@ -6138,6 +6138,15 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
   refuses(() => render_svg(plot(d, layer(bar, count), x(col.food), space())), /needs `y\(\)`/);
   refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30] }, { name: "g" }), layer(point, count),
     x(col.lon), map())), /would be drawn as degrees/);
+  refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30] }, { name: "g" }), point,
+    x(col.lon, { scale: "log" }), y(col.lat), map())), /warps an axis/);
+  refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30], side: ["a", "a", "b"] }, { name: "g" }),
+    layer(zone, bin), x(col.lon), y(col.lat), group(col.side), map())), /cuts the rows into cells/);
+  // A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
+  const g = data({ lon: [10, 10, 50], lat: [0, 60, 30] }, { name: "g" });
+  assert.match(render_svg(plot(g, layer(zone, bin), x(col.lon), y(col.lat), map())), /fill-rule="evenodd"/);
+  refuses(() => render_svg(plot(g, layer(zone, bin({ tiling: "hex" })), x(col.lon), y(col.lat), map())),
+    /geodesic grid/);
 });
 
 // Channels against spaces: a boundary zone takes its pattern, the cube and the

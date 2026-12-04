@@ -8,6 +8,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **A map can be cut into cells.** `zone * bin + x(east) + y(north) + map()`
+  cuts longitude and latitude into the same cells it cuts without `map()`, and
+  colors each cell by the number of rows in it. The projection bends each cell
+  as it bends a border. `zone * bin * density` divides each count by the number
+  of rows and the cell's area on the earth, so a cell near a pole can be
+  compared with one at the equator. `zone * bin * mean + color(magnitude)` colors
+  each cell by a mean, and `zone * density` fills the density estimate, in bands
+  with `levels`. All of these were refused as not built. Hexagons,
+  `bin(tiling = "hex")`, are still refused on a map, now with the reason: a
+  hexagon cut from degrees follows no line of the earth. The refusal of
+  `point * bin` on a map now names these cells, beside `path * density`.
 - **A bar in the cube piles its groups with `* stack`.** `bar * sum * stack +
   x(class) + y(survived) + z(n) + color(sex)` stands each group's piece on the
   one below it in each cell of the floor, along `z`, as a stacked bar piles its
@@ -106,6 +117,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A density on a map or a globe is estimated along the earth.**
+  `path * density + x(lon) + y(lat) + map()` measures the distance between rows
+  along the earth's surface, not across a flat plane of degrees, and smooths
+  the same distance in every direction. A cluster that is round on the ground
+  is now drawn round. Before, each axis had its own smoothing, so rows spread
+  far apart in latitude stretched every contour from north to south. The same
+  rows now give the same contours on every projection and on a globe, and rows
+  on both sides of the 180th meridian are one group.
 - **A pattern from the other set is called what it is.** `style(pattern =
   "hatch")` on a `line` said only that `"hatch"` is not a stroke pattern; it
   now says that `"hatch"` is a fill texture, not a stroke pattern. On a bar,
@@ -179,6 +198,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A map refuses a `scale` on its positions.** `x(lon, scale = "log") + y(lat)
+  + map()` drew each longitude at its logarithm, under an axis still labeled in
+  degrees, with no message. A map's positions are places in degrees, so `scale`
+  is now refused there, as a globe already refuses it. `limits` still choose
+  which degrees the map shows.
+- **A binned zone with a `group` on a map is refused.** `zone * bin + x(lon) +
+  y(lat) + group(side) + map()` read the rows as the corners of regions and drew
+  a few shapes, under a note about rings that do not close. A `zone` takes its
+  sides from the cells or from a boundary, so the pair is now refused, with
+  direction to drop `group` or to facet with `| side`. The same holds for
+  `zone * density`. `zone * mean + group(country)` still fills each region.
 - **A violin drawn as an outline takes the pattern `pattern()` gives it.**
   `line * density + x(species) + y(petal_length) + pattern(species)` drew every
   species' outline solid while the key showed a dash for each. Each outline now

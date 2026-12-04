@@ -1832,8 +1832,20 @@ pub fn bin2d(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&BinSpec
 /// unit rectangle and each center owns the cell nearest it. Called once per group,
 /// so each group's cells hold that group's density. The mixed mesh is refused
 /// upstream (`legality::check_density_over_bins`) and keeps its tally here.
-pub fn bin2d_density(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&BinSpec>, cut: BinCut) -> DataFrame {
+///
+/// **On the earth each cell has an area of its own** (ruled 2026-12-04; [`Surface`]).
+/// The cells are still cut in degrees, the same cells as on a flat plot, but a cell
+/// near the pole covers less ground than one at the equator, so each count is divided
+/// by its own cell's area: the step of longitude times the difference of the sines of
+/// its two latitudes, in square degrees, which is the step times the step at the
+/// equator. Equal densities then mean equally crowded ground, whatever the latitude.
+pub fn bin2d_density(
+    df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&BinSpec>, cut: BinCut, surface: Surface,
+) -> DataFrame {
     let cells = bin2d(df, x_field, y_field, spec, cut);
+    if let Surface::Sphere { .. } = surface {
+        return cells_per_area_of_earth(&cells);
+    }
     let (Some(xs), Some(ys)) = (df.float_col(x_field), df.float_col(y_field)) else {
         return cells;
     };
@@ -1852,6 +1864,32 @@ pub fn bin2d_density(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<
     let Some(counts) = cells.float_col(CELL_COUNT).cloned() else { return cells };
     let dense = tally_as_density(&cells.clone().with_float(FIELD_DENSITY, counts), FIELD_DENSITY, area);
     dense.without_col(CELL_COUNT)
+}
+
+/// The area a cell cut in degrees covers on the earth, in square degrees: its step
+/// of longitude times the difference of the sines of its two latitudes, read in
+/// degrees. A latitude past a pole is not a place, so each edge stops at ±90.
+pub fn area_of_earth(x0: f64, x1: f64, y0: f64, y1: f64) -> f64 {
+    let (lo, hi) = (y0.min(y1).clamp(-90.0, 90.0), y0.max(y1).clamp(-90.0, 90.0));
+    (x1 - x0).abs() * ((hi * RAD).sin() - (lo * RAD).sin()) / RAD
+}
+
+/// [`bin2d`]'s cells read as a density on the earth: each cell's tally divided by the
+/// rows tallied and by that cell's own area ([`area_of_earth`]). A cell with no area,
+/// one cut wholly past a pole, holds no ground and is left out.
+fn cells_per_area_of_earth(cells: &DataFrame) -> DataFrame {
+    let (Some(counts), Some(x0), Some(x1), Some(y0), Some(y1)) = (
+        cells.float_col(CELL_COUNT), cells.float_col(CELL_START), cells.float_col(CELL_END),
+        cells.float_col(CELL_LOWER), cells.float_col(CELL_UPPER),
+    ) else {
+        return cells.clone();
+    };
+    let rows: f64 = counts.iter().filter(|v| v.is_finite()).sum();
+    if !(rows > 0.0) { return cells.clone() }
+    let areas: Vec<f64> = (0..counts.len()).map(|i| area_of_earth(x0[i], x1[i], y0[i], y1[i])).collect();
+    let keep: Vec<usize> = (0..counts.len()).filter(|&i| areas[i] > 0.0).collect();
+    let dense: Vec<f64> = keep.iter().map(|&i| counts[i] / (rows * areas[i])).collect();
+    cells.take_rows(&keep).with_float(FIELD_DENSITY, dense).without_col(CELL_COUNT)
 }
 
 /// Cut **one** axis and take the other's cells from the categories — the mixed
@@ -2773,6 +2811,179 @@ fn kde2d(xs: &[f64], ys: &[f64], spec: Option<&DensitySpec>, smoothing: Smoothin
     Some(Field { nx, ny, x0, y0, dx, dy, z })
 }
 
+/// The surface a two-dimensional statistic measures distance and area on (ruled
+/// 2026-12-04). **A cut reads coordinates; a size reads the surface.** A cell's edges
+/// come from the positions alone, so `bin` cuts the same cells in every space. A
+/// size, the area a count is divided by or the distance a kernel spreads over, is
+/// the surface's: the plane in a flat plot, `polar()` and the cube, and the earth on
+/// a map or a globe, where the positions are longitude and latitude in degrees.
+///
+/// So on the earth a density is per area of the earth, and it is the same number on
+/// every projection and on the globe. Read on the plane of degrees instead, a degree
+/// of longitude near the pole counted as much ground as one at the equator.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Surface {
+    #[default]
+    Plane,
+    /// The earth. `lat_limit` is the furthest latitude the space draws: 90, or
+    /// Mercator's cut, past which nothing can be placed.
+    Sphere { lat_limit: f64 },
+}
+
+/// Degrees to radians, for the earth's two statistics.
+const RAD: f64 = std::f64::consts::PI / 180.0;
+
+/// The rows a statistic on the earth reads: finite, and at a latitude that is a place.
+fn places_on_earth(lon: &[f64], lat: &[f64]) -> Vec<(f64, f64)> {
+    lon.iter().zip(lat.iter())
+        .filter(|(a, b)| a.is_finite() && b.is_finite() && b.abs() <= 90.0)
+        .map(|(&a, &b)| (a, b))
+        .collect()
+}
+
+/// One group's own smoothing length on the earth, in degrees of arc, before
+/// `adjust`; `None` when the rows have no spread to read.
+///
+/// **One length, not one per axis.** On the plane the two columns measure different
+/// things, so each axis takes its own. On the earth both are angles on one sphere,
+/// and a kernel over distance along the surface has a single width. Silverman's rule
+/// is read on each axis of the ground the rows cover: latitude as it is, and
+/// longitude times the cosine of each row's latitude, which is how far apart two
+/// meridians are there. The two are joined by their geometric mean. A group whose
+/// rows lie on one parallel or one meridian has spread on one axis only, and takes
+/// that one.
+fn sphere_bandwidth(rows: &[(f64, f64)]) -> Option<f64> {
+    if rows.len() < 2 { return None }
+    let mean_lon = rows.iter().map(|r| r.0).sum::<f64>() / rows.len() as f64;
+    let across: Vec<f64> = rows.iter().map(|&(lon, lat)| (lon - mean_lon) * (lat * RAD).cos()).collect();
+    let up: Vec<f64> = rows.iter().map(|r| r.1).collect();
+    match (own_bandwidth(&across, 2), own_bandwidth(&up, 2)) {
+        (Some(a), Some(b)) => Some((a * b).sqrt()),
+        (Some(h), None) | (None, Some(h)) => Some(h),
+        (None, None) => None,
+    }
+}
+
+/// Estimate the density over the **earth**: a kernel on the distance along the
+/// surface, on a lattice of longitude and latitude, in rows per square degree of
+/// the earth's surface (ruled 2026-12-04; [`Surface`]).
+///
+/// **The kernel is von Mises–Fisher**, the sphere's Gaussian: `exp(−κ(1 − cos θ))`
+/// for two places an angle θ apart, with κ = 1/h² for a width `h` in radians. Near
+/// its center it is the planar Gaussian of width `h`, so at the equator the number
+/// is the one [`kde2d`] gives with both widths `h`. It is evaluated through the
+/// haversine, `1 − cos θ = 2 hav θ`, which keeps its precision for places close
+/// together, and its normalizing constant is written without `sinh κ`, which
+/// overflows for a width under about two degrees.
+///
+/// **The unit is a square degree of the surface**, the area of a cell one degree on
+/// each side at the equator, so a density here and on a flat plot of the same rows
+/// agree near the equator, and only the earth's curvature parts them.
+///
+/// The lattice reaches 3 widths past the rows, as [`kde2d`]'s does, in degrees of arc
+/// rather than of longitude: east and west that is wider near the poles, where a
+/// degree of longitude is short. It never passes the latitude the space can draw, and
+/// it spans at most one turn of longitude. A lattice that spans the whole turn is
+/// read across its seam, so rows near one edge are smoothed onto the other.
+fn kde2d_sphere(
+    lon: &[f64], lat: &[f64], spec: Option<&DensitySpec>, smoothing: Smoothing, lat_limit: f64,
+) -> Option<Field> {
+    let rows = places_on_earth(lon, lat);
+    if rows.len() < 2 { return None; }
+    let adjust = spec.and_then(|s| s.adjust).unwrap_or(1.0);
+    let h = match smoothing.x {
+        Some(h) => h,
+        None => (sphere_bandwidth(&rows)? * adjust).max(1e-12),
+    };
+
+    let cap = lat_limit.min(90.0);
+    let (mut lon_lo, mut lon_hi, mut lat_lo, mut lat_hi) =
+        (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
+    for &(a, b) in &rows {
+        lon_lo = lon_lo.min(a);
+        lon_hi = lon_hi.max(a);
+        lat_lo = lat_lo.min(b);
+        lat_hi = lat_hi.max(b);
+    }
+    let y0 = (lat_lo - 3.0 * h).max(-cap);
+    let y1 = (lat_hi + 3.0 * h).min(cap);
+    // Three widths of arc, in degrees of longitude at the rows' highest latitude.
+    let widest = lat_lo.abs().max(lat_hi.abs()).min(90.0);
+    let shrink = (widest * RAD).cos();
+    let reach = if shrink < 1e-6 { 360.0 } else { (3.0 * h / shrink).min(360.0) };
+    let (mut x0, mut x1) = (lon_lo - reach, lon_hi + reach);
+    if x1 - x0 >= 360.0 {
+        let mid = (lon_lo + lon_hi) / 2.0;
+        x0 = mid - 180.0;
+        x1 = mid + 180.0;
+    }
+    let full_turn = x1 - x0 >= 360.0 - 1e-9;
+    if !(x1 > x0) || !(y1 > y0) { return None; }
+
+    let (nx, ny) = (field_places(spec), field_places(spec));
+    let dx = (x1 - x0) / (nx - 1) as f64;
+    let dy = (y1 - y0) / (ny - 1) as f64;
+    let mut z = vec![0.0_f64; nx * ny];
+
+    let h_rad = h * RAD;
+    let kappa = 1.0 / (h_rad * h_rad);
+    let cos_at: Vec<f64> = (0..ny).map(|j| ((y0 + j as f64 * dy) * RAD).cos()).collect();
+    // Four widths of reach, as on the plane: past that a kernel adds less than a
+    // ten-thousandth of its peak.
+    let wy = ((4.0 * h / dy).ceil() as usize).max(1);
+    for &(px, py) in &rows {
+        let cos_p = (py * RAD).cos();
+        let cj = ((py - y0) / dy).round();
+        if !cj.is_finite() { continue; }
+        let cj = cj as isize;
+        let j_lo = (cj - wy as isize).max(0) as usize;
+        let j_hi = ((cj + wy as isize).max(0) as usize).min(ny - 1);
+        // How far east and west four widths of arc reach, read at the latitude
+        // nearest the pole the window touches.
+        let near_pole = ((py.abs() + 4.0 * h).min(90.0) * RAD).cos();
+        let wide = if near_pole < 1e-6 { 360.0 } else { (4.0 * h / near_pole).min(360.0) };
+        let (i_lo, i_hi) = if full_turn || wide >= 180.0 {
+            (0, nx - 1)
+        } else {
+            let lo = ((px - wide - x0) / dx).floor().max(0.0) as usize;
+            let hi = (((px + wide - x0) / dx).ceil().max(0.0) as usize).min(nx - 1);
+            (lo, hi)
+        };
+        for j in j_lo..=j_hi {
+            let half_up = ((y0 + j as f64 * dy - py) * RAD / 2.0).sin();
+            let lat_part = half_up * half_up;
+            let coupling = cos_p * cos_at[j];
+            for i in i_lo..=i_hi {
+                // The half-angle's sine repeats every turn, so a lattice spanning the
+                // whole turn is read across its seam with no wrapping of its own.
+                let along = x0 + i as f64 * dx - px;
+                let half_across = (along * RAD / 2.0).sin();
+                let hav = lat_part + coupling * half_across * half_across;
+                z[j * nx + i] += (-2.0 * kappa * hav).exp();
+            }
+        }
+    }
+
+    // Each kernel integrates to 2π(1 − e^(−2κ))/κ over the sphere, in steradians;
+    // `exp_m1` keeps that exact for a wide kernel and finite for a narrow one. Divided
+    // by the square degrees a steradian holds, the density is per square degree.
+    let per_kernel = 2.0 * std::f64::consts::PI * -(-2.0 * kappa).exp_m1() / kappa / (RAD * RAD);
+    let norm = rows.len() as f64 * per_kernel;
+    for v in &mut z { *v /= norm; }
+
+    Some(Field { nx, ny, x0, y0, dx, dy, z })
+}
+
+/// The field a two-dimensional `density` estimates, on the surface the space reads.
+fn field_on(
+    xs: &[f64], ys: &[f64], spec: Option<&DensitySpec>, smoothing: Smoothing, surface: Surface,
+) -> Option<Field> {
+    match surface {
+        Surface::Plane => kde2d(xs, ys, spec, smoothing),
+        Surface::Sphere { lat_limit } => kde2d_sphere(xs, ys, spec, smoothing, lat_limit),
+    }
+}
+
 /// How many iso-lines to trace, and at what values.
 ///
 /// **Equal fractions of the peak**, `i/(k+1)` for *i* in 1..=k, which is the choice
@@ -2894,6 +3105,7 @@ fn chain(segs: &[Seg]) -> Vec<Vec<(f64, f64)>> {
 /// loud as `color(level)`.
 pub fn density2d_contour(
     df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&DensitySpec>, smoothing: Smoothing,
+    surface: Surface,
 ) -> DataFrame {
     // A categorical axis is refused fatally by `legality::check_distribution_axis`
     // before this runs; saying it again here would only double a message the user
@@ -2901,7 +3113,7 @@ pub fn density2d_contour(
     let (Some(xs), Some(ys)) = (df.float_col(x_field), df.float_col(y_field)) else {
         return DataFrame::new();
     };
-    let Some(field) = kde2d(xs, ys, spec, smoothing) else { return DataFrame::new() };
+    let Some(field) = field_on(xs, ys, spec, smoothing, surface) else { return DataFrame::new() };
 
     let count = spec.and_then(|s| s.levels).unwrap_or(crate::ir::DEFAULT_LEVELS);
     let levels = contour_levels(field.max(), count);
@@ -2950,11 +3162,12 @@ pub fn density2d_contour(
 /// opinion about, so leaving one out would be the omission rather than the honesty.
 pub fn density2d_cells(
     df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&DensitySpec>, smoothing: Smoothing,
+    surface: Surface,
 ) -> DataFrame {
     let (Some(xs), Some(ys)) = (df.float_col(x_field), df.float_col(y_field)) else {
         return DataFrame::new();
     };
-    let Some(f) = kde2d(xs, ys, spec, smoothing) else { return DataFrame::new() };
+    let Some(f) = field_on(xs, ys, spec, smoothing, surface) else { return DataFrame::new() };
 
     let n = (f.nx - 1) * (f.ny - 1);
     let mut cx = Vec::with_capacity(n);
@@ -4421,13 +4634,23 @@ pub fn density_own_bandwidths(
 }
 
 /// Each group's own bandwidth on each axis for the two-dimensional reading, from the
-/// rows [`kde2d`] estimates with: those finite on both axes.
+/// rows [`kde2d`] estimates with: those finite on both axes. On the earth a group has
+/// one length ([`sphere_bandwidth`]), so it is given for both axes and the shared
+/// answer is the same on each.
 pub fn density2d_own_bandwidths(
-    df: &DataFrame, x_field: &str, y_field: &str, split_fields: &[&str],
+    df: &DataFrame, x_field: &str, y_field: &str, split_fields: &[&str], surface: Surface,
 ) -> (Vec<f64>, Vec<f64>) {
     let own = std::cell::RefCell::new((Vec::new(), Vec::new()));
     by_groups(df, split_fields, &|sub: &DataFrame| {
-        if let (Some(xs), Some(ys)) = (sub.float_col(x_field), sub.float_col(y_field)) {
+        if let (Surface::Sphere { .. }, Some(xs), Some(ys)) =
+            (surface, sub.float_col(x_field), sub.float_col(y_field))
+        {
+            let mut own = own.borrow_mut();
+            if let Some(h) = sphere_bandwidth(&places_on_earth(xs, ys)) {
+                own.0.push(h);
+                own.1.push(h);
+            }
+        } else if let (Some(xs), Some(ys)) = (sub.float_col(x_field), sub.float_col(y_field)) {
             let (cx, cy): (Vec<f64>, Vec<f64>) = xs.iter().zip(ys.iter())
                 .filter(|(a, b)| a.is_finite() && b.is_finite())
                 .map(|(&a, &b)| (a, b))
@@ -7978,10 +8201,10 @@ mod tests {
     // rows are one group, so its own bandwidth is the shared one. The shared path is
     // covered in `a_density_layer_*` below and in `render::svg`'s tests.
     fn density2d_contour(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&DensitySpec>) -> DataFrame {
-        super::density2d_contour(df, x_field, y_field, spec, Smoothing::default())
+        super::density2d_contour(df, x_field, y_field, spec, Smoothing::default(), Surface::Plane)
     }
     fn density2d_cells(df: &DataFrame, x_field: &str, y_field: &str, spec: Option<&DensitySpec>) -> DataFrame {
-        super::density2d_cells(df, x_field, y_field, spec, Smoothing::default())
+        super::density2d_cells(df, x_field, y_field, spec, Smoothing::default(), Surface::Plane)
     }
 
     fn num(name: &str, vals: &[f64]) -> DataFrame {
@@ -9210,7 +9433,7 @@ mod tests {
         let ys: Vec<f64> = (0..60).map(|i| ((i * 5) % 11) as f64 * 2.0 + 0.05 * i as f64).collect();
         let df = num("x", &xs).with_float("y", ys);
 
-        let rect = super::bin2d_density(&df, "x", "y", None, BinCut::default());
+        let rect = super::bin2d_density(&df, "x", "y", None, BinCut::default(), Surface::Plane);
         assert!(rect.float_col(CELL_COUNT).is_none(), "the tally stayed beside the density");
         let volume: f64 = (0..rect.len()).map(|i| {
             let (w, h) = (col(&rect, CELL_END)[i] - col(&rect, CELL_START)[i],
@@ -9222,7 +9445,7 @@ mod tests {
         // A hexagon drawn with half-extents (dx, dy) has an area of 3·dx·dy
         // (`marks::zone`), which is half of one unit of each lattice.
         let hex = BinSpec { tiling: Some("hex".into()), ..BinSpec::default() };
-        let cells = super::bin2d_density(&df, "x", "y", Some(&hex), BinCut::default());
+        let cells = super::bin2d_density(&df, "x", "y", Some(&hex), BinCut::default(), Surface::Plane);
         let volume: f64 = (0..cells.len()).map(|i| {
             col(&cells, FIELD_DENSITY)[i] * 3.0 * col(&cells, CELL_DX)[i] * col(&cells, CELL_DY)[i]
         }).sum();
@@ -9843,10 +10066,10 @@ mod tests {
         }
 
         // The field, on both axes.
-        let (hx, hy) = density2d_own_bandwidths(&two_modes(), "x", "y", &[]);
+        let (hx, hy) = density2d_own_bandwidths(&two_modes(), "x", "y", &[], Surface::Plane);
         let smoothing = Smoothing { x: shared_bandwidth(&hx, None), y: shared_bandwidth(&hy, None) };
         let automatic = density2d_cells(&two_modes(), "x", "y", None);
-        let shared = super::density2d_cells(&two_modes(), "x", "y", None, smoothing);
+        let shared = super::density2d_cells(&two_modes(), "x", "y", None, smoothing, Surface::Plane);
         assert_eq!(col(&automatic, FIELD_DENSITY), col(&shared, FIELD_DENSITY));
     }
 
@@ -9864,12 +10087,12 @@ mod tests {
             .with_float("y", [ys.clone(), twice(&ys)].concat())
             .with_str("g", [vec!["once".to_string(); xs.len()], vec!["twice".to_string(); 2 * xs.len()]].concat());
 
-        let (hx, hy) = density2d_own_bandwidths(&df, "x", "y", &["g"]);
+        let (hx, hy) = density2d_own_bandwidths(&df, "x", "y", &["g"], Surface::Plane);
         assert_eq!((hx.len(), hy.len()), (2, 2), "one bandwidth per group on each axis");
         assert!(hx[1] < hx[0] && hy[1] < hy[0], "alone, the doubled group would smooth less");
 
         let smoothing = Smoothing { x: shared_bandwidth(&hx, None), y: shared_bandwidth(&hy, None) };
-        let field = |g: &str| super::density2d_cells(&df.filter_str_eq("g", g), "x", "y", None, smoothing);
+        let field = |g: &str| super::density2d_cells(&df.filter_str_eq("g", g), "x", "y", None, smoothing, Surface::Plane);
         let (a, b) = (field("once"), field("twice"));
         for (p, q) in col(&a, FIELD_DENSITY).iter().zip(col(&b, FIELD_DENSITY)) {
             assert!((p - q).abs() <= 1e-12 * p.abs().max(1.0), "the two fields must agree: {p} vs {q}");
@@ -11137,5 +11360,107 @@ mod tests {
         assert_eq!(band(straight_band, 7).len(), 2 * 7);
         assert_eq!(col(&band(smooth_band, 10), "x").iter().step_by(2).copied().collect::<Vec<_>>(),
                    *col(&smooth(&df, "x", "y", 10, None), "x"), "the band is computed where its line is");
+    }
+
+    // -----------------------------------------------------------------------
+    // The earth's surface (ruled 2026-12-04): a cut reads coordinates, a size
+    // reads the surface.
+    // -----------------------------------------------------------------------
+
+    const EARTH: Surface = Surface::Sphere { lat_limit: 90.0 };
+
+    /// A cell near the pole covers less ground, so the same count there is a
+    /// higher density. Checked against the area worked out by hand.
+    #[test]
+    fn a_density_over_bins_on_the_earth_divides_by_each_cells_own_area() {
+        let df = DataFrame::new()
+            .with_float("lon", vec![5.0, 5.0, 5.0, 5.0, 5.0, 5.0])
+            .with_float("lat", vec![5.0, 5.0, 5.0, 5.0, 65.0, 65.0]);
+        let spec = BinSpec { width: Some(10.0), ..Default::default() };
+        let cells = bin2d_density(&df, "lon", "lat", Some(&spec), BinCut::default(), EARTH);
+        let lat = cells.float_col(CELL_LOWER).unwrap();
+        let dense = cells.float_col(FIELD_DENSITY).unwrap();
+        // Ten degrees by ten: 10 × (sin 10° − sin 0°) and 10 × (sin 70° − sin 60°),
+        // in square degrees.
+        let deg = std::f64::consts::PI / 180.0;
+        let area = |lo: f64, hi: f64| 10.0 * ((hi * deg).sin() - (lo * deg).sin()) / deg;
+        for (i, &lo) in lat.iter().enumerate() {
+            let count = if lo == 0.0 { 4.0 } else { 2.0 };
+            let want = count / (6.0 * area(lo, lo + 10.0));
+            assert!((dense[i] - want).abs() < 1e-12, "cell at {lo}°: {} for {want}", dense[i]);
+        }
+        assert_eq!(cells.len(), 2, "two cells hold rows");
+        assert!(cells.float_col(CELL_COUNT).is_none(), "the cells hold densities, not counts");
+        // At the equator a square degree of the earth is a square degree of the plane.
+        assert!((area_of_earth(0.0, 1.0, 0.0, 1.0) - 1.0).abs() < 1e-4);
+        assert_eq!(area_of_earth(0.0, 10.0, 90.0, 100.0), 0.0, "past the pole is no ground");
+    }
+
+    /// The kernel on the earth is a density: its cells, each times its own area of
+    /// the earth, add up to the one whole the rows are.
+    #[test]
+    fn the_earths_kernel_estimate_adds_up_to_one() {
+        let lon: Vec<f64> = (0..60).map(|i| 170.0 + (i % 10) as f64 * 0.8).collect();
+        let lat: Vec<f64> = (0..60).map(|i| -40.0 + (i / 10) as f64 * 1.5).collect();
+        let df = DataFrame::new().with_float("lon", lon).with_float("lat", lat);
+        let cells = super::density2d_cells(&df, "lon", "lat", None, Smoothing::default(), EARTH);
+        let (x0, x1, y0, y1, d) = (
+            cells.float_col(CELL_START).unwrap(), cells.float_col(CELL_END).unwrap(),
+            cells.float_col(CELL_LOWER).unwrap(), cells.float_col(CELL_UPPER).unwrap(),
+            cells.float_col(FIELD_DENSITY).unwrap(),
+        );
+        let whole: f64 = (0..d.len()).map(|i| d[i] * area_of_earth(x0[i], x1[i], y0[i], y1[i])).sum();
+        assert!((whole - 1.0).abs() < 0.02, "the estimate adds up to {whole}");
+    }
+
+    /// Near the equator the earth is nearly flat, so the kernel there gives the
+    /// plane's number for the same width: the unit is a square degree in both.
+    #[test]
+    fn at_the_equator_the_earths_kernel_matches_the_planes() {
+        let lon: Vec<f64> = (0..40).map(|i| (i % 8) as f64 * 0.1).collect();
+        let lat: Vec<f64> = (0..40).map(|i| -0.25 + (i / 8) as f64 * 0.1).collect();
+        let df = DataFrame::new().with_float("lon", lon).with_float("lat", lat);
+        let width = Smoothing { x: Some(0.3), y: Some(0.3) };
+        let peak = |surface| super::density2d_cells(&df, "lon", "lat", None, width, surface)
+            .float_col(FIELD_DENSITY).unwrap().iter().copied().fold(0.0, f64::max);
+        let (flat, earth) = (peak(Surface::Plane), peak(EARTH));
+        assert!((earth / flat - 1.0).abs() < 0.01, "the plane's peak {flat}, the earth's {earth}");
+    }
+
+    /// The earth has no edge at 180°: rows on both sides of it are one crowd, and
+    /// the estimate is highest on the meridian between them.
+    #[test]
+    fn the_earths_kernel_reads_across_the_180th_meridian() {
+        // Three rows just west of 180°, one just east, and one far away so the
+        // lattice spans the whole turn.
+        let lon = vec![179.0, 179.5, 178.5, -179.0, 0.0];
+        let lat = vec![0.0, 1.0, -1.0, 0.0, 0.0];
+        let df = DataFrame::new().with_float("lon", lon).with_float("lat", lat);
+        let width = Smoothing { x: Some(2.0), y: Some(2.0) };
+        let cells = super::density2d_contour(&df, "lon", "lat", None, width, EARTH);
+        assert!(!cells.is_empty());
+        let field = kde2d_sphere(df.float_col("lon").unwrap(), df.float_col("lat").unwrap(),
+            None, width, 90.0).expect("a field");
+        assert!((field.x(field.nx - 1) - field.x(0) - 360.0).abs() < 1e-9, "the lattice spans the turn");
+        // Its two edges are one meridian, so they hold one value at every latitude.
+        for j in 0..field.ny {
+            let (west, east) = (field.at(0, j), field.at(field.nx - 1, j));
+            assert!((west - east).abs() <= 1e-9 * west.max(east).max(1e-300),
+                "at {}°, {west} on one edge and {east} on the other", field.y(j));
+        }
+        // And the crowd there is the highest ground.
+        let mid = (0..field.ny).min_by(|&a, &b| field.y(a).abs().total_cmp(&field.y(b).abs())).unwrap();
+        assert!(field.at(0, mid) >= field.max() * 0.9, "the crowd at 180° is the peak");
+    }
+
+    /// One length on the earth: the shared smoothing is the same on both axes.
+    #[test]
+    fn on_the_earth_a_group_has_one_smoothing_length() {
+        let df = DataFrame::new()
+            .with_float("lon", (0..20).map(|i| i as f64).collect())
+            .with_float("lat", (0..20).map(|i| (i % 5) as f64).collect());
+        let (hx, hy) = density2d_own_bandwidths(&df, "lon", "lat", &[], EARTH);
+        assert_eq!(hx.len(), 1);
+        assert_eq!(hx, hy, "one length, given for both axes");
     }
 }

@@ -68,6 +68,12 @@ bars have an area of 1, as each group's curve does. The settings below shape
 the smooth curve, so gog refuses them after \code{bin}; give \code{bin} a width or a
 number of bins instead.
 }
+\details{
+On a \code{map()} or a \code{globe()}, the two positions are a place on the earth, so a
+two-dimensional density is estimated over distance along the earth's surface,
+in rows per square degree of the earth. On a map, \code{zone * bin * density}
+divides each cell's count by the cell's area on the earth.
+}
 \examples{
 # A smooth estimate of how eruption times are spread.
 d <- data(faithful) + line * density + x(eruptions)

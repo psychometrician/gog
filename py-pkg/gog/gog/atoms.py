@@ -843,6 +843,12 @@ density = with_help(_Density("transform", transform="density"), """
     below shape the smooth curve, so gog refuses them after `bin`; give `bin`
     a width or a number of bins instead.
 
+    On a `map()` or a `globe()`, the two positions are a place on the earth,
+    so a two-dimensional density is estimated over distance along the earth's
+    surface, in rows per square degree of the earth. On a map,
+    `zone * bin * density` divides each cell's count by the cell's area on
+    the earth.
+
     Parameters
     ----------
     adjust : float, optional
@@ -3136,6 +3142,14 @@ map = with_help(_Map("coord_map", preserve="area"), """
     is no longer equal-area, though it still looks like a map. Bare `+ map`
     is the same as `+ map()`.
 
+    Where many rows share one place, `zone * bin` cuts the map into cells of
+    longitude and latitude, the same cells it cuts on a flat plot, and colors
+    each cell by the number of rows in it. The projection bends each cell as
+    it bends a border. `zone * bin * density` divides each count by the
+    cell's area on the earth, so a cell near a pole can be compared with one
+    at the equator, and `zone * density` estimates the density along the
+    earth's surface. Hexagons, `bin(tiling="hex")`, are refused on a map.
+
     After `from gog import *`, the name `map` is this space and not Python's
     builtin. A call shaped like the builtin's, such as `map(str, values)`,
     is refused, and the message says how to reach Python's:
@@ -3171,6 +3185,10 @@ map = with_help(_Map("coord_map", preserve="area"), """
     The same places on a map that keeps their shapes rather than their areas.
 
     >>> q = data(quakes) + point + x(col.long) + y(col.lat) + map(preserve="angle")
+
+    The same earthquakes, counted in cells of longitude and latitude.
+
+    >>> r = data(quakes) + zone * bin + x(col.long) + y(col.lat) + map(preserve="angle")
 """)
 
 # ---------------------------------------------------------------------------

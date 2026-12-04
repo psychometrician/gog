@@ -16179,3 +16179,55 @@ fn a_values_list_too_short_or_too_long_is_said() {
     assert!(long.iter().any(|m| m.contains("lists 7 glyphs and `cat` has 6 categories, so the last glyph is not drawn")), "{long:?}");
     assert!(said(&["star", "wye", "cross", "circle", "square", "diamond"]).is_empty());
 }
+
+// -----------------------------------------------------------------------
+// Cells on a map (ruled 2026-12-04): a cut reads coordinates, a size reads
+// the surface.
+// -----------------------------------------------------------------------
+
+fn quake_like() -> HashMap<String, DataFrame> {
+    // A cloud of rows around (180, -20), two clusters by `side`.
+    let n = 120;
+    let lon: Vec<f64> = (0..n).map(|i| 170.0 + ((i * 7) % 23) as f64 * 0.9).collect();
+    let lat: Vec<f64> = (0..n).map(|i| -35.0 + ((i * 11) % 29) as f64 * 0.8).collect();
+    let side: Vec<String> = (0..n).map(|i| if i % 2 == 0 { "a".into() } else { "b".into() }).collect();
+    let v: Vec<f64> = (0..n).map(|i| (i % 5) as f64).collect();
+    HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("lon", lon).with_float("lat", lat).with_str("side", side).with_float("v", v))])
+}
+
+/// How many cells a zone drew: each flat cell is a crisp rectangle, and each cell
+/// on a map is a subpath of an even-odd path.
+fn cells_drawn(svg: &str) -> usize {
+    let rects = svg.matches(r#"shape-rendering="crispEdges""#).count();
+    let rings: usize = svg.lines().filter(|l| l.contains(r#"fill-rule="evenodd""#))
+        .map(|l| l.matches('M').count()).sum();
+    rects + rings
+}
+
+/// **Law 6 on a map**: `zone * bin` cuts the same cells with and without `map()`,
+/// in one panel or in several, and the projection only bends them.
+#[test]
+fn a_map_cuts_the_same_cells_as_a_flat_plot() {
+    let data = quake_like();
+    let flat = |l: Layer| PlotSpec::new().data("t").x("lon").y("lat").layer(l);
+    let on_map = |l: Layer, preserve| flat(l).coord(CoordSpace::Map(crate::ir::MapView { preserve }));
+    let binned = || Layer::new(Mark::Zone).transform(Transform::Bin).bins(8);
+    let plain = cells_drawn(&SvgRenderer::default().render(&flat(binned()), &data));
+    assert!(plain > 10, "the flat plot draws its cells: {plain}");
+    for preserve in [crate::ir::Preserve::Area, crate::ir::Preserve::Angle] {
+        let svg = SvgRenderer::default().render(&on_map(binned(), preserve), &data);
+        assert_eq!(cells_drawn(&svg), plain, "{preserve:?}: the same cells as flat");
+        assert!(!svg.contains(r#"shape-rendering="crispEdges""#), "no rectangle cell on a map");
+    }
+    let faceted = |s: PlotSpec| cells_drawn(&SvgRenderer::default().render(&s.facet_col("side"), &data));
+    assert_eq!(faceted(on_map(binned(), crate::ir::Preserve::Area)), faceted(flat(binned())),
+        "faceted, each panel cuts the plot's one mesh on a map too");
+
+    // A summary in each cell draws, colored by the column `color` names.
+    let mean = on_map(Layer::new(Mark::Zone).transform(Transform::Bin).transform(Transform::Mean)
+        .bins(8).encode(Channel::Color, "v"), crate::ir::Preserve::Area);
+    let svg = SvgRenderer::default().render(&mean, &data);
+    assert_eq!(cells_drawn(&svg), plain, "`zone * bin * mean` draws every cell");
+    assert!(svg.contains(">V</text>"), "its key is titled by the column");
+}

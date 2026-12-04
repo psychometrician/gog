@@ -944,6 +944,11 @@ curve draws on the same axis. With `color()`, each group's bars have an area of
 1, as each group's curve does. The settings below shape the smooth curve, so gog
 refuses them after `bin`; give `bin` a width or a number of bins instead.
 
+On a `map()` or a `globe()`, the two positions are a place on the earth, so a
+two-dimensional density is estimated over distance along the earth's surface,
+in rows per square degree of the earth. On a map, `zone * bin * density`
+divides each cell's count by the cell's area on the earth.
+
 # Arguments
 - `adjust`: a multiplier on the bandwidth the engine chooses: `density(2)`
   doubles the bandwidth, so the curve is smoother; `density(0.5)` halves it. It
@@ -2795,6 +2800,14 @@ The panel is shaped by the projection rather than by the page, so
 `theme(ratio = )` is refused here: an equal-area map stretched to fit a box is
 no longer equal-area.
 
+Where many rows share one place, `zone * bin` cuts the map into cells of
+longitude and latitude, the same cells it cuts on a flat plot, and colors each
+cell by the number of rows in it. The projection bends each cell as it bends a
+border. `zone * bin * density` divides each count by the cell's area on the
+earth, so a cell near a pole can be compared with one at the equator, and
+`zone * density` estimates the density along the earth's surface. Hexagons,
+`bin(tiling = "hex")`, are refused on a map.
+
 # Arguments
 - `preserve`: what the flattening keeps, since no flat map keeps both true
   areas and true angles. `"area"` (the default) draws every region with an area
@@ -2822,6 +2835,9 @@ p = data(quakes) + point + x(:long) + y(:lat) + map()
 
 # The same places, each sized by the earthquake's magnitude.
 q = data(quakes) + point + x(:long) + y(:lat) + size(:mag) + map()
+
+# The same earthquakes, counted in cells of longitude and latitude.
+r = data(quakes) + zone * bin + x(:long) + y(:lat) + map(preserve = "angle")
 ```
 """
 const map = Atom(:coord_map, Dict{Symbol,Any}(:preserve => "area"),

@@ -44,8 +44,19 @@ edge, and gog says how many were.
 The panel is shaped by the projection rather than by the page, so
 \code{theme(ratio = )} is refused here: an equal-area map stretched to fit a box is
 no longer equal-area, though it still looks like a map.
+
+Where many rows share one place, \code{zone * bin} cuts the map into cells of
+longitude and latitude, the same cells it cuts on a flat plot, and colors each
+cell by the number of rows in it. The projection bends each cell as it bends a
+border. \code{zone * bin * density} divides each count by the cell's area on the
+earth, so a cell near a pole can be compared with one at the equator, and
+\code{zone * density} estimates the density along the earth's surface. Hexagons,
+\code{bin(tiling = "hex")}, are refused on a map.
 }
 \examples{
 # Earthquakes near Fiji, at their longitude and latitude.
 p <- data(quakes) + point + x(long) + y(lat) + map()
+
+# The same earthquakes, counted in cells of longitude and latitude.
+q <- data(quakes) + zone * bin + x(long) + y(lat) + map(preserve = "angle")
 }

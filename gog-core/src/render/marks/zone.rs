@@ -121,9 +121,12 @@ impl SvgRenderer {
                 polar, globe);
             return;
         }
+        // **A cell on a map arrives as a ring too** (ruled 2026-12-04): cut in degrees
+        // and bent by the projection, so it is filled the way a band is, colored by
+        // what it measured rather than by a level (`geo::cells_to_rings`).
         if let Some(rings) = cut.then(|| df.float_col(crate::transform::FIELD_RING)).flatten() {
             self.write_zone_bands(svg, layer, df, whole, l, xs, ys, x_field, y_field, rings, ramp,
-                clip, polar);
+                color_map, clip, polar);
             return;
         }
 
@@ -474,6 +477,12 @@ impl SvgRenderer {
     /// crater's inner ring painted the middle in the ring's own color, so the dip
     /// read as the highest band while `path * density` drew the field falling there.
     /// An island inside a hole comes out filled again, as even-odd counts it.
+    ///
+    /// **A map's cells are drawn here too** (ruled 2026-12-04). A cell cut in degrees is
+    /// a ring once the projection bends it, so it arrives with no level and is colored
+    /// by what it measured: the count, the density, or the column `color` names. Cells
+    /// never overlap, so a ring is a region of its own, and consecutive cells holding
+    /// one value share a `<path>`.
     #[allow(clippy::too_many_arguments)]
     fn write_zone_bands(
         &self, svg: &mut String, layer: &Layer, df: &DataFrame, whole: &Whole<'_>,
@@ -481,6 +490,7 @@ impl SvgRenderer {
         x_field: &str, y_field: &str,
         rings: &[f64],
         ramp: &[String],
+        color_map: &HashMap<String, String>,
         clip: &str,
         // A band's boundary is a *curve through the data's own vertices*, so it
         // bends the way `path * density` does — the same rows, stroked there and
@@ -488,7 +498,6 @@ impl SvgRenderer {
         polar: Option<&Polar>,
     ) {
         let (Some(vx), Some(vy)) = (df.float_col(x_field), df.float_col(y_field)) else { return };
-        let levels = df.float_col(crate::transform::FIELD_LEVEL);
         let n = vx.len().min(vy.len()).min(rings.len());
         if n < 3 { return; }
 
@@ -501,10 +510,18 @@ impl SvgRenderer {
         let edge = border_edge(st);
         // The band's color is the level it was cut at, off the same sequential ramp
         // the cells read — unbound, the courtesy every two-dimensional reading does
-        // for `color` (`check_field` refuses any other field).
-        let scale = match levels {
-            Some(_) => whole.scale(crate::transform::FIELD_LEVEL, layer.encodings.get(&Channel::Color)),
-            None => scale::ChannelScale::unbound(),
+        // for `color` (`check_field` refuses any other field). A cell has no level,
+        // and is colored by what it measured, as a rectangle cell is.
+        let color_field = match df.float_col(crate::transform::FIELD_LEVEL) {
+            Some(_) => Some(crate::transform::FIELD_LEVEL),
+            None => layer.encodings.get(&Channel::Color).map(|c| c.field.as_str())
+                .or(crate::transform::cell_measure(&layer.transforms)),
+        };
+        let nums = color_field.and_then(|f| df.float_col(f));
+        let cats = color_field.and_then(|f| df.str_col(f));
+        let scale = match (color_field, nums) {
+            (Some(f), Some(_)) => whole.scale(f, layer.encodings.get(&Channel::Color)),
+            _ => scale::ChannelScale::unbound(),
         };
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
 
@@ -516,10 +533,25 @@ impl SvgRenderer {
         // numbering, so a run can never straddle two groups. Consecutive rings cut at
         // one level are gathered into that level's region; without a level column,
         // each ring is a region of its own.
+        // **Cells that abut are sealed with a hairline of their own color.** Two
+        // neighboring paths are antialiased apart, so the pixel their shared edge
+        // crosses keeps a little of the panel and the mesh reads as a lattice of thin
+        // light lines. A rectangle cell avoids it by snapping to whole pixels, which
+        // a bent edge cannot do, so each cell is stroked in its fill, half a pixel
+        // wide: it moves no edge more than a quarter of a pixel. Not under a border,
+        // which draws its own edge, nor under a fill one can see through, where the
+        // overlap would show; and never on bands, which are nested and do not abut.
+        let seal = df.float_col(crate::transform::FIELD_LEVEL).is_none()
+            && edge == r#"stroke="none""# && opacity >= 1.0;
         let flush = |svg: &mut String, band: &mut String, fill: &str| {
             if !band.is_empty() {
+                let stroke = if seal {
+                    format!(r#"stroke="{fill}" stroke-width="0.5" stroke-linejoin="round""#)
+                } else {
+                    edge.clone()
+                };
                 writeln!(svg,
-                    r##"    <path d="{}" fill-rule="evenodd" fill="{fill}" fill-opacity="{opacity:.3}" {edge}/>"##,
+                    r##"    <path d="{}" fill-rule="evenodd" fill="{fill}" fill-opacity="{opacity:.3}" {stroke}/>"##,
                     band.trim_end()
                 ).unwrap();
                 band.clear();
@@ -527,7 +559,7 @@ impl SvgRenderer {
         };
         let mut band = String::new();
         let mut band_fill = String::new();
-        let mut band_level: Option<f64> = None;
+        let mut band_level: Option<String> = None;
         let mut start = 0usize;
         for i in 0..=n {
             let ends = i == n || (i > start && rings[i] != rings[start]);
@@ -540,13 +572,23 @@ impl SvgRenderer {
             if pts.len() < 3 || pts.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) {
                 continue;
             }
-            let level = levels.and_then(|v| v.get(i - 1).copied());
-            if level.is_none() || level != band_level {
+            // What this ring is colored by: its level, or its cell's measure. Rings
+            // of one level, or neighboring cells of one value, share a region.
+            let value = nums.and_then(|v| v.get(i - 1).copied());
+            let key = match (value, cats) {
+                (Some(v), _) => Some(v.to_bits().to_string()),
+                (None, Some(c)) => c.get(i - 1).cloned(),
+                (None, None) => None,
+            };
+            if key.is_none() || key != band_level {
                 flush(svg, &mut band, &band_fill);
-                band_level = level;
-                band_fill = match &set_color {
-                    Some(c) => c.clone(),
-                    None => ramp_at(&stops, level.map_or(0.5, |v| scale.fraction(v))),
+                band_level = key.clone();
+                band_fill = match (&set_color, value, &key) {
+                    (Some(c), _, _) => c.clone(),
+                    (None, Some(v), _) => ramp_at(&stops, scale.fraction(v)),
+                    (None, None, Some(k)) => color_map.get(k).cloned()
+                        .unwrap_or_else(|| PALETTE_GOG[0].to_string()),
+                    (None, None, None) => ramp_at(&stops, 0.5),
                 };
             }
             for (k, (x, y)) in pts.iter().enumerate() {

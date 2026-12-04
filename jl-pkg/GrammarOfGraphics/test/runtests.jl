@@ -5301,6 +5301,12 @@ end
     @refuses render_svg(data(c3; name = "c3") + point * jitter + x(:food) + y(:nutrient) + z(:amount)) "in `space()` is valid grammar"
     @refuses render_svg(data(c3; name = "c3") + bar * count + x(:food) + space()) "needs `y()`"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point * count + x(:lon) + map()) "would be drawn as degrees"
+    @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point + x(:lon; scale = "log") + y(:lat) + map()) "warps an axis"
+    @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0], side = ["a", "a", "b"]); name = "g") + zone * bin + x(:lon) + y(:lat) + group(:side) + map()) "cuts the rows into cells"
+    # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
+    g = data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g")
+    @test occursin("fill-rule=\"evenodd\"", render_svg(g + zone * bin + x(:lon) + y(:lat) + map()))
+    @refuses render_svg(g + zone * bin(tiling = "hex") + x(:lon) + y(:lat) + map()) "geodesic grid"
 end
 
 # Channels against spaces: a boundary zone takes its pattern, the cube and the

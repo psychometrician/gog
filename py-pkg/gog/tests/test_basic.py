@@ -6184,6 +6184,15 @@ _refused(lambda: data(_c3, name="c3") + point * jitter + x(col.food) + y(col.nut
 _refused(lambda: data(_c3, name="c3") + bar * count + x(col.food) + space(), "needs `y()`")
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}, name="g") + point * count
          + x(col.lon) + map(), "would be drawn as degrees")
+_refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}, name="g") + point
+         + x(col.lon, scale="log") + y(col.lat) + map(), "warps an axis")
+_refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0], "side": ["a", "a", "b"]}, name="g")
+         + zone * bin + x(col.lon) + y(col.lat) + group(col.side) + map(), "cuts the rows into cells")
+# A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
+_g = {"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}
+assert 'fill-rule="evenodd"' in render_svg(data(_g, name="g") + zone * bin + x(col.lon) + y(col.lat) + map()), \
+    "a map draws its cells as rings"
+_refused(lambda: data(_g, name="g") + zone * bin(tiling="hex") + x(col.lon) + y(col.lat) + map(), "geodesic grid")
 print("PASS: the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine")
 
 # Channels against spaces: a boundary zone takes its pattern, the cube and the

@@ -631,23 +631,32 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             // **A zone with a transform is a field of cells, not a boundary** (2026-10-14,
             // found walking transforms against spaces): `zone * bin + x(lon) + y(lat) +
             // map()` was told it lacked a `group`, which answers a question it never
-            // asked. A cell cut from degrees is no rectangle once projected, which is
-            // the reason the globe gives for its own binned bars.
+            // asked.
+            //
+            // **And a field of cells draws on a map** (ruled 2026-12-04): `bin` and
+            // `density` cut the same cells of longitude and latitude as on a flat plot,
+            // and the projection bends each one as it bends a border
+            // (`render::geo::cells_to_rings`). A cut is the coordinates' and the same in
+            // every space; a cell's area and a kernel's reach are the earth's
+            // (`transform::Surface`). What is left here is a zone transform that cuts
+            // nothing, which has no cells to draw on a map.
             (true, None) if matches!(spec.coord, CoordSpace::Map(_))
-                && !layer.transforms.is_empty() =>
+                && !layer.transforms.is_empty() && !cuts_into_cells(&layer.transforms) =>
             {
                 let t = transform_name(&layer.transforms[0]);
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Unsupported,
                     message: format!(
                         "gog: `zone * {t}` on a `map()` is valid grammar, but this engine does \
-                         not draw it: a cell cut from degrees of longitude and latitude is not \
-                         a rectangle once the map is projected. `path * density + x(<lon>) + \
-                         y(<lat>) + map()` draws where the rows gather as contour lines on the \
-                         map, or drop `map()` to draw the cells flat."
+                         not draw it: on a map a zone's sides come from a boundary, or from \
+                         the cells `bin` and `density` cut from longitude and latitude, and \
+                         `{t}` cuts none. `zone * bin + x(<lon>) + y(<lat>) + map()` counts \
+                         the rows in each cell, or drop `map()` to draw `zone * {t}` flat."
                     ),
                 });
             }
+            (true, None) if matches!(spec.coord, CoordSpace::Map(_))
+                && cuts_into_cells(&layer.transforms) => {}
             (true, None) if matches!(spec.coord, CoordSpace::Map(_)) => out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: "gog: a `zone` on a map is a region bounded by a coastline, and \
@@ -675,6 +684,29 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                          sides: {}. Drop `group({g})`, or add `map()` or `globe()` if `{g}` \
                          names regions on a boundary.",
                         code_list(&sides)
+                    ),
+                });
+            }
+            // **Cells and a boundary are two sources of sides, and a zone takes one**
+            // (ruled 2026-12-04). `zone * bin + group(g) + map()` drew a few filled
+            // shapes from the rows read as vertices, under a note about rings that
+            // never close, and exited 0. A cut takes each cell's sides from the rows'
+            // own positions; `group` says the rows are the corners of regions. The
+            // globe answers the same sentence in `check_globe`, so it is not repeated.
+            (true, Some(g)) if matches!(spec.coord, CoordSpace::Map(_))
+                && cuts_into_cells(&layer.transforms) =>
+            {
+                let chain = std::iter::once("zone")
+                    .chain(layer.transforms.iter().map(transform_name))
+                    .collect::<Vec<_>>().join(" * ");
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{chain}` cuts the rows into cells, and `group({g})` says the rows \
+                         are the corners of regions on a boundary: a `zone` takes its sides \
+                         from one of the two. Drop `group({g})` to draw the cells. To draw them \
+                         once for each value of `{g}`, facet with `| {g}`. A boundary under the \
+                         cells is a layer of its own, from the table that holds it."
                     ),
                 });
             }
@@ -729,6 +761,17 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             (false, None) => {}
         }
     }
+}
+
+/// Does this chain cut the plane into cells of its own, from the rows' positions?
+/// A `bin` or a `density` does, whether the cells then hold a tally or a summary
+/// of a named column (`zone * bin * mean`). The layouts place their rectangles
+/// themselves, and a summary alone (`zone * mean + group(country)`) fills a region
+/// the boundary already drew, so neither counts.
+fn cuts_into_cells(transforms: &[Transform]) -> bool {
+    transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density))
+        && !transforms.iter().any(|t| matches!(t,
+            Transform::Partition | Transform::Flow | Transform::Layout | Transform::Cluster))
 }
 
 // ---------------------------------------------------------------------------
@@ -1072,14 +1115,21 @@ fn check_measure_on_a_place(out: &mut Vec<Diagnostic>, spec: &PlotSpec, space: &
         let m = mark_name(&layer.mark);
         let chain = std::iter::once(m).chain(layer.transforms.iter().map(transform_name))
             .collect::<Vec<_>>().join(" * ");
+        // A map draws the rows' cells since 2026-12-04, so it offers them first.
+        let gather = if space == "map" {
+            "`zone * bin + x(<lon>) + y(<lat>) + map()` counts the rows in each cell of the \
+             map, and `path * density` draws where they gather as contour lines"
+                .to_string()
+        } else {
+            format!("`path * density + x(<lon>) + y(<lat>) + {space}()` draws it as contour lines")
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{chain}` writes its own measurement on a position, and a `{space}()` \
                  plot spends both positions on the place: `x` is longitude and `y` is \
                  latitude, so the measurement would be drawn as degrees. Drop `{space}()` to \
-                 draw `{chain}` flat. To show where rows gather on the {space}, `path * \
-                 density + x(<lon>) + y(<lat>) + {space}()` draws it as contour lines."
+                 draw `{chain}` flat. To show where rows gather on the {space}, {gather}."
             ),
         });
     }
@@ -1156,6 +1206,52 @@ pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashM
                       room the plot takes, use `theme(width =, height =)`."
                 .to_string(),
         });
+    }
+
+    // **A hexagon cut in degrees is no hexagon on the earth** (ruled 2026-12-04).
+    // A rectangle cut in degrees is still a cell of the earth, bounded by two
+    // parallels and two meridians, and the projection bends it as it bends a
+    // border. Hexagons in degrees follow no line of the earth, and they do not
+    // cover equal ground either. The sphere's own honeycomb is a geodesic grid,
+    // which is not built, so the tiling is refused rather than drawn as hexagons
+    // of the plane of degrees.
+    for layer in &spec.layers {
+        if layer.mark == Mark::Zone
+            && layer.bin.as_ref().and_then(|b| b.tiling.as_deref()) == Some("hex")
+        {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Unsupported,
+                message: "gog: `bin(tiling = \"hex\")` on a `map()` is valid grammar, but this \
+                          engine does not draw it: a hexagon cut from degrees of longitude and \
+                          latitude follows no line of the earth, and the earth's own hexagons \
+                          come from a geodesic grid, which is not built. Drop `tiling` to cut \
+                          the map into cells of longitude and latitude, or drop `map()` to \
+                          draw the hexagons flat."
+                    .to_string(),
+            });
+        }
+    }
+
+    // **A map's positions are degrees on the earth, so nothing may warp them**
+    // (ruled 2026-12-04). The projection decides how degrees are spaced; a log
+    // scale on top of it placed 10° where 1° belongs under an axis still reading
+    // degrees, with no word said. The globe refuses the same parameter for the
+    // same reason. Stated `limits` stay: they choose which degrees the panel
+    // shows, which moves nothing. A cut on a map is made in the degrees the rows
+    // hold, so a warped axis would also have cut the cells in warped degrees.
+    for (channel, axis) in [(Channel::X, "x"), (Channel::Y, "y")] {
+        let Some(def) = spec.axis_def(&channel) else { continue };
+        if def.scale.is_some() {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{axis}(<column>, scale = )` warps an axis, and a `map()` position \
+                     is a place on the earth, in degrees: a log scale would draw 10° where 1° \
+                     belongs. Drop `scale`; the projection decides how the degrees are \
+                     spaced, through `map(preserve = \"area\")` or `map(preserve = \"angle\")`."
+                ),
+            });
+        }
     }
 
     // A place is two numbers. A category has no longitude, so this is a question

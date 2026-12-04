@@ -1028,6 +1028,16 @@ impl SvgRenderer {
         // The rows each group is asked about are the rows it will be estimated from:
         // `prepared`, the moment's filter, and the log on the axis the estimate reads,
         // exactly as `eff_for` builds them below.
+        // **The surface a size is read on** (ruled 2026-12-04): a cut reads the
+        // coordinates and is the same in every space, while a density or a cell's
+        // area is the earth's on a map and a globe (`transform::Surface`).
+        let surface = match &spec.coord {
+            CoordSpace::Map(view) => crate::transform::Surface::Sphere {
+                lat_limit: crate::render::geo::Geo::new(view).limit().unwrap_or(90.0),
+            },
+            CoordSpace::Globe(_) => crate::transform::Surface::Sphere { lat_limit: 90.0 },
+            _ => crate::transform::Surface::Plane,
+        };
         let own_bandwidths = |layer: &Layer, filters: &[Slice<'_>]| -> (Vec<f64>, Vec<f64>) {
             let Some(base) = prepared(layer, filters) else { return Default::default() };
             if crate::legality::reads_two_dimensions(
@@ -1035,7 +1045,7 @@ impl SvgRenderer {
                 let mut input = base;
                 if x_warped { input = scale::warp_column(&input, x_field, x_warp); }
                 if y_warped { input = scale::warp_column(&input, y_field, y_warp); }
-                crate::transform::density2d_own_bandwidths(&input, x_field, y_field, &field_split(layer))
+                crate::transform::density2d_own_bandwidths(&input, x_field, y_field, &field_split(layer), surface)
             } else if layer.mark == Mark::Zone {
                 Default::default()
             } else {
@@ -1457,20 +1467,20 @@ impl SvgRenderer {
                         };
                         let cells = crate::transform::by_groups(&input, &split, &|sub: &DataFrame| match which {
                             Cut::Rings => {
-                                crate::transform::density2d_contour(sub, x_field, y_field, d, smoothing)
+                                crate::transform::density2d_contour(sub, x_field, y_field, d, smoothing, surface)
                             }
                             // The heatmap, counted: one row per non-empty cell.
                             // The heatmap as a density: each group's tally divided by
                             // its rows and the cell's area.
                             Cut::Cells if crate::transform::density_over_bins(ts) => {
-                                crate::transform::bin2d_density(sub, x_field, y_field, layer.bin.as_ref(), cut)
+                                crate::transform::bin2d_density(sub, x_field, y_field, layer.bin.as_ref(), cut, surface)
                             }
                             Cut::Cells if ts.contains(&Transform::Bin) => {
                                 crate::transform::bin2d(sub, x_field, y_field, layer.bin.as_ref(), cut)
                             }
                             // The heatmap, estimated: one row per cell of the field.
                             Cut::Cells => {
-                                crate::transform::density2d_cells(sub, x_field, y_field, d, smoothing)
+                                crate::transform::density2d_cells(sub, x_field, y_field, d, smoothing, surface)
                             }
                             // The tile plot, tallied: one row per non-empty pair of
                             // categories, as a count or as a share of the whole.
@@ -1804,6 +1814,20 @@ impl SvgRenderer {
         // they are the only thing that cannot be recovered afterwards and the axes
         // need them: a reader is owed ticks in degrees, not in projected units.
         let map_degrees = if let CoordSpace::Map(view) = &spec.coord {
+            // **A cell is cut in degrees and bent by the projection** (ruled
+            // 2026-12-04): each zone's cells become rings of vertices here, still in
+            // degrees, so the extents below reach the cells' outer edges rather than
+            // their centers, and the projection then bends each edge as it bends a
+            // border (`geo::cells_to_rings`). A boundary zone carries its own rings.
+            for frames in panel_eff.iter_mut() {
+                for (li, df) in frames.iter_mut().enumerate() {
+                    let cells = spec.layers.get(li).is_some_and(|l| l.mark == Mark::Zone
+                        && !l.encodings.contains_key(&Channel::Group));
+                    if cells && df.float_col(crate::transform::CELL_START).is_some() {
+                        *df = crate::render::geo::cells_to_rings(df, x_field, y_field);
+                    }
+                }
+            }
             let span = |field: &str| {
                 let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
                 for df in panel_eff.iter().flat_map(|p| p.iter()) {

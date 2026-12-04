@@ -310,6 +310,111 @@ fn a_map_refuses_what_it_cannot_place_and_says_what_to_write_instead() {
     );
 }
 
+/// **A map's positions are degrees, so a scale on them is refused** (ruled
+/// 2026-12-04). `x(a, scale = "log") + map()` drew 10° at 1° under an axis
+/// still reading degrees, with no message. `limits` choose which degrees the
+/// panel shows and stay legal.
+#[test]
+fn a_scale_on_a_map_axis_is_refused_and_limits_are_not() {
+    for (spec, axis) in [
+        (PlotSpec::new().data("t").x_scaled("gdp", ScaleType::Log).y("life")
+            .coord(CoordSpace::Map(crate::ir::MapView::default()))
+            .layer(Layer::new(Mark::Point)), "x"),
+        (PlotSpec::new().data("t").x("gdp").y_scaled("life", ScaleType::Log)
+            .coord(CoordSpace::Map(crate::ir::MapView::default()))
+            .layer(Layer::new(Mark::Point)), "y"),
+    ] {
+        let out = check(&spec, &data());
+        assert!(
+            out.iter().any(|d| d.kind == DiagnosticKind::Illegal
+                && d.message.contains(&format!("`{axis}(<column>, scale = )` warps an axis"))
+                && d.message.contains("map(preserve = \"area\")")),
+            "a scale on a map's {axis} was accepted: {:?}", msgs(&out)
+        );
+    }
+    let limited = PlotSpec::new().data("t").x_limited("gdp", Some(0.0), Some(10.0)).y("life")
+        .coord(CoordSpace::Map(crate::ir::MapView::default()))
+        .layer(Layer::new(Mark::Point));
+    let out = check(&limited, &data());
+    assert!(
+        !out.iter().any(|d| d.message.contains("warps an axis")),
+        "limits on a map were taken for a scale: {:?}", msgs(&out)
+    );
+}
+
+/// **A zone takes its sides from cells or from a boundary, not both** (ruled
+/// 2026-12-04). `zone * bin + group(g) + map()` drew a few shapes from the rows
+/// read as corners, under a note about unclosed rings, and exited 0. The
+/// per-region summary `zone * mean + group(region)` is not a cut and still draws.
+#[test]
+fn a_cut_zone_with_a_group_on_a_map_is_refused() {
+    let on_map = |layer: Layer| map_base().layer(layer);
+    for (t, name) in [(vec![Transform::Bin], "zone * bin"),
+                      (vec![Transform::Density], "zone * density"),
+                      (vec![Transform::Bin, Transform::Mean], "zone * bin * mean")] {
+        let mut layer = Layer::new(Mark::Zone).encode(Channel::Group, "region");
+        for tr in t { layer = layer.transform(tr); }
+        let out = check(&on_map(layer), &data());
+        assert!(
+            out.iter().any(|d| d.kind == DiagnosticKind::Illegal
+                && d.message.contains(&format!("`{name}` cuts the rows into cells"))
+                && d.message.contains("facet with `| region`")),
+            "`{name} + group(region) + map()` was not refused: {:?}", msgs(&out)
+        );
+    }
+    let summary = on_map(Layer::new(Mark::Zone).transform(Transform::Mean)
+        .encode(Channel::Group, "region").encode(Channel::Color, "value"));
+    let out = check(&summary, &data());
+    assert!(
+        !out.iter().any(|d| d.message.contains("cuts the rows into cells")),
+        "a per-region summary was taken for a cut: {:?}", msgs(&out)
+    );
+}
+
+/// **A map draws the cells `bin` and `density` cut** (ruled 2026-12-04), bent by
+/// the projection. A zone transform that cuts nothing is still refused, in words
+/// that say which ones cut, and hexagons are refused with the earth named: a
+/// hexagon of degrees follows no line of it, and its own grid is not built.
+#[test]
+fn a_map_draws_cut_cells_and_refuses_what_cuts_none() {
+    let fatal = |l: Layer| check(&map_base().layer(l), &data()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    let banded = {
+        let mut l = Layer::new(Mark::Zone).transform(Transform::Density);
+        l.density = Some(crate::ir::DensitySpec { adjust: None, bandwidth: None, levels: Some(6),
+            compare: None, reach: None, places: None, support: (None, None) });
+        l
+    };
+    for (layer, said) in [
+        (Layer::new(Mark::Zone).transform(Transform::Bin), "zone * bin"),
+        (Layer::new(Mark::Zone).transform(Transform::Bin).transform(Transform::Density), "zone * bin * density"),
+        (Layer::new(Mark::Zone).transform(Transform::Density), "zone * density"),
+        (banded, "zone * density(levels = 6)"),
+        (Layer::new(Mark::Zone).transform(Transform::Bin).transform(Transform::Mean)
+            .encode(Channel::Color, "value"), "zone * bin * mean"),
+    ] {
+        assert!(fatal(layer).is_empty(), "`{said} + map()` draws");
+    }
+
+    let counted = fatal(Layer::new(Mark::Zone).transform(Transform::Count));
+    assert!(counted.iter().any(|m| m.contains("`zone * count` on a `map()` is valid grammar")
+        && m.contains("`count` cuts none") && m.contains("`zone * bin + x(<lon>) + y(<lat>) + map()`")),
+        "a zone transform that cuts nothing: {counted:?}");
+
+    let mut hex = Layer::new(Mark::Zone).transform(Transform::Bin);
+    hex.bin = Some(crate::ir::BinSpec { tiling: Some("hex".into()), ..Default::default() });
+    let out = check(&map_base().layer(hex), &data());
+    assert!(out.iter().any(|d| d.kind == DiagnosticKind::Unsupported
+        && d.message.contains("bin(tiling = \"hex\")` on a `map()`")
+        && d.message.contains("geodesic grid")), "hexagons on a map: {:?}", msgs(&out));
+
+    // A count is not a latitude, and the direction now offers the map's cells.
+    let out = check(&map_base().layer(Layer::new(Mark::Point).transform(Transform::Count)), &data());
+    assert!(out.iter().any(|d| d.message.contains("would be drawn as degrees")
+        && d.message.contains("`zone * bin + x(<lon>) + y(<lat>) + map()` counts the rows")),
+        "{:?}", msgs(&out));
+}
+
 /// A clamped row is a **moved** row, so Mercator's cut is reported. Neither
 /// dropping it (which would misreport how many places there are) nor moving it
 /// in silence is allowed.
