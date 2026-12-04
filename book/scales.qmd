@@ -975,6 +975,56 @@ Africa keeps its label and has no bar. A bar stopped at the top edge would show
 40, not 52. The message above the plot says how many values were left out, so
 the empty space above Africa does not mean zero.
 
+An axis can also hold values that come from the table, as `x` does in
+`line * straight`. A limit on such an axis removes rows before the transform
+runs. So `x(gdp, limits = c(0, 20000))` removes the countries above 20,000
+dollars before the line is fitted. In the left plot the line is fitted to all
+142 countries, and in the right plot to the countries that remain:
+
+```{r}
+#| message: true
+(data(gapminder_2007) + x(gdp) + y(life) + point + line * straight +
+   x_label("GDP per person") + title("No limits: all 142 countries")) |
+  (data(gapminder_2007) + x(gdp, limits = c(0, 20000)) + y(life) +
+     point + line * straight + x_label("GDP per person") +
+     title("Limits of 0 to $20,000: 109 countries"))
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points and also a line derived by
+straight, beside the same with gdp from 0 to 20000."*
+
+The message says the limit excludes 33 of 142 rows, so the right line is fitted
+to the other 109 countries. It is a new line, not the left line cut at 20,000.
+The left line reaches 80 years at about 32,000 dollars, and the right line at
+about 17,000. The right line stops at the richest of the 109 countries, at about
+19,300 dollars, not at the limit of 20,000. With this limit on `x`, `smooth`,
+`density` and `bin` also use only the 109 rows, and print the same message.
+
+On `y`, the line is drawn at heights that `straight` computes, as the bars above
+were drawn at counts. So a limit on `y` applies to the line, not to the rows it
+is fitted to:
+
+```{r}
+#| message: true
+data(gapminder_2007) + x(gdp) + y(life, limits = c(60, 80)) + point +
+  line * straight + x_label("GDP per person") +
+  title("Limits of 60 to 80 on y")
+```
+
+*"Given gapminder 2007: x is gdp, y is life from 60 to 80, points and also a line
+derived by straight."*
+
+The message says the limit excludes 56 of 142 rows. Those rows are points: the
+line is still fitted to all 142 countries, so it is drawn below most of the
+points you see, and it is cut at the panel edge. To fit a line to the countries
+between 60 and 80 years, filter the table first and name the filtered table in
+`data()`.
+
+A heatmap made with `zone * bin` computes neither axis: it cuts both `x` and `y`
+into cells and counts the rows in each
+([Zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). So on a heatmap, a
+limit on either axis removes rows.
+
 You can state one end alone. Write `NA` for the end you leave out. `NA` is R's
 word for a missing value; Python writes `None`, Julia `missing` and JavaScript
 `null`, as the chapters for
