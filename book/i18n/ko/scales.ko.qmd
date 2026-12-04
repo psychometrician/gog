@@ -626,6 +626,36 @@ data(gapminder_2007) + bar * count + x(continent) + y(count, limits = c(0, 40))
 
 축에는 Africa라는 이름이 그대로 적혀 있지만, 막대는 그려지지 않았습니다. 막대를 패널 위쪽 가장자리까지만 그리면, 그 막대는 52가 아니라 40을 나타내게 됩니다. 그래프 위의 메시지에 값을 몇 개 뺐는지 나오므로, Africa 위의 빈 공간이 0을 뜻하지 않는다는 것을 알 수 있습니다.
 
+축에는 데이터의 값이 그대로 놓이기도 합니다. `line * straight`의 `x`가 그렇습니다. 이런 축에 표시 범위를 정하면, 변환을 계산하기 전에 범위 밖의 행이 빠집니다. 그래서 `x(gdp, limits = c(0, 20000))`를 적으면 20,000달러가 넘는 나라를 먼저 빼고 직선을 맞춥니다. 왼쪽 그래프에서는 142개 나라 모두에 직선을 맞추고, 오른쪽 그래프에서는 남은 나라에만 맞춥니다.
+
+```{r}
+#| message: true
+(data(gapminder_2007) + x(gdp) + y(life) + point + line * straight +
+   x_label("GDP per person") + title("No limits: all 142 countries")) |
+  (data(gapminder_2007) + x(gdp, limits = c(0, 20000)) + y(life) +
+     point + line * straight + x_label("GDP per person") +
+     title("Limits of 0 to $20,000: 109 countries"))
+```
+
+*"gapminder 2007에서: x는 gdp, y는 life, point 그리고 또 straight로 도출한 line, 그 옆에 gdp를 0부터 20000까지로 정한 같은 그래프."*
+
+메시지에 따르면 표시 범위 때문에 142개 행 가운데 33개가 빠졌으므로, 오른쪽 직선은 나머지 109개 나라에 맞춘 것입니다. 이 직선은 왼쪽 직선을 20,000에서 자른 것이 아니라 새로 구한 직선입니다. 왼쪽 직선은 약 32,000달러에서 기대수명 80세에 이르고, 오른쪽 직선은 약 17,000달러에서 이릅니다. 오른쪽 직선은 표시 범위의 끝인 20,000이 아니라, 109개 나라 가운데 가장 부유한 나라가 있는 약 19,300달러에서 끝납니다. `x`에 이 표시 범위를 정하면 `smooth`, `density`, `bin`도 109개 행만 쓰고, 같은 메시지를 보여 줍니다.
+
+`y`에서는 `straight`가 계산한 높이에 직선을 그립니다. 위의 막대를 행의 개수만큼 그린 것과 같습니다. 그래서 `y`의 표시 범위는 직선을 맞출 행이 아니라, 그려진 직선에 적용됩니다.
+
+```{r}
+#| message: true
+data(gapminder_2007) + x(gdp) + y(life, limits = c(60, 80)) + point +
+  line * straight + x_label("GDP per person") +
+  title("Limits of 60 to 80 on y")
+```
+
+*"gapminder 2007에서: x는 gdp, y는 60부터 80까지의 life, point 그리고 또 straight로 도출한 line."*
+
+메시지에 따르면 표시 범위 때문에 142개 행 가운데 56개가 빠졌습니다. 빠진 것은 점입니다. 직선은 여전히 142개 나라 모두에 맞춘 것이므로, 보이는 점 대부분보다 아래에 그려지고 패널 가장자리에서 잘립니다. 기대수명이 60세에서 80세 사이인 나라에만 직선을 맞추려면, 먼저 데이터에서 그 행만 골라 두고 `data()`에 그 데이터를 적으십시오.
+
+`zone * bin`으로 그린 heatmap은 어느 축의 값도 계산하지 않습니다. `x`와 `y`를 모두 칸으로 나누고 칸마다 행을 셀 뿐입니다([zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). 그래서 heatmap에서는 어느 축에 표시 범위를 정해도 행이 빠집니다.
+
 끝 하나만 정할 수도 있습니다. 정하지 않는 끝에는 `NA`라고 적습니다. `NA`는 R에서 결측값(missing value)을 뜻하는 말이고, Python에서는 `None`, Julia에서는 `missing`, JavaScript에서는 `null`이라고 적습니다([Python](bindings/python.qmd#how-values-are-written), [Julia](bindings/julia.qmd#how-values-are-written), [JavaScript](bindings/javascript.qmd#how-values-are-written) 장 참고). 정하지 않은 끝은 데이터가 정하는 끝으로 남습니다. 그래서 축을 0에서 시작하고 위쪽 끝은 데이터에 맞출 수도 있고, 축을 100에서 끝내고 아래쪽 끝은 데이터에 맞출 수도 있습니다.
 
 ```{r}

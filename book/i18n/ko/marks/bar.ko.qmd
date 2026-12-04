@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: 9db3dcd9}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: c1594d1f}
 ---
 
 # 막대(bar)
@@ -373,6 +373,18 @@ data(balance) + bar + x(quarter) + y(profit) + color(result) +
 
 loss는 단색 그대로이고 profit에는 빗금이 쳐져서, 결과마다 색도 pattern도 따로 있습니다. 두 채널에 같은 열을 매핑했으므로, 범례 하나에 색과 pattern이 함께 나옵니다. 빨강과 초록을 구별하지 못하는 사람도 단색 막대와 빗금 막대는 구별할 수 있습니다.
 
+loss가 단색인 것은 `loss`가 첫째 범주이기 때문입니다. loss를 crosshatch로 표시하고 profit은 단색으로 두려면, `values`에 결과마다 이름을 쓰고 옆에 면에 쓰는 값을 적습니다.
+
+```{r}
+data(balance) + bar + x(quarter) + y(profit) + color(result) +
+  pattern(result, values = c(loss = "crosshatch", profit = "solid")) +
+  palette(c("firebrick", "seagreen"))
+```
+
+*"balance 데이터에서: bar, x는 quarter, y는 profit, color는 result별, pattern은 result별, values는 loss에 crosshatch, profit에 solid, palette는 firebrick과 seagreen."*
+
+이제 loss에는 crosshatch가 쳐지고 profit은 단색이며, 범례에도 똑같이 나옵니다.
+
 ## Histogram {#histogram}
 
 세계 여러 나라의 기대수명은 어떻게 퍼져 있고, 대부분 어디쯤에 몰려 있을까요? 연속형(continuous) 열 하나를 두고 묻는 질문입니다. 답하려면 그 열의 값을 범위로 나누고, 범위마다 그 안에 드는 행을 세어 막대로 그려야 합니다. 이 범위는 `bin` 변환이 만듭니다. `x` 축을 폭이 같은 구간(bin)으로 나누고, 구간마다 행이 몇 개인지 셉니다. [막대의 순서 정하기](#ordering-bars)에서 살펴본 `gapminder_2007` 데이터에는 나라 142개의 기대수명이 하나씩 들어 있습니다. `bar`와 `bin`을 함께 쓰면 histogram이 됩니다.
@@ -438,6 +450,30 @@ data(gapminder_2007) + bar * bin + y(life) +
 ```
 
 *"gapminder 2007에서: bin으로 도출한 bar, y는 life."*
+
+### 좁은 구간이 많을 때 {#many-narrow-bins}
+
+행이 많은 데이터는 구간(bin) 수백 개로 나눌 수 있고, 그러면 막대 하나하나가 아주 좁아집니다. 이웃한 막대 사이의 가는 선은 막대마다 가장자리 위에 그리는 테두리(border)입니다. 이 선은 막대가 아주 좁아져도 폭이 1픽셀이므로, 막대가 선보다 조금만 넓으면 선이 막대를 거의 다 덮습니다. `style(border_size = 0)`으로 정하면 테두리를 그리지 않으므로, 이웃한 막대가 사이에 아무것도 없이 맞닿습니다.
+
+`gm_all` 데이터에는 1952년부터 2007년까지 5년 간격으로 Gapminder의 12개 연도가 모두 들어 있습니다. 연도마다 142개 나라의 행이 하나씩 있으므로, 행은 모두 1704개입니다. 행 하나는 한 나라의 한 해이며, 이를 **나라-연도**(country-year)라고 합니다.
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+`bin(width = 0.25)`는 이 기대수명을 0.25년 폭의 구간 200여 개로 나눕니다. `gapminder_2007`의 행 142개로는 이렇게 많은 구간을 채울 수 없습니다. 왼쪽 그래프는 기본 테두리를 그대로 두었고, 오른쪽 그래프는 테두리를 없앴습니다.
+
+```{r}
+(data(gm_all) + bar * bin(width = 0.25) + x(life) +
+   x_label("Life expectancy (years)") + title("The default border")) |
+  (data(gm_all) + bar * bin(width = 0.25) + x(life) + style(border_size = 0) +
+     x_label("Life expectancy (years)") + title("With border_size = 0"))
+```
+
+*"gapminder 전체 연도에서: 폭 0.25의 bin으로 도출한 bar, x는 life, 그 옆에 border size가 0인 같은 그래프."*
+
+두 그래프 모두 행이 든 구간마다 막대를 하나씩, 207개를 그립니다. 두 그래프가 페이지의 폭을 나누어 쓰므로, 막대 하나의 폭은 1픽셀을 조금 넘을 뿐입니다. 왼쪽에서는 테두리가 막대를 거의 다 덮어서 histogram이 흐릿해 보입니다. 오른쪽에서는 막대로 분포의 모양을 읽을 수 있습니다. 나라-연도 1704개 가운데 1558개가 40년과 80년 사이에 있고, 가장 높은 막대인 70.75년에서 71년 사이의 구간에는 29개가 들어 있습니다. 막대가 테두리보다 조금만 넓을 때는 `style(border_size = 0)`을 쓰십시오. 넓은 구간 몇 개로 나눌 때는 위의 histogram들처럼 기본 테두리를 그대로 두면 됩니다.
 
 ### 밀도로 그린 histogram {#a-histogram-as-a-density}
 
@@ -545,7 +581,7 @@ data(iris_flowers) + bar * bin + x(petal_length) + color(species) +
 
 안쪽과 테두리는 서로 따로 정할 수 있습니다. 안쪽 색을 여기처럼 매핑했든 설정했든, 막대(bar) 안과 가장자리를 서로 다른 색으로 칠할 수 있습니다. 자세한 내용은 [설정과 매핑](../style.qmd) 장에 있습니다.
 
-테두리를 아예 없앨 수도 있습니다. `style(border_size = 0)`으로 정하면 테두리를 그리지 않으므로, 반투명한 안쪽만 그대로 겹칩니다. 겹쳐 그린 histogram 가운데 가장 단순한 모습입니다.
+테두리를 아예 없앨 수도 있습니다. [좁은 구간이 많을 때](#many-narrow-bins)에서처럼 `style(border_size = 0)`으로 정하면 테두리를 그리지 않으므로, 반투명한 안쪽만 그대로 겹칩니다. 겹쳐 그린 histogram 가운데 가장 단순한 모습입니다.
 
 ```{r}
 data(iris_flowers) + bar * bin + x(petal_length) + color(species) +

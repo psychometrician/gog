@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/rule.qmd, commit: 33f0f08e}
+gog-translation: {lang: ko, source: marks/rule.qmd, commit: c1594d1f}
 ---
 
 # 값 하나에 긋는 선(rule)
@@ -247,6 +247,20 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(color = "lightgray") +
 *"gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 life bands에서: rule, color는 band별, size는 3."*
 
 이제 범례를 보면 선마다 무엇을 뜻하는지 알 수 있습니다. 60세 선은 Low, 70세 선은 Middle, 80세 선은 High입니다.
+
+흑백으로 인쇄하면 세 색이 비슷해 보일 수 있습니다. band마다 선에 쓰는 값을 다르게 하면, 색이 없어도 어느 선이 어느 band인지 알 수 있습니다. `values`를 쓰지 않으면 첫째 band인 Low가 solid로 그려집니다. 아래 그래프에서는 `values`로 band가 높을수록 선이 더 이어지게 했습니다. Low는 dotted, Middle은 dashed, High는 solid입니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + style(color = "lightgray") +
+  data(life_bands) + rule + color(band) +
+  pattern(band, values = c(Low = "dotted", Middle = "dashed", High = "solid")) +
+    style(size = 3) + x_label("GDP per person") + y_label("Life expectancy") +
+  title("One stroke pattern per band") + theme(grid = "none")
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 life bands에서: rule, color는 band별, pattern은 band별, values는 Low에 dotted, Middle에 dashed, High에 solid, size는 3."*
+
+범례에는 band마다 그 색과 그 선 값으로 선이 그려집니다.
 
 rule에서는 `color`에 `band` 같은 범주형(categorical) 열만 쓸 수 있습니다. 이것은 gog가 이 마크에 정한 규칙입니다. `point`와 `line`에는 연속형(continuous) 열도 쓸 수 있습니다. rule에 `color(life)`처럼 연속형 열을 쓰면 gog가 문장을 거부합니다.
 

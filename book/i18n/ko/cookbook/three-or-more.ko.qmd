@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 3fd90f66b005b50da554f21add94ac29b669e90e}
+gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 2d3b51cb}
 ---
 
 # 세 번째 변수와 그 이상
@@ -19,7 +19,7 @@ source("../R/setup.R")
 |---|---|---|
 | 똑같이 중요한 측정 항목 세 개 | `x`, `y`, `z`에 하나씩 놓고 정육면체에 그리기 | [측정 항목 세 개](#what-if-three-measurements-matter-equally) |
 | 똑같이 중요한 측정 항목 네 개 이상 | parallel coordinates. 단위가 서로 다르면 먼저 측정 항목마다 표준화(standardize)하기 | [네 개 이상](#what-if-four-or-more-measurements-matter-equally) |
-| 가장 중요한 측정 항목 두 개와 그 밖의 측정 항목 하나 | 두 개는 `x`와 `y`에, 나머지 하나는 `size`나 `color`에 놓기 | [size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous) |
+| 가장 중요한 측정 항목 두 개와 그 밖의 측정 항목 하나 | 두 개는 `x`와 `y`에, 나머지 하나는 `size`나 `color`에 놓기. 행이 수만 개이면 나머지 하나의 평균으로 칸을 칠하기 | [size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [행이 너무 많을 때](#what-if-there-are-too-many-rows) |
 | 측정 항목과 범주형 열 | 범주형 열을 `color`나 `shape`에 놓거나, 그 열의 값마다 패널이나 프레임을 하나씩 그리기 | [color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [패널과 프레임](#what-if-the-structure-needs-three-dimensions) |
 | 범주형 열과 측정 항목 하나 | polar 공간(space)에 그린 쌓은 막대(stacked bar), 또는 측정 항목을 `color`에 놓은 tile plot. 범주형 열이 하나 더 있으면 그 열로 패널 나누기 | [폭풍의 계절](#what-if-every-column-is-categorical), [비슷한 범주](#which-categories-are-alike) |
 | 범주형 열뿐 | 먼저 개수를 세기. 행 하나가 관측값(observation) 하나이면 [`count`](../transforms.qmd#count-frequency-aggregation)로, 그렇지 않으면 여러분이 쓰는 언어에서 데이터를 다루는 도구로 센 다음, 바로 위 줄처럼 그리기 | [폭풍의 계절](#what-if-every-column-is-categorical) |
@@ -151,6 +151,41 @@ data(iris_flowers) + point +
 
 이 각도에서 보면 *versicolor*와 *virginica*가 덜 겹칩니다.
 셋째 차원은 [정육면체(space)](../space.qmd) 장에서 자세히 다룹니다.
+
+## 행이 너무 많다면? {#what-if-there-are-too-many-rows}
+
+행마다 점을 하나씩 그리는 방법은 행이 수백 개일 때까지는 잘 통합니다. 행이 수만 개가 되면 점이 서로를 가립니다. 열 하나를 `color`에 연결했다면, 같은 곳에서 보이는 색은 그곳의 대표적인 값이 아니라 마지막에 그린 행의 색입니다. `diamonds` 데이터에는 다이아몬드 53,940개가 들어 있습니다. 행마다 다이아몬드 하나의 무게(캐럿, 1캐럿은 0.2그램), 깊이, 그리고 미국 달러로 적은 가격이 있습니다. 깊이는 너비에 대한 높이를 백분율로 나타낸 값입니다. 61.5는 높이가 너비의 61.5%라는 뜻입니다.
+
+```{r}
+#| echo: false
+peek(diamonds)
+```
+
+다이아몬드마다 점을 하나씩 그리는 대신, 평면을 칸으로 나누고 칸마다 그 안에 든 다이아몬드의 평균 가격으로 칠해 보겠습니다. `zone * bin`이 칸을 나누고, `mean`이 칸마다 `color`에 놓은 열의 평균을 구하며, `tiling = "hex"`는 칸을 육각형으로 만듭니다. 30은 칸을 얼마나 잘게 나눌지 정하며, 수가 클수록 칸이 작아집니다.
+
+```{r}
+data(diamonds) + zone * bin(30, tiling = "hex") * mean +
+  x(carat) + y(depth) + color(price) +
+  title("Mean price, by weight and depth")
+```
+
+*"diamonds에서: 구간 30개의 육각형 bin과 mean으로 도출한 zone, x는 carat, y는 depth, color는 price별."*
+
+왼쪽에서 오른쪽으로 갈수록 칸의 색이 짙어집니다. 평균 가격은 반 캐럿이 안 되는 다이아몬드가 약 800달러이고, 2캐럿 이상인 다이아몬드가 약 15,000달러입니다. 아래에서 위로는 색이 훨씬 덜 달라집니다. 1캐럿에서 흔한 깊이인 59에서 63 사이의 다이아몬드는 평균 5,400달러에서 5,700달러입니다. 이보다 깊은 65에서 70 사이의 다이아몬드는 약 3,900달러입니다. 그러니 가격은 주로 무게에 따라 정해집니다. `mean` 자리에 `median`, `max`, `min`, `sum`을 쓰면 칸마다 다른 방법으로 값을 요약합니다. [zone](../marks/zone.qmd#transforms-it-takes) 장에서 이 변환들을 보여 줍니다.
+
+이런 칸은 정육면체 안에도 그릴 수 있습니다. `zone` 자리에 `bar`를 쓰면 칸 하나가 막대 하나가 되고, `z(price)`가 막대의 높이를 평균 가격으로 정합니다. `color(price)`는 막대마다 같은 평균으로 색을 칠하므로, 높은 막대가 곧 짙은 막대입니다. `bar`에는 `tiling`을 쓸 수 없으므로 여기서는 칸이 사각형입니다. 정육면체에서는 앞에 있는 막대가 뒤에 있는 막대를 가리므로, `bin(15)`로 칸을 더 적게, 더 크게 나눕니다. 깊이는 43부터 79까지 퍼져 있지만, 55보다 작거나 70보다 큰 다이아몬드는 45개뿐입니다. 그래서 `limits`로 깊이를 다이아몬드가 거의 모두 들어 있는 55에서 70 사이로 정합니다. 이렇게 하면 다이아몬드 45개가 빠지고, gog가 이를 알려 줍니다.
+
+```{r}
+#| message: true
+data(diamonds) + bar * bin(15) * mean +
+  x(carat) + y(depth, limits = c(55, 70)) + z(price) + color(price) +
+  space(turn = 210, tilt = 25) +
+  title("Mean price as height, by weight and depth")
+```
+
+*"diamonds에서: 구간 15개의 bin과 mean으로 도출한 bar, x는 carat, y는 55부터 70까지의 depth, z는 price, color는 price별, turn은 210, tilt는 25."*
+
+무게가 큰 뒤쪽으로 갈수록 막대가 높아집니다. 깊이를 따라 옆으로 가면 높이가 훨씬 덜 달라지고, 깊은 쪽인 왼쪽 끝에서 가장 낮습니다. 이 책의 웹판에서는 정육면체를 끌어서 다른 쪽에서 볼 수 있습니다. [정육면체(space)](../space.qmd#the-3-d-histogram) 장의 3차원 histogram도 바닥을 같은 방법으로 칸으로 나누며, 칸에 든 행의 수를 막대의 높이로 정합니다.
 
 ## 측정 항목이 넷 이상이고 모두 똑같이 중요하다면? {#what-if-four-or-more-measurements-matter-equally}
 

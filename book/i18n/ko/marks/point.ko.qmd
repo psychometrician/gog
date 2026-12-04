@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/point.qmd, commit: 1cee2e06}
+gog-translation: {lang: ko, source: marks/point.qmd, commit: c1594d1f}
 ---
 
 # 점(point)
@@ -269,6 +269,17 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"gapminder 2007에서: point, x는 gdp, y는 life, color는 continent별, shape는 continent별."*
 
 이제 대륙마다 색과 기호가 모두 다르므로, 둘 가운데 하나만 보아도 집단을 구별할 수 있습니다.
+
+위 그래프에서 Oceania는 십자(cross)입니다. 십자는 안이 비어 있는 선 두 개로 그려지므로 다른 네 기호보다 옅어 보입니다. 기호를 직접 고르려면 `shape()`의 `values`에 기호를 나열합니다. 첫째 기호는 첫째 범주에, 둘째 기호는 둘째 범주에 쓰이는 식입니다. 아래 그래프에서는 다섯 대륙에 모두 안이 채워진 기호를 쓰고, 십자 대신 별을 썼습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  shape(continent, values = c("circle", "square", "triangle", "diamond", "star"))
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life, shape는 continent별, values는 circle, square, triangle, diamond, star."*
+
+데이터에 Asia가 가장 먼저 나오므로 Asia는 원으로 그려지고, 다섯째인 Oceania는 별로 그려집니다. 행의 순서와 상관없이 범주 이름으로 기호를 정하는 방법은 [기호 고르기](../channels.qmd#choosing-the-glyphs)에서 설명합니다.
 
 ## 크기 {#size}
 
