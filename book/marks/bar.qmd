@@ -700,6 +700,48 @@ data(gapminder_2007) + bar * bin + y(life) +
 
 *"Given gapminder 2007: bars derived by bin, y is life."*
 
+### Many narrow bins {#many-narrow-bins}
+
+A table with many rows can be cut into hundreds of bins, and then each bar is
+very narrow. The thin line between neighboring bars is each bar's border, drawn
+over the bar's edges. It is one pixel wide even when the bars are very narrow,
+so when a bar is only a little wider than the line, the line covers most of the
+bar. `style(border_size = 0)` draws no border, so neighboring bars meet with
+nothing between them.
+
+The `gm_all` table holds all 12 Gapminder years, from 1952 to 2007, five years
+apart. It has one row for each of 142 countries in each year, so 1704 rows.
+Each row is one country in one year, a **country-year**:
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+`bin(width = 0.25)` cuts these life expectancies into bins a quarter of a year
+wide, more than 200 of them. The 142 rows of `gapminder_2007` are too few to
+fill so many bins. The left plot keeps the default border, and the right plot
+removes it:
+
+```{r}
+(data(gm_all) + bar * bin(width = 0.25) + x(life) +
+   x_label("Life expectancy (years)") + title("The default border")) |
+  (data(gm_all) + bar * bin(width = 0.25) + x(life) + style(border_size = 0) +
+     x_label("Life expectancy (years)") + title("With border_size = 0"))
+```
+
+*"Given all the gapminder years: bars derived by bin at width 0.25, x is life,
+beside the same with border size 0."*
+
+Each plot draws 207 bars, one for each bin that holds a row. The two plots share
+the width of the page, so each bar is little more than one pixel wide. On the
+left, the borders cover most of each bar, and the histogram looks pale. On the
+right, the bars show the shape: 1558 of the 1704 country-years fall between 40
+and 80 years, and the tallest bar, from 70.75 to 71 years, holds 29 of them.
+When each bar is only a little wider than its border, write
+`style(border_size = 0)`. With a few wide bins, keep the default border, as in
+the histograms above.
+
 ### A histogram as a density {#a-histogram-as-a-density}
 
 `bin` counts rows, so a histogram's y axis holds counts. To compare a histogram
@@ -897,9 +939,9 @@ The fill and the outline are independent: a bar can be one color inside and
 another at its edge, whether the fill was mapped (as here) or set. See
 [Setting vs mapping](../style.qmd).
 
-Or remove the outline entirely. `style(border_size = 0)` draws no border, so the
-translucent fills overlap with nothing between them. This is the plainest
-overlaid histogram:
+Or remove the outline entirely. `style(border_size = 0)` draws no border, as
+in [Many narrow bins](#many-narrow-bins), so the translucent fills overlap with
+nothing between them. This is the plainest overlaid histogram:
 
 ```{r}
 data(iris_flowers) + bar * bin + x(petal_length) + color(species) +
