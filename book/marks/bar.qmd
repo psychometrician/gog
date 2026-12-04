@@ -1152,11 +1152,12 @@ data(gm_eras) + bar * sum * stack + x(continent) + y(population) + color(era) +
 *"Given the gapminder eras: bars derived by sum and stack, x is continent, y is
 population, color by era."*
 
-`stack` piles the categories in their order. `era` declares 1957 before 2007,
-so 1957 is at the bottom of each bar and 2007 is on top of it. The legend lists
-the categories in the same order from the top down, so it reads opposite to the
-pile. To choose which category is at the bottom, list it first when you
-[declare the order of the categories](../data.qmd#declaring-the-order-of-categories).
+In each bar, the 1957 segment is at the bottom and the 2007 segment is above
+it. Each pile follows the declared order of `era`, 1957 then 2007, from the
+bottom up. `dodge` uses the same order, from left to right. The legend lists
+1957 at the top and 2007 below it, the reverse of the pile. To put 2007 at the
+bottom, list it first when you [declare the order of the
+categories](../data.qmd#declaring-the-order-of-categories).
 
 `dodge` sets the groups side by side, all on one baseline; `stack` piles them
 into one bar, whose height is their total. Use `stack` when the parts add to a
@@ -1166,7 +1167,7 @@ the `sum` of population, because quantities add, and you dodge the `mean` of
 life, because averages do not.
 
 [Grouped bars](#grouped-bars-side-by-side) drew `sum` where `mean` was the
-right statistic, and the opposite works the same way. gog checks that a sentence
+right statistic. gog also draws `mean` where `sum` is the right one. gog checks that a sentence
 is well-formed, not that its plot makes sense, and choosing the statistic is
 your decision ([Law 8](../design-laws.qmd#law-8-pronounceable-usable)). Write
 `mean` in place of `sum`, and gog draws it, piling two averages into a bar that
