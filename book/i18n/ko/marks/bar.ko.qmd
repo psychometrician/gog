@@ -103,6 +103,8 @@ data(medals) + bar + x(country) + y(gold) +
 
 *"medals에서: bar, x는 country, y는 gold, silver로 정렬, 큰 값부터."*
 
+이 문장에서 `silver`는 다른 곳에 나오지 않습니다. `order()`에는 데이터에 든 연속형 열이라면, 그래프에 그리든 그리지 않든 어느 열이나 적을 수 있습니다. 예외는 하나뿐이며, 아래의 `bar * count` 다음에 나옵니다.
+
 **개수로**. 막대 하나가 행의 개수를 나타낼 때입니다. `gapminder_2007` 데이터에는 나라 142개의 2007년 값이 나라마다 한 행씩 들어 있습니다. 행마다 그 나라가 속한 대륙, 기대수명(`life`), 인구, 1인당 GDP(`gdp`)가 있습니다. [`count` 변환(transform)](../transforms.qmd#count-frequency-aggregation)을 `bar * count`로 쓰면, 대륙마다 나라가 몇 개인지 그립니다.
 
 ```{r}
@@ -180,6 +182,41 @@ data(medals_dup) + bar * sum + x(country) + y(gold) +
 *"medals dup 데이터에서: sum으로 도출한 bar, x는 country, y는 gold, 그 옆에 count로 도출한 bar, x는 country."*
 
 범주마다 모두 얼마인지 묻는다면, 예를 들어 금메달 수나 매출이라면 `sum`을 씁니다. 범주마다 행이 몇 개인지 묻는다면, 예를 들어 대륙마다 나라가 몇 개인지라면 `count`를 씁니다.
+
+### 범주마다 정렬에 쓰는 수 {#the-number-each-category-is-sorted-by}
+
+`medals`에서는 나라마다 행이 하나뿐이므로, 그 나라의 은메달 수가 곧 `order()`가 정렬에 쓰는 수입니다. `gapminder_2007`에서는 `medals_dup`의 USA처럼 대륙마다 행이 여럿입니다. 그래서 `order()`는 먼저 대륙마다 그 행들로 수 하나를 계산합니다. 이 함수에는 자기 통계값이 없으므로, 레이어(layer)의 통계값을, 여기서는 `mean`을, 괄호 안에 적은 열에 적용합니다. 아래 막대는 대륙마다의 평균 기대수명이고, `order(gdp)`는 그래프에 그리지 않은 열인 1인당 GDP의 평균으로 대륙을 정렬합니다.
+
+```{r}
+data(gapminder_2007) + bar * mean + x(continent) + y(life) + order(gdp) +
+  y_label("Mean life expectancy")
+```
+
+*"gapminder 2007에서: mean으로 도출한 bar, x는 continent, y는 life, gdp로 정렬, 작은 값부터."*
+
+평균 1인당 GDP는 Africa의 3,100달러쯤부터 Oceania의 29,800달러쯤까지입니다. 막대는 대체로 높아집니다. 부유한 대륙일수록 평균 기대수명이 높습니다. Asia만 예외입니다. Asia의 평균 1인당 GDP는 12,500달러쯤으로 11,000달러쯤인 Americas보다 높지만, 평균 기대수명은 3년쯤 낮습니다.
+
+`order()`는 결과에 뜻이 없더라도 레이어의 통계값을 자기 열에 그대로 적용합니다. 아래 막대는 대륙마다의 인구 합계이므로, `sum`은 대륙마다 기대수명을 더하고, `order(life)`는 그 합으로 대륙을 정렬합니다.
+
+```{r}
+data(gapminder_2007) + bar * sum + x(continent) + y(population) +
+  order(life, desc = TRUE) +
+  title("Total population, sorted by summed life expectancy")
+```
+
+*"gapminder 2007에서: sum으로 도출한 bar, x는 continent, y는 population, life로 정렬, 큰 값부터."*
+
+Africa가 맨 앞에 옵니다. 나라가 가장 많으므로, 기대수명 52개를 더한 2,850년이 가장 큰 합이기 때문입니다. 막대의 순서는 막대의 높이도, 기대수명도 따르지 않습니다. 가장 높은 막대인 Asia가 두 번째에 옵니다. 통계값이 없는 레이어에서도 `order()`는 열을 더하지만, 막대는 더하지 않습니다. 이 부분의 첫 그래프에서 USA의 막대는 10을 나타내지만, `order(gold)`는 USA를 15로 정렬합니다. 그러니 레이어의 통계값이 뜻을 갖는 열을 적으십시오. 대개는 막대가 나타내는 열입니다. `count`는 어떤 열도 읽지 않으므로 `order()`에 적은 열에 적용할 수 없고, 그래서 gog는 `bar * count` 다음의 `order(gdp)`를 거부합니다. 이때는 `order(count)`라고 씁니다([변환을 쓴 뒤의 데이터 열](../transforms.qmd#your-tables-columns-after-a-transform)).
+
+글자가 든 열에는 정렬할 값이 없으므로, 같은 열을 `color`나 `group`에 썼더라도 gog는 그 열을 거부합니다. 아래에서 막대는 나라이고 대륙별로 색이 칠해지며, `order(continent)`로 대륙마다 나라를 모으려 합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * mean + x(country) + y(life) + color(continent) +
+  order(continent)
+```
+
+메시지에는 연속형 열을 쓰거나, `country`의 범주에 순서를 정해 두고 `order(country)`를 쓰라는 안내가 나옵니다. 대륙마다 나라를 모으려면, 데이터의 행을 대륙 순으로 정렬해 두고 `order()`를 쓰지 않습니다. `order()`는 축의 순서만 정합니다. 색은 범례에서도, [쌓은 막대](#stacked-bars-piled-up)나 [나란히 놓은 막대](#grouped-bars-side-by-side)에서도 그대로 자기 순서를 따릅니다. 데이터에 범주가 처음 나오는 순서, 또는 정해 둔 순서입니다. 그 순서를 바꾸려면 [순서를 정해 두십시오](../data.qmd#declaring-the-order-of-categories).
 
 ## 음수 값 {#negative-values}
 

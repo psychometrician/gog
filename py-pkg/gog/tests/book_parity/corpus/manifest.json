@@ -32,7 +32,7 @@
   "kernel-card": "d689a67f70f0fcd61d7fe253a46fbf8ef2cda7f201d019b018b13ab9f9ac88aa",
   "map": "bf425744937684b53dcf2ee95a5d805f6f012b05e3fbf5dd687c4f9cc068e8fd",
   "marks/area": "ec1cd9190ae1914ffb00a0f2dc649a18855fe3f775549fbffbd958ebbb2e19e7",
-  "marks/bar": "b9f3fdda1a98d8125471eaf0ca7e6397e91b5416f11cf4c299162734f38fd8a3",
+  "marks/bar": "4d3ed3803e58da35a194bfe837f9a91dcdaa11f85da13e9604f6637dddd86313",
   "marks/box": "30c90111146e0254bc690651321df63ffd41bfc894548b1d78d7314c79df2780",
   "marks/edge": "e362b9f17387f14efbd37f4a85e6890e58bbe22c66425f155e5019401b469086",
   "marks/index": "3bbc42d6616b3e47e6a81f3fab08054c43e170e64093759eb259da4ea27de387",
@@ -70,5 +70,5 @@
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
  "engine": "e499c124ce907393d056b83a4a66fa87da920c87b9be333338b0796b1bc0ec13",
- "sentences": 1491
+ "sentences": 1494
 }
