@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: 9358cfc292de2de218b278d93ebf4cf14a2c2e5d}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: 047e110088a4b1f11a9ba29741a5b024183ae16d}
 ---
 
 # 막대(bar)
