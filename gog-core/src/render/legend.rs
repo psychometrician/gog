@@ -38,7 +38,17 @@ use crate::scale::ChannelScale;
 /// along the scale, so a half is printed when that is where the middle is.
 /// Below one the precision is three significant digits rather than two
 /// decimals, which printed a share of 0.004 as 0.00, the same as zero.
-fn fmt_value(v: f64) -> String {
+///
+/// **A key's rows share one precision, the one its largest row needs** (ruled
+/// 2026-12-04). Three significant digits of each row's own size printed a
+/// density key's smallest row, 8.97e-23, as a zero, a point and 22 more zeros
+/// before the digits: the rows are points on one scale, read against each
+/// other, and the precision that tells 0.0185 from 0.0369 prints 8.97e-23 as
+/// 0, as an axis prints its tick there. Below one that is three significant
+/// digits of the largest row; a key that reaches one or more keeps two
+/// decimals, the precision of the tier just above. `largest` is the largest
+/// magnitude among the key's rows.
+fn fmt_value(v: f64, largest: f64) -> String {
     let abs = v.abs();
     let bare = |s: String| -> String {
         match s.contains('.') {
@@ -55,9 +65,22 @@ fn fmt_value(v: f64) -> String {
     else if abs >= 100.0    { bare(format!("{v:.1}")) }
     else if abs >= 1.0      { bare(format!("{v:.2}")) }
     else {
-        let decimals = (2 - abs.log10().floor() as i32).max(2) as usize;
-        bare(format!("{v:.decimals$}"))
+        let digits = |a: f64| (2 - a.log10().floor() as i32).max(2);
+        let largest = largest.max(abs);
+        let cap = if largest < 1.0 { digits(largest) } else { 2 };
+        let decimals = digits(abs).min(cap) as usize;
+        // A tiny negative rounds to "-0", which no key should print.
+        match bare(format!("{v:.decimals$}")) {
+            s if s == "-0" => "0".into(),
+            s => s,
+        }
     }
+}
+
+/// The largest magnitude among a key's row values: what `fmt_value` sets the
+/// key's one precision by.
+fn largest_of(values: impl IntoIterator<Item = f64>) -> f64 {
+    values.into_iter().filter(|v| v.is_finite()).fold(0.0, |m, v| m.max(v.abs()))
 }
 
 // ---------------------------------------------------------------------------
@@ -315,12 +338,14 @@ impl LegendBox {
 /// self-contained ISO form rather than an axis tick's `Mar 4`.
 ///
 /// A key whose binding states `decimals`, `short` or `percent` writes its rows
-/// that way (`NumberFormat::key`); one that states nothing keeps `fmt_value`.
-fn continuous_label(df: &DataFrame, field: &str, v: f64, format: &NumberFormat) -> String {
+/// that way (`NumberFormat::key`); one that states nothing keeps `fmt_value`,
+/// at the precision of `largest`, the key's largest row (`largest_of`).
+fn continuous_label(df: &DataFrame, field: &str, v: f64, format: &NumberFormat,
+                    largest: f64) -> String {
     match df.time_unit(field) {
         Some(unit) => crate::time::fmt_moment(v, unit),
         None if format.is_stated() => format.key(v),
-        None => fmt_value(v),
+        None => fmt_value(v, largest),
     }
 }
 
@@ -572,20 +597,20 @@ pub(crate) fn collect_legends(
             rings.sort_by(|a, b| a.total_cmp(b));
             rings.dedup();
             let format = key_format(spec, &Channel::Color, field);
+            let largest = largest_of(rings.iter().copied());
             let rows = rings.iter().map(|&v| LegendRow {
-                label: continuous_label(df, field, v, &format),
+                label: continuous_label(df, field, v, &format, largest),
                 swatch: LegendSwatch::ColorRect(ramp_at(&stops, sc.fraction(v))),
             }).collect();
             boxes.push(LegendBox { title: auto_label(field), rows, gradient: None, opacity: None });
             break 'color_ramp;
         }
         let format = key_format(spec, &Channel::Color, field);
-        let rows = [1.0, 0.5, 0.0].iter().map(|&f| {
-            let (v, f) = key_stop(&sc, col, f);
-            LegendRow {
-                label: continuous_label(df, field, v, &format),
-                swatch: LegendSwatch::ColorRect(ramp_at(&stops, f)),
-            }
+        let at: Vec<(f64, f64)> = [1.0, 0.5, 0.0].iter().map(|&f| key_stop(&sc, col, f)).collect();
+        let largest = largest_of(at.iter().map(|&(v, _)| v));
+        let rows = at.into_iter().map(|(v, f)| LegendRow {
+            label: continuous_label(df, field, v, &format, largest),
+            swatch: LegendSwatch::ColorRect(ramp_at(&stops, f)),
         }).collect();
         // A mark that measures by color carries its share here, where a bar carries
         // it on its axis (F2): `zone * sum * proportion + color(n)` is read as
@@ -706,10 +731,11 @@ pub(crate) fn collect_legends(
         let format = key_format(spec, &Channel::Size, &def.field);
         // Every layer sized by this column is decoded here, each by its own glyph.
         let glyphs = key_glyphs(spec, &Channel::Size, &def.field);
-        let rows = [0.0, 0.5, 1.0].iter().map(|&f| {
-            let (v, f) = key_stop(&sc, col, f);
+        let at: Vec<(f64, f64)> = [0.0, 0.5, 1.0].iter().map(|&f| key_stop(&sc, col, f)).collect();
+        let largest = largest_of(at.iter().map(|&(v, _)| v));
+        let rows = at.into_iter().map(|(v, f)| {
             LegendRow {
-                label:  continuous_label(df, &def.field, v, &format),
+                label:  continuous_label(df, &def.field, v, &format, largest),
                 swatch: one_or_overlay(glyphs.iter().map(|g| match g {
                     KeyGlyph::Letters => LegendSwatch::SizeText(text_size_at(f)),
                     KeyGlyph::Stroke => LegendSwatch::SizeStroke(width_at(f)),
@@ -728,10 +754,11 @@ pub(crate) fn collect_legends(
         let sc = drawn_scale(wholes.get(i), col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
         let glyphs = key_glyphs(spec, &Channel::Opacity, &def.field);
-        let rows: Vec<LegendRow> = [0.0, 0.5, 1.0].iter().map(|&f| {
-            let (v, f) = key_stop(&sc, col, f);
+        let at: Vec<(f64, f64)> = [0.0, 0.5, 1.0].iter().map(|&f| key_stop(&sc, col, f)).collect();
+        let largest = largest_of(at.iter().map(|&(v, _)| v));
+        let rows: Vec<LegendRow> = at.into_iter().map(|(v, f)| {
             LegendRow {
-                label:  continuous_label(df, &def.field, v, &format),
+                label:  continuous_label(df, &def.field, v, &format, largest),
                 swatch: one_or_overlay(glyphs.iter().map(|g| match g {
                     KeyGlyph::Letters => LegendSwatch::OpacityText(opacity_at(f)),
                     KeyGlyph::Stroke => LegendSwatch::OpacityStroke(opacity_at(f)),
@@ -1409,12 +1436,32 @@ mod tests {
     /// read 38.00, a year 2007.0, and a share of 0.004 read 0.00, as zero did.
     #[test]
     fn a_key_prints_its_numbers_without_trailing_zeros() {
-        let printed = |vals: &[f64]| vals.iter().map(|&v| fmt_value(v)).collect::<Vec<_>>();
+        let printed = |vals: &[f64]| {
+            let largest = super::largest_of(vals.iter().copied());
+            vals.iter().map(|&v| fmt_value(v, largest)).collect::<Vec<_>>()
+        };
         assert_eq!(printed(&[38.0, 22.0, 6.0]), ["38", "22", "6"]);
         assert_eq!(printed(&[2007.0, 1979.5, 1952.0]), ["2007", "1979.5", "1952"]);
         assert_eq!(printed(&[500.0, 275.0, 50.0]), ["500", "275", "50"]);
         assert_eq!(printed(&[54.81, 5.5, -3.0]), ["54.81", "5.5", "-3"]);
         assert_eq!(printed(&[0.03, 0.015, 0.004, 0.0]), ["0.03", "0.015", "0.004", "0"]);
         assert_eq!(printed(&[20_000.0, 1.25e6, 1.3e9, 2.5e12]), ["20K", "1.2M", "1.3B", "2.5T"]);
+    }
+
+    /// A key's rows share the precision its largest row needs: a density key
+    /// whose smallest row is 8.97e-23 printed it with 25 decimals, and now
+    /// prints 0, as an axis would at that precision. Never "-0".
+    #[test]
+    fn a_key_prints_every_row_at_the_precision_of_its_largest() {
+        let printed = |vals: &[f64]| {
+            let largest = super::largest_of(vals.iter().copied());
+            vals.iter().map(|&v| fmt_value(v, largest)).collect::<Vec<_>>()
+        };
+        assert_eq!(printed(&[8.97e-23, 0.01846, 0.03692]), ["0", "0.0185", "0.0369"]);
+        assert_eq!(printed(&[0.004, 2.502, 5.0]), ["0", "2.5", "5"]);
+        assert_eq!(printed(&[-1e-20, 0.1, 0.2]), ["0", "0.1", "0.2"]);
+        // A key that is small all through keeps every digit it needs.
+        assert_eq!(printed(&[1.2e-9, 2.4e-9, 3.6e-9]),
+                   ["0.0000000012", "0.0000000024", "0.0000000036"]);
     }
 }

@@ -163,6 +163,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A key prints all its rows to one precision, the one its largest row
+  needs.** A `size`, `opacity` or color key gave each row three significant
+  digits of its own, so a density whose smallest value is 8.97e-23 printed that
+  row as 0.0000000000000000000000897. It now prints 0, beside 0.0185 and
+  0.0369. Keys over small numbers can lose a last digit: 0.163, 0.0816 and 0
+  now read 0.163, 0.082 and 0.
+
 - **A `group` written for the whole plot beside points no longer stops the
   plot.** `data(Oxboys) + x(age) + y(height) + group(Subject) + point + line`
   was refused, because the `group` reached the points, which have nothing to

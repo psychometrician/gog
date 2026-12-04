@@ -16016,3 +16016,24 @@ fn a_density_over_bins_is_drawn_on_the_density_axis() {
     let both = draw(&[Transform::Bin, Transform::Density], true);
     assert!(both.contains("<polyline") && title(&both), "the curve did not draw beside the bars");
 }
+
+/// A key's rows share the precision of its largest row (ruled 2026-12-04): a
+/// size key over a density whose smallest value is 8.97e-23 printed that row
+/// with 25 decimals, and prints it as 0. The same holds for an opacity key and
+/// a color ramp's, which write their rows through the same label.
+#[test]
+fn a_key_prints_a_vanishing_row_as_zero_not_as_its_decimals() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 2.0, 3.0])
+        .with_float("b", vec![1.0, 2.0, 3.0])
+        .with_float("d", vec![8.97e-23, 0.01846, 0.03692]))]);
+    for ch in [Channel::Size, Channel::Opacity, Channel::Color] {
+        let spec = PlotSpec::new().data("t").x("a").y("b")
+            .layer(Layer::new(Mark::Point).encode(ch.clone(), "d"));
+        let svg = SvgRenderer::default().render(&spec, &t);
+        assert!(!svg.contains("0.00000000"), "{ch:?}: the smallest row printed in full");
+        for row in [">0<", ">0.0185<", ">0.0369<"] {
+            assert!(svg.contains(row), "{ch:?}: the key lacks {row}");
+        }
+    }
+}
