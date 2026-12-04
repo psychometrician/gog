@@ -445,7 +445,8 @@ poverty rates in 2023, and the share of each Ohio county's citizens who voted
 in 2016, 2020 and 2024, from the Election Assistance Commission and the Census
 Bureau. `mpg` is a US government record too: the Environmental Protection
 Agency's fuel economy figures for 38 car models from 1999 and 2008. It comes from
-the ggplot2 R package. Everything
+the ggplot2 R package. `diamonds` comes from ggplot2 too: the weight, depth and
+price of 53,940 diamonds. It carries ggplot2's MIT license. Everything
 else was made for this book, each table to show one thing; `census` is two plausible city profiles, not
 a real census. The terms for each are in [`data/LICENSE.md`](data/LICENSE.md).
 

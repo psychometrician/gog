@@ -1484,6 +1484,14 @@ mpg <- as.data.frame(ggplot2::mpg)
 mpg$cyl <- as.character(mpg$cyl)
 stopifnot(nrow(mpg) == 234, ncol(mpg) == 11)
 
+# -- diamonds: the prices of 53,940 diamonds, from the ggplot2 package --------
+# Every row of ggplot2's copy, and only the three columns the book draws: the
+# weight in carats, the depth as a percentage of the width, and the price in US
+# dollars. The other seven would more than double the file, and the parity corpus
+# stores a copy of every table a plot draws, so they would be paid for twice.
+diamonds <- as.data.frame(ggplot2::diamonds)[, c("carat", "depth", "price")]
+stopifnot(nrow(diamonds) == 53940, !anyNA(diamonds))
+
 # The same `gog-cli/` marker `data.R` and `setup.R` walk up for, so all three
 # agree about where the repository is regardless of the working directory.
 .gog_out <- local({

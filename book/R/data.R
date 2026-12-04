@@ -227,6 +227,9 @@ rm(.edges)
 mpg <- .gog_read("mpg", chr = "cyl")
 mpg$cyl <- .gog_ordered(mpg$cyl, c("4", "5", "6", "8"))
 
+# The weight, depth and price of 53,940 diamonds, from ggplot2.
+diamonds <- .gog_read("diamonds")
+
 # The world's coastlines and borders, one row per vertex. `piece` is the ring a
 # vertex belongs to and is what `group()` splits on: a country is not always one
 # closed shape, since islands are separate rings and a country wholly inside
@@ -340,6 +343,7 @@ stopifnot(
   nrow(quakes_fiji) == 1000,
   !anyNA(quakes_fiji$slab),
   nrow(mpg) == 234, !anyNA(mpg$cyl),
+  nrow(diamonds) == 53940,
   !anyNA(census$age),
   !anyNA(winds$direction),
   !anyNA(six_weeks$day),

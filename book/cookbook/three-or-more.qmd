@@ -25,7 +25,7 @@ instead, find the row below that describes your columns, and follow its links:
 |---|---|---|
 | Three measurements that matter equally | one on each of `x`, `y` and `z`, in a cube | [Three measurements](#what-if-three-measurements-matter-equally) |
 | Four or more measurements that matter equally | parallel coordinates; when their units differ, standardize each one first | [Four or more](#what-if-four-or-more-measurements-matter-equally) |
-| Two measurements that matter most, and a third | the two on `x` and `y`, the third on `size` or `color` | [Size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous) |
+| Two measurements that matter most, and a third | the two on `x` and `y`, the third on `size` or `color`; with tens of thousands of rows, cells colored by the mean of the third | [Size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [too many rows](#what-if-there-are-too-many-rows) |
 | Measurements and categories | a category on `color` or `shape`, or one panel or frame for each of its values | [Color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [panels and frames](#what-if-the-structure-needs-three-dimensions) |
 | Categories and one measurement | stacked bars in polar, or tiles with the measurement on `color`; a third category into panels | [Storm seasons](#what-if-every-column-is-categorical), [which are alike](#which-categories-are-alike) |
 | Categories only | count first, with [`count`](../transforms.qmd#count-frequency-aggregation) when each row is one observation, and otherwise with your language's data tools; then as in the row above | [Storm seasons](#what-if-every-column-is-categorical) |
@@ -208,9 +208,74 @@ petal length, color by species, turned -50, tilted 15."*
 From this side *versicolor* and *virginica* overlap less.
 [Space](../space.qmd) owns the third dimension.
 
+## What if there are too many rows? {#what-if-there-are-too-many-rows}
+
+A point for each row works for a few hundred rows. With tens of thousands, the
+points cover one another. With a column on `color`, each place shows the color
+of the row drawn last, not a typical one. The `diamonds` table holds 53,940
+diamonds. Each row gives a diamond's weight in carats (one carat is 0.2 grams),
+its depth and its price in US dollars. Depth is height as a percentage of width:
+61.5 means the diamond is 61.5 percent as tall as it is wide.
+
+```{r}
+#| echo: false
+peek(diamonds)
+```
+
+Instead of a point for each diamond, cut the plane into cells, and color each
+cell by the mean price of the diamonds in it. `zone * bin` cuts the cells,
+`mean` takes the mean of the column on `color` in each cell, and
+`tiling = "hex"` makes the cells hexagons. The 30 sets how fine the cells are: a
+larger number cuts smaller cells.
+
+```{r}
+data(diamonds) + zone * bin(30, tiling = "hex") * mean +
+  x(carat) + y(depth) + color(price) +
+  title("Mean price, by weight and depth")
+```
+
+*"Given the diamonds: zones derived by bin into 30 on hexagons and mean, x is
+carat, y is depth, color by price."*
+
+From left to right, the cells become darker. The mean price is about 800
+dollars for diamonds under half a carat, and about 15,000 dollars from two
+carats up. From bottom to top, the color changes much less. At one carat,
+diamonds of the usual depths, 59 to 63, cost 5,400 to 5,700 dollars on average.
+Deeper ones, 65 to 70, cost about 3,900 dollars. So the price depends mostly on
+the weight. `median`, `max`, `min` or `sum` can take the place of `mean`, and
+each summarizes a cell in another way, as [Zone](../marks/zone.qmd#transforms-it-takes)
+shows.
+
+Cells like these can also be drawn in a cube. `bar` takes the place of `zone`,
+so each cell becomes a bar, and `z(price)` makes its height the mean price.
+`color(price)` colors each bar by the same mean, so the tall bars are also the
+dark ones. A `bar` takes no `tiling`, so these cells are squares. In a cube, the
+near bars hide the bars behind them, so `bin(15)` cuts fewer and larger cells.
+Depth runs from 43 to 79, but only 45 diamonds are below 55 or above 70. So
+`limits` keeps the depth between 55 and 70, where almost all the diamonds are.
+That excludes 45 diamonds, and gog says so:
+
+```{r}
+#| message: true
+data(diamonds) + bar * bin(15) * mean +
+  x(carat) + y(depth, limits = c(55, 70)) + z(price) + color(price) +
+  space(turn = 210, tilt = 25) +
+  title("Mean price as height, by weight and depth")
+```
+
+*"Given the diamonds: bars derived by bin into 15 and mean, x is carat, y is
+depth from 55 to 70, z is price, color by price, turned 210, tilted 25."*
+
+The bars are taller toward the back, where the weight is larger. Along the
+depth, from side to side, they change much less, and they are lowest at the
+deep end, on the left. In the web edition, drag the cube to look at it from
+other sides. [The 3-D histogram](../space.qmd#the-3-d-histogram) in Space cuts
+the floor into cells the same way, and makes each bar's height the number of
+rows in its cell.
+
 ## What if four or more measurements matter equally? {#what-if-four-or-more-measurements-matter-equally}
 
-A cube has room for three measurements. The flowers were also measured for petal
+A cube has room for three measurements. The iris flowers were also measured for petal
 width, which `iris_flowers` leaves out, and a table can have many more. A **parallel coordinates** plot gives
 each measurement a slot of its own on `x`, and draws each flower as one line
 through its values.

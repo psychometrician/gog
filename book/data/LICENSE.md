@@ -9,7 +9,7 @@ They are built by `book/R/make-data.R`, or downloaded from public records by
 typed by hand and is kept as written. The ruling that put them
 here is spec §20, "The cast is fetched, not shipped".
 
-Six tiers, and they are not under one license.
+Seven tiers, and they are not under one license.
 
 ## Original to this book — Apache License 2.0
 
@@ -161,6 +161,35 @@ The figures are the US Environmental Protection Agency's, published at
 <https://fueleconomy.gov/>. Works of the United States government are in the
 public domain in the United States. ggplot2, which selected and packaged them, is
 released under the MIT license, by Hadley Wickham and the ggplot2 authors.
+
+## The prices of diamonds, from the ggplot2 package — MIT
+
+`diamonds` holds three columns of the `diamonds` table of the ggplot2 R package:
+`carat`, the weight; `depth`, the total depth as a percentage of the mean
+diameter; and `price`, in US dollars. It keeps all 53,940 rows and leaves out the
+other seven columns. It is built by `book/R/make-data.R` from ggplot2's copy.
+
+The table was collected and published by Hadley Wickham and the ggplot2 authors
+as part of ggplot2, which is released under the MIT license:
+
+> Copyright (c) 2025 ggplot2 core developer team
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of
+> this software and associated documentation files (the "Software"), to deal in
+> the Software without restriction, including without limitation the rights to
+> use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+> the Software, and to permit persons to whom the Software is furnished to do so,
+> subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+> FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+> COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+> AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+> WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Public records of US government agencies — public domain
 
