@@ -2198,12 +2198,43 @@ function check_reverse(rev)
     rev
 end
 
+# Which glyph or pattern each category takes (spec §10), on `shape` and `pattern`:
+# pairs from each category to its value, or a vector handed out in the column's
+# order (ruled 2026-12-04). Which names are categories, and which values fit the
+# mark, are the engine's questions, since only the table and the mark can answer
+# them; this checks the shape of what was written, as `palette()` does, and reads
+# a name the way `palette()` reads one: text, a `Symbol`, or `true` and `false`. A
+# lone string is a vector of one. Pairs travel as `LevelColors`, which keeps their
+# order and a name given twice, so the engine refuses that as it does for the
+# other bindings. Every other channel is refused by the engine, in the same words
+# in all four bindings. Named `check_values`, never called `values` here, because
+# inside `channel_atom` that name is the keyword and not `Base.values`.
+const VALUES_SHAPE = "gog: `values` takes the names of glyphs or patterns as text, e.g. " *
+    "`shape(:species, values = [\"setosa\" => \"triangle\", \"versicolor\" => \"square\"])` " *
+    "or `pattern(:team, values = [\"solid\", \"dotted\"])`."
+function check_values(v)
+    v === nothing && return nothing
+    v isa AbstractString && return [String(v)]
+    v isa Pair && (v = [v])
+    if v isa AbstractDict || (v isa Union{Tuple,AbstractVector} && !isempty(v) && all(e -> e isa Pair, v))
+        all(p -> p.first isa Union{AbstractString,Symbol,Bool} && p.second isa AbstractString, v) ||
+            throw(GogError("gog: `values` with names gives each category its glyph or " *
+                           "pattern, both written as text, e.g. `shape(:species, values = " *
+                           "[\"setosa\" => \"triangle\", \"versicolor\" => \"square\"])`."))
+        return LevelColors([string(p.first) => String(p.second) for p in v])
+    end
+    v isa AbstractDict && return LevelColors(Pair{String,String}[])
+    v isa Union{Tuple,AbstractVector} && all(e -> e isa AbstractString, v) ||
+        throw(GogError(VALUES_SHAPE))
+    String[String(e) for e in v]
+end
+
 position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
               tick_count, free, legend = nothing, speed = nothing, axis = nothing,
               decimals = nothing, short = nothing, percent = nothing, reverse = nothing,
-              exponent = nothing, ticks = nothing) =
+              exponent = nothing, ticks = nothing, values = nothing) =
     channel_atom(kind, name, field; scale, base, limits, tick_count, speed, free, legend, axis,
-                 decimals, short, percent, reverse, exponent, ticks)
+                 decimals, short, percent, reverse, exponent, ticks, values)
 
 # Every channel takes every parameter a binding can carry, checks its shape and
 # forwards it: the engine decides where one means nothing and says so in the same
@@ -2211,7 +2242,8 @@ position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
 channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = nothing,
              limits = nothing, tick_count = nothing, speed = nothing, free = false,
              legend = nothing, axis = nothing, decimals = nothing, short = nothing,
-             percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
+             percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
+             values = nothing) =
     Atom(kind, Dict{Symbol,Any}(:field => column_name(field, name),
                                 :scale => check_scale(scale),
                                 :base => check_base(base),
@@ -2226,7 +2258,8 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
                                 :percent => check_percent(percent),
                                 :reverse => check_reverse(reverse),
                                 :exponent => check_exponent(exponent),
-                                :ticks => check_ticks(ticks)))
+                                :ticks => check_ticks(ticks),
+                                :values => check_values(values)))
 
 # The argument help the channels share. Every channel takes the same keywords
 # (`channel_atom`), and the engine refuses the ones that mean nothing on it, so
@@ -2283,6 +2316,9 @@ const HELP_NO_TICKS = """
 - `tick_count`, `ticks`: not taken. Only a position, `x`, `y` or `z`, has an
   axis with ticks to count or place. gog refuses each of them when the plot is
   drawn."""
+const HELP_NO_VALUES = """
+- `values`: not taken. Only `shape` and `pattern` choose a glyph or a pattern for
+  each category. gog refuses it when the plot is drawn."""
 const HELP_NO_SPEED = """
 - `speed`: not taken. Only `play` shows rows over time, so there is no speed to
   set here. gog refuses it when the plot is drawn, and says to put it on
@@ -2370,12 +2406,13 @@ $HELP_BASE
   `limits` and the ticks are unchanged. Only on a continuous axis; a categorical
   one is ordered with `order(:name, desc = true)`.
 $HELP_NO_SPEED
+$HELP_NO_VALUES
 
 $HELP_POSITION_RETURNS"""
 
 """
     x(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed)
+      decimals, short, percent, reverse, speed, values)
 
 Bind the x axis to a column.
 
@@ -2402,13 +2439,14 @@ w = data(cars) + point + x(:hp, scale = "power", exponent = 0.5) + y(:mpg)
 """
 x(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
+  values = nothing) =
     position_atom(:coord_x, "x", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values)
 
 """
     y(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed)
+      decimals, short, percent, reverse, speed, values)
 
 Bind the y axis to a column.
 
@@ -2431,13 +2469,14 @@ r = data(cars) + point + x(:wt) + y(:mpg, limits = [0, 40])
 """
 y(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
+  values = nothing) =
     position_atom(:coord_y, "y", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values)
 
 """
     z(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-      decimals, short, percent, reverse, speed)
+      decimals, short, percent, reverse, speed, values)
 
 Bind the z axis to a column.
 
@@ -2463,9 +2502,10 @@ p = data(flowers) + point + x(:sepal_length) + y(:sepal_width) +
 """
 z(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing,
+  values = nothing) =
     position_atom(:coord_z, "z", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent, ticks)
+                  axis, decimals, short, percent, reverse, exponent, ticks, values)
 
 # The four atoms that take an angle, each with its own call to show. JavaScript
 # has carried these examples since it was written and the other three did not,
@@ -2814,7 +2854,7 @@ plain_channel(kind::Symbol, name::AbstractString) =
 
 """
     color(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse)
+          decimals, short, percent, reverse, values)
 
 Map the fill and stroke color to a column.
 
@@ -2838,6 +2878,9 @@ $HELP_LEGEND
 $HELP_NO_AXIS
 $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
+- `values`: not taken. A color is chosen with [`palette`](@ref), which can name
+  each category's color, as `palette("Asia" => "tomato", "Europe" => "steelblue")`.
+  gog refuses it when the plot is drawn and points there.
 
 $HELP_CHANNEL_RETURNS
 
@@ -2912,7 +2955,7 @@ colour(args...; kwargs...) = throw(GogError(
 
 """
     size(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-         decimals, short, percent, reverse)
+         decimals, short, percent, reverse, values)
 
 Map a column of numbers to the size of a point, a text label or a stroke.
 
@@ -2939,6 +2982,7 @@ $HELP_LEGEND
 $HELP_NO_AXIS
 $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
+$HELP_NO_VALUES
 
 $HELP_CHANNEL_RETURNS
 
@@ -2958,7 +3002,7 @@ const size = scaled_channel(:size, "size")
 
 """
     opacity(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-            decimals, short, percent, reverse)
+            decimals, short, percent, reverse, values)
 
 Map the opacity of each mark to a column of numbers.
 
@@ -2980,6 +3024,7 @@ $HELP_LEGEND
 $HELP_NO_AXIS
 $HELP_REVERSE_MEASURE
 $HELP_LEGEND_NUMBERS
+$HELP_NO_VALUES
 
 $HELP_CHANNEL_RETURNS
 
@@ -2997,7 +3042,7 @@ const opacity = scaled_channel(:opacity, "opacity")
 
 """
     group(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse)
+          decimals, short, percent, reverse, values)
 
 Split a layer into groups without coloring them.
 
@@ -3018,6 +3063,7 @@ $HELP_NO_FREE
 $HELP_NO_AXIS
 $HELP_NO_REVERSE
 $HELP_NO_NUMBERS
+$HELP_NO_VALUES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3035,7 +3081,7 @@ const group = plain_channel(:group, "group")
 
 """
     shape(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse)
+          decimals, short, percent, reverse, values)
 
 Map a categorical column to the shape of each point.
 
@@ -3054,6 +3100,12 @@ $HELP_LEGEND
 $HELP_NO_AXIS
 $HELP_NO_REVERSE
 $HELP_NO_NUMBERS
+- `values`: which glyph each category takes. Name each category's glyph, as
+  `["setosa" => "triangle", "versicolor" => "square", "virginica" => "circle"]`,
+  or list the glyphs, as `["triangle", "square"]`, to hand them out in the
+  column's order. The glyphs are `"circle"`, `"square"`, `"triangle"`,
+  `"diamond"`, `"cross"`, `"star"` and `"wye"`. Once names are given, every
+  category drawn needs one, and two categories may share a glyph.
 
 $HELP_CHANNEL_RETURNS
 
@@ -3067,13 +3119,18 @@ flowers = (species = ["setosa", "setosa", "setosa", "setosa",
 
 # A different shape for each species.
 p = data(flowers) + point + x(:sepal_length) + y(:petal_length) + shape(:species)
+
+# The glyph each species takes, chosen by name.
+q = data(flowers) + point + x(:sepal_length) + y(:petal_length) +
+    shape(:species, values = ["setosa" => "triangle", "versicolor" => "square",
+                              "virginica" => "circle"])
 ```
 """
 const shape = plain_channel(:shape, "shape")
 
 """
     pattern(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-            decimals, short, percent, reverse)
+            decimals, short, percent, reverse, values)
 
 Map the texture of each mark to a categorical column, as [`shape`](@ref)
 maps the shape of each point.
@@ -3099,6 +3156,14 @@ $HELP_LEGEND
 $HELP_NO_AXIS
 $HELP_NO_REVERSE
 $HELP_NO_NUMBERS
+- `values`: which pattern each category takes. Name each category's pattern, as
+  `["North" => "solid", "South" => "dotted"]`, or list the patterns, as
+  `["solid", "dotted"]`, to hand them out in the column's order. A stroke
+  (`line`, `step`, `interval`, `path`, `rule`, `edge`) takes `"solid"`,
+  `"dashed"`, `"dotted"`, `"dotdash"` and `"longdash"`; a fill (`bar`, `box`,
+  `area`, `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`,
+  `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category drawn
+  needs one, and two categories may share a pattern.
 
 $HELP_CHANNEL_RETURNS
 
@@ -3111,13 +3176,18 @@ flowers = (species = ["setosa", "setosa", "setosa", "setosa",
 
 # A different hatch for each species, so the bars differ without color.
 p = data(flowers) + bar * mean + x(:species) + y(:petal_length) + pattern(:species)
+
+# The texture each species takes, chosen by name.
+q = data(flowers) + bar * mean + x(:species) + y(:petal_length) +
+    pattern(:species, values = ["setosa" => "solid", "versicolor" => "stripes",
+                                "virginica" => "dots"])
 ```
 """
 const pattern = plain_channel(:pattern, "pattern")
 
 """
     label(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
-          decimals, short, percent, reverse)
+          decimals, short, percent, reverse, values)
 
 Draw a column's values as text: the content of the `text` mark.
 
@@ -3153,6 +3223,7 @@ $HELP_NO_REVERSE
 - `percent`: `true` prints each number as a percent:
   `label(:proportion, percent = true)` prints 0.25 as 25%. With `decimals` it
   gives the places after the point. Not together with `short`.
+$HELP_NO_VALUES
 
 $HELP_CHANNEL_RETURNS
 
@@ -3190,7 +3261,7 @@ end
 
 """
     play(field; speed, scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
-         decimals, short, percent)
+         decimals, short, percent, values)
 
 Cut the plot into frames and play them, one after another: the time dimension.
 
@@ -3233,6 +3304,7 @@ $HELP_NO_REVERSE
 - `decimals`, `short`, `percent`: not taken yet. The strip above the panel
   writes each frame's name in its own way. gog refuses each of them when the
   plot is drawn.
+$HELP_NO_VALUES
 
 $HELP_CHANNEL_RETURNS
 

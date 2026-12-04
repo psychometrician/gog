@@ -2286,11 +2286,49 @@ def _check_reverse(reverse: Any) -> Optional[bool]:
     return reverse
 
 
+def _check_values(values: Any) -> Any:
+    """Which glyph or pattern each category takes (spec §10), on `shape` and
+    `pattern`: a mapping from each category to its value, or a list handed out
+    in the column's order (ruled 2026-12-04).
+
+    Which keys are categories, and which values fit the mark, are the engine's
+    questions, since only the table and the mark can answer them; this checks the
+    shape of what was written, as `palette()` does. A lone string is a list of
+    one. Every other channel is refused by the engine, in the same words in all
+    four bindings."""
+    if values is None:
+        return None
+    if isinstance(values, str):
+        return [values]
+    if isinstance(values, Mapping):
+        out: Dict[str, str] = {}
+        for level, value in values.items():
+            # A column of True and False crosses as the text "True" and "False",
+            # as `palette()` reads its keys (ruled 2026-12-03).
+            if isinstance(level, bool):
+                level = str(level)
+            if not isinstance(level, str) or not isinstance(value, str):
+                raise GogError(
+                    "gog: `values=` with names gives each category its glyph or pattern, "
+                    'both written as text, e.g. `shape(col.species, values={"setosa": '
+                    '"triangle", "versicolor": "square"})`.'
+                )
+            out[level] = value
+        return out
+    if isinstance(values, (list, tuple)) and all(isinstance(v, str) for v in values):
+        return list(values)
+    raise GogError(
+        "gog: `values=` takes the names of glyphs or patterns as text, e.g. "
+        '`shape(col.species, values={"setosa": "triangle", "versicolor": "square"})` '
+        'or `pattern(col.team, values=["solid", "dotted"])`.'
+    )
+
+
 def _position(kind: str, name: str, field: Any, scale: Any, base: Any, limits: Any = None,
               tick_count: Any = None, free: Any = None, legend: Any = None,
               speed: Any = None, axis: Any = None, decimals: Any = None,
               short: Any = None, percent: Any = None, reverse: Any = None,
-              exponent: Any = None, ticks: Any = None) -> Atom:
+              exponent: Any = None, ticks: Any = None, values: Any = None) -> Atom:
     return Atom(
         kind,
         field=column_name(field, name),
@@ -2308,6 +2346,7 @@ def _position(kind: str, name: str, field: Any, scale: Any, base: Any, limits: A
         reverse=_check_reverse(reverse),
         exponent=_check_exponent(exponent),
         ticks=_check_ticks(ticks),
+        values=_check_values(values),
     )
 
 
@@ -2315,7 +2354,7 @@ def _channel(kind: str, field: Any, scale: Any = None, base: Any = None, limits:
              tick_count: Any = None, speed: Any = None, free: Any = None,
              legend: Any = None, axis: Any = None, decimals: Any = None,
              short: Any = None, percent: Any = None, reverse: Any = None,
-             exponent: Any = None, ticks: Any = None) -> Atom:
+             exponent: Any = None, ticks: Any = None, values: Any = None) -> Atom:
     """A channel with every parameter a binding can carry, each checked for shape
     and forwarded: the engine decides where one means nothing, and says so in the
     same words in all four bindings, where Python would only raise `TypeError`."""
@@ -2336,6 +2375,7 @@ def _channel(kind: str, field: Any, scale: Any = None, base: Any = None, limits:
         reverse=_check_reverse(reverse),
         exponent=_check_exponent(exponent),
         ticks=_check_ticks(ticks),
+        values=_check_values(values),
     )
 
 
@@ -2413,6 +2453,11 @@ _REVERSE_MEASURE = """
         faintest. The legend still lists the values in their own order. Only
         on a column of numbers; to choose the colors of categories, name them
         in `palette()`.
+"""
+_VALUES_NOT_TAKEN = """
+    values : dict or list, optional
+        Not taken: only `shape` and `pattern` choose a glyph or a pattern for
+        each category. gog refuses it when the plot is drawn.
 """
 _LEGEND_TAKEN = """
     legend : bool, optional
@@ -2526,6 +2571,7 @@ _POSITION_PARAMETERS = dict(
             axis; a categorical one is ordered with
             `order(col.name, desc=True)`.
     """,
+    values=_VALUES_NOT_TAKEN,
 )
 
 
@@ -2539,7 +2585,8 @@ def x(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Bind the x axis to a column.
 
     `x` is the horizontal position. A column of numbers gives a continuous
@@ -2579,7 +2626,7 @@ def x(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     >>> w = data(cars) + point + x(col.hp, scale="power", exponent=0.5) + y(col.mpg)
     """
     return _position("coord_x", "x", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent, reverse, exponent, ticks)
+                     speed, axis, decimals, short, percent, reverse, exponent, ticks, values)
 
 
 @_with_parameters(_POSITION_PARAMETERS)
@@ -2592,7 +2639,8 @@ def y(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Bind the y axis to a column.
 
     `y` is the vertical position. A column of numbers gives a continuous
@@ -2627,7 +2675,7 @@ def y(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     >>> r = data(cars) + point + x(col.wt) + y(col.mpg, limits=(0, 40))
     """
     return _position("coord_y", "y", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent, reverse, exponent, ticks)
+                     speed, axis, decimals, short, percent, reverse, exponent, ticks, values)
 
 
 @_with_parameters(_POSITION_PARAMETERS)
@@ -2640,7 +2688,8 @@ def z(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
       percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Bind the z axis to a column: the third position.
 
     Binding `z` is what makes a plot three-dimensional: one more position,
@@ -2671,7 +2720,7 @@ def z(field: Optional[Column] = None, scale: Optional[str] = None, base: Optiona
     ...      + z(col.petal_length) + color(col.species))
     """
     return _position("coord_z", "z", field, scale, base, limits, tick_count, free, legend,
-                     speed, axis, decimals, short, percent, reverse, exponent, ticks)
+                     speed, axis, decimals, short, percent, reverse, exponent, ticks, values)
 
 
 def _degrees(value, atom: str, name: str) -> float:
@@ -3177,6 +3226,7 @@ _MEASURE_PARAMETERS = dict(
             Not together with `short`.
     """,
     reverse=_REVERSE_MEASURE,
+    values=_VALUES_NOT_TAKEN,
 )
 
 # What a channel that tells categories apart says: `group`, `shape`, `pattern`,
@@ -3205,6 +3255,7 @@ _CATEGORY_PARAMETERS = dict(
     short="",
     percent="",
     reverse=_REVERSE_NOT_TAKEN,
+    values=_VALUES_NOT_TAKEN,
 )
 
 
@@ -3226,6 +3277,11 @@ _CATEGORY_PARAMETERS = dict(
         For a continuous column, the two ends of the color scale, as
         `(low, high)`. `None` at either end leaves that end fitted to the
         data.
+""", values="""
+    values : dict or list, optional
+        Not taken: a color is chosen with `palette()`, which can name each
+        category's color, as `palette({"Asia": "tomato", "Europe":
+        "steelblue"})`. gog refuses it when the plot is drawn and points there.
 """)
 def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
           limits: Limits = None, tick_count: Optional[int] = None,
@@ -3237,7 +3293,8 @@ def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Map fill or stroke color to a column.
 
     A channel maps a column to something the reader can see, and gets a
@@ -3277,7 +3334,7 @@ def color(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + color(col.hp)
     """
     return _channel("color", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 # The British spelling of `color()`, refused with direction.
@@ -3344,7 +3401,8 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
          percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Map size to a continuous column.
 
     On a `point` it is the radius, and on `text` the size of the letters. On
@@ -3374,7 +3432,7 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + size(col.hp)
     """
     return _channel("size", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 @_with_parameters(_MEASURE_PARAMETERS, field="""
@@ -3395,7 +3453,8 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
             percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Map opacity to a continuous column.
 
     A larger value draws a more solid mark, and a smaller one a fainter mark.
@@ -3423,7 +3482,7 @@ def opacity(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + opacity(col.hp)
     """
     return _channel("opacity", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3445,7 +3504,8 @@ def group(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Split a layer into groups without coloring them.
 
     `group()` splits the rows by a column. A `line` or `path` then draws one
@@ -3475,12 +3535,20 @@ def group(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     ...      + group(col.tree))
     """
     return _channel("group", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
     field : Column
         The categorical column to bind to the glyph shape, written `col.name`.
+""", values="""
+    values : dict or list, optional
+        Which glyph each category takes. Name each category's glyph, as
+        `{"setosa": "triangle", "versicolor": "square", "virginica": "circle"}`,
+        or list the glyphs, as `["triangle", "square"]`, to hand them out in
+        the column's order. The glyphs are "circle", "square", "triangle",
+        "diamond", "cross", "star" and "wye". Once names are given, every
+        category drawn needs one, and two categories may share a glyph.
 """)
 def shape(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
           limits: Limits = None, tick_count: Optional[int] = None,
@@ -3492,7 +3560,8 @@ def shape(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Map a categorical column to the shape of each point.
 
     Each category of the column gets its own symbol on `point`: a circle, a
@@ -3522,14 +3591,30 @@ def shape(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     ...                             6, 5.1, 5.9, 5.6]}
     >>> p = (data(flowers) + point + x(col.sepal_length) + y(col.petal_length)
     ...      + shape(col.species))
+
+    The glyph each species takes, chosen by name.
+
+    >>> q = (data(flowers) + point + x(col.sepal_length) + y(col.petal_length)
+    ...      + shape(col.species, values={"setosa": "triangle", "versicolor": "square",
+    ...                                   "virginica": "circle"}))
     """
     return _channel("shape", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
     field : Column
         The categorical column to bind to the texture, written `col.name`.
+""", values="""
+    values : dict or list, optional
+        Which pattern each category takes. Name each category's pattern, as
+        `{"North": "solid", "South": "dotted"}`, or list the patterns, as
+        `["solid", "dotted"]`, to hand them out in the column's order. A
+        stroke (`line`, `step`, `interval`, `path`, `rule`, `edge`) takes
+        "solid", "dashed", "dotted", "dotdash" and "longdash"; a fill (`bar`,
+        `box`, `area`, `ribbon`, `zone`) takes "solid", "hatch", "crosshatch",
+        "stripes", "grid" and "dots". Once names are given, every category
+        drawn needs one, and two categories may share a pattern.
 """)
 def pattern(field: Optional[Column] = None, scale: Optional[str] = None, base: Optional[float] = None,
             limits: Limits = None, tick_count: Optional[int] = None,
@@ -3541,7 +3626,8 @@ def pattern(field: Optional[Column] = None, scale: Optional[str] = None, base: O
             percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Map paint texture to a categorical column: like `shape`, for fills and strokes.
 
     `pattern` tells categories apart by texture rather than by hue. On a filled
@@ -3574,9 +3660,15 @@ def pattern(field: Optional[Column] = None, scale: Optional[str] = None, base: O
     ...                             6, 5.1, 5.9, 5.6]}
     >>> p = (data(flowers) + bar * mean + x(col.species) + y(col.petal_length)
     ...      + pattern(col.species))
+
+    The texture each species takes, chosen by name.
+
+    >>> q = (data(flowers) + bar * mean + x(col.species) + y(col.petal_length)
+    ...      + pattern(col.species, values={"setosa": "solid", "versicolor": "stripes",
+    ...                                     "virginica": "dots"}))
     """
     return _channel("pattern", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 @_with_parameters(_CATEGORY_PARAMETERS, field="""
@@ -3623,7 +3715,8 @@ def label(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
           percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Draw a column's values as text: the `text` mark's content.
 
     `label` supplies the string a `text` mark draws, the way `x` and `y`
@@ -3653,7 +3746,7 @@ def label(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     >>> p = data(cars) + text + x(col.wt) + y(col.mpg) + label(col.car)
     """
     return _channel("label", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 def _check_speed(speed: Optional[float]) -> Optional[float]:
@@ -3705,7 +3798,8 @@ def play(field: Optional[Column] = None, speed: Optional[float] = None, scale: O
          percent: Optional[bool] = None,
         reverse: Optional[bool] = None,
         exponent: Optional[float] = None,
-        ticks: Optional[Sequence[Any]] = None) -> Atom:
+        ticks: Optional[Sequence[Any]] = None,
+        values: Any = None) -> Atom:
     """Cut the plot into frames and play them: the time dimension.
 
     `play` works like `facet`, but in time. Both split the rows by the values
@@ -3749,7 +3843,7 @@ def play(field: Optional[Column] = None, speed: Optional[float] = None, scale: O
     ...      + play(col.tree))
     """
     return _channel("play", field, scale, base, limits, tick_count, speed, free, legend, axis,
-                    decimals, short, percent, reverse, exponent, ticks)
+                    decimals, short, percent, reverse, exponent, ticks, values)
 
 
 def _check_brush_at(at):

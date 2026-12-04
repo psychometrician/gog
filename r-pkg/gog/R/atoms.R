@@ -1987,6 +1987,56 @@ check_speed <- function(speed) {
   as.numeric(speed)
 }
 
+# Which glyph or pattern each category takes (spec §10), on `shape` and
+# `pattern`: named, `c(setosa = "triangle", versicolor = "square")`, or listed,
+# `c("triangle", "square")` and handed out in the column's order. Which names
+# are categories, and which values fit the mark, are the engine's questions,
+# since only the table and the mark can answer them; this checks the shape of
+# what was written, as `palette()` does. A named vector travels as a named list,
+# because jsonlite drops a vector's names, and a listed one with `I()`, so a
+# single value is still an array. Every other channel is refused by the engine,
+# in the same words in all four bindings.
+check_values <- function(values) {
+  if (is.null(values)) return(NULL)
+  if (is.list(values) && !all(lengths(values) == 1L)) {
+    stop("gog: `values = ` takes one glyph or pattern for each category, e.g. ",
+         "`shape(species, values = c(setosa = \"triangle\", versicolor = \"square\"))`.",
+         call. = FALSE)
+  }
+  flat <- unlist(values, use.names = FALSE)
+  if (length(values) && (!is.character(flat) || anyNA(flat))) {
+    stop("gog: `values = ` takes the names of glyphs or patterns as text, e.g. ",
+         "`shape(species, values = c(setosa = \"triangle\", versicolor = \"square\"))` ",
+         "or `pattern(team, values = c(\"solid\", \"dotted\"))`.", call. = FALSE)
+  }
+  flat <- as.character(flat)
+  keys <- names(values)
+  if (is.null(keys)) return(I(flat))
+  if (anyNA(keys) || !all(nzchar(keys))) {
+    stop("gog: `values = ` names some values and not others. Name every one with ",
+         "the category it belongs to, e.g. `c(setosa = \"triangle\", versicolor = ",
+         "\"square\")`, or name none to hand them out in the column's order.",
+         call. = FALSE)
+  }
+  # A name given twice is refused here, for the reason `palette()` refuses it
+  # here: jsonlite makes an object's keys unique on the way out, so the second
+  # `setosa` would arrive as `setosa.1` and be refused as a category that does
+  # not exist.
+  if (anyDuplicated(keys)) {
+    twice <- keys[duplicated(keys)][[1]]
+    given <- paste0("\"", flat[keys == twice], "\"")
+    n <- length(given)
+    as_list <- if (n == 2) paste(given, collapse = " or ")
+               else paste0(paste(given[-n], collapse = ", "), ", or ", given[[n]])
+    stop("gog: `values = ` names \"", twice, "\" ",
+         if (n == 2) "twice" else paste(n, "times"), ", as ", as_list,
+         ". A category has one glyph or pattern, so keep one of them.", call. = FALSE)
+  }
+  out <- as.list(flat)
+  names(out) <- keys
+  out
+}
+
 #' Bind the x-axis to a column.
 #'
 #' @param field  Column to bind (bare name).
@@ -2041,6 +2091,9 @@ check_speed <- function(speed) {
 #'   B or T. With it, an axis that reads 1000K, 1500K reads 1M, 1.5M.
 #' @param percent  `TRUE` writes each number on the axis as a percent: 0.25 is
 #'   25%. `limits` stays in the column's own units. Not with `short`.
+#' @param values  Not taken: only `shape` and `pattern` choose a glyph or a
+#'   pattern for each category. gog refuses it here, and on `color` it points
+#'   to `palette()`, which names each category's color.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg)
@@ -2058,7 +2111,7 @@ check_speed <- function(speed) {
 x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "coord_x", field = column_name(substitute(field), "x"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2067,7 +2120,7 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2120,7 +2173,7 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "coord_y", field = column_name(substitute(field), "y"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2129,7 +2182,7 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2178,7 +2231,7 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 z <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "coord_z", field = column_name(substitute(field), "z"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2187,7 +2240,7 @@ z <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2464,6 +2517,9 @@ map <- function(preserve = "area") {
 #'   T, as `label()` does.
 #' @param percent  `TRUE` writes each number in the legend as a percent: 0.25 is
 #'   25%. Not with `short`.
+#' @param values  Not taken: a color is chosen with `palette()`, which can name
+#'   each category's color, as `palette(c(Asia = "tomato", Europe = "steelblue"))`.
+#'   gog refuses it here and points there.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # A category: one color for each species, and a legend.
@@ -2475,7 +2531,7 @@ map <- function(preserve = "area") {
 color <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "color", field = column_name(substitute(field), "color", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2484,7 +2540,7 @@ color <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2530,6 +2586,8 @@ colour <- function(...) {
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
 #'   a position, `x`, `y` or `z`, has an axis. gog refuses it here and says to
 #'   write it on a position.
+#' @param values  Not taken: only `shape` and `pattern` choose a glyph or a
+#'   pattern for each category. gog refuses it here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -2546,7 +2604,7 @@ colour <- function(...) {
 group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "group", field = column_name(substitute(field), "group"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2555,7 +2613,7 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2616,7 +2674,7 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                  speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "size", field = column_name(substitute(field), "size", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2625,7 +2683,7 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2661,14 +2719,25 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 #'   no numbers. gog refuses it when the plot is drawn.
 #' @param short  Not taken, for the same reason.
 #' @param percent  Not taken, for the same reason.
+#' @param values  Which glyph each category takes. Name each category's
+#'   glyph, as `c(setosa = "triangle", versicolor = "square", virginica =
+#'   "circle")`, or list the glyphs, as `c("triangle", "square")`, to hand them
+#'   out in the column's order. The glyphs are `"circle"`, `"square"`,
+#'   `"triangle"`, `"diamond"`, `"cross"`, `"star"` and `"wye"`. Once names are
+#'   given, every category drawn needs one, and two categories may share a glyph.
 #' @examples
 #' # A different shape for each species.
 #' p <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) + shape(Species)
+#'
+#' # The glyph each species takes, chosen by name.
+#' q <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) +
+#'   shape(Species, values = c(setosa = "triangle", versicolor = "square",
+#'                             virginica = "circle"))
 #' @export
 shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "shape", field = column_name(substitute(field), "shape", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2677,7 +2746,7 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2722,14 +2791,27 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   no numbers. gog refuses it when the plot is drawn.
 #' @param short  Not taken, for the same reason.
 #' @param percent  Not taken, for the same reason.
+#' @param values  Which pattern each category takes. Name each category's
+#'   pattern, as `c(North = "solid", South = "dotted")`, or list the patterns,
+#'   as `c("solid", "dotted")`, to hand them out in the column's order. A stroke
+#'   (`line`, `step`, `interval`, `path`, `rule`, `edge`) takes `"solid"`,
+#'   `"dashed"`, `"dotted"`, `"dotdash"` and `"longdash"`; a fill (`bar`, `box`,
+#'   `area`, `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`,
+#'   `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category
+#'   drawn needs one, and two categories may share a pattern.
 #' @examples
 #' # A different hatch for each species, so the bars differ without color.
 #' p <- data(iris) + bar * mean + x(Species) + y(Petal.Length) + pattern(Species)
+#'
+#' # The texture each species takes, chosen by name.
+#' q <- data(iris) + bar * mean + x(Species) + y(Petal.Length) +
+#'   pattern(Species, values = c(setosa = "solid", versicolor = "stripes",
+#'                               virginica = "dots"))
 #' @export
 pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "pattern", field = column_name(substitute(field), "pattern", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2738,7 +2820,7 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2796,7 +2878,7 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "opacity", field = column_name(substitute(field), "opacity", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2805,7 +2887,7 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2832,6 +2914,8 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
 #'   a position, `x`, `y` or `z`, has an axis. gog refuses it here and says to
 #'   write it on a position.
+#' @param values  Not taken: only `shape` and `pattern` choose a glyph or a
+#'   pattern for each category. gog refuses it here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -2857,7 +2941,7 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "label", field = column_name(substitute(field), "label"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2866,7 +2950,7 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 
@@ -2905,6 +2989,8 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
 #'   a position, `x`, `y` or `z`, has an axis. gog refuses it here and says to
 #'   write it on a position.
+#' @param values  Not taken: only `shape` and `pattern` choose a glyph or a
+#'   pattern for each category. gog refuses it here.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @param axis  Not taken: only a position, `x`, `y` or `z`, draws an axis. gog
 #'   refuses it here and names the three positions.
@@ -2921,7 +3007,7 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 play <- function(field, speed = NULL, scale = NULL, base = NULL, limits = NULL,
                  tick_count = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL, ticks = NULL) {
+                  exponent = NULL, ticks = NULL, values = NULL) {
   structure(list(type = "play", field = column_name(substitute(field), "play"),
                  speed = check_speed(speed), scale = check_scale(scale),
                  base = check_base(base), limits = check_limits(limits),
@@ -2930,7 +3016,7 @@ play <- function(field, speed = NULL, scale = NULL, base = NULL, limits = NULL,
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
                  exponent = check_exponent(exponent),
-                 ticks = check_ticks(ticks)),
+                 ticks = check_ticks(ticks), values = check_values(values)),
             class = "gog_atom")
 }
 

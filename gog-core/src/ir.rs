@@ -1741,6 +1741,130 @@ pub struct ChannelDef {
     /// to write one number.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub percent: Option<bool>,
+    /// Which glyph or pattern each category of a `shape` or `pattern` channel
+    /// gets: `shape(species, values = c(setosa = "triangle", virginica = "circle",
+    /// versicolor = "square"))` by name, or `shape(species, values = c("triangle",
+    /// "square"))` as the sequence to hand out in category order.
+    ///
+    /// **On the binding, not in `palette()`** (ruled 2026-12-04). A setting that
+    /// belongs to one channel rides on that channel's binding (§13, as `play`'s
+    /// `speed`), and `palette()` holds colors: one word holding colors in one place
+    /// and glyph names in another is the two-vocabularies case Law 6 forbids. The
+    /// two forms and their rules are the named palette's (§10), so a reader who
+    /// names colors already knows how to name glyphs. Taken by `shape` and
+    /// `pattern` only; `legality::check_channel_values` refuses it elsewhere.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub values: Option<ChannelValues>,
+}
+
+/// The glyphs or patterns a `shape` or `pattern` binding names, as written:
+/// `Named` pairs each category with its value, `Listed` is the sequence handed
+/// out in category order.
+///
+/// A JSON object for the first and an array for the second, which is what each
+/// binding's own spelling is (a named vector or an unnamed one, a dict or a list).
+/// Read by hand rather than as an untagged enum, so a value of the wrong shape is
+/// told what was expected instead of "did not match any variant"; and the object
+/// is read entry by entry, as [`LevelColors`] is, so the order written and a name
+/// given twice survive to be quoted back or refused.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChannelValues {
+    Named(Vec<(String, String)>),
+    Listed(Vec<String>),
+}
+
+impl ChannelValues {
+    /// The value written for `level` in the named form; the first entry wins.
+    pub fn named(&self, level: &str) -> Option<&str> {
+        match self {
+            ChannelValues::Named(pairs) => {
+                pairs.iter().find(|(l, _)| l == level).map(|(_, v)| v.as_str())
+            }
+            ChannelValues::Listed(_) => None,
+        }
+    }
+
+    /// The value a category draws in, `i` being its place in the column's order:
+    /// by name in the named form, by place in the listed one, starting over past
+    /// the list's end. `None` for a category the named form leaves out, or an
+    /// empty list. Read by the marks, the key and legality alike, so the three
+    /// cannot hand out the values two ways.
+    pub fn for_category(&self, level: &str, i: usize) -> Option<&str> {
+        match self {
+            ChannelValues::Named(_) => self.named(level),
+            ChannelValues::Listed(list) if list.is_empty() => None,
+            ChannelValues::Listed(list) => Some(list[i % list.len()].as_str()),
+        }
+    }
+
+    /// Every value written, in order, whichever the form.
+    pub fn written(&self) -> Vec<&str> {
+        match self {
+            ChannelValues::Named(pairs) => pairs.iter().map(|(_, v)| v.as_str()).collect(),
+            ChannelValues::Listed(list) => list.iter().map(String::as_str).collect(),
+        }
+    }
+
+    /// Whether nothing was written: `{}` or `[]`.
+    pub fn is_empty(&self) -> bool {
+        match self {
+            ChannelValues::Named(pairs) => pairs.is_empty(),
+            ChannelValues::Listed(list) => list.is_empty(),
+        }
+    }
+}
+
+impl Serialize for ChannelValues {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::{SerializeMap, SerializeSeq};
+        match self {
+            ChannelValues::Named(pairs) => {
+                let mut map = s.serialize_map(Some(pairs.len()))?;
+                for (level, value) in pairs {
+                    map.serialize_entry(level, value)?;
+                }
+                map.end()
+            }
+            ChannelValues::Listed(list) => {
+                let mut seq = s.serialize_seq(Some(list.len()))?;
+                for value in list {
+                    seq.serialize_element(value)?;
+                }
+                seq.end()
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ChannelValues {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Values;
+        impl<'de> serde::de::Visitor<'de> for Values {
+            type Value = ChannelValues;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                write!(f, "an object from category to value, or a list of values")
+            }
+            fn visit_map<M: serde::de::MapAccess<'de>>(self, mut access: M)
+                -> Result<ChannelValues, M::Error>
+            {
+                let mut pairs = Vec::new();
+                while let Some((level, value)) = access.next_entry::<String, String>()? {
+                    pairs.push((level, value));
+                }
+                Ok(ChannelValues::Named(pairs))
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut access: A)
+                -> Result<ChannelValues, A::Error>
+            {
+                let mut list = Vec::new();
+                while let Some(value) = access.next_element::<String>()? {
+                    list.push(value);
+                }
+                Ok(ChannelValues::Listed(list))
+            }
+        }
+        d.deserialize_any(Values)
+    }
 }
 
 /// Read `null` as `false` for a flag on the wire.
@@ -1776,7 +1900,15 @@ impl ChannelDef {
             decimals: None,
             short: None,
             percent: None,
+            values: None,
         }
+    }
+
+    /// Name the glyph or pattern each category gets, or the sequence to hand out
+    /// — `shape(species, values = c(setosa = "triangle", …))`.
+    pub fn with_values(mut self, values: ChannelValues) -> Self {
+        self.values = Some(values);
+        self
     }
 
     /// Fit this axis from each panel's own rows — `y(life, free = TRUE)`.

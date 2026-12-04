@@ -20,7 +20,8 @@ pattern(
   percent = NULL,
   reverse = NULL,
   exponent = NULL,
-  ticks = NULL
+  ticks = NULL,
+  values = NULL
 )
 }
 \arguments{
@@ -60,6 +61,15 @@ that measures a number, has a scale to turn around. gog refuses it here.}
 
 \item{ticks}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis with
 ticks to place. gog refuses it here.}
+
+\item{values}{Which pattern each category takes. Name each category's
+pattern, as \code{c(North = "solid", South = "dotted")}, or list the patterns,
+as \code{c("solid", "dotted")}, to hand them out in the column's order. A stroke
+(\code{line}, \code{step}, \code{interval}, \code{path}, \code{rule}, \code{edge}) takes \code{"solid"},
+\code{"dashed"}, \code{"dotted"}, \code{"dotdash"} and \code{"longdash"}; a fill (\code{bar}, \code{box},
+\code{area}, \code{ribbon}, \code{zone}) takes \code{"solid"}, \code{"hatch"}, \code{"crosshatch"},
+\code{"stripes"}, \code{"grid"} and \code{"dots"}. Once names are given, every category
+drawn needs one, and two categories may share a pattern.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.
@@ -82,4 +92,9 @@ texture for the whole layer; \code{pattern()} \emph{maps} a column to several.
 \examples{
 # A different hatch for each species, so the bars differ without color.
 p <- data(iris) + bar * mean + x(Species) + y(Petal.Length) + pattern(Species)
+
+# The texture each species takes, chosen by name.
+q <- data(iris) + bar * mean + x(Species) + y(Petal.Length) +
+  pattern(Species, values = c(setosa = "solid", versicolor = "stripes",
+                              virginica = "dots"))
 }

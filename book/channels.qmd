@@ -296,6 +296,35 @@ Either channel alone would separate the continents. Using both separates them in
 two ways, so a reader who cannot see the colors still has the shapes. gog draws
 one legend for the two, with each glyph in its continent's color.
 
+### Choosing the glyphs {#choosing-the-glyphs}
+
+gog assigns the glyphs in the order the categories first appear in the table,
+so a continent's glyph depends on which row it first appears in. Sorting the
+rows can give Asia a different glyph. To choose the glyph each category takes,
+write `values` in `shape()`, with each category's name beside its glyph. Here
+the continents take the glyphs in alphabetical order, from the circle for
+Africa to the star for Oceania:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  shape(continent, values = c(Africa = "circle", Americas = "square",
+                              Asia = "triangle", Europe = "diamond",
+                              Oceania = "star"))
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, shape by continent, naming
+Africa circle, Americas square, Asia triangle, Europe diamond and Oceania
+star."*
+
+Each continent now takes the glyph written beside its name, whatever the order
+of the rows. The legend shows the same glyphs, and it still lists the
+continents in the order they first appear, with Asia first. Once glyphs are
+named, every category drawn needs one, and a name that is not a category is
+refused, as with [colors by name](#colors-by-name). Two categories may share a
+glyph, and gog prints no message about it, since you chose it. Without names,
+`values` lists the glyphs to hand out in the column's order, as
+[Shape](marks/point.qmd#shape) in the point chapter shows.
+
 ## `pattern` {#pattern}
 
 `shape` answers the black-and-white problem for points. A bar or a line has no
@@ -309,7 +338,8 @@ solid repeats lines or dots across the region. On the strokes
 (`line`, `step`, `interval`, `path`, `rule`, `edge`) it is a **stroke
 pattern**: solid, dashed, dotted, dotdash or longdash. Textures do not depend on
 color, so they work in grayscale and for a colorblind reader. The first category
-always gets solid, and the rest get the others in order:
+gets solid, and the rest get the others in order, unless you [choose each
+category's texture](#choosing-the-textures):
 
 ```{r}
 #| echo: false
@@ -365,6 +395,35 @@ a reader can distinguish fewer on a stroke. Because both sets are small,
 a stroke, repeats a texture. gog says so, and suggests `color()` or `facet()`
 instead. To set one texture for a whole
 layer instead of mapping a column, use [`style(pattern = )`](style.qmd).
+
+### Choosing the textures {#choosing-the-textures}
+
+In `pattern()`, `values` chooses each category's texture, as it chooses each
+glyph in `shape()`. In the plot of two teams above, North comes first in the
+table, so it is drawn solid. To draw South solid and North dashed, write each
+team's name with its stroke pattern beside it:
+
+```{r}
+data(team_trend) + line + x(month) + y(sales) + color(team) +
+  pattern(team, values = c(North = "dashed", South = "solid"))
+```
+
+*"Given the team trend table: lines, x is month, y is sales, color by team,
+pattern by team, naming North dashed and South solid."*
+
+Each value must be one the mark can draw: a stroke pattern on a stroke, and a
+fill texture on a filled region. A bar is a filled region, so it refuses
+`"dashed"`:
+
+```{r}
+#| error: true
+data(iris_flowers) + bar * mean + x(species) + y(petal_length) +
+  pattern(species, values = c(setosa = "solid", versicolor = "dashed",
+                              virginica = "dots"))
+```
+
+The message says that `"dashed"` is a stroke pattern, not a fill texture, and
+lists the textures a bar takes.
 
 ## `opacity` {#opacity}
 
@@ -1212,6 +1271,22 @@ shape by landlocked."*
 
 The squares are the 26 landlocked countries, in the same places as the orange
 points above.
+
+To choose the two glyphs, write `FALSE` and `TRUE` in `values`, each beside its
+glyph, as in `palette()` above. In R the two names go in quotes here too. Here
+the landlocked countries are orange triangles, and the two channels share one
+legend:
+
+```{r}
+data(gm_landlocked) + point + x(gdp, scale = "log") + y(life) +
+  color(landlocked) +
+  shape(landlocked, values = c("FALSE" = "circle", "TRUE" = "triangle")) +
+  palette(c("FALSE" = "gray", "TRUE" = "darkorange"))
+```
+
+*"Given the gm landlocked table: points, x is gdp on a log scale, y is life,
+color by landlocked, shape by landlocked, naming FALSE circle and TRUE triangle,
+with a palette naming FALSE gray and TRUE darkorange."*
 
 On bars, `pattern` takes the place of `shape`, as in [`pattern`](#pattern). Each
 bar below counts the countries of one continent. `stack` piles `FALSE` first,

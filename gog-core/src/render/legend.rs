@@ -18,8 +18,8 @@ use crate::ir::{Channel, ChannelDef, Layer, Mark, PlotSpec, ThemeSpec};
 use crate::legality::{Diagnostic, DiagnosticKind};
 use crate::render::number::NumberFormat;
 use crate::render::palette::{ramp_at, resolve_ramp, NEUTRAL_INK, PALETTE_GOG};
-use crate::render::pattern::{dash_for_index, fill_texture_for_index, pattern_dasharray, FillTexture};
-use crate::render::shape::{shape_at_index, write_shape, ShapeKind};
+use crate::render::pattern::{pattern_dasharray, FillTexture, PatternTable};
+use crate::render::shape::{write_shape, ShapeKind, ShapeTable};
 use crate::render::text::{esc, estimate_cap_height, estimate_text_width};
 use crate::render::ticks::auto_label;
 use crate::render::{RenderContext, Whole};
@@ -653,12 +653,15 @@ pub(crate) fn collect_legends(
         // neutral ink a shape key has when color maps nothing.
         let colored = color_keyed && spec.layers.iter().any(|l|
             l.encodings.get(&Channel::Color).is_some_and(|c| c.field == def.field));
-        let rows: Vec<LegendRow> = drawn_categories(wholes.get(i), df, &def.field).into_iter()
-            .enumerate()
-            .map(|(i, label)| {
+        // The marks' own table (`ShapeTable`), so `values` decodes as it draws.
+        let cats = drawn_categories(wholes.get(i), df, &def.field);
+        let table = ShapeTable::of(Some(def), &cats);
+        let rows: Vec<LegendRow> = cats.into_iter()
+            .map(|label| {
                 let color = colored.then(|| color_map.get(&label).cloned()
                     .unwrap_or_else(|| PALETTE_GOG[0].to_string()));
-                LegendRow { label, swatch: LegendSwatch::ShapeMark(shape_at_index(i), color) }
+                let kind = table.kind(&label);
+                LegendRow { label, swatch: LegendSwatch::ShapeMark(kind, color) }
             })
             .collect();
         if !rows.is_empty() {
@@ -699,9 +702,11 @@ pub(crate) fn collect_legends(
             l.encodings.get(&Channel::Color).is_some_and(|c| c.field == def.field));
         let other = spec.layers.iter().any(|l|
             l.encodings.get(&Channel::Color).is_some_and(|c| c.field != def.field));
-        let rows: Vec<LegendRow> = drawn_categories(wholes.get(i), df, &def.field).into_iter()
-            .enumerate()
-            .map(|(i, label)| {
+        // The marks' own table (`PatternTable`), so `values` decodes as it draws.
+        let cats = drawn_categories(wholes.get(i), df, &def.field);
+        let table = PatternTable::of(Some(def), &cats);
+        let rows: Vec<LegendRow> = cats.into_iter()
+            .map(|label| {
                 let color = match (same, other) {
                     (true, _) => color_map.get(&label).cloned()
                         .unwrap_or_else(|| PALETTE_GOG[0].to_string()),
@@ -710,9 +715,9 @@ pub(crate) fn collect_legends(
                         .unwrap_or_else(|| PALETTE_GOG[0].to_string()),
                 };
                 let swatch = if stroke {
-                    LegendSwatch::PatternStroke { dash: dash_for_index(i), color }
+                    LegendSwatch::PatternStroke { dash: table.dash(&label), color }
                 } else {
-                    LegendSwatch::PatternFill { texture: fill_texture_for_index(i), color }
+                    LegendSwatch::PatternFill { texture: table.fill_texture(&label), color }
                 };
                 LegendRow { label, swatch }
             })

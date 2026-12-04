@@ -19,7 +19,8 @@ label(
   percent = NULL,
   reverse = NULL,
   exponent = NULL,
-  ticks = NULL
+  ticks = NULL,
+  values = NULL
 )
 }
 \arguments{
@@ -65,6 +66,9 @@ that measures a number, has a scale to turn around. gog refuses it here.}
 
 \item{ticks}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis with
 ticks to place. gog refuses it here.}
+
+\item{values}{Not taken: only \code{shape} and \code{pattern} choose a glyph or a
+pattern for each category. gog refuses it here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

@@ -2449,15 +2449,54 @@ function checkReverse(reverse) {
   return reverse;
 }
 
+// Which glyph or pattern each category takes (spec §10), on `shape` and
+// `pattern`: an object or a `Map` from each category to its value, or an array
+// handed out in the column's order (ruled 2026-12-04). Which keys are categories,
+// and which values fit the mark, are the engine's questions, since only the table
+// and the mark can answer them; this checks the shape of what was written, as
+// `palette()` does. A lone string is an array of one, and a `Map`'s `true` and
+// `false` keys are written as text, `"true"` and `"false"`, the way a column of
+// them crosses. Every other
+// channel is refused by the engine, in the same words in all four bindings.
+function checkValues(values) {
+  if (values === undefined || values === null) return null;
+  if (typeof values === "string") return [values];
+  if (Array.isArray(values)) {
+    if (values.every((v) => typeof v === "string")) return [...values];
+  } else if (values instanceof Map || (typeof values === "object" &&
+             Object.getPrototypeOf(values) === Object.prototype)) {
+    const entries = values instanceof Map ? [...values.entries()] : Object.entries(values);
+    const out = {};
+    for (const [level, value] of entries) {
+      const key = typeof level === "boolean" ? String(level) : level;
+      if (typeof key !== "string" || typeof value !== "string") {
+        throw new GogError(
+          "gog: `values` with names gives each category its glyph or pattern, both " +
+            'written as text, e.g. `shape(col.species, { values: { setosa: "triangle", ' +
+            'versicolor: "square" } })`.'
+        );
+      }
+      out[key] = value;
+    }
+    return out;
+  }
+  throw new GogError(
+    "gog: `values` takes the names of glyphs or patterns as text, e.g. " +
+      '`shape(col.species, { values: { setosa: "triangle", versicolor: "square" } })` ' +
+      'or `pattern(col.team, { values: ["solid", "dotted"] })`.'
+  );
+}
+
 // Every channel takes every parameter a binding can carry, checks its shape and
 // forwards it: the engine decides where one means nothing and says so in the same
 // words in all four bindings, where JavaScript would only say "has no `speed`".
 const CHANNEL_ARGS = ["field", "scale", "base", "limits", "tick_count", "speed", "free", "legend",
-                      "axis", "decimals", "short", "percent", "reverse", "exponent", "ticks"];
+                      "axis", "decimals", "short", "percent", "reverse", "exponent", "ticks",
+                      "values"];
 
 function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
   const { field, scale, base, limits, tick_count: tickCount, speed, free, legend, axis,
-    decimals, short, percent, reverse, exponent, ticks } = readArgs(raw, name, names);
+    decimals, short, percent, reverse, exponent, ticks, values } = readArgs(raw, name, names);
   return new Atom(kind, {
     field: columnName(field, name),
     scale: checkScale(scale),
@@ -2474,6 +2513,7 @@ function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
     reverse: checkReverse(reverse),
     exponent: checkExponent(exponent),
     ticks: checkTicks(ticks),
+    values: checkValues(values),
   });
 }
 
@@ -2553,6 +2593,9 @@ function positionAtom(kind, name, raw) {
  * @param {boolean} [options.percent] `true` writes each number on the axis as a
  *   percent: 0.25 is 25%. `limits` stays in the column's own units. Not
  *   together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -2652,6 +2695,9 @@ export function x(...raw) {
  * @param {boolean} [options.percent] `true` writes each number on the axis as a
  *   percent: 0.25 is 25%. `limits` stays in the column's own units. Not
  *   together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -2748,6 +2794,9 @@ export function y(...raw) {
  * @param {boolean} [options.percent] `true` writes each number on the axis as a
  *   percent: 0.25 is 25%. `limits` stays in the column's own units. Not
  *   together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3180,6 +3229,10 @@ function checkSpeed(speed) {
  *   short, with K, M, B or T, as `label()` does.
  * @param {boolean} [options.percent] `true` writes each number in the legend as
  *   a percent: 0.25 is 25%. Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: a color is chosen with `palette()`, which can name each category's
+ *   color, as `palette({ Asia: "tomato", Europe: "steelblue" })`. gog refuses it
+ *   when the plot is drawn and points there.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3313,6 +3366,9 @@ export function colour() {
  *   short, with K, M, B or T, as `label()` does.
  * @param {boolean} [options.percent] `true` writes each number in the legend as
  *   a percent: 0.25 is 25%. Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3384,6 +3440,9 @@ export const size = scaledChannel("size");
  *   short, with K, M, B or T, as `label()` does.
  * @param {boolean} [options.percent] `true` writes each number in the legend as
  *   a percent: 0.25 is 25%. Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3442,6 +3501,9 @@ export const opacity = scaledChannel("opacity");
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
  * @param {boolean} [options.percent] Not taken, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3502,6 +3564,13 @@ export const group = plainChannel("group");
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
  * @param {boolean} [options.percent] Not taken, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Which
+ *   glyph each category takes. Name each category's glyph, as
+ *   `{ setosa: "triangle", versicolor: "square", virginica: "circle" }`, or list
+ *   the glyphs, as `["triangle", "square"]`, to hand them out in the column's
+ *   order. The glyphs are `"circle"`, `"square"`, `"triangle"`, `"diamond"`,
+ *   `"cross"`, `"star"` and `"wye"`. Once names are given, every category drawn
+ *   needs one, and two categories may share a glyph.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3517,6 +3586,11 @@ export const group = plainChannel("group");
  * // A different shape for each species.
  * const p = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   shape(col.species));
+ *
+ * // The glyph each species takes, chosen by name.
+ * const q = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
+ *   shape(col.species, { values: { setosa: "triangle", versicolor: "square",
+ *                                  virginica: "circle" } }));
  */
 export const shape = plainChannel("shape");
 // Map paint texture to a categorical column — `shape`'s twin.
@@ -3570,6 +3644,15 @@ export const shape = plainChannel("shape");
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
  * @param {boolean} [options.percent] Not taken, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Which
+ *   pattern each category takes. Name each category's pattern, as
+ *   `{ North: "solid", South: "dotted" }`, or list the patterns, as
+ *   `["solid", "dotted"]`, to hand them out in the column's order. A stroke
+ *   (`line`, `step`, `interval`, `path`, `rule`, `edge`) takes `"solid"`,
+ *   `"dashed"`, `"dotted"`, `"dotdash"` and `"longdash"`; a fill (`bar`, `box`,
+ *   `area`, `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`,
+ *   `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category
+ *   drawn needs one, and two categories may share a pattern.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3584,6 +3667,11 @@ export const shape = plainChannel("shape");
  * // A different hatch for each species, so the bars differ without color.
  * const p = plot(data(flowers), layer(bar, mean), x(col.species),
  *   y(col.petal_length), pattern(col.species));
+ *
+ * // The texture each species takes, chosen by name.
+ * const q = plot(data(flowers), layer(bar, mean), x(col.species),
+ *   y(col.petal_length), pattern(col.species, { values: { setosa: "solid",
+ *     versicolor: "stripes", virginica: "dots" } }));
  */
 export const pattern = plainChannel("pattern");
 // Draw a column's values as text — the `text` mark's content.
@@ -3639,6 +3727,9 @@ export const pattern = plainChannel("pattern");
  * @param {boolean} [options.percent] `true` prints each number as a percent:
  *   0.25 prints as 25%. With `decimals` it gives the places after the point.
  *   Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3727,6 +3818,9 @@ export const label = plainChannel("label");
  *   drawn.
  * @param {boolean} [options.short] Not taken yet, for the same reason.
  * @param {boolean} [options.percent] Not taken yet, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -3745,7 +3839,7 @@ export const label = plainChannel("label");
  */
 export const play = (...raw) => channelAtom("play", "play", raw,
   ["field", "speed", "scale", "base", "limits", "tick_count", "free", "legend", "axis",
-   "decimals", "short", "percent", "reverse", "exponent", "ticks"]);
+   "decimals", "short", "percent", "reverse", "exponent", "ticks", "values"]);
 
 // What `at` was given, and which of the two readings it is. One option rather
 // than two, because the *value* answers the question the way a column answers it

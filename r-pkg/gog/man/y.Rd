@@ -19,7 +19,8 @@ y(
   percent = NULL,
   reverse = NULL,
   exponent = NULL,
-  ticks = NULL
+  ticks = NULL,
+  values = NULL
 )
 }
 \arguments{
@@ -88,6 +89,10 @@ has none.}
 labeled the way the axis labels its own. The axis does not move to reach a
 tick, so widen it with \code{limits} if one falls outside. Not together with
 \code{tick_count}.}
+
+\item{values}{Not taken: only \code{shape} and \code{pattern} choose a glyph or a
+pattern for each category. gog refuses it here, and on \code{color} it points
+to \code{palette()}, which names each category's color.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

@@ -585,6 +585,23 @@ color and its own texture. Both channels read the same column, so one legend
 shows both. A reader who cannot tell the red from the green can still tell the
 solid bars from the hatched ones.
 
+The losses are solid because `loss` is the first category. To mark the losses
+with a crosshatch and keep the profits solid, write each result's name in
+`values`, with its texture beside it:
+
+```{r}
+data(balance) + bar + x(quarter) + y(profit) + color(result) +
+  pattern(result, values = c(loss = "crosshatch", profit = "solid")) +
+  palette(c("firebrick", "seagreen"))
+```
+
+*"Given the balance table: bars, x is quarter, y is profit, color by result,
+pattern by result, naming loss crosshatch and profit solid, with a palette of
+firebrick and seagreen."*
+
+The losses are now crosshatched and the profits solid, and the legend shows the
+same.
+
 ## Histogram {#histogram}
 
 How are the world's life expectancies spread out, and where do most countries

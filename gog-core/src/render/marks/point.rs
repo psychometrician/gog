@@ -8,7 +8,7 @@ use crate::legality::{Diagnostic, DiagnosticKind};
 use crate::render::palette::{ramp_at, PALETTE_GOG};
 use crate::render::polar::Polar;
 use crate::render::project;
-use crate::render::shape::{shape_at_index, shape_by_name, write_shape, ShapeKind};
+use crate::render::shape::{shape_by_name, write_shape, ShapeKind, ShapeTable};
 use crate::render::encode::{opacity_at, radius_at, OPACITY_DEFAULT};
 use crate::render::svg::{unit_norm, SvgRenderer};
 use crate::render::{hash01, Layout, Whole};
@@ -85,13 +85,13 @@ impl SvgRenderer {
         // Build shape lookup: unique string → ShapeKind (in first-appearance order).
         // Same ordering as the shape legend, from the same fit of the whole layer —
         // a glyph assigned in one order and decoded in another is worse than either.
-        let shape_order: Vec<String> = match layer.encodings.get(&Channel::Shape) {
+        // The table is the key's too (`ShapeTable`), so `values` reaches both.
+        let shape_def = layer.encodings.get(&Channel::Shape);
+        let shape_order: Vec<String> = match shape_def {
             Some(cd) => whole.categories(&cd.field),
             None => Vec::new(),
         };
-        let shape_map: Vec<(&str, ShapeKind)> = shape_order.iter().enumerate()
-            .map(|(i, s)| (s.as_str(), shape_at_index(i)))
-            .collect();
+        let shape_table = ShapeTable::of(shape_def, &shape_order);
 
         // Opacity scale: data range → [OPACITY_MIN, OPACITY_MAX].
         let op_scale = whole.channel_scale(layer, &Channel::Opacity);
@@ -137,7 +137,7 @@ impl SvgRenderer {
 
             let shape = if let Some(labels) = shape_labels {
                 let lbl = labels.get(i).map(String::as_str).unwrap_or("");
-                shape_map.iter().find(|(s, _)| *s == lbl).map(|(_, k)| *k).unwrap_or(ShapeKind::Circle)
+                shape_table.kind(lbl)
             } else {
                 default_shape
             };

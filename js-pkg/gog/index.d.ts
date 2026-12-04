@@ -3092,6 +3092,9 @@ export declare const repel: Atom;
  * @param {boolean} [options.percent] `true` writes each number on the axis as a
  *   percent: 0.25 is 25%. `limits` stays in the column's own units. Not
  *   together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3211,6 +3214,11 @@ export declare function x(field: Column, options?: {
    * stays in the column's own units. Not together with `short`.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -3284,6 +3292,9 @@ export declare function x(field: Column, options?: {
  * @param {boolean} [options.percent] `true` writes each number on the axis as a
  *   percent: 0.25 is 25%. `limits` stays in the column's own units. Not
  *   together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3397,6 +3408,11 @@ export declare function y(field: Column, options?: {
    * stays in the column's own units. Not together with `short`.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -3473,6 +3489,9 @@ export declare function y(field: Column, options?: {
  * @param {boolean} [options.percent] `true` writes each number on the axis as a
  *   percent: 0.25 is 25%. `limits` stays in the column's own units. Not
  *   together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The position, to write into `plot()`.
  *
  * @example
@@ -3585,6 +3604,11 @@ export declare function z(field: Column, options?: {
    * stays in the column's own units. Not together with `short`.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -3933,6 +3957,10 @@ export declare const map: Atom & {
  *   short, with K, M, B or T, as `label()` does.
  * @param {boolean} [options.percent] `true` writes each number in the legend as
  *   a percent: 0.25 is 25%. Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: a color is chosen with `palette()`, which can name each category's
+ *   color, as `palette({ Asia: "tomato", Europe: "steelblue" })`. gog refuses it
+ *   when the plot is drawn and points there.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4040,6 +4068,12 @@ export declare function color(field: Column, options?: {
    * together with `short`.
    */
   percent?: boolean;
+  /**
+   * Not taken: a color is chosen with `palette()`, which can name each
+   * category's color, as `palette({ Asia: "tomato", Europe: "steelblue" })`.
+   * gog refuses it when the plot is drawn and points there.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -4120,6 +4154,9 @@ export declare function colour(): never;
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
  * @param {boolean} [options.percent] Not taken, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4204,6 +4241,11 @@ export declare function group(field: Column, options?: {
    * Not taken, for the same reason.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -4265,6 +4307,9 @@ export declare function group(field: Column, options?: {
  *   short, with K, M, B or T, as `label()` does.
  * @param {boolean} [options.percent] `true` writes each number in the legend as
  *   a percent: 0.25 is 25%. Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4359,6 +4404,11 @@ export declare function size(field: Column, options?: {
    * together with `short`.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -4405,6 +4455,13 @@ export declare function size(field: Column, options?: {
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
  * @param {boolean} [options.percent] Not taken, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Which
+ *   glyph each category takes. Name each category's glyph, as
+ *   `{ setosa: "triangle", versicolor: "square", virginica: "circle" }`, or list
+ *   the glyphs, as `["triangle", "square"]`, to hand them out in the column's
+ *   order. The glyphs are `"circle"`, `"square"`, `"triangle"`, `"diamond"`,
+ *   `"cross"`, `"star"` and `"wye"`. Once names are given, every category drawn
+ *   needs one, and two categories may share a glyph.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4420,6 +4477,11 @@ export declare function size(field: Column, options?: {
  * // A different shape for each species.
  * const p = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   shape(col.species));
+ *
+ * // The glyph each species takes, chosen by name.
+ * const q = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
+ *   shape(col.species, { values: { setosa: "triangle", versicolor: "square",
+ *                                  virginica: "circle" } }));
  */
 export declare function shape(field: Column, options?: {
   /**
@@ -4491,6 +4553,15 @@ export declare function shape(field: Column, options?: {
    * Not taken, for the same reason.
    */
   percent?: boolean;
+  /**
+   * Which glyph each category takes. Name each category's glyph, as `{ setosa:
+   * "triangle", versicolor: "square", virginica: "circle" }`, or list the
+   * glyphs, as `["triangle", "square"]`, to hand them out in the column's
+   * order. The glyphs are `"circle"`, `"square"`, `"triangle"`, `"diamond"`,
+   * `"cross"`, `"star"` and `"wye"`. Once names are given, every category drawn
+   * needs one, and two categories may share a glyph.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -4549,6 +4620,9 @@ export declare function shape(field: Column, options?: {
  *   short, with K, M, B or T, as `label()` does.
  * @param {boolean} [options.percent] `true` writes each number in the legend as
  *   a percent: 0.25 is 25%. Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4643,6 +4717,11 @@ export declare function opacity(field: Column, options?: {
    * together with `short`.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -4697,6 +4776,9 @@ export declare function opacity(field: Column, options?: {
  * @param {boolean} [options.percent] `true` prints each number as a percent:
  *   0.25 prints as 25%. With `decimals` it gives the places after the point.
  *   Not together with `short`.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4796,6 +4878,11 @@ export declare function label(field: Column, options?: {
    * it gives the places after the point. Not together with `short`.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -4848,6 +4935,15 @@ export declare function label(field: Column, options?: {
  *   apart and prints no numbers. gog refuses it when the plot is drawn.
  * @param {boolean} [options.short] Not taken, for the same reason.
  * @param {boolean} [options.percent] Not taken, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Which
+ *   pattern each category takes. Name each category's pattern, as
+ *   `{ North: "solid", South: "dotted" }`, or list the patterns, as
+ *   `["solid", "dotted"]`, to hand them out in the column's order. A stroke
+ *   (`line`, `step`, `interval`, `path`, `rule`, `edge`) takes `"solid"`,
+ *   `"dashed"`, `"dotted"`, `"dotdash"` and `"longdash"`; a fill (`bar`, `box`,
+ *   `area`, `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`,
+ *   `"stripes"`, `"grid"` and `"dots"`. Once names are given, every category
+ *   drawn needs one, and two categories may share a pattern.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -4862,6 +4958,11 @@ export declare function label(field: Column, options?: {
  * // A different hatch for each species, so the bars differ without color.
  * const p = plot(data(flowers), layer(bar, mean), x(col.species),
  *   y(col.petal_length), pattern(col.species));
+ *
+ * // The texture each species takes, chosen by name.
+ * const q = plot(data(flowers), layer(bar, mean), x(col.species),
+ *   y(col.petal_length), pattern(col.species, { values: { setosa: "solid",
+ *     versicolor: "stripes", virginica: "dots" } }));
  */
 export declare function pattern(field: Column, options?: {
   /**
@@ -4933,6 +5034,17 @@ export declare function pattern(field: Column, options?: {
    * Not taken, for the same reason.
    */
   percent?: boolean;
+  /**
+   * Which pattern each category takes. Name each category's pattern, as `{
+   * North: "solid", South: "dotted" }`, or list the patterns, as `["solid",
+   * "dotted"]`, to hand them out in the column's order. A stroke (`line`,
+   * `step`, `interval`, `path`, `rule`, `edge`) takes `"solid"`, `"dashed"`,
+   * `"dotted"`, `"dotdash"` and `"longdash"`; a fill (`bar`, `box`, `area`,
+   * `ribbon`, `zone`) takes `"solid"`, `"hatch"`, `"crosshatch"`, `"stripes"`,
+   * `"grid"` and `"dots"`. Once names are given, every category drawn needs
+   * one, and two categories may share a pattern.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**
@@ -4989,6 +5101,9 @@ export declare function pattern(field: Column, options?: {
  *   drawn.
  * @param {boolean} [options.short] Not taken yet, for the same reason.
  * @param {boolean} [options.percent] Not taken yet, for the same reason.
+ * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
+ *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
+ *   category. gog refuses it when the plot is drawn.
  * @returns {Atom} The channel, to write into `plot()`. Written before any mark
  *   it is the whole plot's; written after a mark, that mark's alone.
  *
@@ -5075,6 +5190,11 @@ export declare function play(field: Column, options?: {
    * Not taken yet, for the same reason.
    */
   percent?: boolean;
+  /**
+   * Not taken: only `shape()` and `pattern()` choose a glyph or a pattern for
+   * each category. gog refuses it when the plot is drawn.
+   */
+  values?: Record<string, string> | readonly string[] | string;
 }): Atom;
 
 /**

@@ -5708,3 +5708,41 @@ end
     @refuses render_svg(data((x = fill(2.0, 5), y = fg.y, g = fg.g)) + line * straight +
                         x(:x) + y(:y) + color(:g)) "every group has one value of `x`"
 end
+
+# `values` chooses the glyph or the pattern each category takes, by name or in
+# the column's order (ruled 2026-12-04). A list equal to the default draws the
+# same plot, a named form must name every category drawn, a pattern must fit its
+# mark, and every other channel refuses it. A request carries `values` only when
+# it is set: pairs as an object, one unnamed value as an array. The same block
+# runs in all four bindings.
+@testset "`values` chooses each category's glyph or pattern, by name or in order" begin
+    t = (x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], y = [2.0, 4.0, 3.0, 5.0, 1.0, 6.0],
+         g = ["a", "a", "b", "b", "c", "c"], k = ["u", "v", "u", "v", "u", "v"])
+    pts = data(t) + point + x(:x) + y(:y)
+    plain = render_svg(pts + shape(:g))
+    named = render_svg(pts + shape(:g, values = ["a" => "star", "b" => "wye", "c" => "star"]))
+    @test plain != named && !occursin("<circle", named)
+    @test render_svg(pts + shape(:g, values = ["circle", "square", "triangle"])) == plain
+    @refuses render_svg(pts + shape(:g, values = ["a" => "star", "b" => "wye"])) "leaves out \"c\""
+    @refuses render_svg(pts + shape(:g, values = ["a" => "star", "a" => "wye", "b" => "wye", "c" => "star"])) "names \"a\" twice"
+    dotted = render_svg(data(t) + line + x(:x) + y(:y) + pattern(:k, values = Dict("u" => "solid", "v" => "dotted")))
+    @test occursin("stroke-dasharray=\"1,4\"", dotted) && !occursin("stroke-dasharray=\"6,4\"", dotted)
+    @refuses render_svg(data(t) + bar + x(:g) + y(:y) + pattern(:k, values = ["dots", "dashed"])) "is a stroke pattern, not a fill texture"
+    @refuses render_svg(pts + color(:g, values = ["red"])) "belongs on `shape` and `pattern`"
+    path, io = mktemp()
+    redirect_stderr(io) do
+        render_svg(pts + shape(:g, values = ["star", "wye"]))
+    end
+    close(io)
+    @test occursin("so the list starts over", read(path, String))
+    @refuses shape(:g, values = [1, 2]) "takes the names of glyphs or patterns as text"
+    mktempdir() do d
+        f = joinpath(d, "plot.json")
+        save_json(pts + shape(:g), f)
+        @test !occursin("\"values\"", read(f, String))
+        save_json(pts + shape(:g, values = "a" => "star"), f)
+        @test occursin("\"values\":{\"a\":\"star\"}", replace(read(f, String), " " => ""))
+        save_json(pts + shape(:g, values = "star"), f)
+        @test occursin("\"values\":[\"star\"]", replace(read(f, String), " " => ""))
+    end
+end

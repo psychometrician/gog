@@ -217,14 +217,20 @@ pub(super) fn check_border_on_crosses(out: &mut Vec<Diagnostic>, df: &DataFrame,
     {
         return;
     }
-    let Some(field) = layer.encodings.get(&Channel::Shape).map(|c| c.field.as_str()) else {
+    let Some(def) = layer.encodings.get(&Channel::Shape) else {
         return;
     };
+    let field = def.field.as_str();
     let Some(cross) = SHAPE_NAMES.iter().position(|&s| s == "cross") else { return };
+    // The glyph each category draws, by the rule the marks and the key read: the
+    // names `values` gives, else the place in the column's order.
     let crossed: Vec<String> = crate::data::categories_across(&[df], field)
         .into_iter()
         .enumerate()
-        .filter(|(i, _)| i % SHAPE_NAMES.len() == cross)
+        .filter(|(i, c)| match &def.values {
+            Some(v) => v.for_category(c, *i) == Some("cross"),
+            None => i % SHAPE_NAMES.len() == cross,
+        })
         .map(|(_, c)| format!("`{c}`"))
         .collect();
     if crossed.is_empty() {
@@ -235,23 +241,34 @@ pub(super) fn check_border_on_crosses(out: &mut Vec<Diagnostic>, df: &DataFrame,
         [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
         [] => return,
     };
+    // Where the cross came from: the glyphs `values` names, or the column's order.
+    let source = if def.values.is_some() {
+        "`values` gives them that glyph, and any other glyph takes the border."
+    } else {
+        "The glyphs follow the column's order: the fifth category, and every seventh \
+         after it, is a cross, so a column of four categories or fewer draws none."
+    };
     out.push(Diagnostic {
         kind: DiagnosticKind::Assumption,
         message: format!(
             "gog: `shape({field})` draws {names} as a `cross`, and a cross is two strokes \
              with no fill, so `border_color` and `border_size` outline every other point \
-             and not those. The glyphs follow the column's order: the fifth category, and \
-             every seventh after it, is a cross, so a column of four categories or fewer \
-             draws none."
+             and not those. {source}"
         ),
     });
 }
 
 pub(super) fn check_which_one_cycles(out: &mut Vec<Diagnostic>, df: &DataFrame, mark: &Mark, layer: &Layer) {
     for ch in [Channel::Shape, Channel::Pattern] {
-        let Some(field) = layer.encodings.get(&ch).map(|c| c.field.clone()) else {
+        let Some(def) = layer.encodings.get(&ch) else {
             continue;
         };
+        // `values` hands out its own set: by name it never starts over, and a list
+        // is counted where the renderer hands it out (`listed_values_remarks`).
+        if def.values.is_some() {
+            continue;
+        }
+        let field = def.field.clone();
         let kinds = setting_values(mark, channel_name(&ch)).len();
         // A mark with no vocabulary for this channel has a refusal of its own;
         // adding a second message about counting would bury it.
@@ -815,6 +832,25 @@ pub(crate) const STROKE_DASHES: [&str; 5] =
 /// `setting_values` can hand it to the book like every other one.
 pub(crate) const NUDGES: [&str; 4] = ["up", "down", "left", "right"];
 
+/// The first sentence of a refusal for a pattern a mark's geometry does not draw,
+/// shared by `style(pattern = )` and `pattern(…, values = )`. A name from the other
+/// geometry's set is called what it is, so the reader learns why it does not fit;
+/// anything else is simply not in the set. Only `dashed` and `dotted` were
+/// recognized on a fill, and nothing was on a stroke, so `"hatch"` on a `line` read
+/// as a misspelling (ruled 2026-12-04).
+pub(super) fn pattern_misfit(p: &str, texture: Texture) -> String {
+    match texture {
+        Texture::Dash if FILL_TEXTURES.contains(&p) => {
+            format!("`\"{p}\"` is a fill texture, not a stroke pattern.")
+        }
+        Texture::Dash => format!("`\"{p}\"` is not a stroke pattern."),
+        Texture::Hatch if STROKE_DASHES.contains(&p) => {
+            format!("`\"{p}\"` is a stroke pattern, not a fill texture.")
+        }
+        Texture::Hatch => format!("`\"{p}\"` is not a fill texture."),
+    }
+}
+
 pub(super) fn check_pattern(out: &mut Vec<Diagnostic>, mark: &Mark, style: &StyleSpec) {
     let Some(p) = style.pattern.as_deref() else { return };
     let m = mark_name(mark);
@@ -825,7 +861,9 @@ pub(super) fn check_pattern(out: &mut Vec<Diagnostic>, mark: &Mark, style: &Styl
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
-                        "gog: `style(pattern = \"{p}\")` is not a stroke pattern. Use {}.",
+                        "gog: `style(pattern = )` on {} `{m}`: {} Use {}.",
+                        article(m),
+                        pattern_misfit(p, Texture::Dash),
                         advise(&STROKE_DASHES)
                     ),
                 });
@@ -839,16 +877,12 @@ pub(super) fn check_pattern(out: &mut Vec<Diagnostic>, mark: &Mark, style: &Styl
         // the setting and `"solid"` is neither.
         Some(Texture::Hatch) => {
             if !FILL_TEXTURES.contains(&p) {
-                let lead = if matches!(p, "dashed" | "dotted") {
-                    format!("`\"{p}\"` is a stroke pattern, not a fill texture.")
-                } else {
-                    format!("`\"{p}\"` is not a fill texture.")
-                };
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
-                        "gog: `style(pattern = )` on {} `{m}`: {lead} Use {}.",
+                        "gog: `style(pattern = )` on {} `{m}`: {} Use {}.",
                         article(m),
+                        pattern_misfit(p, Texture::Hatch),
                         advise(&FILL_TEXTURES)
                     ),
                 });

@@ -2,6 +2,7 @@
 //! each may be used.
 
 use super::*;
+use crate::ir::ChannelValues;
 
 // ---------------------------------------------------------------------------
 // The palette vocabulary — which names exist, and what kind each one is
@@ -300,10 +301,21 @@ pub(super) enum ColoredBy {
 /// A layer whose color column neither the table nor that rule can see is left
 /// out; the missing-column refusal elsewhere is its report.
 pub(super) fn colored_by(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Vec<ColoredBy> {
+    bound_levels(spec, data, &Channel::Color)
+}
+
+/// What `channel` is bound to on each layer, read as [`colored_by`] reads `color`:
+/// the same tables, the same column a running total writes, the same node names a
+/// layout makes. `values` on `shape` and `pattern` names levels as a named palette
+/// does, so it reads them the same way (ruled 2026-12-04). Only `color` is ever the
+/// measurement a transform computes, so that arm is `color`'s alone.
+pub(super) fn bound_levels(spec: &PlotSpec, data: &HashMap<String, DataFrame>, channel: &Channel) -> Vec<ColoredBy> {
     let mut out = Vec::new();
     for layer in &spec.layers {
-        let def = layer.encodings.get(&Channel::Color);
-        if color_is_the_measurement(spec, layer) || (def.is_none() && field_measure(layer).is_some()) {
+        let def = layer.encodings.get(channel);
+        if *channel == Channel::Color
+            && (color_is_the_measurement(spec, layer) || (def.is_none() && field_measure(layer).is_some()))
+        {
             let field = def.map(|d| d.field.clone())
                 .or_else(|| measurement_column(spec, layer).map(str::to_string))
                 .unwrap_or_default();
@@ -551,5 +563,305 @@ pub(super) fn check_named_palette(
                 and_list(&missing),
             ),
         });
+    }
+}
+
+/// The channels `values` belongs on, and why every other one has no use for it,
+/// read off the sentence as written (ruled 2026-12-04).
+///
+/// `values` chooses which glyph or pattern each category takes. `color` chooses
+/// its colors with `palette()`, a word the plot already has, and the rest have
+/// no set of kinds to choose from. Checked before scopes resolve, as `reverse`
+/// is, so a binding written once for the whole plot is told once.
+pub(super) fn check_values_written(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
+    let mut written: Vec<(&Channel, &ChannelDef)> = Vec::new();
+    for (channel, def) in [(&Channel::X, &spec.x), (&Channel::Y, &spec.y), (&Channel::Z, &spec.z)] {
+        if let Some(def) = def {
+            written.push((channel, def));
+        }
+    }
+    written.extend(spec.channels.iter());
+    for layer in &spec.layers {
+        written.extend(layer.encodings.iter());
+    }
+    let mut messages: Vec<String> = Vec::new();
+    for (channel, def) in written {
+        let Some(values) = &def.values else { continue };
+        let c = channel_name(channel);
+        let field = &def.field;
+        if matches!(channel, Channel::Shape | Channel::Pattern) {
+            if values.is_empty() {
+                let (one, example) = match channel {
+                    Channel::Shape => ("glyph", "\"triangle\""),
+                    _ => ("pattern", "\"dotted\""),
+                };
+                messages.push(format!(
+                    "gog: `{c}({field})` is given `values` with nothing in it. Name a {one} for \
+                     each category, such as {example}, or list the {one}s in the order of the \
+                     column's categories."
+                ));
+            }
+            continue;
+        }
+        let why = match channel {
+            Channel::Color => "A color is chosen with `palette()`, which can name each \
+                category's color, such as Asia as \"tomato\" and Europe as \"steelblue\"."
+                .to_string(),
+            Channel::X | Channel::Y | Channel::Z => {
+                format!("`{c}` places each row at its value, with no set of kinds to choose from.")
+            }
+            Channel::Size | Channel::Opacity => {
+                format!("`{c}` measures a number, with no set of kinds to choose from.")
+            }
+            Channel::Group => "`group` splits the rows and draws nothing to choose.".to_string(),
+            Channel::Label => "`label` is the text a `text` mark writes.".to_string(),
+            Channel::Play => "`play` shows one frame at a time.".to_string(),
+            _ => format!("`{c}` has no set of kinds to choose from."),
+        };
+        messages.push(format!(
+            "gog: `{c}({field})` is given `values`, which chooses the glyph or the pattern \
+             each category takes, so it belongs on `shape` and `pattern`. {why}"
+        ));
+    }
+    messages.sort();
+    messages.dedup();
+    out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
+}
+
+/// `values` on `shape` and `pattern`, read on the resolved sentence (ruled
+/// 2026-12-04; spec §10, "A glyph or a pattern chosen by name").
+///
+/// **Each value fits its mark.** A point takes the seven glyphs, a stroke the
+/// stroke patterns, a fill the fill textures (`setting_values`, the list
+/// `style()` reads). A binding written for the whole plot reaches every layer
+/// that takes the channel, so a stroke pattern given to a plot with a `bar` and a
+/// `line` reaches the bar too, and the message says so.
+///
+/// **One column, one table.** The marks and the key read one table per column, so
+/// every binding of the channel to that column carries the same `values`, unless
+/// the key is turned off, the exception `check_legend_columns` makes.
+///
+/// **The named form follows the named palette** (`check_named_palette`): a name
+/// given twice is refused, a name that is not a category is refused with the
+/// nearest one and the categories, and once names are given every category drawn
+/// needs one. A category a factor declares and no row holds may be named. The
+/// categories are read before a `limits` cut, as the palette reads them.
+///
+/// `written` is the sentence before scopes resolve, read only to tell a binding
+/// the plot wrote from one the layer wrote.
+pub(super) fn check_values(
+    out: &mut Vec<Diagnostic>,
+    written: &PlotSpec,
+    spec: &PlotSpec,
+    data: &HashMap<String, DataFrame>,
+) {
+    for ch in [Channel::Shape, Channel::Pattern] {
+        let c = channel_name(&ch);
+        let bound: Vec<(usize, &Layer, &ChannelDef)> = spec.layers.iter().enumerate()
+            .filter_map(|(i, l)| l.encodings.get(&ch).map(|d| (i, l, d)))
+            .filter(|(_, l, _)| rule_for(&l.mark, &ch).obligation != Obligation::Cannot)
+            .collect();
+        if bound.iter().all(|(_, _, d)| d.values.as_ref().map_or(true, ChannelValues::is_empty)) {
+            continue;
+        }
+        // A layer with no binding of its own took the plot's when scopes resolved.
+        let from_plot = |li: usize, _: &ChannelDef| {
+            written.channels.contains_key(&ch)
+                && !written.layers.get(li).is_some_and(|l| l.encodings.contains_key(&ch))
+        };
+
+        // Each value fits its mark.
+        let mut messages: Vec<String> = Vec::new();
+        for (li, layer, def) in &bound {
+            let Some(values) = &def.values else { continue };
+            let vocab = setting_values(&layer.mark, c);
+            if vocab.is_empty() {
+                continue;
+            }
+            let m = mark_name(&layer.mark);
+            let field = &def.field;
+            let mut seen: Vec<&str> = Vec::new();
+            for v in values.written() {
+                if vocab.contains(&v) || seen.contains(&v) {
+                    continue;
+                }
+                seen.push(v);
+                let lead = match texture_of(&layer.mark) {
+                    Some(t) if ch == Channel::Pattern => pattern_misfit(v, t),
+                    _ => format!("`\"{v}\"` is not a glyph."),
+                };
+                let reach = if from_plot(*li, def) {
+                    format!(
+                        " `{c}({field})` is written for the whole plot, so it reaches the \
+                         `{m}` layer too. Give `values` to the layers of one kind, and show \
+                         `{field}` on the others another way, such as with `color({field})`."
+                    )
+                } else {
+                    String::new()
+                };
+                // Listed plainly: no value is "the default" once `values` chooses.
+                let choices: Vec<String> = vocab.iter().map(|v| format!("\"{v}\"")).collect();
+                messages.push(format!(
+                    "gog: `{c}({field}, values = )` on {} `{m}`: {lead} Use {}.{reach}",
+                    article(m),
+                    or_list(&choices),
+                ));
+            }
+        }
+        if !messages.is_empty() {
+            messages.dedup();
+            out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
+            continue;
+        }
+
+        // One column, one table.
+        let hidden = written.channels.get(&ch).into_iter()
+            .chain(spec.layers.iter().filter_map(|l| l.encodings.get(&ch)))
+            .any(ChannelDef::hides_legend);
+        let mut told: Vec<&str> = Vec::new();
+        if !hidden {
+            for (k, (li, layer, def)) in bound.iter().enumerate() {
+                let Some((lj, other, first)) = bound[..k].iter().find(|(_, _, d)| d.field == def.field)
+                else { continue };
+                if first.values == def.values || told.contains(&def.field.as_str()) {
+                    continue;
+                }
+                told.push(&def.field);
+                let field = &def.field;
+                let replaced = match (from_plot(*lj, first), from_plot(*li, def)) {
+                    (true, false) => Some(layer),
+                    (false, true) => Some(other),
+                    _ => None,
+                };
+                let replaced = replaced.map(|l| format!(
+                    " The `{}` layer's own `{c}({field})` takes the place of the one written for \
+                     the whole plot, `values` and all.",
+                    mark_name(&l.mark),
+                )).unwrap_or_default();
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field})` is given different `values` on the `{}` layer and \
+                         the `{}` layer, and one column has one key, so every layer draws each \
+                         category alike.{replaced} Give each binding the same `values`, or write \
+                         `{c}({field}, values = )` once for the whole plot.",
+                        mark_name(&other.mark),
+                        mark_name(&layer.mark),
+                    ),
+                });
+            }
+        }
+        if !told.is_empty() {
+            continue;
+        }
+
+        // The named form, once per column.
+        let levels = bound_levels(spec, data, &ch);
+        let mut done: Vec<&str> = Vec::new();
+        for (_, layer, def) in &bound {
+            let Some(named @ ChannelValues::Named(pairs)) = &def.values else { continue };
+            if pairs.is_empty() || done.contains(&def.field.as_str()) {
+                continue;
+            }
+            done.push(&def.field);
+            let field = &def.field;
+            let (one, many) = which_one_kinds(&layer.mark, &ch);
+            let before = out.len();
+
+            // A name written twice: whichever came last would otherwise win unsaid.
+            let mut seen: Vec<&str> = Vec::new();
+            for (level, _) in pairs {
+                if seen.contains(&level.as_str()) {
+                    continue;
+                }
+                seen.push(level);
+                let given: Vec<String> = pairs.iter()
+                    .filter(|(l, _)| l == level)
+                    .map(|(_, v)| format!("\"{v}\""))
+                    .collect();
+                if given.len() > 1 {
+                    let times = if given.len() == 2 { "twice".to_string() } else { format!("{} times", given.len()) };
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: format!(
+                            "gog: `{c}({field}, values = )` names \"{level}\" {times}, as {}. A \
+                             category has one {one}, so keep one of them.",
+                            or_list(&given),
+                        ),
+                    });
+                }
+            }
+            if out.len() > before {
+                continue;
+            }
+
+            let (mut drawn, mut known): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+            for l in &levels {
+                let ColoredBy::Levels { field: f, drawn: d, declared } = l else { continue };
+                if f != field {
+                    continue;
+                }
+                for level in d.iter().chain(declared) {
+                    if !known.contains(level) {
+                        known.push(level.clone());
+                    }
+                }
+                for level in d {
+                    if !drawn.contains(level) {
+                        drawn.push(level.clone());
+                    }
+                }
+            }
+            // A column no table holds has its own refusal; nothing to match here.
+            if known.is_empty() {
+                continue;
+            }
+            let listed = if known.len() > drawn.len() { &known } else { &drawn };
+
+            let mut unknown = false;
+            for level in seen.iter().filter(|l| !known.iter().any(|k| k == *l)) {
+                unknown = true;
+                let near = drawn.iter()
+                    .filter(|d| !seen.contains(&d.as_str()))
+                    .map(|d| (d, edit_distance(&level.to_lowercase(), &d.to_lowercase())))
+                    .filter(|(d, dist)| *dist <= 2 && *dist < d.chars().count())
+                    .min_by_key(|(_, dist)| *dist)
+                    .map(|(d, _)| format!(" Did you mean \"{d}\"?"))
+                    .unwrap_or_default();
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field}, values = )` names \"{level}\", and `{field}` has no \
+                         category called that, so its {one} would go to nothing.{near} The \
+                         categories of `{field}` are {}.",
+                        quoted_levels(listed),
+                    ),
+                });
+            }
+            if unknown {
+                continue;
+            }
+
+            let missing: Vec<String> = drawn.iter()
+                .filter(|d| named.named(d).is_none())
+                .map(|d| format!("\"{d}\""))
+                .collect();
+            if !missing.is_empty() {
+                let (drawn_in, fix) = match missing.len() {
+                    1 => (format!("it would be drawn in a {one}"), format!("Give it a {one} too")),
+                    _ => (format!("they would be drawn in {many}"), format!("Give each of them a {one} too")),
+                };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({field}, values = )` names {many} for categories of `{field}` \
+                         and leaves out {}. Once {many} are named, every category drawn needs \
+                         one, or {drawn_in} nobody chose. {fix}, or list the {many} without \
+                         names to hand them out in the column's order.",
+                        and_list(&missing),
+                    ),
+                });
+            }
+        }
     }
 }

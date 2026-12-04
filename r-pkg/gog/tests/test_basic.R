@@ -9405,3 +9405,49 @@ local({
     stop("FAIL: a fit no group can take should be refused, got: ", refused)
   cat("PASS: a fit draws in the groups it can be fitted to, names the rest, and refuses when none can\n")
 })
+
+# `values` chooses the glyph or the pattern each category takes, by name or in
+# the column's order (ruled 2026-12-04). A list equal to the default draws the
+# same plot, a named form must name every category drawn, a pattern must fit its
+# mark, and every other channel refuses it. A request carries `values` only when
+# it is set: a named vector as an object, one unnamed value as an array. The same
+# block runs in all four bindings.
+local({
+  t <- data.frame(x = 1:6, y = c(2, 4, 3, 5, 1, 6), g = c("a", "a", "b", "b", "c", "c"),
+                  k = c("u", "v", "u", "v", "u", "v"))
+  plain <- render_svg(data(t) + point + x(x) + y(y) + shape(g))
+  named <- render_svg(data(t) + point + x(x) + y(y) +
+                        shape(g, values = c(a = "star", b = "wye", c = "star")))
+  listed <- render_svg(data(t) + point + x(x) + y(y) +
+                         shape(g, values = c("circle", "square", "triangle")))
+  if (identical(plain, named) || grepl("<circle", named, fixed = TRUE))
+    stop("FAIL: named glyphs should replace the circles")
+  if (!identical(plain, listed))
+    stop("FAIL: a list equal to the default sequence should draw the same plot")
+  refuses("a category left unnamed",
+          render_svg(data(t) + point + x(x) + y(y) + shape(g, values = c(a = "star", b = "wye"))),
+          "leaves out \"c\"")
+  dotted <- render_svg(data(t) + line + x(x) + y(y) + pattern(k, values = c(u = "solid", v = "dotted")))
+  if (!grepl('stroke-dasharray="1,4"', dotted, fixed = TRUE) ||
+      grepl('stroke-dasharray="6,4"', dotted, fixed = TRUE))
+    stop("FAIL: a named stroke pattern should draw dotted and never the default dash")
+  refuses("a stroke pattern on a bar",
+          render_svg(data(t) + bar + x(g) + y(y) + pattern(k, values = c("dots", "dashed"))),
+          "is a stroke pattern, not a fill texture")
+  refuses("values on color",
+          render_svg(data(t) + point + x(x) + y(y) + color(g, values = c("red"))),
+          "belongs on `shape` and `pattern`")
+  short <- capture_msgs(render_svg(data(t) + point + x(x) + y(y) + shape(g, values = c("star", "wye"))))
+  if (!grepl("so the list starts over", short$msgs, fixed = TRUE))
+    stop("FAIL: a list shorter than the categories should say it starts over: ", short$msgs)
+  f <- tempfile(fileext = ".json")
+  read <- function(p) { save_json(p, f); jsonlite::fromJSON(f, simplifyVector = FALSE) }
+  shape_of <- function(r) r$spec$layers[[1]]$encodings$shape
+  if (!is.null(shape_of(read(data(t) + point + x(x) + y(y) + shape(g)))$values))
+    stop("FAIL: a request with no `values` should carry no `values` key")
+  one_named <- shape_of(read(data(t) + point + x(x) + y(y) + shape(g, values = c(a = "star"))))$values
+  one_listed <- shape_of(read(data(t) + point + x(x) + y(y) + shape(g, values = "star")))$values
+  if (!identical(names(one_named), "a") || !is.null(names(one_listed)) || !identical(one_listed, list("star")))
+    stop("FAIL: a named value should travel as an object and one unnamed value as an array")
+  cat("PASS: `values` chooses each category's glyph or pattern, by name or in order\n")
+})

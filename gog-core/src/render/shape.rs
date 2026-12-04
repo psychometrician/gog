@@ -4,7 +4,10 @@
 //! shared by two callers but reachable from only one of them is how duplication
 //! starts — see the `png.rs` lesson under rule 4 in CONTRIBUTING.md.
 
+use std::collections::HashMap;
 use std::fmt::Write;
+
+use crate::ir::{ChannelDef, ChannelValues};
 
 // ---------------------------------------------------------------------------
 // Shapes — seven distinct mark glyphs for the `shape` channel
@@ -34,6 +37,39 @@ pub(crate) fn shape_at_index(i: usize) -> ShapeKind {
         4 => ShapeKind::Cross,
         5 => ShapeKind::Star,
         _ => ShapeKind::Wye,
+    }
+}
+
+/// The glyph each category of a `shape` channel draws, read once from the plot-wide
+/// order and the binding's `values`, and asked by the marks and the key alike, so a
+/// glyph cannot be drawn in one place and decoded as another (ruled 2026-12-04).
+///
+/// Without `values` it is the cycling rule above. With a named `values` each
+/// category takes the glyph written beside it; a category with none (reached only
+/// under `GOG_STRICT=0`, since legality refuses a drawn level left unnamed) takes
+/// the circle, the plain slot. With a listed `values` the list replaces the
+/// default sequence and starts over past its end.
+pub(crate) struct ShapeTable {
+    index: HashMap<String, usize>,
+    values: Option<ChannelValues>,
+}
+
+impl ShapeTable {
+    /// `cats` is the plot-wide order (`Whole::categories`); `def` the binding.
+    pub(crate) fn of(def: Option<&ChannelDef>, cats: &[String]) -> ShapeTable {
+        ShapeTable {
+            index: cats.iter().enumerate().map(|(i, c)| (c.clone(), i)).collect(),
+            values: def.and_then(|d| d.values.clone()),
+        }
+    }
+
+    /// The glyph for a category. One not in the order sits at 0, as before.
+    pub(crate) fn kind(&self, cat: &str) -> ShapeKind {
+        let i = self.index.get(cat).copied().unwrap_or(0);
+        match &self.values {
+            Some(v) => v.for_category(cat, i).map(shape_by_name).unwrap_or(ShapeKind::Circle),
+            None => shape_at_index(i),
+        }
     }
 }
 
@@ -141,5 +177,25 @@ pub(crate) fn write_shape(out: &mut String, kind: ShapeKind, cx: f64, cy: f64, s
                 p = points(&verts)
             ).unwrap();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_category_values_leaves_unnamed_draws_the_circle() {
+        // Reached only under `GOG_STRICT=0`: legality refuses a drawn level left out.
+        let cats: Vec<String> = ["a", "b"].iter().map(|s| s.to_string()).collect();
+        let def = ChannelDef::field("g").with_values(ChannelValues::Named(vec![("b".into(), "star".into())]));
+        let t = ShapeTable::of(Some(&def), &cats);
+        assert!(matches!(t.kind("a"), ShapeKind::Circle));
+        assert!(matches!(t.kind("b"), ShapeKind::Star));
+        let listed = ChannelDef::field("g").with_values(ChannelValues::Listed(vec!["wye".into()]));
+        let t = ShapeTable::of(Some(&listed), &cats);
+        assert!(matches!(t.kind("b"), ShapeKind::Wye), "a list of one starts over at once");
+        let t = ShapeTable::of(None, &cats);
+        assert!(matches!(t.kind("b"), ShapeKind::Square), "no values: the order picks");
     }
 }

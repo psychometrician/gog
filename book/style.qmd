@@ -171,6 +171,8 @@ The texture is one per layer: `style()` gives every bar in the layer the *same*
 texture. It cannot give each category its own texture. That is a *mapping* (a
 category to a texture), and the [`pattern()` channel](channels.qmd#pattern) does
 it for fills and strokes the way `shape()` does it for points.
+`pattern()` also takes `values`, which chooses the texture each category takes
+([Choosing the textures](channels.qmd#choosing-the-textures)).
 
 `border_color` and `border_size` draw an outline separate from the fill. A
 `border_size` of `0` means no border. Both belong to the five closed-shape

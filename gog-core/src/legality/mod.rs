@@ -332,6 +332,9 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     // The same reading for the guide a position draws.
     check_axis(&mut out, spec);
     check_reverse(&mut out, spec);
+    // And the channels `values` belongs on, for the same reason.
+    check_values_written(&mut out, spec);
+    let written = spec;
     // Which layers' labels the pass below fills rather than the sentence writing
     // them, read before it runs: a name nobody wrote cannot clash with anything.
     let label_written: Vec<bool> = spec.layers.iter()
@@ -1588,6 +1591,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     }
 
     check_palette(&mut out, spec, data);
+    check_values(&mut out, written, spec, data);
     check_facet(&mut out, spec, data);
 
     check_play(&mut out, spec, data);

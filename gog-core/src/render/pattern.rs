@@ -10,7 +10,7 @@
 //! the plain paint, so a plot that names no texture is byte-for-byte what it was
 //! before `pattern` grew a fill arm — no `<defs>`, no `url(#…)`.
 use crate::data::DataFrame;
-use crate::ir::{Channel, Layer};
+use crate::ir::{Channel, ChannelDef, ChannelValues, Layer};
 use crate::render::Whole;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
@@ -112,15 +112,72 @@ impl FillTexture {
     }
 }
 
-/// The mapped `pattern()` channel resolved for a layer — a category → palette-index
-/// assignment, keyed on the pattern column in declared (factor-level, else
-/// first-seen) order, the order the legend decodes. Geometry-agnostic: the writer
-/// turns an index into a fill's hatch ([`PatternMap::fill_texture`]) or a stroke's
-/// dash ([`PatternMap::dash`]) as its own geometry dictates, the one channel
-/// realized two ways (spec §5).
+/// The texture each category of a `pattern` channel draws, read once from the
+/// plot-wide order and the binding's `values`, and asked by the marks and the key
+/// alike (ruled 2026-12-04). Geometry-agnostic, as the channel is: a fill asks
+/// [`PatternTable::fill_texture`], a stroke [`PatternTable::dash`].
+///
+/// Without `values` a category's place in the order picks the texture, cycling.
+/// With a named `values` each category takes what is written beside it; one with
+/// none (reached only under `GOG_STRICT=0`) takes `solid`, the plain slot. With a
+/// listed `values` the list replaces the default sequence and starts over past its
+/// end. A name the mark's geometry does not draw (a dash on a fill) was refused by
+/// legality, so here it falls back to `solid` rather than drawing something else.
+pub(crate) struct PatternTable {
+    index: HashMap<String, usize>,
+    values: Option<ChannelValues>,
+}
+
+impl PatternTable {
+    /// `cats` is the plot-wide order (`Whole::categories`); `def` the binding.
+    pub(crate) fn of(def: Option<&ChannelDef>, cats: &[String]) -> PatternTable {
+        PatternTable {
+            index: cats.iter().enumerate().map(|(i, c)| (c.clone(), i)).collect(),
+            values: def.and_then(|d| d.values.clone()),
+        }
+    }
+
+    /// The category's place in the order (an unknown value sits at 0, the plain slot).
+    pub(crate) fn index_of(&self, cat: &str) -> usize {
+        self.index.get(cat).copied().unwrap_or(0)
+    }
+
+    /// The name `values` gives this category, if it gives one; `Err` carries the
+    /// index the default sequence reads instead.
+    fn written(&self, cat: &str) -> Result<&str, usize> {
+        let i = self.index_of(cat);
+        match &self.values {
+            Some(v) => Ok(v.for_category(cat, i).unwrap_or("solid")),
+            None => Err(i),
+        }
+    }
+
+    /// The fill texture name for a category (`"solid"` for the plain slot).
+    pub(crate) fn fill_texture(&self, cat: &str) -> &'static str {
+        match self.written(cat) {
+            Ok(name) => fill_texture_named(name),
+            Err(i) => fill_texture_for_index(i),
+        }
+    }
+
+    /// The dash name for a category (`"solid"` for the plain slot).
+    pub(crate) fn dash(&self, cat: &str) -> &'static str {
+        match self.written(cat) {
+            Ok(name) => dash_named(name),
+            Err(i) => dash_for_index(i),
+        }
+    }
+}
+
+/// The mapped `pattern()` channel resolved for a layer: the [`PatternTable`] the
+/// key also reads, plus each row's category, keyed on the pattern column in
+/// declared (factor-level, else first-seen) order, the order the legend decodes.
+/// Geometry-agnostic: the writer turns a category into a fill's hatch
+/// ([`PatternMap::fill_texture`]) or a stroke's dash ([`PatternMap::dash`]) as its
+/// own geometry dictates, the one channel realized two ways (spec §5).
 pub(crate) struct PatternMap {
     field: String,
-    index: HashMap<String, usize>,
+    table: PatternTable,
     row_cat: Vec<String>,
 }
 
@@ -131,11 +188,11 @@ impl PatternMap {
     /// layer's, so a panel lacking the first category still draws the second
     /// one in the texture the legend gives it.
     pub(crate) fn resolve(layer: &Layer, df: &DataFrame, whole: &Whole<'_>) -> Option<PatternMap> {
-        let field = layer.encodings.get(&Channel::Pattern)?.field.clone();
+        let def = layer.encodings.get(&Channel::Pattern)?;
+        let field = def.field.clone();
         let col = df.str_col(&field)?;
-        let index = whole.categories(&field)
-            .into_iter().enumerate().map(|(i, c)| (c, i)).collect();
-        Some(PatternMap { field, index, row_cat: col.to_vec() })
+        let table = PatternTable::of(Some(def), &whole.categories(&field));
+        Some(PatternMap { field, table, row_cat: col.to_vec() })
     }
 
     /// The pattern column — a mark that splits per group adds it to its grouping so
@@ -143,8 +200,9 @@ impl PatternMap {
     pub(crate) fn field(&self) -> &str { &self.field }
 
     /// The palette index for a category (an unknown value sits at 0, the plain slot).
+    #[cfg(test)]
     pub(crate) fn index_of(&self, cat: &str) -> usize {
-        self.index.get(cat).copied().unwrap_or(0)
+        self.table.index_of(cat)
     }
 
     /// The category of a row, for marks that draw one shape per row (`bar`, `box`).
@@ -154,12 +212,37 @@ impl PatternMap {
 
     /// The fill texture name for a category (`"solid"` for the plain slot).
     pub(crate) fn fill_texture(&self, cat: &str) -> &'static str {
-        fill_texture_for_index(self.index_of(cat))
+        self.table.fill_texture(cat)
     }
 
     /// The dash name for a category (`"solid"` for the plain slot).
     pub(crate) fn dash(&self, cat: &str) -> &'static str {
-        dash_for_index(self.index_of(cat))
+        self.table.dash(cat)
+    }
+}
+
+/// A fill texture by the name `values` or `style(pattern = )` writes; a name that
+/// is not one (refused before drawing) is the plain `"solid"`.
+fn fill_texture_named(name: &str) -> &'static str {
+    match name {
+        "hatch" => "hatch",
+        "crosshatch" => "crosshatch",
+        "stripes" => "stripes",
+        "grid" => "grid",
+        "dots" => "dots",
+        _ => "solid",
+    }
+}
+
+/// A dash by the name `values` or `style(pattern = )` writes; a name that is not
+/// one (refused before drawing) is the plain `"solid"`.
+fn dash_named(name: &str) -> &'static str {
+    match name {
+        "dashed" => "dashed",
+        "dotted" => "dotted",
+        "dotdash" => "dotdash",
+        "longdash" => "longdash",
+        _ => "solid",
     }
 }
 
@@ -371,6 +454,23 @@ mod tests {
         // grown set would be caught drifting from the array it cycles over.
         assert_eq!(fills.len(), crate::legality::FILL_TEXTURES.len());
         assert_eq!(dashes.len(), crate::legality::STROKE_DASHES.len());
+    }
+
+    #[test]
+    fn a_pattern_table_reads_values_and_falls_back_to_solid() {
+        use crate::ir::{ChannelDef, ChannelValues};
+        let cats: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
+        let named = ChannelDef::field("g").with_values(ChannelValues::Named(vec![
+            ("a".into(), "dotted".into()), ("b".into(), "grid".into()),
+        ]));
+        let t = PatternTable::of(Some(&named), &cats);
+        assert_eq!(t.dash("a"), "dotted");
+        assert_eq!(t.fill_texture("b"), "grid");
+        assert_eq!(t.dash("c"), "solid", "a category left unnamed, under GOG_STRICT=0");
+        assert_eq!(t.fill_texture("a"), "solid", "a dash on a fill was refused; it draws plain");
+        let listed = ChannelDef::field("g").with_values(ChannelValues::Listed(vec!["longdash".into(), "dotted".into()]));
+        let t = PatternTable::of(Some(&listed), &cats);
+        assert_eq!((t.dash("a"), t.dash("b"), t.dash("c")), ("longdash", "dotted", "longdash"));
     }
 
     #[test]

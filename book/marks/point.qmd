@@ -452,6 +452,24 @@ by continent."*
 Each continent now differs in two ways, so either one alone still separates the
 groups.
 
+In the plot above, Oceania is a cross. The cross is drawn as two strokes with
+nothing inside, so it looks lighter than the other four glyphs. To choose the
+glyphs yourself, list them in `values` in `shape()`: the first glyph goes to the
+first category, the second to the second, and so on. Here the five continents
+take five filled glyphs, with the star in place of the cross:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) +
+  shape(continent, values = c("circle", "square", "triangle", "diamond", "star"))
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, shape by continent, with the
+values circle, square, triangle, diamond and star."*
+
+Asia comes first in the table, so it takes the circle, and Oceania, the fifth,
+takes the star. To give a glyph to a category by its name, whatever the order
+of the rows, see [Choosing the glyphs](../channels.qmd#choosing-the-glyphs).
+
 ## Size {#size}
 
 Once `x` and `y` are both bound, no position is free for a third measurement.

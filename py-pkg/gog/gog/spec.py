@@ -1305,6 +1305,10 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
     # The stated tick positions, by the same rule.
     if atom.fields.get("ticks") is not None:
         out["ticks"] = atom.fields["ticks"]
+    # The glyph or pattern each category takes, by the same rule. `is not None`,
+    # so an empty `{}` or `[]` still reaches the engine and is refused there.
+    if atom.fields.get("values") is not None:
+        out["values"] = atom.fields["values"]
     return out
 
 

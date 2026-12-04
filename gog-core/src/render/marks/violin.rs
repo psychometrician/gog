@@ -197,7 +197,12 @@ impl SvgRenderer {
                 if pts.contains("NaN") || pts.contains("inf") { continue }
                 let stroke_w = st.size.unwrap_or(1.5);
                 let stroke_o = st.opacity.unwrap_or(0.9);
-                let dash = pattern_dasharray(st.pattern.as_deref());
+                // The mapped `pattern()` first, as the fill below reads it: this
+                // outline drew every category solid while the key showed dashes
+                // (fixed 2026-12-04).
+                let dash = pattern_dasharray(pattern_map.as_ref()
+                    .map(|pm| pm.dash(pm.cat_at(i0)))
+                    .or(st.pattern.as_deref()));
                 let stroke = if let Some(sc) = &set_color { sc.as_str() } else { fill_color };
                 // A staircase, for a `step`, is the same vertices with the corners
                 // squared — Law 2, and the mark's one difference from `line`

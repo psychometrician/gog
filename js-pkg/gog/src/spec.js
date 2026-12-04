@@ -1134,6 +1134,9 @@ function channelDef(atom) {
     ...(atom.fields.exponent == null ? {} : { exponent: atom.fields.exponent }),
     // The stated tick positions, by the same rule.
     ...(atom.fields.ticks == null ? {} : { ticks: atom.fields.ticks }),
+    // The glyph or pattern each category takes, by the same rule. An empty `{}`
+    // or `[]` still reaches the engine and is refused there.
+    ...(atom.fields.values == null ? {} : { values: atom.fields.values }),
   };
 }
 

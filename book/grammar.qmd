@@ -548,7 +548,10 @@ exact places instead. All three describe the scale, so they are written where th
 scale is written. `percent`, `short` and `decimals` say how the numbers on an
 axis or a legend are written.
 One more, `reverse`, runs a scale from its high end to its low end, on a position
-or on `color`, `size` or `opacity`. [Scales](scales.qmd) has all of them.
+or on `color`, `size` or `opacity`. [Scales](scales.qmd) has all of them. The
+binding of `shape` or `pattern` also takes `values`, which chooses the glyph or
+the texture each category takes ([Choosing the
+glyphs](channels.qmd#choosing-the-glyphs)).
 
 ## Spaces: the surface a plot is drawn on {#spaces-the-surface-a-plot-is-drawn-on}
 

@@ -16037,3 +16037,145 @@ fn a_key_prints_a_vanishing_row_as_zero_not_as_its_decimals() {
         }
     }
 }
+
+// -----------------------------------------------------------------------
+// `values` — which glyph or pattern each category takes (spec §10)
+// -----------------------------------------------------------------------
+
+fn listed_values(v: &[&str]) -> crate::ir::ChannelValues {
+    crate::ir::ChannelValues::Listed(v.iter().map(|s| s.to_string()).collect())
+}
+
+/// The chain table with a two-category column, `two`, alternating by row.
+fn chain_frame_two() -> HashMap<String, DataFrame> {
+    let mut data = chain_frame();
+    let df = data.remove("d").unwrap();
+    let n = df.len();
+    let two = (0..n).map(|i| if i % 2 == 0 { "p".to_string() } else { "q".to_string() }).collect();
+    data.insert("d".to_string(), df.with_str("two", two));
+    data
+}
+
+/// A list equal to the default sequence draws what no list draws, byte for byte,
+/// so naming the defaults out loud changes nothing.
+#[test]
+fn values_listing_the_default_sequence_draws_the_same_bytes() {
+    let data = chain_frame_two();
+    let point = |v: Option<&[&str]>| {
+        let def = ChannelDef::field("cat");
+        let def = match v { Some(v) => def.with_values(listed_values(v)), None => def };
+        PlotSpec::new().data("d").x("num").y("val")
+            .layer(Layer::new(Mark::Point).encode_def(Channel::Shape, def))
+    };
+    let r = SvgRenderer::default();
+    let seven = ["circle", "square", "triangle", "diamond", "cross", "star"];
+    assert_eq!(r.render(&point(None), &data), r.render(&point(Some(&seven)), &data));
+    let line = |v: Option<&[&str]>| {
+        let def = ChannelDef::field("two");
+        let def = match v { Some(v) => def.with_values(listed_values(v)), None => def };
+        PlotSpec::new().data("d").x("num").y("val")
+            .layer(Layer::new(Mark::Line).encode_def(Channel::Pattern, def))
+    };
+    assert_eq!(r.render(&line(None), &data), r.render(&line(Some(&["solid", "dashed"])), &data));
+}
+
+/// **Every textured mark draws and decodes `values` from one table.** Each mark
+/// with a texture, alone and under each transform it takes, is drawn with a list
+/// that avoids the first two default slots, so a writer or a key that still hands
+/// out patterns by place draws the second default (`dashed`, `hatch`), which must
+/// be absent, and the two chosen values must each be drawn by a mark as well as
+/// by the key. The traced violin outline drew every category solid until this
+/// test was written beside the feature.
+#[test]
+fn every_textured_mark_and_its_key_read_one_values_table() {
+    use crate::legality::{texture_of, Texture, ALL_MARKS, USER_TRANSFORMS, TransformLegality, mark_takes_transform};
+    use crate::render::pattern::pattern_dasharray;
+    let data = chain_frame_two();
+    let mut drawn = 0;
+    for mark in ALL_MARKS {
+        let Some(texture) = texture_of(&mark) else { continue };
+        let chosen: [&str; 2] = match texture { Texture::Dash => ["dotted", "dotdash"], Texture::Hatch => ["dots", "grid"] };
+        let mut chains: Vec<Vec<Transform>> = vec![Vec::new()];
+        chains.extend(USER_TRANSFORMS.into_iter()
+            .filter(|t| mark_takes_transform(&mark, t) != TransformLegality::None)
+            .map(|t| vec![t]));
+        for ts in chains {
+            for categorical_x in [true, false] {
+                let mut layer = Layer::new(mark.clone()).encode_def(Channel::Pattern,
+                    ChannelDef::field("two").with_values(listed_values(&chosen)));
+                for t in &ts { layer = layer.transform(t.clone()); }
+                if ts.contains(&Transform::Bounds) { layer = layer.bounds("lo", "hi"); }
+                if ts.contains(&Transform::Quantile) { layer = layer.at_quantile(0.9); }
+                let spec = PlotSpec::new().data("d").x(if categorical_x { "cat" } else { "num" })
+                    .y("val").layer(layer);
+                if crate::legality::check(&spec, &data).iter().any(|d| d.kind == crate::legality::DiagnosticKind::Illegal) {
+                    continue;
+                }
+                let svg = SvgRenderer::default().render(&spec, &data);
+                let what = format!("{mark:?} {ts:?} categorical x {categorical_x}");
+                match texture {
+                    Texture::Dash => {
+                        assert!(!svg.contains(pattern_dasharray(Some("dashed"))), "{what}: a place-based dash");
+                        for c in chosen {
+                            let n = svg.matches(pattern_dasharray(Some(c))).count();
+                            assert!(n >= 2, "{what}: `{c}` drawn {n} times, want a mark and a key");
+                        }
+                    }
+                    Texture::Hatch => {
+                        assert!(!svg.contains(r#"L8,0" stroke"#), "{what}: a place-based hatch");
+                        assert!(svg.contains(r#"d="M4,0 L4,8 M0,4 L8,4""#), "{what}: no grid tile");
+                        let fills = svg.matches("fill=\"url(#").count();
+                        assert!(fills >= 4, "{what}: {fills} textured fills, want two marks and two swatches");
+                    }
+                }
+                drawn += 1;
+            }
+        }
+    }
+    assert!(drawn > 40, "only {drawn} sentences drew");
+}
+
+/// The glyphs `values` names are the glyphs drawn, flat, in a cube, under a
+/// brush, across facets and across moments, and in the key: a list avoiding the
+/// circle and the square leaves neither anywhere.
+#[test]
+fn shape_values_draw_in_every_view_and_in_the_key() {
+    let data = chain_frame_two();
+    let def = || ChannelDef::field("two").with_values(listed_values(&["star", "wye"]));
+    let flat = || PlotSpec::new().data("d").x("num").y("val")
+        .layer(Layer::new(Mark::Point).encode_def(Channel::Shape, def()));
+    let mut faceted = flat();
+    faceted.facet = Some(crate::ir::FacetSpec { col: Some("two".into()), ..Default::default() });
+    let played = PlotSpec::new().data("d").x("num").y("val")
+        .layer(Layer::new(Mark::Point).encode_def(Channel::Shape, def()).encode(Channel::Play, "cat"));
+    let cube = PlotSpec::new().data("d").x("num").y("val").z("lo")
+        .layer(Layer::new(Mark::Point).encode_def(Channel::Shape, def()))
+        .coord(CoordSpace::Space(Default::default()));
+    let brushed = flat().brush(crate::ir::BrushDef::new("num").at(1.0, 20.0));
+    for (what, spec) in [("flat", flat()), ("faceted", faceted), ("played", played), ("cube", cube), ("brushed", brushed)] {
+        assert!(!crate::legality::check(&spec, &data).iter().any(|d| d.kind == crate::legality::DiagnosticKind::Illegal), "{what}");
+        let svg = SvgRenderer::default().render(&spec, &data);
+        let glyph = |tag: &str| svg.lines().filter(|l| l.trim_start().starts_with(tag) && l.contains("fill-opacity")).count();
+        assert_eq!(glyph("<circle"), 0, "{what}: a circle drawn");
+        assert_eq!(glyph("<rect"), 0, "{what}: a square drawn");
+        assert!(glyph("<polygon") >= 23, "{what}: 21 points and two swatches, {} drawn", glyph("<polygon"));
+    }
+}
+
+/// A list that does not match its column draws, and says so: too short starts
+/// over, too long leaves its last values unused. Counted over what is drawn.
+#[test]
+fn a_values_list_too_short_or_too_long_is_said() {
+    let data = chain_frame_two();
+    let spec = |v: &[&str]| PlotSpec::new().data("d").x("num").y("val")
+        .layer(Layer::new(Mark::Point).encode_def(Channel::Shape,
+            ChannelDef::field("cat").with_values(listed_values(v))));
+    let said = |v: &[&str]| SvgRenderer::default().draw(&spec(v), &data).remarks
+        .into_iter().map(|d| d.message).collect::<Vec<_>>();
+    let short = said(&["star", "wye"]);
+    assert!(short.iter().any(|m| m.contains("lists 2 glyphs for 6 categories, so the list starts over: \
+        4 categories share a glyph")), "{short:?}");
+    let long = said(&["star", "wye", "cross", "circle", "square", "diamond", "triangle"]);
+    assert!(long.iter().any(|m| m.contains("lists 7 glyphs and `cat` has 6 categories, so the last glyph is not drawn")), "{long:?}");
+    assert!(said(&["star", "wye", "cross", "circle", "square", "diamond"]).is_empty());
+}

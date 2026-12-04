@@ -6616,3 +6616,35 @@ _refused(lambda: render_svg(data(dict(_fg, x=[2.0] * 5), name="fg") + line * str
                             + x(col.x) + y(col.y) + color(col.g)),
          "every group has one value of `x`")
 ok("a fit draws in the groups it can be fitted to, names the rest, and refuses when none can")
+
+# `values` chooses the glyph or the pattern each category takes, by name or in
+# the column's order (ruled 2026-12-04). A list equal to the default draws the
+# same plot, a named form must name every category drawn, a pattern must fit its
+# mark, and every other channel refuses it. A request carries `values` only when
+# it is set: a dict as an object, one unnamed value as an array. The same block
+# runs in all four bindings.
+_vt = {"x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], "y": [2.0, 4.0, 3.0, 5.0, 1.0, 6.0],
+       "g": ["a", "a", "b", "b", "c", "c"], "k": ["u", "v", "u", "v", "u", "v"]}
+_vp = data(_vt, name="t") + point + x(col.x) + y(col.y)
+_plain = render_svg(_vp + shape(col.g))
+_named = render_svg(_vp + shape(col.g, values={"a": "star", "b": "wye", "c": "star"}))
+assert _plain != _named and "<circle" not in _named, "named glyphs should replace the circles"
+assert render_svg(_vp + shape(col.g, values=["circle", "square", "triangle"])) == _plain, \
+    "a list equal to the default sequence should draw the same plot"
+_refused(lambda: render_svg(_vp + shape(col.g, values={"a": "star", "b": "wye"})), 'leaves out "c"')
+_dotted = render_svg(data(_vt, name="t") + line + x(col.x) + y(col.y)
+                     + pattern(col.k, values={"u": "solid", "v": "dotted"}))
+assert 'stroke-dasharray="1,4"' in _dotted and 'stroke-dasharray="6,4"' not in _dotted
+_refused(lambda: render_svg(data(_vt, name="t") + bar + x(col.g) + y(col.y)
+                            + pattern(col.k, values=["dots", "dashed"])),
+         "is a stroke pattern, not a fill texture")
+_refused(lambda: render_svg(_vp + color(col.g, values=["red"])), "belongs on `shape` and `pattern`")
+_said = io.StringIO()
+with contextlib.redirect_stderr(_said):
+    render_svg(_vp + shape(col.g, values=["star", "wye"]))
+assert "so the list starts over" in _said.getvalue(), _said.getvalue()
+_refused(lambda: shape(col.g, values=[1, 2]), "takes the names of glyphs or patterns as text")
+assert "values" not in (_vp + shape(col.g))._wire()[0]["layers"][0]["encodings"]["shape"]
+assert (_vp + shape(col.g, values={"a": "star"}))._wire()[0]["layers"][0]["encodings"]["shape"]["values"] == {"a": "star"}
+assert (_vp + shape(col.g, values="star"))._wire()[0]["layers"][0]["encodings"]["shape"]["values"] == ["star"]
+ok("`values` chooses each category's glyph or pattern, by name or in order")

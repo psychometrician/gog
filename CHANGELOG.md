@@ -92,9 +92,25 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   It was refused toward `opacity`. A number on `color` does not split the bars,
   so `stack` or `dodge` with only a numeric `color` is refused, and the message
   asks for a categorical column.
+- **`shape` and `pattern` take `values`, the glyph or pattern each category
+  gets.** `shape(species, values = c(setosa = "triangle", versicolor =
+  "square", virginica = "circle"))` names each category's glyph, and
+  `pattern(team, values = c(North = "solid", South = "dotted"))` each
+  category's stroke pattern, as `palette()` names each category's color. The
+  key shows the same glyphs and patterns. Unnamed, `values = c("dotted",
+  "solid")` hands them out in the column's order. Once names are given, every
+  category drawn needs one, and a name that is not a category is refused with
+  the nearest one. Each value must fit the mark: a glyph on `point`, a stroke
+  pattern on a line, a fill texture on a bar. Other channels refuse `values`,
+  and `color` points to `palette()`.
 
 ### Changed
 
+- **A pattern from the other set is called what it is.** `style(pattern =
+  "hatch")` on a `line` said only that `"hatch"` is not a stroke pattern; it
+  now says that `"hatch"` is a fill texture, not a stroke pattern. On a bar,
+  `"dotdash"` and `"longdash"` are called stroke patterns, as `"dashed"` and
+  `"dotted"` already were.
 - **In R, a gog name masked by a package attached after gog is refused with
   that package's name.** MASS, which comes with R, exports `area()`; attached
   after gog, `data(df) + area + x(year) + y(sales)` failed inside MASS with
@@ -163,6 +179,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A violin drawn as an outline takes the pattern `pattern()` gives it.**
+  `line * density + x(species) + y(petal_length) + pattern(species)` drew every
+  species' outline solid while the key showed a dash for each. Each outline now
+  has its species' dash.
 - **A `y` limit on a plane cut into cells now removes rows, as an `x` limit
   does.** In `zone * bin * mean + x(table) + y(depth, limits = c(50, 70)) +
   color(price)`, the diamonds deeper than 70 were still cut into cells. Their

@@ -13667,3 +13667,203 @@ fn reverse_is_judged_where_it_is_written() {
     let s = base().layer(Layer::new(Mark::Point)).order_desc("life");
     refused(&s, "set `reverse` to true on that axis");
 }
+
+// -- `values`: which glyph or pattern each category takes (spec §10) ---------
+
+fn listed(v: &[&str]) -> crate::ir::ChannelValues {
+    crate::ir::ChannelValues::Listed(v.iter().map(|s| s.to_string()).collect())
+}
+
+fn named_values(pairs: &[(&str, &str)]) -> crate::ir::ChannelValues {
+    crate::ir::ChannelValues::Named(pairs.iter().map(|(l, v)| (l.to_string(), v.to_string())).collect())
+}
+
+fn shaped(values: crate::ir::ChannelValues) -> Vec<Diagnostic> {
+    let spec = base().layer(Layer::new(Mark::Point)
+        .encode_def(Channel::Shape, ChannelDef::field("continent").with_values(values)));
+    check(&spec, &data())
+}
+
+#[test]
+fn values_belongs_on_shape_and_pattern_and_every_other_channel_says_why_not() {
+    use crate::legality::matrix::ALL_CHANNELS;
+    for ch in ALL_CHANNELS {
+        let field = match ch {
+            Channel::X | Channel::Y | Channel::Z | Channel::Size | Channel::Opacity => "gdp",
+            _ => "continent",
+        };
+        let def = ChannelDef::field(field).with_values(listed(&["solid"]));
+        let mut spec = base().layer(Layer::new(Mark::Point));
+        spec.channels.insert(ch.clone(), def);
+        let said = msgs(&check(&spec, &data()));
+        let refused = said.iter().any(|m| m.contains("is given `values`") && m.contains("belongs on `shape` and `pattern`"));
+        assert_eq!(refused, !matches!(ch, Channel::Shape | Channel::Pattern), "{ch:?}: {said:?}");
+    }
+    let said = msgs(&check(&base().layer(Layer::new(Mark::Point)
+        .encode_def(Channel::Color, ChannelDef::field("continent").with_values(listed(&["red"])))), &data()));
+    assert!(said.iter().any(|m| m.contains("`palette()`")), "color is pointed to palette: {said:?}");
+}
+
+#[test]
+fn values_by_name_or_in_order_draws_on_a_point() {
+    let all = [("Asia", "triangle"), ("Europe", "square"), ("Africa", "triangle")];
+    assert!(shaped(named_values(&all)).is_empty(), "two categories may share a glyph");
+    assert!(shaped(listed(&["star", "wye", "cross"])).is_empty());
+    // Too short or too long draws, with a note from the renderer, not a refusal.
+    assert!(!shaped(listed(&["star"])).iter().any(Diagnostic::is_fatal));
+}
+
+#[test]
+fn values_by_name_follows_the_named_palette_rules() {
+    let d = msgs(&shaped(named_values(&[("Asia", "star"), ("Europe", "wye")])));
+    assert!(d.iter().any(|m| m.contains("leaves out \"Africa\"")), "{d:?}");
+    let d = msgs(&shaped(named_values(&[("Asai", "star"), ("Europe", "wye"), ("Africa", "cross")])));
+    assert!(d.iter().any(|m| m.contains("names \"Asai\"") && m.contains("Did you mean \"Asia\"?")
+        && m.contains("\"Asia\", \"Europe\", and \"Africa\"")), "{d:?}");
+    assert!(!d.iter().any(|m| m.contains("leaves out")), "the unknown name is said first, alone: {d:?}");
+    let d = msgs(&shaped(named_values(&[("Asia", "star"), ("Asia", "wye"), ("Europe", "cross"), ("Africa", "cross")])));
+    assert!(d.iter().any(|m| m.contains("names \"Asia\" twice, as \"star\" or \"wye\"")), "{d:?}");
+    let d = msgs(&shaped(named_values(&[("Asia", "hexagon"), ("Europe", "wye"), ("Africa", "cross")])));
+    assert!(d.iter().any(|m| m.contains("`\"hexagon\"` is not a glyph")), "{d:?}");
+    for empty in [named_values(&[]), listed(&[])] {
+        let d = msgs(&shaped(empty));
+        assert!(d.iter().any(|m| m.contains("is given `values` with nothing in it")), "{d:?}");
+    }
+}
+
+#[test]
+fn a_named_level_a_limit_cuts_is_still_a_level() {
+    // Read before the cut, as a named palette reads them: Africa (gdp 3) is cut,
+    // and leaving it out of the names is still refused.
+    let spec = |values| PlotSpec::new().data("t").x_limited("gdp", Some(0.0), Some(2.5)).y("life")
+        .layer(Layer::new(Mark::Point)
+            .encode_def(Channel::Shape, ChannelDef::field("continent").with_values(values)));
+    let all = named_values(&[("Asia", "star"), ("Europe", "wye"), ("Africa", "cross")]);
+    assert!(!check(&spec(all), &data()).iter().any(Diagnostic::is_fatal));
+    let d = msgs(&check(&spec(named_values(&[("Asia", "star"), ("Europe", "wye")])), &data()));
+    assert!(d.iter().any(|m| m.contains("leaves out \"Africa\"")), "{d:?}");
+}
+
+#[test]
+fn each_pattern_value_fits_its_mark_and_a_plot_wide_binding_says_where_it_reaches() {
+    let stroke = |v| base().layer(Layer::new(Mark::Line)
+        .encode_def(Channel::Pattern, ChannelDef::field("region").with_values(v)));
+    assert!(check(&stroke(listed(&["dotted", "longdash"])), &data()).is_empty());
+    let d = msgs(&check(&stroke(listed(&["dotted", "hatch"])), &data()));
+    assert!(d.iter().any(|m| m.contains("`\"hatch\"` is a fill texture, not a stroke pattern")), "{d:?}");
+
+    let fill = |v| PlotSpec::new().data("t").x("continent").y("life").layer(Layer::new(Mark::Bar)
+        .encode_def(Channel::Pattern, ChannelDef::field("region").with_values(v)));
+    assert!(check(&fill(listed(&["dots", "grid"])), &data()).is_empty());
+    for dash in ["dashed", "dotted", "dotdash", "longdash"] {
+        let d = msgs(&check(&fill(listed(&["dots", dash])), &data()));
+        assert!(d.iter().any(|m| m.contains(&format!("`\"{dash}\"` is a stroke pattern, not a fill texture"))), "{d:?}");
+    }
+
+    let mut both = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Bar)).layer(Layer::new(Mark::Line));
+    both.channels.insert(Channel::Pattern,
+        ChannelDef::field("region").with_values(named_values(&[("North", "solid"), ("South", "dotted")])));
+    let d = msgs(&check(&both, &data()));
+    assert!(d.iter().any(|m| m.contains("on a `bar`") && m.contains("written for the whole plot")), "{d:?}");
+    both.channels.insert(Channel::Pattern,
+        ChannelDef::field("region").with_values(named_values(&[("North", "solid"), ("South", "solid")])));
+    assert!(!check(&both, &data()).iter().any(Diagnostic::is_fatal), "solid fits both");
+}
+
+#[test]
+fn one_column_draws_one_table_unless_its_key_is_off() {
+    let two = |a: Option<crate::ir::ChannelValues>, b: Option<crate::ir::ChannelValues>, key: bool| {
+        let def = |v: Option<crate::ir::ChannelValues>| {
+            let d = ChannelDef::field("continent").with_legend(key);
+            match v { Some(v) => d.with_values(v), None => d }
+        };
+        let mut spec = base()
+            .layer(Layer::new(Mark::Point).encode_def(Channel::Shape, def(a)))
+            .layer(Layer::new(Mark::Point).encode_def(Channel::Shape, def(b)));
+        if key {
+            for l in &mut spec.layers {
+                l.encodings.get_mut(&Channel::Shape).unwrap().legend = None;
+            }
+        }
+        msgs(&check(&spec, &data()))
+    };
+    let v = || Some(listed(&["star", "wye", "cross"]));
+    assert!(two(v(), v(), true).is_empty());
+    let d = two(v(), None, true);
+    assert!(d.iter().any(|m| m.contains("is given different `values`")), "{d:?}");
+    assert!(!two(v(), None, false).iter().any(|m| m.contains("different `values`")), "no key, no shared table");
+
+    // A layer's own binding takes the place of the plot's, `values` and all.
+    let mut spec = base().layer(Layer::new(Mark::Point))
+        .layer(Layer::new(Mark::Point).encode(Channel::Shape, "continent"));
+    spec.channels.insert(Channel::Shape, ChannelDef::field("continent").with_values(listed(&["star", "wye", "cross"])));
+    let d = msgs(&check(&spec, &data()));
+    assert!(d.iter().any(|m| m.contains("takes the place of the one written for the whole plot")), "{d:?}");
+}
+
+#[test]
+fn named_values_read_the_direction_cumulative_writes_and_a_networks_names() {
+    use crate::transform::DIRECTION;
+    let items: Vec<String> = (0..3).map(|i| format!("item {i}")).collect();
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_levels("item", items.clone(), items)
+        .with_float("amount", vec![500.0, -290.0, 15.0]))]);
+    let waterfall = |v| {
+        let mut l = Layer::new(Mark::Bar).transform(Transform::Cumulative)
+            .encode_def(Channel::Pattern, ChannelDef::field(DIRECTION).with_values(v));
+        l.cumulative = Some(crate::ir::CumulativeSpec {
+            start_from: Some("previous".into()), total: Some(true), ..Default::default()
+        });
+        PlotSpec::new().data("t").x("item").y("amount").layer(l)
+    };
+    let all = named_values(&[("increase", "solid"), ("decrease", "hatch"), ("total", "dots")]);
+    assert!(!check(&waterfall(all), &t).iter().any(Diagnostic::is_fatal));
+    let d = msgs(&check(&waterfall(named_values(&[("increase", "solid"), ("decrese", "hatch"), ("total", "dots")])), &t));
+    assert!(d.iter().any(|m| m.contains("Did you mean \"decrease\"?")), "{d:?}");
+
+    let net = CoordSpace::Network(crate::ir::NetworkView::default());
+    let nodes = |v| {
+        let mut l = Layer::new(Mark::Point).layout("continent", "region");
+        l.encodings.insert(Channel::Shape, ChannelDef::field("name").with_values(v));
+        PlotSpec::new().data("t").coord(net.clone()).layer(l)
+    };
+    let d = msgs(&check(&nodes(named_values(&[("Asia", "star"), ("North", "wye")])), &data()));
+    assert!(d.iter().any(|m| m.contains("leaves out") && m.contains("\"Europe\"")), "{d:?}");
+}
+
+#[test]
+fn the_cross_note_names_the_categories_values_makes_crosses() {
+    let mut l = Layer::new(Mark::Point).encode_def(Channel::Shape,
+        ChannelDef::field("continent").with_values(named_values(&[("Asia", "cross"), ("Europe", "star"), ("Africa", "wye")])));
+    l.style.border_color = Some("black".into());
+    let d = msgs(&check(&base().layer(l), &data()));
+    assert!(d.iter().any(|m| m.contains("draws `Asia` as a `cross`") && m.contains("`values` gives them that glyph")), "{d:?}");
+}
+
+#[test]
+fn a_pattern_from_the_other_geometry_is_called_what_it_is() {
+    let set = |mark: Mark, p: &str| {
+        let mut l = Layer::new(mark);
+        l.style.pattern = Some(p.into());
+        msgs(&check(&PlotSpec::new().data("t").x("continent").y("life").layer(l), &data()))
+    };
+    assert!(set(Mark::Line, "hatch").iter().any(|m| m.contains("`\"hatch\"` is a fill texture, not a stroke pattern")));
+    assert!(set(Mark::Line, "hatchy").iter().any(|m| m.contains("`\"hatchy\"` is not a stroke pattern")));
+    assert!(set(Mark::Bar, "longdash").iter().any(|m| m.contains("`\"longdash\"` is a stroke pattern, not a fill texture")));
+    assert!(set(Mark::Bar, "dotdash").iter().any(|m| m.contains("`\"dotdash\"` is a stroke pattern, not a fill texture")));
+}
+
+#[test]
+fn values_travels_only_when_set_and_keeps_its_order_and_repeats() {
+    let plain = serde_json::to_string(&ChannelDef::field("g")).unwrap();
+    assert!(!plain.contains("values"), "{plain}");
+    let def: ChannelDef = serde_json::from_str(r#"{"field":"g","values":{"b":"star","a":"wye","b":"cross"}}"#).unwrap();
+    assert_eq!(def.values, Some(named_values(&[("b", "star"), ("a", "wye"), ("b", "cross")])));
+    let def: ChannelDef = serde_json::from_str(r#"{"field":"g","values":["wye","star"]}"#).unwrap();
+    assert_eq!(def.values, Some(listed(&["wye", "star"])));
+    let back = serde_json::to_string(&def).unwrap();
+    assert!(back.contains(r#""values":["wye","star"]"#), "{back}");
+    let err = serde_json::from_str::<ChannelDef>(r#"{"field":"g","values":3}"#).unwrap_err().to_string();
+    assert!(err.contains("an object from category to value, or a list of values"), "{err}");
+}

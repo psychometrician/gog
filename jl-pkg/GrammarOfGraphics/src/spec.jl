@@ -813,6 +813,10 @@ function channel_def(a::Atom)
     # The stated tick positions, by the same rule.
     tk = get(a.fields, :ticks, nothing)
     tk === nothing || (out["ticks"] = tk)
+    # The glyph or pattern each category takes, by the same rule. An empty
+    # vector or `Dict()` still reaches the engine and is refused there.
+    vs = get(a.fields, :values, nothing)
+    vs === nothing || (out["values"] = vs)
     out
 end
 

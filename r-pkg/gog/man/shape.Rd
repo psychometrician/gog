@@ -19,7 +19,8 @@ shape(
   percent = NULL,
   reverse = NULL,
   exponent = NULL,
-  ticks = NULL
+  ticks = NULL,
+  values = NULL
 )
 }
 \arguments{
@@ -59,6 +60,12 @@ that measures a number, has a scale to turn around. gog refuses it here.}
 
 \item{ticks}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis with
 ticks to place. gog refuses it here.}
+
+\item{values}{Which glyph each category takes. Name each category's
+glyph, as \code{c(setosa = "triangle", versicolor = "square", virginica = "circle")}, or list the glyphs, as \code{c("triangle", "square")}, to hand them
+out in the column's order. The glyphs are \code{"circle"}, \code{"square"},
+\code{"triangle"}, \code{"diamond"}, \code{"cross"}, \code{"star"} and \code{"wye"}. Once names are
+given, every category drawn needs one, and two categories may share a glyph.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.
@@ -71,4 +78,9 @@ distance between a circle and a square to measure.
 \examples{
 # A different shape for each species.
 p <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) + shape(Species)
+
+# The glyph each species takes, chosen by name.
+q <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) +
+  shape(Species, values = c(setosa = "triangle", versicolor = "square",
+                            virginica = "circle"))
 }

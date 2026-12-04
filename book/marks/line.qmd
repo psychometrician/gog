@@ -1030,13 +1030,35 @@ pattern, with size 2."*
 
 A sixth series is drawn with the first pattern again, and gog prints a message
 saying so: see
-[`pattern`](../channels.qmd#pattern). `size`, `opacity` and `color` can also
-be mapped to a continuous column, and each then changes along the line.
-[Stroke width and opacity](#stroke-width-and-opacity) shows all three.
+[`pattern`](../channels.qmd#pattern).
+
+To draw one series differently from the rest, give it a stroke pattern of its
+own. In `values`, write each country's name with its stroke pattern beside it,
+and give the other four the same one. Every country in the plot needs a
+pattern. In R, a name with a comma or a space, such as `Korea, Rep.`, goes in
+quotes. The plot reads the `gapminder_asia` table, shown in [Basic
+usage](#basic-usage):
+
+```{r}
+data(gapminder_asia) + line + x(year) + y(life) + color(country) +
+  pattern(country, values = c(China = "dotted", India = "dotted",
+                              Indonesia = "dotted", Japan = "solid",
+                              "Korea, Rep." = "dotted"))
+```
+
+*"Given gapminder Asia: lines, x is year, y is life, color by country, pattern by
+country, naming China dotted, India dotted, Indonesia dotted, Japan solid and
+'Korea, Rep.' dotted."*
+
+Japan is the only solid line. The other four are dotted, and their colors show
+which country each one is.
+
+`size`, `opacity` and `color` can also be mapped to a continuous column, and
+each then changes along the line. [Stroke width and
+opacity](#stroke-width-and-opacity) shows all three.
 
 Set `size` and `pattern` together, and every series takes the same width and the
-same dash. The plot reads the `gapminder_asia` table, shown in [Basic
-usage](#basic-usage):
+same dash:
 
 ```{r}
 data(gapminder_asia) + line + x(year) + y(life) + color(country) +

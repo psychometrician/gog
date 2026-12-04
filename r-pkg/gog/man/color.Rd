@@ -19,7 +19,8 @@ color(
   percent = NULL,
   reverse = NULL,
   exponent = NULL,
-  ticks = NULL
+  ticks = NULL,
+  values = NULL
 )
 }
 \arguments{
@@ -80,6 +81,10 @@ column's own values.}
 
 \item{ticks}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis with
 ticks to place. gog refuses it here.}
+
+\item{values}{Not taken: a color is chosen with \code{palette()}, which can name
+each category's color, as \code{palette(c(Asia = "tomato", Europe = "steelblue"))}.
+gog refuses it here and points there.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

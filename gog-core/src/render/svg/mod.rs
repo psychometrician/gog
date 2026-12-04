@@ -3207,6 +3207,7 @@ impl SvgRenderer {
                 }
             }
         }
+        listed_values_remarks(spec, &plot_categories, &mut remarks);
         let wholes: Vec<Whole> = (0..spec.layers.len())
             .map(|li| Whole { shared: Some(&plot_categories), ..own(li) })
             .collect();
@@ -4809,6 +4810,67 @@ pub(crate) const TEXT_FILL: &str = "#28283a";
 /// the same rule that gives `nudge` its distance and `dodge` its width. A determined
 /// value earns no parameter (spec §5).
 ///
+/// A `values` list that does not match its column's categories, counted where the
+/// list is handed out (ruled 2026-12-04).
+///
+/// A listed `values` replaces the default sequence, so it meets the column the way
+/// a custom palette does (`palette::build_color_map`): too short and it starts over,
+/// two categories sharing one glyph; too long and its last values are never drawn.
+/// Both draw, so each is an **Assumption** (Law 8), said because a distinction the
+/// reader wrote down would otherwise vanish without a word (§12). Counted here over
+/// the plot-wide order the marks and the key read, after the `limits` cut, so the
+/// number said is the number drawn. Once per channel and column; the named form
+/// never cycles and is checked by `legality::check_channel_values`.
+fn listed_values_remarks(spec: &PlotSpec, order: &HashMap<String, Vec<String>>, remarks: &mut Vec<Diagnostic>) {
+    let mut said: Vec<(Channel, String)> = Vec::new();
+    for layer in &spec.layers {
+        for channel in [Channel::Shape, Channel::Pattern] {
+            let Some(def) = layer.encodings.get(&channel) else { continue };
+            let Some(crate::ir::ChannelValues::Listed(list)) = &def.values else { continue };
+            if list.is_empty() || said.contains(&(channel.clone(), def.field.clone())) {
+                continue;
+            }
+            said.push((channel.clone(), def.field.clone()));
+            let n = order.get(&def.field).map_or(0, Vec::len);
+            let given = list.len();
+            if n == given || n == 0 {
+                continue;
+            }
+            let (one, many) = match (&channel, crate::legality::texture_of(&layer.mark)) {
+                (Channel::Shape, _) => ("glyph", "glyphs"),
+                (_, Some(crate::legality::Texture::Dash)) => ("stroke pattern", "stroke patterns"),
+                (_, Some(crate::legality::Texture::Hatch)) => ("fill texture", "fill textures"),
+                _ => ("value", "values"),
+            };
+            let c = if channel == Channel::Shape { "shape" } else { "pattern" };
+            let field = &def.field;
+            let listed = if given == 1 { format!("1 {one}") } else { format!("{given} {many}") };
+            let categories = if n == 1 { "1 category".to_string() } else { format!("{n} categories") };
+            let message = if n > given {
+                let over = n - given;
+                let (subject, verb) = if over == 1 {
+                    ("1 category".to_string(), "shares")
+                } else {
+                    (format!("{over} categories"), "share")
+                };
+                format!(
+                    "gog: `{c}({field}, values = )` lists {listed} for {categories}, so the list \
+                     starts over: {subject} {verb} a {one} with an earlier one. List one {one} \
+                     for each category, or name the {one} each category takes."
+                )
+            } else {
+                let spare = given - n;
+                let unused = if spare == 1 { format!("the last {one} is") } else { format!("the last {spare} {many} are") };
+                format!(
+                    "gog: `{c}({field}, values = )` lists {listed} and `{field}` has {categories}, \
+                     so {unused} not drawn."
+                )
+            };
+            remarks.push(Diagnostic { kind: crate::legality::DiagnosticKind::Assumption, message });
+        }
+    }
+}
+
 /// Returns the message rather than printing it, so the condition is testable; the
 /// caller prints it with the `gog: ` prefix like every other stderr warning.
 fn pile_overlap_warning(

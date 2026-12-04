@@ -6323,3 +6323,40 @@ test("a fit draws in the groups it can be fitted to, names the rest, and refuses
   refuses(() => render_svg(plot(data({ ...fg, x: [2, 2, 2, 2, 2] }), layer(line, straight),
     x(col.x), y(col.y), color(col.g))), /every group has one value of `x`/);
 });
+
+// `values` chooses the glyph or the pattern each category takes, by name or in
+// the column's order (ruled 2026-12-04). A list equal to the default draws the
+// same plot, a named form must name every category drawn, a pattern must fit its
+// mark, and every other channel refuses it. A request carries `values` only when
+// it is set: an object as an object, one unnamed value as an array. The same
+// block runs in all four bindings.
+test("`values` chooses each category's glyph or pattern, by name or in order", () => {
+  const t = { x: [1, 2, 3, 4, 5, 6], y: [2, 4, 3, 5, 1, 6], g: ["a", "a", "b", "b", "c", "c"],
+              k: ["u", "v", "u", "v", "u", "v"] };
+  const pts = (...more) => plot(data(t), point, x(col.x), y(col.y), ...more);
+  const plain = render_svg(pts(shape(col.g)));
+  const named = render_svg(pts(shape(col.g, { values: { a: "star", b: "wye", c: "star" } })));
+  assert.ok(plain !== named && !named.includes("<circle"), "named glyphs replace the circles");
+  assert.equal(render_svg(pts(shape(col.g, { values: ["circle", "square", "triangle"] }))), plain,
+    "a list equal to the default sequence draws the same plot");
+  refuses(() => render_svg(pts(shape(col.g, { values: { a: "star", b: "wye" } }))), /leaves out "c"/);
+  const dotted = render_svg(plot(data(t), line, x(col.x), y(col.y),
+    pattern(col.k, { values: new Map([["u", "solid"], ["v", "dotted"]]) })));
+  assert.ok(dotted.includes('stroke-dasharray="1,4"') && !dotted.includes('stroke-dasharray="6,4"'));
+  refuses(() => render_svg(plot(data(t), bar, x(col.g), y(col.y),
+    pattern(col.k, { values: ["dots", "dashed"] }))), /is a stroke pattern, not a fill texture/);
+  refuses(() => render_svg(pts(color(col.g, { values: ["red"] }))), /belongs on `shape` and `pattern`/);
+  const write = process.stderr.write;
+  let said = "";
+  process.stderr.write = (chunk) => { said += chunk; return true; };
+  try { render_svg(pts(shape(col.g, { values: ["star", "wye"] }))); }
+  finally { process.stderr.write = write; }
+  assert.ok(said.includes("so the list starts over"), said);
+  refuses(() => shape(col.g, { values: [1, 2] }), /takes the names of glyphs or patterns as text/);
+  const dir = fs.mkdtempSync(`${os.tmpdir()}/gog-values-`);
+  const f = `${dir}/plot.json`;
+  const shapeOf = (p) => { save_json(p, f); return JSON.parse(fs.readFileSync(f, "utf8")).spec.layers[0].encodings.shape; };
+  assert.ok(!("values" in shapeOf(pts(shape(col.g)))), "no `values`, no `values` key");
+  assert.deepEqual(shapeOf(pts(shape(col.g, { values: { a: "star" } }))).values, { a: "star" });
+  assert.deepEqual(shapeOf(pts(shape(col.g, { values: "star" }))).values, ["star"]);
+});

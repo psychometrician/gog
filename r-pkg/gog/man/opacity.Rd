@@ -19,7 +19,8 @@ opacity(
   percent = NULL,
   reverse = NULL,
   exponent = NULL,
-  ticks = NULL
+  ticks = NULL,
+  values = NULL
 )
 }
 \arguments{
@@ -76,6 +77,10 @@ column's own values.}
 
 \item{ticks}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis with
 ticks to place. gog refuses it here.}
+
+\item{values}{Not taken: only \code{shape} and \code{pattern} choose a glyph or a
+pattern for each category. gog refuses it here, and on \code{color} it points
+to \code{palette()}, which names each category's color.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

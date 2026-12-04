@@ -376,6 +376,25 @@ life bands, colored by band, with size 3."*
 The legend now says what each line is: Low at 60 years, Middle at 70 and High at
 80.
 
+In a black-and-white printout, the three colors can look alike. A stroke
+pattern for each band shows which line is which without color. Without
+`values`, Low, the first band, is solid. Here `values` makes the line more solid
+as the band rises: dotted for Low, dashed for Middle and solid for High:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + style(color = "lightgray") +
+  data(life_bands) + rule + color(band) +
+  pattern(band, values = c(Low = "dotted", Middle = "dashed", High = "solid")) +
+    style(size = 3) + x_label("GDP per person") + y_label("Life expectancy") +
+  title("One stroke pattern per band") + theme(grid = "none")
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, and also rules from the
+life bands, colored by band, patterned by band, naming Low dotted, Middle dashed
+and High solid, with size 3."*
+
+The legend draws each band's line in its color and its stroke pattern.
+
 On a rule, `color` takes only a categorical column, such as `band`. That is
 gog's choice for this mark; `point` and `line` take a continuous column too. A
 continuous column on a rule, as in `color(life)`, is refused:
