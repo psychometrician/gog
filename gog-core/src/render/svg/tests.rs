@@ -5063,6 +5063,45 @@ fn a_legend_too_wide_for_its_plot_is_left_out_and_said() {
     assert!(wide.svg.contains(">G</text>") && wide.remarks.is_empty(), "{:?}", wide.remarks);
 }
 
+/// A legend too tall for its room is left out on whole pixels, the numbers its note
+/// prints (ruled 2026-12-04). Compared unrounded, a legend 0.6px short was left out
+/// under "needs 137px of height and there is room for 137". Every height across the
+/// boundary is drawn here, so the sub-pixel case is met wherever it falls.
+#[test]
+fn a_legend_left_out_for_height_is_short_by_the_numbers_it_prints() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let t: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("x", vec![1.0, 2.0, 3.0, 4.0, 5.0])
+            .with_float("y", vec![1.0, 2.0, 3.0, 4.0, 5.0])
+            .with_str("g", s(&["a", "b", "c", "d", "e"])),
+    )]);
+    let spec = PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Point).encode(Channel::Color, "g"));
+    let (mut left_out, mut drawn) = (0, 0);
+    for i in 0..2400 {
+        let h = 100.0 + i as f64 * 0.05;
+        let out = SvgRenderer::for_theme(&spec.theme.resolved(), 600.0, h).draw(&spec, &t);
+        let note = out.remarks.iter().find(|d| d.message.contains("`G` legend needs"));
+        match note {
+            Some(d) => {
+                left_out += 1;
+                let num = |after: &str| -> f64 {
+                    d.message.split(after).nth(1)
+                        .and_then(|r| r.split(|c: char| !c.is_ascii_digit() && c != '.').next())
+                        .and_then(|n| n.parse().ok()).expect("a number in the note")
+                };
+                let (need, room) = (num("needs "), num("room for "));
+                assert!(need > room, "at height {h}: {}", d.message);
+                assert!(!out.svg.contains(">G</text>"), "left out and said, at height {h}");
+            }
+            None => if out.svg.contains(">G</text>") { drawn += 1 },
+        }
+    }
+    assert!(left_out > 0 && drawn > 0, "the scan crosses the boundary: {left_out} left out, {drawn} drawn");
+}
+
 /// **A panel with no room to draw in is refused** (ruled 2026-09-29). What is
 /// drawn around a panel is measured, so only the drawing knows when it takes
 /// the whole plot: 60 px of width drew a panel -9 px wide with no message. The

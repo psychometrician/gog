@@ -954,16 +954,24 @@ pub(crate) fn write_legends(
             let squeezable = lb.gradient.is_some();
             let floor_rows = if squeezable { min_row * n_rows } else { natural_rows };
 
-            if available_rows < floor_rows {
+            // **Decided on whole pixels, the numbers the note prints** (ruled
+            // 2026-12-04). Compared unrounded, a legend 0.6px short of its room was
+            // left out under a note that it needed 137px and had room for 137, which
+            // contradicts itself. A shortfall under a pixel reaches only into the
+            // canvas's padding below `bottom`, where nobody can see it, so the legend
+            // is drawn; one a whole pixel short is left out, and its note then always
+            // shows a need larger than the room.
+            let (need, room) = ((floor_rows + overhead).round(), remaining.round());
+            if room < need {
                 remarks.push(Diagnostic {
                     kind: DiagnosticKind::Assumption,
                     message: format!(
-                        "gog: the `{}` legend needs {:.0}px of height and there is room for \
-                         {:.0}, so it was left out rather than drawn over the edge of the \
+                        "gog: the `{}` legend needs {need}px of height and there is room for \
+                         {room}, so it was left out rather than drawn over the edge of the \
                          plot. Give the plot more room with `theme(height = )` — in an \
                          arrangement that is a share of the arrangement, so the other plots \
                          have to give some up.",
-                        lb.title, floor_rows + overhead, remaining,
+                        lb.title,
                     ),
                 });
                 continue;

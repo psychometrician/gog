@@ -217,6 +217,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A legend that fits to within a pixel is drawn.** A legend less than a pixel
+  short of its room was left out, under a note that it needed 137px of height
+  and had room for 137. It is now drawn, and a legend that is left out is short
+  by at least a pixel, so its note shows a need above the room.
 - **A map refuses a `scale` on its positions.** `x(lon, scale = "log") + y(lat)
   + map()` drew each longitude at its logarithm, under an axis still labeled in
   degrees, with no message. A map's positions are places in degrees, so `scale`
