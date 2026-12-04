@@ -1,11 +1,16 @@
 //! Legends — the key that lets a reader decode a channel.
 //!
 //! One box per active channel. The shape of a box follows from what the channel
-//! can depict rather than from taste: **show the whole scale if you can, sample
-//! it if you cannot.** A continuous color is drawn as one gradient strip,
-//! because a color ramp's entire range fits in a fixed space; `size` and
-//! `opacity` are shown as three sampled examples, because there is no way to
-//! draw a continuum of circles. Same rule, different shapes.
+//! can depict rather than from taste: **show the whole scale where samples would
+//! leave the reader guessing, and sample it where they would not.** A continuous
+//! color is drawn as one gradient strip, because a ramp can change hue, and a
+//! reader cannot picture the colors between three swatches of `viridis`. `size`
+//! and `opacity` change in one direction only, small to large and faint to
+//! solid, so a reader can picture the values between three samples, and each
+//! sample is drawn as the mark is (a circle, a short line, a letter). An opacity
+//! strip could be drawn; it is not, because it would add nothing the samples do
+//! not show, and it would look like none of the marks. Same rule, different
+//! shapes.
 //!
 //! A *set* value earns no box at all — `style(color = "red")` encodes nothing,
 //! so there is nothing to decode. See `ir::StyleSpec`.
@@ -276,10 +281,10 @@ pub(crate) struct LegendBox {
     pub(crate) rows: Vec<LegendRow>,
     /// Ramp stops, when this legend decodes a continuous color.
     ///
-    /// A legend should show the scale. Color is the only continuous channel
-    /// whose *whole* range fits in a fixed space, so it is drawn as one strip;
-    /// `size` and `opacity` have to be sampled, because there is no way to draw
-    /// a continuum of circles. Different shapes, one rule — not an exception.
+    /// A legend should show the scale wherever samples would leave the reader
+    /// guessing. A color ramp can change hue, so it is drawn as one strip;
+    /// `size` and `opacity` change in one direction, so three samples drawn as
+    /// the mark is show them. Different shapes, one rule — not an exception.
     ///
     /// The `rows` are still built, and still carry the min/mid/max labels and
     /// the widths the box is sized from; only the swatch column is replaced.
@@ -519,12 +524,11 @@ pub(crate) fn collect_legends(
 
     // Color legend (numeric column — a continuous strip, labeled min/mid/max)
     //
-    // Drawn as the whole ramp rather than three sampled swatches: a legend
-    // should show the scale, and color is the only continuous channel whose
-    // entire range fits in a fixed space. `size` and `opacity` are sampled
-    // because there is no way to draw a continuum of circles — same rule,
-    // different shapes. Three swatches also under-describe a multi-hue ramp
-    // like viridis, where the reader cannot guess what sits between the stops.
+    // Drawn as the whole ramp rather than three sampled swatches: three
+    // swatches under-describe a multi-hue ramp like viridis, where the reader
+    // cannot guess what sits between the stops. `size` and `opacity` change in
+    // one direction, small to large and faint to solid, so the reader can, and
+    // they are sampled — same rule, different shapes.
     'color_ramp: for (i, layer) in spec.layers.iter().enumerate() {
         // Only when no categorical color legend was produced above — and not at
         // all when the color key was turned off, which the check above cannot

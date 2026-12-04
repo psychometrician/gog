@@ -10674,11 +10674,11 @@ fn the_strip_is_long_enough_to_read_as_a_gradient() {
 
 #[test]
 fn only_color_gets_a_strip_the_others_are_sampled() {
-    // A legend shows the scale. Color is the only continuous channel whose
-    // whole range fits in a fixed space; there is no way to draw a continuum
-    // of circles, so `size` and `opacity` are sampled. Same rule, different
-    // shapes — if `size` ever grows a gradient this test is the reminder to
-    // think about whether that means anything.
+    // A legend shows the scale wherever samples would leave the reader
+    // guessing. A color ramp can change hue, so it is a strip; `size` and
+    // `opacity` change in one direction, so they are sampled. Same rule,
+    // different shapes — if `size` or `opacity` ever grows a gradient this
+    // test is the reminder to think about whether that means anything.
     let df = DataFrame::new()
         .with_float("a", vec![1.0, 2.0, 3.0])
         .with_float("v", vec![10.0, 20.0, 30.0]);
