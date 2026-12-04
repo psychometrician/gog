@@ -70,7 +70,11 @@ the engine is the same program.
 A CSV file stores every value as text, so `gog_table()` converts each column
 when it reads the file. A column becomes numbers when every value in it is a
 number. An empty cell or `NA` counts as a missing value, not as text, so a
-column of numbers with gaps still becomes numbers. Every other column stays text. This rule gives
+column of numbers with gaps still becomes numbers. A column of only `TRUE` and
+`FALSE`, with or without gaps, becomes your language's own true and false
+values. The [Channels](channels.qmd#a-column-of-true-and-false) chapter shows
+how a legend and a palette spell them. Every other column stays text, apart from
+the dates described below. This rule gives
 the right type for most columns. It would give the wrong type to a label written
 as a number, so the book lists those columns beside its tables, and
 `gog_table()` keeps them as text. Eleven columns in these tables are such labels,
@@ -95,7 +99,7 @@ JavaScript.
 Read a file with a CSV reader of your own, and the rest of this chapter still
 applies, because `data()` takes any table already in memory. You then do two
 things yourself. First, check each column's type: your CSV reader decides it,
-so the ten columns listed in [Labels that look like
+so the eleven columns listed in [Labels that look like
 numbers](#labels-that-look-like-numbers) need whatever that reader offers for
 keeping a column as text. Second, declare the category order, because a CSV never records
 one. You declare it with `factor()` in R, a pandas `Categorical` in Python, a

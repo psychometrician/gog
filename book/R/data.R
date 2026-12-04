@@ -71,6 +71,7 @@ gm_asia        <- .gog_read("gm_asia")
 gm_europe      <- .gog_read("gm_europe")
 three_continents <- .gog_read("three_continents")
 gm_sizes       <- .gog_read("gm_sizes")
+gm_landlocked  <- .gog_read("gm_landlocked")
 gm_populous    <- .gog_read("gm_populous")
 gm_top         <- .gog_read("gm_top")
 gm_past60      <- .gog_read("gm_past60")
@@ -324,6 +325,7 @@ stopifnot(
   nrow(gm_europe) == 30,
   nrow(three_continents) == 107,
   nrow(gm_sizes) == 142,
+  nrow(gm_landlocked) == 142, sum(gm_landlocked$landlocked) == 26,
   nrow(gm_top) == 120, nrow(gm_four) == 142 * 4, !anyNA(gm_four$period),
   nrow(petals) == 100, nrow(iris_measurements) == 600, !anyNA(thermal_moments$moment),
   nrow(enclave) > 0, all(c("1957", "2007") %in% eras$era),

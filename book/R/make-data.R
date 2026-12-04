@@ -128,6 +128,26 @@ gm_sizes$country_size <- ifelse(gm_sizes$population >= 50e6, "large", "small")
 stopifnot(nrow(gm_sizes) == 142,
           !any(gm_sizes$continent == "Oceania" & gm_sizes$country_size == "large"))
 
+# -- The 2007 countries with a column of TRUE and FALSE ----------------------
+# A column of TRUE and FALSE is a column of two categories, and the channels
+# chapter colors one with a named palette. `landlocked` is TRUE for the 26
+# countries with no coastline in 2007, Serbia among them since Montenegro left
+# in 2006, and Ethiopia since Eritrea did in 1993. Every name is checked
+# against the table, so a renamed country stops the build instead of turning
+# FALSE. The `TRUE` rows come last, so their points are drawn over the others:
+# in country order Austria's point was hidden under the Netherlands'.
+gm_landlocked <- gapminder_2007
+.landlocked <- c(
+  "Afghanistan", "Austria", "Bolivia", "Botswana", "Burkina Faso", "Burundi",
+  "Central African Republic", "Chad", "Czech Republic", "Ethiopia", "Hungary",
+  "Lesotho", "Malawi", "Mali", "Mongolia", "Nepal", "Niger", "Paraguay",
+  "Rwanda", "Serbia", "Slovak Republic", "Swaziland", "Switzerland", "Uganda",
+  "Zambia", "Zimbabwe")
+stopifnot(all(.landlocked %in% gm_landlocked$country))
+gm_landlocked$landlocked <- gm_landlocked$country %in% .landlocked
+gm_landlocked <- gm_landlocked[order(gm_landlocked$landlocked), ]
+stopifnot(nrow(gm_landlocked) == 142, sum(gm_landlocked$landlocked) == 26)
+
 # -- The ten most populous countries of 2007 (naming a few rows) ------------
 # A label layer over a fuller table: `text * repel` names these ten over the
 # 142 dots of `gapminder_2007`, the usual way to label a large scatter. Chosen

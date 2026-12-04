@@ -1153,6 +1153,84 @@ most countries over those 55 years. Listing colors from light to dark works for
 any column whose categories have an order, such as years, age groups or survey
 answers.
 
+## A column of `TRUE` and `FALSE` {#a-column-of-true-and-false}
+
+Many tables record a yes-or-no fact, such as whether a country has a coastline,
+as `TRUE` and `FALSE`. Such a column is a categorical column with two
+categories. Every channel that takes categories reads it (`color`, `shape` and
+`pattern` among them), and the legend names the two values. The `gm_landlocked`
+table is `gapminder_2007` with one more column, `landlocked`, which is `TRUE`
+for the 26 countries with no coastline. The landlocked countries come last in
+the table, so `FALSE` is the first category:
+
+```{r}
+#| echo: false
+peek(gm_landlocked)
+```
+
+In the CSV file, `landlocked` is the text `TRUE` and `FALSE`.
+[`gog_table()`](book-data.qmd#reading-a-table) reads it as each language's own
+true and false values: `TRUE` and `FALSE` in R, `True` and `False` in Python,
+and `true` and `false` in Julia and JavaScript. The legend uses the same
+spelling. To choose the two colors, write each value beside its color in
+`palette()`, as in [Colors by name](#colors-by-name). The Python, Julia and
+JavaScript tabs below write the values as their language spells them. In R,
+`TRUE` and `FALSE` are reserved words, which R uses for its own values and does
+not accept as names. `c(TRUE = "darkorange")` is an error in R itself, before
+any gog code runs, so in R, write the names in quotes:
+
+```{r}
+data(gm_landlocked) + point + x(gdp, scale = "log") + y(life) +
+  color(landlocked) + palette(c("FALSE" = "gray", "TRUE" = "darkorange"))
+```
+
+*"Given the gm landlocked table: points, x is gdp on a log scale, y is life,
+color by landlocked, with a palette naming FALSE gray and TRUE darkorange."*
+
+More than half of the orange points are at the lower left. The 26 landlocked
+countries have a median GDP per person of about 1,400 dollars and a median life
+expectancy of 52.6 years. For the other 116 countries, the medians are about
+7,400 dollars and 72.6 years. Switzerland and Austria, at the top right, have no
+coastline, yet their GDP per person is the 7th and 11th highest of the 142
+countries.
+
+Like `color`, `shape` reads `landlocked` as two categories, and it tells them
+apart without color:
+
+```{r}
+data(gm_landlocked) + point + x(gdp, scale = "log") + y(life) +
+  shape(landlocked)
+```
+
+*"Given the gm landlocked table: points, x is gdp on a log scale, y is life,
+shape by landlocked."*
+
+The squares are the 26 landlocked countries, in the same places as the orange
+points above.
+
+On bars, `pattern` takes the place of `shape`, as in [`pattern`](#pattern). Each
+bar below counts the countries of one continent. `stack` piles `FALSE` first,
+so the landlocked countries are the hatched part on top:
+
+```{r}
+data(gm_landlocked) + bar * count * stack + x(continent) +
+  pattern(landlocked)
+```
+
+*"Given the gm landlocked table: bars derived by count and stack, x is
+continent, pattern by landlocked."*
+
+Africa has the most landlocked countries, 15 of its 52. Oceania has none, so
+its bar has no hatched part.
+
+A CSV reader of your own may leave the column as the text `TRUE` and `FALSE`.
+In JavaScript, d3-dsv's `csvParse()` leaves every value as text, as [Labels that
+look like numbers](book-data.qmd#labels-that-look-like-numbers) says. The column
+is still categorical, and the legend shows `TRUE` and `FALSE` in capitals. The
+palette names them in capitals too: `palette({ FALSE: "gray", TRUE:
+"darkorange" })`. A palette that names `false` on such a column is refused, and
+the message suggests `"FALSE"`, the category you probably meant.
+
 ## Legend placement {#legend-placement}
 
 Every plot above that maps a refining channel drew a legend automatically, to
@@ -1218,7 +1296,8 @@ one more column, with a legend that decodes it. `group` splits the rows without 
 legend. A channel always takes a column, never a value, and a mark's geometry
 decides which channels it accepts. Palettes choose the colors: a categorical
 palette for categories, a sequential or diverging ramp for numbers, or colors you
-name yourself. A legend can move, or be left out.
+name yourself. A column of `TRUE` and `FALSE` is a categorical column with two
+categories, and a palette can name each one. A legend can move, or be left out.
 
 ## What comes next {#what-comes-next}
 
