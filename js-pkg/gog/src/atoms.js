@@ -3100,7 +3100,7 @@ export const network = callableAtom(
  * The projection decides where each place lands. Nothing else about the
  * sentence changes: `point` is a place, `path` a route through places in the
  * table's order, `text` a name at a place, and `rule` a meridian or a parallel.
- * `x` and `y` already give the place, so a quantity goes on a channel instead:
+ * `x` and `y` already give the place, so a quantity goes on another channel instead:
  * `size()` gives the proportional-symbol map, and `color()` shades each place.
  *
  * No flat map of a sphere keeps both true areas and true angles. The panel is

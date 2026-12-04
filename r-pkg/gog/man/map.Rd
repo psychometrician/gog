@@ -22,7 +22,7 @@ parallel.
 }
 \details{
 Both positions are used for the place, so a mark that measures along an axis
-has none left. Carry a quantity on a channel instead. \verb{size(<column>)} gives
+has none left. Carry a quantity on another channel instead. \verb{size(<column>)} gives
 the proportional-symbol map and \verb{color(<column>)} shades each place, which is
 what cartography does once the two axes are gone.
 

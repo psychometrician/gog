@@ -100,8 +100,8 @@ vs mapping](../style.qmd).
 
 ## How big is each observation? {#how-big-is-each-observation}
 
-The last two recipes put a category on a channel. This one puts a measurement
-there, and it returns to the countries. Population is a third measurement of
+The last two recipes put a category on a channel that is not a position. This
+one puts a measurement on such a channel, and it returns to the countries. Population is a third measurement of
 each country, and both positions are already taken by GDP per person and life
 expectancy. A magnitude is carried by `size`. A bigger dot means a bigger value,
 so `size` accepts a continuous column and nothing else:

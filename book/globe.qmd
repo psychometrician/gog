@@ -298,8 +298,8 @@ others.
 
 ## A measure along the radius {#a-measure-along-the-radius}
 
-On a flat map a quantity has to go on a channel, `size` or `color`, because both
-positions carry the place. The sphere leaves one direction free: the radius, the
+On a flat map a quantity has to go on another channel, `size` or `color`,
+because both position channels carry the place. The sphere leaves one direction free: the radius, the
 direction straight out from the center through each place. A `bar` is drawn at
 each row's place as a spike along that direction, and `z` names its length. The
 measure is `reach`, the square root of each country's population in 2007, for
@@ -399,7 +399,7 @@ data(quakes_fiji) + line + x(east) + y(north) + globe()
 ```
 
 The message names three fixes: drop `globe()` to draw `line` flat, use one
-of the marks it lists, or put a quantity on a channel, `size` or `color`. On a globe a quantity can also be a spike's length along the radius,
+of the marks it lists, or put a quantity on a channel that is not a position, `size` or `color`. On a globe a quantity can also be a spike's length along the radius,
 as in the population spikes earlier in this chapter.
 
 A latitude past a pole names no place, so a view cannot face that latitude:

@@ -953,8 +953,8 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
             (DiagnosticKind::Illegal, format!(
                 "gog: `{m}` measures along an axis, and a `globe()` plot has none to spare — \
                  longitude and latitude use both. Drop `globe()` to draw `{m}` flat, or use \
-                 {}. To carry a quantity on the globe, put it on a channel instead of an \
-                 axis: `point + size(<column>)` sizes each place by it, and \
+                 {}. To carry a quantity on the globe, put it on a channel that is not a \
+                 position: `point + size(<column>)` sizes each place by it, and \
                  `color(<column>)` shades it.",
                 or_list(&drawn)
             ))
@@ -1150,7 +1150,8 @@ pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashM
             message: "gog: a plot is drawn in one coordinate space, and `map()` with `z(...)` \
                       asks for two — a map and a cube. Drop `z(...)` to keep the map, or drop \
                       `map()` to keep the 3-D plot. To carry a third number on a map, put it \
-                      on a channel: `size(<column>)` or `color(<column>)`."
+                      on a channel that is not a position: `size(<column>)` or \
+                      `color(<column>)`."
                 .to_string(),
         });
     }
@@ -1185,7 +1186,7 @@ pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashM
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: {why}. Drop `map()` to draw `{m}` flat, or use {}. To carry a quantity \
-                 on a map, put it on a channel instead of an axis: \
+                 on a map, put it on a channel that is not a position: \
                  `point + size(<column>)` sizes each place by it, and `color(<column>)` \
                  shades it.",
                 or_list(&drawn)

@@ -125,6 +125,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   far apart in latitude stretched every contour from north to south. The same
   rows now give the same contours on every projection and on a globe, and rows
   on both sides of the 180th meridian are one group.
+- **A map or a globe that refuses a measuring mark sends the quantity to "a
+  channel that is not a position".** The messages said "a channel instead of an
+  axis", but `x` and `y` are channels too: the position channels. The help for
+  `map()` says the same.
 - **A pattern from the other set is called what it is.** `style(pattern =
   "hatch")` on a `line` said only that `"hatch"` is not a stroke pattern; it
   now says that `"hatch"` is a fill texture, not a stroke pattern. On a bar,

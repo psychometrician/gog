@@ -2793,7 +2793,7 @@ order, `text` is a name at a place, and `rule` spans the axis it does not name,
 which on a map is a meridian or a parallel.
 
 Both positions are used for the place, so no axis is left for a mark that
-measures an amount. Carry an amount on a channel instead: `size(:column)` gives the
+measures an amount. Carry an amount on another channel instead: `size(:column)` gives the
 proportional-symbol map, and `color(:column)` shades each place.
 
 The panel is shaped by the projection rather than by the page, so

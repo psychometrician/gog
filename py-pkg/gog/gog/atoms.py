@@ -3066,7 +3066,7 @@ network = with_help(_Network("coord_network"), """
 # `map` — the sphere flattened onto the page: x is longitude, y is latitude.
 #
 # Both positions are spent on the place, so a mark that measures along an axis
-# has none left. Carry a quantity on a channel instead: ``size(col.x)`` gives
+# has none left. Carry a quantity on another channel instead: ``size(col.x)`` gives
 # the proportional-symbol map and ``color(col.x)`` shades each place.
 #
 # A sphere cannot be laid flat without giving something up, and area and angle
@@ -3133,7 +3133,7 @@ map = with_help(_Map("coord_map", preserve="area"), """
     parallel.
 
     Both positions are used for the place, so a mark that measures along an
-    axis has none left. Carry a quantity on a channel instead:
+    axis has none left. Carry a quantity on another channel instead:
     `size(col.amount)` gives the proportional-symbol map, and
     `color(col.amount)` shades each place.
 

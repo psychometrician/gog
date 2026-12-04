@@ -405,7 +405,8 @@ who trades with whom, [`edge`](edge.qmd) draws a line between the two things
 that each row connects. The picture it makes is the **network diagram**, which
 the [Network](../network.qmd) chapter builds.
 
-A third variable can go on a channel, as `continent` went on `color` in the
+A third variable can go on a channel that is not a position, as `continent`
+went on `color` in the
 trend plot above. A third continuous variable can also take a third position,
 `z`, which draws the plot in a cube. The table below holds the cases with `z`
 and, in its last row, one case without `z`. That row has only two columns, both categorical, so
