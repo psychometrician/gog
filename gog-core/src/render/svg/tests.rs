@@ -15879,6 +15879,26 @@ fn arranged_plots_that_disagree_on_reverse_draw_two_axes() {
     assert_eq!(count(&same, "50"), 1, "agreeing plots share one axis: {:?}", text_of(&same));
 }
 
+/// **A whole-plot `group` beside points draws as the line's own `group` does**
+/// (ruled 2026-12-03). The points draw each row on their own, so the plot's
+/// `group` passes over them to the line, and the picture is the one where
+/// `group` is written after `line`.
+#[test]
+fn a_whole_plot_group_beside_points_draws_as_the_lines_own() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("age", vec![1.0, 2.0, 3.0, 1.0, 2.0, 3.0])
+        .with_float("height", vec![140.0, 145.0, 151.0, 138.0, 144.0, 149.0])
+        .with_str("boy", ["a", "a", "a", "b", "b", "b"].iter().map(|s| s.to_string()).collect()))]);
+    let plain = PlotSpec::new().data("t").x("age").y("height");
+    let whole = plain.clone().channel(Channel::Group, "boy")
+        .layer(Layer::new(Mark::Line)).layer(Layer::new(Mark::Point));
+    let own = plain.clone()
+        .layer(Layer::new(Mark::Line).encode(Channel::Group, "boy")).layer(Layer::new(Mark::Point));
+    let draw = |s: &PlotSpec| SvgRenderer::default().render(s, &t);
+    assert_eq!(draw(&whole), draw(&own));
+    assert_eq!(draw(&whole).matches("<polyline").count(), 2, "one line for each boy");
+}
+
 /// **Arranged plots that state different ticks draw two axes** (ruled 2026-12-03).
 /// A stated list or a stated count is part of an axis's reading, as the direction
 /// is: one axis drawn once kept one plot's ticks while the other drew gridlines for

@@ -345,8 +345,39 @@ data(gapminder_asia) + x(year) + y(life) + size(population) +
 *"Given gapminder Asia: x is year, y is life, size by population, boxes, and
 also points."*
 
+`group` written before the marks can also leave a mark unchanged, for a
+different reason. On a `line`, `group` cuts the one stroke into one line per
+country. `point` already draws each row on its own, as one dot, so there is
+nothing for `group` to split. `group` acts on points only when a statistic or
+`dodge` is joined to them ([`group`](channels.qmd#group)). Written before the
+marks, `group(country)` splits the line and leaves the points unchanged, and gog
+says so:
+
+```{r}
+#| message: true
+data(gapminder_asia) + x(year) + y(life) + group(country) +
+  line +
+  point
+```
+
+*"Given gapminder Asia: x is year, y is life, grouped by country, lines, and
+also points."*
+
+Writing `group(country)` after `line`, as the message suggests, draws the same
+plot with no message.
+
 If *no* mark in the plot can accept the channel, the binding does nothing at
-all, so gog refuses it:
+all, so gog refuses it. With points alone, `group(country)` is refused, because
+`group` on a `point` needs `dodge` or a statistic to act on ([What it
+refuses](marks/point.qmd#what-it-refuses)):
+
+```{r}
+#| error: true
+data(gapminder_asia) + x(year) + y(life) + group(country) +
+  point
+```
+
+So is `size(population)` with boxes alone:
 
 ```{r}
 #| error: true
@@ -366,7 +397,9 @@ A forecast, a threshold or a set of labels usually comes in a table of its own,
 so one plot often reads two tables. The [Data](data.qmd) chapter already gave
 the rule for two tables, and that rule is a scope rule. The first `data()` is
 the plot's table. Each later `data()` binds to the mark written directly after
-it.
+it. The plot below reads the `actuals` table, shown in [One axis, and which
+column each layer reads](#one-axis-and-which-column-each-layer-reads), and the
+`forecast` table below:
 
 ```{r}
 #| echo: false

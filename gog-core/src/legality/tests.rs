@@ -5104,6 +5104,50 @@ fn a_plot_scoped_size_reaches_a_line() {
     assert!(check(&spec, &data()).iter().all(|d| !d.is_fatal()));
 }
 
+/// **A whole-plot `group` passes over a mark it cannot split, when another mark
+/// takes it** (ruled 2026-12-03). `group(continent) + point + line` drew nothing:
+/// the plot's `group` was copied onto the points, which have no statistic or
+/// `dodge` to split, and refused there. It now reaches the line alone, with a note,
+/// and the sentence draws as `line + group(continent) + point` does. With no other
+/// mark to take it the point's own refusal stands, and a point that summarizes
+/// still takes it.
+#[test]
+fn a_plot_scoped_group_passes_over_a_mark_it_cannot_split() {
+    let line_and = |second: Layer| base().channel(Channel::Group, "continent")
+        .layer(second).layer(Layer::new(Mark::Line));
+    for mark in [Mark::Point, Mark::Text, Mark::Bar] {
+        let mut layer = Layer::new(mark.clone());
+        if mark == Mark::Text {
+            layer = layer.encode(Channel::Label, "continent");
+        }
+        let spec = line_and(layer);
+        let r = resolve_scopes(&spec);
+        assert!(!r.layers[0].encodings.contains_key(&Channel::Group), "{mark:?} is passed over");
+        assert_eq!(r.layers[1].encodings[&Channel::Group].field, "continent", "the line takes it");
+        assert!(!resolve_scopes(&r).layers[0].encodings.contains_key(&Channel::Group),
+                "resolving twice gives the same layers");
+        let d = check(&spec, &data());
+        assert!(d.iter().all(|x| !x.is_fatal()), "{mark:?}: {:?}", msgs(&d));
+        let name = mark_name(&mark);
+        assert!(d.iter().any(|x| x.kind == DiagnosticKind::Assumption
+            && x.message.contains("so it applies to `line`")
+            && x.message.contains(&format!("`{name}` already draws each row on its own, \
+                with nothing for `group` to split"))), "{mark:?}: {:?}", msgs(&d));
+    }
+    // Alone, the point keeps the binding and its refusal toward `color` or `shape`.
+    let alone = base().channel(Channel::Group, "continent").layer(Layer::new(Mark::Point));
+    let d = check(&alone, &data());
+    assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("`group` on a `point`")),
+            "{:?}", msgs(&d));
+    // A point that summarizes splits by the group, so it takes it, with no note.
+    let mean = line_and(Layer::new(Mark::Point).transform(Transform::Mean));
+    assert_eq!(resolve_scopes(&mean).layers[0].encodings[&Channel::Group].field, "continent");
+    // The line names another column, so nothing takes the plot's: the point keeps it.
+    let other = base().channel(Channel::Group, "continent").layer(Layer::new(Mark::Point))
+        .layer(Layer::new(Mark::Line).encode(Channel::Group, "region"));
+    assert_eq!(resolve_scopes(&other).layers[0].encodings[&Channel::Group].field, "continent");
+}
+
 #[test]
 fn a_plot_scoped_channel_no_mark_accepts_is_illegal() {
     let spec = PlotSpec::new().data("t").x("continent").y("life")

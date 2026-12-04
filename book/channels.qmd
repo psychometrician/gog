@@ -532,6 +532,11 @@ color](marks/bar.qmd#splitting-without-color) shows. Beside
 on its own bar, as [Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars)
 shows.
 
+Written before the marks, `group(country)` splits a `line` into one line per
+country and leaves a `point` unchanged. gog prints a message naming the points
+it left unchanged ([A plot-scoped channel and the marks left
+unchanged](encoding-scope.qmd#a-plot-scoped-channel-and-the-marks-left-unchanged)).
+
 ## Multiple channels {#multiple-channels}
 
 Two positions and one refining channel carry three columns. A table usually has

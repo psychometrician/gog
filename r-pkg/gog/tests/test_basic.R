@@ -7765,6 +7765,29 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# A whole-plot `group` beside points reaches the line alone, with a note, and
+# draws as the line's own `group` does (ruled 2026-12-03). It was copied onto
+# the points and refused there. With only points it is still refused. The same
+# block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  boys <- data.frame(age = c(1, 2, 3, 1, 2, 3), height = c(140, 145, 151, 138, 144, 149),
+                     boy = c("a", "a", "a", "b", "b", "b"))
+  whole <- capture_msgs(render_svg(data(boys) + x(age) + y(height) + group(boy) + line + point))
+  own <- render_svg(data(boys) + x(age) + y(height) + line + group(boy) + point)
+  if (!identical(whole$value, own))
+    stop("FAIL: a whole-plot group beside points should draw as the line's own group")
+  if (!grepl("`point` already draws each row on its own, with nothing for `group` to split",
+             whole$msgs, fixed = TRUE))
+    stop("FAIL: the note should say the points are passed over: ", whole$msgs)
+  alone <- tryCatch({ render_svg(data(boys) + x(age) + y(height) + group(boy) + point); "" },
+                    error = function(e) conditionMessage(e))
+  if (!grepl("`group` on a `point`", alone, fixed = TRUE))
+    stop("FAIL: a whole-plot group with only points should still be refused: ", alone)
+  cat("PASS: a whole-plot group passes over points to the line, with a note\n")
+})
+
+# ---------------------------------------------------------------------------
 # A clustered tile plot with one position bound says it needs a category on
 # each: it refused the empty leaf axis as "``", a name the table does not have.
 # The same block runs in all four bindings.

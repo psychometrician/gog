@@ -4263,6 +4263,25 @@ end
     end
 end
 
+# A whole-plot `group` beside points reaches the line alone, with a note, and
+# draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
+# points and refused there. With only points it is still refused. The same block
+# runs in all four bindings.
+@testset "a whole-plot group passes over points to the line, with a note" begin
+    boys = (age = [1.0, 2, 3, 1, 2, 3], height = [140.0, 145, 151, 138, 144, 149],
+            boy = ["a", "a", "a", "b", "b", "b"])
+    path, io = mktemp()
+    whole = redirect_stderr(io) do
+        render_svg(data(boys) + x(:age) + y(:height) + group(:boy) + line + point)
+    end
+    close(io)
+    said = read(path, String)
+    own = render_svg(data(boys) + x(:age) + y(:height) + line + group(:boy) + point)
+    @test whole == own
+    @test occursin("`point` already draws each row on its own, with nothing for `group` to split", said)
+    @refuses render_svg(data(boys) + x(:age) + y(:height) + group(:boy) + point) "`group` on a `point`"
+end
+
 # A clustered tile plot with one position says it needs a category on each: it
 # refused the empty leaf axis as "``", a name the table does not have. The same
 # block runs in all four bindings.

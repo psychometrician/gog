@@ -4927,6 +4927,30 @@ with _tf.TemporaryDirectory() as _d:
     assert '"ticks"' not in open(_f).read(), "no stated ticks, no `ticks` key"
 ok("`ticks` places the ticks, refuses what it cannot draw, and is sent only when set")
 
+# A whole-plot `group` beside points reaches the line alone, with a note, and
+# draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
+# points and refused there. With only points it is still refused. The same block
+# runs in all four bindings.
+_boys = {"age": [1.0, 2.0, 3.0, 1.0, 2.0, 3.0],
+         "height": [140.0, 145.0, 151.0, 138.0, 144.0, 149.0],
+         "boy": ["a", "a", "a", "b", "b", "b"]}
+_err = io.StringIO()
+with warnings.catch_warnings(record=True) as _said, contextlib.redirect_stderr(_err):
+    warnings.simplefilter("always")
+    _whole = render_svg(data(_boys, name="boys") + x(col.age) + y(col.height) + group(col.boy)
+                        + line + point)
+_own = render_svg(data(_boys, name="boys") + x(col.age) + y(col.height) + line
+                  + group(col.boy) + point)
+_note = _err.getvalue() + "".join(str(w.message) for w in _said)
+assert _whole == _own, "a whole-plot group beside points should draw as the line's own group"
+assert "`point` already draws each row on its own, with nothing for `group` to split" in _note, _note
+try:
+    render_svg(data(_boys, name="boys") + x(col.age) + y(col.height) + group(col.boy) + point)
+    raise AssertionError("a whole-plot group with only points should still be refused")
+except GogError as _e:
+    assert "`group` on a `point`" in str(_e), str(_e)
+ok("a whole-plot group passes over points to the line, with a note")
+
 
 # --- A clustered tile plot with one position says it needs a category on each ---------
 # It refused the empty leaf axis as "``", a name the table does not have. The same

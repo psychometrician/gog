@@ -155,6 +155,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A `group` written for the whole plot beside points no longer stops the
+  plot.** `data(Oxboys) + x(age) + y(height) + group(Subject) + point + line`
+  was refused, because the `group` reached the points, which have nothing to
+  split. It now splits the line into one line per boy and leaves the points
+  unchanged, with a message, and draws as `line + group(Subject) + point` does. With only points in the
+  plot, the `group` is still refused.
+
 - **Arranged plots that state different tick counts keep their own axes.** Two
   plots sharing a column on one axis drew it once, with one plot's
   `tick_count`, while the other plot's gridlines followed its own count, so the

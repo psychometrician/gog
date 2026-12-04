@@ -76,7 +76,7 @@ that does the same thing is beside it on the right.
 | `aes(shape = g)` | `shape(g)` |
 | `aes(alpha = v)` | `opacity(v)` |
 | `aes(linetype = g)` | `pattern(g)`: a stroke pattern on a line, a fill texture on a filled region |
-| `aes(group = g)` | `group(g)` |
+| `aes(group = g)` | `group(g)`. Written before the marks, like `aes(group = g)` in `ggplot()`, it splits a `line` and leaves a `point` unchanged, as ggplot2 does, and gog also prints a message saying so. With points alone, gog refuses it, where ggplot2 draws the points unchanged ([Encoding scope](encoding-scope.qmd#a-plot-scoped-channel-and-the-marks-left-unchanged), [What it refuses](marks/point.qmd#what-it-refuses)) |
 | `aes(x = reorder(g, v))` | `x(g) + order(v)`: the categories are sorted by `v`, any column of numbers in the table, drawn or not, except after `bar * count`, where it is `count`. `reorder()` takes the mean of `v` unless you pass another function. gog applies the layer's statistic to `v`, such as the sum after `bar * sum`, and with no statistic it adds `v` up. `order(v, desc = TRUE)` puts the largest first ([Ordering bars](marks/bar.qmd#ordering-bars); [The number each category is sorted by](marks/bar.qmd#the-number-each-category-is-sorted-by)) |
 | `scale_x_log10()` | `x(v, scale = "log")` |
 | `scale_x_sqrt()` | `x(v, scale = "power", exponent = 0.5)`. Unlike `scale_x_sqrt()`, which leaves out the values below zero with a warning, gog refuses the sentence and names the smallest value. Any other power uses the same argument: `exponent = 2` is the square ([A power scale](scales.qmd#a-power-scale-the-square-root)) |

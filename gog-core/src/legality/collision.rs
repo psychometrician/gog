@@ -194,6 +194,24 @@ pub(super) fn check_dodge(out: &mut Vec<Diagnostic>, layer: &Layer) {
     }
 }
 
+/// A `bar`, `point` or `text` draws each row as its own shape, so `group` on it
+/// acts only through what gathers or arranges a split: a value statistic, `dodge`,
+/// and `stack` on a bar or a label. Without one, `group` would split nothing. Asked
+/// by the layer's refusal below and by the plot's scope (`resolve_scopes`), which
+/// passes a whole-plot `group` over such a layer when another layer takes it.
+pub(super) fn group_has_nothing_to_split(layer: &Layer) -> bool {
+    if !matches!(layer.mark, Mark::Bar | Mark::Point | Mark::Text) {
+        return false;
+    }
+    let arranges: &[Transform] = if matches!(layer.mark, Mark::Bar | Mark::Text) {
+        &[Transform::Dodge, Transform::Stack]
+    } else {
+        &[Transform::Dodge]
+    };
+    !layer.transforms.iter()
+        .any(|t| crate::transform::is_value_statistic(t) || arranges.contains(t))
+}
+
 /// `group` on a mark whose rows are already separate shapes (spec §6).
 ///
 /// On `line`, `area` and the other path marks, `group` says which rows form one
@@ -212,18 +230,8 @@ pub(super) fn check_dodge(out: &mut Vec<Diagnostic>, layer: &Layer) {
 pub(super) fn check_group_gathers(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
 ) {
-    if !matches!(layer.mark, Mark::Bar | Mark::Point | Mark::Text) {
-        return;
-    }
     let Some(def) = layer.encodings.get(&Channel::Group) else { return };
-    let arranges: &[Transform] = if matches!(layer.mark, Mark::Bar | Mark::Text) {
-        &[Transform::Dodge, Transform::Stack]
-    } else {
-        &[Transform::Dodge]
-    };
-    if layer.transforms.iter()
-        .any(|t| crate::transform::is_value_statistic(t) || arranges.contains(t))
-    {
+    if !group_has_nothing_to_split(layer) {
         return;
     }
     let (name, field) = (mark_name(&layer.mark), def.field.as_str());

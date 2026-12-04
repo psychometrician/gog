@@ -4995,6 +4995,31 @@ test("`ticks` places the ticks, refuses what it cannot draw, and is sent only wh
   assert.ok(!readFileSync(f, "utf8").includes('"ticks"'), "no stated ticks, no `ticks` key");
 });
 
+// A whole-plot `group` beside points reaches the line alone, with a note, and
+// draws as the line's own `group` does (ruled 2026-12-03). It was copied onto the
+// points and refused there. With only points it is still refused. The same block
+// runs in all four bindings.
+test("a whole-plot group passes over points to the line, with a note", () => {
+  const boys = { age: [1, 2, 3, 1, 2, 3], height: [140, 145, 151, 138, 144, 149],
+                 boy: ["a", "a", "a", "b", "b", "b"] };
+  const table = data(boys, { name: "boys" });
+  const write = process.stderr.write;
+  let said = "";
+  process.stderr.write = (chunk) => { said += chunk; return true; };
+  let whole;
+  try {
+    whole = render_svg(plot(table, x(col.age), y(col.height), group(col.boy), line, point));
+  } finally {
+    process.stderr.write = write;
+  }
+  const own = render_svg(plot(table, x(col.age), y(col.height), line, group(col.boy), point));
+  assert.equal(whole, own, "a whole-plot group beside points should draw as the line's own group");
+  assert.ok(said.includes("`point` already draws each row on its own, with nothing for `group` to split"),
+    said);
+  refuses(() => render_svg(plot(table, x(col.age), y(col.height), group(col.boy), point)),
+    /`group` on a `point`/);
+});
+
 // A clustered tile plot with one position says it needs a category on each: it
 // refused the empty leaf axis as "``", a name the table does not have. The same
 // block runs in all four bindings.

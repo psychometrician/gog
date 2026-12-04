@@ -27,6 +27,33 @@ pub(super) fn accepts_binding(mark: &Mark, channel: &Channel) -> bool {
     rule_for(mark, channel).obligation != Obligation::Cannot
 }
 
+/// **A whole-plot `group` passes over a layer it cannot split, when another layer
+/// takes it** (ruled 2026-12-03). A `bar`, `point` or `text` with no statistic,
+/// `dodge` or `stack` draws each row on its own, so `group` there splits nothing
+/// (`collision::group_has_nothing_to_split`). Written for the whole plot beside a
+/// `line`, as in `group(Subject) + point + line`, it was copied onto the points
+/// and refused there, though the plot's scope reaches only the layers that can use
+/// it. It now reaches the line alone, with a note. With no other layer to take it,
+/// as in `group(Subject) + point`, it still reaches the point, where the layer's
+/// own refusal says what to write instead.
+///
+/// A layer takes the plot's `group` when it names none or names the same column,
+/// which is how the binding looks once resolved, so asking again after
+/// `resolve_scopes` gives the same answer.
+pub(super) fn plot_group_passes_over(spec: &PlotSpec, layer: &Layer) -> bool {
+    let Some(plot) = spec.channels.get(&Channel::Group) else { return false };
+    if layer.encodings.contains_key(&Channel::Group)
+        || !super::collision::group_has_nothing_to_split(layer)
+    {
+        return false;
+    }
+    spec.layers.iter().any(|l| {
+        accepts_binding(&l.mark, &Channel::Group)
+            && !super::collision::group_has_nothing_to_split(l)
+            && l.encodings.get(&Channel::Group).map_or(true, |own| own.field == plot.field)
+    })
+}
+
 /// Materialize plot-scoped channels onto the layers that accept them.
 ///
 /// Idempotent: layer bindings take precedence, so resolving an already-resolved
@@ -35,8 +62,11 @@ pub(super) fn accepts_binding(mark: &Mark, channel: &Channel) -> bool {
 pub fn resolve_scopes(spec: &PlotSpec) -> PlotSpec {
     let mut out = spec.clone();
     for layer in &mut out.layers {
+        let passes_group = plot_group_passes_over(spec, layer);
         for (channel, def) in &spec.channels {
-            if layer.encodings.contains_key(channel) || !accepts_binding(&layer.mark, channel) {
+            if layer.encodings.contains_key(channel) || !accepts_binding(&layer.mark, channel)
+                || (*channel == Channel::Group && passes_group)
+            {
                 continue;
             }
             layer.encodings.insert(channel.clone(), def.clone());
@@ -72,8 +102,9 @@ pub fn resolve_scopes(spec: &PlotSpec) -> PlotSpec {
 
 /// Why each mark a plot-wide channel skipped cannot take it, in the layer refusal's
 /// two reasons: a mark with no such feature, and one that takes a single value for
-/// the whole layer (`settable`), which `style()` sets.
-fn why_not_taken(c: &str, skipped: &[(&str, bool)]) -> String {
+/// the whole layer (`settable`), which `style()` sets. A third is `group`'s alone:
+/// a mark that draws each row on its own, with nothing to split (`idle`).
+fn why_not_taken(c: &str, skipped: &[(&str, bool)], idle: &[&str]) -> String {
     let named = |settable: bool| -> Vec<String> {
         skipped.iter().filter(|(_, s)| *s == settable).map(|(m, _)| format!("`{m}`")).collect()
     };
@@ -86,6 +117,11 @@ fn why_not_taken(c: &str, skipped: &[(&str, bool)]) -> String {
     if !one.is_empty() {
         parts.push(format!("{} take{} one {c} for the whole layer, not one per row",
                            and_list(&one), if one.len() == 1 { "s" } else { "" }));
+    }
+    if !idle.is_empty() {
+        let idle: Vec<String> = idle.iter().map(|m| format!("`{m}`")).collect();
+        parts.push(format!("{} already draw{} each row on its own, with nothing for `{c}` \
+                            to split", and_list(&idle), if idle.len() == 1 { "s" } else { "" }));
     }
     parts.join(", and ")
 }
@@ -102,10 +138,13 @@ pub(super) fn check_plot_scope(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
         // without `size(population)`, and with a `line` beside them the note below
         // said the plot's binding applied to the points.
         let (mut taken, mut own, mut skipped) = (Vec::new(), Vec::new(), Vec::new());
+        let mut idle = Vec::new();
         for layer in &spec.layers {
             let m = mark_name(&layer.mark);
             if !accepts_binding(&layer.mark, channel) {
                 skipped.push((m, rule_for(&layer.mark, channel).settable));
+            } else if *channel == Channel::Group && plot_group_passes_over(spec, layer) {
+                idle.push(m);
             } else if let Some(mine) = layer.encodings.get(channel) {
                 own.push(format!("`{m}` maps `{c}({})`", mine.field));
             } else {
@@ -113,6 +152,7 @@ pub(super) fn check_plot_scope(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             }
         }
         skipped.dedup();
+        idle.dedup();
         own.dedup();
         if taken.is_empty() && !own.is_empty() {
             out.push(Diagnostic {
@@ -127,7 +167,7 @@ pub(super) fn check_plot_scope(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             });
             continue;
         }
-        if skipped.is_empty() {
+        if skipped.is_empty() && idle.is_empty() {
             continue;
         }
 
@@ -175,7 +215,7 @@ pub(super) fn check_plot_scope(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                 message: format!(
                     "gog: `{c}` maps `{field}` for the whole plot, written before the marks, \
                      and no mark here takes it: {}. {direction}",
-                    why_not_taken(c, &skipped)
+                    why_not_taken(c, &skipped, &idle)
                 ),
             });
             continue;
@@ -189,8 +229,8 @@ pub(super) fn check_plot_scope(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                  {}, so {} left unchanged. Move `{c}({field})` after a mark to bind it to \
                  that mark alone.",
                 or_list(&taken.iter().map(|s| format!("`{s}`")).collect::<Vec<_>>()),
-                why_not_taken(c, &skipped),
-                if skipped.len() == 1 { "it is" } else { "they are" },
+                why_not_taken(c, &skipped, &idle),
+                if skipped.len() + idle.len() == 1 { "it is" } else { "they are" },
             ),
         });
     }
