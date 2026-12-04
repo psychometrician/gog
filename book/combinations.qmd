@@ -369,9 +369,9 @@ glyph_grid("", cols, cols, function(a, b) if (a == b) "·" else look[[paste(a, b
 
 A ∅ marks a pair that composes but that no mark takes together, so the engine
 refuses every sentence that writes both. `range` is drawn by a `line`, a `step`,
-an `interval` or a `ribbon`. `stack` piles a `bar`, an `area`, a `point` or a `text`. So
-a sentence that writes both on a `bar` is refused because of `range`, and on a
-`line` because of `stack`.
+an `interval` or a `ribbon`. `jitter` moves only a `point`. So a sentence that
+writes both on a `point` is refused because of `range`, and on a `line` because
+of `jitter`.
 
 The grid is symmetric, and the rule is the reason. Whether two transforms
 contradict is a fact about their jobs, and it has nothing to do with which one
@@ -394,11 +394,12 @@ draws each row's own low and high, so the rows of a bin give many pairs and no
 one value. That is the exception above,
 written out in the grid.
 
-Three more rules refuse a pair whose jobs differ. A share and a running total
-each work on one number per cell. A pair transform such as `range` computes two,
-a low and a high. The points of a curve such as `density` are where the curve
-was computed, not parts of a whole. So `proportion` and `cumulative` refuse all
-six pair transforms, and the five that compute a curve or a line: `density`,
+Three more rules refuse a pair whose jobs differ. A share, a running total and
+a pile each work on one number per cell. A pair transform such as `range`
+computes two, a low and a high. The points of a curve such as `density` are
+where the curve was computed, not parts of a whole. So `proportion`,
+`cumulative` and `stack` refuse all six pair transforms, and `proportion` and
+`cumulative` also refuse the five that compute a curve or a line: `density`,
 `smooth`, `straight`, `smooth_band` and `straight_band`. `cumulative` also
 refuses `partition`. A partition places its nodes by their parents, not along
 an axis, so there is no order to add them up in. `stack` and `dodge` move marks

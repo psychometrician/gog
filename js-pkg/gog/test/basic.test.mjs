@@ -807,6 +807,20 @@ test("a pie carries a label in each slice", () => {
     /`text` needs `x\(\)`/);
 });
 
+// A stacked line is drawn along the top of each band (ruled 2026-12-04), so a
+// stacked area takes an edge; with nothing to split, it asks for the split.
+test("line * stack edges each band; an unsplit one asks for a split, and a pair is not piled", () => {
+  const t = { k: [1, 2, 3, 1, 2, 3], v: [1, 2, 1, 3, 1, 2], g: ["a", "a", "a", "b", "b", "b"] };
+  const svg = render_svg(plot(data(t), x(col.k), y(col.v), layer(area, stack), color(col.g),
+    layer(line, stack), group(col.g), style({ color: "black", size: 2 })));
+  assert.equal((svg.match(/<polyline[^>]*stroke="black"/g) || []).length, 2, "an edge per band");
+  assert.throws(() => render_svg(plot(data(t), layer(line, stack), x(col.k), y(col.v))),
+    (e) => /no groups to pile up/.test(e.message) && !/funnel/.test(e.message));
+  // A pair gives a pile no one height: each group has a low and a high.
+  assert.throws(() => render_svg(plot(data(t), layer(line, range, stack), x(col.k), y(col.v),
+    color(col.g))), /no one height/);
+});
+
 test("a viewing angle is a number and a label is a string, refused where typed", () => {
   refuses(() => space("left"), /number of degrees/);
   refuses(() => polar("top"), /number of degrees/);

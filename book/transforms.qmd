@@ -2555,8 +2555,8 @@ total means something the pile is the better picture.
 Where `dodge` sets the groups *beside* each other, `stack` piles them *on top*
 of each other along the measure axis, each group starting where the one below it
 ended. It is the collision modifier for the marks that accumulate: `bar` and
-`area` pile heights, `point` piles rows, and `text` labels each segment of a
-pile.
+`area` pile heights, `line` and `step` draw the top of each pile, `point` piles
+rows, and `text` labels each segment of a pile.
 
 Take the dodge example, change `dodge` to `stack`, and sum population instead of
 averaging life expectancy:
@@ -2570,11 +2570,12 @@ data(gm_eras) + bar * sum * stack + x(continent) + y(population) + color(era) +
 *"Given the gapminder eras: bars derived by sum and stack, x is continent, y is
 population, color by era."*
 
-Four marks pile instead of overlapping:
+Six marks pile instead of overlapping:
 
 | Mark derived by `stack` | Shape |
 |---|---|
 | `area * stack` | each region starting at the top of the one below |
+| `line * stack`, `step * stack` | each line along the top of its group's pile: [Giving an area an edge](marks/area.qmd#giving-an-area-an-edge) |
 | `point * bin * stack` | one dot per row, piled into a column, which is the dot plot |
 | `bar * stack` | one segment per group, piled, the plot above |
 | `text * stack` | each group's label in the middle of its own segment: [Labels on stacked bars](marks/text.qmd#labels-on-stacked-bars) |
@@ -2591,20 +2592,24 @@ along the measure axis. Each mark draws that span its own way. A `bar` extends
 from the foot to the top, and an `area` joins those spans along x into one
 region. A `point` has no length, so the span becomes
 *how many dots there are*, which is [the dot plot](#the-dot-plot). A `text` is
-placed at the middle of the span, inside the segment it labels.
+placed at the middle of the span, inside the segment it labels. A `line` or a
+`step` joins the tops of the spans along x, so it draws the upper edge of the
+region `area * stack` fills.
 
 A pile has five conditions, and gog refuses a sentence that breaks one:
 
 | What `stack` needs | Refused, for example | Where it is shown |
 |---|---|---|
-| a mark that can pile | `box * stack`, `line * stack`, `ribbon * stack` | just below |
+| a mark that can pile | `box * stack`, `path * stack`, `ribbon * stack` | just below |
 | a channel that splits the rows into groups, except on a `point` or a centered pile | `bar * stack` alone | just below |
 | on a `point`, a transform that counts the rows | `point * mean * stack` | [The dot plot](#the-dot-plot) |
 | values in one pile that all point the same way | sales of 5 and returns of −3 in one quarter | [A pile has one direction](#a-pile-has-one-direction) |
-| one value for each group in a pile | `gm_eras` stacked with no `sum` | [A pile holds one value for each group](#a-pile-holds-one-value-for-each-group) |
+| one value for each group in a pile | `gm_eras` stacked with no `sum`, or `line * range * stack` | [A pile holds one value for each group](#a-pile-holds-one-value-for-each-group), and just below |
 
-For a `box` or an `interval`, the message names `dodge`, and for a `line`,
-`area`. A `ribbon` already spans a low to a high, so it has no height to pile.
+For a `box` or an `interval`, the message names `dodge`. A `path` joins its rows
+in the table's order, so it has no position along `x` at which groups pile, and
+its message names `area * stack` and `line * stack`. A `ribbon` already spans a
+low to a high, so it has no height to pile.
 `bar * stack` alone is refused, and the message asks for the split. A centered
 pile needs no split, because centering moves even a single bar
 ([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
@@ -2621,6 +2626,18 @@ data(gm_eras) + area * density * stack + x(life) + color(era)
 To compare the shapes of the two eras, overlay them and make the fills partly
 transparent with `style(opacity = 0.5)`, or give each era its own panel with
 `| facet(era)`.
+
+A pair cannot be piled either. `range`, `confidence`, `deviation` and `bounds`
+give each group two values at a position, a low and a high, so there is no one
+height for the next group to start from:
+
+```{r}
+#| error: true
+data(gm_eras) + line * range * stack + x(year) + y(life) + color(continent)
+```
+
+Drop `stack`, and `line * range` draws each continent's low and high at their
+own values.
 
 ### Stacked areas: the case `stack` was built for {#stacked-areas-the-case-stack-was-built-for}
 
@@ -2813,6 +2830,26 @@ week, y is plays, color by genre."*
 One parameter, both geometries. `share` follows the same rule, and so does plain
 `stack`, which hands both marks one span and lets each draw it:
 [No Exceptions](design-laws.qmd#law-2-no-exceptions).
+
+A `line` piled with the same `stack` follows the top of each band on any
+baseline, so you can draw an edge along each band of a streamgraph. Here the
+edges are white and thin:
+
+```{r}
+data(listening) + x(week) + y(plays) +
+  area * stack(baseline = "wiggle") + color(genre) +
+  line * stack(baseline = "wiggle") + group(genre) +
+  style(color = "white", size = 1) + title("A streamgraph with edges")
+```
+
+*"Given the listening table: x is week, y is plays, areas derived by stack on
+the wiggle baseline, colored by genre, and also lines derived by stack on the
+wiggle baseline, grouped by genre."*
+
+Each white line is the top of one genre's band, so the edges show where one
+band ends and the next begins. Write the same `baseline` in both layers: each
+layer computes its own pile, so with another `baseline` the lines leave the band
+edges.
 
 A centered pile may hold one bar. With the categories on `y` and no split,
 `stack(baseline = "center")` hangs each bar so that its middle is at zero, and

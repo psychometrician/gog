@@ -1116,10 +1116,12 @@ export const dodge = bareAtom("transform", { transform: "dodge" });
  * `layer()`, after any statistic, so `layer(bar, sum, stack)` adds up the
  * values and then piles the sums.
  *
- * On bars, areas and text the groups come from a `color()`, `pattern()` or
- * `group()` binding; without one there is nothing to stack, and gog says so. A
- * `text` layer with the same `stack` prints each group's own value in the
- * middle of its segment. Write `stack` bare to pile the values themselves from
+ * On bars, areas, lines and text the groups come from a `color()`,
+ * `pattern()` or `group()` binding; without one there is nothing to stack, and
+ * gog says so. A `text` layer with the same `stack` prints each group's own
+ * value in the middle of its segment. A `line` or `step` layer with the same
+ * `stack` is drawn along the top of each group's pile, which gives each band of
+ * a stacked area an edge. Write `stack` bare to pile the values themselves from
  * zero, or call it to change that.
  *
  * @param {object} [options] Settings, by name.

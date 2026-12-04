@@ -235,6 +235,30 @@ There is no border setting on `area` to use instead. A layered `line` gives the
 edge its own color, width, opacity and stroke pattern. A bar's border settings,
 `border_color` and `border_size`, give only a color and a width.
 
+You give a stacked area its edges the same way, with a layered `line`. The top
+of each region is its own value plus the values of the regions below it, so the
+line needs the same `stack`: `line * stack`. Here `color(country)` is written
+after `area * stack`, so it colors only the regions. `group(country)` splits the
+lines without coloring them, so `style()` can give every edge one color and one
+width:
+
+```{r}
+data(gapminder_asia) + x(year) + y(population) +
+  area * stack + color(country) +
+  line * stack + group(country) + style(color = "black", size = 1.5) +
+  title("area * stack + line * stack: an edge on every region")
+```
+
+*"Given gapminder Asia: x is year, y is population, areas derived by stack,
+colored by country, and also lines derived by stack, grouped by country."*
+
+Each black line runs along the top of one country's region, so every region has
+an edge, from China at the bottom to the Republic of Korea (`Korea, Rep.` in the
+legend) at the top. Without `stack`, each line is drawn at its country's own
+population. For every country above China, that is below the top of its region.
+Change `size` for a thinner or a thicker edge. Any other line setting works as
+well, such as another color or `pattern = "dashed"` in `style()`.
+
 ## One region, one fill {#one-region-one-fill}
 
 The plot above set one opacity for the whole area. Can you map a column to an

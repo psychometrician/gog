@@ -494,7 +494,9 @@ which mark belongs to which group. Without one there is nothing to stack or
 dodge, and the engine says so. `point * dodge` needs none, since the points in
 one category already overlap. `box` and `interval` take `dodge` but not
 `stack`. A `text` layer with the same `stack` prints each group's own value in
-the middle of its segment."""
+the middle of its segment. A `line` or `step` layer with the same `stack` is
+drawn along the top of each group's pile, which gives each band of a stacked
+area an edge."""
 
 # A span, checked here only for *shape*: one finite number. Whether it is a share
 # of the rows, above 0 and at most 1, and whether it leaves each local fit enough

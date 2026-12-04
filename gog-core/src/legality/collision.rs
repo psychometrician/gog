@@ -144,8 +144,9 @@ pub(super) fn check_dodge(
     // 1. Something for dodge to set apart — read off the shared table so the grid
     //    and this refusal name the same mark set.
     if mark_takes_transform(&layer.mark, &Transform::Dodge) == TransformLegality::None {
-        // Each direction draws. A `line` shared `area`'s, "offset by accumulating
-        // (`stack`)", and `line * stack` is refused in turn, toward `area`.
+        // Each direction draws. A `line` is sent to `area * stack`, which fills
+        // each group's band; `line * stack` draws only the bands' tops, the edge
+        // laid over such an area, and alone it reads as values it does not hold.
         let fix = match layer.mark {
             Mark::Area => "A filled area is offset by *accumulating* (`stack`), not by subdividing a width",
             Mark::Line => "A line is a thin stroke with no width to subdivide, so lines that meet \
@@ -338,13 +339,15 @@ pub(super) fn check_group_gathers(
 /// geometry. Well-formed on two conditions, each refused with direction otherwise:
 ///
 /// 1. **A measure to accumulate along.** The three offsets divide the mark set by
-///    geometry — `stack` accumulates (`bar`, `area`, `point`, and `text`, which
-///    writes each segment's own value at its middle), `dodge` subdivides a width
+///    geometry — `stack` accumulates (`bar`, `area`, `point`, `line` and `step`,
+///    which trace each band's top, and `text`, which writes each segment's own
+///    value at its middle), `dodge` subdivides a width
 ///    (`bar`, `box`, `interval`), `jitter` spreads a widthless mark along a category
 ///    (`point`). Elsewhere the refusal names the offset that fits.
 /// 2. **Something at one position to pile** — and that is a different sentence for
 ///    a mark whose element *is* a quantity than for one whose element is a row:
-///    - `bar`/`area` measure a height, and a `text` labels the segment a bar of
+///    - `bar`/`area` measure a height, a `line` or `step` draws the top of the
+///      band an area of the same rows piles, and a `text` labels the segment a bar of
 ///      the same rows draws, so what piles is a split (`split_fields_of`).
 ///      With no split there is one mark per position and nothing to accumulate, so
 ///      it is refused toward adding the split rather than accepted as a silent
@@ -363,7 +366,9 @@ pub(super) fn check_stack(
     // 1. A measure for stack to accumulate along — read off the shared table.
     if mark_takes_transform(&layer.mark, &Transform::Stack) == TransformLegality::None {
         let fix = match layer.mark {
-            Mark::Line | Mark::Step => "An unfilled path has nothing to fill and pile — use `area`, which stacks as filled bands",
+            Mark::Path => "A path joins its rows in the table's order, so it has no position along `x` \
+                           at which groups pile. `area * stack` piles them along `x` as filled \
+                           bands, and `line * stack` draws the top of each band",
             Mark::Box | Mark::Interval => "A box or whisker is set beside its neighbors by subdividing the slot — that is `dodge`, not `stack`",
             Mark::Ribbon => "A ribbon already spans a low to a high, so it measures no height from a baseline to pile — overlapping bands are told apart by transparency (`style(opacity = )`)",
             _ => "stack piles a mark's measured height across groups, which this mark does not have",
@@ -371,8 +376,8 @@ pub(super) fn check_stack(
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `stack` piles on top of one another the bars or areas that a `color` split \
-                 draws at one position — but `{name}` is not one of those. {fix}."
+                "gog: `stack` piles on top of one another the bars, areas or lines that a `color` \
+                 split draws at one position — but `{name}` is not one of those. {fix}."
             ),
         });
         return;
@@ -468,6 +473,30 @@ pub(super) fn check_stack(
     if offset_on_estimate(out, layer, &Transform::Stack) {
         return;
     }
+    // **A pair gives a pile no one height** (ruled 2026-12-04). A pile starts each
+    // group from the top of the one below, and a pair transform gives each group two
+    // values at a position. Only a mark that takes both halves reaches here (`line`,
+    // `step`); every other mark refuses one of them in its own words, and a second
+    // refusal for one mistake would only repeat it. `pile_conflict` is the grid's half.
+    if let Some(p) = layer.transforms.iter().find(|t| is_pair_transform(t))
+        .filter(|p| mark_takes_transform(&layer.mark, p) != TransformLegality::None)
+    {
+        let chain = |keep: &dyn Fn(&Transform) -> bool| std::iter::once(name)
+            .chain(layer.transforms.iter().filter(|t| keep(t)).map(transform_name))
+            .collect::<Vec<_>>().join(" * ");
+        let (written, unpiled) = (chain(&|_| true), chain(&|t| *t != Transform::Stack));
+        let p = transform_name(p);
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{written}` piles one value for each group at a position, and `{p}` gives \
+                 each group two there, a low and a high, so there is no one height for the next \
+                 group to start from. Drop `stack`: `{unpiled}` draws each group's low and high \
+                 at their own values."
+            ),
+        });
+        return;
+    }
     // 2b. A split to separate: any channel that splits (`split_fields_of`). Except
     // under `stack(baseline = "center")`, where a pile of one still moves: centering
     // hangs each bar so its middle is at zero, which is the funnel (2026-11-06). Its
@@ -481,7 +510,12 @@ pub(super) fn check_stack(
         // refuses a centered pile outside the plane, and a message must not suggest
         // a sentence the next check refuses (found 2026-11-29, when the cube's bar
         // began to pile).
-        let funnel = if space_of(spec) == SpaceKind::Flat {
+        //
+        // Nor to a line or a step: centered, a pile of one draws the top of a band
+        // hung on zero, half the value above the axis, which is no funnel.
+        let funnel = if space_of(spec) == SpaceKind::Flat
+            && !matches!(layer.mark, Mark::Line | Mark::Step)
+        {
             " To center each pile of one on zero instead, write \
              `stack(baseline = \"center\")`, which is how a funnel is drawn."
         } else {
@@ -851,20 +885,33 @@ pub(super) fn check_stack_piles(
                           a reader can see that it is negative",
             Mark::Area => "drop `stack`: overlaid areas each run from their own baseline, \
                            translucent so the ones behind show through",
+            // A line has no baseline to keep: it runs through its own values.
+            Mark::Line | Mark::Step => "drop `stack`: without it each group's line runs \
+                                        through its own values, so a negative one shows \
+                                        below zero",
             _ => "drop `stack`: without it each group is drawn from its own baseline",
+        };
+        // A line draws only the top of its band, so what reads backwards is the gap
+        // between two lines rather than a block (found 2026-12-04).
+        let backwards = if matches!(layer.mark, Mark::Line | Mark::Step) {
+            format!("the line going the other way is drawn *below* the one it stands on, so \
+                     the gap between the two would show {} where the number is negative and \
+                     read its sign backwards", vals[j].abs())
+        } else {
+            format!("the band going the other way is drawn *inside* the ones below it, so the \
+                     plot would show a block of {} where the number is negative and read its \
+                     sign backwards", vals[j].abs())
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{name} * stack` piles the groups at one position on top of one another, \
                  and at {at} they disagree in sign — `{}` is {} and `{}` is {}. A pile has one \
-                 direction: the band going the other way is drawn *inside* the ones below it, so \
-                 the plot would show a block of {} where the number is negative and read its sign \
-                 backwards. Either keep the sign and drop the pile — {fix} — or keep the pile and \
-                 drop the sign, stacking magnitudes you took the absolute value of in the host. \
-                 (A pile whose members agree stays legal both ways: all-negative grows downward \
-                 from zero exactly as all-positive grows up.)",
-                groups[i], vals[i], groups[j], vals[j], vals[j].abs(),
+                 direction: {backwards}. Either keep the sign and drop the pile — {fix} — or \
+                 keep the pile and drop the sign, stacking magnitudes you took the absolute \
+                 value of in the host. (A pile whose members agree stays legal both ways: \
+                 all-negative grows downward from zero exactly as all-positive grows up.)",
+                groups[i], vals[i], groups[j], vals[j],
             ),
         });
         return; // one refusal per layer — the first pile names the defect

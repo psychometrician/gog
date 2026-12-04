@@ -627,13 +627,25 @@ pub(super) fn chain_message(
                  shares within each pile."
             )
         }
-        Job::Position => format!(
-            "gog: `{m} * {a} * {b}` arranges the same marks twice — `{a}` and `{b}` \
-             each decide where colliding groups go, and a mark is drawn in one place, so \
-             one of the two would be discarded. Keep whichever you meant: `{m} * {a}` \
-             or `{m} * {b}`. To show both readings, draw them as two plots side by \
-             side rather than as one layer."
-        ),
+        // Only an offset the mark takes is offered: `line * stack * jitter` offered
+        // `line * jitter`, which the jitter check refuses (found 2026-12-04), and a
+        // message never suggests a sentence the next check refuses.
+        Job::Position => {
+            let takes = |t: &Transform| mark_takes_transform(mark, t) != TransformLegality::None;
+            let keep = match (takes(ta), takes(tb)) {
+                (true, true) => format!(
+                    " Keep whichever you meant: `{m} * {a}` or `{m} * {b}`. To show both \
+                     readings, draw them as two plots side by side rather than as one layer."),
+                (true, false) => format!(" A `{m}` does not take `{b}`, so keep `{m} * {a}`."),
+                (false, true) => format!(" A `{m}` does not take `{a}`, so keep `{m} * {b}`."),
+                (false, false) => String::new(),
+            };
+            format!(
+                "gog: `{m} * {a} * {b}` arranges the same marks twice — `{a}` and `{b}` \
+                 each decide where colliding groups go, and a mark is drawn in one place, so \
+                 one of the two would be discarded.{keep}"
+            )
+        }
     }
 }
 

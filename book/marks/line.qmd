@@ -982,11 +982,35 @@ peek(score_band)
 beside a line derived by straight_band, x is gdp, y is life; beside a line from
 the score band, from lower to upper, x is score."*
 
-A line refuses every transform in the Refuses column above. The collision
-modifiers move marks that would be drawn on top of one another, such as
+**Collision modifiers.** Of the collision modifiers, a line takes only `stack`.
+It piles the series as `area * stack` piles regions, and draws each line along
+the top of its own series. So the top line is the total of all five countries,
+and the gap between a line and the line below it is the upper country's
+population. The plots read the `gapminder_asia` table, shown in
+[Basic usage](#basic-usage). On the left, it is easy to read each line as one
+country's population, but only the bottom line, China's, is one. On the right,
+`area * stack` draws the regions under the lines, and each line is the edge of
+one region:
+
+```{r}
+(data(gapminder_asia) + line * stack + x(year) + y(population) +
+   color(country) + title("line * stack")) |
+  (data(gapminder_asia) + x(year) + y(population) + area * stack +
+     color(country) + line * stack + group(country) +
+     style(color = "black") + title("area * stack + line * stack"))
+```
+
+*"Given gapminder Asia: lines derived by stack, x is year, y is population,
+color by country, beside x is year, y is population, areas derived by stack,
+colored by country, and also lines derived by stack, grouped by country."*
+
+[Giving an area an edge](area.qmd#giving-an-area-an-edge) shows how to set the
+edges' color and width.
+
+A line refuses every transform in the Refuses column above. `dodge` and
+`jitter` move marks that would be drawn on top of one another, such as
 [`bar`](bar.qmd) and [`point`](point.qmd). A line is a thin stroke, so two lines
-that meet cross instead. To pile one series on another, use `stack` with
-[`area`](area.qmd). `repel` moves only [`text`](text.qmd) labels.
+that meet cross instead. `repel` moves only [`text`](text.qmd) labels.
 `partition`, `flow` and `cluster` lay out rectangles, bands and branches, which
 [`zone`](zone.qmd), [`ribbon`](ribbon.qmd) and [`path`](path.qmd) draw.
 `layout` places a network, which [`point`](point.qmd), [`text`](text.qmd) and [`edge`](edge.qmd) draw.

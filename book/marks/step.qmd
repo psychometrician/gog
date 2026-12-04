@@ -577,14 +577,32 @@ peek(score_band)
 life, beside a step outline derived by straight_band, x is gdp, y is life;
 beside a step outline from the score band, from lower to upper, x is score."*
 
+**Collision modifiers.** Of the collision modifiers, a step takes only `stack`,
+as a [`line`](line.qmd) does. It raises each staircase by the ones below it, so
+each staircase is drawn at the total of its own series and the series below it,
+not at its own value. Here the stock of the two sites is piled, with North, the
+first site in the table, at the bottom.
+The plot reads the `inventory` table, shown in
+[Multiple series](#multiple-series):
+
+```{r}
+data(inventory) + step * stack + x(week) + y(units) + color(site) +
+  x_label("Week") + y_label("Units in stock") +
+  title("step * stack: the stock of both sites")
+```
+
+*"Given the inventory: step outlines derived by stack, x is week, y is units,
+color by site."*
+
+South's staircase is the top one, and it is the stock of both sites together:
+70 units in week 1, and 85 in week 8. South's own stock is the gap between the
+two staircases: 30 units in week 1, not 70.
+
 A step refuses every transform in the Refuses column above. These are the same
-transforms a [`line`](line.qmd) refuses. The collision modifiers move marks that
+transforms a [`line`](line.qmd) refuses. `dodge` and `jitter` move marks that
 would be drawn on top of one another, such as [`bar`](bar.qmd) and
 [`point`](point.qmd). A step is a thin stroke, so two staircases that meet cross
-instead. A step is also read by its height, and a stack would raise each
-staircase by the ones below it, so its height would no longer be its own value.
-To pile one series on another, use `stack` with [`area`](area.qmd), whose
-filled bands show what each series adds.
+instead.
 `repel` moves only [`text`](text.qmd) labels. `partition`, `flow` and `cluster`
 lay out rectangles, bands and branches, which [`zone`](zone.qmd),
 [`ribbon`](ribbon.qmd) and [`path`](path.qmd) draw. `layout` places a network,

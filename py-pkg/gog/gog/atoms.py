@@ -1437,7 +1437,9 @@ stack = with_help(_Stack("transform", transform="stack"), """
     binding that says which mark belongs to which group. Without one there is
     nothing to stack, and the engine says so. `box` and `interval` take
     `dodge` but not `stack`. A `text` layer with the same `stack` prints each
-    group's own value in the middle of its segment. Used bare it piles the
+    group's own value in the middle of its segment. A `line` or `step` layer
+    with the same `stack` is drawn along the top of each group's pile, which
+    gives each band of a stacked area an edge. Used bare it piles the
     values from zero; called, it takes the settings given.
 
     Parameters

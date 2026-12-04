@@ -1144,6 +1144,17 @@ end
     lone_text = try; render_svg(data(pie_t) + text * count * stack + label(:count)); "" catch e; e.msg end
     @test occursin("`text` needs `x()`", lone_text)
 
+    # A stacked line is drawn along the top of each band (ruled 2026-12-04), so a
+    # stacked area takes an edge; with nothing to split, it asks for the split.
+    edge_t = (k = [1, 2, 3, 1, 2, 3], v = [1, 2, 1, 3, 1, 2], g = ["a", "a", "a", "b", "b", "b"])
+    edge_svg = render_svg(data(edge_t) + x(:k) + y(:v) + area * stack + color(:g) +
+                          line * stack + group(:g) + style(color = "black", size = 2))
+    @test length(collect(eachmatch(r"<polyline[^>]*stroke=\"black\"", edge_svg))) == 2
+    lone_line = try; render_svg(data(edge_t) + line * stack + x(:k) + y(:v)); "" catch e; e.msg end
+    @test occursin("no groups to pile up", lone_line) && !occursin("funnel", lone_line)
+    # A pair gives a pile no one height: each group has a low and a high.
+    @refuses render_svg(data(edge_t) + line * range * stack + x(:k) + y(:v) + color(:g)) "no one height"
+
     # The mesh lines: the seam hairline each face already carried, handed over.
     @test occursin("stroke=\"white\"",
                    render_svg(data(surf) + surface + x(:gx) + y(:gy) + z(:h) +

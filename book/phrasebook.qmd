@@ -38,6 +38,7 @@ that does the same thing is beside it on the right.
 | `geom_line()` | `line` |
 | `geom_step()` | `step` |
 | `geom_area()` | `area` |
+| `geom_area(colour = "black")` | `area * stack + color(g) + line * stack + group(g) + style(color = "black")`. ggplot2 stacks the areas by default, and `colour` draws a line along the top of each band. gog draws that edge as a `line` piled with the same `stack`, laid over the bands ([Giving an area an edge](marks/area.qmd#giving-an-area-an-edge)) |
 | `geom_col()` | `bar`, one bar per row. `geom_col()` stacks the rows of one category, while `bar` draws them overlapping, each from zero. With several rows per category, write `bar * sum` for their total |
 | `geom_bar()`, which counts the rows for you | `bar * count`, because `bar` alone counts nothing |
 | `geom_histogram(bins = 30)` | `bar * bin(30)`. The thirty bins are placed differently: gog's run exactly from the smallest value to the largest, while `geom_histogram()` makes each bin a little wider and centers the first and last on the smallest and largest values ([Where the bin edges fall](marks/bar.qmd#where-the-bin-edges-fall)) |

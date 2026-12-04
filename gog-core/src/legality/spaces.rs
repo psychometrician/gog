@@ -364,10 +364,13 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                 // in every space but the plane.
                 //
                 // A point's swarm is said by `check_swarm`, and a mark that does not
-                // take the offset is refused by its own check.
+                // take the offset is refused by its own check. Nor is it said of a mark
+                // the cube rules out (a line, a step, an area, a ribbon): its own
+                // refusal says why, and this one would call the sentence valid.
                 if !(layer.mark == Mark::Bar && *o == Transform::Stack)
                     && !(layer.mark == Mark::Point && *o == Transform::Dodge)
                     && mark_takes_transform(&layer.mark, o) != TransformLegality::None
+                    && super::positions::z_refusal_kind(&layer.mark) != DiagnosticKind::Illegal
                 {
                     let o = transform_name(o);
                     let summarize = if layer.mark == Mark::Bar {

@@ -1529,7 +1529,9 @@ cluster <- function(value, over) {
 #' \describe{
 #'   \item{`stack`}{Piles the marks of each group end to end, so the total is the
 #'     height of the pile. A `text` layer with the same `stack` prints each
-#'     group's own value in the middle of its segment.}
+#'     group's own value in the middle of its segment. A `line` or `step` layer
+#'     with the same `stack` is drawn along the top of each group's pile, which
+#'     gives each band of a stacked area an edge.}
 #'   \item{`dodge`}{Places them side by side instead, so each is measured from the
 #'     same baseline and they can be compared directly. On `point` it moves each
 #'     point across its category only as far as needed so that no two points
@@ -1572,8 +1574,9 @@ dodge   <- structure(list(type = "transform", transform = "dodge"),   class = "g
 # each mark draws that span as its own geometry: `bar` and `area` fill it (each
 # group sitting on the cumulative height of the ones below), and `point`, having
 # no length to stretch, spends it on how many dots there are — the dot plot,
-# `point * bin * stack`.  Refused with direction elsewhere (`line`/`step` ->
-# `area`, `box`/`interval` -> `dodge`).  Used bare it takes no parameter:
+# `point * bin * stack`; `line` and `step` draw the span's top, the edge of a
+# stacked area's band (ruled 2026-12-04).  Refused with direction elsewhere
+# (`box`/`interval` -> `dodge`).  Used bare it takes no parameter:
 # `bar * count * stack`, `area * sum * stack`, `point * bin * stack`.  What it
 # needs beside itself differs by mark for one reason — a bar element *is* a
 # quantity, so a `color` split is what piles; a point element is a *row*, so a

@@ -1065,6 +1065,26 @@ ok("a pie carries a label in each slice")
 refuses("an unsplit text with no x",
         lambda: render_svg(data(_pie, name="pie") + text * count * stack + label(col.count)))
 
+# A stacked line is drawn along the top of each band (ruled 2026-12-04), so a
+# stacked area takes an edge; with nothing to split, it asks for the split.
+_edge = {"k": [1, 2, 3, 1, 2, 3], "v": [1, 2, 1, 3, 1, 2], "g": ["a"] * 3 + ["b"] * 3}
+_edge_svg = render_svg(data(_edge, name="edge") + x(col.k) + y(col.v) + area * stack +
+                       color(col.g) + line * stack + group(col.g) +
+                       style(color="black", size=2))
+assert len(re.findall(r'<polyline[^>]*stroke="black"', _edge_svg)) == 2, "an edge per band"
+try:
+    render_svg(data(_edge, name="edge") + line * stack + x(col.k) + y(col.v))
+    raise AssertionError("an unsplit line * stack should be refused")
+except GogError as error:
+    assert "no groups to pile up" in str(error) and "funnel" not in str(error), str(error)
+# A pair gives a pile no one height: each group has a low and a high.
+try:
+    render_svg(data(_edge, name="edge") + line * range * stack + x(col.k) + y(col.v) + color(col.g))
+    raise AssertionError("line * range * stack should be refused")
+except GogError as error:
+    assert "no one height" in str(error), str(error)
+ok("line * stack edges each band; an unsplit one asks for a split, and a pair is not piled")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 assert 'stroke="white"' in render_svg(
     data(surf, name="surf") + surface + x(col.gx) + y(col.gy) + z(col.h) +

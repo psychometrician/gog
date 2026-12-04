@@ -789,6 +789,26 @@ if (!grepl("`text` needs `x()`", lone_text, fixed = TRUE))
   stop("FAIL: an unsplit text with no x should be refused; got: ", lone_text)
 cat("PASS: a pie carries a label in each slice, and an unsplit text still needs its x\n")
 
+# A stacked line is drawn along the top of each band (ruled 2026-12-04), so a
+# stacked area takes an edge; with nothing to split, it asks for the split.
+edge_t <- data.frame(k = c(1, 2, 3, 1, 2, 3), v = c(1, 2, 1, 3, 1, 2),
+                     g = rep(c("a", "b"), each = 3))
+edge_svg <- render_svg(data(edge_t) + x(k) + y(v) + area * stack + color(g) +
+                         line * stack + group(g) + style(color = "black", size = 2))
+if (lengths(regmatches(edge_svg, gregexpr('<polyline[^>]*stroke="black"', edge_svg))) != 2)
+  stop("FAIL: line * stack should draw one black edge for each band")
+lone_line <- tryCatch({ render_svg(data(edge_t) + line * stack + x(k) + y(v)); "" },
+                      error = function(e) conditionMessage(e))
+if (!grepl("no groups to pile up", lone_line, fixed = TRUE) ||
+    grepl("funnel", lone_line, fixed = TRUE))
+  stop("FAIL: an unsplit line * stack should ask for a split, with no funnel; got: ", lone_line)
+# A pair gives a pile no one height: each group has a low and a high.
+pair_pile <- tryCatch({ render_svg(data(edge_t) + line * range * stack + x(k) + y(v) + color(g)); "" },
+                      error = function(e) conditionMessage(e))
+if (!grepl("no one height", pair_pile, fixed = TRUE))
+  stop("FAIL: line * range * stack should be refused, a pair is not piled; got: ", pair_pile)
+cat("PASS: line * stack edges each band; an unsplit one asks for a split, and a pair is not piled\n")
+
 # The mesh lines: the seam hairline each face already carried, handed to the caller.
 meshed <- render_svg(data(surf_grid) + surface + x(gx) + y(gy) + z(h) +
                        style(border_color = "white", border_size = 0.6))

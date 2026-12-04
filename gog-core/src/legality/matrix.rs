@@ -584,6 +584,14 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
         Transform::Stack => match mark {
             // A measured height to accumulate.
             Mark::Bar | Mark::Area => Combines,
+            // The top of each band a pile of areas draws (ruled 2026-12-04). An
+            // area's edge is a layered line, and with the line refused here a
+            // stacked area could take no edge at all: `area + line` traced each
+            // group's own value, not its band. A line reads the same cumulative
+            // top an area's upper boundary does, so `area * stack + line * stack`
+            // outlines every band, in any color, width or dash. A `step` is the
+            // same stroke drawn level between positions, and piles alike.
+            Mark::Line | Mark::Step => Combines,
             // A tally to pile as glyphs — the dot plot (spec §5). A point has no
             // height of its own, so it cannot accumulate one; what it accumulates
             // is *itself*, one dot per row counted, which is the same span
@@ -1128,6 +1136,18 @@ pub(super) fn offset_conflict(a: &Transform, b: &Transform) -> bool {
     (estimate(a) && offset(b)) || (estimate(b) && offset(a))
 }
 
+/// **Can `stack` pile what this transform measured?** The fifth pairwise rule
+/// (ruled 2026-12-04), and the share rule's reason again: a pile starts each group
+/// from the top of the one below, so it needs one number per group at each position,
+/// and a pair transform leaves two, a low and a high. Until `line` and `step` took
+/// `stack` no mark took both halves, so the grid drew these cells ∅; once they did,
+/// `line * range * stack` piled each group's span on the one below and drew a life
+/// expectancy of 600 years. `smooth_band` and `straight_band` are pairs as well, and
+/// meet `offset_conflict` first. `check_stack` owns the sentence.
+pub(super) fn pile_conflict(a: &Transform, b: &Transform) -> bool {
+    (a == &Transform::Stack && is_pair_transform(b)) || (b == &Transform::Stack && is_pair_transform(a))
+}
+
 /// **Can `jitter` find a band beside this transform?** The fourth pairwise rule.
 /// `jitter` spreads points within a category's band and is drawn by `point` alone;
 /// `bin`, `density`, `smooth` and `smooth_band` each run along a number line and
@@ -1262,14 +1282,16 @@ pub fn rules_matrix() -> RulesMatrix {
                 &[a.clone(), b.clone()],
                 crate::transform::JobContext::default(),
             );
-            // Four rules, not one: a job filled twice, a normalizer with nothing it
-            // can divide, an offset with nothing that collides, or a spread with no
-            // band. Each is a refusal a caller meets, so each belongs here.
+            // Five rules, not one: a job filled twice, a normalizer with nothing it
+            // can divide, an offset with nothing that collides, a pile of what is not
+            // one number, or a spread with no band. Each is a refusal a caller meets,
+            // so each belongs here.
             let accumulates = [a, b].contains(&&Transform::Cumulative);
             let why = conflict.map(|(_, _, j)| job_wire(j))
                 .or_else(|| normalizer_conflict(a, b)
                     .then_some(if accumulates { "total" } else { "share" }))
                 .or_else(|| offset_conflict(a, b).then_some("collision"))
+                .or_else(|| pile_conflict(a, b).then_some("pile"))
                 .or_else(|| band_conflict(a, b).then_some("band"));
             chain_cells.push(ChainCell {
                 a: transform_name(a),

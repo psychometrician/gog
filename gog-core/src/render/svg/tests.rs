@@ -11036,6 +11036,41 @@ fn stacked_areas_trace_a_floor_instead_of_the_baseline() {
         "a stacked band retraces its floor: 3 top + 3 floor = 6, got {stacked:?}");
 }
 
+/// **A stacked line is drawn through the top of its band** (ruled 2026-12-04), so
+/// `area * stack + line * stack` edges every band of a pile, on every baseline and
+/// as shares. The line's vertices are the band polygon's upper boundary, point for
+/// point.
+#[test]
+fn a_stacked_line_traces_the_top_of_its_band() {
+    let df = DataFrame::new()
+        .with_float("x", vec![0.0, 1.0, 2.0, 0.0, 1.0, 2.0])
+        .with_float("y", vec![1.0, 2.0, 1.0, 3.0, 1.0, 2.0])
+        .with_str("g", ["a", "a", "a", "b", "b", "b"].into_iter().map(String::from).collect());
+    let data = HashMap::from([("t".to_string(), df)]);
+    let points = |svg: &str, tag: &str| -> Vec<Vec<String>> {
+        svg.lines().filter(|l| l.contains(tag))
+            .map(|l| l.split("points=\"").nth(1).unwrap_or("").split('"').next().unwrap_or("")
+                .split_whitespace().map(String::from).collect())
+            .collect()
+    };
+    for (share, baseline) in [(None, None), (Some(true), None),
+                              (None, Some("center")), (None, Some("wiggle"))] {
+        let stack = crate::ir::StackSpec { share, baseline: baseline.map(String::from) };
+        let mut area = Layer::new(Mark::Area).encode(Channel::Color, "g").transform(Transform::Stack);
+        area.stack = Some(stack.clone());
+        let mut line = Layer::new(Mark::Line).encode(Channel::Group, "g").transform(Transform::Stack);
+        line.stack = Some(stack);
+        let spec = PlotSpec::new().data("t").x("x").y("y").layer(area).layer(line);
+        let svg = SvgRenderer::default().render(&spec, &data);
+        let (bands, lines) = (points(&svg, "<polygon"), points(&svg, "<polyline"));
+        assert_eq!((bands.len(), lines.len()), (2, 2), "{share:?} {baseline:?}: two bands, two lines");
+        for (band, line) in bands.iter().zip(&lines) {
+            assert_eq!(&band[..3], &line[..],
+                "{share:?} {baseline:?}: the line is the band's top, point for point");
+        }
+    }
+}
+
 /// **A name the reader wrote survives an axis that draws no numbers.** A moved
 /// pile and a partition's ring index both drop their ticks and the name gog
 /// would derive, and both dropped a written `y_label()` as well, accepted and

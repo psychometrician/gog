@@ -7970,9 +7970,9 @@ fn dodge_needs_a_width_bearing_mark_and_refuses_the_rest_with_direction() {
     );
 
     // A filled area is offset by accumulating, so its refusal points at `stack`.
-    // A line refuses `stack` too, so its refusal says why a thin stroke needs
-    // neither, and points at `area * stack` for piling the groups: it had shared
-    // the area's `stack`.
+    // A line's refusal says why a thin stroke needs no dodge, and points at
+    // `area * stack` for piling the groups as bands; `line * stack` draws only the
+    // bands' tops (2026-12-04). Both directions draw.
     let d = check(&split(Mark::Area, "gdp"), &data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("accumulating* (`stack`)")), "{:?}", msgs(&d));
@@ -7985,8 +7985,8 @@ fn dodge_needs_a_width_bearing_mark_and_refuses_the_rest_with_direction() {
         let stacked = check(&PlotSpec::new().data("t").x("gdp").y("life")
             .layer(Layer::new(m.clone()).transform(Transform::Stack)
                 .encode(Channel::Color, "continent")), &data());
-        assert_eq!(stacked.iter().any(Diagnostic::is_fatal), m == Mark::Line,
-            "{m:?} * stack: {:?}", msgs(&stacked));
+        assert!(!stacked.iter().any(Diagnostic::is_fatal),
+            "{m:?} * stack draws: {:?}", msgs(&stacked));
     }
 
     // A filled band has no width to subdivide, and no baseline to stack — its
@@ -8154,7 +8154,8 @@ fn dodge_needs_a_split_but_then_composes_cleanly() {
 #[test]
 fn stack_needs_an_accumulating_mark_and_refuses_the_rest_with_direction() {
     // `stack`'s geometry is accumulation, so it is legal on the marks that can
-    // accumulate — bar/area by length, `point` by piling dots — and every other
+    // accumulate — bar/area by length, line/step as each band's top, `point` by
+    // piling dots — and every other
     // mark is refused with the offset that *does* fit named, the mirror of the
     // dodge division.
     let split = |m: Mark, x: &str, extra: &[Transform]| {
@@ -8165,11 +8166,12 @@ fn stack_needs_an_accumulating_mark_and_refuses_the_rest_with_direction() {
     };
     let msgs = |d: &[Diagnostic]| d.iter().map(|x| x.message.clone()).collect::<Vec<_>>();
 
-    // An unfilled path has nothing to fill and pile — points at area.
+    // A line or a step traces the top of each band (ruled 2026-12-04), so the edge
+    // of a stacked area can be drawn: nothing about the pile is refused.
     for m in [Mark::Line, Mark::Step] {
         let d = check(&split(m.clone(), "gdp", &[]), &data());
-        assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal && x.message.contains("area")),
-            "{m:?} * stack should be refused toward area: {:?}", msgs(&d));
+        assert!(!d.iter().any(|x| x.kind == DiagnosticKind::Illegal && x.message.contains("stack")),
+            "{m:?} * stack should pile: {:?}", msgs(&d));
     }
 
     // A width-bearing mark subdivides its slot instead — points at dodge.
@@ -8185,6 +8187,111 @@ fn stack_needs_an_accumulating_mark_and_refuses_the_rest_with_direction() {
     let d = check(&split(Mark::Ribbon, "gdp", &[Transform::Range]), &data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal && x.message.contains("opacity")),
         "ribbon * range * stack should be refused toward opacity: {:?}", msgs(&d));
+
+    // A path joins its rows in table order, so it has no position to pile at; the
+    // refusal sends it to the band and to the line that edges it.
+    let d = check(&split(Mark::Path, "gdp", &[]), &data());
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
+            && x.message.contains("area * stack") && x.message.contains("line * stack")),
+        "path * stack should be refused toward area * stack and line * stack: {:?}", msgs(&d));
+}
+
+/// **A pile of lines meets the refusals a pile of areas does, said of a line**
+/// (ruled 2026-12-04). Opening `line * stack` let a line reach checks worded for
+/// bars and areas: each one here was found by drawing the sentence.
+#[test]
+fn a_stacked_line_is_refused_in_a_line_s_own_words() {
+    let msgs = |d: &[Diagnostic]| d.iter().map(|x| x.message.clone()).collect::<Vec<_>>();
+    let illegal = |d: &[Diagnostic]| d.iter().filter(|x| x.kind == DiagnosticKind::Illegal)
+        .map(|x| x.message.clone()).collect::<Vec<_>>().join("\n");
+
+    // No split: asked for one, and offered no funnel, since a centered line of one
+    // is half its value above the axis. An area keeps the offer.
+    for m in [Mark::Line, Mark::Step] {
+        let spec = PlotSpec::new().data("t").x("gdp").y("life")
+            .layer(Layer::new(m.clone()).transform(Transform::Stack));
+        let said = illegal(&check(&spec, &data()));
+        assert!(said.contains("no groups to pile up"), "{m:?}: {said}");
+        assert!(!said.contains("funnel"), "{m:?} is offered no funnel: {said}");
+    }
+    let area = PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Area).transform(Transform::Stack));
+    assert!(illegal(&check(&area, &data())).contains("funnel"), "an area keeps the offer");
+
+    // Mixed signs: what reads backwards is the gap between two lines, not a block,
+    // and without the pile a line runs through its own values.
+    let signed = HashMap::from([("p".to_string(), DataFrame::new()
+        .with_str("q", vec!["Q1".into(), "Q1".into()])
+        .with_str("kind", vec!["sales".into(), "returns".into()])
+        .with_float("v", vec![5.0, -3.0]))]);
+    let line = PlotSpec::new().data("p").x("q").y("v")
+        .layer(Layer::new(Mark::Line).transform(Transform::Stack).encode(Channel::Color, "kind"));
+    let said = illegal(&check(&line, &signed));
+    assert!(said.contains("disagree in sign") && said.contains("the line going the other way")
+            && said.contains("runs through its own values") && !said.contains("block"),
+        "a mixed pile of lines is said of lines: {said}");
+
+    // Two offsets: only the one the mark takes is offered. A line does not take
+    // `jitter`, so `line * jitter` is never the way out; a point takes both.
+    let jittered = PlotSpec::new().data("t").x("gdp").y("life").layer(Layer::new(Mark::Line)
+        .transform(Transform::Stack).transform(Transform::Jitter).encode(Channel::Color, "continent"));
+    let said = illegal(&check(&jittered, &data()));
+    assert!(said.contains("keep `line * stack`") && !said.contains("`line * jitter`"),
+        "a refused offset is not offered: {said}");
+    let point = PlotSpec::new().data("t").x("continent").layer(Layer::new(Mark::Point)
+        .transform(Transform::Count).transform(Transform::Stack).transform(Transform::Dodge));
+    assert!(illegal(&check(&point, &data())).contains("`point * stack` or `point * dodge`"),
+        "a point takes both offsets, and both are offered: {:?}", msgs(&check(&point, &data())));
+
+    // In the cube a line is ruled out, and only that is said: not "valid grammar
+    // this engine does not draw".
+    let cube = PlotSpec::new().data("t").x("gdp").y("life").z("life")
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default()))
+        .layer(Layer::new(Mark::Line).transform(Transform::Stack).encode(Channel::Color, "continent"));
+    let d = check(&cube, &data());
+    assert!(!d.iter().any(|x| x.message.contains("valid grammar")),
+        "a line in the cube is refused once, as a line: {:?}", msgs(&d));
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal && x.message.contains("path")),
+        "and sent to `path`: {:?}", msgs(&d));
+
+    // A pair gives a pile no one height (ruled 2026-12-04): `line * range * stack`
+    // piled each group's span on the one below. Refused once, with the sentence
+    // that draws, and the grid says the same of every pair transform.
+    let banded = {
+        let mut d = data();
+        let t = d.remove("t").unwrap()
+            .with_float("lo", vec![3.0, 4.0, 5.0]).with_float("hi", vec![5.0, 6.0, 7.0]);
+        d.insert("t".to_string(), t);
+        d
+    };
+    for m in [Mark::Line, Mark::Step] {
+        for p in [Transform::Range, Transform::Confidence, Transform::Deviation, Transform::Bounds] {
+            let mut layer = Layer::new(m.clone()).transform(p.clone()).transform(Transform::Stack)
+                .encode(Channel::Color, "continent");
+            if p == Transform::Bounds {
+                layer.bounds = Some(crate::ir::BoundsSpec {
+                    lower: Some("lo".into()), upper: Some("hi".into()), ..Default::default()
+                });
+            }
+            let d = check(&PlotSpec::new().data("t").x("gdp").y("life").layer(layer), &banded);
+            let refused: Vec<_> = d.iter().filter(|x| x.kind == DiagnosticKind::Illegal).collect();
+            let (mn, pn) = (mark_name(&m), transform_name(&p));
+            assert_eq!(refused.len(), 1, "{mn} * {pn} * stack is refused once: {:?}", msgs(&d));
+            assert!(refused[0].message.contains("no one height")
+                    && refused[0].message.contains(&format!("Drop `stack`: `{mn} * {pn}`")),
+                "{mn} * {pn} * stack: {:?}", msgs(&d));
+        }
+    }
+    // A ribbon refuses `stack` itself, so the pair is not said a second time.
+    let ribbon = PlotSpec::new().data("t").x("gdp").y("life").layer(Layer::new(Mark::Ribbon)
+        .transform(Transform::Range).transform(Transform::Stack).encode(Channel::Color, "continent"));
+    let d = check(&ribbon, &data());
+    assert!(!d.iter().any(|x| x.message.contains("no one height")), "{:?}", msgs(&d));
+    let mtx = rules_matrix();
+    for p in ["range", "confidence", "deviation", "bounds"] {
+        let cell = mtx.chain_cells.iter().find(|c| c.a == p && c.b == "stack").unwrap();
+        assert!(!cell.legal && cell.job == Some("pile"), "{p} * stack in the grid");
+    }
 }
 
 #[test]
@@ -8937,9 +9044,10 @@ fn the_published_chain_grid_matches_what_the_engine_refuses() {
             // it gives one of the pair reasons (a job done twice, a share or a total of
             // what is not one number, an offset with nothing to move), not a column the
             // table lacks or an axis the pair cannot sit on.
-            const PAIR_REASONS: [&str; 9] = ["twice", "takes none", "a share of a span",
+            const PAIR_REASONS: [&str; 10] = ["twice", "takes none", "a share of a span",
                 "nothing to normalize", "no total to divide by", "would add up",
-                "two scales at once", "do not line up", "nothing to measure in them"];
+                "two scales at once", "do not line up", "nothing to measure in them",
+                "no one height"];
             let names_pair = |m: &str| {
                 let head = m.split('`').nth(1).unwrap_or("");
                 let toks: Vec<&str> = head.split(" * ")
@@ -8968,7 +9076,7 @@ fn the_published_chain_grid_matches_what_the_engine_refuses() {
     // twice, a share of what is not one number, a total of what is not one.
     for cell in &mtx.chain_cells {
         if let Some(j) = cell.job {
-            assert!(["extent", "measure", "scale", "position", "share", "total", "collision", "band"]
+            assert!(["extent", "measure", "scale", "position", "share", "total", "collision", "pile", "band"]
                 .contains(&j),
                 "`{} * {}` reports an unknown reason `{j}`", cell.a, cell.b);
         }

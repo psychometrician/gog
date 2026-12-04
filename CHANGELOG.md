@@ -114,8 +114,23 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   the nearest one. Each value must fit the mark: a glyph on `point`, a stroke
   pattern on a line, a fill texture on a bar. Other channels refuse `values`,
   and `color` points to `palette()`.
+- **A stacked area can take an edge: `line * stack` and `step * stack` draw.**
+  A line piled with the same `stack` is drawn along the top of each group's
+  pile, so `area * stack + color(country) + line * stack + group(country) +
+  style(color = "black", size = 1.5)` outlines every band, in any color, width
+  or dash, on every baseline and as shares. Both were refused before, toward
+  `area`, so a stacked area could take no edge at all: a plain `line` traces
+  each group's own value, not its band. A pair is not piled: `line * range *
+  stack` is refused, because each group has a low and a high at a position and
+  no one height for the next group to start from. The same holds for
+  `confidence`, `deviation` and `bounds`.
 
 ### Changed
+
+- **Two offsets written together are offered only as the mark takes them.**
+  `bar * stack * jitter` offered `bar * stack` or `bar * jitter`, and a bar
+  refuses `jitter`. It now offers `bar * stack` alone. `path * stack` now
+  points to `area * stack` and `line * stack`.
 
 - **A density on a map or a globe is estimated along the earth.**
   `path * density + x(lon) + y(lat) + map()` measures the distance between rows
