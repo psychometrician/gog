@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: 40fd513ea1eb4cc77454dd8c5969908b904206e8}
+gog-translation: {lang: ko, source: channels.qmd, commit: 87216da4}
 ---
 
 # 채널과 범례
@@ -339,6 +339,8 @@ data(gapminder_asia) + line + x(year) + y(life) +
 색도 칠하고 행도 나누고 싶다면 범주형 열을 넣은 `color(field)` 하나만 쓰면 됩니다. 이 채널만 써도 행은 저절로 나뉩니다. `surface`는 다릅니다. 곡면(sheet)에서는 색이 면(face)마다 하나씩 정해질 뿐이고, 곡면을 따로따로 그리려면 `group`을 써야 합니다([한 바닥 위의 두 곡면](marks/surface.qmd#two-sheets-over-one-floor) 참고).
 
 `bar`, `point`, `text`는 행마다 도형이나 레이블을 하나씩 그리므로, 행을 무리로 나누기만 해서는 그래프가 달라지지 않습니다. 그래서 이 세 마크에 `group`을 쓰면, gog는 무리를 쓰는 변환이 함께 있을 때만 그래프를 그립니다. 무리마다 값을 하나씩 계산하는 `mean` 같은 통계값 변환, 무리를 나란히 놓는 `dodge`, 그리고 `bar`와 `text`에서는 무리를 쌓아 올리는 `stack`이 그런 변환입니다. `gm_eras` 데이터에는 나라마다 1957년 행과 2007년 행이 하나씩 있고, `era` 열에는 그 행이 어느 해인지가 적혀 있습니다. 이 데이터에 `bar * mean * dodge + group(era)`를 쓰면, 시대마다 막대가 하나씩 한 가지 색으로 나란히 그려집니다([색 없이 나누기](marks/bar.qmd#splitting-without-color) 참고). `bar * mean * dodge`와 함께 `text * mean * dodge + group(era)`를 쓰면, 시대마다 평균이 그 시대의 막대 위에 적힙니다([나란히 놓은 막대 위의 레이블](marks/text.qmd#labels-on-dodged-bars) 참고).
+
+마크보다 앞에 쓴 `group(country)`는 `line`을 나라마다 하나씩으로 나누고, `point`는 그대로 둡니다. gog는 그대로 둔 점을 메시지로 알려 줍니다([마크보다 앞에 쓴 채널이 적용되지 않는 마크](encoding-scope.qmd#a-plot-scoped-channel-and-the-marks-left-unchanged)).
 
 ## 여러 채널을 함께 쓰기 {#multiple-channels}
 

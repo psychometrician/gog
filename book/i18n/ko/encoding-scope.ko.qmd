@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: encoding-scope.qmd, commit: b70e4f24}
+gog-translation: {lang: ko, source: encoding-scope.qmd, commit: 87216da4}
 ---
 
 # 인코딩 범위
@@ -223,7 +223,28 @@ data(gapminder_asia) + x(year) + y(life) + size(population) +
 
 *"gapminder Asia에서: x는 year, y는 life, size는 population별, box, 그리고 또 point."*
 
-그래프에 그 채널을 쓸 수 있는 마크가 하나도 없으면, 그 채널을 써도 그래프에서 달라지는 것이 없습니다. 그래서 gog는 문장을 거부합니다.
+마크보다 앞에 쓴 `group`도 어떤 마크는 그대로 둘 수 있습니다. 다만 이유가 다릅니다. `line`에서 `group`은 하나로 이어진 선을 나라마다 하나씩으로 나눕니다. `point`는 이미 행마다 점을 하나씩 따로 그리므로, `group`이 나눌 것이 없습니다. 점에 통계값 변환이나 `dodge`가 함께 있을 때만 `group`이 점에 쓰입니다([`group`](channels.qmd#group)). 그래서 마크보다 앞에 쓴 `group(country)`는 선을 나누고 점은 그대로 두며, gog가 이를 알려 줍니다.
+
+```{r}
+#| message: true
+data(gapminder_asia) + x(year) + y(life) + group(country) +
+  line +
+  point
+```
+
+*"gapminder Asia에서: x는 year, y는 life, country별로 묶음, line, 그리고 또 point."*
+
+메시지에 나온 대로 `group(country)`를 `line` 뒤에 쓰면, 메시지 없이 같은 그래프를 그립니다.
+
+그래프에 그 채널을 쓸 수 있는 마크가 하나도 없으면, 그 채널을 써도 그래프에서 달라지는 것이 없습니다. 그래서 gog는 문장을 거부합니다. 점만 있으면 `group(country)`는 거부됩니다. `point`에 쓴 `group`에는 `dodge`나 통계값 변환이 함께 있어야 하기 때문입니다([거부하는 문장](marks/point.qmd#what-it-refuses)).
+
+```{r}
+#| error: true
+data(gapminder_asia) + x(year) + y(life) + group(country) +
+  point
+```
+
+상자만 있을 때의 `size(population)`도 거부됩니다.
 
 ```{r}
 #| error: true
@@ -235,7 +256,7 @@ data(gapminder_asia) + x(year) + y(life) + size(population) +
 
 ## `data()`: 한 문장에 두 번째 데이터 쓰기 {#data-a-second-table-in-one-sentence}
 
-예측값, 임계값(threshold), 레이블(label) 같은 것은 대개 따로 데이터에 담겨 있으므로, 그래프 하나에 데이터를 두 개 쓰는 일이 많습니다. 데이터가 두 개일 때의 규칙은 [데이터](data.qmd) 장에서 이미 설명했는데, 이 규칙도 범위를 정하는 규칙입니다. 첫 `data()`는 그래프의 데이터를 정하고, 그 뒤에 오는 `data()`는 바로 뒤에 쓴 마크에 적용됩니다.
+예측값, 임계값(threshold), 레이블(label) 같은 것은 대개 따로 데이터에 담겨 있으므로, 그래프 하나에 데이터를 두 개 쓰는 일이 많습니다. 데이터가 두 개일 때의 규칙은 [데이터](data.qmd) 장에서 이미 설명했는데, 이 규칙도 범위를 정하는 규칙입니다. 첫 `data()`는 그래프의 데이터를 정하고, 그 뒤에 오는 `data()`는 바로 뒤에 쓴 마크에 적용됩니다. 아래 그래프는 [축은 하나, 레이어마다 읽는 열](#one-axis-and-which-column-each-layer-reads)에서 본 `actuals` 데이터와, 아래에 보이는 `forecast` 데이터를 읽습니다.
 
 ```{r}
 #| echo: false

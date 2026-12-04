@@ -71,7 +71,7 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `aes(shape = g)` | `shape(g)` |
 | `aes(alpha = v)` | `opacity(v)` |
 | `aes(linetype = g)` | `pattern(g)`. 선이면 선에 쓰는 pattern 값으로, 칠한 부분이면 면에 쓰는 pattern 값으로 그립니다 |
-| `aes(group = g)` | `group(g)` |
+| `aes(group = g)` | `group(g)`. `ggplot()` 안의 `aes(group = g)`처럼 마크보다 앞에 쓰면, ggplot2와 마찬가지로 `line`은 나누고 `point`는 그대로 둡니다. gog는 이를 메시지로도 알려 줍니다. 점만 있으면 ggplot2는 점을 그대로 그리지만, gog는 문장을 거부합니다([인코딩 범위](encoding-scope.qmd#a-plot-scoped-channel-and-the-marks-left-unchanged), [거부하는 문장](marks/point.qmd#what-it-refuses)) |
 | `aes(x = reorder(g, v))` | `x(g) + order(v)`. 범주를 `v`의 값에 따라 정렬하며, 이 열은 데이터에 든 연속형 열이라면 그래프에 그리든 그리지 않든 어느 열이나 되지만, `bar * count` 다음에는 `count`입니다. `reorder()`는 다른 함수를 넘기지 않으면 `v`의 평균을 씁니다. gog는 레이어의 통계값을 `v`에 적용하므로, `bar * sum` 다음에는 합을 쓰고, 통계값이 없으면 `v`를 더합니다. 가장 큰 값을 맨 앞에 두려면 `order(v, desc = TRUE)`라고 씁니다([막대의 순서 정하기](marks/bar.qmd#ordering-bars), [범주마다 정렬에 쓰는 수](marks/bar.qmd#the-number-each-category-is-sorted-by)) |
 | `scale_x_log10()` | `x(v, scale = "log")` |
 | `scale_x_sqrt()` | `x(v, scale = "power", exponent = 0.5)`. `scale_x_sqrt()`는 0보다 작은 값을 경고와 함께 빼고 그리지만, gog는 문장을 거부하고 가장 작은 값을 알려 줍니다. 다른 거듭제곱도 같은 인수로 적습니다. `exponent = 2`는 제곱입니다([거듭제곱 척도](scales.qmd#a-power-scale-the-square-root)) |
