@@ -11938,6 +11938,39 @@ fn excluded_rows_are_counted_aloud_but_still_draw() {
 }
 
 #[test]
+fn a_y_limit_on_a_plane_cut_into_cells_drops_its_rows_as_an_x_limit_does() {
+    // (ruled 2026-12-04) A layer read over two positions groups by both, so `y`'s
+    // values are input as much as `x`'s. The `y` limit used to be skipped as the
+    // axis a statistic writes: the rows past it were binned, their cells hidden
+    // past the axis, and their means set the key's range, with no note.
+    let with_y_limit = |layer: Layer| {
+        let mut s = base();
+        s.y = Some(ChannelDef::field("life").with_limits(Some(5.0), None));
+        s.layer(layer)
+    };
+    for (layer, what) in [
+        (Layer::new(Mark::Zone).transform(Transform::Bin).transform(Transform::Mean)
+            .encode(Channel::Color, "value"), "zone * bin * mean"),
+        (Layer::new(Mark::Zone).transform(Transform::Bin), "zone * bin"),
+        (Layer::new(Mark::Path).transform(Transform::Density), "path * density"),
+    ] {
+        let spec = with_y_limit(layer);
+        let cut = limit_cut(&spec, &spec.layers[0], &data()["t"]);
+        assert_eq!(cut.keep, vec![false, true, true], "{what} drops the row below the limit");
+        let d = check(&spec, &data());
+        assert!(d.iter().any(|x| x.message.contains("`y(life, limits = …)` excludes 1 of 3 rows")),
+            "{what} says so: {:?}", msgs(&d));
+    }
+    // A flat bar still measures along `y`: there the limit judges the computed
+    // means, so no row is dropped before the statistic.
+    let mut bar = PlotSpec::new().data("t").x("continent");
+    bar.y = Some(ChannelDef::field("life").with_limits(Some(5.0), None));
+    let bar = bar.layer(Layer::new(Mark::Bar).transform(Transform::Mean));
+    assert!(limit_cut(&bar, &bar.layers[0], &data()["t"]).keep.iter().all(|&k| k),
+        "a bar's measure axis keeps its rows");
+}
+
+#[test]
 fn a_domain_that_keeps_no_row_is_fatal() {
     // An empty panel with fabricated axes is the failure §12 has been burned
     // by three times, so this one end of the rule is a refusal.

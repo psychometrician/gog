@@ -190,13 +190,22 @@ pub fn limit_cut_except(
     let mut keep = vec![true; total];
     let mut cuts = Vec::new();
     let synth = synth_axis(spec, layer, Some(df));
+    // **A layer read over two positions writes neither of them** (ruled 2026-12-04).
+    // `zone * bin * mean + x(table) + y(depth)` groups by both columns and paints its
+    // answer on `color`, so `y`'s values are input as much as `x`'s. `synth_axis`
+    // still answers `y` for a flat zone, its fallback, and taking that answer here
+    // kept the rows a `y` limit excludes: they were binned, their cells hidden past
+    // the axis, and their means still set the key's range, with no note.
+    let two_d = super::measure::reads_two_dimensions(&layer.mark, &layer.transforms, space_of(spec));
 
     for channel in ALL_CHANNELS {
         if !reads_a_scale(&channel) {
             continue;
         }
         // The axis a statistic writes: its values do not exist yet.
-        if !layer.transforms.is_empty() && channel == synth {
+        if !layer.transforms.is_empty() && channel == synth
+            && !(two_d && matches!(channel, Channel::X | Channel::Y))
+        {
             continue;
         }
         let Some(def) = binding_of(spec, layer, &channel) else { continue };

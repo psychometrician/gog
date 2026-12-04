@@ -163,6 +163,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A `y` limit on a plane cut into cells now removes rows, as an `x` limit
+  does.** In `zone * bin * mean + x(table) + y(depth, limits = c(50, 70)) +
+  color(price)`, the diamonds deeper than 70 were still cut into cells. Their
+  cells were not drawn, but one of them set the top of the key at 18.6K, above
+  every cell in the panel, and no note said a row was left out. Now those rows
+  are left out before the cells are cut, and a note says how many. The same holds for `zone * bin`, `zone * density` and
+  `path * density`.
 - **A key prints all its rows to one precision, the one its largest row
   needs.** A `size`, `opacity` or color key gave each row three significant
   digits of its own, so a density whose smallest value is 8.97e-23 printed that
