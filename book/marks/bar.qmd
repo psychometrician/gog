@@ -1152,6 +1152,12 @@ data(gm_eras) + bar * sum * stack + x(continent) + y(population) + color(era) +
 *"Given the gapminder eras: bars derived by sum and stack, x is continent, y is
 population, color by era."*
 
+`stack` piles the categories in their order. `era` declares 1957 before 2007,
+so 1957 is at the bottom of each bar and 2007 is on top of it. The legend lists
+the categories in the same order from the top down, so it reads opposite to the
+pile. To choose which category is at the bottom, list it first when you
+[declare the order of the categories](../data.qmd#declaring-the-order-of-categories).
+
 `dodge` sets the groups side by side, all on one baseline; `stack` piles them
 into one bar, whose height is their total. Use `stack` when the parts add to a
 meaningful total (populations, counts, revenue), and `dodge` when you are
