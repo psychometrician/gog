@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/parts.qmd, commit: 13436bb86aea0114cf83e17ab0433a8f482e0609}
+gog-translation: {lang: ko, source: cookbook/parts.qmd, commit: 79a170ad296be5327798b147243e47a017476877}
 ---
 
 # 전체의 부분
