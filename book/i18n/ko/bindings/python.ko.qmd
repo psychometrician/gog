@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/python.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
+gog-translation: {lang: ko, source: bindings/python.qmd, commit: 3383e52396a7a9225ac58514467d915624322279}
 ---
 
 # Python
