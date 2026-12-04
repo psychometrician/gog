@@ -167,6 +167,9 @@ unknown_text <- function(name, text, columns, spelled) {
 #' Fetches a table published beside the manual and returns it ready to plot.
 #' The full list of names is in the manual's chapter on these tables, "The
 #' book's data" (\url{https://psychometrician.github.io/gog-book/book-data.html}).
+#' A column whose every value reads as a number comes back as numbers, and a
+#' column whose every value is `TRUE` or `FALSE` as R's own `TRUE` and `FALSE`;
+#' the other three languages read the same column as their own true and false.
 #'
 #' @param name The table's name without the extension, such as
 #'   `"gapminder_2007"`.

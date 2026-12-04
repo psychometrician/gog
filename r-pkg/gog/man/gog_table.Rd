@@ -24,6 +24,9 @@ A data frame.
 Fetches a table published beside the manual and returns it ready to plot.
 The full list of names is in the manual's chapter on these tables, "The
 book's data" (\url{https://psychometrician.github.io/gog-book/book-data.html}).
+A column whose every value reads as a number comes back as numbers, and a
+column whose every value is \code{TRUE} or \code{FALSE} as R's own \code{TRUE} and \code{FALSE};
+the other three languages read the same column as their own true and false.
 }
 \examples{
 \donttest{

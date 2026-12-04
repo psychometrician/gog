@@ -1181,6 +1181,20 @@ test("a named palette refuses a name that is no level, and a level with no name"
   refuses(() => palette({ Asia: 3 }), /both written as text/);
 });
 
+// A column of true and false crosses as "true" and "false", and a `Map` keyed by
+// the two values names their colors as an object's keys do (ruled 2026-12-03).
+test("a palette names the colors of a column of true and false", () => {
+  const flag = { a: [1, 2, 3, 4], b: [3, 1, 4, 1], f: [true, false, false, true] };
+  const byMap = palette(new Map([[false, "gray"], [true, "darkorange"]]));
+  assert.deepEqual(byMap.fields.value, { levels: { false: "gray", true: "darkorange" } });
+  const draw = (pal) => render_svg(plot(data(flag), point, x(col.a), y(col.b), color(col.f), pal));
+  const svg = draw(byMap);
+  assert.equal(swatch(svg, "true"), "darkorange");
+  assert.equal(swatch(svg, "false"), "gray");
+  assert.equal(draw(palette({ false: "gray", true: "darkorange" })), svg);
+  refuses(() => palette(new Map([[1, "gray"]])), /both written as text/);
+});
+
 test("legend: false leaves the key out, keeps the mapping, and says nothing", () => {
   const keyed = render_svg(plot(data(lvl), point, x(col.a), y(col.b), color(col.g)));
   const write = process.stderr.write;
@@ -5333,6 +5347,26 @@ test("a blank numeric cell is a missing value", async () => {
   assert.deepEqual(cols.b, ["x", "", "z", "w"]);
   assert.deepEqual(cols.c, [1, null, 3, 4]);
   assert.deepEqual(cols.d, ["1", " NA ", "3", "4"]);
+});
+
+// R's read.csv, the reference, reads a column of only TRUE, FALSE, T and F (a blank or
+// `NA` missing) as R's TRUE and FALSE, so gog_table() reads it as JavaScript's true and
+// false (ruled 2026-12-03). `true` and `TRUE ` are not R's spellings, so those columns
+// stay text, and a column of 1 and 0 stays numbers. The same block runs in all four
+// bindings.
+test("a column of TRUE and FALSE is read as true and false, as R reads it", async () => {
+  const { columns } = await import("../src/tables.js");
+  const cols = columns([["a", "b", "c", "d", "e"], ["TRUE", "T", "true", "TRUE", "1"],
+    ["FALSE", "F", "false", "TRUE ", "0"], ["NA", "TRUE", "true", "FALSE", "1"],
+    ["", "F", "false", "FALSE", "0"]]);
+  assert.deepEqual(cols.a, [true, false, null, null]);
+  assert.deepEqual(cols.b, [true, false, true, false]);
+  assert.deepEqual(cols.c, ["true", "false", "true", "false"]);
+  assert.deepEqual(cols.d, ["TRUE", "TRUE ", "FALSE", "FALSE"]);
+  assert.deepEqual(cols.e, [1, 0, 1, 0]);
+  const svg = render_svg(plot(data({ g: cols.a, v: [1, 2, 3, 4] }), point, x(col.v), y(col.v),
+    color(col.g), palette({ false: "gray", true: "darkorange" })));
+  assert.ok(svg.includes(">true</text>") && svg.includes(">false</text>"));
 });
 
 // Messages that pointed the wrong way point at a spelling that draws: the missing-value

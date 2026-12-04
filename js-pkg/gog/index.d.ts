@@ -1063,8 +1063,10 @@ export declare function to_wire(table: Record<string, readonly unknown[] | Array
  * columns, ready for `data()`. The tables are not shipped with the package, so
  * this needs a network connection. The full list of names is in the manual's
  * chapter on these tables, "The book's data". A column becomes numbers when
- * every value in it reads as a number, and stays text otherwise; an empty cell
- * or `NA` in a column of numbers is a missing value, `null`.
+ * every value in it reads as a number, and JavaScript's own `true` and `false`
+ * when every value is `TRUE` or `FALSE`, as R reads the same file; any other
+ * column stays text. An empty cell or `NA` in a column of numbers or of `true`
+ * and `false` is a missing value, `null`.
  *
  * It is asynchronous, so write `await` before it. `data()` refuses a Promise
  * and says so.
@@ -5570,10 +5572,11 @@ export declare function order(field: Column, options?: {
  * An object gives each category its color by name instead, so the colors do not
  * depend on the order of the rows. Every name must be a category of the
  * `color()` column, and every category drawn needs a name. A `Map` is read the
- * same way as an object. For a column of numbers, a ramp name such as
- * `"viridis"` chooses the ramp.
+ * same way as an object. On a column of `true` and `false`, the names are
+ * those two values, `{ false: "gray", true: "darkorange" }`. For a column of
+ * numbers, a ramp name such as `"viridis"` chooses the ramp.
  *
- * @param {string|Array<string>|Object<string, string>|Map<string, string>} pal
+ * @param {string|Array<string>|Object<string, string>|Map<(string|boolean), string>} pal
  *   A palette name: `"gog"` (the default), `"okabe"` or `"soft"` for
  *   categories, or a ramp such as `"viridis"`, `"magma"`, `"blue"` or
  *   `"blue_red"` for numbers. Or a list of colors, `["#1b9e77", "#d95f02"]`. Or
@@ -5597,8 +5600,13 @@ export declare function order(field: Column, options?: {
  * const q = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   color(col.species),
  *   palette({ setosa: "tomato", versicolor: "gray", virginica: "steelblue" }));
+ *
+ * // A column of true and false, with a color for each value.
+ * const flagged = { ...flowers, long: flowers.petal_length.map((p) => p > 4.8) };
+ * const r = plot(data(flagged), point, x(col.sepal_length), y(col.petal_length),
+ *   color(col.long), palette({ false: "gray", true: "darkorange" }));
  */
-export declare function palette(pal: string | readonly string[] | Record<string, string> | ReadonlyMap<string, string>): Atom;
+export declare function palette(pal: string | readonly string[] | Record<string, string> | ReadonlyMap<string | boolean, string>): Atom;
 
 /**
  * Set the plot's title.

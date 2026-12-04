@@ -739,6 +739,21 @@ assert "numbers have no levels to name" in _m, _m
 refuses("a named palette whose name is not text", lambda: palette({1: "tomato"}))
 ok("a named palette refuses a name that is no level, and a level with no name")
 
+# A column of True and False crosses as "True" and "False", and the palette names
+# their colors by the two values as Python writes them (ruled 2026-12-03).
+flag = {"a": [1.0, 2, 3, 4], "b": [3.0, 1, 4, 1], "f": [True, False, False, True]}
+flag_pal = palette({False: "gray", True: "darkorange"})
+assert flag_pal.fields["value"] == {"levels": {"False": "gray", "True": "darkorange"}}, \
+    flag_pal.fields
+_flagged = render_svg(data(flag, name="flag") + point + x(col.a) + y(col.b) + color(col.f)
+                      + flag_pal)
+for level, want in [("True", "darkorange"), ("False", "gray")]:
+    assert _swatch(_flagged, level) == want, f"{level}: {_swatch(_flagged, level)}"
+assert render_svg(data(flag, name="flag") + point + x(col.a) + y(col.b) + color(col.f)
+                  + palette({"False": "gray", "True": "darkorange"})) == _flagged, \
+    "a palette keyed by True and False should draw what the names written as text draw"
+ok("palette({False: ..., True: ...}) names the colors of a column of True and False")
+
 # `legend=False`: the channel still maps, its key is not drawn, and nothing is said.
 _keyed = render_svg(data(lvl, name="lvl") + point + x(col.a) + y(col.b) + color(col.g))
 with warnings.catch_warnings(record=True) as _said:
@@ -5328,6 +5343,26 @@ _cols = _csv_columns([{"a": "1", "b": "x", "c": "1", "d": "1"}, {"a": "", "b": "
 assert _cols["a"] == [1.0, None, None, 4.0] and _cols["b"] == ["x", "", "z", "w"], _cols
 assert _cols["c"] == [1.0, None, 3.0, 4.0] and _cols["d"] == ["1", " NA ", "3", "4"], _cols
 ok("a blank numeric cell is a missing value")
+
+# --- A column of TRUE and FALSE is the language's own True and False -----------------
+# R's read.csv, the reference, reads a column of only TRUE, FALSE, T and F (a blank or
+# `NA` missing) as R's TRUE and FALSE, so gog_table() reads it as Python's True and False
+# (ruled 2026-12-03). `true` and `TRUE ` are not R's spellings, so those columns stay
+# text, and a column of 1 and 0 stays numbers. The same block runs in all four bindings.
+_cols = _csv_columns([{"a": "TRUE", "b": "T", "c": "true", "d": "TRUE", "e": "1"},
+                      {"a": "FALSE", "b": "F", "c": "false", "d": "TRUE ", "e": "0"},
+                      {"a": "NA", "b": "TRUE", "c": "true", "d": "FALSE", "e": "1"},
+                      {"a": "", "b": "F", "c": "false", "d": "FALSE", "e": "0"}])
+assert _cols["a"] == [True, False, None, None] and _cols["b"] == [True, False, True, False], _cols
+assert all(type(v) is bool for v in _cols["b"]), _cols["b"]
+assert _cols["c"] == ["true", "false", "true", "false"], _cols["c"]
+assert _cols["d"] == ["TRUE", "TRUE ", "FALSE", "FALSE"], _cols["d"]
+assert _cols["e"] == [1.0, 0.0, 1.0, 0.0], _cols["e"]
+_flags = {"g": _cols["a"], "v": [1.0, 2.0, 3.0, 4.0]}
+_flagged = render_svg(data(_flags) + point + x(col.v) + y(col.v) + color(col.g)
+                      + palette({False: "gray", True: "darkorange"}))
+assert ">True</text>" in _flagged and ">False</text>" in _flagged, "the key should read True and False"
+ok("a column of TRUE and FALSE is read as True and False, as R reads it")
 
 
 

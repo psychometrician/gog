@@ -4049,10 +4049,11 @@ export function order(...raw) {
  * An object gives each category its color by name instead, so the colors do not
  * depend on the order of the rows. Every name must be a category of the
  * `color()` column, and every category drawn needs a name. A `Map` is read the
- * same way as an object. For a column of numbers, a ramp name such as
- * `"viridis"` chooses the ramp.
+ * same way as an object. On a column of `true` and `false`, the names are
+ * those two values, `{ false: "gray", true: "darkorange" }`. For a column of
+ * numbers, a ramp name such as `"viridis"` chooses the ramp.
  *
- * @param {string|Array<string>|Object<string, string>|Map<string, string>} pal
+ * @param {string|Array<string>|Object<string, string>|Map<(string|boolean), string>} pal
  *   A palette name: `"gog"` (the default), `"okabe"` or `"soft"` for
  *   categories, or a ramp such as `"viridis"`, `"magma"`, `"blue"` or
  *   `"blue_red"` for numbers. Or a list of colors, `["#1b9e77", "#d95f02"]`. Or
@@ -4076,6 +4077,11 @@ export function order(...raw) {
  * const q = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   color(col.species),
  *   palette({ setosa: "tomato", versicolor: "gray", virginica: "steelblue" }));
+ *
+ * // A column of true and false, with a color for each value.
+ * const flagged = { ...flowers, long: flowers.petal_length.map((p) => p > 4.8) };
+ * const r = plot(data(flagged), point, x(col.sepal_length), y(col.petal_length),
+ *   color(col.long), palette({ false: "gray", true: "darkorange" }));
  */
 export function palette(pal) {
   if (typeof pal === "string") {
@@ -4089,13 +4095,19 @@ export function palette(pal) {
       && [Object.prototype, null].includes(Object.getPrototypeOf(pal)) ? Object.entries(pal)
     : null;
   if (entries !== null) {
-    if (!entries.every(([level, color]) => typeof level === "string" && typeof color === "string")) {
+    // A column of true and false crosses as the text "true" and "false", so a
+    // `Map` keyed by the two values names its colors as JavaScript writes them
+    // (ruled 2026-12-03), since a yes-or-no column is in nearly every table. An
+    // object's keys are text already: `{ false: "gray", true: "darkorange" }`.
+    const named = entries.map(([level, color]) =>
+      [typeof level === "boolean" ? String(level) : level, color]);
+    if (!named.every(([level, color]) => typeof level === "string" && typeof color === "string")) {
       throw new GogError(
         "gog: `palette()` with names binds a color to each level, both written as " +
           'text, e.g. `palette({ Asia: "tomato", Europe: "steelblue" })`.'
       );
     }
-    return new Atom("palette", { value: { levels: Object.fromEntries(entries) } });
+    return new Atom("palette", { value: { levels: Object.fromEntries(named) } });
   }
   // The same sentence in all four bindings, and only the examples spelled in each.
   throw new GogError(

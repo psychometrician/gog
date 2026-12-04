@@ -142,7 +142,8 @@ _unreachable(name) =
 
 Turn a parsed CSV into columns with the right types. A CSV is text, so every
 value arrives as text. A column becomes numbers when every value in it parses as
-one, and stays text otherwise. In a column of numbers a blank cell or `NA` is a
+one, `true` and `false` when every value is `TRUE` or `FALSE`, and stays text
+otherwise. In a column of numbers a blank cell or `NA` is a
 missing value, as R's `read.csv` reads it; either one turned the whole column
 into text. A cell of nothing but spaces is blank too: R reads it as missing, and
 reading it as text here drew a different plot from the same file. `NA` is
@@ -158,18 +159,29 @@ function _columns(raw, header, text)
             table[key] = values
             continue
         end
-        parsed = [v == "NA" || isempty(strip(v)) ? missing : tryparse(Float64, String(v))
-                  for v in values]
-        table[key] = if any(isnothing, parsed)
-            values
-        elseif any(ismissing, parsed)
-            Union{Missing,Float64}[p for p in parsed]
+        parsed = [_missing_cell(v) ? missing : tryparse(Float64, String(v)) for v in values]
+        table[key] = if !any(isnothing, parsed)
+            any(ismissing, parsed) ? Union{Missing,Float64}[p for p in parsed] :
+                                     Float64[p for p in parsed]
+        elseif all(v -> _missing_cell(v) || haskey(LOGICAL_CELLS, String(v)), values)
+            flags = [_missing_cell(v) ? missing : LOGICAL_CELLS[String(v)] for v in values]
+            any(ismissing, flags) ? Union{Missing,Bool}[f for f in flags] :
+                                    Bool[f for f in flags]
         else
-            Float64[p for p in parsed]
+            values
         end
     end
     table
 end
+
+_missing_cell(v) = v == "NA" || isempty(strip(v))
+
+# The four spellings R's `read.csv` reads as a logical value, matched whole. A
+# column of them comes back as Julia's own `true` and `false`, as R reads the
+# same column as its `TRUE` and `FALSE`, so each language reads a yes-or-no
+# column as its own true and false (ruled 2026-12-03). `true` or `TRUE ` keeps
+# the column text in R, and here.
+const LOGICAL_CELLS = Dict("TRUE" => true, "FALSE" => false, "T" => true, "F" => false)
 
 """
     gog_table(name; text = String[])
@@ -182,9 +194,10 @@ full list of names is in the manual's chapter on these tables, "The book's
 data". A name the website does not have is refused, and the message suggests
 the nearest name when one is close.
 
-A column becomes numbers when every value in it reads as a number, and stays
-text otherwise. In a column of numbers, an empty cell or `NA` is a missing
-value.
+A column becomes numbers when every value in it reads as a number, and Julia's
+own `true` and `false` when every value is `TRUE` or `FALSE`, as R reads the same
+file; any other column stays text. In a column of numbers or of `true` and
+`false`, an empty cell or `NA` is a missing value.
 
 # Arguments
 - `name`: the table's name without the extension, such as `"gapminder_2007"`.

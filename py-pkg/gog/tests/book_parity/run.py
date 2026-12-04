@@ -100,6 +100,10 @@ def rebuild(wire):
     for name, values in wire.get("strings", {}).items():
         levels = wire.get("levels", {}).get(name)
         table[name] = Ordered(values, levels) if levels else list(values)
+    # A logical column crossed as R's "TRUE" and "FALSE", and `extract.R` names
+    # it. Python's own `True` and `False` are what `gog_table()` gives for it.
+    for name in wire.get("logicals", []):
+        table[name] = [None if v is None else v == "TRUE" for v in wire["strings"][name]]
     return table
 
 
@@ -189,7 +193,11 @@ def main():
             failures.append((sentence["id"], type(error).__name__, str(error), python_source))
             continue
 
-        expected = sentence["outcome"]
+        # A sentence that draws a logical column is compared with R's picture of
+        # it spelled as Python spells the column, `True` and `False` (see
+        # `extract.R`); every other sentence with R's own.
+        spelled = sentence.get("spelled")
+        expected = spelled["True"] if isinstance(spelled, dict) else sentence["outcome"]
         if outcome == expected:
             tally["identical plot" if not outcome.startswith("REFUSED") else "identical refusal"] += 1
         elif outcome.startswith("REFUSED") and expected.startswith("REFUSED"):

@@ -151,7 +151,8 @@ export function parse_csv(text) {
  * Turn parsed rows into columns with the right types.
  *
  * A CSV is text, so every value arrives as text. A column becomes numbers when
- * every value in it parses as one, and stays text otherwise. In a column of
+ * every value in it parses as one, `true` and `false` when every value is
+ * `TRUE` or `FALSE`, and stays text otherwise. In a column of
  * numbers a blank cell or `NA` is a missing value, as R's `read.csv` reads it:
  * `Number("")` read an empty cell as 0, and `NA` turned the whole column into
  * text. A cell of nothing but spaces is blank too: R reads it as missing, and
@@ -161,15 +162,30 @@ export function parse_csv(text) {
  */
 export function columns(rows, text = []) {
   const [head, ...body] = rows;
+  const missing = (value) => value === "NA" || value.trim() === "";
   const number = (value) =>
-    typeof value !== "string" ? NaN
-      : value === "NA" || value.trim() === "" ? null : Number(value);
+    typeof value !== "string" ? NaN : missing(value) ? null : Number(value);
   return Object.fromEntries(head.map((key, i) => {
     const values = body.map((row) => row[i]);
     if (text.includes(key)) return [key, values];
     const numbers = values.map(number);
-    return [key, numbers.some((n) => Number.isNaN(n)) ? values : numbers];
+    if (!numbers.some((n) => Number.isNaN(n))) return [key, numbers];
+    return [key, logical(values, missing) ?? values];
   }));
+}
+
+// The four spellings R's `read.csv` reads as a logical value, matched whole.
+const LOGICAL = new Map([["TRUE", true], ["FALSE", false], ["T", true], ["F", false]]);
+
+// A column of TRUE and FALSE as JavaScript's own `true` and `false`, or `null`
+// when the column is something else. R's `read.csv` makes the same column R's
+// `TRUE` and `FALSE`, so each language reads a yes-or-no column as its own true
+// and false (ruled 2026-12-03). The cells R accepts are `TRUE`, `FALSE`, `T`
+// and `F`, with a blank cell or `NA` missing; `true` or `TRUE ` keeps the column
+// text there, and here.
+function logical(values, missing) {
+  if (!values.every((v) => typeof v === "string" && (missing(v) || LOGICAL.has(v)))) return null;
+  return values.map((v) => (missing(v) ? null : LOGICAL.get(v)));
 }
 
 /**
@@ -179,8 +195,10 @@ export function columns(rows, text = []) {
  * columns, ready for `data()`. The tables are not shipped with the package, so
  * this needs a network connection. The full list of names is in the manual's
  * chapter on these tables, "The book's data". A column becomes numbers when
- * every value in it reads as a number, and stays text otherwise; an empty cell
- * or `NA` in a column of numbers is a missing value, `null`.
+ * every value in it reads as a number, and JavaScript's own `true` and `false`
+ * when every value is `TRUE` or `FALSE`, as R reads the same file; any other
+ * column stays text. An empty cell or `NA` in a column of numbers or of `true`
+ * and `false` is a missing value, `null`.
  *
  * It is asynchronous, so write `await` before it. `data()` refuses a Promise
  * and says so.

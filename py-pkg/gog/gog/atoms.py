@@ -4188,7 +4188,9 @@ def palette(pal: Union[str, Sequence[str], Mapping[str, str]]) -> Atom:
         A list of colors, such as `["#1b9e77", "#d95f02"]`. Or a dict that
         binds a color to each category by name, such as
         `{"Asia": "tomato", "Europe": "steelblue"}`: each category keeps its
-        color whatever the order of the rows. Every name must be a
+        color whatever the order of the rows. On a column of `True` and
+        `False`, the names are those two values,
+        `{False: "gray", True: "darkorange"}`. Every name must be a
         category of the column on `color`, and every category drawn must have
         a name; the engine refuses either mismatch and lists what is missing.
 
@@ -4216,6 +4218,12 @@ def palette(pal: Union[str, Sequence[str], Mapping[str, str]]) -> Atom:
     ...      + color(col.species)
     ...      + palette({"setosa": "tomato", "versicolor": "steelblue",
     ...                 "virginica": "seagreen"}))
+
+    A column of True and False, with a color for each value.
+
+    >>> flowers["long"] = [p > 4.8 for p in flowers["petal_length"]]
+    >>> r = (data(flowers) + point + x(col.sepal_length) + y(col.petal_length)
+    ...      + color(col.long) + palette({False: "gray", True: "darkorange"}))
     """
     if isinstance(pal, str):
         value: Dict[str, Any] = {"named": pal}
@@ -4225,6 +4233,11 @@ def palette(pal: Union[str, Sequence[str], Mapping[str, str]]) -> Atom:
         # its insertion order, so a refusal quotes the names back as typed.
         levels: Dict[str, str] = {}
         for level, color in pal.items():
+            # A column of True and False crosses as the text "True" and "False",
+            # so the same two values name its colors as Python writes them
+            # (ruled 2026-12-03): a yes-or-no column is in nearly every table.
+            if isinstance(level, bool):
+                level = str(level)
             if not isinstance(level, str) or not isinstance(color, str):
                 raise GogError(
                     "gog: `palette()` with names binds a color to each level, both "

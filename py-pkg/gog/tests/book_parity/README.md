@@ -33,6 +33,15 @@ every hash is an SVG the engine produced.
 | **language-specific** | the sentence is about the host language, not the grammar |
 | **DISAGREED / CRASHED** | a real defect. `run.py` exits non-zero |
 
+A sentence that draws a logical column is the one kind whose bytes differ by
+binding on purpose: each language labels the column as it writes the values,
+`TRUE` in R, `True` in Python, `true` in JavaScript and Julia. `extract.R` marks
+such a column in the pool (`logicals`), and records R's picture of the sentence
+twice more, with the column and the `palette()` names spelled `True`/`False` and
+`true`/`false` (`spelled`). Each runner rebuilds the column as its own language's
+true and false and compares with the picture in its own spelling, still byte for
+byte.
+
 ## Where it stands
 
 493 sentences, as of 2026-07-25:

@@ -776,6 +776,22 @@ end
     @refuses palette("Asia" => 3) "binds a color to each level"
 end
 
+# A column of true and false crosses as "true" and "false", and the palette names
+# their colors by the two values as Julia writes them (ruled 2026-12-03).
+@testset "palette(false => …, true => …) names the colors of a column of true and false" begin
+    flag = (a = [1.0, 2, 3, 4], b = [3.0, 1, 4, 1], f = [true, false, false, true])
+    pal = palette(false => "gray", true => "darkorange")
+    @test GrammarOfGraphics.to_json(pal.fields[:value]) ==
+          "{\"levels\":{\"false\":\"gray\",\"true\":\"darkorange\"}}"
+    svg = render_svg(data(flag) + point + x(:a) + y(:b) + color(:f) + pal)
+    @test swatch(svg, "true") == "darkorange"
+    @test swatch(svg, "false") == "gray"
+    @test render_svg(data(flag) + point + x(:a) + y(:b) + color(:f) +
+                     palette("false" => "gray", "true" => "darkorange")) == svg
+    @test occursin("\"true\":\"darkorange\"", GrammarOfGraphics.to_json(
+        palette(Dict(false => "gray", true => "darkorange")).fields[:value]))
+end
+
 @testset "legend = false leaves the key out, keeps the mapping, and says nothing" begin
     keyed = render_svg(data(lvl) + point + x(:a) + y(:b) + color(:g))
     path, io = mktemp()
@@ -4634,6 +4650,25 @@ end
     @test cols["b"] == ["x", "", "z", "w"]
     @test isequal(cols["c"], [1.0, missing, 3.0, 4.0])
     @test cols["d"] == ["1", " NA ", "3", "4"]
+end
+
+# R's read.csv, the reference, reads a column of only TRUE, FALSE, T and F (a blank or
+# `NA` missing) as R's TRUE and FALSE, so gog_table() reads it as Julia's true and false
+# (ruled 2026-12-03). `true` and `TRUE ` are not R's spellings, so those columns stay
+# text, and a column of 1 and 0 stays numbers. The same block runs in all four bindings.
+@testset "a column of TRUE and FALSE is read as true and false, as R reads it" begin
+    raw = ["TRUE" "T" "true" "TRUE" "1"; "FALSE" "F" "false" "TRUE " "0";
+           "NA" "TRUE" "true" "FALSE" "1"; "" "F" "false" "FALSE" "0"]
+    cols = GrammarOfGraphics._columns(raw, ["a" "b" "c" "d" "e"], String[])
+    @test isequal(cols["a"], [true, false, missing, missing])
+    @test eltype(cols["a"]) == Union{Missing,Bool}
+    @test cols["b"] == [true, false, true, false] && eltype(cols["b"]) == Bool
+    @test cols["c"] == ["true", "false", "true", "false"]
+    @test cols["d"] == ["TRUE", "TRUE ", "FALSE", "FALSE"]
+    @test cols["e"] == [1.0, 0.0, 1.0, 0.0]
+    svg = render_svg(data((g = cols["a"], v = [1.0, 2, 3, 4])) + point + x(:v) + y(:v) +
+                     color(:g) + palette(false => "gray", true => "darkorange"))
+    @test occursin(">true</text>", svg) && occursin(">false</text>", svg)
 end
 
 # Messages that pointed the wrong way point at a spelling that draws: the missing-value

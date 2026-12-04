@@ -64,9 +64,25 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `bandwidth` and the rest), a statistic of a column such as `mean`, a second
   rescaling (`proportion`, `cumulative`, `stack(share = TRUE)`), a pile with
   `stack`, and a category on either axis of a `zone`.
+- **A palette names the colors of a column of true and false by the two values
+  themselves.** In Python, `palette({False: "gray", True: "darkorange"})` colors
+  a column of `True` and `False`; in Julia it is `palette(false => "gray", true
+  => "darkorange")`, and in JavaScript a `Map` keyed by `false` and `true` reads
+  as `{ false: "gray", true: "darkorange" }` does. Each was refused as a name
+  that is not text, and the names had to be written `"False"` or `"false"`.
+  In R, write `palette(c("FALSE" = "gray", "TRUE" = "darkorange"))`, since R
+  takes no `TRUE` or `FALSE` as a name without quotes.
 
 ### Changed
 
+- **`gog_table()` reads a column of `TRUE` and `FALSE` as the language's own
+  true and false.** A column whose every value is `TRUE`, `FALSE`, `T` or `F`
+  (a blank cell or `NA` missing) comes back as `True` and `False` in Python and
+  `true` and `false` in JavaScript and Julia, as R's `read.csv` makes it R's
+  `TRUE` and `FALSE`. Each binding labels the legend in its own spelling, so
+  `gog_table("gm_landlocked")` with `color(landlocked)` reads `True` and `False`
+  in Python, and its palette is `palette({False: "gray", True: "darkorange"})`.
+  It was read as the text `TRUE` and `FALSE`.
 - **The angle of `polar()` is labeled at even parts of the turn.** A day of
   0 to 24 hours reads 0, 6, 12 and 18, where it read 0, 10 and 20, and
   `x(bearing, limits = c(0, 360))` reads 0, 90, 180 and 270, where it read 0,

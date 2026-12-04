@@ -94,8 +94,13 @@ js_value <- function(v, multiline = FALSE) {
           js_note_gap("a vector naming some elements and not others")
           return(NA_character_)
         }
+        # R can write a logical column's two values as names only in quotes,
+        # `c("FALSE" = "gray")`, and JavaScript reads the same column as its own
+        # `false` and `true` (ruled 2026-12-03), so those two names are written
+        # as JavaScript writes the values. An object key is text either way.
         keys <- vapply(nms, function(k)
-          if (grepl("^[\\p{L}_$][\\p{L}\\p{N}_$]*$", k, perl = TRUE)) k else js_quote(k), "")
+          if (k %in% c("TRUE", "FALSE")) tolower(k)
+          else if (grepl("^[\\p{L}_$][\\p{L}\\p{N}_$]*$", k, perl = TRUE)) k else js_quote(k), "")
         return(paste0("{ ", paste(keys, items, sep = ": ", collapse = ", "), " }"))
       }
       return(paste0("[", paste(items, collapse = ", "), "]"))

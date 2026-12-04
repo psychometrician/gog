@@ -84,6 +84,11 @@ function rebuild(wire) {
     const levels = (wire.levels || {})[name];
     table[name] = levels ? gog.ordered(values, levels) : [...values];
   }
+  // A logical column crossed as R's "TRUE" and "FALSE", and `extract.R` names
+  // it. JavaScript's own `true` and `false` are what `gog_table()` gives for it.
+  for (const name of wire.logicals || []) {
+    table[name] = wire.strings[name].map((v) => (v === null ? null : v === "TRUE"));
+  }
   return table;
 }
 
@@ -256,7 +261,11 @@ function main() {
       continue;
     }
 
-    const expected = scalar(sentence.outcome);
+    // A sentence that draws a logical column is compared with R's picture of it
+    // spelled as JavaScript spells the column, `true` and `false` (see
+    // `extract.R`); every other sentence with R's own.
+    const spelled = sentence.spelled;
+    const expected = scalar(spelled && !Array.isArray(spelled) ? spelled.true : sentence.outcome);
     if (got.text === expected) {
       bump(got.kind === "refused" ? "identical refusal" : "identical plot");
     } else if (got.kind === "refused" && expected.startsWith("REFUSED")) {

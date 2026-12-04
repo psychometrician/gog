@@ -3650,9 +3650,11 @@ held in a `CategoricalArray`, or, for plain text,
 the order in which the values first appear. When there are more
 categories than colors, more colors are made, so that no two categories share
 one. A color named for each category keeps that category's color whatever the
-order of the rows. In that case, every name must be a category of the column
-mapped to `color`, and every category drawn must have a name; the engine
-refuses either mismatch and lists what is missing. A palette on a plot that
+order of the rows. On a column of `true` and `false`, the names are those two
+values, `palette(false => "gray", true => "darkorange")`. In every case, each
+name must be a category of the column mapped to `color`, and every category
+drawn must have a name; the engine refuses either mismatch and lists what is
+missing. A palette on a plot that
 maps no color is refused, because it would change nothing.
 
 # Arguments
@@ -3680,6 +3682,11 @@ p = data(flowers) + point + x(:sepal_length) + y(:petal_length) + color(:species
 q = data(flowers) + point + x(:sepal_length) + y(:petal_length) + color(:species) +
     palette("setosa" => "tomato", "versicolor" => "steelblue",
             "virginica" => "seagreen")
+
+# A column of true and false, with a color for each value.
+flagged = (; flowers..., long = flowers.petal_length .> 4.8)
+r = data(flagged) + point + x(:sepal_length) + y(:petal_length) + color(:long) +
+    palette(false => "gray", true => "darkorange")
 ```
 """
 function palette(pal, more...)
@@ -3696,14 +3703,17 @@ function palette(pal, more...)
     if pairs !== nothing
         # Which names are levels is the engine's question, since only the table
         # can answer it; this checks the shape of what was written. A name may be
-        # a `Symbol` as well as a string, the way a column is.
-        all(p -> p isa Pair && p.first isa Union{AbstractString,Symbol} &&
+        # a `Symbol` as well as a string, the way a column is. It may also be
+        # `true` or `false`: a column of them crosses as the text "true" and
+        # "false", so the two values name its colors as Julia writes them
+        # (ruled 2026-12-03), since a yes-or-no column is in nearly every table.
+        all(p -> p isa Pair && p.first isa Union{AbstractString,Symbol,Bool} &&
                  p.second isa AbstractString, pairs) ||
             throw(GogError("gog: `palette()` with names binds a color to each level, " *
                            "both written as text, e.g. " *
                            "`palette(\"Asia\" => \"tomato\", \"Europe\" => \"steelblue\")`."))
         return Atom(:palette, Dict{Symbol,Any}(:value => Dict{String,Any}(
-            "levels" => LevelColors([String(p.first) => String(p.second) for p in pairs]))))
+            "levels" => LevelColors([string(p.first) => String(p.second) for p in pairs]))))
     end
     isempty(more) || throw(GogError(
         "gog: `palette()` takes one palette: a name, a vector of colors, or pairs " *

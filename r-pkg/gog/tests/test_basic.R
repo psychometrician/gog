@@ -2196,6 +2196,33 @@ refuses("a palette naming a level twice",
         "names \"Asia\" twice, as \"tomato\" or \"red\"")
 cat("PASS: a named palette refuses a name that is no level, and a level with no name\n")
 
+# A logical column crosses as "TRUE" and "FALSE", and the palette names its colors
+# by the two values in quotes, since R's own TRUE and FALSE cannot be names.
+flag <- data.frame(a = 1:4, b = c(3, 1, 4, 1), f = c(TRUE, FALSE, FALSE, TRUE))
+svg_flag <- render_svg(data(flag) + point + x(a) + y(b) + color(f) +
+                         palette(c("FALSE" = "gray", "TRUE" = "darkorange")))
+if (swatch(svg_flag, "TRUE") != "darkorange" || swatch(svg_flag, "FALSE") != "gray")
+  stop("FAIL: a palette naming \"TRUE\" and \"FALSE\" should color a logical column")
+if (!identical(render_svg(data(flag) + point + x(a) + y(b) + color(f) +
+                            palette(setNames(c("gray", "darkorange"), c(FALSE, TRUE)))),
+               svg_flag))
+  stop("FAIL: names made from FALSE and TRUE should draw what the quoted names draw")
+cat("PASS: a named palette colors a logical column by \"TRUE\" and \"FALSE\"\n")
+
+# read.csv is the reference the other three readers copy: a column of only TRUE,
+# FALSE, T and F, a blank or `NA` missing, is R's TRUE and FALSE, and `true` or
+# `TRUE ` keeps a column text. gog_table() reads with it, and Python, JavaScript
+# and Julia read the same block as their own true and false.
+flags_csv <- utils::read.csv(text = paste(
+  "a,b,c,d,e", "TRUE,T,true,TRUE,1", "FALSE,F,false,TRUE ,0", "NA,TRUE,true,FALSE,1",
+  ",F,false,FALSE,0", sep = "\n"))
+if (!identical(flags_csv$a, c(TRUE, FALSE, NA, NA)) ||
+    !identical(flags_csv$b, c(TRUE, FALSE, TRUE, FALSE)) ||
+    !is.character(flags_csv$c) || !identical(flags_csv$d[[2]], "TRUE ") ||
+    !is.numeric(flags_csv$e))
+  stop("FAIL: read.csv no longer reads TRUE and FALSE the way the other readers copy")
+cat("PASS: read.csv reads a column of TRUE and FALSE as R's own, as the other readers do\n")
+
 # `legend = FALSE`: the channel still maps, its key is not drawn, and nothing is said.
 quiet_svg <- function(expr) {
   said <- character()

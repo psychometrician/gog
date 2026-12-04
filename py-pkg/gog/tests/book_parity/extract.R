@@ -105,6 +105,11 @@ pool_json <- character()
 intern <- function(frame) {
   wire <- tryCatch(df_to_wire(frame), error = function(e) NULL)
   if (is.null(wire)) return(NA_integer_)
+  # A logical column crosses as the text "TRUE" and "FALSE", so the wire alone
+  # cannot say it was one. Named here for the runners, which rebuild it as their
+  # own language's true and false, the way their `gog_table()` reads it.
+  flags <- names(frame)[vapply(frame, is.logical, logical(1))]
+  if (length(flags)) wire$logicals <- I(flags)
   json <- as.character(jsonlite::toJSON(wire, digits = NA, na = "null"))
   hit <- match(json, pool_json)
   if (is.na(hit)) {
@@ -113,6 +118,50 @@ intern <- function(frame) {
     hit <- length(pool)
   }
   hit
+}
+
+# ---------------------------------------------------------------------------
+# A logical column, drawn as each binding spells it
+#
+# Each binding labels a logical column in its own language's spelling (ruled
+# 2026-10-16): `TRUE` in R, `True` in Python, `true` in JavaScript and
+# Julia. So a sentence that draws one cannot draw R's bytes in Python. What it
+# can draw is R's picture of the same sentence with the column spelled the
+# binding's way, and that is recorded here, once per spelling: the sentence is
+# evaluated again with each logical column of its tables turned into that text,
+# and the names a `palette()` gives `TRUE` and `FALSE` turned the same way, as
+# the translators turn them. A runner compares with the outcome for its own
+# spelling, still byte for byte.
+# ---------------------------------------------------------------------------
+
+# Named apart from the book's own helpers: a chapter's `source("R/setup.R")`
+# lands them in the global environment, and `tabs.R` has a `spellings` of its own.
+logical_spellings <- list(True = c("True", "False"), true = c("true", "false"))
+
+logical_outcome <- function(expression, env, frames, spell) {
+  scope <- new.env(parent = env)
+  for (name in frames) {
+    frame <- get(name, envir = env)
+    for (col in names(frame)[vapply(frame, is.logical, logical(1))])
+      frame[[col]] <- ifelse(frame[[col]], spell[[1]], spell[[2]])
+    assign(name, frame, envir = scope)
+  }
+  palette_as_written <- get("palette", envir = env)
+  assign("palette", function(pal) {
+    named <- names(pal)
+    if (!is.null(named))
+      names(pal) <- ifelse(named == "TRUE", spell[[1]],
+                           ifelse(named == "FALSE", spell[[2]], named))
+    palette_as_written(pal)
+  }, envir = scope)
+  value <- tryCatch(withCallingHandlers(eval(expression, scope),
+                                        message = function(m) invokeRestart("muffleMessage")),
+                    error = function(e) structure(conditionMessage(e), class = "gog_refusal"))
+  if (inherits(value, "gog_refusal")) return(paste0("REFUSED\n", as.character(value)))
+  tryCatch(
+    paste0("SVG ", digest::digest(suppressMessages(render_svg(value)),
+                                  algo = "sha256", serialize = FALSE)),
+    error = function(e) paste0("REFUSED\n", conditionMessage(e)))
 }
 
 for (chapter in chapters) {
@@ -261,6 +310,19 @@ for (chapter in chapters) {
         outcome  = outcome,
         tables   = used
       )
+      # The frames that hold a logical column, by the names the sentence gave
+      # them. Each must be a name the chapter can see, or the respelled copy
+      # would never be read; a frame built inside the sentence is left as it is.
+      if (inherits(value, "gog_spec") || inherits(value, "gog_arrangement")) {
+        flagged <- Filter(function(name) {
+          frame <- value$data_frames[[name]]
+          is.data.frame(frame) && any(vapply(frame, is.logical, logical(1))) &&
+            exists(name, envir = env)
+        }, names(value$data_frames))
+        if (length(flagged))
+          record$spelled <- lapply(logical_spellings, function(spell)
+            logical_outcome(expression, env, flagged, spell))
+      }
       # A chapter may draw a refused sentence anyway, between hidden chunks that
       # set `GOG_STRICT` to 0 and clear it again, to show what the refusal
       # protects the reader from. The runners set it for that sentence too, so

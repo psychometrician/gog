@@ -222,6 +222,20 @@ _NAMED_ELEMENT = re.compile(
     r'^\s*(?:((?:[^\W\d]|\.)[\w.]*)|"([^"]*)"|`([^`]*)`)\s*=(?!=)\s*(.*?)\s*$', re.S)
 
 
+def _key(name: str, fired: List[str]) -> str:
+    """One name of a named vector, as a Python dict key.
+
+    R can write a logical column's two values as names only in quotes,
+    `c("FALSE" = "gray", "TRUE" = "darkorange")`, and Python reads the same
+    column as its own `False` and `True` (ruled 2026-12-03), so those two names
+    are Python's values, not text. Every other name is text.
+    """
+    if name in ("TRUE", "FALSE"):
+        fired.append("logical name to bool")
+        return name.title()
+    return json.dumps(name, ensure_ascii=False)
+
+
 def _vectors(text: str, fired: List[str]) -> str:
     """Rule 3 — `c(a, b)` is a list, and `c(a = x, b = y)` is a dict.
 
@@ -237,8 +251,7 @@ def _vectors(text: str, fired: List[str]) -> str:
         elements = [_NAMED_ELEMENT.match(arg) for arg in _split_args(inner)]
         if inner.strip() and all(elements):
             pairs = ", ".join(
-                json.dumps(m.group(1) or m.group(2) or m.group(3), ensure_ascii=False)
-                + ": " + m.group(4)
+                _key(m.group(1) or m.group(2) or m.group(3), fired) + ": " + m.group(4)
                 for m in elements)
             text = text[:start] + "{" + pairs + "}" + text[close + 1:]
             fired.append("named vector to dict")

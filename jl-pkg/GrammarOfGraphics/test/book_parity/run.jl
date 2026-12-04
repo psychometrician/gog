@@ -69,6 +69,14 @@ function rebuild(wire)
                       CategoricalArray(Union{Missing,String}[v for v in plain];
                                        levels = String[String(l) for l in levels])
     end
+    # A logical column crossed as R's "TRUE" and "FALSE", and `extract.R` names
+    # it. Julia's own `true` and `false` are what `gog_table()` gives for it, in
+    # the same vector type.
+    for name in get(wire, "logicals", [])
+        flags = [v === nothing ? missing : v == "TRUE" for v in wire["strings"][name]]
+        table[name] = any(ismissing, flags) ? Union{Missing,Bool}[f for f in flags] :
+                                              Bool[f for f in flags]
+    end
     table
 end
 
@@ -231,7 +239,11 @@ function main()
             continue
         end
 
-        expected = scalar(sentence["outcome"])
+        # A sentence that draws a logical column is compared with R's picture of
+        # it spelled as Julia spells the column, `true` and `false` (see
+        # `extract.R`); every other sentence with R's own.
+        spelled = get(sentence, "spelled", nothing)
+        expected = scalar(spelled isa AbstractDict ? spelled["true"] : sentence["outcome"])
         if text == expected
             bump(kind === :refused ? "identical refusal" : "identical plot")
         elseif kind === :refused && startswith(expected, "REFUSED")

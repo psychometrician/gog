@@ -113,7 +113,8 @@ def _columns(rows, text=()):
     """Turn a list of CSV row dicts into columns, with the right types.
 
     A CSV is text, so every value arrives as text. A column becomes numbers when
-    every value in it parses as one, and stays text otherwise. In a column of
+    every value in it parses as one, ``True`` and ``False`` when every value is
+    ``TRUE`` or ``FALSE`` (see ``_logical``), and stays text otherwise. In a column of
     numbers an empty cell or ``NA`` is a missing value, as R's ``read.csv`` reads
     it; either one turned the whole column into text. Naming a column in ``text``
     keeps it text no matter what it looks like.
@@ -128,8 +129,27 @@ def _columns(rows, text=()):
             table[key] = [None if _missing(value) else float(value)
                           for value in values]
         except ValueError:
-            table[key] = values
+            table[key] = _logical(values)
     return table
+
+
+# The four spellings R's ``read.csv`` reads as a logical value, matched whole.
+_LOGICAL = {"TRUE": True, "FALSE": False, "T": True, "F": False}
+
+
+def _logical(values):
+    """A column of TRUE and FALSE as Python's own ``True`` and ``False``, or the
+    column unchanged.
+
+    R's ``read.csv`` makes the same column R's ``TRUE`` and ``FALSE``, so each
+    language reads a yes-or-no column as its own true and false (ruled
+    2026-12-03). The cells R accepts are ``TRUE``, ``FALSE``, ``T`` and ``F``,
+    with a blank cell or ``NA`` missing; ``true`` or ``TRUE `` keeps the column
+    text there, and here.
+    """
+    if all(_missing(value) or value in _LOGICAL for value in values):
+        return [None if _missing(value) else _LOGICAL[value] for value in values]
+    return values
 
 
 def _missing(value):
@@ -149,9 +169,11 @@ def gog_table(name, text=()):
     is in the manual's chapter on these tables, "The book's data":
     https://psychometrician.github.io/gog-book/book-data.html
 
-    A column whose every value reads as a number comes back as numbers, and
-    any other column as text. In a column of numbers, an empty cell or `NA`
-    is a missing value, `None`.
+    A column whose every value reads as a number comes back as numbers. A
+    column whose every value is `TRUE` or `FALSE` comes back as Python's own
+    `True` and `False`, as R reads the same file. Any other column comes back
+    as text. In a column of numbers or of `True` and `False`, an empty cell or
+    `NA` is a missing value, `None`.
 
     Parameters
     ----------

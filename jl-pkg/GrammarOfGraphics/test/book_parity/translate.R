@@ -99,7 +99,13 @@ jl_value <- function(v, multiline = FALSE) {
           jl_note_gap("a vector naming some elements and not others")
           return(NA_character_)
         }
-        pairs <- paste(vapply(nms, jl_quote, ""), items, sep = " => ")
+        # R can write a logical column's two values as names only in quotes,
+        # `c("FALSE" = "gray")`, and Julia reads the same column as its own
+        # `false` and `true` (ruled 2026-12-03), so those two names are Julia's
+        # values, not strings.
+        keys <- vapply(nms, function(k)
+          if (k %in% c("TRUE", "FALSE")) tolower(k) else jl_quote(k), "")
+        pairs <- paste(keys, items, sep = " => ")
         return(paste0("[", paste(pairs, collapse = ", "), "]"))
       }
       return(paste0("[", paste(items, collapse = ", "), "]"))
