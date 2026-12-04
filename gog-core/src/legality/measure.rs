@@ -325,8 +325,11 @@ pub(super) fn synth_axis_takes_its_measure_name(
             // A density is estimated along a number, and drawn standing up from it.
             // Over bins `density` rescales the tally (ruled 2026-12-02), which is
             // what a density name on a histogram's axis asks for.
-            "density" if *maker == Transform::Bin && !stack_shares && !accumulates => format!(
-                " To draw the bars as a density, write `{chain} * density`."),
+            // Not where the chain stacks: `bin * density` refuses a pile, so the
+            // direction would name a sentence gog refuses.
+            "density" if *maker == Transform::Bin && !stack_shares && !accumulates
+                && !layer.transforms.contains(&Transform::Stack) => format!(
+                " To draw the bins as a density, write `{chain} * density`."),
             "density" => match numeric_key {
                 Some(("x", d)) if *channel == Channel::Y => format!(
                     " For a density curve, `line * density + x({})` estimates one.", d.field),

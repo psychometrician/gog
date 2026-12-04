@@ -12459,7 +12459,7 @@ fn a_tally_axis_takes_its_measure_name_or_none() {
     let bin = [Transform::Bin];
     for (mark, ts, x, y, shares, own, direction) in [
         (Mark::Bar, &bin[..], "gdp", "density", false, "y(count)",
-         "`line * density + x(gdp)`"),
+         "`bar * bin * density`"),
         (Mark::Bar, &bin[..], "gdp", "proportion", false, "y(count)",
          "`bar * bin * proportion`"),
         (Mark::Bar, &bin[..], "gdp", "mean", false, "y(count)",
