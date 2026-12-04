@@ -243,6 +243,7 @@ world_borders <- .gog_read(
 filled  <- .gog_read("filled", chr = c("country", "continent", "piece"))
 eras    <- .gog_read("eras", chr = c("country", "continent", "piece", "era"))
 enclave <- .gog_read("enclave", chr = c("country", "continent", "piece"))
+greenland_africa <- .gog_read("greenland_africa", chr = c("country", "piece", "region"))
 
 # Two public records rather than tables written for the book, downloaded by
 # fetch-data.R: NOAA's positions of every storm that reached hurricane strength
@@ -331,7 +332,7 @@ stopifnot(
   nrow(gm_landlocked) == 142, sum(gm_landlocked$landlocked) == 26,
   nrow(gm_top) == 120, nrow(gm_four) == 142 * 4, !anyNA(gm_four$period),
   nrow(petals) == 100, nrow(iris_measurements) == 600, !anyNA(thermal_moments$moment),
-  nrow(enclave) > 0, all(c("1957", "2007") %in% eras$era),
+  nrow(enclave) > 0, all(greenland_africa$region %in% c("Greenland", "Africa")), all(c("1957", "2007") %in% eras$era),
   nrow(gm_populous) == 10,
   nrow(gm_twelve) == 144, nrow(gm_twelve_2007) == 12, nrow(gm_twelve_ends) == 24,
   nrow(continents_2007) == 5, sum(continents_2007$countries) == 142,

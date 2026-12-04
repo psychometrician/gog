@@ -1146,6 +1146,14 @@ rm(.e57, .e07, .then, .now)
 # Lesotho, and South Africa around it, each with its 2007 life expectancy.
 enclave <- .borders[.borders$country %in% c("South Africa", "Lesotho"), ]
 enclave$life <- gapminder_2007$life[match(enclave$country, gapminder_2007$country)]
+
+# Greenland and the countries of Africa, the two regions Map compares by area.
+# `region` says which of the two a vertex belongs to, and gives the legend its names.
+greenland_africa <- .borders[.borders$country %in% "Greenland" |
+                               .borders$continent %in% "Africa",
+                             c("lon", "lat", "country", "piece")]
+greenland_africa$region <- ifelse(greenland_africa$country == "Greenland",
+                                  "Greenland", "Africa")
 rm(.borders)
 
 # -- Channels: two series told apart twice over ------------------------------

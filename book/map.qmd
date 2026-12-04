@@ -23,15 +23,21 @@ peek(quakes_fiji)
 ```
 
 ```{r}
-data(quakes_fiji) + point + x(east) + y(north) + map()
+(data(quakes_fiji) + point + x(east) + y(north) + title("No map()")) |
+  (data(quakes_fiji) + point + x(east) + y(north) + map() + title("map()"))
 ```
 
-*"Given quakes Fiji: points, x is east, y is north, in the map space."*
+*"Given quakes Fiji: points, x is east, y is north, beside the same in the map
+space."*
 
-That is a thousand earthquakes recorded near Fiji. `x` is longitude and `y` is
-latitude, and `map()` is the only word that makes it a map. The axes are labeled
-in degrees, because that is what the columns hold. Every `north` value is
-negative, because Fiji lies south of the equator. `east` goes above 180 instead
+That is a thousand earthquakes recorded near Fiji, drawn twice from the same
+columns. `x` is longitude and `y` is latitude. The left plot has no `map()`, so
+the two columns are plain numbers in an ordinary scatter plot. The right plot
+adds `map()`, the only word that makes it a map. Its axes are labeled in
+degrees, and its gridline at 180 degrees curves. The earthquakes are also drawn
+slanted, because the default projection curves the meridians, the lines at
+one longitude, far from 0 degrees, as [Meridians and parallels](#meridians-and-parallels) shows. Every
+`north` value is negative, because Fiji lies south of the equator. `east` goes above 180 instead
 of becoming negative, so 185 means 175 degrees west.
 
 In the web edition, the buttons under the plot work here too: the two
@@ -48,8 +54,9 @@ each choice keeps and what it loses.
 ## Choosing a projection {#choosing-a-projection}
 
 The earth is round and the page is flat. No projection can flatten a sphere
-without distorting it, and the choice is not between a good projection and a bad
-one. You choose which distortion you accept.
+without distorting it, so every projection is a trade-off: it keeps one
+property at the cost of another. No projection is good or bad in itself. You
+choose which distortion you accept.
 
 Two properties matter most: the area of a region, and the shape of a small
 region. A projection can keep one of them, never both. Keeping every angle is the
@@ -64,18 +71,42 @@ how it is laid out:
 peek(world_borders)
 ```
 
+The plot also fills Greenland and Africa, so you can find them easily.
+`greenland_africa` holds the rows of `world_borders` for Greenland and for the
+countries of Africa, and its `region` column says which of the two a row
+belongs to:
+
 ```{r}
-(data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-   map(preserve = "area") + title("preserve = \"area\"")) /
-  (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-     map(preserve = "angle") + title("preserve = \"angle\""))
+#| echo: false
+peek(greenland_africa)
 ```
 
-*"Given the world borders: paths, x is lon, y is lat, grouped by piece, in the
-map space preserving area, above the same preserving angle."*
+```{r}
+(data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+   style(color = "#c9ccd6") +
+   data(greenland_africa) + zone + x(lon) + y(lat) + group(country) +
+   color(region) + map(preserve = "area") + title("preserve = \"area\"") +
+   theme(height = 560, legend = "bottom")) /
+  (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+     style(color = "#c9ccd6") +
+     data(greenland_africa) + zone + x(lon) + y(lat) + group(country) +
+     color(region) + map(preserve = "angle") + title("preserve = \"angle\"") +
+     theme(height = 560, legend = "bottom"))
+```
 
-Look at Greenland, near the top of each map and left of center, and compare it
-with Africa.
+*"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
+given Greenland Africa: zones, x is lon, y is lat, grouped by country, color by
+region, in the map space preserving area, above the same preserving angle."*
+
+Each map draws every outline in light gray, and then fills the countries of
+`greenland_africa` with `zone`, colored by `region`.
+[Filling the regions: the choropleth](#filling-the-regions-the-choropleth)
+explains `zone`. `theme(height = 560)` gives each map 560 pixels of the image's
+height. A map keeps the proportions its projection gives it, so a taller map is
+also a wider one. `legend = "bottom"` puts the legend under the map, so the map
+can use the whole width.
+
+Compare Greenland, filled in orange, with Africa, filled in blue.
 Under `preserve = "area"`, Greenland is small, which is correct: Africa is about
 fourteen times larger. Under `preserve = "angle"`, the **Mercator** projection
 most web maps use, Greenland is drawn as large as Africa. The `"angle"` map
@@ -106,9 +137,10 @@ point of the next, so straight lines cross the map between countries:
 
 ```{r}
 (data(world_borders) + path + x(lon) + y(lat) + style(color = "#c9ccd6") +
-   map() + title("No group()")) /
+   map() + title("No group()") + theme(height = 420)) /
   (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-     style(color = "#c9ccd6") + map() + title("group(piece)"))
+     style(color = "#c9ccd6") + map() + title("group(piece)") +
+     theme(height = 420))
 ```
 
 *"Given the world borders: paths, x is lon, y is lat, in the map space, above
@@ -162,27 +194,85 @@ Australia, so a reader can see where they are. Nothing in the sentence is new:
 two tables, two marks, and the second `data()` binds to the mark that follows
 it.
 
-## Quantities on a channel {#a-quantity-goes-on-a-channel}
+The earthquake layer reads two other columns, `east` and `north`. Its points
+are still drawn on the same axes as the outlines. Every layer of a plot shares
+one `x` axis and one `y` axis. The axes are named `Lon` and `Lat`, after `lon`
+and `lat`, the first columns written for them. In the map space, `x` is
+longitude and `y` is latitude in every layer. So in any table you add to a
+map, the column on `x` must hold longitudes and the column on `y` must hold
+latitudes. Their names do not matter
+([One axis, and which column each layer reads](encoding-scope.qmd#one-axis-and-which-column-each-layer-reads)).
+
+On a map of the whole world, the thousand points overlap and form one patch.
+To see how the earthquakes are spread, give both axes `limits`, so that the
+map covers only the region around Fiji. Then draw each earthquake as a hollow
+circle. The plot below draws this map twice, and the two differ only in
+`preserve`:
+
+```{r}
+(data(world_borders) + path + x(lon, limits = c(163, 195)) +
+   y(lat, limits = c(-50, -5)) + group(piece) +
+   style(color = "gray") +
+   data(quakes_fiji) + point + x(east) + y(north) +
+   style(color = "none", border_color = "#ff634759", size = 3) +
+   map(preserve = "angle") + title("preserve = \"angle\"")) |
+  (data(world_borders) + path + x(lon, limits = c(163, 195)) +
+     y(lat, limits = c(-50, -5)) + group(piece) +
+     style(color = "gray") +
+     data(quakes_fiji) + point + x(east) + y(north) +
+     style(color = "none", border_color = "#ff634759", size = 3) +
+     map(preserve = "area") + title("preserve = \"area\""))
+```
+
+*"Given the world borders: paths, x is lon from 163 to 195, y is lat from -50
+to -5, grouped by piece; then given quakes Fiji: points, x is east, y is
+north, colored none, with border color #ff634759 and size 3, in the map space
+preserving angle, beside the same preserving area."*
+
+`limits` states the range an axis covers
+([`limits`: stating the range yourself](scales.qmd#limits-stating-the-range-yourself)).
+It is written on `lon` and `lat`, in the outline layer. The earthquakes share
+those axes, so the same range applies to them, and every earthquake lies
+inside it. Zooming with the buttons changes only the view. `limits` changes
+what is drawn: rows of `world_borders` outside the range are left out.
+
+`color = "none"` leaves each circle unfilled, and `opacity` cannot fade a
+border. So the transparency goes in `border_color`: in `#ff634759`, the first
+six digits are tomato, and the last two, `59`, make it 35% opaque
+([Transparency in a hex value](style.qmd#transparency-in-a-hex-value)). Where
+many circles overlap, the color is darker, so the darkest places are where the
+most earthquakes happened.
+
+The gridlines at 170, 180 and 190 degrees are meridians. On the left,
+`preserve = "angle"` draws them straight and vertical, so the region is drawn
+upright. On the right, the default `"area"` curves them, because they are far
+from 0 degrees. So the same region is drawn slanted, as in the `map()` plot at
+the start of the chapter. The rest of the chapter draws this region with
+`preserve = "angle"`, so that it is not slanted.
+
+## Quantities on size and color {#a-quantity-goes-on-a-channel}
 
 The earthquakes differ in magnitude, and the picture so far shows only where
 they were. In a flat plot, a cube or a polar plot, an axis can carry a quantity.
 A bar has its base on one axis and its length along the other. A map has no axis
-left for a quantity, because longitude and latitude use both.
+left for a quantity, because longitude and latitude take both position
+channels, `x` and `y`.
 
-So a quantity moves to a **channel**. Here `size` carries each earthquake's
-magnitude:
+So a quantity goes on another channel, `size` or `color`. Here `size` carries
+each earthquake's magnitude. As in the plot above, the map covers only the region around Fiji:
 
 ```{r}
-data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-  style(color = "#c9ccd6") +
+data(world_borders) + path + x(lon, limits = c(163, 195)) +
+  y(lat, limits = c(-50, -5)) + group(piece) +
+  style(color = "gray") +
   data(quakes_fiji) + point + x(east) + y(north) + size(magnitude) +
   style(color = "tomato", opacity = 0.4) +
-  map() + title("Sized by magnitude")
+  map(preserve = "angle") + title("Sized by magnitude")
 ```
 
-*"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
-given quakes Fiji: points, x is east, y is north, sized by magnitude, in the map
-space."*
+*"Given the world borders: paths, x is lon from 163 to 195, y is lat from -50
+to -5, grouped by piece; then given quakes Fiji: points, x is east, y is north,
+sized by magnitude, in the map space preserving angle."*
 
 That plot has a name, the **proportional-symbol map**, and gog has no mark with
 that name. It is `point` with `size` bound, in this space.
@@ -339,7 +429,8 @@ peek(gapminder_2007)
 data(gapminder_2007) + point + x(continent) + y(life) + map()
 ```
 
-The message says to put `continent` on a channel instead, `color(continent)`.
+The message says to give `x` and `y` the coordinates and to put `continent` on
+`color` instead.
 
 The projection also sets the panel's width divided by its height. On a flat
 plot, `theme(ratio = )` sets that number, and a map refuses it:
@@ -385,7 +476,8 @@ purpose.
 
 ## Filling the regions: the choropleth {#filling-the-regions-the-choropleth}
 
-Every country so far has been drawn as an *outline*. Filling each country by a
+Apart from Greenland and Africa in [Choosing a projection](#choosing-a-projection),
+every country so far has been drawn as an *outline*. Filling each country by a
 quantity is the most familiar kind of map, and it has a name: the
 **choropleth**. The second map below fills each country by its continent, and
 the next section fills it by a quantity.
@@ -396,7 +488,7 @@ category's slot or a pair of `bounds`. A row that a transform computes gives a
 bin, a density cell, or a region from `partition` or `flow`. A country's outline is different: many rows of your table make one
 shape. So the sentence needs a word for which rows belong to which region, and
 `group` is that word already. The plot below draws the outline map from
-[Quantities on a channel](#a-quantity-goes-on-a-channel) above the filled one:
+[Quantities on size and color](#a-quantity-goes-on-a-channel) above the filled one:
 
 ```{r}
 (data(world_borders) + path + x(lon) + y(lat) + group(piece) +

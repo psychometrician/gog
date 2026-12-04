@@ -126,11 +126,12 @@ Loprinzi and colleagues in 1994.
 
 ## Derived from Natural Earth — public domain
 
-One frame carries the world's coastlines and borders:
+One frame carries the world's coastlines and borders, and one more is cut from it:
 
 | Frame | From | Reshaping |
 |---|---|---|
 | `world_borders` | Natural Earth `ne_110m_admin_0_countries` | polygons unrolled to one row per vertex, rings numbered into `piece`, simplified, Antarctica dropped |
+| `greenland_africa` | `world_borders` | the rows of Greenland and of the countries of Africa, with a `region` column naming which of the two |
 
 Natural Earth places its data in the **public domain** and asks for no
 permission and no attribution: *"All versions of Natural Earth raster and vector
