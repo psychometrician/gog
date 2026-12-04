@@ -9,8 +9,9 @@ What share of a whole does each part take, and how do the parts compare across
 several wholes? The book draws many charts that answer these questions, each in
 the chapter that teaches its atoms. This chapter draws them from two tables and
 changes a few atoms at a time. The charts are the pie, the share-of-total
-column, the donut, the treemap, the stacked and 100% stacked bars, the mosaic, a
-pie for each whole and the sunburst. Most of them show `commutes`, 3,790 people
+column, the donut and the treemap. Then come stacked bars in counts, in shares
+of everyone and in shares of each city, the mosaic, a pie for each whole and
+the sunburst. Most of them show `commutes`, 3,790 people
 in four cities, counted by their **mode** of travel to work. The four modes are car, bus or
 tram, bicycle, and on foot. The two sunbursts at the end show one month of a
 household's spending, which splits three times.
@@ -132,6 +133,33 @@ mode."*
 Ashford's column is three times as tall as Millbrook's, 1,540 people against
 500. Its car part is also the longest, so you cannot tell whether a larger share
 of Ashford's people drive, or Ashford only has more people.
+
+## What share of everyone does each part hold? {#what-share-of-everyone-does-each-part-hold}
+
+The question can also be about all 3,790 people at once: what share of them
+drive in Ashford? [`proportion`](../transforms.qmd#proportion-relative-frequency)
+divides each part by the whole plot's total, 3,790, so the heights of the four
+columns add up to 1. `stack` read `people` by itself above, but `proportion`
+does not: alone, it counts the rows. So write `sum` before `proportion`, to add
+up `people` first:
+
+```{r}
+data(commutes) + bar * sum * proportion * stack + x(city) + y(people) +
+  color(mode) + title("Shares of all 3,790 people")
+```
+
+*"Given the commutes: bars derived by sum, proportion and stack, x is city, y is
+people, color by mode."*
+
+Ashford's column reaches about 0.41, its share of all the people, and
+Millbrook's about 0.13. Ashford's car part is the largest in the plot: 980
+people, about 0.26 of everyone. The columns keep the heights they had in the
+plot above, but the axis, named Proportion, now shows shares of everyone. Like
+those count columns, these do not show what share of each city drives. Ashford's
+car part is long partly because Ashford is large. The bar chapter's [Grouped,
+stacked or 100% stacked?](../marks/bar.qmd#grouped-stacked-or-100-stacked)
+compares these stacked forms on the `titanic` table, with the question each
+answers best. It also shows that gog refuses the sentence without `sum`.
 
 ## What if only the shares matter? {#what-if-only-the-shares-matter}
 

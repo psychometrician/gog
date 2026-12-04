@@ -9,7 +9,7 @@ gog-translation: {lang: ko, source: cookbook/parts.qmd, commit: 13436bb86aea0114
 source("../R/setup.R")
 ```
 
-전체에서 각 부분이 차지하는 비율은 얼마일까요? 전체가 여러 개라면, 전체마다 부분은 어떻게 다를까요? 이 책에는 이런 질문에 답하는 차트가 많은데, 저마다 그 차트를 그리는 기본 단위(atom)를 설명하는 장에 나옵니다. 이 장에서는 이 차트를 두 데이터(table)로 다시 그리는데, 다음 차트로 넘어갈 때마다 문장에서 기본 단위를 몇 개씩만 바꿉니다. 그리는 차례는 pie chart, share-of-total column, donut, treemap, 쌓은 막대(stacked bar)와 100%로 쌓은 막대(100% stacked bar), mosaic plot, 전체마다 하나씩 그린 pie chart, sunburst입니다. 대부분은 `commutes` 데이터로 그립니다. 이 데이터는 네 도시에서 출근하는 사람 3,790명을 **교통수단**(mode)에 따라 나누어 센 것입니다. 교통수단은 Car, Bus or tram, Bicycle, On foot 네 가지입니다. 마지막 두 sunburst에서는 한 가구의 한 달 지출을 그리는데, 이 지출은 세 번에 걸쳐 나뉩니다.
+전체에서 각 부분이 차지하는 비율은 얼마일까요? 전체가 여러 개라면, 전체마다 부분은 어떻게 다를까요? 이 책에는 이런 질문에 답하는 차트가 많은데, 저마다 그 차트를 그리는 기본 단위(atom)를 설명하는 장에 나옵니다. 이 장에서는 이 차트를 두 데이터(table)로 다시 그리는데, 다음 차트로 넘어갈 때마다 문장에서 기본 단위를 몇 개씩만 바꿉니다. 그리는 차례는 pie chart, share-of-total column, donut, treemap입니다. 그다음에는 쌓은 막대(stacked bar)를 개수로, 전체에 대한 몫으로, 도시마다의 몫으로 그리고, 이어서 mosaic plot, 전체마다 하나씩 그린 pie chart, sunburst를 그립니다. 대부분은 `commutes` 데이터로 그립니다. 이 데이터는 네 도시에서 출근하는 사람 3,790명을 **교통수단**(mode)에 따라 나누어 센 것입니다. 교통수단은 Car, Bus or tram, Bicycle, On foot 네 가지입니다. 마지막 두 sunburst에서는 한 가구의 한 달 지출을 그리는데, 이 지출은 세 번에 걸쳐 나뉩니다.
 
 ## 교통수단마다 전체에서 차지하는 비율은 얼마일까요? {#what-share-does-each-mode-of-travel-take}
 
@@ -84,6 +84,19 @@ data(commutes) + bar * stack + x(city) + y(people) + color(mode) +
 *"commutes에서: stack으로 도출한 bar, x는 city, y는 people, color는 mode별."*
 
 Ashford의 막대는 1,540명까지 올라가, 500명인 Millbrook의 막대보다 세 배 높습니다. Ashford는 Car 부분도 가장 깁니다. 그래서 이 그래프만 보아서는 Ashford에서 자동차로 출근하는 사람의 비율이 다른 도시보다 높은 것인지, Ashford에 사람이 더 많을 뿐인지 알 수 없습니다.
+
+## 전체 가운데 각 부분의 몫은 얼마일까요? {#what-share-of-everyone-does-each-part-hold}
+
+질문이 3,790명 전체에 관한 것일 수도 있습니다. 전체 가운데 Ashford에서 자동차로 출근하는 사람의 몫은 얼마일까요? [`proportion`](../transforms.qmd#proportion-relative-frequency)은 부분마다 값을 그래프 전체의 합계인 3,790으로 나누므로, 네 막대의 높이를 모두 더한 값이 1이 됩니다. 위에서 `stack`은 `people`을 스스로 읽었지만, `proportion`은 그렇지 않습니다. 혼자서는 행의 수를 셀 뿐입니다. 그래서 `proportion` 앞에 `sum`을 써서 `people`을 먼저 더합니다.
+
+```{r}
+data(commutes) + bar * sum * proportion * stack + x(city) + y(people) +
+  color(mode) + title("Shares of all 3,790 people")
+```
+
+*"commutes에서: sum, proportion, stack으로 도출한 bar, x는 city, y는 people, color는 mode별."*
+
+Ashford의 막대는 전체 가운데 Ashford의 몫인 0.41쯤까지, Millbrook의 막대는 0.13쯤까지 올라갑니다. 그래프에서 가장 큰 부분은 Ashford의 자동차로, 980명이며 전체의 0.26쯤입니다. 막대의 높이는 위의 그래프와 같지만, 이름이 Proportion인 축은 이제 전체에 대한 몫을 나타냅니다. 위의 개수 막대처럼, 이 막대도 도시마다 자동차로 출근하는 사람의 몫은 보여 주지 않습니다. Ashford의 자동차 부분이 긴 것은 Ashford가 큰 도시이기 때문이기도 합니다. 막대 장의 [나란히, 쌓아서, 100%로: 어느 것을 쓸까요?](../marks/bar.qmd#grouped-stacked-or-100-stacked)에서는 이렇게 쌓는 방식들을 `titanic` 데이터로 비교하며, 저마다 어떤 질문에 가장 잘 답하는지 정리합니다. `sum`을 빼면 gog가 문장을 거부한다는 것도 그곳에서 볼 수 있습니다.
 
 ## 비율만 중요하다면? {#what-if-only-the-shares-matter}
 

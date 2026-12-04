@@ -15,7 +15,7 @@
   "cookbook/groups": "68f1f5fd0778d82c662f34bd058e76d53e43407430da6fa6d77058f1d33e9989",
   "cookbook/one-variable": "c105a5374cfd34a5a257ed56413aceb4e2f3fb3097b68556e9f54a47503089da",
   "cookbook/over-time": "78f5992a3033fe12cf4c54d82aa9f3d16a479635fa752a998e7917f9792e7a21",
-  "cookbook/parts": "147f27858322a0c0cb08ef9d82119646448acf67674a843ebda23d6d67ac42f0",
+  "cookbook/parts": "7b49ef4f7b9f5c6e1541177c54cef0d396db87bbce20635a798cd548d5380e60",
   "cookbook/reference": "6b5f4db7b8a9d8d9860b32631e3acd4498b64c9de786609650f7cde292cb7f71",
   "cookbook/three-or-more": "09f7613b04d1d25db0b33db37b08e60262b19d9580fc33fc37bfb42c49af495a",
   "cookbook/two-variables": "15ed1bfc35a55c542e86decb68bbd7109e79d1bfa5ea360d050ae45adffe9919",
@@ -32,7 +32,7 @@
   "kernel-card": "d689a67f70f0fcd61d7fe253a46fbf8ef2cda7f201d019b018b13ab9f9ac88aa",
   "map": "bf425744937684b53dcf2ee95a5d805f6f012b05e3fbf5dd687c4f9cc068e8fd",
   "marks/area": "ec1cd9190ae1914ffb00a0f2dc649a18855fe3f775549fbffbd958ebbb2e19e7",
-  "marks/bar": "f882e4f679e9d65e1530fe04f372602285638ac8635b508e3ca7ac9c348b3304",
+  "marks/bar": "b9f3fdda1a98d8125471eaf0ca7e6397e91b5416f11cf4c299162734f38fd8a3",
   "marks/box": "30c90111146e0254bc690651321df63ffd41bfc894548b1d78d7314c79df2780",
   "marks/edge": "e362b9f17387f14efbd37f4a85e6890e58bbe22c66425f155e5019401b469086",
   "marks/index": "3bbc42d6616b3e47e6a81f3fab08054c43e170e64093759eb259da4ea27de387",
@@ -70,5 +70,5 @@
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
  "engine": "e499c124ce907393d056b83a4a66fa87da920c87b9be333338b0796b1bc0ec13",
- "sentences": 1488
+ "sentences": 1491
 }

@@ -1405,6 +1405,35 @@ above its tallest bar, 673. The third plot divides each segment by its class's
 total, so it draws a separate axis, from 0 to 1. `y_label()` names that axis, as
 in [The 100% stacked bar](#the-100-stacked-bar).
 
+Sometimes the question is about everyone aboard at once: what share of them
+were crew members who died? For that, `proportion` divides each segment by the
+whole plot's total, not by its class's total. The heights of the four bars then
+add up to 1. Keep `sum`, as in the three plots above:
+
+```{r}
+data(titanic) + bar * sum * proportion * stack + x(class) + y(n) +
+  color(survived) + y_label("Share of everyone aboard")
+```
+
+*"Given titanic: bars derived by sum, proportion and stack, x is class, y is n,
+color by survived."*
+
+The crew's bar reaches about 0.40, because 885 of the 2,201 people aboard were
+crew. Its upper segment, the 673 crew members who died, is about 0.31 of
+everyone, the largest segment in the plot. The bars have the same shape as in
+the `stack` plot above; only the axis changes, from people to shares of everyone
+aboard. Choose this plot when the answer you need is a share, not a number of
+people.
+
+`proportion` alone counts the rows and does not read `n`, so without `sum` gog
+refuses the sentence. The message names `bar * sum * proportion`, which adds up
+`n` first:
+
+```{r}
+#| error: true
+data(titanic) + bar * proportion * stack + x(class) + y(n) + color(survived)
+```
+
 Each plot answers one kind of question best, and each one hides something. For
 each plot, the table gives both:
 
@@ -1413,16 +1442,19 @@ each plot, the table gives both:
 | `dodge` | Did more people survive or die in each class? Did more people die in third class or in the crew? | Each class's total. To see it, you must add two bar heights yourself. |
 | `stack` | How many people were in each class, and how many of them survived? | How the deaths compare across classes. The segments of the dead start at different heights. |
 | `stack(share = TRUE)` | In which class was a person most likely to survive? | How many people each class held. Second class held 285 people and the crew 885, but both bars reach 1. |
+| `sum * proportion * stack` | What share of everyone aboard was in each class? What share were crew members who died? | In which class a person was most likely to survive. Each segment is a share of all 2,201 people, not of its class. |
 
 `dodge` answers its questions because every bar starts at zero, so any two
 bars can be compared by height. In the first plot, for example, first class is
 the only class with more survivors than dead. In `stack`, only the bottom
 group, the survivors, starts at zero. `stack(share = TRUE)` makes every bar
 reach 1, so each segment's height is its share of the class.
+`sum * proportion * stack` keeps the shape of `stack`, so each segment's height
+is its share of everyone aboard.
 
 The crew and first class show why the choice depends on the question. If you
-count the survivors, as the first two plots do, the two have nearly the same
-number: 212 against 203. If you divide by each class's total, as the third plot
+count the survivors, as `dodge` and `stack` do, the two have nearly the same
+number: 212 against 203. If you divide by each class's total, as `stack(share = TRUE)`
 does, they are far apart: 24% of the crew survived, against 62% of first class.
 Both facts are true, and each plot shows only one of them. When the reader needs
 more than one answer, draw more than one plot, as this section does.
