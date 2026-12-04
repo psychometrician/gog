@@ -4884,6 +4884,49 @@ with _tf.TemporaryDirectory() as _d:
     assert '"exponent":0.5' in open(_f).read().replace(" ", ""), "a power scale sends its exponent"
 ok("a power scale draws, needs its exponent, and sends it only when set")
 
+# `ticks`: the tick positions the caller chooses (ruled 2026-12-03). Each stated
+# tick is drawn and labeled as the axis labels its own; one outside the axis is
+# refused, since a tick does not move the axis, and `limits` widens it; the key is
+# sent only when set. The same block runs in all four bindings.
+_tk = {"year": [1952.0, 1957.0, 1972.0, 1992.0, 2007.0], "life": [50.0, 52.0, 55.0, 60.0, 65.0]}
+_svg = render_svg(data(_tk, name="t") + line + x(col.year, ticks=[1952, 1972, 1992, 2007]) + y(col.life))
+assert all(f">{v}<" in _svg for v in (1952, 1972, 1992, 2007)), "each stated tick is labeled"
+assert ">1960<" not in _svg, "stated ticks replace the chosen ones"
+_days = {"day": [date(2024, 3, 1) + _timedelta(days=i) for i in builtins.range(42)],
+         "n": [float(i) for i in builtins.range(42)]}
+_svg = render_svg(data(_days, name="d") + line
+                  + x(col.day, ticks=[date(2024, 3, 1), date(2024, 3, 15)]) + y(col.n))
+assert ">Mar 15<" in _svg, "a date tick reads as its date"
+_lg = {"gdp": [200.0, 900.0, 4000.0, 40000.0], "life": [40.0, 50.0, 60.0, 80.0]}
+_svg = render_svg(data(_lg, name="g") + point + x(col.gdp, scale="log", ticks=[300, 1000, 3000]) + y(col.life))
+assert ">3K<" in _svg, "a log axis takes a stated tick at 3000"
+
+
+def _said(thunk) -> str:
+    try:
+        thunk()
+    except GogError as refusal:
+        return str(refusal)
+    return ""
+
+
+assert "outside the axis" in _said(lambda: render_svg(
+    data(_tk, name="t") + line + x(col.year, ticks=[1952, 2100]) + y(col.life)))
+assert ">2100<" in render_svg(data(_tk, name="t") + line
+                              + x(col.year, ticks=[1952, 2100], limits=[None, 2100]) + y(col.life))
+assert "both `ticks` and `tick_count`" in _said(lambda: render_svg(
+    data(_tk, name="t") + line + x(col.year, ticks=[1952, 2007], tick_count=5) + y(col.life)))
+assert "at least two" in _said(lambda: render_svg(
+    data(_tk, name="t") + line + x(col.year, ticks=[1952]) + y(col.life)))
+assert "has no axis" in _said(lambda: render_svg(
+    data(_tk, name="t") + point + x(col.year) + y(col.life) + color(col.life, ticks=[50, 60])))
+assert "missing or infinite" in _said(lambda: x(col.year, ticks=[1952, None]))
+with _tf.TemporaryDirectory() as _d:
+    _f = _os.path.join(_d, "plot.json")
+    save_json(data(_tk, name="t") + line + x(col.year) + y(col.life), _f)
+    assert '"ticks"' not in open(_f).read(), "no stated ticks, no `ticks` key"
+ok("`ticks` places the ticks, refuses what it cannot draw, and is sent only when set")
+
 
 # --- A clustered tile plot with one position says it needs a category on each ---------
 # It refused the empty leaf axis as "``", a name the table does not have. The same

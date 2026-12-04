@@ -1988,6 +1988,39 @@ const LIMITS_TWO_NUMBERS =
     "date axis use dates: `(Date(2024, 1, 1), Date(2024, 12, 31))`. Use `nothing` " *
     "for an end the data should decide: `(0, nothing)`."
 
+# `ticks`: the tick positions the caller chooses (ruled 2026-12-03). Numbers, or
+# dates on a date axis, converted to seconds as `limits` is. Untyped and checked
+# here, so a wrong kind gets gog's sentence rather than a `MethodError`. The shape
+# is the binding's to check; how many, the repeats, the scale and the axis's own
+# range are the engine's.
+const TICKS_SHAPE = "gog: `ticks` needs a vector of numbers, e.g. " *
+    "`x(:year, ticks = [1952, 1972, 1992, 2007])`. On a date axis use dates: " *
+    "`x(:day, ticks = [Date(2024, 3, 1), Date(2024, 3, 15)])`."
+function check_ticks(ticks)
+    ticks === nothing && return nothing
+    ticks isa Union{Tuple,AbstractVector} || throw(GogError(TICKS_SHAPE))
+    isempty(ticks) && throw(GogError("gog: `ticks` is empty. State the places, e.g. " *
+        "`x(:year, ticks = [1952, 1972, 1992, 2007])`, or leave `ticks` off."))
+    out = Float64[]
+    for e in ticks
+        if e === nothing || e === missing
+            throw(GogError("gog: `ticks` holds a missing or infinite value. Every tick is " *
+                           "a place on the axis, so leave that one out."))
+        elseif e isa Dates.DateTime
+            push!(out, Dates.datetime2unix(e))
+        elseif e isa Dates.Date
+            push!(out, Dates.datetime2unix(Dates.DateTime(e)))
+        elseif e isa Real && !(e isa Bool)
+            isfinite(e) || throw(GogError("gog: `ticks` holds a missing or infinite value. " *
+                                          "Every tick is a place on the axis, so leave that one out."))
+            push!(out, Float64(e))
+        else
+            throw(GogError(TICKS_SHAPE))
+        end
+    end
+    out
+end
+
 function check_limits(limits, position::Bool = false)
     limits === nothing && return nothing
     (limits isa Union{Tuple,AbstractVector} && length(limits) == 2) ||
@@ -2168,9 +2201,9 @@ end
 position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
               tick_count, free, legend = nothing, speed = nothing, axis = nothing,
               decimals = nothing, short = nothing, percent = nothing, reverse = nothing,
-              exponent = nothing) =
+              exponent = nothing, ticks = nothing) =
     channel_atom(kind, name, field; scale, base, limits, tick_count, speed, free, legend, axis,
-                 decimals, short, percent, reverse, exponent)
+                 decimals, short, percent, reverse, exponent, ticks)
 
 # Every channel takes every parameter a binding can carry, checks its shape and
 # forwards it: the engine decides where one means nothing and says so in the same
@@ -2178,7 +2211,7 @@ position_atom(kind::Symbol, name::AbstractString, field, scale, base, limits,
 channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = nothing,
              limits = nothing, tick_count = nothing, speed = nothing, free = false,
              legend = nothing, axis = nothing, decimals = nothing, short = nothing,
-             percent = nothing, reverse = nothing, exponent = nothing) =
+             percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
     Atom(kind, Dict{Symbol,Any}(:field => column_name(field, name),
                                 :scale => check_scale(scale),
                                 :base => check_base(base),
@@ -2192,7 +2225,8 @@ channel_atom(kind::Symbol, name::AbstractString, field; scale = nothing, base = 
                                 :short => check_short(short),
                                 :percent => check_percent(percent),
                                 :reverse => check_reverse(reverse),
-                                :exponent => check_exponent(exponent)))
+                                :exponent => check_exponent(exponent),
+                                :ticks => check_ticks(ticks)))
 
 # The argument help the channels share. Every channel takes the same keywords
 # (`channel_atom`), and the engine refuses the ones that mean nothing on it, so
@@ -2246,8 +2280,9 @@ const HELP_NO_SCALE = """
   categories apart rather than measuring them, so there is no scale or range
   along it. gog refuses each of them when the plot is drawn."""
 const HELP_NO_TICKS = """
-- `tick_count`: not taken. Only a position, `x`, `y` or `z`, has an axis with
-  ticks to count. gog refuses it when the plot is drawn."""
+- `tick_count`, `ticks`: not taken. Only a position, `x`, `y` or `z`, has an
+  axis with ticks to count or place. gog refuses each of them when the plot is
+  drawn."""
 const HELP_NO_SPEED = """
 - `speed`: not taken. Only `play` shows rows over time, so there is no speed to
   set here. gog refuses it when the plot is drawn, and says to put it on
@@ -2308,6 +2343,11 @@ $HELP_BASE
 - `tick_count`: about how many ticks the axis draws, a whole number of 2 or
   more; 5 when left out. The axis may draw a few more or fewer, because it
   rounds the tick values to readable numbers.
+- `ticks`: where the axis's ticks go, in the column's own units, as a vector
+  such as `[1952, 1972, 1992, 2007]`, or dates on a date axis. Each tick is
+  drawn and labeled the way the axis labels its own. The axis does not move to
+  reach a tick, so widen it with `limits` if one falls outside. Not together
+  with `tick_count`.
 - `free`: when the plot is faceted, `true` lets each panel fit this axis to its
   own rows instead of sharing one scale across all of them. `false` by default.
 - `legend`: not taken. A position is read off its axis rather than from a
@@ -2334,7 +2374,7 @@ $HELP_NO_SPEED
 $HELP_POSITION_RETURNS"""
 
 """
-    x(field; scale, base, exponent, limits, tick_count, free, legend, axis,
+    x(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
       decimals, short, percent, reverse, speed)
 
 Bind the x axis to a column.
@@ -2362,12 +2402,12 @@ w = data(cars) + point + x(:hp, scale = "power", exponent = 0.5) + y(:mpg)
 """
 x(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing, exponent = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
     position_atom(:coord_x, "x", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent)
+                  axis, decimals, short, percent, reverse, exponent, ticks)
 
 """
-    y(field; scale, base, exponent, limits, tick_count, free, legend, axis,
+    y(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
       decimals, short, percent, reverse, speed)
 
 Bind the y axis to a column.
@@ -2391,12 +2431,12 @@ r = data(cars) + point + x(:wt) + y(:mpg, limits = [0, 40])
 """
 y(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing, exponent = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
     position_atom(:coord_y, "y", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent)
+                  axis, decimals, short, percent, reverse, exponent, ticks)
 
 """
-    z(field; scale, base, exponent, limits, tick_count, free, legend, axis,
+    z(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
       decimals, short, percent, reverse, speed)
 
 Bind the z axis to a column.
@@ -2423,9 +2463,9 @@ p = data(flowers) + point + x(:sepal_length) + y(:sepal_width) +
 """
 z(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count = nothing,
   speed = nothing, free = false, legend = nothing, axis = nothing, decimals = nothing,
-  short = nothing, percent = nothing, reverse = nothing, exponent = nothing) =
+  short = nothing, percent = nothing, reverse = nothing, exponent = nothing, ticks = nothing) =
     position_atom(:coord_z, "z", field, scale, base, limits, tick_count, free, legend, speed,
-                  axis, decimals, short, percent, reverse, exponent)
+                  axis, decimals, short, percent, reverse, exponent, ticks)
 
 # The four atoms that take an angle, each with its own call to show. JavaScript
 # has carried these examples since it was written and the other three did not,
@@ -2773,7 +2813,7 @@ plain_channel(kind::Symbol, name::AbstractString) =
     (field = nothing; kwargs...) -> channel_atom(kind, name, field; kwargs...)
 
 """
-    color(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
+    color(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Map the fill and stroke color to a column.
@@ -2871,7 +2911,7 @@ colour(args...; kwargs...) = throw(GogError(
     "there is no British alternative."))
 
 """
-    size(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
+    size(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
          decimals, short, percent, reverse)
 
 Map a column of numbers to the size of a point, a text label or a stroke.
@@ -2917,7 +2957,7 @@ p = data(cars) + point + x(:wt) + y(:mpg) + size(:hp)
 const size = scaled_channel(:size, "size")
 
 """
-    opacity(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
+    opacity(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
             decimals, short, percent, reverse)
 
 Map the opacity of each mark to a column of numbers.
@@ -2956,7 +2996,7 @@ p = data(cars) + point + x(:wt) + y(:mpg) + opacity(:hp)
 const opacity = scaled_channel(:opacity, "opacity")
 
 """
-    group(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
+    group(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Split a layer into groups without coloring them.
@@ -2994,7 +3034,7 @@ p = data(trees) + line + x(:age) + y(:circumference) + group(:tree)
 const group = plain_channel(:group, "group")
 
 """
-    shape(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
+    shape(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Map a categorical column to the shape of each point.
@@ -3032,7 +3072,7 @@ p = data(flowers) + point + x(:sepal_length) + y(:petal_length) + shape(:species
 const shape = plain_channel(:shape, "shape")
 
 """
-    pattern(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
+    pattern(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
             decimals, short, percent, reverse)
 
 Map the texture of each mark to a categorical column, as [`shape`](@ref)
@@ -3076,7 +3116,7 @@ p = data(flowers) + bar * mean + x(:species) + y(:petal_length) + pattern(:speci
 const pattern = plain_channel(:pattern, "pattern")
 
 """
-    label(field; scale, base, exponent, limits, tick_count, speed, free, legend, axis,
+    label(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
           decimals, short, percent, reverse)
 
 Draw a column's values as text: the content of the `text` mark.
@@ -3149,7 +3189,7 @@ function check_speed(speed)
 end
 
 """
-    play(field; speed, scale, base, exponent, limits, tick_count, free, legend, axis,
+    play(field; speed, scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
          decimals, short, percent)
 
 Cut the plot into frames and play them, one after another: the time dimension.

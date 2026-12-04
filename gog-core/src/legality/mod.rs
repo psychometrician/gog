@@ -645,6 +645,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                             check_limits(&mut out, def, c, field, actual, channel);
                             check_reverse_kind(&mut out, def, c, field, actual, channel, layer);
                             check_tick_count(&mut out, def, c, field, actual, channel);
+                            check_ticks(&mut out, def, c, field, actual, channel, layer);
                             check_free(&mut out, def, c, field, channel, spec);
                         }
                     }
@@ -1136,6 +1137,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 // A stated tick count is a scale property too, but on a narrower
                 // set — `limits` needs a domain and this needs an axis.
                 check_tick_count(&mut out, def, c, field, actual, channel);
+                // Its sibling, the ticks placed where the caller says.
+                check_ticks(&mut out, def, c, field, actual, channel, layer);
                 // Narrower still: only `play` has a duration to scale.
                 check_speed(&mut out, def, c, field, channel);
                 // A free scale needs an axis to free *and* panels to free it

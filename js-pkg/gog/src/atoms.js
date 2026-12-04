@@ -2343,6 +2343,34 @@ function checkTickCount(tickCount) {
   return tickCount;
 }
 
+// `ticks`: the tick positions the caller chooses (ruled 2026-12-03). Numbers, or
+// dates on a date axis, converted to seconds as `limits` is. The binding checks
+// the shape it can see, with none missing; how many, the repeats, the scale and
+// the axis's own range are the engine's to judge.
+function checkTicks(ticks) {
+  if (ticks === undefined || ticks === null) return null;
+  const shape = "gog: `ticks` needs an array of numbers, e.g. " +
+    "`x(col.year, { ticks: [1952, 1972, 1992, 2007] })`. On a date axis use dates: " +
+    "`x(col.day, { ticks: [new Date(2024, 2, 1), new Date(2024, 2, 15)] })`.";
+  if (!Array.isArray(ticks)) throw new GogError(shape);
+  if (ticks.length === 0) {
+    throw new GogError("gog: `ticks` is empty. State the places, e.g. " +
+      "`x(col.year, { ticks: [1952, 1972, 1992, 2007] })`, or leave `ticks` off.");
+  }
+  const missing = "gog: `ticks` holds a missing or infinite value. Every tick is a place " +
+    "on the axis, so leave that one out.";
+  return ticks.map((v) => {
+    if (v === null || v === undefined) throw new GogError(missing);
+    if (v instanceof Date) {
+      if (Number.isNaN(v.getTime())) throw new GogError(missing);
+      return dateSeconds([v]).seconds[0];
+    }
+    if (typeof v !== "number") throw new GogError(shape);
+    if (!Number.isFinite(v)) throw new GogError(missing);
+    return v;
+  });
+}
+
 // `free: true` — fit this axis from each panel's own rows (spec §11).
 //
 // A flag rather than a value, because the rest of the question is answered by
@@ -2425,11 +2453,11 @@ function checkReverse(reverse) {
 // forwards it: the engine decides where one means nothing and says so in the same
 // words in all four bindings, where JavaScript would only say "has no `speed`".
 const CHANNEL_ARGS = ["field", "scale", "base", "limits", "tick_count", "speed", "free", "legend",
-                      "axis", "decimals", "short", "percent", "reverse", "exponent"];
+                      "axis", "decimals", "short", "percent", "reverse", "exponent", "ticks"];
 
 function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
   const { field, scale, base, limits, tick_count: tickCount, speed, free, legend, axis,
-    decimals, short, percent, reverse, exponent } = readArgs(raw, name, names);
+    decimals, short, percent, reverse, exponent, ticks } = readArgs(raw, name, names);
   return new Atom(kind, {
     field: columnName(field, name),
     scale: checkScale(scale),
@@ -2445,6 +2473,7 @@ function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
     percent: checkPercent(percent),
     reverse: checkReverse(reverse),
     exponent: checkExponent(exponent),
+    ticks: checkTicks(ticks),
   });
 }
 
@@ -2490,6 +2519,11 @@ function positionAtom(kind, name, raw) {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
+ * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
+ *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
+ *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ *   axis does not move to reach a tick, so widen it with `limits` if one falls
+ *   outside. Not together with `tick_count`.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -2584,6 +2618,11 @@ export function x(...raw) {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
+ * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
+ *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
+ *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ *   axis does not move to reach a tick, so widen it with `limits` if one falls
+ *   outside. Not together with `tick_count`.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -2675,6 +2714,11 @@ export function y(...raw) {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
+ * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
+ *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
+ *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ *   axis does not move to reach a tick, so widen it with `limits` if one falls
+ *   outside. Not together with `tick_count`.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3109,6 +3153,9 @@ function checkSpeed(speed) {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3239,6 +3286,9 @@ export function colour() {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3307,6 +3357,9 @@ export const size = scaledChannel("size");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3367,6 +3420,9 @@ export const opacity = scaledChannel("opacity");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3422,6 +3478,9 @@ export const group = plainChannel("group");
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
+ *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -3488,6 +3547,9 @@ export const shape = plainChannel("shape");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3546,6 +3608,9 @@ export const pattern = plainChannel("pattern");
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
+ *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -3642,6 +3707,9 @@ export const label = plainChannel("label");
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog
  *   refuses it when the plot is drawn, and says to write it on a position.
@@ -3677,7 +3745,7 @@ export const label = plainChannel("label");
  */
 export const play = (...raw) => channelAtom("play", "play", raw,
   ["field", "speed", "scale", "base", "limits", "tick_count", "free", "legend", "axis",
-   "decimals", "short", "percent", "reverse", "exponent"]);
+   "decimals", "short", "percent", "reverse", "exponent", "ticks"]);
 
 // What `at` was given, and which of the two readings it is. One option rather
 // than two, because the *value* answers the question the way a column answers it

@@ -4959,6 +4959,42 @@ test("a power scale draws, needs its exponent, and sends it only when set", asyn
   assert.ok(readFileSync(f, "utf8").replace(/\s/g, "").includes('"exponent":0.5'), "a power scale sends its exponent");
 });
 
+// `ticks`: the tick positions the caller chooses (ruled 2026-12-03). Each stated
+// tick is drawn and labeled as the axis labels its own; one outside the axis is
+// refused, since a tick does not move the axis, and `limits` widens it; the key is
+// sent only when set. The same block runs in all four bindings.
+test("`ticks` places the ticks, refuses what it cannot draw, and is sent only when set", async () => {
+  const { mkdtempSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const t = { year: [1952, 1957, 1972, 1992, 2007], life: [50, 52, 55, 60, 65] };
+  let svg = render_svg(plot(data(t), line, x(col.year, { ticks: [1952, 1972, 1992, 2007] }), y(col.life)));
+  for (const v of [1952, 1972, 1992, 2007]) assert.ok(svg.includes(`>${v}<`), `${v} is labeled`);
+  assert.ok(!svg.includes(">1960<"), "stated ticks replace the chosen ones");
+  const days = { day: Array.from({ length: 42 }, (_, i) => new Date(2024, 2, 1 + i)), n: Array.from({ length: 42 }, (_, i) => i) };
+  svg = render_svg(plot(data(days), line,
+    x(col.day, { ticks: [new Date(2024, 2, 1), new Date(2024, 2, 15)] }), y(col.n)));
+  assert.ok(svg.includes(">Mar 15<"), "a date tick reads as its date");
+  const g = { gdp: [200, 900, 4000, 40000], life: [40, 50, 60, 80] };
+  svg = render_svg(plot(data(g), point, x(col.gdp, { scale: "log", ticks: [300, 1000, 3000] }), y(col.life)));
+  assert.ok(svg.includes(">3K<"), "a log axis takes a stated tick at 3000");
+  const said = (f) => { try { f(); return ""; } catch (e) { return e.message; } };
+  assert.ok(said(() => render_svg(plot(data(t), line, x(col.year, { ticks: [1952, 2100] }), y(col.life))))
+    .includes("outside the axis"));
+  assert.ok(render_svg(plot(data(t), line, x(col.year, { ticks: [1952, 2100], limits: [null, 2100] }), y(col.life)))
+    .includes(">2100<"), "`limits` widens the axis to the tick");
+  assert.ok(said(() => render_svg(plot(data(t), line, x(col.year, { ticks: [1952, 2007], tick_count: 5 }), y(col.life))))
+    .includes("both `ticks` and `tick_count`"));
+  assert.ok(said(() => render_svg(plot(data(t), line, x(col.year, { ticks: [1952] }), y(col.life))))
+    .includes("at least two"));
+  assert.ok(said(() => render_svg(plot(data(t), point, x(col.year), y(col.life), color(col.life, { ticks: [50, 60] }))))
+    .includes("has no axis"));
+  assert.ok(said(() => x(col.year, { ticks: [1952, null] })).includes("missing or infinite"));
+  const f = join(mkdtempSync(join(tmpdir(), "gog-ticks-")), "plot.json");
+  save_json(plot(data(t), line, x(col.year), y(col.life)), f);
+  assert.ok(!readFileSync(f, "utf8").includes('"ticks"'), "no stated ticks, no `ticks` key");
+});
+
 // A clustered tile plot with one position says it needs a category on each: it
 // refused the empty leaf axis as "``", a name the table does not have. The same
 // block runs in all four bindings.

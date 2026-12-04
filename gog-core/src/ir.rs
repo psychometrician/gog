@@ -1582,6 +1582,17 @@ pub struct ChannelDef {
     /// count to ask for. `legality` refuses it elsewhere with that direction.
     #[serde(default, deserialize_with = "count::deserialize")]
     pub tick_count: Option<usize>,
+    /// The tick positions this channel's axis draws, when you choose them
+    /// (ruled 2026-12-03). `tick_count` asks for a number and the engine keeps
+    /// every tick on a round step, so no count gives 1952, 1972, 1992 and 2007,
+    /// or a log axis at 300, 1000, 3000. A stated list is drawn exactly, in the
+    /// data's own units as `limits` is (seconds on a date axis), and it only
+    /// places ticks: their text comes from the axis's formatters, and a tick
+    /// never moves the axis, so one outside the range is refused with `limits`
+    /// as the way to widen it. Only `x`, `y` and `z`, the channels with an axis,
+    /// as `tick_count`. Omitted from the wire when unset, as `exponent` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticks: Option<Vec<f64>>,
     /// How fast a `play` sequence runs, as a multiplier on the default frame
     /// duration. `None` takes the default; `2.0` is twice as fast.
     ///
@@ -1756,6 +1767,7 @@ impl ChannelDef {
             exponent: None,
             limits: None,
             tick_count: None,
+            ticks: None,
             speed: None,
             free: false,
             legend: None,
@@ -1835,6 +1847,12 @@ impl ChannelDef {
     /// Aim for `n` ticks on this channel's axis rather than the default 5 (§10).
     pub fn with_tick_count(mut self, n: usize) -> Self {
         self.tick_count = Some(n);
+        self
+    }
+
+    /// Draw this axis's ticks at these positions, in the data's own units.
+    pub fn with_ticks(mut self, at: Vec<f64>) -> Self {
+        self.ticks = Some(at);
         self
     }
 

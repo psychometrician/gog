@@ -810,6 +810,9 @@ function channel_def(a::Atom)
     # The exponent of a power scale, by the same rule.
     ex = get(a.fields, :exponent, nothing)
     ex === nothing || (out["exponent"] = ex)
+    # The stated tick positions, by the same rule.
+    tk = get(a.fields, :ticks, nothing)
+    tk === nothing || (out["ticks"] = tk)
     out
 end
 

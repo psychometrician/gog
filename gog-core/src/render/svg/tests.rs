@@ -6172,6 +6172,68 @@ fn sheet_spec(view: SpaceView) -> PlotSpec {
         .layer(Layer::new(Mark::Surface))
 }
 
+/// **Stated ticks reach every axis that draws numbers** (ruled 2026-12-03): a
+/// polar angle keeps them rather than dividing the turn, bars standing at values
+/// take them instead of a tick under each bar, and the cube's third axis draws
+/// them.
+#[test]
+fn stated_ticks_reach_a_polar_angle_bars_at_values_and_the_cube() {
+    let hours: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("hour", (0..24).map(|h| h as f64).collect())
+            .with_float("v", (0..24).map(|h| 1.0 + (h % 5) as f64).collect()),
+    )]);
+    let mut spec = PlotSpec::new().data("t").y("v").layer(Layer::new(Mark::Line))
+        .coord(CoordSpace::Polar(crate::ir::PolarView::default()));
+    spec.x = Some(crate::ir::ChannelDef::field("hour").with_ticks(vec![0.0, 8.0, 16.0]));
+    let polar = text_of(&SvgRenderer::default().render(&spec, &hours));
+    assert!(polar.contains(&"8".to_string()) && polar.contains(&"16".to_string()), "{polar:?}");
+    assert!(!polar.contains(&"6".to_string()), "the turn was divided anyway: {polar:?}");
+
+    let years: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("year", vec![2019.0, 2020.0, 2021.0, 2022.0, 2023.0])
+            .with_float("v", vec![3.0, 5.0, 4.0, 6.0, 7.0]),
+    )]);
+    let mut bars = PlotSpec::new().data("t").y("v").layer(Layer::new(Mark::Bar));
+    bars.x = Some(crate::ir::ChannelDef::field("year").with_ticks(vec![2019.0, 2023.0]));
+    let at = text_of(&SvgRenderer::default().render(&bars, &years));
+    assert!(at.contains(&"2019".to_string()) && at.contains(&"2023".to_string()), "{at:?}");
+    assert!(!at.contains(&"2021".to_string()), "a bar kept its own tick: {at:?}");
+
+    let mut cube = sheet_spec(SpaceView::default());
+    cube.z.as_mut().expect("the sheet binds z").ticks = Some(vec![105.0, 115.0]);
+    let z: Vec<String> = frame_labels_of(&SvgRenderer::default().render(&cube, &sheet()))
+        .into_iter().map(|(_, _, t)| t).collect();
+    assert!(z.contains(&"105".to_string()) && z.contains(&"115".to_string()), "{z:?}");
+    assert!(!z.contains(&"110".to_string()), "{z:?}");
+}
+
+/// **A crowded stated list is drawn whole and said** (ruled 2026-12-03): the ticks
+/// gog chooses are thinned when their labels run together, and the ticks a caller
+/// states are all drawn, with a note.
+#[test]
+fn a_crowded_stated_list_is_drawn_whole_and_said() {
+    let wide: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("n", vec![0.0, 950.0, 1900.0])
+            .with_float("v", vec![1.0, 2.0, 3.0]),
+    )]);
+    let stated: Vec<f64> = (0..20).map(|k| k as f64 * 100.0).collect();
+    let mut spec = PlotSpec::new().data("t").y("v").layer(Layer::new(Mark::Point));
+    spec.x = Some(crate::ir::ChannelDef::field("n").with_ticks(stated.clone()));
+    let narrow = SvgRenderer { width: 300.0, ..SvgRenderer::default() }.draw(&spec, &wide);
+    let labels = text_of(&narrow.svg);
+    for v in &stated {
+        assert!(labels.contains(&format!("{v}")), "{v} was dropped: {labels:?}");
+    }
+    assert!(narrow.remarks.iter().any(|d| d.message.contains("Every stated tick is drawn")),
+            "{:?}", narrow.remarks.iter().map(|d| &d.message).collect::<Vec<_>>());
+}
+
 #[test]
 fn all_three_axes_honor_a_stated_tick_count_including_z() {
     // `tick_count` reached no binding at all until 2026-07-26, and `z` was a
@@ -7868,7 +7930,7 @@ fn a_calendar_axis_ends_the_way_the_mark_needs_it_to() {
             true,                                 // bar_at_values
             false,                                // bar_extent (that is y's job)
             mark == Mark::Area,                   // flush
-            None, false, crate::scale::Warp::Log(10.0), Some(crate::time::TimeUnit::Day), (None, None), (0.0, 0.0),
+            None, None, false, crate::scale::Warp::Log(10.0), Some(crate::time::TimeUnit::Day), (None, None), (0.0, 0.0),
             None, (None, None));
         (xs.1 - xs.0) / SECS_PER_DAY
     };
@@ -9263,7 +9325,7 @@ fn a_derived_axis_left_with_two_ticks_takes_a_finer_step() {
         let df = DataFrame::new().with_float("v", vec![lo, hi]);
         let refs: Vec<&DataFrame> = vec![&df];
         let (t, _, _) = build_axis(
-            &refs, &[], &[], "v", None, false, true, false, false, count, false, crate::scale::Warp::Log(10.0),
+            &refs, &[], &[], "v", None, false, true, false, false, count, None, false, crate::scale::Warp::Log(10.0),
             None, (None, None), (0.0, 0.0), None, (None, None));
         t.values
     };
@@ -9345,7 +9407,7 @@ fn a_log_axis_holds_its_bars_rather_than_its_decades() {
 
     let (_, range, _) = build_axis(
         &[&df], &[&df], &[], "gdp", None,
-        /* bar_position */ true, /* bar_at_values */ true, false, false, None,
+        /* bar_position */ true, /* bar_at_values */ true, false, false, None, None,
         /* is_log */ true, crate::scale::Warp::Log(10.0), None, (None, None), (0.0, 0.0), None,
         (None, None),
     );
@@ -9487,7 +9549,7 @@ fn a_stated_end_is_not_pulled_back_to_the_baseline() {
     let df = data.get("t").unwrap();
     let eff: Vec<DataFrame> = spec.layers.iter().map(|_| df.clone()).collect();
     let refs: Vec<&DataFrame> = eff.iter().collect();
-    let (_, ys, _) = build_axis(&refs, &[], &[], "v", None, false, true, true, false, None, false, crate::scale::Warp::Log(10.0), None,
+    let (_, ys, _) = build_axis(&refs, &[], &[], "v", None, false, true, true, false, None, None, false, crate::scale::Warp::Log(10.0), None,
                              crate::scale::domain_of(spec.axis_def(&Channel::Y)), (0.0, 0.0), None, (None, None));
     assert_eq!(ys.0, 20.0, "the stated end holds against the stretch-to-zero");
 }
@@ -10040,7 +10102,7 @@ fn axis_range_x(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> (TickSpec
     // assertion then passes against the (0, 1) fallback.
     let field = spec.axis_def(&Channel::X).map(|d| d.field.clone()).unwrap_or_default();
     let (t, range, _) = build_axis(&refs, &[], &[], &field, None, false, true, false,
-               has_area && !has_point, None, false, crate::scale::Warp::Log(10.0), None,
+               has_area && !has_point, None, None, false, crate::scale::Warp::Log(10.0), None,
                crate::scale::domain_of(spec.axis_def(&Channel::X)), (0.0, 0.0), None, (None, None));
     (t, range)
 }
@@ -15815,6 +15877,35 @@ fn arranged_plots_that_disagree_on_reverse_draw_two_axes() {
     let same = crate::plot::render_figure(&stacked(&plain, &plain), &t).expect("draws").svg;
     assert_eq!(count(&both, "50"), 2, "one axis each way: {:?}", text_of(&both));
     assert_eq!(count(&same, "50"), 1, "agreeing plots share one axis: {:?}", text_of(&same));
+}
+
+/// **Arranged plots that state different ticks draw two axes** (ruled 2026-12-03).
+/// A stated list or a stated count is part of an axis's reading, as the direction
+/// is: one axis drawn once kept one plot's ticks while the other drew gridlines for
+/// its own. Two plots that state the same ticks still share one axis.
+#[test]
+fn arranged_plots_that_state_different_ticks_draw_two_axes() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![0.0, 25.0, 50.0]).with_float("b", vec![1.0, 2.0, 3.0]))]);
+    let plain = PlotSpec::new().data("t").x("a").y("b").layer(Layer::new(Mark::Point));
+    let mut listed = plain.clone();
+    listed.x = Some(ChannelDef::field("a").with_ticks(vec![0.0, 15.0, 50.0]));
+    let mut counted = plain.clone();
+    counted.x = Some(ChannelDef { tick_count: Some(8), ..ChannelDef::field("a") });
+    let count = |svg: &str, label: &str| text_of(svg).iter().filter(|l| *l == label).count();
+    let stacked = |a: &PlotSpec, b: &PlotSpec| crate::ir::Figure::Page(crate::ir::PageSpec {
+        arrange: crate::ir::Arrange::Below,
+        cells: vec![crate::ir::Figure::Plot(Box::new(a.clone())), crate::ir::Figure::Plot(Box::new(b.clone()))],
+        theme: Default::default(),
+    });
+    let draw = |a: &PlotSpec, b: &PlotSpec| crate::plot::render_figure(&stacked(a, b), &t).expect("draws").svg;
+    let one_list = draw(&listed, &plain);
+    assert_eq!(count(&one_list, "15"), 1, "the listed plot keeps its ticks: {:?}", text_of(&one_list));
+    assert_eq!(count(&one_list, "50"), 2, "one axis each: {:?}", text_of(&one_list));
+    let one_count = draw(&counted, &plain);
+    assert_eq!(count(&one_count, "50"), 2, "one axis each: {:?}", text_of(&one_count));
+    let same = draw(&listed, &listed);
+    assert_eq!(count(&same, "15"), 1, "the same ticks share one axis: {:?}", text_of(&same));
 }
 
 /// **A cluster tree on its side keeps its labels in `polar()`** (2026-11-28,

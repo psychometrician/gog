@@ -240,6 +240,7 @@ pub(super) fn check_layer_position(out: &mut Vec<Diagnostic>, spec: &PlotSpec, l
             && !overrides(&own.exponent, &axis.exponent)
             && !overrides(&own.limits, &axis.limits)
             && !overrides(&own.tick_count, &axis.tick_count)
+            && !overrides(&own.ticks, &axis.ticks)
         {
             continue;
         }
@@ -251,6 +252,8 @@ pub(super) fn check_layer_position(out: &mut Vec<Diagnostic>, spec: &PlotSpec, l
             ("its own limits", format!("{c}(<column>, limits = )"))
         } else if overrides(&own.tick_count, &axis.tick_count) {
             ("its own tick count", format!("{c}(<column>, tick_count = 8)"))
+        } else if overrides(&own.ticks, &axis.ticks) {
+            ("its own ticks", format!("{c}(<column>, ticks = …)"))
         } else {
             ("its own scale", format!("{c}(<column>, scale = \"log\")"))
         };

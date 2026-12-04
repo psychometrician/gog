@@ -18,7 +18,8 @@ color(
   short = NULL,
   percent = NULL,
   reverse = NULL,
-  exponent = NULL
+  exponent = NULL,
+  ticks = NULL
 )
 }
 \arguments{
@@ -76,6 +77,9 @@ column of numbers; to choose the colors of categories, name them in
 and required with it. Each value is read at its power: 0.5 is the square
 root, which tells the small values apart. The legend still shows the
 column's own values.}
+
+\item{ticks}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis with
+ticks to place. gog refuses it here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

@@ -1132,6 +1132,8 @@ function channelDef(atom) {
     ...(atom.fields.reverse == null ? {} : { reverse: atom.fields.reverse }),
     // The exponent of a power scale, by the same rule.
     ...(atom.fields.exponent == null ? {} : { exponent: atom.fields.exponent }),
+    // The stated tick positions, by the same rule.
+    ...(atom.fields.ticks == null ? {} : { ticks: atom.fields.ticks }),
   };
 }
 

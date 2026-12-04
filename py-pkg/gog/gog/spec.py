@@ -1302,6 +1302,9 @@ def _channel_def(atom: Atom) -> Dict[str, Any]:
     # The exponent of a power scale, by the same rule.
     if atom.fields.get("exponent") is not None:
         out["exponent"] = atom.fields["exponent"]
+    # The stated tick positions, by the same rule.
+    if atom.fields.get("ticks") is not None:
+        out["ticks"] = atom.fields["ticks"]
     return out
 
 

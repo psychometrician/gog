@@ -73,6 +73,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   In R, write `palette(c("FALSE" = "gray", "TRUE" = "darkorange"))`, since R
   takes no `TRUE` or `FALSE` as a name without quotes.
 
+- **`ticks` places an axis's ticks where you say.**
+  `x(year, ticks = c(1952, 1972, 1992, 2007))` draws a tick and its gridline at
+  each value listed, and nowhere else, labeled as the axis labels the ticks it
+  chooses itself. On a log axis `ticks = c(300, 1000, 3000)` gives places no
+  `tick_count` can, and on a date axis the ticks are dates. It is written on `x`,
+  `y` or `z`. A tick never moves the axis: one outside it is refused, and
+  `limits` widens the axis to reach it. `ticks` with `tick_count` is refused, as
+  are a categorical axis, a legend channel, one tick, a repeated tick and a
+  missing one. On a flat axis every stated tick is drawn, and crowded labels are
+  kept with a message. `ticks` sets only where the ticks go: their labels still
+  come from the axis and from `percent`, `short` and `decimals`.
+
 ### Changed
 
 - **In R, a gog name masked by a package attached after gog is refused with
@@ -142,6 +154,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   four); the default draws every group it drew before.
 
 ### Fixed
+
+- **Arranged plots that state different tick counts keep their own axes.** Two
+  plots sharing a column on one axis drew it once, with one plot's
+  `tick_count`, while the other plot's gridlines followed its own count, so the
+  labels and the gridlines did not match. A different `tick_count` (or `ticks`)
+  now gives each plot its own axis, as a different `limits` or `reverse` does.
 
 - **A fully transparent hex color paints nothing, as `"transparent"` does.** An
   eight-digit hex color ending in `00`, such as `"#00000000"`, or a four-digit

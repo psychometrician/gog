@@ -92,6 +92,8 @@ function evaluate(source::AbstractString, tables::Dict{String,Any})
     sandbox = Module(:Sentence)
     Core.eval(sandbox, :(using GrammarOfGraphics))
     Core.eval(sandbox, :(using CategoricalArrays))
+    # A date in a sentence (`ticks`, `limits`) is written `Date(2024, 3, 1)`.
+    Core.eval(sandbox, :(using Dates: Date, DateTime))
     # The nine kernel words Base also exports. Without this the sentence would
     # die on an ambiguity that is Julia's, not the grammar's.
     Core.eval(sandbox, :(using GrammarOfGraphics: bin, count, sum, min, max,

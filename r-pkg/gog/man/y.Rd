@@ -18,7 +18,8 @@ y(
   short = NULL,
   percent = NULL,
   reverse = NULL,
-  exponent = NULL
+  exponent = NULL,
+  ticks = NULL
 )
 }
 \arguments{
@@ -81,6 +82,12 @@ the square root, which spreads out the small values, and 2 is the square,
 which spreads out the large ones.  The ticks are still labeled in the
 column's own units.  Zero has a place on a power axis; a value below zero
 has none.}
+
+\item{ticks}{Where the axis's ticks go, in the column's own units, as
+\code{c(1952, 1972, 1992, 2007)}, or dates on a date axis. Each tick is drawn and
+labeled the way the axis labels its own. The axis does not move to reach a
+tick, so widen it with \code{limits} if one falls outside. Not together with
+\code{tick_count}.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

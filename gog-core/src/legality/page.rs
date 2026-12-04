@@ -253,6 +253,15 @@ pub(crate) struct AxisReading {
     /// plots that read one column the opposite ways cannot share one axis, or
     /// one panel reads backwards under the other's numbers.
     reverse: bool,
+    /// The stated ticks are part of the reading too (ruled 2026-12-03): one axis
+    /// drawn once cannot carry two plots' different ticks, so plots that state
+    /// different ones each keep their own axis.
+    ticks: Option<Vec<f64>>,
+    /// So is the stated count, for the same reason (ruled 2026-12-03): an axis
+    /// drawn once by one plot kept that plot's count while the other plot drew
+    /// gridlines for its own, so the labels and the gridlines disagreed and one
+    /// plot's count was left out with no message.
+    tick_count: Option<usize>,
 }
 
 impl AxisReading {
@@ -262,6 +271,8 @@ impl AxisReading {
             category: def.scale == Some(ScaleType::Category),
             limits: def.limits.filter(|l| l[0].is_some() || l[1].is_some()),
             reverse: def.reverses(),
+            ticks: crate::scale::ticks_of(Some(def)),
+            tick_count: crate::scale::tick_count_of(Some(def)),
         }
     }
 }

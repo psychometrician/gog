@@ -98,8 +98,9 @@ spells the operators as words, so there is no order to remember. The
 
 The two plots in those figures share no column. One shared column changes what
 the arrangement draws. When two composed plots name the same column on the same axis
-and read it the same way, with the same `scale` (and its `base`) and the same
-`limits`, gog fits one scale to both. The arrangement decides whether they also
+and read it the same way, with the same `scale` (and its `base`), the same
+`limits` and `reverse`, and the same `tick_count` or `ticks`, gog fits one scale
+to both. The arrangement decides whether they also
 share one drawn axis. Plots one above the other align their `x` axes, and plots
 side by side align their `y` axes. A shared column on the aligned axis is not
 drawn twice:

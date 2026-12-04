@@ -894,6 +894,71 @@ pub fn ticks_at(values: Vec<f64>) -> TickSpec {
     TickSpec { values, labels, step, widened: None }
 }
 
+/// The ticks a binding states, `x(year, ticks = c(1952, 1972, 1992, 2007))`, placed
+/// and labeled the way the axis labels its own (ruled 2026-12-03).
+///
+/// `at` is in the data's own units, sorted, two or more (`scale::ticks_of`). The
+/// stated list replaces only the *choice* of ticks: the positions go where the
+/// axis puts those values, and the labels are written by the rule the axis's own
+/// ticks follow, so a stated tick reads exactly as an automatic one at the same
+/// value would.
+///
+/// - A plain axis: [`ticks_at`], which prints each value as itself (`1952`,
+///   `25K`), the rule a tick under a bar already follows.
+/// - A power axis (`warp` is `Power`): each tick at its power, labeled in the
+///   data's units as [`ticks_at`] writes them; the step stays in those units.
+/// - A log axis (`warp` is `Log`): each tick at its logarithm, labeled by the
+///   log axis's own rule, the quantity where it reads cleanly (`300`, `3K`).
+/// - A date axis (`time`): seconds, labeled at the coarsest calendar unit every
+///   stated tick sits on. Ticks all on January 1 read as years, all on a first of
+///   the month as months, all at midnight as days, and otherwise as clock times.
+pub fn stated_ticks_at(at: &[f64], warp: Option<crate::scale::Warp>, time: bool) -> TickSpec {
+    let at = at.to_vec();
+    if time {
+        let interval = stated_interval(&at);
+        let labels = at.iter().map(|&v| time_tick_label(v, interval)).collect();
+        let step = smallest_gap(&at);
+        return TickSpec { values: at, labels, step, widened: None };
+    }
+    match warp {
+        Some(crate::scale::Warp::Log(base)) => {
+            let values: Vec<f64> = at.iter().map(|&v| crate::scale::Warp::Log(base).to(v)).collect();
+            let labels = at.iter().zip(&values).map(|(&v, &p)| format_log_tick(v, base, p)).collect();
+            TickSpec { values, labels, step: 1.0, widened: None }
+        }
+        Some(w @ crate::scale::Warp::Power(_)) => {
+            let written = ticks_at(at.clone());
+            let values = at.iter().map(|&v| w.to(v)).collect();
+            TickSpec { values, labels: written.labels, step: written.step, widened: None }
+        }
+        None => ticks_at(at),
+    }
+}
+
+/// The calendar unit every stated date tick sits on, coarsest first.
+fn stated_interval(at: &[f64]) -> TimeInterval {
+    use crate::time::{civil_from_days, day_of, time_of_day};
+    let midnight = at.iter().all(|&v| time_of_day(v).abs() < 0.5);
+    if !midnight {
+        let on_minutes = at.iter().all(|&v| (time_of_day(v) % 60.0).abs() < 0.5);
+        return if on_minutes { TimeInterval::Minutes(1) } else { TimeInterval::Seconds(1) };
+    }
+    let dates: Vec<(i64, u32, u32)> = at.iter().map(|&v| civil_from_days(day_of(v))).collect();
+    if dates.iter().all(|&(_, m, d)| m == 1 && d == 1) {
+        TimeInterval::Years(1)
+    } else if dates.iter().all(|&(_, _, d)| d == 1) {
+        TimeInterval::Months(1)
+    } else {
+        TimeInterval::Days(1)
+    }
+}
+
+fn smallest_gap(at: &[f64]) -> f64 {
+    let gap = at.windows(2).map(|w| (w[1] - w[0]).abs()).filter(|&d| d > 1e-12)
+        .fold(f64::INFINITY, f64::min);
+    if gap.is_finite() { gap } else { 1.0 }
+}
+
 /// Does a tick label, read back with its letter (`K`, `M`, `B`, `T`), give the
 /// value it stands under? Up to float error only: `0.3` reads as
 /// `0.30000000000000004`, and `0K` does not read as 277.
@@ -932,7 +997,7 @@ fn reads_as(label: &str, value: f64) -> bool {
 /// values are taken back to the data's units to be kept and written, and each
 /// kept tick stays at its position.
 pub(crate) fn relabel(mut t: TickSpec, format: &NumberFormat,
-                      warp: Option<crate::scale::Warp>) -> (TickSpec, bool) {
+                      warp: Option<crate::scale::Warp>, keep: bool) -> (TickSpec, bool) {
     if !format.is_stated() || t.values.is_empty() {
         return (t, false);
     }
@@ -950,7 +1015,9 @@ pub(crate) fn relabel(mut t: TickSpec, format: &NumberFormat,
     };
     let values: Vec<f64> = t.values.iter().map(|&v| data(v)).collect();
     let mut too_few = false;
-    if let Some(floor) = format.min_step(t.step, &values) {
+    // `keep`: the ticks are a stated list, which is written but never thinned
+    // (ruled 2026-12-03); the drawing refuses one whose labels print alike.
+    if let Some(floor) = format.min_step(t.step, &values).filter(|_| !keep) {
         if t.step > 0.0 && t.step < floor * (1.0 - 1e-9) {
             let wider = t.step * (floor / t.step - 1e-9).ceil();
             let on = |v: f64| ((v / wider).round() * wider - v).abs() <= wider * 1e-6;
@@ -986,6 +1053,33 @@ pub fn ticks_with_labels(values: Vec<f64>, labels: Vec<String>) -> TickSpec {
 
 #[cfg(test)]
 mod tests {
+    /// Stated ticks are placed where the axis puts those values and labeled as the
+    /// axis labels its own (ruled 2026-12-03): exact numbers on a plain axis, the
+    /// quantity on a log axis, the data's units on a power axis, and on a date
+    /// axis the coarsest calendar unit every tick sits on.
+    #[test]
+    fn stated_ticks_are_placed_and_labeled_as_the_axis_labels_its_own() {
+        use crate::scale::Warp;
+        let t = stated_ticks_at(&[1952.0, 1972.0, 1992.0, 2007.0], None, false);
+        assert_eq!(t.values, vec![1952.0, 1972.0, 1992.0, 2007.0]);
+        assert_eq!(t.labels, ["1952", "1972", "1992", "2007"]);
+        assert_eq!(stated_ticks_at(&[0.0, 25000.0, 50000.0], None, false).labels, ["0", "25K", "50K"]);
+        let log = stated_ticks_at(&[300.0, 1000.0, 3000.0], Some(Warp::Log(10.0)), false);
+        assert!((log.values[1] - 3.0).abs() < 1e-12, "{:?}", log.values);
+        assert_eq!(log.labels, ["300", "1K", "3K"]);
+        let pow = stated_ticks_at(&[0.0, 100.0, 400.0], Some(Warp::Power(0.5)), false);
+        assert_eq!(pow.values, vec![0.0, 10.0, 20.0]);
+        assert_eq!(pow.labels, ["0", "100", "400"]);
+        let day = |d: f64| d * 86400.0;
+        // 2000-01-01 and 2010-01-01; 2024-03-01 and 2024-04-01; 2024-03-01 and -15.
+        assert_eq!(stated_ticks_at(&[day(10957.0), day(14610.0)], None, true).labels, ["2000", "2010"]);
+        assert_eq!(stated_ticks_at(&[day(19783.0), day(19814.0)], None, true).labels,
+                   ["Mar 2024", "Apr 2024"]);
+        assert_eq!(stated_ticks_at(&[day(19783.0), day(19797.0)], None, true).labels, ["Mar 1", "Mar 15"]);
+        assert_eq!(stated_ticks_at(&[day(19783.0) + 6.0 * 3600.0, day(19783.0) + 18.0 * 3600.0], None, true)
+                   .labels, ["06:00", "18:00"]);
+    }
+
     /// A turn is ticked at its quarters (or the division asked for) where they
     /// fall on round numbers, and keeps the round-number ticks where none do.
     #[test]

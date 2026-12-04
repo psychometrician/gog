@@ -541,11 +541,12 @@ A scale is not a transform: it produces no new values, only different positions
 for the ones you have. [Scales](scales.qmd) explains what happens
 when you use both, such as a log scale on `bar * bin` or `bar * sum`.
 
-The same binding takes two more arguments, `limits` and `tick_count`. `limits` gives
+The same binding also takes `limits`, `tick_count` and `ticks`. `limits` gives
 the range of values a channel covers, when you want a range other than the one
-in the data. `tick_count` says how many ticks an axis should have. Both describe the
-scale, so both are written where the scale is written. Three more say how the
-numbers on an axis or a legend are written: `percent`, `short` and `decimals`.
+in the data. `tick_count` sets a target number of ticks, and `ticks` lists their
+exact places instead. All three describe the scale, so they are written where the
+scale is written. `percent`, `short` and `decimals` say how the numbers on an
+axis or a legend are written.
 One more, `reverse`, runs a scale from its high end to its low end, on a position
 or on `color`, `size` or `opacity`. [Scales](scales.qmd) has all of them.
 

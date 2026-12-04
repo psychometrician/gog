@@ -328,6 +328,26 @@ def _literal_table(text: str) -> bool:
     return literal(tree.body)
 
 
+_AS_DATE_ONE = re.compile(r'as\.Date\(\s*"(\d{4})-(\d{2})-(\d{2})"\s*\)')
+_AS_DATE_MANY = re.compile(r'as\.Date\(\s*c\(((?:\s*"\d{4}-\d{2}-\d{2}"\s*,?)+)\)\s*\)')
+
+
+def _dates(text: str, fired: List[str]) -> str:
+    """A date written in R, `as.Date("2024-03-01")`, is Python's `date(2024, 3, 1)`,
+    and `as.Date(c(...))` a list of them: the way a date axis takes `limits` and
+    `ticks` (ruled 2026-12-03). `date` comes from Python's `datetime` module."""
+    def one(y: str, m: str, d: str) -> str:
+        return f"date({int(y)}, {int(m)}, {int(d)})"
+    def many(match) -> str:
+        days = re.findall(r'"(\d{4})-(\d{2})-(\d{2})"', match.group(1))
+        return "[" + ", ".join(one(*d) for d in days) + "]"
+    out = _AS_DATE_MANY.sub(many, text)
+    out = _AS_DATE_ONE.sub(lambda m: one(*m.groups()), out)
+    if out != text:
+        fired.append("R date to date()")
+    return out
+
+
 def _constants(text: str, fired: List[str]) -> str:
     """Rule 4 — R has no `e`, Python keeps it in `math`."""
     if "exp(1)" in text:
@@ -483,6 +503,7 @@ def translate(source: str) -> Tuple[Optional[str], List[str], Optional[str]]:
 
     body = _inline_frames(body, fired)
     body = _columns(body, fired)
+    body = _dates(body, fired)
     body = _vectors(body, fired)
     body = _literals(body, fired)
     body = _constants(body, fired)

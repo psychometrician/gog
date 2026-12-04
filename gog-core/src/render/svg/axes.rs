@@ -364,6 +364,12 @@ pub(super) fn build_axis(
     // sits flush to its data rather than leaving an empty band each side.
     flush: bool,
     tick_count: Option<usize>,
+    // The ticks the binding states (`x(year, ticks = c(1952, 1972))`), sorted,
+    // in the data's own units (`scale::ticks_of`). They replace the *choice* of
+    // ticks and nothing else: the range is fitted exactly as without them, since
+    // a tick never moves the axis, and one outside it is refused where the axis
+    // is drawn (ruled 2026-12-03).
+    stated_ticks: Option<&[f64]>,
     // A log or a power axis (`scale::Warp`): `is_log` says whether the column
     // holds positions rather than values, `base` how they were bent.
     is_log: bool,
@@ -443,6 +449,15 @@ pub(super) fn build_axis(
         }
         adopt_range(t, stated.0.unwrap_or(range.0), stated.1.unwrap_or(range.1))
     };
+    // `clip_ticks` widens a range that would leave fewer than two of *its* ticks;
+    // a stated list is the caller's, so the range keeps its fit and any stated
+    // tick outside it is left for the drawing to refuse by name.
+    let fit = |t: TickSpec, lo: f64, hi: f64| -> (TickSpec, (f64, f64)) {
+        match stated_ticks {
+            Some(_) => adopt_range(t, lo, hi),
+            None => clip_ticks(t, lo, hi),
+        }
+    };
 
     // **What the ticks are chosen over, which on a page is not the range.** A page
     // shares an axis by stating the union of its plots' *fitted* ranges as their
@@ -501,12 +516,13 @@ pub(super) fn build_axis(
         // the axis shows; the default keeps its own rule, so no plot that did not
         // ask moves.
         let (tlo, thi) = over(mn, mx);
-        let t = match tick_count {
-            Some(n) => time_ticks_counted(
+        let t = match (stated_ticks, tick_count) {
+            (Some(at), _) => stated_ticks_at(at, None, true),
+            (None, Some(n)) => time_ticks_counted(
                 tlo, thi, unit, n, (stated.0.unwrap_or(lo), stated.1.unwrap_or(hi))),
-            None => time_ticks(tlo, thi, unit),
+            (None, None) => time_ticks(tlo, thi, unit),
         };
-        let (t, range) = close(clip_ticks(t, lo, hi));
+        let (t, range) = close(fit(t, lo, hi));
         return (t, range, (tlo, thi));
     }
 
@@ -541,12 +557,13 @@ pub(super) fn build_axis(
         // A stated count picks among the powers and the 1-2-5 fill, counted over
         // what the axis shows; the default keeps its own rule.
         let (tlo, thi) = over(mn, mx);
-        let t = match tick_count {
-            Some(n) => log_ticks_counted(
+        let t = match (stated_ticks, tick_count) {
+            (Some(at), _) => stated_ticks_at(at, Some(scale::Warp::Log(base)), false),
+            (None, Some(n)) => log_ticks_counted(
                 tlo, thi, base, n, (stated.0.unwrap_or(lo), stated.1.unwrap_or(hi))),
-            None => log_ticks(tlo, thi, base),
+            (None, None) => log_ticks(tlo, thi, base),
         };
-        let (t, range) = close(clip_ticks(t, lo, hi));
+        let (t, range) = close(fit(t, lo, hi));
         return (t, range, (tlo, thi));
     }
 
@@ -566,8 +583,15 @@ pub(super) fn build_axis(
         let (lo, hi) = fitted_range(mn, mx, false, false);
         let shown = (stated.0.unwrap_or(lo), stated.1.unwrap_or(hi));
         let chosen_over = over(mn, mx);
-        let (t, range) = close(bar_x_ticks_eff(
-            bar_frames, field, mn, mx, chosen_over, tick_count, shown, bar_at_values));
+        let (t, range) = bar_x_ticks_eff(
+            bar_frames, field, mn, mx, chosen_over, tick_count, shown, bar_at_values);
+        // Bars standing at values take a tick under each bar; a stated list takes
+        // their place, over the same range.
+        let (t, range) = match stated_ticks {
+            Some(at) => adopt_range(stated_ticks_at(at, None, false), range.0, range.1),
+            None => (t, range),
+        };
+        let (t, range) = close((t, range));
         return (t, range, chosen_over);
     }
     // Nice numbers for the *ticks*; the data for the *range*. `nice_ticks`
@@ -636,6 +660,11 @@ pub(super) fn build_axis(
         t.labels = placed.into_iter().map(|p| p.1).collect();
         t
     };
+    if let Some(at) = stated_ticks {
+        let t = stated_ticks_at(at, power, false);
+        let (t, range) = close(fit(t, lo, hi));
+        return (t, range, (tlo, thi));
+    }
     let mut t = pick(tlo, thi, tick_count.unwrap_or(default_target), shown);
     if tick_count.is_some() {
         let mut target = tick_count.unwrap_or(default_target);

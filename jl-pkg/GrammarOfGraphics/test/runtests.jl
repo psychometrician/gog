@@ -4234,6 +4234,35 @@ end
     end
 end
 
+# `ticks`: the tick positions the caller chooses (ruled 2026-12-03). Each stated
+# tick is drawn and labeled as the axis labels its own; one outside the axis is
+# refused, since a tick does not move the axis, and `limits` widens it; the key is
+# sent only when set. The same block runs in all four bindings.
+@testset "`ticks` places the ticks, refuses what it cannot draw, and is sent only when set" begin
+    t = (year = [1952.0, 1957, 1972, 1992, 2007], life = [50.0, 52, 55, 60, 65])
+    svg = render_svg(data(t) + line + x(:year, ticks = [1952, 1972, 1992, 2007]) + y(:life))
+    @test all(v -> occursin(">$v<", svg), (1952, 1972, 1992, 2007))
+    @test !occursin(">1960<", svg)
+    d = (day = [Date(2024, 3, 1) + Day(i) for i in 0:41], n = Float64.(0:41))
+    svg = render_svg(data(d) + line + x(:day, ticks = [Date(2024, 3, 1), Date(2024, 3, 15)]) + y(:n))
+    @test occursin(">Mar 15<", svg)
+    g = (gdp = [200.0, 900, 4000, 40000], life = [40.0, 50, 60, 80])
+    svg = render_svg(data(g) + point + x(:gdp, scale = "log", ticks = [300, 1000, 3000]) + y(:life))
+    @test occursin(">3K<", svg)
+    @refuses render_svg(data(t) + line + x(:year, ticks = [1952, 2100]) + y(:life)) "outside the axis"
+    @test occursin(">2100<", render_svg(data(t) + line +
+                   x(:year, ticks = [1952, 2100], limits = [missing, 2100]) + y(:life)))
+    @refuses render_svg(data(t) + line + x(:year, ticks = [1952, 2007], tick_count = 5) + y(:life)) "both `ticks` and `tick_count`"
+    @refuses render_svg(data(t) + line + x(:year, ticks = [1952]) + y(:life)) "at least two"
+    @refuses render_svg(data(t) + point + x(:year) + y(:life) + color(:life, ticks = [50, 60])) "has no axis"
+    @refuses x(:year, ticks = [1952, nothing]) "missing or infinite"
+    mktempdir() do dir
+        f = joinpath(dir, "plot.json")
+        save_json(data(t) + line + x(:year) + y(:life), f)
+        @test !occursin("\"ticks\"", read(f, String))
+    end
+end
+
 # A clustered tile plot with one position says it needs a category on each: it
 # refused the empty leaf axis as "``", a name the table does not have. The same
 # block runs in all four bindings.

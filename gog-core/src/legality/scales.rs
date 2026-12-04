@@ -928,6 +928,102 @@ pub(super) fn check_tick_count(
     }
 }
 
+/// `x(year, ticks = c(1952, 1972, 1992, 2007))`: the tick positions the caller
+/// chooses (ruled 2026-12-03). Judged here for what the binding states; a tick the
+/// fitted axis does not reach is refused where the axis is drawn, since only the
+/// drawing knows how far a fitted axis runs past its data.
+pub(super) fn check_ticks(
+    out: &mut Vec<Diagnostic>,
+    def: &ChannelDef,
+    c: &str,
+    field: &str,
+    actual: VarType,
+    channel: &Channel,
+    layer: &crate::ir::Layer,
+) {
+    let Some(at) = def.ticks.as_ref() else { return };
+    let mut refuse = |message: String| out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
+
+    // The channels `tick_count` reaches, for its reason: only a position draws an
+    // axis, and a legend names its rows by the scale's ends and middle.
+    if !matches!(channel, Channel::X | Channel::Y | Channel::Z) {
+        refuse(format!(
+            "gog: `ticks` on `{c}({field})`: `{c}` has no axis, so there are no ticks to \
+             place. Put `ticks` on a position, `x`, `y` or `z`, or drop it."));
+        return;
+    }
+    if actual == VarType::Discrete {
+        refuse(format!(
+            "gog: `{c}({field}, ticks = …)` — `{field}` is text, and a categorical axis has \
+             one tick per category, so its ticks are the data's rather than yours. To \
+             change their order, use `order({field})` or declare the order of the \
+             categories; to change which appear, filter the table before plotting."));
+        return;
+    }
+    if def.tick_count.is_some() {
+        refuse(format!(
+            "gog: `{c}({field})` states both `ticks` and `tick_count`. `tick_count` sets \
+             a target number of ticks on round numbers, and `ticks` lists their exact \
+             places, so the two answer one question. Keep one of them."));
+    }
+    if def.free {
+        refuse(format!(
+            "gog: `{c}({field}, ticks = …)` with `free` — a freed axis is fitted to each \
+             panel's own rows, and one list of ticks cannot fall inside every panel's \
+             range. Drop `free`, or drop `ticks` and let each panel choose its own."));
+    }
+    if at.iter().any(|v| !v.is_finite()) {
+        refuse(format!(
+            "gog: `{c}({field}, ticks = …)` holds a missing value. Every tick is a place \
+             on the axis, so leave the missing one out."));
+        return;
+    }
+    if at.len() < 2 {
+        refuse(format!(
+            "gog: `{c}({field}, ticks = …)` states one tick, and an axis needs at least two \
+             to show a direction as well as a place. State two or more, or leave `ticks` \
+             off."));
+        return;
+    }
+    if at.len() > crate::render::ticks::MAX_TICKS {
+        refuse(format!(
+            "gog: `{c}({field}, ticks = …)` states {} ticks, and an axis draws at most {}. \
+             State fewer.",
+            at.len(), crate::render::ticks::MAX_TICKS));
+    }
+    let mut sorted = at.clone();
+    sorted.sort_by(|a, b| a.total_cmp(b));
+    if let Some(w) = sorted.windows(2).find(|w| w[0] == w[1]) {
+        refuse(format!(
+            "gog: `{c}({field}, ticks = …)` states the tick at {} twice. One place takes one \
+             tick, so leave the second one out.",
+            crate::render::number::fmt_label_num(w[0])));
+    }
+    match crate::scale::warp_of(Some(def)) {
+        Some(crate::scale::Warp::Log(_)) if sorted[0] <= 0.0 => refuse(format!(
+            "gog: `{c}({field}, scale = \"log\", ticks = …)` puts a tick at {}, and a \
+             logarithm is undefined at zero and below, so a log axis has no place for \
+             it. Leave it out, or use a linear scale.",
+            crate::render::number::fmt_label_num(sorted[0]))),
+        Some(crate::scale::Warp::Power(_)) if sorted[0] < 0.0 => refuse(format!(
+            "gog: `{c}({field}, scale = \"power\", ticks = …)` puts a tick at {}, and a \
+             power scale starts at zero, so it has no place below it. Leave it out.",
+            crate::render::number::fmt_label_num(sorted[0]))),
+        _ => {}
+    }
+    // A partition's and a flow's axes are measured over the cells they build, and
+    // re-ticked there, so a stated list has no place to keep yet.
+    if layer.transforms.iter().any(|t| matches!(t, crate::ir::Transform::Partition | crate::ir::Transform::Flow)) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Unsupported,
+            message: format!(
+                "gog: `{c}({field}, ticks = …)` on a partition or a flow: these axes are \
+                 ticked over the cells the transform builds, and stated ticks are not \
+                 built for them yet. Leave `ticks` off; `tick_count` is taken there."),
+        });
+    }
+}
+
 pub(super) fn check_limits(
     out: &mut Vec<Diagnostic>,
     def: &ChannelDef,

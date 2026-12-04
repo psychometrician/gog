@@ -75,6 +75,19 @@ jl_value <- function(v, multiline = FALSE) {
   if (is.name(v))      return(as.character(v))          # a bare identifier value
   if (is.call(v)) {
     fn <- deparse(v[[1]])
+    # A date written in R, `as.Date("2024-03-01")`, is Julia's `Date(2024, 3, 1)`,
+    # from the `Dates` standard library; `as.Date(c())` a vector of them (ruled
+    # 2026-12-03).
+    if (fn == "as.Date" && length(v) == 2) {
+      days <- tryCatch(as.Date(eval(v[[2]], baseenv())), error = function(e) NULL)
+      if (is.null(days) || anyNA(days)) return(NA_character_)
+      one <- vapply(days, function(d) {
+        p <- as.integer(strsplit(format(as.Date(d, origin = "1970-01-01")), "-")[[1]])
+        sprintf("Date(%d, %d, %d)", p[1], p[2], p[3])
+      }, "")
+      return(if (length(one) == 1 && !(is.call(v[[2]]) && identical(v[[2]][[1]], as.name("c"))))
+        one else paste0("[", paste(one, collapse = ", "), "]"))
+    }
     parts <- as.list(v)[-1]
     # A refusal has to survive its container. `NA_character_` is how every
     # branch here says "I cannot spell this", but `paste()` renders NA as the

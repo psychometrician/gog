@@ -3058,6 +3058,11 @@ export declare const repel: Atom;
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
+ * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
+ *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
+ *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ *   axis does not move to reach a tick, so widen it with `limits` if one falls
+ *   outside. Not together with `tick_count`.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3150,6 +3155,14 @@ export declare function x(field: Column, options?: {
    */
   tick_count?: number;
   /**
+   * Where the axis's ticks go, in the column's own units, such as `[1952, 1972,
+   * 1992, 2007]`, or dates on a date axis. Each tick is drawn and labeled the
+   * way the axis labels its own. The axis does not move to reach a tick, so
+   * widen it with `limits` if one falls outside. Not together with
+   * `tick_count`.
+   */
+  ticks?: readonly (number | Date)[];
+  /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
    * in `play()`.
@@ -3237,6 +3250,11 @@ export declare function x(field: Column, options?: {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
+ * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
+ *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
+ *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ *   axis does not move to reach a tick, so widen it with `limits` if one falls
+ *   outside. Not together with `tick_count`.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3322,6 +3340,14 @@ export declare function y(field: Column, options?: {
    * readable numbers.
    */
   tick_count?: number;
+  /**
+   * Where the axis's ticks go, in the column's own units, such as `[1952, 1972,
+   * 1992, 2007]`, or dates on a date axis. Each tick is drawn and labeled the
+   * way the axis labels its own. The axis does not move to reach a tick, so
+   * widen it with `limits` if one falls outside. Not together with
+   * `tick_count`.
+   */
+  ticks?: readonly (number | Date)[];
   /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
@@ -3413,6 +3439,11 @@ export declare function y(field: Column, options?: {
  * @param {number} [options.tick_count] About how many ticks to draw, a whole
  *   number of 2 or more; 5 unless given. The axis may draw a few more or fewer,
  *   because it rounds the tick values to readable numbers.
+ * @param {Array<(number|Date)>} [options.ticks] Where the axis's ticks go, in the
+ *   column's own units, such as `[1952, 1972, 1992, 2007]`, or dates on a date
+ *   axis. Each tick is drawn and labeled the way the axis labels its own. The
+ *   axis does not move to reach a tick, so widen it with `limits` if one falls
+ *   outside. Not together with `tick_count`.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3497,6 +3528,14 @@ export declare function z(field: Column, options?: {
    * readable numbers.
    */
   tick_count?: number;
+  /**
+   * Where the axis's ticks go, in the column's own units, such as `[1952, 1972,
+   * 1992, 2007]`, or dates on a date axis. Each tick is drawn and labeled the
+   * way the axis labels its own. The axis does not move to reach a tick, so
+   * widen it with `limits` if one falls outside. Not together with
+   * `tick_count`.
+   */
+  ticks?: readonly (number | Date)[];
   /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
@@ -3867,6 +3906,9 @@ export declare const map: Atom & {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -3948,6 +3990,11 @@ export declare function color(field: Column, options?: {
    * count. gog refuses it when the plot is drawn.
    */
   tick_count?: number;
+  /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
   /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
@@ -4051,6 +4098,9 @@ export declare function colour(): never;
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -4107,6 +4157,11 @@ export declare function group(field: Column, options?: {
    * count. gog refuses it when the plot is drawn.
    */
   tick_count?: number;
+  /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
   /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
@@ -4183,6 +4238,9 @@ export declare function group(field: Column, options?: {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -4252,6 +4310,11 @@ export declare function size(field: Column, options?: {
    */
   tick_count?: number;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
+  /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
    * in `play()`.
@@ -4319,6 +4382,9 @@ export declare function size(field: Column, options?: {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -4378,6 +4444,11 @@ export declare function shape(field: Column, options?: {
    * count. gog refuses it when the plot is drawn.
    */
   tick_count?: number;
+  /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
   /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
@@ -4451,6 +4522,9 @@ export declare function shape(field: Column, options?: {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -4520,6 +4594,11 @@ export declare function opacity(field: Column, options?: {
    */
   tick_count?: number;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
+  /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
    * in `play()`.
@@ -4587,6 +4666,9 @@ export declare function opacity(field: Column, options?: {
  *   reason.
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
+ *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
  *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
@@ -4663,6 +4745,11 @@ export declare function label(field: Column, options?: {
    */
   tick_count?: number;
   /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
+  /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
    * in `play()`.
@@ -4738,6 +4825,9 @@ export declare function label(field: Column, options?: {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {number} [options.speed] Not taken: only `play()` has a speed, because
  *   only it shows frames one after another. gog refuses it when the plot is
  *   drawn, and says to write it in `play()`.
@@ -4796,6 +4886,11 @@ export declare function pattern(field: Column, options?: {
    * count. gog refuses it when the plot is drawn.
    */
   tick_count?: number;
+  /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
   /**
    * Not taken: only `play()` has a speed, because only it shows frames one
    * after another. gog refuses it when the plot is drawn, and says to write it
@@ -4874,6 +4969,9 @@ export declare function pattern(field: Column, options?: {
  * @param {number} [options.tick_count] Not taken: only a position, `x`, `y` or
  *   `z`, has an axis with ticks to count. gog refuses it when the plot is
  *   drawn.
+ * @param {Array<(number|Date)>} [options.ticks] Not taken: only a position, `x`,
+ *   `y` or `z`, has an axis with ticks to place. gog refuses it when the plot is
+ *   drawn.
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog
  *   refuses it when the plot is drawn, and says to write it on a position.
@@ -4936,6 +5034,11 @@ export declare function play(field: Column, options?: {
    * count. gog refuses it when the plot is drawn.
    */
   tick_count?: number;
+  /**
+   * Not taken: only a position, `x`, `y` or `z`, has an axis with ticks to
+   * place. gog refuses it when the plot is drawn.
+   */
+  ticks?: readonly (number | Date)[];
   /**
    * Not taken: `free` fits an axis to each panel's own rows, and only a
    * position, `x`, `y` or `z`, has an axis. gog refuses it when the plot is

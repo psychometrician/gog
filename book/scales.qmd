@@ -1096,8 +1096,11 @@ property of the scale. So `tick_count` is written on the binding, beside
 same with 12 ticks."*
 
 The count is a target, not an exact number. gog keeps every tick on a round
-number, so the axis may draw a few more or a few fewer ticks than you asked for.
-To find the look you want, try a few counts and keep the one you like.
+number, so the axis can draw noticeably more or fewer ticks than you asked for.
+For example, `tick_count = 10` on the years 1952 to 2007 draws 6 ticks, one
+every ten years. To find the look you want, try a few counts and keep the one
+you like. To choose the places themselves, use
+[`ticks`](#ticks-ticks-where-you-choose).
 
 Both plots above cover the same range. That is the rule the count obeys: it
 changes how densely an axis is *labeled*, never where the axis stops. Ask for
@@ -1184,7 +1187,8 @@ left out too. For example, of 0, 10K, 20K, 30K and 40K, it keeps 0, 20K and
 be read from the numbers on either side, so no message is printed. If you stated
 a `tick_count`, a message says how many ticks were drawn. A map's axes follow
 the same rule. A polar plot, and an axis freed with `free = TRUE`, still draw
-every number they chose.
+every number they chose. An axis with [`ticks`](#ticks-ticks-where-you-choose)
+draws every tick you listed.
 
 The sentence below asks for twelve ticks, but each panel has room for three,
 and a message says so:
@@ -1224,12 +1228,121 @@ Every bar is still drawn, and a bar without a name keeps its place between two
 named ones. The message gives two ways to name every country: put `country` on
 the y axis in a taller plot, or draw fewer rows.
 
+## `ticks`: ticks where you choose {#ticks-ticks-where-you-choose}
+
+`tick_count` sets a target number of ticks, and gog chooses how many to draw
+and where. Sometimes the places matter more than the number: the years a survey
+was taken, a threshold, or the first and the last observation. `ticks` puts a
+tick at each place you list, and nowhere else. Like `tick_count`, it is written
+on the binding of a position, `x`, `y` or `z`. `gapminder_asia` holds the years
+1952 to 2007, every five years. The ticks below mark the first year, one every 20
+years after it, and the last year:
+
+```{r}
+data(gapminder_asia) + line + x(year, ticks = c(1952, 1972, 1992, 2007)) +
+  y(life) + group(country)
+```
+
+*"Given gapminder Asia: lines, x is year with ticks at 1952, 1972, 1992 and
+2007, y is life, grouped by country."*
+
+Each tick is labeled as the axis labels the ticks it chooses itself, and its
+gridline is drawn with it. The gaps between the ticks are 20, 20 and 15 years, and the axis shows
+them at their true size.
+
+On a log axis, no tick count gives ticks at 300, 1K, 3K, 10K and 30K, each
+about three times the one before. `ticks` gives them:
+
+```{r}
+data(gapminder_2007) + point +
+  x(gdp, scale = "log", ticks = c(300, 1000, 3000, 10000, 30000)) + y(life) +
+  x_label("GDP per person")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale with ticks at 300, 1000,
+3000, 10000 and 30000, y is life."*
+
+On a log axis, equal ratios are equal distances, so the five ticks are about the
+same distance apart.
+
+On a date axis, the ticks are dates. R writes them with `as.Date()`, Python with
+`date()` from its `datetime` module, Julia with `Date()` from its `Dates`
+module, and JavaScript with `new Date()`. Each date is labeled as the axis
+labels the dates it chooses itself:
+
+```{r}
+data(six_weeks) + line +
+  x(day, ticks = as.Date(c("2024-03-01", "2024-03-15", "2024-04-01"))) + y(orders)
+```
+
+*"Given the six weeks table: a line, x is day with ticks at March 1, March 15
+and April 1, y is orders."*
+
+A tick does not move the axis. The axis covers the same range with `ticks` as
+without, so a tick outside that range is refused. The message gives the range
+the axis covers:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, ticks = c(0, 50000, 100000)) + y(life)
+```
+
+The axis runs a little past the data at each end ([The axis fits your
+data](#the-axis-fits-your-data)), so its range starts below zero. To draw the
+tick at 100000, widen the axis with [`limits`](#limits-stating-the-range-yourself),
+as the message says:
+
+```{r}
+data(gapminder_2007) + point +
+  x(gdp, limits = c(NA, 100000), ticks = c(0, 50000, 100000)) + y(life) +
+  x_label("GDP per person")
+```
+
+*"Given gapminder 2007: points, x is gdp up to 100000 with ticks at 0, 50000
+and 100000, y is life."*
+
+The axis now reaches 100K, so the points fill only its left half.
+
+`ticks` and `tick_count` answer one question, so gog refuses a binding that
+states both:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, ticks = c(0, 50000), tick_count = 3) +
+  y(life)
+```
+
+gog refuses `ticks` on a categorical axis, as it refuses `tick_count`. On
+`color`, `size` and `opacity` it refuses `ticks` too, because they have no axis,
+so there are no ticks to place.
+
+On a flat axis, every tick you state is drawn, even when two labels are printed
+over each other, and gog prints a message. Here five ticks between 1K and 3K
+crowd the left end of the axis:
+
+```{r}
+#| message: true
+data(gapminder_2007) + point + x(gdp, ticks = c(1000, 1500, 2000, 2500, 3000)) +
+  y(life)
+```
+
+*"Given gapminder 2007: points, x is gdp with ticks at 1000, 1500, 2000, 2500
+and 3000, y is life."*
+
+The message gives two ways to separate the labels: a larger plot, or fewer
+ticks. In a cube, a label with no room is left out, and a message names it.
+
+`ticks` sets where the ticks go, not their labels. The axis writes the labels,
+and `percent`, `short` and `decimals`, in the next section, change how. To write
+a word at one value, such as a threshold, draw a `rule` and a `text` mark there
+([A note is a layer](marks/text.qmd#a-note-is-a-layer)).
+
 ## `percent`, `short` and `decimals`: writing the numbers {#percent-short-and-decimals-writing-the-numbers}
 
 An axis chooses how to write its own numbers, and so does a legend. Most of the
 time their choice is easy to read. When it is not, three arguments on the
-binding choose how the numbers are written, beside `scale`, `limits` and
-`tick_count`. `percent = TRUE` writes a number as a percent. `short = TRUE`
+binding choose how the numbers are written, beside `scale`, `limits`,
+`tick_count` and `ticks`. `percent = TRUE` writes a number as a percent. `short = TRUE`
 writes a large number with K for thousands, M for millions, B for billions and T
 for trillions. `decimals` sets how many decimal places each number has. A
 binding without any of the three keeps the axis's own choice.
@@ -1471,10 +1584,10 @@ inside its channel, beside the column, so it cannot land on the wrong axis. A lo
 or a power scale spreads values that crowd one end, and a date column gets a
 calendar axis. A scale moves where a value is drawn, never the
 value itself, and a statistic is computed on the axis as drawn. `limits` states
-the range yourself, `tick_count` sets how many ticks the axis aims for,
-`percent`, `short` and `decimals` change how the numbers are written,
-`reverse = TRUE` runs an axis from high to low, and `axis = FALSE` leaves an
-axis out.
+the range yourself. `tick_count` sets a target number of ticks, and `ticks` lists
+their exact places. `percent`, `short` and `decimals` change how the numbers are
+written, `reverse = TRUE` runs an axis from high to low, and `axis = FALSE`
+leaves an axis out.
 
 ## What comes next {#what-comes-next}
 

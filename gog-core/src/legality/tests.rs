@@ -11935,6 +11935,48 @@ fn a_tick_count_spans_the_channels_with_an_axis_and_no_others() {
 }
 
 #[test]
+fn stated_ticks_span_the_channels_with_an_axis_and_no_others() {
+    // `ticks` reaches the channels `tick_count` reaches, for its reason: only the
+    // three positions draw an axis (ruled 2026-12-03).
+    for c in ALL_CHANNELS {
+        let position = matches!(c, Channel::X | Channel::Y | Channel::Z);
+        let Some(mark) = ALL_MARKS.iter().find(|m| {
+            let r = rule_for(m, &c);
+            r.obligation != Obligation::Cannot && r.accepts.accepts(VarType::Continuous)
+        }) else { continue };
+        let spec = base().layer(
+            Layer::new(mark.clone()).encode_def(
+                c.clone(), ChannelDef::field("gdp").with_ticks(vec![1.0, 2.0])));
+        let refused = check(&spec, &data()).iter().any(|x|
+            x.message.contains("has no axis, so there are no ticks to place"));
+        assert_eq!(refused, !position,
+            "{c:?} on {mark:?}: ticks should be {} here",
+            if position { "accepted" } else { "refused" });
+    }
+}
+
+#[test]
+fn stated_ticks_are_refused_where_they_cannot_describe_an_axis() {
+    let said = |def: ChannelDef| -> Vec<String> {
+        let mut spec = base().layer(Layer::new(Mark::Point));
+        spec.x = Some(def);
+        check(&spec, &data()).into_iter().map(|d| d.message).collect()
+    };
+    let has = |msgs: &[String], want: &str| msgs.iter().any(|m| m.contains(want));
+    assert!(has(&said(ChannelDef::field("gdp").with_ticks(vec![1.0])), "at least two"));
+    assert!(has(&said(ChannelDef::field("gdp").with_ticks(vec![1.0, 1.0, 2.0])), "twice"));
+    assert!(has(&said(ChannelDef::field("gdp").with_ticks(vec![1.0, 2.0]).with_tick_count(5)),
+                "both `ticks` and `tick_count`"));
+    assert!(has(&said(ChannelDef::field("gdp").with_scale(ScaleType::Log).with_ticks(vec![0.0, 1.0])),
+                "undefined at zero"));
+    assert!(has(&said(ChannelDef::field("continent").with_ticks(vec![1.0, 2.0])), "is text"));
+    let many: Vec<f64> = (0..30).map(|k| k as f64).collect();
+    assert!(has(&said(ChannelDef::field("gdp").with_ticks(many)), "draws at most"));
+    // And a list that can describe the axis is accepted.
+    assert!(!has(&said(ChannelDef::field("gdp").with_ticks(vec![1.0, 2.0, 3.0])), "ticks"));
+}
+
+#[test]
 fn a_tick_count_under_two_is_refused_rather_than_clamped() {
     // One tick shows a place and no direction; zero is an axis with no scale
     // on it. Reported rather than quietly replaced by the default, because

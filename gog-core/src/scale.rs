@@ -306,6 +306,22 @@ pub fn tick_count_of(def: Option<&ChannelDef>) -> Option<usize> {
     def?.tick_count.filter(|n| *n >= 2)
 }
 
+/// The tick positions this binding states, if it states them, sorted, in the
+/// data's own units (ruled 2026-12-03). Read through here for `tick_count_of`'s
+/// reason: `legality` refuses a list that cannot describe an axis (fewer than
+/// two values, a missing or repeated one, one outside the axis), and under
+/// `GOG_STRICT=0` the consumers then draw the default ticks, the axis the caller
+/// had before the mistake. A stated `tick_count` beside the list is refused too;
+/// the list is read first.
+pub fn ticks_of(def: Option<&ChannelDef>) -> Option<Vec<f64>> {
+    let mut at: Vec<f64> = def?.ticks.clone()?;
+    if at.len() < 2 || at.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
+    at.sort_by(|a, b| a.total_cmp(b));
+    at.windows(2).all(|w| w[0] < w[1]).then_some(at)
+}
+
 /// Is `v` inside the domain this binding states? True when it states none.
 ///
 /// The one place the question is answered, so the row filter, the legality

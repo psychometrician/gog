@@ -17,7 +17,7 @@ use crate::data::DataFrame;
 use crate::ir::{Channel, CoordSpace, Layer, Mark, PlotSpec, SpaceView, ThemeSpec, Transform};
 use crate::legality::Diagnostic;
 use crate::render::number::NumberFormat;
-use crate::render::ticks::{auto_label, log_ticks, log_ticks_counted, nice_ticks_within, relabel, ticks_at, ticks_with_labels, time_ticks, time_ticks_counted, TickSpec};
+use crate::render::ticks::{auto_label, log_ticks, log_ticks_counted, nice_ticks_within, relabel, stated_ticks_at, ticks_at, ticks_with_labels, time_ticks, time_ticks_counted, TickSpec};
 use crate::scale;
 use crate::render::layout::{caption_band, subtitle_band, Fit, Heads, LegendRoom, PanelGrid};
 use crate::render::nest::Nest;
@@ -2327,6 +2327,7 @@ impl SvgRenderer {
             (has_any_bar && horizontal) || area_x || step_hist_x,
             flush_x,
             scale::tick_count_of(spec.axis_def(&Channel::X)),
+            scale::ticks_of(spec.axis_def(&Channel::X)).as_deref(),
             x_warped, x_warp, x_time,
             fit_domain(Channel::X),
             crate::legality::slot_reach(spec, data, Channel::X),
@@ -2348,6 +2349,7 @@ impl SvgRenderer {
             // not clearance — the same reason the angular axis is always flush.
             measure_on_angle || (flush_y && cat_y.is_none()),
             scale::tick_count_of(spec.axis_def(&Channel::Y)),
+            scale::ticks_of(spec.axis_def(&Channel::Y)).as_deref(),
             y_warped, y_warp, y_time,
             fit_domain(Channel::Y),
             crate::legality::slot_reach(spec, data, Channel::Y),
@@ -2371,8 +2373,10 @@ impl SvgRenderer {
         // `ticks::turn_ticks`): a day reads 0, 6, 12, 18 rather than 0, 10, 20. Only
         // a continuous angle: a category already has one tick per slot, a log or a
         // calendar angle keeps its own steps, and a pie's angle is its measure.
+        // A stated list is the caller's ticks, so it is not re-divided (ruled 2026-12-03).
         let x_ticks = if is_polar && !measure_on_angle && cat_x.is_none() && !x_warped
             && x_time.is_none() && !x_ticks.values.is_empty()
+            && scale::ticks_of(spec.axis_def(&Channel::X)).is_none()
         {
             crate::render::ticks::turn_ticks(
                 xs.0, xs.1, scale::tick_count_of(spec.axis_def(&Channel::X)).unwrap_or(4))
@@ -2423,6 +2427,10 @@ impl SvgRenderer {
         // survived)` labeled 0K / 1K / 2K. The whole range is what it measures.
         let flows = spec.layers.iter().any(|l| l.transforms.contains(&Transform::Flow));
         let retick = |ch: Channel, cats: bool, log: bool, time: bool| {
+            // A stated list is kept as stated (ruled 2026-12-03).
+            if scale::ticks_of(spec.axis_def(&ch)).is_some() {
+                return Retick::Never;
+            }
             match (!cats && !log && !time, partitions || flows) {
                 (false, _) => Retick::Never,
                 (true, true) => Retick::Always(scale::tick_count_of(spec.axis_def(&ch)).unwrap_or(5)),
@@ -2577,6 +2585,7 @@ impl SvgRenderer {
             // where the same column on `x` reads `Mar 4`.
             let (t, range, _) = build_axis(&eff, &[], &[], z_field, None, false, true, has_any_bar && is_3d, false,
                        scale::tick_count_of(spec.axis_def(&Channel::Z)),
+                       scale::ticks_of(spec.axis_def(&Channel::Z)).as_deref(),
                        z_warped, z_warp, detect_time(&ctx, z_field),
                        scale::domain_of(spec.axis_def(&Channel::Z)),
                        // A violin stands on a *flat* slot axis; the cube has none.
@@ -2605,12 +2614,17 @@ impl SvgRenderer {
                     NumberFormat::of(spec.axis_def(&ch))
                 }
             };
+            // A stated list is written, never thinned: two of its ticks that print
+            // alike are refused below instead (ruled 2026-12-03).
+            let keep = |ch: Channel| scale::ticks_of(spec.axis_def(&ch)).is_some();
             let (x_ticks, x_few) = relabel(x_ticks,
-                &written(Channel::X, cat_x.is_some(), x_warp_of, x_time.is_some()), x_warp_of);
+                &written(Channel::X, cat_x.is_some(), x_warp_of, x_time.is_some()), x_warp_of,
+                keep(Channel::X));
             let (y_ticks, y_few) = relabel(y_ticks,
-                &written(Channel::Y, cat_y.is_some(), y_warp_of, y_time.is_some()), y_warp_of);
+                &written(Channel::Y, cat_y.is_some(), y_warp_of, y_time.is_some()), y_warp_of,
+                keep(Channel::Y));
             let (z_ticks, _) = relabel(z_ticks, &written(Channel::Z, false, z_warp_of,
-                detect_time(&ctx, z_field).is_some()), z_warp_of);
+                detect_time(&ctx, z_field).is_some()), z_warp_of, keep(Channel::Z));
 
             PanelAxes {
                 x_ticks, xs, y_ticks, ys, z_ticks, zs, cat_x, cat_y, inner_edge,
@@ -2684,8 +2698,14 @@ impl SvgRenderer {
         let (x_ticks, y_ticks, meridians) = match &map_degrees {
             Some((geo, (lon, lat), _, _)) => {
                 let edge = (geo.lat_at_y(ys.0.min(ys.1)), geo.lat_at_y(ys.0.max(ys.1)));
-                let degrees = |(lo, hi): (f64, f64), n: usize, at: &dyn Fn(f64) -> f64, panel: (f64, f64)| {
-                    let picked = crate::render::ticks::nice_ticks_within(lo, hi, n, Some((lo, hi)));
+                let degrees = |(lo, hi): (f64, f64), n: usize, at: &dyn Fn(f64) -> f64, panel: (f64, f64),
+                               stated: Option<Vec<f64>>| {
+                    // A stated list is in degrees, placed by the projection as the
+                    // map's own ticks are (ruled 2026-12-03).
+                    let picked = match stated {
+                        Some(at) => stated_ticks_at(&at, None, false),
+                        None => crate::render::ticks::nice_ticks_within(lo, hi, n, Some((lo, hi))),
+                    };
                     let (pmin, pmax) = (panel.0.min(panel.1), panel.0.max(panel.1));
                     let slack = 1e-9 * (pmax - pmin).abs().max(1e-12);
                     let kept: Vec<(f64, f64, String)> = picked
@@ -2718,12 +2738,87 @@ impl SvgRenderer {
                     (lo.unwrap_or(data.0), hi.unwrap_or(data.1))
                 };
                 let (lon, lat) = (span(Channel::X, *lon), span(Channel::Y, *lat));
-                let (xt, lons) = degrees(lon, count(Channel::X, 7), &|v| geo.project(v, edge.0).0, xs);
-                let (yt, _) = degrees(lat, count(Channel::Y, 5), &|v| geo.project(lon.0, v).1, ys);
+                let (xt, lons) = degrees(lon, count(Channel::X, 7), &|v| geo.project(v, edge.0).0, xs,
+                                         scale::ticks_of(spec.axis_def(&Channel::X)));
+                let (yt, _) = degrees(lat, count(Channel::Y, 5), &|v| geo.project(lon.0, v).1, ys,
+                                      scale::ticks_of(spec.axis_def(&Channel::Y)));
                 (xt, yt, Some((*geo, lons, edge)))
             }
             None => (x_ticks, y_ticks, None),
         };
+
+        // **A stated tick the axis does not reach is refused by name** (ruled
+        // 2026-12-03). A tick never moves the axis, so the range is fitted as it is
+        // without the list, and a stated tick outside it would be left off without
+        // a word. Said with the range in the data's own units, so the reader can
+        // widen it with `limits`. And a stated `decimals` that prints two of the
+        // stated ticks alike is refused rather than thinned, since every one of
+        // them was asked for.
+        for (ch, drawn, range, warp, time) in [
+            (Channel::X, &x_ticks, xs, x_warp_of, x_time),
+            (Channel::Y, &y_ticks, ys, y_warp_of, y_time),
+            (Channel::Z, &z_ticks, zs, z_warp_of, if is_3d { detect_time(&ctx, z_field) } else { None }),
+        ] {
+            let Some(def) = spec.axis_def(&ch) else { continue };
+            let Some(at) = scale::ticks_of(Some(def)) else { continue };
+            let c = crate::legality::channel_name(&ch);
+            let f = &def.field;
+            let write = |v: f64| match time {
+                Some(unit) => crate::time::fmt_moment(v, unit),
+                None => crate::render::number::fmt_label_num(v),
+            };
+            // An axis's fitted end is not a round number (gdp's runs to 51,811.17),
+            // so the range is said to three significant digits, as "about".
+            let about = |v: f64| match time {
+                Some(unit) => crate::time::fmt_moment(v, unit),
+                None if v == 0.0 => "0".to_string(),
+                None => {
+                    let unit = 10f64.powi(v.abs().log10().floor() as i32 - 2);
+                    crate::render::number::fmt_label_num((v / unit).round() * unit)
+                }
+            };
+            if drawn.values.len() < at.len() {
+                let message = if drawn.values.is_empty() {
+                    format!(
+                        "gog: `{c}({f}, ticks = …)` places ticks on an axis that this plot \
+                         draws without numbers, so there is nowhere to put them. Drop \
+                         `ticks`.")
+                } else if map_degrees.is_some() {
+                    format!(
+                        "gog: `{c}({f}, ticks = …)` places {} of its {} ticks outside the map's \
+                         panel, so they would not be drawn. A tick does not move the axis: widen \
+                         the map with `limits = …` so it reaches them, or leave them out.",
+                        at.len() - drawn.values.len(), at.len())
+                } else {
+                    let back = |p: f64| warp.map_or(p, |w| w.from(p));
+                    let (lo, hi) = (back(range.0.min(range.1)), back(range.0.max(range.1)));
+                    let eps = (hi - lo).abs() * 1e-9;
+                    let out: Vec<String> = at.iter().filter(|v| **v < lo - eps || **v > hi + eps)
+                        .map(|v| write(*v)).collect();
+                    let which = match out.as_slice() {
+                        [one] => format!("a tick at {one}"),
+                        many => format!("ticks at {}", many.join(", ")),
+                    };
+                    format!(
+                        "gog: `{c}({f}, ticks = …)` puts {which}, outside the axis, which runs \
+                         from about {} to {}. A tick does not move the axis: widen it with \
+                         `limits = …` so it reaches every tick, or leave the tick out.",
+                        about(lo), about(hi))
+                };
+                remarks.push(Diagnostic { kind: crate::legality::DiagnosticKind::Illegal, message });
+                continue;
+            }
+            let mut seen = std::collections::HashSet::new();
+            if let Some(alike) = drawn.labels.iter().find(|l| !seen.insert(l.as_str())) {
+                remarks.push(Diagnostic {
+                    kind: crate::legality::DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}({f}, ticks = …)`: two of the stated ticks print as {alike} \
+                         at this number of decimal places, so the axis would name one place \
+                         twice. Ask for more decimal places, or leave one of the ticks out."),
+                });
+            }
+        }
 
         // --- free scales: one fit per panel, for the axes that asked ---------
         //
@@ -3449,17 +3544,35 @@ impl SvgRenderer {
         }
         let x_asked = scale::tick_count_of(spec.axis_def(&Channel::X));
         let y_asked = scale::tick_count_of(spec.axis_def(&Channel::Y));
+        // **A stated list is never thinned** (ruled 2026-12-03). Every tick in it
+        // was asked for, so crowded labels are all drawn and a note says so, where
+        // the ticks gog chose give way and are thinned.
+        let x_stated = scale::ticks_of(spec.axis_def(&Channel::X)).map(|t| t.len());
+        let y_stated = scale::ticks_of(spec.axis_def(&Channel::Y)).map(|t| t.len());
         let (x_chosen, y_chosen) = (x_ticks.labels.len(), y_ticks.labels.len());
         let x_ticks = match (x_stride > 1, x_names) {
             (true, true) => thin_names(&x_ticks, x_stride),
-            (true, false) => thin_numbers(&x_ticks, x_stride, x_linear),
+            (true, false) if x_stated.is_none() => thin_numbers(&x_ticks, x_stride, x_linear),
             _ => x_ticks,
         };
         let y_ticks = match (y_stride > 1, y_names) {
             (true, true) => thin_names(&y_ticks, y_stride),
-            (true, false) => thin_numbers(&y_ticks, y_stride, y_linear),
+            (true, false) if y_stated.is_none() => thin_numbers(&y_ticks, y_stride, y_linear),
             _ => y_ticks,
         };
+        for (c, field, crowded, stated) in [('x', x_field, x_stride > 1 && x_numbers, x_stated),
+                                            ('y', y_field, y_stride > 1 && y_numbers, y_stated)] {
+            if let (true, Some(n)) = (crowded, stated) {
+                remarks.push(Diagnostic {
+                    kind: crate::legality::DiagnosticKind::Assumption,
+                    message: format!(
+                        "gog: `{c}({field}, ticks = …)`: at this size the labels of its {n} \
+                         ticks overlap. Every stated tick is drawn. Give the plot more room \
+                         with `theme(width = …)` or `theme(height = …)`, or state fewer \
+                         ticks."),
+                });
+            }
+        }
         // **A shared axis is thinned in every panel's copy too** (2026-11-22). Once
         // any axis is freed, each panel carries its own axes (`per_panel`) and draws
         // from them, and an axis nobody freed was copied there from the shared fit
@@ -4025,7 +4138,11 @@ impl SvgRenderer {
                     if cube_y { y_label.as_str() } else { "" },
                     if draw_z_axis { &z_ticks } else { &no_ticks }, zs,
                     if draw_z_axis { z_label.as_str() } else { "" },
-                    [cat_x.is_some(), cat_y.is_some(), false],
+                    // A stated list is nudged and reported as names are, never
+                    // dropped in silence (ruled 2026-12-03).
+                    [cat_x.is_some() || scale::ticks_of(spec.axis_def(&Channel::X)).is_some(),
+                     cat_y.is_some() || scale::ticks_of(spec.axis_def(&Channel::Y)).is_some(),
+                     scale::ticks_of(spec.axis_def(&Channel::Z)).is_some()],
                     &mut remarks);
                 }
                 continue;

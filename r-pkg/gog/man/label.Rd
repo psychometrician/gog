@@ -18,7 +18,8 @@ label(
   short = NULL,
   percent = NULL,
   reverse = NULL,
-  exponent = NULL
+  exponent = NULL,
+  ticks = NULL
 )
 }
 \arguments{
@@ -61,6 +62,9 @@ gives the places after the point. Not with \code{short}.}
 
 \item{reverse}{Not taken: only a position, or a \code{color}, \code{size} or \code{opacity}
 that measures a number, has a scale to turn around. gog refuses it here.}
+
+\item{ticks}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis with
+ticks to place. gog refuses it here.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

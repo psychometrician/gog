@@ -7728,6 +7728,42 @@ local({
   cat("PASS: a power scale draws, needs its exponent, and sends it only when set\n")
 })
 
+# `ticks`: the tick positions the caller chooses (ruled 2026-12-03). Each stated
+# tick is drawn and labeled as the axis labels its own; one outside the axis is
+# refused, since a tick does not move the axis, and `limits` widens it; the key is
+# sent only when set. The same block runs in all four bindings.
+local({
+  t <- data.frame(year = c(1952, 1957, 1972, 1992, 2007), life = c(50, 52, 55, 60, 65))
+  svg <- render_svg(data(t) + line + x(year, ticks = c(1952, 1972, 1992, 2007)) + y(life))
+  for (want in c(">1952<", ">1972<", ">1992<", ">2007<"))
+    if (!grepl(want, svg, fixed = TRUE)) stop("FAIL: a stated tick should be labeled ", want)
+  if (grepl(">1960<", svg, fixed = TRUE)) stop("FAIL: stated ticks replace the chosen ones")
+  d <- data.frame(day = as.Date("2024-03-01") + 0:41, n = 1:42)
+  svg <- render_svg(data(d) + line + x(day, ticks = as.Date(c("2024-03-01", "2024-03-15"))) + y(n))
+  if (!grepl(">Mar 15<", svg, fixed = TRUE)) stop("FAIL: a date tick should read as its date")
+  g <- data.frame(gdp = c(200, 900, 4000, 40000), life = c(40, 50, 60, 80))
+  svg <- render_svg(data(g) + point + x(gdp, scale = "log", ticks = c(300, 1000, 3000)) + y(life))
+  if (!grepl(">3K<", svg, fixed = TRUE)) stop("FAIL: a log axis should take a stated tick at 3000")
+  said <- function(expr) tryCatch({ force(expr); "" }, error = function(e) conditionMessage(e))
+  m <- said(render_svg(data(t) + line + x(year, ticks = c(1952, 2100)) + y(life)))
+  if (!grepl("outside the axis", m, fixed = TRUE)) stop("FAIL: a tick past the axis is refused: ", m)
+  wide <- render_svg(data(t) + line + x(year, ticks = c(1952, 2100), limits = c(NA, 2100)) + y(life))
+  if (!grepl(">2100<", wide, fixed = TRUE)) stop("FAIL: `limits` should widen the axis to the tick")
+  m <- said(render_svg(data(t) + line + x(year, ticks = c(1952, 2007), tick_count = 5) + y(life)))
+  if (!grepl("both `ticks` and `tick_count`", m, fixed = TRUE)) stop("FAIL: ticks with tick_count: ", m)
+  m <- said(render_svg(data(t) + line + x(year, ticks = 1952) + y(life)))
+  if (!grepl("at least two", m, fixed = TRUE)) stop("FAIL: one tick should be refused: ", m)
+  m <- said(render_svg(data(t) + point + x(year) + y(life) + color(life, ticks = c(50, 60))))
+  if (!grepl("has no axis", m, fixed = TRUE)) stop("FAIL: ticks on color should be refused: ", m)
+  m <- said(x(year, ticks = c(1952, NA)))
+  if (!grepl("missing or infinite", m, fixed = TRUE)) stop("FAIL: a missing tick should be refused: ", m)
+  f <- tempfile(fileext = ".json")
+  save_json(data(t) + line + x(year) + y(life), f)
+  if (grepl('"ticks"', paste(readLines(f, warn = FALSE), collapse = ""), fixed = TRUE))
+    stop("FAIL: a request with no stated ticks should carry no `ticks` key")
+  cat("PASS: `ticks` places the ticks, refuses what it cannot draw, and is sent only when set\n")
+})
+
 # ---------------------------------------------------------------------------
 # A clustered tile plot with one position bound says it needs a category on
 # each: it refused the empty leaf axis as "``", a name the table does not have.

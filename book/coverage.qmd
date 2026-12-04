@@ -183,6 +183,7 @@ packages work: each one follows from what its own package was built for.
 | Spellings per plot | often two (`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | one |
 | Saying "log" | `scale_x_log10()`, a scale function per transformation | `x(gdp, scale = "log")`, written on the binding |
 | A reversed axis | `scale_y_reverse()`, a scale function | `y(depth, reverse = TRUE)`, written on the binding. A categorical axis is ordered instead, with `order(continent, desc = TRUE)` ([Scales](scales.qmd#reverse-an-axis-from-high-to-low)) |
+| Ticks where you choose | `scale_x_continuous(breaks = c(…))`, a scale function | `x(year, ticks = c(1952, 1972, 1992, 2007))`, written on the binding. It sets the places only, and the axis writes the tick labels. A tick outside the axis is refused, not dropped with no warning ([Scales](scales.qmd#ticks-ticks-where-you-choose)) |
 | Non-positive values on a log axis | dropped, with a warning | refused, with the fix named |
 | A mean under a log axis | the geometric mean | computed in the data's own units |
 | Centering a diverging ramp | `scale_color_gradient2(midpoint = 0)`, which fixes the midpoint and stretches each side to the data's own ends | `limits = c(-k, k)`, the argument that already states a range. The middle of that range *is* a midpoint, so no parameter is added, and the ramp is linear on each side of the middle. |
@@ -285,7 +286,7 @@ reasons against custom tick text, but that is an argument, not a decision.
 
 | In ggplot2 | What is missing here |
 |---|---|
-| `scale_*_continuous(breaks =, labels =)` | tick *positions* and tick *text* of your own. `tick_count` asks for a number of ticks and the engine chooses them, so "tick at 0, 50 and 100" and relabeling a category cannot be written. You can choose how the numbers are written: `percent`, `short` and `decimals` cover `scales::percent`, the K, M, B and T labels and a fixed number of places ([Scales](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
+| `scale_*_continuous(labels = )` | tick *text* of your own. The places of the ticks can be written with `ticks` ([Scales](scales.qmd#ticks-ticks-where-you-choose)), but new text for a tick or a category cannot. You can choose how the numbers are written: `percent`, `short` and `decimals` cover `scales::percent`, the K, M, B and T labels and a fixed number of places ([Scales](scales.qmd#percent-short-and-decimals-writing-the-numbers)). |
 | `coord_transform()`, `coord_trans()` | a change of the coordinates after the statistics are computed, which bends a straight line into a curve. gog's `log` and `power` scales apply before a transform on the grouping axis and after it on the measured axis ([The order of a scale and a transform](scales.qmd#the-order-of-a-scale-and-a-transform)). No decision has been made about changing the coordinates after the statistics. |
 | `labs(alt = )`, `get_alt_text()` | alt text that you write yourself. Every plot already carries a name for a screen reader: its title, or, with no title, a sentence saying what it draws, such as "Points, x is gdp, y is life". A separate text of your own cannot be written. |
 | `after_scale()`, `stage()` | one channel's value computed from another's after the scale has turned it into a color, such as a border drawn darker than the bar's own color |
@@ -359,24 +360,25 @@ peek(lung_at_risk)
 ```
 
 gog draws the curve as a `step` and the counts as `text`, in a second plot below
-the first. The two plots share the `days` axis, and both write the same
-`tick_count = 8`. So both axes get the same ticks, one every 200 days, and each
-count is directly under a vertical gridline of the curve:
+the first. The two plots share the `days` axis, and both state the same ticks,
+`ticks = c(0, 200, 400, 600, 800, 1000)`, one every 200 days. So each count is
+directly under a vertical gridline of the curve:
 
 ```{r}
-(data(lung_survival) + step + x(days, tick_count = 8) + y(surviving) +
-   color(sex) + palette(c(Female = "#e15759", Male = "#4e79a7")) +
+(data(lung_survival) + step + x(days, ticks = c(0, 200, 400, 600, 800, 1000)) +
+   y(surviving) + color(sex) + palette(c(Female = "#e15759", Male = "#4e79a7")) +
    y_label("Share surviving") +
    title("Survival of 228 patients with advanced lung cancer, by sex")) /
-  (data(lung_at_risk) + text + x(days, tick_count = 8) + y(sex) +
-     label(at_risk) + color(sex, legend = FALSE) +
+  (data(lung_at_risk) + text + x(days, ticks = c(0, 200, 400, 600, 800, 1000)) +
+     y(sex) + label(at_risk) + color(sex, legend = FALSE) +
      palette(c(Female = "#e15759", Male = "#4e79a7")) +
      theme(height = 110) + y_label("At risk"))
 ```
 
-*"Given the lung survival table: step outlines, x is days with 8 ticks, y is
-surviving, color by sex; above text from the lung at risk table, x is days with
-8 ticks, y is sex, label by at risk, color by sex, without a legend."*
+*"Given the lung survival table: step outlines, x is days with ticks at 0, 200,
+400, 600, 800 and 1000, y is surviving, color by sex; above text from the lung at
+risk table, x is days with the same ticks, y is sex, label by at risk, color by
+sex, without a legend."*
 
 Colors are set separately in each plot, so the palette is written in both plots. It
 ties each sex to one color, whatever the order of the rows, and `legend = FALSE`

@@ -1779,11 +1779,7 @@ check_limits <- function(limits, position = FALSE) {
   # temporal unit is seconds since 1970 — because representation is the
   # binding's job.  Without this the two disagree silently: a `Date` is days, so
   # the limits would arrive 86400x too small and exclude every row.
-  if (inherits(limits, "Date")) {
-    limits <- as.numeric(limits) * 86400
-  } else if (inherits(limits, "POSIXct")) {
-    limits <- as.numeric(as.POSIXct(format(limits, "%Y-%m-%d %H:%M:%S"), tz = "UTC"))
-  }
+  limits <- epoch_seconds(limits)
   if (!is.numeric(limits) || length(limits) != 2L) {
     stop("gog: `limits = ` needs two numbers, e.g. `x(hour, limits = c(0, 24))`. ",
          "On a date axis use dates: `c(as.Date(\"2024-01-01\"), as.Date(\"2024-12-31\"))`. ",
@@ -1875,6 +1871,38 @@ check_reverse <- function(reverse) {
          call. = FALSE)
   }
   reverse
+}
+
+# A date or a moment as the engine's one temporal unit, seconds since 1970, read on
+# the value's own clock; anything else unchanged. Shared by `limits` and `ticks`,
+# which are written in dates on a date axis, by the rule `df_to_wire` converts the
+# column by.
+epoch_seconds <- function(v) {
+  if (inherits(v, "Date")) {
+    as.numeric(v) * 86400
+  } else if (inherits(v, "POSIXt")) {
+    as.numeric(as.POSIXct(format(v, "%Y-%m-%d %H:%M:%S"), tz = "UTC"))
+  } else {
+    v
+  }
+}
+
+# `ticks`: the tick positions the caller chooses (ruled 2026-12-03). The binding
+# checks the shape it can see, numbers or dates with none missing; how many, the
+# repeats, the scale and the axis's own range are the engine's to judge.
+check_ticks <- function(ticks) {
+  if (is.null(ticks)) return(NULL)
+  ticks <- epoch_seconds(ticks)
+  if (!is.numeric(ticks) || !length(ticks)) {
+    stop("gog: `ticks = ` needs numbers, e.g. `x(year, ticks = c(1952, 1972, 1992, 2007))`. ",
+         "On a date axis use dates: ",
+         "`x(day, ticks = as.Date(c(\"2024-03-01\", \"2024-03-15\")))`.", call. = FALSE)
+  }
+  if (any(!is.finite(ticks))) {
+    stop("gog: `ticks = ` holds a missing or infinite value. Every tick is a place on ",
+         "the axis, so leave that one out.", call. = FALSE)
+  }
+  as.numeric(ticks)
 }
 
 check_tick_count <- function(tick_count) {
@@ -1985,6 +2013,11 @@ check_speed <- function(speed) {
 #' @param tick_count  About how many ticks to draw, 2 or more. The axis may
 #'   draw a few more or fewer, because it rounds the tick values to readable
 #'   numbers.
+#' @param ticks  Where the axis's ticks go, in the column's own units, as
+#'   `c(1952, 1972, 1992, 2007)`, or dates on a date axis. Each tick is drawn and
+#'   labeled the way the axis labels its own. The axis does not move to reach a
+#'   tick, so widen it with `limits` if one falls outside. Not together with
+#'   `tick_count`.
 #' @param free  When the plot is faceted, `TRUE` lets each panel fit this axis
 #'   to its own rows instead of sharing one scale across all of them.
 #' @param legend  Not taken by a position, which is read off its axis rather
@@ -2025,7 +2058,7 @@ check_speed <- function(speed) {
 x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "coord_x", field = column_name(substitute(field), "x"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2033,7 +2066,8 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  free = check_free(free, "x"), legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2045,6 +2079,11 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #' @param tick_count  About how many ticks to draw, 2 or more. The axis may
 #'   draw a few more or fewer, because it rounds the tick values to readable
 #'   numbers.
+#' @param ticks  Where the axis's ticks go, in the column's own units, as
+#'   `c(1952, 1972, 1992, 2007)`, or dates on a date axis. Each tick is drawn and
+#'   labeled the way the axis labels its own. The axis does not move to reach a
+#'   tick, so widen it with `limits` if one falls outside. Not together with
+#'   `tick_count`.
 #' @param free  When the plot is faceted, `TRUE` lets each panel fit this axis
 #'   to its own rows instead of sharing one scale across all of them.
 #' @param legend  Not taken by a position, which is read off its axis rather
@@ -2081,7 +2120,7 @@ x <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "coord_y", field = column_name(substitute(field), "y"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2089,7 +2128,8 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  free = check_free(free, "y"), legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2101,6 +2141,11 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 #' @param tick_count  About how many ticks to draw, 2 or more. The axis may
 #'   draw a few more or fewer, because it rounds the tick values to readable
 #'   numbers.
+#' @param ticks  Where the axis's ticks go, in the column's own units, as
+#'   `c(1952, 1972, 1992, 2007)`, or dates on a date axis. Each tick is drawn and
+#'   labeled the way the axis labels its own. The axis does not move to reach a
+#'   tick, so widen it with `limits` if one falls outside. Not together with
+#'   `tick_count`.
 #' @param free  When the plot is faceted, `TRUE` lets each panel fit this axis
 #'   to its own rows instead of sharing one scale across all of them.
 #' @param legend  Not taken by a position, which is read off its axis rather
@@ -2133,7 +2178,7 @@ y <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
 z <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
               speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "coord_z", field = column_name(substitute(field), "z"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits, position = TRUE),
@@ -2141,7 +2186,8 @@ z <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL
                  free = check_free(free, "z"), legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2398,6 +2444,8 @@ map <- function(preserve = "area") {
 #'   lines.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param speed  Not taken: only `play` changes the plot over time, so only
 #'   `play` has a speed. gog refuses it and says to write it in `play()`.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
@@ -2427,7 +2475,7 @@ map <- function(preserve = "area") {
 color <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "color", field = column_name(substitute(field), "color", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2435,7 +2483,8 @@ color <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2474,6 +2523,8 @@ colour <- function(...) {
 #'   refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param speed  Not taken: only `play` changes the plot over time, so only
 #'   `play` has a speed. gog refuses it and says to write it in `play()`.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
@@ -2495,7 +2546,7 @@ colour <- function(...) {
 group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "group", field = column_name(substitute(field), "group"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2503,7 +2554,8 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2536,6 +2588,8 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   lines.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param speed  Not taken: only `play` changes the plot over time, so only
 #'   `play` has a speed. gog refuses it and says to write it in `play()`.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
@@ -2562,7 +2616,7 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                  speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "size", field = column_name(substitute(field), "size", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2570,7 +2624,8 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2590,6 +2645,8 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 #'   refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param speed  Not taken: only `play` changes the plot over time, so only
 #'   `play` has a speed. gog refuses it and says to write it in `play()`.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
@@ -2611,7 +2668,7 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "shape", field = column_name(substitute(field), "shape", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2619,7 +2676,8 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2648,6 +2706,8 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param speed  Not taken: only `play` changes the plot over time, so only
 #'   `play` has a speed. gog refuses it and says to write it in `play()`.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
@@ -2669,7 +2729,7 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "pattern", field = column_name(substitute(field), "pattern", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2677,7 +2737,8 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2707,6 +2768,8 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   lines.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param speed  Not taken: only `play` changes the plot over time, so only
 #'   `play` has a speed. gog refuses it and says to write it in `play()`.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
@@ -2733,7 +2796,7 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                     speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "opacity", field = column_name(substitute(field), "opacity", settable = TRUE),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2741,7 +2804,8 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2761,6 +2825,8 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param speed  Not taken: only `play` changes the plot over time, so only
 #'   `play` has a speed. gog refuses it and says to write it in `play()`.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
@@ -2791,7 +2857,7 @@ opacity <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = NULL,
                   speed = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "label", field = column_name(substitute(field), "label"),
                  scale = check_scale(scale), base = check_base(base),
                  limits = check_limits(limits), tick_count = check_tick_count(tick_count),
@@ -2799,7 +2865,8 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
@@ -2833,6 +2900,8 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   gog refuses each of them here.
 #' @param tick_count  Not taken: only a position, `x`, `y` or `z`, has an axis
 #'   with ticks to count. gog refuses it here.
+#' @param ticks  Not taken: only a position, `x`, `y` or `z`, has an axis with
+#'   ticks to place. gog refuses it here.
 #' @param free  Not taken: `free` fits an axis to each panel's own rows, and only
 #'   a position, `x`, `y` or `z`, has an axis. gog refuses it here and says to
 #'   write it on a position.
@@ -2852,7 +2921,7 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 play <- function(field, speed = NULL, scale = NULL, base = NULL, limits = NULL,
                  tick_count = NULL, free = FALSE, legend = NULL, axis = NULL,
                   decimals = NULL, short = NULL, percent = NULL, reverse = NULL,
-                  exponent = NULL) {
+                  exponent = NULL, ticks = NULL) {
   structure(list(type = "play", field = column_name(substitute(field), "play"),
                  speed = check_speed(speed), scale = check_scale(scale),
                  base = check_base(base), limits = check_limits(limits),
@@ -2860,7 +2929,8 @@ play <- function(field, speed = NULL, scale = NULL, base = NULL, limits = NULL,
                  legend = check_legend(legend), axis = check_axis(axis),
                  decimals = check_decimals(decimals), short = check_short(short),
                  percent = check_percent(percent), reverse = check_reverse(reverse),
-                 exponent = check_exponent(exponent)),
+                 exponent = check_exponent(exponent),
+                 ticks = check_ticks(ticks)),
             class = "gog_atom")
 }
 
