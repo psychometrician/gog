@@ -468,6 +468,15 @@ using Pkg
 Pkg.add("GrammarOfGraphics")
 ```
 
+You install the package once. Each time you start Julia, load it with the two
+lines from the top of this page. The second line is explained in [Nine names
+Julia already uses](#nine-names-julia-already-uses):
+
+```julia
+using GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+```
+
 To work from a checkout, a copy of gog's source repository on your own
 computer, first build the engine once from the checkout's top folder (this
 needs Rust):
@@ -476,13 +485,15 @@ needs Rust):
 cargo build --release -p gog-cli
 ```
 
-Then run `Pkg.develop` from the same folder:
+Then run `Pkg.develop` from the same folder, and load the package with the
+same two lines:
 
 ```julia
 using Pkg
 Pkg.develop(path = "jl-pkg/GrammarOfGraphics")
 
 using GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
 ```
 
 The Julia package looks for the engine in six places, in this order:
