@@ -265,16 +265,17 @@ chapter](#five-calls-that-still-need-a-prefix):
 sapply(gapminder_2007["life"], mean)
 ```
 
-The other twelve are functions, and a call does reach gog's: `box`, `data`,
-`density`, `jitter`, `layout`, `order`, `palette`, `quantile`, `range`,
-`smooth`, `stack` and `title`. To call R's own function instead, give it a
+The other twelve are functions, and a call does reach gog's. R's word for this
+is *masks*: gog's function masks R's. The twelve are `box`, `data`, `density`,
+`jitter`, `layout`, `order`, `palette`, `quantile`, `range`, `smooth`, `stack`
+and `title`. To call R's own function instead, give it a
 prefix: the package's name and `::`, as in `base::order`. Both remain
 available:
 
 | you write | you get | for R's own, write |
 |---|---|---|
 | `order(population)` | the plot's sort order | `base::order(df$population)` |
-| `data(gapminder_2007)` | the plot's table | `utils::data(mtcars)` |
+| `data(gapminder_2007)` | the plot's table | `utils::data(Boston, package = "MASS")` |
 | `density(2)` | gog's `density` transform | `stats::density(x)` |
 | `jitter(0.5)` | gog's `jitter` transform | `base::jitter(x)` |
 | `layout(exporter, importer)` | gog's `layout` transform | `graphics::layout(mat)` |
@@ -320,11 +321,11 @@ head(ranked[c("country", "population")], 3)
 
 Several other chapters write `base::order` for exactly this reason.
 
-Three of the twelve refuse nothing, because gog cannot tell from the argument
-which function you meant. `data(mtcars)` is well formed for both. gog reads it
+Three of the twelve cannot refuse their most common call, because gog cannot
+tell from the argument which function you meant. `data(mtcars)` is well formed for both. gog reads it
 as the start of a plot, and at the console the engine then refuses that
-sentence because it has no mark. That message does not mention R's own `data()`, so
-write `utils::data()` when you mean to load a dataset. `title("...")` is the
+sentence because it has no mark. That message does not mention R's own `data()`.
+`title("...")` is the
 same case: a string is what both want. So is `box()`, which both accept with no
 argument at all. Seven of the others report the mistake. R's functions usually
 take a vector, a matrix or a table, and gog refuses all three as arguments. The
@@ -333,13 +334,41 @@ last two report it only in some cases. `order` reports
 a vector. `palette` reports `palette()` but not `palette("R4")`, because a
 palette name is what both want.
 
-The names stay as they are, because `order` is the word every reader knows. A
+Every plot starts with `data()`, and while you use gog you rarely need R's own.
+The datasets in R's `datasets` package, such as `mtcars`, are ready by name:
+you write `mtcars`, and R finds the table. So are the datasets of many other
+packages, once you attach the package with `library()`. After `library(MASS)`,
+for example, `data(Boston)` starts a plot of the `Boston` table, with no
+`utils::data()` call first. You need `utils::data()` only for a package whose
+datasets are not ready by name. It also lists a package's datasets:
+`utils::data(package = "MASS")` lists those of MASS. gog's `data()` refuses
+`package =` and the other arguments of `utils::data()`, and the message gives
+the `utils::data()` call to write:
+
+```{r}
+#| error: true
+data(Boston, package = "MASS")
+```
+
+gog keeps these names, and `order` shows why: it is the word every reader knows. A
 longer name would not avoid R either: base R has its own `sort_by()`. [The
 grammar chapter](../grammar.qmd#names-the-host-language-already-uses) gives the
-full reason and compares how each language handles a name it already uses. R's
-own packages are not the only ones that share names with gog. Another package
-may define a name gog also defines. Load gog with `library(gog)` after that package, so R
-finds gog's name first, or write the name with the prefix `gog::`.
+full reason and compares how each language handles a name it already uses.
+
+The packages R attaches when it starts are not the only ones that share names
+with gog. MASS, the package that holds the `Boston` table above, has its own
+`area`. The tidyverse adds five more: `count` in dplyr, `interval` in
+lubridate, `map` in purrr, `nest` in tidyr and `theme` in ggplot2.
+`library(tidyverse)` attaches all five packages at once. Attach gog last:
+write `library(gog)` after `library(MASS)` or `library(tidyverse)`, so R finds
+gog's names first. A call to `count()` or `interval()` still reaches dplyr or
+lubridate, because gog's are objects, as `mean` is. gog's `map`, `nest` and
+`theme` are functions, so they mask the tidyverse's: write `purrr::map()`,
+`tidyr::nest()` and `ggplot2::theme()` for those. If you attach one of these
+packages after gog, gog refuses a sentence that writes `area`, `count` or
+`interval` without `gog::`. The message names the package and says to attach
+gog last. With `map()`, `nest()` or `theme()`, the sentence fails with a
+message that does not say this.
 
 ## Five calls that still need a prefix {#five-calls-that-still-need-a-prefix}
 

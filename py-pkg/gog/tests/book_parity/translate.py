@@ -438,6 +438,12 @@ def translate(source: str) -> Tuple[Optional[str], List[str], Optional[str]]:
     if "~" in body:
         return None, fired, "R formula — a host-language idiom with no Python spelling"
 
+    # R's dataset loader, `utils::data()`, which gog's `data()` masks. The R
+    # chapter shows gog refusing the loader's `package =` argument; Python loads
+    # data its own way, so there is no sentence here to spell.
+    if re.search(r"\bdata\s*\((?:[^()]|\([^()]*\))*\bpackage\s*=", body):
+        return None, fired, "R's dataset loader — a host-language idiom with no Python spelling"
+
     # A chunk that sets its own small table up before saying its sentence keeps
     # the table's *name*, because the sentence below is about to use it. Only
     # the spec assignment (`p <- data(…) + …`) is droppable: there the name is

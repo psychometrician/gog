@@ -728,7 +728,7 @@ forget and write `range(heights)` to get the smallest and largest values of a
 vector. The call reaches gog's `range()`, which takes two numbers between 0 and
 1, not a vector, so it refuses the call and names the base R function you
 meant, `base::range()`. Seven of the twelve functions catch a mistake this way.
-The other five cannot. `data(mtcars)`, meant to load R's example dataset, is
+The other five cannot catch their most common one. `data(mtcars)`, meant to load R's example dataset, is
 also correct gog that names a plot's table, so gog answers it and cannot warn
 you. `box()`, `title("...")`, `order(key)` and `palette("Set1")` are the same.
 A refusal needs a mistake the engine can detect, and none of these calls

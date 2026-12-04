@@ -4,7 +4,7 @@
   "bindings/javascript": "a694357c3c25b71303de57d6491d689ecebd357bc3fba214c4f30ab800c89ebc",
   "bindings/julia": "cb085af04d1bf80a430528604a7cd4a8ff26a6c6b4c9a209e329e016796643cc",
   "bindings/python": "4ec759912a95af2f8cffb489461d1c95551e97c8526c0902cd8178523f7629a4",
-  "bindings/r": "556f823711d3b1ae7f2fde13cc08b952d5ac769ea9fe3e17b920f926fb0c142e",
+  "bindings/r": "22517206ec7b81b7c6395ca2b40e6450b502d20e281af76897fdbddbd4d08a4e",
   "book-data": "25136a24097adbce68ea439e0f54e4d715960b13ca926fece162b703673720f6",
   "channels": "1fe2c6bc058047f5bb48ce8e2ad6ad2dcb7b911897b52bbb6e90cc0e9fe55b4e",
   "chart-names": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -70,5 +70,5 @@
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
  "engine": "e499c124ce907393d056b83a4a66fa87da920c87b9be333338b0796b1bc0ec13",
- "sentences": 1487
+ "sentences": 1488
 }

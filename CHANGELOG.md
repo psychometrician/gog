@@ -75,6 +75,23 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **In R, a gog name masked by a package attached after gog is refused with
+  that package's name.** MASS, which comes with R, exports `area()`; attached
+  after gog, `data(df) + area + x(year) + y(sales)` failed inside MASS with
+  'argument "b" is missing', naming neither package. It now says that `area` is
+  MASS's, and to attach gog last or write `gog::area`. The same holds for any
+  bare atom another package's function masks, such as dplyr's `count()` and
+  lubridate's `interval()`.
+- **R's `data()` refuses the arguments of `utils::data()`, R's dataset loader,
+  which it masks.** `data(Boston, package = "MASS")` was answered by R's
+  "unused argument", naming neither function; it is now refused with the call
+  that loads the dataset, `utils::data(Boston, package = "MASS")`, and a note
+  that a package's datasets are often ready by name once it is attached.
+  `data(package = "datasets")` gets the call that lists them, and any other
+  argument past the table and `name =` is refused with what `data()` takes.
+  `data(Boston)` before the package is attached now says to attach it with
+  `library()`, or to write `utils::data(Boston, package = "<package>")`; it said
+  `utils::data(Boston)`, which in a fresh session finds nothing.
 - **`gog_table()` reads a column of `TRUE` and `FALSE` as the language's own
   true and false.** A column whose every value is `TRUE`, `FALSE`, `T` or `F`
   (a blank cell or `NA` missing) comes back as `True` and `False` in Python and

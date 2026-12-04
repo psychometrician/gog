@@ -353,6 +353,12 @@ translate_julia <- function(source) {
   if (grepl("~", gsub("#[^\n]*", "", source)))
     return(list(julia = NA_character_, blocked = "R formula — a host-language idiom"))
 
+  # R's dataset loader, `utils::data()`, which gog's `data()` masks. The R
+  # chapter shows gog refusing the loader's `package =` argument; this language
+  # loads data its own way, so there is no sentence here to spell.
+  if (grepl("\\bdata\\s*\\((?:[^()]|\\([^()]*\\))*\\bpackage\\s*=", source, perl = TRUE))
+    return(list(julia = NA_character_, blocked = "R's dataset loader — a host-language idiom"))
+
   # `keep.source` is what lets a table keep its author's layout below: the
   # parse tree has no line breaks, the source reference still does.
   parsed <- tryCatch(parse(text = source, keep.source = TRUE), error = function(e) NULL)

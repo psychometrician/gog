@@ -181,12 +181,12 @@ mean(1:10)          # so the call runs base R's function
 sapply(gapminder_2007["life"], mean)
 ```
 
-나머지 12개는 함수여서, 호출하면 gog의 함수가 실행됩니다. 이 12개는 `box`, `data`, `density`, `jitter`, `layout`, `order`, `palette`, `quantile`, `range`, `smooth`, `stack`, `title`입니다. R의 함수를 호출하려면 이름 앞에 접두어(prefix)를 붙이십시오. 접두어란 `base::order`에서처럼 이름 앞에 붙이는 패키지 이름과 `::`를 말합니다. 이렇게 하면 gog의 함수와 R의 함수를 둘 다 쓸 수 있습니다.
+나머지 12개는 함수여서, 호출하면 gog의 함수가 실행됩니다. R에서는 이것을 *가린다*(mask)고 합니다. gog의 함수가 R의 함수를 가리는 것입니다. 이 12개는 `box`, `data`, `density`, `jitter`, `layout`, `order`, `palette`, `quantile`, `range`, `smooth`, `stack`, `title`입니다. R의 함수를 호출하려면 이름 앞에 접두어(prefix)를 붙이십시오. 접두어란 `base::order`에서처럼 이름 앞에 붙이는 패키지 이름과 `::`를 말합니다. 이렇게 하면 gog의 함수와 R의 함수를 둘 다 쓸 수 있습니다.
 
 | 이렇게 쓰면 | 얻는 것 | R의 함수를 쓰려면 |
 |---|---|---|
 | `order(population)` | 그래프의 정렬 순서 | `base::order(df$population)` |
-| `data(gapminder_2007)` | 그래프의 데이터 | `utils::data(mtcars)` |
+| `data(gapminder_2007)` | 그래프의 데이터 | `utils::data(Boston, package = "MASS")` |
 | `density(2)` | gog의 `density` 변환 | `stats::density(x)` |
 | `jitter(0.5)` | gog의 `jitter` 변환 | `base::jitter(x)` |
 | `layout(exporter, importer)` | gog의 `layout` 변환 | `graphics::layout(mat)` |
@@ -223,9 +223,18 @@ head(ranked[c("country", "population")], 3)
 
 그래서 이 책의 다른 몇몇 장에서도 `base::order`라고 썼습니다.
 
-12개 가운데 3개는 잘못 써도 gog가 거부하지 않습니다. 인수만 보고는 여러분이 어느 함수를 쓰려 했는지 알 수 없기 때문입니다. `data(mtcars)`는 두 함수 어느 쪽으로 읽어도 맞는 코드입니다. gog는 이 코드를 그래프의 시작으로 읽으므로, 콘솔에서 실행하면 마크가 없다는 이유로 이 문장을 거부합니다. 이 거부 메시지에는 R의 `data()`가 나오지 않으므로, R의 예제 데이터를 불러오려면 `utils::data()`라고 쓰십시오. `title("...")`도 같은 경우입니다. 두 함수 모두 문자열을 받습니다. `box()`도 마찬가지로, 두 함수 모두 인수 없이 쓸 수 있습니다. 나머지 9개 가운데 7개는 잘못 쓰면 gog가 거부합니다. R의 함수는 대개 벡터나 행렬(matrix)이나 데이터를 인수로 받는데, gog는 이 세 가지가 인수로 들어오면 모두 거부합니다. 남은 2개는 잘못 썼을 때 gog가 거부하는 경우도 있고, 거부하지 못하는 경우도 있습니다. `order`의 경우 gog는 `order(df$population)`은 거부하지만 `order(pop)`은 거부하지 못합니다. 여기서 `pop`은 벡터를 담은 이름 하나입니다. `palette`의 경우에도 `palette()`는 거부하지만, 팔레트 이름은 두 함수가 모두 받으므로 `palette("R4")`는 거부하지 못합니다.
+12개 가운데 3개는 가장 흔히 쓰는 호출을 gog가 거부하지 못합니다. 인수만 보고는 여러분이 어느 함수를 쓰려 했는지 알 수 없기 때문입니다. `data(mtcars)`는 두 함수 어느 쪽으로 읽어도 맞는 코드입니다. gog는 이 코드를 그래프의 시작으로 읽으므로, 콘솔에서 실행하면 마크가 없다는 이유로 이 문장을 거부합니다. 이 거부 메시지에는 R의 `data()`가 나오지 않습니다. `title("...")`도 같은 경우입니다. 두 함수 모두 문자열을 받습니다. `box()`도 마찬가지로, 두 함수 모두 인수 없이 쓸 수 있습니다. 나머지 9개 가운데 7개는 잘못 쓰면 gog가 거부합니다. R의 함수는 대개 벡터나 행렬(matrix)이나 데이터를 인수로 받는데, gog는 이 세 가지가 인수로 들어오면 모두 거부합니다. 남은 2개는 잘못 썼을 때 gog가 거부하는 경우도 있고, 거부하지 못하는 경우도 있습니다. `order`의 경우 gog는 `order(df$population)`은 거부하지만 `order(pop)`은 거부하지 못합니다. 여기서 `pop`은 벡터를 담은 이름 하나입니다. `palette`의 경우에도 `palette()`는 거부하지만, 팔레트 이름은 두 함수가 모두 받으므로 `palette("R4")`는 거부하지 못합니다.
 
-그래도 이름은 바꾸지 않았습니다. `order`는 누구나 아는 단어이기 때문입니다. 더 긴 이름으로 바꾸어도 R과 겹치기는 마찬가지입니다. base R에는 `sort_by()`라는 함수도 있습니다. 이름을 바꾸지 않은 이유는 [문법](../grammar.qmd#names-the-host-language-already-uses) 장에서 자세히 설명하며, 언어에 이미 있는 이름을 언어마다 어떻게 다루는지도 그곳에서 비교합니다. gog와 이름이 겹치는 패키지는 R이 시작할 때 불러오는 패키지만이 아닙니다. 다른 패키지에도 gog와 같은 이름이 있을 수 있습니다. 그럴 때는 그 패키지를 불러온 다음에 `library(gog)`로 gog를 불러오십시오. 그러면 R이 gog의 이름을 먼저 찾습니다. 또는 이름 앞에 접두어 `gog::`를 붙여 쓰십시오.
+모든 그래프는 `data()`로 시작하지만, gog를 쓰는 동안 R에 원래 있는 같은 이름의 함수가 필요한 경우는 드뭅니다. R의 `datasets` 패키지에 든 `mtcars` 같은 데이터는 이름만으로 쓸 수 있습니다. `mtcars`라고 쓰면 R이 그 데이터를 찾아 줍니다. 다른 많은 패키지의 데이터도 `library()`로 패키지를 불러오면 이름만으로 쓸 수 있습니다. 예를 들어 `library(MASS)`를 실행한 뒤에는 `utils::data()`를 먼저 호출하지 않아도 `data(Boston)`으로 `Boston` 데이터의 그래프를 시작할 수 있습니다. `utils::data()`가 필요한 것은 데이터를 이름만으로 쓸 수 없는 패키지뿐입니다. 이 함수로는 패키지에 든 데이터의 목록도 볼 수 있습니다. `utils::data(package = "MASS")`라고 쓰면 MASS에 든 데이터의 목록이 나옵니다. gog의 `data()`는 `package =`를 비롯한 `utils::data()`의 다른 인수를 거부하며, 메시지에는 대신 써야 할 `utils::data()` 호출이 나옵니다.
+
+```{r}
+#| error: true
+data(Boston, package = "MASS")
+```
+
+gog는 이 이름들을 그대로 두며, 그 이유는 `order`를 보면 알 수 있습니다. 누구나 아는 단어이기 때문입니다. 더 긴 이름으로 바꾸어도 R과 겹치기는 마찬가지입니다. base R에는 `sort_by()`라는 함수도 있습니다. 이름을 바꾸지 않은 이유는 [문법](../grammar.qmd#names-the-host-language-already-uses) 장에서 자세히 설명하며, 언어에 이미 있는 이름을 언어마다 어떻게 다루는지도 그곳에서 비교합니다.
+
+gog와 이름이 겹치는 패키지는 R이 시작할 때 불러오는 패키지만이 아닙니다. 위에서 본 `Boston` 데이터가 든 MASS에는 `area`가 있습니다. tidyverse에는 다섯 개가 더 있습니다. dplyr의 `count`, lubridate의 `interval`, purrr의 `map`, tidyr의 `nest`, ggplot2의 `theme`입니다. `library(tidyverse)`를 실행하면 이 다섯 패키지를 한꺼번에 불러옵니다. gog는 마지막에 불러오십시오. `library(MASS)`나 `library(tidyverse)` 다음에 `library(gog)`를 쓰면, R이 gog의 이름을 먼저 찾습니다. 이때 `count()`나 `interval()`을 호출하면 여전히 dplyr나 lubridate의 함수가 실행됩니다. `mean`과 마찬가지로 gog의 두 이름은 객체이기 때문입니다. gog의 `map`, `nest`, `theme`은 함수이므로 tidyverse의 함수를 가립니다. 그러니 tidyverse의 함수를 쓰려면 `purrr::map()`, `tidyr::nest()`, `ggplot2::theme()`처럼 쓰십시오. 이런 패키지를 gog보다 나중에 불러오면, gog는 `area`, `count`, `interval`을 `gog::` 없이 쓴 문장을 거부합니다. 메시지에는 그 패키지의 이름과, gog를 마지막에 불러오라는 안내가 나옵니다. `map()`, `nest()`, `theme()`을 쓴 문장은 실패하지만, 그 메시지에는 이런 안내가 나오지 않습니다.
 
 ## 그래도 접두어를 붙여야 하는 호출 다섯 가지 {#five-calls-that-still-need-a-prefix}
 

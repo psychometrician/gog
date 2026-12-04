@@ -2223,6 +2223,38 @@ if (!identical(flags_csv$a, c(TRUE, FALSE, NA, NA)) ||
   stop("FAIL: read.csv no longer reads TRUE and FALSE the way the other readers copy")
 cat("PASS: read.csv reads a column of TRUE and FALSE as R's own, as the other readers do\n")
 
+# An argument of `utils::data()`, the loader gog's `data()` masks, was answered by
+# R's "unused argument", naming neither function. It is refused with the loader's
+# call written out, before the table is looked up (so a dataset not yet loaded
+# still gets this message), and any other extra argument with what `data()` takes.
+refuses("data() with the loader's package argument", data(Boston, package = "MASS"),
+        "write `utils::data(Boston, package = \"MASS\")`")
+refuses("data() listing a package's datasets", data(package = "datasets"),
+        "To list or load datasets, write `utils::data(package = \"datasets\")`")
+refuses("data() with an argument it does not take", data(mtcars, foo = 1), "Got: `foo = `")
+if (!inherits(data(mtcars, name = "cars"), "gog_spec"))
+  stop("FAIL: data(df, name = ) should still start a plot")
+cat("PASS: data() refuses utils::data()'s arguments with the loader's call\n")
+
+# A package attached after gog finds its own name first. MASS, which comes with
+# R, exports `area()`; written bare, gog called it with no arguments and MASS
+# failed with 'argument "b" is missing', naming neither package. A function from
+# outside gog's namespace is now refused before it is called, naming its package.
+local({
+  area <- MASS::area
+  refuses("a mark masked by MASS's area, with +", data(lvl) + area + x(a) + y(b),
+          "`area` here is MASS's `area()`, not gog's `area`")
+  refuses("the same, with *", area * count, "`library(gog)` after `library(MASS)`")
+})
+local({
+  area <- function(f, a, b) 0
+  refuses("a mark masked by a function of the session's own", data(lvl) + area + x(a),
+          "`area` here is another function, not gog's `area`. Write `gog::area`")
+})
+if (!inherits(data(lvl) + area + x(a) + y(b), "gog_spec"))
+  stop("FAIL: gog's own area must still join a plot")
+cat("PASS: a gog name masked by another package's function is refused, naming the package\n")
+
 # `legend = FALSE`: the channel still maps, its key is not drawn, and nothing is said.
 quiet_svg <- function(expr) {
   said <- character()
@@ -4929,7 +4961,11 @@ masked <- function(label, expr, phrase) {
 masked("order(df$k)",       order(df$k),               "base::order")
 masked("order(-population)", order(-population),       "desc = TRUE")
 masked("data()",            data(),                    "utils::data()")
-masked("data(no_such_table)", data(no_such_table),     "utils::data(no_such_table)")
+# A package's dataset not yet attached: `utils::data(no_such_table)` alone finds
+# nothing in a fresh session, so the message names `library()` and the call with
+# `package =`.
+masked("data(no_such_table)", data(no_such_table),     "utils::data(no_such_table, package = ")
+masked("data(no_such_table), attach", data(no_such_table), "attach the package with `library()`")
 masked("data(1:10)",        data(1:10),                "utils::data()")
 masked("density(<column>)", density(c(1.5, 2.5, 3.5)), "stats::density()")
 masked("jitter(<column>)",  jitter(c(1.5, 2.5)),       "base::jitter()")

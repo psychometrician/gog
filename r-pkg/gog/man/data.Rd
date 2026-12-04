@@ -8,6 +8,10 @@
 
 \item{name}{Optional table name (auto-derived from the variable name if
 omitted).}
+
+\item{...}{Not taken. An argument of \code{utils::data()}, such as
+\code{package}, is refused with the \code{utils::data()} call that loads
+the dataset.}
 }
 \value{
 A \code{gog_spec} -- the start of a sentence (the plot written as
@@ -19,10 +23,13 @@ names in the channels that follow. Where a plot has more than one table, each
 column is read from the nearest one.
 }
 \details{
-Masks \code{utils::data()}, R's dataset loader. Use \code{utils::data()} to
-load a built-in dataset; this one binds a table you already have. From
-\code{data(mtcars)} alone, gog cannot tell which \code{data()} you meant, so
-it cannot warn you. This note is the warning.
+Masks \code{utils::data()}, R's dataset loader; this one binds a table you
+already have. R's own datasets, such as \code{mtcars}, are ready by name, and
+so are the datasets of many packages once the package is attached, so
+\code{data(mtcars)} starts a plot with no \code{utils::data()} call first. Use
+\code{utils::data()} for a package whose datasets are not ready by name, and
+to list a package's datasets. From \code{data(mtcars)} alone, gog cannot tell
+which \code{data()} you meant, so it cannot warn you. This note is the warning.
 }
 \section{Usage}{
 

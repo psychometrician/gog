@@ -198,6 +198,33 @@ carry_partition_params <- function(layer, tr) {
   layer
 }
 
+# An atom that takes arguments is a function, and an operator calls it bare
+# with its defaults (`bar * bin`, `+ box`). A function from another package is
+# not gog's: attached after gog, MASS's `area()` or lubridate's `interval()` is
+# found first, and calling it with no arguments failed inside that package
+# ("argument "b" is missing", naming neither package). So a function from
+# outside gog's namespace is refused before it is called, naming the package
+# that holds it (ruled 2026-12-03).
+#
+# gog's own functions are the ones defined beside this one: in the namespace
+# when the package is installed, and in the one environment the book's setup
+# sources the package files into. The namespace's *name* would miss the second.
+call_bare <- function(value, expr) {
+  if (!is.function(value)) return(value)
+  if (identical(environment(value), environment(call_bare))) return(value())
+  home <- environmentName(environment(value))
+  name <- paste(deparse(expr), collapse = " ")
+  whose <- if (identical(home, "R_GlobalEnv")) "a function defined in your session"
+           else if (nzchar(home)) paste0(home, "'s `", name, "()`")
+           else "another function"
+  after <- if (nzchar(home) && !identical(home, "R_GlobalEnv"))
+    paste0(" ", home, " was attached after gog, so R finds its name first. ",
+           "Attach gog last, with `library(gog)` after `library(", home, ")`, or write ")
+  else " Write "
+  stop("gog: `", name, "` here is ", whose, ", not gog's `", name, "`.", after,
+       "`gog::", name, "` for gog's.", call. = FALSE)
+}
+
 #' Join a transform to a mark with `*`, making one layer.
 #'
 #' @param e1 The mark, or a layer that already carries one or more transforms.
@@ -219,8 +246,8 @@ carry_partition_params <- function(layer, tr) {
   # A transform used bare (`bar * bin`) arrives as the function itself — `bin`
   # is a function because it takes a parameter. Call it with its defaults so
   # `bar * bin` and `bar * bin(30)` reach the same code path.
-  if (is.function(e1)) e1 <- e1()
-  if (is.function(e2)) e2 <- e2()
+  if (is.function(e1)) e1 <- call_bare(e1, s1)
+  if (is.function(e2)) e2 <- call_bare(e2, s2)
 
   # A gog name masked by another attached package is the trap here: lubridate's
   # `interval()` (which `library(tidyverse)` loads) shadows the `interval` mark,
@@ -324,10 +351,13 @@ is_lost_name <- function(nm) identical(nm, ".")
 #' names in the channels that follow. Where a plot has more than one table, each
 #' column is read from the nearest one.
 #'
-#' Masks \code{utils::data()}, R's dataset loader. Use \code{utils::data()} to
-#' load a built-in dataset; this one binds a table you already have. From
-#' \code{data(mtcars)} alone, gog cannot tell which \code{data()} you meant, so
-#' it cannot warn you. This note is the warning.
+#' Masks \code{utils::data()}, R's dataset loader; this one binds a table you
+#' already have. R's own datasets, such as \code{mtcars}, are ready by name, and
+#' so are the datasets of many packages once the package is attached, so
+#' \code{data(mtcars)} starts a plot with no \code{utils::data()} call first. Use
+#' \code{utils::data()} for a package whose datasets are not ready by name, and
+#' to list a package's datasets. From \code{data(mtcars)} alone, gog cannot tell
+#' which \code{data()} you meant, so it cannot warn you. This note is the warning.
 #'
 #' @section Usage:
 #' \preformatted{data(df, name = NULL)}
@@ -337,6 +367,9 @@ is_lost_name <- function(nm) identical(nm, ".")
 #' @param df  An R data frame.
 #' @param name  Optional table name (auto-derived from the variable name if
 #'   omitted).
+#' @param ...  Not taken. An argument of \code{utils::data()}, such as
+#'   \code{package}, is refused with the \code{utils::data()} call that loads
+#'   the dataset.
 #' @return A `gog_spec` -- the start of a sentence (the plot written as
 #'   `data()` + a mark + channels), extended with `+`.
 #' @examples
@@ -346,13 +379,21 @@ is_lost_name <- function(nm) identical(nm, ".")
 #' q <- data(mtcars, name = "cars") + point + x(wt) + y(mpg)
 #'
 #' @export
-data <- function(df, name = NULL) {
-  # `data` masks `utils::data()`, R's dataset loader, and of the eleven gog
+data <- function(df, name = NULL, ...) {
+  # `data` masks `utils::data()`, R's dataset loader, and of the twelve gog
   # functions that mask a base *function* this is the only one whose failure is
   # silent: `data(mtcars)` is a legal sentence in both readings, so a caller who
   # meant to load a dataset gets a `gog_spec` and no complaint. That collision cannot be
   # resolved from in here (both intents are well-formed) and is documented
   # instead. What *is* catchable is the shape, and each case names the loader.
+  #
+  # The loader's own arguments are the plainest shape of all: `package =` is how
+  # `utils::data()` is most often written, and R answered it with "unused
+  # argument", naming neither function. So any argument past `df` and `name` is
+  # refused here, before `df` is forced, with the loader's call written out
+  # (ruled 2026-12-03).
+  extra <- match.call(expand.dots = FALSE)$...
+  if (length(extra)) stop(data_extra_arguments(sys.call(), extra, missing(df)), call. = FALSE)
   arg <- paste(deparse(substitute(df)), collapse = " ")
   if (missing(df)) {
     stop("gog: `data()` needs the table the plot is about, as in `data(gapminder)`. ",
@@ -365,9 +406,11 @@ data <- function(df, name = NULL) {
   missing_object <- tryCatch({ force(df); NULL }, error = function(e) conditionMessage(e))
   if (!is.null(missing_object)) {
     stop("gog: `data(", arg, ")` cannot be built: ", missing_object,
-         ". gog's `data()` binds a table that already exists in your session. To ",
-         "*load* a dataset from a package first, that is `utils::data(", arg,
-         ")`, the function this package's `data()` masks.", call. = FALSE)
+         ". gog's `data()` binds a table that already exists in your session. If `",
+         arg, "` is a package's dataset, attach the package with `library()` ",
+         "first, since many packages make their datasets ready by name, or load it ",
+         "with `utils::data(", arg, ", package = \"<package>\")`, the function this ",
+         "package's `data()` masks.", call. = FALSE)
   }
   if (!is.data.frame(df) && !(is.list(df) && length(df) > 0L && !is.null(names(df)))) {
     stop("gog: `data(", arg, ")` is not a table, but a ", class(df)[1L], ". A plot ",
@@ -628,8 +671,10 @@ resolve_query <- function(q, table) {
   # defaults so `+ box` and `+ box(whiskers = "range")` reach the same path —
   # the mirror of what `*.gog_atom` does for a bare transform. Only `box` is a
   # function today, so this is inert for every other atom.
-  if (is.function(lhs)) lhs <- lhs()
-  if (is.function(rhs)) rhs <- rhs()
+  # Reassigned only when a function: a reassigned argument is no longer a
+  # promise, and `substitute()` below must still see the caller's expression.
+  if (is.function(lhs)) lhs <- call_bare(lhs, substitute(lhs))
+  if (is.function(rhs)) rhs <- call_bare(rhs, substitute(rhs))
 
   # A bare data frame in the chain could not normally even reach this
   # function: base R owns `Ops.data.frame`, so `df + point` runs base's
@@ -1658,4 +1703,33 @@ trailing_data <- function(name) {
          "table. A later `data()` gives its table to the mark written directly after ",
          "it: write that mark next, as in `+ data(", shown, ") + point`, or remove ",
          if (is.null(name)) "that `data()`" else said, ".")
+}
+
+
+# What `data()` says to an argument past `df` and `name`. One of the dataset
+# loader's (`package`, `lib.loc`, `list`, `envir`, `verbose`, `overwrite`) means
+# the caller wanted `utils::data()`, so the message writes that call out; any
+# other is refused with what `data()` takes.
+data_extra_arguments <- function(call, extra, no_table) {
+  loader <- c("package", "lib.loc", "list", "envir", "verbose", "overwrite")
+  given <- names(extra)
+  if (is.null(given)) given <- rep("", length(extra))
+  if (any(given %in% loader)) {
+    written <- paste(deparse(call, width.cutoff = 500L), collapse = " ")
+    loading <- paste0("utils::", sub("^\\s*(gog::)?", "", written))
+    first <- given[given %in% loader][[1L]]
+    return(paste0(
+      "gog: `", first, " = ` belongs to `utils::data()`, R's dataset loader, which this ",
+      "package's `data()` masks. To ", if (no_table) "list or load datasets" else "load the dataset",
+      ", write `", loading, "`.",
+      if (!no_table) paste0(
+        " Many packages need no loading: once the package is attached, its datasets ",
+        "are ready by name, and `data(", paste(deparse(call[[2L]]), collapse = " "),
+        ")` starts a plot.")))
+  }
+  named <- given[nzchar(given)]
+  paste0("gog: `data()` takes the table and its `name = `, as in ",
+         "`data(gapminder, name = \"countries\")`. Got: ",
+         if (length(named)) paste0("`", named, " = `", collapse = ", ")
+         else "a third argument with no name", ".")
 }
