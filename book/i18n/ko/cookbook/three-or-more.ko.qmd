@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 2d3b51cb}
+gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: a065eec576b612804e954ecafe26f3f6c4545d20}
 ---
 
 # 세 번째 변수와 그 이상
@@ -74,7 +74,7 @@ data(iris_flowers) + point + x(petal_length) + y(sepal_length) +
 
 ## 관측값은 저마다 얼마나 클까요? {#how-big-is-each-observation}
 
-앞의 두 레시피에서는 범주형 열을 채널에 놓았습니다. 이번에는 다시 나라 데이터로 돌아가, 측정 항목을 채널에 놓습니다. 인구(population)는 나라마다 잰 세 번째 측정 항목인데, 두 위치에는 이미 1인당 GDP(gdp)와 기대수명(life)을 놓았습니다. 값의 크기는 `size`로 나타냅니다. 점이 클수록 값이 크다는 뜻이므로, `size`에는 연속형(continuous) 열만 매핑(mapping)할 수 있습니다.
+앞의 두 레시피에서는 범주형 열을 위치가 아닌 채널에 놓았습니다. 이번에는 다시 나라 데이터로 돌아가, 측정 항목을 그런 채널에 놓습니다. 인구(population)는 나라마다 잰 세 번째 측정 항목인데, 두 위치에는 이미 1인당 GDP(gdp)와 기대수명(life)을 놓았습니다. 값의 크기는 `size`로 나타냅니다. 점이 클수록 값이 크다는 뜻이므로, `size`에는 연속형(continuous) 열만 매핑(mapping)할 수 있습니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +

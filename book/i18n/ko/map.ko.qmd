@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: map.qmd, commit: 38c5e27db1e01546932c634a807fff3f0d138708}
+gog-translation: {lang: ko, source: map.qmd, commit: 20eb734191b1985ec81ff4b49fd2bcacdb83dce4}
 ---
 
 # 지도(map)
@@ -11,7 +11,7 @@ source("R/setup.R")
 
 어디에서 일어났을까요? 데이터 가운데는 행마다 일이 일어난 곳을 지구 위의 장소로 기록한 것이 있습니다. 지구 위의 장소는 수 두 개로 나타냅니다. **경도**(longitude)는 그곳이 그리니치에서 동쪽이나 서쪽으로 얼마나 떨어져 있는지를, **위도**(latitude)는 적도에서 북쪽이나 남쪽으로 얼마나 떨어져 있는지를 나타냅니다. 둘 다 도(°) 단위로 잰 각도이며, 남위와 서경은 음수로 적습니다.
 
-이 책에서는 대부분의 그래프(plot)에서 `x`에 수 하나, `y`에 수 하나를 놓아 마크(mark)의 위치를 정했습니다. 그러니 지도는 새로운 종류의 그래프가 아닙니다. 지금까지 써 온 것과 같은 문장(sentence)으로 그리되, 두 수를 구(sphere) 위의 각도로 다루는 공간(space)에 그린다는 점만 다릅니다.
+이 책의 그래프(plot)는 대부분 `x`와 `y`에 수를 하나씩 놓아 마크(mark)의 위치를 정했습니다. 그러니 지도는 새로운 종류의 그래프가 아닙니다. 지금까지 써 온 것과 같은 문장(sentence)으로 그리되, 두 수를 구(sphere) 위의 각도로 다루는 공간(space)에 그린다는 점만 다릅니다.
 
 `quakes_fiji` 데이터(table)에는 피지(Fiji) 근처에서 일어난 지진이 기록되어 있으며, 지진마다 행(row)이 하나씩 있습니다.
 
@@ -21,12 +21,13 @@ peek(quakes_fiji)
 ```
 
 ```{r}
-data(quakes_fiji) + point + x(east) + y(north) + map()
+(data(quakes_fiji) + point + x(east) + y(north) + title("No map()")) |
+  (data(quakes_fiji) + point + x(east) + y(north) + map() + title("map()"))
 ```
 
-*"quakes Fiji에서: point, x는 east, y는 north, map 공간에서."*
+*"quakes Fiji에서: point, x는 east, y는 north, 그 옆에 map 공간에서 그린 같은 그래프."*
 
-위 그래프에는 피지 근처에서 기록된 지진 1,000개가 그려져 있습니다. `x`는 경도, `y`는 위도입니다. 이 그래프를 지도로 만드는 단어는 `map()` 하나뿐입니다. 열(column)에 도 단위의 값이 들어 있으므로, 축(axis)의 숫자도 도 단위로 적혀 있습니다. 피지는 적도 남쪽에 있으므로 `north`의 값은 모두 음수입니다. `east`의 값은 180을 넘어도 음수로 바뀌지 않고 그대로 커지므로, 185는 서경 175도를 뜻합니다.
+위 그래프에는 피지 근처에서 기록된 지진 1,000개가 같은 열(column)로 두 번 그려져 있습니다. `x`는 경도, `y`는 위도입니다. 왼쪽 그래프에는 `map()`이 없으므로, 두 열의 값은 그냥 수이고 그래프도 평범한 산점도입니다. 오른쪽 그래프에는 `map()`을 더했으며, 그래프를 지도로 만드는 단어는 이것 하나뿐입니다. 오른쪽 그래프의 축(axis)에는 숫자가 도 단위로 적혀 있고, 180도의 눈금선(gridline)은 휘어 있습니다. 지진도 비스듬하게 그려져 있습니다. [경선과 위선](#meridians-and-parallels)에서 보듯이, 기본 투영법은 0도에서 먼 경선(경도 하나를 따라 이은 선)을 휘게 그리기 때문입니다. 피지는 적도 남쪽에 있으므로 `north`의 값은 모두 음수입니다. `east`의 값은 180을 넘어도 음수로 바뀌지 않고 그대로 커지므로, 185는 서경 175도를 뜻합니다.
 
 이 책의 웹판에서는 그래프 아래의 버튼을 지도에서도 똑같이 쓸 수 있습니다. 돋보기 모양 버튼 두 개로 지도를 확대하거나 축소하고, 액자 모양 버튼을 누르면 지도 전체가 다시 보입니다. 확대한 뒤에는 지도를 끌어서(drag) 패널(panel) 안에서 옮길 수 있습니다. 확대한 것과 옮긴 것은 액자 모양 버튼 하나로 모두 되돌릴 수 있습니다. 지도에는 작고 세밀한 부분이 많아서, 다른 그래프보다 이런 버튼을 쓸 일이 많습니다. 확대는 **화면**(view)만 바꿉니다. 그래프가 크게 보일 뿐, 마크는 모두 제자리에 그대로 있습니다.
 
@@ -34,7 +35,7 @@ data(quakes_fiji) + point + x(east) + y(north) + map()
 
 ## 투영법 고르기 {#choosing-a-projection}
 
-지구는 둥글고 페이지는 평평합니다. 어떤 투영법을 쓰든, 구를 평면에 펼치면 어딘가는 일그러집니다. 그러니 좋은 투영법과 나쁜 투영법이 따로 있는 것이 아닙니다. 투영법을 고른다는 것은 어떤 일그러짐을 받아들일지 정한다는 뜻입니다.
+지구는 둥글고 페이지는 평평합니다. 어떤 투영법을 쓰든, 구를 평면에 펼치면 어딘가는 일그러집니다. 그래서 어느 투영법이든 하나를 지키는 대가로 다른 하나를 일그러뜨립니다. 좋은 투영법과 나쁜 투영법이 따로 있는 것이 아니라, 어떤 일그러짐을 받아들일지 여러분이 고르는 것입니다.
 
 투영법을 고를 때 가장 중요하게 따질 것은 두 가지로, 지역의 넓이와 작은 지역의 모양입니다. 투영법은 둘 가운데 하나만 지킬 수 있고, 둘을 함께 지킬 수는 없습니다. 각도를 모두 지키는 것은 작은 지역의 모양을 모두 지키는 것과 같습니다. 그래서 `map()`에는 `preserve`라는 인수(argument)가 있어서, 넓이를 지키려면 `"area"`를, 모양을 지키려면 각도를 뜻하는 `"angle"`을 적습니다. 아래 그래프는 `world_borders`로 그렸습니다. 이 데이터에는 모든 나라의 윤곽선(outline)을 따라 놓인 점이 들어 있습니다. 이 데이터가 어떻게 짜여 있는지는 [윤곽선 그리기](#drawing-the-outlines)에서 설명합니다.
 
@@ -43,18 +44,33 @@ data(quakes_fiji) + point + x(east) + y(north) + map()
 peek(world_borders)
 ```
 
+Greenland와 Africa를 쉽게 찾을 수 있도록, 아래 그래프에서는 두 지역의 안을 칠합니다. `greenland_africa`에는 `world_borders`에서 Greenland의 행과 Africa에 있는 나라의 행만 골라 담았고, `region` 열에는 각 행이 둘 가운데 어느 쪽에 속하는지가 적혀 있습니다.
+
 ```{r}
-(data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-   map(preserve = "area") + title("preserve = \"area\"")) /
-  (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-     map(preserve = "angle") + title("preserve = \"angle\""))
+#| echo: false
+peek(greenland_africa)
 ```
 
-*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음, preserve가 area인 map 공간에서, 그 아래에 preserve가 angle인 같은 그래프."*
+```{r}
+(data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+   style(color = "#c9ccd6") +
+   data(greenland_africa) + zone + x(lon) + y(lat) + group(country) +
+   color(region) + map(preserve = "area") + title("preserve = \"area\"") +
+   theme(height = 560, legend = "bottom")) /
+  (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+     style(color = "#c9ccd6") +
+     data(greenland_africa) + zone + x(lon) + y(lat) + group(country) +
+     color(region) + map(preserve = "angle") + title("preserve = \"angle\"") +
+     theme(height = 560, legend = "bottom"))
+```
 
-두 지도에서 위쪽, 가운데보다 왼쪽에 있는 Greenland를 Africa와 비교해 보십시오. `preserve = "area"`로 그린 지도에서는 Greenland가 작습니다. Africa가 Greenland보다 약 14배 넓으므로, 이렇게 작게 그려지는 것이 맞습니다. `preserve = "angle"`로 그린 지도는 웹 지도가 대부분 쓰는 **메르카토르 도법**(Mercator)으로 그린 것인데, 이 지도에서는 Greenland가 Africa만큼 크게 그려집니다. `"angle"`로 그린 지도에서는 작은 지역의 모양은 모두 실제와 같지만, 넓이는 실제와 다릅니다.
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 Greenland Africa 데이터에서: zone, x는 lon, y는 lat, country별로 묶음, color는 region별, preserve가 area인 map 공간에서, 그 아래에 preserve가 angle인 같은 그래프."*
 
-두 그래프 모두 `x`에 `lon`을 놓았으므로, `/`로 위아래에 놓으면 두 패널의 폭이 같아집니다. 패널의 높이는 투영법마다 따로 정하므로, 두 높이는 서로 다릅니다. 작은 지역의 모양을 모두 지키려면 지도를 남북으로 길게 늘여야 하므로, `"angle"`로 그린 지도가 더 높습니다.
+두 지도 모두 먼저 모든 윤곽선을 옅은 회색으로 그리고, 그 위에 `greenland_africa`의 나라를 `zone`으로 칠합니다. 색은 `region`에 따라 정합니다. `zone`은 [단계구분도: 지역마다 안을 칠한 지도](#filling-the-regions-the-choropleth)에서 설명합니다. `theme(height = 560)`은 지도마다 그림의 높이 가운데 560픽셀을 줍니다. 지도는 투영법이 정한 비율을 지키므로, 높이가 커지면 폭도 함께 커집니다. `legend = "bottom"`은 범례(legend)를 지도 아래에 놓아, 지도가 그림의 폭을 모두 쓸 수 있게 합니다.
+
+주황색으로 칠한 Greenland를 파란색으로 칠한 Africa와 비교해 보십시오. `preserve = "area"`로 그린 지도에서는 Greenland가 작습니다. Africa가 Greenland보다 약 14배 넓으므로, 이렇게 작게 그려지는 것이 맞습니다. `preserve = "angle"`로 그린 지도는 웹 지도가 대부분 쓰는 **메르카토르 도법**(Mercator)으로 그린 것인데, 이 지도에서는 Greenland가 Africa만큼 크게 그려집니다. `"angle"`로 그린 지도에서는 작은 지역의 모양은 모두 실제와 같지만, 넓이는 실제와 다릅니다.
+
+두 그래프 모두 `x`에 `lon`을 놓았으므로, `/`로 위아래에 놓으면 두 패널의 폭이 같아집니다. 패널의 높이는 투영법마다 따로 정하므로, 두 높이는 서로 다릅니다. 작은 지역의 모양을 모두 지키려면 지도를 남북으로 늘여야 하므로, `"angle"`로 그린 지도가 세로로 더 깁니다.
 
 지도를 읽을 때는 대개 지역마다 차지하는 넓이를 비교하므로, `preserve = "area"`가 기본값(default)입니다. 북쪽 끝을 너무 크게 그리는 투영법을 쓰면, 그곳에 있는 지역은 모두 실제보다 커 보입니다.
 
@@ -68,9 +84,10 @@ peek(world_borders)
 
 ```{r}
 (data(world_borders) + path + x(lon) + y(lat) + style(color = "#c9ccd6") +
-   map() + title("No group()")) /
+   map() + title("No group()") + theme(height = 420)) /
   (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-     style(color = "#c9ccd6") + map() + title("group(piece)"))
+     style(color = "#c9ccd6") + map() + title("group(piece)") +
+     theme(height = 420))
 ```
 
 *"world borders에서: path, x는 lon, y는 lat, map 공간에서, 그 아래에 piece별로 묶은 같은 그래프."*
@@ -109,25 +126,53 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 
 이제 세계 지도 위에 그린 지진을 보면, 지진이 New Zealand의 북쪽, Australia의 동쪽에서 일어났다는 것을 알 수 있습니다. 이 문장에는 새로운 것이 하나도 없습니다. 데이터 두 개와 마크 두 개를 썼고, 둘째 `data()`는 바로 뒤에 오는 마크에 적용됩니다.
 
-## 채널로 나타내는 값 {#a-quantity-goes-on-a-channel}
+지진 레이어는 `east`와 `north`라는 자기 열을 쓰지만, 윤곽선과 같은 축에 그려집니다. 한 그래프의 레이어는 모두 `x`축 하나와 `y`축 하나를 함께 씁니다. 두 축의 이름이 `Lon`과 `Lat`인 것은, 각 축에 처음 적은 열이 `lon`과 `lat`이기 때문입니다. map 공간에서는 어느 레이어에서든 `x`가 경도이고 `y`가 위도입니다. 그러니 지도에 데이터를 더할 때는, 열 이름이 무엇이든 `x`에 놓는 열에는 경도가, `y`에 놓는 열에는 위도가 들어 있어야 합니다([축은 하나, 레이어마다 읽는 열](encoding-scope.qmd#one-axis-and-which-column-each-layer-reads)).
 
-지진은 규모가 저마다 다른데, 지금까지 그린 지도에는 지진이 일어난 곳만 나타납니다. 평면 그래프나 정육면체, polar 그래프에서는 축 하나로 값을 나타낼 수 있습니다. 막대(bar)는 한 축에서 시작해, 다른 축을 따라 뻗은 길이로 값을 나타냅니다. 하지만 지도에서는 경도와 위도가 두 축을 모두 쓰므로, 값을 나타낼 축이 남지 않습니다.
-
-그래서 지도에서는 값을 **채널**(channel)로 나타냅니다. 아래 그래프에서는 `size`로 지진마다 규모(magnitude)를 나타냅니다.
+세계 전체를 그린 지도에서는 점 1,000개가 겹쳐 한 덩어리가 됩니다. 지진이 어떻게 흩어져 있는지 보려면, 두 축에 `limits`를 주어 지도에 피지 근처만 담습니다. 그리고 지진을 하나하나 속이 빈 원으로 그립니다. 아래 그래프는 이 지도를 두 번 그린 것이며, 두 지도는 `preserve`만 다릅니다.
 
 ```{r}
-data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-  style(color = "#c9ccd6") +
-  data(quakes_fiji) + point + x(east) + y(north) + size(magnitude) +
-  style(color = "tomato", opacity = 0.4) +
-  map() + title("Sized by magnitude")
+(data(world_borders) + path + x(lon, limits = c(163, 195)) +
+   y(lat, limits = c(-50, -5)) + group(piece) +
+   style(color = "gray") +
+   data(quakes_fiji) + point + x(east) + y(north) +
+   style(color = "none", border_color = "#ff634759", size = 3) +
+   map(preserve = "angle") + title("preserve = \"angle\"")) |
+  (data(world_borders) + path + x(lon, limits = c(163, 195)) +
+     y(lat, limits = c(-50, -5)) + group(piece) +
+     style(color = "gray") +
+     data(quakes_fiji) + point + x(east) + y(north) +
+     style(color = "none", border_color = "#ff634759", size = 3) +
+     map(preserve = "area") + title("preserve = \"area\""))
 ```
 
-*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 quakes Fiji에서: point, x는 east, y는 north, size는 magnitude별, map 공간에서."*
+*"world borders에서: path, x는 163부터 195까지의 lon, y는 -50부터 -5까지의 lat, piece별로 묶음; 그다음 quakes Fiji에서: point, x는 east, y는 north, color는 none, border color는 #ff634759, size는 3, preserve가 angle인 map 공간에서, 그 옆에 preserve가 area인 같은 그래프."*
+
+`limits`는 축이 나타내는 범위를 정합니다([`limits`: 표시 범위를 직접 정하기](scales.qmd#limits-stating-the-range-yourself)). 범위는 윤곽선 레이어의 `lon`과 `lat`에 적었습니다. 지진도 같은 축을 쓰므로 이 범위가 지진에도 적용되며, 지진은 모두 이 범위 안에 있습니다. 버튼으로 확대하면 화면만 바뀌지만, `limits`를 쓰면 그려지는 것이 바뀝니다. 범위 밖에 있는 `world_borders`의 행은 그리지 않습니다.
+
+`color = "none"`은 원의 안을 칠하지 않습니다. 그리고 `opacity`로는 테두리를 투명하게 할 수 없으므로, 투명도는 `border_color`에 적습니다. `#ff634759`에서 앞의 여섯 자리는 tomato색이고, 마지막 두 자리인 `59`는 불투명도를 35%로 정합니다([16진수 색의 투명도](style.qmd#transparency-in-a-hex-value)). 원이 많이 겹친 곳일수록 색이 진해지므로, 가장 진한 곳이 지진이 가장 많이 일어난 곳입니다.
+
+170도, 180도, 190도의 눈금선은 경선입니다. 왼쪽처럼 `preserve = "angle"`로 그리면 경선이 곧은 세로선이 되므로, 지역이 똑바로 그려집니다. 오른쪽의 기본값 `"area"`는 경선을 휘게 그립니다. 이 경선들이 0도에서 멀기 때문입니다. 그래서 같은 지역이 이 장의 맨 앞에 있는 `map()` 그래프에서처럼 비스듬하게 그려집니다. 이 장에서는 앞으로 이 지역을 비스듬하지 않게 그리려고 `preserve = "angle"`로 그립니다.
+
+## 크기와 색으로 나타내는 값 {#a-quantity-goes-on-a-channel}
+
+지진은 규모가 저마다 다른데, 지금까지 그린 지도에는 지진이 일어난 곳만 나타납니다. 평면 그래프나 정육면체, polar 그래프에서는 축 하나로 값을 나타낼 수 있습니다. 막대(bar)는 한 축에서 시작해, 다른 축을 따라 뻗은 길이로 값을 나타냅니다. 하지만 지도에서는 경도와 위도가 두 위치 채널 `x`와 `y`를 모두 쓰므로, 값을 나타낼 축이 남지 않습니다.
+
+그래서 지도에서는 값을 `size`나 `color` 같은 다른 채널로 나타냅니다. 아래 그래프에서는 `size`로 지진마다 규모(magnitude)를 나타냅니다. 앞의 그래프처럼 지도에는 피지 근처만 담았습니다.
+
+```{r}
+data(world_borders) + path + x(lon, limits = c(163, 195)) +
+  y(lat, limits = c(-50, -5)) + group(piece) +
+  style(color = "gray") +
+  data(quakes_fiji) + point + x(east) + y(north) + size(magnitude) +
+  style(color = "tomato", opacity = 0.4) +
+  map(preserve = "angle") + title("Sized by magnitude")
+```
+
+*"world borders에서: path, x는 163부터 195까지의 lon, y는 -50부터 -5까지의 lat, piece별로 묶음; 그다음 quakes Fiji에서: point, x는 east, y는 north, size는 magnitude별, preserve가 angle인 map 공간에서."*
 
 이런 지도를 **비례 기호 지도**(proportional-symbol map)라고 하지만, gog에는 이런 이름의 마크가 따로 없습니다. `size`를 연결(binding)한 `point`를 지도에 그렸을 뿐입니다.
 
-색도 크기처럼 채널로 쓸 수 있습니다. 이번에는 색에 범주형(categorical) 열을 연결했으므로, 대륙마다 다른 색상으로 그려집니다.
+색도 크기와 같은 방식으로 씁니다. 이번에는 색에 범주형(categorical) 열을 연결했으므로, 대륙마다 다른 색상으로 그려집니다.
 
 ```{r}
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
@@ -137,7 +182,7 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 
 *"world borders에서: path, x는 lon, y는 lat, piece별로 묶음, color는 continent별, map 공간에서."*
 
-`color`는 평면 그래프에서와 똑같이 범주마다 색을 하나씩 정합니다. 공간은 바뀌었지만 채널은 그대로입니다. 범례(legend)의 일곱째 항목인 *Seven seas (open ocean)*은 대륙이 아닙니다. 이 윤곽선은 누구나 무료로 쓸 수 있는 지도 데이터 모음인 Natural Earth에서 가져왔는데, Natural Earth에서는 프랑스령 남방 및 남극 지역(French Southern and Antarctic Lands)을 이 항목에 넣었습니다. 데이터에는 *Fr. S. Antarctic Lands*로 적혀 있습니다. 인도양 남부에 있는 섬들입니다.
+`color`는 평면 그래프에서와 똑같이 범주마다 색을 하나씩 정합니다. 공간은 바뀌었지만 채널은 그대로입니다. 범례의 일곱째 항목인 *Seven seas (open ocean)*은 대륙이 아닙니다. 이 윤곽선은 누구나 무료로 쓸 수 있는 지도 데이터 모음인 Natural Earth에서 가져왔는데, Natural Earth에서는 프랑스령 남방 및 남극 지역(French Southern and Antarctic Lands)을 이 항목에 넣었습니다. 데이터에는 *Fr. S. Antarctic Lands*로 적혀 있습니다. 인도양 남부에 있는 섬들입니다.
 
 ## 경선과 위선 {#meridians-and-parallels}
 
@@ -181,7 +226,7 @@ peek(meridians)
 
 경선은 모두 지도의 아래 끝에서 위 끝까지 이어집니다. `preserve = "area"`로 그린 지도에서는 0도 경선만 곧은 선이고, 나머지 경선은 위아래 끝으로 갈수록 0도 경선 쪽으로 휘어집니다. 모든 지역의 넓이를 지키려면 극에 가까울수록 경선 사이를 좁혀 그려야 하기 때문입니다. `preserve = "angle"`로 그린 지도에서는 경선이 모두 곧은 세로선입니다.
 
-윤곽선 뒤에 옅게 보이는 선은 눈금선(gridline)으로, 축에 숫자가 적힌 경도와 위도에 그어져 있습니다. `"area"`로 그린 지도에서는 서경 100도와 동경 100도의 눈금선이 경선처럼 휘어, 둘이 함께 회색 타원을 이룹니다. `"area"`로 그린 세계 지도에는 모두 이 타원이 보입니다.
+윤곽선 뒤에 옅게 보이는 선은 눈금선으로, 축에 숫자가 적힌 경도와 위도에 그어져 있습니다. `"area"`로 그린 지도에서는 서경 100도와 동경 100도의 눈금선이 경선처럼 휘어, 둘이 함께 회색 타원을 이룹니다. `"area"`로 그린 세계 지도에는 모두 이 타원이 보입니다.
 
 ## 지명 적기 {#naming-places}
 
@@ -224,7 +269,7 @@ data(quakes_fiji) + bar * bin + x(east) + map()
 data(quakes_fiji) + point * bin + x(east) + map()
 ```
 
-거부 메시지에는 지진이 어디에 모여 있는지 보여 줄 방법으로 `path * density`가 나옵니다. 이렇게 쓰면 경도와 위도에 걸친 지진의 밀도가 등고선(contour)으로 그려집니다.
+거부 메시지에는 지진이 어디에 모여 있는지 보여 줄 방법 두 가지가 나옵니다. `zone * bin`은 지도를 칸으로 나누어 칸마다 지진을 세고, `path * density`는 지진이 모인 곳을 등고선(contour)으로 둘러 그립니다. [지진이 모인 곳](#where-the-earthquakes-gather)에서는 이 칸을 그리고, 등고선과 등고선 사이를 `zone * density`로 칠합니다.
 
 지도에서는 위치가 장소를 나타내므로, 범주형 열을 위치에 놓은 문장도 gog가 거부합니다.
 
@@ -238,7 +283,7 @@ peek(gapminder_2007)
 data(gapminder_2007) + point + x(continent) + y(life) + map()
 ```
 
-거부 메시지에는 `continent`를 위치 대신 `color(continent)`처럼 채널에 놓으라는 안내가 나옵니다.
+거부 메시지에는 `x`와 `y`에는 좌표를 놓고, `continent`는 `color`에 놓으라는 안내가 나옵니다.
 
 패널의 폭을 높이로 나눈 값도 투영법이 정합니다. 평면 그래프에서는 이 값을 `theme(ratio = )`로 정하지만, 지도에 이 설정을 쓰면 gog가 문장을 거부합니다.
 
@@ -248,6 +293,42 @@ data(quakes_fiji) + point + x(east) + y(north) + map() + theme(ratio = 1)
 ```
 
 `preserve = "area"`로 그린 지도를 정사각형 패널에 맞춰 늘이면, 여전히 지도처럼 보이기는 하지만 넓이는 더 이상 지켜지지 않습니다. 그래프를 보는 사람은 이 일그러짐을 알아볼 수 없습니다. 그래서 gog는 늘인 지도를 그리지 않고 이 문장을 거부합니다. 거부 메시지에는 지도가 차지하는 크기를 바꾸는 방법으로 `theme(width = , height = )`가 나옵니다.
+
+## 지진이 모인 곳 {#where-the-earthquakes-gather}
+
+[둘째 레이어로 그리는 데이터](#the-second-layer-is-the-data)에서 속이 빈 원으로 그린 지도를 보면, 원이 겹친 곳일수록 색이 진하므로 지진이 자주 일어난 곳을 알 수 있습니다. 하지만 겹친 원은 셀 수 없으므로, 지진이 몇 개인지는 알 수 없습니다. 이럴 때는 `zone * bin`으로 지진을 셉니다. 경도와 위도를 칸(cell)으로 나누고, 칸마다 든 지진을 세어, 그 개수로 칸을 칠합니다. `map()`을 빼면 같은 문장으로 heatmap이 그려집니다([구간으로 나눈 칸: heatmap](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)).
+
+```{r}
+data(quakes_fiji) + zone * bin(width = 2) +
+  x(east, limits = c(163, 195)) + y(north, limits = c(-50, -5)) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  map(preserve = "angle") + title("Earthquakes counted in cells")
+```
+
+*"quakes Fiji에서: 폭 2의 bin으로 도출한 zone, x는 163부터 195까지의 east, y는 -50부터 -5까지의 north; 그다음 world borders에서: path, x는 lon, y는 lat, piece별로 묶음, preserve가 angle인 map 공간에서."*
+
+`width = 2`로 쓰면 칸 하나가 경도로 2도, 위도로 2도가 됩니다. 지진이 하나도 없는 칸은 칠하지 않습니다. 지진이 가장 많은 칸들은 경도 180도 바로 동쪽에서, 남위 15도쯤부터 뉴질랜드 쪽으로 길게 한 줄로 이어집니다.
+
+이번에는 지진 레이어를 먼저 썼으므로, 칸이 해안선 아래에 그려집니다. 축 이름도 이제 그 축에 처음 쓴 열을 따라 `East`와 `North`입니다. 그래서 `limits`도 이제 `east`와 `north`에 적습니다. 축의 범위는 그래프에서 한 번만, 그 축에 처음 쓴 열에 적기 때문입니다.
+
+칸은 도(degree) 단위로 나누므로, `map()`이 없을 때 `zone * bin`이 나누는 칸과 같습니다. 투영법은 해안선을 그리는 것과 같은 방식으로 칸을 그립니다. `preserve = "angle"`에서는 경선이 모두 곧은 직선이므로, 칸도 모두 직사각형입니다. 기본값인 `"area"`에서는 경선이 비스듬한 만큼 칸도 비스듬하게 그려집니다.
+
+가로세로 2도인 칸이라도 지표면에서의 넓이는 곳마다 다릅니다. 적도에서 멀어질수록 경선 사이가 좁아지기 때문입니다. 남위 40도의 칸은 남위 10도의 칸보다 넓이가 5분의 1쯤 작습니다. `zone * bin * density`는 칸마다 지진의 개수를 전체 지진 1,000개와 그 칸의 지표면 넓이로 나누므로, 위도가 다른 칸끼리도 비교할 수 있습니다([밀도로 그린 histogram](transforms.qmd#a-histogram-as-a-density)).
+
+칸마다 든 지진의 개수는 칸의 경계가 어디에 놓이는지에 따라서도 달라집니다. `zone * density`에는 칸이 필요 없습니다. 지도 위의 모든 곳에서 밀도를 추정하고, `levels`는 추정한 값을 몇 단계로 나눕니다. 그러면 칠한 부분마다 높이(level)가 하나씩 정해집니다([높이마다 나누어 칠한 부분](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)).
+
+```{r}
+data(quakes_fiji) + zone * density(levels = 6) +
+  x(east, limits = c(163, 195)) + y(north, limits = c(-50, -5)) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  map(preserve = "angle") + title("Six bands of density")
+```
+
+*"quakes Fiji에서: 높이 6개의 density로 도출한 zone, x는 163부터 195까지의 east, y는 -50부터 -5까지의 north; 그다음 world borders에서: path, x는 lon, y는 lat, piece별로 묶음, preserve가 angle인 map 공간에서."*
+
+가장 짙게 칠한 부분은 지진이 가장 많이 든 칸이 있던 곳을 덮습니다. 범례의 높이는 1제곱도마다 전체 지진의 몇 분의 몇이 드는지를 나타냅니다. 1제곱도는 적도에서 가로세로 1도인 칸의 넓이입니다. 가장 짙은 부분 안에서는 높이가 0.0169보다 높으므로, 1제곱도마다 지진 1,000개 가운데 17개보다 많이 듭니다. 이 추정은 지구 표면을 따라 거리를 재므로, 칸마다 든 지진의 개수와 달리 위도에 따라 따로 고칠 필요가 없습니다. `path * density(levels = 6)`으로 쓰면 이 여섯 부분의 경계가 선으로 그려집니다.
 
 ## 메르카토르 도법으로 그릴 수 있는 위도 {#where-mercator-stops}
 
@@ -269,9 +350,9 @@ data(far_north) + point + x(lon) + y(lat) + map(preserve = "angle")
 
 ## 단계구분도: 지역마다 안을 칠한 지도 {#filling-the-regions-the-choropleth}
 
-지금까지는 나라를 모두 윤곽선으로만 그렸습니다. 나라마다 값에 따라 안을 칠한 지도는 가장 익숙한 종류의 지도입니다. 이런 지도를 **단계구분도**(choropleth)라고 합니다. 아래 두 지도 가운데 둘째 지도에서는 나라를 대륙에 따라 칠하고, 다음 부분에서는 값에 따라 칠합니다.
+[투영법 고르기](#choosing-a-projection)의 Greenland와 Africa를 빼면, 지금까지는 나라를 모두 윤곽선으로만 그렸습니다. 나라마다 값에 따라 안을 칠한 지도는 가장 익숙한 종류의 지도입니다. 이런 지도를 **단계구분도**(choropleth)라고 합니다. 아래 두 지도 가운데 둘째 지도에서는 나라를 대륙에 따라 칠하고, 다음 부분에서는 값에 따라 칠합니다.
 
-이때 쓰는 마크는 지역의 안을 칠하는 `zone`입니다. 이 책의 다른 곳에서는 filled contour를 빼면 zone 하나를 늘 행 하나로 그렸습니다. 범주가 차지하는 자리(slot)나 `bounds`로 정한 두 값은 여러분의 데이터에 있는 행 하나로 정해집니다. 구간 하나, 밀도를 추정한 칸 하나, `partition`이나 `flow`가 계산한 구역 하나는 변환(transform)이 계산한 행 하나로 정해집니다. 나라의 윤곽선은 다릅니다. 여러분의 데이터에서 여러 행이 모여 도형 하나를 이룹니다. 그래서 어느 행이 어느 지역에 속하는지 문장에 적을 단어가 필요한데, 이 일에는 이미 있는 단어인 `group`을 씁니다. 아래 그래프에서는 [채널로 나타내는 값](#a-quantity-goes-on-a-channel)의 윤곽선 지도 아래에, 안을 칠한 지도를 그렸습니다.
+이때 쓰는 마크는 지역의 안을 칠하는 `zone`입니다. 이 책의 다른 곳에서는 filled contour를 빼면 zone 하나를 늘 행 하나로 그렸습니다. 범주가 차지하는 자리(slot)나 `bounds`로 정한 두 값은 여러분의 데이터에 있는 행 하나로 정해집니다. 구간 하나, 밀도를 추정한 칸 하나, `partition`이나 `flow`가 계산한 구역 하나는 변환(transform)이 계산한 행 하나로 정해집니다. 나라의 윤곽선은 다릅니다. 여러분의 데이터에서 여러 행이 모여 도형 하나를 이룹니다. 그래서 어느 행이 어느 지역에 속하는지 문장에 적을 단어가 필요한데, 이 일에는 이미 있는 단어인 `group`을 씁니다. 아래 그래프에서는 [크기와 색으로 나타내는 값](#a-quantity-goes-on-a-channel)의 윤곽선 지도 아래에, 안을 칠한 지도를 그렸습니다.
 
 ```{r}
 (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
@@ -443,7 +524,7 @@ data(ohio_turnout) + zone + x(lon, axis = FALSE) + y(lat, axis = FALSE) +
 
 ## 정리 {#in-short}
 
-`map()`은 `x`를 경도로, `y`를 위도로 그리며, `preserve`로는 투영법이 무엇을 지킬지 정합니다. 기본값으로는 넓이를 지키고, 각도를 지키게 하면 메르카토르 도법으로 그립니다. 윤곽선은 고리마다 묶은 `path`로 그리며, 여러분의 데이터는 그 위에 둘째 레이어로 그립니다. 값은 `size` 같은 채널로 나타냅니다. `rule`로 적도와 경선을 긋고, `text`로 장소의 이름을 적습니다. 지도에서 축을 따라 길이로 값을 나타내는 마크를 쓰거나, 범주형 열을 위치에 놓거나, `theme(ratio = )`를 쓰면 gog가 문장을 거부합니다. 메르카토르 도법에서는 위도가 85.05도를 넘는 행을 지도의 가장자리에 그립니다. 나라별로 묶은 `zone`은 지역마다 안을 칠합니다. 이 장에서는 나라를 대륙에 따라, 또 기대수명에 따라 칠했습니다. 두 해를 비교하려고 패널 두 개에 나누어 칠했고, 다른 나라를 둘러싼 나라도 칠했습니다. 미국의 카운티도 칠했고, 오하이오주의 카운티는 선거마다 패널을 하나씩 두어 칠했습니다.
+`map()`은 `x`를 경도로, `y`를 위도로 그리며, `preserve`로는 투영법이 무엇을 지킬지 정합니다. 기본값으로는 넓이를 지키고, 각도를 지키게 하면 메르카토르 도법으로 그립니다. 윤곽선은 고리마다 묶은 `path`로 그리며, 여러분의 데이터는 그 위에 둘째 레이어로 그립니다. 값은 `size`나 `color`로 나타냅니다. `rule`로 적도와 경선을 긋고, `text`로 장소의 이름을 적습니다. 지도에서 축을 따라 길이로 값을 나타내는 마크를 쓰거나, 범주형 열을 위치에 놓거나, `theme(ratio = )`를 쓰면 gog가 문장을 거부합니다. `zone * bin`과 `zone * density`로는 행이 모인 곳을 나타냅니다. 메르카토르 도법에서는 위도가 85.05도를 넘는 행을 지도의 가장자리에 그립니다. 나라별이나 카운티별로 묶은 `zone`은 지역마다 안을 칠해 단계구분도를 그립니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

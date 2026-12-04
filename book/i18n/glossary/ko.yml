@@ -478,6 +478,7 @@ gloss:
   - {en: "rectangle (also a box or block of a zone)", ko: "직사각형(rectangle)", status: draft, avoid: [상자, 사각형], note: "상자 is the box mark and 사각형(square) a glyph; marks/index.ko follows it since 2026-10-31"}
   - {en: "margin of a plot (where a rug sits)", ko: "가장자리", status: draft}
   - {en: "cell (a heatmap's, a surface's)", ko: "칸(cell)", status: draft, note: "a second sense beside the dodged part of a slot (above): a cell of a mesh; grammar.ko and path.ko already use it"}
+  - {en: "square degree (a unit of area on the earth)", ko: 제곱도, status: draft, note: "map.ko, 2026-12-04, following transforms.ko (5.2제곱도쯤): 지표면 1제곱도에 전체 지진의 몇 분의 몇이 드는지; a cell of the map is 가로세로 2도인 칸"}
   - {en: mesh, ko: mesh, status: draft, note: "plot term, English in both zone (bin's grid of cells) and surface (the lattice of crossings): one word for one concept; grammar.ko links [mixed mesh]; a surface's mesh lines are mesh 선"}
   - {en: "highlight (a zone behind the data)", ko: "강조 표시(highlight)", status: draft}
   - {en: "trading session; open, close, high, low; a candle's body", ko: "거래일(session); 시가, 종가, 고가, 저가; 몸통(body)", status: draft, avoid: [세션], note: "the columns stay code: `open` 열"}
@@ -789,6 +790,7 @@ gloss:
   - {en: "graph distance: one step apart / two steps apart / the number of steps", ko: "선 하나로 바로 이어지다 / 선 두 개를 거쳐 이어지다 / (두 노드) 사이에 거치는 선의 수", status: draft, note: "network.ko; 단계 is a flow's stage. marks/edge.ko aligned to it (2026-11-23)"}
   - {en: "the cube's outline (thin lines around a plot in space())", ko: "정육면체의 모서리", status: draft, avoid: ["상자"], note: "상자 is the box mark; space.ko, network.ko, marks/edge.ko"}
   - {en: "stress majorization", ko: "stress majorization (English kept)", status: draft, note: "network.ko: 이렇게 노드를 놓는 방법을 stress majorization이라고 합니다; no settled Korean word"}
+  - {en: "taller (a plot or a map, as a shape on the page)", ko: "세로로 더 길다", status: draft, note: "map.ko 2026-12-04, the author's review: 지도가 더 높습니다 was too literal; 높다 is for what stands up, a picture is long. Same family as life expectancy 길다, not 높다"}
 
   # cookbook/one-variable.ko, two-variables.ko, three-or-more.ko (2026-11-23, settled by the main session before the translators started)
   - {en: "cookbook chapter titles: One variable / Two variables / A third variable, and more", ko: "변수 하나 / 변수 두 개 / 세 번째 변수와 그 이상", status: draft, note: "not code words, so no parentheses (as 선택, 패싯, 합성); transforms.ko and space.ko already link them by these titles"}
