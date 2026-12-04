@@ -600,7 +600,9 @@ from one fact: longitude and latitude use both positions for the place. The
 marks that draw are the ones that place something. A `point` is a place, a
 `path` is a route, and a `text` is a name at a place. A `rule` at one position
 spans the other, which makes it a meridian or a parallel. A `zone` takes its
-sides from a boundary, which is the choropleth ([Map](map.qmd)). The blanks
+sides from a boundary, which makes a choropleth, or from the cells and bands
+that `bin` and `density` cut from longitude and latitude
+([Map](map.qmd#where-the-earthquakes-gather)). The blanks
 share one reason: each of them needs an axis of its own, either to measure along
 or to read a domain along, and a map has neither to give. So on a map, a
 quantity is shown with `size` or `color` instead.

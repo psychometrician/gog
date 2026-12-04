@@ -413,8 +413,11 @@ well:
 data(quakes_fiji) + point * bin + x(east) + map()
 ```
 
-To show where the earthquakes gather, the message points to `path * density`,
-which draws their density as contour lines over longitude and latitude.
+The message points to two ways to show where the earthquakes gather.
+`zone * bin` counts the earthquakes in cells of the map, and `path * density`
+draws contour lines around the places where they gather.
+[Where the earthquakes gather](#where-the-earthquakes-gather) draws the cells,
+and fills the bands between the contour lines with `zone * density`.
 
 A category cannot be a position on a map either, because a position there is a
 place:
@@ -445,6 +448,77 @@ keeps area, though it still looks like a map. A reader cannot see that
 distortion, so gog refuses the sentence rather than draw a stretched map.
 To change how much room the map takes, the message offers
 `theme(width = , height = )`.
+
+## Where the earthquakes gather {#where-the-earthquakes-gather}
+
+The map with hollow circles in
+[The data as a second layer](#the-second-layer-is-the-data) shows where
+earthquakes are most common, because overlapping circles are darker. It cannot
+say how many earthquakes there are, because overlapping circles cannot be
+counted. `zone * bin` counts them. It cuts longitude and latitude into cells,
+counts the earthquakes in each cell, and colors the cell by its count. Without
+`map()`, the same sentence draws a heatmap
+([Cells cut from the data: the heatmap](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)):
+
+```{r}
+data(quakes_fiji) + zone * bin(width = 2) +
+  x(east, limits = c(163, 195)) + y(north, limits = c(-50, -5)) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  map(preserve = "angle") + title("Earthquakes counted in cells")
+```
+
+*"Given quakes Fiji: zones derived by bin at width 2, x is east from 163 to 195,
+y is north from -50 to -5; then given the world borders: paths, x is lon, y is
+lat, grouped by piece, in the map space preserving angle."*
+
+`width = 2` makes each cell 2 degrees of longitude wide and 2 degrees of
+latitude tall. Cells with no earthquake are left unpainted. The cells with the
+most earthquakes form one long strip just east of 180 degrees, from about 15
+degrees south down toward New Zealand.
+
+This time the earthquake layer comes first, so the cells are drawn under the
+coastlines. The axes are now named `East` and `North`, after the first columns
+written for them. So `limits` is now written on `east` and `north`: a plot
+gives an axis its range once, on the first column written for it.
+
+The cells are cut in degrees, so they are the same cells that `zone * bin` cuts
+without `map()`. The projection then draws each cell as it draws a coastline.
+Under `preserve = "angle"` every meridian is straight, so every cell is a
+rectangle. Under the default, `"area"`, each cell is slanted, as the meridians
+are.
+
+A cell of 2 by 2 degrees does not have the same area on the earth everywhere,
+because the meridians are closer together far from the equator. A cell at 40
+degrees south has about a fifth less area than a cell at 10 degrees south.
+`zone * bin * density` divides each count by the total of 1,000 earthquakes and
+by the cell's area on the earth, so cells at different latitudes can be
+compared ([A histogram as a density](transforms.qmd#a-histogram-as-a-density)).
+
+A count also depends on where the edges of the cells fall. `zone * density`
+needs no cells. It estimates the density at every place on the map, and
+`levels` cuts the estimate into bands, each with one level
+([Bands the data cut](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)):
+
+```{r}
+data(quakes_fiji) + zone * density(levels = 6) +
+  x(east, limits = c(163, 195)) + y(north, limits = c(-50, -5)) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  map(preserve = "angle") + title("Six bands of density")
+```
+
+*"Given quakes Fiji: zones derived by density at 6 levels, x is east from 163 to
+195, y is north from -50 to -5; then given the world borders: paths, x is lon, y
+is lat, grouped by piece, in the map space preserving angle."*
+
+The darkest band covers the place where the cells held the most earthquakes.
+The legend gives the levels as a share of the earthquakes per square degree,
+the area of a cell 1 degree on each side at the equator. Inside the darkest
+band the level is above 0.0169, so more than 17 of the 1,000 earthquakes fall
+in each square degree there. The estimate measures distance along the earth's
+surface, so its levels need no correction for latitude, as the counts in cells
+did. `path * density(levels = 6)` traces the edges of these six bands as lines.
 
 ## Where Mercator stops {#where-mercator-stops}
 
@@ -803,12 +877,12 @@ too high.
 `map()` draws `x` as longitude and `y` as latitude, and `preserve` chooses what
 the projection keeps: area, the default, or angle, which is Mercator. The
 outline is a `path` grouped by ring, and your data is a second layer over it. A
-quantity goes on a channel, such as `size`. A `rule` draws the
-equator and the meridians, and `text` names places. A map refuses a mark that
-measures along an axis, a categorical position and `theme(ratio = )`, and
-Mercator moves a row past 85.05 degrees to its edge. A `zone` grouped by country
-fills each region: by continent, by life expectancy, across two years, around an
-enclave, for US counties, and for Ohio over three elections.
+quantity goes on `size` or `color`. A `rule` draws the equator and the
+meridians, and `text` names places. A map refuses a mark that measures along
+an axis, a categorical position and `theme(ratio = )`. `zone * bin` and
+`zone * density` show where the rows gather. Mercator moves a row past 85.05
+degrees to its edge. A `zone` grouped by country or by county fills each
+region and makes a choropleth.
 
 ## What comes next {#what-comes-next}
 
