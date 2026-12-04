@@ -130,8 +130,9 @@ intern <- function(frame) {
 # binding's way, and that is recorded here, once per spelling: the sentence is
 # evaluated again with each logical column of its tables turned into that text,
 # and the names a `palette()` gives `TRUE` and `FALSE` turned the same way, as
-# the translators turn them. A runner compares with the outcome for its own
-# spelling, still byte for byte.
+# the translators turn them, and so the names in `values` on `shape` and
+# `pattern`, which the translators turn alike. A runner compares with the
+# outcome for its own spelling, still byte for byte.
 # ---------------------------------------------------------------------------
 
 # Named apart from the book's own helpers: a chapter's `source("R/setup.R")`
@@ -146,14 +147,28 @@ logical_outcome <- function(expression, env, frames, spell) {
       frame[[col]] <- ifelse(frame[[col]], spell[[1]], spell[[2]])
     assign(name, frame, envir = scope)
   }
+  respell <- function(named) ifelse(named == "TRUE", spell[[1]],
+                                    ifelse(named == "FALSE", spell[[2]], named))
   palette_as_written <- get("palette", envir = env)
   assign("palette", function(pal) {
-    named <- names(pal)
-    if (!is.null(named))
-      names(pal) <- ifelse(named == "TRUE", spell[[1]],
-                           ifelse(named == "FALSE", spell[[2]], named))
+    if (!is.null(names(pal))) names(pal) <- respell(names(pal))
     palette_as_written(pal)
   }, envir = scope)
+  # A channel reads its column unevaluated, so the call is rebuilt around the
+  # channel as written rather than passed its arguments' values.
+  for (channel in c("shape", "pattern")) local({
+    as_written <- get(channel, envir = env)
+    assign(channel, function(...) {
+      call <- match.call()
+      call[[1]] <- as_written
+      if (!is.null(call$values)) {
+        values <- eval(call$values, parent.frame())
+        if (!is.null(names(values))) names(values) <- respell(names(values))
+        call$values <- values
+      }
+      eval(call, parent.frame())
+    }, envir = scope)
+  })
   value <- tryCatch(withCallingHandlers(eval(expression, scope),
                                         message = function(m) invokeRestart("muffleMessage")),
                     error = function(e) structure(conditionMessage(e), class = "gog_refusal"))
