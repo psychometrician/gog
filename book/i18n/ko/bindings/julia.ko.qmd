@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/julia.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
+gog-translation: {lang: ko, source: bindings/julia.qmd, commit: a692b789}
 ---
 
 # Julia
@@ -447,6 +447,15 @@ using Pkg
 Pkg.add("GrammarOfGraphics")
 ```
 
+설치는 한 번만 하면 됩니다. Julia를 시작할 때마다 이 페이지 맨 위에 있는 두 줄로 패키지를
+불러오십시오. 둘째 줄이 왜 필요한지는 [Julia에 이미 있는 이름
+아홉 개](#nine-names-julia-already-uses) 부분에서 설명합니다.
+
+```julia
+using GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+```
+
 gog의 소스 저장소를 여러분의 컴퓨터에 복사해 둔 것을 소스 저장소의 복사본(checkout)이라고
 합니다. 이 복사본에서 작업하려면 먼저 복사본의 맨 위 폴더에서 엔진을 한 번 빌드하십시오(Rust가
 필요합니다).
@@ -455,13 +464,14 @@ gog의 소스 저장소를 여러분의 컴퓨터에 복사해 둔 것을 소스
 cargo build --release -p gog-cli
 ```
 
-그다음 같은 폴더에서 `Pkg.develop`을 실행하십시오.
+그다음 같은 폴더에서 `Pkg.develop`을 실행하고, 같은 두 줄로 패키지를 불러오십시오.
 
 ```julia
 using Pkg
 Pkg.develop(path = "jl-pkg/GrammarOfGraphics")
 
 using GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
 ```
 
 Julia 패키지는 다음 여섯 곳에서 이 순서대로 엔진을 찾습니다.
