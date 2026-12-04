@@ -103,7 +103,7 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `geom_point(size = 3)` | `point + style(size = 5.25)`. gog에서 점의 `size`는 픽셀 단위의 반지름입니다. ggplot2에서 `size`는 밀리미터 단위이며, 점의 폭이 아니라 글자 크기를 정합니다. 1인치당 96픽셀로 그린 PNG 그림에서 ggplot2의 `size = 3`은 폭이 약 10.5픽셀인 점이 됩니다. gog에서는 반지름이 5.25픽셀인 `size = 5.25`가 같은 폭입니다. ggplot2의 size를 gog의 size로 바꾸려면 1.5를 곱하고 0.75를 더하며, 그러면 폭이 거의 같아집니다. ggplot2의 기본값 `size = 1.5`는 gog의 `size = 3`과, gog의 기본값 4.5는 ggplot2의 `size = 2.5`와 맞습니다 |
 | `theme(…)` | `theme()`. 크기, 눈금선(gridline), 배경처럼 레이어 하나가 아니라 그래프 전체의 모습을 정합니다. 레이어 하나의 모습은 `style()`로 정합니다 |
 | `theme_bw()` | `theme("bw")`. bw 프리셋(preset)을 쓰면 패널이 흰색으로 칠해지고, 패널의 네 변에 모두 선이 그어집니다. 배경과 이 선, 그리고 패싯의 띠(strip)만 바뀌고, 마크의 색은 그대로입니다([학술지에 실을 그림](style.qmd#a-figure-for-a-journal)) |
-| `theme(aspect.ratio = 0.5)` | `theme(ratio = 2)`. gog의 `ratio`는 패널의 너비를 높이로 나눈 값이고, ggplot2의 `aspect.ratio`는 높이를 너비로 나눈 값입니다. 지도의 모양은 투영법이 정하므로, 지도를 그리는 문장에 `ratio`를 쓰면 gog가 문장을 거부합니다 |
+| `theme(aspect.ratio = 0.5)` | `theme(ratio = 2)`. gog의 `ratio`는 패널의 너비를 높이로 나눈 값이고, ggplot2의 `aspect.ratio`는 높이를 너비로 나눈 값입니다. `aspect.ratio`를 `ratio`로 바꾸려면 1을 그 값으로 나눕니다. 0.5는 2가 되고, 2는 0.5가 됩니다. 화면의 모양을 너비부터 부르므로 gog도 너비를 먼저 두며, 그래서 16:9 화면은 `ratio = 16/9`입니다([`theme`: 어느 마크에도 딸리지 않은 설정](style.qmd#theme-settings-that-belong-to-no-mark)). 지도의 모양은 투영법이 정하므로, 지도를 그리는 문장에 `ratio`를 쓰면 gog가 문장을 거부합니다 |
 | `ggsave("plot.svg")` | `save_svg(p, "plot.svg")`. gog는 그래프를 모두 SVG로 그리므로, 파일의 확장자는 `.svg`여야 합니다. 이 함수를 쓰는 법은 어느 언어에서나 똑같으며, [도우미 함수](utilities.qmd#save_svg)에서 볼 수 있습니다. |
 
 ## 알아 둘 여섯 가지 차이 {#six-differences-to-expect}

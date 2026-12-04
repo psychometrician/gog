@@ -748,8 +748,10 @@ data(winds) + bar * count + x(direction) + polar() + theme(grid = "x")
 
 *"Given the winds: bars derived by count, x is direction, in polar."*
 
-`ratio` sets the panel's width divided by its height. The image keeps the size
-it was given and the panel shrinks inside it, so the plot still takes the same
+`ratio` sets the panel's shape: its width divided by its height. gog puts the
+width first because a screen's shape is named that way. A 16:9 screen is 16
+wide and 9 high, and `ratio = 16/9`, 16 divided by 9, draws that shape. The
+image keeps the size it was given and the panel shrinks inside it, so the plot still takes the same
 room on a page. The four plots below draw the same points at four ratios, from
 a panel twice as wide as it is tall to one twice as tall as it is wide:
 
@@ -772,6 +774,11 @@ The four plots draw the same points on the same axes, and only the panel
 changes. On the wide panels the rise in life expectancy with GDP per person
 looks gentle, and on the tall one it looks steep. When you compare slopes across
 plots, draw them at the same ratio.
+
+If you have used ggplot2, note the direction. ggplot2's `aspect.ratio` is the
+opposite, the height divided by the width, so `aspect.ratio = 0.5` draws the
+same shape as `ratio = 2`. The [phrasebook](phrasebook.qmd#translations) gives
+the rule for converting.
 
 `tick_angle` turns the x tick labels to the angle you give, in degrees. You do
 not need it to keep names apart. When category names do not fit side by side,
