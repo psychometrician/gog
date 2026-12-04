@@ -403,6 +403,15 @@ lists all six names and says how to use Python's builtin.
 One name, `bin`, gives no message at all. `bin(5)` is also how you ask gog for
 five bins, so it returns a transform instead of Python's string `'0b101'`.
 
+The best import line depends on the kind of file you write. In a notebook or an
+analysis script, write `from gog import *`, as this page does before each plot.
+Each atom is then a bare name, as in R and Julia, and the six names above mean
+gog's atoms. In a module that is part of a larger program, list only the names
+you use. [Reading from a database](#reading-from-a-database) shows this form:
+`from gog import query, bar, x, y, col, save_svg`. Then only a name you list can
+shadow a builtin, and the import line shows where each name in the file comes
+from.
+
 If a file needs Python's builtins as well as gog, write `import gog` and put
 `gog.` before each atom, as in `gog.point`. Or restore one builtin with
 `from builtins import sum`, and then write gog's transform as `gog.sum`, after
