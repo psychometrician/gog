@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/zone.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: marks/zone.qmd, commit: 9db3dcd9}
 ---
 
 # 칠한 직사각형(zone)
@@ -324,7 +324,7 @@ heatmap을 그린 문장에는 설명할 것이 세 가지 있습니다. `bin`�
 
 색은 보통 범주를 서로 구별하는 데 씁니다. 대륙별로 점의 색을 칠한 그래프에서 Africa의 색이 Europe의 색보다 큰 값이나 작은 값을 뜻하지는 않습니다. 두 색은 그저 다를 뿐입니다. heatmap에서는 색이 개수의 많고 적음을 나타냅니다. 색을 따로 정하지 않으면 칸을 파란색으로 칠하며, 이때는 칸의 색이 짙을수록 그 칸에 든 행이 많습니다. 막대가 길수록 값이 큰 것과 같습니다. 범례를 보면 색마다 행이 대략 몇 개인지 알 수 있습니다.
 
-zone의 `color`에는 개수처럼 연속형(continuous) 열을 매핑(mapping)할 수 있으며, 그러면 값마다 [색 램프(ramp)](../channels.qmd#ramps)에서 색이 하나씩 정해집니다. 반면 `bar`, `area`, `ribbon`의 `color`에는 범주형 열만 쓸 수 있습니다. 막대와 영역, ribbon은 이미 길이나 경계로 값을 나타냅니다. heatmap의 칸은 그렇지 않습니다. 칸의 크기와 경계는 `bin`이 정하므로, 칸에 든 개수를 나타내는 것은 칸의 색뿐입니다. 그래서 heatmap에는 새 마크가 필요 없습니다. heatmap의 칸은 개수에 따라 색을 칠한 zone입니다.
+zone의 `color`에는 개수처럼 연속형(continuous) 열을 매핑(mapping)할 수 있으며, 그러면 값마다 [색 램프(ramp)](../channels.qmd#ramps)에서 색이 하나씩 정해집니다. 막대와 영역, ribbon은 이미 길이나 경계로 값을 나타냅니다. 그래서 막대의 색으로는 수를 하나 더 나타낼 수 있고, 영역과 ribbon의 `color`에는 범주형 열만 쓸 수 있습니다. heatmap의 칸에는 길이가 없습니다. 칸의 크기와 경계는 `bin`이 정하므로, 칸에 든 개수를 나타내는 것은 칸의 색뿐입니다. 그래서 heatmap에는 새 마크가 필요 없습니다. heatmap의 칸은 개수에 따라 색을 칠한 zone입니다.
 
 `bin`이 새로 만든 열의 이름은 `count`이며, `color(count)`를 직접 적어도 됩니다. 그래도 다른 그래프가 되지는 않습니다. 생략한 것 없이 모두 적은 같은 문장일 뿐입니다.
 

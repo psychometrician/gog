@@ -2353,8 +2353,8 @@ data(gm_all) + bar * count * proportion + x(continent) +
 
 | 열 | 만드는 변환 | 담긴 값 | 쓰는 방법 |
 |---|---|---|---|
-| `count` | `bin`, `count`, `flow` | 구간, 값, 칸, 경로마다 든 행의 개수 | `y(count)`, `label(count)`. `zone * bin`처럼 두 열을 읽을 때는 `color(count)` ([zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). `flow`에서는 `count` 열이 없는 데이터일 때 축에만 적습니다. `y(count)`나, 단계를 위에서 아래로 놓는 `x(count)` ([flow](flow.qmd#one-row-per-person)) |
-| `proportion` | `proportion` | 전체 행 가운데 각각이 차지하는 비율로, 모두 더하면 1 | 혼자 쓰거나 `bin`, `count` 뒤에 쓰면 `y(proportion)`, `label(proportion)`. `sum` 같은 요약 변환 뒤에서는 `label(proportion)`만. 두 열을 읽을 때는 `color(proportion)` ([zone](marks/zone.qmd#bin-cuts-count-tallies)) |
+| `count` | `bin`, `count`, `flow` | 구간, 값, 칸, 경로마다 든 행의 개수 | `y(count)`, `label(count)`, 막대에서는 `color(count)` ([아래](#other-columns-a-transform-writes)). `zone * bin`처럼 두 열을 읽을 때는 zone에서도 `color(count)` ([zone](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)). `flow`에서는 `count` 열이 없는 데이터일 때 축에만 적습니다. `y(count)`나, 단계를 위에서 아래로 놓는 `x(count)` ([flow](flow.qmd#one-row-per-person)) |
+| `proportion` | `proportion` | 전체 행 가운데 각각이 차지하는 비율로, 모두 더하면 1 | 혼자 쓰거나 `bin`, `count` 뒤에 쓰면 `y(proportion)`, `label(proportion)`, 막대에서는 `color(proportion)`. `sum` 같은 요약 변환 뒤에서는 `label(proportion)`만. 두 열을 읽을 때는 `color(proportion)` ([zone](marks/zone.qmd#bin-cuts-count-tallies)) |
 | `density` | `density`, 단독으로 쓰거나 `bin` 뒤에 쓴 것 | 추정한 곡선의 높이, 칸이나 면마다 추정한 밀도, 또는 `bin` 뒤에서는 구간마다 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값 | `y(density)`, `label(density)`. 두 열을 읽을 때는 `color(density)` ([zone](marks/zone.qmd#cells-the-data-estimated-zone-density), [surface](marks/surface.qmd#color-by-height-per-face)) |
 | `cumulative` | `cumulative` | 누적 합계 | `bin`, `count` 뒤에서는 `y(cumulative)`, `label(cumulative)`. `sales`처럼 `y`에 적은 열을 더할 때는 `label(cumulative)`만 |
 | `direction` | `cumulative` | 행마다 누적 합계를 늘렸는지 줄였는지를 나타내는 `increase`나 `decrease`, 그리고 `total = TRUE`로 더한 합계 막대의 `total`. 데이터에 `direction` 열이 이미 있으면 그 열을 그대로 씀 | `color(direction)` ([bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)) |
@@ -2421,14 +2421,15 @@ data(gapminder_2007) + point * count + x(continent) + size(count)
 
 *"gapminder 2007에서: count로 도출한 point, x는 continent, size는 count별."*
 
-cluster로 그린 나무 구조에도 같은 방식으로 `color(distance)`를 쓸 수 있습니다([군집(cluster)](cluster.qmd#the-tree) 장). `label`에 적으면 `text` 레이어가 막대마다 개수를 적습니다([숫자 레이블: 마크마다 값 적기](marks/text.qmd#number-labels-the-value-on-each-mark)). `zone`의 색에는 연속형 열을 쓸 수 있으므로, 위의 표에서 보았듯이 `color(count)`로 heatmap을 그립니다. 막대(bar)의 색에는 범주형 열이 있어야 하는데 `count`는 연속형 열이므로, gog는 아래 문장을 거부합니다.
+cluster로 그린 나무 구조에도 같은 방식으로 `color(distance)`를 쓸 수 있습니다([군집(cluster)](cluster.qmd#the-tree) 장). `label`에 적으면 `text` 레이어가 막대마다 개수를 적습니다([숫자 레이블: 마크마다 값 적기](marks/text.qmd#number-labels-the-value-on-each-mark)). `zone`의 색에는 연속형 열을 쓸 수 있으므로, 위의 표에서 보았듯이 `color(count)`로 heatmap을 그립니다. 막대(bar)의 색에도 연속형 열을 쓸 수 있으므로, `color(count)`를 쓰면 막대마다 색 램프에서 색을 하나씩 받고, 개수가 많을수록 막대가 어두워집니다.
 
 ```{r}
-#| error: true
 data(gapminder_2007) + bar * count + x(continent) + color(count)
 ```
 
-막대에 색을 칠하려면 `color(continent)`처럼 범주형 열을 적으십시오. 막대마다 개수를 옅고 진한 정도로 나타내려면, 거부 메시지에 나오는 채널로 `opacity(count)`라고 적으십시오. `opacity`에는 연속형 열을 쓸 수 있으므로, gog는 이 문장으로 그래프를 그립니다. 나라가 두 개뿐인 Oceania의 막대가 가장 옅습니다.
+*"gapminder 2007에서: count로 도출한 bar, x는 continent, color는 count별."*
+
+나라가 52개인 Africa의 막대가 가장 어둡습니다. `opacity(count)`는 개수를 다른 방식으로, 막대마다 옅고 진한 정도로 보여 줍니다. 나라가 두 개뿐인 Oceania의 막대가 가장 옅습니다.
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + opacity(count)
@@ -2436,7 +2437,7 @@ data(gapminder_2007) + bar * count + x(continent) + opacity(count)
 
 *"gapminder 2007에서: count로 도출한 bar, x는 continent, opacity는 count별."*
 
-이 그래프에서 불투명도는 막대의 높이가 이미 보여 주는 것을 되풀이할 뿐입니다. 이 예는 데이터의 열과 마찬가지로 변환이 만든 열도 `opacity`에 쓸 수 있다는 것만 보여 줍니다.
+이 두 그래프에서 색과 불투명도는 막대의 높이가 이미 보여 주는 것을 되풀이할 뿐입니다. `color(count)`와 `opacity(count)`는 데이터의 열과 마찬가지로 변환이 만든 열도 각 채널에 쓸 수 있다는 것만 보여 줍니다.
 
 sunburst는 `name`으로 색을 칠할 수 없습니다. 그러면 노드마다 색이 하나씩 붙고, 모든 계층이 범례 하나를 함께 쓰게 되는데, 이름은 이미 `label(name)`으로 그래프에 적혀 있습니다. gog는 이 문장을 거부하며, 거부 메시지에는 쓸 수 있는 색칠 방법이 나옵니다. 가지마다 다른 색을 칠하려면 첫째 계층을, 마지막 계층의 부분마다 칠하려면 마지막 계층을, 고리마다 칠하려면 `color(depth)`를 씁니다. [극좌표(polar)](polar.qmd#the-sunburst-depth-is-the-radius) 장에서는 가지마다 색을 칠한 sunburst와 고리마다 색을 칠한 sunburst를 그립니다.
 

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/reference.qmd, commit: 13436bb86aea0114cf83e17ab0433a8f482e0609}
+gog-translation: {lang: ko, source: cookbook/reference.qmd, commit: 9db3dcd9}
 ---
 
 # 기준값의 위와 아래
@@ -128,6 +128,29 @@ data(gm_twelve_2007) + bar + y(country) + x(gap) + order(gap, desc = TRUE) +
 
 이제 축은 기대수명이 중앙값에서 몇 년 떨어져 있는지를 나타냅니다. Japan은 기대수명이 중앙값보다 10.66년 길고, India는 7.24년 짧습니다. Vietnam과 Malaysia의 막대는 각각 2.31년과 2.30년으로 길이가 거의 같고, Indonesia와 Thailand의 막대도 각각 1.29년과 1.32년으로 거의 같습니다. 0의 양쪽에 막대를 그리는 데는 새 기본 단위가 필요 없습니다. 값이 음수이기만 하면 됩니다.
 
+## 색으로도 거리를 나타낼 수 있을까요? {#can-the-color-show-the-distance-too}
+
+`color(side)`는 양쪽에 색을 하나씩 주지만, 같은 쪽의 막대는 모두 같은 색입니다. `blue_red` 같은 발산형 색 램프는 값이 가운데에서 얼마나 떨어져 있는지를 색으로 나타냅니다. 가운데보다 작으면 파랑, 크면 빨강이고, 가운데는 회색입니다([발산형 색 램프](../channels.qmd#diverging-ramps)). `gap`을 `color`에 매핑하고 `blue_red`를 쓰면, 막대마다 그 나라가 중앙값에서 얼마나 떨어져 있는지에 따라 색이 칠해집니다.
+
+```{r}
+data(gm_twelve_2007) + bar + y(country) + x(gap) + order(gap, desc = TRUE) +
+  color(gap) + palette("blue_red")
+```
+
+*"2007년의 gapminder twelve에서: bar, y는 country, x는 gap, gap으로 정렬, 큰 값부터, color는 gap별, blue red 팔레트로."*
+
+China는 중앙값보다 1.02년 긴데도 막대가 파랗습니다. 색 램프의 회색 가운데는 가장 작은 gap인 -7.24와 가장 큰 gap인 10.66의 한가운데, 곧 1.71년이기 때문입니다. gap이 0과 1.71 사이인 나라는 China뿐입니다. `limits = c(-11, 11)`은 모든 gap을 담고, 회색 가운데를 0, 곧 중앙값에 놓습니다.
+
+```{r}
+data(gm_twelve_2007) + bar + y(country) + x(gap) + order(gap, desc = TRUE) +
+  color(gap, limits = c(-11, 11)) + palette("blue_red") +
+  title("Years above or below the world median")
+```
+
+*"2007년의 gapminder twelve에서: bar, y는 country, x는 gap, gap으로 정렬, 큰 값부터, color는 -11부터 11까지의 gap별, blue red 팔레트로."*
+
+중앙값보다 10.66년 긴 Japan의 막대가 가장 진한 빨강이고, 7.24년 짧은 India의 막대가 가장 진한 파랑입니다. 이제 China의 막대는 거의 회색입니다.
+
 ## 시간이 지나면서 거리는 어떻게 달라졌을까요? {#how-did-the-distance-change-over-the-years}
 
 gapminder 데이터에는 5년 간격으로 값이 들어 있는데, 세계 중앙값은 그때마다 늘어나 1952년 45.14세에서 2007년 71.94세가 되었습니다. 그래서 해마다 그해의 기준값을 따로 써야 합니다. `gm_twelve_gap` 데이터에는 해마다 12개 나라의 값이 들어 있습니다. `world` 열에는 그해의 중앙값이, `gap` 열에는 기대수명과 중앙값의 차이가 들어 있고, `side` 열에는 기대수명이 중앙값보다 긴지 짧은지가 적혀 있습니다. 그해의 중앙값은 이 12개 나라가 아니라 142개 나라 모두의 기대수명으로 구하므로, `world`, `gap`, `side`는 이 데이터를 만들기 전에 미리 계산해 두었습니다.
@@ -197,12 +220,12 @@ data(titanic) + bar * sum + y(class) + x(people) + color(survived) +
 
 ## 이 장에서 거부하는 문장 {#what-this-section-refuses}
 
-[발산형 색 램프(diverging ramp)](../channels.qmd#diverging-ramps)는 값이 가운데에서 얼마나 떨어져 있는지를 색으로 나타냅니다. 그래서 diverging bar chart의 막대를 이 색 램프로 칠하면 될 것처럼 보입니다. 하지만 `bar`에서는 `color`에 범주형(categorical) 열만 매핑(mapping)할 수 있으므로, `color(gap)`을 쓴 문장(sentence)은 gog가 그래프로 그리지 않고 거부(refusal)합니다.
+앞 부분에서는 연속형(continuous) 열인 `gap`으로 색을 칠했습니다. `blue_red`는 연속형 열에 쓰는 발산형 색 램프인데, `side`는 Above와 Below라는 값이 든 범주형(categorical) 열이므로, gog는 이 문장을 거부합니다.
 
 ```{r}
 #| error: true
-data(gm_twelve_2007) + bar + y(country) + x(gap) + color(gap) +
+data(gm_twelve_2007) + bar + y(country) + x(gap) + color(side) +
   palette("blue_red")
 ```
 
-거부 메시지에는 `bar`의 `color`에 범주형 열을 써야 한다는 이유와, 연속형(continuous) 열은 `opacity`로 나타낼 수 있다는 안내가 나옵니다. 그래서 앞의 diverging bar chart에서는 막대를 `gap`이 아니라 범주형 열인 `side`에 따라 칠했습니다.
+거부 메시지에는 범주형 팔레트인 `gog`, `okabe`, `soft`를 쓰거나, 범주마다 색을 하나씩 적으라는 안내가 나옵니다. 양쪽을 빨강과 파랑으로 칠하려면 범주 이름 옆에 색을 적으십시오([범주 이름으로 색 정하기](../channels.qmd#colors-by-name)). `palette(c(Above = "#b2182b", Below = "#2166ac"))`를 쓰면 Above는 진한 빨강, Below는 진한 파랑이 됩니다.

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: e6d8f602d9900776b5a5ada90db27e1912e32163}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: 9db3dcd9}
 ---
 
 # 막대(bar)
@@ -44,6 +44,16 @@ data(medals) + bar + x(country) + y(gold) +
 *"medals에서: bar, x는 country, y는 gold, color는 country별."*
 
 범례(legend)에는 x축에 있는 이름이 그대로 한 번 더 나옵니다. 같은 열을 두 곳에 모두 썼기 때문입니다. `color(country, legend = FALSE)`라고 쓰면 색은 그대로 두고 [범례만 뺍니다](../channels.qmd#leaving-a-legend-out).
+
+막대의 높이가 수 하나를 보여 준다면, 색으로는 수를 하나 더 보여 줄 수 있습니다. `color`에는 연속형 열도 쓸 수 있습니다. 그러면 막대마다 **색 램프**(ramp)에서 색을 하나씩 받습니다. 색 램프는 밝은 색에서 어두운 색으로 이어지는 색의 범위이고, 수가 클수록 막대가 어두워집니다([순차형 색 램프](../channels.qmd#ramps)). 범례에는 색 램프가 나옵니다. 아래 그래프에서 막대의 높이는 나라마다 받은 금메달 수이고, 막대의 색은 그 나라가 받은 은메달 수입니다.
+
+```{r}
+data(medals) + bar + x(country) + y(gold) + color(silver)
+```
+
+*"medals에서: bar, x는 country, y는 gold, color는 silver별."*
+
+은메달이 가장 많은 USA는 37개로 막대가 가장 어둡고, 가장 적은 Germany는 10개로 가장 밝습니다. 범주와 달리, `color`에 쓴 수는 행을 집단으로 나누지 않습니다. 나라마다 막대는 여전히 하나입니다. 그래서 [`dodge`](#grouped-bars-side-by-side)에는 나란히 놓을 집단이 없고, [`stack`](#stacked-bars-piled-up)에는 쌓을 집단이 없습니다([거부하는 문장](#what-it-refuses)). 0에서 왼쪽과 오른쪽으로 뻗는 막대를 파랑에서 빨강으로 이어지는 색 램프로 칠하는 방법은 cookbook에서 다룹니다([기준값의 위와 아래](../cookbook/reference.qmd#can-the-color-show-the-distance-too)).
 
 ## 막대의 순서 정하기 {#ordering-bars}
 
@@ -983,7 +993,7 @@ peek(actuals)
 
 *"gapminder 2007에서: 24개 지점의 smooth로 도출한 bar, x는 gdp, y는 life, 그 옆에 24개 지점의 straight로 도출한 bar, x는 gdp, y는 life; 그 옆에 actuals에서: cumulative로 도출한 bar, x는 year, y는 sales."*
 
-**겹침 조정.** 겹침 조정은 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. 막대(bar)에 쓰면 한 자리에 함께 그려질 막대를 어떻게 놓을지 정합니다. `dodge`는 막대를 나란히 놓고, `stack`은 위로 쌓습니다. `stack(share = TRUE)`도 위로 쌓되, 층마다 값을 그 막대의 합계로 나눕니다. 세 가지 가운데 어느 것을 쓰든, `color`, `pattern`, `group` 가운데 하나로 행을 나누어 자리마다 막대가 둘 이상 생기게 해야 합니다. [가로 막대](#horizontal-bars)에서 본 `gm_eras` 데이터에는 나라마다 시대별로 행이 하나씩 있으므로, 그래프마다 겹침 조정 앞에 요약 변환도 써야 합니다. `dodge` 그래프에서는 `life`의 평균을 냅니다. 쌓은 막대를 그린 두 그래프에서는 `population`을 더합니다. 합계는 양을 나타내는 값을 더할 때만 뜻이 있기 때문입니다.
+**겹침 조정.** 겹침 조정은 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. 막대(bar)에 쓰면 한 자리에 함께 그려질 막대를 어떻게 놓을지 정합니다. `dodge`는 막대를 나란히 놓고, `stack`은 위로 쌓습니다. `stack(share = TRUE)`도 위로 쌓되, 층마다 값을 그 막대의 합계로 나눕니다. 세 가지 가운데 어느 것을 쓰든, 범주형 열을 쓴 `color`나 `pattern`, `group`으로 행을 나누어 자리마다 막대가 둘 이상 생기게 해야 합니다. [가로 막대](#horizontal-bars)에서 본 `gm_eras` 데이터에는 나라마다 시대별로 행이 하나씩 있으므로, 그래프마다 겹침 조정 앞에 요약 변환도 써야 합니다. `dodge` 그래프에서는 `life`의 평균을 냅니다. 쌓은 막대를 그린 두 그래프에서는 `population`을 더합니다. 합계는 양을 나타내는 값을 더할 때만 뜻이 있기 때문입니다.
 
 ```{r}
 (((data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
@@ -1032,7 +1042,7 @@ histogram의 구간은 설정이 아닙니다. `bin(30)`과 `bin(width = 5)`가 
 
 ## 거부하는 문장 {#what-it-refuses}
 
-아래의 거부 다섯 가지는 원인이 저마다 다릅니다. 앞의 두 가지는 마크가 아니라 변환에서 생깁니다. `bin`에는 나눌 연속형 축이 있어야 하고, `count`는 그릴 수를 스스로 계산합니다. 나머지 세 가지는 마크에서 생깁니다. 막대(bar)는 선이 아니라 면이고, 막대에는 길이로 나타낼 연속형 열이 있어야 하며, 변환이 없는 막대에서는 `group`으로 나누어도 달라지는 것이 없습니다.
+아래의 거부 여섯 가지는 원인이 저마다 다릅니다. 앞의 두 가지는 마크가 아니라 변환에서 생깁니다. `bin`에는 나눌 연속형 축이 있어야 하고, `count`는 그릴 수를 스스로 계산합니다. 나머지 네 가지는 마크에서 생깁니다. 막대(bar)는 선이 아니라 면이고, 막대에는 길이로 나타낼 연속형 열이 있어야 하며, 변환이 없는 막대에서는 `group`으로 나누어도 달라지는 것이 없고, `color`에 쓴 수만으로는 `stack`이 쌓을 것이 없습니다.
 
 구간화(binning)는 연속형 축을 구간으로 나누는 일이므로, 범주 축에는 나눌 것이 없습니다.
 
@@ -1079,9 +1089,19 @@ data(gm_eras) + bar + x(continent) + y(life) + group(era)
 
 메시지에는 고치는 방법이 세 가지 나옵니다. 첫째는 `dodge`로, 두 시대의 막대를 자리마다 나란히 놓습니다. `channel_sales`처럼 막대 하나에 행이 하나인 데이터라면 이것으로 충분합니다. `gm_eras`에는 나라마다 행이 하나씩 있으므로, 둘째 방법도 함께 써야 합니다. [색 없이 나누기](#splitting-without-color)에서처럼 `mean` 같은 변환을 더하는 것입니다. 셋째는 `group(era)` 대신 `color(era)`를 쓰는 것으로, 그러면 시대마다 색이 다르고 범례도 생깁니다. 이 데이터에서는 이때도 시대마다 막대를 하나씩 그리려면 `mean * dodge`를 함께 써야 합니다.
 
+여섯 번째 거부는 `color`에 수만 쓰고 `stack`을 쓴 문장입니다. 수는 막대마다 색 램프의 색을 하나씩 줄 뿐 행을 나누지는 않으므로, 자리마다 막대가 여전히 하나이고 쌓을 것이 없습니다.
+
+```{r}
+#| error: true
+data(gm_eras) + bar * sum * stack + x(continent) + y(population) +
+  color(population)
+```
+
+메시지에는 `color`에 범주형 열을 쓰라는 안내가 나옵니다. `color(era)`를 쓰면 대륙마다 인구가 두 시대로 나뉘고, `stack`이 그 둘을 쌓습니다. [쌓은 막대: 위로 쌓기](#stacked-bars-piled-up)에서 그린 그래프와 같습니다.
+
 ## 정리 {#in-short}
 
-이 장에서는 막대를 그렸습니다. 막대는 0에서 값까지 이어지는 직사각형으로, 범주가 `x`에 있으면 세로로, `y`에 있으면 가로로 그려집니다. 막대의 길이가 곧 값이므로 막대의 축은 0에서 시작합니다. 이 장에서는 막대를 정렬하고, 같은 범주가 여러 번 나오는 경우와 음수를 다루었으며, `bin`으로 histogram을 그리고 겹쳐 그리거나 누적해 그렸습니다. 집단으로 나누면 `dodge`는 막대를 나란히 놓고 `stack`은 위로 쌓으며, 100%로 쌓은 막대는 1까지 채워 쌓고 funnel은 가운데를 0에 맞춰 쌓습니다. waterfall은 막대마다 바로 앞 합계에서 시작합니다.
+이 장에서는 막대를 그렸습니다. 막대는 0에서 값까지 이어지는 직사각형으로, 범주가 `x`에 있으면 세로로, `y`에 있으면 가로로 그려집니다. 막대의 길이가 곧 값이므로 막대의 축은 0에서 시작합니다. `color`는 범주마다 색을 하나씩 주고, 연속형 열이면 막대마다 색 램프의 색을 하나씩 줍니다. 이 장에서는 막대를 정렬하고, 같은 범주가 여러 번 나오는 경우와 음수를 다루었으며, `bin`으로 histogram을 그리고 겹쳐 그리거나 누적해 그렸습니다. 집단으로 나누면 `dodge`는 막대를 나란히 놓고 `stack`은 위로 쌓으며, 100%로 쌓은 막대는 1까지 채워 쌓고 funnel은 가운데를 0에 맞춰 쌓습니다. waterfall은 막대마다 바로 앞 합계에서 시작합니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 
