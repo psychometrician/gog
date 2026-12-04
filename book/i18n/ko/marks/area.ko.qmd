@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/area.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: marks/area.qmd, commit: 80fb6897}
 ---
 
 # 영역(area)
@@ -131,6 +131,19 @@ data(actuals) + x(year) + y(sales) +
 *"actuals에서: x는 year, y는 sales, area 그리고 또 line."*
 
 `area`에는 이 선 대신 쓸 테두리 설정이 없습니다. `line`을 겹쳐 그리면 경계선의 색, 굵기, 불투명도, pattern을 따로 정할 수 있습니다. 막대(bar)의 테두리 설정인 `border_color`와 `border_size`로는 색과 굵기만 정할 수 있습니다.
+
+쌓은 영역에도 같은 방법으로, `line`을 겹쳐 그려 경계선을 줍니다. 영역마다 위쪽 끝은 그 영역의 값에 그 아래 영역들의 값을 더한 높이이므로, 선에도 같은 `stack`을 써야 합니다. 곧 `line * stack`입니다. 아래 코드에서는 `color(country)`를 `area * stack` 다음에 적었으므로, 이 색은 영역에만 칠해집니다. `group(country)`는 선에 색을 칠하지 않고 나누기만 하므로, `style()`로 모든 경계선에 같은 색과 굵기를 줄 수 있습니다.
+
+```{r}
+data(gapminder_asia) + x(year) + y(population) +
+  area * stack + color(country) +
+  line * stack + group(country) + style(color = "black", size = 1.5) +
+  title("area * stack + line * stack: an edge on every region")
+```
+
+*"gapminder Asia에서: x는 year, y는 population, stack으로 도출하고 color가 country별인 area, 그리고 또 stack으로 도출한 line, country별로 묶음."*
+
+검은 선은 저마다 한 나라 영역의 위쪽 끝을 따라가므로, 맨 아래 China부터 맨 위 대한민국(범례의 `Korea, Rep.`)까지 영역마다 경계선이 생깁니다. `stack` 없이 그리면 선마다 그 나라의 인구 높이에 그려집니다. China 위의 나라는 모두 이 높이가 자기 영역의 위쪽 끝보다 낮습니다. 경계선을 더 가늘게 또는 더 굵게 하려면 `size`를 바꾸십시오. 다른 색이나 `style()`의 `pattern = "dashed"`처럼, 선에 쓰는 다른 설정도 쓸 수 있습니다.
 
 ## 영역 하나를 한 가지로 칠하기 {#one-region-one-fill}
 

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: phrasebook.qmd, commit: c1594d1f}
+gog-translation: {lang: ko, source: phrasebook.qmd, commit: 80fb6897}
 ---
 
 # ggplot2 표현집
@@ -33,6 +33,7 @@ ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 
 | `geom_line()` | `line` |
 | `geom_step()` | `step` |
 | `geom_area()` | `area` |
+| `geom_area(colour = "black")` | `area * stack + color(g) + line * stack + group(g) + style(color = "black")`. ggplot2는 기본으로 영역을 쌓고, `colour`를 쓰면 band마다 위쪽 끝을 따라 선을 긋습니다. gog에서는 같은 `stack`으로 쌓은 `line`을 영역 위에 겹쳐 그 경계선을 그립니다([위쪽 경계선 그리기](marks/area.qmd#giving-an-area-an-edge)) |
 | `geom_col()` | `bar`. 행(row)마다 막대를 하나씩 그립니다. 한 범주(category)에 행이 여러 개이면 `geom_col()`은 그 행을 쌓지만, `bar`는 행마다 막대를 0부터 그리므로 막대가 서로 겹칩니다. 그 행의 합계를 그리려면 `bar * sum`이라고 씁니다 |
 | `geom_bar()`. 행을 알아서 셉니다 | `bar * count`. `bar`만 쓰면 아무것도 세지 않기 때문입니다 |
 | `geom_histogram(bins = 30)` | `bar * bin(30)`. 구간(bin)은 똑같이 30개이지만 놓이는 곳이 다릅니다. gog의 구간은 가장 작은 값에서 시작해 정확히 가장 큰 값에서 끝납니다. `geom_histogram()`은 구간마다 폭을 조금 넓혀, 첫 구간과 마지막 구간의 가운데가 가장 작은 값과 가장 큰 값에 놓이게 합니다([구간의 경계는 어디에 놓일까요](marks/bar.qmd#where-the-bin-edges-fall)) |

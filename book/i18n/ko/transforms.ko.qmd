@@ -1592,7 +1592,7 @@ data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
 
 두 시대의 인구를 나란히 놓으면 둘을 더한 값은 보이지 않습니다. 합계에 뜻이 있을 때는 위로 쌓아 그리는 편이 낫습니다.
 
-`stack`은 `dodge`와 비슷한 겹침 조정으로, 색으로 나눈 집단이 겹치는 문제를 다른 방법으로 풉니다. `dodge`는 집단을 옆으로 나란히 놓고, `stack`은 측정값 축을 따라 위로 쌓습니다. 집단마다 바로 아래 집단이 끝난 곳에서 시작합니다. 이 겹침 조정은 값을 쌓아 올릴 수 있는 마크에 씁니다. `bar`와 `area`는 높이를 쌓고, `point`는 행을 쌓으며, `text`는 쌓은 층마다 레이블을 적습니다.
+`stack`은 `dodge`와 비슷한 겹침 조정으로, 색으로 나눈 집단이 겹치는 문제를 다른 방법으로 풉니다. `dodge`는 집단을 옆으로 나란히 놓고, `stack`은 측정값 축을 따라 위로 쌓습니다. 집단마다 바로 아래 집단이 끝난 곳에서 시작합니다. 이 겹침 조정은 값을 쌓아 올릴 수 있는 마크에 씁니다. `bar`와 `area`는 높이를 쌓고, `line`과 `step`은 쌓은 높이의 위쪽 끝을 따라 그리며, `point`는 행을 쌓고, `text`는 쌓은 층마다 레이블을 적습니다.
 
 앞의 dodge 예에서 `dodge`를 `stack`으로 바꾸고, 기대수명의 평균 대신 인구의 합계를 구합니다.
 
@@ -1604,30 +1604,31 @@ data(gm_eras) + bar * sum * stack + x(continent) + y(population) + color(era) +
 
 *"gapminder eras에서: sum과 stack으로 도출한 bar, x는 continent, y는 population, color는 era별."*
 
-겹쳐 그리지 않고 쌓을 수 있는 마크는 네 가지입니다.
+겹쳐 그리지 않고 쌓을 수 있는 마크는 여섯 가지입니다.
 
 | `stack`으로 도출한 마크 | 모양 |
 |---|---|
 | `area * stack` | 칠한 부분마다 바로 아래 부분의 위쪽 끝에서 시작 |
+| `line * stack`, `step * stack` | 집단마다 쌓은 높이의 위쪽 끝을 따라 그은 선: [위쪽 경계선 그리기](marks/area.qmd#giving-an-area-an-edge) |
 | `point * bin * stack` | 행마다 점 하나를 위로 쌓은 것, dot plot |
 | `bar * stack` | 집단마다 층 하나를 쌓은 것, 위의 그래프 |
 | `text * stack` | 집단마다 자기 층의 가운데에 적은 레이블: [쌓은 막대 위의 레이블](marks/text.qmd#labels-on-stacked-bars) |
 
 쌓아 그리는 것은 더해서 뜻이 있는 양에만 알맞으므로, 여기서는 측정값을 바꾸었습니다. 두 인구는 더하면 합계가 되지만, 두 평균 기대수명은 더해도 아무 뜻이 없습니다. Europe의 두 시대를 쌓으면 막대가 144년까지 올라가는데, 이 숫자는 아무것도 나타내지 않습니다. 그러니 평균 기대수명을 비교할 때는 `dodge`로 나란히 놓는 것이 알맞습니다. 문법으로는 어느 쪽이든 쓸 수 있으며, 어느 쪽이 알맞은지는 데이터에 따라 다릅니다. 축은 가장 높이 쌓은 막대까지 이어집니다. Asia의 막대는 두 시대 인구의 합계인 50억 명을 넘습니다.
 
-`stack`이 계산하는 것은 어느 마크에서나 같습니다. 측정값 축을 따라 아래쪽 끝에서 위쪽 끝까지 이어지는 범위입니다. 마크마다 이 범위를 그리는 방식만 다릅니다. `bar`는 아래쪽 끝에서 위쪽 끝까지 뻗은 막대가 되고, `area`는 x를 따라 이 범위들을 이어 영역 하나로 칠합니다. `point`에는 길이가 없으므로, 범위의 길이만큼 점을 여러 개 그립니다. 이것이 [dot plot](#the-dot-plot)입니다. `text`는 범위의 한가운데에 놓이므로, 레이블마다 자기 층 안에 들어갑니다.
+`stack`이 계산하는 것은 어느 마크에서나 같습니다. 측정값 축을 따라 아래쪽 끝에서 위쪽 끝까지 이어지는 범위입니다. 마크마다 이 범위를 그리는 방식만 다릅니다. `bar`는 아래쪽 끝에서 위쪽 끝까지 뻗은 막대가 되고, `area`는 x를 따라 이 범위들을 이어 영역 하나로 칠합니다. `point`에는 길이가 없으므로, 범위의 길이만큼 점을 여러 개 그립니다. 이것이 [dot plot](#the-dot-plot)입니다. `text`는 범위의 한가운데에 놓이므로, 레이블마다 자기 층 안에 들어갑니다. `line`이나 `step`은 범위의 위쪽 끝을 x를 따라 이으므로, `area * stack`이 칠하는 영역의 위쪽 경계선을 그립니다.
 
 쌓으려면 다섯 가지 조건을 갖추어야 하며, 하나라도 어긋나면 gog는 그 문장을 거부합니다.
 
 | `stack`에 있어야 하는 것 | 거부되는 예 | 보여 주는 곳 |
 |---|---|---|
-| 쌓을 수 있는 마크 | `box * stack`, `line * stack`, `ribbon * stack` | 바로 아래 |
+| 쌓을 수 있는 마크 | `box * stack`, `path * stack`, `ribbon * stack` | 바로 아래 |
 | 행을 집단으로 나누는 채널. 단, `point`에 쓰거나 가운데를 0에 맞춰 쌓을 때는 없어도 됨 | `bar * stack`만 쓴 문장 | 바로 아래 |
 | `point`에서는 행을 세는 변환 | `point * mean * stack` | [dot plot](#the-dot-plot) |
 | 한 위치에 쌓는 값이 모두 같은 방향 | 한 분기에 판매 5와 반품 −3 | [쌓는 방향은 하나뿐입니다](#a-pile-has-one-direction) |
-| 한 위치에 집단마다 값 하나 | `sum` 없이 쌓은 `gm_eras` | [한 위치에는 집단마다 값을 하나씩만 쌓습니다](#a-pile-holds-one-value-for-each-group) |
+| 한 위치에 집단마다 값 하나 | `sum` 없이 쌓은 `gm_eras`, 또는 `line * range * stack` | [한 위치에는 집단마다 값을 하나씩만 쌓습니다](#a-pile-holds-one-value-for-each-group), 그리고 바로 아래 |
 
-`box`나 `interval`에 쓰면 거부 메시지에 `dodge`가, `line`에 쓰면 `area`가 나옵니다. `ribbon`은 이미 낮은 값부터 높은 값까지를 칠하므로, 쌓을 높이가 없습니다. `bar * stack`만 쓰면 거부 메시지에 행을 집단으로 나누라는 안내가 나옵니다. 가운데를 0에 맞춰 쌓을 때는 막대가 하나뿐이어도 위치가 바뀌므로, 집단이 없어도 됩니다([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
+`box`나 `interval`에 쓰면 거부 메시지에 `dodge`가 나옵니다. `path`는 데이터에 적힌 순서대로 행을 이으므로, `x`를 따라 집단을 쌓을 위치가 없습니다. 그래서 거부 메시지에 `area * stack`과 `line * stack`이 나옵니다. `ribbon`은 이미 낮은 값부터 높은 값까지를 칠하므로, 쌓을 높이가 없습니다. `bar * stack`만 쓰면 거부 메시지에 행을 집단으로 나누라는 안내가 나옵니다. 가운데를 0에 맞춰 쌓을 때는 막대가 하나뿐이어도 위치가 바뀌므로, 집단이 없어도 됩니다([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
 
 추정한 곡선도 쌓을 수 없습니다. `density`는 집단마다 그 집단의 값이 걸친 범위 안의 지점에서 곡선을 계산합니다. 집단마다 지점이 서로 다른 곳에 놓이므로, 같은 위치에 놓인 값이 없어 `stack`으로 쌓을 것이 없습니다.
 
@@ -1637,6 +1638,15 @@ data(gm_eras) + area * density * stack + x(life) + color(era)
 ```
 
 두 시대의 곡선 모양을 비교하려면, 두 곡선을 겹쳐 그리면서 `style(opacity = 0.5)`로 칠한 부분을 반투명하게 하십시오. 또는 `| facet(era)`로 시대마다 패널을 따로 그리십시오.
+
+짝 변환도 쌓을 수 없습니다. `range`, `confidence`, `deviation`, `bounds`는 한 위치에서 집단마다 낮은 값과 높은 값, 두 값을 줍니다. 그래서 다음 집단이 어느 높이에서 시작할지 하나로 정해지지 않습니다.
+
+```{r}
+#| error: true
+data(gm_eras) + line * range * stack + x(year) + y(life) + color(continent)
+```
+
+`stack`을 빼면 `line * range`가 대륙마다 낮은 값과 높은 값을 그 값의 높이에 그립니다.
 
 ### 쌓은 영역: `stack`이 가장 필요한 곳 {#stacked-areas-the-case-stack-was-built-for}
 
@@ -1755,6 +1765,19 @@ data(listening) + bar * stack(baseline = "center") + x(week) + y(plays) +
 *"listening 데이터에서: 가운데를 0에 맞춰 쌓는 stack으로 도출한 bar, x는 week, y는 plays, color는 genre별."*
 
 [예외 없음](design-laws.qmd#law-2-no-exceptions) 법칙에 따라, 인수 하나는 두 마크에 똑같이 쓰입니다. `share`도 그렇고, 그냥 `stack`을 쓸 때도 두 마크는 같은 범위를 저마다의 모양으로 그립니다.
+
+같은 `stack`으로 쌓은 `line`은 기준선이 어디든 band마다 위쪽 끝을 따라가므로, streamgraph의 band마다 경계선을 그릴 수 있습니다. 아래 그래프에서는 경계선을 가는 흰 선으로 그렸습니다.
+
+```{r}
+data(listening) + x(week) + y(plays) +
+  area * stack(baseline = "wiggle") + color(genre) +
+  line * stack(baseline = "wiggle") + group(genre) +
+  style(color = "white", size = 1) + title("A streamgraph with edges")
+```
+
+*"listening 데이터에서: x는 week, y는 plays, 기준선을 wiggle로 정한 stack으로 도출하고 color가 genre별인 area, 그리고 또 기준선을 wiggle로 정한 stack으로 도출한 line, genre별로 묶음."*
+
+흰 선은 저마다 한 장르 band의 위쪽 끝이므로, 경계선을 보면 한 band가 어디서 끝나고 다음 band가 어디서 시작하는지 알 수 있습니다. 두 레이어에는 같은 `baseline`을 쓰십시오. 레이어마다 쌓은 높이를 따로 계산하므로, `baseline`이 다르면 선이 band의 경계에서 벗어납니다.
 
 가운데를 0에 맞춰 쌓을 때는 위치마다 막대가 하나여도 됩니다. 범주를 `y`에 놓고 집단으로 나누지 않은 채 `stack(baseline = "center")`를 쓰면, 막대마다 가운데가 0에 오도록 그려집니다. 이것이 funnel이며, [funnel: 가운데를 0에 맞춘 막대](marks/bar.qmd#a-funnel-bars-centered-on-zero)에서 그려 봅니다.
 
