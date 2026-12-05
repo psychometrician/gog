@@ -448,63 +448,50 @@ stops with a message that names DBInterface and the line that loads it.
 ## Reading a map file {#reading-a-map-file}
 
 Boundaries for your own maps are often stored in a file, such as a shapefile or
-a GeoJSON file. gog needs one row for each point of an outline, as in
-`world_borders` ([Drawing the outlines](../map.qmd#drawing-the-outlines)), with
-the longitude and the latitude in degrees. A GeoJSON file is JSON text, and **GeoJSON.jl** reads it. This
-example reads a GeoJSON file of the counties of North Carolina, turns it into a
-table with one row for each point, and draws it. Put the name of your own file
-in place of `counties.geojson`:
+a GeoJSON file. A GeoJSON file is JSON text, and **JSON.jl** reads it into a
+dictionary. `data()` takes that dictionary and makes one row for each point,
+laid out as `world_borders` is
+([Boundaries from a file](../map.qmd#boundaries-from-a-file)). This example
+reads a GeoJSON file of the counties of North Carolina and draws it. Put the
+name of your own file in place of `counties.geojson`:
 
 ```julia
-using GeoJSON, GrammarOfGraphics
+using JSON, GrammarOfGraphics
 using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
-import GeoInterface
 
-counties = GeoJSON.read(read("counties.geojson", String))
-lon, lat, county = Float64[], Float64[], String[]
-for f in counties
-    shape = GeoInterface.coordinates(f.geometry)
-    polygons = f.geometry isa GeoJSON.MultiPolygon ? shape : [shape]
-    for polygon in polygons, ring in polygon, point in ring
-        push!(lon, point[1]); push!(lat, point[2]); push!(county, f.NAME)
-    end
-end
-points = (lon = lon, lat = lat, county = county)
+counties = JSON.parsefile("counties.geojson")
 
-data(points) + zone + x(:lon) + y(:lat) + group(:county) +
+data(counties) + zone + x(:lon) + y(:lat) + group(:NAME) +
     style(border_color = "white") + map(preserve = "angle")
 ```
 
-The second line is the one [Nine names Julia already uses](#nine-names-julia-already-uses)
-explains, needed here for `map`. A GeoJSON file holds one feature for each
+This example needs the second line for `map`
+([Nine names Julia already uses](#nine-names-julia-already-uses)). A GeoJSON file holds one feature for each
 region, here each county. A feature's outline is its `geometry`, and its other
-values, such as the name, are its properties. GeoJSON.jl lets you read a
-property as a field of the feature, so `f.NAME` is the county's name. `NAME` is
-the property that holds each county's name in this file.
-
-`GeoInterface.coordinates()` returns a county's `geometry` as nested lists of
-points, and each point is a pair of numbers, the longitude first and the
-latitude second. A county of one piece of land is a Polygon: a list of rings, its outline first
-and then any holes. A county with islands is a MultiPolygon, a list of
-Polygons. The line before the inner loop puts a Polygon in a list of its own,
-so the loop reads both kinds the same way. The three vectors become a named
-tuple, the simplest
-table ([The table](#the-table)).
-
-A GeoJSON file that follows the current standard, RFC 7946, always gives
-longitude and latitude in degrees. It also repeats each ring's first point as
-its last. So gog finds where each ring ends, and `group(:county)` alone is enough for a
-`zone` ([Rings, and the country inside another country](../map.qmd#rings-and-the-country-inside-another-country)). With no
-`color()`, every county has the same fill, so `style(border_color = "white")` draws a white line
-around each county. `preserve = "angle"` keeps the shape of each county
+values, such as the name, are its `properties`. The table `data(counties)` makes
+has `lon` and `lat`, the longitude and the latitude of each point, and `piece`,
+which numbers each ring, one closed outline such as a mainland or an island.
+Each property becomes a column after these, with its value repeated on every
+row of its county. `NAME` is the property that holds each county's name in this file, so
+`group(:NAME)` fills each county as one region. With no `color()`, every county
+has the same fill, so `style(border_color = "white")` draws a white line around
+each county. `preserve = "angle"` keeps the shape of each county
 ([Choosing a projection](../map.qmd#choosing-a-projection)).
 
-To read a shapefile, save it as a GeoJSON file in degrees first: in R with
-`st_write(st_transform(counties, 4326), "counties.geojson")`, or in Python with
-`counties.to_crs(4326).to_file("counties.geojson")`.
+A GeoJSON file written to the current standard, RFC 7946, gives longitude and
+latitude in degrees. An older file can give another **coordinate system**,
+another way of storing where a point is, under the name `crs`. `data()` refuses
+such a file, and the message gives the `ogr2ogr` line that converts it. A file can also
+hold lines, such as roads, or places, such as cities, as well as regions. One table holds one kind, so `data()` refuses a file that mixes them
+and shows how to keep one kind.
 
-GeoJSON.jl and GeoInterface.jl are not dependencies of gog. If you read map
-files, install them with `Pkg.add(["GeoJSON", "GeoInterface"])`.
+To read a shapefile, convert it to a GeoJSON file in degrees first, for example
+with `ogr2ogr`, a command from GDAL, a free set of tools for map files:
+`ogr2ogr -f GeoJSON -t_srs EPSG:4326 counties.geojson counties.shp`. In R, `st_write(st_transform(counties, 4326), "counties.geojson")`
+does the same, and in Python `counties.to_crs(4326).to_file("counties.geojson")`.
+
+JSON.jl is not a dependency of gog. If you read map files, install it with
+`Pkg.add("JSON")`.
 
 ## Installing gog {#installing-gog}
 

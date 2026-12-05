@@ -24,6 +24,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   value is left empty on the card. A plot that shows no card, such as a `line`
   alone or a polar plot without a `brush`, refuses it. A plot that names `card`
   carries its table into the page at any size, as a brushed plot does.
+- **`data()` takes what a map file is read into.** It takes an sf object in R, a
+  GeoDataFrame or anything with `__geo_interface__` in Python, and GeoJSON as
+  each language's function for JSON returns it. It makes a table with one row
+  for each point: `lon`, `lat`, `piece` (one label for each ring, line or
+  place), `altitude` and `id` when the file has them, then the file's own
+  columns. `data(counties) + zone + x(lon) + y(lat) + group(NAME) + map()` draws
+  a shapefile sf has read. A file stored on a flat map is refused with the line
+  that converts it to degrees. A file that mixes regions, lines and places is
+  refused with the line that keeps one kind. `data("counties.shp")` is refused,
+  and the message names the function that reads the file. Before, none of these
+  drew a map: an sf object or a GeoDataFrame had its outlines in one column of
+  text, and GeoJSON was refused or read as the wrong columns.
 - **A map can be cut into cells.** `zone * bin + x(east) + y(north) + map()`
   cuts longitude and latitude into the same cells it cuts without `map()`, and
   colors each cell by the number of rows in it. The projection bends each cell

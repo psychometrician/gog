@@ -358,7 +358,8 @@ kind of thing.
 
 # Arguments
 - `table`: a named tuple of columns, a `Dict` of columns, or a table such as a
-  DataFrame, as [`data`](@ref) takes it.
+  DataFrame, as [`data`](@ref) takes it. A parsed GeoJSON object is sent as the
+  table of its positions, as `data` describes.
 - `name`: the table's name, used in the messages about its columns.
 - `reads`: the words of the plot's specification, or `nothing`. An infinite
   value or a length of time, such as `Day(3)`, is refused only in a column named
@@ -380,6 +381,10 @@ wire["strings"]["car"]
 ```
 """
 function to_wire(table, name::AbstractString, reads = nothing)
+    # A geographic object becomes the table of its positions here, where every
+    # table becomes a wire table, so nothing before the engine reads `features`
+    # where the sentence reads `lon`.
+    table = geo_table(table, name)
     floats = Dict{String,Any}()
     strings = Dict{String,Any}()
     levels = Dict{String,Any}()

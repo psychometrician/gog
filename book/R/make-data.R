@@ -1154,6 +1154,42 @@ greenland_africa <- .borders[.borders$country %in% "Greenland" |
                              c("lon", "lat", "country", "piece")]
 greenland_africa$region <- ifelse(greenland_africa$country == "Greenland",
                                   "Greenland", "Africa")
+# -- South America as a GeoJSON file (Map, "Boundaries from a file") ----------
+# The one file here that is not a table: the shape a boundary file has before
+# `data()` reads it, one feature for each country, so the chapter can read a real
+# file in all four languages. Built from `world_borders`, so its outlines are the
+# ones every other map in the book draws. A country of one piece is a Polygon and
+# one of several (Argentina and Chile, with Tierra del Fuego) a MultiPolygon; none
+# here has a hole. `life` is gapminder_2007's, and null for the three countries
+# gapminder does not list. One feature on each line, so a diff reads.
+.sa <- .borders[.borders$continent == "South America", ]
+.sa_feature <- function(country) {
+  rows <- .sa[.sa$country == country, ]
+  rings <- lapply(split(rows, factor(rows$piece, levels = unique(rows$piece))), function(r)
+    unname(Map(function(lon, lat) c(lon, lat), r$lon, r$lat)))
+  geometry <- if (length(rings) == 1L) {
+    list(type = "Polygon", coordinates = list(rings[[1L]]))
+  } else {
+    list(type = "MultiPolygon", coordinates = unname(lapply(rings, list)))
+  }
+  life <- gapminder_2007$life[match(country, gapminder_2007$country)]
+  jsonlite::toJSON(list(type = "Feature",
+                        properties = list(country = country,
+                                          life = if (is.na(life)) NULL else life),
+                        geometry = geometry),
+                   auto_unbox = TRUE, digits = NA, null = "null")
+}
+.sa_text <- paste0('{"type": "FeatureCollection", "features": [\n',
+                   paste(vapply(unique(.sa$country), .sa_feature, character(1)),
+                         collapse = ",\n"),
+                   "\n]}\n")
+.sa_path <- file.path(.gog_data_dir, "south_america.geojson")
+if (!file.exists(.sa_path) || !identical(readChar(.sa_path, file.size(.sa_path), useBytes = TRUE), .sa_text)) {
+  writeLines(.sa_text, .sa_path, sep = "")
+  cat("wrote south_america.geojson\n")
+}
+rm(.sa, .sa_feature, .sa_text, .sa_path)
+
 rm(.borders)
 
 # -- Channels: two series told apart twice over ------------------------------

@@ -30,6 +30,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from ._help import Help
 from .columns import Column
 from .errors import GogError
+from .geo import check as check_geo, file_refusal
 from .render import Query, html_of, refusal_block, render_svg, save, show, svg_block
 
 # ---------------------------------------------------------------------------
@@ -284,8 +285,17 @@ def data(frame: Any, name: Optional[str] = None) -> "Plot":
 
     Parameters
     ----------
-    frame : dict or table
+    frame : dict, table or geographic object
         The table: a dict of lists, or a pandas, polars or pyarrow table.
+        Or a geographic object: a GeoDataFrame, anything with
+        `__geo_interface__` (a GeoSeries, a shapely geometry, a fiona
+        feature), or GeoJSON as `json.load()` returns it. A geographic
+        object becomes one row for each position, with columns `lon` and
+        `lat` in degrees, `piece` (one label for each ring, line or place),
+        `altitude` and `id` when the object has them, and then its
+        properties. A GeoDataFrame on a flat map is refused with the
+        `to_crs()` call that converts it to degrees, and so is an object
+        mixing regions, lines and places, which one table cannot hold.
     name : str, optional
         What to call the table. By default it is the name of the variable
         passed, so `data(cars)` is called `cars`, and a message about the
@@ -309,6 +319,13 @@ def data(frame: Any, name: Optional[str] = None) -> "Plot":
     Naming the table explicitly, which matters when a plot has more than one.
 
     >>> q = data(cars, name="motor_trend") + point + x(col.wt) + y(col.mpg)
+
+    A geographic object becomes the table of its positions.
+
+    >>> import json
+    >>> square = json.loads('{"type": "Polygon", "coordinates": '
+    ...                     '[[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]]}')
+    >>> m = data(square) + zone + x(col.lon) + y(col.lat) + group(col.piece) + map()
     """
     if isinstance(frame, Atom):
         raise GogError(
@@ -324,8 +341,17 @@ def data(frame: Any, name: Optional[str] = None) -> "Plot":
     if name is not None and not isinstance(name, str):
         raise GogError('gog: `data(df, name=)` takes a string — `data(df, name="notes")`.')
 
+    # A file's name is refused with the reader to write. A geographic object is
+    # checked here, so a refusal points at this `data()`, and kept as given: it
+    # becomes the table of its positions at the wire (`to_wire`), since a table
+    # is known by identity and `data(x) + ... + data(x)` must stay one table.
+    file = file_refusal(frame)
+    if file is not None:
+        raise GogError(file)
+
     if name is None:
         name = _name_in_caller(frame, depth=2)
+    check_geo(frame, name or "data")
     if name is None:
         # The ambiguous case §12 reserves the Assumption for: only the caller
         # knows what this table should be called, so the default is announced

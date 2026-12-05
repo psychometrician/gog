@@ -364,7 +364,14 @@ is_lost_name <- function(nm) identical(nm, ".")
 #'
 #' @usage NULL
 #'
-#' @param df  An R data frame.
+#' @param df  An R data frame, or a geographic object: an sf object, or GeoJSON
+#'   as \code{jsonlite::read_json()} returns it. A geographic object becomes one
+#'   row for each position, with columns \code{lon} and \code{lat} in degrees,
+#'   \code{piece} (one label for each ring, line or place), \code{altitude} and
+#'   \code{id} when the object has them, and then its properties. An sf object
+#'   on a flat map is refused with the \code{sf::st_transform()} call that
+#'   converts it to degrees, and so is an object mixing regions, lines and
+#'   places, which one table cannot hold.
 #' @param name  Optional table name (auto-derived from the variable name if
 #'   omitted).
 #' @param ...  Not taken. An argument of \code{utils::data()}, such as
@@ -377,6 +384,11 @@ is_lost_name <- function(nm) identical(nm, ".")
 #'
 #' # Naming the table explicitly, which matters when a plot has more than one.
 #' q <- data(mtcars, name = "cars") + point + x(wt) + y(mpg)
+#'
+#' # A geographic object becomes the table of its positions.
+#' square <- jsonlite::parse_json('{"type": "Polygon",
+#'   "coordinates": [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]]}')
+#' m <- data(square) + zone + x(lon) + y(lat) + group(piece) + map()
 #'
 #' @export
 data <- function(df, name = NULL, ...) {
@@ -412,7 +424,13 @@ data <- function(df, name = NULL, ...) {
          "with `utils::data(", arg, ", package = \"<package>\")`, the function this ",
          "package's `data()` masks.", call. = FALSE)
   }
-  if (!is.data.frame(df) && !(is.list(df) && length(df) > 0L && !is.null(names(df)))) {
+  # A file's name is refused with the reader to write, and a geographic object
+  # (sf, or GeoJSON as `jsonlite::read_json()` returns it) becomes the table of
+  # its positions here, with each refusal pointing at this `data()`.
+  file <- geo_file_refusal(df, arg)
+  if (!is.null(file)) stop(file, call. = FALSE)
+  frame <- geo_table(df, arg)
+  if (!is.data.frame(frame) && !(is.list(frame) && length(frame) > 0L && !is.null(names(frame)))) {
     stop("gog: `data(", arg, ")` is not a table, but a ", class(df)[1L], ". A plot ",
          "begins with a data frame, or a named list of equal-length columns. If ",
          "you meant to load a built-in dataset, that is `utils::data()`, which ",
@@ -441,7 +459,7 @@ data <- function(df, name = NULL, ...) {
               "keeps the name: `df |> data()` reads as `data(df)`.",
               call. = FALSE)
       name <- "data"
-      return(new_gog_spec(new_spec(name), name, df, anonymous = name))
+      return(new_gog_spec(new_spec(name), name, frame, anonymous = name))
     }
   }
   # `new_spec()` is the shared skeleton, and calling it here rather than writing
@@ -449,7 +467,7 @@ data <- function(df, name = NULL, ...) {
   # how a field gets added to one data source and not the other. It is also what
   # lets `+` tell an empty `data()` from a parenthesized group carrying content,
   # by comparing against a pristine skeleton for the same table.
-  new_gog_spec(new_spec(name), name, df)
+  new_gog_spec(new_spec(name), name, frame)
 }
 
 # The empty sentence, given the name of the table it is about. One skeleton,

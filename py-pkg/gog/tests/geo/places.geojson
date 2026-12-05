@@ -1,0 +1,15 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"city": "Suva"},
+      "geometry": {"type": "Point", "coordinates": [178.44, -18.14]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"city": "Twin"},
+      "geometry": {"type": "MultiPoint", "coordinates": [[177.4, -17.8], [177.5, -17.6]]}
+    }
+  ]
+}

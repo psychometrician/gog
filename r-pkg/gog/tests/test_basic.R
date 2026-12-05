@@ -1047,6 +1047,127 @@ refuses <- function(label, expr, fragment) {
   invisible(msg)
 }
 
+# --- A geographic table: sf, or GeoJSON as `jsonlite::read_json()` returns it ----
+# `data()` turns either into one row for each position (`lon`, `lat`, `piece`,
+# `altitude` and `id` when present, then the properties). The three files in
+# py-pkg/gog/tests/geo are read by all four suites, and each compares the table
+# its binding sends to the engine with the `.wire.json` written by hand beside
+# it, so four implementations are held to one table.
+local({
+  geo_dir <- "py-pkg/gog/tests/geo"
+  plain <- function(v) vapply(v, function(e) if (is.null(e)) NA_character_ else as.character(e), character(1))
+  for (f in c("regions", "routes", "places")) {
+    geo <- jsonlite::read_json(file.path(geo_dir, paste0(f, ".geojson")))
+    sent <- jsonlite::fromJSON(gog:::wire_json(data(geo, name = "t") + point + x(lon) + y(lat)),
+                               simplifyVector = FALSE)$data$t
+    want <- jsonlite::read_json(file.path(geo_dir, paste0(f, ".wire.json")))
+    for (part in c("floats", "strings")) {
+      if (!setequal(names(sent[[part]]), names(want[[part]])))
+        stop("FAIL: ", f, ".geojson sends ", part, " columns ",
+             paste(names(sent[[part]]), collapse = ", "))
+      for (col in names(want[[part]])) {
+        got <- plain(sent[[part]][[col]]); exp <- plain(want[[part]][[col]])
+        if (part == "floats") { got <- as.numeric(got); exp <- as.numeric(exp) }
+        if (!identical(got, exp)) stop("FAIL: ", f, ".geojson column `", col, "` differs")
+      }
+    }
+    cat("PASS: data() reads", f, ".geojson into the shared table\n")
+  }
+  regions <- jsonlite::read_json(file.path(geo_dir, "regions.geojson"))
+  if (!grepl("<svg", render_svg(data(regions) + zone + x(lon) + y(lat) + group(name) + map())))
+    stop("FAIL: a GeoJSON table should draw on a map")
+  twice <- data(regions) + zone + x(lon) + y(lat) + group(name) + data(regions) + point +
+    x(lon) + y(lat) + map()
+  if (length(twice$data_frames) != 1L)
+    stop("FAIL: one GeoJSON object bound twice should be one table")
+  bare <- data(jsonlite::parse_json('{"type": "Point", "coordinates": [1, 2]}'), name = "p")
+  if (!identical(names(bare$data_frames$p), c("lon", "lat", "piece")))
+    stop("FAIL: a bare geometry should become lon, lat and piece")
+  one_row <- list(type = "Point", n = 1)
+  if (!identical(names(data(one_row)$data_frames[[1]]), c("type", "n")))
+    stop("FAIL: a one-row table with a `type` column should stay a table")
+  cat("PASS: a GeoJSON object draws, binds once, and a table named like one stays a table\n")
+
+  # An sf object, built by hand so the test runs where sf is not installed: the
+  # binding walks sf's documented classes and calls no sf function.
+  ring <- function(...) structure(list(matrix(c(...), ncol = 2)), class = c("XY", "POLYGON", "sfg"))
+  by_hand <- function(wkt, input) {
+    sfc <- structure(list(ring(0, 4, 4, 0, 0, 0, 0, 4, 4, 0), ring(6, 8, 7, 6, 0, 0, 2, 0)),
+                     class = c("sfc_POLYGON", "sfc"),
+                     crs = structure(list(input = input, wkt = wkt), class = "crs"))
+    df <- data.frame(kind = factor(c("b", "a"), levels = c("b", "a")),
+                     seen = as.Date(c("2024-01-01", "2024-02-01")))
+    df$geometry <- sfc
+    attr(df, "sf_column") <- "geometry"
+    class(df) <- c("sf", "data.frame")
+    df
+  }
+  degrees <- by_hand('GEOGCRS["NAD27", DATUM["North American Datum 1927"]]', "NAD27")
+  tab <- data(degrees)$data_frames$degrees
+  if (!identical(names(tab), c("lon", "lat", "piece", "kind", "seen")) || nrow(tab) != 9L ||
+      !identical(levels(tab$kind), c("b", "a")) || !inherits(tab$seen, "Date") ||
+      !identical(unique(tab$piece), c("p1", "p2")))
+    stop("FAIL: an sf object in degrees should become the table of its positions, its types kept")
+  meters <- by_hand('PROJCRS["NAD83 / North Carolina"]', "EPSG:32119")
+  refuses("an sf object on a flat map", data(meters),
+          "is stored on a flat map (EPSG:32119), not in longitude and latitude degrees")
+  cat("PASS: data() reads an sf object by its classes, keeping factor and Date\n")
+  if (requireNamespace("sf", quietly = TRUE)) {
+    nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+    if (nrow(data(nc)$data_frames$nc) != 2529L) stop("FAIL: nc.shp should give 2529 rows")
+    cat("PASS: data() reads sf's own nc.shp\n")
+  } else {
+    cat("SKIP: sf's own nc.shp needs sf, a Suggests\n")
+  }
+
+  json <- function(s) jsonlite::parse_json(s)
+  square <- '{"type":"Polygon","coordinates":[[[0,0],[4,0],[4,4],[0,0]]]}'
+  feature <- function(g, props = '{"name":"a"}')
+    sprintf('{"type":"Feature","properties":%s,"geometry":%s}', props, g)
+  collection <- function(...)
+    json(sprintf('{"type":"FeatureCollection","features":[%s]}', paste(c(...), collapse = ",")))
+  shapes <- collection(feature(square), feature('{"type":"LineString","coordinates":[[0,0],[1,1]]}'))
+  refuses("regions and lines in one table", data(shapes),
+          "holds 1 region (Polygon or MultiPolygon) and 1 line (LineString or MultiLineString), and one table holds one kind")
+  holes <- collection(feature(square), feature("null"))
+  refuses("a feature with no geometry", data(holes), "feature 2 of `data(holes)` has no geometry")
+  clash <- collection(feature(square, '{"piece": "x"}'))
+  refuses("a property named like a column gog makes", data(clash),
+          "has a property named `piece`, and the table gog makes from it has a column `piece`")
+  listy <- collection(feature(square, '{"tags": [1, 2]}'))
+  refuses("a property that is not one value", data(listy),
+          "property `tags` of `data(listy)` holds a list in feature 1")
+  kinds <- collection(feature(square, '{"code": 1}'), feature(square, '{"code": "1A"}'))
+  refuses("a property of two kinds", data(kinds),
+          "holds numbers in some features and text in others (features 1 and 2)")
+  short <- collection(feature('{"type":"Point","coordinates":[1]}'))
+  refuses("a position of one number", data(short), "has a position that is not two or three numbers")
+  empty <- json('{"type":"FeatureCollection"}')
+  refuses("a FeatureCollection with no features", data(empty), "but no list of `features`")
+  mercator <- json(sprintf(paste0('{"type":"FeatureCollection","crs":{"type":"name","properties":',
+                                  '{"name":"urn:ogc:def:crs:EPSG::3857"}},"features":[%s]}'), feature(square)))
+  refuses("GeoJSON naming another coordinate system", data(mercator),
+          "names its coordinate system as `urn:ogc:def:crs:EPSG::3857`")
+  simplified <- jsonlite::fromJSON(file.path(geo_dir, "regions.geojson"))
+  refuses("GeoJSON read with fromJSON()", data(simplified), "Read the file with `jsonlite::read_json()` instead")
+  mixed <- json('{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[0,0]}]}')
+  refuses("a GeometryCollection", data(mixed), "feature 1 of `data(mixed)` is a GeometryCollection")
+  lower <- collection(feature('{"type":"polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}'))
+  refuses("a geometry type in the wrong case", data(lower),
+          "is a polygon, which is not one of the six geometry types gog reads")
+  hollow <- collection(feature('{"type":"MultiPolygon","coordinates":[[]]}'))
+  refuses("a geometry with no positions", data(hollow),
+          "feature 1 of `data(hollow)` has a geometry with no positions")
+  lone <- json('{"type":"Feature","properties":{"a":1},"geometry":null}')
+  refuses("one Feature with no geometry", data(lone),
+          "`data(lone)` is a Feature with no geometry, so there is nothing to draw")
+  named <- json('{"type":"Feature","properties":{"piece":1},"geometry":{"type":"Point","coordinates":[1,2]}}')
+  refuses("one Feature with a property named like a column gog makes", data(named),
+          "as in `names(named$properties)[names(named$properties) == \"piece\"] <- \"piece_name\"`")
+  refuses("the name of a shapefile", data("counties.shp"),
+          "is the name of a file, and `data()` takes a table already in your session. Read the file first, as in `data(sf::st_read(\"counties.shp\"))`")
+})
+
 # --- `color_label()` and its four siblings: the name written on a legend --------
 # One word per channel that draws a legend, as `x_label()` names an axis. The same
 # block runs in all four bindings.

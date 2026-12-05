@@ -4,7 +4,14 @@
 \alias{data}
 \title{Start a plot with a data frame.}
 \arguments{
-\item{df}{An R data frame.}
+\item{df}{An R data frame, or a geographic object: an sf object, or GeoJSON
+as \code{jsonlite::read_json()} returns it. A geographic object becomes one
+row for each position, with columns \code{lon} and \code{lat} in degrees,
+\code{piece} (one label for each ring, line or place), \code{altitude} and
+\code{id} when the object has them, and then its properties. An sf object
+on a flat map is refused with the \code{sf::st_transform()} call that
+converts it to degrees, and so is an object mixing regions, lines and
+places, which one table cannot hold.}
 
 \item{name}{Optional table name (auto-derived from the variable name if
 omitted).}
@@ -41,5 +48,10 @@ p <- data(mtcars) + point + x(wt) + y(mpg)
 
 # Naming the table explicitly, which matters when a plot has more than one.
 q <- data(mtcars, name = "cars") + point + x(wt) + y(mpg)
+
+# A geographic object becomes the table of its positions.
+square <- jsonlite::parse_json('{"type": "Polygon",
+  "coordinates": [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]]}')
+m <- data(square) + zone + x(lon) + y(lat) + group(piece) + map()
 
 }

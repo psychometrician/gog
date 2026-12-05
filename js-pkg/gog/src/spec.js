@@ -31,6 +31,7 @@
 
 import { Column, columnName, describe } from "./columns.js";
 import { GogError, refuseUnknownOptions } from "./errors.js";
+import { geoFileRefusal, geoTable, isGeographic } from "./geo.js";
 import { Query, rowsToColumns } from "./render.js";
 
 // ---------------------------------------------------------------------------
@@ -802,8 +803,14 @@ export function below(...figures) {
  * A plot can read more than one table. A `data()` written after the first
  * gives its table to the mark written directly after it, and to no other.
  *
- * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>} table An object of columns, or
- *   an array of rows.
+ * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>|{type: string}} table An object of columns,
+ *   an array of rows, or a geographic object: GeoJSON as `JSON.parse()`
+ *   returns it. A geographic object becomes one row for each position, with
+ *   columns `lon` and `lat` in degrees, `piece` (one label for each ring, line
+ *   or place), `altitude` and `id` when the object has them, and then its
+ *   properties. GeoJSON that names a coordinate system other than degrees is
+ *   refused with the `ogr2ogr` command that converts it, and so is an object
+ *   mixing regions, lines and places, which one table cannot hold.
  * @param {object|string} [options] Settings, by name, or the table's name
  *   alone: `data(cars, "cars")` is `data(cars, { name: "cars" })`.
  * @param {string} [options.name] What to call the table. Messages about the
@@ -829,6 +836,12 @@ export function below(...figures) {
  *   { wt: 3.57, mpg: 14.3 }, { wt: 3.19, mpg: 24.4 },
  * ];
  * const p = plot(data(rows), point, x(col.wt), y(col.mpg));
+ *
+ * @example
+ * // A geographic object becomes the table of its positions.
+ * const square = JSON.parse(`{"type": "Polygon",
+ *   "coordinates": [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]]}`);
+ * const m = plot(data(square), zone, x(col.lon), y(col.lat), group(col.piece), map());
  */
 export function data(table, options = {}) {
   if (asAtom(table)) {
@@ -854,6 +867,10 @@ export function data(table, options = {}) {
         '`const df = await gog_table("medals")`, then `data(df)`.'
     );
   }
+  // A file's name is refused with the reader to write: reading a file stays the
+  // language's job, as a CSV file's does.
+  const file = geoFileRefusal(table);
+  if (file) throw new GogError(file);
   if (table === null || typeof table !== "object") {
     throw new GogError(
       "gog: `data()` takes a table — an object of columns, " +
@@ -861,9 +878,16 @@ export function data(table, options = {}) {
         `Got ${describe(table)}.`
     );
   }
-  // An array of rows is turned into columns here, once, so every check after this
-  // one reads the same columns the wire will carry.
-  if (Array.isArray(table)) {
+  // A geographic object (GeoJSON, as `JSON.parse()` returns it) is checked here,
+  // so each refusal points at this `data()`, and kept as given: it becomes the
+  // table of its positions in `to_wire`, so the same object written twice stays
+  // one table, as an arrangement and a plot compare tables by identity (ruled
+  // 2026-12-05).
+  if (isGeographic(table)) {
+    geoTable(table, "`data()`");
+  } else if (Array.isArray(table)) {
+    // An array of rows is turned into columns here, once, so every check after
+    // this one reads the same columns the wire will carry.
     if (!table.length) {
       throw new GogError(
         "gog: `data()` got an array with no rows, so there are no columns to name."

@@ -421,6 +421,288 @@ end
     @refuses data(df) + style(color = "tomato") "has no mark to style"
 end
 
+# ---------------------------------------------------------------------------
+# A geographic table: GeoJSON, as `JSON.parsefile` or `JSON3.read` returns it
+#
+# `data()` turns it into one row for each position (`lon`, `lat`, `piece`,
+# `altitude` and `id` when present, then the properties). The three files in
+# py-pkg/gog/tests/geo are read by all four suites, and each compares the table
+# its binding sends to the engine with the `.wire.json` written by hand beside
+# it, so four implementations are held to one table.
+#
+# JSON is an `[extras]`, as CategoricalArrays is: under `Pkg.test()` the files
+# are read with `JSON.parsefile`. A direct run of this file, which is how CI runs
+# it, has no JSON package, so the files are read with the small reader below. It
+# gives the values `JSON.parsefile` gives (a `Dict` with string keys, a
+# `Vector{Any}`, `nothing` for `null`), so the comparison runs either way.
+# ---------------------------------------------------------------------------
+
+const HAVE_JSON = try
+    @eval using JSON
+    true
+catch
+    false
+end
+
+# Enough JSON to read the fixtures and a request: objects, arrays, strings with
+# simple escapes, numbers, `true`, `false` and `null`.
+function read_fixture_json(s::AbstractString)
+    at = Ref(1)
+    blank!() = while at[] <= ncodeunits(s) && s[at[]] in (' ', '\n', '\r', '\t')
+        at[] += 1
+    end
+    function value()
+        blank!()
+        c = s[at[]]
+        if c == '{'
+            at[] += 1
+            out = Dict{String,Any}()
+            blank!()
+            s[at[]] == '}' && (at[] += 1; return out)
+            while true
+                blank!()
+                key = value()
+                blank!()
+                s[at[]] == ':' || error("JSON: expected `:` at $(at[])")
+                at[] += 1
+                out[key] = value()
+                blank!()
+                c = s[at[]]
+                at[] += 1
+                c == '}' && return out
+                c == ',' || error("JSON: expected `,` at $(at[])")
+            end
+        elseif c == '['
+            at[] += 1
+            out = Any[]
+            blank!()
+            s[at[]] == ']' && (at[] += 1; return out)
+            while true
+                push!(out, value())
+                blank!()
+                c = s[at[]]
+                at[] += 1
+                c == ']' && return out
+                c == ',' || error("JSON: expected `,` at $(at[])")
+            end
+        elseif c == '"'
+            buf = IOBuffer()
+            j = at[] + 1
+            while s[j] != '"'
+                if s[j] == '\\'
+                    j += 1
+                    print(buf, s[j] == 'n' ? '\n' : s[j] == 't' ? '\t' : s[j])
+                else
+                    print(buf, s[j])
+                end
+                j = nextind(s, j)
+            end
+            at[] = j + 1
+            return String(take!(buf))
+        end
+        for (word, meant) in (("null", nothing), ("true", true), ("false", false))
+            if startswith(SubString(s, at[]), word)
+                at[] += length(word)
+                return meant
+            end
+        end
+        m = match(r"-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?", s, at[])
+        (m === nothing || m.offset != at[]) && error("JSON: no value at $(at[])")
+        at[] += length(m.match)
+        m.captures[1] === nothing && m.captures[2] === nothing ?
+            parse(Int, m.match) : parse(Float64, m.match)
+    end
+    value()
+end
+
+read_geo_json(text::AbstractString) = HAVE_JSON ? JSON.parse(text) : read_fixture_json(text)
+read_geo_file(file::AbstractString) = read_geo_json(read(file, String))
+
+# The same object with symbol keys, as `JSON3.read` gives it.
+symbol_keys(v::AbstractDict) = Dict{Symbol,Any}(Symbol(k) => symbol_keys(e) for (k, e) in v)
+symbol_keys(v::AbstractVector) = Any[symbol_keys(e) for e in v]
+symbol_keys(v) = v
+
+# The table a plot sends to the engine, read back from the request itself.
+sent_table(p, name) = read_geo_json(GrammarOfGraphics.wire_payload(p))["data"][name]
+
+# The line of code a refusal gives, between the last pair of backticks.
+direction(message) = Base.strip(split(message, '`')[end - 1])
+
+@testset "a GeoJSON object becomes the table of its positions" begin
+    HAVE_JSON || @info "SKIP: JSON.parsefile needs JSON (an [extras]); the geographic " *
+                       "files are read with the suite's own reader"
+    geo_dir = joinpath(@__DIR__, "..", "..", "..", "py-pkg", "gog", "tests", "geo")
+    same(a, b) = a === nothing ? b === nothing : b !== nothing && a == b
+    if isdir(geo_dir)
+        for f in ("regions", "routes", "places"), keys_as in (:strings, :symbols)
+            geo = read_geo_file(joinpath(geo_dir, f * ".geojson"))
+            keys_as === :symbols && (geo = symbol_keys(geo))
+            sent = sent_table(data(geo; name = "t") + point + x(:lon) + y(:lat), "t")
+            want = read_geo_file(joinpath(geo_dir, f * ".wire.json"))
+            for part in ("floats", "strings")
+                @test Set(keys(sent[part])) == Set(keys(want[part]))
+                for (column, values) in want[part]
+                    got = get(sent[part], column, Any[])
+                    @test length(got) == length(values) && all(same.(got, values))
+                end
+            end
+            @test isempty(sent["levels"]) && isempty(sent["dates"])
+        end
+        regions = read_geo_file(joinpath(geo_dir, "regions.geojson"))
+        @test occursin("<svg", render_svg(data(regions) + zone + x(:lon) + y(:lat) +
+                                          group(:name) + map()))
+        # Kept as given, so the same object bound twice is one table.
+        @test data(regions).frames["data"] === regions
+        twice = data(regions) + zone + x(:lon) + y(:lat) + group(:name) +
+            data(regions) + point + x(:lon) + y(:lat) + map()
+        @test length(twice.frames) == 1
+        @test Base.count("\"lon\":", GrammarOfGraphics.wire_payload(twice)) == 1
+    else
+        @info "SKIP: the shared geographic files are not beside this copy of the package"
+    end
+
+    bare = Dict("type" => "Point", "coordinates" => [1, 2])
+    @test keys(GrammarOfGraphics.geo_table(bare, nothing)) == (:lon, :lat, :piece)
+    wire = to_wire(bare, "p")
+    @test wire["floats"] == Dict("lon" => [1.0], "lat" => [2.0])
+    @test wire["strings"] == Dict("piece" => ["p1"])
+    # A table of columns with one called `type` is still a table.
+    columns = Dict("type" => ["Point", "LineString"], "n" => [1.0, 2.0])
+    @test data(columns).frames["data"] === columns
+    @test to_wire(columns, "t")["strings"]["type"] == ["Point", "LineString"]
+    @test occursin("<svg", render_svg(data(columns) + point + x(:n) + y(:type)))
+
+    # Each point of a MultiPoint is a piece, numbered to the width of the last.
+    ten = Dict("type" => "MultiPoint", "coordinates" => [[i, i] for i in 1:10])
+    @test to_wire(ten, "t")["strings"]["piece"] == ["p" * lpad(string(i), 2, '0') for i in 1:10]
+    # `id` and `altitude` are names gog makes only when the object has them, so
+    # a property may have either name until then.
+    square = Dict{String,Any}("type" => "Polygon",
+                              "coordinates" => Any[Any[[0, 0], [4, 0], [4, 4], [0, 0]]])
+    feature(g, properties = Dict{String,Any}("name" => "a")) =
+        Dict{String,Any}("type" => "Feature", "properties" => properties, "geometry" => g)
+    collection(features...) =
+        Dict{String,Any}("type" => "FeatureCollection", "features" => Any[features...])
+    own = to_wire(collection(feature(square, Dict{String,Any}("id" => "a", "altitude" => 2))), "t")
+    @test own["strings"]["id"] == fill("a", 4) && own["floats"]["altitude"] == fill(2.0, 4)
+    # A coordinate system in degrees is read; any other is refused.
+    crs(name) = Dict("type" => "name", "properties" => Dict("name" => name))
+    degrees = collection(feature(square))
+    degrees["crs"] = crs("urn:ogc:def:crs:OGC:1.3:CRS84")
+    @test to_wire(degrees, "t")["floats"]["lon"] == [0.0, 4.0, 4.0, 0.0]
+end
+
+@testset "a GeoJSON object is refused with the line to write" begin
+    square = Dict{String,Any}("type" => "Polygon",
+                              "coordinates" => Any[Any[[0, 0], [4, 0], [4, 4], [0, 0]]])
+    road = Dict{String,Any}("type" => "LineString", "coordinates" => Any[[0, 0], [1, 1]])
+    feature(g, properties = Dict{String,Any}("name" => "a")) =
+        Dict{String,Any}("type" => "Feature", "properties" => properties, "geometry" => g)
+    collection(features...) =
+        Dict{String,Any}("type" => "FeatureCollection", "features" => Any[features...])
+    message(f) = try
+        f()
+        ""
+    catch err
+        err isa GogError ? err.msg : rethrow()
+    end
+    # A direction is a line of Julia that runs: it is run on a copy, held where
+    # the message's name for it points, and the result draws.
+    followed(object, name, line) = begin
+        sandbox = Module()
+        Core.eval(sandbox, :($(Symbol(name)) = $(deepcopy(object))))
+        Core.eval(sandbox, Meta.parse(line))
+        # Read back by `eval` too: a binding it made is newer than this code.
+        Core.eval(sandbox, Symbol(name))
+    end
+
+    shapes = collection(feature(square), feature(road))
+    @refuses data(shapes; name = "shapes") "`data(shapes)` holds 1 region (Polygon or " *
+        "MultiPolygon) and 1 line (LineString or MultiLineString), and one table holds one kind"
+    split_line = direction(message(() -> data(shapes; name = "shapes")))
+    @test split_line == "filter!(f -> f[\"geometry\"][\"type\"] in (\"Polygon\", " *
+                        "\"MultiPolygon\"), shapes[\"features\"])"
+    @test data(followed(shapes, "shapes", split_line)) isa Plot
+    # Unnamed, the object is `x`; with symbol keys, the line spells symbols.
+    @refuses data(symbol_keys(shapes)) "`data(x)` holds 1 region"
+    symbol_line = direction(message(() -> data(symbol_keys(shapes))))
+    @test occursin("f[:geometry][:type]", symbol_line) && occursin("x[:features]", symbol_line)
+    @test data(followed(symbol_keys(shapes), "x", symbol_line)) isa Plot
+    places = collection(feature(square), feature(road),
+                        feature(Dict("type" => "Point", "coordinates" => [0, 0])),
+                        feature(Dict("type" => "Point", "coordinates" => [1, 1])))
+    @refuses data(places) "1 region (Polygon or MultiPolygon) and 1 line (LineString or " *
+        "MultiLineString) and 2 places (Point or MultiPoint)"
+
+    holes = collection(feature(square), feature(nothing))
+    @refuses data(holes; name = "holes") "feature 2 of `data(holes)` has no geometry, so " *
+        "its properties would have no row"
+    @test data(followed(holes, "holes", direction(message(() -> data(holes; name = "holes"))))) isa Plot
+    @refuses data(collection(feature(nothing), feature(nothing), feature(square))) "2 features " *
+        "of `data(x)` have no geometry (the first is feature 1)"
+    hollow = collection(feature(square), feature(Dict("type" => "Polygon", "coordinates" => [])))
+    @test data(followed(hollow, "x", direction(message(() -> data(hollow))))) isa Plot
+
+    clash = collection(feature(square, Dict{String,Any}("piece" => "x")))
+    @refuses data(clash; name = "clash") "`data(clash)` has a property named `piece`, and " *
+        "the table gog makes from it has a column `piece` of its own (one label for each " *
+        "ring, line or place)"
+    renamed = followed(clash, "clash", direction(message(() -> data(clash; name = "clash"))))
+    @test to_wire(renamed, "t")["strings"]["piece_name"] == fill("x", 4)
+    with_id = collection(feature(square, Dict{String,Any}("id" => "x")))
+    with_id["features"][1]["id"] = "A"
+    @refuses data(with_id) "has a property named `id`"
+
+    @refuses data(collection(feature(square, Dict{String,Any}("tags" => [1, 2]))); name = "listy") "property `tags` of `data(listy)` holds a list in feature 1, not one value"
+    @refuses data(collection(feature(square, Dict{String,Any}("code" => 1)),
+                             feature(square, Dict{String,Any}("code" => "1A")))) "property " *
+        "`code` of `data(x)` holds numbers in some features and text in others (features 1 and 2)"
+    @refuses data(Dict("type" => "Point", "coordinates" => [1])) "has a position that is " *
+        "not two or three numbers"
+    @refuses data(Dict("type" => "Polygon", "coordinates" => [[]])) "has a ring or a line " *
+        "with no positions"
+    @refuses data(Dict("type" => "FeatureCollection")) "has `type` FeatureCollection but no " *
+        "list of `features`"
+    @refuses data(collection(square)) "item 1 of the features of `data(x)` is not a Feature"
+    mercator = collection(feature(square))
+    mercator["crs"] = Dict("type" => "name",
+                           "properties" => Dict("name" => "urn:ogc:def:crs:EPSG::3857"))
+    @refuses data(mercator) "names its coordinate system as `urn:ogc:def:crs:EPSG::3857`, " *
+        "not longitude and latitude in degrees"
+    mixed = Dict("type" => "GeometryCollection",
+                 "geometries" => [Dict("type" => "Point", "coordinates" => [0, 0])])
+    @refuses data(mixed; name = "mixed") "feature 1 of `data(mixed)` is a GeometryCollection. " *
+        "gog reads Point, LineString and Polygon and their Multi forms, one kind for each " *
+        "feature, so split it into features of one kind first."
+    @refuses data("counties.shp") "`data(\"counties.shp\")` is the name of a file, and " *
+        "`data()` takes a table already in your session"
+    @refuses data("counties.shp") "ogr2ogr -f GeoJSON counties.geojson counties.shp"
+    @refuses data("x.geojson") "Read the file first, as in `data(JSON.parsefile(\"x.geojson\"))`"
+
+    # A type is read in RFC 7946's own case, so "polygon" is refused, never read
+    # as a region that adds no rows.
+    @refuses data(collection(feature(Dict("type" => "polygon",
+                                          "coordinates" => square["coordinates"])))) "feature " *
+        "1 of `data(x)` is a polygon, which is not one of the six geometry types gog reads: " *
+        "`Point`, `MultiPoint`, `LineString`, `MultiLineString`, `Polygon` and `MultiPolygon`."
+    # A geometry with no positions anywhere is refused, never left out.
+    @refuses data(collection(feature(square),
+                             feature(Dict("type" => "MultiPolygon", "coordinates" => [[]])))) "feature " *
+        "2 of `data(x)` has a geometry with no positions, so it is not GeoJSON gog can read"
+    # One Feature has no features to filter: its own properties are renamed, and
+    # with no geometry it has nothing to draw.
+    @refuses data(feature(nothing); name = "one") "`data(one)` is a Feature with no geometry, " *
+        "so there is nothing to draw."
+    @refuses data(Dict("type" => "Polygon", "coordinates" => [])) "`data(x)` is a Polygon " *
+        "with no positions, so there is nothing to draw."
+    lone = feature(square, Dict{String,Any}("lat" => 1))
+    @refuses data(lone; name = "lone") "has a column `lat` of its own"
+    lone_line = direction(message(() -> data(lone; name = "lone")))
+    @test lone_line == "lone[\"properties\"][\"lat_name\"] = pop!(lone[\"properties\"], \"lat\")"
+    @test to_wire(followed(lone, "lone", lone_line), "t")["floats"]["lat_name"] == fill(1.0, 4)
+end
+
 @testset "a sentence reaches the engine and comes back an SVG" begin
     svg = render_svg(data(df) + point + x(:x) + y(:y) + color(:group))
     @test startswith(svg, "<svg xmlns=\"http://www.w3.org/2000/svg\"")

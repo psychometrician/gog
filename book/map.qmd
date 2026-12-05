@@ -795,14 +795,62 @@ the table, repeat each ring's first row as its last row.
 
 ## Boundaries from a file {#boundaries-from-a-file}
 
-Boundaries for your own maps are often stored in a file, such as a shapefile or
-a GeoJSON file. Such a file keeps each region's whole outline together, not one
-row for each point. gog needs one row for each point of an outline, as in
-`world_borders`. Each point has to be a longitude and a latitude in degrees.
-Some files store each point in meters on a flat map instead, and a map refuses
-such a table. R and Python read either kind of file with a package, and Julia
-and JavaScript read a GeoJSON file. The chapter for each language shows how,
-with an example:
+Boundaries for your own maps are often stored in a map file, such as a
+shapefile or a GeoJSON file. Such a file keeps each region's whole outline
+together, not one row for each point. The book's `south_america.geojson` is a
+GeoJSON file of this kind, published at the same address as the book's tables:
+`https://psychometrician.github.io/gog-book/data/south_america.geojson`. Save it
+in your working folder to run the example. It holds one **feature**, GeoJSON's
+word for one region and the values stored with it, for each of 13 places: the
+12 countries of South America and the Falkland Islands. A feature's stored
+values are its **properties**. Here they are the name in `country` and the 2007
+life expectancy in `life`, which is missing for three of the 13. Each language
+reads the file with its own function for JSON, and `data()` takes what that
+function returns:
+
+```{r}
+#| echo: false
+spellings(
+  r = r"(south_america <- jsonlite::read_json("south_america.geojson"))",
+  python = r"(import json
+south_america = json.load(open("south_america.geojson")))",
+  julia = r"(using JSON
+south_america = JSON.parsefile("south_america.geojson"))",
+  js = r"(import fs from "node:fs";
+const south_america = JSON.parse(fs.readFileSync("south_america.geojson", "utf8"));)"
+)
+```
+
+```{r}
+#| include: false
+south_america <- jsonlite::read_json("data/south_america.geojson")
+```
+
+```{r}
+data(south_america) + zone + x(lon) + y(lat) + group(country) +
+  style(border_color = "white") + map()
+```
+
+*"Given South America: zones, x is lon, y is lat, grouped by country, with
+border color white, in the map space."*
+
+`data()` turns it into a table with one row for each point of each outline, 380
+rows in all. `lon` and `lat` hold the point's longitude and latitude, and `piece`
+numbers each ring, from `p01` to `p15`. Argentina and Chile each have two rings,
+one for the mainland and one for Tierra del Fuego. The properties, `country` and
+`life`, come after these columns, and each feature's values are repeated on
+every row of its outline. `lon`, `lat`, `piece` and `country` are named as in
+`world_borders`, so the sentences above that use only these columns draw this
+table too.
+
+Each point has to be a longitude and a latitude in degrees. Some files store
+each point already projected onto a flat map, usually as meters east and north
+of a fixed point. `data()` refuses such a file when the file names its flat map.
+A map refuses a latitude beyond -90 or 90, which a table in meters nearly always
+has. Each message says how to convert the points to degrees. R reads a shapefile
+with the sf package and Python with geopandas, and `data()` takes what each
+returns. In Julia and JavaScript, `data()` takes only GeoJSON, so a shapefile is
+converted to GeoJSON first. The chapter for each language shows how, with an example:
 [R](bindings/r.qmd#reading-a-map-file),
 [Python](bindings/python.qmd#reading-a-map-file),
 [Julia](bindings/julia.qmd#reading-a-map-file) and

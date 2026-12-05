@@ -455,6 +455,303 @@ assert (data(df) + point)._wire()[0]["data"] == "df"
 ok("`data(df)` captures the table's name from the caller's frame")
 
 # ---------------------------------------------------------------------------
+# A geographic table: GeoJSON as `json.load()` returns it, `__geo_interface__`,
+# or a GeoDataFrame
+# ---------------------------------------------------------------------------
+
+# `data()` turns each into one row for each position (`lon`, `lat`, `piece`,
+# `altitude` and `id` when present, then the properties). The three files in
+# tests/geo are read by all four suites, and each compares the table its binding
+# sends to the engine with the `.wire.json` written by hand beside it, so four
+# implementations are held to one table.
+from gog import render as _geo_render  # noqa: E402
+from gog.geo import geo_kind as _geo_kind  # noqa: E402
+
+_GEO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "geo")
+
+
+def _geo_file(name):
+    with open(os.path.join(_GEO_DIR, name), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _geo_sent(plot, table):
+    """The table a plot sends to the engine, as the request carries it."""
+    return json.loads(_geo_render._payload(plot))["data"][table]
+
+
+def _numbers(values):
+    return [None if v is None else float(v) for v in values]
+
+
+for _f in ("regions", "routes", "places"):
+    _sent = _geo_sent(data(_geo_file(f"{_f}.geojson"), name="t") + point + x(col.lon) + y(col.lat), "t")
+    _want = _geo_file(f"{_f}.wire.json")
+    for _part in ("floats", "strings"):
+        assert set(_sent[_part]) == set(_want[_part]), \
+            f"FAIL: {_f}.geojson sends {_part} columns {sorted(_sent[_part])}"
+        for _col, _expected in _want[_part].items():
+            _got = _sent[_part][_col]
+            if _part == "floats":
+                _got, _expected = _numbers(_got), _numbers(_expected)
+            assert _got == _expected, f"FAIL: {_f}.geojson column `{_col}` differs: {_got}"
+    assert not _sent["levels"] and not _sent["dates"], _sent
+    ok(f"data() reads {_f}.geojson into the shared table")
+
+regions = _geo_file("regions.geojson")
+assert "<svg" in render_svg(data(regions) + zone + x(col.lon) + y(col.lat) + group(col.name) + map()), \
+    "FAIL: a GeoJSON table should draw on a map"
+# Tables are known by identity, so `data()` keeps the object as given and the
+# table is made at the wire: the same object bound twice is one table.
+_twice = data(regions) + zone + x(col.lon) + y(col.lat) + group(col.name) + \
+    data(regions) + point + x(col.lon) + y(col.lat) + map()
+assert list(_twice.frames) == ["regions"] and _twice.frames["regions"] is regions, \
+    "FAIL: one GeoJSON object bound twice should be one table"
+assert "<svg" in render_svg(_twice)
+# `to_wire` is the one function that reads a table's columns, for the drawing
+# and for the page block alike, so it is the one that knows a geographic object.
+assert list(_geo_render.to_wire(regions, "regions")["floats"])[:2] == ["lon", "lat"]
+_bare = _geo_sent(data(json.loads('{"type": "Point", "coordinates": [1, 2]}'), name="p")
+                  + point + x(col.lon) + y(col.lat), "p")
+assert list(_bare["floats"]) == ["lon", "lat"] and list(_bare["strings"]) == ["piece"], _bare
+# A dict of columns with a column called `type` is a table, whatever the column holds.
+for _columns in ({"type": ["Point", "Line"], "n": [1.0, 2.0]}, {"type": "Point", "n": 1},
+                 {"type": ["Feature"], "geometry": [1.0]}):
+    assert _geo_kind(_columns) is None, _columns
+_typed = _geo_sent(data({"type": ["Point", "Line"], "n": [1.0, 2.0]}, name="typed")
+                   + point + x(col.n) + y(col.type), "typed")
+assert _typed["strings"] == {"type": ["Point", "Line"]} and _typed["floats"] == {"n": [1.0, 2.0]}
+ok("a GeoJSON object draws, binds once, and a table with a `type` column stays a table")
+
+
+# Anything with `__geo_interface__` is read through it: a shapely geometry hands
+# back tuples, a fiona feature a dict with an `id` and its properties.
+class _Kite:
+    __geo_interface__ = {"type": "Feature", "id": "k", "properties": {"name": "kite"},
+                         "geometry": {"type": "LineString", "coordinates": [[0, 0], [1, 1], [2, 0]]}}
+
+
+class _Ring:
+    @property
+    def __geo_interface__(self):
+        return {"type": "Polygon",
+                "coordinates": (((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0)),)}
+
+
+kite, ring = _Kite(), _Ring()
+_sent = _geo_sent(data(kite) + path + x(col.lon) + y(col.lat), "kite")
+assert _sent["floats"] == {"lon": [0.0, 1.0, 2.0], "lat": [0.0, 1.0, 0.0]}, _sent
+assert _sent["strings"] == {"piece": ["p1"] * 3, "id": ["k"] * 3, "name": ["kite"] * 3}, _sent
+_sent = _geo_sent(data(ring) + zone + x(col.lon) + y(col.lat) + group(col.piece), "ring")
+assert _sent["floats"]["lon"] == [0.0, 1.0, 1.0, 0.0] and _sent["strings"] == {"piece": ["p1"] * 4}
+assert "<svg" in render_svg(data(ring) + zone + x(col.lon) + y(col.lat) + group(col.piece) + map())
+ok("an object with `__geo_interface__` is read through it, tuples and all")
+
+
+def _geo_refuses(what, thunk, fragment):
+    """A refusal that leads with `gog: ` and says `fragment`; returns the message."""
+    try:
+        thunk()
+    except GogError as error:
+        text = str(error)
+        assert text.startswith("gog: "), f"FAIL: no `gog: ` prefix: {text}"
+        assert fragment in text, f"FAIL: {what}: {fragment!r} not in {text!r}"
+        ok(f"{what} refused: {text[:88]}")
+        return text
+    raise AssertionError(f"FAIL: {what} was accepted, and should have been refused")
+
+
+def _direction(text):
+    """The code a refusal says to write: what stands between "as in `" (or ": `")
+    and the closing "`." at the end."""
+    start = text.rfind("as in `")
+    start = start + len("as in `") if start >= 0 else text.rfind(": `") + len(": `")
+    return text[start:text.rindex("`.")]
+
+
+_square = '{"type":"Polygon","coordinates":[[[0,0],[4,0],[4,4],[0,0]]]}'
+
+
+def _feature(geometry, props='{"name":"a"}', extra=""):
+    return f'{{"type":"Feature"{extra},"properties":{props},"geometry":{geometry}}}'
+
+
+def _collection(*features, extra=""):
+    return json.loads(f'{{"type":"FeatureCollection"{extra},"features":[{",".join(features)}]}}')
+
+
+# Regions and lines in one table, refused toward one table each; the direction
+# runs, and what it leaves draws.
+shapes = _collection(_feature(_square), _feature('{"type":"LineString","coordinates":[[0,0],[1,1]]}'))
+_said = _geo_refuses("regions and lines in one table", lambda: data(shapes),
+                     "`data(shapes)` holds 1 region (Polygon or MultiPolygon) and 1 line "
+                     "(LineString or MultiLineString), and one table holds one kind")
+exec(_direction(_said))
+assert "<svg" in render_svg(data(shapes) + zone + x(col.lon) + y(col.lat) + group(col.piece) + map())
+places = _collection(*[_feature('{"type":"Point","coordinates":[0,0]}')] * 2,
+                     _feature('{"type":"MultiPolygon","coordinates":[[[[0,0],[1,0],[1,1],[0,0]]]]}'))
+_geo_refuses("places and a region in one table", lambda: data(places),
+             "holds 2 places (Point or MultiPoint) and 1 region (Polygon or MultiPolygon)")
+
+holes = _collection(_feature(_square), _feature("null"))
+_said = _geo_refuses("a feature with no geometry", lambda: data(holes),
+                     "feature 2 of `data(holes)` has no geometry, so its properties would have no row")
+exec(_direction(_said))
+assert len(holes["features"]) == 1, "the direction should remove the feature with no geometry"
+voids = _collection(_feature('{"type":"Point","coordinates":[]}'), _feature("null"), _feature(_square))
+_geo_refuses("features with no geometry", lambda: data(voids),
+             "2 features of `data(voids)` have no geometry (the first is feature 1)")
+# One Feature, or a bare geometry, has no list of features to filter.
+lone = json.loads(_feature("null"))
+_geo_refuses("one Feature with no geometry", lambda: data(lone),
+             "`data(lone)` is a Feature with no geometry, so there is nothing to draw.")
+dot = json.loads('{"type":"Point","coordinates":[]}')
+_geo_refuses("a bare geometry with no positions", lambda: data(dot),
+             "`data(dot)` is a Point with no positions, so there is nothing to draw.")
+# A MultiPolygon whose parts hold no rings gives no row, and is refused rather
+# than left out of the table.
+hull = _collection(_feature(_square), _feature('{"type":"MultiPolygon","coordinates":[[]]}'))
+_geo_refuses("a geometry with no positions",
+             lambda: render_svg(data(hull) + zone + x(col.lon) + y(col.lat) + group(col.piece) + map()),
+             "feature 2 of `data(hull)` has a geometry with no positions, so it is not GeoJSON")
+# A geometry's name is exact (RFC 7946), so `polygon` is no kind gog reads.
+lower = _collection(_feature('{"type":"polygon","coordinates":[[[0,0],[4,0],[4,4],[0,0]]]}'))
+_geo_refuses("a geometry type in the wrong case", lambda: data(lower),
+             "gog: feature 1 of `data(lower)` is a polygon, which is not one of the six geometry "
+             "types gog reads: `Point`, `MultiPoint`, `LineString`, `MultiLineString`, `Polygon` "
+             "and `MultiPolygon`.")
+flat = json.loads('{"type":"Polygon","coordinates":[]}')
+_geo_refuses("a bare Polygon with no coordinates", lambda: data(flat),
+             "gog: `data(flat)` is a Polygon with no positions, so there is nothing to draw.")
+
+clash = _collection(_feature(_square, '{"piece": "x"}'))
+_said = _geo_refuses("a property named like a column gog makes", lambda: data(clash),
+                     "`data(clash)` has a property named `piece`, and the table gog makes from "
+                     "it has a column `piece` of its own (one label for each ring, line or place)")
+exec(_direction(_said))
+assert "<svg" in render_svg(data(clash) + zone + x(col.lon) + y(col.lat) + group(col.piece_name) + map())
+# One Feature is renamed in its own properties.
+single = json.loads(_feature(_square, '{"piece": "x"}'))
+_said = _geo_refuses("one Feature's property named like a column gog makes", lambda: data(single),
+                     'as in `single["properties"]["piece_name"] = single["properties"].pop("piece")`.')
+exec(_direction(_said))
+assert "<svg" in render_svg(data(single) + zone + x(col.lon) + y(col.lat) + group(col.piece_name) + map())
+_geo_refuses("a property named `id` beside the feature's own", lambda: data(
+    _collection(_feature(_square, '{"id": 3}', extra=',"id":"A"'))), "(each feature's `id`)")
+high = _collection(_feature('{"type":"Point","coordinates":[1,2,30]}', '{"altitude": "high"}'))
+_geo_refuses("a property named `altitude` beside a third number", lambda: data(high),
+             "has a column `altitude` of its own (the third number of each position)")
+# Only a column gog makes can clash: with no third number, and no feature `id`,
+# a property of either name is kept.
+_kept = _geo_sent(data(_collection(_feature(_square, '{"altitude": 2, "id": "z"}')), name="kept")
+                  + point + x(col.lon) + y(col.lat), "kept")
+assert _kept["floats"]["altitude"] == [2.0] * 4 and _kept["strings"]["id"] == ["z"] * 4, _kept
+
+listy = _collection(_feature(_square, '{"tags": [1, 2]}'))
+_geo_refuses("a property that is not one value", lambda: data(listy),
+             "property `tags` of `data(listy)` holds a list in feature 1, not one value")
+nested = _collection(_feature(_square), _feature(_square, '{"name": {"en": "b"}}'))
+_geo_refuses("a property holding a dict", lambda: data(nested),
+             "property `name` of `data(nested)` holds a dict in feature 2")
+kinds = _collection(_feature(_square, '{"code": 1}'), _feature(_square, '{"code": "1A"}'))
+_geo_refuses("a property of two kinds", lambda: data(kinds),
+             "holds numbers in some features and text in others (features 1 and 2)")
+flags = _collection(_feature(_square, '{"wet": true}'), _feature(_square, '{"wet": 0}'))
+_geo_refuses("a property of True and False and numbers", lambda: data(flags),
+             "holds True and False in some features and numbers in others")
+
+# A position is read when the table is made, so these two are refused when the
+# plot is drawn, in the same words.
+short = _collection(_feature('{"type":"Point","coordinates":[1]}'))
+_geo_refuses("a position of one number",
+             lambda: render_svg(data(short) + point + x(col.lon) + y(col.lat)),
+             "feature 1 of `data(short)` has a position that is not two or three numbers")
+hollow = _collection(_feature('{"type":"Polygon","coordinates":[[]]}'))
+_geo_refuses("a ring with no positions",
+             lambda: render_svg(data(hollow) + zone + x(col.lon) + y(col.lat)),
+             "feature 1 of `data(hollow)` has a ring or a line with no positions")
+
+empty = json.loads('{"type":"FeatureCollection"}')
+_geo_refuses("a FeatureCollection with no features", lambda: data(empty), "but no list of `features`")
+loose = _collection('{"type":"Point","coordinates":[0,0]}')
+_geo_refuses("a feature that is not a Feature", lambda: data(loose),
+             "item 1 of the features of `data(loose)` is not a Feature")
+mercator = _collection(_feature(_square), extra=(',"crs":{"type":"name","properties":'
+                                                 '{"name":"urn:ogc:def:crs:EPSG::3857"}}'))
+_geo_refuses("GeoJSON naming another coordinate system", lambda: data(mercator),
+             "names its coordinate system as `urn:ogc:def:crs:EPSG::3857`")
+_degrees = _collection(_feature(_square), extra=(',"crs":{"type":"name","properties":'
+                                                 '{"name":"urn:ogc:def:crs:OGC:1.3:CRS84"}}'))
+assert "<svg" in render_svg(data(_degrees, name="degrees") + zone + x(col.lon) + y(col.lat)
+                            + group(col.piece) + map())
+mixed = json.loads('{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[0,0]}]}')
+_geo_refuses("a GeometryCollection", lambda: data(mixed),
+             "feature 1 of `data(mixed)` is a GeometryCollection")
+_geo_refuses("the name of a shapefile", lambda: data("counties.shp"),
+             "`data(\"counties.shp\")` is the name of a file, and `data()` takes a table already "
+             "in your session. Read the file first, as in "
+             "`data(geopandas.read_file(\"counties.shp\"))`.")
+_geo_refuses("the name of a GeoJSON file", lambda: data("borders.geojson"),
+             ", or `data(json.load(open(\"borders.geojson\")))` without geopandas.")
+
+
+# Through `__geo_interface__`, a direction first reads the object's dict.
+class _Mixed:
+    __geo_interface__ = _collection(
+        _feature(_square), _feature('{"type":"LineString","coordinates":[[0,0],[1,1]]}'))
+
+
+odd = _Mixed()
+_geo_refuses("regions and lines through `__geo_interface__`", lambda: data(odd),
+             'as in `geo = odd.__geo_interface__`, then `geo["features"] = [f for f in geo["features"]')
+
+
+class _Broken:
+    __geo_interface__ = {"type": "Polygon"}
+
+
+broken = _Broken()
+_geo_refuses("a `__geo_interface__` that is not GeoJSON", lambda: data(broken),
+             "`data(broken)` has a `__geo_interface__`, but what it returns is not GeoJSON")
+
+# A GeoDataFrame is read as R reads sf: its columns keep their types, and the row
+# index is not a column, though its `__geo_interface__` would write it as `id`.
+# geopandas is not a dependency, so this block skips without it.
+try:
+    import geopandas as _gpd
+    import pandas as _gpd_pd
+    from shapely.geometry import LineString as _LineString, Polygon as _Polygon
+except ImportError:
+    _gpd = None
+if _gpd is None:
+    print("SKIP: geopandas not installed, so a GeoDataFrame is not read here")
+else:
+    counties = _gpd.GeoDataFrame(
+        {"kind": _gpd_pd.Categorical(["b", "a"], categories=["b", "a"]),
+         "seen": _gpd_pd.to_datetime(["2024-01-01", "2024-02-01"])},
+        geometry=[_Polygon([(0, 4), (4, 4), (4, 0), (0, 4)]), _Polygon([(6, 0), (8, 0), (7, 2), (6, 0)])],
+        crs=4326)
+    _sent = _geo_sent(data(counties) + zone + x(col.lon) + y(col.lat) + group(col.kind) + map(), "counties")
+    assert list(_sent["floats"]) == ["lon", "lat", "seen"] and list(_sent["strings"]) == ["piece", "kind"], _sent
+    assert _sent["levels"] == {"kind": ["b", "a"]} and "seen" in _sent["dates"], _sent
+    assert _sent["strings"]["piece"] == ["p1"] * 4 + ["p2"] * 4, _sent
+    assert "<svg" in render_svg(data(counties) + zone + x(col.lon) + y(col.lat) + group(col.kind) + map())
+    ok("data() reads a GeoDataFrame by its columns, keeping a categorical and a date, with no `id`")
+    meters = counties.to_crs(32119)
+    _said = _geo_refuses("a GeoDataFrame on a flat map", lambda: data(meters),
+                         "`data(meters)` is stored on a flat map (EPSG:32119), not in longitude "
+                         "and latitude degrees")
+    assert _direction(_said) == "data(meters.to_crs(4326))", _said
+    roads = _gpd.GeoDataFrame({"n": [1, 2]}, geometry=[
+        _Polygon([(0, 0), (1, 0), (1, 1), (0, 0)]), _LineString([(0, 0), (1, 1)])], crs=4326)
+    _said = _geo_refuses("a GeoDataFrame of regions and lines", lambda: data(roads),
+                         'data(roads[roads.geom_type.isin(["Polygon", "MultiPolygon"])])')
+    with contextlib.redirect_stderr(io.StringIO()):  # the split table has no name of its own
+        assert "<svg" in render_svg(eval(_direction(_said)) + zone + x(col.lon) + y(col.lat)
+                                    + group(col.piece) + map())
+    ok("a GeoDataFrame's directions run in geopandas")
+
+# ---------------------------------------------------------------------------
 # A declared category order is the table's own: a pandas Categorical
 # ---------------------------------------------------------------------------
 

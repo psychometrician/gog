@@ -1,0 +1,12 @@
+{
+  "floats": {
+    "lon":      [0, 1, 2, 3, 4, 5, 6, 7],
+    "lat":      [0, 1, 1, 0, 1, 0, 1, 0],
+    "altitude": [10, 20, 30, null, null, null, null, null],
+    "id":       [1, 1, 1, 2, 2, 2, 2, 2]
+  },
+  "strings": {
+    "piece": ["p1", "p1", "p1", "p2", "p2", "p3", "p3", "p3"],
+    "name":  ["North", "North", "North", "Split", "Split", "Split", "Split", "Split"]
+  }
+}

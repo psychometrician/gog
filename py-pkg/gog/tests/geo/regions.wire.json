@@ -1,0 +1,14 @@
+{
+  "floats": {
+    "lon":   [0, 4, 4, 0, 0, 1, 1, 3, 3, 1, 6, 8, 8, 6, 6, 8, 7, 6],
+    "lat":   [0, 0, 4, 4, 0, 1, 3, 3, 1, 1, 0, 0, 2, 0, 3, 3, 5, 3],
+    "value": [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, null, null, null, null, null, null, null, null],
+    "rank":  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
+  },
+  "strings": {
+    "piece": ["p1", "p1", "p1", "p1", "p1", "p2", "p2", "p2", "p2", "p2", "p3", "p3", "p3", "p3", "p4", "p4", "p4", "p4"],
+    "id":    ["A", "A", "A", "A", "A", "A", "A", "A", "A", "A", "B", "B", "B", "B", "B", "B", "B", "B"],
+    "name":  ["Square", "Square", "Square", "Square", "Square", "Square", "Square", "Square", "Square", "Square", "Islands", "Islands", "Islands", "Islands", "Islands", "Islands", "Islands", "Islands"],
+    "note":  ["has a hole", "has a hole", "has a hole", "has a hole", "has a hole", "has a hole", "has a hole", "has a hole", "has a hole", "has a hole", null, null, null, null, null, null, null, null]
+  }
+}

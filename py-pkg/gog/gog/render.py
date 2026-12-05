@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from .errors import GogError
+from .geo import as_table as as_geo_table
 
 # ---------------------------------------------------------------------------
 # Find the gog-cli binary
@@ -165,7 +166,9 @@ def find_gog_cli() -> str:
 # nothing installed, which is what a smoke test and a first plot should need.
 # Anything carrying `.columns` and `df[name]` is pandas (and polars, and
 # whatever else adopts the shape) — duck-typed rather than imported, so the
-# binding keeps the engine's promise of depending on nothing.
+# binding keeps the engine's promise of depending on nothing. A geographic
+# object (a GeoDataFrame, `__geo_interface__`, a GeoJSON dict) is turned into a
+# table of the first kind before either is read (`geo.py`).
 # ---------------------------------------------------------------------------
 
 
@@ -435,6 +438,14 @@ def to_wire(frame: Any, table: str, reads: Optional[set] = None) -> Dict[str, An
     strings: Dict[str, List[Optional[str]]] = {}
     levels: Dict[str, List[str]] = {}
     dates: Dict[str, str] = {}
+
+    # A geographic object becomes the table of its positions here and nowhere
+    # else (§8, "The table may be geographic"). This is the one function that
+    # reads a table's columns, reached by `_payload` for every drawing and by
+    # `_interactive_block` for the page, so neither can see the object's
+    # `geometry` where the plot reads `lon`. `data()` already checked it, and
+    # kept it as given so that one object bound twice is one table.
+    frame = as_geo_table(frame, table)
 
     for name in _frame_columns(frame, table):
         read = reads is None or name in reads

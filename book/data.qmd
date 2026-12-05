@@ -44,7 +44,10 @@ table or convert it to a special type first. Part VI, [The host language](parts/
 shows how each language builds one.
 The [R](bindings/r.qmd) chapter also lists the twenty names that gog and base R
 both use. For the twelve that are functions, it shows how to call base R's
-version, such as `base::order()`.
+version, such as `base::order()`. A map's boundaries can also be given as a map
+file your language has read: an sf object in R, a GeoDataFrame in Python, or
+GeoJSON in any of the four. `data()` turns it into a table with one row for each
+point ([Boundaries from a file](map.qmd#boundaries-from-a-file)).
 
 When you write `data(gapminder_2007)`, gog receives the table's values and also
 keeps its name, `gapminder_2007`. The name matters as soon as a plot has more than one table.

@@ -46,6 +46,7 @@ using Random: randstring
 include("errors.jl")
 include("json.jl")
 include("columns.jl")
+include("geo.jl")
 include("spec.jl")
 include("atoms.jl")
 include("render.jl")

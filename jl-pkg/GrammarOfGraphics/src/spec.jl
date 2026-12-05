@@ -260,6 +260,10 @@ DataFrames. Each column holds one kind of value: numbers, text, `true` and
 `false`, `Date` or `DateTime`. A missing value is `missing`. A
 `CategoricalArray` keeps the order of its categories.
 
+A geographic object is a table too: GeoJSON, as `JSON.parsefile` or `JSON3.read`
+returns it. It becomes one row for each position of its regions, lines or
+places, so a map is written with the same words as any other plot.
+
 A `data()` written later in a sentence gives its table to the mark written
 right after it: `data(cars) + point + x(:wt) + y(:mpg) + data(notes) + text + ...`.
 
@@ -268,7 +272,15 @@ A named tuple of one column needs a comma before its closing parenthesis:
 named argument `life`, and gog refuses the call with the comma in its message.
 
 # Arguments
-- `table`: the table, in one of the forms above.
+- `table`: the table, in one of the forms above, or a geographic object: a
+  parsed GeoJSON FeatureCollection, Feature or geometry, with keys that are
+  strings or symbols. A geographic object becomes one row for each position,
+  with columns `lon` and `lat` in degrees, `piece` (one label for each ring,
+  line or place), `altitude` and `id` when the object has them, and then its
+  properties. An object that names a coordinate system other than longitude and
+  latitude in degrees is refused, and so is an object mixing regions, lines and
+  places, which one table cannot hold. A string naming a file is refused with
+  the line that reads it, since `data()` takes a table already in the session.
 - `name`: the name messages use for the table, a string. Julia cannot see the
   name of the variable you passed, so a table without one is called `data`,
   then `data2`, and so on. Give one when you want a message to name your table.
@@ -278,6 +290,8 @@ Returns a [`Plot`](@ref), the start of a sentence, which `+` extends.
 
 # Examples
 ```julia
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+
 cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
         mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4])
 
@@ -285,6 +299,11 @@ p = data(cars) + point + x(:wt) + y(:mpg)
 
 # Naming the table, which matters when a plot has more than one.
 q = data(cars, name = "cars") + point + x(:wt) + y(:mpg)
+
+# A geographic object becomes the table of its positions.
+square = Dict("type" => "Polygon",
+              "coordinates" => [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]])
+m = data(square) + zone + x(:lon) + y(:lat) + group(:piece) + map()
 ```
 """
 function data(table; name = nothing)
@@ -298,6 +317,13 @@ function data(table; name = nothing)
                        "`data(df)`, then the columns are symbols inside the plot: " *
                        "`+ x(:gdp)`."))
     end
+    # A file's name is refused with the reader to write. A geographic object is
+    # checked here, so each refusal names this `data()`, and kept as given: it
+    # becomes the table of its positions in `to_wire`, so the same object bound
+    # twice stays one table (ruled 2026-12-05).
+    file = geo_file_refusal(table)
+    file === nothing || throw(GogError(file))
+    geo_table(table, name; keep = false)
 
     plot = new_plot()
     resolved = name_for!(plot, table, name)

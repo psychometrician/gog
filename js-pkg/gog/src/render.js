@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe } from "./columns.js";
 import { GogError, refuseUnknownOptions } from "./errors.js";
+import { geoTable, isGeographic } from "./geo.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EXE = process.platform === "win32" ? "gog-cli.exe" : "gog-cli";
@@ -453,8 +454,10 @@ function specWords(node, words = new Set()) {
  * A column that mixes numbers and text is refused, since a scale reads a
  * column as one kind of thing.
  *
- * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>} table An object of columns, or
- *   an array of rows.
+ * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>|{type: string}} table An object of columns,
+ *   an array of rows, or a geographic object, GeoJSON as `JSON.parse()`
+ *   returns it, which first becomes the table of its positions that `data()`
+ *   describes.
  * @param {string} name The table's name, used in the messages about it.
  * @param {Set<string>} [reads] The names the plot reads. A value no scale can
  *   place, such as `Infinity`, is refused in a column named here, and crosses as
@@ -478,6 +481,11 @@ function specWords(node, words = new Set()) {
  *   color(col.cylinders));
  */
 export function to_wire(table, name, reads) {
+  // A geographic object becomes the table of its positions here, the one place
+  // every table becomes the wire's, as a `query()` table is resolved just before.
+  // `data()` has already checked it, so a refusal here means the object changed
+  // after `data()` read it, or a tool called this directly.
+  if (isGeographic(table)) table = geoTable(table, `\`${name}\``);
   if (Array.isArray(table) && table.length) table = rowsToColumns(table);
   if (table === null || typeof table !== "object" || Array.isArray(table)) {
     throw new GogError(

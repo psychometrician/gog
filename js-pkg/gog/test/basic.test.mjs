@@ -5443,6 +5443,115 @@ test("data(rows) takes an array of row objects, as the query refusals advise", (
   refuses(() => data([1, 2]), /something other than rows/);
 });
 
+// --- A geographic table: GeoJSON, as `JSON.parse()` returns it -------------------
+// `data()` turns it into one row for each position (`lon`, `lat`, `piece`, `altitude`
+// and `id` when present, then the properties). The three files in py-pkg/gog/tests/geo
+// are read by all four suites, and each compares the table its binding sends to the
+// engine with the `.wire.json` written by hand beside it, so four implementations are
+// held to one table. `data()` keeps the object as given, and `to_wire` turns it into
+// that table, so these tests read what `to_wire` sends.
+const GEO = new URL("../../../py-pkg/gog/tests/geo/", import.meta.url);
+const readGeo = (file) => JSON.parse(fs.readFileSync(new URL(file, GEO), "utf8"));
+
+test("data() reads each shared GeoJSON file into the shared table", () => {
+  for (const f of ["regions", "routes", "places"]) {
+    const geo = readGeo(`${f}.geojson`);
+    const p = plot(data(geo, { name: "t" }), point, x(col.lon), y(col.lat));
+    const sent = to_wire(p.frames.t, "t");
+    const want = readGeo(`${f}.wire.json`);
+    for (const part of ["floats", "strings"]) {
+      assert.deepEqual(Object.keys(sent[part]).sort(), Object.keys(want[part]).sort(),
+        `${f}.geojson sends its ${part} columns`);
+      for (const [column, values] of Object.entries(want[part])) {
+        assert.deepEqual(sent[part][column], values, `${f}.geojson column \`${column}\``);
+      }
+    }
+    assert.deepEqual(sent.levels, {});
+    assert.deepEqual(sent.dates, {});
+  }
+});
+
+test("a GeoJSON object draws, binds once, and a table named like one stays a table", () => {
+  const regions = readGeo("regions.geojson");
+  assert.match(render_svg(plot(data(regions), zone, x(col.lon), y(col.lat), group(col.name), map())),
+    /^<svg/);
+  // One object written twice is one table, because the object is kept as given.
+  const twice = plot(data(regions), zone, x(col.lon), y(col.lat), group(col.name),
+    data(regions), point, x(col.lon), y(col.lat), map());
+  assert.equal(Object.keys(twice.frames).length, 1);
+  const bare = plot(data(JSON.parse('{"type": "Point", "coordinates": [1, 2]}'), { name: "p" }),
+    point, x(col.lon), y(col.lat));
+  const sent = to_wire(bare.frames.p, "p");
+  assert.deepEqual([...Object.keys(sent.floats), ...Object.keys(sent.strings)], ["lon", "lat", "piece"]);
+  // A column object, or an array of rows, with a `type` column stays a table.
+  assert.deepEqual(to_wire(data({ type: ["a", "b"], n: [1, 2] }).fields.table, "c"),
+    { floats: { n: [1, 2] }, strings: { type: ["a", "b"] }, levels: {}, dates: {} });
+  assert.deepEqual(to_wire(data([{ type: "Point", n: 1 }]).fields.table, "r"),
+    { floats: { n: [1] }, strings: { type: ["Point"] }, levels: {}, dates: {} });
+  // The object is read as it stands when the plot is drawn, so a change made after
+  // `data()` is refused there, naming the table.
+  const later = JSON.parse('{"type": "Feature", "properties": {"a": 1}, ' +
+    '"geometry": {"type": "Point", "coordinates": [1, 2]}}');
+  const drawn = plot(data(later, { name: "later" }), point, x(col.lon), y(col.lat));
+  later.properties.piece = "x";
+  refuses(() => render_svg(drawn), /`later` has a property named `piece`/);
+});
+
+test("each geographic refusal names what would be lost and what to write", () => {
+  const square = { type: "Polygon", coordinates: [[[0, 0], [4, 0], [4, 4], [0, 0]]] };
+  const feature = (geometry, properties = { name: "a" }) => ({ type: "Feature", properties, geometry });
+  const collection = (...features) => ({ type: "FeatureCollection", features });
+  const line = { type: "LineString", coordinates: [[0, 0], [1, 1]] };
+  refuses(() => data(collection(feature(square), feature(line))),
+    /`data\(\)` holds 1 region \(Polygon or MultiPolygon\) and 1 line \(LineString or MultiLineString\), and one table holds one kind[\s\S]*`geo\.features = geo\.features\.filter\(\(f\) => \["Polygon", "MultiPolygon"\]\.includes\(f\.geometry\.type\)\)`/);
+  refuses(() => data(collection(feature(square), feature(line), feature(line))),
+    /holds 1 region \(Polygon or MultiPolygon\) and 2 lines \(LineString or MultiLineString\)/);
+  refuses(() => data(collection(feature(square), feature(null))),
+    /feature 2 of `data\(\)` has no geometry, so its properties would have no row\. Remove it first: `geo\.features = geo\.features\.filter\(\(f\) => f\.geometry\?\.coordinates\?\.length\)`/);
+  refuses(() => data(collection(feature(null), feature(square), feature({ type: "Point", coordinates: [] }))),
+    /2 features of `data\(\)` have no geometry \(the first is feature 1\)/);
+  refuses(() => data(collection(feature(square, { piece: "x" }))),
+    /`data\(\)` has a property named `piece`, and the table gog makes from it has a column `piece` of its own \(one label for each ring, line or place\)\. Rename the property first, as in `for \(const f of geo\.features\) \{ f\.properties\.piece_name = f\.properties\.piece; delete f\.properties\.piece; \}`/);
+  // `altitude` and `id` are gog's own only when gog makes them.
+  const id = { ...feature(square, { id: "x" }), id: "A" };
+  refuses(() => data(collection(id)), /has a property named `id`[\s\S]*\(each feature's `id`\)/);
+  data(collection(feature(square, { id: "x", altitude: 3 })));
+  refuses(() => data(collection(feature(square, { tags: [1, 2] }))),
+    /property `tags` of `data\(\)` holds an array in feature 1, not one value/);
+  refuses(() => data(collection(feature(square, { code: 1 }), feature(square, { code: "1A" }))),
+    /property `code` of `data\(\)` holds numbers in some features and text in others \(features 1 and 2\)/);
+  refuses(() => data(collection({ ...feature(square), id: 1 }, { ...feature(square), id: "b" })),
+    /`id` of `data\(\)` holds numbers in some features and text in others/);
+  refuses(() => data(collection(feature({ type: "Point", coordinates: [1] }))),
+    /feature 1 of `data\(\)` has a position that is not two or three numbers/);
+  refuses(() => data({ type: "FeatureCollection" }), /has `type` FeatureCollection but no array of `features`/);
+  refuses(() => data(collection(square)), /item 1 of the features of `data\(\)` is not a Feature/);
+  const named = (name) => ({ ...collection(feature(square)), crs: { type: "name", properties: { name } } });
+  refuses(() => data(named("urn:ogc:def:crs:EPSG::3857")),
+    /`data\(\)` names its coordinate system as `urn:ogc:def:crs:EPSG::3857`, not longitude and latitude in degrees[\s\S]*`ogr2ogr -t_srs EPSG:4326/);
+  data(named("urn:ogc:def:crs:OGC:1.3:CRS84"));
+  data(named("EPSG:4326"));
+  refuses(() => data({ type: "GeometryCollection", geometries: [{ type: "Point", coordinates: [0, 0] }] }),
+    /feature 1 of `data\(\)` is a GeometryCollection/);
+  // A type in another case, a geometry with no positions, and one Feature (whose
+  // directions act on the Feature itself, which has no `features`).
+  refuses(() => data({ type: "FeatureCollection", features: [{ type: "Feature", properties: {},
+    geometry: { type: "polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } }] }),
+  /is a polygon, which is not one of the six geometry types gog reads/);
+  refuses(() => data({ type: "FeatureCollection", features: [{ type: "Feature", properties: {},
+    geometry: { type: "MultiPolygon", coordinates: [[]] } }] }),
+  /feature 1 of `data\(\)` has a geometry with no positions/);
+  refuses(() => data({ type: "Feature", properties: { a: 1 }, geometry: null }),
+    /`data\(\)` is a Feature with no geometry, so there is nothing to draw/);
+  refuses(() => data({ type: "Feature", properties: { piece: 1 },
+    geometry: { type: "Point", coordinates: [1, 2] } }),
+  /as in `geo\.properties\.piece_name = geo\.properties\.piece; delete geo\.properties\.piece;`/);
+  refuses(() => data("counties.shp"),
+    /`data\("counties\.shp"\)` is the name of a file, and `data\(\)` takes a table already in your session\. Convert it to GeoJSON first[\s\S]*`data\(JSON\.parse\(fs\.readFileSync\("counties\.geojson", "utf8"\)\)\)`/);
+  refuses(() => data("x.geojson"),
+    /Read the file first, as in `data\(JSON\.parse\(fs\.readFileSync\("x\.geojson", "utf8"\)\)\)`/);
+});
+
 // An invented table name gives way to one the reader wrote: an unnamed table followed
 // by `data(df, { name: "data" })` was refused as two tables with one name, while the
 // other order drew. The invented name moves, as it does on a page. The same block runs

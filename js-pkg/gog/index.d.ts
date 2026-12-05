@@ -572,8 +572,14 @@ export declare function facet(field?: Column): never;
  * A plot can read more than one table. A `data()` written after the first
  * gives its table to the mark written directly after it, and to no other.
  *
- * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>} table An object of columns, or
- *   an array of rows.
+ * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>|{type: string}} table An object of columns,
+ *   an array of rows, or a geographic object: GeoJSON as `JSON.parse()`
+ *   returns it. A geographic object becomes one row for each position, with
+ *   columns `lon` and `lat` in degrees, `piece` (one label for each ring, line
+ *   or place), `altitude` and `id` when the object has them, and then its
+ *   properties. GeoJSON that names a coordinate system other than degrees is
+ *   refused with the `ogr2ogr` command that converts it, and so is an object
+ *   mixing regions, lines and places, which one table cannot hold.
  * @param {object|string} [options] Settings, by name, or the table's name
  *   alone: `data(cars, "cars")` is `data(cars, { name: "cars" })`.
  * @param {string} [options.name] What to call the table. Messages about the
@@ -599,8 +605,14 @@ export declare function facet(field?: Column): never;
  *   { wt: 3.57, mpg: 14.3 }, { wt: 3.19, mpg: 24.4 },
  * ];
  * const p = plot(data(rows), point, x(col.wt), y(col.mpg));
+ *
+ * @example
+ * // A geographic object becomes the table of its positions.
+ * const square = JSON.parse(`{"type": "Polygon",
+ *   "coordinates": [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]]}`);
+ * const m = plot(data(square), zone, x(col.lon), y(col.lat), group(col.piece), map());
  */
-export declare function data(table: Record<string, readonly unknown[] | ArrayLike<number | bigint>> | readonly object[], options?: {
+export declare function data(table: Record<string, readonly unknown[] | ArrayLike<number | bigint>> | readonly object[] | { type: string }, options?: {
   /**
    * What to call the table. Messages about the table use it, and two different
    * tables in one plot need two names.
@@ -1030,8 +1042,10 @@ export declare function svg_block(svg: string): string;
  * A column that mixes numbers and text is refused, since a scale reads a
  * column as one kind of thing.
  *
- * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>} table An object of columns, or
- *   an array of rows.
+ * @param {Object<string, (Array|ArrayLike<number|bigint>)>|Array<object>|{type: string}} table An object of columns,
+ *   an array of rows, or a geographic object, GeoJSON as `JSON.parse()`
+ *   returns it, which first becomes the table of its positions that `data()`
+ *   describes.
  * @param {string} name The table's name, used in the messages about it.
  * @param {Set<string>} [reads] The names the plot reads. A value no scale can
  *   place, such as `Infinity`, is refused in a column named here, and crosses as
@@ -1054,7 +1068,7 @@ export declare function svg_block(svg: string): string;
  * const p = plot(data(cars, { name: "cars" }), point, x(col.wt), y(col.mpg),
  *   color(col.cylinders));
  */
-export declare function to_wire(table: Record<string, readonly unknown[] | ArrayLike<number | bigint>> | readonly object[], name: string, reads?: ReadonlySet<string>): { floats: Record<string, (number | null)[]>; strings: Record<string, (string | null)[]>; levels: Record<string, string[]>; dates: Record<string, string> };
+export declare function to_wire(table: Record<string, readonly unknown[] | ArrayLike<number | bigint>> | readonly object[] | { type: string }, name: string, reads?: ReadonlySet<string>): { floats: Record<string, (number | null)[]>; strings: Record<string, (string | null)[]>; levels: Record<string, string[]>; dates: Record<string, string> };
 
 /**
  * Read one of the example tables from gog's online manual.
