@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: selection.qmd, commit: c8783994}
+gog-translation: {lang: ko, source: selection.qmd, commit: 0b983bdc}
 ---
 
 # 선택
@@ -648,7 +648,18 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 
 이 책의 웹판에서 점 위에 포인터를 올려 보십시오. 카드에는 앞에서처럼 `continent`, `gdp`, `life`가 나오고, 그다음에 `card`에 적은 순서대로 `country`와 `population`이 나옵니다. PDF판의 그래프는 [마크 가리키기](#pointing-at-a-mark)의 그래프와 똑같습니다. `card`는 카드에 열을 더할 뿐 아무것도 그리지 않습니다.
 
-스탬프와, 브러시를 쓴 그래프의 행 표에도 같은 열이 나옵니다. 문장에 이미 적은 열을 `card`에 또 적으면 카드에는 그 열이 한 번만 나옵니다. `card`에 적은 열에 결측값이 있는 행도 그래프에는 그려지며, 그 행의 카드에는 그 열의 값이 나오지 않습니다.
+브러시를 쓰면 스탬프와 행 표에도 같은 열이 나옵니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
+  brush(gdp, at = c(20000, 60000)) + card(country, population)
+```
+
+*"gapminder 2007에서: point, x는 gdp, y는 life, color는 continent별, 그리고 gdp를 선택할 수 있음, 처음 선택은 20000부터 60000까지, 그리고 카드에 country와 population도 적음."*
+
+이 책의 웹판에서 점을 클릭해 스탬프를 찍어 보십시오. 스탬프의 카드에도 `country`와 `population`이 나옵니다. `show rows`를 누르면 선택된 나라 33개의 행 표가 나오며, 이 표에도 문장에 적은 열 다음에 같은 두 열이 나옵니다.
+
+문장에 이미 적은 열을 `card`에 또 적으면 카드에는 그 열이 한 번만 나옵니다. `card`에 적은 열에 결측값이 있는 행도 그래프에는 그려지며, 그 행의 카드에는 그 열의 값이 나오지 않습니다.
 
 카드가 나타나지 않는 그래프에 `card`를 적으면 gog가 거부합니다. 열을 더할 카드가 없기 때문입니다. 그런 그래프는 [페이지가 행을 찾지 못하는 그래프](#where-the-page-cannot-find-a-row)에 정리되어 있습니다. 아래의 `bar * mean`은 여러 행을 모양 하나로 그리므로, 페이지가 보여 줄 행이 하나로 정해지지 않습니다.
 
