@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: style.qmd, commit: c1594d1f}
+gog-translation: {lang: ko, source: style.qmd, commit: f7671e18}
 ---
 
 # 설정과 매핑
@@ -653,6 +653,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 | 축 빼기: 눈금과 숫자, 축 이름까지 모두 | `x(gdp, axis = FALSE)` | [척도](scales.qmd#axis-leaving-an-axis-out) |
 | 축 이름만 빼기 | `x_label("")` | 이 부분의 아래쪽 |
 | 범례 빼기 | `color(continent, legend = FALSE)` | [채널과 범례](channels.qmd#leaving-a-legend-out) |
+| 범례 이름만 빼기 | `color_label("")` | [채널과 범례](channels.qmd#naming-a-legend) |
 | 눈금선 빼기 | `theme(grid = "none")`, 한쪽 눈금선만 남기려면 `"x"`나 `"y"` | 앞의 [`theme`](#theme-settings-that-belong-to-no-mark) 부분 |
 | 축선 빼기, 또는 네 변에 모두 긋기 | `theme(frame = "none")`, 네 변에 모두 그으려면 `"full"` | 이 부분의 아래쪽 |
 | 범례를 다른 쪽에 두기 | `theme(legend = "bottom")`, `"top"`, `"left"` | 앞의 [`theme`](#theme-settings-that-belong-to-no-mark) 부분, [채널과 범례](channels.qmd#legend-placement) |

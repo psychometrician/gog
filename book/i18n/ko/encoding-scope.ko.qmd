@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: encoding-scope.qmd, commit: 87216da4}
+gog-translation: {lang: ko, source: encoding-scope.qmd, commit: f7671e18}
 ---
 
 # 인코딩 범위
@@ -24,7 +24,7 @@ source("R/setup.R")
 | **어느 마크보다도 앞에** 쓴 `color()`, `size()`, `shape()`, `pattern()`, `opacity()`, `group()`, `label()`, `play()` | **그래프**. 그 채널(channel)을 쓸 수 있는 마크의 레이어에 모두 적용됩니다. 쓸 수 없는 레이어에는 적용되지 않고, 그렇다는 메시지가 나옵니다([아래](#a-plot-scoped-channel-and-the-marks-left-unchanged)) | 예 |
 | **마크 뒤에** 쓴 `color()`, `size()`, `shape()`, `pattern()`, `opacity()`, `group()`, `label()`, `play()` | **레이어**. 그 마크에만 적용됩니다 | 예 |
 | `style()` | **레이어**. 앞에 쓴 마크 가운데 가장 가까운 마크에 적용됩니다. 앞에 마크가 없으면 gog는 그래프를 그리지 않고 문장을 거부(refusal)합니다 | 예 |
-| `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()`, `palette()`, `theme()`, `order()`, `brush()`, 그리고 공간(space)을 정하는 `space()`, `polar()`, `nest()`, `map()`, `globe()`, `network()` 가운데 하나 | **그래프** | 아니요 |
+| `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()`, `color_label()`을 비롯한 범례 레이블, `palette()`, `theme()`, `order()`, `brush()`, 그리고 공간(space)을 정하는 `space()`, `polar()`, `nest()`, `map()`, `globe()`, `network()` 가운데 하나 | **그래프** | 아니요 |
 | `|`나 `/` 뒤에 쓴 `facet()` | **그래프**. 그래프를 패널(panel) 여러 개로 나눕니다 | 아니요 |
 
 **예**라고 적은 줄의 기본 단위(atom)는 어디에 쓰는지에 따라 범위가 정해집니다. 채널은 어느 마크보다도 앞에 쓰면 그래프에 적용되고, 마크 뒤에 쓰면 채널이든 `style()`이든 그 마크에 적용됩니다. `data()`와 `query()`는 이와 다르게 적용됩니다. 첫 번째는 그래프의 데이터가 되고, 두 번째부터는 바로 앞의 마크가 아니라 바로 뒤에 쓴 마크에 적용됩니다. **아니요**라고 적은 기본 단위는 어디에 쓰든 그래프에 적용됩니다.

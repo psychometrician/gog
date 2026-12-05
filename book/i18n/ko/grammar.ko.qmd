@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: grammar.qmd, commit: c8783994}
+gog-translation: {lang: ko, source: grammar.qmd, commit: f7671e18}
 ---
 
 # 문법
@@ -27,7 +27,7 @@ source("R/setup.R")
 | **척도**(scale) | `linear` `log` `power` `time` `category` `order` |
 | **공간**(space) | `flat` `space` `polar` `nest` `map` `globe` `network` |
 | **설정**(setting) | `style` `theme` `palette` |
-| **레이블**(label) | `title` `subtitle` `caption` `x_label` `y_label` `z_label` |
+| **레이블**(label) | `title` `subtitle` `caption` `x_label` `y_label` `z_label` `color_label` `size_label` `shape_label` `pattern_label` `opacity_label` |
 | **패싯**(facet) | `facet` |
 | **선택**(selection) | `brush` |
 | **카드**(card) | `card` |
@@ -334,7 +334,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life."*
 
-`x_label()`로는 축 아래에 열 이름 대신 원하는 말을 적을 수 있습니다. 이것은 척도가 아니라 레이블입니다. 레이블 단어 여섯 개는 아래 [레이블](#labels-the-words-on-the-plot) 부분에서 모두 다룹니다.
+`x_label()`로는 축 아래에 열 이름 대신 원하는 말을 적을 수 있습니다. 이것은 척도가 아니라 레이블입니다. 레이블 단어 열한 개는 아래 [레이블](#labels-the-words-on-the-plot) 부분에서 모두 다룹니다.
 
 | 척도 | 하는 일 |
 |-------|-------------|
@@ -403,7 +403,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## 레이블: 그래프에 쓰는 글자 {#labels-the-words-on-the-plot}
 
-축에는 그 축에 지정한 열의 이름이 붙습니다. 열 이름이 그래프를 보는 사람에게 보여 주기에 알맞지 않을 때는 레이블로 그 이름을 바꿉니다.
+축에는 그 축에 지정한 열의 이름이 붙고, 범례에도 열의 이름이 붙습니다. 열 이름이 그래프를 보는 사람에게 보여 주기에 알맞지 않을 때는 레이블로 그 이름을 바꿉니다.
 
 | 레이블 | 이름을 붙이는 대상 |
 |---|---|
@@ -411,6 +411,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 | `subtitle` | 그래프에 담은 내용. 제목 아래에 더 작은 글자로 한 줄 |
 | `caption` | 숫자의 출처. 맨 아래에 한 줄 |
 | `x_label` `y_label` `z_label` | 축 하나씩 |
+| `color_label` `size_label` `shape_label` `pattern_label` `opacity_label` | 범례 하나씩 |
 
 `title()`, `subtitle()`, `caption()`은 열 이름을 바꾸지 않고 새 글을 더합니다. 이 세 함수가 없으면 그래프가 무엇에 관한 것인지, 숫자가 어디서 왔는지 그래프에 적을 방법이 없습니다. 제목(title)은 그래프 위에 굵은 글자로 한 줄 들어갑니다. 부제목(subtitle)은 그 아래에 더 작고 옅은 글자로 한 줄 들어가며, 어느 나라를 어느 해에 보았는지처럼 그래프에 담은 내용을 적습니다. 캡션(caption)은 눈금 레이블과 같은 작은 글자로 그림 맨 아래, 패널 왼쪽 끝에 맞추어 들어가며, 숫자의 출처를 적습니다.
 
@@ -426,7 +427,9 @@ continent별."*
 
 제목, 부제목, 캡션은 저마다 자기 줄의 높이만큼 패널을 줄입니다. 기본 크기인 800 × 600 픽셀에서 세 가지를 모두 넣으면 패널이 약 60픽셀 줄어듭니다.
 
-그래프 하나에는 제목, 부제목, 캡션이 하나씩 있고, 축 이름도 축마다 하나씩 있습니다. 그래서 `title()`을 두 번 쓰면 거부되며, `subtitle()`, `caption()`, 축 이름을 두 번 써도 마찬가지로 거부됩니다.
+범례 레이블 다섯 개는 `x_label()`이 축의 이름을 정하듯이 범례의 이름을 정합니다. `color_label("World region")`이라고 쓰면 열 이름 대신 "World region"이 색 범례의 이름이 됩니다. 그린 예는 [범례 이름 정하기](channels.qmd#naming-a-legend)에서 볼 수 있습니다.
+
+그래프 하나에는 제목, 부제목, 캡션이 하나씩 있고, 축 이름은 축마다, 범례 이름은 범례마다 하나씩 있습니다. 그래서 `title()`을 두 번 쓰면 거부되며, `subtitle()`, `caption()`, 축 이름, 범례 이름을 두 번 써도 마찬가지로 거부됩니다.
 
 ```{r}
 #| error: true

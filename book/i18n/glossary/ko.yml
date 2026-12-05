@@ -263,6 +263,7 @@ gloss:
   - {en: tick, ko: 눈금, status: ruled, note: "the author, 2026-10-18: first use in each chapter carries the English, 눈금(tick); alone, 행 and 열 are hard to read as a table's rows and columns"}
   - {en: margin, ko: 여백, status: ruled, note: "the author, 2026-10-18: first use in each chapter carries the English, 여백(margin); alone, 행 and 열 are hard to read as a table's rows and columns"}
   - {en: legend, ko: 범례, status: draft}
+  - {en: "legend label (color_label and its siblings) / naming a legend (channels heading {#naming-a-legend}) / leave out only a legend's name", ko: "범례 레이블 / 범례 이름 정하기 / 범례 이름만 빼기", status: draft, note: "2026-12-04, with the five words: the name at the top of a legend is 범례 이름, as an axis's is 축 이름; an empty name is 빈 이름을 주면, as style.ko says for x_label(\"\")"}
   - {en: panel, ko: 패널, status: draft}
   - {en: facet, ko: 패싯, status: draft, note: "alternatives 면 분할, keep `facet`"}
   - {en: scale, ko: 척도, status: draft, note: "log scale → 로그 척도; alternative 스케일"}

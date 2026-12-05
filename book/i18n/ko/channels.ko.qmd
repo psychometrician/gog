@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: c1594d1f}
+gog-translation: {lang: ko, source: channels.qmd, commit: f7671e18}
 ---
 
 # 채널과 범례
@@ -862,6 +862,49 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 범례가 패널 위나 아래에 있으면, 이 그래프의 다섯 대륙처럼 범례의 항목이 가로로 나란히 놓입니다. 그래프가 좁으면 항목이 다음 줄로 넘어가고, 이때 패널은 폭이 그대로인 채 높이가 줄어듭니다. 패널 위나 아래에서는 연속형 열을 매핑한 색 범례가 가로로 그려지며, 가장 작은 값이 왼쪽에 놓입니다. 범례가 너무 커서 그래프에 다 들어가지 않으면, gog는 범례를 그래프 밖으로 넘치게 그리지 않고 아예 뺍니다. 이때 나오는 메시지에는 범례를 뺐다는 것과, 범례가 들어가게 하려면 `theme()`에서 너비와 높이 가운데 무엇을 늘려야 하는지가 나옵니다.
 
+### 범례 이름 정하기 {#naming-a-legend}
+
+범례에는 그 열의 이름이 붙습니다. 그래서 `color(continent)`로 그린 범례의 이름은 Continent입니다. `x_label()`로 x축의 이름을 정하듯이, `color_label()`을 쓰면 범례의 이름을 직접 정할 수 있습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + color_label("World region")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별."*
+
+이제 범례의 이름은 World region이고, 다섯 항목은 그대로입니다.
+
+범례가 그려지는 다섯 채널에는 저마다 이런 단어가 하나씩 있습니다. `color_label`, `size_label`, `shape_label`, `pattern_label`, `opacity_label`입니다. 빈 이름을 주면 범례의 이름만 빠지고 항목은 그대로 남습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + color_label("")
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별."*
+
+이제 범례에는 이름이 없고, 다섯 대륙은 그대로 나와 있습니다.
+
+같은 열을 매핑하면 범례 하나를 함께 쓰는 채널은 세 쌍입니다. `color`와 `shape`, `color`와 `pattern`, `size`와 `opacity`입니다. 함께 쓰는 범례의 이름은 하나뿐이므로, 두 채널 가운데 어느 쪽의 단어로 이름을 정해도 되지만, 서로 다른 이름을 두 개 적으면 거부됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + shape(continent) +
+  color_label("World region") + shape_label("Continent")
+```
+
+그 범례가 그려지지 않는 그래프에 이름을 적어도 거부됩니다. 채널에 아무 열도 매핑하지 않은 경우가 그렇습니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size_label("Population")
+```
+
+메시지에는 두 가지 방법이 나옵니다. `size()`로 열을 매핑하거나, `size_label()`을 지우는 것입니다.
+
 ### 범례 빼기 {#leaving-a-legend-out}
 
 범례를 보면 채널이 나타낸 값을 읽을 수 있습니다. 그런데 같은 열을 이미 축에서 읽을 수 있을 때도 있습니다. 여기서는 `color`와 `x`에 같은 열을 매핑했으므로, 축에는 이미 막대마다 그 아래에 대륙 이름이 적혀 있습니다. 범례를 그리면 같은 이름이 한 번 더 나옵니다. 채널의 괄호 안에 `legend = FALSE`를 적으면 범례를 그리지 않습니다.
@@ -882,11 +925,19 @@ data(gapminder_2007) + bar * count + x(continent, legend = FALSE)
 
 메시지에는 범례가 그려지는 다섯 채널이 나옵니다.
 
+범례를 빼면 범례의 이름도 함께 빠지므로, 그 범례에 [이름](#naming-a-legend)을 적으면 거부됩니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * count + x(continent) +
+  color(continent, legend = FALSE) + color_label("Continent")
+```
+
 범례처럼, 채널이 나타낸 값을 읽을 수 있도록 그래프에 그려 넣은 부분을 **가이드**(guide)라고 합니다([문법](grammar.qmd#channels-a-column-made-visible) 참고). 위치 채널의 가이드는 축입니다. 위치 채널의 괄호 안에 `axis = FALSE`를 적으면 축을 그리지 않으며, 그 예는 [척도](scales.qmd#axis-leaving-an-axis-out) 장에서 볼 수 있습니다.
 
 ## 정리 {#in-short}
 
-이 장에서는 열을 눈에 보이게 하는 방법을 살펴보았습니다. `x`, `y`, `z`는 마크의 위치를 정하고, `color`, `size`, `shape`, `pattern`, `opacity`는 저마다 열을 하나 더 나타내며, 범례가 그 값을 풀어 줍니다. `group`은 범례 없이 행을 나눕니다. 채널에는 언제나 값이 아니라 열을 적으며, 마크의 모양에 따라 쓸 수 있는 채널이 정해집니다. 색은 팔레트가 정합니다. 범주에는 범주형 팔레트를, 숫자에는 순차형이나 발산형 색 램프를 쓰고, 색을 직접 정할 수도 있습니다. `TRUE`와 `FALSE`로 된 열은 범주가 두 개인 범주형 열이며, 팔레트에서 두 값에 저마다 색을 정해 줄 수 있습니다. 범례는 자리를 옮기거나 뺄 수 있습니다.
+이 장에서는 열을 눈에 보이게 하는 방법을 살펴보았습니다. `x`, `y`, `z`는 마크의 위치를 정하고, `color`, `size`, `shape`, `pattern`, `opacity`는 저마다 열을 하나 더 나타내며, 범례가 그 값을 풀어 줍니다. `group`은 범례 없이 행을 나눕니다. 채널에는 언제나 값이 아니라 열을 적으며, 마크의 모양에 따라 쓸 수 있는 채널이 정해집니다. 색은 팔레트가 정합니다. 범주에는 범주형 팔레트를, 숫자에는 순차형이나 발산형 색 램프를 쓰고, 색을 직접 정할 수도 있습니다. `TRUE`와 `FALSE`로 된 열은 범주가 두 개인 범주형 열이며, 팔레트에서 두 값에 저마다 색을 정해 줄 수 있습니다. 범례는 자리를 옮기거나, 이름을 정하거나, 뺄 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 
