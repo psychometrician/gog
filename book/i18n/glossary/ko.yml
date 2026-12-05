@@ -776,7 +776,7 @@ gloss:
   - {en: "projection (a map's: the method that flattens the earth)", ko: "투영법(projection)", status: draft, note: "map.ko; space.ko's 투영 is the act, so the two agree. Mercator is 메르카토르 도법(Mercator) at first use"}
   - {en: "view (what zooming changes)", ko: "화면(view)", status: draft, note: "map.ko and selection.ko: 확대는 **화면**(view)만 바꿉니다"}
   - {en: "ring (one closed outline in boundary data)", ko: "고리(ring)", status: draft, note: "as polar's ring; the outline is 윤곽선, boundary data 경계 데이터"}
-  - {en: "choropleth / proportional-symbol map", ko: "단계구분도(choropleth) / 비례 기호 지도(proportional-symbol map)", status: draft}
+  - {en: "choropleth / proportional-symbol map", ko: "단계구분도(choropleth) / proportional-symbol map (plot term)", status: ruled, avoid: [비례 기호 지도], note: "the author, 2026-12-04, at map.ko: 'I never heard of this term. is it bubble chart?' A plot name stays English (as bubble chart, scatter plot), and the sentence after it ties it to the known one: 지도에 그린 bubble chart입니다; the English says the same. 단계구분도 stays, the Korean geography term"}
   - {en: "meridian / parallel / prime meridian / graticule", ko: "경선(meridian) / 위선(parallel) / 본초 자오선 / 경위선망(graticule)", status: draft, note: "map.ko, globe.ko: one pair, 경선 and 위선"}
   - {en: "county / parish / poverty rate / turnout / reservation", ko: "카운티(county) / 패리시(parish) / 빈곤율 / 투표율 / 원주민 보호구역", status: draft}
   - {en: "great circle / hemisphere / disk (the sphere seen from one side)", ko: "대원(great circle) / 반구 / 원판", status: draft}
