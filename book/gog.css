@@ -299,7 +299,7 @@ body.quarto-dark pre code span {
  *
  * The paragraph above says a parser sorts a sentence into the wrong bins, and
  * that is still true. What changed is that gog has bins of its own: a closed
- * list of seventy-nine ordinary words in twelve kinds, which `gog-syntax.html`
+ * list of eighty-four ordinary words in twelve kinds, which `gog-syntax.html`
  * paints as a table, a mark, a channel or a transform. That reading is the same
  * in all four languages, so the tabs of one sentence come out looking like one
  * sentence, which no per-language highlighter could manage. R marks `data` as a

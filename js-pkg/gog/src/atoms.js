@@ -4775,3 +4775,157 @@ export function y_label(value) {
 export function z_label(value) {
   return new Atom("z_label", { value: textValue(value, "z_label") });
 }
+
+/**
+ * Set the name of the color legend.
+ *
+ * A legend is named after its column. `color_label()` gives the color legend a
+ * name of your own, as `x_label()` names the x axis. An empty name,
+ * `color_label("")`, leaves the name out, and the legend's entries stay.
+ * `color_label()` is refused when the plot draws no color legend: when nothing
+ * is mapped to `color`, or when `color` sets `legend: false`. When `color` maps
+ * the same column as `shape` or `pattern`, gog draws one legend for both, and
+ * either channel's word names it. Two different names for it are refused.
+ *
+ * @param {string} value The legend's name. `""` leaves the name out.
+ * @returns {Atom} The text, to write into `plot()`.
+ *
+ * @example
+ * const cars = {
+ *   wt: [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+ *   mpg: [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+ *   hp: [110, 110, 93, 110, 175, 105, 245, 62],
+ *   gearbox: ["manual", "manual", "manual", "automatic", "automatic", "automatic",
+ *             "automatic", "automatic"],
+ * };
+ *
+ * const p = plot(data(cars), point, x(col.wt), y(col.mpg), color(col.gearbox),
+ *   color_label("Transmission"));
+ */
+export function color_label(value) {
+  return new Atom("color_label", { value: textValue(value, "color_label") });
+}
+
+/**
+ * Set the name of the size legend.
+ *
+ * A legend is named after its column. `size_label()` gives the size legend a
+ * name of your own, as `x_label()` names the x axis. An empty name,
+ * `size_label("")`, leaves the name out, and the legend's entries stay.
+ * `size_label()` is refused when the plot draws no size legend: when nothing is
+ * mapped to `size`, or when `size` sets `legend: false`. When `size` and
+ * `opacity` map the same column, gog draws one legend for both, and
+ * `size_label()` or `opacity_label()` names it. Two different names for it are
+ * refused.
+ *
+ * @param {string} value The legend's name. `""` leaves the name out.
+ * @returns {Atom} The text, to write into `plot()`.
+ *
+ * @example
+ * const cars = {
+ *   wt: [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+ *   mpg: [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+ *   hp: [110, 110, 93, 110, 175, 105, 245, 62],
+ *   gearbox: ["manual", "manual", "manual", "automatic", "automatic", "automatic",
+ *             "automatic", "automatic"],
+ * };
+ *
+ * const p = plot(data(cars), point, x(col.wt), y(col.mpg), size(col.hp),
+ *   size_label("Horsepower"));
+ */
+export function size_label(value) {
+  return new Atom("size_label", { value: textValue(value, "size_label") });
+}
+
+/**
+ * Set the name of the shape legend.
+ *
+ * A legend is named after its column. `shape_label()` gives the shape legend a
+ * name of your own, as `x_label()` names the x axis. An empty name,
+ * `shape_label("")`, leaves the name out, and the legend's entries stay.
+ * `shape_label()` is refused when the plot draws no shape legend: when nothing
+ * is mapped to `shape`, or when `shape` sets `legend: false`. When `shape` and
+ * `color` map the same column, gog draws one legend for both, and
+ * `shape_label()` or `color_label()` names it. Two different names for it are
+ * refused.
+ *
+ * @param {string} value The legend's name. `""` leaves the name out.
+ * @returns {Atom} The text, to write into `plot()`.
+ *
+ * @example
+ * const cars = {
+ *   wt: [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+ *   mpg: [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+ *   hp: [110, 110, 93, 110, 175, 105, 245, 62],
+ *   gearbox: ["manual", "manual", "manual", "automatic", "automatic", "automatic",
+ *             "automatic", "automatic"],
+ * };
+ *
+ * const p = plot(data(cars), point, x(col.wt), y(col.mpg), shape(col.gearbox),
+ *   shape_label("Transmission"));
+ */
+export function shape_label(value) {
+  return new Atom("shape_label", { value: textValue(value, "shape_label") });
+}
+
+/**
+ * Set the name of the pattern legend.
+ *
+ * A legend is named after its column. `pattern_label()` gives the pattern
+ * legend a name of your own, as `x_label()` names the x axis. An empty name,
+ * `pattern_label("")`, leaves the name out, and the legend's entries stay.
+ * `pattern_label()` is refused when the plot draws no pattern legend: when
+ * nothing is mapped to `pattern`, or when `pattern` sets `legend: false`. When
+ * `pattern` and `color` map the same column, gog draws one legend for both, and
+ * `pattern_label()` or `color_label()` names it. Two different names for it are
+ * refused.
+ *
+ * @param {string} value The legend's name. `""` leaves the name out.
+ * @returns {Atom} The text, to write into `plot()`.
+ *
+ * @example
+ * const cars = {
+ *   wt: [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+ *   mpg: [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+ *   hp: [110, 110, 93, 110, 175, 105, 245, 62],
+ *   gearbox: ["manual", "manual", "manual", "automatic", "automatic", "automatic",
+ *             "automatic", "automatic"],
+ * };
+ *
+ * const p = plot(data(cars), layer(bar, count), x(col.gearbox), pattern(col.gearbox),
+ *   pattern_label("Transmission"));
+ */
+export function pattern_label(value) {
+  return new Atom("pattern_label", { value: textValue(value, "pattern_label") });
+}
+
+/**
+ * Set the name of the opacity legend.
+ *
+ * A legend is named after its column. `opacity_label()` gives the opacity
+ * legend a name of your own, as `x_label()` names the x axis. An empty name,
+ * `opacity_label("")`, leaves the name out, and the legend's entries stay.
+ * `opacity_label()` is refused when the plot draws no opacity legend: when
+ * nothing is mapped to `opacity`, or when `opacity` sets `legend: false`. When
+ * `opacity` and `size` map the same column, gog draws one legend for both, and
+ * `opacity_label()` or `size_label()` names it. Two different names for it are
+ * refused.
+ *
+ * @param {string} value The legend's name. `""` leaves the name out.
+ * @returns {Atom} The text, to write into `plot()`.
+ *
+ * @example
+ * const cars = {
+ *   wt: [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+ *   mpg: [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+ *   hp: [110, 110, 93, 110, 175, 105, 245, 62],
+ *   gearbox: ["manual", "manual", "manual", "automatic", "automatic", "automatic",
+ *             "automatic", "automatic"],
+ * };
+ *
+ * const p = plot(data(cars), point, x(col.wt), y(col.mpg), opacity(col.hp),
+ *   opacity_label("Horsepower"));
+ */
+export function opacity_label(value) {
+  return new Atom("opacity_label", { value: textValue(value, "opacity_label") });
+}

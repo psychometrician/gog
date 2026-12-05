@@ -83,5 +83,6 @@ export brush, card
 export colour
 # settings and plot-level atoms
 export style, theme, order, facet, palette, title, subtitle, caption, x_label, y_label, z_label
+export color_label, size_label, shape_label, pattern_label, opacity_label
 
 end # module

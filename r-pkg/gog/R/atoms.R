@@ -3908,3 +3908,63 @@ z_label <- function(text) {
   structure(list(type = "z_label", value = text_value(text, "z_label")),
             class = "gog_atom")
 }
+
+#' Set the name written on a legend.
+#'
+#' A legend is named after its column: `color(gearbox)` draws a legend named
+#' "Gearbox". These five words give a legend a name of your own, as `x_label()`
+#' names the x axis. There is one word for each channel that draws a legend. An
+#' empty name, `color_label("")`, leaves the name out, and the legend's entries
+#' stay.
+#'
+#' Three pairs of channels share one legend when they map the same column:
+#' `color` with `shape`, `color` with `pattern`, and `size` with `opacity`.
+#' Either channel's word names that legend, and two different names for it are
+#' refused. A name is also refused when the plot draws no such legend: when
+#' nothing is mapped to the channel, or when the channel sets `legend = FALSE`.
+#' @param text  The name, as a character string. `""` leaves the name out.
+#' @return A `gog_atom` added to a plot with `+`.
+#' @examples
+#' cars <- data.frame(wt = c(2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19),
+#'                    mpg = c(21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4),
+#'                    hp = c(110, 110, 93, 110, 175, 105, 245, 62),
+#'                    gearbox = c("manual", "manual", "manual", "automatic",
+#'                                "automatic", "automatic", "automatic", "automatic"))
+#' named <- data(cars) + point + x(wt) + y(mpg) + color(gearbox) +
+#'   color_label("Transmission")
+#' unnamed <- data(cars) + point + x(wt) + y(mpg) + color(gearbox) + color_label("")
+#' sized <- data(cars) + point + x(wt) + y(mpg) + size(hp) + size_label("Horsepower")
+#' shaped <- data(cars) + point + x(wt) + y(mpg) + shape(gearbox) +
+#'   shape_label("Transmission")
+#' counted <- data(cars) + bar * count + x(gearbox) + pattern(gearbox) +
+#'   pattern_label("Transmission")
+#' faded <- data(cars) + point + x(wt) + y(mpg) + opacity(hp) +
+#'   opacity_label("Horsepower")
+#' @export
+color_label <- function(text) legend_label_atom("color_label", text)
+
+#' @rdname color_label
+#' @export
+size_label <- function(text) legend_label_atom("size_label", text)
+
+#' @rdname color_label
+#' @export
+shape_label <- function(text) legend_label_atom("shape_label", text)
+
+#' @rdname color_label
+#' @export
+pattern_label <- function(text) legend_label_atom("pattern_label", text)
+
+#' @rdname color_label
+#' @export
+opacity_label <- function(text) legend_label_atom("opacity_label", text)
+
+# The five words share one form: the name, checked to be one string.
+legend_label_atom <- function(type, text) {
+  structure(list(type = type, value = text_value(text, type)), class = "gog_atom")
+}
+
+# The words that name a legend, and the channel each names, in the order the
+# book lists the channels that draw a legend.
+LEGEND_LABELS <- c(color_label = "color", size_label = "size", shape_label = "shape",
+                   pattern_label = "pattern", opacity_label = "opacity")

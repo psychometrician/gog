@@ -114,6 +114,11 @@ import {
   html_block,
   show,
   to_wire,
+  color_label,
+  size_label,
+  shape_label,
+  pattern_label,
+  opacity_label,
 } from "../src/index.js";
 
 const df = {
@@ -3226,6 +3231,43 @@ test("legend sits on the side the theme names", () => {
   refuses(() => theme({ legend: "none" }), /"bottom"/);
   refuses(() => beside(plot(...base), plot(...base), theme({ legend: "bottom" })),
     /theme\(\{ legend: … \}\)/);
+});
+
+// `color_label()` and its four siblings: the name written on a legend, one word
+// per channel that draws one, as `x_label()` names an axis. The same block runs in
+// all four bindings.
+test("color_label and its siblings name a legend, and an empty name leaves it out", () => {
+  const d = data({ a: [1, 2, 3], b: [4, 5, 6], g: ["p", "q", "p"] });
+  const base = [d, point, x(col.a), y(col.b), color(col.g)];
+  const named = render_svg(plot(...base, color_label("Group")));
+  assert.ok(render_svg(plot(...base)).includes(">G</text>"));
+  assert.ok(!named.includes(">G</text>") && named.includes(">Group</text>"),
+    "color_label() should replace the column's name on the legend");
+  const bare = render_svg(plot(...base, color_label("")));
+  assert.ok(!bare.includes(">G</text>") && bare.includes(">q</text>"),
+    'color_label("") should leave the name out and keep the keys');
+  for (const [word, channel] of [[size_label, size], [opacity_label, opacity]]) {
+    assert.ok(render_svg(plot(d, point, x(col.a), y(col.b), channel(col.a), word("Amount")))
+      .includes(">Amount</text>"), word.name);
+  }
+  const merged = render_svg(plot(...base, shape(col.g), shape_label("Kind")));
+  assert.ok(merged.includes(">Kind</text>") && merged.split('rx="4"').length === 2,
+    "shape_label() should name the one legend color and shape share");
+  assert.ok(render_svg(plot(d, layer(bar, count), x(col.g), pattern(col.g), pattern_label("Kind")))
+    .includes(">Kind</text>"));
+  // A plot that names no legend sends no key an older engine does not know.
+  assert.equal(plot(...base).spec.legend_labels, undefined);
+  assert.deepEqual(plot(...base, color_label("Group")).spec.legend_labels, { color: "Group" });
+
+  refuses(() => render_svg(plot(d, point, x(col.a), y(col.b), size_label("Big"))),
+    /`size_label\("Big"\)` names the size legend, and nothing in this plot is mapped to `size`/);
+  refuses(() => render_svg(plot(d, point, x(col.a), y(col.b), color(col.g, { legend: false }),
+    color_label("Group"))), /with its `legend` set to false leaves that legend out, its name included/);
+  refuses(() => render_svg(plot(...base, shape(col.g), color_label("A"), shape_label("B"))),
+    /give that legend two names/);
+  refuses(() => plot(...base, color_label("A"), color_label("B")),
+    /this plot already has the color legend label `A`/);
+  refuses(() => opacity_label(3), /`opacity_label\(\)` needs a string/);
 });
 
 // Two plots in one document may not share an id: a notebook is one document, and

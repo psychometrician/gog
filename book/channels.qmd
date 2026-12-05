@@ -1335,6 +1335,60 @@ left. A legend too big for the plot is left out rather than drawn outside the
 image. gog says so, and names the `theme()` width or height that would give it
 room.
 
+### Naming a legend {#naming-a-legend}
+
+A legend is named after its column, so `color(continent)` draws a legend named
+Continent. To give it a name of your own, write `color_label()`, the way
+`x_label()` names the x axis:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + color_label("World region")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent."*
+
+The legend is now named World region, and its five entries do not change.
+
+Each of the five channels that draw a legend has its own word: `color_label`,
+`size_label`, `shape_label`, `pattern_label` and `opacity_label`. An empty name
+leaves the name out, and the legend's entries stay:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + color_label("")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent."*
+
+The legend has no name now, and it still lists the five continents.
+
+Three pairs of channels share one legend when they map the same column: `color`
+with `shape`, `color` with `pattern`, and `size` with `opacity`. A shared legend
+has one name, so the word of either channel names it, and two different names
+are refused:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + shape(continent) +
+  color_label("World region") + shape_label("Continent")
+```
+
+A name is also refused when the plot draws no such legend, because nothing is
+mapped to the channel:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  size_label("Population")
+```
+
+The message suggests two fixes: map a column with `size()`, or drop
+`size_label()`.
+
 ### Leaving a legend out {#leaving-a-legend-out}
 
 A legend decodes a channel, and sometimes an axis already shows the same
@@ -1363,6 +1417,15 @@ data(gapminder_2007) + bar * count + x(continent, legend = FALSE)
 
 The message names the five channels that draw a legend.
 
+A legend left out has no name either, so a [name](#naming-a-legend) for it is
+refused:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * count + x(continent) +
+  color(continent, legend = FALSE) + color_label("Continent")
+```
+
 A legend is one kind of **guide**, the part of a plot that decodes a channel
 ([Grammar](grammar.qmd#channels-a-column-made-visible)). A
 position's guide is its axis, and `axis = FALSE` on the position leaves it out,
@@ -1377,7 +1440,8 @@ legend. A channel always takes a column, never a value, and a mark's geometry
 decides which channels it accepts. Palettes choose the colors: a categorical
 palette for categories, a sequential or diverging ramp for numbers, or colors you
 name yourself. A column of `TRUE` and `FALSE` is a categorical column with two
-categories, and a palette can name each one. A legend can move, or be left out.
+categories, and a palette can name each one. A legend can be moved, named or
+left out.
 
 ## What comes next {#what-comes-next}
 

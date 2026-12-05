@@ -2669,6 +2669,36 @@ end
     @refuses (base | base) + theme(legend = "bottom") "theme(legend = )"
 end
 
+# `color_label()` and its four siblings: the name written on a legend, one word per
+# channel that draws one, as `x_label()` names an axis. The same block runs in all
+# four bindings.
+@testset "color_label and its siblings name a legend" begin
+    tbl = (a = [1.0, 2.0, 3.0], b = [4.0, 5.0, 6.0], g = ["p", "q", "p"])
+    base = data(tbl) + point + x(:a) + y(:b) + color(:g)
+    named = render_svg(base + color_label("Group"))
+    @test occursin(">G</text>", render_svg(base))
+    @test !occursin(">G</text>", named) && occursin(">Group</text>", named)
+    bare = render_svg(base + color_label(""))
+    @test !occursin(">G</text>", bare) && occursin(">q</text>", bare)
+    for (word, channel) in ((size_label, GrammarOfGraphics.size), (opacity_label, opacity))
+        @test occursin(">Amount</text>",
+                       render_svg(data(tbl) + point + x(:a) + y(:b) + channel(:a) + word("Amount")))
+    end
+    merged = render_svg(base + shape(:g) + shape_label("Kind"))
+    @test occursin(">Kind</text>", merged) && length(findall("rx=\"4\"", merged)) == 1
+    @test occursin(">Kind</text>", render_svg(data(tbl) + bar * GrammarOfGraphics.count + x(:g) +
+                                              pattern(:g) + pattern_label("Kind")))
+    # A plot that names no legend sends no key an older engine does not know.
+    @test !haskey(base.spec, "legend_labels")
+    @test (base + color_label("Group")).spec["legend_labels"] == Dict("color" => "Group")
+
+    @refuses render_svg(data(tbl) + point + x(:a) + y(:b) + size_label("Big")) "`size_label(\"Big\")` names the size legend, and nothing in this plot is mapped to `size`"
+    @refuses render_svg(data(tbl) + point + x(:a) + y(:b) + color(:g, legend = false) + color_label("Group")) "with its `legend` set to false leaves that legend out, its name included"
+    @refuses render_svg(base + shape(:g) + color_label("A") + shape_label("B")) "give that legend two names"
+    @refuses base + color_label("A") + color_label("B") "this plot already has the color legend label `A`"
+    @refuses opacity_label(3) "`opacity_label()` needs a string"
+end
+
 # Two plots in one document may not share an id: a notebook is one document, and
 # a second plot borrowing the first's <pattern> draws nothing once a host
 # detaches the owning cell.

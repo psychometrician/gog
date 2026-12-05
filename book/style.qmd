@@ -960,6 +960,7 @@ the left of the panel.
 | leave out an axis: its tick marks, its numbers and its name | `x(gdp, axis = FALSE)` | [Scales](scales.qmd#axis-leaving-an-axis-out) |
 | leave out only an axis's name | `x_label("")` | this section, below |
 | leave out a legend | `color(continent, legend = FALSE)` | [Channels](channels.qmd#leaving-a-legend-out) |
+| leave out only a legend's name | `color_label("")` | [Channels](channels.qmd#naming-a-legend) |
 | leave out the gridlines | `theme(grid = "none")`, or `"x"` or `"y"` to keep one set | [`theme`](#theme-settings-that-belong-to-no-mark), above |
 | leave out the frame, or draw all four sides | `theme(frame = "none")`, or `"full"` for all four sides | this section, below |
 | put the legends on another side | `theme(legend = "bottom")`, `"top"` or `"left"` | [`theme`](#theme-settings-that-belong-to-no-mark), above, and [Channels](channels.qmd#legend-placement) |

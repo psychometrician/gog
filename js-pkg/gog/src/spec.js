@@ -600,7 +600,8 @@ function atomOnPage(atom, word) {
   const example = atom.kind === "mark" ? atom.fields.mark
     : compound ? compound
     : atom.kind === "transform" ? `layer(<mark>, ${atom.fields.transform})`
-    : ["title", "subtitle", "caption", "x_label", "y_label", "z_label"].includes(atom.kind) ? `${atom.kind}("…")`
+    : ["title", "subtitle", "caption", "x_label", "y_label", "z_label",
+       ...Object.keys(LEGEND_LABELS)].includes(atom.kind) ? `${atom.kind}("…")`
     : `${kind}(…)`;
   return `gog: \`${shown}\` belongs to a plot, and \`${word}()\` arranges plots. ` +
     "Write it into the plot it describes, before composing: " +
@@ -1019,11 +1020,18 @@ function themeFree(was, fields, keys, whose) {
 // and a second one replaced the first in silence, as a second channel did. One
 // saved plot is shown under several titles by saving it without one and giving
 // each where it is drawn.
+// The words that name a legend, and the channel each names.
+const LEGEND_LABELS = {
+  color_label: "color", size_label: "size", shape_label: "shape",
+  pattern_label: "pattern", opacity_label: "opacity",
+};
+
 function textFree(kind, was, now) {
   if (was === undefined || was === null) return;
   const what = {
     title: "title", subtitle: "subtitle", caption: "caption",
     x_label: "x axis label", y_label: "y axis label", z_label: "z axis label",
+    ...Object.fromEntries(Object.entries(LEGEND_LABELS).map(([w, c]) => [w, `${c} legend label`])),
   }[kind];
   throw new GogError(
     `gog: this plot already has the ${what} \`${was}\`, and a second \`${kind}()\` ` +
@@ -1440,6 +1448,21 @@ class Builder {
         const axis = this.spec[`${atom.kind[0]}_axis`];
         textFree(atom.kind, axis.label, atom.fields.value);
         axis.label = atom.fields.value;
+        return;
+      }
+
+      // The name written on a legend (ruled 2026-12-04), keyed by the channel it
+      // names. Written only when set, so a plot that names no legend sends no key
+      // an older engine does not know.
+      case "color_label":
+      case "size_label":
+      case "shape_label":
+      case "pattern_label":
+      case "opacity_label": {
+        const channel = LEGEND_LABELS[atom.kind];
+        const labels = this.spec.legend_labels ?? {};
+        textFree(atom.kind, labels[channel], atom.fields.value);
+        this.spec.legend_labels = { ...labels, [channel]: atom.fields.value };
         return;
       }
 

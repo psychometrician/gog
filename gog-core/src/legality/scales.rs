@@ -1282,6 +1282,88 @@ pub(super) fn check_legend(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
 }
 
+/// `color_label()` and its four siblings — the name written on a legend (ruled
+/// 2026-12-04), refused wherever that name could not be drawn. Read as written,
+/// before scopes are resolved, as [`check_legend`] is.
+///
+/// **A name for a legend the plot does not draw.** The word names the legend of
+/// one channel, and with nothing mapped to that channel there is no legend to
+/// name. `color` is the one channel a layer can earn a legend for without a
+/// binding: a heatmap or a contour measures itself on `color`
+/// ([`field_measure`]), and its legend takes a name like any other.
+///
+/// **A name beside `legend = FALSE`**, the rule `x_label()` keeps beside
+/// `axis = FALSE`: the name is part of what `legend = FALSE` leaves out, so the
+/// sentence asks for a name the same sentence takes away.
+///
+/// **Two names for one legend.** gog draws one legend for two channels that map
+/// one column: `color` with `shape` or `pattern`, and `size` with `opacity`. One
+/// legend has one name, so two different names written for it are refused,
+/// rather than one drawn and the other dropped. The same text written twice is
+/// one name and draws.
+///
+/// All three refusals are Illegal: accepted, each name would be dropped, which
+/// §12 does not allow.
+pub(super) fn check_legend_labels(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
+    if spec.legend_labels.is_empty() {
+        return;
+    }
+    let mut written: Vec<(&Channel, &ChannelDef)> = spec.channels.iter().collect();
+    for layer in &spec.layers {
+        written.extend(layer.encodings.iter());
+    }
+    let word = |c: &Channel| format!("{}_label", channel_name(c));
+    let mut messages: Vec<String> = Vec::new();
+    for channel in [Channel::Color, Channel::Size, Channel::Shape, Channel::Pattern, Channel::Opacity] {
+        let Some(name) = spec.legend_labels.of(&channel) else { continue };
+        let c = channel_name(&channel);
+        let w = word(&channel);
+        let mapped = written.iter().any(|(ch, _)| **ch == channel)
+            || (channel == Channel::Color && spec.layers.iter().any(|l| field_measure(l).is_some()));
+        if !mapped {
+            messages.push(format!(
+                "gog: `{w}(\"{name}\")` names the {c} legend, and nothing in this plot is \
+                 mapped to `{c}`, so there is no {c} legend to name. Map a column with \
+                 `{c}(<column>)`, or drop `{w}()`."
+            ));
+            continue;
+        }
+        if let Some((_, off)) = written.iter().find(|(ch, d)| **ch == channel && d.hides_legend()) {
+            messages.push(format!(
+                "gog: `{w}()` names the {c} legend, and `{c}({})` with its `legend` set to \
+                 false leaves that legend out, its name included. Keep one of them: drop \
+                 `{w}()`, or set `legend` to true to draw the legend with its name.",
+                off.field,
+            ));
+        }
+    }
+    // The pairs drawn as one legend when they map one column, as
+    // `render::legend::collect_legends` merges them.
+    for (a, b) in [
+        (Channel::Color, Channel::Shape),
+        (Channel::Color, Channel::Pattern),
+        (Channel::Size, Channel::Opacity),
+    ] {
+        let (Some(na), Some(nb)) = (spec.legend_labels.of(&a), spec.legend_labels.of(&b)) else { continue };
+        if na == nb { continue }
+        let shown = |ch: &Channel| -> Vec<&str> {
+            written.iter().filter(|(c, d)| *c == ch && !d.hides_legend()).map(|(_, d)| d.field.as_str()).collect()
+        };
+        let (fa, fb) = (shown(&a), shown(&b));
+        let Some(field) = fa.iter().find(|f| fb.contains(f)) else { continue };
+        let (ca, cb) = (channel_name(&a), channel_name(&b));
+        messages.push(format!(
+            "gog: `{ca}({field})` and `{cb}({field})` map one column, which gog draws as one \
+             legend, and `{wa}(\"{na}\")` and `{wb}(\"{nb}\")` give that legend two names. \
+             Keep one of them, or write the same name in both.",
+            wa = word(&a), wb = word(&b),
+        ));
+    }
+    messages.sort();
+    messages.dedup();
+    out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
+}
+
 /// `axis = ` — whether a position's axis is drawn (spec §10, "An axis turned off").
 ///
 /// [`check_legend`] one guide over, read the same way: as written, before scopes

@@ -331,6 +331,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     // Before scopes resolve, for the reason `check_plot_scope` is: one binding
     // written for the whole plot is one statement, however many layers it reaches.
     check_legend(&mut out, spec);
+    // And the name written on a legend, which needs that legend drawn.
+    check_legend_labels(&mut out, spec);
     // The same reading for the guide a position draws.
     check_axis(&mut out, spec);
     check_reverse(&mut out, spec);

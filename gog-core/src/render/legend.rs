@@ -277,7 +277,15 @@ pub(crate) struct LegendRow {
 }
 
 pub(crate) struct LegendBox {
+    /// The column's name, capitalized: what a note calls this legend, and what
+    /// the merges below compare. Drawn unless a name was written ([`heading`]).
+    ///
+    /// [`heading`]: LegendBox::heading
     pub(crate) title: String,
+    /// The name written for this legend with `color_label()` and its siblings
+    /// (ruled 2026-12-04), set once every legend is collected. `Some("")` draws
+    /// no name and no rule under it, as `x_label("")` leaves out an axis's name.
+    pub(crate) heading: Option<String>,
     pub(crate) rows: Vec<LegendRow>,
     /// Ramp stops, when this legend decodes a continuous color.
     ///
@@ -298,6 +306,27 @@ pub(crate) struct LegendBox {
 }
 
 impl LegendBox {
+    /// The name drawn at the top of the legend: the one written, else the
+    /// column's.
+    pub(crate) fn shown(&self) -> &str {
+        self.heading.as_deref().unwrap_or(&self.title)
+    }
+
+    /// What a note calls this legend: the name drawn, or the column's when the
+    /// name was left out, so a message never quotes an empty name.
+    pub(crate) fn called(&self) -> &str {
+        match self.shown() {
+            "" => &self.title,
+            shown => shown,
+        }
+    }
+
+    /// The height of the name and the gap under it, or nothing when the name
+    /// was left out.
+    fn head_h(&self, font_md: f64) -> f64 {
+        if self.shown().is_empty() { 0.0 } else { estimate_cap_height(font_md) + 8.0 }
+    }
+
     /// **The title is measured against the row, not added to it.** It is drawn at
     /// `lx + LEGEND_PADDING`, flush with the swatch column rather than beside it,
     /// so folding its width in with the labels charged it for a swatch and a gap
@@ -314,7 +343,7 @@ impl LegendBox {
         let widest_row = self.rows.iter()
             .map(|r| col + LEGEND_SWATCH_GAP + estimate_text_width(&r.label, font_sm))
             .fold(0.0_f64, f64::max);
-        let title = estimate_text_width(&self.title, font_md);
+        let title = estimate_text_width(self.shown(), font_md);
         LEGEND_PADDING + widest_row.max(title) + LEGEND_PADDING
     }
 
@@ -331,7 +360,7 @@ impl LegendBox {
             _ if self.gradient.is_some() => LEGEND_RAMP_ROW_H,
             _ => LEGEND_ROW_H,
         }).sum();
-        LEGEND_PADDING + estimate_cap_height(font_md) + 8.0 + rows_h + LEGEND_PADDING
+        LEGEND_PADDING + self.head_h(font_md) + rows_h + LEGEND_PADDING
     }
 }
 
@@ -443,6 +472,10 @@ pub(crate) fn collect_legends(
     wholes: &[Whole<'_>],
 ) -> Vec<LegendBox> {
     let mut boxes = Vec::new();
+    // The channels each box decodes, in step with `boxes`: one, or two when a
+    // key carries a second channel mapping the same column. Read at the end for
+    // the name written for the legend.
+    let mut decodes: Vec<Vec<Channel>> = Vec::new();
     let spec = ctx.spec;
     let color_keyed = keyed(spec, &Channel::Color);
     let shape_keyed = keyed(spec, &Channel::Shape);
@@ -465,8 +498,9 @@ pub(crate) fn collect_legends(
                 })
                 .collect();
             if !rows.is_empty() {
-                boxes.push(LegendBox { title: auto_label(&def.field), rows, gradient: None,
+                boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None,
                                        opacity: layer.style.opacity });
+                decodes.push(vec![Channel::Color]);
                 break 'color;
             }
             continue;
@@ -517,7 +551,8 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
+            decodes.push(vec![Channel::Color]);
             break 'color;
         }
     }
@@ -606,7 +641,8 @@ pub(crate) fn collect_legends(
                 label: continuous_label(df, field, v, &format, largest),
                 swatch: LegendSwatch::ColorRect(ramp_at(&stops, sc.fraction(v))),
             }).collect();
-            boxes.push(LegendBox { title: auto_label(field), rows, gradient: None, opacity: None });
+            boxes.push(LegendBox { title: auto_label(field), heading: None, rows, gradient: None, opacity: None });
+            decodes.push(vec![Channel::Color]);
             break 'color_ramp;
         }
         let format = key_format(spec, &Channel::Color, field);
@@ -628,6 +664,7 @@ pub(crate) fn collect_legends(
         };
         boxes.push(LegendBox {
             title,
+            heading: None,
             rows,
             // The strip runs from the smallest value at the bottom to the largest
             // at the top, as its labels do; on a reversed scale its colors run
@@ -639,6 +676,7 @@ pub(crate) fn collect_legends(
             }),
             opacity: None,
         });
+        decodes.push(vec![Channel::Color]);
         break 'color_ramp;
     }
 
@@ -669,7 +707,10 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
+            // The one key for both when `color` maps the same column, so either
+            // channel's written name names it.
+            decodes.push(if colored { vec![Channel::Shape, Channel::Color] } else { vec![Channel::Shape] });
             break 'shape;
         }
     }
@@ -727,7 +768,8 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
+            decodes.push(if same { vec![Channel::Pattern, Channel::Color] } else { vec![Channel::Pattern] });
             break 'pattern;
         }
     }
@@ -752,7 +794,8 @@ pub(crate) fn collect_legends(
                 }).collect()),
             }
         }).collect();
-        boxes.push(LegendBox { title: auto_label(&def.field), rows, gradient: None, opacity: None });
+        boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: None });
+        decodes.push(vec![Channel::Size]);
         break 'size;
     }
 
@@ -792,20 +835,33 @@ pub(crate) fn collect_legends(
         // A stroke's two keys merge the same way, into one line at each width
         // and opacity.
         // An overlay merges part by part, each part with its own mark's opacity.
-        let merged = boxes.iter_mut().find(|b| b.title == title
+        let merged = boxes.iter().position(|b| b.title == title
             && b.rows.len() == rows.len()
             && b.rows.iter().zip(&rows).all(|(s, o)| s.label == o.label
                 && merge_size_opacity(&s.swatch, &o.swatch).is_some()));
-        if let Some(size_key) = merged {
-            for (s, o) in size_key.rows.iter_mut().zip(&rows) {
+        if let Some(at) = merged {
+            for (s, o) in boxes[at].rows.iter_mut().zip(&rows) {
                 if let Some(m) = merge_size_opacity(&s.swatch, &o.swatch) {
                     s.swatch = m;
                 }
             }
+            decodes[at].push(Channel::Opacity);
             break 'opacity;
         }
-        boxes.push(LegendBox { title, rows, gradient: None, opacity: None });
+        boxes.push(LegendBox { title, heading: None, rows, gradient: None, opacity: None });
+        decodes.push(vec![Channel::Opacity]);
         break 'opacity;
+    }
+
+    // **The name written for a legend replaces the column's** (ruled
+    // 2026-12-04), `color_label()` as `x_label()` names an axis. Set last, after
+    // every merge above has compared the column's names, so naming a legend
+    // never changes which keys are drawn together. A key carrying two channels
+    // takes the name written for either; two different names for one key are
+    // refused before anything is drawn (`legality::check_legend_labels`).
+    debug_assert_eq!(boxes.len(), decodes.len());
+    for (b, channels) in boxes.iter_mut().zip(&decodes) {
+        b.heading = channels.iter().find_map(|c| spec.legend_labels.of(c)).map(str::to_string);
     }
 
     boxes
@@ -934,12 +990,14 @@ pub(crate) fn write_legends(
 
         let mut cur_y = top;
         let title_cap_h = estimate_cap_height(font_md);
-        // Everything in a box that is not rows: two paddings, the title, and the
-        // gap above the separator. Fixed — shrinking a title to fit a panel is
-        // how a legend becomes unreadable while still technically being drawn.
-        let overhead = LEGEND_PADDING + title_cap_h + 8.0 + LEGEND_PADDING;
 
         for lb in boxes {
+            // Everything in a box that is not rows: two paddings, the title, and
+            // the gap above the separator. Fixed — shrinking a title to fit a panel
+            // is how a legend becomes unreadable while still technically being
+            // drawn. A legend whose name was left out has no title to hold.
+            let head = lb.head_h(font_md);
+            let overhead = LEGEND_PADDING + head + LEGEND_PADDING;
             let remaining = bottom - cur_y;
             if remaining < 20.0 { break; }
             let natural = lb.height(font_md);
@@ -971,7 +1029,7 @@ pub(crate) fn write_legends(
                          plot. Give the plot more room with `theme(height = )` — in an \
                          arrangement that is a share of the arrangement, so the other plots \
                          have to give some up.",
-                        lb.title,
+                        lb.called(),
                     ),
                 });
                 continue;
@@ -992,22 +1050,23 @@ pub(crate) fn write_legends(
                 r##"  <rect x="{lx:.2}" y="{cur_y:.2}" width="{panel_w:.2}" height="{box_h:.2}" fill="{card}" stroke="#d2d2da" stroke-width="1" rx="4"/>"##,
             ).unwrap();
 
-            // Title
-            let title_y = cur_y + LEGEND_PADDING + title_cap_h;
-            writeln!(svg,
-                r##"  <text x="{tx:.2}" y="{title_y:.2}" font-family="system-ui,sans-serif" font-size="{fs}" font-weight="600" fill="#28283a">{title}</text>"##,
-                tx = lx + LEGEND_PADDING, fs = font_md, title = esc(&lb.title),
-            ).unwrap();
+            // Title, and the separator under it, unless the name was left out.
+            if head > 0.0 {
+                let title_y = cur_y + LEGEND_PADDING + title_cap_h;
+                writeln!(svg,
+                    r##"  <text x="{tx:.2}" y="{title_y:.2}" font-family="system-ui,sans-serif" font-size="{fs}" font-weight="600" fill="#28283a">{title}</text>"##,
+                    tx = lx + LEGEND_PADDING, fs = font_md, title = esc(lb.shown()),
+                ).unwrap();
+                let sep_y = title_y + 5.0;
+                writeln!(svg,
+                    r##"  <line x1="{lx:.2}" y1="{sep_y:.2}" x2="{x2:.2}" y2="{sep_y:.2}" stroke="#d2d2da" stroke-width="1"/>"##,
+                    x2 = lx + panel_w,
+                ).unwrap();
+            }
 
-            // Separator
-            let sep_y = title_y + 5.0;
-            writeln!(svg,
-                r##"  <line x1="{lx:.2}" y1="{sep_y:.2}" x2="{x2:.2}" y2="{sep_y:.2}" stroke="#d2d2da" stroke-width="1"/>"##,
-                x2 = lx + panel_w,
-            ).unwrap();
-
-            // Rows
-            let mut row_y = sep_y + 6.0;
+            // Rows: 6px under the separator, which is 3px past the head's share
+            // of the box, and the same 3px past the padding when there is none.
+            let mut row_y = cur_y + LEGEND_PADDING + head + 3.0;
             let swatch_col_w = lb.swatch_col_w();
             let text_x = lx + LEGEND_PADDING + swatch_col_w + LEGEND_SWATCH_GAP;
             let swatch_cx = lx + LEGEND_PADDING + swatch_col_w / 2.0; // center of swatch column
@@ -1230,8 +1289,12 @@ pub(crate) struct Across {
 impl LegendBox {
     /// What comes before the keys: the padding, the title, and the rule with a
     /// gap on each side of it.
+    /// A legend whose name was left out starts its keys after the padding.
     fn head_across(&self, font_md: f64) -> f64 {
-        LEGEND_PADDING + estimate_text_width(&self.title, font_md) + 2.0 * LEGEND_SEP_GAP
+        if self.shown().is_empty() {
+            return LEGEND_PADDING;
+        }
+        LEGEND_PADDING + estimate_text_width(self.shown(), font_md) + 2.0 * LEGEND_SEP_GAP
     }
 
     /// One key's height, the height its row takes in an upright legend.
@@ -1374,22 +1437,27 @@ fn write_card_across(
         w = card.width, h = card.height,
     ).unwrap();
 
-    // The title, level with the first line of keys.
-    let first = card.lines.first().map_or(LEGEND_ROW_H, |l| l.1);
-    let title_y = y + LEGEND_PADDING + first / 2.0 + estimate_cap_height(font_md) / 2.0;
-    writeln!(svg,
-        r##"  <text x="{tx:.2}" y="{title_y:.2}" font-family="system-ui,sans-serif" font-size="{fs}" font-weight="600" fill="#28283a">{title}</text>"##,
-        tx = x + LEGEND_PADDING, fs = font_md, title = esc(&lb.title),
-    ).unwrap();
+    // The title, level with the first line of keys, unless the name was left
+    // out: then the keys start after the padding, with no rule before them.
+    let keys_x = if lb.shown().is_empty() {
+        x + LEGEND_PADDING
+    } else {
+        let first = card.lines.first().map_or(LEGEND_ROW_H, |l| l.1);
+        let title_y = y + LEGEND_PADDING + first / 2.0 + estimate_cap_height(font_md) / 2.0;
+        writeln!(svg,
+            r##"  <text x="{tx:.2}" y="{title_y:.2}" font-family="system-ui,sans-serif" font-size="{fs}" font-weight="600" fill="#28283a">{title}</text>"##,
+            tx = x + LEGEND_PADDING, fs = font_md, title = esc(lb.shown()),
+        ).unwrap();
 
-    // The rule parting the title from its keys: an upright legend's line under
-    // its title, turned to stand between them.
-    let rule_x = x + LEGEND_PADDING + estimate_text_width(&lb.title, font_md) + LEGEND_SEP_GAP;
-    writeln!(svg,
-        r##"  <line x1="{rule_x:.2}" y1="{y:.2}" x2="{rule_x:.2}" y2="{y2:.2}" stroke="#d2d2da" stroke-width="1"/>"##,
-        y2 = y + card.height,
-    ).unwrap();
-    let keys_x = rule_x + LEGEND_SEP_GAP;
+        // The rule parting the title from its keys: an upright legend's line
+        // under its title, turned to stand between them.
+        let rule_x = x + LEGEND_PADDING + estimate_text_width(lb.shown(), font_md) + LEGEND_SEP_GAP;
+        writeln!(svg,
+            r##"  <line x1="{rule_x:.2}" y1="{y:.2}" x2="{rule_x:.2}" y2="{y2:.2}" stroke="#d2d2da" stroke-width="1"/>"##,
+            y2 = y + card.height,
+        ).unwrap();
+        rule_x + LEGEND_SEP_GAP
+    };
 
     writeln!(svg,
         r##"  <g font-family="system-ui,sans-serif" font-size="{}" fill="#3c3c46">"##,

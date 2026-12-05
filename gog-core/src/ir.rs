@@ -2634,6 +2634,72 @@ pub struct AxisSpec {
 }
 
 // ---------------------------------------------------------------------------
+// LegendLabels — the name written on each legend, as `AxisSpec` is an axis's
+// ---------------------------------------------------------------------------
+
+/// The name written at the top of each legend: `color_label("World region")`
+/// (ruled 2026-12-04). A legend is the guide of a channel that is not a
+/// position, as an axis is a position's, so its name is written the way an
+/// axis's is: one word per channel that draws a legend, beside `x_label`,
+/// `y_label` and `z_label`. A name is furniture, not part of how the channel
+/// maps its column, which is why it is a word of its own and not an argument
+/// on `color()`, the line [`AxisSpec`] draws for the axes.
+///
+/// `None` keeps the default, the column's name capitalized. `Some("")` leaves
+/// the name out and keeps the keys, as `x_label("")` leaves out an axis's name
+/// and keeps its numbers.
+///
+/// Every field is skipped on the wire when unset, and the whole struct when
+/// all five are, so a plot that names no legend serializes to the JSON it
+/// always did, and an engine that predates these words still reads it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LegendLabels {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pattern: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<String>,
+}
+
+impl LegendLabels {
+    /// No legend is named, which is the overwhelmingly common case.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// The name written for this channel's legend, if one was. `None` for a
+    /// channel that draws no legend, so a caller can ask of any channel.
+    pub fn of(&self, channel: &Channel) -> Option<&str> {
+        match channel {
+            Channel::Color => self.color.as_deref(),
+            Channel::Size => self.size.as_deref(),
+            Channel::Shape => self.shape.as_deref(),
+            Channel::Pattern => self.pattern.as_deref(),
+            Channel::Opacity => self.opacity.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// The slot for this channel's name, for the five that draw a legend.
+    pub fn slot(&mut self, channel: &Channel) -> Option<&mut Option<String>> {
+        match channel {
+            Channel::Color => Some(&mut self.color),
+            Channel::Size => Some(&mut self.size),
+            Channel::Shape => Some(&mut self.shape),
+            Channel::Pattern => Some(&mut self.pattern),
+            Channel::Opacity => Some(&mut self.opacity),
+            _ => None,
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // PaletteDef — named palette or custom color list
 // ---------------------------------------------------------------------------
 
@@ -3251,6 +3317,10 @@ pub struct PlotSpec {
     /// labels an axis that is not drawn, which `check_space` reports.
     #[serde(default)]
     pub z_axis: AxisSpec,
+    /// The name written on each legend ([`LegendLabels`]), set by
+    /// `color_label()` and its four siblings. Skipped on the wire when empty.
+    #[serde(default, skip_serializing_if = "LegendLabels::is_empty")]
+    pub legend_labels: LegendLabels,
     /// Coordinate-space encodings, written before any mark — the default column
     /// for every layer that does not name its own (see [`PlotSpec::position_for`]).
     ///
@@ -3331,6 +3401,7 @@ impl PlotSpec {
             x_axis: AxisSpec::default(),
             y_axis: AxisSpec::default(),
             z_axis: AxisSpec::default(),
+            legend_labels: LegendLabels::default(),
             x: None,
             y: None,
             z: None,
@@ -3693,6 +3764,17 @@ impl PlotSpec {
     /// Override the z-axis label (default: auto-derived from the z channel's field name).
     pub fn z_label(mut self, label: impl Into<String>) -> Self {
         self.z_axis.label = Some(label.into());
+        self
+    }
+
+    /// Name the legend of `channel` (default: its column's name, capitalized):
+    /// what `color_label()`, `size_label()`, `shape_label()`, `pattern_label()`
+    /// and `opacity_label()` write. A channel that draws no legend is ignored
+    /// here; the bindings offer no word for one.
+    pub fn legend_label(mut self, channel: Channel, label: impl Into<String>) -> Self {
+        if let Some(slot) = self.legend_labels.slot(&channel) {
+            *slot = Some(label.into());
+        }
         self
     }
 

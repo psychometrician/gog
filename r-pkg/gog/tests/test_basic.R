@@ -1047,6 +1047,52 @@ refuses <- function(label, expr, fragment) {
   invisible(msg)
 }
 
+# --- `color_label()` and its four siblings: the name written on a legend --------
+# One word per channel that draws a legend, as `x_label()` names an axis. The same
+# block runs in all four bindings.
+local({
+  df <- data.frame(a = c(1, 2, 3), b = c(4, 5, 6), g = c("p", "q", "p"))
+  base <- data(df) + point + x(a) + y(b) + color(g)
+  plain <- render_svg(base)
+  named <- render_svg(base + color_label("Group"))
+  if (!grepl(">G</text>", plain, fixed = TRUE) || grepl(">G</text>", named, fixed = TRUE) ||
+      !grepl(">Group</text>", named, fixed = TRUE))
+    stop("FAIL: color_label() should replace the column's name on the legend")
+  bare <- render_svg(base + color_label(""))
+  if (grepl(">G</text>", bare, fixed = TRUE) || !grepl(">q</text>", bare, fixed = TRUE))
+    stop("FAIL: color_label(\"\") should leave the name out and keep the keys")
+  # Each of the five names its own channel's legend.
+  for (word in c("size_label", "opacity_label")) {
+    channel <- get(sub("_label$", "", word))
+    svg <- render_svg(data(df) + point + x(a) + y(b) + channel(a) + get(word)("Amount"))
+    if (!grepl(">Amount</text>", svg, fixed = TRUE)) stop("FAIL: ", word, "() should name its legend")
+  }
+  merged <- render_svg(base + shape(g) + shape_label("Kind"))
+  if (!grepl(">Kind</text>", merged, fixed = TRUE) || lengths(gregexpr('rx="4"', merged)) != 1L)
+    stop("FAIL: shape_label() should name the one legend color and shape share")
+  hatched <- render_svg(data(df) + bar * count + x(g) + pattern(g) + pattern_label("Kind"))
+  if (!grepl(">Kind</text>", hatched, fixed = TRUE)) stop("FAIL: pattern_label() should name its legend")
+  # A plot that names no legend sends no key an older engine does not know.
+  if (grepl("legend_labels", gog:::wire_json(base), fixed = TRUE))
+    stop("FAIL: a plot that names no legend should carry no legend_labels key")
+  if (!grepl('"legend_labels":{"color":"Group"}', gog:::wire_json(base + color_label("Group")),
+             fixed = TRUE))
+    stop("FAIL: color_label() should reach the request")
+  cat("PASS: color_label() and its siblings name a legend, and \"\" leaves the name out\n")
+  refuses("a name for a legend the plot does not draw",
+          render_svg(data(df) + point + x(a) + y(b) + size_label("Big")),
+          "`size_label(\"Big\")` names the size legend, and nothing in this plot is mapped to `size`")
+  refuses("a legend name beside legend = FALSE",
+          render_svg(data(df) + point + x(a) + y(b) + color(g, legend = FALSE) + color_label("Group")),
+          "with its `legend` set to false leaves that legend out, its name included")
+  refuses("two names for one legend",
+          render_svg(base + shape(g) + color_label("A") + shape_label("B")),
+          "give that legend two names")
+  refuses("a legend name written twice", base + color_label("A") + color_label("B"),
+          "this plot already has the color legend label `A`")
+  refuses("a legend name that is not a string", opacity_label(3), "`opacity_label()` needs a string")
+})
+
 # A set color reaches the output and draws no legend.
 svg12 <- render_svg(data(df) + x(x) + y(y) + point + style(color = "tomato"))
 if (!grepl('fill="tomato"', svg12)) stop("FAIL: style(color) did not reach the SVG")

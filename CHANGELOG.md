@@ -8,6 +8,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **A legend can be named.** `color_label("World region")` writes "World
+  region" at the top of the color legend in place of the column's name, as
+  `x_label()` does for an axis. `size_label`, `shape_label`, `pattern_label`
+  and `opacity_label` name the other four legends. `color_label("")` leaves
+  out the name, and the legend's entries stay. When two channels map one column
+  and share one legend, either word names it. A name is refused where the plot draws no
+  such legend, beside `legend = FALSE`, and when one legend is given two
+  different names.
 - **`card` adds columns to the card a pointer shows.** On a web page, the card
   beside the mark under the pointer lists the columns the sentence binds.
   `card(country, population)` lists those two after them, in the order written,

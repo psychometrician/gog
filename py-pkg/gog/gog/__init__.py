@@ -105,6 +105,11 @@ from .atoms import (
     z,
     z_label,
     zone,
+    color_label,
+    size_label,
+    shape_label,
+    pattern_label,
+    opacity_label,
 )
 from .columns import col
 from .errors import GogError
@@ -204,6 +209,11 @@ __all__ = [
     "x_label",
     "y_label",
     "z_label",
+    "color_label",
+    "size_label",
+    "shape_label",
+    "pattern_label",
+    "opacity_label",
     # rendering
     "render_svg",
     "save_gif",

@@ -980,6 +980,13 @@ resolve_query <- function(q, table) {
                 lhs$spec$y_axis$label   <- rhs$value },
     z_label = { text_free("z_label", lhs$spec$z_axis$label, rhs$value)
                 lhs$spec$z_axis$label   <- rhs$value },
+    color_label = , size_label = , shape_label = , pattern_label = ,
+    opacity_label = {
+      channel <- LEGEND_LABELS[[rhs$type]]
+      text_free(rhs$type, lhs$spec$legend_labels[[channel]], rhs$value)
+      if (is.null(lhs$spec$legend_labels)) lhs$spec$legend_labels <- list()
+      lhs$spec$legend_labels[[channel]] <- rhs$value
+    },
 
     order = {
       order_free(lhs$spec$order, rhs$order_field)
@@ -1092,7 +1099,8 @@ atom_example <- function(atom) {
   if (identical(atom$type, "mark")) return(atom$mark)
   if (identical(atom$type, "layer")) return(compound_shown(atom))
   if (identical(atom$type, "transform")) return(paste0("<mark> * ", atom$transform))
-  if (atom$type %in% c("title", "subtitle", "caption", "x_label", "y_label", "z_label"))
+  if (atom$type %in% c("title", "subtitle", "caption", "x_label", "y_label", "z_label",
+                       names(LEGEND_LABELS)))
     return(paste0(atom$type, "(\"...\")"))
   paste0(sub("^coord_", "", atom$type), "(...)")
 }
@@ -1637,7 +1645,8 @@ text_free <- function(kind, was, now) {
 text_twice <- function(kind, was, now) {
   what <- switch(kind, title = "title", subtitle = "subtitle", caption = "caption",
                  x_label = "x axis label", y_label = "y axis label",
-                 z_label = "z axis label")
+                 z_label = "z axis label",
+                 paste(LEGEND_LABELS[[kind]], "legend label"))
   paste0("gog: this plot already has the ", what, " `", was, "`, and a second `",
          kind, "()` would replace it with `", now, "`. Keep one. To show one plot ",
          "with a different ", what, " each time, save it without one and add the ",

@@ -10533,6 +10533,82 @@ fn every_channel_that_earns_a_key_can_turn_it_off() {
     assert!(two.contains(">G<") && two.contains(">x<"), "the color key stays:\n{two}");
 }
 
+/// **A legend's written name replaces the column's** (ruled 2026-12-04), and an
+/// empty one leaves the name and the rule under it out while the keys stay,
+/// beside the plot and laid across it.
+#[test]
+fn a_legend_takes_the_name_written_for_it() {
+    let (spec, t) = five_keyed(None);
+    let plain = draw_at(&spec, &t, 800.0, 600.0).svg;
+    let named = draw_at(&spec.clone().legend_label(Channel::Color, "World region"), &t, 800.0, 600.0).svg;
+    assert!(plain.contains(">G</text>") && !plain.contains("World region"));
+    assert!(named.contains(">World region</text>") && !named.contains(">G</text>"), "{named}");
+    for key in ["Asia", "Oceania"] {
+        assert!(named.contains(&format!(">{key}</text>")), "{key} keyed");
+    }
+
+    // No name: no title, no rule under it, every key, and a shorter card.
+    let bare = draw_at(&spec.clone().legend_label(Channel::Color, ""), &t, 800.0, 600.0);
+    assert!(bare.remarks.is_empty(), "{:?}", bare.remarks);
+    assert!(!bare.svg.contains(">G</text>"));
+    for key in ["Asia", "Europe", "Africa", "Americas", "Oceania"] {
+        assert!(bare.svg.contains(&format!(">{key}</text>")), "{key} keyed:\n{}", bare.svg);
+    }
+    let card = |svg: &str| rects_with(svg, r#"rx="4""#)[0];
+    let (with, without) = (card(&plain), card(&bare.svg));
+    assert!((with.3 - with.1) - (without.3 - without.1) > 10.0, "{with:?} {without:?}");
+    let rules = |svg: &str, c: (f64, f64, f64, f64)| svg.lines()
+        .filter(|l| l.contains("<line ") && l.contains(r##"stroke="#d2d2da""##))
+        .filter(|l| l.contains(&format!(r#"x1="{:.2}""#, c.0))).count();
+    assert_eq!(rules(&plain, with), 1, "the rule under the name");
+    assert_eq!(rules(&bare.svg, without), 0, "no name, no rule");
+    // Every key sits inside its card.
+    let keys = rects_with(&bare.svg, r#"rx="2""#);
+    assert!(keys.iter().all(|k| k.1 >= without.1 && k.3 <= without.3), "{keys:?} in {without:?}");
+
+    // Laid across: the name, or with none the keys start after the padding.
+    let (under, t) = five_keyed(Some("bottom"));
+    let across = draw_at(&under.clone().legend_label(Channel::Color, "World region"), &t, 800.0, 600.0);
+    assert!(across.svg.contains(">World region</text>") && across.remarks.is_empty());
+    let bare_across = draw_at(&under.clone().legend_label(Channel::Color, ""), &t, 800.0, 600.0);
+    assert!(bare_across.remarks.is_empty(), "{:?}", bare_across.remarks);
+    let c = card(&bare_across.svg);
+    let first = rects_with(&bare_across.svg, r#"rx="2""#).iter().map(|k| k.0).fold(f64::MAX, f64::min);
+    let named_first = rects_with(&across.svg, r#"rx="2""#).iter().map(|k| k.0).fold(f64::MAX, f64::min);
+    assert!(first - c.0 < 20.0 && first < named_first, "{first} {named_first} {c:?}");
+}
+
+/// A key carrying two channels takes the name written for either: `color` with
+/// `shape` on one column, and `size` with `opacity`.
+#[test]
+fn a_merged_legend_takes_the_name_written_for_either_channel() {
+    let both = |name_on: Channel| render_styled_named(
+        Layer::new(Mark::Point).encode(Channel::Color, "g").encode(Channel::Shape, "g"),
+        name_on, "Kind");
+    for ch in [Channel::Color, Channel::Shape] {
+        let svg = both(ch.clone());
+        assert_eq!(svg.matches(r#"rx="4""#).count(), 1, "{ch:?}: one card");
+        assert!(svg.contains(">Kind</text>") && !svg.contains(">G</text>"), "{ch:?}:\n{svg}");
+    }
+    for ch in [Channel::Size, Channel::Opacity] {
+        let svg = render_styled_named(
+            Layer::new(Mark::Point).encode(Channel::Size, "a").encode(Channel::Opacity, "a"),
+            ch.clone(), "Amount");
+        assert_eq!(svg.matches(r#"rx="4""#).count(), 1, "{ch:?}: one card");
+        assert!(svg.contains(">Amount</text>"), "{ch:?}:\n{svg}");
+    }
+}
+
+fn render_styled_named(layer: Layer, channel: Channel, name: &str) -> String {
+    let df = DataFrame::new()
+        .with_float("a", vec![1.0, 2.0, 3.0])
+        .with_float("b", vec![4.0, 5.0, 6.0])
+        .with_str("g", vec!["x".into(), "y".into(), "x".into()]);
+    let data = HashMap::from([("t".to_string(), df)]);
+    let spec = PlotSpec::new().data("t").x("a").y("b").layer(layer).legend_label(channel, name);
+    SvgRenderer::default().render(&spec, &data)
+}
+
 #[test]
 fn a_legend_off_on_one_binding_leaves_the_key_out_for_the_plot() {
     // The key is the channel's. Lines colored by a column and labels colored by

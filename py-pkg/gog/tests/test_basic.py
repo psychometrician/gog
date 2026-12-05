@@ -3193,6 +3193,56 @@ refuses("a page's legend, which a page does not draw",
         lambda: (_lbase | _lbase) + theme(legend="bottom"))
 
 
+# --- `color_label()` and its four siblings: the name written on a legend -------
+# One word per channel that draws a legend, as `x_label()` names an axis. The same
+# block runs in all four bindings.
+_nl = dict(a=[1.0, 2.0, 3.0], b=[4.0, 5.0, 6.0], g=["p", "q", "p"])
+_nbase = data(_nl) + point + x(col.a) + y(col.b) + color(col.g)
+_named = render_svg(_nbase + color_label("Group"))
+assert ">G</text>" in render_svg(_nbase) and ">G</text>" not in _named and ">Group</text>" in _named, \
+    "color_label() should replace the column's name on the legend"
+_bare = render_svg(_nbase + color_label(""))
+assert ">G</text>" not in _bare and ">q</text>" in _bare, \
+    'color_label("") should leave the name out and keep the keys'
+for _word, _channel in ((size_label, size), (opacity_label, opacity)):
+    assert ">Amount</text>" in render_svg(data(_nl) + point + x(col.a) + y(col.b)
+                                          + _channel(col.a) + _word("Amount")), _word.__name__
+_merged = render_svg(_nbase + shape(col.g) + shape_label("Kind"))
+assert ">Kind</text>" in _merged and _merged.count('rx="4"') == 1, \
+    "shape_label() should name the one legend color and shape share"
+assert ">Kind</text>" in render_svg(data(_nl) + bar * count + x(col.g) + pattern(col.g)
+                                     + pattern_label("Kind"))
+assert "legend_labels" not in _nbase._wire()[0], "a plot that names no legend sends no key"
+assert (_nbase + color_label("Group"))._wire()[0]["legend_labels"] == {"color": "Group"}
+ok('color_label() and its siblings name a legend, and "" leaves the name out')
+
+
+def _refused_with(what: str, thunk, fragment: str) -> None:
+    try:
+        thunk()
+    except GogError as error:
+        assert fragment in str(error), f"{what}: {error}"
+        ok(f"{what} refused")
+        return
+    raise AssertionError(f"FAIL: {what} was accepted, and should have been refused")
+
+
+_refused_with("a name for a legend the plot does not draw",
+              lambda: render_svg(data(_nl) + point + x(col.a) + y(col.b) + size_label("Big")),
+              "`size_label(\"Big\")` names the size legend, and nothing in this plot is mapped to `size`")
+_refused_with("a legend name beside legend=False",
+              lambda: render_svg(data(_nl) + point + x(col.a) + y(col.b)
+                                 + color(col.g, legend=False) + color_label("Group")),
+              "with its `legend` set to false leaves that legend out, its name included")
+_refused_with("two names for one legend",
+              lambda: render_svg(_nbase + shape(col.g) + color_label("A") + shape_label("B")),
+              "give that legend two names")
+_refused_with("a legend name written twice", lambda: _nbase + color_label("A") + color_label("B"),
+              "this plot already has the color legend label `A`")
+_refused_with("a legend name that is not a string", lambda: opacity_label(3),
+              "`opacity_label()` needs a string")
+
+
 # --- two plots in one document may not share an id ---------------------------
 import re as _re
 _p1 = render_svg(data(dict(g=["a", "b", "c"], v=[1.0, 2.0, 3.0]))

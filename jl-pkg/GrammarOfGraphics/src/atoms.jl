@@ -4303,3 +4303,164 @@ p = data(hill) + surface + x(:x) + y(:y) + z(:height) + z_label("Height of the h
 ```
 """
 z_label(value) = Atom(:z_label, Dict{Symbol,Any}(:value => text_value(value, "z_label")))
+
+"""
+    color_label(value)
+
+Set the name of the color legend.
+
+A legend is named after its column. `color_label()` gives the color legend a name of
+your own, as [`x_label`](@ref) names the x axis. An empty name, `color_label("")`,
+leaves the name out, and the legend's entries stay. `color_label()` is refused when
+the plot draws no color legend: when nothing is mapped to `color`, or when `color`
+sets `legend = false`. When `color` maps the same column as `shape` or `pattern`,
+gog draws one legend for both, and either channel's word names it. Two different
+names for it are refused.
+
+# Arguments
+- `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
+
+Returns an [`Atom`](@ref), which `+` adds to a plot.
+
+# Examples
+```julia
+cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+        mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+        hp = [110, 110, 93, 110, 175, 105, 245, 62],
+        gearbox = ["manual", "manual", "manual", "automatic", "automatic",
+                   "automatic", "automatic", "automatic"])
+
+p = data(cars) + point + x(:wt) + y(:mpg) + color(:gearbox) +
+    color_label("Transmission")
+```
+"""
+color_label(value) = Atom(:color_label, Dict{Symbol,Any}(:value => text_value(value, "color_label")))
+
+"""
+    size_label(value)
+
+Set the name of the size legend.
+
+A legend is named after its column. `size_label()` gives the size legend a name of
+your own, as [`x_label`](@ref) names the x axis. An empty name, `size_label("")`,
+leaves the name out, and the legend's entries stay. `size_label()` is refused when
+the plot draws no size legend: when nothing is mapped to `size`, or when `size` sets
+`legend = false`. When `size` and `opacity` map the same column, gog draws one
+legend for both, and `size_label()` or `opacity_label()` names it. Two different
+names for it are refused.
+
+# Arguments
+- `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
+
+Returns an [`Atom`](@ref), which `+` adds to a plot.
+
+# Examples
+```julia
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+        mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+        hp = [110, 110, 93, 110, 175, 105, 245, 62],
+        gearbox = ["manual", "manual", "manual", "automatic", "automatic",
+                   "automatic", "automatic", "automatic"])
+
+p = data(cars) + point + x(:wt) + y(:mpg) + size(:hp) + size_label("Horsepower")
+```
+"""
+size_label(value) = Atom(:size_label, Dict{Symbol,Any}(:value => text_value(value, "size_label")))
+
+"""
+    shape_label(value)
+
+Set the name of the shape legend.
+
+A legend is named after its column. `shape_label()` gives the shape legend a name of
+your own, as [`x_label`](@ref) names the x axis. An empty name, `shape_label("")`,
+leaves the name out, and the legend's entries stay. `shape_label()` is refused when
+the plot draws no shape legend: when nothing is mapped to `shape`, or when `shape`
+sets `legend = false`. When `shape` and `color` map the same column, gog draws one
+legend for both, and `shape_label()` or `color_label()` names it. Two different
+names for it are refused.
+
+# Arguments
+- `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
+
+Returns an [`Atom`](@ref), which `+` adds to a plot.
+
+# Examples
+```julia
+cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+        mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+        hp = [110, 110, 93, 110, 175, 105, 245, 62],
+        gearbox = ["manual", "manual", "manual", "automatic", "automatic",
+                   "automatic", "automatic", "automatic"])
+
+p = data(cars) + point + x(:wt) + y(:mpg) + shape(:gearbox) +
+    shape_label("Transmission")
+```
+"""
+shape_label(value) = Atom(:shape_label, Dict{Symbol,Any}(:value => text_value(value, "shape_label")))
+
+"""
+    pattern_label(value)
+
+Set the name of the pattern legend.
+
+A legend is named after its column. `pattern_label()` gives the pattern legend a
+name of your own, as [`x_label`](@ref) names the x axis. An empty name,
+`pattern_label("")`, leaves the name out, and the legend's entries stay.
+`pattern_label()` is refused when the plot draws no pattern legend: when nothing is
+mapped to `pattern`, or when `pattern` sets `legend = false`. When `pattern` and
+`color` map the same column, gog draws one legend for both, and `pattern_label()` or
+`color_label()` names it. Two different names for it are refused.
+
+# Arguments
+- `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
+
+Returns an [`Atom`](@ref), which `+` adds to a plot.
+
+# Examples
+```julia
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+        mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+        hp = [110, 110, 93, 110, 175, 105, 245, 62],
+        gearbox = ["manual", "manual", "manual", "automatic", "automatic",
+                   "automatic", "automatic", "automatic"])
+
+p = data(cars) + bar * count + x(:gearbox) + pattern(:gearbox) +
+    pattern_label("Transmission")
+```
+"""
+pattern_label(value) = Atom(:pattern_label, Dict{Symbol,Any}(:value => text_value(value, "pattern_label")))
+
+"""
+    opacity_label(value)
+
+Set the name of the opacity legend.
+
+A legend is named after its column. `opacity_label()` gives the opacity legend a
+name of your own, as [`x_label`](@ref) names the x axis. An empty name,
+`opacity_label("")`, leaves the name out, and the legend's entries stay.
+`opacity_label()` is refused when the plot draws no opacity legend: when nothing is
+mapped to `opacity`, or when `opacity` sets `legend = false`. When `opacity` and
+`size` map the same column, gog draws one legend for both, and `opacity_label()` or
+`size_label()` names it. Two different names for it are refused.
+
+# Arguments
+- `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
+
+Returns an [`Atom`](@ref), which `+` adds to a plot.
+
+# Examples
+```julia
+cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+        mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+        hp = [110, 110, 93, 110, 175, 105, 245, 62],
+        gearbox = ["manual", "manual", "manual", "automatic", "automatic",
+                   "automatic", "automatic", "automatic"])
+
+p = data(cars) + point + x(:wt) + y(:mpg) + opacity(:hp) +
+    opacity_label("Horsepower")
+```
+"""
+opacity_label(value) = Atom(:opacity_label, Dict{Symbol,Any}(:value => text_value(value, "opacity_label")))

@@ -745,6 +745,16 @@ function Base.:+(left::Plot, right::Atom)
         text_free(kind, axis["label"], right.fields[:value])
         axis["label"] = right.fields[:value]
 
+    # The name written on a legend (ruled 2026-12-04), keyed by the channel it
+    # names. Written only when set, so a plot that names no legend sends no key an
+    # older engine does not know.
+    elseif haskey(LEGEND_LABELS, kind)
+        channel = LEGEND_LABELS[kind]
+        labels = Dict{String,Any}(get(plot.spec, "legend_labels", Dict{String,Any}()))
+        text_free(kind, get(labels, channel, nothing), right.fields[:value])
+        labels[channel] = right.fields[:value]
+        plot.spec["legend_labels"] = labels
+
     elseif kind === :order
         if get(plot.spec, "order", nothing) !== nothing
             was = plot.spec["order"]["field"]
@@ -901,11 +911,17 @@ end
 # and a second one replaced the first in silence, as a second channel did. One
 # saved plot is shown under several titles by saving it without one and giving
 # each where it is drawn.
+# The words that name a legend, and the channel each names.
+const LEGEND_LABELS = Dict(:color_label => "color", :size_label => "size",
+                           :shape_label => "shape", :pattern_label => "pattern",
+                           :opacity_label => "opacity")
+
 function text_free(kind::Symbol, was, now)
     was === nothing && return nothing
-    what = Dict(:title => "title", :subtitle => "subtitle", :caption => "caption",
-                :x_label => "x axis label", :y_label => "y axis label",
-                :z_label => "z axis label")[kind]
+    what = haskey(LEGEND_LABELS, kind) ? "$(LEGEND_LABELS[kind]) legend label" :
+        Dict(:title => "title", :subtitle => "subtitle", :caption => "caption",
+             :x_label => "x axis label", :y_label => "y axis label",
+             :z_label => "z axis label")[kind]
     throw(GogError("gog: this plot already has the $what `$was`, and a second " *
                    "`$kind()` would replace it with `$now`. Keep one. To show one " *
                    "plot with a different $what each time, save it without one and " *
@@ -1216,7 +1232,8 @@ function atom_example(a::Atom)
     a.kind === :mark && return atom_name(a)
     a.kind === :layer && return compound_shown(a)
     a.kind === :transform && return "<mark> * $(atom_name(a))"
-    a.kind in (:title, :subtitle, :caption, :x_label, :y_label, :z_label) && return "$(a.kind)(\"...\")"
+    (a.kind in (:title, :subtitle, :caption, :x_label, :y_label, :z_label) ||
+     haskey(LEGEND_LABELS, a.kind)) && return "$(a.kind)(\"...\")"
     return "$(written_kind(a))(...)"
 end
 

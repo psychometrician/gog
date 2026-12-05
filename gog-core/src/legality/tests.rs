@@ -4672,6 +4672,93 @@ fn a_key_channel_takes_legend_and_says_nothing_about_it() {
     assert!(d.is_empty(), "pattern: {:?}", msgs(&d));
 }
 
+/// `color_label()` and its siblings (ruled 2026-12-04): a name is refused where
+/// the legend it names is not drawn, and two names for one merged legend are
+/// refused; a name for a legend that is drawn says nothing.
+#[test]
+fn a_legend_name_needs_its_legend_drawn_and_one_name_per_legend() {
+    let fatal = |spec: &PlotSpec, t: &HashMap<String, DataFrame>| -> Vec<String> {
+        check(spec, t).into_iter()
+            .filter(|d| d.kind == DiagnosticKind::Illegal).map(|d| d.message).collect()
+    };
+    let t = data();
+    let point = |ch: Channel, f: &str| base().layer(Layer::new(Mark::Point).encode(ch, f));
+
+    // A drawn legend takes a name, and says nothing about it; an empty name too.
+    for (ch, f) in [(Channel::Color, "continent"), (Channel::Size, "gdp"),
+                    (Channel::Shape, "continent"), (Channel::Opacity, "gdp")] {
+        for name in ["Region", ""] {
+            let d = check(&point(ch.clone(), f).legend_label(ch.clone(), name), &t);
+            assert!(d.is_empty(), "{ch:?} {name:?}: {:?}", msgs(&d));
+        }
+    }
+    let bars = PlotSpec::new().data("t").x("continent")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Count).encode(Channel::Pattern, "region"));
+    assert!(check(&bars.clone().legend_label(Channel::Pattern, "Half"), &t).is_empty());
+
+    // Nothing maps the channel, so there is no legend to name.
+    let none = fatal(&base().layer(Layer::new(Mark::Point)).legend_label(Channel::Color, "Region"), &t);
+    assert!(none.len() == 1
+        && none[0].contains("`color_label(\"Region\")` names the color legend, and nothing in \
+                             this plot is mapped to `color`")
+        && none[0].contains("Map a column with `color(<column>)`, or drop `color_label()`."), "{none:?}");
+    let set = fatal(&base().layer(Layer::new(Mark::Point)).legend_label(Channel::Size, "Big"), &t);
+    assert!(set.len() == 1 && set[0].contains("no size legend to name"), "{set:?}");
+    // A heatmap measures itself on `color` with no binding, and its legend is named.
+    let heat = PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Zone).transform(Transform::Bin));
+    let heat_d = check(&heat.clone().legend_label(Channel::Color, "Countries"), &t);
+    assert!(heat_d.iter().all(|d| d.kind != DiagnosticKind::Illegal), "{:?}", msgs(&heat_d));
+
+    // Beside `legend = FALSE`, the rule `x_label()` keeps beside `axis = FALSE`.
+    let off = base().layer(Layer::new(Mark::Point)
+        .encode_def(Channel::Color, ChannelDef::field("continent").with_legend(false)))
+        .legend_label(Channel::Color, "Region");
+    let off = fatal(&off, &t);
+    assert!(off.len() == 1
+        && off[0].contains("`color(continent)` with its `legend` set to false leaves that legend \
+                            out, its name included")
+        && off[0].contains("drop `color_label()`, or set `legend` to true"), "{off:?}");
+
+    // One column on two channels is one legend, and one legend has one name.
+    let both = base().layer(Layer::new(Mark::Point)
+        .encode(Channel::Color, "continent").encode(Channel::Shape, "continent"));
+    let two = fatal(&both.clone().legend_label(Channel::Color, "Region")
+        .legend_label(Channel::Shape, "Continent"), &t);
+    assert!(two.len() == 1
+        && two[0].contains("`color(continent)` and `shape(continent)` map one column, which gog \
+                            draws as one legend")
+        && two[0].contains("`color_label(\"Region\")` and `shape_label(\"Continent\")` give that \
+                            legend two names"), "{two:?}");
+    assert!(fatal(&both.clone().legend_label(Channel::Color, "Region")
+        .legend_label(Channel::Shape, "Region"), &t).is_empty(), "the same name twice is one name");
+    let sized = base().layer(Layer::new(Mark::Point)
+        .encode(Channel::Size, "gdp").encode(Channel::Opacity, "gdp"));
+    let s2 = fatal(&sized.legend_label(Channel::Size, "GDP").legend_label(Channel::Opacity, "Wealth"), &t);
+    assert!(s2.len() == 1 && s2[0].contains("`size(gdp)` and `opacity(gdp)` map one column"), "{s2:?}");
+    // Two columns draw two legends, each with its own name.
+    let apart = base().layer(Layer::new(Mark::Point)
+        .encode(Channel::Color, "continent").encode(Channel::Shape, "region"))
+        .legend_label(Channel::Color, "Continent").legend_label(Channel::Shape, "Half");
+    assert!(fatal(&apart, &t).is_empty());
+}
+
+/// A plot that names no legend carries no `legend_labels` key, so an engine
+/// that predates the words still reads it; one that names a legend round-trips.
+#[test]
+fn a_legend_name_is_on_the_wire_only_when_written() {
+    let plain = base().layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"));
+    assert!(!serde_json::to_string(&plain).unwrap().contains("legend_labels"));
+    let named = plain.legend_label(Channel::Color, "Region").legend_label(Channel::Opacity, "");
+    let json = serde_json::to_string(&named).unwrap();
+    assert!(json.contains(r#""legend_labels":{"color":"Region","opacity":""}"#), "{json}");
+    let back: PlotSpec = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.legend_labels, named.legend_labels);
+    // A channel that draws no legend has no slot, so the wire refuses it.
+    let bad = json.replace(r#""color":"Region""#, r#""x":"Region""#);
+    assert!(serde_json::from_str::<PlotSpec>(&bad).is_err());
+}
+
 #[test]
 fn legend_on_a_channel_that_draws_no_key_is_refused_with_direction() {
     let tail = "`legend` belongs on the five channels that draw one: `color`, `size`, \
@@ -7701,7 +7788,8 @@ fn every_atom_named_in_a_refusal_is_one_the_kernel_has() {
     // one, and this is the list that would lose.
     known.extend(["space", "polar", "nest", "flat", "globe", "map", "network",
                   "data", "facet", "style", "palette", "theme", "title", "subtitle", "caption",
-                  "x_label", "y_label", "z_label", "render_svg"]
+                  "x_label", "y_label", "z_label", "color_label", "size_label",
+                  "shape_label", "pattern_label", "opacity_label", "render_svg"]
                  .iter().map(|s| s.to_string()));
 
     // Every word used as an **atom** in a fragment: at paren depth 0, so the

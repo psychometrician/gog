@@ -753,6 +753,15 @@ class Plot:
             _text_free(kind, axis["label"], other.fields["value"])
             axis["label"] = other.fields["value"]
 
+        elif kind in _LEGEND_LABELS:
+            # The name written on a legend (ruled 2026-12-04), keyed by the
+            # channel it names. Written only when set, so a plot that names no
+            # legend sends no key an older engine does not know.
+            channel = _LEGEND_LABELS[kind]
+            labels = plot.spec.get("legend_labels") or {}
+            _text_free(kind, labels.get(channel), other.fields["value"])
+            plot.spec["legend_labels"] = {**labels, channel: other.fields["value"]}
+
         elif kind == "order":
             if plot.spec.get("order") is not None:
                 raise GogError(
@@ -1141,7 +1150,8 @@ def _atom_example(atom: Atom) -> str:
         return _compound_shown(atom)
     if atom.kind == "transform":
         return f"<mark> * {atom.fields['transform']}"
-    if atom.kind in ("title", "subtitle", "caption", "x_label", "y_label", "z_label"):
+    if atom.kind in ("title", "subtitle", "caption", "x_label", "y_label", "z_label",
+                     *_LEGEND_LABELS):
         return f"{atom.kind}('...')"
     return f"{atom.kind.removeprefix('coord_')}(...)"
 
@@ -1356,6 +1366,11 @@ def _theme_free(was: Dict[str, Any], fields: Dict[str, Any], keys: Any, whose: s
         )
 
 
+# The words that name a legend, and the channel each names.
+_LEGEND_LABELS = {"color_label": "color", "size_label": "size", "shape_label": "shape",
+                  "pattern_label": "pattern", "opacity_label": "opacity"}
+
+
 def _text_free(kind: str, was: Any, now: Any) -> None:
     """A plot has one title, one subtitle, one caption and one label for each
     axis, and a second one replaced the first in silence, as a second channel did.
@@ -1365,7 +1380,8 @@ def _text_free(kind: str, was: Any, now: Any) -> None:
         return
     what = {"title": "title", "subtitle": "subtitle", "caption": "caption",
             "x_label": "x axis label", "y_label": "y axis label",
-            "z_label": "z axis label"}[kind]
+            "z_label": "z axis label",
+            **{word: f"{channel} legend label" for word, channel in _LEGEND_LABELS.items()}}[kind]
     raise GogError(
         f"gog: this plot already has the {what} `{was}`, and a second `{kind}()` "
         f"would replace it with `{now}`. Keep one. To show one plot with a different "

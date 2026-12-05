@@ -4943,3 +4943,172 @@ def z_label(text: str) -> Atom:
     ...      + z_label("Height"))
     """
     return Atom("z_label", value=_text_value(text, "z_label"))
+
+
+def color_label(text: str) -> Atom:
+    """Name the color legend.
+
+    A legend is named after its column. `color_label()` gives the color legend a
+    name of your own, as `x_label()` names the x axis. An empty name,
+    `color_label("")`, leaves the name out, and the legend's entries stay.
+    `color_label()` is refused when the plot draws no color legend: when nothing
+    is mapped to `color`, or when `color` sets `legend=False`. When `color` maps
+    the same column as `shape` or `pattern`, gog draws one legend for both, and
+    either channel's word names it. Two different names for it are refused.
+
+    Parameters
+    ----------
+    text : str
+        The legend's name. `""` leaves the name out.
+
+    Returns
+    -------
+    Atom
+        A plot setting, added to a plot with `+`.
+
+    Examples
+    --------
+    >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+    ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+    ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62],
+    ...         "gearbox": ["manual"] * 3 + ["automatic"] * 5}
+    >>> p = (data(cars) + point + x(col.wt) + y(col.mpg) + color(col.gearbox)
+    ...      + color_label("Transmission"))
+    """
+    return Atom("color_label", value=_text_value(text, "color_label"))
+
+
+def size_label(text: str) -> Atom:
+    """Name the size legend.
+
+    A legend is named after its column. `size_label()` gives the size legend a
+    name of your own, as `x_label()` names the x axis. An empty name,
+    `size_label("")`, leaves the name out, and the legend's entries stay.
+    `size_label()` is refused when the plot draws no size legend: when nothing
+    is mapped to `size`, or when `size` sets `legend=False`. When `size` and
+    `opacity` map the same column, gog draws one legend for both, and
+    `size_label()` or `opacity_label()` names it. Two different names for it are
+    refused.
+
+    Parameters
+    ----------
+    text : str
+        The legend's name. `""` leaves the name out.
+
+    Returns
+    -------
+    Atom
+        A plot setting, added to a plot with `+`.
+
+    Examples
+    --------
+    >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+    ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+    ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62],
+    ...         "gearbox": ["manual"] * 3 + ["automatic"] * 5}
+    >>> p = (data(cars) + point + x(col.wt) + y(col.mpg) + size(col.hp)
+    ...      + size_label("Horsepower"))
+    """
+    return Atom("size_label", value=_text_value(text, "size_label"))
+
+
+def shape_label(text: str) -> Atom:
+    """Name the shape legend.
+
+    A legend is named after its column. `shape_label()` gives the shape legend a
+    name of your own, as `x_label()` names the x axis. An empty name,
+    `shape_label("")`, leaves the name out, and the legend's entries stay.
+    `shape_label()` is refused when the plot draws no shape legend: when nothing
+    is mapped to `shape`, or when `shape` sets `legend=False`. When `shape` and
+    `color` map the same column, gog draws one legend for both, and
+    `shape_label()` or `color_label()` names it. Two different names for it are
+    refused.
+
+    Parameters
+    ----------
+    text : str
+        The legend's name. `""` leaves the name out.
+
+    Returns
+    -------
+    Atom
+        A plot setting, added to a plot with `+`.
+
+    Examples
+    --------
+    >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+    ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+    ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62],
+    ...         "gearbox": ["manual"] * 3 + ["automatic"] * 5}
+    >>> p = (data(cars) + point + x(col.wt) + y(col.mpg) + shape(col.gearbox)
+    ...      + shape_label("Transmission"))
+    """
+    return Atom("shape_label", value=_text_value(text, "shape_label"))
+
+
+def pattern_label(text: str) -> Atom:
+    """Name the pattern legend.
+
+    A legend is named after its column. `pattern_label()` gives the pattern
+    legend a name of your own, as `x_label()` names the x axis. An empty name,
+    `pattern_label("")`, leaves the name out, and the legend's entries stay.
+    `pattern_label()` is refused when the plot draws no pattern legend: when
+    nothing is mapped to `pattern`, or when `pattern` sets `legend=False`. When
+    `pattern` and `color` map the same column, gog draws one legend for both,
+    and `pattern_label()` or `color_label()` names it. Two different names for
+    it are refused.
+
+    Parameters
+    ----------
+    text : str
+        The legend's name. `""` leaves the name out.
+
+    Returns
+    -------
+    Atom
+        A plot setting, added to a plot with `+`.
+
+    Examples
+    --------
+    >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+    ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+    ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62],
+    ...         "gearbox": ["manual"] * 3 + ["automatic"] * 5}
+    >>> p = (data(cars) + bar * count + x(col.gearbox) + pattern(col.gearbox)
+    ...      + pattern_label("Transmission"))
+    """
+    return Atom("pattern_label", value=_text_value(text, "pattern_label"))
+
+
+def opacity_label(text: str) -> Atom:
+    """Name the opacity legend.
+
+    A legend is named after its column. `opacity_label()` gives the opacity
+    legend a name of your own, as `x_label()` names the x axis. An empty name,
+    `opacity_label("")`, leaves the name out, and the legend's entries stay.
+    `opacity_label()` is refused when the plot draws no opacity legend: when
+    nothing is mapped to `opacity`, or when `opacity` sets `legend=False`. When
+    `opacity` and `size` map the same column, gog draws one legend for both, and
+    `opacity_label()` or `size_label()` names it. Two different names for it are
+    refused.
+
+    Parameters
+    ----------
+    text : str
+        The legend's name. `""` leaves the name out.
+
+    Returns
+    -------
+    Atom
+        A plot setting, added to a plot with `+`.
+
+    Examples
+    --------
+    >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
+    ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
+    ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62],
+    ...         "gearbox": ["manual"] * 3 + ["automatic"] * 5}
+    >>> p = (data(cars) + point + x(col.wt) + y(col.mpg) + opacity(col.hp)
+    ...      + opacity_label("Horsepower"))
+    """
+    return Atom("opacity_label", value=_text_value(text, "opacity_label"))

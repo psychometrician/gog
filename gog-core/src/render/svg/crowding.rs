@@ -33,7 +33,7 @@ pub(super) fn thin_numbers(t: &TickSpec, stride: usize, linear: bool) -> TickSpe
 /// The names of some legends, as one subject with its verb: "the `G` legend
 /// needs", "the `G` and `S` legends need".
 pub(super) fn legends_named(legends: &[&crate::render::legend::LegendBox]) -> (String, &'static str, &'static str) {
-    let names: Vec<String> = legends.iter().map(|b| format!("`{}`", b.title)).collect();
+    let names: Vec<String> = legends.iter().map(|b| format!("`{}`", b.called())).collect();
     match names.as_slice() {
         [one] => (format!("{one} legend"), "needs", "it was"),
         [init @ .., last] => (format!("{} and {last} legends", init.join(", ")), "need", "they were"),
@@ -79,7 +79,7 @@ pub(super) fn legend_too_tall_across(
 }
 
 pub(super) fn legend_too_wide(legends: &[crate::render::legend::LegendBox], widest: f64, width: f64) -> Diagnostic {
-    let names: Vec<String> = legends.iter().map(|b| format!("`{}`", b.title)).collect();
+    let names: Vec<String> = legends.iter().map(|b| format!("`{}`", b.called())).collect();
     let (which, verb, it) = match names.as_slice() {
         [one] => (format!("{one} legend"), "needs", "it was"),
         [init @ .., last] => (format!("{} and {last} legends", init.join(", ")), "need", "they were"),

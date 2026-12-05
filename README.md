@@ -492,7 +492,7 @@ combination of these words.
 | **Transforms** | `bin` `smooth` `straight` `count` `density` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, plus `dodge` `stack` `jitter` `repel` |
 | **Scales** | `linear` `log` `power` `time` `category` `order` |
 | **Spaces** | `flat` `space` `polar` `nest` `map` `globe` `network` |
-| **Labels** | `title` `subtitle` `caption` `x_label` `y_label` `z_label` |
+| **Labels** | `title` `subtitle` `caption` `x_label` `y_label` `z_label` `color_label` `size_label` `shape_label` `pattern_label` `opacity_label` |
 | **Settings** | `style` `theme` `palette` |
 | **Composition** | `facet`, and the operators: layering `+`, derivation `*`, arranging `\|` and `/` |
 

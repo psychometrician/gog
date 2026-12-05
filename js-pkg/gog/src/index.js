@@ -128,4 +128,9 @@ export {
   x_label,
   y_label,
   z_label,
+  color_label,
+  size_label,
+  shape_label,
+  pattern_label,
+  opacity_label,
 } from "./atoms.js";

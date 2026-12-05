@@ -30,7 +30,7 @@ Here is the whole vocabulary: twelve kinds of word, and every word in each kind.
 | **Scales** | `linear` `log` `power` `time` `category` `order` |
 | **Spaces** | `flat` `space` `polar` `nest` `map` `globe` `network` |
 | **Settings** | `style` `theme` `palette` |
-| **Labels** | `title` `subtitle` `caption` `x_label` `y_label` `z_label` |
+| **Labels** | `title` `subtitle` `caption` `x_label` `y_label` `z_label` `color_label` `size_label` `shape_label` `pattern_label` `opacity_label` |
 | **Facets** | `facet` |
 | **Selections** | `brush` |
 | **Cards** | `card` |
@@ -528,7 +528,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 
 `x_label()` writes your own words under the axis in place of the column name.
 It is a label, not a scale, and [Labels](#labels-the-words-on-the-plot), below,
-covers all six.
+covers all eleven.
 
 | Scale | What it does |
 |-------|-------------|
@@ -614,8 +614,8 @@ See [Setting vs mapping](style.qmd) for the full rules.
 
 ## Labels: the words on the plot {#labels-the-words-on-the-plot}
 
-An axis carries the name of the column bound to it. A label replaces that name
-when the column name is not what a reader should see.
+An axis carries the name of the column bound to it, and so does a legend. A
+label replaces that name when the column name is not what a reader should see.
 
 | Label | What it names |
 |---|---|
@@ -623,6 +623,7 @@ when the column name is not what a reader should see.
 | `subtitle` | What the plot shows, in a smaller line under the title |
 | `caption` | Where the numbers came from, in a line at the bottom |
 | `x_label` `y_label` `z_label` | One axis each |
+| `color_label` `size_label` `shape_label` `pattern_label` `opacity_label` | One legend each |
 
 `title()`, `subtitle()` and `caption()` add words of their own rather than
 replacing a column's name. Without them, a plot cannot say what it is about or
@@ -645,8 +646,14 @@ continent."*
 Each of the three makes the panel shorter by the height of its line. At the
 default size of 800 by 600 pixels, the three together take about 60 pixels.
 
-A plot has one title, one subtitle, one caption and one label for each axis. So a second `title()` is refused, and so is a second `subtitle()`, `caption()`
-or axis label:
+The five legend labels name a legend the way `x_label()` names an axis:
+`color_label("World region")` writes "World region" as the color legend's name,
+in place of the column's name. [Naming a legend](channels.qmd#naming-a-legend)
+draws it.
+
+A plot has one title, one subtitle, one caption, and one label for each axis and
+each legend. So a second `title()` is refused, and so is a second `subtitle()`,
+`caption()`, axis label or legend label:
 
 ```{r}
 #| error: true
