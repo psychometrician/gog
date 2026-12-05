@@ -233,6 +233,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **Neighboring regions of a choropleth meet without a light line between
+  them.** `zone + group(country)` filled each region on its own, and the softened
+  edges of two neighbors let a thin line of the panel show along every shared
+  border. Each region is now edged in its own color, half a pixel wide, unless it
+  has a `border_color` or an `opacity` below 1.
 - **A nested facet keeps its outer column on a page and in a saved file.** The
   columns a web page and a `save_json()` file carry left out the column named by
   `within`, so `facet(country, within = continent)` was refused when the page's

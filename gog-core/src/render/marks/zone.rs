@@ -655,6 +655,16 @@ impl SvgRenderer {
         // out would only make the value harder to read.
         let opacity = st.opacity.unwrap_or(1.0);
         let edge = border_edge(st);
+        // **Regions that meet are sealed as cells are** (ruled 2026-12-04). Two
+        // countries share a border, and each fill is antialiased along it, so the
+        // pixels the border crosses keep a little of the panel: a choropleth read
+        // as a map of thin light lines between neighbors. Each region is stroked in
+        // its own fill, half a pixel wide, which moves no edge more than a quarter
+        // of a pixel and also closes the slivers where two simplified outlines
+        // miss each other by less than that. The cells' seal, for the cells'
+        // reasons: not under a border, which draws its own edge, and not under a
+        // fill one can see through, where the overlap would show.
+        let seal = edge == r#"stroke="none""# && opacity >= 1.0;
 
         let color_field = layer.encodings.get(&Channel::Color).map(|d| d.field.as_str());
         let color_vals = color_field.and_then(|f| df.str_col(f));
@@ -772,9 +782,16 @@ impl SvgRenderer {
             };
             let texture = pattern_map.as_ref().map(|pm| pm.fill_texture(pm.cat_at(from)))
                 .or(st.pattern.as_deref());
+            // A hatch is sealed by nothing: its tile is not one color to stroke in,
+            // and a fill of `none` has no edge to close.
+            let stroke = if seal && texture.is_none() && fill != "none" {
+                format!(r#"stroke="{fill}" stroke-width="0.5" stroke-linejoin="round""#)
+            } else {
+                edge.clone()
+            };
             let fill = tex.fill(svg, texture, &fill);
             writeln!(svg,
-                r##"    <path d="{}" fill-rule="evenodd" fill="{fill}" fill-opacity="{opacity:.3}" {edge}/>"##,
+                r##"    <path d="{}" fill-rule="evenodd" fill="{fill}" fill-opacity="{opacity:.3}" {stroke}/>"##,
                 d.trim_end()
             ).unwrap();
         }

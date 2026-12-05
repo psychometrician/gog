@@ -1842,6 +1842,33 @@ fn an_inner_ring_is_a_hole_rather_than_a_patch_painted_over() {
     assert_ne!(fills[0], fills[1], "the enclave took its container's color");
 }
 
+/// **Regions that meet are sealed with a hairline of their own fill** (ruled
+/// 2026-12-04), as the cells of a map are: two neighbors antialiased apart left
+/// thin light lines along every shared border of a choropleth. A border draws
+/// its own edge instead, and a fill one can see through is left unsealed.
+#[test]
+fn regions_are_sealed_in_their_own_fill_unless_bordered_or_seen_through() {
+    let paths = |spec: &PlotSpec| -> Vec<String> {
+        let svg = SvgRenderer::default().render(spec, &enclave());
+        svg.split("<path d=\"").skip(1).map(|p| p.split("/>").next().unwrap_or("").to_string()).collect()
+    };
+    let sealed = paths(&choropleth());
+    assert_eq!(sealed.len(), 2);
+    for p in &sealed {
+        let fill = p.split("fill=\"").nth(1).and_then(|s| s.split('"').next()).unwrap();
+        assert!(p.contains(&format!(r#"stroke="{fill}" stroke-width="0.5""#)),
+            "a region not sealed in its own fill: {p}");
+    }
+    let mut bordered = choropleth();
+    bordered.layers[0].style.border_color = Some("black".into());
+    assert!(paths(&bordered).iter().all(|p| p.contains(r#"stroke="black""#)
+        && !p.contains(r#"stroke-width="0.5""#)), "a border lost to the seal");
+    let mut faded = choropleth();
+    faded.layers[0].style.opacity = Some(0.5);
+    assert!(paths(&faded).iter().all(|p| p.contains(r#"stroke="none""#)),
+        "a fill one can see through was sealed");
+}
+
 /// **Two plots in one document may not share an id.**
 ///
 /// An id is resolved against the whole document, and a notebook puts every
