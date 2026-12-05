@@ -118,6 +118,7 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | 겹친 레이블 떼어 놓기 | 별도 패키지인 ggrepel을 쓰며, 이 패키지에는 글자를 그리는 geom 대신 쓰는 geom이 따로 있습니다 | `text * repel`. `repel`은 `dodge`, `stack`, `jitter`처럼 겹친 마크를 옮기는 단어이므로, 다른 마크로 바꾸지 않고 평범한 `text` 마크에 그대로 붙여 씁니다. 레이블을 멀리 옮기면 그 점까지 가는 선을 긋습니다. 레이블을 모두 떼어 놓을 수 없을 때도 레이블을 하나도 빼지 않고 모두 그리며, 겹친 레이블이 몇 개인지 메시지에 나옵니다 |
 | 변환이 만든 열을 다른 채널에 쓰기 | `aes()` 안에 쓰는 `after_stat()`, 또는 개수를 세어 점으로 그리는 geom인 `geom_count()` | 변환이 만든 열도 데이터에 있던 열처럼 이름으로 씁니다. `point * count + size(count)`는 점마다 그 개수에 따라 크기를 정하고, `bar * count + text * count + label(count)`는 막대마다 그 개수를 글자로 적습니다([변환](transforms.qmd#other-columns-a-transform-writes)). `color(depth)`로는 sunburst의 고리마다 다른 색으로 칠합니다([극좌표(polar)](polar.qmd#the-sunburst-depth-is-the-radius)) |
 | 선의 굵기에 열 매핑하기 | 선을 그리는 모든 geom에 쓰는 `aes(linewidth = )` | 선으로 그리는 모든 마크에 쓰는 `size()`. `edge`, `rule`, 그리고 `bounds`로 그린 `interval`에서는 행마다 굵기가 다른 선을 하나씩 그립니다([두 노드를 잇는 선(edge)](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row)). 여러 행을 선 하나로 잇는 `line`, `step`, `path`에서는 선을 따라 굵기가 바뀝니다([선(line)](marks/line.qmd#stroke-width-and-opacity)) |
+| 지도 파일로 지도 그리기 | `geom_sf()`는 sf 객체에서 윤곽선이 든 열을 읽어, 위치를 적지 않아도 그 윤곽선을 그립니다. `geom_map()`과 `borders()`는 경계를 따라 놓인 점이 든 데이터로 그립니다 | sf 객체나 GeoDataFrame, 또는 gog와 함께 쓰는 프로그래밍 언어로 읽은 GeoJSON을 그대로 `data()`에 넣으면 `world_borders`처럼 점마다 행이 하나씩 있는 데이터로 바뀝니다. 위치는 `x(lon) + y(lat)`으로 직접 적고, `group()`을 쓴 `zone`이 `map()` 공간에서 지역마다 안을 칠합니다([파일에 담긴 경계](map.qmd#boundaries-from-a-file)) |
 | 그래프 하나를 쓰는 방법의 수 | 두 가지인 경우가 많습니다(`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | 한 가지 |
 | 로그 척도 적기 | 값을 바꾸는 방식마다 따로 있는 척도 함수인 `scale_x_log10()` | 채널의 괄호 안에 적는 `x(gdp, scale = "log")` |
 | 축을 거꾸로 놓기 | 척도 함수인 `scale_y_reverse()` | 채널의 괄호 안에 적는 `y(depth, reverse = TRUE)`. 범주 축에서는 그 대신 `order(continent, desc = TRUE)`로 범주의 순서를 정합니다([척도](scales.qmd#reverse-an-axis-from-high-to-low)) |
@@ -191,7 +192,6 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 
 | ggplot2에서 | gog에서는 |
 |---|---|
-| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | 빠진 것은 shapefile 같은 공간 데이터 파일을 읽는 기능입니다. `map` 공간으로는 이미 그릴 수 있으므로, 투영한 지구 위의 한 곳에 마크를 놓는 것도 평범한 문장으로 적습니다. `group(country)`를 쓴 `zone`은 데이터에 든 경계선을 따라 지역마다 안을 칠하며, 구멍은 비워 둡니다([지도(map)](map.qmd)). 경계선은 점을 담은 평범한 데이터로 넘기면 되는데, `map_data()`로 얻는 데이터가 바로 이런 모양입니다. 공간 데이터 파일을 이런 모양의 데이터로 바꾸는 방법은 각 언어의 장에 예제와 함께 나옵니다. R에서는 sf를, Python에서는 geopandas를 쓰고, Julia와 JavaScript에서는 GeoJSON 파일을 읽어 바꿉니다([파일에 담긴 경계](map.qmd#boundaries-from-a-file)) |
 | `geom_dotplot()` | `point * bin * stack`은 폭이 같은 구간으로 dot plot을 그립니다([dot plot](transforms.qmd#the-dot-plot)). ggplot2는 따로 정하지 않으면 점이 모인 곳에 구간을 놓는데, gog에는 그렇게 구간을 정하는 규칙이 없습니다 |
 | `scale_x_binned()`, 개수가 같은 구간 | 빠진 것은 구간마다 행의 개수가 같도록 나누는 기능입니다. `bin`은 폭이 같은 구간으로만 나누며, 개수가 같은 구간은 새 단어가 아니라 `bin`의 둘째 규칙으로 넣어야 합니다 |
 
