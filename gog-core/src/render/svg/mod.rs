@@ -494,15 +494,7 @@ impl SvgRenderer {
         // projects its two columns before anything is fitted, so the domains
         // below are in projected units while the reader's table is in degrees.
         // Everything else is a question about the layers.
-        let place = if is_polar {
-            Some("polar")
-        } else if is_globe {
-            Some("globe")
-        } else if matches!(spec.coord, CoordSpace::Map(_)) {
-            Some("map")
-        } else {
-            crate::legality::why_not_placed(spec)
-        };
+        let place = crate::legality::pointer_place(spec);
 
         // Which axis bends is read off the bindings, not asked for. Two bound
         // positions is the two-argument polar: `x` the angle, `y` the radius (the
@@ -3845,9 +3837,11 @@ impl SvgRenderer {
                     .map(|d| (d.field.as_str(), play_levels.as_slice(), clock)))
                     .flatten(),
                 place,
+                // Over the limit only when the sentence names a `card`: writing it
+                // asks for the table, as writing `brush` does (ruled 2026-12-04).
                 pointer: self.pointer && spec.data.as_deref()
                     .and_then(|name| data.get(name))
-                    .is_some_and(|df| df.len() <= POINTER_ROWS),
+                    .is_some_and(|df| df.len() <= POINTER_ROWS || !spec.card.is_empty()),
                 time: (x_time.is_some(), y_time.is_some()),
             };
             self.write_brush_frame(&mut svg, spec, l, xs, ys, cat_x.as_ref(), cat_y.as_ref(),

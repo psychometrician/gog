@@ -941,6 +941,13 @@ resolve_query <- function(q, table) {
       lhs$spec$brush <- c(prior, list(entry))
     },
 
+    # Plot-scoped, like `brush`: the card reads the plot's table. A second
+    # `card` adds to the first, in the order written, and `I()` keeps one
+    # column an array.
+    card = {
+      lhs$spec$card <- I(c(as.character(lhs$spec$card), rhs$fields))
+    },
+
     style   = { lhs <- set_style(lhs, rhs$props) },
 
     palette = { palette_free(lhs$spec$palette)

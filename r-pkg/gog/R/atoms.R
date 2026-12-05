@@ -3109,6 +3109,57 @@ brush <- function(field, at = NULL) {
             class = "gog_atom")
 }
 
+#' Add columns to the card a pointer shows.
+#'
+#' On a web page, resting the pointer on a mark shows a small card with that
+#' row's values.  The card lists the columns the sentence binds.  \code{card}
+#' adds more, after those, in the order written:
+#' \code{card(country, population)} puts each row's country and population on
+#' its card.  The same columns appear on the stamp a click leaves on a brushed
+#' plot, and in the row table of what a brush selects.
+#'
+#' The columns are read, not drawn.  A still picture, such as an SVG file or a
+#' PNG, is the same with or without \code{card}.  A row with a missing value in
+#' one of these columns is still drawn, and that value is left empty on its
+#' card.
+#'
+#' A plot that shows no card refuses \code{card}, because the columns would
+#' never appear.  A \code{line} alone is one: it draws one shape through many
+#' rows, so the pointer finds no single row.  So is a polar plot without a
+#' \code{brush}.
+#' @param ...  The columns to add, as bare names.
+#' @return A `gog_atom` added to a plot with `+`.
+#' @examples
+#' # On a web page, each car's card also lists its cylinders and gears.
+#' p <- data(mtcars) + point + x(wt) + y(mpg) + card(cyl, gear)
+#' @export
+card <- function(...) {
+  args <- as.list(substitute(list(...)))[-1L]
+  if (!length(args)) {
+    stop("gog: `card()` names the columns to add to the card, bare: ",
+         "`card(country, population)`. Without them the card lists the columns ",
+         "the sentence binds, so leave `card` out.", call. = FALSE)
+  }
+  given <- names(args)
+  if (!is.null(given) && any(nzchar(given))) {
+    named <- nzchar(given)
+    stop("gog: `card()` takes only columns, bare: `card(country, population)`. Got `",
+         paste0(given[named], " = ", vapply(args[named], deparse, character(1)),
+                collapse = "`, `"), "`.", call. = FALSE)
+  }
+  quoted <- vapply(args, is.character, logical(1))
+  if (any(quoted)) {
+    v <- args[[which(quoted)[1L]]]
+    stop("gog: `card(\"", v, "\")` is quoted, so it is a value, not a column. ",
+         "Column names are written bare: `card(", v, ")`.", call. = FALSE)
+  }
+  # A name keeps its own spelling, so a column with a space in it, written in
+  # backticks, arrives as the table spells it.
+  fields <- vapply(args, function(a) if (is.name(a)) as.character(a) else deparse(a),
+                   character(1), USE.NAMES = FALSE)
+  structure(list(type = "card", fields = fields), class = "gog_atom")
+}
+
 # ---------------------------------------------------------------------------
 # Constant settings — set, not mapped
 # ---------------------------------------------------------------------------

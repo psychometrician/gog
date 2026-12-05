@@ -3932,6 +3932,57 @@ export const brush = callableAtom(new Atom("brush", { field: "" }), (...raw) => 
   return new Atom("brush", { field: name, ...checkBrushAt(at) });
 });
 
+// `card` — the columns the card lists after the bound ones (ruled 2026-12-04).
+// Read, not drawn, so a still picture never changes; plot-scoped, because the
+// card reads the plot's table.
+/**
+ * Add columns to the card a pointer shows.
+ *
+ * On a web page, resting the pointer on a mark shows a small card with that
+ * row's values. The card lists the columns the sentence binds. `card` adds
+ * more, after those, in the order written: `card(col.country, col.population)`
+ * puts each row's country and population on its card. The same columns appear
+ * on the stamp a click leaves on a brushed plot, and in the row table of what a
+ * brush selects.
+ *
+ * The columns are read, not drawn. A still picture, such as an SVG file or a
+ * PNG, is the same with or without `card`. A row with a missing value in one of
+ * these columns is still drawn, and that value is left empty on its card.
+ *
+ * A plot that shows no card refuses `card`, because the columns would never
+ * appear. A `line` alone is one: it draws one shape through many rows, so the
+ * pointer finds no single row. So is a polar plot without a `brush`.
+ *
+ * @param {...Column} columns The columns to add.
+ * @returns {Atom} The card's columns, to write into `plot()`.
+ *
+ * @example
+ * const cars = {
+ *   wt: [2.62, 2.875, 2.32, 3.215], mpg: [21, 21, 22.8, 21.4],
+ *   cyl: [6, 6, 4, 6], gear: [4, 4, 4, 3],
+ * };
+ *
+ * // On a web page, each car's card also lists its cylinders and gears.
+ * const p = plot(data(cars), point, x(col.wt), y(col.mpg), card(col.cyl, col.gear));
+ */
+export function card(...columns) {
+  if (columns.length && isOptions(columns[columns.length - 1])) {
+    const given = Object.keys(columns.pop());
+    throw new GogError(
+      "gog: `card()` takes only columns: `card(col.country, col.population)`. Got: `" +
+        given.map((k) => `${k}:`).join("`, `") + "`."
+    );
+  }
+  if (!columns.length) {
+    throw new GogError(
+      "gog: `card()` names the columns to add to the card: " +
+        "`card(col.country, col.population)`. Without them the card lists the " +
+        "columns the sentence binds, so leave `card` out."
+    );
+  }
+  return new Atom("card", { fields: columns.map((c) => columnName(c, "card")) });
+}
+
 // ---------------------------------------------------------------------------
 // Settings — they fix a value, map nothing, and earn no legend (spec §7)
 // ---------------------------------------------------------------------------

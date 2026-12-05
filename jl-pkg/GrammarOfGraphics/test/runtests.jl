@@ -2413,6 +2413,32 @@ end
     @test !occursin("mountReadout(\"gog-", GrammarOfGraphics.html_of(rows(20001)))
 end
 
+# `card()` adds columns to the card and draws nothing (ruled 2026-12-04). Its
+# columns travel to the page, a still picture is the same bytes, a plain request
+# sends no `card` key, naming a card carries a table past the row limit, as
+# `brush` does, and what can never appear is refused.
+@testset "card() adds columns to the card and draws nothing" begin
+    t = (a = [1.0, 2.0, 3.0], b = [2.0, 1.0, 3.0], email = ["x@y", "z@w", "q@r"],
+         name = ["one", missing, "three"])
+    plain = data(t) + point + x(:a) + y(:b)
+    carded = plain + card(:name)
+    @test render_svg(carded) == render_svg(plain)
+    block = GrammarOfGraphics.html_of(carded)
+    @test occursin("mountReadout(\"gog-", block) && occursin("\"three\"", block)
+    @test !occursin("x@y", block)
+    @test (plain + card(:name) + card(:email)).spec["card"] == ["name", "email"]
+    @test !haskey(plain.spec, "card")
+    n = 20001
+    over = data((a = Float64.(1:n), b = Float64.((1:n) .% 7), k = Float64.(1:n))) +
+           point + x(:a) + y(:b) + card(:k)
+    @test occursin("mountReadout(\"gog-", GrammarOfGraphics.html_of(over))
+    @test_throws GogError card()
+    @test_throws GogError card("name")
+    @test_throws GogError card(:name; at = 1)
+    @test_throws GogError render_svg(data(t) + line + x(:a) + y(:b) + card(:name))
+    @test_throws GogError render_svg(plain + card(:nam))
+end
+
 
 # The engine beside the package is the package's own.
 #

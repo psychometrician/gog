@@ -3964,6 +3964,60 @@ brush = with_help(_Brush("brush", field=""), """
 """)
 
 
+def card(*columns: Column, **rest: Any) -> Atom:
+    """Add columns to the card a pointer shows.
+
+    On a web page, resting the pointer on a mark shows a small card with that
+    row's values. The card lists the columns the sentence binds. `card` adds
+    more, after those, in the order written: `card(col.country,
+    col.population)` puts each row's country and population on its card. The
+    same columns appear on the stamp a click leaves on a brushed plot, and in
+    the row table of what a brush selects.
+
+    The columns are read, not drawn. A still picture, such as an SVG file or
+    a PNG, is the same with or without `card`. A row with a missing value in
+    one of these columns is still drawn, and that value is left empty on its
+    card.
+
+    A plot that shows no card refuses `card`, because the columns would never
+    appear. A `line` alone is one: it draws one shape through many rows, so
+    the pointer finds no single row. So is a polar plot without a `brush`.
+
+    Parameters
+    ----------
+    *columns : Column
+        The columns to add, written `col.name`.
+    **rest
+        Refused. `card()` takes only columns, so a keyword is answered with
+        the form it takes.
+
+    Returns
+    -------
+    Atom
+        The card's columns, added to a plot with `+`.
+
+    Examples
+    --------
+    On a web page, each car's card also lists its cylinders and gears.
+
+    >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215], "mpg": [21, 21, 22.8, 21.4],
+    ...         "cyl": [6, 6, 4, 6], "gear": [4, 4, 4, 3]}
+    >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + card(col.cyl, col.gear)
+    """
+    if rest:
+        raise GogError(
+            "gog: `card()` takes only columns: `card(col.country, col.population)`. "
+            "Got: `" + "`, `".join(f"{k}=" for k in rest) + "`."
+        )
+    if not columns:
+        raise GogError(
+            "gog: `card()` names the columns to add to the card: "
+            "`card(col.country, col.population)`. Without them the card lists the "
+            "columns the sentence binds, so leave `card` out."
+        )
+    return Atom("card", fields=[column_name(c, "card") for c in columns])
+
+
 # ---------------------------------------------------------------------------
 # Settings — they fix a value, map nothing, and earn no legend (spec §7)
 # ---------------------------------------------------------------------------

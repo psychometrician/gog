@@ -1840,6 +1840,14 @@ export function selectedRows(req, limit = PAGE_ROWS, offset = 0) {
       }
     }
   }
+  // Then the columns `card()` adds, in the order written (ruled 2026-12-04). A
+  // second pass, so every column a plot binds comes before them even on a page
+  // of several plots, as it does on the card.
+  for (const { df, tests } of tables.values()) {
+    for (const { plot } of tests) {
+      for (const f of plot.card ?? []) add(df, f);
+    }
+  }
 
   for (const { df, tests } of tables.values()) {
     const floats = df.floats ?? {};

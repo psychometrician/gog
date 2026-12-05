@@ -706,6 +706,11 @@ function Base.:+(left::Plot, right::Atom)
         end
         push!(get!(plot.spec, "brush", Any[]), entry)
 
+    # Plot-scoped, like `brush`: the card reads the plot's table. A second
+    # `card` adds to the first, in the order written.
+    elseif kind === :card
+        append!(get!(plot.spec, "card", Any[]), right.fields[:fields])
+
     elseif kind === :style
         set_style!(plot, right.fields[:props])
 

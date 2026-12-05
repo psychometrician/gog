@@ -16305,3 +16305,71 @@ fn a_map_cuts_the_same_cells_as_a_flat_plot() {
     assert_eq!(cells_drawn(&svg), plain, "`zone * bin * mean` draws every cell");
     assert!(svg.contains(">V</text>"), "its key is titled by the column");
 }
+
+/// **`card` draws nothing** (ruled 2026-12-04): a file written to disk is the same
+/// bytes with or without it, and so is a page's drawing within the row limit.
+/// Over the limit, naming a card asks for the table, as a brush does, so the
+/// pointer frame is written there too.
+#[test]
+fn a_card_draws_nothing_and_asks_for_the_table() {
+    let data = |n: usize| -> HashMap<String, DataFrame> {
+        HashMap::from([(
+            "t".to_string(),
+            DataFrame::new()
+                .with_float("x", (0..n).map(|i| i as f64).collect())
+                .with_float("y", (0..n).map(|i| (i % 7) as f64).collect())
+                .with_str("name", (0..n).map(|i| format!("r{i}")).collect()),
+        )])
+    };
+    let pointed = SvgRenderer { pointer: true, ..Default::default() };
+    let points = PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(Mark::Point));
+    let carded = points.clone().card(&["name"]);
+    assert_eq!(SvgRenderer::default().render(&carded, &data(6)),
+               SvgRenderer::default().render(&points, &data(6)), "a still picture is unchanged");
+    assert_eq!(pointed.render(&carded, &data(6)), pointed.render(&points, &data(6)),
+               "and so is a page's drawing within the limit");
+    let frames = |svg: &str| svg.lines().filter(|l| l.contains("data-gog-panel")).count();
+    assert_eq!(frames(&pointed.render(&points, &data(POINTER_ROWS + 1))), 0);
+    assert_eq!(frames(&pointed.render(&carded, &data(POINTER_ROWS + 1))), 1,
+               "naming a card carries the table past the limit");
+}
+
+/// **The check and the renderer agree about which plots show a card.** Without
+/// a brush, `card` is refused exactly where a page's drawing carries no frame
+/// whose place is a row, in every space and for each reason a layer gives.
+#[test]
+fn card_is_refused_exactly_where_no_card_is_drawn() {
+    let n = 8;
+    let data = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("x", (0..n).map(|i| i as f64 * 10.0).collect())
+            .with_float("y", (0..n).map(|i| (i % 5) as f64 * 10.0).collect())
+            .with_float("z", (0..n).map(|i| (i % 3) as f64).collect())
+            .with_str("g", (0..n).map(|i| if i % 2 == 0 { "a".into() } else { "b".into() }).collect())
+            .with_str("name", (0..n).map(|i| format!("r{i}")).collect()),
+    )]);
+    let pointed = SvgRenderer { pointer: true, ..Default::default() };
+    let base = || PlotSpec::new().data("t").x("x").y("y");
+    let point = || Layer::new(Mark::Point);
+    let cases: Vec<(&str, PlotSpec)> = vec![
+        ("points", base().layer(point())),
+        ("line", base().layer(Layer::new(Mark::Line))),
+        ("line and points", base().layer(Layer::new(Mark::Line)).layer(point())),
+        ("summary", PlotSpec::new().data("t").x("g").y("y")
+            .layer(Layer::new(Mark::Bar).transform(Transform::Mean))),
+        ("jitter", base().layer(point().transform(Transform::Jitter))),
+        ("rule", PlotSpec::new().data("t").y("y").layer(Layer::new(Mark::Rule))),
+        ("polar", base().layer(point()).coord(CoordSpace::Polar(Default::default()))),
+        ("cube", base().z("z").layer(point()).coord(CoordSpace::Space(Default::default()))),
+        ("globe", base().layer(point()).coord(CoordSpace::Globe(Default::default()))),
+        ("map", base().layer(point()).coord(CoordSpace::Map(Default::default()))),
+    ];
+    for (what, spec) in cases {
+        let carded = spec.clone().card(&["name"]);
+        let refused = crate::legality::check(&carded, &data).iter()
+            .any(|d| d.message.contains("shows no card"));
+        let drawn = pointed.render(&spec, &data).contains(r#"data-gog-place="row""#);
+        assert_eq!(refused, !drawn, "{what}: refused {refused}, card drawn {drawn}");
+    }
+}

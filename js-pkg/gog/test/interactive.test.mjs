@@ -562,6 +562,25 @@ test("two plots of one table count each row once, under every name either uses",
     "each value under its own name, and each row once");
 });
 
+// **`card` adds columns to the row table** (ruled 2026-12-04): after every
+// column a plot binds, in the order written, each once. A second pass puts the
+// bound columns of every plot on a page first, as the card does.
+test("`card` adds its columns to the row table, after every bound one", () => {
+  const carded = { ...SEL_REQ, spec: { ...SEL_REQ.spec, card: ["country", "life"] } };
+  const seen = selectedRows(carded);
+  assert.deepEqual(seen.columns, ["gdp", "life", "country"], "a bound column is listed once, where it is bound");
+  assert.deepEqual(seen.rows, [[3000, 60, "b"], [4000, 70, "c"], [5000, 75, "d"]]);
+
+  const named = { ...SHARED_REQ,
+    data: { t: { ...SHARED_REQ.data.t, strings: { country: ["a", "b", "c", "d", "e"] } } },
+    spec: { arrange: "below", cells: [
+      { ...SHARED_REQ.spec.cells[0], card: ["country"] },
+      SHARED_REQ.spec.cells[1],
+    ] } };
+  assert.deepEqual(selectedRows(named).columns, ["gdp", "life", "pop", "country"],
+    "the second plot's bound column comes before the first plot's card");
+});
+
 test("a row of a shared table is caught where every plot reading it catches it", () => {
   // The second plot bounds another column. Each bound is one more condition on
   // the same rows, as a second `brush` in one sentence is.
@@ -1646,6 +1665,38 @@ test("a plot with no brush names the row under the pointer", async () => {
     assert.match(tip.innerHTML, /\b50\b/, "and it names the row that is there");
     readout.destroy();
     assert.equal(onPage("gog-tip").length, 0, "and goes when the readout does");
+  } finally {
+    undo();
+  }
+});
+
+// **`card` adds columns to the card under the pointer** (ruled 2026-12-04),
+// after the bound ones. They are read, not drawn, so a gap in one drops no row:
+// the row is still named, with that value written empty. A value that looks like
+// markup is shown as text.
+test("`card` adds its columns to the card, and a gap in one drops no row", async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const carded = {
+      spec: { data: "t", x: { field: "g" }, y: { field: "v" }, card: ["name"],
+              layers: [{ mark: "point", encodings: {}, transforms: [] }] },
+      data: { t: { floats: { g: [10, 50, 90], v: [10, 50, 90] },
+                   strings: { name: [null, "b", "a<b"] } } },
+    };
+    const drawn = renderSpec(engine, { ...carded, pointer: true }).svg;
+    const container = stubContainer();
+    container.innerHTML = drawn;
+    const readout = attachReadout(container, carded);
+    const p = container.querySelectorAll("[data-gog-panel]").map(axesOf)[0];
+    const aim = (v) => container.send("pointermove", placeOn(p.x, v), placeOn(p.y, v));
+    aim(50);
+    assert.equal(tipText(), "g 50 v 50 name b", "the bound columns, then the card's");
+    aim(10);
+    assert.equal(tipText(), "g 10 v 10 name", "a gap in a card column is written empty");
+    aim(90);
+    assert.match(onPage("gog-tip")[0].innerHTML, /a&lt;b/, "and markup is shown, not obeyed");
+    readout.destroy();
   } finally {
     undo();
   }
@@ -3212,6 +3263,33 @@ test("a plain plot names the row under the pointer, and carries only what it nam
   };
   assert.ok(R.html_block(rows(20000)).includes('mountReadout("gog-'));
   assert.ok(!R.html_block(rows(20001)).includes('mountReadout("gog-'));
+});
+
+// **`card()` adds columns to the card and draws nothing** (ruled 2026-12-04).
+// Its columns travel to the page, a still picture is the same bytes, a plain
+// request sends no `card` key, naming a card carries a table past the row limit,
+// as `brush` does, and what can never appear is refused.
+test("card() adds columns to the card and draws nothing", async () => {
+  const R = await import("../src/render.js");
+  const { plot, data, point, line, x, y, col, card } = await import("../src/index.js");
+  const t = { a: [1, 2, 3], b: [2, 1, 3], email: ["x@y", "z@w", "q@r"], name: ["one", null, "three"] };
+  const plain = plot(data(t, "t"), point, x(col.a), y(col.b));
+  const carded = plot(data(t, "t"), point, x(col.a), y(col.b), card(col.name));
+  assert.equal(R.render_svg(carded), R.render_svg(plain), "a still picture is unchanged");
+  const block = R.html_block(carded);
+  assert.ok(block.includes('mountReadout("gog-') && block.includes('"three"'));
+  assert.ok(!block.includes("x@y"), "a column neither bound nor carded stays home");
+  assert.deepEqual(plot(data(t, "t"), point, x(col.a), y(col.b), card(col.name), card(col.email)).spec.card,
+                   ["name", "email"]);
+  assert.ok(!("card" in plain.spec), "a plain plot sends no `card` key");
+  const a = Array.from({ length: 20001 }, (_, i) => i + 1);
+  const over = plot(data({ a, b: a.map((v) => v % 7), k: a }, "t"), point, x(col.a), y(col.b), card(col.k));
+  assert.ok(R.html_block(over).includes('mountReadout("gog-'), "a card carries the table");
+  for (const thunk of [() => card(), () => card("name"), () => card(col.name, { at: 1 }),
+                       () => R.render_svg(plot(data(t, "t"), line, x(col.a), y(col.b), card(col.name))),
+                       () => R.render_svg(plot(data(t, "t"), point, x(col.a), y(col.b), card(col.nam)))]) {
+    assert.throws(thunk);
+  }
 });
 
 // The page's half of the same rule. An engine the page cannot load, because the

@@ -907,8 +907,10 @@ because no sentence can state a drawn shape.
 
 The dimming shows where a group is, but not which rows are in it. The count
 says how many rows are selected, and `show rows` opens the row table.
-It lists the columns the sentence names, not every column of your data, because
-the columns you did not plot are not what you are looking at. On a
+It lists the columns the sentence names, not every column of your data: the
+columns the plot draws, and any that `card` adds
+([Adding columns to the card](#adding-columns-to-the-card)). A column the
+sentence never names does not appear. On a
 [flow](flow.qmd#selecting-a-place-in-either-column) it also lists the columns
 named in `flow()`, so each row shows its place in each of them.
 
@@ -920,7 +922,7 @@ so long that the plot scrolls out of view. A selection short enough to fit shows
 The row table lists every row you selected, with those columns, in one place,
 away from the picture. It shows country names only when the
 sentence names `country`, as the labeled plot in
-[Which one is that?](#which-one-is-that) does. Draw a bound tight around one
+[Which one is that?](#which-one-is-that) does, or with `card(country)`. Draw a bound tight around one
 point and the table lists that point alone.
 
 ### Pointing at a mark {#pointing-at-a-mark}
@@ -945,7 +947,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 
 In the web edition, rest the pointer on a point. The card shows that point's
 `continent`, `gdp` and `life`. It does not name the country, because the
-sentence never names `country`. If the sentence sets how a number is written,
+sentence never names `country`. [Adding columns to the
+card](#adding-columns-to-the-card) shows how to add it. If the sentence sets how a number is written,
 as `x(gdp, short = TRUE)` does, the card writes it that way too ([Writing the
 numbers](scales.qmd#percent-short-and-decimals-writing-the-numbers)). A date is
 written as a date, such as 2024-03-01, not as a number.
@@ -1028,6 +1031,40 @@ A sentence with
 and in all four languages. Stamp and save to keep this one picture. Write the
 labels down to keep the plot itself.
 
+### Adding columns to the card {#adding-columns-to-the-card}
+
+So far the card has listed only the columns the sentence names: `continent`,
+`gdp` and `life`. To read a column the plot does not draw, such as each
+country's name, add it with `card`. The card then lists it after those:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
+  card(country, population)
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, color by continent, with
+country and population on the card."*
+
+In the web edition, rest the pointer on a point. The card shows `continent`,
+`gdp` and `life` as before, then `country` and `population`, in the order
+`card` names them. In the PDF the plot is the same as the one in [Pointing at a
+mark](#pointing-at-a-mark): `card` adds to the card and draws nothing.
+
+The same columns appear on a stamp and in the row table of a brushed plot. If
+`card` repeats a column the sentence already names, the card lists it once. A
+row with a missing value in a column that `card` names is still drawn, and its
+card shows nothing for that column.
+
+gog refuses `card` on a plot that shows no card, because there is no card to
+add the columns to. [Where the page cannot find a
+row](#where-the-page-cannot-find-a-row) lists those plots. Here `bar * mean`
+draws one shape for many rows, so the page has no single row to show:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * mean + x(continent) + y(life) + card(country)
+```
+
 ### Where the page cannot find a row {#where-the-page-cannot-find-a-row}
 
 On a polar plot, the pointer shows no values, with a brush or without one. The
@@ -1097,8 +1134,8 @@ from its own value. Add a layer that draws each mark at its row's values, such
 as `point`, and the card appears on that layer's marks. In polar, in the cube,
 on a map and on a globe, no layer shows it.
 
-One more limit is size. A plot without `brush` whose table has more than 20,000
-rows shows no card, because carrying all those rows makes the page much larger. [Your data on the page](#your-data-on-the-page) says what the page
+One more limit is size. A plot whose table has more than 20,000 rows shows no
+card, unless it has `brush` or `card`. Carrying all those rows makes the page much larger. [Your data on the page](#your-data-on-the-page) says what the page
 carries.
 
 ### Looking closer {#looking-closer}
@@ -1150,8 +1187,8 @@ columns the sentence names.
 
 The rows are all there, though, each with its exact values in the columns the
 page carries. So check those values before you publish, the way you would check
-any file before sharing it. A plot without `brush` whose table has more than
-20,000 rows carries none of its rows, and shows no card.
+any file before sharing it. A plot whose table has more than 20,000 rows
+carries none of its rows and shows no card, unless it has `brush` or `card`.
 [Plots that carry the table](utilities.qmd#plots-that-carry-the-table) lists
 every kind of plot that carries its table, and what a saved SVG file carries
 instead.
@@ -1166,10 +1203,10 @@ selection, across an arrangement or facet panels, and `text` labels were dimmed
 with their points. Points and bars were brushed; a line, a count and a map were
 refused. The bound was tested in every frame of a played plot, in the cube,
 beside a flat plot and in polar. The page added a count, a row table, cards and
-stamps.
+stamps, and `card` added columns to them.
 
 ## What comes next {#what-comes-next}
 
-`brush` is the last atom this book teaches. The chapters so far started from
+`brush` and `card` are the last atoms this book teaches. The chapters so far started from
 the grammar; [the cookbook](cookbook/one-variable.qmd) starts from your data
 instead: one variable first, then two, then more.

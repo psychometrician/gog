@@ -714,6 +714,11 @@ class Plot:
                     entry[key] = other.fields[key]
             plot.spec.setdefault("brush", []).append(entry)
 
+        # Plot-scoped, like `brush`: the card reads the plot's table. A second
+        # `card` adds to the first, in the order written.
+        elif kind == "card":
+            plot.spec.setdefault("card", []).extend(other.fields["fields"])
+
         elif kind == "style":
             plot._set_style(other.fields["props"])
 

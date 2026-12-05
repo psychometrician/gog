@@ -31,7 +31,7 @@
 # as a chapter naming a transform that does not exist.
 #
 # The fifth is the one that is easy to forget and impossible to see. Both files
-# map eleven kinds onto five inks, and if the two mappings disagree then a
+# map twelve kinds onto five inks, and if the two mappings disagree then a
 # specification is one color on the page and another in print, in a book whose
 # claim is that they are one book. Nothing in either render can notice that.
 #

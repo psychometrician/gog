@@ -3425,6 +3425,54 @@ const brush = Atom(:brush, Dict{Symbol,Any}(:field => ""),
                            check_brush_at(at)))
     end)
 
+"""
+    card(columns...)
+
+Add columns to the card a pointer shows.
+
+On a web page, resting the pointer on a mark shows a small card with that row's
+values. The card lists the columns the sentence binds. `card` adds more, after
+those, in the order written: `card(:country, :population)` puts each row's
+country and population on its card. The same columns appear on the stamp a
+click leaves on a brushed plot, and in the row table of what a brush selects.
+
+The columns are read, not drawn. A still picture, such as an SVG file or a PNG,
+is the same with or without `card`. A row with a missing value in one of these
+columns is still drawn, and that value is left empty on its card.
+
+A plot that shows no card refuses `card`, because the columns would never
+appear. A `line` alone is one: it draws one shape through many rows, so the
+pointer finds no single row. So is a polar plot without a `brush`.
+
+# Arguments
+- `columns...`: the columns to add, as symbols.
+- `kwargs...`: refused. `card()` takes only columns, so a keyword is answered
+  with the form it takes.
+
+Returns an [`Atom`](@ref) that `+` adds to a plot.
+
+# Examples
+```julia
+cars = (wt = [2.62, 2.875, 2.32, 3.215], mpg = [21, 21, 22.8, 21.4],
+        cyl = [6, 6, 4, 6], gear = [4, 4, 4, 3])
+
+# On a web page, each car's card also lists its cylinders and gears.
+p = data(cars) + point + x(:wt) + y(:mpg) + card(:cyl, :gear)
+```
+"""
+function card(columns...; kwargs...)
+    # The columns the card lists after the bound ones (ruled 2026-12-04): read,
+    # not drawn, and plot-scoped, because the card reads the plot's table.
+    isempty(kwargs) || throw(GogError(
+        "gog: `card()` takes only columns: `card(:country, :population)`. Got: `" *
+        join(("$(k) = " for k in keys(kwargs)), "`, `") * "`."))
+    isempty(columns) && throw(GogError(
+        "gog: `card()` names the columns to add to the card: " *
+        "`card(:country, :population)`. Without them the card lists the columns " *
+        "the sentence binds, so leave `card` out."))
+    Atom(:card, Dict{Symbol,Any}(:fields => String[column_name(c, "card") for c in columns]))
+end
+
 # ---------------------------------------------------------------------------
 # Settings — they fix a value, map nothing, and earn no legend (spec §7)
 # ---------------------------------------------------------------------------

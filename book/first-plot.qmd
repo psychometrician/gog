@@ -75,8 +75,10 @@ write [`limits`](scales.qmd) in the sentence.
 
 Move the pointer onto a point of the plot above. A small card appears beside it with the
 values of that point's row: `gdp` and `life`, the two columns the sentence
-names. Like the buttons, the card has no word in the grammar. [Pointing at a
-mark](selection.qmd#pointing-at-a-mark) says which plots show it.
+names. Like the buttons, the card needs no word in the sentence. [Pointing at a
+mark](selection.qmd#pointing-at-a-mark) says which plots show it. The columns it
+lists come from your data, so the sentence can add more of them with `card`
+([Adding columns to the card](selection.qmd#adding-columns-to-the-card)).
 :::
 
 ::: {.content-visible when-format="pdf"}

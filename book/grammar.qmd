@@ -18,7 +18,7 @@ more words, and you can use them in the next one.
 
 ## The kernel {#the-kernel}
 
-Here is the whole vocabulary: eleven kinds of word, and every word in each kind.
+Here is the whole vocabulary: twelve kinds of word, and every word in each kind.
 
 | Kind | The words |
 |---|---|
@@ -33,6 +33,7 @@ Here is the whole vocabulary: eleven kinds of word, and every word in each kind.
 | **Labels** | `title` `subtitle` `caption` `x_label` `y_label` `z_label` |
 | **Facets** | `facet` |
 | **Selections** | `brush` |
+| **Cards** | `card` |
 
 Every word in it is a common English word, with no abbreviations and no
 acronyms. A common word often names something else already. Several of
@@ -50,12 +51,13 @@ something you can see, such as a position or a color. A **transform** derives ne
 values from the columns you named. An **operator** joins the words into one
 sentence.
 
-The other six refine a plot or arrange it, and none of them is required. A
+The other seven refine a plot or arrange it, and none of them is required. A
 **scale** decides how a number becomes a position. A **space** is the surface the
 plot is drawn on: a flat page, a cube, a circle, a map, a network. A **setting** changes how
 the plot looks without saying anything about the data, and a **label** names it.
 A **facet** cuts one plot into panels. A **selection** picks rows out of a plot
-that is already drawn.
+that is already drawn. A **card** is the small list of values a web page shows
+for the mark under the pointer, and the word `card` adds columns to it.
 
 So **the minimum sentence** is a source, a mark, and the position channels
 that mark needs:
@@ -85,7 +87,7 @@ Python, Julia or JavaScript, so you will not see these colors there.
 Four of the five kinds that build a plot are words, and each takes a color of its
 own. The fifth is the operator. In R, Python and Julia an operator is a symbol
 such as `+`, which is easy to see without a color, so it takes none. JavaScript
-spells the operators as words, and they take no color either. The six kinds that
+spells the operators as words, and they take no color either. The seven kinds that
 refine or arrange a plot share one muted color, because none of them is required.
 
 Your own names keep the color of the text around them. That is the first thing
@@ -120,7 +122,7 @@ the ordinary way, so do not expect these colors there: on your screen a gog
 sentence looks like ordinary code.
 
 Each kind has a section below, in the order of the kernel above: the five that
-build a plot first, then the six that refine or arrange one. Each section gives
+build a plot first, then the seven that refine or arrange one. Each section gives
 the words and what they do, and names the chapter that teaches them in full.
 
 ## Sources: where the rows come from {#sources-where-the-rows-come-from}
@@ -693,6 +695,18 @@ changes what you see. It never changes the sentence, so running the sentence
 again gives you the selection it names, not the one you dragged. See
 [Selection](selection.qmd).
 
+## Cards: the values the pointer shows {#cards-the-values-the-pointer-shows}
+
+On a web page, resting the pointer on a mark shows a small card with that row's
+values. It lists the columns the sentence names, and `card` adds more.
+
+| Card | What it does |
+|---|---|
+| `card` | Adds columns to the card, after the ones the sentence names |
+
+`card` draws nothing, so the PDF shows the same plot with it or without it. See
+[Adding columns to the card](selection.qmd#adding-columns-to-the-card).
+
 ## Names the host language already uses {#names-the-host-language-already-uses}
 
 Every word in the kernel is an ordinary English word, and many ordinary words
@@ -760,7 +774,7 @@ rather than calling it, as `do.call(sum, list(x))` does. See [R](bindings/r.qmd)
 This chapter was a short dictionary of gog's words. A source names the table, a
 mark picks the shape drawn for each row, channels make columns visible, and
 transforms compute values the table does not hold. Scales, spaces, settings,
-labels, facets and selections refine or arrange the plot. Four operators join
+labels, facets, selections and cards refine or arrange the plot. Four operators join
 the words: `+` layers, `*` combines, and `|` and `/` split a plot into panels or
 place plots together. The smallest sentence is a table, a mark and that mark's
 required positions. A sentence gog cannot draw is refused, and the message says

@@ -1389,6 +1389,12 @@ class Builder {
         return;
       }
 
+      // Plot-scoped, like `brush`: the card reads the plot's table. A second
+      // `card` adds to the first, in the order written.
+      case "card":
+        (this.spec.card ??= []).push(...atom.fields.fields);
+        return;
+
       case "style":
         this.setStyle(atom.fields.props);
         return;

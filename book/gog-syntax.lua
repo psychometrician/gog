@@ -37,7 +37,7 @@ end
 -- the PDF on the next render with no second edit.
 -- ---------------------------------------------------------------------------
 
--- Four inks for the four kinds that build a plot and are words. The six that
+-- Four inks for the four kinds that build a plot and are words. The seven that
 -- refine or arrange share one, because none of them is required. The operator
 -- is the fifth builder and takes weight rather than a color, since in three of
 -- the four languages it is punctuation and already reads as itself.
@@ -47,7 +47,7 @@ end
 local INK = {
   source = "Table", mark = "Mark", channel = "Channel", transform = "Transform",
   scale = "Refine", space = "Refine", setting = "Refine",
-  label = "Refine", facet = "Refine", selection = "Refine",
+  label = "Refine", facet = "Refine", selection = "Refine", card = "Refine",
   operator = "Operator",
 }
 

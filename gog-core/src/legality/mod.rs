@@ -63,6 +63,7 @@ mod page;
 mod theme;
 mod spaces;
 mod brush;
+mod card;
 mod positions;
 mod params;
 mod order;
@@ -90,6 +91,7 @@ use self::theme::*;
 use self::spaces::*;
 pub(crate) use self::spaces::network_in_space;
 pub use self::brush::*;
+use self::card::*;
 pub use self::positions::*;
 use self::params::*;
 use self::order::*;
@@ -1599,6 +1601,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     // ask which marks stand in a space, and this asks whether the space draws.
     check_coord(&mut out, spec);
     check_brush(&mut out, spec, data, page);
+    check_card(&mut out, spec, data);
     check_space(&mut out, spec);
     check_polar(&mut out, spec);
     // A path turned by a category on `y` and a layer that stands the other way

@@ -196,10 +196,10 @@ values, such as a scatterplot. Resting the pointer on a mark shows the values of
 the mark's row, as [Pointing at a mark](selection.qmd#pointing-at-a-mark)
 explains, so the page needs the rows. When a plot of this kind has more than
 20,000 rows, the page carries no copy, and its marks show no values. A brushed
-plot, a cube and a globe carry their copy at any size.
+plot, a plot with `card`, a cube and a globe carry their copy at any size.
 
 When the page carries a copy, it carries every row of the table, but only the
-columns the sentence names.
+columns the sentence names: the columns the plot draws, and any that `card` adds.
 As in a saved SVG file, a column the sentence never names is not in the page.
 The difference is in the values: the page holds each row's exact numbers, and
 the file holds only a drawing of them. Here is `patients` again, with a brush:

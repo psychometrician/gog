@@ -8,6 +8,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **`card` adds columns to the card a pointer shows.** On a web page, the card
+  beside the mark under the pointer lists the columns the sentence binds.
+  `card(country, population)` lists those two after them, in the order written,
+  on the card, on a stamp and in the row table of a brushed plot. It draws
+  nothing, so a still picture is the same with or without it, and a missing
+  value is left empty on the card. A plot that shows no card, such as a `line`
+  alone or a polar plot without a `brush`, refuses it. A plot that names `card`
+  carries its table into the page at any size, as a brushed plot does.
 - **A map can be cut into cells.** `zone * bin + x(east) + y(north) + map()`
   cuts longitude and latitude into the same cells it cuts without `map()`, and
   colors each cell by the number of rows in it. The projection bends each cell

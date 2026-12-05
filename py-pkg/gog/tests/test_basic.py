@@ -2821,6 +2821,41 @@ assert 'mountReadout("gog-' in _R.html_of(_rows(20000))
 assert 'mountReadout("gog-' not in _R.html_of(_rows(20001))
 ok("a plain plot names the row under the pointer, and carries only what it names")
 
+# --- card(): more columns on the card, and nothing drawn ---------------------
+# (ruled 2026-12-04) The columns `card()` names travel to the page after the bound
+# ones, and a still picture is the same bytes. The request is parsed rather than
+# searched: a plain plot sends no `card` key, so an engine that predates the word
+# still reads it. Naming a card carries a table past the row limit, as `brush`
+# does, and what can never appear is refused.
+import json as _json, tempfile as _tf2, os as _os2
+_ct2 = {"a": [1.0, 2.0, 3.0], "b": [2.0, 1.0, 3.0], "email": ["x@y", "z@w", "q@r"],
+        "name": ["one", None, "three"]}
+_plain = data(_ct2, "t") + point + x(col.a) + y(col.b)
+_carded = _plain + card(col.name)
+assert render_svg(_carded) == render_svg(_plain), "a still picture is unchanged"
+_block = _R.html_of(_carded)
+assert 'mountReadout("gog-' in _block
+assert '"three"' in _block and "x@y" not in _block
+with _tf2.TemporaryDirectory() as _d:
+    _f = _os2.path.join(_d, "plot.json")
+    save_json(_carded + card(col.email), _f)
+    assert _json.load(open(_f))["spec"]["card"] == ["name", "email"]
+    save_json(_plain, _f)
+    assert "card" not in _json.load(open(_f))["spec"]
+_k = builtins.range(1, 20002)
+_over = data({"a": [float(i) for i in _k], "b": [float(i % 7) for i in _k],
+              "k": [float(i) for i in _k]}, "t") + point + x(col.a) + y(col.b)
+assert 'mountReadout("gog-' in _R.html_of(_over + card(col.k)), "a card carries the table"
+for _thunk in (lambda: card(), lambda: card("name"), lambda: card(col.name, at=1),
+               lambda: render_svg(data(_ct2, "t") + line + x(col.a) + y(col.b) + card(col.name)),
+               lambda: render_svg(_plain + card(col.nam))):
+    try:
+        _thunk()
+    except GogError:
+        continue
+    raise AssertionError("`card` should have been refused")
+ok("card() adds columns to the card and draws nothing; a card no page shows is refused")
+
 # --- the engine beside the package is the package's own ----------------------
 # Eight files agreeing on a version number says nothing about the binary that
 # draws. They are separate artifacts and they went out of step exactly once it

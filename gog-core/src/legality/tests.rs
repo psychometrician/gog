@@ -14080,3 +14080,81 @@ fn values_travels_only_when_set_and_keeps_its_order_and_repeats() {
     let err = serde_json::from_str::<ChannelDef>(r#"{"field":"g","values":3}"#).unwrap_err().to_string();
     assert!(err.contains("an object from category to value, or a list of values"), "{err}");
 }
+
+// -----------------------------------------------------------------------
+// Card — columns for the card a pointer shows (ruled 2026-12-04)
+// -----------------------------------------------------------------------
+
+/// **`card` is refused only where it could never act**, and every way out a
+/// refusal offers is a sentence the engine accepts. A column already bound is
+/// allowed (the card lists it once); a repeat, a missing or quoted column, a plot
+/// with no table of its own, and a plot that shows no card are refused.
+#[test]
+fn card_is_refused_only_where_no_page_could_show_it() {
+    let data = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("gdp", vec![1.0, 2.0, 3.0, 4.0])
+            .with_float("life", vec![50.0, 60.0, 55.0, 70.0])
+            .with_str("country", ["a", "b", "c", "d"].iter().map(|s| s.to_string()).collect()),
+    )]);
+    let fatal = |spec: &PlotSpec| -> Vec<String> {
+        check(spec, &data).into_iter()
+            .filter(|d| d.kind == DiagnosticKind::Illegal).map(|d| d.message).collect()
+    };
+    let points = base().layer(Layer::new(Mark::Point));
+
+    assert!(fatal(&points.clone().card(&["country"])).is_empty());
+    assert!(fatal(&points.clone().card(&["gdp", "country"])).is_empty(), "a bound column is listed once");
+
+    let twice = fatal(&points.clone().card(&["country"]).card(&["country"]));
+    assert_eq!(twice.len(), 1, "{twice:?}");
+    assert!(twice[0].contains("names `country` twice"), "{twice:?}");
+
+    let missing = fatal(&points.clone().card(&["contry"]));
+    assert!(missing.len() == 1 && missing[0].contains("`t` does not have")
+        && missing[0].contains("Check the spelling of `contry`"), "{missing:?}");
+    let quoted = fatal(&points.clone().card(&["\"country\""]));
+    assert!(quoted.len() == 1 && quoted[0].contains("is quoted")
+        && quoted[0].contains("`card(country)`"), "{quoted:?}");
+
+    let mut own_tables = PlotSpec::new().x("gdp").y("life").layer(Layer::new(Mark::Point).data("t"));
+    own_tables = own_tables.card(&["country"]);
+    let own = fatal(&own_tables);
+    assert!(own.iter().any(|m| m.contains("binds no table of its own")), "{own:?}");
+
+    // A line shows no card; the way out it names, a `point` layer beside it, is accepted.
+    let line = base().layer(Layer::new(Mark::Line)).card(&["country"]);
+    let refused = fatal(&line);
+    assert!(refused.len() == 1 && refused[0].contains("a `line` draws one shape through many rows")
+        && refused[0].contains("such as `point`"), "{refused:?}");
+    assert!(fatal(&line.clone().layer(Layer::new(Mark::Point))).is_empty());
+
+    let jitter = base().layer(Layer::new(Mark::Point).transform(Transform::Jitter)).card(&["country"]);
+    assert!(fatal(&jitter).iter().any(|m| m.contains("`jitter` moves each mark")), "{:?}", fatal(&jitter));
+
+    // A polar plot shows no card; its way out, a brush with a bound, is accepted.
+    let round = points.clone().coord(CoordSpace::Polar(crate::ir::PolarView::default()))
+        .card(&["country"]);
+    let polar = fatal(&round);
+    assert!(polar.len() == 1 && polar[0].contains("a polar plot bends both axes")
+        && polar[0].contains("add a `brush` with a bound"), "{polar:?}");
+    let mut bound = crate::ir::BrushDef::new("gdp");
+    bound.at = Some([1.5, 3.5]);
+    assert!(fatal(&round.clone().brush(bound)).is_empty(), "{:?}", fatal(&round.clone().brush(crate::ir::BrushDef::new("gdp"))));
+}
+
+/// **An unset `card` stays off the wire, and a set one round-trips in order**, so
+/// a plot that names no card is the JSON it always was.
+#[test]
+fn an_unset_card_stays_off_the_wire() {
+    let plain = serde_json::to_string(&base().layer(Layer::new(Mark::Point))).unwrap();
+    assert!(!plain.contains("card"), "{plain}");
+    let named = base().layer(Layer::new(Mark::Point)).card(&["country", "population"]);
+    let json = serde_json::to_string(&named).unwrap();
+    assert!(json.contains(r#""card":["country","population"]"#), "{json}");
+    let back: PlotSpec = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.card, vec!["country".to_string(), "population".to_string()]);
+    assert!(named.columns_read().contains("population"), "the page carries the column");
+    assert!(!named.mapped_fields().contains("population"), "and a gap in it drops no row");
+}

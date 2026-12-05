@@ -186,6 +186,23 @@ pub fn layer_places_rows(layer: &Layer) -> bool {
     mark_takes_selection(&layer.mark) && layer.transforms.is_empty() && layer.bounds.is_none()
 }
 
+/// The word a page reads off a plot's frame as `data-gog-place`: `None` where a
+/// pointer can find the row under it, otherwise why not. Two spaces move every
+/// mark by construction, a disc and a map, and a globe projects its two columns
+/// too; everything else is a question about the layers ([`why_not_placed`]).
+///
+/// One function for the renderer, which writes the word, and for the `card`
+/// check, which refuses columns for a card no page can show (ruled 2026-12-04),
+/// so the two cannot disagree about which plots show one.
+pub fn pointer_place(spec: &PlotSpec) -> Option<&'static str> {
+    match &spec.coord {
+        CoordSpace::Polar(_) => Some("polar"),
+        CoordSpace::Globe(_) => Some("globe"),
+        CoordSpace::Map(_) => Some("map"),
+        _ => why_not_placed(spec),
+    }
+}
+
 /// Why a reader's pointer cannot be answered on this plot, as one word.
 ///
 /// `None` means it can. The question is asked of the **plot** rather than of a

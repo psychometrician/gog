@@ -78,7 +78,7 @@ export bin, smooth, smooth_band, straight, straight_band, count, density, sum, m
 export x, y, z, space, polar, nest, globe, map, network
 # channels — the "vowels"
 export color, group, size, shape, opacity, label, pattern, play
-export brush
+export brush, card
 # exported only to be refused: the British spelling names its fix
 export colour
 # settings and plot-level atoms

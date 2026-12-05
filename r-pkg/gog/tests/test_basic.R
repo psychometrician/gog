@@ -5435,6 +5435,39 @@ local({
   cat("PASS: a plain plot names the row under the pointer, and carries only what it names\n")
 })
 
+# --- card(): more columns on the card, and nothing drawn ------------------------
+# (ruled 2026-12-04) The columns `card()` names travel to the page after the bound
+# ones, and a still picture is the same bytes. The request is parsed rather than
+# searched, since a column named `card` would fool a search: one column stays a
+# list, and a plain plot sends no `card` key, so an engine that predates the word
+# still reads it. Naming a card carries a table past the row limit, as `brush`
+# does, and what can never appear is refused.
+local({
+  t <- data.frame(a = c(1, 2, 3), b = c(2, 1, 3), email = c("x@y", "z@w", "q@r"),
+                  name = c("one", NA, "three"))
+  plain <- data(t) + point + x(a) + y(b)
+  p <- plain + card(name)
+  stopifnot(identical(render_svg(p), render_svg(plain)))
+  block <- gog:::html_of(p)
+  stopifnot(grepl('mountReadout("gog-', block, fixed = TRUE))
+  stopifnot(grepl('"three"', block, fixed = TRUE), !grepl("x@y", block, fixed = TRUE))
+  wire <- function(q) {
+    f <- tempfile(fileext = ".json")
+    save_json(q, f)
+    jsonlite::fromJSON(f, simplifyVector = FALSE)$spec
+  }
+  stopifnot(identical(wire(p)$card, list("name")), is.null(wire(plain)$card))
+  stopifnot(identical(unlist(wire(plain + card(name) + card(email))$card), c("name", "email")))
+  at <- function(n) data(data.frame(a = seq_len(n), b = seq_len(n) %% 7, k = seq_len(n))) +
+    point + x(a) + y(b)
+  stopifnot(grepl('mountReadout("gog-', gog:::html_of(at(20001) + card(k)), fixed = TRUE))
+  refused <- function(e) tryCatch({ force(e); FALSE }, error = function(err) TRUE)
+  stopifnot(refused(card()), refused(card("name")), refused(card(x = name)))
+  stopifnot(refused(render_svg(data(t) + line + x(a) + y(b) + card(name))))
+  stopifnot(refused(render_svg(plain + card(nam))))
+  cat("PASS: card() adds columns to the card and draws nothing; a card no page shows is refused\n")
+})
+
 # --- gog_table(): the manual's tables, without a CSV reader to copy -----------
 # Binding plumbing rather than a word of the grammar, which is why
 # `book/check_vocabulary.R` excludes it from the kernel block beside

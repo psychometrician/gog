@@ -3302,6 +3302,18 @@ pub struct PlotSpec {
     /// grammar gaining a word that could not be printed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region: Option<RegionDef>,
+    /// Columns the card lists after the ones the sentence binds: the card a
+    /// pointer shows beside a mark, the stamp a click leaves, and the row table
+    /// of a selection (ruled 2026-12-04). Choosing what the card lists is the
+    /// author's statement, so it is written in the sentence, while the card
+    /// itself stays the page's. Read, never mapped: a gap in one of these
+    /// columns drops no row, so they join [`PlotSpec::columns_read`] and not
+    /// [`PlotSpec::mapped_fields`]. Nothing in a still picture changes.
+    ///
+    /// Empty is skipped on the wire, so a plot that names no card serializes to
+    /// the JSON it always did, and an engine that predates the word still reads it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub card: Vec<String>,
     /// Plot furniture — the page rather than the ink. Spec §7.
     #[serde(default)]
     pub theme: ThemeSpec,
@@ -3328,6 +3340,7 @@ impl PlotSpec {
             facet: None,
             brush: Vec::new(),
             region: None,
+            card: Vec::new(),
             theme: ThemeSpec::default(),
         }
     }
@@ -3381,6 +3394,7 @@ impl PlotSpec {
         let mut fields = self.mapped_fields();
         fields.extend(self.order.iter().map(|o| o.field.clone()));
         fields.extend(self.brush.iter().map(|b| b.field.clone()));
+        fields.extend(self.card.iter().cloned());
         if let Some(r) = &self.region {
             fields.insert(r.x.clone());
             fields.insert(r.y.clone());
@@ -3627,6 +3641,12 @@ impl PlotSpec {
 
     pub fn brush(mut self, brush: BrushDef) -> Self {
         self.brush.push(brush);
+        self
+    }
+
+    /// Columns for the card to list after the bound ones ([`PlotSpec::card`]).
+    pub fn card(mut self, fields: &[&str]) -> Self {
+        self.card.extend(fields.iter().map(|f| f.to_string()));
         self
     }
 

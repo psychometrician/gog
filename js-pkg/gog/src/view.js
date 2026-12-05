@@ -1016,6 +1016,11 @@ export function nearestRow(panel, at, req, now = null) {
     // list because they decide which panel a row is in.
     const mapped = [...named, plot.z?.field, ...panel.facets.map((f) => f.field)]
       .filter((f) => f && (floats[f] || strings[f]));
+    // Then the columns `card()` adds, in the order written (ruled 2026-12-04).
+    // Added after `mapped` is fixed, because they are read and not drawn: a gap
+    // in one of them drops no row from the picture, so it must not drop the row
+    // from the card either. A missing value is written empty.
+    for (const f of plot.card ?? []) add(f);
     // Is this row one of the ones this panel drew? Compared as strings,
     // because a level arrives off an attribute and a moment key is written
     // the way the column prints it.
