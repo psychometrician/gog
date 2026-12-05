@@ -1050,9 +1050,23 @@ In the web edition, rest the pointer on a point. The card shows `continent`,
 `card` names them. In the PDF the plot is the same as the one in [Pointing at a
 mark](#pointing-at-a-mark): `card` adds to the card and draws nothing.
 
-The same columns appear on a stamp and in the row table of a brushed plot. If
-`card` repeats a column the sentence already names, the card lists it once. A
-row with a missing value in a column that `card` names is still drawn, and its
+With a brush, the same columns appear on a stamp and in the row table:
+
+```{r}
+data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
+  brush(gdp, at = c(20000, 60000)) + card(country, population)
+```
+
+*"Given gapminder 2007: points, x is gdp, y is life, color by continent, and let
+the reader select gdp, starting from 20000 to 60000, with country and population
+on the card."*
+
+In the web edition, click a point to leave a stamp: its card lists `country` and
+`population` too. `show rows` opens the row table of the 33 selected countries,
+with the same two columns after the bound ones.
+
+If `card` repeats a column the sentence already names, the card lists it once.
+A row with a missing value in a column that `card` names is still drawn, and its
 card shows nothing for that column.
 
 gog refuses `card` on a plot that shows no card, because there is no card to
