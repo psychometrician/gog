@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/python.qmd, commit: 3383e52396a7a9225ac58514467d915624322279}
+gog-translation: {lang: ko, source: bindings/python.qmd, commit: 5ba8dcdb53bdf8304431da3753c24b1fd9d082a0}
 ---
 
 # Python
@@ -10,9 +10,9 @@ source("../R/setup.R")
 source("../R/python.R")
 ```
 
-언어가 바뀌어도 문법은 바뀌지 않습니다. 어느 언어로 쓰든 엔진 하나가 같은 설계도(specification)를 읽으므로, 같은 문장은 어느 언어에서나 뜻이 같습니다. 제6부보다 앞에 나오는 장의 내용은 R에서와 마찬가지로 Python에서도 모두 그대로 맞습니다. 언어에 따라 달라지는 점은 장 하나로 모두 설명할 수 있을 만큼 많지 않습니다. 아래에서는 먼저 열(column) 이름을 어떻게 쓰는지, 여러 줄에 걸친 문장을 어떻게 쓰는지, 값을 어떻게 적는지, 어떤 객체를 데이터(table)로 쓸 수 있는지를 설명합니다. 이어서 열을 미리 계산하는 방법, 그래프를 보는 방법, Python에 이미 있는 이름 여섯 개를 다룹니다. 그다음에는 연산자(operator)를 설명하는데, Python은 연산자를 R과 같은 순서로 묶습니다. `|`나 `/`로 두 그래프를 이어 놓은 것을 배치(arrangement)라고 하며, 배치에는 괄호를 두 군데에 써야 합니다. 그 뒤에서는 어휘(kernel)와 거부(refusal)를 살펴보는데, 둘 다 언어가 바뀌어도 그대로입니다. 마지막으로 데이터베이스에서 데이터를 읽는 방법과 패키지를 설치하는 방법을 설명합니다.
+언어가 바뀌어도 문법은 바뀌지 않습니다. 어느 언어로 쓰든 엔진 하나가 같은 설계도(specification)를 읽으므로, 같은 문장은 어느 언어에서나 뜻이 같습니다. 제6부보다 앞에 나오는 장의 내용은 R에서와 마찬가지로 Python에서도 모두 그대로 맞습니다. 언어에 따라 달라지는 점은 장 하나로 모두 설명할 수 있을 만큼 많지 않습니다. 아래에서는 먼저 열(column) 이름을 어떻게 쓰는지, 여러 줄에 걸친 문장을 어떻게 쓰는지, 값을 어떻게 적는지, 어떤 객체를 데이터(table)로 쓸 수 있는지를 설명합니다. 이어서 열을 미리 계산하는 방법, 그래프를 보는 방법, Python에 이미 있는 이름 여섯 개를 다룹니다. 그다음에는 연산자(operator)를 설명하는데, Python은 연산자를 R과 같은 순서로 묶습니다. `|`나 `/`로 두 그래프를 이어 놓은 것을 배치(arrangement)라고 하며, 배치에는 괄호를 두 군데에 써야 합니다. 그 뒤에서는 어휘(kernel)와 거부(refusal)를 살펴보는데, 둘 다 언어가 바뀌어도 그대로입니다. 마지막으로 데이터베이스에서 데이터를 읽는 방법, 지도 파일을 읽는 방법, 패키지를 설치하는 방법을 설명합니다.
 
-이 페이지의 Python 블록은 모두 페이지를 만들 때 실제로 실행했으며, 다른 장과 같은 엔진을 썼습니다. 블록마다 그 앞에서 `from gog import *`를 실행하고, 파일에서 `gapminder_2007`을 읽어 두었습니다. 파일을 읽는 방법은 [데이터](#the-table) 부분에 나옵니다. 이 코드는 블록에서 뺐습니다. 끝부분에 나오는 데이터베이스 명령과 설치 명령은 보여 주기만 하고 실행하지는 않았습니다.
+이 페이지의 Python 블록은 모두 페이지를 만들 때 실제로 실행했으며, 다른 장과 같은 엔진을 썼습니다. 블록마다 그 앞에서 `from gog import *`를 실행하고, 파일에서 `gapminder_2007`을 읽어 두었습니다. 파일을 읽는 방법은 [데이터](#the-table) 부분에 나옵니다. 이 코드는 블록에서 뺐습니다. 끝부분에 나오는 데이터베이스 명령, 지도 파일을 읽는 명령, 설치 명령은 보여 주기만 하고 실행하지는 않았습니다.
 
 ## 열은 `col.gdp`로 씁니다 {#a-column-is-written-col.gdp}
 
@@ -345,6 +345,31 @@ plot = query(spark, "SELECT status, revenue FROM main.sales.orders") + bar + x(c
 Databricks 노트북에는 SparkSession이 `spark`라는 이름으로 이미 만들어져 있으므로, 미리 할 일은 `%pip install gog` 하나뿐입니다.
 
 어느 방법을 쓰든 gog의 의존 패키지는 늘어나지 않습니다. 접속은 여러분이 직접 열고, gog는 그 접속에서 행을 읽기만 합니다.
+
+## 지도 파일 읽기 {#reading-a-map-file}
+
+직접 그리려는 지도의 경계는 shapefile이나 GeoJSON 같은 형식의 파일에 담겨 있을 때가 많습니다. gog로 지도를 그리려면 데이터에 `world_borders`처럼 윤곽선의 점마다 행이 하나씩 있어야 합니다([윤곽선 그리기](../map.qmd#drawing-the-outlines)). 또 경도와 위도는 도 단위로 적혀 있어야 합니다. Python에서는 이런 파일을 흔히 **geopandas**로 읽습니다. geopandas로 읽은 데이터에는 지역마다 행이 하나씩 있고, 각 지역의 윤곽선 전체가 한 열에 들어 있습니다. 아래 예제에서는 노스캐롤라이나주의 카운티(county) 경계를 담은 shapefile을 읽어, 점마다 행이 하나씩 있는 데이터로 바꾼 다음 그래프를 그립니다. `counties.shp` 대신 여러분의 파일 이름을 적으십시오.
+
+```python
+import geopandas
+from gog import data, zone, x, y, group, style, map, col, save_svg
+
+counties = geopandas.read_file("counties.shp").to_crs(4326)
+points = counties.get_coordinates().join(counties["NAME"])
+points.columns = ["lon", "lat", "county"]
+
+plot = (data(points) + zone + x(col.lon) + y(col.lat) + group(col.county)
+        + style(border_color="white") + map(preserve="angle"))
+save_svg(plot, "counties.svg")
+```
+
+파일 가운데는 점의 위치를 평면 지도 위에서 미터 단위로 적은 것도 있고, 도 단위이지만 다른 기준으로 잰 경도와 위도를 적은 것도 있습니다. `to_crs(4326)`은 점을 GPS에서 쓰는 경도와 위도로 바꿉니다. 4326은 EPSG라는 공개 목록에서 GPS의 경도와 위도에 붙인 번호입니다. EPSG는 위치를 저장하는 방식마다 번호를 하나씩 붙여 둔 목록입니다.
+
+`get_coordinates()`는 점마다 행이 하나씩 있는 결과를 돌려줍니다. 경도는 `x`라는 열에, 위도는 `y`라는 열에 들어 있습니다. 인덱스(index)는 pandas가 행마다 붙여 두는 이름표입니다. 이 결과에서 각 점의 인덱스는 `counties`에서 그 점이 속한 카운티의 인덱스와 같습니다. 그래서 `join()`으로 카운티마다 `NAME`을 그 카운티의 점에 모두 붙일 수 있습니다. `NAME`은 이 파일에서 카운티의 이름이 든 열입니다. `points.columns`는 세 열의 이름을 `lon`, `lat`, `county`로 바꾸며, 앞의 두 이름은 두 축의 이름으로 그래프에 나타납니다.
+
+geopandas는 고리(ring)마다 첫 점을 마지막 점으로 한 번 더 적어 둡니다. 이렇게 고리가 닫혀 있으면 gog가 고리마다 어디서 끝나는지 스스로 찾으므로, `zone`에는 `group(col.county)`만 쓰면 됩니다([고리, 그리고 다른 나라 안에 있는 나라](../map.qmd#rings-and-the-country-inside-another-country)). 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style(border_color="white")`로 카운티마다 둘레에 흰 선을 긋습니다. `preserve="angle"`로 그리면 카운티의 모양이 실제와 같게 그려집니다([투영법 고르기](../map.qmd#choosing-a-projection)).
+
+gog를 설치해도 geopandas는 함께 설치되지 않으므로, 지도 파일을 읽으려면 `pip install geopandas`로 따로 설치하십시오.
 
 ## gog 설치하기 {#installing-gog}
 

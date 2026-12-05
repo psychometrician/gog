@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/julia.qmd, commit: a692b789}
+gog-translation: {lang: ko, source: bindings/julia.qmd, commit: 5ba8dcdb53bdf8304431da3753c24b1fd9d082a0}
 ---
 
 # Julia
@@ -31,7 +31,7 @@ data(gm) + bar * bin + x(:life) | facet(:era)
 적는지를 설명합니다. 이어서 Julia가 연산자(operator)를 R과 다르게 묶는 경우를 살펴봅니다.
 그다음에는 Julia에서 어떤 데이터(table)를 쓸 수 있는지, 그래프(plot)는 어떻게 보는지, gog와
 Julia의 `Base`에 모두 있는 이름 아홉 개는 어떻게 쓰는지, 데이터베이스에서 데이터를 어떻게
-읽는지, 패키지는 어떻게 설치하는지를 차례로 설명합니다.
+읽는지, 지도 파일은 어떻게 읽는지, 패키지는 어떻게 설치하는지를 차례로 설명합니다.
 
 이 페이지의 Julia 블록 가운데 그래프나 거부(refusal) 메시지, 출력 결과가 함께 나오는 블록은
 모두 페이지를 만들 때 실제로 실행했으며, 다른 장과 같은 엔진을 썼습니다. 나머지 블록은 보여
@@ -424,6 +424,40 @@ DBInterface에 의존하지 않습니다. 이 패키지의 의존 패키지(depe
 DBInterface를 씁니다. 드라이버란 SQLite.jl처럼 데이터베이스 한 종류에 접속할 때 쓰는
 패키지입니다. 드라이버를 하나도 불러오지 않은 채 그래프를 그리면 gog가 멈추고, 메시지에
 DBInterface와 이를 불러오는 줄이 나옵니다.
+
+## 지도 파일 읽기 {#reading-a-map-file}
+
+직접 그리려는 지도의 경계는 shapefile이나 GeoJSON 같은 형식의 파일에 담겨 있을 때가 많습니다. gog로 지도를 그리려면 데이터에 `world_borders`처럼 윤곽선의 점마다 행이 하나씩 있어야 합니다([윤곽선 그리기](../map.qmd#drawing-the-outlines)). 또 경도와 위도는 도 단위로 적혀 있어야 합니다. GeoJSON 파일은 JSON 형식의 텍스트이며, Julia에서는 **GeoJSON.jl**로 읽습니다. 아래 예제에서는 노스캐롤라이나주의 카운티(county) 경계를 담은 GeoJSON 파일을 읽어, 점마다 행이 하나씩 있는 데이터로 바꾼 다음 그래프를 그립니다. `counties.geojson` 대신 여러분의 파일 이름을 적으십시오.
+
+```julia
+using GeoJSON, GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+import GeoInterface
+
+counties = GeoJSON.read(read("counties.geojson", String))
+lon, lat, county = Float64[], Float64[], String[]
+for f in counties
+    shape = GeoInterface.coordinates(f.geometry)
+    polygons = f.geometry isa GeoJSON.MultiPolygon ? shape : [shape]
+    for polygon in polygons, ring in polygon, point in ring
+        push!(lon, point[1]); push!(lat, point[2]); push!(county, f.NAME)
+    end
+end
+points = (lon = lon, lat = lat, county = county)
+
+data(points) + zone + x(:lon) + y(:lat) + group(:county) +
+    style(border_color = "white") + map(preserve = "angle")
+```
+
+코드의 둘째 줄은 여기서 `map`을 쓰는 데 필요합니다. 이 줄을 왜 적어야 하는지는 [Julia에 이미 있는 이름 아홉 개](#nine-names-julia-already-uses) 부분에서 설명했습니다. GeoJSON 파일에는 지역마다 피처(feature)가 하나씩 들어 있습니다. 이 파일에서는 카운티 하나가 피처 하나입니다. 피처의 윤곽선은 `geometry`에 들어 있고, 이름 같은 나머지 값은 피처의 속성(property)으로 들어 있습니다. GeoJSON.jl에서는 속성을 피처의 필드처럼 읽을 수 있으므로, 카운티의 이름은 `f.NAME`으로 읽습니다. `NAME`은 이 파일에서 카운티의 이름이 든 속성입니다.
+
+`GeoInterface.coordinates()`는 카운티의 `geometry`를 목록 안에 다시 목록이 든 모양으로 돌려줍니다. 맨 안쪽에 있는 점 하나는 숫자 쌍 하나로, 경도가 먼저, 위도가 그다음에 옵니다. 땅이 한 덩어리인 카운티는 Polygon으로 적혀 있습니다. Polygon은 고리(ring)의 목록으로, 바깥쪽 윤곽선이 첫 고리이고, 구멍이 있으면 그 뒤에 구멍마다 고리가 하나씩 옵니다. 섬이 있는 카운티는 Polygon의 목록인 MultiPolygon으로 적혀 있습니다. 안쪽 반복문 바로 앞의 줄은 Polygon을 원소가 하나뿐인 목록에 넣으므로, 반복문은 두 종류를 같은 방법으로 읽을 수 있습니다. 마지막으로 세 벡터를 묶어, 가장 간단한 데이터인 named tuple을 만듭니다([데이터](#the-table)).
+
+현재의 GeoJSON 표준인 RFC 7946을 따르는 파일은 경도와 위도를 언제나 도 단위로 적고, 고리마다 첫 점을 마지막 점으로 한 번 더 적어 둡니다. 이렇게 고리가 닫혀 있으면 gog가 고리마다 어디서 끝나는지 스스로 찾으므로, `zone`에는 `group(:county)`만 쓰면 됩니다([고리, 그리고 다른 나라 안에 있는 나라](../map.qmd#rings-and-the-country-inside-another-country)). 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style(border_color = "white")`로 카운티마다 둘레에 흰 선을 긋습니다. `preserve = "angle"`로 그리면 카운티의 모양이 실제와 같게 그려집니다([투영법 고르기](../map.qmd#choosing-a-projection)).
+
+shapefile을 읽으려면 먼저 경도와 위도가 도 단위인 GeoJSON 파일로 바꿔 저장하십시오. R에서는 `st_write(st_transform(counties, 4326), "counties.geojson")`로, Python에서는 `counties.to_crs(4326).to_file("counties.geojson")`로 저장할 수 있습니다.
+
+gog를 설치해도 GeoJSON.jl과 GeoInterface.jl은 함께 설치되지 않으므로, 지도 파일을 읽으려면 `Pkg.add(["GeoJSON", "GeoInterface"])`로 따로 설치하십시오.
 
 ## gog 설치하기 {#installing-gog}
 

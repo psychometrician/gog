@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/javascript.qmd, commit: 50702af10827952c9f0bd89cbe8db08ef7469bd0}
+gog-translation: {lang: ko, source: bindings/javascript.qmd, commit: 5ba8dcdb53bdf8304431da3753c24b1fd9d082a0}
 ---
 
 # JavaScript
@@ -24,9 +24,9 @@ data(gm) + bar * bin + x(life) | facet(era)
 plot(data(gm), layer(bar, bin), x(col.life), across(col.era))
 ```
 
-아래에 그래프나 메시지, 출력 결과가 나와 있는 JavaScript 블록은 모두 이 페이지를 만들 때 다른 장과 같은 엔진으로 실행한 것입니다. 데이터베이스(DB)를 읽는 코드와 설치 명령은 보여 주기만 하고 실행하지는 않았습니다. 여러분의 코드에서는 `import { plot, data, point, x, y, col, render_svg } from "grammar-of-graphics"`처럼 쓸 단어를 불러와야(import) 합니다. 이 페이지의 코드 블록에서는 이 줄을 뺐고, 데이터(table)를 읽는 줄인 `const gapminder_2007 = await gog_table("gapminder_2007");`도 뺐습니다.
+아래에 그래프나 메시지, 출력 결과가 나와 있는 JavaScript 블록은 모두 이 페이지를 만들 때 다른 장과 같은 엔진으로 실행한 것입니다. 데이터베이스(DB)를 읽는 코드, 지도 파일을 읽는 코드, 설치 명령은 보여 주기만 하고 실행하지는 않았습니다. 여러분의 코드에서는 `import { plot, data, point, x, y, col, render_svg } from "grammar-of-graphics"`처럼 쓸 단어를 불러와야(import) 합니다. 이 페이지의 코드 블록에서는 이 줄을 뺐고, 데이터(table)를 읽는 줄인 `const gapminder_2007 = await gog_table("gapminder_2007");`도 뺐습니다.
 
-JavaScript는 여러분이 적어 둔 이름만 불러오고, gog의 단어 가운데 JavaScript에 이미 있는 이름은 하나도 없습니다. 그래서 R, Python, Julia 장과 달리 이 장에는 언어에 이미 있는 이름을 다루는 부분이 없습니다. 다만 여러분의 스크립트에서 쓰는 이름이 gog의 단어와 같을 수는 있습니다. 브라우저 밖에서 JavaScript를 실행하는 프로그램인 Node.js에서 `node:path`를 쓰면서 gog의 `path`도 쓸 때가 그렇습니다. 이럴 때는 `as`로 gog의 단어에 다른 이름을 붙여 불러오십시오. 이 장의 앞부분에서는 네 연산자를 설명합니다. 이어서 열(column), 이름을 붙인 인수(named argument), 데이터를 어떻게 적는지 설명하고, 문장의 일부도 평범한 값이라는 것을 보여 줍니다. 마지막으로 웹 페이지에 넣을 그래프, 데이터베이스에서 데이터를 읽는 방법, 패키지를 설치하는 방법을 다룹니다.
+JavaScript는 여러분이 적어 둔 이름만 불러오고, gog의 단어 가운데 JavaScript에 이미 있는 이름은 하나도 없습니다. 그래서 R, Python, Julia 장과 달리 이 장에는 언어에 이미 있는 이름을 다루는 부분이 없습니다. 다만 여러분의 스크립트에서 쓰는 이름이 gog의 단어와 같을 수는 있습니다. 브라우저 밖에서 JavaScript를 실행하는 프로그램인 Node.js에서 `node:path`를 쓰면서 gog의 `path`도 쓸 때가 그렇습니다. 이럴 때는 `as`로 gog의 단어에 다른 이름을 붙여 불러오십시오. 이 장의 앞부분에서는 네 연산자를 설명합니다. 이어서 열(column), 이름을 붙인 인수(named argument), 데이터를 어떻게 적는지 설명하고, 문장의 일부도 평범한 값이라는 것을 보여 줍니다. 마지막으로 웹 페이지에 넣을 그래프, 데이터베이스에서 데이터를 읽는 방법, 지도 파일을 읽는 방법, 패키지를 설치하는 방법을 다룹니다.
 
 ## `+` 대신 쓰는 쉼표 {#the-comma-is}
 
@@ -296,7 +296,7 @@ js_show(
 
 ## 웹 페이지에 넣을 그래프: `html_block()` {#a-plot-for-a-web-page-html_block}
 
-지금까지는 문장을 쓰는 방법을 살펴보았습니다. 이 장의 나머지 부분에서는 웹 페이지에 그래프를 넣는 방법, 데이터베이스에서 데이터를 읽는 방법, 패키지를 설치하는 방법을 다룹니다.
+지금까지는 문장을 쓰는 방법을 살펴보았습니다. 이 장의 나머지 부분에서는 웹 페이지에 그래프를 넣는 방법, 데이터베이스에서 데이터를 읽는 방법, 지도 파일을 읽는 방법, 패키지를 설치하는 방법을 다룹니다.
 
 `render_svg()`는 그래프를 SVG 문자열로 돌려줍니다. 이 문자열에는 그림만 들어 있습니다. 웹 페이지에 넣을 때는 `html_block()`을 씁니다. 이 함수는 같은 그림에 [모든 그래프 아래에 있는 버튼](../first-plot.qmd#the-boxes-under-every-plot)을 더해 돌려줍니다. 그래프에 따라서는, 브라우저에서 실행되도록 컴파일한 엔진의 복사본도 이 HTML에 함께 들어갑니다. 그래프를 돌리거나 브러시(brush)로 선택하면, 이 복사본이 그래프를 다시 그립니다. 엔진의 복사본이 필요한 그래프는 세 종류로, 정육면체 안의 그래프, 지구본 위의 그래프, 브러시를 적용한 그래프입니다. 이런 그래프는 [정육면체(space)](../space.qmd), [지구본(globe)](../globe.qmd), [선택](../selection.qmd) 장과, [네트워크(network)](../network.qmd) 장의 정육면체 그래프에서 볼 수 있습니다.
 
@@ -344,6 +344,33 @@ render_svg(plot(data(rows), bar, x(col.status), y(col.revenue)));
 ```
 
 첫 줄은 `pg`를 쓸 때의 코드입니다. `mysql2`를 쓴다면 이 줄은 `const [rows] =`로 시작합니다. 둘째 줄은 다른 어떤 데이터에도 똑같이 쓰는 문장입니다. 열마다 어떤 형식으로 돌려줄지도 드라이버가 정합니다. `pg`는 개수나 PostgreSQL의 `numeric` 형식인 열을 글자로 돌려주므로, `COUNT(*)::int`나 `revenue::float8`처럼 SQL 안에서 형식을 바꾸십시오. 이 장의 다른 곳에서는 JavaScript의 규칙 때문에 문장을 적는 방법만 달라졌습니다. 여기서는 문장으로 할 수 있는 일까지 달라집니다. 질의는 문장보다 먼저, `await`를 한 번 붙여 실행해야 합니다.
+
+## 지도 파일 읽기 {#reading-a-map-file}
+
+직접 그리려는 지도의 경계는 shapefile이나 GeoJSON 같은 형식의 파일에 담겨 있을 때가 많습니다. gog로 지도를 그리려면 데이터에 `world_borders`처럼 윤곽선의 점마다 행이 하나씩 있어야 합니다([윤곽선 그리기](../map.qmd#drawing-the-outlines)). 또 경도와 위도는 도 단위로 적혀 있어야 합니다. GeoJSON 파일은 JSON 형식의 텍스트이므로, 패키지 없이 `JSON.parse`로 읽을 수 있습니다. 아래 예제에서는 노스캐롤라이나주의 카운티(county) 경계를 담은 GeoJSON 파일을 읽어, 점마다 행이 하나씩 있는 데이터로 바꾼 다음 그래프를 그립니다. `counties.geojson` 대신 여러분의 파일 이름을 적으십시오.
+
+```javascript
+import { readFileSync } from "node:fs";
+import { plot, data, zone, x, y, group, style, map, col, render_svg } from "grammar-of-graphics";
+
+const counties = JSON.parse(readFileSync("counties.geojson", "utf8"));
+const rows = [];
+for (const f of counties.features) {
+  const g = f.geometry;
+  const polygons = g.type === "MultiPolygon" ? g.coordinates : [g.coordinates];
+  for (const polygon of polygons) for (const ring of polygon)
+    for (const [lon, lat] of ring) rows.push({ lon, lat, county: f.properties.NAME });
+}
+
+render_svg(plot(data(rows), zone, x(col.lon), y(col.lat), group(col.county),
+  style({ border_color: "white" }), map({ preserve: "angle" })));
+```
+
+GeoJSON 파일의 `features`에는 지역마다 피처(feature)가 하나씩 들어 있습니다. 이 파일에서는 카운티 하나가 피처 하나입니다. 피처의 윤곽선은 `geometry`에, 이름 같은 나머지 값은 `properties`에 들어 있으므로, 카운티의 이름은 `f.properties.NAME`으로 읽습니다. `NAME`은 이 파일에서 카운티의 이름이 든 속성(property)입니다. 윤곽선의 점은 `geometry.coordinates`에 들어 있습니다. 점 하나는 숫자 쌍 하나로, 경도가 먼저, 위도가 그다음에 옵니다. 땅이 한 덩어리인 카운티는 Polygon으로 적혀 있습니다. Polygon은 고리(ring)의 목록으로, 바깥쪽 윤곽선이 첫 고리이고, 구멍이 있으면 그 뒤에 구멍마다 고리가 하나씩 옵니다. 섬이 있는 카운티는 Polygon의 목록인 MultiPolygon으로 적혀 있습니다. 안쪽 반복문 바로 앞의 줄은 Polygon을 원소가 하나뿐인 목록에 넣으므로, 반복문은 두 종류를 같은 방법으로 읽을 수 있습니다. 숫자 쌍 하나마다 행 객체를 하나씩 만들며, 이렇게 행마다 객체를 하나씩 담은 배열은 그대로 `data()`에 넣을 수 있습니다([데이터와 데이터 이름](#the-table-and-its-name)).
+
+현재의 GeoJSON 표준인 RFC 7946을 따르는 파일은 경도와 위도를 언제나 도 단위로 적고, 고리마다 첫 점을 마지막 점으로 한 번 더 적어 둡니다. 이렇게 고리가 닫혀 있으면 gog가 고리마다 어디서 끝나는지 스스로 찾으므로, `zone`에는 `group(col.county)`만 쓰면 됩니다([고리, 그리고 다른 나라 안에 있는 나라](../map.qmd#rings-and-the-country-inside-another-country)). 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style({ border_color: "white" })`로 카운티마다 둘레에 흰 선을 긋습니다. `preserve: "angle"`로 그리면 카운티의 모양이 실제와 같게 그려집니다([투영법 고르기](../map.qmd#choosing-a-projection)).
+
+shapefile을 읽으려면 먼저 경도와 위도가 도 단위인 GeoJSON 파일로 바꿔 저장하십시오. R에서는 `st_write(st_transform(counties, 4326), "counties.geojson")`로, Python에서는 `counties.to_crs(4326).to_file("counties.geojson")`로 저장할 수 있습니다.
 
 ## gog 설치하기 {#installing-gog}
 

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: coverage.qmd, commit: c8783994}
+gog-translation: {lang: ko, source: coverage.qmd, commit: 5ba8dcdb53bdf8304431da3753c24b1fd9d082a0}
 ---
 
 # 지원 범위: 양쪽에서 비교하기
@@ -191,7 +191,7 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 
 | ggplot2에서 | gog에서는 |
 |---|---|
-| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | 빠진 것은 shapefile 같은 공간 데이터 파일을 읽는 기능입니다. `map` 공간으로는 이미 그릴 수 있으므로, 투영한 지구 위의 한 곳에 마크를 놓는 것도 평범한 문장으로 적습니다. `group(country)`를 쓴 `zone`은 데이터에 든 경계선을 따라 지역마다 안을 칠하며, 구멍은 비워 둡니다([지도(map)](map.qmd)). 경계선은 점을 담은 평범한 데이터로 넘기면 되는데, `map_data()`로 얻는 데이터가 바로 이런 모양입니다 |
+| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | 빠진 것은 shapefile 같은 공간 데이터 파일을 읽는 기능입니다. `map` 공간으로는 이미 그릴 수 있으므로, 투영한 지구 위의 한 곳에 마크를 놓는 것도 평범한 문장으로 적습니다. `group(country)`를 쓴 `zone`은 데이터에 든 경계선을 따라 지역마다 안을 칠하며, 구멍은 비워 둡니다([지도(map)](map.qmd)). 경계선은 점을 담은 평범한 데이터로 넘기면 되는데, `map_data()`로 얻는 데이터가 바로 이런 모양입니다. 공간 데이터 파일을 이런 모양의 데이터로 바꾸는 방법은 각 언어의 장에 예제와 함께 나옵니다. R에서는 sf를, Python에서는 geopandas를 쓰고, Julia와 JavaScript에서는 GeoJSON 파일을 읽어 바꿉니다([파일에 담긴 경계](map.qmd#boundaries-from-a-file)) |
 | `geom_dotplot()` | `point * bin * stack`은 폭이 같은 구간으로 dot plot을 그립니다([dot plot](transforms.qmd#the-dot-plot)). ggplot2는 따로 정하지 않으면 점이 모인 곳에 구간을 놓는데, gog에는 그렇게 구간을 정하는 규칙이 없습니다 |
 | `scale_x_binned()`, 개수가 같은 구간 | 빠진 것은 구간마다 행의 개수가 같도록 나누는 기능입니다. `bin`은 폭이 같은 구간으로만 나누며, 개수가 같은 구간은 새 단어가 아니라 `bin`의 둘째 규칙으로 넣어야 합니다 |
 
