@@ -713,9 +713,10 @@ countries, and the median rose from 48 years to 72. Life expectancy fell only in
 Lesotho, Zambia and Zimbabwe, all three in the south of Africa.
 
 The gray layer appears in both panels. Its table, `world_borders`, has no `era`
-column, so gog draws that layer in every panel and says so in a message. [A
-layer without the facet column](faceting.qmd#a-layer-without-the-facet-column)
-explains the rule.
+column, and a layer whose table does not have the facet column is drawn in
+every panel ([A layer without the facet column](faceting.qmd#a-layer-without-the-facet-column)).
+The message printed before the plot says this. If the layer should be split
+too, the message says to add `era` to its table.
 
 The two-year map uses `palette("viridis")` instead of the default colors, and
 the plot below shows why. It draws the 2007 map from [Life expectancy on the
@@ -743,12 +744,14 @@ that gray, so a short life expectancy never looks like a missing value.
 
 ## Rings, and the country inside another country {#rings-and-the-country-inside-another-country}
 
-A `zone` groups by `country`, not by `piece`, so nothing in its sentence says
-where one ring ends. gog finds each ring by closure: a ring ends where it
-returns to the point it started from. Most boundary data is written that way, so
-nothing extra has to be said.
+A `zone` groups by `country`, not by `piece`, so one group can hold several
+rings. In `world_borders`, Canada has 28 rings, for its mainland and its
+islands. Nothing in the sentence says where one ring ends and the next begins.
+gog follows the points in order, and a ring ends where it returns to the point
+it started from. Most boundary data is written that way, so nothing extra has
+to be said.
 
-Finding rings by closure is what lets a country contain a hole. Lesotho, one of
+Finding rings this way is what lets a country contain a hole. Lesotho, one of
 the three countries above, is the hole in South Africa's outline. The `enclave`
 table, shown in
 [Drawing the outlines](#drawing-the-outlines), holds the outlines of the two
@@ -783,10 +786,10 @@ percent of its people who live in poverty. In 2023 the median of the county
 rates was 13.6%. The lowest was 3.3%, and the highest was 49.6%, nearly half. A
 map of the counties shows where the high rates and the low rates are.
 
-The `us_counties` table holds 3,109 counties: those of the 48 states between
-Canada and Mexico, plus the District of Columbia, which counts as one county.
-Alaska and Hawaii are left out. Many maps of the United States draw them as
-small separate maps beside the other states. In gog, a map draws every place at its own
+The `us_counties` table holds 3,109 counties: those of the 48 states other than
+Alaska and Hawaii, plus the District of Columbia, which counts as one county.
+Many maps of the United States draw Alaska and Hawaii as small separate maps
+beside the other states. In gog, a map draws every place at its own
 longitude and latitude. Alaska lies far to the northwest and Hawaii far to the
 southwest, so a map that includes them draws the 48 states much smaller.
 
@@ -904,9 +907,7 @@ election had a high turnout in the other two. Delaware County, the brightest
 county, was the highest in all three elections, with 88% in 2020. It lies in the
 middle of the state, just north of Columbus, the state capital. Holmes County,
 the darkest county, lies east of Delaware County. It was the lowest in all
-three, at 40% to 44%. Many of its people are Amish, members of a Christian group
-who mostly do not vote. They are counted among the citizens, but most of them
-are not among the people who voted.
+three, at 40% to 44%.
 
 The number of citizens is an average over the five years that end in the
 election year. In a county that grew quickly, such as Delaware County, that
