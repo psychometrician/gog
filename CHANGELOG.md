@@ -225,6 +225,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A nested facet keeps its outer column on a page and in a saved file.** The
+  columns a web page and a `save_json()` file carry left out the column named by
+  `within`, so `facet(country, within = continent)` was refused when the page's
+  engine redrew a brushed plot, and when a saved file was drawn again. Both now
+  carry `continent` and draw the plot.
 - **A legend that fits to within a pixel is drawn.** A legend less than a pixel
   short of its room was left out, under a note that it needed 137px of height
   and had room for 137. It is now drawn, and a legend that is left out is short

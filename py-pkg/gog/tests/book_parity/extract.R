@@ -80,7 +80,33 @@ skipped <- list()
 # through three re-recordings.
 book_only <- 0
 stats <- c(chunks = 0, expressions = 0, sentences = 0, chunk_errors = 0,
-           queried = 0, host_values = 0)
+           queried = 0, host_values = 0, pruned = 0)
+
+# **A page draws from the pruned request, so every book plot is drawn from it
+# once more.** A web page and `save_json()` carry only the columns the engine says
+# it reads (`gog-cli --prune`, from `PlotSpec::columns_read`), and the browser's
+# engine redraws a brushed plot from that copy. A column the engine reads and the
+# list leaves out draws one plot in the book and another, or a refusal, on the
+# page, and nothing else here would see it: `facet(country, within = continent)`
+# lost `continent` that way, and its page refused the plot the book drew. So
+# each plot that draws is drawn again from its pruned request, and the two
+# hashes must match. Run here because this is where every book plot is drawn
+# after every engine change, which is when the list can fall behind.
+prune_moved <- character(0)
+prune_check <- function(value, outcome) {
+  request <- gog:::wire_json(value)
+  pruned <- gog:::engine_pruned(request)
+  if (is.null(pruned)) return("the engine gave no pruned request")
+  err <- tempfile()
+  on.exit(unlink(err), add = TRUE)
+  run <- gog:::run_engine(input = pruned, stderr = err)
+  if (!identical(as.integer(run$status), 0L)) {
+    said <- if (file.exists(err)) readLines(err, warn = FALSE) else character()
+    return(paste("refused:", if (length(said)) said[1] else "no message"))
+  }
+  drawn <- paste0("SVG ", digest::digest(run$out, algo = "sha256", serialize = FALSE))
+  if (identical(drawn, outcome)) NULL else "draws a different plot"
+}
 
 # ---------------------------------------------------------------------------
 # A sentence carries its own tables, taken from the spec it built
@@ -272,6 +298,15 @@ for (chapter in chapters) {
             algo = "sha256", serialize = FALSE)),
           error = function(e) paste0("REFUSED\n", conditionMessage(e))
         )
+        if (startsWith(outcome, "SVG ")) {
+          stats["pruned"] <- stats["pruned"] + 1
+          moved <- tryCatch(prune_check(value, outcome),
+                            error = function(e) paste("failed:", conditionMessage(e)))
+          if (!is.null(moved))
+            prune_moved <- c(prune_moved, paste0(
+              chapter_id, ": ", substr(gsub("\\s+", " ", source_text), 1, 70),
+              "  →  ", substr(moved, 1, 110)))
+        }
       } else {
         next
       }
@@ -412,9 +447,17 @@ if (!is.null(attr(stamp, "status")) && attr(stamp, "status") != 0) {
 # first, so the parity runs still work, and the exit status says it.
 cat(sprintf("%d chunks run only in the book (its own setup lines, and the bindings chapters' helpers)\n",
             book_only))
+cat(sprintf("%d plots drawn again from the columns a page carries, %d of them differently\n",
+            stats["pruned"], length(prune_moved)))
+if (length(prune_moved)) {
+  cat("\ndrawn differently from the pruned request a page carries:\n")
+  for (line in prune_moved) cat("  ", line, "\n", sep = "")
+  cat("\nThe engine reads a column that `PlotSpec::columns_read` (gog-core/src/ir.rs)",
+      "does not list, so a page or a `save_json()` file draws something else.\n")
+}
 if (length(skipped)) {
   cat("\nnot run (not marked `error: true`):\n")
   for (line in skipped) cat("  ", line, "\n", sep = "")
   cat("\nA chunk above failed outside `error: true`, so the book's render fails there too.\n")
-  quit(status = 1)
 }
+if (length(prune_moved) || length(skipped)) quit(status = 1)

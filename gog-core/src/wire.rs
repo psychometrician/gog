@@ -500,6 +500,38 @@ mod tests {
         assert_eq!(out["spec"], request["spec"], "the spec is untouched");
     }
 
+    /// **A nested facet's outer column travels with the page.** `within` is read to
+    /// group the panels, and a plot whose `within` column is not in the table is
+    /// refused, so a pruned request without it refused the plot the full one drew:
+    /// a brushed `facet(country, within = continent)` could not be redrawn on a
+    /// page, and a `save_json()` file of one could not be drawn again. The pruned
+    /// request now draws the same picture, and a column nothing reads still goes.
+    #[test]
+    fn prune_keeps_a_nested_facets_outer_column() {
+        let request: serde_json::Value = serde_json::from_str(r#"{
+            "spec": {"data":"t","facet":{"col":"country","within":"continent"},
+                "layers":[{"mark":"point","encodings":{
+                "x":{"field":"a"},"y":{"field":"b"}},"transforms":[]}]},
+            "data": {"t": {"floats": {"a": [1.0, 2.0, 3.0, 4.0], "b": [4.0, 3.0, 2.0, 1.0]},
+                           "strings": {"country": ["Chad", "Chad", "Peru", "Laos"],
+                                       "continent": ["Africa", "Africa", "Americas", "Asia"],
+                                       "email": ["p@q", "r@s", "t@u", "v@w"]}}}
+        }"#).unwrap();
+        let out = super::prune(&request);
+        let strings = out["data"]["t"]["strings"].as_object().unwrap();
+        assert_eq!(strings.keys().collect::<Vec<_>>(), vec!["continent", "country"],
+            "the outer column is kept and the unread one dropped");
+        let draw = |request: &serde_json::Value| -> Result<String, String> {
+            let request: RenderRequest = serde_json::from_value(request.clone()).unwrap();
+            let spec = request.spec.clone();
+            let (data, _) = super::decode(request);
+            crate::plot::render_figure(&spec, &data).map(|d| d.svg)
+                .map_err(|ds| ds.iter().map(|d| d.message.clone()).collect::<Vec<_>>().join("\n"))
+        };
+        let full = draw(&request).expect("the full request draws");
+        assert_eq!(draw(&out), Ok(full), "the pruned request draws the same picture");
+    }
+
     /// **A key this engine does not know is refused, and named**, wherever it
     /// sits: on the request, on a table, deep in a plot, or in a cell of an
     /// arrangement. It used to be dropped in silence, so an older engine drew a

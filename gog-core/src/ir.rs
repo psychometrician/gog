@@ -3362,6 +3362,11 @@ impl PlotSpec {
     /// here would drop rows the moment a reader brushed, which would make n
     /// depend on the mouse — and would break the promise that a plot with
     /// nothing selected draws exactly what it drew before the brush was written.
+    ///
+    /// **A nested facet's outer column (`within`) is excluded as well.** It only
+    /// groups the panels: an inner value whose outer value is missing still gets
+    /// its panel, in a last group with no name, so a missing outer value unplaces
+    /// no row.
     pub fn mapped_fields(&self) -> std::collections::HashSet<String> {
         let mut fields = std::collections::HashSet::new();
         for def in [self.x.as_ref(), self.y.as_ref(), self.z.as_ref()].into_iter().flatten() {
@@ -3382,19 +3387,27 @@ impl PlotSpec {
     }
 
     /// **Every column the engine can read for this plot**: `mapped_fields` and the
-    /// columns it leaves out on purpose (`order`, `brush`, a lasso's `region`), and the
-    /// columns a transform names in its own arguments (`bounds`, `partition`, `flow`,
-    /// `layout`, `cluster`). Read off the typed spec, so a word the spec uses for
-    /// something else (a key such as `label` or `title`, a mark's name, a title's text)
-    /// is never taken for a column. This is the set a page may carry
-    /// (`wire::prune`), and a column the engine reads must be in it, or the browser
-    /// draws a different plot; `prune_draws_every_book_plot_unchanged`'s sweep and
-    /// the tests beside `prune` hold it to that.
+    /// columns it leaves out on purpose (`order`, `brush`, `card`, a lasso's
+    /// `region`, a nested facet's `within`), and the columns a transform names in
+    /// its own arguments (`bounds`, `partition`, `flow`, `layout`, `cluster`). Read
+    /// off the typed spec, so a word the spec uses for something else (a key such as
+    /// `label` or `title`, a mark's name, a title's text) is never taken for a
+    /// column. This is the set a page and a `save_json()` file carry (`wire::prune`),
+    /// and a column the engine reads must be in it, or the browser draws a different
+    /// plot, or refuses one the book drew. Two checks hold it to that: the tests
+    /// beside `prune`, and the book sweep in `py-pkg/gog/tests/book_parity/extract.R`,
+    /// which draws every plot in the book again from its pruned request and fails
+    /// when one draws differently.
     pub fn columns_read(&self) -> std::collections::HashSet<String> {
         let mut fields = self.mapped_fields();
         fields.extend(self.order.iter().map(|o| o.field.clone()));
         fields.extend(self.brush.iter().map(|b| b.field.clone()));
         fields.extend(self.card.iter().cloned());
+        // Read to group the panels, and refused when it is not in the table, so a
+        // page without it refused the plot the book drew.
+        if let Some(w) = self.facet.as_ref().and_then(|f| f.within.as_ref()) {
+            fields.insert(w.clone());
+        }
         if let Some(r) = &self.region {
             fields.insert(r.x.clone());
             fields.insert(r.y.clone());
