@@ -1,0 +1,87 @@
+# gog for VS Code and Positron
+
+This extension colors [gog](https://psychometrician.github.io/gog-book/) plot code
+in your editor the same way the gog book colors it. Each kind of word gets
+one ink, and it's the same ink in all four languages:
+
+![A gog sentence in R, Python, Julia and JavaScript, colored by kind](images/four-languages.png)
+
+| Ink | Kind | Words |
+|---|---|---|
+| green | sources | `data` `query` |
+| orange | marks | `point` `line` `bar` `area` … |
+| blue | channels | `x` `y` `color` `size` … |
+| purple | transforms | `bin` `smooth` `count` `stack` … |
+| grey | scales, spaces, settings, labels, facets, selections | `log` `polar` `style` `title` `facet` `brush` … |
+| bold | JavaScript's operator words | `plot` `layer` `across` `down` `beside` `below` |
+
+The colors are added on top of your editor's normal highlighting, so R,
+Python, Julia and JavaScript still show their usual colors, error underlines
+and hover help.
+
+## Where it colors
+
+- `.R`, `.py`, `.jl`, `.js` and `.ts` files
+- code chunks in Quarto (`.qmd`), R Markdown (`.Rmd`) and Markdown files
+- Jupyter notebook cells
+
+Only gog code is colored. gog's words are ordinary English words (`title`,
+`count`, `text`, `group`), so the extension colors a statement only when it
+names a table with `data(` or `query(`, or when it combines a plot you
+assigned earlier using `+`, `*`, `|` or `/`:
+
+```r
+p <- data(gm) + point + x(gdp) + y(life)   # colored
+p + title("Health and wealth")             # colored: joins the plot p
+labs(title = "count")                      # plain: not gog
+total <- sum(count)                        # plain: not gog
+```
+
+Strings and comments are never colored. Neither are column names written
+with `col.` (Python and JavaScript) or `:` (Julia), or argument names like
+`color` in `style(color = "red")`. A variable that happens to share a gog
+word, such as `x <- data(df) + point`, is also left plain. Prefixes like
+`gog::point`, `gog.point`, `GrammarOfGraphics.point`, or an alias from
+`import gog as g`, are colored like the bare word.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `gog.highlight.enabled` | `true` | Turn the coloring on or off. The command **gog: Toggle gog highlighting** does the same. |
+| `gog.highlight.bold` | `true` | Draw gog's words slightly heavier, as the book does. |
+| `gog.highlight.maxFileSize` | `1000000` | Skip files longer than this many characters. |
+
+The inks are theme colors with light and dark defaults taken from the book.
+You can change any of them in your settings:
+
+```json
+"workbench.colorCustomizations": {
+  "gog.mark": "#d9480f",
+  "[Default Dark Modern]": { "gog.channel": "#74c0fc" }
+}
+```
+
+The color ids are `gog.table`, `gog.mark`, `gog.channel`, `gog.transform`,
+`gog.refine` and `gog.operator`.
+
+## Where the words come from
+
+The vocabulary is read from the kernel table in the book
+(`book/grammar.qmd`), the same table the book's HTML and PDF highlighters
+read. `npm run vocabulary` regenerates `src/vocabulary.json` after the table
+changes, and `npm test` fails if the two differ. The test suite also checks
+the extension against every code chunk in the book, and requires it to
+color each one exactly as the book does, apart from the listed exceptions.
+
+## Building
+
+```sh
+npm test              # unit tests, plus the book checks when run inside the repository
+npm run package       # writes gog-<version>.vsix
+```
+
+To install a `.vsix`, run **Extensions: Install from VSIX…** from the
+Command Palette in VS Code or Positron. Positron installs extensions from
+[Open VSX](https://open-vsx.org), so a release goes to both the VS Code
+Marketplace (`npx @vscode/vsce publish`) and Open VSX (`npx ovsx publish`).
