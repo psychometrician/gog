@@ -116,8 +116,9 @@ Both plots put `lon` on `x`, so `/` gives them one panel width. Each projection
 sets its own panel's height, and the two heights differ. Keeping every small
 shape is what makes the `"angle"` map taller.
 
-`preserve = "area"` is the default, because a map is usually read by comparing
-how much area each region covers. A projection that draws the far north too
+`preserve = "area"` is the default, so `map()` with nothing in its parentheses
+draws the same map as `map(preserve = "area")`. Area is the default because a
+map is usually read by comparing how much area each region covers. A projection that draws the far north too
 large makes every region there look bigger than it is.
 
 ## Drawing the outlines {#drawing-the-outlines}
@@ -210,24 +211,32 @@ circle. The plot below draws this map twice, and the two differ only in
 `preserve`:
 
 ```{r}
-(data(world_borders) + path + x(lon, limits = c(163, 195)) +
-   y(lat, limits = c(-50, -5)) + group(piece) +
-   style(color = "gray") +
-   data(quakes_fiji) + point + x(east) + y(north) +
-   style(color = "none", border_color = "#ff634759", size = 3) +
-   map(preserve = "angle") + title("preserve = \"angle\"")) |
-  (data(world_borders) + path + x(lon, limits = c(163, 195)) +
-     y(lat, limits = c(-50, -5)) + group(piece) +
-     style(color = "gray") +
-     data(quakes_fiji) + point + x(east) + y(north) +
-     style(color = "none", border_color = "#ff634759", size = 3) +
-     map(preserve = "area") + title("preserve = \"area\""))
+((data(world_borders) + path + x(lon, limits = c(163, 195)) +
+    y(lat, limits = c(-50, -5)) + group(piece) +
+    style(color = "gray") +
+    data(quakes_fiji) + point + x(east) + y(north) +
+    style(color = "none", border_color = "#ff634759", size = 3) +
+    map(preserve = "angle") + title("preserve = \"angle\"") +
+    theme(width = 300)) |
+   (data(world_borders) + path + x(lon, limits = c(163, 195)) +
+      y(lat, limits = c(-50, -5)) + group(piece) +
+      style(color = "gray") +
+      data(quakes_fiji) + point + x(east) + y(north) +
+      style(color = "none", border_color = "#ff634759", size = 3) +
+      map(preserve = "area") + title("preserve = \"area\""))) +
+  theme(height = 520)
 ```
 
 *"Given the world borders: paths, x is lon from 163 to 195, y is lat from -50
 to -5, grouped by piece; then given quakes Fiji: points, x is east, y is
 north, colored none, with border color #ff634759 and size 3, in the map space
 preserving angle, beside the same preserving area."*
+
+`theme(width = 300)` gives the narrow map on the left 300 pixels of the
+arrangement's width, and the map on the right takes the rest.
+`theme(height = 520)`, written on the whole arrangement, makes it 520 pixels
+tall, and both maps take that height
+([How big is the arrangement itself?](composition.qmd#how-big-is-the-arrangement-itself)).
 
 `limits` states the range an axis covers
 ([`limits`: stating the range yourself](scales.qmd#limits-stating-the-range-yourself)).
@@ -274,15 +283,16 @@ data(world_borders) + path + x(lon, limits = c(163, 195)) +
 to -5, grouped by piece; then given quakes Fiji: points, x is east, y is north,
 sized by magnitude, in the map space preserving angle."*
 
-That plot has a name, the **proportional-symbol map**, and gog has no mark with
-that name. It is `point` with `size` bound, in this space.
+That plot has a name, the **proportional-symbol map**. It is a
+[bubble chart](marks/point.qmd) drawn on a map. gog has no mark with either of
+these names. The plot is `point` with `size` bound, in the map space.
 
 Color works the same way. Here the column bound to it is a category, so each
 continent is given its own hue:
 
 ```{r}
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-  color(continent) + map() +
+  color(continent) + map() + theme(legend = "bottom") +
   title("Each continent in its own color")
 ```
 
@@ -295,6 +305,23 @@ not a continent. The outline comes from Natural Earth, a free collection of map
 data, which puts the French Southern and Antarctic Lands under that name (the
 table writes it *Fr. S. Antarctic Lands*). They are islands in the southern
 Indian Ocean.
+
+On the world map the islands are only a few pixels wide. Limits on `x` and `y`
+make the map cover only the region around them:
+
+```{r}
+data(world_borders) + path + x(lon, limits = c(10, 100)) +
+  y(lat, limits = c(-55, -10)) + group(piece) + color(continent) +
+  map(preserve = "angle") + theme(legend = "bottom") +
+  title("The southern Indian Ocean")
+```
+
+*"Given the world borders: paths, x is lon from 10 to 100, y is lat from -55 to
+-10, grouped by piece, color by continent, in the map space preserving angle."*
+
+The limits leave out every row outside them, so the map draws only southern
+Africa and the islands. Colors are given in the order of the legend. Africa is
+first here, so it is blue. On the world map it is third, so it is red.
 
 ## Meridians and parallels {#meridians-and-parallels}
 
@@ -337,11 +364,13 @@ peek(meridians)
 (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
    style(color = "#c9ccd6") +
    data(meridians) + rule + x(lon) + style(color = "#d4674f") +
-   map(preserve = "area") + title("preserve = \"area\"")) /
+   map(preserve = "area") + title("preserve = \"area\"") +
+   theme(height = 480)) /
   (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
      style(color = "#c9ccd6") +
      data(meridians) + rule + x(lon) + style(color = "#d4674f") +
-     map(preserve = "angle") + title("preserve = \"angle\""))
+     map(preserve = "angle") + title("preserve = \"angle\"") +
+     theme(height = 480))
 ```
 
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
@@ -385,7 +414,10 @@ given the capitals: points, x is lon, y is lat; then given the capitals: text, x
 is lon, y is lat, label by name, in the map space."*
 
 Each city is drawn by two layers: a point for the place, and text above it for
-the name. `style(nudge = "up")` moves each name up so that it does not cover its
+the name. A later `data()` applies only to the one mark written directly after
+it ([The plot's table and a layer's table](data.qmd#the-plots-table-and-a-layers-table)),
+so `data(capitals)` is written twice: once before `point` and once before
+`text`. `style(nudge = "up")` moves each name up so that it does not cover its
 dot.
 
 ## What a map refuses {#what-a-map-refuses}
@@ -480,7 +512,9 @@ degrees south down toward New Zealand.
 This time the earthquake layer comes first, so the cells are drawn under the
 coastlines. The axes are now named `East` and `North`, after the first columns
 written for them. So `limits` is now written on `east` and `north`: a plot
-gives an axis its range once, on the first column written for it.
+gives an axis its range once, on the first column written for it. To name the
+axes `Lon` and `Lat` again, write `x_label("Lon")` and `y_label("Lat")`
+([Labels](grammar.qmd#labels-the-words-on-the-plot)).
 
 The cells are cut in degrees, so they are the same cells that `zone * bin` cuts
 without `map()`. The projection then draws each cell as it draws a coastline.
@@ -495,7 +529,7 @@ degrees south has about a fifth less area than a cell at 10 degrees south.
 by the cell's area on the earth, so cells at different latitudes can be
 compared ([A histogram as a density](transforms.qmd#a-histogram-as-a-density)).
 
-A count also depends on where the edges of the cells fall. `zone * density`
+A count also depends on where the edges of the cells are. `zone * density`
 needs no cells. It estimates the density at every place on the map, and
 `levels` cuts the estimate into bands, each with one level
 ([Bands the data cut](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)):
@@ -505,20 +539,24 @@ data(quakes_fiji) + zone * density(levels = 6) +
   x(east, limits = c(163, 195)) + y(north, limits = c(-50, -5)) +
   data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "gray") +
-  map(preserve = "angle") + title("Six bands of density")
+  palette("viridis") + map(preserve = "angle") + title("Six bands of density")
 ```
 
 *"Given quakes Fiji: zones derived by density at 6 levels, x is east from 163 to
 195, y is north from -50 to -5; then given the world borders: paths, x is lon, y
-is lat, grouped by piece, in the map space preserving angle."*
+is lat, grouped by piece, with the viridis palette, in the map space preserving
+angle."*
 
-The darkest band covers the place where the cells held the most earthquakes.
-The legend gives the levels as a share of the earthquakes per square degree,
-the area of a cell 1 degree on each side at the equator. Inside the darkest
-band the level is above 0.0169, so more than 17 of the 1,000 earthquakes fall
-in each square degree there. The estimate measures distance along the earth's
-surface, so its levels need no correction for latitude, as the counts in cells
-did. `path * density(levels = 6)` traces the edges of these six bands as lines.
+`palette("viridis")` colors the bands from dark purple for the lowest level to
+yellow for the highest, so each band is easy to tell from the next
+([Sequential ramps](channels.qmd#ramps)). The yellow band covers the place where
+the cells held the most earthquakes.
+The legend gives the levels as a share of the earthquakes per square degree. A
+square degree is the area of a cell 1 degree wide and 1 degree tall at the
+equator. Inside the yellow band the level is above 0.0169, so more than
+17 of the 1,000 earthquakes fall in each square degree there. The estimate
+measures distance along the earth's surface, so, unlike the counts in cells,
+its levels need no correction for latitude. `path * density(levels = 6)` traces the edges of these six bands as lines.
 
 ## Where Mercator stops {#where-mercator-stops}
 
@@ -561,14 +599,17 @@ the filled contour, each zone comes from one row. A row of your table gives a
 category's slot or a pair of `bounds`. A row that a transform computes gives a
 bin, a density cell, or a region from `partition` or `flow`. A country's outline is different: many rows of your table make one
 shape. So the sentence needs a word for which rows belong to which region, and
-`group` is that word already. The plot below draws the outline map from
-[Quantities on size and color](#a-quantity-goes-on-a-channel) above the filled one:
+`group` is that word already. In the plot below, the top map is the outline map
+colored by continent, drawn earlier with `path`. The bottom map fills each
+country with `zone` instead:
 
 ```{r}
 (data(world_borders) + path + x(lon) + y(lat) + group(piece) +
-   color(continent) + map() + title("path + group(piece)")) /
+   color(continent) + map() + title("path + group(piece)") +
+   theme(height = 560, legend = "bottom")) /
   (data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-     color(continent) + map() + title("zone + group(country)"))
+     color(continent) + map() + title("zone + group(country)") +
+     theme(height = 560, legend = "bottom"))
 ```
 
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece, color by
