@@ -247,6 +247,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   short of its room was left out, under a note that it needed 137px of height
   and had room for 137. It is now drawn, and a legend that is left out is short
   by at least a pixel, so its note shows a need above the room.
+- **A `y` beyond -90 or 90 is refused on a map and on a globe.** On `map()` and
+  `globe()`, `y` is latitude, which runs from -90 to 90. A row beyond that was
+  drawn on a map with no message, and a globe said such rows were left out
+  while it drew them. Now one such row refuses the whole sentence, and nothing
+  is drawn. The message names the column, the number of rows and the first
+  value, and says to swap `x` and `y` or to convert a table in meters to
+  degrees. A whole table in meters on a map was refused before, but with a
+  message about the panel's size. -90 and 90 still draw, and longitude is not
+  checked.
 - **A map refuses a `scale` on its positions.** `x(lon, scale = "log") + y(lat)
   + map()` drew each longitude at its logarithm, under an axis still labeled in
   degrees, with no message. A map's positions are places in degrees, so `scale`

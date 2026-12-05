@@ -412,6 +412,17 @@ data(quakes_fiji) + point + x(east) + y(north) + globe(tilt = 100)
 The message offers `globe(tilt = 90)`, the nearest view, or `turn` to move
 around the earth instead.
 
+The latitude of each row is checked as well. With `east` on `y`, every value is
+above 165, and the globe refuses the sentence as the map does
+([What a map refuses](map.qmd#what-a-map-refuses)):
+
+```{r}
+#| error: true
+data(quakes_fiji) + point + x(north) + y(east) + globe()
+```
+
+As on the map, the message says to swap `x` and `y`.
+
 And a globe draws no axes at all. So gog refuses an axis label rather than
 accepting it and drawing nothing:
 
@@ -431,7 +442,7 @@ places, so routes bend with the surface. A `rule` draws a parallel or a
 meridian, and a `zone` fills each country, closed along the edge of the disk. On
 a dark sphere, thin storm tracks stay visible. A `bar` rises from its place as a
 spike along the radius, and a depth goes to the cube. A globe refuses a mark
-that measures along an axis, a view past a pole, and an axis label.
+that measures along an axis, a view or a row past a pole, and an axis label.
 
 ## What comes next {#what-comes-next}
 

@@ -6179,8 +6179,8 @@ test("a running total carries to every position for every group", () => {
 });
 
 // Transforms against spaces: the cube refuses what it does not draw, a count on a
-// map is not a latitude, and a sentence whose hint met its own rule no longer
-// crashes the engine. The same block runs in all four.
+// map is not a latitude, a latitude past a pole is no place, and a sentence whose
+// hint met its own rule no longer crashes the engine. The same block runs in all four.
 test("the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine", () => {
   const c3 = { food: ["bread", "bread", "rice", "rice"], nutrient: ["fat", "fat", "fat", "fat"],
     method: ["raw", "fried", "raw", "fried"], amount: [1, 2, 3, 4] };
@@ -6196,6 +6196,12 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
     x(col.lon), map())), /would be drawn as degrees/);
   refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30] }, { name: "g" }), point,
     x(col.lon, { scale: "log" }), y(col.lat), map())), /warps an axis/);
+  // A latitude past a pole is no place, on a map or a globe, in the same words.
+  const w = data({ lon: [120, 10], lat: [30, 60] }, { name: "w" });
+  for (const space of [map(), globe()]) {
+    refuses(() => render_svg(plot(w, point, x(col.lat), y(col.lon), space)),
+      /`lon` is beyond that in 1 row\(s\) of `w` \(the first is 120\)/);
+  }
   refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30], side: ["a", "a", "b"] }, { name: "g" }),
     layer(zone, bin), x(col.lon), y(col.lat), group(col.side), map())), /cuts the rows into cells/);
   // A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

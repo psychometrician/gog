@@ -467,6 +467,22 @@ data(gapminder_2007) + point + x(continent) + y(life) + map()
 The message says to give `x` and `y` the coordinates and to put `continent` on
 `color` instead.
 
+Latitude runs from -90 at the South Pole to 90 at the North Pole. A number
+beyond that on `y` is not a place on the earth. Swapped columns put such numbers
+there. Here `east` is on `y` and `north` on `x`, and every value of `east` is
+above 165:
+
+```{r}
+#| error: true
+data(quakes_fiji) + point + x(north) + y(east) + map()
+```
+
+The message counts the rows beyond that range, all 1,000 of them, and gives the
+first value, 181.62. It then names two fixes. If longitude is on `y`, swap `x`
+and `y`. If `east` holds meters from a projected map, convert the table to
+longitude and latitude in degrees first
+([Boundaries from a file](#boundaries-from-a-file)).
+
 The projection also sets the panel's width divided by its height. On a flat
 plot, `theme(ratio = )` sets that number, and a map refuses it:
 
@@ -563,9 +579,9 @@ its levels need no correction for latitude. `path * density(levels = 6)` traces 
 Some sentences are drawn with a message instead of refused. Mercator has a limit
 that `preserve = "area"` does not. It places the poles infinitely far from the
 equator, so it has to stop before it reaches them. It stops at 85.05 degrees
-north and south. A row beyond that is drawn at the edge, and gog reports how
-many rows were moved that way. The `far_north` table holds four places, the
-last at 89 degrees north:
+north and south. A row between there and the pole is drawn at the edge, and gog
+reports how many rows were moved that way. The `far_north` table holds four
+places, the last at 89 degrees north:
 
 ```{r}
 #| echo: false
@@ -782,9 +798,11 @@ the table, repeat each ring's first row as its last row.
 Boundaries for your own maps are often stored in a file, such as a shapefile or
 a GeoJSON file. Such a file keeps each region's whole outline together, not one
 row for each point. gog needs one row for each point of an outline, as in
-`world_borders`. Each point has to be a longitude and a latitude in degrees. R
-and Python read either kind of file with a package, and Julia and JavaScript
-read a GeoJSON file. The chapter for each language shows how, with an example:
+`world_borders`. Each point has to be a longitude and a latitude in degrees.
+Some files store each point in meters on a flat map instead, and a map refuses
+such a table. R and Python read either kind of file with a package, and Julia
+and JavaScript read a GeoJSON file. The chapter for each language shows how,
+with an example:
 [R](bindings/r.qmd#reading-a-map-file),
 [Python](bindings/python.qmd#reading-a-map-file),
 [Julia](bindings/julia.qmd#reading-a-map-file) and
@@ -932,11 +950,11 @@ too high.
 `map()` draws `x` as longitude and `y` as latitude, and `preserve` chooses what
 the projection keeps: area, the default, or angle, which is Mercator. The
 outline is a `path` grouped by ring, and your data is a second layer over it. A
-quantity goes on `size` or `color`. A `rule` draws the equator and the
+quantity goes on `size` or `color`. A `rule` draws the equator and
 meridians, and `text` names places. A map refuses a mark that measures along
-an axis, a categorical position and `theme(ratio = )`. `zone * bin` and
-`zone * density` show where the rows gather. Mercator moves a row past 85.05
-degrees to its edge. A `zone` grouped by country or by county fills each
+an axis, a categorical position, a latitude past a pole and `theme(ratio = )`.
+`zone * bin` and `zone * density` show where rows gather. Mercator moves a
+row between 85.05 and 90 degrees to its edge. A `zone` grouped by country or by county fills each
 region and makes a choropleth.
 
 ## What comes next {#what-comes-next}

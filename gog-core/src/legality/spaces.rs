@@ -1076,27 +1076,49 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         }
     }
 
-    // A latitude beyond ±90 is not a place on the sphere, so those rows cannot
-    // be drawn — said with a count rather than skipped in silence.
-    if let Some(def) = spec.axis_def(&Channel::Y) {
+    check_latitude(out, spec, data, "globe");
+}
+
+/// **A latitude beyond ±90 is no place on the earth, on a map or on a globe**
+/// (ruled 2026-12-05). `map()` drew such a row with no word, and `globe()` said
+/// the rows were left undrawn while it drew them. Both now refuse, in the same
+/// words, because the value is never a place: it is a column in meters from a
+/// projected map, or longitude bound to `y`. The first value is named, since
+/// 3900000 says "meters" where a count of rows cannot. Each layer's own table and
+/// `y` column is read once, however many layers share it. Longitude is not
+/// checked: 0 to 360 is a common way to write it, and 190 is -170 on the sphere.
+fn check_latitude(
+    out: &mut Vec<Diagnostic>,
+    spec: &PlotSpec,
+    data: &HashMap<String, DataFrame>,
+    space: &str,
+) {
+    let mut seen: Vec<(&str, &str)> = Vec::new();
+    for layer in &spec.layers {
+        let Some(table) = layer.data.as_deref().or(spec.data.as_deref()) else { continue };
+        let Some(def) = layer.encodings.get(&Channel::Y).or_else(|| spec.position(&Channel::Y))
+        else {
+            continue;
+        };
         let field = def.field.as_str();
-        let beyond = spec
-            .layers
-            .iter()
-            .filter_map(|l| l.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n)))
-            .flat_map(|df| df.float_col(field).into_iter().flatten())
-            .filter(|v| v.is_finite() && v.abs() > 90.0)
-            .count();
-        if beyond > 0 {
-            out.push(Diagnostic {
-                kind: DiagnosticKind::Assumption,
-                message: format!(
-                    "gog: {beyond} row(s) have latitudes beyond ±90, which is not a place on \
-                     the sphere, so they are left undrawn. Latitude runs -90 to 90; check the \
-                     column, or swap `x` and `y` if longitude is bound to `y`."
-                ),
-            });
+        if seen.contains(&(table, field)) {
+            continue;
         }
+        seen.push((table, field));
+        let Some(col) = data.get(table).and_then(|df| df.float_col(field)) else { continue };
+        let mut beyond = col.iter().copied().filter(|v| v.is_finite() && v.abs() > 90.0);
+        let Some(first) = beyond.next() else { continue };
+        let n = 1 + beyond.count();
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: on a `{space}()` plot `y` is latitude, which runs from -90 at the South \
+                 Pole to 90 at the North Pole. `{field}` is beyond that in {n} row(s) of \
+                 `{table}` (the first is {first}), and no place on the earth is there. If \
+                 longitude is bound to `y`, swap `x` and `y`; if `{field}` holds meters from a \
+                 projected map, convert the table to longitude and latitude in degrees first."
+            ),
+        });
     }
 }
 
@@ -1141,6 +1163,7 @@ fn check_measure_on_a_place(out: &mut Vec<Diagnostic>, spec: &PlotSpec, space: &
 pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
     let CoordSpace::Map(view) = &spec.coord else { return };
     check_measure_on_a_place(out, spec, "map");
+    check_latitude(out, spec, data, "map");
 
     // **A map and a cube are two spaces, and a plot is drawn in one** —
     // `check_polar`'s ruling and `check_nest`'s, restated because the reason is
@@ -1294,7 +1317,8 @@ pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashM
             .iter()
             .filter_map(|l| l.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n)))
             .flat_map(|df| df.float_col(field).into_iter().flatten())
-            .filter(|v| v.is_finite() && v.abs() > limit)
+            // A row beyond ±90 is refused above, so it is not counted twice.
+            .filter(|v| v.is_finite() && v.abs() > limit && v.abs() <= 90.0)
             .count();
         if beyond > 0 {
             out.push(Diagnostic {

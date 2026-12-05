@@ -5358,8 +5358,8 @@ end
 end
 
 # Transforms against spaces: the cube refuses what it does not draw, a count on a
-# map is not a latitude, and a sentence whose hint met its own rule no longer
-# crashes the engine. The same block runs in all four.
+# map is not a latitude, a latitude past a pole is no place, and a sentence whose
+# hint met its own rule no longer crashes the engine. The same block runs in all four.
 @testset "the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine" begin
     c3 = (food = ["bread", "bread", "rice", "rice"], nutrient = ["fat", "fat", "fat", "fat"],
           method = ["raw", "fried", "raw", "fried"], amount = [1.0, 2.0, 3.0, 4.0])
@@ -5369,6 +5369,10 @@ end
     @refuses render_svg(data(c3; name = "c3") + bar * count + x(:food) + space()) "needs `y()`"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point * count + x(:lon) + map()) "would be drawn as degrees"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point + x(:lon; scale = "log") + y(:lat) + map()) "warps an axis"
+    # A latitude past a pole is no place, on a map or a globe, in the same words.
+    w = data((lon = [120.0, 10.0], lat = [30.0, 60.0]); name = "w")
+    @refuses render_svg(w + point + x(:lat) + y(:lon) + map()) "`lon` is beyond that in 1 row(s) of `w` (the first is 120)"
+    @refuses render_svg(w + point + x(:lat) + y(:lon) + globe()) "`lon` is beyond that in 1 row(s) of `w` (the first is 120)"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0], side = ["a", "a", "b"]); name = "g") + zone * bin + x(:lon) + y(:lat) + group(:side) + map()) "cuts the rows into cells"
     # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
     g = data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g")

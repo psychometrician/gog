@@ -9169,8 +9169,8 @@ local({
 })
 
 # Transforms against spaces: the cube refuses what it does not draw, a count on a
-# map is not a latitude, and a sentence whose hint met its own rule no longer
-# crashes the engine. The same block runs in all four.
+# map is not a latitude, a latitude past a pole is no place, and a sentence whose
+# hint met its own rule no longer crashes the engine. The same block runs in all four.
 local({
   refused <- function(p, want) {
     msg <- tryCatch({ render_svg(p); "DREW" }, error = conditionMessage)
@@ -9186,6 +9186,10 @@ local({
   g <- data.frame(lon = c(10, 10, 50), lat = c(0, 60, 30))
   refused(data(g) + point * count + x(lon) + map(), "would be drawn as degrees")
   refused(data(g) + point + x(lon, scale = "log") + y(lat) + map(), "warps an axis")
+  # A latitude past a pole is no place, on a map or a globe, in the same words.
+  w <- data.frame(lon = c(120, 10), lat = c(30, 60))
+  refused(data(w) + point + x(lat) + y(lon) + map(), "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
+  refused(data(w) + point + x(lat) + y(lon) + globe(), "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
   g$side <- c("a", "a", "b")
   refused(data(g) + zone * bin + x(lon) + y(lat) + group(side) + map(), "cuts the rows into cells")
   # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

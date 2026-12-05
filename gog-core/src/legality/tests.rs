@@ -342,6 +342,81 @@ fn a_scale_on_a_map_axis_is_refused_and_limits_are_not() {
     );
 }
 
+/// **A latitude beyond ±90 is refused on a map and on a globe, in the same
+/// words** (ruled 2026-12-05). `map()` drew such a row with no message, and
+/// `globe()` said it was left undrawn while it drew it. A table in meters is
+/// refused with its first value named, which is what says "meters"; ±90 itself
+/// is a pole and draws; a table two layers share is counted once; and the
+/// Mercator note counts only the rows a pole can hold, so no row is reported twice.
+#[test]
+fn a_latitude_beyond_the_poles_is_refused_on_a_map_and_a_globe() {
+    let table = |lat: Vec<f64>| {
+        let lon = (0..lat.len()).map(|i| i as f64 * 10.0).collect();
+        let mut m = HashMap::new();
+        m.insert("t".to_string(), DataFrame::new().with_float("lon", lon).with_float("lat", lat));
+        m
+    };
+    let on = |coord: CoordSpace| {
+        PlotSpec::new().data("t").x("lon").y("lat").coord(coord).layer(Layer::new(Mark::Point))
+    };
+    let spaces = || {
+        [
+            (CoordSpace::Map(crate::ir::MapView::default()), "map"),
+            (CoordSpace::Globe(crate::ir::GlobeView::default()), "globe"),
+        ]
+    };
+    let refusals = |out: &[Diagnostic]| {
+        out.iter().filter(|d| d.message.contains("`y` is latitude")).cloned().collect::<Vec<_>>()
+    };
+
+    for (coord, space) in spaces() {
+        let out = check(&on(coord), &table(vec![40.0, 95.0, -30.0]));
+        assert!(
+            refusals(&out).iter().any(|d| d.kind == DiagnosticKind::Illegal
+                && d.message.contains(&format!("on a `{space}()` plot `y` is latitude"))
+                && d.message.contains("`lat` is beyond that in 1 row(s) of `t` (the first is 95)")),
+            "a latitude of 95 was accepted on `{space}()`: {:?}", msgs(&out)
+        );
+        assert!(
+            !out.iter().any(|d| d.message.contains("left undrawn")),
+            "`{space}()` still says the rows are left undrawn: {:?}", msgs(&out)
+        );
+    }
+    for (coord, space) in spaces() {
+        let out = check(&on(coord), &table(vec![3_900_000.0, 4_000_000.0, 4_100_000.0]));
+        assert!(
+            refusals(&out).iter().any(|d| d.message.contains("in 3 row(s) of `t`")
+                && d.message.contains("(the first is 3900000)")
+                && d.message.contains("holds meters from a projected map")),
+            "a table in meters was not refused by name on `{space}()`: {:?}", msgs(&out)
+        );
+    }
+    for (coord, space) in spaces() {
+        let out = check(&on(coord), &table(vec![90.0, -90.0, 0.0]));
+        assert!(
+            refusals(&out).is_empty(),
+            "the poles themselves were refused on `{space}()`: {:?}", msgs(&out)
+        );
+    }
+
+    let two_layers = on(CoordSpace::Map(crate::ir::MapView::default()))
+        .layer(Layer::new(Mark::Path));
+    let out = check(&two_layers, &table(vec![95.0, 96.0]));
+    assert_eq!(
+        refusals(&out).len(), 1,
+        "a table two layers share was reported twice: {:?}", msgs(&out)
+    );
+
+    let mercator = on(CoordSpace::Map(crate::ir::MapView {
+        preserve: crate::ir::Preserve::Angle,
+    }));
+    let out = check(&mercator, &table(vec![95.0, 88.0, 10.0]));
+    assert!(
+        out.iter().any(|d| d.message.contains("stops at 85.05° — 1 row(s) beyond that")),
+        "the Mercator note counted a refused row too: {:?}", msgs(&out)
+    );
+}
+
 /// **A zone takes its sides from cells or from a boundary, not both** (ruled
 /// 2026-12-04). `zone * bin + group(g) + map()` drew a few shapes from the rows
 /// read as corners, under a note about unclosed rings, and exited 0. The

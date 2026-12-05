@@ -6276,8 +6276,8 @@ assert len(_re.findall(r'fill-opacity="[^"]*">30</text>', _svg)) == 2, \
 print("PASS: a running total carries to every position for every group")
 
 # Transforms against spaces: the cube refuses what it does not draw, a count on a
-# map is not a latitude, and a sentence whose hint met its own rule no longer
-# crashes the engine. The same block runs in all four.
+# map is not a latitude, a latitude past a pole is no place, and a sentence whose
+# hint met its own rule no longer crashes the engine. The same block runs in all four.
 _c3 = {"food": ["bread", "bread", "rice", "rice"], "nutrient": ["fat"] * 4,
        "method": ["raw", "fried", "raw", "fried"], "amount": [1.0, 2.0, 3.0, 4.0]}
 _refused(lambda: data(_c3, name="c3") + bar + x(col.food) + y(col.nutrient) + z(col.amount)
@@ -6291,6 +6291,12 @@ _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}, nam
          + x(col.lon) + map(), "would be drawn as degrees")
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}, name="g") + point
          + x(col.lon, scale="log") + y(col.lat) + map(), "warps an axis")
+# A latitude past a pole is no place, on a map or a globe, in the same words.
+_w = {"lon": [120.0, 10.0], "lat": [30.0, 60.0]}
+_refused(lambda: data(_w, name="w") + point + x(col.lat) + y(col.lon) + map(),
+         "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
+_refused(lambda: data(_w, name="w") + point + x(col.lat) + y(col.lon) + globe(),
+         "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0], "side": ["a", "a", "b"]}, name="g")
          + zone * bin + x(col.lon) + y(col.lat) + group(col.side) + map(), "cuts the rows into cells")
 # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
