@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: map.qmd, commit: 5ba8dcdb53bdf8304431da3753c24b1fd9d082a0}
+gog-translation: {lang: ko, source: map.qmd, commit: 835188c64c0feac1b01d90e6de88cfeff217314d}
 ---
 
 # 지도(map)
@@ -304,6 +304,15 @@ data(gapminder_2007) + point + x(continent) + y(life) + map()
 
 거부 메시지에는 `x`와 `y`에는 좌표를 놓고, `continent`는 `color`에 놓으라는 안내가 나옵니다.
 
+위도는 남극의 -90부터 북극의 90까지입니다. `y`에 이 범위를 벗어난 수가 있으면, 그 수가 가리키는 곳은 지구 위에 없습니다. 두 열을 서로 바꾸어 적으면 이런 수가 들어갑니다. 아래 문장에서는 `east`를 `y`에, `north`를 `x`에 적었는데, `east`의 값은 모두 165보다 큽니다.
+
+```{r}
+#| error: true
+data(quakes_fiji) + point + x(north) + y(east) + map()
+```
+
+거부 메시지에는 범위를 벗어난 행이 1,000개 모두라는 것과 그 가운데 첫 값인 181.62가 나오고, 고치는 방법이 두 가지 나옵니다. 경도를 `y`에 적었다면 `x`와 `y`를 서로 바꾸고, `east`에 투영한 지도의 미터 단위 값이 들어 있다면 먼저 데이터를 도 단위의 경도와 위도로 바꾸라는 것입니다([파일에 담긴 경계](#boundaries-from-a-file)).
+
 패널의 폭을 높이로 나눈 값도 투영법이 정합니다. 평면 그래프에서는 이 값을 `theme(ratio = )`로 정하지만, 지도에 이 설정을 쓰면 gog가 문장을 거부합니다.
 
 ```{r}
@@ -351,7 +360,7 @@ data(quakes_fiji) + zone * density(levels = 6) +
 
 ## 메르카토르 도법으로 그릴 수 있는 위도 {#where-mercator-stops}
 
-gog가 거부하지 않고, 메시지와 함께 그래프를 그리는 문장도 있습니다. 메르카토르 도법에는 `preserve = "area"`에 없는 한계가 있습니다. 극을 적도에서 무한히 먼 곳에 놓기 때문에, 극에 이르기 전에 지도를 끝내야 합니다. 메르카토르 도법으로 그린 지도는 북위 85.05도와 남위 85.05도에서 끝납니다. 위도가 이 한계를 넘는 행은 지도의 가장자리에 그려지며, 이렇게 옮겨 그린 행이 몇 개인지는 메시지에 나옵니다. `far_north` 데이터에는 장소 네 곳이 들어 있고, 마지막 장소는 북위 89도에 있습니다.
+gog가 거부하지 않고, 메시지와 함께 그래프를 그리는 문장도 있습니다. 메르카토르 도법에는 `preserve = "area"`에 없는 한계가 있습니다. 극을 적도에서 무한히 먼 곳에 놓기 때문에, 극에 이르기 전에 지도를 끝내야 합니다. 메르카토르 도법으로 그린 지도는 북위 85.05도와 남위 85.05도에서 끝납니다. 위도가 이 한계와 극 사이에 있는 행은 지도의 가장자리에 그려지며, 이렇게 옮겨 그린 행이 몇 개인지는 메시지에 나옵니다. `far_north` 데이터에는 장소 네 곳이 들어 있고, 마지막 장소는 북위 89도에 있습니다.
 
 ```{r}
 #| echo: false
@@ -481,7 +490,7 @@ South Africa의 도형에는 Lesotho가 있는 곳에 구멍이 뚫려 있으므
 
 ## 파일에 담긴 경계 {#boundaries-from-a-file}
 
-직접 그리려는 지도의 경계는 shapefile이나 GeoJSON 같은 형식의 파일에 담겨 있을 때가 많습니다. 이런 파일에는 지역마다 윤곽선 전체가 한데 묶여 있고, 점마다 행이 하나씩 있지는 않습니다. gog로 지도를 그리려면 데이터에 `world_borders`처럼 윤곽선의 점마다 행이 하나씩 있어야 합니다. 또 점의 위치는 도 단위의 경도와 위도로 적혀 있어야 합니다. R과 Python에서는 패키지를 쓰면 두 형식의 파일을 모두 읽을 수 있고, Julia와 JavaScript에서는 GeoJSON 파일을 읽습니다. 파일을 점마다 행이 하나씩 있는 데이터로 바꾸는 방법은 [R](bindings/r.qmd#reading-a-map-file), [Python](bindings/python.qmd#reading-a-map-file), [Julia](bindings/julia.qmd#reading-a-map-file), [JavaScript](bindings/javascript.qmd#reading-a-map-file) 장에서 언어마다 예제와 함께 설명합니다.
+직접 그리려는 지도의 경계는 shapefile이나 GeoJSON 같은 형식의 파일에 담겨 있을 때가 많습니다. 이런 파일에는 지역마다 윤곽선 전체가 한데 묶여 있고, 점마다 행이 하나씩 있지는 않습니다. gog로 지도를 그리려면 데이터에 `world_borders`처럼 윤곽선의 점마다 행이 하나씩 있어야 합니다. 또 점의 위치는 도 단위의 경도와 위도로 적혀 있어야 합니다. 점의 위치를 평면 지도 위에서 미터 단위로 적은 파일도 있는데, 이런 데이터는 지도에서 거부됩니다. R과 Python에서는 패키지를 쓰면 두 형식의 파일을 모두 읽을 수 있고, Julia와 JavaScript에서는 GeoJSON 파일을 읽습니다. 파일을 점마다 행이 하나씩 있는 데이터로 바꾸는 방법은 [R](bindings/r.qmd#reading-a-map-file), [Python](bindings/python.qmd#reading-a-map-file), [Julia](bindings/julia.qmd#reading-a-map-file), [JavaScript](bindings/javascript.qmd#reading-a-map-file) 장에서 언어마다 예제와 함께 설명합니다.
 
 ## 카운티: 한 나라를 더 자세히 보기 {#counties-one-country-in-finer-detail}
 
@@ -549,7 +558,7 @@ data(ohio_turnout) + zone + x(lon, axis = FALSE) + y(lat, axis = FALSE) +
 
 ## 정리 {#in-short}
 
-`map()`은 `x`를 경도로, `y`를 위도로 그리며, `preserve`로는 투영법이 무엇을 지킬지 정합니다. 기본값으로는 넓이를 지키고, 각도를 지키게 하면 메르카토르 도법으로 그립니다. 윤곽선은 고리마다 묶은 `path`로 그리며, 여러분의 데이터는 그 위에 둘째 레이어로 그립니다. 값은 `size`나 `color`로 나타냅니다. `rule`로 적도와 경선을 긋고, `text`로 장소의 이름을 적습니다. 지도에서 축을 따라 길이로 값을 나타내는 마크를 쓰거나, 범주형 열을 위치에 놓거나, `theme(ratio = )`를 쓰면 gog가 문장을 거부합니다. `zone * bin`과 `zone * density`로는 행이 모인 곳을 나타냅니다. 메르카토르 도법에서는 위도가 85.05도를 넘는 행을 지도의 가장자리에 그립니다. 나라별이나 카운티별로 묶은 `zone`은 지역마다 안을 칠해 단계구분도를 그립니다.
+`map()`은 `x`를 경도로, `y`를 위도로 그리며, `preserve`로는 투영법이 무엇을 지킬지 정합니다. 기본값으로는 넓이를 지키고, 각도를 지키게 하면 메르카토르 도법으로 그립니다. 윤곽선은 고리마다 묶은 `path`로 그리며, 여러분의 데이터는 그 위에 둘째 레이어로 그립니다. 값은 `size`나 `color`로 나타냅니다. `rule`로 적도와 경선을 긋고, `text`로 장소의 이름을 적습니다. 지도에서 축을 따라 길이로 값을 나타내는 마크를 쓰거나, 범주형 열을 위치에 놓거나, 극 너머의 위도를 쓰거나, `theme(ratio = )`를 쓰면 gog가 문장을 거부합니다. `zone * bin`과 `zone * density`로는 행이 모인 곳을 나타냅니다. 메르카토르 도법에서는 위도가 85.05도와 90도 사이에 있는 행을 지도의 가장자리에 그립니다. 나라별이나 카운티별로 묶은 `zone`은 지역마다 안을 칠해 단계구분도를 그립니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 
