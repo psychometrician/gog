@@ -7,17 +7,17 @@ source("../R/setup.R")
 
 Every sentence in this book so far was written first in R, and each of the
 other tabs shows the same sentence in another programming language. You have
-read R all along, so this chapter adds nothing to the grammar. It answers eight
+read R all along, so this chapter adds nothing to the grammar. It answers nine
 questions that come up only in R. The first two are how a piped table reaches
 `data()` and how R groups the operators. The next two are where a plot appears
 and which of gog's names R already uses. After those come two kinds of R value
 gog refuses, a small table written inside the sentence, a table from a
-database, and installing the package. [Data](../data.qmd) covers what a table
+database, a map file, and installing the package. [Data](../data.qmd) covers what a table
 is and how you pass one. A table is an ordinary R data frame, so you need no
 extra package to make one.
 
 Every R block on this page ran when the page was built, except the database,
-install and loading commands, which are shown but not run. Every plot came from the same
+map file, install and loading commands, which are shown but not run. Every plot came from the same
 engine every other chapter uses.
 
 ## Pipes {#pipes}
@@ -524,6 +524,57 @@ You open the connection with DBI yourself, as the example above does, and pass
 it to `query()`. gog never opens one and never stores a password.
 [Data](../data.qmd#a-table-in-a-database) covers what `query()` sends and how
 much data comes back.
+
+## Reading a map file {#reading-a-map-file}
+
+The eighth question is how a map file becomes a table gog can draw.
+Boundaries for your own maps are often stored in a file, such as a shapefile or
+a GeoJSON file. gog needs one row for each point of an outline, as in
+`world_borders` ([Drawing the outlines](../map.qmd#drawing-the-outlines)), with
+the longitude and the latitude in degrees. In R, such a file is usually read with the **sf** package, which
+gives one row for each region, with the region's whole outline in one column.
+This example reads a shapefile included in sf, the counties of North Carolina,
+turns it into a table with one row for each point, and draws it:
+
+```r
+library(sf)
+counties <- st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+counties <- st_cast(st_transform(counties, 4326), "MULTIPOLYGON")
+points <- as.data.frame(st_coordinates(counties))
+names(points)[1:2] <- c("lon", "lat")
+points$county <- counties$NAME[points$L3]
+
+data(points) + zone + x(lon) + y(lat) + group(county) +
+  style(border_color = "white") + map(preserve = "angle")
+```
+
+Some files store each point in meters on a flat map, or in degrees measured from
+a reference other than the one GPS uses. `st_transform(counties, 4326)` converts
+the points to longitude and latitude as GPS measures them. 4326 is the number
+for that in EPSG, a public list that numbers each way of storing positions. A
+county with islands is a MULTIPOLYGON in sf, a list of polygons, and `st_cast()`
+makes every county one. Every county in this file is one already, but in many
+files some regions are single polygons, and `st_cast()` lets the next step
+number every region the same way.
+
+`st_coordinates()` returns one row for each point, with the longitude in `X`
+and the latitude in `Y`. Its result is a matrix, a grid of numbers, and
+`as.data.frame()` turns it into a table. `names(points)[1:2]` renames `X` and
+`Y` to `lon` and `lat`, the names the axes show. The last column, `L3`, holds
+the row of `counties` that each point belongs to, because every county is a
+MULTIPOLYGON. So `counties$NAME[points$L3]` gives each point the name of its
+county. `NAME` is the column that holds each county's name in this file. `L1`
+and `L2` number the rings and the polygons, and the sentence does not use them.
+
+sf repeats each ring's first point as its last. So gog finds where each ring
+ends, and `group(county)` alone is enough for a `zone`
+([Rings, and the country inside another country](../map.qmd#rings-and-the-country-inside-another-country)). With no `color()`,
+every county has the same fill, so `style(border_color = "white")` draws a white line around each
+county. `preserve = "angle"` keeps the shape of each county
+([Choosing a projection](../map.qmd#choosing-a-projection)).
+
+sf is not a dependency of gog. If you read map files, install it with
+`install.packages("sf")`.
 
 ## Installing gog {#installing-gog}
 

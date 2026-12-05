@@ -16,14 +16,14 @@ written, and what counts as a table. Then come computed columns, showing a
 plot, and the six names Python already uses. After them comes the operators
 section. Python groups the operators in the same order as R. An arrangement,
 two plots joined by `|` or `/`, needs parentheses in two places. The vocabulary and the refusals follow, and they do
-not change. Reading from a database and installing the
-package come last.
+not change. Reading from a database, reading a
+map file and installing the package come last.
 
 Every Python block on this page was run when the page was built, through the
 same engine every other chapter uses. Each block runs after `from gog import *`,
 and after `gapminder_2007` is read from its file, as [The table](#the-table)
-shows. The blocks leave those lines out. The database and install commands at
-the end are shown, not run.
+shows. The blocks leave those lines out. The database, map file and install
+commands at the end are shown, not run.
 
 ## A column is written `col.gdp` {#a-column-is-written-col.gdp}
 
@@ -529,6 +529,52 @@ and `%pip install gog` is the only setup step.
 
 Neither way adds a dependency to gog. You open the connection, and gog only
 reads rows from it.
+
+## Reading a map file {#reading-a-map-file}
+
+Boundaries for your own maps are often stored in a file, such as a shapefile or
+a GeoJSON file. gog needs one row for each point of an outline, as in
+`world_borders` ([Drawing the outlines](../map.qmd#drawing-the-outlines)), with
+the longitude and the latitude in degrees. In Python, such a file is usually read with **geopandas**, which
+gives one row for each region, with the region's whole outline in one column.
+This example reads a shapefile of the counties of North Carolina, turns it into
+a table with one row for each point, and draws it. Put the name of your own file
+in place of `counties.shp`:
+
+```python
+import geopandas
+from gog import data, zone, x, y, group, style, map, col, save_svg
+
+counties = geopandas.read_file("counties.shp").to_crs(4326)
+points = counties.get_coordinates().join(counties["NAME"])
+points.columns = ["lon", "lat", "county"]
+
+plot = (data(points) + zone + x(col.lon) + y(col.lat) + group(col.county)
+        + style(border_color="white") + map(preserve="angle"))
+save_svg(plot, "counties.svg")
+```
+
+Some files store each point in meters on a flat map, or in degrees measured from
+a reference other than the one GPS uses. `to_crs(4326)` converts the points to
+longitude and latitude as GPS measures them. 4326 is the number for that in
+EPSG, a public list that numbers each way of storing positions.
+
+`get_coordinates()` returns one row for each point, with the longitude in a
+column named `x` and the latitude in one named `y`. Its index, the label pandas
+keeps for each row, is the row label of each point's county in `counties`.
+So `join()` copies each county's `NAME` onto its points. `NAME` is the column
+that holds each county's name in this file. `points.columns` renames the three
+columns `lon`, `lat` and `county`, and the axes show the first two names.
+
+geopandas repeats each ring's first point as its last. So gog finds where each ring
+ends, and `group(col.county)` alone is enough for a `zone`
+([Rings, and the country inside another country](../map.qmd#rings-and-the-country-inside-another-country)). With no `color()`,
+every county has the same fill, so `style(border_color="white")` draws a white line around each
+county. `preserve="angle"` keeps the shape of each county
+([Choosing a projection](../map.qmd#choosing-a-projection)).
+
+geopandas is not a dependency of gog. If you read map files, install it with
+`pip install geopandas`.
 
 ## Installing gog {#installing-gog}
 

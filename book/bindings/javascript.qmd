@@ -34,7 +34,7 @@ plot(data(gm), layer(bar, bin), x(col.life), across(col.era))
 
 Every JavaScript block with a plot, a message or a printed line under it was run
 when the page was built, through the same engine every other chapter uses. The
-database examples and the install commands are shown, not run. In your own code, import the
+database and map file examples and the install commands are shown, not run. In your own code, import the
 words you use, such as
 `import { plot, data, point, x, y, col, render_svg } from "grammar-of-graphics"`.
 The blocks on this page leave that line out, and also the line that reads the
@@ -48,8 +48,8 @@ runs JavaScript outside a browser, import it under another name with `as`. The
 first sections explain the four operators. The next show how a column, a named
 argument and a table are written, and that a piece of a sentence is an ordinary
 value. The last
-cover a plot for a web page, reading from a database, and installing the
-package.
+cover a plot for a web page, reading from a database, reading a map file, and installing
+the package.
 
 ## The comma is `+` {#the-comma-is}
 
@@ -471,8 +471,8 @@ second sentence unchanged, and there those three words mean the same thing. That
 ## A plot for a web page: `html_block()` {#a-plot-for-a-web-page-html_block}
 
 Everything so far has been about writing a sentence. The rest of this chapter
-covers a plot on a web page, a table from a database, and installing the
-package.
+covers a plot on a web page, a table from a database, a map file, and
+installing the package.
 
 `render_svg()` returns a plot as an SVG string: the drawing and nothing else.
 For a web page, `html_block()` returns the same drawing with
@@ -569,6 +569,57 @@ PostgreSQL's `numeric` type, as text, so convert it in the SQL, as in
 `COUNT(*)::int` or `revenue::float8`. Everywhere else in this chapter, a rule of
 JavaScript changes only how a sentence is spelled. Here it changes what a sentence can *do*: the query runs
 before the sentence, with one `await`.
+
+## Reading a map file {#reading-a-map-file}
+
+Boundaries for your own maps are often stored in a file, such as a shapefile or
+a GeoJSON file. gog needs one row for each point of an outline, as in
+`world_borders` ([Drawing the outlines](../map.qmd#drawing-the-outlines)), with
+the longitude and the latitude in degrees. A GeoJSON file is JSON text, so `JSON.parse` reads it with no
+package. This example reads a GeoJSON file of the counties of North Carolina,
+turns it into a table with one row for each point, and draws it. Put the name of
+your own file in place of `counties.geojson`:
+
+```javascript
+import { readFileSync } from "node:fs";
+import { plot, data, zone, x, y, group, style, map, col, render_svg } from "grammar-of-graphics";
+
+const counties = JSON.parse(readFileSync("counties.geojson", "utf8"));
+const rows = [];
+for (const f of counties.features) {
+  const g = f.geometry;
+  const polygons = g.type === "MultiPolygon" ? g.coordinates : [g.coordinates];
+  for (const polygon of polygons) for (const ring of polygon)
+    for (const [lon, lat] of ring) rows.push({ lon, lat, county: f.properties.NAME });
+}
+
+render_svg(plot(data(rows), zone, x(col.lon), y(col.lat), group(col.county),
+  style({ border_color: "white" }), map({ preserve: "angle" })));
+```
+
+A GeoJSON file holds one feature for each region, here each county, in its
+`features`. A feature's outline is its `geometry`, and its other values, such as
+the name, are in its `properties`, so `f.properties.NAME` is the county's name.
+`NAME` is the property that holds each county's name in this file. The points of
+the outline are in `geometry.coordinates`, and each point is a pair of numbers,
+the longitude first and the latitude second. A county of one piece of land is a Polygon: a list of rings, its outline first
+and then any holes. A county with islands is a MultiPolygon, a list of
+Polygons. The line before the inner loop puts a Polygon in a list of its own,
+so the loop reads both kinds the same way. Each pair becomes one row
+object, and `data()` takes an array of rows
+([The table, and its name](#the-table-and-its-name)).
+
+A GeoJSON file that follows the current standard, RFC 7946, always gives
+longitude and latitude in degrees. It also repeats each ring's first point as
+its last. So gog finds where each ring ends, and `group(col.county)` alone is enough for a
+`zone` ([Rings, and the country inside another country](../map.qmd#rings-and-the-country-inside-another-country)). With no
+`color()`, every county has the same fill, so `style({ border_color: "white" })` draws a white line
+around each county. `preserve: "angle"` keeps the shape of each county
+([Choosing a projection](../map.qmd#choosing-a-projection)).
+
+To read a shapefile, save it as a GeoJSON file in degrees first: in R with
+`st_write(st_transform(counties, 4326), "counties.geojson")`, or in Python with
+`counties.to_crs(4326).to_file("counties.geojson")`.
 
 ## Installing gog {#installing-gog}
 

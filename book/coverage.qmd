@@ -274,7 +274,7 @@ and nothing about them is disputed.
 
 | In ggplot2 | Here |
 |---|---|
-| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | What is missing is reading a spatial file, such as a shapefile. The `map` space draws, so a mark at a place on a projected earth is an ordinary sentence, and `zone` with `group(country)` fills each region from a boundary the data carries, holes included ([Map](map.qmd)). A boundary arrives as an ordinary table of points, which is the shape `map_data()` returns |
+| `geom_sf()`, `geom_map()`, `coord_sf()`, `borders()` | What is missing is reading a spatial file, such as a shapefile. The `map` space draws, so a mark at a place on a projected earth is an ordinary sentence, and `zone` with `group(country)` fills each region from a boundary the data carries, holes included ([Map](map.qmd)). A boundary arrives as an ordinary table of points, which is the shape `map_data()` returns. The chapter for each language shows how to turn a spatial file into that table, with sf in R, geopandas in Python, and from GeoJSON in Julia and JavaScript ([Boundaries from a file](map.qmd#boundaries-from-a-file)) |
 | `geom_dotplot()` | `point * bin * stack` draws a dot plot on equal-width bins ([The dot plot](transforms.qmd#the-dot-plot)). ggplot2's default places each bin where the dots cluster, and gog has no rule for that |
 | `scale_x_binned()`, equal-count bins | bins that each hold the same number of rows. `bin` cuts only bins of equal width, and equal-count bins belong in `bin` as a second rule, not in a new word |
 

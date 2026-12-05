@@ -777,6 +777,19 @@ next begins. It draws the region and warns you that the ring ends had to be
 guessed. Because of the guess, an island can be joined to the mainland. To fix
 the table, repeat each ring's first row as its last row.
 
+## Boundaries from a file {#boundaries-from-a-file}
+
+Boundaries for your own maps are often stored in a file, such as a shapefile or
+a GeoJSON file. Such a file keeps each region's whole outline together, not one
+row for each point. gog needs one row for each point of an outline, as in
+`world_borders`. Each point has to be a longitude and a latitude in degrees. R
+and Python read either kind of file with a package, and Julia and JavaScript
+read a GeoJSON file. The chapter for each language shows how, with an example:
+[R](bindings/r.qmd#reading-a-map-file),
+[Python](bindings/python.qmd#reading-a-map-file),
+[Julia](bindings/julia.qmd#reading-a-map-file) and
+[JavaScript](bindings/javascript.qmd#reading-a-map-file).
+
 ## Counties: one country in finer detail {#counties-one-country-in-finer-detail}
 
 Every map so far has given each country one value. One value hides how much
