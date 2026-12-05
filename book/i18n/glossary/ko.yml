@@ -130,6 +130,8 @@ gloss:
   - {en: legal, ko: 문법에 맞는, status: draft, note: "alternatives 적법한, 올바른"}
   - {en: brush, ko: 브러시, status: draft, note: "brushed plot → 브러시(brush)를 적용한 그래프; alternative 브러싱한 그래프"}
   - {en: card, ko: 카드, status: draft}
+  - {en: "Cards (the twelfth kernel kind, the word `card`) / Cards: the values the pointer shows (grammar heading) / Adding columns to the card (selection heading)", ko: "**카드**(card) / 카드: 포인터가 보여 주는 값 / 카드에 열 더하기", status: draft, note: "grammar.ko, selection.ko, 2026-12-04, when `card` was added. The kind and the thing it changes share the word, as in English"}
+  - {en: "read-aloud: 'with country and population on the card'", ko: "\"그리고 카드에 country와 population도 적음\"", status: draft, note: "selection.ko, the `card()` gloss, after the brush form 'X를 선택할 수 있음'; 도 because the bound columns are on the card already"}
   - {en: teaching chapter, ko: 가르치는 장, status: draft, note: "alternatives 학습 장, 본문 장"}
   - {en: the cast, ko: 이 책에 나오는 표, status: draft, avoid: [출연진], note: "the theatre figure read as literal in the author's review of the preface; the rule is 표는 몇 가지만 씁니다"}
   - {en: guide, ko: 가이드, status: draft, note: "alternative 안내 표시"}

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: first-plot.qmd, commit: 6836c9e}
+gog-translation: {lang: ko, source: first-plot.qmd, commit: c8783994}
 ---
 
 # 첫 그래프
@@ -46,7 +46,7 @@ data(gapminder_2007) + point + x(gdp) + y(life)
 
 이 버튼에 해당하는 단어는 문법에 하나도 없습니다. 일부러 그렇게 만들었습니다. 그래프로 데이터에서 읽어 낼 수 있는 내용이 달라지는 것만 문법에 단어로 넣기 때문입니다. 확대해도 그런 내용은 하나도 달라지지 않습니다. 점과 축과 숫자는 모두 gog가 처음 그린 그대로입니다. 화면을 확대하는 것이 아니라 그래프 자체에서 범위를 좁히려면, 문장에 [`limits`](scales.qmd)를 적습니다.
 
-위 그래프에서 점 하나에 포인터를 올리면 점 옆에 작은 카드가 나타납니다. 카드에는 그 점에 해당하는 행의 `gdp`와 `life` 값이 나옵니다. 문장에 적은 두 열입니다. 버튼과 마찬가지로 이 카드에 해당하는 단어도 문법에 없습니다. 어느 그래프에서 카드가 나타나는지는 [마크 가리키기](selection.qmd#pointing-at-a-mark) 부분에서 설명합니다.
+위 그래프에서 점 하나에 포인터를 올리면 점 옆에 작은 카드가 나타납니다. 카드에는 그 점에 해당하는 행의 `gdp`와 `life` 값이 나옵니다. 문장에 적은 두 열입니다. 버튼과 마찬가지로 이 카드도 문장에 단어를 적지 않아도 나타납니다. 어느 그래프에서 카드가 나타나는지는 [마크 가리키기](selection.qmd#pointing-at-a-mark) 부분에서 설명합니다. 카드에 나오는 열은 여러분의 데이터에서 오므로, 문장에 `card`를 적어 열을 더 넣을 수 있습니다([카드에 열 더하기](selection.qmd#adding-columns-to-the-card)).
 :::
 
 ::: {.content-visible when-format="pdf"}
