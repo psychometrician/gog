@@ -105,6 +105,52 @@ known, not how far the countries spread. Owning chapters:
 and `straight_band`, [Scales](../scales.qmd#the-order-of-a-scale-and-a-transform)
 for why the line is fitted against the logarithm.
 
+## What if there are too many points? {#what-if-there-are-too-many-points}
+
+The recipes above draw 142 countries in one year. The `gm_all` table holds the
+same countries in twelve years, from 1952 to 2007: 1,704 rows in all. With that
+many rows, dots fall on top of one another, and a dot that covers ten others
+looks the same as a dot alone. This is called **overplotting**. Count the rows
+instead. `zone * bin` in place of `point` cuts the plane into cells and colors
+each cell by how many rows fall in it:
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+```{r}
+data(gm_all) + zone * bin + x(gdp, scale = "log") + y(life)
+```
+
+*"Given all the gapminder years: zones derived by bin, x is gdp on a log scale,
+y is life."*
+
+A plot of cells colored by their counts is a **heatmap**. The darker a cell, the
+more rows it holds, and the legend gives the count. The rows are densest in two
+places. One is near $1,000 of GDP per person, with a life expectancy of 35 to 50
+years. The other is from $5,000 to $10,000, with a life expectancy near 70
+years, and it holds the darkest cell, 108 rows.
+
+Cells also keep the file small. A plot of points draws one dot for each row, so
+its file grows with the table. The 1,704 points of `gm_all` make an SVG file of
+about 140 KB, and 100,000 points make about 8 MB. A notebook that shows the plot
+stores all of it in the notebook's own file. The cells above make a file of
+about 17 KB, and cells from a million rows about 50 KB.
+[`save_png()`](../utilities.qmd#save_png) saves a plot as a PNG picture, and it
+draws at most a million shapes, such as dots. It refuses a plot with more, and
+its message suggests `zone * bin` in place of `point`.
+
+For a table of a few thousand rows, such as `gm_all`, partly see-through points
+also show where the rows are dense, and every row stays on the page
+([What settings are for](../style.qmd#what-settings-are-for)).
+
+**One atom away.** `bin(tiling = "hex")` cuts the plane into hexagons instead of
+rectangles ([Hexagons: the other mesh](../marks/zone.qmd#hexagons-the-other-mesh)).
+Owning chapters: [Zone](../marks/zone.qmd),
+[Transforms](../transforms.qmd#the-same-bin-cutting-two-axes) for `bin` on two
+axes.
+
 ## How much was there at each time? {#how-much-was-there-at-each-time}
 
 The second question in the opening was quantity, which pairs a time with an

@@ -356,6 +356,9 @@ A plot with no `play()` is refused rather than written as a file of one frame.
 The [Play](play.qmd) chapter shows that refusal. It also explains why gog writes
 no video.
 
+`save_gif()` draws at most a million shapes in each frame, the limit
+[`save_png()`](#save_png) describes.
+
 ## `save_png()` {#save_png}
 
 An SVG stays sharp at any size, because it is text that is drawn again each
@@ -428,6 +431,14 @@ save_png(moving, "life.png");)",
 An arrangement of plots is saved as one picture. As with `save_svg()`, a path
 that does not end in `.png` is refused, and a file already at the path stays
 unchanged when gog refuses the sentence.
+
+`save_png()` draws at most a million shapes, and each dot of a plot of points is
+one shape. `save_gif()` has the same limit in each frame. A plot of points from a
+table of a million rows draws a million dots plus its axes and labels, more than
+a million shapes in all, so gog refuses to save it. The message suggests `zone * bin` in place of `point`, which
+counts the rows in cells and draws a few hundred cells even from a million rows
+([What if there are too many points?](cookbook/two-variables.qmd#what-if-there-are-too-many-points)).
+It also suggests `save_svg()`, which keeps every shape.
 
 A PNG is pixels, so its text becomes blurred when a reader zooms in. Its letters
 are drawn with the fonts installed on the computer that saves it, so the same
