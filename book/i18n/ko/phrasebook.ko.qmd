@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: phrasebook.qmd, commit: c79dc4470391ea2359515302fa75827dc4acab74}
+gog-translation: {lang: ko, source: phrasebook.qmd, commit: cb7fdbf0d6ba9071c0f030425a6c39062728b57d}
 ---
 
 # ggplot2 표현집
@@ -7,6 +7,8 @@ gog-translation: {lang: ko, source: phrasebook.qmd, commit: c79dc4470391ea235951
 ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 날마다 일하는 데 쓰는 도구가 될 수 있다는 것을 보여 주었습니다. 여러분 가운데 대부분은 ggplot2를 이미 알고 있을 것입니다. gog는 ggplot2와 같은 문법을 따르지만, 세부 사항은 다르게 정했습니다. 이 부록에서는 ggplot2에서 쓰던 코드를 gog로는 어떻게 쓰는지와, gog에서는 무엇이 다르게 동작하는지를 설명합니다. 이 페이지의 ggplot2 코드는 모두 ggplot2 4.0.3을 기준으로 적었습니다 [@wickham2026ggplot2pkg].
 
 이 페이지에서는 여러분이 그리려는 그래프(plot)를 gog로 그릴 수 있다고 보고 코드를 옮겼습니다. gog로 그릴 수 있는지는 [지원 범위](coverage.qmd)에서 확인하십시오. 그 부록에서는 ggplot2 문서의 함수 목록(reference index) 전체를 gog의 [어휘(kernel)](grammar.qmd#the-kernel)와 양쪽에서 비교합니다. gog로는 그릴 수 있지만 ggplot2로는 그릴 수 없는 것과, 거꾸로 ggplot2로는 그릴 수 있지만 gog로는 그릴 수 없는 것을 모두 그 부록에서 볼 수 있습니다.
+
+AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때가 있습니다. 이 책의 웹판에는 이럴 때 쓰는 텍스트 파일 [`llms.txt`](https://psychometrician.github.io/gog-book/llms.txt)가 있습니다. 이 파일에는 이 부록의 내용과 gog의 어휘 전체가 들어 있고, 문장 네 개가 저마다 네 언어로 적혀 있습니다. 그럴 때는 그 어시스턴트에게 `llms.txt`를 읽게 하십시오.
 
 ## 한눈에 비교하기 {#side-by-side}
 

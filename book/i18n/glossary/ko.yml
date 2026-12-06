@@ -1003,6 +1003,9 @@ gloss:
   - {en: "a US state (one state, in a heading or prose)", ko: "the state's name (오하이오주) or 주 하나", status: draft, avoid: ["한 주"], note: "map.ko: 한 주 reads as one week; the heading is 오하이오주에서 치른 세 번의 선거"}
   - {en: "year (the value a row records, as in gm_eras and eras: 1957 and 2007)", ko: "연도", status: draft, avoid: ["해 alone for that value (해가 두 번 적혀)"], note: "map.ko, as faceting.ko writes it: 해 alone collides with the sun. A count of years stays 두 해 / 한 해 / 해마다, as both chapters write it"}
   - {en: "Navajo Nation", ko: "나바호 네이션(Navajo Nation)", status: draft, note: "map.ko: the reservation where Arizona meets New Mexico; glossed at first use, after 원주민 보호구역 is defined"}
+  # phrasebook.ko's llms.txt paragraph (2026-12-05)
+  - {en: "AI assistant (a chat tool a reader asks for code)", ko: "AI 어시스턴트", status: draft, note: "phrasebook.ko. The ruled 조교 names the role the models played in writing the book (index.ko: 어떤 날에는 조교였습니다); a product the reader asks for code is called what Korean users call it, and AI 조교 reads as a tutoring bot. A purpose ('a file for that case', 'for AI assistants') is a clause, 이럴 때 쓰는 텍스트 파일, not …를 위한"}
+  - {en: "a plain-text file (llms.txt)", ko: "텍스트 파일", status: draft, avoid: ["일반 텍스트"], note: "phrasebook.ko: llms.txt is a .txt file, and 이 페이지 already names the phrasebook in its first two paragraphs. design-laws.ko writes 텍스트 파일, utilities.ko 텍스트로 적는 형식 for 'plain-text format'. Where the file lives, 'the web edition', is the existing entry 이 책의 웹판"}
 never:
   - {pattern: "호스트 언어", write: "gog와 함께 쓰는 언어 (in running prose; the part title is 언어별 패키지)", why: "the author's 2026-11-01 ruling, gog와 함께 쓰는 프로그래밍 언어; it lived only in the gloss note, so a 2026-11-25 brief wrote it into a new row and verify passed"}
   - {pattern: "밀도 지도|2차원 (밀도|분포)", write: "이변량 밀도 (a field); 이변량 분포 for a two-dimensional distribution", why: "the author, 2026-11-04: field is not map, and 2차원 reads as wrong beside the 3-D surface"}
