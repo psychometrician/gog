@@ -18,7 +18,7 @@
   "cookbook/parts": "7b49ef4f7b9f5c6e1541177c54cef0d396db87bbce20635a798cd548d5380e60",
   "cookbook/reference": "866674f6673797b4ec5ef6e4a29d953ca2fb1a75df2f9c3a049151cd492d4fbc",
   "cookbook/three-or-more": "f31a96211831e4612b4e8469cd85ead9e28cea595e51d04b7ba4a9866013e3a1",
-  "cookbook/two-variables": "15ed1bfc35a55c542e86decb68bbd7109e79d1bfa5ea360d050ae45adffe9919",
+  "cookbook/two-variables": "5b96a950bcb61412c6da60e08e5ab21e41f82594d0765feed75f5a4898390192",
   "coverage": "1ff7a5c5905840a2c1f7a2cfa2e3b35361d7c74eef9e63101743c67887b180b5",
   "data": "43991ec7baa84ffc037869477a237177c54ed0cc401d9ece0987dd57e13c1353",
   "design-laws": "c895781f20fc2442d37862f62c3c1d5f270febe66371e7040da8f1a1a11c491a",
@@ -69,6 +69,6 @@
   "utilities": "e3e5375f4bc86a1cb5fe109a569287ddae72b070bab92ad0428f498f7957c645",
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
- "engine": "b2c52dc3e1f0678608a0c15624bdcb4af8419429bcc43117f4a390e315204227",
- "sentences": 1540
+ "engine": "d2a1eb1bdee9051109d7bb7aca33cc698f6842db16bcf3aee4b7e487831f38f1",
+ "sentences": 1541
 }
