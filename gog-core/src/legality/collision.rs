@@ -175,6 +175,12 @@ pub(super) fn check_dodge(
     if layer.mark == Mark::Point {
         return;
     }
+    // A spike on the globe is never set side by side, with groups or without, and
+    // `check_globe` says so: asking for a split here would send the reader to add
+    // one only to meet that refusal (ruled 2026-12-05).
+    if layer.mark == Mark::Bar && space_of(spec) == SpaceKind::Globe {
+        return;
+    }
     if offset_on_estimate(out, layer, &Transform::Dodge) {
         return;
     }
@@ -471,6 +477,12 @@ pub(super) fn check_stack(
     // An estimate gives a pile no shared position. A point is not asked: its pile
     // is a count of rows, and its own refusal above says what counts them.
     if offset_on_estimate(out, layer, &Transform::Stack) {
+        return;
+    }
+    // A spike on the globe is never piled, with groups or without, and
+    // `check_globe` says so: asking for a split here would send the reader to add
+    // one only to meet that refusal (ruled 2026-12-05).
+    if layer.mark == Mark::Bar && space_of(spec) == SpaceKind::Globe {
         return;
     }
     // **A pair gives a pile no one height** (ruled 2026-12-04). A pile starts each

@@ -691,7 +691,7 @@ count   <- structure(list(type = "transform", transform = "count"),   class = "g
 #'
 #' On a `map()` or a `globe()`, the two positions are a place on the earth, so a
 #' two-dimensional density is estimated over distance along the earth's surface,
-#' in rows per square degree of the earth. On a map, `zone * bin * density`
+#' in rows per square degree of the earth. On both, `zone * bin * density`
 #' divides each cell's count by the cell's area on the earth.
 #'
 #' @param adjust    Multiplier on the automatically-chosen bandwidth: `density(2)`
@@ -2368,9 +2368,17 @@ nest <- function() {
 #'
 #' Both positions are used for the place. A `bar` can still measure along the
 #' radius with `z()`, one spike for each row; any other quantity goes on
-#' `size()` or `color()`. A binned field on the sphere is not drawn yet: its
-#' correct tiling is hexagonal, because rectangular bins do not cover equal
-#' areas on a sphere, and that grid is not built.
+#' `size()` or `color()`.
+#'
+#' Where many rows share one place, `zone * bin` cuts the globe into cells of
+#' longitude and latitude, the same cells it cuts on a flat plot and on a
+#' [map()], and colors each cell by the number of rows in it. `zone * density`
+#' estimates the density along the earth's surface. `bar * bin` draws a spike
+#' in each cell instead, its length the number of rows there, and
+#' `bar * bin * mean + z(<column>)` draws the mean of a column. A spike is one
+#' line, so it holds one value: a `color()` split and `* stack` are refused,
+#' and `| facet()` or `play()` draws each group on its own globe or in its own
+#' frame. Hexagons, `bin(tiling = "hex")`, are refused on a globe.
 #'
 #' @param turn Degrees of longitude the view faces. Default 0.
 #' @param tilt Degrees of latitude the view faces, -90 to 90. Default 0.
@@ -2378,6 +2386,8 @@ nest <- function() {
 #' @examples
 #' # Earthquakes near Fiji, on a globe turned to face them.
 #' p <- data(quakes) + point + x(long) + y(lat) + globe(turn = 178, tilt = -18)
+#' # The same earthquakes, counted in cells of longitude and latitude.
+#' q <- data(quakes) + zone * bin + x(long) + y(lat) + globe(turn = 178, tilt = -18)
 #' @export
 globe <- function(turn = 0, tilt = 0) {
   structure(list(type = "coord_globe",

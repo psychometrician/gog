@@ -200,17 +200,18 @@ fn every_space_now_draws_and_the_gate_is_silent() {
 /// (Illegal since 2026-09-29). Both say what to write instead.
 #[test]
 fn a_globe_blank_says_whether_it_is_not_built_or_ruled_out() {
-    // `zone` draws only its boundary form here: a mesh has no equal-area
-    // spherical grid to stand on, so a zone without a boundary is not built,
-    // with the tiling reason named.
+    // `zone` takes its sides from a boundary or from the cells a cut makes
+    // (ruled 2026-12-05), as on a map; with neither, it is asked for the
+    // `group` that names its regions, in the map's words.
     let owed = base()
         .layer(Layer::new(Mark::Zone))
         .coord(CoordSpace::Globe(crate::ir::GlobeView::default()));
     let out = check(&owed, &data());
     assert!(
-        out.iter().any(|d| d.kind == DiagnosticKind::Unsupported
-            && d.message.contains("sides from a boundary")),
-        "`zone` without a boundary should be not built, with direction: {:?}",
+        out.iter().any(|d| d.kind == DiagnosticKind::Illegal
+            && d.message.contains("a `zone` on the globe is a region bounded by a coastline")
+            && d.message.contains("group(<column>)")),
+        "`zone` without a boundary or a cut should ask for its regions: {:?}",
         msgs(&out)
     );
 
@@ -488,6 +489,97 @@ fn a_map_draws_cut_cells_and_refuses_what_cuts_none() {
     assert!(out.iter().any(|d| d.message.contains("would be drawn as degrees")
         && d.message.contains("`zone * bin + x(<lon>) + y(<lat>) + map()` counts the rows")),
         "{:?}", msgs(&out));
+}
+
+/// **The globe draws the cells `bin` and `density` cut, and stands a spike in
+/// each** (ruled 2026-12-05): the map's cut, bent onto the sphere, and the cube's
+/// 3-D histogram on the radius. What cuts nothing is refused in the map's words
+/// for a zone, a hexagon for the earth's reason, and each once.
+#[test]
+fn a_globe_draws_cut_cells_and_spikes() {
+    let globe = || base().coord(CoordSpace::Globe(crate::ir::GlobeView::default()));
+    let fatal = |s: PlotSpec| check(&s, &data()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    for (spec, said) in [
+        (globe().layer(Layer::new(Mark::Zone).transform(Transform::Bin)), "zone * bin"),
+        (globe().layer(Layer::new(Mark::Zone).transform(Transform::Density)), "zone * density"),
+        (globe().layer(Layer::new(Mark::Zone).transform(Transform::Bin).transform(Transform::Mean)
+            .encode(Channel::Color, "value")), "zone * bin * mean"),
+        (globe().layer(Layer::new(Mark::Bar).transform(Transform::Bin)), "bar * bin"),
+        (globe().layer(Layer::new(Mark::Bar).transform(Transform::Bin).transform(Transform::Density)),
+            "bar * bin * density"),
+        (globe().z("value").layer(Layer::new(Mark::Bar).transform(Transform::Bin)
+            .transform(Transform::Mean)), "bar * bin * mean + z(value)"),
+    ] {
+        let out = fatal(spec);
+        assert!(out.is_empty(), "`{said} + globe()` draws: {out:?}");
+    }
+
+    let counted = fatal(globe().layer(Layer::new(Mark::Zone).transform(Transform::Count)));
+    assert!(counted.iter().any(|m| m.contains("`zone * count` on a `globe()` is valid grammar")
+        && m.contains("`count` cuts none") && m.contains("`zone * bin + x(<lon>) + y(<lat>) + globe()`")),
+        "a zone transform that cuts nothing: {counted:?}");
+
+    // A fit cuts nothing, and the direction offers no `bar * bin * smooth`, which
+    // is refused too; a summary is offered its own cut.
+    let fitted = fatal(globe().layer(Layer::new(Mark::Bar).transform(Transform::Smooth)));
+    assert!(fitted.iter().any(|m| m.contains("`bar * smooth` on a `globe()` is valid grammar")
+        && m.contains("`bar * bin + x(<lon>) + y(<lat>)`") && !m.contains("bin * smooth")),
+        "a spike transform that cuts nothing: {fitted:?}");
+    let summed = fatal(globe().z("value").layer(Layer::new(Mark::Bar).transform(Transform::Mean)));
+    assert!(summed.iter().any(|m| m.contains("`bar * bin * mean + z(<column>)`")),
+        "a summary is offered its cut: {summed:?}");
+
+    for mark in [Mark::Zone, Mark::Bar] {
+        let mut hex = Layer::new(mark.clone()).transform(Transform::Bin);
+        hex.bin = Some(crate::ir::BinSpec { tiling: Some("hex".into()), ..Default::default() });
+        let out = fatal(globe().layer(hex));
+        assert_eq!(out.len(), 1, "one refusal for a hexagon on the globe: {out:?}");
+        assert!(out[0].contains("bin(tiling = \"hex\")` on a `globe()`")
+            && out[0].contains("geodesic grid"), "hexagons on the globe: {out:?}");
+    }
+
+    let grouped = fatal(globe().layer(Layer::new(Mark::Zone).transform(Transform::Bin)
+        .encode(Channel::Group, "region")));
+    assert!(grouped.iter().any(|m| m.contains("`zone * bin` cuts the rows into cells")),
+        "cells and a boundary at once: {grouped:?}");
+}
+
+/// **A spike holds one measure** (ruled 2026-12-05). Pieces of a 2.5-pixel line
+/// cannot be told apart from any view, so a split of a cut spike and a pile are
+/// refused toward a globe or a frame for each group, and both directions draw.
+/// A pile is refused once, groups or none: "add a `color()` to stack" would send
+/// the reader into the refusal.
+#[test]
+fn a_spike_on_the_globe_is_not_split_or_piled() {
+    let globe = || base().coord(CoordSpace::Globe(crate::ir::GlobeView::default()));
+    let fatal = |s: PlotSpec| check(&s, &data()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    let split = fatal(globe().layer(Layer::new(Mark::Bar).transform(Transform::Bin)
+        .encode(Channel::Color, "region")));
+    assert!(split.len() == 1 && split[0].contains("`bar * bin` on a `globe()` raises one spike")
+        && split[0].contains("`| facet(region)`") && split[0].contains("`play(region)`"),
+        "a split of a cut spike: {split:?}");
+    for piled in [Transform::Stack, Transform::Dodge] {
+        let name = crate::legality::transform_name(&piled);
+        for colored in [true, false] {
+            let mut layer = Layer::new(Mark::Bar).transform(Transform::Bin).transform(piled.clone());
+            if colored { layer = layer.encode(Channel::Color, "region"); }
+            let out = fatal(globe().layer(layer));
+            assert!(out.len() == 1 && out[0].contains(&format!("Drop `* {name}`")),
+                "`bar * bin * {name}` (colored: {colored}) on the globe: {out:?}");
+        }
+    }
+    // The directions draw.
+    let mut faceted = globe().layer(Layer::new(Mark::Bar).transform(Transform::Bin));
+    faceted.facet = Some(crate::ir::FacetSpec { col: Some("region".into()), ..Default::default() });
+    assert!(fatal(faceted).is_empty(), "a globe for each group draws");
+    let played = globe().layer(Layer::new(Mark::Bar).transform(Transform::Bin)
+        .encode(Channel::Play, "region"));
+    assert!(fatal(played).is_empty(), "a frame for each group draws");
+    // A plain spike per row keeps its color: a row is one place.
+    let plain = globe().z("value").layer(Layer::new(Mark::Bar).encode(Channel::Color, "region"));
+    assert!(fatal(plain).is_empty(), "a colored spike per row draws");
 }
 
 /// A clamped row is a **moved** row, so Mercator's cut is reported. Neither

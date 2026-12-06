@@ -32,6 +32,12 @@ pub(super) fn check_tiling(
         return;
     }
 
+    // **A spike on the globe bins both positions** (ruled 2026-12-05), so the
+    // interval reason below is not true of it. Its hexagon is refused for the
+    // earth's reason, in `check_globe`, and once is enough.
+    if layer.mark == Mark::Bar && space_of(spec) == SpaceKind::Globe {
+        return;
+    }
     if layer.mark != Mark::Zone {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,

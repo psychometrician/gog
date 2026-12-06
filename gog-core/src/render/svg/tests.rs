@@ -4801,6 +4801,75 @@ fn a_globes_hidden_rows_are_said_once_per_table_and_name_it() {
     let said = hidden(&split);
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("of 3 row(s) of `cities`"), "{said:?}");
+    // A table without the facet column is drawn whole in each panel, and counted
+    // once: it was 6 of its 3 rows over two panels (ruled 2026-12-05).
+    let mut t = t;
+    t.insert("plain".to_string(), DataFrame::new()
+        .with_float("lon", vec![-150.0, 10.0, 170.0])
+        .with_float("lat", vec![61.0, 50.0, -20.0]));
+    let mut backdrop = PlotSpec::new().data("cities").x("lon").y("lat").coord(globe())
+        .layer(Layer::new(Mark::Point))
+        .layer(Layer::new(Mark::Point).data("plain"));
+    backdrop.facet = Some(crate::ir::FacetSpec { col: Some("side".into()), ..Default::default() });
+    let said: Vec<String> = SvgRenderer::default().draw(&backdrop, &t).remarks.into_iter()
+        .map(|d| d.message).filter(|m| m.contains("of `plain` face away")).collect();
+    assert!(said.len() == 1 && said[0].contains("of 3 row(s) of `plain`"), "{said:?}");
+}
+
+/// **A cut on the globe draws its cells, and a spike stands in each** (ruled
+/// 2026-12-05). Six rows in three cells of ten degrees: three spikes, the tallest
+/// where three rows fall; three bent rings for the zone, sampled along their edges
+/// rather than drawn as rectangles; and turned away, nothing, with the note
+/// counting the table's six rows rather than its three cells.
+#[test]
+fn a_globe_draws_cut_cells_and_a_spike_in_each() {
+    let t: HashMap<String, DataFrame> = HashMap::from([("quakes".to_string(), DataFrame::new()
+        .with_float("lon", vec![1.0, 2.0, 3.0, 41.0, 42.0, 81.0])
+        .with_float("lat", vec![1.0, 2.0, 3.0, 21.0, 22.0, 41.0]))]);
+    let spec = |mark: Mark, turn: f64, density: bool| {
+        let mut layer = Layer::new(mark).transform(Transform::Bin);
+        if density { layer = Layer::new(Mark::Zone).transform(Transform::Density); }
+        layer.bin = Some(crate::ir::BinSpec { width: Some(10.0), ..Default::default() });
+        PlotSpec::new().data("quakes").x("lon").y("lat")
+            .coord(CoordSpace::Globe(crate::ir::GlobeView { turn, tilt: if turn > 180.0 { -20.0 } else { 20.0 }, ..Default::default() }))
+            .layer(layer)
+    };
+    let num = |s: &str, key: &str| -> f64 {
+        s.split(&format!("{key}=\"")).nth(1).and_then(|r| r.split('"').next())
+            .and_then(|v| v.parse().ok()).unwrap()
+    };
+    let spikes = |svg: &str| -> Vec<f64> {
+        svg.split("<line ").skip(1).filter(|l| l.contains("stroke-width=\"2.5\""))
+            .map(|l| (num(l, "x2") - num(l, "x1")).hypot(num(l, "y2") - num(l, "y1")))
+            .collect()
+    };
+    let facing = SvgRenderer::default().draw(&spec(Mark::Bar, 40.0, false), &t);
+    let lengths = spikes(&facing.svg);
+    assert_eq!(lengths.len(), 3, "one spike per non-empty cell: {lengths:?}");
+    let longest = lengths.iter().cloned().fold(0.0, f64::max);
+    assert!(lengths.iter().filter(|&&v| v == longest).count() == 1 && longest > 0.0,
+        "one tallest spike, the cell of three rows: {lengths:?}");
+
+    let rings = |svg: &str| -> Vec<usize> {
+        svg.split("<path d=\"").skip(1).filter(|p| p.contains("fill-rule=\"evenodd\""))
+            .map(|p| p.split('"').next().unwrap().matches('L').count())
+            .collect()
+    };
+    let cells = rings(&SvgRenderer::default().draw(&spec(Mark::Zone, 40.0, false), &t).svg);
+    assert_eq!(cells.len(), 3, "one region per value, three values: {cells:?}");
+    assert!(cells.iter().all(|&n| n >= 16), "each cell bent along its edges: {cells:?}");
+
+    // Turned to the far side: nothing drawn, and the note counts the table's rows.
+    for (mark, density) in [(Mark::Bar, false), (Mark::Zone, false), (Mark::Zone, true)] {
+        let away = SvgRenderer::default().draw(&spec(mark.clone(), 220.0, density), &t);
+        // A density's tails reach past the rows, so only the cells are asked.
+        assert!(density || (spikes(&away.svg).is_empty() && rings(&away.svg).is_empty()),
+            "{mark:?} turned away draws nothing");
+        let said: Vec<String> = away.remarks.into_iter().map(|d| d.message)
+            .filter(|m| m.contains("face away")).collect();
+        assert!(said.len() == 1 && said[0].contains("6 of 6 row(s) of `quakes`"),
+            "{mark:?} (density: {density}) counts the table's rows: {said:?}");
+    }
 }
 
 /// **A layer that stands still is counted once in a played globe's note.** The

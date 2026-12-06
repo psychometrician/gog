@@ -553,7 +553,10 @@ impl SvgRenderer {
                 .then(|| crate::transform::cell_measure(&l.transforms))
                 .flatten()
         });
-        let z_field = match (bound_z, is_3d) {
+        // **A spike on the globe reads the same fallback** (ruled 2026-12-05):
+        // `bar * bin` raises a spike in each cell, measuring the column the cut
+        // published, exactly as the cube's bar stands on it.
+        let z_field = match (bound_z, is_3d || is_globe) {
             ("", true) => synth_z.unwrap_or(""),
             ("", false) if matches!(&spec.coord, CoordSpace::Network(v) if v.cube()) =>
                 crate::transform::LAYOUT_Z,
@@ -1805,12 +1808,14 @@ impl SvgRenderer {
         // The degree extents are read *before* the projection and kept, because
         // they are the only thing that cannot be recovered afterwards and the axes
         // need them: a reader is owed ticks in degrees, not in projected units.
-        let map_degrees = if let CoordSpace::Map(view) = &spec.coord {
-            // **A cell is cut in degrees and bent by the projection** (ruled
-            // 2026-12-04): each zone's cells become rings of vertices here, still in
-            // degrees, so the extents below reach the cells' outer edges rather than
-            // their centers, and the projection then bends each edge as it bends a
-            // border (`geo::cells_to_rings`). A boundary zone carries its own rings.
+        // **A cell is cut in degrees and bent by the space** (ruled 2026-12-04 for the
+        // map, 2026-12-05 for the globe): each zone's cells become rings of vertices
+        // here, still in degrees, so a map's extents below reach the cells' outer
+        // edges rather than their centers, and the projection then bends each edge as
+        // it bends a border (`geo::cells_to_rings`). On the globe the same rings are
+        // clipped at the limb as a country is (`Globe::clip_ring`). A boundary zone
+        // carries its own rings.
+        if matches!(spec.coord, CoordSpace::Map(_) | CoordSpace::Globe(_)) {
             for frames in panel_eff.iter_mut() {
                 for (li, df) in frames.iter_mut().enumerate() {
                     let cells = spec.layers.get(li).is_some_and(|l| l.mark == Mark::Zone
@@ -1820,6 +1825,8 @@ impl SvgRenderer {
                     }
                 }
             }
+        }
+        let map_degrees = if let CoordSpace::Map(view) = &spec.coord {
             let span = |field: &str| {
                 let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
                 for df in panel_eff.iter().flat_map(|p| p.iter()) {
@@ -3719,6 +3726,13 @@ impl SvgRenderer {
         // the loop, so a faceted globe gives one line per table rather than one per
         // panel that no reader can tell apart.
         let mut globe_tally = vec![(0usize, 0usize, 0usize); spec.layers.len()];
+        // **A layer repeated in every panel is counted once** (ruled 2026-12-05). A
+        // table without the facet column is drawn whole in each panel, so a borders
+        // layer under `| facet(slab)` was reported as 33,200 rows of a 4,150-row
+        // table. Each layer is counted in the first panel holding each slice of its
+        // own rows: the facet values its table has, and none for a column it lacks.
+        let mut globe_slices: Vec<std::collections::HashSet<(Option<String>, Option<String>)>> =
+            vec![Default::default(); spec.layers.len()];
         // What each path layer drew and left out, over all panels and moments: a
         // series of one position draws nothing, and is said once after the loop.
         let mut series_tally: Vec<Option<SeriesTally>> = spec.layers.iter()
@@ -3892,6 +3906,12 @@ impl SvgRenderer {
                     // still peeks over the limb, so only a spike the sphere
                     // hides whole counts as hidden. A value below the surface
                     // has nowhere to point and is counted separately.
+                    let has = |field: Option<&str>| field.is_some_and(|f| ctx.resolve_data(&layer.data)
+                        .is_some_and(|df| df.str_col(f).is_some() || df.float_col(f).is_some()));
+                    let (cv, rv) = panel_levels.get(panel.slot).copied().unwrap_or((None, None));
+                    let slice = (cv.filter(|_| has(col_field.as_deref())).map(str::to_string),
+                                 rv.filter(|_| has(row_field.as_deref())).map(str::to_string));
+                    if !globe_slices[li].insert(slice) { continue }
                     let spike_layer = layer.mark == Mark::Bar;
                     let top = zs.1.max(zs.0);
                     let (mut hidden, mut total, mut sunk) = (0usize, 0usize, 0usize);
@@ -3899,6 +3919,53 @@ impl SvgRenderer {
                     // moment, so it is counted once: counted per moment, a
                     // basemap's 4150 rows were reported as 49800 over 12 months.
                     let moments = if layer.encodings.contains_key(&Channel::Play) { nframes } else { 1 };
+                    // **A cut counts the table's rows, by their own places** (ruled
+                    // 2026-12-05). `bar * bin` and `zone * density` draw cells and
+                    // grid points, and counted as rows they reported "3969 of 3969
+                    // rows of `quakes_fiji`" for a table of 1,000. The note says
+                    // whether the half a reader faces holds all of their data, so it
+                    // asks each of the panel's rows whether its place faces the
+                    // view, as it asks a point's. Only a spike measuring below zero
+                    // is a cell's, and is said as one below.
+                    let cut = crate::legality::reads_two_dimensions(
+                        &layer.mark, &layer.transforms, crate::legality::SpaceKind::Globe);
+                    if cut {
+                        use crate::transform::{CELL_END, CELL_LOWER, CELL_START, CELL_UPPER};
+                        for fi in 0..moments {
+                            let mut filters = panel_sets.get(panel.slot).cloned().unwrap_or_default();
+                            filters.extend(moment_filter(layer, play_levels.get(fi)));
+                            let Some(rows) = prepared(layer, &filters) else { continue };
+                            let (Some(lons), Some(lats)) =
+                                (rows.float_col(x_field), rows.float_col(y_field)) else { continue };
+                            // A spike's cells, to ask of each row whether the
+                            // spike standing in its cell is hidden whole: one just
+                            // behind the horizon still peeks over the limb.
+                            let cells = eff_at(fi).get(li).filter(|_| spike_layer).and_then(|df| Some((
+                                df.float_col(CELL_START)?, df.float_col(CELL_END)?,
+                                df.float_col(CELL_LOWER)?, df.float_col(CELL_UPPER)?,
+                                df.float_col(x_field)?, df.float_col(y_field)?,
+                                df.float_col(z_field)?,
+                            )));
+                            for i in 0..lons.len().min(lats.len()) {
+                                let (lon, lat) = (lons[i], lats[i]);
+                                if !(lon.is_finite() && lat.is_finite()) { continue }
+                                total += 1;
+                                let home = cells.and_then(|(w, e, s, n, cx, cy, v)| (0..w.len())
+                                    .find(|&c| w[c] <= lon && lon <= e[c] && s[c] <= lat && lat <= n[c])
+                                    .map(|c| (cx[c], cy[c], v[c])));
+                                let gone = match home {
+                                    Some((cx, cy, v)) => {
+                                        let h = if v.is_finite() && top > 0.0 {
+                                            crate::render::globe::SPIKE_MAX * (v / top).clamp(0.0, 1.0)
+                                        } else { 0.0 };
+                                        g.spike(cx, cy, h).is_none()
+                                    }
+                                    None => !g.front(lon, lat),
+                                };
+                                if gone { hidden += 1 }
+                            }
+                        }
+                    }
                     for fi in 0..moments {
                         let Some(df) = eff_at(fi).get(li) else { continue };
                         let (Some(lons), Some(lats)) =
@@ -3906,6 +3973,11 @@ impl SvgRenderer {
                         let vals = if spike_layer { df.float_col(z_field) } else { None };
                         for i in 0..lons.len().min(lats.len()) {
                             if !(lons[i].is_finite() && lats[i].is_finite()) { continue }
+                            if cut {
+                                let v = vals.and_then(|c| c.get(i)).copied().unwrap_or(f64::NAN);
+                                if v < 0.0 { sunk += 1 }
+                                continue;
+                            }
                             if spike_layer {
                                 let v = vals.and_then(|c| c.get(i)).copied()
                                     .unwrap_or(f64::NAN);
@@ -4698,7 +4770,23 @@ impl SvgRenderer {
                         ),
                     });
                 }
-                if sunk > 0 {
+                // A cut's spike measures a cell, so a cell is what sinks.
+                let cells = crate::legality::reads_two_dimensions(
+                    &layer.mark, &layer.transforms, crate::legality::SpaceKind::Globe);
+                if sunk > 0 && cells {
+                    let chain = std::iter::once(crate::legality::mark_name(&layer.mark))
+                        .chain(layer.transforms.iter().map(crate::legality::transform_name))
+                        .collect::<Vec<_>>().join(" * ");
+                    remarks.push(Diagnostic {
+                        kind: crate::legality::DiagnosticKind::Assumption,
+                        message: format!(
+                            "gog: {sunk} cell(s) of `{chain}`{of} measure below zero, and a \
+                             spike cannot point into the earth — they are left undrawn. A bar \
+                             here starts at the surface and measures outward; shift the \
+                             column in the host if the sign is a convention."
+                        ),
+                    });
+                } else if sunk > 0 {
                     remarks.push(Diagnostic {
                         kind: crate::legality::DiagnosticKind::Assumption,
                         message: format!(

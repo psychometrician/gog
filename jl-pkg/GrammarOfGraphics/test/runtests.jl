@@ -5718,6 +5718,13 @@ end
     g = data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g")
     @test occursin("fill-rule=\"evenodd\"", render_svg(g + zone * bin + x(:lon) + y(:lat) + map()))
     @refuses render_svg(g + zone * bin(tiling = "hex") + x(:lon) + y(:lat) + map()) "geodesic grid"
+    # The globe draws the same cells, and a spike in each; a spike holds one value.
+    @test occursin("fill-rule=\"evenodd\"", render_svg(g + zone * bin + x(:lon) + y(:lat) + globe(turn = 30, tilt = 30)))
+    @test occursin("stroke-width=\"2.5\"", render_svg(g + bar * bin + x(:lon) + y(:lat) + globe(turn = 30, tilt = 30)))
+    gs = data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0], side = ["a", "a", "b"]); name = "g")
+    @refuses render_svg(gs + bar * bin + x(:lon) + y(:lat) + color(:side) + globe()) "raises one spike in each cell"
+    @refuses render_svg(gs + bar * bin * stack + x(:lon) + y(:lat) + color(:side) + globe()) "Drop `* stack`"
+    @refuses render_svg(g + bar * bin(tiling = "hex") + x(:lon) + y(:lat) + globe()) "geodesic grid"
 end
 
 # Channels against spaces: a boundary zone takes its pattern, the cube and the

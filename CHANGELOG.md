@@ -47,6 +47,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `bin(tiling = "hex")`, are still refused on a map, now with the reason: a
   hexagon cut from degrees follows no line of the earth. The refusal of
   `point * bin` on a map now names these cells, beside `path * density`.
+- **A globe can be cut into cells, and can raise a spike in each.**
+  `zone * bin + x(east) + y(north) + globe()` cuts the same cells as on a map
+  and draws each one on the sphere, cut at the edge of the disk as a country is.
+  `zone * bin * density`, `zone * bin * mean` and `zone * density` draw there as
+  they do on a map. `bar * bin` draws a spike at the center of each cell that
+  holds a row, as long as its count, and `bar * bin * mean + z(magnitude)` as
+  long as a mean. Every spike is drawn the same width, whatever the size of the
+  cells. All of these were refused as not built. A spike shows one number, so a
+  `color()` split of a cell's spike and `* stack` are refused, toward
+  `| facet()` and `play()`. Hexagons are refused on a globe, as on a map.
 - **A bar in the cube piles its groups with `* stack`.** `bar * sum * stack +
   x(class) + y(survived) + z(n) + color(sex)` stands each group's piece on the
   one below it in each cell of the floor, along `z`, as a stacked bar piles its
@@ -184,6 +194,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   far apart in latitude stretched every contour from north to south. The same
   rows now give the same contours on every projection and on a globe, and rows
   on both sides of the 180th meridian are one group.
+- **A globe's message about hidden rows counts the rows of the table.** Under a
+  `bin` or a `density`, it counted cells and grid points: `zone * density` near
+  Fiji reported "3969 of 3969 row(s) of `quakes_fiji`" for a table of 1,000
+  rows. It now asks each row of the table whether its place faces the view. A
+  spike just behind the edge of the disk still shows its top, so its rows are
+  not counted as hidden. A layer drawn in every panel of a facet, such as a
+  borders table without the facet's column, is counted once, not once in each
+  panel.
 - **A map or a globe that refuses a measuring mark sends the quantity to "a
   channel that is not a position".** The messages said "a channel instead of an
   axis", but `x` and `y` are channels too: the position channels. The help for

@@ -71,7 +71,7 @@ number of bins instead.
 \details{
 On a \code{map()} or a \code{globe()}, the two positions are a place on the earth, so a
 two-dimensional density is estimated over distance along the earth's surface,
-in rows per square degree of the earth. On a map, \code{zone * bin * density}
+in rows per square degree of the earth. On both, \code{zone * bin * density}
 divides each cell's count by the cell's area on the earth.
 }
 \examples{

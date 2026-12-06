@@ -6396,6 +6396,17 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
   assert.match(render_svg(plot(g, layer(zone, bin), x(col.lon), y(col.lat), map())), /fill-rule="evenodd"/);
   refuses(() => render_svg(plot(g, layer(zone, bin({ tiling: "hex" })), x(col.lon), y(col.lat), map())),
     /geodesic grid/);
+  // The globe draws the same cells, and a spike in each; a spike holds one value.
+  const facing = globe({ turn: 30, tilt: 30 });
+  assert.match(render_svg(plot(g, layer(zone, bin), x(col.lon), y(col.lat), facing)), /fill-rule="evenodd"/);
+  assert.match(render_svg(plot(g, layer(bar, bin), x(col.lon), y(col.lat), facing)), /stroke-width="2\.5"/);
+  const gs = data({ lon: [10, 10, 50], lat: [0, 60, 30], side: ["a", "a", "b"] }, { name: "g" });
+  refuses(() => render_svg(plot(gs, layer(bar, bin), x(col.lon), y(col.lat), color(col.side), globe())),
+    /raises one spike in each cell/);
+  refuses(() => render_svg(plot(gs, layer(bar, bin, stack), x(col.lon), y(col.lat), color(col.side), globe())),
+    /Drop `\* stack`/);
+  refuses(() => render_svg(plot(g, layer(bar, bin({ tiling: "hex" })), x(col.lon), y(col.lat), globe())),
+    /geodesic grid/);
 });
 
 // Channels against spaces: a boundary zone takes its pattern, the cube and the

@@ -59,9 +59,9 @@ impl SvgRenderer {
         // whole turn is an annulus — handled where the arc is written, because an
         // `A` across a full turn has coincident ends and draws nothing.
         polar: Option<&Polar>,
-        // Globe: only the boundary form reaches the sphere — `check_globe`
-        // refuses the mesh and `bounds` forms until the equal-area spherical
-        // grid exists — so this rides straight to `write_zone_regions`.
+        // Globe: a boundary rides to `write_zone_regions` and the cells a cut makes
+        // to `write_zone_bands`, each ring clipped at the limb there (ruled
+        // 2026-12-05). `bounds` is refused on the globe, as on a map.
         globe: Option<&crate::render::globe::Globe>,
     ) {
         // **Two questions, not one** — the distinction the tile plot forced, and the
@@ -126,7 +126,7 @@ impl SvgRenderer {
         // what it measured rather than by a level (`geo::cells_to_rings`).
         if let Some(rings) = cut.then(|| df.float_col(crate::transform::FIELD_RING)).flatten() {
             self.write_zone_bands(svg, layer, df, whole, l, xs, ys, x_field, y_field, rings, ramp,
-                color_map, clip, polar);
+                color_map, clip, polar, globe);
             return;
         }
 
@@ -496,6 +496,9 @@ impl SvgRenderer {
         // bends the way `path * density` does — the same rows, stroked there and
         // filled here, must not part company about where the ring runs.
         polar: Option<&Polar>,
+        // Globe: a cell's ring is clipped against the facing hemisphere and re-closed
+        // along the limb, as a country's is in `write_zone_regions` (ruled 2026-12-05).
+        globe: Option<&crate::render::globe::Globe>,
     ) {
         let (Some(vx), Some(vy)) = (df.float_col(x_field), df.float_col(y_field)) else { return };
         let n = vx.len().min(vy.len()).min(rings.len());
@@ -564,12 +567,19 @@ impl SvgRenderer {
         for i in 0..=n {
             let ends = i == n || (i > start && rings[i] != rings[start]);
             if !ends { continue; }
-            let pts: Vec<(f64, f64)> = (start..i)
-                .filter(|&r| vx[r].is_finite() && vy[r].is_finite())
-                .map(|r| super::place(l, polar, vx[r], vy[r], xs, ys))
-                .collect();
+            let raw = (start..i).filter(|&r| vx[r].is_finite() && vy[r].is_finite());
+            // Flat and polar place vertex by vertex. The globe clips the whole ring
+            // first, since a ring cut by the horizon is re-closed along the limb
+            // before it is a shape, and a ring wholly behind the sphere draws nothing.
+            let (loops, disk): (Vec<Vec<(f64, f64)>>, bool) = match globe {
+                Some(g) => g.clip_ring(&raw.map(|r| (vx[r], vy[r])).collect::<Vec<_>>()),
+                None => (vec![raw.map(|r| super::place(l, polar, vx[r], vy[r], xs, ys)).collect()], false),
+            };
             start = i;
-            if pts.len() < 3 || pts.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) {
+            let loops: Vec<Vec<(f64, f64)>> = loops.into_iter()
+                .filter(|lp| lp.len() >= 3 && lp.iter().all(|(x, y)| x.is_finite() && y.is_finite()))
+                .collect();
+            if loops.is_empty() && !disk {
                 continue;
             }
             // What this ring is colored by: its level, or its cell's measure. Rings
@@ -591,11 +601,17 @@ impl SvgRenderer {
                     (None, None, None) => ramp_at(&stops, 0.5),
                 };
             }
-            for (k, (x, y)) in pts.iter().enumerate() {
-                let cmd = if k == 0 { 'M' } else { 'L' };
-                write!(band, "{cmd}{x:.2},{y:.2} ").unwrap();
+            for lp in &loops {
+                for (k, (x, y)) in lp.iter().enumerate() {
+                    let cmd = if k == 0 { 'M' } else { 'L' };
+                    write!(band, "{cmd}{x:.2},{y:.2} ").unwrap();
+                }
+                band.push_str("Z ");
             }
-            band.push_str("Z ");
+            // A ring that surrounds the view whole: its visible extent is the disk.
+            if let (true, Some(g)) = (disk, globe) {
+                band.push_str(&g.disk_subpath());
+            }
         }
         flush(svg, &mut band, &band_fill);
 

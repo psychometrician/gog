@@ -533,8 +533,14 @@ pub fn has_no_measure_axis(mark: &Mark) -> bool {
 /// is one dot per slot; the cube keeps the same split, one dot per cell, and its pile
 /// stays unbuilt (`check_space` refuses `point * stack` there). A plain point
 /// has no statistic, so nothing groups it and it stays a scatter.
+///
+/// **The globe's spike reads both too** (ruled 2026-12-05): longitude and latitude
+/// are the place, and the radius is the one direction left to measure along, so
+/// `bar * bin` on a globe cuts the cells of both and stands its tally up on `z`,
+/// as the cube's bar does on its floor.
 pub fn cuts_both_positions(mark: &Mark, space: SpaceKind) -> bool {
     has_no_measure_axis(mark)
+        || (space == SpaceKind::Globe && *mark == Mark::Bar)
         || (space == SpaceKind::Space
             && (is_slot_mark(mark) || matches!(mark, Mark::Surface | Mark::Point))
             && mark_draws_in_space(mark, space))

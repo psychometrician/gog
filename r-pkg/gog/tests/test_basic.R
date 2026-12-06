@@ -9400,6 +9400,14 @@ local({
   svg <- render_svg(data(g) + zone * bin + x(lon) + y(lat) + map())
   if (!grepl('fill-rule="evenodd"', svg, fixed = TRUE)) stop("FAIL: a map draws its cells as rings")
   refused(data(g) + zone * bin(tiling = "hex") + x(lon) + y(lat) + map(), "geodesic grid")
+  # The globe draws the same cells, and a spike in each; a spike holds one value.
+  svg <- render_svg(data(g) + zone * bin + x(lon) + y(lat) + globe(turn = 30, tilt = 30))
+  if (!grepl('fill-rule="evenodd"', svg, fixed = TRUE)) stop("FAIL: a globe draws its cells as rings")
+  svg <- render_svg(data(g) + bar * bin + x(lon) + y(lat) + globe(turn = 30, tilt = 30))
+  if (!grepl('stroke-width="2.5"', svg, fixed = TRUE)) stop("FAIL: a globe draws a spike in each cell")
+  refused(data(g) + bar * bin + x(lon) + y(lat) + color(side) + globe(), "raises one spike in each cell")
+  refused(data(g) + bar * bin * stack + x(lon) + y(lat) + color(side) + globe(), "Drop `* stack`")
+  refused(data(g) + bar * bin(tiling = "hex") + x(lon) + y(lat) + globe(), "geodesic grid")
   cat("PASS: the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine\n")
 })
 

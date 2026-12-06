@@ -35,11 +35,21 @@ turns it.
 
 Both positions are used for the place. A \code{bar} can still measure along the
 radius with \code{z()}, one spike for each row; any other quantity goes on
-\code{size()} or \code{color()}. A binned field on the sphere is not drawn yet: its
-correct tiling is hexagonal, because rectangular bins do not cover equal
-areas on a sphere, and that grid is not built.
+\code{size()} or \code{color()}.
+
+Where many rows share one place, \code{zone * bin} cuts the globe into cells of
+longitude and latitude, the same cells it cuts on a flat plot and on a
+\code{\link[=map]{map()}}, and colors each cell by the number of rows in it. \code{zone * density}
+estimates the density along the earth's surface. \code{bar * bin} draws a spike
+in each cell instead, its length the number of rows there, and
+\verb{bar * bin * mean + z(<column>)} draws the mean of a column. A spike is one
+line, so it holds one value: a \code{color()} split and \verb{* stack} are refused,
+and \verb{| facet()} or \code{play()} draws each group on its own globe or in its own
+frame. Hexagons, \code{bin(tiling = "hex")}, are refused on a globe.
 }
 \examples{
 # Earthquakes near Fiji, on a globe turned to face them.
 p <- data(quakes) + point + x(long) + y(lat) + globe(turn = 178, tilt = -18)
+# The same earthquakes, counted in cells of longitude and latitude.
+q <- data(quakes) + zone * bin + x(long) + y(lat) + globe(turn = 178, tilt = -18)
 }

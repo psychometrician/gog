@@ -629,47 +629,47 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             // A boundary with nothing to say which rows belong to which region.
             // Refused rather than guessed at: one region per table would draw the
             // whole world as a single shape, which looks like a plot and is not one.
-            // In `globe` this arm never reports: `check_globe` owns that refusal,
-            // with the tiling reason named, and two voices for one gap is noise.
             // **A zone with a transform is a field of cells, not a boundary** (2026-10-14,
             // found walking transforms against spaces): `zone * bin + x(lon) + y(lat) +
             // map()` was told it lacked a `group`, which answers a question it never
             // asked.
             //
-            // **And a field of cells draws on a map** (ruled 2026-12-04): `bin` and
-            // `density` cut the same cells of longitude and latitude as on a flat plot,
-            // and the projection bends each one as it bends a border
-            // (`render::geo::cells_to_rings`). A cut is the coordinates' and the same in
-            // every space; a cell's area and a kernel's reach are the earth's
-            // (`transform::Surface`). What is left here is a zone transform that cuts
-            // nothing, which has no cells to draw on a map.
-            (true, None) if matches!(spec.coord, CoordSpace::Map(_))
-                && !layer.transforms.is_empty() && !cuts_into_cells(&layer.transforms) =>
-            {
+            // **And a field of cells draws on a map** (ruled 2026-12-04), **and on the
+            // globe** (ruled 2026-12-05): `bin` and `density` cut the same cells of
+            // longitude and latitude as on a flat plot, and the space bends each one as
+            // it bends a border (`render::geo::cells_to_rings`, `Globe::clip_ring`). A
+            // cut is the coordinates' and the same in every space; a cell's area and a
+            // kernel's reach are the earth's (`transform::Surface`). What is left here
+            // is a zone transform that cuts nothing, which has no cells to draw in
+            // either space. The two answer in one set of words, the space's name aside.
+            (true, None) if !layer.transforms.is_empty() && !cuts_into_cells(&layer.transforms) => {
                 let t = transform_name(&layer.transforms[0]);
+                let (word, on) = geo_names(spec);
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Unsupported,
                     message: format!(
-                        "gog: `zone * {t}` on a `map()` is valid grammar, but this engine does \
-                         not draw it: on a map a zone's sides come from a boundary, or from \
+                        "gog: `zone * {t}` on a `{word}()` is valid grammar, but this engine does \
+                         not draw it: {on} a zone's sides come from a boundary, or from \
                          the cells `bin` and `density` cut from longitude and latitude, and \
-                         `{t}` cuts none. `zone * bin + x(<lon>) + y(<lat>) + map()` counts \
-                         the rows in each cell, or drop `map()` to draw `zone * {t}` flat."
+                         `{t}` cuts none. `zone * bin + x(<lon>) + y(<lat>) + {word}()` counts \
+                         the rows in each cell, or drop `{word}()` to draw `zone * {t}` flat."
                     ),
                 });
             }
-            (true, None) if matches!(spec.coord, CoordSpace::Map(_))
-                && cuts_into_cells(&layer.transforms) => {}
-            (true, None) if matches!(spec.coord, CoordSpace::Map(_)) => out.push(Diagnostic {
-                kind: DiagnosticKind::Illegal,
-                message: "gog: a `zone` on a map is a region bounded by a coastline, and \
-                          nothing here says which rows are one region — a boundary arrives as \
-                          many rows per shape, unlike every other zone, whose sides are its \
-                          own row's. Add `group(<column>)` naming the region each vertex \
-                          belongs to."
-                    .to_string(),
-            }),
-            (true, None) => {}
+            (true, None) if cuts_into_cells(&layer.transforms) => {}
+            (true, None) => {
+                let (_, on) = geo_names(spec);
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: a `zone` {on} is a region bounded by a coastline, and \
+                         nothing here says which rows are one region — a boundary arrives as \
+                         many rows per shape, unlike every other zone, whose sides are its \
+                         own row's. Add `group(<column>)` naming the region each vertex \
+                         belongs to."
+                    ),
+                });
+            }
             // The transforms named are the ones the grid requires of a zone, read off
             // `mark_takes_transform` as the grid is: typed out, the list named four of
             // the seven and left out `count`, `proportion`, `partition` and `flow`.
@@ -695,9 +695,9 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             // shapes from the rows read as vertices, under a note about rings that
             // never close, and exited 0. A cut takes each cell's sides from the rows'
             // own positions; `group` says the rows are the corners of regions. The
-            // globe answers the same sentence in `check_globe`, so it is not repeated.
-            (true, Some(g)) if matches!(spec.coord, CoordSpace::Map(_))
-                && cuts_into_cells(&layer.transforms) =>
+            // globe cuts cells too since 2026-12-05, so it answers here in the same
+            // words.
+            (true, Some(g)) if cuts_into_cells(&layer.transforms) =>
             {
                 let chain = std::iter::once("zone")
                     .chain(layer.transforms.iter().map(transform_name))
@@ -771,6 +771,15 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
 /// of a named column (`zone * bin * mean`). The layouts place their rectangles
 /// themselves, and a summary alone (`zone * mean + group(country)`) fills a region
 /// the boundary already drew, so neither counts.
+/// The geographic space's word and the phrase a sentence places a zone in: the
+/// map and the globe refuse in one set of words, and only these differ.
+fn geo_names(spec: &PlotSpec) -> (&'static str, &'static str) {
+    match spec.coord {
+        CoordSpace::Globe(_) => ("globe", "on the globe"),
+        _ => ("map", "on a map"),
+    }
+}
+
 fn cuts_into_cells(transforms: &[Transform]) -> bool {
     transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density))
         && !transforms.iter().any(|t| matches!(t,
@@ -843,26 +852,93 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         });
     }
 
-    // A `bar` here is the spike, and a spike needs its measure named. With a
-    // transform instead of a column it is the binned field on a sphere, which
-    // waits on the hexagonal tiling; with nothing at all it has nothing to
-    // stand up.
+    // A `bar` here is the spike, and a spike needs its measure named: a column on
+    // `z`, or the measure a cut makes for it.
+    //
+    // **A cut on the globe is the map's cut, and a spike stands in each cell**
+    // (ruled 2026-12-05). `bar * bin` cuts the same cells of longitude and latitude
+    // as `zone * bin` does on a map, and raises one spike at each cell's center,
+    // measuring the count, or `* density` per area of the earth, or a summary of
+    // the column on `z` (`bar * bin * mean`). The cube's 3-D histogram, on the one
+    // direction the sphere has to spare. A transform that cuts nothing has no cell
+    // to stand in.
+    //
+    // **A spike is one line, so it holds one measure** (ruled 2026-12-05). The cube
+    // piles the groups of a cell into one bar with `* stack`. Spikes stacked by
+    // depth were drawn from the side, turned, tilted and zoomed, and in none of
+    // those views could the pieces be told apart: a line 2.5 pixels wide has no
+    // room for a color change to read. So a split and a pile are both refused
+    // here, toward the two forms that draw each group whole: a globe for each, or
+    // a frame for each.
     for layer in &spec.layers {
         if layer.mark != Mark::Bar {
             continue;
         }
-        if !layer.transforms.is_empty() {
+        let hex = layer.bin.as_ref().and_then(|b| b.tiling.as_deref()) == Some("hex");
+        let piled = layer.transforms.iter().find(|t| matches!(t, Transform::Stack | Transform::Dodge));
+        let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
+        let split = split_fields_of(layer).into_iter()
+            .find(|f| table.is_some_and(|df| df.str_col(f).is_some()));
+        if hex {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
-                message: "gog: a `bar` with a transform on the globe is valid grammar, but \
-                          this engine does not draw it: it is the binned field on a sphere, \
-                          whose correct tiling is hexagonal, since rectangular bins do not \
-                          cover equal area there. Compute the \
-                          measure in the host and bind it: `bar + x(<lon>) + y(<lat>) + \
-                          z(<column>)` raises a spike per row."
+                message: "gog: `bin(tiling = \"hex\")` on a `globe()` is valid grammar, but this \
+                          engine does not draw it: a hexagon cut from degrees of longitude and \
+                          latitude follows no line of the earth, and the earth's own hexagons \
+                          come from a geodesic grid, which is not built. Drop `tiling` to cut \
+                          the globe into cells of longitude and latitude, or drop `globe()` to \
+                          draw the hexagons flat."
                     .to_string(),
             });
-        } else if spec.axis_def(&Channel::Z).is_none() {
+        } else if let Some(t) = piled {
+            let t = transform_name(t);
+            let each = split.map_or_else(|| "<column>".to_string(), str::to_string);
+            let chain = std::iter::once("bar")
+                .chain(layer.transforms.iter().map(transform_name))
+                .collect::<Vec<_>>().join(" * ");
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{chain}` on a `globe()` would cut each spike into the groups' \
+                     pieces, and a spike is a line too thin to show its pieces separately. \
+                     Drop `* {t}`. To show each `{each}`, give it its own globe with \
+                     `| facet({each})`, or its own frame with `play({each})`."
+                ),
+            });
+        } else if !layer.transforms.is_empty() && !cuts_into_cells(&layer.transforms) {
+            let first = &layer.transforms[0];
+            let t = transform_name(first);
+            // A summary is offered its own cut; any other transform is not, since
+            // `bar * bin * smooth` is refused too and a direction must draw.
+            let summary = if crate::transform::has_reduction(std::slice::from_ref(first)) {
+                format!(", and `bar * bin * {t} + z(<column>)` measures the column there")
+            } else {
+                String::new()
+            };
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Unsupported,
+                message: format!(
+                    "gog: `bar * {t}` on a `globe()` is valid grammar, but this engine does \
+                     not draw it: a spike on the globe stands at a row's place, or in a cell \
+                     that `bin` cuts from longitude and latitude, and `{t}` cuts none. \
+                     `bar * bin + x(<lon>) + y(<lat>)` raises a spike for the rows in each \
+                     cell{summary}."
+                ),
+            });
+        } else if let (true, Some(g)) = (!layer.transforms.is_empty(), split) {
+            let chain = std::iter::once("bar")
+                .chain(layer.transforms.iter().map(transform_name))
+                .collect::<Vec<_>>().join(" * ");
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{chain}` on a `globe()` raises one spike in each cell, and \
+                     `{g}` would split it into a spike for each value, all on one line, \
+                     where the longest hides the rest. To show each `{g}`, give it its own \
+                     globe with `| facet({g})`, or its own frame with `play({g})`."
+                ),
+            });
+        } else if layer.transforms.is_empty() && spec.axis_def(&Channel::Z).is_none() {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: "gog: a `bar` on the globe is drawn at its place and measures along \
@@ -1032,26 +1108,26 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         });
     }
 
-    // **`zone` on the sphere takes its sides from a boundary, and only from
-    // one.** The mesh and `bounds` forms are held back: the binned distribution
-    // on a sphere is this space's recommended eventual build, and its correct
-    // tiling is hexagonal (rectangular bins do not cover equal area on a
-    // sphere) — an equal-area spherical grid the engine does not have yet.
-    // Refused rather than drawn as flat rectangles pretending to be patches.
+    // **`zone` on the sphere takes its sides from a boundary, or from the cells a
+    // cut makes** (ruled 2026-12-05, the map's ruling of 2026-12-04 carried to the
+    // sphere). `zone * bin` and `zone * density` cut the same cells of longitude and
+    // latitude as on a flat plot and on a map, and the globe bends each edge onto
+    // the sphere as it bends a coastline (`Globe::clip_ring`). A cell's area and a
+    // kernel's reach are the earth's (`transform::Surface`). The rest is the map's
+    // and answered with it, in `check_zone_group`; only the hexagon is said here,
+    // since the map says its own in `check_map`.
     for layer in &spec.layers {
         if layer.mark == Mark::Zone
-            && (layer.encodings.get(&Channel::Group).is_none()
-                || !layer.transforms.is_empty()
-                || layer.bounds.is_some())
+            && layer.bin.as_ref().and_then(|b| b.tiling.as_deref()) == Some("hex")
         {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
-                message: "gog: `zone` on the globe takes its sides from a boundary — \
-                          `zone + x(<lon>) + y(<lat>) + group(<region>)` fills each region \
-                          on the sphere. A binned or aggregated field here is valid grammar, \
-                          but this engine does not draw it: its correct tiling is \
-                          hexagonal, because rectangular bins do not cover equal area on a \
-                          sphere. Give the zone a boundary, or drop `globe()`."
+                message: "gog: `bin(tiling = \"hex\")` on a `globe()` is valid grammar, but this \
+                          engine does not draw it: a hexagon cut from degrees of longitude and \
+                          latitude follows no line of the earth, and the earth's own hexagons \
+                          come from a geodesic grid, which is not built. Drop `tiling` to cut \
+                          the globe into cells of longitude and latitude, or drop `globe()` to \
+                          draw the hexagons flat."
                     .to_string(),
             });
         }

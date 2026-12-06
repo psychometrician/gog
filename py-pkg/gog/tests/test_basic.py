@@ -6657,6 +6657,17 @@ _g = {"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}
 assert 'fill-rule="evenodd"' in render_svg(data(_g, name="g") + zone * bin + x(col.lon) + y(col.lat) + map()), \
     "a map draws its cells as rings"
 _refused(lambda: data(_g, name="g") + zone * bin(tiling="hex") + x(col.lon) + y(col.lat) + map(), "geodesic grid")
+# The globe draws the same cells, and a spike in each; a spike holds one value.
+assert 'fill-rule="evenodd"' in render_svg(data(_g, name="g") + zone * bin + x(col.lon) + y(col.lat)
+                                           + globe(turn=30, tilt=30)), "a globe draws its cells as rings"
+assert 'stroke-width="2.5"' in render_svg(data(_g, name="g") + bar * bin + x(col.lon) + y(col.lat)
+                                          + globe(turn=30, tilt=30)), "a globe draws a spike in each cell"
+_gs = {"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0], "side": ["a", "a", "b"]}
+_refused(lambda: data(_gs, name="g") + bar * bin + x(col.lon) + y(col.lat) + color(col.side) + globe(),
+         "raises one spike in each cell")
+_refused(lambda: data(_gs, name="g") + bar * bin * stack + x(col.lon) + y(col.lat) + color(col.side) + globe(),
+         "Drop `* stack`")
+_refused(lambda: data(_g, name="g") + bar * bin(tiling="hex") + x(col.lon) + y(col.lat) + globe(), "geodesic grid")
 print("PASS: the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine")
 
 # Channels against spaces: a boundary zone takes its pattern, the cube and the

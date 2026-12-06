@@ -916,13 +916,14 @@ pub fn mark_draws_in_space(mark: &Mark, space: SpaceKind) -> bool {
         // `rule` holds one coordinate whole — a meridian or a parallel, polar's
         // spoke and ring one space over. All drawn on the facing hemisphere
         // with the hidden count reported. `zone` is the spherical patch — the
-        // boundary-supplied choropleth, its rings clipped at the limb and
-        // re-closed along it (`check_globe` holds the mesh forms back until an
-        // equal-area spherical grid exists). And `bar` is the **spike**: the
+        // boundary-supplied choropleth, or the cells `bin` and `density` cut in
+        // degrees (ruled 2026-12-05), its rings clipped at the limb and re-closed
+        // along it. And `bar` is the **spike**: the
         // sphere, unlike its flattening, has one direction to spare — the
         // radius — so a bar stands at its place and measures outward along it,
         // the cube's own `z` reading transplanted (`check_globe` requires the
-        // `z` that names its measure). The remaining measure marks refuse for
+        // `z` that names its measure, or a cut that makes one: `bar * bin`
+        // raises a spike in each cell). The remaining measure marks refuse for
         // `map`'s one reason, which still holds for them: a *domain* read left
         // to right has no left to right here.
         SpaceKind::Globe => {
