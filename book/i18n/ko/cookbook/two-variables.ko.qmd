@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/two-variables.qmd, commit: e7270d2eaaef2b58f1ba4d5e6e01371da61d4241}
+gog-translation: {lang: ko, source: cookbook/two-variables.qmd, commit: 45906eeb728b13c1a7489ff8894be4b83e3cdb0f}
 ---
 
 # 변수 두 개
@@ -65,6 +65,29 @@ data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
 
 `x`를 로그 척도로 그렸으므로, `straight` 변환은 `gdp`의 로그값으로 직선을 구합니다. 그래서 이 축에서는 선이 곧게 그려집니다. 이 직선의 기울기를 보면 추세를 숫자 하나로 알 수 있습니다. 1인당 GDP가 10배 늘 때마다, 예를 들어 1,000달러에서 10,000달러가 될 때마다 기대수명은 약 16.6년씩 길어집니다. 나라가 142개면 직선을 정확하게 추정하기에 충분하므로, band의 폭은 몇 년밖에 되지 않습니다. 그래도 나라의 점은 대부분 band 밖에 있습니다. band는 나라들이 얼마나 퍼져 있는지가 아니라, 직선을 얼마나 정확하게 추정했는지를 나타내기 때문입니다. `straight`와 `straight_band`는 [변환](../transforms.qmd#straight-the-least-squares-line) 장에서, 로그값으로 직선을 구하는 이유는 [척도](../scales.qmd#the-order-of-a-scale-and-a-transform) 장에서 자세히 다룹니다.
 
+## 점이 너무 많다면? {#what-if-there-are-too-many-points}
+
+앞의 레시피에서는 142개 나라의 한 해 값을 그렸습니다. `gm_all` 데이터에는 같은 나라들의 값이 1952년부터 2007년까지 12개 연도에 걸쳐 들어 있어서, 행(row)이 모두 1,704개입니다. 행이 이만큼 많으면 점이 서로 겹칩니다. 그러면 다른 점 10개를 덮은 점도 혼자 있는 점과 똑같아 보입니다. 이런 현상을 **점 겹침**(overplotting)이라고 합니다. 이럴 때는 점을 하나하나 그리지 말고 행을 세십시오. `point` 대신 `zone * bin`을 쓰면, gog는 평면을 칸(cell)으로 나누고 칸마다 그 안에 든 행의 개수에 따라 색을 칠합니다.
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+```{r}
+data(gm_all) + zone * bin + x(gdp, scale = "log") + y(life)
+```
+
+*"gapminder 전체 연도에서: bin으로 도출한 zone, x는 log 척도의 gdp, y는 life."*
+
+이처럼 칸마다 든 행의 개수에 따라 색을 칠한 그래프를 **heatmap**이라고 합니다. 칸의 색이 짙을수록 그 칸에 든 행이 많습니다. 색마다 행이 몇 개인지는 범례(legend)를 보면 알 수 있습니다. 행이 가장 많이 몰린 곳은 두 군데입니다. 한 곳은 1인당 GDP가 1,000달러 근처이고 기대수명이 35세에서 50세 사이인 곳입니다. 다른 한 곳은 1인당 GDP가 5,000달러에서 10,000달러 사이이고 기대수명이 70세 근처인 곳입니다. 가장 짙은 칸도 여기에 있으며, 이 칸에는 행이 108개 들어 있습니다.
+
+점 대신 칸으로 그리면 파일도 작아집니다. 점으로 그린 그래프에는 행마다 점이 하나씩 있으므로, 데이터의 행이 많을수록 파일도 커집니다. `gm_all`의 행 1,704개를 점으로 그리면 SVG 파일이 약 140 KB이고, 점이 10만 개면 약 8 MB입니다. 노트북(notebook)에서 그래프를 출력하면, 이 SVG가 모두 노트북 파일에 저장됩니다. 위의 heatmap은 파일이 약 17 KB이고, 행이 100만 개여도 칸으로 그리면 약 50 KB입니다. [`save_png()`](../utilities.qmd#save_png)는 그래프를 PNG 그림으로 저장하는데, 이때 점 같은 도형은 100만 개까지만 그립니다. 도형이 이보다 많으면 gog는 그래프를 저장하지 않고 거부(refusal)합니다. 거부 메시지에는 `point` 대신 `zone * bin`을 쓰라는 안내가 나옵니다.
+
+`gm_all`처럼 행이 몇천 개쯤인 데이터라면, 점을 반투명하게 그려도 행이 몰린 곳을 알 수 있습니다. 이렇게 그리면 모든 행이 저마다 점 하나로 그래프에 나타납니다([설정의 쓰임새](../style.qmd#what-settings-are-for)).
+
+**기본 단위 하나 차이.** `bin(tiling = "hex")`를 쓰면 평면이 직사각형 대신 육각형 칸으로 나뉩니다([육각형으로 나눈 mesh](../marks/zone.qmd#hexagons-the-other-mesh)). zone 마크는 [칠한 직사각형(zone)](../marks/zone.qmd) 장에서, 두 축을 함께 나누는 `bin`은 [변환](../transforms.qmd#the-same-bin-cutting-two-axes) 장에서 자세히 다룹니다.
+
 ## 시점마다 양은 얼마였을까요? {#how-much-was-there-at-each-time}
 
 이 장 첫머리의 두 번째 질문은 '양'이었습니다. 시간 하나와 양 하나를 함께 보는 질문입니다. `actuals` 데이터에는 해마다 매출(sales)이 하나씩 들어 있습니다. 매출이 늘었는지가 아니라, 해마다 매출이 얼마였는지를 알고 싶을 때가 있습니다. `line`은 값이 어디에 있었는지를, `area`는 얼마나 있었는지를 보여 줍니다. 영역(area)은 칠한 부분으로 양을 나타내므로, 0부터 칠합니다.
@@ -86,7 +109,7 @@ data(actuals) + area + x(year) + y(sales)
 
 ## 집단마다 대푯값은 얼마일까요? {#what-is-the-typical-value-per-group}
 
-이 장 첫머리의 마지막 질문은 '비교'였습니다. 범주 하나와 측정값 하나를 함께 보는 질문입니다. 대륙마다 나라가 여러 개 있고, 나라마다 기대수명이 하나씩 있습니다. 대륙끼리 비교하려면 대륙마다 숫자가 하나씩 있어야 하므로, 범주마다 측정값을 요약합니다. 이렇게 요약하는 변환을 요약 변환(aggregation family)이라고 하며, `sum`, `mean`, `median`, `max`, `min`, `quantile`이 있습니다. 요약 변환은 모두 범주에 따라 행(row)을 묶고, 집단마다 측정값을 값 하나로 줄입니다. 이 가운데 `quantile`만은 괄호 안에 확률을 적어야 합니다. `quantile(0.9)`는 집단마다 90번째 백분위수(90th percentile)를 구합니다. 아래는 `mean`으로 대륙마다 평균 기대수명을 그린 그래프입니다.
+이 장 첫머리의 마지막 질문은 '비교'였습니다. 범주 하나와 측정값 하나를 함께 보는 질문입니다. 대륙마다 나라가 여러 개 있고, 나라마다 기대수명이 하나씩 있습니다. 대륙끼리 비교하려면 대륙마다 숫자가 하나씩 있어야 하므로, 범주마다 측정값을 요약합니다. 이렇게 요약하는 변환을 요약 변환(aggregation family)이라고 하며, `sum`, `mean`, `median`, `max`, `min`, `quantile`이 있습니다. 요약 변환은 모두 범주에 따라 행을 묶고, 집단마다 측정값을 값 하나로 줄입니다. 이 가운데 `quantile`만은 괄호 안에 확률을 적어야 합니다. `quantile(0.9)`는 집단마다 90번째 백분위수(90th percentile)를 구합니다. 아래는 `mean`으로 대륙마다 평균 기대수명을 그린 그래프입니다.
 
 ```{r}
 data(gapminder_2007) + bar * mean + x(continent) + y(life)
@@ -116,7 +139,7 @@ data(gapminder_2007) + point + x(continent) + y(life)
 
 *"gapminder 2007에서: point, x는 continent, y는 life."*
 
-대륙의 자리마다 점이 세로로 한 줄을 이루고, 값이 거의 같은 점끼리는 서로 가립니다. `* jitter`는 점을 옆으로 퍼뜨립니다. 점을 범주 축 방향으로만 옮기므로, 점의 높이는 조금도 달라지지 않습니다. gog는 점끼리 겹치지 않게 하려는 경우에도, 측정하지 않은 값에는 점을 찍지 않습니다. 그래서 `x`와 `y`에 모두 연속형 열이 있으면, `jitter`를 쓴 문장은 gog가 거부(refusal)합니다. 이 거부는 [점(point)](../marks/point.qmd#what-it-refuses) 장에서 볼 수 있습니다. 여기서는 `style()`로 `opacity`를 기본값보다 낮은 0.6으로 정해, 점이 겹친 곳이 보이게 했습니다.
+대륙의 자리마다 점이 세로로 한 줄을 이루고, 값이 거의 같은 점끼리는 서로 가립니다. `* jitter`는 점을 옆으로 퍼뜨립니다. 점을 범주 축 방향으로만 옮기므로, 점의 높이는 조금도 달라지지 않습니다. gog는 점끼리 겹치지 않게 하려는 경우에도, 측정하지 않은 값에는 점을 찍지 않습니다. 그래서 `x`와 `y`에 모두 연속형 열이 있으면, `jitter`를 쓴 문장은 gog가 거부합니다. 이 거부는 [점(point)](../marks/point.qmd#what-it-refuses) 장에서 볼 수 있습니다. 여기서는 `style()`로 `opacity`를 기본값보다 낮은 0.6으로 정해, 점이 겹친 곳이 보이게 했습니다.
 
 ```{r}
 data(gapminder_2007) + point * jitter + x(continent) + y(life) + style(opacity = 0.6)
