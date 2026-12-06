@@ -484,8 +484,20 @@ impl SvgRenderer {
             return;
         }
 
+        // A head marks a start or an end that comes from the data, so an end the
+        // map's seam cut made carries none (ruled 2026-12-06, `geo::SEAM_CUT`).
+        let seam_cut = df.float_col(crate::render::geo::SEAM_CUT);
+        let from_data = |row: usize| !seam_cut.is_some_and(|c| c.get(row).is_some_and(|&v| v > 0.0));
         for (idxs, stroke, dash) in &series {
             if idxs.len() < 2 { continue; }
+            let head_start = matches!(arrow, Some("start") | Some("both")) && from_data(idxs[0]);
+            let head_end = matches!(arrow, Some("end") | Some("both")) && from_data(idxs[idxs.len() - 1]);
+            let heads = |pts: &[(f64, f64)], last: usize| -> Vec<((f64, f64), (f64, f64), usize)> {
+                let mut ends = Vec::new();
+                if head_end { ends.push((pts[last - 1], pts[last], last)); }
+                if head_start { ends.push((pts[1], pts[0], 0)); }
+                ends
+            };
             // **A cluster tree bends into the circle** (2026-11-28). Each segment
             // of an elbow holds one coordinate: a join's bar holds its distance,
             // a riser its leaf's slot. In `polar()` the one that holds the radius
@@ -526,12 +538,12 @@ impl SvgRenderer {
             if let super::StrokeMode::Tiled { seam, group } = mode {
                 let tip = |r: usize| ink_of(idxs[row_of(r)], idxs[row_of(r)], stroke, group);
                 let (mut route, mut look, mut first) = (pts.clone(), round, 0usize);
-                if matches!(arrow, Some("start") | Some("both")) {
+                if head_start {
                     route = crate::render::stroke::trim(&route, false, super::head_depth(tip(0).width));
                     first = pts.len() - route.len();
                     look.start = crate::render::stroke::Cap::Butt;
                 }
-                if matches!(arrow, Some("end") | Some("both")) {
+                if head_end {
                     route = crate::render::stroke::trim(&route, true, super::head_depth(tip(last).width));
                     look.end = crate::render::stroke::Cap::Butt;
                 }
@@ -541,13 +553,7 @@ impl SvgRenderer {
                 };
                 if let Some(o) = group { writeln!(svg, r#"    <g opacity="{o:.3}">"#).unwrap(); }
                 super::write_tiled_runs(svg, &route, &ink, look, seam, dash, 0.0);
-                let ends: &[((f64, f64), (f64, f64), usize)] = &match arrow {
-                    Some("end")   => vec![(pts[last - 1], pts[last], last)],
-                    Some("start") => vec![(pts[1], pts[0], 0)],
-                    Some("both")  => vec![(pts[last - 1], pts[last], last), (pts[1], pts[0], 0)],
-                    _ => vec![],
-                };
-                for &(from, tip_at, tip_row) in ends {
+                for (from, tip_at, tip_row) in heads(&pts, last) {
                     let t = tip(tip_row);
                     if let Some(tri) = super::head_points(from, tip_at, t.width) {
                         writeln!(svg,
@@ -584,13 +590,7 @@ impl SvgRenderer {
             // The heads, drawn after the stroke so they sit on top of it. A dashed
             // path gets a solid head: the dash is the *route's* texture, and a head
             // chopped into dashes stops reading as an arrow.
-            let ends: &[((f64, f64), (f64, f64), usize)] = &match arrow {
-                Some("end")   => vec![(pts[last - 1], pts[last], last)],
-                Some("start") => vec![(pts[1], pts[0], 0)],
-                Some("both")  => vec![(pts[last - 1], pts[last], last), (pts[1], pts[0], 0)],
-                _ => vec![],
-            };
-            for &(from, tip, tip_row) in ends {
+            for (from, tip, tip_row) in heads(&pts, last) {
                 if let Some(tri) = super::head_points(from, tip, stroke_w) {
                     // A ramped route's head takes the color of the value it ends
                     // at, so the arrow agrees with the stroke it caps.

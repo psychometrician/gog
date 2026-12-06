@@ -346,6 +346,12 @@ pub(crate) fn cells_to_rings(
 /// Called on degrees, before `project_frame`. A globe has no seam and draws the
 /// short way already (its geodesics); boundary data ships cut at the seam, which
 /// is why regions are not cut here.
+///
+/// **The rows it inserts are marked in [`SEAM_CUT`]**, so a path's arrowhead goes
+/// only on a start or an end that is a row of the data (ruled 2026-12-06). Capped
+/// like any stroke, the piece before the cut carried an `arrow = "end"` head at
+/// the map's edge, and a route from Tokyo to Los Angeles seemed to end in the
+/// middle of the Pacific.
 pub(crate) fn cut_at_seam(
     df: &crate::data::DataFrame,
     lon_field: &str,
@@ -398,22 +404,29 @@ pub(crate) fn cut_at_seam(
     if cuts.iter().all(Option::is_none) {
         return df.clone();
     }
-    let (mut idx, mut lons, mut lats) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut idx, mut lons, mut lats, mut cut) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for i in 0..n {
         idx.push(i);
         lons.push(lon[i]);
         lats.push(lat[i]);
+        cut.push(0.0);
         if let Some(Some((seam, at))) = cuts.get(i) {
             let other = if *seam == east { west } else { east };
             for (row, x) in [(i, *seam), (i, f64::NAN), (i + 1, other)] {
                 idx.push(row);
                 lons.push(x);
                 lats.push(*at);
+                cut.push(1.0);
             }
         }
     }
     df.take_rows(&idx).with_float(lon_field, lons).with_float(lat_field, lats)
+        .with_float(SEAM_CUT, cut)
 }
+
+/// The column [`cut_at_seam`] marks its inserted rows in: 1 on a row the cut
+/// made, 0 on a row of the data. Named so that no table's own column meets it.
+pub(crate) const SEAM_CUT: &str = "gog:seam_cut";
 
 #[cfg(test)]
 mod tests {

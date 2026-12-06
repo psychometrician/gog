@@ -4576,6 +4576,41 @@ fn a_map_path_is_cut_at_the_seam_and_an_unbound_map_spans_the_world() {
         "an unbound map spans the world's longitudes:\n{svg}");
 }
 
+/// **A path cut at the map's seam keeps its arrowheads at the data's own ends.**
+/// Tokyo to Los Angeles crosses 180 degrees the short way, so the map draws it as
+/// two strokes, cut at its two edges. Each stroke was capped, so `arrow = "end"`
+/// put a head on the Tokyo stroke at the right edge, and the route seemed to end
+/// in the middle of the Pacific. A head marks a start or an end that comes from the
+/// data, and the cut's ends are not rows of the table (ruled 2026-12-06).
+#[test]
+fn a_map_path_cut_at_the_seam_keeps_its_arrowheads_at_the_datas_own_ends() {
+    let flight = DataFrame::new()
+        .with_float("lon", vec![139.69, -118.24])
+        .with_float("lat", vec![35.69, 34.05]);
+    let data = HashMap::from([("t".to_string(), flight)]);
+    let draw = |arrow: &str| {
+        let mut layer = Layer::new(Mark::Path);
+        layer.style.arrow = Some(arrow.to_string());
+        let spec = PlotSpec::new().data("t").x("lon").y("lat")
+            .coord(CoordSpace::Map(crate::ir::MapView::default())).layer(layer);
+        SvgRenderer::default().render(&spec, &data)
+    };
+    let tips = |svg: &str| -> Vec<f64> {
+        svg.lines().filter(|l| l.trim_start().starts_with("<polygon") && l.contains("stroke=\"none\""))
+            .map(|l| l.split("points=\"").nth(1).unwrap().split(' ').next().unwrap()
+                .split_once(',').unwrap().0.parse().unwrap())
+            .collect()
+    };
+    let strokes = |svg: &str| svg.lines().filter(|l| l.contains("<polyline") && l.contains("stroke-width")).count();
+    let (end, start, both) = (draw("end"), draw("start"), draw("both"));
+    assert_eq!(strokes(&end), 2, "the route is still cut at the seam:\n{end}");
+    assert_eq!(tips(&end).len(), 1, "one head, at Los Angeles:\n{end}");
+    assert_eq!(tips(&start).len(), 1, "one head, at Tokyo:\n{start}");
+    assert_eq!(tips(&both).len(), 2, "one head at each of the data's ends:\n{both}");
+    // Los Angeles is on the left piece and Tokyo on the right.
+    assert!(tips(&end)[0] < tips(&start)[0], "the end head is on the left, at Los Angeles");
+}
+
 /// **A stated count reaches a log axis and a calendar axis.** Both drew the
 /// default whatever was written, byte for byte, and said nothing: the log and
 /// calendar branches chose their ticks with no count to read.

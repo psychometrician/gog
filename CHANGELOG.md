@@ -301,6 +301,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A route across 180 degrees on a map keeps its arrowheads at its own
+  ends.** A `path` that crosses 180 degrees is drawn as two strokes, cut at the
+  map's two edges. With `style(arrow = "end")`, the stroke before the cut also
+  got a head at the map's edge, so a route from Tokyo to Los Angeles seemed to
+  end in the middle of the Pacific. A head is now drawn only at the route's
+  first or last row.
 - **In a cube whose height a transform computes, a layer with no height is
   refused, not left out.** The height is computed in sentences such as
   `surface * density`, `surface * bin`, `bar * bin` and `bar * count`. In such a

@@ -1447,6 +1447,17 @@ _traced = render_svg(data(_bands, name="bands") + surface * density(levels=4) + 
 assert _traced.count("<line ") >= 100, "contour lines beside raised bands stand at their levels"
 ok("a layer with no height beside raised bands is refused; their contours draw")
 
+# A path cut at the map's seam keeps its arrowheads at the data's own ends
+# (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+_flight_seam = {"lon": [139.69, -118.24], "lat": [35.69, 34.05]}
+def _heads_at(arrow):
+    s = render_svg(data(_flight_seam, name="flight") + path + x(col.lon) + y(col.lat)
+                   + style(arrow=arrow) + map())
+    return len(re.findall(r'<polygon[^>]*stroke="none"', s))
+assert (_heads_at("end"), _heads_at("start"), _heads_at("both")) == (1, 1, 2), \
+    "a path cut at the map's seam carries heads only at its first and last rows"
+ok("a path cut at the map's seam keeps its arrowheads at the data's own ends")
+
 # `bin` cuts the floor into adjacent cells and the sheet lays a flat lid on each —
 # the terraced surface, for a design that measures one value per cell. A 3x3 grid
 # read as *nodes* is 2x2 blocks of four corners, so four faces; read as cells it is

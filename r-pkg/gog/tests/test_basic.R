@@ -887,6 +887,17 @@ if (lengths(regmatches(traced, gregexpr("<line ", traced))) < 100L)
   stop("FAIL: contour lines beside raised bands should stand at their levels")
 cat("PASS: a layer with no height beside raised bands is refused; their contours draw\n")
 
+# A path cut at the map's seam keeps its arrowheads at the data's own ends
+# (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+flight_seam <- data.frame(lon = c(139.69, -118.24), lat = c(35.69, 34.05))
+heads_at <- function(arrow) {
+  s <- render_svg(data(flight_seam) + path + x(lon) + y(lat) + style(arrow = arrow) + map())
+  lengths(regmatches(s, gregexpr('<polygon[^>]*stroke="none"', s)))
+}
+if (heads_at("end") != 1L || heads_at("start") != 1L || heads_at("both") != 2L)
+  stop("FAIL: a path cut at the map's seam should carry heads only at its first and last rows")
+cat("PASS: a path cut at the map's seam keeps its arrowheads at the data's own ends\n")
+
 # `bin` cuts the floor into adjacent cells and the sheet lays a flat lid on each —
 # the terraced surface, for a design that measures one value per cell. A 3x3 grid
 # read as *nodes* is 2x2 blocks of four corners, so four faces; read as cells it is

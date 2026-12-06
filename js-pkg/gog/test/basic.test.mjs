@@ -3231,6 +3231,13 @@ test("the globe draws its disk and graticule, and refuses with direction", () =>
   const traced = render_svg(plot(data(bands), x(col.lon), y(col.lat),
     layer(surface, density({ levels: 4 })), layer(path, density({ levels: 4 })), space()));
   assert.ok((traced.match(/<line /g) || []).length >= 100, "contour lines beside raised bands stand at their levels");
+  // A path cut at the map's seam keeps its arrowheads at the data's own ends
+  // (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+  const flight = { lon: [139.69, -118.24], lat: [35.69, 34.05] };
+  const headsAt = (arrow) => (render_svg(plot(data(flight), path, x(col.lon), y(col.lat),
+    style({ arrow }), map())).match(/<polygon[^>]*stroke="none"/g) || []).length;
+  assert.deepEqual([headsAt("end"), headsAt("start"), headsAt("both")], [1, 1, 2],
+    "a path cut at the map's seam carries heads only at its first and last rows");
   // With its measure named, the bar is the spike.
   const spiky = { ...places, v: [3, 9, 5] };
   const spikeSvg = render_svg(

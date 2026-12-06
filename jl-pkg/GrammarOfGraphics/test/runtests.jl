@@ -2957,6 +2957,12 @@ end
     traced = render_svg(data(bands) + x(:lon) + y(:lat) + surface * density(levels = 4) +
                         path * density(levels = 4) + space())
     @test Base.count("<line ", traced) >= 100
+    # A path cut at the map's seam keeps its arrowheads at the data's own ends
+    # (ruled 2026-12-06): Tokyo to Los Angeles is two strokes, and one head.
+    flight = (lon = [139.69, -118.24], lat = [35.69, 34.05])
+    heads_at(arrow) = length(collect(eachmatch(r"<polygon[^>]*stroke=\"none\"",
+        render_svg(data(flight) + path + x(:lon) + y(:lat) + style(arrow = arrow) + map()))))
+    @test (heads_at("end"), heads_at("start"), heads_at("both")) == (1, 1, 2)
     # With its measure named, the bar is the spike.
     spiky = (lon = places.lon, lat = places.lat, v = [3.0, 9.0, 5.0])
     spike_svg = render_svg(data(spiky) + bar + x(:lon) + y(:lat) + z(:v) +
