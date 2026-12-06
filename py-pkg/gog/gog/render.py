@@ -1148,6 +1148,10 @@ def save_gif(plot: Any, path: str, scale: float = 1.0) -> str:
     be installed: the engine converts and encodes on its own, and says on
     stderr what it wrote: how many frames, at what size, to which file.
 
+    It draws at most a million shapes in each frame, the limit `save_png()`
+    describes. A frame past it is refused, and a file already at the path
+    stays as it was.
+
     Parameters
     ----------
     plot : Plot
@@ -1224,6 +1228,11 @@ def save_png(plot: Any, path: str, scale: float = 2.0) -> str:
     frame. Nothing needs to be installed: the engine converts and encodes on
     its own, and says on stderr what it wrote: the size in pixels, and the
     file.
+
+    It draws at most a million shapes, and each dot of a plot of points is
+    one, so a point for each row of a million-row table is refused. The
+    message suggests `zone * bin` in place of `point`, which draws one cell
+    for many rows, and `save_svg()`, which keeps every shape.
 
     Parameters
     ----------

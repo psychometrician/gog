@@ -3553,8 +3553,11 @@ facet <- function(field, wrap = NULL, within = NULL) {
 #'   made so that no two categories share one, and gog says so.
 #'   Name the colors to bind each one to a level instead, as in
 #'   `palette(c(Asia = "tomato", Europe = "steelblue"))`: a level then keeps its
-#'   color whatever the order of the rows. Every name must be a level of the
-#'   column mapped to `color`, and every level drawn must have a name.
+#'   color whatever the order of the rows. On a column of `TRUE` and `FALSE`,
+#'   the names are those two values, written in quotes, since R takes neither
+#'   as a name without them: `palette(c("FALSE" = "gray", "TRUE" =
+#'   "darkorange"))`. Every name must be a level of the column mapped to
+#'   `color`, and every level drawn must have a name.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # The Okabe-Ito colors, chosen to stay distinct for colorblind readers.

@@ -18,8 +18,10 @@ are the stops of a ramp. If there are more categories than colors, more are
 made so that no two categories share one, and gog says so.
 Name the colors to bind each one to a level instead, as in
 \code{palette(c(Asia = "tomato", Europe = "steelblue"))}: a level then keeps its
-color whatever the order of the rows. Every name must be a level of the
-column mapped to \code{color}, and every level drawn must have a name.}
+color whatever the order of the rows. On a column of \code{TRUE} and \code{FALSE},
+the names are those two values, written in quotes, since R takes neither
+as a name without them: \code{palette(c("FALSE" = "gray", "TRUE" = "darkorange"))}. Every name must be a level of the column mapped to
+\code{color}, and every level drawn must have a name.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

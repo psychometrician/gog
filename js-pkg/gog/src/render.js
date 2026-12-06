@@ -1093,6 +1093,10 @@ export function save_svg(plot, file) {
  * that one drawing. Nothing needs to be installed: the engine converts and
  * encodes the frames itself.
  *
+ * It draws at most a million shapes in each frame, the limit `save_png()`
+ * describes. A frame past it is refused, and a file already at the path stays
+ * as it was.
+ *
  * @param {Plot|Arrangement} plot A plot that binds `play()`.
  * @param {string} file Where to write, ending in `.gif`. Any other ending is
  *   refused, and the message gives the path with `.gif` in its place.
@@ -1186,6 +1190,11 @@ export function save_gif(plot, file, options = {}) {
  * the plot `render_svg()` draws. A PNG holds one picture, so a plot that plays
  * more than one frame is refused: `save_gif()` writes every frame. Nothing
  * needs to be installed: the engine converts and encodes the picture itself.
+ *
+ * It draws at most a million shapes, and each dot of a plot of points is one,
+ * so a point for each row of a million-row table is refused. The message
+ * suggests `zone * bin` in place of `point`, which draws one cell for many
+ * rows, and `save_svg()`, which keeps every shape.
  *
  * @param {Plot|Arrangement} plot The plot to draw.
  * @param {string} file Where to write, ending in `.png`. Any other ending is

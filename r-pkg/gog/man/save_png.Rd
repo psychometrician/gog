@@ -27,6 +27,11 @@ The picture is the SVG the engine draws, converted, so the file shows exactly
 the plot \code{\link[=render_svg]{render_svg()}} draws. A PNG holds one picture, so a plot that plays more
 than one frame is refused: \code{save_gif()} writes every frame.
 
+It draws at most a million shapes, and each dot of a plot of points is one,
+so a point for each row of a million-row table is refused. The message
+suggests \code{zone * bin} in place of \code{point}, which draws one cell for many
+rows, and \code{\link[=save_svg]{save_svg()}}, which keeps every shape.
+
 Nothing needs to be installed. The engine converts and encodes on its own.
 }
 \examples{

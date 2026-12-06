@@ -1103,6 +1103,10 @@ shows exactly the plot it draws. Every scale, the color map and each legend are
 fitted across the whole sequence at once. Nothing needs to be installed: the
 engine converts and encodes the frames itself.
 
+It draws at most a million shapes in each frame, the limit
+[`save_png`](@ref) describes. A frame past it is refused, and a file already
+at the path stays as it was.
+
 # Arguments
 - `plot`: a played [`Plot`](@ref), one that binds `play()`.
 - `path`: where to write, a path ending in `.gif`. Any other ending is refused,
@@ -1170,6 +1174,11 @@ The picture is the SVG the engine draws, converted, so the file shows exactly
 the plot [`render_svg`](@ref) draws. A PNG holds one picture, so a plot that plays more than one frame
 is refused: [`save_gif`](@ref) writes every frame. Nothing needs to be
 installed: the engine converts and encodes the picture itself.
+
+It draws at most a million shapes, and each dot of a plot of points is one, so
+a point for each row of a million-row table is refused. The message suggests
+`zone * bin` in place of `point`, which draws one cell for many rows, and
+[`save_svg`](@ref), which keeps every shape.
 
 # Arguments
 - `plot`: a [`Plot`](@ref), or an [`Arrangement`](@ref) of plots.

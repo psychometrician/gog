@@ -557,6 +557,10 @@ save_svg <- function(gog, path) {
 #' are fitted across the whole sequence at once, and the frames are cut from
 #' that single drawing rather than drawn again one at a time.
 #'
+#' It draws at most a million shapes in each frame, the limit [save_png()]
+#' describes. A frame past it is refused, and a file already at the path stays
+#' as it was.
+#'
 #' Nothing needs to be installed. The engine converts and encodes on its own.
 #'
 #' @param gog   A played \code{gog_spec} — one that binds \code{play()}.
@@ -641,6 +645,11 @@ save_gif <- function(gog, path, scale = 1) {
 #' The picture is the SVG the engine draws, converted, so the file shows exactly
 #' the plot [render_svg()] draws. A PNG holds one picture, so a plot that plays more
 #' than one frame is refused: \code{save_gif()} writes every frame.
+#'
+#' It draws at most a million shapes, and each dot of a plot of points is one,
+#' so a point for each row of a million-row table is refused. The message
+#' suggests `zone * bin` in place of `point`, which draws one cell for many
+#' rows, and [save_svg()], which keeps every shape.
 #'
 #' Nothing needs to be installed. The engine converts and encodes on its own.
 #'
