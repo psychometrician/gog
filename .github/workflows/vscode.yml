@@ -1,0 +1,48 @@
+# Test the editor extension and build its package, on every push and pull
+# request that could change what it paints.
+#
+# The extension's tests read the book: its vocabulary must match the kernel
+# table in book/grammar.qmd, and every code chunk in the book must be painted
+# as the book's own highlighter paints it. So a change to the book can fail
+# them as surely as a change to the extension, and both start this run.
+#
+# The .vsix is kept as an artifact for trying a build. Nothing here publishes.
+
+name: vscode
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "vscode-pkg/**"
+      - "book/**"
+      - ".github/workflows/vscode.yml"
+  pull_request:
+    paths:
+      - "vscode-pkg/**"
+      - "book/**"
+      - ".github/workflows/vscode.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode-pkg/gog
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # No dependencies to install: the extension and its tests use Node alone.
+      - run: npm test
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: vscode-pkg/gog/*.vsix
+          if-no-files-found: error

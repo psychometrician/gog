@@ -1,0 +1,8 @@
+# What `npm run package` leaves out of the .vsix. An installed extension needs
+# only extension.js, src/, package.json and the text files beside them.
+test/**
+scripts/**
+# The README's picture is shown from the repository: the package script points
+# vsce at vscode-pkg/gog there, so the marketplace page does not need the file.
+images/four-languages.png
+**/*.vsix

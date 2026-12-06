@@ -143,6 +143,6 @@
   "scripts": {
     "vocabulary": "node scripts/vocabulary.mjs",
     "test": "node --test test/*.test.mjs",
-    "package": "npx @vscode/vsce package"
+    "package": "npx @vscode/vsce package --baseContentUrl https://github.com/psychometrician/gog/blob/HEAD/vscode-pkg/gog --baseImagesUrl https://github.com/psychometrician/gog/raw/HEAD/vscode-pkg/gog"
   }
 }

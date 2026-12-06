@@ -70,6 +70,8 @@ r-pkg/gog/                   the R front end
 py-pkg/gog/                  the Python front end
 jl-pkg/GrammarOfGraphics/    the Julia front end
 js-pkg/gog/                  the JavaScript front end
+vscode-pkg/gog/              the VS Code and Positron extension: colors gog's words
+                             in the editor with the book's inks; not a front end
 book/                        the Quarto manual — every plot in it is live-rendered
 ```
 
@@ -327,6 +329,7 @@ Rscript r-pkg/gog/tests/test_basic.R                 # run from the repo root
 python3 py-pkg/gog/tests/test_basic.py
 node --test js-pkg/gog/test/*.mjs
 julia --project=jl-pkg/GrammarOfGraphics jl-pkg/GrammarOfGraphics/test/runtests.jl
+(cd vscode-pkg/gog && npm test)                      # the editor extension, against the book
 
 cd book && quarto render --to html                   # every plot is live-rendered
 ```
@@ -391,6 +394,12 @@ block, and a stale kernel chapter is worse than a missing one.
 `book/check_vocabulary.R` (run by the R tests) catches prose that names an atom
 which does not exist, in both directions, and `book/check_refusals.R` evaluates
 every chunk the book presents as a refusal and fails if one renders instead.
+
+A new word in the kernel table also reaches the editor extension. Run
+`npm run vocabulary` in `vscode-pkg/gog`, which regenerates the extension's
+word list from the table; its tests fail until you do. A new *kind* of word
+needs its ink named in `INK` in `vscode-pkg/gog/scripts/vocabulary.mjs` first,
+the same ink `book/gog-syntax.html` gives it.
 
 ## After you push
 
