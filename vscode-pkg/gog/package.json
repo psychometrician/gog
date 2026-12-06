@@ -1,0 +1,149 @@
+{
+  "name": "gog",
+  "displayName": "gog: Grammar of Graphics",
+  "description": "Colors gog plot specifications in R, Python, Julia and JavaScript the way the gog book does: tables, marks, channels and transforms each in their own ink.",
+  "version": "0.0.1",
+  "publisher": "psychometrician",
+  "icon": "images/icon.png",
+  "license": "Apache-2.0",
+  "homepage": "https://psychometrician.github.io/gog-book/",
+  "bugs": "https://github.com/psychometrician/gog/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/psychometrician/gog.git",
+    "directory": "vscode-pkg/gog"
+  },
+  "keywords": [
+    "gog",
+    "grammar of graphics",
+    "visualization",
+    "dataviz",
+    "r",
+    "python",
+    "julia",
+    "quarto"
+  ],
+  "categories": [
+    "Visualization",
+    "Data Science",
+    "Notebooks"
+  ],
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:r",
+    "onLanguage:python",
+    "onLanguage:julia",
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:quarto",
+    "onLanguage:rmd",
+    "onLanguage:markdown"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "gog.toggleHighlighting",
+        "title": "Toggle gog highlighting",
+        "category": "gog"
+      }
+    ],
+    "configuration": {
+      "title": "gog",
+      "properties": {
+        "gog.highlight.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Color gog's words (tables, marks, channels, transforms and the rest) in gog sentences."
+        },
+        "gog.highlight.bold": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw gog's words a little heavier, as the book does. JavaScript's operator words (plot, layer, across, down, beside, below) take weight only, so they show only while this is on."
+        },
+        "gog.highlight.maxFileSize": {
+          "type": "number",
+          "default": 1000000,
+          "description": "Skip files longer than this many characters."
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "gog.table",
+        "description": "gog sources: data, query.",
+        "defaults": {
+          "light": "#007a4d",
+          "dark": "#5fc9a8",
+          "highContrast": "#5fc9a8",
+          "highContrastLight": "#007a4d"
+        }
+      },
+      {
+        "id": "gog.mark",
+        "description": "gog marks: point, line, bar, area and the rest.",
+        "defaults": {
+          "light": "#c43d00",
+          "dark": "#f0a15f",
+          "highContrast": "#f0a15f",
+          "highContrastLight": "#c43d00"
+        }
+      },
+      {
+        "id": "gog.channel",
+        "description": "gog channels: x, y, color, size and the rest.",
+        "defaults": {
+          "light": "#1a5fd6",
+          "dark": "#84b4ee",
+          "highContrast": "#84b4ee",
+          "highContrastLight": "#1a5fd6"
+        }
+      },
+      {
+        "id": "gog.transform",
+        "description": "gog transforms: bin, smooth, count, stack and the rest.",
+        "defaults": {
+          "light": "#9b2fc0",
+          "dark": "#cc9df0",
+          "highContrast": "#cc9df0",
+          "highContrastLight": "#9b2fc0"
+        }
+      },
+      {
+        "id": "gog.refine",
+        "description": "The seven kinds that refine or arrange a plot: scales, spaces, settings, labels, facets, selections and cards.",
+        "defaults": {
+          "light": "#6e655c",
+          "dark": "#9d9082",
+          "highContrast": "#9d9082",
+          "highContrastLight": "#6e655c"
+        }
+      },
+      {
+        "id": "gog.operator",
+        "description": "JavaScript's operator words: plot, layer, across, down, beside, below.",
+        "defaults": {
+          "light": "editor.foreground",
+          "dark": "editor.foreground",
+          "highContrast": "editor.foreground",
+          "highContrastLight": "editor.foreground"
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vocabulary": "node scripts/vocabulary.mjs",
+    "test": "node --test test/*.test.mjs",
+    "package": "npx @vscode/vsce package --baseContentUrl https://github.com/psychometrician/gog/blob/HEAD/vscode-pkg/gog --baseImagesUrl https://github.com/psychometrician/gog/raw/HEAD/vscode-pkg/gog"
+  }
+}

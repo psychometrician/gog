@@ -26,6 +26,11 @@
 !/js-pkg/
 !/jl-pkg/
 
+# The VS Code and Positron extension, which colors gog's words in the editor
+# with the book's inks. It reads its vocabulary from `book/grammar.qmd` and its
+# tests check it against every chunk in the book, so it lives beside both.
+!/vscode-pkg/
+
 # The manual. It stays with the engine because every plot in it is drawn by
 # `gog-cli` at render time, so one engine change invalidates every page at once.
 !/book/
@@ -135,6 +140,10 @@ build/
 # appears inside `/js-pkg/`, which is allowlisted. Nothing has installed it yet,
 # so the day it first appears is the day it would otherwise be staged.
 node_modules/
+
+# A packaged editor extension. `npm run package` writes it beside the source;
+# it is a release artifact, built fresh each time, and never committed.
+*.vsix
 
 # OS / editor
 .DS_Store
