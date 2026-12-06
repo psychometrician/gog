@@ -30,19 +30,32 @@ const INK = VOCABULARY.inks;
 const WORDS = Object.keys(INK).sort((a, b) => b.length - a.length);
 const WORD = new RegExp(`\\b(?:${WORDS.join("|")})\\b`, "g");
 
-// The book's boundary rules, unchanged.
-const GLUED_BEFORE = /[A-Za-z0-9_.$:@]/;
-const GLUED_AFTER = /[A-Za-z0-9_]/;
+// The book's boundary rules, with any letter of any script counted as a
+// letter: the book's code is ASCII, but in `éx` the `x` is part of a name. A
+// surrogate stands for the rest of a letter outside the Basic Plane.
+const GLUED_BEFORE = /[\p{L}\p{M}\p{N}_.$:@\uD800-\uDFFF]/u;
+const GLUED_AFTER = /[\p{L}\p{M}\p{N}_\uD800-\uDFFF]/u;
 // In R a dot is part of a name, so `data.frame(` is not `data(`. The book's
 // rule lets that `data` through; here it is held back.
-const GLUED_AFTER_R = /[A-Za-z0-9_.]/;
+const GLUED_AFTER_R = /[\p{L}\p{M}\p{N}_.\uD800-\uDFFF]/u;
 const ARGUMENT_NAME = /^\s*[:=]/;
+// In `big ? point : line` the colon belongs to the conditional, so `point` is
+// a value there, not an argument name.
+const CONDITIONAL_BEFORE = /\?\s*$/;
 
 // The editor adds two cases the book never meets, because the book never
 // assigns a variable whose name is a gog word: `x <- data(df) + point` and
-// `const line = plot(...)`. The name on the left is the author's, not an atom.
-const ASSIGNED = /^\s*(?:<<?-|->)/;
-const DECLARED_BEFORE = /(?:\b(?:const|let|var|function|def|local|global|for)\s+|->\s*)$/;
+// `const line = plot(...)`. The name being assigned is the author's, not an
+// atom. In R it sits left of `<-` or right of `->`; in Julia a name left of
+// `->` is a function's argument, and a word right of it is the function's value.
+const ASSIGNED = {
+  r: /^\s*<<?-/,
+  python: /^\s*(?:<<?-|->)/,
+  julia: /^\s*(?:<<?-|->)/,
+  js: /^\s*(?:<<?-|->)/,
+};
+const DECLARED_BEFORE = /\b(?:const|let|var|function|def|local|global|for)\s+$/;
+const RIGHT_ASSIGNED_BEFORE = /->>?\s*$/;
 
 // The package's own name is a prefix the book never writes but scripts do:
 // `gog::point`, `gog.point`, `GrammarOfGraphics.point`. An alias found in the
@@ -87,6 +100,14 @@ function blankRange(out, from, to) {
   for (let i = from; i < to; i++) if (out[i] !== "\n") out[i] = " ";
 }
 
+// A string is sealed rather than blanked: every character, newlines included,
+// becomes a quote, so a line ending in a string does not look like a line
+// ending in the operator before it, and a newline inside a string cannot end
+// a statement.
+function sealRange(out, from, to) {
+  for (let i = from; i < to; i++) out[i] = '"';
+}
+
 // A quoted run that ends at `quote`, with backslash escapes. Returns the index
 // just past the closing quote, or `limit` if it never closes.
 function skipQuoted(text, i, quote, multiline) {
@@ -120,14 +141,14 @@ function blankR(text) {
         const close = { "(": ")", "[": "]", "{": "}" }[m[3]] + m[2] + m[1];
         let j = text.indexOf(close, i + m[0].length);
         j = j < 0 ? n : j + close.length;
-        blankRange(out, i, j);
+        sealRange(out, i, j);
         i = j;
       } else {
         i++;
       }
     } else if (c === '"' || c === "'" || c === "`") {
       const j = skipQuoted(text, i + 1, c, true);
-      blankRange(out, i, j);
+      sealRange(out, i, j);
       i = j;
     } else {
       i++;
@@ -157,7 +178,7 @@ function blankPython(text) {
       } else {
         j = skipQuoted(text, i + 1, c, false);
       }
-      blankRange(out, i, j);
+      sealRange(out, i, j);
       i = j;
     } else {
       i++;
@@ -200,11 +221,11 @@ function blankJulia(text) {
       } else {
         j = skipQuoted(text, i + 1, '"', true);
       }
-      blankRange(out, i, j);
+      sealRange(out, i, j);
       i = j;
     } else if (c === "`") {
       const j = skipQuoted(text, i + 1, "`", true);
-      blankRange(out, i, j);
+      sealRange(out, i, j);
       i = j;
     } else if (c === "'") {
       // A character literal, unless the quote is the adjoint operator `A'`.
@@ -213,7 +234,7 @@ function blankJulia(text) {
         i++;
       } else {
         const j = skipQuoted(text, i + 1, "'", false);
-        blankRange(out, i, j);
+        sealRange(out, i, j);
         i = j;
       }
     } else {
@@ -245,7 +266,7 @@ function blankJs(text) {
       i = j;
     } else if (c === '"' || c === "'") {
       const j = skipQuoted(text, i + 1, c, false);
-      blankRange(out, i, j);
+      sealRange(out, i, j);
       i = j;
       last = "a";
     } else if (c === "`") {
@@ -261,7 +282,7 @@ function blankJs(text) {
         if (depth > 0 && d === "}") depth--;
         j++;
       }
-      blankRange(out, i, j);
+      sealRange(out, i, j);
       i = j;
       last = "a";
     } else if (c === "/" && (last === "" || REGEX_AFTER.test(last) || REGEX_KEYWORDS.test(lastWord))) {
@@ -277,7 +298,7 @@ function blankJs(text) {
         j++;
       }
       while (j < n && /[a-z]/.test(text[j])) j++;
-      blankRange(out, i, j);
+      sealRange(out, i, j);
       i = j;
       last = "a";
     } else {
@@ -391,60 +412,142 @@ function prefixesIn(text, lang) {
   return [...names];
 }
 
-// A word stands alone, or after one of this document's module prefixes.
-function standsAlone(code, from, to, prefixRe, lang) {
+// JavaScript has no global names: a file reaches gog's words only through an
+// import of `grammar-of-graphics`, by name or through a namespace. So in a
+// JavaScript or TypeScript file, a bare word is gog's only when the file
+// imports it by that name, and a file that does not import the package at all
+// has no gog in it. Without this, any helper named `query` would make a SQL
+// call a sentence: `await query(sql, [count, max])`.
+const JS_PACKAGE = String.raw`["']grammar-of-graphics(?:/[^"']*)?["']`;
+const JS_NAMED = [
+  new RegExp(String.raw`import\s*\{([^}]*)\}\s*from\s*${JS_PACKAGE}`, "g"),
+  new RegExp(String.raw`(?:const|let|var)\s*\{([^}]*)\}\s*=\s*(?:require|await\s+import)\(\s*${JS_PACKAGE}\s*\)`, "g"),
+];
+const JS_IMPORTS = new RegExp(String.raw`(?:from|require\(|import\()\s*${JS_PACKAGE}`);
+
+// An imported name is painted only under its own name: `point as pt` gives
+// the file `pt`, which is the author's name, not the word.
+function namesListed(list) {
+  const names = [];
+  for (const item of list.split(",")) {
+    const m = item.trim().match(/^([A-Za-z_$][\w$]*)\s*$/);
+    if (m) names.push(m[1]);
+  }
+  return names;
+}
+
+/**
+ * Which bare words a JavaScript or TypeScript file can use as gog's: `null`
+ * when it does not import the package, otherwise the names it imports, and
+ * the names it unpacks from a namespace (`const { plot, data } = g`).
+ */
+function jsImports(text) {
+  if (!JS_IMPORTS.test(text)) return null;
+  const names = new Set();
+  for (const re of JS_NAMED) {
+    for (const m of text.matchAll(re)) for (const n of namesListed(m[1])) names.add(n);
+  }
+  for (const ns of prefixesIn(text, "js")) {
+    if (BUILTIN_PREFIXES.includes(ns)) continue;
+    const re = new RegExp(String.raw`(?:const|let|var)\s*\{([^}]*)\}\s*=\s*${escape(ns)}\s*[;\n]`, "g");
+    for (const m of text.matchAll(re)) for (const n of namesListed(m[1])) names.add(n);
+  }
+  return names;
+}
+
+// Whether a word stands alone: "alone", "prefixed" (after one of this
+// document's module prefixes, `gog::point`), or false.
+function standing(code, from, to, prefixRe, lang) {
   const after = lang === "r" ? GLUED_AFTER_R : GLUED_AFTER;
   if (to < code.length && after.test(code[to])) return false;
-  if (from === 0 || !GLUED_BEFORE.test(code[from - 1])) return true;
-  return prefixRe.test(code.slice(Math.max(0, from - 40), from));
+  if (from === 0 || !GLUED_BEFORE.test(code[from - 1])) return "alone";
+  return prefixRe.test(code.slice(Math.max(0, from - 40), from)) ? "prefixed" : false;
+}
+
+// A word stands alone and, where the file says which words it imports, is one
+// of them; or it carries a module prefix.
+function standsAlone(code, from, to, prefixRe, lang, names) {
+  const s = standing(code, from, to, prefixRe, lang);
+  if (s === "alone" && names) return names.has(code.slice(from, to));
+  return Boolean(s);
 }
 
 const SENTENCE_HEAD = /\b(?:data|query)\s*\(/g;
 
-function namesATable(code, from, to, prefixRe, lang) {
+function namesATable(code, from, to, prefixRe, lang, names) {
   const slice = code.slice(from, to);
   SENTENCE_HEAD.lastIndex = 0;
   let m;
   while ((m = SENTENCE_HEAD.exec(slice))) {
     const at = from + m.index;
-    if (standsAlone(code, at, at + m[0].replace(/\s*\($/, "").length, prefixRe, lang)) return true;
+    if (standsAlone(code, at, at + m[0].replace(/\s*\($/, "").length, prefixRe, lang, names)) return true;
   }
   return false;
 }
 
+// Base R's `data(iris)` loads a dataset and shares gog's word. A statement that
+// is nothing but that call, assigned to nothing and joined to nothing, is base
+// R's; gog's `data(df)` is always joined or assigned. `gog::data(df)` still
+// counts, since the prefix says whose word it is.
+const BASE_R_DATA = /^\s*(?:utils::)?data\s*\([^()]*\)\s*$/;
+
+// The name a statement assigns, with a type written after it where the
+// language allows one: Python's `p: Plot = …`, TypeScript's `const p: Plot = …`
+// and Julia's `p::Plot = …`. A Python line that opens with a keyword, such as
+// `else: p = …`, is left alone rather than read as the name `else`.
 const ASSIGNMENT = {
   r: /^\s*([A-Za-z.][\w.]*)\s*(?:<<?-|=(?!=))/,
-  python: /^\s*([A-Za-z_]\w*)\s*=(?!=)/,
-  julia: /^\s*(?:(?:const|local|global)\s+)?([A-Za-z_]\w*)\s*=(?!=)/,
-  js: /^\s*(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s*=(?![=>])/,
+  python: /^\s*(?!(?:if|elif|else|while|for|with|try|except|finally|lambda|class|def|return)\b)([A-Za-z_]\w*)\s*(?::[^=\n]*)?=(?!=)/,
+  julia: /^\s*(?:(?:const|local|global)\s+)?([A-Za-z_]\w*)\s*(?:::[^=\n]*)?=(?!=)/,
+  js: /^\s*(?:(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]*)?|([A-Za-z_$][\w$]*))\s*=(?![=>])/,
 };
+// R also assigns rightward, `data(gm) + point -> p`.
+const RIGHT_ASSIGNMENT = /->>?\s*([A-Za-z.][\w.]*)\s*$/;
 
 function assignedName(code, from, to, lang) {
-  const m = code.slice(from, to).match(ASSIGNMENT[lang]);
-  return m ? m[1] : null;
+  const slice = code.slice(from, to);
+  const m = slice.match(ASSIGNMENT[lang]);
+  if (m) return m[1] || m[2];
+  if (lang === "r") {
+    const r = slice.match(RIGHT_ASSIGNMENT);
+    if (r) return r[1];
+  }
+  return null;
 }
 
 const JOINS = /[+*|/]/;
 const JS_OPERATOR_CALL = /\b(?:plot|layer|across|down|beside|below)\s*\(/;
 
+// Names as each language writes them. A name glued to a `.`, `$`, `:` or `@`
+// before it is a field, a slot or a symbol (`obj.p`, `obj$p`, `:p`), not the
+// variable.
+const NAME = {
+  r: /[\p{L}.][\p{L}\p{M}\p{N}_.]*/gu,
+  python: /[\p{L}_][\p{L}\p{M}\p{N}_]*/gu,
+  julia: /[\p{L}_][\p{L}\p{M}\p{N}_]*/gu,
+  js: /[\p{L}_$][\p{L}\p{M}\p{N}_$]*/gu,
+};
+
 // Whether a statement uses a known plot as an operand: `p + title("x")`,
 // `p | q`, or in JavaScript `plot(p, title("x"))`. A plot that is only passed
-// to `print()` or `save_svg()` has no gog words to color anyway.
-function plotPattern(plots) {
-  if (plots.size === 0) return null;
-  return new RegExp(`(^|[^A-Za-z0-9_.$:@])(${[...plots].map(escape).join("|")})(?![A-Za-z0-9_])`, "g");
-}
-
-function joinsAPlot(code, from, to, lang, re) {
-  if (!re) return false;
+// to `print()` or `save_svg()` has no gog words to color anyway. Each name is
+// looked up in the set as it is read, so a plot recorded a moment ago counts
+// at once, and a chain of plots each built from the last is settled in one
+// pass.
+function joinsAPlot(code, from, to, lang, plots) {
+  if (plots.size === 0) return false;
   const slice = code.slice(from, to);
   const assigned = assignedName(code, from, to, lang);
+  const first = slice.search(/\S/);
+  const re = NAME[lang];
   re.lastIndex = 0;
   let m;
   while ((m = re.exec(slice))) {
-    const start = m.index + m[1].length;
-    const end = start + m[2].length;
-    if (assigned && start === slice.search(/\S/)) continue; // the name being assigned
+    if (!plots.has(m[0])) continue;
+    const start = m.index;
+    const end = start + m[0].length;
+    if (start > 0 && /[.$:@]/.test(slice[start - 1])) continue;
+    if (m[0] === assigned && (start === first || RIGHT_ASSIGNED_BEFORE.test(slice.slice(0, start)))) continue;
     const before = slice.slice(0, start).trimEnd().slice(-1);
     const after = slice.slice(end).trimStart().charAt(0);
     if (JOINS.test(before) || JOINS.test(after)) return true;
@@ -457,17 +560,20 @@ function joinsAPlot(code, from, to, lang, re) {
 // 4. Color the words
 // ---------------------------------------------------------------------------
 
-function wordsIn(code, from, to, prefixRe, lang, out, offset) {
+function wordsIn(code, from, to, prefixRe, lang, names, out, offset) {
   WORD.lastIndex = from;
   let m;
   while ((m = WORD.exec(code)) && m.index < to) {
     const a = m.index;
     const b = a + m[0].length;
     if (b > to) break;
-    if (!standsAlone(code, a, b, prefixRe, lang)) continue;
+    if (!standsAlone(code, a, b, prefixRe, lang, names)) continue;
     const after = code.slice(b, b + 8);
-    if (ARGUMENT_NAME.test(after) || ASSIGNED.test(after)) continue;
-    if (DECLARED_BEFORE.test(code.slice(Math.max(0, a - 12), a))) continue;
+    const before = code.slice(Math.max(0, a - 12), a);
+    if (ARGUMENT_NAME.test(after) && !(/^\s*:/.test(after) && CONDITIONAL_BEFORE.test(before))) continue;
+    if (ASSIGNED[lang].test(after)) continue;
+    if (DECLARED_BEFORE.test(before)) continue;
+    if (lang === "r" && RIGHT_ASSIGNED_BEFORE.test(before)) continue;
     out.push({ from: offset + a, to: offset + b, ink: INK[m[0]] });
   }
 }
@@ -479,11 +585,14 @@ function wordsIn(code, from, to, prefixRe, lang, out, offset) {
  * @param {string} lang      "r" | "python" | "julia" | "js"
  * @param {object} [options]
  * @param {Set<string>} [options.plots]   names known to hold plots (from other cells)
+ * @param {Set<string>} [options.names]   the only bare words that may be gog's
+ *                                        (JavaScript's imports); all when absent
  * @param {number} [options.offset]       added to every returned position
  * @returns {{hits: {from: number, to: number, ink: string}[], plots: Set<string>}}
  */
 function analyzeCode(text, lang, options = {}) {
   const offset = options.offset || 0;
+  const names = options.names || null;
   const plots = new Set(options.plots || []);
   const hits = [];
   if (!BLANK[lang]) return { hits, plots };
@@ -496,13 +605,13 @@ function analyzeCode(text, lang, options = {}) {
   // Which statements are gog. A plot assigned by one statement makes later
   // joins with it gog, so this runs until no new plot name turns up; a name
   // used before it is assigned (as notebook cells often are) still counts.
-  const isGog = spans.map(([a, b]) => namesATable(code, a, b, prefixRe, lang));
+  const isGog = spans.map(([a, b]) => namesATable(code, a, b, prefixRe, lang, names) &&
+    !(lang === "r" && BASE_R_DATA.test(code.slice(a, b))));
   let grew = true;
   while (grew) {
     grew = false;
-    const re = plotPattern(plots);
     spans.forEach(([a, b], k) => {
-      if (!isGog[k] && joinsAPlot(code, a, b, lang, re)) {
+      if (!isGog[k] && joinsAPlot(code, a, b, lang, plots)) {
         isGog[k] = true;
         grew = true;
       }
@@ -517,7 +626,7 @@ function analyzeCode(text, lang, options = {}) {
   }
 
   spans.forEach(([a, b], k) => {
-    if (isGog[k]) wordsIn(code, a, b, prefixRe, lang, hits, offset);
+    if (isGog[k]) wordsIn(code, a, b, prefixRe, lang, names, hits, offset);
   });
   return { hits, plots };
 }
@@ -552,11 +661,19 @@ function chunksOf(text) {
 /**
  * Analyze a whole document by its VS Code language id. Quarto, R Markdown and
  * Markdown are read chunk by chunk, and a plot assigned in one chunk is known
- * in the chunks after it, as in a rendered document.
+ * in the chunks after it, as in a rendered document. A JavaScript or
+ * TypeScript file is read for its imports of gog first; `options.imports`
+ * gives them instead, for a notebook cell whose imports sit in another cell.
+ * A chunk in a document is an excerpt, as the book's are, and is read without.
  */
 function analyze(text, languageId, options = {}) {
   const lang = languageOf(languageId);
   if (!lang) return { hits: [], plots: new Set(options.plots || []) };
+  if (lang === "js") {
+    const names = options.imports !== undefined ? options.imports : jsImports(text);
+    if (!names) return { hits: [], plots: new Set(options.plots || []) };
+    return analyzeCode(text, lang, { ...options, names });
+  }
   if (lang !== "doc") return analyzeCode(text, lang, options);
 
   let plots = new Set(options.plots || []);
@@ -577,4 +694,28 @@ function analyze(text, languageId, options = {}) {
   return { hits, plots };
 }
 
-module.exports = { analyze, analyzeCode, languageOf, chunksOf, statements, BLANK, INK };
+/**
+ * What the cells of one notebook share: the plots assigned in any of them, and
+ * the gog words its JavaScript cells import (`null` when none do). Built once
+ * for all the cells, then passed to `analyze` for each.
+ *
+ * @param {{text: string, languageId: string}[]} cells  the code cells, in order
+ */
+function notebookContext(cells) {
+  let imports = null;
+  for (const cell of cells) {
+    if (languageOf(cell.languageId) !== "js") continue;
+    const names = jsImports(cell.text);
+    if (!names) continue;
+    imports = imports || new Set();
+    for (const n of names) imports.add(n);
+  }
+  // Twice, so a plot assigned in a later cell is known in an earlier one too.
+  let plots = new Set();
+  for (let pass = 0; pass < 2; pass++) {
+    for (const cell of cells) plots = analyze(cell.text, cell.languageId, { plots, imports }).plots;
+  }
+  return { plots, imports };
+}
+
+module.exports = { analyze, analyzeCode, notebookContext, jsImports, languageOf, chunksOf, statements, BLANK, INK };

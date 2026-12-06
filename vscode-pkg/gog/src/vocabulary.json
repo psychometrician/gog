@@ -66,6 +66,7 @@
     "scale": [
       "linear",
       "log",
+      "power",
       "time",
       "category",
       "order"
@@ -90,13 +91,21 @@
       "caption",
       "x_label",
       "y_label",
-      "z_label"
+      "z_label",
+      "color_label",
+      "size_label",
+      "shape_label",
+      "pattern_label",
+      "opacity_label"
     ],
     "facet": [
       "facet"
     ],
     "selection": [
       "brush"
+    ],
+    "card": [
+      "card"
     ],
     "operator": [
       "plot",
@@ -164,6 +173,7 @@
     "repel": "transform",
     "linear": "refine",
     "log": "refine",
+    "power": "refine",
     "time": "refine",
     "category": "refine",
     "order": "refine",
@@ -183,8 +193,14 @@
     "x_label": "refine",
     "y_label": "refine",
     "z_label": "refine",
+    "color_label": "refine",
+    "size_label": "refine",
+    "shape_label": "refine",
+    "pattern_label": "refine",
+    "opacity_label": "refine",
     "facet": "refine",
     "brush": "refine",
+    "card": "refine",
     "plot": "operator",
     "layer": "operator",
     "across": "operator",

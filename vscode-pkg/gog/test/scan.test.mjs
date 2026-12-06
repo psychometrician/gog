@@ -109,6 +109,7 @@ test("Julia: symbols, block comments and the adjoint", () => {
 
 test("JavaScript: operator words, option objects and template strings", () => {
   expectPainted("javascript", [
+    'import { plot, data, point, x, y, color, beside, layer, bar, bin, col } from "grammar-of-graphics";',
     "const p = [plot:op]([data:ta](gm), [point:ma], [x:ch](col.gdp, { scale: \"log\" }), [y:ch](col.life),",
     "  [color:ch](col.continent));",
     "const both = [beside:op](p, [plot:op]([data:ta](gm), [layer:op]([bar:ma], [bin:tr]), [x:ch](col.count)));",
@@ -116,8 +117,87 @@ test("JavaScript: operator words, option objects and template strings", () => {
   ].join("\n"));
 });
 
+test("JavaScript: a file that does not import gog has no gog in it", () => {
+  expectPainted("javascript", [
+    "const rows = await query(sql, [count, max]);",
+    "const avg = rows + 1;",
+  ].join("\n"));
+});
+
+test("JavaScript: only the words a file imports are gog's", () => {
+  expectPainted("typescript", [
+    'import { plot, data, point as pt } from "grammar-of-graphics";',
+    "import { query } from \"./db.js\";",
+    "const rows = await query(sql, [count, max]);",
+    "const p: Plot = [plot:op]([data:ta](gm), pt, point);",
+  ].join("\n"));
+});
+
+test("JavaScript: words unpacked from a namespace import are gog's", () => {
+  expectPainted("javascript", [
+    'import * as g from "grammar-of-graphics";',
+    "const { plot, data, bar } = g;",
+    "[plot:op]([data:ta](gm), [bar:ma], g.[point:ma], line);",
+  ].join("\n"));
+});
+
+test("JavaScript: a conditional's colon does not make an argument name", () => {
+  expectPainted("javascript", [
+    'import { plot, data, point, line } from "grammar-of-graphics";',
+    "[plot:op]([data:ta](gm), big ? [point:ma] : [line:ma]);",
+  ].join("\n"));
+});
+
+test("JavaScript: a notebook's cells share their imports and plots", () => {
+  const { notebookContext } = require("../src/scan.js");
+  const cells = [
+    { text: 'import { plot, data, point, title } from "grammar-of-graphics";', languageId: "javascript" },
+    { text: "const p = plot(data(gm), point);", languageId: "javascript" },
+    { text: 'plot(p, title("Later"));', languageId: "javascript" },
+  ];
+  const context = notebookContext(cells);
+  assert.deepEqual([...context.plots], ["p"]);
+  assert.equal(analyze(cells[2].text, "javascript", context).hits.length, 2);
+  assert.equal(analyze(cells[1].text, "javascript", { plots: new Set(), imports: null }).hits.length, 0);
+});
+
 test("JavaScript: a namespace import works as a prefix", () => {
   expectPainted("javascript", 'import * as g from "grammar-of-graphics";\ng.[plot:op](g.[data:ta](gm), g.[point:ma], g.[x:ch](g.col.gdp));');
+});
+
+test("R: rightward assignment records the plot, and the value is gog", () => {
+  expectPainted("r", [
+    "[data:ta](gm) + [point:ma] -> p",
+    "[data:ta](gm) + [line:ma] ->> q",
+    'p + [title:re]("Later")',
+  ].join("\n"));
+});
+
+test("R: a lone data() call is base R's dataset loader", () => {
+  expectPainted("r", [
+    "data(iris)",
+    'utils::data("Boston", package = "MASS")',
+    "gog::[data:ta](gm)",
+    "p <- [data:ta](iris)",
+  ].join("\n"));
+});
+
+test("Python and Julia: a type written after the name still records the plot", () => {
+  expectPainted("python", "p: Plot = [data:ta](gm) + [point:ma]\np + [title:re](lab)\nelse_ = 1");
+  expectPainted("julia", "p::Plot = [data:ta](gm) + [point:ma]\np + [title:re](lab)\nf = x -> x + 1");
+});
+
+test("A letter of any script is part of a name", () => {
+  expectPainted("r", "[data:ta](gm) + [point:ma] + éx(gdp) + [y:ch](life_é)");
+});
+
+test("A chain of plots each built from the last is settled quickly", () => {
+  let text = "p0 <- data(gm) + point\n";
+  for (let i = 1; i <= 2000; i++) text += `p${i} <- p${i - 1} + title("t")\n`;
+  const started = Date.now();
+  const { plots } = analyze(text, "r");
+  assert.equal(plots.size, 2001);
+  assert.ok(Date.now() - started < 500, `took ${Date.now() - started} ms`);
 });
 
 test("Quarto: only code chunks are read, and plots carry across chunks", () => {

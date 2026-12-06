@@ -27,7 +27,7 @@ const target = join(root, "src", "vocabulary.json");
 const INK = {
   source: "table", mark: "mark", channel: "channel", transform: "transform",
   scale: "refine", space: "refine", setting: "refine",
-  label: "refine", facet: "refine", selection: "refine",
+  label: "refine", facet: "refine", selection: "refine", card: "refine",
   operator: "operator",
 };
 
@@ -59,7 +59,10 @@ export function build(text) {
   const kinds = readKernel(text);
   const inks = {};
   for (const [kind, words] of Object.entries(kinds)) {
-    if (!INK[kind]) continue;
+    // A kind with no ink is a kind added to the table and not to INK above.
+    // Skipping it would leave every word of that kind plain in the editor
+    // while the book colors it, and nothing would say so.
+    if (!INK[kind]) throw new Error(`the kernel table has a kind with no ink: ${kind}; add it to INK in scripts/vocabulary.mjs`);
     for (const w of words) if (!(w in inks)) inks[w] = INK[kind];
   }
   for (const w of SPELLED) if (!(w in inks)) inks[w] = INK.operator;

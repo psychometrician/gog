@@ -12,7 +12,7 @@ one ink, and it's the same ink in all four languages:
 | orange | marks | `point` `line` `bar` `area` … |
 | blue | channels | `x` `y` `color` `size` … |
 | purple | transforms | `bin` `smooth` `count` `stack` … |
-| grey | scales, spaces, settings, labels, facets, selections | `log` `polar` `style` `title` `facet` `brush` … |
+| gray | scales, spaces, settings, labels, facets, selections, cards | `log` `polar` `style` `title` `facet` `brush` `card` … |
 | bold | JavaScript's operator words | `plot` `layer` `across` `down` `beside` `below` |
 
 The colors are added on top of your editor's normal highlighting, so R,
@@ -35,7 +35,12 @@ p <- data(gm) + point + x(gdp) + y(life)   # colored
 p + title("Health and wealth")             # colored: joins the plot p
 labs(title = "count")                      # plain: not gog
 total <- sum(count)                        # plain: not gog
+data(iris)                                 # plain: base R loading a dataset
 ```
+
+In a JavaScript or TypeScript file, a word is gog's only when the file imports
+it from `grammar-of-graphics`, so a file that does not import gog stays plain.
+In a notebook, an import in one cell counts for all of them.
 
 Strings and comments are never colored. Neither are column names written
 with `col.` (Python and JavaScript) or `:` (Julia), or argument names like

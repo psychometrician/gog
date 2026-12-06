@@ -71,7 +71,12 @@ function explained(line, word) {
   // In R a dot is part of a name: `data.frame(` is not `data(`.
   if (word === "data" && /\bdata\.frame\s*\(/.test(line)) return true;
   // An import list names atoms without using them; it is not a sentence.
-  if (/^\s*(?:import\b|from\s+\S+\s+import\b)/.test(line)) return true;
+  if (/^\s*(?:import\b|using\b|from\s+\S+\s+import\b)/.test(line)) return true;
+  // A statement that is only a `data(...)` call, joined and assigned to
+  // nothing, is left plain: it draws nothing in gog, and outside gog it is
+  // base R loading a dataset, `data(iris)`. The book shows one such call, gog
+  // refusing `package =`.
+  if (word === "data" && /^\s*data\s*\([^()]*\)\s*$/.test(line)) return true;
   // `save_svg(plot, ...)`: a Python variable that happens to be named plot.
   if (word === "plot" && /save_svg\(plot,/.test(line)) return true;
   return false;

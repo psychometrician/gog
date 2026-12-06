@@ -9,7 +9,7 @@
 "use strict";
 
 const vscode = require("vscode");
-const { analyze, languageOf } = require("./src/scan");
+const { analyze, notebookContext, languageOf } = require("./src/scan");
 
 const INKS = ["table", "mark", "channel", "transform", "refine", "operator"];
 
@@ -49,31 +49,32 @@ function notebookOf(document) {
     nb.getCells().some((cell) => cell.document === document)) || null;
 }
 
-function plotsInNotebook(notebook) {
-  let plots = new Set();
-  if (!notebook) return plots;
-  for (let pass = 0; pass < 2; pass++) {
-    for (const cell of notebook.getCells()) {
-      if (cell.kind !== vscode.NotebookCellKind.Code) continue;
-      plots = analyze(cell.document.getText(), cell.document.languageId, { plots }).plots;
-    }
-  }
-  return plots;
+// What a notebook's cells share (the plots assigned in them, and the words its
+// JavaScript cells import), read from every code cell. A repaint builds this
+// once per notebook and hands it to each visible cell. Built once per cell, the
+// cost grows with the cells on screen times the cells in the notebook, and it
+// is paid on the extension host every extension shares.
+function contextOf(notebook) {
+  const cells = notebook.getCells()
+    .filter((cell) => cell.kind === vscode.NotebookCellKind.Code)
+    .map((cell) => ({ text: cell.document.getText(), languageId: cell.document.languageId }));
+  return notebookContext(cells);
 }
 
 function clear(editor) {
   for (const d of Object.values(decorations)) editor.setDecorations(d, []);
 }
 
-function paint(editor) {
+// `shared` is the notebook's context for a cell, or nothing for a document of
+// its own.
+function paint(editor, shared) {
   const document = editor.document;
   const { enabled, maxFileSize } = config();
   if (!enabled || !languageOf(document.languageId)) return clear(editor);
   const text = document.getText();
   if (text.length > maxFileSize) return clear(editor);
 
-  const plots = plotsInNotebook(notebookOf(document));
-  const { hits } = analyze(text, document.languageId, { plots });
+  const { hits } = analyze(text, document.languageId, shared || {});
 
   const ranges = Object.fromEntries(INKS.map((ink) => [ink, []]));
   for (const hit of hits) {
@@ -82,8 +83,18 @@ function paint(editor) {
   for (const ink of INKS) editor.setDecorations(decorations[ink], ranges[ink]);
 }
 
+// Paint the given editors, building each notebook's context once.
+function paintEditors(editors) {
+  const contexts = new Map();
+  for (const editor of editors) {
+    const notebook = notebookOf(editor.document);
+    if (notebook && !contexts.has(notebook)) contexts.set(notebook, contextOf(notebook));
+    paint(editor, notebook ? contexts.get(notebook) : null);
+  }
+}
+
 function paintAll() {
-  for (const editor of vscode.window.visibleTextEditors) paint(editor);
+  paintEditors(vscode.window.visibleTextEditors);
 }
 
 // Typing repaints after a short pause rather than on every keystroke. A change
@@ -91,15 +102,34 @@ function paintAll() {
 // be joined in another.
 function schedule(document) {
   const notebook = notebookOf(document);
-  const key = notebook ? notebook.uri.toString() : document.uri.toString();
+  if (notebook) return scheduleNotebook(notebook);
+  const key = document.uri.toString();
   clearTimeout(pending.get(key));
   pending.set(key, setTimeout(() => {
     pending.delete(key);
-    for (const editor of vscode.window.visibleTextEditors) {
-      const same = notebook ? notebookOf(editor.document) === notebook : editor.document === document;
-      if (same) paint(editor);
-    }
+    paintEditors(vscode.window.visibleTextEditors.filter((e) => e.document === document));
   }, 150));
+}
+
+function scheduleNotebook(notebook) {
+  const key = notebook.uri.toString();
+  clearTimeout(pending.get(key));
+  pending.set(key, setTimeout(() => {
+    pending.delete(key);
+    paintEditors(vscode.window.visibleTextEditors.filter((e) => notebookOf(e.document) === notebook));
+  }, 150));
+}
+
+// The toggle writes where the setting is already set, most specific first, so
+// a value in the workspace or the folder does not hide the change.
+async function toggle() {
+  const editor = vscode.window.activeTextEditor;
+  const c = vscode.workspace.getConfiguration("gog.highlight", editor ? editor.document.uri : undefined);
+  const seen = c.inspect("enabled") || {};
+  const target = seen.workspaceFolderValue !== undefined ? vscode.ConfigurationTarget.WorkspaceFolder
+    : seen.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace
+    : vscode.ConfigurationTarget.Global;
+  await c.update("enabled", !c.get("enabled", true), target);
 }
 
 function activate(context) {
@@ -110,15 +140,16 @@ function activate(context) {
       if (e.contentChanges.length) schedule(e.document);
     }),
     vscode.workspace.onDidOpenTextDocument(() => paintAll()),
+    // A cell added, removed or moved changes what the other cells know.
+    vscode.workspace.onDidChangeNotebookDocument((e) => {
+      if (e.contentChanges.length) scheduleNotebook(e.notebook);
+    }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration("gog.highlight")) return;
       makeDecorations();
       paintAll();
     }),
-    vscode.commands.registerCommand("gog.toggleHighlighting", async () => {
-      const c = vscode.workspace.getConfiguration("gog.highlight");
-      await c.update("enabled", !c.get("enabled", true), vscode.ConfigurationTarget.Global);
-    }),
+    vscode.commands.registerCommand("gog.toggleHighlighting", toggle),
     { dispose: () => { for (const d of Object.values(decorations)) d.dispose(); } },
   );
   paintAll();

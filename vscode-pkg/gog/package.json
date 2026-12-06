@@ -120,7 +120,7 @@
       },
       {
         "id": "gog.refine",
-        "description": "The six kinds that refine or arrange a plot: scales, spaces, settings, labels, facets and selections.",
+        "description": "The seven kinds that refine or arrange a plot: scales, spaces, settings, labels, facets, selections and cards.",
         "defaults": {
           "light": "#6e655c",
           "dark": "#9d9082",
