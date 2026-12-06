@@ -477,9 +477,9 @@ pub fn flow_band_keeps(spec: &PlotSpec, layer: &Layer, df: &DataFrame) -> Option
 /// where it fits, say where it did not, and refuse only when it fits nowhere.
 /// The second way out of the bound-less brush's refusal, said with the first: a
 /// plot beside it whose brush can select lends it that selection (`PageFacts`).
-const JOIN: &str = "Or compose this plot with `|` or `/` beside a plot of the same table \
-    whose brush can select rows, such as a flat plot that names a brush: it then shows \
-    that plot's selection.";
+const JOIN: &str = "Or set this plot beside a plot of the same table whose brush can \
+    select rows, such as a flat plot that names a brush, with `(…) | (…)` or \
+    `(…) / (…)`: it then shows that plot's selection.";
 
 /// Is this a plot a drag selects on: straight axes, and no flow, which selects by a
 /// click on a slot? The engine's twin of the page's `takesDrag`.

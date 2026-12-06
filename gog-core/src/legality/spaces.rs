@@ -302,7 +302,7 @@ pub(super) fn check_cube_height(
                     message: format!(
                         "gog: `{made}` {draws}, and `{this}` computes a height of its own \
                          there. This engine does not draw the two in one cube. Give each its \
-                         own plot, the second below the first with `/`."
+                         own plot, the second below the first: `(…) / (…)`."
                     ),
                 });
                 continue;
@@ -317,12 +317,12 @@ pub(super) fn check_cube_height(
             format!(
                 "gog: `{this}` has no height in this cube. `{made}` {draws}, computed from \
                  its own rows, and `{this}` computes no height and names no `z`. Draw it in a \
-                 plot of its own, below the cube with `/`."
+                 plot of its own, below the cube: `(…) / (…)`."
             )
         } else if rule_for(&layer.mark, &Channel::Z).renders.is_none() {
             format!(
                 "gog: `{this}` stands at the height `{made}` computes, but `{m}` is not drawn \
-                 in a cube. Draw it in a plot of its own, below the cube with `/`."
+                 in a cube. Draw it in a plot of its own, below the cube: `(…) / (…)`."
             )
         } else {
             continue;

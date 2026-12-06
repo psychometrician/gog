@@ -1338,8 +1338,9 @@ pub(super) fn check_cluster(
             kind: DiagnosticKind::Unsupported,
             message: "gog: `facet` under `cluster` is valid grammar, but this engine \
                       does not draw it: each panel would derive its own leaf \
-                      order for one shared axis. Compose separate plots with `|` \
-                      and `/` instead; each keeps its own axis."
+                      order for one shared axis. Draw separate plots instead, side by \
+                      side or one above the other, `(…) | (…)` or `(…) / (…)`; \
+                      each keeps its own axis."
                 .to_string(),
         });
         return;

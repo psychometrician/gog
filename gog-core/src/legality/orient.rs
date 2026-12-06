@@ -571,7 +571,8 @@ pub(super) fn check_path_direction(
             Orient::Horizontal => format!(
                 "gog: `{mark}` is read down `y` here, {because}, but another layer of the \
                  plot is read along `x`. One plot is read in one direction. Put the column on \
-                 the same axis in both layers, or draw them as two plots side by side with `|`."),
+                 the same axis in both layers, or draw them as two plots side by side: \
+                 `(…) | (…)`."),
             Orient::Vertical if df.time_unit(&yf).is_some() => {
                 let (runs, stroke) = match layer.mark {
                     Mark::Line | Mark::Step => ("joins its points", true),
@@ -586,13 +587,13 @@ pub(super) fn check_path_direction(
                     "gog: a date on `y` draws a bar horizontally, but `{mark}` still {runs} in \
                      order of {along}, because only a category turns `{mark}`. One plot is read \
                      in one direction. Put the date on `x` for both layers, and both are read \
-                     along `x`.{path} Or draw the two as plots side by side with `|`.")
+                     along `x`.{path} Or draw the two as plots side by side: `(…) | (…)`.")
             }
             Orient::Vertical => format!(
                 "gog: another layer of the plot is drawn horizontally, but `{mark}` has no \
                  category on `y`, so it is read along `x`. One plot is read in one direction. \
-                 Give both layers the same direction, or draw them as two plots side by side \
-                 with `|`."),
+                 Give both layers the same direction, or draw them as two plots side by side: \
+                 `(…) | (…)`."),
         };
         out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
     }

@@ -1441,7 +1441,7 @@ try:
                + point + x(col.lon) + y(col.lat) + space)
     raise AssertionError("FAIL: a point beside raised bands was drawn, and should be refused")
 except GogError as error:
-    assert "has no height in this cube" in str(error) and "below the cube with `/`" in str(error), str(error)
+    assert "has no height in this cube" in str(error) and "below the cube: `(…) / (…)`" in str(error), str(error)
 _traced = render_svg(data(_bands, name="bands") + surface * density(levels=4) + x(col.lon) + y(col.lat)
                      + path * density(levels=4) + x(col.lon) + y(col.lat) + space)
 assert _traced.count("<line ") >= 100, "contour lines beside raised bands stand at their levels"

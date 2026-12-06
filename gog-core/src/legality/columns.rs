@@ -884,7 +884,7 @@ pub(super) fn check_legend_columns(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
             ways.push(format!("`facet({second})` for a panel each"));
         }
         if ways.is_empty() {
-            ways.push("a second plot beside this one, with `|`".to_string());
+            ways.push("a second plot beside this one, `(…) | (…)`".to_string());
         }
         let ways = match ways.len() {
             1 => ways[0].clone(),

@@ -4789,6 +4789,10 @@ fn a_globes_hidden_rows_are_said_once_per_table_and_name_it() {
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(said[0].contains("row(s) of `cities` face away")
         && said[1].contains("row(s) of `copy` face away"), "{said:?}");
+    // The second view is a whole plot, written out, so the note cannot be read as
+    // `| facet()` (ruled 2026-12-06).
+    assert!(said[0].contains("another `turn` and set the two side by side: `(…) | (…)`")
+        && !said[0].contains("with `|`"), "{said:?}");
     // One table under two marks: the same rows, one line.
     let one = PlotSpec::new().data("cities").x("lon").y("lat").coord(globe())
         .layer(Layer::new(Mark::Point))

@@ -3226,7 +3226,7 @@ test("the globe draws its disk and graticule, and refuses with direction", () =>
   refuses(
     () => render_svg(plot(data(bands), x(col.lon), y(col.lat),
       layer(surface, density({ levels: 4 })), point, space())),
-    /has no height in this cube[\s\S]*below the cube with `\/`/
+    /has no height in this cube[\s\S]*below the cube: `\(…\) \/ \(…\)`/
   );
   const traced = render_svg(plot(data(bands), x(col.lon), y(col.lat),
     layer(surface, density({ levels: 4 })), layer(path, density({ levels: 4 })), space()));

@@ -502,7 +502,7 @@ pub(super) fn check_one_measure_per_axis(
                 "gog: `{chain}` draws {what} on `{c}`, and `{other_chain}` draws \
                  {other_what} there. An axis holds one kind of number, so one layer would \
                  be drawn in the other's units. Give each its own plot, the second below \
-                 the first with `/`, so that each `{c}` axis measures one thing.{as_density}"
+                 the first: `(…) / (…)`. Then each `{c}` axis measures one thing.{as_density}"
             ),
         });
     }

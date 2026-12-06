@@ -542,7 +542,7 @@ data(iris_flowers) + surface * density(levels = 8) +
   x(petal_length) + y(sepal_length) + point + space()
 ```
 
-거부 메시지에는 점을 두 번째 그래프로 따로 그려 `/`로 정육면체 아래에 놓는 방법이 나옵니다([그래프 두 개로 만든 배치](../composition.qmd#two-plots-one-arrangement)). 같은 밀도에서 나온 등고선, 곧 `path * density(levels = 8)`은 평평한 윗면과 함께 그려지며, 선마다 자기 밀도 값의 높이에 놓입니다.
+거부 메시지에는 점을 두 번째 그래프로 따로 그려 `(…) / (…)`처럼 정육면체 아래에 놓는 방법이 나옵니다([그래프 두 개로 만든 배치](../composition.qmd#two-plots-one-arrangement)). 같은 밀도에서 나온 등고선, 곧 `path * density(levels = 8)`은 평평한 윗면과 함께 그려지며, 선마다 자기 밀도 값의 높이에 놓입니다.
 
 셋째 거부는 어느 위치에든 범주형 열을 놓았을 때 나옵니다. 면은 두 잰 값 사이를 잇는데, 두 범주 사이에는 면이 이을 것이 없기 때문입니다. 이 이유는 [연속형 열로 이루어진 바닥](#a-continuous-floor)에서 설명했습니다. 아래 문장은 같은 부분에서 본 `gm_eras` 데이터의 `continent`를 `x`에, `era`를 `y`에 놓습니다. `x`와 `y`에 모두 범주형 열이 놓이므로, gog는 두 위치를 모두 거부하고 위치마다 거부 메시지를 하나씩 보여 줍니다.
 

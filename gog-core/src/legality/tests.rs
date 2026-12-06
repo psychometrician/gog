@@ -2930,7 +2930,7 @@ fn a_layer_with_no_height_beside_a_computed_one_is_refused() {
         let hit: Vec<&Diagnostic> = r.iter().filter(|m| m.message.contains(no_height)).collect();
         assert_eq!(hit.len(), 1, "{who}: {:?}", msgs(&r));
         assert_eq!(hit[0].kind, DiagnosticKind::Illegal);
-        for part in [who, "below the cube with `/`"] {
+        for part in [who, "below the cube: `(…) / (…)`"] {
             assert!(hit[0].message.contains(part), "{part:?} missing: {}", hit[0].message);
         }
     }
@@ -13085,7 +13085,7 @@ fn an_axis_takes_one_invented_measure() {
         let said: Vec<&Diagnostic> = d.iter().filter(|m| m.message.contains(one)).collect();
         assert_eq!(said.len(), 1, "{layers:?}: {:?}", msgs(&d));
         assert_eq!(said[0].kind, DiagnosticKind::Illegal);
-        for part in [first, second, "the second below the first with `/`"] {
+        for part in [first, second, "the second below the first: `(…) / (…)`"] {
             assert!(said[0].message.contains(part), "{part:?} missing: {}", said[0].message);
         }
     }

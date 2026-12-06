@@ -182,6 +182,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A message that suggests a second plot writes the arrangement out.** It
+  says `(…) | (…)` for two plots side by side and `(…) / (…)` for one above
+  the other, each plot in its own parentheses. Before, it said "with `|`" or
+  "with `/`", which could be read as `| facet()`. This covers the globe's note
+  on hidden rows, which now says to draw the plot again with another `turn`, and
+  the refusals of two directions in one plot, two kinds of number on one axis,
+  one channel mapping two columns, `facet` under `cluster`, and a `brush` with
+  no `at` on a plot that takes no drag.
 - **A `surface` drawn without the cube gets one message.** `surface *
   density(levels = 5) + x(a) + y(b)` was answered by four, two of which disagreed
   about `levels`. It now gets the one that says a surface needs the cube.
@@ -299,7 +307,7 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   cube, a layer that names no `z` and computes no height was left out of the
   picture with no message. Examples are `point`, `text`, world borders, and
   contour lines with a smooth sheet. It is now refused, and the message suggests
-  drawing that layer as its own plot, below the cube with `/`.
+  drawing that layer as its own plot, below the cube: `(…) / (…)`.
 - **`save_png()` and `save_gif()` say why they refuse a plot of more than a
   million shapes.** Such a plot, one point for each row of a million-row table,
   was refused with "SVG data parsing failed cause nodes limit reached". The

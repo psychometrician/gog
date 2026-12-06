@@ -879,7 +879,7 @@ cat("PASS: surface * density(levels = 4) raises four terraces, in the cube and o
 beside <- tryCatch({ render_svg(data(bands) + surface * density(levels = 4) + x(lon) + y(lat) +
                                   point + x(lon) + y(lat) + space()); NA_character_ },
                    error = function(e) conditionMessage(e))
-if (is.na(beside) || !grepl("has no height in this cube", beside) || !grepl("below the cube with `/`", beside))
+if (is.na(beside) || !grepl("has no height in this cube", beside) || !grepl("below the cube: `(\u2026) / (\u2026)`", beside, fixed = TRUE))
   stop("FAIL: a point beside raised bands should be refused toward its own plot, got: ", beside)
 traced <- render_svg(data(bands) + surface * density(levels = 4) + x(lon) + y(lat) +
                        path * density(levels = 4) + x(lon) + y(lat) + space())

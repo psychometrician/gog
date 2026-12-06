@@ -4771,8 +4771,9 @@ impl SvgRenderer {
                         message: format!(
                             "gog: {hidden} of {total} row(s){of} face away from \
                              `globe(turn = {}, tilt = {})` and are hidden behind the \
-                             sphere. Turn to face them, or put a second view beside \
-                             this one with `|`.",
+                             sphere. Turn to face them, or draw the plot again with \
+                             another `turn` and set the two side by side: \
+                             `(…) | (…)`.",
                             v.turn, v.tilt
                         ),
                     });

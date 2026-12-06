@@ -979,8 +979,8 @@ data(iris_flowers) + surface * density(levels = 8) +
   x(petal_length) + y(sepal_length) + point + space()
 ```
 
-The message suggests drawing the points as a second plot, placed below the cube
-with `/` ([Two plots, one arrangement](../composition.qmd#two-plots-one-arrangement)).
+The message suggests drawing the points as a second plot below the cube, written
+`(…) / (…)` ([Two plots, one arrangement](../composition.qmd#two-plots-one-arrangement)).
 Contour lines from the same density, `path * density(levels = 8)`, do draw with
 the plateaus, each line at the height of its level.
 
