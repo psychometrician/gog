@@ -468,8 +468,10 @@ export const text = bareAtom("mark", { mark: "text" });
  *
  * It takes three positions, `x`, `y` and `z`, all numbers, and wants one row
  * for each crossing of `x` and `y`: the grid is read from the rows. It draws
- * only in the cube. With `layer(surface, density)` the height is a density
- * estimate instead of a column.
+ * in the cube. With `layer(surface, density)` the height is a density
+ * estimate instead of a column, and with `layer(surface, density({ levels: 6 }))`
+ * each band of that density is a flat plateau at the lower of its two levels. On a
+ * `globe()` a surface draws only those bands, raised along the radius.
  *
  * Write `surface` bare, without parentheses. Calling it, as `surface()`, throws
  * a `GogError`, because a mark takes no arguments.
@@ -1386,9 +1388,11 @@ export const bin = callableAtom(new Atom("transform", { transform: "bin" }), (..
  *   refuses it there and points you to `adjust`.
  * @param {number} [options.levels] How many levels to cut a
  *   two-dimensional density into, one positive whole number:
- *   `layer(path, density({ levels: 8 }))` traces their edges, and
- *   `layer(zone, density({ levels: 8 }))` fills between them. Refused on a
- *   curve, which is one line with nothing to cut.
+ *   `layer(path, density({ levels: 8 }))` traces their edges,
+ *   `layer(zone, density({ levels: 8 }))` fills between them, and
+ *   `layer(surface, density({ levels: 8 }))` raises each band to the lower
+ *   of its two levels, in the cube or on a `globe()`. Refused on a curve, which is one
+ *   line with nothing to cut.
  * @param {"count"|"shape"} [options.compare] What a violin's width means from
  *   one category to the next. `"count"` (the default) scales each violin by its
  *   group's number of rows, so a thin violin is a small group. `"shape"` draws
@@ -3000,8 +3004,10 @@ export const nest = callableAtom(new Atom("coord_nest", {}), (...raw) => {
  * of rows there, and `layer(bar, bin, mean)` with `z()` draws the mean of a
  * column. A spike is one line, so it holds one value: a `color()` split and
  * `stack` are refused, and `across(plot, facet())` or `play()` draws each group
- * on its own globe or in its own frame. Hexagons, `bin({ tiling: "hex" })`, are
- * refused on a globe.
+ * on its own globe or in its own frame. `layer(surface, density({ levels: 6 }))`
+ * raises the bands of the density along the radius instead, each to the lower
+ * of its two levels; turn the globe so the bands are near its edge to see their
+ * height. Hexagons, `bin({ tiling: "hex" })`, are refused on a globe.
  *
  * @param {object} [options] Settings, by name.
  * @param {number} [options.turn] Degrees of longitude the view faces. 0 unless

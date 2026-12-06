@@ -45,7 +45,10 @@ in each cell instead, its length the number of rows there, and
 \verb{bar * bin * mean + z(<column>)} draws the mean of a column. A spike is one
 line, so it holds one value: a \code{color()} split and \verb{* stack} are refused,
 and \verb{| facet()} or \code{play()} draws each group on its own globe or in its own
-frame. Hexagons, \code{bin(tiling = "hex")}, are refused on a globe.
+frame. \code{surface * density(levels = 6)} raises the bands of the density
+along the radius instead, each to the lower of its two levels; turn the globe so
+the bands are near its edge to see their height. Hexagons,
+\code{bin(tiling = "hex")}, are refused on a globe.
 }
 \examples{
 # Earthquakes near Fiji, on a globe turned to face them.

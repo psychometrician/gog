@@ -4872,6 +4872,64 @@ fn a_globe_draws_cut_cells_and_a_spike_in_each() {
     }
 }
 
+/// **The raised bands** (ruled 2026-12-06). `surface * density(levels = 4)` draws one
+/// terrace per level, each the region `zone` fills, with walls along its contours.
+/// From above the stack is painted bottom up, each level's walls before its
+/// terrace; from below it is painted top down. On a globe the same terraces stand
+/// on the radius, the disk shrinks by the spikes' headroom, and a band cut by the
+/// horizon still draws.
+#[test]
+fn a_surface_raises_the_bands_of_a_density_in_the_cube_and_on_a_globe() {
+    let (mut lon, mut lat) = (Vec::new(), Vec::new());
+    for i in 0..60 {
+        lon.push(10.0 + (i % 6) as f64 * 0.8 + if i >= 30 { 6.0 } else { 0.0 });
+        lat.push(20.0 + (i / 6 % 5) as f64 * 0.8);
+    }
+    let t: HashMap<String, DataFrame> = HashMap::from([("t".to_string(),
+        DataFrame::new().with_float("lon", lon).with_float("lat", lat))]);
+    let spec = |space: CoordSpace, mark: Mark| {
+        let mut l = Layer::new(mark).transform(Transform::Density);
+        l.density = Some(crate::ir::DensitySpec {
+            adjust: None, bandwidth: None, levels: Some(4), compare: None, reach: None, places: None, support: (None, None),
+        });
+        PlotSpec::new().data("t").x("lon").y("lat").coord(space).layer(l)
+    };
+    // The surface's faces, in painting order: `true` for a terrace.
+    let faces = |svg: &str| -> Vec<(bool, String)> {
+        svg.split("<path d=\"").skip(1).filter(|p| p.contains("fill-opacity"))
+            .map(|p| (p.contains("fill-rule=\"evenodd\""),
+                      p.split("fill=\"").nth(1).unwrap().split('"').next().unwrap().to_string()))
+            .collect()
+    };
+    let cube = |tilt: f64| SvgRenderer::default().draw(&spec(
+        CoordSpace::Space(crate::ir::SpaceView { turn: 30.0, tilt }), Mark::Surface), &t);
+    let above = cube(25.0);
+    assert!(above.remarks.iter().all(|d| !d.is_fatal()), "{:?}", above.remarks);
+    let f = faces(&above.svg);
+    let tops: Vec<&String> = f.iter().filter(|x| x.0).map(|x| &x.1).collect();
+    assert_eq!(tops.len(), 4, "one terrace per level: {}", tops.len());
+    let distinct: std::collections::HashSet<&&String> = tops.iter().collect();
+    assert_eq!(distinct.len(), 4, "each terrace colored by its level: {tops:?}");
+    assert!(f.len() > 4 * 8, "walls stand along the contours: {} faces", f.len());
+    assert!(!f[0].0 && f.last().unwrap().0, "from above: a wall first, the top terrace last");
+    let below = faces(&cube(-20.0).svg);
+    assert!(below[0].0 && !below.last().unwrap().0, "from below: the top terrace first");
+
+    let disk = |svg: &str| -> f64 {
+        svg.split("<circle ").nth(1).and_then(|c| c.split("r=\"").nth(1))
+            .and_then(|r| r.split('"').next()).and_then(|r| r.parse().ok()).unwrap()
+    };
+    let globe = |turn: f64| CoordSpace::Globe(crate::ir::GlobeView { turn, tilt: 22.0, ..Default::default() });
+    let raised = SvgRenderer::default().draw(&spec(globe(13.0), Mark::Surface), &t);
+    assert!(raised.remarks.iter().all(|d| !d.is_fatal()), "{:?}", raised.remarks);
+    assert_eq!(faces(&raised.svg).iter().filter(|x| x.0).count(), 4, "four terraces on the globe");
+    let flat = SvgRenderer::default().draw(&spec(globe(13.0), Mark::Zone), &t);
+    assert!(disk(&raised.svg) < disk(&flat.svg), "the disk leaves the spikes' headroom");
+    // Turned so the bands straddle the horizon: drawn up to it, and every number finite.
+    let edge = SvgRenderer::default().draw(&spec(globe(103.0), Mark::Surface), &t);
+    assert!(!faces(&edge.svg).is_empty() && !edge.svg.contains("NaN"), "a band cut by the horizon draws");
+}
+
 /// **A layer that stands still is counted once in a played globe's note.** The
 /// note counted every layer's rows in every moment, so a basemap's 4150 rows
 /// were reported as 49800 over twelve months; a layer that plays is counted

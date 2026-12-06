@@ -118,6 +118,12 @@ impl Scene {
     }
 
     /// Project a unit-cube point all the way to panel pixels plus depth.
+    /// Is the camera below the floor (`space(tilt = )` negative)? A stack of flat
+    /// terraces is painted bottom-up from above and top-down from below.
+    pub fn from_below(&self) -> bool {
+        self.sin_el < 0.0
+    }
+
     pub fn to_screen(&self, nx: f64, ny: f64, nz: f64) -> Screen {
         let (u, v) = self.device(nx, ny, nz);
         Screen {

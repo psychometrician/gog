@@ -3203,6 +3203,23 @@ test("the globe draws its disk and graticule, and refuses with direction", () =>
     () => render_svg(plot(data(places), point, x(col.lon), y(col.lat), globe({ tilt: 100 }))),
     /outside -90 to 90/
   );
+  // `levels` cuts a density into bands, and a surface raises each band to the
+  // level it was cut at, in the cube and on a globe (ruled 2026-12-06): one flat
+  // terrace per level. On a globe that is the only sheet drawn.
+  const idx = Array.from({ length: 60 }, (_, i) => i);
+  const bands = {
+    lon: idx.map((i) => 10 + (i % 6) * 0.8 + (i >= 30 ? 6 : 0)),
+    lat: idx.map((i) => 20 + (Math.floor(i / 6) % 5) * 0.8),
+  };
+  const terraces = (svg) => (svg.match(/fill-rule="evenodd"/g) || []).length;
+  assert.equal(terraces(render_svg(plot(data(bands), layer(surface, density({ levels: 4 })),
+    x(col.lon), y(col.lat), space()))), 4, "four levels, four terraces in the cube");
+  assert.equal(terraces(render_svg(plot(data(bands), layer(surface, density({ levels: 4 })),
+    x(col.lon), y(col.lat), globe({ turn: 13, tilt: 22 })))), 4, "four levels, four terraces on the globe");
+  refuses(
+    () => render_svg(plot(data(bands), layer(surface, density), x(col.lon), y(col.lat), globe())),
+    /draws one thing/
+  );
   // With its measure named, the bar is the spike.
   const spiky = { ...places, v: [3, 9, 5] };
   const spikeSvg = render_svg(

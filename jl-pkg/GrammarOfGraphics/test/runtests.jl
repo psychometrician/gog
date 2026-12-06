@@ -2938,6 +2938,17 @@ end
     @test GrammarOfGraphics.needs_engine(gspec)
     @refuses render_svg(data(places) + bar + x(:lon) + y(:lat) + globe()) "measures along the radius"
     @refuses render_svg(data(places) + point + x(:lon) + y(:lat) + globe(tilt = 100)) "outside -90 to 90"
+    # `levels` cuts a density into bands, and a surface raises each band to the
+    # level it was cut at, in the cube and on a globe (ruled 2026-12-06): one flat
+    # terrace per level. On a globe that is the only sheet drawn.
+    bands = (lon = [10 + (i % 6) * 0.8 + (i >= 30 ? 6 : 0) for i in 0:59],
+             lat = [20 + (div(i, 6) % 5) * 0.8 for i in 0:59])
+    terraces(svg) = Base.count("fill-rule=\"evenodd\"", svg)
+    @test terraces(render_svg(data(bands) + surface * density(levels = 4) + x(:lon) + y(:lat) +
+                              space())) == 4
+    @test terraces(render_svg(data(bands) + surface * density(levels = 4) + x(:lon) + y(:lat) +
+                              globe(turn = 13, tilt = 22))) == 4
+    @refuses render_svg(data(bands) + surface * density + x(:lon) + y(:lat) + globe()) "draws one thing"
     # With its measure named, the bar is the spike.
     spiky = (lon = places.lon, lat = places.lat, v = [3.0, 9.0, 5.0])
     spike_svg = render_svg(data(spiky) + bar + x(:lon) + y(:lat) + z(:v) +

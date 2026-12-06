@@ -589,7 +589,7 @@ data(gapminder_2007) + line * density + x(gdp, limits = c(0, NA)) +
 |---|---|---|
 | 연속형 열 하나 | 곡선(curve), 높이는 다른 축으로 | `line`, `area`, `step`, `point`, `bar`, 모두 [앞에서](#density-kernel-density-estimate) 그렸습니다 |
 | 두 연속형 열, `x`와 `y`에 하나씩 | 평면 위의 이변량 밀도(field) | [칸의 색](marks/zone.qmd#cells-the-data-estimated-zone-density)으로 그리는 `zone`, [정육면체 안의 높이](marks/surface.qmd#the-third-geometry-of-one-field)로 그리는 `surface` |
-| 같은 두 연속형 열, 이변량 밀도를 밀도가 같은 단계로 나눈 것 | 높이(levels) | [등고선](marks/path.qmd#the-contour-path-density)으로 그리는 `path`, [띠](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)로 칠하는 `zone * density(levels = 8)` |
+| 같은 두 연속형 열, 이변량 밀도를 밀도가 같은 단계로 나눈 것 | 높이(levels) | [등고선](marks/path.qmd#the-contour-path-density)으로 그리는 `path`, [띠](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)로 칠하는 `zone * density(levels = 8)`, [평평한 윗면(plateau)](marks/surface.qmd#plateaus-at-the-levels-of-a-density)으로 그리는 `surface * density(levels = 8)` |
 | 범주형 열 하나와 연속형 열 하나 | 범주의 자리(slot)마다 분포 하나 | [violin](marks/ribbon.qmd#the-violin-a-distribution-per-category)으로 그리는 `ribbon`, ridgeline으로 그리는 `area`, 둘 다 아래에서 그립니다 |
 
 `line`, `area`, `bar`, `point`로는 이변량 밀도를 그릴 수 없습니다. 이 마크들은 밀도를 `y`에 그리는데, `y`에는 이미 열이 놓여 있기 때문입니다. 이변량 밀도는 밀도를 다른 방법으로 나타내는 마크로 그립니다. `zone`은 칸의 색으로, `surface`는 `z`의 높이로, `path`는 등고선으로 나타냅니다. 범주형 열과 연속형 열을 하나씩 연결하면 두 축에 모두 열이 놓이므로, 추정한 곡선을 범주의 자리마다 그려 집단마다 분포를 하나씩 나타냅니다. 이것이 violin입니다.
@@ -1185,7 +1185,7 @@ data(winds) + zone * mean + x(direction) + y(season) + color(speed) +
 | [`surface`](marks/surface.qmd) | `x`, `y`, `z` | `z` | `x`, `y` | `z` |
 | `zone` | `x`, `y` | `color` | `x`, `y` | `color` |
 
-`bar * mean + x(life) + y(continent)`처럼 가로로 그린 막대는 첫 줄의 역할을 맞바꿉니다. `y`의 범주로 행을 묶고, `x`의 열을 값 하나로 줄입니다. `space()` 안의 막대와 surface의 두 줄은 똑같습니다. 우연이 아니라 규칙대로 된 것입니다. 3차원 막대(bar)와 surface는 세 위치가 같고 값을 나타내는 축도 같으므로, 행을 묶는 방식과 줄이는 방식도 같습니다. 다른 것은 (x, y) 칸마다 그리는 모양뿐입니다. 3차원 막대는 칸마다 막대 하나를, surface는 평평한 윗면(plateau)을 그립니다.
+`bar * mean + x(life) + y(continent)`처럼 가로로 그린 막대는 첫 줄의 역할을 맞바꿉니다. `y`의 범주로 행을 묶고, `x`의 열을 값 하나로 줄입니다. `space()` 안의 막대와 surface의 두 줄은 똑같습니다. 우연이 아니라 규칙대로 된 것입니다. 3차원 막대(bar)와 surface는 세 위치가 같고 값을 나타내는 축도 같으므로, 행을 묶는 방식과 줄이는 방식도 같습니다. 다른 것은 (x, y) 칸마다 그리는 모양뿐입니다. 3차원 막대는 칸마다 막대 하나를, surface는 평평한 윗면을 그립니다.
 
 여섯 요약 변환과 `count`, `bin`, `density`를 가르는 것은 축의 개수가 아닙니다. 아홉 변환 모두 축 하나로도 두 축으로도 행을 묶을 수 있기 때문입니다. 둘을 가르는 것은 읽을 열을 여러분이 적어 주는지이며, 세는 변환과 읽는 변환도 바로 이것으로 나뉩니다([변수가 하나일까요, 둘일까요?](#one-variable-or-two)). 세는 변환 세 개는 측정값을 직접 만듭니다. 그래서 열을 적지 않아도 되고, 답을 새 열에 적습니다. 여섯 요약 변환은 여러분이 적은 열을 읽으므로 문장에 어느 열인지 밝혀야 하고, 답이 그 열을 대신합니다. 다른 변환 뒤에 쓴 `proportion`은 요약 변환에도 세는 변환에도 들지 않습니다. 앞의 변환이 만든 측정값을 나눌 뿐이기 때문입니다. 혼자 쓰면 `count`처럼 먼저 행을 셉니다.
 

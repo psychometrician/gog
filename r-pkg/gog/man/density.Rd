@@ -27,8 +27,10 @@ points you to \code{adjust}.}
 
 \item{levels}{How many levels to cut a two-dimensional density into:
 \code{path * density(levels = 8)} traces their boundaries,
-\code{zone * density(levels = 8)} fills between them. Refused on a density
-\emph{curve}, which is one line with nothing to cut into.}
+\code{zone * density(levels = 8)} fills between them, and
+\code{surface * density(levels = 8)} raises each band to the lower of its two
+levels, in the cube or on a \code{\link[=globe]{globe()}}. Refused on a density \emph{curve}, which is
+one line with nothing to cut into.}
 
 \item{compare}{What a \strong{violin}'s width means from one slot to the next:
 \code{"count"} (the default) scales each violin by its group's row count, so a thin

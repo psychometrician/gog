@@ -923,12 +923,17 @@ pub fn mark_draws_in_space(mark: &Mark, space: SpaceKind) -> bool {
         // radius — so a bar stands at its place and measures outward along it,
         // the cube's own `z` reading transplanted (`check_globe` requires the
         // `z` that names its measure, or a cut that makes one: `bar * bin`
-        // raises a spike in each cell). The remaining measure marks refuse for
-        // `map`'s one reason, which still holds for them: a *domain* read left
-        // to right has no left to right here.
+        // raises a spike in each cell). `surface` stands on the same radius
+        // (ruled 2026-12-06), in one reading only, as `bar` has one: the bands of
+        // a density, each raised to the level it was cut at
+        // (`surface * density(levels = )`), and `check_surface` refuses any other
+        // sheet here. The remaining measure marks refuse for `map`'s one reason,
+        // which still holds for them: a *domain* read left to right has no left to
+        // right here.
         SpaceKind::Globe => {
             matches!(mark,
-                Mark::Point | Mark::Text | Mark::Path | Mark::Rule | Mark::Zone | Mark::Bar)
+                Mark::Point | Mark::Text | Mark::Path | Mark::Rule | Mark::Zone | Mark::Bar
+                    | Mark::Surface)
         }
         // **Positions come from the layout, not the data**, so the question
         // this column asks is `nest`'s: a mark draws only if the layout hands

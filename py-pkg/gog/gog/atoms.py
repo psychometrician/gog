@@ -238,8 +238,10 @@ surface = _helped(Atom("mark", mark="surface"), "The surface mark: a sheet over 
                   _MARK_FAMILY, """
     `surface` draws a sheet over a grid of samples, for three-dimensional data.
     It takes three positions, `x`, `y` and `z`, all numbers, with one row for
-    each point of the grid. It is the only mark that must be drawn in the
-    cube, so it needs no `space()` to get there.
+    each point of the grid. A sheet with `z()` is drawn in the cube, so it
+    needs no `space()` to get there. On a `globe()` a surface draws one thing:
+    `surface * density(levels=6)` raises the bands of a density along the
+    radius, each to the lower of its two levels.
 """, """
     A small hill, sampled on a 4 by 4 grid.
 
@@ -900,9 +902,11 @@ density = with_help(_Density("transform", transform="density"), """
         cannot fit both. gog refuses it there and points you to `adjust`.
     levels : int, optional
         How many levels to cut a two-dimensional density into:
-        `path * density(levels=8)` traces their boundaries, and
-        `zone * density(levels=8)` fills between them. Refused on a density
-        curve, which is one line with nothing to cut.
+        `path * density(levels=8)` traces their boundaries,
+        `zone * density(levels=8)` fills between them, and
+        `surface * density(levels=8)` raises each band to the lower of its
+        two levels, in the cube or on a `globe()`. Refused on a density curve,
+        which is one line with nothing to cut.
     compare : str, optional
         What a violin's width means from one category to the next. "count"
         (the default) scales each violin by its group's row count, so a thin
@@ -3062,8 +3066,10 @@ globe = with_help(_Globe("coord_globe", turn=0.0, tilt=0.0), """
     rows there, and `bar * bin * mean + z(<column>)` draws the mean of a
     column. A spike is one line, so it holds one value: a `color()` split and
     `* stack` are refused, and `| facet()` or `play()` draws each group on
-    its own globe or in its own frame. Hexagons, `bin(tiling="hex")`, are
-    refused on a globe.
+    its own globe or in its own frame. `surface * density(levels=6)` raises
+    the bands of the density along the radius instead, each to the lower
+    of its two levels; turn the globe so the bands are near its edge to see their
+    height. Hexagons, `bin(tiling="hex")`, are refused on a globe.
 
     Parameters
     ----------

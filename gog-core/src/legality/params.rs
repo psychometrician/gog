@@ -286,7 +286,9 @@ pub(super) fn check_density_params(out: &mut Vec<Diagnostic>, plot: &PlotSpec, d
     // into. (It was briefly refused on a `zone` too, which closed the silent drop
     // by removing the request rather than answering it; filling the bands answers it,
     // and is the geometry §18 had wrongly assumed needed holes.)
-    if spec.levels.is_some() && !field {
+    if spec.levels.is_some() && !field
+        && !(layer.mark == Mark::Surface && !matches!(space, SpaceKind::Space | SpaceKind::Globe))
+    {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
@@ -299,37 +301,12 @@ pub(super) fn check_density_params(out: &mut Vec<Diagnostic>, plot: &PlotSpec, d
         });
     }
 
-    // **A `surface` reads a field and still refuses `levels`**, which is why this is
-    // its own arm rather than a third case of the test above. The level sets are
-    // regions *in the plane*, and a surface has already spent the third axis on the
-    // measurement — so a band on a sheet could only be a color, which is `zone`'s
-    // reading of the same request. Refused with direction rather than accepted and
-    // ignored, which is what `zone * density(levels = )` itself did for a while
-    // (spec §5).
-    //
-    // **A stepped sheet is drawn, and it is cut on the other axis** (2026-07-28).
-    // `surface * bin` cuts the **floor** into cells and lays a plateau on each, which
-    // is a different geometry from what `levels` asks for: `levels` would quantize the
-    // **measurement**, giving bands of equal height rather than one plateau per cell.
-    // So this arm keeps its refusal and gains a direction — the note that used to sit
-    // here, *"a terraced surface is drawable and simply is not drawn"*, was true of the
-    // floor-cut sheet until it was built and is still true of the height-cut one, which
-    // is exactly why an undrawn-but-drawable note has to say **which** thing it means.
-    if spec.levels.is_some() && layer.mark == Mark::Surface {
-        out.push(Diagnostic {
-            kind: DiagnosticKind::Illegal,
-            message: "gog: `density(levels = )` cuts a field into level sets, which are regions \
-                      in the plane — a `surface` draws the field itself, with the estimate as its \
-                      height, so it has no axis left to put a band on. Drop `levels` for the \
-                      sheet, or `zone * density(levels = )` to fill the bands and \
-                      `path * density(levels = )` to trace their boundaries. For a sheet in \
-                      steps, cut the floor rather than the height: \
-                      `surface * bin * mean + x(<a>) + y(<b>) + z(<column>)` lays a flat \
-                      plateau on every cell."
-                .to_string(),
-        });
-    }
-
+    // **A `surface` takes `levels` in the cube and on a globe** (ruled 2026-12-06):
+    // each band is a terrace raised to the level it was cut at, so the height still
+    // carries the measurement and the edges are the contours. Until then this arm
+    // refused it, as a band "with no axis left" to stand on. Anywhere else a
+    // `surface` is refused by `check_surface` toward the space it needs, and the
+    // checks below defer to it.
     if spec.bandwidth.is_some() && field {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,

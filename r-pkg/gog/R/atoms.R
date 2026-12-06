@@ -161,7 +161,9 @@ text_value <- function(value, atom) {
 #'   \item{`rule`}{A reference line across the panel -- the threshold everything
 #'     else is compared against.}
 #'   \item{`zone`}{Shades a rectangular region of the panel.}
-#'   \item{`surface`}{A sheet over a grid of samples, for three-dimensional data.}
+#'   \item{`surface`}{A sheet over a grid of samples, for three-dimensional data.
+#'     On a [globe()] it draws only `surface * density(levels = 6)`, the bands
+#'     of a density raised along the radius.}
 #'   \item{`edge`}{One stroke for each row of a table of links, between the two
 #'     things the row names. It takes no `x` or `y`: `layout()` places each
 #'     thing once, and the edges are drawn inside `network()`.}
@@ -357,8 +359,8 @@ ribbon <- structure(list(type = "mark", mark = "ribbon"), class = "gog_atom")
 #' @export
 text  <- structure(list(type = "mark", mark = "text"),  class = "gog_atom")
 
-# `surface` is a sheet through the samples, and the only mark that draws in the
-# cube alone.  Its rows are *nodes*: the grid the two position columns describe is
+# `surface` is a sheet through the samples, drawn in the cube, and on a globe only
+# as the raised bands of a density.  Its rows are *nodes*: the grid the two position columns describe is
 # recovered rather than declared, and a face is drawn wherever all four corners of
 # a cell are there.  So the table it wants is one row per (x, y) crossing -- the
 # shape `expand.grid()` makes -- and a scatter is refused with direction rather
@@ -704,8 +706,10 @@ count   <- structure(list(type = "transform", transform = "count"),   class = "g
 #'   points you to `adjust`.
 #' @param levels    How many levels to cut a two-dimensional density into:
 #'   `path * density(levels = 8)` traces their boundaries,
-#'   `zone * density(levels = 8)` fills between them. Refused on a density
-#'   *curve*, which is one line with nothing to cut into.
+#'   `zone * density(levels = 8)` fills between them, and
+#'   `surface * density(levels = 8)` raises each band to the lower of its two
+#'   levels, in the cube or on a [globe()]. Refused on a density *curve*, which is
+#'   one line with nothing to cut into.
 #' @param compare   What a **violin**'s width means from one slot to the next:
 #'   `"count"` (the default) scales each violin by its group's row count, so a thin
 #'   violin is a small group and the widths mean one thing across the panel;
@@ -2378,7 +2382,10 @@ nest <- function() {
 #' `bar * bin * mean + z(<column>)` draws the mean of a column. A spike is one
 #' line, so it holds one value: a `color()` split and `* stack` are refused,
 #' and `| facet()` or `play()` draws each group on its own globe or in its own
-#' frame. Hexagons, `bin(tiling = "hex")`, are refused on a globe.
+#' frame. `surface * density(levels = 6)` raises the bands of the density
+#' along the radius instead, each to the lower of its two levels; turn the globe so
+#' the bands are near its edge to see their height. Hexagons,
+#' `bin(tiling = "hex")`, are refused on a globe.
 #'
 #' @param turn Degrees of longitude the view faces. Default 0.
 #' @param tilt Degrees of latitude the view faces, -90 to 90. Default 0.

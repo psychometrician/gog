@@ -957,7 +957,7 @@ than four transforms sharing a name:
 |---|---|---|
 | one continuous column | a **curve**, its height on the other axis | `line`, `area`, `step`, `point` and `bar`, all drawn [above](#density-kernel-density-estimate) |
 | two continuous columns, one on `x` and one on `y` | a **field** over the plane | `zone` as [color](marks/zone.qmd#cells-the-data-estimated-zone-density), `surface` as [height in the cube](marks/surface.qmd#the-third-geometry-of-one-field) |
-| the same two continuous columns, with the field cut into steps of equal density | a set of **levels** | `path` as [contour lines](marks/path.qmd#the-contour-path-density), `zone * density(levels = 8)` as [bands](marks/zone.qmd#bands-the-data-cut-zone-densitylevels) |
+| the same two continuous columns, with the field cut into steps of equal density | a set of **levels** | `path` as [contour lines](marks/path.qmd#the-contour-path-density), `zone * density(levels = 8)` as [bands](marks/zone.qmd#bands-the-data-cut-zone-densitylevels), `surface * density(levels = 8)` as [plateaus](marks/surface.qmd#plateaus-at-the-levels-of-a-density) |
 | a category and a continuous column | one distribution in each category's **slot** | `ribbon` as a [violin](marks/ribbon.qmd#the-violin-a-distribution-per-category) and `area` as a ridgeline, both drawn below |
 
 A `line`, `area`, `bar` or `point` cannot draw a field, because each draws the

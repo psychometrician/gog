@@ -549,6 +549,10 @@ impl SvgRenderer {
         // column because they all read this.
         let bound_z = ctx.coord_field(&Channel::Z).unwrap_or("");
         let synth_z = spec.layers.iter().find_map(|l| {
+            // A raised band stands at the level it was cut at (ruled 2026-12-06).
+            if crate::legality::banded_surface(l) {
+                return Some(crate::transform::FIELD_LEVEL);
+            }
             crate::legality::reads_two_dimensions(&l.mark, &l.transforms, crate::legality::SpaceKind::Space)
                 .then(|| crate::transform::cell_measure(&l.transforms))
                 .flatten()
@@ -2606,7 +2610,10 @@ impl SvgRenderer {
             // A date on `z` is ticked on the calendar, as it is on `x` and `y`: it
             // passed no unit here and drew its moments as epoch seconds, `1710M`
             // where the same column on `x` reads `Mar 4`.
-            let (t, range, _) = build_axis(&eff, &[], &[], z_field, None, false, true, has_any_bar && is_3d, false,
+            // A raised band's lowest wall stands on the floor, so the floor is
+            // zero, as a bar's baseline is (ruled 2026-12-06).
+            let from_zero = has_any_bar || spec.layers.iter().any(crate::legality::banded_surface);
+            let (t, range, _) = build_axis(&eff, &[], &[], z_field, None, false, true, from_zero && is_3d, false,
                        scale::tick_count_of(spec.axis_def(&Channel::Z)),
                        scale::ticks_of(spec.axis_def(&Channel::Z)).as_deref(),
                        z_warped, z_warp, detect_time(&ctx, z_field),
@@ -3824,7 +3831,8 @@ impl SvgRenderer {
             // the sphere shrinks by the spike ceiling and every tip stays on
             // the panel instead of being shaved by the clip.
             let spiked = !z_field.is_empty()
-                && spec.layers.iter().any(|ly| ly.mark == Mark::Bar);
+                && spec.layers.iter().any(|ly| ly.mark == Mark::Bar
+                    || crate::legality::banded_surface(ly));
             let glb = globe_view.map(|v| crate::render::globe::Globe::new(
                 l, v, GLOBE_INSET,
                 if spiked { crate::render::globe::SPIKE_MAX } else { 0.0 }));
@@ -4053,6 +4061,10 @@ impl SvgRenderer {
                                 Mark::Bar => self.write_bars_globe(&mut svg, layer, df, whole,
                                     x_field, y_field, z_field, zs, &color_map, &ramp,
                                     &clip, g),
+                                // The raised bands, on the radius as a spike is
+                                // (ruled 2026-12-06).
+                                Mark::Surface => self.write_surface_globe(&mut svg, layer, df, whole,
+                                    x_field, y_field, zs, &color_map, &ramp, &clip, g),
                                 _ => {}
                             }
                         }

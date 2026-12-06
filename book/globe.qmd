@@ -499,6 +499,53 @@ separate. Most of them lie along one sloping sheet: the ocean floor, sinking
 into the earth. Drag this one too. The drag that turns the earth on a globe
 turns the cube here.
 
+## Bands raised along the radius {#bands-raised-along-the-radius}
+
+The map chapter fills the bands of a density with flat color,
+`zone * density(levels = 6)` ([Where the earthquakes
+gather](map.qmd#where-the-earthquakes-gather)). Can those bands rise along the
+radius on a globe, as a spike does? `surface * density(levels = 8)` cuts the
+density at eight levels. It raises each band along the radius to the lower of
+its two levels, so each band becomes a plateau. Every edge of a plateau is a
+contour line of the density.
+
+Near the center of the disk you look straight down on the plateaus, so their
+heights do not show. So the view below faces longitude 115 and latitude -15.
+Fiji is then near the right edge of the disk, where you see the plateaus from
+the side:
+
+```{r}
+data(quakes_fiji) + surface * density(levels = 8) + x(east) + y(north) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  globe(turn = 115, tilt = -15) + title("The density of earthquakes, as plateaus")
+```
+
+*"Given quakes Fiji: a surface derived by density at 8 levels, x is east, y is
+north; then given the world borders: paths, x is lon, y is lat, grouped by
+piece, on the globe."*
+
+The highest plateaus are just east of 180 degrees, where the cells of
+[Earthquakes counted in cells](#earthquakes-counted-in-cells) held the most
+earthquakes. Each plateau is colored by its level, as the bands of
+`zone * density(levels = )` are. In the cube, `surface * density(levels = 8)`
+with `space()` draws the same plateaus on a flat floor ([Plateaus at the levels
+of a density](marks/surface.qmd#plateaus-at-the-levels-of-a-density)).
+
+A smooth sheet, `surface * density` without `levels`, is drawn only in the cube,
+so gog refuses it on a globe:
+
+```{r}
+#| error: true
+data(quakes_fiji) + surface * density + x(east) + y(north) +
+  globe(turn = 115, tilt = -15)
+```
+
+The message names three things you can do instead: add `levels` for the
+plateaus, draw a sheet through a height column in the cube, or shade the places
+on the sphere with `zone * bin` or `zone * density`.
+
+
 ## What a globe refuses {#what-a-globe-refuses}
 
 A globe reads its two positions as the map does, so two of the refusals below
@@ -506,12 +553,13 @@ are the map's: a mark that measures along an axis, and a row whose latitude is
 past a pole. Two more come from the sphere: a view cannot face past a pole, and
 a globe has no axis to label.
 
-The globe takes the map's marks, `point`, `text`, `path`, `rule` and `zone`, and
-one more: `bar`, which measures along the radius. It refuses the other marks for
-the same reason as the map. You may want to draw a `line` through the
-earthquakes, as on a flat plot. A `line` measures along an axis. On the globe,
-as on the map, longitude and latitude use both positions, and only `bar` reads
-the radius. So a `line` has nothing to measure along, and gog refuses it:
+The globe takes the map's marks: `point`, `text`, `path`, `rule` and `zone`. It
+also takes two marks that rise along the radius, `bar` as a spike and `surface`
+as the plateaus of a density. It refuses the other marks for the same reason as
+the map. You may want to draw a `line` through the earthquakes, as on a flat
+plot. A `line` measures along an axis. On the globe, as on the map, longitude
+and latitude use both positions, and only `bar` and `surface` draw along the
+radius. So a `line` has nothing to measure along, and gog refuses it:
 
 ```{r}
 #| error: true
@@ -562,10 +610,11 @@ The message says to drop it. `title()` still names the plot.
 longitude `turn` and the latitude `tilt`. gog counts the rows a view hides, and
 the graticule replaces the axes. A `path` follows the great circle between two
 places, and a `rule` draws a parallel or a meridian. A `zone` fills each country
-or each cell that `bin` cuts, up to the edge of the disk. A `bar` rises as a
-spike along the radius, at each row's place or in each cell. A depth below the
-surface is drawn in the cube. A globe refuses a mark that measures along an
-axis, a `tilt` or a row's latitude past a pole, and an axis label.
+or each cell that `bin` cuts, up to the edge of the disk. A `bar` rises along
+the radius as a spike. A depth below the ground is drawn in the cube. A
+`surface` raises a density's bands as plateaus. A globe refuses a mark that
+measures along an axis, a `tilt` or a row's latitude past a pole, and an axis
+label.
 
 ## What comes next {#what-comes-next}
 

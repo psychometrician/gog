@@ -1417,6 +1417,22 @@ est = render_svg(data(scat, name="scat") + surface * density + x(col.sx) + y(col
 assert est.count('<path d="M') > 100, "surface * density should raise a mesh"
 ok("surface * density raises the estimated field, with no z() bound")
 
+# `levels` cuts that field into bands, and a surface raises each band to the level
+# it was cut at, in the cube and on a globe (ruled 2026-12-06): one flat terrace
+# per level. On a globe that is the only sheet drawn.
+_bands = {"lon": [10 + (i % 6) * 0.8 + (6 if i >= 30 else 0) for i in builtins.range(60)],
+          "lat": [20 + (i // 6 % 5) * 0.8 for i in builtins.range(60)]}
+_cube_bands = render_svg(data(_bands, name="bands") + surface * density(levels=4)
+                         + x(col.lon) + y(col.lat) + space)
+_globe_bands = render_svg(data(_bands, name="bands") + surface * density(levels=4)
+                          + x(col.lon) + y(col.lat) + globe(turn=13, tilt=22))
+assert _cube_bands.count('fill-rule="evenodd"') == 4, "four levels, four terraces in the cube"
+assert _globe_bands.count('fill-rule="evenodd"') == 4, "four levels, four terraces on the globe"
+ok("surface * density(levels=4) raises four terraces, in the cube and on a globe")
+refuses("a whole density sheet on a globe",
+        lambda: render_svg(data(_bands, name="bands") + surface * density
+                           + x(col.lon) + y(col.lat) + globe()))
+
 # `bin` cuts the floor into adjacent cells and the sheet lays a flat lid on each —
 # the terraced surface, for a design that measures one value per cell. A 3x3 grid
 # read as *nodes* is 2x2 blocks of four corners, so four faces; read as cells it is

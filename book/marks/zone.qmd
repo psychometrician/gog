@@ -893,8 +893,10 @@ length, y is petal length, with the viridis palette."*
 That is the **filled contour**, and `levels` is the same parameter `path` takes.
 `levels` means one thing, cut the field into this many steps, and each mark then
 draws that cut its own way: a path traces the boundaries, a zone fills between
-them. So the two are not two features but one transform read by two marks, and
-a band's edge falls exactly on the contour line:
+them, and a surface raises each band as a plateau
+([Surface](surface.qmd#plateaus-at-the-levels-of-a-density)). So these are not
+three features but one transform read by three marks, and a band's edge falls
+exactly on the contour line:
 
 ```{r}
 data(iris_flowers) + path * density(levels = 8) +
@@ -905,9 +907,11 @@ data(iris_flowers) + path * density(levels = 8) +
 *"Given the iris flowers: paths derived by density at 8 levels, x is sepal
 length, y is petal length, with the viridis palette."*
 
-That makes three forms of one transform:
+That makes four forms of one transform:
 [`line * density`](../transforms.qmd#density-kernel-density-estimate) is a
-curve, `zone * density` a painted field, and `path * density` a contour.
+curve, `zone * density` a painted field, `path * density` a contour, and
+[`surface * density`](surface.qmd#the-third-geometry-of-one-field) a sheet in
+the cube.
 
 The bands lie one inside another. A denser region usually lies *inside* a less
 dense one, so gog paints the outermost band first and each inner band over it. A

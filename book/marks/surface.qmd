@@ -8,9 +8,11 @@ source("../R/setup.R")
 What shape does a landscape have, sampled on a grid? `surface` draws a sheet
 through your samples. It is a sheet through *three* positions: x, y and a
 height. The height comes from a column bound to `z` or from a transform, and
-without it there is no sheet at all. That makes it the only mark that *must* be
-drawn in the [cube](../space.qmd), where a third axis carries the height. Every
-other mark draws in the plane. Seven of them can also draw in the cube: `point`,
+without it there is no sheet at all. That makes it the only mark that cannot be
+drawn in the plane. It is drawn in the [cube](../space.qmd), where a third axis
+carries the height. One form of it, a density cut into levels, is also drawn on
+a [globe](../globe.qmd#bands-raised-along-the-radius). Every other mark draws in
+the plane. Seven of them can also draw in the cube: `point`,
 `bar`, `interval`, `box`, `text`, `path` and `edge`.
 
 It is not [`area`](area.qmd) with a `z`. An area fills the space between a curve
@@ -215,7 +217,7 @@ because every 3-D view has this problem, not only this one.
 
 All three plots say the same thing about these two clusters: they are nearly
 equally dense at their centers. The cluster with long petals is the denser one,
-by about four percent. What each plot asks of the reader is different. In the
+by about three percent. What each plot asks of the reader is different. In the
 cells you compare two shades against a legend. In the contours you count rings.
 On the sheet you compare two heights, and that needs no legend at all. Which of
 the three you want depends on what you are asking, not on which mark is better.
@@ -368,6 +370,51 @@ opening a missing crossing makes in the mesh, for a different reason.
 
 What a surface refuses is a grid of slots, the cells two categories make. [What
 it refuses](#what-it-refuses) shows that refusal.
+
+## Plateaus at the levels of a density {#plateaus-at-the-levels-of-a-density}
+
+The plateaus in [When each cell holds one
+value](#when-each-cell-holds-one-value) come from cutting the *floor* into
+cells. In a [filled contour](zone.qmd#bands-the-data-cut-zone-densitylevels), a
+density is cut by its *height* instead, into a few bands. Can a surface show
+those bands as plateaus? `density(levels = )` cuts the field at a number of
+levels, as it does for [`path`](path.qmd) and [`zone`](zone.qmd). Each band
+holds the places where the density falls between two neighboring levels, and the
+last band holds the places above the highest level. A surface raises each band
+to the lower of its two levels, and the last band to the highest level, so every
+band becomes a plateau. Here are the iris flowers from [The third geometry of
+one field](#the-third-geometry-of-one-field), cut at eight levels:
+
+```{r}
+data(iris_flowers) + surface * density(levels = 8) +
+  x(petal_length) + y(sepal_length) + space(turn = 120) +
+  title("Eight levels, eight plateaus")
+```
+
+*"Given the iris flowers: a surface derived by density at 8 levels, x is petal
+length, y is sepal length, in the cube, turned 120."*
+
+Every edge of a plateau is a contour line of the density. A vertical face joins
+each plateau to the plateau below it, as it joins two plateaus of
+`surface * bin`. Under the lowest plateau, the vertical faces reach down to the
+floor, at a density of zero. The levels are equally spaced, so every vertical
+face has the same height. Each plateau is colored by its level, as a band of
+`zone * density(levels = )` is. The legend runs from the lowest level to the
+highest.
+
+The two clusters share the two lowest plateaus and separate at the third. Both
+reach the eighth plateau, so at eight levels the plateaus do not show which
+cluster is denser. The smooth sheet in [The third geometry of one
+field](#the-third-geometry-of-one-field) does: the cluster with long petals is
+higher there, by about three percent. Use the plateaus to read which level each
+place reaches, and the smooth sheet to compare two heights.
+
+So a sheet can be cut into plateaus in two ways. `bin` cuts the floor, so its
+plateaus have the straight sides of cells. `levels` cuts the height, so the
+edges of its plateaus are curves. On a
+[globe](../globe.qmd#bands-raised-along-the-radius), the same plateaus rise from
+the sphere.
+
 
 ## The mesh, and what the shading means {#the-mesh-and-what-the-shading-means}
 
@@ -948,30 +995,6 @@ data(gm_eras) + surface * count + x(continent) + y(era) + space()
 That refusal lists the two transforms that do tile a floor, `bin` and
 `density`.
 
-`density(levels = )` cuts the field into a few steps. Like the band between two
-contour lines on a map, each step holds the places where the density falls
-between two values. A step is a flat region of the floor, and a surface draws
-the estimate as a height instead, so gog refuses the sentence:
-
-```{r}
-#| error: true
-data(iris_flowers) + surface * density(levels = 5) +
-  x(petal_length) + y(sepal_length) + space()
-```
-
-The message names the two marks that draw those bands in the plane:
-[`zone`](zone.qmd), which fills them, and `path`, which traces their boundaries.
-
-A sheet can be cut into steps in two ways, and only one of them draws. Cutting
-the *floor* into cells is `surface * bin`, which [When each cell holds one
-value](#when-each-cell-holds-one-value) draws. Each square cell gets a flat top
-at its own height, so the steps run along the straight lines of the grid.
-Cutting the *height* into bands is what `levels` asks for, and gog refuses that
-one. Its bands follow the contour lines, the curved lines that join places of
-equal density, not the cells of the floor. So for a sheet in steps, cut the
-floor with `bin`. For bands of equal density, fill them flat with `zone`, as the
-message above says.
-
 `bandwidth` is a length in one column's own units, and a field spreads over two
 columns that measure different quantities. One number cannot be a width in both,
 so gog refuses `bandwidth` on every mark that draws a field, a surface included:
@@ -1015,13 +1038,14 @@ message names what a surface uses instead: slope shading for its shape,
 
 ## In short {#in-short}
 
-This chapter drew a sheet through samples taken on a grid: three positions, x,
-y and a height, so a surface is the one mark that must be drawn in the cube. It
-needs a floor whose cells tile, one row for each crossing, so a scatter's table
-does not give it one, and a missing crossing leaves an opening rather than a
-guessed height. Its faces can be colored by height or take an opacity from a
-measure, two sheets can share one floor, and the same sheet can be turned to four
-angles.
+This chapter drew a sheet through samples taken on a grid: three positions, x, y
+and a height, so a surface is drawn in the cube. It needs a floor whose cells
+tile, one row for each crossing, so a scatter's table does not give it one, and
+a missing crossing leaves an opening rather than a guessed height.
+`density(levels = )` raises the bands of a density as plateaus, in the cube or
+on a globe. A surface's faces can be colored by height or take an opacity from a
+measure, two sheets can share one floor, and the same sheet can be turned to
+four angles.
 
 ## What comes next {#what-comes-next}
 

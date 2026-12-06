@@ -855,6 +855,24 @@ est <- sfaces(data(scat) + surface * density + x(sx) + y(sy) + space())
 if (est < 100L) stop("FAIL: surface * density should raise a mesh, drew ", est, " faces")
 cat("PASS: surface * density raises the estimated field, with no z() bound\n")
 
+# `levels` cuts that field into bands, and a surface raises each band to the level
+# it was cut at, in the cube and on a globe (ruled 2026-12-06): one flat terrace
+# per level. On a globe that is the only sheet drawn.
+bands <- data.frame(lon = 10 + (0:59 %% 6) * 0.8 + ifelse(0:59 >= 30, 6, 0),
+                    lat = 20 + ((0:59 %/% 6) %% 5) * 0.8)
+terraces <- function(svg) lengths(regmatches(svg, gregexpr('fill-rule="evenodd"', svg)))
+cube_bands <- render_svg(data(bands) + surface * density(levels = 4) + x(lon) + y(lat) + space())
+globe_bands <- render_svg(data(bands) + surface * density(levels = 4) + x(lon) + y(lat) +
+                            globe(turn = 13, tilt = 22))
+if (terraces(cube_bands) != 4L || terraces(globe_bands) != 4L)
+  stop("FAIL: four levels should raise four terraces, got ", terraces(cube_bands),
+       " in the cube and ", terraces(globe_bands), " on the globe")
+whole <- tryCatch({ render_svg(data(bands) + surface * density + x(lon) + y(lat) + globe());
+                    NA_character_ }, error = function(e) conditionMessage(e))
+if (is.na(whole) || !grepl("draws one thing", whole))
+  stop("FAIL: a whole density sheet on a globe should be refused toward the bands, got: ", whole)
+cat("PASS: surface * density(levels = 4) raises four terraces, in the cube and on a globe\n")
+
 # `bin` cuts the floor into adjacent cells and the sheet lays a flat lid on each —
 # the terraced surface, for a design that measures one value per cell. A 3x3 grid
 # read as *nodes* is 2x2 blocks of four corners, so four faces; read as cells it is

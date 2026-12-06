@@ -543,12 +543,12 @@ glyph_grid("Mark", marks, spaces, function(m, s) slook[[paste(s, m)]])
 `flat` holds every mark except `surface` and `edge`. Read `surface` first: it
 does not draw in the plane at all. A surface is a sheet through three positions,
 and there is no such thing without the third, so its minimum syllable includes
-the cube. It is the only mark that draws in the cube and nowhere else
-([Surface](marks/surface.qmd)). Six of the marks that draw in the plane also draw
-in the cube. An `edge` is the other kind of blank. It takes no position at all,
-so it draws only where `layout` places its nodes: flat in `network()`, and in
-the cube in `space()`. In the columns that follow, every blank in the `edge`
-row has this one reason.
+the cube. It draws in the cube, and on a globe only as a density's bands, each
+raised as a plateau ([Surface](marks/surface.qmd)). Six of the marks that draw
+in the plane also draw in the cube. An `edge` is the other kind of blank. It
+takes no position at all, so it draws only where `layout` places its nodes: flat
+in `network()`, and in the cube in `space()`. In the columns that follow, every
+blank in the `edge` row has this one reason.
 
 `space` holds eight marks. Seven follow one rule: each means the same thing in
 the cube as on the page. A `point` is a place, a `text` is a label at a place, a
@@ -608,17 +608,19 @@ share one reason: each of them needs an axis of its own, either to measure along
 or to read a domain along, and a map has neither to give. So on a map, a
 quantity is shown with `size` or `color` instead.
 
-`globe`, the column before it, fills six cells. Five of them are `map`'s five,
-and the sixth is one a flat map cannot have. A globe and a map answer
-one question: where a place is. So the marks that place something draw on both,
-and only the reader's view changes. The far half of the earth is
-hidden behind the sphere. A route bends along a great circle, and a rule draws
-the whole meridian or parallel it is on. The sixth cell is `bar`, because only
-the sphere leaves one direction free: the radius, which runs straight out from
-the surface at every place. A bar drawn along it is a spike, with `z` naming its
-measure ([Globe](globe.qmd)). The blanks are `map`'s, minus that `bar`, and they
-are blank for the same reason. A sphere has no axis of its own to give them
-either.
+`globe`, the column before it, fills seven cells. Five of them are `map`'s five,
+and the other two are cells a flat map cannot have. A globe and a map answer one
+question: where a place is. So the marks that place something draw on both, and
+only the reader's view changes. The far half of the earth is hidden behind the
+sphere. A route bends along a great circle, and a rule draws the whole meridian
+or parallel it is on. The sixth cell is `bar`, because only the sphere leaves
+one direction free: the radius, which runs straight out from the sphere at every
+place. A bar drawn along it is a spike, with `z` naming its measure
+([Globe](globe.qmd)). The seventh is `surface`, which uses the same radius in
+one form only: the bands of a density, each raised to the lower of its two
+levels ([Globe](globe.qmd#bands-raised-along-the-radius)). The blanks are
+`map`'s, minus `bar` and `surface`, and they are blank for the same reason. A
+sphere has no axis of its own to give them either.
 
 `network` holds three cells. `edge` draws here and in the cube only, because an
 edge is placed by neither position: `layout` computes where every node is

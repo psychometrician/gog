@@ -469,16 +469,17 @@ The rings now come in ten levels instead of the default six, so they are closer
 together.
 
 `density` is one transform, and the mark decides what it computes. With `line`
-it computes a curve over one column. With `zone` or `path` it computes a field
-over two columns: a zone fills the field, and a path draws its rings. The
-parameters follow from this. A width suits the curve, and a number of levels
-suits the field.
+it computes a curve over one column. With `zone`, `path` or `surface` it
+computes a field over two columns: a zone fills the field, a path draws its
+rings, and a surface raises it as a sheet. The parameters follow from this. A
+width suits the curve, and a number of levels suits the field.
 
 `levels` sets how many levels the contour is traced at, as `levels = 10` did
-above. Of the three marks that read the field, `zone` and `path` accept it, and
-`surface` refuses it, for a reason [Surface](surface.qmd) gives. `line * density`
-refuses it too. Over one column, the density is drawn as a single curve. A
-curve has no contour, so there are no levels to count:
+above. Three marks read the field, and all three accept it. A `path` traces the
+levels, a `zone` fills the bands between them, and a `surface` raises each band
+as a plateau ([Surface](surface.qmd#plateaus-at-the-levels-of-a-density)).
+`line * density` refuses it. Over one column, the density is drawn as a single
+curve. A curve has no contour, so there are no levels to count:
 
 ```{r}
 #| error: true

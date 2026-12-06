@@ -57,6 +57,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   cells. All of these were refused as not built. A spike shows one number, so a
   `color()` split of a cell's spike and `* stack` are refused, toward
   `| facet()` and `play()`. Hexagons are refused on a globe, as on a map.
+- **A surface raises the bands of a density as plateaus.**
+  `surface * density(levels = 8) + x(petal_length) + y(sepal_length) + space()`
+  cuts the density at eight levels, as `zone` does, and raises each band to the
+  lower of its two levels. Each band becomes a plateau, outlined by contour lines
+  and colored by its level, with vertical faces down to the plateau below.
+  On a `globe()` the plateaus rise along the radius, as a spike does. It was
+  refused before. On a globe, a surface draws only these plateaus; any other
+  surface there is refused toward them and toward the cube.
 - **A bar in the cube piles its groups with `* stack`.** `bar * sum * stack +
   x(class) + y(survived) + z(n) + color(sex)` stands each group's piece on the
   one below it in each cell of the floor, along `z`, as a stacked bar piles its
@@ -171,6 +179,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A `surface` drawn without the cube gets one message.** `surface *
+  density(levels = 5) + x(a) + y(b)` was answered by four, two of which disagreed
+  about `levels`. It now gets the one that says a surface needs the cube.
 - **A plot of a large table draws sooner.** Once the tables hold 50,000 values
   or more (rows times columns), only the columns the plot reads are sent to the
   engine. At a million rows with two columns the plot does not read, R drew in

@@ -168,7 +168,264 @@ fn paint_faces(svg: &mut String, faces: &mut [Face], clip: &str, p: &Paint) {
     writeln!(svg, "  </g>").unwrap();
 }
 
+/// A face's fill and its opacity, read as [`paint_faces`] reads them.
+fn fill_of(p: &Paint, row: usize, value: f64) -> String {
+    if let Some(labels) = p.labels {
+        let lbl = labels.get(row).map(String::as_str).unwrap_or("");
+        return p.map.get(lbl).cloned().unwrap_or_else(|| p.default_color.to_string());
+    }
+    if p.vals.is_some() {
+        let frac = p.scale.fraction(value);
+        return ramp_at(&p.ramp.iter().map(String::as_str).collect::<Vec<_>>(), frac);
+    }
+    p.default_color.to_string()
+}
+
+/// **The raised bands** (ruled 2026-12-06): `surface * density(levels = )` in the
+/// cube. The rows are the traced contours, one run per ring, each carrying the level
+/// it was cut at, exactly what `zone` fills and `path` strokes. Each level's rings
+/// bound one flat terrace at that height, and a wall stands on every contour from
+/// the level below (the floor, for the lowest) up to its own. So every edge of the
+/// mountain is a contour, and the steps are the bands.
+///
+/// **Painted level by level, walls before their terrace.** A stack of nested flat
+/// terraces seen from above has no cyclic overlap: a terrace hides only what is
+/// lower than it, so ascending order is exact, and inside one level a wall is either
+/// in front of its terrace (drawn first, and below it on the page) or behind it and
+/// covered by it. Seen from below the order reverses. Walls of one level are sorted
+/// back to front among themselves, for two peaks that reach the same level.
+fn paint_terraces(
+    svg: &mut String,
+    (x, y, rings, levels): (&[f64], &[f64], &[f64], &[f64]),
+    (xs, ys, zs): ((f64, f64), (f64, f64), (f64, f64)),
+    clip: &str, scene: &project::Scene, p: &Paint,
+) {
+    let n = x.len().min(y.len()).min(rings.len()).min(levels.len());
+    // One run of a ring id is one ring, as `zone` reads them.
+    let mut runs: Vec<(usize, Vec<(f64, f64)>)> = Vec::new();
+    let mut start = 0;
+    for i in 1..=n {
+        if i < n && rings[i] == rings[start] { continue; }
+        let pts: Vec<(f64, f64)> = (start..i)
+            .map(|r| (x[r], y[r]))
+            .filter(|(a, b)| a.is_finite() && b.is_finite())
+            .collect();
+        if pts.len() >= 3 && levels[start].is_finite() {
+            runs.push((start, pts));
+        }
+        start = i;
+    }
+    let mut cuts: Vec<f64> = runs.iter().map(|(r, _)| levels[*r]).collect();
+    cuts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    cuts.dedup();
+    let floor = crate::render::clamp_in(0.0, zs);
+    let at = |a: f64, b: f64, z: f64| scene.to_screen(unit_norm(a, xs), unit_norm(b, ys), unit_norm(z, zs));
+    let point = |s: project::Screen| format!("{:.2},{:.2}", s.x, s.y);
+    let w = p.mesh_width;
+
+    let mut steps: Vec<Vec<String>> = Vec::new();
+    for (k, &cut) in cuts.iter().enumerate() {
+        let below = if k == 0 { floor } else { cuts[k - 1] };
+        let mut walls: Vec<(f64, String)> = Vec::new();
+        let mut top = String::new();
+        let mut top_fill = None;
+        for (row, pts) in runs.iter().filter(|(r, _)| levels[*r] == cut) {
+            let fill = fill_of(p, *row, cut);
+            let side = shade(&fill, SLOPE_DIM);
+            let side_stroke = p.mesh_color.map(str::to_string).unwrap_or_else(|| side.clone());
+            // A closed ring repeats its first vertex last, so its last wall closes it.
+            for pair in pts.windows(2) {
+                let (a, b) = (pair[0], pair[1]);
+                let q = [at(a.0, a.1, below), at(b.0, b.1, below), at(b.0, b.1, cut), at(a.0, a.1, cut)];
+                if q.iter().any(|s| !s.x.is_finite() || !s.y.is_finite()) { continue; }
+                let depth = q.iter().map(|s| s.depth).sum::<f64>() / 4.0;
+                walls.push((depth, format!(
+                    r#"    <path d="M{} L{} L{} L{} Z" fill="{side}" fill-opacity="{o:.3}" stroke="{side_stroke}" stroke-width="{w}"/>"#,
+                    point(q[0]), point(q[1]), point(q[2]), point(q[3]), o = p.opacity,
+                )));
+            }
+            let d: Vec<String> = pts.iter().enumerate()
+                .map(|(i, &(a, b))| format!("{}{}", if i == 0 { "M" } else { "L" }, point(at(a, b, cut))))
+                .collect();
+            top.push_str(&d.join(" "));
+            top.push_str(" Z ");
+            top_fill.get_or_insert(fill);
+        }
+        walls.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        let mut step: Vec<String> = walls.into_iter().map(|(_, s)| s).collect();
+        if let Some(fill) = top_fill {
+            let stroke = p.mesh_color.map(str::to_string).unwrap_or_else(|| fill.clone());
+            step.push(format!(
+                r#"    <path d="{}" fill-rule="evenodd" fill="{fill}" fill-opacity="{o:.3}" stroke="{stroke}" stroke-width="{w}" stroke-linejoin="round"/>"#,
+                top.trim_end(), o = p.opacity,
+            ));
+        }
+        steps.push(step);
+    }
+    if scene.from_below() {
+        steps.reverse();
+        for s in steps.iter_mut() { s.reverse(); }
+    }
+    writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+    for line in steps.iter().flatten() {
+        writeln!(svg, "{line}").unwrap();
+    }
+    writeln!(svg, "  </g>").unwrap();
+}
+
+/// One ring cut to the facing hemisphere, as `(lon, lat)` vertices, each marked
+/// `true` when the edge leaving it runs along the horizon rather than along the
+/// contour. A raised band that crosses the horizon is drawn up to it; a wall stands
+/// only on the contour's own edges, never on the cut.
+fn facing_part(g: &crate::render::globe::Globe, ring: &[(f64, f64)]) -> Vec<((f64, f64), bool)> {
+    let w = |p: (f64, f64)| g.lifted(p.0, p.1, 1.0).2;
+    if ring.iter().all(|&p| w(p) >= 0.0) {
+        return ring.iter().map(|&p| (p, false)).collect();
+    }
+    let n = ring.len();
+    let mut out: Vec<((f64, f64), bool)> = Vec::new();
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + 1) % n]);
+        let (wa, wb) = (w(a), w(b));
+        let cross = |t: f64| (a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1));
+        match (wa >= 0.0, wb >= 0.0) {
+            (true, true) => out.push((a, false)),
+            // Leaving the facing side: the edge from the crossing runs along the
+            // horizon until the ring comes back.
+            (true, false) => {
+                out.push((a, false));
+                out.push((cross(wa / (wa - wb)), true));
+            }
+            (false, true) => out.push((cross(wa / (wa - wb)), false)),
+            (false, false) => {}
+        }
+    }
+    out
+}
+
+/// **The raised bands on a globe** (ruled 2026-12-06): the cube's terraces, with the
+/// height along the radius as a spike's is. A band at level `v` stands at `1 + h`
+/// sphere radii, `h` the spike's own fraction of the ceiling, so a band and a spike
+/// of the same value reach the same height. Painted as in the cube, level by level
+/// with each level's walls before its terrace: seen from outside, a terrace hides
+/// only what is lower than it. Only the facing hemisphere is drawn.
+fn paint_terraces_globe(
+    svg: &mut String,
+    (x, y, rings, levels): (&[f64], &[f64], &[f64], &[f64]),
+    top: f64,
+    clip: &str, g: &crate::render::globe::Globe, p: &Paint,
+) {
+    let n = x.len().min(y.len()).min(rings.len()).min(levels.len());
+    let mut runs: Vec<(usize, Vec<(f64, f64)>)> = Vec::new();
+    let mut start = 0;
+    for i in 1..=n {
+        if i < n && rings[i] == rings[start] { continue; }
+        let mut pts: Vec<(f64, f64)> = (start..i)
+            .map(|r| (x[r], y[r]))
+            .filter(|(a, b)| a.is_finite() && b.is_finite())
+            .collect();
+        // A closed ring repeats its first vertex; the cut below walks it as a loop.
+        if pts.len() > 1 && pts.first() == pts.last() { pts.pop(); }
+        if pts.len() >= 3 && levels[start].is_finite() {
+            runs.push((start, pts));
+        }
+        start = i;
+    }
+    let mut cuts: Vec<f64> = runs.iter().map(|(r, _)| levels[*r]).collect();
+    cuts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    cuts.dedup();
+    let rho = |v: f64| 1.0 + crate::render::globe::SPIKE_MAX
+        * if top > 0.0 { (v / top).clamp(0.0, 1.0) } else { 0.0 };
+    let w_px = p.mesh_width;
+
+    writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+    for (k, &cut) in cuts.iter().enumerate() {
+        let (lo, hi) = (if k == 0 { 1.0 } else { rho(cuts[k - 1]) }, rho(cut));
+        let mut walls: Vec<(f64, String)> = Vec::new();
+        let mut top_d = String::new();
+        let mut top_fill = None;
+        for (row, pts) in runs.iter().filter(|(r, _)| levels[*r] == cut) {
+            let part = facing_part(g, pts);
+            if part.len() < 3 { continue; }
+            let fill = fill_of(p, *row, cut);
+            let side = shade(&fill, SLOPE_DIM);
+            let side_stroke = p.mesh_color.map(str::to_string).unwrap_or_else(|| side.clone());
+            let m = part.len();
+            for i in 0..m {
+                let ((a, along), (b, _)) = (part[i], part[(i + 1) % m]);
+                if along { continue; }
+                let (ax0, ay0, wa) = g.lifted(a.0, a.1, lo);
+                let (bx0, by0, wb) = g.lifted(b.0, b.1, lo);
+                let (bx1, by1, _) = g.lifted(b.0, b.1, hi);
+                let (ax1, ay1, _) = g.lifted(a.0, a.1, hi);
+                walls.push(((wa + wb) / 2.0, format!(
+                    r#"    <path d="M{ax0:.2},{ay0:.2} L{bx0:.2},{by0:.2} L{bx1:.2},{by1:.2} L{ax1:.2},{ay1:.2} Z" fill="{side}" fill-opacity="{o:.3}" stroke="{side_stroke}" stroke-width="{w_px}"/>"#,
+                    o = p.opacity,
+                )));
+            }
+            let d: Vec<String> = part.iter().enumerate().map(|(i, &((a, b), _))| {
+                let (sx, sy, _) = g.lifted(a, b, hi);
+                format!("{}{sx:.2},{sy:.2}", if i == 0 { "M" } else { "L" })
+            }).collect();
+            top_d.push_str(&d.join(" "));
+            top_d.push_str(" Z ");
+            top_fill.get_or_insert(fill);
+        }
+        // Farther first: a smaller `w` is nearer the horizon.
+        walls.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        for (_, line) in walls { writeln!(svg, "{line}").unwrap(); }
+        if let Some(fill) = top_fill {
+            let stroke = p.mesh_color.map(str::to_string).unwrap_or_else(|| fill.clone());
+            writeln!(svg,
+                r#"    <path d="{}" fill-rule="evenodd" fill="{fill}" fill-opacity="{o:.3}" stroke="{stroke}" stroke-width="{w_px}" stroke-linejoin="round"/>"#,
+                top_d.trim_end(), o = p.opacity,
+            ).unwrap();
+        }
+    }
+    writeln!(svg, "  </g>").unwrap();
+}
+
 impl SvgRenderer {
+    /// The raised bands on a globe: [`paint_terraces_globe`], with the fill read as
+    /// the cube's terraces read it.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn write_surface_globe(
+        &self, svg: &mut String, layer: &Layer, df: &DataFrame, whole: &Whole<'_>,
+        x_field: &str, y_field: &str, zs: (f64, f64),
+        color_map: &HashMap<String, String>, ramp: &[String], clip: &str,
+        g: &crate::render::globe::Globe,
+    ) {
+        let (Some(x_col), Some(y_col), Some(rings), Some(levels)) = (
+            df.float_col(x_field), df.float_col(y_field),
+            df.float_col(crate::transform::FIELD_RING), df.float_col(crate::transform::FIELD_LEVEL),
+        ) else { return };
+        let mapped = layer.encodings.contains_key(&Channel::Color);
+        let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
+        let st = &layer.style;
+        let default_color = super::set_color(layer).unwrap_or_else(|| PALETTE_GOG[0].to_string());
+        let mesh_color = st.border_color.as_deref().map(esc);
+        let paint = Paint {
+            labels: color_labels.map(|c| &c[..]),
+            vals: match mapped {
+                false => Some(levels),
+                true => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)).map(|c| &c[..]),
+            },
+            scale: match mapped {
+                false => whole.scale(crate::transform::FIELD_LEVEL, None),
+                true => whole.channel_scale(layer, &Channel::Color),
+            },
+            map: color_map,
+            ramp,
+            default_color: &default_color,
+            fade: None,
+            fade_scale: scale::ChannelScale::unbound(),
+            opacity: st.opacity.unwrap_or(1.0),
+            mesh_color: mesh_color.as_deref(),
+            mesh_width: st.border_size.unwrap_or(SEAM),
+        };
+        paint_terraces_globe(svg, (x_col, y_col, rings, levels), zs.1.max(zs.0), clip, g, &paint);
+    }
+
     // -----------------------------------------------------------------------
     // Mark: surface — the sheet, in `space`
     // -----------------------------------------------------------------------
@@ -196,8 +453,19 @@ impl SvgRenderer {
         let Some(z_col) = df.float_col(z_field) else { return };
 
         let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
-        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field));
-        let color_scale = whole.channel_scale(layer, &Channel::Color);
+        // A raised band is colored by its level when no column is mapped, as the
+        // same bands are on a `zone` and their contours on a `path`: the reading
+        // that cut the field into levels colors by them on every mark.
+        let banded = crate::legality::banded_surface(layer);
+        let level_color = banded && !layer.encodings.contains_key(&Channel::Color);
+        let color_vals = match level_color {
+            true => df.float_col(crate::transform::FIELD_LEVEL),
+            false => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)),
+        };
+        let color_scale = match level_color {
+            true => whole.scale(crate::transform::FIELD_LEVEL, None),
+            false => whole.channel_scale(layer, &Channel::Color),
+        };
         // The fade, read exactly as the ramp is — `bar`'s two lines, one mark over.
         let fade_vals = layer.encodings.get(&Channel::Opacity).and_then(|c| df.float_col(&c.field));
         let fade_scale = whole.channel_scale(layer, &Channel::Opacity);
@@ -240,6 +508,14 @@ impl SvgRenderer {
             mesh_width,
         };
         let mut faces: Vec<Face> = Vec::new();
+
+        if banded {
+            let (Some(x_col), Some(y_col), Some(rings)) = (
+                df.float_col(x_field), df.float_col(y_field), df.float_col(crate::transform::FIELD_RING),
+            ) else { return };
+            paint_terraces(svg, (x_col, y_col, rings, z_col), (xs, ys, zs), clip, scene, &paint);
+            return;
+        }
 
         // **Which floor was this layer handed?** The one question that divides the two
         // geometries a surface draws (spec §15), and it is read off the data rather

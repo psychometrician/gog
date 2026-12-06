@@ -96,6 +96,12 @@ pub(super) fn synth_axis_names_a_column(
     spec: &PlotSpec, layer: &Layer, df: &DataFrame, channel: &Channel, field: &str,
 ) -> Option<String> {
     let ts = &layer.transforms;
+    // A `surface` outside the cube and the globe is refused by `check_surface`,
+    // toward the space it needs; read as flat here, it was told its `y` is a
+    // density axis it never has (ruled 2026-12-06).
+    if layer.mark == Mark::Surface && !matches!(space_of(spec), SpaceKind::Space | SpaceKind::Globe) {
+        return None;
+    }
     // **`bounds` draws the axis from its own two columns**, so a category named on
     // it is never read: `ribbon * bounds(zero, height) + x(at) + y(group)` drew one
     // comb through every group, under a `y` axis titled with the category over the
@@ -540,7 +546,7 @@ pub fn has_no_measure_axis(mark: &Mark) -> bool {
 /// as the cube's bar does on its floor.
 pub fn cuts_both_positions(mark: &Mark, space: SpaceKind) -> bool {
     has_no_measure_axis(mark)
-        || (space == SpaceKind::Globe && *mark == Mark::Bar)
+        || (space == SpaceKind::Globe && matches!(mark, Mark::Bar | Mark::Surface))
         || (space == SpaceKind::Space
             && (is_slot_mark(mark) || matches!(mark, Mark::Surface | Mark::Point))
             && mark_draws_in_space(mark, space))

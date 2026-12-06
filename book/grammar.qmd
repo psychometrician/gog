@@ -168,7 +168,7 @@ description cannot.
 | `path` | Rows connected in *the table's order*: a route that may return the way it came; takes `style(arrow = )` |
 | `rule` | A line at one position, spanning the other axis: reference lines, and rugs via `style(reach = "edge")` |
 | `zone` | A shaded region: bounded where its sides are known, spanning the whole panel where they are not. Five things can decide the sides: a **categorical position** (each category gets its own slot: the tile plot), `bounds` (names them), `bin` (cuts them: the heatmap), `density` (cuts or traces them), and a **boundary** (the data draws them: the choropleth, in `map()`) |
-| `surface` | A sheet above the x-y plane: one row per (x, y) crossing, with a face between each block of four, or one row per cut cell, drawn flat at its own height. The only mark that must be drawn in [`space()`](space.qmd), the 3-D cube |
+| `surface` | A sheet above the x-y plane: one row per (x, y) crossing, with a face between each block of four, or one row per cut cell, drawn flat at its own height. Drawn in the 3-D cube, [`space()`](space.qmd). On a [`globe()`](globe.qmd) it draws only the bands of `density(levels = )`, raised as plateaus |
 | `edge` | A stroke between two named things: one row per relation of a network. Its endpoints come from `layout`, and it draws in `network()` or, in the cube, `space()` |
 
 ## Channels: a column made visible {#channels-a-column-made-visible}

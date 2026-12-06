@@ -365,7 +365,9 @@ const text     = mark_atom("text")
 A sheet over a grid of samples, for data in three dimensions.
 
 It takes three positions, `x`, `y` and `z`, all numbers, and one row for each
-place where an `x` value meets a `y` value. It draws only in the cube.
+place where an `x` value meets a `y` value. It draws in the cube. On a
+[`globe`](@ref) it draws one thing: `surface * density(levels = 6)` raises the
+bands of a density along the radius, each to the lower of its two levels.
 
 $MARK_HELP
 
@@ -962,9 +964,11 @@ divides each cell's count by the cell's area on the earth.
   points you to `adjust`.
 - `levels`: how many levels to cut a two-dimensional density into, one whole
   number:
-  `path * density(levels = 8)` traces their boundaries, and
-  `zone * density(levels = 8)` fills between them. Refused on a density curve,
-  which is one line with nothing to cut.
+  `path * density(levels = 8)` traces their boundaries,
+  `zone * density(levels = 8)` fills between them, and
+  `surface * density(levels = 8)` raises each band to the lower of its two levels,
+  in the cube or on a [`globe`](@ref). Refused on a density curve, which is one
+  line with nothing to cut.
 - `compare`: what a violin's width means from one category to the next.
   `"count"` (the default) scales each violin by its group's number of rows, so a
   thin violin is a small group. `"shape"` draws every violin with the same area,
@@ -2703,7 +2707,9 @@ draws a spike in each cell instead, its length the number of rows there, and
 `bar * bin * mean + z(<column>)` draws the mean of a column. A spike is one
 line, so it holds one value: a `color()` split and `* stack` are refused, and
 `| facet()` or `play()` draws each group on its own globe or in its own frame.
-Hexagons, `bin(tiling = "hex")`, are refused on a globe.
+`surface * density(levels = 6)` raises the bands of the density along the radius
+instead, each to the lower of its two levels; turn the globe so the bands are near its edge to see their height. Hexagons, `bin(tiling = "hex")`, are refused on a
+globe.
 
 # Arguments
 - `turn`: degrees of longitude the view faces; 0 when left out. Any number is

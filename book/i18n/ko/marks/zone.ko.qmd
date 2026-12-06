@@ -520,7 +520,7 @@ data(iris_flowers) + zone * density(levels = 8) +
 
 *"iris flowers에서: 높이 8개의 density로 도출한 zone, x는 sepal length, y는 petal length, viridis 팔레트로."*
 
-이렇게 그린 그래프를 **filled contour**라고 하며, `levels`은 `path`에 쓰는 것과 같은 인수입니다. `levels`의 뜻은 이변량 밀도를 그 개수만큼의 단계로 나누라는 것 하나뿐입니다. 나눈 결과를 그리는 방식은 마크마다 다릅니다. path는 경계를 선으로 긋고, zone은 경계와 경계 사이를 칠합니다. 그러니 둘은 서로 다른 기능이 아니라 변환 하나를 두 마크로 그린 것이며, 칠한 부분의 경계는 등고선과 정확히 겹칩니다.
+이렇게 그린 그래프를 **filled contour**라고 하며, `levels`은 `path`에 쓰는 것과 같은 인수입니다. `levels`의 뜻은 이변량 밀도를 그 개수만큼의 단계로 나누라는 것 하나뿐입니다. 나눈 결과를 그리는 방식은 마크마다 다릅니다. path는 경계를 선으로 긋고, zone은 경계와 경계 사이를 칠하며, surface는 경계와 경계 사이를 저마다 평평한 윗면(plateau)으로 올려 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#plateaus-at-the-levels-of-a-density) 장). 그러니 마크마다 기능이 따로 있는 것이 아니라 변환 하나를 세 마크로 그린 것이며, 칠한 부분의 경계는 등고선과 정확히 겹칩니다.
 
 ```{r}
 data(iris_flowers) + path * density(levels = 8) +
@@ -530,7 +530,7 @@ data(iris_flowers) + path * density(levels = 8) +
 
 *"iris flowers에서: 높이 8개의 density로 도출한 path, x는 sepal length, y는 petal length, viridis 팔레트로."*
 
-이렇게 변환 하나로 세 가지 그래프를 그릴 수 있습니다. [`line * density`](../transforms.qmd#density-kernel-density-estimate)는 곡선을, `zone * density`는 색을 칠한 칸을, `path * density`는 등고선을 그립니다.
+이렇게 변환 하나로 네 가지 그래프를 그릴 수 있습니다. [`line * density`](../transforms.qmd#density-kernel-density-estimate)는 곡선을, `zone * density`는 색을 칠한 칸을, `path * density`는 등고선을, `surface * density`는 정육면체 안의 곡면을 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#the-third-geometry-of-one-field) 장).
 
 칠한 부분은 하나가 다른 하나를 감싸듯 겹겹이 놓입니다. 밀도가 높은 곳은 대개 밀도가 낮은 곳 안에 있으므로, gog는 가장 바깥 부분을 먼저 칠하고 안쪽 부분을 차례로 덧칠합니다. 칠한 부분에 구멍이 있을 수도 있습니다. 점이 원 둘레를 따라 놓여 있으면 가운데의 밀도가 낮으므로, 칠한 부분마다 가운데에 구멍이 생깁니다. gog는 칠한 부분마다 이 구멍을 비워 두므로, 가운데는 칠하지 않은 채로 남습니다.
 

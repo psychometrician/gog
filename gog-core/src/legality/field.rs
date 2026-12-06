@@ -73,6 +73,9 @@ pub enum FieldGeometry {
 /// the curve `path` would have drawn. That is why one number serves both marks
 /// instead of one of them needing a second name.
 pub fn field_geometry(layer: &Layer) -> Option<FieldGeometry> {
+    if banded_surface(layer) {
+        return Some(FieldGeometry::Rings);
+    }
     if !measures_cells(&layer.mark, &layer.transforms) {
         return None;
     }
@@ -82,6 +85,20 @@ pub fn field_geometry(layer: &Layer) -> Option<FieldGeometry> {
         _ if banded && layer.transforms.contains(&Transform::Density) => FieldGeometry::Rings,
         _ => FieldGeometry::Cells,
     })
+}
+
+/// Is this a **raised level set**: `surface * density(levels = )` in the cube?
+///
+/// The field is cut into the bands `zone` fills, and each band is lifted to the
+/// level it was cut at (ruled 2026-12-06). The sheet is then a stepped mountain
+/// whose every edge is a contour: a terrace per band, and a wall along each
+/// contour from the band below to the band above. The measurement still goes into
+/// the height, as on every surface, so it is the `level` column the cube's third
+/// axis reads, where the unbanded sheet reads `density`.
+pub fn banded_surface(layer: &Layer) -> bool {
+    layer.mark == Mark::Surface
+        && layer.transforms.contains(&Transform::Density)
+        && layer.density.as_ref().is_some_and(|d| d.levels.is_some())
 }
 
 /// Which column this reading measured itself by — the one `color` titles itself from

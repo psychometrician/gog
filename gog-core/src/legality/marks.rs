@@ -285,6 +285,26 @@ pub(super) fn check_surface(
     if layer.mark != Mark::Surface {
         return;
     }
+    // **A globe draws one sheet: the bands of a density, raised** (ruled 2026-12-06).
+    // The radius is the one direction the sphere has to spare, and a band cut at a
+    // level has one height to stand at. A sheet through a `z` column, or a density
+    // left whole, asks the sphere for a height at every point of a surface it is
+    // already curved over, so it is refused toward the cube and toward the bands.
+    if space_of(spec) == SpaceKind::Globe {
+        if !banded_surface(layer) {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: "gog: on a `globe()`, a `surface` draws one thing: the bands of a \
+                          density, each raised along the radius to the lower of its two levels — \
+                          `surface * density(levels = <n>) + x(<lon>) + y(<lat>)`. A sheet \
+                          through a height column needs the cube: \
+                          `surface + x(<a>) + y(<b>) + z(<h>) + space()`. To shade a place by \
+                          a quantity on the globe, use `zone * bin` or `zone * density`."
+                    .to_string(),
+            });
+        }
+        return;
+    }
     if space_of(spec) != SpaceKind::Space {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,

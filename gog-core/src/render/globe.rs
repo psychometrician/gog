@@ -132,6 +132,15 @@ impl Globe {
         })
     }
 
+    /// A place lifted to `rho` sphere radii from the center: its pixel point and
+    /// its `w`, the dot with the view vector, positive on the facing hemisphere.
+    /// What a raised band stands on (ruled 2026-12-06), the spike's `at` for a
+    /// whole ring rather than one radius.
+    pub(crate) fn lifted(&self, lon: f64, lat: f64, rho: f64) -> (f64, f64, f64) {
+        let (u, v, w) = self.device(lon, lat);
+        (self.cx + self.r * rho * u, self.cy - self.r * rho * v, w)
+    }
+
     /// Does this view see the place? The same test `place` makes, exposed so a
     /// caller can count a layer's hidden rows without building screen points.
     pub(crate) fn front(&self, lon: f64, lat: f64) -> bool {

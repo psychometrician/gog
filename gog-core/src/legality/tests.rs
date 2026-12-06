@@ -2848,26 +2848,48 @@ fn a_surface_refuses_a_category_on_the_floor_and_names_the_bar_that_takes_one() 
         "the refusal's own direction must draw: {:?}", msgs(&check(&recommended, &d4)));
 }
 
-#[test]
-fn levels_are_refused_on_a_surface_toward_the_two_marks_that_band_a_field() {
-    // A level set is a region *in the plane*, and a surface has already spent the
-    // third axis on the measurement — so a band on a sheet could only be a color,
-    // which is `zone`'s reading of the same request. Refused with direction rather
-    // than accepted and ignored, which is what `zone * density(levels = )` itself
-    // did for a while.
-    let spec = PlotSpec::new().data("t").x("x").y("y")
-        .coord(CoordSpace::Space(crate::ir::SpaceView::default()))
-        .layer({
-            let mut l = Layer::new(Mark::Surface).transform(Transform::Density);
-            l.density = Some(crate::ir::DensitySpec {
-                adjust: None, bandwidth: None, levels: Some(5), compare: None, reach: None, places: None, support: (None, None),
-            });
-            l
+/// The banded surface, in each space it is asked of.
+fn banded_surface_in(space: CoordSpace, levels: Option<usize>) -> PlotSpec {
+    PlotSpec::new().data("t").x("x").y("y").coord(space).layer({
+        let mut l = Layer::new(Mark::Surface).transform(Transform::Density);
+        l.density = Some(crate::ir::DensitySpec {
+            adjust: None, bandwidth: None, levels, compare: None, reach: None, places: None, support: (None, None),
         });
-    let d = check(&spec, &grid_data(6, 6));
+        l
+    })
+}
+
+#[test]
+fn levels_raise_the_bands_of_a_surface_in_the_cube_and_on_a_globe() {
+    // Refused until 2026-12-06 as a band with "no axis left" to stand on. Each band
+    // is a terrace raised to the level it was cut at (ruled 2026-12-06), so the
+    // height still carries the measurement, in the cube and along a globe's radius.
+    for space in [CoordSpace::Space(crate::ir::SpaceView::default()),
+                  CoordSpace::Globe(crate::ir::GlobeView::default())] {
+        let d = check(&banded_surface_in(space.clone(), Some(5)), &grid_data(6, 6));
+        assert!(d.iter().all(|x| !x.is_fatal()), "{space:?}: {:?}", msgs(&d));
+    }
+}
+
+#[test]
+fn a_flat_surface_with_levels_is_refused_once_toward_the_space_it_needs() {
+    // Four messages answered this one mistake, and two disagreed about `levels`
+    // (a curve has none; a sheet has no axis for them). The density checks now
+    // defer to the one that says what is missing (ruled 2026-12-06).
+    let d = check(&banded_surface_in(CoordSpace::Flat, Some(5)), &grid_data(6, 6));
     assert_eq!(kinds(&d), vec![DiagnosticKind::Illegal], "{:?}", msgs(&d));
-    assert!(d[0].message.contains("zone * density"), "{}", d[0].message);
-    assert!(d[0].message.contains("path * density"), "{}", d[0].message);
+    assert!(d[0].message.contains("needs the cube"), "{}", d[0].message);
+}
+
+#[test]
+fn a_globe_draws_a_surface_only_as_raised_bands() {
+    // `bar`'s precedent: the globe column draws the mark in one reading, and any
+    // other is refused toward it and toward the cube (ruled 2026-12-06).
+    let d = check(&banded_surface_in(CoordSpace::Globe(crate::ir::GlobeView::default()), None),
+        &grid_data(6, 6));
+    assert_eq!(kinds(&d), vec![DiagnosticKind::Illegal], "{:?}", msgs(&d));
+    assert!(d[0].message.contains("surface * density(levels = <n>)"), "{}", d[0].message);
+    assert!(d[0].message.contains("space()"), "{}", d[0].message);
 }
 
 #[test]
@@ -9474,18 +9496,20 @@ fn spaces_matrix_covers_every_space_and_mark() {
             "{m:?}: the plane and the circle must agree about which marks draw"
         );
     }
-    // **The globe column, stated whole and by name: `map`'s five and one
+    // **The globe column, stated whole and by name: `map`'s five and two
     // more.** The sphere spends both positions on the place, so the marks
     // that place something stand on both — and the sphere alone has a
     // direction to spare, the radius, so `bar` stands here and not on the
-    // flattening. Exactly that one cell may separate the two columns; any
-    // other drift is this assertion failing.
+    // flattening, and so does `surface` as raised bands (ruled 2026-12-06).
+    // Exactly those two cells may separate the two columns; any other drift is
+    // this assertion failing.
     for m in &ALL_MARKS {
         let drawn = matches!(m,
-            Mark::Point | Mark::Text | Mark::Path | Mark::Rule | Mark::Zone | Mark::Bar);
+            Mark::Point | Mark::Text | Mark::Path | Mark::Rule | Mark::Zone | Mark::Bar
+                | Mark::Surface);
         assert_eq!(sc("globe", mark_name(m)), drawn,
             "{m:?}: the globe column and the renderer disagree");
-        let expect_match = *m != Mark::Bar;
+        let expect_match = !matches!(m, Mark::Bar | Mark::Surface);
         assert_eq!(sc("globe", mark_name(m)) == sc("map", mark_name(m)), expect_match,
             "{m:?}: the sphere and its flattening may differ only where the radius is");
     }

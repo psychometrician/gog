@@ -89,7 +89,9 @@ it is usually written with \code{range} or \code{confidence}.}
 \item{\code{rule}}{A reference line across the panel -- the threshold everything
 else is compared against.}
 \item{\code{zone}}{Shades a rectangular region of the panel.}
-\item{\code{surface}}{A sheet over a grid of samples, for three-dimensional data.}
+\item{\code{surface}}{A sheet over a grid of samples, for three-dimensional data.
+On a \code{\link[=globe]{globe()}} it draws only \code{surface * density(levels = 6)}, the bands
+of a density raised along the radius.}
 \item{\code{edge}}{One stroke for each row of a table of links, between the two
 things the row names. It takes no \code{x} or \code{y}: \code{layout()} places each
 thing once, and the edges are drawn inside \code{network()}.}
