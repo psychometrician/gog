@@ -42,6 +42,10 @@ from .spec import Atom, CallableAtom, _shadowed
 # ---------------------------------------------------------------------------
 
 
+# Each exported word is followed by a string: the opening of its help, which is
+# what an editor shows when the pointer rests on the word, since an editor does
+# not run `_helped`. `tools/docstrings.py` writes those strings from the help,
+# and the suite fails until it is run after the help changes.
 def _helped(atom: Atom, summary: str, family: str, about: str, examples: str) -> Atom:
     """Attach help to an exported atom: a one-line summary, the family's shared
     paragraph, what this word does, and its examples."""
@@ -78,6 +82,7 @@ point = _helped(Atom("mark", mark="point"), "The point mark: one dot for each ro
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg)
 """)
+"""The point mark: one dot for each row."""
 line = _helped(Atom("mark", mark="line"), "The line mark: the rows joined in x order.",
                _MARK_FAMILY, """
     `line` connects the rows in x order. It shows how one value changed over
@@ -90,6 +95,7 @@ line = _helped(Atom("mark", mark="line"), "The line mark: the rows joined in x o
     ...          "sales": [120, 135, 128, 150, 162]}
     >>> p = data(sales) + line + x(col.year) + y(col.sales)
 """)
+"""The line mark: the rows joined in x order."""
 path = _helped(Atom("mark", mark="path"), "The path mark: the rows joined in the table's order.",
                _MARK_FAMILY, """
     `path` connects the rows in the order of the table rather than in x
@@ -104,6 +110,7 @@ path = _helped(Atom("mark", mark="path"), "The path mark: the rows joined in the
     ...           "waiting": [79, 54, 74, 62, 85, 55, 88, 85, 51, 85, 54, 84]}
     >>> p = data(geyser) + path + point + x(col.eruptions) + y(col.waiting)
 """)
+"""The path mark: the rows joined in the table's order."""
 rule = _helped(Atom("mark", mark="rule"), "The rule mark: a reference line across the panel.",
                _MARK_FAMILY, """
     `rule` draws a reference line across the panel: the threshold everything
@@ -122,6 +129,7 @@ rule = _helped(Atom("mark", mark="rule"), "The rule mark: a reference line acros
     >>> limit = {"mpg": [20]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg) + data(limit) + rule
 """)
+"""The rule mark: a reference line across the panel."""
 zone = _helped(Atom("mark", mark="zone"), "The zone mark: a shaded region of the panel.",
                _MARK_FAMILY, """
     `zone` shades a rectangular region of the panel. Where its sides are known
@@ -140,6 +148,7 @@ zone = _helped(Atom("mark", mark="zone"), "The zone mark: a shaded region of the
     ...      + data(target) + zone * bounds(col.lower, col.upper)
     ...      + line + point)
 """)
+"""The zone mark: a shaded region of the panel."""
 area = _helped(Atom("mark", mark="area"), "The area mark: the region under a line, filled.",
                _MARK_FAMILY, """
     `area` fills the region between the values and the baseline.
@@ -148,6 +157,7 @@ area = _helped(Atom("mark", mark="area"), "The area mark: the region under a lin
     ...          "sales": [120, 135, 128, 150, 162]}
     >>> p = data(sales) + area + x(col.year) + y(col.sales)
 """)
+"""The area mark: the region under a line, filled."""
 bar = _helped(Atom("mark", mark="bar"), "The bar mark: a rectangle from the baseline to the value.",
               _MARK_FAMILY, """
     `bar` draws a rectangle from the baseline to the value. It shows how large
@@ -159,6 +169,7 @@ bar = _helped(Atom("mark", mark="bar"), "The bar mark: a rectangle from the base
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> p = data(cars) + bar + x(col.car) + y(col.mpg)
 """)
+"""The bar mark: a rectangle from the baseline to the value."""
 step = _helped(Atom("mark", mark="step"), "The step mark: a line that stays level until the value changes.",
                _MARK_FAMILY, """
     `step` draws a line of horizontal and vertical pieces: each value stays
@@ -168,6 +179,7 @@ step = _helped(Atom("mark", mark="step"), "The step mark: a line that stays leve
     ...          "sales": [120, 135, 128, 150, 162]}
     >>> p = data(sales) + step + x(col.year) + y(col.sales)
 """)
+"""The step mark: a line that stays level until the value changes."""
 interval = _helped(Atom("mark", mark="interval"), "The interval mark: a segment from a low value to a high one.",
                    _MARK_FAMILY, """
     `interval` draws a segment from a low value to a high one at each
@@ -182,6 +194,7 @@ interval = _helped(Atom("mark", mark="interval"), "The interval mark: a segment 
     ...                             6, 5.1, 5.9, 5.6]}
     >>> p = data(flowers) + interval * range + x(col.species) + y(col.petal_length)
 """)
+"""The interval mark: a segment from a low value to a high one."""
 ribbon = _helped(Atom("mark", mark="ribbon"), "The ribbon mark: a band between two values across a span.",
                  _MARK_FAMILY, """
     `ribbon` draws a band between two values across a span. Like `interval`
@@ -198,6 +211,7 @@ ribbon = _helped(Atom("mark", mark="ribbon"), "The ribbon mark: a band between t
     >>> p = (data(trees) + ribbon * range + line * mean
     ...      + x(col.age) + y(col.circumference))
 """)
+"""The ribbon mark: a band between two values across a span."""
 text = _helped(Atom("mark", mark="text"), "The text mark: a string at each position.",
                _MARK_FAMILY, """
     `text` draws the string given by `label` at each position. `label` is its
@@ -211,6 +225,7 @@ text = _helped(Atom("mark", mark="text"), "The text mark: a string at each posit
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> p = data(cars) + text + x(col.wt) + y(col.mpg) + label(col.car)
 """)
+"""The text mark: a string at each position."""
 # A sheet through the samples, and the one mark that draws in the cube alone. Its
 # rows are nodes: the grid the two position columns describe is recovered rather
 # than declared, so it wants one row per (x, y) crossing. Three positions, all
@@ -234,6 +249,7 @@ surface = _helped(Atom("mark", mark="surface"), "The surface mark: a sheet over 
     ...                    0.435, 0.846, 0.846, 0.435, 0.223, 0.435, 0.435, 0.223]}
     >>> p = data(hill) + surface + x(col.x) + y(col.y) + z(col.height)
 """)
+"""The surface mark: a sheet over a grid of samples."""
 # The stroke whose two endpoints the layout supplies — one row is one edge of a
 # graph. Nothing binds to its positions; its minimum syllable is
 # `edge * layout(col.a, col.b)` inside `network()`, and like `surface` it does
@@ -252,6 +268,7 @@ edge = _helped(Atom("mark", mark="edge"), "The edge mark: a stroke between two c
     ...          "receiver": ["Bob", "Cy", "Cy", "Dee", "Ann"]}
     >>> p = data(links) + edge * layout(col.sender, col.receiver) + network()
 """)
+"""The edge mark: a stroke between two connected things."""
 
 
 # `box` — the box-and-whisker mark, with its one knob.
@@ -309,6 +326,9 @@ box = with_help(_Box("mark", mark="box"), """
 
     >>> r = data(flowers) + box(whiskers="range") + x(col.species) + y(col.sepal_length)
 """)
+"""box(whiskers=None)
+
+The box mark: a box-and-whisker summary of each group."""
 
 # ---------------------------------------------------------------------------
 # Transforms — used with `*`:  bar * bin,  line * smooth
@@ -467,6 +487,9 @@ smooth = with_help(_Smooth("transform", transform="smooth"), """
     >>> q = (data(geyser) + x(col.eruptions) + y(col.waiting)
     ...      + point * smooth(places=10))
 """)
+"""smooth(*, places=None, span=None)
+
+A fitted trend through the points (a LOESS curve)."""
 straight = with_help(_Straight("transform", transform="straight"), """
     straight(*, places=None)
 
@@ -510,6 +533,9 @@ straight = with_help(_Straight("transform", transform="straight"), """
     >>> q = (data(geyser) + x(col.eruptions) + y(col.waiting)
     ...      + point * straight(places=10))
 """)
+"""straight(*, places=None)
+
+The least-squares line through the points."""
 count = _helped(Atom("transform", transform="count"),
                 "The count transform: the number of rows in each group.",
                 _TRANSFORM_FAMILY, """
@@ -531,6 +557,7 @@ count = _helped(Atom("transform", transform="count"),
     >>> counts = bar * count
     >>> c = data(cars) + counts + x(col.cylinders)
 """)
+"""The count transform: the number of rows in each group."""
 sum = _helped(Atom("transform", transform="sum"),
               "The sum transform: the total of the measure in each group.",
               _TRANSFORM_FAMILY, """
@@ -543,6 +570,7 @@ sum = _helped(Atom("transform", transform="sum"),
     ...            "people": [122, 167, 528, 673, 203, 118, 178, 212]}
     >>> p = data(titanic) + bar * sum + x(col.travel_class) + y(col.people)
 """)
+"""The sum transform: the total of the measure in each group."""
 mean = _helped(Atom("transform", transform="mean"),
                "The mean transform: the mean of the measure in each group.",
                _TRANSFORM_FAMILY, """
@@ -556,6 +584,7 @@ mean = _helped(Atom("transform", transform="mean"),
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> m = data(cars) + bar * mean + x(col.cylinders) + y(col.mpg)
 """)
+"""The mean transform: the mean of the measure in each group."""
 median = _helped(Atom("transform", transform="median"),
                  "The median transform: the middle value of the measure in each group.",
                  _TRANSFORM_FAMILY, """
@@ -569,6 +598,7 @@ median = _helped(Atom("transform", transform="median"),
     ...                            30, 51, 75, 108]}
     >>> p = data(trees) + line * median + x(col.age) + y(col.circumference)
 """)
+"""The median transform: the middle value of the measure in each group."""
 max = _helped(Atom("transform", transform="max"),
               "The max transform: the largest value of the measure in each group.",
               _TRANSFORM_FAMILY, """
@@ -581,6 +611,7 @@ max = _helped(Atom("transform", transform="max"),
     ...         "hp": [110, 110, 93, 110, 175, 105, 245, 62]}
     >>> p = data(cars) + bar * max + x(col.cylinders) + y(col.hp)
 """)
+"""The max transform: the largest value of the measure in each group."""
 min = _helped(Atom("transform", transform="min"),
               "The min transform: the smallest value of the measure in each group.",
               _TRANSFORM_FAMILY, """
@@ -593,6 +624,7 @@ min = _helped(Atom("transform", transform="min"),
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> p = data(cars) + bar * min + x(col.cylinders) + y(col.mpg)
 """)
+"""The min transform: the smallest value of the measure in each group."""
 proportion = _helped(Atom("transform", transform="proportion"),
                      "The proportion transform: each group's share of the total.",
                      _TRANSFORM_FAMILY, """
@@ -603,6 +635,7 @@ proportion = _helped(Atom("transform", transform="proportion"),
     >>> cars = {"cylinders": ["6", "6", "4", "6", "8", "6", "8", "4"]}
     >>> p = data(cars) + bar * proportion + x(col.cylinders)
 """)
+"""The proportion transform: each group's share of the total."""
 
 _COLLISION_FAMILY = """
     When several marks land in the same place, something has to decide where
@@ -634,6 +667,7 @@ dodge = _helped(Atom("transform", transform="dodge"),
     >>> d = (data(titanic) + bar * sum * dodge + x(col.travel_class)
     ...      + y(col.people) + color(col.survived))
 """)
+"""The dodge modifier: marks that share a place, set side by side."""
 # The fourth collision modifier, and the one whose collision is ink: `text * repel`
 # moves labels that overlap each other, where `dodge`/`stack`/`jitter` move marks
 # that share a position. Bare like `dodge`, and for the same reason — a label moves
@@ -657,6 +691,7 @@ repel = _helped(Atom("transform", transform="repel"),
     >>> p = (data(cars) + point + text * repel
     ...      + x(col.wt) + y(col.mpg) + label(col.car))
 """)
+"""The repel modifier: overlapping labels moved apart until they can be read."""
 
 
 def _whole_number(value: Any, atom: str, argument: str, example: str) -> int:
@@ -773,6 +808,9 @@ bin = with_help(_Bin("transform", transform="bin"), """
 
     >>> hd = data(geyser) + bar * bin * density + x(col.eruptions)
 """)
+"""bin(bins=None, width=None, tiling=None)
+
+Cut a continuous column into equal-width bins: the histogram transform."""
 
 
 # `density` — the smooth estimate; `levels` cuts a field into bands;
@@ -919,6 +957,9 @@ density = with_help(_Density("transform", transform="density"), """
     >>> d4 = (data(geyser) + bar * bin * density + line * density
     ...       + x(col.eruptions))
 """)
+"""density(adjust=None, bandwidth=None, levels=None, compare=None, reach=None, places=None)
+
+Estimate the smooth density of a continuous column (a kernel density estimate)."""
 
 
 # `confidence` — the mean's interval per group, 0.95 unless told otherwise.
@@ -978,6 +1019,9 @@ confidence = with_help(_Confidence("transform", transform="confidence"), """
 
     >>> q = data(flowers) + interval * confidence(0.99) + x(col.species) + y(col.petal_length)
 """)
+"""confidence(level=None)
+
+The confidence interval of the mean in each group."""
 
 
 # `smooth_band` — the band around a `smooth` line, 0.95 unless told otherwise.
@@ -1050,6 +1094,9 @@ smooth_band = with_help(_SmoothBand("transform", transform="smooth_band"), """
     >>> p = (data(geyser) + x(col.eruptions) + y(col.waiting) + point
     ...      + ribbon * smooth_band + line * smooth)
 """)
+"""smooth_band(level=None, places=None, span=None)
+
+The band around a `smooth` curve: the fit's confidence band."""
 
 
 # `straight_band` — the band around a `straight` line, 0.95 unless told otherwise.
@@ -1122,6 +1169,9 @@ straight_band = with_help(_StraightBand("transform", transform="straight_band"),
     >>> q = (data(geyser) + x(col.eruptions) + y(col.waiting) + point
     ...      + ribbon * straight_band(0.99) + line * straight)
 """)
+"""straight_band(level=None, places=None)
+
+The band around a `straight` line: the interval of the fitted line's mean."""
 
 
 # `deviation` — the spread band per group, one standard deviation unless told.
@@ -1182,6 +1232,10 @@ deviation = with_help(_Deviation("transform", transform="deviation"), """
 
     >>> q = data(flowers) + interval * deviation(2) + x(col.species) + y(col.petal_length)
 """)
+"""deviation(multiplier=None)
+
+The spread around the mean in each group: the mean, plus and minus some
+standard deviations."""
 
 
 # `quantile` — the value at one probability. No default; 0.5 is `median`.
@@ -1238,6 +1292,9 @@ quantile = with_help(_Quantile("transform", transform="quantile"), """
     >>> p = (data(trees) + x(col.age) + y(col.circumference)
     ...      + line * quantile(0.9) + line * median)
 """)
+"""quantile(p=None)
+
+The p-th quantile of the measure in each group."""
 
 
 # `range` — the band per group, the whole group unless told otherwise.
@@ -1324,6 +1381,9 @@ range = with_help(_Range("transform", transform="range"), """
     ...                             6, 5.1, 5.9, 5.6]}
     >>> p = data(flowers) + interval * range(0.25, 0.75) + x(col.species) + y(col.petal_length)
 """)
+"""range(low=None, high=None)
+
+A band between two quantiles in each group, for `interval` and `ribbon`."""
 
 
 # `jitter` — the categorical-axis spread, a multiple of the default.
@@ -1380,6 +1440,10 @@ jitter = with_help(_Jitter("transform", transform="jitter"), """
     ...                             6.3, 5.8, 7.1, 6.3]}
     >>> p = data(flowers) + point * jitter + x(col.species) + y(col.sepal_length)
 """)
+"""jitter(amount=None)
+
+Move points that fall on the same place apart, along the categorical axis
+only."""
 
 
 # `stack` — the measure-axis pile, optionally filled to 1.
@@ -1474,6 +1538,10 @@ stack = with_help(_Stack("transform", transform="stack"), """
     >>> f = (data(titanic) + bar * sum * stack(share=True) + x(col.travel_class)
     ...      + y(col.people) + color(col.survived))
 """)
+"""stack(share=None, baseline=None)
+
+Pile the marks of each group end to end, so the total is the height of
+the pile."""
 
 
 # `cumulative` — the running total along the measured axis.
@@ -1576,6 +1644,9 @@ cumulative = with_help(_Cumulative("transform", transform="cumulative"), """
     ...      + bar * cumulative(start_from="previous", total=True) + color(col.direction)
     ...      + text * cumulative(start_from="previous", total=True) + label(col.amount))
 """)
+"""cumulative(share=None, start_from=None, total=None)
+
+The running total of a measure, along its axis."""
 
 
 def bounds(
@@ -2823,6 +2894,9 @@ space = with_help(_Space("coord_space", turn=30.0, tilt=25.0), """
     >>> q = (data(links) + edge * layout(col.sender, col.receiver)
     ...      + point * layout(col.sender, col.receiver) + space)
 """)
+"""space(turn=30, tilt=25)
+
+View a 3-D plot from an angle."""
 
 
 # `polar` — the plane bent into a circle: x is the angle, y the radius.
@@ -2868,6 +2942,9 @@ polar = with_help(_Polar("coord_polar", start=0.0), """
     >>> cars = {"cylinders": ["6", "6", "4", "6", "8", "6", "8", "4"]}
     >>> p = data(cars) + bar * count + x(col.cylinders) + polar()
 """)
+"""polar(start=0)
+
+Bend the plane into a circle."""
 
 
 # `nest` — the panel packed with nested regions: the measure becomes an area.
@@ -2926,6 +3003,9 @@ nest = with_help(_Nest("coord_nest"), """
     >>> p = (data(titanic) + bar * sum + y(col.people)
     ...      + color(col.travel_class) + nest())
 """)
+"""nest()
+
+Pack the panel with nested regions: the treemap."""
 
 
 # `globe` — the sphere itself, viewed: x is longitude, y is latitude.
@@ -2998,6 +3078,9 @@ globe = with_help(_Globe("coord_globe", turn=0.0, tilt=0.0), """
     >>> p = (data(quakes) + point + x(col.long) + y(col.lat)
     ...      + globe(turn=178, tilt=-18))
 """)
+"""globe(turn=0, tilt=0)
+
+View the sphere itself."""
 
 
 # `network` — the graph-theoretic space, where a `layout` is drawn.
@@ -3063,6 +3146,9 @@ network = with_help(_Network("coord_network"), """
     ...      + point * layout(col.sender, col.receiver)
     ...      + space(turn=35, tilt=20))
 """)
+"""network(turn=None, tilt=None)
+
+The network space, where the nodes that `layout` places are drawn flat."""
 
 
 # `map` — the sphere flattened onto the page: x is longitude, y is latitude.
@@ -3192,6 +3278,9 @@ map = with_help(_Map("coord_map", preserve="area"), """
 
     >>> r = data(quakes) + zone * bin + x(col.long) + y(col.lat) + map(preserve="angle")
 """)
+"""map(preserve='area')
+
+Flatten the sphere onto the page."""
 
 # ---------------------------------------------------------------------------
 # Channels — they map a column, and earn a legend to decode it
@@ -3962,6 +4051,9 @@ brush = with_help(_Brush("brush", field=""), """
 
     >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + brush(col.mpg, at=(20, 30))
 """)
+"""brush(field=None, at=None)
+
+Let the reader select rows, and dim the rest."""
 
 
 def card(*columns: Column, **rest: Any) -> Atom:

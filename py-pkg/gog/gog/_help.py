@@ -19,7 +19,12 @@
 # `spec.py` imports `columns.py`, so it lives here, below both.
 
 import inspect
-from typing import Any, Optional
+from typing import Any, Optional, TypeVar
+
+# What `with_help` hands back is the object it was given, so an editor keeps
+# its type: `bin` is a `_Bin`, and `bar * bin(20)` is still a layer, where an
+# `Any` here made every sentence that used it an `Any` too.
+_T = TypeVar("_T")
 
 
 class Help:
@@ -42,7 +47,7 @@ class Help:
         return own or self.instance_text or self.text
 
 
-def with_help(obj: Any, text: str) -> Any:
+def with_help(obj: _T, text: str) -> _T:
     """Attach help to one exported instance, and return the instance."""
     obj._help = inspect.cleandoc(text)
     return obj

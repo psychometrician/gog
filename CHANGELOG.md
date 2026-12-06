@@ -245,6 +245,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **Python: an editor shows the help text of gog's words.** With the pointer on
+  `point`, `bin` or `col`, VS Code and Positron now show the opening of that
+  word's help. The editor also keeps the type of a sentence that uses `bin`,
+  which it showed as `Any` before. The package now carries a `py.typed` file, so
+  mypy checks code that uses gog. Before, mypy stopped at `import gog` with an
+  error.
 - **Neighboring regions of a choropleth meet without a light line between
   them.** `zone + group(country)` filled each region on its own, and the softened
   edges of two neighbors let a thin line of the panel show along every shared

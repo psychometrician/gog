@@ -6959,6 +6959,27 @@ print(f"PASS: every one of the {len(_gog.__all__)} exported names has help with 
       f"every argument is named in it, and its {_examples} example lines run, print nothing "
       f"and draw {_drawn} plots")
 
+# An editor reads the source without running it, so the help `_helped` and
+# `with_help` attach at import is invisible to it. It shows instead the string
+# written after each exported object's assignment, which tools/docstrings.py
+# copies from the help; this fails when one is stale or missing. `with_help`
+# hands back its argument's own type, since an `Any` there made every sentence
+# using `bin` an `Any` in the editor too. And `py.typed` is what lets mypy read
+# gog at all: without it, `import gog` is an error under mypy.
+import subprocess as _subprocess  # noqa: E402
+import typing as _typing  # noqa: E402
+
+from gog._help import with_help as _with_help  # noqa: E402
+
+_tool = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "docstrings.py")
+_run = _subprocess.run([sys.executable, _tool, "--check"], capture_output=True, text=True)
+assert _run.returncode == 0, "FAIL: " + _run.stdout + _run.stderr
+_returns = _typing.get_type_hints(_with_help)["return"]
+assert _returns is not _typing.Any and isinstance(_returns, _typing.TypeVar), _returns
+assert os.path.exists(os.path.join(os.path.dirname(_gog.__file__), "py.typed"))
+print("PASS: an editor shows each exported object's help, `with_help` keeps its type, "
+      "and the package is marked typed")
+
 
 # `edge`, `interval` and `rule` draw one whole stroke for each row, so `size` and
 # `opacity` map there as on `point`; three rows run the width scale end to end and

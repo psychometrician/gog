@@ -150,6 +150,7 @@ The bracket form names the same columns.
 >>> q = data(cars) + point + x(col["wt"]) + y(col["mpg"])""")
 
 col = _ColumnAccessor()
+"""The accessor that names a column."""
 
 
 # Channels that also exist as a `style()` setting. Spec §7 is the distinction
