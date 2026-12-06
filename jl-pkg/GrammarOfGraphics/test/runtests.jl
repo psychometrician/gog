@@ -518,6 +518,38 @@ end
 read_geo_json(text::AbstractString) = HAVE_JSON ? JSON.parse(text) : read_fixture_json(text)
 read_geo_file(file::AbstractString) = read_geo_json(read(file, String))
 
+@testset "a large table crosses with only the columns the plot reads" begin
+    # At a million rows, most of a render was spent writing columns the plot
+    # never reads. From 50,000 values the binding asks the engine which columns
+    # its plots read (`gog-cli --columns`) and writes only those. A smaller
+    # request is sent whole, a table holding none of the named columns is sent
+    # whole (so a misspelled name is reported as before), and an engine with no
+    # answer gets every column.
+    G = GrammarOfGraphics
+    rows = 20_000   # 4 columns, 80,000 values
+    wide = (a = Float64[i % 97 for i in 1:rows], b = Float64[i % 89 for i in 1:rows],
+            unused = Float64.(1:rows), note = fill("p", rows))
+    tall = data(wide, name = "wide") + point + x(:a) + y(:b)
+    sent(p, table) = read_geo_json(G.wire_payload(p))["data"][table]
+    got = sent(tall, "wide")
+    @test sort(collect(keys(got["floats"]))) == ["a", "b"]
+    @test isempty(get(got, "strings", Dict()))
+    spec, _ = G.wire(tall)
+    whole = G.to_json(Dict{String,Any}("spec" => spec, "data" => Dict{String,Any}("wide" => to_wire(wide, "wide"))))
+    drawn = IOBuffer()
+    run(pipeline(Cmd([find_gog_cli()]); stdin = IOBuffer(whole), stdout = drawn))
+    @test String(take!(drawn)) == render_svg(tall)
+    short = Base.map(column -> column[1:100], wide)
+    got = sent(data(short, name = "short") + point + x(:a) + y(:b), "short")
+    @test sort(collect(keys(got["floats"]))) == ["a", "b", "unused"]
+    @test collect(keys(got["strings"])) == ["note"]
+    got = sent(data(wide, name = "wide") + point + x(:aa) + y(:bb), "wide")
+    @test sort(collect(keys(got["floats"]))) == ["a", "b", "unused"]
+    @test G.columns_read(Dict{String,Any}("layers" => 3)) === nothing
+    @test G.read_names("[\"a\\\"b\", \"\\u00e9\\ud83d\\ude00\"]") == ["a\"b", "é😀"]
+    @test G.read_names("<svg") === nothing && G.read_names("[\"a\",]") === nothing
+end
+
 # The same object with symbol keys, as `JSON3.read` gives it.
 symbol_keys(v::AbstractDict) = Dict{Symbol,Any}(Symbol(k) => symbol_keys(e) for (k, e) in v)
 symbol_keys(v::AbstractVector) = Any[symbol_keys(e) for e in v]
@@ -814,6 +846,10 @@ end
 
     # A mixed column is refused where the caller can still see which one.
     @refuses render_svg(data(Dict("a" => [1, "two", 3])) + point + x(:a) + y(:a)) "one type"
+    # A mixed column the sentence never names changes nothing, small table or large.
+    @test render_svg(data((a = [1.0, 2.0], b = [3.0, 4.0], m = Any[1.0, "two"]), name = "aside") +
+                     point + x(:a) + y(:b)) ==
+          render_svg(data((a = [1.0, 2.0], b = [3.0, 4.0]), name = "aside") + point + x(:a) + y(:b))
 
     # A declared category order survives the trip: a `CategoricalArray`'s levels,
     # tested further down where CategoricalArrays (an `[extras]`) is loaded. Julia

@@ -221,13 +221,20 @@ find_gog_cli <- function() {
 # infinity, is refused only in a column named there. In a column the sentence
 # never names it changes nothing, as a missing value changes nothing there, so it
 # crosses as missing. `NULL` refuses it in every column.
-df_to_wire <- function(df, table = "data", reads = NULL) {
+#
+# `keep` is the columns the plots read, as the engine names them
+# (`columns_read()`), and only those are written. A table holding none of them
+# is written whole: its rows are still counted, and a name it lacks is reported
+# by the engine as before. `NULL` writes every column.
+df_to_wire <- function(df, table = "data", reads = NULL, keep = NULL) {
   reads_column <- function(col) is.null(reads) || col %in% reads
   floats  <- stats::setNames(list(), character())
   strings <- stats::setNames(list(), character())
   levels_ <- stats::setNames(list(), character())
   dates   <- stats::setNames(list(), character())
-  for (col in names(df)) {
+  columns <- names(df)
+  if (!is.null(keep) && any(columns %in% keep)) columns <- columns[columns %in% keep]
+  for (col in columns) {
     v <- df[[col]]
     if (inherits(v, "Date")) {
       floats[[col]] <- as.numeric(v) * 86400
@@ -328,6 +335,34 @@ spec_words <- function(x) {
   if (is.character(x)) x else character()
 }
 
+# A request is cut to the columns its plots read when its tables hold at least
+# this many values (rows times columns, over every table), and is sent whole
+# below it. Asking the engine which columns those are starts a second process,
+# 3 to 5 ms, about what writing two unread columns of 10,000 rows costs; at
+# 100,000 rows the same two columns cost 100 ms, and at a million most of a
+# render. A smaller request is sent byte for byte as it always was.
+trim_from <- 50000
+
+# The columns the plots read, as the engine names them from the spec alone
+# (`gog-cli --columns`), or NULL when it gave no answer. Which columns those are
+# is the engine's to say, as for `--prune`, so the list lives in one place. An
+# engine older than the question answers with something that is not a list of
+# names, and then every column is sent, as it always was.
+columns_read <- function(spec) {
+  request <- jsonlite::toJSON(list(spec = spec), auto_unbox = TRUE, null = "null",
+                              na = "null", force = TRUE, digits = NA)
+  run <- tryCatch(run_engine("--columns", input = as.character(request)),
+                  error = function(e) NULL)
+  if (is.null(run) || !identical(as.integer(run$status), 0L)) return(NULL)
+  names <- tryCatch(jsonlite::fromJSON(run$out, simplifyVector = FALSE),
+                    error = function(e) NULL)
+  if (!is.list(names) || !all(vapply(names, function(n) is.character(n) && length(n) == 1L,
+                                     logical(1)))) {
+    return(NULL)
+  }
+  as.character(unlist(names, use.names = FALSE))
+}
+
 wire_json <- function(gog, salt = NULL, pointer = FALSE) {
   # Only a plot or an arrangement draws. `facet(g) | facet(g)` builds a pair of
   # facets still waiting for a plot, and it reached the engine as an empty
@@ -351,8 +386,12 @@ wire_json <- function(gog, salt = NULL, pointer = FALSE) {
   # database is ever asked (the pushdown design).
   frames <- mapply(resolve_query, gog$data_frames, names(gog$data_frames),
                    SIMPLIFY = FALSE)
+  # Large tables are cut to the columns the plots read before they are written.
+  values <- sum(vapply(frames, function(f) as.numeric(NROW(f)) * length(f), numeric(1)))
+  keep <- if (values >= trim_from) columns_read(wire_spec) else NULL
   wire_data <- mapply(df_to_wire, frames, names(frames),
-                      MoreArgs = list(reads = spec_words(wire_spec)), SIMPLIFY = FALSE)
+                      MoreArgs = list(reads = spec_words(wire_spec), keep = keep),
+                      SIMPLIFY = FALSE)
 
   request <- list(spec = wire_spec, data = wire_data)
   # A drawing embedded in a page names its ids after the block it sits in

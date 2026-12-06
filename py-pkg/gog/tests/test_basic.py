@@ -421,6 +421,10 @@ refuses(
 refuses("a log base of 1", lambda: x(col.x, scale="log", base=1))
 refuses("`bin()` given both a count and a width", lambda: bin(10, width=2))
 refuses("a mixed-type column", lambda: render_svg(data({"m": [1.0, "two"]}, name="m") + point + x(col.m) + y(col.m)))
+# A mixed column the sentence never names changes nothing, small table or large.
+_mixed_aside = {"a": [1.0, 2.0], "b": [3.0, 4.0], "m": [1.0, "two"]}
+assert render_svg(data(_mixed_aside, name="aside") + point + x(col.a) + y(col.b)) == \
+    render_svg(data({"a": [1.0, 2.0], "b": [3.0, 4.0]}, name="aside") + point + x(col.a) + y(col.b))
 # The engine's own refusal, arriving through the bridge as a non-zero exit.
 refuses("an illegal plot (bar with no y)", lambda: render_svg(data(bar_df) + bar + x(col.category)))
 
@@ -3242,6 +3246,37 @@ _twice = (data(_actuals, name="actuals") + line + x(col.month) + y(col.sales)
 _request = _R._payload(_twice)
 assert _request.count('"forecast":') == 1, _request.count('"forecast":')
 ok("a table named twice reaches the engine once")
+
+# --- a large table crosses with only the columns the plot reads ---------------
+# At a million rows, most of a render was spent writing columns the plot never
+# reads. From 50,000 values the binding asks the engine which columns its plots
+# read (`gog-cli --columns`) and writes only those. A smaller request is sent
+# whole, a table holding none of the named columns is sent whole (so a misspelled
+# name is reported as before), and an engine with no answer gets every column.
+_rows = 20_000   # 4 columns, 80,000 values
+_wide = {"a": [float(i % 97) for i in builtins.range(_rows)],
+         "b": [float(i % 89) for i in builtins.range(_rows)],
+         "unused": [float(i) for i in builtins.range(_rows)], "note": ["p"] * _rows}
+_tall = data(_wide, name="wide") + point + x(col.a) + y(col.b)
+_sent = json.loads(_R._payload(_tall))["data"]["wide"]
+assert sorted(_sent["floats"]) == ["a", "b"] and not _sent.get("strings"), list(_sent)
+_whole = {"spec": json.loads(_R._payload(_tall))["spec"], "data": {"wide": _R.to_wire(_wide, "wide")}}
+_drawn = subprocess.run([_R.find_gog_cli()], input=json.dumps(_whole), capture_output=True,
+                        text=True, encoding="utf-8")
+assert _drawn.returncode == 0 and render_svg(_tall) == _drawn.stdout, "trimming moved the picture"
+_short = {name: values[:100] for name, values in _wide.items()}
+_sent = json.loads(_R._payload(data(_short, name="short") + point + x(col.a) + y(col.b)))["data"]["short"]
+assert sorted(_sent["floats"]) == ["a", "b", "unused"] and list(_sent["strings"]) == ["note"], _sent.keys()
+_sent = json.loads(_R._payload(data(_wide, name="wide") + point + x(col.aa) + y(col.bb)))["data"]["wide"]
+assert sorted(_sent["floats"]) == ["a", "b", "unused"], list(_sent["floats"])
+_finder = _R.find_gog_cli
+try:
+    _R.find_gog_cli = lambda: sys.executable   # answers with nothing the binding can read
+    _sent = json.loads(_R._payload(_tall))["data"]["wide"]
+finally:
+    _R.find_gog_cli = _finder
+assert sorted(_sent["floats"]) == ["a", "b", "unused"], list(_sent["floats"])
+ok("a large table crosses with only the columns the plot reads, and draws the same")
 
 # --- a page of tables the binding had to name itself --------------------------
 # Neither plot can read a name off the caller, so the binding invents `data` for

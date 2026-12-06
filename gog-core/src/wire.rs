@@ -310,6 +310,20 @@ pub fn decode(request: RenderRequest) -> (HashMap<String, DataFrame>, Vec<String
     (data, remarks)
 }
 
+/// **The columns a request's plots read**, from its `spec` alone, or `None` when the
+/// spec does not parse.
+///
+/// Asked before the tables are encoded (`gog-cli --columns`): at a million rows a
+/// binding spent most of a render writing columns the plot never reads, and only
+/// the engine can say which those are ([`crate::ir::PlotSpec::columns_read`]), so
+/// a binding sends the spec, gets the names back, and writes only those. The
+/// names are of every table at once, as [`prune`] keeps them.
+pub fn columns(request: &serde_json::Value) -> Option<BTreeSet<String>> {
+    let figure = request.get("spec")
+        .and_then(|s| serde_json::from_value::<Figure>(s.clone()).ok())?;
+    Some(figure.plots().iter().flat_map(|p| p.columns_read()).collect())
+}
+
 /// The name of the column a table keeps when the spec names none of its own: all
 /// zeros, so the table still has as many rows as it had (a bare `bar * count`
 /// counts them) and discloses nothing.
@@ -333,14 +347,9 @@ pub const ROW_KEEPER: &str = "gog.rows";
 /// count survives. Rows are never dropped: what is mapped is what is published.
 pub fn prune(request: &serde_json::Value) -> serde_json::Value {
     use serde_json::Value;
-    let Some(figure) = request.get("spec")
-        .and_then(|s| serde_json::from_value::<Figure>(s.clone()).ok())
-    else {
+    let Some(named) = columns(request) else {
         return request.clone();
     };
-    let named: BTreeSet<String> = figure.plots().iter()
-        .flat_map(|p| p.columns_read())
-        .collect();
     let mut out = request.clone();
     let Some(tables) = out.get_mut("data").and_then(Value::as_object_mut) else {
         return out;
@@ -473,6 +482,18 @@ mod tests {
     /// A page carries the columns its plot names and no others, with each kept
     /// column's declarations, and a table whose columns are all unnamed keeps its
     /// row count in a column of zeros.
+    #[test]
+    fn columns_reads_the_spec_alone_and_refuses_to_guess() {
+        let spec = serde_json::json!({ "spec": serde_json::from_str::<serde_json::Value>(
+            r#"{"data":"t","layers":[{"mark":"point","encodings":{
+                "x":{"field":"gdp"},"y":{"field":"life"}},"transforms":[]}]}"#
+        ).unwrap() });
+        let read = columns(&spec).expect("a spec that parses names its columns");
+        assert_eq!(read.into_iter().collect::<Vec<_>>(), vec!["gdp".to_string(), "life".to_string()]);
+        assert!(columns(&serde_json::json!({ "spec": { "layers": "not a list" } })).is_none());
+        assert!(columns(&serde_json::json!({ "data": {} })).is_none());
+    }
+
     #[test]
     fn prune_keeps_the_named_columns_and_the_row_count() {
         let request: serde_json::Value = serde_json::from_str(r#"{

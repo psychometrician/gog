@@ -329,10 +329,10 @@ end
 # A table in the engine's column-oriented wire form.
 #
 # `reads` is every word the specification holds (`spec_words`). A value no scale
-# can place, a length of time or an infinity, is refused only in a column named
-# there. In a column the sentence never names it changes nothing, as a missing
-# value changes nothing there, so it crosses as missing. `nothing` refuses it in
-# every column.
+# can place, a length of time or an infinity, and a column of mixed types, are
+# refused only in a column named there. In a column the sentence never names they
+# change nothing, as a missing value changes nothing there, so the column crosses
+# as missing. `nothing` refuses them in every column.
 """
     to_wire(table, name, reads = nothing)
 
@@ -362,9 +362,9 @@ kind of thing.
   table of its positions, as `data` describes.
 - `name`: the table's name, used in the messages about its columns.
 - `reads`: the words of the plot's specification, or `nothing`. An infinite
-  value or a length of time, such as `Day(3)`, is refused only in a column named
-  among them, and is sent as missing in any other column. Left as `nothing`, it is refused in
-  every column.
+  value, a length of time such as `Day(3)`, and a column of mixed types are
+  refused only in a column named among them, and such a column is sent as
+  missing in any other. Left as `nothing`, they are refused in every column.
 
 Returns a `Dict{String,Any}` with the keys `"floats"`, `"strings"`, `"levels"`
 and `"dates"`.
@@ -380,7 +380,13 @@ wire["floats"]["wt"]
 wire["strings"]["car"]
 ```
 """
-function to_wire(table, name::AbstractString, reads = nothing)
+to_wire(table, name::AbstractString, reads = nothing) = wire_table(table, name, reads, nothing)
+
+# The body of `to_wire`. `keep` is the columns the plots read, as the engine names
+# them (`columns_read`), and only those are written. A table holding none of them
+# is written whole: its rows are still counted, and a name it lacks is reported by
+# the engine as before. `nothing` writes every column.
+function wire_table(table, name::AbstractString, reads, keep)
     # A geographic object becomes the table of its positions here, where every
     # table becomes a wire table, so nothing before the engine reads `features`
     # where the sentence reads `lon`.
@@ -390,7 +396,11 @@ function to_wire(table, name::AbstractString, reads = nothing)
     levels = Dict{String,Any}()
     dates = Dict{String,Any}()
 
-    for column in table_columns(table)
+    columns = table_columns(table)
+    if keep !== nothing && any(column -> column in keep, columns)
+        columns = filter(column -> column in keep, columns)
+    end
+    for column in columns
         values = table_column(table, column)
         values isa AbstractVector || throw(GogError(
             "gog: column `$column` of `$name` is not a column — a column is a vector " *
@@ -453,6 +463,12 @@ function to_wire(table, name::AbstractString, reads = nothing)
             # FALSE and a logical column is a category in every binding — two
             # colors and a two-row legend, not an axis running 0 to 1.
             strings[column] = Any[is_missing(v) ? nothing : string(v) for v in values]
+        elseif !read
+            # A column of mixed types changes nothing in a column the sentence
+            # never names, as a length of time does not, so it crosses as
+            # missing. Refused there, it was refused for a small table and not
+            # for a large one, whose unread columns are not sent at all.
+            floats[column] = Any[nothing for _ in values]
         else
             kinds = sort(unique([string(typeof(v)) for v in present]))
             throw(GogError(
@@ -483,12 +499,18 @@ precision or about what a missing value crosses as, and that disagreement would
 surface as a GIF that does not match the plot beside it."""
 function wire_payload(plot::Union{Plot,Arrangement}; salt = nothing, pointer = false)
     spec, frames = wire(plot)
+    # A `query()` table is resolved here and nowhere else — one place, at render,
+    # which is what leaves room for the planner to rewrite the sentence before
+    # the database is ever asked (the pushdown design). A geographic object
+    # becomes its table here as well as in `to_wire`, which leaves a table as it
+    # is, so that its rows are counted below.
+    tables = [(name, geo_table(resolve_query(table, name), name)) for (name, table) in frames]
+    # Large tables are cut to the columns the plots read before they are written.
+    keep = Base.sum((value_count(table) for (_, table) in tables); init = 0) >= TRIM_FROM ?
+        columns_read(spec) : nothing
     data = Dict{String,Any}()
-    for (name, table) in frames
-        # A `query()` table is resolved here and nowhere else — one place, at
-        # render, which is what leaves room for the planner to rewrite the
-        # sentence before the database is ever asked (the pushdown design).
-        data[name] = to_wire(resolve_query(table, name), name, spec_words(spec))
+    for (name, table) in tables
+        data[name] = wire_table(table, name, spec_words(spec), keep)
     end
     request = Dict{String,Any}("spec" => spec, "data" => data)
     # A drawing embedded in a page names its ids after the block it sits in
@@ -514,6 +536,45 @@ always was, rather than a page that cannot draw.
 function pruned(request::AbstractString)
     out = engine_pruned(request)
     out === nothing ? String(request) : out
+end
+
+# A request is cut to the columns its plots read when its tables hold at least
+# this many values (rows times columns, over every table), and is sent whole
+# below it. Asking the engine which columns those are starts a second process,
+# 3 to 5 ms, about what writing two unread columns of 10,000 rows costs; at
+# 100,000 rows the same two columns cost 100 ms, and at a million most of a
+# render. A smaller request is sent byte for byte as it always was.
+const TRIM_FROM = 50_000
+
+# Rows times columns, or 0 for a table whose size cannot be read here. Such a
+# table is sent whole, and `to_wire` says what is wrong with it.
+function value_count(table)
+    try
+        columns = table_columns(table)
+        isempty(columns) ? 0 : length(columns) * length(table_column(table, columns[1]))
+    catch
+        0
+    end
+end
+
+# The columns the plots read, as the engine names them from the spec alone
+# (`gog-cli --columns`), or `nothing` when it gave no answer. Which columns those
+# are is the engine's to say, as for `--prune`, so the list lives in one place. An
+# engine older than the question answers with something that is not a list of
+# names, and then every column is sent, as it always was.
+function columns_read(spec)
+    out = IOBuffer()
+    process = try
+        run(pipeline(Cmd([find_gog_cli(), "--columns"]);
+                     stdin = IOBuffer(to_json(Dict{String,Any}("spec" => spec))),
+                     stdout = out, stderr = devnull), wait = false)
+    catch
+        return nothing
+    end
+    wait(process)
+    process.exitcode == 0 || return nothing
+    names = read_names(String(take!(out)))
+    names === nothing ? nothing : Set{String}(names)
 end
 
 # The engine's answer to `--prune`, or `nothing` when it gave none. `save_json()`

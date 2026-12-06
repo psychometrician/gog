@@ -5880,6 +5880,36 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# a large table crosses with only the columns the plot reads
+# ---------------------------------------------------------------------------
+# At a million rows, most of a render was spent writing columns the plot never
+# reads. From 50,000 values the binding asks the engine which columns its plots
+# read (`gog-cli --columns`) and writes only those. A smaller request is sent
+# whole, a table holding none of the named columns is sent whole (so a misspelled
+# name is reported as before), and an engine with no answer gets every column.
+local({
+  rows <- 20000   # 4 columns, 80,000 values
+  wide <- data.frame(a = (seq_len(rows) %% 97), b = (seq_len(rows) %% 89),
+                     unused = seq_len(rows), note = "p")
+  sent <- function(p, table) jsonlite::fromJSON(gog:::wire_json(p), simplifyVector = FALSE)$data[[table]]
+  tall <- data(wide) + point + x(a) + y(b)
+  got <- sent(tall, "wide")
+  stopifnot(identical(sort(names(got$floats)), c("a", "b")), length(got$strings) == 0L)
+  # The picture is the same as from the whole table.
+  trim <- gog:::trim_from
+  utils::assignInNamespace("trim_from", Inf, "gog")
+  whole <- tryCatch(render_svg(tall), finally = utils::assignInNamespace("trim_from", trim, "gog"))
+  stopifnot(identical(render_svg(tall), whole))
+  short <- wide[1:100, ]
+  got <- sent(data(short) + point + x(a) + y(b), "short")
+  stopifnot(identical(sort(names(got$floats)), c("a", "b", "unused")), identical(names(got$strings), "note"))
+  got <- sent(data(wide) + point + x(aa) + y(bb), "wide")
+  stopifnot(identical(sort(names(got$floats)), c("a", "b", "unused")))
+  stopifnot(is.null(gog:::columns_read(list(layers = 3))))
+  cat("PASS: a large table crosses with only the columns the plot reads, and draws the same\n")
+})
+
+# ---------------------------------------------------------------------------
 # a page of tables the binding had to name itself
 # ---------------------------------------------------------------------------
 # R reads a name off the expression, so the only one it ever invents is the

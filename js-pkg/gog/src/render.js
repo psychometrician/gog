@@ -460,8 +460,9 @@ function specWords(node, words = new Set()) {
  *   describes.
  * @param {string} name The table's name, used in the messages about it.
  * @param {Set<string>} [reads] The names the plot reads. A value no scale can
- *   place, such as `Infinity`, is refused in a column named here, and crosses as
- *   missing in any other. Left out, it is refused in every column.
+ *   place, such as `Infinity` or an Invalid Date, and a column of mixed types,
+ *   are refused in a column named here, and such a column crosses as missing in
+ *   any other. Left out, they are refused in every column.
  * @returns {{floats: Object<string, Array<(number|null)>>, strings: Object<string, Array<(string|null)>>, levels: Object<string, Array<string>>, dates: Object<string, string>}}
  *   The table's columns, sorted into the four maps.
  *
@@ -481,12 +482,26 @@ function specWords(node, words = new Set()) {
  *   color(col.cylinders));
  */
 export function to_wire(table, name, reads) {
-  // A geographic object becomes the table of its positions here, the one place
-  // every table becomes the wire's, as a `query()` table is resolved just before.
-  // `data()` has already checked it, so a refusal here means the object changed
-  // after `data()` read it, or a tool called this directly.
+  return wireTable(table, name, reads, null);
+}
+
+// A table as an object of columns. A geographic object becomes the table of its
+// positions here, the one place every table becomes the wire's, as a `query()`
+// table is resolved just before. `data()` has already checked it, so a refusal
+// here means the object changed after `data()` read it, or a tool called this
+// directly. A table of columns is returned as it is.
+function tableOfColumns(table, name) {
   if (isGeographic(table)) table = geoTable(table, `\`${name}\``);
   if (Array.isArray(table) && table.length) table = rowsToColumns(table);
+  return table;
+}
+
+// The body of `to_wire`. `keep` is the columns the plots read, as the engine
+// names them (`columnsRead`), and only those are written. A table holding none
+// of them is written whole: its rows are still counted, and a name it lacks is
+// reported by the engine as before. `null` writes every column.
+function wireTable(table, name, reads, keep) {
+  table = tableOfColumns(table, name);
   if (table === null || typeof table !== "object" || Array.isArray(table)) {
     throw new GogError(
       "gog: `data()` takes a table — an object of columns, " +
@@ -499,7 +514,11 @@ export function to_wire(table, name, reads) {
   const levels = {};
   const dates = {};
 
-  for (const column of Object.keys(table)) {
+  let columns = Object.keys(table);
+  if (keep && columns.some((column) => keep.has(column))) {
+    columns = columns.filter((column) => keep.has(column));
+  }
+  for (const column of columns) {
     const read = reads === undefined || reads.has(column);
     let values = columnValues(table, column);
     // A `BigInt` is a whole number, and it crossed as text, so a column of
@@ -526,6 +545,11 @@ export function to_wire(table, name, reads) {
     if (Array.isArray(values.levels)) {
       strings[column] = values.map((value) => (isMissing(value) ? null : String(value)));
       levels[column] = [...values.levels];
+    } else if (present.length && present.every((value) => value instanceof Date) && !read &&
+        present.some((value) => Number.isNaN(value.getTime()))) {
+      // An Invalid Date changes nothing in a column the sentence never names, so
+      // the column crosses as missing (as a mixed column does, below).
+      floats[column] = values.map(() => null);
     } else if (present.length && present.every((value) => value instanceof Date)) {
       for (const value of present) {
         if (Number.isNaN(value.getTime())) {
@@ -560,6 +584,12 @@ export function to_wire(table, name, reads) {
       );
     } else if (values.every((value) => isMissing(value) || typeof value !== "number")) {
       strings[column] = values.map((value) => (isMissing(value) ? null : String(value)));
+    } else if (!read) {
+      // A column of mixed types changes nothing in a column the sentence never
+      // names, as an infinity does not, so it crosses as missing. Refused there,
+      // it was refused for a small table and not for a large one, whose unread
+      // columns are not sent at all.
+      floats[column] = values.map(() => null);
     } else {
       const kinds = [
         ...new Set(present.map((value) => (value instanceof Date ? "Date" : typeof value))),
@@ -706,16 +736,61 @@ export function rowsToColumns(rows) {
 function wireData(plot) {
   const data = {};
   const reads = specWords(plot.spec);
-  for (const [name, table] of Object.entries(plot.frames)) {
-    // A `query()` table is resolved here and nowhere else — one place, at
-    // render, which is what leaves room for the planner to rewrite the sentence
-    // before the database is ever asked (the pushdown design).
-    data[name] =
-      table instanceof Query
-        ? to_wire(resolveQuery(table, name), name, reads)
-        : to_wire(table, name, reads);
-  }
+  // A `query()` table is resolved here and nowhere else — one place, at render,
+  // which is what leaves room for the planner to rewrite the sentence before the
+  // database is ever asked (the pushdown design). Each table becomes columns here
+  // as well as in `to_wire`, which leaves columns as they are, so that its rows
+  // are counted below.
+  const tables = Object.entries(plot.frames).map(([name, table]) => [
+    name,
+    tableOfColumns(table instanceof Query ? resolveQuery(table, name) : table, name),
+  ]);
+  // Large tables are cut to the columns the plots read before they are written.
+  const values = tables.reduce((total, [, table]) => total + valueCount(table), 0);
+  const keep = values >= TRIM_FROM ? columnsRead(plot.spec) : null;
+  for (const [name, table] of tables) data[name] = wireTable(table, name, reads, keep);
   return data;
+}
+
+// A request is cut to the columns its plots read when its tables hold at least
+// this many values (rows times columns, over every table), and is sent whole
+// below it. Asking the engine which columns those are starts a second process,
+// 3 to 5 ms, about what writing two unread columns of 10,000 rows costs; at
+// 100,000 rows the same two columns cost 100 ms, and at a million most of a
+// render. A smaller request is sent byte for byte as it always was.
+const TRIM_FROM = 50_000;
+
+// Rows times columns, or 0 for a table whose size cannot be read here. Such a
+// table is sent whole, and `to_wire` says what is wrong with it.
+function valueCount(table) {
+  try {
+    const names = Object.keys(table);
+    return names.length ? names.length * columnValues(table, names[0]).length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+// The columns the plots read, as the engine names them from the spec alone
+// (`gog-cli --columns`), or null when it gave no answer. Which columns those are
+// is the engine's to say, as for `--prune`, so the list lives in one place. An
+// engine older than the question answers with something that is not a list of
+// names, and then every column is sent, as it always was.
+function columnsRead(spec) {
+  let result;
+  try {
+    result = runEngine(["--columns"], JSON.stringify({ spec }));
+  } catch {
+    return null;
+  }
+  if (result.error || result.status !== 0) return null;
+  let names;
+  try {
+    names = JSON.parse(result.stdout);
+  } catch {
+    return null;
+  }
+  return Array.isArray(names) && names.every((n) => typeof n === "string") ? new Set(names) : null;
 }
 
 // The whole request, exactly as `gog-cli` reads it on stdin.
@@ -730,7 +805,7 @@ function wireRequest(plot) {
 // functions serializing the same object is two chances to disagree about a
 // number's precision or about what a missing value crosses as, and that
 // disagreement would surface as a GIF that does not match the plot beside it.
-function wirePayload(plot, salt, pointer = false) {
+export function wirePayload(plot, salt, pointer = false) {
   // A drawing embedded in a page names its ids after the block it sits in
   // (`html_block`); a drawing written to a file sends no salt and stays byte for
   // byte the same.

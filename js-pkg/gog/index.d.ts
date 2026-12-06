@@ -1048,8 +1048,9 @@ export declare function svg_block(svg: string): string;
  *   describes.
  * @param {string} name The table's name, used in the messages about it.
  * @param {Set<string>} [reads] The names the plot reads. A value no scale can
- *   place, such as `Infinity`, is refused in a column named here, and crosses as
- *   missing in any other. Left out, it is refused in every column.
+ *   place, such as `Infinity` or an Invalid Date, and a column of mixed types,
+ *   are refused in a column named here, and such a column crosses as missing in
+ *   any other. Left out, they are refused in every column.
  * @returns {{floats: Object<string, Array<(number|null)>>, strings: Object<string, Array<(string|null)>>, levels: Object<string, Array<string>>, dates: Object<string, string>}}
  *   The table's columns, sorted into the four maps.
  *

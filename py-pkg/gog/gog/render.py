@@ -425,14 +425,20 @@ def _spec_words(node: Any, words: Optional[set] = None) -> set:
     return words
 
 
-def to_wire(frame: Any, table: str, reads: Optional[set] = None) -> Dict[str, Any]:
+def to_wire(frame: Any, table: str, reads: Optional[set] = None,
+            keep: Optional[set] = None) -> Dict[str, Any]:
     """A table in the engine's column-oriented wire form.
 
     `reads` is every word the specification holds (`_spec_words`). A value no
-    scale can place, a length of time or an infinity, is refused only in a column
-    named there. In a column the sentence never names it changes nothing, as a
-    missing value changes nothing there, so it crosses as missing. `None` refuses
-    it in every column.
+    scale can place, a length of time or an infinity, and a column of mixed
+    types, are refused only in a column named there. In a column the sentence
+    never names they change nothing, as a missing value changes nothing there, so
+    the column crosses as missing. `None` refuses them in every column.
+
+    `keep` is the columns the plots read, as the engine names them
+    (`_columns_read`), and only those are written. A table holding none of them
+    is written whole: its rows are still counted, and a name it lacks is reported
+    by the engine as before. `None` writes every column.
     """
     floats: Dict[str, List[Optional[float]]] = {}
     strings: Dict[str, List[Optional[str]]] = {}
@@ -447,7 +453,10 @@ def to_wire(frame: Any, table: str, reads: Optional[set] = None) -> Dict[str, An
     # kept it as given so that one object bound twice is one table.
     frame = as_geo_table(frame, table)
 
-    for name in _frame_columns(frame, table):
+    names = _frame_columns(frame, table)
+    if keep is not None and any(name in keep for name in names):
+        names = [name for name in names if name in keep]
+    for name in names:
         read = reads is None or name in reads
         values, categories = _column_values(frame, name, table, read)
         present = [v for v in values if not _is_missing(v)]
@@ -497,6 +506,12 @@ def to_wire(frame: Any, table: str, reads: Optional[set] = None) -> Dict[str, An
             floats[name] = numbers
         elif all(_is_missing(v) or _as_number(v) is None for v in values):
             strings[name] = [None if _is_missing(v) else str(v) for v in values]
+        elif not read:
+            # A column of mixed types changes nothing in a column the sentence
+            # never names, as a length of time does not, so it crosses as
+            # missing. Refused there, it was refused for a small table and not
+            # for a large one, whose unread columns are not sent at all.
+            floats[name] = [None] * len(values)
         else:
             kinds = sorted({type(v).__name__ for v in present})
             raise GogError(
@@ -535,6 +550,49 @@ def _not_a_plot(obj: Any) -> str:
     )
 
 
+# A request is cut to the columns its plots read when its tables hold at least
+# this many values (rows times columns, over every table), and is sent whole
+# below it. Asking the engine which columns those are starts a second process,
+# 3 to 5 ms, about what writing two unread columns of 10,000 rows costs; at
+# 100,000 rows the same two columns cost 100 ms, and at a million most of a
+# render. A smaller request is sent byte for byte as it always was.
+_TRIM_FROM = 50_000
+
+
+def _value_count(frame: Any, table: str) -> int:
+    """Rows times columns, or 0 for a table whose size cannot be read here. Such
+    a table is sent whole, and `to_wire` says what is wrong with it."""
+    try:
+        names = _frame_columns(frame, table)
+        return len(names) * len(frame[names[0]]) if names else 0
+    except Exception:
+        return 0
+
+
+def _columns_read(spec: Any) -> Optional[set]:
+    """The columns the plots read, as the engine names them from the spec alone
+    (`gog-cli --columns`), or None when it gave no answer.
+
+    Which columns those are is the engine's to say, as for `--prune`, so the list
+    lives in one place. An engine older than the question answers with something
+    that is not a list of names, and then every column is sent, as it always was.
+    """
+    try:
+        result = subprocess.run(
+            [find_gog_cli(), "--columns"],
+            input=json.dumps({"spec": spec}, allow_nan=False),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        names = json.loads(result.stdout) if result.returncode == 0 else None
+    except (OSError, GogError, ValueError):
+        return None
+    if isinstance(names, list) and all(isinstance(name, str) for name in names):
+        return set(names)
+    return None
+
+
 def _payload(plot: Any, salt: Optional[str] = None, pointer: bool = False) -> str:
     """The engine's input for a plot or an arrangement, as JSON.
 
@@ -549,13 +607,20 @@ def _payload(plot: Any, salt: Optional[str] = None, pointer: bool = False) -> st
     # A `query()` table is resolved here and nowhere else — one place, at render,
     # which is what leaves room for the planner to rewrite the sentence before
     # the database is ever asked (the pushdown design).
+    #
+    # A geographic object becomes its table here as well as in `to_wire`, which
+    # leaves a table as it is, so that its rows are counted below.
     frames = {
-        name: (frame.resolve(name) if isinstance(frame, Query) else frame)
+        name: as_geo_table(frame.resolve(name) if isinstance(frame, Query) else frame, name)
         for name, frame in frames.items()
     }
+    # Large tables are cut to the columns the plots read before they are written.
+    keep = None
+    if sum(_value_count(frame, name) for name, frame in frames.items()) >= _TRIM_FROM:
+        keep = _columns_read(spec)
     request = {
         "spec": spec,
-        "data": {name: to_wire(frame, name, _spec_words(spec))
+        "data": {name: to_wire(frame, name, _spec_words(spec), keep)
                  for name, frame in frames.items()},
     }
     # A drawing embedded in a page names its ids after the block it sits in

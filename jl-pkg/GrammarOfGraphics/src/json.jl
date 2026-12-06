@@ -11,6 +11,10 @@
 #
 # (The *test* harness does parse JSON, because the parity corpus is JSON. That is
 # test code and takes whatever it needs; the package stays clean.)
+#
+# One answer is read: the engine's list of the columns a plot reads (`gog-cli
+# --columns`), a JSON array of strings, read by `read_names` at the end of this
+# file. Nothing else the engine writes is parsed.
 
 json_escape(io::IO, s::AbstractString) = begin
     print(io, '"')
@@ -108,4 +112,84 @@ function to_json(value)
     io = IOBuffer()
     to_json(io, value)
     String(take!(io))
+end
+
+# **The engine's answer to `--columns`**: a JSON array of strings, read as one, or
+# `nothing` for anything else, such as an older engine's drawing. The caller then
+# sends every column. A column name may hold any character, so a string is read
+# with all of JSON's escapes, `\uXXXX` and its surrogate pairs included.
+function read_names(text::AbstractString)
+    chars = collect(text)
+    n = length(chars)
+    i = 1
+    space() = while i <= n && isspace(chars[i])
+        i += 1
+    end
+    hex4(at) = at + 3 <= n && all(isxdigit, chars[at:at+3]) ?
+        parse(UInt32, String(chars[at:at+3]); base = 16) : nothing
+    names = String[]
+    space()
+    (i <= n && chars[i] == '[') || return nothing
+    i += 1
+    space()
+    if i <= n && chars[i] == ']'
+        i += 1
+        space()
+        return i > n ? names : nothing
+    end
+    while true
+        (i <= n && chars[i] == '"') || return nothing
+        i += 1
+        io = IOBuffer()
+        while true
+            i <= n || return nothing
+            c = chars[i]
+            i += 1
+            if c == '"'
+                break
+            elseif c == '\\'
+                i <= n || return nothing
+                e = chars[i]
+                i += 1
+                if e in ('"', '\\', '/')
+                    print(io, e)
+                elseif e in ('b', 'f', 'n', 'r', 't')
+                    print(io, Dict('b' => '\b', 'f' => '\f', 'n' => '\n', 'r' => '\r', 't' => '\t')[e])
+                elseif e == 'u'
+                    code = hex4(i)
+                    code === nothing && return nothing
+                    i += 4
+                    if 0xD800 <= code <= 0xDBFF
+                        (i + 1 <= n && chars[i] == '\\' && chars[i+1] == 'u') || return nothing
+                        low = hex4(i + 2)
+                        (low === nothing || !(0xDC00 <= low <= 0xDFFF)) && return nothing
+                        i += 6
+                        code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
+                    elseif 0xDC00 <= code <= 0xDFFF
+                        return nothing
+                    end
+                    print(io, Char(code))
+                else
+                    return nothing
+                end
+            elseif c < ' '
+                return nothing
+            else
+                print(io, c)
+            end
+        end
+        push!(names, String(take!(io)))
+        space()
+        i <= n || return nothing
+        if chars[i] == ','
+            i += 1
+            space()
+        elseif chars[i] == ']'
+            i += 1
+            space()
+            return i > n ? names : nothing
+        else
+            return nothing
+        end
+    end
 end

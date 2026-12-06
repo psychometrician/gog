@@ -124,6 +124,28 @@ fn main() {
         }
     }
 
+    // `gog-cli --columns` reads a request, of which only the spec is needed, and
+    // writes the names of the columns its plots read as a JSON array
+    // (`wire::columns`). A binding asks before it encodes its tables, and writes
+    // only those columns: at a million rows, most of a render was spent writing
+    // columns the plot never reads. A spec that does not parse gets no answer and
+    // exit 1, and the binding then sends every column, as the render that follows
+    // will refuse the spec with its own message.
+    if std::env::args().skip(1).any(|a| a == "--columns") {
+        let read = serde_json::from_str::<serde_json::Value>(&input).ok()
+            .and_then(|request| wire::columns(&request));
+        match read {
+            Some(names) => {
+                println!("{}", serde_json::Value::from(names.into_iter().collect::<Vec<_>>()));
+                std::process::exit(0);
+            }
+            None => {
+                eprintln!("gog-cli: the spec does not parse, so its columns cannot be named");
+                std::process::exit(1);
+            }
+        }
+    }
+
     // A key or a word this engine does not know is refused with the engine's
     // version and the way to a newer one (`wire::unknown_key`), and exits 2 as
     // any refusal does. Any other parse error is a malformed request.

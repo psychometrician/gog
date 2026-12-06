@@ -161,6 +161,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A plot of a large table draws sooner.** Once the tables hold 50,000 values
+  or more (rows times columns), only the columns the plot reads are sent to the
+  engine. At a million rows with two columns the plot does not read, R drew in
+  2.9 s instead of 4.3 s, and Python in 1.8 s instead of 2.8 s. The picture is
+  the same.
+- **A column the plot does not read no longer stops it, in Python, Julia and
+  JavaScript.** A column that mixes numbers and text, or a JavaScript
+  `Invalid Date`, was refused even when the sentence never named it. It now
+  changes nothing there, as an infinity already did. A column the plot reads is
+  still refused.
 - **Two offsets written together are offered only as the mark takes them.**
   `bar * stack * jitter` offered `bar * stack` or `bar * jitter`, and a bar
   refuses `jitter`. It now offers `bar * stack` alone. `path * stack` now

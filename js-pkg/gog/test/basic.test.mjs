@@ -25,6 +25,7 @@ import {
   engine_version_note,
   find_gog_cli,
   platform_package,
+  wirePayload,
 } from "../src/render.js";
 
 import {
@@ -582,6 +583,53 @@ test("the same table twice is a restatement, not a clash", () => {
   assert.deepEqual(Object.keys(twice.frames), ["data", "forecast"]);
 });
 
+// At a million rows, most of a render was spent writing columns the plot never
+// reads. From 50,000 values the binding asks the engine which columns its plots
+// read (`gog-cli --columns`) and writes only those. A smaller request is sent
+// whole, a table holding none of the named columns is sent whole (so a misspelled
+// name is reported as before), and an engine with no answer gets every column.
+test("a large table crosses with only the columns the plot reads, and draws the same", () => {
+  const rows = 20000; // 4 columns, 80,000 values
+  const wide = { a: [], b: [], unused: [], note: [] };
+  for (let i = 1; i <= rows; i++) {
+    wide.a.push(i % 97);
+    wide.b.push(i % 89);
+    wide.unused.push(i);
+    wide.note.push("p");
+  }
+  const sent = (p, table) => JSON.parse(wirePayload(p)).data[table];
+  const tall = plot(data(wide, { name: "wide" }), point, x(col.a), y(col.b));
+  let got = sent(tall, "wide");
+  assert.deepEqual(Object.keys(got.floats).sort(), ["a", "b"]);
+  assert.deepEqual(Object.keys(got.strings ?? {}), []);
+  const dir = fs.mkdtempSync(`${os.tmpdir()}/gog-trim-`);
+  const file = `${dir}/whole.json`;
+  fs.writeFileSync(file, JSON.stringify({ spec: tall.spec, data: { wide: to_wire(wide, "wide") } }));
+  const fd = fs.openSync(file, "r");
+  try {
+    const whole = spawnSync(find_gog_cli(), { stdio: [fd, "pipe", "pipe"], maxBuffer: 1 << 28 });
+    assert.ok(whole.stdout.equals(Buffer.from(render_svg(tall), "utf8")), "trimming moved the picture");
+  } finally {
+    fs.closeSync(fd);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const short = Object.fromEntries(Object.entries(wide).map(([k, v]) => [k, v.slice(0, 100)]));
+  got = sent(plot(data(short, { name: "short" }), point, x(col.a), y(col.b)), "short");
+  assert.deepEqual(Object.keys(got.floats).sort(), ["a", "b", "unused"]);
+  assert.deepEqual(Object.keys(got.strings), ["note"]);
+  got = sent(plot(data(wide, { name: "wide" }), point, x(col.aa), y(col.bb)), "wide");
+  assert.deepEqual(Object.keys(got.floats).sort(), ["a", "b", "unused"]);
+  const old = process.env.GOG_CLI_PATH;
+  process.env.GOG_CLI_PATH = `${os.tmpdir()}/gog-no-such-engine`;
+  try {
+    got = sent(tall, "wide");
+  } finally {
+    if (old === undefined) delete process.env.GOG_CLI_PATH;
+    else process.env.GOG_CLI_PATH = old;
+  }
+  assert.deepEqual(Object.keys(got.floats).sort(), ["a", "b", "unused"]);
+});
+
 test("a name can be given, and two different tables cannot share one", () => {
   const notes = { at: [2], value: [3] };
   const p = plot(data(df, { name: "series" }), point, x(col.x), y(col.y));
@@ -894,6 +942,13 @@ test("a mixed column is refused where the caller can still see which one", () =>
     () => render_svg(plot(data({ a: [1, "two", 3] }), point, x(col.a), y(col.a))),
     /mixes .* — a column is one type/
   );
+  // A mixed column, or an Invalid Date, in a column the sentence never names
+  // changes nothing, small table or large.
+  const two = { a: [1, 2], b: [3, 4] };
+  const drawn = render_svg(plot(data(two, { name: "aside" }), point, x(col.a), y(col.b)));
+  assert.equal(render_svg(plot(data({ ...two, m: [1, "two"] }, { name: "aside" }), point, x(col.a), y(col.b))), drawn);
+  assert.equal(render_svg(plot(data({ ...two, d: [new Date("x"), new Date(0)] }, { name: "aside" }),
+    point, x(col.a), y(col.b))), drawn);
 });
 
 // JavaScript has no categorical type, so `ordered()` is its one way to declare an
