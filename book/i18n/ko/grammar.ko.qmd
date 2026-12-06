@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: grammar.qmd, commit: f7671e18}
+gog-translation: {lang: ko, source: grammar.qmd, commit: aebd435e8727c899722353615bbdb57291dc0432}
 ---
 
 # 문법

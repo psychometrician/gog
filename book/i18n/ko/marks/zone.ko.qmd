@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/zone.qmd, commit: 9db3dcd9}
+gog-translation: {lang: ko, source: marks/zone.qmd, commit: aebd435e8727c899722353615bbdb57291dc0432}
 ---
 
 # 칠한 직사각형(zone)
