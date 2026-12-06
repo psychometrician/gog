@@ -131,14 +131,31 @@ even that it is a sphere.
 
 The graticule bends with the sphere, and so does everything else drawn on it. A
 route shows this most clearly. On the map, `path` joins places with straight
-strokes. On the globe, the shortest way between two places bends with the
-surface, along a **great circle**: a circle on the sphere whose center is the
-center of the earth. A `path` here follows it:
+strokes:
 
 ```{r}
 #| echo: false
 peek(flight)
 ```
+
+```{r}
+data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "#c9ccd6") +
+  data(flight) + path + x(lon) + y(lat) +
+  style(color = "#3d5a80", arrow = "end") +
+  map() + title("Tokyo to Los Angeles on the map")
+```
+
+*"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
+given the flight: a path, x is lon, y is lat, in the map space."*
+
+This route goes east from Tokyo, across the Pacific, to Los Angeles. It crosses
+the meridian at 180 degrees, which is both the right edge and the left edge of
+the map. So the map draws the route as two straight strokes: one from Tokyo to
+the right edge, and one from the left edge to Los Angeles. On the globe, the
+shortest way between two places bends with the surface, along a **great
+circle**: a circle on the sphere whose center is the center of the earth. A
+`path` here follows it:
 
 ```{r}
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
@@ -153,9 +170,10 @@ given the flight: a path, x is lon, y is lat, on the globe."*
 
 The `flight` table has only two rows, one for Tokyo and one for Los Angeles. The
 curve between them is not in the table: it is the great circle between the two
-places. The arc bends toward the North Pole because that way is shorter than a
-route that keeps to one latitude. Only along the equator is the route at one
-latitude also the shortest.
+places. In the plot titled "Tokyo to Los Angeles on the map", the same route
+stays between 34 and 36 degrees north. On the globe, the arc bends toward the
+North Pole, because that way is shorter than a route that stays at one latitude.
+Only along the equator is the route at one latitude also the shortest.
 
 ## Many routes on one globe {#many-routes-are-a-network}
 
@@ -204,26 +222,38 @@ sentence adds is only the layers: the routes, then the cities, then their names.
 
 The graticule draws the equator in the same thin gray as every other parallel.
 To give it a color of its own, draw it as a `rule`. A `rule` draws a line at one
-value of `x` or `y`, across every value of the other. On the map, a rule on latitude drew the
-equator as a straight line. The same
-sentence here draws it bent around the sphere:
+value of `x` or `y`, across every value of the other. On the map, a rule on
+latitude drew the equator as a straight line. The same rule here draws it bent
+around the sphere. A second rule, on longitude, draws two meridians: the
+**prime meridian** at longitude zero, through Greenwich in England, and the
+meridian at 180 degrees, on the other side of the earth. Both rules are drawn
+thicker than the borders, with `size = 3`:
 
 ```{r}
 #| echo: false
 peek(equator)
+peek(meridian_circle)
 ```
 
 ```{r}
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "#c9ccd6") +
-  data(equator) + rule + y(lat) + style(color = "#d4674f") +
-  globe(turn = 20, tilt = 30) + title("The equator, bent around the sphere")
+  data(equator) + rule + y(lat) + style(color = "#d4674f", size = 3) +
+  data(meridian_circle) + rule + x(lon) + style(color = "#4e79a7", size = 3) +
+  globe(turn = 20, tilt = 30) + title("The equator and a circle through the poles")
 ```
 
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
-given the equator: a rule, y is lat, on the globe."*
+given the equator: a rule, y is lat, with size 3; then given the meridian
+circle: rules, x is lon, with size 3, on the globe."*
 
-A rule on `y` draws a parallel, as here, and a rule on `x` draws a meridian.
+The rule on `y` draws a parallel, the equator in orange. The rules on `x` draw
+meridians, in blue. The equator goes all the way around the earth, but a
+meridian runs only from the North Pole to the South Pole. So a circle through
+both poles takes two meridians, one at 0 degrees and one at 180, and the blue
+line passes over the North Pole from one to the other. The equator and the
+prime meridian cross at latitude zero and longitude zero, the place a globe
+faces when `turn` and `tilt` are left out ([The view](#the-view)).
 
 ## The choropleth on the globe {#the-choropleth-kept-round}
 

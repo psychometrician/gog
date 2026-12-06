@@ -1233,6 +1233,11 @@ routes <- merge(.legs, cities, by = "city", sort = FALSE)
 # same line on a sphere and on a flat page.
 equator <- data.frame(lat = 0)
 
+# Two rows for the globe chapter, drawn beside the equator: a meridian runs only
+# from pole to pole, so a circle through both poles is two of them, longitude
+# zero (through Greenwich) and 180 degrees on the other side of the earth.
+meridian_circle <- data.frame(lon = c(0, 180))
+
 # Five meridians, 60 degrees apart, for the map chapter: under Equal Earth all but
 # the central one bend toward the poles.
 meridians <- data.frame(lon = c(-120, -60, 0, 60, 120))

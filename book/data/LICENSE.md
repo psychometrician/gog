@@ -22,7 +22,7 @@ this project's author, and carry the same license as the rest of the code:
 `day_cycle` · `decay` · `departments` · `depth_readings` · `drawdown` ·
 `equator` · `far_north` · `fine` · `flight` · `forecast` · `forecast_bands` · `forecast_from_2024` ·
 `income` · `income_note` · `inventory` · `life_bands` · `listening` · `medal_repeats` ·
-`medals` · `meridians` · `milestones` · `mixed_signs` · `monitoring` · `news_counts` ·
+`medals` · `meridian_circle` · `meridians` · `milestones` · `mixed_signs` · `monitoring` · `news_counts` ·
 `news_links` · `news_members` · `nutrients` · `octaves` · `petal_brackets` · `policy_rates` · `quarterly` · `receipts` ·
 `recessions` · `revenue` · `ripples` · `routes` · `sales_box` · `sales_funnel` · `schedule` · `score_band` ·
 `scrambled` · `sessions` · `six_weeks` · `speed_target` · `spending` · `spiral` ·
