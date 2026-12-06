@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/julia.qmd, commit: c79dc4470391ea2359515302fa75827dc4acab74}
+gog-translation: {lang: ko, source: bindings/julia.qmd, commit: 46617851a75a42980ac5621f00b02fff67fc44ce}
 ---
 
 # Julia
@@ -27,17 +27,44 @@ data(gm) + bar * bin + x(life) | facet(era)
 data(gm) + bar * bin + x(:life) | facet(:era)
 ```
 
-이 장에서는 먼저 열을 어떻게 쓰는지, 문장을 여러 줄에 걸쳐 쓰려면 어떻게 하는지, 값은 어떻게
-적는지를 설명합니다. 이어서 Julia가 연산자(operator)를 R과 다르게 묶는 경우를 살펴봅니다.
-그다음에는 Julia에서 어떤 데이터(table)를 쓸 수 있는지, 그래프(plot)는 어떻게 보는지, gog와
-Julia의 `Base`에 모두 있는 이름 아홉 개는 어떻게 쓰는지, 데이터베이스에서 데이터를 어떻게
-읽는지, 지도 파일은 어떻게 읽는지, 패키지는 어떻게 설치하는지를 차례로 설명합니다.
+이 장의 첫 부분에서는 gog를 설치하고 불러오는 방법을 설명합니다. 두 번째 부분부터는 열을 어떻게
+쓰는지, 문장을 여러 줄에 걸쳐 쓰려면 어떻게 하는지, 값은 어떻게 적는지를 설명합니다. 이어서
+Julia가 연산자(operator)를 R과 다르게 묶는 경우를 살펴봅니다. 그다음에는 Julia에서 어떤
+데이터(table)를 쓸 수 있는지, 그래프(plot)는 어떻게 보는지, gog와 Julia의 `Base`에 모두 있는
+이름 아홉 개는 어떻게 쓰는지, 데이터베이스에서 데이터를 어떻게 읽는지, 지도 파일은 어떻게
+읽는지를 차례로 설명합니다. 마지막 부분에서는 gog의 소스 코드로 작업할 때 엔진을 직접 빌드하는
+방법을 설명합니다.
 
 이 페이지의 Julia 블록 가운데 그래프나 거부(refusal) 메시지, 출력 결과가 함께 나오는 블록은
 모두 페이지를 만들 때 실제로 실행했으며, 다른 장과 같은 엔진을 썼습니다. 나머지 블록은 보여
 주기만 하고 실행하지는 않았습니다. 블록을 실행하기 전에는 언제나 `gapminder_2007` 데이터를
-가져오고, 아래 두 줄을 먼저 실행해 두었습니다. 이 데이터를 가져오는 방법은
-[데이터](#the-table) 부분에서, 두 줄이 왜 필요한지는 [Julia에 이미 있는 이름
+가져오고, gog를 불러오는 두 줄([gog 설치하고 불러오기](#installing-gog))을 먼저 실행해
+두었습니다. 이 데이터를 가져오는 방법은 [데이터](#the-table) 부분에서 설명합니다.
+
+## gog 설치하고 불러오기 {#installing-gog}
+
+Julia 패키지의 이름은 `GrammarOfGraphics`로, R과 Python에서 쓰는 이름보다 깁니다. Julia의
+레지스트리(registry)에 이름에 관한 규칙이 있기 때문입니다. 레지스트리란 Julia에서 이름만 적어
+설치할 수 있는 패키지를 모아 둔 목록입니다. 레지스트리는 새 이름을 자동으로 검사하는데, 다섯
+글자 이상이고 대문자로 시작하는 이름은 사람이 검토할 때까지 기다리지 않고 바로 등록됩니다.
+소문자로 쓴 `gog`는 너무 짧고 대문자도 없습니다.
+
+그래프는 모두 엔진이 그립니다. 엔진은 Rust로 만든 별도의 프로그램이므로, Julia 패키지는 엔진이
+어디에 있는지 찾을 수 있어야 합니다. Python과 JavaScript 패키지에는 흔히 쓰는 플랫폼(platform)마다
+빌드한 엔진이 모두 들어 있고, 설치할 때 그 가운데 여러분의 컴퓨터에 맞는 엔진이 설치됩니다.
+R 패키지는 설치하면서 엔진을
+빌드하거나, 미리 빌드한 엔진을 설치합니다. Julia 패키지는 엔진을 **아티팩트**(artifact)로
+가져옵니다. 아티팩트는 Julia 패키지에 필요한 프로그램을 배포할 때 쓰는 방식입니다. Julia의
+패키지 관리자(package manager)인 `Pkg`는 패키지와 함께 여러분의 컴퓨터에 맞게 빌드한 엔진도
+내려받으므로, `Pkg.add`를 한 번만 호출하면 모두 설치됩니다.
+
+```julia
+using Pkg
+Pkg.add("GrammarOfGraphics")
+```
+
+gog는 한 번만 설치하면 됩니다. Julia를 시작할 때마다 아래 두 줄로 gog를 불러오십시오. 둘째
+줄이 왜 필요한지는 [Julia에 이미 있는 이름
 아홉 개](#nine-names-julia-already-uses) 부분에서 설명합니다.
 
 ```julia
@@ -47,8 +74,8 @@ using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
 
 ## 열은 심볼로 씁니다 {#a-column-is-a-symbol}
 
-R 문장과 비교해 가장 크게 달라지는 곳이 이 콜론이므로, 이 부분에서는 먼저 콜론을 쓴 문장으로
-그래프를 그려 봅니다. R에서는 열을 이름만 그대로 적고, Python에서는 `col.gdp`처럼 적습니다.
+R 문장과 가장 크게 다른 점은 열 앞에 붙이는 콜론입니다. 그래서 이 부분에서는 먼저 콜론을 쓴
+문장으로 그래프를 그려 봅니다. R에서는 열을 이름만 그대로 적고, Python에서는 `col.gdp`처럼 적습니다.
 Julia에서는 열을 심볼(symbol)로 적는데, 심볼이란 `:gdp`처럼 이름 앞에 콜론을 붙인 것입니다.
 
 ```{r}
@@ -356,15 +383,16 @@ Julia 패키지에는 도구를 만들 때 쓰는 함수가 세 개 더 있는�
 함수입니다. 이 세 함수는 웹 서버처럼 gog로 도구를 만들 때만 필요하고, 문장을 쓸 때는 필요
 없습니다. `svg_block(svg)`는 `render_svg()`가 돌려준 문자열을 웹 페이지에 넣을 수 있도록 가운데
 정렬한 HTML로 감쌉니다. `svg_block(svg, p)`처럼 그래프도 넘기면 그래프에 딸린 버튼까지 넣습니다.
-`find_gog_cli()`는 패키지가 찾은 엔진의 경로를 돌려줍니다([gog 설치하기](#installing-gog)).
+`find_gog_cli()`는 패키지가 찾은 엔진의 경로를 돌려줍니다([소스 코드에서 엔진 빌드하기](#building-the-engine-from-source)).
 `to_wire(table, name)`은 gog가 엔진에 보내는 모양 그대로, JSON으로 바꾸기 전의 데이터를
 돌려줍니다. `name`은 그 데이터에 관한 메시지에 나오는 이름입니다. JavaScript 패키지에도 같은 세
 함수가 있습니다.
 
 ## Julia에 이미 있는 이름 아홉 개 {#nine-names-julia-already-uses}
 
-위의 블록을 실행할 때는 언제나, 블록에는 보이지 않는 두 줄을 먼저 실행해 두었습니다. 이
-부분에서는 그 두 줄을 설명합니다. Julia는 시작할 때마다 `Base`라는 모듈(module)을 불러오는데,
+위에서 실행한 블록 앞에서는 언제나 gog를 불러오는 두 줄([gog 설치하고
+불러오기](#installing-gog))을 먼저 실행해 두었습니다. 이 부분에서는 그 가운데 둘째 줄을
+설명합니다. Julia는 시작할 때마다 `Base`라는 모듈(module)을 불러오는데,
 어휘(kernel)의 단어 가운데 아홉 개는 이 모듈에도 같은 이름으로 들어 있습니다. 바로 `count`, `sum`,
 `min`, `max`, `range`, `size`, `step`, `stack`, `map`입니다. (`stack`은 Julia 1.9부터 `Base`에
 들어갔으므로, 그보다 앞선 버전에서는 여덟 개입니다.) 두 모듈이 같은 이름을 내보내면(export),
@@ -447,46 +475,18 @@ shapefile을 읽으려면 먼저 경도와 위도가 도 단위인 GeoJSON 파�
 
 gog를 설치해도 JSON.jl은 함께 설치되지 않으므로, 지도 파일을 읽으려면 `Pkg.add("JSON")`으로 따로 설치하십시오.
 
-## gog 설치하기 {#installing-gog}
+## 소스 코드에서 엔진 빌드하기 {#building-the-engine-from-source}
 
-Julia 패키지의 이름은 `GrammarOfGraphics`로, R과 Python에서 쓰는 이름보다 깁니다. Julia의
-레지스트리(registry)에 이름에 관한 규칙이 있기 때문입니다. 레지스트리란 Julia에서 이름만 적어
-설치할 수 있는 패키지를 모아 둔 목록입니다. 레지스트리는 새 이름을 자동으로 검사하는데, 다섯
-글자 이상이고 대문자로 시작하는 이름은 사람이 검토할 때까지 기다리지 않고 바로 등록됩니다.
-소문자로 쓴 `gog`는 너무 짧고 대문자도 없습니다.
-
-그래프는 모두 엔진이 그립니다. 엔진은 Rust로 만든 별도의 프로그램이므로, Julia 패키지는 엔진이
-어디에 있는지 찾을 수 있어야 합니다. Python과 JavaScript 패키지에는 흔히 쓰는 플랫폼(platform)마다
-빌드한 엔진이 모두 들어 있고, 설치할 때 그 가운데 여러분의 컴퓨터에 맞는 엔진이 설치됩니다.
-R 패키지는 설치하면서 엔진을
-빌드하거나, 미리 빌드한 엔진을 설치합니다. Julia 패키지는 엔진을 **아티팩트**(artifact)로
-가져옵니다. 아티팩트는 Julia 패키지에 필요한 프로그램을 배포할 때 쓰는 방식입니다. Julia의
-패키지 관리자(package manager)인 `Pkg`는 패키지와 함께 여러분의 컴퓨터에 맞게 빌드한 엔진도
-내려받으므로, `Pkg.add`를 한 번만 호출하면 모두 설치됩니다.
-
-```julia
-using Pkg
-Pkg.add("GrammarOfGraphics")
-```
-
-설치는 한 번만 하면 됩니다. Julia를 시작할 때마다 이 페이지 맨 위에 있는 두 줄로 패키지를
-불러오십시오. 둘째 줄이 왜 필요한지는 [Julia에 이미 있는 이름
-아홉 개](#nine-names-julia-already-uses) 부분에서 설명합니다.
-
-```julia
-using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
-```
-
-gog의 소스 저장소를 여러분의 컴퓨터에 복사해 둔 것을 소스 저장소의 복사본(checkout)이라고
-합니다. 이 복사본에서 작업하려면 먼저 복사본의 맨 위 폴더에서 엔진을 한 번 빌드하십시오(Rust가
-필요합니다).
+이 부분은 gog 자체를 고치려는 분을 위한 내용입니다. gog를 고치려면 gog의 소스 저장소를 여러분의
+컴퓨터에 복사해 두고, 이 소스 저장소의 복사본(checkout)으로 작업합니다. 먼저 Rust를 설치하고,
+저장소 복사본의 맨 위 폴더에서 엔진을 한 번 빌드하십시오.
 
 ```bash
 cargo build --release -p gog-cli
 ```
 
-그다음 같은 폴더에서 `Pkg.develop`을 실행하고, 같은 두 줄로 패키지를 불러오십시오.
+그다음 같은 폴더에서 `Pkg.develop`을 실행하고, [gog 설치하고 불러오기](#installing-gog) 부분의 두 줄로
+패키지를 불러오십시오.
 
 ```julia
 using Pkg
