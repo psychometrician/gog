@@ -763,7 +763,7 @@ that gray, so a short life expectancy never looks like a missing value.
 ## Rings, and the country inside another country {#rings-and-the-country-inside-another-country}
 
 A `zone` groups by `country`, not by `piece`, so one group can hold several
-rings. In `world_borders`, Canada has 28 rings, for its mainland and its
+rings. In `world_borders`, Canada has 30 rings, for its mainland and its
 islands. Nothing in the sentence says where one ring ends and the next begins.
 gog follows the points in order, and a ring ends where it returns to the point
 it started from. Most boundary data is written that way, so nothing extra has
@@ -828,7 +828,7 @@ const south_america = JSON.parse(fs.readFileSync("south_america.geojson", "utf8"
 south_america <- jsonlite::read_json("data/south_america.geojson")
 ```
 
-`data()` turns it into a table with one row for each point of each outline, 380
+`data()` turns it into a table with one row for each point of each outline, 348
 rows in all:
 
 ```{r}
@@ -863,6 +863,20 @@ converted to GeoJSON first. The chapter for each language shows how, with an exa
 [Python](bindings/python.qmd#reading-a-map-file),
 [Julia](bindings/julia.qmd#reading-a-map-file) and
 [JavaScript](bindings/javascript.qmd#reading-a-map-file).
+
+On a filled map drawn from your own file, the panel can show through thin gaps
+between neighboring regions, most clearly when you zoom in. Where two regions
+share a border, each region's outline holds its own copy of the points along it.
+The two regions touch with no gap only where both copies hold the same points.
+Map files are often **simplified**: points are removed where an outline is
+nearly straight, so the file is smaller. When each outline is simplified
+separately, the two copies of a border keep different points, and the gaps
+appear. gog draws each point at the longitude and latitude written in the file,
+so the gaps come from the file. A tool such as mapshaper simplifies each shared
+border one time and gives both regions the same points. To remove the gaps,
+start from the detailed outlines and simplify them with such a tool. In
+`world_borders`, and in the county tables of the next two sections, each shared
+border was simplified one time.
 
 ## Counties: one country in finer detail {#counties-one-country-in-finer-detail}
 

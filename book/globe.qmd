@@ -77,7 +77,7 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
 given quakes Fiji: points, x is east, y is north, on the globe."*
 
-Read the message above the plot. It says that 3,192 of the 4,150 rows of
+Read the message above the plot. It says that 3,039 of the 4,014 rows of
 `world_borders` are hidden. That table covers the whole earth, so any one view hides some
 of it. From this view most of its rows are on the far side of the earth, and
 every earthquake is on the near side. A second angle makes most of the hidden
@@ -207,8 +207,8 @@ cities: points, x is lon, y is lat; then given the cities: text, x is lon, y is
 lat, label by city, on the globe."*
 
 Every city and every arc faces this view, so no row of `routes` or `cities` is
-hidden. The message above the plot counts only the world borders: 897 of their
-4,150 rows are hidden. Drag the globe in the web edition to see them.
+hidden. The message above the plot counts only the world borders: 877 of their
+4,014 rows are hidden. Drag the globe in the web edition to see them.
 
 Every arc bends with the surface. The table gives the places, `group()` says
 which places are joined, and the globe draws each joined pair along the great

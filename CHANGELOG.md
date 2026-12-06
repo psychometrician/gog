@@ -307,6 +307,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   got a head at the map's edge, so a route from Tokyo to Los Angeles seemed to
   end in the middle of the Pacific. A head is now drawn only at the route's
   first or last row.
+- **The book's country and county outlines leave no gaps between neighbors.**
+  `world_borders`, `us_counties` and `ohio_turnout`, as `gog_table()` reads
+  them, had each outline simplified on its own. Two neighbors kept different
+  points along their border, and thin gaps showed between them when a filled
+  map was zoomed in. Each shared border is now simplified once, so both sides
+  keep the same points. `world_borders` has 4,014 rows and 281 rings, where it
+  had 4,150 and 269; the country names and continents are unchanged.
 - **In a cube whose height a transform computes, a layer with no height is
   refused, not left out.** The height is computed in sentences such as
   `surface * density`, `surface * bin`, `bar * bin` and `bar * count`. In such a

@@ -1113,8 +1113,9 @@ nutrients <- local({
   }
   stop("make-data.R: cannot find the repository root from ", getwd())
 })
-# `world_borders` is not built here — it is Natural Earth's outline, committed
-# rather than generated — so the one table derived from it reads the CSV back.
+# `world_borders` is not built here — it is Natural Earth's outline, which
+# `fetch-data.R` downloads and simplifies — so the tables derived from it read
+# the CSV back.
 .world <- read.csv(file.path(.gog_data_dir, "world_borders.csv"),
                    stringsAsFactors = FALSE)
 

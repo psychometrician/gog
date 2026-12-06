@@ -6,8 +6,8 @@
 # `make-data.R` builds the tables this book invented or reshaped from R's own
 # packages. This file builds the ones that are real records, downloaded from the
 # agencies that publish them, so it is the only file in the book that needs the
-# network. Like `world_borders`, what it writes is committed: a render reads
-# the CSVs and never fetches (spec §20, "The cast is fetched, not shipped").
+# network. What it writes is committed: a render reads the CSVs and never
+# fetches (spec §20, "The cast is fetched, not shipped").
 # `data/LICENSE.md` records where each table came from and on what terms.
 #
 # Each table is kept small on purpose. A reader downloads it in any of four
@@ -167,33 +167,9 @@ quakes_2011$when <- NULL
 stopifnot(!anyNA(quakes_2011), sum(quakes_2011$age == "this week") == nrow(.q))
 .gog_write(quakes_2011, "quakes_2011")
 
-# -- us_counties: every county of the lower 48 states and DC, by poverty --------
-# Two Census Bureau files, joined by each county's FIPS code:
-#
-#   * The 2023 cartographic boundary file at 1:20,000,000, the Bureau's own
-#     simplified county outlines for maps of the whole country.
-#   * The 2023 Small Area Income and Poverty Estimates (SAIPE). `poverty` is the
-#     estimated percent of people of all ages living in poverty.
-#
-# Alaska, Hawaii and Puerto Rico are left out. Drawn where they are, they would
-# shrink the lower 48 to a strip, and a map draws every place where it is.
-#
-# The shapefile is read without a spatial package: a polygon record is a list of
-# rings, and its attributes sit in a fixed-width dBase file beside it. Each ring
-# is simplified to a twentieth of a degree, about five kilometers and less than
-# a pixel on the book's map, by the Douglas-Peucker rule. A ring that would
-# close up at that tolerance is kept at a thousandth of a degree, or whole, so
-# the smallest counties, such as Virginia's independent cities, keep their
-# outline. That keeps the table near 24,000 rows. `piece` names the rings, as
-# in `world_borders`, as text, because `group` takes a category. A county's name is the Bureau's full one with
-# its state, "Autauga County, AL", because the short name repeats: Virginia has a
-# Richmond city and a Richmond County.
-.cb <- file.path(tempdir(), "cb_2023_us_county_20m")
-download.file(
-  "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_20m.zip",
-  paste0(.cb, ".zip"), mode = "wb", quiet = TRUE)
-unzip(paste0(.cb, ".zip"), exdir = .cb)
-
+# -- The outlines: a shapefile reader, and a simplifier that keeps borders ------
+# The shapefiles are read without a spatial package: a polygon record is a list
+# of rings, and its attributes sit in a fixed-width dBase file beside it.
 .le <- function(r, size) readBin(r, "integer", size = size, signed = size > 2,
                                  endian = "little")
 .read_dbf <- function(path) {
@@ -242,32 +218,174 @@ unzip(paste0(.cb, ".zip"), exdir = .cb)
   }
   shapes
 }
-# Douglas-Peucker on a closed ring: split at the point farthest from the first,
-# so neither half is a segment from a point to itself, then keep a point only if
-# it lies farther than `tol` from the segment its neighbors would draw.
-.simplify <- function(p, tol) {
+
+# Douglas-Peucker on an open line whose two ends are kept: keep a point only if
+# it lies farther than `tol` from the segment its kept neighbors would draw.
+.dp_keep <- function(p, tol) {
   n <- nrow(p)
-  if (n < 4) return(p)
   keep <- logical(n)
-  far <- which.max((p[, 1] - p[1, 1])^2 + (p[, 2] - p[1, 2])^2)
-  keep[c(1, far, n)] <- TRUE
-  todo <- list(c(1, far), c(far, n))
+  keep[c(1, n)] <- TRUE
+  if (n < 3 || tol <= 0) return(rep(TRUE, n))
+  todo <- list(c(1, n))
   while (length(todo)) {
     ab <- todo[[length(todo)]]; todo[[length(todo)]] <- NULL
     a <- ab[1]; z <- ab[2]
     if (z - a < 2) next
     i <- (a + 1):(z - 1)
     dx <- p[z, 1] - p[a, 1]; dy <- p[z, 2] - p[a, 2]
-    d <- abs(dy * p[i, 1] - dx * p[i, 2] + p[z, 1] * p[a, 2] - p[z, 2] * p[a, 1]) /
-      sqrt(dx^2 + dy^2)
+    len <- sqrt(dx^2 + dy^2)
+    d <- if (len > 0) {
+      abs(dy * p[i, 1] - dx * p[i, 2] + p[z, 1] * p[a, 2] - p[z, 2] * p[a, 1]) / len
+    } else {
+      sqrt((p[i, 1] - p[a, 1])^2 + (p[i, 2] - p[a, 2])^2)
+    }
     k <- which.max(d)
     if (d[k] > tol) {
       keep[i[k]] <- TRUE
       todo <- c(todo, list(c(a, i[k]), c(i[k], z)))
     }
   }
-  p[keep, , drop = FALSE]
+  keep
 }
+
+# **Neighbors keep one border** (ruled 2026-12-06). Simplifying each ring on
+# its own keeps different points on the two sides of a shared border, and the
+# outlines then miss each other: thin wedges of the panel showed between the
+# countries of every choropleth. So each ring is cut where a border begins or
+# ends (the edges on either side of a point are held by different rings). Each
+# stretch between two cuts is simplified once, read in one fixed direction, and
+# every ring that holds the stretch takes that one answer. A ring that touches
+# the same rings all the way round (an island, or a country inside another) is
+# cut at its lowest point and the point farthest from it, which every ring
+# holding it finds alike.
+#
+# `rings` is a list of closed rings (first row = last), `tol` a tolerance in
+# degrees, `finer` the tolerances to try in turn for a ring that would close up
+# (fewer than three corners); a stretch is never thinner than its finest ring
+# asks. Returns the rings simplified, each closed again.
+.simplify_shared <- function(rings, tol, finer = c(0.001, 0)) {
+  open <- lapply(rings, function(r) r[-nrow(r), , drop = FALSE])
+  key <- lapply(open, function(r) sprintf("%.9f,%.9f", r[, 1], r[, 2]))
+  # Each edge by its two ends in sorted order, so either direction names it.
+  edge_key <- lapply(key, function(k) {
+    m <- length(k); nx <- k[c(seq_len(m)[-1], 1)]
+    ifelse(k < nx, paste(k, nx), paste(nx, k))
+  })
+  owner <- rep(seq_along(open), lengths(edge_key))
+  members <- tapply(owner, unlist(edge_key),
+                    function(o) paste(sort(unique(o)), collapse = " "))
+  # Each ring's stretches, as runs of row numbers from one cut to the next. A
+  # point is a cut where the edge before it and the edge after it are held by
+  # different rings: a border begins or ends there.
+  runs <- lapply(seq_along(open), function(j) {
+    r <- open[[j]]; m <- nrow(r)
+    if (m < 3) return(list())
+    after <- members[edge_key[[j]]]
+    before <- after[c(m, seq_len(m - 1))]
+    cut <- after != before
+    if (sum(cut) < 2) {
+      low <- order(r[, 1], r[, 2])[1]
+      d <- (r[, 1] - r[low, 1])^2 + (r[, 2] - r[low, 2])^2
+      far <- order(-d, r[, 1], r[, 2])[1]
+      cut[c(low, far)] <- TRUE
+    }
+    at <- which(cut)
+    lapply(seq_along(at), function(i) {
+      a <- at[i]; z <- if (i < length(at)) at[i + 1] else at[1] + m
+      ((a:z) - 1) %% m + 1
+    })
+  })
+  # A stretch is read in one fixed direction, so the same border read from
+  # either side has one answer. An edge belongs to one stretch only, so its
+  # first two points and its last name it.
+  name_of <- function(j, idx) {
+    k <- key[[j]][idx]
+    if (k[1] > k[length(k)] || (k[1] == k[length(k)] && k[2] > k[length(k) - 1])) rev(k) else k
+  }
+  label <- function(canon) paste(canon[1], canon[2], canon[length(canon)])
+  tol_of <- new.env()
+  answer <- function(j, idx) {
+    k <- key[[j]][idx]
+    canon <- name_of(j, idx); flip <- !identical(canon, k)
+    p <- open[[j]][idx, , drop = FALSE]
+    if (flip) p <- p[rev(seq_len(nrow(p))), , drop = FALSE]
+    t <- tol_of[[label(canon)]]
+    keep <- .dp_keep(p, if (is.null(t)) tol else t)
+    if (flip) rev(keep) else keep
+  }
+  build <- function(j) {
+    if (!length(runs[[j]])) return(open[[j]])
+    keep <- logical(nrow(open[[j]]))
+    for (idx in runs[[j]]) keep[idx[answer(j, idx)]] <- TRUE
+    open[[j]][keep, , drop = FALSE]
+  }
+  out <- lapply(seq_along(open), build)
+  for (t in finer) {
+    thin <- which(vapply(out, nrow, 1L) < 3 & vapply(open, nrow, 1L) >= 3)
+    if (!length(thin)) break
+    for (j in thin) for (idx in runs[[j]]) {
+      nm <- label(name_of(j, idx))
+      old <- tol_of[[nm]]
+      assign(nm, if (is.null(old)) t else min(old, t), envir = tol_of)
+    }
+    out <- lapply(seq_along(open), build)
+  }
+  lapply(out, function(r) rbind(r, r[1, , drop = FALSE]))
+}
+
+# -- world_borders: every country's outline, from Natural Earth -----------------
+# Natural Earth's countries at 1:110,000,000 (version 5.1.1), the scale made for
+# a map of the whole world, with Antarctica left out. Each country's rings are
+# simplified to four tenths of a degree, less than two pixels on the book's
+# globe, with every shared border kept shared. That keeps the table near 4,000
+# rows. The countries run in the order of their names, and `piece` names the
+# rings in that order, as text, because `group` takes a category. `country` and
+# `continent` are Natural Earth's NAME and CONTINENT.
+.ne <- file.path(tempdir(), "ne_110m_admin_0_countries")
+download.file(
+  "https://naciscdn.org/naturalearth/110m/cultural/ne_110m_admin_0_countries.zip",
+  paste0(.ne, ".zip"), mode = "wb", quiet = TRUE)
+unzip(paste0(.ne, ".zip"), exdir = .ne)
+.ne_attrs <- .read_dbf(file.path(.ne, "ne_110m_admin_0_countries.dbf"))
+.ne_shapes <- .read_shp(file.path(.ne, "ne_110m_admin_0_countries.shp"))
+stopifnot(length(.ne_shapes) == nrow(.ne_attrs))
+.land <- which(.ne_attrs$NAME != "Antarctica")
+.land <- .land[order(.ne_attrs$NAME[.land], method = "radix")]
+.ne_owner <- rep(.land, lengths(.ne_shapes[.land]))
+.ne_rings <- .simplify_shared(unlist(.ne_shapes[.land], recursive = FALSE), tol = 0.4)
+world_borders <- do.call(rbind, lapply(seq_along(.ne_rings), function(i) data.frame(
+  lon = round(.ne_rings[[i]][, 1], 3), lat = round(.ne_rings[[i]][, 2], 3),
+  country = .ne_attrs$NAME[.ne_owner[i]],
+  continent = .ne_attrs$CONTINENT[.ne_owner[i]],
+  piece = sprintf("p%03d", i))))
+stopifnot(!anyNA(world_borders), length(unique(world_borders$country)) == 176)
+.gog_write(world_borders, "world_borders")
+
+# -- us_counties: every county of the lower 48 states and DC, by poverty --------
+# Two Census Bureau files, joined by each county's FIPS code:
+#
+#   * The 2023 cartographic boundary file at 1:20,000,000, the Bureau's own
+#     simplified county outlines for maps of the whole country.
+#   * The 2023 Small Area Income and Poverty Estimates (SAIPE). `poverty` is the
+#     estimated percent of people of all ages living in poverty.
+#
+# Alaska, Hawaii and Puerto Rico are left out. Drawn where they are, they would
+# shrink the lower 48 to a strip, and a map draws every place where it is.
+#
+# Each ring is simplified to a twentieth of a degree, about five kilometers and
+# less than a pixel on the book's map, with every shared border kept shared
+# (`.simplify_shared`). A ring that would close up at that tolerance is kept at a
+# thousandth of a degree, or whole, so the smallest counties, such as Virginia's
+# independent cities, keep their outline. That keeps the table near 28,000
+# rows. `piece` names the rings, as in `world_borders`, as text, because `group`
+# takes a category. A county's name is the Bureau's full one with its state,
+# "Autauga County, AL", because the short name repeats: Virginia has a Richmond
+# city and a Richmond County.
+.cb <- file.path(tempdir(), "cb_2023_us_county_20m")
+download.file(
+  "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_20m.zip",
+  paste0(.cb, ".zip"), mode = "wb", quiet = TRUE)
+unzip(paste0(.cb, ".zip"), exdir = .cb)
 
 .attrs <- .read_dbf(file.path(.cb, "cb_2023_us_county_20m.dbf"))
 .shapes <- .read_shp(file.path(.cb, "cb_2023_us_county_20m.shp"))
@@ -282,13 +400,13 @@ stopifnot(length(.shapes) == nrow(.attrs))
 
 .lower <- order(.attrs$GEOID)
 .lower <- .lower[!(.attrs$STATEFP[.lower] %in% c("02", "15", "72"))]
+.county_rings <- .simplify_shared(unlist(.shapes[.lower], recursive = FALSE),
+                                  tol = 0.05)
+.county_rings <- split(.county_rings, rep(seq_along(.lower), lengths(.shapes[.lower])))
 .piece <- 0L
-us_counties <- do.call(rbind, lapply(.lower, function(j) {
-  rings <- lapply(.shapes[[j]], function(r) {
-    kept <- .simplify(r, tol = 0.05)
-    if (nrow(kept) < 4) kept <- .simplify(r, tol = 0.001)
-    if (nrow(kept) < 4) r else kept
-  })
+us_counties <- do.call(rbind, lapply(seq_along(.lower), function(k) {
+  j <- .lower[k]
+  rings <- .county_rings[[k]]
   rings <- rings[vapply(rings, nrow, 1L) >= 4]
   do.call(rbind, lapply(rings, function(r) {
     .piece <<- .piece + 1L
@@ -359,10 +477,8 @@ stopifnot(!anyNA(us_counties),
 
 .ohio <- order(.attrs$GEOID)
 .ohio <- .ohio[.attrs$STATEFP[.ohio] == "39"]
-.rings <- lapply(.ohio, function(j) lapply(.shapes[[j]], function(r) {
-  kept <- .simplify(r, tol = 0.005)
-  if (nrow(kept) < 4) r else kept
-}))
+.rings <- .simplify_shared(unlist(.shapes[.ohio], recursive = FALSE), tol = 0.005)
+.rings <- split(.rings, rep(seq_along(.ohio), lengths(.shapes[.ohio])))
 ohio_turnout <- do.call(rbind, lapply(names(.elections), function(year) {
   .piece <- 0L
   do.call(rbind, lapply(seq_along(.ohio), function(k) {
