@@ -152,6 +152,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   stack` is refused, because each group has a low and a high at a position and
   no one height for the next group to start from. The same holds for
   `confidence`, `deviation` and `bounds`.
+- **The book has a file for AI assistants.**
+  [`llms.txt`](https://psychometrician.github.io/gog-book/llms.txt) is one
+  plain-text file: the whole vocabulary, how to install gog and read a table in
+  each language, four of the book's sentences in all four languages, and the
+  ggplot2 phrasebook. If an assistant writes ggplot2 when you ask for gog, give
+  it this file.
 
 ### Changed
 

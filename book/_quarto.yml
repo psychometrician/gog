@@ -15,6 +15,13 @@ project:
     # correct, the plot draws, the build exits 0. So the render stops instead.
     - R/check-kernel.R
 
+  # Writes `_book/llms.txt`, the book in brief for an AI assistant: the kernel,
+  # real sentences in all four languages, how to install gog, and the ggplot2
+  # phrasebook. Written into the output after the pages, never into `book/`,
+  # and only by a render of the whole book.
+  post-render:
+    - R/llms.R
+
   # The book's example tables, as CSV. Quarto copies these into `_book/`, and
   # `publish.sh` rsyncs all of `_book/` to the site, so each frame ends up at a
   # stable public URL under `psychometrician.github.io/gog-book/data/`. That URL

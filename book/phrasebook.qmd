@@ -12,6 +12,12 @@ reference index with gog's [kernel](grammar.qmd#the-kernel), in both
 directions: what gog draws that ggplot2 does not, and what ggplot2 draws that
 gog does not.
 
+When you ask an AI assistant for gog code, it may write ggplot2 instead. The
+web edition of this book has a plain-text file for that case,
+[`llms.txt`](https://psychometrician.github.io/gog-book/llms.txt). It holds
+this appendix, the whole vocabulary, and four sentences, each in all four
+languages. If that happens, give the assistant `llms.txt`.
+
 ## Side by side {#side-by-side}
 
 This first table compares the two systems as a whole, rather than term by term.

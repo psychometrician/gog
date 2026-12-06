@@ -3655,6 +3655,38 @@ if (file.exists("book/check_vocabulary.R")) {
   cat("SKIP: book/ not found — run from the repo root to check the manual\n")
 }
 
+# `llms.txt`, the book in brief for an AI assistant, is written after a full
+# render by `book/R/llms.R`, from the kernel table, chunks of the book, the
+# translators behind the language tabs, the language chapters' install
+# sections and the phrasebook. A change to any of them can stop it, and it
+# stops loudly by design; run here, that is a failed test rather than a failed
+# publishing render. Every word of the kernel must reach the page.
+if (file.exists("book/R/llms.R")) {
+  llms_out <- tempfile(fileext = ".txt")
+  llms_home <- setwd("book")
+  llms_run <- system2(file.path(R.home("bin"), "Rscript"), c("R/llms.R", llms_out),
+                      stdout = TRUE, stderr = TRUE)
+  setwd(llms_home)
+  if (!is.null(attr(llms_run, "status"))) stop(paste(llms_run, collapse = "\n"))
+  stopifnot(file.exists(llms_out))
+  llms_page <- paste(readLines(llms_out, warn = FALSE), collapse = "\n")
+  for (word in c("point", "bin", "facet", "card", "x_label", "brush", "globe")) {
+    stopifnot(grepl(paste0("`", word, "`"), llms_page, fixed = TRUE))
+  }
+  llms_sentences <- strsplit(llms_page, "## Sentences in four languages", fixed = TRUE)[[1]][2]
+  llms_sentences <- strsplit(llms_sentences, "\n## ", fixed = TRUE)[[1]][1]
+  for (fence in c("```r", "```python", "```julia", "```javascript")) {
+    stopifnot(lengths(regmatches(llms_sentences, gregexpr(paste0(fence, "\n"), llms_sentences,
+                                                           fixed = TRUE))) == 4)
+  }
+  stopifnot(grepl('gapminder_2007 <- gog_table("gapminder_2007")', llms_page, fixed = TRUE),
+            grepl("import { gog_table, plot, data,", llms_page, fixed = TRUE),
+            grepl("## From ggplot2 to gog", llms_page, fixed = TRUE),
+            !grepl(".qmd", llms_page, fixed = TRUE))
+  cat("PASS: llms.txt is written, with the kernel, the install and table lines, four sentences",
+      "in four languages and the phrasebook\n")
+}
+
 # The prose guard's twin: check_vocabulary.R catches a sentence naming an atom
 # that does not exist; this catches a chunk *presented* as a refusal that quietly
 # renders instead. `#| error: true` tolerates an error, it does not require one,

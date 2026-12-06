@@ -424,6 +424,10 @@ jobs:
           # and fit, and it is staged without the engine because it needs none.
           test -f _book/view.js \
             || { echo "::error::_book/view.js is missing - no plot can be zoomed"; exit 1; }
+          # Written after the pages by `R/llms.R` (`post-render`), and only by a
+          # render of the whole book.
+          test -s _book/llms.txt \
+            || { echo "::error::_book/llms.txt is missing - R/llms.R did not write it"; exit 1; }
 
           # 2. The chapters actually asked for it. If `R/setup.R` could not find
           #    the engine it reports the absence and renders static cubes, which
