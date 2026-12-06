@@ -2892,6 +2892,80 @@ fn a_globe_draws_a_surface_only_as_raised_bands() {
     assert!(d[0].message.contains("space()"), "{}", d[0].message);
 }
 
+/// **In a cube whose height is computed, a layer stands at that height or is
+/// refused** (ruled 2026-12-06). Each case here drew before with the layer left
+/// out and no message. The layers that carry the height still draw: contour lines
+/// beside raised bands (they stand at their levels), a second sheet of the same
+/// estimate, and a layer whose table holds a column of the height's name.
+#[test]
+fn a_layer_with_no_height_beside_a_computed_one_is_refused() {
+    let space = CoordSpace::Space(crate::ir::SpaceView::default());
+    let density = |levels: Option<usize>| crate::ir::DensitySpec {
+        adjust: None, bandwidth: None, levels, compare: None, reach: None, places: None, support: (None, None),
+    };
+    let layer = |mark: Mark, ts: &[Transform], levels: Option<usize>| {
+        let mut l = Layer::new(mark);
+        for t in ts { l = l.transform(t.clone()); }
+        if ts.contains(&Transform::Density) { l.density = Some(density(levels)); }
+        l
+    };
+    let sheet = |levels| layer(Mark::Surface, &[Transform::Density], levels);
+    let plot = |first: Layer, second: Layer| PlotSpec::new().data("t").x("x").y("y")
+        .coord(space.clone()).layer(first).layer(second);
+    let mut d = grid_data(6, 6);
+    let named = d["t"].clone().with_float("level", (0..36).map(|i| i as f64).collect());
+    d.insert("u".to_string(), named);
+    let said = |spec: &PlotSpec| check(spec, &d);
+    let no_height = "has no height in this cube";
+
+    // No height: a plain mark, a contour beside a smooth sheet, beside a histogram.
+    for (first, second, who) in [
+        (sheet(None), layer(Mark::Point, &[], None), "`point`"),
+        (sheet(Some(5)), layer(Mark::Path, &[], None), "`path`"),
+        (sheet(None), layer(Mark::Path, &[Transform::Density], Some(4)), "`path * density(levels = 4)`"),
+        (layer(Mark::Bar, &[Transform::Bin], None), layer(Mark::Text, &[], None), "`text`"),
+        (sheet(Some(5)), layer(Mark::Line, &[], None), "`line`"),
+    ] {
+        let r = said(&plot(first, second));
+        let hit: Vec<&Diagnostic> = r.iter().filter(|m| m.message.contains(no_height)).collect();
+        assert_eq!(hit.len(), 1, "{who}: {:?}", msgs(&r));
+        assert_eq!(hit[0].kind, DiagnosticKind::Illegal);
+        for part in [who, "below the cube with `/`"] {
+            assert!(hit[0].message.contains(part), "{part:?} missing: {}", hit[0].message);
+        }
+    }
+    // A zone carries the level but is not drawn in a cube, and says so.
+    let r = said(&plot(sheet(Some(5)), layer(Mark::Zone, &[Transform::Density], Some(5))));
+    assert!(r.iter().any(|m| m.is_fatal() && m.message.contains("`zone` is not drawn in a cube")),
+        "{:?}", msgs(&r));
+    // Two heights of one kind: a smooth sheet and raised bands, in either order.
+    for (first, second) in [(sheet(None), sheet(Some(4))), (sheet(Some(4)), sheet(None))] {
+        let r = said(&plot(first, second));
+        assert!(r.iter().any(|m| m.kind == DiagnosticKind::Unsupported
+            && m.message.contains("does not draw the two in one cube")), "{:?}", msgs(&r));
+    }
+    // Two kinds of number: the existing refusal, and only that one.
+    let r = said(&plot(layer(Mark::Bar, &[Transform::Bin], None), sheet(None)));
+    assert!(r.iter().any(|m| m.message.contains("An axis holds one kind of number")), "{:?}", msgs(&r));
+    assert!(r.iter().all(|m| !m.message.contains(no_height) && !m.message.contains("in one cube")),
+        "{:?}", msgs(&r));
+
+    // Carries the height, so it draws.
+    for (first, second) in [
+        (sheet(Some(5)), layer(Mark::Path, &[Transform::Density], Some(5))),
+        (sheet(None), sheet(None)),
+        (sheet(Some(5)), { let mut l = layer(Mark::Point, &[], None); l.data = Some("u".into()); l }),
+    ] {
+        let r = said(&plot(first, second));
+        assert!(r.iter().all(|m| !m.is_fatal()), "{:?}", msgs(&r));
+    }
+    // A bound `z` is asked by the column checks, not here.
+    let bound = PlotSpec::new().data("t").x("x").y("y").coord(space.clone())
+        .layer(layer(Mark::Point, &[], None).encode(Channel::Z, "h"))
+        .layer(layer(Mark::Point, &[], None));
+    assert!(said(&bound).iter().all(|m| !m.message.contains(no_height)), "{:?}", msgs(&said(&bound)));
+}
+
 #[test]
 fn path_takes_only_the_field_transform_and_the_refusal_names_line() {
     // `density` and `cluster` are the **two** columns of the grid a path takes,

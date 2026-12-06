@@ -403,6 +403,30 @@ pub(super) fn synth_axis_takes_its_measure_name(
     ))
 }
 
+/// **The height a layer computes for itself in the cube**, named by the column it
+/// writes it to: a raised band's level (ruled 2026-12-06), or the count, share or
+/// density estimate a floor summary stands up (the 3-D histogram and its kin).
+/// `None` for a layer that computes no height.
+///
+/// One answer for two readers. The renderer's `z` falls back to the first layer's
+/// height when no `z` is bound, and [`check_cube_height`] asks every other layer
+/// whether it stands at that same column, so the two cannot disagree about which
+/// layers have a place in the cube.
+///
+/// Only a layer that **stands** its measure on `z` computes a height, the test
+/// `space_of` puts a plot in the cube by: a density's contour lines and cells also
+/// estimate over the floor, but they draw the estimate as rings and color, so they
+/// stand at a height only when their rows carry the cube's column.
+pub fn computed_height(layer: &Layer) -> Option<&'static str> {
+    if banded_surface(layer) {
+        return Some(crate::transform::FIELD_LEVEL);
+    }
+    (stands_a_measure_on_z(&layer.mark, &layer.transforms)
+        && reads_two_dimensions(&layer.mark, &layer.transforms, SpaceKind::Space))
+        .then(|| crate::transform::cell_measure(&layer.transforms))
+        .flatten()
+}
+
 /// **One axis holds one kind of number** (spec §8, the secondary axis). A tally, a
 /// share and a density estimate each invent the number they draw, each in its own
 /// units: rows, a fraction of the rows, and rows per unit of the axis the estimate

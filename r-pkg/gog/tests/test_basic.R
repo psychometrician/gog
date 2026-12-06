@@ -873,6 +873,20 @@ if (is.na(whole) || !grepl("draws one thing", whole))
   stop("FAIL: a whole density sheet on a globe should be refused toward the bands, got: ", whole)
 cat("PASS: surface * density(levels = 4) raises four terraces, in the cube and on a globe\n")
 
+# A layer with no height beside a computed one has no place in the cube, and is
+# refused rather than left out (ruled 2026-12-06). Contour lines beside the
+# plateaus carry their levels and still draw.
+beside <- tryCatch({ render_svg(data(bands) + surface * density(levels = 4) + x(lon) + y(lat) +
+                                  point + x(lon) + y(lat) + space()); NA_character_ },
+                   error = function(e) conditionMessage(e))
+if (is.na(beside) || !grepl("has no height in this cube", beside) || !grepl("below the cube with `/`", beside))
+  stop("FAIL: a point beside raised bands should be refused toward its own plot, got: ", beside)
+traced <- render_svg(data(bands) + surface * density(levels = 4) + x(lon) + y(lat) +
+                       path * density(levels = 4) + x(lon) + y(lat) + space())
+if (lengths(regmatches(traced, gregexpr("<line ", traced))) < 100L)
+  stop("FAIL: contour lines beside raised bands should stand at their levels")
+cat("PASS: a layer with no height beside raised bands is refused; their contours draw\n")
+
 # `bin` cuts the floor into adjacent cells and the sheet lays a flat lid on each —
 # the terraced surface, for a design that measures one value per cell. A 3x3 grid
 # read as *nodes* is 2x2 blocks of four corners, so four faces; read as cells it is

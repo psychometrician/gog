@@ -967,7 +967,24 @@ Its message names both ways to draw in the cube: bind the height to `z`, or let 
 transform compute it and add `space()`. It also names the two marks that draw
 the field in the plane instead, `zone` as cells and `path` as contours.
 
-A category on either position is the second refusal, for the reason [A
+A second layer in the cube needs a height too. In the sentence below,
+`surface * density(levels = 8)` raises the density of the iris flowers as
+plateaus, and `point` draws one dot for each flower. The density gives the
+plateaus their height, but the points name no `z` and compute no height, so gog
+refuses them:
+
+```{r}
+#| error: true
+data(iris_flowers) + surface * density(levels = 8) +
+  x(petal_length) + y(sepal_length) + point + space()
+```
+
+The message suggests drawing the points as a second plot, placed below the cube
+with `/` ([Two plots, one arrangement](../composition.qmd#two-plots-one-arrangement)).
+Contour lines from the same density, `path * density(levels = 8)`, do draw with
+the plateaus, each line at the height of its level.
+
+A category on either position is the third refusal, for the reason [A
 continuous floor](#a-continuous-floor) gave. A face stretches from one sample to
 the next, and between two categories there is nothing for it to span. The
 sentence below puts `continent` on `x` and `era` on `y`, from the `gm_eras`

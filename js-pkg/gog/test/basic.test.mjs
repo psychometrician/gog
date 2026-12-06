@@ -3220,6 +3220,17 @@ test("the globe draws its disk and graticule, and refuses with direction", () =>
     () => render_svg(plot(data(bands), layer(surface, density), x(col.lon), y(col.lat), globe())),
     /draws one thing/
   );
+  // A layer with no height beside a computed one has no place in the cube, and is
+  // refused rather than left out (ruled 2026-12-06). Contour lines beside the
+  // plateaus carry their levels and still draw.
+  refuses(
+    () => render_svg(plot(data(bands), x(col.lon), y(col.lat),
+      layer(surface, density({ levels: 4 })), point, space())),
+    /has no height in this cube[\s\S]*below the cube with `\/`/
+  );
+  const traced = render_svg(plot(data(bands), x(col.lon), y(col.lat),
+    layer(surface, density({ levels: 4 })), layer(path, density({ levels: 4 })), space()));
+  assert.ok((traced.match(/<line /g) || []).length >= 100, "contour lines beside raised bands stand at their levels");
   // With its measure named, the bar is the spike.
   const spiky = { ...places, v: [3, 9, 5] };
   const spikeSvg = render_svg(

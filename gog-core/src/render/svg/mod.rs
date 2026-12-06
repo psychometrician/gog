@@ -548,15 +548,10 @@ impl SvgRenderer {
         // synthesized name, and the axis, the scale and the mark all read one
         // column because they all read this.
         let bound_z = ctx.coord_field(&Channel::Z).unwrap_or("");
-        let synth_z = spec.layers.iter().find_map(|l| {
-            // A raised band stands at the level it was cut at (ruled 2026-12-06).
-            if crate::legality::banded_surface(l) {
-                return Some(crate::transform::FIELD_LEVEL);
-            }
-            crate::legality::reads_two_dimensions(&l.mark, &l.transforms, crate::legality::SpaceKind::Space)
-                .then(|| crate::transform::cell_measure(&l.transforms))
-                .flatten()
-        });
+        // A raised band stands at the level it was cut at (ruled 2026-12-06), and a
+        // floor summary at what it tallied or estimated; `legality` refuses any other
+        // layer that does not carry the same column.
+        let synth_z = spec.layers.iter().find_map(crate::legality::computed_height);
         // **A spike on the globe reads the same fallback** (ruled 2026-12-05):
         // `bar * bin` raises a spike in each cell, measuring the column the cut
         // published, exactly as the cube's bar stands on it.

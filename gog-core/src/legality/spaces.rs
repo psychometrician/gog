@@ -228,6 +228,112 @@ pub(super) fn note_space_drawn_flat(out: &mut Vec<Diagnostic>, spec: &PlotSpec) 
     }
 }
 
+/// **In a cube whose height is computed, every layer stands at that height or is
+/// refused** (ruled 2026-12-06). With a bound `z`, a layer whose table lacks the
+/// column is refused like any missing column, in the plane and in the cube alike.
+/// A computed height (a density sheet, raised bands, a 3-D histogram) names no
+/// column a layer could lack, so nothing asked, and the renderer, which draws a
+/// layer at the height's column only when its rows carry one, dropped every other
+/// layer without a word: contours or points beside a sheet, borders beside raised
+/// bands, the bands themselves beside a smooth sheet.
+///
+/// **Refused, not drawn on the floor.** Drawing a layer with no height at the
+/// bottom of `z` was tried and shown: it gives a third meaning to a missing
+/// position (a `point` with no `y` is refused, a `rule` spans the axis it does not
+/// name), it would let a computed height accept what a bound one refuses, and the
+/// cube paints layer by layer, so points beside a histogram showed through every
+/// bar or hid under every one. The direction is the one a second kind of number on
+/// an axis already gets: a plot of its own, below the cube. A refusal can be
+/// lifted if a floor is wanted later.
+///
+/// A layer carries the height when it computes the same column, when its
+/// transform writes that column (a density's contour lines carry the level a
+/// raised band stands at, and are drawn at it), or when its table holds a column
+/// of that name.
+pub(super) fn check_cube_height(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
+) {
+    if space_of(spec) != SpaceKind::Space || spec.axis_def(&Channel::Z).is_some() {
+        return;
+    }
+    let Some((maker, height)) = spec.layers.iter()
+        .find_map(|l| computed_height(l).map(|h| (l, h)))
+    else {
+        return;
+    };
+    // The same kind of number is what `check_one_measure_per_axis` lets through:
+    // two kinds on one axis are refused there, with its own direction.
+    let kind = |h: &str| match h {
+        crate::transform::CELL_SHARE => "shares",
+        crate::transform::FIELD_DENSITY | crate::transform::FIELD_LEVEL => "density",
+        _ => "counts",
+    };
+    let chain = |l: &Layer| {
+        std::iter::once(mark_name(&l.mark).to_string())
+            .chain(l.transforms.iter().map(|t| match (t, l.density.as_ref().and_then(|d| d.levels)) {
+                (Transform::Density, Some(n)) => format!("density(levels = {n})"),
+                _ => transform_name(t).to_string(),
+            }))
+            .collect::<Vec<_>>()
+            .join(" * ")
+    };
+    let made = chain(maker);
+    let draws = if banded_surface(maker) {
+        "raises each band of a density to its level on `z`".to_string()
+    } else {
+        let what = match kind(height) {
+            "shares" => "shares",
+            "density" => "density estimates",
+            _ => "counts",
+        };
+        format!("draws {what} on `z`")
+    };
+    for layer in &spec.layers {
+        if std::ptr::eq(layer, maker) {
+            continue;
+        }
+        let this = chain(layer);
+        match computed_height(layer) {
+            Some(h) if h == height => continue,
+            Some(h) if kind(h) != kind(height) => continue,
+            Some(_) => {
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Unsupported,
+                    message: format!(
+                        "gog: `{made}` {draws}, and `{this}` computes a height of its own \
+                         there. This engine does not draw the two in one cube. Give each its \
+                         own plot, the second below the first with `/`."
+                    ),
+                });
+                continue;
+            }
+            None => {}
+        }
+        let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
+        let carries = field_measure(layer) == Some(height)
+            || table.is_some_and(|df| df.float_col(height).is_some());
+        let m = mark_name(&layer.mark);
+        let message = if !carries {
+            format!(
+                "gog: `{this}` has no height in this cube. `{made}` {draws}, computed from \
+                 its own rows, and `{this}` computes no height and names no `z`. Draw it in a \
+                 plot of its own, below the cube with `/`."
+            )
+        } else if rule_for(&layer.mark, &Channel::Z).renders.is_none() {
+            format!(
+                "gog: `{this}` stands at the height `{made}` computes, but `{m}` is not drawn \
+                 in a cube. Draw it in a plot of its own, below the cube with `/`."
+            )
+        } else {
+            continue;
+        };
+        out.push(Diagnostic {
+            kind: if carries { z_refusal_kind(&layer.mark) } else { DiagnosticKind::Illegal },
+            message,
+        });
+    }
+}
+
 pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     // Whether this plot has a third dimension at all — asked of `space_of`, the one
     // source the renderer's own `is_3d` reads, so the report and the picture cannot

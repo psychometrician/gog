@@ -1605,6 +1605,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_brush(&mut out, spec, data, page);
     check_card(&mut out, spec, data);
     check_space(&mut out, spec);
+    check_cube_height(&mut out, spec, data);
     check_polar(&mut out, spec);
     // A path turned by a category on `y` and a layer that stands the other way
     // would read one axis two ways.

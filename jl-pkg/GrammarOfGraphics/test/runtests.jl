@@ -2949,6 +2949,14 @@ end
     @test terraces(render_svg(data(bands) + surface * density(levels = 4) + x(:lon) + y(:lat) +
                               globe(turn = 13, tilt = 22))) == 4
     @refuses render_svg(data(bands) + surface * density + x(:lon) + y(:lat) + globe()) "draws one thing"
+    # A layer with no height beside a computed one has no place in the cube, and is
+    # refused rather than left out (ruled 2026-12-06). Contour lines beside the
+    # plateaus carry their levels and still draw.
+    @refuses render_svg(data(bands) + x(:lon) + y(:lat) + surface * density(levels = 4) + point +
+                        space()) "has no height in this cube"
+    traced = render_svg(data(bands) + x(:lon) + y(:lat) + surface * density(levels = 4) +
+                        path * density(levels = 4) + space())
+    @test Base.count("<line ", traced) >= 100
     # With its measure named, the bar is the spike.
     spiky = (lon = places.lon, lat = places.lat, v = [3.0, 9.0, 5.0])
     spike_svg = render_svg(data(spiky) + bar + x(:lon) + y(:lat) + z(:v) +

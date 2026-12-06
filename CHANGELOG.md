@@ -64,7 +64,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   and colored by its level, with vertical faces down to the plateau below.
   On a `globe()` the plateaus rise along the radius, as a spike does. It was
   refused before. On a globe, a surface draws only these plateaus; any other
-  surface there is refused toward them and toward the cube.
+  surface there is refused toward them and toward the cube. Contour lines from
+  the same density, `path * density(levels = )`, draw with the plateaus, each at
+  its level. A smooth sheet and the plateaus in one cube are refused, toward two
+  plots, one below the other.
 - **A bar in the cube piles its groups with `* stack`.** `bar * sum * stack +
   x(class) + y(survived) + z(n) + color(sex)` stands each group's piece on the
   one below it in each cell of the floor, along `z`, as a stacked bar piles its
@@ -290,6 +293,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **In a cube whose height a transform computes, a layer with no height is
+  refused, not left out.** The height is computed in sentences such as
+  `surface * density`, `surface * bin`, `bar * bin` and `bar * count`. In such a
+  cube, a layer that names no `z` and computes no height was left out of the
+  picture with no message. Examples are `point`, `text`, world borders, and
+  contour lines with a smooth sheet. It is now refused, and the message suggests
+  drawing that layer as its own plot, below the cube with `/`.
 - **`save_png()` and `save_gif()` say why they refuse a plot of more than a
   million shapes.** Such a plot, one point for each row of a million-row table,
   was refused with "SVG data parsing failed cause nodes limit reached". The

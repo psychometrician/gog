@@ -1433,6 +1433,20 @@ refuses("a whole density sheet on a globe",
         lambda: render_svg(data(_bands, name="bands") + surface * density
                            + x(col.lon) + y(col.lat) + globe()))
 
+# A layer with no height beside a computed one has no place in the cube, and is
+# refused rather than left out (ruled 2026-12-06). Contour lines beside the
+# plateaus carry their levels and still draw.
+try:
+    render_svg(data(_bands, name="bands") + surface * density(levels=4) + x(col.lon) + y(col.lat)
+               + point + x(col.lon) + y(col.lat) + space)
+    raise AssertionError("FAIL: a point beside raised bands was drawn, and should be refused")
+except GogError as error:
+    assert "has no height in this cube" in str(error) and "below the cube with `/`" in str(error), str(error)
+_traced = render_svg(data(_bands, name="bands") + surface * density(levels=4) + x(col.lon) + y(col.lat)
+                     + path * density(levels=4) + x(col.lon) + y(col.lat) + space)
+assert _traced.count("<line ") >= 100, "contour lines beside raised bands stand at their levels"
+ok("a layer with no height beside raised bands is refused; their contours draw")
+
 # `bin` cuts the floor into adjacent cells and the sheet lays a flat lid on each —
 # the terraced surface, for a design that measures one value per cell. A 3x3 grid
 # read as *nodes* is 2x2 blocks of four corners, so four faces; read as cells it is
