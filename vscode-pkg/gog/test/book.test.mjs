@@ -9,6 +9,8 @@
 //    every kernel word painted) is the answer the statement-by-statement scan
 //    has to reproduce. The known differences are listed, and nothing else may
 //    differ.
+// 3. Every link the hover offers reaches a page and a section of the rendered
+//    book in book/_book, when one has been rendered.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -108,4 +110,20 @@ test("every chunk in the book is painted as the book paints it", { skip: !hasBoo
   assert.ok(chunks > 1000, `only ${chunks} chunks found`);
   assert.ok(words > 10000, `only ${words} words found`);
   assert.deepEqual(unexplained, []);
+});
+
+// The script reads the places from the chapters' sources. This reads the pages
+// Quarto wrote from them, so a section id the render changes, or a chapter
+// written to another path, is caught here.
+const rendered = join(book, "_book");
+test("every link the hover offers reaches the rendered book", { skip: !existsSync(join(rendered, "index.html")) && "the book is not rendered" }, () => {
+  const VOCABULARY = require("../src/vocabulary.json");
+  const missing = [];
+  for (const [word, { url }] of Object.entries(VOCABULARY.book)) {
+    const [, path, id] = url.match(/^https:\/\/[^/]+\/[^/]+\/([^#]+)(?:#(.+))?$/) || [];
+    const file = path && join(rendered, path);
+    if (!file || !existsSync(file)) { missing.push(`${word}: no page ${path}`); continue; }
+    if (id && !readFileSync(file, "utf8").includes(`id="${id}"`)) missing.push(`${word}: no #${id} in ${path}`);
+  }
+  assert.deepEqual(missing, []);
 });

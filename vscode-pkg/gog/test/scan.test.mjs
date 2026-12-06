@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { analyze } = require("../src/scan.js");
+const { analyze, bookAt, hoverText } = require("../src/scan.js");
+const VOCABULARY = require("../src/vocabulary.json");
 
 const SHORT = { table: "ta", mark: "ma", channel: "ch", transform: "tr", refine: "re", operator: "op" };
 
@@ -225,4 +226,50 @@ test("Quarto: only code chunks are read, and plots carry across chunks", () => {
 
 test("Languages it does not know are left alone", () => {
   assert.deepEqual(analyze("data(gm) + point", "plaintext").hits, []);
+});
+
+// The hover: a painted word links to the place in the book that teaches it.
+
+function hoverOn(text, languageId, word, nth = 0) {
+  let at = -1;
+  for (let i = 0; i <= nth; i++) at = text.indexOf(word, at + 1);
+  return bookAt(analyze(text, languageId).hits, at + 1);
+}
+
+test("A painted word links to its place in the book", () => {
+  const r = "p <- data(gm) + point + x(gdp) + y(life) + smooth_band\n";
+  const point = hoverOn(r, "r", "point");
+  assert.equal(point.word, "point");
+  assert.equal(point.kind, "mark");
+  assert.match(point.url, /\/marks\/point\.html$/);
+  const band = hoverOn(r, "r", "smooth_band");
+  assert.match(band.url, /\/transforms\.html#smooth_band-/);
+  assert.equal(hoverText(band), `gog transform · [read about \`smooth_band\` in the gog book](${band.url})`);
+});
+
+test("A word that is not painted has no link", () => {
+  const r = "total <- sum(count)\np <- data(gm) + point + x(gdp) + y(life)\n";
+  assert.equal(hoverOn(r, "r", "sum"), null);
+  assert.equal(hoverOn(r, "r", "count"), null);
+  assert.equal(hoverOn(r, "r", "gdp"), null);
+  const py = "p = data(gm) + point + x(col.gdp) + y(col.life) + style(color = 'red')\n";
+  assert.equal(hoverOn(py, "python", "color"), null);
+  assert.equal(hoverOn(py, "python", "point").kind, "mark");
+});
+
+test("The link is found at either end of the word", () => {
+  const r = "data(gm) + point + x(gdp) + y(life)";
+  const { hits } = analyze(r, "r");
+  const from = r.indexOf("point");
+  assert.equal(bookAt(hits, from).word, "point");
+  assert.equal(bookAt(hits, from + 5).word, "point");
+  assert.equal(bookAt(hits, from + 6), null);
+});
+
+test("Every word, JavaScript's operator words too, has a place in the book", () => {
+  for (const word of Object.keys(VOCABULARY.inks)) {
+    const place = VOCABULARY.book[word];
+    assert.ok(place, word);
+    assert.match(place.url, /^https:\/\/\S+\.html(#[^#\s]+)?$/, word);
+  }
 });

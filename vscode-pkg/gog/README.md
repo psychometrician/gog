@@ -25,6 +25,9 @@ and hover help.
 - code chunks in Quarto (`.qmd`), R Markdown (`.Rmd`) and Markdown files
 - Jupyter notebook cells
 
+What you type in Positron's Console pane is not colored, and neither is a
+terminal.
+
 Only gog code is colored. gog's words are ordinary English words (`title`,
 `count`, `text`, `group`), so the extension colors a statement only when it
 names a table with `data(` or `query(`, or when it combines a plot you
@@ -49,6 +52,18 @@ word, such as `x <- data(df) + point`, is also left plain. Prefixes like
 `gog::point`, `gog.point`, `GrammarOfGraphics.point`, or an alias from
 `import gog as g`, are colored like the bare word.
 
+## A link to the book
+
+When the pointer rests on a colored word, the help your language already
+shows gains one line with a link to the place in the
+[gog book](https://psychometrician.github.io/gog-book/) that teaches the word:
+
+> gog mark · [read about `point` in the gog book](https://psychometrician.github.io/gog-book/marks/point.html)
+
+A mark links to its chapter, and most other words link to their section, such
+as `bin` to its section in Transforms. A word that is not colored, such as the
+`sum` in `total <- sum(count)`, gets no link.
+
 ## Settings
 
 | Setting | Default | |
@@ -56,6 +71,7 @@ word, such as `x <- data(df) + point`, is also left plain. Prefixes like
 | `gog.highlight.enabled` | `true` | Turn the coloring on or off. The command **gog: Toggle gog highlighting** does the same. |
 | `gog.highlight.bold` | `true` | Draw gog's words slightly heavier, as the book does. |
 | `gog.highlight.maxFileSize` | `1000000` | Skip files longer than this many characters. |
+| `gog.hover.enabled` | `true` | Add the link to the book when the pointer rests on a gog word. |
 
 The inks are theme colors with light and dark defaults taken from the book.
 You can change any of them in your settings:
@@ -74,10 +90,13 @@ The color ids are `gog.table`, `gog.mark`, `gog.channel`, `gog.transform`,
 
 The vocabulary is read from the kernel table in the book
 (`book/grammar.qmd`), the same table the book's HTML and PDF highlighters
-read. `npm run vocabulary` regenerates `src/vocabulary.json` after the table
-changes, and `npm test` fails if the two differ. The test suite also checks
-the extension against every code chunk in the book, and requires it to
-color each one exactly as the book does, apart from the listed exceptions.
+read. The links come from the book too: `scripts/vocabulary.mjs` names the
+chapter or section for each word, and finds each section in the book's
+chapters. `npm run vocabulary` regenerates `src/vocabulary.json` after the
+table or one of those sections changes, and `npm test` fails if the two
+differ. The test suite also checks the extension against every code chunk in
+the book, and requires it to color each one exactly as the book does, apart
+from the listed exceptions.
 
 ## Building
 

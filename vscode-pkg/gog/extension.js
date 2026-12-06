@@ -9,12 +9,15 @@
 "use strict";
 
 const vscode = require("vscode");
-const { analyze, notebookContext, languageOf } = require("./src/scan");
+const { analyze, notebookContext, languageOf, bookAt, hoverText, LANGUAGES } = require("./src/scan");
 
 const INKS = ["table", "mark", "channel", "transform", "refine", "operator"];
 
 let decorations = {};
 const pending = new Map();
+// The words painted in each document at its last paint, for the hover. A
+// document is keyed by itself, so a closed one is not kept alive by this.
+const painted = new WeakMap();
 
 function config() {
   const c = vscode.workspace.getConfiguration("gog.highlight");
@@ -22,6 +25,7 @@ function config() {
     enabled: c.get("enabled", true),
     bold: c.get("bold", true),
     maxFileSize: c.get("maxFileSize", 1000000),
+    hover: vscode.workspace.getConfiguration("gog.hover").get("enabled", true),
   };
 }
 
@@ -75,6 +79,7 @@ function paint(editor, shared) {
   if (text.length > maxFileSize) return clear(editor);
 
   const { hits } = analyze(text, document.languageId, shared || {});
+  painted.set(document, { version: document.version, hits });
 
   const ranges = Object.fromEntries(INKS.map((ink) => [ink, []]));
   for (const hit of hits) {
@@ -120,6 +125,30 @@ function scheduleNotebook(notebook) {
   }, 150));
 }
 
+// The hover adds a link to the place in the book that teaches the word, beside
+// the language's own help for it. It reads the words painted at the last paint
+// and reads the document again only when it has changed since, or when the
+// coloring is off and nothing was painted.
+function hits(document) {
+  const seen = painted.get(document);
+  if (seen && seen.version === document.version) return seen.hits;
+  const notebook = notebookOf(document);
+  const { hits } = analyze(document.getText(), document.languageId,
+    notebook ? contextOf(notebook) : {});
+  painted.set(document, { version: document.version, hits });
+  return hits;
+}
+
+function hover(document, position) {
+  const { hover: on, maxFileSize } = config();
+  if (!on || !languageOf(document.languageId)) return null;
+  if (document.getText().length > maxFileSize) return null;
+  const entry = bookAt(hits(document), document.offsetAt(position));
+  if (!entry) return null;
+  const range = new vscode.Range(document.positionAt(entry.from), document.positionAt(entry.to));
+  return new vscode.Hover(new vscode.MarkdownString(hoverText(entry)), range);
+}
+
 // The toggle writes where the setting is already set, most specific first, so
 // a value in the workspace or the folder does not hide the change.
 async function toggle() {
@@ -150,6 +179,7 @@ function activate(context) {
       paintAll();
     }),
     vscode.commands.registerCommand("gog.toggleHighlighting", toggle),
+    vscode.languages.registerHoverProvider(LANGUAGES.map((language) => ({ language })), { provideHover: hover }),
     { dispose: () => { for (const d of Object.values(decorations)) d.dispose(); } },
   );
   paintAll();

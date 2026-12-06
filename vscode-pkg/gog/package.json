@@ -75,6 +75,11 @@
           "type": "number",
           "default": 1000000,
           "description": "Skip files longer than this many characters."
+        },
+        "gog.hover.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "When the pointer rests on a gog word, add a link to the place in the gog book that teaches it."
         }
       }
     },

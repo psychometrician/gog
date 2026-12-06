@@ -574,7 +574,7 @@ function wordsIn(code, from, to, prefixRe, lang, names, out, offset) {
     if (ASSIGNED[lang].test(after)) continue;
     if (DECLARED_BEFORE.test(before)) continue;
     if (lang === "r" && RIGHT_ASSIGNED_BEFORE.test(before)) continue;
-    out.push({ from: offset + a, to: offset + b, ink: INK[m[0]] });
+    out.push({ from: offset + a, to: offset + b, ink: INK[m[0]], word: m[0] });
   }
 }
 
@@ -588,7 +588,7 @@ function wordsIn(code, from, to, prefixRe, lang, names, out, offset) {
  * @param {Set<string>} [options.names]   the only bare words that may be gog's
  *                                        (JavaScript's imports); all when absent
  * @param {number} [options.offset]       added to every returned position
- * @returns {{hits: {from: number, to: number, ink: string}[], plots: Set<string>}}
+ * @returns {{hits: {from: number, to: number, ink: string, word: string}[], plots: Set<string>}}
  */
 function analyzeCode(text, lang, options = {}) {
   const offset = options.offset || 0;
@@ -718,4 +718,28 @@ function notebookContext(cells) {
   return { plots, imports };
 }
 
-module.exports = { analyze, analyzeCode, notebookContext, jsImports, languageOf, chunksOf, statements, BLANK, INK };
+/**
+ * The gog word painted at a position, and where the book teaches it: what the
+ * hover shows. Only a painted word has one, so a `sum` or a `title` that is
+ * not in gog code shows nothing. `null` when the position is on no gog word.
+ *
+ * @param {{from: number, to: number, word: string}[]} hits  from `analyze`
+ * @param {number} at  a position in the same text
+ * @returns {{from: number, to: number, word: string, kind: string, url: string} | null}
+ */
+function bookAt(hits, at) {
+  const hit = hits.find((h) => h.from <= at && at <= h.to);
+  if (!hit) return null;
+  const place = VOCABULARY.book[hit.word];
+  return place ? { from: hit.from, to: hit.to, word: hit.word, ...place } : null;
+}
+
+// What the hover says: the kind of word, and a link to the place in the book.
+function hoverText(entry) {
+  return `gog ${entry.kind} · [read about \`${entry.word}\` in the gog book](${entry.url})`;
+}
+
+module.exports = {
+  analyze, analyzeCode, notebookContext, jsImports, languageOf, bookAt, hoverText,
+  LANGUAGES: Object.keys(LANGUAGE), chunksOf, statements, BLANK, INK,
+};

@@ -1,5 +1,5 @@
 {
-  "comment": "Generated from book/grammar.qmd by scripts/vocabulary.mjs. Do not edit.",
+  "comment": "Generated from book/grammar.qmd and the chapters it names by scripts/vocabulary.mjs. Do not edit.",
   "kinds": {
     "source": [
       "data",
@@ -207,5 +207,367 @@
     "down": "operator",
     "beside": "operator",
     "below": "operator"
+  },
+  "book": {
+    "data": {
+      "kind": "source",
+      "url": "https://psychometrician.github.io/gog-book/data.html"
+    },
+    "query": {
+      "kind": "source",
+      "url": "https://psychometrician.github.io/gog-book/data.html#a-table-in-a-database"
+    },
+    "point": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/point.html"
+    },
+    "line": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/line.html"
+    },
+    "area": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/area.html"
+    },
+    "bar": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/bar.html"
+    },
+    "step": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/step.html"
+    },
+    "interval": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/interval.html"
+    },
+    "box": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/box.html"
+    },
+    "ribbon": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/ribbon.html"
+    },
+    "text": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/text.html"
+    },
+    "path": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/path.html"
+    },
+    "rule": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/rule.html"
+    },
+    "zone": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/zone.html"
+    },
+    "surface": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/surface.html"
+    },
+    "edge": {
+      "kind": "mark",
+      "url": "https://psychometrician.github.io/gog-book/marks/edge.html"
+    },
+    "x": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#channels-a-column-made-visible"
+    },
+    "y": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#channels-a-column-made-visible"
+    },
+    "z": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/space.html#z-one-more-vowel"
+    },
+    "color": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#color"
+    },
+    "size": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#size"
+    },
+    "shape": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#shape"
+    },
+    "pattern": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#pattern"
+    },
+    "opacity": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#opacity"
+    },
+    "group": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#group"
+    },
+    "label": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/marks/text.html#why-label-is-a-channel"
+    },
+    "play": {
+      "kind": "channel",
+      "url": "https://psychometrician.github.io/gog-book/play.html"
+    },
+    "bin": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#bin-histogram"
+    },
+    "smooth": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#smooth-loess-trend-line"
+    },
+    "straight": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#straight-the-least-squares-line"
+    },
+    "count": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#count-frequency-aggregation"
+    },
+    "density": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#density-kernel-density-estimate"
+    },
+    "proportion": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#proportion-relative-frequency"
+    },
+    "sum": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+    },
+    "mean": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+    },
+    "median": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+    },
+    "max": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+    },
+    "min": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+    },
+    "quantile": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#quantile-one-point-in-the-distribution"
+    },
+    "cumulative": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#cumulative-the-running-total"
+    },
+    "range": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#range-a-lowhigh-pair"
+    },
+    "confidence": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#confidence-the-interval-of-the-mean"
+    },
+    "deviation": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#deviation-the-spread-of-the-data"
+    },
+    "smooth_band": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#smooth_band-the-band-around-the-curve"
+    },
+    "straight_band": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#straight_band-the-band-around-the-line"
+    },
+    "bounds": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#bounds-a-pre-computed-lowhigh-pair"
+    },
+    "partition": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#partition-a-whole-among-nested-parts"
+    },
+    "flow": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#flow-a-magnitude-through-its-stages"
+    },
+    "layout": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#layout-a-graph-placed-from-an-edge-table"
+    },
+    "cluster": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#cluster-the-closest-leaves-joined-first"
+    },
+    "dodge": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#dodge-side-by-side-instead-of-on-top"
+    },
+    "stack": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#stack-piled-up-not-side-by-side"
+    },
+    "jitter": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#jitter-spread-sideways-along-the-category"
+    },
+    "repel": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#repel-move-the-labels-off-each-other"
+    },
+    "linear": {
+      "kind": "scale",
+      "url": "https://psychometrician.github.io/gog-book/scales.html#the-scales"
+    },
+    "log": {
+      "kind": "scale",
+      "url": "https://psychometrician.github.io/gog-book/scales.html"
+    },
+    "power": {
+      "kind": "scale",
+      "url": "https://psychometrician.github.io/gog-book/scales.html#a-power-scale-the-square-root"
+    },
+    "time": {
+      "kind": "scale",
+      "url": "https://psychometrician.github.io/gog-book/scales.html#time-a-date-column-gets-a-calendar-axis"
+    },
+    "category": {
+      "kind": "scale",
+      "url": "https://psychometrician.github.io/gog-book/scales.html#the-scales"
+    },
+    "order": {
+      "kind": "scale",
+      "url": "https://psychometrician.github.io/gog-book/data.html#declaring-the-order-of-categories"
+    },
+    "flat": {
+      "kind": "space",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#spaces-the-surface-a-plot-is-drawn-on"
+    },
+    "space": {
+      "kind": "space",
+      "url": "https://psychometrician.github.io/gog-book/space.html"
+    },
+    "polar": {
+      "kind": "space",
+      "url": "https://psychometrician.github.io/gog-book/polar.html"
+    },
+    "nest": {
+      "kind": "space",
+      "url": "https://psychometrician.github.io/gog-book/nest.html"
+    },
+    "map": {
+      "kind": "space",
+      "url": "https://psychometrician.github.io/gog-book/map.html"
+    },
+    "globe": {
+      "kind": "space",
+      "url": "https://psychometrician.github.io/gog-book/globe.html"
+    },
+    "network": {
+      "kind": "space",
+      "url": "https://psychometrician.github.io/gog-book/network.html"
+    },
+    "style": {
+      "kind": "setting",
+      "url": "https://psychometrician.github.io/gog-book/style.html"
+    },
+    "theme": {
+      "kind": "setting",
+      "url": "https://psychometrician.github.io/gog-book/style.html#theme-settings-that-belong-to-no-mark"
+    },
+    "palette": {
+      "kind": "setting",
+      "url": "https://psychometrician.github.io/gog-book/style.html#palette-choosing-the-colors-a-mapping-uses"
+    },
+    "title": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#labels-the-words-on-the-plot"
+    },
+    "subtitle": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#labels-the-words-on-the-plot"
+    },
+    "caption": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#labels-the-words-on-the-plot"
+    },
+    "x_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#labels-the-words-on-the-plot"
+    },
+    "y_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#labels-the-words-on-the-plot"
+    },
+    "z_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/space.html#z_label-naming-the-third-axis"
+    },
+    "color_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#naming-a-legend"
+    },
+    "size_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#naming-a-legend"
+    },
+    "shape_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#naming-a-legend"
+    },
+    "pattern_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#naming-a-legend"
+    },
+    "opacity_label": {
+      "kind": "label",
+      "url": "https://psychometrician.github.io/gog-book/channels.html#naming-a-legend"
+    },
+    "facet": {
+      "kind": "facet",
+      "url": "https://psychometrician.github.io/gog-book/faceting.html"
+    },
+    "brush": {
+      "kind": "selection",
+      "url": "https://psychometrician.github.io/gog-book/selection.html"
+    },
+    "card": {
+      "kind": "card",
+      "url": "https://psychometrician.github.io/gog-book/grammar.html#cards-the-values-the-pointer-shows"
+    },
+    "plot": {
+      "kind": "operator",
+      "url": "https://psychometrician.github.io/gog-book/bindings/javascript.html#the-comma-is"
+    },
+    "layer": {
+      "kind": "operator",
+      "url": "https://psychometrician.github.io/gog-book/bindings/javascript.html#layer-is"
+    },
+    "across": {
+      "kind": "operator",
+      "url": "https://psychometrician.github.io/gog-book/bindings/javascript.html#across-and-down-are-and"
+    },
+    "down": {
+      "kind": "operator",
+      "url": "https://psychometrician.github.io/gog-book/bindings/javascript.html#across-and-down-are-and"
+    },
+    "beside": {
+      "kind": "operator",
+      "url": "https://psychometrician.github.io/gog-book/bindings/javascript.html#composing-two-plots-beside-and-below"
+    },
+    "below": {
+      "kind": "operator",
+      "url": "https://psychometrician.github.io/gog-book/bindings/javascript.html#composing-two-plots-beside-and-below"
+    }
   }
 }

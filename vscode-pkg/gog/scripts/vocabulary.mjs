@@ -11,8 +11,15 @@
 // The JSON is committed, because the extension ships without the book. The
 // --check form runs in the tests, so a word added to the kernel table cannot
 // reach the book and miss the editor.
+//
+// It also holds, for each word, the place in the book that teaches it, which
+// the hover links to. Where that is, is written below by hand, and the section
+// is found in the book here. A section's id is stored and its heading is not:
+// the ids stay fixed when a heading is reworded, so rewording one changes
+// nothing here. A section removed or given another id, or a word with no
+// place, stops this script, and --check fails until the JSON is written again.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -20,6 +27,15 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const grammar = process.env.GOG_GRAMMAR_QMD || join(root, "..", "..", "book", "grammar.qmd");
 const target = join(root, "src", "vocabulary.json");
+const bookDir = dirname(grammar);
+// The book's address, from its own settings, so a move of the site moves the
+// links too.
+function bookUrl() {
+  const yml = readFileSync(join(bookDir, "_quarto.yml"), "utf8");
+  const m = yml.match(/^\s*site-url:\s*(\S+)\s*$/m);
+  if (!m) throw new Error(`no site-url in ${join(bookDir, "_quarto.yml")}`);
+  return m[1].endsWith("/") ? m[1] : m[1] + "/";
+}
 
 // The book's eleven kinds share six inks: four builders with a hue each, the
 // operator with weight only, and the six optional kinds with one quiet ink.
@@ -34,6 +50,85 @@ const INK = {
 // JavaScript cannot overload `+ * | /`, so it spells them as words. The kernel
 // table writes the symbols, so these six are named here, as in the book.
 const SPELLED = ["plot", "layer", "across", "down", "beside", "below"];
+
+// Where the book teaches each word, by kind. "file.qmd" is the chapter itself,
+// "file.qmd#" the section whose heading names the word in code (one that
+// starts with it first), and "file.qmd#id" that section. "*" is the kind's
+// default and "{w}" the word. A word with no section of its own points to its
+// kind's section of the kernel chapter.
+const KERNEL = "grammar.qmd#";
+const TAUGHT = {
+  source: { data: "data.qmd", query: "data.qmd#a-table-in-a-database" },
+  mark: { "*": "marks/{w}.qmd" },
+  channel: {
+    x: KERNEL + "channels-a-column-made-visible", y: KERNEL + "channels-a-column-made-visible",
+    z: "space.qmd#", label: "marks/text.qmd#", play: "play.qmd", "*": "channels.qmd#",
+  },
+  transform: { "*": "transforms.qmd#" },
+  scale: {
+    linear: "scales.qmd#the-scales", category: "scales.qmd#the-scales", log: "scales.qmd",
+    power: "scales.qmd#a-power-scale-the-square-root",
+    time: "scales.qmd#time-a-date-column-gets-a-calendar-axis",
+    order: "data.qmd#declaring-the-order-of-categories",
+  },
+  space: { flat: KERNEL + "spaces-the-surface-a-plot-is-drawn-on", "*": "{w}.qmd" },
+  setting: { style: "style.qmd", "*": "style.qmd#" },
+  label: {
+    z_label: "space.qmd#",
+    color_label: "channels.qmd#naming-a-legend", size_label: "channels.qmd#naming-a-legend",
+    shape_label: "channels.qmd#naming-a-legend", pattern_label: "channels.qmd#naming-a-legend",
+    opacity_label: "channels.qmd#naming-a-legend",
+    "*": KERNEL + "labels-the-words-on-the-plot",
+  },
+  facet: { facet: "faceting.qmd" },
+  selection: { brush: "selection.qmd" },
+  card: { card: KERNEL + "cards-the-values-the-pointer-shows" },
+  operator: { plot: "bindings/javascript.qmd#the-comma-is", "*": "bindings/javascript.qmd#" },
+};
+
+// A chapter's sections, read outside code chunks, where a
+// comment line also starts with `#`.
+const pages = new Map();
+function page(file) {
+  if (pages.has(file)) return pages.get(file);
+  const path = join(bookDir, file);
+  if (!existsSync(path)) throw new Error(`the book has no ${file}`);
+  let fenced = false;
+  const sections = [];
+  for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+    if (/^```/.test(line)) { fenced = !fenced; continue; }
+    if (fenced) continue;
+    const m = line.match(/^(#{1,4}) (.*?)(?:\s*\{#([^}\s]+)[^}]*\})?\s*$/);
+    if (!m) continue;
+    if (m[1].length === 1) continue;
+    sections.push({ text: m[2], id: m[3] || null });
+  }
+  const read = { sections };
+  pages.set(file, read);
+  return read;
+}
+
+export function place(kind, word) {
+  const rules = TAUGHT[kind] || {};
+  const target = (rules[word] || rules["*"] || "").replaceAll("{w}", word);
+  if (!target) throw new Error(`the book has no place for \`${word}\` (${kind}); add it to TAUGHT in scripts/vocabulary.mjs`);
+  const [file, anchor] = target.split("#");
+  const read = page(file);
+  const url = bookUrl() + file.replace(/\.qmd$/, ".html");
+  if (anchor === undefined) return { kind, url };
+  let section;
+  if (anchor === "") {
+    const named = new RegExp("`" + word + "(\\([^`]*\\))?`");
+    const first = new RegExp("^" + named.source);
+    section = read.sections.find((s) => first.test(s.text)) || read.sections.find((s) => named.test(s.text));
+  } else {
+    section = read.sections.find((s) => s.id === anchor);
+  }
+  if (!section || !section.id) {
+    throw new Error(`${file} has no section ${anchor ? "#" + anchor : "naming `" + word + "`"} for \`${word}\`; fix TAUGHT in scripts/vocabulary.mjs`);
+  }
+  return { kind, url: `${url}#${section.id}` };
+}
 
 export function readKernel(text) {
   const kinds = {};
@@ -66,10 +161,16 @@ export function build(text) {
     for (const w of words) if (!(w in inks)) inks[w] = INK[kind];
   }
   for (const w of SPELLED) if (!(w in inks)) inks[w] = INK.operator;
+  const all = { ...kinds, operator: SPELLED };
+  const book = {};
+  for (const [kind, words] of Object.entries(all)) {
+    for (const w of words) if (!(w in book)) book[w] = place(kind, w);
+  }
   return {
-    comment: "Generated from book/grammar.qmd by scripts/vocabulary.mjs. Do not edit.",
-    kinds: { ...kinds, operator: SPELLED },
+    comment: "Generated from book/grammar.qmd and the chapters it names by scripts/vocabulary.mjs. Do not edit.",
+    kinds: all,
     inks,
+    book,
   };
 }
 
@@ -82,7 +183,7 @@ if (isMain) {
       console.error("src/vocabulary.json is out of date: run `node scripts/vocabulary.mjs`.");
       process.exit(1);
     }
-    console.log("src/vocabulary.json matches the kernel table.");
+    console.log("src/vocabulary.json matches the kernel table and the book's sections.");
   } else {
     writeFileSync(target, json);
     console.log(`wrote ${Object.keys(JSON.parse(json).inks).length} words to src/vocabulary.json`);
