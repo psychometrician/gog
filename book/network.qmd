@@ -11,13 +11,13 @@ diagram draws those relations. Each thing becomes a **node**, one marked place
 in the picture, and each relation becomes an **edge**, a stroke between two
 nodes.
 
-Nothing in such a table says where any node should be placed. Choosing those positions
-is the problem, and this chapter shows how gog solves it. gog computes a
-position for every node. A space named `network()` draws the result, with no
-axes at all.
+Nothing in such a table says where any node should be placed. In gog, a
+transform named `layout` chooses a position for every node. A space named
+`network()` draws the result, with no axes at all.
 
-`trade_partners` holds one row per direction of trade: who exports, who imports,
-the value of the goods (in billions of dollars, rounded), and the exporter's
+`trade_partners` holds one row for each exporter and importer, so China to Korea
+and Korea to China are two rows. Its columns are the exporter, the importer, the
+value of the goods (in billions of dollars, rounded), and the exporter's
 continent:
 
 ```{r}
@@ -27,9 +27,10 @@ peek(trade_partners)
 
 ## One row is one edge {#one-row-is-one-edge}
 
-The first question this table raises is who trades with whom. One stroke per row
-answers exactly that. Write the `edge` mark derived by `layout()`, give it the
-*from* column first and the *to* column second, and add the space:
+The first question to ask of this table is who trades with whom. One stroke per
+row answers exactly that. Write the `edge` mark derived by `layout()`, give
+`layout()` the *from* column first and the *to* column second, and add the space
+`network()`:
 
 ```{r}
 data(trade_partners) + edge * layout(exporter, importer) + network()
@@ -40,44 +41,44 @@ the network."*
 
 Each row of the table becomes one stroke. Five pairs of countries trade in both
 directions, and each pair's two strokes are drawn in the same place. So you can see only 17
-separate strokes for the 22 rows. The `layout` reads both columns and makes one
-node for each distinct name. Two countries are one step apart when a row names
-them both. Mexico and Canada share a trade partner but no row, so they are two
-steps apart. gog then places the nodes so that each distance is in
-proportion to the number of steps, as closely as it can. This way of placing
-nodes is called stress majorization. It cannot always be exact. Mexico, Canada
-and India each trade only with the United States. They are one step from it and
-two steps from each other, and no layout can place these four nodes at exactly
-those distances.
+separate strokes for the 22 rows.
 
-The positions are computed by the part of gog that all four
-languages share, never by the language you write in. So
-this sentence draws the same picture in R, Python, Julia and JavaScript, and the
-four image files are identical.
+The `layout` reads both columns and makes one node for each distinct name. Two
+countries are one step apart when a row names them both. No row names both
+Mexico and Canada, but both trade with the United States, so they are two steps
+apart. gog then places the nodes so that the distance between any two is in
+proportion to the steps between them, as closely as it can. This way of placing
+nodes is called stress majorization. The distances cannot always be exact.
+Mexico, Canada and India each trade only with the United States, so each is one
+step from it and two steps from the other two. Exact distances need each pair of
+the three to be twice as far apart as each is from the United States. Then every
+two of them are on opposite sides of the United States, and three countries
+cannot each be opposite the other two.
 
-The panel has no axes, no ticks and no grid, because `network()` draws none. A
-layout's positions mean nothing as quantities. Flip the picture left to right
-and it means the same, so a number on an axis states nothing about the data.
-gog therefore draws a sentence with a `layout` in two spaces only: flat in
-`network()`, and in [the cube](space.qmd), whose outline carries no numbers. In any
-other space, gog refuses it.
+The layout places each node in the same position every time, so this sentence
+draws the same plot in R, Python, Julia and JavaScript.
+
+The panel has no axes, no ticks and no grid. A layout's positions mean nothing
+as quantities: flip the picture left to right and it means the same. A number on
+an axis would say nothing about the data, so `network()` draws no axes. gog
+draws a plot with a `layout` in two spaces only: flat in `network()`, and in
+[the cube](space.qmd), whose outline shows no numbers.
 
 ## The nodes and their names {#the-nodes-and-their-names}
 
 The strokes alone do not say which node is which country, or which countries
-have the most trade relations. Two more layers finish the diagram. A `point`
-layer draws the nodes, and a `text` layer names them. Each one carries the same
-`layout`, and gog computes it once per layer. The layout uses no random
-numbers, so all three layers get the same positions. That is why every dot is
-exactly where its strokes end.
+have the most trade relations. Two more layers show both: a `point` layer draws
+the nodes, and a `text` layer names them. All three layers use the same
+`layout(exporter, importer)`, so all three get the same positions. That is why
+every dot is exactly where its strokes end.
 
 The layout also writes two columns for the nodes: `name`, and `degree`, the
-number of rows the node appears in. A pair that trades both ways counts twice,
-so China, which trades with 7 countries, has a degree of 9. `size(degree)` then
-draws a node larger when it appears in more rows. The `text` layer also
-composes [`repel`](marks/text.qmd#repel-moving-labels-off-each-other), the
-collision modifier that moves each name away from the dots and from the other
-names, so a name is drawn beside its dot without covering it:
+number of rows the node appears in. A pair that trades both ways counts twice.
+China trades with 7 countries in 9 rows, so its degree is 9. `size(degree)` then
+draws a node larger when it appears in more rows. The `text` layer also composes
+[`repel`](marks/text.qmd#repel-moving-labels-off-each-other), a collision
+modifier. It moves each name away from the dots and from the other names, so
+each name is drawn beside its dot without covering it:
 
 ```{r}
 data(trade_partners) +
@@ -93,16 +94,18 @@ also points derived by layout from exporter to importer, sized by degree, and
 also text derived by layout from exporter to importer and repel, label by name,
 in the network."*
 
-China, the United States and Germany have the largest dots, and they are near
-the middle. No row of the table says that these three have the most trade
-relations. The layout found them by counting each country's rows.
+China appears in 9 rows, the United States in 8 and Germany in 7, so they have
+the largest dots. They are also near the middle, because each is one step from
+many countries. No row of the table says that these three have the most trade
+relations. Their `degree` comes from counting each country's rows.
 
 ## An edge carries its own columns {#an-edge-carries-its-own-columns}
 
 Every edge so far is drawn alike, whether the trade is 500 billion dollars or 50
-billion. Each edge is drawn from one row, so its width, its color, its pattern
-and its opacity can come from that row's own columns. `color` and `pattern` need
-a categorical column, and `size` and `opacity` a continuous one.
+billion. Each edge is drawn from one row, so its width, color, pattern and
+opacity can come from that row's own columns. On an edge, `size` sets the width.
+`size` and `opacity` need a continuous column, and `color` and `pattern` a
+categorical one.
 `opacity(billions)` maps each edge's opacity to that row's `billions`, so a
 larger trade gives a darker edge. A pair that trades both ways is two edges in
 the same place, so it looks darker than either row alone:
@@ -121,8 +124,8 @@ opacity by billions, and also points derived by layout from exporter to
 importer, sized by degree, and also text derived by layout from exporter to
 importer and repel, label by name, in the network."*
 
-A node is different. It stands for every row it appears in, and those rows can
-hold different values. China, for example, appears in rows whose `continent` is
+A node is different. One node represents every row it appears in, and those rows
+can hold different values. China, for example, appears in rows whose `continent` is
 Asia, Europe, Oceania and the Americas. So the `point` and `text` layers map only `name` and
 `degree`, and gog refuses any other column there:
 
@@ -132,21 +135,40 @@ data(trade_partners) + point * layout(exporter, importer) + color(continent) +
   network()
 ```
 
-The message says to map such a column on the `edge` layer, where one row carries
-one value.
+The message says to map such a column on the `edge` layer, where one row holds
+one value. `color(continent)` on the `edge` layer gives each stroke the color of
+its exporter's continent:
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + color(continent) +
+  point * layout(exporter, importer) + size(degree) +
+  text * layout(exporter, importer) * repel + label(name) +
+  network() +
+  title("Each stroke, colored by its exporter's continent")
+```
+
+*"Given trade partners: edges derived by layout from exporter to importer,
+colored by continent, and also points derived by layout from exporter to
+importer, sized by degree, and also text derived by layout from exporter to
+importer and repel, label by name, in the network."*
+
+Every stroke in Europe's color touches Germany, except the stroke from France to
+Spain.
 
 ## The network in the cube {#the-network-in-the-cube}
 
 Every picture so far is flat. A plane gives the layout two directions for
 placing its nodes. A cube gives it three, and a cube can be turned. A crowded
 network can spread its nodes in three directions, and turning the cube shows
-which strokes pass in front of the others. With `network()`, the layout places the
-nodes in the plane. Write `space()` in its place, and the layout places them in
-the cube instead: the same cube [Space](space.qmd) draws for a plot with `z`.
-Every node takes a new position. `space(turn = 35, tilt = 20)` sets the angle
-the cube is seen from, as it does for any plot in the cube. Bare `space()`
-shows the cube at the default angle, turn 30 and tilt 25. The sentence below leaves out the names, so the shape of the network is
-easy to see:
+which strokes pass in front of the others. With `network()`, the layout places
+the nodes in the plane. Write `space()` in its place, and the layout places them
+in the cube instead: the same cube [Space](space.qmd) draws for a plot with `z`.
+The layout then computes new positions for the nodes, in three directions.
+`space(turn = 35, tilt = 20)` sets the angle the cube is seen from, as it does
+for any plot in the cube. Bare `space()` shows the cube at the default angle,
+turn 30 and tilt 25. The sentence below leaves out the names, so the shape of
+the network is easy to see:
 
 ```{r}
 data(trade_partners) +
@@ -161,18 +183,17 @@ opacity by billions, and also points derived by layout from exporter to
 importer, sized by degree, in the cube, turned 35, tilted 20."*
 
 Nothing in the table gives a node a third position, so there is nothing to bind
-to `z`. The layout places the nodes in three directions because the space is
-the cube. Thin lines outline the cube, so you can see how it is turned. They
-carry no numbers, because a layout's positions are not measurements. A
-network drawn flat in `network()` has no axes for the same reason.
+to `z`. The layout places the nodes in three directions because the space is the
+cube. Thin lines outline the cube, so you can see how it is turned. Like the
+flat network, the cube shows no numbers.
 
 In the web edition the cube turns with a drag, the way the cube in
-[Space](space.qmd) turns. The *reset* button returns it to the angle the
-sentence asked for. In the PDF it keeps the view it was given.
+[Space](space.qmd) turns. The *reset* button returns it to the angle written in
+the sentence, turn 35 and tilt 20. In the PDF the cube stays at that angle.
 
-A `text` layer names the nodes in the cube as it does on a flat plot. Each
-name is drawn at its node, and `repel` moves the names away from each other and
-from the dots:
+Without names, the cube does not say which node is which country. A `text`
+layer names the nodes in the cube as it does on a flat plot, and `repel` moves
+the names away from each other and from the dots:
 
 ```{r}
 data(trade_partners) +
@@ -193,9 +214,9 @@ Each country is named beside its dot, and the names do not cover the dots.
 ## What the network refuses {#what-the-network-refuses}
 
 Each refusal in this section is a mistake in the sentence. The most likely
-mistake is to leave `network()` off, because most plots need no space at
-all. A plot with no space is drawn on axes, and a layout's positions are not
-measurements, so gog refuses:
+mistake is to leave `network()` off, because most plots need no space at all. A
+plot with no space is drawn on axes, and a layout's positions give an axis
+nothing to number, so gog refuses it:
 
 ```{r}
 #| error: true
@@ -203,6 +224,13 @@ data(trade_partners) + edge * layout(exporter, importer)
 ```
 
 The message offers `network()`, or `space(turn = 30, tilt = 25)` for the cube.
+A layout in any other space is refused with the same message, as here in
+`polar()`:
+
+```{r}
+#| error: true
+data(trade_partners) + edge * layout(exporter, importer) + polar()
+```
 
 Only three marks read a layout, and `bar` is not one of them, so gog refuses it:
 
@@ -248,8 +276,10 @@ The message says to write `space()` in its place, with the same angles.
 
 ## Where the limits are {#where-the-limits-are}
 
-A sentence can be right, and the table can still hold rows a layout cannot use.
-A row from a node to itself is refused, because such a stroke has no length. The first row of this small table goes from China to China:
+A sentence can be right and still be refused. The cause can be a row of the
+table, or something a network cannot show. A row from a node to itself is
+refused, because such a stroke has no length. The first row of this small table
+goes from China to China:
 
 ```{r}
 #| error: true
@@ -260,17 +290,17 @@ data(self_trade) + edge * layout(exporter, importer) + network()
 ```
 
 Remove the rows that connect a node to itself before you draw the plot. A row
-with a missing value in the *from* or the *to* column is not refused: it draws
-no stroke, and a message says how many rows were left out.
+with a missing value in the *from* or the *to* column is not refused. gog leaves
+the row out, draws no stroke for it, and says in a message how many rows it left
+out.
 
-You may know more about each country than the edges say, such as its
-continent. gog does not read a second table describing the nodes, so a node
-shows only what the edges give it: its name and its degree. You can still show
-such a fact, but only on the edges. `trade_partners` already holds one such
-fact, `continent`, the exporter's continent. Map it on the `edge` layer, as
-[Edge](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row) does with
-`color(continent)`. A fact of your own is joined onto each row in the host
-language first.
+gog reads no second table about the nodes, so a node has only the two columns
+the layout writes: `name` and `degree`. A fact about a country can still be
+shown, as a column of the edge table. `continent` is such a column: it holds the
+exporter's continent on each of the exporter's rows. Add a column like it in the
+host language before you draw, and map it on the `edge` layer, as the plot in
+[An edge carries its own columns](#an-edge-carries-its-own-columns) does with
+`color(continent)`.
 
 You may want to drag a rectangle over part of the picture and select what it
 covers. A brush selects a range of values on the plot's axes, and a network has
@@ -281,36 +311,58 @@ no axes, so gog refuses `brush`:
 data(trade_partners) + edge * layout(exporter, importer) + brush + network()
 ```
 
-The message says to select by a column instead. The fix is again in your table:
-add a column that names the rows you want, and map it with `color()` on the
-`edge` layer.
+The message says to select by a column instead. Add a column to your table that
+names the rows you want, and map it with `color()` on the `edge` layer.
 
-If your table also has a year column, you may want to show how trade changes.
-For most plots, `play` does that: it draws one frame per year and shows the
-frames in order. In a network, `play` is valid grammar that gog does not draw.
+`play` draws one frame for each value of a column, such as a year, and shows the
+frames in order ([Play](play.qmd)). In a network, `play` is valid grammar, but
+gog does not draw it and refuses the sentence. This small table holds the same
+trade, China to the United States, in 2022 and 2023:
 
-Instead, store the year as text, since a facet needs a categorical column, and
-split the plot with `| facet(year)`, which draws one panel per year. All panels
-share one layout, so a country is in the same place in every panel where it
-appears. Each panel draws only the edges from its own rows. An
-edge missing from a later panel is a trade relation that ended.
+```{r}
+#| error: true
+trade_years <- data.frame(exporter = c("China", "China"),
+                          importer = c("United States", "United States"),
+                          year = c(2022, 2023))
+data(trade_years) + edge * layout(exporter, importer) + play(year) + network()
+```
+
+The message offers panels instead: `| facet()` on the column you meant to play.
+Each panel draws only the edges from its own rows, and all the panels share one
+layout. Here `trade_partners` is split by `continent`:
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) +
+  point * layout(exporter, importer) +
+  text * layout(exporter, importer) * repel + label(name) +
+  network() + title("One layout, four panels") | facet(continent)
+```
+
+*"Given trade partners: edges derived by layout from exporter to importer, and
+also points derived by layout from exporter to importer, and also text derived
+by layout from exporter to importer and repel, label by name, in the network,
+split into panel columns by continent."*
+
+China is drawn in all four panels, at the same place in each. A country is drawn
+only in the panels whose rows name it. A year column splits the same way once it
+is stored as text, since a facet needs a categorical column.
 
 ## In short {#in-short}
 
 This chapter drew a table of relations as a network.
-`edge * layout(from, to) + network()` draws one stroke per row, with the nodes placed so that their
-distances follow the steps between them. `point` and `text` layers carry the
-same `layout`, which writes `name` and `degree` for the nodes. An edge maps its
-own row's columns, such as `opacity(billions)`; a node maps only those two.
-`space()` in place of `network()` places the nodes in the cube. gog refuses a
-layout without either space, any other mark, `x()`, `network()` with no layout,
-an angle on `network()`, a row from a node to itself, a brush and `play`. A year
-stored as text splits into panels with `| facet()` instead.
+`edge * layout(from, to) + network()` draws one stroke per row, with the nodes
+placed by the steps between them. `point` and `text` layers use the same
+`layout`, which writes `name` and `degree` for the nodes. An edge maps its own
+row's columns, such as `opacity(billions)`; a node maps only those two. `space()`
+in place of `network()` places the nodes in the cube. gog refuses a layout
+outside those two spaces, a mark other than those three, `x()`, `network()` with
+no layout, an angle on `network()`, a row from a node to itself, a brush and
+`play`. `| facet()` splits a network into panels that share one layout.
 
 ## What comes next {#what-comes-next}
 
-A network shows one table, with no change over time. [Where the limits
-are](#where-the-limits-are) suggested panels for comparing years, because gog
-does not play a network. Most other plots can be played. [Play](play.qmd) adds
-time to a plot: it cuts the plot into frames and shows them in order, so you
-watch the picture change.
+This chapter drew each network with all of its rows in one picture, with no
+change over time. Most other plots can be played. [Play](play.qmd) adds time to
+a plot: it cuts the plot into frames and shows them in order, so you watch the
+picture change.
