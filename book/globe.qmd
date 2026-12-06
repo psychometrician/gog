@@ -6,12 +6,13 @@ source("R/setup.R")
 ```
 
 What does the data look like on the earth itself? The map chapter flattened
-the sphere to fit a page. This chapter keeps the sphere round, and turns it
-toward you.
+the sphere to fit a page. This chapter draws the earth as a sphere, and turns
+it so that the part you choose faces you.
 
 `quakes_fiji` holds a thousand earthquakes recorded near Fiji, one row for each.
-Here is the map chapter's first sentence, which draws them, and beside it the
-same sentence with `globe()` in place of `map()`, turned to face Fiji:
+The left plot draws them as the map chapter does, with `map()`. The right plot
+is the same sentence with `globe()` in place of `map()`, and the globe is
+turned to face Fiji:
 
 ```{r}
 #| echo: false
@@ -36,11 +37,12 @@ what the plot draws.
 ## The view {#the-view}
 
 A globe shows one half of the earth, so the choice of half matters. `turn` and
-`tilt` name the place the view faces, and they are the same two arguments
-`space()` takes. `turn` is the longitude at the center of the disk, and `tilt`
-is the latitude. The chapter's first plot faces Fiji. Leave both out and the
-view faces longitude zero and latitude zero, where the equator crosses the prime
-meridian.
+`tilt` name the place the view faces. `space()` uses the same two names to turn
+the cube. `turn` is the longitude at the center of the disk, and `tilt` is the
+latitude. The chapter's first plot sets `turn = 178` and `tilt = -18`, close to
+Fiji's longitude and latitude. Leave both out and the view faces longitude zero
+and latitude zero. That place is on the equator, due south of Greenwich in
+England.
 
 `turn` is a longitude, so 190 and -170 name the same view: 190 degrees east is
 170 degrees west. `tilt` is a latitude, so it runs from -90 to 90 and no
@@ -55,8 +57,7 @@ chapter also draws some data at a second angle.
 ## What a view hides {#what-a-view-hides}
 
 Half the earth faces away, and data on that half is hidden behind the sphere.
-gog does not drop the hidden rows without saying so: it counts them in a message
-above the plot. The next plot draws the earthquakes over `world_borders`, the
+gog counts the hidden rows and reports the count in a message above the plot. The next plot draws the earthquakes over `world_borders`, the
 map chapter's table of the points that trace every country's outline:
 
 ```{r}
@@ -70,14 +71,14 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "#c9ccd6") +
   data(quakes_fiji) + point + x(east) + y(north) +
   style(color = "tomato", opacity = 0.35, size = 3) +
-  globe(turn = 178, tilt = -18) + title("The map chapter's layers, kept round")
+  globe(turn = 178, tilt = -18) + title("The map chapter's layers, on the globe")
 ```
 
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
 given quakes Fiji: points, x is east, y is north, on the globe."*
 
-Read the message above the plot. Its count is out of 4,150, the rows of
-`world_borders`. That table covers the whole earth, so any one view hides some
+Read the message above the plot. It says that 3,192 of the 4,150 rows of
+`world_borders` are hidden. That table covers the whole earth, so any one view hides some
 of it. From this view most of its rows are on the far side of the earth, and
 every earthquake is on the near side. A second angle makes most of the hidden
 rows visible:
@@ -102,10 +103,10 @@ straight. A globe bends its gridlines onto the sphere, the way the
 
 There are no axes beside the disk, because a sphere has no straight side to
 write one along. You read positions against the graticule instead.
-`theme(grid = )` works
-on it as on any other grid: `"both"`, the default, keeps the meridians and the
+`theme(grid = )` sets the graticule, as it sets the gridlines of a flat plot.
+It takes four values: `"both"`, the default, keeps the meridians and the
 parallels, `"x"` keeps only the meridians, `"y"` keeps only the parallels, and
-`"none"` removes it:
+`"none"` removes the graticule:
 
 ```{r}
 data(quakes_fiji) + point + x(east) + y(north) +
@@ -113,7 +114,8 @@ data(quakes_fiji) + point + x(east) + y(north) +
   title("No graticule")
 ```
 
-*"Given quakes Fiji: points, x is east, y is north, on the globe."*
+*"Given quakes Fiji: points, x is east, y is north, with grid none, on the
+globe."*
 
 With the graticule off, nothing inside the disk shows where the poles are, or
 even that it is a sphere.
@@ -142,17 +144,20 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
 given the flight: a path, x is lon, y is lat, on the globe."*
 
-Two rows describe that route, and the curve between them comes from the sphere.
-The arc bends toward the pole because that way is shorter. A route along one
-parallel is longer, unless that parallel is the equator.
+The `flight` table has only two rows, one for Tokyo and one for Los Angeles. The
+curve between them is not in the table: it is the great circle between the two
+places. The arc bends toward the North Pole because that way is shorter than a
+route that keeps to one latitude. Only along the equator is the route at one
+latitude also the shortest.
 
 ## Many routes on one globe {#many-routes-are-a-network}
 
 That table held one route. One table can hold every route at once, and the
-sentence barely changes. Give each route a name, and give each of its two rows
+route layer needs only one more word. Give each route a name, and give each of its two rows
 a longitude and a latitude. `group()` then splits the table into one arc per
 route, exactly as it split the world borders into pieces. A `point` layer marks
-the cities and a `text` layer names them. The plot shows every route at once:
+the cities and a `text` layer names them. The plot draws the eight cities and
+the seven routes between them:
 
 ```{r}
 #| echo: false
@@ -176,13 +181,13 @@ given the routes: paths, x is lon, y is lat, grouped by route; then given the
 cities: points, x is lon, y is lat; then given the cities: text, x is lon, y is
 lat, label by city, on the globe."*
 
-Every arc bends with the surface. The message above the plot counts the rows of
-one table only, the world borders, because gog prints a count only for a layer
-with rows the view hides. Every city and every arc faces this view. Dragging the
-globe in the web edition makes the hidden borders visible. Routes between
-places need nothing new from the grammar. The places give the
-positions, `group()` says which places are joined, and the sphere gives the
-shortest way between each pair.
+Every city and every arc faces this view, so no row of `routes` or `cities` is
+hidden. The message above the plot counts only the world borders: 897 of their
+4,150 rows are hidden. Drag the globe in the web edition to see them.
+
+Every arc bends with the surface. The table gives the places, `group()` says
+which places are joined, and the globe draws each joined pair along the great
+circle between them.
 
 Finding each city's longitude and latitude and joining them to the routes is
 the host language's job, as joining two tables was in the map chapter. What the
@@ -213,11 +218,11 @@ given the equator: a rule, y is lat, on the globe."*
 
 A rule on `y` draws a parallel, as here, and a rule on `x` draws a meridian.
 
-## The choropleth, kept round {#the-choropleth-kept-round}
+## The choropleth on the globe {#the-choropleth-kept-round}
 
 A rule and a path draw lines on the sphere. A `zone` covers a whole region
-instead, and the edge of the disk cuts some regions in two. A map that
-fills each region by a column of the table is a **choropleth**. The map chapter
+instead. A map that fills each region by a column of the table is a
+**choropleth**. The map chapter
 filled each country by its continent, and the same sentence fills the countries
 on the sphere:
 
@@ -230,15 +235,16 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 *"Given the world borders: zones, x is lon, y is lat, grouped by country, color
 by continent, on the globe."*
 
-Look at the countries that the edge of the disk cuts through. gog closes each
-cut shape along that edge, so a half-visible country is still a filled region
-rather than an open outline.
+Look at the countries that the edge of the disk cuts through. Each of them is
+filled up to the edge of the disk, so the part you can see is still a filled
+region.
 
 ## Thousands of storm tracks on a dark globe {#thousands-of-storm-tracks-on-a-dark-globe}
 
 The routes earlier in this chapter were a few arcs between cities. A table of
-real records can hold thousands of tracks, one `path` each. Drawn thin on a pale
-sphere, they cover one another, and one track is hard to follow.
+real records can hold thousands of storm tracks, and one `path` layer with `group()`
+draws each track as its own line. Where many tracks cross, one track is hard to
+follow.
 
 `cyclones` is a table of that size. It holds all 2,174 storms from 1980 to 2025
 that reached hurricane strength, a wind of at least 64 knots (119 kilometers per
@@ -252,8 +258,8 @@ in order are its **track**. The positions are twelve hours apart. They cover
 only the time when the storm's wind was at least 34 knots, or 63 kilometers per
 hour. At that speed a storm is given a name. `category` is the storm's highest
 category on the Saffir-Simpson scale, which ranks a storm from 1 to 5 by its
-strongest wind. It holds one value for each storm, in three bands: "1 or 2",
-"3 or 4" and "5". The `month` column is not used in this chapter. The
+strongest wind. Every row of one storm has the same `category`, and the column
+has three values: "1 or 2", "3 or 4" and "5". The `month` column is not used in this chapter. The
 [Play](play.qmd) chapter uses it to show the same storms one calendar month at a
 time.
 
@@ -264,7 +270,8 @@ peek(cyclones)
 
 Three settings give the globe its dark look. `theme(background = )` colors the
 sphere itself, here almost black, and `grid = "none"` removes the graticule. The
-land is the same `zone` layer as in the choropleth above. `style(color = )` sets
+land is the same `zone` layer as in
+[The choropleth on the globe](#the-choropleth-kept-round). `style(color = )` sets
 every country to one dark gray, so the continents stay darker than every track.
 Bright tracks on a dark sphere stay visible even where many of them cross:
 
@@ -279,10 +286,10 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 
 *"Given the world borders: zones, x is lon, y is lat, grouped by country; then
 given the cyclones: paths, x is lon, y is lat, grouped by storm, colored by
-category, with a palette of mediumvioletred, darkorange and gold, on the
-globe."*
+category, with a palette of mediumvioletred, darkorange and gold, with grid none
+and a #050a14 background, on the globe."*
 
-The busiest region is the western North Pacific, on both sides of the
+The region with the most storms is the western North Pacific, on both sides of the
 Philippines. A third of the storms began there, 729 of the 2,174, and so did 125
 of the 221 storms that reached category 5. In the north, most tracks run west,
 and many then turn northeast. In the south, many turn southeast. The band along
@@ -290,17 +297,15 @@ the equator stays empty: no position lies closer to it
 than 0.7 degrees, and only 33 of the 29,669 positions lie within 5 degrees of
 it.
 
-The gold tracks lie on top because of the table's order, not because of their
-color. gog draws the storms in the order the table lists them, and a track drawn
-later covers the tracks drawn before it. The table lists the category 5 storms
-last. With the rows reversed, gog draws the gold tracks first, under all the
-others.
+The gold tracks are the category 5 storms. They are drawn on top of the others
+because the `cyclones` table lists them last, not because of their color.
 
 ## A measure along the radius {#a-measure-along-the-radius}
 
 On a flat map a quantity has to go on another channel, `size` or `color`,
-because both position channels carry the place. The sphere leaves one direction free: the radius, the
-direction straight out from the center through each place. A `bar` is drawn at
+because longitude and latitude use both positions. A sphere has one more
+direction, which longitude and latitude do not use: the radius, the direction
+straight out from the center through each place. A `bar` is drawn at
 each row's place as a spike along that direction, and `z` names its length. The
 measure is `reach`, the square root of each country's population in 2007, for
 the 120 countries of `population_spikes`:
@@ -311,6 +316,7 @@ peek(population_spikes)
 ```
 
 ```{r}
+#| message: true
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "#c9ccd6") +
   data(population_spikes) + bar + x(lon) + y(lat) + z(reach) + color(continent) +
@@ -322,18 +328,25 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 given the population spikes: bars, x is lon, y is lat, z is reach, colored by
 continent, on the globe."*
 
-Look at the edge of the disk. The sphere itself can hide part of a spike. A
-spike just behind that edge has its base hidden, so only the part that rises
-past the edge is drawn. A spike too short to rise past that edge is not drawn at
-all. At the edge you see a spike from the side, along its whole length. A spike
-that points straight at you is seen from its tip, so it looks shorter than it
-is. In the web edition, turn the globe to see such a spike from the side.
+A spike looks different at different places on the disk. Near the center, a
+spike points straight at you, so you see it from its tip and it looks shorter
+than it is. Near the edge, you see a spike from the side, along its whole
+length. Just behind the edge, a spike's base is on the far side of the sphere,
+so you see only its upper part, where it reaches past the edge. A spike too
+short to reach past the edge is not visible. The second message above the plot
+counts these: 4 of the 120 spikes are hidden from this view. In the web
+edition, turn the globe until a spike is near the edge, and you see its whole
+length.
 
 Finding each country's center and joining its population are the host
-language's job, like the join for the cities above. Choosing how to transform the
-measure, such as taking a square root, belongs there too. The square root shortens China's spike, so the other
-spikes stay large enough to see. A scale shapes an axis, and a globe draws no
-axis, so gog refuses `scale =` on `z()`:
+language's job, like the join for the cities in
+[Many routes on one globe](#many-routes-are-a-network). Computing a new measure
+from a column, such as its square root, is done there too. China's spike is the
+longest, and every other spike is in proportion to it. Half of the 120
+countries have at most 12.1 million people, less than a hundredth of China's
+population. On `reach`, the square root, a country of 12 million has about a
+tenth of China's value, so its spike is long enough to see. A scale shapes an axis, and
+a globe draws no axis, so gog refuses `scale =` on `z()`:
 
 ```{r}
 #| error: true
@@ -344,13 +357,119 @@ data(population_spikes) + bar + x(lon) + y(lat) + z(reach, scale = "log") +
 The message says to compute the shaping in the host language: a square root or
 a logarithm of the column is one line there.
 
-## The depth goes to the cube {#the-depth-goes-to-the-cube}
+## Earthquakes counted in cells {#earthquakes-counted-in-cells}
 
-The Fiji earthquakes from the chapter's first plot carry a third number:
-`elevation`, their depth below the surface, written as a negative number. That
-number is not a height to raise above the surface. It is a third coordinate of
-the place itself, and on the globe `z` belongs to `bar` alone. So gog refuses
-the sentence below rather than guessing at it:
+Near Fiji, the thousand earthquakes of the chapter's first plot overlap, and
+overlapping points cannot be counted. The map chapter counted them in cells of
+longitude and latitude
+([Where the earthquakes gather](map.qmd#where-the-earthquakes-gather)). The
+globe draws the same cells from the same sentence, with two changes: `globe()`
+in place of `map()`, and no `limits`, because a globe has no axes. `zone * bin`
+cuts cells 2 degrees wide and 2 degrees tall, and the globe draws each cell on
+the sphere, as it draws a country:
+
+```{r}
+data(quakes_fiji) + zone * bin(width = 2) + x(east) + y(north) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  globe(turn = 178, tilt = -18) + title("Earthquakes counted in cells")
+```
+
+*"Given quakes Fiji: zones derived by bin at width 2, x is east, y is north;
+then given the world borders: paths, x is lon, y is lat, grouped by piece, on
+the globe."*
+
+The cells with the most earthquakes form the same strip as on the map, just east
+of 180 degrees. The globe also draws the cells of `zone * bin * density` and the
+bands of `zone * density`, as the map does.
+
+Two shades of one color are hard to compare exactly, and two lengths are easy.
+So a count can also be the length of a spike, as population was in
+[A measure along the radius](#a-measure-along-the-radius). `bar * bin` cuts the
+same cells and draws a spike at the center of each cell that holds at least one
+earthquake. The length of the spike is the count. The cube draws the same counts
+as bars that rise from its floor
+([The 3-D histogram](space.qmd#the-3-d-histogram)), and the globe draws them as
+spikes that rise from the surface along the radius. The view below faces
+longitude 105 and latitude -15. Fiji is then near the right edge of the disk,
+where you see a spike from the side, along its whole length:
+
+```{r}
+data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  globe(turn = 105, tilt = -15) + title("A spike for each cell")
+```
+
+*"Given quakes Fiji: bars derived by bin at width 2, x is east, y is north; then
+given the world borders: paths, x is lon, y is lat, grouped by piece, on the
+globe."*
+
+`width = 2` sets the size of the cells, not the width of the spikes. Every spike
+is drawn as a line of the same width, so a larger `width` draws fewer spikes,
+not thicker ones: 66 cells hold an earthquake at `width = 2`, and 27 at `width =
+4`. A spike can show a summary of a column instead of the count. With `bar * bin
+* mean + z(magnitude)`, the length of each spike is the mean magnitude of the
+earthquakes in its cell. In the cube, `bar * bin * mean` draws each cell's mean
+as the height of its bar ([Transforms in the
+cube](space.qmd#transforms-in-the-cube)).
+
+A spike is one line, so it shows one number. `quakes_fiji` also has a column
+`slab`, which puts each earthquake in one of 8 depth bands, from 0-90 km to
+630-720 km. The bands of one cell share its one line, where the longest spike
+hides the rest, so gog refuses a `color()` split of the spikes:
+
+```{r}
+#| error: true
+data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) + color(slab) +
+  globe(turn = 105, tilt = -15)
+```
+
+The message names two ways to show each depth band: a globe for each band with
+`| facet(slab)`, or a frame for each band with `play(slab)`. With
+`facet(slab, wrap = 4)`, the eight globes are drawn in two rows of four
+([Folding a long line of panels](faceting.qmd#folding-a-long-line-of-panels)).
+`world_borders` has no column `slab`, so its coastlines are drawn on every globe
+([A layer without the facet column](faceting.qmd#a-layer-without-the-facet-column)):
+
+```{r}
+data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) +
+  data(world_borders) + path + x(lon) + y(lat) + group(piece) +
+  style(color = "gray") +
+  globe(turn = 105, tilt = -15) + title("A globe for each depth band") |
+  facet(slab, wrap = 4)
+```
+
+*"Given quakes Fiji: bars derived by bin at width 2, x is east, y is north; then
+given the world borders: paths, x is lon, y is lat, grouped by piece, on the
+globe, split into panel columns by slab, wrapped at 4."*
+
+On all eight globes the same count draws a spike of the same length, so spikes
+can be compared across globes. The longest is in the band from 540 to 630 km,
+where 75 of its 221 earthquakes fall in one cell, just east of 180 degrees. The
+three bands nearest the surface, down to 270 km, spread over 21 to 41 cells
+each, with at most 25 earthquakes in any one cell.
+
+In the cube, `* stack` with `color(slab)` divides each cell's bar into a piece
+for each depth band. On the globe gog refuses it, because a spike is a line too
+thin to show its pieces separately:
+
+```{r}
+#| error: true
+data(quakes_fiji) + bar * bin(width = 2) * stack + x(east) + y(north) +
+  color(slab) + globe(turn = 105, tilt = -15)
+```
+
+The message says to drop `* stack`, and gives the same two directions as for the
+`color()` split.
+
+## Depth in the cube {#the-depth-goes-to-the-cube}
+
+On a globe, `z` is the length of a spike. `slab` says only which band each depth
+falls in. The depth itself is the column `elevation`, the distance below the
+surface, written as a negative number. That number is not a height to raise
+above the surface. It is a third coordinate of the place itself, and on a globe
+only a `bar` reads `z`. So gog refuses this sentence:
 
 ```{r}
 #| error: true
@@ -362,8 +481,8 @@ The message names three things you can do instead: add a `bar` layer, drop
 `z()`, or drop `globe()` for the cube.
 
 A place with a depth belongs in the cube, the space with a third position.
-`space()` takes the same two arguments `globe()` does, and `slab` names the
-depth band each earthquake falls in:
+`space()` takes `turn` and `tilt`, as `globe()` does. `color(slab)` gives each
+depth band its own color:
 
 ```{r}
 data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
@@ -374,24 +493,25 @@ data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
 *"Given quakes Fiji: points, x is east, y is north, z is elevation, color by
 slab."*
 
-The globe plots looked
-straight down on these earthquakes, so a deep one and a shallow one were drawn
-at almost the same place. In the cube, depth is a third position, so they
+On the globe, depth had no position, so a deep earthquake and a shallow one at
+the same longitude and latitude were drawn at the same place. In the cube, depth is a third position, so they
 separate. Most of them lie along one sloping sheet: the ocean floor, sinking
 into the earth. Drag this one too. The drag that turns the earth on a globe
 turns the cube here.
 
 ## What a globe refuses {#what-a-globe-refuses}
 
-The map and the globe draw the same places as two pictures. The map flattens the
-sphere so a reader sees all of it at once. The globe keeps the sphere and hides
-the far half. To go from one picture to the other, you change one word.
+A globe reads its two positions as the map does, so two of the refusals below
+are the map's: a mark that measures along an axis, and a row whose latitude is
+past a pole. Two more come from the sphere: a view cannot face past a pole, and
+a globe has no axis to label.
 
 The globe takes the map's marks, `point`, `text`, `path`, `rule` and `zone`, and
 one more: `bar`, which measures along the radius. It refuses the other marks for
-the map's reason. You may want to draw a `line` through the earthquakes, as on a
-flat plot. Both positions carry the place, exactly as on the map, and only `bar`
-reads the radius. So a `line` has no axis to measure along:
+the same reason as the map. You may want to draw a `line` through the
+earthquakes, as on a flat plot. A `line` measures along an axis. On the globe,
+as on the map, longitude and latitude use both positions, and only `bar` reads
+the radius. So a `line` has nothing to measure along, and gog refuses it:
 
 ```{r}
 #| error: true
@@ -409,11 +529,12 @@ A latitude past a pole names no place, so a view cannot face that latitude:
 data(quakes_fiji) + point + x(east) + y(north) + globe(tilt = 100)
 ```
 
-The message offers `globe(tilt = 90)`, the nearest view, or `turn` to move
-around the earth instead.
+The message offers `globe(tilt = 90)`, the nearest view, or a different `turn`,
+which moves the view east or west instead.
 
-The latitude of each row is checked as well. With `east` on `y`, every value is
-above 165, and the globe refuses the sentence as the map does
+Each row's latitude must also be between -90 and 90. With `east` on `y`, every
+value of `y` is above 165, so no row names a place, and the globe refuses the
+sentence as the map does
 ([What a map refuses](map.qmd#what-a-map-refuses)):
 
 ```{r}
@@ -421,10 +542,12 @@ above 165, and the globe refuses the sentence as the map does
 data(quakes_fiji) + point + x(north) + y(east) + globe()
 ```
 
-As on the map, the message says to swap `x` and `y`.
+The message names the same two fixes as on the map: swap `x` and `y`, or, if
+`east` holds meters from a projected map, convert the table to longitude and
+latitude in degrees first.
 
-And a globe draws no axes at all. So gog refuses an axis label rather than
-accepting it and drawing nothing:
+A globe draws no axes, so an axis label has nothing to name, and gog refuses
+it:
 
 ```{r}
 #| error: true
@@ -438,11 +561,11 @@ The message says to drop it. `title()` still names the plot.
 `globe()` draws the map's sentence on a sphere seen from one side, facing the
 longitude `turn` and the latitude `tilt`. gog counts the rows a view hides, and
 the graticule replaces the axes. A `path` follows the great circle between two
-places, so routes bend with the surface. A `rule` draws a parallel or a
-meridian, and a `zone` fills each country, closed along the edge of the disk. On
-a dark sphere, thin storm tracks stay visible. A `bar` rises from its place as a
-spike along the radius, and a depth goes to the cube. A globe refuses a mark
-that measures along an axis, a view or a row past a pole, and an axis label.
+places, and a `rule` draws a parallel or a meridian. A `zone` fills each country
+or each cell that `bin` cuts, up to the edge of the disk. A `bar` rises as a
+spike along the radius, at each row's place or in each cell. A depth below the
+surface is drawn in the cube. A globe refuses a mark that measures along an
+axis, a `tilt` or a row's latitude past a pole, and an axis label.
 
 ## What comes next {#what-comes-next}
 

@@ -26,7 +26,7 @@
   "faceting": "d1bef0a9418f7c276b729ee54d7c4f85d93883ac133cafe0639929e74205e399",
   "first-plot": "1bde7a5b3a2941f3823fbce6538f73a17c13ccbc58a2430cfb520bda8641ba48",
   "flow": "d6b14c0781f0dbd87a812a344c990015c0637622143ec3c74adceeb8b9bdfc5e",
-  "globe": "4977e532e2220f6aafb21a9d12f80dbf9e41f46c23dfa46a16c9d5012feba1a4",
+  "globe": "69f7269f39a78fb93355b6f996ec1c84f2cec58a1c7efda0809c73ea301bc1c7",
   "grammar": "4ffa70edd2523b60d07c6bb9f398514ee9fa2cbde419a22d49c16300a0d6da6a",
   "index": "54273d536499df26e4ccd7e63deecfec0df8885d7e25af88b3eb14ac29fb1972",
   "kernel-card": "d689a67f70f0fcd61d7fe253a46fbf8ef2cda7f201d019b018b13ab9f9ac88aa",
@@ -69,6 +69,6 @@
   "utilities": "e3e5375f4bc86a1cb5fe109a569287ddae72b070bab92ad0428f498f7957c645",
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
- "engine": "d2a1eb1bdee9051109d7bb7aca33cc698f6842db16bcf3aee4b7e487831f38f1",
- "sentences": 1541
+ "engine": "c526a83f7a45f48795b7909eb890d9cb99e72dc19b9fdf45833e00de48b76f37",
+ "sentences": 1546
 }
