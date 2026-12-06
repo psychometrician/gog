@@ -20,8 +20,8 @@ version of the language in which `data(gm) + point` builds a plot.
 
 So JavaScript spells the four operators as six words, because `|` and `/` each
 have two meanings: `plot()`, `layer()`, `across()`, `down()`, `beside()` and
-`below()`. That is the change this chapter
-starts from. Read the two lines together, the R first and the JavaScript
+`below()`. Apart from installing gog, this
+chapter starts from that change. Read the two lines together, the R first and the JavaScript
 under it:
 
 ```r
@@ -34,22 +34,67 @@ plot(data(gm), layer(bar, bin), x(col.life), across(col.era))
 
 Every JavaScript block with a plot, a message or a printed line under it was run
 when the page was built, through the same engine every other chapter uses. The
-database and map file examples and the install commands are shown, not run. In your own code, import the
-words you use, such as
-`import { plot, data, point, x, y, col, render_svg } from "grammar-of-graphics"`.
-The blocks on this page leave that line out, and also the line that reads the
-table: `const gapminder_2007 = await gog_table("gapminder_2007");`.
+blocks in the first and last sections, and the database and map file examples,
+are shown, not run. In
+your own code, one import line names the words you use
+([Installing and loading gog](#installing-gog)). The blocks on this page leave
+that import line out, and also the line that reads the table:
+`const gapminder_2007 = await gog_table("gapminder_2007");`.
 
 JavaScript imports only the names you list, and none of gog's names is already
 a name in the language. So, unlike the R, Python and Julia chapters, this one has
 no section on names the language already uses. If a gog word matches a name your
 own script uses, such as `path` beside `node:path` in Node.js, the program that
-runs JavaScript outside a browser, import it under another name with `as`. The
-first sections explain the four operators. The next show how a column, a named
-argument and a table are written, and that a piece of a sentence is an ordinary
-value. The last
-cover a plot for a web page, reading from a database, reading a map file, and installing
-the package.
+runs JavaScript outside a browser, import it under another name with `as`.
+
+The first section shows how to install gog and load it. The four after it explain
+the four operators. The next four show how a column, a named argument and a
+table are written, and that a piece of a sentence is an ordinary value. After them come a
+plot for a web page, reading from a database, and reading a map file. The last
+section is for working from gog's source, where you build the engine yourself.
+
+## Installing and loading gog {#installing-gog}
+
+Every plot is drawn by the engine, a separate program written in Rust, so the
+npm package has to be able to find it. You install gog once, with one command:
+
+```bash
+npm install grammar-of-graphics
+```
+
+The package is on
+[npm](https://www.npmjs.com/package/grammar-of-graphics), the package registry
+for JavaScript, and the name is
+written in full because npm already had a package called `gog`. The registry also
+forbids capital letters in a new name, so this is Julia's `GrammarOfGraphics`
+written the way npm writes names.
+
+The engine is installed with it. There are five more packages on npm, one per
+platform, each holding the engine compiled for that platform. The main package
+lists all five as optional dependencies. The install takes the one that
+matches your computer and skips the other four. So there is nothing to put on
+your `PATH`, nothing to build, and no Rust toolchain to install. The five cover
+macOS on Intel and ARM processors, Linux on Intel, AMD and ARM processors, and
+Windows on Intel and AMD processors. On any other computer the install still
+succeeds, and the first plot stops with an error that says no engine is
+published for that computer.
+
+The binding itself only builds the specification and hands it to that engine,
+and it depends on nothing else. In each script, import the words you use, as on
+the first line here:
+
+```js
+import { plot, data, point, x, y, col, render_svg } from "grammar-of-graphics";
+
+const gm = { gdp: [1000, 2000, 3000], life: [60, 70, 80] };
+console.log(render_svg(plot(data(gm), point, x(col.gdp), y(col.life))));
+```
+
+The package runs in Node.js and not in a browser, because it starts the engine
+as a separate program. `render_svg()` returns the picture as an SVG string. A web server can send that
+string to a browser, which shows it as it is. Nothing has to
+open a viewer window, and nothing has to be turned into pixels first. What the
+engine returns is already the finished picture.
 
 ## The comma is `+` {#the-comma-is}
 
@@ -470,9 +515,9 @@ second sentence unchanged, and there those three words mean the same thing. That
 
 ## A plot for a web page: `html_block()` {#a-plot-for-a-web-page-html_block}
 
-Everything so far has been about writing a sentence. The rest of this chapter
-covers a plot on a web page, a table from a database, a map file, and
-installing the package.
+Every section since the first has been about writing a sentence. The rest of
+this chapter covers a plot on a web page, a table from a database, a map file,
+and building the engine from gog's source.
 
 `render_svg()` returns a plot as an SVG string: the drawing and nothing else.
 For a web page, `html_block()` returns the same drawing with
@@ -518,7 +563,7 @@ Three more functions are for building a tool with gog, such as a web server,
 and never for writing a sentence. `svg_block(svg)` puts an SVG string in centered
 HTML that shrinks to fit a web page, without the buttons. `find_gog_cli()`
 returns the path of the engine the package found
-([Installing gog](#installing-gog)). `to_wire(table, name)` returns the table as
+([Building the engine from source](#building-the-engine-from-source)). `to_wire(table, name)` returns the table as
 gog sends it to the engine, before it becomes JSON; `name` is the name any
 message about the table uses.
 Julia exports these three as well; R and Python do not.
@@ -614,49 +659,11 @@ with `ogr2ogr`, a command from GDAL, a free set of tools for map files:
 `ogr2ogr -f GeoJSON -t_srs EPSG:4326 counties.geojson counties.shp`. In R, `st_write(st_transform(counties, 4326), "counties.geojson")`
 does the same, and in Python `counties.to_crs(4326).to_file("counties.geojson")`.
 
-## Installing gog {#installing-gog}
+## Building the engine from source {#building-the-engine-from-source}
 
-Every plot is drawn by the engine, a separate program written in Rust, so the
-npm package has to be able to find it.
-
-```bash
-npm install grammar-of-graphics
-```
-
-The package is on
-[npm](https://www.npmjs.com/package/grammar-of-graphics), and the name is
-written in full because npm already had a package called `gog`. The registry also
-forbids capital letters in a new name, so this is Julia's `GrammarOfGraphics`
-written the way npm writes names.
-
-The engine is installed with it. There are five more packages on npm, one per
-platform, each holding the engine compiled for that platform. The main package
-lists all five as optional dependencies. The install takes the one that
-matches your computer and skips the other four. So there is nothing to put on
-your `PATH`, nothing to build, and no Rust toolchain to install. The five cover
-macOS on Intel and ARM processors, Linux on Intel, AMD and ARM processors, and
-Windows on Intel and AMD processors. On any other computer the install still
-succeeds, and the first plot stops with an error that says no engine is
-published for that computer.
-
-The binding itself only builds the specification and hands it to that engine,
-and it depends on nothing else:
-
-```js
-import { plot, data, point, x, y, col, render_svg } from "grammar-of-graphics";
-
-const gm = { gdp: [1000, 2000, 3000], life: [60, 70, 80] };
-console.log(render_svg(plot(data(gm), point, x(col.gdp), y(col.life))));
-```
-
-The package runs in Node.js and not in a browser, because it starts the engine
-as a separate program. On a server, you send the SVG string as the response, and
-the browser inserts it directly into the page. Nothing has to
-open a viewer window, and nothing has to be turned into pixels first. What the
-engine returns is already the finished picture.
-
-To work from a checkout instead, a copy of gog's source repository, install
-Rust and build the engine once. Then import the package by its path, in a
+This section is for changing gog itself. For that you work from a checkout, a
+copy of gog's source repository on your own computer. Install Rust, then build
+the engine once. Then import the package by its path, in a
 script saved in the repository's top folder:
 
 ```bash

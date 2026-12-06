@@ -25,18 +25,46 @@ data(gm) + bar * bin + x(life) | facet(era)
 data(gm) + bar * bin + x(:life) | facet(:era)
 ```
 
-The first sections cover how a column is written, how to break a sentence
-across lines, and how values are written. The next one shows where Julia groups
-the operators differently from R. Then come the tables Julia accepts, how to
-show a plot, the nine names gog shares with `Base`, reading from a database, reading a map file,
-and installing the package.
+The first section shows how to install gog and load it. The next ones cover how
+a column is written, how to break a sentence across lines, and how values are
+written. The next section shows where Julia groups the operators differently from R. After
+that come the tables Julia accepts, how to show a plot, the nine names gog
+shares with `Base`, reading from a database, and reading a map file. The last
+section is for working from gog's source, where you build the engine yourself.
 
 Every Julia block on this page that shows a plot, a refusal or printed output
 ran when the page was built, through the same engine every other chapter uses.
 The other blocks are shown but not run. Each block that ran had the table
-`gapminder_2007` already defined, and ran after the two lines below. The section
-[The table](#the-table) shows how to get the table, and the section [Nine names
-Julia already uses](#nine-names-julia-already-uses) explains the two lines:
+`gapminder_2007` already defined, and ran after the two lines that load gog
+([Installing and loading gog](#installing-gog)). The section
+[The table](#the-table) shows how to get the table.
+
+## Installing and loading gog {#installing-gog}
+
+The Julia package is named `GrammarOfGraphics`. The name is longer than the one
+R and Python use, because of a rule in Julia's registry, the list of packages
+Julia can install by name. The registry checks a new name automatically. A name
+of at least five characters that starts with a capital letter is accepted
+without waiting for a person to review it. A lowercase `gog` is too short and
+has no capital.
+
+Every plot is drawn by the engine, a separate program written in Rust, so the
+Julia package has to be able to find it. The Python and JavaScript packages
+each come with the engine built for every common platform, and the install
+picks the one for your computer. The R package builds it during the install, or
+installs one already built. The Julia package fetches it as an **artifact**,
+which is how a Julia package distributes a program it needs. `Pkg`, Julia's
+package manager, downloads the copy of the engine built for your computer
+along with the package, so one call to `Pkg.add` installs everything:
+
+```julia
+using Pkg
+Pkg.add("GrammarOfGraphics")
+```
+
+You install gog once. Each time you start Julia, load it with these two
+lines. The second is explained in
+[Nine names Julia already uses](#nine-names-julia-already-uses):
 
 ```julia
 using GrammarOfGraphics
@@ -45,7 +73,7 @@ using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
 
 ## A column is a symbol {#a-column-is-a-symbol}
 
-The colon is the main change to the sentence, so this section shows it in a
+The colon in front of each column is the main change to the sentence, so this section shows it in a
 plot. R writes a column as a bare name, Python as `col.gdp`, and Julia as a
 symbol, a name written after a colon, such as `:gdp`:
 
@@ -376,15 +404,16 @@ not. You need them only to build a tool with gog, such as a web server, and
 never to write a sentence. `svg_block(svg)` puts the text from `render_svg()` in
 centered HTML for a web page. When you also pass the plot, `svg_block(svg, p)`
 adds the plot's buttons. `find_gog_cli()` returns the path of the engine the
-package found ([Installing gog](#installing-gog)). `to_wire(table, name)`
+package found ([Building the engine from source](#building-the-engine-from-source)). `to_wire(table, name)`
 returns the table as gog sends it to the engine, before it becomes JSON; `name`
 is the name any message about the table uses. JavaScript exports the same
 three.
 
 ## Nine names Julia already uses {#nine-names-julia-already-uses}
 
-The blocks above that ran all ran after two lines they leave out, and this
-section explains them. Nine of the kernel's words are also names in `Base`, the module
+The blocks above that ran all ran after the two lines that load gog
+([Installing and loading gog](#installing-gog)). This section explains the
+second of them. Nine of the kernel's words are also names in `Base`, the module
 Julia loads every time it starts: `count`, `sum`, `min`, `max`, `range`, `size`,
 `step`, `stack` and `map`. (`stack` joined `Base` in Julia 1.9, so before that
 version there are eight.) Julia will not choose between two modules that export
@@ -493,48 +522,18 @@ does the same, and in Python `counties.to_crs(4326).to_file("counties.geojson")`
 JSON.jl is not a dependency of gog. If you read map files, install it with
 `Pkg.add("JSON")`.
 
-## Installing gog {#installing-gog}
+## Building the engine from source {#building-the-engine-from-source}
 
-The Julia package is named `GrammarOfGraphics`. The name is longer than the one
-R and Python use, because of a rule in Julia's registry, the list of packages
-Julia can install by name. The registry checks a new name automatically. A name
-of at least five characters that starts with a capital letter is accepted
-without waiting for a person to review it. A lowercase `gog` is too short and
-has no capital.
-
-Every plot is drawn by the engine, a separate program written in Rust, so the
-Julia package has to be able to find it. The Python and JavaScript packages
-each come with the engine built for every common platform, and the install
-picks the one for your computer. The R package builds it during the install, or
-installs one already built. The Julia package fetches it as an **artifact**,
-which is how a Julia package distributes a program it needs. `Pkg`, Julia's
-package manager, downloads the copy of the engine built for your computer
-along with the package, so one call to `Pkg.add` installs everything:
-
-```julia
-using Pkg
-Pkg.add("GrammarOfGraphics")
-```
-
-You install the package once. Each time you start Julia, load it with the two
-lines from the top of this page. The second line is explained in [Nine names
-Julia already uses](#nine-names-julia-already-uses):
-
-```julia
-using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
-```
-
-To work from a checkout, a copy of gog's source repository on your own
-computer, first build the engine once from the checkout's top folder (this
-needs Rust):
+This section is for changing gog itself. For that you work from a checkout, a
+copy of gog's source repository on your own computer. Install Rust, then build
+the engine once from the checkout's top folder:
 
 ```bash
 cargo build --release -p gog-cli
 ```
 
 Then run `Pkg.develop` from the same folder, and load the package with the
-same two lines:
+two lines from [Installing and loading gog](#installing-gog):
 
 ```julia
 using Pkg

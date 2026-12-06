@@ -10,20 +10,53 @@ The grammar does not change when the language does. One engine reads one
 specification, so a sentence means the same thing in every language.
 Everything in the chapters before this part of the book is as true in Python as
 it is in R. What
-differs is short enough to state in one chapter. The sections below cover how a
-column is named, how a sentence is written over several lines, how values are
+differs is short enough to state in one chapter. The first section shows how to
+install gog and load it. The sections after it cover how a column is named, how a sentence is written over several lines, how values are
 written, and what counts as a table. Then come computed columns, showing a
 plot, and the six names Python already uses. After them comes the operators
 section. Python groups the operators in the same order as R. An arrangement,
 two plots joined by `|` or `/`, needs parentheses in two places. The vocabulary and the refusals follow, and they do
-not change. Reading from a database, reading a
-map file and installing the package come last.
+not change. Reading from a database and reading a map file come next. The last
+section is for working from gog's source, where you build the engine yourself.
 
-Every Python block on this page was run when the page was built, through the
-same engine every other chapter uses. Each block runs after `from gog import *`,
-and after `gapminder_2007` is read from its file, as [The table](#the-table)
-shows. The blocks leave those lines out. The database, map file and install
-commands at the end are shown, not run.
+Every Python block with a plot, a message or a printed line under it was run
+when the page was built, through the same engine every other chapter uses. Each block that ran did so after `from gog import *`
+([Installing and loading gog](#installing-gog)), and after `gapminder_2007` was
+read from its file, as [The table](#the-table) shows. The blocks leave those
+lines out. The blocks in the first and last sections, and the database and map
+file examples, are shown, not run.
+
+## Installing and loading gog {#installing-gog}
+
+Every plot is drawn by the engine, a separate program written in Rust, so the
+Python package has to be able to find it. The released package carries it. gog's
+Python package is released as **wheels**: ready-built files, one for each
+platform, and each wheel holds the engine built for its platform. So installing
+needs no Rust toolchain. You install gog once, with one command:
+
+```bash
+pip install gog
+```
+
+gog is on [PyPI](https://pypi.org/project/gog/), Python's main package
+registry, as five wheels. They cover
+macOS on Intel and ARM processors, Linux on Intel, AMD and ARM processors, and
+Windows on Intel and AMD processors. The Linux wheels need glibc 2.28 or newer,
+which Ubuntu 20.04 and later have, and every wheel needs Python 3.9 or newer. On
+any other platform, including Alpine Linux, `pip install gog` stops with an
+error, because there is no wheel for it. The
+other three bindings install from their own registries, and the
+[preface](../index.qmd#installing-gog) lists all four commands.
+
+In each script or notebook, import gog's words:
+
+```python
+from gog import *
+```
+
+After this line, six of Python's own names mean gog's words.
+[Six names Python already uses](#six-names-python-already-uses) explains which,
+and when to import only the words you use.
 
 ## A column is written `col.gdp` {#a-column-is-written-col.gdp}
 
@@ -573,29 +606,11 @@ geopandas is not a dependency of gog. If you read map files, install it with
 `pip install geopandas`. A GeoJSON file can also be read without geopandas, with
 `data(json.load(open("counties.geojson")))`.
 
-## Installing gog {#installing-gog}
+## Building the engine from source {#building-the-engine-from-source}
 
-A plot is drawn by the engine, which is a compiled Rust binary, so the Python
-package has to be able to find one. The released package carries it. gog's
-Python package is released as **wheels**: ready-built files, one for each
-platform, and each wheel holds the engine built for its platform. So installing needs no Rust
-toolchain.
-
-```bash
-pip install gog
-```
-
-gog is on [PyPI](https://pypi.org/project/gog/) as five wheels. They cover
-macOS on Intel and ARM processors, Linux on Intel, AMD and ARM processors, and
-Windows on Intel and AMD processors. The Linux wheels need glibc 2.28 or newer,
-which Ubuntu 20.04 and later have, and every wheel needs Python 3.9 or newer. On
-any other platform, including Alpine Linux, `pip install gog` stops with an
-error, because there is no wheel for it. The
-other three bindings install from their own registries, and the
-[preface](../index.qmd#installing-gog) lists all four commands.
-
-To work from a checkout instead, a copy of gog's source repository, install
-Rust and build the engine once. Then start Python in the repository's top folder and import the
+This section is for changing gog itself. For that you work from a checkout, a
+copy of gog's source repository on your own computer. Install Rust, then build
+the engine once. Then start Python in the repository's top folder and import the
 package from there:
 
 ```bash

@@ -7,18 +7,57 @@ source("../R/setup.R")
 
 Every sentence in this book so far was written first in R, and each of the
 other tabs shows the same sentence in another programming language. You have
-read R all along, so this chapter adds nothing to the grammar. It answers nine
+read R all along, so this chapter adds nothing to the grammar. The first
+section shows how to install gog and load it. Then the chapter answers eight
 questions that come up only in R. The first two are how a piped table reaches
 `data()` and how R groups the operators. The next two are where a plot appears
-and which of gog's names R already uses. After those come two kinds of R value
-gog refuses, a small table written inside the sentence, a table from a
-database, a map file, and installing the package. [Data](../data.qmd) covers what a table
-is and how you pass one. A table is an ordinary R data frame, so you need no
-extra package to make one.
+and which of gog's names R already uses. The last four are which R values gog
+refuses, how to write a small table inside the sentence, how to read a table
+from a database, and how to read a map file. The last section is for building
+the engine from source, which the install does on Linux and with an older
+version of R, and which you do when you work from gog's own source.
+[Data](../data.qmd) covers what a table is and how you pass one. A table is an
+ordinary R data frame, so you need no extra package to make one.
 
-Every R block on this page ran when the page was built, except the database,
-map file, install and loading commands, which are shown but not run. Every plot came from the same
-engine every other chapter uses.
+Every R block on this page ran when the page was built, except the blocks in the
+first and last sections and the database and map file commands, which are shown
+but not run. Every plot
+came from the same engine every other chapter uses.
+
+## Installing and loading gog {#installing-gog}
+
+Every plot is drawn by the engine, a separate program written in Rust, so the R
+package has to be able to find it. An installed copy of the package contains
+its own copy of the engine. You install gog once, with one command:
+
+```r
+install.packages("gog", repos = c("https://psychometrician.r-universe.dev",
+                                  "https://cloud.r-project.org"))
+```
+
+The `repos` argument names two addresses because gog is not on CRAN, R's main
+package repository. The first address is gog's repository on
+[r-universe](https://psychometrician.r-universe.dev/gog), a service that builds
+R packages and hosts them. The second is an ordinary CRAN mirror. It is there
+for `jsonlite`, the one package gog needs that r-universe does not hold.
+
+For the current version of R and the one before it, r-universe builds a ready-to-install copy of the package for
+macOS and Windows, with the engine already inside it, so installing needs no
+Rust toolchain. On Linux, and with an older version of R, the same command
+compiles the engine on your computer, which needs Rust
+([Building the engine from source](#building-the-engine-from-source)).
+
+Each time you start R, load the package:
+
+```r
+library(gog)
+```
+
+R then prints a message naming twelve of gog's names, such as `data` and
+`range`, as *masked*: gog shares these names with the packages R loads when it starts. It is
+a message, not an error, and
+[Twenty names R already uses](#twenty-names-r-already-uses) explains what it
+means for your code.
 
 ## Pipes {#pipes}
 
@@ -527,7 +566,7 @@ much data comes back.
 
 ## Reading a map file {#reading-a-map-file}
 
-The eighth question is how to draw a map from a file. Boundaries for your own
+The eighth and last question is how to draw a map from a file. Boundaries for your own
 maps are often stored in a file, such as a shapefile or a GeoJSON file. In R,
 such a file is usually read with the **sf** package, which gives one row for
 each region, with the region's whole outline in one column. `data()` takes what
@@ -567,51 +606,34 @@ sf is not a dependency of gog. If you read map files, install it with
 `install.packages("sf")`. A GeoJSON file can also be read without sf, with
 `data(jsonlite::read_json("counties.geojson"))`.
 
-## Installing gog {#installing-gog}
+## Building the engine from source {#building-the-engine-from-source}
 
-The last question is how you install gog. Every plot is drawn by the engine, a
-separate program written in Rust, so the R package has to be able to find it.
-An installed copy of the package contains its own copy of the engine. When the
-package is built from source, its `configure` script puts the engine inside the
-package. If it cannot, it stops the install, so you never get a package that
-cannot draw.
-
-```r
-install.packages("gog", repos = c("https://psychometrician.r-universe.dev",
-                                  "https://cloud.r-project.org"))
-```
-
-The `repos` argument names two addresses because gog is not on CRAN, R's main
-package repository. The first address is the r-universe repository that holds
-gog. The second is an ordinary CRAN mirror. It is there for `jsonlite`, the one
-package gog needs that r-universe does not hold.
-
-gog is published on [r-universe](https://psychometrician.r-universe.dev/gog), a
-service that builds R packages and hosts them. For the current version of R and
-the one before it, r-universe builds a ready-to-install copy of the package for
-macOS and Windows, with the engine already inside it, so installing needs no
-Rust toolchain. With an older version of R, the command installs from source,
-as it does on Linux, so it needs Rust too, and on Windows also Rtools.
-
-On Linux the same command installs from source, and the source build compiles
-the engine. That needs Rust 1.75 or newer and a network connection. If the
-machine has no Rust, or only an older version, install the latest version first:
+On Linux, and with an older version of R, `install.packages()` installs gog from
+source, and the source build compiles the engine. The package's `configure`
+script puts the engine inside the package. If it cannot, it stops the install,
+so you never get a package that cannot draw. The build needs Rust 1.75 or newer
+and a network connection. On Windows, with an older version of R, it also needs
+Rtools, the build tools R provides for Windows. On Linux or macOS, if the machine
+has no Rust, or only an older version, install the latest version first:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 source "$HOME/.cargo/env"
 ```
 
-Then install gog with the `install.packages()` call at the start of this
-section. The build runs once, while the package installs.
+On Windows, download and run the installer from <https://rustup.rs> instead.
+Then install gog with the `install.packages()` call in
+[Installing and loading gog](#installing-gog). The build runs once, while the
+package installs.
 
 The build also needs memory. On a machine with little memory, such as some Posit
 Cloud projects, the compiler may need more memory than the machine has. The
 operating system then stops the compiler, and the install stops with a message
-that says so. The message also gives the R code that downloads the engine already
-built, so nothing has to be compiled. Run that code, then install gog again
-without restarting R, because that code sets `GOG_CLI_PATH` only until R
-closes.
+that says so. On Linux and macOS, the message also gives the R code that downloads the engine
+already built, so nothing has to be compiled. Run that code, then install gog
+again without restarting R, because that code sets `GOG_CLI_PATH` only until R
+closes. On Windows the message says to point `GOG_CLI_PATH` at an engine built
+elsewhere.
 
 You can also work from a checkout, a copy of gog's source repository on your own
 computer; that is how you change gog itself. Besides the packages that come with

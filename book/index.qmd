@@ -639,24 +639,29 @@ npm install grammar-of-graphics
 
 The package has two names, and the registries are the reason rather than the
 grammar. In R and in Python it is `gog`, because a three-letter name is allowed
-in both. Julia requires a package name of at least five letters, in
-capitalized words, and npm already had a package called `gog`. So those two spell the name
+in both. Julia's registry accepts a new name without a person's review only when it has
+at least five letters and starts with a capital letter, and npm already had a
+package called `gog`. So those two spell the name
 out instead, each in its own style: `GrammarOfGraphics` in Julia, and
 `grammar-of-graphics` on npm, which does not allow capital letters.
 
 The Python package carries the engine inside it, already built for your
 computer; the Julia and JavaScript packages download it when you install them;
-and the R package carries it on macOS and Windows. So, except for R on Linux,
+and the R package carries it on macOS and Windows for the current version of R
+and the one before it. So, except for R on Linux or with an older version of R,
 you do not need a Rust [@klabnik2023rust] toolchain, and nothing has to be added
-to your `PATH`. On Linux the R command builds the engine from source. Before you
-run it there, you need Rust 1.75 or newer and a network connection. The
-[R](bindings/r.qmd) chapter gives the command that installs Rust. The other
+to your `PATH`. On Linux, and with an older version of R, the R command builds
+the engine from source. Before you run it there, you need Rust 1.75 or newer and
+a network connection. The
+[R](bindings/r.qmd#building-the-engine-from-source) chapter gives the command that
+installs Rust. The other
 three commands can be run as they are.
 
 The R package is not on CRAN yet. It is published on
 [r-universe](https://psychometrician.r-universe.dev/gog) instead, which is why the
 `repos` argument names two addresses. The second address is an ordinary CRAN
-mirror, and it is there so your other packages still install as usual.
+mirror. It is there for `jsonlite`, the one package gog needs that r-universe
+does not hold.
 
 Each binding has its own chapter at the end of this book, and each of those
 chapters carries the longer version of this section: [R](bindings/r.qmd),
