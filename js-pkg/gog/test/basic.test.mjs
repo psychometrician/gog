@@ -4917,6 +4917,29 @@ test("save_png writes one picture at twice the canvas, and refuses a played plot
   fs.unlinkSync(file);
 });
 
+// save_png refuses a plot of more than a million shapes, toward `zone * bin`. The
+// reader of the SVG stops at a million parts, and its own words named the parser
+// ("nodes limit reached"). Five layers of 210,000 rows draw 1,050,000 points, past
+// the limit with a fifth of the table one layer would need. No file is written. The
+// same block runs in all four bindings.
+test("save_png refuses a plot of more than a million shapes, toward zone * bin", () => {
+  const n = 210000;
+  const t = {
+    a: Array.from({ length: n }, (_, i) => i % 1000),
+    b: Array.from({ length: n }, (_, i) => Math.floor(i / 1000)),
+  };
+  const p = plot(data(t), point, point, point, point, point, x(col.a), y(col.b));
+  const file = `${os.tmpdir()}/gog-million.png`;
+  fs.rmSync(file, { force: true });
+  assert.throws(
+    () => save_png(p, file),
+    (e) => e.message.includes("the plot draws more than a million shapes")
+      && e.message.includes("`zone * bin` in place of `point`")
+      && e.message.includes("`save_svg()`") && !e.message.includes("read back")
+  );
+  assert.ok(!fs.existsSync(file));
+});
+
 // subtitle() and caption(): a second line under the title, a line at the foot. The
 // subtitle is the middle size and never bold, so the title stays the first bold
 // line; the caption is the smallest size at the canvas's foot. Each is one string,

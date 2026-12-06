@@ -5180,6 +5180,27 @@ except GogError as refusal:
 os.remove(_ppath)
 ok("save_png writes one picture at twice the canvas, and refuses a played plot")
 
+# --- save_png refuses a plot of more than a million shapes, toward `zone * bin` ---
+# The reader of the SVG stops at a million parts, and its own words named the parser
+# ("nodes limit reached"). Five layers of 210,000 rows draw 1,050,000 points, past the
+# limit with a fifth of the table one layer would need. No file is written. The same
+# block runs in all four bindings.
+_mt = {"a": [float(i % 1000) for i in builtins.range(210_000)],
+       "b": [float(i // 1000) for i in builtins.range(210_000)]}
+_mp = data(_mt) + point + point + point + point + point + x(col.a) + y(col.b)
+_mpath = os.path.join(tempfile.gettempdir(), "gog-million.png")
+if os.path.exists(_mpath):
+    os.remove(_mpath)
+try:
+    save_png(_mp, _mpath)
+    raise AssertionError("a plot of more than a million shapes was written")
+except GogError as refusal:
+    assert "the plot draws more than a million shapes" in str(refusal), refusal
+    assert "`zone * bin` in place of `point`" in str(refusal), refusal
+    assert "`save_svg()`" in str(refusal) and "read back" not in str(refusal), refusal
+assert not os.path.exists(_mpath), "a refused save_png() wrote a file"
+ok("save_png refuses a plot of more than a million shapes, toward `zone * bin`")
+
 
 # --- subtitle() and caption(): a second line under the title, a line at the foot -------
 # The subtitle is the middle size and never bold, so the title stays the first bold

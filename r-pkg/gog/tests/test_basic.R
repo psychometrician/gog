@@ -7841,6 +7841,27 @@ local({
   cat("PASS: save_png writes one picture at twice the canvas, and refuses a played plot\n")
 })
 
+# save_png refuses a plot of more than a million shapes, toward `zone * bin`
+# ---------------------------------------------------------------------------
+# The reader of the SVG stops at a million parts, and its own words named the
+# parser ("nodes limit reached"). Five layers of 210,000 rows draw 1,050,000
+# points, past the limit with a fifth of the table one layer would need. No file
+# is written. The same block runs in all four bindings.
+local({
+  n <- 210000
+  t <- data.frame(a = (seq_len(n) - 1) %% 1000, b = (seq_len(n) - 1) %/% 1000)
+  p <- data(t) + point + point + point + point + point + x(a) + y(b)
+  path <- file.path(tempdir(), "million.png")
+  unlink(path)
+  said <- tryCatch({ save_png(p, path); "" }, error = function(e) conditionMessage(e))
+  if (!grepl("the plot draws more than a million shapes", said, fixed = TRUE) ||
+      !grepl("`zone * bin` in place of `point`", said, fixed = TRUE) ||
+      !grepl("`save_svg()`", said, fixed = TRUE) || grepl("read back", said, fixed = TRUE))
+    stop("FAIL: a plot of more than a million shapes should be refused toward zone * bin: ", said)
+  if (file.exists(path)) stop("FAIL: a refused save_png() wrote a file")
+  cat("PASS: save_png refuses a plot of more than a million shapes, toward `zone * bin`\n")
+})
+
 # ---------------------------------------------------------------------------
 # subtitle() and caption(): a second line under the title, a line at the foot
 # ---------------------------------------------------------------------------

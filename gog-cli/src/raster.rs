@@ -45,6 +45,25 @@ pub fn options() -> usvg::Options<'static> {
     options
 }
 
+/// What a picture of more than a million shapes is told.
+///
+/// The reader of the SVG stops at a million parts, a limit written into its
+/// code rather than an option. Its own words, "SVG data parsing failed cause
+/// nodes limit reached", name the parser and not the plot, and such a plot is
+/// one point per row of a million-row table, so the message says that and
+/// offers the sentence that draws it at any size. Refused rather than drawn in
+/// pieces (ruled 2026-12-05): cutting the SVG apart to read it a piece at a
+/// time would be a second drawing path (§14), and the picture it makes, a
+/// million overlapping points, hides the density that `zone * bin` shows.
+fn too_many_shapes(what: &str) -> String {
+    format!(
+        "{what} draws more than a million shapes, and `save_png()` and \
+         `save_gif()` can draw at most a million. Count the rows in cells instead: \
+         `zone * bin` in place of `point` draws one cell for many rows and shows \
+         where they are dense. Or keep every shape in an SVG, with `save_svg()`."
+    )
+}
+
 /// One SVG drawn into pixels at `scale` times its own size, on white.
 ///
 /// `what` names the picture in an error, "frame 3" or "the plot", so a failure
@@ -55,8 +74,11 @@ pub fn rasterize(
     options: &usvg::Options<'_>,
     what: &str,
 ) -> Result<tiny_skia::Pixmap, String> {
-    let tree = usvg::Tree::from_str(svg, options)
-        .map_err(|e| format!("{what} could not be read back: {e}"))?;
+    let tree = usvg::Tree::from_str(svg, options).map_err(|e| match e {
+        usvg::Error::ParsingFailed(usvg::roxmltree::Error::NodesLimitReached)
+        | usvg::Error::ElementsLimitReached => too_many_shapes(what),
+        e => format!("{what} could not be read back: {e}"),
+    })?;
     let canvas = tree.size();
     // Rounded rather than truncated, so a canvas whose scaled height lands a
     // hair under an integer does not lose its bottom row of pixels.
@@ -77,4 +99,30 @@ pub fn rasterize(
         &mut pixmap.as_mut(),
     );
     Ok(pixmap)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shapes(n: usize) -> String {
+        let mut svg = String::from(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">"#,
+        );
+        for _ in 0..n {
+            svg.push_str(r#"<rect width="1" height="1"/>"#);
+        }
+        svg.push_str("</svg>");
+        svg
+    }
+
+    #[test]
+    fn more_than_a_million_shapes_is_refused_in_gog_words() {
+        let options = usvg::Options::default();
+        assert!(rasterize(&shapes(3), 1.0, &options, "the plot").is_ok());
+        let e = rasterize(&shapes(1_000_001), 1.0, &options, "frame 2").unwrap_err();
+        assert!(e.starts_with("frame 2 draws more than a million shapes"), "{e}");
+        assert!(e.contains("`zone * bin`") && e.contains("`save_svg()`"), "{e}");
+        assert!(!e.contains("read back") && !e.contains("nodes limit"), "{e}");
+    }
 }

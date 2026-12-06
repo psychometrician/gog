@@ -4510,6 +4510,28 @@ end
     rm(file)
 end
 
+# save_png refuses a plot of more than a million shapes, toward `zone * bin`. The
+# reader of the SVG stops at a million parts, and its own words named the parser
+# ("nodes limit reached"). Five layers of 210,000 rows draw 1,050,000 points, past
+# the limit with a fifth of the table one layer would need. No file is written. The
+# same block runs in all four bindings.
+@testset "save_png refuses a plot of more than a million shapes, toward zone * bin" begin
+    n = 210_000
+    t = (a = Float64[i % 1000 for i in 0:n-1], b = Float64[i ÷ 1000 for i in 0:n-1])
+    p = data(t) + point + point + point + point + point + x(:a) + y(:b)
+    file = joinpath(tempdir(), "gog-million.png")
+    isfile(file) && rm(file)
+    said = try
+        save_png(p, file); ""
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("the plot draws more than a million shapes", said)
+    @test occursin("`zone * bin` in place of `point`", said)
+    @test occursin("`save_svg()`", said) && !occursin("read back", said)
+    @test !isfile(file)
+end
+
 # subtitle() and caption(): a second line under the title, a line at the foot.
 # The subtitle is the middle size and never bold, so the title stays the first
 # bold line; the caption is the smallest size at the canvas's foot. Each is one

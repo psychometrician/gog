@@ -261,6 +261,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **`save_png()` and `save_gif()` say why they refuse a plot of more than a
+  million shapes.** Such a plot, one point for each row of a million-row table,
+  was refused with "SVG data parsing failed cause nodes limit reached". The
+  message now says what happened and suggests `zone * bin`, which counts the
+  rows in cells. A `save_gif()` refused at a later frame no longer leaves part
+  of a GIF at the path: a file already there stays as it was, as with
+  `save_png()`, and its messages number the frames from 1.
 - **Python: an editor shows the help text of gog's words.** With the pointer on
   `point`, `bin` or `col`, VS Code and Positron now show the opening of that
   word's help. The editor also keeps the type of a sentence that uses `bin`,
