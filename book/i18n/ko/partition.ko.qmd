@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: partition.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: partition.qmd, commit: 45fcbae2}
 ---
 
 # 부분으로 나눈 전체(partition)

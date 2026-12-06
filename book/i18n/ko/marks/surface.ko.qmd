@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/surface.qmd, commit: aebd435e8727c899722353615bbdb57291dc0432}
+gog-translation: {lang: ko, source: marks/surface.qmd, commit: ebb8d2d9}
 ---
 
 # 평면 위의 높이를 그린 곡면(surface)

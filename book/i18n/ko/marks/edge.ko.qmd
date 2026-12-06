@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/edge.qmd, commit: f3150308}
+gog-translation: {lang: ko, source: marks/edge.qmd, commit: ea758f07}
 ---
 
 # 두 노드를 잇는 선(edge)
