@@ -344,7 +344,7 @@ data(quakes_fiji) + zone * bin(width = 2) +
 
 가로세로 2도인 칸이라도 지표면에서의 넓이는 곳마다 다릅니다. 적도에서 멀어질수록 경선 사이가 좁아지기 때문입니다. 남위 40도의 칸은 남위 10도의 칸보다 넓이가 5분의 1쯤 작습니다. `zone * bin * density`는 칸마다 지진의 개수를 전체 지진 1,000개와 그 칸의 지표면 넓이로 나누므로, 위도가 다른 칸끼리도 비교할 수 있습니다([밀도로 그린 histogram](transforms.qmd#a-histogram-as-a-density)).
 
-칸마다 든 지진의 개수는 칸의 경계가 어디에 놓이는지에 따라서도 달라집니다. `zone * density`에는 칸이 필요 없습니다. 지도 위의 모든 곳에서 밀도를 추정하고, `levels`는 추정한 값을 몇 단계로 나눕니다. 그러면 칠한 부분마다 높이(level)가 하나씩 정해집니다([높이마다 나누어 칠한 부분](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)).
+칸마다 든 지진의 개수는 칸의 경계가 어디에 놓이는지에 따라서도 달라집니다. `zone * density`에는 칸이 필요 없습니다. 지도 위의 모든 곳에서 밀도를 추정하고, `levels`은 추정한 값을 몇 단계로 나눕니다. 그러면 칠한 부분마다 높이(level)가 하나씩 정해집니다([높이마다 나누어 칠한 부분](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)).
 
 ```{r}
 data(quakes_fiji) + zone * density(levels = 6) +

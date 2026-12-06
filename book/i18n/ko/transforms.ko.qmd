@@ -519,7 +519,7 @@ data(gapminder_2007) + line * density + x(life) +
 
 gog가 정한 대역폭으로 그린 곡선은 데이터에 비해 지나치게 매끄러워 둘째 봉우리를 가릴 수도 있고, 지나치게 거칠어 잡음일 뿐인 울퉁불퉁한 모양을 보여 줄 수도 있습니다.
 
-gog가 정한 대역폭은 무난한 기본값일 뿐, 꼭 따라야 하는 값은 아닙니다. `bin`에서 구간의 개수를 가장 자주 바꾸듯이, 이 변환에서 가장 자주 바꾸는 인수(parameter)도 대역폭입니다. 정하는 방법도 구간의 개수와 마찬가지로 두 가지입니다. 이름 없이 쓴 숫자는 gog가 정한 대역폭에 곱하는 배율인 `adjust`입니다. `density(2)`는 두 배로 매끄럽고, `density(0.5)`는 절반만큼만 매끄러워 더 들쭉날쭉합니다. 아래 네 그래프는 같은 곡선을 0.5, 1, 2, 4로 그린 것이며, `density(1)`은 gog가 정한 대역폭 그대로입니다.
+gog가 정한 대역폭은 무난한 기본값일 뿐, 꼭 따라야 하는 값은 아닙니다. `bin`에서 구간의 개수를 가장 자주 바꾸듯이, 이 변환에서 가장 자주 바꾸는 인수(argument)도 대역폭입니다. 정하는 방법도 구간의 개수와 마찬가지로 두 가지입니다. 이름 없이 쓴 숫자는 gog가 정한 대역폭에 곱하는 배율인 `adjust`입니다. `density(2)`는 두 배로 매끄럽고, `density(0.5)`는 절반만큼만 매끄러워 더 들쭉날쭉합니다. 아래 네 그래프는 같은 곡선을 0.5, 1, 2, 4로 그린 것이며, `density(1)`은 gog가 정한 대역폭 그대로입니다.
 
 ```{r}
 ((data(gapminder_2007) + line * density(0.5) + x(life) +
@@ -589,7 +589,7 @@ data(gapminder_2007) + line * density + x(gdp, limits = c(0, NA)) +
 |---|---|---|
 | 연속형 열 하나 | 곡선(curve), 높이는 다른 축으로 | `line`, `area`, `step`, `point`, `bar`, 모두 [앞에서](#density-kernel-density-estimate) 그렸습니다 |
 | 두 연속형 열, `x`와 `y`에 하나씩 | 평면 위의 이변량 밀도(field) | [칸의 색](marks/zone.qmd#cells-the-data-estimated-zone-density)으로 그리는 `zone`, [정육면체 안의 높이](marks/surface.qmd#the-third-geometry-of-one-field)로 그리는 `surface` |
-| 같은 두 연속형 열, 이변량 밀도를 밀도가 같은 단계로 나눈 것 | 높이(levels) | [등고선](marks/path.qmd#the-contour-path-density)으로 그리는 `path`, [띠](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)로 칠하는 `zone * density(levels = 8)`, [평평한 윗면(plateau)](marks/surface.qmd#plateaus-at-the-levels-of-a-density)으로 그리는 `surface * density(levels = 8)` |
+| 같은 두 연속형 열, 이변량 밀도를 밀도가 같은 단계로 나눈 것 | 높이(levels) | [등고선](marks/path.qmd#the-contour-path-density)으로 그리는 `path`, [높이마다 나누어 칠한 부분](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)으로 그리는 `zone * density(levels = 8)`, [평평한 윗면(plateau)](marks/surface.qmd#plateaus-at-the-levels-of-a-density)으로 그리는 `surface * density(levels = 8)` |
 | 범주형 열 하나와 연속형 열 하나 | 범주의 자리(slot)마다 분포 하나 | [violin](marks/ribbon.qmd#the-violin-a-distribution-per-category)으로 그리는 `ribbon`, ridgeline으로 그리는 `area`, 둘 다 아래에서 그립니다 |
 
 `line`, `area`, `bar`, `point`로는 이변량 밀도를 그릴 수 없습니다. 이 마크들은 밀도를 `y`에 그리는데, `y`에는 이미 열이 놓여 있기 때문입니다. 이변량 밀도는 밀도를 다른 방법으로 나타내는 마크로 그립니다. `zone`은 칸의 색으로, `surface`는 `z`의 높이로, `path`는 등고선으로 나타냅니다. 범주형 열과 연속형 열을 하나씩 연결하면 두 축에 모두 열이 놓이므로, 추정한 곡선을 범주의 자리마다 그려 집단마다 분포를 하나씩 나타냅니다. 이것이 violin입니다.
@@ -649,7 +649,7 @@ data(gapminder_2007) + zone * density(bandwidth = 2) + x(gdp, scale = "log") +
   y(life)
 ```
 
-`levels`는 이변량 밀도를 몇 단계로 나눌지 정하며, 기본값은 6입니다. 곡선은 선 하나이므로 나눌 단계가 없습니다. 아래는 같은 이변량 밀도를 3단계와 10단계로 나눈 것입니다.
+`levels`은 이변량 밀도를 몇 단계로 나눌지 정하며, 기본값은 6입니다. 곡선은 선 하나이므로 나눌 단계가 없습니다. 아래는 같은 이변량 밀도를 3단계와 10단계로 나눈 것입니다.
 
 ```{r}
 (data(gapminder_2007) + zone * density(levels = 3) + x(gdp, scale = "log") +
@@ -723,7 +723,7 @@ data(gapminder_2007) + line * density(compare = "count") + x(life)
 
 violin은 패널 전체가 아니라 자리 하나에 그리므로, 곡선보다 지점이 적어도 됩니다. 지점 개수를 2보다 작게 정하거나 위 표의 최댓값보다 크게 정하면, gog는 그 문장을 거부합니다. 거부 메시지에는 그 형태의 기본값이 나옵니다.
 
-이변량 밀도에서는 계산할 양이 `places`의 제곱에 비례해 늘어납니다. 가로세로 일정한 간격으로 놓인 지점에서 계산하기 때문입니다. `places = 128`이면 128 × 128 = 16,384개 지점에서 계산하므로, 기본값인 64 × 64개의 네 배입니다. `zone`은 이웃한 지점 네 개로 둘러싸인 직사각형마다 칸을 하나씩, `surface`는 면(face)을 하나씩 그리므로, 파일 크기도 같은 비율로 커집니다. [칠한 직사각형(zone)](marks/zone.qmd#cells-the-data-estimated-zone-density) 장에서 붓꽃 데이터로 그린 heatmap은 기본값에서 약 0.5 MB, 지점 128개에서 2.2 MB, 256개에서 8.9 MB입니다. 같은 이변량 밀도를 `surface`로 그리면 약 세 배인 1.6, 6.4, 26 MB입니다. 이런 크기의 그래프가 몇 개만 있어도 페이지를 열거나 스크롤할 때 느려집니다. 높이를 나눈 그래프는 다릅니다. `path * density`는 높이마다 고리를, `zone * density(levels = 8)`은 높이마다 띠를 하나씩 그리므로, 지점을 늘려도 모양의 개수는 그대로이고 윤곽선만 더 매끄러워집니다. 그래서 두 그래프는 256개 지점에서도 약 60 KB 이하입니다. 그러니 이변량 밀도에서는 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리고, 파일이 너무 크면 줄이십시오.
+이변량 밀도에서는 계산할 양이 `places`의 제곱에 비례해 늘어납니다. 가로세로 일정한 간격으로 놓인 지점에서 계산하기 때문입니다. `places = 128`이면 128 × 128 = 16,384개 지점에서 계산하므로, 기본값인 64 × 64개의 네 배입니다. `zone`은 이웃한 지점 네 개로 둘러싸인 직사각형마다 칸을 하나씩, `surface`는 면(face)을 하나씩 그리므로, 파일 크기도 같은 비율로 커집니다. [칠한 직사각형(zone)](marks/zone.qmd#cells-the-data-estimated-zone-density) 장에서 붓꽃 데이터로 그린 heatmap은 기본값에서 약 0.5 MB, 지점 128개에서 2.2 MB, 256개에서 8.9 MB입니다. 같은 이변량 밀도를 `surface`로 그리면 약 세 배인 1.6, 6.4, 26 MB입니다. 이런 크기의 그래프가 몇 개만 있어도 페이지를 열거나 스크롤할 때 느려집니다. 높이를 나눈 그래프는 다릅니다. `path * density`는 높이마다 고리를, `zone * density(levels = 8)`은 높이마다 칠한 부분을 하나씩 그리므로, 지점을 늘려도 모양의 개수는 그대로이고 윤곽선만 더 매끄러워집니다. 그래서 두 그래프는 256개 지점에서도 약 60 KB 이하입니다. 그러니 이변량 밀도에서는 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리고, 파일이 너무 크면 줄이십시오.
 
 ### 밀도로 그린 histogram: `bin * density` {#a-histogram-as-a-density}
 

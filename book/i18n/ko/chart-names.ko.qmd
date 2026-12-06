@@ -100,7 +100,7 @@ gog에는 차트 종류를 나타내는 기본 단위(atom)가 없습니다. 예
 | Polar histogram | `bar * bin + x(bearing) + polar()`. 잰 각도를 구간으로 나누어, 구간마다 부채꼴로 그립니다. |
 | Circular (cyclical) line | `line + x(hour) + y(measure) + polar()`. 주기의 양 끝(예를 들어 0시와 24시)이 데이터에 모두 있어야 선이 닫혀 고리 모양이 됩니다. |
 | Polar scatter | `point + x(bearing) + y(measure) + polar()` |
-| Contour plot / density contours | `path * density + x(a) + y(b)`. 평면 위에서 추정한 밀도의 등고선을 그립니다. 등고선을 몇 개 그릴지는 `density(levels = )`로 정하고, `group(category)`를 쓰면 집단마다 이변량 밀도(bivariate density, field)를 따로 추정합니다. |
+| Contour plot / density contours | `path * density + x(a) + y(b)`. 평면 위에서 추정한 밀도의 등고선을 그립니다. 등고선을 몇 개 그릴지는 `density(levels = )`으로 정하고, `group(category)`를 쓰면 집단마다 이변량 밀도(bivariate density, field)를 따로 추정합니다. |
 | 2-D density heatmap | `zone * density + x(a) + y(b)`. 같은 이변량 밀도를 선으로 나타내지 않고 칸의 색으로 나타냅니다. |
 | Filled contour / filled density | `zone * density(levels = 8) + x(a) + y(b)`. `path`가 등고선을 긋는 높이(level)를 경계로 나눈 여덟 부분을 칠합니다. 부분마다 그 안의 구멍은 비워 두므로, 점이 고리 모양으로 모여 있으면 한가운데는 칠하지 않은 채로 남습니다. |
 | Binned heatmap | `zone * bin + x(a) + y(b)`. 칸마다 그 안에 든 행의 개수에 따라 칸의 색이 정해집니다. |

@@ -651,14 +651,14 @@ data(spiral) + line + x(a) + y(r) + polar() +
 
 *"Given the spiral: a line, x is a, y is r, in polar."*
 
-A path's segments stay straight in polar, as they are on flat axes. A cluster
-tree is the only path whose segments bend. A join's horizontal segment keeps one
+A **segment** is one straight piece of a stroke, between two of its points. A
+path's segments stay straight in polar, as they are on flat axes. A cluster tree
+is the only path whose segments bend. A join's horizontal segment keeps one
 distance along its length, so in polar it becomes an arc
 ([Cluster](../cluster.qmd#the-circular-tree)).
 
-A **segment** is one straight piece of a stroke, between two of its points. One
-segment is drawn by `line` but not by `path`: the one that closes a radar chart,
-a profile drawn around a circle as in
+One segment is drawn by `line` but not by `path`: the one that closes a radar
+chart, a profile drawn around a circle as in
 [Line](line.qmd#a-category-on-the-domain-the-profile). The `continents_2007`
 table holds one row for each continent, with the mean GDP per person of its
 countries:

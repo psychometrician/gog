@@ -99,9 +99,8 @@ other country appears in more than three, so these three have the largest dots.
 A pair that trades both ways is two rows but one line, so only seven lines end
 at China's dot.
 
-Each layer computes the layout for itself. A layout uses no random numbers, so
-the same two columns always give the same positions in the plane. That is why
-every dot is exactly where its strokes end. The Network chapter draws this plot
+All three layers use the same `layout(exporter, importer)`, so all three get the
+same positions. That is why every dot is exactly where its strokes end. The Network chapter draws this plot
 again, in [The nodes and their names](../network.qmd#the-nodes-and-their-names).
 
 The next section draws each stroke with an opacity, a width, a color or a stroke

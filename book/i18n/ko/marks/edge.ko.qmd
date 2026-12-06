@@ -57,7 +57,7 @@ data(trade_partners) +
 
 China는 9개 행에, United States는 8개 행에, Germany는 7개 행에 나옵니다. 다른 나라는 많아야 3개 행에 나오므로, 이 세 나라의 점이 가장 큽니다. 서로 상대 나라에 수출하는 쌍은 행은 둘이어도 선은 한 직선 위에 겹치므로, China의 점에 닿는 선은 7개로 보입니다.
 
-layout은 레이어마다 따로 계산합니다. layout은 난수를 쓰지 않으므로, 같은 두 열을 쓰면 평면에서는 언제나 같은 위치가 나옵니다. 그래서 점은 저마다 그 점에 닿는 선의 끝에 정확히 놓입니다. network 장의 [노드와 그 이름](../network.qmd#the-nodes-and-their-names) 부분에서 이 그래프를 다시 그립니다.
+세 레이어 모두 같은 `layout(exporter, importer)`를 쓰므로, 노드의 위치도 세 레이어에서 모두 같습니다. 그래서 점은 저마다 그 점에 닿는 선의 끝에 정확히 놓입니다. network 장의 [노드와 그 이름](../network.qmd#the-nodes-and-their-names) 부분에서 이 그래프를 다시 그립니다.
 
 다음 부분에서는 선마다 그 행의 값으로 불투명도나 굵기, 색, 선의 pattern을 정해 그립니다.
 

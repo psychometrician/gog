@@ -257,7 +257,7 @@ data(iris_flowers) + path * density(levels = 10) +
 
 이제 높이가 기본값(default)인 6개가 아니라 10개이므로, 고리 사이가 더 좁습니다.
 
-같은 `density`라도 함께 쓰는 마크에 따라 계산하는 것이 달라집니다. `line`과 함께 쓰면 열 하나에 걸친 곡선을 계산합니다. `zone`, `path`, `surface`와 함께 쓰면 두 열에 걸친 이변량 밀도를 계산합니다. zone은 이 이변량 밀도를 칸의 색으로 나타내고, path는 그 고리를 그리며, surface는 같은 이변량 밀도를 곡면으로 솟아오르게 그립니다. 쓸 수 있는 인수(parameter)도 이 차이에서 나옵니다. 폭을 정하는 인수는 곡선에, 높이의 개수를 정하는 인수는 이변량 밀도에 맞습니다.
+같은 `density`라도 함께 쓰는 마크에 따라 계산하는 것이 달라집니다. `line`과 함께 쓰면 열 하나에 걸친 곡선을 계산합니다. `zone`, `path`, `surface`와 함께 쓰면 두 열에 걸친 이변량 밀도를 계산합니다. zone은 이 이변량 밀도를 칸의 색으로 나타내고, path는 그 고리를 그리며, surface는 같은 이변량 밀도를 곡면으로 솟아오르게 그립니다. 쓸 수 있는 인수(argument)도 이 차이에서 나옵니다. 폭을 정하는 인수는 곡선에, 높이의 개수를 정하는 인수는 이변량 밀도에 맞습니다.
 
 `levels`은 등고선을 몇 개의 높이에서 그릴지 정합니다. 위에서 `levels = 10`으로 높이 열 개를 그린 것이 그 예입니다. 이변량 밀도를 그리는 세 마크에는 모두 이 인수를 쓸 수 있습니다. `path`는 높이마다 고리를 그리며, `zone`은 고리와 고리 사이를 칠하고, `surface`는 고리와 고리 사이를 저마다 평평한 윗면(plateau)으로 올려 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#plateaus-at-the-levels-of-a-density) 장). `line * density`에는 이 인수를 쓸 수 없습니다. 열 하나로 추정한 밀도는 곡선 하나로 그려지고, 곡선에는 등고선이 없으므로 높이의 개수를 정할 수 없기 때문입니다.
 
@@ -367,9 +367,9 @@ data(spiral) + line + x(a) + y(r) + polar() +
 
 *"spiral에서: line, x는 a, y는 r, polar 공간에서."*
 
-polar 공간에서도 path의 선분은 평면에서처럼 곧게 그려집니다. 선분이 구부러지는 path는 cluster로 그린 나무뿐입니다. 이 나무에서 두 갈래(branch)를 잇는 가로선은 한쪽 끝에서 다른 쪽 끝까지 같은 거리에 그려지므로, polar 공간에서는 그 거리에 놓인 호(arc)가 됩니다([군집(cluster)](../cluster.qmd#the-circular-tree) 장).
+선에서 두 점 사이를 잇는 곧은 부분 하나를 **선분**(segment)이라고 합니다. polar 공간에서도 path의 선분은 평면에서처럼 곧게 그려집니다. 선분이 구부러지는 path는 cluster로 그린 나무뿐입니다. 이 나무에서 두 갈래(branch)를 잇는 가로선은 한쪽 끝에서 다른 쪽 끝까지 같은 거리에 그려지므로, polar 공간에서는 그 거리에 놓인 호(arc)가 됩니다([군집(cluster)](../cluster.qmd#the-circular-tree) 장).
 
-선에서 두 점 사이를 잇는 곧은 부분 하나를 **선분**(segment)이라고 합니다. `line`은 긋지만 `path`는 긋지 않는 선분이 하나 있습니다. 선(line) 장의 [기준 축의 범주: profile plot](line.qmd#a-category-on-the-domain-the-profile)에서처럼 profile을 원 둘레에 그린 radar chart를 닫는 선분입니다. `continents_2007` 데이터에는 대륙마다 행이 하나씩 있고, 그 대륙에 속한 나라들의 1인당 GDP 평균이 들어 있습니다.
+`line`은 긋지만 `path`는 긋지 않는 선분이 하나 있습니다. 선(line) 장의 [기준 축의 범주: profile plot](line.qmd#a-category-on-the-domain-the-profile)에서처럼 profile을 원 둘레에 그린 radar chart를 닫는 선분입니다. `continents_2007` 데이터에는 대륙마다 행이 하나씩 있고, 그 대륙에 속한 나라들의 1인당 GDP 평균이 들어 있습니다.
 
 ```{r}
 #| echo: false
