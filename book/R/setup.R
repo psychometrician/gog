@@ -175,6 +175,9 @@ local({
 
 peek <- function(x, n = 5) {
   name  <- deparse(substitute(x))
+  # A map file's object, as a JSON reader returns it, is shown as the table
+  # `data()` makes from it.
+  if (!is.data.frame(x)) x <- geo_table(x, name)
   total <- nrow(x)
   shown <- min(n, total)
   caption <- if (total == 1) sprintf(book_text("peek_one", "`%s`: its one row"), name)

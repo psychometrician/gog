@@ -826,6 +826,21 @@ const south_america = JSON.parse(fs.readFileSync("south_america.geojson", "utf8"
 south_america <- jsonlite::read_json("data/south_america.geojson")
 ```
 
+`data()` turns it into a table with one row for each point of each outline, 380
+rows in all:
+
+```{r}
+#| echo: false
+peek(south_america)
+```
+
+`lon` and `lat` hold the point's longitude and latitude, and `piece` numbers each
+ring, from `p01` to `p15`. Argentina and Chile each have two rings, one for the
+mainland and one for Tierra del Fuego. The properties, `country` and `life`,
+come after these columns, and each feature's values are repeated on every row of
+its outline. `lon`, `lat`, `piece` and `country` are named as in `world_borders`,
+so the sentences above that use only these columns draw this table too:
+
 ```{r}
 data(south_america) + zone + x(lon) + y(lat) + group(country) +
   style(border_color = "white") + map()
@@ -833,15 +848,6 @@ data(south_america) + zone + x(lon) + y(lat) + group(country) +
 
 *"Given South America: zones, x is lon, y is lat, grouped by country, with
 border color white, in the map space."*
-
-`data()` turns it into a table with one row for each point of each outline, 380
-rows in all. `lon` and `lat` hold the point's longitude and latitude, and `piece`
-numbers each ring, from `p01` to `p15`. Argentina and Chile each have two rings,
-one for the mainland and one for Tierra del Fuego. The properties, `country` and
-`life`, come after these columns, and each feature's values are repeated on
-every row of its outline. `lon`, `lat`, `piece` and `country` are named as in
-`world_borders`, so the sentences above that use only these columns draw this
-table too.
 
 Each point has to be a longitude and a latitude in degrees. Some files store
 each point already projected onto a flat map, usually as meters east and north
