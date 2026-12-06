@@ -101,7 +101,8 @@ plot again with another `turn` and set the two side by side: `(…) | (…)`
 ## The graticule {#the-graticule}
 
 Every globe so far has drawn a grid of thin gray lines over the sphere. It is
-the **graticule**, this space's gridlines. Its **meridians** run from pole to
+the **graticule**, the gridlines a map also draws ([Meridians and
+parallels](map.qmd#meridians-and-parallels)). Its **meridians** run from pole to
 pole, one every thirty degrees of longitude, and its **parallels** circle the
 earth, one every thirty degrees of latitude. A flat panel draws its gridlines
 straight. A globe bends its gridlines onto the sphere, the way the

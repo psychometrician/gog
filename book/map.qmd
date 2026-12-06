@@ -384,9 +384,11 @@ meridians closer together near the poles. Under `preserve = "angle"`, every
 meridian is a straight vertical line.
 
 The faint lines behind the outlines are gridlines, drawn at the longitudes and
-latitudes the axes label. Under `"area"`, the gridlines at 100 degrees west and
-100 degrees east curve like the meridians, and together they form the gray oval
-on every `"area"` world map.
+latitudes the axes label. Together they are the map's **graticule**: its
+gridlines at one longitude are meridians, and those at one latitude are
+parallels. Under `"area"`, its meridians at 100 degrees west and 100 degrees
+east curve too, and together they form the gray oval on every `"area"` world
+map.
 
 ## Naming places {#naming-places}
 
