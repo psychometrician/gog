@@ -485,15 +485,30 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                     } else {
                         ""
                     };
+                    // The way out drops the arrangement, and the split it arranges with
+                    // it, or a facet keeps a sentence the cube refuses (ruled 2026-12-07,
+                    // from the 0.6.5 test round, as the globe's pile says).
+                    let split = [Channel::Color, Channel::Group, Channel::Pattern, Channel::Shape]
+                        .into_iter()
+                        .find_map(|ch| layer.encodings.get(&ch).map(|d| (ch, d.field.clone())));
+                    let way = match split {
+                        Some((ch, f)) => format!(
+                            "Drop `* {o}` and `{}({f})`. To show each `{f}`, give it its own \
+                             cube with `| facet({f})`, or its own frame with `play({f})`.",
+                            channel_name(&ch)
+                        ),
+                        None => format!(
+                            "Drop `* {o}`. To compare groups, give each its own cube with \
+                             `| facet(<column>)`, or its own frame with `play(<column>)`."
+                        ),
+                    };
                     out.push(Diagnostic {
                         kind: DiagnosticKind::Unsupported,
                         message: format!(
                             "gog: `{m} * {o}` in `space()` is valid grammar, but this engine \
                              does not draw it: `{o}` arranges the marks that share a slot on \
                              the page, and in the cube a slot is a cell of the floor seen at \
-                             an angle. To compare the groups, give each its own cube with \
-                             `| facet(<column>)`, or its own frame with `play(<column>)`.\
-                             {summarize}"
+                             an angle. {way}{summarize}"
                         ),
                     });
                     continue;

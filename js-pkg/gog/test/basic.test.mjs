@@ -5320,8 +5320,9 @@ test("a refusal offers a sentence that runs", () => {
 
 // An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5 test
 // round). A pile of spikes drops its split with the pile; a count on a map drops `y`
-// with the map; a crowded cell that a facet leaves crowded is also summed; a surface
-// without the cube is offered the reader's own sentence. And a key of one value prints
+// with the map; a crowded cell that a facet leaves crowded is also summed; an
+// arrangement in the cube is dropped with its split; a surface without the cube is
+// offered the reader's own sentence. And a key of one value prints
 // it once, with no strip. The same block runs in all four bindings.
 test("an offer draws in its own space, and a key of one value prints it once", () => {
   const said = (p) => { try { render_svg(p); return ""; } catch (e) { return e.message; } };
@@ -5339,6 +5340,10 @@ test("an offer draws in its own space, and a key of one value prints it once", (
   assert.ok(sheet.includes("`surface * density(levels = 5) + x(east) + y(north) + space()`"), sheet);
   assert.equal(said(plot(data(p), layer(bar, sum), x(col.k), y(col.m), z(col.n), color(col.sex),
     across(col.sex))), "", "the crowded cell's offer draws");
+  const arranged = said(plot(data(p), layer(box, dodge), x(col.k), y(col.m), z(col.n), color(col.sex)));
+  assert.ok(arranged.includes("Drop `* dodge` and `color(sex)`"), arranged);
+  assert.equal(said(plot(data(p), box, x(col.k), y(col.m), z(col.n), across(col.sex))), "",
+    "an arrangement's offer draws");
   const svg = render_svg(plot(data({ k: [..."aabbcc"] }), layer(bar, count), x(col.k), color(col.count)));
   assert.equal(svg.split(">2<").length - 1, 1, "a key of one value prints it once");
   assert.ok(!svg.includes("linearGradient"), "no strip beside one color");

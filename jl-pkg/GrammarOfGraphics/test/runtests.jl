@@ -4851,8 +4851,9 @@ end
 
 # An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5 test
 # round). A pile of spikes drops its split with the pile; a count on a map drops `y`
-# with the map; a crowded cell that a facet leaves crowded is also summed; a surface
-# without the cube is offered the reader's own sentence. And a key of one value prints
+# with the map; a crowded cell that a facet leaves crowded is also summed; an
+# arrangement in the cube is dropped with its split; a surface without the cube is
+# offered the reader's own sentence. And a key of one value prints
 # it once, with no strip. The same block runs in all four bindings.
 @testset "an offer draws in its own space, and a key of one value prints it once" begin
     said(p) = try
@@ -4874,6 +4875,9 @@ end
     @test occursin("summarize the rows left in each cell with `bar * sum`", crowded)
     @test occursin("`surface * density(levels = 5) + x(east) + y(north) + space()`", sheet)
     @test said(data(p) + bar * sum + x(:k) + y(:m) + z(:n) + color(:sex) | facet(:sex)) == ""
+    @test occursin("Drop `* dodge` and `color(sex)`",
+                   said(data(p) + box * dodge + x(:k) + y(:m) + z(:n) + color(:sex)))
+    @test said(data(p) + box + x(:k) + y(:m) + z(:n) | facet(:sex)) == ""
     svg = render_svg(data((k = ["a", "a", "b", "b", "c", "c"],)) + bar * count + x(:k) + color(:count))
     @test Base.count(">2<", svg) == 1
     @test !occursin("linearGradient", svg)

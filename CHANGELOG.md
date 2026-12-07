@@ -480,15 +480,17 @@ a layer with no height in a cube where a transform computes the height.
   refused there.** In the cube, "No groups to pile up" suggested `stack(baseline
   = "center")`, and `bar * sum * jitter` suggested `dodge`. The second now
   suggests `* stack`, which piles a bar's `color` groups in each cell of the
-  floor. `text * mean + x(continent) + y(era) + z(life) + label(region)` was
+  floor. `text * mean + x(continent) + y(era) + z(life) + label(country)` was
   told that `label(era)` prints each mean, though the means are of `life`, and
   to drop `z()` to draw it flat. It now gets only the cube's own refusal, which
   names `point`. So does `point * stack`, which was sent to `point * count *
-  stack`. When `| facet()` would leave a cell still holding several rows, the
-  message also offers `bar * sum`. On a globe, `bar * bin * stack +
-  color(depth_class)` now says to drop `color(depth_class)` with the pile. On a
-  map or a globe, `point * bin` now says to drop `y()` with the space to draw it
-  flat.
+  stack`. A `* dodge`, `* jitter` or `* stack` that the cube does not draw was
+  told to give each group its own cube with `| facet()`, but the sentence still
+  held the arrangement, so the facet was refused too. The message now says to
+  drop the arrangement and the split it arranges, such as `color()`. When `|
+  facet()` would leave a cell still holding several rows, the message also
+  offers `bar * sum`. On a map or a globe, `point * bin` now says to drop `y()`
+  with the space to draw it flat.
 - **The cube's note about names it cannot fit now reads "has no room".** It
   reads "the cube's `x` axis has no room for …", where it said "have" when
   several names were left off.

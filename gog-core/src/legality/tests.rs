@@ -638,7 +638,18 @@ fn a_suggestion_on_a_map_a_globe_or_in_the_cube_draws() {
     dots.z = Some(ChannelDef::field("value"));
     let out = fatal(&dots, &data()).join("\n");
     assert!(out.contains("in `space()` is valid grammar") && !out.contains("point * count * stack")
-        && !out.contains("point * bin * stack"), "{out}");
+        && !out.contains("point * bin * stack") && out.contains("Drop `* stack`."), "{out}");
+    // An arrangement in the cube drops itself and the split it arranges, and the
+    // sentence left, given its facet, draws.
+    let mut dodged = PlotSpec::new().data("p").x("class").y("fate")
+        .layer(Layer::new(Mark::Box).transform(Transform::Dodge).encode(Channel::Color, "sex"));
+    dodged.z = Some(ChannelDef::field("n"));
+    let out = fatal(&dodged, &people).join("\n");
+    assert!(out.contains("Drop `* dodge` and `color(sex)`") && out.contains("`| facet(sex)`"), "{out}");
+    let mut boxes = PlotSpec::new().data("p").x("class").y("fate").layer(Layer::new(Mark::Box))
+        .facet_col("sex");
+    boxes.z = Some(ChannelDef::field("n"));
+    assert!(fatal(&boxes, &people).is_empty(), "{:?}", fatal(&boxes, &people));
 
     // A surface without the cube is offered the reader's own sentence.
     let mut sheet = Layer::new(Mark::Surface).transform(Transform::Density);

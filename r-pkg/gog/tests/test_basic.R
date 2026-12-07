@@ -8299,8 +8299,9 @@ local({
 # An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5
 # test round). A pile of spikes drops its split with the pile; a count on a map
 # drops `y` with the map; a crowded cell that a facet leaves crowded is also
-# summed; a surface without the cube is offered the reader's own sentence. And a
-# key of one value prints it once, with no strip. The same block runs in all
+# summed; an arrangement in the cube is dropped with its split; a surface without
+# the cube is offered the reader's own sentence. And a key of one value prints it
+# once, with no strip. The same block runs in all
 # four bindings.
 # ---------------------------------------------------------------------------
 local({
@@ -8324,6 +8325,10 @@ local({
          paste(piled, counted, crowded, sheet, sep = "\n"))
   if (nzchar(said(data(p) + bar * sum + x(k) + y(m) + z(n) + color(sex) | facet(sex))))
     stop("FAIL: the crowded cell's offer should draw")
+  arranged <- said(data(p) + box * dodge + x(k) + y(m) + z(n) + color(sex))
+  if (!grepl("Drop `* dodge` and `color(sex)`", arranged, fixed = TRUE) ||
+      nzchar(said(data(p) + box + x(k) + y(m) + z(n) | facet(sex))))
+    stop("FAIL: an arrangement in the cube should be dropped with its split: ", arranged)
   k <- data.frame(k = c("a", "a", "b", "b", "c", "c"))
   svg <- render_svg(data(k) + bar * count + x(k) + color(count))
   if (lengths(regmatches(svg, gregexpr(">2<", svg))) != 1 || grepl("linearGradient", svg))
