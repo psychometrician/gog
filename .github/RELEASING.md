@@ -532,8 +532,12 @@ do them by hand.
    `images/showcase/`. The package pages link them by their address on `main`,
    because PyPI and npm cannot show an image packed inside the package, so a
    new picture appears there only once `main` is pushed. After an engine change,
+   a change to a showcase's code, or a change to a book table one of them reads,
    redraw them from the root README's own R blocks with
-   `Rscript images/showcase/render.R`, and commit the files that moved.
+   `Rscript images/showcase/render.R`, and commit the files that moved. The
+   script reads the tables with `gog_table()`, which fetches them from the
+   published book, so a changed table reaches the pictures only after the push
+   that publishes it: run the script again then, and push what moved.
 4. **Install the four packages somewhere real and look at a plot.** Build the
    artifacts, install each into a clean environment, restart the session, and draw one
    flat plot and one interactive one. This is the only step that sees a defect which

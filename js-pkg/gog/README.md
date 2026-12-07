@@ -129,7 +129,7 @@ const world_borders = await gog_table("world_borders");
 
 const hurricanes = plot(
   data(world_borders), zone, x(col.lon), y(col.lat), group(col.country),
-  style({ color: "#1c2636" }),
+  style({ color: "#36486a" }),
   data(cyclones), path, x(col.lon), y(col.lat), group(col.storm),
   color(col.category),
   palette(["mediumvioletred", "darkorange", "gold"]), style({ opacity: 0.6 }),

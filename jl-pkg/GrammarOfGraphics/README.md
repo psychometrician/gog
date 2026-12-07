@@ -124,7 +124,7 @@ cyclones["month"] = CategoricalArray(cyclones["month"];
 world_borders = gog_table("world_borders")
 
 p = data(world_borders) + zone + x(:lon) + y(:lat) + group(:country) +
-    style(color = "#1c2636") +
+    style(color = "#36486a") +
     data(cyclones) + path + x(:lon) + y(:lat) + group(:storm) + color(:category) +
     palette(["mediumvioletred", "darkorange", "gold"]) + style(opacity = 0.6) +
     play(:month) + globe(turn = 135, tilt = 10) +

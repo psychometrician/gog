@@ -47,7 +47,7 @@ cyclones$month <- factor(cyclones$month, levels = month.abb)
 world_borders <- gog_table("world_borders")
 
 p <- data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-  style(color = "#1c2636") +
+  style(color = "#36486a") +
   data(cyclones) + path + x(lon) + y(lat) + group(storm) + color(category) +
   palette(c("mediumvioletred", "darkorange", "gold")) + style(opacity = 0.6) +
   play(month) + globe(turn = 135, tilt = 10) +
@@ -69,7 +69,7 @@ cyclones["month"] = pd.Categorical(cyclones["month"],
 world_borders = gog_table("world_borders")
 
 p = (data(world_borders) + zone + x(col.lon) + y(col.lat) + group(col.country) +
-     style(color="#1c2636") +
+     style(color="#36486a") +
      data(cyclones) + path + x(col.lon) + y(col.lat) + group(col.storm) +
      color(col.category) +
      palette(["mediumvioletred", "darkorange", "gold"]) + style(opacity=0.6) +
@@ -89,7 +89,7 @@ cyclones["month"] = CategoricalArray(cyclones["month"];
 world_borders = gog_table("world_borders")
 
 p = data(world_borders) + zone + x(:lon) + y(:lat) + group(:country) +
-    style(color = "#1c2636") +
+    style(color = "#36486a") +
     data(cyclones) + path + x(:lon) + y(:lat) + group(:storm) + color(:category) +
     palette(["mediumvioletred", "darkorange", "gold"]) + style(opacity = 0.6) +
     play(:month) + globe(turn = 135, tilt = 10) +
@@ -112,7 +112,7 @@ const world_borders = await gog_table("world_borders");
 
 const hurricanes = plot(
   data(world_borders), zone, x(col.lon), y(col.lat), group(col.country),
-  style({ color: "#1c2636" }),
+  style({ color: "#36486a" }),
   data(cyclones), path, x(col.lon), y(col.lat), group(col.storm),
   color(col.category),
   palette(["mediumvioletred", "darkorange", "gold"]), style({ opacity: 0.6 }),
