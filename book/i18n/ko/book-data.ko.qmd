@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: book-data.qmd, commit: 5ba8dcdb53bdf8304431da3753c24b1fd9d082a0}
+gog-translation: {lang: ko, source: book-data.qmd, commit: bc89480ce58fdec7bc598f7a6f1a4fbcd3a9d9b8}
 ---
 
 # 이 책의 데이터
@@ -160,7 +160,7 @@ data(winds) + bar * count + x(direction) + polar()
 |---|---|---|---|---|
 | `winds` | 바람 관측값, 행 하나에 하나씩 | `direction` | N, NE, E, SE, S, SW, W, NW | 예 |
 | | | `season` | Summer, Winter | 아니요 |
-| `quakes_fiji` | Fiji 부근에서 일어난 지진 1,000건 | `slab` | 0-90 km부터 630-720 km까지, 얕은 구간부터 | 아니요 |
+| `quakes_fiji` | Fiji 부근에서 일어난 지진 1,000건 | `depth_class` | shallow, 0-70 km; intermediate, 70-300 km; deep, 300-700 km | 아니요 |
 | `six_weeks` | 한 가게가 42일 동안 날마다 받은 주문 | `weekday` | Mon부터 Sun까지 | 아니요 |
 | | | `week` | Week 1부터 Week 6까지 | 예 |
 | `quakes_2011` | 2011년에 일어난 규모 5 이상의 지진, 주 단위 | `age` | this week, 1 week ago, 2 weeks ago, 3 weeks ago | 예 |

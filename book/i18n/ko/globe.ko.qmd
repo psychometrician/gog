@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: globe.qmd, commit: 204496cf}
+gog-translation: {lang: ko, source: globe.qmd, commit: bc89480c}
 ---
 
 # 지구본(globe)
@@ -248,7 +248,7 @@ data(population_spikes) + bar + x(lon) + y(lat) + z(people, scale = "log") +
 
 ## 칸마다 든 지진의 개수 {#earthquakes-counted-in-cells}
 
-이 장의 첫 그래프에서는 지진 1,000개가 피지 근처에 서로 겹쳐 그려졌습니다. 이렇게 점이 겹치면 몇 개인지 셀 수 없습니다. 지도 장에서는 경도와 위도를 칸(cell)으로 나누고, 칸마다 든 지진을 셌습니다([지진이 모인 곳](map.qmd#where-the-earthquakes-gather)). 그때 쓴 문장에서 두 군데만 바꾸면 지구본에도 같은 칸이 그려집니다. `map()` 대신 `globe()`를 쓰고, 지구본에는 축이 없으므로 `limits`를 뺍니다. `zone * bin`은 경도와 위도를 2도씩 나누어 칸을 만들고, 이 칸은 나라와 마찬가지로 구 위에 그려집니다.
+이 장의 첫 그래프에서는 지진 1,000개가 피지 근처에 서로 겹쳐 그려졌습니다. 이렇게 점이 겹치면 몇 개인지 셀 수 없습니다. 이 지진은 [이 장의 첫머리](#title-block-header)에서 본 `quakes_fiji` 데이터의 행입니다. 지도 장에서는 경도와 위도를 칸(cell)으로 나누고, 칸마다 든 지진을 셌습니다([지진이 모인 곳](map.qmd#where-the-earthquakes-gather)). 그때 쓴 문장에서 두 군데만 바꾸면 지구본에도 같은 칸이 그려집니다. `map()` 대신 `globe()`를 쓰고, 지구본에는 축이 없으므로 `limits`를 뺍니다. `zone * bin`은 경도와 위도를 2도씩 나누어 칸을 만들고, 이 칸은 나라와 마찬가지로 구 위에 그려집니다.
 
 ```{r}
 data(quakes_fiji) + zone * bin(width = 2) + x(east) + y(north) +
@@ -259,7 +259,7 @@ data(quakes_fiji) + zone * bin(width = 2) + x(east) + y(north) +
 
 *"quakes Fiji에서: 폭 2의 bin으로 도출한 zone, x는 east, y는 north; 그다음 world borders에서: path, x는 lon, y는 lat, piece별로 묶음, globe 공간에서."*
 
-지진이 가장 많은 칸은 지도에서처럼 경도 180도 바로 동쪽에 길게 한 줄로 이어집니다. `zone * bin * density`로 그리는 칸과 `zone * density`로 칠한 부분도 지도와 마찬가지로 지구본에 그릴 수 있습니다.
+지진이 가장 많은 칸은 지도에서처럼 경도 180도 바로 동쪽에 길게 한 줄로 이어집니다. `zone * bin * density`로 그리는 칸과 `zone * density`로 칠한 부분도 지도와 마찬가지로 지구본에 그릴 수 있습니다([지진이 모인 곳](map.qmd#where-the-earthquakes-gather)). `zone * bin * density`는 칸마다 개수를 지구에서 그 칸이 차지하는 넓이로 나누고, `zone * density`는 칸을 쓰지 않습니다.
 
 같은 색에서 진하기만 다른 두 칸은 정확히 비교하기 어렵지만, 길이가 다른 두 막대는 쉽게 비교할 수 있습니다. 그래서 앞에서 인구를 막대의 길이로 나타냈듯이, 개수도 막대의 길이로 나타낼 수 있습니다([반지름 방향으로 나타내는 측정값](#a-measure-along-the-radius)). `bar * bin`도 같은 칸을 만들고, 지진이 하나라도 든 칸마다 그 한가운데에 막대를 하나씩 그립니다. 막대의 길이는 그 칸에 든 지진의 개수를 나타냅니다. 정육면체에서는 같은 개수가 바닥에서 위로 뻗은 막대로 그려지고([3차원 histogram](space.qmd#the-3-d-histogram)), 지구본에서는 지표면에서 반지름 방향으로 뻗은 막대로 그려집니다. 아래 그래프에서는 경도 105, 위도 -15인 곳을 바라봅니다. 그러면 피지가 원판의 오른쪽 가장자리 가까이에 놓이는데, 가장자리에서는 막대를 옆에서 보게 되므로 길이가 모두 보입니다.
 
@@ -274,41 +274,42 @@ data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) +
 
 `width = 2`는 막대의 굵기가 아니라 칸의 크기를 정합니다. 막대는 모두 같은 굵기의 선으로 그려지므로, `width`를 크게 하면 막대가 굵어지지 않고, 그려지는 막대의 수가 줄어듭니다. 지진이 든 칸은 `width = 2`에서는 66개이고, `width = 4`에서는 27개입니다. 막대의 길이로는 개수 대신 열을 요약한 값을 나타낼 수도 있습니다. `bar * bin * mean + z(magnitude)`로 쓰면, 막대의 길이는 그 칸에 든 지진의 평균 규모(magnitude)를 나타냅니다. 정육면체에서도 `bar * bin * mean`으로 칸마다 한 열의 평균을 나타낼 수 있습니다([정육면체에서 쓰는 변환](space.qmd#transforms-in-the-cube)).
 
-막대는 선 하나로 그려지므로 값을 하나만 나타낼 수 있습니다. `quakes_fiji`에는 `slab` 열도 있는데, 이 열에는 지진마다 그 깊이가 어느 범위에 드는지가 적혀 있습니다. 깊이 범위는 0-90 km부터 630-720 km까지 8개입니다. 한 칸에서 깊이 범위마다 막대를 그리면 막대가 모두 한 선에 겹쳐 그려지므로, 가장 긴 막대가 나머지를 가립니다. 그래서 gog는 `color()`로 막대를 나누는 문장을 거부합니다.
+막대는 선 하나로 그려지므로 값을 하나만 나타낼 수 있습니다. `quakes_fiji`에는 `depth_class` 열도 있습니다. 지진학에서는 지진을 깊이에 따라 세 가지로 구분하는데, 이 열에는 지진마다 그 가운데 어디에 드는지가 적혀 있습니다. 얕은 지진(shallow)은 깊이 0에서 70 km, 중간 깊이 지진(intermediate)은 70에서 300 km, 깊은 지진(deep)은 300에서 700 km 사이에서 일어난 지진입니다. 한 칸에서 깊이 구분마다 막대를 그리면 막대가 모두 한 선에 겹쳐 그려지므로, 가장 긴 막대가 나머지를 가립니다. 그래서 gog는 `color()`로 막대를 나누는 문장을 거부합니다.
 
 ```{r}
 #| error: true
-data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) + color(slab) +
-  globe(turn = 105, tilt = -15)
+data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) +
+  color(depth_class) + globe(turn = 105, tilt = -15)
 ```
 
-거부 메시지에는 깊이 범위를 따로따로 보여 주는 방법이 두 가지 나옵니다. `| facet(slab)`으로 깊이 범위마다 지구본을 하나씩 그리거나, `play(slab)`으로 깊이 범위마다 프레임(frame)을 하나씩 보여 주는 것입니다. `facet(slab, wrap = 4)`로 쓰면 지구본 8개가 한 줄에 4개씩 두 줄로 그려집니다([긴 패널 줄을 여러 줄로 나누기](faceting.qmd#folding-a-long-line-of-panels)). `world_borders`에는 패싯(facet) 열인 `slab`이 없으므로, 해안선은 모든 지구본에 그려집니다([패싯 열이 없는 레이어](faceting.qmd#a-layer-without-the-facet-column)).
+거부 메시지에는 깊이 구분을 따로따로 보여 주는 방법이 두 가지 나옵니다. `| facet(depth_class)`로 깊이 구분마다 지구본을 하나씩 그리거나, `play(depth_class)`로 깊이 구분마다 프레임(frame)을 하나씩 보여 주는 것입니다. 아래 그래프에서는 `/ facet(depth_class)`로 지구본 3개를 위아래로 한 줄에 쌓아, 세 개를 옆으로 나란히 놓을 때보다 지구본을 크게 그립니다([패널을 위아래로 놓기](faceting.qmd#panels-stacked)). `theme(height = 1700)`으로 그래프를 지구본이 다 들어갈 만큼 길게 만듭니다. `globe(turn = 135, tilt = -20)`으로 돌리면, 제목이 *A spike for each cell*인 그래프보다 피지가 원판의 한가운데에 더 가까이 놓입니다. 한가운데에 가까울수록 피지 주변의 칸이 더 크게 그려지고, 막대도 길이의 대부분이 보입니다. `world_borders`에는 패싯(facet) 열인 `depth_class`가 없으므로, 해안선은 모든 지구본에 그려집니다([패싯 열이 없는 레이어](faceting.qmd#a-layer-without-the-facet-column)).
 
 ```{r}
 data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) +
   data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "gray") +
-  globe(turn = 105, tilt = -15) + title("A globe for each depth band") |
-  facet(slab, wrap = 4)
+  globe(turn = 135, tilt = -20) + title("A globe for each depth class") +
+  theme(height = 1700) /
+  facet(depth_class)
 ```
 
-*"quakes Fiji에서: 폭 2의 bin으로 도출한 bar, x는 east, y는 north; 그다음 world borders에서: path, x는 lon, y는 lat, piece별로 묶음, globe 공간에서, slab별로 나눈 패널을 옆으로 나란히, 4개마다 줄을 바꿈."*
+*"quakes Fiji에서: 폭 2의 bin으로 도출한 bar, x는 east, y는 north; 그다음 world borders에서: path, x는 lon, y는 lat, piece별로 묶음, globe 공간에서, depth class별로 나눈 패널을 위아래로."*
 
-지구본 8개에서는 지진의 개수가 같으면 막대의 길이도 같으므로, 다른 지구본의 막대끼리도 비교할 수 있습니다. 가장 긴 막대는 540-630 km 범위의 지구본에 있습니다. 이 범위의 지진 221개 가운데 75개가 경도 180도 바로 동쪽의 한 칸에 들어 있습니다. 지표면에서 270 km까지의 세 깊이 범위에서는 지진이 범위마다 칸 21개에서 41개에 흩어져 있고, 한 칸에 든 지진은 많아야 25개입니다.
+지구본 3개에서는 지진의 개수가 같으면 막대의 길이도 같으므로, 다른 지구본의 막대끼리도 비교할 수 있습니다. 가장 긴 막대는 깊은 지진의 지구본에 있습니다. 깊은 지진 452개 가운데 99개가 경도 180도 바로 동쪽의 한 칸에 들어 있습니다. 얕은 지진과 중간 깊이 지진은 각각 칸 39개와 41개에 흩어져 있고, 한 칸에 든 지진은 많아야 28개입니다.
 
-정육면체에서는 `color(slab)`과 함께 `* stack`을 쓰면, 칸마다 깊이 범위별로 층(segment)을 나누어 막대 하나에 쌓습니다. 하지만 지구본의 막대는 가는 선 하나로 그려지므로, 층으로 나누어도 층끼리 구별할 수 없습니다. 그래서 지구본에서는 gog가 이 문장을 거부합니다.
+정육면체에서는 `color(depth_class)`와 함께 `* stack`을 쓰면, 칸마다 깊이 구분별로 층(segment)을 나누어 막대 하나에 쌓습니다. 하지만 지구본의 막대는 가는 선 하나로 그려지므로, 층으로 나누어도 층끼리 구별할 수 없습니다. 그래서 지구본에서는 gog가 이 문장을 거부합니다.
 
 ```{r}
 #| error: true
 data(quakes_fiji) + bar * bin(width = 2) * stack + x(east) + y(north) +
-  color(slab) + globe(turn = 105, tilt = -15)
+  color(depth_class) + globe(turn = 105, tilt = -15)
 ```
 
 거부 메시지에는 `* stack`을 빼라는 안내와 함께, `color()`로 나누었을 때와 같은 두 가지 방법이 나옵니다.
 
 ## 정육면체에 그리는 깊이 {#the-depth-goes-to-the-cube}
 
-지구본에서는 `z`로 막대의 길이를 정합니다. `slab`에는 지진의 깊이가 어느 범위에 드는지만 적혀 있습니다. 깊이 자체는 `elevation` 열에 들어 있는데, 지표면에서 아래로 잰 거리가 음수로 적혀 있습니다. 이 값은 지표면에서 바깥으로 뻗게 그릴 높이가 아닙니다. 지진이 일어난 곳을 나타내는 셋째 좌표입니다. 그런데 지구본에서 `z`를 읽는 마크(mark)는 `bar`뿐입니다. 그래서 gog는 다음 문장을 거부합니다.
+지구본에서는 `z`로 막대의 길이를 정합니다. `depth_class`에는 지진의 깊이가 어느 구분에 드는지만 적혀 있습니다. 깊이 자체는 `elevation` 열에 들어 있는데, 지표면에서 아래로 잰 거리가 음수로 적혀 있습니다. 이 값은 지표면에서 바깥으로 뻗게 그릴 높이가 아닙니다. 지진이 일어난 곳을 나타내는 셋째 좌표입니다. 그런데 지구본에서 `z`를 읽는 마크(mark)는 `bar`뿐입니다. 그래서 gog는 다음 문장을 거부합니다.
 
 ```{r}
 #| error: true
@@ -318,23 +319,35 @@ data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
 
 거부 메시지에는 대신 할 수 있는 일이 세 가지 나옵니다. `bar` 레이어를 더하거나, `z()`를 빼거나, `globe()`를 빼고 정육면체에 그리는 것입니다.
 
-깊이가 있는 장소는 셋째 위치가 있는 공간인 정육면체에 그립니다. `space()`에도 `globe()`처럼 `turn`과 `tilt`를 씁니다. `color(slab)`을 쓰면 깊이 범위마다 점의 색이 달라집니다.
+깊이가 있는 장소는 셋째 위치가 있는 공간인 정육면체에 그립니다. `space()`에도 `globe()`처럼 `turn`과 `tilt`를 씁니다. `color(depth_class)`를 쓰면 깊이 구분마다 점의 색이 달라집니다.
 
 ```{r}
 data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
-  color(slab) + space(turn = 130, tilt = 25) +
+  color(depth_class) + space(turn = 130, tilt = 25) +
   title("The same earthquakes, read by depth")
 ```
 
-*"quakes Fiji에서: point, x는 east, y는 north, z는 elevation, color는 slab별."*
+*"quakes Fiji에서: point, x는 east, y는 north, z는 elevation, color는 depth class별."*
 
 지구본에서는 깊이를 나타내는 위치가 없었으므로, 경도와 위도가 같은 깊은 지진과 얕은 지진이 같은 곳에 그려졌습니다. 정육면체에서는 깊이가 셋째 위치이므로, 깊은 지진과 얕은 지진이 서로 떨어져 그려집니다. 지진은 대부분 땅속으로 비스듬히 가라앉는 해저의 판 하나를 따라 놓여 있습니다. 이 그래프도 끌어서 돌려 보십시오. 지구본을 돌릴 때와 똑같이 끌면, 이번에는 정육면체가 돌아갑니다.
+
+지진을 깊이에 따라 칠하는 데 세 가지 깊이 구분이 꼭 있어야 하는 것은 아닙니다. `color(elevation)`을 쓰면 지진마다 자기 깊이에 따라 색이 정해집니다. `palette("viridis")`의 색은 가장 깊은 지진의 짙은 보라에서 지표면에 가장 가까운 지진의 노랑으로 이어집니다([순차형 색 램프](channels.qmd#ramps)).
+
+```{r}
+data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
+  color(elevation) + palette("viridis") + space(turn = 130, tilt = 25) +
+  title("The same earthquakes, colored by elevation")
+```
+
+*"quakes Fiji에서: point, x는 east, y는 north, z는 elevation, color는 elevation별, viridis 팔레트로."*
+
+이 그래프에서는 `color()`와 `z`가 모두 `elevation`을 나타냅니다. 화면에서 점이 그려지는 높이는 깊이뿐 아니라 `east`와 `north`에 따라서도 달라집니다. 그래서 정육면체를 돌려 볼 때는 색으로 깊이를 읽는 편이 쉽습니다. 색 램프로는 깊이의 작은 차이까지 볼 수 있습니다. 세 가지 깊이 구분을 쓰면 지진마다 얕은 지진, 중간 깊이 지진, 깊은 지진 가운데 어느 무리에 드는지를 이름으로 말할 수 있습니다.
 
 ## 반지름 방향으로 솟은 평평한 윗면 {#bands-raised-along-the-radius}
 
 지도 장에서는 `zone * density(levels = 6)`으로 밀도를 여러 부분으로 나누고, 부분마다 한 가지 색으로 칠했습니다([지진이 모인 곳](map.qmd#where-the-earthquakes-gather)). 지구본에서는 이 부분도 막대처럼 반지름 방향으로 솟게 그릴 수 있을까요? `surface * density(levels = 8)`은 높이(level) 8개를 정하고, 이 높이를 경계로 밀도를 나눕니다. 나뉜 부분마다 밀도가 이웃한 두 높이 사이에 드는데, gog는 각 부분을 그 두 높이 가운데 낮은 쪽 높이까지 반지름 방향으로 올려 평평한 윗면(plateau)으로 그립니다. 평평한 윗면의 경계는 모두 밀도의 등고선(contour)을 따라 이어집니다.
 
-원판 한가운데 가까이에서는 평평한 윗면을 똑바로 내려다보게 되므로, 윗면이 얼마나 솟았는지 보이지 않습니다. 그래서 아래 그래프에서는 경도 115, 위도 -15인 곳을 바라봅니다. 그러면 피지가 원판의 오른쪽 가장자리 가까이에 놓이므로, 평평한 윗면을 옆에서 보게 됩니다.
+원판 한가운데 가까이에서는 평평한 윗면을 똑바로 내려다보게 되므로, 윗면이 얼마나 솟았는지 보이지 않고 `zone * density(levels = 8)`로 칠한 평평한 부분과 똑같아 보입니다. 그래서 아래 그래프에서는 경도 115, 위도 -15인 곳을 바라봅니다. 그러면 피지가 원판의 오른쪽 가장자리 가까이에 놓이므로, 평평한 윗면을 옆에서 보게 됩니다.
 
 ```{r}
 data(quakes_fiji) + surface * density(levels = 8) + x(east) + y(north) +
