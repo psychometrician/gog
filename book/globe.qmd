@@ -214,9 +214,12 @@ Every arc bends with the surface. The table gives the places, `group()` says
 which places are joined, and the globe draws each joined pair along the great
 circle between them.
 
-Finding each city's longitude and latitude and joining them to the routes is
-the host language's job, as joining two tables was in the map chapter. What the
-sentence adds is only the layers: the routes, then the cities, then their names.
+The `routes` table is ready to draw. This book made it by joining a list of the
+routes to the `cities` table, as it joined two tables for you in
+[Life expectancy on the map](map.qmd#life-expectancy-on-the-map). For your own
+data, you make such a table yourself, with the data manipulation tools of the
+language you are already using. What the sentence adds is only the layers: the
+routes, then the cities, then their names.
 
 ## Meridians and parallels {#meridians-and-parallels}
 
@@ -379,10 +382,12 @@ counts these: 4 of the 120 spikes are hidden from this view. In the web
 edition, turn the globe until a spike is near the edge, and you see its whole
 length.
 
-Finding each country's center and joining its population are the host
-language's job, like the join for the cities in
-[Many routes on one globe](#many-routes-are-a-network). The square root is not
-computed there, because the power scale on `z` gives it. China's spike is the
+`population_spikes` is ready to draw too. This book made it by joining each
+country's center to that country's population in 2007, as it did for the routes
+in [Many routes on one globe](#many-routes-are-a-network). For your own data,
+you again make such a table with the data manipulation tools of your language.
+You do not compute the square root in that step, because the power scale on `z`
+does it. China's spike is the
 longest. Half of the 120 countries have at most 12.1 million people, less than
 a hundredth of China's population. On a linear scale, the spike of such a
 country is less than a hundredth as long as China's. With the square root, it
