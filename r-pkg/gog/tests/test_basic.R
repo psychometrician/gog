@@ -1099,37 +1099,45 @@ refuses <- function(label, expr, fragment) {
 local({
   geo_dir <- "py-pkg/gog/tests/geo"
   plain <- function(v) vapply(v, function(e) if (is.null(e)) NA_character_ else as.character(e), character(1))
-  for (f in c("regions", "routes", "places")) {
-    geo <- jsonlite::read_json(file.path(geo_dir, paste0(f, ".geojson")))
-    sent <- jsonlite::fromJSON(gog:::wire_json(data(geo, name = "t") + point + x(lon) + y(lat)),
-                               simplifyVector = FALSE)$data$t
-    want <- jsonlite::read_json(file.path(geo_dir, paste0(f, ".wire.json")))
-    for (part in c("floats", "strings")) {
-      if (!setequal(names(sent[[part]]), names(want[[part]])))
-        stop("FAIL: ", f, ".geojson sends ", part, " columns ",
-             paste(names(sent[[part]]), collapse = ", "))
-      for (col in names(want[[part]])) {
-        got <- plain(sent[[part]][[col]]); exp <- plain(want[[part]][[col]])
-        if (part == "floats") { got <- as.numeric(got); exp <- as.numeric(exp) }
-        if (!identical(got, exp)) stop("FAIL: ", f, ".geojson column `", col, "` differs")
+  # The shared files live in the checkout, not in the package, and `R CMD check`
+  # runs this suite from the built package alone; there they are absent and the
+  # comparison is skipped, as the book's guards are.
+  if (dir.exists(geo_dir)) {
+    for (f in c("regions", "routes", "places")) {
+      geo <- jsonlite::read_json(file.path(geo_dir, paste0(f, ".geojson")))
+      sent <- jsonlite::fromJSON(gog:::wire_json(data(geo, name = "t") + point + x(lon) + y(lat)),
+                                 simplifyVector = FALSE)$data$t
+      want <- jsonlite::read_json(file.path(geo_dir, paste0(f, ".wire.json")))
+      for (part in c("floats", "strings")) {
+        if (!setequal(names(sent[[part]]), names(want[[part]])))
+          stop("FAIL: ", f, ".geojson sends ", part, " columns ",
+               paste(names(sent[[part]]), collapse = ", "))
+        for (col in names(want[[part]])) {
+          got <- plain(sent[[part]][[col]]); exp <- plain(want[[part]][[col]])
+          if (part == "floats") { got <- as.numeric(got); exp <- as.numeric(exp) }
+          if (!identical(got, exp)) stop("FAIL: ", f, ".geojson column `", col, "` differs")
+        }
       }
+      cat("PASS: data() reads", f, ".geojson into the shared table\n")
     }
-    cat("PASS: data() reads", f, ".geojson into the shared table\n")
+    regions <- jsonlite::read_json(file.path(geo_dir, "regions.geojson"))
+    if (!grepl("<svg", render_svg(data(regions) + zone + x(lon) + y(lat) + group(name) + map())))
+      stop("FAIL: a GeoJSON table should draw on a map")
+    twice <- data(regions) + zone + x(lon) + y(lat) + group(name) + data(regions) + point +
+      x(lon) + y(lat) + map()
+    if (length(twice$data_frames) != 1L)
+      stop("FAIL: one GeoJSON object bound twice should be one table")
+    cat("PASS: a GeoJSON file draws, and one bound twice is one table\n")
+  } else {
+    cat("SKIP: the shared GeoJSON files are in the checkout, not the package\n")
   }
-  regions <- jsonlite::read_json(file.path(geo_dir, "regions.geojson"))
-  if (!grepl("<svg", render_svg(data(regions) + zone + x(lon) + y(lat) + group(name) + map())))
-    stop("FAIL: a GeoJSON table should draw on a map")
-  twice <- data(regions) + zone + x(lon) + y(lat) + group(name) + data(regions) + point +
-    x(lon) + y(lat) + map()
-  if (length(twice$data_frames) != 1L)
-    stop("FAIL: one GeoJSON object bound twice should be one table")
   bare <- data(jsonlite::parse_json('{"type": "Point", "coordinates": [1, 2]}'), name = "p")
   if (!identical(names(bare$data_frames$p), c("lon", "lat", "piece")))
     stop("FAIL: a bare geometry should become lon, lat and piece")
   one_row <- list(type = "Point", n = 1)
   if (!identical(names(data(one_row)$data_frames[[1]]), c("type", "n")))
     stop("FAIL: a one-row table with a `type` column should stay a table")
-  cat("PASS: a GeoJSON object draws, binds once, and a table named like one stays a table\n")
+  cat("PASS: a bare geometry becomes a table, and a table named like one stays a table\n")
 
   # An sf object, built by hand so the test runs where sf is not installed: the
   # binding walks sf's documented classes and calls no sf function.
@@ -1191,7 +1199,7 @@ local({
                                   '{"name":"urn:ogc:def:crs:EPSG::3857"}},"features":[%s]}'), feature(square)))
   refuses("GeoJSON naming another coordinate system", data(mercator),
           "names its coordinate system as `urn:ogc:def:crs:EPSG::3857`")
-  simplified <- jsonlite::fromJSON(file.path(geo_dir, "regions.geojson"))
+  simplified <- jsonlite::fromJSON(sprintf('{"type":"FeatureCollection","features":[%s]}', feature(square)))
   refuses("GeoJSON read with fromJSON()", data(simplified), "Read the file with `jsonlite::read_json()` instead")
   mixed <- json('{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[0,0]}]}')
   refuses("a GeometryCollection", data(mixed), "feature 1 of `data(mixed)` is a GeometryCollection")
