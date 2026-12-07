@@ -309,12 +309,12 @@ Three settings give the globe its dark look. `theme(background = )` colors the
 sphere itself, here almost black, and `grid = "none"` removes the graticule. The
 land is the same `zone` layer as in
 [The choropleth on the globe](#the-choropleth-kept-round). `style(color = )` sets
-every country to one dark gray, so the continents stay darker than every track.
+every country to one dark slate blue, so the continents stay darker than every track.
 Bright tracks on a dark sphere stay visible even where many of them cross:
 
 ```{r}
 data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-  style(color = "#1c2636") +
+  style(color = "#36486a") +
   data(cyclones) + path + x(lon) + y(lat) + group(storm) + color(category) +
   palette(c("mediumvioletred", "darkorange", "gold")) + style(opacity = 0.6) +
   globe(turn = 135, tilt = 10) + theme(background = "#050a14", grid = "none") +
