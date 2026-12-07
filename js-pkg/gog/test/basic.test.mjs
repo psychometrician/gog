@@ -5296,6 +5296,28 @@ test("a flat zone with group() names every transform that gives it sides", () =>
   );
 });
 
+// A refusal offers a sentence that runs (ruled 2026-12-06, from the 0.6.5 release
+// audit). A date column on a spike is refused as `scale: "time"` is; ticks all outside
+// the axis are told its range; a cut zone with a group offers `| facet()`; and in the
+// cube a bar's `jitter` is sent to `* stack`, which the cube draws, not to `dodge`,
+// which it refuses. The same block runs in all four bindings.
+test("a refusal offers a sentence that runs", () => {
+  const said = (p) => { try { render_svg(p); return ""; } catch (e) { return e.message; } };
+  const dated = said(plot(data({ lon: [-60, 60], lat: [0, 0],
+    when: [new Date("2020-01-01"), new Date("2021-01-01")] }), bar, x(col.lon), y(col.lat),
+    z(col.when), globe()));
+  const ticked = said(plot(data({ year: [1952, 1980, 2007], life: [63, 76, 82] }), line,
+    x(col.year, { ticks: [1900, 1910] }), y(col.life)));
+  const grouped = said(plot(data({ east: [178, 179, 181, 182], north: [-20, -19, -18, -17],
+    side: ["w", "w", "e", "e"] }), layer(zone, bin), x(col.east), y(col.north), group(col.side), map()));
+  const jittered = said(plot(data({ k: ["a", "a", "b", "b"], m: ["p", "q", "p", "q"], n: [1, 2, 3, 4] }),
+    layer(bar, sum, jitter), x(col.k), y(col.m), z(col.n), color(col.m)));
+  assert.ok(dated.includes("`z(when)` holds dates"), dated);
+  assert.ok(ticked.includes("outside the axis, which runs from about"), ticked);
+  assert.ok(grouped.includes("write `| facet(side)`"), grouped);
+  assert.ok(jittered.includes("`* stack` in place of `* jitter`") && !jittered.includes("`dodge`"), jittered);
+});
+
 // A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a globe a
 // spike takes a power scale and draws as the square roots do, and a log is refused,
 // since the surface stands for zero (ruled 2026-12-06). The same block runs in all

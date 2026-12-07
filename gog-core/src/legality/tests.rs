@@ -434,7 +434,7 @@ fn a_cut_zone_with_a_group_on_a_map_is_refused() {
         assert!(
             out.iter().any(|d| d.kind == DiagnosticKind::Illegal
                 && d.message.contains(&format!("`{name}` cuts the rows into cells"))
-                && d.message.contains("facet with `| region`")),
+                && d.message.contains("write `| facet(region)`")),
             "`{name} + group(region) + map()` was not refused: {:?}", msgs(&out)
         );
     }
@@ -541,8 +541,35 @@ fn a_globe_draws_cut_cells_and_spikes() {
 
     let grouped = fatal(globe().layer(Layer::new(Mark::Zone).transform(Transform::Bin)
         .encode(Channel::Group, "region")));
-    assert!(grouped.iter().any(|m| m.contains("`zone * bin` cuts the rows into cells")),
-        "cells and a boundary at once: {grouped:?}");
+    assert!(grouped.iter().any(|m| m.contains("`zone * bin` cuts the rows into cells")
+        && m.contains("write `| facet(region)`")), "cells and a boundary at once: {grouped:?}");
+}
+
+/// **A message in the cube offers only what the cube draws** (ruled 2026-12-06).
+/// The cube refuses `dodge`, so `bar * jitter` there is sent to `* stack`, not to
+/// `dodge`; and a `text` that summarizes is not drawn there, so its label is not
+/// judged by the plane's reading, which offered `label(region)` for a mean of `z`.
+#[test]
+fn a_message_in_the_cube_offers_only_what_the_cube_draws() {
+    let fatal = |s: PlotSpec| check(&s, &data()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    let jittered = |cube: bool| {
+        let mut s = PlotSpec::new().data("t").x("continent").y("region")
+            .layer(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Jitter)
+                .encode(Channel::Color, "continent"));
+        if cube { s.z = Some(ChannelDef::field("value")); } else { s.y = Some(ChannelDef::field("value")); }
+        s
+    };
+    let cube = fatal(jittered(true)).join("\n");
+    assert!(cube.contains("`* stack` in place of `* jitter`") && !cube.contains("`dodge`"), "{cube}");
+    let flat = fatal(jittered(false)).join("\n");
+    assert!(flat.contains("`dodge` sets them side by side"), "{flat}");
+
+    let mut text = PlotSpec::new().data("t").x("continent").y("region")
+        .layer(Layer::new(Mark::Text).transform(Transform::Mean).encode(Channel::Label, "value"));
+    text.z = Some(ChannelDef::field("value"));
+    let out = fatal(text);
+    assert!(!out.is_empty() && !out.iter().any(|m| m.contains("prints each mean")), "{out:?}");
 }
 
 /// **A spike takes a power scale** (ruled 2026-12-06, reversing 2026-08-17's
@@ -584,6 +611,15 @@ fn a_spike_on_the_globe_takes_a_power_scale_and_refuses_a_log() {
     let out = fatal(spiked(bounded));
     assert!(out.len() == 1 && out[0].contains("`z(<column>, limits = )` shapes an axis")
         && out[0].contains("`scale = \"power\"`"), "limits on a spike: {out:?}");
+    // A date column is read as time with no `scale` written, so it is refused as
+    // `scale = "time"` is: unasked, it drew a spike as long as its days since 1970.
+    let mut dated = data();
+    let df = dated.get_mut("t").unwrap();
+    *df = df.clone().with_time("when", vec![0.0, 86_400.0, 172_800.0], crate::time::TimeUnit::Day);
+    let out = check(&spiked(ChannelDef::field("when")), &dated).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    assert!(out.len() == 1 && out[0].contains("`z(when)` holds dates")
+        && out[0].contains("Bind a number to `z`"), "a date on a spike: {out:?}");
 }
 
 /// **A spike holds one measure** (ruled 2026-12-05). Pieces of a 2.5-pixel line

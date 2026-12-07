@@ -5558,6 +5558,36 @@ except GogError as refusal:
 ok("a flat zone with group() names every transform that gives it sides")
 
 
+# --- A refusal offers a sentence that runs ----------------------------------------------
+# Ruled 2026-12-06, from the 0.6.5 release audit. A date column on a spike is refused as
+# `scale = "time"` is; ticks all outside the axis are told its range; a cut zone with a
+# group offers `| facet()`; and in the cube a bar's `jitter` is sent to `* stack`, which
+# the cube draws, not to `dodge`, which it refuses. The same block runs in all four
+# bindings.
+def _said(p):
+    try:
+        render_svg(p)
+        return ""
+    except GogError as refusal:
+        return str(refusal)
+_dated = _said(data({"lon": [-60.0, 60.0], "lat": [0.0, 0.0],
+                     "when": [date(2020, 1, 1), date(2021, 1, 1)]}, name="s")
+               + bar + x(col.lon) + y(col.lat) + z(col.when) + globe())
+_ticked = _said(data({"year": [1952.0, 1980.0, 2007.0], "life": [63.0, 76.0, 82.0]}, name="y")
+                + line + x(col.year, ticks=[1900, 1910]) + y(col.life))
+_grouped = _said(data({"east": [178.0, 179.0, 181.0, 182.0], "north": [-20.0, -19.0, -18.0, -17.0],
+                       "side": ["w", "w", "e", "e"]}, name="q")
+                 + zone * bin + x(col.east) + y(col.north) + group(col.side) + map())
+_jittered = _said(data({"k": ["a", "a", "b", "b"], "m": ["p", "q", "p", "q"], "n": [1.0, 2.0, 3.0, 4.0]},
+                       name="b")
+                  + bar * sum * jitter + x(col.k) + y(col.m) + z(col.n) + color(col.m))
+assert "`z(when)` holds dates" in _dated, _dated
+assert "outside the axis, which runs from about" in _ticked, _ticked
+assert "write `| facet(side)`" in _grouped, _grouped
+assert "`* stack` in place of `* jitter`" in _jittered and "`dodge`" not in _jittered, _jittered
+ok("a refusal offers a sentence that runs (a dated spike, ticks off the axis, a cut zone's group, the cube's jitter)")
+
+
 # --- A log z draws in the cube; on a globe a power z draws and a log z is refused --------
 # The cube refused a log `z` as unbuilt until 2026-11-12. On a globe a spike takes a
 # power scale and draws as the square roots do, and a log is refused, since the

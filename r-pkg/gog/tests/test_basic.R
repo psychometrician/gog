@@ -8259,6 +8259,35 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# A message offers a sentence that runs (ruled 2026-12-06, from the 0.6.5
+# release audit). A date column on a spike is refused as `scale = "time"` is;
+# ticks all outside the axis are told its range; a cut zone with a group offers
+# `| facet()`; and in the cube a bar's `jitter` is sent to `* stack`, which the
+# cube draws, not to `dodge`, which it refuses. The same block runs in all four
+# bindings.
+# ---------------------------------------------------------------------------
+local({
+  said <- function(p) tryCatch({ render_svg(p); "" }, error = function(e) conditionMessage(e))
+  s <- data.frame(lon = c(-60, 60), lat = c(0, 0), when = as.Date(c("2020-01-01", "2021-01-01")))
+  dated <- said(data(s) + bar + x(lon) + y(lat) + z(when) + globe())
+  y <- data.frame(year = c(1952, 1980, 2007), life = c(63, 76, 82))
+  ticked <- said(data(y) + line + x(year, ticks = c(1900, 1910)) + y(life))
+  q <- data.frame(east = c(178, 179, 181, 182), north = c(-20, -19, -18, -17),
+                  side = c("w", "w", "e", "e"))
+  grouped <- said(data(q) + zone * bin + x(east) + y(north) + group(side) + map())
+  b <- data.frame(k = c("a", "a", "b", "b"), m = c("p", "q", "p", "q"), n = c(1, 2, 3, 4))
+  jittered <- said(data(b) + bar * sum * jitter + x(k) + y(m) + z(n) + color(m))
+  if (!grepl("`z(when)` holds dates", dated, fixed = TRUE) ||
+      !grepl("outside the axis, which runs from about", ticked, fixed = TRUE) ||
+      !grepl("write `| facet(side)`", grouped, fixed = TRUE) ||
+      !grepl("`* stack` in place of `* jitter`", jittered, fixed = TRUE) ||
+      grepl("`dodge`", jittered, fixed = TRUE))
+    stop("FAIL: a message should offer a sentence that runs: ",
+         paste(dated, ticked, grouped, jittered, sep = "\n"))
+  cat("PASS: a refusal offers a sentence that runs (a dated spike, ticks off the axis, a cut zone's group, the cube's jitter)\n")
+})
+
+# ---------------------------------------------------------------------------
 # A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a
 # globe a spike takes a power scale and draws as the square roots do, and a log
 # is refused, since the surface stands for zero (ruled 2026-12-06). The same

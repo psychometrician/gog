@@ -19,7 +19,8 @@ use crate::raster;
 /// The file is created only once every frame is encoded, as `png::write` does:
 /// a frame that cannot be drawn, such as one of more than a million shapes,
 /// leaves an existing file at `path` as it was and writes no part of a GIF that
-/// would claim to be the plot. Frames are named from 1 in a message.
+/// would claim to be the plot. Frames are named from 1 in a message, and a GIF of
+/// more than a million shapes is told that its frames are counted together.
 ///
 /// Returns the pixel size written, for the caller to report.
 pub fn write(
@@ -43,7 +44,10 @@ pub fn write(
     let mut size = (0, 0);
 
     for (i, svg) in frames.iter().enumerate() {
-        let pixmap = raster::rasterize(svg, scale, &options, &format!("frame {}", i + 1))?;
+        let what = format!("frame {}", i + 1);
+        let pixmap = raster::rasterize(svg, scale, &options, &what).map_err(|e| {
+            if e == raster::too_many_shapes(&what) { raster::too_many_shapes_in_frames() } else { e }
+        })?;
         let (w, h) = (pixmap.width(), pixmap.height());
 
         if encoder.is_none() {
@@ -99,7 +103,8 @@ mod tests {
         let path = path.to_str().expect("a temporary path in UTF-8");
         std::fs::write(path, b"before").unwrap();
         let e = write(&[shapes(3), shapes(1_000_001)], path, 1.0, &[10, 10]).unwrap_err();
-        assert!(e.starts_with("frame 2 draws more than a million shapes"), "{e}");
+        assert!(e.starts_with("This plot's frames draw more than a million shapes together")
+            && !e.contains("frame 2"), "{e}");
         assert_eq!(std::fs::read(path).unwrap(), b"before");
         assert_eq!(write(&[shapes(3), shapes(4)], path, 1.0, &[10, 10]), Ok((10, 10)));
         assert_eq!(&std::fs::read(path).unwrap()[..6], b"GIF89a");

@@ -4823,6 +4823,32 @@ end
     @test occursin("`bin`, `count`, `density`, `proportion`, `bounds`, `partition` and `flow`", said)
 end
 
+# A refusal offers a sentence that runs (ruled 2026-12-06, from the 0.6.5 release
+# audit). A date column on a spike is refused as `scale = "time"` is; ticks all outside
+# the axis are told its range; a cut zone with a group offers `| facet()`; and in the
+# cube a bar's `jitter` is sent to `* stack`, which the cube draws, not to `dodge`,
+# which it refuses. The same block runs in all four bindings.
+@testset "a refusal offers a sentence that runs" begin
+    said(p) = try
+        render_svg(p); ""
+    catch e
+        sprint(showerror, e)
+    end
+    dated = said(data((lon = [-60.0, 60.0], lat = [0.0, 0.0], when = [Date(2020, 1, 1), Date(2021, 1, 1)])) +
+                 bar + x(:lon) + y(:lat) + z(:when) + globe())
+    ticked = said(data((year = [1952.0, 1980.0, 2007.0], life = [63.0, 76.0, 82.0])) +
+                  line + x(:year, ticks = [1900, 1910]) + y(:life))
+    grouped = said(data((east = [178.0, 179.0, 181.0, 182.0], north = [-20.0, -19.0, -18.0, -17.0],
+                         side = ["w", "w", "e", "e"])) +
+                   zone * bin + x(:east) + y(:north) + group(:side) + map())
+    jittered = said(data((k = ["a", "a", "b", "b"], m = ["p", "q", "p", "q"], n = [1.0, 2.0, 3.0, 4.0])) +
+                    bar * sum * jitter + x(:k) + y(:m) + z(:n) + color(:m))
+    @test occursin("`z(when)` holds dates", dated)
+    @test occursin("outside the axis, which runs from about", ticked)
+    @test occursin("write `| facet(side)`", grouped)
+    @test occursin("`* stack` in place of `* jitter`", jittered) && !occursin("`dodge`", jittered)
+end
+
 # A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a globe a
 # spike takes a power scale and draws as the square roots do, and a log is refused,
 # since the surface stands for zero (ruled 2026-12-06). The same block runs in all

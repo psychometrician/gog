@@ -1093,9 +1093,9 @@ export function save_svg(plot, file) {
  * that one drawing. Nothing needs to be installed: the engine converts and
  * encodes the frames itself.
  *
- * It draws at most a million shapes in each frame, the limit `save_png()`
- * describes. A frame past it is refused, and a file already at the path stays
- * as it was.
+ * It draws at most a million shapes, counting all its frames together, the
+ * limit `save_png()` describes. A plot past it is refused, and a file already
+ * at the path stays as it was.
  *
  * @param {Plot|Arrangement} plot A plot that binds `play()`.
  * @param {string} file Where to write, ending in `.gif`. Any other ending is

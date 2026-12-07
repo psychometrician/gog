@@ -28,9 +28,9 @@ shows exactly the plot it draws. Every scale, the color map and each legend
 are fitted across the whole sequence at once, and the frames are cut from
 that single drawing rather than drawn again one at a time.
 
-It draws at most a million shapes in each frame, the limit \code{\link[=save_png]{save_png()}}
-describes. A frame past it is refused, and a file already at the path stays
-as it was.
+It draws at most a million shapes, counting all its frames together, the
+limit \code{\link[=save_png]{save_png()}} describes. A plot past it is refused, and a file already at
+the path stays as it was.
 
 Nothing needs to be installed. The engine converts and encodes on its own.
 }

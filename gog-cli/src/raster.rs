@@ -55,13 +55,27 @@ pub fn options() -> usvg::Options<'static> {
 /// pieces (ruled 2026-12-05): cutting the SVG apart to read it a piece at a
 /// time would be a second drawing path (§14), and the picture it makes, a
 /// million overlapping points, hides the density that `zone * bin` shows.
-fn too_many_shapes(what: &str) -> String {
+pub fn too_many_shapes(what: &str) -> String {
     format!(
         "{what} draws more than a million shapes, and `save_png()` and \
          `save_gif()` can draw at most a million. Count the rows in cells instead: \
          `zone * bin` in place of `point` draws one cell for many rows and shows \
          where they are dense. Or keep every shape in an SVG, with `save_svg()`."
     )
+}
+
+/// What a GIF of more than a million shapes is told (ruled 2026-12-06).
+///
+/// Each frame of a played plot holds the shapes of every moment and shows one,
+/// so the limit counts the frames together and the reader of the SVG stops at
+/// the first, whatever it shows: "frame 1 draws more than a million shapes" was
+/// said of a frame showing ten points. The message counts what is counted.
+pub fn too_many_shapes_in_frames() -> String {
+    "This plot's frames draw more than a million shapes together, and `save_gif()` \
+     draws at most a million across all its frames. Count the rows in cells instead: `zone * bin` in \
+     place of `point` draws one cell for many rows and shows where they are dense. \
+     Or keep every shape in an SVG, with `save_svg()`."
+        .to_string()
 }
 
 /// One SVG drawn into pixels at `scale` times its own size, on white.

@@ -1087,7 +1087,17 @@ pub(super) fn check_jitter(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &Data
     // 1. A scatter of individual points to spread — read off the shared table.
     if mark_takes_transform(&layer.mark, &Transform::Jitter) == TransformLegality::None {
         let name = mark_name(&layer.mark);
+        // The cube refuses `dodge` (a slot there is a cell of the floor), so the
+        // direction there is the cube's own (ruled 2026-12-06): a bar piles its
+        // groups with `* stack`, and a box or an interval gets a cube for each.
+        let cube = space_of(spec) == SpaceKind::Space;
         let fix = match layer.mark {
+            Mark::Bar if cube =>
+                "A bar has a width; in the cube, `* stack` in place of `* jitter` piles its \
+                 `color` groups in each cell of the floor",
+            Mark::Box | Mark::Interval if cube =>
+                "Those marks have a width; in the cube, give each `color` group its own cube \
+                 with `| facet(<column>)`",
             Mark::Bar | Mark::Box | Mark::Interval =>
                 "Those marks have a width; to set their `color` groups apart, `dodge` sets them side by side",
             Mark::Line | Mark::Area | Mark::Step | Mark::Ribbon =>

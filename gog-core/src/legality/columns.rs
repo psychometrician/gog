@@ -268,7 +268,11 @@ pub fn written_column(spec: &PlotSpec, layer: &Layer, field: &str) -> Option<Var
 pub(super) fn check_text_label_rows(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
 ) {
-    if layer.mark != Mark::Text {
+    // In the cube a `text` that counts or summarizes is not drawn, and its own
+    // refusal names the mark that is (ruled 2026-12-06). This one reads the plane,
+    // where `y` holds the measure: in the cube `z` does, so it offered `label(era)`
+    // for a mean of `z(life)`, a sentence refused twice over.
+    if layer.mark != Mark::Text || space_of(spec) == SpaceKind::Space {
         return;
     }
     let synth = synth_axis(spec, layer, df);

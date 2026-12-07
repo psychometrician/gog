@@ -1148,9 +1148,9 @@ def save_gif(plot: Any, path: str, scale: float = 1.0) -> str:
     be installed: the engine converts and encodes on its own, and says on
     stderr what it wrote: how many frames, at what size, to which file.
 
-    It draws at most a million shapes in each frame, the limit `save_png()`
-    describes. A frame past it is refused, and a file already at the path
-    stays as it was.
+    It draws at most a million shapes, counting all its frames together, the
+    limit `save_png()` describes. A plot past it is refused, and a file already
+    at the path stays as it was.
 
     Parameters
     ----------

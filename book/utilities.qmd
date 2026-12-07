@@ -356,8 +356,8 @@ A plot with no `play()` is refused rather than written as a file of one frame.
 The [Play](play.qmd) chapter shows that refusal. It also explains why gog writes
 no video.
 
-`save_gif()` draws at most a million shapes in each frame, the limit
-[`save_png()`](#save_png) describes.
+`save_gif()` draws at most a million shapes, counting all its frames together,
+the limit [`save_png()`](#save_png) describes.
 
 ## `save_png()` {#save_png}
 

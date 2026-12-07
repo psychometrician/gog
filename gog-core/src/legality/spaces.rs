@@ -814,7 +814,7 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                         "gog: `{chain}` cuts the rows into cells, and `group({g})` says the rows \
                          are the corners of regions on a boundary: a `zone` takes its sides \
                          from one of the two. Drop `group({g})` to draw the cells. To draw them \
-                         once for each value of `{g}`, facet with `| {g}`. A boundary under the \
+                         once for each value of `{g}`, write `| facet({g})`. A boundary under the \
                          cells is a layer of its own, from the table that holds it."
                     ),
                 });
@@ -1079,7 +1079,24 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         } else {
             None
         };
+        // A date column is read as time with no `scale` written (ruled
+        // 2026-12-06), so the refusal of `scale = "time"` asks the column as
+        // well as the binding: unasked, a date drew a spike as long as its days
+        // since 1970.
+        let holds_dates = def.scale.is_none()
+            && spec.layers.iter().filter(|l| l.mark == Mark::Bar).any(|l| {
+                let field = l.encodings.get(&Channel::Z).map_or(&def.field, |d| &d.field);
+                l.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n))
+                    .is_some_and(|df| df.time_unit(field).is_some())
+            });
         let message = match (def.scale.as_ref(), axis_part) {
+            _ if holds_dates => Some(format!(
+                "gog: `z({})` holds dates, and a date cannot shape a spike on the globe: \
+                 a spike's length is a quantity measured from the surface, and a date is \
+                 not one. Bind a number to `z`. A spike takes the default scale, or \
+                 `scale = \"power\"` with an `exponent`.",
+                def.field
+            )),
             (Some(ScaleType::Log), _) => Some(
                 "gog: `z(<column>, scale = \"log\")` cannot shape a spike on the globe: a \
                  spike measures from the surface, which stands for zero, and a log scale has \

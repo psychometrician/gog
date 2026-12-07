@@ -2810,7 +2810,18 @@ impl SvgRenderer {
                 }
             };
             if drawn.values.len() < at.len() {
-                let message = if drawn.values.is_empty() {
+                // Ticks that all lie outside the axis leave none drawn either, and
+                // they are told the range and `limits` as one outside tick is
+                // (ruled 2026-12-06): "draws without numbers" belongs only to an
+                // axis left out, or to stated ticks inside a range that drew none.
+                let back = |p: f64| warp.map_or(p, |w| w.from(p));
+                let (lo, hi) = (back(range.0.min(range.1)), back(range.0.max(range.1)));
+                let eps = (hi - lo).abs() * 1e-9;
+                let out: Vec<String> = at.iter().filter(|v| **v < lo - eps || **v > hi + eps)
+                    .map(|v| write(*v)).collect();
+                let message = if drawn.values.is_empty()
+                    && (spec.hides_axis(&ch) || (map_degrees.is_none() && out.is_empty()))
+                {
                     format!(
                         "gog: `{c}({f}, ticks = …)` places ticks on an axis that this plot \
                          draws without numbers, so there is nowhere to put them. Drop \
@@ -2822,11 +2833,6 @@ impl SvgRenderer {
                          the map with `limits = …` so it reaches them, or leave them out.",
                         at.len() - drawn.values.len(), at.len())
                 } else {
-                    let back = |p: f64| warp.map_or(p, |w| w.from(p));
-                    let (lo, hi) = (back(range.0.min(range.1)), back(range.0.max(range.1)));
-                    let eps = (hi - lo).abs() * 1e-9;
-                    let out: Vec<String> = at.iter().filter(|v| **v < lo - eps || **v > hi + eps)
-                        .map(|v| write(*v)).collect();
                     let which = match out.as_slice() {
                         [one] => format!("a tick at {one}"),
                         many => format!("ticks at {}", many.join(", ")),

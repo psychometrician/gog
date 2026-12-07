@@ -1103,9 +1103,9 @@ shows exactly the plot it draws. Every scale, the color map and each legend are
 fitted across the whole sequence at once. Nothing needs to be installed: the
 engine converts and encodes the frames itself.
 
-It draws at most a million shapes in each frame, the limit
-[`save_png`](@ref) describes. A frame past it is refused, and a file already
-at the path stays as it was.
+It draws at most a million shapes, counting all its frames together, the limit
+[`save_png`](@ref) describes. A plot past it is refused, and a file already at
+the path stays as it was.
 
 # Arguments
 - `plot`: a played [`Plot`](@ref), one that binds `play()`.

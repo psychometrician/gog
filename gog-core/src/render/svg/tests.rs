@@ -16310,6 +16310,28 @@ fn a_whole_plot_group_beside_points_draws_as_the_lines_own() {
     assert_eq!(draw(&whole).matches("<polyline").count(), 2, "one line for each boy");
 }
 
+/// **Stated ticks all outside the axis are told the range** (ruled 2026-12-06). With
+/// none left to draw, they were told the axis "draws without numbers" and to drop
+/// `ticks`, while one tick outside was told the range and `limits`. Both now get
+/// the range and `limits`.
+#[test]
+fn stated_ticks_all_outside_the_axis_are_told_the_range() {
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("year", vec![1952.0, 1980.0, 2007.0]).with_float("life", vec![63.0, 76.0, 82.0]))]);
+    let refusal = |ticks: Vec<f64>| {
+        let mut spec = PlotSpec::new().data("t").y("life").layer(Layer::new(Mark::Line));
+        spec.x = Some(ChannelDef::field("year").with_ticks(ticks));
+        crate::plot::render_with(&spec, &t, crate::plot::Strictness::Strict)
+            .err().expect("refused").into_iter().map(|d| d.message).collect::<Vec<_>>().join("\n")
+    };
+    for ticks in [vec![1900.0, 1910.0], vec![1900.0, 1972.0]] {
+        let m = refusal(ticks.clone());
+        assert!(m.contains("outside the axis, which runs from about")
+            && m.contains("`limits = …`") && !m.contains("without numbers"), "{ticks:?}: {m}");
+    }
+    assert!(refusal(vec![1900.0, 1910.0]).contains("ticks at 1900, 1910"));
+}
+
 /// **Arranged plots that state different ticks draw two axes** (ruled 2026-12-03).
 /// A stated list or a stated count is part of an axis's reading, as the direction
 /// is: one axis drawn once kept one plot's ticks while the other drew gridlines for
