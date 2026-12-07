@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: globe.qmd, commit: ca35fc69}
+gog-translation: {lang: ko, source: globe.qmd, commit: 204496cf}
 ---
 
 # 지구본(globe)
@@ -145,7 +145,7 @@ data(world_borders) + path + x(lon) + y(lat) + group(piece) +
 
 호는 모두 구면을 따라 휘어 있습니다. 장소는 데이터에 적힌 경도와 위도로 정하고, 어느 장소끼리 이을지는 `group()`으로 정합니다. 그러면 이어진 두 장소 사이에는 두 장소를 지나는 대원을 따라 호가 그려집니다.
 
-도시마다 경도와 위도를 찾아 경로에 붙이는 일은 gog와 함께 쓰는 프로그래밍 언어에서 합니다. 지도 장에서 두 데이터를 합칠 때와 같습니다. 문장에는 경로를 그리는 레이어, 도시를 그리는 레이어, 도시 이름을 적는 레이어를 차례로 더하기만 하면 됩니다.
+`routes` 데이터는 바로 그릴 수 있게 준비되어 있습니다. 이 책에서 경로 목록에 `cities` 데이터를 합쳐(join) 만들어 두었습니다. [지도에 나타낸 기대수명](map.qmd#life-expectancy-on-the-map)에서 두 데이터를 미리 합쳐 둔 것과 같습니다. 여러분의 데이터라면 이런 데이터는 지금 쓰는 언어에서 데이터를 다루는 도구로 직접 만듭니다. 문장에는 경로를 그리는 레이어, 도시를 그리는 레이어, 도시 이름을 적는 레이어를 차례로 더하기만 하면 됩니다.
 
 ## 경선과 위선 {#meridians-and-parallels}
 
@@ -196,11 +196,11 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 peek(cyclones)
 ```
 
-지구본을 어둡게 그리는 데는 설정 세 가지를 씁니다. `theme(background = )`로는 구 자체의 색을 정하는데, 여기서는 거의 검은색입니다. `grid = "none"`으로는 경위선망을 뺍니다. 땅은 앞에서 단계구분도를 그릴 때와 같은 `zone` 레이어로 그립니다([지구본에 그린 단계구분도](#the-choropleth-kept-round)). `style(color = )`로는 모든 나라를 같은 짙은 회색으로 칠해, 대륙이 어느 진로보다도 어둡게 보이게 합니다. 어두운 구에 밝은 색으로 그린 진로는 여러 진로가 엇갈리는 곳에서도 잘 보입니다.
+지구본을 어둡게 그리는 데는 설정 세 가지를 씁니다. `theme(background = )`로는 구 자체의 색을 정하는데, 여기서는 거의 검은색입니다. `grid = "none"`으로는 경위선망을 뺍니다. 땅은 앞에서 단계구분도를 그릴 때와 같은 `zone` 레이어로 그립니다([지구본에 그린 단계구분도](#the-choropleth-kept-round)). `style(color = )`로는 모든 나라를 같은 짙은 청회색으로 칠해, 대륙이 어느 진로보다도 어둡게 보이게 합니다. 어두운 구에 밝은 색으로 그린 진로는 여러 진로가 엇갈리는 곳에서도 잘 보입니다.
 
 ```{r}
 data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-  style(color = "#1c2636") +
+  style(color = "#36486a") +
   data(cyclones) + path + x(lon) + y(lat) + group(storm) + color(category) +
   palette(c("mediumvioletred", "darkorange", "gold")) + style(opacity = 0.6) +
   globe(turn = 135, tilt = 10) + theme(background = "#050a14", grid = "none") +
@@ -215,7 +215,7 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 
 ## 반지름 방향으로 나타내는 측정값 {#a-measure-along-the-radius}
 
-평평한 지도에서는 경도와 위도가 두 위치를 모두 쓰므로, 값을 나타내려면 `size`나 `color` 같은 다른 채널(channel)을 써야 합니다. 구에는 경도와 위도가 쓰지 않는 방향이 하나 더 있습니다. 구의 중심에서 각 장소를 지나 곧장 바깥으로 뻗는 이 방향을 반지름(radius) 방향이라고 합니다. `bar`는 행마다 그 장소에서 이 방향으로 가시(spike)처럼 뻗은 막대로 그려지며, 막대의 길이는 `z`로 정합니다. 막대의 길이로 나타내는 측정값(measure)은 `reach`입니다. 이 값은 `population_spikes`에 든 120개 나라마다 2007년 인구의 제곱근을 구한 것입니다.
+평평한 지도에서는 경도와 위도가 두 위치를 모두 쓰므로, 값을 나타내려면 `size`나 `color` 같은 다른 채널(channel)을 써야 합니다. 구에는 경도와 위도가 쓰지 않는 방향이 하나 더 있습니다. 반지름(radius)을 따라, 구의 중심에서 각 장소를 지나 곧장 바깥으로 뻗는 방향입니다. `bar`는 행마다 그 장소에서 이 방향으로 가시(spike)처럼 뻗은 막대로 그려지며, 막대의 길이는 `z`로 정합니다. 막대의 길이로 나타내는 측정값(measure)은 `people`로, `population_spikes`에 든 120개 나라의 2007년 인구입니다. 인구는 약 30만 명부터 13억 명까지 걸쳐 있으므로, `z`에 `scale = "power"`와 `exponent = 0.5`를 씁니다. [거듭제곱 척도](scales.qmd#a-power-scale-the-square-root)에서 본 척도입니다. 그러면 막대의 길이가 인구의 제곱근에 비례합니다.
 
 ```{r}
 #| echo: false
@@ -226,24 +226,25 @@ peek(population_spikes)
 #| message: true
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "#c9ccd6") +
-  data(population_spikes) + bar + x(lon) + y(lat) + z(reach) + color(continent) +
+  data(population_spikes) + bar + x(lon) + y(lat) +
+  z(people, scale = "power", exponent = 0.5) + color(continent) +
   globe(turn = 20, tilt = 12) +
   title("Population in 2007, one spike per country")
 ```
 
-*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 population spikes에서: bar, x는 lon, y는 lat, z는 reach, color는 continent별, globe 공간에서."*
+*"world borders에서: path, x는 lon, y는 lat, piece별로 묶음; 그다음 population spikes에서: bar, x는 lon, y는 lat, z는 지수가 0.5인 power 척도의 people, color는 continent별, globe 공간에서."*
 
 막대는 원판의 어디에 있느냐에 따라 다르게 보입니다. 원판 한가운데 가까이에 있는 막대는 여러분 쪽을 똑바로 향하므로, 끝을 정면으로 보게 되어 실제보다 짧아 보입니다. 가장자리 가까이에 있는 막대는 옆에서 보게 되므로 길이가 모두 보입니다. 가장자리 바로 뒤에 있는 막대는 밑동이 구의 반대편에 있으므로, 가장자리 밖으로 솟아 나온 윗부분만 보입니다. 너무 짧아서 가장자리 밖으로 나오지 못하는 막대는 보이지 않습니다. 그래프 앞에 출력된 두 번째 메시지에는 이런 막대의 개수가 나옵니다. 이 각도에서는 막대 120개 가운데 4개가 가려졌습니다. 웹판에서는 막대가 가장자리 가까이 오도록 지구본을 돌리면 그 막대의 길이가 모두 보입니다.
 
-나라마다 중심의 위치를 구하고 인구를 붙이는 일은 gog와 함께 쓰는 프로그래밍 언어에서 합니다. 앞에서 도시의 경도와 위도를 경로에 붙일 때와 같습니다([지구본 하나에 그린 여러 경로](#many-routes-are-a-network)). 열의 제곱근처럼 열에서 새 측정값을 계산하는 일도 그 언어에서 합니다. 가장 긴 막대는 China의 막대이고, 다른 막대의 길이는 모두 이 막대에 비례합니다. 나라 120개 가운데 절반은 인구가 1,210만 명 이하로, China 인구의 100분의 1도 되지 않습니다. 하지만 인구의 제곱근인 `reach`로는 인구가 1,200만 명인 나라도 China의 10분의 1쯤이므로, 막대가 눈에 보일 만큼 깁니다. 척도(scale)는 값이 축을 따라 어떻게 놓일지 정하는데, 지구본에는 축이 없습니다. 그래서 `z()`에 `scale =` 인수를 쓴 문장은 gog가 거부(refusal)합니다.
+`population_spikes`도 바로 그릴 수 있게 준비되어 있습니다. 이 책에서 나라마다 중심의 위치에 그 나라의 2007년 인구를 합쳐 만들어 두었습니다. [지구본 하나에 그린 여러 경로](#many-routes-are-a-network)의 경로 데이터와 같습니다. 여러분의 데이터라면 이런 데이터도 그 언어에서 데이터를 다루는 도구로 만듭니다. 제곱근은 이 단계에서 계산하지 않아도 됩니다. `z`에 쓴 거듭제곱 척도가 구해 주기 때문입니다. 가장 긴 막대는 China의 막대입니다. 나라 120개 가운데 절반은 인구가 1,210만 명 이하로, China 인구의 100분의 1도 되지 않습니다. 선형 척도에서는 이런 나라의 막대도 China 막대의 100분의 1이 되지 않습니다. 제곱근을 쓰면 10분의 1쯤 되므로, 눈에 보일 만큼 깁니다.
+
+로그 척도도 한쪽 끝에 몰린 값을 펼쳐 주지만, 막대에는 쓸 수 없습니다. 막대는 구의 표면에서부터 길이를 재며, 표면은 0을 나타냅니다. 로그 척도에는 0을 놓을 자리가 없으므로, gog는 막대에 쓴 `scale = "log"`를 거부(refusal)하고 거듭제곱 척도를 대신 안내합니다.
 
 ```{r}
 #| error: true
-data(population_spikes) + bar + x(lon) + y(lat) + z(reach, scale = "log") +
+data(population_spikes) + bar + x(lon) + y(lat) + z(people, scale = "log") +
   globe(turn = 20, tilt = 12)
 ```
-
-거부 메시지에는 값을 바꾸는 계산을 gog와 함께 쓰는 프로그래밍 언어에서 하라는 안내가 나옵니다. 그 언어에서는 열의 제곱근이나 로그를 한 줄로 구할 수 있습니다.
 
 ## 칸마다 든 지진의 개수 {#earthquakes-counted-in-cells}
 

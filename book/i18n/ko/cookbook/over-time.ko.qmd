@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/over-time.qmd, commit: 13436bb86aea0114cf83e17ab0433a8f482e0609}
+gog-translation: {lang: ko, source: cookbook/over-time.qmd, commit: b39c9583}
 ---
 
 # 시간에 따른 변화
@@ -127,7 +127,7 @@ peek(world_borders)
 
 ```{r}
 data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-  style(color = "#1c2636") +
+  style(color = "#36486a") +
   data(quakes_2011) + point + x(lon) + y(lat) + size(magnitude) + color(age) +
   palette(c("gold", "darkorange", "orangered", "darkred")) + play(week, speed = 3) +
   globe(turn = 150, tilt = 15) + theme(background = "#050a14", grid = "none")

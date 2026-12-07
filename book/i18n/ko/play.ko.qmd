@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: play.qmd, commit: f315030891630c644dc1785df82456608561f978}
+gog-translation: {lang: ko, source: play.qmd, commit: b39c9583}
 ---
 
 # 재생(play)
@@ -431,7 +431,7 @@ peek(world_borders)
 
 ```{r}
 data(world_borders) + zone + x(lon) + y(lat) + group(country) +
-  style(color = "#1c2636") +
+  style(color = "#36486a") +
   data(cyclones) + path + x(lon) + y(lat) + group(storm) + color(category) +
   palette(c("mediumvioletred", "darkorange", "gold")) + style(opacity = 0.6) +
   play(month) + globe(turn = 135, tilt = 10) +
