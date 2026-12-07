@@ -1,3 +1,45 @@
+# gog 0.6.5 (unreleased)
+
+A map or a globe can now draw the boundaries in your own map file, and count
+rows in cells of the earth. `data()` takes a map file that your language has
+read: an sf object in R, a GeoDataFrame in Python, or the GeoJSON that
+`jsonlite::read_json()` in R, `json.load()` in Python, `JSON.parsefile()` in
+Julia or `JSON.parse()` in JavaScript returns. It makes a table with one row for
+each point of each outline. `zone * bin` on a `map()` colors each cell by the
+number of rows in it. A cell of the same degrees covers less of the earth near a
+pole, so `zone * bin * density` divides each count by the number of rows and by
+the cell's area on the earth. A cell near a pole can then be compared with one
+at the equator. On a `globe()`, `bar * bin` raises a spike in each cell, and the
+spike's length is the cell's count. With `bar + z(people, scale = "power",
+exponent = 0.5)`, a spike's length follows the square root of `people`. A
+density on a map or a globe now measures distance along the earth's surface, so
+a cluster that is round on the earth is drawn round.
+
+A density can now be drawn as plateaus. `surface * density(levels = 8)` cuts the
+density at eight levels, as `zone * density(levels = 8)` does. Each band between
+two levels becomes a flat plateau at the height of its lower level, with
+vertical faces down to the plateau below. It draws in the cube and on a globe,
+where the plateaus rise along the radius as a spike does. A bar in the cube now
+piles its groups with `* stack`: `bar * sum * stack + x(class) + y(survived) +
+z(n) + color(sex)` starts each group's piece where the one below it ends, as a
+stacked bar does on a flat plot.
+
+A legend can now be named. `color_label("World region")` writes "World region"
+at the top of the color legend in place of the column's name, as `x_label()`
+does for an axis. `size_label`, `shape_label`, `pattern_label` and
+`opacity_label` name the other four legends. On a web page, the pointer shows a
+card beside a mark, with that mark's values. `card(country, population)` adds
+those two columns to it, after the columns the sentence binds.
+
+Three additions concern scales. A power scale places each value at that value
+raised to a power. `x(population, scale = "power", exponent = 0.5)` places each
+population at its square root, and unlike a log scale it has a place for zero.
+`ticks` places an axis's ticks at the values you list: `x(year, ticks = c(1952,
+1972, 1992, 2007))` draws a tick at each value listed and nowhere else. And
+`reverse = TRUE`, which reversed a position in 0.6.4, now reverses a color ramp,
+a size or an opacity as well: `color(life, reverse = TRUE) + palette("viridis")`
+paints the longest lives dark purple and the shortest yellow.
+
 # gog 0.6.4 (2026-11-28)
 
 An axis can now run from its high end to its low end. `reverse = TRUE` is

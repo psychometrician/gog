@@ -6,98 +6,123 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ## 0.6.5 (unreleased)
 
+No word of the grammar needs a new spelling in existing code, but a sentence
+that reads `quakes_fiji` may: its column `slab` is now `depth_class`. Some plots
+draw differently. `smooth` gives the curve of `loess(surface = "direct")`, and
+the default palette's fifth color is a darker green. A ramp of your own blends
+its colors evenly for the eye, and the named ramps such as `viridis` match their
+published colors. The angle of `polar()` is labeled at equal fractions of the
+turn, and a density on a map or a globe measures distance along the earth's
+surface. Some sentences that drew before are now refused, each with a message.
+On a map or a globe, a `y` beyond -90 or 90 is refused. On a map, a `scale` on a
+position and `zone * bin` with a `group` are refused, and on a globe, a column
+of dates on a spike's `z`. So are a summary on a `point` over two categories, a
+span too short for a band, an `opacity` beside a color that paints nothing, and
+a layer with no height in a cube where a transform computes the height.
+
 ### Added
 
-- **A legend can be named.** `color_label("World region")` writes "World
-  region" at the top of the color legend in place of the column's name, as
-  `x_label()` does for an axis. `size_label`, `shape_label`, `pattern_label`
-  and `opacity_label` name the other four legends. `color_label("")` leaves
-  out the name, and the legend's entries stay. When two channels map one column
-  and share one legend, either word names it. A name is refused where the plot draws no
-  such legend, beside `legend = FALSE`, and when one legend is given two
-  different names.
+- **A legend can be named.** `color_label("World region")` writes "World region"
+  at the top of the color legend in place of the column's name, as `x_label()`
+  does for an axis. `size_label`, `shape_label`, `pattern_label` and
+  `opacity_label` name the other four legends. `color_label("")` leaves out the
+  name, and the legend's entries stay. When `color` and `shape` map one column
+  and share one legend, `color_label` or `shape_label` names it. A name is
+  refused on a plot that draws no such legend, on a channel with `legend =
+  FALSE`, and when one legend is given two different names.
 - **`card` adds columns to the card a pointer shows.** On a web page, the card
   beside the mark under the pointer lists the columns the sentence binds.
-  `card(country, population)` lists those two after them, in the order written,
-  on the card, on a stamp and in the row table of a brushed plot. It draws
-  nothing, so a still picture is the same with or without it, and a missing
-  value is left empty on the card. A plot that shows no card, such as a `line`
-  alone or a polar plot without a `brush`, refuses it. A plot that names `card`
-  carries its table into the page at any size, as a brushed plot does.
-- **`data()` takes what a map file is read into.** It takes an sf object in R, a
-  GeoDataFrame or anything with `__geo_interface__` in Python, and GeoJSON as
-  each language's function for JSON returns it. It makes a table with one row
-  for each point: `lon`, `lat`, `piece` (one label for each ring, line or
-  place), `altitude` and `id` when the file has them, then the file's own
-  columns. `data(counties) + zone + x(lon) + y(lat) + group(NAME) + map()` draws
-  a shapefile sf has read. A file stored on a flat map is refused with the line
-  that converts it to degrees. A file that mixes regions, lines and places is
-  refused with the line that keeps one kind. `data("counties.shp")` is refused,
-  and the message names the function that reads the file. Before, none of these
-  drew a map: an sf object or a GeoDataFrame had its outlines in one column of
-  text, and GeoJSON was refused or read as the wrong columns.
+  `card(country, population)` adds those two columns after the bound ones, in
+  the order written. They appear on the card, on a stamp and in the row table of
+  a brushed plot. It draws nothing, so a still picture is the same with or
+  without it, and a missing value is left empty on the card. A plot that shows
+  no card, such as a `line` alone or a polar plot without a `brush`, refuses it.
+  A plot that names `card` puts its whole table into the web page, however many
+  rows it has, as a brushed plot does.
+- **`data()` takes a map file that your language has read.** It takes an sf
+  object in R, a GeoDataFrame or anything with `__geo_interface__` in Python,
+  and the GeoJSON that `jsonlite::read_json()` in R, `json.load()` in Python,
+  `JSON.parsefile()` in Julia and `JSON.parse()` in JavaScript return. It makes
+  a table with one row for each point. Its columns are `lon`, `lat`, `piece`
+  (one label for each ring, line or place), `altitude` and `id` when the file
+  has them, and then the file's own columns. `data(counties) + zone + x(lon) +
+  y(lat) + group(NAME) + map()` draws a shapefile that the sf package has read
+  into `counties`. The same table draws on a `globe()`. A file whose coordinates
+  are on a flat projection, not in degrees, is refused, and the message gives
+  the code that converts them to degrees. A file that mixes regions, lines and
+  places is refused, and the message gives the code that keeps one kind.
+  `data("counties.shp")` is refused, and the message names the function that
+  reads the file. Before, none of these drew a map: an sf object or a
+  GeoDataFrame had its outlines in one column of text, and GeoJSON was refused
+  or read as the wrong columns.
 - **A map can be cut into cells.** `zone * bin + x(east) + y(north) + map()`
   cuts longitude and latitude into the same cells it cuts without `map()`, and
   colors each cell by the number of rows in it. The projection bends each cell
-  as it bends a border. `zone * bin * density` divides each count by the number
-  of rows and the cell's area on the earth, so a cell near a pole can be
-  compared with one at the equator. `zone * bin * mean + color(magnitude)` colors
-  each cell by a mean, and `zone * density` fills the density estimate, in bands
-  with `levels`. All of these were refused as not built. Hexagons,
+  as it bends a border. Near a pole a cell covers less of the earth, so `zone *
+  bin * density` divides each count by the number of rows and by the cell's area
+  on the earth. A cell near a pole can then be compared with one at the equator.
+  `zone * bin * mean + color(magnitude)` colors each cell by a mean, and `zone *
+  density` fills the density estimate, in bands with `levels`. Before, gog
+  refused all of these, because the engine did not draw them. Hexagons,
   `bin(tiling = "hex")`, are still refused on a map, now with the reason: a
-  hexagon cut from degrees follows no line of the earth. The refusal of
-  `point * bin` on a map now names these cells, beside `path * density`.
-- **A globe can be cut into cells, and can raise a spike in each.**
-  `zone * bin + x(east) + y(north) + globe()` cuts the same cells as on a map
-  and draws each one on the sphere, cut at the edge of the disk as a country is.
-  `zone * bin * density`, `zone * bin * mean` and `zone * density` draw there as
-  they do on a map. `bar * bin` draws a spike at the center of each cell that
-  holds a row, as long as its count, and `bar * bin * mean + z(magnitude)` as
-  long as a mean. Every spike is drawn the same width, whatever the size of the
-  cells. All of these were refused as not built. A spike shows one number, so a
-  `color()` split of a cell's spike and `* stack` are refused, toward
-  `| facet()` and `play()`. Hexagons are refused on a globe, as on a map.
-- **A spike on a globe takes a power scale.**
-  `bar + x(lon) + y(lat) + z(people, scale = "power", exponent = 0.5) + globe()`
-  sets each spike's length in proportion to the square root of its value, as the
-  same binding places a value along the `z` axis of the cube. Every `scale` on a
-  spike was refused before, and the message said to compute the column in the
-  host language. A log scale is still refused, with a new reason in its message:
-  a spike measures from the surface, which stands for zero, and a log scale has
-  no zero. A time or a category scale is refused too, because a date or a
-  category is not a length. `limits`, `ticks`, `tick_count` and `free` are still
-  refused, and each message now names the power scale.
-- **A surface raises the bands of a density as plateaus.**
-  `surface * density(levels = 8) + x(petal_length) + y(sepal_length) + space()`
-  cuts the density at eight levels, as `zone` does, and raises each band to the
-  lower of its two levels. Each band becomes a plateau, outlined by contour lines
-  and colored by its level, with vertical faces down to the plateau below.
-  On a `globe()` the plateaus rise along the radius, as a spike does. It was
-  refused before. On a globe, a surface draws only these plateaus; any other
-  surface there is refused toward them and toward the cube. Contour lines from
-  the same density, `path * density(levels = )`, draw with the plateaus, each at
-  its level. A smooth sheet and the plateaus in one cube are refused, toward two
-  plots, one below the other.
+  hexagon cut from degrees follows no line of the earth. The refusal of `point *
+  bin` on a map now suggests these cells as well as `path * density`.
+- **A globe can be cut into cells, and can raise a spike in each.** `zone * bin
+  + x(east) + y(north) + globe()` cuts the same cells as on a map and draws each
+  one on the sphere, cut at the edge of the disk as a country is. `zone * bin *
+  density`, `zone * bin * mean` and `zone * density` draw there as they do on a
+  map. `bar * bin` draws a spike at the center of each cell that holds at least
+  one row, and its length is the cell's count. With `bar * bin * mean +
+  z(magnitude)`, its length is the cell's mean. Every spike is drawn the same
+  width, whatever the size of the cells. Before, gog refused all of these,
+  because the engine did not draw them. A spike shows one number, so a `color()`
+  split of a cell's spike and `* stack` are refused, and the message suggests `|
+  facet()` or `play()`. Hexagons are refused on a globe, as on a map.
+- **A spike on a globe takes a power scale.** `bar + x(lon) + y(lat) + z(people,
+  scale = "power", exponent = 0.5) + globe()` sets each spike's length in
+  proportion to the square root of its value, as the same binding places a value
+  along the `z` axis of the cube. Every `scale` on a spike was refused before,
+  and the message said to compute the column in the host language. A log scale
+  is still refused, with a new reason in its message: a spike measures from the
+  surface, which stands for zero, and a log scale has no zero. A time or a
+  category scale is refused too, because a date or a category is not a length,
+  and so is a column of dates with no `scale` written, which drew each spike as
+  long as its number of days since 1970. `limits`, `tick_count` and `free` are
+  still refused, `ticks` is refused too, and each message now names the power
+  scale.
+- **A surface raises the bands of a density as plateaus.** `surface *
+  density(levels = 8) + x(petal_length) + y(sepal_length) + space()` cuts the
+  density at eight levels, as `zone * density(levels = 8)` does. Each band
+  between two levels becomes a flat plateau at the height of its lower level,
+  outlined by contour lines and colored by its level, with vertical faces down
+  to the plateau below. On a `globe()` the plateaus rise along the radius, as a
+  spike does. It was refused before. On a globe, a surface draws only these
+  plateaus; any other surface there is refused, and the message suggests the
+  plateaus or the cube. Contour lines from the same density, `path *
+  density(levels = )`, draw with the plateaus, each at its level. A smooth sheet
+  (`surface * density` without `levels`) and the plateaus in one cube are
+  refused, and the message suggests two plots, one below the other.
 - **A bar in the cube piles its groups with `* stack`.** `bar * sum * stack +
-  x(class) + y(survived) + z(n) + color(sex)` stands each group's piece on the
-  one below it in each cell of the floor, along `z`, as a stacked bar piles its
-  groups on a flat plot. `stack(share = TRUE)` fills every pile to one and titles
-  the axis Share. It was refused as not built. `dodge` and `jitter` are still
-  refused in the cube.
+  x(class) + y(survived) + z(n) + color(sex)` starts each group's piece where
+  the one below it ends, in each cell of the floor and along `z`, as a stacked
+  bar does on a flat plot. `stack(share = TRUE)` makes every pile reach 1 and
+  titles the axis Share. Before, gog refused it, because the engine did not draw
+  it. `dodge` and `jitter` are still refused in the cube.
 - **A point in the cube draws one dot in each cell of the floor.** `point * mean
   + x(continent) + y(era) + z(life)` draws each cell's mean as a dot at its
-  height, as `bar * mean` draws a bar, and with `space()` a `point * count` or
-  `point * bin` stands its count there. A thin bar under each dot, `bar * mean +
-  style(gap = 0.99)`, makes a 3-D lollipop chart. It was refused as not built.
-  The dot plot's pile, `point * stack`, is still refused in the cube, and so is
-  a summary on a `text`, whose message now names `point`.
-- **A pie carries a label in each slice.** A `text` stacked and split the way
-  the bar is takes the same one slot, so `bar * proportion * stack +
-  color(direction) + text * proportion * stack + group(direction) +
-  label(proportion, percent = TRUE) + polar()` writes each slice's share at its
-  middle, halfway out from the center. Without `polar()` each label is in its
-  own segment of the one stacked column. A `text` with no `x` was refused; with
-  no split it still is.
+  height, as `bar * mean` draws a bar. With `space()`, `point * count` and
+  `point * bin` draw each cell's count as a dot at that height. A thin bar under
+  each dot, `bar * mean + style(gap = 0.99)`, makes a 3-D lollipop chart.
+  Before, gog refused it, because the engine did not draw it. The dot plot's
+  pile, `point * stack`, is still refused in the cube, and so is a summary on a
+  `text`, whose message now names `point`.
+- **A pie carries a label in each slice.** When a `text` layer is stacked and
+  split in the same way as the bar, each label uses the same slot as its slice.
+  So `bar * proportion * stack + color(direction) + text * proportion * stack +
+  group(direction) + label(proportion, percent = TRUE) + polar()` writes each
+  slice's share in its middle, halfway between the center and the rim. Without
+  `polar()` each label is in its own segment of the one stacked column. Before,
+  a `text` with no `x` was refused. Without a split, it is still refused.
 - **A rug can be drawn on the top or the right.** `style(reach = "far_edge")`
   draws a rule's short ticks on the opposite edge: down from the top for `rule +
   x(gdp)`, in from the right for `rule + y(life)`. `"edge"` still draws them on
@@ -109,91 +134,93 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   0 works the same way: `exponent = 2` is the square. Zero has a place on the
   axis, and the ticks are labeled in the column's own units. It works on `x`,
   `y`, `z`, `color`, `size` and `opacity`, wherever a log scale does. The
-  exponent is required, and a value below zero is refused, with the smallest one
-  named. A flow and a `nest()` refuse it, as they refuse a log scale.
-- **`reverse = TRUE` reverses a color ramp, a size or an opacity.**
-  `color(life, reverse = TRUE) + palette("viridis")` paints the longest lives
-  dark purple and the shortest yellow, and on `blue_red` it swaps the two ends, so
-  negative values are red. The legend still lists the largest value at the top,
-  beside the color it now has. `size` and `opacity` reverse the same way. A
-  categorical `color` is refused, with direction to name its colors in
-  `palette()`; `shape`, `pattern`, `group`, `label` and `play` still refuse it.
-- **A histogram can be drawn as a density, with a density curve over it.**
-  `bar * bin * density + line * density + x(life)` divides each bin's count by
-  the number of rows and the bin's width, so the bars have an area of 1 and
-  share the curve's y axis, titled Density. Split by `color`, each group's
-  heights are divided by its own number of rows, as each group's curve is, and
-  `dodge` sets the groups' bars side by side. `density * bin` draws the same.
-  `line`, `area`, `step` and `point` take `bin * density` too, and
-  `zone * bin * density` divides each cell's count by the number of rows and the
-  cell's area, on rectangles or hexagons. `bin * density` was refused as
-  measuring each bin twice, so the histogram and the curve could share no axis.
-  `bar * bin + line * density` is still refused, and its message now offers
-  `bar * bin * density`, as does the refusal of `y(density)` on a histogram.
-  After `bin`, gog refuses `density`'s parameters for a curve (`adjust`,
-  `bandwidth` and the rest), a statistic of a column such as `mean`, a second
-  rescaling (`proportion`, `cumulative`, `stack(share = TRUE)`), a pile with
-  `stack`, and a category on either axis of a `zone`.
-- **A palette names the colors of a column of true and false by the two values
-  themselves.** In Python, `palette({False: "gray", True: "darkorange"})` colors
-  a column of `True` and `False`; in Julia it is `palette(false => "gray", true
-  => "darkorange")`, and in JavaScript a `Map` keyed by `false` and `true` reads
-  as `{ false: "gray", true: "darkorange" }` does. Each was refused as a name
-  that is not text, and the names had to be written `"False"` or `"false"`.
-  In R, write `palette(c("FALSE" = "gray", "TRUE" = "darkorange"))`, since R
-  takes no `TRUE` or `FALSE` as a name without quotes.
-
-- **`ticks` places an axis's ticks where you say.**
-  `x(year, ticks = c(1952, 1972, 1992, 2007))` draws a tick and its gridline at
-  each value listed, and nowhere else, labeled as the axis labels the ticks it
-  chooses itself. On a log axis `ticks = c(300, 1000, 3000)` gives places no
-  `tick_count` can, and on a date axis the ticks are dates. It is written on `x`,
-  `y` or `z`. A tick never moves the axis: one outside it is refused, and
-  `limits` widens the axis to reach it. `ticks` with `tick_count` is refused, as
-  are a categorical axis, a legend channel, one tick, a repeated tick and a
-  missing one. On a flat axis every stated tick is drawn, and crowded labels are
-  kept with a message. `ticks` sets only where the ticks go: their labels still
-  come from the axis and from `percent`, `short` and `decimals`.
-
+  exponent is required and must be above 0, and a column with a value below zero
+  is refused, with its smallest value named. A flow and a `nest()` refuse it, as
+  they refuse a log scale.
+- **`reverse = TRUE` reverses a color ramp, a size or an opacity.** `color(life,
+  reverse = TRUE) + palette("viridis")` paints the longest lives dark purple and
+  the shortest yellow, and on `blue_red` it swaps the two ends, so negative
+  values are red. The legend still lists the largest value at the top, beside
+  the color it now has. `size` and `opacity` reverse the same way. A categorical
+  `color` is refused, with direction to name its colors in `palette()`; `shape`,
+  `pattern`, `group`, `label` and `play` still refuse it.
+- **A histogram can be drawn as a density, with a density curve over it.** `bar
+  * bin * density + line * density + x(life)` divides each bin's count by the
+  number of rows and the bin's width, so the bars together have an area of 1 and
+  share the curve's y axis, titled Density. When `color` splits the bars, each
+  group's heights are divided by that group's number of rows, as each group's
+  curve is. `dodge` sets the groups' bars side by side. `bar * density * bin`
+  draws the same. `line`, `area`, `step` and `point` take `bin * density` too,
+  and `zone * bin * density` divides each cell's count by the number of rows and
+  the cell's area, on rectangles or hexagons. Before, `bin * density` was
+  refused, with the reason that it measured each bin twice, so the histogram and
+  the curve could share no axis. `bar * bin + line * density` is still refused,
+  and its message now offers `bar * bin * density`, as does the refusal of
+  `y(density)` on a histogram. In `bin * density`, gog refuses `density`'s
+  parameters for a curve (`adjust`, `bandwidth` and the rest), a statistic of a
+  column such as `mean`, a second rescaling (`proportion`, `cumulative`,
+  `stack(share = TRUE)`), a pile with `stack`, and a category on either axis of
+  a `zone`.
+- **A palette can name its colors by the values true and false.** In Python,
+  `palette({False: "gray", True: "darkorange"})` colors a column of `True` and
+  `False`; in Julia it is `palette(false => "gray", true => "darkorange")`, and
+  in JavaScript a `Map` keyed by `false` and `true` reads as `{ false: "gray",
+  true: "darkorange" }` does. Each was refused as a name that is not text, and
+  the names had to be written `"False"` or `"false"`. In R, write
+  `palette(c("FALSE" = "gray", "TRUE" = "darkorange"))`, since R takes no `TRUE`
+  or `FALSE` as a name without quotes.
+- **`ticks` places an axis's ticks at the values you list.** `x(year, ticks =
+  c(1952, 1972, 1992, 2007))` draws a tick and its gridline at each value
+  listed, and nowhere else. Each tick is labeled in the same way as the ticks
+  the axis chooses by itself. On a log axis `ticks = c(300, 1000, 3000)` gives
+  places no `tick_count` can, and on a date axis the ticks are dates. It is
+  written on `x`, `y` or `z`. A tick never widens the axis: a tick outside it is
+  refused, the message gives the axis's range, and `limits` can widen the axis
+  to include it. `ticks` with `tick_count` is refused, as are a categorical
+  axis, a legend channel, one tick, more than 26, a repeated tick and a missing
+  one. On a flat axis every stated tick is drawn, even when the labels crowd
+  each other, and a message says so. `ticks` sets only where the ticks go: their
+  labels still come from the axis and from `percent`, `short` and `decimals`.
 - **A bar takes a column of numbers on `color`.** Each bar gets one color from
-  the ramp, with the ramp's key, flat, in `polar()` and in the cube:
-  `bar * count + x(class) + color(count)`, or a diverging bar chart colored by
-  its own distance, `color(gap, limits = c(-11, 11)) + palette("blue_red")`.
-  It was refused toward `opacity`. A number on `color` does not split the bars,
-  so `stack` or `dodge` with only a numeric `color` is refused, and the message
-  asks for a categorical column.
+  the ramp, with a legend for the ramp, on a flat plot, in `polar()` and in the
+  cube: `bar * count + x(class) + color(count)`, or a diverging bar chart
+  colored by each bar's own value, `color(gap, limits = c(-11, 11)) +
+  palette("blue_red")`. Before, it was refused, and the message suggested
+  `opacity`. A number on `color` does not split the bars, so `stack` or `dodge`
+  with only a continuous `color` is refused, and the message asks for a
+  categorical column.
 - **`shape` and `pattern` take `values`, the glyph or pattern each category
-  gets.** `shape(species, values = c(setosa = "triangle", versicolor =
-  "square", virginica = "circle"))` names each category's glyph, and
-  `pattern(team, values = c(North = "solid", South = "dotted"))` each
-  category's stroke pattern, as `palette()` names each category's color. The
-  key shows the same glyphs and patterns. Unnamed, `values = c("dotted",
-  "solid")` hands them out in the column's order. Once names are given, every
-  category drawn needs one, and a name that is not a category is refused with
-  the nearest one. Each value must fit the mark: a glyph on `point`, a stroke
-  pattern on a line, a fill texture on a bar. Other channels refuse `values`,
-  and `color` points to `palette()`.
-- **A stacked area can take an edge: `line * stack` and `step * stack` draw.**
-  A line piled with the same `stack` is drawn along the top of each group's
-  pile, so `area * stack + color(country) + line * stack + group(country) +
+  gets.** `shape(species, values = c(setosa = "triangle", versicolor = "square",
+  virginica = "circle"))` names each category's glyph, and `pattern(team, values
+  = c(North = "solid", South = "dotted"))` each category's stroke pattern, as
+  `palette()` names each category's color. The legend shows the same glyphs and
+  patterns. Without names, `values = c("dotted", "solid")` gives them to the
+  categories in the column's order. Once names are given, every category drawn
+  needs one, and a name that is not a category is refused with the nearest one.
+  Each value must fit the mark: a glyph on `point`, a stroke pattern on a line,
+  a fill texture on a bar. Other channels refuse `values`, and `color` points to
+  `palette()`.
+- **A stacked area can take an edge: `line * stack` and `step * stack` draw.** A
+  line piled with the same `stack` is drawn along the top of each group's pile,
+  so `area * stack + color(country) + line * stack + group(country) +
   style(color = "black", size = 1.5)` outlines every band, in any color, width
-  or dash, on every baseline and as shares. Both were refused before, toward
-  `area`, so a stacked area could take no edge at all: a plain `line` traces
-  each group's own value, not its band. A pair is not piled: `line * range *
-  stack` is refused, because each group has a low and a high at a position and
-  no one height for the next group to start from. The same holds for
-  `confidence`, `deviation` and `bounds`.
+  or dash, on every baseline and as shares. Both were refused before, with a
+  suggestion of `area`, so a stacked area could take no edge at all: a plain
+  `line` traces each group's own value, not its band. A pair is not piled: `line
+  * range * stack` is refused, because each group has a low and a high at a
+  position and no one height for the next group to start from. The same holds
+  for `confidence`, `deviation` and `bounds`.
 - **The book has a file for AI assistants.**
   [`llms.txt`](https://psychometrician.github.io/gog-book/llms.txt) is one
-  plain-text file: the whole vocabulary, how to install gog and read a table in
-  each language, four of the book's sentences in all four languages, and the
-  ggplot2 phrasebook. If an assistant writes ggplot2 when you ask for gog, give
-  it this file.
+  plain-text file: the whole vocabulary, how to install gog and read the book's
+  tables in each language, four of the book's sentences in all four languages,
+  and the ggplot2 phrasebook. If an assistant writes ggplot2 when you ask for
+  gog, give it this file.
 
 ### Changed
 
-- **A message that suggests a second plot writes the arrangement out.** It
-  says `(…) | (…)` for two plots side by side and `(…) / (…)` for one above
+- **A message that suggests a second plot now shows the arrangement as code.**
+  It says `(…) | (…)` for two plots side by side and `(…) / (…)` for one above
   the other, each plot in its own parentheses. Before, it said "with `|`" or
   "with `/`", which could be read as `| facet()`. This covers the globe's note
   on hidden rows, which now says to draw the plot again with another `turn`, and
@@ -201,252 +228,265 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   one channel mapping two columns, `facet` under `cluster`, and a `brush` with
   no `at` on a plot that takes no drag.
 - **A `surface` drawn without the cube gets one message.** `surface *
-  density(levels = 5) + x(a) + y(b)` was answered by four, two of which disagreed
-  about `levels`. It now gets the one that says a surface needs the cube.
+  density(levels = 5) + x(a) + y(b)` was answered by four, two of which
+  disagreed about `levels`. It now gets the one that says a surface needs the
+  cube.
 - **A plot of a large table draws sooner.** Once the tables hold 50,000 values
   or more (rows times columns), only the columns the plot reads are sent to the
   engine. At a million rows with two columns the plot does not read, R drew in
   2.9 s instead of 4.3 s, and Python in 1.8 s instead of 2.8 s. The picture is
   the same.
-- **A column the plot does not read no longer stops it, in Python, Julia and
-  JavaScript.** A column that mixes numbers and text, or a JavaScript
-  `Invalid Date`, was refused even when the sentence never named it. It now
-  changes nothing there, as an infinity already did. A column the plot reads is
-  still refused.
-- **Two offsets written together are offered only as the mark takes them.**
-  `bar * stack * jitter` offered `bar * stack` or `bar * jitter`, and a bar
-  refuses `jitter`. It now offers `bar * stack` alone. `path * stack` now
-  points to `area * stack` and `line * stack`.
+- **In Python, Julia and JavaScript, a column the plot does not read no longer
+  causes a refusal.** A column that mixes numbers and text, or a JavaScript
+  `Invalid Date`, was refused even when the sentence never named it. Such a
+  column is now ignored, as a column holding an infinite value already was. A
+  column the plot reads is still refused.
+- **A refusal of two collision modifiers suggests only what the mark takes.**
+  The refusal of `bar * stack * jitter` suggested `bar * stack` or `bar *
+  jitter`, but a bar refuses `jitter`. It now suggests `bar * stack` alone, and
+  the refusal of `path * stack` suggests `area * stack` and `line * stack`.
 
-- **A density on a map or a globe is estimated along the earth.**
+
+- **A density on a map or a globe measures distance along the earth's surface.**
   `path * density + x(lon) + y(lat) + map()` measures the distance between rows
-  along the earth's surface, not across a flat plane of degrees, and smooths
-  the same distance in every direction. A cluster that is round on the ground
-  is now drawn round. Before, each axis had its own smoothing, so rows spread
-  far apart in latitude stretched every contour from north to south. The same
-  rows now give the same contours on every projection and on a globe, and rows
-  on both sides of the 180th meridian are one group.
+  along the earth's surface, not across a flat plane of degrees, and smooths the
+  same distance in every direction. A cluster that is round on the earth is now
+  drawn round. Before, each axis had its own smoothing, so rows spread far apart
+  in latitude stretched every contour from north to south. The same rows now
+  give the same contours on every projection and on a globe, and rows on both
+  sides of the meridian at 180 degrees are now smoothed together.
 - **A globe's message about hidden rows counts the rows of the table.** Under a
-  `bin` or a `density`, it counted cells and grid points: `zone * density` near
-  Fiji reported "3969 of 3969 row(s) of `quakes_fiji`" for a table of 1,000
-  rows. It now asks each row of the table whether its place faces the view. A
-  spike just behind the edge of the disk still shows its top, so its rows are
-  not counted as hidden. A layer drawn in every panel of a facet, such as a
-  borders table without the facet's column, is counted once, not once in each
-  panel.
-- **A map or a globe that refuses a measuring mark sends the quantity to "a
-  channel that is not a position".** The messages said "a channel instead of an
-  axis", but `x` and `y` are channels too: the position channels. The help for
-  `map()` says the same.
-- **A pattern from the other set is called what it is.** `style(pattern =
-  "hatch")` on a `line` said only that `"hatch"` is not a stroke pattern; it
-  now says that `"hatch"` is a fill texture, not a stroke pattern. On a bar,
-  `"dotdash"` and `"longdash"` are called stroke patterns, as `"dashed"` and
-  `"dotted"` already were.
-- **In R, a gog name masked by a package attached after gog is refused with
-  that package's name.** MASS, which comes with R, exports `area()`; attached
-  after gog, `data(df) + area + x(year) + y(sales)` failed inside MASS with
-  'argument "b" is missing', naming neither package. It now says that `area` is
-  MASS's, and to attach gog last or write `gog::area`. The same holds for any
-  bare atom another package's function masks, such as dplyr's `count()` and
-  lubridate's `interval()`.
+  `density`, it counted the points of the contour lines: `path * density` of
+  `quakes_fiji` on a `globe()` reported "485 of 485 row(s)" for a table of 1,000
+  rows. It now counts the rows of the table whose place is on the far side of
+  the globe. A spike just behind the edge of the disk still shows its top, so
+  its rows are not counted as hidden. A layer drawn in every panel of a facet,
+  such as a borders table without the facet's column, is counted once, not once
+  in each panel.
+- **On a map or a globe, the refusal of a mark that measures along an axis now
+  says "a channel that is not a position".** The messages said "a channel
+  instead of an axis", but `x` and `y` are channels too: the position channels.
+  The help for `map()` now says "another channel".
+- **A refused pattern is named as a fill texture or a stroke pattern.**
+  `style(pattern = "hatch")` on a `line` said only that `"hatch"` is not a
+  stroke pattern; it now says that `"hatch"` is a fill texture, not a stroke
+  pattern. On a bar, `"dotdash"` and `"longdash"` are called stroke patterns, as
+  `"dashed"` and `"dotted"` already were.
+- **In R, when a package attached after gog masks a gog name, the message names
+  that package.** MASS, which comes with R, exports `area()`; attached after
+  gog, `data(df) + area + x(year) + y(sales)` failed inside MASS with 'argument
+  "b" is missing', naming neither package. It now says that `area` is MASS's,
+  and to attach gog last or write `gog::area`. The same holds for any bare atom
+  another package's function masks, such as dplyr's `count()` and lubridate's
+  `interval()`.
 - **R's `data()` refuses the arguments of `utils::data()`, R's dataset loader,
-  which it masks.** `data(Boston, package = "MASS")` was answered by R's
-  "unused argument", naming neither function; it is now refused with the call
-  that loads the dataset, `utils::data(Boston, package = "MASS")`, and a note
-  that a package's datasets are often ready by name once it is attached.
-  `data(package = "datasets")` gets the call that lists them, and any other
-  argument past the table and `name =` is refused with what `data()` takes.
-  `data(Boston)` before the package is attached now says to attach it with
-  `library()`, or to write `utils::data(Boston, package = "<package>")`; it said
-  `utils::data(Boston)`, which in a fresh session finds nothing.
+  which it masks.** `data(Boston, package = "MASS")` was answered by R's "unused
+  argument", naming neither function; it is now refused with the call that loads
+  the dataset, `utils::data(Boston, package = "MASS")`, and a note that, once a
+  package is attached, its datasets can often be used by name. `data(package =
+  "datasets")` gets the call that lists them, and any other argument past the
+  table and `name =` is refused with what `data()` takes. `data(Boston)` before
+  the package is attached now says to attach it with `library()`, or to write
+  `utils::data(Boston, package = "<package>")`; it said `utils::data(Boston)`,
+  which in a fresh session finds nothing.
 - **`gog_table()` reads a column of `TRUE` and `FALSE` as the language's own
-  true and false.** A column whose every value is `TRUE`, `FALSE`, `T` or `F`
-  (a blank cell or `NA` missing) comes back as `True` and `False` in Python and
-  `true` and `false` in JavaScript and Julia, as R's `read.csv` makes it R's
-  `TRUE` and `FALSE`. Each binding labels the legend in its own spelling, so
-  `gog_table("gm_landlocked")` with `color(landlocked)` reads `True` and `False`
-  in Python, and its palette is `palette({False: "gray", True: "darkorange"})`.
-  It was read as the text `TRUE` and `FALSE`.
-- **The angle of `polar()` is labeled at even parts of the turn.** A day of
+  true and false.** A column whose every value is `TRUE`, `FALSE`, `T` or `F` (a
+  blank cell or `NA` is read as missing) comes back as `True` and `False` in
+  Python and `true` and `false` in JavaScript and Julia, as R's `read.csv` makes
+  it R's `TRUE` and `FALSE`. Each binding labels the legend in its own spelling,
+  so `gog_table("gm_landlocked")` with `color(col.landlocked)` reads `True` and
+  `False` in Python, and its palette is `palette({False: "gray", True:
+  "darkorange"})`. It was read as the text `TRUE` and `FALSE`.
+- **The angle of `polar()` is labeled at equal fractions of the turn.** A day of
   0 to 24 hours reads 0, 6, 12 and 18, where it read 0, 10 and 20, and
   `x(bearing, limits = c(0, 360))` reads 0, 90, 180 and 270, where it read 0,
   100, 200 and 300. `tick_count` picks the division: 8 gives eighths, 12
-  twelfths. A turn whose parts do not land on round numbers, such as 1 to 22,
-  keeps its round-number ticks; `limits` states the whole turn.
+  twelfths. When the equal fractions are not round numbers, as for values from 1
+  to 22, the ticks stay at round numbers. `limits` sets the values that one
+  whole turn covers.
 - **A fit is drawn in every panel and group it can be fitted to.** `smooth`,
   `straight` and their bands refused the whole plot when one facet panel or one
-  group had too few rows or a single value of `x`. Now the fit is drawn
-  everywhere else, the groups without one show their rows only, and a note
-  names each of them: `line * straight` over `mpg`, faceted by class and
+  group had too few rows or a single value of `x`. Now every panel and group
+  that can be fitted draws its fit, the others draw none, and a note names each
+  of the others: `line * straight` over `mpg`, faceted by class and
   manufacturer, draws 28 lines and names the 4 panels where every car has the
-  same `displ`. A plot is refused only when no group can be fitted. `smooth`
-  now needs two different values of `x` in a group, as `straight` always did.
-- **The default categorical palette's fifth color is a darker green**,
-  `#22720c` in place of `#59a14f`. To a reader with red-green color blindness
-  (deuteranopia, about one man in sixteen) the old green was the same color as
-  the palette's red, the third, so in a plot of five categories two of them
-  looked alike. Every plot of five or more categories on the default palette
-  changes its fifth color. `palette("okabe")` is still the palette made for
-  colorblind readers.
-- **A ramp of your own keeps its color between its stops.** `palette(c("yellow",
-  "blue"))` passed through gray at its middle and now passes through a
-  green-blue, and `palette(c("white", "navy"))` stays blue all the way, where it
-  turned slightly violet. The colors between two stops are blended in OKLab, a
-  color space spaced for the eye, so the lightness also changes evenly. The
-  legend's strip shows the same colors as the marks. The named ramps change
-  very little.
+  same `displ`. A plot is refused only when no group can be fitted. `smooth` now
+  needs two different values of `x` in a group, as `straight` always did.
+- **The default categorical palette's fifth color is a darker green.** It is
+  `#22720c` in place of `#59a14f`. To a reader with deuteranopia, a red-green
+  color blindness, the old green looked the same as the palette's third color,
+  its red. So in a plot of five categories, two of them looked alike. Every plot
+  of five or more categories on the default palette changes its fifth color.
+  `palette("okabe")` is still the palette made for colorblind readers.
+- **A ramp of your own no longer turns gray or violet between its colors.**
+  `palette(c("yellow", "blue"))` passed through gray at its middle and now
+  passes through a light blue, and `palette(c("white", "navy"))` stays blue all
+  the way, where it turned slightly violet. The colors between two stops are
+  blended in OKLab, a color space in which equal steps look equally different to
+  the eye, so the lightness also changes evenly. The legend's strip shows the
+  same colors as the marks. The named ramps change very little.
 - **`viridis`, `magma`, `inferno`, `plasma` and `cividis` match the published
   colormaps.** Each was drawn from six of its colors, and the colors between
-  them strayed visibly from the published map, most of all in `cividis`. Each
-  now has seventeen.
+  them differed visibly from the published map, most of all in `cividis`. Each
+  is now drawn from seventeen of its colors.
 - **`smooth` fits a small parabola at each place, as R's `loess()` does.** It
   fitted a straight line, so its curve differed from `loess()` and from
-  `geom_smooth()` where the rows bend and at the ends: by up to 7.7 miles per
-  gallon on `mpg`. `smooth` and `smooth_band` now give `loess()`'s curve and
-  band, and `geom_smooth()`'s for groups of fewer than 1,000 rows. Each local fit
-  reads `n × span` rows rounded down, as `loess()` counts them. A written span
-  that leaves each local fit of a band fewer than five rows is refused (it was
-  four); the default draws every group it drew before.
-- **`quakes_fiji` groups depth as seismologists do.** As `gog_table()` reads
-  it, its column `slab`, eight bands of 90 km, is replaced by `depth_class`,
-  the three classes of depth used in seismology: shallow (0 to 70 km),
-  intermediate (70 to 300 km) and deep (300 to 700 km), declared in that order.
-  A sentence with `facet(slab)`, `color(slab)` or `play(slab)` names a column
-  the table no longer has; write `depth_class`. `elevation` is unchanged.
+  `geom_smooth()` where the data curve and at the ends: by up to 7.7 miles per
+  gallon on `mpg`. `smooth` and `smooth_band` now give the curve and band of
+  `loess(surface = "direct")`. R's default `loess()`, which `geom_smooth()` uses
+  for groups of fewer than 1,000 rows, computes the exact fit at only a few
+  places and estimates the rest, so its curve can differ slightly from gog's.
+  Each local fit reads `n × span` rows rounded down, as `loess()` counts them. A
+  `span` you set is refused when it leaves each local fit of a band fewer than
+  five rows; the limit was four. The default span still draws every group it
+  drew before.
+- **`quakes_fiji` groups depth as seismologists do.** As `gog_table()` reads it,
+  its column `slab`, eight bands of 90 km, is replaced by `depth_class`, the
+  three classes of depth used in seismology: shallow (0 to 70 km), intermediate
+  (70 to 300 km) and deep (300 to 700 km), declared in that order. A sentence
+  with `facet(slab)`, `color(slab)` or `play(slab)` names a column the table no
+  longer has; write `depth_class`. `elevation` is unchanged.
 
 ### Fixed
 
-- **A route across 180 degrees on a map keeps its arrowheads at its own
-  ends.** A `path` that crosses 180 degrees is drawn as two strokes, cut at the
-  map's two edges. With `style(arrow = "end")`, the stroke before the cut also
-  got a head at the map's edge, so a route from Tokyo to Los Angeles seemed to
-  end in the middle of the Pacific. A head is now drawn only at the route's
-  first or last row.
+- **A route across the meridian at 180 degrees on a map keeps its arrowheads at
+  its own ends.** A `path` that crosses the meridian at 180 degrees is drawn as
+  two strokes, cut at the map's two edges. With `style(arrow = "end")`, the
+  stroke before the cut also got a head at the map's edge, so a route from Tokyo
+  to Los Angeles seemed to end in the middle of the Pacific. A head is now drawn
+  only at the route's first or last row.
 - **The book's country and county outlines leave no gaps between neighbors.**
   `world_borders`, `us_counties` and `ohio_turnout`, as `gog_table()` reads
   them, had each outline simplified on its own. Two neighbors kept different
-  points along their border, and thin gaps showed between them when a filled
-  map was zoomed in. Each shared border is now simplified once, so both sides
-  keep the same points. `world_borders` has 4,014 rows and 281 rings, where it
-  had 4,150 and 269; the country names and continents are unchanged.
+  points along their border, and thin gaps showed between them when a filled map
+  was zoomed in. Each shared border is now simplified once, so both sides keep
+  the same points. `world_borders` has 4,014 rows and 281 rings, where it had
+  4,150 and 269; the country names and continents are unchanged.
 - **In a cube whose height a transform computes, a layer with no height is
-  refused, not left out.** The height is computed in sentences such as
-  `surface * density`, `surface * bin`, `bar * bin` and `bar * count`. In such a
-  cube, a layer that names no `z` and computes no height was left out of the
-  picture with no message. Examples are `point`, `text`, world borders, and
-  contour lines with a smooth sheet. It is now refused, and the message suggests
-  drawing that layer as its own plot, below the cube: `(…) / (…)`.
+  refused, not left out.** The height is computed in sentences such as `surface
+  * density`, `surface * bin`, `bar * bin` and `bar * count`. In such a cube, a
+  layer that names no `z` and computes no height was left out of the picture
+  with no message. Examples are `point`, `text`, world borders, and contour
+  lines with a smooth sheet. It is now refused, and the message suggests drawing
+  that layer as its own plot, below the cube: `(…) / (…)`.
 - **`save_png()` and `save_gif()` say why they refuse a plot of more than a
   million shapes.** Such a plot, one point for each row of a million-row table,
   was refused with "SVG data parsing failed cause nodes limit reached". The
   message now says what happened and suggests `zone * bin`, which counts the
-  rows in cells. A `save_gif()` refused at a later frame no longer leaves part
-  of a GIF at the path: a file already there stays as it was, as with
-  `save_png()`, and its messages number the frames from 1.
+  rows in cells. A `save_gif()` refused partway no longer leaves part of a GIF
+  at the path: a file already there stays as it was, as with `save_png()`. The
+  limit counts all of a GIF's frames together, and the message now says so.
+  Before, it said that frame 1 drew more than a million shapes, whatever that
+  frame showed.
 - **Python: an editor shows the help text of gog's words.** With the pointer on
   `point`, `bin` or `col`, VS Code and Positron now show the opening of that
-  word's help. The editor also keeps the type of a sentence that uses `bin`,
-  which it showed as `Any` before. The package now carries a `py.typed` file, so
-  mypy checks code that uses gog. Before, mypy stopped at `import gog` with an
-  error.
+  word's help. The editor also shows the type of a sentence that uses `bin`;
+  before, it showed `Any`. The package now carries a `py.typed` file, so mypy
+  checks code that uses gog. Before, mypy stopped at `import gog` with an error.
 - **Neighboring regions of a choropleth meet without a light line between
-  them.** `zone + group(country)` filled each region on its own, and the softened
-  edges of two neighbors let a thin line of the panel show along every shared
-  border. Each region is now edged in its own color, half a pixel wide, unless it
-  has a `border_color` or an `opacity` below 1.
-- **A nested facet keeps its outer column on a page and in a saved file.** The
-  columns a web page and a `save_json()` file carry left out the column named by
-  `within`, so `facet(country, within = continent)` was refused when the page's
-  engine redrew a brushed plot, and when a saved file was drawn again. Both now
-  carry `continent` and draw the plot.
+  them.** `zone + group(country)` filled each region on its own, and the
+  softened edges of two neighbors let a thin line of the panel show along every
+  shared border. Each region is now edged in its own color, half a pixel wide,
+  unless it has a `border_color` or an `opacity` below 1.
+- **A nested facet keeps its outer column on a page and in a saved file.** A web
+  page and a `save_json()` file left out the column named by `within`, so
+  `facet(country, within = continent)` was refused when the page's engine redrew
+  a brushed plot, and when a saved file was drawn again. Both now carry
+  `continent` and draw the plot.
 - **A legend that fits to within a pixel is drawn.** A legend less than a pixel
   short of its room was left out, under a note that it needed 137px of height
-  and had room for 137. It is now drawn, and a legend that is left out is short
-  by at least a pixel, so its note shows a need above the room.
+  and had room for 137. It is now drawn. A legend that is still left out is
+  short by at least a whole pixel, so its note always shows a needed height
+  larger than the room.
 - **A `y` beyond -90 or 90 is refused on a map and on a globe.** On `map()` and
   `globe()`, `y` is latitude, which runs from -90 to 90. A row beyond that was
-  drawn on a map with no message, and a globe said such rows were left out
-  while it drew them. Now one such row refuses the whole sentence, and nothing
-  is drawn. The message names the column, the number of rows and the first
-  value, and says to swap `x` and `y` or to convert a table in meters to
-  degrees. A whole table in meters on a map was refused before, but with a
-  message about the panel's size. -90 and 90 still draw, and longitude is not
-  checked.
+  drawn on a map with no message, and a globe said such rows were left out while
+  it drew them. Now gog refuses the whole sentence if even one row is beyond
+  them, and nothing is drawn. The message names the column, the number of rows
+  and the first value, and says to swap `x` and `y` or to convert a table in
+  meters to degrees. A whole table in meters on a map was refused before, but
+  with a message about the panel's size. -90 and 90 still draw, and longitude is
+  not checked.
 - **A map refuses a `scale` on its positions.** `x(lon, scale = "log") + y(lat)
-  + map()` drew each longitude at its logarithm, under an axis still labeled in
-  degrees, with no message. A map's positions are places in degrees, so `scale`
-  is now refused there, as a globe already refuses it. `limits` still choose
-  which degrees the map shows.
-- **A binned zone with a `group` on a map is refused.** `zone * bin + x(lon) +
+  + map()`, on longitudes all above 0, drew each longitude at its logarithm,
+  under an axis still labeled in degrees, with no message. A map's positions are
+  places in degrees, so `scale` is now refused there, as a globe already refuses
+  it. `limits` still choose which degrees the map shows.
+- **`zone * bin` with a `group` on a map is refused.** `zone * bin + x(lon) +
   y(lat) + group(side) + map()` read the rows as the corners of regions and drew
   a few shapes, under a note about rings that do not close. A `zone` takes its
-  sides from the cells or from a boundary, so the pair is now refused, with
-  direction to drop `group` or to facet with `| side`. The same holds for
-  `zone * density`. `zone * mean + group(country)` still fills each region.
-- **A violin drawn as an outline takes the pattern `pattern()` gives it.**
-  `line * density + x(species) + y(petal_length) + pattern(species)` drew every
-  species' outline solid while the key showed a dash for each. Each outline now
-  has its species' dash.
+  sides from the cells or from a boundary, so the pair is now refused, and the
+  message says to drop `group`, or to write `| facet(side)` to draw the cells
+  once for each value. The same holds for `zone * density`. `zone +
+  group(country)` still fills each region.
+- **A density curve drawn for each category takes the pattern `pattern()` gives
+  it.** `line * density + x(species) + y(petal_length) + pattern(species)` drew
+  every species' curve solid while the legend showed a different stroke pattern
+  for each. Each curve now has its species' stroke pattern.
 - **A `y` limit on a plane cut into cells now removes rows, as an `x` limit
-  does.** In `zone * bin * mean + x(table) + y(depth, limits = c(50, 70)) +
-  color(price)`, the diamonds deeper than 70 were still cut into cells. Their
-  cells were not drawn, but one of them set the top of the key at 18.6K, above
-  every cell in the panel, and no note said a row was left out. Now those rows
-  are left out before the cells are cut, and a note says how many. The same holds for `zone * bin`, `zone * density` and
-  `path * density`.
-- **A key prints all its rows to one precision, the one its largest row
-  needs.** A `size`, `opacity` or color key gave each row three significant
+  does.** In `zone * bin * mean + x(carat) + y(depth, limits = c(50, 70)) +
+  color(price)`, the diamonds deeper than 70 were still cut into cells with the
+  rest, and no note said a row was left out. Now those rows are left out before
+  the cells are cut, and a note says how many. The same holds for `zone * bin`,
+  `zone * density` and `path * density`.
+- **A legend prints all its rows to one precision, the one its largest row
+  needs.** A `size`, `opacity` or color legend gave each row three significant
   digits of its own, so a density whose smallest value is 8.97e-23 printed that
-  row as 0.0000000000000000000000897. It now prints 0, beside 0.0185 and
-  0.0369. Keys over small numbers can lose a last digit: 0.163, 0.0816 and 0
-  now read 0.163, 0.082 and 0.
-
-- **A `group` written for the whole plot beside points no longer stops the
-  plot.** `data(Oxboys) + x(age) + y(height) + group(Subject) + point + line`
+  row as 0.0000000000000000000000897. It now prints 0, beside 0.0185 and 0.0369.
+  Legends over small numbers can lose a last digit: 0.163, 0.0816 and 0 now read
+  0.163, 0.082 and 0.
+- **A `group` for the whole plot is no longer refused when the plot also has
+  points.** `data(Oxboys) + x(age) + y(height) + group(Subject) + point + line`
   was refused, because the `group` reached the points, which have nothing to
   split. It now splits the line into one line per boy and leaves the points
-  unchanged, with a message, and draws as `line + group(Subject) + point` does. With only points in the
-  plot, the `group` is still refused.
-
+  unchanged, with a message, and draws as `point + line + group(Subject)` does.
+  With only points in the plot, the `group` is still refused.
 - **Arranged plots that state different tick counts keep their own axes.** Two
-  plots sharing a column on one axis drew it once, with one plot's
+  plots sharing a column on one axis drew that axis once, with one plot's
   `tick_count`, while the other plot's gridlines followed its own count, so the
   labels and the gridlines did not match. A different `tick_count` (or `ticks`)
   now gives each plot its own axis, as a different `limits` or `reverse` does.
-
 - **A fully transparent hex color paints nothing, as `"transparent"` does.** An
   eight-digit hex color ending in `00`, such as `"#00000000"`, or a four-digit
-  one ending in `0`, is now read as `"transparent"`. `opacity` beside it was
-  accepted in silence and is now refused with the border color to use. In
-  `theme(background = )` it kept a white margin around the panel and now lets the
-  page show through. In `theme(strip = )` it was read as black and given a white
-  label, which now stays dark.
+  one ending in `0`, is now read as `"transparent"`. An `opacity` beside it
+  faded nothing and was accepted in silence. It is now refused, and the message
+  gives the `border_color` that carries the transparency, such as `"#4682b44d"`
+  for steelblue at 30%. In `theme(background = )` it kept a white margin around
+  the panel and now lets the page show through. In `theme(strip = )` it was read
+  as black, so the strip's label was white; the label is now dark.
 - **A summary on a `point` over two categories is refused.** In `point * mean +
-  x(continent) + y(era)` no axis holds a number to take the mean of, and the plot
-  drew every row with the mean left out. It now says that one axis must hold a
-  continuous column, or in the cube that `z(<column>)` is missing, as `bar` and
-  `line` already did.
+  x(continent) + y(era)` no axis holds a number to take the mean of, and the
+  plot drew every row with the mean left out. It now says that one axis must
+  hold a continuous column, or in the cube that `z(<column>)` is missing, as
+  `bar` and `line` already did.
 - **Each piece of a stacked bar on a log axis starts where the one below it
-  ends.** On a log `y`, every piece above the first was drawn from a foot in the
-  data's units, so it floated far up the axis and was cut off at the top of the
-  panel.
-- **A crowded cell in the cube names the column that crowds it.** With
-  `color(survived) + pattern(sex)` over a floor of `class` and `survived`, the
-  message suggested `facet(survived)`, a column the floor already places. It now
-  names `sex`, and for a bar it also offers `* stack`. A plain bar whose color
-  repeats a position is offered `bar * sum` or `bar * mean`, not a facet that
-  would leave every cell as crowded as before.
-- **In the cube, "no groups to pile up" no longer suggests
-  `stack(baseline = "center")`**, which the cube refuses.
-- **The cube's note about names it cannot fit reads "the cube's `x` axis has no
-  room for …"**, where it said "have" when several names were left off.
-- **In R on Windows, a line through many points draws whole.** A line or an area
-  through several hundred points, such as a daily series over four years, was
-  drawn correctly for its first part. It then jumped back to the left and drew
-  every later point with its `x` and `y` swapped. A brushed plot's page and a
-  file from `save_json()` could carry a broken table for the same reason. R on
-  macOS and Linux, and the other three languages, drew these plots correctly.
+  ends.** On a log `y`, every piece above the first started at a height computed
+  in the data's units, not on the log scale, so it was drawn far up the axis and
+  cut off at the top of the panel.
+- **The message about a crowded cell in the cube names the column that crowds
+  it.** With `color(survived) + pattern(sex)` over a floor of `class` and
+  `survived`, the message suggested `facet(survived)`, a column the floor
+  already places. It now names `sex`, and for a bar it also offers `* stack`.
+  When a plain bar's `color` maps the same column as a position, the message
+  suggests `bar * sum` or `bar * mean`, not a facet, which would leave every
+  cell as crowded as before.
+- **In the cube, a refusal no longer suggests what the cube refuses.** "No
+  groups to pile up" suggested `stack(baseline = "center")`, and `bar * sum *
+  jitter` suggested `dodge`. The second now suggests `* stack`, which piles a
+  bar's `color` groups in each cell of the floor. In the cube, `text * mean +
+  x(continent) + y(era) + z(life) + label(region)` was also told that
+  `label(era)` prints each mean, though the means are of `life`. It now gets
+  only the cube's own refusal, which names `point`.
+- **The cube's note about names it cannot fit now reads "has no room".** It
+  reads "the cube's `x` axis has no room for …", where it said "have" when
+  several names were left off.
+- **In R on Windows, a line through many points is drawn correctly to its end.**
+  A line or an area through several hundred points, such as a daily series over
+  four years, was drawn correctly for its first part. It then jumped back to the
+  left and drew every later point with its `x` and `y` swapped. A brushed plot's
+  page and a file from `save_json()` could carry a broken table for the same
+  reason. R on macOS and Linux, and the other three languages, drew these plots
+  correctly.
 
 ## 0.6.4 (2026-11-28)
 
