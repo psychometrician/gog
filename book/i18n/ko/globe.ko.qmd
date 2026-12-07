@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: globe.qmd, commit: bc89480c}
+gog-translation: {lang: ko, source: globe.qmd, commit: 3b79248d}
 ---
 
 # 지구본(globe)
@@ -182,6 +182,8 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 *"world borders에서: zone, x는 lon, y는 lat, country별로 묶음, color는 continent별, globe 공간에서."*
 
 원판의 가장자리에 걸친 나라를 보십시오. 이런 나라는 원판의 가장자리까지 안이 칠해지므로, 보이는 부분은 여전히 칠해진 지역으로 그려집니다.
+
+직접 준비한 shapefile이나 GeoJSON 같은 지도 파일의 경계도 지구본에 그릴 수 있습니다. 지도 장에서처럼 파일을 읽고([파일에 담긴 경계](map.qmd#boundaries-from-a-file)), `map()` 대신 `globe()`를 쓰면 됩니다. `turn`과 `tilt`는 그 지역의 한가운데 가까운 경도와 위도로 정해서, 지구본이 그 지역을 바라보게 합니다([바라보는 곳](#the-view)).
 
 ## 어두운 지구본에 그린 폭풍 진로 수천 개 {#thousands-of-storm-tracks-on-a-dark-globe}
 
