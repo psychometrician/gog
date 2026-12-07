@@ -533,13 +533,27 @@ jobs:
       - name: Stage the engine sources
         run: cd r-pkg/gog && sh .prepare
 
+      # `--build` also leaves the Windows binary, `gog_<version>.zip`, the file
+      # r-universe gives a Windows user, with its help pages, which a binary
+      # carries. It is kept below so a release round can install this same build
+      # on a Windows machine by hand: a binary carries an engine compiled for
+      # Windows, so no other machine can make it.
       - name: Build the tarball and install it, with no engine path
         run: |
           unset GOG_CLI_PATH
           mkdir -p "$RUNNER_TEMP/rbuild" "$RUNNER_TEMP/lib"
           cd "$RUNNER_TEMP/rbuild"
           R CMD build --no-build-vignettes --no-manual "$GITHUB_WORKSPACE/r-pkg/gog"
-          R CMD INSTALL --no-docs --library="$RUNNER_TEMP/lib" gog_*.tar.gz
+          R CMD INSTALL --build --library="$RUNNER_TEMP/lib" gog_*.tar.gz
+          ls -l gog_*.zip
+
+      - name: Keep the Windows binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: gog-r-windows-binary
+          path: ${{ runner.temp }}/rbuild/gog_*.zip
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Draw where the package meets the system
         run: |
