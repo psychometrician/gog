@@ -17,7 +17,7 @@
   "cookbook/over-time": "37ef70cc1715e9028a2ccf2c7ac5cc59fa3307b15e64d7c9efc260b9cc80188e",
   "cookbook/parts": "7b49ef4f7b9f5c6e1541177c54cef0d396db87bbce20635a798cd548d5380e60",
   "cookbook/reference": "866674f6673797b4ec5ef6e4a29d953ca2fb1a75df2f9c3a049151cd492d4fbc",
-  "cookbook/three-or-more": "f31a96211831e4612b4e8469cd85ead9e28cea595e51d04b7ba4a9866013e3a1",
+  "cookbook/three-or-more": "d2c888128a83d05ec66694421edd308ee5517e1fc4ced5450cb108fa5b442866",
   "cookbook/two-variables": "5b96a950bcb61412c6da60e08e5ab21e41f82594d0765feed75f5a4898390192",
   "coverage": "1ff7a5c5905840a2c1f7a2cfa2e3b35361d7c74eef9e63101743c67887b180b5",
   "data": "43991ec7baa84ffc037869477a237177c54ed0cc401d9ece0987dd57e13c1353",
@@ -26,7 +26,7 @@
   "faceting": "d1bef0a9418f7c276b729ee54d7c4f85d93883ac133cafe0639929e74205e399",
   "first-plot": "1bde7a5b3a2941f3823fbce6538f73a17c13ccbc58a2430cfb520bda8641ba48",
   "flow": "d6b14c0781f0dbd87a812a344c990015c0637622143ec3c74adceeb8b9bdfc5e",
-  "globe": "c70465760ced696f99c14345edbcf3b7c6cb4f712138fba72f84771c9d89dfde",
+  "globe": "8016bf2a25254ec1d92e42cd6e9fb96256b81dd153b63f85ff7dd1afc37c8861",
   "grammar": "4ffa70edd2523b60d07c6bb9f398514ee9fa2cbde419a22d49c16300a0d6da6a",
   "index": "54273d536499df26e4ccd7e63deecfec0df8885d7e25af88b3eb14ac29fb1972",
   "kernel-card": "d689a67f70f0fcd61d7fe253a46fbf8ef2cda7f201d019b018b13ab9f9ac88aa",
@@ -70,5 +70,5 @@
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
  "engine": "8cba2f9f17283ee28d7af44a8afb149fa2e76b62d13831e9dc1611ddd0c5dc3a",
- "sentences": 1554
+ "sentences": 1555
 }

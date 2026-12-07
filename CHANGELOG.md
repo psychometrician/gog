@@ -308,6 +308,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   reads `n × span` rows rounded down, as `loess()` counts them. A written span
   that leaves each local fit of a band fewer than five rows is refused (it was
   four); the default draws every group it drew before.
+- **`quakes_fiji` groups depth as seismologists do.** As `gog_table()` reads
+  it, its column `slab`, eight bands of 90 km, is replaced by `depth_class`,
+  the three classes of depth used in seismology: shallow (0 to 70 km),
+  intermediate (70 to 300 km) and deep (300 to 700 km), declared in that order.
+  A sentence with `facet(slab)`, `color(slab)` or `play(slab)` names a column
+  the table no longer has; write `depth_class`. `elevation` is unchanged.
 
 ### Fixed
 

@@ -215,11 +215,9 @@ ripples <- .gog_read("ripples")
 ripples$tank <- .gog_ordered(ripples$tank, c("Shallow", "Deep"))
 
 quakes_fiji <- .gog_read("quakes_fiji")
-.edges <- seq(0, 720, by = 90)
-quakes_fiji$slab <- .gog_ordered(
-  quakes_fiji$slab,
-  paste0(utils::head(.edges, -1), "-", .edges[-1], " km"))
-rm(.edges)
+quakes_fiji$depth_class <- .gog_ordered(
+  quakes_fiji$depth_class,
+  c("shallow, 0-70 km", "intermediate, 70-300 km", "deep, 300-700 km"))
 
 # The EPA's fuel economy figures for 38 car models, from ggplot2. `cyl` is a
 # number of cylinders the book facets by, a category, so it is text, in the order
@@ -343,7 +341,7 @@ stopifnot(
   length(unique(gapminder_asia$country)) == 5,
   length(unique(gm_asia$country)) == 33,
   nrow(quakes_fiji) == 1000,
-  !anyNA(quakes_fiji$slab),
+  !anyNA(quakes_fiji$depth_class),
   nrow(mpg) == 234, !anyNA(mpg$cyl),
   nrow(diamonds) == 53940,
   !anyNA(census$age),

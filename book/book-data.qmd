@@ -247,7 +247,7 @@ the declared order.
 |---|---|---|---|---|
 | `winds` | wind observations, one per row | `direction` | N, NE, E, SE, S, SW, W, NW | yes |
 | | | `season` | Summer, Winter | no |
-| `quakes_fiji` | 1,000 earthquakes near Fiji | `slab` | 0-90 km to 630-720 km, shallowest first | no |
+| `quakes_fiji` | 1,000 earthquakes near Fiji | `depth_class` | shallow, 0-70 km; intermediate, 70-300 km; deep, 300-700 km | no |
 | `six_weeks` | a shop's orders on 42 consecutive days | `weekday` | Mon to Sun | no |
 | | | `week` | Week 1 to Week 6 | yes |
 | `quakes_2011` | the earthquakes of magnitude 5 or more in 2011, week by week | `age` | this week, 1 week ago, 2 weeks ago, 3 weeks ago | yes |

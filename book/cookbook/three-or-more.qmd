@@ -475,39 +475,40 @@ do not lie on this sheet. They form a separate group. That sheet lies in three
 dimensions, so drawing it takes three positions. Any two of them show it
 flattened onto the page.
 
-The table also has `slab`, which holds each quake's depth in 90 km slices.
-`play(slab)` shows the slices one after another:
+The table also has `depth_class`, which puts each quake in one of the three
+classes of depth that seismologists use: shallow, intermediate and deep.
+`play(depth_class)` shows the classes one after another:
 
 ```{r}
 data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
-  space(turn = 120, tilt = 20) + play(slab)
+  space(turn = 120, tilt = 20) + play(depth_class)
 ```
 
 *"Given quakes Fiji: points, x is east, y is north, z is elevation, turned 120,
-tilted 20, played by slab."*
+tilted 20, played by depth class."*
 
 In the web edition the frames play one after another. As they run, the points
 move down, and their eastern end moves west. That movement is the slope of the
-sheet, read one slice at a time. Here each frame is a slice of depth, not a
+sheet, read one class at a time. Here each frame is a class of depth, not a
 moment in time. `play` steps through the values of a column with a declared
-order, whether that column holds years or kilometers.
+order, whether that column holds years or classes of depth.
 
-In the PDF, only the first frame is drawn, the slice from 0 to 90 km, and the
-panels below replace the motion. They lay the same slices out across the page
-instead of showing them one after another in time:
+In the PDF, only the first frame is drawn, the shallow class from 0 to 70 km,
+and the panels below replace the motion. They lay the same classes out across
+the page instead of showing them one after another in time:
 
 ```{r}
 data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
-  space(turn = 120, tilt = 20) | facet(slab, wrap = 4)
+  space(turn = 120, tilt = 20) | facet(depth_class)
 ```
 
 *"Given quakes Fiji: points, x is east, y is north, z is elevation, turned 120,
-tilted 20, split into panel columns by slab, wrapped at 4."*
+tilted 20, split into panel columns by depth class."*
 
-The eight panels share one set of scales. You compare two depths by looking from
+The three panels share one set of scales. You compare two classes by looking from
 one panel to the next, not by remembering the frame that just played. Whether
 you choose panels or frames depends on your readers. Panels let them compare any
-two slices, and frames let them see the movement. [Play](../play.qmd) compares
+two classes, and frames let them see the movement. [Play](../play.qmd) compares
 the two in more detail.
 
 ## What if every column is categorical? {#what-if-every-column-is-categorical}

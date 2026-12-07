@@ -985,21 +985,23 @@ quakes_fiji <- data.frame(
   elevation = -datasets::quakes$depth,
   magnitude = datasets::quakes$mag
 )
-# Depth in 90 km bands, ordered shallow to deep. This is what `play` advances
-# through in the cookbook, and it is there to make one point: the frames run
+# Depth in the three classes seismology uses (ruled 2026-12-06): shallow to
+# 70 km, intermediate to 300 km, deep to 700 km. It replaced eight 90 km bands
+# named `slab`, whose edges meant nothing in the field, and whose name does: a
+# slab is the sheet of ocean floor sinking into the earth, the sheet the cube
+# draws. Three groups also give the faceted globes room to be read. This is what
+# `play` advances through in the cookbook, to make one point: the frames run
 # along *any* ordered column, and this one is not time. A factor fixes the order,
 # because the labels are text and text otherwise runs alphabetically.
-.edges <- seq(0, 720, by = 90)
-quakes_fiji$slab <- cut(
-  datasets::quakes$depth, breaks = .edges, include.lowest = TRUE,
-  labels = paste0(utils::head(.edges, -1), "-", .edges[-1], " km")
+quakes_fiji$depth_class <- cut(
+  datasets::quakes$depth, breaks = c(0, 70, 300, 700), include.lowest = TRUE,
+  labels = c("shallow, 0-70 km", "intermediate, 70-300 km", "deep, 300-700 km")
 )
 stopifnot(
   nrow(quakes_fiji) == 1000,
-  # Every event lands in a band: the deepest is 680 km, so 720 covers them all.
-  !anyNA(quakes_fiji$slab)
+  # Every event lands in a class: the deepest is 680 km, so 700 covers them all.
+  !anyNA(quakes_fiji$depth_class)
 )
-rm(.edges)
 
 # -- What eight pantry staples are made of (the cluster tree) ----------------
 # One row is one (food, nutrient) pair, the long form a tile plot reads

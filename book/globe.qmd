@@ -407,8 +407,9 @@ data(population_spikes) + bar + x(lon) + y(lat) + z(people, scale = "log") +
 ## Earthquakes counted in cells {#earthquakes-counted-in-cells}
 
 Near Fiji, the thousand earthquakes of the chapter's first plot overlap, and
-overlapping points cannot be counted. The map chapter counted them in cells of
-longitude and latitude
+overlapping points cannot be counted. The earthquakes are the rows of the
+`quakes_fiji` table, shown at [the top of this chapter](#title-block-header).
+The map chapter counted them in cells of longitude and latitude
 ([Where the earthquakes gather](map.qmd#where-the-earthquakes-gather)). The
 globe draws the same cells from the same sentence, with two changes: `globe()`
 in place of `map()`, and no `limits`, because a globe has no axes. `zone * bin`
@@ -428,7 +429,10 @@ the globe."*
 
 The cells with the most earthquakes form the same strip as on the map, just east
 of 180 degrees. The globe also draws the cells of `zone * bin * density` and the
-bands of `zone * density`, as the map does.
+bands of `zone * density`, as the map does
+([Where the earthquakes gather](map.qmd#where-the-earthquakes-gather)).
+`zone * bin * density` divides each count by the cell's area on the earth, and
+`zone * density` needs no cells.
 
 Two shades of one color are hard to compare exactly, and two lengths are easy.
 So a count can also be the length of a spike, as population was in
@@ -462,49 +466,57 @@ as the height of its bar ([Transforms in the
 cube](space.qmd#transforms-in-the-cube)).
 
 A spike is one line, so it shows one number. `quakes_fiji` also has a column
-`slab`, which puts each earthquake in one of 8 depth bands, from 0-90 km to
-630-720 km. The bands of one cell share its one line, where the longest spike
-hides the rest, so gog refuses a `color()` split of the spikes:
+`depth_class`. It puts each earthquake in one of the three classes of depth that
+seismologists use: shallow (0 to 70 km), intermediate (70 to 300 km) and deep
+(300 to 700 km). The classes of one cell share its one line,
+where the longest spike hides the rest, so gog refuses a `color()` split of the
+spikes:
 
 ```{r}
 #| error: true
-data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) + color(slab) +
-  globe(turn = 105, tilt = -15)
+data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) +
+  color(depth_class) + globe(turn = 105, tilt = -15)
 ```
 
-The message names two ways to show each depth band: a globe for each band with
-`| facet(slab)`, or a frame for each band with `play(slab)`. With
-`facet(slab, wrap = 4)`, the eight globes are drawn in two rows of four
-([Folding a long line of panels](faceting.qmd#folding-a-long-line-of-panels)).
-`world_borders` has no column `slab`, so its coastlines are drawn on every globe
+The message names two ways to show each class: a globe for each class with
+`| facet(depth_class)`, or a frame for each class with `play(depth_class)`.
+The plot below stacks the three globes in one column with `/ facet(depth_class)`
+instead, so each globe is larger than in a row of three
+([Panels stacked](faceting.qmd#panels-stacked)). `theme(height = 1700)` makes
+the plot tall enough for them. `globe(turn = 135, tilt = -20)` puts Fiji closer
+to the center of each disk than in the plot titled "A spike for each cell". Near
+the center, the cells around Fiji are drawn larger, and each spike still shows
+most of its length. `world_borders` has no column `depth_class`, so its
+coastlines are drawn on every globe
 ([A layer without the facet column](faceting.qmd#a-layer-without-the-facet-column)):
 
 ```{r}
 data(quakes_fiji) + bar * bin(width = 2) + x(east) + y(north) +
   data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "gray") +
-  globe(turn = 105, tilt = -15) + title("A globe for each depth band") |
-  facet(slab, wrap = 4)
+  globe(turn = 135, tilt = -20) + title("A globe for each depth class") +
+  theme(height = 1700) /
+  facet(depth_class)
 ```
 
 *"Given quakes Fiji: bars derived by bin at width 2, x is east, y is north; then
 given the world borders: paths, x is lon, y is lat, grouped by piece, on the
-globe, split into panel columns by slab, wrapped at 4."*
+globe, split into panel rows by depth class."*
 
-On all eight globes the same count draws a spike of the same length, so spikes
-can be compared across globes. The longest is in the band from 540 to 630 km,
-where 75 of its 221 earthquakes fall in one cell, just east of 180 degrees. The
-three bands nearest the surface, down to 270 km, spread over 21 to 41 cells
-each, with at most 25 earthquakes in any one cell.
+On all three globes the same count draws a spike of the same length, so spikes
+can be compared across globes. The longest spike is on the globe of deep
+earthquakes, where 99 of its 452 earthquakes fall in one cell, just east of 180
+degrees. The shallow and the intermediate earthquakes spread over 39 and 41
+cells, with at most 28 earthquakes in any one cell.
 
-In the cube, `* stack` with `color(slab)` divides each cell's bar into a piece
-for each depth band. On the globe gog refuses it, because a spike is a line too
+In the cube, `* stack` with `color(depth_class)` divides each cell's bar into a
+piece for each class. On the globe gog refuses it, because a spike is a line too
 thin to show its pieces separately:
 
 ```{r}
 #| error: true
 data(quakes_fiji) + bar * bin(width = 2) * stack + x(east) + y(north) +
-  color(slab) + globe(turn = 105, tilt = -15)
+  color(depth_class) + globe(turn = 105, tilt = -15)
 ```
 
 The message says to drop `* stack`, and gives the same two directions as for the
@@ -512,8 +524,8 @@ The message says to drop `* stack`, and gives the same two directions as for the
 
 ## Depth in the cube {#the-depth-goes-to-the-cube}
 
-On a globe, `z` is the length of a spike. `slab` says only which band each depth
-falls in. The depth itself is the column `elevation`, the distance below the
+On a globe, `z` is the length of a spike. `depth_class` says only which class
+each depth falls in. The depth itself is the column `elevation`, the distance below the
 surface, written as a negative number. That number is not a height to raise
 above the surface. It is a third coordinate of the place itself, and on a globe
 only a `bar` reads `z`. So gog refuses this sentence:
@@ -528,23 +540,43 @@ The message names three things you can do instead: add a `bar` layer, drop
 `z()`, or drop `globe()` for the cube.
 
 A place with a depth belongs in the cube, the space with a third position.
-`space()` takes `turn` and `tilt`, as `globe()` does. `color(slab)` gives each
-depth band its own color:
+`space()` takes `turn` and `tilt`, as `globe()` does. `color(depth_class)` gives
+each class its own color:
 
 ```{r}
 data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
-  color(slab) + space(turn = 130, tilt = 25) +
+  color(depth_class) + space(turn = 130, tilt = 25) +
   title("The same earthquakes, read by depth")
 ```
 
 *"Given quakes Fiji: points, x is east, y is north, z is elevation, color by
-slab."*
+depth class."*
 
 On the globe, depth had no position, so a deep earthquake and a shallow one at
 the same longitude and latitude were drawn at the same place. In the cube, depth is a third position, so they
 separate. Most of them lie along one sloping sheet: the ocean floor, sinking
 into the earth. Drag this one too. The drag that turns the earth on a globe
 turns the cube here.
+
+You do not need the three classes to color the earthquakes by depth.
+`color(elevation)` colors each earthquake by its own depth. `palette("viridis")`
+runs from dark purple for the deepest earthquakes to yellow for those nearest
+the surface ([Sequential ramps](channels.qmd#ramps)):
+
+```{r}
+data(quakes_fiji) + point + x(east) + y(north) + z(elevation) +
+  color(elevation) + palette("viridis") + space(turn = 130, tilt = 25) +
+  title("The same earthquakes, colored by elevation")
+```
+
+*"Given quakes Fiji: points, x is east, y is north, z is elevation, color by
+elevation, with the viridis palette."*
+
+Here `color()` and `z` both show `elevation`. On the page, how high a point is
+drawn depends on its `east` and `north` as well as on its depth. So color is the
+easier way to read depth as you turn the cube. The ramp shows small differences
+in depth. The three classes put each earthquake in a group with a name:
+shallow, intermediate or deep.
 
 ## Bands raised along the radius {#bands-raised-along-the-radius}
 
@@ -557,7 +589,9 @@ its two levels, so each band becomes a plateau. Every edge of a plateau is a
 contour line of the density.
 
 Near the center of the disk you look straight down on the plateaus, so their
-heights do not show. So the view below faces longitude 115 and latitude -15.
+heights do not show, and they look like the flat bands of
+`zone * density(levels = 8)`. So the view below faces longitude 115 and latitude
+-15.
 Fiji is then near the right edge of the disk, where you see the plateaus from
 the side:
 
