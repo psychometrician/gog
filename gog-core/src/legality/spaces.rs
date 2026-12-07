@@ -508,7 +508,10 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                     let t = transform_name(t);
                     let reads = crate::transform::has_reduction(&layer.transforms);
                     let column = if reads { " + z(<column>)" } else { "" };
-                    let flat = if z.is_some() { "`z()` and `space()`" } else { "`space()`" };
+                    // No flat offer (ruled 2026-12-07): "drop `z()` and `space()`"
+                    // left a `text * mean` whose measured column had no axis, and a
+                    // `label` naming a column the mean replaces, so it was refused flat.
+                    // The two forms offered here both draw in the cube.
                     out.push(Diagnostic {
                         kind: DiagnosticKind::Unsupported,
                         message: format!(
@@ -518,7 +521,7 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                              the marks the cube draws, `bar`, `point`, `box` and `interval` \
                              read the floor that way. `point * {t} + x(<a>) + y(<b>){column} + \
                              space()` draws it as a dot in each cell, and `bar * {t}` as a \
-                             bar. To draw `{m} * {t}` flat, drop {flat}."
+                             bar."
                         ),
                     });
                     continue;
@@ -1002,12 +1005,23 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
             let chain = std::iter::once("bar")
                 .chain(layer.transforms.iter().map(transform_name))
                 .collect::<Vec<_>>().join(" * ");
+            // The split goes with the pile (ruled 2026-12-07): a spike split by
+            // a column is refused too, so "drop the pile" alone led to a second
+            // refusal. The channel is named as the reader wrote it.
+            let drop = match split.and_then(|f| {
+                [Channel::Color, Channel::Group, Channel::Pattern, Channel::Shape]
+                    .into_iter()
+                    .find(|ch| layer.encodings.get(ch).is_some_and(|d| d.field == f))
+            }) {
+                Some(ch) => format!("Drop `* {t}` and `{}({each})`", channel_name(&ch)),
+                None => format!("Drop `* {t}`"),
+            };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: format!(
                     "gog: `{chain}` on a `globe()` would cut each spike into the groups' \
                      pieces, and a spike is a line too thin to show its pieces separately. \
-                     Drop `* {t}`. To show each `{each}`, give it its own globe with \
+                     {drop}. To show each `{each}`, give it its own globe with \
                      `| facet({each})`, or its own frame with `play({each})`."
                 ),
             });
@@ -1375,13 +1389,20 @@ fn check_measure_on_a_place(out: &mut Vec<Diagnostic>, spec: &PlotSpec, space: &
         } else {
             format!("`path * density + x(<lon>) + y(<lat>) + {space}()` draws it as contour lines")
         };
+        // Flat, the measurement takes `y`, so the latitude bound there goes too
+        // (ruled 2026-12-07): "drop the space" alone kept a `y` the flat chain
+        // refuses as a column it never reads.
+        let flat = match spec.position_for(layer, &Channel::Y) {
+            Some(d) => format!("Drop `{space}()` and `y({})`", d.field),
+            None => format!("Drop `{space}()`"),
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{chain}` writes its own measurement on a position, and a `{space}()` \
                  plot spends both positions on the place: `x` is longitude and `y` is \
-                 latitude, so the measurement would be drawn as degrees. Drop `{space}()` to \
-                 draw `{chain}` flat. To show where rows gather on the {space}, {gather}."
+                 latitude, so the measurement would be drawn as degrees. {flat} to draw \
+                 `{chain}` flat. To show where rows gather on the {space}, {gather}."
             ),
         });
     }
@@ -2018,6 +2039,27 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
         .map(|(_, s)| *s);
     let m = mark_name(&layer.mark);
     let unit = if summarizes { "group" } else { "row" };
+    // **A split offered as the fix is checked to clear every cell** (ruled
+    // 2026-12-07). On `titanic`, `bar + color(survived) + pattern(sex)` over a
+    // floor of `class` and `survived` was told `| facet(sex)`, and each cell of
+    // each cube still held two rows, one for each `age`. So the cells are counted
+    // again with the offered column among the keys, and where some cell still
+    // holds more than one, the offer summarizes the rows as well.
+    let cleared_by = |s: &str| -> bool {
+        let mut seen: HashMap<Vec<String>, std::collections::HashSet<Vec<String>>> =
+            HashMap::new();
+        for r in 0..df.len() {
+            let mut key: Vec<String> = keys.iter().map(|k| text(k, r)).collect();
+            key.push(text(s, r));
+            let unit: Vec<String> = if summarizes {
+                splits.iter().map(|sp| text(sp, r)).collect()
+            } else {
+                vec![r.to_string()]
+            };
+            seen.entry(key).or_default().insert(unit);
+        }
+        seen.values().all(|u| u.len() <= 1)
+    };
     let mut ways: Vec<String> = Vec::new();
     if let Some(s) = splitting {
         // A bar can pile the groups in one column since `stack` was built in the
@@ -2029,8 +2071,14 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
                 " To pile them in one bar in each cell, add `* stack` and `color({s})`."),
             _ => String::new(),
         };
-        ways.push(format!("To show each `{s}`, give it its own cube with `| facet({s})`, \
-                           or its own frame with `play({s})`.{pile}"));
+        if cleared_by(s) || summarizes || layer.mark != Mark::Bar {
+            ways.push(format!("To show each `{s}`, give it its own cube with `| facet({s})`, \
+                               or its own frame with `play({s})`.{pile}"));
+        } else {
+            ways.push(format!("To show each `{s}`, give it its own cube with `| facet({s})`, \
+                               or its own frame with `play({s})`, and summarize the rows left \
+                               in each cell with `bar * sum` or `bar * mean`.{pile}"));
+        }
     }
     if !summarizes {
         ways.push(match splitting {

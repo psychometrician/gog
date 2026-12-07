@@ -526,8 +526,8 @@ data(quakes_fiji) + bar * bin(width = 2) * stack + x(east) + y(north) +
   color(depth_class) + globe(turn = 105, tilt = -15)
 ```
 
-The message says to drop `* stack`, and gives the same two directions as for the
-`color()` split.
+The message says to drop `* stack` and `color(depth_class)`, and gives the same
+two directions as for the `color()` split.
 
 ## Depth in the cube {#the-depth-goes-to-the-cube}
 

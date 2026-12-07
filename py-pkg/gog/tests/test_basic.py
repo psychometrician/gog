@@ -5588,6 +5588,31 @@ assert "`* stack` in place of `* jitter`" in _jittered and "`dodge`" not in _jit
 ok("a refusal offers a sentence that runs (a dated spike, ticks off the axis, a cut zone's group, the cube's jitter)")
 
 
+# --- An offer draws in the space it was made in -----------------------------------------
+# Ruled 2026-12-07, from the 0.6.5 test round. A pile of spikes drops its split with the
+# pile; a count on a map drops `y` with the map; a crowded cell that a facet leaves crowded
+# is also summed; a surface without the cube is offered the reader's own sentence. And a
+# key of one value prints it once, with no strip. The same block runs in all four bindings.
+_q = {"east": [178.0, 179.0, 181.0, 182.0], "north": [-20.0, -19.0, -18.0, -17.0],
+      "side": ["w", "w", "e", "e"]}
+_piled = _said(data(_q, name="q") + bar * bin * stack + x(col.east) + y(col.north)
+               + color(col.side) + globe())
+_counted = _said(data(_q, name="q") + point * bin + x(col.east) + y(col.north) + map())
+_p = {"k": list("aaaabbbb"), "m": list("yyyynnnn"), "sex": list("MMFFMMFF"),
+      "age": list("ACACACAC"), "n": [5.0, 1.0, 4.0, 2.0, 6.0, 3.0, 7.0, 1.0]}
+_crowded = _said(data(_p, name="p") + bar + x(col.k) + y(col.m) + z(col.n) + color(col.sex))
+_sheet = _said(data(_q, name="q") + surface * density(levels=5) + x(col.east) + y(col.north))
+assert "Drop `* stack` and `color(side)`" in _piled, _piled
+assert "Drop `map()` and `y(north)` to draw `point * bin` flat" in _counted, _counted
+assert "summarize the rows left in each cell with `bar * sum`" in _crowded, _crowded
+assert "`surface * density(levels = 5) + x(east) + y(north) + space()`" in _sheet, _sheet
+assert _said(data(_p, name="p") + bar * sum + x(col.k) + y(col.m) + z(col.n) + color(col.sex)
+             | facet(col.sex)) == "", "the crowded cell's offer draws"
+_svg = render_svg(data({"k": list("aabbcc")}, name="k") + bar * count + x(col.k) + color(col.count))
+assert _svg.count(">2<") == 1 and "linearGradient" not in _svg, "a key of one value prints it once"
+ok("an offer draws in its own space, and a key of one value prints it once")
+
+
 # --- A log z draws in the cube; on a globe a power z draws and a log z is refused --------
 # The cube refused a log `z` as unbuilt until 2026-11-12. On a globe a spike takes a
 # power scale and draws as the square roots do, and a log is refused, since the

@@ -8296,6 +8296,42 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5
+# test round). A pile of spikes drops its split with the pile; a count on a map
+# drops `y` with the map; a crowded cell that a facet leaves crowded is also
+# summed; a surface without the cube is offered the reader's own sentence. And a
+# key of one value prints it once, with no strip. The same block runs in all
+# four bindings.
+# ---------------------------------------------------------------------------
+local({
+  said <- function(p) tryCatch({ render_svg(p); "" }, error = function(e) conditionMessage(e))
+  q <- data.frame(east = c(178, 179, 181, 182), north = c(-20, -19, -18, -17),
+                  side = c("w", "w", "e", "e"))
+  piled <- said(data(q) + bar * bin * stack + x(east) + y(north) + color(side) + globe())
+  counted <- said(data(q) + point * bin + x(east) + y(north) + map())
+  p <- data.frame(k = c("a", "a", "a", "a", "b", "b", "b", "b"),
+                  m = c("y", "y", "y", "y", "n", "n", "n", "n"),
+                  sex = c("M", "M", "F", "F", "M", "M", "F", "F"),
+                  age = c("A", "C", "A", "C", "A", "C", "A", "C"),
+                  n = c(5, 1, 4, 2, 6, 3, 7, 1))
+  crowded <- said(data(p) + bar + x(k) + y(m) + z(n) + color(sex))
+  sheet <- said(data(q) + surface * density(levels = 5) + x(east) + y(north))
+  if (!grepl("Drop `* stack` and `color(side)`", piled, fixed = TRUE) ||
+      !grepl("Drop `map()` and `y(north)` to draw `point * bin` flat", counted, fixed = TRUE) ||
+      !grepl("summarize the rows left in each cell with `bar * sum`", crowded, fixed = TRUE) ||
+      !grepl("`surface * density(levels = 5) + x(east) + y(north) + space()`", sheet, fixed = TRUE))
+    stop("FAIL: an offer should draw in its own space: ",
+         paste(piled, counted, crowded, sheet, sep = "\n"))
+  if (nzchar(said(data(p) + bar * sum + x(k) + y(m) + z(n) + color(sex) | facet(sex))))
+    stop("FAIL: the crowded cell's offer should draw")
+  k <- data.frame(k = c("a", "a", "b", "b", "c", "c"))
+  svg <- render_svg(data(k) + bar * count + x(k) + color(count))
+  if (lengths(regmatches(svg, gregexpr(">2<", svg))) != 1 || grepl("linearGradient", svg))
+    stop("FAIL: a key of one value should print it once, with no strip")
+  cat("PASS: an offer draws in its own space, and a key of one value prints it once\n")
+})
+
+# ---------------------------------------------------------------------------
 # A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a
 # globe a spike takes a power scale and draws as the square roots do, and a log
 # is refused, since the surface stands for zero (ruled 2026-12-06). The same

@@ -572,6 +572,83 @@ fn a_message_in_the_cube_offers_only_what_the_cube_draws() {
     assert!(!out.is_empty() && !out.iter().any(|m| m.contains("prints each mean")), "{out:?}");
 }
 
+/// **A suggestion draws in the space it was offered in** (ruled 2026-12-07). Five
+/// refusals on a map, on a globe and in the cube offered a sentence that was
+/// refused in turn, and the surface's offered columns no table has. Each offer is
+/// taken here and checked.
+#[test]
+fn a_suggestion_on_a_map_a_globe_or_in_the_cube_draws() {
+    let fatal = |s: &PlotSpec, d: &HashMap<String, DataFrame>| check(s, d).into_iter()
+        .filter(|x| x.is_fatal()).map(|x| x.message).collect::<Vec<_>>();
+    let globe = || CoordSpace::Globe(crate::ir::GlobeView::default());
+    let map = || CoordSpace::Map(crate::ir::MapView::default());
+
+    // A pile of spikes: the split goes with the pile, and the facet it offers draws.
+    let piled = base().coord(globe()).layer(Layer::new(Mark::Bar).transform(Transform::Bin)
+        .transform(Transform::Stack).encode(Channel::Color, "continent"));
+    let out = fatal(&piled, &data()).join("\n");
+    assert!(out.contains("Drop `* stack` and `color(continent)`"), "{out}");
+    let each = base().coord(globe()).layer(Layer::new(Mark::Bar).transform(Transform::Bin))
+        .facet_col("continent");
+    assert!(fatal(&each, &data()).is_empty(), "{:?}", fatal(&each, &data()));
+
+    // A measurement on a place: flat, the `y` goes too, and what is left draws.
+    for coord in [map(), globe()] {
+        let binned = base().coord(coord).layer(Layer::new(Mark::Point).transform(Transform::Bin));
+        let out = fatal(&binned, &data()).join("\n");
+        assert!(out.contains("and `y(life)` to draw `point * bin` flat"), "{out}");
+    }
+    let flat = PlotSpec::new().data("t").x("gdp").layer(Layer::new(Mark::Point).transform(Transform::Bin));
+    assert!(fatal(&flat, &data()).is_empty(), "{:?}", fatal(&flat, &data()));
+
+    // A crowded cell that the offered split does not clear: the offer summarizes.
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let people = HashMap::from([("p".to_string(), DataFrame::new()
+        .with_str("class", s(&["1st", "1st", "1st", "1st", "2nd", "2nd", "2nd", "2nd"]))
+        .with_str("fate", s(&["Yes", "Yes", "Yes", "Yes", "No", "No", "No", "No"]))
+        .with_str("sex", s(&["M", "M", "F", "F", "M", "M", "F", "F"]))
+        .with_str("age", s(&["A", "C", "A", "C", "A", "C", "A", "C"]))
+        .with_float("n", vec![5.0, 1.0, 4.0, 2.0, 6.0, 3.0, 7.0, 1.0]))]);
+    let cube = |l: Layer| {
+        let mut sp = PlotSpec::new().data("p").x("class").y("fate").layer(l);
+        sp.z = Some(ChannelDef::field("n"));
+        sp
+    };
+    let crowded = fatal(&cube(Layer::new(Mark::Bar).encode(Channel::Color, "sex")), &people).join("\n");
+    assert!(crowded.contains("`| facet(sex)`")
+        && crowded.contains("summarize the rows left in each cell with `bar * sum`"), "{crowded}");
+    let taken = cube(Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "sex"))
+        .facet_col("sex");
+    assert!(fatal(&taken, &people).is_empty(), "{:?}", fatal(&taken, &people));
+    // Where the split does clear every cell, the offer is the split alone.
+    let one_age = HashMap::from([("p".to_string(), people["p"].take_rows(&[0, 2, 4, 6]))]);
+    let cleared = fatal(&cube(Layer::new(Mark::Bar).encode(Channel::Color, "sex")), &one_age).join("\n");
+    assert!(cleared.contains("`| facet(sex)`") && !cleared.contains("rows left in each cell"),
+        "{cleared}");
+
+    // In the cube, `text * mean` is offered no flat form, and a point's pile only
+    // the cube's own refusal.
+    let mut text = PlotSpec::new().data("t").x("continent").y("region")
+        .layer(Layer::new(Mark::Text).transform(Transform::Mean).encode(Channel::Label, "value"));
+    text.z = Some(ChannelDef::field("value"));
+    let out = fatal(&text, &data()).join("\n");
+    assert!(!out.is_empty() && !out.contains("flat"), "{out}");
+    let mut dots = PlotSpec::new().data("t").x("continent").y("region")
+        .layer(Layer::new(Mark::Point).transform(Transform::Stack));
+    dots.z = Some(ChannelDef::field("value"));
+    let out = fatal(&dots, &data()).join("\n");
+    assert!(out.contains("in `space()` is valid grammar") && !out.contains("point * count * stack")
+        && !out.contains("point * bin * stack"), "{out}");
+
+    // A surface without the cube is offered the reader's own sentence.
+    let mut sheet = Layer::new(Mark::Surface).transform(Transform::Density);
+    sheet.density = Some(crate::ir::DensitySpec { adjust: None, bandwidth: None, levels: Some(5),
+        compare: None, reach: None, places: None, support: (None, None) });
+    let out = fatal(&base().layer(sheet), &data()).join("\n");
+    assert!(out.contains("`surface * density(levels = 5) + x(gdp) + y(life) + space()`")
+        && !out.contains("x(a)"), "{out}");
+}
+
 /// **A spike takes a power scale** (ruled 2026-12-06, reversing 2026-08-17's
 /// "`z` takes no `scale`"). A power scale says how a value becomes a length and
 /// needs no drawn axis; a log has no zero for the surface to stand for, and a

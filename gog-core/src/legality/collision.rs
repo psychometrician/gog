@@ -394,6 +394,12 @@ pub(super) fn check_stack(
     if layer.transforms.iter().any(is_whole_picture) {
         return;
     }
+    // In the cube a point's pile is refused by the cube's own message (ruled
+    // 2026-12-07). The dot plot's directions below offer `point * bin * stack` and
+    // `point * count * stack`, which the cube refuses in turn.
+    if layer.mark == Mark::Point && space_of(spec) == SpaceKind::Space {
+        return;
+    }
     // 2a. A point's pile is a count of rows, so it asks for the transform that
     // counts them — not for a split, which it does not need.
     if layer.mark == Mark::Point {

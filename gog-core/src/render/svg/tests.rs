@@ -15256,11 +15256,13 @@ fn a_plain_path_is_not_colored_by_a_column_called_level() {
 #[test]
 fn a_layouts_degree_keys_read_the_drawn_nodes() {
     let table = |own_degree: bool| {
+        // Degrees 3, 2, 2 and 1, so the key has a range to draw as a strip: a key
+        // of one value is one row with no strip (ruled 2026-12-07).
         let mut df = DataFrame::new()
-            .with_str("a", ["u", "u", "v"].iter().map(|s| s.to_string()).collect())
-            .with_str("b", ["v", "w", "w"].iter().map(|s| s.to_string()).collect());
+            .with_str("a", ["u", "u", "v", "u"].iter().map(|s| s.to_string()).collect())
+            .with_str("b", ["v", "w", "w", "x"].iter().map(|s| s.to_string()).collect());
         if own_degree {
-            df = df.with_float("degree", vec![99.0, 99.0, 99.0]);
+            df = df.with_float("degree", vec![99.0, 99.0, 99.0, 99.0]);
         }
         HashMap::from([("t".to_string(), df)])
     };
@@ -16259,10 +16261,12 @@ fn arranged_plots_that_disagree_on_reverse_draw_two_axes() {
 /// own value, and the plot draws the ramp's key.
 #[test]
 fn a_numeric_color_gives_each_bar_its_own_color_from_the_ramp() {
+    // The first row three times, so the cube's cells hold different counts: a
+    // key of one value is one row with no strip (ruled 2026-12-07).
     let t = HashMap::from([("t".to_string(), DataFrame::new()
-        .with_str("kind", ["a", "a", "a", "b", "b", "c"].iter().map(|s| s.to_string()).collect())
-        .with_float("v", vec![1.0, 2.0, 2.5, 4.0, 4.5, 8.0])
-        .with_float("w", vec![3.0, 1.0, 2.0, 5.0, 4.0, 2.0]))]);
+        .with_str("kind", ["a", "a", "a", "a", "a", "b", "b", "c"].iter().map(|s| s.to_string()).collect())
+        .with_float("v", vec![1.0, 1.0, 1.0, 2.0, 2.5, 4.0, 4.5, 8.0])
+        .with_float("w", vec![3.0, 3.0, 3.0, 1.0, 2.0, 5.0, 4.0, 2.0]))]);
     let fills = |svg: &str| -> std::collections::BTreeSet<String> {
         svg.split("<rect").chain(svg.split("<path").skip(1)).skip(1)
             .filter_map(|el| el.split("fill=\"").nth(1).map(|f| f[..f.find('"').unwrap()].to_string()))
@@ -16692,5 +16696,36 @@ fn card_is_refused_exactly_where_no_card_is_drawn() {
             .any(|d| d.message.contains("shows no card"));
         let drawn = pointed.render(&spec, &data).contains(r#"data-gog-place="row""#);
         assert_eq!(refused, !drawn, "{what}: refused {refused}, card drawn {drawn}");
+    }
+}
+
+/// **A key of one value prints it once** (ruled 2026-12-07). `bar * count +
+/// x(class) + color(count)` on a table with 8 rows in every class read 8, 8 and 8
+/// beside a strip of colors no bar took. The color, size and opacity keys each
+/// print one row, and the color key draws no strip; a range keeps all three rows.
+#[test]
+fn a_key_of_one_value_prints_it_once() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let t = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("kind", s(&["a", "a", "b", "b", "c", "c"]))
+        .with_float("v", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+        .with_float("same", vec![7.0; 6])
+        .with_float("w", vec![2.0, 4.0, 6.0, 8.0, 10.0, 12.0]))]);
+    let key_rows = |svg: &str, value: &str| svg.matches(&format!(">{value}<")).count();
+    let counted = PlotSpec::new().data("t").x("kind")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Count).encode(Channel::Color, "count"));
+    let svg = SvgRenderer::default().render(&counted, &t);
+    // Each kind counts 2: the key prints it once (the axis writes its tick 2.0).
+    assert_eq!(key_rows(&svg, "2"), 1, "one key row");
+    assert!(!svg.contains("linearGradient"), "no strip beside one color");
+    for ch in [Channel::Color, Channel::Size, Channel::Opacity] {
+        let one = PlotSpec::new().data("t").x("v").y("w")
+            .layer(Layer::new(Mark::Point).encode(ch.clone(), "same"));
+        let svg = SvgRenderer::default().render(&one, &t);
+        assert_eq!(key_rows(&svg, "7"), 1, "{ch:?}: 7 printed once");
+        let ranged = PlotSpec::new().data("t").x("v").y("w")
+            .layer(Layer::new(Mark::Point).encode(ch.clone(), "w"));
+        let svg = SvgRenderer::default().render(&ranged, &t);
+        assert!(svg.contains(">2<") && svg.contains(">12<"), "{ch:?}: a range keeps its ends");
     }
 }

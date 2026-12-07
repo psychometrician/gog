@@ -5318,6 +5318,32 @@ test("a refusal offers a sentence that runs", () => {
   assert.ok(jittered.includes("`* stack` in place of `* jitter`") && !jittered.includes("`dodge`"), jittered);
 });
 
+// An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5 test
+// round). A pile of spikes drops its split with the pile; a count on a map drops `y`
+// with the map; a crowded cell that a facet leaves crowded is also summed; a surface
+// without the cube is offered the reader's own sentence. And a key of one value prints
+// it once, with no strip. The same block runs in all four bindings.
+test("an offer draws in its own space, and a key of one value prints it once", () => {
+  const said = (p) => { try { render_svg(p); return ""; } catch (e) { return e.message; } };
+  const q = { east: [178, 179, 181, 182], north: [-20, -19, -18, -17], side: ["w", "w", "e", "e"] };
+  const piled = said(plot(data(q), layer(bar, bin, stack), x(col.east), y(col.north),
+    color(col.side), globe()));
+  const counted = said(plot(data(q), layer(point, bin), x(col.east), y(col.north), map()));
+  const p = { k: [..."aaaabbbb"], m: [..."yyyynnnn"], sex: [..."MMFFMMFF"],
+    age: [..."ACACACAC"], n: [5, 1, 4, 2, 6, 3, 7, 1] };
+  const crowded = said(plot(data(p), bar, x(col.k), y(col.m), z(col.n), color(col.sex)));
+  const sheet = said(plot(data(q), layer(surface, density({ levels: 5 })), x(col.east), y(col.north)));
+  assert.ok(piled.includes("Drop `* stack` and `color(side)`"), piled);
+  assert.ok(counted.includes("Drop `map()` and `y(north)` to draw `point * bin` flat"), counted);
+  assert.ok(crowded.includes("summarize the rows left in each cell with `bar * sum`"), crowded);
+  assert.ok(sheet.includes("`surface * density(levels = 5) + x(east) + y(north) + space()`"), sheet);
+  assert.equal(said(plot(data(p), layer(bar, sum), x(col.k), y(col.m), z(col.n), color(col.sex),
+    across(col.sex))), "", "the crowded cell's offer draws");
+  const svg = render_svg(plot(data({ k: [..."aabbcc"] }), layer(bar, count), x(col.k), color(col.count)));
+  assert.equal(svg.split(">2<").length - 1, 1, "a key of one value prints it once");
+  assert.ok(!svg.includes("linearGradient"), "no strip beside one color");
+});
+
 // A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a globe a
 // spike takes a power scale and draws as the square roots do, and a log is refused,
 // since the surface stands for zero (ruled 2026-12-06). The same block runs in all

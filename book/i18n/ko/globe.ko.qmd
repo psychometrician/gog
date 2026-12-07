@@ -307,7 +307,7 @@ data(quakes_fiji) + bar * bin(width = 2) * stack + x(east) + y(north) +
   color(depth_class) + globe(turn = 105, tilt = -15)
 ```
 
-거부 메시지에는 `* stack`을 빼라는 안내와 함께, `color()`로 나누었을 때와 같은 두 가지 방법이 나옵니다.
+거부 메시지에는 `* stack`과 `color(depth_class)`를 빼라는 안내와 함께, `color()`로 나누었을 때와 같은 두 가지 방법이 나옵니다.
 
 ## 정육면체에 그리는 깊이 {#the-depth-goes-to-the-cube}
 

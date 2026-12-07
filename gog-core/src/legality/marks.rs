@@ -306,14 +306,49 @@ pub(super) fn check_surface(
         return;
     }
     if space_of(spec) != SpaceKind::Space {
+        // **The reader's own sentence, with `+ space()`** (ruled 2026-12-07). The
+        // message offered `x(a) + y(b) + z(h)`, columns no table has, and dropped the
+        // reader's `levels = 5`, the one word that makes the plateaus. A transform
+        // that computes the height keeps its arguments; without one, the height is a
+        // column the reader names.
+        let field = |ch: Channel, stand_in: &str| spec.position_for(layer, &ch)
+            .map_or_else(|| stand_in.to_string(), |d| d.field.clone());
+        let (x, y) = (field(Channel::X, "<a>"), field(Channel::Y, "<b>"));
+        let written: Vec<String> = layer.transforms.iter().map(|t| {
+            let mut args: Vec<String> = Vec::new();
+            match t {
+                Transform::Density => if let Some(d) = &layer.density {
+                    if let Some(v) = d.levels { args.push(format!("levels = {v}")); }
+                    if let Some(v) = d.adjust { args.push(format!("adjust = {v}")); }
+                    if let Some(v) = d.bandwidth { args.push(format!("bandwidth = {v}")); }
+                },
+                Transform::Bin => if let Some(b) = &layer.bin {
+                    if let Some(v) = b.bins { args.push(format!("bins = {v}")); }
+                    if let Some(v) = b.width { args.push(format!("width = {v}")); }
+                },
+                _ => {}
+            }
+            if args.is_empty() {
+                transform_name(t).to_string()
+            } else {
+                format!("{}({})", transform_name(t), args.join(", "))
+            }
+        }).collect();
+        let fix = if written.is_empty() {
+            format!("Bind the height and add `space()`: `surface + x({x}) + y({y}) + \
+                     z(<column>) + space()`, or let a transform compute it: `surface * \
+                     density + x({x}) + y({y}) + space()`")
+        } else {
+            format!("Add `space()`: `surface * {} + x({x}) + y({y}) + space()`",
+                    written.join(" * "))
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
-            message: "gog: a `surface` is a sheet through three positions, so it needs the cube. \
-                      Bind the height — `surface + x(a) + y(b) + z(h)` — or let a transform \
-                      invent it: `surface * density + x(a) + y(b) + space()`. For the same field \
-                      drawn in the plane, `zone` paints it as cells and `path` traces its \
-                      contours."
-                .to_string(),
+            message: format!(
+                "gog: a `surface` is a sheet through three positions, so it needs the cube. \
+                 {fix}. For the same field drawn in the plane, `zone` paints it as cells and \
+                 `path` traces its contours."
+            ),
         });
         return;
     }

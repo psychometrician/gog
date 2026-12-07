@@ -183,7 +183,7 @@ a layer with no height in a cube where a transform computes the height.
   labels still come from the axis and from `percent`, `short` and `decimals`.
 - **A bar takes a column of numbers on `color`.** Each bar gets one color from
   the ramp, with a legend for the ramp, on a flat plot, in `polar()` and in the
-  cube: `bar * count + x(class) + color(count)`, or a diverging bar chart
+  cube: `bar * count + x(continent) + color(count)`, or a diverging bar chart
   colored by each bar's own value, `color(gap, limits = c(-11, 11)) +
   palette("blue_red")`. Before, it was refused, and the message suggested
   `opacity`. A number on `color` does not split the bars, so `stack` or `dodge`
@@ -230,7 +230,8 @@ a layer with no height in a cube where a transform computes the height.
 - **A `surface` drawn without the cube gets one message.** `surface *
   density(levels = 5) + x(a) + y(b)` was answered by four, two of which
   disagreed about `levels`. It now gets the one that says a surface needs the
-  cube.
+  cube, and that message offers the sentence itself with `+ space()`, its
+  columns and its `levels` kept. It offered `x(a) + y(b)` and dropped `levels`.
 - **A plot of a large table draws sooner.** Once the tables hold 50,000 values
   or more (rows times columns), only the columns the plot reads are sent to the
   engine. At a million rows with two columns the plot does not read, R drew in
@@ -435,6 +436,11 @@ a layer with no height in a cube where a transform computes the height.
   row as 0.0000000000000000000000897. It now prints 0, beside 0.0185 and 0.0369.
   Legends over small numbers can lose a last digit: 0.163, 0.0816 and 0 now read
   0.163, 0.082 and 0.
+- **A legend of one value prints it once.** When every value a `color`, `size`
+  or `opacity` legend shows is the same, as in `bar * count + x(class) +
+  color(count)` on `titanic`, where each class has 8 rows, the legend printed 8,
+  8 and 8 beside a strip of colors no bar took. It now prints 8 once, in the
+  color the bars have, and draws no strip.
 - **A `group` for the whole plot is no longer refused when the plot also has
   points.** `data(Oxboys) + x(age) + y(height) + group(Subject) + point + line`
   was refused, because the `group` reached the points, which have nothing to
@@ -470,13 +476,19 @@ a layer with no height in a cube where a transform computes the height.
   When a plain bar's `color` maps the same column as a position, the message
   suggests `bar * sum` or `bar * mean`, not a facet, which would leave every
   cell as crowded as before.
-- **In the cube, a refusal no longer suggests what the cube refuses.** "No
-  groups to pile up" suggested `stack(baseline = "center")`, and `bar * sum *
-  jitter` suggested `dodge`. The second now suggests `* stack`, which piles a
-  bar's `color` groups in each cell of the floor. In the cube, `text * mean +
-  x(continent) + y(era) + z(life) + label(region)` was also told that
-  `label(era)` prints each mean, though the means are of `life`. It now gets
-  only the cube's own refusal, which names `point`.
+- **On a map, on a globe and in the cube, a refusal no longer suggests what is
+  refused there.** In the cube, "No groups to pile up" suggested `stack(baseline
+  = "center")`, and `bar * sum * jitter` suggested `dodge`. The second now
+  suggests `* stack`, which piles a bar's `color` groups in each cell of the
+  floor. `text * mean + x(continent) + y(era) + z(life) + label(region)` was
+  told that `label(era)` prints each mean, though the means are of `life`, and
+  to drop `z()` to draw it flat. It now gets only the cube's own refusal, which
+  names `point`. So does `point * stack`, which was sent to `point * count *
+  stack`. When `| facet()` would leave a cell still holding several rows, the
+  message also offers `bar * sum`. On a globe, `bar * bin * stack +
+  color(depth_class)` now says to drop `color(depth_class)` with the pile. On a
+  map or a globe, `point * bin` now says to drop `y()` with the space to draw it
+  flat.
 - **The cube's note about names it cannot fit now reads "has no room".** It
   reads "the cube's `x` axis has no room for …", where it said "have" when
   several names were left off.

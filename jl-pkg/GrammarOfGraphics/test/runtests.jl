@@ -4849,6 +4849,36 @@ end
     @test occursin("`* stack` in place of `* jitter`", jittered) && !occursin("`dodge`", jittered)
 end
 
+# An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5 test
+# round). A pile of spikes drops its split with the pile; a count on a map drops `y`
+# with the map; a crowded cell that a facet leaves crowded is also summed; a surface
+# without the cube is offered the reader's own sentence. And a key of one value prints
+# it once, with no strip. The same block runs in all four bindings.
+@testset "an offer draws in its own space, and a key of one value prints it once" begin
+    said(p) = try
+        render_svg(p); ""
+    catch e
+        sprint(showerror, e)
+    end
+    q = (east = [178.0, 179.0, 181.0, 182.0], north = [-20.0, -19.0, -18.0, -17.0],
+         side = ["w", "w", "e", "e"])
+    piled = said(data(q) + bar * bin * stack + x(:east) + y(:north) + color(:side) + globe())
+    counted = said(data(q) + point * bin + x(:east) + y(:north) + map())
+    p = (k = ["a", "a", "a", "a", "b", "b", "b", "b"], m = ["y", "y", "y", "y", "n", "n", "n", "n"],
+         sex = ["M", "M", "F", "F", "M", "M", "F", "F"], age = ["A", "C", "A", "C", "A", "C", "A", "C"],
+         n = [5.0, 1.0, 4.0, 2.0, 6.0, 3.0, 7.0, 1.0])
+    crowded = said(data(p) + bar + x(:k) + y(:m) + z(:n) + color(:sex))
+    sheet = said(data(q) + surface * density(levels = 5) + x(:east) + y(:north))
+    @test occursin("Drop `* stack` and `color(side)`", piled)
+    @test occursin("Drop `map()` and `y(north)` to draw `point * bin` flat", counted)
+    @test occursin("summarize the rows left in each cell with `bar * sum`", crowded)
+    @test occursin("`surface * density(levels = 5) + x(east) + y(north) + space()`", sheet)
+    @test said(data(p) + bar * sum + x(:k) + y(:m) + z(:n) + color(:sex) | facet(:sex)) == ""
+    svg = render_svg(data((k = ["a", "a", "b", "b", "c", "c"],)) + bar * count + x(:k) + color(:count))
+    @test Base.count(">2<", svg) == 1
+    @test !occursin("linearGradient", svg)
+end
+
 # A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a globe a
 # spike takes a power scale and draws as the square roots do, and a log is refused,
 # since the surface stands for zero (ruled 2026-12-06). The same block runs in all

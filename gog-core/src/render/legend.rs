@@ -646,7 +646,8 @@ pub(crate) fn collect_legends(
             break 'color_ramp;
         }
         let format = key_format(spec, &Channel::Color, field);
-        let at: Vec<(f64, f64)> = [1.0, 0.5, 0.0].iter().map(|&f| key_stop(&sc, col, f)).collect();
+        let at: Vec<(f64, f64)> = key_stops(&sc, col, [1.0, 0.5, 0.0]);
+        let one_value = at.len() == 1;
         let largest = largest_of(at.iter().map(|&(v, _)| v));
         let rows = at.into_iter().map(|(v, f)| LegendRow {
             label: continuous_label(df, field, v, &format, largest),
@@ -669,11 +670,14 @@ pub(crate) fn collect_legends(
             // The strip runs from the smallest value at the bottom to the largest
             // at the top, as its labels do; on a reversed scale its colors run
             // the other way, so it is read upside down.
-            gradient: Some({
+            // One value has one color, so no strip runs beside it.
+            gradient: if one_value {
+                None
+            } else {
                 let mut strip = crate::render::palette::strip_stops(&stops);
                 if sc.turn(0.0) > 0.5 { strip.reverse() }
-                strip
-            }),
+                Some(strip)
+            },
             opacity: None,
         });
         decodes.push(vec![Channel::Color]);
@@ -782,7 +786,7 @@ pub(crate) fn collect_legends(
         let format = key_format(spec, &Channel::Size, &def.field);
         // Every layer sized by this column is decoded here, each by its own glyph.
         let glyphs = key_glyphs(spec, &Channel::Size, &def.field);
-        let at: Vec<(f64, f64)> = [0.0, 0.5, 1.0].iter().map(|&f| key_stop(&sc, col, f)).collect();
+        let at: Vec<(f64, f64)> = key_stops(&sc, col, [0.0, 0.5, 1.0]);
         let largest = largest_of(at.iter().map(|&(v, _)| v));
         let rows = at.into_iter().map(|(v, f)| {
             LegendRow {
@@ -806,7 +810,7 @@ pub(crate) fn collect_legends(
         let sc = drawn_scale(wholes.get(i), col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
         let glyphs = key_glyphs(spec, &Channel::Opacity, &def.field);
-        let at: Vec<(f64, f64)> = [0.0, 0.5, 1.0].iter().map(|&f| key_stop(&sc, col, f)).collect();
+        let at: Vec<(f64, f64)> = key_stops(&sc, col, [0.0, 0.5, 1.0]);
         let largest = largest_of(at.iter().map(|&(v, _)| v));
         let rows: Vec<LegendRow> = at.into_iter().map(|(v, f)| {
             LegendRow {
@@ -895,6 +899,22 @@ fn key_stop(sc: &ChannelScale, col: &[f64], f: f64) -> (f64, f64) {
         }
     }
     (v, sc.turn(f))
+}
+
+/// A key's rows at the given fractions, or one row when the scale holds one value.
+///
+/// **A key of one value prints it once** (ruled 2026-12-07). `bar * count +
+/// x(class) + color(count)` on `titanic` counts 8 rows in every class, and the
+/// key read 8, 8 and 8, three swatches of three colors for one value, while every
+/// bar took one color. With one value the marks all take the scale's low end, so
+/// the one row takes that swatch.
+fn key_stops(sc: &ChannelScale, col: &[f64], fracs: [f64; 3]) -> Vec<(f64, f64)> {
+    let at: Vec<(f64, f64)> = fracs.iter().map(|&f| key_stop(sc, col, f)).collect();
+    if at.iter().all(|&(v, _)| v == at[0].0) {
+        let v = at[0].0;
+        return vec![(v, sc.fraction(v))];
+    }
+    at
 }
 
 fn drawn_scale(
