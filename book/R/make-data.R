@@ -1259,7 +1259,6 @@ population_spikes <- data.frame(country = rownames(.centers), .centers)
 population_spikes$people <- gapminder_2007$population[.matched]
 population_spikes$continent <- gapminder_2007$continent[.matched]
 population_spikes <- population_spikes[!is.na(population_spikes$people), ]
-population_spikes$reach <- sqrt(population_spikes$people)
 
 # -- Marks -------------------------------------------------------------------
 # Long department names, which is the argument for putting a category on y.

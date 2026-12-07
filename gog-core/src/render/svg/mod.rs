@@ -561,10 +561,17 @@ impl SvgRenderer {
                 crate::transform::LAYOUT_Z,
             _ => bound_z,
         };
-        // **A log `z`, in the cube only** (2026-11-12): the third edge takes the
-        // logarithm as `x` and `y` do. A globe reads `z` as a spike's radius and
-        // refuses its `scale` in `legality`, so it never asks.
-        let z_warp_of = if is_3d { scale::warp_of(spec.axis_def(&Channel::Z)) } else { None };
+        // **A log `z` in the cube** (2026-11-12): the third edge takes the
+        // logarithm as `x` and `y` do. **A power `z` on the globe** (ruled
+        // 2026-12-06): a spike reads `z` as its length from the surface, and the
+        // column is placed by its scale here like the cube's, so the fit, every
+        // spike, the hidden count and a raised band all read one placed value.
+        // `legality` refuses a log there (no zero for the surface to stand for).
+        let z_warp_of = if is_3d || is_globe {
+            scale::warp_of(spec.axis_def(&Channel::Z))
+        } else {
+            None
+        };
         let z_warped = z_warp_of.is_some();
         let z_warp = z_warp_of.unwrap_or(scale::Warp::Log(scale::DEFAULT_LOG_BASE));
 

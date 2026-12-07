@@ -4911,6 +4911,36 @@ fn a_globe_draws_cut_cells_and_a_spike_in_each() {
     }
 }
 
+/// **A spike placed by a power scale** (ruled 2026-12-06): `z(n, scale = "power",
+/// exponent = 0.5)` draws every spike exactly as `z` bound to the square roots
+/// does, so the scale is applied to the value, the fitted top and the spike alike.
+#[test]
+fn a_power_scale_on_a_globe_spike_draws_as_the_square_root_does() {
+    let t: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("lon", vec![0.0, 10.0, 20.0])
+        .with_float("lat", vec![0.0, 5.0, 10.0])
+        .with_float("n", vec![1.0, 25.0, 100.0])
+        .with_float("root", vec![1.0, 5.0, 10.0]))]);
+    let spec = |z: ChannelDef| {
+        let mut s = PlotSpec::new().data("t").x("lon").y("lat")
+            .coord(CoordSpace::Globe(crate::ir::GlobeView::default()))
+            .layer(Layer::new(Mark::Bar));
+        s.z = Some(z);
+        s
+    };
+    let scaled = SvgRenderer::default()
+        .draw(&spec(ChannelDef::field("n").with_scale(ScaleType::Power).with_exponent(0.5)), &t);
+    let rooted = SvgRenderer::default().draw(&spec(ChannelDef::field("root")), &t);
+    let plain = SvgRenderer::default().draw(&spec(ChannelDef::field("n")), &t);
+    let lines = |svg: &str| -> Vec<String> {
+        svg.lines().filter(|l| l.contains("<line ") && l.contains("stroke-linecap=\"round\""))
+            .map(str::to_string).collect()
+    };
+    assert_eq!(lines(&scaled.svg).len(), 3, "three spikes");
+    assert_eq!(lines(&scaled.svg), lines(&rooted.svg), "the power scale is the square root");
+    assert_ne!(lines(&scaled.svg), lines(&plain.svg), "and differs from the plain value");
+}
+
 /// **The raised bands** (ruled 2026-12-06). `surface * density(levels = 4)` draws one
 /// terrace per level, each the region `zone` fills, with walls along its contours.
 /// From above the stack is painted bottom up, each level's walls before its

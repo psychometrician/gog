@@ -5296,15 +5296,23 @@ test("a flat zone with group() names every transform that gives it sides", () =>
   );
 });
 
-// A log `z` draws in the cube (2026-11-12; it was refused as unbuilt), and a globe
-// keeps its own refusal of a `z` scale. The same block runs in all four bindings.
-test("a log z draws in the cube, and a globe still refuses a z scale", () => {
-  const t = { lon: [1, 2, 3], lat: [4, 5, 6], v: [1, 10, 100] };
+// A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a globe a
+// spike takes a power scale and draws as the square roots do, and a log is refused,
+// since the surface stands for zero (ruled 2026-12-06). The same block runs in all
+// four bindings.
+test("a log z draws in the cube; on a globe a power z draws and a log z is refused", () => {
+  const t = { lon: [1, 2, 3], lat: [4, 5, 6], v: [1, 25, 100] };
   render_svg(plot(data(t), point, x(col.lon), y(col.lat), z(col.v, { scale: "log" })));
   assert.throws(
     () => render_svg(plot(data(t), bar, x(col.lon), y(col.lat), z(col.v, { scale: "log" }), globe())),
-    (e) => e.message.includes("a `globe()` plot draws none")
+    (e) => e.message.includes("a log scale has no zero")
   );
+  const powered = render_svg(plot(data(t), bar, x(col.lon), y(col.lat),
+    z(col.v, { scale: "power", exponent: 0.5 }), globe()));
+  // The square roots under the same names, since the plot's description names the column.
+  const rooted = render_svg(plot(data({ ...t, v: [1, 5, 10] }), bar, x(col.lon), y(col.lat),
+    z(col.v), globe()));
+  assert.equal(powered, rooted, "a power z on a globe should draw as the square roots do");
 });
 
 // What a globe hides is said once per table, and names it. Two tables with the same

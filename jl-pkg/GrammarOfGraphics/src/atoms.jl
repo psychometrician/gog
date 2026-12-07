@@ -2697,7 +2697,10 @@ page, or in a notebook, the reader can turn the globe with the pointer.
 
 Both positions are used for the place. A `bar` can still measure along the
 radius with `z()`, one spike for each row; any other amount goes on `size()` or
-`color()`.
+`color()`. A spike's length is its value, measured from the surface.
+`z(:<column>, scale = "power", exponent = 0.5)` sets the length in proportion to
+the square root of the value instead, which shortens the longest spikes the most. A log scale is
+refused on a spike: the surface stands for zero, and a log scale has no zero.
 
 Where many rows share one place, `zone * bin` cuts the globe into cells of
 longitude and latitude, the same cells it cuts on a flat plot and on a
@@ -2724,13 +2727,19 @@ Returns an [`Atom`](@ref), which `+` adds to a plot.
 # Examples
 ```julia
 quakes = (lat = [-20.42, -20.62, -26, -17.97, -20.42, -19.68, -11.7, -28.11],
-          long = [181.62, 181.03, 184.1, 181.66, 181.96, 184.31, 166.1, 181.93])
+          long = [181.62, 181.03, 184.1, 181.66, 181.96, 184.31, 166.1, 181.93],
+          stations = [41, 15, 43, 19, 11, 12, 43, 15])
 
 # Earthquakes near Fiji, on a globe turned to face them.
 p = data(quakes) + point + x(:long) + y(:lat) + globe(turn = 178, tilt = -18)
 
 # The same earthquakes, counted in cells of longitude and latitude.
 q = data(quakes) + zone * bin + x(:long) + y(:lat) + globe(turn = 178, tilt = -18)
+
+# A spike for each earthquake, its length in proportion to the square root
+# of the stations that recorded it.
+s = data(quakes) + bar + x(:long) + y(:lat) +
+    z(:stations, scale = "power", exponent = 0.5) + globe(turn = 178, tilt = -18)
 ```
 """
 const globe = Atom(:coord_globe, Dict{Symbol,Any}(:turn => 0.0, :tilt => 0.0),

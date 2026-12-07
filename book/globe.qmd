@@ -343,9 +343,12 @@ On a flat map a quantity has to go on another channel, `size` or `color`,
 because longitude and latitude use both positions. A sphere has one more
 direction, which longitude and latitude do not use: the radius, the direction
 straight out from the center through each place. A `bar` is drawn at
-each row's place as a spike along that direction, and `z` names its length. The
-measure is `reach`, the square root of each country's population in 2007, for
-the 120 countries of `population_spikes`:
+each row's place as a spike along that direction, and `z` names the column that
+sets its length. The measure is `people`, each country's population in 2007,
+for the 120 countries of `population_spikes`. Populations run from about 300
+thousand to 1.3 billion, so `z` takes `scale = "power"` with `exponent = 0.5`,
+the scale from [A power scale](scales.qmd#a-power-scale-the-square-root). Each
+spike's length is then in proportion to the square root of the population:
 
 ```{r}
 #| echo: false
@@ -356,14 +359,15 @@ peek(population_spikes)
 #| message: true
 data(world_borders) + path + x(lon) + y(lat) + group(piece) +
   style(color = "#c9ccd6") +
-  data(population_spikes) + bar + x(lon) + y(lat) + z(reach) + color(continent) +
+  data(population_spikes) + bar + x(lon) + y(lat) +
+  z(people, scale = "power", exponent = 0.5) + color(continent) +
   globe(turn = 20, tilt = 12) +
   title("Population in 2007, one spike per country")
 ```
 
 *"Given the world borders: paths, x is lon, y is lat, grouped by piece; then
-given the population spikes: bars, x is lon, y is lat, z is reach, colored by
-continent, on the globe."*
+given the population spikes: bars, x is lon, y is lat, z is people on a power
+scale with exponent 0.5, colored by continent, on the globe."*
 
 A spike looks different at different places on the disk. Near the center, a
 spike points straight at you, so you see it from its tip and it looks shorter
@@ -377,22 +381,23 @@ length.
 
 Finding each country's center and joining its population are the host
 language's job, like the join for the cities in
-[Many routes on one globe](#many-routes-are-a-network). Computing a new measure
-from a column, such as its square root, is done there too. China's spike is the
-longest, and every other spike is in proportion to it. Half of the 120
-countries have at most 12.1 million people, less than a hundredth of China's
-population. On `reach`, the square root, a country of 12 million has about a
-tenth of China's value, so its spike is long enough to see. A scale shapes an axis, and
-a globe draws no axis, so gog refuses `scale =` on `z()`:
+[Many routes on one globe](#many-routes-are-a-network). The square root is not
+computed there, because the power scale on `z` gives it. China's spike is the
+longest. Half of the 120 countries have at most 12.1 million people, less than
+a hundredth of China's population. On a linear scale, the spike of such a
+country is less than a hundredth as long as China's. With the square root, it
+is about a tenth as long, which is long enough to see.
+
+A log scale also spreads out values that crowd one end, but a spike cannot take
+one. A spike measures from the surface of the sphere, and the surface stands
+for zero. A log scale has no place for zero, so gog refuses `scale = "log"` on
+a spike and names the power scale instead:
 
 ```{r}
 #| error: true
-data(population_spikes) + bar + x(lon) + y(lat) + z(reach, scale = "log") +
+data(population_spikes) + bar + x(lon) + y(lat) + z(people, scale = "log") +
   globe(turn = 20, tilt = 12)
 ```
-
-The message says to compute the shaping in the host language: a square root or
-a logarithm of the column is one line there.
 
 ## Earthquakes counted in cells {#earthquakes-counted-in-cells}
 

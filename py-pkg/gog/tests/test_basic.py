@@ -5558,17 +5558,24 @@ except GogError as refusal:
 ok("a flat zone with group() names every transform that gives it sides")
 
 
-# --- A log z draws in the cube, and a globe still refuses a z scale ---------------------
-# The cube refused a log `z` as unbuilt until 2026-11-12. The same block runs in all
-# four bindings.
-_lz = data({"lon": [1.0, 2.0, 3.0], "lat": [4.0, 5.0, 6.0], "v": [1.0, 10.0, 100.0]}, name="t")
+# --- A log z draws in the cube; on a globe a power z draws and a log z is refused --------
+# The cube refused a log `z` as unbuilt until 2026-11-12. On a globe a spike takes a
+# power scale and draws as the square roots do, and a log is refused, since the
+# surface stands for zero (ruled 2026-12-06). The same block runs in all four bindings.
+_lz = data({"lon": [1.0, 2.0, 3.0], "lat": [4.0, 5.0, 6.0], "v": [1.0, 25.0, 100.0]}, name="t")
 render_svg(_lz + point + x(col.lon) + y(col.lat) + z(col.v, scale="log"))
 try:
     render_svg(_lz + bar + x(col.lon) + y(col.lat) + z(col.v, scale="log") + globe())
     raise AssertionError("a log z drew on a globe")
 except GogError as refusal:
-    assert "a `globe()` plot draws none" in str(refusal), refusal
-ok("a log z draws in the cube, and a globe still refuses a z scale")
+    assert "a log scale has no zero" in str(refusal), refusal
+_powered = render_svg(_lz + bar + x(col.lon) + y(col.lat)
+                      + z(col.v, scale="power", exponent=0.5) + globe())
+# The square roots under the same names, since the plot's description names the column.
+_rooted = render_svg(data({"lon": [1.0, 2.0, 3.0], "lat": [4.0, 5.0, 6.0], "v": [1.0, 5.0, 10.0]},
+                          name="t") + bar + x(col.lon) + y(col.lat) + z(col.v) + globe())
+assert _powered == _rooted, "a power z on a globe should draw as the square roots do"
+ok("a log z draws in the cube; on a globe a power z draws and a log z is refused")
 
 
 # --- A globe's hidden rows are said once per table, and name it -------------------------

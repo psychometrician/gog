@@ -57,6 +57,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   cells. All of these were refused as not built. A spike shows one number, so a
   `color()` split of a cell's spike and `* stack` are refused, toward
   `| facet()` and `play()`. Hexagons are refused on a globe, as on a map.
+- **A spike on a globe takes a power scale.**
+  `bar + x(lon) + y(lat) + z(people, scale = "power", exponent = 0.5) + globe()`
+  sets each spike's length in proportion to the square root of its value, as the
+  same binding places a value along the `z` axis of the cube. Every `scale` on a
+  spike was refused before, and the message said to compute the column in the
+  host language. A log scale is still refused, with a new reason in its message:
+  a spike measures from the surface, which stands for zero, and a log scale has
+  no zero. A time or a category scale is refused too, because a date or a
+  category is not a length. `limits`, `ticks`, `tick_count` and `free` are still
+  refused, and each message now names the power scale.
 - **A surface raises the bands of a density as plateaus.**
   `surface * density(levels = 8) + x(petal_length) + y(sepal_length) + space()`
   cuts the density at eight levels, as `zone` does, and raises each band to the

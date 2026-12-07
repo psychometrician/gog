@@ -8259,18 +8259,25 @@ local({
 })
 
 # ---------------------------------------------------------------------------
-# A log `z` draws in the cube (2026-11-12; it was refused as unbuilt), and a
-# globe keeps its own refusal of a `z` scale. The same block runs in all four
-# bindings.
+# A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a
+# globe a spike takes a power scale and draws as the square roots do, and a log
+# is refused, since the surface stands for zero (ruled 2026-12-06). The same
+# block runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
-  t <- data.frame(lon = c(1, 2, 3), lat = c(4, 5, 6), v = c(1, 10, 100))
+  t <- data.frame(lon = c(1, 2, 3), lat = c(4, 5, 6), v = c(1, 25, 100))
   said <- function(p) tryCatch({ render_svg(p); "" }, error = function(e) conditionMessage(e))
   cube <- said(data(t) + point + x(lon) + y(lat) + z(v, scale = "log"))
   globed <- said(data(t) + bar + x(lon) + y(lat) + z(v, scale = "log") + globe())
-  if (!identical(cube, "") || !grepl("a `globe()` plot draws none", globed, fixed = TRUE))
-    stop("FAIL: a log z should draw in the cube and stay refused on a globe: ", cube, globed)
-  cat("PASS: a log z draws in the cube, and a globe still refuses a z scale\n")
+  if (!identical(cube, "") || !grepl("a log scale has no zero", globed, fixed = TRUE))
+    stop("FAIL: a log z should draw in the cube and be refused on a globe: ", cube, globed)
+  powered <- render_svg(data(t) + bar + x(lon) + y(lat) +
+                          z(v, scale = "power", exponent = 0.5) + globe())
+  # The square roots under the same names, since the plot's description names the column.
+  rooted <- local({ t$v <- sqrt(t$v); render_svg(data(t) + bar + x(lon) + y(lat) + z(v) + globe()) })
+  if (!identical(powered, rooted))
+    stop("FAIL: a power z on a globe should draw as the square roots do")
+  cat("PASS: a log z draws in the cube; on a globe a power z draws and a log z is refused\n")
 })
 
 # ---------------------------------------------------------------------------

@@ -1057,13 +1057,19 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
     }
 
     // A spike measures straight from the surface to its value against the
-    // fitted top, so there is no axis on `z` to shape either. Shaping is the
-    // host's line of code away, and the direction says so.
+    // fitted top, so a globe has no axis on `z` to bound, tick or free.
+    // **Its scale is another matter** (ruled 2026-12-06, reversing 2026-08-17's
+    // "`z` takes no `scale`"): a power scale says how a value becomes a length,
+    // which needs no drawn axis, and the cube and a flat plot already read the
+    // same binding. The surface stands for zero, and zero to a positive power
+    // is zero, so every spike keeps its foot. A log scale has no zero to stand
+    // there, and a date or a category is not a length, so those are refused
+    // with the power scale named. The log refusal offers no column of
+    // logarithms: bound to a spike, it puts zero at a value of 1, and the
+    // spikes of a population all come out within a factor of two.
     if let Some(def) = spec.axis_def(&Channel::Z) {
-        let param = if def.limits.is_some() {
+        let axis_part = if def.limits.is_some() {
             Some("limits")
-        } else if def.scale.is_some() {
-            Some("scale")
         } else if def.tick_count.is_some() {
             Some("tick_count")
         } else if def.ticks.is_some() {
@@ -1073,16 +1079,38 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         } else {
             None
         };
-        if let Some(param) = param {
-            out.push(Diagnostic {
-                kind: DiagnosticKind::Illegal,
-                message: format!(
-                    "gog: `z(<column>, {param} = )` shapes an axis, and a `globe()` plot \
-                     draws none — a spike measures straight from the surface to its value \
-                     against the fitted top. Compute the shaping in the host and bind the \
-                     result: a square root or a logarithm of the column is one line there."
-                ),
-            });
+        let message = match (def.scale.as_ref(), axis_part) {
+            (Some(ScaleType::Log), _) => Some(
+                "gog: `z(<column>, scale = \"log\")` cannot shape a spike on the globe: a \
+                 spike measures from the surface, which stands for zero, and a log scale has \
+                 no zero. Set `scale = \"power\"` with an `exponent` instead: `exponent = 0.5` \
+                 is the square root."
+                    .to_string(),
+            ),
+            (Some(s @ (ScaleType::Time | ScaleType::Category)), _) => {
+                let (name, what) = if *s == ScaleType::Time {
+                    ("time", "a date")
+                } else {
+                    ("category", "a category")
+                };
+                Some(format!(
+                    "gog: `z(<column>, scale = \"{name}\")` cannot shape a spike on the \
+                     globe: a spike's length is a quantity measured from the surface, and \
+                     {what} is not one. Bind a number to `z`. A spike takes the default \
+                     scale, or `scale = \"power\"` with an `exponent`."
+                ))
+            }
+            (_, Some(param)) => Some(format!(
+                "gog: `z(<column>, {param} = )` shapes an axis, and a `globe()` plot draws \
+                 none — a spike measures straight from the surface to its value against \
+                 the fitted top. Leave `{param}` out. To change how a value becomes a \
+                 spike's length, set `scale = \"power\"` with an `exponent`: \
+                 `exponent = 0.5` is the square root."
+            )),
+            _ => None,
+        };
+        if let Some(message) = message {
+            out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
         }
     }
 

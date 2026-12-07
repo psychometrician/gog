@@ -1132,11 +1132,21 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // thing to judge it against *except* on the axis a transform writes,
             // where the values that will be scaled do not exist yet.
             if let Some(def) = binding_of(spec, layer, channel) {
-                check_scale(
-                    &mut out, def, c, field, df, actual,
-                    channel,
-                    layer.transforms.is_empty() || *channel != synth_axis,
-                );
+                // **A time or category scale on a globe's `z` is the spike's
+                // question** (ruled 2026-12-06): a spike's length is a number, so
+                // `check_globe` refuses both toward a number. Judged here as well,
+                // a number under `scale = "category"` was told to become a
+                // category, which the spike then refused in turn.
+                let spike_owns = matches!(spec.coord, CoordSpace::Globe(_))
+                    && *channel == Channel::Z
+                    && matches!(def.scale, Some(ScaleType::Time | ScaleType::Category));
+                if !spike_owns {
+                    check_scale(
+                        &mut out, def, c, field, df, actual,
+                        channel,
+                        layer.transforms.is_empty() || *channel != synth_axis,
+                    );
+                }
                 // A stated domain is a scale property, so it is judged against
                 // the same two facts and on the same axis-role distinction.
                 check_limits(&mut out, def, c, field, actual, channel);

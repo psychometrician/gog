@@ -35,7 +35,11 @@ turns it.
 
 Both positions are used for the place. A \code{bar} can still measure along the
 radius with \code{z()}, one spike for each row; any other quantity goes on
-\code{size()} or \code{color()}.
+\code{size()} or \code{color()}. A spike's length is its value, measured from the
+surface. \verb{z(<column>, scale = "power", exponent = 0.5)} sets the length
+in proportion to the square root of the value instead, which shortens the
+longest spikes the most. A log scale is refused on a spike: the surface stands for zero, and a
+log scale has no zero.
 
 Where many rows share one place, \code{zone * bin} cuts the globe into cells of
 longitude and latitude, the same cells it cuts on a flat plot and on a
@@ -55,4 +59,8 @@ the bands are near its edge to see their height. Hexagons,
 p <- data(quakes) + point + x(long) + y(lat) + globe(turn = 178, tilt = -18)
 # The same earthquakes, counted in cells of longitude and latitude.
 q <- data(quakes) + zone * bin + x(long) + y(lat) + globe(turn = 178, tilt = -18)
+# A spike for each earthquake, its length in proportion to the square root
+# of the stations that recorded it.
+s <- data(quakes) + bar + x(long) + y(lat) +
+  z(stations, scale = "power", exponent = 0.5) + globe(turn = 178, tilt = -18)
 }

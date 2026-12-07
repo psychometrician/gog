@@ -545,6 +545,47 @@ fn a_globe_draws_cut_cells_and_spikes() {
         "cells and a boundary at once: {grouped:?}");
 }
 
+/// **A spike takes a power scale** (ruled 2026-12-06, reversing 2026-08-17's
+/// "`z` takes no `scale`"). A power scale says how a value becomes a length and
+/// needs no drawn axis; a log has no zero for the surface to stand for, and a
+/// date or a category is not a length, so each of those is refused with the power
+/// scale named. The parts of a drawn axis stay refused, and their message names
+/// the power scale too.
+#[test]
+fn a_spike_on_the_globe_takes_a_power_scale_and_refuses_a_log() {
+    let spiked = |z: ChannelDef| {
+        let mut spec = base().coord(CoordSpace::Globe(crate::ir::GlobeView::default()))
+            .layer(Layer::new(Mark::Bar));
+        spec.z = Some(z);
+        spec
+    };
+    let fatal = |s: PlotSpec| check(&s, &data()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    for z in [
+        ChannelDef::field("value").with_scale(ScaleType::Power).with_exponent(0.5),
+        ChannelDef::field("value").with_scale(ScaleType::Power).with_exponent(2.0),
+        ChannelDef::field("value").with_scale(ScaleType::Linear),
+    ] {
+        let out = fatal(spiked(z.clone()));
+        assert!(out.is_empty(), "{:?} draws on the globe: {out:?}", z.scale);
+    }
+    let logged = fatal(spiked(ChannelDef::field("value").with_scale(ScaleType::Log)));
+    assert!(logged.len() == 1 && logged[0].contains("a log scale has no zero")
+        && logged[0].contains("`scale = \"power\"`"), "a log spike: {logged:?}");
+    // One direction, not two: the general check would tell a number under
+    // `scale = "category"` to become a category, which the spike refuses.
+    for scale in [ScaleType::Category, ScaleType::Time] {
+        let out = fatal(spiked(ChannelDef::field("value").with_scale(scale.clone())));
+        assert!(out.len() == 1 && out[0].contains("Bind a number to `z`"),
+            "{scale:?} on a spike: {out:?}");
+    }
+    let mut bounded = ChannelDef::field("value");
+    bounded.limits = Some([Some(0.0), None]);
+    let out = fatal(spiked(bounded));
+    assert!(out.len() == 1 && out[0].contains("`z(<column>, limits = )` shapes an axis")
+        && out[0].contains("`scale = \"power\"`"), "limits on a spike: {out:?}");
+}
+
 /// **A spike holds one measure** (ruled 2026-12-05). Pieces of a 2.5-pixel line
 /// cannot be told apart from any view, so a split of a cut spike and a pile are
 /// refused toward a globe or a frame for each group, and both directions draw.

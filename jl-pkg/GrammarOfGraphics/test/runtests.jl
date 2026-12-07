@@ -4823,18 +4823,25 @@ end
     @test occursin("`bin`, `count`, `density`, `proportion`, `bounds`, `partition` and `flow`", said)
 end
 
-# A log `z` draws in the cube (2026-11-12; it was refused as unbuilt), and a globe
-# keeps its own refusal of a `z` scale. The same block runs in all four bindings.
-@testset "a log z draws in the cube, and a globe still refuses a z scale" begin
-    t = (lon = [1.0, 2.0, 3.0], lat = [4.0, 5.0, 6.0], v = [1.0, 10.0, 100.0])
+# A log `z` draws in the cube (2026-11-12; it was refused as unbuilt). On a globe a
+# spike takes a power scale and draws as the square roots do, and a log is refused,
+# since the surface stands for zero (ruled 2026-12-06). The same block runs in all
+# four bindings.
+@testset "a log z draws in the cube; on a globe a power z draws and a log z is refused" begin
+    t = (lon = [1.0, 2.0, 3.0], lat = [4.0, 5.0, 6.0], v = [1.0, 25.0, 100.0])
     said(p) = try
         render_svg(p); ""
     catch e
         sprint(showerror, e)
     end
     @test said(data(t) + point + x(:lon) + y(:lat) + z(:v, scale = "log")) == ""
-    @test occursin("a `globe()` plot draws none",
+    @test occursin("a log scale has no zero",
                    said(data(t) + bar + x(:lon) + y(:lat) + z(:v, scale = "log") + globe()))
+    @test render_svg(data(t) + bar + x(:lon) + y(:lat) +
+                     z(:v, scale = "power", exponent = 0.5) + globe()) ==
+          # The square roots under the same names, since the plot's description names the column.
+          render_svg(data(merge(t, (v = [1.0, 5.0, 10.0],))) + bar + x(:lon) + y(:lat) +
+                     z(:v) + globe())
 end
 
 # What a globe hides is said once per table, and names it. Two tables with the same

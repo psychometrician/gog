@@ -3850,7 +3850,11 @@ export declare const network: Atom & {
  *
  * `x` and `y` are both used for the place. A `bar` can still measure along the
  * radius with `z()`, one spike for each row; any other quantity goes on
- * `size()` or `color()`.
+ * `size()` or `color()`. A spike's length is its value, measured from the
+ * surface. `z(col.<column>, { scale: "power", exponent: 0.5 })` sets the
+ * length in proportion to the square root of the value instead, which
+ * shortens the longest spikes the most. A log scale is refused on a spike: the surface stands for
+ * zero, and a log scale has no zero.
  *
  * Where many rows share one place, `layer(zone, bin)` cuts the globe into
  * cells of longitude and latitude, the same cells it cuts on a flat plot and on
@@ -3876,6 +3880,7 @@ export declare const network: Atom & {
  * const quakes = {
  *   lat: [-20.42, -20.62, -26, -17.97, -20.42, -19.68, -11.7, -28.11],
  *   long: [181.62, 181.03, 184.1, 181.66, 181.96, 184.31, 166.1, 181.93],
+ *   stations: [41, 15, 43, 19, 11, 12, 43, 15],
  * };
  *
  * // Earthquakes near Fiji, on a globe turned to face them.
@@ -3884,6 +3889,12 @@ export declare const network: Atom & {
  *
  * // The same earthquakes, counted in cells of longitude and latitude.
  * const q = plot(data(quakes), layer(zone, bin), x(col.long), y(col.lat),
+ *   globe({ turn: 178, tilt: -18 }));
+ *
+ * // A spike for each earthquake, its length in proportion to the square root
+ * // of the stations that recorded it.
+ * const s = plot(data(quakes), bar, x(col.long), y(col.lat),
+ *   z(col.stations, { scale: "power", exponent: 0.5 }),
  *   globe({ turn: 178, tilt: -18 }));
  */
 export declare const globe: Atom & {
