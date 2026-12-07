@@ -279,6 +279,13 @@ Look at the countries that the edge of the disk cuts through. Each of them is
 filled up to the edge of the disk, so the part you can see is still a filled
 region.
 
+You can also draw boundaries from your own map file, such as a shapefile or a
+GeoJSON file, on the globe. Read the file as the map chapter does
+([Boundaries from a file](map.qmd#boundaries-from-a-file)), then write
+`globe()` in place of `map()`. Set `turn` and `tilt` to a longitude and a
+latitude near the middle of your region, so the globe faces it
+([The view](#the-view)).
+
 ## Thousands of storm tracks on a dark globe {#thousands-of-storm-tracks-on-a-dark-globe}
 
 The routes earlier in this chapter were a few arcs between cities. A table of
