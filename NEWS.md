@@ -1,4 +1,4 @@
-# gog 0.6.5 (unreleased)
+# gog 0.6.5 (2026-12-06)
 
 A map or a globe can now draw the boundaries in your own map file, and count
 rows in cells of the earth. `data()` takes a map file that your language has
