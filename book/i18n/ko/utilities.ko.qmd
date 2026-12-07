@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: utilities.qmd, commit: 45906eeb728b13c1a7489ff8894be4b83e3cdb0f}
+gog-translation: {lang: ko, source: utilities.qmd, commit: a6842cc048bd4af2b44cb9d7a7af88be0ccc274c}
 ---
 
 # 도우미 함수
@@ -358,7 +358,7 @@ JavaScript에는 이름을 붙인 인수가 없으므로, `scale`을 호출의 �
 거부합니다. 이 거부는 [재생(play)](play.qmd) 장에 나오며, gog가 동영상 파일을 만들지
 않는 이유도 그 장에서 설명합니다.
 
-`save_gif()`는 프레임마다 도형을 100만 개까지만 그립니다. 이 한도는 아래의
+`save_gif()`는 모든 프레임의 도형을 합쳐 100만 개까지만 그립니다. 이 한도는 아래의
 [`save_png()`](#save_png) 부분에서 설명합니다.
 
 ## `save_png()` {#save_png}
