@@ -724,7 +724,8 @@ export declare function find_gog_cli(): string;
  * the plot and its buttons; only the turning and the brushing stop. Put the
  * block in a page, a notebook cell or a dashboard panel. In R, Python and
  * Julia a notebook gets this block automatically; JavaScript has no such
- * request, so here it is a function you call.
+ * request, so here it is a function you call. In a notebook whose kernel is
+ * tslab, `show()` calls it and puts the block under the cell.
  *
  * @param {Plot|Arrangement} plot The plot to draw.
  * @returns {string} The HTML: one `<div>` holding the SVG and its script.
@@ -992,16 +993,22 @@ export declare function save_png(plot: Plot | Arrangement, file: string, options
 export declare function save_svg(plot: Plot | Arrangement, file: string): string;
 
 /**
- * Draw a plot into a web page of its own, and return the page's path.
+ * Draw a plot under a notebook cell, or into a web page of its own.
+ *
+ * In a Jupyter notebook whose kernel is tslab, the JavaScript kernel,
+ * `show()` puts the plot under the cell, with its buttons, as R, Python and
+ * Julia notebooks do by themselves. It returns nothing there. The command
+ * `npx grammar-of-graphics jupyter` makes that kernel.
  *
  * A script run outside a notebook has nowhere to put the HTML `html_block()`
- * returns, so `show()` writes it into a whole page, a new file in your
+ * returns, so there `show()` writes it into a whole page, a new file in your
  * computer's folder for temporary files, and returns the file's path. Open
  * that file in a browser to see the plot with its buttons. `show()` itself
  * opens nothing. Each call writes a new file.
  *
  * @param {Plot|Arrangement} plot The plot to draw.
- * @returns {string} The path of the HTML file.
+ * @returns {string|undefined} The path of the HTML file, or nothing in a
+ *   notebook.
  *
  * @example
  * const cars = {
@@ -1013,7 +1020,7 @@ export declare function save_svg(plot: Plot | Arrangement, file: string): string
  * const page = show(p);
  * console.log(page); // a path such as /tmp/gog-1234-1.html
  */
-export declare function show(plot: Plot | Arrangement): string;
+export declare function show(plot: Plot | Arrangement): string | undefined;
 
 /**
  * Wrap an SVG string in HTML that centers it and shrinks it to fit a page.

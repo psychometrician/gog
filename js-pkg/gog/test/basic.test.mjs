@@ -14,9 +14,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
+import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   ENGINE_PLATFORMS,
@@ -27,6 +29,7 @@ import {
   platform_package,
   wirePayload,
 } from "../src/render.js";
+import { KERNEL_NAME, jupyterDataDir, main as jupyterMain } from "../src/jupyter.js";
 
 import {
   GogError,
@@ -5848,6 +5851,108 @@ test("each show() writes its own file", () => {
   } finally {
     for (const f of [first, second]) fs.rmSync(f, { force: true });
   }
+});
+
+// In a notebook run by tslab, the JavaScript kernel, `show()` puts the plot
+// under the cell, as R, Python and Julia notebooks do by themselves, and writes
+// no file. tslab sets `globalThis.__tslab__` while it runs a cell and answers
+// its `require("tslab")` with its own module; this stands in for both.
+test("in a tslab notebook, show() draws under the cell and writes no file", () => {
+  const shown = [];
+  const tmp = fs.mkdtempSync(nodePath.join(os.tmpdir(), "gog-show-"));
+  const before = { tmp: process.env.TMPDIR, tslab: globalThis.__tslab__ };
+  globalThis.__tslab__ = {
+    require: (name) => (name === "tslab" ? { display: { html: (html) => shown.push(html) } } : null),
+  };
+  process.env.TMPDIR = tmp;
+  try {
+    const answer = show(plot(data({ a: [1, 2], b: [3, 4] }, { name: "cell" }), point, x(col.a), y(col.b)));
+    assert.equal(answer, undefined, "nothing for the notebook to print under the plot");
+    assert.equal(shown.length, 1, "one plot under the cell");
+    assert.match(shown[0], /^<div class="gog-plot" id="gog-/);
+    assert.ok(shown[0].includes("<svg") && shown[0].includes('<script type="module">'), "the drawing and its buttons");
+    assert.deepEqual(fs.readdirSync(tmp), [], "no file written");
+  } finally {
+    if (before.tslab === undefined) delete globalThis.__tslab__;
+    else globalThis.__tslab__ = before.tslab;
+    if (before.tmp === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = before.tmp;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  // Outside a notebook it writes the page again.
+  const page = show(plot(data({ a: [1, 2], b: [3, 4] }, { name: "script" }), point, x(col.a), y(col.b)));
+  try {
+    assert.ok(fs.existsSync(page));
+  } finally {
+    fs.rmSync(page, { force: true });
+  }
+});
+
+// `npx grammar-of-graphics jupyter` writes the JavaScript kernel itself: `node`
+// and the full path of the folder's tslab, in the folder Jupyter reads kernels
+// from. `tslab install` writes the command `tslab`, a batch file on Windows that
+// VS Code cannot start (`spawn EINVAL`), and a command only after a global
+// install, which needs `sudo` with nodejs.org's Node on a Mac.
+test("the jupyter command finds Jupyter's kernel folder by Jupyter's own rule", () => {
+  const home = "/home/reader";
+  assert.equal(jupyterDataDir({ JUPYTER_DATA_DIR: "/set/here" }, "darwin", home), "/set/here");
+  assert.equal(jupyterDataDir({}, "darwin", home), nodePath.join(home, "Library", "Jupyter"));
+  assert.equal(jupyterDataDir({ JUPYTER_PLATFORM_DIRS: "1" }, "darwin", home),
+    nodePath.join(home, "Library", "Application Support", "jupyter"));
+  assert.equal(jupyterDataDir({}, "linux", home), nodePath.join(home, ".local", "share", "jupyter"));
+  assert.equal(jupyterDataDir({ XDG_DATA_HOME: "/xdg" }, "linux", home), nodePath.join("/xdg", "jupyter"));
+  assert.equal(jupyterDataDir({ APPDATA: "C:\\Users\\r\\AppData\\Roaming" }, "win32", "C:\\Users\\r"),
+    "C:\\Users\\r\\AppData\\Roaming\\jupyter");
+  assert.equal(jupyterDataDir({ APPDATA: "C:\\A", LOCALAPPDATA: "C:\\L", JUPYTER_PLATFORM_DIRS: "true" }, "win32", "C:\\Users\\r"),
+    "C:\\L\\jupyter");
+});
+
+test("the jupyter command writes a kernel that starts the folder's tslab with node", () => {
+  const work = fs.mkdtempSync(nodePath.join(os.tmpdir(), "gog-kernel-"));
+  const jupyterData = nodePath.join(work, "jupyter-data");
+  const cli = fileURLToPath(new URL("../bin/grammar-of-graphics.js", import.meta.url));
+  const run = (cwd) => spawnSync(process.execPath, [cli, "jupyter"], {
+    cwd, encoding: "utf8", env: { ...process.env, JUPYTER_DATA_DIR: jupyterData },
+  });
+  try {
+    // No tslab in the folder: refused, with what to install, and nothing written.
+    const empty = nodePath.join(work, "empty");
+    fs.mkdirSync(empty);
+    const none = run(empty);
+    assert.equal(none.status, 1);
+    assert.match(none.stderr, /npm install tslab grammar-of-graphics/);
+    assert.ok(!fs.existsSync(jupyterData));
+
+    // A folder holding tslab, as `npm install tslab` leaves it.
+    const folder = nodePath.join(work, "notebooks");
+    const tslab = nodePath.join(folder, "node_modules", "tslab");
+    fs.mkdirSync(nodePath.join(tslab, "bin"), { recursive: true });
+    fs.writeFileSync(nodePath.join(tslab, "package.json"), JSON.stringify({ name: "tslab", bin: { tslab: "bin/tslab" } }));
+    fs.writeFileSync(nodePath.join(tslab, "bin", "tslab"), "");
+    const made = run(folder);
+    assert.equal(made.status, 0, made.stderr);
+    const file = nodePath.join(jupyterData, "kernels", KERNEL_NAME, "kernel.json");
+    const spec = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert.equal(spec.display_name, "JavaScript");
+    assert.equal(spec.language, "javascript");
+    assert.deepEqual(spec.argv.slice(1), [
+      fs.realpathSync(nodePath.join(tslab, "bin", "tslab")), "kernel", "--config-path", "{connection_file}", "--js",
+    ]);
+    assert.match(nodePath.basename(spec.argv[0]), /^node(\.exe)?$/, "started by node, never by a batch file");
+    assert.match(made.stdout, /Made the JavaScript kernel/);
+    assert.match(run(folder).stdout, /Replaced the JavaScript kernel/, "a second run replaces it");
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("the jupyter command answers its usage, and refuses a command it does not have", () => {
+  const out = [];
+  const err = [];
+  assert.equal(jupyterMain([], (s) => out.push(s), (s) => err.push(s)), 0);
+  assert.match(out.join(""), /npx grammar-of-graphics jupyter/);
+  assert.equal(jupyterMain(["notebook"], (s) => out.push(s), (s) => err.push(s)), 1);
+  assert.match(err.join(""), /`notebook` is not a command here/);
 });
 
 // What `repel` could not separate is said once per layer, naming the panels: a

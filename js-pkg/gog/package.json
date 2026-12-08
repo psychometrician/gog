@@ -22,6 +22,9 @@
   "author": "psychometrician <psychometrician@gmail.com>",
   "type": "module",
   "main": "./src/index.js",
+  "bin": {
+    "grammar-of-graphics": "bin/grammar-of-graphics.js"
+  },
   "types": "./index.d.ts",
   "exports": {
     ".": {

@@ -55,6 +55,23 @@ Every export has help with an example, and an editor shows it when the pointer
 rests on the name. The package includes TypeScript types, so a TypeScript
 project gets the same help as a JavaScript one.
 
+## In a notebook
+
+To see each plot under its cell in a Jupyter notebook, in VS Code for example,
+install tslab, the kernel that runs JavaScript in Jupyter, in the same folder
+as gog, and then make the kernel:
+
+```bash
+npm install tslab grammar-of-graphics
+npx grammar-of-graphics jupyter
+```
+
+In the notebook, choose the kernel named JavaScript, and `show(plot)` draws
+the plot under the cell, with its buttons. Outside a notebook, `show()` writes
+the plot into a web page of its own and returns the file's path. The book's
+[Getting started][getting-started] chapter sets up Jupyter and VS Code step by
+step.
+
 If you want to change the engine rather than use it, the book's
 [JavaScript chapter][js-chapter] shows how to work from a copy of the source
 repository.
@@ -292,4 +309,5 @@ Apache License 2.0. See [LICENSE](https://github.com/psychometrician/gog/blob/ma
 [NOTICE](https://github.com/psychometrician/gog/blob/main/js-pkg/gog/NOTICE).
 
 [js-chapter]: https://psychometrician.github.io/gog-book/bindings/javascript.html
+[getting-started]: https://psychometrician.github.io/gog-book/getting-started.html#javascript
 [book]: https://psychometrician.github.io/gog-book/

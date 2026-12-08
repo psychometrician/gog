@@ -4,6 +4,20 @@ All four packages share one version number and are released together: `gog` on
 CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 `grammar-of-graphics` on npm. A version means the same grammar in every one.
 
+## 0.6.6 (unreleased)
+
+### Added
+
+- **JavaScript plots in a Jupyter notebook.** In a notebook whose kernel is
+  tslab, `show(plot)` puts the plot under the cell, with its buttons, as R,
+  Python and Julia notebooks do by themselves, and returns nothing. Outside a
+  notebook it still writes a page and returns its path. The new command
+  `npx grammar-of-graphics jupyter`, run in a folder where
+  `npm install tslab grammar-of-graphics` was run, makes that kernel. It starts
+  tslab with `node`, so it also starts on Windows, where the kernel that
+  `tslab install` makes stops with `spawn EINVAL`, and it needs no global
+  install of tslab.
+
 ## 0.6.5 (2026-12-06)
 
 No word of the grammar needs a new spelling in existing code, but a sentence

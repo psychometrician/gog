@@ -1505,7 +1505,8 @@ function enginePruned(request) {
  * the plot and its buttons; only the turning and the brushing stop. Put the
  * block in a page, a notebook cell or a dashboard panel. In R, Python and
  * Julia a notebook gets this block automatically; JavaScript has no such
- * request, so here it is a function you call.
+ * request, so here it is a function you call. In a notebook whose kernel is
+ * tslab, `show()` calls it and puts the block under the cell.
  *
  * @param {Plot|Arrangement} plot The plot to draw.
  * @returns {string} The HTML: one `<div>` holding the SVG and its script.
@@ -1605,19 +1606,41 @@ function blockId() {
 // How many plots `show` has written in this process, so each gets its own file.
 let shown = 0;
 
-// Draw the plot and write it to a standalone HTML file, for a script that wants
-// to look at one. Returns the path.
+// tslab's display, when tslab is running this code in a notebook, else `null`.
+// While it runs a cell, tslab sets `globalThis.__tslab__` and answers its
+// `require("tslab")` with its own module, the one a reader's
+// `import * as tslab from "tslab"` reaches, so gog finds the same display with
+// no import in the reader's cell. Asked at each call: the same module also runs
+// in scripts, where there is no notebook.
+function notebookDisplay() {
+  try {
+    const display = globalThis.__tslab__?.require?.("tslab")?.display;
+    return typeof display?.html === "function" ? display : null;
+  } catch {
+    return null;
+  }
+}
+
+// Draw the plot under the notebook cell when tslab runs it; otherwise write it
+// to a standalone HTML file, for a script that wants to look at one, and return
+// the path.
 /**
- * Draw a plot into a web page of its own, and return the page's path.
+ * Draw a plot under a notebook cell, or into a web page of its own.
+ *
+ * In a Jupyter notebook whose kernel is tslab, the JavaScript kernel,
+ * `show()` puts the plot under the cell, with its buttons, as R, Python and
+ * Julia notebooks do by themselves. It returns nothing there. The command
+ * `npx grammar-of-graphics jupyter` makes that kernel.
  *
  * A script run outside a notebook has nowhere to put the HTML `html_block()`
- * returns, so `show()` writes it into a whole page, a new file in your
+ * returns, so there `show()` writes it into a whole page, a new file in your
  * computer's folder for temporary files, and returns the file's path. Open
  * that file in a browser to see the plot with its buttons. `show()` itself
  * opens nothing. Each call writes a new file.
  *
  * @param {Plot|Arrangement} plot The plot to draw.
- * @returns {string} The path of the HTML file.
+ * @returns {string|undefined} The path of the HTML file, or nothing in a
+ *   notebook.
  *
  * @example
  * const cars = {
@@ -1630,6 +1653,11 @@ let shown = 0;
  * console.log(page); // a path such as /tmp/gog-1234-1.html
  */
 export function show(plot) {
+  const display = notebookDisplay();
+  if (display) {
+    display.html(html_block(plot));
+    return undefined;
+  }
   // One file per call. The name counted the plot's layers, so two one-layer
   // plots shown in one run shared a path and the second overwrote the first.
   const file = path.join(os.tmpdir(), `gog-${process.pid}-${++shown}.html`);
