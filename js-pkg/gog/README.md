@@ -309,5 +309,5 @@ Apache License 2.0. See [LICENSE](https://github.com/psychometrician/gog/blob/ma
 [NOTICE](https://github.com/psychometrician/gog/blob/main/js-pkg/gog/NOTICE).
 
 [js-chapter]: https://psychometrician.github.io/gog-book/bindings/javascript.html
-[getting-started]: https://psychometrician.github.io/gog-book/getting-started.html#javascript
+[getting-started]: https://psychometrician.github.io/gog-book/getting-started.html#start-in-javascript
 [book]: https://psychometrician.github.io/gog-book/

@@ -563,7 +563,7 @@ cells, and tslab runs them as JavaScript. There `show(plot)` puts the plot under
 the cell, with its buttons, and returns nothing. The command
 `npx grammar-of-graphics jupyter`, run in the folder where tslab is installed,
 adds that kernel to Jupyter. The JavaScript section of
-[Getting started](../getting-started.qmd#javascript) shows each step. Outside a
+[Getting started](../getting-started.qmd#start-in-javascript) shows each step. Outside a
 notebook, `show(plot)` saves the HTML as a page in your computer's folder for
 temporary files, and returns the page's path. Unlike Python's `plot.show()`, it
 opens no browser.

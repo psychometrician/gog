@@ -109,7 +109,7 @@ on your own computer, takes three steps:
    [Installing gog](index.qmd#installing-gog). If the language is new to you,
    [Getting started](getting-started.qmd) shows every step.
 2. **Load it.** `library(gog)` in R, `from gog import *` in Python,
-   two `using` lines in Julia, which [Getting started](getting-started.qmd#julia)
+   two `using` lines in Julia, which [Getting started](getting-started.qmd#start-in-julia)
    shows, and an `import` from `grammar-of-graphics` in JavaScript.
 3. **Read a table.** `gog_table()` is part of the package and downloads any
    of the book's tables over the internet. `gog_table("gapminder_2007")` reads

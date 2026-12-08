@@ -153,7 +153,7 @@ browser. To start it, type `jupyter lab` in the terminal. Every kernel that
 this chapter adds works in JupyterLab too, so you can open your notebook in
 either editor.
 
-## R {#r}
+## R {#start-in-r}
 
 These four steps install R, gog and R's kernel, and draw the plot in R.
 
@@ -201,7 +201,7 @@ These four steps install R, gog and R's kernel, and draw the plot in R.
 The chapter [R](bindings/r.qmd) covers what is different in R, such as where a
 plot appears when you work outside a notebook.
 
-## Python {#python}
+## Python {#start-in-python}
 
 Python's kernel came with Jupyter. These four steps install gog and draw the
 plot in Python.
@@ -239,7 +239,7 @@ In Python, a column is written `col.gdp`, not `gdp`. The chapter
 [Python](bindings/python.qmd) explains why. It also shows how to see a plot
 from a Python file that is not a notebook, a file whose name ends in `.py`.
 
-## Julia {#julia}
+## Julia {#start-in-julia}
 
 These four steps install Julia, gog and Julia's kernel, and draw the plot in
 Julia.
@@ -284,7 +284,7 @@ gog's.
 explains it. In Julia, a column is written `:gdp`. The chapter
 [Julia](bindings/julia.qmd) covers the rest.
 
-## JavaScript {#javascript}
+## JavaScript {#start-in-javascript}
 
 gog's JavaScript package runs in Node.js, a program that runs JavaScript
 outside a web browser. In a notebook, a program named tslab runs each cell with
