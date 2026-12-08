@@ -141,8 +141,8 @@ export function main(args = process.argv.slice(2), out = console.log, err = cons
   out(
     `${made.replaced ? "Replaced" : "Made"} the JavaScript kernel: ${made.file}\n` +
       `It starts ${made.tslab}\nwith ${made.node}.\n\n` +
-      "In a notebook, choose the kernel named JavaScript. If VS Code was open, " +
-      "restart it first, so that it reads the new kernel."
+      "In a notebook, choose the kernel named JavaScript. If it is not in the " +
+      "list, close VS Code and open it again."
   );
   return 0;
 }
