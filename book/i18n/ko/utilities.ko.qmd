@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: utilities.qmd, commit: a6842cc048bd4af2b44cb9d7a7af88be0ccc274c}
+gog-translation: {lang: ko, source: utilities.qmd, commit: ddc61c01}
 ---
 
 # 도우미 함수
@@ -565,7 +565,7 @@ CSV 파일에는 값은 적혀 있지만, 그 값이 어떤 종류인지는 적�
 | | 언어 | 얻는 것 |
 |---|---|---|
 | `html_block(plot)` | JavaScript | 그래프와 그 버튼을 담은, 웹 페이지에 넣을 HTML |
-| `show(plot)` | JavaScript | `html_block()`의 HTML을 담아 컴퓨터의 임시 파일 폴더에 저장한 페이지와, 그 페이지의 경로. 브라우저를 열지는 않습니다 |
+| `show(plot)` | JavaScript | Jupyter kernel로 tslab을 쓰는 Jupyter 노트북에서는 셀(cell) 아래에 나타나는 그래프. 그 밖의 곳에서는 `html_block()`의 HTML을 담아 컴퓨터의 임시 파일 폴더에 저장한 페이지와, 그 페이지의 경로. 브라우저를 열지는 않습니다 |
 | `svg_block(svg)` | JavaScript, Julia | `render_svg()`가 돌려준 텍스트를 담아, 웹 페이지 가운데에 그래프를 놓는 HTML. Julia에서 `svg_block(svg, plot)`처럼 그래프도 함께 넘기면, 그 그래프의 버튼까지 들어갑니다 |
 | `find_gog_cli()` | JavaScript, Julia | 패키지가 쓰는 엔진의 경로 |
 | `to_wire(table, name)` | JavaScript, Julia | 패키지가 엔진에 보내는 형태로 옮긴 데이터. JSON이 되기 바로 전의 모습입니다. `name`에는 메시지에서 이 데이터를 부를 이름을 적습니다 |

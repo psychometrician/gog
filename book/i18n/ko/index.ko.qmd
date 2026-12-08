@@ -18,7 +18,7 @@
 # place the two would still differ: Quarto's long format writes "July 5, 2026",
 # and `%d` alone writes "July 05, 2026".
 date-modified: "`r d <- Sys.Date(); paste0(format(d, '%Y'), '년 ', as.integer(format(d, '%m')), '월 ', as.integer(format(d, '%d')), '일')`"
-gog-translation: {lang: ko, source: index.qmd, commit: 5828c2a0}
+gog-translation: {lang: ko, source: index.qmd, commit: edb018c8}
 ---
 
 # 머리말 {.unnumbered}
@@ -61,6 +61,8 @@ gog가 지키는 원칙(discipline)은 한글에서, 어휘는 Wilkinson의 *The
 설치 명령을 실행해 보십시오. 그런 다음 곧바로 [제1부, 아침나절](parts/morning.qmd)로
 넘어가십시오. 제1부를 한 번 읽으면 문법 전체를 익힐 수 있습니다.
 제1부는 이 페이지를 읽지 않아도 이해할 수 있으니, 이 페이지는 나중에 돌아와 읽어도 됩니다.
+다만 쓰려는 언어가 처음이라면, 설치 명령을 실행하는 대신 [시작하기](getting-started.qmd)부터
+읽으십시오.
 
 ## *The* grammar가 아닌 *A* grammar {#a-grammar-not-the-grammar}
 
@@ -548,7 +550,10 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
    각 언어에서 gog 문장을 써서 엔진에 보내는 데 쓰는 패키지입니다. 이
    장들에는 문법이 아니라 각 언어에 속하는 내용을 담았습니다.
 
-그 뒤에 부록 여섯 개가 이어집니다. [어휘 카드](kernel-card.qmd)에는 어휘 전체를
+제1부 앞에 있는 [시작하기](getting-started.qmd)는 R, Python, Julia, JavaScript를 처음 쓰는
+사람을 위한 장입니다. 이 장에서는 언어와 편집기를 준비하고, 첫 그래프를 그려 봅니다.
+
+제6부 뒤에는 부록 여섯 개가 이어집니다. [어휘 카드](kernel-card.qmd)에는 어휘 전체를
 한 페이지에 정리했습니다. [도우미 함수](utilities.qmd)에서는
 문법에 속하지는 않지만 함께 쓰는 몇 가지 함수를 설명하며, `gog_table()`도 그 가운데 하나입니다.
 [조합표](combinations.qmd)에서는 마크와
@@ -649,6 +654,11 @@ R 패키지는 아직 CRAN에 없습니다. 대신
 새 버전이 나온다고 해서 어휘가 바뀌는 일은 거의 없습니다. 그리고 버전이 바뀌어도 변하지 않는
 약속이 하나 있습니다. 이 책의 페이지에는 gog가 실제로 한 일만 싣습니다. 페이지에 그래프가 있다면
 gog가 그 문장으로 실제로 그린 것이고, 거부 메시지가 있다면 gog가 실제로 그 문장을 거부한 것입니다.
+
+R, Python, Julia, JavaScript를 처음 쓴다면, [시작하기](getting-started.qmd) 장에서 언어를
+설치하는 일부터 첫 그래프를 그리는 일까지 모든 단계를 볼 수 있습니다. 이 장에서는 VS Code라는
+편집기를 쓰며, 이 책처럼 편집기에서도 gog의 단어에 색을 칠하는 확장 프로그램(extension)도
+소개합니다.
 
 이 책의 글은 [CC BY-NC-SA
 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 라이선스로 공개합니다. 코드는
