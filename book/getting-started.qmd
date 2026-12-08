@@ -120,8 +120,8 @@ always means a Jupyter kernel.
    now.
 3. **Check Jupyter.** Close the terminal, open a new one, type
    `jupyter --version`, and press Enter. The terminal lists the versions of
-   Jupyter's parts. If it says instead that it does not know `jupyter`, add the
-   folder you copied in step 2 to `PATH`. On Windows, type *environment
+   Jupyter's parts. If it says instead that it cannot find the command
+   `jupyter`, add the folder you copied in step 2 to `PATH`. On Windows, type *environment
    variables* in the Start menu's search to find the setting. On a Mac, add
    this line to the file `.zprofile` in your home folder, with the folder you
    copied in place of `FOLDER`: `export PATH="FOLDER:$PATH"`. Then close VS
@@ -165,8 +165,9 @@ These four steps install R, gog and R's kernel, and draw the plot in R.
 2. **Install gog and R's kernel.** Start R. On a Mac or on Linux, type `R` in
    VS Code's terminal, and press Enter. On Windows, open R from the Start menu
    instead. R shows its prompt, `>`, which means that R is waiting for a line.
-   On Linux, read the note under [Installing gog](index.qmd#installing-gog)
-   first. Type these two lines, and press Enter after each:
+   On Linux, R builds gog's engine during the install, so first read what
+   [Installing gog](index.qmd#installing-gog) says it needs on Linux. Type these
+   two lines, and press Enter after each:
 
    ```r
    install.packages(c("gog", "IRkernel"), repos = c("https://psychometrician.r-universe.dev", "https://cloud.r-project.org"))

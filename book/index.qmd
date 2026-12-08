@@ -575,7 +575,7 @@ Before the first part, [Getting started](getting-started.qmd) is for readers new
 to R, Python, Julia or JavaScript. It sets up the language and an editor, and
 draws a first plot.
 
-Six appendices follow. The [kernel card](kernel-card.qmd) is the whole
+After the six parts, six appendices follow. The [kernel card](kernel-card.qmd) is the whole
 vocabulary on one page. [Functions around the grammar](utilities.qmd)
 documents the few helpers that are outside it, `gog_table()` among them.
 The [combination grids](combinations.qmd) cross marks
