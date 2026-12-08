@@ -185,6 +185,7 @@ book:
   # told in each part's introduction, never used as navigation.
   chapters:
     - index.qmd
+    - getting-started.qmd                # setting up a language and an editor, for a reader new to them
 
     - part: parts/morning.qmd            # the whole grammar, one sitting
       chapters:

@@ -59,7 +59,9 @@ why it refuses what it refuses. You do not need any of it to draw a plot. If
 you would rather start now, take the install command for your language from
 [Installing gog](#installing-gog). Then go straight to [Part I, A
 morning](parts/morning.qmd), which teaches the whole grammar in a single reading.
-Nothing in it depends on this page, and you can come back here later.
+Nothing in it depends on this page, and you can come back here later. If the
+language is new to you, start with [Getting started](getting-started.qmd)
+instead.
 
 ## *A* grammar, not *the* grammar {#a-grammar-not-the-grammar}
 
@@ -569,6 +571,10 @@ then showed assembly, then ended with ninety-four ordinary words in use:
    one language write gog sentences and send them to the engine. These
    chapters hold what belongs to the host language rather than to the grammar.
 
+Before the first part, [Getting started](getting-started.qmd) is for readers new
+to R, Python, Julia or JavaScript. It sets up the language and an editor, and
+draws a first plot.
+
 Six appendices follow. The [kernel card](kernel-card.qmd) is the whole
 vocabulary on one page. [Functions around the grammar](utilities.qmd)
 documents the few helpers that are outside it, `gog_table()` among them.
@@ -673,6 +679,11 @@ engine draws this whole book, but the packaging is new, so releases will be
 frequent, and most of them will not change the vocabulary. One promise holds at every version:
 every page shows what the engine actually did. If a page shows a sentence, the
 engine drew it. If a page shows a refusal, the engine refused it.
+
+If R, Python, Julia or JavaScript is new to you, [Getting
+started](getting-started.qmd) shows every step in the editor VS Code, from
+installing the language to drawing your first plot. It also shows an extension that colors gog's
+words in your editor, as this book does.
 
 The prose in this book is licensed [CC BY-NC-SA
 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The code is licensed

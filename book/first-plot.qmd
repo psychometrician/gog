@@ -106,10 +106,11 @@ So far you have only looked at the first plot. Running its sentence yourself,
 on your own computer, takes three steps:
 
 1. **Install.** The command for your language is in
-   [Installing gog](index.qmd#installing-gog).
+   [Installing gog](index.qmd#installing-gog). If the language is new to you,
+   [Getting started](getting-started.qmd) shows every step.
 2. **Load it.** `library(gog)` in R, `from gog import *` in Python,
-   `using GrammarOfGraphics` in Julia, and an `import` from
-   `grammar-of-graphics` in JavaScript.
+   two `using` lines in Julia, which [Getting started](getting-started.qmd#julia)
+   shows, and an `import` from `grammar-of-graphics` in JavaScript.
 3. **Read a table.** `gog_table()` is part of the package and downloads any
    of the book's tables over the internet. `gog_table("gapminder_2007")` reads
    the table shown above; store the result under the name `gapminder_2007`, and

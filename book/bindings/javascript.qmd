@@ -39,7 +39,9 @@ are shown, not run. In
 your own code, one import line names the words you use
 ([Installing and loading gog](#installing-gog)). The blocks on this page leave
 that import line out, and also the line that reads the table:
-`const gapminder_2007 = await gog_table("gapminder_2007");`.
+`const gapminder_2007 = await gog_table("gapminder_2007");`. [The JavaScript
+notebook, line by line](../getting-started.qmd#the-javascript-notebook-line-by-line)
+shows a whole cell that runs, and explains each of its lines.
 
 JavaScript imports only the names you list, and none of gog's names is already
 a name in the language. So, unlike the R, Python and Julia chapters, this one has
@@ -555,9 +557,16 @@ the plot object how it would be displayed, and each binding answers: R with
 `repr_html`, Python with `_repr_html_`, Julia with a show method. JavaScript has
 no standard request of this kind, so here it is a function you call.
 
-A script run outside a notebook has nowhere to put that HTML, so `show(plot)`
-saves it to a file in your computer's folder for temporary files. It returns the
-file's path. Unlike Python's `plot.show()`, it opens no browser.
+In a Jupyter notebook whose Jupyter kernel is tslab, `show(plot)` calls
+`html_block()` for you. A Jupyter kernel is the part of Jupyter that runs the
+cells, and tslab runs them as JavaScript. There `show(plot)` puts the plot under
+the cell, with its buttons, and returns nothing. The command
+`npx grammar-of-graphics jupyter`, run in the folder where tslab is installed,
+adds that kernel to Jupyter. The JavaScript section of
+[Getting started](../getting-started.qmd#javascript) shows each step. Outside a
+notebook, `show(plot)` saves the HTML as a page in your computer's folder for
+temporary files, and returns the page's path. Unlike Python's `plot.show()`, it
+opens no browser.
 
 Three more functions are for building a tool with gog, such as a web server,
 and never for writing a sentence. `svg_block(svg)` puts an SVG string in centered

@@ -80,10 +80,6 @@ In every sentence in this book, each word of the kernel is printed in
 the color of its kind. These colors belong to the code, never to a plot. They
 are not decoration: they show the two groups above.
 
-The colors are this book's own. gog does not add them to your editor: RStudio,
-VS Code and other editors color gog code the way they color any other R,
-Python, Julia or JavaScript, so you will not see these colors there.
-
 Four of the five kinds that build a plot are words, and each takes a color of its
 own. The fifth is the operator. In R, Python and Julia an operator is a symbol
 such as `+`, which is easy to see without a color, so it takes none. JavaScript
@@ -117,9 +113,11 @@ code by the host language's own categories, and the four languages disagree
 about gog's words. R sees `data` as a function, Python sees a plain name, and
 none of the four has a category for a mark. So the four spellings of one
 sentence would be colored four different ways. Coloring by kind instead
-gives a word the same color in all four languages. Your own editor highlights
-the ordinary way, so do not expect these colors there: on your screen a gog
-sentence looks like ordinary code.
+gives a word the same color in all four languages.
+
+So in most editors, a gog sentence looks like any other code. In VS Code and
+Positron, an extension adds the colors of this book. [Coloring gog in your
+editor](getting-started.qmd#coloring-gog-in-your-editor) shows how to install it.
 
 Each kind has a section below, in the order of the kernel above: the five that
 build a plot first, then the seven that refine or arrange one. Each section gives
