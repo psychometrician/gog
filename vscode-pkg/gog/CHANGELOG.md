@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.2
+
+The same extension as 0.0.1, with the same words (those of gog 0.6.5). It is
+the first version on Open VSX, the registry Positron installs from, where the
+number 0.0.1 can no longer be used.
+
 ## 0.0.1
 
 First release. Colors gog sentences in R, Python, Julia and JavaScript files,
