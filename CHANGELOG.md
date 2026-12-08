@@ -337,10 +337,12 @@ a layer with no height in a cube where a transform computes the height.
   `loess(surface = "direct")`. R's default `loess()`, which `geom_smooth()` uses
   for groups of fewer than 1,000 rows, computes the exact fit at only a few
   places and estimates the rest, so its curve can differ slightly from gog's.
-  Each local fit reads `n × span` rows rounded down, as `loess()` counts them. A
-  `span` you set is refused when it leaves each local fit of a band fewer than
-  five rows; the limit was four. The default span still draws every group it
-  drew before.
+  Each local fit reads `n × span` rows rounded down, as `loess()` counts them,
+  where it rounded up. A `span` you set is refused when it leaves each local fit
+  of a band fewer than five rows; the limit was four. So `ribbon *
+  smooth_band(span = 0.03)` on the 142 rows of `gapminder_2007`, which drew, is
+  refused: each fit reads 4 rows, where it read 5. The default span still draws
+  every group it drew before.
 - **`quakes_fiji` groups depth as seismologists do.** As `gog_table()` reads it,
   its column `slab`, eight bands of 90 km, is replaced by `depth_class`, the
   three classes of depth used in seismology: shallow (0 to 70 km), intermediate
@@ -437,10 +439,10 @@ a layer with no height in a cube where a transform computes the height.
   Legends over small numbers can lose a last digit: 0.163, 0.0816 and 0 now read
   0.163, 0.082 and 0.
 - **A legend of one value prints it once.** When every value a `color`, `size`
-  or `opacity` legend shows is the same, as in `bar * count + x(class) +
+  or `opacity` legend shows is the same, as in `point * count + x(class) +
   color(count)` on `titanic`, where each class has 8 rows, the legend printed 8,
-  8 and 8 beside a strip of colors no bar took. It now prints 8 once, in the
-  color the bars have, and draws no strip.
+  8 and 8 beside a strip of colors no point took. It now prints 8 once, in the
+  color the points have, and draws no strip.
 - **A `group` for the whole plot is no longer refused when the plot also has
   points.** `data(Oxboys) + x(age) + y(height) + group(Subject) + point + line`
   was refused, because the `group` reached the points, which have nothing to
