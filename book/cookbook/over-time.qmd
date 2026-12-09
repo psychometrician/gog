@@ -7,14 +7,16 @@ source("../R/setup.R")
 
 How did a measurement change over time? Time is not a chart type in this
 grammar. It is a column like any other, and you decide where it goes. Most
-recipes here put it on `x`, which gives the familiar time series. One gives it
-to `play` instead, to show where earthquakes happened, one week at a time. The
-last section asks for one panel per year, which gog refuses.
+recipes here put it on `x`. The plot is then a **time series**, with the values
+in time order from left to right. One recipe gives time to `play` instead, to
+show where earthquakes happened, one week at a time. In the last section, gog
+refuses a sentence that asks for one panel per year, and its message says what
+to write instead.
 
 ## How did it change? {#how-did-it-change}
 
 The `actuals` table holds one sales figure per year. The question is whether
-sales rose or fell. A `line` with `year` on `x` answers it:
+sales rose or fell. To see whether they did, draw a `line` with `year` on `x`:
 
 ```{r}
 #| echo: false
@@ -27,146 +29,24 @@ data(actuals) + line + x(year) + y(sales)
 
 *"Given the actuals: a line, x is year, y is sales."*
 
-Sales rose over the five years, from 120 to 168, and fell only once, in 2021. A
-`line` sorts the rows by `x` and joins each row's point to the next. With years
-on `x`, the stroke runs from the earliest year to the latest. Owning chapter:
-[Line](../marks/line.qmd).
+Sales rose over the five years, from 120 to 168, and fell only once, in 2021.
+The line joins the five years in order, from 2019 to 2023.
 
 **One atom away.** If the question is how large sales were in each year, not
-whether they rose, swap `line` for [`area`](../marks/area.qmd). An `area` fills
-from zero up to each value, so the height of the fill is the amount itself.
-[Two variables](two-variables.qmd#how-much-was-there-at-each-time) draws that
-plot on this table.
+whether they rose, write [`area`](../marks/area.qmd) in place of `line`. An
+`area` fills from zero up to each value, so the height of the fill is the
+amount itself. That plot, on this table, is in [How much was there at each
+time?](two-variables.qmd#how-much-was-there-at-each-time). Owning chapters:
+[Line](../marks/line.qmd), [Area](../marks/area.qmd).
 
-## How did several things change? {#how-did-several-things-change}
+## What if some values are a forecast? {#what-happened-and-what-comes-next}
 
-The recipe above needed only one line, because `actuals` holds one row per year.
-The `gapminder_asia` table holds five countries, each with one row for the same
-twelve years, 1952 to 2007. One `line` reads every row, so without `color` the
-five countries join into a single stroke. A categorical `color` does two jobs:
-it *splits* the rows into one line per category, and it gives each line its own
-color:
-
-```{r}
-#| echo: false
-peek(gapminder_asia)
-```
-
-```{r}
-data(gapminder_asia) + line + x(year) + y(life) + color(country)
-```
-
-*"Given gapminder Asia: lines, x is year, y is life, color by country."*
-
-Five countries, five lines, and a legend that names them. Life expectancy rose
-in all five countries from 1952 to 2007. Only China's line ever falls, from
-50.5 years in 1957 to 44.5 in 1962. Owning chapters: [Line](../marks/line.qmd),
-[Channels](../channels.qmd).
-
-**One atom away.** When the lines must be kept apart but their names do not
-matter, swap `color` for `group`. It splits the rows in the same way, draws
-every line in one color, and adds no legend.
-[Many groups](groups.qmd#grouping-without-a-legend) draws that plot.
-
-## How did many things change? {#how-did-many-things-change}
-
-The recipe above drew five countries, and each of the five lines can be
-followed on its own. Thirty-three lines cannot: the lines cross each other, and no
-reader can match 33 legend colors to 33 lines. The `gm_asia` table holds the 33
-countries of Asia in the gapminder data, each with one row for the same twelve
-years. In the gapminder data, Asia includes Western Asia, so Iraq, Israel and
-Saudi Arabia are among the 33. A **heatmap** gives each country a row of cells and
-each year a column of cells, and colors each cell by life expectancy:
-
-```{r}
-#| echo: false
-peek(gm_asia)
-```
-
-```{r}
-data(gm_asia) + zone * bin(width = 5) * mean + x(year) + y(country) +
-  color(life) + order(life, desc = TRUE) + palette("cividis") +
-  style(border_color = "white") + theme(legend = "top") +
-  title("Life expectancy in Asia, 1952 to 2007")
-```
-
-*"Given the gm Asia table: zones derived by bin at width 5 and mean, x is year,
-y is country, color by life, ordered by life, largest first, with the cividis
-palette."*
-
-A zone needs sides, and a year is a number, which has no width.
-`bin(width = 5)` gives the years their sides. It cuts the axis into cells five
-years wide, from 1950 to 2010, and each cell holds one of the table's twelve
-years. `mean` then computes one value of `life` for each cell, and `color(life)` colors
-the cell by that value. Each cell holds one row of the table, so its mean is
-that row's own value. Leave out either atom and gog refuses the sentence, as
-[Zone](../marks/zone.qmd#what-it-refuses) shows.
-
-`order(life, desc = TRUE)` sorts the countries by their mean life expectancy
-over all twelve years, with the highest life expectancy at the top.
-`palette("cividis")` runs from dark blue for low life expectancy to yellow for
-high.
-`style(border_color = "white")` draws a thin line around each cell, and
-`theme(legend = "top")` puts the legend above the panel.
-
-Read across a row for one country's change, and down a column to compare the
-countries in one year.
-Sorted this way, the colors run from dark at the bottom left (Afghanistan in
-1952) to light at the top right (Japan in 2007). Life expectancy was higher in
-2007 than in 1952 in every country, and Oman gained the most, from 38 years to
-76. Life expectancy fell by more than five years from one column to the next in
-only three countries. Each fall is a cell much darker than the cell to its left.
-In China, it fell from 50.5 years in 1957 to 44.5 in 1962. In Cambodia, it fell
-twice: from 45.4 years in 1967 to 40.3 in 1972, then to 31.2 in 1977. In Iraq,
-it fell from 65.0 years in 1987 to 59.5 in 1992, and it was still below 65 in
-2007. Owning chapters:
-[Zone](../marks/zone.qmd#cells-cut-then-summarized-the-summary-heatmap),
-[Channels](../channels.qmd).
-
-**One atom away.** Leave out `order()`, and the countries keep the table's
-order, which is alphabetical. Each cell keeps its color, but dark rows and light
-rows are now mixed together. The pattern from dark at the bottom left to light
-at the top right is gone.
-
-## What about a date column? {#what-about-a-date-column}
-
-The recipes above put a plain number on `x`. The `six_weeks` table holds one row
-for each of 42 days, with the date, the number of orders, the weekday and the
-week. Its `day` column holds calendar dates rather than plain numbers, so you
-get a calendar axis without asking for one. Each tick falls at the start of a
-day, a week, a month or a year, and a week starts on a Monday:
-
-```{r}
-#| echo: false
-peek(six_weeks)
-```
-
-```{r}
-data(six_weeks) + line + x(day) + y(orders)
-```
-
-*"Given the six weeks table: a line, x is day, y is orders."*
-
-Orders climb from 20 to 33 in the first week, fall to 13 on March 22 and 23,
-and end at 34 on April 11. The table starts on a Friday, March 1, so the first
-tick is on the first Monday, March 4. After that there is a tick every Monday.
-
-You never have to write `scale = "time"`, because the column's type already
-says that it holds dates. A longer span of dates gets a longer step between
-ticks: days, then weeks, then months, then years. A column of date-times also
-stores the time of day, so over a span of hours its ticks are clock times, such
-as 06:00. The midnight tick shows its date instead of `00:00`.
-[Scales](../scales.qmd#time-a-date-column-gets-a-calendar-axis) owns the
-calendar's rules.
-
-## What happened, and what comes next? {#what-happened-and-what-comes-next}
-
-The sales line in the first recipe stops at 2023, and the `forecast` table
-holds the three years after it. Both tables are drawn on one plot, and a
-different mark for each shows which values were measured and which are
-forecast. The first `data()` names the table that every mark reads, unless a
-mark is given another. A later `data()` gives its table to the one mark written
-directly after it:
+The sales line above stops at 2023, and the `forecast` table holds the three
+years after it. To show both tables on one plot, give each table a different
+mark, so you can see which values were measured and which are forecast. The first
+`data()` names the table that every mark reads, unless a mark is given another.
+A table named in a later `data()` is read only by the one mark written directly
+after it:
 
 ```{r}
 #| echo: false
@@ -182,30 +62,179 @@ data(actuals) + x(year) + y(sales) +
 *"Given the actuals: x is year, y is sales, a line; then given the forecast:
 points."*
 
-The line stops at 2023 and the points start at 2024, because the line reads
-only `actuals` and the points read only `forecast`. `x` and `y` are written
-once, before both marks, so both marks use them. That works because `forecast`
-has the same two columns, `year` and `sales`.
-[Data](../data.qmd#the-plots-table-and-a-layers-table) owns plots that read
-more than one table.
+The line stops at 2023. The points start at 2024 and continue the rise, from
+180 to 210. The line reads only `actuals`, and the points read only
+`forecast`. `x` and `y` are written once, before both marks, so both marks use
+them. That works because `forecast` has the same two columns, `year` and
+`sales`. Owning chapter:
+[Data](../data.qmd#the-plots-table-and-a-layers-table).
+
+## What if the times are dates? {#what-about-a-date-column}
+
+The recipes above put a plain number on `x`. Many tables record time as
+calendar dates instead. The `six_weeks` table holds one row for each of 42
+days, with the date, the number of orders, the weekday and the week. Its `day`
+column holds calendar dates rather than plain numbers. The axis for `x(day)`
+is then a calendar axis, and you do not have to ask for one:
+
+```{r}
+#| echo: false
+peek(six_weeks)
+```
+
+```{r}
+data(six_weeks) + line + x(day) + y(orders)
+```
+
+*"Given the six weeks table: a line, x is day, y is orders."*
+
+Orders climb from 20 to 33 in the first week, fall to 13 on March 22 and 23,
+and end at 34 on April 11. Over six weeks, there is a tick at the start of each
+week, and a week starts on a Monday. The table starts on a Friday, March 1, so
+the first tick is on the first Monday, March 4. After that there is a tick
+every Monday.
+
+A longer span of dates gets its ticks at the start of months or years instead.
+A column of date-times also stores the time of day, so over a span of hours its
+ticks are clock times, such as 06:00. Owning chapter:
+[Scales](../scales.qmd#time-a-date-column-gets-a-calendar-axis), where both are
+drawn.
+
+## How did several things change? {#how-did-several-things-change}
+
+Each plot above has a single line, because the line's table holds one row for
+each time. The `gapminder_asia` table holds five countries, each with one row for the
+same twelve years, 1952 to 2007. Without `color`, a `line` joins all 60 rows
+into one stroke, as in [Line](../marks/line.qmd#basic-usage). A categorical
+`color` has two effects. It *splits* the rows into one line per category, and
+it gives each line its own color:
+
+```{r}
+#| echo: false
+peek(gapminder_asia)
+```
+
+```{r}
+data(gapminder_asia) + line + x(year) + y(life) + color(country)
+```
+
+*"Given gapminder Asia: lines, x is year, y is life, color by country."*
+
+The plot has five lines, one for each country, and a legend that names them.
+Life expectancy rose in all five countries from 1952 to 2007. Only China's line
+ever falls, from 50.5 years in 1957 to 44.5 in 1962.
+
+**One atom away.** When each country needs its own line but the names do not
+matter, write `group` in place of `color`. The rows are split in the same way,
+but every line has the same color and the plot has no legend. That plot is in
+[What if the names do not matter?](groups.qmd#grouping-without-a-legend).
+Owning chapters: [Line](../marks/line.qmd), [Channels](../channels.qmd).
+
+## How did many things change? {#how-did-many-things-change}
+
+In the recipe above, each of the five lines can be followed on its own. The
+`gm_asia` table holds the 33 countries of Asia in the gapminder data, each with
+one row for the same twelve years. In the gapminder data, Asia includes Western
+Asia, so Iraq, Israel and Saudi Arabia are among the 33. Here is the same
+sentence on that table:
+
+```{r}
+#| echo: false
+peek(gm_asia)
+```
+
+```{r}
+#| message: true
+data(gm_asia) + line + x(year) + y(life) + color(country)
+```
+
+*"Given the gm Asia table: lines, x is year, y is life, color by country."*
+
+The 33 lines cross each other, and among 33 colors many look almost the same. At
+this size the legend does not fit either, so gog leaves it out. The message
+above the plot offers one fix: `theme(height = )`, which gives the plot more
+room. In a **heatmap**, each country has a row of cells
+and each year a column of cells. The color of each cell shows the life
+expectancy:
+
+```{r}
+data(gm_asia) + zone * bin(width = 5) * mean + x(year) + y(country) +
+  color(life) + order(life, desc = TRUE) + palette("cividis") +
+  style(border_color = "white") + theme(legend = "top") +
+  title("Life expectancy in Asia, 1952 to 2007")
+```
+
+*"Given the gm Asia table: zones derived by bin at width 5 and mean, x is year,
+y is country, color by life, ordered by life, largest first, with the cividis
+palette."*
+
+Read across a row for one country's change, and down a column to compare the
+countries in one year. With the countries sorted by mean life expectancy, the
+colors run from dark at the bottom left to light at the top right. The bottom
+left is Afghanistan in 1952, and the top right is Japan in 2007. Life expectancy was higher in 2007 than in 1952 in
+every country, and Oman gained the most, from 38 years to 76. Life expectancy
+fell by more than five years from one column to the next in only three
+countries. Each fall is a cell much darker than the cell to its left. In China,
+it fell from 50.5 years in 1957 to 44.5 in 1962. In Cambodia, it fell twice:
+from 45.4 years in 1967 to 40.3 in 1972, then to 31.2 in 1977. In Iraq, it fell
+from 65.0 years in 1987 to 59.5 in 1992, and in 2007 it was 59.5 again.
+
+A `zone` draws a rectangle, so each cell needs a left and a right edge on `x`.
+A year is a single number, one point on the axis, with no width.
+`bin(width = 5)` cuts the `x` axis into intervals five years wide, from 1950 to
+2010, and each interval holds one of the table's twelve years. The edges of the
+intervals are the cells' left and right edges. `mean` then computes one value
+of `life` for each cell, and the color of the cell shows that value. Each cell
+holds one row of the table, so its mean is that row's own value. Without `bin`
+or without `mean`, gog refuses the sentence, as
+[Zone](../marks/zone.qmd#what-it-refuses) shows.
+
+`order(life, desc = TRUE)` sorts the countries by their mean life expectancy
+over all twelve years, with the highest life expectancy at the top.
+`palette("cividis")` runs from dark blue for low life expectancy to yellow for
+high. `style(border_color = "white")` gives each cell a thin white border, and
+`theme(legend = "top")` puts the legend above the panel.
+
+**One atom away.** Leave out `order()`, and the countries keep the table's
+order, which is alphabetical:
+
+```{r}
+data(gm_asia) + zone * bin(width = 5) * mean + x(year) + y(country) +
+  color(life) + palette("cividis") +
+  style(border_color = "white") + theme(legend = "top") +
+  title("Life expectancy in Asia, 1952 to 2007")
+```
+
+*"Given the gm Asia table: zones derived by bin at width 5 and mean, x is year,
+y is country, color by life, with the cividis palette."*
+
+Afghanistan is now at the top and Yemen at the bottom. Each cell keeps its
+color, but dark rows and light rows are mixed together. The pattern from dark
+at the bottom left to light at the top right is gone. Owning chapters:
+[Zone](../marks/zone.qmd#cells-cut-then-summarized-the-summary-heatmap),
+[Channels](../channels.qmd).
 
 ## Where did it happen, week by week? {#where-did-it-happen-week-by-week}
 
-The recipes above follow one measurement along `x`. Some questions are about
+The plots above show how one measurement changes along `x`. Some questions are about
 places instead: where did something happen, and when? The `quakes_2011` table
 holds every earthquake of magnitude 5 or more that the US Geological Survey
 recorded in 2011. That was the year of the magnitude 9.1 earthquake off the
 coast of Tohoku, in Japan, on March 11.
 
-`play(week)` cuts the plot into frames, one for each week, and shows them one
-after another. The table is prepared for those frames. `week` holds the first day
-of each seven-day week, counted from January 1, so every week here starts on a
-Saturday. A frame draws only its own rows, so one row shows an earthquake for one week
-only. To keep each earthquake on the globe for four weeks, the table gives it
-four rows, or fewer in the last three weeks of the year. The first is in the week it struck, with `age` "this week". The other
-three repeat it in each of the next three weeks, with `age` "1 week ago",
-"2 weeks ago" and "3 weeks ago". The land comes from `world_borders`, drawn as
-in the [Globe](../globe.qmd) chapter:
+With `play(week)`, the plot is cut into frames, one for each week, and the
+frames are shown one after another. Each value of `week` is the first day of a
+seven-day week. The weeks are counted from January 1, 2011, which was a
+Saturday, so every week here starts on a Saturday.
+
+Each frame shows only the rows of its own week, so a single row shows an
+earthquake for one week only. To keep each earthquake visible for four weeks,
+the table holds four rows for it, one in each week. An earthquake in the last
+three weeks of the year has fewer rows, because the year ends first. The first
+row is in the week it struck, with `age` "this week". The other three repeat it
+in each of the next three weeks, with `age` "1 week ago", "2 weeks ago" and "3
+weeks ago". The land comes from `world_borders`, drawn as in the
+[Globe](../globe.qmd) chapter:
 
 ```{r}
 #| echo: false
@@ -226,51 +255,70 @@ given quakes 2011: points, x is lon, y is lat, sized by magnitude, colored by ag
 with a palette of gold, darkorange, orangered and darkred, played by week at
 speed 3, on the globe."*
 
-`speed = 3` plays the frames three times as fast as the normal pace, and
-`turn = 150` puts longitude 150 east, near Japan, at the center of the globe.
+At the normal pace each frame is shown for 0.8 seconds. With `speed = 3`, the
+frames are shown three times as fast, so one loop of the 53 frames takes about
+14 seconds. `turn = 150` and `tilt = 15` put longitude 150 east
+and latitude 15 north at the center of the globe. Japan is above and to the
+left of the center.
 
-Fifty-three frames: 52 full weeks, and a last one that holds only December 31.
-A typical week adds about 40 new earthquakes, most of them along the edges of
-the Pacific. The frame for the week of March 5 adds 335 earthquakes, and 303 of
-them are off the coast of Japan. Of those 303, twenty-six struck in the two days
-before the magnitude 9.1 earthquake. The other 277 struck in the 18 hours left in the
-week: the magnitude 9.1 earthquake itself and 276 **aftershocks**, the smaller
-earthquakes that follow a large one. Over the next three frames, the earthquakes
-of that week turn from gold to dark red. New aftershocks still strike off Japan:
-201 in the following week, then 52, then 23.
+The plot has 53 frames: 52 full weeks, and a last week of one day, December 31.
+In a typical week there are about 40 new earthquakes, most of them along the
+edges of the Pacific. In the week of March 5 there were 335, and 303 of them
+were off the coast of Japan. Of those 303, 26 struck in the two days before the
+magnitude 9.1 earthquake. The other 277 struck on March 11, the last day of
+that week, in the 18 hours from the magnitude 9.1 earthquake to the end of the
+day. They are the earthquake itself and 276 **aftershocks**. An aftershock is a
+smaller earthquake that follows a large one. Over the next three frames, the
+earthquakes of that week turn from gold to dark red. New aftershocks still
+strike off Japan: 201 in the following week, then 52, then 23.
 
-The table declares the order of `age`, from "this week" to "3 weeks ago", and
-the palette gives its four colors in that order. So an earthquake starts gold and
-darkens as it ages. The four rows were in the table
-before gog read it, because `play` cannot keep a row visible for several frames
-by itself. The same preparation works for any event that should stay visible for
-several frames. Repeat its row once for each of those frames, and add a column
-that says how old each copy is. Owning chapters: [Play](../play.qmd),
-[Globe](../globe.qmd).
+The `age` column has a declared order, from "this week" to "3 weeks ago", and
+the palette lists its four colors in the same order. So each earthquake is gold
+in the week it struck and darker in each of the next three weeks. The same
+preparation works for any event that should stay visible for several frames.
+Repeat its row once for each of those frames, and add a column that says how
+old each copy is.
 
-**One atom away.** Swap `globe(turn = 150, tilt = 15)` for `map()`, and gog
-draws the whole earth at once, flat. The earthquakes on the far side of this
-globe, in the Americas and along the middle of the Atlantic, are then visible
-too. [Map](../map.qmd) owns the flat map.
+**One atom away.** Write `map()` in place of `globe(turn = 150, tilt = 15)`,
+and the whole earth is drawn at once, flat:
 
-## What this section refuses {#what-this-section-refuses}
+```{r}
+data(world_borders) + zone + x(lon) + y(lat) + group(country) +
+  style(color = "#36486a") +
+  data(quakes_2011) + point + x(lon) + y(lat) + size(magnitude) + color(age) +
+  palette(c("gold", "darkorange", "orangered", "darkred")) + play(week, speed = 3) +
+  map() + theme(background = "#050a14", grid = "none")
+```
+
+*"Given the world borders: zones, x is lon, y is lat, grouped by country; then
+given quakes 2011: points, x is lon, y is lat, sized by magnitude, colored by age,
+with a palette of gold, darkorange, orangered and darkred, played by week at
+speed 3, in the map space."*
+
+The earthquakes on the far side of the globe, in the Americas, along the middle
+of the Atlantic, and in Turkey and Greece, are now visible too. Owning
+chapters: [Play](../play.qmd), [Globe](../globe.qmd), [Map](../map.qmd).
+
+## What this chapter refuses {#what-this-section-refuses}
 
 The recipes so far put time on `x` or gave it to `play`. Suppose instead you
-want one scatter of GDP per person and life expectancy for each year, with the
-years side by side. One panel per year is what [faceting](../faceting.qmd)
-does. A facet column *names* its panels, so it must be categorical, but `year`
-is a continuous column, so gog refuses the sentence:
+want one scatterplot of GDP per person and life expectancy for each year, with
+the years side by side. One panel per year is what [faceting](../faceting.qmd)
+does. The column named in `facet()` names the panels, so it must be
+categorical. `year` is a continuous column, so gog refuses the sentence:
 
 ```{r}
 #| error: true
 data(gapminder_asia) + point + x(gdp) + y(life) | facet(year)
 ```
 
-The message names two fixes. The first is to cut `year` into named groups. The
-second is to store `year` as text, for one panel per value, and the message
-counts those panels: 12, one for each year. The `gm_eras` table already
-holds two of the years, 1957 and 2007, as text, in the column `era`.
-[Crossing into a grid](../faceting.qmd#crossing-into-a-grid) draws a plot split
-by `era`, with the two years side by side, and
-[Many groups](groups.qmd#what-if-two-columns-group-the-rows) draws the same
-table with the years stacked.
+The message offers two fixes. The first is to cut `year` into named groups,
+with each row's group name in a column of text. The second is to store `year`
+as text, for one panel per value. The message also counts those panels: 12,
+one for each year. The `gm_eras` table holds 1957 and 2007 for all 142
+countries, with the year stored a second time as text, in the column `era`. A
+plot split by `era` and `continent`, with the two years side by side, is in
+[Crossing into a grid](../faceting.qmd#crossing-into-a-grid). The same table
+with the years stacked is in [What if two columns split the
+rows?](groups.qmd#what-if-two-columns-group-the-rows).
+Owning chapter: [Faceting](../faceting.qmd).
