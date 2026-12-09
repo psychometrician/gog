@@ -712,8 +712,9 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
 continent."*
 
-The gridlines are gone, and nothing about the points changed, because `theme()`
-never changes a mark.
+The gridlines are gone, and nothing about the points changed. `theme()` changes
+what is drawn around the marks. `theme(sketch = TRUE)` bends the marks too,
+as [A hand-drawn look](#a-hand-drawn-look) shows.
 
 `grid` takes one of four values: `"both"`, the default, `"x"`, `"y"` and
 `"none"`. The four plots below draw the same points with each of them:
@@ -925,10 +926,12 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, with the
 minimal preset and a square panel."*
 
-gog has three presets. `"gog"`, the default, sets nothing: it is gog's own look.
+gog has four presets. `"gog"`, the default, sets nothing: it is gog's own look.
 `"minimal"` sets `grid = "none"`, which removes the gridlines. `"bw"` sets
 `background = "white"`, `frame = "full"` and `strip = "white"`, as [A figure for
-a journal](#a-figure-for-a-journal) shows. You can write more settings beside a
+a journal](#a-figure-for-a-journal) shows. `"sketch"` sets `sketch = TRUE`,
+`grid = "none"` and `background = "white"`, as [A hand-drawn
+look](#a-hand-drawn-look) shows. You can write more settings beside a
 preset. Each one is added to the preset or replaces the preset's own value, and
 here `ratio = 1` makes the panel square.
 
@@ -1184,11 +1187,45 @@ through. A journal often asks for this, because it prints the figure on a page
 whose color gog does not know. With no panel color to take, the thin line
 between touching bars is drawn in gog's light gray.
 
+## A hand-drawn look {#a-hand-drawn-look}
+
+For a talk or a blog post, a plot can look as if drawn by hand.
+`theme("sketch")` bends every line and every outline a little:
+
+```{r}
+data(gapminder_2007) + bar * count + x(continent) + theme("sketch")
+```
+
+*"Given gapminder 2007: bars derived by count, x is continent, with the sketch
+preset."*
+
+The bars, the frame and the tick marks bend, and no word bends. No line moves
+more than a few pixels, so each bar's height still shows its count.
+
+The preset is three settings. `sketch = TRUE` bends the lines,
+`grid = "none"` removes the gridlines, and `background = "white"` makes the
+panel white. As with any preset, you can change any of them. This plot keeps
+the gridlines, and they bend like the other lines:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + theme("sketch", grid = "both")
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent, with the sketch preset and grid both."*
+
+The legend's box and swatches bend too, and its words do not.
+
+matplotlib draws a similar look with `plt.xkcd()`, which also changes the
+letters to a handwritten typeface. gog names no typeface on any plot, so the
+letters stay in the reader's system font.
+
 ## What `theme()` refuses {#what-theme-refuses}
 
 `theme()` checks every name you give it, and refuses one it does not know rather
 than ignoring it. For `theme("dark")`, the message names the presets gog has,
-`"gog"`, `"minimal"` and `"bw"`:
+`"gog"`, `"minimal"`, `"bw"` and `"sketch"`:
 
 ```{r}
 #| error: true
@@ -1284,6 +1321,7 @@ whole layer in `style()`, and draws no legend. `color`, `size`, `shape`,
 `palette()` chooses the colors a mapping uses. `theme()` holds the settings that
 belong to no mark: the axes, legends, gridlines and frame, the fonts, the strip,
 the background and the plot's size, with presets to start from.
+`theme(sketch = TRUE)` bends the marks as well.
 
 ## What comes next {#what-comes-next}
 
