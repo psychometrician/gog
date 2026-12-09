@@ -88,9 +88,9 @@ fewest, 10, and the palest. Unlike a category, a number on `color` does not
 split the rows into groups: each country still has one bar. So
 [`dodge`](#grouped-bars-side-by-side) has no groups to set side by side, and
 [`stack`](#stacked-bars-piled-up) none to pile up ([What it
-refuses](#what-it-refuses)). The cookbook colors bars that run left and right
-from zero with a ramp from blue to red ([Above and below a
-reference](../cookbook/reference.qmd#can-the-color-show-the-distance-too)).
+refuses](#what-it-refuses)). Bars that run left and right from zero can
+also take their colors from a ramp from blue to red. That plot is in [Can the
+color show the distance too?](../cookbook/reference.qmd#can-the-color-show-the-distance-too).
 
 ## Ordering bars {#ordering-bars}
 

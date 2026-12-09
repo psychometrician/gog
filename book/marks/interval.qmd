@@ -496,9 +496,10 @@ setting.
 A linerange from zero to each value, with a `point` layer marking the value, is
 the **lollipop chart**. A linerange between one category's two values, such as a
 country in two years, with a point at each end, is the **dumbbell chart**.
-[Comparing
-categories](../cookbook/comparing.qmd#what-if-the-length-matters-too) draws
-both.
+The lollipop chart is drawn in [What if the length matters
+too?](../cookbook/comparing.qmd#what-if-the-length-matters-too). The dumbbell
+chart is drawn in [How did each country
+change?](../cookbook/comparing.qmd#how-did-each-country-change).
 
 ## Hiding the center dot {#hiding-the-center-dot}
 
