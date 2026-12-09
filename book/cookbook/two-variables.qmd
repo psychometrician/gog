@@ -5,8 +5,8 @@
 source("../R/setup.R")
 ```
 
-You have two columns. What can they tell you together? The two kinds of column,
-continuous and categorical, decide which question you can ask. A continuous
+You have two columns. What can they tell you together? Which question you can
+ask depends on the kind of each column, continuous or categorical. A continuous
 column holds measurements. With two measurements, you ask about *relationship*:
 when one is high, is the other high too? When one measurement is a time, the
 question can be *quantity*: how large was the value in each year? With a
@@ -29,7 +29,8 @@ data(gapminder_2007) + point + x(gdp) + y(life)
 ```
 
 *"Given gapminder 2007: points, x is gdp, y is life."* The dots rise from left
-to right: in general, the richer countries live longer.
+to right: in general, the richer countries live longer. A plot of one dot per
+row, placed by two measurements, is a **scatterplot**.
 
 **One atom away.** When a column runs from hundreds to tens of thousands, as
 `gdp` does from about $300 to about $49,000, put its axis on a log scale. The scale is
@@ -47,10 +48,10 @@ rise along a nearly straight line. Owning chapters:
 
 ## What is the trend through the points? {#what-is-the-trend-through-the-points}
 
-The first scatter plot in this chapter draws one dot for each of 142 countries. The
-dots show that life expectancy rises with GDP per person. Among the countries
-below $5,000 of GDP per person, though, life expectancy spreads from 40 to 74
-years, so the trend is hard to see. You want the trend, and you still want every
+The first scatterplot in this chapter has one dot for each of 142 countries.
+The dots show that life expectancy rises with GDP per person. Among the 66
+countries below $5,000 of GDP per person, though, life expectancy spreads from
+40 to 74 years. In that part of the plot the trend is hard to see. You want the trend, and you still want every
 country on the page. Layering a line over the points gives you both. `+` puts
 both marks in one panel, and `* smooth` fits one curve through all the points:
 
@@ -63,10 +64,11 @@ data(gapminder_2007) + x(gdp) + y(life) +
 *"Given gapminder 2007: x is gdp, y is life, points colored by continent, and
 also a line derived by smooth."*
 
-The curve climbs steeply on the left and much more slowly on the right. More
+The curve rises steeply on the left and much more slowly on the right. More
 than half of its rise happens below $10,000 of GDP per person. At the far right,
-the curve falls a little, by about one and a half years. A smooth curve is least
-reliable at the edge of the data, where there are few points.
+the curve falls a little, by about one and a half years. This fall may not be
+real. A smooth curve is least reliable at the edge of the data, where there are
+few points.
 
 The positions are written before any mark, so both layers share them. `color` is
 written after `point`, so only the points are split into one group per
@@ -77,11 +79,12 @@ points.
 
 A curve shows the shape of a trend, but it does not give the trend as one
 number. On a log scale of GDP the dots lie close to a straight line, as the
-first recipe in this chapter showed. So a straight line is a good summary of
-them. `* straight` fits the least-squares line, and `ribbon * straight_band`
-adds the band that shows how precisely the line is known. `style()` sets a
-value instead of mapping a column: here it makes the band see-through, at
-opacity 0.3:
+log-scale plot in [Are two measurements related?](#are-two-measurements-related)
+showed. So a straight line is a good summary of them. `* straight` fits the
+least-squares line, and `ribbon * straight_band` adds its **confidence band**,
+which shows how precisely the line is known. `style()` sets a value instead of
+mapping a column. Here it makes the band partly transparent, at opacity 0.3, so
+the points under it stay visible:
 
 ```{r}
 data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
@@ -94,13 +97,14 @@ data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
 continent, and also a ribbon derived by straight_band, and also a line derived
 by straight."*
 
-Because `x` is on a log scale, `straight` fits the line to the logarithm of
-`gdp`, so the line is straight on this axis. Its slope gives the trend as one
-number. For each tenfold rise in GDP per person, such as from $1,000 to $10,000,
-life expectancy is about 16.6 years higher. The band is only a few years wide,
-because 142 countries are enough to estimate the line precisely. Even so, most
-countries lie outside it, because the band shows how precisely the line is
-known, not how far the countries spread. Owning chapters:
+`x` is on a log scale, so `straight` fits the line to the logarithm of `gdp`.
+That is why the line is straight on this axis. Its slope gives the trend as one
+number. The line is at about 54.7 years at $1,000 and about 71.3 years at $10,000.
+So for each tenfold rise in GDP per person, life expectancy is about 16.6 years
+higher. The band is only a few years wide, because 142 countries are enough to
+estimate the line precisely. Even so, 105 of the 142 countries lie outside it,
+because the band shows how precisely the line is known, not how far the
+countries spread. Owning chapters:
 [Transforms](../transforms.qmd#straight-the-least-squares-line) for `straight`
 and `straight_band`, [Scales](../scales.qmd#the-order-of-a-scale-and-a-transform)
 for why the line is fitted against the logarithm.
@@ -110,9 +114,10 @@ for why the line is fitted against the logarithm.
 The recipes above draw 142 countries in one year. The `gm_all` table holds the
 same countries in twelve years, from 1952 to 2007: 1,704 rows in all. With that
 many rows, dots fall on top of one another, and a dot that covers ten others
-looks the same as a dot alone. This is called **overplotting**. Count the rows
-instead. `zone * bin` in place of `point` cuts the plane into cells and colors
-each cell by how many rows fall in it:
+looks almost the same as a dot that covers one. This is called
+**overplotting**. Count the rows instead. Write `zone * bin` in place of
+`point`. `bin` cuts the plane into cells and counts the rows in each. `zone`
+draws each cell, colored by its count:
 
 ```{r}
 #| echo: false
@@ -128,22 +133,29 @@ y is life."*
 
 A plot of cells colored by their counts is a **heatmap**. The darker a cell, the
 more rows it holds, and the legend gives the count. The rows are densest in two
-places. One is near $1,000 of GDP per person, with a life expectancy of 35 to 50
-years. The other is from $5,000 to $10,000, with a life expectancy near 70
-years, and it holds the darkest cell, 108 rows.
+places. One is near $1,000 of GDP per person, with a life expectancy of about 40
+to 55 years. The other runs from about $5,000 to $15,000, with a life
+expectancy near 70 years. It holds the two darkest cells, 108 and 102 rows.
 
-Cells also keep the file small. A plot of points draws one dot for each row, so
-its file grows with the table. The 1,704 points of `gm_all` make an SVG file of
-about 140 KB, and 100,000 points make about 8 MB. A notebook that shows the plot
-stores all of it in the notebook's own file. The cells above make a file of
-about 17 KB, and cells from a million rows about 50 KB.
-[`save_png()`](../utilities.qmd#save_png) saves a plot as a PNG picture, and it
-draws at most a million shapes, such as dots. It refuses a plot with more, and
-its message suggests `zone * bin` in place of `point`.
+Cells also make a smaller file: about 17 KB for the plot above, against about
+140 KB for the 1,704 points of `gm_all`.
+[`save_png()`](../utilities.qmd#save_png) refuses a plot of more than a million
+shapes, and its message suggests `zone * bin` in place of `point`.
 
-For a table of a few thousand rows, such as `gm_all`, partly see-through points
-also show where the rows are dense, and every row stays on the page
-([What settings are for](../style.qmd#what-settings-are-for)).
+For a table of about 2,000 rows, such as `gm_all`, partly transparent points
+also show where the rows are dense. Every row is still drawn, and where many
+dots cover each other the color is darker
+([What settings are for](../style.qmd#what-settings-are-for)):
+
+```{r}
+data(gm_all) + point + x(gdp, scale = "log") + y(life) + style(opacity = 0.2)
+```
+
+*"Given all the gapminder years: points, x is gdp on a log scale, y is life."*
+
+The darkest places are the same two as in the heatmap: near $1,000 with a life
+expectancy of about 40 to 55 years, and from about $5,000 to $15,000 near 70
+years.
 
 **One atom away.** `bin(tiling = "hex")` cuts the plane into hexagons instead of
 rectangles ([Hexagons: the other mesh](../marks/zone.qmd#hexagons-the-other-mesh)).
@@ -153,11 +165,11 @@ axes.
 
 ## How much was there at each time? {#how-much-was-there-at-each-time}
 
-The second question in the opening was quantity, which pairs a time with an
-amount. The `actuals` table holds one number for sales in each year. Sometimes the
-question is not whether sales rose but how large they were in each year. A
-`line` says *where* the value was; an `area` says *how much* there was. The fill
-is the quantity, so it starts from zero:
+A time and a measurement raise the second question, quantity. The `actuals`
+table holds one number for sales in each year. Sometimes the question is not
+whether sales rose but how large they were in each year. A `line` shows where
+the value is in each year. An `area` fills the space from zero up to each value, so the
+height of the fill is the amount itself:
 
 ```{r}
 #| echo: false
@@ -175,18 +187,29 @@ the fall in 2021, from 135 to 128, looks small.
 
 **One atom away.** Some measurements have no true zero, a zero that means none
 at all. A temperature in degrees Celsius is one of them: 0 °C is where water
-freezes. For those, write [`line`](../marks/line.qmd) instead of `area`. Owning chapters:
-[Line](../marks/line.qmd), [Area](../marks/area.qmd).
+freezes. For such a measurement the height of a fill means nothing, so write
+[`line`](../marks/line.qmd) in place of `area`. Here is the `actuals` table
+drawn as a line:
+
+```{r}
+data(actuals) + line + x(year) + y(sales)
+```
+
+*"Given the actuals: a line, x is year, y is sales."*
+
+The `y` axis now runs only from about 120 to 170, so the fall in 2021 looks
+much larger. Owning chapters: [Line](../marks/line.qmd),
+[Area](../marks/area.qmd).
 
 ## What is the typical value per group? {#what-is-the-typical-value-per-group}
 
-The last question in the opening was comparison, which pairs a category with a
-measurement. Each continent holds many countries, and each country has its own
+A category and a measurement raise the third question, comparison. Each continent holds many countries, and each country has its own
 life expectancy. To compare the continents you need one number for each, so you
 summarize the measurement within each category. The transforms that summarize
 this way are the aggregation family: `sum`, `mean`, `median`, `max`, `min` and
 `quantile`. Each one groups the rows by the category and reduces the
-measurement to one value per group. Only `quantile` needs a number of its own,
+measurement to one value per group. For a typical value, use `mean` or
+`median`. Only `quantile` needs a number of its own,
 the probability: `quantile(0.9)` gives the 90th percentile of each group. Here
 is `mean`, the average life expectancy in each continent:
 
@@ -210,9 +233,9 @@ data(gapminder_2007) + bar * median + x(continent) + y(life)
 
 Compared with the means, Africa's bar is about two years shorter and Asia's
 about two years taller. Europe, the Americas and Oceania change by less than a
-year. Where a continent's two bars differ, a few very high or very low values
-have moved its mean. In Africa, seven countries live 71 to 76 years, well above
-the other 45. Owning chapters: [Bar](../marks/bar.qmd),
+year. Where a continent's mean and median differ, a few very high or very low values
+have moved its mean. In seven African countries, life expectancy is 71 to 76
+years, well above the other 45. Owning chapters: [Bar](../marks/bar.qmd),
 [Transforms](../transforms.qmd).
 
 ## What does *every* value per group look like? {#what-does-every-value-per-group-look-like}
@@ -230,13 +253,16 @@ data(gapminder_2007) + point + x(continent) + y(life)
 
 *"Given gapminder 2007: points, x is continent, y is life."*
 
-In each continent's slot the dots form one column, and dots with nearly the
-same value cover each other. `* jitter` spreads them sideways. It moves them
-along the categorical axis only, so every dot keeps its exact height. gog never
-draws a point at a value that was not measured, not even to keep points from
-covering each other, so when `x` and `y` are both continuous it refuses `jitter`
-([Point](../marks/point.qmd#what-it-refuses)). Here `style()` sets `opacity` to
-0.6, below the default, so you can see where the dots overlap:
+In each continent's slot the dots lie on one vertical line, and dots with
+nearly the same value cover each other. `* jitter` spreads them sideways. It
+moves them along the categorical axis only, so every dot keeps its exact
+height. Anywhere inside a continent's slot means the same continent, so a dot
+moved sideways still shows its measured values. On a continuous axis every
+position is a different value, so a dot moved along it would show a value
+nobody measured. For that reason gog refuses `jitter` when `x`
+and `y` are both continuous, as [What this section
+refuses](#what-this-section-refuses) shows. Here `style()` sets `opacity` to
+0.6, below the default of 0.82, so you can see where the dots overlap:
 
 ```{r}
 data(gapminder_2007) + point * jitter + x(continent) + y(life) + style(opacity = 0.6)
@@ -244,15 +270,29 @@ data(gapminder_2007) + point * jitter + x(continent) + y(life) + style(opacity =
 
 *"Given gapminder 2007: points derived by jitter, x is continent, y is life."*
 
-**One atom away.** Swap the positions and each continent's dots form a
-horizontal row, which helps when the category names are long. Owning chapters:
+Africa's 52 dots now spread across its slot, and 40 of them are below 60 years.
+Oceania's slot holds only two dots, so its mean of 81 years in the `bar * mean`
+plot is the mean of two countries.
+
+**One atom away.** Swap the positions, and the continents' names are listed
+down the `y` axis. There each name is written level, while long names on `x` are
+written vertically:
+
+```{r}
+data(gapminder_2007) + point * jitter + x(life) + y(continent) + style(opacity = 0.6)
+```
+
+*"Given gapminder 2007: points derived by jitter, x is life, y is continent."*
+
+Owning chapters:
 [Point](../marks/point.qmd), [Transforms](../transforms.qmd),
 [Setting vs mapping](../style.qmd).
 
 ## What if the table already holds the count? {#what-if-the-table-already-holds-the-count}
 
-The `mean` and `median` recipes derived a number that was not in the table. The
-`medals` table holds one row per country, and the question is how many bronze
+The strip plot draws each row as it is, with no transform. A `bar` can do the
+same when the table already holds the number to draw. The `medals` table holds
+one row per country, and the question is how many bronze
 medals each one won. That count is already a column, `bronze`, so no transform
 is needed. `bar` draws the numbers exactly as the table gives them:
 
@@ -267,10 +307,12 @@ data(medals) + bar + x(country) + y(bronze)
 
 *"Given the medals: bars, x is country, y is bronze."*
 
+The bars follow the order of the table's rows, from most gold medals to fewest.
+USA won the most bronze medals, 38, and Russia the fewest, 9.
+
 **One atom away.** `order()` sorts the categories by a column you name, and
-`desc = TRUE` puts the largest first. The table lists the countries from most
-gold medals to fewest, and the first plot keeps that order. Their bronze counts
-are almost in the same order, so only Germany and Russia change places:
+`desc = TRUE` puts the largest first. The bronze counts are almost in the gold
+order already, so only Germany and Russia change places:
 
 ```{r}
 data(medals) + bar + x(country) + y(bronze) + order(bronze, desc = TRUE)
@@ -279,37 +321,57 @@ data(medals) + bar + x(country) + y(bronze) + order(bronze, desc = TRUE)
 *"Given the medals: bars, x is country, y is bronze, ordered by bronze, largest
 first."*
 
-gog computes no value you did not ask for: you write a computation by its
-transform's name. That is why the recipe in [How many of
-each?](one-variable.qmd#how-many-of-each) has `* count` and this one does not. Owning chapters: [Bar](../marks/bar.qmd),
+gog writes a new column only when you name a transform. In [How many of
+each?](one-variable.qmd#how-many-of-each) the table has no count column, so that
+sentence names `* count`. Here the count is already the `bronze` column, so this
+sentence names no transform. Owning chapters: [Bar](../marks/bar.qmd),
 [Data](../data.qmd).
 
-## What this section refuses {#what-this-section-refuses}
+## What this chapter refuses {#what-this-section-refuses}
 
 Every recipe in this chapter used at least one continuous column. Sometimes both
 columns are categorical, such as a country and its continent. A bar needs at
 least one continuous axis, because the value on that axis sets the length of the
-bar. Two categories give the bar nothing to measure, so gog refuses `bar` with
-one of them on each axis:
+bar. With a category on each axis there is nothing for the bar to measure, so
+gog refuses `bar` with one of them on each axis:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + bar + x(country) + y(continent)
 ```
 
-From two categories you can still count rows. So the message offers to count
-one column, `bar * count + x(country)` or `bar * count + x(continent)`, with
-`color()` splitting each bar by the other column, and `space()` to keep both. Adding `* count` and keeping both columns, without
-`space()`, is refused too. `bar * count` draws its count on `y`, so it never
-reads `y(continent)`:
+From two categories you can still count rows. The message offers two fixes. In
+the first, you count one column, `bar * count + x(country)` or
+`bar * count + x(continent)`, and `color()` splits each bar by the other column.
+In the second, you keep both columns and add `space()`.
+
+`bar * count` draws its count on `y`, so `y(continent)` names a column the
+plot never reads. Writing
+`* count` while keeping both columns on `x` and `y`, without `space()`, is
+refused too:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + bar * count + x(country) + y(continent)
 ```
 
-Both messages offer `space()`, which draws one bar on each pair of categories in
-the [cube](../space.qmd). Each country has one continent, so there every bar is
-1 tall. To count the countries in each continent, write
+This message offers three fixes: `color(continent)`, `/ facet(continent)` or
+`+ space()`. `space()` draws one bar on each pair of categories in the
+[cube](../space.qmd). Each country has one continent, so in the cube every bar
+is 1 tall. To count the countries in each continent, write
 `bar * count + x(continent)`, as in [How many of
 each?](one-variable.qmd#how-many-of-each).
+
+`jitter` is refused in the opposite case, with two continuous columns. On two
+continuous axes there is no slot to spread the dots within, so gog refuses
+`point * jitter`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * jitter + x(gdp) + y(life)
+```
+
+The message offers `style(opacity = )` instead, which keeps every dot at its
+measured value, as in [What if there are too many
+points?](#what-if-there-are-too-many-points).
+Owning chapters: [Bar](../marks/bar.qmd), [Transforms](../transforms.qmd#jitter-spread-sideways-along-the-category).
