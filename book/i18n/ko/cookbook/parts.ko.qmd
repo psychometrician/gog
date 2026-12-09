@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/parts.qmd, commit: 79a170ad296be5327798b147243e47a017476877}
+gog-translation: {lang: ko, source: cookbook/parts.qmd, commit: cae73206}
 ---
 
 # 전체의 부분
@@ -9,11 +9,11 @@ gog-translation: {lang: ko, source: cookbook/parts.qmd, commit: 79a170ad296be532
 source("../R/setup.R")
 ```
 
-전체에서 각 부분이 차지하는 비율은 얼마일까요? 전체가 여러 개라면, 전체마다 부분은 어떻게 다를까요? 이 책에는 이런 질문에 답하는 차트가 많은데, 저마다 그 차트를 그리는 기본 단위(atom)를 설명하는 장에 나옵니다. 이 장에서는 이 차트를 두 데이터(table)로 다시 그리는데, 다음 차트로 넘어갈 때마다 문장에서 기본 단위를 몇 개씩만 바꿉니다. 그리는 차례는 pie chart, share-of-total column, donut, treemap입니다. 그다음에는 쌓은 막대(stacked bar)를 개수로, 전체에 대한 몫으로, 도시마다의 몫으로 그리고, 이어서 mosaic plot, 전체마다 하나씩 그린 pie chart, sunburst를 그립니다. 대부분은 `commutes` 데이터로 그립니다. 이 데이터는 네 도시에서 출근하는 사람 3,790명을 **교통수단**(mode)에 따라 나누어 센 것입니다. 교통수단은 Car, Bus or tram, Bicycle, On foot 네 가지입니다. 마지막 두 sunburst에서는 한 가구의 한 달 지출을 그리는데, 이 지출은 세 번에 걸쳐 나뉩니다.
+전체에서 각 부분이 차지하는 비율은 얼마일까요? 전체가 여러 개일 때, 부분은 전체마다 어떻게 다를까요? 이 책에는 이런 질문에 답할 때 쓰는 차트가 많이 나오는데, 저마다 그 차트에 쓰는 기본 단위(atom)를 설명하는 장에 있습니다. 이 장에서는 이런 차트를 데이터(table) 두 개로 그려 봅니다. 차트를 하나 그릴 때마다 문장(sentence)에서 기본 단위를 몇 개씩만 바꿉니다. 처음에는 pie chart, share-of-total column, donut, treemap을 그립니다. 그다음에는 쌓은 막대(stacked bar)를 세 가지로 그립니다. 막대를 사람 수로 쌓고, 전체에 대한 몫으로 쌓고, 도시마다 그 도시 안의 비율로 쌓습니다. 이어서 도시마다 pie chart를 하나씩 그린 다음, mosaic plot과 sunburst를 그립니다. 대부분은 `commutes` 데이터로 그립니다. 이 데이터는 네 도시에서 출근하는 사람 3,790명을 **교통수단**(mode)에 따라 나누어 세어 둔 것입니다. 교통수단은 Car, Bus or tram, Bicycle, On foot 네 가지입니다. 마지막 두 sunburst에서는 한 가구의 한 달 지출을 그리는데, 이 지출은 세 번 나뉩니다. 끝으로, treemap을 그리는 문장에 `stack`이 있으면 gog가 왜 그 문장을 거부(refusal)하는지 살펴봅니다.
 
 ## 교통수단마다 전체에서 차지하는 비율은 얼마일까요? {#what-share-does-each-mode-of-travel-take}
 
-첫 질문은 3,790명이 네 교통수단에 어떻게 나뉘는지입니다. 이런 질문에는 흔히 pie chart로 답하는데, pie chart는 쌓은 막대를 원에 그린 것입니다([pie chart: 범주를 어디에 두는가](../polar.qmd#the-pie-where-you-put-the-category)). `commutes`에는 도시와 교통수단의 짝마다 행(row)이 하나씩 있습니다.
+먼저 3,790명이 네 교통수단에 어떻게 나뉘는지 살펴봅니다. 이런 질문에는 흔히 pie chart로 답하는데, pie chart는 쌓은 막대를 원에 그린 것입니다. `commutes`에는 도시와 교통수단의 짝마다 행(row)이 하나씩 있습니다.
 
 ```{r}
 #| echo: false
@@ -27,11 +27,11 @@ data(commutes) + bar * sum * stack + y(people, axis = FALSE) + color(mode) +
 
 *"commutes에서: sum과 stack으로 도출한 bar, y는 축 없는 people, color는 mode별, polar 공간에서."*
 
-`sum`은 교통수단마다 네 도시의 사람 수를 더하고, `stack`은 이렇게 구한 네 합계를 끝과 끝이 맞닿게 원 둘레를 따라 쌓습니다. 3,790명 가운데 1,780명이 자동차로 출근하므로, Car 부분이 원의 절반 가까이를 차지합니다.
+3,790명 가운데 1,780명이 자동차로 출근하므로, Car 부분이 원의 절반 가까이를 차지합니다. `sum`은 교통수단마다 네 도시의 사람 수를 더하고, `stack`은 이렇게 구한 네 합계를 끝과 끝이 맞닿게 원 둘레를 따라 쌓습니다. 자세히 다루는 장: [극좌표(polar)](../polar.qmd#the-pie-where-you-put-the-category).
 
 ## 비율이 서로 비슷하다면? {#what-if-the-shares-are-close}
 
-교통수단이 Bus or tram인 사람은 900명, Bicycle인 사람은 690명으로, 전체의 24%와 18%입니다. 각도가 이만큼 비슷하면 어느 쪽이 더 큰지 가늠하기 어려울 수 있습니다. 문장에서 `polar()`와 `axis = FALSE`를 빼면, 남은 문장으로 **share-of-total column**이 그려집니다. share-of-total column에서는 부분의 크기를 길이로 나타내며, 모든 부분이 사람 수를 나타내는 축(axis) 하나에 놓입니다([원에 그리면 읽기 어려워지는 것](../polar.qmd#what-a-circle-makes-harder-to-read)).
+pie chart에서 Bus or tram 부분과 Bicycle 부분은 크기가 비슷합니다. 교통수단이 Bus or tram인 사람은 900명으로 전체의 24%이고, Bicycle인 사람은 690명으로 18%입니다. 각도가 이만큼 비슷하면 어느 쪽이 더 큰지 가늠하기 어려울 수 있습니다([원에 그리면 읽기 어려워지는 것](../polar.qmd#what-a-circle-makes-harder-to-read)). pie chart를 그린 문장에서 `polar()`와 `axis = FALSE`를 빼 보십시오. 그러면 남은 문장으로 **share-of-total column**이 그려집니다. share-of-total column에서는 부분이 모두 사람 수를 나타내는 축(axis) 하나에 놓이며, 부분의 크기는 길이로 나타납니다.
 
 ```{r}
 data(commutes) + bar * sum * stack + y(people) + color(mode) +
@@ -40,11 +40,13 @@ data(commutes) + bar * sum * stack + y(people) + color(mode) +
 
 *"commutes에서: sum과 stack으로 도출한 bar, y는 people, color는 mode별."*
 
-이제 부분은 저마다 바로 아래 부분이 끝나는 곳에서 시작합니다. 한 축에 놓고 보면, Bus or tram 부분이 Bicycle 부분보다 눈에 띄게 깁니다.
+이제 부분마다 바로 아래 부분이 끝나는 곳에서 시작합니다. 한 축에 놓고 보면 Bus or tram 부분이 Bicycle 부분보다 눈에 띄게 깁니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd#stacked-bars-piled-up).
 
 ## 이름을 고리 안에 적는다면? {#what-if-the-names-go-in-the-ring}
 
-pie chart를 읽으려면 범례(legend)가 있어야 합니다. 색을 보고, 그래프(plot) 옆에서 그 색의 이름을 찾아야 하기 때문입니다. **donut**은 한가운데가 빈 pie chart이며, 고리(ring) 안에 부분마다 이름을 적을 수 있습니다. pie chart의 문장으로는 한가운데에 구멍을 낼 수 없습니다. 반지름에 아무 열(column)도 연결(binding)하지 않기 때문입니다. 그래서 gog는 donut을 계층(level)이 하나뿐인 **계층 구조**(hierarchy)로 그립니다. 전체 하나를 네 교통수단으로 한 번만 나눈 것입니다. `zone * partition(mode)`는 교통수단마다 부분을 하나씩 그리며, `x(people)`는 부분마다 원에서 차지하는 비율을 정합니다. `partition`은 두 열을 새로 만들기도 합니다. `depth`에는 부분이 놓인 고리가, `name`에는 부분의 이름이 들어 있습니다. 교통수단은 첫째 고리에 놓이고 이 고리가 `depth`의 1부터 2까지를 채우므로, `y(depth, limits = c(0, 2))`를 쓰면 반지름의 안쪽 절반이 빕니다. 같은 partition을 쓰는 `text` 레이어(layer)는 부분마다 그 안에 `name`을 적습니다([donut: 계층이 하나뿐인 나무 구조](../polar.qmd#the-donut-one-level-is-still-a-tree)).
+pie chart를 읽으려면 범례(legend)가 있어야 합니다. 색을 보고, 그래프(plot) 옆에서 그 색의 이름을 찾아야 하기 때문입니다. **donut**은 한가운데가 빈 pie chart로, 고리(ring) 안에 부분마다 이름을 적을 수 있습니다. pie chart에는 구멍(hole)을 낼 수 없습니다. `people`을 각도로 나타내고 반지름은 모든 부분이 같아서, 고리보다 안쪽에서 시작하게 할 반지름 축(radial axis)이 없기 때문입니다. 그래서 donut은 **계층 구조**(hierarchy)로 적습니다. 전체 하나를 네 교통수단으로 한 번만 나누므로, 계층(level)은 하나뿐입니다.
+
+`zone * partition(mode)`를 쓰면 교통수단마다 부분이 하나씩 그려지고, `x(people)`로는 부분마다 원에서 차지하는 비율을 정합니다. `partition`은 두 열(column)을 새로 만들기도 합니다. `depth`에는 부분이 몇 번째 고리에 놓이는지가, `name`에는 부분의 이름이 들어 있습니다. `y`에 놓은 `depth`는 반지름을 나타냅니다. 교통수단은 첫째 고리에 놓이고, 이 고리는 반지름 축에서 1부터 2까지를 차지합니다. `y(depth, limits = c(0, 2))`로 반지름 축이 0에서 시작하게 하면, 반지름의 안쪽 절반이 빕니다. 같은 partition을 쓰는 `text` 레이어(layer)를 더하면, 부분마다 그 안에 `name`이 적힙니다.
 
 ```{r}
 data(commutes) + x(people) + y(depth, limits = c(0, 2)) +
@@ -55,11 +57,11 @@ data(commutes) + x(people) + y(depth, limits = c(0, 2)) +
 
 *"commutes에서: x는 people, y는 0부터 2까지의 depth, mode로 나누는 partition으로 도출한 zone, color는 mode별, 그리고 또 mode로 나누는 partition으로 도출한 text, label은 name별, polar 공간에서."*
 
-비율은 앞의 pie chart와 같고, 이름은 부분마다 그 안에 적혀 있습니다. `color(mode)`로 열을 매핑(mapping)했으므로 범례는 그대로 그려지지만, 이제는 범례를 보지 않아도 어느 부분이 무엇인지 알 수 있습니다.
+비율은 앞의 pie chart에서와 같고, 이름은 부분마다 그 안에 적혀 있습니다. `color(mode)`로 열을 매핑(mapping)했으므로 범례는 그대로 그려지지만, 이제는 범례를 보지 않아도 어느 부분이 무엇인지 알 수 있습니다. 자세히 다루는 장: [극좌표(polar)](../polar.qmd#the-donut-one-level-is-still-a-tree), [부분으로 나눈 전체(partition)](../partition.qmd).
 
 ## 부분이 많다면? {#what-if-there-are-many-parts}
 
-지금까지는 모두 네 도시의 사람 수를 더해서 차트를 그렸습니다. 네 도시를 따로 두면, 도시마다 교통수단이 네 가지이므로 부분이 16개가 됩니다. 원 하나에 부채꼴(wedge)이 16개나 있으면 서로 비교하기 어렵습니다. **treemap**에서는 부분마다 부채꼴 대신 직사각형(rectangle)을 하나씩 그리는데, 직사각형의 크기는 그 부분의 사람 수로 정해집니다. treemap의 문장에서는 pie chart의 `polar()` 대신 `nest()`를 쓰고, `sum`이나 `stack` 없이 `bar`만 씁니다. 데이터의 행에 이미 부분마다 사람 수가 하나씩 들어 있기 때문입니다. 또 `nest()`를 쓴 문장에 `stack`이 있으면 gog가 그 문장을 거부(refusal)합니다. 이 거부는 이 장의 끝에서 보여 드립니다. `y(people)`는 부분마다 크기를 정합니다. `x(city)`는 패널(panel)을 나누어 도시마다 구역(region)을 하나씩 만들고, gog는 구역마다 그 도시의 교통수단을 채워 넣습니다. `color(city)`로는 구역을 도시마다 다른 색으로 칠하고, `text` 레이어로는 부분마다 그 안에 교통수단 이름을 적습니다([위치로 만드는 두 계층](../nest.qmd#two-levels-from-a-position)).
+지금까지는 차트마다 네 도시의 사람 수를 더해서 그렸습니다. 네 도시를 따로 두면, 도시마다 교통수단이 네 가지이므로 부분이 16개가 됩니다. 원 하나에 부채꼴(wedge)이 16개나 있으면 서로 비교하기 어렵습니다. **treemap**에서는 부분마다 부채꼴 대신 직사각형(rectangle)을 하나씩 그리는데, 직사각형의 크기는 그 부분의 사람 수로 정해집니다. treemap을 그리는 문장에서는 pie chart를 그린 문장의 `polar()` 대신 `nest()`를 씁니다. 마크(mark)로는 `sum`도 `stack`도 붙이지 않은 `bar`만 씁니다. 데이터의 행에 이미 부분마다 사람 수가 하나씩 들어 있으므로, `sum`은 필요 없습니다. 또 `nest()`를 쓴 문장에 `stack`이 있으면 gog가 그 문장을 거부합니다([이 장에서 거부하는 문장](#what-this-section-refuses)). `y(people)`로는 부분마다 크기를 정합니다. `x(city)`를 쓰면 gog는 패널(panel)을 나누어 도시마다 구역(region)을 하나씩 만들고, 구역마다 그 도시의 교통수단을 채워 넣습니다. `color(city)`로는 구역을 도시마다 다른 색으로 칠하고, `text` 레이어로는 부분마다 그 안에 교통수단 이름을 적습니다.
 
 ```{r}
 data(commutes) + x(city) + y(people) +
@@ -70,11 +72,11 @@ data(commutes) + x(city) + y(people) +
 
 *"commutes에서: x는 city, y는 people, color가 city별인 bar, 그리고 또 text, label은 mode별, nest 공간에서."*
 
-조사한 사람 가운데 1,540명이 Ashford 사람이므로, Ashford의 구역이 가장 큽니다. Ashford 안에서는 Car 부분의 넓이가 가장 크고, Millbrook에서는 Bicycle 부분의 넓이가 가장 큽니다.
+조사한 사람 가운데 1,540명이 Ashford 사람이므로, Ashford의 구역이 가장 큽니다. Ashford 안에서는 Car 부분의 넓이가 가장 크고, Millbrook에서는 Bicycle 부분의 넓이가 가장 큽니다. 자세히 다루는 장: [구역으로 채운 패널(nest)](../nest.qmd#two-levels-from-a-position).
 
 ## 전체가 여러 개일 때 부분은 어떻게 다를까요? {#how-do-the-parts-compare-across-several-wholes}
 
-도시 하나하나도 그 자체로 전체입니다. [비율이 서로 비슷하다면?](#what-if-the-shares-are-close)에서 share-of-total column을 그린 문장에 `x(city)`를 더해 보십시오. 그러면 쌓은 막대가 그려집니다. 도시마다 막대가 하나씩 있고 막대는 교통수단에 따라 나뉘므로, 도시의 크기와 그 안의 부분을 한꺼번에 비교할 수 있습니다. 데이터의 행에는 이미 도시와 교통수단의 짝마다 사람 수가 하나씩 들어 있으므로, `sum` 없이 `stack`만 쓰면 됩니다([쌓은 막대: 위로 쌓기](../marks/bar.qmd#stacked-bars-piled-up)).
+도시 하나하나도 그 자체로 전체입니다. 앞에서 share-of-total column을 그린 문장에 `x(city)`를 더해 보십시오([비율이 서로 비슷하다면?](#what-if-the-shares-are-close)). 데이터의 행에는 이미 도시와 교통수단의 짝마다 사람 수가 하나씩 들어 있으므로, `sum`도 뺄 수 있습니다. 그러면 도시마다 막대가 하나씩 그려지고, 막대는 교통수단에 따라 나뉘므로 도시의 크기와 교통수단별 사람 수를 한꺼번에 볼 수 있습니다.
 
 ```{r}
 data(commutes) + bar * stack + x(city) + y(people) + color(mode) +
@@ -83,11 +85,11 @@ data(commutes) + bar * stack + x(city) + y(people) + color(mode) +
 
 *"commutes에서: stack으로 도출한 bar, x는 city, y는 people, color는 mode별."*
 
-Ashford의 막대는 1,540명까지 올라가, 500명인 Millbrook의 막대보다 세 배 높습니다. Ashford는 Car 부분도 가장 깁니다. 그래서 이 그래프만 보아서는 Ashford에서 자동차로 출근하는 사람의 비율이 다른 도시보다 높은 것인지, Ashford에 사람이 더 많을 뿐인지 알 수 없습니다.
+조사한 사람이 Ashford에는 1,540명, Millbrook에는 500명이므로, Ashford의 막대가 Millbrook의 막대보다 세 배 높습니다. Ashford의 Car 부분도 그래프에서 가장 깁니다. 이 그래프만 보아서는 그 이유를 알 수 없습니다. Ashford에서 자동차로 출근하는 사람의 비율이 다른 도시보다 높을 수도 있고, Ashford에 사람이 더 많을 뿐일 수도 있습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd#stacked-bars-piled-up).
 
 ## 전체 가운데 각 부분의 몫은 얼마일까요? {#what-share-of-everyone-does-each-part-hold}
 
-질문이 3,790명 전체에 관한 것일 수도 있습니다. 전체 가운데 Ashford에서 자동차로 출근하는 사람의 몫은 얼마일까요? [`proportion`](../transforms.qmd#proportion-relative-frequency)은 부분마다 값을 그래프 전체의 합계인 3,790으로 나누므로, 네 막대의 높이를 모두 더한 값이 1이 됩니다. 위에서 `stack`은 `people`을 스스로 읽었지만, `proportion`은 그렇지 않습니다. 혼자서는 행의 수를 셀 뿐입니다. 그래서 `proportion` 앞에 `sum`을 써서 `people`을 먼저 더합니다.
+3,790명 전체를 한꺼번에 놓고 물을 수도 있습니다. 전체 가운데 Ashford에서 자동차로 출근하는 사람의 몫은 얼마일까요? [`proportion`](../transforms.qmd#proportion-relative-frequency)은 부분마다 그 값을 그래프 전체의 합계인 3,790으로 나누므로, 네 막대의 높이를 모두 더하면 1이 됩니다. 사람 수로 쌓은 막대를 그릴 때는 `stack`이 `people`을 바로 읽었습니다. 하지만 `proportion`은 `people`을 읽지 않으며, 다른 변환 없이 쓰면 행의 개수를 셉니다. 그래서 `people`을 먼저 더하도록, `proportion` 앞에 `sum`을 적으십시오.
 
 ```{r}
 data(commutes) + bar * sum * proportion * stack + x(city) + y(people) +
@@ -96,11 +98,13 @@ data(commutes) + bar * sum * proportion * stack + x(city) + y(people) +
 
 *"commutes에서: sum, proportion, stack으로 도출한 bar, x는 city, y는 people, color는 mode별."*
 
-Ashford의 막대는 전체 가운데 Ashford의 몫인 0.41쯤까지, Millbrook의 막대는 0.13쯤까지 올라갑니다. 그래프에서 가장 큰 부분은 Ashford의 자동차로, 980명이며 전체의 0.26쯤입니다. 막대의 높이는 위의 그래프와 같지만, 이름이 Proportion인 축은 이제 전체에 대한 몫을 나타냅니다. 위의 개수 막대처럼, 이 막대도 도시마다 자동차로 출근하는 사람의 몫은 보여 주지 않습니다. Ashford의 자동차 부분이 긴 것은 Ashford가 큰 도시이기 때문이기도 합니다. 막대 장의 [나란히, 쌓아서, 100%로: 어느 것을 쓸까요?](../marks/bar.qmd#grouped-stacked-or-100-stacked)에서는 이렇게 쌓는 방식들을 `titanic` 데이터로 비교하며, 저마다 어떤 질문에 가장 잘 답하는지 정리합니다. `sum`을 빼면 gog가 문장을 거부한다는 것도 그곳에서 볼 수 있습니다.
+Ashford의 막대는 높이가 0.41쯤인데, 이 값이 전체 가운데 Ashford 사람의 몫입니다. Millbrook의 막대는 높이가 0.13쯤입니다. Ashford의 Car 부분은 980명으로 전체의 0.26쯤이며, 그래프에서 가장 큰 부분입니다. 막대는 앞에서 사람 수로 쌓은 막대와 같은 높이로 그려집니다([전체가 여러 개일 때 부분은 어떻게 다를까요?](#how-do-the-parts-compare-across-several-wholes)). 하지만 y축의 이름은 Proportion이고, 축에 적힌 숫자는 이제 전체에 대한 몫입니다. 사람 수로 쌓은 막대와 마찬가지로, 이 막대로도 도시마다 그 도시 사람 가운데 자동차로 출근하는 사람의 비율은 알 수 없습니다. Ashford의 Car 부분이 긴 데는 Ashford가 큰 도시라는 이유도 있습니다.
+
+막대(bar) 장에서는 이렇게 쌓는 여러 방식을 `titanic` 데이터로 비교하고, 방식마다 어떤 질문에 가장 알맞은지 정리했습니다([나란히, 쌓아서, 100%로: 어느 것을 쓸까요?](../marks/bar.qmd#grouped-stacked-or-100-stacked)). `sum`을 뺀 문장을 gog가 거부하는 예도 같은 곳에 있습니다. 자세히 다루는 장: [변환](../transforms.qmd#proportion-relative-frequency), [막대(bar)](../marks/bar.qmd#grouped-stacked-or-100-stacked).
 
 ## 비율만 중요하다면? {#what-if-only-the-shares-matter}
 
-Ashford에서는 Millbrook보다 자동차로 출근하는 사람의 비율이 높을까요? `stack(share = TRUE)`는 부분마다 그 값을 자기 막대의 합계로 나눕니다. 그러면 막대는 모두 높이가 1이 되고, 부분의 길이는 비율을 나타냅니다([100%로 쌓은 막대](../marks/bar.qmd#the-100-stacked-bar)).
+Ashford에서는 Millbrook보다 자동차로 출근하는 사람의 비율이 높을까요? 이런 질문에는 **100%로 쌓은 막대**(100% stacked bar)를 씁니다. `stack(share = TRUE)`는 부분마다 그 값을 그 부분이 속한 막대의 합계로 나눕니다. 그러면 막대는 모두 높이가 1이 되고, 부분의 길이는 그 도시 안의 비율을 나타냅니다.
 
 ```{r}
 data(commutes) + bar * stack(share = TRUE) + x(city) + y(people) + color(mode) +
@@ -109,24 +113,11 @@ data(commutes) + bar * stack(share = TRUE) + x(city) + y(people) + color(mode) +
 
 *"commutes에서: 비율로 쌓는 stack으로 도출한 bar, x는 city, y는 people, color는 mode별."*
 
-이제 비율을 바로 비교할 수 있습니다. Ashford에서는 64%가 자동차로 출근하지만, Millbrook에서는 24%뿐입니다. Millbrook에서는 42%가 자전거로 출근합니다. 막대의 높이가 모두 같으므로, 이 그래프로는 도시마다 사람이 몇 명인지 알 수 없습니다.
+이제 비율을 바로 비교할 수 있습니다. Ashford에서는 64%가 자동차로 출근하지만, Millbrook에서는 자동차로 출근하는 사람이 24%뿐이고 자전거로 출근하는 사람이 42%입니다. 막대의 높이가 모두 같아졌으므로, 도시마다 사람이 몇 명인지는 더 이상 알 수 없습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd#the-100-stacked-bar).
 
-## 전체의 크기도 중요하다면? {#what-if-each-wholes-size-matters-too}
+## 전체마다 pie chart를 하나씩 그릴 수 있을까요? {#what-about-a-pie-for-each-whole}
 
-**mosaic plot**은 **Marimekko chart**라고도 하며, 이 그래프에서는 도시마다 크기와 교통수단의 비율을 한꺼번에 볼 수 있습니다. `partition(city, mode, cross = TRUE)`라고 쓰면 `city`는 폭을 나누어 도시마다 세로줄을 하나씩 만들고, `mode`는 그 세로줄 안에서 높이를 나눕니다. 나눌 때 쓰는 사람 수는 `x(people)`로 정합니다. 세로줄의 폭은 조사한 사람 전체 가운데 그 도시 사람이 차지하는 비율에 따라 정해집니다. 한 세로줄 안에서 칸(cell)의 높이도 그 도시 사람 가운데 그 칸에 든 사람의 비율에 따라 정해집니다. 그래서 칸의 넓이는 그 칸에 든 사람 수를 나타냅니다([mosaic plot](../partition.qmd#the-mosaic)).
-
-```{r}
-data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
-  color(mode) + title("Width is the city's size")
-```
-
-*"commutes에서: city와 mode로 교차해 나누는 partition으로 도출한 zone, x는 people, color는 mode별."*
-
-Ashford의 세로줄은 전체 폭의 약 5분의 2를 차지하고, 그 안의 Car 칸은 그래프에서 넓이가 가장 큽니다. Millbrook의 세로줄은 폭이 좁으므로, Bicycle 칸은 Millbrook 사람의 42%를 차지할 만큼 높아도 그 안에 든 사람은 210명뿐입니다.
-
-## 전체마다 pie chart를 하나씩 그린다면? {#what-about-a-pie-for-each-whole}
-
-도시마다 pie chart를 하나씩 그린 보고서가 많습니다. 이렇게 그리려면 첫 pie chart의 문장([교통수단마다 전체에서 차지하는 비율은 얼마일까요?](#what-share-does-each-mode-of-travel-take))에서 두 군데만 바꾸면 됩니다. `stack(share = TRUE)`를 쓰고, `| facet(city)`를 더합니다.
+도시마다 pie chart를 하나씩 그린 보고서가 많습니다. 이런 pie chart는 첫 pie chart를 그린 문장에서 두 군데만 바꾸면 그릴 수 있습니다([교통수단마다 전체에서 차지하는 비율은 얼마일까요?](#what-share-does-each-mode-of-travel-take)). `stack(share = TRUE)`를 쓰고, `| facet(city)`를 더합니다.
 
 ```{r}
 data(commutes) + bar * sum * stack(share = TRUE) + y(people, axis = FALSE) +
@@ -135,18 +126,33 @@ data(commutes) + bar * sum * stack(share = TRUE) + y(people, axis = FALSE) +
 
 *"commutes에서: sum과 비율로 쌓는 stack으로 도출한 bar, y는 축 없는 people, color는 mode별, polar 공간에서, city별로 나눈 패널을 옆으로 나란히."*
 
-`stack(share = TRUE)`를 썼기 때문에 pie chart마다 원이 가득 찹니다. `stack`만 쓰면, `axis = FALSE` 때문에 보이지는 않지만 네 패널이 사람 수를 나타내는 같은 축을 씁니다. 그러면 가장 큰 도시인 Ashford만 원을 가득 채우고, 나머지 세 도시는 원의 일부만 채웁니다. pie chart마다 그 도시의 부분은 볼 수 있지만, 도시끼리 비율을 비교하려면 서로 다른 원에 그린 각도를 가늠해야 합니다. 도시를 비교할 때는 [100%로 쌓은 막대](#what-if-only-the-shares-matter)를 쓰십시오. 100%로 쌓은 막대에서는 pie chart와 같은 비율이 한 축에 나란히 놓이는데, 한 축에 놓인 길이는 대개 각도보다 비교하기 쉽습니다.
+Ashford에서는 Car 부분이 원의 3분의 2 가까이를 차지하고, Millbrook에서는 Bicycle 부분이 가장 큽니다. 100%로 쌓은 막대에서처럼 `stack(share = TRUE)`가 도시마다 부분을 그 도시의 합계로 나누므로, pie chart는 저마다 원 하나를 가득 채웁니다.
+
+하지만 한 교통수단의 비율을 도시끼리 비교하려면, 서로 다른 원에 그린 각도를 비교해야 합니다. [100%로 쌓은 막대](#what-if-only-the-shares-matter)에서는 pie chart와 같은 비율이 한 축에 나란히 놓이는데, 한 축에 놓인 길이는 대개 각도보다 비교하기 쉽습니다. 자세히 다루는 장: [극좌표(polar)](../polar.qmd#the-pie-where-you-put-the-category), [패싯](../faceting.qmd#panels-side-by-side).
+
+## 전체의 크기도 중요하다면? {#what-if-each-wholes-size-matters-too}
+
+100%로 쌓은 막대와 도시마다 그린 pie chart에서는 도시가 모두 같은 크기로 그려집니다. **mosaic plot**은 **Marimekko chart**라고도 하며, 도시마다 크기와 교통수단별 비율을 한꺼번에 보여 줍니다. `partition(city, mode, cross = TRUE)`라고 쓰면, 폭은 `city`에 따라 나뉘어 도시마다 세로줄이 하나씩 그려지고, 높이는 세로줄마다 `mode`에 따라 나뉩니다. 나눌 때 쓰는 사람 수는 `x(people)`로 정합니다. 세로줄의 폭은 조사한 사람 전체 가운데 그 도시 사람이 차지하는 비율에 따라 정해집니다. 한 세로줄 안에서 칸(cell)의 높이는 그 도시 사람 가운데 그 칸에 든 사람의 비율에 따라 정해집니다. 그래서 칸의 넓이는 그 칸에 든 사람 수에 비례합니다.
+
+```{r}
+data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
+  color(mode) + title("Width is the city's size")
+```
+
+*"commutes에서: city와 mode로 교차해 나누는 partition으로 도출한 zone, x는 people, color는 mode별."*
+
+Ashford의 세로줄은 전체 폭의 약 5분의 2를 차지하고, 그 안의 Car 칸은 그래프에서 넓이가 가장 큽니다. Millbrook의 세로줄은 폭이 좁으므로, Bicycle 칸은 Millbrook 사람의 42%를 차지할 만큼 높아도 그 안에 든 사람은 210명뿐입니다. 자세히 다루는 장: [부분으로 나눈 전체(partition)](../partition.qmd#the-mosaic).
 
 ## 전체가 세 번 나뉜다면? {#what-if-the-whole-splits-more-than-once}
 
-세 번 나뉘는 전체도 있습니다. `commutes`는 도시로, 다시 교통수단으로 두 번만 나뉘므로, 이 레시피에서는 한 가구의 한 달 지출을 담은 `spending` 데이터를 씁니다. 이 지출은 그룹(group)으로 나뉘고, 그룹은 다시 항목(item)으로 나뉩니다. 항목 가운데 Utilities와 Car는 한 번 더 세부 항목(detail)으로 나뉩니다.
+전체가 세 번 나뉠 때도 있습니다. `commutes`는 먼저 도시로, 그다음 교통수단으로, 두 번만 나뉩니다. 그래서 이 레시피에서는 한 가구의 한 달 지출을 담은 `spending` 데이터를 씁니다. 이 지출은 그룹(group)으로 나뉘고, 그룹은 다시 항목(item)으로 나뉩니다. 항목 가운데 Utilities와 Car는 한 번 더 세부 항목(detail)으로 나뉩니다.
 
 ```{r}
 #| echo: false
 peek(spending, n = 12)
 ```
 
-**sunburst**에서는 계층마다 고리를 하나씩, 중심에서 바깥쪽으로 차례로 그립니다. 세부 항목으로 나뉘는 항목은 Utilities와 Car뿐이므로, 가장 바깥 고리에는 이 두 항목의 부분만 있습니다. 전체는 원의 중심에 그리며, 모든 행이 함께 속하는 첫째 계층으로 적습니다. 데이터에는 이 계층에 쓸 열이 없으므로, 그리기 전에 열을 하나 덧붙이십시오.
+**sunburst**에는 계층마다 고리가 하나씩 있고, 고리는 중심에서 바깥쪽으로 차례로 놓입니다. 세부 항목으로 나뉘는 항목은 Utilities와 Car뿐이므로, 가장 바깥 고리에는 이 두 항목의 부분만 있습니다. 원의 중심에는 전체가 놓입니다. 문장에서는 이 전체를 첫째 계층으로 적는데, 이 계층에는 모든 행에 같은 값이 든 열을 씁니다. 데이터에는 이런 열이 없으므로, 그리기 전에 열을 하나 덧붙이십시오.
 
 ```{r}
 #| echo: false
@@ -158,7 +164,7 @@ data(spending) + x(amount) +
   style(border_color = "white", border_size = 2) +
   text * partition(whole, group, item, detail) + label(name) +
   style(color = "white", size = 10) +
-  polar() + theme(grid = "none", frame = "none", background = "white") +
+  polar() + theme(frame = "none", background = "white") +
   title("A month of spending, split three times"))",
   python = r"(spending["whole"] = ["All spending"] * len(spending["group"])
 
@@ -167,7 +173,7 @@ data(spending) + x(amount) +
   style(border_color = "white", border_size = 2) +
   text * partition(col.whole, col.group, col.item, col.detail) + label(col.name) +
   style(color = "white", size = 10) +
-  polar() + theme(grid = "none", frame = "none", background = "white") +
+  polar() + theme(frame = "none", background = "white") +
   title("A month of spending, split three times")))",
   julia = r"(spending["whole"] = fill("All spending", length(spending["group"]))
 
@@ -176,7 +182,7 @@ data(spending) + x(:amount) +
   style(border_color = "white", border_size = 2) +
   text * partition(:whole, :group, :item, :detail) + label(:name) +
   style(color = "white", size = 10) + polar() +
-  theme(grid = "none", frame = "none", background = "white") +
+  theme(frame = "none", background = "white") +
   title("A month of spending, split three times"))",
   js = r"(spending.whole = spending.group.map(() => "All spending");
 
@@ -185,7 +191,7 @@ plot(data(spending), x(col.amount),
   color(col.group), style({ border_color: "white", border_size: 2 }),
   layer(text, partition(col.whole, col.group, col.item, col.detail)),
   label(col.name), style({ color: "white", size: 10 }), polar(),
-  theme({ grid: "none", frame: "none", background: "white" }),
+  theme({ frame: "none", background: "white" }),
   title("A month of spending, split three times"));)"
 )
 ```
@@ -200,17 +206,21 @@ data(spending) + x(amount) +
   style(border_color = "white", border_size = 2) +
   text * partition(whole, group, item, detail) + label(name) +
   style(color = "white", size = 10) +
-  polar() + theme(grid = "none", frame = "none", background = "white") +
+  polar() + theme(frame = "none", background = "white") +
   title("A month of spending, split three times")
 ```
 
 *"spending 데이터에서: x는 amount, whole, group, item, detail로 나누는 partition으로 도출한 zone, color는 group별, 그리고 또 whole, group, item, detail로 나누는 partition으로 도출한 text, label은 name별, polar 공간에서."*
 
-Housing은 전체 지출 2,490 가운데 절반 넘게 차지하고, Housing 부분의 대부분은 Rent입니다. 중심의 원판에는 모든 그룹이 들어 있으므로, 어느 한 그룹의 색이 아니라 회색으로 칠해집니다. 부분과 부분 사이에는 흰 테두리(border)를 그려 구분했습니다. 가장 바깥 고리까지 닿는 항목은 Utilities와 Car뿐이라서 원의 바깥 둘레가 들쭉날쭉합니다. `theme()`으로 눈금선과 축선(frame), 패널의 회색 배경을 모두 뺐으므로, 이 둘레 바깥에는 아무것도 그려지지 않습니다. gog는 부분에 들어가지 않을 만큼 폭이 넓은 이름을, Hobbies처럼 그 부분의 반지름을 따라 돌려 적습니다. Subscriptions와 Season ticket은 돌려 적어도 들어가지 않아서, 글자를 더 작게 줄여 적습니다([노드에 이름 적기](../polar.qmd#naming-the-nodes)).
+Housing에 쓴 돈이 전체 지출 2,490의 절반을 넘고, 그 대부분은 Rent입니다. 중심의 원판에는 모든 그룹이 들어 있으므로, 원판은 어느 한 그룹의 색이 아니라 회색으로 칠해집니다. 부분과 부분 사이에는 흰 테두리(border)를 그려 구분했습니다.
+
+`frame = "none"`을 쓰면 원을 둘러싼 선이 빠지고, `background = "white"`를 쓰면 고리 뒤의 옅은 회색 배경이 빠집니다. 그래서 원의 바깥 둘레 주위에는 아무것도 그려지지 않습니다. 가장 바깥 고리에는 Utilities와 Car의 부분만 있으므로, 이 바깥 둘레는 들쭉날쭉합니다.
+
+Season ticket, Hobbies, Subscriptions, Water 네 이름은 자기 부분의 반지름을 따라 적혀 있습니다. Season ticket과 Subscriptions는 글씨도 더 작아서, 이름이 모두 자기 부분 안에 들어갑니다([노드에 이름 적기](../polar.qmd#naming-the-nodes)). 자세히 다루는 장: [극좌표(polar)](../polar.qmd#the-sunburst-depth-is-the-radius), [부분으로 나눈 전체(partition)](../partition.qmd).
 
 ## 한가운데를 비워 두려면? {#what-if-the-center-should-stay-empty}
 
-첫 sunburst에서 중심의 원판에는 All spending이라는 이름 하나만 적혀 있는데도, 이 원판이 그래프의 한가운데를 차지합니다. donut처럼 한가운데를 비워 두려면 두 군데를 바꿉니다. `whole` 계층을 빼고, `y(depth, limits = c(0, 4))`를 더합니다. 그러면 세 고리가 `depth`의 1부터 4까지를 채우고, 반지름의 안쪽 4분의 1이 비게 됩니다([sunburst: 반지름으로 나타내는 깊이](../polar.qmd#the-sunburst-depth-is-the-radius)).
+첫 sunburst에서 중심의 원판에는 All spending이라는 이름 하나만 적혀 있는데도, 이 원판이 그래프의 한가운데를 차지합니다. [donut](#what-if-the-names-go-in-the-ring)처럼 한가운데를 비워 두려면 문장에서 두 군데를 바꿉니다. `whole` 계층을 빼고, `y(depth, limits = c(0, 4))`를 더합니다. 그러면 세 고리가 반지름 축에서 1부터 4까지를 차지하므로, 반지름의 안쪽 4분의 1이 빕니다.
 
 ```{r}
 data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
@@ -218,21 +228,21 @@ data(spending) + x(amount) + y(depth, limits = c(0, 4)) +
   style(border_color = "white", border_size = 2) +
   text * partition(group, item, detail) + label(name) +
   style(color = "white", size = 10) +
-  polar() + theme(grid = "none", frame = "none", background = "white") +
+  polar() + theme(frame = "none", background = "white") +
   title("The same month, with an empty center")
 ```
 
 *"spending 데이터에서: x는 amount, y는 0부터 4까지의 depth, group, item, detail로 나누는 partition으로 도출한 zone, color는 group별, 그리고 또 group, item, detail로 나누는 partition으로 도출한 text, label은 name별, polar 공간에서."*
 
-세 고리에는 앞의 sunburst와 같은 세 계층이 그대로 그려지고, 이제는 그룹이 가장 안쪽 고리에 놓입니다.
+이제 그래프의 한가운데가 비어 있고, 그룹이 가장 안쪽 고리에 놓입니다. 자세히 다루는 장: [극좌표(polar)](../polar.qmd#the-sunburst-depth-is-the-radius).
 
 ## 이 장에서 거부하는 문장 {#what-this-section-refuses}
 
-네 교통수단만으로 treemap을 그리려면, pie chart의 문장에서 `polar()` 대신 `nest()`를 쓰고 `axis = FALSE`를 빼는 것만으로는 부족하고, 기본 단위를 하나 더 빼야 합니다. `stack`을 그대로 둔 문장은 gog가 거부합니다.
+도시를 나누지 않고 네 교통수단만으로 treemap을 그리려면, 첫 pie chart를 그린 문장에서 `polar()` 대신 `nest()`를 쓰고 `axis = FALSE`를 빼면 됩니다([교통수단마다 전체에서 차지하는 비율은 얼마일까요?](#what-share-does-each-mode-of-travel-take)). 하지만 `stack`도 빼야 합니다. 그대로 두면 gog가 이 문장을 거부합니다.
 
 ```{r}
 #| error: true
 data(commutes) + bar * sum * stack + y(people) + color(mode) + nest()
 ```
 
-거부 메시지에는 두 마크(mark)가 같은 곳에 놓일 때 어떻게 할지를 `stack`이 정한다는 설명이 나옵니다. 채워 넣기(packing)에서는 부분마다 구역이 따로 있으므로, 두 마크가 같은 곳에 놓일 일이 없습니다. 메시지에는 `stack`을 빼라는 안내와 함께, 빼도 비율은 그대로라는 설명도 나옵니다.
+거부 메시지에는 `stack`은 여러 마크가 같은 곳에 놓일 때 쓴다는 설명이 나옵니다. `nest()`를 쓴 그래프에서는 부분마다 구역이 따로 있으므로, 마크가 같은 곳에 놓일 일이 없습니다. 메시지에는 고치는 방법도 하나 나오는데, 빼도 비율은 그대로이므로 `stack`을 빼라는 것입니다. 거부된 문장에서 `stack`을 빼고 다른 데이터로 그린 그래프는 구역으로 채운 패널(nest) 장에서 보았습니다([한 문장을 세 공간에 그리기](../nest.qmd#one-sentence-three-spaces)). 자세히 다루는 장: [구역으로 채운 패널(nest)](../nest.qmd#one-sentence-three-spaces).

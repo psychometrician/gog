@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: c1594d1f}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: ebed1143}
 ---
 
 # 막대(bar)
@@ -53,7 +53,7 @@ data(medals) + bar + x(country) + y(gold) + color(silver)
 
 *"medals에서: bar, x는 country, y는 gold, color는 silver별."*
 
-은메달이 가장 많은 USA는 37개로 막대가 가장 어둡고, 가장 적은 Germany는 10개로 가장 밝습니다. 범주와 달리, `color`에 쓴 수는 행을 집단으로 나누지 않습니다. 나라마다 막대는 여전히 하나입니다. 그래서 [`dodge`](#grouped-bars-side-by-side)에는 나란히 놓을 집단이 없고, [`stack`](#stacked-bars-piled-up)에는 쌓을 집단이 없습니다([거부하는 문장](#what-it-refuses)). 0에서 왼쪽과 오른쪽으로 뻗는 막대를 파랑에서 빨강으로 이어지는 색 램프로 칠하는 방법은 cookbook에서 다룹니다([기준값의 위와 아래](../cookbook/reference.qmd#can-the-color-show-the-distance-too)).
+은메달이 가장 많은 USA는 37개로 막대가 가장 어둡고, 가장 적은 Germany는 10개로 가장 밝습니다. 범주와 달리, `color`에 쓴 수는 행을 집단으로 나누지 않습니다. 나라마다 막대는 여전히 하나입니다. 그래서 [`dodge`](#grouped-bars-side-by-side)에는 나란히 놓을 집단이 없고, [`stack`](#stacked-bars-piled-up)에는 쌓을 집단이 없습니다([거부하는 문장](#what-it-refuses)). 0에서 왼쪽과 오른쪽으로 뻗는 막대를 파랑에서 빨강으로 이어지는 색 램프로 칠한 그래프는 기준값의 위와 아래 장에 나옵니다([색으로도 거리를 나타낼 수 있을까요?](../cookbook/reference.qmd#can-the-color-show-the-distance-too)).
 
 ## 막대의 순서 정하기 {#ordering-bars}
 

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/one-variable.qmd, commit: 9358cfc292de2de218b278d93ebf4cf14a2c2e5d}
+gog-translation: {lang: ko, source: cookbook/one-variable.qmd, commit: b58e69c2}
 ---
 
 # 변수 하나
@@ -13,7 +13,7 @@ source("../R/setup.R")
 
 ## 범주마다 몇 개일까요? {#how-many-of-each}
 
-`gapminder_2007` 데이터에서 `continent`는 범주형 열입니다. 나라마다 그 나라가 속한 대륙이 하나씩 적혀 있습니다. 먼저 대륙마다 나라가 몇 개인지 알아보겠습니다. 행을 세는 데 새로운 종류의 차트가 필요하지는 않습니다. `bar`에 `* count`를 붙이기만 하면 됩니다.
+`gapminder_2007` 데이터에서 `continent`는 범주형 열입니다. 나라마다 그 나라가 속한 대륙이 하나씩 적혀 있습니다. 먼저 대륙마다 나라가 몇 개인지 알아보겠습니다. 개수를 세는 데 특별한 차트는 필요하지 않습니다. `bar * count`라고 쓰고, `x`에 `continent`를 놓으면 됩니다.
 
 ```{r}
 #| echo: false
@@ -24,7 +24,7 @@ peek(gapminder_2007)
 data(gapminder_2007) + bar * count + x(continent)
 ```
 
-*"gapminder 2007에서: count로 도출한 bar, x는 continent."* 이 문장에는 `y()`를 쓰지 않았습니다. y에 놓을 열은 `count`가 직접 만들기 때문입니다. 이 열의 이름은 `count`이고, gog는 이 이름의 첫 글자를 대문자로 바꾸어 축(axis) 이름을 Count라고 적습니다.
+*"gapminder 2007에서: count로 도출한 bar, x는 continent."* y에 놓을 열은 `count` 변환(transform)이 직접 만들므로, 이 문장에는 `y()`를 쓰지 않았습니다. 이 열의 이름은 `count`이고, gog는 이 이름의 첫 글자를 대문자로 바꾸어 축(axis) 이름을 Count라고 적습니다.
 
 **기본 단위 하나 차이.** 범주 이름이 길다면 범주형 열을 x축 대신 `y`에 놓으십시오. 그러면 막대가 가로로 그려집니다. 문장에서 바뀌는 곳은 이 한 군데뿐입니다.
 
@@ -34,12 +34,12 @@ data(gapminder_2007) + bar * count + y(continent)
 
 *"gapminder 2007에서: count로 도출한 bar, y는 continent."*
 
-이번에는 개수가 x축에 놓이므로, 막대의 길이를 왼쪽에서 오른쪽으로 읽습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd),
+이번에는 개수가 `x`에 놓이므로, 막대의 길이를 왼쪽에서 오른쪽으로 읽습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd),
 [변환](../transforms.qmd).
 
 ## 범주마다 전체에서 차지하는 비율은 얼마일까요? {#what-share-of-the-whole-is-each}
 
-앞에서 개수를 그린 두 그래프(plot)에서는 모두 나라가 52개인 Africa의 막대가 가장 깁니다. 하지만 개수만 보아서는 52개가 많은지 적은지 알 수 없습니다. 데이터에는 나라가 모두 142개 있으니, Africa의 나라는 142개 가운데 52개이고, 비율로 나타내면 약 0.37입니다. 대륙마다 전체에서 차지하는 비율이 궁금하다면 `count`를 `proportion`으로 바꾸십시오. 그러면 막대의 높이가 개수 대신 비율이 되며, 이 비율을 모두 더하면 1입니다. 축 이름도 Proportion으로 바뀝니다.
+개수를 그린 앞의 두 그래프(plot) 모두에서 나라가 52개인 Africa의 막대가 가장 깁니다. 하지만 개수만 보아서는 52개가 많은지 적은지 알 수 없습니다. 데이터에는 나라가 모두 142개 있으므로, Africa의 나라는 142개 가운데 52개이고 비율로는 약 0.37입니다. 대륙마다 전체에서 차지하는 비율이 궁금하다면 `count` 대신 `proportion`을 쓰십시오. 그러면 막대의 길이가 개수 대신 비율을 나타내며, 모든 막대의 비율을 더하면 1이 됩니다. 축 이름도 Proportion으로 바뀝니다.
 
 ```{r}
 data(gapminder_2007) + bar * proportion + x(continent)
@@ -59,7 +59,7 @@ data(gapminder_2007) + bar * proportion + x(continent) + order(proportion)
 
 ## 측정값은 어떻게 퍼져 있을까요? {#how-is-a-measurement-distributed}
 
-앞의 두 레시피에서는 범주마다 행을 셌습니다. 연속형 열에는 다른 질문을 합니다. `iris_flowers` 데이터에서 `petal_length`는 연속형 열이며, 꽃마다 꽃잎 길이를 잰 값이 하나씩 들어 있습니다. 먼저 값이 대부분 어디에 모여 있고, 얼마나 넓게 퍼져 있는지 알아보겠습니다. `bin`은 축을 폭이 같은 구간(bin)으로 나누고, 구간마다 행이 몇 개인지 셉니다. `bar`는 그 개수를 서로 맞닿은 직사각형으로 그립니다. 그래서 막대 없이 비어 있는 곳은 행이 하나도 없는 구간입니다. 이렇게 그린 그래프를 **histogram**이라고 합니다.
+앞의 두 레시피에서는 범주마다 행을 셌습니다. 연속형 열이라면 질문이 달라집니다. `iris_flowers` 데이터에서 `petal_length`는 연속형 열이며, 꽃마다 꽃잎 길이를 잰 값이 하나씩 들어 있습니다. 먼저 값이 대부분 어디에 모여 있고 얼마나 넓게 퍼져 있는지 알아보겠습니다. `bin`은 축을 폭이 같은 **구간**(bin) 여러 개로 나누고, 구간마다 행이 몇 개인지 셉니다. `bar`는 그 개수를 직사각형으로 그리며, 이웃한 직사각형은 서로 맞닿습니다. 직사각형 사이가 비어 있는 곳은 행이 하나도 없는 구간입니다. 이렇게 그린 그래프를 **histogram**이라고 합니다.
 
 ```{r}
 #| echo: false
@@ -70,9 +70,9 @@ peek(iris_flowers)
 data(iris_flowers) + bar * bin + x(petal_length)
 ```
 
-*"iris flowers에서: bin으로 도출한 bar, x는 petal length."* 2.5cm 근처에 막대가 없는 곳이 빈 구간입니다. 데이터에는 꽃잎 길이가 1.9cm와 3.0cm 사이인 꽃이 하나도 없습니다. 세 종 가운데 한 종은 꽃잎이 나머지 두 종보다 훨씬 짧습니다. 이 짧은 꽃잎과 나머지 두 종의 꽃잎 사이에는 꽃이 없는 범위가 있고, 빈 구간은 이 범위 안에 있습니다.
+*"iris flowers에서: bin으로 도출한 bar, x는 petal length."* 약 2.3cm부터 3.0cm까지는 막대가 없는데, 이곳이 빈 구간입니다. 데이터에는 꽃잎 길이가 1.9cm와 3.0cm 사이인 꽃이 하나도 없습니다. 빈 구간 바로 앞의 구간이 약 2.3cm까지 이어지므로, 꽃잎 길이가 1.7cm와 1.9cm인 꽃은 그 구간에 들어갑니다. 세 종 가운데 setosa는 나머지 두 종보다 꽃잎이 훨씬 짧습니다. 그래서 꽃잎 길이는 두 무리로 나뉘고, 빈 구간은 이 두 무리 사이에 있습니다.
 
-**기본 단위 하나 차이.** 구간의 개수는 따로 정하지 않으면 gog가 정합니다. gog가 정한 개수로는 모양을 알아보기 어렵다면, `bin`의 괄호 안에 구간의 개수나 폭을 적으십시오. `bin(30)`은 축을 구간 30개로 나누고, `bin(width = 0.5)`는 폭이 0.5cm인 구간으로 나눕니다.
+**기본 단위 하나 차이.** 구간의 개수는 따로 정하지 않으면 gog가 정합니다. gog가 정한 개수로는 모양을 알아보기 어렵다면, `bin`의 괄호 안에 구간의 개수나 폭을 적으십시오. `bin(30)`이라고 쓰면 구간이 30개가 되고, `bin(width = 0.5)`라고 쓰면 구간의 폭이 0.5cm가 됩니다.
 
 ```{r}
 data(iris_flowers) + bar * bin(width = 0.5) + x(petal_length)
@@ -80,63 +80,17 @@ data(iris_flowers) + bar * bin(width = 0.5) + x(petal_length)
 
 *"iris flowers에서: 폭 0.5의 bin으로 도출한 bar, x는 petal length."*
 
-꽃잎 길이는 소수점 아래 한 자리까지 적혀 있으므로, 폭이 0.5인 구간 하나에는 소수점 아래 한 자리인 값이 다섯 개씩 들어갑니다. 예를 들어 1.0, 1.1, 1.2, 1.3, 1.4가 한 구간에 들어갑니다. 그래서 이 꽃잎 길이에는 폭 0.5가 잘 맞습니다. 여러분이 그릴 열에 맞는 폭을 정하는 방법은 [폭 정하기](../transforms.qmd#choosing-a-width)에서 설명합니다.
+폭이 0.5cm인 구간으로 나누면, 2.0cm부터 3.0cm까지 구간 두 개가 비어 있습니다. 이 꽃잎 길이에는 폭 0.5가 잘 맞습니다. 꽃잎 길이가 소수점 아래 한 자리까지 적혀 있어서, 어느 구간에나 1.0, 1.1, 1.2, 1.3, 1.4처럼 들어갈 수 있는 값이 다섯 개씩 있기 때문입니다. 구간을 나눈 위치 때문에 들어갈 수 있는 값이 이웃 구간보다 많아서 막대가 더 높아지는 구간은 없습니다. 여러분이 그릴 열에 맞는 폭을 정하는 방법은 변환 장에서 설명했습니다([폭 정하기](../transforms.qmd#choosing-a-width)).
 
-`line * bin`이라고 쓰면, histogram과 똑같이 구간마다 행을 센 뒤, 그 개수를 구간의 가운데에 놓고 선 하나로 이은 그래프가 그려집니다. 이런 그래프를 **frequency polygon**이라고 합니다.
+개수를 막대로 그리는 것보다 선으로 이어 그리는 편이 더 읽기 쉬울 때도 있습니다. `line * bin`이라고 쓰면, gog는 histogram과 같은 개수를 구간마다 그 구간의 가운데에 놓고 선으로 잇습니다. 이렇게 그린 그래프를 **frequency polygon**이라고 합니다.
 
 ```{r}
 data(iris_flowers) + line * bin + x(petal_length)
 ```
 
-*"iris flowers에서: bin으로 도출한 line, x는 petal length."*
+*"iris flowers에서: bin으로 도출한 line, x는 petal length."* 선은 histogram의 막대 높이에 맞춰 오르내리며, 빈 구간의 가운데에서는 0까지 내려갑니다.
 
-자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
-[변환](../transforms.qmd).
-
-## 매끄러운 곡선으로 그리면 어떤 모양일까요? {#what-is-its-smooth-shape}
-
-histogram의 모양은 구간의 경계를 어디에 두느냐에 따라 달라지므로, 경계 때문에 생긴 모양을 데이터의 특징으로 잘못 볼 수도 있습니다. 분포(distribution)의 모양 자체가 궁금하다면 `density`를 쓰십시오. 그러면 구간의 경계가 아예 없는 곡선이 그려집니다. 아래에서는 histogram에서 그린 열인 꽃잎 길이(petal_length)를 다시 그립니다.
-
-```{r}
-data(iris_flowers) + line * density + x(petal_length)
-```
-
-*"iris flowers에서: density로 도출한 line, x는 petal length."* 질문은 histogram과 같고, `bin` 대신 `density`로 계산해 `line`으로 그렸다는 점만 다릅니다. 꽃잎의 두 무리는 이번에는 곡선의 봉우리(peak) 두 개로 나타납니다. 두 봉우리 사이, histogram에서 빈 구간이 있던 꽃잎 길이에서는 곡선이 낮습니다.
-
-꽃잎이 1cm보다 짧은 꽃은 하나도 없는데도, 곡선은 꽃잎 길이가 0보다 작은 곳에서 시작합니다. 밀도를 추정할 때는 행마다 그 값을 가운데로 하는 작고 매끄러운 언덕을 하나씩 만드는데, 꽃잎이 가장 짧은 꽃의 언덕은 0보다 작은 곳까지 이어집니다.
-
-언덕 하나하나의 폭을 **대역폭**(bandwidth)이라고 하며, 대역폭에 따라 곡선이 얼마나 매끄러운지가 정해집니다. 괄호 안 맨 앞에 쓰는 숫자는 `adjust`이며, 기본값인 대역폭에 곱하는 배율입니다. `density(0.5)`라고 쓰면 대역폭이 절반으로 줄어 곡선이 덜 매끄러워지고, `density(2)`라고 쓰면 대역폭이 두 배로 늘어 곡선이 더 매끄러워집니다. `density(bandwidth = 0.5)`는 배율이 아니라 대역폭 자체를 정하며, 단위는 그 열의 단위를 따릅니다. 그래서 여기서는 대역폭이 0.5cm입니다. 두 방법 가운데 하나만 쓰십시오. 둘을 함께 쓴 `density()`는 gog가 거부합니다.
-
-구간의 폭이나 대역폭이 넓으면 봉우리 두 개가 하나로 합쳐질 수 있으므로, histogram과 밀도 곡선(density curve)에서 봉우리의 개수가 다르게 보일 수 있습니다. 봉우리가 몇 개인지가 중요하다면 둘을 패널(panel) 하나에 함께 그려 보십시오. 막대의 높이는 개수이며, 여기서는 꽃이 가장 많은 구간에 44송이가 들어 있습니다. 곡선의 높이는 밀도이며, 0.3을 넘지 않습니다. 축 하나에는 한 가지 종류의 값만 놓을 수 있으므로, 막대도 밀도로 그립니다. `bar * bin * density`는 구간마다 든 꽃의 수를 전체 꽃의 수와 구간의 폭으로 나눕니다. 그러면 곡선처럼 막대의 넓이도 모두 합해 1이 되고, 막대와 곡선이 y축 하나를 함께 씁니다.
-
-```{r}
-data(iris_flowers) + bar * bin * density + line * density + x(petal_length)
-```
-
-*"iris flowers에서: bin과 density로 도출한 bar, 그리고 또 density로 도출한 line, x는 petal length."*
-
-곡선의 두 봉우리는 막대의 두 무리 위에 있습니다. 두 방법 모두 같은 두 무리를 보여 주므로, 이 두 무리는 구간이나 대역폭 때문에 생긴 모양이 아니라 데이터에 실제로 있는 무리입니다. y축은 꽃잎 길이마다 그 근처에 꽃이 얼마나 몰려 있는지를 나타냅니다.
-
-`bin` 뒤에 `density`를 쓰지 않으면 막대의 높이는 개수이므로, gog는 그래프를 그리지 않고 이 문장을 거부(refusal)합니다. 거부 메시지에는 `bar * bin * density`라고 쓰라는 안내가 나옵니다.
-
-```{r}
-#| error: true
-data(iris_flowers) + bar * bin + line * density + x(petal_length)
-```
-
-개수 대신 비율을 그린 histogram인 `bar * bin * proportion`도 곡선과 함께 패널 하나에 그리려고 하면 gog가 거부합니다. 비율은 구간에 든 꽃의 수를 전체 꽃의 수로만 나눈 값입니다. 구간의 폭을 두 배로 넓히면 비율은 저마다 대략 두 배가 되지만, 곡선은 그대로입니다.
-
-```{r}
-#| error: true
-data(iris_flowers) + bar * bin * proportion + line * density + x(petal_length)
-```
-
-자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
-[변환](../transforms.qmd).
-
-## 분포를 계단 모양으로 그리면 어떻게 보일까요? {#how-does-the-distribution-look-as-a-staircase}
-
-histogram에서는 `bin`으로 나눈 구간을 `bar`로 그렸습니다. 같은 구간을 `step`으로 그릴 수도 있습니다. 그러면 구간의 높이를 따라 계단 모양의 윤곽선(outline)만 그려지고, 안은 비어 있습니다. 이 방법은 [여러 집단](groups.qmd)에서처럼 분포 여러 개를 같은 축에 그릴 때 가장 쓸모가 있습니다. 안을 칠하지 않은 윤곽선끼리는 서로 가리지 않기 때문입니다. 아래 그래프에서는 앞의 histogram과 같은 분포를 다시 그렸으므로, 두 마크를 바로 비교해 볼 수 있습니다.
+**기본 단위 하나 차이.** `step * bin`이라고 쓰면, 같은 개수가 안을 칠하지 않은 계단 모양의 윤곽선(outline)으로 그려집니다. 윤곽선끼리는 서로 가리지 않으므로, 분포(distribution) 여러 개를 같은 축에 그릴 때는 `step`이 알맞습니다([막대가 더 많이 겹친다면?](groups.qmd#what-if-the-overlap-gets-worse)).
 
 ```{r}
 data(iris_flowers) + step * bin + x(petal_length)
@@ -144,12 +98,71 @@ data(iris_flowers) + step * bin + x(petal_length)
 
 *"iris flowers에서: bin으로 도출한 step 윤곽선, x는 petal length."*
 
-바뀐 것은 마크뿐입니다. `bar` 대신 `step`을 썼고, 구간은 빈 구간까지 모두 그대로입니다. 앞에서 그린 `line * bin`까지 포함해, 지금까지 같은 변환 하나를 마크 세 개로 그렸습니다. [예외 없음(No Exceptions)](../design-laws.qmd#law-2-no-exceptions) 법칙에 따라, 변환은 어느 마크에 쓰든 똑같이 작동합니다. 자세히 다루는 장: [계단(step)](../marks/step.qmd),
+구간은 빈 구간까지 모두 histogram의 구간과 같습니다. `bar`, `line`, `step`은 같은 변환으로 계산한 개수를 세 가지 모양으로 그립니다. [예외 없음(No Exceptions)](../design-laws.qmd#law-2-no-exceptions) 법칙에 따라, 변환은 어느 마크(mark)에 쓰든 같은 값을 계산하기 때문입니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
+[계단(step)](../marks/step.qmd), [변환](../transforms.qmd).
+
+## 매끄러운 곡선으로 그리면 어떤 모양일까요? {#what-is-its-smooth-shape}
+
+한 구간이 끝나고 다음 구간이 시작되는 값을 구간의 경계라고 합니다. histogram의 모양은 이 경계를 어디에 두느냐에 따라 달라지므로, 경계 때문에 생긴 모양을 데이터의 특징으로 잘못 볼 수도 있습니다. 분포의 모양 자체가 궁금하다면 `line * density`라고 쓰십시오. 그러면 구간이 아예 없는 곡선이 그려집니다. 아래에서는 histogram에서 그린 꽃잎 길이(petal_length)를 다시 그립니다.
+
+```{r}
+data(iris_flowers) + line * density + x(petal_length)
+```
+
+*"iris flowers에서: density로 도출한 line, x는 petal length."* histogram을 그린 문장에서 두 단어만 바꾸었습니다. `bar` 대신 `line`을, `bin` 대신 `density`를 썼습니다. 꽃잎 길이의 두 무리는 이번에는 곡선의 봉우리(peak) 두 개로 나타납니다. 곡선은 두 봉우리 사이에서 낮아지는데, 이곳은 histogram에서 빈 구간이 있던 꽃잎 길이입니다.
+
+꽃잎이 1cm보다 짧은 꽃은 하나도 없는데도, 곡선은 꽃잎 길이가 0보다 작은 곳에서 시작합니다. 밀도 곡선(density curve)은 데이터의 가장 작은 값보다 더 작은 곳에서 시작해, 가장 큰 값보다 더 큰 곳까지 이어집니다. 곡선이 0에서 시작하게 하는 방법은 변환 장에서 설명했습니다([값에 하한이나 상한이 있을 때](../transforms.qmd#a-lowest-or-highest-possible-value)).
+
+곡선이 얼마나 매끄러운지는 `x`축 위의 길이 하나로 정해지는데, 이 길이를 **대역폭**(bandwidth)이라고 합니다. 대역폭이 넓을수록 곡선이 더 매끄러워집니다. `density()`의 괄호 안 맨 앞에 쓰는 숫자는 `adjust`이며, gog가 정한 대역폭에 곱하는 배율입니다. `density(0.5)`라고 쓰면 대역폭이 절반으로 줄어 곡선이 덜 매끄러워지고, `density(2)`라고 쓰면 대역폭이 두 배로 늘어 곡선이 더 매끄러워집니다.
+
+```{r}
+data(iris_flowers) + line * density(0.5) + x(petal_length)
+```
+
+*"iris flowers에서: 0.5배로 조정한 density로 도출한 line, x는 petal length."*
+
+대역폭을 절반으로 줄이면 첫째 봉우리가 더 좁고 높아집니다. 앞의 곡선에서는 이 봉우리가 약 0.22까지 올라갔지만, 이번에는 약 0.4까지 올라갑니다. 곡선은 이제 꽃잎 길이가 0보다 조금 큰 곳에서 시작합니다.
+
+`density(bandwidth = 0.5)`라고 쓰면 대역폭을 직접 정할 수 있습니다. 대역폭의 단위는 그 열의 단위와 같으므로, 여기서는 대역폭이 0.5cm입니다. 배율을 곱하는 방법과 대역폭을 직접 정하는 방법 가운데 하나만 쓰십시오. 둘을 함께 쓴 `density()`는 gog가 거부(refusal)합니다([이 장에서 거부하는 문장](#what-this-section-refuses)). 자세히 다루는 장:
+[선(line)](../marks/line.qmd),
+[변환](../transforms.qmd#choosing-the-bandwidth).
+
+## histogram과 밀도 곡선은 같은 모양일까요? {#do-the-histogram-and-the-curve-agree}
+
+구간의 폭이나 대역폭이 넓으면 봉우리 두 개가 하나로 합쳐질 수 있으므로, histogram과 밀도 곡선에서 봉우리의 개수가 다르게 보일 수 있습니다. 봉우리가 몇 개인지가 중요하다면 둘을 패널(panel) 하나에 함께 그려 보십시오. 앞에서 처음 그린 histogram에서는 막대의 높이가 개수이며, 꽃이 가장 많은 구간에 44송이가 들어 있습니다. 처음 그린 밀도 곡선의 높이는 밀도이며, 0.3을 넘지 않습니다. 밀도는 꽃이 많이 몰린 꽃잎 길이에서 높고, 꽃이 드문 꽃잎 길이에서 낮습니다. 축 하나에는 한 가지 종류의 값만 놓을 수 있으므로, 막대도 `bar * bin * density`라고 써서 밀도로 그립니다. 이때 막대의 높이는 구간에 든 꽃의 수를 전체 꽃의 수와 구간의 폭으로 나눈 값입니다. 그러면 곡선 아래의 넓이가 1인 것과 마찬가지로 막대의 넓이도 모두 더하면 1이 되므로, 막대와 곡선을 같은 y축에 그릴 수 있습니다.
+
+```{r}
+data(iris_flowers) + bar * bin * density + line * density + x(petal_length)
+```
+
+*"iris flowers에서: bin과 density로 도출한 bar, 그리고 또 density로 도출한 line, x는 petal length."*
+
+곡선의 두 봉우리는 막대가 모인 두 무리와 같은 꽃잎 길이에 있습니다. 막대에도 곡선에도 같은 두 무리가 나타나므로, 이 두 무리는 구간이나 대역폭 때문에 생긴 모양이 아닙니다. 데이터에 원래 있는 무리입니다.
+
+`bin` 뒤에 `density`를 쓰지 않으면 막대의 높이는 개수가 됩니다. 이런 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(iris_flowers) + bar * bin + line * density + x(petal_length)
+```
+
+거부 메시지에는 고치는 방법이 두 가지 나옵니다. 하나는 레이어(layer)마다 그래프를 따로 그려 두 번째 그래프를 첫 번째 그래프 아래에 놓는 방법이고, 다른 하나는 `bar * bin * density`라고 써서 막대도 밀도로 그리는 방법입니다.
+
+비율을 그린 histogram인 `bar * bin * proportion`을 곡선과 함께 패널 하나에 그린 문장도 gog가 거부합니다. 비율은 구간에 든 꽃의 수를 전체 꽃의 수로만 나눈 값입니다. 구간의 폭을 두 배로 넓히면 새 막대 하나에 원래 막대 두 개의 꽃이 들어가므로, 새 막대의 비율은 원래 두 막대의 비율을 더한 값이 됩니다. 곡선은 그대로이므로, 곡선과 비교한 막대의 높이는 여러분이 고른 구간의 폭에 따라 달라집니다.
+
+```{r}
+#| error: true
+data(iris_flowers) + bar * bin * proportion + line * density + x(petal_length)
+```
+
+거부 메시지에는 이번에도 같은 두 방법이 나옵니다. 레이어마다 그래프를 따로 그리는 방법과, 막대도 밀도로 그리는 방법입니다.
+
+자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
 [변환](../transforms.qmd).
 
-## 행이 서른 개뿐일 때 {#when-there-are-only-thirty-rows}
+## 행이 몇 개밖에 없다면? {#when-there-are-only-thirty-rows}
 
-앞의 레시피는 모두 행을 그대로 그리지 않고 요약한 값을 그렸습니다. `bin`에는 구간의 폭이, `density`에는 대역폭이 필요합니다. 행이 적으면 이 폭이나 대역폭을 어떻게 정하느냐에 따라, 데이터에 없는 봉우리나 빈 곳이 보일 수 있습니다. `gm_europe` 데이터에는 2007년 Europe의 나라 30개가 들어 있는데, 행 30개는 하나하나 그려도 될 만큼 적습니다. 이번에도 `bin`이 축을 구간으로 나누고, 여기에 `stack`을 더하면 행마다 `point`가 하나씩 쌓입니다. 이렇게 그린 그래프를 **dot plot**이라고 합니다.
+앞의 레시피는 모두 행을 그대로 그리지 않고 요약한 값을 그렸습니다. `bin`에는 구간의 폭이, `density`에는 대역폭이 필요합니다. 행이 몇 개 없으면, 여러분이 정한 구간의 폭이나 대역폭 때문에 데이터에 없는 봉우리나 빈 곳이 그려질 수 있습니다. `gm_europe` 데이터에는 2007년 Europe의 나라 30개가 들어 있는데, 행 30개는 하나하나 그려도 될 만큼 적습니다. 이번에도 `bin`이 축을 구간으로 나눕니다. 그다음 `stack`이 행마다 `point`를 하나씩 그 행이 든 구간 위에 쌓습니다. 이렇게 그린 그래프를 **dot plot**이라고 합니다.
 
 ```{r}
 #| echo: false
@@ -161,7 +174,7 @@ data(gm_europe) + point * bin * stack + x(life) +
   x_label("Life expectancy (years)") + title("Thirty countries, thirty dots")
 ```
 
-*"gapminder Europe에서: bin과 stack으로 도출한 point, x는 life."* 구간마다 쌓인 점의 높이는 그 구간에 든 행의 개수입니다. 가장 높이 쌓인 점이 몇 개인지는 축에서 읽어도 되고, 점을 하나하나 세어도 됩니다. 점이 어떻게 쌓이는지는 여전히 구간의 폭에 따라 달라집니다. 하지만 행이 모두 그려지므로, 구간마다 쌓인 행이 몇 개 되지 않는다는 것을 볼 수 있습니다. 같은 나라 30개를 막대(bar)로 그린 아래 그래프와 비교해 보십시오. 점을 쌓았던 구간마다 막대가 하나씩 그려지고, 행 하나하나는 그려지지 않습니다.
+*"gapminder Europe에서: bin과 stack으로 도출한 point, x는 life."* 구간마다 점이 쌓인 높이는 그 구간에 든 행의 개수입니다. 가장 높이 쌓인 곳에 점이 몇 개인지는 축에서 읽어도 되고, 점을 하나하나 세어도 됩니다. 점이 어떻게 쌓이는지는 여전히 구간의 폭에 따라 달라집니다. 하지만 행이 모두 그려지므로, 구간마다 점이 몇 개밖에 쌓이지 않았다는 것을 볼 수 있습니다. 같은 나라 30개를 막대(bar)로 그린 아래 그래프와 비교해 보십시오. 점을 쌓았던 구간마다 막대가 하나씩 그려지고, 행은 하나하나 그려지지 않습니다.
 
 ```{r}
 data(gm_europe) + bar * bin + x(life) + x_label("Life expectancy (years)") +
@@ -170,17 +183,36 @@ data(gm_europe) + bar * bin + x(life) + x_label("Life expectancy (years)") +
 
 *"gapminder Europe에서: bin으로 도출한 bar, x는 life."*
 
-**기본 단위 하나 차이.** 범주형 열이라면 `bin` 대신 `count`를 쓰십시오.
-`gapminder_2007` 데이터로 `point * count * stack + x(continent)`라고 쓰면, 대륙마다 그 대륙의 나라 수만큼 점이 쌓입니다. 자세히 다루는 장:
+막대의 높이는 같은 위치에 쌓인 점의 높이와 같지만, 막대는 안을 통째로 칠한 도형 하나입니다. 가장 짧은 막대에 나라가 세 개 들어 있다는 것은 축을 보아야만 알 수 있습니다.
+
+**기본 단위 하나 차이.** 범주형 열이라면 `bin` 대신 `count`를 쓰십시오. `gapminder_2007` 데이터로 `point * count * stack`이라고 쓰면, 나라마다 점이 하나씩 그 나라가 속한 대륙에 쌓입니다.
+
+```{r}
+data(gapminder_2007) + point * count * stack + x(continent)
+```
+
+*"gapminder 2007에서: count와 stack으로 도출한 point, x는 continent."*
+
+Africa에는 나라마다 점이 하나씩, 모두 52개 쌓여 있습니다. 자세히 다루는 장:
 [변환](../transforms.qmd).
 
 ## 이 장에서 거부하는 문장 {#what-this-section-refuses}
 
-앞의 레시피에서 `density`를 쓸 때는 언제나 연속형 열을 썼습니다. `density`는 연속형 분포를 추정하는 변환이므로, 이 변환을 `continent` 열에 쓴 문장은 gog가 거부합니다.
+앞의 레시피에서 `density`는 언제나 연속형 열에 썼습니다. `density`는 연속형 분포를 추정하는 변환이므로, `continent` 열에 이 변환을 쓴 문장은 gog가 거부합니다.
 
 ```{r}
 #| error: true
 data(gapminder_2007) + line * density + x(continent)
 ```
 
-거부 메시지에는 `x(continent)`에 범주형 열이 있다는 설명과 함께, 범주마다 행이 전체에서 차지하는 비율을 그리려면 `bar * proportion`을 쓰라는 안내가 나옵니다. 이렇게 그린 그래프는 [범주마다 전체에서 차지하는 비율은 얼마일까요?](#what-share-of-the-whole-is-each)에서 볼 수 있습니다.
+거부 메시지에는 `x(continent)`에 범주형 열이 있다는 설명이 나옵니다. 범주마다 행이 전체에서 차지하는 비율을 그리려면 `bar * proportion`을 쓰라는 안내도 나옵니다. 이 문장으로 그린 그래프는 이 장의 앞부분에서 보았습니다([범주마다 전체에서 차지하는 비율은 얼마일까요?](#what-share-of-the-whole-is-each)).
+
+`density()`로는 대역폭을 한 번에 한 가지 방법으로만 정할 수 있으므로, `adjust`와 `bandwidth`를 함께 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(iris_flowers) + line * density(0.5, bandwidth = 0.5) + x(petal_length)
+```
+
+거부 메시지에는 두 가지 쓰는 법이 모두 나옵니다. 하나는 gog가 정한 대역폭에 배율을 곱하는 법이고, 다른 하나는 대역폭을 그 열의 단위로 직접 정하는 법입니다.
+자세히 다루는 장: [변환](../transforms.qmd#what-bin-density-and-smooth-refuse).

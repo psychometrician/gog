@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: phrasebook.qmd, commit: cb7fdbf0d6ba9071c0f030425a6c39062728b57d}
+gog-translation: {lang: ko, source: phrasebook.qmd, commit: b58e69c2}
 ---
 
 # ggplot2 표현집
@@ -44,7 +44,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `geom_*()` 안에 쓴 `position = "stack"`, `"dodge"`, `"fill"` | 통계값을 계산하는 변환(transform) 뒤에 겹침 조정(collision modifier)을 씁니다. `bar * count * stack`, `bar * count * dodge`, `bar * count * stack(share = TRUE)`처럼 쓰며, histogram에서는 `bin` 뒤에 똑같이 씁니다. `share = TRUE`를 쓰면 층(segment)마다 값을 그 막대의 합계로 나누므로, 막대의 높이가 모두 1이 됩니다. 따로 정하지 않으면 ggplot2는 집단을 쌓고, gog는 겹쳐 그립니다. 그래서 ggplot2의 기본값(default)처럼 그리려면 `stack`을 씁니다([100%로 쌓은 막대](marks/bar.qmd#the-100-stacked-bar)). 순서를 정해 둔 열이라면, ggplot2는 첫 번째 집단을 쌓인 막대와 범례 모두에서 맨 위에 놓습니다. gog는 `dodge`가 첫 번째 집단을 왼쪽에 놓는 것과 같은 방식으로 그 집단을 쌓인 막대의 맨 아래에 놓고, 범례에서는 맨 위에 놓습니다. 어떤 집단을 쌓인 막대의 맨 위에 놓으려면, 그 열의 [순서를 정할](data.qmd#declaring-the-order-of-categories) 때 그 집단을 맨 뒤에 두십시오. 그러면 범례에서도 그 집단이 맨 뒤에 나옵니다. |
 | `geom_freqpoly()` | `line * bin`. 선은 첫 구간의 개수에서 시작해 마지막 구간의 개수에서 끝납니다. `geom_freqpoly()`는 양 끝에 빈 구간을 하나씩 덧붙이므로, 선이 0에서 시작해 0에서 끝납니다. 또 이 함수는 따로 정하지 않으면 구간을 30개로 나누며, `line * bin(30)`이라고 쓰면 gog도 같은 개수로 나눕니다 |
 | `geom_density()` | `line * density` |
-| `geom_histogram(aes(y = after_stat(density))) + geom_density()`. histogram 위에 밀도 곡선을 겹쳐 그립니다 | `bar * bin * density + line * density`. 패널(panel) 하나에 함께 그립니다. 막대와 곡선 모두 넓이를 합하면 1이므로, y축을 함께 씁니다([매끄러운 곡선으로 그리면 어떤 모양일까요?](cookbook/one-variable.qmd#what-is-its-smooth-shape)) |
+| `geom_histogram(aes(y = after_stat(density))) + geom_density()`. histogram 위에 밀도 곡선을 겹쳐 그립니다 | `bar * bin * density + line * density`. 패널(panel) 하나에 함께 그립니다. 막대와 곡선 모두 넓이를 합하면 1이므로, y축을 함께 씁니다([histogram과 밀도 곡선은 같은 모양일까요?](cookbook/one-variable.qmd#do-the-histogram-and-the-curve-agree)) |
 | `geom_density_2d()`, `geom_density_2d_filled()` | `path * density + x(a) + y(b)`는 평면 위에서 추정한 밀도의 등고선(contour)을 긋고, `zone * density(levels = 8) + x(a) + y(b)`는 등고선의 높이(level)를 경계로 나눈 여덟 부분을 칠합니다. `path`에도 높이를 여덟 개로 정하면, 칠한 부분의 경계가 등고선과 정확히 겹칩니다([높이마다 나누어 칠한 부분](marks/zone.qmd#bands-the-data-cut-zone-densitylevels)) |
 | `stat_ecdf()` | `step * count * cumulative(share = TRUE) + x(v)`. `count`는 서로 다른 값마다 행을 셉니다. `cumulative(share = TRUE)`는 그 개수를 차례로 더해 나가면서, 그때까지의 합계를 전체 행의 개수로 나눈 비율로 나타냅니다. 그래서 계단선은 1에서 끝납니다([1에서 끝나는 누적 합계](transforms.qmd#ending-at-1-cumulativeshare-true)) |
 | `geom_smooth()` | `ribbon * smooth_band + line * smooth`. band와 곡선은 레이어 두 개로 따로 그립니다. `smooth`는 x 위치마다 가까운 행으로 작은 포물선을 구하며, 모든 집단의 행이 1,000개보다 적을 때의 `geom_smooth()`도 그렇게 합니다. 행이 1,000개 이상인 집단이 하나라도 있으면 `geom_smooth()`는 그 대신 일반화 가법 모형(generalized additive model)을 구하므로, 두 곡선이 다를 수 있습니다([LOESS 추세선](transforms.qmd#smooth-loess-trend-line)) |

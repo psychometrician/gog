@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/interval.qmd, commit: 80fb6897}
+gog-translation: {lang: ko, source: marks/interval.qmd, commit: ebed1143}
 ---
 
 # 범위를 잇는 선(interval)
@@ -266,7 +266,7 @@ data(iris_flowers) + interval * confidence(0.95) + x(species) + y(petal_length) 
 
 `caps`는 whisker를 그리는 마크인 `interval`과 [`box`](box.qmd)에만 있는 설정입니다. 다른 마크에 `style(caps = )`를 쓰면 gog가 문장을 거부하고, 거부 메시지에 대신 무엇을 쓰면 되는지가 나옵니다. 막대(bar)에 쓰는 `border_size`를 `line`에 써도 gog는 같은 방식으로 거부합니다. `caps`는 짝 변환 여섯 가지와 모두 함께 쓸 수 있습니다. 그러니 오차 막대, linerange, pointrange는 모두 같은 마크로 그립니다. cap이 있고 가운데 점이 없으면 오차 막대, cap이 없으면 linerange, 가운데 점이 있으면 pointrange입니다. 가운데 점이 있는지는 변환에 달려 있고, cap이 있는지는 `caps` 설정에 달려 있습니다.
 
-0에서 값까지 이은 linerange에 그 값을 표시하는 `point` 레이어를 더하면 **lollipop chart**가 됩니다. 한 나라의 두 해처럼 한 범주의 두 값 사이를 linerange로 잇고, 양 끝마다 점을 찍으면 **dumbbell chart**가 됩니다. 두 그래프는 [범주 비교하기](../cookbook/comparing.qmd#what-if-the-length-matters-too)에서 그려 봅니다.
+0에서 값까지 이은 linerange에 그 값을 표시하는 `point` 레이어를 더하면 **lollipop chart**가 됩니다. 한 나라의 두 해처럼 한 범주의 두 값 사이를 linerange로 잇고, 양 끝마다 점을 찍으면 **dumbbell chart**가 됩니다. 두 그래프는 범주 비교하기 장에서 그려 봅니다([길이도 중요하다면?](../cookbook/comparing.qmd#what-if-the-length-matters-too), [나라마다 기대수명은 어떻게 바뀌었을까요?](../cookbook/comparing.qmd#how-did-each-country-change)).
 
 ## 가운데 점 숨기기 {#hiding-the-center-dot}
 
