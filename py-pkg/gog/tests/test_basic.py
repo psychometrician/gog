@@ -3196,6 +3196,14 @@ for _thunk in (lambda: card(), lambda: card("name"), lambda: card(col.name, at=1
     except GogError:
         continue
     raise AssertionError("`card` should have been refused")
+# A plot drawn by rules alone has one position, and the page finds a row by
+# two, so it shows no card (ruled 2026-12-08); a layer with both is the way out.
+try:
+    render_svg(data(_ct2, "t") + rule + x(col.a) + card(col.name))
+    raise AssertionError("card on a plot drawn by rules alone should be refused")
+except GogError as _e:
+    assert "a `rule` has one position" in str(_e), str(_e)
+render_svg(data(_ct2, "t") + rule + x(col.a) + point + x(col.a) + y(col.b) + card(col.name))
 ok("card() adds columns to the card and draws nothing; a card no page shows is refused")
 
 # --- the engine beside the package is the package's own ----------------------
@@ -4556,22 +4564,22 @@ ok("a category on the axis bounds draws is refused")
 
 
 # --- `area` through rows at one `x` -------------------------------------------
-# Joined in x order, as `line` is, so it zigzags inside the value; now said, and
-# only when it happens. The same block runs in all four bindings.
+# Joined in x order, as `line` is, so the rows at one `x` are all joined there,
+# in table order, before the outline moves on; now said, and only when it happens. The same block runs in all four bindings.
 _zig = {"c": ["a", "a", "a", "b", "b"], "v": [1.0, 3.0, 2.0, 4.0, 1.0]}
 _said = io.StringIO()
 with contextlib.redirect_stderr(_said):
     render_svg(data(_zig, name="zig") + area + x(col.c) + y(col.v))
-assert "zigzags inside that value" in _said.getvalue(), _said.getvalue()
+assert "before it moves to the next value" in _said.getvalue(), _said.getvalue()
 _said = io.StringIO()
 with contextlib.redirect_stderr(_said):
     render_svg(data(_zig, name="zig") + area * mean + x(col.c) + y(col.v))
-assert "zigzags" not in _said.getvalue(), _said.getvalue()
+assert "before it moves to the next value" not in _said.getvalue(), _said.getvalue()
 # `line` asks the same question, and one long series is not a zigzag.
 _said = io.StringIO()
 with contextlib.redirect_stderr(_said):
     render_svg(data(_zig, name="zig") + line + x(col.c) + y(col.v))
-assert "zigzags inside that value" in _said.getvalue(), _said.getvalue()
+assert "before it moves to the next value" in _said.getvalue(), _said.getvalue()
 _said = io.StringIO()
 with contextlib.redirect_stderr(_said):
     render_svg(data({"day": [float(i) for i in builtins.range(40)],
@@ -4591,7 +4599,7 @@ _said = io.StringIO()
 with contextlib.redirect_stderr(_said):
     render_svg(data(_long, name="long") + line + x(col.m) + y(col.cm) + color(col.species)
                + group(col.flower))
-assert "zigzags" not in _said.getvalue(), _said.getvalue()
+assert "before it moves to the next value" not in _said.getvalue(), _said.getvalue()
 # A rank stored as text turns a line, joined rank by rank; with one row per
 # year in each series, the note offers `path`, which keeps the table's order.
 _ranks = {"year": [1.0, 2.0, 3.0] * 2, "rank": ["1st", "2nd", "1st", "2nd", "1st", "2nd"],
@@ -4600,6 +4608,8 @@ _said = io.StringIO()
 with contextlib.redirect_stderr(_said):
     render_svg(data(_ranks, name="ranks") + line + x(col.year) + y(col.rank) + color(col.country))
 assert "in the order the table holds them, use `path`" in _said.getvalue(), _said.getvalue()
+# Turned, the rows at one rank run straight along it, so the note claims no zigzag.
+assert "zigzag" not in _said.getvalue(), _said.getvalue()
 ok("an area through rows at one x says it zigzags")
 
 

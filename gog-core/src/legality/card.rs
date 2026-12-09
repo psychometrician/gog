@@ -141,14 +141,21 @@ fn no_card_reason(spec: &PlotSpec) -> Option<String> {
             "`bounds` draws each row as a span, not at one point the page can find. \
              {add_point}"),
         "summary" => {
+            // A `box` carries its summary as a transform of the same name, so
+            // the chain names the mark once: `a box`, never `box * box`.
             let chain = std::iter::once(m)
-                .chain(first.transforms.iter().map(transform_name))
+                .chain(first.transforms.iter().map(transform_name).filter(|t| *t != m))
                 .collect::<Vec<_>>().join(" * ");
-            format!("`{chain}` draws one shape for many rows. {add_point}")
+            let a = if chain == m { "a " } else { "" };
+            format!("{a}`{chain}` draws one shape for many rows. {add_point}")
         }
         _ => match first.mark {
+            // A plot drawn by rules alone stands at its rows' values on one axis,
+            // and the page finds a row by both (ruled 2026-12-08).
             Mark::Rule => format!(
-                "a `rule` has one position, and the page needs two to find a row. {add_point}"),
+                "a `rule` has one position, and the page needs two to find a row. Add a \
+                 layer that has both `x` and `y`, such as `point`, and the card appears on \
+                 that layer's marks."),
             Mark::Box => format!("a `box` summarizes many rows in one shape. {add_point}"),
             Mark::Line | Mark::Step | Mark::Path | Mark::Area | Mark::Ribbon => format!(
                 "a `{m}` draws one shape through many rows. {add_point}"),

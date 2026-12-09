@@ -294,8 +294,9 @@ pub(super) fn check_play(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
                     message: format!(
                         "gog: `{field}` cannot both name the frames and name the panels — \
                          every panel but one would be empty in every frame. \
-                         Split the page by one column and the time by another, or drop \
-                         `{op} facet({field})` and let `play({field})` carry it."
+                         Facet by one column and play another, or drop \
+                         `{op} facet({field})` and let `play({field})` show each value in \
+                         its own frame."
                     ),
                 });
                 return;
@@ -394,11 +395,11 @@ pub(super) fn check_play(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
         let enough = (beats / FRAMES_WORTH_MENTIONING as f64).ceil();
         let direction = if enough > def.speed.unwrap_or(1.0) {
             format!(
-                " Run it faster with `play({field}, speed = {enough:.0})`, or bind a \
-                 coarser column."
+                " Run it faster with `play({field}, speed = {enough:.0})`, or give `play` a \
+                 column with fewer values."
             )
         } else {
-            " Bind a coarser column to cut fewer frames.".to_string()
+            " Give `play` a column with fewer values, for fewer frames.".to_string()
         };
 
         // Said only when the holds differ, since only then is the loop not the
@@ -473,12 +474,14 @@ pub(super) fn check_domain_split(
     let Some((x, ch)) = domain_column(spec, layer, data) else { return };
     let axis = channel_name(&ch);
 
-    // The two doors, and what each calls its subsets.
+    // The two doors, and what each calls its subsets. The play messages say
+    // "give `play` a column" and "facet by one column and play another" (ruled
+    // 2026-12-08): the book never says "animate", and "the page" is the web page.
     let play = layer.encodings.get(&Channel::Play).map(|d| d.field.as_str());
     let facet = spec.facet.as_ref();
     let (split, noun, direction) = if play == Some(x) {
-        (x, "frames", format!("Animate a different column — `play` is what the frames \
-            advance through, and `{axis}({x})` is what the {} draws along. Or use `point`, \
+        (x, "frames", format!("Give `play` a different column: it makes one frame for each \
+            of its values, and `{axis}({x})` is what the {} draws along. Or use `point`, \
             which places each row on its own and so needs no domain.", mark_name(&layer.mark)))
     } else if facet.and_then(|f| f.col.as_deref()) == Some(x) {
         (x, "panels", format!("Facet by a different column, or drop `| facet({x})` — \

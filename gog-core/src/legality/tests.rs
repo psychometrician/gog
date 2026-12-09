@@ -8039,7 +8039,7 @@ fn the_pace_it_suggests_is_never_slower_than_the_one_already_written() {
     for already_fast in [6.0, 8.0] {
         let msg = at(already_fast);
         assert!(!msg.contains("speed ="), "no backwards direction: {msg}");
-        assert!(msg.contains("coarser column"), "still says what to do: {msg}");
+        assert!(msg.contains("a column with fewer values"), "still says what to do: {msg}");
     }
 }
 
@@ -11328,8 +11328,9 @@ fn a_negative_weight_is_refused_by_a_partition_and_a_flow() {
             "`y(w)` weighs each path");
 }
 
-/// Rows that share an `x` are joined in x order and zigzag inside it; `area`
-/// and `step` say so as `line` does, and only when it happens.
+/// Rows that share an `x` are all joined there, in table order, before the
+/// stroke moves on; `area` and `step` say so as `line` does, and only when it
+/// happens.
 #[test]
 fn an_area_or_step_through_rows_at_one_x_says_it_zigzags() {
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
@@ -11341,7 +11342,7 @@ fn an_area_or_step_through_rows_at_one_x_says_it_zigzags() {
             .with_str("k", s(&["p", "q", "r", "p", "q"])),
     )]);
     let said = |layer: Layer| check(&PlotSpec::new().data("t").x("c").y("v").layer(layer), &tables)
-        .into_iter().find(|d| d.message.contains("zigzags inside that value"));
+        .into_iter().find(|d| d.message.contains("before it moves to the next value"));
     for mark in [Mark::Line, Mark::Area, Mark::Step] {
         let d = said(Layer::new(mark.clone())).expect("rows at one x, joined");
         assert_eq!(d.kind, DiagnosticKind::Assumption);
@@ -11367,7 +11368,7 @@ fn a_line_is_told_it_zigzags_only_where_rows_share_an_x() {
             .with_str("country", s(&["a", "a", "a", "a", "a", "a", "b", "b", "b", "b", "b", "b"])),
     )]);
     let said = |spec: PlotSpec| check(&spec, &tables).into_iter()
-        .find(|d| d.message.contains("zigzags inside that value"));
+        .find(|d| d.message.contains("before it moves to the next value"));
     let line = || PlotSpec::new().data("t").x("year").y("v");
     let one = PlotSpec::new().data("t").x("year").y("v")
         .layer(Layer::new(Mark::Line)).layer(Layer::new(Mark::Point));
@@ -11385,7 +11386,7 @@ fn a_line_is_told_it_zigzags_only_where_rows_share_an_x() {
             .with_float("v", (0..40).map(|i| f64::from(i % 7)).collect()),
     )]);
     assert!(check(&line().layer(Layer::new(Mark::Line)), &single).iter()
-            .all(|d| !d.message.contains("zigzags")), "forty years of one series");
+            .all(|d| !d.message.contains("before it moves to the next value")), "forty years of one series");
 }
 
 /// A split narrows the question rather than ending it: rows are counted within
@@ -11404,7 +11405,7 @@ fn rows_at_one_x_inside_a_series_are_said_and_name_the_split() {
             .with_str("flower", s(&["f1", "f1", "f2", "f2", "f3", "f3", "f4", "f4"])),
     )]);
     let said = |layer: Layer| check(&PlotSpec::new().data("t").x("m").y("cm").layer(layer), &tables)
-        .into_iter().find(|d| d.message.contains("zigzags inside that value"));
+        .into_iter().find(|d| d.message.contains("before it moves to the next value"));
     let d = said(Layer::new(Mark::Line).encode(Channel::Color, "species"))
         .expect("two flowers of one species share each measurement");
     assert_eq!(d.kind, DiagnosticKind::Assumption);
@@ -11416,7 +11417,7 @@ fn rows_at_one_x_inside_a_series_are_said_and_name_the_split() {
     let both = said(Layer::new(Mark::Step).encode(Channel::Color, "species")
         .encode(Channel::Pattern, "species")).expect("two splits on one column are one split");
     assert!(both.message.contains("`color(species)` and `pattern(species)`")
-        && both.message.contains("the outline zigzags"), "{}", both.message);
+        && both.message.contains("the outline passes through all of them"), "{}", both.message);
 }
 
 /// A rank stored as text turns a line, and each series is then joined rank by
@@ -11442,7 +11443,7 @@ fn a_turned_line_with_one_row_per_x_in_each_series_is_offered_path() {
     )]);
     let said = |table: &str, layer: Layer, x: &str, y: &str| {
         check(&PlotSpec::new().data(table).x(x).y(y).layer(layer), &tables)
-            .into_iter().find(|d| d.message.contains("zigzags inside that value"))
+            .into_iter().find(|d| d.message.contains("before it moves to the next value"))
     };
     let bump = said("ranks", Layer::new(Mark::Line).encode(Channel::Color, "country"), "year", "rank")
         .expect("each country is joined rank by rank");
@@ -11451,6 +11452,11 @@ fn a_turned_line_with_one_row_per_x_in_each_series_is_offered_path() {
                                   each series has one row for each `x(year)`")
         && bump.message.contains("in the order the table holds them, use `path`")
         && !bump.message.contains("group(<field>)"), "{}", bump.message);
+    // Turned, the rows at one rank run straight along it, in year order, so the
+    // note says where they go and claims no zigzag inside the value.
+    assert!(bump.message.contains("the stroke passes through all of them, in the order the table \
+                                   holds them, before it moves to the next value")
+        && !bump.message.contains("zigzag"), "{}", bump.message);
     let one = PlotSpec::new().data("ranks").x("year").y("rank")
         .layer(Layer::new(Mark::Line).encode(Channel::Group, "country"));
     assert!(check(&one, &tables).iter().any(|d| d.message.contains("each series has one row")),
@@ -11462,7 +11468,7 @@ fn a_turned_line_with_one_row_per_x_in_each_series_is_offered_path() {
             .with_str("rank", s(&["1st", "2nd", "1st"])),
     )]);
     let alone = check(&PlotSpec::new().data("t").x("year").y("rank").layer(Layer::new(Mark::Line)), &single)
-        .into_iter().find(|d| d.message.contains("zigzags")).expect("one series joined rank by rank");
+        .into_iter().find(|d| d.message.contains("before it moves to the next value")).expect("one series joined rank by rank");
     assert!(alone.message.contains("and nothing splits them")
         && alone.message.contains("and it has one row for each `x(year)`")
         && alone.message.contains("use `path`"), "{}", alone.message);
@@ -14650,6 +14656,25 @@ fn card_is_refused_only_where_no_page_could_show_it() {
 
     let jitter = base().layer(Layer::new(Mark::Point).transform(Transform::Jitter)).card(&["country"]);
     assert!(fatal(&jitter).iter().any(|m| m.contains("`jitter` moves each mark")), "{:?}", fatal(&jitter));
+
+    // A plot drawn by rules alone stands at its rows' values on one axis only, and
+    // the page needs both to find a row, so it shows no card (ruled 2026-12-08).
+    // Its way out, a layer with both positions beside the rule, is accepted.
+    let rules = PlotSpec::new().data("t")
+        .layer(Layer::new(Mark::Rule).encode(Channel::X, "gdp")).card(&["country"]);
+    let ruled = fatal(&rules);
+    assert!(ruled.len() == 1 && ruled[0].contains("a `rule` has one position")
+        && ruled[0].contains("both `x` and `y`, such as `point`"), "{ruled:?}");
+    let beside = rules.clone().layer(Layer::new(Mark::Point)
+        .encode(Channel::X, "gdp").encode(Channel::Y, "life"));
+    assert!(fatal(&beside).is_empty(), "{:?}", fatal(&beside));
+
+    // A `box` carries its summary as a transform of its own name; the message
+    // names the mark once.
+    let boxed = base().layer(Layer::new(Mark::Box).transform(Transform::Box)).card(&["country"]);
+    let boxes = fatal(&boxed);
+    assert!(boxes.iter().any(|m| m.contains("a `box` draws one shape for many rows"))
+        && boxes.iter().all(|m| !m.contains("box * box")), "{boxes:?}");
 
     // A polar plot shows no card; its way out, a brush with a bound, is accepted.
     let round = points.clone().coord(CoordSpace::Polar(crate::ir::PolarView::default()))

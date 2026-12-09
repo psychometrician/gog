@@ -2755,6 +2755,15 @@ end
     @test_throws GogError card(:name; at = 1)
     @test_throws GogError render_svg(data(t) + line + x(:a) + y(:b) + card(:name))
     @test_throws GogError render_svg(plain + card(:nam))
+    # A plot drawn by rules alone has one position, and the page finds a row by
+    # two, so it shows no card (ruled 2026-12-08); a layer with both is the way out.
+    said = try
+        render_svg(data(t) + rule + x(:a) + card(:name)); ""
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("a `rule` has one position", said)
+    @test occursin("<svg", render_svg(data(t) + rule + x(:a) + point + x(:a) + y(:b) + card(:name)))
 end
 
 
@@ -3926,8 +3935,9 @@ end
     @refuses render_svg(data(rid) + ribbon * bounds(:zero, :height) + x(:at) + y(:g)) "`ribbon * bounds` draws its band"
 end
 
-# `area` and `step` join their rows in x order, as `line` does, and rows that
-# share one `x` zigzag inside it; that is now said, and only when it happens.
+# `area` and `step` join their rows in x order, as `line` does, and the rows
+# that share one `x` are all joined there, in table order, before the stroke
+# moves on; that is now said, and only when it happens.
 # The same block runs in all four bindings.
 @testset "an area through rows at one x says it zigzags" begin
     zig = (c = ["a", "a", "a", "b", "b"], v = [1.0, 3.0, 2.0, 4.0, 1.0])
@@ -3939,10 +3949,10 @@ end
         close(io)
         read(path, String)
     end
-    @test occursin("zigzags inside that value", said_by(data(zig) + area + x(:c) + y(:v)))
-    @test !occursin("zigzags", said_by(data(zig) + area * mean + x(:c) + y(:v)))
+    @test occursin("before it moves to the next value", said_by(data(zig) + area + x(:c) + y(:v)))
+    @test !occursin("before it moves to the next value", said_by(data(zig) + area * mean + x(:c) + y(:v)))
     # `line` asks the same question, and one long series is not a zigzag.
-    @test occursin("zigzags inside that value", said_by(data(zig) + line + x(:c) + y(:v)))
+    @test occursin("before it moves to the next value", said_by(data(zig) + line + x(:c) + y(:v)))
     one = (day = collect(0.0:39.0), v = [Float64(i % 7) for i in 0:39])
     @test said_by(data(one) + line + x(:day) + y(:v)) == ""
     # A split narrows the question rather than ending it: two flowers of one
@@ -3952,14 +3962,16 @@ end
             flower = ["f1", "f1", "f2", "f2", "f3", "f3", "f4", "f4"])
     @test occursin("within each series `color(species)` makes",
                    said_by(data(long) + line + x(:m) + y(:cm) + color(:species)))
-    @test !occursin("zigzags",
+    @test !occursin("before it moves to the next value",
                     said_by(data(long) + line + x(:m) + y(:cm) + color(:species) + group(:flower)))
     # A rank stored as text turns a line, joined rank by rank; with one row per
     # year in each series, the note offers `path`, which keeps the table's order.
     ranks = (year = [1.0, 2.0, 3.0, 1.0, 2.0, 3.0], rank = ["1st", "2nd", "1st", "2nd", "1st", "2nd"],
              country = ["a", "a", "a", "b", "b", "b"])
-    @test occursin("in the order the table holds them, use `path`",
-                   said_by(data(ranks) + line + x(:year) + y(:rank) + color(:country)))
+    bump = said_by(data(ranks) + line + x(:year) + y(:rank) + color(:country))
+    @test occursin("in the order the table holds them, use `path`", bump)
+    # Turned, the rows at one rank run straight along it, so the note claims no zigzag.
+    @test !occursin("zigzag", bump)
 end
 
 # A summarized point reads its orientation as a bar does: with the category on

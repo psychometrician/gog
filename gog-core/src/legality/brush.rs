@@ -228,7 +228,15 @@ pub fn why_not_placed(spec: &PlotSpec) -> Option<&'static str> {
     if spec.layers.iter().any(|l| l.transforms.contains(&Transform::Flow)) {
         return Some("flow");
     }
-    if spec.layers.iter().any(layer_places_rows) {
+    // **The page finds a row by both of its positions** (ruled 2026-12-08), so a
+    // layer that stands at its rows' values on one axis only, a `rule`, places
+    // nothing a pointer can find. A plot drawn by rules alone wrote `row` on its
+    // frame, the page found no row there, and `card` was accepted and showed
+    // nothing: the silent drop §12 forbids.
+    let places = |l: &Layer| layer_places_rows(l)
+        && spec.position_for(l, &Channel::X).is_some()
+        && spec.position_for(l, &Channel::Y).is_some();
+    if spec.layers.iter().any(places) {
         return None;
     }
     spec.layers.first().map(|l| {
@@ -659,8 +667,12 @@ pub(super) fn check_brush(
             not_elements.push(m);
         } else if let Some(t) = layer.transforms.iter().find(|t| transform_collapses_rows(t)) {
             collapsed.push((m, format!("{t:?}").to_lowercase()));
-        } else if selection_draws(layer).is_some() {
-            undrawn.push((m, selection_draws(layer).unwrap()));
+        } else if let Some(why) = selection_draws(layer) {
+            // The transform that moved the marks, which the refusal names as the
+            // one to leave out: `selection_draws` asks these three, in this order.
+            let moved = [Transform::Jitter, Transform::Repel, Transform::Dodge].iter()
+                .find(|t| layer.transforms.contains(t)).map(transform_name).unwrap_or("");
+            undrawn.push((m, why, moved));
         } else {
             answers.push(m);
         }
@@ -953,7 +965,7 @@ pub(super) fn check_brush(
     if !answers.is_empty() {
         // Some layer answers, so the others are an Assumption rather than a
         // refusal: the plot draws, and the engine says what it left alone.
-        for (m, why) in &undrawn {
+        for (m, why, _) in &undrawn {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Assumption,
                 message: format!(
@@ -991,12 +1003,16 @@ pub(super) fn check_brush(
 
     // Nothing in this plot can answer the brush, so it would be accepted and do
     // nothing. Which refusal depends on why, because the two have different fixes.
-    if let Some((m, why)) = undrawn.first() {
+    // The way out names the transform to leave out (ruled 2026-12-08). It said
+    // "Brush a `point` or a `text` layer", which is the mark just refused when
+    // the layer is a jittered or swarmed `point` or a repelled `text`.
+    if let Some((m, why, moved)) = undrawn.first() {
         out.push(Diagnostic {
             kind: DiagnosticKind::Unsupported,
             message: format!(
                 "gog: a brush on {} `{m}` is valid grammar, but this engine does not draw \
-                 it, because {why}. Brush a `point` or a `text` layer, or drop the brush.",
+                 it, because {why}. Draw the layer without `{moved}`, so each mark stays at \
+                 its row's values, or drop the brush.",
                 article(m)
             ),
         });

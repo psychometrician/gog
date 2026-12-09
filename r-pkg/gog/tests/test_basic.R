@@ -1976,7 +1976,8 @@ err3 <- tryCatch(
   { render_svg(data(play_df) + point + x(x) + y(y) + play(year) | facet(year)); NULL },
   error = function(e) conditionMessage(e)
 )
-if (is.null(err3) || !grepl("name the frames", err3))
+if (is.null(err3) || !grepl("name the frames", err3) ||
+    !grepl("Facet by one column and play another", err3, fixed = TRUE))
   stop("FAIL: one column cannot both name the frames and name the panels")
 cat("PASS: a column cannot name both the frames and the panels\n")
 
@@ -5715,6 +5716,12 @@ local({
   stopifnot(refused(card()), refused(card("name")), refused(card(x = name)))
   stopifnot(refused(render_svg(data(t) + line + x(a) + y(b) + card(name))))
   stopifnot(refused(render_svg(plain + card(nam))))
+  # A plot drawn by rules alone has one position, and the page finds a row by
+  # two, so it shows no card (ruled 2026-12-08); a layer with both is the way out.
+  said <- tryCatch({ render_svg(data(t) + rule + x(a) + card(name)); "" }, error = conditionMessage)
+  if (!grepl("a `rule` has one position", said, fixed = TRUE))
+    stop("FAIL: card on a plot drawn by rules alone should be refused: ", said)
+  stopifnot(!refused(render_svg(data(t) + rule + x(a) + point + x(a) + y(b) + card(name))))
   cat("PASS: card() adds columns to the card and draws nothing; a card no page shows is refused\n")
 })
 
@@ -7112,20 +7119,21 @@ local({
 })
 
 # ---------------------------------------------------------------------------
-# `area` and `step` join their rows in x order, as `line` does, and rows that
-# share one `x` zigzag inside it; that is now said, and only when it happens.
+# `area` and `step` join their rows in x order, as `line` does, and the rows
+# that share one `x` are all joined there, in table order, before the stroke
+# moves on; that is now said, and only when it happens.
 # The same block runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
   t <- data.frame(c = c("a", "a", "a", "b", "b"), v = c(1, 3, 2, 4, 1))
   said <- capture_msgs(render_svg(data(t) + area + x(c) + y(v)))$msgs
-  if (!grepl("zigzags inside that value", said, fixed = TRUE))
+  if (!grepl("before it moves to the next value", said, fixed = TRUE))
     stop("FAIL: an area through rows at one x should say it zigzags: ", said)
   said <- capture_msgs(render_svg(data(t) + area * mean + x(c) + y(v)))$msgs
-  if (grepl("zigzags", said, fixed = TRUE)) stop("FAIL: a mean has one value per x: ", said)
+  if (grepl("before it moves to the next value", said, fixed = TRUE)) stop("FAIL: a mean has one value per x: ", said)
   # `line` asks the same question, and one long series is not a zigzag.
   said <- capture_msgs(render_svg(data(t) + line + x(c) + y(v)))$msgs
-  if (!grepl("zigzags inside that value", said, fixed = TRUE))
+  if (!grepl("before it moves to the next value", said, fixed = TRUE))
     stop("FAIL: a line through rows at one x should say it zigzags: ", said)
   one <- data.frame(day = 1:40, v = (1:40) %% 7)
   said <- capture_msgs(render_svg(data(one) + line + x(day) + y(v)))$msgs
@@ -7140,7 +7148,7 @@ local({
     stop("FAIL: a color that leaves rows at one x should say so: ", said)
   said <- capture_msgs(render_svg(data(long) + line + x(m) + y(cm) + color(species) +
                                     group(flower)))$msgs
-  if (grepl("zigzags", said, fixed = TRUE)) stop("FAIL: one flower per series is no zigzag: ", said)
+  if (grepl("before it moves to the next value", said, fixed = TRUE)) stop("FAIL: one flower per series is no zigzag: ", said)
   # A rank stored as text turns a line, joined rank by rank; with one row per
   # year in each series, the note offers `path`, which keeps the table's order.
   ranks <- data.frame(year = rep(1:3, 2), rank = c("1st", "2nd", "1st", "2nd", "1st", "2nd"),
@@ -7148,6 +7156,9 @@ local({
   said <- capture_msgs(render_svg(data(ranks) + line + x(year) + y(rank) + color(country)))$msgs
   if (!grepl("in the order the table holds them, use `path`", said, fixed = TRUE))
     stop("FAIL: a turned line with one row per x should be offered path: ", said)
+  # Turned, the rows at one rank run straight along it, so the note claims no zigzag.
+  if (grepl("zigzag", said, fixed = TRUE))
+    stop("FAIL: a turned line's note should claim no zigzag: ", said)
   cat("PASS: an area through rows at one x says it zigzags\n")
 })
 

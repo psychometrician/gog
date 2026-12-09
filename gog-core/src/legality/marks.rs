@@ -881,7 +881,8 @@ pub(super) fn check_zone_slots(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
 }
 
 /// `line`, `area` and `step` join their rows in x order, and rows that share one
-/// `x` value make the stroke or the outline zigzag inside it.
+/// `x` value are all joined there, in table order, before the stroke or the
+/// outline moves on to the next value. That back and forth is the zigzag.
 ///
 /// `area + x(continent) + y(life)` over a year's countries drew a 145-vertex
 /// outline running up and down inside each continent's slot, and `step` did the
@@ -967,11 +968,17 @@ pub(super) fn check_joined_rows(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
                 .chain(std::iter::once(xd.field.as_str())).collect();
             most_by(&keys) <= 1
         });
+    // The note says where the rows go and not what shape that makes (ruled
+    // 2026-12-08). The renderer's sort is stable on the domain alone, so the
+    // rows at one value keep the table's order. Upright, that runs up and down
+    // at one `x`; turned, as in a bump chart drawn with `line`, it runs straight
+    // along one rank and then crosses back to the next, so a zigzag "inside that
+    // value", the earlier wording, misdescribed the turned plot.
     let head = if splits.is_empty() {
         format!(
             "gog: up to {most} rows of `{m}` share one value of `{axis}({f})`, and nothing \
-             splits them, so they are joined in {axis} order and {what} zigzags inside that \
-             value.{ramp}",
+             splits them, so {what} passes through all of them, in the order the table holds \
+             them, before it moves to the next value.{ramp}",
             f = x.field,
         )
     } else {
@@ -982,8 +989,8 @@ pub(super) fn check_joined_rows(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
             .collect::<Vec<_>>().join(" and ");
         format!(
             "gog: within each series {named} makes, up to {most} rows of `{m}` share one \
-             value of `{axis}({f})`, so they are joined in {axis} order and {what} zigzags \
-             inside that value.{ramp}",
+             value of `{axis}({f})`, so {what} passes through all of them, in the order the \
+             table holds them, before it moves to the next value.{ramp}",
             f = x.field,
         )
     };

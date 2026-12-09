@@ -18,6 +18,33 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `tslab install` makes stops with `spawn EINVAL`, and it needs no global
   install of tslab.
 
+### Changed
+
+- **The note about rows that share one value says where they go.** When rows of
+  a `line`, `area` or `step` share one value of the axis it is read along, the
+  note said the stroke "zigzags inside that value". On a bump chart drawn with
+  `line`, the rows at one rank run straight along it, so the note now says the
+  stroke passes through all of them, in the order the table holds them, before it
+  moves to the next value.
+- **A brush refused on moved marks names the transform to leave out.** On a
+  `point * jitter`, a swarmed `point * dodge` or a `text * repel`, the message
+  said to brush a `point` or a `text` layer, which is the mark it had just
+  refused. It now says to draw the layer without `jitter`, `dodge` or `repel`,
+  or to drop the brush.
+- **Three messages about `play` use plainer words.** The refusal for a `line`
+  whose `x` is also played says to give `play` a different column. The refusal
+  for one column on both `play` and `facet` says to facet by one column and play
+  another. The note on a long loop says to give `play` a column with fewer values.
+- **`card` refused on a `box` names the mark once**: "a `box` draws one shape
+  for many rows", where it said "`box * box`".
+
+### Fixed
+
+- **`card` on a plot drawn by rules alone is refused.** `rule + x(gdp) +
+  card(country)` drew with no message, and the page showed no card, because a
+  `rule` has one position and the page finds a row by two. It now says so and
+  offers a layer with both `x` and `y`, such as `point`, beside the rule.
+
 ## 0.6.5 (2026-12-06)
 
 No word of the grammar needs a new spelling in existing code, but a sentence

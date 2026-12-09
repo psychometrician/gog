@@ -15391,6 +15391,9 @@ fn a_line_cut_by_its_own_x_is_refused_once() {
         .map(|d| d.message.as_str()).collect();
     assert_eq!(fatal.len(), 1, "{fatal:?}");
     assert!(fatal[0].contains("both cuts the plot into frames"), "{fatal:?}");
+    // The book's verb: give `play` a column, never "animate" (ruled 2026-12-08).
+    assert!(fatal[0].contains("Give `play` a different column: it makes one frame for each \
+                               of its values") && !fatal[0].contains("Animate"), "{fatal:?}");
 }
 
 #[test]

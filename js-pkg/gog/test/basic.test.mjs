@@ -4362,8 +4362,9 @@ test("a category on the axis bounds draws is refused", () => {
     x(col.at), y(col.g)))), /`ribbon \* bounds` draws its band/);
 });
 
-// `area` and `step` join their rows in x order, as `line` does, and rows that
-// share one `x` zigzag inside it; that is now said, and only when it happens.
+// `area` and `step` join their rows in x order, as `line` does, and the rows
+// that share one `x` are all joined there, in table order, before the stroke
+// moves on; that is now said, and only when it happens.
 // The same block runs in all four bindings.
 test("an area through rows at one x says it zigzags", () => {
   const zig = { c: ["a", "a", "a", "b", "b"], v: [1, 3, 2, 4, 1] };
@@ -4374,10 +4375,10 @@ test("an area through rows at one x says it zigzags", () => {
     try { render_svg(p); } finally { process.stderr.write = write; }
     return said;
   };
-  assert.ok(saidBy(plot(data(zig), area, x(col.c), y(col.v))).includes("zigzags inside that value"));
-  assert.ok(!saidBy(plot(data(zig), layer(area, mean), x(col.c), y(col.v))).includes("zigzags"));
+  assert.ok(saidBy(plot(data(zig), area, x(col.c), y(col.v))).includes("before it moves to the next value"));
+  assert.ok(!saidBy(plot(data(zig), layer(area, mean), x(col.c), y(col.v))).includes("before it moves to the next value"));
   // `line` asks the same question, and one long series is not a zigzag.
-  assert.ok(saidBy(plot(data(zig), line, x(col.c), y(col.v))).includes("zigzags inside that value"));
+  assert.ok(saidBy(plot(data(zig), line, x(col.c), y(col.v))).includes("before it moves to the next value"));
   const one = { day: [...Array(40).keys()], v: [...Array(40).keys()].map((i) => i % 7) };
   assert.equal(saidBy(plot(data(one), line, x(col.day), y(col.v))), "");
   // A split narrows the question rather than ending it: two flowers of one
@@ -4390,15 +4391,17 @@ test("an area through rows at one x says it zigzags", () => {
   assert.ok(saidBy(plot(data(long), line, x(col.m), y(col.cm), color(col.species)))
     .includes("within each series `color(species)` makes"));
   assert.ok(!saidBy(plot(data(long), line, x(col.m), y(col.cm), color(col.species),
-    group(col.flower))).includes("zigzags"));
+    group(col.flower))).includes("before it moves to the next value"));
   // A rank stored as text turns a line, joined rank by rank; with one row per
   // year in each series, the note offers `path`, which keeps the table's order.
   const ranks = {
     year: [1, 2, 3, 1, 2, 3], rank: ["1st", "2nd", "1st", "2nd", "1st", "2nd"],
     country: ["a", "a", "a", "b", "b", "b"],
   };
-  assert.ok(saidBy(plot(data(ranks), line, x(col.year), y(col.rank), color(col.country)))
-    .includes("in the order the table holds them, use `path`"));
+  const bump = saidBy(plot(data(ranks), line, x(col.year), y(col.rank), color(col.country)));
+  assert.ok(bump.includes("in the order the table holds them, use `path`"));
+  // Turned, the rows at one rank run straight along it, so the note claims no zigzag.
+  assert.ok(!bump.includes("zigzag"), bump);
 });
 
 // A summarized point reads its orientation as a bar does: with the category on

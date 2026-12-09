@@ -3271,7 +3271,7 @@ test("a plain plot names the row under the pointer, and carries only what it nam
 // as `brush` does, and what can never appear is refused.
 test("card() adds columns to the card and draws nothing", async () => {
   const R = await import("../src/render.js");
-  const { plot, data, point, line, x, y, col, card } = await import("../src/index.js");
+  const { plot, data, point, line, rule, x, y, col, card } = await import("../src/index.js");
   const t = { a: [1, 2, 3], b: [2, 1, 3], email: ["x@y", "z@w", "q@r"], name: ["one", null, "three"] };
   const plain = plot(data(t, "t"), point, x(col.a), y(col.b));
   const carded = plot(data(t, "t"), point, x(col.a), y(col.b), card(col.name));
@@ -3290,6 +3290,11 @@ test("card() adds columns to the card and draws nothing", async () => {
                        () => R.render_svg(plot(data(t, "t"), point, x(col.a), y(col.b), card(col.nam)))]) {
     assert.throws(thunk);
   }
+  // A plot drawn by rules alone has one position, and the page finds a row by
+  // two, so it shows no card (ruled 2026-12-08); a layer with both is the way out.
+  assert.throws(() => R.render_svg(plot(data(t, "t"), rule, x(col.a), card(col.name))),
+    (e) => e.message.includes("a `rule` has one position"));
+  R.render_svg(plot(data(t, "t"), rule, x(col.a), point, x(col.a), y(col.b), card(col.name)));
 });
 
 // The page's half of the same rule. An engine the page cannot load, because the
