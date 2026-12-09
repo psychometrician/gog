@@ -1,39 +1,52 @@
 # The cookbook
 
 The 1446 book ends its explanations with a list: ninety-four everyday
-words, written out in the new letters. Persimmon, ice, tiger, star. It shows
-usage, not rules: the new letters can spell the words of daily life.
+words, written out in the new letters. Persimmon, ice, tiger, star. The list
+states no rules. It shows that the new letters can spell the words of daily
+life.
 
-You have now learned every atom of gog, and every way of joining atoms into a
-sentence. What is left is practice on real questions. This part is gog's
-version of the 1446 list. It is organized by your columns and your question, because you know
-those before you know a chart's name. You will not find a chapter called
-"Histograms". You will find a recipe called *How is a measurement
-distributed?*, and the sentence that answers it. (If you already know the
-chart's name, look it up in the [chart names appendix](../chart-names.qmd) to
-find its sentence.)
+This part is gog's version of that list, with everyday plots in place of
+everyday words. You have now learned every atom of gog, and every way of
+joining atoms into a sentence. Here you use them to answer questions about a
+table. The part is organized by your columns and your question, because you
+know both before you know a chart's name. You will not find a chapter called
+"Histograms". You will find a section whose heading is a question, *How is a
+measurement distributed?*, and the sentence you write to answer it. Each such
+section is a **recipe**. (If you already know the chart's name, look it up in
+the [chart names appendix](../chart-names.qmd) to find its sentence.)
 
 The recipes use the book's shared tables, which you can download from [The
-book's data](../book-data.qmd). Each recipe chapter shows the first rows of every
-shared table before drawing from it. The recipes use only atoms taught in Parts
-I to III, and most link back to the chapters that teach their atoms in full,
-often after the words *Owning chapter*.
+book's data](../book-data.qmd). Before a chapter's first plot from a shared
+table, you see that table's first rows. A few recipes first add a column, or
+build a small table, with the tools of your own language. The recipes use only
+atoms taught in Parts I to III.
 
-Almost every recipe has the same shape: the question, the sentence that answers
-it, the plot, and a few sentences on why it works. Many then describe what is one
-atom away: the same sentence with one small change, such as an atom swapped or one
-of its arguments changed. Those small changes are the real lesson. A cookbook of finished charts
-teaches you charts. This one teaches you that the recipes are connected: swap
-one atom in a recipe and you have another.
+Almost every recipe has the same shape. First come the question and the
+sentence you write to answer it. Then come the plot, what to see in it, and how
+the sentence is built. At the end, after the words *Owning chapter*, are links
+to the chapters where the recipe's atoms are explained in full.
 
-Most chapters are named for your columns: one variable, two variables, a third
-variable and more, values over time, and many groups. If you know your goal but not the chapter that
-answers it, start from the table below. Each row links to the recipes and
-chapters that show it, in this part or an earlier one:
+Many recipes also have a paragraph that starts with *One atom away*. There you
+find the same sentence with one small change. One atom is written in place of
+another, an atom is added or left out, or one argument is changed. In a
+cookbook of finished charts, you learn one chart at a time. In this one, you
+also learn how the recipes are connected. Make one such change to a recipe's
+sentence, and you often have the sentence of another recipe.
+
+Five chapters are named for your columns: [One
+variable](../cookbook/one-variable.qmd); [Two variables](../cookbook/two-variables.qmd); [A
+third variable, and more](../cookbook/three-or-more.qmd); [Over
+time](../cookbook/over-time.qmd); and [Many groups](../cookbook/groups.qmd). The other three
+are named for what you want to show: [Comparing
+categories](../cookbook/comparing.qmd), [Parts of a whole](../cookbook/parts.qmd) and [Above
+and below a reference](../cookbook/reference.qmd). If you know what you want to show but
+not which chapter to read, start from the table below. Each row links to the
+recipes and chapters where you find those plots, in this part or an earlier
+one:
 
 | What you want to show | Where to start |
 |---|---|
-| How many rows fall in each category | [How many of each?](../cookbook/one-variable.qmd#how-many-of-each), [What if the table already holds the count?](../cookbook/two-variables.qmd#what-if-the-table-already-holds-the-count) |
+| How many there are in each category, counted from the rows or already in the table | [How many of each?](../cookbook/one-variable.qmd#how-many-of-each), [What if the table already holds the count?](../cookbook/two-variables.qmd#what-if-the-table-already-holds-the-count) |
 | Which category has the largest value, and by how much | [Which group is biggest?](../cookbook/groups.qmd#which-group-is-biggest), [Comparing categories](../cookbook/comparing.qmd) |
 | An average for each group | [What is the typical value per group?](../cookbook/two-variables.qmd#what-is-the-typical-value-per-group) |
 | An average with its error bar or confidence interval | [A bar with its error bar](../marks/interval.qmd#a-bar-with-its-error-bar), [A confidence interval, with a center](../marks/interval.qmd#a-confidence-interval-with-a-center) |
@@ -41,10 +54,14 @@ chapters that show it, in this part or an earlier one:
 | How the distribution differs between groups | [How do the groups' distributions compare?](../cookbook/groups.qmd#how-do-the-groups-distributions-compare), [What does *every* value per group look like?](../cookbook/two-variables.qmd#what-does-every-value-per-group-look-like), [What if each group needs its own panel?](../cookbook/groups.qmd#what-if-each-group-needs-its-own-panel), [Box](../marks/box.qmd) |
 | Whether two measurements are related | [Are two measurements related?](../cookbook/two-variables.qmd#are-two-measurements-related), [What is the trend through the points?](../cookbook/two-variables.qmd#what-is-the-trend-through-the-points) |
 | Where the rows are densest, when there are too many to draw one by one | [What if there are too many points?](../cookbook/two-variables.qmd#what-if-there-are-too-many-points), [The same `bin`, cutting two axes](../transforms.qmd#the-same-bin-cutting-two-axes) |
-| The group each point belongs to, or a third measurement | [A third variable, and more](../cookbook/three-or-more.qmd) |
-| Four or more measurements of each row, all equally important | [What if four or more measurements matter equally?](../cookbook/three-or-more.qmd#what-if-four-or-more-measurements-matter-equally) |
+| Which group each point belongs to, or a third measurement of each row | [A third variable, and more](../cookbook/three-or-more.qmd) |
+| Three or more measurements of each row, all equally important | [What if three measurements matter equally?](../cookbook/three-or-more.qmd#what-if-three-measurements-matter-equally), [What if four or more measurements matter equally?](../cookbook/three-or-more.qmd#what-if-four-or-more-measurements-matter-equally) |
+| How a count divides among three categorical columns | [What if every column is categorical?](../cookbook/three-or-more.qmd#what-if-every-column-is-categorical) |
+| Which categories are alike | [Which categories are alike?](../cookbook/three-or-more.qmd#which-categories-are-alike) |
+| A route, in the order it was recorded | [What if the rows form a route?](../cookbook/three-or-more.qmd#what-if-the-rows-form-a-route) |
 | How something changed over time | [How did it change?](../cookbook/over-time.qmd#how-did-it-change), [How did several things change?](../cookbook/over-time.qmd#how-did-several-things-change), [How did many things change?](../cookbook/over-time.qmd#how-did-many-things-change) |
-| How each category changed between two years | [How did each country change?](../cookbook/comparing.qmd#how-did-each-country-change), [What if the change matters most?](../cookbook/comparing.qmd#what-if-the-change-matters-most) |
+| Measured values and a forecast in one plot | [What if some values are a forecast?](../cookbook/over-time.qmd#what-happened-and-what-comes-next) |
+| How each category changed between two years | [How did each country change?](../cookbook/comparing.qmd#how-did-each-country-change), [Which countries changed places?](../cookbook/comparing.qmd#what-if-the-change-matters-most) |
 | How the order of the categories changed over time | [How did the order change over the years?](../cookbook/comparing.qmd#how-did-the-order-change-over-the-years) |
 | How far each value is above or below a reference | [Above and below a reference](../cookbook/reference.qmd), [A line at a threshold](../marks/rule.qmd#a-line-at-a-threshold) |
 | How two groups compare, one on each side of zero | [What if zero separates two groups?](../cookbook/reference.qmd#what-if-zero-separates-two-groups), [Where does a population pyramid come from?](../cookbook/groups.qmd#where-does-a-population-pyramid-come-from) |
@@ -53,5 +70,5 @@ chapters that show it, in this part or an earlier one:
 | How an amount moves between stages or places | [Flow](../flow.qmd) |
 | Which things are connected | [Network](../network.qmd) |
 | Where things are | [Map](../map.qmd), [Globe](../globe.qmd) |
+| Where and when something happened | [Where did it happen, week by week?](../cookbook/over-time.qmd#where-did-it-happen-week-by-week), [Play](../play.qmd) |
 | A value for each region on a map | [Filling the regions: the choropleth](../map.qmd#filling-the-regions-the-choropleth) |
-| Which categories are alike | [Which categories are alike?](../cookbook/three-or-more.qmd#which-categories-are-alike) |
