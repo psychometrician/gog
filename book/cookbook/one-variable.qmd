@@ -14,8 +14,8 @@ is small, there is a third question: whether to summarize the rows at all.
 
 In `gapminder_2007` the `continent` column is categorical, one continent per
 country. The first question is how many countries each continent has.
-Counting rows needs no new kind of chart. The sentence is `bar` with
-`* count`:
+You do not need a special chart for counting. The sentence is `bar * count`,
+with `continent` on `x`:
 
 ```{r}
 #| echo: false
@@ -39,8 +39,8 @@ data(gapminder_2007) + bar * count + y(continent)
 
 *"Given gapminder 2007: bars derived by count, y is continent."*
 
-The count axis has moved to x, so each bar's length is read from left
-to right. Owning chapters: [Bar](../marks/bar.qmd),
+The counts are now on `x`, so you read each bar's length from left to
+right. Owning chapters: [Bar](../marks/bar.qmd),
 [Transforms](../transforms.qmd).
 
 ## What share of the whole is each? {#what-share-of-the-whole-is-each}
@@ -48,9 +48,9 @@ to right. Owning chapters: [Bar](../marks/bar.qmd),
 In both count plots above, Africa has the longest bar: 52 countries. A count
 alone does not tell you whether 52 is many or few. The table holds 142
 countries in all, so Africa has 52 of the 142, a share of about 0.37. When the
-question is each continent's share of the whole, swap `count` for `proportion`.
-The counts become shares that add up to one, and the axis is labeled
-Proportion:
+question is each continent's share of the whole, write `proportion` in place of
+`count`. Each bar then shows a share, the shares add up to one, and the axis is
+labeled Proportion:
 
 ```{r}
 data(gapminder_2007) + bar * proportion + x(continent)
@@ -80,9 +80,10 @@ it, and `order()` sorts by it like any column of the table. Owning chapters:
 The two recipes above counted categories. With a continuous column you ask a
 different question. In the `iris_flowers` table, `petal_length` is continuous,
 one measurement per flower. The first question is where most of the values are
-and how far they spread. `bin` cuts the axis into equal-width bins and
-counts the rows in each. `bar` draws those counts as touching rectangles, so a
-gap is a bin with no rows. The result is the **histogram**:
+and how far they spread. `bin` cuts the axis into intervals of equal width,
+called **bins**, and counts the rows in each. `bar` draws each count as a
+rectangle, and neighboring rectangles touch. A gap between them is a bin with no
+rows. The result is the **histogram**:
 
 ```{r}
 #| echo: false
@@ -93,14 +94,16 @@ peek(iris_flowers)
 data(iris_flowers) + bar * bin + x(petal_length)
 ```
 
-*"Given the iris flowers: bars derived by bin, x is petal length."* The gap near
-2.5 cm is an empty bin. No flower in the table has a petal length between 1.9
-and 3.0 cm. One species has much shorter petals than the other two, and the
-empty bin is part of the space between them.
+*"Given the iris flowers: bars derived by bin, x is petal length."* The gap
+between about 2.3 and 3.0 cm is an empty bin. No flower in the table has a petal
+length between 1.9 and 3.0 cm. The bin before the gap reaches up to about
+2.3 cm, so it holds the flowers at 1.7 and 1.9 cm. The flowers of one species, setosa, have much
+shorter petals than the other two species. So the petal lengths form two
+groups, and the empty bin lies between them.
 
 **One atom away.** gog chooses the number of bins for you. When its choice makes
-the shape hard to read, give `bin` a number of bins or a bin width. `bin(30)` asks for thirty bins;
-`bin(width = 0.5)` asks for bins 0.5 cm wide:
+the shape hard to read, give `bin` a number of bins or a bin width. `bin(30)`
+asks for thirty bins; `bin(width = 0.5)` asks for bins 0.5 cm wide:
 
 ```{r}
 data(iris_flowers) + bar * bin(width = 0.5) + x(petal_length)
@@ -108,59 +111,100 @@ data(iris_flowers) + bar * bin(width = 0.5) + x(petal_length)
 
 *"Given the iris flowers: bars derived by bin at width 0.5, x is petal length."*
 
-The width 0.5 suits these lengths: they are recorded to one decimal place, so
-each bin covers five values at one decimal place, such as 1.0 to 1.4.
+With bins 0.5 cm wide, the gap is two empty bins, from 2.0 to 3.0 cm. The width
+0.5 suits these lengths. They are recorded to one decimal place, so every bin
+holds five possible values, such as 1.0, 1.1, 1.2, 1.3 and 1.4. No bin is
+taller only because the cut gave it more possible values than its neighbors.
 [Choosing a width](../transforms.qmd#choosing-a-width) explains how to pick a
 width for your own column.
 
-A `line * bin` is the **frequency polygon**: a line through the same counts,
-placed at the center of each bin:
+A line through the counts can be easier to follow than bars. `line * bin` draws
+the **frequency polygon**: a line through the same counts, placed at the center
+of each bin:
 
 ```{r}
 data(iris_flowers) + line * bin + x(petal_length)
 ```
 
-*"Given the iris flowers: a line derived by bin, x is petal length."*
+*"Given the iris flowers: a line derived by bin, x is petal length."* The line
+rises and falls with the histogram's bars, and it drops to zero at the center
+of the empty bin.
 
-Owning chapters: [Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
-[Transforms](../transforms.qmd).
+**One atom away.** `step * bin` draws the same counts as a staircase outline with
+no fill. Outlines do not cover each other, so `step` is the mark for several
+distributions on one axis, as in [What if the overlap gets
+worse?](groups.qmd#what-if-the-overlap-gets-worse):
+
+```{r}
+data(iris_flowers) + step * bin + x(petal_length)
+```
+
+*"Given the iris flowers: a step outline derived by bin, x is petal length."*
+
+The bins are the same as the histogram's, the empty one included. `bar`, `line`
+and `step` draw the counts of one transform in three ways. This is the [No Exceptions
+law](../design-laws.qmd#law-2-no-exceptions): a transform behaves the same on
+every mark. Owning chapters: [Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
+[Step](../marks/step.qmd), [Transforms](../transforms.qmd).
 
 ## What is its smooth shape? {#what-is-its-smooth-shape}
 
-A histogram's shape depends on the choice of bin edges. A reader can mistake a
-shape made by the bin edges for a feature of the data. When the shape itself is
-the question, `density` draws a curve with no bin edges at all. Here is the
-histogram's own column again, the petal lengths:
+A histogram's shape depends on its bin edges, the values where one bin ends and
+the next begins. A reader can mistake a shape made by the bin edges for a
+feature of the data. When the shape itself is the question, `line * density`
+draws a curve that has no bins at all. Here is the histogram's own column again,
+the petal lengths:
 
 ```{r}
 data(iris_flowers) + line * density + x(petal_length)
 ```
 
-*"Given the iris flowers: a line derived by density, x is petal length."* This
-answers the histogram's question with `density` in place of `bin`, and a `line`
-draws it. The two groups of petals are now two peaks. Between them the curve is
-low, at the lengths of the histogram's empty bin.
+*"Given the iris flowers: a line derived by density, x is petal length."* The
+sentence is the histogram's with two words changed: `line` in place of `bar`,
+and `density` in place of `bin`. The two groups of petals are now two peaks.
+Between them the curve is low, at the lengths of the histogram's empty bin.
 
 The curve begins at a petal length below zero, although no petal is shorter
-than 1 cm. A density
-spreads each row into a small smooth bump, and the bumps of the shortest petals
-reach past zero.
+than 1 cm. A density curve continues past the smallest and the largest value.
+[A lowest or highest possible
+value](../transforms.qmd#a-lowest-or-highest-possible-value) shows how to start
+the curve at 0.
 
-The width of each bump is the **bandwidth**, and it sets how smooth the curve
-is. A number written first, `adjust`, multiplies the default bandwidth.
-`density(0.5)` halves it and draws a less smooth curve, and `density(2)` doubles
-it and draws a smoother one. `density(bandwidth = 0.5)` sets the bandwidth itself
-instead, in the column's own unit, so here it is half a centimeter. Write one of
-the two: gog refuses a `density()` given both.
+The **bandwidth** is a length on the `x` axis that sets how smooth the curve is.
+A wider bandwidth draws a smoother curve. The first number in `density()` is
+`adjust`, and it multiplies the automatic bandwidth. `density(0.5)` halves it
+and draws a less smooth curve, and `density(2)` doubles it and draws a smoother
+one:
+
+```{r}
+data(iris_flowers) + line * density(0.5) + x(petal_length)
+```
+
+*"Given the iris flowers: a line derived by density adjusted by 0.5, x is petal
+length."*
+
+At half the bandwidth, the first peak is narrower and taller: about 0.4, where
+the curve above reached about 0.22. The curve now begins at a petal length just above zero.
+
+`density(bandwidth = 0.5)` sets the bandwidth itself. It is measured in the
+column's own unit, so here it is half a centimeter. Write one of the two: gog
+refuses a `density()` given both, as [What this section
+refuses](#what-this-section-refuses) shows. Owning chapters:
+[Line](../marks/line.qmd),
+[Transforms](../transforms.qmd#choosing-the-bandwidth).
+
+## Do the histogram and the curve agree? {#do-the-histogram-and-the-curve-agree}
 
 A histogram and a density curve can show a different number of peaks, because
 a wide bin or a wide bandwidth can merge two peaks into one. When the number of
-peaks matters, draw both in one panel. A bar's height is a count, up to 44
-flowers here, and the curve's height is a density, never above 0.3. An axis
-holds one kind of number, so the bars are drawn as a density too:
-`bar * bin * density` divides the count in each bin by the number of flowers and
-by the bin's width. The bars then have an area of 1, as the curve does, and the
-two share one y axis:
+peaks matters, draw both in one panel. A bar's height in the first histogram is
+a count, up to 44 flowers. The first density curve's height is a density, never
+above 0.3.
+A density is high at lengths that many flowers have, and low at lengths that few
+have. An axis holds one kind of number, so you draw the bars as a density too,
+with `bar * bin * density`. Each bar's count is divided by the number of flowers
+and by the bin's width. Together the bars then have an area of 1, as the curve
+does. The bars and the curve can then share one y axis:
 
 ```{r}
 data(iris_flowers) + bar * bin * density + line * density + x(petal_length)
@@ -169,60 +213,45 @@ data(iris_flowers) + bar * bin * density + line * density + x(petal_length)
 *"Given the iris flowers: bars derived by bin and density, and also a line
 derived by density, x is petal length."*
 
-The curve's two peaks are over the two groups of bars. Both show the same two
-groups, so the groups are in the data, not made by the bins or the bandwidth.
-The y axis shows how closely the flowers crowd around each petal length.
+The curve's two peaks are at the same petal lengths as the two groups of bars.
+Both show the same two groups, so the groups are in the data, not made by the
+bins or the bandwidth.
 
 Without `density` after `bin`, the bars are counts, and gog refuses the
-sentence. The message offers `bar * bin * density`:
+sentence:
 
 ```{r}
 #| error: true
 data(iris_flowers) + bar * bin + line * density + x(petal_length)
 ```
 
-gog also refuses `bar * bin * proportion`, a histogram of shares, in one panel
-with the curve. A share divides the count by the number of flowers only. Make
-the bins twice as wide and each share about doubles, while the curve stays the
-same:
+The message offers two fixes: give each layer its own plot, the second below the
+first, or draw the bins as a density too, with `bar * bin * density`.
+
+gog also refuses a histogram of shares, `bar * bin * proportion`, in one panel
+with the curve. A share divides the count by the number of flowers only. With
+bins twice as wide, each new bar holds the flowers of two old bars, so its share
+is the sum of their two shares. The curve does not change, so the height of the
+bars beside the curve depends on the bin width you chose:
 
 ```{r}
 #| error: true
 data(iris_flowers) + bar * bin * proportion + line * density + x(petal_length)
 ```
 
+The message offers the same two fixes.
+
 Owning chapters: [Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
 [Transforms](../transforms.qmd).
 
-## How does the distribution look as a staircase? {#how-does-the-distribution-look-as-a-staircase}
-
-The histogram drew `bin` with `bar`. `step` can draw it too: a staircase
-outline at the height of each bin, with no fill. It is most useful when several
-distributions share one axis, as in [Many groups](groups.qmd), because unfilled
-outlines do not cover each other. This plot draws the histogram's distribution
-again, so you can compare the two marks directly:
-
-```{r}
-data(iris_flowers) + step * bin + x(petal_length)
-```
-
-*"Given the iris flowers: a step outline derived by bin, x is petal length."*
-
-Only the mark changed, `step` in place of `bar`, and the bins are the same, the
-empty one included. With `line * bin` above, that is three marks on one
-transform. This is the [No Exceptions
-law](../design-laws.qmd#law-2-no-exceptions): a transform behaves the same on
-every mark. Owning chapters: [Step](../marks/step.qmd),
-[Transforms](../transforms.qmd).
-
-## When there are only thirty rows {#when-there-are-only-thirty-rows}
+## What if there are only a few rows? {#when-there-are-only-thirty-rows}
 
 Every recipe above replaces the rows with a summary. `bin` needs a bin width,
-and `density` needs a bandwidth. With few rows, either choice can show peaks or
-gaps that are not in the data. The `gm_europe` table holds the thirty
-European countries of 2007, and thirty rows are few enough to draw one by one.
-`bin` still cuts the axis, and adding `stack` piles one `point` per row. The
-result is the **dot plot**:
+and `density` needs a bandwidth. With few rows, the bin width or the bandwidth
+you choose can draw peaks or gaps that are not in the data. The `gm_europe`
+table holds the thirty European countries of 2007, and thirty rows are few
+enough to draw one by one. `bin` still cuts the axis into bins. `stack` then
+piles one `point` for each row above its bin. The result is the **dot plot**:
 
 ```{r}
 #| echo: false
@@ -248,12 +277,23 @@ data(gm_europe) + bar * bin + x(life) + x_label("Life expectancy (years)") +
 
 *"Given gapminder Europe: bars derived by bin, x is life."*
 
+Each bar is as tall as the pile at the same place, but it is one solid shape.
+Only the axis tells you that the shortest bar holds three countries.
+
 **One atom away.** For a categorical column, write `count` in place of `bin`.
-With `gapminder_2007`, `point * count * stack + x(continent)` piles one dot per
-country on each continent. Owning chapter:
+With `gapminder_2007`, `point * count * stack` piles one dot per country on each
+continent:
+
+```{r}
+data(gapminder_2007) + point * count * stack + x(continent)
+```
+
+*"Given gapminder 2007: points derived by count and stack, x is continent."*
+
+Africa's pile has 52 dots, one for each of its countries. Owning chapter:
 [Transforms](../transforms.qmd).
 
-## What this section refuses {#what-this-section-refuses}
+## What this chapter refuses {#what-this-section-refuses}
 
 Every recipe above that used `density` gave it a continuous column.
 `density` estimates a continuous distribution, so gog refuses it on the
@@ -265,5 +305,17 @@ data(gapminder_2007) + line * density + x(continent)
 ```
 
 The message says that `x(continent)` is categorical. For the share of rows in
-each category, it names `bar * proportion`, which [What share of the whole is
-each?](#what-share-of-the-whole-is-each) draws.
+each category, it names `bar * proportion`. That plot is in [What share of the whole is
+each?](#what-share-of-the-whole-is-each).
+
+`density()` sets its bandwidth one way at a time, so gog refuses it given both
+`adjust` and `bandwidth`:
+
+```{r}
+#| error: true
+data(iris_flowers) + line * density(0.5, bandwidth = 0.5) + x(petal_length)
+```
+
+The message shows both forms, one to scale the automatic bandwidth and one to
+set it in the column's own unit.
+Owning chapter: [Transforms](../transforms.qmd#what-bin-density-and-smooth-refuse).
