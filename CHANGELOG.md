@@ -17,6 +17,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   tslab with `node`, so it also starts on Windows, where the kernel that
   `tslab install` makes stops with `spawn EINVAL`, and it needs no global
   install of tslab.
+- **A hand-drawn look, `theme("sketch")`.** `theme(sketch = TRUE)` bends every
+  line and every outline a little, as if drawn by hand: the marks, the frame,
+  the tick marks, the gridlines, the strips, and the legend's box and swatches.
+  No word bends, the letters stay in the reader's own font, and no line moves
+  more than a few pixels. The preset `"sketch"` adds no gridlines and a white
+  panel, the look matplotlib draws with `plt.xkcd()`. `save_png()` and
+  `save_gif()` draw the same bend as the page. An arrangement refuses it, as it
+  refuses every property of a single plot.
 
 ### Changed
 

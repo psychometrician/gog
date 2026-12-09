@@ -4380,7 +4380,7 @@ export function palette(pal) {
   );
 }
 
-export const THEME_PRESETS = ["gog", "minimal", "bw"];
+export const THEME_PRESETS = ["gog", "minimal", "bw", "sketch"];
 const GRID_VALUES = ["both", "x", "y", "none"];
 const FRAME_VALUES = ["full", "axes", "none"];
 const LEGEND_SIDES = ["right", "left", "top", "bottom"];
@@ -4412,6 +4412,8 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
 // which leaves the width beside the panel to the panel. To leave one legend out,
 // write `legend: false` on its channel instead, as in
 // `color(col.continent, { legend: false })`.
+// `sketch: true` draws the plot as if by hand: one displacement filter over the
+// finished drawing in the engine, so every mark bends alike and words stay straight.
 // `width` and `height` are how many pixels the plot asks for. Alone that is the
 // image; composed into an arrangement with `beside()` or `below()` it is the
 // plot's *cell*, and the plots that ask for nothing split what is left — which
@@ -4424,7 +4426,8 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  *
  * Nothing here maps a column, so each property is a setting; but none of it
  * belongs to a mark either, which is why it is not `style()`. `style()` sets
- * how a mark is drawn and `theme()` sets everything around the marks, so the
+ * how a mark is drawn and `theme()` sets everything around the marks, apart
+ * from `sketch`, which draws the whole plot, marks included, as if by hand. The
  * two never set the same property. A named preset comes first, and the options
  * object adjusts it: `theme("bw", { grid: "none" })`. Two `theme()` calls in
  * one plot are combined; where both set the same property, the later one wins.
@@ -4432,10 +4435,12 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  * Among the plots of `beside()` or `below()`, a `theme()` is the whole
  * figure's, and it may set only `width`, `height` and `gap`.
  *
- * @param {"gog"|"minimal"|"bw"} [preset] A named look: `"gog"` (the default),
- *   `"minimal"` (no gridlines) or `"bw"` (a white panel inside a full
+ * @param {"gog"|"minimal"|"bw"|"sketch"} [preset] A named look: `"gog"` (the
+ *   default), `"minimal"` (no gridlines), `"bw"` (a white panel inside a full
  *   rectangle, with white facet strips: the journal look. Only the parts around
- *   the data change; the data keep their colors).
+ *   the data change; the data keep their colors) or `"sketch"` (drawn as if by
+ *   hand on a white panel with no gridlines: `sketch: true`, `grid: "none"` and
+ *   `background: "white"`).
  * @param {object} [options] Settings, by name.
  * @param {"both"|"x"|"y"|"none"} [options.grid] Which gridlines are drawn,
  *   named by the axis whose ticks they mark. So the setting also works in
@@ -4470,6 +4475,10 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  *   plot the legend entries are written in a row, so the panel can use the
  *   full width. To leave one legend out, write `{ legend: false }` on its
  *   channel instead, as in `color(col.species, { legend: false })`.
+ * @param {boolean} [options.sketch] `true` draws the plot as if by hand: every
+ *   line and every outline bends a little, and no word bends. The
+ *   letters keep the reader's own typeface. `theme("sketch")` sets it with no
+ *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
  *   40; 800 unless given. Composed with `beside()` or `below()`, it is the
  *   width of the plot's cell, and the plots that ask for nothing share what is
@@ -4499,11 +4508,14 @@ const LEGEND_SIDES = ["right", "left", "top", "bottom"];
  * // A preset, adjusted.
  * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   theme("bw", { frame: "axes" }));
+ *
+ * // Drawn as if by hand.
+ * const s = plot(data(cars), point, x(col.wt), y(col.mpg), theme("sketch"));
  */
 export function theme(...raw) {
   const {
     preset, grid, ratio, tick_angle, font_size, background, strip, strip_text,
-    axis_label, legend,
+    axis_label, legend, sketch,
     frame, width, height, gap,
   } = readArgs(raw, "theme", [
     "preset",
@@ -4517,6 +4529,7 @@ export function theme(...raw) {
     "frame",
     "axis_label",
     "legend",
+    "sketch",
     "width",
     "height",
     "gap",
@@ -4526,8 +4539,8 @@ export function theme(...raw) {
       tick_angle === undefined && font_size === undefined &&
       background === undefined && strip === undefined &&
       strip_text === undefined && frame === undefined && axis_label === undefined &&
-      legend === undefined && width === undefined && height === undefined &&
-      gap === undefined) {
+      legend === undefined && sketch === undefined && width === undefined &&
+      height === undefined && gap === undefined) {
     throw new GogError(
       "gog: `theme()` sets nothing. Name a preset or a property, e.g. " +
         '`theme("minimal")` or `theme({ grid: "none", ratio: 1 })`.'
@@ -4611,6 +4624,12 @@ export function theme(...raw) {
         "`legend: false` on its channel."
     );
   }
+  if (sketch !== undefined && typeof sketch !== "boolean") {
+    throw new GogError(
+      "gog: `theme({ sketch: … })` is true or false. true draws the plot as if by " +
+        'hand, and `theme("sketch")` adds no gridlines and a white panel.'
+    );
+  }
   if (strip_text !== undefined && typeof strip_text !== "string") {
     throw new GogError(
       "gog: `theme({ strip_text: … })` needs a single color for the strip's label. " +
@@ -4651,6 +4670,7 @@ export function theme(...raw) {
     frame: frame ?? null,
     axis_label: axis_label ?? null,
     legend: legend ?? null,
+    sketch: sketch ?? null,
     width: width ?? null,
     height: height ?? null,
     gap: gap ?? null,

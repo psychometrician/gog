@@ -979,7 +979,7 @@ resolve_query <- function(q, table) {
       if (is.null(lhs$spec$theme)) lhs$spec$theme <- list()
       keys <- c("preset", "grid", "ratio", "tick_angle", "font_size",
                 "background", "strip", "strip_text", "frame", "axis_label",
-                "legend", "width", "height", "gap")
+                "legend", "sketch", "width", "height", "gap")
       theme_free(lhs$spec$theme, rhs, keys, "plot")
       for (key in keys) {
         if (!is.null(rhs[[key]])) lhs$spec$theme[[key]] <- rhs[[key]]
@@ -1042,7 +1042,7 @@ resolve_query <- function(q, table) {
 # is what puts the refusal on the line that wrote it.
 PANEL_THEME <- c("preset", "grid", "ratio", "tick_angle", "font_size",
                  "background", "strip", "strip_text", "frame", "axis_label",
-                 "legend")
+                 "legend", "sketch")
 
 #' @export
 `+.gog_arrangement` <- function(lhs, rhs) {

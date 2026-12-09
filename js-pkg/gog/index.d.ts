@@ -5545,7 +5545,8 @@ export declare function style(props: {
  *
  * Nothing here maps a column, so each property is a setting; but none of it
  * belongs to a mark either, which is why it is not `style()`. `style()` sets
- * how a mark is drawn and `theme()` sets everything around the marks, so the
+ * how a mark is drawn and `theme()` sets everything around the marks, apart
+ * from `sketch`, which draws the whole plot, marks included, as if by hand. The
  * two never set the same property. A named preset comes first, and the options
  * object adjusts it: `theme("bw", { grid: "none" })`. Two `theme()` calls in
  * one plot are combined; where both set the same property, the later one wins.
@@ -5553,10 +5554,12 @@ export declare function style(props: {
  * Among the plots of `beside()` or `below()`, a `theme()` is the whole
  * figure's, and it may set only `width`, `height` and `gap`.
  *
- * @param {"gog"|"minimal"|"bw"} [preset] A named look: `"gog"` (the default),
- *   `"minimal"` (no gridlines) or `"bw"` (a white panel inside a full
+ * @param {"gog"|"minimal"|"bw"|"sketch"} [preset] A named look: `"gog"` (the
+ *   default), `"minimal"` (no gridlines), `"bw"` (a white panel inside a full
  *   rectangle, with white facet strips: the journal look. Only the parts around
- *   the data change; the data keep their colors).
+ *   the data change; the data keep their colors) or `"sketch"` (drawn as if by
+ *   hand on a white panel with no gridlines: `sketch: true`, `grid: "none"` and
+ *   `background: "white"`).
  * @param {object} [options] Settings, by name.
  * @param {"both"|"x"|"y"|"none"} [options.grid] Which gridlines are drawn,
  *   named by the axis whose ticks they mark. So the setting also works in
@@ -5591,6 +5594,10 @@ export declare function style(props: {
  *   plot the legend entries are written in a row, so the panel can use the
  *   full width. To leave one legend out, write `{ legend: false }` on its
  *   channel instead, as in `color(col.species, { legend: false })`.
+ * @param {boolean} [options.sketch] `true` draws the plot as if by hand: every
+ *   line and every outline bends a little, and no word bends. The
+ *   letters keep the reader's own typeface. `theme("sketch")` sets it with no
+ *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
  *   40; 800 unless given. Composed with `beside()` or `below()`, it is the
  *   width of the plot's cell, and the plots that ask for nothing share what is
@@ -5620,8 +5627,11 @@ export declare function style(props: {
  * // A preset, adjusted.
  * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   theme("bw", { frame: "axes" }));
+ *
+ * // Drawn as if by hand.
+ * const s = plot(data(cars), point, x(col.wt), y(col.mpg), theme("sketch"));
  */
-export declare function theme(preset?: "gog" | "minimal" | "bw", options?: {
+export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", options?: {
   /**
    * Which gridlines are drawn, named by the axis whose ticks they mark. So the
    * setting also works in `polar()`, where the y axis's gridlines are rings.
@@ -5678,6 +5688,13 @@ export declare function theme(preset?: "gog" | "minimal" | "bw", options?: {
    * })`.
    */
   legend?: "right" | "left" | "top" | "bottom";
+  /**
+   * `true` draws the plot as if by hand: every line and every outline bends a
+   * little, and no word bends. The letters keep the reader's own typeface.
+   * `theme("sketch")` sets it with no gridlines on a white panel, the look
+   * matplotlib calls `plt.xkcd()`.
+   */
+  sketch?: boolean;
   /**
    * How many pixels wide the plot is, at least 40; 800 unless given. Composed
    * with `beside()` or `below()`, it is the width of the plot's cell, and the
@@ -5704,7 +5721,8 @@ export declare function theme(preset?: "gog" | "minimal" | "bw", options?: {
  *
  * Nothing here maps a column, so each property is a setting; but none of it
  * belongs to a mark either, which is why it is not `style()`. `style()` sets
- * how a mark is drawn and `theme()` sets everything around the marks, so the
+ * how a mark is drawn and `theme()` sets everything around the marks, apart
+ * from `sketch`, which draws the whole plot, marks included, as if by hand. The
  * two never set the same property. A named preset comes first, and the options
  * object adjusts it: `theme("bw", { grid: "none" })`. Two `theme()` calls in
  * one plot are combined; where both set the same property, the later one wins.
@@ -5712,10 +5730,12 @@ export declare function theme(preset?: "gog" | "minimal" | "bw", options?: {
  * Among the plots of `beside()` or `below()`, a `theme()` is the whole
  * figure's, and it may set only `width`, `height` and `gap`.
  *
- * @param {"gog"|"minimal"|"bw"} [preset] A named look: `"gog"` (the default),
- *   `"minimal"` (no gridlines) or `"bw"` (a white panel inside a full
+ * @param {"gog"|"minimal"|"bw"|"sketch"} [preset] A named look: `"gog"` (the
+ *   default), `"minimal"` (no gridlines), `"bw"` (a white panel inside a full
  *   rectangle, with white facet strips: the journal look. Only the parts around
- *   the data change; the data keep their colors).
+ *   the data change; the data keep their colors) or `"sketch"` (drawn as if by
+ *   hand on a white panel with no gridlines: `sketch: true`, `grid: "none"` and
+ *   `background: "white"`).
  * @param {object} [options] Settings, by name.
  * @param {"both"|"x"|"y"|"none"} [options.grid] Which gridlines are drawn,
  *   named by the axis whose ticks they mark. So the setting also works in
@@ -5750,6 +5770,10 @@ export declare function theme(preset?: "gog" | "minimal" | "bw", options?: {
  *   plot the legend entries are written in a row, so the panel can use the
  *   full width. To leave one legend out, write `{ legend: false }` on its
  *   channel instead, as in `color(col.species, { legend: false })`.
+ * @param {boolean} [options.sketch] `true` draws the plot as if by hand: every
+ *   line and every outline bends a little, and no word bends. The
+ *   letters keep the reader's own typeface. `theme("sketch")` sets it with no
+ *   gridlines on a white panel, the look matplotlib calls `plt.xkcd()`.
  * @param {number} [options.width] How many pixels wide the plot is, at least
  *   40; 800 unless given. Composed with `beside()` or `below()`, it is the
  *   width of the plot's cell, and the plots that ask for nothing share what is
@@ -5779,15 +5803,19 @@ export declare function theme(preset?: "gog" | "minimal" | "bw", options?: {
  * // A preset, adjusted.
  * const r = plot(data(cars), point, x(col.wt), y(col.mpg),
  *   theme("bw", { frame: "axes" }));
+ *
+ * // Drawn as if by hand.
+ * const s = plot(data(cars), point, x(col.wt), y(col.mpg), theme("sketch"));
  */
 export declare function theme(options: {
   /**
-   * A named look: `"gog"` (the default), `"minimal"` (no gridlines) or `"bw"`
-   * (a white panel inside a full rectangle, with white facet strips: the
-   * journal look. Only the parts around the data change; the data keep their
-   * colors).
+   * A named look: `"gog"` (the default), `"minimal"` (no gridlines), `"bw"` (a
+   * white panel inside a full rectangle, with white facet strips: the journal
+   * look. Only the parts around the data change; the data keep their colors) or
+   * `"sketch"` (drawn as if by hand on a white panel with no gridlines:
+   * `sketch: true`, `grid: "none"` and `background: "white"`).
    */
-  preset?: "gog" | "minimal" | "bw";
+  preset?: "gog" | "minimal" | "bw" | "sketch";
   /**
    * Which gridlines are drawn, named by the axis whose ticks they mark. So the
    * setting also works in `polar()`, where the y axis's gridlines are rings.
@@ -5844,6 +5872,13 @@ export declare function theme(options: {
    * })`.
    */
   legend?: "right" | "left" | "top" | "bottom";
+  /**
+   * `true` draws the plot as if by hand: every line and every outline bends a
+   * little, and no word bends. The letters keep the reader's own typeface.
+   * `theme("sketch")` sets it with no gridlines on a white panel, the look
+   * matplotlib calls `plt.xkcd()`.
+   */
+  sketch?: boolean;
   /**
    * How many pixels wide the plot is, at least 40; 800 unless given. Composed
    * with `beside()` or `below()`, it is the width of the plot's cell, and the

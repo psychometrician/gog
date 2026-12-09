@@ -2948,6 +2948,19 @@ pub struct ThemeSpec {
     /// a border is what a shape is drawn with.
     #[serde(default)]
     pub frame: Option<String>,
+    /// Draw the plot as if by hand: every line and every outline bends a little,
+    /// and no word bends (ruled 2026-12-08).
+    ///
+    /// It changes how the whole plot is drawn and never what it says, so it is the
+    /// page's, like `frame`, rather than one layer's `style()`. Words stay straight
+    /// because a word bent by the same amount as a line looks smudged rather than
+    /// written, and the letters stay the reader's system face: the engine measures
+    /// text with its own width table and names no typeface (§18).
+    ///
+    /// No amount: one wobble, chosen by drawing three side by side. `true` keeps
+    /// this meaning if an amount is ever asked for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sketch: Option<bool>,
     /// How much room the plot asks for, in pixels. `None` takes the canvas.
     ///
     /// **One meaning in two contexts, which is Law 6 and the reason this is a
@@ -2975,7 +2988,7 @@ pub struct ThemeSpec {
 
 /// The presets, and the whole list. Adding one is growth-policy paperwork, not a
 /// free-for-all — which is the difference between this and a hundred arguments.
-pub const THEME_PRESETS: &[&str] = &["gog", "minimal", "bw"];
+pub const THEME_PRESETS: &[&str] = &["gog", "minimal", "bw", "sketch"];
 
 /// The panel's default fill, and the frame's color. `PANEL_BG` is a hair off
 /// white; `"bw"` is the preset that takes it the rest of the way.
@@ -3012,9 +3025,22 @@ impl ThemeSpec {
                 if out.frame.is_none() { out.frame = Some("full".to_string()); }
                 if out.strip.is_none() { out.strip = Some("white".to_string()); }
             }
+            // A plot drawn by hand on white paper: the wobble, no gridlines (a hand
+            // does not rule them), and a white panel. Matplotlib's `plt.xkcd()`
+            // sets the same three, with a handwritten typeface gog does not name.
+            Some("sketch") => {
+                if out.sketch.is_none() { out.sketch = Some(true); }
+                if out.grid.is_none() { out.grid = Some("none".to_string()); }
+                if out.background.is_none() { out.background = Some("white".to_string()); }
+            }
             _ => {}
         }
         out
+    }
+
+    /// Is the plot drawn by hand, `theme(sketch = true)`?
+    pub fn sketched(&self) -> bool {
+        self.sketch == Some(true)
     }
 
     /// The panel's fill, defaulting to the renderer's own.

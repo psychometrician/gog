@@ -1049,6 +1049,22 @@ test("theme() is the page, style() is the ink", () => {
     plot(data(bars2), bar, x(col.g), y(col.v),
          theme({ background: "white", frame: "full", strip: "white" }), across(col.side))));
   assert.ok(!bwNamed.includes("#e4e4ec"), 'theme("bw") must not leave the strip gray');
+
+  // `theme("sketch")` draws the plot as if by hand, and is its three properties.
+  const sketchNamed = render_svg(
+    plot(data(bars2), bar, x(col.g), y(col.v), theme("sketch"), across(col.side)));
+  assert.equal(sketchNamed, render_svg(
+    plot(data(bars2), bar, x(col.g), y(col.v),
+         theme({ sketch: true, grid: "none", background: "white" }), across(col.side))));
+  assert.ok(sketchNamed.includes("feDisplacementMap"), 'theme("sketch") drew no wobble');
+  assert.ok(!render_svg(plot(data(bars2), bar, x(col.g), y(col.v), theme({ sketch: false })))
+    .includes("filter"), "sketch: false must not bend the plot");
+  const sketchFile = `${os.tmpdir()}/gog-sketch.json`;
+  save_json(plot(data(bars2), bar, x(col.g), y(col.v)), sketchFile);
+  assert.ok(!fs.readFileSync(sketchFile, "utf8").includes("sketch"), "a plain plot sends no sketch key");
+  save_json(plot(data(bars2), bar, x(col.g), y(col.v), theme({ sketch: true })), sketchFile);
+  assert.equal(JSON.parse(fs.readFileSync(sketchFile, "utf8")).spec.theme.sketch, true);
+  refuses(() => theme({ sketch: "yes" }), /true or false/);
   assert.ok(render_svg(plot(data(bars2), bar, x(col.g), y(col.v), across(col.side)))
     .includes("#e4e4ec"), "the default strip must not move");
   assert.ok(render_svg(
@@ -2458,6 +2474,7 @@ test("a page states its own size, and takes the canvas when it does not", () => 
   // other one describes a panel, and a page has none.
   refuses(() => beside(scatter(), scatter(), theme({ grid: "none" })), /describes a panel/);
   refuses(() => beside(scatter(), scatter(), theme("minimal")), /describes a panel/);
+  refuses(() => beside(scatter(), scatter(), theme({ sketch: true })), /describes a panel/);
 });
 
 // There is no `+` to refuse here and no `facet()` to mis-join — JavaScript spells

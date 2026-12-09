@@ -755,7 +755,7 @@ function Base.:+(left::Plot, right::Atom)
         # (spec §7).
         haskey(plot.spec, "theme") || (plot.spec["theme"] = Dict{String,Any}())
         keys = (:preset, :grid, :ratio, :tick_angle, :font_size, :background, :strip, :strip_text, :frame, :axis_label,
-                :legend, :width, :height, :gap)
+                :legend, :sketch, :width, :height, :gap)
         theme_free(plot.spec["theme"], right.fields, keys, "plot")
         for key in keys
             value = right.fields[key]
@@ -1237,7 +1237,7 @@ page_facet_refusal(operator::AbstractString) = throw(GogError(
 # is what puts the refusal on the line that wrote it.
 const PANEL_THEME = (:preset, :grid, :ratio, :tick_angle, :font_size,
                      :background, :strip, :strip_text, :frame, :axis_label,
-                     :legend)
+                     :legend, :sketch)
 
 # How an atom is named in a message: a mark and a transform are bare words
 # (`point`, `mean`), and every other atom is a call (`color()`). Every atom was

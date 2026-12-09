@@ -39,6 +39,7 @@ mod selection;
 mod play;
 mod ids;
 mod series;
+mod sketch;
 
 use self::axes::*;
 use self::chrome::*;
@@ -4895,6 +4896,12 @@ impl SvgRenderer {
 
         let mut seen = std::collections::HashSet::new();
         remarks.retain(|d| seen.insert(d.message.clone()));
+        // Drawn by hand: the finished ink bent, its words left straight. Before the
+        // ids are namespaced, so the filter's id is made this drawing's own with them.
+        let svg = match spec.theme.resolved().sketched() {
+            true => sketch::sketch(&svg, self.width, self.height),
+            false => svg,
+        };
         Drawn {
             svg: namespace_ids(&svg),
             panel: area,

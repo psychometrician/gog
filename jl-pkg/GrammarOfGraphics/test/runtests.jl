@@ -913,6 +913,19 @@ end
     @test bw_named == render_svg((data(theme_df) + bar + x(:g) + y(:v) +
         theme(background = "white", frame = "full", strip = "white")) | facet(:side))
     @test !occursin("#e4e4ec", bw_named)
+
+    # `theme("sketch")` draws the plot as if by hand, and is its three properties.
+    sketch_named = render_svg((data(theme_df) + bar + x(:g) + y(:v) + theme("sketch")) | facet(:side))
+    @test sketch_named == render_svg((data(theme_df) + bar + x(:g) + y(:v) +
+        theme(sketch = true, grid = "none", background = "white")) | facet(:side))
+    @test occursin("feDisplacementMap", sketch_named)
+    @test !occursin("filter", render_svg(data(theme_df) + bar + x(:g) + y(:v) + theme(sketch = false)))
+    sketch_file = joinpath(mktempdir(), "sketch.json")
+    save_json(data(theme_df) + bar + x(:g) + y(:v), sketch_file)
+    @test !occursin("sketch", read(sketch_file, String))
+    save_json(data(theme_df) + bar + x(:g) + y(:v) + theme(sketch = true), sketch_file)
+    @test occursin(r"\"sketch\": ?true", read(sketch_file, String))
+    @refuses theme(sketch = "yes") "true or false"
     @test occursin("#e4e4ec", render_svg((data(theme_df) + bar + x(:g) + y(:v)) | facet(:side)))
     @test occursin("seagreen",
         render_svg((data(theme_df) + bar + x(:g) + y(:v) + theme(strip = "seagreen")) | facet(:side)))
@@ -2138,6 +2151,7 @@ end
     # other one describes a panel, and a page has none.
     @refuses (scatter() | scatter()) + theme(grid = "none") "describes a panel"
     @refuses (scatter() | scatter()) + theme("minimal") "describes a panel"
+    @refuses (scatter() | scatter()) + theme(sketch = true) "describes a panel"
     tall(h) = data(cars, name = "cars") + point + x(:speed) + y(:dist) + theme(height = h)
     @refuses render_svg(((tall(500)) / (tall(500))) + theme(height = 600)) "makes 1020px; the arrangement has 600"
     # An ask is pixels: a page with no size of its own is as big as its plots ask,

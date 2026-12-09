@@ -517,7 +517,7 @@ pub(super) fn check_page_fits(
 /// is the double meaning §13 exists to catch.
 pub(super) fn check_page_theme(out: &mut Vec<Diagnostic>, page: &PageSpec) {
     let t = &page.theme;
-    let panel_properties: [(&str, bool); 11] = [
+    let panel_properties: [(&str, bool); 12] = [
         ("preset", t.preset.is_some()),
         ("grid", t.grid.is_some()),
         ("ratio", t.ratio.is_some()),
@@ -530,6 +530,8 @@ pub(super) fn check_page_theme(out: &mut Vec<Diagnostic>, page: &PageSpec) {
         ("axis_label", t.axis_label.is_some()),
         // A page draws no legend of its own: each plot keeps its keys.
         ("legend", t.legend.is_some()),
+        // How each plot is drawn, which each plot says for itself.
+        ("sketch", t.sketch.is_some()),
     ];
     for (name, stated) in panel_properties {
         if !stated {

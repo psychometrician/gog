@@ -17,16 +17,18 @@ theme(
   frame = NULL,
   axis_label = NULL,
   legend = NULL,
+  sketch = NULL,
   width = NULL,
   height = NULL,
   gap = NULL
 )
 }
 \arguments{
-\item{preset}{One of \code{"gog"} (the default look), \code{"minimal"} (no gridlines) or
+\item{preset}{One of \code{"gog"} (the default look), \code{"minimal"} (no gridlines),
 \code{"bw"} (a white panel inside a full rectangle, with white facet strips: the
 journal look. Only the parts around the data change; the data keep their
-colors).}
+colors) or \code{"sketch"} (drawn as if by hand on a white panel with no
+gridlines: \code{sketch = TRUE}, \code{grid = "none"} and \code{background = "white"}).}
 
 \item{grid}{Which gridlines are drawn: \code{"both"}, \code{"x"}, \code{"y"} or \code{"none"},
 named by the \emph{axis} whose ticks they mark — so the setting means the same
@@ -75,6 +77,11 @@ legend entries are written in a row, so the panel can use the full width. To
 leave one legend out, write \code{legend = FALSE} on its channel instead, as in
 \code{color(continent, legend = FALSE)}.}
 
+\item{sketch}{\code{TRUE} draws the plot as if by hand: every line and
+every outline bends a little, and no word bends. The letters keep the
+reader's own typeface. \code{theme("sketch")} sets it with no gridlines on a
+white panel, the look matplotlib calls \code{plt.xkcd()}.}
+
 \item{width, height}{How many pixels the plot asks for. For a plot on its own,
 this is the size of the image. In an arrangement made with \code{|} or \code{/}, it is
 the size of the plot's cell, and plots that give no size share the space
@@ -93,9 +100,10 @@ A \code{gog_atom} added to a plot with \code{+}.
 \description{
 Everything here maps no column, so each is a \emph{setting}; but none of it
 belongs to a mark either, which is why it is not \code{style()}. \code{style()} sets how
-a mark is drawn and \code{theme()} sets everything around the marks. The two never
-set the same property, so a setting means the same thing wherever you write
-it.
+a mark is drawn and \code{theme()} sets everything around the marks, apart from
+\code{sketch}, which draws the whole plot, marks included, as if by hand. The two
+never set the same property, so a setting means the same thing wherever you
+write it.
 }
 \details{
 A named preset comes first and anything named after it adjusts it, so a preset
@@ -107,4 +115,7 @@ p <- data(mtcars) + point + x(wt) + y(mpg) + theme(ratio = 1, grid = "none")
 
 # A smaller picture.
 q <- data(mtcars) + point + x(wt) + y(mpg) + theme(width = 400, height = 300)
+
+# Drawn as if by hand.
+r <- data(mtcars) + point + x(wt) + y(mpg) + theme("sketch")
 }

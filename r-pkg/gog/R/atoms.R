@@ -3662,17 +3662,19 @@ palette <- function(pal) {
 #'
 #' Everything here maps no column, so each is a *setting*; but none of it
 #' belongs to a mark either, which is why it is not `style()`. `style()` sets how
-#' a mark is drawn and `theme()` sets everything around the marks. The two never
-#' set the same property, so a setting means the same thing wherever you write
-#' it.
+#' a mark is drawn and `theme()` sets everything around the marks, apart from
+#' `sketch`, which draws the whole plot, marks included, as if by hand. The two
+#' never set the same property, so a setting means the same thing wherever you
+#' write it.
 #'
 #' A named preset comes first and anything named after it adjusts it, so a preset
 #' can always be changed in part: `theme("bw", grid = "none")`.
 #'
-#' @param preset One of `"gog"` (the default look), `"minimal"` (no gridlines) or
+#' @param preset One of `"gog"` (the default look), `"minimal"` (no gridlines),
 #'   `"bw"` (a white panel inside a full rectangle, with white facet strips: the
 #'   journal look. Only the parts around the data change; the data keep their
-#'   colors).
+#'   colors) or `"sketch"` (drawn as if by hand on a white panel with no
+#'   gridlines: `sketch = TRUE`, `grid = "none"` and `background = "white"`).
 #' @param grid Which gridlines are drawn: `"both"`, `"x"`, `"y"` or `"none"`,
 #'   named by the *axis* whose ticks they mark — so the setting means the same
 #'   in `polar()`, where the y axis's gridlines are rings.
@@ -3710,6 +3712,10 @@ palette <- function(pal) {
 #'   legend entries are written in a row, so the panel can use the full width. To
 #'   leave one legend out, write `legend = FALSE` on its channel instead, as in
 #'   `color(continent, legend = FALSE)`.
+#' @param sketch `TRUE` draws the plot as if by hand: every line and
+#'   every outline bends a little, and no word bends. The letters keep the
+#'   reader's own typeface. `theme("sketch")` sets it with no gridlines on a
+#'   white panel, the look matplotlib calls `plt.xkcd()`.
 #' @param width,height How many pixels the plot asks for. For a plot on its own,
 #'   this is the size of the image. In an arrangement made with `|` or `/`, it is
 #'   the size of the plot's cell, and plots that give no size share the space
@@ -3727,11 +3733,15 @@ palette <- function(pal) {
 #'
 #' # A smaller picture.
 #' q <- data(mtcars) + point + x(wt) + y(mpg) + theme(width = 400, height = 300)
+#'
+#' # Drawn as if by hand.
+#' r <- data(mtcars) + point + x(wt) + y(mpg) + theme("sketch")
 #' @export
 theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
                   font_size = NULL, background = NULL, strip = NULL,
                   strip_text = NULL, frame = NULL, axis_label = NULL,
-                  legend = NULL, width = NULL, height = NULL, gap = NULL) {
+                  legend = NULL, sketch = NULL, width = NULL, height = NULL,
+                  gap = NULL) {
   if (!is.null(preset) && !(is.character(preset) && length(preset) == 1)) {
     stop("gog: `theme()` takes a preset name first \u2014 `theme(\"minimal\")` \u2014 and ",
          "everything else by name: `theme(grid = \"none\")`.", call. = FALSE)
@@ -3739,7 +3749,8 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
   if (is.null(preset) && is.null(grid) && is.null(ratio) && is.null(tick_angle) &&
       is.null(font_size) && is.null(background) && is.null(strip) &&
       is.null(strip_text) && is.null(frame) && is.null(axis_label) &&
-      is.null(legend) && is.null(width) && is.null(height) && is.null(gap)) {
+      is.null(legend) && is.null(sketch) && is.null(width) && is.null(height) &&
+      is.null(gap)) {
     stop("gog: `theme()` sets nothing. Name a preset or a property, e.g. ",
          "`theme(\"minimal\")` or `theme(grid = \"none\", ratio = 1)`.", call. = FALSE)
   }
@@ -3804,6 +3815,11 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
          "\"bottom\": the side of the plot its legends are drawn on. To leave a legend out, ",
          "write `legend = FALSE` on its channel.", call. = FALSE)
   }
+  if (!is.null(sketch) && !(is.logical(sketch) && length(sketch) == 1 && !is.na(sketch))) {
+    stop("gog: `theme(sketch = )` is TRUE or FALSE. TRUE draws the plot as if by ",
+         "hand, and `theme(\"sketch\")` adds no gridlines and a white panel.",
+         call. = FALSE)
+  }
   if (!is.null(strip_text) && !(is.character(strip_text) && length(strip_text) == 1)) {
     stop("gog: `theme(strip_text = )` needs a single color for the strip's label. ",
          "Leave it out and gog picks the one that reads on the band.", call. = FALSE)
@@ -3827,7 +3843,7 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
                  ratio = ratio, tick_angle = tick_angle, font_size = font_size,
                  background = background, strip = strip,
                  strip_text = strip_text, frame = frame,
-                 axis_label = axis_label, legend = legend,
+                 axis_label = axis_label, legend = legend, sketch = sketch,
                  width = width, height = height, gap = gap),
             class = "gog_atom")
 }

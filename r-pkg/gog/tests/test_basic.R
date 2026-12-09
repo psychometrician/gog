@@ -1024,6 +1024,28 @@ if (!identical(bw_named, bw_spelt))
   stop("FAIL: theme('bw') is not its own properties spelled out")
 cat("PASS: a preset is only a bundle of properties you could set yourself\n")
 
+# `theme("sketch")` draws the plot as if by hand, and is its three properties.
+sketch_named <- render_svg((data(theme_df) + bar + x(g) + y(v) + theme("sketch")) | facet(side))
+sketch_spelt <- render_svg((data(theme_df) + bar + x(g) + y(v) +
+                              theme(sketch = TRUE, grid = "none", background = "white")) |
+                             facet(side))
+if (!identical(sketch_named, sketch_spelt))
+  stop("FAIL: theme('sketch') is not its own properties spelled out")
+if (!grepl("feDisplacementMap", sketch_named, fixed = TRUE))
+  stop("FAIL: theme('sketch') drew no wobble")
+if (grepl("filter", render_svg(data(theme_df) + bar + x(g) + y(v) + theme(sketch = FALSE)),
+          fixed = TRUE))
+  stop("FAIL: theme(sketch = FALSE) still bent the plot")
+sketch_json <- tempfile(fileext = ".json")
+save_json(data(theme_df) + bar + x(g) + y(v), sketch_json)
+if (any(grepl("sketch", readLines(sketch_json), fixed = TRUE)))
+  stop("FAIL: a plain plot sends a sketch key")
+save_json(data(theme_df) + bar + x(g) + y(v) + theme(sketch = TRUE), sketch_json)
+if (!any(grepl('"sketch": ?true', readLines(sketch_json))))
+  stop("FAIL: theme(sketch = TRUE) did not reach the request as true")
+refuses_theme("theme(sketch = 'yes')", theme(sketch = "yes"))
+cat("PASS: theme('sketch') bends the plot and is only its three properties\n")
+
 # The band above each panel is furniture like any other, and the journal preset
 # has to cover it: a gray tint is what reproduces badly on paper.
 if (grepl("#e4e4ec", bw_named))
@@ -4821,6 +4843,8 @@ refuses("an atom added to a page", (scatter | scatter) + title("Cars"),
 refuses("a panel property said about a page", (scatter | scatter) + theme(grid = "none"),
         "describes a panel")
 refuses("a preset said about a page", (scatter | scatter) + theme("minimal"),
+        "describes a panel")
+refuses("a sketch said about a page", (scatter | scatter) + theme(sketch = TRUE),
         "describes a panel")
 refuses("plots asking for more page than the page states",
         render_svg(((data(cars_df) + point + x(speed) + y(dist) + theme(height = 500)) /

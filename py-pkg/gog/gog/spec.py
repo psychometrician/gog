@@ -764,7 +764,7 @@ class Plot:
             # default" (spec §7).
             theme = plot.spec.setdefault("theme", {})
             keys = ("preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text",
-                    "frame", "axis_label", "legend", "width", "height", "gap")
+                    "frame", "axis_label", "legend", "sketch", "width", "height", "gap")
             _theme_free(theme, other.fields, keys, "plot")
             for key in keys:
                 if other.fields.get(key) is not None:
@@ -986,7 +986,7 @@ class Plot:
 # puts the refusal on the line that wrote it.
 PANEL_THEME = ("preset", "grid", "ratio", "tick_angle", "font_size",
                "background", "strip", "strip_text", "frame", "axis_label",
-               "legend")
+               "legend", "sketch")
 
 
 class Arrangement:

@@ -3938,7 +3938,7 @@ const PALETTE_SHAPES =
     "or `palette(\"Asia\" => \"tomato\")`."
 
 
-const THEME_PRESETS = ("gog", "minimal", "bw")
+const THEME_PRESETS = ("gog", "minimal", "bw", "sketch")
 const GRID_VALUES = ("both", "x", "y", "none")
 const FRAME_VALUES = ("full", "axes", "none")
 const LEGEND_SIDES = ("right", "left", "top", "bottom")
@@ -3977,6 +3977,9 @@ const LEGEND_SIDES = ("right", "left", "top", "bottom")
 # write `legend = false` on its channel instead, as in
 # `color(:continent, legend = false)`.
 #
+# `sketch = true` draws the plot as if by hand: one displacement filter over the
+# finished drawing in the engine, so every mark bends alike and words stay straight.
+#
 # `width` and `height` are how many pixels the plot asks for. Alone that is the
 # image; composed into an arrangement with `|` or `/` it is the plot's *cell*, and the
 # plots that ask for nothing split what is left — which is how a marginal
@@ -3987,15 +3990,16 @@ const LEGEND_SIDES = ("right", "left", "top", "bottom")
 # `preset` is also a keyword, so `theme(preset = "minimal")` is the same sentence.
 """
     theme(preset; grid, ratio, tick_angle, font_size, background, strip,
-          strip_text, frame, axis_label, legend, width, height, gap)
+          strip_text, frame, axis_label, legend, sketch, width, height, gap)
 
 Set the parts of a plot that show no data, such as the gridlines, the
 background and the size of the text.
 
 Each of these maps no column, so it is a setting. None of it belongs to a mark,
 which is why it is not `style()`: `style()` sets how a mark is drawn and
-`theme()` sets everything around the marks, so the two never set the same
-property. A preset comes first, and anything named after it adjusts the preset.
+`theme()` sets everything around the marks, apart from `sketch`, which draws the
+whole plot, marks included, as if by hand. The two never set the same property.
+A preset comes first, and anything named after it adjusts the preset.
 Two `theme()` calls on one plot are combined; where both set the same property,
 the later one wins.
 
@@ -4003,9 +4007,11 @@ On an [`Arrangement`](@ref), `theme()` takes only `width`, `height` and `gap`,
 which say how big the whole picture is and how far apart its plots are.
 
 # Arguments
-- `preset`: `"gog"` (the default look), `"minimal"` (no gridlines) or `"bw"` (a
+- `preset`: `"gog"` (the default look), `"minimal"` (no gridlines), `"bw"` (a
   white panel inside a full rectangle, with white facet strips: the journal look.
-  Only the parts around the data change; the data keep their colors). Given by position,
+  Only the parts around the data change; the data keep their colors) or
+  `"sketch"` (drawn as if by hand on a white panel with no gridlines:
+  `sketch = true`, `grid = "none"` and `background = "white"`). Given by position,
   `theme("minimal")`, or by name, `theme(preset = "minimal")`.
 - `grid`: which gridlines are drawn: `"both"`, `"x"`, `"y"` or `"none"`, named by
   the axis whose ticks they mark. That is what lets the setting work in
@@ -4040,6 +4046,10 @@ which say how big the whole picture is and how far apart its plots are.
   are placed in a row, so the panel can use the full width. To leave one
   legend out, write `legend = false` on its channel instead, as in
   `color(:species, legend = false)`; `true` or `false` here is refused.
+- `sketch`: `true` draws the plot as if by hand: every line and every
+  outline bends a little, and no word bends. The letters keep the reader's own
+  typeface. `theme("sketch")` sets it with no gridlines on a white panel, the
+  look matplotlib calls `plt.xkcd()`.
 - `width`, `height`: how many pixels the plot asks for, each at least 40. On its
   own that is the size of the image. In an arrangement made with `|` or `/`, it
   is the size of the plot's cell; plots that ask for no size share the rest, so
@@ -4064,13 +4074,16 @@ q = data(cars) + point + x(:wt) + y(:mpg) + theme(width = 400, height = 300)
 
 # The journal look, with larger text.
 r = data(cars) + point + x(:wt) + y(:mpg) + theme("bw", font_size = 14)
+
+# Drawn as if by hand.
+s = data(cars) + point + x(:wt) + y(:mpg) + theme("sketch")
 ```
 """
 function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
                tick_angle = nothing, font_size = nothing, background = nothing,
                strip = nothing, strip_text = nothing, frame = nothing,
-               axis_label = nothing, legend = nothing, width = nothing,
-               height = nothing, gap = nothing)
+               axis_label = nothing, legend = nothing, sketch = nothing,
+               width = nothing, height = nothing, gap = nothing)
     preset_first = "gog: `theme()` takes a preset name first — `theme(\"minimal\")` — " *
                    "and everything else by name: `theme(grid = \"none\")`."
     (length(args) > 1 || (!isempty(args) && preset !== nothing)) &&
@@ -4081,7 +4094,7 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
        tick_angle === nothing && font_size === nothing &&
        background === nothing && strip === nothing && strip_text === nothing &&
        frame === nothing && axis_label === nothing && legend === nothing &&
-       width === nothing && height === nothing && gap === nothing
+       sketch === nothing && width === nothing && height === nothing && gap === nothing
         throw(GogError("gog: `theme()` sets nothing. Name a preset or a property, " *
                        "e.g. `theme(\"minimal\")` or `theme(grid = \"none\", ratio = 1)`."))
     end
@@ -4139,6 +4152,10 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
                        "\"top\" or \"bottom\": the side of the plot its legends " *
                        "are drawn on. To leave a legend out, write `legend = false` on " *
                        "its channel."))
+    sketch === nothing || sketch isa Bool ||
+        throw(GogError("gog: `theme(sketch = )` is true or false. true draws the plot " *
+                       "as if by hand, and `theme(\"sketch\")` adds no gridlines and a " *
+                       "white panel."))
     strip_text === nothing || strip_text isa AbstractString ||
         throw(GogError("gog: `theme(strip_text = )` needs a single color for the " *
                        "strip's label. Leave it out and gog picks the one that " *
@@ -4174,6 +4191,7 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
         :frame => frame === nothing ? nothing : String(frame),
         :axis_label => axis_label === nothing ? nothing : String(axis_label),
         :legend => legend === nothing ? nothing : String(legend),
+        :sketch => sketch,
         :width => width === nothing ? nothing : Float64(width),
         :height => height === nothing ? nothing : Float64(height),
         :gap => gap === nothing ? nothing : Float64(gap)))

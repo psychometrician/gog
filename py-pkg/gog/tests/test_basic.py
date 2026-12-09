@@ -882,6 +882,22 @@ assert _bw == render_svg(
      + theme(background="white", frame="full", strip="white")) | facet(col.side))
 ok("a preset is only a bundle of properties you could set yourself")
 
+# `theme("sketch")` draws the plot as if by hand, and is its three properties.
+_sketch = render_svg((data(theme_df) + bar + x(col.g) + y(col.v) + theme("sketch")) | facet(col.side))
+assert _sketch == render_svg(
+    (data(theme_df) + bar + x(col.g) + y(col.v)
+     + theme(sketch=True, grid="none", background="white")) | facet(col.side))
+assert "feDisplacementMap" in _sketch
+assert "filter" not in render_svg(data(theme_df) + bar + x(col.g) + y(col.v) + theme(sketch=False))
+with tempfile.TemporaryDirectory() as _d:
+    _p = os.path.join(_d, "plain.json")
+    save_json(data(theme_df) + bar + x(col.g) + y(col.v), _p)
+    assert "sketch" not in open(_p).read(), "a plain plot sends no sketch key"
+    save_json(data(theme_df) + bar + x(col.g) + y(col.v) + theme(sketch=True), _p)
+    assert json.load(open(_p))["spec"]["theme"]["sketch"] is True
+refuses("theme(sketch='yes')", lambda: theme(sketch="yes"))
+ok("theme('sketch') bends the plot and is only its three properties")
+
 # The band above each panel is furniture too, and a gray tint prints badly.
 assert "#e4e4ec" not in _bw
 assert "#e4e4ec" in render_svg(
@@ -2185,6 +2201,7 @@ refuses("an atom added to a page", lambda: (scatter | scatter) + title("Cars"))
 # one describes a panel, and a page has none.
 refuses("a panel property said about a page", lambda: (scatter | scatter) + theme(grid="none"))
 refuses("a preset said about a page", lambda: (scatter | scatter) + theme("minimal"))
+refuses("a sketch said about a page", lambda: (scatter | scatter) + theme(sketch=True))
 
 # --- parentheses group plots, never marks ------------------------------------
 # `+` with a Plot on its right keeps the table and returns, which is right for a

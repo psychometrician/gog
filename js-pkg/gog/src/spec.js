@@ -511,7 +511,7 @@ export class Arrangement {
 // is what puts the refusal on the line that wrote it.
 const PANEL_THEME = ["preset", "grid", "ratio", "tick_angle", "font_size",
                      "background", "strip", "strip_text", "frame", "axis_label",
-                     "legend"];
+                     "legend", "sketch"];
 
 // A `theme()` among the figures is the arrangement's own, and the only atom an
 // arrangement takes. Its subject is the figure rather than a panel: `theme({
@@ -1449,7 +1449,7 @@ class Builder {
         // (spec §7).
         if (!this.spec.theme) this.spec.theme = {};
         const keys = ["preset", "grid", "ratio", "tick_angle", "font_size", "background", "strip", "strip_text", "axis_label",
-                      "legend", "frame", "width", "height", "gap"];
+                      "legend", "sketch", "frame", "width", "height", "gap"];
         themeFree(this.spec.theme, atom.fields, keys, "plot");
         for (const key of keys) {
           if (atom.fields[key] !== null && atom.fields[key] !== undefined) {

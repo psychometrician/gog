@@ -4634,7 +4634,7 @@ def _text_value(value: Any, atom: str) -> str:
     return value
 
 
-THEME_PRESETS = ("gog", "minimal", "bw")
+THEME_PRESETS = ("gog", "minimal", "bw", "sketch")
 _GRID_VALUES = ("both", "x", "y", "none")
 _FRAME_VALUES = ("full", "axes", "none")
 _LEGEND_SIDES = ("right", "left", "top", "bottom")
@@ -4664,6 +4664,7 @@ def theme(
     frame: Optional[str] = None,
     axis_label: Optional[str] = None,
     legend: Optional[str] = None,
+    sketch: Optional[bool] = None,
     width: Optional[float] = None,
     height: Optional[float] = None,
     gap: Optional[float] = None,
@@ -4672,8 +4673,9 @@ def theme(
 
     Nothing here maps a column, so each is a setting. None of it belongs to a
     mark either, which is why it is not `style()`: `style()` sets how a mark
-    is drawn and `theme()` sets everything around the marks, so the two never
-    set the same property. Two `theme()` calls on one plot are combined;
+    is drawn and `theme()` sets everything around the marks, apart from
+    `sketch`, which draws the whole plot, marks included, as if by hand. The
+    two never set the same property. Two `theme()` calls on one plot are combined;
     where both set the same property, the later one wins.
 
     A named preset comes first and anything named after it adjusts it, so a
@@ -4687,10 +4689,12 @@ def theme(
     Parameters
     ----------
     preset : str, optional
-        "gog" (the default look), "minimal" (no gridlines) or "bw" (a white
+        "gog" (the default look), "minimal" (no gridlines), "bw" (a white
         panel inside a full rectangle, with white facet strips: the journal
         look. Only the parts around the data change; the data keep their
-        colors). The only one given by position: `theme("minimal")`. Every
+        colors) or "sketch" (drawn as if by hand on a white panel with no
+        gridlines: `sketch=True`, `grid="none"` and `background="white"`).
+        The only one given by position: `theme("minimal")`. Every
         other parameter is a keyword.
     grid : str, optional
         Which gridlines are drawn: "both", "x", "y" or "none", named by the
@@ -4739,6 +4743,11 @@ def theme(
         width. To
         leave one legend out, write `legend=False` on its channel instead,
         as in `color(col.continent, legend=False)`.
+    sketch : bool, optional
+        True draws the plot as if by hand: every line and every outline
+        bends a little, and no word bends. The letters keep the reader's
+        own typeface. `theme("sketch")` sets it with no gridlines on a white
+        panel, the look matplotlib calls `plt.xkcd()`.
     width, height : float, optional
         How many pixels the plot asks for, at least 40 each; a plot is 800 by
         600 unless it asks. For a plot on its own, this is the size of the
@@ -4775,11 +4784,16 @@ def theme(
     The journal look, with the legends below the plot.
 
     >>> r = data(cars) + point + x(col.wt) + y(col.mpg) + theme("bw", legend="bottom")
+
+    Drawn as if by hand.
+
+    >>> s = data(cars) + point + x(col.wt) + y(col.mpg) + theme("sketch")
     """
     if (preset is None and grid is None and ratio is None and tick_angle is None
             and font_size is None and background is None and strip is None
             and strip_text is None and frame is None and axis_label is None
-            and legend is None and width is None and height is None and gap is None):
+            and legend is None and sketch is None and width is None and height is None
+            and gap is None):
         raise GogError(
             "gog: `theme()` sets nothing. Name a preset or a property, e.g. "
             "`theme(\"minimal\")` or `theme(grid=\"none\", ratio=1)`."
@@ -4860,6 +4874,11 @@ def theme(
             "gog: `theme(strip=)` needs a single color for the band above each "
             "panel, e.g. `theme(strip=\"white\")`."
         )
+    if sketch is not None and not isinstance(sketch, bool):
+        raise GogError(
+            "gog: `theme(sketch=)` is True or False. True draws the plot as if by "
+            "hand, and `theme(\"sketch\")` adds no gridlines and a white panel."
+        )
     if strip_text is not None and not isinstance(strip_text, str):
         raise GogError(
             "gog: `theme(strip_text=)` needs a single color for the strip's label. "
@@ -4899,6 +4918,7 @@ def theme(
         frame=frame,
         axis_label=axis_label,
         legend=legend,
+        sketch=sketch,
         width=None if width is None else float(width),
         height=None if height is None else float(height),
         gap=None if gap is None else float(gap),
