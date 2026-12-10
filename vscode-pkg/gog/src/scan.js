@@ -505,12 +505,21 @@ const ASSIGNMENT = {
 const RIGHT_ASSIGNMENT = /->>?\s*([A-Za-z.][\w.]*)\s*$/;
 
 function assignedName(code, from, to, lang) {
+  const a = assignment(code, from, to, lang);
+  return a ? a.name : null;
+}
+
+/**
+ * The name a statement assigns and where its value is written: `{ name,
+ * valueFrom, valueTo }`, or `null` when the statement assigns nothing.
+ */
+function assignment(code, from, to, lang) {
   const slice = code.slice(from, to);
   const m = slice.match(ASSIGNMENT[lang]);
-  if (m) return m[1] || m[2];
+  if (m) return { name: m[1] || m[2], valueFrom: from + m[0].length, valueTo: to };
   if (lang === "r") {
     const r = slice.match(RIGHT_ASSIGNMENT);
-    if (r) return r[1];
+    if (r) return { name: r[1], valueFrom: from, valueTo: from + r.index };
   }
   return null;
 }
@@ -592,11 +601,27 @@ function wordsIn(code, from, to, prefixRe, lang, names, out, offset) {
  */
 function analyzeCode(text, lang, options = {}) {
   const offset = options.offset || 0;
+  const hits = [];
+  if (!BLANK[lang]) return { hits, plots: new Set(options.plots || []) };
+  const read = readCode(text, lang, options);
+  read.spans.forEach(([a, b], k) => {
+    if (read.isGog[k]) wordsIn(read.code, a, b, read.prefixRe, lang, read.names, hits, offset);
+  });
+  return { hits, plots: read.plots };
+}
+
+/**
+ * One piece of code read the way `analyzeCode` reads it, kept whole for the
+ * completion in complete.js: the code with strings and comments blanked, its
+ * statements, which of them are gog, and the plots they assign.
+ *
+ * @param {string} text  the code
+ * @param {string} lang  "r" | "python" | "julia" | "js"
+ * @param {object} [options]  `plots` and `names`, as for `analyzeCode`
+ */
+function readCode(text, lang, options = {}) {
   const names = options.names || null;
   const plots = new Set(options.plots || []);
-  const hits = [];
-  if (!BLANK[lang]) return { hits, plots };
-
   const code = BLANK[lang](text);
   const prefixes = prefixesIn(text, lang);
   const prefixRe = new RegExp(`(?:^|[^A-Za-z0-9_.$])(?:${prefixes.map(escape).join("|")})(?:\\.|:::?)$`);
@@ -625,10 +650,17 @@ function analyzeCode(text, lang, options = {}) {
     });
   }
 
-  spans.forEach(([a, b], k) => {
-    if (isGog[k]) wordsIn(code, a, b, prefixRe, lang, names, hits, offset);
-  });
-  return { hits, plots };
+  return {
+    text, lang, code, prefixes, spans, isGog, plots, names, prefixRe,
+    // Whether the word at [from, to) is the package's, by the rules that paint it.
+    stands: (from, to) => standsAlone(code, from, to, prefixRe, lang, names),
+    // The words painted in [from, to), as `analyzeCode` would paint them.
+    hitsIn: (from, to) => {
+      const out = [];
+      wordsIn(code, from, to, prefixRe, lang, names, out, 0);
+      return out;
+    },
+  };
 }
 
 // Code chunks of a Quarto, R Markdown or Markdown document.
@@ -742,4 +774,5 @@ function hoverText(entry) {
 module.exports = {
   analyze, analyzeCode, notebookContext, jsImports, languageOf, bookAt, hoverText,
   LANGUAGES: Object.keys(LANGUAGE), chunksOf, statements, BLANK, INK,
+  readCode, assignment, NAME,
 };

@@ -4,7 +4,10 @@
 # The extension's tests read the book: its vocabulary must match the kernel
 # table in book/grammar.qmd, and every code chunk in the book must be painted
 # as the book's own highlighter paints it. So a change to the book can fail
-# them as surely as a change to the extension, and both start this run.
+# them as surely as a change to the extension, and both start this run. The
+# vocabulary also carries the settings `style()` takes on each mark, read from
+# the engine's own table (`gog-cli --rules`), so the engine is built first and
+# a change to it starts this run too.
 #
 # The .vsix is kept as an artifact for trying a build. Nothing here publishes.
 
@@ -16,11 +19,15 @@ on:
     paths:
       - "vscode-pkg/**"
       - "book/**"
+      - "gog-core/**"
+      - "gog-cli/**"
       - ".github/workflows/vscode.yml"
   pull_request:
     paths:
       - "vscode-pkg/**"
       - "book/**"
+      - "gog-core/**"
+      - "gog-cli/**"
       - ".github/workflows/vscode.yml"
   workflow_dispatch:
 
@@ -35,6 +42,12 @@ jobs:
         working-directory: vscode-pkg/gog
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the engine whose settings the vocabulary carries
+        working-directory: .
+        run: |
+          cargo build --release -p gog-cli
+          test -x target/release/gog-cli
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

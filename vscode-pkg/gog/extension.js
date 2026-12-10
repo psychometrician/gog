@@ -1,15 +1,29 @@
-// extension.js — paint gog's words in VS Code and Positron.
+// extension.js — paint gog's words in VS Code and Positron, and complete what
+// a gog sentence names.
 //
 // The coloring is a decoration laid over whatever the language's own
 // highlighter and language server already show, so R, Python, Julia and
 // JavaScript keep their grammar, their errors and their hover help. Which words
 // to paint, and in which ink, is decided in src/scan.js; this file only keeps
 // the paint in step with the editors on screen.
+//
+// The completion adds to the language server's list what only gog can know:
+// the columns of the table a sentence names, and what `style()` takes. What a
+// position wants is decided in src/complete.js; this file finds the columns,
+// from a Positron session (src/session.js), the book's tables, or the first
+// line of a file the script reads.
 
 "use strict";
 
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const vscode = require("vscode");
 const { analyze, notebookContext, languageOf, bookAt, hoverText, LANGUAGES } = require("./src/scan");
+const {
+  contextAt, columnItems, settingItems, valueItems, bookTableItems, bookColumns, fileColumns,
+} = require("./src/complete");
+const { createSessionColumns } = require("./src/session");
 
 const INKS = ["table", "mark", "channel", "transform", "refine", "operator"];
 
@@ -26,6 +40,7 @@ function config() {
     bold: c.get("bold", true),
     maxFileSize: c.get("maxFileSize", 1000000),
     hover: vscode.workspace.getConfiguration("gog.hover").get("enabled", true),
+    completion: vscode.workspace.getConfiguration("gog.completion").get("enabled", true),
   };
 }
 
@@ -149,6 +164,117 @@ function hover(document, position) {
   return new vscode.Hover(new vscode.MarkdownString(hoverText(entry)), range);
 }
 
+// ---------------------------------------------------------------------------
+// Completion
+// ---------------------------------------------------------------------------
+
+// Positron's API, which reads a running session's tables; absent in VS Code.
+let sessionColumns = null;
+
+// The code cells of a notebook, with the place of one cell among them.
+function cellsOf(notebook, document) {
+  const cells = notebook.getCells().filter((cell) => cell.kind === vscode.NotebookCellKind.Code);
+  return {
+    cells: cells.map((cell) => ({ text: cell.document.getText(), languageId: cell.document.languageId })),
+    cellIndex: cells.findIndex((cell) => cell.document === document),
+  };
+}
+
+// The columns on the first line of a file a script reads, found beside the
+// document or in a workspace folder. Only the first 64 KB are read.
+function readFileColumns(file, document, notebook) {
+  const base = notebook ? notebook.uri : document.uri;
+  const named = file.replace(/^~(?=\/)/, os.homedir());
+  const dirs = [];
+  if (base.scheme === "file") dirs.push(path.dirname(base.fsPath));
+  for (const folder of vscode.workspace.workspaceFolders || []) {
+    if (folder.uri.scheme === "file") dirs.push(folder.uri.fsPath);
+  }
+  const candidates = path.isAbsolute(named) ? [named] : dirs.map((dir) => path.join(dir, named));
+  for (const candidate of candidates) {
+    let fd;
+    try {
+      fd = fs.openSync(candidate, "r");
+      const buffer = Buffer.alloc(65536);
+      const n = fs.readSync(fd, buffer, 0, buffer.length, 0);
+      return fileColumns(buffer.toString("utf8", 0, n));
+    } catch {
+      // Not there; try the next place.
+    } finally {
+      if (fd !== undefined) fs.closeSync(fd);
+    }
+  }
+  return null;
+}
+
+// The columns for a column context, and where they came from: the session's
+// table by that name first, then the book's table or the file the script
+// shows it was read from.
+async function columnsFor(context, document, notebook) {
+  const { table, source } = context;
+  if (!table) return null;
+  if (table.name && sessionColumns && context.lang !== "js") {
+    const columns = await sessionColumns({
+      language: context.lang, name: table.name, notebookUri: notebook ? notebook.uri : undefined,
+    });
+    if (columns && columns.length) return { columns, origin: `${table.name} in the session` };
+  }
+  if (source && source.book) {
+    const columns = bookColumns(source.book);
+    if (columns) return { columns, origin: `gog_table("${source.book}")` };
+  }
+  if (source && source.file) {
+    const columns = readFileColumns(source.file, document, notebook);
+    if (columns && columns.length) return { columns, origin: source.file };
+  }
+  return null;
+}
+
+const ITEM_KIND = {
+  column: vscode.CompletionItemKind.Field,
+  setting: vscode.CompletionItemKind.Property,
+  value: vscode.CompletionItemKind.EnumMember,
+  book_table: vscode.CompletionItemKind.Struct,
+};
+
+async function complete(document, position) {
+  const { completion, maxFileSize } = config();
+  if (!completion || !languageOf(document.languageId)) return undefined;
+  const text = document.getText();
+  if (text.length > maxFileSize) return undefined;
+  const notebook = notebookOf(document);
+  const shared = notebook ? { ...contextOf(notebook), ...cellsOf(notebook, document) } : {};
+  const context = contextAt(text, document.languageId, document.offsetAt(position), shared);
+  if (!context) return undefined;
+
+  let items = [];
+  if (context.kind === "column") {
+    const found = await columnsFor(context, document, notebook);
+    if (found) items = columnItems(context, found.columns, found.origin);
+  } else if (context.kind === "setting") {
+    items = settingItems(context);
+  } else if (context.kind === "value") {
+    items = valueItems(context);
+  } else if (context.kind === "book_table") {
+    items = bookTableItems(context);
+  }
+  return items.map((item, i) => {
+    const out = new vscode.CompletionItem(item.label, ITEM_KIND[context.kind]);
+    out.insertText = item.insert.includes("$1") ? new vscode.SnippetString(item.insert) : item.insert;
+    out.range = new vscode.Range(document.positionAt(item.from), document.positionAt(item.to));
+    if (item.filter) out.filterText = item.filter;
+    out.detail = item.detail;
+    if (item.documentation) out.documentation = new vscode.MarkdownString(item.documentation);
+    // Before the language server's own items, in the order found (a table's
+    // columns as the table holds them).
+    out.sortText = " " + String(i).padStart(4, "0");
+    // A setting that takes one of a few words opens their list once its
+    // quotes are written.
+    if (item.values) out.command = { command: "editor.action.triggerSuggest", title: "" };
+    return out;
+  });
+}
+
 // The toggle writes where the setting is already set, most specific first, so
 // a value in the workspace or the folder does not hide the change.
 async function toggle() {
@@ -163,6 +289,14 @@ async function toggle() {
 
 function activate(context) {
   makeDecorations();
+  try {
+    const positron = typeof globalThis.acquirePositronApi === "function" ? globalThis.acquirePositronApi() : null;
+    if (positron && positron.runtime && positron.runtime.getSessionVariables) {
+      sessionColumns = createSessionColumns(positron);
+    }
+  } catch {
+    sessionColumns = null;
+  }
   context.subscriptions.push(
     vscode.window.onDidChangeVisibleTextEditors(paintAll),
     vscode.workspace.onDidChangeTextDocument((e) => {
@@ -180,6 +314,8 @@ function activate(context) {
     }),
     vscode.commands.registerCommand("gog.toggleHighlighting", toggle),
     vscode.languages.registerHoverProvider(LANGUAGES.map((language) => ({ language })), { provideHover: hover }),
+    vscode.languages.registerCompletionItemProvider(LANGUAGES.map((language) => ({ language })),
+      { provideCompletionItems: complete }, ".", ":", "(", ",", "\"", "'"),
     { dispose: () => { for (const d of Object.values(decorations)) d.dispose(); } },
   );
   paintAll();

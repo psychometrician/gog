@@ -1,8 +1,9 @@
 # gog for VS Code and Positron
 
 This extension colors [gog](https://psychometrician.github.io/gog-book/) plot code
-in your editor the same way the gog book colors it. Each kind of word gets
-one ink, and it's the same ink in all four languages:
+in your editor the same way the gog book colors it, and suggests the columns
+of the table a plot names as you type. Each kind of word gets one ink, and
+it's the same ink in all four languages:
 
 ![A gog sentence in R, Python, Julia and JavaScript, colored by kind](images/four-languages.png)
 
@@ -64,6 +65,59 @@ A mark links to its chapter, and most other words link to their section, such
 as `bin` to its section in Transforms. A word that is not colored, such as the
 `sum` in `total <- sum(count)`, gets no link.
 
+## Completing a sentence
+
+Your language's own tools already complete gog's words, such as `point` and
+`color`, and show their help. The extension adds what those tools cannot
+know: the names of the table a plot uses.
+
+**Columns.** Where a column goes, the list offers the columns of the table
+named by the nearest `data()` before the cursor:
+
+```r
+gm <- gog_table("gapminder_2007")
+p <- data(gm) + point + x(          # offers country, continent, year, life, …
+p + color(                          # the same columns: p's table
+```
+
+In R a column goes inside a channel, such as `x(` or `facet(`. In Python and
+JavaScript it goes after `col.`, and in Julia after `:`. A name that is not
+an ordinary name in your language is written for you the way your language
+needs it: `` `life exp` `` in R, `col["life exp"]` in Python and JavaScript,
+and `Symbol("life exp")` in Julia.
+
+The columns come from one of three places, tried in this order:
+
+1. **The running session, in Positron.** If a table with that name exists
+   in your R or Python session, its columns are shown with their types, as
+   in Positron's Variables pane. The extension only reads what that pane
+   shows. It never runs code and never starts a session. A notebook reads
+   its own session. While the session is busy, the list shows the columns
+   from the last time the table was read.
+2. **The book's tables.** For a table read with `gog_table("…")`, its columns
+   come with the extension.
+3. **A file your code reads.** For a table read from a file named in the
+   code, such as `read.csv("data/cars.csv")`, `pd.read_csv(…)` or
+   `CSV.read(…)`, the columns are read from the file's first line. The file
+   is looked for beside the document and in the workspace folders.
+
+In VS Code, which has no session to read, the second and third places are
+used.
+
+**`style()` settings.** In Python and Julia, typing inside `style(` lists only
+the settings that the mark before it takes. For example, `caps` is not
+offered after `point`, because gog refuses it on a point. In R and
+JavaScript, your language's tools already list the settings.
+
+**Setting values.** Inside the quotes of a setting with a fixed set of
+values, such as `pattern = "`, the list offers the values that this mark
+takes. After `bar` that is the fill textures, and after `line` the dashes.
+This works in R, Python and Julia. In JavaScript, your language's tools
+already list them.
+
+**The book's tables.** Inside `gog_table("`, the list offers the names of the
+book's tables, each shown with its columns.
+
 ## Settings
 
 | Setting | Default | |
@@ -72,6 +126,7 @@ as `bin` to its section in Transforms. A word that is not colored, such as the
 | `gog.highlight.bold` | `true` | Draw gog's words slightly heavier, as the book does. |
 | `gog.highlight.maxFileSize` | `1000000` | Skip files longer than this many characters. |
 | `gog.hover.enabled` | `true` | Add the link to the book when the pointer rests on a gog word. |
+| `gog.completion.enabled` | `true` | Suggest columns, `style()` settings and values, and the book's tables. |
 
 The inks are theme colors with light and dark defaults taken from the book.
 You can change any of them in your settings:
@@ -90,7 +145,10 @@ The color ids are `gog.table`, `gog.mark`, `gog.channel`, `gog.transform`,
 
 The vocabulary is read from the kernel table in the book
 (`book/grammar.qmd`), the same table the book's HTML and PDF highlighters
-read. The links come from the book too: `scripts/vocabulary.mjs` names the
+read. The book's tables and their columns are read from `book/data`. The
+settings `style()` takes on each mark, and their values, are read from gog's
+engine (`gog-cli --rules`). This is the same table the engine uses to refuse
+a setting, so the list never offers one that gog would refuse. The links come from the book too: `scripts/vocabulary.mjs` names the
 chapter or section for each word, and finds each section in the book's
 chapters. `npm run vocabulary` regenerates `src/vocabulary.json` after the
 table or one of those sections changes, and `npm test` fails if the two
