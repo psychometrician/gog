@@ -35,6 +35,10 @@
 # `gog-cli` at render time, so one engine change invalidates every page at once.
 !/book/
 
+# The cheatsheets: one source, drawn by the engine and spelled in each language
+# by the book's translators, so they sit beside both.
+!/cheatsheets/
+
 !/.github/
 
 # The README's five language logos, normalized to one optical size. Named here

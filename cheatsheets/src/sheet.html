@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>gog cheatsheet: {{language}}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+{{css}}
+</style>
+</head>
+<body class="{{lang}}">
+
+<!-- ====================================================== page one === -->
+<div class="page">
+<header>
+  <img alt="" src="{{hex}}">
+  <div>
+    <h1>gog <span>:: cheatsheet</span></h1>
+    <div class="tag">A plot is a sentence: a table, a mark, and channels.</div>
+  </div>
+  <div class="lang"><b>{{language}}</b><br>one engine, the same plot in R, Python, Julia and JavaScript</div>
+</header>
+<div class="flow">
+
+<section class="s-table">
+<h2>The sentence</h2>
+<p>Name a <b>table</b>, choose a <b>mark</b>, and map columns to <b>channels</b>. That is a whole plot:</p>
+<div class="big"><gog-code whole>data(table) + mark + x(column) + y(column)</gog-code></div>
+<div class="inks">
+  <span style="color:var(--table)"><b>table</b></span>
+  <span style="color:var(--mark)"><b>mark</b></span>
+  <span style="color:var(--channel)"><b>channel</b></span>
+  <span style="color:var(--transform)"><b>transform</b></span>
+  <span style="color:var(--refine)"><b>everything optional</b></span>
+</div>
+<gog-ex full wide w="470" h="205">data(gm) + point + x(gdp, scale = "log") + y(life) + color(continent) + size(population)</gog-ex>
+
+<h3>Set up</h3>
+<only l="r"><pre>install.packages("gog", repos = c(
+  "https://psychometrician.r-universe.dev",
+  "https://cloud.r-project.org"))
+library(gog)
+gm &lt;- gog_table("gapminder_2007")</pre>
+<p>A table is a data frame. <c raw>gog_table()</c> reads the book's tables. On this sheet <c raw>gm</c> is <c raw>"gapminder_2007"</c> and <c raw>years</c> is <c raw>"gm_all"</c>.</p></only>
+<only l="python"><pre>pip install gog
+
+from gog import *
+gm = gog_table("gapminder_2007")</pre>
+<p>A table is a pandas or polars DataFrame, a pyarrow Table, or a dict of columns. <c raw>gog_table()</c> reads the book's tables. On this sheet <c raw>gm</c> is <c raw>"gapminder_2007"</c> and <c raw>years</c> is <c raw>"gm_all"</c>.</p></only>
+<only l="julia"><pre>using Pkg; Pkg.add("GrammarOfGraphics")
+
+using GrammarOfGraphics
+using GrammarOfGraphics: count, sum, min,
+  max, range, size, step, stack, map
+gm = gog_table("gapminder_2007")</pre>
+<p>The second line takes the nine words that Base also has. A table is a named tuple or a Dict of columns, or a DataFrame. <c raw>gog_table()</c> reads the book's tables. On this sheet <c raw>gm</c> is <c raw>"gapminder_2007"</c> and <c raw>years</c> is <c raw>"gm_all"</c>.</p></only>
+<only l="javascript"><pre>npm install grammar-of-graphics
+
+import { gog_table, plot, data, point, x, y,
+  col, render_svg } from "grammar-of-graphics";
+const gm = await gog_table("gapminder_2007");</pre>
+<p>Import each word you use. A table is an object of columns or an array of rows. <c raw>gog_table()</c> reads the book's tables. On this sheet <c raw>gm</c> is <c raw>"gapminder_2007"</c> and <c raw>years</c> is <c raw>"gm_all"</c>.</p></only>
+
+<h3>Four operators</h3>
+<only l="r python julia">
+<table>
+<tr><td><c raw>+</c></td><td><b>adds</b> a word. Each mark starts a new layer.</td></tr>
+<tr><td><c raw>*</c></td><td><b>derives</b>: joins a transform to the mark on its left, as in <c>bar * bin</c>.</td></tr>
+<tr><td><c raw>|</c></td><td><b>beside</b>: <c raw>| facet(g)</c>, or <c raw>(a) | (b)</c></td></tr>
+<tr><td><c raw>/</c></td><td><b>below</b>: <c raw>/ facet(g)</c>, or <c raw>(a) / (b)</c></td></tr>
+</table>
+</only>
+<only l="javascript">
+<p>JavaScript cannot give <c raw>+ * | /</c> a new meaning, so six words spell them:</p>
+<table>
+<tr><td><c raw>plot(…)</c></td><td>the sentence: its words are the arguments, in order. Each mark starts a new layer.</td></tr>
+<tr><td><c raw>layer(bar, bin)</c></td><td><b>derives</b>: joins transforms to a mark. This one is a histogram.</td></tr>
+<tr><td><c raw>across(col.g)</c><br><c raw>down(col.g)</c></td><td>panels side by side, or one above another.</td></tr>
+<tr><td><c raw>beside(a, b)</c><br><c raw>below(a, b)</c></td><td>two whole plots, placed.</td></tr>
+</table>
+</only>
+
+<h3>Four habits</h3>
+<ul>
+<li><b>A mark has no parentheses</b> unless it has an argument: <c raw>point</c>, not <c raw>point()</c>.</li>
+<only l="r"><li><b>A column is a bare name</b>: <c raw>x(gdp)</c>.</li></only>
+<only l="python"><li><b>A column is <c raw>col.gdp</c></b>, or <c raw>col["GDP per person"]</c> when the name is not a Python name. A sentence over several lines goes in parentheses.</li></only>
+<only l="julia"><li><b>A column is a symbol</b>: <c raw>x(:gdp)</c>, or <c raw>Symbol("GDP per person")</c>.</li></only>
+<only l="javascript"><li><b>A column is <c raw>col.gdp</c></b>, or <c raw>col["GDP per person"]</c>. Named options go last, in one object: <c raw>x(col.gdp, { scale: "log" })</c>.</li></only>
+<li><b>gog computes only what you write.</b> <c raw>bar</c> draws your numbers, and <c>bar * count</c> counts rows.</li>
+<li><b>A column is mapped, a constant is set</b>: <c>color(continent)</c> draws a legend, and <c>style(color = "tomato")</c> sets one value.</li>
+</ul>
+</section>
+
+<section class="s-mark" data-table="gm">
+<h2>Marks <small>the shape drawn for the rows</small></h2>
+<only l="r python julia"><p>Each card continues <c raw>data(table) +</c>, with the table named on its picture.</p></only>
+<only l="javascript"><p>Each card continues <c raw>plot(data(table), …)</c>, with the table named on its picture.</p></only>
+
+<gog-ex>point + x(gdp, scale = "log") + y(life) :: One glyph for each row.</gog-ex>
+<gog-ex t="gapminder_asia">line + x(year) + y(life) + color(country) :: Joins rows from left to right, one line for each <c raw>color</c> or <c raw>group</c>.</gog-ex>
+<gog-ex t="gapminder_asia">path + x(gdp) + y(life) + color(country) :: Joins rows in the table's order.</gog-ex>
+<gog-ex t="policy_rates">step + x(year) + y(rate) :: Stays level until the next row.</gog-ex>
+<gog-ex t="quarterly">area + x(year) + y(sales) :: Fills from the line down to zero.</gog-ex>
+<gog-ex t="continent_means">bar + x(continent) + y(life) :: One bar for each row, from zero.</gog-ex>
+<gog-ex>box + x(continent) + y(life) :: Computes its own quartiles, whiskers and outliers.</gog-ex>
+<gog-ex t="life_ranges">interval * bounds(lowest, highest) + x(continent) :: A whisker. A transform says what it measures.</gog-ex>
+<gog-ex t="forecast_bands">ribbon * bounds(lower_80, upper_80) + x(year) :: A band between two values.</gog-ex>
+<gog-ex t="gm_populous" w="270" h="190">text + x(gdp) + y(life) + label(country) :: Writes the <c raw>label</c> column.</gog-ex>
+<gog-ex>point + x(gdp) + y(life) + data(world_median) + rule :: A line across the panel at each row of its table.</gog-ex>
+<gog-ex t="nutrients">zone + x(nutrient) + y(food) + color(amount) :: A filled cell or region.</gog-ex>
+<gog-ex t="maunga_whau">surface + x(east) + y(north) + z(elevation) :: A sheet over a grid of rows.</gog-ex>
+<gog-ex t="trade_partners">edge * layout(exporter, importer) + network() :: A link between two names.</gog-ex>
+</section>
+
+<section class="s-transform" data-table="gm">
+<h2>Transforms <small>computed from the rows, joined to a mark</small></h2>
+
+<h3>Count and summarize</h3>
+<gog-ex t="mpg">bar * count + x(class) :: Rows in each category. <c raw>proportion</c> gives shares.</gog-ex>
+<gog-ex>bar * mean + x(continent) + y(life) :: Also <c raw>sum</c> <c raw>median</c> <c raw>max</c> <c raw>min</c> <c>quantile(0.9)</c>. <c>line * mean</c> joins the values.</gog-ex>
+
+<h3>Distributions</h3>
+<gog-ex>bar * bin + x(life) :: A histogram. <c>bin(30)</c> sets how many bins, and <c>bin(width = 5)</c> how wide.</gog-ex>
+<gog-ex>ribbon * density + x(continent) + y(life) :: A violin: one density for each category.</gog-ex>
+<gog-ex>zone * bin + x(gdp, scale = "log") + y(life) :: Rows counted in cells. <c>bin(tiling = "hex")</c> makes hexagons.</gog-ex>
+<gog-ex>area * density + x(life) :: A smooth estimate. Over a histogram: <c>bar * bin * density + line * density</c>.</gog-ex>
+
+<h3>Trends</h3>
+<gog-ex>x(gdp, scale = "log") + y(life) + point + ribbon * smooth_band + line * smooth :: A local fit and its band. <c raw>straight</c> and <c raw>straight_band</c> fit a least-squares line.</gog-ex>
+
+<h3>Spread</h3>
+<gog-ex>interval * confidence + x(continent) + y(life) :: A mean and its 95% interval. Also <c raw>deviation</c>, <c raw>range</c>, and <c>bounds(lower, upper)</c> for two columns you have.</gog-ex>
+
+<h3>When marks collide</h3>
+<gog-ex t="mpg">bar * count * dodge + x(class) + color(drv) :: Side by side.</gog-ex>
+<gog-ex t="mpg">bar * count * stack + x(class) + color(drv) :: Piled up. <c>stack(share = TRUE)</c> fills to 100%.</gog-ex>
+<gog-ex t="mpg">point * jitter + x(class) + y(hwy) :: Spread along the category. <c>point * dodge</c> is a beeswarm.</gog-ex>
+
+<gog-ex t="gm_populous" w="270" h="190">point + text * repel + x(gdp) + y(life) + label(country) :: Labels moved off each other.</gog-ex>
+
+<h3>Chains and structure</h3>
+<p>Several transforms can follow one mark, in any order: <c>bar * bin * mean</c> cuts <c raw>x</c> into bands and averages <c raw>y</c> in each.</p>
+<p><c>partition(a, b)</c> draws a tree from columns (icicle, sunburst, mosaic), <c>flow(a, b, c)</c> stages (alluvial, Sankey, chord), <c>layout(from, to)</c> a network, and <c>cluster(v, over = g)</c> a dendrogram.</p>
+</section>
+
+<section class="s-table" data-table="gm">
+<h2>Layers and scope <small>where a word is written</small></h2>
+<gog-ex>x(gdp, scale = "log") + y(life) + color(continent) + point + line * straight :: <b>Before the marks:</b> every layer. One line for each continent.</gog-ex>
+<gog-ex>x(gdp, scale = "log") + y(life) + point + color(continent) + line * straight :: <b>After a mark:</b> that mark alone. One line for all the points.</gog-ex>
+<ul>
+<li>A mark with no <c raw>x</c> or <c raw>y</c> of its own reads the first one in the sentence.</li>
+<li>A later <c raw>data()</c> is the table of the mark after it.</li>
+<li><c raw>style()</c> sets the nearest mark before it.</li>
+<li>The last mark written is drawn on top.</li>
+</ul>
+</section>
+
+</div>
+<footer>
+  <span><b>gog {{version}}</b> · {{language}} · the book, with every plot drawn live: psychometrician.github.io/gog-book</span>
+  <span>Every picture on this sheet is drawn by gog from the code beside it · {{date}}</span>
+</footer>
+</div>
+
+<!-- ====================================================== page two === -->
+<div class="page">
+<header>
+  <img alt="" src="{{hex}}">
+  <div>
+    <h1>gog <span>:: cheatsheet</span></h1>
+    <div class="tag">Channels, scales, panels, spaces, settings, and what to do when gog refuses.</div>
+  </div>
+  <div class="lang"><b>{{language}}</b><br>page 2</div>
+</header>
+<div class="flow">
+
+<section class="s-channel" data-table="gm">
+<h2>Channels <small>a column, made visible</small></h2>
+<gog-ex>point + x(gdp, scale = "log") + y(life) + color(life) + palette("viridis") :: Numbers get a ramp, and categories one color each. It is both fill and stroke.</gog-ex>
+<gog-ex>point + x(gdp, scale = "log") + y(life) + size(population) :: A point's radius, or a line's width.</gog-ex>
+<table>
+<tr><td><c>shape(g)</c></td><td>one glyph for each category</td></tr>
+<tr><td><c>pattern(g)</c></td><td>a dash on a stroke, a hatch on a fill</td></tr>
+<tr><td><c>opacity(v)</c></td><td>fainter for smaller values</td></tr>
+<tr><td><c>group(g)</c></td><td>splits a mark, with no legend</td></tr>
+<tr><td><c>label(name)</c></td><td>the words <c raw>text</c> writes</td></tr>
+<tr><td><c>play(year)</c></td><td>one frame for each value</td></tr>
+<tr><td><c>order(v, desc = TRUE)</c></td><td>sorts an axis's categories</td></tr>
+</table>
+<p><c>color(g, legend = FALSE)</c> leaves a legend out. <c>shape(g, values = c(a = "star", b = "cross"))</c> chooses glyphs by name, as <c raw>pattern</c> does textures.</p>
+
+<h3>Colors</h3>
+<p><c>palette("okabe")</c> chooses the colors. For categories: <c raw>"gog"</c> <c raw>"okabe"</c> <c raw>"soft"</c>. For numbers: <c raw>"blue"</c> <c raw>"viridis"</c> <c raw>"magma"</c> <c raw>"inferno"</c> <c raw>"plasma"</c> <c raw>"cividis"</c> <c raw>"gray"</c>, and from a center <c raw>"blue_red"</c> <c raw>"brown_teal"</c>. Or name a color for every category: <c>palette(c(Asia = "tomato", Europe = "steelblue"))</c>.</p>
+</section>
+
+<section class="s-refine" data-table="gm">
+<h2>Set, not mapped <small>style() and theme()</small></h2>
+<p>A setting maps no column and draws no legend: <c>point + style(color = "tomato", opacity = 0.5)</c>. <c raw>style()</c> sets the mark written before it.</p>
+<table class="defs">
+<tr><th colspan="2">style(…) sets one mark</th></tr>
+<tr><td><c raw>color</c> <c raw>opacity</c></td><td>a color name or hex; 0 to 1</td></tr>
+<tr><td><c raw>size</c></td><td>pixels: point radius, line width, label font</td></tr>
+<tr><td><c raw>shape</c></td><td><c raw>"circle" "square" "triangle" "diamond" "cross" "star" "wye"</c></td></tr>
+<tr><td><c raw>pattern</c></td><td>strokes <c raw>"dashed" "dotted" "dotdash" "longdash"</c>, fills <c raw>"hatch" "crosshatch" "stripes" "grid" "dots"</c></td></tr>
+<tr><td><c raw>border_color</c><br><c raw>border_size</c></td><td>a filled shape's outline, or a halo around <c raw>text</c></td></tr>
+<tr><td><c raw>gap</c> <c raw>caps</c></td><td>the empty share of a bar's slot; an interval's end caps</td></tr>
+<tr><td><c raw>nudge</c> <c raw>angle</c></td><td>a label's side, <c raw>"up" "down" "left" "right"</c>, and its turn</td></tr>
+<tr><td><c raw>arrow</c> <c raw>reach</c></td><td><c raw>"end" "start" "both"</c> on a path; <c raw>"edge"</c> makes a rule a rug</td></tr>
+</table>
+<table class="defs">
+<tr><th colspan="2">theme(…) sets the whole plot</th></tr>
+<tr><td>a preset</td><td><c raw>"gog" "minimal" "bw" "sketch"</c>, then changes: <c>theme("bw", grid = "none")</c></td></tr>
+<tr><td><c raw>width</c> <c raw>height</c></td><td>the picture's size in pixels</td></tr>
+<tr><td><c raw>ratio</c></td><td>the panel's width over its height</td></tr>
+<tr><td><c raw>grid</c></td><td><c raw>"both" "x" "y" "none"</c></td></tr>
+<tr><td><c raw>legend</c></td><td><c raw>"right" "left" "top" "bottom"</c></td></tr>
+<tr><td><c raw>frame</c></td><td><c raw>"axes" "full" "none"</c></td></tr>
+<tr><td><c raw>font_size</c></td><td>tick labels' pixels; other text follows</td></tr>
+</table>
+<h3>Words on the plot</h3>
+<p><c>title("…")</c> <c>subtitle("…")</c> <c>caption("…")</c> <c>x_label("…")</c> <c>y_label("…")</c> <c>z_label("…")</c>, and a legend's name: <c>color_label("…")</c>, then <c raw>size_</c> <c raw>shape_</c> <c raw>pattern_</c> <c raw>opacity_label</c>.</p>
+</section>
+
+<section class="s-channel" data-table="gm">
+<h2>Scales and axes <small>written on the channel</small></h2>
+<table>
+<tr><td class="wrap"><c>x(v, scale = "log")</c></td><td>a log axis; <c raw>base</c> sets the base</td></tr>
+<tr><td class="wrap"><c>x(v, limits = c(40, 90))</c></td><td>the axis's ends; rows outside are removed</td></tr>
+<tr><td class="wrap"><c>x(v, ticks = c(0, 50, 100))</c></td><td>ticks where you choose</td></tr>
+<tr><td class="wrap"><c>x(v, percent = TRUE)</c></td><td>0.3 reads 30%</td></tr>
+<tr><td class="wrap"><c>x(v, short = TRUE)</c></td><td>1,300,000 reads 1.3M</td></tr>
+<tr><td class="wrap"><c>x(v, reverse = TRUE)</c></td><td>from high to low</td></tr>
+<tr><td class="wrap"><c>x(v, axis = FALSE)</c></td><td>leaves the axis out</td></tr>
+<tr><td class="wrap"><c>x(v, free = TRUE)</c></td><td>each facet panel fits its own</td></tr>
+</table>
+<p>Dates get a calendar axis.
+<only l="r">Categories are drawn in a factor's level order: <c raw>factor(x, levels = c("Low", "High"))</c>.</only>
+<only l="python">Categories are drawn in the order a pandas <c raw>Categorical</c> or a polars <c raw>Enum</c> declares.</only>
+<only l="julia">Categories are drawn in the order a <c raw>CategoricalArray</c> declares.</only>
+<only l="javascript">Categories are drawn in the order <c raw>ordered(values, levels)</c> declares.</only>
+For horizontal bars, exchange <c raw>x</c> and <c raw>y</c>.</p>
+</section>
+
+<section class="s-refine" data-table="gm">
+<h2>Panels and arrangements</h2>
+<gog-ex wide w="470" h="115">bar * bin + x(life) | facet(continent)</gog-ex>
+<table>
+<only l="r python julia"><tr><td class="wrap"><c>p / facet(g)</c></td><td>panels one above another</td></tr>
+<tr><td class="wrap"><c>p | facet(a) / facet(b)</c></td><td>a grid: columns by <c raw>a</c>, rows by <c raw>b</c></td></tr>
+<tr><td class="wrap"><c>p | facet(g, wrap = 4)</c></td><td>four panels in each row</td></tr>
+<tr><td class="wrap"><c>p | facet(h, within = g)</c></td><td>panels grouped under <c raw>g</c></td></tr></only>
+<only l="javascript"><tr><td class="wrap"><c raw>down(col.g)</c></td><td>panels one above another</td></tr>
+<tr><td class="wrap"><c raw>across(col.a), down(col.b)</c></td><td>a grid: columns by <c raw>a</c>, rows by <c raw>b</c></td></tr>
+<tr><td class="wrap"><c raw>across(col.g, { wrap: 4 })</c></td><td>four panels in each row</td></tr>
+<tr><td class="wrap"><c raw>across(col.h, { within: col.g })</c></td><td>panels grouped under <c raw>g</c></td></tr></only>
+</table>
+<only l="r python julia"><p><c raw>p</c> is a plot you named. Two whole plots make an <b>arrangement</b>, each plot in its own parentheses:</p></only>
+<only l="javascript"><p><c raw>across()</c> and <c raw>down()</c> are arguments of <c raw>plot()</c>. Two whole plots make an <b>arrangement</b>:</p></only>
+<gog-ex full wide w="470" h="140">(data(gm) + bar * bin + x(gdp, scale = "log", axis = FALSE) + theme(height = 50)) / (data(gm) + point + x(gdp, scale = "log") + y(life))</gog-ex>
+<p><c>theme(height = 50)</c> sizes one plot's cell, and the others share the rest. A marginal plot is <only l="r python julia"><c raw>top / (main | right)</c></only><only l="javascript"><c raw>below(top, beside(main, right))</c></only>.</p>
+</section>
+
+<section class="s-refine" data-table="gm">
+<h2>Spaces <small>the surface the plot is drawn on</small></h2>
+<gog-ex t="mpg">bar * count * stack + color(class) + polar() :: The plane bent into a circle. A pie is one stacked bar, and <c>bar * count + x(g) + polar()</c> is a rose.</gog-ex>
+<gog-ex t="thermal_moments">path + x(east) + y(north) + z(altitude) + color(glider) :: A third position, <c raw>z</c>, draws a cube. <c>space(turn = 40, tilt = 20)</c> sets the view.</gog-ex>
+<gog-ex t="world_borders">path + x(lon) + y(lat) + group(piece) + map() :: Longitude and latitude, projected. <c>globe(turn = 120, tilt = 25)</c> draws a sphere.</gog-ex>
+<gog-ex>bar * sum + y(population) + color(continent) + nest() :: A treemap: shares as areas.</gog-ex>
+</section>
+
+<section class="s-table" data-table="gm">
+<h2>On a web page <small>and in a notebook</small></h2>
+<gog-ex>point + x(gdp, scale = "log") + y(life) + brush(gdp, at = c(3000, 20000)) :: The reader drags a selection, and the rest is dimmed. <c raw>at</c> says where it starts.</gog-ex>
+<ul>
+<li><c>card(country, population)</c> adds columns to the card of the mark under the pointer.</li>
+<li><c>play(year)</c> shows one frame for each value.</li>
+</ul>
+<h3>Keep the plot</h3>
+<only l="r"><pre>p &lt;- data(gm) + point + x(gdp) + y(life)
+save_svg(p, "plot.svg")
+save_png(p, "plot.png", scale = 2)
+save_gif(p + play(year), "plot.gif")
+svg &lt;- render_svg(p)   # the SVG, as text</pre></only>
+<only l="python"><pre>p = data(gm) + point + x(col.gdp) + y(col.life)
+save_svg(p, "plot.svg")
+save_png(p, "plot.png", scale=2)
+save_gif(p + play(col.year), "plot.gif")
+svg = render_svg(p)    # the SVG, as text</pre></only>
+<only l="julia"><pre>p = data(gm) + point + x(:gdp) + y(:life)
+save_svg(p, "plot.svg")
+save_png(p, "plot.png", scale = 2)
+save_gif(p + play(:year), "plot.gif")
+svg = render_svg(p)    # the SVG, as text</pre></only>
+<only l="javascript"><pre>const p = plot(data(gm), point,
+  x(col.gdp), y(col.life));
+save_svg(p, "plot.svg");
+save_png(p, "plot.png", { scale: 2 });
+save_gif(plot(data(years), point, x(col.gdp),
+  y(col.life), play(col.year)), "plot.gif");
+const svg = render_svg(p);  // the SVG, as text</pre></only>
+</section>
+
+<section class="s-mark">
+<h2>When gog refuses</h2>
+<p>gog never ignores a word. It draws the sentence, or refuses and says what to write.</p>
+<table>
+<tr><td><b>Illegal</b></td><td>The grammar forbids it. Rewrite it.</td></tr>
+<tr><td><b>Unsupported</b></td><td>Valid, and not drawn yet. Remove the word the message names.</td></tr>
+<tr><td><b>Assumption</b></td><td>Drawn, with a note on what gog decided.</td></tr>
+</table>
+<table>
+<tr><th>You wrote</th><th>Write</th></tr>
+<tr><td><c raw>color("red")</c></td><td><c>style(color = "red")</c>: a channel takes a column</td></tr>
+<tr><td><c raw>point()</c></td><td><c raw>point</c></td></tr>
+<only l="r python julia"><tr><td><c>bar + x(g)</c>, for counts</td><td><c>bar * count + x(g)</c></td></tr>
+<tr><td><c>bar * bin + x(g)</c>, a category</td><td><c>bar * count + x(g)</c></td></tr>
+<tr><td><c raw>data(a) + … / data(b) + …</c></td><td><c raw>(data(a) + …) / (data(b) + …)</c></td></tr></only>
+<only l="javascript"><tr><td><c raw>bar, x(col.g)</c>, for counts</td><td><c raw>layer(bar, count), x(col.g)</c></td></tr>
+<tr><td><c raw>layer(bar, bin), x(col.g)</c>, a category</td><td><c raw>layer(bar, count), x(col.g)</c></td></tr>
+<tr><td><c raw>plot(p, point)</c>, a plot in a plot</td><td>write the words again, or place two plots with <c raw>beside(a, b)</c></td></tr></only>
+</table>
+<only l="r"><p>Five words also name base R functions and cannot warn you: <c raw>data</c>, <c raw>box</c>, <c raw>title</c>, <c raw>order</c>, <c raw>palette</c>. Reach R's own with <c raw>utils::data()</c> or <c raw>base::order()</c>.</p></only>
+<only l="python"><p>After <c raw>from gog import *</c>, six builtins are gog's: <c raw>bin</c> <c raw>map</c> <c raw>max</c> <c raw>min</c> <c raw>range</c> <c raw>sum</c>. Reach Python's with <c raw>import builtins</c>, or import only the words you use.</p></only>
+<only l="julia"><p>Nine words are also in Base, so import them by name (see Set up), and write <c raw>Base.sum(v)</c> for Julia's own.</p></only>
+<only l="javascript"><p>A word you did not import is a <c raw>ReferenceError</c> from JavaScript, before gog reads the sentence.</p></only>
+</section>
+
+<section class="s-transform">
+<h2>Chart names <small>each is a sentence</small></h2>
+<table>
+<tr><td>Scatterplot</td><td><c>point + x(a) + y(b)</c></td></tr>
+<tr><td>Histogram</td><td><c>bar * bin + x(v)</c></td></tr>
+<tr><td>Box plot</td><td><c>box + x(g) + y(v)</c></td></tr>
+<tr><td>Violin</td><td><c>ribbon * density + x(g) + y(v)</c></td></tr>
+<tr><td>Counts</td><td><c>bar * count + x(g)</c></td></tr>
+<tr><td>Grouped bars</td><td><c>bar * mean * dodge + x(g) + y(v) + color(h)</c></td></tr>
+<tr><td>Stacked bars</td><td><c>bar * sum * stack + x(g) + y(v) + color(h)</c></td></tr>
+<tr><td>Error bars</td><td><c>interval * confidence + x(g) + y(v)</c></td></tr>
+<tr><td>Trend, band</td><td><c>x(a) + y(b) + ribbon * smooth_band + line * smooth</c></td></tr>
+<tr><td>Heatmap</td><td><c>zone * bin + x(a) + y(b)</c></td></tr>
+<only l="r python julia"><tr><td>Small multiples</td><td><c>p | facet(g)</c></td></tr>
+<tr><td>Animation</td><td><c>p + play(year)</c></td></tr></only>
+<only l="javascript"><tr><td>Small multiples</td><td>add <c raw>across(col.g)</c></td></tr>
+<tr><td>Animation</td><td>add <c raw>play(col.year)</c></td></tr></only>
+</table>
+<p>The book's <i>Chart names, translated</i> lists many more.</p>
+</section>
+
+</div>
+<footer>
+  <span><b>gog {{version}}</b> · {{language}} · psychometrician.github.io/gog-book · github.com/psychometrician/gog</span>
+  <span>Every picture on this sheet is drawn by gog from the code beside it · {{date}}</span>
+</footer>
+</div>
+
+</body>
+</html>
