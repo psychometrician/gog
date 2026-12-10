@@ -2,7 +2,7 @@
   "name": "gog",
   "displayName": "gog: Grammar of Graphics",
   "description": "Colors gog plot specifications in R, Python, Julia and JavaScript the way the gog book does, and completes the columns of the table a plot names and the settings style() takes.",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publisher": "psychometrician",
   "icon": "images/icon.png",
   "license": "Apache-2.0",
