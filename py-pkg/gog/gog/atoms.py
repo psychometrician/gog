@@ -916,7 +916,10 @@ density = with_help(_Density("transform", transform="density"), """
     them. Those contours show where the rows are crowded; for a value the rows
     measure on a grid, such as a height, use `contour`. The levels take their
     colors from a ramp, with a key, and `style(color="black")` draws every
-    line in that one color, with no key. With a category on
+    line in that one color, with no key. A category on `color()` estimates
+    the field once for each category, and each category's lines and bands
+    take its color, every band see-through; `group()` splits the rows the
+    same way and keeps the levels' colors. With a category on
     one axis it draws a violin for each category: `ribbon * density`. Used
     bare, it chooses the bandwidth itself; called, it takes the values given.
 
@@ -1040,7 +1043,8 @@ contour = with_help(_Contour("transform", transform="contour"), """
     mark draws the levels: `path` strokes them, `zone` fills the bands
     between them, and `surface` raises each band to its level.
     `path * contour * floor` draws the lines on the floor of a cube, under
-    the sheet the same table draws.
+    the sheet the same table draws. In a cube a category on `color()` draws
+    one set of lines for each category, in its color.
 
     `density` also draws contour lines, but of a different field: it
     estimates how crowded the rows are, and ignores any value they carry. On

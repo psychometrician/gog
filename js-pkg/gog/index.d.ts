@@ -1949,6 +1949,9 @@ export declare const count: Atom;
  * crowded. For a value the rows measure on a grid, such as a height, use
  * `contour`. The levels take their colors from a ramp, with a key, and
  * `style({ color: "black" })` draws every line in that one color, with no key.
+ * A category on `color()` estimates the field once for each category, and each
+ * category's lines and bands take its color, every band see-through; `group()`
+ * splits the rows the same way and keeps the levels' colors.
  * Write `density` bare for the automatic bandwidth, or call it to
  * adjust.
  *
@@ -2160,7 +2163,8 @@ export declare const density: Atom & {
  * `z()`. The mark draws the levels: `path` strokes them, `zone` fills the
  * bands between them, and `surface` raises each band to its level.
  * `layer(path, contour, floor)` draws the lines on the floor of a cube, under
- * the sheet the same table draws.
+ * the sheet the same table draws. In a cube a category on `color()` draws one
+ * set of lines for each category, in its color.
  *
  * `density` also draws contour lines, but of a different field: it estimates
  * how crowded the rows are, and ignores any value they carry. On rows spaced

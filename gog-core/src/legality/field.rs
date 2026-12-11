@@ -321,17 +321,23 @@ pub(super) fn check_field(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option
     }
 
     if let Some(def) = layer.encodings.get(&Channel::Color) {
-        if def.field != measure {
+        // **A category on rings splits the estimate** (ruled 2026-12-11), as it
+        // splits a line, a one-variable density and a flow (Law 2): `path`, `zone`
+        // and `surface` over a density's levels run it once per category, and a
+        // `color(species)` written before the marks reaches them as it reaches every
+        // mark that can map it (§8). Cells keep refusing it: a cell is one
+        // measurement of one place, and a category would put several in it.
+        let category = df.and_then(|d| actual_type(d, &def.field)) == Some(VarType::Discrete);
+        if def.field != measure && !(rings && category) {
             let did = match (rings, t) {
                 (true, _) => "already measures each band by the density it was cut at",
                 (_, "bin" | "count") => "already measures each cell by how many rows fell in it",
                 (_, "proportion") => "already measures each cell by its share of the rows",
                 _ => "already measures each cell by the density it estimated there",
             };
-            // A *split* is what a category usually meant here, and on a `path` it is
-            // spelled `group` — which runs the whole estimate once per category and
-            // leaves color carrying the level. A zone refuses `group` outright
-            // (`rule_for`: one row is one rectangle), so it is offered faceting.
+            // On rings only a number reaches here, since a category splits them
+            // (above); a number is not a category to split by or facet on, so a ring
+            // layer is offered nothing more than the message's own two ways.
             // **A number is not a category to facet on.** Offered for every zone
             // until 2026-10-02, the facet sent `zone * bin + color(life)` to
             // `| life`, refused in turn. A number on `color` is a column the reader
@@ -340,9 +346,8 @@ pub(super) fn check_field(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option
             // and in place of the tally for `count` and `proportion`, since two
             // measurements of one cell contradict each other.
             let numeric = df.and_then(|d| actual_type(d, &def.field)) == Some(VarType::Continuous);
-            let instead = if layer.mark == Mark::Path {
-                format!(" To draw one set of contours per category, `group({})` splits the \
-                         estimate and leaves color to the level.", def.field)
+            let instead = if rings {
+                String::new()
             } else if numeric {
                 let summary = match t {
                     "count" | "proportion" => format!("{m} * mean"),
@@ -352,7 +357,8 @@ pub(super) fn check_field(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option
                          color({f})`; `sum`, `median`, `max` and `min` summarize it the other \
                          ways.", f = def.field)
             } else {
-                format!(" To compare across a category, facet on it: `| {}`.", def.field)
+                format!(" A cell holds one measurement of one place, so a category cannot \
+                         split it. To compare across `{0}`, write `| facet({0})`.", def.field)
             };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
@@ -375,6 +381,22 @@ fn contour_chain(layer: &Layer) -> String {
     std::iter::once(mark_name(&layer.mark).to_string())
         .chain(layer.transforms.iter().map(|t| match (t, layer.contour.as_ref().and_then(|c| c.levels)) {
             (Transform::Contour, Some(n)) => format!("contour(levels = {n})"),
+            _ => transform_name(t).to_string(),
+        }))
+        .collect::<Vec<_>>()
+        .join(" * ")
+}
+
+/// A field layer's chain with each count it was given, `floor` left out:
+/// `zone * density(levels = 6)`, which a bare `zone * density` would misname as
+/// the cells.
+pub(super) fn field_chain(layer: &Layer) -> String {
+    let density = layer.density.as_ref().and_then(|d| d.levels);
+    let contour = layer.contour.as_ref().and_then(|c| c.levels);
+    std::iter::once(mark_name(&layer.mark).to_string())
+        .chain(layer.transforms.iter().filter(|t| **t != Transform::Floor).map(|t| match (t, density, contour) {
+            (Transform::Density, Some(n), _) => format!("density(levels = {n})"),
+            (Transform::Contour, _, Some(n)) => format!("contour(levels = {n})"),
             _ => transform_name(t).to_string(),
         }))
         .collect::<Vec<_>>()
@@ -508,21 +530,25 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         return;
     }
 
-    // 5. A `color` in the cube: the lines are not rows of the table, so only the
-    //    value they were cut at can color them.
+    // 5. A number on `color` in the cube: the lines are not rows of the table, so
+    //    only the value they were cut at can color them. A category splits the
+    //    grid into one per category instead, as it splits a density's rings
+    //    (ruled 2026-12-11), so it reaches the grid check below as a group.
+    let split_color = (space == SpaceKind::Space)
+        .then(|| layer.encodings.get(&Channel::Color))
+        .flatten()
+        .filter(|def| actual_type(df, &def.field) == Some(VarType::Discrete))
+        .map(|def| def.field.as_str());
     if space == SpaceKind::Space {
         if let Some(def) = layer.encodings.get(&Channel::Color) {
-            if def.field != measure && def.field != crate::transform::FIELD_LEVEL {
-                let split = if layer.mark == Mark::Path {
-                    format!(" To draw one set of lines for each `{0}`, `group({0})` traces each \
-                             group's rows apart.", def.field)
-                } else {
-                    format!(" To compare across `{0}`, facet on it: `| {0}`.", def.field)
-                };
+            if def.field != measure && def.field != crate::transform::FIELD_LEVEL
+                && split_color.is_none()
+            {
+                // Only a number reaches here: a category splits the grid (above).
                 illegal(out, format!(
                     "gog: `{c}` colors each line by the value it was cut at, a value of \
                      `{measure}`, so `color({f})` has nothing to read: the lines are not rows \
-                     of the table. Write `color({measure})`, or leave color unbound.{split}",
+                     of the table. Write `color({measure})`, or leave color unbound.",
                     f = def.field));
                 return;
             }
@@ -539,6 +565,7 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         facet.and_then(|f| f.row.as_deref()),
         layer.encodings.get(&Channel::Play).map(|c| c.field.as_str()),
         layer.encodings.get(&Channel::Group).map(|c| c.field.as_str()),
+        split_color,
     ].into_iter().flatten().collect();
     let key = |i: usize| -> String {
         apart.iter().map(|f| match (df.str_col(f), df.float_col(f)) {

@@ -401,12 +401,24 @@ data(descent_surface) + surface +
 정육면체에서는 `zone`을 바닥에 놓을 때만 그릴 수 있습니다. 바닥에 놓은 zone은 평면 그래프에서와 똑같이 `bin`으로 나눈 칸이나 밀도를 단계로 나눈 부분을 칠합니다. 아래 그래프에서는 점들로 밀도를 추정하고, 그 밀도를 단계로 나눈 부분을 점들 아래의 바닥에 칠합니다.
 
 ```{r}
+data(iris_flowers) + x(petal_length) + y(sepal_width) + z(sepal_length) +
+  color(species) + point + zone * density(levels = 6) * floor
+```
+
+*"iris flowers에서: x는 petal length, y는 sepal width, z는 sepal length, color는 species별, point 그리고 또 높이 6개의 density로 도출해 바닥에 놓은 zone."*
+
+`color(species)`를 마크보다 앞에 적었으므로 점과 밀도 단계 모두에 적용됩니다([채널이 적용되는 범위](encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). 그래서 밀도를 품종마다 따로 추정하고, 품종마다 그 품종의 색으로 단계를 칠합니다. 단계마다 반투명하게 칠하고 안쪽 단계를 바깥쪽 단계 위에 칠하므로, 품종마다 밀도가 가장 높은 곳에서 색이 가장 진합니다. versicolor와 virginica의 단계가 겹치는 곳에서도 두 품종이 모두 보입니다.
+
+`color(species)`를 `point` 뒤에 적으면 점에만 색이 적용됩니다. 위치는 어디에 적든 모든 레이어에 적용됩니다([범위를 정하는 규칙](encoding-scope.qmd#the-rule)). 그러면 밀도 단계는 저마다 나타내는 밀도에 따라 색이 정해집니다. 그래프에는 색 범례가 하나뿐이고 이 범례는 열 하나만 나타내므로, gog는 이 문장을 거부합니다([범례 하나에 열 하나](encoding-scope.qmd#one-column-per-legend)).
+
+```{r}
+#| error: true
 data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
   z(sepal_length) + color(species) +
   zone * density(levels = 6) * floor
 ```
 
-*"iris flowers에서: color가 species별인 point, 그리고 또 높이 6개의 density로 도출해 바닥에 놓은 zone, x는 petal length, y는 sepal width, z는 sepal length."*
+거부 메시지에는 위처럼 `color(species)`를 마크보다 앞에 적거나, `shape(species)`로 점에 품종을 나타내라는 안내가 나옵니다.
 
 `floor`는 바닥에 평평하게 그릴 수 있는 `point`, `path`, `text`, `zone` 네 마크에만 쓸 수 있습니다. `bar`, `box`, `interval`은 이미 바닥의 칸 하나 위에 그려지고 `z`를 따라 값을 나타내므로, 이 세 마크에는 `floor`를 쓸 수 없습니다. 정육면체가 없는 그래프에는 바닥도 없으므로, 평면 그래프에 `floor`를 쓴 문장은 gog가 거부합니다.
 
@@ -468,7 +480,7 @@ peek(gapminder_2007)
 
 ## 축이 짧게 그려질 때 {#when-an-axis-is-drawn-short}
 
-막대가 값을 나타내는 축을 **측정값 축**(measure axis)이라고 하며, 여기서는 `z`축입니다. tilt를 높이면 측정값 축이 점점 짧게 그려지다가, 결국 숫자가 다 들어가지 않게 됩니다. 아래에서는 같은 요약 그래프를 tilt만 바꾸어 두 번 그렸습니다. 오른쪽 그래프는 거의 바로 위에서 내려다본 모습입니다.
+막대가 값을 나타내는 축을 **측정값 축**(measure axis)이라고 하며, 여기서는 `z`축입니다. tilt를 높이면 측정값 축이 점점 짧게 그려지다가, 결국 숫자가 다 들어가지 않게 됩니다. 아래에서는 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서 본 `gm_eras` 표를 요약한 같은 그래프를 tilt만 바꾸어 두 번 그렸습니다. 오른쪽 그래프는 거의 바로 위에서 내려다본 모습입니다.
 
 ```{r}
 ((data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +

@@ -43,8 +43,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   round number, `zone * contour` fills the bands between the lines, and
   `surface * contour` raises each band into a plateau. In a flat plot `color()`
   names the value, and in a cube `z()` does, so `path * contour * floor` draws a
-  surface's contour lines on the floor under it. `contour(levels = 10)` asks for
-  about ten levels, and the levels are round numbers. `style(color = "black")`
+  surface's contour lines on the floor under it. In a cube a category on
+  `color()` draws one set of lines for each category. `contour(levels = 10)`
+  asks for about ten levels, and the levels are round numbers. `style(color = "black")`
   draws every line, or every plateau, in that one color with no legend, and
   `color()` still names the value. A grid with gaps draws,
   under a note that counts the crossings found: the lines stop at a gap, and the
@@ -58,6 +59,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   color set on the bands of `zone * contour`, which show the value only by color.
 
 ### Changed
+
+- **A category on `color` splits a density's contour lines and bands.**
+  `path * density + color(species)` and
+  `zone * density(levels = 6) + color(species)` were refused. They now
+  estimate the density once for each species, as `color` splits a line or a
+  density curve, and each species' lines or bands take its color. Every band is
+  see-through, so a species' color is darkest where its density is highest, and
+  where two species overlap, both are visible; `style(opacity = )` sets how
+  see-through. A `color(species)` written before the marks reaches the bands
+  too. `group(species)` on `zone * density(levels = 6)`, which
+  was refused, splits the same way and keeps the level colors. The cells of
+  `zone * bin` and `zone * density` still refuse a category. The message now
+  says why: each cell holds one measurement. It suggests `| facet(continent)`.
 
 - **Contour lines and plateaus of a density take one color.**
   `path * density + style(color = "black")` and
@@ -113,6 +127,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   says `point * floor`.
 
 ### Fixed
+
+- **Density bands colored by their density are refused beside another `color`
+  column.** `point + color(species) + zone * density(levels = 6)` drew the bands
+  in the density's colors under a legend of the species alone, so nothing said
+  what the bands' colors meant. It is refused now, and the message offers
+  `color(species)` written before the marks, or `shape(species)` on the points.
+  For `path * density`, it also offers one color for the lines.
+- **Plateaus split by a category reach down to their own level below.** With
+  `surface * density(levels = 6) + color(species)`, each plateau's vertical
+  faces reached down only to the next level of any species, so a species'
+  plateaus were thin slabs with gaps under them. Each plateau's vertical faces
+  now reach down to the next level of the same species, and the lowest to the
+  floor.
 
 - **`card` on a plot drawn by rules alone is refused.** `rule + x(gdp) +
   card(country)` drew with no message, and the page showed no card, because a

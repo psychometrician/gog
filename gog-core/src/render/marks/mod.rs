@@ -334,6 +334,29 @@ pub(crate) struct Series {
     pub(crate) color_key: String,
 }
 
+/// **Which split each row of a contour reading belongs to**, as an index in
+/// first-appearance order: every text column on `color`, `group` or `pattern`
+/// together, the key the estimate was run under once per group. Empty when nothing
+/// splits, so a single estimate reads as one group. A split restarts the ring
+/// numbering, so this is what keeps two groups' rings apart in the band and terrace
+/// writers (ruled 2026-12-11).
+pub(super) fn split_index(layer: &Layer, df: &DataFrame) -> Vec<usize> {
+    let cols: Vec<&Vec<String>> = [Channel::Color, Channel::Group, Channel::Pattern].iter()
+        .filter_map(|ch| layer.encodings.get(ch))
+        .filter_map(|c| df.str_col(&c.field))
+        .collect();
+    if cols.is_empty() {
+        return Vec::new();
+    }
+    let n = cols.iter().map(|c| c.len()).min().unwrap_or(0);
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    (0..n).map(|i| {
+        let key = cols.iter().map(|c| c[i].as_str()).collect::<Vec<_>>().join("\u{1}");
+        let next = seen.len();
+        *seen.entry(key).or_insert(next)
+    }).collect()
+}
+
 /// Which rows form each series, when a mark is split into several.
 ///
 /// **Every channel that splits, splits.** `color` splits and encodes what it

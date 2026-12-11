@@ -29,6 +29,11 @@ const ZONE_OPACITY: f64 = 0.20;
 
 use super::border_edge;
 
+/// How opaque each band of a category is when a category splits a density's
+/// bands (ruled 2026-12-11): light enough that two categories' bands show through
+/// each other, and that six stacked bands reach about nine tenths at the peak.
+const SPLIT_BAND_OPACITY: f64 = 0.3;
+
 impl SvgRenderer {
     // -----------------------------------------------------------------------
     // Mark: zone
@@ -120,7 +125,13 @@ impl SvgRenderer {
         // an extent the data drew. `group` is what says which rows are one region,
         // and `legality` has already refused this binding anywhere a boundary
         // cannot be read — so reaching here means the sides really are a coastline.
-        if let Some(g) = layer.encodings.get(&Channel::Group).map(|d| d.field.clone()) {
+        // **Unless the rows are rings** (ruled 2026-12-11): over a density's or a
+        // contour's levels a `group` split the estimate, and its rings are bands,
+        // filled below like any others.
+        let ringed = cut && df.float_col(crate::transform::FIELD_RING).is_some();
+        if let Some(g) = layer.encodings.get(&Channel::Group).map(|d| d.field.clone())
+            .filter(|_| !ringed)
+        {
             self.write_zone_regions(
                 svg, layer, df, whole, l, xs, ys, x_field, y_field, &g, color_map, ramp, clip,
                 polar, globe, scene);
@@ -552,7 +563,18 @@ impl SvgRenderer {
 
         let st = &layer.style;
         let set_color = super::set_color(layer);
-        let opacity = st.opacity.unwrap_or(1.0);
+        // **A category's bands are its own color, each one see-through** (ruled
+        // 2026-12-11). A category on `color` splits the estimate (`field_split`), and
+        // under its legend a band cannot also carry the level ramp: that would be two
+        // columns on one key. So each category's bands take its color, and each band
+        // is drawn at `SPLIT_BAND_OPACITY`, so the color deepens where a category's
+        // bands stack toward its peak, and two categories that overlap stay visible
+        // through each other. `style(opacity = )` still sets it.
+        let split_ink = layer.encodings.get(&Channel::Color)
+            .and_then(|c| df.str_col(&c.field))
+            .filter(|_| df.float_col(crate::transform::FIELD_LEVEL).is_some());
+        let opacity = st.opacity
+            .unwrap_or(if split_ink.is_some() { SPLIT_BAND_OPACITY } else { 1.0 });
         // The same border the cells take, on the same terms. A filled contour's
         // region is as closed as a cell's, and Law 2 will not have a setting mean
         // something on one of this mark's readings and nothing on another.
@@ -582,6 +604,14 @@ impl SvgRenderer {
         // numbering, so a run can never straddle two groups. Consecutive rings cut at
         // one level are gathered into that level's region; without a level column,
         // each ring is a region of its own.
+        //
+        // **A split's groups are kept apart by their index, not by the ring id**
+        // (ruled 2026-12-11): the numbering restarts in each group, so one group's
+        // last ring and the next one's first could share an id, and two groups'
+        // rings at one level would be one evenodd region, a hole where they
+        // overlap. A group change ends a ring and a band both.
+        let groups = super::split_index(layer, df);
+        let group_at = |r: usize| groups.get(r).copied().unwrap_or(0);
         // **Cells that abut are sealed with a hairline of their own color.** Two
         // neighboring paths are antialiased apart, so the pixel their shared edge
         // crosses keeps a little of the panel and the mesh reads as a lattice of thin
@@ -609,9 +639,11 @@ impl SvgRenderer {
         let mut band = String::new();
         let mut band_fill = String::new();
         let mut band_level: Option<String> = None;
+        let mut band_group: Option<usize> = None;
         let mut start = 0usize;
         for i in 0..=n {
-            let ends = i == n || (i > start && rings[i] != rings[start]);
+            let ends = i == n
+                || (i > start && (rings[i] != rings[start] || group_at(i) != group_at(start)));
             if !ends { continue; }
             let raw = (start..i).filter(|&r| vx[r].is_finite() && vy[r].is_finite());
             // Flat and polar place vertex by vertex. The globe clips the whole ring
@@ -636,11 +668,17 @@ impl SvgRenderer {
                 (None, Some(c)) => c.get(i - 1).cloned(),
                 (None, None) => None,
             };
-            if key.is_none() || key != band_level {
+            let group = Some(group_at(i - 1));
+            if key.is_none() || key != band_level || group != band_group {
                 flush(svg, &mut band, &band_fill);
                 band_level = key.clone();
+                band_group = group;
                 band_fill = match (&set_color, value, &key) {
                     (Some(c), _, _) => c.clone(),
+                    (None, Some(_), _) if split_ink.is_some() => split_ink
+                        .and_then(|c| c.get(i - 1))
+                        .and_then(|k| color_map.get(k)).cloned()
+                        .unwrap_or_else(|| PALETTE_GOG[0].to_string()),
                     (None, Some(v), _) => ramp_at(&stops, scale.fraction(v)),
                     (None, None, Some(k)) => color_map.get(k).cloned()
                         .unwrap_or_else(|| PALETTE_GOG[0].to_string()),

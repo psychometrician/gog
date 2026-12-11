@@ -920,6 +920,42 @@ band can also have a hole. When points lie around a circle, the density in the
 middle is low, so each band has a hole there. gog cuts the hole out of the band,
 and the middle stays unpainted.
 
+### One estimate per category {#one-estimate-per-category}
+
+One density over all three species shows where the flowers are crowded, but
+not which species is crowded there. A category on `color` splits the rows, and
+the density is estimated once for each category. Each category's bands then
+have its color:
+
+```{r}
+data(iris_flowers) + zone * density(levels = 6) + x(petal_length) +
+  y(sepal_width) + color(species)
+```
+
+*"Given the iris flowers: zones derived by density at 6 levels, x is petal
+length, y is sepal width, color by species."*
+
+Each band is see-through, and the inner bands are drawn over the outer ones,
+so a species' color is darkest where its density is highest. Where the
+versicolor and virginica bands overlap, both stay visible. `style(opacity = )`
+sets how see-through each band is.
+
+`group(species)` splits the rows in the same way, but each band keeps the color
+of its level, and the legend shows the levels:
+
+```{r}
+data(iris_flowers) + zone * density(levels = 6) + x(petal_length) +
+  y(sepal_width) + group(species)
+```
+
+*"Given the iris flowers: zones derived by density at 6 levels, x is petal
+length, y is sepal width, grouped by species."*
+
+Here the colors do not say which bands belong to which species, and where two
+species overlap, the bands drawn last cover the others. Use `group` to read
+each band's level from the legend, and `color` to see which bands belong to
+which species.
+
 ## Bands of a measured value: `zone * contour` {#bands-of-a-measured-value-zone-contour}
 
 The bands above are levels of a density, which says how crowded the rows are.
@@ -1410,14 +1446,18 @@ That is the **choropleth**. The mark is the same `zone`, and the kernel needs
 no new atom. A zone is usually a rectangle, but its shape comes from whatever
 gives its sides, and here a boundary gives them. A boundary gives a zone its
 sides only in the [map](../map.qmd) space or on a globe, where the two positions
-are longitude and latitude. On a plain panel, gog refuses `group` on a zone, and
-the message suggests `map()` or `globe()`:
+are longitude and latitude. On a plain panel, gog refuses `group` on a zone like
+this one, and the message suggests `map()` or `globe()`:
 
 ```{r}
 #| error: true
 data(world_borders) + zone + x(lon) + y(lat) + group(country) +
   color(continent)
 ```
+
+The only zones that take `group` on a plain panel are the bands of a density
+or a contour, where it splits the rows into one set of bands per group ([One
+estimate per category](#one-estimate-per-category)).
 
 ## Transforms it takes {#transforms-it-takes}
 
@@ -1575,14 +1615,18 @@ they were estimated from ([A layer on the
 floor](../space.qmd#a-layer-on-the-floor)):
 
 ```{r}
-data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
-  z(sepal_length) + color(species) +
-  zone * density(levels = 6) * floor + title("zone * density * floor")
+data(iris_flowers) + x(petal_length) + y(sepal_width) + z(sepal_length) +
+  color(species) + point + zone * density(levels = 6) * floor +
+  title("zone * density * floor")
 ```
 
-*"Given the iris flowers: points colored by species, and also zones derived by
-density at 6 levels on the floor, x is petal length, y is sepal width, z is sepal
-length."*
+*"Given the iris flowers: x is petal length, y is sepal width, z is sepal
+length, color by species, points and also zones derived by density at 6 levels
+on the floor."*
+
+`color(species)` is written before the marks, so it colors the points, and
+the density is estimated once for each species, as in [One estimate per
+category](#one-estimate-per-category).
 
 **Layouts.** `partition`, `flow` and `cluster` read categorical columns and
 decide where every zone is drawn. Each one is drawn below in its own plot.
@@ -2030,6 +2074,12 @@ has no rows left to read:
 #| error: true
 data(gm_all) + zone * bin + x(gdp) + y(life) + color(continent)
 ```
+
+A category also cannot split the cells: each continent's cells would lie on
+the same grid, so one cell would hold several counts. To compare the
+continents, the message suggests a panel for each, `| facet(continent)`. The
+bands of `zone * density(levels = 6)` are different: a category splits them
+([One estimate per category](#one-estimate-per-category)).
 
 A tiling that gog does not offer is refused, and the message lists the two that
 it does offer, `rect` and `hex`. gog does not quietly draw rectangles instead:

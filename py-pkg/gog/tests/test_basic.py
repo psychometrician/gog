@@ -5575,10 +5575,11 @@ ok("asking for a declared order names all four languages")
 
 # --- A flat zone with group() names every transform that gives it sides -----------------
 # The list named `bounds`, `bin` and `density` and left out `count`, `proportion`,
-# `partition` and `flow`. The same block runs in all four bindings.
+# `partition` and `flow`. A zone with no transform asks, since `zone * bin` is now told
+# its cells hold one measurement each. The same block runs in all four bindings.
 try:
     render_svg(data({"g": ["a", "a", "b"], "v": [1.0, 2.0, 3.0], "w": [4.0, 6.0, 5.0]}, name="t")
-               + zone * bin + x(col.v) + y(col.w) + group(col.g))
+               + zone + x(col.v) + y(col.w) + group(col.g))
     raise AssertionError("a flat zone with group() drew")
 except GogError as refusal:
     assert "`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`" in str(refusal), refusal
@@ -7395,3 +7396,22 @@ _refused(lambda: render_svg(_one_a + point + color(col.v, limits=(0, 200)) + _on
                             + x(col.x) + y(col.y)),
          "Give both bindings the same `limits`, or leave it out of both")
 ok("layers that color by one number column read one range")
+
+
+# A category splits a density's rings (ruled 2026-12-11): written before the marks,
+# `color(k)` reaches the bands, and each category's bands take its color, each one
+# see-through. Written after `point`, the bands color themselves by their density,
+# a second column on the one color legend, and the plot is refused toward writing
+# `color(k)` before the marks.
+_at = [(i - 2) * 0.3 for i in builtins.range(5)]
+_two = data({"x": [cx + i for cx in (2.0, 3.0) for i in _at for j in _at],
+             "y": [2.0 + j for cx in (2.0, 3.0) for i in _at for j in _at],
+             "k": [k for k in ("a", "b") for i in _at for j in _at]}, name="two")
+_split = render_svg(_two + x(col.x) + y(col.y) + color(col.k) + point + zone * density(levels=3))
+_bands = re.findall(r'<path [^>]*fill-rule="evenodd"[^>]*>', _split)
+_inks = {re.search(r'fill="(#[0-9a-f]{6})"', b).group(1) for b in _bands}
+assert len(_bands) >= 3 and all('fill-opacity="0.300"' in b for b in _bands) and len(_inks) == 2, \
+    f"`color(k)` before the marks should split the bands, one see-through color each: {_inks}"
+_refused(lambda: render_svg(_two + x(col.x) + y(col.y) + point + color(col.k) + zone * density(levels=3)),
+         "Write `color(k)` before the marks")
+ok("a category splits a density's bands, and their own density beside it is refused")

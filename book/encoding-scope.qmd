@@ -259,7 +259,10 @@ Now the line takes `color` as well. A line colored by a categorical column
 splits into one line per category, so the plot draws five trends, one per
 country. Writing `color(country)` before the marks is the short form of writing it
 after each one: `point + color(country) + line * smooth + color(country)` draws
-the same plot, byte for byte.
+the same plot, byte for byte. A category on `color` splits a density too: gog
+estimates the density once for each category, and each category's lines or
+bands take its color ([One estimate per
+category](marks/zone.qmd#one-estimate-per-category)).
 
 `play()` binds the same way as `color()`. Before the marks, it reaches the trend
 line too, so the line moves with the points. After `point`, the line does not
@@ -310,6 +313,12 @@ The message names two other ways to show `population`: `size(population)` or
 one mark only](#why-a-channel-binds-to-one-mark-only) uses `size`. Writing
 [`legend = FALSE`](channels.qmd#leaving-a-legend-out) on either `color` lets the
 plot draw, with no color legend at all.
+
+A density's bands that no `color()` reaches are colored by the density they
+show, which is a column too. Beside points colored by species, that is a second
+column for the one legend, and gog refuses the plot. [A layer on the
+floor](space.qmd#a-layer-on-the-floor) shows the refusal, and the fix: write
+`color(species)` before the marks, so that it reaches the bands as well.
 
 When two layers map the same continuous column to `color`, the plot draws one
 legend for both. Both layers are read on one scale, from the smallest value in

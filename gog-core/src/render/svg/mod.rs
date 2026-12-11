@@ -206,11 +206,18 @@ fn cube_paint_order(spec: &PlotSpec, tilt: f64) -> Vec<usize> {
 /// carries the measurement: on a mark with no measure axis that is `color`, and
 /// `check_field` refuses any other field there. In the cube a `bar` measures along
 /// `z`, so its categorical `color` is a split like any other.
+///
+/// **On rings a category on `color` splits too** (ruled 2026-12-11), as it splits
+/// a line, a one-variable density and a flow: `path`, `zone` and `surface` over
+/// the levels of `density` or `contour` run one estimate per category. A number on
+/// `color` there is the measure (or a flat contour's traced value), and `by_groups`
+/// splits only on a column of text, so it passes through unsplit.
 fn field_split(layer: &Layer) -> Vec<&str> {
-    // A `contour`'s `color` is the value it traces in a plane, or that value (or
-    // its level) in a cube: never a split, on any mark.
-    let measured_by_color = crate::legality::has_no_measure_axis(&layer.mark)
-        || layer.transforms.contains(&Transform::Contour);
+    let rings = crate::legality::field_geometry(layer) == Some(crate::legality::FieldGeometry::Rings);
+    // Off rings, a `contour`'s `color` is the value it traces, and a mark with no
+    // measure axis measures its cells by `color`: never a split.
+    let measured_by_color = !rings && (crate::legality::has_no_measure_axis(&layer.mark)
+        || layer.transforms.contains(&Transform::Contour));
     let color_field = layer.encodings.get(&Channel::Color).map(|e| e.field.as_str());
     crate::legality::split_fields_of(layer).into_iter()
         .filter(|f| !(measured_by_color && color_field == Some(*f)))

@@ -769,14 +769,37 @@ it fills on a flat plot: cells cut by `bin`, or the bands of a density. Here the
 bands are drawn under the points they were estimated from:
 
 ```{r}
+data(iris_flowers) + x(petal_length) + y(sepal_width) + z(sepal_length) +
+  color(species) + point + zone * density(levels = 6) * floor
+```
+
+*"Given the iris flowers: x is petal length, y is sepal width, z is sepal
+length, color by species, points and also zones derived by density at 6 levels
+on the floor."*
+
+`color(species)` is written before the marks, so it applies to the points and
+to the bands ([Channels: plot-scoped or
+layer-scoped](encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). The
+density is then estimated once for each species, and each species' bands have
+its color. Each band is see-through, and the inner bands are drawn over the
+outer ones, so a species' color is darkest where its density is highest. Where
+the versicolor and virginica bands overlap, both stay visible.
+
+Written after `point`, `color(species)` colors only the points, while the
+positions still reach every layer ([The rule](encoding-scope.qmd#the-rule)).
+The bands are then colored by the density they show. A plot has one color
+legend, and it names one column, so gog refuses the plot ([One column per
+legend](encoding-scope.qmd#one-column-per-legend)):
+
+```{r}
+#| error: true
 data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
   z(sepal_length) + color(species) +
   zone * density(levels = 6) * floor
 ```
 
-*"Given the iris flowers: points colored by species, and also zones derived by
-density at 6 levels on the floor, x is petal length, y is sepal width, z is sepal
-length."*
+The message suggests writing `color(species)` before the marks, as above, or
+showing the species on the points with `shape(species)`.
 
 `floor` takes `point`, `path`, `text` and `zone`, the marks that can be drawn
 flat. A `bar`, `box` or `interval` is already drawn over a cell of the floor and
@@ -872,8 +895,9 @@ has no logarithm.
 ## When an axis is drawn short {#when-an-axis-is-drawn-short}
 
 Raise the tilt and the **measure axis**, the axis the bars are measured along (here `z`), is drawn
-shorter, until its numbers no longer fit. Here is the same
-summary at two tilts; the second is seen from almost straight above:
+shorter, until its numbers no longer fit. Here is the same summary of the
+`gm_eras` table, shown in [Transforms in the cube](#transforms-in-the-cube), at
+two tilts; the second is seen from almost straight above:
 
 ```{r}
 ((data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +

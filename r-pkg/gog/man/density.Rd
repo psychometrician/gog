@@ -68,6 +68,9 @@ them, and \code{surface * density} raises it in the cube. Those lines show where
 rows are crowded. For a value the rows measure on a grid, such as a height, use
 \code{\link[=contour]{contour()}}. The levels take their colors from a ramp, with a key, and
 \code{style(color = "black")} draws every line in that one color, with no key.
+A category on \code{color()} estimates the field once for each category, and each
+category's lines and bands take its color, every band see-through;
+\code{group()} splits the rows the same way and keeps the levels' colors.
 }
 \details{
 After \code{bin}, \code{density} reads the bins instead of a smooth window: each bin's

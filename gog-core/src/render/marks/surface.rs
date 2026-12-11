@@ -181,6 +181,57 @@ fn fill_of(p: &Paint, row: usize, value: f64) -> String {
     p.default_color.to_string()
 }
 
+/// The rings of a raised-band reading and the order to raise them in.
+///
+/// `runs` holds one ring per run of a ring id **within one group** (a split restarts
+/// the numbering, so the group is what keeps two groups' rings apart). `steps` holds
+/// every `(level, level below, group)`, ascending by level: each group stands on its
+/// own ladder, so a wall drops to the level below it in its own estimate, `None` for
+/// its lowest (ruled 2026-12-11, when a category began to split the estimate). One
+/// group reads exactly as the whole frame did.
+struct Terraces {
+    runs: Vec<(usize, Vec<(f64, f64)>)>,
+    steps: Vec<(f64, Option<f64>, usize)>,
+}
+
+fn terraces(
+    (x, y, rings, levels): (&[f64], &[f64], &[f64], &[f64]),
+    groups: &[usize],
+    open_loops: bool,
+) -> Terraces {
+    let n = x.len().min(y.len()).min(rings.len()).min(levels.len());
+    let group_at = |r: usize| groups.get(r).copied().unwrap_or(0);
+    let mut runs: Vec<(usize, Vec<(f64, f64)>)> = Vec::new();
+    let mut start = 0;
+    for i in 1..=n {
+        if i < n && rings[i] == rings[start] && group_at(i) == group_at(start) { continue; }
+        let mut pts: Vec<(f64, f64)> = (start..i)
+            .map(|r| (x[r], y[r]))
+            .filter(|(a, b)| a.is_finite() && b.is_finite())
+            .collect();
+        // A closed ring repeats its first vertex; the globe's cut walks it as a loop.
+        if open_loops && pts.len() > 1 && pts.first() == pts.last() { pts.pop(); }
+        if pts.len() >= 3 && levels[start].is_finite() {
+            runs.push((start, pts));
+        }
+        start = i;
+    }
+    let mut ladders: HashMap<usize, Vec<f64>> = HashMap::new();
+    for (r, _) in &runs {
+        ladders.entry(group_at(*r)).or_default().push(levels[*r]);
+    }
+    let mut steps: Vec<(f64, Option<f64>, usize)> = Vec::new();
+    for (g, cuts) in ladders.iter_mut() {
+        cuts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        cuts.dedup();
+        for (k, &cut) in cuts.iter().enumerate() {
+            steps.push((cut, k.checked_sub(1).map(|j| cuts[j]), *g));
+        }
+    }
+    steps.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.2.cmp(&b.2)));
+    Terraces { runs, steps }
+}
+
 /// **The raised bands** (ruled 2026-12-06): `surface * density(levels = )` in the
 /// cube. The rows are the traced contours, one run per ring, each carrying the level
 /// it was cut at, exactly what `zone` fills and `path` strokes. Each level's rings
@@ -197,39 +248,25 @@ fn fill_of(p: &Paint, row: usize, value: f64) -> String {
 fn paint_terraces(
     svg: &mut String,
     (x, y, rings, levels): (&[f64], &[f64], &[f64], &[f64]),
+    groups: &[usize],
     (xs, ys, zs): ((f64, f64), (f64, f64), (f64, f64)),
     clip: &str, scene: &project::Scene, p: &Paint,
 ) {
-    let n = x.len().min(y.len()).min(rings.len()).min(levels.len());
     // One run of a ring id is one ring, as `zone` reads them.
-    let mut runs: Vec<(usize, Vec<(f64, f64)>)> = Vec::new();
-    let mut start = 0;
-    for i in 1..=n {
-        if i < n && rings[i] == rings[start] { continue; }
-        let pts: Vec<(f64, f64)> = (start..i)
-            .map(|r| (x[r], y[r]))
-            .filter(|(a, b)| a.is_finite() && b.is_finite())
-            .collect();
-        if pts.len() >= 3 && levels[start].is_finite() {
-            runs.push((start, pts));
-        }
-        start = i;
-    }
-    let mut cuts: Vec<f64> = runs.iter().map(|(r, _)| levels[*r]).collect();
-    cuts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    cuts.dedup();
+    let Terraces { runs, steps: ladder } = terraces((x, y, rings, levels), groups, false);
+    let group_at = |r: usize| groups.get(r).copied().unwrap_or(0);
     let floor = crate::render::clamp_in(0.0, zs);
     let at = |a: f64, b: f64, z: f64| scene.to_screen(unit_norm(a, xs), unit_norm(b, ys), unit_norm(z, zs));
     let point = |s: project::Screen| format!("{:.2},{:.2}", s.x, s.y);
     let w = p.mesh_width;
 
     let mut steps: Vec<Vec<String>> = Vec::new();
-    for (k, &cut) in cuts.iter().enumerate() {
-        let below = if k == 0 { floor } else { cuts[k - 1] };
+    for &(cut, below, g) in &ladder {
+        let below = below.unwrap_or(floor);
         let mut walls: Vec<(f64, String)> = Vec::new();
         let mut top = String::new();
         let mut top_fill = None;
-        for (row, pts) in runs.iter().filter(|(r, _)| levels[*r] == cut) {
+        for (row, pts) in runs.iter().filter(|(r, _)| levels[*r] == cut && group_at(*r) == g) {
             let fill = fill_of(p, *row, cut);
             let side = shade(&fill, SLOPE_DIM);
             let side_stroke = p.mesh_color.map(str::to_string).unwrap_or_else(|| side.clone());
@@ -313,38 +350,22 @@ fn paint_terraces_globe(
     svg: &mut String,
     (x, y, rings, levels): (&[f64], &[f64], &[f64], &[f64]),
     top: f64,
+    groups: &[usize],
     clip: &str, g: &crate::render::globe::Globe, p: &Paint,
 ) {
-    let n = x.len().min(y.len()).min(rings.len()).min(levels.len());
-    let mut runs: Vec<(usize, Vec<(f64, f64)>)> = Vec::new();
-    let mut start = 0;
-    for i in 1..=n {
-        if i < n && rings[i] == rings[start] { continue; }
-        let mut pts: Vec<(f64, f64)> = (start..i)
-            .map(|r| (x[r], y[r]))
-            .filter(|(a, b)| a.is_finite() && b.is_finite())
-            .collect();
-        // A closed ring repeats its first vertex; the cut below walks it as a loop.
-        if pts.len() > 1 && pts.first() == pts.last() { pts.pop(); }
-        if pts.len() >= 3 && levels[start].is_finite() {
-            runs.push((start, pts));
-        }
-        start = i;
-    }
-    let mut cuts: Vec<f64> = runs.iter().map(|(r, _)| levels[*r]).collect();
-    cuts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    cuts.dedup();
+    let Terraces { runs, steps: ladder } = terraces((x, y, rings, levels), groups, true);
+    let group_at = |r: usize| groups.get(r).copied().unwrap_or(0);
     let rho = |v: f64| 1.0 + crate::render::globe::SPIKE_MAX
         * if top > 0.0 { (v / top).clamp(0.0, 1.0) } else { 0.0 };
     let w_px = p.mesh_width;
 
     writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
-    for (k, &cut) in cuts.iter().enumerate() {
-        let (lo, hi) = (if k == 0 { 1.0 } else { rho(cuts[k - 1]) }, rho(cut));
+    for &(cut, below, group) in &ladder {
+        let (lo, hi) = (below.map_or(1.0, rho), rho(cut));
         let mut walls: Vec<(f64, String)> = Vec::new();
         let mut top_d = String::new();
         let mut top_fill = None;
-        for (row, pts) in runs.iter().filter(|(r, _)| levels[*r] == cut) {
+        for (row, pts) in runs.iter().filter(|(r, _)| levels[*r] == cut && group_at(*r) == group) {
             let part = facing_part(g, pts);
             if part.len() < 3 { continue; }
             let fill = fill_of(p, *row, cut);
@@ -424,7 +445,8 @@ impl SvgRenderer {
             mesh_color: mesh_color.as_deref(),
             mesh_width: st.border_size.unwrap_or(SEAM),
         };
-        paint_terraces_globe(svg, (x_col, y_col, rings, levels), zs.1.max(zs.0), clip, g, &paint);
+        paint_terraces_globe(svg, (x_col, y_col, rings, levels), zs.1.max(zs.0),
+            &super::split_index(layer, df), clip, g, &paint);
     }
 
     // -----------------------------------------------------------------------
@@ -516,7 +538,8 @@ impl SvgRenderer {
             let (Some(x_col), Some(y_col), Some(rings)) = (
                 df.float_col(x_field), df.float_col(y_field), df.float_col(crate::transform::FIELD_RING),
             ) else { return };
-            paint_terraces(svg, (x_col, y_col, rings, z_col), (xs, ys, zs), clip, scene, &paint);
+            paint_terraces(svg, (x_col, y_col, rings, z_col), &super::split_index(layer, df),
+                (xs, ys, zs), clip, scene, &paint);
             return;
         }
 
@@ -729,5 +752,39 @@ impl SvgRenderer {
         }
 
         paint_faces(svg, &mut faces, clip, &paint);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// **Each group raises its terraces on its own ladder** (ruled 2026-12-11): a
+    /// wall drops to the level below it in its own estimate, the floor for its
+    /// lowest, never to another group's level. Read off the whole frame, `b`'s
+    /// lowest wall stood on `a`'s 1.0 and `a`'s top wall on `b`'s 1.5.
+    #[test]
+    fn each_group_raises_its_terraces_on_its_own_ladder() {
+        let tri = |c: f64| [(c, 0.0), (c + 1.0, 0.0), (c, 1.0), (c, 0.0)];
+        let (mut x, mut y, mut rings, mut levels, mut groups) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        // `b`'s ring numbering restarts at 0, as a split's does.
+        for (g, ladder) in [(0usize, [1.0, 2.0]), (1, [1.5, 3.0])] {
+            for (id, level) in ladder.iter().enumerate() {
+                for (a, b) in tri(g as f64 * 5.0) {
+                    x.push(a);
+                    y.push(b);
+                    rings.push(id as f64);
+                    levels.push(*level);
+                    groups.push(g);
+                }
+            }
+        }
+        let t = terraces((&x, &y, &rings, &levels), &groups, false);
+        assert_eq!(t.runs.len(), 4, "one ring per run within a group");
+        assert_eq!(t.steps, vec![(1.0, None, 0), (1.5, None, 1), (2.0, Some(1.0), 0), (3.0, Some(1.5), 1)]);
+        // One estimate reads as the whole frame did.
+        let one = terraces((&x[..8], &y[..8], &rings[..8], &levels[..8]), &[], false);
+        assert_eq!(one.steps, vec![(1.0, None, 0), (2.0, Some(1.0), 0)]);
     }
 }

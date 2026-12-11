@@ -165,7 +165,7 @@ data(gapminder_asia) + x(year) + y(life) + color(country) +
 
 *"gapminder Asia에서: x는 year, y는 life, color는 country별, point 그리고 또 smooth로 도출한 line."*
 
-이번에는 선(line)에도 `color`가 적용됩니다. 범주형(categorical) 열에 따라 선에 색을 칠하면 선이 범주(category)마다 하나씩 나뉘므로, 나라마다 하나씩 추세선이 모두 다섯 개 그려집니다. 마크보다 앞에 쓴 `color(country)`는 마크마다 그 뒤에 따로 쓴 것을 짧게 줄인 것입니다. `point + color(country) + line * smooth + color(country)`로도 같은 그래프가 바이트 하나까지 똑같이 그려집니다.
+이번에는 선(line)에도 `color`가 적용됩니다. 범주형(categorical) 열에 따라 선에 색을 칠하면 선이 범주(category)마다 하나씩 나뉘므로, 나라마다 하나씩 추세선이 모두 다섯 개 그려집니다. 마크보다 앞에 쓴 `color(country)`는 마크마다 그 뒤에 따로 쓴 것을 짧게 줄인 것입니다. `point + color(country) + line * smooth + color(country)`로도 같은 그래프가 바이트 하나까지 똑같이 그려집니다. `color`에 놓은 범주는 밀도도 나눕니다. gog는 범주마다 밀도를 따로 추정하고, 범주마다 그 범주의 색으로 등고선이나 칠한 부분을 그립니다([범주마다 따로 추정한 밀도](marks/zone.qmd#one-estimate-per-category)).
 
 `play()`도 `color()`와 같은 방식으로 적용됩니다. 마크보다 앞에 쓰면 추세선에도 적용되므로 추세선이 점과 함께 움직입니다. `point` 뒤에 쓰면 추세선은 움직이지 않습니다. [프레임이 없는 레이어](play.qmd#a-layer-with-no-frames)에서 두 경우를 모두 볼 수 있습니다.
 
@@ -199,6 +199,8 @@ data(gapminder_asia) + x(year) + y(life) +
 ```
 
 거부 메시지에는 `population`을 나타내는 다른 방법으로, `point`에 쓰는 `size(population)`과 `opacity(population)`이 나옵니다. 어느 쪽을 쓰든 범례가 따로 그려집니다. [채널이 마크 하나에만 적용되는 이유](#why-a-channel-binds-to-one-mark-only)에 나온 그래프는 `size`로 그렸습니다. 두 `color` 가운데 어느 쪽에든 [`legend = FALSE`](channels.qmd#leaving-a-legend-out)를 쓰면 그래프가 그려지지만, 색 범례는 아예 그려지지 않습니다.
+
+어떤 `color()`도 적용되지 않는 밀도의 칠한 부분은 저마다 나타내는 밀도에 따라 색이 정해지므로, 이것도 열 하나를 나타냅니다. 품종에 따라 색을 칠한 점 옆에 그리면 범례 하나에 두 번째 열이 되므로, gog는 이 그래프를 거부합니다. [바닥에 놓은 레이어](space.qmd#a-layer-on-the-floor)에 이 거부와 해결 방법이 나옵니다. `color(species)`를 마크보다 앞에 적으면 칠한 부분에도 적용됩니다.
 
 두 레이어가 같은 연속형 열을 `color`에 매핑하면, 그래프에는 두 레이어가 함께 쓰는 범례 하나가 그려집니다. 두 레이어는 척도 하나로 읽히며, 이 척도는 두 레이어를 통틀어 가장 작은 값부터 가장 큰 값까지이므로 같은 값은 두 레이어에서 같은 색이 됩니다. `size`와 `opacity`도 마찬가지입니다. 아래에서는 점과 선이 모두 `life`를 매핑하고, `group(country)`로 나라마다 선을 따로 긋습니다.
 

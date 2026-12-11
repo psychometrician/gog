@@ -185,8 +185,9 @@ when a channel that splits the rows into groups is bound: `color`, `group`,
 `pattern` or `shape`. `bar * bin + color(species)` draws one histogram *per
 species*, not one combined bar that has discarded the split (see [overlaid
 histograms](marks/bar.qmd#overlaid-histograms)). The same rule gives a density
-curve, a count, or a mean per group. Each output row keeps the group it came
-from. The mark colors it by that group, and the legend lists the same groups.
+curve, a density's contour lines or bands, a count, or a mean per group. Each
+output row keeps the group it came from. The mark colors it by that group, and the legend
+lists the same groups.
 
 The rest of the chapter takes the transforms one at a time, each in a section of
 its own, with its plots. The counting transforms come first: `bin`, `count`,

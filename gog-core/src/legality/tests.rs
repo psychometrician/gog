@@ -11343,9 +11343,9 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
 /// requires of a zone.
 #[test]
 fn a_flat_zone_with_group_names_every_transform_that_gives_it_sides() {
+    // A zone with no transform: a cut is answered in its own words (ruled 2026-12-11).
     let d = check(&PlotSpec::new().data("t").x("gdp").y("life")
-        .layer(Layer::new(Mark::Zone).transform(Transform::Bin)
-            .encode(Channel::Group, "continent")), &data());
+        .layer(Layer::new(Mark::Zone).encode(Channel::Group, "continent")), &data());
     let said = d.iter().find(|x| x.message.contains("`group(continent)` gathers many rows"))
         .map(|x| x.message.clone()).unwrap_or_else(|| panic!("not refused: {:?}", msgs(&d)));
     let required: Vec<_> = USER_TRANSFORMS.iter()
@@ -12075,18 +12075,20 @@ fn a_field_refuses_a_color_it_did_not_compute_and_names_the_one_it_did() {
     // Both positions are spoken for, so the measurement goes to `color` — and any
     // *other* column is a request for rows the transform replaced. The refusal
     // names the binding that does mean something (Law 5), which differs by
-    // reading: a ring has a level, a cell has a density.
-    for (mark, synthesized) in [
-        (Mark::Path, crate::transform::FIELD_LEVEL),
-        (Mark::Zone, crate::transform::FIELD_DENSITY),
+    // reading: a ring has a level, a cell has a density. On rings only a number
+    // is refused, since a category splits them (ruled 2026-12-11); a cell refuses
+    // both.
+    for (mark, synthesized, other) in [
+        (Mark::Path, crate::transform::FIELD_LEVEL, "value"),
+        (Mark::Zone, crate::transform::FIELD_DENSITY, "continent"),
     ] {
         let bad = base().layer(Layer::new(mark.clone())
             .transform(Transform::Density)
-            .encode(Channel::Color, "continent"));
+            .encode(Channel::Color, other));
         let d = check(&bad, &data());
         assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
             && x.message.contains(synthesized)),
-            "{mark:?} * density must refuse color(continent) toward `{synthesized}`: {:?}",
+            "{mark:?} * density must refuse color({other}) toward `{synthesized}`: {:?}",
             msgs(&d));
 
         // Naming it out loud is the same plot, and must not be refused as a
@@ -12250,7 +12252,8 @@ fn a_number_on_a_measured_zones_color_is_sent_to_a_summary_not_a_facet() {
     assert!(binned.contains("`zone * bin * mean + color(value)`") && !binned.contains("facet"),
         "{binned}");
     let categorical = refusal(Transform::Bin, "continent");
-    assert!(categorical.contains("facet on it: `| continent`"), "{categorical}");
+    assert!(categorical.contains("write `| facet(continent)`")
+        && categorical.contains("one measurement of one place"), "{categorical}");
     let tallied = check(&PlotSpec::new().data("t").x("continent").y("region")
         .layer(Layer::new(Mark::Zone).transform(Transform::Count)
             .encode(Channel::Color, "value")), &data());
@@ -15066,14 +15069,22 @@ fn a_contour_traces_a_measured_grid_and_refuses_with_a_direction() {
     refused(&PlotSpec::new().data("t").x("x").y("y")
         .layer(contour(Mark::Path).transform(Transform::Density).encode(Channel::Color, "h")), &d,
         "`path * density(levels = 6)` draws the levels of the rows' density");
-    // A color in the cube that the lines, not being rows, cannot carry.
+    // A number on color in the cube, which the lines, not being rows, cannot carry.
+    // A category splits the grid instead, one set of lines per category, as it
+    // splits a density's rings (ruled 2026-12-11): `kind` alternates by column, so
+    // each half is a grid of its own.
     let mut withc = d.clone();
     let n = withc["t"].len();
-    let t = withc["t"].clone().with_str("kind", (0..n).map(|i| if i % 2 == 0 { "a" } else { "b" }.to_string()).collect());
+    let t = withc["t"].clone()
+        .with_str("kind", (0..n).map(|i| if i % 2 == 0 { "a" } else { "b" }.to_string()).collect())
+        .with_float("w", (0..n).map(|i| i as f64).collect());
     withc.insert("t".to_string(), t);
     refused(&PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
-        .layer(Layer::new(Mark::Surface)).layer(contour(Mark::Path).encode(Channel::Color, "kind")), &withc,
-        "so `color(kind)` has nothing to read");
+        .layer(Layer::new(Mark::Surface)).layer(contour(Mark::Path).encode(Channel::Color, "w")), &withc,
+        "so `color(w)` has nothing to read");
+    let split = PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+        .layer(Layer::new(Mark::Surface)).layer(contour(Mark::Path).encode(Channel::Color, "kind"));
+    assert!(fatal(&check(&split, &withc)).is_empty(), "{:?}", msgs(&check(&split, &withc)));
     // A category is not a value to trace.
     refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path).encode(Channel::Color, "kind")), &withc,
         "and `kind` holds categories");
@@ -15099,4 +15110,102 @@ fn a_contour_traces_a_measured_grid_and_refuses_with_a_direction() {
     refused(&PlotSpec::new().data("t").x("x").y("y").coord(CoordSpace::Globe(crate::ir::GlobeView::default()))
         .layer(contour(Mark::Path)), &d,
         "on a `globe()` that value is named by `color`");
+}
+
+/// **A category on `color` splits a density's rings** (ruled 2026-12-11), on every
+/// mark that draws rings, flat and on the floor, as it splits a line: written on the
+/// layer or before the marks. Cells keep refusing it, each one measurement of one
+/// place. `group` on a zone over rings splits the estimate as it does on `path`, and
+/// a zone's cells refuse `group` in words that no longer list the transform refused.
+#[test]
+fn a_category_splits_a_densitys_rings_on_every_mark_and_cells_refuse_it() {
+    let fatal = |s: &PlotSpec| check(s, &data()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    let ringed = |m: Mark| {
+        let mut l = Layer::new(m).transform(Transform::Density);
+        if l.mark != Mark::Path {
+            l.density = Some(crate::ir::DensitySpec { levels: Some(6), ..Default::default() });
+        }
+        l
+    };
+    // Flat, on the layer: path and zone. In the cube: surface standing, the
+    // others on the floor. And before the marks, which a binding writes on every
+    // layer that can map it (§8): here, the points' and the rings'.
+    for m in [Mark::Path, Mark::Zone] {
+        let s = base().layer(ringed(m.clone()).encode(Channel::Color, "continent"));
+        assert!(fatal(&s).is_empty(), "{m:?} on the layer: {:?}", fatal(&s));
+        let s = base().layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"))
+            .layer(ringed(m.clone()).encode(Channel::Color, "continent"));
+        assert!(fatal(&s).is_empty(), "{m:?} before the marks: {:?}", fatal(&s));
+        let s = base().z("value").coord(cube())
+            .layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"))
+            .layer(ringed(m.clone()).transform(Transform::Floor).encode(Channel::Color, "continent"));
+        assert!(fatal(&s).is_empty(), "{m:?} on the floor: {:?}", fatal(&s));
+    }
+    let s = base().coord(cube()).layer(ringed(Mark::Surface).encode(Channel::Color, "continent"));
+    assert!(fatal(&s).is_empty(), "surface: {:?}", fatal(&s));
+    // A zone over rings takes `group` as path and surface do.
+    let s = base().layer(ringed(Mark::Zone).encode(Channel::Group, "continent"));
+    assert!(fatal(&s).is_empty(), "zone over rings with group: {:?}", fatal(&s));
+
+    // Cells refuse a category on color, with the reason and the facet.
+    for t in [Transform::Bin, Transform::Density] {
+        let s = base().layer(Layer::new(Mark::Zone).transform(t.clone()).encode(Channel::Color, "continent"));
+        let said = fatal(&s).join(" ");
+        assert!(said.contains("one measurement of one place") && said.contains("`| facet(continent)`"),
+            "{t:?}: {said}");
+    }
+    // And `group`, in the cells' own words: no list of the transforms that give a
+    // zone its sides, and for an unbanded density the banded form, which draws.
+    let s = base().layer(Layer::new(Mark::Zone).transform(Transform::Bin).encode(Channel::Group, "continent"));
+    let said = fatal(&s).join(" ");
+    assert!(said.contains("`zone * bin` cuts the rows into cells") && said.contains("`| facet(continent)`")
+        && !said.contains("gathers many rows"), "{said}");
+    let s = base().layer(Layer::new(Mark::Zone).transform(Transform::Density).encode(Channel::Group, "continent"));
+    let said = fatal(&s).join(" ");
+    assert!(said.contains("`zone * density(levels = 6) + group(continent)` fills each group's contour bands"),
+        "{said}");
+}
+
+/// **A field's own measure is a legend reading** (ruled 2026-12-11). Unbound, a
+/// density's rings color themselves by their level and a cut's cells by their
+/// count; beside another layer's `color(continent)` that ramp drew under the
+/// Continent legend alone. Refused, and each way out is offered only when it draws:
+/// the category reaching the rings, which split by it; one color for the lines,
+/// never for bands, which refuse it; and the category on another channel.
+#[test]
+fn a_fields_own_ramp_beside_another_color_column_is_refused_with_ways_that_draw() {
+    let fatal = |s: &PlotSpec| check(s, &two_per_continent()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>().join(" ");
+    let points = || Layer::new(Mark::Point).encode(Channel::Color, "continent");
+    let banded = |m: Mark| {
+        let mut l = Layer::new(m).transform(Transform::Density);
+        if l.mark != Mark::Path {
+            l.density = Some(crate::ir::DensitySpec { levels: Some(6), ..Default::default() });
+        }
+        l
+    };
+    let lines = fatal(&base().layer(points()).layer(banded(Mark::Path)));
+    assert!(lines.contains("`color` reads two columns in one plot: `continent` (on `point`), and \
+        `density`, which `path * density` colors its lines by")
+        && lines.contains("Write `color(continent)` before the marks")
+        && lines.contains("`style(color = \"gray\")`")
+        && lines.contains("`shape(continent)` in place of `color(continent)`"), "{lines}");
+    let bands = fatal(&base().layer(points()).layer(banded(Mark::Zone)));
+    assert!(bands.contains("which `zone * density(levels = 6)` colors its bands by")
+        && bands.contains("Write `color(continent)` before the marks")
+        && !bands.contains("style(color"), "bands refuse one color: {bands}");
+    let cells = fatal(&base().layer(points()).layer(Layer::new(Mark::Zone).transform(Transform::Bin)));
+    assert!(cells.contains("`count`, which `zone * bin` colors its cells by")
+        && !cells.contains("before the marks"), "cells do not split: {cells}");
+    // Each way out draws.
+    for drawn in [
+        base().layer(points()).layer(banded(Mark::Zone).encode(Channel::Color, "continent")),
+        base().layer(points()).layer(banded(Mark::Path).style_color("gray")),
+        base().layer(Layer::new(Mark::Point).encode(Channel::Shape, "continent")).layer(banded(Mark::Zone)),
+        // A lone field keys its own ramp, and one ink has none to key.
+        base().layer(banded(Mark::Zone)),
+    ] {
+        assert!(fatal(&drawn).is_empty(), "{}", fatal(&drawn));
+    }
 }

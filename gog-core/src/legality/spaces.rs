@@ -997,6 +997,38 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
             // The transforms named are the ones the grid requires of a zone, read off
             // `mark_takes_transform` as the grid is: typed out, the list named four of
             // the seven and left out `count`, `proportion`, `partition` and `flow`.
+            // **Rings take a group** (ruled 2026-12-11): `zone * density(levels = )`
+            // and `zone * contour` run the estimate once per group and fill each
+            // group's bands, as `path` traces each group's lines and `surface` raises
+            // each group's plateaus. The bands' sides come from the transform, so
+            // the group says only whose rows they are.
+            (false, Some(_)) if field_geometry(layer) == Some(FieldGeometry::Rings) => {}
+            // **Cells do not**: each holds one measurement of one place, and the
+            // groups' cells would lie on one grid. Named apart from the case below,
+            // which lists `bin` and `density` among a zone's sources of sides and so
+            // read as a contradiction on a layer that had one.
+            (false, Some(g)) if cuts_into_cells(&layer.transforms) => {
+                let chain = std::iter::once("zone")
+                    .chain(layer.transforms.iter().map(transform_name))
+                    .collect::<Vec<_>>().join(" * ");
+                let levels = if layer.transforms.contains(&Transform::Density)
+                    && !layer.transforms.contains(&Transform::Bin)
+                {
+                    format!(" `zone * density(levels = 6) + group({g})` fills each group's \
+                             contour bands instead.")
+                } else {
+                    String::new()
+                };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{chain}` cuts the rows into cells, and each cell holds one \
+                         measurement of one place, so `group({g})` cannot split it: each \
+                         group's cells would lie on the same grid. To draw the cells once for \
+                         each value of `{g}`, write `| facet({g})`.{levels}"
+                    ),
+                });
+            }
             (false, Some(g)) => {
                 let sides: Vec<&str> = USER_TRANSFORMS.iter()
                     .filter(|t| mark_takes_transform(&Mark::Zone, t) == TransformLegality::Required)

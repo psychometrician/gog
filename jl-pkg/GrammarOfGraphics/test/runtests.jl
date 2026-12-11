@@ -4838,11 +4838,12 @@ end
 
 # A flat `zone` with `group()` is told every transform that gives a zone its sides.
 # The list named `bounds`, `bin` and `density` and left out `count`, `proportion`,
-# `partition` and `flow`. The same block runs in all four bindings.
+# `partition` and `flow`. A zone with no transform asks, since `zone * bin` is now told
+# its cells hold one measurement each. The same block runs in all four bindings.
 @testset "a flat zone with group() names every transform that gives it sides" begin
     t = (g = ["a", "a", "b"], v = [1.0, 2.0, 3.0], w = [4.0, 6.0, 5.0])
     said = try
-        render_svg(data(t) + zone * bin + x(:v) + y(:w) + group(:g)); ""
+        render_svg(data(t) + zone + x(:v) + y(:w) + group(:g)); ""
     catch e
         sprint(showerror, e)
     end
@@ -6395,4 +6396,23 @@ end
     @test fills[2] != fills[4] && fills[1] == fills[3]
     @refuses render_svg(data(a) + point + color(:v, limits = (0, 200)) +
                         data(b) + point + color(:v) + x(:x) + y(:y)) "Give both bindings the same `limits`, or leave it out of both"
+end
+
+# A category splits a density's rings (ruled 2026-12-11): written before the marks,
+# `color(k)` reaches the bands, and each category's bands take its color, each one
+# see-through. Written after `point`, the bands color themselves by their density,
+# a second column on the one color legend, and the plot is refused toward writing
+# `color(k)` before the marks.
+@testset "a category splits a density's bands, and their own density beside it is refused" begin
+    at = [(i - 2) * 0.3 for i in 0:4]
+    cells = [(cx + i, 2.0 + j, k) for (k, cx) in (("a", 2.0), ("b", 3.0)) for i in at for j in at]
+    two = (x = [c[1] for c in cells], y = [c[2] for c in cells], k = [c[3] for c in cells])
+    svg = render_svg(data(two) + x(:x) + y(:y) + color(:k) + point + zone * density(levels = 3))
+    bands = [m.match for m in eachmatch(r"<path [^>]*fill-rule=\"evenodd\"[^>]*>", svg)]
+    inks = Set(match(r"fill=\"(#[0-9a-f]{6})\"", b)[1] for b in bands)
+    @test length(bands) >= 3
+    @test all(b -> occursin("fill-opacity=\"0.300\"", b), bands)
+    @test length(inks) == 2
+    @refuses render_svg(data(two) + x(:x) + y(:y) + point + color(:k) +
+                        zone * density(levels = 3)) "Write `color(k)` before the marks"
 end

@@ -8290,11 +8290,13 @@ local({
 # ---------------------------------------------------------------------------
 # A flat `zone` with `group()` is told every transform that gives a zone its
 # sides. The list named `bounds`, `bin` and `density` and left out `count`,
-# `proportion`, `partition` and `flow`. The same block runs in all four bindings.
+# `proportion`, `partition` and `flow`. A zone with no transform asks, since
+# `zone * bin` is now told its cells hold one measurement each. The same block
+# runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
   t <- data.frame(g = c("a", "a", "b"), v = c(1, 2, 3), w = c(4, 6, 5))
-  said <- tryCatch({ render_svg(data(t) + zone * bin + x(v) + y(w) + group(g)); "" },
+  said <- tryCatch({ render_svg(data(t) + zone + x(v) + y(w) + group(g)); "" },
                    error = function(e) conditionMessage(e))
   sides <- "`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`"
   if (!grepl(sides, said, fixed = TRUE))
@@ -10066,4 +10068,25 @@ local({
                        data(b) + point + color(v) + x(x) + y(y)),
           "Give both bindings the same `limits`, or leave it out of both")
   cat("PASS: layers that color by one number column read one range\n")
+})
+
+# A category splits a density's rings (ruled 2026-12-11): written before the marks,
+# `color(k)` reaches the bands, and each category's bands take its color, each one
+# see-through. Written after `point`, the bands color themselves by their density,
+# a second column on the one color legend, and the plot is refused toward writing
+# `color(k)` before the marks.
+local({
+  at <- (0:4 - 2) * 0.3
+  g <- expand.grid(i = at, j = at)
+  two <- rbind(data.frame(x = 2 + g$i, y = 2 + g$j, k = "a"),
+               data.frame(x = 3 + g$i, y = 2 + g$j, k = "b"))
+  svg <- render_svg(data(two) + x(x) + y(y) + color(k) + point + zone * density(levels = 3))
+  bands <- regmatches(svg, gregexpr('<path [^>]*fill-rule="evenodd"[^>]*>', svg))[[1]]
+  inks <- unique(sub('.*fill="(#[0-9a-f]{6})".*', "\\1", bands))
+  if (length(bands) < 3 || !all(grepl('fill-opacity="0.300"', bands)) || length(inks) != 2)
+    stop("FAIL: `color(k)` before the marks should split the bands, one see-through color each")
+  refuses("a density's own color beside another column",
+          render_svg(data(two) + x(x) + y(y) + point + color(k) + zone * density(levels = 3)),
+          "Write `color(k)` before the marks")
+  cat("PASS: a category splits a density's bands, and their own density beside it is refused\n")
 })

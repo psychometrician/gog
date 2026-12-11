@@ -17149,3 +17149,60 @@ fn a_height_written_after_the_floor_layer_is_the_plots() {
     assert_eq!(dots_in(&after.svg, "firebrick"), dots_in(&first.svg, "firebrick"),
         "the floor points are on the floor");
 }
+
+/// Two clusters of 25 rows a category apart, `a` around `(2, 2)` and `b` around
+/// `(3, 2)`, so their densities overlap.
+fn two_clusters() -> HashMap<String, DataFrame> {
+    let (mut xs, mut ys, mut ks) = (Vec::new(), Vec::new(), Vec::new());
+    for (k, cx) in [("a", 2.0), ("b", 3.0)] {
+        for i in 0..5 {
+            for j in 0..5 {
+                xs.push(cx + (i as f64 - 2.0) * 0.3);
+                ys.push(2.0 + (j as f64 - 2.0) * 0.3);
+                ks.push(k.to_string());
+            }
+        }
+    }
+    HashMap::from([("t".to_string(),
+        DataFrame::new().with_float("x", xs).with_float("y", ys).with_str("k", ks))])
+}
+
+/// **A category splits a density's rings into one estimate per category**
+/// (ruled 2026-12-11), as it splits a line. `path` strokes each category's rings
+/// in its own color, and a `zone` fills each category's bands in its color, each
+/// band see-through; a `zone` keeps two groups' bands apart, though a split
+/// restarts the ring numbering, so `a`'s one ring and `b`'s one ring, both ring 0
+/// at one level, are two regions and not one shape jumping between them; and
+/// `group` on a zone over rings fills bands rather than reading the rows as the
+/// corners of one region per group.
+#[test]
+fn a_category_splits_a_densitys_rings_into_one_estimate_per_category() {
+    let data = two_clusters();
+    let plot = |l: Layer| PlotSpec::new().data("t").x("x").y("y").layer(l);
+    let banded = |m: Mark, levels: usize| {
+        let mut l = Layer::new(m).transform(Transform::Density);
+        l.density = Some(crate::ir::DensitySpec { levels: Some(levels), ..Default::default() });
+        l
+    };
+    let svg = SvgRenderer::default().render(
+        &plot(Layer::new(Mark::Path).transform(Transform::Density).encode(Channel::Color, "k")), &data);
+    for ink in &PALETTE_GOG[..2] {
+        assert!(svg.contains(&format!(r#"stroke="{ink}""#)), "each category's rings in its color: {ink}");
+    }
+    let regions = |svg: &str| svg.lines().filter(|l| l.contains(r#"fill-rule="evenodd""#))
+        .map(|l| l.matches('M').count()).collect::<Vec<_>>();
+    let svg = SvgRenderer::default().render(&plot(banded(Mark::Zone, 1).encode(Channel::Color, "k")), &data);
+    assert_eq!(regions(&svg), vec![1, 1], "one band per category, one ring each");
+    // Each category's bands are its own color, each see-through, so the color
+    // deepens toward the peak and two categories show through each other.
+    let svg = SvgRenderer::default().render(&plot(banded(Mark::Zone, 3).encode(Channel::Color, "k")), &data);
+    let bands: Vec<&str> = svg.lines().filter(|l| l.contains(r#"fill-rule="evenodd""#)).collect();
+    assert!(bands.len() > 2 && bands.iter().all(|b| b.contains(r#"fill-opacity="0.300""#)
+        && PALETTE_GOG[..2].iter().any(|ink| b.contains(&format!(r#"fill="{ink}""#)))),
+        "category inks, see-through: {bands:?}");
+    for ink in &PALETTE_GOG[..2] {
+        assert!(bands.iter().any(|b| b.contains(&format!(r#"fill="{ink}""#))), "{ink} has bands");
+    }
+    let svg = SvgRenderer::default().render(&plot(banded(Mark::Zone, 3).encode(Channel::Group, "k")), &data);
+    assert!(regions(&svg).len() > 2, "each group's bands, not one region per group: {:?}", regions(&svg));
+}

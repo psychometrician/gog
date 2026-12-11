@@ -24,7 +24,8 @@ row at each crossing of the distinct \code{x} and \code{y} values, as for a \cod
 In a flat plot the value is named by \code{color()}; in a cube, by \code{z()}. The mark
 draws the levels: \code{path} strokes them, \code{zone} fills the bands between them, and
 \code{surface} raises each band to its level. \code{path * contour * floor} draws the
-lines on the floor of a cube, under the sheet the same table draws.
+lines on the floor of a cube, under the sheet the same table draws. In a cube a
+category on \code{color()} draws one set of lines for each category, in its color.
 
 \code{density} also draws contour lines, but of a different field: it estimates how
 crowded the rows are, and ignores any value they carry. On rows spaced evenly

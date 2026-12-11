@@ -545,10 +545,9 @@ merge, and at 4 they form one oval, so the two groups are gone. Too little
 smoothing shows every small cluster, and too much hides the groups. Each plot's
 legend has its own levels: the smoother the density, the lower its peak.
 
-To estimate one field per category, split the rows with `group`. The level is
-already on `color`, which is why the split has to be `group`. Versicolor and
-virginica overlap on this plot, while setosa is separate. The `petals` table keeps
-only the two that overlap:
+To estimate one field per category, split the rows by the category, with
+`group` or with `color`. Versicolor and virginica overlap on this plot, while
+setosa is separate. The `petals` table keeps only the two that overlap:
 
 ```{r}
 #| echo: false
@@ -564,12 +563,28 @@ data(petals) + path * density(levels = 4) +
 *"Given the petals: paths derived by density at 4 levels, x is sepal length, y
 is petal length, grouped by species."*
 
-Each species has its own set of rings. Both sets take their colors from the
-levels, so the colors do not say which set is which species. Versicolor has the
-shorter petals, so its set is the lower one. The two fields
+Each species has its own set of rings. With `group`, both sets take their colors
+from the levels, so the colors do not say which set is which species. Versicolor
+has the shorter petals, so its set is the lower one. The two fields
 are smoothed alike. On each axis, the two species share the same bandwidth: the
 average of the bandwidths each species would get alone. A difference between the
 two sets of rings therefore comes from the flowers and not from the smoothing.
+
+`color(species)` splits the rows in the same way, and draws each species' rings
+in its own color. The legend then shows the species, and a ring's level shows
+only in its position: the inner rings are the higher levels.
+
+```{r}
+data(petals) + path * density(levels = 4) +
+  x(sepal_length) + y(petal_length) + color(species) +
+  title("two species, one color each")
+```
+
+*"Given the petals: paths derived by density at 4 levels, x is sepal length, y
+is petal length, color by species."*
+
+Use `group` to read each ring's level from the legend, and `color` to see
+which rings belong to which species.
 
 ### One field, two marks {#one-field-two-marks}
 

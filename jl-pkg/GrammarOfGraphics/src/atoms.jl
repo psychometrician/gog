@@ -990,6 +990,9 @@ and `surface * density` raises it in the cube. Those lines show where the rows
 are crowded. For a value the rows measure on a grid, such as a height, use
 [`contour`](@ref). The levels take their colors from a ramp, with a key, and
 `style(color = "black")` draws every line in that one color, with no key.
+A category on `color()` estimates the field once for each category, and each
+category's lines and bands take its color, every band see-through; `group()`
+splits the rows the same way and keeps the levels' colors.
 
 After `bin`, `density` reads the bins instead of a smooth window: each bin's
 height is its count divided by the number of rows and the bin's width. The bars
@@ -1101,7 +1104,8 @@ at each crossing of the distinct `x` and `y` values, as for a `surface`.
 In a flat plot the value is named by `color()`; in a cube, by `z()`. The mark
 draws the levels: `path` strokes them, `zone` fills the bands between them, and
 `surface` raises each band to its level. `path * contour * floor` draws the lines
-on the floor of a cube, under the sheet the same table draws.
+on the floor of a cube, under the sheet the same table draws. In a cube a category
+on `color()` draws one set of lines for each category, in its color.
 
 [`density`](@ref) also draws contour lines, but of a different field: it estimates
 how crowded the rows are, and ignores any value they carry. On rows spaced evenly

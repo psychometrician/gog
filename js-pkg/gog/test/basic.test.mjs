@@ -5312,11 +5312,12 @@ test("asking for a declared order names all four languages", () => {
 
 // A flat `zone` with `group()` is told every transform that gives a zone its sides.
 // The list named `bounds`, `bin` and `density` and left out `count`, `proportion`,
-// `partition` and `flow`. The same block runs in all four bindings.
+// `partition` and `flow`. A zone with no transform asks, since `zone * bin` is now told
+// its cells hold one measurement each. The same block runs in all four bindings.
 test("a flat zone with group() names every transform that gives it sides", () => {
   const t = { g: ["a", "a", "b"], v: [1, 2, 3], w: [4, 6, 5] };
   assert.throws(
-    () => render_svg(plot(data(t), layer(zone, bin), x(col.v), y(col.w), group(col.g))),
+    () => render_svg(plot(data(t), zone, x(col.v), y(col.w), group(col.g))),
     (e) => e.message.includes("`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`")
   );
 });
@@ -6950,4 +6951,25 @@ test("layers that color by one number column read one range", () => {
   refuses(() => render_svg(plot(data(a), point, color(col.v, { limits: [0, 200] }),
     data(b), point, color(col.v), x(col.x), y(col.y))),
     /Give both bindings the same `limits`, or leave it out of both/);
+});
+
+// A category splits a density's rings (ruled 2026-12-11): written before the marks,
+// `color(k)` reaches the bands, and each category's bands take its color, each one
+// see-through. Written after `point`, the bands color themselves by their density,
+// a second column on the one color legend, and the plot is refused toward writing
+// `color(k)` before the marks.
+test("a category splits a density's bands, and their own density beside it is refused", () => {
+  const at = [0, 1, 2, 3, 4].map((i) => (i - 2) * 0.3);
+  const two = { x: [], y: [], k: [] };
+  for (const [k, cx] of [["a", 2], ["b", 3]]) {
+    for (const i of at) for (const j of at) { two.x.push(cx + i); two.y.push(2 + j); two.k.push(k); }
+  }
+  const svg = render_svg(plot(data(two), x(col.x), y(col.y), color(col.k), point,
+    layer(zone, density({ levels: 3 }))));
+  const bands = [...svg.matchAll(/<path [^>]*fill-rule="evenodd"[^>]*>/g)].map((m) => m[0]);
+  const inks = new Set(bands.map((b) => b.match(/fill="(#[0-9a-f]{6})"/)[1]));
+  assert.ok(bands.length >= 3 && bands.every((b) => b.includes('fill-opacity="0.300"')) && inks.size === 2,
+    `one see-through color per category: ${[...inks]}`);
+  refuses(() => render_svg(plot(data(two), x(col.x), y(col.y), point, color(col.k),
+    layer(zone, density({ levels: 3 })))), /Write `color\(k\)` before the marks/);
 });
