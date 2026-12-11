@@ -39,7 +39,7 @@ Be agog. Use gog.
 
 ::: {.content-visible when-format="html"}
 ::: {.gog-doi}
-[![](https://zenodo.org/badge/DOI/10.5281/zenodo.21807652.svg){fig-alt="Digital Object Identifier 10.5281/zenodo.21807652"}](https://doi.org/10.5281/zenodo.21807652)
+[![](images/doi-badge.svg){fig-alt="Digital Object Identifier 10.5281/zenodo.21807652"}](https://doi.org/10.5281/zenodo.21807652)
 :::
 :::
 

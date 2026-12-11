@@ -85,12 +85,12 @@ check_promises <- function(book = "book") {
   # image is made to be a decision rather than a slip.
   #
   # The badge arrived the same way and was caught the same way, one release
-  # later. It is pinned to Zenodo's badge path and not to the DOI inside it: a
-  # new deposit moves the number while the picture stays the picture, so pinning
-  # the number would fire on a fact about the deposit rather than about the
-  # book. That costs the rule nothing, because it is still a literal string
-  # rather than a pattern, and no screenshot of a plot can live under
-  # `zenodo.org/badge/DOI/`.
+  # later. It is a copy of Zenodo's badge kept in the book (ruled 2026-12-10),
+  # not a link to Zenodo's badge service: that service answers a request carrying
+  # Chrome's user agent with an HTML "Verifying…" page instead of the SVG, so the
+  # preface showed a broken image in Chrome, on the published book as well. The
+  # copy shows the concept DOI, which names every version, so a new deposit does
+  # not change it.
   #
   # The fourth, added 2026-10-17, is the preface's diagram
   # of how a plot is drawn: four languages, one specification, one engine, the
@@ -101,7 +101,7 @@ check_promises <- function(book = "book") {
   allowed_images <- c("images/Hunmin_Jeongeum_paper.svg",
                       "images/Pronounciation.png",
                       "images/how-a-plot-is-drawn.svg",
-                      "https://zenodo.org/badge/DOI/")
+                      "images/doi-badge.svg")
   for (f in listed) {
     ln <- read_chapter(f)
     img <- grep("!\\[", ln)
