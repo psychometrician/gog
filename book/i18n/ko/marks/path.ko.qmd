@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/path.qmd, commit: ea758f07}
+gog-translation: {lang: ko, source: marks/path.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 행의 순서대로 잇는 선(path)
@@ -181,9 +181,9 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 `point`로 그린 scatter plot에는 점에 레이블을 붙이는 방법이 하나 더 있습니다. 다만 레이블의 모습은 정할 수 없습니다. 문장에 `brush()`를 더하면, 웹 페이지에서 점을 클릭했을 때 그 점의 값을 적은 카드가 점 옆에 남고, 짧은 선이 카드와 점을 잇습니다. 이것을 스탬프(stamp)라고 합니다. 카드를 점이 모인 곳 밖으로 끌어다 놓으면 선 끝에 화살촉이 생겨 점을 가리키므로, 위의 화살표와 비슷해집니다. 방법은 [선택](../selection.qmd#stamping-a-point) 장에서 보여 줍니다. 스탬프는 페이지를 다시 불러오면 사라지지만, 카메라 버튼을 누르면 스탬프가 붙은 그래프를 그림 파일로 저장할 수 있습니다. `text`와 `path`로 그린 주석은 문장의 일부이므로, 데이터만 있으면 누가 그리든 매번 함께 그려집니다.
 
-## 쓸 수 있는 변환은 두 가지뿐 {#two-transforms-and-the-rest-refused}
+## 행을 바꾸는 변환은 두 가지뿐 {#two-transforms-and-the-rest-refused}
 
-지금까지는 path로 행을 그대로 이었습니다. 그렇다면 path로 그리기 전에 변환(transform)으로 행을 바꾸면 어떻게 될까요? `line`, `step`, `area`, `ribbon`은 여러 변환과 함께 쓸 수 있습니다. `path`와 함께 쓸 수 있는 변환은 `density`와 [`cluster`](../cluster.qmd) 둘뿐이고, 나머지 변환은 쓸 수 없습니다. 그 이유는 요약 변환을 보면 가장 잘 알 수 있습니다. `path * mean`을 gog가 거부하는 모습은 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+지금까지는 path로 행을 그대로 이었습니다. 그렇다면 path로 그리기 전에 변환(transform)으로 행을 바꾸면 어떻게 될까요? `line`, `step`, `area`, `ribbon`은 여러 변환과 함께 쓸 수 있습니다. 행을 바꾸는 변환 가운데 `path`와 함께 쓸 수 있는 변환은 `density`와 [`cluster`](../cluster.qmd) 둘뿐이고, 나머지 변환은 쓸 수 없습니다. 행을 바꾸지 않는 변환인 `floor`도 함께 쓸 수 있습니다. 이 변환은 정육면체의 바닥(floor)에 path를 평평하게 그립니다([함께 쓸 수 있는 변환](#transforms-it-takes)). path에 나머지 변환을 쓸 수 없는 이유는 요약 변환을 보면 가장 잘 알 수 있습니다. `path * mean`을 gog가 거부하는 모습은 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
 
 요약 변환(summary transform)은 행을 새 행으로 바꿉니다. `mean`은 나라마다 값을 하나로 줄이므로, 이을 것은 나라마다 점 하나씩만 남습니다. 이 점은 데이터에 행이 놓인 순서가 아니라, 행을 묶은 기준(여기서는 나라)의 순서로 놓입니다. 나라마다 점 하나를 왼쪽에서 오른쪽으로 잇는 그래프는 이미 `line`으로 그릴 수 있습니다. path는 행의 순서를 그리는 마크인데, 요약 변환을 쓰면 그 순서가 사라집니다. 그래서 path에는 변환을 거의 쓸 수 없고, [조합표](../combinations.qmd#marks-and-transforms)에서도 이 마크의 행은 거의 비어 있습니다.
 
@@ -488,7 +488,7 @@ data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) +
 mark_transforms("path")
 ```
 
-아래 두 그래프에서는 path와 함께 쓸 수 있는 두 변환을 그려 봅니다. 두 변환 모두 새 행을 계산하며, 그 행이 놓인 순서에 뜻이 있습니다. path는 이 순서대로 행을 잇습니다. 이는 [쓸 수 있는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 설명했습니다.
+아래에서는 path와 함께 쓸 수 있는 세 변환을 하나씩 그려 봅니다. `density`와 `cluster`는 저마다 새 행을 계산하며, 그 행이 놓인 순서에 뜻이 있습니다. path는 이 순서대로 행을 잇습니다. 이는 [행을 바꾸는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 설명했습니다. `floor`는 행을 바꾸지 않고 그대로 둡니다.
 
 **세는 변환.** 세는 변환 네 가지 가운데 path에는 `density`만 쓸 수 있으며, 이때도 `x`와 `y`에 모두 연속형 열이 있어야 합니다. 그러면 `density`는 평면 위 곳곳에서 행이 얼마나 촘촘하게 놓여 있는지를 값 하나로 추정합니다. path는 그 값이 같은 곳을 이어 고리를 그립니다. 여기서 두 연속형 열은 꽃받침 길이(sepal_length)와 꽃받침 너비(sepal_width)이고, [등고선](#the-contour-path-density) 부분에서 살펴본 `iris_flowers` 데이터에 들어 있습니다.
 
@@ -500,6 +500,18 @@ data(iris_flowers) + path * density + x(sepal_length) + y(sepal_width) +
 *"iris flowers에서: density로 도출한 path, x는 sepal length, y는 sepal width."*
 
 고리를 보면 꽃이 몰린 곳이 두 군데 있습니다. 꽃받침이 짧고 넓은 setosa가 왼쪽의 작은 무리를 이루고, 나머지 두 종이 더 큰 무리를 함께 이룹니다.
+
+**바닥에 놓기.** [정육면체](../space.qmd)에서 `floor`를 쓰면 path를 바닥에 평평하게 그립니다. 바닥이란 정육면체의 아랫면을 말합니다. 이 변환은 행을 바꾸지 않으며, 행의 순서도 그대로 둡니다. 아래 그래프에서는 [정육면체 안의 path](#a-path-in-the-cube)에서 본 `thermals` 데이터의 두 글라이더를 바닥에 한 번 더 그렸습니다. 바닥에 그린 경로를 보면 글라이더가 땅 위 어디를 지나 날아갔는지 알 수 있습니다.
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude, limits = c(0, 2600)) +
+  color(glider) +
+  path * floor + color(glider) + style(opacity = 0.5) + title("path * floor")
+```
+
+*"thermals에서: color가 glider별인 path, 그리고 또 color가 glider별인 바닥에 놓은 path, x는 east, y는 north, z는 0부터 2600까지의 altitude."*
+
+`limits = c(0, 2600)`을 쓰면 `z`축이 0에서 시작하므로, 바닥이 고도 0에 놓입니다([`floor`](../transforms.qmd#floor-a-layer-on-the-cubes-floor)).
 
 **배치 변환.** `cluster`는 가장 가까운 범주끼리 이어 나무 구조(tree)를 만들고, path는 그 나무를 그립니다. 이 변환에는 값이 든 열과, 각 값이 무엇을 잰 것인지 적힌 둘째 열이 필요합니다. 둘째 열은 `over =` 뒤에 적습니다. 또 한 축에는 범주형 열을 놓아야 하며, 그 범주가 나무의 잎(leaf)이 됩니다. `cluster`가 계산한 행은 나무를 그려 나가는 순서대로 놓입니다. `nutrients` 데이터에는 음식(food)과 영양소(nutrient)의 짝마다 행이 하나씩 있습니다.
 
@@ -517,7 +529,7 @@ data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
 
 음식은 저마다 다섯 영양소의 `amount` 값으로 나타내며, 이 값이 가장 비슷한 음식끼리 먼저 이어집니다. `cluster`는 `distance`라는 열을 새로 만들고, `y`축에는 이 열이 Distance라는 이름으로 나타납니다. 두 갈래가 이어지는 높이를 보면, 양쪽 음식의 양이 얼마나 다른지 알 수 있습니다. beans와 lentils가 가장 낮은 곳에서 이어지므로 둘이 가장 비슷하고, almonds는 맨 위에서 나머지 음식과 이어집니다. 나무를 만드는 방법은 [군집(cluster)](../cluster.qmd) 장에서 설명합니다.
 
-위 표의 '거부하는 변환' 열에 있는 변환은 path에 쓸 수 없습니다. 그 이유는 [쓸 수 있는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 요약 변환을 예로 들어 설명했습니다. 변환이 계산한 새 행에는 path가 이을 순서가 따로 없습니다. 세는 변환, 요약 변환, 적합선(fitted line), 누적 합계(running total)가 계산한 값은 [`line`](line.qmd)으로 왼쪽에서 오른쪽으로 이어 그립니다. 짝 변환(pair transform)은 [`interval`](interval.qmd)과 [`ribbon`](ribbon.qmd)으로 그립니다. 겹침 조정(collision modifier)은 [`point`](point.qmd), [`bar`](bar.qmd), [`text`](text.qmd)처럼 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. `partition`은 [`zone`](zone.qmd)으로, `flow`는 [`ribbon`](ribbon.qmd)으로 그립니다. `layout`은 네트워크를 배치하며, 이 네트워크는 [`point`](point.qmd), [`text`](text.qmd), [`edge`](edge.qmd)로 그립니다.
+위 표의 '거부하는 변환' 열에 있는 변환은 path에 쓸 수 없습니다. 그 이유는 [행을 바꾸는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 요약 변환을 예로 들어 설명했습니다. 변환이 계산한 새 행에는 path가 이을 순서가 따로 없습니다. 세는 변환, 요약 변환, 적합선(fitted line), 누적 합계(running total)가 계산한 값은 [`line`](line.qmd)으로 왼쪽에서 오른쪽으로 이어 그립니다. 짝 변환(pair transform)은 [`interval`](interval.qmd)과 [`ribbon`](ribbon.qmd)으로 그립니다. 겹침 조정(collision modifier)은 [`point`](point.qmd), [`bar`](bar.qmd), [`text`](text.qmd)처럼 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. `partition`은 [`zone`](zone.qmd)으로, `flow`는 [`ribbon`](ribbon.qmd)으로 그립니다. `layout`은 네트워크를 배치하며, 이 네트워크는 [`point`](point.qmd), [`text`](text.qmd), [`edge`](edge.qmd)로 그립니다.
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 
@@ -550,7 +562,7 @@ data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
 
 ## 거부하는 문장 {#what-it-refuses}
 
-path를 그리는 문장 가운데 gog가 거부하는 문장은 세 가지입니다. 요약 변환을 쓴 문장, `density`에 `bandwidth`를 쓴 문장, 그리고 시리즈를 나눈 결과 모든 시리즈에 행이 하나씩만 남는 문장입니다. 첫째로 거부하는 문장은 요약 변환을 쓴 문장입니다. path는 행을 놓인 순서대로 그리는데, 요약 변환은 그 행을 새 행으로 바꿉니다. 이는 [쓸 수 있는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 설명했습니다.
+path를 그리는 문장 가운데 gog가 거부하는 문장은 세 가지입니다. 요약 변환을 쓴 문장, `density`에 `bandwidth`를 쓴 문장, 그리고 시리즈를 나눈 결과 모든 시리즈에 행이 하나씩만 남는 문장입니다. 첫째로 거부하는 문장은 요약 변환을 쓴 문장입니다. path는 행을 놓인 순서대로 그리는데, 요약 변환은 그 행을 새 행으로 바꿉니다. 이는 [행을 바꾸는 변환은 두 가지뿐](#two-transforms-and-the-rest-refused)에서 설명했습니다.
 
 ```{r}
 #| error: true

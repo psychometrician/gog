@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: space.qmd, commit: ea67fdfb567b0d7efc409fda77b49552360e107a}
+gog-translation: {lang: ko, source: space.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 정육면체(space)
@@ -321,6 +321,74 @@ data(gm_eras) + box + x(continent) + y(era) + z(life) +
 
 whisker 바깥의 작은 점은 이상값(outlier)이며, 저마다 자기 칸의 한가운데에 그려집니다. 이 두 마크를 평면 그래프에 그리는 방법은 [범위를 잇는 선(interval)](marks/interval.qmd) 장과 [상자(box)](marks/box.qmd) 장에서 설명합니다.
 
+## 바닥에 놓은 레이어 {#a-layer-on-the-floor}
+
+지금까지 정육면체에 그린 마크는 모두 저마다의 높이에 그려졌습니다. 바닥은 정육면체에서 `x`축과 `y`축이 놓인 아랫면입니다([보는 각도](#the-viewing-angle)). 레이어에 [`floor`](transforms.qmd#floor-a-layer-on-the-cubes-floor)를 쓰면 gog는 그 레이어를 이 바닥에 평평하게 그립니다. 이 레이어의 마크는 `x`와 `y`로 정한 위치에 그대로 놓이고, 높이는 없습니다. 바닥에 한 번 더 그린 점 구름은, 바로 위에서 빛을 비출 때 생기는 그 점 구름의 그림자처럼 보입니다. 아래 그래프에는 [`z`: 모음 하나 더](#z-one-more-vowel)에서 본 `iris_flowers` 데이터를 씁니다.
+
+```{r}
+data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
+  z(sepal_length) + color(species) +
+  point * floor + style(color = "lightgray")
+```
+
+*"iris flowers에서: color가 species별인 point, 그리고 또 바닥에 놓은 point, x는 petal length, y는 sepal width, z는 sepal length."*
+
+바닥의 그림자는 `x`와 `y`로 그린 평면 그래프와 같으며, 정육면체를 바로 위에서 내려다본 모습입니다. 그림자는 정육면체 안에, 저마다 자기 점의 바로 아래에 그려집니다. 바닥에서는 *setosa*가 다른 두 종과 떨어져 따로 모여 있습니다. *setosa*는 꽃받침이 평균적으로 가장 짧으므로, 그 위의 점 구름에서는 *setosa*의 점이 대부분 가장 낮은 곳에 놓입니다.
+
+추정한 밀도도 바닥에 그릴 수 있습니다. surface는 추정한 밀도를 높이로 나타냅니다. 같은 밀도를 바닥에 등고선(contour)으로 그리면, 곡면이 각 높이에 이르는 곳을 바닥에서 선으로 볼 수 있습니다.
+
+```{r}
+data(iris_flowers) + surface * density + x(petal_length) + y(sepal_length) +
+  z(density, limits = c(-0.2, 0.4)) +
+  path * density * floor
+```
+
+*"iris flowers에서: density로 도출한 surface, 그리고 또 density로 도출해 바닥에 놓은 path, x는 petal length, y는 sepal length, z는 -0.2부터 0.4까지의 density."*
+
+바닥은 `z`축의 맨 아래에 있습니다. 바닥에 레이어를 놓아도 이 축이 시작하고 끝나는 값은 바뀌지 않습니다. 밀도는 0보다 작을 수 없고, 이 곡면에서 평평한 부분의 높이는 0입니다. `limits`를 적지 않으면 축이 0에서 시작하므로 바닥이 평평한 부분과 같은 높이에 놓이고, 곡면이 등고선을 가립니다. `limits = c(-0.2, 0.4)`라고 적으면 바닥이 곡면보다 아래로 내려가, 바닥과 곡면 사이로 등고선이 보입니다.
+
+tilt를 음수로 정하면 정육면체를 아래에서 올려다봅니다. 이때는 바닥이 여러분에게 가장 가까운 면이므로, 바닥에 놓은 레이어가 다른 어떤 것보다도 앞에 그려집니다. 아래는 앞의 그래프를 `tilt = -20`으로 다시 그린 것입니다.
+
+```{r}
+data(iris_flowers) + surface * density + x(petal_length) + y(sepal_length) +
+  z(density, limits = c(-0.2, 0.4)) +
+  path * density * floor + space(tilt = -20)
+```
+
+*"iris flowers에서: density로 도출한 surface, 그리고 또 density로 도출해 바닥에 놓은 path, x는 petal length, y는 sepal length, z는 -0.2부터 0.4까지의 density, tilt는 -20."*
+
+웹판에서는 위의 두 그래프 가운데 어느 것이든 위아래로 끌어 보십시오. 끄는 동안 정육면체를 옆에서 보는 각도인 `tilt = 0`을 지날 때마다, 등고선이 곡면 뒤에서 앞으로 나오거나 앞에서 뒤로 들어갑니다.
+
+정육면체에서는 `zone`을 바닥에 놓을 때만 그릴 수 있습니다. 바닥에 놓은 zone은 평면 그래프에서와 똑같이 `bin`으로 나눈 칸이나 밀도를 단계로 나눈 부분을 칠합니다. 아래 그래프에서는 점들로 밀도를 추정하고, 그 밀도를 단계로 나눈 부분을 점들 아래의 바닥에 칠합니다.
+
+```{r}
+data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
+  z(sepal_length) + color(species) +
+  zone * density(levels = 6) * floor
+```
+
+*"iris flowers에서: color가 species별인 point, 그리고 또 높이 6개의 density로 도출해 바닥에 놓은 zone, x는 petal length, y는 sepal width, z는 sepal length."*
+
+`floor`는 바닥에 평평하게 그릴 수 있는 `point`, `path`, `text`, `zone` 네 마크에만 쓸 수 있습니다. `bar`, `box`, `interval`은 이미 바닥의 칸 하나 위에 그려지고 `z`를 따라 값을 나타내므로, 이 세 마크에는 `floor`를 쓸 수 없습니다. 정육면체가 없는 그래프에는 바닥도 없으므로, 평면 그래프에 `floor`를 쓴 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
+  point * floor
+```
+
+거부 메시지에는 `z(<column>)`을 더해 다른 레이어의 높이를 정하거나, `* floor`를 지우라는 안내가 나옵니다. 또 정육면체에는 바닥 위에 그릴 것이 있어야 합니다. 그림자만 그리면 모든 레이어가 바닥에 놓이므로, gog는 이 문장도 거부합니다.
+
+```{r}
+#| error: true
+data(iris_flowers) + point * floor + x(petal_length) + y(sepal_width) +
+  z(sepal_length)
+```
+
+이 거부 메시지에는 `* floor`를 지워 레이어를 제 높이에 그리거나, 그래프를 평면으로 그리라는 안내가 나옵니다.
+
+`surface * density`처럼 변환으로 높이를 계산하는 그래프에 높이가 따로 없는 레이어를 더하면, gog는 문장을 거부합니다([평면 위의 높이를 그린 곡면(surface)](marks/surface.qmd#what-it-refuses) 장). 그 레이어의 마크가 바닥에 평평하게 그릴 수 있는 네 마크 가운데 하나이면, 거부 메시지에는 그 레이어를 그리는 방법으로 `* floor`도 나옵니다.
+
 ## `z_label()`: 셋째 축의 이름 {#z_label-naming-the-third-axis}
 
 막대(bar), interval, 상자(box)는 모두 `x`와 `y`로 위치를 정하고 `z`를 따라 값을 나타냈습니다. 정육면체에 무엇을 그리든 셋째 축에도 이름이 있어야 합니다. gog는 축마다 그 축에 연결한 열의 이름을 축 이름으로 적습니다. 3차원 histogram의 `z`처럼 열을 연결하지 않은 축에는 변환이 만든 열의 이름인 Count를 적으며, 평면 histogram의 `y`도 마찬가지입니다. 세 축의 이름은 모두 바꿀 수 있습니다. 위치마다 축 이름을 정하는 함수가 따로 있고, 그 가운데 셋째가 `z_label()`입니다. 보통은 단위를 적으려고 세 축의 이름을 한꺼번에 정합니다. 아래 그래프에는 [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube)에서 본 `thermals` 데이터를 씁니다.
@@ -405,7 +473,7 @@ data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) |
 
 ## 정육면체에서 거부하는 문장 {#what-the-cube-refuses}
 
-이 장에서 gog는 이미 문장 다섯 개를 거부했고, 거부할 때마다 메시지에 그 이유가 나왔습니다. 여기서부터는 정육면체에서 gog가 하지 않는 일과 그 이유를 살펴봅니다.
+이 장에서 gog는 이미 문장 일곱 개를 거부했고, 거부할 때마다 메시지에 그 이유가 나왔습니다. 여기서부터는 정육면체에서 gog가 하지 않는 일과 그 이유를 살펴봅니다.
 
 두 각도 가운데 turn에는 끝이 없고 tilt에는 끝이 있습니다. 이 차이 하나 때문에, turn은 한 바퀴를 넘어도 되지만 tilt가 90보다 크거나 -90보다 작으면 gog는 문장을 거부합니다.
 
@@ -438,7 +506,7 @@ data(thermals) + point + x(east) + y(north) + z(altitude) + color(glider) +
 data(thermals) + rule + z(altitude)
 ```
 
-수평 평면은 바닥 전체에 걸쳐 있으므로, 어떤 점을 기준으로 보면 평면의 일부는 그 점보다 여러분에게 가깝고 일부는 더 멉니다. 이 평면은 데이터 사이를 가로질러야 뜻이 있는데, 그렇게 그리려면 무엇이 무엇을 가리는지 하나하나 따져야 하며, gog는 그런 계산을 하지 않습니다. 평면 그래프에서는 rule이 선이므로, 메시지에는 평면 그래프로 그리라는 안내가 나옵니다. 정육면체 안의 `zone`은 두께가 있는 평면(slab)이 되며, gog는 같은 이유로 이 마크도 거부합니다.
+수평 평면은 바닥 전체에 걸쳐 있으므로, 어떤 점을 기준으로 보면 평면의 일부는 그 점보다 여러분에게 가깝고 일부는 더 멉니다. 이 평면은 데이터 사이를 가로질러야 뜻이 있는데, 그렇게 그리려면 무엇이 무엇을 가리는지 하나하나 따져야 하며, gog는 그런 계산을 하지 않습니다. 평면 그래프에서는 rule이 선이므로, 메시지에는 평면 그래프로 그리라는 안내가 나옵니다. 정육면체에서 바닥이 아닌 곳에 그리는 `zone`은 두께가 있는 평면(slab)이 되며, 이런 zone도 gog는 같은 이유로 거부합니다. 바닥에서는 `zone`이 데이터 사이가 아니라 정육면체의 한 면에 놓이므로, gog는 이 zone을 그립니다([바닥에 놓은 레이어](#a-layer-on-the-floor)).
 
 겹침 조정(collision modifier) 가운데 `dodge`와 `jitter`도 정육면체에서는 그리지 않습니다. 평면 그래프에서 `dodge`는 한 자리에 함께 놓이는 막대를 나란히 놓고, `jitter`는 한 자리 안에서 점을 흩어 놓습니다. 정육면체에서는 자리가 바닥의 칸이 되는데, 칸 안에서 마크를 옮기려면 바닥의 두 방향, 곧 `x` 방향과 `y` 방향 가운데 하나를 골라야 하는데, gog는 방향을 고르지 않습니다. `stack`은 그릴 수 있습니다. 쌓은 조각은 막대가 원래 값을 나타내는 축인 `z`를 따라 움직이기 때문입니다([데이터에 이미 들어 있는 개수](#counts-already-in-the-table)).
 
@@ -470,7 +538,7 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
 
 ## 정리 {#in-short}
 
-이 장에서는 정육면체 안에 그래프를 그렸습니다. `z`에 열을 연결하면 마크가 3차원 공간에 그려지고, 그래프가 처음 열릴 때의 각도는 `space(turn = , tilt = )`로 정합니다. 정육면체를 지나는 경로는 `path`로 그리며, `line`을 쓴 문장은 gog가 거부합니다. 변환은 마크가 값을 나타내지 않는 위치마다 축을 나누거나 그 위치로 행을 묶으므로, `bar * bin`으로는 3차원 histogram을 그리며, `bar * mean`으로는 바닥의 칸마다 막대를 하나씩, `point * mean`으로는 점을 하나씩 그립니다. `* stack`으로는 한 칸에 든 여러 집단을 쌓습니다. `interval`과 `box`로는 칸마다 값이 얼마나 퍼져 있는지 나타냅니다. `z`에도 `z_label()`로 이름을 붙이고 로그 척도를 쓸 수 있으며, 패싯을 쓰면 패널마다 정육면체를 하나씩 그립니다. 그래프를 돌리면 데이터를 바라보는 방향만 바뀌고, 데이터나 마크는 바뀌지 않습니다.
+이 장에서는 정육면체 안에 그래프를 그렸습니다. `z`에 열을 연결하면 마크가 3차원 공간에 그려지고, 그래프가 처음 열릴 때의 각도는 `space(turn = , tilt = )`로 정합니다. 정육면체를 지나는 경로는 `path`로 그리며, `line`을 쓴 문장은 gog가 거부합니다. 변환은 마크가 값을 나타내지 않는 위치마다 축을 나누거나 그 위치로 행을 묶으므로, `bar * bin`으로는 3차원 histogram을 그립니다. `bar * mean`으로는 바닥의 칸마다 막대를 하나씩 그리며, `* stack`으로는 한 칸에 든 여러 집단을 쌓습니다. `interval`과 `box`로는 칸마다 값이 얼마나 퍼져 있는지 나타냅니다. `* floor`로는 레이어를 바닥에 평평하게 그립니다. `z`에도 `z_label()`로 이름을 붙이고 로그 척도를 쓸 수 있으며, 패싯을 쓰면 패널마다 정육면체를 하나씩 그립니다. 그래프를 돌리면 데이터를 바라보는 방향만 바뀝니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

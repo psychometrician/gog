@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: getting-started.qmd, commit: b5653d78}
+gog-translation: {lang: ko, source: getting-started.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 시작하기 {.unnumbered}
@@ -148,14 +148,14 @@ Python에서는 열을 `gdp`가 아니라 `col.gdp`로 씁니다. 왜 그런지�
 
    ```julia
    using GrammarOfGraphics
-   using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+   using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
    gapminder_2007 = gog_table("gapminder_2007")
    data(gapminder_2007) + point + x(:gdp) + y(:life)
    ```
 
    그러면 셀 아래에 그래프가 나타납니다. 처음에는 Julia가 패키지를 준비하느라 1~2분쯤 걸리지만, 그다음부터는 금방 그려집니다.
 
-gog의 단어 가운데 `count`, `size`를 비롯한 아홉 개는 Julia에도 이미 있는 함수 이름입니다. 둘째 줄을 쓰면, 여러분의 노트북에서는 이 아홉 단어가 gog의 단어로 쓰입니다. 자세한 내용은 [Julia에 이미 있는 이름 아홉 개](bindings/julia.qmd#nine-names-julia-already-uses) 부분에서 설명합니다. Julia에서는 열을 `:gdp`로 씁니다. 나머지 내용은 [Julia](bindings/julia.qmd) 장에서 다룹니다.
+gog의 단어 가운데 `count`, `size`를 비롯한 10개는 Julia에도 이미 있는 함수 이름입니다. 둘째 줄을 쓰면, 여러분의 노트북에서는 이 10개 단어가 gog의 단어로 쓰입니다. 자세한 내용은 [Julia에 이미 있는 이름 10개](bindings/julia.qmd#names-julia-already-uses) 부분에서 설명합니다. Julia에서는 열을 `:gdp`로 씁니다. 나머지 내용은 [Julia](bindings/julia.qmd) 장에서 다룹니다.
 
 ## JavaScript {#start-in-javascript}
 

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/surface.qmd, commit: bf0c32f0}
+gog-translation: {lang: ko, source: marks/surface.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 평면 위의 높이를 그린 곡면(surface)
@@ -217,7 +217,7 @@ data(iris_flowers) + surface * density(levels = 8) +
 
 *"iris flowers에서: 높이 8개의 density로 도출한 surface, x는 petal length, y는 sepal length, turn이 120인 정육면체 안에서."*
 
-평평한 윗면의 가장자리는 모두 이 밀도의 등고선을 따라 이어집니다. `surface * bin`에서처럼 윗면과 그 바로 아래 윗면 사이에는 수직면이 그려지고, 가장 낮은 윗면에서는 수직면이 밀도가 0인 바닥까지 내려갑니다. gog는 밀도 값을 같은 간격으로 정하므로, 수직면의 높이는 모두 같습니다. `zone * density(levels = )`로 칠한 부분과 마찬가지로, 평평한 윗면의 색도 그 윗면의 밀도 값에 따라 정해집니다. 범례에는 가장 작은 밀도 값부터 가장 큰 밀도 값까지 나옵니다.
+평평한 윗면의 가장자리는 모두 이 밀도의 등고선을 따라 이어집니다. `surface * bin`에서처럼 윗면과 그 바로 아래 윗면 사이에는 수직면이 그려지고, 가장 낮은 윗면 아래에서는 수직면이 밀도가 0인 높이까지 내려갑니다. gog는 밀도 값을 같은 간격으로 정하므로, 수직면의 높이는 모두 같습니다. `zone * density(levels = )`로 칠한 부분과 마찬가지로, 평평한 윗면의 색도 그 윗면의 밀도 값에 따라 정해집니다. 범례에는 가장 작은 밀도 값부터 가장 큰 밀도 값까지 나옵니다.
 
 가장 낮은 평평한 윗면 두 개는 두 무리에 걸쳐 하나로 이어져 있고, 셋째 윗면부터는 두 무리가 따로 떨어져 있습니다. 두 무리 모두 여덟째 윗면까지 있으므로, 밀도 값이 여덟 개일 때는 평평한 윗면만 보아서는 어느 무리가 더 빽빽한지 알 수 없습니다. 하지만 [같은 이변량 밀도를 세 마크로](#the-third-geometry-of-one-field)에서 그린 매끄러운 곡면에서는 꽃잎이 긴 무리 쪽이 약 3% 더 높으므로, 어느 쪽이 더 빽빽한지 알 수 있습니다. 곳곳의 밀도가 어느 값에 이르는지 읽으려면 평평한 윗면을, 두 높이를 비교하려면 매끄러운 곡면을 쓰십시오.
 
@@ -465,7 +465,7 @@ mark_transforms("surface")
 
 아래에서는 surface와 함께 쓸 수 있는 변환을 모두 그려 봅니다. 그림마다 그래프를 여러 개 모았는데, 그래프끼리는 대개 변환만 다릅니다. 변환 말고도 바꾼 것이 있으면 그림 바로 앞 문단에 적어 두었습니다. gog는 어느 그래프에서나 바닥을 칸으로 나누고 그 위에 곡면을 그립니다. `bin`과 `density`는 바닥을 직접 칸으로 나누며, 요약 변환(summary transform)을 쓰려면 먼저 `bin`으로 바닥을 나누어야 합니다.
 
-**세는 변환.** `bin`과 `density`는 두 위치에 놓은 연속형 열을 읽습니다. `bin`은 바닥을 칸으로 나누고, 칸마다 그 안에 든 행의 개수를 높이로 삼습니다. `density`는 바닥의 곳곳에서 행이 얼마나 촘촘하게 놓여 있는지 추정하고, 그 추정값을 곡면의 높이로 삼습니다. 높이는 변환이 직접 계산하므로, 두 변환 모두 `z()`와 함께 쓸 수 없습니다. 그 높이를 셋째 축에 놓으려면 문장에 `space()`를 써야 하며, 이는 [같은 이변량 밀도를 세 마크로](#the-third-geometry-of-one-field)에서 설명합니다. 왼쪽 그래프는 붓꽃 데이터로 `surface * bin`을 그린 것으로, `x(petal_length)`와 `y(sepal_length)`를 쓰고 정육면체를 120도 돌렸습니다. 오른쪽 그래프는 앞에서 그린 `surface * density`를 같은 데이터, 같은 위치, 같은 각도로 다시 그린 것이므로, 두 그래프를 나란히 비교할 수 있습니다.
+**세는 변환.** `bin`과 `density`는 두 위치에 놓은 연속형 열을 읽습니다. `bin`은 바닥을 칸으로 나누고, 칸마다 그 안에 든 행의 개수를 높이로 삼습니다. `density`는 바닥의 곳곳에서 행이 얼마나 촘촘하게 놓여 있는지 추정하고, 그 추정값을 곡면의 높이로 삼습니다. 높이는 변환이 직접 계산하므로, 두 변환 모두 `z()`를 적지 않아도 됩니다. 그 높이를 셋째 축에 놓으려면 [같은 이변량 밀도를 세 마크로](#the-third-geometry-of-one-field)에서 설명하듯 문장에 `space()`를 쓰거나, `z(density)`처럼 변환이 계산한 열의 이름을 적습니다. 왼쪽 그래프는 붓꽃 데이터로 `surface * bin`을 그린 것으로, `x(petal_length)`와 `y(sepal_length)`를 쓰고 정육면체를 120도 돌렸습니다. 오른쪽 그래프는 앞에서 그린 `surface * density`를 같은 데이터, 같은 위치, 같은 각도로 다시 그린 것이므로, 두 그래프를 나란히 비교할 수 있습니다.
 
 ```{r}
 ((data(iris_flowers) + surface * bin + x(petal_length) + y(sepal_length) +
@@ -542,7 +542,19 @@ data(iris_flowers) + surface * density(levels = 8) +
   x(petal_length) + y(sepal_length) + point + space()
 ```
 
-거부 메시지에는 점을 두 번째 그래프로 따로 그려 `(…) / (…)`처럼 정육면체 아래에 놓는 방법이 나옵니다([그래프 두 개로 만든 배치](../composition.qmd#two-plots-one-arrangement)). 같은 밀도에서 나온 등고선, 곧 `path * density(levels = 8)`은 평평한 윗면과 함께 그려지며, 선마다 자기 밀도 값의 높이에 놓입니다.
+거부 메시지에는 점을 그리는 방법이 두 가지 나옵니다. 하나는 `point * floor`로 점을 정육면체의 바닥에 놓아, 평평한 윗면 아래에 그리는 방법입니다([바닥에 놓은 레이어](../space.qmd#a-layer-on-the-floor)). 다른 하나는 `(…) / (…)`처럼 정육면체 아래에 그래프를 하나 더 놓고, 점을 그 평면 그래프에 따로 그리는 방법입니다([그래프 두 개로 만든 배치](../composition.qmd#two-plots-one-arrangement)).
+
+아래 그래프에서는 점을 바닥에 놓았습니다. 변환이 계산한 높이를 `z(density)`로 적었으므로, `space()`를 쓰지 않아도 그래프가 정육면체 안에 그려집니다. `limits`를 정하지 않으면 `z`축이 0에서 시작하므로, 가장 낮은 평평한 윗면의 수직면이 점을 대부분 가립니다. `limits = c(-0.1, 0.15)`로 축이 0보다 아래에서 시작하게 하면, 바닥이 평평한 윗면보다 낮아지므로 그 사이로 점이 보입니다.
+
+```{r}
+data(iris_flowers) + surface * density(levels = 8) +
+  x(petal_length) + y(sepal_length) + z(density, limits = c(-0.1, 0.15)) +
+  point * floor + style(color = "gray")
+```
+
+*"iris flowers에서: 높이 8개의 density로 도출한 surface, 그리고 또 바닥에 놓은 point, x는 petal length, y는 sepal length, z는 -0.1부터 0.15까지의 density."*
+
+바닥에는 꽃마다 점이 하나씩, 그 꽃의 꽃잎 길이(petal_length)와 꽃받침 길이(sepal_length)가 가리키는 위치에 놓입니다. 같은 밀도의 등고선도 `path * density(levels = 8)`로 더하면 평평한 윗면과 함께 그려지며, 고리마다 정한 밀도 값의 높이에 놓입니다.
 
 셋째 거부는 어느 위치에든 범주형 열을 놓았을 때 나옵니다. 면은 두 잰 값 사이를 잇는데, 두 범주 사이에는 면이 이을 것이 없기 때문입니다. 이 이유는 [연속형 열로 이루어진 바닥](#a-continuous-floor)에서 설명했습니다. 아래 문장은 같은 부분에서 본 `gm_eras` 데이터의 `continent`를 `x`에, `era`를 `y`에 놓습니다. `x`와 `y`에 모두 범주형 열이 놓이므로, gog는 두 위치를 모두 거부하고 위치마다 거부 메시지를 하나씩 보여 줍니다.
 

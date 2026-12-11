@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: coverage.qmd, commit: c79dc4470391ea2359515302fa75827dc4acab74}
+gog-translation: {lang: ko, source: coverage.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 지원 범위: 양쪽에서 비교하기
@@ -36,7 +36,7 @@ data(maunga_whau) + surface + x(east) + y(north) + z(elevation) +
 
 *"Maunga Whau에서: surface, x는 east, y는 north, z는 elevation, color는 elevation별."*
 
-정육면체 안에는 마크(mark) 여덟 가지를 그릴 수 있습니다. `point`, `text`, `path`, `bar`, `interval`, `box`, `surface`, 그리고 `layout`이 노드(node)를 3차원 공간에 놓는 `edge`입니다. 보는 각도는 `space(turn = , tilt = )`로 정합니다. `facet`과 `play`는 다른 그래프에서와 똑같이 정육면체의 행(row)을 나눕니다. `| facet(g)`를 쓰면 패널(panel)마다 정육면체가 하나씩 그려지고, `+ play(t)`를 쓰면 정육면체 하나에 프레임(frame)이 차례로 그려집니다. ggplot2에는 깊이를 나타내는 위치가 없고, 셋째 위치를 쓰는 좌표계도 없습니다. ggplot2를 만든 사람이 쓴 책에도 진짜 3차원 곡면은 지원하지 않는다고 적혀 있습니다 [@wickham2016ggplot2]. R에서는 이런 그래프를 plotly, rgl, lattice로 그리는데, 패키지마다 문법이 따로 있습니다. gog에서는 `z`도 같은 문장에 적는 채널(channel) 하나일 뿐입니다. 자세한 내용은 [정육면체(space)](space.qmd) 장에서 설명합니다.
+정육면체 안에는 마크(mark) 여덟 가지를 그릴 수 있습니다. `point`, `text`, `path`, `bar`, `interval`, `box`, `surface`, 그리고 `layout`이 노드(node)를 3차원 공간에 놓는 `edge`입니다. `zone`도 정육면체에 그릴 수 있지만, 바닥(floor)에만 그려집니다. `* floor`를 쓰면 `point`, `path`, `text`, `zone` 레이어가 정육면체의 바닥에 평평하게 그려집니다. 예를 들어 곡면 아래의 바닥에 그 곡면의 등고선(contour)을 그릴 수 있습니다([바닥에 놓은 레이어](space.qmd#a-layer-on-the-floor)). 보는 각도는 `space(turn = , tilt = )`로 정합니다. `facet`과 `play`는 다른 그래프에서와 똑같이 정육면체의 행(row)을 나눕니다. `| facet(g)`를 쓰면 패널(panel)마다 정육면체가 하나씩 그려지고, `+ play(t)`를 쓰면 정육면체 하나에 프레임(frame)이 차례로 그려집니다. ggplot2에는 깊이를 나타내는 위치가 없고, 셋째 위치를 쓰는 좌표계도 없습니다. ggplot2를 만든 사람이 쓴 책에도 진짜 3차원 곡면은 지원하지 않는다고 적혀 있습니다 [@wickham2016ggplot2]. R에서는 이런 그래프를 plotly, rgl, lattice로 그리는데, 패키지마다 문법이 따로 있습니다. gog에서는 `z`도 같은 문장에 적는 채널(channel) 하나일 뿐입니다. 자세한 내용은 [정육면체(space)](space.qmd) 장에서 설명합니다.
 
 ### 색과 따로 쓰는 pattern 채널 {#texture-a-channel-of-its-own}
 
@@ -209,7 +209,7 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 | `geom_curve()` | 두 점을 잇는 곡선. `path`는 두 점을 직선으로 잇습니다 |
 | `geom_polygon()` | 꼭짓점을 행마다 하나씩 담은 데이터로, 한 열의 값마다 하나씩 그리는 다각형. `map()`과 `globe()`에서는 `zone`에 `group()`을 쓰면 이런 다각형을 칠할 수 있으며, 같은 값으로 묶인 행이 모여 한 지역의 경계선이 됩니다. 그 밖의 공간에서는 지금 gog가 이 문장을 거부합니다. 그곳에서도 다각형을 그릴 수 있게 할지는 어느 쪽으로도 정하지 않았습니다. |
 | `coord_fixed()`, `coord_equal()` | `y`의 한 단위를 `x`의 한 단위와 같은 길이로 그리기. `theme(ratio = )`는 패널의 너비를 높이로 나눈 값을 정해 패널의 모양만 바꿀 뿐, 축에서 한 단위가 차지하는 길이는 정하지 않습니다. |
-| `z`에 값을 직접 넣어 그리는 `geom_contour()` | 평면 위에 여러분이 계산해 둔 값의 등고선(contour). `path * density`는 gog가 추정한 이변량 밀도(bivariate density, field)의 등고선을 그립니다. |
+| `z`에 값을 직접 넣어 그리는 `geom_contour()` | 평면 위에 여러분이 계산해 둔 값의 등고선. `path * density`는 gog가 추정한 이변량 밀도(bivariate density, field)의 등고선을 그립니다. |
 | `geom_text()`의 `aes(angle = )`, 그리고 ggplot2에서 극좌표에 적는 글자 전반 | 열에서 읽어 레이블마다 따로 정하는 각도. `style(angle = )`는 레이어의 레이블을 모두 같은 각도로 돌립니다. gog가 레이블을 알아서 돌리는 경우는 두 가지입니다. [sunburst](polar.qmd#naming-the-nodes)에서는 부채꼴에 다 들어가지 않는 이름을 부채꼴의 반지름이나 호를 따라 돌리고, 그래도 들어가지 않으면 글씨를 작게 적습니다. [flow](flow.qmd#the-chord-diagram)에서는 장소의 이름을 돌립니다. arc diagram에서는 축을 따라 세워 적고, chord diagram에서는 원 둘레에서 반지름 방향으로 적습니다. rose 둘레에 적는 이름 같은 다른 레이블은 레이어 전체가 같은 각도를 씁니다. |
 
 ## 확장 패키지가 더하는 그래프 {#what-the-extensions-add}

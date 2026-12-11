@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/python.qmd, commit: 46617851a75a42980ac5621f00b02fff67fc44ce}
+gog-translation: {lang: ko, source: bindings/python.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # Python
@@ -282,7 +282,7 @@ py_show("plot = data(gapminder_2007) + point + x(col.gdp) + y(col.life)\nprint(p
 
 ## Python에 이미 있는 이름 여섯 개 {#six-names-python-already-uses}
 
-gog의 이름 가운데 `bin`, `map`, `max`, `min`, `range`, `sum` 여섯 개는 Python의 **내장 함수**(builtins)와 이름이 같습니다. 내장 함수란 아무것도 불러오지 않아도 Python에서 쓸 수 있는 함수입니다. `from gog import *`를 실행하면, 그 파일이나 노트북이 끝날 때까지 이 여섯 이름은 Python의 내장 함수가 아니라 gog의 기본 단위(atom)를 가리킵니다. gog의 R 패키지에도 R과 이름이 겹치는 단어가 있는데([R에 이미 있는 이름 스무 개](r.qmd#twenty-names-r-already-uses)), `max`, `min`, `range`, `sum`은 R에서도 이름이 겹칩니다. gog는 언어에 이미 있는 이름을 피하려고 기본 단위의 이름을 바꾸지 않습니다. `sum`, `min`, `max`, `map`을 Python의 내장 함수처럼 호출하면 gog가 그 호출을 거부합니다. `range(10)`처럼 0과 1 사이를 벗어난 정수를 `range`에 넘겨도 gog가 거부합니다. 메시지에는 이 이름이 gog의 단어라는 것과, Python의 내장 함수를 쓰는 방법이 나옵니다.
+gog의 이름 가운데 `bin`, `map`, `max`, `min`, `range`, `sum` 여섯 개는 Python의 **내장 함수**(builtins)와 이름이 같습니다. 내장 함수란 아무것도 불러오지 않아도 Python에서 쓸 수 있는 함수입니다. `from gog import *`를 실행하면, 그 파일이나 노트북이 끝날 때까지 이 여섯 이름은 Python의 내장 함수가 아니라 gog의 기본 단위(atom)를 가리킵니다. gog의 R 패키지에도 R과 이름이 겹치는 단어가 있는데([R에 이미 있는 이름 스물한 개](r.qmd#names-r-already-uses)), `max`, `min`, `range`, `sum`은 R에서도 이름이 겹칩니다. gog는 언어에 이미 있는 이름을 피하려고 기본 단위의 이름을 바꾸지 않습니다. `sum`, `min`, `max`, `map`을 Python의 내장 함수처럼 호출하면 gog가 그 호출을 거부합니다. `range(10)`처럼 0과 1 사이를 벗어난 정수를 `range`에 넘겨도 gog가 거부합니다. 메시지에는 이 이름이 gog의 단어라는 것과, Python의 내장 함수를 쓰는 방법이 나옵니다.
 
 ```{r}
 #| echo: false
@@ -292,6 +292,8 @@ py_show("try:\n    range(10)\nexcept GogError as error:\n    print(error)")
 위는 `range`의 메시지입니다. `builtins.range`를 쓰려면 먼저 `import builtins`를 실행합니다. gog를 불러온 뒤에 이름이 Python의 내장 함수 대신 gog의 기본 단위를 가리키게 되는 것을, 메시지에서는 *shadows*라고 표현합니다. `sum`, `min`, `max`, `map`의 메시지는 이와 다르며, 네 이름의 메시지는 내용이 거의 같습니다. 이 메시지에는 여섯 이름이 모두 나오고, Python의 내장 함수를 쓰는 방법도 나옵니다.
 
 여섯 이름 가운데 `bin`은 Python의 내장 함수처럼 호출해도 메시지가 전혀 나오지 않습니다. `bin(5)`는 gog에서 구간(bin) 다섯 개로 나누라는 뜻이기도 하므로, Python의 문자열 `'0b101'` 대신 변환(transform)을 돌려줍니다.
+
+gog보다 먼저 불러온 이름도 내장 함수와 마찬가지로 gog의 기본 단위를 가리키게 됩니다. `floor`는 내장 함수가 아니지만, `from math import floor`를 실행한 다음 `from gog import *`를 실행하면 `floor`는 gog의 기본 단위를 가리킵니다. 그러면 `floor(2.5)`라는 호출은 gog가 거부합니다. 이때는 `import math`를 실행한 뒤 `math.floor(2.5)`라고 쓰십시오.
 
 가장 좋은 import 줄은 어떤 파일을 쓰느냐에 따라 다릅니다. 노트북이나 분석 스크립트에서는 이 페이지가 그래프마다 앞서 실행하는 것처럼 `from gog import *`라고 쓰십시오. 그러면 R이나 Julia에서처럼 기본 단위를 모두 이름만으로 쓸 수 있고, 위의 여섯 이름은 gog의 기본 단위를 뜻합니다. 더 큰 프로그램의 한 모듈에서는 쓰는 이름만 적어 불러오십시오. [데이터베이스에서 읽기](#reading-from-a-database)에 이 방식이 나옵니다. `from gog import query, bar, x, y, col, save_svg`처럼 씁니다. 그러면 직접 적어 불러온 이름만 Python의 내장 함수 대신 gog의 기본 단위를 가리키며, import 줄을 보면 파일에 쓴 이름이 저마다 어디에서 왔는지 알 수 있습니다.
 
@@ -403,4 +405,4 @@ gog는 엔진을 네 곳에서 이 순서대로 찾습니다. 첫째는 환경 �
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-Python이 R과 다른 점은 문법이 아니라 표기에 있습니다. [Julia](julia.qmd)가 R과 다른 점은 네 가지입니다. 열을 심볼로 쓰고, `|`의 우선순위가 다르며, 이름 아홉 개를 쓰려면 불러오는 코드를 한 줄 더 써야 하고, 패키지 이름도 다릅니다. 값은 Python과 마찬가지로 Julia의 방식으로 적습니다.
+Python이 R과 다른 점은 문법이 아니라 표기에 있습니다. [Julia](julia.qmd)가 R과 다른 점은 네 가지입니다. 열을 심볼로 쓰고, `|`의 우선순위가 다르며, 이름 10개를 쓰려면 불러오는 코드를 한 줄 더 써야 하고, 패키지 이름도 다릅니다. 값은 Python과 마찬가지로 Julia의 방식으로 적습니다.

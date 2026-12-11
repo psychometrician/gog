@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/julia.qmd, commit: 46617851a75a42980ac5621f00b02fff67fc44ce}
+gog-translation: {lang: ko, source: bindings/julia.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # Julia
@@ -31,7 +31,7 @@ data(gm) + bar * bin + x(:life) | facet(:era)
 쓰는지, 문장을 여러 줄에 걸쳐 쓰려면 어떻게 하는지, 값은 어떻게 적는지를 설명합니다. 이어서
 Julia가 연산자(operator)를 R과 다르게 묶는 경우를 살펴봅니다. 그다음에는 Julia에서 어떤
 데이터(table)를 쓸 수 있는지, 그래프(plot)는 어떻게 보는지, gog와 Julia의 `Base`에 모두 있는
-이름 아홉 개는 어떻게 쓰는지, 데이터베이스에서 데이터를 어떻게 읽는지, 지도 파일은 어떻게
+이름 10개는 어떻게 쓰는지, 데이터베이스에서 데이터를 어떻게 읽는지, 지도 파일은 어떻게
 읽는지를 차례로 설명합니다. 마지막 부분에서는 gog의 소스 코드로 작업할 때 엔진을 직접 빌드하는
 방법을 설명합니다.
 
@@ -65,11 +65,11 @@ Pkg.add("GrammarOfGraphics")
 
 gog는 한 번만 설치하면 됩니다. Julia를 시작할 때마다 아래 두 줄로 gog를 불러오십시오. 둘째
 줄이 왜 필요한지는 [Julia에 이미 있는 이름
-아홉 개](#nine-names-julia-already-uses) 부분에서 설명합니다.
+10개](#names-julia-already-uses) 부분에서 설명합니다.
 
 ```julia
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
 
 ## 열은 심볼로 씁니다 {#a-column-is-a-symbol}
@@ -388,22 +388,22 @@ Julia 패키지에는 도구를 만들 때 쓰는 함수가 세 개 더 있는�
 돌려줍니다. `name`은 그 데이터에 관한 메시지에 나오는 이름입니다. JavaScript 패키지에도 같은 세
 함수가 있습니다.
 
-## Julia에 이미 있는 이름 아홉 개 {#nine-names-julia-already-uses}
+## Julia에 이미 있는 이름 10개 {#names-julia-already-uses}
 
 위에서 실행한 블록 앞에서는 언제나 gog를 불러오는 두 줄([gog 설치하고
 불러오기](#installing-gog))을 먼저 실행해 두었습니다. 이 부분에서는 그 가운데 둘째 줄을
 설명합니다. Julia는 시작할 때마다 `Base`라는 모듈(module)을 불러오는데,
-어휘(kernel)의 단어 가운데 아홉 개는 이 모듈에도 같은 이름으로 들어 있습니다. 바로 `count`, `sum`,
-`min`, `max`, `range`, `size`, `step`, `stack`, `map`입니다. (`stack`은 Julia 1.9부터 `Base`에
-들어갔으므로, 그보다 앞선 버전에서는 여덟 개입니다.) 두 모듈이 같은 이름을 내보내면(export),
+어휘(kernel)의 단어 가운데 10개는 이 모듈에도 같은 이름으로 들어 있습니다. 바로 `count`, `sum`,
+`min`, `max`, `range`, `size`, `step`, `stack`, `map`, `floor`입니다. (`stack`은 Julia 1.9부터 `Base`에
+들어갔으므로, 그보다 앞선 버전에서는 아홉 개입니다.) 두 모듈이 같은 이름을 내보내면(export),
 Julia는 둘 가운데 어느 쪽을 쓸지 정하지 않습니다. 이것은 gog가 아니라 Julia가 정한 규칙입니다.
-이 아홉 이름 가운데 하나를 따로 불러오지 않고 쓰면, Julia는 `UndefVarError`와 함께 힌트를
+이 이름 10개 가운데 하나를 따로 불러오지 않고 쓰면, Julia는 `UndefVarError`와 함께 힌트를
 보여 주고 멈춥니다. 알리지 않고 엉뚱한 함수를 호출하는 일은 없습니다. 고치려면 불러오는 줄을
 하나 더 쓰면 됩니다.
 
 ```julia
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
 
 이 두 줄을 실행하고 나면 `sum`이라고만 쓴 이름은 gog의 변환이 되고, 숫자를 더할 때는 여전히
@@ -417,11 +417,11 @@ jl_show("println(sum)\nprintln(Base.sum([1, 2, 3]))")
 `bin`은 불러오는 줄에 없습니다. `Base.bin`은 내보낸 이름이 아니어서, Julia가 두
 `bin` 가운데 하나를 골라야 하는 일이 생기지 않기 때문입니다.
 
-불러오는 줄을 실행하고 나면 아홉 이름은 모두 gog의 단어를 뜻하는데, 그 가운데 `map`과
-`size`는 보통의 Julia 코드에도 자주 나옵니다. 이때 `map(f, xs)`나 `size(A)`라고 쓰면 Julia의
-함수가 아니라 gog의 기본 단위가 호출되므로, 고치지도 않은 줄에서 오류가 납니다. 그런 곳에는
-`Base.map`이나 `Base.size`라고 적으십시오. 아홉 이름 어느 것에나 이 접두어(prefix)를 붙여 쓸 수
-있습니다.
+불러오는 줄을 실행하고 나면 열 이름은 모두 gog의 단어를 뜻하는데, 그 가운데 `map`, `size`,
+`floor`는 보통의 Julia 코드에도 자주 나옵니다. 이때 `map(f, xs)`, `size(A)`, `floor(x)`라고 쓰면
+Julia의 함수가 아니라 gog의 기본 단위가 호출되므로, 고치지도 않은 줄에서 오류가 납니다. 그런
+곳에는 `Base.map`, `Base.size`, `Base.floor`라고 적으십시오. 열 이름 어느 것에나 이
+접두어(prefix)를 붙여 쓸 수 있습니다.
 
 다른 패키지에도 gog와 이름이 겹치는 함수가 있을 수 있습니다. Statistics는 `mean`, `median`,
 `quantile`을 내보내고, DataFrames는 `order`를 내보냅니다. 이런 패키지를 불러온다면 겹치는
@@ -429,7 +429,7 @@ jl_show("println(sum)\nprintln(Base.sum([1, 2, 3]))")
 
 R, Python, Julia에는 모두 gog의 단어와 이름이 같은 함수가 있습니다. R의 `range`, `sum`,
 `min`은 base R의 함수이고, Python의 `bin`, `sum`, `max`는 내장 함수(builtins)이며, Julia의
-아홉 이름은 `Base`에 들어 있습니다. gog는 어느 언어에서나 같은 이름을 쓰며, 이름이 같은 두
+열 이름은 `Base`에 들어 있습니다. gog는 어느 언어에서나 같은 이름을 쓰며, 이름이 같은 두
 함수 가운데 하나를 골라 쓰는 방법만 언어마다 다릅니다.
 
 ## 데이터베이스에서 읽기 {#reading-from-a-database}
@@ -459,7 +459,7 @@ DBInterface와 이를 불러오는 줄이 나옵니다.
 
 ```julia
 using JSON, GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 counties = JSON.parsefile("counties.geojson")
 
@@ -467,7 +467,7 @@ data(counties) + zone + x(:lon) + y(:lat) + group(:NAME) +
     style(border_color = "white") + map(preserve = "angle")
 ```
 
-이 예제에서 `map`을 쓰려면 코드의 둘째 줄이 필요합니다([Julia에 이미 있는 이름 아홉 개](#nine-names-julia-already-uses)). GeoJSON 파일에는 지역마다 피처(feature)가 하나씩 들어 있습니다. 이 파일의 지역은 카운티입니다. 피처의 윤곽선은 `geometry`에, 이름 같은 나머지 값은 `properties`에 들어 있으며, 이 나머지 값을 피처의 속성(property)이라고 합니다. `data(counties)`로 만든 데이터의 맨 앞에는 점의 경도와 위도가 든 `lon` 열과 `lat` 열이 있습니다. 본토나 섬의 둘레처럼 한 바퀴 돌아 닫히는 윤곽선 하나를 고리(ring)라고 합니다. 그다음 열인 `piece`에는 고리마다 붙인 번호가 들어 있습니다. 그 뒤로는 속성마다 열이 하나씩 이어지며, 이 열에는 카운티의 속성 값이 그 카운티의 모든 행에 똑같이 되풀이해 들어 있습니다. `NAME`은 이 파일에서 카운티의 이름이 든 속성이므로, `group(:NAME)`으로 묶으면 카운티 하나하나가 한 지역으로 칠해집니다. 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style(border_color = "white")`로 카운티마다 둘레에 흰 선을 긋습니다. `preserve = "angle"`로 그리면 카운티의 모양이 일그러지지 않습니다([투영법 고르기](../map.qmd#choosing-a-projection)).
+이 예제에서 `map`을 쓰려면 코드의 둘째 줄이 필요합니다([Julia에 이미 있는 이름 10개](#names-julia-already-uses)). GeoJSON 파일에는 지역마다 피처(feature)가 하나씩 들어 있습니다. 이 파일의 지역은 카운티입니다. 피처의 윤곽선은 `geometry`에, 이름 같은 나머지 값은 `properties`에 들어 있으며, 이 나머지 값을 피처의 속성(property)이라고 합니다. `data(counties)`로 만든 데이터의 맨 앞에는 점의 경도와 위도가 든 `lon` 열과 `lat` 열이 있습니다. 본토나 섬의 둘레처럼 한 바퀴 돌아 닫히는 윤곽선 하나를 고리(ring)라고 합니다. 그다음 열인 `piece`에는 고리마다 붙인 번호가 들어 있습니다. 그 뒤로는 속성마다 열이 하나씩 이어지며, 이 열에는 카운티의 속성 값이 그 카운티의 모든 행에 똑같이 되풀이해 들어 있습니다. `NAME`은 이 파일에서 카운티의 이름이 든 속성이므로, `group(:NAME)`으로 묶으면 카운티 하나하나가 한 지역으로 칠해집니다. 문장에 `color()`가 없으면 카운티가 모두 같은 색으로 칠해지므로, `style(border_color = "white")`로 카운티마다 둘레에 흰 선을 긋습니다. `preserve = "angle"`로 그리면 카운티의 모양이 일그러지지 않습니다([투영법 고르기](../map.qmd#choosing-a-projection)).
 
 현재의 GeoJSON 표준인 RFC 7946에 따라 쓴 파일에는 경도와 위도가 도 단위로 적혀 있습니다. 점의 위치를 적는 방식을 **좌표계**(coordinate system)라고 합니다. 이 표준이 나오기 전에 쓴 파일에는 다른 좌표계가 `crs`라는 이름으로 적혀 있을 수 있습니다. `data()`는 이런 파일을 거부하며, 거부 메시지에는 파일을 도 단위로 바꾸는 `ogr2ogr` 명령어가 나옵니다. 파일에는 지역뿐 아니라 도로 같은 선이나 도시 같은 장소가 담겨 있기도 합니다. 데이터 하나에는 이 가운데 한 종류만 담을 수 있으므로, 여러 종류가 섞인 파일은 `data()`가 거부합니다. 거부 메시지에는 한 종류만 남기는 방법이 나옵니다.
 
@@ -493,7 +493,7 @@ using Pkg
 Pkg.develop(path = "jl-pkg/GrammarOfGraphics")
 
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
 
 Julia 패키지는 다음 여섯 곳에서 이 순서대로 엔진을 찾습니다.

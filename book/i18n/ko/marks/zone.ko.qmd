@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/zone.qmd, commit: aebd435e8727c899722353615bbdb57291dc0432}
+gog-translation: {lang: ko, source: marks/zone.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 칠한 직사각형(zone)
@@ -846,6 +846,16 @@ gog는 한 그림에 모은 그래프라도 그래프마다 그 그래프의 값
 ```
 
 *"quarterly에서: x는 year, y는 sales, lower부터 upper까지의 target zone, 그리고 또 line, 그 옆에 start부터 end까지의 recession zone으로 바꾼 같은 그래프, 그 옆에 lower부터 upper까지, start부터 end까지의 sales box zone으로 바꾼 같은 그래프."*
+
+**바닥에 놓기.** [정육면체](../space.qmd)에서는 `floor`를 써서 zone을 바닥(floor)에만 그릴 수 있습니다. 바닥에 그린 zone은 평면 그래프에서와 같은 부분을 칠합니다. 아래 그래프는 [밀도를 추정한 칸](#cells-the-data-estimated-zone-density)에서 살펴본 `iris_flowers` 데이터로 그렸습니다. 바닥에는 밀도를 높이마다 나누어 칠한 부분이 그려지고, 그 위에는 이 밀도를 추정할 때 쓴 점들이 그려집니다([바닥에 놓은 레이어](../space.qmd#a-layer-on-the-floor)).
+
+```{r}
+data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
+  z(sepal_length) + color(species) +
+  zone * density(levels = 6) * floor + title("zone * density * floor")
+```
+
+*"iris flowers에서: color가 species별인 point, 그리고 또 높이 6개의 density로 도출하고 바닥에 놓은 zone, x는 petal length, y는 sepal width, z는 sepal length."*
 
 **배치 변환.** `partition`, `flow`, `cluster`는 범주형 열을 읽어 zone 하나하나를 어디에 그릴지 정합니다. 아래에서는 세 변환을 그래프 하나에 하나씩 그립니다.
 

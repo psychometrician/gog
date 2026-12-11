@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/point.qmd, commit: c1594d1f}
+gog-translation: {lang: ko, source: marks/point.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 점(point)
@@ -441,6 +441,16 @@ data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
 ```
 
 *"gapminder 2007에서: jitter로 도출한 point, x는 continent, y는 life, 그 옆에 bin과 stack으로 도출한 point, x는 life."*
+
+**바닥에 놓기.** [정육면체(cube)](../space.qmd)의 아랫면을 바닥(floor)이라고 합니다. `floor`를 쓰면 점(point) 레이어를 이 바닥에 평평하게 그립니다. 같은 점을 바닥에 한 번 더 그리면 점마다 바로 아래에 그림자가 하나씩 생기고, 이 그림자들이 `x`와 `y`로 그린 평면 그래프를 이룹니다([바닥에 놓은 레이어](../space.qmd#a-layer-on-the-floor)). 아래 그래프에서는 그림자만 보면 1인당 GDP에 따른 기대수명을 그린 평면 그래프와 같고, 그림자 바로 위에 있는 점의 높이는 그 나라의 인구를 나타냅니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  z(population, scale = "log") + color(continent) +
+  point * floor + style(color = "lightgray") + title("point * floor")
+```
+
+*"gapminder 2007에서: color가 continent별인 point, 그리고 또 바닥에 놓은 point, x는 log 척도의 gdp, y는 life, z는 log 척도의 population."*
 
 **배치 변환.** 측정값이 아니라 관계가 들어 있는 데이터도 있습니다. 행마다 이름 하나가 다른 이름 하나와 이어져 있다는 것을 적어 둔 데이터를 **edge 데이터**(edge table)라고 합니다. 이 데이터에는 이름마다 `x`, `y`, `z`의 어디에 놓을지 적힌 열이 없습니다. 그래도 이름 사이의 관계는 그래프로 그려야 하므로, 이름마다 놓을 위치는 `layout` 변환이 직접 계산합니다. 이때 한 행에 함께 적힌 두 이름은 서로 가까이 놓습니다. 이 변환을 쓰려면 이름이 든 두 열을 적고, 네트워크용 공간(space)인 `network()`도 함께 써야 합니다. 이렇게 계산한 위치가 뜻하는 양은 없으므로, `network()`에서는 축을 그리지 않습니다. 점(point)으로는 이름마다 그 위치에 점을 하나씩 찍고, `edge`로는 행마다 선(stroke)을 하나씩 긋습니다. 이렇게 그리는 방법은 [두 노드를 잇는 선(edge)](edge.qmd) 장에서 설명합니다. `trade_partners` 데이터에는 무역 관계 하나마다 행이 하나씩 있고, 행에는 수출국(exporter)과 수입국(importer), 교역한 상품의 금액(10억 달러 단위), 그리고 수출국이 속한 대륙이 들어 있습니다.
 

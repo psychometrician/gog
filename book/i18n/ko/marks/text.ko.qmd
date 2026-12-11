@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/text.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: marks/text.qmd, commit: e772a8c2f0fd2e47b12597a657a12c1995894886}
 ---
 
 # 글자(text)
@@ -736,6 +736,17 @@ data(income) + text * cumulative(start_from = "previous") + x(item) + y(amount) 
 ```
 
 *"gapminder eras에서: mean과 dodge로 도출한 text, x는 continent, y는 life, color는 era별, label은 life별, 소수점 아래 1자리; 그 아래에 titanic에서: sum과 stack으로 도출한 text, x는 class, y는 n, color는 survived별, label은 n별; 그 아래에 인구가 가장 많은 열 나라에서: repel로 도출한 text, x는 gdp, y는 life, label은 country별."*
+
+**바닥에 놓기.** [정육면체](../space.qmd)에서 `floor`를 쓰면 레이블을 바닥(floor)에 평평하게 그립니다. 바닥이란 정육면체의 아랫면을 말합니다([바닥에 놓은 레이어](../space.qmd#a-layer-on-the-floor)). 아래 그래프에서는 `gm_populous` 데이터의 나라를 저마다 점 하나로 그렸으며, 점의 높이는 그 나라의 인구를 나타냅니다. 점의 그림자와 나라 이름은 바닥에 그렸으며, `repel`로 이름끼리 서로 떼어 놓았습니다.
+
+```{r}
+data(gm_populous) + point + x(gdp, scale = "log") + y(life) +
+  z(population, scale = "log") +
+  point * floor + style(color = "lightgray") +
+  text * repel * floor + label(country) + title("text * repel * floor")
+```
+
+*"인구가 가장 많은 열 나라에서: point, 그리고 또 바닥에 놓은 point, 그리고 또 repel로 도출하고 바닥에 놓은 text, x는 log 척도의 gdp, y는 life, z는 log 척도의 population, label은 country별."*
 
 **배치 변환.** `partition`, `flow`, `layout`은 그래프를 이루는 부분마다 놓일 위치를 계산합니다. 부분이란 `partition`에서는 계층의 구역, `flow`에서는 단계마다 있는 자리, `layout`에서는 네트워크의 노드를 말합니다. 세 변환은 부분마다 이름을 `name`이라는 새 열에 적습니다. 같은 변환을 쓴 글자(text) 레이어에 `label(name)`을 쓰면, 다른 레이어가 각 부분을 그린 곳에 그 이름이 적힙니다. 아래 세 그래프는 이 변환을 하나씩 보여 줍니다.
 
