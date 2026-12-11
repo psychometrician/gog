@@ -2441,6 +2441,49 @@ fn a_second_column_on_a_legend_channel_is_refused_with_a_channel_of_its_own() {
         .layer(line)).is_none());
 }
 
+/// **Two layers that read one number column through one legend channel state its
+/// scale alike** (ruled 2026-12-10): the column is fitted over both under one key,
+/// so `limits`, `scale` and `reverse` written on one binding and not the other ask
+/// for a second scale the legend cannot show.
+#[test]
+fn two_bindings_of_one_legend_column_state_one_scale() {
+    let tables: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("year", vec![2000.0, 2001.0])
+            .with_float("life", vec![60.0, 71.0])
+            .with_str("country", vec!["A".into(), "B".into()]),
+    )]);
+    let refusal = |a: ChannelDef, b: ChannelDef, ch: Channel| {
+        let (mut one, mut two) = (Layer::new(Mark::Point), Layer::new(Mark::Line));
+        one.encodings.insert(ch.clone(), a);
+        two.encodings.insert(ch, b);
+        let spec = PlotSpec::new().data("t").x("year").y("life").layer(one).layer(two);
+        check(&spec, &tables).into_iter().find(|d| d.message.contains("is read on one scale"))
+    };
+    let plain = || ChannelDef::field("life");
+    let mut limited = plain();
+    limited.limits = Some([Some(0.0), Some(100.0)]);
+    let d = refusal(limited.clone(), plain(), Channel::Color).expect("limits on one binding only");
+    assert_eq!(d.kind, DiagnosticKind::Illegal);
+    for w in ["`color(life, limits = …)` on the `point`", "`color(life)` on the `line`",
+              "the same `limits`, or leave it out of both"] {
+        assert!(d.message.contains(w), "wanted {w:?} in {}", d.message);
+    }
+    let mut reversed = plain();
+    reversed.reverse = Some(true);
+    let d = refusal(plain(), reversed, Channel::Size).expect("reverse on one binding only");
+    assert!(d.message.contains("`size(life)` is read by one legend"), "{}", d.message);
+    assert!(d.message.contains("the same `reverse`"), "{}", d.message);
+    // The same scale stated twice, or none, draws.
+    assert!(refusal(limited.clone(), limited, Channel::Color).is_none());
+    assert!(refusal(plain(), plain(), Channel::Opacity).is_none());
+    // A column of categories has no range to state.
+    let mut listed = ChannelDef::field("country");
+    listed.limits = Some([Some(0.0), Some(1.0)]);
+    assert!(refusal(listed, ChannelDef::field("country"), Channel::Color).is_none());
+}
+
 // -- the area mark ------------------------------------------------------
 
 #[test]

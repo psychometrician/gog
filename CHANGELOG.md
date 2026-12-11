@@ -122,6 +122,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   + z(density)`, the spelling the message for `z(level)` suggests, drew an empty
   cube with no message. It now draws the plateaus, and `z(density, limits = )`
   sets the axis.
+- **Layers that map one column of numbers read one scale.** With `v` from 0 to 4 in
+  one table and 0 to 100 in another, `data(a) + point + color(v) + data(b) +
+  point + color(v)` drew the 4 and the 100 in the same darkest color under one
+  legend. The range is now fitted over every layer that maps the column, for
+  `color`, `size` and `opacity`. Contour lines and density rings join the scale
+  of the column they trace, so under `surface + color(elevation)` the lines of
+  `path * contour * floor` take the colors the legend gives their heights.
+- **Two bindings of one legend column state its scale alike.** `color(v, limits
+  = c(0, 200))` on one layer and `color(v)` on another drew two scales under one
+  legend. It is refused now, and the message asks for the same `limits`, `scale`
+  and `reverse` in both bindings, or for none in either.
 
 ## 0.6.5 (2026-12-06)
 

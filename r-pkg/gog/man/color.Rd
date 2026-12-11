@@ -39,7 +39,9 @@ change the picture: the scale is fitted to its own range, and the legend
 shows the same values whatever the base.}
 
 \item{limits}{For a continuous column, the two ends of the color scale,
-as \code{c(low, high)}. \code{NA} on either end leaves that end fitted to the data.}
+as \code{c(low, high)}. \code{NA} on either end leaves that end fitted to the data.
+Layers that map the same column share one scale, fitted over all of them,
+so their bindings give the same \code{limits}, \code{scale} and \code{reverse}.}
 
 \item{tick_count}{Not taken: only a position, \code{x}, \code{y} or \code{z}, has an axis
 with ticks to count. gog refuses it here.}

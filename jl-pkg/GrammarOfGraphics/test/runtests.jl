@@ -6382,3 +6382,17 @@ end
     @refuses render_svg(data(hill) + zone * contour + x(:east) + y(:north) + color(:height) +
                         style(color = "black")) "write `path * contour` with `style(color = \"black\")`"
 end
+
+# One scale per legend column (ruled 2026-12-10): layers that color by one number
+# column read one range, so the 4 of one table is not the 100 of another, and two
+# bindings of the column that state its scale differently are refused.
+@testset "layers that color by one number column read one range" begin
+    a = (x = [1.0, 2.0], y = [1.0, 2.0], v = [0.0, 4.0])
+    b = (x = [3.0, 4.0], y = [3.0, 4.0], v = [0.0, 100.0])
+    svg = render_svg(data(a) + point + color(:v) + data(b) + point + color(:v) + x(:x) + y(:y))
+    fills = [m[1] for m in eachmatch(r"<circle [^>]*fill=\"(#[0-9a-f]{6})\"", svg)]
+    @test length(fills) == 4
+    @test fills[2] != fills[4] && fills[1] == fills[3]
+    @refuses render_svg(data(a) + point + color(:v, limits = (0, 200)) +
+                        data(b) + point + color(:v) + x(:x) + y(:y)) "Give both bindings the same `limits`, or leave it out of both"
+end

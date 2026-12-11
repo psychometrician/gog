@@ -647,14 +647,24 @@ as a height. The same estimate traced as contour lines on the floor shows where
 each height is reached:
 
 ```{r}
-data(iris_flowers) + surface * density + x(petal_length) + y(sepal_length) +
-  z(density, limits = c(-0.2, 0.4)) +
-  path * density * floor
+data(iris_flowers) + surface * density + color(density) +
+  x(petal_length) + y(sepal_length) + z(density, limits = c(-0.2, 0.4)) +
+  path * density * floor + palette("viridis")
 ```
 
-*"Given the iris flowers: a surface derived by density, and also paths derived
-by density on the floor, x is petal length, y is sepal length, z is density from
--0.2 to 0.4."*
+*"Given the iris flowers: a surface derived by density, colored by density, and
+also paths derived by density on the floor, x is petal length, y is sepal length,
+z is density from -0.2 to 0.4, with the viridis palette."*
+
+`color(density)` colors the surface by density, the value that also sets its
+height. The lines on the floor need no `color()` of their own. [`path *
+density`](marks/path.qmd#the-contour-path-density) colors each line by its
+level, the density along the line. So the two layers share one legend and one
+scale, and each line has the color of the surface at the same density. Without a
+palette, the colors change only from light to dark. `palette("viridis")` runs
+from dark purple through green to yellow, so neighboring heights also differ in
+hue ([Sequential ramps](channels.qmd#ramps)). That makes each line easy to match
+to its part of the surface.
 
 The floor is at the bottom of the `z` axis, and a layer on the floor does not
 change where that axis starts or ends. A density is never below 0, and the flat
@@ -668,14 +678,14 @@ to you, so a layer on the floor is drawn in front of everything else. Here is th
 same plot with `tilt = -20`:
 
 ```{r}
-data(iris_flowers) + surface * density + x(petal_length) + y(sepal_length) +
-  z(density, limits = c(-0.2, 0.4)) +
-  path * density * floor + space(tilt = -20)
+data(iris_flowers) + surface * density + color(density) +
+  x(petal_length) + y(sepal_length) + z(density, limits = c(-0.2, 0.4)) +
+  path * density * floor + palette("viridis") + space(tilt = -20)
 ```
 
-*"Given the iris flowers: a surface derived by density, and also paths derived
-by density on the floor, x is petal length, y is sepal length, z is density from
--0.2 to 0.4, tilted -20."*
+*"Given the iris flowers: a surface derived by density, colored by density, and
+also paths derived by density on the floor, x is petal length, y is sepal length,
+z is density from -0.2 to 0.4, with the viridis palette, tilted -20."*
 
 In the web edition, drag either plot up or down. When the view passes
 `tilt = 0`, the view from the side, the lines move from behind the surface to in
@@ -694,18 +704,22 @@ peek(maunga_whau)
 ```
 
 ```{r}
-data(maunga_whau) + surface + path * contour * floor +
-  x(east) + y(north) + z(elevation, limits = c(0, 200))
+data(maunga_whau) + surface + color(elevation) + path * contour * floor +
+  x(east) + y(north) + z(elevation, limits = c(0, 200)) + palette("viridis")
 ```
 
-*"Given Maunga Whau: a surface, and also paths derived by contour on the floor,
-x is east, y is north, z is elevation from 0 to 200."*
+*"Given Maunga Whau: a surface colored by elevation, and also paths derived by
+contour on the floor, x is east, y is north, z is elevation from 0 to 200, with
+the viridis palette."*
 
 The floor holds a topographic map, under the volcano it describes. In a cube,
 `z(elevation)` names the value that `contour` traces, so each line on the floor
-joins the places where the sheet above is at one height: 100, 120, 140, 160 or
-180 m. `limits = c(0, 200)` starts the axis at 0, so the floor is 94 m below the
-lowest part of the sheet, and both can be seen.
+joins the places where the surface above is at one height: 100, 120, 140, 160
+or 180 m. As with the density above, the lines and the surface share one legend.
+So the 180 m line has the color of the surface at 180 m, which is close to the
+yellow at the highest point, 193 m. `limits = c(0, 200)` starts the axis at 0.
+That puts the floor 94 m below the lowest part of the surface, so there is room
+between the surface and the lines under it.
 
 The same two layers, a surface and its contour lines on the floor, also show the
 steps gradient descent takes. Gradient
@@ -724,19 +738,23 @@ peek(descent_steps)
 ```
 
 ```{r}
-data(descent_surface) + surface + style(color = "lightgray") +
+data(descent_surface) + surface +
+  style(color = "lightgray", border_color = "gray", border_size = 0.3) +
   path * contour * floor +
   data(descent_steps) + point + style(color = "firebrick") +
   data(descent_steps) + path * floor + style(color = "firebrick") +
-  x(w1) + y(w2) + z(loss, limits = c(-8, 16))
+  x(w1) + y(w2) + z(loss, limits = c(-8, 16)) + palette("viridis")
 ```
 
 *"Given the descent surface table: a surface, and also paths derived by contour
 on the floor; then given the descent steps: points; then given the descent steps
-again: paths on the floor, x is w1, y is w2, z is loss from -8 to 16."*
+again: paths on the floor, x is w1, y is w2, z is loss from -8 to 16, with the
+viridis palette."*
 
-The points are the start and each step, on the loss surface, each at the height
-of its loss. The floor
+The surface is light gray so that the red steps are easy to see against it. Its
+thin gray grid, set by `border_color` and `border_size`, shows how it curves. The
+contour lines on the floor are colored by the loss each one traces. The points are the start and
+each step, on the loss surface, each at the height of its loss. The floor
 shows why the track zigzags. Each step goes straight downhill, and in this
 narrow valley the direction downhill is mostly across the valley, not along it.
 So the track on the floor crosses from one side of the valley to the other at

@@ -353,6 +353,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_zone_slots(&mut out, spec, data);
     // The same question for each channel that draws a legend, which names one column.
     check_legend_columns(&mut out, spec, data);
+    check_legend_scales(&mut out, spec, data);
     // And for an axis that two layers' transforms write to: one kind of number.
     check_one_measure_per_axis(&mut out, spec, data);
 

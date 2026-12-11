@@ -7380,3 +7380,18 @@ _refused(lambda: render_svg(data(_hill, name="hill") + zone * contour + x(col.ea
                             + color(col.height) + style(color="black")),
          'write `path * contour` with `style(color = "black")`')
 ok("contour lines and plateaus take one color, and bands refuse it toward the lines")
+
+
+# One scale per legend column (ruled 2026-12-10): layers that color by one number
+# column read one range, so the 4 of one table is not the 100 of another, and two
+# bindings of the column that state its scale differently are refused.
+_one_a = data({"x": [1.0, 2.0], "y": [1.0, 2.0], "v": [0.0, 4.0]}, name="a")
+_one_b = data({"x": [3.0, 4.0], "y": [3.0, 4.0], "v": [0.0, 100.0]}, name="b")
+_one = render_svg(_one_a + point + color(col.v) + _one_b + point + color(col.v) + x(col.x) + y(col.y))
+_one_fills = re.findall(r'<circle [^>]*fill="(#[0-9a-f]{6})"', _one)
+assert len(_one_fills) == 4 and _one_fills[1] != _one_fills[3] and _one_fills[0] == _one_fills[2], \
+    f"`color(v)` over two tables should read one range: {_one_fills}"
+_refused(lambda: render_svg(_one_a + point + color(col.v, limits=(0, 200)) + _one_b + point + color(col.v)
+                            + x(col.x) + y(col.y)),
+         "Give both bindings the same `limits`, or leave it out of both")
+ok("layers that color by one number column read one range")

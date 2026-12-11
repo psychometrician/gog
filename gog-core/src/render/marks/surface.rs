@@ -412,7 +412,7 @@ impl SvgRenderer {
                 true => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)).map(|c| &c[..]),
             },
             scale: match mapped {
-                false => whole.scale(crate::transform::FIELD_LEVEL, None),
+                false => whole.scale(&Channel::Color, crate::transform::FIELD_LEVEL, None),
                 true => whole.channel_scale(layer, &Channel::Color),
             },
             map: color_map,
@@ -466,7 +466,7 @@ impl SvgRenderer {
             false => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)),
         };
         let color_scale = match level_color {
-            true => whole.scale(crate::transform::FIELD_LEVEL, None),
+            true => whole.scale(&Channel::Color, crate::transform::FIELD_LEVEL, None),
             false => whole.channel_scale(layer, &Channel::Color),
         };
         // The fade, read exactly as the ramp is — `bar`'s two lines, one mark over.

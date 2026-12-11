@@ -794,7 +794,7 @@ impl<'a> StrokeRamp<'a> {
         let vals = df.float_col(field)?;
         Some(StrokeRamp {
             vals,
-            scale: whole.scale(field, def),
+            scale: whole.scale(&Channel::Color, field, def),
             stops: ramp.iter().map(String::as_str).collect(),
         })
     }

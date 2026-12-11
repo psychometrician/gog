@@ -3044,7 +3044,9 @@ $HELP_SCALE_COLOR
 $HELP_BASE_LEGEND
 - `limits`: for a column of numbers, the two ends of the color scale, as a
   vector `[low, high]` or a tuple. `nothing` or `missing` at either end leaves
-  that end fitted to the data.
+  that end fitted to the data. Layers that map the same column share one scale,
+  fitted over all of them, so their bindings give the same `limits`, `scale`
+  and `reverse`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3148,7 +3150,8 @@ $HELP_SCALE_MEASURE
 $HELP_BASE_LEGEND
 - `limits`: the two ends of the size scale, as a vector `[low, high]` or a
   tuple. `nothing` or `missing` at either end leaves that end fitted to the
-  data.
+  data. Layers that map the same column share one scale, fitted over all of
+  them, so their bindings give the same `limits`, `scale` and `reverse`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE
@@ -3191,6 +3194,8 @@ $HELP_SCALE_MEASURE
 $HELP_BASE_LEGEND
 - `limits`: the two ends of the scale, as a vector `[low, high]` or a tuple.
   `nothing` or `missing` at either end leaves that end fitted to the data.
+  Layers that map the same column share one scale, fitted over all of them, so
+  their bindings give the same `limits`, `scale` and `reverse`.
 $HELP_NO_TICKS
 $HELP_NO_SPEED
 $HELP_NO_FREE

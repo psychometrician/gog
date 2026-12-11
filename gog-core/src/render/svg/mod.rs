@@ -3315,7 +3315,52 @@ impl SvgRenderer {
             unsplit: &color_frames[li],
             shares: panel_eff.iter().map(|frames| &frames[li]).collect(),
             shared: None,
+            joined: None,
+            level_of: None,
         };
+        // **A number column two layers read through one legend channel is one
+        // range across the plot**, the continuous half of the rule above: the plot
+        // draws one legend for the channel, and a range fitted per layer gave it two
+        // scales and one key (`Whole::joined`). A ring's level joins the column it
+        // was cut from, so a sheet colored by `elevation` and its floor's contour
+        // lines read one ramp.
+        let mut joined: HashMap<Channel, HashMap<String, crate::render::Joined>> = HashMap::new();
+        for channel in [Channel::Color, Channel::Size, Channel::Opacity] {
+            let mut by_column: Vec<(String, crate::render::Joined, usize)> = Vec::new();
+            for (li, layer) in spec.layers.iter().enumerate() {
+                let Some((column, holds)) = crate::legality::legend_reading(spec, layer, &channel) else { continue };
+                let vals: Vec<f64> = panel_eff.iter()
+                    .filter_map(|frames| frames[li].float_col(holds))
+                    .flat_map(|col| col.iter().copied())
+                    .collect();
+                if vals.is_empty() {
+                    continue;
+                }
+                let def = layer.encodings.get(&channel);
+                match by_column.iter_mut().find(|(c, _, _)| c == column) {
+                    Some((_, j, n)) => {
+                        j.vals.extend(vals);
+                        if j.def.is_none() {
+                            j.def = def.cloned();
+                        }
+                        *n += 1;
+                    }
+                    None => by_column.push((
+                        column.to_string(), crate::render::Joined { vals, def: def.cloned() }, 1,
+                    )),
+                }
+            }
+            let shared_columns: HashMap<String, crate::render::Joined> = by_column.into_iter()
+                .filter(|(_, _, n)| *n > 1)
+                .map(|(c, j, _)| (c, j))
+                .collect();
+            if !shared_columns.is_empty() {
+                joined.insert(channel, shared_columns);
+            }
+        }
+        let level_of = |li: usize| crate::legality::legend_reading(spec, &spec.layers[li], &Channel::Color)
+            .filter(|(_, holds)| *holds == crate::transform::FIELD_LEVEL)
+            .map(|(column, _)| column);
         let mut plot_categories: HashMap<String, Vec<String>> = HashMap::new();
         for (li, layer) in spec.layers.iter().enumerate() {
             for channel in [Channel::Shape, Channel::Pattern] {
@@ -3330,7 +3375,9 @@ impl SvgRenderer {
         }
         listed_values_remarks(spec, &plot_categories, &mut remarks);
         let wholes: Vec<Whole> = (0..spec.layers.len())
-            .map(|li| Whole { shared: Some(&plot_categories), ..own(li) })
+            .map(|li| Whole {
+                shared: Some(&plot_categories), joined: Some(&joined), level_of: level_of(li), ..own(li)
+            })
             .collect();
 
         let legends = collect_legends(&ctx, &color_map, color_frames, &wholes);

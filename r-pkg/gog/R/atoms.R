@@ -2640,6 +2640,8 @@ map <- function(preserve = "area") {
 #'
 #' @param limits  For a continuous column, the two ends of the color scale,
 #'   as `c(low, high)`. `NA` on either end leaves that end fitted to the data.
+#'   Layers that map the same column share one scale, fitted over all of them,
+#'   so their bindings give the same `limits`, `scale` and `reverse`.
 #' @param field  Column to bind (bare name).  Text picks colors from the
 #'   palette; a number runs along a sequential ramp.
 #' @inheritParams x
@@ -2804,7 +2806,9 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   on a column of dates, where it changes nothing. `"category"` is refused,
 #'   since this channel needs numbers.
 #' @param limits  The two ends of the size scale, as `c(low, high)`. `NA` on
-#'   either end leaves that end fitted to the data.
+#'   either end leaves that end fitted to the data. Layers that map the same
+#'   column share one scale, fitted over all of them, so their bindings give the
+#'   same `limits`, `scale` and `reverse`.
 #' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
@@ -3008,7 +3012,9 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   on a column of dates, where it changes nothing. `"category"` is refused,
 #'   since this channel needs numbers.
 #' @param limits  The two ends of the scale, as `c(low, high)`. `NA` on either
-#'   end leaves that end fitted to the data.
+#'   end leaves that end fitted to the data. Layers that map the same column
+#'   share one scale, fitted over all of them, so their bindings give the same
+#'   `limits`, `scale` and `reverse`.
 #' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the

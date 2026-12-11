@@ -158,6 +158,46 @@ pub fn color_measure(layer: &Layer) -> Option<&'static str> {
     if one_ink(layer) { None } else { field_measure(layer) }
 }
 
+/// The column a ring layer's levels are values of: what `contour` traced, or what
+/// the reading measured in each cell before it was cut (a `density`, a count).
+/// `None` for a layer that draws no rings.
+pub fn levels_measure<'a>(spec: &'a PlotSpec, layer: &'a Layer) -> Option<&'a str> {
+    if field_geometry(layer) != Some(FieldGeometry::Rings) {
+        return None;
+    }
+    if layer.transforms.contains(&Transform::Contour) {
+        return contour_measure(spec, layer);
+    }
+    crate::transform::cell_measure(&layer.transforms)
+}
+
+/// **Which column a layer's `channel` is read by on the plot's one legend**, and
+/// which column of its rows holds the values: `(legend column, value column)`.
+///
+/// A bound channel answers its own column twice. An unbound `color` answers what its
+/// reading colors by ([`color_measure`]), and a ring's level is a value of the
+/// column it was cut from ([`levels_measure`]), so the legend column is that one
+/// while the values stay in `level`. `path * contour * floor` under a sheet colored
+/// by `elevation` is read by the sheet's `elevation` legend, and its lines take the
+/// colors that legend gives their heights (ruled 2026-12-10).
+pub fn legend_reading<'a>(
+    spec: &'a PlotSpec, layer: &'a Layer, channel: &Channel,
+) -> Option<(&'a str, &'a str)> {
+    if let Some(def) = layer.encodings.get(channel) {
+        return Some((def.field.as_str(), def.field.as_str()));
+    }
+    if *channel != Channel::Color {
+        return None;
+    }
+    match color_measure(layer)? {
+        crate::transform::FIELD_LEVEL => Some((
+            levels_measure(spec, layer).unwrap_or(crate::transform::FIELD_LEVEL),
+            crate::transform::FIELD_LEVEL,
+        )),
+        m => Some((m, m)),
+    }
+}
+
 /// The renderer's copy of a sentence whose flat contour is one color: its `color`
 /// binding names the value to trace, not a paint, so it moves onto the contour
 /// itself ([`contour_measure`] reads it there). Every stage after it then sees what

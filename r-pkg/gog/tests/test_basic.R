@@ -10048,3 +10048,22 @@ local({
           "write `path * contour` with `style(color = \"black\")`")
   cat("PASS: contour lines and plateaus take one color, and bands refuse it toward the lines\n")
 })
+
+# One scale per legend column (ruled 2026-12-10): layers that color by one number
+# column read one range, so the 4 of one table is not the 100 of another, and two
+# bindings of the column that state its scale differently are refused.
+local({
+  a <- data.frame(x = c(1, 2), y = c(1, 2), v = c(0, 4))
+  b <- data.frame(x = c(3, 4), y = c(3, 4), v = c(0, 100))
+  svg <- render_svg(data(a) + point + color(v) + data(b) + point + color(v) + x(x) + y(y))
+  fills <- regmatches(svg, gregexpr('<circle [^>]*fill="#[0-9a-f]{6}"', svg))[[1]]
+  fills <- sub('.*fill="(#[0-9a-f]{6})".*', "\\1", fills)
+  if (length(fills) != 4 || fills[2] == fills[4] || fills[1] != fills[3])
+    stop("FAIL: `color(v)` over two tables should read one range: got ",
+         paste(fills, collapse = " "))
+  refuses("two scales for one legend column",
+          render_svg(data(a) + point + color(v, limits = c(0, 200)) +
+                       data(b) + point + color(v) + x(x) + y(y)),
+          "Give both bindings the same `limits`, or leave it out of both")
+  cat("PASS: layers that color by one number column read one range\n")
+})

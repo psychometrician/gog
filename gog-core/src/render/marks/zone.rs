@@ -305,7 +305,7 @@ impl SvgRenderer {
         let color_nums = color_field.and_then(|f| df.float_col(f));
         let cat_order = color_field.map(|f| crate::data::categories_across(&[df], f));
         let color_scale = match (color_field, color_nums) {
-            (Some(f), Some(_)) => whole.scale(f, layer.encodings.get(&Channel::Color)),
+            (Some(f), Some(_)) => whole.scale(&Channel::Color, f, layer.encodings.get(&Channel::Color)),
             _ => scale::ChannelScale::unbound(),
         };
         let mut tex = FillTexture::new();
@@ -569,7 +569,7 @@ impl SvgRenderer {
         let nums = color_field.and_then(|f| df.float_col(f));
         let cats = color_field.and_then(|f| df.str_col(f));
         let scale = match (color_field, nums) {
-            (Some(f), Some(_)) => whole.scale(f, layer.encodings.get(&Channel::Color)),
+            (Some(f), Some(_)) => whole.scale(&Channel::Color, f, layer.encodings.get(&Channel::Color)),
             _ => scale::ChannelScale::unbound(),
         };
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();

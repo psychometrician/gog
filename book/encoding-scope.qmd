@@ -311,6 +311,39 @@ one mark only](#why-a-channel-binds-to-one-mark-only) uses `size`. Writing
 [`legend = FALSE`](channels.qmd#leaving-a-legend-out) on either `color` lets the
 plot draw, with no color legend at all.
 
+When two layers map the same continuous column to `color`, the plot draws one
+legend for both. Both layers are read on one scale, from the smallest value in
+either layer to the largest, so a value has the same color in both. The same
+holds for `size` and `opacity`. Here the points and the lines both map `life`,
+and `group(country)` gives each country its own line:
+
+```{r}
+data(gapminder_asia) + x(year) + y(life) +
+  point + color(life) +
+  line  + group(country) + color(life)
+```
+
+*"Given gapminder Asia: x is year, y is life, points colored by life, and also
+lines grouped by country, colored by life."*
+
+In [A layer on the floor](space.qmd#a-layer-on-the-floor), contour lines join
+the legend of the surface above them in the same way. Only the surface has a
+`color()` there, and each line takes the color of its own height.
+
+`limits`, `reverse` and `scale` (such as `scale = "log"`) set that one scale. So
+the two bindings must give them the same values, or both leave them out. Here
+only the points state `limits`, and gog refuses the sentence:
+
+```{r}
+#| error: true
+data(gapminder_asia) + x(year) + y(life) +
+  point + color(life, limits = c(25, 90)) +
+  line  + group(country) + color(life)
+```
+
+The message asks you to give both bindings the same `limits`, or to leave it out
+of both.
+
 ### A plot-scoped channel and the marks left unchanged {#a-plot-scoped-channel-and-the-marks-left-unchanged}
 
 A channel bound to one mark must be one that mark can accept, or gog refuses

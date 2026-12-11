@@ -14167,6 +14167,86 @@ fn a_set_color_paints_every_level_one_ink_and_draws_no_key() {
     assert!(!terraces.contains(legend_box), "one ink has no key");
 }
 
+/// Two tables of points at `(1, 1), (2, 2)` and `(3, 3), (4, 4)`, with `v` running
+/// 0 to 4 in the first and 0 to 100 in the second.
+fn two_ranges() -> HashMap<String, DataFrame> {
+    let table = |at: [f64; 2], v: [f64; 2]| DataFrame::new()
+        .with_float("x", at.to_vec()).with_float("y", at.to_vec()).with_float("v", v.to_vec());
+    HashMap::from([
+        ("a".to_string(), table([1.0, 2.0], [0.0, 4.0])),
+        ("b".to_string(), table([3.0, 4.0], [0.0, 100.0])),
+    ])
+}
+
+/// One attribute of every data dot, in the order drawn.
+fn dot_attr(svg: &str, attr: &str) -> Vec<String> {
+    let key = format!(" {attr}=\"");
+    svg.split("<circle ").skip(1)
+        .map(|c| c.split('>').next().unwrap_or(""))
+        .filter_map(|tag| tag.split(&key).nth(1).map(|v| v.split('"').next().unwrap_or("").to_string()))
+        .collect()
+}
+
+/// **A number column two layers read through one legend channel is one range
+/// across the plot** (ruled 2026-12-10). The plot draws one legend for `color`, and
+/// fitted per layer the 4 of the first table and the 100 of the second took the
+/// same darkest color under one key. `size` and `opacity` draw one legend each too,
+/// and joined the same way.
+#[test]
+fn layers_that_read_one_number_column_share_its_range() {
+    let data = two_ranges();
+    let plot = |ch: Channel| PlotSpec::new().x("x").y("y")
+        .layer(Layer::new(Mark::Point).data("a").encode(ch.clone(), "v"))
+        .layer(Layer::new(Mark::Point).data("b").encode(ch, "v"));
+    let svg = SvgRenderer::default().render(&plot(Channel::Color), &data);
+    let fills = dot_attr(&svg, "fill");
+    assert_eq!(fills.len(), 4, "four dots: {fills:?}");
+    let at = |t: f64| crate::render::palette::ramp_at(RAMP_BLUE, t);
+    assert_eq!(fills, [at(0.0), at(0.04), at(0.0), at(1.0)], "4 sits near the pale end of 0 to 100");
+    // Size: the 4 is a small dot beside the 100, not as large as it.
+    let svg = SvgRenderer::default().render(&plot(Channel::Size), &data);
+    // The four dots come first; the key's circles follow them.
+    let r: Vec<f64> = dot_attr(&svg, "r").iter().take(4).map(|r| r.parse().unwrap()).collect();
+    assert!(r[1] < r[3] && (r[0] - r[2]).abs() < 1e-9, "4 is smaller than 100: {r:?}");
+    // Opacity: the 4 is fainter than the 100.
+    let svg = SvgRenderer::default().render(&plot(Channel::Opacity), &data);
+    let o: Vec<f64> = dot_attr(&svg, "fill-opacity").iter().take(4).map(|o| o.parse().unwrap()).collect();
+    assert!(o[1] < o[3], "4 is fainter than 100: {o:?}");
+}
+
+/// **A floor's contour lines read the sheet's ramp** (ruled 2026-12-10). The levels
+/// of `path * contour * floor` are heights, so under a sheet colored by `h` each
+/// line takes the color the sheet's legend gives its height. Fitted on their own,
+/// the lines ran the whole ramp from their lowest level to their highest, and the
+/// top line took the color the key gave the sheet's peak.
+#[test]
+fn floor_contour_lines_read_the_ramp_of_the_sheet_above_them() {
+    let data = HashMap::from([("t".to_string(), grid_frame(8, 8))]);
+    let cube = || PlotSpec::new().data("t").x("x").y("y").z("h")
+        .coord(CoordSpace::Space(Default::default()));
+    let lines = || Layer::new(Mark::Path).transform(Transform::Contour).transform(Transform::Floor);
+    let strokes = |svg: &str| svg.lines()
+        .filter(|l| l.contains(r#"stroke-linecap="round""#))
+        .map(|l| l.split(r#"stroke=""#).nth(1).unwrap().split('"').next().unwrap().to_string())
+        .collect::<std::collections::BTreeSet<_>>();
+    let at = |t: f64| crate::render::palette::ramp_at(RAMP_BLUE, t);
+    // Alone, the lines are their own scale: the lowest level at the pale end, the
+    // highest at the dark one, under a key of levels.
+    let alone = SvgRenderer::default().render(&cube().layer(lines()), &data);
+    let inks = strokes(&alone);
+    assert!(inks.contains(&at(0.0)) && inks.contains(&at(1.0)), "alone, the ramp's two ends: {inks:?}");
+    assert!(alone.contains(">Level<"), "alone, a key of levels");
+    // Under a sheet colored by `h` (0 to 21), every level is a height on that scale.
+    let sheet = Layer::new(Mark::Surface).encode(Channel::Color, "h");
+    let both = SvgRenderer::default().render(&cube().layer(sheet).layer(lines()), &data);
+    let joined = strokes(&both);
+    assert!(!joined.is_empty(), "the floor lines are drawn");
+    assert!(!joined.contains(&at(0.0)) && !joined.contains(&at(1.0)),
+        "no level is the sheet's lowest or highest height: {joined:?}");
+    assert_ne!(inks, joined, "the lines moved onto the sheet's scale");
+    assert!(both.contains(">H<") && !both.contains(">Level<"), "one key, the sheet's column");
+}
+
 fn surface_faces(svg: &str) -> Vec<(String, String)> {
     svg.lines()
         .filter(|l| l.contains("<path d=\"M") && l.contains("fill-opacity"))

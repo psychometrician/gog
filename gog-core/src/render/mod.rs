@@ -83,20 +83,52 @@ pub(crate) struct Whole<'a> {
     /// category took the first table's first glyph, and the key listed the first
     /// table's categories alone. A reader took `c` for `a`.
     pub(crate) shared: Option<&'a HashMap<String, Vec<String>>>,
+    /// The plot-wide range of each number column that two or more layers read
+    /// through one legend channel, by channel and then by column. `None` for a
+    /// frame drawn on its own.
+    ///
+    /// The plot draws one legend for `color`, and it decodes one scale. Fitted per
+    /// layer, `color(v)` over 0 to 4 in one table and 0 to 100 in another drew the
+    /// 4 and the 100 in the same darkest color under one key, and a sheet colored by
+    /// `elevation` drew its floor's 180 m contour in the color its key gave to 193 m.
+    /// So the range is fitted over every layer that reads the column, as the
+    /// categories of a `shape` already are (`shared`).
+    pub(crate) joined: Option<&'a HashMap<Channel, HashMap<String, Joined>>>,
+    /// The column this layer's own `level` is a value of, when its `color` reads
+    /// the level it was cut at (`legality::legend_reading`): `level` is looked up
+    /// in [`joined`](Self::joined) under that column.
+    pub(crate) level_of: Option<&'a str>,
+}
+
+/// One column's values over every layer that reads it through one channel, and
+/// the stated scale that reads them: the first binding's, which legality has
+/// checked every other binding of the column states the same way.
+pub(crate) struct Joined {
+    pub(crate) vals: Vec<f64>,
+    pub(crate) def: Option<crate::ir::ChannelDef>,
 }
 
 impl<'a> Whole<'a> {
     /// A frame drawn in one piece, which is its own whole.
     #[cfg(test)]
     pub(crate) fn of(df: &'a DataFrame) -> Self {
-        Whole { unsplit: df, shares: vec![df], shared: None }
+        Whole { unsplit: df, shares: vec![df], shared: None, joined: None, level_of: None }
     }
 
-    /// The scale `field` is read by: its range over every share, with the
-    /// binding's stated ends laid over it.
+    /// The scale `field` is read by on `channel`: its range over every share, with
+    /// the binding's stated ends laid over it; or, when other layers read the same
+    /// column through the same channel, the range over all of them
+    /// ([`joined`](Self::joined)).
     pub(crate) fn scale(
-        &self, field: &str, def: Option<&crate::ir::ChannelDef>,
+        &self, channel: &Channel, field: &str, def: Option<&crate::ir::ChannelDef>,
     ) -> crate::scale::ChannelScale {
+        let column = match (channel, field) {
+            (Channel::Color, crate::transform::FIELD_LEVEL) => self.level_of.unwrap_or(field),
+            _ => field,
+        };
+        if let Some(j) = self.joined.and_then(|m| m.get(channel)).and_then(|m| m.get(column)) {
+            return crate::scale::ChannelScale::of(&j.vals, j.def.as_ref().or(def));
+        }
         let vals: Vec<f64> = self.shares.iter()
             .filter_map(|df| df.float_col(field))
             .flat_map(|col| col.iter().copied())
@@ -116,7 +148,7 @@ impl<'a> Whole<'a> {
         &self, layer: &crate::ir::Layer, channel: &Channel,
     ) -> crate::scale::ChannelScale {
         match layer.encodings.get(channel) {
-            Some(def) if self.has_numbers(&def.field) => self.scale(&def.field, Some(def)),
+            Some(def) if self.has_numbers(&def.field) => self.scale(channel, &def.field, Some(def)),
             _ => crate::scale::ChannelScale::unbound(),
         }
     }

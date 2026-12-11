@@ -338,24 +338,26 @@ data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
 추정한 밀도도 바닥에 그릴 수 있습니다. surface는 추정한 밀도를 높이로 나타냅니다. 같은 밀도를 바닥에 등고선(contour)으로 그리면, 곡면이 각 높이에 이르는 곳을 바닥에서 선으로 볼 수 있습니다.
 
 ```{r}
-data(iris_flowers) + surface * density + x(petal_length) + y(sepal_length) +
-  z(density, limits = c(-0.2, 0.4)) +
-  path * density * floor
+data(iris_flowers) + surface * density + color(density) +
+  x(petal_length) + y(sepal_length) + z(density, limits = c(-0.2, 0.4)) +
+  path * density * floor + palette("viridis")
 ```
 
-*"iris flowers에서: density로 도출한 surface, 그리고 또 density로 도출해 바닥에 놓은 path, x는 petal length, y는 sepal length, z는 -0.2부터 0.4까지의 density."*
+*"iris flowers에서: density로 도출한 surface, color는 density별, 그리고 또 density로 도출해 바닥에 놓은 path, x는 petal length, y는 sepal length, z는 -0.2부터 0.4까지의 density, viridis 팔레트로."*
+
+`color(density)`는 곡면을 밀도에 따라 칠하며, 곡면의 높이도 이 밀도로 정해집니다. 바닥의 등고선에는 `color()`를 따로 적지 않아도 됩니다. [`path * density`](marks/path.qmd#the-contour-path-density)가 선마다 그 선을 따라가는 밀도 값에 따라 색을 칠하기 때문입니다. 그래서 두 레이어는 범례 하나와 척도 하나를 함께 쓰고, 바닥의 선은 저마다 곡면에서 밀도가 같은 곳과 같은 색이 됩니다. 팔레트를 따로 정하지 않으면 색은 밝은 쪽에서 어두운 쪽으로 명도만 바뀝니다. `palette("viridis")`는 짙은 보라에서 초록을 거쳐 노랑으로 바뀌므로, 이웃한 높이끼리 색상도 다릅니다([순차형 색 램프](channels.qmd#ramps)). 그래서 선마다 곡면의 어느 부분에 해당하는지 쉽게 맞춰 볼 수 있습니다.
 
 바닥은 `z`축의 맨 아래에 있습니다. 바닥에 레이어를 놓아도 이 축이 시작하고 끝나는 값은 바뀌지 않습니다. 밀도는 0보다 작을 수 없고, 이 곡면에서 평평한 부분의 높이는 0입니다. `limits`를 적지 않으면 축이 0에서 시작하므로 바닥이 평평한 부분과 같은 높이에 놓이고, 곡면이 등고선을 가립니다. `limits = c(-0.2, 0.4)`라고 적으면 바닥이 곡면보다 아래로 내려가, 바닥과 곡면 사이로 등고선이 보입니다.
 
 tilt를 음수로 정하면 정육면체를 아래에서 올려다봅니다. 이때는 바닥이 여러분에게 가장 가까운 면이므로, 바닥에 놓은 레이어가 다른 어떤 것보다도 앞에 그려집니다. 아래는 앞의 그래프를 `tilt = -20`으로 다시 그린 것입니다.
 
 ```{r}
-data(iris_flowers) + surface * density + x(petal_length) + y(sepal_length) +
-  z(density, limits = c(-0.2, 0.4)) +
-  path * density * floor + space(tilt = -20)
+data(iris_flowers) + surface * density + color(density) +
+  x(petal_length) + y(sepal_length) + z(density, limits = c(-0.2, 0.4)) +
+  path * density * floor + palette("viridis") + space(tilt = -20)
 ```
 
-*"iris flowers에서: density로 도출한 surface, 그리고 또 density로 도출해 바닥에 놓은 path, x는 petal length, y는 sepal length, z는 -0.2부터 0.4까지의 density, tilt는 -20."*
+*"iris flowers에서: density로 도출한 surface, color는 density별, 그리고 또 density로 도출해 바닥에 놓은 path, x는 petal length, y는 sepal length, z는 -0.2부터 0.4까지의 density, viridis 팔레트로, tilt는 -20."*
 
 웹판에서는 위의 두 그래프 가운데 어느 것이든 위아래로 끌어 보십시오. 끄는 동안 정육면체를 옆에서 보는 각도인 `tilt = 0`을 지날 때마다, 등고선이 곡면 뒤에서 앞으로 나오거나 앞에서 뒤로 들어갑니다.
 
@@ -367,13 +369,13 @@ peek(maunga_whau)
 ```
 
 ```{r}
-data(maunga_whau) + surface + path * contour * floor +
-  x(east) + y(north) + z(elevation, limits = c(0, 200))
+data(maunga_whau) + surface + color(elevation) + path * contour * floor +
+  x(east) + y(north) + z(elevation, limits = c(0, 200)) + palette("viridis")
 ```
 
-*"Maunga Whau에서: surface, 그리고 또 contour로 도출해 바닥에 놓은 path, x는 east, y는 north, z는 0부터 200까지의 elevation."*
+*"Maunga Whau에서: surface, color는 elevation별, 그리고 또 contour로 도출해 바닥에 놓은 path, x는 east, y는 north, z는 0부터 200까지의 elevation, viridis 팔레트로."*
 
-바닥에는 지형도가, 그 위에는 이 지형도가 나타내는 화산이 그려집니다. 정육면체에서는 `contour`로 등고선을 그을 값을 `z(elevation)`으로 정하므로, 바닥의 선은 저마다 위의 곡면에서 높이가 같은 곳을 잇습니다. 그 높이는 선마다 100, 120, 140, 160, 180m 가운데 하나입니다. `limits = c(0, 200)`이라고 적으면 축이 0에서 시작합니다. 그러면 바닥이 곡면의 가장 낮은 곳보다 94m 아래로 내려가, 지형도와 곡면이 모두 보입니다.
+바닥에는 지형도가, 그 위에는 이 지형도가 나타내는 화산이 그려집니다. 정육면체에서는 `contour`로 등고선을 그을 값을 `z(elevation)`으로 정하므로, 바닥의 선은 저마다 위의 곡면에서 높이가 같은 곳을 잇습니다. 그 높이는 선마다 100, 120, 140, 160, 180m 가운데 하나입니다. 앞의 밀도 그래프와 마찬가지로 선과 곡면은 범례 하나를 함께 씁니다. 그래서 180m 선은 곡면에서 높이가 180m인 곳과 같은 색입니다. 이 색은 가장 높은 곳인 193m의 노란색에 가깝습니다. `limits = c(0, 200)`이라고 적으면 축이 0에서 시작합니다. 그러면 바닥이 곡면의 가장 낮은 곳보다 94m 아래로 내려가, 곡면과 그 아래의 선 사이에 간격이 생깁니다.
 
 화산을 그릴 때처럼 곡면을 그리고 그 등고선을 바닥에 그으면, 경사 하강법(gradient descent)이 어떻게 진행되는지도 볼 수 있습니다. 모형은 가중치(weight)를 어떻게 정하느냐에 따라 틀리는 정도가 달라지는데, 이 정도를 손실(loss)이라고 합니다. 경사 하강법은 손실이 가장 낮은 곳을 찾아 모형의 가중치를 구하는 방법입니다. 어느 한 곳에서 시작해, 내리막 방향으로 한 걸음씩 내려가기를 되풀이합니다. `descent_surface` 데이터에는 이런 손실의 예가 하나 들어 있습니다. 두 가중치 `w1`과 `w2`를 가로세로 일정한 간격으로 바꾸어 가며, 그때마다 손실을 구해 두었습니다. 이 손실이 이루는 골짜기는 `w1` 방향으로는 길고 완만하며, 골짜기를 가로지르는 `w2` 방향으로는 10배 가파릅니다. `descent_steps` 데이터에는 경사 하강법이 지나간 곳이 차례로 들어 있습니다. 첫 행은 시작한 곳(`w1 = -2.8`, `w2 = 1.2`)이고, 그 뒤의 행 30개는 걸음마다 이른 곳입니다.
 
@@ -384,16 +386,17 @@ peek(descent_steps)
 ```
 
 ```{r}
-data(descent_surface) + surface + style(color = "lightgray") +
+data(descent_surface) + surface +
+  style(color = "lightgray", border_color = "gray", border_size = 0.3) +
   path * contour * floor +
   data(descent_steps) + point + style(color = "firebrick") +
   data(descent_steps) + path * floor + style(color = "firebrick") +
-  x(w1) + y(w2) + z(loss, limits = c(-8, 16))
+  x(w1) + y(w2) + z(loss, limits = c(-8, 16)) + palette("viridis")
 ```
 
-*"descent surface 데이터에서: surface, 그리고 또 contour로 도출해 바닥에 놓은 path; 그다음 descent steps에서: point; 그다음 다시 descent steps에서: 바닥에 놓은 path, x는 w1, y는 w2, z는 -8부터 16까지의 loss."*
+*"descent surface 데이터에서: surface, 그리고 또 contour로 도출해 바닥에 놓은 path; 그다음 descent steps에서: point; 그다음 다시 descent steps에서: 바닥에 놓은 path, x는 w1, y는 w2, z는 -8부터 16까지의 loss, viridis 팔레트로."*
 
-점은 시작한 곳과 걸음마다 이른 곳을 손실 곡면 위에 찍은 것으로, 저마다 그곳의 손실만큼의 높이에 놓입니다. 바닥을 보면 경로가 왜 지그재그로 나아가는지 알 수 있습니다. 경사 하강법은 걸음마다 곧장 내리막 방향으로 내려가는데, 이 좁은 골짜기에서는 내리막 방향이 골짜기를 따라가는 쪽보다 골짜기를 가로지르는 쪽에 가깝습니다. 그래서 바닥의 경로는 걸음마다 골짜기의 한쪽에서 맞은편으로 건너가면서, 골짜기를 따라서는 손실이 가장 낮은 곳의 바로 아래, 바닥 한가운데를 향해 조금씩 나아갑니다. 문장 중간에 적은 데이터는 바로 뒤에 쓴 마크 하나에만 적용되므로([그래프의 데이터와 레이어 하나의 데이터](data.qmd#the-plots-table-and-a-layers-table)), 바닥에 경로를 그리는 레이어 앞에도 `data(descent_steps)`를 한 번 더 적어야 합니다.
+곡면은 빨간 걸음이 잘 보이도록 밝은 회색으로 칠했습니다. 곡면에 그은 가는 회색 격자는 `border_color`와 `border_size`로 정한 것으로, 곡면이 휘어진 모양을 보여 줍니다. 바닥의 등고선은 저마다 그 선이 나타내는 손실 값에 따라 색이 정해집니다. 점은 시작한 곳과 걸음마다 이른 곳을 손실 곡면 위에 찍은 것으로, 저마다 그곳의 손실만큼의 높이에 놓입니다. 바닥을 보면 경로가 왜 지그재그로 나아가는지 알 수 있습니다. 경사 하강법은 걸음마다 곧장 내리막 방향으로 내려가는데, 이 좁은 골짜기에서는 내리막 방향이 골짜기를 따라가는 쪽보다 골짜기를 가로지르는 쪽에 가깝습니다. 그래서 바닥의 경로는 걸음마다 골짜기의 한쪽에서 맞은편으로 건너가면서, 골짜기를 따라서는 손실이 가장 낮은 곳의 바로 아래, 바닥 한가운데를 향해 조금씩 나아갑니다. 문장 중간에 적은 데이터는 바로 뒤에 쓴 마크 하나에만 적용되므로([그래프의 데이터와 레이어 하나의 데이터](data.qmd#the-plots-table-and-a-layers-table)), 바닥에 경로를 그리는 레이어 앞에도 `data(descent_steps)`를 한 번 더 적어야 합니다.
 
 정육면체에서는 `zone`을 바닥에 놓을 때만 그릴 수 있습니다. 바닥에 놓은 zone은 평면 그래프에서와 똑같이 `bin`으로 나눈 칸이나 밀도를 단계로 나눈 부분을 칠합니다. 아래 그래프에서는 점들로 밀도를 추정하고, 그 밀도를 단계로 나눈 부분을 점들 아래의 바닥에 칠합니다.
 

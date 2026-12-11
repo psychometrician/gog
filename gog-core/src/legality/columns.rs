@@ -907,6 +907,68 @@ pub(super) fn check_legend_columns(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
     }
 }
 
+/// **One column on one legend channel is read on one scale, so its bindings state
+/// that scale alike** (ruled 2026-12-10). A number column that two layers read
+/// through `color`, `size` or `opacity` is fitted over both, because the plot draws
+/// one legend for the channel. Its stated `limits`, `scale` and `reverse` are that
+/// one scale's, and a binding that states them differently from another asks for a
+/// second scale the plot cannot key: `color(v, limits = …)` in one layer and
+/// `color(v)` in another drew two scales under the first one's legend. Refused, and
+/// pointed at stating the same in each binding, or in none.
+pub(super) fn check_legend_scales(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
+    fn stated(def: &ChannelDef) -> (Option<crate::scale::Warp>, (Option<f64>, Option<f64>), bool) {
+        (crate::scale::warp_of(Some(def)), crate::scale::domain_of(Some(def)), def.reverses())
+    }
+    fn written(c: &str, def: &ChannelDef) -> String {
+        let mut args = vec![format!("`{c}({}", def.field)];
+        if def.limits.is_some() { args.push("limits = …".into()); }
+        if def.scale.is_some() { args.push("scale = …".into()); }
+        if def.reverse.is_some() { args.push("reverse = …".into()); }
+        format!("{})`", args.join(", "))
+    }
+    for ch in [Channel::Color, Channel::Size, Channel::Opacity] {
+        let mut first: Vec<(&ChannelDef, &Mark)> = Vec::new();
+        for layer in &spec.layers {
+            let Some(cd) = layer.encodings.get(&ch) else { continue };
+            // A column of categories has no range to state; a column the table
+            // does not hold is one a transform writes, and is numbers.
+            let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
+            if table.and_then(|df| actual_type(df, &cd.field)) == Some(VarType::Discrete) {
+                continue;
+            }
+            let Some(&(d0, m0)) = first.iter().find(|(d, _)| d.field == cd.field) else {
+                first.push((cd, &layer.mark));
+                continue;
+            };
+            let (a, b) = (stated(d0), stated(cd));
+            if a == b {
+                continue;
+            }
+            let differs: Vec<&str> = [("limits", a.1 != b.1), ("scale", a.0 != b.0), ("reverse", a.2 != b.2)]
+                .into_iter().filter(|(_, d)| *d).map(|(n, _)| n).collect();
+            let them = if differs.len() > 1 { "them" } else { "it" };
+            let differs = differs.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(" and ");
+            let c = channel_name(&ch);
+            let (one, other) = if *m0 == layer.mark {
+                (format!("one `{}`", mark_name(m0)), format!("another `{}`", mark_name(&layer.mark)))
+            } else {
+                (format!("the `{}`", mark_name(m0)), format!("the `{}`", mark_name(&layer.mark)))
+            };
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{c}({f})` is read by one legend, so every layer that maps `{f}` to \
+                     `{c}` is read on one scale, and two bindings state that scale differently: \
+                     {w0} on {one}, and {w1} on {other}. Give both bindings the same {differs}, \
+                     or leave {them} out of both.",
+                    f = cd.field, w0 = written(c, d0), w1 = written(c, cd),
+                ),
+            });
+            break;
+        }
+    }
+}
+
 /// **A share named where the chain only counts** (ruled 2026-10-11, the mirror of
 /// [`replaced_by_a_share`]): `text * count + label(proportion)` was told to check the
 /// spelling of a name `proportion` writes. It is told the chain writes `count` and no

@@ -614,7 +614,7 @@ pub(crate) fn collect_legends(
         };
         let Some(df)  = src                  else { continue };
         let Some(col) = df.float_col(field)  else { continue };
-        let sc = drawn_scale(wholes.get(i), col, field, def);
+        let sc = drawn_scale(wholes.get(i), &Channel::Color, col, field, def);
         let ramp = resolve_ramp(&spec.palette);
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
         // Largest at the top, so the strip runs the way the axis does.
@@ -782,7 +782,7 @@ pub(crate) fn collect_legends(
     'size: for (i, layer) in spec.layers.iter().enumerate().filter(|_| keyed(spec, &Channel::Size)) {
         let Some(def) = layer.encodings.get(&Channel::Size) else { continue };
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Size, &def.field) else { continue };
-        let sc = drawn_scale(wholes.get(i), col, &def.field, Some(def));
+        let sc = drawn_scale(wholes.get(i), &Channel::Size, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Size, &def.field);
         // Every layer sized by this column is decoded here, each by its own glyph.
         let glyphs = key_glyphs(spec, &Channel::Size, &def.field);
@@ -807,7 +807,7 @@ pub(crate) fn collect_legends(
     'opacity: for (i, layer) in spec.layers.iter().enumerate().filter(|_| keyed(spec, &Channel::Opacity)) {
         let Some(def) = layer.encodings.get(&Channel::Opacity) else { continue };
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Opacity, &def.field) else { continue };
-        let sc = drawn_scale(wholes.get(i), col, &def.field, Some(def));
+        let sc = drawn_scale(wholes.get(i), &Channel::Opacity, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
         let glyphs = key_glyphs(spec, &Channel::Opacity, &def.field);
         let at: Vec<(f64, f64)> = key_stops(&sc, col, [0.0, 0.5, 1.0]);
@@ -918,10 +918,10 @@ fn key_stops(sc: &ChannelScale, col: &[f64], fracs: [f64; 3]) -> Vec<(f64, f64)>
 }
 
 fn drawn_scale(
-    whole: Option<&Whole<'_>>, col: &[f64], field: &str, def: Option<&ChannelDef>,
+    whole: Option<&Whole<'_>>, channel: &Channel, col: &[f64], field: &str, def: Option<&ChannelDef>,
 ) -> ChannelScale {
     match whole {
-        Some(w) if w.has_numbers(field) => w.scale(field, def),
+        Some(w) if w.has_numbers(field) => w.scale(channel, field, def),
         _ => ChannelScale::of(col, def),
     }
 }

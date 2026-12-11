@@ -6936,3 +6936,18 @@ test("`contour` traces a measured grid flat and in the cube, and refuses with a 
   refuses(() => render_svg(flat(layer(zone, contour), color(col.height), style({ color: "black" }))),
     /write `path \* contour` with `style\(color = "black"\)`/);
 });
+
+// One scale per legend column (ruled 2026-12-10): layers that color by one number
+// column read one range, so the 4 of one table is not the 100 of another, and two
+// bindings of the column that state its scale differently are refused.
+test("layers that color by one number column read one range", () => {
+  const a = { x: [1, 2], y: [1, 2], v: [0, 4] };
+  const b = { x: [3, 4], y: [3, 4], v: [0, 100] };
+  const svg = render_svg(plot(data(a), point, color(col.v), data(b), point, color(col.v), x(col.x), y(col.y)));
+  const fills = [...svg.matchAll(/<circle [^>]*fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+  assert.equal(fills.length, 4, `four dots: ${fills}`);
+  assert.ok(fills[1] !== fills[3] && fills[0] === fills[2], `\`color(v)\` over two tables reads one range: ${fills}`);
+  refuses(() => render_svg(plot(data(a), point, color(col.v, { limits: [0, 200] }),
+    data(b), point, color(col.v), x(col.x), y(col.y))),
+    /Give both bindings the same `limits`, or leave it out of both/);
+});
