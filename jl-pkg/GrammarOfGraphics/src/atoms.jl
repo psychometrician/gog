@@ -105,9 +105,9 @@ returns. Add it to a plot with `+`, or join a transform to it with `*`."""
 # The paragraph a word's help gives when Julia's `Base` exports the same name.
 base_name_help(name::AbstractString) = """
 Julia's `Base` also has a `$name`, so your script must say which one it uses.
-The first line of the example imports gog's word, together with the eight other
+The first line of the example imports gog's word, together with the nine other
 words of the grammar that `Base` also has:
-`using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map`.
+`using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor`.
 After that line, `Base.$name` still gives Julia's own `$name`. At the REPL,
 `?$name` shows this help after that line; before it, `?GrammarOfGraphics.$name`
 does."""
@@ -116,7 +116,7 @@ does."""
 # session that loads it.
 statistics_name_help(name::AbstractString) = """
 Julia's `Statistics` library also has a `$name`. A session that loads it with
-`using Statistics` must say which one it uses, as for the nine names `Base`
+`using Statistics` must say which one it uses, as for the ten names `Base`
 shares with gog: `using GrammarOfGraphics: mean, median, quantile`."""
 
 """
@@ -279,7 +279,7 @@ $(base_name_help("step"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 sales = (year = [2019, 2020, 2021, 2022, 2023],
          sales = [120, 135, 128, 150, 162])
@@ -661,7 +661,7 @@ $(base_name_help("count"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 cars = (cylinders = ["6", "6", "4", "6", "8", "6", "8", "4"],)
 
@@ -685,7 +685,7 @@ $(base_name_help("sum"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 titanic = (travel_class = ["1st", "2nd", "3rd", "Crew", "1st", "2nd", "3rd", "Crew"],
            people = [122, 167, 528, 673, 203, 118, 178, 212])
@@ -747,7 +747,7 @@ $(base_name_help("max"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 trees = (age = [118, 484, 664, 1004, 118, 484, 664, 1004, 118, 484, 664, 1004],
          circumference = [30, 58, 87, 115, 33, 69, 111, 156, 30, 51, 75, 108])
@@ -769,7 +769,7 @@ $(base_name_help("min"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 trees = (age = [118, 484, 664, 1004, 118, 484, 664, 1004, 118, 484, 664, 1004],
          circumference = [30, 58, 87, 115, 33, 69, 111, 156, 30, 51, 75, 108])
@@ -812,7 +812,7 @@ and nothing it returns. Join it to a mark with `*`.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 titanic = (travel_class = ["1st", "2nd", "3rd", "Crew", "1st", "2nd", "3rd", "Crew"],
            survived = ["No", "No", "No", "No", "Yes", "Yes", "Yes", "Yes"],
@@ -858,6 +858,52 @@ p = data(cars) + point + text * repel + x(:wt) + y(:mpg) + label(:car)
 ```
 """
 const repel      = transform_atom("repel")
+
+# `floor` lays a layer on the cube's floor, its bottom face, the plane of `x` and `y`
+# (spec §15, ruled 2026-12-10). It computes nothing and keeps every row, like
+# the collision modifiers, and is bare like them, since the floor is one place.
+"""
+    floor
+
+Lays a layer flat on the floor of the cube.
+
+`floor` computes nothing and keeps every row: it moves a whole layer down to the
+floor of the cube. Like a transform, it is joined to a mark with `*`, after any
+statistic: `path * density * floor`.
+
+`point * floor`, `path * floor`, `text * floor` and `zone * floor` draw the layer
+flat on the floor of a three-dimensional plot: the bottom face of the cube, the
+plane of `x` and `y`. `point + point * floor` draws a cloud of points and its
+shadow, and `surface * density + path * density * floor` draws a density as a
+sheet with its contour lines underneath. The floor is at the bottom of the `z`
+axis, and a layer on the floor does not change the axis's range; for a gap between
+a sheet and its floor, set the range with `z(:column, limits = (low, high))`. When
+you look from below, with a negative `space(tilt = )`, the floor is drawn over the
+rest of the plot.
+
+Only a plot with a cube has a floor, so another layer must be drawn at a height,
+from `z()` or a computed height. A `z()` written after the floor layer is the
+plot's height, as any position is. A `bar`, `box` or `interval` is already drawn
+over a cell of the floor, and a flat `surface` is drawn with `zone`.
+
+$(base_name_help("floor"))
+
+`floor` is an [`Atom`](@ref) itself, written bare, so there is nothing to call and
+nothing it returns.
+
+# Examples
+```julia
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
+flowers = (sepal_length = [5.1, 4.9, 7.0, 6.4, 6.3, 5.8],
+           sepal_width = [3.5, 3.0, 3.2, 3.2, 3.3, 2.7],
+           petal_length = [1.4, 1.4, 4.7, 4.5, 6.0, 5.1])
+
+# Each flower in three measurements, and its shadow on the floor.
+p = data(flowers) + point + x(:sepal_length) + y(:sepal_width) + z(:petal_length) +
+    point * floor + style(color = "lightgray")
+```
+"""
+const floor      = transform_atom("floor")
 
 # `bin` — equal-width buckets. How many dimensions it cuts is the mark's answer.
 """
@@ -1212,7 +1258,7 @@ $(base_name_help("range"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 flowers = (species = ["setosa", "setosa", "setosa", "setosa",
                       "versicolor", "versicolor", "versicolor", "versicolor",
@@ -1455,7 +1501,7 @@ $(base_name_help("stack"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 titanic = (travel_class = ["1st", "2nd", "3rd", "Crew", "1st", "2nd", "3rd", "Crew"],
            survived = ["No", "No", "No", "No", "Yes", "Yes", "Yes", "Yes"],
@@ -1531,7 +1577,7 @@ Returns an [`Atom`](@ref) that `*` joins to a mark.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 sales = (year = [2019, 2020, 2021, 2022, 2023],
          sales = [120, 135, 128, 150, 162])
@@ -2613,7 +2659,7 @@ Returns an [`Atom`](@ref), which `+` adds to a plot.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 cars = (cylinders = ["6", "6", "4", "6", "8", "6", "8", "4"],)
 
@@ -2661,7 +2707,7 @@ Returns an [`Atom`](@ref), which `+` adds to a plot.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 titanic = (travel_class = ["1st", "2nd", "3rd", "Crew", "1st", "2nd", "3rd", "Crew"],
            people = [122, 167, 528, 673, 203, 118, 178, 212])
@@ -2852,7 +2898,7 @@ $(base_name_help("map"))
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 quakes = (lat = [-20.42, -20.62, -26, -17.97, -20.42, -19.68, -11.7, -28.11],
           long = [181.62, 181.03, 184.1, 181.66, 181.96, 184.31, 166.1, 181.93],
@@ -3032,7 +3078,7 @@ $HELP_CHANNEL_RETURNS
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
         mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
@@ -4400,7 +4446,7 @@ Returns an [`Atom`](@ref), which `+` adds to a plot.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
         mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
         hp = [110, 110, 93, 110, 175, 105, 245, 62],
@@ -4464,7 +4510,7 @@ Returns an [`Atom`](@ref), which `+` adds to a plot.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
         mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
         hp = [110, 110, 93, 110, 175, 105, 245, 62],

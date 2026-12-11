@@ -148,7 +148,7 @@ grid does not show; [Channels](channels.qmd) lists the types.
 The second crossing: not what a mark maps, but what it *derives*. A transform
 is joined to its mark with `*` (`bar * bin`, `interval * range`,
 `point * jitter`), and which transform a mark takes is decided by the mark's geometry against the
-transform's kind. There are three kinds, and each has its own grid below.
+transform's kind. There are four kinds, and each has its own grid below.
 
 Each cell holds one of three symbols:
 
@@ -179,7 +179,7 @@ tf_block <- function(cls) {
 
 ### Statistics: a value per group {#statistics-a-value-per-group}
 
-The first of the three kinds is also the largest. Most summarizing transforms
+The first of the four kinds is also the largest. Most summarizing transforms
 reduce the data to one value at each x: a bin's count, a group's `mean`, a
 smoothed height. Any mark that draws a value at each x can draw that summary, so
 those marks are ✅ under every summary. That is why a distribution has several
@@ -292,6 +292,24 @@ takes no statistic, yet it still takes `dodge`. Setting grouped boxes side by
 side is a question about position, and that is orthogonal to the summary each
 box already carries.
 
+### The floor: a layer drawn flat {#the-floor-a-layer-drawn-flat}
+
+The fourth kind has one transform. `floor` draws a layer flat on the floor of a
+cube ([A layer on the floor](space.qmd#a-layer-on-the-floor)), so a mark takes
+it only if the mark can be drawn flat:
+
+```{r}
+#| echo: false
+#| results: asis
+tf_block("floor")
+```
+
+Four marks take `floor`: `point`, `path`, `text` and `zone`. A `bar`, `box` or
+`interval` is refused: each is already drawn over a cell of the floor and
+measures along `z`, and the message says to remove `* floor`. The other marks
+are refused too, and most of those messages name a mark that can be drawn flat, such
+as `path` for a `line`.
+
 ## Transforms and transforms {#transforms-and-transforms}
 
 The third crossing is the only one where a mark does not appear. Two transforms
@@ -301,7 +319,8 @@ one rule.
 
 A transform gives one answer for each **cell** of the data. A cell is a bin, a
 group, or one point on a curve. A transform also has a **job**. There are four
-of them, and every transform in gog fills at least one, except `repel`:
+of them, and every transform in gog fills at least one, except `repel` and
+`floor`:
 
 | job | the question it answers | the transforms that answer it |
 |:--|:--|:--|
@@ -332,6 +351,12 @@ are still refused, because no mark takes both; the grid marks them ∅. `flow`,
 fill all four jobs at once. Each computes the whole picture, so `repel` is the
 only transform that composes with one. No mark takes `cluster` and `repel`
 together, though.
+
+`floor` fills no job either. The position job arranges the marks that share a
+cell, and `floor` keeps every mark at its own `x` and `y`. It moves the whole
+layer down to the floor. Its row has a `—` only beside `partition`, `flow`,
+`layout` and `cluster`. Those four place their cells by their own rule, not on
+the plot's `x` and `y`, so their cells have no position on the floor.
 
 Two transforms compose when they do different jobs, and contradict when they do
 the same one. Each cell holds one extent, one measure, one scale and one
@@ -380,8 +405,8 @@ the same. The engine computes the extent first and the position last. Write the
 transforms in that order, and the sentence reads in the order the work is done.
 The `·` on the diagonal pairs a transform with
 itself. Written twice, a transform repeats its own job, and the engine refuses
-it like any other repeat. `repel` has no job to repeat, so it is the one
-transform the engine lets you write twice.
+it like any other repeat. `repel` and `floor` have no job to repeat, so they are
+the two transforms the engine lets you write twice.
 
 Eleven transforms measure, so no two of them combine: read their rows against
 each other, and every cell between two of them is `—`. That is why chains such
@@ -430,8 +455,10 @@ the marks are asked which transforms they take, every chain of three or four
 takes one of the shapes below. Two names in angle brackets stand for a family
 rather than a transform: `<aggregation>` is any of `sum`, `mean`, `median`,
 `max`, `min`, `quantile`, and `<collision modifier>` is `dodge`, `stack` or
-`jitter`, whichever the mark takes. `repel` fills no job, so the table leaves it
-out: a `text` layer can add it to any chain it takes.
+`jitter`, whichever the mark takes. `repel` and `floor` fill no job, so the table
+leaves them out. A `text` layer can add `repel` to any chain it takes. A
+`point`, `path`, `text` or `zone` layer can add `floor` to any chain it takes in
+a cube, except one with `partition`, `flow`, `layout` or `cluster`.
 
 ```{r}
 #| echo: false
@@ -448,6 +475,7 @@ out: a `text` layer can add it to any chain it takes.
 # `repel` is left out of the shapes altogether, as the prose says: it fills no job,
 # so a `text` layer can add it to any chain. Folded into the collision slot, it
 # printed chains of three with two slots and chains of four that filled three jobs.
+# `floor` fills no job either, and is left out for the same reason.
 fam <- c(sum = "<aggregation>", mean = "<aggregation>", median = "<aggregation>",
          max = "<aggregation>", min = "<aggregation>", quantile = "<aggregation>",
          dodge = "<collision modifier>", stack = "<collision modifier>",
@@ -467,7 +495,7 @@ tlegal <- setNames(rules$transform_cells$state,
 pairok <- setNames(rules$chain_cells$legal, paste(rules$chain_cells$a, rules$chain_cells$b))
 shapes <- list()
 for (m in rules$marks$name[rules$marks$drawable]) {
-  take <- Filter(function(t) t != "repel" && tlegal[[paste(t, m)]] != "none",
+  take <- Filter(function(t) !(t %in% c("repel", "floor")) && tlegal[[paste(t, m)]] != "none",
                  rules$transforms$name)
   for (k in c(3, 4)) {
     if (length(take) < k) next
@@ -565,7 +593,10 @@ right, and a cube has no left to right. So they are **decided**: the grammar
 forbids them in a cube, and the refusal names `path` instead. `rule` and
 `zone` are **blocked**, as their `z` cells are. A plane and a slab have no
 single depth to sort by. Placing one among the data means computing which shape
-hides which, and the engine does not do that ([Space](space.qmd)).
+hides which, and the engine does not do that ([Space](space.qmd)). A `zone` on
+the floor is on a face of the cube, not among the data, so `zone * floor` is
+drawn ([A layer on the floor](space.qmd#a-layer-on-the-floor)). The blank is for
+a `zone` anywhere else in the cube.
 
 `polar` matches `flat`: the same twelve marks draw, and the same two do not.
 Every mark that draws on the page also draws in the circle. Bending the plane

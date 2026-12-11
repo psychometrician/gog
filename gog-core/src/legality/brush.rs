@@ -99,7 +99,7 @@ fn replaces_rows(t: &str) -> String {
 }
 
 pub(super) fn transform_collapses_rows(t: &Transform) -> bool {
-    !is_collision_modifier(t) && *t != Transform::Bounds
+    !computes_nothing(t) && *t != Transform::Bounds
 }
 
 /// Can this layer's rows answer a selection? [`mark_takes_selection`] asks it of

@@ -100,6 +100,7 @@ import {
   space,
   stack,
   repel,
+  floor,
   step,
   straight,
   style,
@@ -6849,4 +6850,34 @@ test("`values` chooses each category's glyph or pattern, by name or in order", (
   assert.ok(!("values" in shapeOf(pts(shape(col.g)))), "no `values`, no `values` key");
   assert.deepEqual(shapeOf(pts(shape(col.g, { values: { a: "star" } }))).values, { a: "star" });
   assert.deepEqual(shapeOf(pts(shape(col.g, { values: "star" }))).values, ["star"]);
+});
+
+// `floor`: a layer laid on the cube's floor (spec §15, ruled 2026-12-10). A
+// placement: it computes nothing, goes in `layer()`, and travels as one more
+// transform. The floor is painted under the cube from above and over it from
+// below, and a plot with no cube is refused toward one.
+test("`layer(point, floor)` lays a layer on the cube's floor, first from above and last from below", () => {
+  const t = { a: [0, 1, 2], b: [0, 2, 1], h: [1, 5, 3] };
+  const shadow = (tilt) => plot(data(t), x(col.a), y(col.b), z(col.h),
+    point, style({ color: "steelblue" }),
+    layer(point, floor), style({ color: "firebrick" }), space({ tilt }));
+  assert.deepEqual(shadow(25).spec.layers[1].transforms, ["floor"]);
+  for (const [tilt, first] of [[25, true], [-25, false]]) {
+    const svg = render_svg(shadow(tilt));
+    const under = svg.indexOf('fill="firebrick"');
+    const over = svg.indexOf('fill="steelblue"');
+    assert.ok(under >= 0 && over >= 0, "both layers of the floor plot should draw");
+    assert.equal(under < over, first, `at tilt ${tilt} the floor is painted in the wrong order`);
+  }
+  // A `z()` written after the floor layer is shared, as any position is.
+  assert.equal(
+    render_svg(plot(data(t), x(col.a), y(col.b), point, layer(point, floor), z(col.h))),
+    render_svg(plot(data(t), x(col.a), y(col.b), z(col.h), point, layer(point, floor))),
+    "a z() written after the floor layer should be the plot's height");
+  refuses(() => render_svg(plot(data(t), x(col.a), y(col.b), point, layer(point, floor))),
+    /this plot has no cube/);
+  refuses(() => render_svg(plot(data(t), x(col.a), y(col.b), z(col.h), point, layer(bar, floor))),
+    /cannot lie on the cube's floor/);
+  // Called by mistake, it names a mark that takes it; a bar refuses `floor`.
+  refuses(() => floor(), /e\.g\. `layer\(point, floor\)`/);
 });

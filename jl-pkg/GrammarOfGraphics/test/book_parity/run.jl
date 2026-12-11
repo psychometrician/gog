@@ -23,7 +23,7 @@ using SHA
 using Dates
 using CategoricalArrays
 using GrammarOfGraphics
-using GrammarOfGraphics: bin, count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: bin, count, sum, min, max, range, size, step, stack, map, floor
 
 const HERE = @__DIR__
 const ROOT = abspath(joinpath(HERE, "..", "..", "..", ".."))
@@ -94,10 +94,10 @@ function evaluate(source::AbstractString, tables::Dict{String,Any})
     Core.eval(sandbox, :(using CategoricalArrays))
     # A date in a sentence (`ticks`, `limits`) is written `Date(2024, 3, 1)`.
     Core.eval(sandbox, :(using Dates: Date, DateTime))
-    # The nine kernel words Base also exports. Without this the sentence would
-    # die on an ambiguity that is Julia's, not the grammar's.
+    # The ten kernel words Base also exports, and `bin`. Without this the sentence
+    # would die on an ambiguity that is Julia's, not the grammar's.
     Core.eval(sandbox, :(using GrammarOfGraphics: bin, count, sum, min, max,
-                                                  range, size, step, stack, map))
+                                                  range, size, step, stack, map, floor))
     for (name, table) in tables
         Core.eval(sandbox, Expr(:(=), Symbol(name), table))
     end

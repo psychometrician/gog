@@ -326,13 +326,15 @@ is gone when the page reloads, but the camera button saves the plot with its
 stamps as a picture file. A note drawn with `text` and `path` is part of the
 sentence, so it is drawn again every time, for anyone who has the data.
 
-## Two transforms, and the rest refused {#two-transforms-and-the-rest-refused}
+## Two transforms that change rows, the rest refused {#two-transforms-and-the-rest-refused}
 
 Every path so far has been drawn directly from the rows. The next question is
 what happens when a transform changes the rows before the path draws them.
-`line`, `step`, `area` and `ribbon` compose with many transforms. `path`
-composes with two, `density` and [`cluster`](../cluster.qmd), and refuses every
-other transform. The summaries show the reason most clearly. [What it
+`line`, `step`, `area` and `ribbon` compose with many transforms. Of the
+transforms that change the rows, `path` composes with two, `density` and
+[`cluster`](../cluster.qmd), and refuses every other one. A third transform,
+`floor`, changes no row: it draws the path flat on the floor of a cube
+([Transforms it takes](#transforms-it-takes)). The summaries show most clearly why a path refuses the others. [What it
 refuses](#what-it-refuses) shows `path * mean` being refused.
 
 A summary replaces the rows. `mean` reduces each country to one number, so what
@@ -840,10 +842,11 @@ the ones it refuses:
 mark_transforms("path")
 ```
 
-The plots below show the two transforms a path takes. Each one returns its new
-rows in an order that means something. The path joins them in that order, as
-[Two transforms, and the rest refused](#two-transforms-and-the-rest-refused)
-explains.
+The plots below show the three transforms a path takes. `density` and
+`cluster` each return new rows in an order that means something. The path joins
+them in that order, as [Two transforms that change rows, the rest
+refused](#two-transforms-and-the-rest-refused) explains. `floor` keeps the rows
+as they are.
 
 **Counting.** Of the four counting transforms, a path takes only `density`, and
 only with a number on both `x` and `y`. `density` then estimates how closely the
@@ -862,6 +865,24 @@ sepal width."*
 
 The rings mark two crowded places. Setosa's short, wide sepals make the small
 group at the left, and the other two species share the larger one.
+
+**On the floor.** In a [cube](../space.qmd), `floor` draws a path flat on the
+floor, the bottom face of the cube. It keeps the rows and their order. The two
+gliders of the `thermals` table, shown in [A path in the cube](#a-path-in-the-cube),
+are drawn again on the floor, which shows the track each glider flew over the
+ground:
+
+```{r}
+data(thermals) + path + x(east) + y(north) + z(altitude, limits = c(0, 2600)) +
+  color(glider) +
+  path * floor + color(glider) + style(opacity = 0.5) + title("path * floor")
+```
+
+*"Given the thermals: paths colored by glider, and also paths on the floor
+colored by glider, x is east, y is north, z is altitude from 0 to 2600."*
+
+`limits = c(0, 2600)` starts the `z` axis at 0, so the floor is at an altitude of 0
+([`floor`](../transforms.qmd#floor-a-layer-on-the-cubes-floor)).
 
 **Layouts.** `cluster` joins the closest categories into a tree, and the path
 draws that tree. It needs a column of values, a second column after `over =`
@@ -890,8 +911,8 @@ far apart their amounts are. Beans
 and lentils join lowest, so they are the two most alike, and almonds join the
 rest at the top. [Cluster](../cluster.qmd) explains how the tree is built.
 
-A path refuses every transform in the Refuses column above. [Two transforms, and
-the rest refused](#two-transforms-and-the-rest-refused) gives the reason, using
+A path refuses every transform in the Refuses column above. [Two transforms that
+change rows, the rest refused](#two-transforms-and-the-rest-refused) gives the reason, using
 the summaries: the new rows have no order of their own for a path to follow.
 [`line`](line.qmd) draws the counts, the summaries, the fitted lines and the
 running total, joined from left to right. [`interval`](interval.qmd) and
@@ -957,7 +978,7 @@ row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
 
 A path refuses three kinds of sentence: a summary, a `bandwidth` on `density`,
 and a split that leaves one row in every series. A summary is the first. A path draws the rows in their order, and a
-summary replaces those rows, as [Two transforms, and the rest
+summary replaces those rows, as [Two transforms that change rows, the rest
 refused](#two-transforms-and-the-rest-refused) explained:
 
 ```{r}

@@ -417,7 +417,13 @@ pub(super) fn synth_axis_takes_its_measure_name(
 /// `space_of` puts a plot in the cube by: a density's contour lines and cells also
 /// estimate over the floor, but they draw the estimate as rings and color, so they
 /// stand at a height only when their rows carry the cube's column.
+///
+/// A layer on the floor (`* floor`) computes none, whatever its transforms: it lies
+/// at the bottom of the cube and never names the height (spec §15, 2026-12-10).
 pub fn computed_height(layer: &Layer) -> Option<&'static str> {
+    if layer.on_floor() {
+        return None;
+    }
     if banded_surface(layer) {
         return Some(crate::transform::FIELD_LEVEL);
     }

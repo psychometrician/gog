@@ -39,8 +39,9 @@ pub(super) fn accessible_name(spec: &PlotSpec) -> String {
     };
     let mut marks: Vec<String> = Vec::new();
     for layer in &spec.layers {
+        // The floor is a place, not a derivation: said as where the marks lie.
         let mut ordered: Vec<&Transform> = layer.transforms.iter()
-            .filter(|t| **t != Transform::Box)
+            .filter(|t| **t != Transform::Box && **t != Transform::Floor)
             .collect();
         ordered.sort_by_key(|t| runs(t, &layer.transforms));
         let derived: Vec<&str> = ordered.into_iter()
@@ -50,6 +51,7 @@ pub(super) fn accessible_name(spec: &PlotSpec) -> String {
             true => noun(&layer.mark).to_string(),
             false => format!("{} derived by {}", noun(&layer.mark), derived.join(" and ")),
         };
+        let n = if layer.on_floor() { format!("{n} on the floor") } else { n };
         if !marks.contains(&n) {
             marks.push(n);
         }

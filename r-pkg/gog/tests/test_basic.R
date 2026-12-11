@@ -9936,3 +9936,42 @@ local({
     stop("FAIL: a named value should travel as an object and one unnamed value as an array")
   cat("PASS: `values` chooses each category's glyph or pattern, by name or in order\n")
 })
+
+# --- `floor`: a layer laid on the cube's floor (spec §15, ruled 2026-12-10) -----
+#
+# A placement: it computes nothing, joins a mark with `*`, and travels as one more
+# transform. The floor is painted under the cube from above and over it from
+# below; a plot with no cube is refused toward one; and base R's `floor()` still
+# answers a call, because gog's `floor` is an object.
+local({
+  t <- data.frame(a = c(0, 1, 2), b = c(0, 2, 1), h = c(1, 5, 3))
+  p <- function(tilt) data(t) + x(a) + y(b) + z(h) + point + style(color = "steelblue") +
+    point * floor + style(color = "firebrick") + space(tilt = tilt)
+  f <- tempfile(fileext = ".json")
+  save_json(p(25), f)
+  wire <- jsonlite::fromJSON(f, simplifyVector = FALSE)
+  if (!identical(unlist(wire$spec$layers[[2]]$transforms), "floor"))
+    stop("FAIL: `point * floor` should travel as the transform \"floor\"")
+  for (case in list(list(tilt = 25, first = TRUE), list(tilt = -25, first = FALSE))) {
+    s <- render_svg(p(case$tilt))
+    under <- regexpr('fill="firebrick"', s, fixed = TRUE)
+    over <- regexpr('fill="steelblue"', s, fixed = TRUE)
+    if (under < 0 || over < 0) stop("FAIL: both layers of the floor plot should draw")
+    if ((under < over) != case$first)
+      stop("FAIL: at tilt ", case$tilt, " the floor should be painted ",
+           if (case$first) "first" else "last")
+  }
+  # A `z()` written after the floor layer is shared, as any position is.
+  if (!identical(render_svg(data(t) + x(a) + y(b) + z(h) + point + point * floor),
+                 render_svg(data(t) + x(a) + y(b) + point + point * floor + z(h))))
+    stop("FAIL: a z() written after the floor layer should be the plot's height")
+  refuses("a floor with no cube",
+          render_svg(data(t) + x(a) + y(b) + point + point * floor),
+          "this plot has no cube")
+  refuses("a bar on the floor",
+          render_svg(data(t) + x(a) + y(b) + z(h) + point + bar * floor),
+          "cannot lie on the cube's floor")
+  if (!identical(floor(2.5), 2))
+    stop("FAIL: base R's floor() should still answer a call once gog is attached")
+  cat("PASS: `floor` lays a layer on the cube's floor, first from above and last from below\n")
+})

@@ -60,6 +60,7 @@ pub(crate) fn transform_name(t: &Transform) -> &'static str {
         Transform::Stack => "stack",
         Transform::Jitter => "jitter",
         Transform::Repel => "repel",
+        Transform::Floor => "floor",
         Transform::Partition => "partition",
         Transform::Flow => "flow",
         Transform::Layout => "layout",
@@ -204,7 +205,7 @@ pub(super) fn marks_that_take(channel: &Channel, mapped: bool) -> Vec<&'static s
 /// table: typed out, the zone's list had fallen four transforms short.
 pub(super) fn cell_mark_takes(mark: &Mark) -> (String, String) {
     let taken = USER_TRANSFORMS.iter()
-        .filter(|t| !is_collision_modifier(t) && mark_takes_transform(mark, t) != TransformLegality::None);
+        .filter(|t| !computes_nothing(t) && mark_takes_transform(mark, t) != TransformLegality::None);
     let (reduces, tiles): (Vec<&Transform>, Vec<&Transform>) =
         taken.partition(|t| crate::transform::is_reduction(t));
     let names = |ts: Vec<&Transform>| code_list(&ts.into_iter().map(transform_name).collect::<Vec<_>>());

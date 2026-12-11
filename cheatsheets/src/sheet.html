@@ -51,9 +51,9 @@ gm = gog_table("gapminder_2007")</pre>
 
 using GrammarOfGraphics
 using GrammarOfGraphics: count, sum, min,
-  max, range, size, step, stack, map
+  max, range, size, step, stack, map, floor
 gm = gog_table("gapminder_2007")</pre>
-<p>The second line takes the nine words that Base also has. A table is a named tuple or a Dict of columns, or a DataFrame. <c raw>gog_table()</c> reads the book's tables. On this sheet <c raw>gm</c> is <c raw>"gapminder_2007"</c> and <c raw>years</c> is <c raw>"gm_all"</c>.</p></only>
+<p>The second line takes the ten words that Base also has. A table is a named tuple or a Dict of columns, or a DataFrame. <c raw>gog_table()</c> reads the book's tables. On this sheet <c raw>gm</c> is <c raw>"gapminder_2007"</c> and <c raw>years</c> is <c raw>"gm_all"</c>.</p></only>
 <only l="javascript"><pre>npm install grammar-of-graphics
 
 import { gog_table, plot, data, point, x, y,
@@ -322,7 +322,7 @@ const svg = render_svg(p);  // the SVG, as text</pre></only>
 </table>
 <only l="r"><p>Five words also name base R functions and cannot warn you: <c raw>data</c>, <c raw>box</c>, <c raw>title</c>, <c raw>order</c>, <c raw>palette</c>. Reach R's own with <c raw>utils::data()</c> or <c raw>base::order()</c>.</p></only>
 <only l="python"><p>After <c raw>from gog import *</c>, six builtins are gog's: <c raw>bin</c> <c raw>map</c> <c raw>max</c> <c raw>min</c> <c raw>range</c> <c raw>sum</c>. Reach Python's with <c raw>import builtins</c>, or import only the words you use.</p></only>
-<only l="julia"><p>Nine words are also in Base, so import them by name (see Set up), and write <c raw>Base.sum(v)</c> for Julia's own.</p></only>
+<only l="julia"><p>Ten words are also in Base, so import them by name (see Set up), and write <c raw>Base.sum(v)</c> for Julia's own.</p></only>
 <only l="javascript"><p>A word you did not import is a <c raw>ReferenceError</c> from JavaScript, before gog reads the sentence.</p></only>
 </section>
 

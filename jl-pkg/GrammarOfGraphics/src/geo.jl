@@ -16,7 +16,7 @@
 # `JSON3.read` the second. A JSON `null` is `nothing`. Julia's GeoInterface
 # objects are a later stage.
 #
-# Inside this module `count`, `map`, `sum`, `size` and the rest of the nine are
+# Inside this module `count`, `map`, `sum`, `size` and the rest of the ten are
 # gog's words, so Base's are written out where they are meant.
 
 # GeoJSON's types (RFC 7946): two that hold features, and seven geometries.

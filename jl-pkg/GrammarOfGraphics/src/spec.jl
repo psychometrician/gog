@@ -66,7 +66,7 @@ type yourself.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 cars = (cylinders = ["6", "6", "4", "6", "8", "6", "8", "4"],)
 geyser = (eruptions = [3.6, 1.8, 3.333, 2.283, 4.533, 2.883, 4.7, 3.6, 1.95,
@@ -91,11 +91,15 @@ Atom(kind::Symbol; fields...) = Atom(kind, Dict{Symbol,Any}(fields), nothing)
 
 atom_name(a::Atom) = String(get(a.fields, :mark, get(a.fields, :transform, a.kind)))
 
+# The mark a bare transform's example joins: one that takes it, since `bar` refuses
+# `repel` (a label's) and `floor` (a bar already stands on the floor).
+bare_example(name) = name == "repel" ? "text" : name == "floor" ? "point" : "bar"
+
 function (a::Atom)(args...; kwargs...)
     if a.configure === nothing
         name = atom_name(a)
         throw(GogError("gog: `$name` takes no parameters — use it bare, " *
-                       "e.g. `bar * $name`."))
+                       "e.g. `$(bare_example(name)) * $name`."))
     end
     a.configure(args...; kwargs...)
 end
@@ -153,7 +157,7 @@ Every sentence returns a `Plot`, so there is no need to call this type yourself.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
         mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4],
@@ -290,7 +294,7 @@ Returns a [`Plot`](@ref), the start of a sentence, which `+` extends.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
         mpg = [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4])
@@ -1045,7 +1049,7 @@ call this type yourself.
 
 # Examples
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 flowers = (species = ["setosa", "setosa", "setosa", "setosa",
                       "versicolor", "versicolor", "versicolor", "versicolor",

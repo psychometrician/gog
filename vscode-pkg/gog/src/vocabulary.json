@@ -61,7 +61,8 @@
       "dodge",
       "stack",
       "jitter",
-      "repel"
+      "repel",
+      "floor"
     ],
     "scale": [
       "linear",
@@ -171,6 +172,7 @@
     "stack": "transform",
     "jitter": "transform",
     "repel": "transform",
+    "floor": "transform",
     "linear": "refine",
     "log": "refine",
     "power": "refine",
@@ -424,6 +426,10 @@
     "repel": {
       "kind": "transform",
       "url": "https://psychometrician.github.io/gog-book/transforms.html#repel-move-the-labels-off-each-other"
+    },
+    "floor": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#floor-a-layer-on-the-cubes-floor"
     },
     "linear": {
       "kind": "scale",

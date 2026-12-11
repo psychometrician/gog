@@ -722,7 +722,7 @@ pub(super) fn check_box(out: &mut Vec<Diagnostic>, layer: &Layer) {
         return;
     }
     let extra: Vec<&str> = layer.transforms.iter()
-        .filter(|t| **t != Transform::Box && !is_collision_modifier(t))
+        .filter(|t| **t != Transform::Box && !computes_nothing(t))
         .map(transform_name)
         .collect();
     if !extra.is_empty() {

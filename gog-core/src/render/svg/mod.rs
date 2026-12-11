@@ -133,16 +133,20 @@ pub(crate) fn strip_ink(theme: &ThemeSpec, band: &str) -> String {
 /// written order. A basemap under played points was copied into every moment:
 /// 28 KB of borders per frame on a globe, and its hidden rows counted once for
 /// each moment in the note that reports them.
+///
+/// The ranges are **positions in `order`**, the order the layers are painted in:
+/// written order everywhere but the cube with a floor layer (`cube_paint_order`).
 fn draw_steps(
-    spec: &PlotSpec, nframes: usize, passes: usize, in_order: bool,
+    spec: &PlotSpec, order: &[usize], nframes: usize, passes: usize, in_order: bool,
 ) -> Vec<(usize, bool, std::ops::Range<usize>)> {
-    let n = spec.layers.len();
+    let n = order.len();
+    let painted = || order.iter().map(|&i| &spec.layers[i]);
     let still = |l: &&Layer| !l.encodings.contains_key(&Channel::Play)
         && l.mark != Mark::Edge
         && !(l.mark == Mark::Text && l.transforms.contains(&Transform::Repel));
     let (lead, trail) = if in_order && nframes >= 2 && passes == 1 {
-        let lead = spec.layers.iter().take_while(still).count();
-        if lead == n { (0, 0) } else { (lead, spec.layers.iter().rev().take_while(still).count()) }
+        let lead = painted().take_while(still).count();
+        if lead == n { (0, 0) } else { (lead, painted().rev().take_while(still).count()) }
     } else {
         (0, 0)
     };
@@ -157,6 +161,41 @@ fn draw_steps(
         steps.push((0, false, n - trail..n));
     }
     steps
+}
+
+/// The order the cube paints its layers in: written order, except that the layers
+/// on the floor (`* floor`) go first when the eye is above the floor and last when
+/// it is below (spec §15, ruled 2026-12-10).
+///
+/// That is exact, not a guess at occlusion. The floor is the cube's bottom face,
+/// so every other mark is above it. Seen from above, anything that covers a spot on
+/// the floor on screen lies between that spot and the eye, so painting the floor
+/// first is what a real floor shows. Seen from below, the floor is the nearest face
+/// and everything is behind it. At `tilt = 0` the floor is edge-on and either order
+/// draws the same picture; it is painted first. Among themselves the floor layers
+/// keep their written order, as flat layers do.
+/// The column a floor layer's rows are placed on along `z`: a private name no
+/// table can hold, filled with zeros and read against the unit range, so every
+/// row lands on the cube's bottom face whatever the `z` scale reads and whichever
+/// way it runs (`unit_norm(0, (0, 1))` is 0; the face's own value is not used,
+/// since a range of zero width would place it mid-cube).
+pub(crate) const FLOOR_Z: &str = "\u{1}floor";
+/// The unit range [`FLOOR_Z`] is read against.
+pub(crate) const FLOOR_ZS: (f64, f64) = (0.0, 1.0);
+
+/// A floor layer's frame with every row given the floor's height ([`FLOOR_Z`]).
+pub(crate) fn on_the_floor(df: &DataFrame) -> DataFrame {
+    df.clone().with_float(FLOOR_Z, vec![0.0; df.len()])
+}
+
+fn cube_paint_order(spec: &PlotSpec, tilt: f64) -> Vec<usize> {
+    let (floor, rest): (Vec<usize>, Vec<usize>) =
+        (0..spec.layers.len()).partition(|&i| spec.layers[i].on_floor());
+    if tilt >= 0.0 {
+        floor.into_iter().chain(rest).collect()
+    } else {
+        rest.into_iter().chain(floor).collect()
+    }
 }
 
 /// The columns that split a **two-dimensional reading** into one field per group.
@@ -536,6 +575,9 @@ impl SvgRenderer {
             .any(|l| l.mark == Mark::Path && l.transforms.contains(&Transform::Cluster));
         let measure_on_angle = is_polar
             && ((x_field.is_empty() && !supplies_positions && !tree_on_its_side) || shared_flow);
+        // The layers in the order they are written, which is the order every space
+        // paints them in except the cube with a floor (`cube_paint_order`).
+        let layer_order: Vec<usize> = (0..spec.layers.len()).collect();
         let view = match &spec.coord {
             CoordSpace::Space(v) => *v,
             // The network cube, written `space()`, seen from that space's view.
@@ -556,10 +598,19 @@ impl SvgRenderer {
         // **A spike on the globe reads the same fallback** (ruled 2026-12-05):
         // `bar * bin` raises a spike in each cell, measuring the column the cut
         // published, exactly as the cube's bar stands on it.
+        // **`z(density)` on raised bands reads their levels** (ruled 2026-12-10).
+        // `legality` takes the estimate's own name for that axis
+        // (`synth_axis_takes_its_measure_name`), and a band keeps its height in the
+        // level column, so the name stands for the levels. Read as a column, it found
+        // none in the bands' frame, and the cube was drawn empty with no message.
+        let names_the_levels = |b: &str| spec.layers.iter().any(|l|
+            crate::legality::banded_surface(l)
+                && crate::transform::cell_measure(&l.transforms) == Some(b));
         let z_field = match (bound_z, is_3d || is_globe) {
             ("", true) => synth_z.unwrap_or(""),
             ("", false) if matches!(&spec.coord, CoordSpace::Network(v) if v.cube()) =>
                 crate::transform::LAYOUT_Z,
+            (b, true) if names_the_levels(b) => crate::transform::FIELD_LEVEL,
             _ => bound_z,
         };
         // **A log `z` in the cube** (2026-11-12): the third edge takes the
@@ -1965,7 +2016,12 @@ impl SvgRenderer {
             .collect();
         warn_unplaceable(&mut remarks, &plain_eff, x_field, x_warp_of, "x");
         warn_unplaceable(&mut remarks, &plain_eff, y_field, y_warp_of, "y");
-        warn_unplaceable(&mut remarks, &plain_eff, z_field, z_warp_of, "z");
+        // A floor layer reads no `z`, so its values are never placed on it.
+        let z_plain_eff: Vec<&DataFrame> = panel_eff.iter()
+            .flat_map(|p| p.iter().zip(&spec.layers)
+                .filter(|(_, l)| !pair_interval(l) && !l.on_floor()).map(|(d, _)| d))
+            .collect();
+        warn_unplaceable(&mut remarks, &z_plain_eff, z_field, z_warp_of, "z");
         for (li, layer) in spec.layers.iter().enumerate().filter(|(_, l)| pair_interval(l)) {
             let (axis, ext, pos, log) = if is_3d {
                 ("z", z_field, x_field, z_warped)
@@ -2616,7 +2672,15 @@ impl SvgRenderer {
             // A raised band's lowest wall stands on the floor, so the floor is
             // zero, as a bar's baseline is (ruled 2026-12-06).
             let from_zero = has_any_bar || spec.layers.iter().any(crate::legality::banded_surface);
-            let (t, range, _) = build_axis(&eff, &[], &[], z_field, None, false, true, from_zero && is_3d, false,
+            // A floor layer lies at the bottom of the cube and adds nothing to the
+            // `z` range, even when its table holds a column of the height's name
+            // (spec §15, ruled 2026-12-10): the floor is a place, not a value.
+            let z_eff: Vec<&DataFrame> = panels.iter()
+                .flat_map(|p| p.iter().zip(&spec.layers))
+                .filter(|(_, l)| !l.on_floor())
+                .map(|(df, _)| df)
+                .collect();
+            let (t, range, _) = build_axis(&z_eff, &[], &[], z_field, None, false, true, from_zero && is_3d, false,
                        scale::tick_count_of(spec.axis_def(&Channel::Z)),
                        scale::ticks_of(spec.axis_def(&Channel::Z)).as_deref(),
                        z_warped, z_warp, detect_time(&ctx, z_field),
@@ -4025,7 +4089,7 @@ impl SvgRenderer {
                         r#"  <clipPath id="{label_clip}"><rect x="{x0:.2}" y="{y0:.2}" width="{w:.2}" height="{h:.2}"/></clipPath>"#,
                         x0 = l.x0, y0 = l.y0, w = l.w(), h = l.h()).unwrap();
                 }
-                for (fi, framed, run) in draw_steps(spec, nframes, self.selection_passes(spec).len(), true) {
+                for (fi, framed, run) in draw_steps(spec, &layer_order, nframes, self.selection_passes(spec).len(), true) {
                     let eff = eff_at(fi);
                     if framed { self.open_frame(&mut svg, fi, nframes); }
                     for &dim in self.selection_passes(spec) {
@@ -4063,7 +4127,7 @@ impl SvgRenderer {
                                 Mark::Zone => self.write_zone(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                     (x_time.is_some(), y_time.is_some()),
-                                    &color_map, &ramp, &clip, None, Some(g)),
+                                    &color_map, &ramp, &clip, None, Some(g), None),
                                 // The spike: the measure standing on the radius,
                                 // the one direction the sphere has that its
                                 // flattening does not.
@@ -4110,6 +4174,18 @@ impl SvgRenderer {
             if is_3d || network_cube.is_some() {
                 let scene = project::Scene::new(view, l.x0, l.y0, l.x1, l.y1, FRAME_INSET);
                 self.write_space_box(&mut svg, &scene);
+                // **A floor layer is clipped to the floor** (spec §15, ruled
+                // 2026-12-10). It lies in one plane, so the floor's outline on the
+                // page clips it exactly: a contour or a cell that runs past stated
+                // `limits` stops at the edge of the floor rather than outside the box.
+                let floor_clip = format!("{clip}-floor");
+                if spec.layers.iter().any(|layer| layer.on_floor()) {
+                    let outline = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)].iter()
+                        .map(|&(u, v)| { let p = scene.to_screen(u, v, 0.0); format!("{:.2},{:.2}", p.x, p.y) })
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    writeln!(svg, r#"  <defs><clipPath id="{floor_clip}"><polygon points="{outline}"/></clipPath></defs>"#).unwrap();
+                }
                 // One group per moment, wrapping the marks and nothing else. The
                 // panel behind them, its gridlines and its axes are shared by every
                 // frame — they are drawn from one scale, so redrawing them per frame
@@ -4125,15 +4201,18 @@ impl SvgRenderer {
                 // points was copied into every moment. A network's cube draws its
                 // layers together, as its flat form does.
                 let in_order = network_cube.is_none();
-                for (fi, framed, run) in draw_steps(spec, nframes, self.selection_passes(spec).len(), in_order) {
+                let order = if in_order { cube_paint_order(spec, view.tilt) } else { layer_order.clone() };
+                for (fi, framed, run) in draw_steps(spec, &order, nframes, self.selection_passes(spec).len(), in_order) {
                     let eff = eff_at(fi);
+                    // The layers of this step, by their written index.
+                    let members: Vec<usize> = order[run.clone()].to_vec();
                     if framed { self.open_frame(&mut svg, fi, nframes); }
                     for &dim in self.selection_passes(spec) {
                       // The dots dim where they stand (below), so a cube of dots
                       // alone has nothing for the dimmed pass and writes no
                       // empty group for it.
                       if dim && !spec.layers.iter().zip(eff.iter()).enumerate().any(|(li, (layer, df))| {
-                          run.contains(&li) && layer.mark != Mark::Point && !df.is_empty()
+                          members.contains(&li) && layer.mark != Mark::Point && !df.is_empty()
                               && match self.pass_keep(spec, layer, df, true) {
                                   None => false,
                                   Some(None) => true,
@@ -4141,20 +4220,36 @@ impl SvgRenderer {
                               }
                       }) { continue }
                       self.open_pass(&mut svg, dim);
-                      for (li, ((layer, df), whole)) in spec.layers.iter().zip(eff.iter()).zip(&wholes).enumerate() {
-                        if !run.contains(&li) { continue }
+                      for &li in &members {
+                        let (layer, df, whole) = (&spec.layers[li], &eff[li], &wholes[li]);
                         // **Dots in the cube keep their depth order under a
                         // selection.** Drawn in two passes, every selected dot
                         // painted over every dimmed one, so a selected far half
                         // read as the near half. A point layer draws once, on the
                         // selected pass, in depth order, each left-out dot dimmed
                         // where it stands.
+                        // A layer on the floor (`* floor`) reads its height from a
+                        // column of zeros against the unit range (spec §15).
+                        let floor = layer.on_floor();
+                        let (cube_zs, cube_z) = (zs, z_field);
+                        let (zs, z_field) = if floor { (FLOOR_ZS, FLOOR_Z) } else { (zs, z_field) };
+                        // A path or a zone on the floor is clipped to it, since a curve
+                        // or a cell can run past stated limits. A dot or a label keeps
+                        // the panel's clip, as a standing one does, so one at the
+                        // floor's edge is drawn whole.
+                        let clip = if floor && matches!(layer.mark, Mark::Path | Mark::Zone) {
+                            &floor_clip
+                        } else {
+                            &clip
+                        };
                         if layer.mark == Mark::Point {
                             if dim || df.is_empty() { continue }
                             let dimmed: Option<Vec<bool>> = match self.pass_keep(spec, layer, df, false) {
                                 Some(Some(keep)) => Some(keep.iter().map(|k| !k).collect()),
                                 _ => None,
                             };
+                            let floored = floor.then(|| on_the_floor(df));
+                            let df = floored.as_ref().unwrap_or(df);
                             self.write_points(&mut svg, layer, df, whole, l, xs, ys,
                                 x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                 &color_map, &ramp, &clip, zs, z_field, Some(&scene), None, None,
@@ -4162,7 +4257,8 @@ impl SvgRenderer {
                             continue;
                         }
                         let Some(df) = self.pass_rows(spec, layer, df, dim) else { continue };
-                        let df = &*df;
+                        let floored = floor.then(|| on_the_floor(&df));
+                        let df = floored.as_ref().unwrap_or(&*df);
                         if df.is_empty() { continue }
                         match layer.mark {
                             Mark::Point => {}
@@ -4198,6 +4294,12 @@ impl SvgRenderer {
                                 &color_map, &clip, &scene),
                             Mark::Surface => self.write_surface(&mut svg, layer, df, whole, xs, ys, zs,
                                 x_field, y_field, z_field, &color_map, &ramp, &clip, &scene),
+                            // A region on the cube's floor (`zone * floor`), the one way a
+                            // zone enters a cube: a slab standing in it is still refused.
+                            Mark::Zone if floor => self.write_zone(&mut svg, layer, df, whole, l, xs, ys,
+                                x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
+                                (x_time.is_some(), y_time.is_some()),
+                                &color_map, &ramp, clip, None, None, Some(&scene)),
                             // A label at a place in the cube (built 2026-10-09),
                             // `point`'s third position read by the word. A repelled
                             // label steps around the cube's dots where they project.
@@ -4205,7 +4307,9 @@ impl SvgRenderer {
                                 let dots = if layer.transforms.contains(&Transform::Repel) {
                                     self.panel_dots(spec, eff, &wholes, l, xs, ys, x_field, y_field,
                                         cat_x.as_deref(), cat_y.as_deref(), None, None,
-                                        Some((&scene, zs, z_field)))
+                                        // The cube's own height: each dot is placed
+                                        // where its layer draws it, floor or not.
+                                        Some((&scene, cube_zs, cube_z)))
                                 } else {
                                     Vec::new()
                                 };
@@ -4319,7 +4423,7 @@ impl SvgRenderer {
                     (x1 - x0).max(0.0), (y1 - y0).max(0.0)).unwrap();
                 id
             });
-            for (fi, framed, run) in draw_steps(spec, nframes, self.selection_passes(spec).len(), in_order) {
+            for (fi, framed, run) in draw_steps(spec, &layer_order, nframes, self.selection_passes(spec).len(), in_order) {
                 let eff = eff_at(fi);
                 if framed { self.open_frame(&mut svg, fi, nframes); }
                 // One pass unless the reader has selected something, in which case
@@ -4429,7 +4533,7 @@ impl SvgRenderer {
                         // The flow's slot reading, the band's twin above.
                         Mark::Zone if layer.transforms.contains(&Transform::Flow) =>
                             self.write_flow_nodes(&mut svg, layer, df, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down, &clip, !spec.brush.is_empty()),
-                        Mark::Zone => self.write_zone(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), (x_time.is_some(), y_time.is_some()), &color_map, &ramp, &clip, pol_ref, None),
+                        Mark::Zone => self.write_zone(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), (x_time.is_some(), y_time.is_some()), &color_map, &ramp, &clip, pol_ref, None, None),
                         // A surface draws in the cube and nowhere else, so it is handled
                         // in the 3-D branch above and a *flat* one never arrives — it is
                         // the one mark `mark_draws_in_space` refuses in `flat`, and

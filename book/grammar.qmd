@@ -25,7 +25,7 @@ Here is the whole vocabulary: twelve kinds of word, and every word in each kind.
 | **Sources** | `data` `query` |
 | **Marks** | `point` `line` `area` `bar` `step` `interval` `box` `ribbon` `text` `path` `rule` `zone` `surface` `edge` |
 | **Channels** | `x` `y` `z` `color` `size` `shape` `pattern` `opacity` `group` `label` `play` |
-| **Transforms** | `bin` `smooth` `straight` `count` `density` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, and the four collision modifiers, `dodge` `stack` `jitter` `repel` |
+| **Transforms** | `bin` `smooth` `straight` `count` `density` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, the four collision modifiers, `dodge` `stack` `jitter` `repel`, and `floor` |
 | **Operators** | `+` layers, `*` derives, `|` and `/` arrange |
 | **Scales** | `linear` `log` `power` `time` `category` `order` |
 | **Spaces** | `flat` `space` `polar` `nest` `map` `globe` `network` |
@@ -297,6 +297,13 @@ marks that would otherwise be drawn in the same place:
 | `stack` | Piles them on top of one another |
 | `jitter` | Spreads them sideways along a category, never along the measured axis |
 | `repel` | Moves labels off one another when they overlap |
+
+And `floor` computes nothing either. It moves a whole layer down to the floor
+of a three-dimensional plot:
+
+| Transform | What it does |
+|---|---|
+| `floor` | Draws a layer flat on the floor of the cube: the shadow of a cloud of points, or a surface's contour lines |
 
 And four transforms compute an entire picture:
 
@@ -726,18 +733,19 @@ differently, so the answer is different in each one:
 
 | Language | What the language does | To reach the other one |
 |---|---|---|
-| R | Twenty kernel words collide with R names. Eight are objects, and a call skips them; twelve are functions, and those mask R's own | `base::order(x)`, `stats::density(x)` |
+| R | Twenty-one kernel words collide with R names. Nine are objects, and a call skips them; twelve are functions, and those mask R's own | `base::order(x)`, `stats::density(x)` |
 | Python | A star-import rebinds six builtins, because Python has no rule that protects them | `from builtins import sum` |
 | Julia | Two modules exporting one name is an error, never a silent choice | `Base.sum([1, 2, 3])` |
 | JavaScript | Nothing happens, because no name reaches your scope unless you import it | nothing to do |
 
-R's case is the one to understand. Twenty kernel words collide with R names,
+R's case is the one to understand. Twenty-one kernel words collide with R names,
 but only five of them can give you a wrong result with no message: `data`,
-`box`, `title`, `order` and `palette`. The other fifteen are safe, for two
+`box`, `title`, `order` and `palette`. The other sixteen are safe, for two
 different reasons.
 
-Eight of the twenty are plain objects, not functions. Most marks take no
-argument, and neither does a statistic like `mean` or `max`. When R evaluates a
+Nine of the twenty-one are plain objects, not functions. Most marks take no
+argument, and neither does a statistic like `mean` or `max`, or the transform
+`floor`. When R evaluates a
 call, it looks for a *function* of that name and skips any name whose value is
 not a function. So base R still answers `mean(c(1, 2, 3))`, and
 `sapply(df, mean)` works for the same reason. When gog loads, R prints a

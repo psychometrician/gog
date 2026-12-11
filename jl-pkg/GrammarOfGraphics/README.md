@@ -230,13 +230,13 @@ polar space, and a violin plot is a density drawn as a ribbon.
 **A column is written `:gdp`.** The colon tells the package that `:gdp` is a
 column. A plain string is a value, as in `style(color = "tomato")`.
 
-**Nine words share a name with Julia's `Base`.** They are `count`, `sum`,
-`min`, `max`, `range`, `size`, `step`, `stack` and `map`. In this package they
+**Ten words share a name with Julia's `Base`.** They are `count`, `sum`,
+`min`, `max`, `range`, `size`, `step`, `stack`, `map` and `floor`. In this package they
 are words of the grammar. If you use one without importing it, Julia cannot
 tell which one you mean and stops with an error. So import the ones you use:
 
 ```julia
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
 
 The import line also makes `?count` show this package's help. Without it,

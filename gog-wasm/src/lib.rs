@@ -237,6 +237,30 @@ mod tests {
         assert_ne!(a, b, "the viewing angle must change the projection");
     }
 
+    /// **A drag past level moves the floor to the front** (spec §15, ruled
+    /// 2026-12-10). The page redraws every frame of a drag through this engine, so
+    /// the paint order has to follow the tilt here too: a floor layer is drawn first
+    /// while the view looks down on it and last once it looks up from below.
+    #[test]
+    fn a_floor_layer_is_painted_first_from_above_and_last_from_below() {
+        let request = |tilt: i32| format!(r#"{{
+            "spec": {{"data":"t","z":{{"field":"c"}},"layers":[
+                {{"mark":"point","encodings":{{"x":{{"field":"a"}},"y":{{"field":"b"}}}},
+                  "transforms":[],"style":{{"color":"steelblue"}}}},
+                {{"mark":"point","encodings":{{"x":{{"field":"a"}},"y":{{"field":"b"}}}},
+                  "transforms":["floor"],"style":{{"color":"firebrick"}}}}],
+                "coord":{{"space":{{"turn":45,"tilt":{tilt}}}}}}},
+            "data": {{"t": {{"floats": {{"a":[1.0,2.0,3.0],"b":[2.0,1.0,3.0],"c":[3.0,2.0,1.0]}}}}}}
+        }}"#);
+        for (tilt, floor_first) in [(25, true), (-25, false)] {
+            let (svg, status) = render_to_string(&request(tilt));
+            assert_eq!(status, STATUS_OK, "{svg}");
+            let floor = svg.find("fill=\"firebrick\"").expect("the floor layer is drawn");
+            let standing = svg.find("fill=\"steelblue\"").expect("the standing layer is drawn");
+            assert_eq!(floor < standing, floor_first, "tilt {tilt}");
+        }
+    }
+
     /// A refusal comes back as a status and its diagnostics, never as a broken
     /// picture — the browser's spelling of the CLI exiting 2 and drawing
     /// nothing.

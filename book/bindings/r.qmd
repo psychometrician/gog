@@ -56,7 +56,7 @@ library(gog)
 R then prints a message naming twelve of gog's names, such as `data` and
 `range`, as *masked*: gog shares these names with the packages R loads when it starts. It is
 a message, not an error, and
-[Twenty names R already uses](#twenty-names-r-already-uses) explains what it
+[Twenty-one names R already uses](#names-r-already-uses) explains what it
 means for your code.
 
 ## Pipes {#pipes}
@@ -270,11 +270,11 @@ Inside a loop or a function, R does not show a value by itself, so write
 drawing itself rather than a display,
 [`render_svg()`](../utilities.qmd#render_svg) returns it as SVG text.
 
-## Twenty names R already uses {#twenty-names-r-already-uses}
+## Twenty-one names R already uses {#names-r-already-uses}
 
-The fourth question is which of gog's words are already R's. Twenty of the names
+The fourth question is which of gog's words are already R's. Twenty-one of the names
 gog provides are also names in the packages R loads when it starts, and
-`library(gog)` lists twelve of them. Here are all twenty:
+`library(gog)` lists twelve of them. Here are all twenty-one:
 
 | from | names |
 |---|---|
@@ -282,10 +282,10 @@ gog provides are also names in the packages R loads when it starts, and
 | `graphics` | `box` `layout` `text` `title` |
 | `grDevices` | `palette` |
 | `utils` | `data` `stack` |
-| `base` | `jitter` `max` `mean` `min` `order` `range` `sum` |
+| `base` | `floor` `jitter` `max` `mean` `min` `order` `range` `sum` |
 
-Eight of the twenty cannot affect an ordinary call, and `library(gog)` leaves
-those eight out of its message. A mark that takes no argument is an *object*
+Nine of the twenty-one cannot affect an ordinary call, and `library(gog)` leaves
+those nine out of its message. A mark that takes no argument is an *object*
 rather than a function, and so is a transform that takes no argument. And R
 has a rule of its own for calls: when it evaluates a call, it looks for a function of that
 name and skips any object of that name that is not a function. So a call still
@@ -411,7 +411,7 @@ message that does not say this.
 
 ## Five calls that still need a prefix {#five-calls-that-still-need-a-prefix}
 
-The eight words that are objects in gog, such as `mean`, are safe in ordinary
+The nine words that are objects in gog, such as `mean`, are safe in ordinary
 code. `sapply()` was only one example: `lapply()`, `tapply()`, `mapply()`,
 `Map()`, `Reduce()` and `apply()` are safe too, because they also look the name
 up as a function and skip an object.
@@ -442,11 +442,11 @@ copies the object, so `f(x)` reports that it could not find a function called
 
 Functions from other packages that take a function as an argument can fail
 the same way, such as `purrr::map(x, mean)` and `dplyr::across(life, mean)`.
-One habit avoids all of these failures: when you pass one of those eight words
+One habit avoids all of these failures: when you pass one of those nine words
 to another function, or store it in a variable, write it with its prefix, as in
 `base::mean`. `sapply()` and the functions listed at the start of this section
-work without the prefix, but the prefixed name works everywhere. Only four of the eight are base
-R's own: `max`, `mean`, `min` and `sum`. `line`, `median` and `step`
+work without the prefix, but the prefixed name works everywhere. Only five of the nine are base
+R's own: `floor`, `max`, `mean`, `min` and `sum`. `line`, `median` and `step`
 belong to `stats`, and `text` belongs to `graphics`, so write `stats::median`;
 `base::median` is itself an error.
 

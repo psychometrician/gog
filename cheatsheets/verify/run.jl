@@ -1,6 +1,6 @@
 # Runs one edition's code in Julia: draws each card, evaluates each other piece.
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 import JSON
 
 work, jobs_file = ARGS[1:2]

@@ -92,6 +92,7 @@ export {
   stack,
   jitter,
   repel,
+  floor,
   // positions and spaces
   x,
   y,

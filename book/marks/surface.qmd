@@ -396,8 +396,8 @@ length, y is sepal length, in the cube, turned 120."*
 
 Every edge of a plateau is a contour line of the density. A vertical face joins
 each plateau to the plateau below it, as it joins two plateaus of
-`surface * bin`. Under the lowest plateau, the vertical faces reach down to the
-floor, at a density of zero. The levels are equally spaced, so every vertical
+`surface * bin`. Under the lowest plateau, the vertical faces reach down to a
+density of zero. The levels are equally spaced, so every vertical
 face has the same height. Each plateau is colored by its level, as a band of
 `zone * density(levels = )` is. The legend runs from the lowest level to the
 highest.
@@ -834,10 +834,10 @@ other change. In each one, the sheet is drawn over a floor of cells. `bin` and
 **Counting.** `bin` and `density` read two continuous positions. `bin` cuts the floor into
 cells, and each cell's height is the number of rows inside it. `density`
 estimates how closely the rows lie at each place on the floor, and the sheet's
-height is that estimate. Neither one takes `z()`, because the transform writes
-the height itself. So the sentence needs `space()` to put that height on a third
-axis, as [The third geometry of one field](#the-third-geometry-of-one-field)
-explains. The left plot draws `surface * bin` on the iris flowers, with
+height is that estimate. Neither one needs `z()`, because the transform writes
+the height itself. To put that height on a third axis, write `space()`, as [The
+third geometry of one field](#the-third-geometry-of-one-field) explains, or name
+the column the transform writes, as in `z(density)`. The left plot draws `surface * bin` on the iris flowers, with
 `x(petal_length)`, `y(sepal_length)` and the cube turned 120 degrees. The right
 plot is that section's `surface * density`, drawn again here with the same
 table, positions and turn, so the two can be compared side by side:
@@ -979,10 +979,32 @@ data(iris_flowers) + surface * density(levels = 8) +
   x(petal_length) + y(sepal_length) + point + space()
 ```
 
-The message suggests drawing the points as a second plot below the cube, written
-`(…) / (…)` ([Two plots, one arrangement](../composition.qmd#two-plots-one-arrangement)).
-Contour lines from the same density, `path * density(levels = 8)`, do draw with
-the plateaus, each line at the height of its level.
+The message offers two ways to draw the points. `point * floor` lays them on
+the floor of the cube, under the plateaus ([A layer on the
+floor](../space.qmd#a-layer-on-the-floor)). A second plot below the cube,
+written `(…) / (…)`, draws them on a flat plot of their own ([Two plots, one
+arrangement](../composition.qmd#two-plots-one-arrangement)).
+
+The plot below takes the first way. Here `z(density)` names the height the
+transform computes, so the plot is drawn in the cube without `space()`. Without
+`limits`, the `z` axis starts at 0, and the vertical faces of the lowest plateau
+hide most of the points. `limits = c(-0.1, 0.15)` starts the axis below 0, so
+the floor is lower than the plateaus, and the points show in the gap:
+
+```{r}
+data(iris_flowers) + surface * density(levels = 8) +
+  x(petal_length) + y(sepal_length) + z(density, limits = c(-0.1, 0.15)) +
+  point * floor + style(color = "gray")
+```
+
+*"Given the iris flowers: a surface derived by density at 8 levels, and also
+points on the floor, x is petal length, y is sepal length, z is density from
+-0.1 to 0.15."*
+
+Each flower is a point on the floor, at its petal length and sepal length.
+Contour
+lines from the same density, `path * density(levels = 8)`, also draw with the
+plateaus, each line at the height of its level.
 
 A category on either position is the third refusal, for the reason [A
 continuous floor](#a-continuous-floor) gave. A face stretches from one sample to

@@ -7288,3 +7288,37 @@ assert "values" not in (_vp + shape(col.g))._wire()[0]["layers"][0]["encodings"]
 assert (_vp + shape(col.g, values={"a": "star"}))._wire()[0]["layers"][0]["encodings"]["shape"]["values"] == {"a": "star"}
 assert (_vp + shape(col.g, values="star"))._wire()[0]["layers"][0]["encodings"]["shape"]["values"] == ["star"]
 ok("`values` chooses each category's glyph or pattern, by name or in order")
+
+# --- `floor`: a layer laid on the cube's floor (spec §15, ruled 2026-12-10) -----
+# A placement: it computes nothing, joins a mark with `*`, and travels as one more
+# transform. The floor is painted under the cube from above and over it from
+# below, and a plot with no cube is refused toward one. Python's `floor` lives in
+# `math`, so the star import takes no builtin.
+_ft = {"a": [0.0, 1.0, 2.0], "b": [0.0, 2.0, 1.0], "h": [1.0, 5.0, 3.0]}
+
+
+def _shadow(tilt):
+    return (data(_ft, name="t") + x(col.a) + y(col.b) + z(col.h)
+            + point + style(color="steelblue")
+            + point * floor + style(color="firebrick") + space(tilt=tilt))
+
+
+assert _shadow(25)._wire()[0]["layers"][1]["transforms"] == ["floor"], \
+    "`point * floor` should travel as the transform \"floor\""
+for _tilt, _first in [(25, True), (-25, False)]:
+    _s = render_svg(_shadow(_tilt))
+    _under, _over = _s.find('fill="firebrick"'), _s.find('fill="steelblue"')
+    assert _under >= 0 and _over >= 0, "both layers of the floor plot should draw"
+    assert (_under < _over) == _first, f"at tilt {_tilt} the floor is painted in the wrong order"
+# A `z()` written after the floor layer is shared, as any position is.
+assert (render_svg(data(_ft, name="t") + x(col.a) + y(col.b) + z(col.h) + point + point * floor)
+        == render_svg(data(_ft, name="t") + x(col.a) + y(col.b) + point + point * floor + z(col.h))), \
+    "a z() written after the floor layer should be the plot's height"
+_refused(lambda: render_svg(data(_ft, name="t") + x(col.a) + y(col.b) + point + point * floor),
+         "this plot has no cube")
+_refused(lambda: render_svg(data(_ft, name="t") + x(col.a) + y(col.b) + z(col.h) + point + bar * floor),
+         "cannot lie on the cube's floor")
+assert not hasattr(builtins, "floor") and math.floor(2.5) == 2
+# Called by mistake, it names a mark that takes it; a bar refuses `floor`.
+_refused(lambda: floor(), "e.g. `point * floor`")
+ok("`floor` lays a layer on the cube's floor, first from above and last from below")

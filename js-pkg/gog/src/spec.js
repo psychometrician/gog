@@ -110,9 +110,12 @@ export function callableAtom(bare, configure) {
 export function bareAtom(kind, fields) {
   const bare = new Atom(kind, fields);
   const name = fields.mark || fields.transform || kind;
+  // The example joins a mark that takes it: `bar` refuses `repel` (a label's) and
+  // `floor` (a bar already stands on the floor).
+  const example = { repel: "text", floor: "point" }[name] || "bar";
   return callableAtom(bare, () => {
     throw new GogError(
-      `gog: \`${name}\` takes no parameters — use it bare, e.g. \`layer(bar, ${name})\`.`
+      `gog: \`${name}\` takes no parameters — use it bare, e.g. \`layer(${example}, ${name})\`.`
     );
   });
 }

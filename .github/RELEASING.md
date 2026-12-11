@@ -626,10 +626,10 @@ do them by hand.
      release was registered by hand.
 
      **Run every example in the notes in Julia before posting them**, because the
-     comment cannot be edited into the registry afterward. Nine names are also
+     comment cannot be edited into the registry afterward. Ten names are also
      functions in Base (`count`, `sum`, `min`, `max`, `range`, `size`, `step`,
-     `stack`, `map`). Notes that use any of them carry the README's whole import
-     line for the nine, never a subset: at 0.6.3 a draft imported `size` and
+     `stack`, `map`, `floor`). Notes that use any of them carry the README's whole
+     import line for the ten, never a subset: at 0.6.3 a draft imported `size` and
      `stack`, and `sum` failed as ambiguous. `gog_table()` reads the published
      book, so a table new in this release returns 404 until `main` is pushed and
      the book has published. Test such examples from `book/data/*.csv`.

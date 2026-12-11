@@ -55,6 +55,17 @@ test("R: code that is not gog stays plain, even in the same file", () => {
   ].join("\n"));
 });
 
+test("floor: a transform in a sentence, the language's own function outside one", () => {
+  expectPainted("r", [
+    "half <- floor(nrow(gm) / 2)",
+    "[data:ta](gm) + [point:ma] + [x:ch](gdp) + [y:ch](life) + [z:ch](pop) + [point:ma] * [floor:tr]",
+  ].join("\n"));
+  expectPainted("julia", [
+    "n = Base.floor(Int, 2.5)",
+    "p = [data:ta](gm) + [point:ma] + [x:ch](:gdp) + [y:ch](:life) + [z:ch](:pop) + [point:ma] * [floor:tr]",
+  ].join("\n"));
+});
+
 test("R: a plot assigned once is gog wherever it is joined", () => {
   expectPainted("r", [
     "p <- [data:ta](gm) + [point:ma] + [x:ch](gdp) + [y:ch](life)",

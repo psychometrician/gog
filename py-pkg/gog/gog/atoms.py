@@ -695,6 +695,48 @@ repel = _helped(Atom("transform", transform="repel"),
 """)
 """The repel modifier: overlapping labels moved apart until they can be read."""
 
+# `floor` lays a layer on the cube's floor, its bottom face, the plane of `x` and `y`
+# (spec §15, ruled 2026-12-10). It computes nothing and keeps every row, like
+# the collision modifiers, and is bare like them, since the floor is one place.
+_FLOOR_FAMILY = """
+    `floor` computes nothing and keeps every row: it moves a whole layer down
+    to the floor of the cube. Like a transform, it is joined to a mark with
+    `*`, after any statistic: `path * density * floor`.
+"""
+
+floor = _helped(Atom("transform", transform="floor"),
+                "A layer drawn flat on the floor of the cube.",
+                _FLOOR_FAMILY, """
+    `point * floor`, `path * floor`, `text * floor` and `zone * floor` draw the
+    layer flat on the floor of a three-dimensional plot: the bottom face of the
+    cube, the plane of `x` and `y`. `point + point * floor` draws a cloud of
+    points and its shadow, and `surface * density + path * density * floor`
+    draws a density as a sheet with its contour lines underneath. The floor is
+    at the bottom of the `z` axis, and a layer on the floor does not change the
+    axis's range; for a gap between a sheet and its floor, set the range with
+    `z(col.<name>, limits=)`. When you look from below, with a negative
+    `space(tilt=)`, the floor is drawn over the rest of the plot.
+
+    Only a plot with a cube has a floor, so another layer must be drawn at a
+    height, from `z()` or a computed height. A `z()` written after the floor
+    layer is the plot's height, as any position is. A `bar`, `box` or
+    `interval` is already drawn over a cell of the floor, and a flat `surface`
+    is drawn with `zone`.
+
+    Python's `math.floor` is in its own module, so this name hides no builtin.
+    A script that imports `floor` from `math` and then writes
+    `from gog import *` reads gog's `floor`; call `math.floor` there instead.
+""", """
+    Each flower in three measurements, and its shadow on the floor.
+
+    >>> flowers = {"sepal_length": [5.1, 4.9, 7.0, 6.4, 6.3, 5.8],
+    ...            "sepal_width": [3.5, 3.0, 3.2, 3.2, 3.3, 2.7],
+    ...            "petal_length": [1.4, 1.4, 4.7, 4.5, 6.0, 5.1]}
+    >>> p = (data(flowers) + point + x(col.sepal_length) + y(col.sepal_width)
+    ...      + z(col.petal_length) + point * floor + style(color="lightgray"))
+""")
+"""A layer drawn flat on the floor of the cube."""
+
 
 def _whole_number(value: Any, atom: str, argument: str, example: str) -> int:
     # A float that is not a number, or not finite, is refused here too: `int()`

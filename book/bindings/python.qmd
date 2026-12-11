@@ -415,7 +415,7 @@ Six of gog's names are also Python **builtins**, the functions Python provides
 without any import: `bin`, `map`, `max`, `min`, `range` and `sum`. After
 `from gog import *`, those six names mean gog's atoms, not Python's builtins,
 for the rest of the file or notebook. gog's
-[R package shares names with R](r.qmd#twenty-names-r-already-uses) as well, and
+[R package shares names with R](r.qmd#names-r-already-uses) as well, and
 `max`, `min`, `range` and `sum` are four of them. gog does not rename an atom
 to avoid a name the language already uses. If you call `sum`, `min`, `max` or
 `map` as you would call Python's builtin, gog refuses the call. `range` refuses
@@ -435,6 +435,11 @@ lists all six names and says how to use Python's builtin.
 
 One name, `bin`, gives no message at all. `bin(5)` is also how you ask gog for
 five bins, so it returns a transform instead of Python's string `'0b101'`.
+
+A name you imported before gog is shadowed the same way. `floor` is not a
+builtin, but after `from math import floor` and then `from gog import *`,
+`floor` means gog's atom, and `floor(2.5)` is refused. Write `math.floor(2.5)`
+there, after `import math`.
 
 The best import line depends on the kind of file you write. In a notebook or an
 analysis script, write `from gog import *`, as this page does before each plot.
@@ -637,5 +642,5 @@ an engine you did not choose.
 
 Python's differences are spelling rather than grammar. [Julia](julia.qmd) has
 four differences from R. A column is a symbol, `|` has a different
-precedence, nine names need one extra import line, and the package has a
+precedence, ten names need one extra import line, and the package has a
 different name. Its values, like Python's, are written in its own spelling.

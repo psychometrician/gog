@@ -14,7 +14,7 @@
 using Test
 using Dates
 using GrammarOfGraphics
-using GrammarOfGraphics: bin, count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: bin, count, sum, min, max, range, size, step, stack, map, floor
 
 const df = Dict("x" => [1.0, 2.0, 3.0, 4.0, 5.0],
                 "y" => [2.5, 3.1, 1.8, 4.0, 3.5],
@@ -4807,9 +4807,9 @@ end
     counted = said(data(t) + bar * count + x(:g) + y(:k))
     @test occursin("`+ space()` draws one bar on each pair", counted) &&
           !occursin("nothing for it to measure", counted)
-    floor = said(data(t) + bar * mean + x(:g) + y(:k) + space())
-    @test occursin("add `z(<column>)`", floor) && !occursin("drawn flat", floor) &&
-          !occursin("bar * count", floor)
+    asked = said(data(t) + bar * mean + x(:g) + y(:k) + space())
+    @test occursin("add `z(<column>)`", asked) && !occursin("drawn flat", asked) &&
+          !occursin("bar * count", asked)
 end
 
 # A direction to declare an order names how in every language: "set the column's
@@ -5964,7 +5964,7 @@ end
 #
 # Each ```julia block runs alone, in a fresh module that has run only
 # `using GrammarOfGraphics`, inside a fresh temporary directory, as a reader's
-# script would. So a block that uses one of the nine names `Base` shares
+# script would. So a block that uses one of the ten names `Base` shares
 # without the import line fails here as it would for the reader. A ```julia-repl
 # block is shown and not run, which is how Julia's own docstrings mark one.
 # ---------------------------------------------------------------------------
@@ -6286,5 +6286,44 @@ end
         @test occursin("\"values\":{\"a\":\"star\"}", replace(read(f, String), " " => ""))
         save_json(pts + shape(:g, values = "star"), f)
         @test occursin("\"values\":[\"star\"]", replace(read(f, String), " " => ""))
+    end
+end
+
+# `floor`: a layer laid on the cube's floor (spec §15, ruled 2026-12-10). A
+# placement: it computes nothing, joins a mark with `*`, and travels as one more
+# transform. The floor is painted under the cube from above and over it from
+# below, and a plot with no cube is refused toward one. `Base` also exports
+# `floor`, so it is the tenth name the import line carries; without that line a
+# script cannot say `floor` at all, and `Base.floor` still rounds down.
+@testset "`point * floor` lays a layer on the cube's floor" begin
+    t = (a = [0.0, 1.0, 2.0], b = [0.0, 2.0, 1.0], h = [1.0, 5.0, 3.0])
+    shadow(tilt) = data(t) + x(:a) + y(:b) + z(:h) + point + style(color = "steelblue") +
+                   point * floor + style(color = "firebrick") + space(tilt = tilt)
+    mktempdir() do d
+        f = joinpath(d, "plot.json")
+        save_json(shadow(25), f)
+        @test occursin("\"transforms\":[\"floor\"]", replace(read(f, String), " " => ""))
+    end
+    for (tilt, first) in ((25, true), (-25, false))
+        s = render_svg(shadow(tilt))
+        under = findfirst("fill=\"firebrick\"", s)
+        over = findfirst("fill=\"steelblue\"", s)
+        @test under !== nothing && over !== nothing
+        @test (Base.first(under) < Base.first(over)) == first
+    end
+    # A `z()` written after the floor layer is shared, as any position is.
+    @test render_svg(data(t) + x(:a) + y(:b) + point + point * floor + z(:h)) ==
+          render_svg(data(t) + x(:a) + y(:b) + z(:h) + point + point * floor)
+    @refuses render_svg(data(t) + x(:a) + y(:b) + point + point * floor) "this plot has no cube"
+    @refuses render_svg(data(t) + x(:a) + y(:b) + z(:h) + point + bar * floor) "cannot lie on the cube's floor"
+    @test Base.floor(2.5) == 2.0
+    # Called by mistake, it names a mark that takes it; a bar refuses `floor`.
+    @refuses floor() "e.g. `point * floor`"
+    # A script with only `using GrammarOfGraphics` meets Julia's ambiguity, as the
+    # help says; the import line is what settles it.
+    plain = Module()
+    Core.eval(plain, :(using GrammarOfGraphics))
+    @test_throws UndefVarError redirect_stderr(devnull) do
+        Core.eval(plain, :(floor))
     end
 end

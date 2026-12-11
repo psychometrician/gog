@@ -28,7 +28,7 @@ data(gm) + bar * bin + x(:life) | facet(:era)
 The first section shows how to install gog and load it. The next ones cover how
 a column is written, how to break a sentence across lines, and how values are
 written. The next section shows where Julia groups the operators differently from R. After
-that come the tables Julia accepts, how to show a plot, the nine names gog
+that come the tables Julia accepts, how to show a plot, the ten names gog
 shares with `Base`, reading from a database, and reading a map file. The last
 section is for working from gog's source, where you build the engine yourself.
 
@@ -64,11 +64,11 @@ Pkg.add("GrammarOfGraphics")
 
 You install gog once. Each time you start Julia, load it with these two
 lines. The second is explained in
-[Nine names Julia already uses](#nine-names-julia-already-uses):
+[Ten names Julia already uses](#names-julia-already-uses):
 
 ```julia
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
 
 ## A column is a symbol {#a-column-is-a-symbol}
@@ -409,22 +409,22 @@ returns the table as gog sends it to the engine, before it becomes JSON; `name`
 is the name any message about the table uses. JavaScript exports the same
 three.
 
-## Nine names Julia already uses {#nine-names-julia-already-uses}
+## Ten names Julia already uses {#names-julia-already-uses}
 
 The blocks above that ran all ran after the two lines that load gog
 ([Installing and loading gog](#installing-gog)). This section explains the
-second of them. Nine of the kernel's words are also names in `Base`, the module
+second of them. Ten of the kernel's words are also names in `Base`, the module
 Julia loads every time it starts: `count`, `sum`, `min`, `max`, `range`, `size`,
-`step`, `stack` and `map`. (`stack` joined `Base` in Julia 1.9, so before that
-version there are eight.) Julia will not choose between two modules that export
-the same name. This is a rule of Julia, not of gog. Writing one of these nine
+`step`, `stack`, `map` and `floor`. (`stack` joined `Base` in Julia 1.9, so before that
+version there are nine.) Julia will not choose between two modules that export
+the same name. This is a rule of Julia, not of gog. Writing one of these ten
 without an import stops with an `UndefVarError` and a hint, rather than calling
 the wrong function without a message. The
 fix is one more import line:
 
 ```julia
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
 
 With them, a bare `sum` is gog's transform, and `Base.sum` still adds numbers:
@@ -437,11 +437,11 @@ jl_show("println(sum)\nprintln(Base.sum([1, 2, 3]))")
 `bin` is not in the import line, because `Base.bin` is not exported, so there is
 no second `bin` to choose between.
 
-After the import, all nine names mean gog's words, and two of them, `map` and
-`size`, are common in ordinary Julia code. A call such as `map(f, xs)` or
-`size(A)` then calls gog's atom instead of Julia's function, so an error appears
-on a line you did not change. Write `Base.map` or
-`Base.size` there, and the same prefix works for any of the nine.
+After the import, all ten names mean gog's words, and three of them, `map`,
+`size` and `floor`, are common in ordinary Julia code. A call such as
+`map(f, xs)`, `size(A)` or `floor(x)` then calls gog's atom instead of Julia's
+function, so an error appears on a line you did not change. Write `Base.map`,
+`Base.size` or `Base.floor` there, and the same prefix works for any of the ten.
 
 Other packages can share names with gog too. Statistics exports `mean`,
 `median` and `quantile`, and DataFrames exports `order`. If you load one of them,
@@ -449,7 +449,7 @@ add those names to the import line, and write `Statistics.mean` when you want
 the average of numbers.
 
 R, Python and Julia all share some of gog's names. R's `range`, `sum` and `min`
-belong to base R; Python's `bin`, `sum` and `max` are builtins; Julia's nine
+belong to base R; Python's `bin`, `sum` and `max` are builtins; Julia's ten
 belong to `Base`. gog keeps the same names in every language. What differs is
 how each language lets you choose between two functions with one name.
 
@@ -486,7 +486,7 @@ name of your own file in place of `counties.geojson`:
 
 ```julia
 using JSON, GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 counties = JSON.parsefile("counties.geojson")
 
@@ -495,7 +495,7 @@ data(counties) + zone + x(:lon) + y(:lat) + group(:NAME) +
 ```
 
 This example needs the second line for `map`
-([Nine names Julia already uses](#nine-names-julia-already-uses)). A GeoJSON file holds one feature for each
+([Ten names Julia already uses](#names-julia-already-uses)). A GeoJSON file holds one feature for each
 region, here each county. A feature's outline is its `geometry`, and its other
 values, such as the name, are its `properties`. The table `data(counties)` makes
 has `lon` and `lat`, the longitude and the latitude of each point, and `piece`,
@@ -540,7 +540,7 @@ using Pkg
 Pkg.develop(path = "jl-pkg/GrammarOfGraphics")
 
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
 
 The Julia package looks for the engine in six places, in this order:

@@ -3139,7 +3139,8 @@ fn path_takes_only_the_field_transform_and_the_refusal_names_line() {
     // clear the row's own bar: their output is vertices in traversal order,
     // not one summary per key — the contour's rings, the tree's elbows.
     for t in USER_TRANSFORMS {
-        let expect = if t == Transform::Density || t == Transform::Cluster {
+        // `floor` moves the route to the cube's floor and keeps its rows.
+        let expect = if t == Transform::Density || t == Transform::Cluster || t == Transform::Floor {
             TransformLegality::Combines
         } else {
             TransformLegality::None
@@ -9592,7 +9593,7 @@ fn the_published_chain_grid_matches_what_the_engine_refuses() {
     // twice, a share of what is not one number, a total of what is not one.
     for cell in &mtx.chain_cells {
         if let Some(j) = cell.job {
-            assert!(["extent", "measure", "scale", "position", "share", "total", "collision", "pile", "band"]
+            assert!(["extent", "measure", "scale", "position", "share", "total", "collision", "pile", "band", "floor"]
                 .contains(&j),
                 "`{} * {}` reports an unknown reason `{j}`", cell.a, cell.b);
         }
@@ -11003,6 +11004,9 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
                                     | Transform::Partition | Transform::Flow) {
             TransformLegality::Required
         } else if t == Transform::Cluster {
+            TransformLegality::Combines
+        // A region on the cube's floor (spec §15, ruled 2026-12-10).
+        } else if t == Transform::Floor {
             TransformLegality::Combines
         } else if crate::transform::has_reduction(std::slice::from_ref(&t)) {
             TransformLegality::Combines
@@ -14700,4 +14704,218 @@ fn an_unset_card_stays_off_the_wire() {
     assert_eq!(back.card, vec!["country".to_string(), "population".to_string()]);
     assert!(named.columns_read().contains("population"), "the page carries the column");
     assert!(!named.mapped_fields().contains("population"), "and a gap in it drops no row");
+}
+
+// -----------------------------------------------------------------------
+// The floor — a layer laid on the cube's bottom face (spec §15, ruled 2026-12-10)
+// -----------------------------------------------------------------------
+
+/// A cube over `grid_data` with a plain height, and a second layer on the floor.
+fn on_floor(floor: Layer, coord: CoordSpace) -> PlotSpec {
+    PlotSpec::new().data("t").x("x").y("y").z("h").coord(coord)
+        .layer(Layer::new(Mark::Point))
+        .layer(floor.transform(Transform::Floor))
+}
+
+fn cube() -> CoordSpace {
+    CoordSpace::Space(crate::ir::SpaceView::default())
+}
+
+/// **The four marks that can lie flat draw on the floor**, and a zone in every
+/// reading that has an x and a y: a cut mesh, a hexagonal one, a density's
+/// bands, and a rectangle named by `bounds`. None of them draws in a cube
+/// without the floor, which is what makes the word worth having.
+#[test]
+fn a_point_path_text_or_zone_lies_on_the_floor() {
+    let d = grid_data(6, 6);
+    let density = || crate::ir::DensitySpec {
+        adjust: None, bandwidth: None, levels: Some(4), compare: None, reach: None, places: None,
+        support: (None, None),
+    };
+    let mut contour = Layer::new(Mark::Path).transform(Transform::Density);
+    contour.density = Some(density());
+    let mut bands = Layer::new(Mark::Zone).transform(Transform::Density);
+    bands.density = Some(density());
+    let mut hex = Layer::new(Mark::Zone).transform(Transform::Bin);
+    hex.bin = Some(crate::ir::BinSpec { bins: None, width: None, tiling: Some("hex".into()) });
+    for (layer, who) in [
+        (Layer::new(Mark::Point), "point"),
+        (Layer::new(Mark::Path), "path"),
+        (contour, "path * density"),
+        (Layer::new(Mark::Text).encode(Channel::Label, "h"), "text"),
+        (Layer::new(Mark::Zone).transform(Transform::Bin), "zone * bin"),
+        (hex, "zone * bin(tiling = hex)"),
+        (bands, "zone * density"),
+    ] {
+        let r = check(&on_floor(layer, cube()), &d);
+        assert!(r.iter().all(|m| !m.is_fatal()), "{who} * floor: {:?}", msgs(&r));
+    }
+}
+
+/// **A floor needs a cube, and something standing in it.** Flat, every layer on
+/// the floor, and each space with no floor are refused, each toward what draws.
+#[test]
+fn a_floor_without_a_cube_is_refused_toward_one() {
+    let d = grid_data(6, 6);
+    let point = || Layer::new(Mark::Point).transform(Transform::Floor);
+    // Flat: no height anywhere.
+    let flat = PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Point)).layer(point());
+    let r = check(&flat, &d);
+    assert_eq!(kinds(&r), vec![DiagnosticKind::Illegal], "{:?}", msgs(&r));
+    assert!(r[0].message.contains("this plot has no cube")
+        && r[0].message.contains("add `z(<column>)`, and the `point` layer is drawn at it"),
+        "{}", r[0].message);
+    // Every layer on the floor: nothing stands in the cube.
+    let all = PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube()).layer(point());
+    let r = check(&all, &d);
+    assert!(r.iter().any(|m| m.is_fatal() && m.message.contains("every layer of this plot lies on the floor")),
+        "{:?}", msgs(&r));
+    // Two layers on the floor: the message names both, not the first alone.
+    let both = PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+        .layer(point())
+        .layer(Layer::new(Mark::Path).transform(Transform::Floor));
+    let r = check(&both, &d);
+    assert!(r.iter().any(|m| m.is_fatal()
+        && m.message.contains("(`point * floor`, `path * floor`)")),
+        "{:?}", msgs(&r));
+    // The way back to a flat plot names only what the sentence wrote.
+    assert!(r.iter().any(|m| m.message
+        .contains("by removing `* floor`, `z(h)` and `space()`.")), "{:?}", msgs(&r));
+    let bound = PlotSpec::new().data("t").x("x").y("y").z("h").layer(point());
+    let r = check(&bound, &d);
+    assert!(r.iter().any(|m| m.is_fatal()
+        && m.message.contains("by removing `* floor` and `z(h)`.")), "{:?}", msgs(&r));
+    // Spaces with no floor.
+    for (coord, name) in [
+        (CoordSpace::Polar(crate::ir::PolarView::default()), "`polar()` has none"),
+        (CoordSpace::Globe(crate::ir::GlobeView::default()), "`globe()` has none"),
+    ] {
+        let spec = PlotSpec::new().data("t").x("x").y("y").coord(coord)
+            .layer(Layer::new(Mark::Point)).layer(point());
+        let r = check(&spec, &d);
+        assert!(r.iter().any(|m| m.is_fatal() && m.message.contains(name)), "{name}: {:?}", msgs(&r));
+    }
+}
+
+/// **A floor layer has no height of its own**, and the marks that cannot lie flat
+/// are refused each toward the mark that can.
+#[test]
+fn a_floor_layer_with_a_height_or_a_standing_mark_is_refused() {
+    let d = grid_data(6, 6);
+    // A `z` on the floor layer is shared, as any position written after a mark is
+    // (ruled 2026-12-10). Alone, it is the plot's height, so the sentence draws,
+    // and the layer that stands is drawn at it; naming the axis's column again is
+    // the same. Only a `z` that differs from the axis would be discarded.
+    let plot = |standing: Layer| PlotSpec::new().data("t").x("x").y("y").coord(cube())
+        .layer(standing)
+        .layer(Layer::new(Mark::Point).transform(Transform::Floor).encode(Channel::Z, "h"));
+    let alone = check(&plot(Layer::new(Mark::Point)), &d);
+    assert!(alone.iter().all(|m| !m.is_fatal()), "{:?}", msgs(&alone));
+    let again = check(&plot(Layer::new(Mark::Point).encode(Channel::Z, "h")), &d);
+    assert!(again.iter().all(|m| !m.is_fatal()), "{:?}", msgs(&again));
+    let other = check(&plot(Layer::new(Mark::Point).encode(Channel::Z, "x")), &d);
+    let m = other.iter().find(|m| m.message.contains("names a height of its own"))
+        .map(|m| m.message.clone()).unwrap_or_default();
+    assert!(m.contains("`z(h)`, where the plot's height is `z(x)`")
+        && m.contains("Remove it from this layer, or remove `* floor`"), "{m}");
+    // A mark that cannot lie flat names the four that can, and where to go.
+    for (mark, direction) in [
+        (Mark::Bar, "`bar`"),
+        (Mark::Surface, "`zone * density * floor`"),
+        (Mark::Line, "`path * floor`"),
+        (Mark::Rule, "`path * floor`"),
+    ] {
+        let r = check(&on_floor(Layer::new(mark.clone()), cube()), &d);
+        let hit: Vec<&Diagnostic> = r.iter()
+            .filter(|m| m.message.contains("cannot lie on the cube's floor")).collect();
+        assert_eq!(hit.len(), 1, "{mark:?}: {:?}", msgs(&r));
+        assert!(hit[0].message.contains("`point`, `path`, `text` or `zone`")
+            && hit[0].message.contains(direction), "{mark:?}: {}", hit[0].message);
+    }
+    // A box is named as the reader wrote it, without the summary it carries.
+    let r = check(&on_floor(Layer::new(Mark::Box).transform(Transform::Box), cube()), &d);
+    assert!(r.iter().any(|m| m.message.contains("gog: `box * floor` cannot lie")), "{:?}", msgs(&r));
+    // A zone whose axes are made up has no x and y to lay down.
+    let r = check(&on_floor(Layer::new(Mark::Zone).partition(&["x"]), cube()), &d);
+    assert!(r.iter().any(|m| m.is_fatal() && m.message.contains("computes its own axes")),
+        "{:?}", msgs(&r));
+}
+
+/// **A layer with no height beside a computed one is offered the floor**, but only
+/// where the sentence with `* floor` passes `check()` itself (ruled 2026-12-10).
+#[test]
+fn the_no_height_refusal_offers_the_floor_only_where_it_draws() {
+    let space = cube();
+    let mut sheet = Layer::new(Mark::Surface).transform(Transform::Density);
+    sheet.density = Some(crate::ir::DensitySpec {
+        adjust: None, bandwidth: None, levels: None, compare: None, reach: None, places: None,
+        support: (None, None),
+    });
+    let plot = |second: Layer| PlotSpec::new().data("t").x("x").y("y")
+        .coord(space.clone()).layer(sheet.clone()).layer(second);
+    let d = grid_data(6, 6);
+    let message = |second: Layer| check(&plot(second), &d).into_iter()
+        .find(|m| m.message.contains("has no height in this cube"))
+        .map(|m| m.message).unwrap_or_default();
+    // A point can lie on the floor: offered, and the offer draws.
+    let m = message(Layer::new(Mark::Point));
+    assert!(m.contains("`point * floor`"), "{m}");
+    let r = check(&plot(Layer::new(Mark::Point).transform(Transform::Floor)), &d);
+    assert!(r.iter().all(|x| !x.is_fatal()), "{:?}", msgs(&r));
+    // A line cannot: not offered.
+    let m = message(Layer::new(Mark::Line));
+    assert!(!m.is_empty() && !m.contains("* floor"), "{m}");
+}
+
+/// **A floor layer leaves the height alone**: it adds no column to the `z` axis and
+/// is not asked for one, so a floor table with no `z` column draws.
+#[test]
+fn a_floor_table_needs_no_height_column() {
+    let mut d = grid_data(6, 6);
+    let flat = DataFrame::new().with_float("x", vec![1.0, 2.0]).with_float("y", vec![1.0, 2.0]);
+    d.insert("u".to_string(), flat);
+    let mut floor = Layer::new(Mark::Point);
+    floor.data = Some("u".into());
+    let r = check(&on_floor(floor, cube()), &d);
+    assert!(r.iter().all(|m| !m.is_fatal()), "{:?}", msgs(&r));
+}
+
+/// **The chain grid's `floor` row says `—` for exactly the transforms a floor
+/// layer refuses.** The grid binding test walks `bar` and `line`, which never take
+/// `floor`, so this walks the four marks that do, in a cube: every pair the grid
+/// refuses is refused naming both words, and no pair it shows composing is.
+#[test]
+fn the_chain_grid_floor_row_matches_what_the_engine_refuses() {
+    let mtx = rules_matrix();
+    // Two categorical columns, so `partition` has levels to divide by.
+    let mut d = grid_data(6, 6);
+    let t = d.remove("t").unwrap();
+    let n = t.len();
+    let names = |k: usize| (0..n).map(|i| format!("{}", (b'a' + ((i / k) % 3) as u8) as char)).collect();
+    d.insert("t".to_string(), t.with_str("p", names(1)).with_str("q", names(7)));
+    let mut refused = Vec::new();
+    for cell in mtx.chain_cells.iter().filter(|c| c.a == "floor") {
+        let b = USER_TRANSFORMS.iter().find(|t| transform_name(t) == cell.b).unwrap();
+        for mark in [Mark::Point, Mark::Path, Mark::Text, Mark::Zone] {
+            if mark_takes_transform(&mark, b) == TransformLegality::None { continue }
+            let layer = if *b == Transform::Partition {
+                Layer::new(mark.clone()).partition(&["p", "q"])
+            } else {
+                Layer::new(mark.clone()).transform(b.clone())
+            };
+            let r = check(&on_floor(layer, cube()), &d);
+            let chain = format!("`{} * {} * floor`", mark_name(&mark), cell.b);
+            // Refused *as a floor*: `check_floor`'s reason, not a label or an axis the
+            // mark lacks here.
+            let as_pair = r.iter().any(|m| m.kind == DiagnosticKind::Illegal
+                && m.message.contains(&chain) && m.message.contains("on the cube's floor, and"));
+            assert_eq!(as_pair, !cell.legal, "{chain}: the grid says legal = {}, the engine: {:?}",
+                cell.legal, msgs(&r));
+            if as_pair { refused.push(cell.b) }
+        }
+    }
+    refused.sort_unstable();
+    refused.dedup();
+    assert_eq!(refused, ["cluster", "flow", "layout", "partition"]);
 }

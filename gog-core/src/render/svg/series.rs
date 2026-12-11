@@ -206,7 +206,8 @@ fn shown_elsewhere(spec: &PlotSpec, li: usize) -> bool {
     let reads = |l: &Layer| -> Vec<Transform> {
         l.transforms.iter()
             .filter(|t| !matches!(t,
-                Transform::Jitter | Transform::Dodge | Transform::Repel | Transform::Stack))
+                Transform::Jitter | Transform::Dodge | Transform::Repel | Transform::Stack
+                | Transform::Floor))
             .cloned()
             .collect()
     };

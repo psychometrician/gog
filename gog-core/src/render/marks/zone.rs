@@ -63,6 +63,11 @@ impl SvgRenderer {
         // to `write_zone_bands`, each ring clipped at the limb there (ruled
         // 2026-12-05). `bounds` is refused on the globe, as on a map.
         globe: Option<&crate::render::globe::Globe>,
+        // The cube, for a zone on its floor (`zone * floor`, ruled 2026-12-10), the
+        // only way a zone enters one: every corner and vertex is projected at the
+        // bottom face. The caller clips the layer to the floor's outline, so the
+        // geometry here is the flat one, bent onto the floor.
+        scene: Option<&crate::render::project::Scene>,
     ) {
         // **Two questions, not one** — the distinction the tile plot forced, and the
         // one this file used to conflate under a single `binned` flag.
@@ -118,7 +123,7 @@ impl SvgRenderer {
         if let Some(g) = layer.encodings.get(&Channel::Group).map(|d| d.field.clone()) {
             self.write_zone_regions(
                 svg, layer, df, whole, l, xs, ys, x_field, y_field, &g, color_map, ramp, clip,
-                polar, globe);
+                polar, globe, scene);
             return;
         }
         // **A cell on a map arrives as a ring too** (ruled 2026-12-04): cut in degrees
@@ -126,7 +131,7 @@ impl SvgRenderer {
         // what it measured rather than by a level (`geo::cells_to_rings`).
         if let Some(rings) = cut.then(|| df.float_col(crate::transform::FIELD_RING)).flatten() {
             self.write_zone_bands(svg, layer, df, whole, l, xs, ys, x_field, y_field, rings, ramp,
-                color_map, clip, polar, globe);
+                color_map, clip, polar, globe, scene);
             return;
         }
 
@@ -323,7 +328,11 @@ impl SvgRenderer {
         // snapping to pixels is what *causes* jaggedness rather than curing it. The
         // tile plot is in scope for the same reason the cut mesh is — its cells share
         // every internal edge — which is why this asks `tiles` and not `cut`.
-        let crisp = if tiles { r#" shape-rendering="crispEdges""# } else { "" };
+        let crisp = if tiles && scene.is_none() { r#" shape-rendering="crispEdges""# } else { "" };
+        // On the floor a cell is a parallelogram, whose edges are diagonal, so it
+        // cannot snap to pixels. Tiles are sealed instead, as `write_zone_bands`
+        // seals abutting cells: stroked in their own fill, half a pixel wide.
+        let seal = tiles && scene.is_some() && edge == r#"stroke="none""# && opacity >= 1.0;
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
 
@@ -377,10 +386,12 @@ impl SvgRenderer {
                 Some((lo, hi)) => (unit_norm(lo[row], ys), unit_norm(hi[row], ys)),
                 None => (0.0, 1.0),
             };
-            if hex.is_none() && polar.is_none() && ![x0, x1, y0, y1].iter().all(|v| v.is_finite()) {
+            if hex.is_none() && polar.is_none() && scene.is_none()
+                && ![x0, x1, y0, y1].iter().all(|v| v.is_finite()) {
                 continue;
             }
-            if hex.is_none() && polar.is_some() && ![u0, u1, v0, v1].iter().all(|v| v.is_finite()) {
+            if hex.is_none() && (polar.is_some() || scene.is_some())
+                && ![u0, u1, v0, v1].iter().all(|v| v.is_finite()) {
                 continue;
             }
             // A rectangle given its corners in either order is the same
@@ -422,6 +433,39 @@ impl SvgRenderer {
                 .or(st.pattern.as_deref());
             let fill = tex.fill(svg, texture, &base);
 
+            // On the cube's floor: the same cell, its corners in unit coordinates,
+            // projected at the bottom face.
+            if let Some(sc) = scene {
+                let corners: Vec<(f64, f64)> = match hex {
+                    Some((cxs, cys, dxs, dys)) => {
+                        let (cx, cy) = (unit_norm(cxs[row], xs), unit_norm(cys[row], ys));
+                        // Half-extents as unit *differences*, for the reason the flat
+                        // hexagon reads them as pixel differences: a log axis.
+                        let ex = (unit_norm(cxs[row] + dxs[row], xs) - cx).abs();
+                        let ey = (unit_norm(cys[row] + dys[row], ys) - cy).abs();
+                        [(0.0, ey), (ex, ey / 2.0), (ex, -ey / 2.0),
+                         (0.0, -ey), (-ex, -ey / 2.0), (-ex, ey / 2.0)]
+                            .iter().map(|(ox, oy)| (cx + ox, cy + oy)).collect()
+                    }
+                    None => vec![(u0, v0), (u1, v0), (u1, v1), (u0, v1)],
+                };
+                let pts = corners.iter()
+                    .map(|&(u, v)| { let p = sc.to_screen(u, v, 0.0); format!("{:.2},{:.2}", p.x, p.y) })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if pts.contains("NaN") || pts.contains("inf") {
+                    continue;
+                }
+                let stroke = if seal {
+                    format!(r#"stroke="{fill}" stroke-width="0.5" stroke-linejoin="round""#)
+                } else {
+                    edge.clone()
+                };
+                writeln!(svg,
+                    r##"    <polygon points="{pts}" fill="{fill}" fill-opacity="{opacity:.3}" {stroke}/>"##
+                ).unwrap();
+                continue;
+            }
             match (hex, polar) {
                 // A hexagonal mesh has no polar reading, and `check_polar` refuses
                 // the sentence before this is reached — so this arm exists to make
@@ -499,6 +543,8 @@ impl SvgRenderer {
         // Globe: a cell's ring is clipped against the facing hemisphere and re-closed
         // along the limb, as a country's is in `write_zone_regions` (ruled 2026-12-05).
         globe: Option<&crate::render::globe::Globe>,
+        // The cube's floor (`zone * floor`): every vertex projected at the bottom face.
+        scene: Option<&crate::render::project::Scene>,
     ) {
         let (Some(vx), Some(vy)) = (df.float_col(x_field), df.float_col(y_field)) else { return };
         let n = vx.len().min(vy.len()).min(rings.len());
@@ -573,7 +619,7 @@ impl SvgRenderer {
             // before it is a shape, and a ring wholly behind the sphere draws nothing.
             let (loops, disk): (Vec<Vec<(f64, f64)>>, bool) = match globe {
                 Some(g) => g.clip_ring(&raw.map(|r| (vx[r], vy[r])).collect::<Vec<_>>()),
-                None => (vec![raw.map(|r| super::place(l, polar, vx[r], vy[r], xs, ys)).collect()], false),
+                None => (vec![raw.map(|r| on_page(l, polar, scene, vx[r], vy[r], xs, ys)).collect()], false),
             };
             start = i;
             let loops: Vec<Vec<(f64, f64)>> = loops.into_iter()
@@ -658,6 +704,8 @@ impl SvgRenderer {
         // for (`Globe::clip_ring`). Everything else — the runs, the closure
         // rule, one even-odd `<path>` per region — is this function unchanged.
         globe: Option<&crate::render::globe::Globe>,
+        // The cube's floor (`zone * floor`): every vertex projected at the bottom face.
+        scene: Option<&crate::render::project::Scene>,
     ) {
         let (Some(vx), Some(vy)) = (df.float_col(x_field), df.float_col(y_field)) else { return };
         let Some(groups) = df.str_col(group_field) else { return };
@@ -734,7 +782,7 @@ impl SvgRenderer {
                         }
                         None => {
                             for (k, &(rx, ry)) in ring.iter().enumerate() {
-                                let (x, y) = super::place(l, polar, rx, ry, xs, ys);
+                                let (x, y) = on_page(l, polar, scene, rx, ry, xs, ys);
                                 let cmd = if k == 0 { 'M' } else { 'L' };
                                 write!(d, "{cmd}{x:.2},{y:.2} ").unwrap();
                             }
@@ -813,5 +861,20 @@ impl SvgRenderer {
         }
 
         writeln!(svg, "  </g>").unwrap();
+    }
+}
+
+/// Where a zone's vertex lands on the page: on the cube's floor when the layer lies
+/// there (`zone * floor`), otherwise where `place` puts it, flat or polar.
+fn on_page(
+    l: &Layout, polar: Option<&Polar>, scene: Option<&crate::render::project::Scene>,
+    x: f64, y: f64, xs: (f64, f64), ys: (f64, f64),
+) -> (f64, f64) {
+    match scene {
+        Some(sc) => {
+            let p = sc.to_screen(unit_norm(x, xs), unit_norm(y, ys), 0.0);
+            (p.x, p.y)
+        }
+        None => super::place(l, polar, x, y, xs, ys),
     }
 }

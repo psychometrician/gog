@@ -52,6 +52,7 @@ from .atoms import (
     dodge,
     edge,
     facet,
+    floor,
     flow,
     globe,
     group,
@@ -173,6 +174,7 @@ __all__ = [
     "stack",
     "jitter",
     "repel",
+    "floor",
     # positions and spaces
     "x",
     "y",

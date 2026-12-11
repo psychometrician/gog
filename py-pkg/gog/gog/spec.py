@@ -179,8 +179,11 @@ class Atom:
         name = self.fields.get("transform") or self.fields.get("mark") or self.kind
         if name in _SHADOWED_BUILTINS:
             raise GogError(_shadowed(name, "gog's transform", f"use it bare: `bar * {name}`"))
+        # The example joins a mark that takes it: `bar` refuses `repel` (a
+        # label's) and `floor` (a bar already stands on the floor).
+        example = {"repel": "text", "floor": "point"}.get(name, "bar")
         raise GogError(
-            f"gog: `{name}` takes no parameters — use it bare, e.g. `bar * {name}`."
+            f"gog: `{name}` takes no parameters — use it bare, e.g. `{example} * {name}`."
         )
 
 

@@ -242,14 +242,33 @@ pub(super) fn is_collision_modifier(t: &Transform) -> bool {
     matches!(t, Transform::Dodge | Transform::Stack | Transform::Jitter | Transform::Repel)
 }
 
+/// The floor: where along `z` a layer lies, rather than where a mark is among
+/// its neighbors (spec §15, ruled 2026-12-10). It is kept apart from the
+/// collision modifiers because it resolves no collision: it moves a whole layer
+/// to the cube's floor, whatever else is drawn. Its dump class is `floor`, not a
+/// family name: "placement" already means where a label or a legend goes.
+pub(super) fn is_floor(t: &Transform) -> bool {
+    matches!(t, Transform::Floor)
+}
+
+/// A transform that **computes nothing**: it moves marks, or a whole layer, and
+/// keeps every row. The collision modifiers and `floor`. Asked wherever a
+/// question is about statistics (does it replace rows, what tiles a cell), where
+/// a move is not an answer either way.
+pub(super) fn computes_nothing(t: &Transform) -> bool {
+    is_collision_modifier(t) || is_floor(t)
+}
+
 /// Which class the book groups this transform under — so the grid can lay the
-/// three blocks out without hardcoding membership, the way it reads every other
+/// blocks out without hardcoding membership, the way it reads every other
 /// fact off the dump.
 pub(super) fn transform_class(t: &Transform) -> &'static str {
     if is_pair_transform(t) {
         "pair"
     } else if is_collision_modifier(t) {
         "collision"
+    } else if is_floor(t) {
+        "floor"
     } else {
         "statistic" // the value statistics; `Box` never reaches the grid
     }
@@ -267,6 +286,20 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
     // of the grid. Handled first for totality; `USER_TRANSFORMS` excludes it.
     if *transform == Transform::Box {
         return if *mark == Mark::Box { Required } else { None };
+    }
+
+    // **The floor takes the marks that can lie flat** (spec §15, ruled 2026-12-10):
+    // a dot, a route, a word, and a region. A `bar`, `box` or `interval` already
+    // stands on the floor, a `surface` lying flat is a colored floor, which is
+    // `zone`'s job, and the marks that read a domain left to right have no left to
+    // right in a cube (`path` is their direction). `rule` and `edge` on the floor
+    // are not built, and a refusal can be lifted later. Handled before `path`'s
+    // rule below, since the floor moves a route and does not replace its rows.
+    if *transform == Transform::Floor {
+        return match mark {
+            Mark::Point | Mark::Path | Mark::Text | Mark::Zone => Combines,
+            _ => None,
+        };
     }
 
     // **A running total is a measure, and it is drawn on the marks that draw one**
@@ -625,10 +658,10 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
 /// Every transform a user composes with `*`, in the grid's teaching order —
 /// the twelve value statistics, `cumulative` (which runs a total over one of them),
 /// the six pair transforms, the four whole-picture transforms (`partition`, `flow`,
-/// `layout`, `cluster`), then the four collision modifiers: twenty-seven.
-/// `Transform::Box` is excluded: the `box` mark injects it, it is never typed, so it
-/// is not a column of the Mark × Transform grid.
-pub const USER_TRANSFORMS: [Transform; 27] = [
+/// `layout`, `cluster`), the four collision modifiers, then the one placement,
+/// `floor`: twenty-eight. `Transform::Box` is excluded: the `box` mark injects it,
+/// it is never typed, so it is not a column of the Mark × Transform grid.
+pub const USER_TRANSFORMS: [Transform; 28] = [
     Transform::Bin, Transform::Smooth, Transform::Straight, Transform::Count, Transform::Density,
     Transform::Proportion, Transform::Sum, Transform::Mean, Transform::Median, Transform::Max,
     Transform::Min, Transform::Quantile, Transform::Cumulative,
@@ -636,6 +669,7 @@ pub const USER_TRANSFORMS: [Transform; 27] = [
     Transform::StraightBand, Transform::Bounds,
     Transform::Partition, Transform::Flow, Transform::Layout, Transform::Cluster,
     Transform::Dodge, Transform::Stack, Transform::Jitter, Transform::Repel,
+    Transform::Floor,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1168,6 +1202,19 @@ pub(super) fn band_conflict(a: &Transform, b: &Transform) -> bool {
         || (b == &Transform::Jitter && runs_along_a_number(a))
 }
 
+/// **Can this layer lie on the floor?** The sixth pairwise rule (ruled 2026-12-10),
+/// and not a job collision: `floor` fills no job. The four transforms that lay out a
+/// whole picture place their cells by their own rule, not on the plot's `x` and `y`
+/// (`partition`, `flow` and `layout` make up their axes; `cluster` reorders the
+/// categories on them), so there is no floor under what they draw. A `zone` or a
+/// `text` takes several of them, so without this rule the chain grid showed them
+/// composing with `floor` while `check_floor` refused every sentence.
+pub(super) fn floor_conflict(a: &Transform, b: &Transform) -> bool {
+    let picture = |t: &Transform| matches!(t,
+        Transform::Partition | Transform::Flow | Transform::Layout | Transform::Cluster);
+    (a == &Transform::Floor && picture(b)) || (b == &Transform::Floor && picture(a))
+}
+
 /// A job's name on the wire, in the words the book uses for it.
 pub(super) fn job_wire(j: Job) -> &'static str {
     match j {
@@ -1288,17 +1335,18 @@ pub fn rules_matrix() -> RulesMatrix {
                 &[a.clone(), b.clone()],
                 crate::transform::JobContext::default(),
             );
-            // Five rules, not one: a job filled twice, a normalizer with nothing it
+            // Six rules, not one: a job filled twice, a normalizer with nothing it
             // can divide, an offset with nothing that collides, a pile of what is not
-            // one number, or a spread with no band. Each is a refusal a caller meets,
-            // so each belongs here.
+            // one number, a spread with no band, or a floor under a picture laid out
+            // by its own rule. Each is a refusal a caller meets, so each belongs here.
             let accumulates = [a, b].contains(&&Transform::Cumulative);
             let why = conflict.map(|(_, _, j)| job_wire(j))
                 .or_else(|| normalizer_conflict(a, b)
                     .then_some(if accumulates { "total" } else { "share" }))
                 .or_else(|| offset_conflict(a, b).then_some("collision"))
                 .or_else(|| pile_conflict(a, b).then_some("pile"))
-                .or_else(|| band_conflict(a, b).then_some("band"));
+                .or_else(|| band_conflict(a, b).then_some("band"))
+                .or_else(|| floor_conflict(a, b).then_some("floor"));
             chain_cells.push(ChainCell {
                 a: transform_name(a),
                 b: transform_name(b),

@@ -685,6 +685,32 @@ pub enum Transform {
     /// air left between two labels is derived from the font size, the way the nudge's
     /// distance is.
     Repel,
+    /// Not a statistic and not a collision modifier: it lays the layer's marks on
+    /// the cube's **floor**, its bottom face, the plane of `x` and `y` (spec
+    /// §15, ruled 2026-12-10). `surface + path * density * floor` draws a sheet with
+    /// its contour lines underneath, and `point + point * floor` a cloud with its
+    /// shadow.
+    ///
+    /// Like the collision modifiers it *computes nothing* (`transform::apply` treats
+    /// it as identity) and does its work in the renderer, which places every row of
+    /// the layer at the bottom face of the unit cube.
+    ///
+    /// Four rules come with it, each from the ruling:
+    ///
+    /// - **The floor is a place, not a value.** It is the cube's bottom face, whatever
+    ///   the `z` scale reads there (a reversed `z` does not move it), and a floor layer
+    ///   adds nothing to the `z` range. A gap between a sheet and its floor is an axis
+    ///   range the writer states, `z(h, limits = )`.
+    /// - **It is explicit.** A layer with no height in a cube is still refused (the
+    ///   2026-12-06 ruling): the floor is never what a missing `z` means.
+    /// - **It is painted by the side the eye is on.** Every other mark is on one side
+    ///   of the floor, so floor layers paint first when the view is from above
+    ///   (`tilt >= 0`) and last from below, with no per-element occlusion needed.
+    /// - **Only a mark that can lie flat takes it** (`point`, `path`, `text`, `zone`),
+    ///   and only in a cube; everywhere else it is refused, never ignored.
+    ///
+    /// No parameter: the floor is one place.
+    Floor,
     /// A whole apportioned among **nested parts** — one ring per level of a
     /// hierarchy, each arc as wide as its share. `zone * partition(a, b, c)` flat
     /// is the **icicle**; the same sentence `+ polar()` is the **sunburst**, and
@@ -2335,6 +2361,12 @@ impl Layer {
         self.smooth.as_ref().or(self.straight.as_ref())
     }
 
+    /// Does the layer lie on the cube's floor (`* floor`)? Such a layer reads no
+    /// `z`, computes no height, and adds nothing to the `z` range (spec §15).
+    pub fn on_floor(&self) -> bool {
+        self.transforms.contains(&Transform::Floor)
+    }
+
     pub fn new(mark: Mark) -> Self {
         Self {
             mark,
@@ -3664,6 +3696,13 @@ impl PlotSpec {
     /// own *scale* would be a second axis, which §18 refuses —
     /// `check_layer_position` enforces that.
     pub fn position_for<'a>(&'a self, layer: &'a Layer, channel: &Channel) -> Option<&'a ChannelDef> {
+        // A layer on the cube's floor reads no `z`: the floor is its height, so
+        // neither the plot's `z` nor one of its own reaches it (spec §15). One of
+        // its own that differs from the axis would be discarded, and
+        // `legality::check_floor` refuses it, reading the layer's encodings directly.
+        if *channel == Channel::Z && layer.on_floor() {
+            return None;
+        }
         if matches!(channel, Channel::X | Channel::Y | Channel::Z) {
             if let Some(def) = layer.encodings.get(channel) {
                 return Some(def);
@@ -3707,7 +3746,14 @@ impl PlotSpec {
         if !matches!(channel, Channel::X | Channel::Y | Channel::Z) {
             return None;
         }
-        self.layers.iter().find_map(|l| l.encodings.get(channel))
+        // A layer that stands names the axis first. A `z` written on a floor layer
+        // is still the plot's when no layer that stands names one, as a position
+        // written after any mark is shared (ruled 2026-12-10): the floor layer
+        // reads none, and the layers that stand read it.
+        self.layers.iter()
+            .filter(|l| !(*channel == Channel::Z && l.on_floor()))
+            .find_map(|l| l.encodings.get(channel))
+            .or_else(|| self.layers.iter().find_map(|l| l.encodings.get(channel)))
     }
 
     /// Whether the plot leaves this position's axis out: its ticks, its numbers

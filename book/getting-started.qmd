@@ -269,7 +269,7 @@ Julia.
 
    ```julia
    using GrammarOfGraphics
-   using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+   using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
    gapminder_2007 = gog_table("gapminder_2007")
    data(gapminder_2007) + point + x(:gdp) + y(:life)
    ```
@@ -277,10 +277,10 @@ Julia.
    The plot appears under the cell. The first time, this takes a minute or
    two, because Julia prepares the package. After that, it is quick.
 
-Julia already uses nine of gog's words, such as `count` and `size`, for its own
-functions. The second line says that in your notebook these nine words are
+Julia already uses ten of gog's words, such as `count` and `size`, for its own
+functions. The second line says that in your notebook these ten words are
 gog's.
-[Nine names Julia already uses](bindings/julia.qmd#nine-names-julia-already-uses)
+[Ten names Julia already uses](bindings/julia.qmd#names-julia-already-uses)
 explains it. In Julia, a column is written `:gdp`. The chapter
 [Julia](bindings/julia.qmd) covers the rest.
 

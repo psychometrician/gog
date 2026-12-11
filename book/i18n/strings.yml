@@ -37,6 +37,7 @@
 #   kind_running      "Running total"
 #   kind_pair         "Pairs: a low and a high"
 #   kind_collision    "Collision modifiers"
+#   kind_floor        "On the floor"
 #   kind_layout       "Layouts of a whole picture"
 #   style_map_category_or_set "map a category or set"   (style's mark × property table)
 #   style_map_number_or_set   "map a number or set"
@@ -86,6 +87,7 @@ ko:
   kind_running: "누적 합계"
   kind_pair: "짝 변환: 낮은 값과 높은 값"
   kind_collision: "겹침 조정"
+  kind_floor: "바닥에 놓기"
   kind_layout: "배치 변환"
   style_map_category_or_set: "범주형 열을 매핑하거나 설정"
   style_map_number_or_set: "연속형 열을 매핑하거나 설정"

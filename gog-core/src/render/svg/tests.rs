@@ -16828,3 +16828,200 @@ fn a_key_of_one_value_prints_it_once() {
         assert!(svg.contains(">2<") && svg.contains(">12<"), "{ch:?}: a range keeps its ends");
     }
 }
+
+// -----------------------------------------------------------------------
+// The floor — a layer laid on the cube's bottom face (spec §15, ruled 2026-12-10)
+// -----------------------------------------------------------------------
+
+/// Three points standing at three heights, and the same rows on the floor, each
+/// layer in a color of its own so the file says which is which.
+fn shadow_table() -> HashMap<String, DataFrame> {
+    HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("a", vec![0.0, 1.0, 2.0])
+            .with_float("b", vec![0.0, 2.0, 1.0])
+            .with_float("h", vec![1.0, 5.0, 3.0]),
+    )])
+}
+
+fn shadow(view: SpaceView, reverse_z: bool) -> PlotSpec {
+    let mut standing = Layer::new(Mark::Point);
+    standing.style.color = Some("steelblue".into());
+    let mut floor = Layer::new(Mark::Point).transform(Transform::Floor);
+    floor.style.color = Some("firebrick".into());
+    let mut spec = PlotSpec::new().data("t").x("a").y("b").z("h")
+        .coord(CoordSpace::Space(view)).layer(standing).layer(floor);
+    if reverse_z {
+        if let Some(z) = spec.z.as_mut() { z.reverse = Some(true); }
+    }
+    spec
+}
+
+/// The centers of the circles filled with one color, in the order drawn.
+fn dots_in(svg: &str, color: &str) -> Vec<(f64, f64)> {
+    let fill = format!("fill=\"{color}\"");
+    svg.split("<circle ").skip(1)
+        .filter(|c| c.split('>').next().map_or(false, |tag| tag.contains(&fill)))
+        .map(|c| format!("<circle {c}"))
+        .flat_map(|c| centers(&c))
+        .collect()
+}
+
+/// **The floor is painted under the cube from above and over it from below**, the
+/// way the floor of a box is seen: first when the view looks down, last when it
+/// looks up from under the box, so the marks standing in it are never hidden by
+/// what lies under them.
+#[test]
+fn a_floor_layer_is_painted_first_from_above_and_last_from_below() {
+    let d = shadow_table();
+    for (tilt, floor_first) in [(25.0, true), (-25.0, false)] {
+        let svg = SvgRenderer::default()
+            .render(&shadow(SpaceView { tilt, ..Default::default() }, false), &d);
+        let floor = svg.find("fill=\"firebrick\"").expect("the floor layer is drawn");
+        let standing = svg.find("fill=\"steelblue\"").expect("the standing layer is drawn");
+        assert_eq!(floor < standing, floor_first, "tilt {tilt}: floor at {floor}, standing at {standing}");
+    }
+}
+
+/// **A floor point is where the floor is, whatever the height says**: its rows'
+/// heights do not move it, and neither does reversing `z`, which turns the
+/// standing points upside down and leaves the floor at the bottom of the box.
+#[test]
+fn a_floor_point_stays_on_the_bottom_face() {
+    let d = shadow_table();
+    let view = SpaceView::default();
+    let plain = SvgRenderer::default().render(&shadow(view.clone(), false), &d);
+    let floor = dots_in(&plain, "firebrick");
+    assert_eq!(floor.len(), 3, "{plain}");
+    // Other heights, same floor.
+    let mut taller = d.clone();
+    taller.insert("t".into(), d["t"].clone().with_float("h", vec![2.0, 9.0, 4.0]));
+    let moved = SvgRenderer::default().render(&shadow(view.clone(), false), &taller);
+    assert_eq!(dots_in(&moved, "firebrick"), floor, "the heights moved the floor");
+    // Reversed `z`: the standing points move, the floor does not.
+    let flipped = SvgRenderer::default().render(&shadow(view, true), &d);
+    assert_ne!(dots_in(&flipped, "steelblue"), dots_in(&plain, "steelblue"));
+    assert_eq!(dots_in(&flipped, "firebrick"), floor, "reversing z moved the floor");
+    // The floor dots sit below the standing ones on the page, as a shadow does.
+    let standing = dots_in(&plain, "steelblue");
+    for (f, s) in floor.iter().zip(&standing) {
+        assert!(f.1 > s.1, "a floor dot at {f:?} is not below its point at {s:?}");
+    }
+}
+
+/// **A floor layer adds nothing to the height axis**: a floor table holding a
+/// wider column of the height's name leaves every tick where it was.
+#[test]
+fn a_floor_table_leaves_the_height_axis_alone() {
+    let mut d = shadow_table();
+    let alone = PlotSpec::new().data("t").x("a").y("b").z("h")
+        .coord(CoordSpace::Space(SpaceView::default())).layer(Layer::new(Mark::Point));
+    let before = text_of(&SvgRenderer::default().render(&alone, &d));
+    d.insert("u".into(), d["t"].clone().with_float("h", vec![-50.0, 80.0, 400.0]));
+    let mut floor = Layer::new(Mark::Point).transform(Transform::Floor);
+    floor.data = Some("u".into());
+    let after = text_of(&SvgRenderer::default().render(&alone.layer(floor), &d));
+    assert_eq!(before, after, "the floor table moved the axes");
+}
+
+/// **A zone on the floor stays inside it**: every corner of every cell lies inside
+/// the floor's outline on the page, which is also the clip the layer is drawn in.
+#[test]
+fn a_zone_on_the_floor_lies_inside_the_floor() {
+    let mut d = mesh_5x5();
+    d.insert("t".into(), d["t"].clone().with_float("h", (0..25).map(|i| i as f64).collect()));
+    let mut zone = Layer::new(Mark::Zone).transform(Transform::Bin).transform(Transform::Floor);
+    zone.bin = Some(crate::ir::BinSpec { bins: Some(3), width: None, tiling: None });
+    let spec = PlotSpec::new().data("t").x("a").y("b").z("h")
+        .coord(CoordSpace::Space(SpaceView::default()))
+        .layer(Layer::new(Mark::Point)).layer(zone);
+    let svg = SvgRenderer::default().render(&spec, &d);
+    let pts = |s: &str| -> Vec<(f64, f64)> {
+        s.split_whitespace().map(|p| {
+            let (x, y) = p.split_once(',').unwrap();
+            (x.parse().unwrap(), y.parse().unwrap())
+        }).collect()
+    };
+    let at = svg.find("-floor\"><polygon points=\"").expect("the floor clip is defined");
+    let outline = pts(svg[at..].split("points=\"").nth(1).unwrap().split('"').next().unwrap());
+    assert_eq!(outline.len(), 4);
+    // Inside a convex quad: on one side of every edge.
+    let inside = |p: (f64, f64)| {
+        let side: Vec<f64> = (0..4).map(|i| {
+            let (a, b) = (outline[i], outline[(i + 1) % 4]);
+            // A signed distance in pixels, so the tolerance is the file's rounding.
+            ((b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0)) / (b.0 - a.0).hypot(b.1 - a.1)
+        }).collect();
+        side.iter().all(|s| *s >= -0.5) || side.iter().all(|s| *s <= 0.5)
+    };
+    // The cells are the polygons in the group clipped to the floor.
+    let group = svg.find("-floor)\">").expect("the zone is clipped to the floor");
+    let group = &svg[group..svg[group..].find("</g>").map(|e| group + e).unwrap()];
+    let cells: Vec<&str> = group.split("<polygon points=\"").skip(1)
+        .map(|c| c.split('"').next().unwrap()).collect();
+    assert!(cells.len() >= 3, "the cells are drawn: {svg}");
+    for c in cells {
+        for p in pts(c) {
+            assert!(inside(p), "a cell corner {p:?} is off the floor {outline:?}");
+        }
+    }
+}
+
+/// **`z(density)` on raised bands draws the bands** (ruled 2026-12-10). The check
+/// takes the estimate's own name on that axis, and the bands keep their heights in
+/// the level column; read as a column, the name found nothing and the cube was
+/// drawn empty with no message. Named or not, the picture is the same, and the
+/// name still carries the axis's settings.
+#[test]
+fn naming_the_estimate_on_raised_bands_draws_them() {
+    let (mut a, mut b) = (Vec::new(), Vec::new());
+    for i in 0..60 {
+        a.push((i % 6) as f64 * 0.8 + if i >= 30 { 6.0 } else { 0.0 });
+        b.push((i / 6 % 5) as f64 * 0.8);
+    }
+    let t: HashMap<String, DataFrame> = HashMap::from([("t".to_string(),
+        DataFrame::new().with_float("a", a).with_float("b", b))]);
+    let plot = |z: Option<crate::ir::ChannelDef>| {
+        let mut l = Layer::new(Mark::Surface).transform(Transform::Density);
+        l.density = Some(crate::ir::DensitySpec {
+            adjust: None, bandwidth: None, levels: Some(4), compare: None, reach: None, places: None, support: (None, None),
+        });
+        let mut spec = PlotSpec::new().data("t").x("a").y("b")
+            .coord(CoordSpace::Space(crate::ir::SpaceView::default())).layer(l);
+        spec.z = z;
+        SvgRenderer::default().draw(&spec, &t)
+    };
+    let faces = |svg: &str| svg.matches("fill-rule=\"evenodd\"").count();
+    let plain = plot(None);
+    let named = plot(Some(crate::ir::ChannelDef::field("density")));
+    assert!(named.remarks.iter().all(|d| !d.is_fatal()), "{:?}", named.remarks);
+    assert_eq!(faces(&plain.svg), 4, "one terrace per level");
+    assert_eq!(faces(&named.svg), faces(&plain.svg), "the named axis draws the same terraces");
+    // With limits below zero, the floor drops under the bands: the lowest terrace's
+    // vertices sit higher on the page than they would at the floor.
+    let mut low = crate::ir::ChannelDef::field("density");
+    low.limits = Some([Some(-1.0), None]);
+    let lowered = plot(Some(low));
+    assert_eq!(faces(&lowered.svg), 4, "limits keep every terrace");
+    assert_ne!(lowered.svg, named.svg, "the limits moved the axis");
+}
+
+/// **A `z()` written after the floor layer is the plot's height** (ruled
+/// 2026-12-10). A position written after a mark is shared, so `point + point *
+/// floor + z(h)` draws the cube `point + z(h) + point * floor` draws: the point
+/// that is not on the floor stands at `h`, and the floor point lies on the floor.
+#[test]
+fn a_height_written_after_the_floor_layer_is_the_plots() {
+    let t = shadow_table();
+    let first = SvgRenderer::default().draw(&shadow(SpaceView::default(), false), &t);
+    let mut after = shadow(SpaceView::default(), false);
+    let z = after.z.take().unwrap();
+    after.layers[1].encodings.insert(Channel::Z, z);
+    let after = SvgRenderer::default().draw(&after, &t);
+    assert!(after.remarks.iter().all(|d| !d.is_fatal()), "{:?}", after.remarks);
+    assert_eq!(dots_in(&after.svg, "steelblue"), dots_in(&first.svg, "steelblue"),
+        "the points that stand are where they are with the height written first");
+    assert_eq!(dots_in(&after.svg, "firebrick"), dots_in(&first.svg, "firebrick"),
+        "the floor points are on the floor");
+}

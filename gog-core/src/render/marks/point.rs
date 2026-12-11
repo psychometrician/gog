@@ -372,6 +372,13 @@ impl SvgRenderer {
         };
         for ((layer, df), whole) in spec.layers.iter().zip(eff).zip(wholes) {
             if layer.mark != crate::ir::Mark::Point || df.is_empty() { continue }
+            // A dot on the cube's floor is where the floor puts it, as it is drawn.
+            let floored = (sc.is_some() && layer.on_floor())
+                .then(|| crate::render::svg::on_the_floor(df));
+            let (df, zs, z_field) = match &floored {
+                Some(f) => (f, crate::render::svg::FLOOR_ZS, crate::render::svg::FLOOR_Z),
+                None => (df, zs, z_field),
+            };
             let Some((coords, radii, _)) = self.dot_geometry(layer, df, whole, l, xs, ys, x_field,
                 y_field, cat_x, cat_y, zs, z_field, sc, polar, globe) else { continue };
             for (&(x, y, _), &r) in coords.iter().zip(&radii) {

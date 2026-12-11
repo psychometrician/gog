@@ -1763,6 +1763,50 @@ export const jitter = callableAtom(
  */
 export const repel = bareAtom("transform", { transform: "repel" });
 
+// `floor` lays a layer on the cube's floor, its bottom face, the plane of `x` and
+// `y` (spec §15, ruled 2026-12-10). It computes nothing and keeps every
+// row, like the collision modifiers, and is bare like them, since the floor is one
+// place.
+/**
+ * Lay a layer flat on the floor of the cube.
+ *
+ * `floor` computes nothing and keeps every row: it moves a whole layer down to
+ * the floor of the cube. Like a transform, it goes in `layer()`, after any
+ * statistic: `layer(path, density, floor)`.
+ *
+ * `layer(point, floor)`, `layer(path, floor)`, `layer(text, floor)` and
+ * `layer(zone, floor)` draw the layer flat on the floor of a
+ * three-dimensional plot: the bottom face of the cube, the plane of `x` and
+ * `y`. A `point` layer beside `layer(point, floor)` draws a cloud of points and
+ * its shadow, and `layer(surface, density)` beside `layer(path, density, floor)`
+ * draws a density as a sheet with its contour lines underneath. The floor is at
+ * the bottom of the `z` axis, and a layer on the floor does not change the
+ * axis's range; for a gap between a sheet and its floor, set the range with
+ * `z(col.<name>, { limits })`. When you look from below, with a negative
+ * `space({ tilt })`, the floor is drawn over the rest of the plot.
+ *
+ * Only a plot with a cube has a floor, so another layer must be drawn at a
+ * height, from `z()` or a computed height. A `z()` written after the floor
+ * layer is the plot's height, as any position is. A `bar`, `box` or `interval`
+ * is already drawn over a cell of the floor, and a flat `surface` is drawn with
+ * `zone`.
+ *
+ * Write `floor` bare, without parentheses. Calling it, as `floor()`, throws a
+ * `GogError`, because it takes no arguments.
+ *
+ * @example
+ * const flowers = {
+ *   sepal_length: [5.1, 4.9, 7.0, 6.4, 6.3, 5.8],
+ *   sepal_width: [3.5, 3.0, 3.2, 3.2, 3.3, 2.7],
+ *   petal_length: [1.4, 1.4, 4.7, 4.5, 6.0, 5.1],
+ * };
+ *
+ * // Each flower in three measurements, and its shadow on the floor.
+ * const p = plot(data(flowers), point, x(col.sepal_length), y(col.sepal_width),
+ *   z(col.petal_length), layer(point, floor), style({ color: "lightgray" }));
+ */
+export const floor = bareAtom("transform", { transform: "floor" });
+
 // Pre-computed bounds: `lower`/`upper` bound the measure axis, `start`/`end` the
 // domain. Every argument names a column, which is why this atom reads worst of
 // the fifty in a string spelling and reads like the rest with the accessor —

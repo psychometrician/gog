@@ -61,12 +61,12 @@ writeLines(paste0(
 jl_string <- function(s) paste0('"', gsub('"', '\\\\"', gsub("\\\\", "\\\\\\\\", s)), '"')
 
 # The preamble every snippet runs under. The reader is shown the sentence, not
-# this — except for the nine-word import, which the chapter shows on purpose.
+# this — except for the ten-word import, which the chapter shows on purpose.
 jl_preamble <- function() {
   paste0(
     "ENV[\"GOG_CLI_PATH\"] = ", jl_string(jl_cli), "\n",
     "using GrammarOfGraphics\n",
-    "using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map\n",
+    "using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor\n",
     "include(", jl_string(jl_data), ")\n"
   )
 }

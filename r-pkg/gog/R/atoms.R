@@ -6,15 +6,15 @@
 # ---------------------------------------------------------------------------
 # Masked base-R names — one helper, used by every atom that can prove the mistake
 # ---------------------------------------------------------------------------
-# Twenty of this package's exports are also names in the attached base
-# packages, and they divide in two. Nine are *objects* (`mean`, `sum`, `line`,
-# `text` and the rest of the mark and transform constants), and R skips a
-# non-function binding when it resolves a call, so `mean(x)` still reaches
-# `base::mean` and those nine cannot break anything. Eleven are *functions* and
-# do take over: `box`, `data`, `density`, `jitter`, `layout`, `order`,
-# `palette`, `quantile`, `range`, `stack`, `title`.
+# Twenty-one of this package's exports are also names in the attached base
+# packages, and they divide in two. Nine are *objects* (`floor`, `line`, `max`,
+# `mean`, `median`, `min`, `step`, `sum`, `text`: mark and transform constants),
+# and R skips a non-function binding when it resolves a call, so `mean(x)` still
+# reaches `base::mean` and those nine cannot break anything. Twelve are
+# *functions* and do take over: `box`, `data`, `density`, `jitter`, `layout`,
+# `order`, `palette`, `quantile`, `range`, `smooth`, `stack`, `title`.
 #
-# For those eleven the collision costs one thing only — not knowing which
+# For those twelve the collision costs one thing only — not knowing which
 # function answered. So where the argument shape proves the caller meant the
 # base one, the refusal names it. A whole column, or a table, arriving where an
 # atom wants a single setting is that proof.
@@ -1711,6 +1711,50 @@ jitter <- function(amount = NULL) {
 #' p <- data(models) + point + text * repel + x(wt) + y(mpg) + label(car)
 #' @export
 repel <- structure(list(type = "transform", transform = "repel"), class = "gog_atom")
+
+# `floor` lays a layer on the cube's floor, its bottom face, the plane of `x` and
+# `y` (spec §15, ruled 2026-12-10).  It computes nothing, like the collision
+# modifiers, and keeps every row; the engine draws the layer at the bottom of the
+# cube, painted under everything when the view is from above.  The floor is a
+# place, not a value: the layer leaves the `z` range alone, and a gap between a
+# sheet and its floor comes from `z(<column>, limits = )`.  Bare, since the floor
+# is one place.  `base::floor` is a function and this is an object, so R skips it
+# when resolving a call and `floor(2.5)` still rounds down.
+#' Lay a layer on the floor of the cube.
+#'
+#' `floor` computes nothing and keeps every row: it moves a whole layer down to
+#' the floor of the cube. Like a transform, it is joined to a mark with `*`,
+#' after any statistic: `path * density * floor`.
+#'
+#' `point * floor`, `path * floor`, `text * floor` and `zone * floor` draw the
+#' layer flat on the floor of a three-dimensional plot: the bottom face of the
+#' cube, the plane of `x` and `y`. `point + point * floor` draws a cloud of
+#' points and its shadow, and `surface * density + path * density * floor` draws
+#' a density as a sheet with its contour lines underneath. The floor is at the
+#' bottom of the `z` axis, and a layer on the floor does not change the axis's
+#' range; for a gap between a sheet and its floor, set the range with
+#' `z(<column>, limits = )`. When you look from below, with a negative
+#' `space(tilt = )`, the floor is drawn over the rest of the plot.
+#'
+#' Only a plot with a cube has a floor, so another layer must be drawn at a
+#' height, from `z()` or a computed height. A `z()` written after the floor
+#' layer is the plot's height, as any position is. A `bar`, `box` or `interval`
+#' is already drawn over a cell of the floor, and a flat `surface` is drawn with
+#' `zone`.
+#'
+#' Base R also has a `floor()`. gog's `floor` is an object rather than a
+#' function, and R skips an object when it looks up a call, so `floor(2.5)`
+#' still rounds down with base R's function.
+#'
+#' @return A `gog_atom` joined to a mark with `*`.
+#' @seealso [space()], which sets the angle you view the cube from;
+#'   [repel()] and [jitter()], which also move marks without computing anything.
+#' @examples
+#' # Each flower in three measurements, and its shadow on the floor.
+#' p <- data(iris) + point + x(Sepal.Length) + y(Sepal.Width) + z(Petal.Length) +
+#'   point * floor + style(color = "lightgray")
+#' @export
+floor <- structure(list(type = "transform", transform = "floor"), class = "gog_atom")
 
 # ---------------------------------------------------------------------------
 # Coordinate atoms — always plot-scoped (shared by all marks)

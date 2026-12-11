@@ -243,8 +243,9 @@ pub(super) fn note_space_drawn_flat(out: &mut Vec<Diagnostic>, spec: &PlotSpec) 
 /// name), it would let a computed height accept what a bound one refuses, and the
 /// cube paints layer by layer, so points beside a histogram showed through every
 /// bar or hid under every one. The direction is the one a second kind of number on
-/// an axis already gets: a plot of its own, below the cube. A refusal can be
-/// lifted if a floor is wanted later.
+/// an axis already gets: a plot of its own, below the cube. The floor is still
+/// there to be asked for by name: `* floor` lays a layer on it (ruled 2026-12-10),
+/// and this refusal offers that sentence wherever a trial `check()` accepts it.
 ///
 /// A layer carries the height when it computes the same column, when its
 /// transform writes that column (a density's contour lines carry the level a
@@ -288,11 +289,26 @@ pub(super) fn check_cube_height(
         };
         format!("draws {what} on `z`")
     };
-    for layer in &spec.layers {
-        if std::ptr::eq(layer, maker) {
+    for (li, layer) in spec.layers.iter().enumerate() {
+        // A floor layer needs no height: it lies at the bottom of the cube (spec
+        // §15, ruled 2026-12-10).
+        if std::ptr::eq(layer, maker) || layer.on_floor() {
             continue;
         }
         let this = chain(layer);
+        // The floor is offered only where the sentence with `* floor` added draws,
+        // so a `bar` (already drawn over a cell of the floor) is never sent there.
+        let floor_way = {
+            let mut trial = spec.clone();
+            trial.layers[li].transforms.push(Transform::Floor);
+            trial_draws(&trial, data)
+        };
+        let own_plot = if floor_way {
+            format!("Lay it on the cube's floor with `{this} * floor`, or draw it in a plot of \
+                     its own, below the cube: `(…) / (…)`.")
+        } else {
+            "Draw it in a plot of its own, below the cube: `(…) / (…)`.".to_string()
+        };
         match computed_height(layer) {
             Some(h) if h == height => continue,
             Some(h) if kind(h) != kind(height) => continue,
@@ -316,13 +332,12 @@ pub(super) fn check_cube_height(
         let message = if !carries {
             format!(
                 "gog: `{this}` has no height in this cube. `{made}` {draws}, computed from \
-                 its own rows, and `{this}` computes no height and names no `z`. Draw it in a \
-                 plot of its own, below the cube: `(…) / (…)`."
+                 its own rows, and `{this}` computes no height and names no `z`. {own_plot}"
             )
         } else if rule_for(&layer.mark, &Channel::Z).renders.is_none() {
             format!(
                 "gog: `{this}` stands at the height `{made}` computes, but `{m}` is not drawn \
-                 in a cube. Draw it in a plot of its own, below the cube: `(…) / (…)`."
+                 in a cube. {own_plot}"
             )
         } else {
             continue;
@@ -332,6 +347,191 @@ pub(super) fn check_cube_height(
             message,
         });
     }
+}
+
+/// **`* floor` lays a layer on the cube's floor, and is refused wherever that place
+/// does not exist** (spec §15, ruled 2026-12-10). A word that did nothing would be a
+/// silent letter (Law 2), so each case below is refused with the way out, never
+/// ignored:
+///
+/// - a floor layer whose own `z` differs from the axis, which it would discard (one
+///   the axis takes is shared, as any position is);
+/// - a mark that cannot lie flat (`mark_takes_transform`), each told what it is
+///   instead: a `bar`, `box` or `interval` is already drawn over a floor cell, a flat
+///   `surface` is `zone`'s colored floor, a `line` or `step` is `path` in a cube, a
+///   flat `area` or `ribbon` is a `zone`;
+/// - a layer whose transform computes its own axes (`partition`, `flow`, `layout`)
+///   or orders them (`cluster`), so that it has no place on the plot's `x` and `y`
+///   (the chain grid's `matrix::floor_conflict` publishes the same pairs);
+/// - a plot where every layer is on the floor, flat or in a cube: nothing is drawn
+///   above the floor, so one layer leaves it or the plot is drawn flat;
+/// - a plot with no cube: said once for the plot, since one fix serves every floor
+///   layer: another layer needs a height;
+/// - a space with no floor (`polar`, `nest`, `map`, `globe`, `network`).
+pub(super) fn check_floor(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
+) {
+    let floors: Vec<usize> = spec.layers.iter().enumerate()
+        .filter(|(_, l)| l.on_floor()).map(|(i, _)| i).collect();
+    if floors.is_empty() {
+        return;
+    }
+    // As the reader wrote it: a `box` carries its summary as a transform of its
+    // own, which the sentence never spells.
+    let chain = |l: &Layer| {
+        std::iter::once(mark_name(&l.mark).to_string())
+            .chain(l.transforms.iter().filter(|t| **t != Transform::Box)
+                .map(|t| transform_name(t).to_string()))
+            .collect::<Vec<_>>()
+            .join(" * ")
+    };
+    let mut layers_ok = true;
+    for &li in &floors {
+        let layer = &spec.layers[li];
+        let this = chain(layer);
+        let m = mark_name(&layer.mark);
+        // A `z` on a floor layer is shared like any position (ruled 2026-12-10):
+        // when no layer that stands names one, it is the plot's height, and the
+        // layers that stand read it. Only a `z` that differs from the axis is this
+        // layer's own, and the floor layer reads none, so it would be discarded.
+        // Removing `* floor` is offered only where the layer then draws at it.
+        if let (Some(def), Some(axis)) = (layer.encodings.get(&Channel::Z), spec.axis_def(&Channel::Z)) {
+            let field = &def.field;
+            if *field != axis.field {
+                let standing = {
+                    let mut trial = spec.clone();
+                    trial.layers[li].transforms.retain(|t| *t != Transform::Floor);
+                    trial_draws(&trial, data)
+                };
+                let other = if standing {
+                    format!(", or remove `* floor` to draw the layer at `{field}`")
+                } else {
+                    String::new()
+                };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{this}` lies on the cube's floor, and it names a height of its \
+                         own, `z({field})`, where the plot's height is `z({})`. A layer on the \
+                         floor has no height, so `z({field})` would be discarded. Remove it from \
+                         this layer{other}.",
+                        axis.field
+                    ),
+                });
+                layers_ok = false;
+                continue;
+            }
+        }
+        if mark_takes_transform(&layer.mark, &Transform::Floor) == TransformLegality::None {
+            let (kind, why) = match layer.mark {
+                Mark::Bar | Mark::Box | Mark::Interval => (DiagnosticKind::Illegal, format!(
+                    "A `{m}` is already drawn over a cell of the floor and measures along \
+                     `z`. Remove `* floor`.")),
+                Mark::Surface => (DiagnosticKind::Illegal,
+                    "A sheet laid flat is a colored floor, which `zone` draws: \
+                     `zone * density * floor`, or `zone * bin * floor` with a `color()`."
+                        .to_string()),
+                Mark::Line | Mark::Step => (DiagnosticKind::Illegal, format!(
+                    "A `{m}` reads a domain left to right, and a cube has none, on its floor \
+                     as anywhere else in it. `path * floor` joins the rows in the order they \
+                     come.")),
+                Mark::Area | Mark::Ribbon => (DiagnosticKind::Illegal,
+                    "A filled region on the floor is a `zone`: `zone * density * floor`, or \
+                     `zone * bin * floor`.".to_string()),
+                Mark::Rule => (DiagnosticKind::Unsupported,
+                    "This engine does not draw a `rule` on the floor. Draw the line as a \
+                     `path * floor` through its two ends.".to_string()),
+                _ => (DiagnosticKind::Illegal, format!(
+                    "A `{m}` has no place on the cube's floor. Remove `* floor`.")),
+            };
+            out.push(Diagnostic {
+                kind,
+                message: format!(
+                    "gog: `{this}` cannot lie on the cube's floor. `floor` takes only a mark \
+                     that can lie flat: `point`, `path`, `text` or `zone`. {why}"
+                ),
+            });
+            layers_ok = false;
+            continue;
+        }
+        // The chain grid's `floor` pair rule (`matrix::floor_conflict`), stated for
+        // the sentence: on any mark that takes one of these four.
+        {
+            if let Some(t) = layer.transforms.iter().find(|t| matches!(t,
+                Transform::Partition | Transform::Flow | Transform::Layout | Transform::Cluster))
+            {
+                let t = transform_name(t);
+                let does = if t == "cluster" {
+                    "orders the categories on its axes by how alike they are"
+                } else {
+                    "computes its own axes"
+                };
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{this}` lies on the cube's floor, and `{t}` {does}, so \
+                         its cells have no position on the plot's `x` and `y`. Draw it as a \
+                         plot of its own: `(…) / (…)`."
+                    ),
+                });
+                layers_ok = false;
+            }
+        }
+    }
+    if !layers_ok {
+        return;
+    }
+    let first = chain(&spec.layers[floors[0]]);
+    let space = space_of(spec);
+    let message = match space {
+        // Asked before the cube is accepted: a `z()` bound for the whole plot is
+        // still no layer standing, since a floor layer leaves the height aside.
+        // Every layer is named, so a reader with two floor layers is not left to
+        // find the second; and the way back to a flat plot removes only what the
+        // sentence wrote, a bound `z`, a `space()`, or both.
+        SpaceKind::Space | SpaceKind::Flat if floors.len() == spec.layers.len() => {
+            let mut wrote = vec!["`* floor`".to_string()];
+            if let Some(z) = spec.axis_def(&Channel::Z) {
+                wrote.push(format!("`z({})`", z.field));
+            }
+            if matches!(spec.coord, CoordSpace::Space(_)) {
+                wrote.push("`space()`".to_string());
+            }
+            let last = wrote.pop().unwrap_or_default();
+            let removing = if wrote.is_empty() { last } else {
+                format!("{} and {last}", wrote.join(", "))
+            };
+            format!(
+                "gog: every layer of this plot lies on the floor ({}), so the cube has \
+                 nothing above its floor. Remove `* floor` from one layer so that it is \
+                 drawn at its height (it needs a `z()`), or draw the plot flat by removing \
+                 {removing}.",
+                floors.iter().map(|&i| format!("`{}`", chain(&spec.layers[i])))
+                    .collect::<Vec<_>>().join(", ")
+            )
+        }
+        SpaceKind::Space => return,
+        // Every layer on the floor was answered above, so one is not on it here.
+        SpaceKind::Flat => {
+            let other = spec.layers.iter().find(|l| !l.on_floor())
+                .map(|l| mark_name(&l.mark)).unwrap_or("point");
+            format!(
+                "gog: `{first}` lays a layer on the cube's floor, and this plot has no cube. \
+                 A cube needs a height: add `z(<column>)`, and the `{other}` layer is drawn \
+                 at it. Or remove `* floor` to draw the layer flat."
+            )
+        }
+        SpaceKind::Globe => format!(
+            "gog: `{first}` lays a layer on a cube's floor, and `globe()` has none. On a \
+             globe a layer with no `z` already lies on the surface: remove `* floor`."
+        ),
+        other => format!(
+            "gog: `{first}` lays a layer on a cube's floor, and `{}()` has none. Remove \
+             `* floor`.",
+            space_name(other)
+        ),
+    };
+    out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
 }
 
 pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {

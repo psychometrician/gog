@@ -25,6 +25,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   panel, the look matplotlib draws with `plt.xkcd()`. `save_png()` and
   `save_gif()` draw the same bend as the page. An arrangement refuses it, as it
   refuses every property of a single plot.
+- **`floor` lays a layer on the floor of a cube.** `point`, `path`, `text` and
+  `zone` take it: `point + point * floor` draws a cloud of points and its shadow,
+  and `surface * density + path * density * floor` draws a surface with its
+  contour lines under it. A layer on the floor does not change the range of the
+  `z` axis, so `z(…, limits = )` sets the gap between the floor and the layers
+  above it. A `z()` written after the floor layer is the plot's height, as any
+  position is. From below, with a negative `tilt` or after a drag on a web page,
+  the floor is drawn in front. It is refused on a flat plot, and in `polar()`,
+  `nest()`, `map()`, `globe()` and `network()`. It is refused on the other
+  marks, and each message says what to write instead. It is also refused on a
+  layer whose own `z()` differs from the plot's, with `partition`, `flow`,
+  `layout` or `cluster`, and when every layer lies on the floor.
 
 ### Changed
 
@@ -45,6 +57,25 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   another. The note on a long loop says to give `play` a column with fewer values.
 - **`card` refused on a `box` names the mark once**: "a `box` draws one shape
   for many rows", where it said "`box * box`".
+- **`floor` is now a gog word, and a script that uses the language's own
+  `floor` may need one change.** In R, `floor(2.5)` and `sapply(x, floor)` still
+  reach base R, but `do.call(floor, …)` and `purrr::map(x, floor)` now receive
+  gog's word; write `base::floor` there. In Python, a script that imports
+  `floor` from `math` and then writes `from gog import *` now reads gog's
+  `floor`; call `math.floor` there. In Julia, `floor` is the tenth word `Base`
+  also has, so after `using GrammarOfGraphics` a call to `floor(2.5)` fails as
+  ambiguous; write `Base.floor(2.5)`. The line that imports all ten is now
+  `using GrammarOfGraphics: count, sum, min, max, range, size, step, stack,
+  map, floor`.
+- **The refusal of a layer with no height in a cube now offers `* floor`.** When
+  a transform computes the cube's height, as `surface * density` does, a
+  `point`, `path`, `text` or `zone` layer that names no `z` is still refused. The
+  message now offers `* floor` first, whenever the sentence with `* floor` added
+  draws.
+- **`repel()` and `floor()`, called with parentheses, suggest a sentence that
+  draws.** In Python, Julia and JavaScript, `repel()` said to write
+  `bar * repel`, which is refused. It now says `text * repel`, and `floor()`
+  says `point * floor`.
 
 ### Fixed
 
@@ -52,6 +83,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   card(country)` drew with no message, and the page showed no card, because a
   `rule` has one position and the page finds a row by two. It now says so and
   offers a layer with both `x` and `y`, such as `point`, beside the rule.
+- **`z(density)` on plateaus draws them.** `surface * density(levels = 8)
+  + z(density)`, the spelling the message for `z(level)` suggests, drew an empty
+  cube with no message. It now draws the plateaus, and `z(density, limits = )`
+  sets the axis.
 
 ## 0.6.5 (2026-12-06)
 

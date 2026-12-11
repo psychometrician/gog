@@ -1490,6 +1490,23 @@ also a line, beside the same with recession zones from start to end instead,
 beside the same with a sales box zone from lower to upper and from start to end
 instead."*
 
+**On the floor.** In a [cube](../space.qmd), a zone is drawn only on the floor,
+with `floor`. There it fills the same regions as on a flat plot. Below, the
+bands of a density of the `iris_flowers` table, shown in [Cells the data
+estimated](#cells-the-data-estimated-zone-density), are drawn on the floor under the points
+they were estimated from ([A layer on the
+floor](../space.qmd#a-layer-on-the-floor)):
+
+```{r}
+data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
+  z(sepal_length) + color(species) +
+  zone * density(levels = 6) * floor + title("zone * density * floor")
+```
+
+*"Given the iris flowers: points colored by species, and also zones derived by
+density at 6 levels on the floor, x is petal length, y is sepal width, z is sepal
+length."*
+
 **Layouts.** `partition`, `flow` and `cluster` read categorical columns and
 decide where every zone is drawn. Each one is drawn below in its own plot.
 

@@ -309,7 +309,7 @@ jobs:
           script <- file.path(tempdir(), "refusal.jl")
           writeLines(c(
             "using GrammarOfGraphics",
-            "using GrammarOfGraphics: bin, count, sum, min, max, range, size, step, stack",
+            "using GrammarOfGraphics: bin, count, sum, min, max, range, size, step, stack, map, floor",
             "gm = (gdp = [1000.0, 8000.0], life = [52.0, 68.0])",
             "try",
             "    render_svg(data(gm) + point + x(\"gdp\") + y(:life))",

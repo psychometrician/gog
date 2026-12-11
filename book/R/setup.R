@@ -416,6 +416,7 @@ mark_options <- function(mark) {
   pair       = c("range", "confidence", "deviation", "smooth_band",
                  "straight_band", "bounds"),
   collision  = c("dodge", "stack", "jitter", "repel"),
+  floor      = "floor",
   layout     = c("partition", "flow", "layout", "cluster")
 )
 .transform_kind_names <- c(
@@ -425,6 +426,7 @@ mark_options <- function(mark) {
   running   = "Running total",
   pair      = "Pairs: a low and a high",
   collision = "Collision modifiers",
+  floor     = "On the floor",
   layout    = "Layouts of a whole picture"
 )
 # The section of `transforms.qmd` that explains each one. Checked against that
@@ -451,6 +453,7 @@ mark_options <- function(mark) {
   stack = "stack-piled-up-not-side-by-side",
   jitter = "jitter-spread-sideways-along-the-category",
   repel = "repel-move-the-labels-off-each-other",
+  floor = "floor-a-layer-on-the-cubes-floor",
   partition = "partition-a-whole-among-nested-parts",
   flow = "flow-a-magnitude-through-its-stages",
   layout = "layout-a-graph-placed-from-an-edge-table",

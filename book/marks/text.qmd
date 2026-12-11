@@ -1174,6 +1174,23 @@ derived by sum and stack, x is class, y is n, color by survived, label by n;
 above text from the ten most populous countries, derived by repel, x is gdp, y
 is life, label by country."*
 
+**On the floor.** In a [cube](../space.qmd), `floor` draws labels flat on the
+floor, the bottom face of the cube ([A layer on the
+floor](../space.qmd#a-layer-on-the-floor)). Below, each country of
+`gm_populous` is a point at the height of its population. Its shadow and its
+name are drawn on the floor, and `repel` moves the names off each other:
+
+```{r}
+data(gm_populous) + point + x(gdp, scale = "log") + y(life) +
+  z(population, scale = "log") +
+  point * floor + style(color = "lightgray") +
+  text * repel * floor + label(country) + title("text * repel * floor")
+```
+
+*"Given the ten most populous countries: points, and also points on the floor,
+and also text derived by repel on the floor, x is gdp on a log scale, y is
+life, z is population on a log scale, label by country."*
+
 **Layouts.** `partition`, `flow` and `layout` each work out where every part of
 the picture goes. For `partition` the parts are the regions of a hierarchy, for
 `flow` the slots of each stage, and for `layout` the nodes of a network. Each

@@ -50,8 +50,11 @@ data(maunga_whau) + surface + x(east) + y(north) + z(elevation) +
 elevation."*
 
 Eight marks draw in the cube: `point`, `text`, `path`, `bar`, `interval`, `box`,
-`surface`, and `edge`, whose nodes `layout` places in three directions.
-`space(turn = , tilt = )` sets the viewing angle. `facet` and `play` split a
+`surface`, and `edge`, whose nodes `layout` places in three directions. A `zone`
+draws there too, on the floor only. `* floor` draws a `point`, `path`, `text` or
+`zone` layer flat on the cube's floor, such as a surface's contour lines under
+it ([A layer on the floor](space.qmd#a-layer-on-the-floor)). `space(turn = , tilt = )` sets the
+viewing angle. `facet` and `play` split a
 cube's rows as they split any other plot's: `| facet(g)` draws one cube in each
 panel, and `+ play(t)` shows the frames one after another in a single cube.
 ggplot2 has no depth position, and none of its coordinate systems reads a third

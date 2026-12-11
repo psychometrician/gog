@@ -1195,6 +1195,11 @@ pub fn jobs(t: &Transform, ctx: JobContext) -> Jobs {
         // claim-everything entry said would be cheap when argued; a label
         // striking through its own node was the argument.
         Transform::Repel => Jobs::default(),
+        // `floor` is jobless for `repel`'s reason, one stage earlier: it decides
+        // where along `z` a layer lies, and `z` is no job in this enum, so it can
+        // contradict nothing. `path * density * floor` keeps density's extent and
+        // measure, `point * jitter * floor` keeps jitter's position.
+        Transform::Floor => Jobs::default(),
     }
 }
 
@@ -1302,6 +1307,9 @@ fn apply_one(df: &DataFrame, t: &Transform, key_field: &str, out_field: &str, bi
         // cannot be known until the glyphs have a size — `render/marks/text.rs`
         // computes it. No rows here either (spec §5).
         Transform::Repel      => df.clone(),
+        // `floor` places a layer on the cube's floor, which the renderer does by
+        // giving every row the floor's height. No rows here (spec §15).
+        Transform::Floor      => df.clone(),
     }
 }
 
@@ -4395,7 +4403,8 @@ pub fn category_ranks(
     let agg = reduces_column(transforms, q);
     let tally = ranks_by_tally(transforms, q);
     let as_drawn = transforms.iter().all(|t| matches!(t,
-        Transform::Stack | Transform::Dodge | Transform::Jitter | Transform::Repel));
+        Transform::Stack | Transform::Dodge | Transform::Jitter | Transform::Repel
+        | Transform::Floor));
     if agg.is_none() && !tally && !as_drawn {
         return None;
     }

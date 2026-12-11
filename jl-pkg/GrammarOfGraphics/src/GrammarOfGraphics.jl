@@ -6,7 +6,7 @@ One graphics engine written in Rust, spoken here in Julia. A plot is a
 
 ```julia
 using GrammarOfGraphics
-using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map
+using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 
 gm = (gdp = [1000.0, 2000.0, 3000.0], life = [60.0, 70.0, 80.0])
 render_svg(data(gm) + point + x(:gdp) + y(:life))
@@ -27,9 +27,9 @@ puts `|` in the *addition* tier where R puts it below. Left associativity makes
 every sentence in the manual parse identically anyway, and the one shape that
 would differ (`a | b + c`) appears in none of them and is refused by R regardless.
 
-**The second line of that example is Julia's one wrinkle.** Nine of the kernel
+**The second line of that example is Julia's one wrinkle.** Ten of the kernel
 words are also Base exports — `count`, `sum`, `min`, `max`, `range`, `size`,
-`step`, `stack`, `map` — and Julia will not silently pick a winner between two
+`step`, `stack`, `map`, `floor` — and Julia will not silently pick a winner between two
 modules exporting one name. (`Base.bin` exists but is not exported, so `bin`
 needs no import.) Importing them explicitly says which you meant, and
 `Base.sum` stays reachable. It is the third spelling of a problem R has against
@@ -74,7 +74,7 @@ export point, line, path, rule, zone, area, bar, step, interval, box, ribbon, te
 export bin, smooth, smooth_band, straight, straight_band, count, density, sum, mean, median,
        max, min, proportion,
        cumulative, range, confidence, deviation, quantile, bounds, partition, flow, layout,
-       cluster, dodge, stack, jitter, repel
+       cluster, dodge, stack, jitter, repel, floor
 # positions and spaces
 export x, y, z, space, polar, nest, globe, map, network
 # channels — the "vowels"
