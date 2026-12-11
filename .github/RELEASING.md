@@ -537,7 +537,10 @@ do them by hand.
    `Rscript images/showcase/render.R`, and commit the files that moved. The
    script reads the tables with `gog_table()`, which fetches them from the
    published book, so a changed table reaches the pictures only after the push
-   that publishes it: run the script again then, and push what moved.
+   that publishes it: run the script again then, and push what moved. A release
+   that changes a default palette or ramp moves every picture that uses it
+   (0.6.5's darker fifth green and corrected viridis moved four of the five), so
+   match each moved picture to a CHANGELOG line before committing it.
 4. **Install the four packages somewhere real and look at a plot.** Build the
    artifacts, install each into a clean environment, restart the session, and draw one
    flat plot and one interactive one. This is the only step that sees a defect which
@@ -631,8 +634,14 @@ do them by hand.
      `stack`, `map`, `floor`). Notes that use any of them carry the README's whole
      import line for the ten, never a subset: at 0.6.3 a draft imported `size` and
      `stack`, and `sum` failed as ambiguous. `gog_table()` reads the published
-     book, so a table new in this release returns 404 until `main` is pushed and
-     the book has published. Test such examples from `book/data/*.csv`.
+     book, so a table new in this release returns 404, and a changed table
+     answers with its old columns, until `main` is pushed and the book has
+     published. Julia's `gog_table()` reads nothing else, so run the notes after
+     `book.yml` finishes on the push to `main`. In the release order the book
+     has published by then, so the examples read the tables a Julia user gets. **Read what each example
+     prints, not only whether it drew.** At 0.6.5 the globe example drew at the
+     default view with every one of its 1,000 rows hidden behind the sphere, and
+     said so on stderr; the notes now give the view the book uses.
    - R needs the branch pushed and the sync asked for, which is two commands and
      not nothing: `git push origin main:release`, then
      `curl -s -X PATCH https://psychometrician.r-universe.dev/api/sync`. This line
@@ -697,6 +706,16 @@ and not others, and three tarball URLs returned 404, the binding's among them.
 Nothing was missing: npm had said each was "being processed". The log's `+` lines
 are the proof that a package went out, so the install check waits until all six
 tarballs download, and a 404 in the first minutes is not a reason to publish again.
+
+**An install made in that window succeeds without its engine.** The engine is an
+optional dependency, and npm drops one it cannot fetch without failing the
+install. At 0.6.5 `npm view` answered the new version at once, while the
+platform tarballs for `darwin-arm64`, `linux-arm64` and `win32-x64` still
+answered 404 for about six minutes; an install then unpacked the binding alone,
+and drawing refused with the name of the missing package. The same URLs with a
+query string added (`?t=<now>`) answered 200, so the files existed and a cache
+in front of the registry was serving the 404. Wait on the six tarball URLs, not
+on `npm view`, before the install check.
 
 Julia is the one that surprises. `Pkg.add` does not read the registry on GitHub. It
 reads a periodic snapshot served by `pkg.julialang.org`, and JuliaHub is a third
