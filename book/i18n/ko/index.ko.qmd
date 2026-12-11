@@ -18,7 +18,7 @@
 # place the two would still differ: Quarto's long format writes "July 5, 2026",
 # and `%d` alone writes "July 05, 2026".
 date-modified: "`r d <- Sys.Date(); paste0(format(d, '%Y'), '년 ', as.integer(format(d, '%m')), '월 ', as.integer(format(d, '%d')), '일')`"
-gog-translation: {lang: ko, source: index.qmd, commit: edb018c8}
+gog-translation: {lang: ko, source: index.qmd, commit: 0995e42e}
 ---
 
 # 머리말 {.unnumbered}
@@ -40,7 +40,7 @@ Be agog. Use gog.
 
 ::: {.content-visible when-format="html"}
 ::: {.gog-doi}
-[![](https://zenodo.org/badge/DOI/10.5281/zenodo.21807652.svg){fig-alt="디지털 객체 식별자(DOI) 10.5281/zenodo.21807652"}](https://doi.org/10.5281/zenodo.21807652)
+[![](images/doi-badge.svg){fig-alt="디지털 객체 식별자(DOI) 10.5281/zenodo.21807652"}](https://doi.org/10.5281/zenodo.21807652)
 :::
 :::
 
