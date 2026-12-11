@@ -63,7 +63,7 @@ check_glosses <- function(book_dir = "book") {
              "text", "path", "rule", "zone", "surface", "edge")
   channels <- c("x", "y", "z", "color", "size", "shape", "opacity", "pattern",
                 "label", "group", "order", "play", "brush", "palette")
-  transforms <- c("bin", "count", "proportion", "density", "smooth", "mean",
+  transforms <- c("bin", "count", "proportion", "density", "contour", "smooth", "mean",
                   "median", "sum", "max", "min", "range", "deviation", "quantile",
                   "confidence", "stack", "dodge", "jitter", "repel", "bounds",
                   "layout", "flow", "cluster", "partition", "straight",
@@ -148,19 +148,31 @@ check_glosses <- function(book_dir = "book") {
   }
   # The channels of a plot of two or more layers that are written after a mark,
   # and so belong to that mark's layer alone.
+  #
+  # Contour lines set to one color (ruled 2026-12-10) are the one place where a
+  # layer's `color(col)` paints nothing: it names the value the lines trace, and
+  # `style(color = )` paints them. "colored by elevation" would be false of the
+  # picture, so it reads "contour of elevation": "paths derived by contour of
+  # elevation, colored black".
   scoped_of <- function(sentence) {
     ts <- terms_of(sentence)
     if (is.null(ts)) return(list())
     heads <- vapply(ts, function(t) name_of(lead(t)), "")
     if (sum(heads %in% marks) < 2) return(list())
+    layer_of <- cumsum(heads %in% marks)
+    sets_color <- function(u) is.call(u) && identical(name_of(lead(u)), "style") &&
+      "color" %in% names(as.list(u))
     out <- list()
-    after_mark <- FALSE
     for (k in seq_along(ts)) {
       t <- ts[[k]]
-      if (heads[k] %in% marks) { after_mark <- TRUE; next }
-      if (after_mark && heads[k] %in% names(participle) && is.call(t) &&
-          length(t) >= 2 && is.name(t[[2]]))
-        out[[length(out) + 1]] <- list(kind = heads[k], col = as.character(t[[2]]))
+      if (layer_of[k] == 0 || heads[k] %in% marks) next
+      if (heads[k] %in% names(participle) && is.call(t) && length(t) >= 2 && is.name(t[[2]])) {
+        own <- ts[layer_of == layer_of[k]]
+        traced <- heads[k] == "color" && "contour" %in% all.names(own[[1]]) &&
+          any(vapply(own, sets_color, FALSE))
+        out[[length(out) + 1]] <- list(kind = if (traced) "traced" else heads[k],
+                                       col = as.character(t[[2]]))
+      }
     }
     out
   }
@@ -259,10 +271,12 @@ check_glosses <- function(book_dir = "book") {
                                                 error = function(e) list()) else list()
           for (sc in scoped) {
             n_scope <- n_scope + 1L
-            want <- sprintf("%s by %s", participle[[sc$kind]], gsub("_", " ", sc$col))
+            want <- if (sc$kind == "traced") sprintf("contour of %s", gsub("_", " ", sc$col))
+                    else sprintf("%s by %s", participle[[sc$kind]], gsub("_", " ", sc$col))
             if (!grepl(want, text, fixed = TRUE))
               scope <- c(scope, sprintf("%s  `%s(%s)` belongs to one layer: say \"%s\"",
-                                        where, sc$kind, sc$col, want))
+                                        where, if (sc$kind == "traced") "color" else sc$kind,
+                                        sc$col, want))
           }
         }
       } else {

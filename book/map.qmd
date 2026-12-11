@@ -613,7 +613,7 @@ quantity is the most familiar kind of map, and it has a name: the
 the next section fills it by a quantity.
 
 The mark is `zone`, which fills a region. Everywhere else in this book, except
-the filled contour, each zone comes from one row. A row of your table gives a
+the bands of `density` and `contour`, each zone comes from one row. A row of your table gives a
 category's slot or a pair of `bounds`. A row that a transform computes gives a
 bin, a density cell, or a region from `partition` or `flow`. A country's outline is different: many rows of your table make one
 shape. So the sentence needs a word for which rows belong to which region, and

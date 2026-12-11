@@ -424,7 +424,8 @@ Julia의 함수가 아니라 gog의 기본 단위가 호출되므로, 고치지�
 접두어(prefix)를 붙여 쓸 수 있습니다.
 
 다른 패키지에도 gog와 이름이 겹치는 함수가 있을 수 있습니다. Statistics는 `mean`, `median`,
-`quantile`을 내보내고, DataFrames는 `order`를 내보냅니다. 이런 패키지를 불러온다면 겹치는
+`quantile`을 내보내고, DataFrames는 `order`를 내보냅니다. 그래프를 그리는 패키지인 Plots와
+Makie는 둘 다 `contour`를 내보냅니다. 이런 패키지를 불러온다면 겹치는
 이름도 불러오는 줄에 넣고, 숫자의 평균을 구할 때는 `Statistics.mean`이라고 적으십시오.
 
 R, Python, Julia에는 모두 gog의 단어와 이름이 같은 함수가 있습니다. R의 `range`, `sum`,

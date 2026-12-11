@@ -25,7 +25,7 @@ Here is the whole vocabulary: twelve kinds of word, and every word in each kind.
 | **Sources** | `data` `query` |
 | **Marks** | `point` `line` `area` `bar` `step` `interval` `box` `ribbon` `text` `path` `rule` `zone` `surface` `edge` |
 | **Channels** | `x` `y` `z` `color` `size` `shape` `pattern` `opacity` `group` `label` `play` |
-| **Transforms** | `bin` `smooth` `straight` `count` `density` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, the four collision modifiers, `dodge` `stack` `jitter` `repel`, and `floor` |
+| **Transforms** | `bin` `smooth` `straight` `count` `density` `contour` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, the four collision modifiers, `dodge` `stack` `jitter` `repel`, and `floor` |
 | **Operators** | `+` layers, `*` derives, `|` and `/` arrange |
 | **Scales** | `linear` `log` `power` `time` `category` `order` |
 | **Spaces** | `flat` `space` `polar` `nest` `map` `globe` `network` |
@@ -248,7 +248,7 @@ A transform derives new values from the columns you named, and attaches to a mar
 with `*`. The mark stays what it is: `bar * bin` still draws bars, one for each band that
 `bin` counts.
 
-Twelve of them replace values with a computed statistic. The five summaries
+Thirteen of them replace values with a computed statistic. The five summaries
 `sum` to `min` share one row.
 
 | Transform | What it computes |
@@ -257,6 +257,7 @@ Twelve of them replace values with a computed statistic. The five summaries
 | `count` | Tallies the rows in each category |
 | `proportion` | The same tally, as a share of the whole |
 | `density` | A smooth curve of where the rows lie; after `bin`, each bin's count divided by the number of rows and the bin's width |
+| `contour` | The lines where a value the table measured on a grid crosses round numbers, as a map's lines join the places at one height |
 | `smooth` | A trend line fitted through the points |
 | `straight` | The straight line fitted through the points by least squares |
 | `sum` `mean` `median` `max` `min` | Reduce a column to one value per group |
@@ -733,32 +734,32 @@ differently, so the answer is different in each one:
 
 | Language | What the language does | To reach the other one |
 |---|---|---|
-| R | Twenty-one kernel words collide with R names. Nine are objects, and a call skips them; twelve are functions, and those mask R's own | `base::order(x)`, `stats::density(x)` |
+| R | Twenty-two kernel words collide with R names. Nine are objects, and a call skips them; thirteen are functions, and those mask R's own | `base::order(x)`, `stats::density(x)` |
 | Python | A star-import rebinds six builtins, because Python has no rule that protects them | `from builtins import sum` |
 | Julia | Two modules exporting one name is an error, never a silent choice | `Base.sum([1, 2, 3])` |
 | JavaScript | Nothing happens, because no name reaches your scope unless you import it | nothing to do |
 
-R's case is the one to understand. Twenty-one kernel words collide with R names,
+R's case is the one to understand. Twenty-two kernel words collide with R names,
 but only five of them can give you a wrong result with no message: `data`,
-`box`, `title`, `order` and `palette`. The other sixteen are safe, for two
+`box`, `title`, `order` and `palette`. The other seventeen are safe, for two
 different reasons.
 
-Nine of the twenty-one are plain objects, not functions. Most marks take no
+Nine of the twenty-two are plain objects, not functions. Most marks take no
 argument, and neither does a statistic like `mean` or `max`, or the transform
 `floor`. When R evaluates a
 call, it looks for a *function* of that name and skips any name whose value is
 not a function. So base R still answers `mean(c(1, 2, 3))`, and
 `sapply(df, mean)` works for the same reason. When gog loads, R prints a
-message listing the names gog masks. It lists only the twelve functions,
+message listing the names gog masks. It lists only the thirteen functions,
 because an ordinary call can reach only a function.
 
-The other twelve take arguments, so they are functions, and they do mask R's
+The other thirteen take arguments, so they are functions, and they do mask R's
 own. Once gog loads, `range(0.25, 0.75)` is gog's `range` transform, the band
 between two quantiles; to reach base R's, write `base::range()`. Suppose you
 forget and write `range(heights)` to get the smallest and largest values of a
 vector. The call reaches gog's `range()`, which takes two numbers between 0 and
 1, not a vector, so it refuses the call and names the base R function you
-meant, `base::range()`. Seven of the twelve functions catch a mistake this way.
+meant, `base::range()`. Eight of the thirteen functions catch a mistake this way.
 The other five cannot catch their most common one. `data(mtcars)`, meant to load R's example dataset, is
 also correct gog that names a plot's table, so gog answers it and cannot warn
 you. `box()`, `title("...")`, `order(key)` and `palette("Set1")` are the same.

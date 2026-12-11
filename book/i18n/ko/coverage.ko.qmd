@@ -120,6 +120,7 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | 선의 굵기에 열 매핑하기 | 선을 그리는 모든 geom에 쓰는 `aes(linewidth = )` | 선으로 그리는 모든 마크에 쓰는 `size()`. `edge`, `rule`, 그리고 `bounds`로 그린 `interval`에서는 행마다 굵기가 다른 선을 하나씩 그립니다([두 노드를 잇는 선(edge)](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row)). 여러 행을 선 하나로 잇는 `line`, `step`, `path`에서는 선을 따라 굵기가 바뀝니다([선(line)](marks/line.qmd#stroke-width-and-opacity)) |
 | 지도 파일로 지도 그리기 | `geom_sf()`는 sf 객체에서 윤곽선이 든 열을 읽어, 위치를 적지 않아도 그 윤곽선을 그립니다. `geom_map()`과 `borders()`는 경계를 따라 놓인 점이 든 데이터로 그립니다 | sf 객체나 GeoDataFrame, 또는 gog와 함께 쓰는 프로그래밍 언어로 읽은 GeoJSON을 그대로 `data()`에 넣으면 `world_borders`처럼 점마다 행이 하나씩 있는 데이터로 바뀝니다. 위치는 `x(lon) + y(lat)`으로 직접 적고, `group()`을 쓴 `zone`이 `map()` 공간에서 지역마다 안을 칠합니다([파일에 담긴 경계](map.qmd#boundaries-from-a-file)) |
 | 그래프 하나를 쓰는 방법의 수 | 두 가지인 경우가 많습니다(`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | 한 가지 |
+| 등고선 | geom 네 개. 잰 값에는 `geom_contour()`와 `geom_contour_filled()`, 밀도에는 `geom_density_2d()`와 `geom_density_2d_filled()` | 변환 두 개. 잰 값에는 `contour`, 밀도에는 `density`를 쓰고, 둘 다 마크 세 개와 함께 씁니다. `path`는 선을 긋고, `zone`은 선과 선 사이를 칠하며, `surface`는 그 부분을 평평한 윗면으로 올립니다([`contour`: 측정값의 등고선](transforms.qmd#contour-lines-of-a-measured-value)) |
 | 로그 척도 적기 | 값을 바꾸는 방식마다 따로 있는 척도 함수인 `scale_x_log10()` | 채널의 괄호 안에 적는 `x(gdp, scale = "log")` |
 | 축을 거꾸로 놓기 | 척도 함수인 `scale_y_reverse()` | 채널의 괄호 안에 적는 `y(depth, reverse = TRUE)`. 범주 축에서는 그 대신 `order(continent, desc = TRUE)`로 범주의 순서를 정합니다([척도](scales.qmd#reverse-an-axis-from-high-to-low)) |
 | 눈금을 놓을 자리 정하기 | 척도 함수인 `scale_x_continuous(breaks = c(…))` | 채널의 괄호 안에 적는 `x(year, ticks = c(1952, 1972, 1992, 2007))`. 자리만 정하고, 눈금 글씨는 축이 적습니다. 축 밖의 눈금은 경고 없이 빼지 않고 거부합니다([척도](scales.qmd#ticks-ticks-where-you-choose)) |
@@ -209,7 +210,6 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 | `geom_curve()` | 두 점을 잇는 곡선. `path`는 두 점을 직선으로 잇습니다 |
 | `geom_polygon()` | 꼭짓점을 행마다 하나씩 담은 데이터로, 한 열의 값마다 하나씩 그리는 다각형. `map()`과 `globe()`에서는 `zone`에 `group()`을 쓰면 이런 다각형을 칠할 수 있으며, 같은 값으로 묶인 행이 모여 한 지역의 경계선이 됩니다. 그 밖의 공간에서는 지금 gog가 이 문장을 거부합니다. 그곳에서도 다각형을 그릴 수 있게 할지는 어느 쪽으로도 정하지 않았습니다. |
 | `coord_fixed()`, `coord_equal()` | `y`의 한 단위를 `x`의 한 단위와 같은 길이로 그리기. `theme(ratio = )`는 패널의 너비를 높이로 나눈 값을 정해 패널의 모양만 바꿀 뿐, 축에서 한 단위가 차지하는 길이는 정하지 않습니다. |
-| `z`에 값을 직접 넣어 그리는 `geom_contour()` | 평면 위에 여러분이 계산해 둔 값의 등고선. `path * density`는 gog가 추정한 이변량 밀도(bivariate density, field)의 등고선을 그립니다. |
 | `geom_text()`의 `aes(angle = )`, 그리고 ggplot2에서 극좌표에 적는 글자 전반 | 열에서 읽어 레이블마다 따로 정하는 각도. `style(angle = )`는 레이어의 레이블을 모두 같은 각도로 돌립니다. gog가 레이블을 알아서 돌리는 경우는 두 가지입니다. [sunburst](polar.qmd#naming-the-nodes)에서는 부채꼴에 다 들어가지 않는 이름을 부채꼴의 반지름이나 호를 따라 돌리고, 그래도 들어가지 않으면 글씨를 작게 적습니다. [flow](flow.qmd#the-chord-diagram)에서는 장소의 이름을 돌립니다. arc diagram에서는 축을 따라 세워 적고, chord diagram에서는 원 둘레에서 반지름 방향으로 적습니다. rose 둘레에 적는 이름 같은 다른 레이블은 레이어 전체가 같은 각도를 씁니다. |
 
 ## 확장 패키지가 더하는 그래프 {#what-the-extensions-add}

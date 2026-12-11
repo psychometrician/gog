@@ -25,7 +25,7 @@ use super::*;
 /// 3-D histogram needed no second code path to find its footprint.
 pub fn reads_a_field(mark: &Mark, transforms: &[Transform], space: SpaceKind) -> bool {
     cuts_both_positions(mark, space)
-        && transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density))
+        && transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density | Transform::Contour))
 }
 
 /// Did a transform hand this layer the **four edges of its cells**, rather than
@@ -73,7 +73,7 @@ pub enum FieldGeometry {
 /// the curve `path` would have drawn. That is why one number serves both marks
 /// instead of one of them needing a second name.
 pub fn field_geometry(layer: &Layer) -> Option<FieldGeometry> {
-    if banded_surface(layer) {
+    if banded_surface(layer) || traces_a_measure(layer) {
         return Some(FieldGeometry::Rings);
     }
     if !measures_cells(&layer.mark, &layer.transforms) {
@@ -97,8 +97,83 @@ pub fn field_geometry(layer: &Layer) -> Option<FieldGeometry> {
 /// axis reads, where the unbanded sheet reads `density`.
 pub fn banded_surface(layer: &Layer) -> bool {
     layer.mark == Mark::Surface
-        && layer.transforms.contains(&Transform::Density)
-        && layer.density.as_ref().is_some_and(|d| d.levels.is_some())
+        && ((layer.transforms.contains(&Transform::Density)
+            && layer.density.as_ref().is_some_and(|d| d.levels.is_some()))
+            || layer.transforms.contains(&Transform::Contour))
+}
+
+/// Does this layer cut a **measured** field into levels (`contour`), on a mark that
+/// strokes or fills them? Always rings: a contour is levels by definition, so unlike
+/// a density there is no unbanded reading of it for a `zone` to paint as cells.
+pub fn traces_a_measure(layer: &Layer) -> bool {
+    matches!(layer.mark, Mark::Path | Mark::Zone) && layer.transforms.contains(&Transform::Contour)
+}
+
+/// The column a `contour` reads its field from: the plot's `z` in a cube, the
+/// layer's `color` in a plane (spec §5, ruled 2026-12-10). The channel a reader
+/// already writes for a measure in each space, so `zone * bin * mean +
+/// color(elevation)` and `path * contour + color(elevation)` name it the same way.
+///
+/// In a cube the plot's `z` is read directly rather than through
+/// [`PlotSpec::position_for`], because a layer on the floor reads no `z` for its
+/// *height* and still needs it as the *value* it traces: `path * contour * floor`
+/// draws the sheet's contour lines on the floor.
+pub fn contour_measure<'a>(spec: &'a PlotSpec, layer: &'a Layer) -> Option<&'a str> {
+    // Moved here off `color` by the renderer when the lines are one color.
+    if let Some(m) = layer.contour.as_ref().and_then(|c| c.measure.as_deref()) {
+        return Some(m);
+    }
+    if space_of(spec) == SpaceKind::Space {
+        layer.encodings.get(&Channel::Z).or_else(|| spec.axis_def(&Channel::Z))
+            .map(|d| d.field.as_str())
+    } else {
+        binding_of(spec, layer, &Channel::Color).map(|d| d.field.as_str())
+    }
+}
+
+/// Does `style(color = )` paint this layer's levels one color? Lines and plateaus
+/// show each level by where they run or how high they stand, so color is free to
+/// be a single ink: `path * contour` and `path * density` draw every line in it,
+/// `surface * contour` and `surface * density(levels = )` every plateau, and no
+/// level legend is drawn (ruled 2026-12-10). A `zone`'s bands show their levels
+/// by color alone, so one color would paint them as one rectangle and hide the
+/// value: there a set color stays refused.
+pub fn one_ink(layer: &Layer) -> bool {
+    layer.style.color.is_some()
+        && matches!(layer.mark, Mark::Path | Mark::Surface)
+        && field_geometry(layer) == Some(FieldGeometry::Rings)
+}
+
+/// Is `color` this layer's **value** rather than its paint: a flat contour whose
+/// lines are one color? Its `color()` names what to trace, and paints nothing.
+pub fn color_is_only_the_value(spec: &PlotSpec, layer: &Layer) -> bool {
+    one_ink(layer) && layer.transforms.contains(&Transform::Contour) && space_of(spec) != SpaceKind::Space
+}
+
+/// The column this layer's color shows by itself: [`field_measure`], unless a set
+/// color paints the layer one ink ([`one_ink`]). Asked by everything that decides
+/// how a layer is colored and keyed; [`field_measure`] still answers what the
+/// reading measured, for the axes and the columns a sentence may name.
+pub fn color_measure(layer: &Layer) -> Option<&'static str> {
+    if one_ink(layer) { None } else { field_measure(layer) }
+}
+
+/// The renderer's copy of a sentence whose flat contour is one color: its `color`
+/// binding names the value to trace, not a paint, so it moves onto the contour
+/// itself ([`contour_measure`] reads it there). Every stage after it then sees what
+/// is drawn, a layer with a set color and no color mapping, so no stage needs its
+/// own exception (ruled 2026-12-10).
+pub fn move_contour_values(spec: &mut PlotSpec) {
+    if space_of(spec) == SpaceKind::Space {
+        return;
+    }
+    for layer in spec.layers.iter_mut() {
+        if one_ink(layer) && layer.transforms.contains(&Transform::Contour) {
+            if let Some(def) = layer.encodings.remove(&Channel::Color) {
+                layer.contour.get_or_insert_with(Default::default).measure = Some(def.field);
+            }
+        }
+    }
 }
 
 /// Which column this reading measured itself by — the one `color` titles itself from
@@ -138,6 +213,12 @@ pub fn field_measure(layer: &Layer) -> Option<&'static str> {
 /// bindings that do mean something.
 pub(super) fn check_field(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer) {
     if !measures_cells(&layer.mark, &layer.transforms) {
+        return;
+    }
+    // A measured field reads `color` as its input in a plane, which this check
+    // would refuse as a binding the estimate replaced; `check_contour` asks
+    // contour's own questions.
+    if layer.transforms.contains(&Transform::Contour) {
         return;
     }
     // A transform the mark does not take is refused on its own, toward the mark
@@ -245,5 +326,249 @@ pub(super) fn check_field(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option
                 ),
             });
         }
+    }
+}
+
+/// A layer's chain as written, `contour`'s count included:
+/// `path * contour(levels = 8) * floor`.
+fn contour_chain(layer: &Layer) -> String {
+    std::iter::once(mark_name(&layer.mark).to_string())
+        .chain(layer.transforms.iter().map(|t| match (t, layer.contour.as_ref().and_then(|c| c.levels)) {
+            (Transform::Contour, Some(n)) => format!("contour(levels = {n})"),
+            _ => transform_name(t).to_string(),
+        }))
+        .collect::<Vec<_>>()
+        .join(" * ")
+}
+
+/// Every way a `contour` can be written that draws nothing true (spec §5, ruled
+/// 2026-12-10): a mark with no reading of a level set, a missing axis, no value to
+/// trace or one that is not a number, a `color` in the cube that the lines cannot
+/// carry, and rows that are not a grid. A transform beside it is
+/// `check_chain_jobs`'s question, so this check steps aside for one.
+pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer) {
+    if !layer.transforms.contains(&Transform::Contour) {
+        return;
+    }
+    let m = mark_name(&layer.mark);
+    let illegal = |out: &mut Vec<Diagnostic>, message: String| {
+        out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
+    };
+    // 1. The mark. Each direction is a mark that draws the same levels.
+    if mark_takes_transform(&layer.mark, &Transform::Contour) == TransformLegality::None {
+        let instead = match layer.mark {
+            Mark::Line | Mark::Step =>
+                "`path * contour`, which strokes each line in the order it was traced".to_string(),
+            Mark::Area | Mark::Ribbon | Mark::Bar =>
+                "`zone * contour`, which fills the bands between the lines".to_string(),
+            _ => "`path * contour` to draw the lines, or `zone * contour` to fill the bands \
+                  between them".to_string(),
+        };
+        illegal(out, format!(
+            "gog: a `{m}` has no reading of `contour`: a contour is a set of lines where a \
+             measured value crosses round numbers. Use {instead}."));
+        return;
+    }
+    if layer.transforms.iter().any(|t| !matches!(t, Transform::Contour | Transform::Floor)) {
+        return;
+    }
+    let c = contour_chain(layer);
+    let space = space_of(spec);
+
+    // 2. Both axes: the grid is read over both positions.
+    let missing: Vec<&str> = [("x", Channel::X), ("y", Channel::Y)]
+        .into_iter()
+        .filter(|(_, ch)| spec.position_for(layer, ch).is_none())
+        .map(|(n, _)| n)
+        .collect();
+    if !missing.is_empty() {
+        illegal(out, format!(
+            "gog: `{c}` traces a value measured over a grid of both positions, so it needs both \
+             axes; this plot has no `{}()`. Write `{c} + x(<column>) + y(<column>)`.",
+            missing.join("()` and no `")));
+        return;
+    }
+
+    // 3. The value to trace: `z` in a cube, `color` in a plane.
+    let Some(measure) = contour_measure(spec, layer) else {
+        // Named by what the sentence wrote: `space()` asks for a cube even before a
+        // `z` makes one, and the cube's value is the height.
+        let message = if space == SpaceKind::Space || matches!(spec.coord, CoordSpace::Space(_)) {
+            format!("gog: `{c}` traces where a value the table measured at each (x, y) crosses \
+                     round numbers, and in a cube that value is the height, which this plot does \
+                     not name. Bind it: `+ z(<column>)`.")
+        } else {
+            let crowded = if layer.mark == Mark::Path { "path * density" } else { "zone * density(levels = 6)" };
+            // A globe, a map and a circle hold their positions on a surface as a flat
+            // plot does, so `color` names the value there too; only the words differ,
+            // since "a flat plot" misnames a sphere.
+            let plane = match space {
+                SpaceKind::Globe => "on a `globe()`",
+                SpaceKind::Map => "on a `map()`",
+                SpaceKind::Polar => "in `polar()`",
+                _ => "in a flat plot",
+            };
+            format!("gog: `{c}` traces where a value the table measured at each (x, y) crosses \
+                     round numbers, and {plane} that value is named by `color`, which this \
+                     layer does not bind. Write `{c} + color(<column>)`. To trace where the rows \
+                     themselves are crowded instead, `{crowded}` estimates that from the rows.")
+        };
+        illegal(out, message);
+        return;
+    };
+
+    let Some(df) = df.filter(|d| !d.is_empty()) else { return };
+    let (Some(xf), Some(yf)) = (
+        spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()),
+        spec.position_for(layer, &Channel::Y).map(|d| d.field.as_str()),
+    ) else {
+        return;
+    };
+
+    // 4. Numbers on the grid's axes and in the value.
+    for f in [xf, yf] {
+        if df.str_col(f).is_some() {
+            // The tile plot is offered only where it is one: both axes categories.
+            let tiles = if df.str_col(xf).is_some() && df.str_col(yf).is_some() {
+                format!(" To show the value in each pair of categories, `zone * mean + x({xf}) + \
+                         y({yf}) + color({measure})` colors each tile by it.")
+            } else {
+                String::new()
+            };
+            illegal(out, format!(
+                "gog: `{c}` reads a grid of numbers, and `{f}` holds categories, so there is \
+                 nothing between two of its values for a line to cross. Give `{f}` a numeric \
+                 column.{tiles}"));
+            return;
+        }
+    }
+    if df.str_col(measure).is_some() {
+        illegal(out, format!(
+            "gog: `{c}` traces where `{measure}` crosses round numbers, so it needs a number, and \
+             `{measure}` holds categories. Name a numeric column to trace, or color the rows by \
+             the category: `point + x({xf}) + y({yf}) + color({measure})`."));
+        return;
+    }
+    // The column checks pass over both places a contour reads its value from: a
+    // `color` that a two-dimensional reading measures with, and the `z` of a floor
+    // layer, which reads no height. So the table that lacks it is named here; a
+    // standing layer's `z` in the cube is the column checks' own.
+    if df.float_col(measure).is_none() {
+        if space != SpaceKind::Space || layer.on_floor() {
+            let (ch, whose) = if space == SpaceKind::Space {
+                ("z", "the plot's height")
+            } else {
+                ("color", "the value it traces")
+            };
+            illegal(out, format!(
+                "gog: `{c}` reads `{measure}` as {whose}, from `{ch}({measure})`, and this \
+                 layer's table has no column of that name. Check the spelling, or draw this \
+                 layer from the table that holds it."));
+        }
+        return;
+    }
+
+    // 5. A `color` in the cube: the lines are not rows of the table, so only the
+    //    value they were cut at can color them.
+    if space == SpaceKind::Space {
+        if let Some(def) = layer.encodings.get(&Channel::Color) {
+            if def.field != measure && def.field != crate::transform::FIELD_LEVEL {
+                let split = if layer.mark == Mark::Path {
+                    format!(" To draw one set of lines for each `{0}`, `group({0})` traces each \
+                             group's rows apart.", def.field)
+                } else {
+                    format!(" To compare across `{0}`, facet on it: `| {0}`.", def.field)
+                };
+                illegal(out, format!(
+                    "gog: `{c}` colors each line by the value it was cut at, a value of \
+                     `{measure}`, so `color({f})` has nothing to read: the lines are not rows \
+                     of the table. Write `color({measure})`, or leave color unbound.{split}",
+                    f = def.field));
+                return;
+            }
+        }
+    }
+
+    // 6. A grid: one row at each crossing of the distinct `x` and `y` values,
+    //    within each group, panel and frame, as a `surface` reads its sheet.
+    let (Some(xc), Some(yc)) = (df.float_col(xf), df.float_col(yf)) else { return };
+    let n = xc.len().min(yc.len());
+    let facet = spec.facet.as_ref();
+    let apart: Vec<&str> = [
+        facet.and_then(|f| f.col.as_deref()),
+        facet.and_then(|f| f.row.as_deref()),
+        layer.encodings.get(&Channel::Play).map(|c| c.field.as_str()),
+        layer.encodings.get(&Channel::Group).map(|c| c.field.as_str()),
+    ].into_iter().flatten().collect();
+    let key = |i: usize| -> String {
+        apart.iter().map(|f| match (df.str_col(f), df.float_col(f)) {
+            (Some(v), _) => v.get(i).cloned().unwrap_or_default(),
+            (_, Some(v)) => v.get(i).map(|x| x.to_bits().to_string()).unwrap_or_default(),
+            _ => String::new(),
+        }).collect::<Vec<_>>().join("\u{1f}")
+    };
+    let keys: Option<Vec<String>> = (!apart.is_empty()).then(|| (0..n).map(key).collect());
+    let grids: Vec<crate::data::Lattice> = crate::data::split_rows(keys.as_deref(), n).iter()
+        .filter_map(|rows| crate::data::Lattice::of_rows(xc, yc, rows))
+        .collect();
+    if grids.is_empty() {
+        return;
+    }
+    if grids.iter().all(|l| l.faces().is_empty()) {
+        illegal(out, format!(
+            "gog: `{c}` found no complete cell to trace a line through: the rows of this table \
+             are a scatter rather than a grid. A contour needs one row at each crossing, every \
+             `{xf}` value paired with every `{yf}` value. To trace where scattered rows are \
+             crowded, `{} * density` estimates a field from them.",
+            if layer.mark == Mark::Surface { "surface" } else { "path" }));
+        return;
+    }
+    let collided: usize = grids.iter().map(|l| l.collided).sum();
+    if collided > 0 {
+        let within = layer.encodings.get(&Channel::Group)
+            .map_or(String::new(), |g| format!(" within one `{}`", g.field));
+        // A category that separates the rows into whole grids is named, as a
+        // `surface` names the one that separates its sheets.
+        let separator = df.column_names()
+            .filter(|f| !apart.contains(f) && *f != xf && *f != yf && df.str_col(f).is_some())
+            .find(|f| {
+                let ks: Vec<String> = (0..n).map(|i| format!("{}\u{1e}{}", key(i),
+                    df.str_col(f).and_then(|v| v.get(i)).cloned().unwrap_or_default())).collect();
+                crate::data::split_rows(Some(&ks), n).iter()
+                    .filter_map(|rows| crate::data::Lattice::of_rows(xc, yc, rows))
+                    .all(|l| l.collided == 0)
+            });
+        let split = match separator {
+            Some(f) if layer.mark == Mark::Path =>
+                format!("If they are separate grids, `group({f})` traces one set of lines for each `{f}`."),
+            Some(f) => format!("If they are separate grids, facet on them: `| {f}`."),
+            None => "Keep one row for each crossing.".to_string(),
+        };
+        illegal(out, format!(
+            "gog: `{c}` found {collided} {} at a (`{xf}`, `{yf}`) crossing that another row{within} \
+             already holds. A contour reads one value at each crossing, so {} would not be \
+             traced. {split}",
+            if collided == 1 { "row" } else { "rows" },
+            if collided == 1 { "it" } else { "they" }));
+        return;
+    }
+    let (crossings, filled) = grids.iter().map(|l| l.fill())
+        .fold((0, 0), |(a, b), (a1, b1)| (a + a1, b + b1));
+    if filled < crossings {
+        // A line stops at a gap; a band or a terrace goes around it.
+        let around = if layer.mark == Mark::Path {
+            "its lines stop at the gaps: a line crosses only a cell whose four corners were \
+             measured"
+        } else {
+            "its bands go around the gaps: a band covers only a cell whose four corners were \
+             measured"
+        };
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Assumption,
+            message: format!(
+                "gog: `{c}` has {filled} of {crossings} crossings filled, so {around}. That is a \
+                 true picture of a grid with gaps; if you expected a whole grid, check that \
+                 `{xf}` and `{yf}` repeat exactly across rows rather than to a rounded value."),
+        });
     }
 }

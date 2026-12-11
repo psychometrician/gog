@@ -14123,6 +14123,50 @@ fn grid_frame(nx: usize, ny: usize) -> DataFrame {
     DataFrame::new().with_float("x", xs).with_float("y", ys).with_float("h", zs)
 }
 
+/// **One color for every line and plateau** (ruled 2026-12-10): a set color paints
+/// a contour's lines and a terraced surface's plateaus that ink, and no level key
+/// is drawn, since nothing in the picture is colored by a level.
+#[test]
+fn a_set_color_paints_every_level_one_ink_and_draws_no_key() {
+    let mut data = HashMap::new();
+    data.insert("t".to_string(), grid_frame(8, 8));
+    let legend_box = r##"stroke="#d2d2da" stroke-width="1" rx="4""##;
+    let strokes = |svg: &str| svg.lines()
+        .filter(|l| l.contains(r#"stroke-linecap="round""#))
+        .map(|l| l.split(r#"stroke=""#).nth(1).unwrap().split('"').next().unwrap().to_string())
+        .collect::<std::collections::BTreeSet<_>>();
+    // Flat: `color` names the value, the setting paints every line.
+    let line = Layer::new(Mark::Path).transform(Transform::Contour).encode(Channel::Color, "h");
+    let colored = SvgRenderer::default().render(&PlotSpec::new().data("t").x("x").y("y").layer(line.clone()), &data);
+    assert!(strokes(&colored).len() > 1, "unset, each level has its own color");
+    assert!(colored.contains(legend_box), "unset, the levels have a key");
+    let inked = SvgRenderer::default().render(
+        &PlotSpec::new().data("t").x("x").y("y").layer(line.style_color("black")), &data);
+    assert_eq!(strokes(&inked), ["black".to_string()].into(), "every line the set ink");
+    assert!(!inked.contains(legend_box), "one ink has no key");
+    // The same lines: the panel widens where the key was, and each line keeps its
+    // vertices and its heights on the page.
+    let shape = |svg: &str| svg.lines().filter(|l| l.contains(r#"stroke-linecap="round""#))
+        .map(|l| l.split(r#"points=""#).nth(1).unwrap().split('"').next().unwrap()
+            .split_whitespace().map(|p| p.split(',').nth(1).unwrap().to_string()).collect::<Vec<_>>())
+        .collect::<Vec<_>>();
+    assert_eq!(shape(&colored), shape(&inked));
+    // The cube: every plateau the set ink.
+    let cube = |l: Layer| PlotSpec::new().data("t").x("x").y("y").z("h")
+        .coord(CoordSpace::Space(Default::default())).layer(l);
+    let fills = |svg: &str| surface_faces(svg).into_iter().map(|f| f.0)
+        .collect::<std::collections::BTreeSet<_>>();
+    let leveled = SvgRenderer::default().render(
+        &cube(Layer::new(Mark::Surface).transform(Transform::Contour)), &data);
+    assert!(fills(&leveled).len() > 2, "unset, each plateau has its level's color");
+    let terraces = SvgRenderer::default().render(
+        &cube(Layer::new(Mark::Surface).transform(Transform::Contour).style_color("tan")), &data);
+    // The plateaus in the ink, the walls in one shade of it.
+    let inked = fills(&terraces);
+    assert!(inked.contains("tan") && inked.len() == 2, "one ink for every plateau: {inked:?}");
+    assert!(!terraces.contains(legend_box), "one ink has no key");
+}
+
 fn surface_faces(svg: &str) -> Vec<(String, String)> {
     svg.lines()
         .filter(|l| l.contains("<path d=\"M") && l.contains("fill-opacity"))

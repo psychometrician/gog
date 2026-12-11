@@ -506,7 +506,7 @@ data(iris_flowers) + zone * density(adjust = 1.6) +
 
 왼쪽 heatmap은 칸이 23 × 23개이고 파일 크기는 약 77 KB입니다. 오른쪽은 칸이 63 × 63개이고 약 545 KB입니다. 파일 크기는 `places`의 제곱에 비례해 커집니다. 지점이 128개면 약 2.2 MB이고, 이변량 밀도에 쓸 수 있는 가장 큰 값인 256개면 약 9 MB입니다. 그러니 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리십시오. `density`가 마크마다 쓰는 지점 개수의 기본값은 [지점 개수 정하기](../transforms.qmd#how-many-places-places)에 모두 정리해 두었습니다.
 
-같은 이변량 밀도를 칸의 색 대신 선으로 나타내면, [`path * density`](path.qmd#the-contour-path-density)로 그린 등고선이 됩니다. 두 그래프의 차이는 `bar * bin`과 `line * bin`의 차이와 같습니다. 모양은 마크가 정하고, 변환은 그대로입니다.
+같은 이변량 밀도를 칸의 색 대신 선으로 나타내면, [`path * density`](path.qmd#the-contour-path-density)로 그린 밀도의 등고선이 됩니다. 두 그래프의 차이는 `bar * bin`과 `line * bin`의 차이와 같습니다. 모양은 마크가 정하고, 변환은 그대로입니다.
 
 ## 높이마다 나누어 칠한 부분: `zone * density(levels = )` {#bands-the-data-cut-zone-densitylevels}
 
@@ -520,7 +520,7 @@ data(iris_flowers) + zone * density(levels = 8) +
 
 *"iris flowers에서: 높이 8개의 density로 도출한 zone, x는 sepal length, y는 petal length, viridis 팔레트로."*
 
-이렇게 그린 그래프를 **filled contour**라고 하며, `levels`은 `path`에 쓰는 것과 같은 인수입니다. `levels`의 뜻은 이변량 밀도를 그 개수만큼의 단계로 나누라는 것 하나뿐입니다. 나눈 결과를 그리는 방식은 마크마다 다릅니다. path는 경계를 선으로 긋고, zone은 경계와 경계 사이를 칠하며, surface는 경계와 경계 사이를 저마다 평평한 윗면(plateau)으로 올려 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#plateaus-at-the-levels-of-a-density) 장). 그러니 마크마다 기능이 따로 있는 것이 아니라 변환 하나를 세 마크로 그린 것이며, 칠한 부분의 경계는 등고선과 정확히 겹칩니다.
+이렇게 그린 그래프를 **filled density contour**라고 하며, `levels`은 `path`에 쓰는 것과 같은 인수입니다. `levels`의 뜻은 이변량 밀도를 그 개수만큼의 단계로 나누라는 것 하나뿐입니다. 나눈 결과를 그리는 방식은 마크마다 다릅니다. path는 경계를 선으로 긋고, zone은 경계와 경계 사이를 칠하며, surface는 경계와 경계 사이를 저마다 평평한 윗면(plateau)으로 올려 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#plateaus-at-the-levels-of-a-density) 장). 그러니 마크마다 기능이 따로 있는 것이 아니라 변환 하나를 세 마크로 그린 것이며, 칠한 부분의 경계는 등고선과 정확히 겹칩니다.
 
 ```{r}
 data(iris_flowers) + path * density(levels = 8) +
@@ -530,13 +530,45 @@ data(iris_flowers) + path * density(levels = 8) +
 
 *"iris flowers에서: 높이 8개의 density로 도출한 path, x는 sepal length, y는 petal length, viridis 팔레트로."*
 
-이렇게 변환 하나로 네 가지 그래프를 그릴 수 있습니다. [`line * density`](../transforms.qmd#density-kernel-density-estimate)는 곡선을, `zone * density`는 색을 칠한 칸을, `path * density`는 등고선을, `surface * density`는 정육면체 안의 곡면을 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#the-third-geometry-of-one-field) 장).
+이렇게 변환 하나로 네 가지 그래프를 그릴 수 있습니다. [`line * density`](../transforms.qmd#density-kernel-density-estimate)는 곡선을, `zone * density`는 색을 칠한 칸을, `path * density`는 밀도의 등고선을, `surface * density`는 정육면체 안의 곡면을 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#the-third-geometry-of-one-field) 장).
 
 칠한 부분은 하나가 다른 하나를 감싸듯 겹겹이 놓입니다. 밀도가 높은 곳은 대개 밀도가 낮은 곳 안에 있으므로, gog는 가장 바깥 부분을 먼저 칠하고 안쪽 부분을 차례로 덧칠합니다. 칠한 부분에 구멍이 있을 수도 있습니다. 점이 원 둘레를 따라 놓여 있으면 가운데의 밀도가 낮으므로, 칠한 부분마다 가운데에 구멍이 생깁니다. gog는 칠한 부분마다 이 구멍을 비워 두므로, 가운데는 칠하지 않은 채로 남습니다.
 
+## 측정값을 높이마다 나누어 칠한 부분: `zone * contour` {#bands-of-a-measured-value-zone-contour}
+
+앞에서는 이변량 밀도를 높이마다 나누어 칠했습니다. 밀도는 행이 얼마나 빽빽하게 모여 있는지를 나타냅니다. 행마다 가로세로 일정한 간격으로 잰 값이 들어 있다면, [`contour`](../transforms.qmd#contour-lines-of-a-measured-value)는 밀도 대신 그 값을 높이마다 나눕니다. `maunga_whau` 데이터에는 오클랜드에 있는 한 화산의 고도(elevation)가 들어 있습니다. 고도는 `east`와 `north`를 따라 가로세로 20m 간격으로 쟀고, 잰 지점마다 행이 하나씩 있습니다.
+
+```{r}
+#| echo: false
+peek(maunga_whau)
+```
+
+왼쪽 그래프는 `density`로, 오른쪽 그래프는 `contour`로 이 데이터를 높이마다 나누어 칠했습니다. 오른쪽 그래프에서는 나눌 값인 고도를 `color(elevation)`으로 정했습니다.
+
+```{r}
+(data(maunga_whau) + zone * density(levels = 8) + x(east) + y(north) +
+   title("zone * density(levels = 8)")) |
+  (data(maunga_whau) + zone * contour + x(east) + y(north) +
+     color(elevation) + title("zone * contour"))
+```
+
+*"Maunga Whau에서: 높이 8개의 density로 도출한 zone, x는 east, y는 north, 그 옆에 contour로 도출한 zone, x는 east, y는 north, color는 elevation별."*
+
+왼쪽 그래프에는 모서리가 둥근 직사각형 여덟 개가 겹겹이 놓여 있고, 화산은 보이지 않습니다. 가로세로 일정한 간격으로 놓인 행은 어디에서나 빽빽한 정도가 같으므로, 밀도를 나누어 칠한 부분은 모두 행이 놓인 범위의 가장자리를 따라 그려질 뿐입니다. 오른쪽 그래프에는 화산이 보입니다. 칠한 부분에는 저마다 이웃한 두 높이 사이에 드는 곳이 모두 들어갑니다. 예를 들어 고도가 120m와 140m 사이인 곳은 모두 같은 색으로 칠해지며, 그 색은 두 높이 가운데 낮은 쪽인 120m의 색입니다. 칠한 부분 가운데 가장 낮은 부분은 데이터에서 가장 낮은 고도인 94m부터 시작하므로, 고도를 잰 곳은 빠짐없이 칠해집니다. 칠한 부분의 경계를 선으로 그으려면 `path * contour`를 씁니다([행의 순서대로 잇는 선(path)](path.qmd#contours-of-a-measured-value-path-contour) 장). '내 행이 어디에 몰려 있는가?'를 알고 싶을 때는 `density`를, '값이 어디에서 120인가?'를 알고 싶을 때는 `contour`를 쓰십시오.
+
+칠한 부분은 색으로만 높이를 보여 주므로, 모두 한 색으로 칠할 수는 없습니다. gog는 `zone * contour`에 `style(color = )`를 적은 문장을 거부합니다. 거부 메시지에는 한 색으로 선을 그리는 `path * contour`와, 칠한 부분의 색을 고르는 `palette()`가 나옵니다.
+
+```{r}
+#| error: true
+data(maunga_whau) + zone * contour + x(east) + y(north) +
+  color(elevation) + style(color = "black")
+```
+
+[행의 순서대로 잇는 선(path)](path.qmd#contours-of-a-measured-value-path-contour) 장에서는 `path * contour`와 `style(color = )`로 이 칠한 부분 위에 검은 선을 긋습니다.
+
 ## 축이 이미 나눈 칸: tile plot {#cells-the-axes-already-made-the-tile-plot}
 
-지금까지 직사각형의 변은 세 가지 방법으로 정했습니다. `bounds`에 직접 적거나, `bin`으로 구간을 나누어 얻거나, `density`로 추정해 얻었습니다. [앞에서 그린 일정표](#which-axis-the-pair-bounds-a-schedule)에서는 범주형 축인 `y`에 넷째 방법도 썼습니다. zone마다 위아래 변은 그 작업이 차지하는 자리에서 정해졌으므로, 이 변을 적은 열은 없었습니다.
+지금까지 직사각형의 변은 네 가지 방법으로 정했습니다. `bounds`에 직접 적거나, `bin`으로 구간을 나누어 얻거나, `density`로 추정해 얻거나, `contour`로 등고선을 찾아 얻었습니다. [앞에서 그린 일정표](#which-axis-the-pair-bounds-a-schedule)에서는 범주형 축인 `y`에 다섯째 방법도 썼습니다. zone마다 위아래 변은 그 작업이 차지하는 자리에서 정해졌으므로, 이 변을 적은 열은 없었습니다.
 
 `six_weeks` 데이터에는 6주 동안 날마다 들어온 주문 수(orders)가 하루에 한 행씩 들어 있습니다. 날마다 주(week)와 요일(weekday)이 정해져 있으므로, 주문 수 42개는 가로로는 주에 따라, 세로로는 요일에 따라 나뉜 칸에 하나씩 들어갑니다. 이 칸을 그대로 그리면 됩니다. 두 축에 범주형 열을 하나씩 놓으면, 패널이 이미 그 칸으로 나뉩니다. 행은 금요일부터 시작하므로, 이 책에서는 두 열의 순서를 정해 두었습니다([정해 둔 순서](../book-data.qmd#a-declared-order)). `weekday`는 Mon부터 Sun까지, `week`는 Week 1부터 Week 6까지입니다.
 
@@ -756,7 +788,7 @@ data(data.frame(direction = c("SW", "W")), name = "prevailing") + zone +
 
 ## 데이터에 든 경계선: choropleth {#sides-the-data-drew-the-choropleth}
 
-filled contour를 빼면, 앞의 모든 부분에서 직사각형은 저마다 행 하나로 변이 정해졌습니다. 여러분의 데이터에 든 행이거나, 변환이 만든 행입니다. `bounds`로는 변을 직접 적고, `bin`으로는 축을 나누어 변을 얻고, `density`로는 변을 추정하며, 범주를 쓰면 그 자리가 변이 됩니다. 다섯째 방법도 있습니다. 여러분의 데이터에 든 여러 행으로 도형 하나의 윤곽선을 정하는 방법입니다.
+이변량 밀도나 측정값을 높이마다 나누어 칠한 부분을 빼면, 앞에서 그린 직사각형은 저마다 행 하나로 변이 정해졌습니다. 여러분의 데이터에 든 행이거나, 변환이 만든 행입니다. `bounds`로는 변을 직접 적고, `bin`으로는 축을 나누어 변을 얻고, `density`로는 변을 추정하며, 범주를 쓰면 그 자리가 변이 됩니다. 방법이 하나 더 있습니다. 여러분의 데이터에 든 여러 행으로 도형 하나의 윤곽선을 정하는 방법입니다.
 
 나라마다 색을 칠한 지도는 여러분도 많이 보았을 것입니다. 그런데 나라의 모양은 직사각형이 아닙니다. 한 지역의 가장자리를 따라 놓인 점을 차례로 늘어놓은 것을 경계선(boundary)이라고 합니다. 해안선, 국경선, 영업 구역의 윤곽선이 모두 경계선입니다. 경계선은 점마다 행을 하나씩 두어 저장하므로, 도형 하나에 행이 여럿 필요합니다. 어느 행이 한 도형을 이루는지 문장에 적어야 하며, 이때 쓰는 단어가 `group`입니다. `world_borders` 데이터에도 점마다 행이 하나씩 있습니다. `piece` 열에는 섬처럼 한 나라에서 따로 떨어진 윤곽선마다 번호가 붙어 있습니다. zone을 그릴 때는 이 열이 필요 없습니다. 데이터에서 윤곽선마다 마지막 행에는 첫 행과 같은 `lon`과 `lat`이 들어 있습니다. gog는 첫 점이 이렇게 다시 나오면 그 윤곽선을 닫고, 다음 행부터 새 윤곽선을 시작합니다. 그리고 `group(country)`로 쓰면 한 나라의 윤곽선이 모두 한 지역으로 묶입니다([고리](../map.qmd#rings-and-the-country-inside-another-country)). zone은 이 지역마다 안을 칠하고, 칠하는 색은 `color(continent)`가 정합니다.
 
@@ -790,7 +822,7 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 mark_transforms("zone")
 ```
 
-표에서 ● 표시를 붙인 변환은 zone의 변을 정하는 변환으로, 바로 위의 거부 메시지가 이름을 든 일곱 가지입니다. zone은 이 변환 가운데 하나를 쓰거나, 위치만으로 변이 정해질 때만 그릴 수 있습니다. 두 위치에 모두 범주형 열을 놓으면 변이 정해지고, 한 위치에만 범주형 열을 놓고 다른 축을 비워 두어도 변이 정해집니다. 그래서 [tile plot](#cells-the-axes-already-made-the-tile-plot)과 [세로줄 강조 표시](#one-slot-a-column-highlight)는 변환 없이 그려집니다. [choropleth](#sides-the-data-drew-the-choropleth)도 변환 없이 그려지며, 경계선을 이루는 점이 곧 그 변이 됩니다.
+표에서 ● 표시를 붙인 변환은 zone의 변을 정하는 변환으로, 바로 위의 거부 메시지가 이름을 든 여덟 가지입니다. zone은 이 변환 가운데 하나를 쓰거나, 위치만으로 변이 정해질 때만 그릴 수 있습니다. 두 위치에 모두 범주형 열을 놓으면 변이 정해지고, 한 위치에만 범주형 열을 놓고 다른 축을 비워 두어도 변이 정해집니다. 그래서 [tile plot](#cells-the-axes-already-made-the-tile-plot)과 [세로줄 강조 표시](#one-slot-a-column-highlight)는 변환 없이 그려집니다. [choropleth](#sides-the-data-drew-the-choropleth)도 변환 없이 그려지며, 경계선을 이루는 점이 곧 그 변이 됩니다.
 
 아래에서는 zone과 함께 쓸 수 있는 변환을 모두 그려 봅니다. 그림마다 그래프를 여러 개 모았는데, 그래프끼리는 대개 변환만 다릅니다. 변환 말고도 바꾼 것이 있으면 그림 바로 앞 문단에 적어 두었습니다. 변환은 대부분 이 장 앞쪽에 따로 다룬 부분이 있으며, 그림 앞 문단마다 그 부분으로 가는 링크를 달아 두었습니다.
 
@@ -807,6 +839,23 @@ mark_transforms("zone")
 ```
 
 *"winds에서: count로 도출한 zone, x는 direction, y는 season, 그 옆에 proportion으로 도출한 zone, x는 direction, y는 season; 그 아래에 iris flowers에서: bin으로 도출한 zone, x는 sepal length, y는 petal length, 그 옆에 density로 도출한 zone, x는 sepal length, y는 petal length."*
+
+**측정값의 등고선.** `contour`는 행마다 가로세로 일정한 간격으로 잰 값을 높이마다 나눕니다([측정값을 높이마다 나누어 칠한 부분](#bands-of-a-measured-value-zone-contour)). `east` 값 하나와 `north` 값 하나가 만나는 곳을 교차점(crossing)이라고 합니다. `peak` 데이터에도 앞에서 본 오클랜드 화산의 고도가 들어 있지만, 분화구 북쪽 한 곳에서 교차점이 여러 개 빠져 있습니다. 남은 교차점에는 저마다 행이 하나씩 있습니다.
+
+```{r}
+#| echo: false
+peek(peak)
+```
+
+```{r}
+#| message: true
+data(peak) + zone * contour + x(east) + y(north) + color(elevation) +
+  title("zone * contour")
+```
+
+*"peak 데이터에서: contour로 도출한 zone, x는 east, y는 north, color는 elevation별."*
+
+그래프 앞에 출력된 메시지에는 gog가 찾은 교차점의 개수가 나옵니다. 가로세로로 늘어선 교차점 1364개 가운데 1322개입니다. 교차점이 빠진 곳에서는 고도를 재지 않았으므로, 칠한 부분은 빠진 곳의 둘레까지만 이어지고 빠진 곳은 칠하지 않은 채로 남습니다.
 
 **요약 변환.** 요약 변환 여섯 가지는 칸마다 여러 행을 값 하나로 줄입니다. 두 위치에 모두 범주형 열이 있어야 하고, 요약할 연속형 열을 `color()`에 적어야 합니다. zone은 측정값을 색으로 나타내기 때문입니다. 위치에 연속형 열이 있으면, [요약 heatmap](#cells-cut-then-summarized-the-summary-heatmap)에서처럼 먼저 `bin`으로 칸을 나누어야 합니다. 다섯 그래프는 `winds` 데이터에서 풍속을 담은 `speed` 열을 요약합니다. 그 가운데 넷은 차례로 평균, 중앙값, 가장 큰 값, 가장 작은 값을 구하고, `quantile(0.9)`는 칸마다 관측값의 10분의 9가 그보다 작은 풍속을 구합니다. 마지막 그래프는 [행을 세는 `count`와 열을 요약하는 `mean`](#count-tallies-rows-mean-reduces-a-column)에서 살펴본 `titanic` 데이터를 쓰고, `x`에 `class`를, `y`에 `survived`를 놓습니다. 합계는 양을 나타내는 값을 더할 때만 뜻이 있으므로, 이 그래프의 `sum`은 행마다 사람 수가 든 `n`을 더합니다.
 
@@ -1141,7 +1190,7 @@ data(iris_flowers) + zone * density(bandwidth = 0.5) +
 
 ## 정리 {#in-short}
 
-이 장에서는 직사각형을 칠했습니다. zone은 값의 짝 하나를 읽고, 짝을 주지 않은 축을 따라 끝까지 뻗으므로, 짝 하나는 패널을 가로지르는 띠를, 짝 둘은 여러분이 정한 직사각형을 그립니다. 직사각형이 곧 데이터일 수도 있습니다. `bounds`로 그린 candlestick, `bin`이 칸을 나눈 heatmap, 육각형, 칸이나 등급마다 칠한 density, 범주가 이미 칸을 만든 tile plot, 지도가 경계를 그린 choropleth가 그렇습니다. `partition`과 `flow`는 직사각형 전체를 직접 계산합니다.
+이 장에서는 직사각형을 칠했습니다. zone은 값의 짝 하나를 읽고, 짝을 주지 않은 축을 따라 끝까지 뻗으므로, 짝 하나는 패널을 가로지르는 띠를, 짝 둘은 여러분이 정한 직사각형을 그립니다. 직사각형이 곧 데이터일 수도 있습니다. `bounds`로 그린 candlestick, `bin`이 칸을 나눈 heatmap, 육각형, 칸이나 높이마다 칠한 density, `contour`로 측정값을 높이마다 나누어 칠한 부분, 범주가 이미 칸을 만든 tile plot, 지도가 경계를 그린 choropleth가 그렇습니다. `partition`과 `flow`는 직사각형 전체를 직접 계산합니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

@@ -1360,8 +1360,12 @@ export const bin = callableAtom(new Atom("transform", { transform: "bin" }), (..
  * the other it is a violin for each category:
  * `layer(ribbon, density), x(col.<category>), y(col.<measure>)`. With numbers on
  * both it is a field over the plane, drawn as tiles by `zone`, as contours by
- * `path` and as a sheet by `surface`. Write `density` bare for the automatic
- * bandwidth, or call it to adjust.
+ * `path` and as a sheet by `surface`. Those contours show where the rows are
+ * crowded. For a value the rows measure on a grid, such as a height, use
+ * `contour`. The levels take their colors from a ramp, with a key, and
+ * `style({ color: "black" })` draws every line in that one color, with no key.
+ * Write `density` bare for the automatic bandwidth, or call it to
+ * adjust.
  *
  * After `bin`, `density` reads the bins instead of a smooth window: each bin's
  * height is its count divided by the number of rows and the bin's width. The
@@ -1489,6 +1493,90 @@ export const density = callableAtom(
           : positive(reach, "density", "reach", "density({ reach: 2.5 })",
             " of slots", " for overlapping ridges"),
       places: placesArg(places, "density"),
+    });
+  }
+);
+
+// `contour` — the level sets of a value the table measured on a grid (spec §5,
+// ruled 2026-12-10); `levels` is about how many lines to trace.
+/**
+ * A transform: contour lines of a value measured on a grid.
+ *
+ * A transform replaces the rows with a summary of them, and the mark then draws
+ * that summary. Join it to a mark with `layer()`: `layer(bar, count)` draws
+ * bars whose heights are counts. A transform computes the same numbers on every
+ * mark that accepts it. Change the mark, and the same numbers draw as a line,
+ * an area or a step.
+ *
+ * It traces the lines where a value the table holds crosses round numbers, as
+ * a map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a
+ * grid: one row at each crossing of the distinct `x` and `y` values, as for a
+ * `surface`. In a flat plot the value is named by `color()`; in a cube, by
+ * `z()`. The mark draws the levels: `path` strokes them, `zone` fills the
+ * bands between them, and `surface` raises each band to its level.
+ * `layer(path, contour, floor)` draws the lines on the floor of a cube, under
+ * the sheet the same table draws.
+ *
+ * `density` also draws contour lines, but of a different field: it estimates
+ * how crowded the rows are, and ignores any value they carry. On rows spaced
+ * evenly over a grid, every place is equally crowded, so
+ * `layer(path, density)` draws nearly the same rounded rectangle at every
+ * level, while `layer(path, contour)` draws the value. Use `density` to ask
+ * where the rows are, and `contour` to ask where the value is high or low.
+ *
+ * A value exactly on a level counts as at or above it. Where the grid has a
+ * gap, a line stops; a `zone` or a `surface` goes around the gap.
+ *
+ * Each level takes its color from a ramp, with a key.
+ * `style({ color: "black" })` draws every line, or every plateau of a
+ * `surface`, in that one color, with no key; in a flat plot `color()` still
+ * names the value the lines trace. A `zone` shows its bands only by their
+ * colors, so gog refuses one color there.
+ *
+ * @param {number} [levels] About how many lines to trace, one positive whole
+ *   number, given by position or as `{ levels }`. The levels fall at round
+ *   numbers strictly inside the value's range, at a step near the count you
+ *   give: the default, about 6, cuts heights from 94 m to 195 m at 100, 120,
+ *   140, 160 and 180 m, and `contour({ levels: 10 })` cuts them every 10 m.
+ * @returns {Atom} The transform, with its settings.
+ *
+ * @example
+ * // A hill's height, measured every 20 m.
+ * const steps = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200];
+ * const grid = steps.flatMap((n) => steps.map((e) => [e, n]));
+ * const hill = {
+ *   east: grid.map(([e]) => e),
+ *   north: grid.map(([, n]) => n),
+ *   height: grid.map(([e, n]) => 190 - ((e - 80) ** 2 + (n - 110) ** 2) / 300),
+ * };
+ *
+ * // A topographic map of the hill.
+ * const p = plot(data(hill), layer(path, contour), x(col.east), y(col.north),
+ *   color(col.height));
+ *
+ * // About ten lines, as filled bands.
+ * const p2 = plot(data(hill), layer(zone, contour({ levels: 10 })),
+ *   x(col.east), y(col.north), color(col.height));
+ *
+ * // The hill in a cube, with its map on the floor.
+ * const p3 = plot(data(hill), layer(surface), layer(path, contour, floor),
+ *   x(col.east), y(col.north), z(col.height, { limits: [0, 200] }), space());
+ *
+ * // Black lines over the colored bands.
+ * const p4 = plot(data(hill), layer(zone, contour), color(col.height),
+ *   layer(path, contour), color(col.height), style({ color: "black" }),
+ *   x(col.east), y(col.north));
+ */
+export const contour = callableAtom(
+  new Atom("transform", { transform: "contour" }),
+  (...raw) => {
+    const { levels } = readArgs(raw, "contour", ["levels"]);
+    return new Atom("transform", {
+      transform: "contour",
+      levels:
+        levels === undefined
+          ? null
+          : wholeNumber(levels, "contour", "levels", "layer(path, contour({ levels: 8 }))"),
     });
   }
 );

@@ -62,6 +62,14 @@ file is four times the default's size, at 256 sixteen times.
 A \code{gog_atom} joined to a mark with \code{*}.
 }
 \description{
+With a number on both positions it is a field over the plane: \code{path * density}
+traces its contour lines, \code{zone * density(levels = 8)} fills the bands between
+them, and \code{surface * density} raises it in the cube. Those lines show where the
+rows are crowded. For a value the rows measure on a grid, such as a height, use
+\code{\link[=contour]{contour()}}. The levels take their colors from a ramp, with a key, and
+\code{style(color = "black")} draws every line in that one color, with no key.
+}
+\details{
 After \code{bin}, \code{density} reads the bins instead of a smooth window: each bin's
 height is its count divided by the number of rows and the bin's width. The
 bars then have an area of 1, the histogram drawn as a density, and a
@@ -69,8 +77,7 @@ bars then have an area of 1, the histogram drawn as a density, and a
 bars have an area of 1, as each group's curve does. The settings below shape
 the smooth curve, so gog refuses them after \code{bin}; give \code{bin} a width or a
 number of bins instead.
-}
-\details{
+
 On a \code{map()} or a \code{globe()}, the two positions are a place on the earth, so a
 two-dimensional density is estimated over distance along the earth's surface,
 in rows per square degree of the earth. On both, \code{zone * bin * density}

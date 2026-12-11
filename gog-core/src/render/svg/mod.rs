@@ -207,7 +207,10 @@ fn cube_paint_order(spec: &PlotSpec, tilt: f64) -> Vec<usize> {
 /// `check_field` refuses any other field there. In the cube a `bar` measures along
 /// `z`, so its categorical `color` is a split like any other.
 fn field_split(layer: &Layer) -> Vec<&str> {
-    let measured_by_color = crate::legality::has_no_measure_axis(&layer.mark);
+    // A `contour`'s `color` is the value it traces in a plane, or that value (or
+    // its level) in a cube: never a split, on any mark.
+    let measured_by_color = crate::legality::has_no_measure_axis(&layer.mark)
+        || layer.transforms.contains(&Transform::Contour);
     let color_field = layer.encodings.get(&Channel::Color).map(|e| e.field.as_str());
     crate::legality::split_fields_of(layer).into_iter()
         .filter(|f| !(measured_by_color && color_field == Some(*f)))
@@ -434,6 +437,7 @@ impl SvgRenderer {
         // The sentence as given, for a second drawing that gives labels room.
         let given = spec;
         let mut resolved = crate::legality::resolve_scopes(spec);
+        crate::legality::move_contour_values(&mut resolved);
         crate::render::legend::neutral_beside_a_color_guide(&mut resolved);
         crate::render::marks::link_flow_ground(&mut resolved);
         let spec = &resolved;
@@ -1519,6 +1523,16 @@ impl SvgRenderer {
                             },
                         };
                         let cells = crate::transform::by_groups(&input, &split, &|sub: &DataFrame| match which {
+                            // A measured field: the column the plot measures with,
+                            // closed along the grid's border for a mark that fills or
+                            // stands on its rings.
+                            Cut::Rings if ts.contains(&Transform::Contour) => {
+                                match crate::legality::contour_measure(spec, layer) {
+                                    Some(m) => crate::transform::measured_contour(sub, x_field, y_field, m,
+                                        layer.contour.as_ref(), layer.mark != Mark::Path),
+                                    None => DataFrame::new(),
+                                }
+                            }
                             Cut::Rings => {
                                 crate::transform::density2d_contour(sub, x_field, y_field, d, smoothing, surface)
                             }
@@ -2670,8 +2684,12 @@ impl SvgRenderer {
             // passed no unit here and drew its moments as epoch seconds, `1710M`
             // where the same column on `x` reads `Mar 4`.
             // A raised band's lowest wall stands on the floor, so the floor is
-            // zero, as a bar's baseline is (ruled 2026-12-06).
-            let from_zero = has_any_bar || spec.layers.iter().any(crate::legality::banded_surface);
+            // zero, as a bar's baseline is (ruled 2026-12-06). A density starts at
+            // zero; a measured field does not (a volcano 94 m high where the survey
+            // stops), so a terraced `contour` keeps the axis its values give, and
+            // its lowest wall stands on the cube's bottom.
+            let from_zero = has_any_bar || spec.layers.iter().any(|l|
+                crate::legality::banded_surface(l) && !l.transforms.contains(&Transform::Contour));
             // A floor layer lies at the bottom of the cube and adds nothing to the
             // `z` range, even when its table holds a column of the height's name
             // (spec §15, ruled 2026-12-10): the floor is a place, not a value.

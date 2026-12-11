@@ -6,15 +6,15 @@
 # ---------------------------------------------------------------------------
 # Masked base-R names — one helper, used by every atom that can prove the mistake
 # ---------------------------------------------------------------------------
-# Twenty-one of this package's exports are also names in the attached base
+# Twenty-two of this package's exports are also names in the attached base
 # packages, and they divide in two. Nine are *objects* (`floor`, `line`, `max`,
 # `mean`, `median`, `min`, `step`, `sum`, `text`: mark and transform constants),
 # and R skips a non-function binding when it resolves a call, so `mean(x)` still
-# reaches `base::mean` and those nine cannot break anything. Twelve are
-# *functions* and do take over: `box`, `data`, `density`, `jitter`, `layout`,
-# `order`, `palette`, `quantile`, `range`, `smooth`, `stack`, `title`.
+# reaches `base::mean` and those nine cannot break anything. Thirteen are
+# *functions* and do take over: `box`, `contour`, `data`, `density`, `jitter`,
+# `layout`, `order`, `palette`, `quantile`, `range`, `smooth`, `stack`, `title`.
 #
-# For those twelve the collision costs one thing only — not knowing which
+# For those thirteen the collision costs one thing only — not knowing which
 # function answered. So where the argument shape proves the caller meant the
 # base one, the refusal names it. A whole column, or a table, arriving where an
 # atom wants a single setting is that proof.
@@ -683,6 +683,13 @@ count   <- structure(list(type = "transform", transform = "count"),   class = "g
 #' Estimate the smooth probability density of a continuous variable (a kernel
 #' density estimate).
 #'
+#' With a number on both positions it is a field over the plane: `path * density`
+#' traces its contour lines, `zone * density(levels = 8)` fills the bands between
+#' them, and `surface * density` raises it in the cube. Those lines show where the
+#' rows are crowded. For a value the rows measure on a grid, such as a height, use
+#' [contour()]. The levels take their colors from a ramp, with a key, and
+#' `style(color = "black")` draws every line in that one color, with no key.
+#'
 #' After `bin`, `density` reads the bins instead of a smooth window: each bin's
 #' height is its count divided by the number of rows and the bin's width. The
 #' bars then have an area of 1, the histogram drawn as a density, and a
@@ -807,6 +814,76 @@ density <- function(adjust = NULL, bandwidth = NULL, levels = NULL, compare = NU
          places = places_arg(places, "density")),
     class = "gog_atom"
   )
+}
+
+#' Contour lines of a value measured on a grid
+#'
+#' Trace the lines where a value the table holds crosses round numbers, as a map's
+#' contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one
+#' row at each crossing of the distinct `x` and `y` values, as for a `surface`.
+#'
+#' In a flat plot the value is named by `color()`; in a cube, by `z()`. The mark
+#' draws the levels: `path` strokes them, `zone` fills the bands between them, and
+#' `surface` raises each band to its level. `path * contour * floor` draws the
+#' lines on the floor of a cube, under the sheet the same table draws.
+#'
+#' `density` also draws contour lines, but of a different field: it estimates how
+#' crowded the rows are, and ignores any value they carry. On rows spaced evenly
+#' over a grid, every place is equally crowded, so `path * density` draws nearly
+#' the same rounded rectangle at every level, while `path * contour` draws the
+#' value. Use `density` to ask where the rows are, and `contour` to ask where the
+#' value is high or low.
+#'
+#' A value exactly on a level counts as at or above it. Where the grid has a gap,
+#' a line stops; a `zone` or a `surface` goes around the gap.
+#'
+#' Each level takes its color from a ramp, with a key. `style(color = "black")`
+#' draws every line, or every plateau of a `surface`, in that one color, with no
+#' key; in a flat plot `color()` still names the value the lines trace. A `zone`
+#' shows its bands only by their colors, so gog refuses one color there.
+#'
+#' gog's `contour` masks R's `graphics::contour()`, as `density` masks
+#' `stats::density()`. Write `graphics::contour(volcano)` for R's own.
+#'
+#' @param levels About how many lines to trace. The levels fall at round numbers
+#'   strictly inside the value's range, at a step near the count you give: the
+#'   default, about 6, cuts the volcano's 94 m to 195 m at 100, 120, 140, 160 and
+#'   180 m, and `contour(levels = 10)` cuts it every 10 m.
+#' @return A `gog_atom` joined to a mark with `*`.
+#' @examples
+#' # A topographic map: the volcano's height, traced every 20 m.
+#' # `volcano`'s rows run east to west and its columns south to north.
+#' t <- data.frame(north = rep(seq(10, 870, 10), times = 61),
+#'                 east = rep(seq(10, 610, 10), each = 87),
+#'                 height = as.vector(volcano))
+#' p <- data(t) + path * contour + x(east) + y(north) + color(height)
+#'
+#' # Ten lines instead of five, as filled bands.
+#' p2 <- data(t) + zone * contour(levels = 10) + x(east) + y(north) + color(height)
+#'
+#' # The mountain in a cube, with its map on the floor.
+#' p3 <- data(t) + surface + path * contour * floor +
+#'   x(east) + y(north) + z(height, limits = c(0, 200)) + space()
+#'
+#' # Black lines over the colored bands.
+#' p4 <- data(t) + zone * contour + color(height) +
+#'   path * contour + color(height) + style(color = "black") +
+#'   x(east) + y(north)
+#' @export
+contour <- function(levels = NULL) {
+  # A count of lines, so the same shape of check `density(levels = )` makes: one
+  # positive whole number. Data here is a call meant for `graphics::contour()`,
+  # which this name masks, and `masked_hint` says so.
+  if (!is.null(levels)) {
+    if (!is_whole(levels) || levels < 1) {
+      stop("gog: `contour(levels = )` needs one positive whole number, ",
+           "e.g. `path * contour(levels = 8)`.",
+           masked_hint(levels, "graphics::contour"), call. = FALSE)
+    }
+    levels <- as_count(levels)
+  }
+  structure(list(type = "transform", transform = "contour", levels = levels),
+            class = "gog_atom")
 }
 
 #' @rdname transforms

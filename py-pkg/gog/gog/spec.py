@@ -220,7 +220,7 @@ def _carry(layer: Atom, transform: Atom) -> None:
     extremes.
     """
     name = transform.fields["transform"]
-    if name not in ("bin", "density", "range", "confidence", "smooth", "straight",
+    if name not in ("bin", "density", "contour", "range", "confidence", "smooth", "straight",
                     "smooth_band", "straight_band", "deviation",
                     "quantile", "jitter", "stack", "cumulative", "bounds", "partition",
                     "flow", "layout", "cluster"):
@@ -678,7 +678,7 @@ class Plot:
                 "transforms": list(other.fields["transforms"]),
                 "data": plot.pending_data,
             }
-            for param in ("bin", "density", "range", "confidence", "smooth", "straight",
+            for param in ("bin", "density", "contour", "range", "confidence", "smooth", "straight",
                           "smooth_band", "straight_band", "deviation",
                           "quantile", "jitter", "stack", "cumulative", "bounds", "partition",
                           "flow", "layout", "cluster", "box"):

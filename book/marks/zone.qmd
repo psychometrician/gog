@@ -870,7 +870,7 @@ places](../transforms.qmd#how-many-places-places) lists the default of every
 reading of `density`.
 
 The same field *traced* rather than painted is [`path * density`](path.qmd#the-contour-path-density),
-the contour. The difference between them is the one between `bar * bin` and `line *
+the density's contour lines. The difference between them is the one between `bar * bin` and `line *
 bin`: the mark chooses the shape, and the transform stays the same.
 
 ## Bands the data cut: `zone * density(levels = )` {#bands-the-data-cut-zone-densitylevels}
@@ -890,7 +890,7 @@ data(iris_flowers) + zone * density(levels = 8) +
 *"Given the iris flowers: zones derived by density at 8 levels, x is sepal
 length, y is petal length, with the viridis palette."*
 
-That is the **filled contour**, and `levels` is the same parameter `path` takes.
+That is a **filled density contour**, and `levels` is the same parameter `path` takes.
 `levels` means one thing, cut the field into this many steps, and each mark then
 draws that cut its own way: a path traces the boundaries, a zone fills between
 them, and a surface raises each band as a plateau
@@ -909,7 +909,8 @@ length, y is petal length, with the viridis palette."*
 
 That makes four forms of one transform:
 [`line * density`](../transforms.qmd#density-kernel-density-estimate) is a
-curve, `zone * density` a painted field, `path * density` a contour, and
+curve, `zone * density` a painted field, `path * density` the density's contour
+lines, and
 [`surface * density`](surface.qmd#the-third-geometry-of-one-field) a sheet in
 the cube.
 
@@ -919,11 +920,63 @@ band can also have a hole. When points lie around a circle, the density in the
 middle is low, so each band has a hole there. gog cuts the hole out of the band,
 and the middle stays unpainted.
 
+## Bands of a measured value: `zone * contour` {#bands-of-a-measured-value-zone-contour}
+
+The bands above are levels of a density, which says how crowded the rows are.
+When each row carries a value of its own, on a grid,
+[`contour`](../transforms.qmd#contour-lines-of-a-measured-value) cuts that
+value into bands instead. The `maunga_whau` table holds the heights of a volcano
+in Auckland, with one row every 20 m on a grid of `east` and `north`:
+
+```{r}
+#| echo: false
+peek(maunga_whau)
+```
+
+On the left, `density` cuts this table into bands. On the right, `contour`
+cuts it, with the height named by `color(elevation)`:
+
+```{r}
+(data(maunga_whau) + zone * density(levels = 8) + x(east) + y(north) +
+   title("zone * density(levels = 8)")) |
+  (data(maunga_whau) + zone * contour + x(east) + y(north) +
+     color(elevation) + title("zone * contour"))
+```
+
+*"Given Maunga Whau: zones derived by density at 8 levels, x is east, y is
+north, beside zones derived by contour, x is east, y is north, color by
+elevation."*
+
+The left plot shows eight nested rounded rectangles and no volcano. The rows of a
+grid are equally crowded everywhere, so the bands of their density follow only
+the edges of the grid. The right plot shows the volcano. Each band holds the
+places between two neighboring levels, such as 120 and 140 m, and has the color
+of the lower one. The lowest band starts at the lowest height in the table,
+94 m, so the bands cover the whole grid. `path * contour` traces the edges of
+the same bands ([Path](path.qmd#contours-of-a-measured-value-path-contour)).
+Use `density` to answer *where are my rows?*, and `contour` to answer *where is
+the value 120?*
+
+A band shows its height only by its color, so the bands cannot take one color.
+gog refuses `style(color = )` on `zone * contour`. The message names
+`path * contour` for lines of one color, and `palette()` for choosing the bands'
+colors:
+
+```{r}
+#| error: true
+data(maunga_whau) + zone * contour + x(east) + y(north) +
+  color(elevation) + style(color = "black")
+```
+
+[Path](path.qmd#contours-of-a-measured-value-path-contour) draws black lines
+over these bands, with `path * contour` and `style(color = )`.
+
 ## Cells the axes already made: the tile plot {#cells-the-axes-already-made-the-tile-plot}
 
-So far the sides have been made in three ways: `bounds` named them, `bin` cut
-them, and `density` estimated them. [The
-schedule](#which-axis-the-pair-bounds-a-schedule) also used a fourth way, on its
+So far the sides have been made in four ways: `bounds` named them, `bin` cut
+them, `density` estimated them, and `contour` found them along its contour
+lines. [The
+schedule](#which-axis-the-pair-bounds-a-schedule) also used a fifth way, on its
 categorical `y` axis. Each zone's top and bottom came from its task's slot, so no
 column held them.
 
@@ -1320,10 +1373,10 @@ the data itself, and gog draws it opaque. `style(opacity = )` overrides either.
 
 ## Sides the data drew: the choropleth {#sides-the-data-drew-the-choropleth}
 
-In every section above except the filled contour, each rectangle takes its
-sides from one row: a row of your table, or a row a transform made. `bounds`
+In every section above except the two sections of bands, each rectangle takes
+its sides from one row: a row of your table, or a row a transform made. `bounds`
 names the sides, `bin` cuts them, `density` estimates them, and a category owns
-a slot. There is a fifth way, where one shape takes its outline from many rows
+a slot. There is one more way, where one shape takes its outline from many rows
 of your own table.
 
 A map with every country shaded is a plot most readers have seen, and a
@@ -1378,7 +1431,7 @@ the ones it refuses:
 mark_transforms("zone")
 ```
 
-A transform marked ● gives a zone its sides. These are the seven that the
+A transform marked ● gives a zone its sides. These are the eight that the
 refusal above names. A zone draws only with one of them, or with positions that
 give it its sides. Two categorical positions give those sides, and so does one categorical
 position with nothing on the other axis, so [the tile
@@ -1418,6 +1471,30 @@ the data estimated](#cells-the-data-estimated-zone-density), with
 zones derived by proportion, x is direction, y is season; above zones from the
 iris flowers, derived by bin, x is sepal length, y is petal length, beside zones
 derived by density, x is sepal length, y is petal length."*
+
+**Contours.** `contour` cuts a value the rows carry on
+a grid into bands, as [Bands of a measured
+value](#bands-of-a-measured-value-zone-contour) shows. The `peak` table is the
+Maunga Whau volcano with a block of crossings left out, north of the crater. A
+crossing is a place where an `east` value meets a `north` value, and every
+crossing left in the table has one row:
+
+```{r}
+#| echo: false
+peek(peak)
+```
+
+```{r}
+#| message: true
+data(peak) + zone * contour + x(east) + y(north) + color(elevation) +
+  title("zone * contour")
+```
+
+*"Given the peak table: zones derived by contour, x is east, y is north, color
+by elevation."*
+
+The note above the plot counts the crossings gog found: 1322 of the grid's 1364. The bands go around the gap and leave it unpainted, because no
+height was measured there.
 
 **Summaries.** The six summaries reduce the rows of each cell to one value. They
 need a category on both positions, and `color()` naming the number to reduce,
@@ -1983,7 +2060,7 @@ This chapter shaded rectangles. A zone takes a pair of values and spans the
 axis it was given no pair for, so one pair draws a band across the panel and two
 pairs draw a rectangle you placed. Rectangles can also be the data: a candlestick
 from `bounds`, a heatmap whose cells `bin` cuts, hexagons, a density shaded by
-cell or by level, a tile plot whose cells the categories already make, and a
+cell or by level, the bands of a measured value from `contour`, a tile plot whose cells the categories already make, and a
 choropleth whose sides a map draws. `partition` and `flow` compute whole
 rectangles of their own.
 

@@ -144,7 +144,7 @@ function clone(value) {
 // the transform list — the transform list is names only. Absent parameters
 // attach nothing, so a bare `layer(bar, bin)` stays on Sturges' rule, and a bare
 // `layer(line, smooth)` sends no `smooth` field and the engine computes its 100.
-const CARRIED = new Set(["bin", "density", "smooth", "straight", "range", "confidence", "smooth_band",
+const CARRIED = new Set(["bin", "density", "contour", "smooth", "straight", "range", "confidence", "smooth_band",
   "straight_band", "deviation", "quantile", "jitter", "stack",
   "cumulative", "bounds", "partition", "flow", "layout", "cluster"]);
 
@@ -1343,7 +1343,7 @@ class Builder {
           transforms: [...atom.fields.transforms],
           data: this.pendingData,
         };
-        for (const param of ["bin", "density", "smooth", "straight", "range", "confidence", "smooth_band",
+        for (const param of ["bin", "density", "contour", "smooth", "straight", "range", "confidence", "smooth_band",
           "straight_band", "deviation", "quantile", "jitter", "stack",
           "cumulative", "bounds", "partition", "flow", "layout", "cluster", "box"]) {
           if (atom.fields[param] !== undefined) layer[param] = clone(atom.fields[param]);

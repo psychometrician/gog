@@ -302,6 +302,18 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
         };
     }
 
+    // **A measured field's levels are drawn by the marks that draw a density's**
+    // (spec §5, ruled 2026-12-10): `path` strokes them, `zone` fills the bands
+    // between them, and `surface` terraces them. A zone needs it as it needs any
+    // extent description; every other mark has no reading of a level set.
+    if *transform == Transform::Contour {
+        return match mark {
+            Mark::Path | Mark::Surface => Combines,
+            Mark::Zone => Required,
+            _ => None,
+        };
+    }
+
     // **A running total is a measure, and it is drawn on the marks that draw one**
     // (spec §5, 2026-10-11): a bar or an area from zero, a line, a step or a point at
     // the value, and a label at the value. The span marks take a pair and a total is
@@ -656,13 +668,15 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
 }
 
 /// Every transform a user composes with `*`, in the grid's teaching order —
-/// the twelve value statistics, `cumulative` (which runs a total over one of them),
-/// the six pair transforms, the four whole-picture transforms (`partition`, `flow`,
-/// `layout`, `cluster`), the four collision modifiers, then the one placement,
-/// `floor`: twenty-eight. `Transform::Box` is excluded: the `box` mark injects it,
-/// it is never typed, so it is not a column of the Mark × Transform grid.
-pub const USER_TRANSFORMS: [Transform; 28] = [
+/// the thirteen value statistics (`contour` beside `density`, the other field),
+/// `cumulative` (which runs a total over one of them), the six pair transforms, the
+/// four whole-picture transforms (`partition`, `flow`, `layout`, `cluster`), the
+/// four collision modifiers, then the one placement, `floor`: twenty-nine.
+/// `Transform::Box` is excluded: the `box` mark injects it, it is never typed, so
+/// it is not a column of the Mark × Transform grid.
+pub const USER_TRANSFORMS: [Transform; 29] = [
     Transform::Bin, Transform::Smooth, Transform::Straight, Transform::Count, Transform::Density,
+    Transform::Contour,
     Transform::Proportion, Transform::Sum, Transform::Mean, Transform::Median, Transform::Max,
     Transform::Min, Transform::Quantile, Transform::Cumulative,
     Transform::Range, Transform::Confidence, Transform::Deviation, Transform::SmoothBand,
@@ -1145,8 +1159,11 @@ pub(super) fn normalizer_conflict(a: &Transform, b: &Transform) -> bool {
     // not by a list of their own: a list written here left out `deviation`, so the
     // grid showed `deviation * proportion` as composing while every mark refused it
     // (2026-10-13, found walking the chain grid).
+    // A contour's levels are round numbers of a measured value, no more parts of a
+    // whole than a density's heights are (ruled 2026-12-10).
     let pair = |t: &Transform| is_pair_transform(t)
-        || matches!(t, Transform::Density | Transform::Smooth | Transform::Straight | Transform::Box);
+        || matches!(t, Transform::Density | Transform::Contour | Transform::Smooth
+            | Transform::Straight | Transform::Box);
     // **A running total needs one number per position too** (spec §5, 2026-10-11),
     // and for the same reason: a pair is two, and a curve's heights are samples, not
     // amounts. `deviation` is a pair like the rest here, where `proportion` divides

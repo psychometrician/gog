@@ -100,9 +100,11 @@ gog에는 차트 종류를 나타내는 기본 단위(atom)가 없습니다. 예
 | Polar histogram | `bar * bin + x(bearing) + polar()`. 잰 각도를 구간으로 나누어, 구간마다 부채꼴로 그립니다. |
 | Circular (cyclical) line | `line + x(hour) + y(measure) + polar()`. 주기의 양 끝(예를 들어 0시와 24시)이 데이터에 모두 있어야 선이 닫혀 고리 모양이 됩니다. |
 | Polar scatter | `point + x(bearing) + y(measure) + polar()` |
-| Contour plot / density contours | `path * density + x(a) + y(b)`. 평면 위에서 추정한 밀도의 등고선을 그립니다. 등고선을 몇 개 그릴지는 `density(levels = )`으로 정하고, `group(category)`를 쓰면 집단마다 이변량 밀도(bivariate density, field)를 따로 추정합니다. |
+| Contour plot / topographic map | `path * contour + x(a) + y(b) + color(value)`. `a`와 `b`를 가로세로 일정한 간격으로 정한 지점마다 `value`를 잰 데이터에 씁니다. 선 하나는 `value`가 100, 120처럼 딱 맞아떨어지는 수 하나와 같은 곳들을 잇습니다. `contour(levels = 10)`이라고 쓰면 선을 10개쯤 긋습니다. 정육면체에서는 `z(value)`로 값을 정합니다([`contour`](transforms.qmd#contour-lines-of-a-measured-value)). |
+| Filled contour | `zone * contour + x(a) + y(b) + color(value)`. contour plot의 선과 선 사이를 칠하며, 칠한 부분마다 그 부분의 낮은 쪽 높이의 색을 씁니다([칠한 직사각형(zone)](marks/zone.qmd#bands-of-a-measured-value-zone-contour)). |
+| Density contours | `path * density + x(a) + y(b)`. 평면 위에서 추정한 밀도의 등고선을 그립니다. 이 선은 행이 잰 값이 아니라 행이 어디에 몰려 있는지를 보여 줍니다. 등고선을 몇 개 그릴지는 `density(levels = )`으로 정하고, `group(category)`를 쓰면 집단마다 이변량 밀도(bivariate density, field)를 따로 추정합니다. |
 | 2-D density heatmap | `zone * density + x(a) + y(b)`. 같은 이변량 밀도를 선으로 나타내지 않고 칸의 색으로 나타냅니다. |
-| Filled contour / filled density | `zone * density(levels = 8) + x(a) + y(b)`. `path`가 등고선을 긋는 높이(level)를 경계로 나눈 여덟 부분을 칠합니다. 부분마다 그 안의 구멍은 비워 두므로, 점이 고리 모양으로 모여 있으면 한가운데는 칠하지 않은 채로 남습니다. |
+| Filled density contours | `zone * density(levels = 8) + x(a) + y(b)`. `path`가 등고선을 긋는 높이(level)를 경계로 나눈 여덟 부분을 칠합니다. 부분마다 그 안의 구멍은 비워 두므로, 점이 고리 모양으로 모여 있으면 한가운데는 칠하지 않은 채로 남습니다. |
 | Binned heatmap | `zone * bin + x(a) + y(b)`. 칸마다 그 안에 든 행의 개수에 따라 칸의 색이 정해집니다. |
 | Hexbin | `zone * bin(tiling = "hex") + x(a) + y(b)`. binned heatmap의 칸을 육각형으로 그립니다. 육각형은 한 줄 걸러 한 줄씩 반 칸만큼 옆으로 밀려 있으므로, 칸의 경계가 길게 곧은 선으로 이어지지 않습니다. 그래서 칸이 늘어선 모양을 데이터에 있는 경향으로 잘못 볼 일도 없습니다. |
 | Heat strip / 집단마다 구간으로 나눈 분포 | `zone * bin + x(measure) + y(category)`. mixed mesh입니다. 연속형(continuous) 축을 구간으로 나누고, 범주마다 칸이 가로로 한 줄씩 늘어섭니다. 모든 줄을 같은 경계에서 나누므로, 칸이 위아래로 줄을 맞춰 늘어섭니다. |

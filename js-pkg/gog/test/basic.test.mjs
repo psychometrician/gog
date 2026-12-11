@@ -101,6 +101,7 @@ import {
   stack,
   repel,
   floor,
+  contour,
   step,
   straight,
   style,
@@ -5316,7 +5317,7 @@ test("a flat zone with group() names every transform that gives it sides", () =>
   const t = { g: ["a", "a", "b"], v: [1, 2, 3], w: [4, 6, 5] };
   assert.throws(
     () => render_svg(plot(data(t), layer(zone, bin), x(col.v), y(col.w), group(col.g))),
-    (e) => e.message.includes("`bin`, `count`, `density`, `proportion`, `bounds`, `partition` and `flow`")
+    (e) => e.message.includes("`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`")
   );
 });
 
@@ -6880,4 +6881,58 @@ test("`layer(point, floor)` lays a layer on the cube's floor, first from above a
     /cannot lie on the cube's floor/);
   // Called by mistake, it names a mark that takes it; a bar refuses `floor`.
   refuses(() => floor(), /e\.g\. `layer\(point, floor\)`/);
+});
+
+// `contour`: the level sets of a measured grid (spec §5, ruled 2026-12-10). A
+// value the table holds, traced where it crosses round numbers: `color` names it
+// in a flat plot and `z` in a cube. `levels` travels on the layer only when given,
+// so a request from a bare `layer(path, contour)` reads on an engine with no such
+// key.
+test("`contour` traces a measured grid flat and in the cube, and refuses with a direction", () => {
+  const steps = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200];
+  const grid = steps.flatMap((n) => steps.map((e) => [e, n]));
+  const hill = {
+    east: grid.map(([e]) => e),
+    north: grid.map(([, n]) => n),
+    height: grid.map(([e, n]) => 190 - ((e - 80) ** 2 + (n - 110) ** 2) / 300),
+  };
+  const flat = (...rest) => plot(data(hill), ...rest, x(col.east), y(col.north));
+  const bare = flat(layer(path, contour), color(col.height)).spec.layers[0];
+  assert.deepEqual(bare.transforms, ["contour"]);
+  assert.ok(!("contour" in bare) || bare.contour == null, "a bare contour carries no settings");
+  const set = flat(layer(path, contour({ levels: 8 })), color(col.height)).spec.layers[0];
+  assert.deepEqual(set.contour, { levels: 8 });
+  assert.equal(contour(8).fields.levels, 8, "`contour(8)` gives the count by position");
+  const lines = render_svg(flat(layer(path, contour), color(col.height)));
+  const bands = render_svg(flat(layer(zone, contour), color(col.height)));
+  const cube = render_svg(plot(data(hill), surface, layer(path, contour, floor),
+    x(col.east), y(col.north), z(col.height, { limits: [0, 200] }), space()));
+  assert.ok(lines.includes("<polyline") && bands.includes("<path") && cube.includes("<path"),
+    "a contour plot should draw its levels");
+  refuses(() => render_svg(flat(layer(path, contour))), /in a flat plot that value is named by `color`/);
+  refuses(() => render_svg(flat(layer(line, contour), color(col.height))),
+    /a `line` has no reading of `contour`/);
+  const scatter = { a: [0.1, 1.7, 2.3, 3.9], b: [0.4, 2.2, 1.1, 3.3], v: [1, 2, 3, 4] };
+  refuses(() => render_svg(plot(data(scatter), layer(path, contour), x(col.a), y(col.b), color(col.v))),
+    /a scatter rather than a grid/);
+  refuses(() => contour({ levels: 0 }), /needs one positive whole number/);
+
+  // One color for every line or plateau (ruled 2026-12-10): `color()` still names
+  // the value, the setting paints, and no key is drawn. Bands keep refusing it.
+  const legendBox = 'stroke="#d2d2da" stroke-width="1" rx="4"';
+  const inks = (svg) => new Set(svg.split("\n").filter((l) => l.includes('stroke-linecap="round"'))
+    .map((l) => l.match(/ stroke="([^"]+)"/)[1]));
+  const black = render_svg(flat(layer(path, contour), color(col.height), style({ color: "black" })));
+  assert.deepEqual([...inks(black)], ["black"], "every contour line black");
+  assert.ok(!black.includes(legendBox), "one ink has no key");
+  assert.ok(inks(lines).size > 1 && lines.includes(legendBox), "unset, each line takes its level's color, with a key");
+  const over = render_svg(flat(layer(zone, contour), color(col.height),
+    layer(path, contour), color(col.height), style({ color: "black" })));
+  assert.deepEqual([...inks(over)], ["black"], "black lines over the bands");
+  assert.ok(over.includes(legendBox), "the bands keep their key");
+  const terraced = render_svg(plot(data(hill), layer(surface, contour), style({ color: "tan" }),
+    x(col.east), y(col.north), z(col.height), space()));
+  assert.ok(terraced.includes('fill="tan"') && !terraced.includes(legendBox), "tan plateaus, with no key");
+  refuses(() => render_svg(flat(layer(zone, contour), color(col.height), style({ color: "black" }))),
+    /write `path \* contour` with `style\(color = "black"\)`/);
 });

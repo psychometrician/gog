@@ -2787,7 +2787,7 @@ fn a_ribbon_whose_every_band_is_one_row_is_refused() {
 }
 
 #[test]
-fn surface_takes_the_two_floor_transforms_and_the_six_that_reduce_into_them() {
+fn surface_takes_the_three_floor_transforms_and_the_six_that_reduce_into_them() {
     // **A surface needs a floor whose cells tile without gaps, and two transforms
     // give it one** — `density` as nodes to interpolate between, `bin` as cells to
     // lay lids on. The six reductions ride `bin`, exactly as they ride it on a 3-D
@@ -2795,7 +2795,8 @@ fn surface_takes_the_two_floor_transforms_and_the_six_that_reduce_into_them() {
     // transform cannot quietly join one.
     for t in USER_TRANSFORMS {
         let expect = match t {
-            Transform::Density | Transform::Bin => TransformLegality::Combines,
+            // `contour` terraces a grid the table measured (spec §5, ruled 2026-12-10).
+            Transform::Density | Transform::Bin | Transform::Contour => TransformLegality::Combines,
             Transform::Sum | Transform::Mean | Transform::Median
             | Transform::Max | Transform::Min | Transform::Quantile => TransformLegality::Combines,
             _ => TransformLegality::None,
@@ -3140,7 +3141,10 @@ fn path_takes_only_the_field_transform_and_the_refusal_names_line() {
     // not one summary per key — the contour's rings, the tree's elbows.
     for t in USER_TRANSFORMS {
         // `floor` moves the route to the cube's floor and keeps its rows.
-        let expect = if t == Transform::Density || t == Transform::Cluster || t == Transform::Floor {
+        // `contour` traces a measured grid's levels, vertices in traversal order as a
+        // density's are (spec §5, ruled 2026-12-10).
+        let expect = if t == Transform::Density || t == Transform::Cluster || t == Transform::Floor
+            || t == Transform::Contour {
             TransformLegality::Combines
         } else {
             TransformLegality::None
@@ -5985,7 +5989,7 @@ fn a_cell_marks_transform_refusal_says_why_and_lists_the_table() {
     for t in ["bin", "density", "bounds", "partition", "flow", "cluster", "quantile"] {
         assert!(zone.contains(&format!("`{t}`")), "a zone takes `{t}`: {zone}");
     }
-    assert!(msg(Mark::Surface, Transform::Count).contains("`bin` and `density` tile a floor"));
+    assert!(msg(Mark::Surface, Transform::Count).contains("`bin`, `density` and `contour` tile a floor"));
 }
 
 /// **A refused transform is not followed by a missing `y`.** `cluster` on a mark
@@ -6229,7 +6233,7 @@ fn a_set_color_over_a_color_the_reading_fills_is_illegal() {
     let readings = [
         (Layer::new(Mark::Zone).transform(Transform::Bin), "count"),
         (Layer::new(Mark::Zone).transform(Transform::Density), "density"),
-        (Layer::new(Mark::Path).transform(Transform::Density), "level"),
+        (banded_zone(), "level"),
     ];
     for (layer, measure) in readings {
         let d = check(&base().layer(layer.style_color("black")), &data());
@@ -6238,6 +6242,10 @@ fn a_set_color_over_a_color_the_reading_fills_is_illegal() {
             && x.message.contains(&format!("maps color to its `{measure}` by itself"))
             && x.message.contains("one layer cannot do both")), "{measure}: {said:?}");
     }
+    // Bands are levels, so their refusal names the lines that can be one color.
+    let d = check(&base().layer(banded_zone().style_color("black")), &data());
+    assert!(msgs(&d).iter().any(|m| m.contains("write `path * density` with `style(color = \"black\")`")),
+        "{:?}", msgs(&d));
     // The tile plot fills color the same way, over two categories.
     let tiles = PlotSpec::new().data("t").x("continent").y("region")
         .layer(Layer::new(Mark::Zone).transform(Transform::Count).style_color("black"));
@@ -6248,6 +6256,51 @@ fn a_set_color_over_a_color_the_reading_fills_is_illegal() {
     faded.style.opacity = Some(0.5);
     let d = check(&base().layer(faded), &data());
     assert!(!d.iter().any(|x| x.kind == DiagnosticKind::Illegal), "{:?}", msgs(&d));
+}
+
+/// A `zone` banded by its density's levels.
+fn banded_zone() -> Layer {
+    let mut z = Layer::new(Mark::Zone).transform(Transform::Density);
+    z.density = Some(crate::ir::DensitySpec { levels: Some(4), ..Default::default() });
+    z
+}
+
+/// **Lines and plateaus take one color** (ruled 2026-12-10). A level shows itself
+/// by where its line runs or how high its plateau stands, so `style(color = )`
+/// paints every one that ink: on `path * density`, on `path * contour` beside the
+/// `color()` that names its value, in the cube, and on the floor. A `zone`'s bands
+/// show their level only by color, so there the pair stays refused, toward the
+/// lines.
+#[test]
+fn lines_and_plateaus_of_levels_take_one_color() {
+    let d = grid_data(6, 6);
+    let fatal = |s: &PlotSpec, d: &HashMap<String, DataFrame>| check(s, d).into_iter()
+        .filter(|m| m.is_fatal()).map(|m| m.message).collect::<Vec<_>>();
+    let contour = |m: Mark| Layer::new(m).transform(Transform::Contour).style_color("black");
+    // Flat: the color names the value, the setting paints the lines.
+    let flat = PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path).encode(Channel::Color, "h"));
+    assert!(fatal(&flat, &d).is_empty(), "{:?}", fatal(&flat, &d));
+    // The same with `color` written once for the whole plot.
+    let mut plot_wide = PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path));
+    plot_wide.channels.insert(Channel::Color, crate::ir::ChannelDef::field("h"));
+    assert!(fatal(&plot_wide, &d).is_empty(), "{:?}", fatal(&plot_wide, &d));
+    // In the cube, on the floor, terraced.
+    for layer in [contour(Mark::Path), contour(Mark::Path).transform(Transform::Floor), contour(Mark::Surface)] {
+        let spec = PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+            .layer(Layer::new(Mark::Surface)).layer(layer);
+        assert!(fatal(&spec, &d).is_empty(), "{:?}", fatal(&spec, &d));
+    }
+    // A density's lines, flat.
+    let dens = base().layer(Layer::new(Mark::Path).transform(Transform::Density).style_color("black"));
+    assert!(fatal(&dens, &data()).is_empty(), "{:?}", fatal(&dens, &data()));
+    // A zone's bands are refused, toward the lines.
+    let bands = PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Zone).encode(Channel::Color, "h"));
+    let r = fatal(&bands, &d);
+    assert!(r.iter().any(|m| m.contains("only by their colors") && m.contains("write `path * contour`")), "{r:?}");
+    // One color leaves nothing for a palette to hand out.
+    let mut pal = flat.clone();
+    pal.palette = PaletteDef::Named("viridis".into());
+    assert!(fatal(&pal, &d).iter().any(|m| m.contains("`palette()` chooses the colors")), "{:?}", fatal(&pal, &d));
 }
 
 /// **A channel reads the rows the mark draws** (spec §8, the column rules' fourth).
@@ -11000,7 +11053,7 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
     // it is pinned beside the reductions rather than folded into a group.
     for t in USER_TRANSFORMS {
         let expect = if matches!(t, Transform::Bounds | Transform::Bin | Transform::Density
-                                    | Transform::Count | Transform::Proportion
+                                    | Transform::Contour | Transform::Count | Transform::Proportion
                                     | Transform::Partition | Transform::Flow) {
             TransformLegality::Required
         } else if t == Transform::Cluster {
@@ -11255,7 +11308,7 @@ fn a_flat_zone_with_group_names_every_transform_that_gives_it_sides() {
     let required: Vec<_> = USER_TRANSFORMS.iter()
         .filter(|t| mark_takes_transform(&Mark::Zone, t) == TransformLegality::Required)
         .collect();
-    assert_eq!(required.len(), 7, "the zone's required transforms moved: {required:?}");
+    assert_eq!(required.len(), 8, "the zone's required transforms moved: {required:?}");
     for t in required {
         assert!(said.contains(&format!("`{}`", transform_name(t))), "{} missing: {said}",
             transform_name(t));
@@ -14918,4 +14971,89 @@ fn the_chain_grid_floor_row_matches_what_the_engine_refuses() {
     refused.sort_unstable();
     refused.dedup();
     assert_eq!(refused, ["cluster", "flow", "layout", "partition"]);
+}
+
+/// `contour` traces a field the table measured (spec §5, ruled 2026-12-10): `path`
+/// strokes it, `zone` fills it, `surface` terraces it, flat and in the cube, and on
+/// the floor. Each refusal names a sentence that draws.
+#[test]
+fn a_contour_traces_a_measured_grid_and_refuses_with_a_direction() {
+    let d = grid_data(6, 6);
+    let contour = |m: Mark| Layer::new(m).transform(Transform::Contour);
+    let fatal = |r: &[Diagnostic]| r.iter().filter(|m| m.is_fatal()).map(|m| m.message.clone()).collect::<Vec<_>>();
+    // Drawn: flat lines and bands, measured by color.
+    for m in [Mark::Path, Mark::Zone] {
+        let flat = PlotSpec::new().data("t").x("x").y("y").layer(contour(m.clone()).encode(Channel::Color, "h"));
+        assert!(fatal(&check(&flat, &d)).is_empty(), "{m:?}: {:?}", msgs(&check(&flat, &d)));
+    }
+    // Drawn: in the cube, measured by height; on the sheet, on the floor, terraced.
+    for layer in [
+        contour(Mark::Path),
+        contour(Mark::Path).transform(Transform::Floor),
+        contour(Mark::Zone).transform(Transform::Floor),
+        contour(Mark::Surface),
+        contour(Mark::Path).transform(Transform::Floor).encode(Channel::Color, "h"),
+    ] {
+        let spec = PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+            .layer(Layer::new(Mark::Surface)).layer(layer);
+        assert!(fatal(&check(&spec, &d)).is_empty(), "{:?}", msgs(&check(&spec, &d)));
+    }
+    let refused = |spec: &PlotSpec, d: &HashMap<String, DataFrame>, says: &str| {
+        let r = fatal(&check(spec, d));
+        assert!(r.iter().any(|m| m.contains(says)), "wanted {says:?}, got {r:?}");
+    };
+    // No value to trace: flat, toward color (and density for crowded rows); in a cube, toward z.
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path)), &d,
+        "in a flat plot that value is named by `color`");
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path)), &d,
+        "`path * density` estimates that from the rows");
+    refused(&PlotSpec::new().data("t").x("x").y("y").coord(cube())
+        .layer(Layer::new(Mark::Point)).layer(contour(Mark::Path)), &d,
+        "in a cube that value is the height");
+    // A mark with no reading of a level set, toward the mark that has one.
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Line).encode(Channel::Color, "h")), &d,
+        "a `line` has no reading of `contour`");
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Bar).encode(Channel::Color, "h")), &d,
+        "Use `zone * contour`");
+    // A level is not a part of a whole, so it has no share (the zone drew one before).
+    refused(&PlotSpec::new().data("t").x("x").y("y")
+        .layer(contour(Mark::Zone).transform(Transform::Proportion).encode(Channel::Color, "h")), &d,
+        "`zone * contour * proportion` has nothing to divide");
+    // Two fields for one set of lines, toward `density(levels = )`.
+    refused(&PlotSpec::new().data("t").x("x").y("y")
+        .layer(contour(Mark::Path).transform(Transform::Density).encode(Channel::Color, "h")), &d,
+        "`path * density(levels = 6)` draws the levels of the rows' density");
+    // A color in the cube that the lines, not being rows, cannot carry.
+    let mut withc = d.clone();
+    let n = withc["t"].len();
+    let t = withc["t"].clone().with_str("kind", (0..n).map(|i| if i % 2 == 0 { "a" } else { "b" }.to_string()).collect());
+    withc.insert("t".to_string(), t);
+    refused(&PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+        .layer(Layer::new(Mark::Surface)).layer(contour(Mark::Path).encode(Channel::Color, "kind")), &withc,
+        "so `color(kind)` has nothing to read");
+    // A category is not a value to trace.
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path).encode(Channel::Color, "kind")), &withc,
+        "and `kind` holds categories");
+    // A scatter is not a grid; two rows on one crossing are not one value.
+    let scatter = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("x", vec![0.1, 1.7, 2.3, 3.9]).with_float("y", vec![0.4, 2.2, 1.1, 3.3])
+        .with_float("h", vec![1.0, 2.0, 3.0, 4.0]))]);
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path).encode(Channel::Color, "h")), &scatter,
+        "a scatter rather than a grid");
+    let mut twice = d.clone();
+    let t = twice["t"].clone();
+    twice.insert("t".to_string(), DataFrame::vconcat(&[t.clone(), t.take_rows(&[0])]));
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path).encode(Channel::Color, "h")), &twice,
+        "crossing that another row already holds");
+    // A misspelled value is named, though the column checks pass over a measured color.
+    refused(&PlotSpec::new().data("t").x("x").y("y").layer(contour(Mark::Path).encode(Channel::Color, "hh")), &d,
+        "this layer's table has no column of that name");
+    // The globe's surface draws a density's bands only.
+    refused(&PlotSpec::new().data("t").x("x").y("y").coord(CoordSpace::Globe(crate::ir::GlobeView::default()))
+        .layer(contour(Mark::Surface).encode(Channel::Color, "h")), &d,
+        "on a `globe()`, a `surface` draws one thing");
+    // A globe is no flat plot, and the refusal says which surface it is.
+    refused(&PlotSpec::new().data("t").x("x").y("y").coord(CoordSpace::Globe(crate::ir::GlobeView::default()))
+        .layer(contour(Mark::Path)), &d,
+        "on a `globe()` that value is named by `color`");
 }

@@ -76,7 +76,7 @@ Some transforms write their result into a new column, such as `count` or
 ## One variable, or two? {#one-variable-or-two}
 
 Grouping the transforms by what they compute is not the only useful way to sort
-them. Of the kernel's twenty-eight transforms, seventeen also fall into two
+them. Of the kernel's twenty-nine transforms, seventeen also fall into two
 families by how many columns they *read*, and reading one column or two is what
 decides whether you write `y()`:
 
@@ -88,8 +88,10 @@ decides whether you write `y()`:
   `min`, `quantile`, `range`, `confidence`, `deviation`, `smooth_band` and
   `straight_band`.
 
-The other eleven belong to neither family, and they come later in this chapter:
+The other twelve belong to neither family, and they come later in this chapter:
 
+- `contour` traces where a value you name on `color` or `z` crosses round
+  numbers such as 100 and 120, so it reads a third column;
 - `bounds` passes on two columns as a low and a high, and computes nothing;
 - `partition`, `flow`, `layout` and `cluster` each compute a whole picture, such
   as a mosaic or a network;
@@ -188,12 +190,14 @@ from. The mark colors it by that group, and the legend lists the same groups.
 
 The rest of the chapter takes the transforms one at a time, each in a section of
 its own, with its plots. The counting transforms come first: `bin`, `count`,
-`proportion` and `density`. Then come what `bin`, `density` and `smooth` refuse,
-and how one transform follows another. The reading transforms are next: `smooth`
-and `straight`, the six summaries, then `range`, `confidence` and `deviation`.
-After them come `bounds`, the four transforms that compute a whole picture, the
-four that move overlapping marks, and `cumulative`. The chapter ends with the
-columns a transform writes, which a sentence can name.
+`proportion` and `density`, then a histogram drawn as a density and what `bin`
+and `density` refuse. Then comes `contour`, the lines of a value each row
+carries. The reading transforms are next: `smooth` and `straight`, the six
+summaries, then `range`, `confidence` and `deviation`. After them come
+`bounds`, the four transforms that compute a whole picture, the four that move
+overlapping marks, `floor` and `cumulative`. The chapter ends with how one
+transform follows another, and with the columns a transform writes, which a
+sentence can name.
 
 ## `bin`: histogram {#bin-histogram}
 
@@ -831,7 +835,7 @@ plot](composition.qmd#the-marginal-plot).
 Bind two positions instead of one and `density` estimates the density across
 both axes. `zone` then draws the estimate as cells ([Cells the data
 estimated](marks/zone.qmd#cells-the-data-estimated-zone-density)),
-`path` as contour rings ([The contour](marks/path.qmd#the-contour-path-density)),
+`path` as contour rings ([Contours of a density](marks/path.qmd#the-contour-path-density)),
 and `surface` as a sheet ([The third geometry of one
 field](marks/surface.qmd#the-third-geometry-of-one-field)).
 
@@ -1018,6 +1022,11 @@ together draws a tall, narrow curve. Oceania's two countries are one year apart,
 so its curve is the tallest. With its own, much smaller bandwidth, it would be
 nearly three times as tall, and the other four curves would be pressed down
 against the axis.
+
+The levels of a density join places where the rows are equally crowded. When
+each row carries a value of its own, such as a height, and you want lines of
+that value, the transform is `contour` ([`contour`: lines of a measured
+value](#contour-lines-of-a-measured-value)).
 
 ### Which parameters each form takes {#which-parameters-each-form-takes}
 
@@ -1298,8 +1307,100 @@ data(gapminder_2007) + bar * density + x(continent)
 Which axis must be continuous is taken from the bindings rather than fixed to
 `x`. The [horizontal histogram](marks/bar.qmd) is `bar * bin + y(life)`: it
 cuts `y`, because `y` is the axis it was given, and the count it writes goes on
-`x`. `smooth` is refused on a category for the same reason, as the next section
-shows ([A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes)).
+`x`. `smooth` is refused on a category for the same reason
+([A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes)).
+
+## `contour`: lines of a measured value {#contour-lines-of-a-measured-value}
+
+A contour line joins the places where a value is the same. On a map, each line
+joins the places at one height, such as 100 m or 120 m. `path * density` also
+draws lines like these ([One transform, four forms](#one-transform-four-readings)),
+so it is easy to believe that `path * density(levels = 8)` is a contour plot of
+any value in your table. It is not, and the `maunga_whau` table shows why. It
+holds the heights of a volcano in Auckland, with one row every 20 m on a grid of
+`east` and `north`:
+
+```{r}
+#| echo: false
+peek(maunga_whau)
+```
+
+On the left, `density` traces this table. On the right, `contour` traces the
+same table, with the height named by `color(elevation)`:
+
+```{r}
+(data(maunga_whau) + path * density(levels = 8) + x(east) + y(north) +
+   title("path * density(levels = 8)")) |
+  (data(maunga_whau) + path * contour + x(east) + y(north) +
+     color(elevation) + title("path * contour"))
+```
+
+*"Given Maunga Whau: paths derived by density at 8 levels, x is east, y is
+north, beside paths derived by contour, x is east, y is north, color by
+elevation."*
+
+The left plot shows eight rounded rectangles and no volcano. A density estimates
+how crowded the rows are at each place, and it does not read any value the rows
+carry. The rows of a grid are evenly spaced, so they are equally crowded
+everywhere inside it. The density is nearly flat inside the grid and falls at
+its edges, so every line follows the edges. Its legend shows very small numbers,
+because each is a share of the rows per square meter, not a height.
+
+The right plot shows the volcano. `contour` reads the value each row carries, here
+`elevation`, and traces where it crosses round numbers: 100, 120, 140, 160 and
+180 m. Where the lines are close together, the ground is steep. Near the middle,
+a small ring lies inside a larger ring at the same height, 160 m. The ground
+inside the small ring is lower than 160 m: it is the volcano's crater.
+
+So the two transforms answer two different questions. `density` answers *where
+are my rows?* Its lines enclose the places where many rows lie, and it needs no
+value at all. `contour` answers *where is the value 120?* Its lines join the
+places where the value is the same, so each row must carry the value. The rows
+must also lie on a grid: one row at each crossing of the distinct `x` and `y`
+values, as a [surface](marks/surface.qmd#one-row-per-crossing) needs.
+
+As with `density(levels = )`, the mark decides how the levels are drawn. `path`
+draws the lines, `zone` fills the bands between them, and `surface` raises each
+band to its height in the cube ([Surface](marks/surface.qmd)). Here are the
+bands, and `levels = 10` asks for about ten levels:
+
+```{r}
+data(maunga_whau) + zone * contour(levels = 10) + x(east) + y(north) +
+  color(elevation)
+```
+
+*"Given Maunga Whau: zones derived by contour at 10 levels, x is east, y is
+north, color by elevation."*
+
+Without `levels`, gog drew five lines 20 m apart. With `levels = 10`, the levels
+are every 10 m, from 100 to 190 m. The default is usually a good start, and you
+can try other counts: more levels show more detail, and fewer show only the
+large shapes. Each band has
+the color of the lowest height in it. The lowest band starts at the lowest
+height in the table, 94 m, so the bands cover the whole grid.
+
+In a flat plot, `color` names the value to trace, as in the two `contour` plots
+above. In a
+cube, `z` names it, and `path * contour * floor` draws the lines on the floor
+under the volcano ([A layer on the floor](space.qmd#a-layer-on-the-floor)).
+`style(color = )` draws every line, or every plateau of a surface, in one
+color, with no legend. In a flat plot, keep `color(elevation)` beside it,
+because it still names the value to trace
+([Path](marks/path.qmd#contours-of-a-measured-value-path-contour)). The bands of
+a `zone` refuse one color.
+
+A table of scattered rows has no grid, so it has nothing for `contour` to
+trace. The countries of `gapminder_2007` are scattered over `gdp` and `life`, so
+gog refuses the sentence:
+
+```{r}
+#| error: true
+data(gapminder_2007) + path * contour + x(gdp) + y(life) +
+  color(population)
+```
+
+The message names `path * density`, which traces where scattered rows are
+crowded.
 
 ## `smooth`: LOESS trend line {#smooth-loess-trend-line}
 
@@ -4166,7 +4267,7 @@ This chapter collected the transforms: words written after `*` that compute
 values from your rows before a mark draws them, while the mark stays what it is.
 Counting transforms such as `bin` and `density` make a measurement of their own,
 and reading transforms such as `mean` summarize a column you name, once for each
-group. Fits draw a curve or a line, and pair transforms give an `interval` or a
+group. `contour` traces a measured value. Fits draw a curve or a line, and pair transforms give an `interval` or a
 `ribbon` its low and high values. Other transforms lay out a whole picture or
 move marks that overlap. Two transforms can be written together when their jobs
 differ, and the new rows a statistic makes decide which columns a sentence can

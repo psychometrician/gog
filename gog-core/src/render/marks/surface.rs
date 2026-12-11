@@ -407,6 +407,7 @@ impl SvgRenderer {
         let paint = Paint {
             labels: color_labels.map(|c| &c[..]),
             vals: match mapped {
+                false if crate::legality::one_ink(layer) => None,
                 false => Some(levels),
                 true => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)).map(|c| &c[..]),
             },
@@ -457,7 +458,9 @@ impl SvgRenderer {
         // same bands are on a `zone` and their contours on a `path`: the reading
         // that cut the field into levels colors by them on every mark.
         let banded = crate::legality::banded_surface(layer);
-        let level_color = banded && !layer.encodings.contains_key(&Channel::Color);
+        // A set color paints every plateau that one ink (`legality::one_ink`).
+        let level_color = banded && !layer.encodings.contains_key(&Channel::Color)
+            && !crate::legality::one_ink(layer);
         let color_vals = match level_color {
             true => df.float_col(crate::transform::FIELD_LEVEL),
             false => layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field)),

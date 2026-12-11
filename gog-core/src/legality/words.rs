@@ -43,6 +43,7 @@ pub(crate) fn transform_name(t: &Transform) -> &'static str {
         Transform::StraightBand => "straight_band",
         Transform::Count => "count",
         Transform::Density => "density",
+        Transform::Contour => "contour",
         Transform::Sum => "sum",
         Transform::Mean => "mean",
         Transform::Median => "median",

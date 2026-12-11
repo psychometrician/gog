@@ -913,7 +913,10 @@ density = with_help(_Density("transform", transform="density"), """
     `line * density + x(col.a)` draws one smooth curve of where the rows lie.
     With a number on both axes it estimates a two-dimensional density:
     `path * density` traces its contours, and `zone * density` fills between
-    them. With a category on
+    them. Those contours show where the rows are crowded; for a value the rows
+    measure on a grid, such as a height, use `contour`. The levels take their
+    colors from a ramp, with a key, and `style(color="black")` draws every
+    line in that one color, with no key. With a category on
     one axis it draws a violin for each category: `ribbon * density`. Used
     bare, it chooses the bandwidth itself; called, it takes the values given.
 
@@ -1006,6 +1009,98 @@ density = with_help(_Density("transform", transform="density"), """
 """density(adjust=None, bandwidth=None, levels=None, compare=None, reach=None, places=None)
 
 Estimate the smooth density of a continuous column (a kernel density estimate)."""
+
+
+# `contour` — the level sets of a value the table measured on a grid; `levels`
+# is about how many lines to trace.
+class _Contour(CallableAtom):
+    __slots__ = ()
+
+    def __call__(self, levels: Optional[int] = None) -> Atom:
+        return Atom(
+            "transform",
+            transform="contour",
+            levels=None
+            if levels is None
+            else _whole_number(levels, "contour", "levels", "path * contour(levels=8)"),
+        )
+
+
+contour = with_help(_Contour("transform", transform="contour"), """
+    contour(levels=None)
+
+    Contour lines of a value measured on a grid.
+
+    Trace the lines where a value the table holds crosses round numbers, as a
+    map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a
+    grid: one row at each crossing of the distinct `x` and `y` values, as for
+    a `surface`.
+
+    In a flat plot the value is named by `color()`; in a cube, by `z()`. The
+    mark draws the levels: `path` strokes them, `zone` fills the bands
+    between them, and `surface` raises each band to its level.
+    `path * contour * floor` draws the lines on the floor of a cube, under
+    the sheet the same table draws.
+
+    `density` also draws contour lines, but of a different field: it
+    estimates how crowded the rows are, and ignores any value they carry. On
+    rows spaced evenly over a grid, every place is equally crowded, so
+    `path * density` draws nearly the same rounded rectangle at every level,
+    while `path * contour` draws the value. Use `density` to ask where the
+    rows are, and `contour` to ask where the value is high or low.
+
+    A value exactly on a level counts as at or above it. Where the grid has a
+    gap, a line stops; a `zone` or a `surface` goes around the gap.
+
+    Each level takes its color from a ramp, with a key.
+    `style(color="black")` draws every line, or every plateau of a `surface`,
+    in that one color, with no key; in a flat plot `color()` still names the
+    value the lines trace. A `zone` shows its bands only by their colors, so
+    gog refuses one color there.
+
+    Parameters
+    ----------
+    levels : int, optional
+        About how many lines to trace. The levels fall at round numbers
+        strictly inside the value's range, at a step near the count you give:
+        the default, about 6, cuts heights from 94 m to 195 m at 100, 120,
+        140, 160 and 180 m, and `contour(levels=10)` cuts them every 10 m.
+
+    Returns
+    -------
+    Atom
+        A transform, joined to a mark with `*`.
+
+    Examples
+    --------
+    A topographic map: a hill's height, measured every 20 m.
+
+    >>> steps = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200]
+    >>> grid = [(e, n) for n in steps for e in steps]
+    >>> hill = {"east": [e for e, n in grid], "north": [n for e, n in grid],
+    ...         "height": [190 - ((e - 80) ** 2 + (n - 110) ** 2) / 300
+    ...                    for e, n in grid]}
+    >>> p = data(hill) + path * contour + x(col.east) + y(col.north) + color(col.height)
+
+    About ten lines, as filled bands.
+
+    >>> p2 = (data(hill) + zone * contour(levels=10)
+    ...       + x(col.east) + y(col.north) + color(col.height))
+
+    The hill in a cube, with its map on the floor.
+
+    >>> p3 = (data(hill) + surface + path * contour * floor
+    ...       + x(col.east) + y(col.north) + z(col.height, limits=[0, 200]) + space())
+
+    Black lines over the colored bands.
+
+    >>> p4 = (data(hill) + zone * contour + color(col.height)
+    ...       + path * contour + color(col.height) + style(color="black")
+    ...       + x(col.east) + y(col.north))
+""")
+"""contour(levels=None)
+
+Contour lines of a value measured on a grid."""
 
 
 # `confidence` — the mean's interval per group, 0.95 unless told otherwise.

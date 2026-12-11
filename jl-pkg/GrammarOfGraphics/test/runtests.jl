@@ -4846,7 +4846,7 @@ end
     catch e
         sprint(showerror, e)
     end
-    @test occursin("`bin`, `count`, `density`, `proportion`, `bounds`, `partition` and `flow`", said)
+    @test occursin("`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`", said)
 end
 
 # A refusal offers a sentence that runs (ruled 2026-12-06, from the 0.6.5 release
@@ -6326,4 +6326,59 @@ end
     @test_throws UndefVarError redirect_stderr(devnull) do
         Core.eval(plain, :(floor))
     end
+end
+
+# `contour`: the level sets of a measured grid (spec §5, ruled 2026-12-10). A value
+# the table holds, traced where it crosses round numbers: `color` names it in a
+# flat plot and `z` in a cube. `levels` travels on the layer only when given, so a
+# request from a bare `path * contour` reads on an engine with no such key. Base has
+# no `contour`, so a plain `using GrammarOfGraphics` reaches it.
+@testset "`contour` traces a measured grid flat and in the cube" begin
+    steps = 0:20:200
+    hill = (east = repeat(steps, outer = length(steps)),
+            north = repeat(steps, inner = length(steps)),
+            height = [190 - ((e - 80)^2 + (n - 110)^2) / 300 for n in steps for e in steps])
+    wire(p) = mktempdir() do d
+        f = joinpath(d, "plot.json")
+        save_json(p, f)
+        replace(read(f, String), " " => "")
+    end
+    bare = wire(data(hill) + path * contour + x(:east) + y(:north) + color(:height))
+    @test occursin("\"transforms\":[\"contour\"]", bare)
+    @test !occursin("\"contour\":{", bare)
+    @test occursin("\"contour\":{\"levels\":8}",
+                   wire(data(hill) + path * contour(levels = 8) + x(:east) + y(:north) + color(:height)))
+    @test occursin("\"contour\":{\"levels\":8}",
+                   wire(data(hill) + path * contour(8) + x(:east) + y(:north) + color(:height)))
+    lines = render_svg(data(hill) + path * contour + x(:east) + y(:north) + color(:height))
+    bands = render_svg(data(hill) + zone * contour + x(:east) + y(:north) + color(:height))
+    cube = render_svg(data(hill) + surface + path * contour * GrammarOfGraphics.floor +
+                      x(:east) + y(:north) + z(:height, limits = (0, 200)) + space())
+    @test occursin("<polyline", lines) && occursin("<path", bands) && occursin("<path", cube)
+    @refuses render_svg(data(hill) + path * contour + x(:east) + y(:north)) "in a flat plot that value is named by `color`"
+    @refuses render_svg(data(hill) + line * contour + x(:east) + y(:north) + color(:height)) "a `line` has no reading of `contour`"
+    scatter = (a = [0.1, 1.7, 2.3, 3.9], b = [0.4, 2.2, 1.1, 3.3], v = [1.0, 2.0, 3.0, 4.0])
+    @refuses render_svg(data(scatter) + path * contour + x(:a) + y(:b) + color(:v)) "a scatter rather than a grid"
+    @refuses contour(levels = 0) "needs one positive whole number"
+    plain = Module()
+    Core.eval(plain, :(using GrammarOfGraphics))
+    @test Core.eval(plain, :(contour)) === GrammarOfGraphics.contour
+
+    # One color for every line or plateau (ruled 2026-12-10): `color()` still names
+    # the value, the setting paints, and no key is drawn. Bands keep refusing it.
+    legend_box = "stroke=\"#d2d2da\" stroke-width=\"1\" rx=\"4\""
+    inks(svg) = Set(match(r" stroke=\"([^\"]+)\"", l)[1]
+                    for l in split(svg, "\n") if occursin("stroke-linecap=\"round\"", l))
+    black = render_svg(data(hill) + path * contour + x(:east) + y(:north) + color(:height) +
+                       style(color = "black"))
+    @test inks(black) == Set(["black"]) && !occursin(legend_box, black)
+    @test length(inks(lines)) > 1 && occursin(legend_box, lines)
+    over = render_svg(data(hill) + zone * contour + color(:height) +
+                      path * contour + color(:height) + style(color = "black") + x(:east) + y(:north))
+    @test inks(over) == Set(["black"]) && occursin(legend_box, over)
+    terraced = render_svg(data(hill) + surface * contour + style(color = "tan") +
+                          x(:east) + y(:north) + z(:height) + space())
+    @test occursin("fill=\"tan\"", terraced) && !occursin(legend_box, terraced)
+    @refuses render_svg(data(hill) + zone * contour + x(:east) + y(:north) + color(:height) +
+                        style(color = "black")) "write `path * contour` with `style(color = \"black\")`"
 end

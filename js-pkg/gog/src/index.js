@@ -72,6 +72,7 @@ export {
   straight_band,
   count,
   density,
+  contour,
   deviation,
   sum,
   mean,

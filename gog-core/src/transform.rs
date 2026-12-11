@@ -1120,6 +1120,13 @@ pub fn jobs(t: &Transform, ctx: JobContext) -> Jobs {
         } else {
             Jobs { extent: true, measure: true, ..Jobs::default() }
         },
+        // The field's grid is its extent and the level each line was cut at its
+        // measurement, as for a density in two dimensions; the difference is that the
+        // field was handed a column rather than estimated, which is the half that
+        // `reads_a_column` records. It reduces nothing (every row is one sample of the
+        // field), so a cut never hands it the tally: `bin * contour` collides, and so
+        // does `density * contour`, two fields for one set of lines.
+        Transform::Contour => Jobs { extent: true, measure: true, reads_a_column: true, ..Jobs::default() },
         // Carves one rectangle into a hierarchy of them, and measures each node.
         Transform::Partition => Jobs { extent: true, measure: true, ..Jobs::default() },
         // Lays out the whole diagram — slots, stacks, and the bands between them —
@@ -1310,6 +1317,10 @@ fn apply_one(df: &DataFrame, t: &Transform, key_field: &str, out_field: &str, bi
         // `floor` places a layer on the cube's floor, which the renderer does by
         // giving every row the floor's height. No rows here (spec §15).
         Transform::Floor      => df.clone(),
+        // `contour` traces a field over both positions, so like `density` in two
+        // dimensions it is dispatched by the mark in the renderer
+        // ([`measured_contour`]), never one axis at a time here.
+        Transform::Contour    => df.clone(),
     }
 }
 
@@ -2646,6 +2657,10 @@ pub fn cell_measure(transforms: &[Transform]) -> Option<&'static str> {
         Some(CELL_COUNT)
     } else if transforms.contains(&Transform::Density) {
         Some(FIELD_DENSITY)
+    // A measured field's lines are measured by the level each was cut at, as a
+    // density's rings are; the value also rides in the measure's own column.
+    } else if transforms.contains(&Transform::Contour) {
+        Some(FIELD_LEVEL)
     } else {
         None
     }
@@ -2720,23 +2735,47 @@ pub fn by_groups<F: Fn(&DataFrame) -> DataFrame>(df: &DataFrame, fields: &[&str]
     DataFrame::vconcat(&parts)
 }
 
-/// A scalar field on a regular grid — what a two-dimensional `density` estimates,
-/// before any mark has said how to draw it.
+/// A scalar field on a grid — what a two-dimensional `density` estimates, or what a
+/// table measured on a grid holds (`contour`), before any mark has said how to draw
+/// it.
+///
+/// **The grid's lines are stored, not stepped**, so a measured table's uneven
+/// spacing is traced where its rows are. A density's grid is regular, and
+/// [`Field::regular`] fills its lines with the same `x0 + i·dx` the estimate summed
+/// at, so its contours come out bit-identical to the stepped grid's.
+///
+/// **A crossing with no value is `NaN`**, and every cell that touches one is skipped
+/// ([`cell_segments`]): a line stops open at a hole in the table, as a `surface`
+/// leaves the same hole open in its sheet.
 struct Field {
     nx: usize,
     ny: usize,
-    x0: f64,
-    y0: f64,
-    dx: f64,
-    dy: f64,
-    /// Row-major in y: `z[j * nx + i]` is the density at grid point *(i, j)*.
+    xs: Vec<f64>,
+    ys: Vec<f64>,
+    /// Row-major in y: `z[j * nx + i]` is the field's value at grid point *(i, j)*.
     z: Vec<f64>,
+    /// How far above a level a value **equal** to it is read, so that it counts as
+    /// inside. A measured field's values are often whole numbers sitting exactly on
+    /// a round level (a 100 m point on the 100 m line); read a hair above it, the
+    /// region traced is "at or above 100 m", as maps and R's `contourLines` read it,
+    /// and each edge meeting that point is crossed at its own place a hair from the
+    /// corner, so the cells around it join into one line rather than all ending at
+    /// one corner. A billionth of the field's range: no drawing can show it. An
+    /// estimated density never lands on a level exactly and keeps `0.0`, the strict
+    /// rule it was always traced with.
+    tie: f64,
 }
 
 impl Field {
+    /// A regular grid of `nx` by `ny` points from `(x0, y0)` in steps of `dx`, `dy`.
+    fn regular(nx: usize, ny: usize, x0: f64, y0: f64, dx: f64, dy: f64, z: Vec<f64>) -> Field {
+        let xs = (0..nx).map(|i| x0 + i as f64 * dx).collect();
+        let ys = (0..ny).map(|j| y0 + j as f64 * dy).collect();
+        Field { nx, ny, xs, ys, z, tie: 0.0 }
+    }
     fn at(&self, i: usize, j: usize) -> f64 { self.z[j * self.nx + i] }
-    fn x(&self, i: usize) -> f64 { self.x0 + i as f64 * self.dx }
-    fn y(&self, j: usize) -> f64 { self.y0 + j as f64 * self.dy }
+    fn x(&self, i: usize) -> f64 { self.xs[i] }
+    fn y(&self, j: usize) -> f64 { self.ys[j] }
     fn max(&self) -> f64 { self.z.iter().copied().fold(0.0, f64::max) }
 }
 
@@ -2816,7 +2855,7 @@ fn kde2d(xs: &[f64], ys: &[f64], spec: Option<&DensitySpec>, smoothing: Smoothin
     let norm = rows.len() as f64 * 2.0 * std::f64::consts::PI * hx * hy;
     for v in &mut z { *v /= norm; }
 
-    Some(Field { nx, ny, x0, y0, dx, dy, z })
+    Some(Field::regular(nx, ny, x0, y0, dx, dy, z))
 }
 
 /// The surface a two-dimensional statistic measures distance and area on (ruled
@@ -2979,7 +3018,7 @@ fn kde2d_sphere(
     let norm = rows.len() as f64 * per_kernel;
     for v in &mut z { *v /= norm; }
 
-    Some(Field { nx, ny, x0, y0, dx, dy, z })
+    Some(Field::regular(nx, ny, x0, y0, dx, dy, z))
 }
 
 /// The field a two-dimensional `density` estimates, on the surface the space reads.
@@ -3019,7 +3058,15 @@ type Seg = ((f64, f64), (f64, f64));
 /// or the low ground does, which is the only information the cell holds. Guessing
 /// one way always would put a visible notch in every ring that crossed a saddle.
 fn cell_segments(f: &Field, i: usize, j: usize, level: f64) -> Vec<Seg> {
-    let (va, vb, vc, vd) = (f.at(i, j), f.at(i + 1, j), f.at(i + 1, j + 1), f.at(i, j + 1));
+    // A value exactly at the level is read a hair above it (`Field::tie`); with no
+    // tie, as for a density, every value is read as it is.
+    let read = |v: f64| if v == level { level + f.tie } else { v };
+    let (va, vb, vc, vd) = (read(f.at(i, j)), read(f.at(i + 1, j)),
+        read(f.at(i + 1, j + 1)), read(f.at(i, j + 1)));
+    // A corner the table did not measure: no line crosses this cell, so a line that
+    // reaches it ends open, as the sheet `surface` draws has a hole here. A band's
+    // field reads that corner as minus infinity instead ([`rimmed`]), and traces it.
+    if [va, vb, vc, vd].iter().any(|v| v.is_nan()) { return Vec::new(); }
     let mask = (va > level) as u8
         | (((vb > level) as u8) << 1)
         | (((vc > level) as u8) << 2)
@@ -3028,16 +3075,23 @@ fn cell_segments(f: &Field, i: usize, j: usize, level: f64) -> Vec<Seg> {
 
     let (xi, xj) = (f.x(i), f.x(i + 1));
     let (yi, yj) = (f.y(j), f.y(j + 1));
+    // An edge to a gap (minus infinity) is crossed at its measured end, whatever
+    // the level, so every band's hole has one edge.
     let lerp = |v1: f64, v2: f64| -> f64 {
+        if v2 == f64::NEG_INFINITY { return 0.0 }
+        if v1 == f64::NEG_INFINITY { return 1.0 }
         let d = v2 - v1;
         if d.abs() < 1e-300 { 0.5 } else { ((level - v1) / d).clamp(0.0, 1.0) }
     };
-    let bottom = || (xi + lerp(va, vb) * (xj - xi), yi);
-    let top    = || (xi + lerp(vd, vc) * (xj - xi), yj);
-    let left   = || (xi, yi + lerp(va, vd) * (yj - yi));
-    let right  = || (xj, yi + lerp(vb, vc) * (yj - yi));
+    // At either end the crossing *is* the corner, to the bit, so a hole's edge
+    // reached from two different edges of a corner still joins there.
+    let along = |a: f64, b: f64, t: f64| if t == 0.0 { a } else if t == 1.0 { b } else { a + t * (b - a) };
+    let bottom = || (along(xi, xj, lerp(va, vb)), yi);
+    let top    = || (along(xi, xj, lerp(vd, vc)), yj);
+    let left   = || (xi, along(yi, yj, lerp(va, vd)));
+    let right  = || (xj, along(yi, yj, lerp(vb, vc)));
 
-    match mask {
+    let segs = match mask {
         1 | 14 => vec![(left(), bottom())],
         2 | 13 => vec![(bottom(), right())],
         3 | 12 => vec![(left(), right())],
@@ -3056,7 +3110,10 @@ fn cell_segments(f: &Field, i: usize, j: usize, level: f64) -> Vec<Seg> {
                 vec![(left(), bottom()), (right(), top())]
             }
         }
-    }
+    };
+    // A corner between two gaps is crossed at that corner on both its edges: a
+    // segment of no length, which joins nothing.
+    segs.into_iter().filter(|(p, q)| p != q).collect()
 }
 
 /// Join loose segments into polylines, following each one end to end.
@@ -3095,7 +3152,12 @@ fn chain(segs: &[Seg]) -> Vec<Vec<(f64, f64)>> {
                 let (p, q) = segs[next];
                 let far = if key(p) == key(tip) { q } else { p };
                 if forward { poly.push(far) } else { poly.insert(0, far) }
-                if key(far) == key(poly[0]) { break; }
+                // Closed when the new tip meets the *other* end. Read as `poly[0]`
+                // on both walks, the backward walk met itself (the vertex it had
+                // just put there) and stopped after one step, so the rest of an
+                // open line came out as a second line from the same point.
+                let other = if forward { poly[0] } else { *poly.last().unwrap() };
+                if key(far) == key(other) { break; }
             }
         }
         if poly.len() >= 2 { out.push(poly); }
@@ -3125,17 +3187,36 @@ pub fn density2d_contour(
 
     let count = spec.and_then(|s| s.levels).unwrap_or(crate::ir::DEFAULT_LEVELS);
     let levels = contour_levels(field.max(), count);
+    let (vx, vy, ring, at) = trace_levels(&field, &levels);
 
+    DataFrame::new()
+        .with_float(x_field, vx)
+        .with_float(y_field, vy)
+        .with_float(FIELD_RING, ring)
+        .with_float(FIELD_LEVEL, at)
+}
+
+/// The vertices of every iso-line of `field` at each of `levels`, as four columns:
+/// x, y, the ring each vertex belongs to (numbered from 1 across all levels), and
+/// the level it was traced at. Shared by the estimated field and the measured one,
+/// so a `density` and a `contour` are traced by one walk.
+fn trace_levels(field: &Field, levels: &[f64]) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
     let (mut vx, mut vy, mut ring, mut at) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    if field.nx < 2 || field.ny < 2 { return (vx, vy, ring, at); }
     let mut rings = 0.0_f64;
-    for &level in &levels {
+    for &level in levels {
         let mut segs = Vec::new();
         for j in 0..field.ny - 1 {
             for i in 0..field.nx - 1 {
-                segs.extend(cell_segments(&field, i, j, level));
+                segs.extend(cell_segments(field, i, j, level));
             }
         }
         for poly in chain(&segs) {
+            // A peak that only touches a level, read a hair above it, is ringed by
+            // a line no drawing can show: dropped. An estimated field never makes one.
+            if field.tie > 0.0 && poly_extent(&poly) < field.tie * 1e3 * grid_extent(field) {
+                continue;
+            }
             rings += 1.0;
             for (px, py) in poly {
                 vx.push(px);
@@ -3145,12 +3226,171 @@ pub fn density2d_contour(
             }
         }
     }
+    (vx, vy, ring, at)
+}
 
-    DataFrame::new()
+/// The larger side of the box around a line's vertices.
+fn poly_extent(poly: &[(f64, f64)]) -> f64 {
+    let (mut x0, mut x1, mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
+    for &(x, y) in poly {
+        x0 = x0.min(x); x1 = x1.max(x); y0 = y0.min(y); y1 = y1.max(y);
+    }
+    (x1 - x0).max(y1 - y0)
+}
+
+/// The larger side of the grid, in its own units, over the field's range: what
+/// turns the tie (a fraction of the range) into a fraction of the grid's width.
+fn grid_extent(f: &Field) -> f64 {
+    let span = |v: &[f64]| v.last().copied().unwrap_or(0.0) - v.first().copied().unwrap_or(0.0);
+    let (lo, hi) = f.z.iter().copied().filter(|v| v.is_finite())
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
+    let range = if hi > lo { hi - lo } else { 1.0 };
+    span(&f.xs).abs().max(span(&f.ys).abs()) / range
+}
+
+/// The field a table **measured** on a grid: `measure` at each crossing of the
+/// distinct `x` and `y` values, read through [`Lattice`] as a `surface` reads its
+/// sheet, with `NaN` where the table has no row.
+///
+/// `None` when a column is missing or the grid has fewer than two lines on an
+/// axis, where no cell exists to trace through. Two rows on one crossing are
+/// refused before this runs (`legality`), as they are for a `surface`.
+fn measured_field(df: &DataFrame, x_field: &str, y_field: &str, measure: &str) -> Option<Field> {
+    let (xs, ys, zs) = (df.float_col(x_field)?, df.float_col(y_field)?, df.float_col(measure)?);
+    let lat = crate::data::Lattice::of(xs, ys)?;
+    let (nx, ny) = (lat.xs.len(), lat.ys.len());
+    if nx < 2 || ny < 2 { return None; }
+    let mut z = vec![f64::NAN; nx * ny];
+    for j in 0..ny {
+        for i in 0..nx {
+            if let Some(r) = lat.at(i, j) {
+                z[j * nx + i] = zs.get(r).copied().filter(|v| v.is_finite()).unwrap_or(f64::NAN);
+            }
+        }
+    }
+    let (lo, hi) = z.iter().copied().filter(|v| v.is_finite())
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
+    let tie = if hi > lo { (hi - lo) * 1e-9 } else { 0.0 };
+    Some(Field { nx, ny, xs: lat.xs, ys: lat.ys, z, tie })
+}
+
+/// The same field inside a **rim** that lies below every level, so each level set
+/// closes along the grid's border instead of running off it.
+///
+/// What a *region* needs and a line does not. A measured field, unlike an estimated
+/// one, is not near zero at its edges: the volcano is 100 m high where the survey
+/// stops. Its lines end open at the border, which is right for a stroke, but a band
+/// filled between two of them, or a terrace standing on one, has to be a closed
+/// ring. The rim sits at the border's own coordinates, so the closing run lies on
+/// the border exactly.
+///
+/// A **gap** in the table is read as minus infinity, below every level as the rim
+/// is, so a band goes around it rather than across it. It is not given the rim's
+/// finite value: an edge from a measured crossing to the gap would then be crossed
+/// at a different place for each level, and around the hole each lower band would
+/// show as a thin strip of its own color. At minus infinity every level crosses
+/// that edge at the measured crossing itself ([`cell_segments`]), so every band
+/// leaves the same hole (ruled 2026-12-10).
+fn rimmed(field: &Field, below: f64) -> Field {
+    let (nx, ny) = (field.nx + 2, field.ny + 2);
+    let mut xs = Vec::with_capacity(nx);
+    xs.push(field.xs[0]);
+    xs.extend_from_slice(&field.xs);
+    xs.push(field.xs[field.nx - 1]);
+    let mut ys = Vec::with_capacity(ny);
+    ys.push(field.ys[0]);
+    ys.extend_from_slice(&field.ys);
+    ys.push(field.ys[field.ny - 1]);
+    let mut z = vec![below; nx * ny];
+    for j in 0..field.ny {
+        for i in 0..field.nx {
+            let v = field.at(i, j);
+            z[(j + 1) * nx + i + 1] = if v.is_finite() { v } else { f64::NEG_INFINITY };
+        }
+    }
+    Field { nx, ny, xs, ys, z, tie: field.tie }
+}
+
+/// About `target` **round numbers strictly inside** `(lo, hi)`: the levels a
+/// measured field is cut at (spec §5, ruled 2026-12-10).
+///
+/// A map prints 100 m, 120 m and 140 m, not fractions of its highest point, and a
+/// measured field crosses every round number inside its range, so no level comes
+/// out empty. The step is a power of ten times 1, 2 or 5, the one whose count of
+/// levels lands nearest the target; on a tie the fewer lines win. Each level is
+/// computed as a whole multiple of the step's digits and then scaled once, so 0.3
+/// is written `0.3`, never `0.30000000000000004`.
+pub fn measured_levels(lo: f64, hi: f64, target: usize) -> Vec<f64> {
+    if !(lo.is_finite() && hi.is_finite() && hi > lo) { return Vec::new(); }
+    let target = target.max(1);
+    let e0 = ((hi - lo) / target as f64).log10().floor() as i32;
+    let at = |m: f64, e: i32, k: i64| -> f64 {
+        let digits = k as f64 * m;
+        if e >= 0 { digits * 10_f64.powi(e) } else { digits / 10_f64.powi(-e) }
+    };
+    let mut best: Option<(usize, f64, i32)> = None; // (distance, mantissa, exponent)
+    let mut best_count = 0usize;
+    for e in (e0 - 1)..=(e0 + 1) {
+        for m in [1.0, 2.0, 5.0] {
+            let step = at(m, e, 1);
+            if !(step > 0.0 && step.is_finite()) { continue; }
+            let first = (lo / step).floor() as i64 + 1;
+            let last = (hi / step).ceil() as i64 - 1;
+            let count = (first..=last).filter(|&k| { let v = at(m, e, k); v > lo && v < hi }).count();
+            if count == 0 { continue; }
+            let dist = count.abs_diff(target);
+            let better = match best {
+                None => true,
+                Some((d, _, _)) => dist < d || (dist == d && count < best_count),
+            };
+            if better { best = Some((dist, m, e)); best_count = count; }
+        }
+    }
+    let Some((_, m, e)) = best else { return Vec::new() };
+    let step = at(m, e, 1);
+    let first = (lo / step).floor() as i64 + 1;
+    let last = (hi / step).ceil() as i64 - 1;
+    (first..=last).map(|k| at(m, e, k)).filter(|&v| v > lo && v < hi).collect()
+}
+
+/// Trace the level sets of a **measured** field — the contour map, and what a
+/// `path`, a `zone` or a `surface` draws `contour` as.
+///
+/// The rows are density's rings ([`FIELD_RING`], [`FIELD_LEVEL`]), so every mark
+/// that draws a density's levels draws these unchanged, and the measure column
+/// itself carries each vertex's level: the line at 120 m *is* at 120 m, so
+/// `color(elevation)` colors it and `z(elevation)` raises it to that height.
+///
+/// `closed` traces the rimmed field ([`rimmed`]) for a mark that fills or stands on
+/// its rings, from the lowest value measured up; a `path` traces the field as
+/// measured, its lines open at the border.
+pub fn measured_contour(
+    df: &DataFrame, x_field: &str, y_field: &str, measure: &str, spec: Option<&crate::ir::ContourSpec>,
+    closed: bool,
+) -> DataFrame {
+    let Some(field) = measured_field(df, x_field, y_field, measure) else { return DataFrame::new() };
+    let (lo, hi) = field.z.iter().copied().filter(|v| v.is_finite())
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
+    let count = spec.and_then(|s| s.levels).unwrap_or(crate::ir::DEFAULT_LEVELS);
+    let mut levels = measured_levels(lo, hi, count);
+    // A band or a terrace starts at the lowest value measured: the rows under the
+    // first round level were measured too, and leaving their band empty would read
+    // as a gap in the data (ruled 2026-12-10). A density has no such band, since
+    // below its lowest level the rows are absent. A line has none either: the
+    // border of the grid is not a level.
+    if closed && lo.is_finite() {
+        levels.insert(0, lo);
+    }
+    let field = if closed { rimmed(&field, lo - (hi - lo).abs().max(1.0)) } else { field };
+    let (vx, vy, ring, at) = trace_levels(&field, &levels);
+    let mut out = DataFrame::new()
         .with_float(x_field, vx)
         .with_float(y_field, vy)
-        .with_float(FIELD_RING, ring)
-        .with_float(FIELD_LEVEL, at)
+        .with_float(FIELD_RING, ring);
+    if measure != x_field && measure != y_field && measure != FIELD_RING && measure != FIELD_LEVEL {
+        out = out.with_float(measure, at.clone());
+    }
+    out.with_float(FIELD_LEVEL, at)
 }
 
 /// Paint the field's cells — the smooth heatmap, and what a `zone` draws a
@@ -11471,5 +11711,163 @@ mod tests {
         let (hx, hy) = density2d_own_bandwidths(&df, "lon", "lat", &[], EARTH);
         assert_eq!(hx.len(), 1);
         assert_eq!(hx, hy, "one length, given for both axes");
+    }
+
+    // ---- contour: the level sets of a measured field (spec §5, ruled 2026-12-10) ----
+
+    /// A table of `v(x, y)` measured at every crossing of `xs` and `ys`, less `holes`.
+    fn measured(xs: &[f64], ys: &[f64], holes: &[(f64, f64)], v: impl Fn(f64, f64) -> f64) -> DataFrame {
+        let (mut cx, mut cy, mut cv) = (Vec::new(), Vec::new(), Vec::new());
+        for &y in ys {
+            for &x in xs {
+                if holes.contains(&(x, y)) { continue; }
+                cx.push(x); cy.push(y); cv.push(v(x, y));
+            }
+        }
+        DataFrame::new().with_float("x", cx).with_float("y", cy).with_float("v", cv)
+    }
+
+    /// Each line's vertices, by ring, in order.
+    fn lines(df: &DataFrame) -> Vec<(f64, Vec<(f64, f64)>)> {
+        let (x, y, r, l) = (df.float_col("x").unwrap(), df.float_col("y").unwrap(),
+            df.float_col(FIELD_RING).unwrap(), df.float_col(FIELD_LEVEL).unwrap());
+        let mut out: Vec<(f64, f64, Vec<(f64, f64)>)> = Vec::new();
+        for i in 0..x.len() {
+            match out.last_mut() {
+                Some((ring, _, pts)) if *ring == r[i] => pts.push((x[i], y[i])),
+                _ => out.push((r[i], l[i], vec![(x[i], y[i])])),
+            }
+        }
+        out.into_iter().map(|(_, l, p)| (l, p)).collect()
+    }
+
+    #[test]
+    fn measured_levels_are_round_numbers_strictly_inside_the_range() {
+        assert_eq!(measured_levels(94.0, 193.0, 6), vec![100.0, 120.0, 140.0, 160.0, 180.0]);
+        assert_eq!(measured_levels(94.0, 193.0, 10), (10..=19).map(|k| k as f64 * 10.0).collect::<Vec<_>>());
+        // Written as the digits a reader types, not as their binary neighbors.
+        assert_eq!(measured_levels(0.0, 1.0, 5), vec![0.2, 0.4, 0.6, 0.8]);
+        // The ends are never levels: a line at the lowest value would enclose everything.
+        assert_eq!(measured_levels(0.0, 100.0, 4), vec![20.0, 40.0, 60.0, 80.0]);
+        assert!(measured_levels(5.0, 5.0, 6).is_empty(), "a flat field has no level");
+        assert!(measured_levels(f64::NAN, 1.0, 6).is_empty());
+    }
+
+    #[test]
+    fn a_cone_is_traced_in_rings_at_their_radii() {
+        let grid: Vec<f64> = (-20..=20).map(|k| k as f64 * 0.25).collect();
+        let df = measured(&grid, &grid, &[], |x, y| (x * x + y * y).sqrt());
+        let out = measured_contour(&df, "x", "y", "v", None, false);
+        let ls = lines(&out);
+        assert!(!ls.is_empty());
+        // Rings of radius 5 and more leave the grid (it reaches 5 along an axis),
+        // and are arcs ending at its border.
+        for (level, pts) in ls.iter().filter(|(l, _)| *l < 5.0) {
+            assert_eq!(pts.first(), pts.last(), "a ring inside the grid closes ({level})");
+        }
+        for (level, pts) in &ls {
+            for &(x, y) in pts {
+                let r = (x * x + y * y).sqrt();
+                assert!((r - level).abs() < 0.05, "level {level}: vertex at radius {r}");
+            }
+        }
+        // The value rides in the measure's own column, beside the level.
+        assert_eq!(out.float_col("v"), out.float_col(FIELD_LEVEL));
+    }
+
+    #[test]
+    fn uneven_spacing_is_traced_where_the_rows_are() {
+        let df = measured(&[0.0, 1.0, 3.0, 7.0], &[0.0, 1.0, 2.0], &[], |x, _| x);
+        let out = measured_contour(&df, "x", "y", "v", None, false);
+        let ls = lines(&out);
+        let two = ls.iter().find(|(l, _)| *l == 2.0).expect("a line at 2");
+        assert!(two.1.iter().all(|&(x, _)| (x - 2.0).abs() < 1e-12), "{:?}", two.1);
+        // One line per level: an open line comes out whole, not in two pieces.
+        let levels: Vec<f64> = ls.iter().map(|(l, _)| *l).collect();
+        let mut distinct = levels.clone();
+        distinct.dedup();
+        assert_eq!(levels, distinct, "each level is one line: {levels:?}");
+    }
+
+    #[test]
+    fn a_hole_leaves_the_line_open() {
+        let grid: Vec<f64> = (0..8).map(f64::from).collect();
+        let whole = measured(&grid, &grid, &[], |x, y| (x - 3.5).powi(2) + (y - 3.5).powi(2));
+        let holed = measured(&grid, &grid, &[(6.0, 3.0)], |x, y| (x - 3.5).powi(2) + (y - 3.5).powi(2));
+        let closed = |df: &DataFrame| lines(&measured_contour(df, "x", "y", "v", None, false))
+            .iter().filter(|(_, p)| p.first() == p.last()).count();
+        assert!(closed(&holed) < closed(&whole), "a ring through the missing crossing opens");
+    }
+
+    #[test]
+    fn a_value_at_the_level_counts_as_inside_it() {
+        // Whole numbers on round levels, as a survey records them: a diagonal ramp
+        // puts grid points exactly on every level. Each level is still one line
+        // through those points, not pieces meeting at them, and no point makes a
+        // line of its own.
+        let grid: Vec<f64> = (0..5).map(f64::from).collect();
+        let df = measured(&grid, &grid, &[], |x, y| x + y);
+        let ls = lines(&measured_contour(&df, "x", "y", "v", Some(&crate::ir::ContourSpec { levels: Some(3), ..Default::default() }), false));
+        assert_eq!(ls.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![2.0, 4.0, 6.0], "{ls:?}");
+        for (level, pts) in &ls {
+            assert!(pts.iter().all(|&(x, y)| (x + y - level).abs() < 1e-6), "{level}: {pts:?}");
+        }
+        for (_, pts) in &ls {
+            let len: f64 = pts.windows(2).map(|w| ((w[1].0 - w[0].0).powi(2) + (w[1].1 - w[0].1).powi(2)).sqrt()).sum();
+            assert!(len > 1e-6, "no line of no length");
+        }
+    }
+
+    #[test]
+    fn a_band_closes_along_the_border_and_a_line_does_not() {
+        // A slope: every level set runs off the grid.
+        let grid: Vec<f64> = (0..6).map(f64::from).collect();
+        let df = measured(&grid, &grid, &[], |x, y| x + y);
+        let open = lines(&measured_contour(&df, "x", "y", "v", None, false));
+        assert!(open.iter().all(|(_, p)| p.first() != p.last()), "a line ends at the border");
+        let closed = lines(&measured_contour(&df, "x", "y", "v", None, true));
+        assert!(closed.iter().all(|(_, p)| p.first() == p.last()), "a band is a closed ring");
+        // The lowest band starts at the lowest value, so the bands cover the grid.
+        let (first, ring) = &closed[0];
+        assert_eq!(*first, 0.0, "{closed:?}");
+        for corner in [(0.0, 0.0), (5.0, 0.0), (0.0, 5.0), (5.0, 5.0)] {
+            assert!(ring.contains(&corner), "the lowest band reaches {corner:?}: {ring:?}");
+        }
+        assert!(open.iter().all(|(l, _)| *l > 0.0), "a line is never drawn at the lowest value");
+        for (_, p) in &closed {
+            assert!(p.iter().all(|&(x, y)| (0.0..=5.0).contains(&x) && (0.0..=5.0).contains(&y)),
+                "the closing run lies on the border, not outside it");
+        }
+    }
+
+    #[test]
+    fn every_band_leaves_the_same_hole_where_the_table_has_a_gap() {
+        // A slope with one crossing missing in the middle, above every level. Each
+        // band goes around the gap, and every band must go around it on the same
+        // line, through the measured crossings beside it. Read as a low value, the
+        // gap pulled each level's edge a different distance into the cells around
+        // it, and each lower band showed as a thin strip around the hole.
+        let grid: Vec<f64> = (0..9).map(f64::from).collect();
+        let df = measured(&grid, &grid, &[(4.0, 4.0)], |x, y| 100.0 + x + y);
+        let bands = lines(&measured_contour(&df, "x", "y", "v", None, true));
+        let near = |&(x, y): &(f64, f64)| (x - 4.0).abs() <= 1.0 && (y - 4.0).abs() <= 1.0;
+        let mut holes: Vec<(f64, Vec<(f64, f64)>)> = Vec::new();
+        for (level, pts) in &bands {
+            let mut ring: Vec<(f64, f64)> = pts.iter().copied().filter(near).collect();
+            if ring.is_empty() { continue; }
+            ring.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            ring.dedup();
+            holes.push((*level, ring));
+        }
+        // Every level below the crossings around the gap (106 and up) goes around
+        // it, through those crossings. A higher level is a contour line that only
+        // passes near the gap.
+        let below: Vec<_> = holes.iter().filter(|(l, _)| *l < 106.0).collect();
+        assert!(below.len() >= 2, "{holes:?}");
+        for (level, ring) in &below {
+            assert!(ring.iter().all(|&(x, y)| x.fract() == 0.0 && y.fract() == 0.0),
+                "level {level}: the hole's edge runs through measured crossings: {ring:?}");
+            assert_eq!(ring, &below[0].1, "level {level} cuts a hole of its own");
+        }
     }
 }

@@ -76,9 +76,13 @@ pub(super) fn check_palette_is_used(out: &mut Vec<Diagnostic>, spec: &PlotSpec) 
     // Both scopes are asked. A plot-scoped `color` reaches only the layers that
     // accept it, so a spec can carry the binding while no layer does — and that
     // case is the *binding's* to report, not the palette's.
-    let mapped = spec.channels.contains_key(&Channel::Color)
+    // A flat contour whose lines are one color names its value with `color` and
+    // paints nothing by it, so its binding gives a palette nothing to color.
+    let mapped = (spec.channels.contains_key(&Channel::Color)
+            && spec.layers.iter().any(|l| !color_is_only_the_value(spec, l)))
         || spec.layers.iter().any(|l| {
-            l.encodings.contains_key(&Channel::Color) || field_measure(l).is_some()
+            (l.encodings.contains_key(&Channel::Color) && !color_is_only_the_value(spec, l))
+                || color_measure(l).is_some()
         });
     if !mapped {
         out.push(Diagnostic {
@@ -314,7 +318,7 @@ pub(super) fn bound_levels(spec: &PlotSpec, data: &HashMap<String, DataFrame>, c
     for layer in &spec.layers {
         let def = layer.encodings.get(channel);
         if *channel == Channel::Color
-            && (color_is_the_measurement(spec, layer) || (def.is_none() && field_measure(layer).is_some()))
+            && (color_is_the_measurement(spec, layer) || (def.is_none() && color_measure(layer).is_some()))
         {
             let field = def.map(|d| d.field.clone())
                 .or_else(|| measurement_column(spec, layer).map(str::to_string))

@@ -426,6 +426,8 @@ data(gapminder_2007) + zone * bin + x(gdp) + y(life) + style(color = "black")
 
 칸을 다른 색들로 칠하려면 매핑은 그대로 두고 [`palette()`](#palette-choosing-the-colors-a-mapping-uses)로 색을 정하십시오.
 
+등고선과 평평한 윗면은 다릅니다. 등고선은 한 색으로 그려도 모양이 그대로이므로, 높이마다 선이 어디를 지나는지 보여 주는 데 색이 필요하지 않습니다. 그래서 `path * density`와 `path * contour`에는 `style(color = )`를 적을 수 있고, 그러면 모든 선이 그 색으로 그려지며 범례는 그려지지 않습니다. 평면 그래프에서는 `path * contour`의 `color()`를 그대로 둡니다. 이때 이 채널은 아무것도 칠하지 않고, 선을 그을 값만 정합니다([측정값의 등고선](marks/path.qmd#contours-of-a-measured-value-path-contour)). `surface * contour`의 평평한 윗면은 어디에 놓였는지로 높이를 보여 주므로, 마찬가지로 한 색으로 칠할 수 있습니다.
+
 ## `style`과 그 앞의 레이어 {#style-and-the-layer-it-follows}
 
 추세선은 그 아래의 점이 흐리고 선 자체는 진할 때 가장 잘 보입니다. 그러려면 두 레이어에 서로 다른 설정을 써야 합니다.

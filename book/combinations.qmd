@@ -134,7 +134,7 @@ grid does not show; [Channels](channels.qmd) lists the types.
   and ● on neither, because no single cell can state what they need. A `rule`
   needs exactly one of the two, and the panel supplies the other
   ([Rule](marks/rule.qmd)). A `zone` has no fixed need: a categorical position
-  or a date, `bounds`, `bin`, `density`, `partition`, `flow` or a boundary on a
+  or a date, `bounds`, `bin`, `density`, `contour`, `partition`, `flow` or a boundary on a
   map can each give it its sides ([Zone](marks/zone.qmd)). `edge` is the third,
   and it takes no position at all. The engine checks what these three marks
   need with rules of their own, not with the cells of this grid.
@@ -324,7 +324,7 @@ of them, and every transform in gog fills at least one, except `repel` and
 
 | job | the question it answers | the transforms that answer it |
 |:--|:--|:--|
-| **extent** | where are the cells? | `bin`, `density`, `smooth`, `straight`, `smooth_band`, `straight_band`, `partition`, and `bounds` on a `zone` |
+| **extent** | where are the cells? | `bin`, `density`, `contour`, `smooth`, `straight`, `smooth_band`, `straight_band`, `partition`, and `bounds` on a `zone` |
 | **measure** | what is in them? | `count`, `sum`, `mean`, `median`, `max`, `min`, `quantile`, `range`, `confidence`, `deviation`, `bounds` |
 | **scale** | what scale is the answer read on? | `proportion`, `cumulative`, `stack(share = TRUE)`, and `density` after `bin` |
 | **position** | where are the marks drawn? | `dodge`, `stack`, `jitter` |
@@ -422,10 +422,12 @@ written out in the grid.
 Three more rules refuse a pair whose jobs differ. A share, a running total and
 a pile each work on one number per cell. A pair transform such as `range`
 computes two, a low and a high. The points of a curve such as `density` are
-where the curve was computed, not parts of a whole. So `proportion`,
-`cumulative` and `stack` refuse all six pair transforms, and `proportion` and
-`cumulative` also refuse the five that compute a curve or a line: `density`,
-`smooth`, `straight`, `smooth_band` and `straight_band`. `cumulative` also
+where the curve was computed, not parts of a whole, and neither are the levels
+of a `contour`, which are round numbers of a value each row carries. So
+`proportion`, `cumulative` and `stack` refuse all six pair transforms, and
+`proportion` and `cumulative` also refuse six more: the five that compute a
+curve or a line (`density`, `smooth`, `straight`, `smooth_band`,
+`straight_band`) and `contour`. `cumulative` also
 refuses `partition`. A partition places its nodes by their parents, not along
 an axis, so there is no order to add them up in. `stack` and `dodge` move marks
 that share one position. `density`, `smooth`, `straight`, `smooth_band` and
@@ -668,9 +670,11 @@ from the panel, so it has no measure to compute. And `surface`'s row on the
 statistics grid holds the transforms that cover a plane. `density` estimates a
 value at every point of a grid and `bin` cuts adjacent cells, while `sum`,
 `mean`, `median`, `max`, `min` and `quantile` reduce the rows in each cell to
-one height. `path` derives two things. With `density` it draws
-the contour of a field, the same field a `surface` lifts into a sheet. With
-`cluster` it draws the dendrogram, the tree that joins similar categories.
+one height, and `contour` cuts a height the rows already carry into plateaus.
+`path` derives three things. With `density` it draws the contour lines of a
+field, the same field a `surface` lifts into a sheet. With `contour` it draws
+the contour lines of a value each row carries on a grid. With `cluster` it
+draws the dendrogram, the tree that joins similar categories.
 
 With these four crossings and [the settings grid](style.qmd#what-you-can-set),
 the orthogonality law is stated in full: what each mark maps, what it sets, what

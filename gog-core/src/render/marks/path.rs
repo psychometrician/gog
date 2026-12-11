@@ -118,7 +118,7 @@ impl SvgRenderer {
         // `level` column was ramped by it with no `color()` written and no key, a
         // column read for what it was called (spec §8, the column rules' fourth).
         let reads_its_level =
-            crate::legality::field_measure(layer) == Some(crate::transform::FIELD_LEVEL);
+            crate::legality::color_measure(layer) == Some(crate::transform::FIELD_LEVEL);
         let ramp_color = super::StrokeRamp::resolve(layer, df, whole, ramp).or_else(|| {
             (reads_its_level && layer.encodings.get(&Channel::Color).is_none()).then(|| {
                 super::StrokeRamp::of(df, whole, crate::transform::FIELD_LEVEL, ramp, None)

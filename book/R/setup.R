@@ -410,6 +410,7 @@ mark_options <- function(mark) {
 
 .transform_kinds <- list(
   counting   = c("bin", "count", "density", "proportion"),
+  contour    = "contour",
   summary    = c("sum", "mean", "median", "max", "min", "quantile"),
   fitted     = c("smooth", "straight"),
   running    = "cumulative",
@@ -421,6 +422,7 @@ mark_options <- function(mark) {
 )
 .transform_kind_names <- c(
   counting  = "Counting",
+  contour   = "Contour lines of a measured value",
   summary   = "Summaries",
   fitted    = "Fitted lines",
   running   = "Running total",
@@ -435,6 +437,7 @@ mark_options <- function(mark) {
 .transform_anchor <- c(
   bin = "bin-histogram", count = "count-frequency-aggregation",
   density = "density-kernel-density-estimate",
+  contour = "contour-lines-of-a-measured-value",
   proportion = "proportion-relative-frequency",
   sum = "aggregation-family-sum-mean-median-max-min-quantile",
   mean = "aggregation-family-sum-mean-median-max-min-quantile",

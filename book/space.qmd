@@ -681,6 +681,71 @@ In the web edition, drag either plot up or down. When the view passes
 `tilt = 0`, the view from the side, the lines move from behind the surface to in
 front of it, or back.
 
+The lines above are the levels of a density, which says where the flowers are
+crowded. When each row carries a height of its own, `path * contour * floor`
+draws that height's contour lines on the floor
+([`contour`](transforms.qmd#contour-lines-of-a-measured-value)). The
+`maunga_whau` table holds the heights of a volcano in Auckland, with one row
+every 20 m on a grid of `east` and `north`:
+
+```{r}
+#| echo: false
+peek(maunga_whau)
+```
+
+```{r}
+data(maunga_whau) + surface + path * contour * floor +
+  x(east) + y(north) + z(elevation, limits = c(0, 200))
+```
+
+*"Given Maunga Whau: a surface, and also paths derived by contour on the floor,
+x is east, y is north, z is elevation from 0 to 200."*
+
+The floor holds a topographic map, under the volcano it describes. In a cube,
+`z(elevation)` names the value that `contour` traces, so each line on the floor
+joins the places where the sheet above is at one height: 100, 120, 140, 160 or
+180 m. `limits = c(0, 200)` starts the axis at 0, so the floor is 94 m below the
+lowest part of the sheet, and both can be seen.
+
+The same two layers, a surface and its contour lines on the floor, also show the
+steps gradient descent takes. Gradient
+descent is a method that finds a model's weights by looking for the lowest point
+of its loss: how wrong the model is for each choice of weights. It starts
+somewhere and takes repeated steps downhill. The `descent_surface` table holds
+one example of a loss, computed on a grid of two weights, `w1` and `w2`. Its valley is long and
+gentle along `w1`, and ten times as steep across it, along `w2`. The `descent_steps` table holds the
+start of gradient descent, at `w1 = -2.8` and `w2 = 1.2`, and the 30 steps after
+it, one row each:
+
+```{r}
+#| echo: false
+peek(descent_surface)
+peek(descent_steps)
+```
+
+```{r}
+data(descent_surface) + surface + style(color = "lightgray") +
+  path * contour * floor +
+  data(descent_steps) + point + style(color = "firebrick") +
+  data(descent_steps) + path * floor + style(color = "firebrick") +
+  x(w1) + y(w2) + z(loss, limits = c(-8, 16))
+```
+
+*"Given the descent surface table: a surface, and also paths derived by contour
+on the floor; then given the descent steps: points; then given the descent steps
+again: paths on the floor, x is w1, y is w2, z is loss from -8 to 16."*
+
+The points are the start and each step, on the loss surface, each at the height
+of its loss. The floor
+shows why the track zigzags. Each step goes straight downhill, and in this
+narrow valley the direction downhill is mostly across the valley, not along it.
+So the track on the floor crosses from one side of the valley to the other at
+every step, while it moves slowly along it toward the middle of the floor, under the
+lowest loss. The second `data(descent_steps)` is needed because a
+table written in the middle of a sentence applies only to the mark right after
+it ([The plot's table and a layer's
+table](data.qmd#the-plots-table-and-a-layers-table)).
+
 A `zone` is drawn in the cube only on the floor. There it fills the same regions
 it fills on a flat plot: cells cut by `bin`, or the bands of a density. Here the
 bands are drawn under the points they were estimated from:

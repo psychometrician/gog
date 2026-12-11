@@ -19,7 +19,7 @@ this project's author, and carry the same license as the rest of the code:
 `actuals` · `botswana_arrow` · `botswana_label` · `budget` · `candles` · `capitals` ·
 `cashflow` · `census` · `channel_sales` · `cities` · `coarse` · `coefs` · `commutes` ·
 `crop_response` ·
-`day_cycle` · `decay` · `departments` · `depth_readings` · `drawdown` ·
+`day_cycle` · `decay` · `departments` · `depth_readings` · `descent_steps` · `descent_surface` · `drawdown` ·
 `equator` · `far_north` · `fine` · `flight` · `forecast` · `forecast_bands` · `forecast_from_2024` ·
 `income` · `income_note` · `inventory` · `life_bands` · `listening` · `medal_repeats` ·
 `medals` · `meridian_circle` · `meridians` · `milestones` · `mixed_signs` · `monitoring` · `news_counts` ·

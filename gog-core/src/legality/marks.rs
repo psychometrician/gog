@@ -291,7 +291,7 @@ pub(super) fn check_surface(
     // left whole, asks the sphere for a height at every point of a surface it is
     // already curved over, so it is refused toward the cube and toward the bands.
     if space_of(spec) == SpaceKind::Globe {
-        if !banded_surface(layer) {
+        if !banded_surface(layer) || layer.transforms.contains(&Transform::Contour) {
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: "gog: on a `globe()`, a `surface` draws one thing: the bands of a \

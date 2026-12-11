@@ -436,7 +436,7 @@ fn keyed(spec: &PlotSpec, channel: &Channel) -> bool {
 pub(crate) fn neutral_beside_a_color_guide(spec: &mut PlotSpec) {
     let guided = keyed(spec, &Channel::Color)
         && spec.layers.iter().any(|l| {
-            l.encodings.contains_key(&Channel::Color) || crate::legality::field_measure(l).is_some()
+            l.encodings.contains_key(&Channel::Color) || crate::legality::color_measure(l).is_some()
         });
     if !guided {
         return;
@@ -444,7 +444,7 @@ pub(crate) fn neutral_beside_a_color_guide(spec: &mut PlotSpec) {
     for layer in spec.layers.iter_mut() {
         let described = layer.encodings.contains_key(&Channel::Color)
             || layer.style.color.is_some()
-            || crate::legality::field_measure(layer).is_some()
+            || crate::legality::color_measure(layer).is_some()
             || layer.mark == Mark::Text
             || (layer.mark == Mark::Zone
                 && layer.transforms.contains(&crate::ir::Transform::Flow));
@@ -586,7 +586,7 @@ pub(crate) fn collect_legends(
         // missing column silently skipped the key. The panel then took the width the
         // legend would have used, so the two readings of one sentence did not even
         // line up on the page.
-        let synthesized = crate::legality::field_measure(layer);
+        let synthesized = crate::legality::color_measure(layer);
         let def = layer.encodings.get(&Channel::Color);
         let field = match (def, synthesized) {
             (Some(d), _) => d.field.as_str(),

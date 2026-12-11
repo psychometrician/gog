@@ -94,8 +94,8 @@ iris flowers.
 
 Because a face needs all four of its corners, a gap in the grid is an
 **opening** in the sheet rather than a face drawn across it. The `peak` table is
-Maunga Whau with the crossings around the summit dropped. The sheet opens there
-rather than covering the gap:
+Maunga Whau with a block of crossings north of the crater dropped. The sheet
+opens there rather than covering the gap:
 
 ```{r}
 #| echo: false
@@ -173,10 +173,11 @@ bars have empty space between them, and a sheet has none.
 Which of two clusters of flowers is denser, and by how much? The `iris_flowers`
 table holds 150 iris flowers, 50 of each of three species. With petal length on
 `x` and sepal length on `y`, they form two clusters: setosa alone, and the other
-two species together. A heatmap and a contour plot, the first two plots below,
+two species together. A heatmap and density contours, the first two plots below,
 show where each cluster is. To find how dense it is, you have to read a legend
-or a contour level. Two transforms tile a floor under a surface, `bin` and
-`density`. With `density`, a surface becomes the third way gog draws a field.
+or a level. Three transforms tile a floor under a surface: `bin`,
+`density` and [`contour`](#plateaus-of-a-measured-value-surface-contour). With
+`density`, a surface becomes the third way gog draws a field.
 The same estimate over the same two columns, three times:
 
 ```{r}
@@ -236,7 +237,7 @@ mark puts it on the height. A flat `bar * bin` does the same for `y`.
 | `surface * density` | into the height of the sheet, the third plot above |
 
 Here the transform stays the same, and each mark supplies its own geometry. So
-gog has no separate atom for a contour plot or a density heatmap: each is
+gog has no separate atom for density contours or a density heatmap: each is
 `density` drawn by a different mark.
 
 The sheet is computed on the same grid as the heatmap's cells: 64 places along
@@ -265,7 +266,7 @@ gog refuses the sentence, as [What it refuses](#what-it-refuses) shows.
 
 The volcano's sheet joins its samples with sloping faces. Does the ground rise
 smoothly between your samples, or does each cell hold one value that says
-nothing about its neighbors? `bin` is the other transform that tiles a floor. It
+nothing about its neighbors? `bin` also tiles a floor. It
 cuts the floor into cells, and `mean` gives each cell the average elevation of
 the rows inside it. The surface is then flat across each cell, with a step at
 each boundary. The density sheet above is drawn the same way, from much smaller
@@ -375,7 +376,7 @@ it refuses](#what-it-refuses) shows that refusal.
 
 The plateaus in [When each cell holds one
 value](#when-each-cell-holds-one-value) come from cutting the *floor* into
-cells. In a [filled contour](zone.qmd#bands-the-data-cut-zone-densitylevels), a
+cells. In a [filled density contour](zone.qmd#bands-the-data-cut-zone-densitylevels), a
 density is cut by its *height* instead, into a few bands. Can a surface show
 those bands as plateaus? `density(levels = )` cuts the field at a number of
 levels, as it does for [`path`](path.qmd) and [`zone`](zone.qmd). Each band
@@ -415,6 +416,48 @@ edges of its plateaus are curves. On a
 [globe](../globe.qmd#bands-raised-along-the-radius), the same plateaus rise from
 the sphere.
 
+
+## Plateaus of a measured value: `surface * contour` {#plateaus-of-a-measured-value-surface-contour}
+
+The plateaus above are levels of a density, an estimate of how crowded the
+rows are. When each row carries a height of its own, on a grid,
+[`contour`](../transforms.qmd#contour-lines-of-a-measured-value) cuts that
+height at round numbers instead, and the surface raises each band to the lower
+of its two levels. Here is Maunga Whau, from [A sheet through the
+samples](#a-sheet-through-the-samples), as plateaus:
+
+```{r}
+data(maunga_whau) + surface * contour + x(east) + y(north) + z(elevation) +
+  z_label("Elevation (m)")
+```
+
+*"Given Maunga Whau: a surface derived by contour, x is east, y is north, z is
+elevation."*
+
+`z(elevation)` names the height to cut. The levels fall at 100, 120, 140, 160
+and 180 m, and each plateau's edge is a contour line of the volcano. The lowest
+plateau is at the lowest height in the table, 94 m, so the plateaus cover the
+whole floor. Near the top, the 160 m plateau has a hole where the ground
+drops into the crater. With no `color`, each plateau takes the color of its
+level, and the legend is named Level.
+
+The smooth sheet in [A sheet through the
+samples](#a-sheet-through-the-samples) shows every measured height. The
+plateaus show which height each place reaches, as a map's contour lines do.
+
+The height of a plateau already shows its level, so the plateaus do not need a
+color for it. Set one color with `style(color = )`, and no legend is drawn:
+
+```{r}
+data(maunga_whau) + surface * contour + x(east) + y(north) + z(elevation) +
+  style(color = "tan") + z_label("Elevation (m)")
+```
+
+*"Given Maunga Whau: a surface derived by contour, x is east, y is north, z is
+elevation, colored tan."*
+
+The vertical faces are a darker tan, because each face is shaded by its slope,
+as the next section explains.
 
 ## The mesh, and what the shading means {#the-mesh-and-what-the-shading-means}
 
@@ -829,7 +872,8 @@ mark_transforms("surface")
 The plots below show every transform a surface takes. Within a figure the plots
 differ mainly in their transform, and the paragraph before each figure names any
 other change. In each one, the sheet is drawn over a floor of cells. `bin` and
-`density` cut that floor themselves, and a summary needs `bin` to cut it first.
+`density` cut that floor themselves, `contour` uses the grid the table already
+has, and a summary needs `bin` to cut it first.
 
 **Counting.** `bin` and `density` read two continuous positions. `bin` cuts the floor into
 cells, and each cell's height is the number of rows inside it. `density`
@@ -857,6 +901,24 @@ petal length, y is sepal length, in the cube, turned 120."*
 The counts are uneven, because 150 flowers leave most cells with a few rows or
 none, and a cell with no rows has no top. The estimate on the right has a value
 at every place, so its sheet covers the whole floor.
+
+**Contours.** `contour` cuts the height the rows carry
+at round numbers, and the surface raises each band to its level, as [Plateaus
+of a measured value](#plateaus-of-a-measured-value-surface-contour) shows. The
+`peak` table, shown in [One row per crossing](#one-row-per-crossing), is that
+volcano with a block of crossings left out:
+
+```{r}
+#| message: true
+data(peak) + surface * contour + x(east) + y(north) + z(elevation) +
+  title("surface * contour")
+```
+
+*"Given the peak table: a surface derived by contour, x is east, y is north, z
+is elevation."*
+
+The note above the plot counts the crossings gog found. The plateaus go around the
+gap, so no plateau shows a height that was not measured.
 
 **Summaries.** The six summaries reduce the rows of each cell to one value, and
 the sheet's height is that value. They need `bin` first, to cut the floor into
@@ -1031,8 +1093,8 @@ transforms:
 data(gm_eras) + surface * count + x(continent) + y(era) + space()
 ```
 
-That refusal lists the two transforms that do tile a floor, `bin` and
-`density`.
+That refusal lists the three transforms that do tile a floor, `bin`, `density`
+and `contour`.
 
 `bandwidth` is a length in one column's own units, and a field spreads over two
 columns that measure different quantities. One number cannot be a width in both,
@@ -1082,7 +1144,7 @@ and a height, so a surface is drawn in the cube. It needs a floor whose cells
 tile, one row for each crossing, so a scatter's table does not give it one, and
 a missing crossing leaves an opening rather than a guessed height.
 `density(levels = )` raises the bands of a density as plateaus, in the cube or
-on a globe. A surface's faces can be colored by height or take an opacity from a
+on a globe, and `contour` raises the bands of a measured height. A surface's faces can be colored by height or take an opacity from a
 measure, two sheets can share one floor, and the same sheet can be turned to
 four angles.
 

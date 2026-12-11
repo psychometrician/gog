@@ -5581,7 +5581,7 @@ try:
                + zone * bin + x(col.v) + y(col.w) + group(col.g))
     raise AssertionError("a flat zone with group() drew")
 except GogError as refusal:
-    assert "`bin`, `count`, `density`, `proportion`, `bounds`, `partition` and `flow`" in str(refusal), refusal
+    assert "`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`" in str(refusal), refusal
 ok("a flat zone with group() names every transform that gives it sides")
 
 
@@ -7322,3 +7322,61 @@ assert not hasattr(builtins, "floor") and math.floor(2.5) == 2
 # Called by mistake, it names a mark that takes it; a bar refuses `floor`.
 _refused(lambda: floor(), "e.g. `point * floor`")
 ok("`floor` lays a layer on the cube's floor, first from above and last from below")
+
+# --- `contour`: the level sets of a measured grid (spec §5, ruled 2026-12-10) --
+# A value the table holds, traced where it crosses round numbers: `color` names it
+# in a flat plot and `z` in a cube. `levels` travels on the layer only when given,
+# so a request from a bare `path * contour` reads on an engine with no such key.
+_steps = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200]
+_grid = [(e, n) for n in _steps for e in _steps]
+_hill = {"east": [e for e, n in _grid], "north": [n for e, n in _grid],
+         "height": [190 - ((e - 80) ** 2 + (n - 110) ** 2) / 300 for e, n in _grid]}
+_bare = (data(_hill, name="hill") + path * contour + x(col.east) + y(col.north)
+         + color(col.height))._wire()[0]["layers"][0]
+assert _bare["transforms"] == ["contour"] and "contour" not in _bare, \
+    "a bare `path * contour` should travel as the transform alone"
+_set = (data(_hill, name="hill") + path * contour(levels=8) + x(col.east) + y(col.north)
+        + color(col.height))._wire()[0]["layers"][0]
+assert _set["contour"] == {"levels": 8}, "`contour(levels=8)` should travel as `contour: {levels: 8}`"
+assert contour(8).fields["levels"] == 8, "`contour(8)` gives the count by position"
+_lines = render_svg(data(_hill, name="hill") + path * contour + x(col.east) + y(col.north) + color(col.height))
+_bands = render_svg(data(_hill, name="hill") + zone * contour + x(col.east) + y(col.north) + color(col.height))
+_cube = render_svg(data(_hill, name="hill") + surface + path * contour * floor + x(col.east) + y(col.north)
+                   + z(col.height, limits=[0, 200]) + space())
+assert "<polyline" in _lines and "<path" in _bands and "<path" in _cube, "a contour plot should draw its levels"
+assert _lines != _bands, "`zone * contour` should fill what `path` strokes"
+_refused(lambda: render_svg(data(_hill, name="hill") + path * contour + x(col.east) + y(col.north)),
+         "in a flat plot that value is named by `color`")
+_refused(lambda: render_svg(data(_hill, name="hill") + line * contour + x(col.east) + y(col.north)
+                            + color(col.height)),
+         "a `line` has no reading of `contour`")
+_refused(lambda: render_svg(data({"a": [0.1, 1.7, 2.3, 3.9], "b": [0.4, 2.2, 1.1, 3.3], "v": [1, 2, 3, 4]},
+                                 name="s") + path * contour + x(col.a) + y(col.b) + color(col.v)),
+         "a scatter rather than a grid")
+_refused(lambda: contour(levels=0), "needs one positive whole number")
+ok("`contour` traces a measured grid flat and in the cube, and refuses with a direction")
+
+# One color for every line or plateau (ruled 2026-12-10): `color()` still names the
+# value, the setting paints, and no key is drawn. Bands keep refusing it.
+_legend_box = 'stroke="#d2d2da" stroke-width="1" rx="4"'
+
+
+def _inks(svg):
+    return {re.search(r' stroke="([^"]+)"', l).group(1)
+            for l in svg.splitlines() if 'stroke-linecap="round"' in l}
+
+
+_black = render_svg(data(_hill, name="hill") + path * contour + x(col.east) + y(col.north)
+                    + color(col.height) + style(color="black"))
+assert _inks(_black) == {"black"} and _legend_box not in _black, "every contour line black, with no key"
+assert len(_inks(_lines)) > 1 and _legend_box in _lines, "unset, each line takes its level's color, with a key"
+_over = render_svg(data(_hill, name="hill") + zone * contour + color(col.height)
+                   + path * contour + color(col.height) + style(color="black") + x(col.east) + y(col.north))
+assert _inks(_over) == {"black"} and _legend_box in _over, "black lines over bands keep the bands' key"
+_terraced = render_svg(data(_hill, name="hill") + surface * contour + style(color="tan")
+                       + x(col.east) + y(col.north) + z(col.height) + space())
+assert 'fill="tan"' in _terraced and _legend_box not in _terraced, "tan plateaus, with no key"
+_refused(lambda: render_svg(data(_hill, name="hill") + zone * contour + x(col.east) + y(col.north)
+                            + color(col.height) + style(color="black")),
+         'write `path * contour` with `style(color = "black")`')
+ok("contour lines and plateaus take one color, and bands refuse it toward the lines")

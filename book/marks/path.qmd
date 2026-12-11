@@ -326,13 +326,14 @@ is gone when the page reloads, but the camera button saves the plot with its
 stamps as a picture file. A note drawn with `text` and `path` is part of the
 sentence, so it is drawn again every time, for anyone who has the data.
 
-## Two transforms that change rows, the rest refused {#two-transforms-and-the-rest-refused}
+## Three transforms that change rows, the rest refused {#two-transforms-and-the-rest-refused}
 
 Every path so far has been drawn directly from the rows. The next question is
 what happens when a transform changes the rows before the path draws them.
 `line`, `step`, `area` and `ribbon` compose with many transforms. Of the
-transforms that change the rows, `path` composes with two, `density` and
-[`cluster`](../cluster.qmd), and refuses every other one. A third transform,
+transforms that change the rows, `path` composes with three: `density`,
+[`contour`](../transforms.qmd#contour-lines-of-a-measured-value) and
+[`cluster`](../cluster.qmd). It refuses every other one. A fourth transform,
 `floor`, changes no row: it draws the path flat on the floor of a cube
 ([Transforms it takes](#transforms-it-takes)). The summaries show most clearly why a path refuses the others. [What it
 refuses](#what-it-refuses) shows `path * mean` being refused.
@@ -346,13 +347,14 @@ order. That is why this mark refuses almost every transform, and why its row on
 the [Combinations](../combinations.qmd#marks-and-transforms) grid is nearly
 empty.
 
-This chapter shows `density` in detail. It draws `cluster` once, in [Transforms
-it takes](#transforms-it-takes), and [Cluster](../cluster.qmd) explains it in
-full. Like a summary, `density` replaces the rows. Unlike a summary,
-its new rows have an order that means something: they are the points around
-each ring, in the order the ring is traced.
+This chapter shows `density` and `contour` in detail. It draws `cluster` once,
+in [Transforms it takes](#transforms-it-takes), and [Cluster](../cluster.qmd)
+explains it in full. Like a summary, `density` replaces the rows. Unlike a
+summary, its new rows have an order that means something: they are the points
+around each ring, in the order the ring is traced. The rows `contour` returns
+are ordered the same way, along each line.
 
-## The contour: `path * density` {#the-contour-path-density}
+## Contours of a density: `path * density` {#the-contour-path-density}
 
 Where are the flowers most crowded, and how tightly? The `iris_flowers` table
 holds 150 iris flowers, 50 of each of three species: setosa, versicolor and
@@ -375,9 +377,9 @@ data(iris_flowers) + point + x(sepal_length) + y(petal_length) +
 The small group at the bottom is setosa, whose petals are at most 1.9
 centimeters long, and the large group holds the other two species. The 150
 flowers lie on only 123 positions, so where several share a position their dots
-are drawn on top of each other, and you cannot tell how many are there. A
-contour plot leaves the dots out and draws closed rings around the places where
-they are most crowded. Bind both positions and compose `density`. gog estimates
+are drawn on top of each other, and you cannot tell how many are there. Density
+contours leave the dots out and draw closed rings around the places where they
+are most crowded. Bind both positions and compose `density`. gog estimates
 the density of points at every place on the plane, then traces the rings on
 which that density is the same:
 
@@ -406,7 +408,7 @@ differently:
 | `surface * density` | the field as a sheet in the cube |
 | `path * density` | the field as contour rings, the shape this section draws |
 
-The contour above draws that field as rings. The two plots below draw it from
+The plot above draws that field as rings. The two plots below draw it from
 the same table as cells and as a sheet:
 
 ```{r}
@@ -422,22 +424,22 @@ length, beside a surface derived by density, x is sepal length, y is petal
 length, in the cube."*
 
 The zones color each small cell by the density there, and the surface lifts the
-same values into two peaks, the two places the contour's rings surround. The
+same values into two peaks, the two places the density's rings surround. The
 surface needs `space()`, because a sheet lives in the cube. `density` supplies its
 height, the density at each place, so the sentence binds only `x` and `y`.
 Without `space()`, gog refuses the surface. On
 the web page you can turn the cube with the pointer. [Surface](surface.qmd) draws
 each one larger and explains them.
 
-That contour needed nothing new in the grammar. One rule produced it, and the
+Those rings needed nothing new in the grammar. One rule produced it, and the
 same rule makes `zone * bin` draw a [heatmap](zone.qmd). The rule is that the
 mark decides how many positions a transform reads. For `density`, that is the
 number of positions it is estimated over, and you never state it yourself. A bar
 shows the density as its length, and that length takes one axis. So
 `bar * density` estimates the density along the other axis, and draws one thin
-bar at each point where it was estimated. A path traces the density's contours,
-and a contour needs both axes, so `path * density` estimates the density over
-both. So there is no `contour` atom: a contour is written as `path * density`.
+bar at each point where it was estimated. A path traces the rings where the
+density is the same, and a ring needs both axes, so `path * density` estimates
+the density over both.
 
 Each ring is traced at one value of the density, called its **level**. Read the
 outermost ring, then the ones inside it. The outermost is a *single*
@@ -470,18 +472,34 @@ length, y is petal length, color by level."*
 The rings now come in ten levels instead of the default six, so they are closer
 together.
 
+To draw every ring in one color instead, set it with `style(color = )`. No ring
+is then colored by its level, so no legend for the levels is drawn. Here black
+rings lie over the flowers, drawn as points colored by species:
+
+```{r}
+data(iris_flowers) + point + color(species) +
+  path * density + style(color = "black") +
+  x(sepal_length) + y(petal_length) + title("Black rings over the flowers")
+```
+
+*"Given the iris flowers: points colored by species, and also paths derived by
+density, colored black, x is sepal length, y is petal length."*
+
+The legend beside the plot belongs to the points. The rings show where the
+flowers are crowded, and the colors show which species is there.
+
 `density` is one transform, and the mark decides what it computes. With `line`
 it computes a curve over one column. With `zone`, `path` or `surface` it
 computes a field over two columns: a zone fills the field, a path draws its
 rings, and a surface raises it as a sheet. The parameters follow from this. A
 width suits the curve, and a number of levels suits the field.
 
-`levels` sets how many levels the contour is traced at, as `levels = 10` did
+`levels` sets how many levels the density is divided into, as `levels = 10` did
 above. Three marks read the field, and all three accept it. A `path` traces the
 levels, a `zone` fills the bands between them, and a `surface` raises each band
 as a plateau ([Surface](surface.qmd#plateaus-at-the-levels-of-a-density)).
 `line * density` refuses it. Over one column, the density is drawn as a single
-curve. A curve has no contour, so there are no levels to count:
+curve, so there are no levels to count:
 
 ```{r}
 #| error: true
@@ -491,10 +509,10 @@ data(gapminder_2007) + line * density(levels = 4) + x(life)
 To estimate a density, `density` places a small bell-shaped curve on each row
 and adds the curves up. `bandwidth` is the width of each of those curves, written
 in the column's own units: `bandwidth = 1` on `life` makes each one a year wide
-([Choosing the bandwidth](../transforms.qmd#choosing-the-bandwidth)). A contour
-is estimated over two columns, and two columns usually have different units,
+([Choosing the bandwidth](../transforms.qmd#choosing-the-bandwidth)). The density
+a path draws is estimated over two columns, and two columns usually have different units,
 such as dollars and years, so one number cannot be a width in both. gog
-therefore refuses `bandwidth` on a contour. It refuses it here too, although
+therefore refuses `bandwidth` on a two-column density. It refuses it here too, although
 sepal length and petal length are both in centimeters, because the rule counts
 the columns, not their units. [What it refuses](#what-it-refuses) shows that
 refusal.
@@ -576,7 +594,7 @@ sepal length, y is petal length."*
 The left plot draws the four levels as rings. The right plot fills the bands
 between the same rings, so the edges of its bands are the rings on the left. A
 band is darker where the density is higher. The two legends give the same levels, from
-about 0.03 to about 0.13. The filled version is the *filled contour*, and
+about 0.03 to about 0.13. The filled version is the *filled density contour*, and
 [`zone * density`](zone.qmd) draws it; the zone chapter covers the color ramp
 it uses. One field, two marks. It is [the same division of
 work](../grammar.qmd#the-operator-combining) as in `bar * bin` and `line * bin`:
@@ -596,6 +614,69 @@ petal length."*
 Its legend is a continuous ramp of the density, from 0 to about 0.16, rather
 than the four levels of the two plots above. Places with almost no flowers get
 a pale color too, so the cells fill the panel to its edges.
+
+## Contours of a measured value: `path * contour` {#contours-of-a-measured-value-path-contour}
+
+The rings above are levels of a density, an estimate of how crowded the flowers
+are at each place. Often each row already carries the value you want lines
+for: a height, a temperature, a price. Then the transform is
+[`contour`](../transforms.qmd#contour-lines-of-a-measured-value). The
+`maunga_whau` table holds the heights of a volcano in Auckland, with one row
+every 20 m on a grid of `east` and `north`:
+
+```{r}
+#| echo: false
+peek(maunga_whau)
+```
+
+A path can trace this table in two ways. On the left, `density` traces it. On
+the right, `contour` traces it, with the height named by `color(elevation)`.
+The same pair is drawn in
+[`contour`](../transforms.qmd#contour-lines-of-a-measured-value):
+
+```{r}
+(data(maunga_whau) + path * density(levels = 8) + x(east) + y(north) +
+   title("path * density(levels = 8)")) |
+  (data(maunga_whau) + path * contour + x(east) + y(north) +
+     color(elevation) + title("path * contour"))
+```
+
+*"Given Maunga Whau: paths derived by density at 8 levels, x is east, y is
+north, beside paths derived by contour, x is east, y is north, color by
+elevation."*
+
+The left plot shows eight rounded rectangles and no volcano, because the rows of
+a grid are equally crowded everywhere. The right plot shows the volcano. Each line
+joins the places at one height: 100, 120, 140, 160 or 180 m. Each line takes
+the color of its height. A line stops where it reaches the edge of the grid, so
+the 100 m and 120 m lines end at the edges of the plot.
+
+The two transforms answer two different questions. `path * density` answers
+*where are my rows?* `path * contour` answers *where is the value 120?*, so it
+needs a value in each row and the rows on a grid.
+
+To draw every line in one color, set the color with `style(color = )`, as on a
+`point` or a `line`. `color(elevation)` stays, because in a flat plot it names
+the height the lines trace. No line is colored by its height, so no legend is
+drawn. Lines of one color do not show which height each line is, so here they
+lie over the bands of
+[`zone * contour`](zone.qmd#bands-of-a-measured-value-zone-contour). The bands
+show the height by their colors, and the lines show where each band ends:
+
+```{r}
+data(maunga_whau) + zone * contour + color(elevation) +
+  path * contour + color(elevation) + style(color = "black") +
+  x(east) + y(north) + title("Black lines over the bands")
+```
+
+*"Given Maunga Whau: zones derived by contour, colored by elevation, and also
+paths derived by contour of elevation, colored black, x is east, y is north."*
+
+`color(elevation)` is written after each mark, and a channel written after a
+mark reaches that layer alone
+([Channels](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). The
+legend beside the plot belongs to the bands. `style(color = )` also gives the
+rings of `path * density` one color, as [The parameters](#the-parameters) shows.
 
 ## A path in polar {#a-path-in-polar}
 
@@ -842,9 +923,9 @@ the ones it refuses:
 mark_transforms("path")
 ```
 
-The plots below show the three transforms a path takes. `density` and
+The plots below show the four transforms a path takes. `density`, `contour` and
 `cluster` each return new rows in an order that means something. The path joins
-them in that order, as [Two transforms that change rows, the rest
+them in that order, as [Three transforms that change rows, the rest
 refused](#two-transforms-and-the-rest-refused) explains. `floor` keeps the rows
 as they are.
 
@@ -852,8 +933,8 @@ as they are.
 only with a number on both `x` and `y`. `density` then estimates how closely the
 rows lie at each place on the plane, one value at each place. The path draws the
 rings on which that value is the same. Here the two numbers are the length and
-the width of each flower's sepal, from the `iris_flowers` table shown in [The
-contour](#the-contour-path-density):
+the width of each flower's sepal, from the `iris_flowers` table shown in
+[Contours of a density](#the-contour-path-density):
 
 ```{r}
 data(iris_flowers) + path * density + x(sepal_length) + y(sepal_width) +
@@ -865,6 +946,23 @@ sepal width."*
 
 The rings mark two crowded places. Setosa's short, wide sepals make the small
 group at the left, and the other two species share the larger one.
+
+**Contours.** `contour` traces where a value the rows
+carry crosses round numbers. In a cube, `z` names the value, and the path draws
+each line at its own height. Here the lines of the `maunga_whau` table, shown
+in [Contours of a measured value](#contours-of-a-measured-value-path-contour),
+lie on the volcano's sheet:
+
+```{r}
+data(maunga_whau) + surface + style(color = "lightgray") + path * contour +
+  x(east) + y(north) + z(elevation) + title("path * contour")
+```
+
+*"Given Maunga Whau: a surface, and also paths derived by contour, x is east, y
+is north, z is elevation."*
+
+The sheet is set to light gray so the lines show on it. With no `color`, gog
+colors each line by its level and names the legend Level.
 
 **On the floor.** In a [cube](../space.qmd), `floor` draws a path flat on the
 floor, the bottom face of the cube. It keeps the rows and their order. The two
@@ -911,7 +1009,7 @@ far apart their amounts are. Beans
 and lentils join lowest, so they are the two most alike, and almonds join the
 rest at the top. [Cluster](../cluster.qmd) explains how the tree is built.
 
-A path refuses every transform in the Refuses column above. [Two transforms that
+A path refuses every transform in the Refuses column above. [Three transforms that
 change rows, the rest refused](#two-transforms-and-the-rest-refused) gives the reason, using
 the summaries: the new rows have no order of their own for a path to follow.
 [`line`](line.qmd) draws the counts, the summaries, the fitted lines and the
@@ -978,7 +1076,7 @@ row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
 
 A path refuses three kinds of sentence: a summary, a `bandwidth` on `density`,
 and a split that leaves one row in every series. A summary is the first. A path draws the rows in their order, and a
-summary replaces those rows, as [Two transforms that change rows, the rest
+summary replaces those rows, as [Three transforms that change rows, the rest
 refused](#two-transforms-and-the-rest-refused) explained:
 
 ```{r}
@@ -987,7 +1085,8 @@ data(gapminder_asia) + path * mean + x(country) + y(life)
 ```
 
 `density(bandwidth = )` is the second. It is a width in one column's own units,
-and the two columns of a contour are usually in different units, so one number
+and the two columns a density's rings are estimated over are usually in
+different units, so one number
 cannot be a width in both:
 
 ```{r}
@@ -1011,7 +1110,8 @@ This chapter drew a stroke through the rows in the order the table holds them,
 which is the one thing a `line` does not do: sorting the table changes the
 picture. The connected scatterplot follows each country year by year, with a
 width or opacity that changes along the route. An arrow at the last row shows
-which way the path runs, and `path * density` draws contours. A path also works
+which way the path runs. `path * density` draws the contours of a density, and
+`path * contour` the lines of a measured value. A path also works
 in `polar()` and in the cube.
 
 ## What comes next {#what-comes-next}

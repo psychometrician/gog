@@ -5230,7 +5230,7 @@ cat("PASS: a `zone` carries `style(border_color =, border_size =)`
 ")
 
 # --- the masked base-R names refuse with direction (§12, §18) ----------------
-# Twenty exports collide with the attached base packages, and eight of them are
+# Twenty-two exports collide with the attached base packages, and nine of them are
 # harmless: R skips a non-function binding when it resolves a call, so a mark or
 # transform *constant* cannot break `mean(x)`. Assert that, because the book now
 # tells readers so and the claim has to be able to fail here first.
@@ -5239,9 +5239,9 @@ if (!identical(mean(1:10), 5.5)) stop("FAIL: base::mean must still answer mean(1
 if (!identical(sum(1:10), 55L)) stop("FAIL: base::sum must still answer sum(1:10)")
 if (!identical(unname(sapply(data.frame(a = c(2, 4)), mean)), 3))
   stop("FAIL: sapply(df, mean) must still reach base::mean via match.fun")
-cat("PASS: the eight masked *objects* leave base R's calls working\n")
+cat("PASS: the nine masked *objects* leave base R's calls working\n")
 
-# The twelve that are functions do take over, and the two measured to hurt are
+# The thirteen that are functions do take over, and the two measured to hurt are
 # `order` (dies at `invalid subscript type 'list'` in `[.data.frame`, naming
 # neither `order` nor gog) and `data` (returns a spec, silently). Each refusal
 # below has to name the base function, since not knowing which one answered is
@@ -5269,6 +5269,7 @@ masked("palette()",         palette(),                 "grDevices::palette()")
 masked("title()",           title(),                   "graphics::title(main = )")
 masked("layout(<matrix>)",  layout(matrix(1:4, 2)),    "graphics::layout()")
 masked("smooth(<column>)",  smooth(c(1.5, 2.5, 3.5)),  "stats::smooth()")
+masked("contour(<matrix>)", contour(volcano),          "graphics::contour()")
 
 # And the spelling that must keep working, because a guard that refuses a legal
 # sentence is worse than the collision it was written for. `order()` takes a
@@ -8295,7 +8296,7 @@ local({
   t <- data.frame(g = c("a", "a", "b"), v = c(1, 2, 3), w = c(4, 6, 5))
   said <- tryCatch({ render_svg(data(t) + zone * bin + x(v) + y(w) + group(g)); "" },
                    error = function(e) conditionMessage(e))
-  sides <- "`bin`, `count`, `density`, `proportion`, `bounds`, `partition` and `flow`"
+  sides <- "`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`"
   if (!grepl(sides, said, fixed = TRUE))
     stop("FAIL: a flat zone with group() should name every way it gets its sides: ", said)
   cat("PASS: a flat zone with group() names every transform that gives it sides\n")
@@ -9974,4 +9975,76 @@ local({
   if (!identical(floor(2.5), 2))
     stop("FAIL: base R's floor() should still answer a call once gog is attached")
   cat("PASS: `floor` lays a layer on the cube's floor, first from above and last from below\n")
+})
+
+# --- `contour`: the level sets of a measured grid (spec §5, ruled 2026-12-10) --
+#
+# A value the table holds, traced where it crosses round numbers: `color` names it
+# in a flat plot and `z` in a cube. `levels` travels on `layer$contour` only when
+# given, so a request from a bare `path * contour` reads on an engine that has no
+# such key.
+local({
+  steps <- seq(0, 200, 20)
+  g <- expand.grid(east = steps, north = steps)
+  hill <- data.frame(east = g$east, north = g$north,
+                     height = 190 - ((g$east - 80)^2 + (g$north - 110)^2) / 300)
+  wire <- function(p) {
+    f <- tempfile(fileext = ".json")
+    save_json(p, f)
+    jsonlite::fromJSON(f, simplifyVector = FALSE)$spec$layers[[1]]
+  }
+  bare <- wire(data(hill) + path * contour + x(east) + y(north) + color(height))
+  if (!identical(unlist(bare$transforms), "contour") || !is.null(bare$contour))
+    stop("FAIL: a bare `path * contour` should travel as the transform alone")
+  set <- wire(data(hill) + path * contour(levels = 8) + x(east) + y(north) + color(height))
+  if (!identical(set$contour, list(levels = 8L)))
+    stop("FAIL: `contour(levels = 8)` should travel as `contour: {levels: 8}`")
+  lines <- render_svg(data(hill) + path * contour + x(east) + y(north) + color(height))
+  bands <- render_svg(data(hill) + zone * contour + x(east) + y(north) + color(height))
+  cube <- render_svg(data(hill) + surface + path * contour * floor + x(east) + y(north) +
+                       z(height, limits = c(0, 200)) + space())
+  if (!grepl("<polyline", lines, fixed = TRUE) || !grepl("<path", bands, fixed = TRUE) ||
+      !grepl("<path", cube, fixed = TRUE))
+    stop("FAIL: a contour plot should draw its levels")
+  if (identical(lines, bands)) stop("FAIL: `zone * contour` should fill what `path` strokes")
+  refuses("a flat contour with no value",
+          render_svg(data(hill) + path * contour + x(east) + y(north)),
+          "in a flat plot that value is named by `color`")
+  refuses("a contour on a line",
+          render_svg(data(hill) + line * contour + x(east) + y(north) + color(height)),
+          "a `line` has no reading of `contour`")
+  scatter <- data.frame(a = c(0.1, 1.7, 2.3, 3.9), b = c(0.4, 2.2, 1.1, 3.3), v = 1:4)
+  refuses("a contour of a scatter",
+          render_svg(data(scatter) + path * contour + x(a) + y(b) + color(v)),
+          "a scatter rather than a grid")
+  if (!is.function(graphics::contour))
+    stop("FAIL: graphics::contour() should stay reachable by its full name")
+  cat("PASS: `contour` traces a measured grid flat and in the cube, and refuses with a direction\n")
+
+  # One color for every line or plateau (ruled 2026-12-10): `color()` still names
+  # the value, the setting paints, and no key is drawn. Bands keep refusing it.
+  legend_box <- 'stroke="#d2d2da" stroke-width="1" rx="4"'
+  inks <- function(svg) {
+    strokes <- grep('stroke-linecap="round"', strsplit(svg, "\n")[[1]], value = TRUE, fixed = TRUE)
+    unique(sub('.* stroke="([^"]+)".*', "\\1", strokes))
+  }
+  black <- render_svg(data(hill) + path * contour + x(east) + y(north) + color(height) +
+                        style(color = "black"))
+  if (!identical(inks(black), "black") || grepl(legend_box, black, fixed = TRUE))
+    stop("FAIL: `style(color = \"black\")` should draw every contour line black, with no key")
+  if (length(inks(lines)) < 2 || !grepl(legend_box, lines, fixed = TRUE))
+    stop("FAIL: unset, each contour line should take its level's color, with a key")
+  over <- render_svg(data(hill) + zone * contour + color(height) +
+                       path * contour + color(height) + style(color = "black") + x(east) + y(north))
+  if (!identical(inks(over), "black") || !grepl(legend_box, over, fixed = TRUE))
+    stop("FAIL: black lines over bands should keep the bands' key")
+  terraced <- render_svg(data(hill) + surface * contour + style(color = "tan") +
+                           x(east) + y(north) + z(height) + space())
+  if (!grepl('fill="tan"', terraced, fixed = TRUE) || grepl(legend_box, terraced, fixed = TRUE))
+    stop("FAIL: a terraced surface with a set color should draw tan plateaus, with no key")
+  refuses("one color on contour bands",
+          render_svg(data(hill) + zone * contour + x(east) + y(north) + color(height) +
+                       style(color = "black")),
+          "write `path * contour` with `style(color = \"black\")`")
+  cat("PASS: contour lines and plateaus take one color, and bands refuse it toward the lines\n")
 })

@@ -623,6 +623,15 @@ data(gapminder_2007) + zone * bin + x(gdp) + y(life) + style(color = "black")
 To draw the counts in other colors, keep the mapping and choose its colors with
 [`palette()`](#palette-choosing-the-colors-a-mapping-uses).
 
+Contour lines and plateaus are different. A contour line keeps its shape in one
+color, so its color is not needed to show where each level lies. So
+`path * density` and `path * contour` take `style(color = )`, and every line is
+drawn in that color with no legend. In a flat plot, `path * contour` keeps its
+`color()`: there it colors nothing and only names the value the lines trace
+([Path](marks/path.qmd#contours-of-a-measured-value-path-contour)). A plateau of
+`surface * contour` shows its level by its height, so it takes one color in the
+same way.
+
 ## `style` and the layer it follows {#style-and-the-layer-it-follows}
 
 A trend line is easiest to see when the points under it are faint and the line

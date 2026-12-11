@@ -1319,7 +1319,7 @@ pub(super) fn check_legend_labels(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
         let c = channel_name(&channel);
         let w = word(&channel);
         let mapped = written.iter().any(|(ch, _)| **ch == channel)
-            || (channel == Channel::Color && spec.layers.iter().any(|l| field_measure(l).is_some()));
+            || (channel == Channel::Color && spec.layers.iter().any(|l| color_measure(l).is_some()));
         if !mapped {
             messages.push(format!(
                 "gog: `{w}(\"{name}\")` names the {c} legend, and nothing in this plot is \

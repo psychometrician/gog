@@ -339,6 +339,7 @@ const svg = render_svg(p);  // the SVG, as text</pre></only>
 <tr><td>Error bars</td><td><c>interval * confidence + x(g) + y(v)</c></td></tr>
 <tr><td>Trend, band</td><td><c>x(a) + y(b) + ribbon * smooth_band + line * smooth</c></td></tr>
 <tr><td>Heatmap</td><td><c>zone * bin + x(a) + y(b)</c></td></tr>
+<tr><td>Contour map</td><td><c>path * contour + x(a) + y(b) + color(v)</c></td></tr>
 <only l="r python julia"><tr><td>Small multiples</td><td><c>p | facet(g)</c></td></tr>
 <tr><td>Animation</td><td><c>p + play(year)</c></td></tr></only>
 <only l="javascript"><tr><td>Small multiples</td><td>add <c raw>across(col.g)</c></td></tr>

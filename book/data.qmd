@@ -42,8 +42,8 @@ in Python. In Julia it is a named tuple of columns or a DataFrame, and in
 JavaScript an object of columns or an array of rows. You do not register the
 table or convert it to a special type first. Part VI, [The host language](parts/bindings.qmd),
 shows how each language builds one.
-The [R](bindings/r.qmd) chapter also lists the twenty-one names that gog shares
-with the packages R loads at startup. For the twelve that are functions, it shows how to call base R's
+The [R](bindings/r.qmd) chapter also lists the twenty-two names that gog shares
+with the packages R loads at startup. For the thirteen that are functions, it shows how to call base R's
 version, such as `base::order()`. A map's boundaries can also be given as a map
 file your language has read: an sf object in R, a GeoDataFrame in Python, or
 GeoJSON in any of the four. `data()` turns it into a table with one row for each

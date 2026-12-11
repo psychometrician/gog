@@ -471,6 +471,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // of that is true of a bounded zone, so it is checked apart from
         // `check_bounds`.
         check_field(&mut out, spec, df, layer);
+        // A measured field's own questions: the mark, the value to trace, the grid.
+        check_contour(&mut out, spec, df, layer);
         // Every way a hierarchy can be malformed, from the mark that cannot read one
         // down to an interior node carrying its own value. Takes the frame as an
         // `Option` rather than sitting in the block below, because its first two
@@ -1534,28 +1536,69 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         }
 
         // --- constant settings from `style()` -----------------------------
-        check_style(&mut out, mark, &layer.style, &bound);
+        // A flat contour's `color()` names the value it traces. Beside a set color
+        // on lines or plateaus it paints nothing, so the two do not contradict each
+        // other (ruled 2026-12-10). A zone's bands show the value by color alone, and
+        // keep refusing the pair with a direction of their own.
+        let contour_value_beside_ink = layer.transforms.contains(&Transform::Contour)
+            && layer.style.color.is_some()
+            && space_of(spec) != SpaceKind::Space
+            && bound.iter().any(|(ch, _)| *ch == Channel::Color);
+        let style_bound: Vec<(Channel, &str)> = if contour_value_beside_ink {
+            bound.iter().filter(|(ch, _)| *ch != Channel::Color).cloned().collect()
+        } else {
+            bound.clone()
+        };
+        if contour_value_beside_ink && *mark == Mark::Zone {
+            let written = layer.style.color.as_deref().unwrap_or("");
+            let field = bound.iter().find(|(ch, _)| *ch == Channel::Color).map_or("", |(_, f)| *f);
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `zone * contour` shows the bands of `{field}` only by their colors, so \
+                     `style(color = \"{written}\")` would paint every band alike and hide the value. \
+                     To draw the contour lines in one color, write `path * contour` with \
+                     `style(color = \"{written}\")`; to choose the bands' colors, give `palette()` the \
+                     colors you want."
+                ),
+            });
+        }
+        check_style(&mut out, mark, &layer.style, &style_bound);
         // A color the reading fills by itself is a mapping as much as a written one
         // (spec §8, the column rules' third), so setting it too is the same
         // contradiction `check_style` refuses. Asked here because `bound` holds only
         // what the sentence wrote, and a heatmap's count is in no binding: drawn, the
         // set color painted every cell under a legend that still decoded the count,
         // and on a contour the setting was dropped without a word.
+        // A path's lines and a surface's plateaus take a set color as one ink
+        // (`one_ink`), so `color_measure` answers nothing for them and only a zone
+        // or a cell reading still meets this.
         if let (Some(measure), Some((_, written))) = (
-            field_measure(layer),
+            color_measure(layer),
             layer.style.set_features().into_iter().find(|(ch, _)| *ch == Channel::Color),
         ) {
             if !bound.iter().any(|(ch, _)| *ch == Channel::Color) {
                 let chain = std::iter::once(mark_name(mark))
                     .chain(layer.transforms.iter().map(transform_name))
                     .collect::<Vec<_>>().join(" * ");
+                // Bands are levels too, and a path draws the same levels as lines,
+                // which can be one color.
+                let lines = if measure == crate::transform::FIELD_LEVEL && *mark == Mark::Zone {
+                    let traced = std::iter::once("path")
+                        .chain(layer.transforms.iter().map(transform_name))
+                        .collect::<Vec<_>>().join(" * ");
+                    format!(" To draw the levels as lines of one color, write `{traced}` with \
+                             `style(color = {written})`.")
+                } else {
+                    String::new()
+                };
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: format!(
                         "gog: `{chain}` maps color to its `{measure}` by itself, and \
                          `style(color = {written})` sets it — one layer cannot do both. \
                          Drop `style(color = {written})` to keep the `{measure}` colors, \
-                         and give `palette()` the colors you want them drawn in."
+                         and give `palette()` the colors you want them drawn in.{lines}"
                     ),
                 });
             }

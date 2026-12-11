@@ -282,7 +282,7 @@ py_show("plot = data(gapminder_2007) + point + x(col.gdp) + y(col.life)\nprint(p
 
 ## Python에 이미 있는 이름 여섯 개 {#six-names-python-already-uses}
 
-gog의 이름 가운데 `bin`, `map`, `max`, `min`, `range`, `sum` 여섯 개는 Python의 **내장 함수**(builtins)와 이름이 같습니다. 내장 함수란 아무것도 불러오지 않아도 Python에서 쓸 수 있는 함수입니다. `from gog import *`를 실행하면, 그 파일이나 노트북이 끝날 때까지 이 여섯 이름은 Python의 내장 함수가 아니라 gog의 기본 단위(atom)를 가리킵니다. gog의 R 패키지에도 R과 이름이 겹치는 단어가 있는데([R에 이미 있는 이름 스물한 개](r.qmd#names-r-already-uses)), `max`, `min`, `range`, `sum`은 R에서도 이름이 겹칩니다. gog는 언어에 이미 있는 이름을 피하려고 기본 단위의 이름을 바꾸지 않습니다. `sum`, `min`, `max`, `map`을 Python의 내장 함수처럼 호출하면 gog가 그 호출을 거부합니다. `range(10)`처럼 0과 1 사이를 벗어난 정수를 `range`에 넘겨도 gog가 거부합니다. 메시지에는 이 이름이 gog의 단어라는 것과, Python의 내장 함수를 쓰는 방법이 나옵니다.
+gog의 이름 가운데 `bin`, `map`, `max`, `min`, `range`, `sum` 여섯 개는 Python의 **내장 함수**(builtins)와 이름이 같습니다. 내장 함수란 아무것도 불러오지 않아도 Python에서 쓸 수 있는 함수입니다. `from gog import *`를 실행하면, 그 파일이나 노트북이 끝날 때까지 이 여섯 이름은 Python의 내장 함수가 아니라 gog의 기본 단위(atom)를 가리킵니다. gog의 R 패키지에도 R과 이름이 겹치는 단어가 있는데([R에 이미 있는 이름 스물두 개](r.qmd#names-r-already-uses)), `max`, `min`, `range`, `sum`은 R에서도 이름이 겹칩니다. gog는 언어에 이미 있는 이름을 피하려고 기본 단위의 이름을 바꾸지 않습니다. `sum`, `min`, `max`, `map`을 Python의 내장 함수처럼 호출하면 gog가 그 호출을 거부합니다. `range(10)`처럼 0과 1 사이를 벗어난 정수를 `range`에 넘겨도 gog가 거부합니다. 메시지에는 이 이름이 gog의 단어라는 것과, Python의 내장 함수를 쓰는 방법이 나옵니다.
 
 ```{r}
 #| echo: false

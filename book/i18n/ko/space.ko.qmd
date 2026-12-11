@@ -359,6 +359,42 @@ data(iris_flowers) + surface * density + x(petal_length) + y(sepal_length) +
 
 웹판에서는 위의 두 그래프 가운데 어느 것이든 위아래로 끌어 보십시오. 끄는 동안 정육면체를 옆에서 보는 각도인 `tilt = 0`을 지날 때마다, 등고선이 곡면 뒤에서 앞으로 나오거나 앞에서 뒤로 들어갑니다.
 
+위의 등고선은 밀도의 높이(level)마다 그은 선이며, 이 밀도는 꽃이 어디에 몰려 있는지를 나타냅니다. 반면 데이터의 행마다 높이가 따로 들어 있다면, `path * contour * floor`라고 써서 그 높이의 등고선을 바닥에 그릴 수 있습니다([`contour`](transforms.qmd#contour-lines-of-a-measured-value)). `maunga_whau` 데이터에는 오클랜드에 있는 화산의 높이가 들어 있습니다. 높이는 `east` 방향과 `north` 방향으로 20m마다 잰 값이며, 잰 지점마다 행이 하나씩 있습니다.
+
+```{r}
+#| echo: false
+peek(maunga_whau)
+```
+
+```{r}
+data(maunga_whau) + surface + path * contour * floor +
+  x(east) + y(north) + z(elevation, limits = c(0, 200))
+```
+
+*"Maunga Whau에서: surface, 그리고 또 contour로 도출해 바닥에 놓은 path, x는 east, y는 north, z는 0부터 200까지의 elevation."*
+
+바닥에는 지형도가, 그 위에는 이 지형도가 나타내는 화산이 그려집니다. 정육면체에서는 `contour`로 등고선을 그을 값을 `z(elevation)`으로 정하므로, 바닥의 선은 저마다 위의 곡면에서 높이가 같은 곳을 잇습니다. 그 높이는 선마다 100, 120, 140, 160, 180m 가운데 하나입니다. `limits = c(0, 200)`이라고 적으면 축이 0에서 시작합니다. 그러면 바닥이 곡면의 가장 낮은 곳보다 94m 아래로 내려가, 지형도와 곡면이 모두 보입니다.
+
+화산을 그릴 때처럼 곡면을 그리고 그 등고선을 바닥에 그으면, 경사 하강법(gradient descent)이 어떻게 진행되는지도 볼 수 있습니다. 모형은 가중치(weight)를 어떻게 정하느냐에 따라 틀리는 정도가 달라지는데, 이 정도를 손실(loss)이라고 합니다. 경사 하강법은 손실이 가장 낮은 곳을 찾아 모형의 가중치를 구하는 방법입니다. 어느 한 곳에서 시작해, 내리막 방향으로 한 걸음씩 내려가기를 되풀이합니다. `descent_surface` 데이터에는 이런 손실의 예가 하나 들어 있습니다. 두 가중치 `w1`과 `w2`를 가로세로 일정한 간격으로 바꾸어 가며, 그때마다 손실을 구해 두었습니다. 이 손실이 이루는 골짜기는 `w1` 방향으로는 길고 완만하며, 골짜기를 가로지르는 `w2` 방향으로는 10배 가파릅니다. `descent_steps` 데이터에는 경사 하강법이 지나간 곳이 차례로 들어 있습니다. 첫 행은 시작한 곳(`w1 = -2.8`, `w2 = 1.2`)이고, 그 뒤의 행 30개는 걸음마다 이른 곳입니다.
+
+```{r}
+#| echo: false
+peek(descent_surface)
+peek(descent_steps)
+```
+
+```{r}
+data(descent_surface) + surface + style(color = "lightgray") +
+  path * contour * floor +
+  data(descent_steps) + point + style(color = "firebrick") +
+  data(descent_steps) + path * floor + style(color = "firebrick") +
+  x(w1) + y(w2) + z(loss, limits = c(-8, 16))
+```
+
+*"descent surface 데이터에서: surface, 그리고 또 contour로 도출해 바닥에 놓은 path; 그다음 descent steps에서: point; 그다음 다시 descent steps에서: 바닥에 놓은 path, x는 w1, y는 w2, z는 -8부터 16까지의 loss."*
+
+점은 시작한 곳과 걸음마다 이른 곳을 손실 곡면 위에 찍은 것으로, 저마다 그곳의 손실만큼의 높이에 놓입니다. 바닥을 보면 경로가 왜 지그재그로 나아가는지 알 수 있습니다. 경사 하강법은 걸음마다 곧장 내리막 방향으로 내려가는데, 이 좁은 골짜기에서는 내리막 방향이 골짜기를 따라가는 쪽보다 골짜기를 가로지르는 쪽에 가깝습니다. 그래서 바닥의 경로는 걸음마다 골짜기의 한쪽에서 맞은편으로 건너가면서, 골짜기를 따라서는 손실이 가장 낮은 곳의 바로 아래, 바닥 한가운데를 향해 조금씩 나아갑니다. 문장 중간에 적은 데이터는 바로 뒤에 쓴 마크 하나에만 적용되므로([그래프의 데이터와 레이어 하나의 데이터](data.qmd#the-plots-table-and-a-layers-table)), 바닥에 경로를 그리는 레이어 앞에도 `data(descent_steps)`를 한 번 더 적어야 합니다.
+
 정육면체에서는 `zone`을 바닥에 놓을 때만 그릴 수 있습니다. 바닥에 놓은 zone은 평면 그래프에서와 똑같이 `bin`으로 나눈 칸이나 밀도를 단계로 나눈 부분을 칠합니다. 아래 그래프에서는 점들로 밀도를 추정하고, 그 밀도를 단계로 나눈 부분을 점들 아래의 바닥에 칠합니다.
 
 ```{r}

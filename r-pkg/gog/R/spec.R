@@ -45,6 +45,16 @@ carry_density_params <- function(layer, tr) {
   layer
 }
 
+# A contour carries its count of levels onto the layer, `layer$contour`, mirroring
+# `carry_density_params`. Only a non-NULL count attaches, so a bare `path * contour`
+# sends nothing and the engine cuts about six round-number levels.
+carry_contour_params <- function(layer, tr) {
+  if (identical(tr$transform, "contour") && !is.null(tr$levels)) {
+    layer$contour <- list(levels = tr$levels)
+  }
+  layer
+}
+
 # A fit carries its count of places, and `smooth` its span, onto the layer:
 # `smooth`'s on `layer$smooth` and `straight`'s on `layer$straight`. Only a non-NULL
 # value attaches, so a bare `line * smooth` sends nothing and the engine computes
@@ -273,6 +283,7 @@ call_bare <- function(value, expr) {
     )
     layer <- carry_bin_params(layer, e2)
     layer <- carry_density_params(layer, e2)
+    layer <- carry_contour_params(layer, e2)
     layer <- carry_fit_params(layer, e2)
     layer <- carry_range_params(layer, e2)
     layer <- carry_confidence_params(layer, e2)
@@ -291,6 +302,7 @@ call_bare <- function(value, expr) {
     e1$transforms <- c(e1$transforms, list(e2$transform))
     e1 <- carry_bin_params(e1, e2)
     e1 <- carry_density_params(e1, e2)
+    e1 <- carry_contour_params(e1, e2)
     e1 <- carry_fit_params(e1, e2)
     e1 <- carry_range_params(e1, e2)
     e1 <- carry_confidence_params(e1, e2)
@@ -861,6 +873,7 @@ resolve_query <- function(q, table) {
       # stays untouched.
       lhs$current_layer$bin <- rhs$bin
       lhs$current_layer$density <- rhs$density
+      lhs$current_layer$contour <- rhs$contour
       lhs$current_layer$range <- rhs$range
       lhs$current_layer$confidence <- rhs$confidence
       lhs$current_layer$smooth_band <- rhs$smooth_band

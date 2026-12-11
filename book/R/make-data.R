@@ -962,6 +962,26 @@ coarse <- .bowl(3)
 fine   <- .bowl(7)
 rm(.bowl)
 
+# -- Gradient descent in a narrow valley (the floor of the cube, Space) -------
+# A loss over two weights, 0.5 w1^2 + 5 w2^2: a long valley along `w1`, ten times
+# steeper across it along `w2`. `descent_surface` measures it on a grid, so
+# `surface` draws it and `contour` traces its lines; `descent_steps` is gradient
+# descent from (-2.8, 1.2) at a learning rate of 0.18, one row per step. Each
+# step goes straight downhill, which in this valley is mostly across it, so the
+# steps cross the valley at every step while they move along it. Computed here,
+# no randomness.
+.loss <- function(w1, w2) 0.5 * w1^2 + 5 * w2^2
+descent_surface <- expand.grid(w1 = seq(-3, 3, by = 0.15), w2 = seq(-1.5, 1.5, by = 0.075))
+descent_surface$loss <- round(.loss(descent_surface$w1, descent_surface$w2), 4)
+.w <- c(-2.8, 1.2)
+descent_steps <- do.call(rbind, lapply(0:30, function(i) {
+  row <- data.frame(step = i, w1 = round(.w[1], 4), w2 = round(.w[2], 4),
+                    loss = round(.loss(.w[1], .w[2]), 4))
+  .w <<- .w - 0.18 * c(.w[1], 10 * .w[2])
+  row
+}))
+rm(.loss, .w)
+
 # -- Where the earthquakes are, under Fiji (a cube of real measurement) -------
 # `datasets::quakes`: 1,000 events recorded near Fiji, each with a position on
 # the globe and a depth below it. Base R again, so no dependency, and it is the

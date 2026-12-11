@@ -22,7 +22,7 @@ source("R/setup.R")
 | **소스**(source) | `data` `query` |
 | **마크**(mark) | `point` `line` `area` `bar` `step` `interval` `box` `ribbon` `text` `path` `rule` `zone` `surface` `edge` |
 | **채널**(channel) | `x` `y` `z` `color` `size` `shape` `pattern` `opacity` `group` `label` `play` |
-| **변환**(transform) | `bin` `smooth` `straight` `count` `density` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, 겹침 조정(collision modifier) 네 가지 `dodge` `stack` `jitter` `repel`, 그리고 `floor` |
+| **변환**(transform) | `bin` `smooth` `straight` `count` `density` `contour` `proportion` `sum` `mean` `median` `max` `min` `quantile` `cumulative` `range` `confidence` `deviation` `smooth_band` `straight_band` `bounds` `partition` `flow` `layout` `cluster`, 겹침 조정(collision modifier) 네 가지 `dodge` `stack` `jitter` `repel`, 그리고 `floor` |
 | **연산자**(operator) | `+` 레이어(layer) 쌓기, `*` 도출, `|`와 `/` 배치(arrangement) |
 | **척도**(scale) | `linear` `log` `power` `time` `category` `order` |
 | **공간**(space) | `flat` `space` `polar` `nest` `map` `globe` `network` |
@@ -155,7 +155,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 
 변환은 지정한 열의 값에서 새 값을 만듭니다. 변환은 `*`로 마크에 붙이며, 변환을 붙여도 마크는 그대로입니다. `bar * bin`도 막대를 그립니다. 다만 막대가 `bin`이 행을 센 구간마다 하나씩 생깁니다.
 
-다음 12개 변환은 값을 계산한 통계값으로 바꿉니다. `sum`부터 `min`까지 다섯 가지 요약 변환은 표의 한 줄에 함께 적었습니다.
+다음 13개 변환은 값을 계산한 통계값으로 바꿉니다. `sum`부터 `min`까지 다섯 가지 요약 변환은 표의 한 줄에 함께 적었습니다.
 
 | 변환 | 계산하는 것 |
 |---|---|
@@ -163,6 +163,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 | `count` | 범주마다 행의 수를 셉니다 |
 | `proportion` | 같은 수를 전체에 대한 비율로 나타냅니다 |
 | `density` | 행이 어디에 몰려 있는지 나타내는 매끄러운 곡선. `bin` 뒤에서는 구간마다 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값 |
+| `contour` | 가로세로 일정한 간격으로 잰 값이 100, 120처럼 딱 맞아떨어지는 수를 지나는 곳을 이은 선. 지도의 등고선이 높이가 같은 곳을 잇는 것과 같습니다 |
 | `smooth` | 점에 맞춘 추세선 |
 | `straight` | 최소제곱법으로 점에 맞춘 직선 |
 | `sum` `mean` `median` `max` `min` | 열을 그룹마다 값 하나로 줄입니다 |
@@ -493,16 +494,16 @@ gog의 단어와 같은 이름이 언어에 이미 있으면, 그 이름을 불�
 
 | 언어 | 언어가 하는 일 | 다른 쪽을 쓰려면 |
 |---|---|---|
-| R | 어휘 가운데 단어 스물한 개가 R의 이름과 겹칩니다. 9개는 객체여서 호출할 때 R이 건너뛰고, 12개는 함수여서 R의 함수를 가립니다 | `base::order(x)`, `stats::density(x)` |
+| R | 어휘 가운데 단어 스물두 개가 R의 이름과 겹칩니다. 9개는 객체여서 호출할 때 R이 건너뛰고, 13개는 함수여서 R의 함수를 가립니다 | `base::order(x)`, `stats::density(x)` |
 | Python | star-import(전부 가져오기)를 하면 내장 함수 여섯 개가 gog의 것으로 바뀝니다. Python에는 내장 함수를 보호하는 규칙이 없기 때문입니다 | `from builtins import sum` |
 | Julia | 두 모듈이 같은 이름을 내보내면 오류가 나며, 어느 한쪽을 알아서 고르는 일은 없습니다 | `Base.sum([1, 2, 3])` |
 | JavaScript | 아무 일도 일어나지 않습니다. 가져오지(import) 않은 이름은 코드에서 쓸 수 없기 때문입니다 | 할 일 없음 |
 
-꼭 이해해 두어야 할 언어는 R입니다. R에서는 어휘의 단어 스물한 개가 R에 이미 있는 이름과 겹칩니다. 하지만 아무 메시지 없이 틀린 결과를 낼 수 있는 단어는 `data`, `box`, `title`, `order`, `palette` 다섯 개뿐입니다. 나머지 16개는 안전한데, 그 이유는 두 가지입니다.
+꼭 이해해 두어야 할 언어는 R입니다. R에서는 어휘의 단어 스물두 개가 R에 이미 있는 이름과 겹칩니다. 하지만 아무 메시지 없이 틀린 결과를 낼 수 있는 단어는 `data`, `box`, `title`, `order`, `palette` 다섯 개뿐입니다. 나머지 17개는 안전한데, 그 이유는 두 가지입니다.
 
-첫째, 스물한 개 가운데 9개는 함수가 아니라 그냥 객체입니다. 마크는 대부분 인수를 받지 않고, `mean`이나 `max`처럼 통계값을 구하는 변환도, `floor` 변환도 인수를 받지 않기 때문입니다. R은 호출을 만나면 그 이름의 함수를 찾고, 함수가 아닌 이름은 건너뜁니다. 그래서 gog를 불러온 뒤에도 `mean(c(1, 2, 3))`은 base R의 평균 함수가 계산하고, `sapply(df, mean)`도 같은 이유로 문제없이 작동합니다. gog를 불러올 때 R은 gog 때문에 가려지는 이름을 메시지로 알려 주는데, 이 메시지에는 함수 12개만 나옵니다. 보통의 호출이 실행할 수 있는 것은 함수뿐이기 때문입니다.
+첫째, 스물두 개 가운데 9개는 함수가 아니라 그냥 객체입니다. 마크는 대부분 인수를 받지 않고, `mean`이나 `max`처럼 통계값을 구하는 변환도, `floor` 변환도 인수를 받지 않기 때문입니다. R은 호출을 만나면 그 이름의 함수를 찾고, 함수가 아닌 이름은 건너뜁니다. 그래서 gog를 불러온 뒤에도 `mean(c(1, 2, 3))`은 base R의 평균 함수가 계산하고, `sapply(df, mean)`도 같은 이유로 문제없이 작동합니다. gog를 불러올 때 R은 gog 때문에 가려지는 이름을 메시지로 알려 주는데, 이 메시지에는 함수 12개만 나옵니다. 보통의 호출이 실행할 수 있는 것은 함수뿐이기 때문입니다.
 
-둘째, 나머지 12개는 인수를 받는 함수이고, R에 원래 있던 같은 이름의 함수를 가립니다. gog를 불러온 뒤 `range(0.25, 0.75)`라고 쓰면 두 분위수 사이의 band를 구하는 gog의 `range` 변환이 실행됩니다. base R의 함수를 쓰려면 `base::range()`라고 써야 합니다. 이 점을 잊고 벡터의 최솟값과 최댓값을 구하려고 `range(heights)`라고 썼다고 해 봅시다. 그러면 gog의 `range()`가 실행되는데, 이 함수는 벡터가 아니라 0과 1 사이의 수 두 개를 받습니다. 그래서 gog는 이 호출을 거부하고, 원래 쓰려던 base R 함수인 `base::range()`를 메시지로 알려 줍니다. 함수 12개 가운데 7개는 이렇게 실수를 잡아냅니다. 나머지 5개는 가장 흔한 실수를 잡아내지 못합니다. R의 예제 데이터를 불러오려고 `data(mtcars)`라고 썼다면, 이것도 그래프의 데이터를 지정하는 올바른 gog 코드입니다. 그래서 gog는 그대로 실행할 뿐 경고할 수 없습니다. `box()`, `title("...")`, `order(key)`, `palette("Set1")`도 마찬가지입니다. gog는 실수를 알아챌 수 있어야 거부할 수 있는데, 이 호출에는 알아챌 실수가 없습니다.
+둘째, 나머지 13개는 인수를 받는 함수이고, R에 원래 있던 같은 이름의 함수를 가립니다. gog를 불러온 뒤 `range(0.25, 0.75)`라고 쓰면 두 분위수 사이의 band를 구하는 gog의 `range` 변환이 실행됩니다. base R의 함수를 쓰려면 `base::range()`라고 써야 합니다. 이 점을 잊고 벡터의 최솟값과 최댓값을 구하려고 `range(heights)`라고 썼다고 해 봅시다. 그러면 gog의 `range()`가 실행되는데, 이 함수는 벡터가 아니라 0과 1 사이의 수 두 개를 받습니다. 그래서 gog는 이 호출을 거부하고, 원래 쓰려던 base R 함수인 `base::range()`를 메시지로 알려 줍니다. 함수 13개 가운데 8개는 이렇게 실수를 잡아냅니다. 나머지 5개는 가장 흔한 실수를 잡아내지 못합니다. R의 예제 데이터를 불러오려고 `data(mtcars)`라고 썼다면, 이것도 그래프의 데이터를 지정하는 올바른 gog 코드입니다. 그래서 gog는 그대로 실행할 뿐 경고할 수 없습니다. `box()`, `title("...")`, `order(key)`, `palette("Set1")`도 마찬가지입니다. gog는 실수를 알아챌 수 있어야 거부할 수 있는데, 이 호출에는 알아챌 실수가 없습니다.
 
 이름이 겹치는 문제를 없애려면 무언가를 포기해야 합니다. 단어마다 `gog_mean`, `gog_range`처럼 접두어를 붙이면 어휘를 만든 이유가 사라집니다. 여러분은 접두어까지 함께 익혀야 하므로 단어를 모두 두 번 배우는 셈이고, 단어도 더는 평범한 영어가 아닙니다. `order`를 `sort_by`로 바꾸면 여러분이 이미 아는 단어를 쓸 수 없게 됩니다. 그래서 단어는 그대로 두고, 꼭 필요한 몇 곳에서만 앞에 패키지 이름을 붙인 이름(qualified name)을 씁니다.
 

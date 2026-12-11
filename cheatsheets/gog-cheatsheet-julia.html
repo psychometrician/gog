@@ -13032,6 +13032,7 @@ svg = render_svg(p)    # the SVG, as text</pre>
 <tr><td>Error bars</td><td><code class="code"><span class="k-mark">interval</span> * <span class="k-transform">confidence</span> + <span class="k-channel">x</span>(:g) + <span class="k-channel">y</span>(:v)</code></td></tr>
 <tr><td>Trend, band</td><td><code class="code"><span class="k-channel">x</span>(:a) + <span class="k-channel">y</span>(:b) + <span class="k-mark">ribbon</span> * <span class="k-transform">smooth_band</span> + <span class="k-mark">line</span> * <span class="k-transform">smooth</span></code></td></tr>
 <tr><td>Heatmap</td><td><code class="code"><span class="k-mark">zone</span> * <span class="k-transform">bin</span> + <span class="k-channel">x</span>(:a) + <span class="k-channel">y</span>(:b)</code></td></tr>
+<tr><td>Contour map</td><td><code class="code"><span class="k-mark">path</span> * <span class="k-transform">contour</span> + <span class="k-channel">x</span>(:a) + <span class="k-channel">y</span>(:b) + <span class="k-channel">color</span>(:v)</code></td></tr>
 <tr><td>Small multiples</td><td><code class="code">p | <span class="k-refine">facet</span>(:g)</code></td></tr>
 <tr><td>Animation</td><td><code class="code">p + <span class="k-channel">play</span>(:year)</code></td></tr>
 

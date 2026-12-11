@@ -40,6 +40,7 @@
       "straight",
       "count",
       "density",
+      "contour",
       "proportion",
       "sum",
       "mean",
@@ -150,6 +151,7 @@
     "straight": "transform",
     "count": "transform",
     "density": "transform",
+    "contour": "transform",
     "proportion": "transform",
     "sum": "transform",
     "mean": "transform",
@@ -338,6 +340,10 @@
     "density": {
       "kind": "transform",
       "url": "https://psychometrician.github.io/gog-book/transforms.html#density-kernel-density-estimate"
+    },
+    "contour": {
+      "kind": "transform",
+      "url": "https://psychometrician.github.io/gog-book/transforms.html#contour-lines-of-a-measured-value"
     },
     "proportion": {
       "kind": "transform",
@@ -892,6 +898,17 @@
     "depth_readings": [
       "depth",
       "temp"
+    ],
+    "descent_steps": [
+      "step",
+      "w1",
+      "w2",
+      "loss"
+    ],
+    "descent_surface": [
+      "w1",
+      "w2",
+      "loss"
     ],
     "diamonds": [
       "carat",

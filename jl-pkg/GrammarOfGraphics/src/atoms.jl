@@ -216,7 +216,8 @@ a boundary.
 
 A zone needs something to say where its sides are: a category on a position,
 [`bounds`](@ref) that name the sides from columns, [`bin`](@ref) or
-[`density`](@ref) cutting the panel into cells, or a boundary named by `group`
+[`density`](@ref) cutting the panel into cells, [`contour`](@ref) cutting a
+measured value into bands, or a boundary named by `group`
 on a [`map`](@ref) or a [`globe`](@ref).
 
 $MARK_HELP
@@ -985,7 +986,10 @@ With one position, `line * density + x(:a)` draws the curve. With a category on
 the other position, `ribbon * density + x(:group) + y(:a)` draws a violin for
 each category. With two numeric positions, the estimate is a field over the
 plane: `zone * density` shades it, `path * density` traces its contour lines,
-and `surface * density` raises it in the cube.
+and `surface * density` raises it in the cube. Those lines show where the rows
+are crowded. For a value the rows measure on a grid, such as a height, use
+[`contour`](@ref). The levels take their colors from a ramp, with a key, and
+`style(color = "black")` draws every line in that one color, with no key.
 
 After `bin`, `density` reads the bins instead of a smooth window: each bin's
 height is its count divided by the number of rows and the bin's width. The bars
@@ -1080,6 +1084,86 @@ const density = Atom(:transform, Dict{Symbol,Any}(:transform => "density"),
                       positive(reach, "density", "reach", "density(reach = 2.5)";
                                unit = " of slots", purpose = " for overlapping ridges"),
             :places => places_count(places, "density")))
+    end)
+
+# `contour` — the level sets of a value the table measured on a grid (spec §5,
+# ruled 2026-12-10); `levels` is about how many lines to trace.
+"""
+    contour
+    contour(levels)
+
+Contour lines of a value measured on a grid.
+
+Traces the lines where a value the table holds crosses round numbers, as a map's
+contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one row
+at each crossing of the distinct `x` and `y` values, as for a `surface`.
+
+In a flat plot the value is named by `color()`; in a cube, by `z()`. The mark
+draws the levels: `path` strokes them, `zone` fills the bands between them, and
+`surface` raises each band to its level. `path * contour * floor` draws the lines
+on the floor of a cube, under the sheet the same table draws.
+
+[`density`](@ref) also draws contour lines, but of a different field: it estimates
+how crowded the rows are, and ignores any value they carry. On rows spaced evenly
+over a grid, every place is equally crowded, so `path * density` draws nearly the
+same rounded rectangle at every level, while `path * contour` draws the value. Use
+`density` to ask where the rows are, and `contour` to ask where the value is high
+or low.
+
+A value exactly on a level counts as at or above it. Where the grid has a gap, a
+line stops; a `zone` or a `surface` goes around the gap.
+
+Each level takes its color from a ramp, with a key. `style(color = "black")`
+draws every line, or every plateau of a `surface`, in that one color, with no
+key; in a flat plot `color()` still names the value the lines trace. A `zone`
+shows its bands only by their colors, so gog refuses one color there.
+
+The plotting packages Plots and Makie export a `contour` of their own. In a
+session that loads one of them beside GrammarOfGraphics, write
+`GrammarOfGraphics.contour`, or import it by name:
+`using GrammarOfGraphics: contour`.
+
+# Arguments
+- `levels`: about how many lines to trace, one whole number, given by position or
+  by name. The levels fall at
+  round numbers strictly inside the value's range, at a step near the count you
+  give: the default, about 6, cuts heights from 94 m to 195 m at 100, 120, 140,
+  160 and 180 m, and `contour(levels = 10)` cuts them every 10 m.
+
+Returns an [`Atom`](@ref) that `*` joins to a mark.
+
+# Examples
+```julia
+using GrammarOfGraphics: floor
+# A hill's height, measured every 20 m.
+steps = 0:20:200
+hill = (east = repeat(steps, outer = length(steps)),
+        north = repeat(steps, inner = length(steps)),
+        height = [190 - ((e - 80)^2 + (n - 110)^2) / 300 for n in steps for e in steps])
+
+# A topographic map of the hill.
+p = data(hill) + path * contour + x(:east) + y(:north) + color(:height)
+
+# About ten lines, as filled bands.
+p2 = data(hill) + zone * contour(levels = 10) + x(:east) + y(:north) + color(:height)
+
+# The hill in a cube, with its map on the floor.
+p3 = data(hill) + surface + path * contour * floor +
+     x(:east) + y(:north) + z(:height, limits = (0, 200)) + space()
+
+# Black lines over the colored bands.
+p4 = data(hill) + zone * contour + color(:height) +
+     path * contour + color(:height) + style(color = "black") +
+     x(:east) + y(:north)
+```
+"""
+const contour = Atom(:transform, Dict{Symbol,Any}(:transform => "contour"),
+    function (args...; levels = nothing)
+        levels = one_of(args, levels, "contour", "levels")
+        Atom(:transform, Dict{Symbol,Any}(
+            :transform => "contour",
+            :levels => levels === nothing ? nothing :
+                       whole_number(levels, "contour", "levels", "path * contour(levels = 8)")))
     end)
 
 """

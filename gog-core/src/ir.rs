@@ -461,6 +461,21 @@ pub enum Transform {
     Straight,
     Count,
     Density,
+    /// The **level sets of a measured field** (spec §5, ruled 2026-12-10): the lines
+    /// where a column the table holds on a grid crosses round values, as a map's
+    /// contour lines cross 100 m, 120 m and 140 m.
+    ///
+    /// `density`'s two-dimensional reading traces the level sets of a field it
+    /// *estimates* from where the rows are crowded; `contour` traces the field the
+    /// rows *carry*, read from the channel the plot measures with: `z` in a cube,
+    /// `color` in a plane. The mark draws the levels exactly as it draws a
+    /// density's: `path` strokes them, `zone` fills the bands between them, and
+    /// `surface` terraces them. The rows must sit on a grid, as a `surface`'s do,
+    /// and a missing crossing leaves a line open there.
+    ///
+    /// Parameters ride on the layer as [`ContourSpec`]; with none the levels fall at
+    /// about [`DEFAULT_LEVELS`] round numbers inside the measure's range.
+    Contour,
     /// The **p-th quantile** of `y` per group — the seventh member of the
     /// aggregation family, and the one addition to it that *derives* rather than
     /// enumerates: one knob with one orthogonal meaning, where `variance` and
@@ -1048,6 +1063,26 @@ pub const DEFAULT_COMPARE: &str = COMPARE_COUNT;
 /// rather than in the transform so the R binding, the engine and the book quote
 /// one number.
 pub const DEFAULT_LEVELS: usize = 6;
+
+/// Parameters for the `contour` transform — `contour(levels = 8)`.
+///
+/// One knob, `density(levels = )`'s twin: about how many lines to trace. The
+/// levels are round numbers (spec §5, ruled 2026-12-10), so the count is a target
+/// the steps are chosen near, never fractions of a peak; a measured field crosses
+/// every round number inside its range, which is what lets a map print 100 m and
+/// 120 m rather than 97.3 m.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContourSpec {
+    /// About how many levels to trace. `None` → [`DEFAULT_LEVELS`].
+    #[serde(default, deserialize_with = "count::deserialize", skip_serializing_if = "Option::is_none")]
+    pub levels: Option<usize>,
+    /// The column a flat contour traces when its lines are one color: moved here
+    /// off `color` on the renderer's copy of the sentence
+    /// (`legality::move_contour_values`). Never on the wire.
+    #[serde(skip)]
+    pub measure: Option<String>,
+}
 
 /// How many places a density **curve** is computed at when `places` is not given.
 pub const DEFAULT_CURVE_PLACES: usize = 256;
@@ -2256,6 +2291,11 @@ pub struct Layer {
     /// means Silverman's rule chooses the bandwidth. Absent from the wire when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub density: Option<DensitySpec>,
+    /// Parameters for the `contour` transform, when the layer carries one. `None`
+    /// means about [`DEFAULT_LEVELS`] round-number levels. Absent from the wire when
+    /// unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contour: Option<ContourSpec>,
     /// Parameters for the `range` transform, when the layer carries one. `None`
     /// means the extremes, which is `range(0, 1)`. Absent from the wire when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2374,6 +2414,7 @@ impl Layer {
             transforms: Vec::new(),
             bin: None,
             density: None,
+            contour: None,
             range: None,
             confidence: None,
             smooth_band: None,

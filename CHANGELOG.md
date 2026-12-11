@@ -37,8 +37,35 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   marks, and each message says what to write instead. It is also refused on a
   layer whose own `z()` differs from the plot's, with `partition`, `flow`,
   `layout` or `cluster`, and when every layer lies on the floor.
+- **`contour` draws the contour lines of a value the rows measure.** Over a
+  table that measures a value on a grid, such as a height at each crossing of
+  `east` and `north`, `path * contour` draws a line where the value crosses each
+  round number, `zone * contour` fills the bands between the lines, and
+  `surface * contour` raises each band into a plateau. In a flat plot `color()`
+  names the value, and in a cube `z()` does, so `path * contour * floor` draws a
+  surface's contour lines on the floor under it. `contour(levels = 10)` asks for
+  about ten levels, and the levels are round numbers. `style(color = "black")`
+  draws every line, or every plateau, in that one color with no legend, and
+  `color()` still names the value. A grid with gaps draws,
+  under a note that counts the crossings found: the lines stop at a gap, and the
+  bands go around it. `density` still answers a different question, where the
+  rows are crowded. On a grid every row is equally crowded, so `path * density`
+  traces the edges of the grid and not the value. Refused, each with what to
+  write instead: a plot that names no value, a category as the value, rows that
+  are not a grid (a scatter, or two rows at one crossing), `contour` on a mark
+  other than `path`, `zone` and `surface`, `contour` with `density`, `bin` or
+  `proportion`, a `zone` on a map or a globe, a `surface` on a globe, and one
+  color set on the bands of `zone * contour`, which show the value only by color.
 
 ### Changed
+
+- **Contour lines and plateaus of a density take one color.**
+  `path * density + style(color = "black")` and
+  `surface * density(levels = 8) + style(color = "tan")` were refused, because
+  the levels color themselves. A line shows its level by where it runs, and a
+  plateau by its height, so both now draw in the color set, with no legend. The
+  bands of `zone * density(levels = )` still refuse it, and the message now
+  names `path * density` with `style(color = )` for lines of one color.
 
 - **The note about rows that share one value says where they go.** When rows of
   a `line`, `area` or `step` share one value of the axis it is read along, the
@@ -72,6 +99,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `point`, `path`, `text` or `zone` layer that names no `z` is still refused. The
   message now offers `* floor` first, whenever the sentence with `* floor` added
   draws.
+- **`contour` is now a gog word too.** In R, `contour(volcano)` stops with a
+  message that names `graphics::contour()`, the function gog's word now covers;
+  write `graphics::contour(volcano)` for R's own. In Julia, the plotting packages
+  Plots and Makie each export a `contour`, so a session that loads one of them
+  writes `GrammarOfGraphics.contour` or imports it by name. Python and
+  JavaScript have no other `contour`.
+- **The messages that list the transforms giving a `zone` its sides, or tiling
+  a `surface`'s floor, now name `contour`** with `bin` and `density`.
 - **`repel()` and `floor()`, called with parentheses, suggest a sentence that
   draws.** In Python, Julia and JavaScript, `repel()` said to write
   `bar * repel`, which is refused. It now says `text * repel`, and `floor()`

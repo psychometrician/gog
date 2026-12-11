@@ -444,9 +444,10 @@ function, so an error appears on a line you did not change. Write `Base.map`,
 `Base.size` or `Base.floor` there, and the same prefix works for any of the ten.
 
 Other packages can share names with gog too. Statistics exports `mean`,
-`median` and `quantile`, and DataFrames exports `order`. If you load one of them,
-add those names to the import line, and write `Statistics.mean` when you want
-the average of numbers.
+`median` and `quantile`, and DataFrames exports `order`. The plotting packages
+Plots and Makie each export a `contour`. If you load one of them, add those
+names to the import line, and write `Statistics.mean` when you want the average
+of numbers.
 
 R, Python and Julia all share some of gog's names. R's `range`, `sum` and `min`
 belong to base R; Python's `bin`, `sum` and `max` are builtins; Julia's ten

@@ -44,7 +44,7 @@ mod zone;
 /// stood beside the plot.
 pub(crate) fn set_color(layer: &Layer) -> Option<String> {
     let mapped = layer.encodings.contains_key(&Channel::Color)
-        || crate::legality::field_measure(layer).is_some();
+        || crate::legality::color_measure(layer).is_some();
     if mapped {
         return None;
     }

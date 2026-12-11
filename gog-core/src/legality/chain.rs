@@ -215,6 +215,30 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
 /// `Life`. That is the silent drop §12 forbids, arriving through a *composition*
 /// rather than through a binding, and it was invisible to every test because the plot
 /// rendered and exited 0.
+/// `contour` beside another transform that measures or cuts: one field for one set
+/// of lines (spec §5, ruled 2026-12-10). Each direction is a sentence that draws.
+fn contour_chain_message(spec: &PlotSpec, layer: &Layer, other: &Transform) -> String {
+    let m = mark_name(&layer.mark);
+    let o = transform_name(other);
+    let value = if space_of(spec) == SpaceKind::Space { "z(<column>)" } else { "color(<column>)" };
+    match other {
+        Transform::Density => format!(
+            "gog: `{m} * density * contour` asks for two fields at once. `density` estimates a \
+             field from where the rows are crowded, and `contour` traces a field the table \
+             measured. Keep one: `{m} * density(levels = 6)` draws the levels of the rows' \
+             density, and `{m} * contour + {value}` the levels of the value you name."),
+        Transform::Bin => format!(
+            "gog: `{m} * bin * contour` cuts the rows into cells, and `contour` reads the grid \
+             the table already holds, so the two describe the cells twice. Keep `{m} * contour + \
+             {value}` for rows on a grid; for scattered rows, `zone * bin * mean + x(<a>) + \
+             y(<b>) + color(<column>)` paints each cell by the mean of the rows in it."),
+        _ => format!(
+            "gog: `{m} * {o} * contour` measures each line twice: `contour` cuts the value each \
+             row carries at round numbers, so `{o}` has nothing left to compute. Drop `{o}`: \
+             `{m} * contour + {value}`."),
+    }
+}
+
 pub(super) fn check_chain_jobs(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Layer, mark_refused: bool) {
     use crate::transform::{JobContext, job_conflict};
     let ts = &layer.transforms;
@@ -289,6 +313,8 @@ pub(super) fn check_chain_jobs(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
     // shares that `text * flow * cumulative` never wrote (2026-10-13).
     let lays_out = [&a, &b].iter().any(|t| is_whole_picture(t));
     let message = match (job, [&a, &b].contains(&&Transform::Cumulative)) {
+        _ if [&a, &b].contains(&&Transform::Contour) =>
+            contour_chain_message(spec, layer, if a == Transform::Contour { &b } else { &a }),
         (Job::Scale, _) if [&a, &b].contains(&&Transform::Density) =>
             density_scale_message(m, if a == Transform::Density { &b } else { &a }, ts),
         (Job::Scale, true) if !lays_out => cumulative_scale_message(spec, layer),
@@ -704,6 +730,24 @@ pub(super) fn check_share_composition(out: &mut Vec<Diagnostic>, layer: &Layer) 
                  `{m} * density + x(<measure>)`; for shares of the rows themselves, cut them \
                  into cells first: `bar * bin * proportion + x(<measure>)` is the same curve's \
                  histogram, read as fractions."
+            ),
+        });
+        return;
+    }
+
+    // 1b. A measured field's levels are round numbers of the value the rows carry,
+    //     not parts of a whole, so a share of their sum has no reading, for the
+    //     reason a density's has none (ruled 2026-12-10). Without this the zone's
+    //     bands drew with every level divided by the sum of the grid's heights.
+    if ts.contains(&Transform::Contour) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{m} * contour * proportion` has nothing to divide — the levels of a \
+                 contour are round numbers of the value the rows measure, not parts of a \
+                 whole, so the sum of the grid's values is not a quantity anything is a \
+                 share of. Draw the contour alone: `{m} * contour`. If the value you measured \
+                 is already a share, `contour` traces it as it is."
             ),
         });
         return;
@@ -1671,7 +1715,7 @@ pub(super) fn check_pair_transform_marks(out: &mut Vec<Diagnostic>, layer: &Laye
 /// general refusal beside theirs only repeats the mistake with a worse direction.
 pub(super) fn refuses_marks_itself(t: &Transform) -> bool {
     matches!(t, Transform::Bounds | Transform::Partition | Transform::Flow | Transform::Layout
-        | Transform::Cluster | Transform::Cumulative | Transform::Floor)
+        | Transform::Cluster | Transform::Cumulative | Transform::Floor | Transform::Contour)
 }
 
 pub(super) fn check_marks_that_take_no_transform(out: &mut Vec<Diagnostic>, layer: &Layer) {
