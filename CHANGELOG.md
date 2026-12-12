@@ -197,6 +197,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   card(country)` drew with no message, and the page showed no card, because a
   `rule` has one position and the page finds a row by two. It now says so and
   offers a layer with both `x` and `y`, such as `point`, beside the rule.
+- **A bar, a box or a whisker in the cube on a floor of numbers is refused.**
+  `bar + x(east) + y(north) + z(altitude)` drew an empty cube with no message,
+  because a bar is drawn on a cell of the floor and a number that nothing cuts
+  owns no cell. The same held for `box` and `interval * range` with a number or
+  a date on `x` or `y`, even with a category on the other. It is refused now,
+  and the message offers `bar * bin * mean`, the column stored as text, or
+  `point`. `interval * bounds(lo, hi)` in the cube drew nothing on any floor. It
+  is refused too, and the message offers the whiskers flat, with `| facet()`.
 - **`z(density)` on plateaus draws them.** `surface * density(levels = 8)
   + z(density)`, the spelling the message for `z(level)` suggests, drew an empty
   cube with no message. It now draws the plateaus, and `z(density, limits = )`

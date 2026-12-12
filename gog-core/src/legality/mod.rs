@@ -523,6 +523,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         if let Some(df) = df {
             check_slot_shape(&mut out, spec, df, layer);
             check_area_overlap(&mut out, spec, df, layer);
+            // A solid in the cube needs a cell of the floor to stand on.
+            check_cube_footprint(&mut out, spec, df, layer);
             // Solids that share a cell of the cube's floor hide one another.
             check_cube_cells(&mut out, spec, df, layer);
             note_group_on_its_slot(&mut out, spec, df, layer);

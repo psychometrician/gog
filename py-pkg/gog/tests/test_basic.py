@@ -6866,6 +6866,21 @@ _refused(lambda: data(_c3, name="c3") + bar * dodge + x(col.food) + y(col.nutrie
 _refused(lambda: data(_c3, name="c3") + point * jitter + x(col.food) + y(col.nutrient) + z(col.amount),
          "in `space()` is valid grammar")
 _refused(lambda: data(_c3, name="c3") + bar * count + x(col.food) + space(), "needs `y()`")
+# A solid in the cube needs a cell of the floor, and a number owns none, so it
+# is refused rather than drawn as an empty cube (ruled 2026-12-11). A whisker's
+# two ends there come only from a transform that computes them.
+_n3 = {"a": [1.0, 1.0, 2.0, 2.0], "b": [1.0, 2.0, 1.0, 2.0], "h": [1.0, 2.0, 3.0, 4.0],
+       "lo": [0.5, 1.5, 2.5, 3.5], "p": ["u", "u", "v", "v"], "q": ["s", "t", "s", "t"]}
+_refused(lambda: data(_n3, name="n3") + bar + x(col.a) + y(col.b) + z(col.h),
+         "hold numbers, which own no cell there, so no bar would be drawn")
+_refused(lambda: data(_n3, name="n3") + box + x(col.a) + y(col.q) + z(col.h),
+         "a `box` in the cube needs a cell of the floor")
+_refused(lambda: data(_n3, name="n3") + interval * range + x(col.a) + y(col.q) + z(col.h),
+         "an `interval` in the cube needs a cell")
+_refused(lambda: data(_n3, name="n3") + interval * bounds(col.lo, col.h) + x(col.p) + y(col.q) + z(col.h),
+         "`interval * bounds` in the cube is valid grammar")
+assert "<path " in render_svg(data(_n3, name="n3") + bar * bin * mean + x(col.a) + y(col.b) + z(col.h)), \
+    "`bar * bin * mean` on a numeric floor should draw its bars"
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}, name="g") + point * count
          + x(col.lon) + map(), "would be drawn as degrees")
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0]}, name="g") + point

@@ -2204,6 +2204,114 @@ pub(super) fn check_nest(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
     }
 }
 
+/// The floor positions of a solid in the cube that own no cell: a number or a
+/// date that nothing cut.
+///
+/// A `bar`, `box` or `interval` in the cube stands on a footprint, and
+/// `render::marks::cell_edges` finds one in two places only: the slot a category
+/// owns, and the edges a `bin` or `density` published when it cut the axis. Only
+/// a `bar` takes a cut there (`box` takes no transform but `dodge`, and an
+/// `interval`'s pair publishes no edges), so a number or a date on the floor of
+/// any of the three, uncut, has no footprint, and the solid is not drawn.
+pub(super) fn uncut_floor(spec: &PlotSpec, df: &DataFrame, layer: &Layer) -> Vec<(Channel, String)> {
+    if layer.mark == Mark::Bar
+        && layer.transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density))
+    {
+        return Vec::new();
+    }
+    [Channel::X, Channel::Y].into_iter()
+        .filter_map(|ch| {
+            let d = spec.position_for(layer, &ch)?;
+            (df.float_col(&d.field).is_some() && df.str_col(&d.field).is_none())
+                .then(|| (ch, d.field.clone()))
+        })
+        .collect()
+}
+
+/// **A solid in the cube needs a cell of the floor to stand on** (ruled
+/// 2026-12-11, found by the MATLAB sweep, spec §19.5). `bar + x(a) + y(b) + z(h)`
+/// over two numeric columns drew the cube and nothing in it, with nothing said,
+/// and so did a `box` or an `interval` with a number or a date on its floor, and
+/// `interval * bounds` on any floor. That is the silent drop §12 forbids.
+///
+/// Unsupported, not Illegal: the sentence means something. Flat, a bar, a box and
+/// a whisker all stand at a number, and on the globe the same `bar + z` stands a
+/// spike at each place. The cube has no footprint for a point, and its whisker
+/// reads its two ends only from a transform that computes them. The directions
+/// each draw: a category's slot (the column stored as text), `bin` for a bar, and
+/// `point` for the rows at their places. A reduction or a tally on a numeric floor
+/// is already refused toward `bin` by `check_pair_summary` and the chain check, so
+/// it is not said twice.
+pub(super) fn check_cube_footprint(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer) {
+    if space_of(spec) != SpaceKind::Space
+        || !matches!(layer.mark, Mark::Bar | Mark::Box | Mark::Interval)
+    {
+        return;
+    }
+    if layer.mark == Mark::Interval && layer.transforms.contains(&Transform::Bounds) {
+        let (lo, hi) = layer.bounds.as_ref()
+            .map(|b| (b.lower.as_deref().unwrap_or("<low>"), b.upper.as_deref().unwrap_or("<high>")))
+            .unwrap_or(("<low>", "<high>"));
+        let x = spec.position_for(layer, &Channel::X).map_or("<a>", |d| d.field.as_str());
+        let y = spec.position_for(layer, &Channel::Y).map_or("<b>", |d| d.field.as_str());
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Unsupported,
+            message: format!(
+                "gog: `interval * bounds` in the cube is valid grammar, but this engine does \
+                 not draw it: in the cube a whisker spans `z`, and this engine computes that \
+                 span with `range`, `confidence` or `deviation`, never from two columns you \
+                 name. Draw the whiskers flat, one panel for each `{y}`: \
+                 `interval * bounds({lo}, {hi}) + x({x}) | facet({y})`."
+            ),
+        });
+        return;
+    }
+    let loose = uncut_floor(spec, df, layer);
+    if loose.is_empty() {
+        return;
+    }
+    let tallies = layer.transforms.iter()
+        .any(|t| matches!(t, Transform::Count | Transform::Proportion));
+    if (crate::transform::has_reduction(&layer.transforms) || tallies)
+        && loose.iter().all(|(_, f)| actual_type(df, f) == Some(VarType::Continuous))
+    {
+        return;
+    }
+    let (a, m) = match layer.mark { Mark::Interval => ("an", "interval"), Mark::Box => ("a", "box"), _ => ("a", "bar") };
+    let what = |f: &str| if df.time_unit(f).is_some() { "dates" } else { "numbers" };
+    let held = if loose.len() == 2 && what(&loose[0].1) == what(&loose[1].1) {
+        format!("`{}({})` and `{}({})` hold {}", channel_name(&loose[0].0), loose[0].1,
+            channel_name(&loose[1].0), loose[1].1, what(&loose[0].1))
+    } else {
+        loose.iter()
+            .map(|(ch, f)| format!("`{}({f})` holds {}", channel_name(ch), what(f)))
+            .collect::<Vec<_>>().join(" and ")
+    };
+    let cols = loose.iter().map(|(_, f)| format!("`{f}`")).collect::<Vec<_>>().join(" and ");
+    let solid = match layer.mark { Mark::Interval => "whisker", Mark::Box => "box", _ => "bar" };
+    let cut = match (layer.mark == Mark::Bar, spec.position_for(layer, &Channel::Z)) {
+        (true, Some(z)) => {
+            let x = spec.position_for(layer, &Channel::X).map_or("<a>", |d| d.field.as_str());
+            let y = spec.position_for(layer, &Channel::Y).map_or("<b>", |d| d.field.as_str());
+            format!(
+                " To cut the floor into cells, `bar * bin * mean + x({x}) + y({y}) + z({})` \
+                 draws one bar for each cell, as tall as the mean of `{}` there.",
+                z.field, z.field
+            )
+        }
+        _ => String::new(),
+    };
+    out.push(Diagnostic {
+        kind: DiagnosticKind::Unsupported,
+        message: format!(
+            "gog: {a} `{m}` in the cube needs a cell of the floor, and {held}, which own \
+             no cell there, so no {solid} would be drawn. This is valid grammar, but this \
+             engine does not draw it.{cut} To give each value a cell of its own, store {cols} \
+             as text. To draw each row at its own place, use `point`."
+        ),
+    });
+}
+
 /// **A cell of the cube's floor holds one solid** (2026-10-14, found walking
 /// transforms against spaces). A bar, box or interval stands in a cell as a solid,
 /// and two solids in one cell are drawn inside one another, so only the largest
@@ -2225,6 +2333,13 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
         || !matches!(layer.mark, Mark::Bar | Mark::Box | Mark::Interval)
         || layer.transforms.iter().any(|t| matches!(t,
             Transform::Dodge | Transform::Stack | Transform::Jitter))
+    {
+        return;
+    }
+    // A floor with no cells draws no solid at all, and `check_cube_footprint` says
+    // so. Counted here too, its rows were sent to a summary that draws nothing.
+    if !uncut_floor(spec, df, layer).is_empty()
+        || (layer.mark == Mark::Interval && layer.transforms.contains(&Transform::Bounds))
     {
         return;
     }

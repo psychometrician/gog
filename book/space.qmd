@@ -1050,6 +1050,25 @@ such as `color(sex)` splits each cell into groups, the message also offers
 `| facet()`, `play()` and `* stack`, as the Titanic plots in
 [Counts already in the table](#counts-already-in-the-table) showed.
 
+A bar, a box and a whisker are each drawn on one cell of the floor. A category
+owns a cell, and `bin` cuts a number into cells. A number that nothing cuts is a
+point, and a point owns no cell, so gog refuses a bar, a box or a whisker whose
+floor holds one. The `thermals` table gives each glider's place as two numbers,
+`east` and `north`:
+
+```{r}
+#| error: true
+data(thermals) + bar + x(east) + y(north) + z(altitude)
+```
+
+The message offers three ways. `bar * bin * mean` cuts the floor into cells and
+draws one bar for each cell, as tall as the mean altitude there. Storing `east`
+and `north` as text gives each value its own cell. `point` draws each row at its
+own place, as the turned thermals plot above does. A date on the floor is
+refused in the same way. A whisker in the cube takes its two ends from `range`,
+`confidence` or `deviation`, so a whisker whose two ends are columns named in
+`bounds` is refused too, and its message says to draw the whiskers flat.
+
 A `pattern` on a bar or a box is refused in the cube, for the reason the
 [surface](marks/surface.qmd) refuses it. Each face of a solid is seen at its own slant,
 so one fill texture looks denser on some faces than on others:

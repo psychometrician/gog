@@ -7988,7 +7988,9 @@ fn a_ribbon_with_z_hears_only_the_cube() {
     }
     let d = raised(Layer::new(Mark::Interval));
     assert!(d.iter().any(|x| x.message.contains("produces those extents")), "{:?}", msgs(&d));
-    assert!(!check(&PlotSpec::new().data("t").x("continent").y("life").z("value")
+    // On a floor of two categories: `y(life)` here was a number, which owns no cell
+    // of the floor, and that sentence drew an empty cube (refused since 2026-12-11).
+    assert!(!check(&PlotSpec::new().data("t").x("continent").y("region").z("value")
         .layer(Layer::new(Mark::Interval).transform(Transform::Range)), &data())
         .iter().any(Diagnostic::is_fatal), "interval * range stands in the cube");
 }
@@ -13961,6 +13963,67 @@ fn a_suggestion_whose_check_meets_the_same_rule_does_not_recurse() {
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal && x.message.contains("needs `y()`")),
         "{:?}", d.iter().map(|x| &x.message).collect::<Vec<_>>());
     assert!(!d.iter().any(|x| x.message.contains("count * count")));
+}
+
+#[test]
+fn a_solid_in_the_cube_needs_a_cell_to_stand_on() {
+    // Found by the MATLAB sweep (2026-12-11, spec §19.5): each of these drew the
+    // cube's frame and no mark, with nothing said.
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let mut t = HashMap::new();
+    t.insert("t".to_string(), DataFrame::new()
+        .with_float("n1", vec![1.0, 1.0, 2.0, 2.0])
+        .with_float("n2", vec![1.0, 2.0, 1.0, 2.0])
+        .with_str("c1", s(&["a", "a", "b", "b"]))
+        .with_str("c2", s(&["p", "q", "p", "q"]))
+        .with_time("day", vec![0.0, 0.0, 86_400.0, 86_400.0], crate::time::TimeUnit::Day)
+        .with_float("lo", vec![0.5, 1.5, 2.5, 3.5])
+        .with_float("h", vec![1.0, 2.0, 3.0, 4.0]));
+    let cube = |x: &str, y: &str, layer: Layer| PlotSpec::new().data("t").x(x).y(y).z("h")
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default())).layer(layer);
+    let fatal = |d: &[Diagnostic]| d.iter().filter(|x| x.is_fatal()).map(|x| x.message.clone())
+        .collect::<Vec<_>>();
+    let refused = |spec: &PlotSpec, what: &str| {
+        let d = check(spec, &t);
+        let f = fatal(&d);
+        assert!(d.iter().any(|x| x.kind == DiagnosticKind::Unsupported && x.message.contains(what)),
+            "expected {what:?}, got {f:?}");
+        assert_eq!(f.len(), 1, "said once: {f:?}");
+    };
+    refused(&cube("n1", "n2", Layer::new(Mark::Bar)),
+        "`x(n1)` and `y(n2)` hold numbers, which own no cell there, so no bar would be drawn");
+    refused(&cube("n1", "n2", Layer::new(Mark::Bar)), "`bar * bin * mean + x(n1) + y(n2) + z(h)`");
+    refused(&cube("c1", "n2", Layer::new(Mark::Bar)), "store `n2` as text");
+    refused(&cube("day", "c2", Layer::new(Mark::Bar)), "`x(day)` holds dates");
+    refused(&cube("n1", "c2", Layer::new(Mark::Box)), "a `box` in the cube needs a cell");
+    refused(&cube("n1", "c2", Layer::new(Mark::Interval).transform(Transform::Range)),
+        "an `interval` in the cube needs a cell of the floor");
+    refused(&cube("n1", "c2", Layer::new(Mark::Interval).transform(Transform::Bin).transform(Transform::Range)),
+        "no whisker would be drawn");
+    // A whisker in the cube reads its two ends only from a transform that computes
+    // them, so `bounds` is refused on any floor, a floor of two categories included.
+    refused(&cube("c1", "c2", Layer::new(Mark::Interval).bounds("lo", "h")),
+        "`interval * bounds(lo, h) + x(c1) | facet(c2)`");
+    // A tally or a reduction on a numeric floor keeps its own refusal toward `bin`.
+    let d = check(&cube("n1", "c2", Layer::new(Mark::Bar).transform(Transform::Sum)), &t);
+    assert_eq!(fatal(&d).len(), 1, "{:?}", fatal(&d));
+    assert!(fatal(&d)[0].contains("owns no cell to summarize into"));
+    // Rows that share a date cell are not sent to a summary that draws nothing.
+    let mut dup = t.clone();
+    dup.insert("t".to_string(), t["t"].clone().with_str("c2", s(&["p", "p", "p", "p"])));
+    let d = check(&cube("day", "c2", Layer::new(Mark::Bar)), &dup);
+    assert!(!d.iter().any(|x| x.message.contains("draws one solid in each cell")), "{:?}", fatal(&d));
+    // The floors that own cells draw, and so does every direction offered.
+    for (x, y, layer) in [
+        ("c1", "c2", Layer::new(Mark::Bar)),
+        ("n1", "n2", Layer::new(Mark::Bar).transform(Transform::Bin).transform(Transform::Mean)),
+        ("day", "c2", Layer::new(Mark::Bar).transform(Transform::Bin).transform(Transform::Mean)),
+        ("c1", "c2", Layer::new(Mark::Interval).transform(Transform::Range)),
+        ("n1", "n2", Layer::new(Mark::Point)),
+    ] {
+        let d = check(&cube(x, y, layer.clone()), &t);
+        assert!(fatal(&d).is_empty(), "{:?} on {x}/{y}: {:?}", layer.mark, fatal(&d));
+    }
 }
 
 #[test]

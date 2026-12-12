@@ -5899,6 +5899,16 @@ end
     @refuses render_svg(data(c3; name = "c3") + bar * dodge + x(:food) + y(:nutrient) + z(:amount) + color(:method)) "in `space()` is valid grammar"
     @refuses render_svg(data(c3; name = "c3") + point * jitter + x(:food) + y(:nutrient) + z(:amount)) "in `space()` is valid grammar"
     @refuses render_svg(data(c3; name = "c3") + bar * count + x(:food) + space()) "needs `y()`"
+    # A solid in the cube needs a cell of the floor, and a number owns none, so it
+    # is refused rather than drawn as an empty cube (ruled 2026-12-11). A whisker's
+    # two ends there come only from a transform that computes them.
+    n3 = data((a = [1.0, 1.0, 2.0, 2.0], b = [1.0, 2.0, 1.0, 2.0], h = [1.0, 2.0, 3.0, 4.0],
+               lo = [0.5, 1.5, 2.5, 3.5], p = ["u", "u", "v", "v"], q = ["s", "t", "s", "t"]); name = "n3")
+    @refuses render_svg(n3 + bar + x(:a) + y(:b) + z(:h)) "hold numbers, which own no cell there, so no bar would be drawn"
+    @refuses render_svg(n3 + box + x(:a) + y(:q) + z(:h)) "a `box` in the cube needs a cell of the floor"
+    @refuses render_svg(n3 + interval * range + x(:a) + y(:q) + z(:h)) "an `interval` in the cube needs a cell"
+    @refuses render_svg(n3 + interval * bounds(:lo, :h) + x(:p) + y(:q) + z(:h)) "`interval * bounds` in the cube is valid grammar"
+    @test occursin("<path ", render_svg(n3 + bar * bin * mean + x(:a) + y(:b) + z(:h)))
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point * count + x(:lon) + map()) "would be drawn as degrees"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point + x(:lon; scale = "log") + y(:lat) + map()) "warps an axis"
     # A latitude past a pole is no place, on a map or a globe, in the same words.

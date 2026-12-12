@@ -9643,6 +9643,17 @@ local({
   refused(data(c3) + bar * dodge + x(food) + y(nutrient) + z(amount) + color(method), "in `space()` is valid grammar")
   refused(data(c3) + point * jitter + x(food) + y(nutrient) + z(amount), "in `space()` is valid grammar")
   refused(data(c3) + bar * count + x(food) + space(), "needs `y()`")
+  # A solid in the cube needs a cell of the floor, and a number owns none, so it
+  # is refused rather than drawn as an empty cube (ruled 2026-12-11). A whisker's
+  # two ends there come only from a transform that computes them.
+  n3 <- data.frame(a = c(1, 1, 2, 2), b = c(1, 2, 1, 2), h = c(1, 2, 3, 4), lo = c(0.5, 1.5, 2.5, 3.5),
+                   p = c("u", "u", "v", "v"), q = c("s", "t", "s", "t"), stringsAsFactors = FALSE)
+  refused(data(n3) + bar + x(a) + y(b) + z(h), "hold numbers, which own no cell there, so no bar would be drawn")
+  refused(data(n3) + box + x(a) + y(q) + z(h), "a `box` in the cube needs a cell of the floor")
+  refused(data(n3) + interval * range + x(a) + y(q) + z(h), "an `interval` in the cube needs a cell")
+  refused(data(n3) + interval * bounds(lo, h) + x(p) + y(q) + z(h), "`interval * bounds` in the cube is valid grammar")
+  cut <- render_svg(data(n3) + bar * bin * mean + x(a) + y(b) + z(h))
+  if (!grepl("<path ", cut, fixed = TRUE)) stop("FAIL: `bar * bin * mean` on a numeric floor should draw its bars")
   g <- data.frame(lon = c(10, 10, 50), lat = c(0, 60, 30))
   refused(data(g) + point * count + x(lon) + map(), "would be drawn as degrees")
   refused(data(g) + point + x(lon, scale = "log") + y(lat) + map(), "warps an axis")
