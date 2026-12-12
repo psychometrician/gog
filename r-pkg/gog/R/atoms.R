@@ -1704,7 +1704,9 @@ cluster <- function(value, over) {
 #'   \item{`dodge`}{Places them side by side instead, so each is measured from the
 #'     same baseline and they can be compared directly. On `point` it moves each
 #'     point across its category only as far as needed so that no two points
-#'     overlap: the beeswarm.}
+#'     overlap: the beeswarm. In a cube, a cell of the floor has two directions,
+#'     so `dodge(along = "x")` or `dodge(along = "y")` says which way to set the
+#'     groups side by side.}
 #' }
 #'
 #' Both need groups: a `color`, `pattern` or `group` binding that says which mark
@@ -1717,6 +1719,11 @@ cluster <- function(value, over) {
 #' @param baseline Where the pile starts: `"zero"` (the default), `"center"` for a
 #'   stream centered on its own middle, or `"wiggle"` to minimize the movement of
 #'   the bands.
+#' @param along For `dodge` in a cube, the floor axis each cell is divided along:
+#'   `"x"` or `"y"`. A bare `dodge` in a cube is refused, since a cell has two
+#'   directions, and `along` is refused on a flat plot, where the axis that holds
+#'   the categories already fixes the direction. The axis must hold categories or
+#'   cut numbers, so that each cell has a width to divide.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @seealso [jitter()], which resolves overlap by displacing marks slightly rather
 #'   than by arranging them; [transforms] for the statistics these compose with.
@@ -1733,10 +1740,23 @@ cluster <- function(value, over) {
 #' f <- data(titanic) + bar * sum * stack(share = TRUE) + x(Class) + y(Freq) +
 #'   color(Survived)
 #'
+#' # In a cube: each cell of the floor divided along `x`, one bar for each sex.
+#' g <- data(titanic) + bar * sum * dodge(along = "x") + x(Class) + y(Survived) +
+#'   z(Freq) + color(Sex)
+#'
 #' @name stack
 #' @rdname stack
 #' @export
-dodge   <- structure(list(type = "transform", transform = "dodge"),   class = "gog_atom")
+dodge <- function(along = NULL) {
+  if (!is.null(along)) {
+    if (!is.character(along) || length(along) != 1L || is.na(along)) {
+      stop("gog: `dodge(along = )` is \"x\" or \"y\" \u2014 the floor axis each cell of a ",
+           "cube is divided along, e.g. `bar * sum * dodge(along = \"x\")`. On a flat plot ",
+           "`dodge` takes no argument.", call. = FALSE)
+    }
+  }
+  structure(list(type = "transform", transform = "dodge", along = along), class = "gog_atom")
+}
 
 # `stack` is `dodge`'s sibling — the collision modifier that accumulates along the
 # *measure* axis.  It hands every mark the same span, from a foot to a top, and
@@ -1770,9 +1790,11 @@ dodge   <- structure(list(type = "transform", transform = "dodge"),   class = "g
 # streamgraph.  Orthogonal to `share`, which scales the heights rather than
 # placing them, so the two compose.
 #
-# A *function*, where `dodge` is a bare object, because it now takes a knob —
-# `spec.R` invokes a bare transform for exactly this case, so `bar * count *
-# stack` still reads as it always did.
+# A *function*, as `dodge` is, because each takes a knob: `spec.R` invokes a
+# bare transform for exactly this case, so `bar * count * stack` still reads as
+# it always did. `dodge(along = )` is the direction a cell of a cube's floor is
+# divided along (ruled 2026-12-12); flat, `dodge` takes none, and the engine
+# refuses `along` there.
 #' @rdname stack
 #' @export
 stack <- function(share = NULL, baseline = NULL) {
@@ -1820,6 +1842,11 @@ stack <- function(share = NULL, baseline = NULL) {
 # (the numeric-vector jitterer), the way `stack`/`range` mask their base-R
 # namesakes — a DSL keeps its own vocabulary.
 #' Move points that fall on the same place apart, along the categorical axis only.
+#'
+#' A point moves only along an axis of categories, never along one that
+#' measures, so no value is changed. In a cube whose floor holds categories, a
+#' point spreads inside its cell along each of them, and its height on `z` stays
+#' exact.
 #'
 #' @param amount Spread as a multiple of the default, one number from 0 to 2.5;
 #'   default 1.  Positional: `jitter(0.5)` for half the spread. At 2.5 a point

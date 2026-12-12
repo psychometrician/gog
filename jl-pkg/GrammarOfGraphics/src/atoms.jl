@@ -809,18 +809,31 @@ p = data(cars) + bar * proportion + x(:cylinders)
 """
 const proportion = transform_atom("proportion")
 
+# A callable atom, as `stack` is: bare, `bar * dodge`; called, the direction a
+# cell of a cube's floor is divided along (ruled 2026-12-12). Flat, `dodge` takes
+# none, and the engine refuses `along` there.
 """
     dodge
+    dodge(; along)
 
 Places the marks of each group side by side, so that each is measured from the
 same baseline and they can be compared directly. On `point` it moves each point
 across its category only as far as needed to stop it touching its neighbors: the
-beeswarm.
+beeswarm. In a cube, a cell of the floor has two directions, so
+`dodge(along = "x")` or `dodge(along = "y")` says which way to set the groups
+side by side.
 
 $COLLISION_HELP
 
-`dodge` is an [`Atom`](@ref) itself, written bare, so there is nothing to call
-and nothing it returns. Join it to a mark with `*`.
+# Arguments
+- `along`: for `dodge` in a cube, the floor axis each cell is divided along,
+  `"x"` or `"y"`. A bare `dodge` in a cube is refused, since a cell has two
+  directions, and `along` is refused on a flat plot, where the axis that holds
+  the categories already fixes the direction. The axis must hold categories or
+  cut numbers, so that each cell has a width to divide.
+
+Written bare, `dodge` is an [`Atom`](@ref) itself; called, it returns one. Join
+it to a mark with `*`.
 
 # Examples
 ```julia
@@ -833,9 +846,30 @@ titanic = (travel_class = ["1st", "2nd", "3rd", "Crew", "1st", "2nd", "3rd", "Cr
 # Side by side: each bar measured from the same baseline.
 d = data(titanic) + bar * sum * dodge + x(:travel_class) + y(:people) +
     color(:survived)
+
+# In a cube: each cell of the floor divided along `x`, one bar for each sex.
+people = (travel_class = ["1st", "1st", "2nd", "2nd", "1st", "1st", "2nd", "2nd"],
+          sex = ["Male", "Female", "Male", "Female", "Male", "Female", "Male", "Female"],
+          survived = ["No", "No", "No", "No", "Yes", "Yes", "Yes", "Yes"],
+          people = [118, 4, 154, 13, 57, 140, 14, 80])
+c = data(people) + bar * sum * dodge(along = "x") + x(:travel_class) +
+    y(:survived) + z(:people) + color(:sex)
 ```
 """
-const dodge      = transform_atom("dodge")
+const dodge = Atom(:transform, Dict{Symbol,Any}(:transform => "dodge"),
+    function (args...; along = nothing)
+        isempty(args) || throw(GogError(
+            "gog: `dodge` takes its direction by name, `dodge(along = \"x\")`, the floor " *
+            "axis each cell of a cube is divided along. On a flat plot `dodge` takes no " *
+            "argument."))
+        if along !== nothing && !(along isa AbstractString)
+            throw(GogError(
+                "gog: `dodge(along = )` is \"x\" or \"y\" — the floor axis each cell of a " *
+                "cube is divided along, e.g. `bar * sum * dodge(along = \"x\")`. On a flat " *
+                "plot `dodge` takes no argument."))
+        end
+        Atom(:transform, Dict{Symbol,Any}(:transform => "dodge", :along => along))
+    end)
 
 # The fourth collision modifier: `text * repel` moves labels that overlap each
 # other, where the other three move marks that share a position. Bare like `dodge`,
@@ -1548,6 +1582,8 @@ const quantile = Atom(:transform, Dict{Symbol,Any}(:transform => "quantile"),
 
 Spread the points of a strip plot (points over categories) apart along the
 categorical axis only, so that points with the same value do not hide each other.
+In a cube whose floor holds categories, a point spreads inside its cell along
+each of them, and its height on `z` stays exact.
 
 $COLLISION_HELP
 

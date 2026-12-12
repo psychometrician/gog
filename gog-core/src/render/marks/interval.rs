@@ -334,12 +334,13 @@ impl SvgRenderer {
         // **A floor axis that owns no cell stands the whisker at its point** (ruled
         // 2026-12-12): the rows are grouped by their exact place, and the cap's arm
         // along that axis is a short fixed length, the cube's copy of the flat cap.
-        let Some((x0s, x1s)) = super::floor_extent(
+        let Some((mut x0s, mut x1s)) = super::floor_extent(
             df, (crate::transform::CELL_START, crate::transform::CELL_END),
             x_field, cat_x, SLOT_FILL, xs) else { return };
-        let Some((y0s, y1s)) = super::floor_extent(
+        let Some((mut y0s, mut y1s)) = super::floor_extent(
             df, (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER),
             y_field, cat_y, SLOT_FILL, ys) else { return };
+        super::dodge_floor(layer, df, x_field, y_field, (&mut x0s, &mut x1s), (&mut y0s, &mut y1s));
 
         let n = z_col.len().min(x0s.len()).min(y0s.len());
         if n < 2 { return; }

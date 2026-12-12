@@ -663,19 +663,62 @@ _COLLISION_FAMILY = """
     the rows, then piles the counts.
 """
 
-dodge = _helped(Atom("transform", transform="dodge"),
-                "The dodge modifier: marks that share a place, set side by side.",
-                _COLLISION_FAMILY, """
+# A callable atom, as `stack` is: used bare, `bar * dodge`; called, it takes the
+# direction a cell of a cube's floor is divided along (ruled 2026-12-12). Flat,
+# `dodge` takes none, and the engine refuses `along` there.
+class _Dodge(CallableAtom):
+    __slots__ = ()
+
+    def __call__(self, along: Optional[str] = None) -> Atom:
+        if along is not None and not isinstance(along, str):
+            raise GogError(
+                'gog: `dodge(along=)` is "x" or "y" — the floor axis each cell of a cube '
+                'is divided along, e.g. `bar * sum * dodge(along="x")`. On a flat plot '
+                "`dodge` takes no argument."
+            )
+        return Atom("transform", transform="dodge", along=along)
+
+
+dodge = with_help(_Dodge("transform", transform="dodge"), """
+    dodge(along=None)
+
+    The dodge modifier: marks that share a place, set side by side.
+
+    When several marks land in the same place, something has to decide where
+    they go. `stack`, `dodge`, `jitter` and `repel` are collision modifiers:
+    they compute no statistic, they move marks that would otherwise cover
+    each other. Like transforms they are joined with `*`, so they compose
+    with a statistic rather than replacing it: `bar * count * stack` counts
+    the rows, then piles the counts.
+
     `dodge` places the marks of each group side by side, so each is measured
     from the same baseline and they can be compared directly. On `point` it
     moves each point across its category as far as needed so that no two
-    points overlap: the beeswarm.
+    points overlap: the beeswarm. In a cube, a cell of the floor has two
+    directions, so `dodge(along="x")` or `dodge(along="y")` says which way to
+    set the groups side by side.
 
     It needs groups: a `color`, `pattern` or `group` binding that says which
     mark belongs to which group. Without one there is nothing to dodge, and
     the engine says so. `point * dodge` needs none, since the points in one
     category already overlap.
-""", """
+
+    Parameters
+    ----------
+    along : str, optional
+        For `dodge` in a cube, the floor axis each cell is divided along: "x"
+        or "y". A bare `dodge` in a cube is refused, since a cell has two
+        directions, and `along` is refused on a flat plot, where the axis that
+        holds the categories already fixes the direction. The axis must hold
+        categories or cut numbers, so that each cell has a width to divide.
+
+    Returns
+    -------
+    Atom
+        A collision modifier, joined to a mark with `*`.
+
+    Examples
+    --------
     Side by side: each bar measured from the same baseline.
 
     >>> titanic = {"travel_class": ["1st", "2nd", "3rd", "Crew"] * 2,
@@ -683,8 +726,19 @@ dodge = _helped(Atom("transform", transform="dodge"),
     ...            "people": [122, 167, 528, 673, 203, 118, 178, 212]}
     >>> d = (data(titanic) + bar * sum * dodge + x(col.travel_class)
     ...      + y(col.people) + color(col.survived))
+
+    In a cube: each cell of the floor divided along `x`, one bar for each sex.
+
+    >>> people = {"travel_class": ["1st", "1st", "2nd", "2nd"] * 2,
+    ...           "sex": ["Male", "Female"] * 4,
+    ...           "survived": ["No"] * 4 + ["Yes"] * 4,
+    ...           "people": [118, 4, 154, 13, 57, 140, 14, 80]}
+    >>> c = (data(people) + bar * sum * dodge(along="x") + x(col.travel_class)
+    ...      + y(col.survived) + z(col.people) + color(col.sex))
 """)
-"""The dodge modifier: marks that share a place, set side by side."""
+"""dodge(along=None)
+
+The dodge modifier: marks that share a place, set side by side."""
 # The fourth collision modifier, and the one whose collision is ink: `text * repel`
 # moves labels that overlap each other, where `dodge`/`stack`/`jitter` move marks
 # that share a position. Bare like `dodge`, and for the same reason — a label moves
@@ -1623,8 +1677,10 @@ jitter = with_help(_Jitter("transform", transform="jitter"), """
     When many rows share one category, their points are drawn on one line
     and cover each other. `point * jitter` moves each point a little to the
     side, within its own category, so that they can be seen. The measured
-    axis is never moved. Used bare it is the default spread; called, it
-    takes the multiple given.
+    axis is never moved. In a cube whose floor holds categories, a point
+    spreads inside its cell along each of them, and its height on `z` stays
+    exact. Used bare it is the default spread; called, it takes the
+    multiple given.
 
     Parameters
     ----------

@@ -602,6 +602,100 @@ pub(super) fn check_baseline(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: 
     }
 }
 
+/// The layer's chain as written, with its `dodge` spelled `dodge` or
+/// `dodge(along = "x")`: `bar * sum * dodge(along = "x")`. A message that names the
+/// sentence to write keeps the reader's statistic in it. The `box` a `box` mark
+/// carries is the mark's own and never written, so it is left out.
+pub(super) fn dodge_chain(layer: &Layer, along: Option<&str>) -> String {
+    std::iter::once(mark_name(&layer.mark).to_string())
+        .chain(layer.transforms.iter()
+            .filter(|t| !(layer.mark == Mark::Box && **t == Transform::Box))
+            .map(|t| match (t, along) {
+            (Transform::Dodge, Some(a)) => format!("dodge(along = \"{a}\")"),
+            _ => transform_name(t).to_string(),
+        }))
+        .collect::<Vec<_>>()
+        .join(" * ")
+}
+
+/// Which way `dodge` divides a cell of the cube's floor: `dodge(along = )`, checked
+/// for an axis of the floor, for a space with a floor, and for a cell to divide
+/// (ruled 2026-12-12).
+///
+/// **The direction is a choice only in the cube.** Flat, and in every other space,
+/// `dodge` sets the marks side by side along the axis that holds the categories, so
+/// `along` would name a direction already fixed, and it is refused rather than read
+/// as saying nothing, as `stack(baseline = )` is refused where it cannot act. In the
+/// cube it must name an axis whose column owns cells, a category or a cut: a number
+/// nothing cut is a point there, with no width to divide.
+pub(super) fn check_along(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
+) {
+    let Some(a) = layer.dodge.as_ref().and_then(|d| d.along.as_deref()) else { return };
+    if !ALONG.contains(&a) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `dodge(along = \"{a}\")` names no axis of the floor. `along` takes \
+                 `\"x\"` or `\"y\"`, the two directions a cell of a cube's floor can be \
+                 divided along; `z` is the axis the marks measure, and a pile along it is \
+                 `stack`."
+            ),
+        });
+        return;
+    }
+    // A mark `dodge` does not take is refused by `check_dodge`, and a point's swarm
+    // by `check_swarm`, each in its own terms.
+    if !layer.transforms.contains(&Transform::Dodge)
+        || mark_takes_transform(&layer.mark, &Transform::Dodge) == TransformLegality::None
+        || layer.mark == Mark::Point && space_of(spec) == SpaceKind::Space
+    {
+        return;
+    }
+    let space = space_of(spec);
+    if space != SpaceKind::Space {
+        let here = match space {
+            SpaceKind::Flat => "this plot is flat".to_string(),
+            s => format!("this plot is drawn in `{}()`", space_name(s)),
+        };
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `dodge(along = \"{a}\")` chooses which way a cell of a cube's floor is \
+                 divided, and {here}. Here `dodge` sets the marks side by side along the axis \
+                 that holds the categories, so there is no direction to choose. Drop `along`: \
+                 `{}`.",
+                dodge_chain(layer, None)
+            ),
+        });
+        return;
+    }
+    let cells = super::spaces::floor_axes_with_cells(spec, df, layer);
+    if cells.contains(&a) {
+        // A split by a floor column leaves one group in each cell, which then
+        // stands whole, as a flat `dodge` split by its own slot column does.
+        return;
+    }
+    let ch = if a == "x" { Channel::X } else { Channel::Y };
+    let Some(f) = spec.position_for(layer, &ch).map(|d| d.field.clone()) else { return };
+    let held = match df.is_some_and(|df| df.time_unit(&f).is_some()) {
+        true => "dates",
+        false => "numbers",
+    };
+    let way = match cells.first() {
+        Some(b) => format!("Divide each cell along the other axis: `dodge(along = \"{b}\")`."),
+        None => format!("To give each value of `{f}` a cell of its own, store it as text."),
+    };
+    out.push(Diagnostic {
+        kind: DiagnosticKind::Illegal,
+        message: format!(
+            "gog: `dodge(along = \"{a}\")` divides each cell of the floor along `{a}`, and \
+             `{a}({f})` holds {held} that nothing cuts into cells, so each mark stands at a \
+             point there, with no width to divide. {way}"
+        ),
+    });
+}
+
 /// **The floor's form of the note below** (ruled 2026-12-12): an `interval` in the
 /// cube on a floor of numbers groups its rows by their exact place, `x` and `y`
 /// together, and where no two rows share a place each whisker is one row's value.
@@ -1156,25 +1250,36 @@ pub(super) fn check_jitter(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &Data
     // 1. A scatter of individual points to spread — read off the shared table.
     if mark_takes_transform(&layer.mark, &Transform::Jitter) == TransformLegality::None {
         let name = mark_name(&layer.mark);
-        // The cube refuses `dodge` (a slot there is a cell of the floor), so the
-        // direction there is the cube's own (ruled 2026-12-06): a bar piles its
-        // groups with `* stack`, and a box or an interval gets a cube for each.
+        // In the cube a cell of the floor has two directions, so the side-by-side
+        // offset there names one (ruled 2026-12-12), and a bar can also pile.
+        // The direction offered is one that owns cells, since `along` names no other.
         let cube = space_of(spec) == SpaceKind::Space;
-        let fix = match layer.mark {
-            Mark::Bar if cube =>
+        let axis = super::spaces::floor_axes_with_cells(spec, Some(df), layer).first().copied();
+        let fix = match (&layer.mark, axis) {
+            (Mark::Bar, Some(a)) if cube => format!(
+                "A bar has a width; in the cube, `* dodge(along = \"{a}\")` in place of \
+                 `* jitter` sets its `color` groups side by side in each cell of the floor, \
+                 and `* stack` piles them"),
+            (Mark::Box | Mark::Interval, Some(a)) if cube => format!(
+                "Those marks have a width; in the cube, `* dodge(along = \"{a}\")` in place of \
+                 `* jitter` sets their `color` groups side by side in each cell of the floor"),
+            (Mark::Bar, None) if cube =>
                 "A bar has a width; in the cube, `* stack` in place of `* jitter` piles its \
-                 `color` groups in each cell of the floor",
-            Mark::Box | Mark::Interval if cube =>
+                 `color` groups in each cell of the floor".to_string(),
+            (Mark::Box | Mark::Interval, None) if cube =>
                 "Those marks have a width; in the cube, give each `color` group its own cube \
-                 with `| facet(<column>)`",
-            Mark::Bar | Mark::Box | Mark::Interval =>
-                "Those marks have a width; to set their `color` groups apart, `dodge` sets them side by side",
-            Mark::Line | Mark::Area | Mark::Step | Mark::Ribbon =>
-                "A connected path or filled region is one shape, not a cloud of separate points to spread",
-            Mark::Text =>
-                "A label is spread by the width of its own word, so a slot-sized nudge is the wrong \
-                 measure — `repel` moves labels by what actually overlaps, their ink",
-            _ => "jitter spreads a scatter of individual points, which this mark does not draw",
+                 with `| facet(<column>)`".to_string(),
+            _ => match layer.mark {
+                Mark::Bar | Mark::Box | Mark::Interval =>
+                    "Those marks have a width; to set their `color` groups apart, `dodge` sets them side by side",
+                Mark::Line | Mark::Area | Mark::Step | Mark::Ribbon =>
+                    "A connected path or filled region is one shape, not a cloud of separate points to spread",
+                Mark::Text =>
+                    "A label is spread by the width of its own word, so a slot-sized nudge is the wrong \
+                     measure — `repel` moves labels by what actually overlaps, their ink",
+                _ => "jitter spreads a scatter of individual points, which this mark does not draw",
+            }
+            .to_string(),
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -1333,13 +1438,25 @@ pub(super) fn check_swarm(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataF
             return;
         }
         SpaceKind::Space => {
+            // `jitter` spreads the points inside their cells instead (ruled
+            // 2026-12-12), offered where the floor holds a category for it to spread.
+            let category = [Channel::X, Channel::Y].iter().any(|ch| {
+                spec.position_for(layer, ch).is_some_and(|c| actual_type(df, &c.field) == Some(VarType::Discrete))
+            });
+            let jitter = if category {
+                " To keep the cube, `point * jitter` spreads the points inside their cells \
+                 instead, by an amount computed from the data."
+            } else {
+                ""
+            };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
-                message: "gog: `point * dodge` in a cube is valid grammar, but this engine does \
-                          not draw it: the swarm sets points apart across a category's slot on \
-                          the page, and in a cube that slot is a strip of floor seen at an \
-                          angle. Drop `z()` to draw the swarm flat."
-                    .to_string(),
+                message: format!(
+                    "gog: `point * dodge` in a cube is valid grammar, but this engine does \
+                     not draw it: the swarm sets points apart across a category's slot on \
+                     the page, and in a cube that slot is a strip of floor seen at an \
+                     angle. Drop `z()` to draw the swarm flat.{jitter}"
+                ),
             });
             return;
         }

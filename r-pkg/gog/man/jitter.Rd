@@ -15,7 +15,10 @@ reaches the edge of its category's slot, and more is refused.}
 A \code{gog_atom} joined to a mark with \code{*}.
 }
 \description{
-Move points that fall on the same place apart, along the categorical axis only.
+A point moves only along an axis of categories, never along one that
+measures, so no value is changed. In a cube whose floor holds categories, a
+point spreads inside its cell along each of them, and its height on \code{z} stays
+exact.
 }
 \examples{
 # Points moved a little sideways, so that they do not hide each other.

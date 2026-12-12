@@ -558,8 +558,9 @@ fn a_globe_draws_cut_cells_and_spikes() {
 }
 
 /// **A message in the cube offers only what the cube draws** (ruled 2026-12-06).
-/// The cube refuses `dodge`, so `bar * jitter` there is sent to `* stack`, not to
-/// `dodge`; and a `text` that summarizes is not drawn there, so its label is not
+/// The cube's `dodge` names a direction (ruled 2026-12-12), so `bar * jitter` there
+/// is sent to `dodge(along = "x")` and to `* stack`, never to a bare `dodge`; and a
+/// `text` that summarizes is not drawn there, so its label is not
 /// judged by the plane's reading, which offered `label(region)` for a mean of `z`.
 #[test]
 fn a_message_in_the_cube_offers_only_what_the_cube_draws() {
@@ -573,7 +574,8 @@ fn a_message_in_the_cube_offers_only_what_the_cube_draws() {
         s
     };
     let cube = fatal(jittered(true)).join("\n");
-    assert!(cube.contains("`* stack` in place of `* jitter`") && !cube.contains("`dodge`"), "{cube}");
+    assert!(cube.contains("`* dodge(along = \"x\")` in place of `* jitter`")
+        && cube.contains("`* stack` piles them") && !cube.contains("`dodge` sets"), "{cube}");
     let flat = fatal(jittered(false)).join("\n");
     assert!(flat.contains("`dodge` sets them side by side"), "{flat}");
 
@@ -651,13 +653,20 @@ fn a_suggestion_on_a_map_a_globe_or_in_the_cube_draws() {
     let out = fatal(&dots, &data()).join("\n");
     assert!(out.contains("in `space()` is valid grammar") && !out.contains("point * count * stack")
         && !out.contains("point * bin * stack") && out.contains("Drop `* stack`."), "{out}");
-    // An arrangement in the cube drops itself and the split it arranges, and the
-    // sentence left, given its facet, draws.
-    let mut dodged = PlotSpec::new().data("p").x("class").y("fate")
-        .layer(Layer::new(Mark::Box).transform(Transform::Dodge).encode(Channel::Color, "sex"));
-    dodged.z = Some(ChannelDef::field("n"));
-    let out = fatal(&dodged, &people).join("\n");
-    assert!(out.contains("Drop `* dodge` and `color(sex)`") && out.contains("`| facet(sex)`"), "{out}");
+    // A bare `dodge` in the cube asks which way (ruled 2026-12-12), and both
+    // sentences it offers draw.
+    let dodged = |along: Option<&str>| {
+        let mut l = Layer::new(Mark::Box).transform(Transform::Dodge).encode(Channel::Color, "sex");
+        if let Some(a) = along { l = l.dodge_along(a); }
+        let mut s = PlotSpec::new().data("p").x("class").y("fate").layer(l);
+        s.z = Some(ChannelDef::field("n"));
+        s
+    };
+    let out = fatal(&dodged(None), &people).join("\n");
+    assert!(out.contains("`box * dodge(along = \"x\")`") && out.contains("`box * dodge(along = \"y\")`"), "{out}");
+    for a in ["x", "y"] {
+        assert!(fatal(&dodged(Some(a)), &people).is_empty(), "{a}: {:?}", fatal(&dodged(Some(a)), &people));
+    }
     let mut boxes = PlotSpec::new().data("p").x("class").y("fate").layer(Layer::new(Mark::Box))
         .facet_col("sex");
     boxes.z = Some(ChannelDef::field("n"));
@@ -1707,14 +1716,15 @@ fn a_collision_modifier_is_refused_in_a_packed_panel() {
         assert!(out.iter().any(|d| d.kind == DiagnosticKind::Illegal
                                 && d.message.contains(name)),
                 "{name} was accepted in a packed panel: {:?}", msgs(&out));
-        // The direction holds for all three words: each draws flat and in
-        // `polar()`. It once said "for pieces laid end to end", which is
-        // `stack`'s alone, in an idiom ("at home") a translation cannot keep.
+        // The direction holds for all three words: each draws flat, in `polar()`
+        // and in the cube (`dodge` there with `along`, since 2026-12-12). It once
+        // said "for pieces laid end to end", which is `stack`'s alone, in an idiom
+        // ("at home") a translation cannot keep.
         let m = &out.iter()
             .find(|d| d.message.contains(name) && d.message.contains("`nest()` plot"))
             .unwrap_or_else(|| panic!("no nest refusal for {name}: {:?}", msgs(&out)))
             .message;
-        assert!(m.contains(&format!("`{name}` works on a flat plot and in `polar()`"))
+        assert!(m.contains(&format!("`{name}` works on a flat plot, in `polar()` and in `space()`"))
                 && !m.contains("at home") && !m.contains('\u{2014}'), "{m}");
     }
 }
@@ -14325,10 +14335,16 @@ fn the_spaces_say_what_they_do_not_draw() {
     let in_cube = |layer: Layer| PlotSpec::new().data("c").x("food").y("nutrient").z("amount")
         .coord(cube()).layer(layer);
 
-    // A sideways offset in the cube is not built: it would have to choose a floor
-    // direction. A pile is (2026-11-29): it stands along `z`, the bar's own axis.
+    // A sideways offset in the cube names its floor direction (ruled 2026-12-12),
+    // and a bare one asks for it. A pile needs none (2026-11-29): it stands along
+    // `z`, the bar's own axis.
     let d = check(&in_cube(Layer::new(Mark::Bar).transform(Transform::Dodge).encode(Channel::Color, "method")), &cube3);
-    assert!(says(&d, DiagnosticKind::Unsupported, "in `space()` is valid grammar"), "{:?}", msgs(&d));
+    assert!(says(&d, DiagnosticKind::Illegal, "does not say which way"), "{:?}", msgs(&d));
+    for a in ["x", "y"] {
+        let d = check(&in_cube(Layer::new(Mark::Bar).transform(Transform::Dodge).dodge_along(a)
+            .encode(Channel::Color, "method")), &cube3);
+        assert!(!d.iter().any(Diagnostic::is_fatal), "along {a} draws: {:?}", msgs(&d));
+    }
     for ts in [vec![Transform::Stack], vec![Transform::Sum, Transform::Stack]] {
         let mut l = Layer::new(Mark::Bar).encode(Channel::Color, "method");
         for t in &ts { l = l.transform(t.clone()); }
@@ -15708,4 +15724,113 @@ fn a_fields_own_ramp_beside_another_color_column_is_refused_with_ways_that_draw(
     ] {
         assert!(fatal(&drawn).is_empty(), "{}", fatal(&drawn));
     }
+}
+
+/// **The cube's `dodge` names the floor axis it divides a cell along** (ruled
+/// 2026-12-12). A cell has two directions, so a bare `dodge` there asks for one,
+/// offering only an axis that owns cells; `along` is refused on a plane, which has
+/// one direction, and must be `x` or `y`. Each sentence a message offers draws.
+#[test]
+fn the_cubes_dodge_names_the_axis_it_divides_a_cell_along() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let people = HashMap::from([("p".to_string(), DataFrame::new()
+        .with_str("class", s(&["1st", "1st", "1st", "1st", "2nd", "2nd", "2nd", "2nd"]))
+        .with_str("fate", s(&["Yes", "Yes", "Yes", "Yes", "No", "No", "No", "No"]))
+        .with_str("sex", s(&["M", "M", "F", "F", "M", "M", "F", "F"]))
+        .with_float("age", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+        .with_float("n", vec![5.0, 1.0, 4.0, 2.0, 6.0, 3.0, 7.0, 1.0]))]);
+    let fatal = |sp: &PlotSpec| check(sp, &people).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>().join("\n");
+    let cube = |l: Layer, y: &str| {
+        let mut sp = PlotSpec::new().data("p").x("class").y(y).layer(l);
+        sp.z = Some(ChannelDef::field("n"));
+        sp
+    };
+    let summed = |along: Option<&str>| {
+        let l = Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Dodge)
+            .encode(Channel::Color, "sex");
+        match along { Some(a) => l.dodge_along(a), None => l }
+    };
+
+    // Bare: which way? Both offers keep the statistic, and both draw.
+    let bare = fatal(&cube(summed(None), "fate"));
+    assert!(bare.contains("`bar * sum * dodge` in a cube does not say which way")
+        && bare.contains("`bar * sum * dodge(along = \"x\")`")
+        && bare.contains("`bar * sum * dodge(along = \"y\")`"), "{bare}");
+    for a in ["x", "y"] {
+        assert!(fatal(&cube(summed(Some(a)), "fate")).is_empty(), "{a}: {}", fatal(&cube(summed(Some(a)), "fate")));
+    }
+    // A floor axis of numbers nothing cuts gives a mark a point there, a spike
+    // for each row: only the other is offered, and `along` naming it is refused
+    // toward the other.
+    let spiked = |along: Option<&str>| {
+        let l = Layer::new(Mark::Bar).transform(Transform::Dodge).encode(Channel::Color, "sex");
+        cube(match along { Some(a) => l.dodge_along(a), None => l }, "age")
+    };
+    let spikes = fatal(&spiked(None));
+    assert!(spikes.contains("`bar * dodge(along = \"x\")`")
+        && !spikes.contains("along = \"y\""), "{spikes}");
+    let wrong = fatal(&spiked(Some("y")));
+    assert!(wrong.contains("`y(age)` holds numbers that nothing cuts")
+        && wrong.contains("`dodge(along = \"x\")`"), "{wrong}");
+    assert!(fatal(&spiked(Some("x"))).is_empty(), "{}", fatal(&spiked(Some("x"))));
+    // `z` is the measure, not a floor direction.
+    let z = fatal(&cube(summed(Some("z")), "fate"));
+    assert!(z.contains("names no axis of the floor") && z.contains("a pile along it is `stack`"), "{z}");
+    // A plane has one direction: drop `along`, and what is left draws.
+    let flat = PlotSpec::new().data("p").x("class").y("n").layer(summed(Some("x")));
+    let out = fatal(&flat);
+    assert!(out.contains("this plot is flat") && out.contains("Drop `along`: `bar * sum * dodge`"), "{out}");
+    let flat = PlotSpec::new().data("p").x("class").y("n").layer(summed(None));
+    assert!(fatal(&flat).is_empty(), "{}", fatal(&flat));
+    let polar = PlotSpec::new().data("p").x("class").y("n").coord(CoordSpace::Polar(Default::default()))
+        .layer(summed(Some("x")));
+    assert!(fatal(&polar).contains("drawn in `polar()`"), "{}", fatal(&polar));
+    // `along` with no `dodge` to read it is refused as every unread setting is.
+    let mut lone = cube(Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "sex"), "fate");
+    lone.layers[0].dodge = Some(crate::ir::DodgeSpec { along: Some("x".into()) });
+    assert!(fatal(&lone).contains("dodge"), "{}", fatal(&lone));
+    // A split the floor already places leaves one group in each cell, which stands
+    // whole, as a flat `dodge` split by its slot's own column does.
+    let floor = cube(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Dodge)
+        .dodge_along("x").encode(Channel::Color, "fate"), "fate");
+    assert!(fatal(&floor).is_empty(), "{}", fatal(&floor));
+    // A plain bar stands each row: two rows of one group in a strip are refused
+    // toward a summary, which draws.
+    let plain = cube(Layer::new(Mark::Bar).transform(Transform::Dodge).dodge_along("x")
+        .encode(Channel::Color, "sex"), "fate");
+    let out = fatal(&plain);
+    assert!(out.contains("4 of its 4 strips hold more than one row")
+        && out.contains("`bar * sum * dodge(along = \"x\")`"), "{out}");
+    // Two `dodge`s keep the statistic and the direction in the one offered.
+    let twice = cube(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Dodge)
+        .transform(Transform::Dodge).dodge_along("y").encode(Channel::Color, "sex"), "fate");
+    assert!(fatal(&twice).contains("Keep one: `bar * sum * dodge(along = \"y\")`"), "{}", fatal(&twice));
+    // The crowded cell offers the side-by-side form, and it draws.
+    let crowded = fatal(&cube(Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "sex"), "fate"));
+    assert!(crowded.contains("add `* dodge(along = \"x\")` or `* dodge(along = \"y\")`"), "{crowded}");
+}
+
+/// **A point spreads in the cube by `jitter`** (ruled 2026-12-12): along each
+/// categorical floor axis, as two flat categories spread it both ways. The swarm
+/// stays refused there, and its message offers the spread when a floor axis holds
+/// a category.
+#[test]
+fn a_point_spreads_in_the_cube_by_jitter() {
+    let fatal = |sp: &PlotSpec| check(sp, &data()).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>().join("\n");
+    let cube = |t: Transform, x: &str, y: &str| {
+        let mut sp = PlotSpec::new().data("t").x(x).y(y).layer(Layer::new(Mark::Point).transform(t));
+        sp.z = Some(ChannelDef::field("value"));
+        sp
+    };
+    assert!(fatal(&cube(Transform::Jitter, "continent", "region")).is_empty());
+    assert!(fatal(&cube(Transform::Jitter, "continent", "gdp")).is_empty());
+    let swarm = fatal(&cube(Transform::Dodge, "continent", "region"));
+    assert!(swarm.contains("`point * jitter` spreads the points"), "{swarm}");
+    // Over two numbers there is no category to spread, flat or in the cube.
+    assert!(!fatal(&cube(Transform::Jitter, "gdp", "life")).is_empty());
+    let swarm = check(&cube(Transform::Dodge, "gdp", "life"), &data()).into_iter()
+        .map(|d| d.message).collect::<Vec<_>>().join("\n");
+    assert!(!swarm.contains("point * jitter"), "{swarm}");
 }

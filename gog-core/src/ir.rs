@@ -1345,6 +1345,25 @@ pub struct StackSpec {
     pub baseline: Option<String>,
 }
 
+/// Parameters for the `dodge` collision modifier (spec §5, ruled 2026-12-12).
+///
+/// Flat, `dodge` takes no knob: it sets the groups side by side along the axis that
+/// holds the categories, and `G` groups tile the slot at `1/G` each, so nothing is
+/// left to choose. In the cube the slot is a cell of the floor, which has two
+/// directions, so the direction *is* a free choice, and the same rule that kept the
+/// knob off grants it here: `dodge(along = "x")` or `dodge(along = "y")`. A bare
+/// `dodge` in the cube is refused as ambiguous (Law 5), and `along` is refused in
+/// every other space, where there is no choice for it to make. `jitter` needs no such
+/// word: it already spreads along every categorical position axis, flat or not.
+/// Validated against `legality::ALONG`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DodgeSpec {
+    /// The floor axis each cell is divided along: `"x"` or `"y"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub along: Option<String>,
+}
+
 /// Parameters for the `cumulative` transform (spec §5).
 ///
 /// `share` is `stack(share = true)`'s twin one axis over. That one divides each
@@ -2407,6 +2426,11 @@ pub struct Layer {
     /// wire when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<StackSpec>,
+    /// Parameters for the `dodge` collision modifier, when the layer carries one:
+    /// the direction a cell of the cube's floor is divided along. `None` is the flat
+    /// `dodge`, which needs none. Absent from the wire when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dodge: Option<DodgeSpec>,
     /// Parameters for the `cumulative` transform, when the layer carries one.
     /// `None` adds the values themselves. Absent from the wire when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2468,6 +2492,7 @@ impl Layer {
             layout: None,
             cluster: None,
             stack: None,
+            dodge: None,
             cumulative: None,
             bounds: None,
             data: None,
@@ -2626,6 +2651,12 @@ impl Layer {
         b.start = Some(start.to_string());
         b.end = Some(end.to_string());
         self.bounds = Some(b);
+        self
+    }
+
+    /// Divide each cell of the cube's floor along `axis` (`bar * dodge(along = "x")`).
+    pub fn dodge_along(mut self, axis: &str) -> Self {
+        self.dodge.get_or_insert_with(DodgeSpec::default).along = Some(axis.to_string());
         self
     }
 

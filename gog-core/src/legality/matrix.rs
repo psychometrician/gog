@@ -201,6 +201,11 @@ pub(crate) const TILINGS: [&str; 2] = ["rect", "hex"];
 /// has the value in it.
 pub(crate) const BASELINES: [&str; 3] = ["zero", "center", "wiggle"];
 
+/// The directions `dodge(along = )` divides a cell of the cube's floor along: its two
+/// floor axes (ruled 2026-12-12). `z` is not one of them, being the axis the marks
+/// measure, and a pile along it is `stack`.
+pub(crate) const ALONG: [&str; 2] = ["x", "y"];
+
 // ---------------------------------------------------------------------------
 // Mark × Transform legality — the third grid's single source
 //

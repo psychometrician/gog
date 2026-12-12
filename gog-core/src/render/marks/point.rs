@@ -258,7 +258,7 @@ impl SvgRenderer {
         // `point * jitter` spreads coincident points sideways within their slot
         // (spec §5). Only a *categorical* position axis is spread — a numeric axis
         // carries a measured value jitter must not move, so its band is zero — and
-        // only in 2-D (the strip plot is a flat form). A continuous/continuous plot
+        // in every space that has a slot, flat or the cube's floor. A continuous/continuous plot
         // never reaches here: `legality::check_jitter` refuses it.
         let jitter = Jitter::resolve(layer);
         // The band is a slot's width, in pixels on the flat path. Bent into a
@@ -266,7 +266,15 @@ impl SvgRenderer {
         // units and the spread is applied to the datum *before* it is placed —
         // nudging the finished pixel would push every point the same way on the
         // page whatever angle it sits at (`bar_thickness` makes the same swap).
-        let (jx_band, jy_band) = if jitter.active && scene.is_none() {
+        // **In the cube the band is measured in category units** (ruled 2026-12-12): a
+        // slot of the floor is one unit wide, and the flat band, `JITTER_BAND` of a
+        // bar's four fifths of a slot, is the same share of it. Only a category is
+        // spread, as flat, so the floor's two categories spread a point both ways
+        // inside its cell and `z`, the measure, is never moved.
+        let (jx_band, jy_band) = if jitter.active && scene.is_some() {
+            let band = |f: &str| if df.str_col(f).is_some() { 0.80 * JITTER_BAND * jitter.amount } else { 0.0 };
+            (band(x_field), band(y_field))
+        } else if jitter.active && scene.is_none() {
             // `jitter(amount)` scales the default band, `JITTER_BAND` of a bar's
             // width; bare `jitter` is 1.0.
             let to_units = |band: f64, scale: (f64, f64), px: f64| match polar {
@@ -308,9 +316,11 @@ impl SvgRenderer {
                 }
             }
             Some(sc) => {
+                let jx = jitter.offset(i, x_vals[i], y_vals[i], 0, jx_band);
+                let jy = jitter.offset(i, x_vals[i], y_vals[i], 0x5DEECE66D, jy_band);
                 let p = sc.to_screen(
-                    unit_norm(x_vals[i], xs),
-                    unit_norm(y_vals[i], ys),
+                    unit_norm(x_vals[i] + jx, xs),
+                    unit_norm(y_vals[i] + jy, ys),
                     unit_norm(z_vals[i], zs),
                 );
                 (p.x, p.y, p.depth)

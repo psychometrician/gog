@@ -340,7 +340,22 @@ pub(super) fn check_chain_jobs(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
     // (`chain_message`): the running-total sentence spoke of a `stack` asked for
     // shares that `text * flow * cumulative` never wrote (2026-10-13).
     let lays_out = [&a, &b].iter().any(|t| is_whole_picture(t));
+    // Two `dodge`s with a direction offer the chain with one, keeping its
+    // statistic and its `along`, since a bare `dodge` is refused in the cube
+    // (ruled 2026-12-12).
+    let along = layer.dodge.as_ref().and_then(|d| d.along.as_deref());
     let message = match (job, [&a, &b].contains(&&Transform::Cumulative)) {
+        _ if a == Transform::Dodge && b == Transform::Dodge && along.is_some() => {
+            let mut one = layer.clone();
+            if let Some(i) = one.transforms.iter().rposition(|t| *t == Transform::Dodge) {
+                one.transforms.remove(i);
+            }
+            format!(
+                "gog: `{m} * dodge * dodge` names `dodge` twice. Each transform does its job \
+                 once, so one of the two would be discarded. Keep one: `{}`.",
+                super::collision::dodge_chain(&one, along)
+            )
+        }
         _ if [&a, &b].contains(&&Transform::Contour) =>
             contour_chain_message(spec, layer, if a == Transform::Contour { &b } else { &a }),
         (Job::Scale, _) if [&a, &b].contains(&&Transform::Density) =>

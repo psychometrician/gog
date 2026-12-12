@@ -149,6 +149,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   is zero. Each level must be above the smallest value in the table and below the
   largest, and is listed once. `at` must be written with its name, because a
   number without one is `levels`, and `at` together with `levels` is refused.
+- **In the cube, `dodge(along = )` sets the groups of a cell side by side, and
+  `point * jitter` spreads the points that share a cell.** A cell of the floor
+  has two directions, so `dodge` there names the one it divides along:
+  `data(titanic) + bar * sum * dodge(along = "y") + x(class) + y(survived) +
+  z(n) + color(sex)` draws the men and the women of each cell side by side. It
+  works on `bar`, `box` and `interval`. A bare `dodge` in the cube is refused,
+  and its message offers each direction, as a sentence that draws; `along` is
+  refused on a flat plot and in `polar()`, and so is `along` naming `"z"` or an
+  axis of numbers that nothing cuts. `point * jitter` moves each point inside its cell along every floor axis
+  that holds a category, and never along `z`. In 0.6.5 both were refused in the
+  cube. The swarm, `point * dodge`, is still refused there, and its message now
+  offers `point * jitter`. The messages for a cell that holds more than one row
+  and for a bar's `jitter` in the cube now offer `dodge(along = )` too.
 
 ### Changed
 

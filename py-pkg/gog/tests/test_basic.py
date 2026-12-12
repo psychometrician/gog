@@ -5681,9 +5681,9 @@ ok("a flat zone with group() names every transform that gives it sides")
 # --- A refusal offers a sentence that runs ----------------------------------------------
 # Ruled 2026-12-06, from the 0.6.5 release audit. A date column on a spike is refused as
 # `scale = "time"` is; ticks all outside the axis are told its range; a cut zone with a
-# group offers `| facet()`; and in the cube a bar's `jitter` is sent to `* stack`, which
-# the cube draws, not to `dodge`, which it refuses. The same block runs in all four
-# bindings.
+# group offers `| facet()`; and in the cube a bar's `jitter` is sent to
+# `dodge(along="x")` and to `* stack`, both of which the cube draws (the direction since
+# 2026-12-12). The same block runs in all four bindings.
 def _said(p):
     try:
         render_svg(p)
@@ -5704,7 +5704,11 @@ _jittered = _said(data({"k": ["a", "a", "b", "b"], "m": ["p", "q", "p", "q"], "n
 assert "`z(when)` holds dates" in _dated, _dated
 assert "outside the axis, which runs from about" in _ticked, _ticked
 assert "write `| facet(side)`" in _grouped, _grouped
-assert "`* stack` in place of `* jitter`" in _jittered and "`dodge`" not in _jittered, _jittered
+assert ('`* dodge(along = "x")` in place of `* jitter`' in _jittered
+        and "`* stack` piles them" in _jittered), _jittered
+assert _said(data({"k": ["a", "a", "b", "b"], "m": ["p", "q", "p", "q"], "n": [1.0, 2.0, 3.0, 4.0]},
+                  name="b")
+             + bar * sum * dodge(along="x") + x(col.k) + y(col.m) + z(col.n) + color(col.m)) == ""
 ok("a refusal offers a sentence that runs (a dated spike, ticks off the axis, a cut zone's group, the cube's jitter)")
 
 
@@ -5729,8 +5733,12 @@ assert "summarize the rows left in each cell with `bar * sum`" in _crowded, _cro
 assert "`surface * density(levels = 5) + x(east) + y(north) + space()`" in _sheet, _sheet
 assert _said(data(_p, name="p") + bar * sum + x(col.k) + y(col.m) + z(col.n) + color(col.sex)
              | facet(col.sex)) == "", "the crowded cell's offer draws"
+# A bare `dodge` in the cube asks which way (ruled 2026-12-12), and the direction it
+# offers draws.
 _arranged = _said(data(_p, name="p") + box * dodge + x(col.k) + y(col.m) + z(col.n) + color(col.sex))
-assert "Drop `* dodge` and `color(sex)`" in _arranged, _arranged
+assert '`box * dodge(along = "x")`' in _arranged, _arranged
+assert _said(data(_p, name="p") + box * dodge(along="x") + x(col.k) + y(col.m) + z(col.n)
+             + color(col.sex)) == "", "the direction offered draws"
 assert _said(data(_p, name="p") + box + x(col.k) + y(col.m) + z(col.n) | facet(col.sex)) == "", \
     "an arrangement's offer draws"
 _svg = render_svg(data({"k": list("aabbcc")}, name="k") + bar * count + x(col.k) + color(col.count))
@@ -6929,9 +6937,9 @@ _c3 = {"food": ["bread", "bread", "rice", "rice"], "nutrient": ["fat"] * 4,
 _refused(lambda: data(_c3, name="c3") + bar + x(col.food) + y(col.nutrient) + z(col.amount)
          + color(col.method), "draws one solid in each cell")
 _refused(lambda: data(_c3, name="c3") + bar * dodge + x(col.food) + y(col.nutrient) + z(col.amount)
-         + color(col.method), "in `space()` is valid grammar")
-_refused(lambda: data(_c3, name="c3") + point * jitter + x(col.food) + y(col.nutrient) + z(col.amount),
-         "in `space()` is valid grammar")
+         + color(col.method), "does not say which way")
+assert "<circle" in render_svg(data(_c3, name="c3") + point * jitter + x(col.food) + y(col.nutrient)
+                               + z(col.amount))
 _refused(lambda: data(_c3, name="c3") + bar * count + x(col.food) + space(), "needs `y()`")
 # A solid in the cube needs a cell of the floor, and a number owns none, so a
 # box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
@@ -7645,3 +7653,29 @@ assert len(_bands) >= 3 and all('fill-opacity="0.300"' in b for b in _bands) and
 _refused(lambda: render_svg(_two + x(col.x) + y(col.y) + point + color(col.k) + zone * density(levels=3)),
          "Write `color(k)` before the marks")
 ok("a category splits a density's bands, and their own density beside it is refused")
+
+
+# --- The cube's `dodge` names the floor axis it divides a cell along -----------------------
+# Ruled 2026-12-12. `along` reaches the wire only when set; a bare `dodge` in a cube asks
+# which way; `along` is refused on a flat plot; and `point * jitter` draws in the cube. The
+# same block runs in all four bindings.
+_people = {"travel_class": ["1st", "1st", "2nd", "2nd"] * 2, "sex": ["Male", "Female"] * 4,
+           "fate": ["No"] * 4 + ["Yes"] * 4, "n": [118.0, 4.0, 154.0, 13.0, 57.0, 140.0, 14.0, 80.0]}
+_along = (data(_people, name="people") + bar * sum * dodge(along="x") + x(col.travel_class)
+          + y(col.fate) + z(col.n) + color(col.sex))
+_bare = data(_people, name="people") + bar * sum * dodge + x(col.travel_class) + y(col.n) + color(col.sex)
+assert _along._wire()[0]["layers"][0]["dodge"] == {"along": "x"}
+assert "dodge" not in _bare._wire()[0]["layers"][0]
+assert "<svg" in render_svg(_along)
+_refused(lambda: data(_people, name="people") + bar * sum * dodge + x(col.travel_class) + y(col.fate)
+         + z(col.n) + color(col.sex), '`bar * sum * dodge(along = "y")`')
+_refused(lambda: data(_people, name="people") + bar * sum * dodge(along="x") + x(col.travel_class)
+         + y(col.n) + color(col.sex), "this plot is flat")
+try:
+    dodge(along=1)
+    raise AssertionError("`dodge(along=1)` was accepted")
+except GogError as e:
+    assert '`dodge(along=)` is "x" or "y"' in str(e), str(e)
+assert "<circle" in render_svg(data(_people, name="people") + point * jitter + x(col.travel_class)
+                               + y(col.fate) + z(col.n))
+ok("the cube's dodge names its axis, and a point spreads there by jitter")

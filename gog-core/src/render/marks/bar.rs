@@ -479,11 +479,12 @@ impl SvgRenderer {
         // number or a date nothing cut is a point, so the bar there is a line at its
         // place, the globe's spike in the cube. A width would have to come from the
         // gaps between unrelated rows, which is why it is not a thin column.
-        let (Some((x0s, x1s)), Some((y0s, y1s))) = edges else {
+        let (Some((mut x0s, mut x1s)), Some((mut y0s, mut y1s))) = edges else {
             self.write_spikes_3d(svg, layer, df, whole, xs, ys, zs, x_field, y_field, z_field,
                 cat_x, cat_y, color_map, ramp, clip, scene, z_base);
             return;
         };
+        super::dodge_floor(layer, df, x_field, y_field, (&mut x0s, &mut x1s), (&mut y0s, &mut y1s));
 
         let n = z_col.len().min(x0s.len()).min(y0s.len());
         if n == 0 { return; }
@@ -574,11 +575,31 @@ impl SvgRenderer {
         scene: &Scene,
         z_base: f64,
     ) {
-        let (Some(z_col), Some(px), Some(py)) = (
+        let (Some(z_col), Some(mut px), Some(mut py)) = (
             df.float_col(z_field),
             super::floor_places(df, x_field, cat_x),
             super::floor_places(df, y_field, cat_y),
         ) else { return };
+        // **A dodged spike stands at its strip's center** (ruled 2026-12-12): the axis
+        // `along` names owns cells (`legality::check_along`), so its slot is divided as
+        // a solid's is, and the spike, having no width, stands in the middle of its part.
+        if let Some(along) = layer.dodge.as_ref().and_then(|d| d.along.as_deref()) {
+            let (field, cats, cut, places) = match along {
+                "y" => (y_field, cat_y, (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER), &mut py),
+                _ => (x_field, cat_x, (crate::transform::CELL_START, crate::transform::CELL_END), &mut px),
+            };
+            if let Some((mut lo, mut hi)) = super::cell_edges(df, cut, field, cats, 0.80, 1.0) {
+                let mut none = (Vec::new(), Vec::new());
+                if along == "y" {
+                    super::dodge_floor(layer, df, x_field, y_field, (&mut none.0, &mut none.1), (&mut lo, &mut hi));
+                } else {
+                    super::dodge_floor(layer, df, x_field, y_field, (&mut lo, &mut hi), (&mut none.0, &mut none.1));
+                }
+                for (i, p) in places.iter_mut().enumerate() {
+                    if let (Some(a), Some(b)) = (lo.get(i), hi.get(i)) { *p = (a + b) / 2.0; }
+                }
+            }
+        }
         let n = z_col.len().min(px.len()).min(py.len());
         if n == 0 { return; }
         let base = unit_norm(crate::render::clamp_in(z_base, zs), zs);

@@ -4927,8 +4927,9 @@ end
 # A refusal offers a sentence that runs (ruled 2026-12-06, from the 0.6.5 release
 # audit). A date column on a spike is refused as `scale = "time"` is; ticks all outside
 # the axis are told its range; a cut zone with a group offers `| facet()`; and in the
-# cube a bar's `jitter` is sent to `* stack`, which the cube draws, not to `dodge`,
-# which it refuses. The same block runs in all four bindings.
+# cube a bar's `jitter` is sent to `dodge(along = "x")` and to `* stack`, both of which
+# the cube draws (the direction since 2026-12-12). The same block runs in all four
+# bindings.
 @testset "a refusal offers a sentence that runs" begin
     said(p) = try
         render_svg(p); ""
@@ -4947,7 +4948,10 @@ end
     @test occursin("`z(when)` holds dates", dated)
     @test occursin("outside the axis, which runs from about", ticked)
     @test occursin("write `| facet(side)`", grouped)
-    @test occursin("`* stack` in place of `* jitter`", jittered) && !occursin("`dodge`", jittered)
+    @test occursin("`* dodge(along = \"x\")` in place of `* jitter`", jittered) &&
+          occursin("`* stack` piles them", jittered)
+    @test said(data((k = ["a", "a", "b", "b"], m = ["p", "q", "p", "q"], n = [1.0, 2.0, 3.0, 4.0])) +
+               bar * sum * dodge(along = "x") + x(:k) + y(:m) + z(:n) + color(:m)) == ""
 end
 
 # An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5 test
@@ -4976,8 +4980,11 @@ end
     @test occursin("summarize the rows left in each cell with `bar * sum`", crowded)
     @test occursin("`surface * density(levels = 5) + x(east) + y(north) + space()`", sheet)
     @test said(data(p) + bar * sum + x(:k) + y(:m) + z(:n) + color(:sex) | facet(:sex)) == ""
-    @test occursin("Drop `* dodge` and `color(sex)`",
+    # A bare `dodge` in the cube asks which way (ruled 2026-12-12), and the
+    # direction it offers draws.
+    @test occursin("`box * dodge(along = \"x\")`",
                    said(data(p) + box * dodge + x(:k) + y(:m) + z(:n) + color(:sex)))
+    @test said(data(p) + box * dodge(along = "x") + x(:k) + y(:m) + z(:n) + color(:sex)) == ""
     @test said(data(p) + box + x(:k) + y(:m) + z(:n) | facet(:sex)) == ""
     svg = render_svg(data((k = ["a", "a", "b", "b", "c", "c"],)) + bar * count + x(:k) + color(:count))
     @test Base.count(">2<", svg) == 1
@@ -5965,8 +5972,8 @@ end
     c3 = (food = ["bread", "bread", "rice", "rice"], nutrient = ["fat", "fat", "fat", "fat"],
           method = ["raw", "fried", "raw", "fried"], amount = [1.0, 2.0, 3.0, 4.0])
     @refuses render_svg(data(c3; name = "c3") + bar + x(:food) + y(:nutrient) + z(:amount) + color(:method)) "draws one solid in each cell"
-    @refuses render_svg(data(c3; name = "c3") + bar * dodge + x(:food) + y(:nutrient) + z(:amount) + color(:method)) "in `space()` is valid grammar"
-    @refuses render_svg(data(c3; name = "c3") + point * jitter + x(:food) + y(:nutrient) + z(:amount)) "in `space()` is valid grammar"
+    @refuses render_svg(data(c3; name = "c3") + bar * dodge + x(:food) + y(:nutrient) + z(:amount) + color(:method)) "does not say which way"
+    @test occursin("<circle", render_svg(data(c3; name = "c3") + point * jitter + x(:food) + y(:nutrient) + z(:amount)))
     @refuses render_svg(data(c3; name = "c3") + bar * count + x(:food) + space()) "needs `y()`"
     # A solid in the cube needs a cell of the floor, and a number owns none, so a
     # box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
@@ -6608,4 +6615,30 @@ end
     @test length(inks) == 2
     @refuses render_svg(data(two) + x(:x) + y(:y) + point + color(:k) +
                         zone * density(levels = 3)) "Write `color(k)` before the marks"
+end
+
+# The cube's `dodge` names the floor axis it divides a cell along, and a point
+# spreads there by `jitter` (ruled 2026-12-12). `along` reaches the wire only when
+# set; a bare `dodge` in a cube asks which way; `along` is refused on a flat plot;
+# and `point * jitter` draws in the cube. The same block runs in all four bindings.
+@testset "the cube's dodge names its axis, and a point spreads there by jitter" begin
+    people = (travel_class = ["1st", "1st", "2nd", "2nd", "1st", "1st", "2nd", "2nd"],
+              sex = ["Male", "Female", "Male", "Female", "Male", "Female", "Male", "Female"],
+              fate = ["No", "No", "No", "No", "Yes", "Yes", "Yes", "Yes"],
+              n = [118.0, 4.0, 154.0, 13.0, 57.0, 140.0, 14.0, 80.0])
+    along = data(people) + bar * sum * dodge(along = "x") + x(:travel_class) + y(:fate) +
+            z(:n) + color(:sex)
+    bare = data(people) + bar * sum * dodge + x(:travel_class) + y(:n) + color(:sex)
+    spec, _ = GrammarOfGraphics.wire(along)
+    @test spec["layers"][1]["dodge"] == Dict(:along => "x")
+    spec, _ = GrammarOfGraphics.wire(bare)
+    @test !haskey(spec["layers"][1], "dodge")
+    @test occursin("<svg", render_svg(along))
+    @refuses render_svg(data(people) + bar * sum * dodge + x(:travel_class) + y(:fate) + z(:n) +
+                        color(:sex)) "`bar * sum * dodge(along = \"y\")`"
+    @refuses render_svg(data(people) + bar * sum * dodge(along = "x") + x(:travel_class) + y(:n) +
+                        color(:sex)) "this plot is flat"
+    @refuses dodge(along = 1) "`dodge(along = )` is \"x\" or \"y\""
+    @test occursin("<circle", render_svg(data(people) + point * jitter + x(:travel_class) +
+                                         y(:fate) + z(:n)))
 end

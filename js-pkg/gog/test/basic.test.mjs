@@ -5430,8 +5430,9 @@ test("a flat zone with group() names every transform that gives it sides", () =>
 // A refusal offers a sentence that runs (ruled 2026-12-06, from the 0.6.5 release
 // audit). A date column on a spike is refused as `scale: "time"` is; ticks all outside
 // the axis are told its range; a cut zone with a group offers `| facet()`; and in the
-// cube a bar's `jitter` is sent to `* stack`, which the cube draws, not to `dodge`,
-// which it refuses. The same block runs in all four bindings.
+// cube a bar's `jitter` is sent to `dodge({ along: "x" })` and to `* stack`, both of
+// which the cube draws (the direction since 2026-12-12). The same block runs in all
+// four bindings.
 test("a refusal offers a sentence that runs", () => {
   const said = (p) => { try { render_svg(p); return ""; } catch (e) { return e.message; } };
   const dated = said(plot(data({ lon: [-60, 60], lat: [0, 0],
@@ -5446,7 +5447,10 @@ test("a refusal offers a sentence that runs", () => {
   assert.ok(dated.includes("`z(when)` holds dates"), dated);
   assert.ok(ticked.includes("outside the axis, which runs from about"), ticked);
   assert.ok(grouped.includes("write `| facet(side)`"), grouped);
-  assert.ok(jittered.includes("`* stack` in place of `* jitter`") && !jittered.includes("`dodge`"), jittered);
+  assert.ok(jittered.includes('`* dodge(along = "x")` in place of `* jitter`')
+    && jittered.includes("`* stack` piles them"), jittered);
+  assert.equal(said(plot(data({ k: ["a", "a", "b", "b"], m: ["p", "q", "p", "q"], n: [1, 2, 3, 4] }),
+    layer(bar, sum, dodge({ along: "x" })), x(col.k), y(col.m), z(col.n), color(col.m))), "");
 });
 
 // An offer draws in the space it was made in (ruled 2026-12-07, from the 0.6.5 test
@@ -5471,8 +5475,12 @@ test("an offer draws in its own space, and a key of one value prints it once", (
   assert.ok(sheet.includes("`surface * density(levels = 5) + x(east) + y(north) + space()`"), sheet);
   assert.equal(said(plot(data(p), layer(bar, sum), x(col.k), y(col.m), z(col.n), color(col.sex),
     across(col.sex))), "", "the crowded cell's offer draws");
+  // A bare `dodge` in the cube asks which way (ruled 2026-12-12), and the direction
+  // it offers draws.
   const arranged = said(plot(data(p), layer(box, dodge), x(col.k), y(col.m), z(col.n), color(col.sex)));
-  assert.ok(arranged.includes("Drop `* dodge` and `color(sex)`"), arranged);
+  assert.ok(arranged.includes('`box * dodge(along = "x")`'), arranged);
+  assert.equal(said(plot(data(p), layer(box, dodge({ along: "x" })), x(col.k), y(col.m), z(col.n),
+    color(col.sex))), "", "the direction offered draws");
   assert.equal(said(plot(data(p), box, x(col.k), y(col.m), z(col.n), across(col.sex))), "",
     "an arrangement's offer draws");
   const svg = render_svg(plot(data({ k: [..."aabbcc"] }), layer(bar, count), x(col.k), color(col.count)));
@@ -6756,9 +6764,9 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
   refuses(() => render_svg(plot(d, layer(bar), x(col.food), y(col.nutrient), z(col.amount), color(col.method))),
     /draws one solid in each cell/);
   refuses(() => render_svg(plot(d, layer(bar, dodge), x(col.food), y(col.nutrient), z(col.amount), color(col.method))),
-    /in `space\(\)` is valid grammar/);
-  refuses(() => render_svg(plot(d, layer(point, jitter), x(col.food), y(col.nutrient), z(col.amount))),
-    /in `space\(\)` is valid grammar/);
+    /does not say which way/);
+  assert.ok(render_svg(plot(d, layer(point, jitter), x(col.food), y(col.nutrient), z(col.amount)))
+    .includes("<circle"));
   refuses(() => render_svg(plot(d, layer(bar, count), x(col.food), space())), /needs `y\(\)`/);
   // A solid in the cube needs a cell of the floor, and a number owns none, so a
   // box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
@@ -7193,4 +7201,30 @@ test("a category splits a density's bands, and their own density beside it is re
     `one see-through color per category: ${[...inks]}`);
   refuses(() => render_svg(plot(data(two), x(col.x), y(col.y), point, color(col.k),
     layer(zone, density({ levels: 3 })))), /Write `color\(k\)` before the marks/);
+});
+
+// The cube's `dodge` names the floor axis it divides a cell along, and a point
+// spreads there by `jitter` (ruled 2026-12-12). `along` reaches the wire only when
+// set; a bare `dodge` in a cube asks which way; `along` is refused on a flat plot;
+// and `point * jitter` draws in the cube. The same block runs in all four bindings.
+test("the cube's dodge names its axis, and a point spreads there by jitter", () => {
+  const people = data({
+    travel_class: ["1st", "1st", "2nd", "2nd", "1st", "1st", "2nd", "2nd"],
+    sex: ["Male", "Female", "Male", "Female", "Male", "Female", "Male", "Female"],
+    fate: ["No", "No", "No", "No", "Yes", "Yes", "Yes", "Yes"],
+    n: [118, 4, 154, 13, 57, 140, 14, 80],
+  });
+  const along = plot(people, layer(bar, sum, dodge({ along: "x" })), x(col.travel_class),
+    y(col.fate), z(col.n), color(col.sex));
+  const bare = plot(people, layer(bar, sum, dodge), x(col.travel_class), y(col.n), color(col.sex));
+  assert.deepEqual(along.spec.layers[0].dodge, { along: "x" });
+  assert.equal(bare.spec.layers[0].dodge, undefined);
+  assert.ok(render_svg(along).includes("<svg"));
+  refuses(() => render_svg(plot(people, layer(bar, sum, dodge), x(col.travel_class), y(col.fate),
+    z(col.n), color(col.sex))), /`bar \* sum \* dodge\(along = "y"\)`/);
+  refuses(() => render_svg(plot(people, layer(bar, sum, dodge({ along: "x" })), x(col.travel_class),
+    y(col.n), color(col.sex))), /this plot is flat/);
+  refuses(() => dodge({ along: 1 }), /`dodge\(\{ along: … \}\)` is "x" or "y"/);
+  assert.ok(render_svg(plot(people, layer(point, jitter), x(col.travel_class), y(col.fate),
+    z(col.n))).includes("<circle"));
 });

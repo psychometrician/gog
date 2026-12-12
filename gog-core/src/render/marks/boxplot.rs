@@ -375,12 +375,13 @@ impl SvgRenderer {
         // A written `gap` replaces it, and the share of a cut cell, as on a `bar`.
         let slot_fill = layer.style.gap.map_or(0.62, |g| 1.0 - g);
         let cut_fill = layer.style.gap.map_or(1.0, |g| 1.0 - g);
-        let Some((x0s, x1s)) = super::cell_edges(
+        let Some((mut x0s, mut x1s)) = super::cell_edges(
             df, (crate::transform::CELL_START, crate::transform::CELL_END),
             x_field, cat_x, slot_fill, cut_fill) else { return };
-        let Some((y0s, y1s)) = super::cell_edges(
+        let Some((mut y0s, mut y1s)) = super::cell_edges(
             df, (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER),
             y_field, cat_y, slot_fill, cut_fill) else { return };
+        super::dodge_floor(layer, df, x_field, y_field, (&mut x0s, &mut x1s), (&mut y0s, &mut y1s));
 
         let n = z_col.len().min(x0s.len()).min(y0s.len());
         if n < 2 { return; }

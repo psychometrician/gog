@@ -3113,9 +3113,17 @@ export declare function cluster(value?: Column | {
  * or `group()` binding; without one there is nothing to dodge, and gog says
  * so. On `point` it moves each point across its category only as far as
  * needed so that no two points overlap: the beeswarm, which needs no groups.
+ * In a cube, a cell of the floor has two directions, so
+ * `dodge({ along: "x" })` or `dodge({ along: "y" })` says which way to set the
+ * groups side by side. Write `dodge` bare on a flat plot.
  *
- * Write `dodge` bare, without parentheses. Calling it, as `dodge()`, throws a
- * `GogError`, because it takes no arguments.
+ * @param {object} [options] Settings, by name.
+ * @param {"x"|"y"} [options.along] For `dodge` in a cube, the floor axis each
+ *   cell is divided along. A bare `dodge` in a cube is refused, since a cell has
+ *   two directions, and `along` is refused on a flat plot, where the axis that
+ *   holds the categories already fixes the direction. The axis must hold
+ *   categories or cut numbers, so that each cell has a width to divide.
+ * @returns {Atom} The transform, with its settings.
  *
  * @example
  * const titanic = {
@@ -3127,8 +3135,30 @@ export declare function cluster(value?: Column | {
  * // Side by side: each bar measured from the same baseline.
  * const d = plot(data(titanic), layer(bar, sum, dodge),
  *   x(col.travel_class), y(col.people), color(col.survived));
+ *
+ * // In a cube: each cell of the floor divided along `x`, one bar for each sex.
+ * const people = {
+ *   travel_class: ["1st", "1st", "2nd", "2nd", "1st", "1st", "2nd", "2nd"],
+ *   sex: ["Male", "Female", "Male", "Female", "Male", "Female", "Male", "Female"],
+ *   survived: ["No", "No", "No", "No", "Yes", "Yes", "Yes", "Yes"],
+ *   people: [118, 4, 154, 13, 57, 140, 14, 80],
+ * };
+ * const c = plot(data(people), layer(bar, sum, dodge({ along: "x" })),
+ *   x(col.travel_class), y(col.survived), z(col.people), color(col.sex));
  */
-export declare const dodge: Atom;
+export declare const dodge: Atom & {
+  (options?: {
+    /**
+     * For `dodge` in a cube, the floor axis each cell is divided along. A bare
+     * `dodge` in a cube is refused, since a cell has two directions, and
+     * `along` is refused on a flat plot, where the axis that holds the
+     * categories already fixes the direction. The axis must hold categories or
+     * cut numbers, so that each cell has a width to divide.
+     */
+    along?: "x" | "y";
+  }): Atom;
+  (along?: "x" | "y"): Atom;
+};
 
 /**
  * Pile the marks of each group end to end, so that the height of the pile is
@@ -3204,7 +3234,9 @@ export declare const stack: Atom & {
  * values and then piles the sums.
  *
  * It moves points only along an axis of categories, never along one that
- * measures, so no value is changed. Write `jitter` bare for the usual spread,
+ * measures, so no value is changed. In a cube whose floor holds categories, a
+ * point spreads inside its cell along each of them, and its height on `z` stays
+ * exact. Write `jitter` bare for the usual spread,
  * or call it to scale the spread.
  *
  * @param {number} [amount] The spread as a multiple of the usual one, from 0 to

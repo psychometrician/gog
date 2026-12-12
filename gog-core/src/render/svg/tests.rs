@@ -17672,3 +17672,148 @@ fn a_category_splits_a_densitys_rings_into_one_estimate_per_category() {
     let svg = SvgRenderer::default().render(&plot(banded(Mark::Zone, 3).encode(Channel::Group, "k")), &data);
     assert!(regions(&svg).len() > 2, "each group's bands, not one region per group: {:?}", regions(&svg));
 }
+
+/// The screen box of the solids' faces in a cube, and the center of each top face
+/// by its fill (a solid's top is the face drawn in the group's own color).
+fn solids_box_and_tops(svg: &str, fills: &[&str]) -> ((f64, f64, f64, f64), Vec<(f64, f64)>) {
+    let (mut x0, mut x1, mut y0, mut y1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+    let mut tops = vec![(0.0, 0.0); fills.len()];
+    for l in svg.lines().filter(|l| l.trim_start().starts_with("<path d=\"M") && l.contains("fill-opacity")) {
+        let Some(d) = l.split("d=\"M").nth(1).and_then(|r| r.split('"').next()) else { continue };
+        let pts: Vec<(f64, f64)> = d.trim_end_matches(" Z").split(" L").filter_map(|p| {
+            let (x, y) = p.trim().split_once(',')?;
+            Some((x.parse().ok()?, y.parse().ok()?))
+        }).collect();
+        for &(x, y) in &pts {
+            x0 = x0.min(x); x1 = x1.max(x); y0 = y0.min(y); y1 = y1.max(y);
+        }
+        if let Some(k) = fills.iter().position(|f| l.contains(&format!("fill=\"{f}\""))) {
+            let n = pts.len() as f64;
+            tops[k] = (pts.iter().map(|p| p.0).sum::<f64>() / n, pts.iter().map(|p| p.1).sum::<f64>() / n);
+        }
+    }
+    ((x0, x1, y0, y1), tops)
+}
+
+/// **The cube's `dodge` divides a cell into one strip per group, along the axis it
+/// names** (ruled 2026-12-12). Two groups of one height in one cell fill exactly
+/// the footprint one undivided bar fills, as two flat dodged bars share a slot;
+/// undivided, the two stand inside one another, and divided along `x` or along `y`
+/// their tops move apart in two different directions. A box is divided the same way.
+#[test]
+fn a_cube_dodge_divides_the_cell_along_the_axis_it_names() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let fills = ["#4e79a7", "#f28e2b"];
+    let t: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p", "p"])).with_str("b", s(&["u", "u"]))
+        .with_str("g", s(&["one", "two"])).with_float("v", vec![3.0, 3.0]))]);
+    let draw = |along: Option<&str>| {
+        let mut l = Layer::new(Mark::Bar).transform(Transform::Sum).encode(Channel::Color, "g");
+        if let Some(a) = along { l = l.transform(Transform::Dodge).dodge_along(a); }
+        let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").x("a").y("b").z("v")
+            .coord(CoordSpace::Space(SpaceView::default())).layer(l), &t);
+        assert!(!svg.contains("NaN"), "{along:?} lost a corner");
+        solids_box_and_tops(&svg, &fills)
+    };
+    let (whole, inside) = draw(None);
+    let (bx, along_x) = draw(Some("x"));
+    let (by, along_y) = draw(Some("y"));
+    for (b, name) in [(bx, "x"), (by, "y")] {
+        for (u, v) in [(b.0, whole.0), (b.1, whole.1), (b.2, whole.2), (b.3, whole.3)] {
+            assert!((u - v).abs() < 0.01, "along {name} the solids fill {b:?}, one bar {whole:?}");
+        }
+    }
+    let moved = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0, a.1 - b.1);
+    let (dx, dy) = (moved(along_x[1], inside[1]), moved(along_y[1], inside[1]));
+    assert!(dx.0.hypot(dx.1) > 5.0 && dy.0.hypot(dy.1) > 5.0, "the strip moves the top: {dx:?} {dy:?}");
+    let cross = (dx.0 * dy.1 - dx.1 * dy.0) / (dx.0.hypot(dx.1) * dy.0.hypot(dy.1));
+    assert!(cross.abs() > 0.3, "along x and along y move it the same way: {dx:?} {dy:?}");
+
+    // A box: four rows in each group of the one cell, divided along `y`.
+    let rows: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", s(&["p"; 8])).with_str("b", s(&["u"; 8]))
+        .with_str("g", s(&["one", "one", "one", "one", "two", "two", "two", "two"]))
+        .with_float("v", vec![1.0, 2.0, 3.0, 4.0, 1.0, 2.0, 3.0, 4.0]))]);
+    let boxed = |along: Option<&str>| {
+        let mut l = Layer::new(Mark::Box).encode(Channel::Color, "g");
+        if let Some(a) = along { l = l.transform(Transform::Dodge).dodge_along(a); }
+        SvgRenderer::default().render(&PlotSpec::new().data("t").x("a").y("b").z("v")
+            .coord(CoordSpace::Space(SpaceView::default())).layer(l), &rows)
+    };
+    let (one, two) = (boxed(None), boxed(Some("y")));
+    assert!(!two.contains("NaN") && one != two, "the boxes are divided");
+    let (ob, _) = solids_box_and_tops(&one, &fills);
+    let (tb, _) = solids_box_and_tops(&two, &fills);
+    assert!((ob.0 - tb.0).abs() < 0.01 && (ob.1 - tb.1).abs() < 0.01, "{ob:?} {tb:?}");
+}
+
+/// **A cube's point spreads by `jitter` inside its cell** (ruled 2026-12-12), along
+/// each floor axis that holds a category and never along one of numbers. Rows at one
+/// place scatter; the spread is seeded, so the same sentence draws the same plot;
+/// and over one category and one number the dots stay on one line, the category's.
+#[test]
+fn a_cube_point_spreads_by_jitter_inside_its_cell() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let dots = |svg: &str| svg.split("<circle").skip(1).filter_map(|c| {
+        let num = |k: &str| c.split(&format!("{k}=\"")).nth(1)?.split('"').next()?.parse::<f64>().ok();
+        Some((num("cx")?, num("cy")?))
+    }).collect::<Vec<_>>();
+    let draw = |b: DataFrame, jitter: bool| {
+        let t = HashMap::from([("t".to_string(), b.with_str("a", s(&["p"; 6]))
+            .with_float("v", vec![5.0; 6]))]);
+        let l = Layer::new(Mark::Point);
+        SvgRenderer::default().render(&PlotSpec::new().data("t").x("a").y("b").z("v")
+            .coord(CoordSpace::Space(SpaceView::default()))
+            .layer(if jitter { l.transform(Transform::Jitter) } else { l }), &t)
+    };
+    let cats = || DataFrame::new().with_str("b", s(&["u"; 6]));
+    let still = dots(&draw(cats(), false));
+    assert!(still.windows(2).all(|w| (w[0].0 - w[1].0).abs() < 0.01 && (w[0].1 - w[1].1).abs() < 0.01),
+            "unjittered, the six stand at one place: {still:?}");
+    let spread = dots(&draw(cats(), true));
+    assert_eq!(spread.len(), 6);
+    let mut xs: Vec<i64> = spread.iter().map(|p| (p.0 * 10.0) as i64).collect();
+    xs.sort_unstable();
+    xs.dedup();
+    assert!(xs.len() >= 5, "the six spread: {spread:?}");
+    assert_eq!(draw(cats(), true), draw(cats(), true), "the spread is seeded");
+    // Over two categories the dots leave a line; over one category and one number
+    // they keep to the category's direction.
+    let off_line = |p: &[(f64, f64)]| {
+        let (a, b) = (p[0], p[1]);
+        p.iter().map(|c| ((b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)).abs()
+            / (b.0 - a.0).hypot(b.1 - a.1)).fold(0.0_f64, f64::max)
+    };
+    assert!(off_line(&spread) > 1.0, "two categories spread both ways: {spread:?}");
+    let number = dots(&draw(DataFrame::new().with_float("b", vec![1.0; 6]), true));
+    assert!(off_line(&number) < 0.05, "a number is never moved: {number:?}");
+}
+
+/// **A dodged whisker and a dodged spike take their strip's middle** (ruled
+/// 2026-12-12). A whisker's rows pair as low and high, and both of a pair share its
+/// group's strip; a spike, on a floor axis of numbers, stands at the middle of its
+/// strip along the axis that owns cells.
+#[test]
+fn a_cube_dodge_moves_a_whisker_and_a_spike_to_their_strips() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let lines = |svg: &str| svg.split("<line").skip(1).filter_map(|c| {
+        let num = |k: &str| c.split(&format!("{k}=\"")).nth(1)?.split('"').next()?.parse::<f64>().ok();
+        Some((num("x1")?, num("x2")?))
+    }).collect::<Vec<_>>();
+    let draw = |mark: Mark, t: &Transform, b: DataFrame, along: Option<&str>| {
+        let rows = HashMap::from([("t".to_string(), b.with_str("a", s(&["p"; 4]))
+            .with_str("g", s(&["one", "one", "two", "two"]))
+            .with_float("v", vec![1.0, 3.0, 2.0, 4.0]))]);
+        let mut l = Layer::new(mark).transform(t.clone()).encode(Channel::Color, "g");
+        if let Some(a) = along { l = l.transform(Transform::Dodge).dodge_along(a); }
+        SvgRenderer::default().render(&PlotSpec::new().data("t").x("a").y("b").z("v")
+            .coord(CoordSpace::Space(SpaceView::default())).layer(l), &rows)
+    };
+    let whisker = |along| draw(Mark::Interval, &Transform::Range, DataFrame::new().with_str("b", s(&["u"; 4])), along);
+    let (one, two) = (whisker(None), whisker(Some("x")));
+    assert!(!two.contains("NaN") && one != two, "the whiskers move apart");
+    let spike = |along| draw(Mark::Bar, &Transform::Sum, DataFrame::new().with_float("b", vec![1.0, 2.0, 1.0, 2.0]), along);
+    let (one, two) = (spike(None), spike(Some("x")));
+    assert!(!two.contains("NaN"), "a spike lost its place");
+    assert_ne!(lines(&one), lines(&two), "the spikes move to their strips");
+}

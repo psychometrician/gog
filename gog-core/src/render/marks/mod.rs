@@ -574,6 +574,26 @@ fn floor_extent(
     Some((p.iter().map(|v| v - half).collect(), p.iter().map(|v| v + half).collect()))
 }
 
+/// **The cube's `dodge`: each cell divided into one strip per group, along the floor
+/// axis `dodge(along = )` names** (ruled 2026-12-12). The footprints arrive as each
+/// mark computed them (`cell_edges`, or `floor_extent` for a whisker), and only the
+/// named axis's pair is narrowed, so the groups of a cell share it as the flat groups
+/// share a slot: together they take exactly the width one undivided mark would. A
+/// layer with one group, or no direction, is left as it came.
+fn dodge_floor(
+    layer: &Layer, df: &DataFrame, x_field: &str, y_field: &str,
+    x: (&mut [f64], &mut [f64]), y: (&mut [f64], &mut [f64]),
+) {
+    let Some(along) = layer.dodge.as_ref().and_then(|d| d.along.as_deref()) else { return };
+    let Some(d) = Dodge::resolve_without(layer, df, &[x_field, y_field]) else { return };
+    let (lo, hi) = if along == "y" { y } else { x };
+    for i in 0..lo.len().min(hi.len()) {
+        let (a, b) = d.strip(i, lo[i], hi[i]);
+        lo[i] = a;
+        hi[i] = b;
+    }
+}
+
 /// The order to paint solids standing on the cube's floor: far foot first.
 ///
 /// **The sorted unit is the footprint, not the solid** (spec §15). Every slot mark
@@ -748,11 +768,18 @@ impl Dodge {
     /// Counted in, `color(continent) + pattern(era)` over `x(continent)` cut every slot
     /// into ten lanes, one per continent and era, and filled two of them.
     fn resolve(layer: &Layer, df: &DataFrame, slot_field: &str) -> Option<Dodge> {
+        Dodge::resolve_without(layer, df, &[slot_field])
+    }
+
+    /// `resolve`, leaving out every column that makes the slot. Flat that is the one
+    /// position axis; in the cube a cell is made by both floor columns, and a split by
+    /// either is one value inside it.
+    fn resolve_without(layer: &Layer, df: &DataFrame, slot_fields: &[&str]) -> Option<Dodge> {
         if !layer.transforms.iter().any(|t| matches!(t, Transform::Dodge)) {
             return None;
         }
         let fields: Vec<&str> = crate::legality::split_fields_of(layer).into_iter()
-            .filter(|f| *f != slot_field)
+            .filter(|f| !slot_fields.contains(f))
             .collect();
         let ranks = crate::transform::split_rank(df, &fields)?;
         let groups = ranks.iter().max().map_or(0, |m| m + 1);
@@ -775,6 +802,18 @@ impl Dodge {
     /// which points share a tile and so can collide (`point.rs`).
     fn rank(&self, row: usize) -> Option<usize> {
         self.ranks.get(row).copied()
+    }
+
+    /// The strip of `lo ..= hi` the mark on `row` stands in: the span cut into one
+    /// equal strip per group, in the groups' order. An unknown group keeps the whole.
+    fn strip(&self, row: usize, lo: f64, hi: f64) -> (f64, f64) {
+        match self.ranks.get(row) {
+            Some(&k) => {
+                let w = (hi - lo) / self.count();
+                (lo + k as f64 * w, lo + (k as f64 + 1.0) * w)
+            }
+            None => (lo, hi),
+        }
     }
 
     /// The position-axis offset (same units as `slot`) for the mark on `row`. An

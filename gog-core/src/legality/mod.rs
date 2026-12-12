@@ -436,6 +436,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // with an origin to spend. Structural, so it sits with `check_stack` rather
         // than in the df-gated block below.
         check_baseline(&mut out, spec, layer);
+        // `dodge(along = )`: a floor axis, the cube, and a cell to divide.
+        check_along(&mut out, spec, df, layer);
         // A running total is drawn on the marks that draw a measure, and made of a
         // measurement that adds up (spec §5).
         check_cumulative(&mut out, spec, layer);

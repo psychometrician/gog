@@ -8402,9 +8402,9 @@ local({
 # A message offers a sentence that runs (ruled 2026-12-06, from the 0.6.5
 # release audit). A date column on a spike is refused as `scale = "time"` is;
 # ticks all outside the axis are told its range; a cut zone with a group offers
-# `| facet()`; and in the cube a bar's `jitter` is sent to `* stack`, which the
-# cube draws, not to `dodge`, which it refuses. The same block runs in all four
-# bindings.
+# `| facet()`; and in the cube a bar's `jitter` is sent to `dodge(along = "x")` and
+# to `* stack`, both of which the cube draws (the direction since 2026-12-12). The
+# same block runs in all four bindings.
 # ---------------------------------------------------------------------------
 local({
   said <- function(p) tryCatch({ render_svg(p); "" }, error = function(e) conditionMessage(e))
@@ -8420,8 +8420,9 @@ local({
   if (!grepl("`z(when)` holds dates", dated, fixed = TRUE) ||
       !grepl("outside the axis, which runs from about", ticked, fixed = TRUE) ||
       !grepl("write `| facet(side)`", grouped, fixed = TRUE) ||
-      !grepl("`* stack` in place of `* jitter`", jittered, fixed = TRUE) ||
-      grepl("`dodge`", jittered, fixed = TRUE))
+      !grepl("`* dodge(along = \"x\")` in place of `* jitter`", jittered, fixed = TRUE) ||
+      !grepl("`* stack` piles them", jittered, fixed = TRUE) ||
+      nzchar(said(data(b) + bar * sum * dodge(along = "x") + x(k) + y(m) + z(n) + color(m))))
     stop("FAIL: a message should offer a sentence that runs: ",
          paste(dated, ticked, grouped, jittered, sep = "\n"))
   cat("PASS: a refusal offers a sentence that runs (a dated spike, ticks off the axis, a cut zone's group, the cube's jitter)\n")
@@ -8457,10 +8458,13 @@ local({
          paste(piled, counted, crowded, sheet, sep = "\n"))
   if (nzchar(said(data(p) + bar * sum + x(k) + y(m) + z(n) + color(sex) | facet(sex))))
     stop("FAIL: the crowded cell's offer should draw")
+  # A bare `dodge` in the cube asks which way (ruled 2026-12-12), and the
+  # direction it offers draws.
   arranged <- said(data(p) + box * dodge + x(k) + y(m) + z(n) + color(sex))
-  if (!grepl("Drop `* dodge` and `color(sex)`", arranged, fixed = TRUE) ||
+  if (!grepl("`box * dodge(along = \"x\")`", arranged, fixed = TRUE) ||
+      nzchar(said(data(p) + box * dodge(along = "x") + x(k) + y(m) + z(n) + color(sex))) ||
       nzchar(said(data(p) + box + x(k) + y(m) + z(n) | facet(sex))))
-    stop("FAIL: an arrangement in the cube should be dropped with its split: ", arranged)
+    stop("FAIL: a bare dodge in the cube should be offered a direction that draws: ", arranged)
   k <- data.frame(k = c("a", "a", "b", "b", "c", "c"))
   svg <- render_svg(data(k) + bar * count + x(k) + color(count))
   if (lengths(regmatches(svg, gregexpr(">2<", svg))) != 1 || grepl("linearGradient", svg))
@@ -9712,8 +9716,9 @@ local({
                    method = c("raw", "fried", "raw", "fried"), amount = c(1, 2, 3, 4),
                    stringsAsFactors = FALSE)
   refused(data(c3) + bar + x(food) + y(nutrient) + z(amount) + color(method), "draws one solid in each cell")
-  refused(data(c3) + bar * dodge + x(food) + y(nutrient) + z(amount) + color(method), "in `space()` is valid grammar")
-  refused(data(c3) + point * jitter + x(food) + y(nutrient) + z(amount), "in `space()` is valid grammar")
+  refused(data(c3) + bar * dodge + x(food) + y(nutrient) + z(amount) + color(method), "does not say which way")
+  if (!grepl("<circle", render_svg(data(c3) + point * jitter + x(food) + y(nutrient) + z(amount)), fixed = TRUE))
+    stop("FAIL: `point * jitter` should draw in the cube")
   refused(data(c3) + bar * count + x(food) + space(), "needs `y()`")
   # A solid in the cube needs a cell of the floor, and a number owns none, so a
   # box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
@@ -10327,4 +10332,34 @@ local({
           render_svg(data(two) + x(x) + y(y) + point + color(k) + zone * density(levels = 3)),
           "Write `color(k)` before the marks")
   cat("PASS: a category splits a density's bands, and their own density beside it is refused\n")
+})
+
+# ---------------------------------------------------------------------------
+# The cube's `dodge` names the floor axis it divides a cell along, and a point
+# spreads there by `jitter` (ruled 2026-12-12). `along` reaches the wire only when
+# set; a bare `dodge` in a cube asks which way; `along` is refused on a flat plot;
+# and `point * jitter` draws in the cube. The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  people <- data.frame(class = rep(c("1st", "1st", "2nd", "2nd"), 2),
+                       sex = rep(c("Male", "Female"), 4),
+                       fate = rep(c("No", "Yes"), each = 4),
+                       n = c(118, 4, 154, 13, 57, 140, 14, 80))
+  wire <- function(p) jsonlite::fromJSON(gog:::wire_json(p), simplifyVector = FALSE)$spec$layers[[1]]
+  along <- data(people) + bar * sum * dodge(along = "x") + x(class) + y(fate) + z(n) + color(sex)
+  bare <- data(people) + bar * sum * dodge + x(class) + y(n) + color(sex)
+  if (!identical(wire(along)$dodge, list(along = "x")) || !is.null(wire(bare)$dodge))
+    stop("FAIL: `dodge(along = )` should send its direction, and a bare `dodge` nothing")
+  if (!grepl("<svg", render_svg(along), fixed = TRUE))
+    stop("FAIL: a cube's `dodge(along = \"x\")` should draw")
+  refuses("a bare `dodge` in a cube",
+          render_svg(data(people) + bar * sum * dodge + x(class) + y(fate) + z(n) + color(sex)),
+          "`bar * sum * dodge(along = \"y\")`")
+  refuses("`along` on a flat plot",
+          render_svg(data(people) + bar * sum * dodge(along = "x") + x(class) + y(n) + color(sex)),
+          "this plot is flat")
+  refuses("`along` that is not text", dodge(along = 1), "`dodge(along = )` is \"x\" or \"y\"")
+  if (!grepl("<circle", render_svg(data(people) + point * jitter + x(class) + y(fate) + z(n)), fixed = TRUE))
+    stop("FAIL: `point * jitter` should draw in a cube")
+  cat("PASS: the cube's dodge names its axis, and a point spreads there by jitter\n")
 })

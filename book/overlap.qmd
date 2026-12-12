@@ -134,6 +134,23 @@ data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
 *"Given the gapminder eras: points derived by dodge, x is continent, y is life,
 color by era."*
 
+A plot that binds `z` is drawn in a cube, and there a slot is a cell of the
+floor, which can be divided along `x` or along `y`. So a sentence that dodges a
+`bar`, `box` or `interval` in the cube names the direction with
+`dodge(along = "x")` or `dodge(along = "y")`, as
+[Space](space.qmd#counts-already-in-the-table) shows. The swarm is not drawn
+in a cube, and `point * jitter` spreads the points there instead. On a flat
+plot `dodge` divides a slot only along the axis that holds the categories, so
+it takes no `along`:
+
+```{r}
+#| error: true
+data(gm_eras) + bar * mean * dodge(along = "x") + x(continent) + y(life) +
+  color(era)
+```
+
+The message says to drop `along`: `bar * mean * dodge`.
+
 ## `stack`: piled up, not side by side {#stack-piled-up-not-side-by-side}
 
 Side by side, two eras' populations never show what they add up to, and when the
@@ -817,9 +834,12 @@ it. gog never draws a point at a value that was not measured, not even to keep
 points from covering each other. (ggplot2's `geom_jitter()` spreads in both directions by default, by up to
 0.4 of the smallest gap between values on each axis. On rounded data, such as
 whole numbers, that draws a point off its measured value, which is why gog
-spreads along one axis only.) On a
+spreads only along an axis that holds categories.) On a
 horizontal strip, with the category on `y`, the spread is vertical instead.
 `jitter` always spreads the categorical axis and leaves the measured one exact.
+In a cube with a category on both floor axes, `jitter` spreads each point
+along both, and its height on `z` stays exact ([Points that share a
+cell](space.qmd#points-that-share-a-cell)).
 
 The spread is *deterministic*: it is computed from the data, not at random, so
 the same plot drawn twice is the same picture. One sentence always means one

@@ -673,15 +673,51 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                 // take the offset is refused by its own check. Nor is it said of a mark
                 // the cube rules out (a line, a step, an area, a ribbon): its own
                 // refusal says why, and this one would call the sentence valid.
-                if !(layer.mark == Mark::Bar && *o == Transform::Stack)
-                    && !(layer.mark == Mark::Point && *o == Transform::Dodge)
+                //
+                // **A point spreads in the cube, and a cell divides along a named
+                // axis** (ruled 2026-12-12). `jitter` moves a point along every
+                // categorical position axis, flat or not, so the floor's two
+                // categories spread it both ways inside its cell, as two flat
+                // categories do. `dodge` tiles a slot in one direction, and a cell has
+                // two, so it draws once `dodge(along = )` names one (`check_along`)
+                // and a bare one asks for it.
+                let along = layer.dodge.as_ref().is_some_and(|d| d.along.is_some());
+                let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
+                if *o == Transform::Dodge && along {
+                    // `check_along` says the rest.
+                } else if *o == Transform::Dodge
+                    && matches!(layer.mark, Mark::Bar | Mark::Box | Mark::Interval)
+                    && super::positions::z_refusal_kind(&layer.mark) != DiagnosticKind::Illegal
+                    && !super::spaces::floor_axes_with_cells(spec, table, layer).is_empty()
+                {
+                    let ways: Vec<String> = super::spaces::floor_axes_with_cells(spec, table, layer)
+                        .into_iter()
+                        .map(|a| format!("`{}`", super::collision::dodge_chain(layer, Some(a))))
+                        .collect();
+                    let ways = match ways.as_slice() {
+                        [one] => format!("Write {one}: the other axis holds numbers nothing \
+                                          cuts, which give a mark a point and no width there."),
+                        _ => format!("Write {} to set the groups side by side along `x`, or {} \
+                                      along `y`.", ways[0], ways[1]),
+                    };
+                    out.push(Diagnostic {
+                        kind: DiagnosticKind::Illegal,
+                        message: format!(
+                            "gog: `{}` in a cube does not say which way to set the \
+                             groups side by side: a cell of the floor has two directions, \
+                             along `x` and along `y`. {ways}",
+                            super::collision::dodge_chain(layer, None)
+                        ),
+                    });
+                    continue;
+                } else if !(layer.mark == Mark::Bar && *o == Transform::Stack)
+                    && !(layer.mark == Mark::Point && matches!(o, Transform::Dodge | Transform::Jitter))
                     && mark_takes_transform(&layer.mark, o) != TransformLegality::None
                     && super::positions::z_refusal_kind(&layer.mark) != DiagnosticKind::Illegal
                 {
                     let o = transform_name(o);
                     // A spike stands at a point, where a summary is refused toward
                     // `bin`, so it is not offered there (ruled 2026-12-12).
-                    let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
                     let summarize = if layer.mark == Mark::Bar && !bar_is_spike(spec, table, layer) {
                         " To draw one bar for each cell instead, summarize the rows: \
                          `bar * sum` or `bar * mean`."
@@ -1927,7 +1963,8 @@ pub(super) fn check_nest(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
                     "gog: `{n}` decides what happens when two marks land in the same place, and \
                      in a `nest()` plot none can: the packing gives every piece its own region, \
                      which is what makes the areas add up to the panel. Drop `{n}`; the shares \
-                     are the same without it. `{n}` works on a flat plot and in `polar()`."
+                     are the same without it. `{n}` works on a flat plot, in `polar()` and \
+                     in `space()`."
                 ),
             });
         }
@@ -2215,6 +2252,19 @@ pub(super) fn uncut_floor(spec: &PlotSpec, df: &DataFrame, layer: &Layer) -> Vec
         .collect()
 }
 
+/// The floor axes of the cube whose column owns cells, `"x"` then `"y"`: a category,
+/// or a number `bin` cut (ruled 2026-12-12). These are the directions
+/// `dodge(along = )` can divide a cell along, so a message offers only these. Without
+/// the table every bound axis counts, as `uncut_floor` cannot be asked.
+pub(super) fn floor_axes_with_cells(spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer) -> Vec<&'static str> {
+    let loose: Vec<Channel> = df.map(|df| uncut_floor(spec, df, layer).into_iter().map(|(c, _)| c).collect())
+        .unwrap_or_default();
+    [(Channel::X, "x"), (Channel::Y, "y")].into_iter()
+        .filter(|(ch, _)| spec.position_for(layer, ch).is_some() && !loose.contains(ch))
+        .map(|(_, a)| a)
+        .collect()
+}
+
 /// **A solid in the cube needs a cell of the floor to stand on** (ruled
 /// 2026-12-11, found by the MATLAB sweep, spec §19.5). `bar + x(a) + y(b) + z(h)`
 /// over two numeric columns drew the cube and nothing in it, with nothing said,
@@ -2454,10 +2504,16 @@ pub(super) fn check_spike(
 /// continent in each cell and draws, where `color(continent)` over two numbers puts
 /// every continent in every bin.
 pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer) {
+    // **A dodged cell holds one solid in each strip** (ruled 2026-12-12): with
+    // `dodge(along = )` the groups stand side by side, so what must be alone is a
+    // group in its cell, and two rows of one group would stand inside one another in
+    // the same strip. A bare `dodge` in the cube is refused before this matters.
+    let dodged = layer.transforms.contains(&Transform::Dodge)
+        && layer.dodge.as_ref().is_some_and(|d| d.along.is_some());
     if space_of(spec) != SpaceKind::Space
         || !matches!(layer.mark, Mark::Bar | Mark::Box | Mark::Interval)
-        || layer.transforms.iter().any(|t| matches!(t,
-            Transform::Dodge | Transform::Stack | Transform::Jitter))
+        || layer.transforms.iter().any(|t| matches!(t, Transform::Stack | Transform::Jitter))
+        || (layer.transforms.contains(&Transform::Dodge) && !dodged)
     {
         return;
     }
@@ -2473,10 +2529,16 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
     let splits: Vec<&str> = split_fields_of(layer).into_iter()
         .filter(|f| df.str_col(f).is_some())
         .collect();
-    let summarizes = layer.mark != Mark::Bar || !layer.transforms.is_empty();
+    let summarizes = layer.mark != Mark::Bar
+        || layer.transforms.iter().any(|t| !matches!(t, Transform::Dodge));
     let cuts = layer.transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density));
     if cuts {
         if splits.is_empty() { return }
+    }
+    // A summary leaves one row per group in each cell, so a dodged one fills its
+    // strips one solid each; only a plain dodged bar can crowd a strip.
+    if dodged && summarizes {
+        return;
     }
     let text = |f: &str, r: usize| -> String {
         df.str_col(f).and_then(|c| c.get(r).cloned())
@@ -2494,6 +2556,9 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
     }
     if let Some(p) = layer.encodings.get(&Channel::Play) {
         keys.push(p.field.as_str());
+    }
+    if dodged {
+        keys.extend(splits.iter().copied());
     }
     type Cell = (std::collections::HashSet<Vec<String>>, Vec<std::collections::HashSet<String>>);
     let mut cells: HashMap<Vec<String>, Cell> = HashMap::new();
@@ -2513,6 +2578,21 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
     }
     let crowded = cells.values().filter(|c| c.0.len() > 1).count();
     if crowded == 0 {
+        return;
+    }
+    if dodged {
+        let a = layer.dodge.as_ref().and_then(|d| d.along.as_deref()).unwrap_or("x");
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `bar * dodge(along = \"{a}\")` stands one bar for each group in each \
+                 cell of the floor, and {crowded} of its {} strips hold more than one row, so \
+                 those bars would be drawn inside one another and only the largest would \
+                 show. To draw one bar for each group, summarize the rows: \
+                 `bar * sum * dodge(along = \"{a}\")` or `bar * mean * dodge(along = \"{a}\")`.",
+                cells.len()
+            ),
+        });
         return;
     }
     // **The column the message names is one that splits a cell** (2026-11-29). It
@@ -2558,6 +2638,16 @@ pub(super) fn check_cube_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
                 " To pile them in one bar in each cell, add `* stack` and `color({s})`."),
             _ => String::new(),
         };
+        // **Or side by side** (ruled 2026-12-12): `dodge(along = )` gives each group
+        // a strip of the cell, offered where it clears every strip, as the facet is.
+        let axes = floor_axes_with_cells(spec, Some(df), layer);
+        let side = if (summarizes || cleared_by(s)) && axes.len() == 2 {
+            format!(" To set them side by side in each cell, add `* dodge(along = \"x\")` \
+                     or `* dodge(along = \"y\")`.")
+        } else {
+            String::new()
+        };
+        let pile = format!("{pile}{side}");
         if cleared_by(s) || summarizes || layer.mark != Mark::Bar {
             ways.push(format!("To show each `{s}`, give it its own cube with `| facet({s})`, \
                                or its own frame with `play({s})`.{pile}"));

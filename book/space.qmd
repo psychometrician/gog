@@ -517,7 +517,8 @@ be drawn inside one another, so gog refuses the sentence:
 data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(sex)
 ```
 
-The message offers three ways: `| facet(sex)`, `play(sex)` and `* stack`.
+The message offers four ways: `| facet(sex)`, `play(sex)`, `* stack`, and
+`* dodge` with `along = "x"` or `along = "y"`.
 `| facet(sex)` gives each sex its own cube.
 There were 1,731 men aboard and 470 women, so this plot also writes
 [`proportion`](counting.qmd#proportion-relative-frequency). In a facet,
@@ -557,10 +558,70 @@ pieces show who was in the group. Of the 673 crew members who did not survive,
 670 were men. Among the first-class passengers who survived, the women's piece
 is more than twice the men's, 141 against 62.
 
+`* dodge(along = )` also keeps one cube, and sets the two groups side by side
+in each cell instead of piling them. On a flat plot the bar measures along one
+axis, so [`dodge`](overlap.qmd#dodge-side-by-side-instead-of-on-top) can divide
+its slot only along the other. In the cube the slot is a cell of the floor, and
+a cell has two directions, along `x` and along `y`, so the sentence names one
+with `along`. Here each cell is divided along `y`, the axis of `survived`:
+
+```{r}
+data(titanic) + bar * sum * dodge(along = "y") + x(class) + y(survived) + z(n) +
+  color(sex) + space(turn = 210, tilt = 30)
+```
+
+*"Given titanic: bars derived by sum and dodge along y, x is class, y is
+survived, z is n, color by sex, turned 210, tilted 30."*
+
+Each bar starts at the floor, so you compare the men and the women of a cell
+by height. Among the third-class passengers who survived, the two bars are
+almost the same height, 88 men and 90 women. With `along = "x"`, each cell is
+divided along `class` instead. A bare `dodge` in the cube does not say which
+way, so gog refuses it:
+
+```{r}
+#| error: true
+data(titanic) + bar * sum * dodge + x(class) + y(survived) + z(n) + color(sex)
+```
+
+The message offers both directions, `dodge(along = "x")` and
+`dodge(along = "y")`.
+
+### Points that share a cell {#points-that-share-a-cell}
+
+A plain `point` in the cube draws each row at the place its three values give.
+With a category on both floor axes, the countries of one continent and one era
+are all on one vertical line, so countries with close values cover one another:
+
+```{r}
+data(gm_eras) + point + x(continent) + y(era) + z(life)
+```
+
+*"Given the gapminder eras: points, x is continent, y is era, z is life."*
+
+On a flat plot,
+[`jitter`](overlap.qmd#jitter-spread-sideways-along-the-category) spreads such
+points along the axis that holds the category, and never along the one that
+holds the measurement. Here both floor axes hold categories, so each point
+moves along `x` and along `y` inside its cell, and its height on `z` stays
+exact:
+
+```{r}
+data(gm_eras) + point * jitter + x(continent) + y(era) + z(life)
+```
+
+*"Given the gapminder eras: points derived by jitter, x is continent, y is era,
+z is life."*
+
+The points of each continent and era form a small cloud, and the height of each
+point is still that country's life expectancy. As on a flat plot, the spread is computed
+from the data, so the same sentence always draws the same plot.
+
 ## `interval` and `box` in the cube {#interval-and-box-in-the-cube}
 
 A mean per cell hides how far the values in that cell spread, and the spread is
-often the question. A bar is not the only mark that is drawn in a slot and
+often the question. The cloud of points above shows every value, but it does not
+summarize the spread. A bar is not the only mark that is drawn in a slot and
 measures along the other axis. In the cube, a slot is a cell of the floor. An `interval` does the same with a whisker, which
 spans a range from end to end, and a `box` does it with its quartiles and its
 median. So all three can be drawn in the cube, each on one *cell* of the floor,
@@ -1121,22 +1182,23 @@ and it is refused for the same reason. On the floor a `zone` is on a face of
 the cube, not among the data, so it is drawn ([A layer on the
 floor](#a-layer-on-the-floor)).
 
-Two collision modifiers, `dodge` and `jitter`, are not drawn in the cube
-either. On a flat plot, `dodge` sets the bars that share a slot side by
-side, and `jitter` spreads points within one. In the cube a slot is a cell of
-the floor, and moving a mark across the cell means choosing a direction on the
-floor, along `x` or along `y`, and gog does not choose one. `stack`
-is drawn, because a pile moves its pieces along `z`, the axis the bar already
-measures ([Counts already in the table](#counts-already-in-the-table)):
+The swarm, `point * dodge`, is not drawn in the cube. On a flat plot it moves
+each point across its slot on the page, only as far as it must to touch no
+other point. In the cube the slot is a cell of the floor seen at an angle, so a
+distance on the page is not a distance across the cell:
 
 ```{r}
 #| error: true
-data(gm_eras) + point * jitter + x(continent) + y(era) + z(life)
+data(gm_eras) + point * dodge + x(continent) + y(era) + z(life)
 ```
 
-So nothing can set two bars side by side inside one cell, and a plain bar is
-refused when a cell holds more than one row. Bars in the cube are solids, and two in one
-cell are drawn inside one another, so only the largest shows. The
+The message offers two ways: drop `z()` to draw the swarm flat, or keep the
+cube and spread the points with `point * jitter`, as in [Points that share a
+cell](#points-that-share-a-cell).
+
+A plain bar is refused when a cell holds more than one row. Bars in the cube are
+solids, and two in one cell would be drawn inside one another, so only the
+largest would show. The
 `gm_eras` table has many countries in each cell of continent and era:
 
 ```{r}
@@ -1147,7 +1209,7 @@ data(gm_eras) + bar + x(continent) + y(era) + z(life)
 The message offers `bar * sum` or `bar * mean`, which draw one bar for each
 cell, as in [Transforms in the cube](#transforms-in-the-cube). When a column
 such as `color(sex)` splits each cell into groups, the message also offers
-`| facet()`, `play()` and `* stack`, as the Titanic plots in
+`| facet()`, `play()`, `* stack` and `* dodge(along = )`, as the Titanic plots in
 [Counts already in the table](#counts-already-in-the-table) showed.
 
 A box needs a cell for its body, and a number that nothing cuts owns no cell
@@ -1185,13 +1247,12 @@ sentences rather than draw a plot with one of your columns left out.
 
 This chapter drew plots in a cube. Binding `z` places a mark in three
 dimensions, and `space()` sets the opening angle. `path` draws a route through
-the cube. A transform cuts or groups by each
-position the mark does not measure along, so `bar * bin` draws a 3-D histogram.
-`bar * mean` draws one bar in each cell of the floor, `* stack` piles a cell's
-groups, and `interval` and `box` show each cell's spread. On a floor of numbers
-a bar is a spike and a whisker is drawn at each place. `* floor` draws a layer
-flat on the floor. A facet draws one cube per panel, and turning the plot
-changes only the view.
+the cube. A transform cuts or groups by each position the mark does not measure
+along, so `bar * bin` draws a 3-D histogram and `bar * mean` draws one bar in
+each cell. `* stack` piles a cell's groups, `* dodge(along = "y")` sets them
+side by side, and `point * jitter` spreads the points in a cell. `interval` and `box` show each cell's
+spread. On a floor of numbers a bar is a spike. `* floor` draws a layer flat on
+the floor, and a facet draws one cube per panel.
 
 ## What comes next {#what-comes-next}
 

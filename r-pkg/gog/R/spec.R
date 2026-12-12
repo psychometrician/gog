@@ -146,6 +146,16 @@ carry_stack_params <- function(layer, tr) {
   layer
 }
 
+# A dodge modifier carries its `along` onto the layer, where the engine reads it
+# from `layer$dodge` (a DodgeSpec). Only a set direction attaches, so a bare
+# `bar * dodge` never mentions the field on the wire.
+carry_dodge_params <- function(layer, tr) {
+  if (identical(tr$transform, "dodge") && !is.null(tr$along)) {
+    layer$dodge <- list(along = tr$along)
+  }
+  layer
+}
+
 # A cumulative transform carries its `share` flag, its `start_from` and its
 # `total` onto the layer, where the engine reads them from `layer$cumulative` (a CumulativeSpec).
 # Only what was set attaches, so a bare `line * cumulative` says nothing more.
@@ -296,6 +306,7 @@ call_bare <- function(value, expr) {
     layer <- carry_quantile_params(layer, e2)
     layer <- carry_jitter_params(layer, e2)
     layer <- carry_stack_params(layer, e2)
+    layer <- carry_dodge_params(layer, e2)
     layer <- carry_cumulative_params(layer, e2)
     layer <- carry_bounds_params(layer, e2)
     layer <- carry_partition_params(layer, e2)
@@ -315,6 +326,7 @@ call_bare <- function(value, expr) {
     e1 <- carry_quantile_params(e1, e2)
     e1 <- carry_jitter_params(e1, e2)
     e1 <- carry_stack_params(e1, e2)
+    e1 <- carry_dodge_params(e1, e2)
     e1 <- carry_cumulative_params(e1, e2)
     e1 <- carry_bounds_params(e1, e2)
     e1 <- carry_partition_params(e1, e2)
@@ -897,6 +909,7 @@ resolve_query <- function(q, table) {
       lhs$current_layer$quantile <- rhs$quantile
       lhs$current_layer$jitter <- rhs$jitter
       lhs$current_layer$stack <- rhs$stack
+      lhs$current_layer$dodge <- rhs$dodge
       lhs$current_layer$cumulative <- rhs$cumulative
       lhs$current_layer$bounds <- rhs$bounds
       lhs$current_layer$partition <- rhs$partition

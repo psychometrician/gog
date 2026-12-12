@@ -264,7 +264,7 @@ data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(survived) +
 data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(sex)
 ```
 
-거부 메시지에는 `| facet(sex)`, `play(sex)`, `* stack`이라는 세 가지 방법이 나옵니다. `| facet(sex)`는 성별마다 정육면체를 따로 그립니다. 배에 탄 남자는 1,731명, 여자는 470명이었으므로, 이 그래프에는 [`proportion`](counting.qmd#proportion-relative-frequency)도 적습니다. 패싯을 쓰면 `proportion`은 패널마다 그 패널의 합계로 나누므로, 정육면체마다 막대 여덟 개를 더하면 1이 됩니다.
+거부 메시지에는 네 가지 방법이 나옵니다. `| facet(sex)`, `play(sex)`, `* stack`, 그리고 `along = "x"`나 `along = "y"`를 쓴 `* dodge`입니다. `| facet(sex)`는 성별마다 정육면체를 따로 그립니다. 배에 탄 남자는 1,731명, 여자는 470명이었으므로, 이 그래프에는 [`proportion`](counting.qmd#proportion-relative-frequency)도 적습니다. 패싯을 쓰면 `proportion`은 패널마다 그 패널의 합계로 나누므로, 정육면체마다 막대 여덟 개를 더하면 1이 됩니다.
 
 ```{r}
 data(titanic) + bar * sum * proportion + x(class) + y(survived) + z(n) +
@@ -286,9 +286,47 @@ data(titanic) + bar * sum * stack + x(class) + y(survived) + z(n) + color(sex) +
 
 쌓은 막대의 높이는 첫 Titanic 그래프에서 같은 칸에 있는 막대의 높이와 같고, 조각을 보면 그 집단이 어떤 사람들로 이루어졌는지 알 수 있습니다. 살아남지 못한 승무원 673명 가운데 670명이 남자였습니다. 살아남은 1등석 승객 가운데에서는 여자의 조각이 남자의 조각보다 두 배 넘게 큽니다. 여자는 141명, 남자는 62명입니다.
 
+`* dodge(along = )`도 정육면체 하나를 그대로 두지만, 두 집단을 쌓지 않고 칸마다 나란히 놓습니다. 평면 그래프에서는 막대가 한 축을 따라 값을 나타내므로, [`dodge`](overlap.qmd#dodge-side-by-side-instead-of-on-top)는 자리를 다른 축 방향으로만 나눌 수 있습니다. 정육면체에서는 바닥의 칸이 자리가 되고, 칸은 `x` 방향으로도 `y` 방향으로도 나눌 수 있으므로, 문장에서 `along`으로 한 방향을 정합니다. 여기서는 칸마다 `survived`가 놓인 `y` 방향으로 나눕니다.
+
+```{r}
+data(titanic) + bar * sum * dodge(along = "y") + x(class) + y(survived) + z(n) +
+  color(sex) + space(turn = 210, tilt = 30)
+```
+
+*"titanic에서: sum과 y 방향으로 나누는 dodge로 도출한 bar, x는 class, y는 survived, z는 n, color는 sex별, turn은 210, tilt는 30."*
+
+막대가 모두 바닥에서 시작하므로, 한 칸에 든 남자와 여자를 높이로 비교할 수 있습니다. 살아남은 3등석 승객에서는 두 막대의 높이가 거의 같습니다. 남자는 88명, 여자는 90명입니다. `along = "x"`로 쓰면 칸을 `class` 방향으로 나눕니다. 정육면체에서 방향 없이 `dodge`만 쓰면 어느 쪽으로 나눌지 알 수 없으므로, gog는 그 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(titanic) + bar * sum * dodge + x(class) + y(survived) + z(n) + color(sex)
+```
+
+거부 메시지에는 `dodge(along = "x")`와 `dodge(along = "y")`라는 두 방향이 모두 나옵니다.
+
+### 한 칸에 모인 점 {#points-that-share-a-cell}
+
+변환을 쓰지 않은 `point`는 정육면체에서도 행마다 그 행의 세 값이 가리키는 위치에 점을 찍습니다. 바닥의 두 축이 모두 범주이면, 대륙 하나와 시대 하나에 속한 나라들이 모두 수직선 하나 위에 놓이므로, 값이 비슷한 나라끼리 서로 가립니다.
+
+```{r}
+data(gm_eras) + point + x(continent) + y(era) + z(life)
+```
+
+*"gapminder eras에서: point, x는 continent, y는 era, z는 life."*
+
+평면 그래프에서 [`jitter`](overlap.qmd#jitter-spread-sideways-along-the-category)는 이런 점을 범주가 놓인 축 방향으로 퍼뜨리고, 측정값이 놓인 축 방향으로는 옮기지 않습니다. 이 그래프에서는 바닥의 두 축이 모두 범주이므로, 점이 칸 안에서 `x` 방향과 `y` 방향으로 움직이고, `z`의 높이는 그대로입니다.
+
+```{r}
+data(gm_eras) + point * jitter + x(continent) + y(era) + z(life)
+```
+
+*"gapminder eras에서: jitter로 도출한 point, x는 continent, y는 era, z는 life."*
+
+대륙과 시대마다 점이 작은 구름처럼 모여 있고, 점의 높이는 여전히 그 나라의 기대수명입니다. 평면 그래프에서처럼 점을 얼마나 옮길지는 데이터로 계산하므로, 같은 문장은 언제나 같은 그래프를 그립니다.
+
 ## 정육면체 안의 `interval`과 `box` {#interval-and-box-in-the-cube}
 
-칸마다 평균만 그리면 그 칸의 값이 얼마나 퍼져 있는지 알 수 없는데, 정작 궁금한 것이 퍼짐인 경우가 많습니다. 자리마다 그려지고 다른 축을 따라 값을 나타내는 마크는 막대(bar)만이 아닙니다. 정육면체에서는 바닥의 칸 하나가 자리 하나입니다. `interval`은 범위의 한 끝에서 다른 끝까지 잇는 whisker로, `box`는 사분위수(quartile)와 중앙값(median)으로 같은 일을 합니다. 그래서 세 마크 모두 정육면체 안에 그릴 수 있으며, 바닥의 칸마다 하나씩 그려져 `z`를 따라 값을 나타냅니다.
+칸마다 평균만 그리면 그 칸의 값이 얼마나 퍼져 있는지 알 수 없는데, 정작 궁금한 것이 퍼짐인 경우가 많습니다. 앞의 점 구름에는 값이 모두 나타나지만, 퍼짐을 요약해 보여 주지는 않습니다. 자리마다 그려지고 다른 축을 따라 값을 나타내는 마크는 막대(bar)만이 아닙니다. 정육면체에서는 바닥의 칸 하나가 자리 하나입니다. `interval`은 범위의 한 끝에서 다른 끝까지 잇는 whisker로, `box`는 사분위수(quartile)와 중앙값(median)으로 같은 일을 합니다. 그래서 세 마크 모두 정육면체 안에 그릴 수 있으며, 바닥의 칸마다 하나씩 그려져 `z`를 따라 값을 나타냅니다.
 
 ```{r}
 data(gm_eras) + interval * range + x(continent) + y(era) + z(life) +
@@ -618,21 +656,23 @@ data(thermals) + rule + z(altitude)
 
 수평 평면은 바닥 전체에 걸쳐 있으므로, 어떤 점을 기준으로 보면 평면의 일부는 그 점보다 여러분에게 가깝고 일부는 더 멉니다. 이 평면은 데이터 사이를 가로질러야 뜻이 있는데, 그렇게 그리려면 무엇이 무엇을 가리는지 하나하나 따져야 하며, gog는 그런 계산을 하지 않습니다. 평면 그래프에서는 rule이 선이므로, 메시지에는 평면 그래프로 그리라는 안내가 나옵니다. 정육면체에서 바닥이 아닌 곳에 그리는 `zone`은 두께가 있는 평면(slab)이 되며, 이런 zone도 gog는 같은 이유로 거부합니다. 바닥에서는 `zone`이 데이터 사이가 아니라 정육면체의 한 면에 놓이므로, gog는 이 zone을 그립니다([바닥에 놓은 레이어](#a-layer-on-the-floor)).
 
-겹침 조정(collision modifier) 가운데 `dodge`와 `jitter`도 정육면체에서는 그리지 않습니다. 평면 그래프에서 `dodge`는 한 자리에 함께 놓이는 막대를 나란히 놓고, `jitter`는 한 자리 안에서 점을 흩어 놓습니다. 정육면체에서는 자리가 바닥의 칸이 되는데, 칸 안에서 마크를 옮기려면 바닥의 두 방향, 곧 `x` 방향과 `y` 방향 가운데 하나를 골라야 하는데, gog는 방향을 고르지 않습니다. `stack`은 그릴 수 있습니다. 쌓은 조각은 막대가 원래 값을 나타내는 축인 `z`를 따라 움직이기 때문입니다([데이터에 이미 들어 있는 개수](#counts-already-in-the-table)).
+beeswarm, 곧 `point * dodge`는 정육면체에서 그리지 않습니다. 평면 그래프에서 beeswarm은 페이지 위에서 다른 점과 닿지 않을 만큼만 점을 자리 너비 방향으로 옮깁니다. 정육면체에서는 그 자리가 비스듬히 보이는 바닥의 칸이 되므로, 페이지 위의 거리가 칸 위의 거리와 같지 않습니다.
 
 ```{r}
 #| error: true
-data(gm_eras) + point * jitter + x(continent) + y(era) + z(life)
+data(gm_eras) + point * dodge + x(continent) + y(era) + z(life)
 ```
 
-그래서 한 칸 안에 두 막대를 나란히 놓을 방법이 없고, 칸 하나에 행이 둘 이상 들어 있으면 gog는 변환을 쓰지 않은 막대를 거부합니다. 정육면체의 막대는 입체이고, 한 칸에 막대가 둘 있으면 한 막대가 다른 막대 안에 그려지므로 가장 큰 막대만 보입니다. `gm_eras` 데이터에는 대륙과 시대가 만나는 칸마다 나라가 여러 개 들어 있습니다.
+거부 메시지에는 두 가지 방법이 나옵니다. `z()`를 빼고 beeswarm을 평면 그래프로 그리거나, 정육면체를 그대로 두고 [한 칸에 모인 점](#points-that-share-a-cell)에서처럼 `point * jitter`로 점을 퍼뜨리는 방법입니다.
+
+칸 하나에 행이 둘 이상 들어 있으면 gog는 변환을 쓰지 않은 막대를 거부합니다. 정육면체의 막대는 입체이고, 한 칸에 막대가 둘 있으면 한 막대가 다른 막대 안에 들어가 가장 큰 막대만 보이게 됩니다. `gm_eras` 데이터에는 대륙과 시대가 만나는 칸마다 나라가 여러 개 들어 있습니다.
 
 ```{r}
 #| error: true
 data(gm_eras) + bar + x(continent) + y(era) + z(life)
 ```
 
-거부 메시지에는 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서처럼 칸마다 막대를 하나씩 그리는 `bar * sum`이나 `bar * mean`이 나옵니다. `color(sex)`처럼 칸마다 행을 여러 집단으로 나누는 열이 있으면, 메시지에는 `| facet()`, `play()`, `* stack`도 나옵니다. [데이터에 이미 들어 있는 개수](#counts-already-in-the-table)의 Titanic 그래프에서 본 것과 같습니다.
+거부 메시지에는 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서처럼 칸마다 막대를 하나씩 그리는 `bar * sum`이나 `bar * mean`이 나옵니다. `color(sex)`처럼 칸마다 행을 여러 집단으로 나누는 열이 있으면, 메시지에는 `| facet()`, `play()`, `* stack`, `* dodge(along = )`도 나옵니다. [데이터에 이미 들어 있는 개수](#counts-already-in-the-table)의 Titanic 그래프에서 본 것과 같습니다.
 
 상자는 몸통을 세울 칸이 있어야 하는데, 아무것도 나누지 않은 숫자에는 칸이 없습니다([숫자로 된 바닥](#a-floor-of-numbers)). 그래서 바닥에 숫자가 놓이면 gog는 상자를 거부합니다.
 
@@ -657,7 +697,7 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
 
 ## 정리 {#in-short}
 
-이 장에서는 정육면체 안에 그래프를 그렸습니다. `z`에 열을 연결하면 마크가 3차원 공간에 그려지고, 그래프가 처음 열릴 때의 각도는 `space()`로 정합니다. 정육면체를 지나는 경로는 `path`로 그립니다. 변환은 마크가 값을 나타내지 않는 위치마다 축을 나누거나 그 위치로 행을 묶으므로, `bar * bin`으로는 3차원 histogram을 그립니다. `bar * mean`으로는 바닥의 칸마다 막대를 하나씩 그리며, `* stack`으로는 한 칸에 든 여러 집단을 쌓습니다. `interval`과 `box`로는 칸마다 값이 얼마나 퍼져 있는지 나타냅니다. 바닥에 숫자가 놓이면 막대는 선으로 그려지고, whisker는 자리마다 그려집니다. `* floor`로는 레이어를 바닥에 평평하게 그립니다. 패싯을 쓰면 패널마다 정육면체를 하나씩 그리며, 그래프를 돌리면 데이터를 바라보는 방향만 바뀝니다.
+이 장에서는 정육면체 안에 그래프를 그렸습니다. `z`에 열을 연결하면 마크가 3차원 공간에 그려지고, 그래프가 처음 열릴 때의 각도는 `space()`로 정합니다. 정육면체를 지나는 경로는 `path`로 그립니다. 변환은 마크가 값을 나타내지 않는 위치마다 축을 나누거나 그 위치로 행을 묶으므로, `bar * bin`으로는 3차원 histogram을 그립니다. `bar * mean`으로는 바닥의 칸마다 막대를 하나씩 그립니다. `* stack`은 한 칸에 든 여러 집단을 쌓고, `* dodge(along = "y")`는 나란히 놓으며, `point * jitter`는 한 칸에 모인 점을 퍼뜨립니다. `interval`과 `box`로는 칸마다 값이 얼마나 퍼져 있는지 나타냅니다. 바닥에 숫자가 놓이면 막대는 선으로 그려집니다. `* floor`로는 레이어를 바닥에 평평하게 그리고, 패싯을 쓰면 패널마다 정육면체를 하나씩 그립니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

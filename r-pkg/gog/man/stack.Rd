@@ -5,11 +5,17 @@
 \alias{dodge}
 \title{Resolving overlap -- \code{stack}, \code{dodge} and \code{jitter}}
 \usage{
-dodge
+dodge(along = NULL)
 
 stack(share = NULL, baseline = NULL)
 }
 \arguments{
+\item{along}{For \code{dodge} in a cube, the floor axis each cell is divided along:
+\code{"x"} or \code{"y"}. A bare \code{dodge} in a cube is refused, since a cell has two
+directions, and \code{along} is refused on a flat plot, where the axis that holds
+the categories already fixes the direction. The axis must hold categories or
+cut numbers, so that each cell has a width to divide.}
+
 \item{share}{\code{TRUE} fills every pile to the same height, so the plot shows each
 group's share rather than its amount. Defaults to \code{FALSE}.}
 
@@ -37,7 +43,9 @@ gives each band of a stacked area an edge.}
 \item{\code{dodge}}{Places them side by side instead, so each is measured from the
 same baseline and they can be compared directly. On \code{point} it moves each
 point across its category only as far as needed so that no two points
-overlap: the beeswarm.}
+overlap: the beeswarm. In a cube, a cell of the floor has two directions,
+so \code{dodge(along = "x")} or \code{dodge(along = "y")} says which way to set the
+groups side by side.}
 }
 
 Both need groups: a \code{color}, \code{pattern} or \code{group} binding that says which mark
@@ -57,6 +65,10 @@ d <- data(titanic) + bar * sum * dodge + x(Class) + y(Freq) + color(Survived)
 # Every pile the same height, so the plot shows shares.
 f <- data(titanic) + bar * sum * stack(share = TRUE) + x(Class) + y(Freq) +
   color(Survived)
+
+# In a cube: each cell of the floor divided along `x`, one bar for each sex.
+g <- data(titanic) + bar * sum * dodge(along = "x") + x(Class) + y(Survived) +
+  z(Freq) + color(Sex)
 
 }
 \seealso{
