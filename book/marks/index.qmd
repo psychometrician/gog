@@ -331,7 +331,7 @@ quartiles, a line at the median, whiskers, and outliers as separate dots.
 [`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category) draws
 the whole estimated distribution that the box summarizes: the **violin plot**.
 When every point matters but the points overlap,
-[`point * jitter`](../transforms.qmd#jitter-spread-sideways-along-the-category)
+[`point * jitter`](../overlap.qmd#jitter-spread-sideways-along-the-category)
 spreads them sideways: the **jittered strip plot**.
 
 The question is not always which group is highest. It can be how the value
@@ -379,10 +379,10 @@ means that no column of yours goes on that position.
 | x | y | Mark + transform | Question |
 |---|---|---|---|
 | Continuous | — | [`bar * bin`](bar.qmd#histogram) | Distribution? |
-| Continuous | — | [`line * density`](../transforms.qmd#density-kernel-density-estimate) | Smooth distribution? |
-| Continuous | — | [`point * bin * stack`](../transforms.qmd#the-dot-plot) | Distribution, every row shown? |
-| Categorical | — | [`bar * count`](../transforms.qmd#count-frequency-aggregation) | Frequency? |
-| Categorical | — | [`bar * proportion`](../transforms.qmd#proportion-relative-frequency) | Share? |
+| Continuous | — | [`line * density`](../counting.qmd#density-kernel-density-estimate) | Smooth distribution? |
+| Continuous | — | [`point * bin * stack`](../overlap.qmd#the-dot-plot) | Distribution, every row shown? |
+| Categorical | — | [`bar * count`](../counting.qmd#count-frequency-aggregation) | Frequency? |
+| Categorical | — | [`bar * proportion`](../counting.qmd#proportion-relative-frequency) | Share? |
 | Continuous | Continuous | [`point`](point.qmd#basic-usage) | Relationship? |
 | Continuous | Continuous | [`line`](line.qmd#basic-usage) | Trend / time series? |
 | Continuous | Continuous | [`line * smooth`](line.qmd#smoothed-trend-line) | Smoothed trend? |
@@ -390,7 +390,7 @@ means that no column of yours goes on that position.
 | Continuous | Continuous | [`ribbon * range`](ribbon.qmd#a-band-from-a-range) | Spread / band over a range? |
 | Continuous | Continuous | [`path`](path.qmd#the-connected-scatterplot) | The order of the rows? |
 | Categorical | Continuous | [`bar`](bar.qmd#basic-usage) | One value per group, already in the table? |
-| Categorical | Continuous | [`bar * mean/sum/…`](../transforms.qmd#aggregation-family-sum-mean-median-max-min-quantile) | Value per group? |
+| Categorical | Continuous | [`bar * mean/sum/…`](../summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile) | Value per group? |
 | Categorical | Continuous | [`point`](point.qmd#a-categorical-x-the-strip-plot) | All values per group? |
 | Categorical | Continuous | [`box`](box.qmd#a-summary-per-group) | Distribution per group, summarized? |
 | Categorical | Continuous | [`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category) | Distribution per group, in full? |
@@ -556,10 +556,10 @@ refusal names the sentence to use for a category instead:
 | `bar * density + x(category)` | `density` estimates a *continuous* distribution | `bar * proportion + x(category)` |
 | `point * smooth + x(category)` | `smooth` fits a curve along a *continuous* axis | `bar * mean + x(category) + y(value)` |
 
-All three appear as refusals in the transforms chapter: `bin` and `density` in
-[What `bin` and `density` refuse](../transforms.qmd#what-bin-density-and-smooth-refuse),
+All three appear as refusals in the transforms chapters: `bin` and `density` in
+[What `bin` and `density` refuse](../counting.qmd#what-bin-density-and-smooth-refuse),
 and `smooth` in [A fit needs numbers on both
-axes](../transforms.qmd#a-fit-needs-numbers-on-both-axes). The table above is
+axes](../summaries.qmd#a-fit-needs-numbers-on-both-axes). The table above is
 this page's summary of them.
 
 ## What comes next {#what-comes-next}

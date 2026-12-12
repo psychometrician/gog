@@ -219,7 +219,12 @@ book:
         - scales.qmd
         - channels.qmd
         - style.qmd
+        # the transforms in four chapters: what every transform shares, then
+        # the three groups that chapter names, one chapter each
         - transforms.qmd
+        - counting.qmd
+        - summaries.qmd
+        - overlap.qmd
 
     - part: parts/sentences.qmd          # composition: layer, derive, scope, facet, 3-D
       chapters:

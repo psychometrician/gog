@@ -41,7 +41,7 @@ data(gapminder_2007) + bar * count + y(continent)
 
 The counts are now on `x`, so you read each bar's length from left to
 right. Owning chapters: [Bar](../marks/bar.qmd),
-[Transforms](../transforms.qmd).
+[Counting and density](../counting.qmd).
 
 ## What share of the whole is each? {#what-share-of-the-whole-is-each}
 
@@ -73,7 +73,7 @@ proportion, smallest first."*
 
 `gapminder_2007` has no `proportion` column. The `proportion` transform writes
 it, and `order()` sorts by it like any column of the table. Owning chapters:
-[Bar](../marks/bar.qmd), [Transforms](../transforms.qmd).
+[Bar](../marks/bar.qmd), [Counting and density](../counting.qmd).
 
 ## How is a measurement distributed? {#how-is-a-measurement-distributed}
 
@@ -115,7 +115,7 @@ With bins 0.5 cm wide, the gap is two empty bins, from 2.0 to 3.0 cm. The width
 0.5 suits these lengths. They are recorded to one decimal place, so every bin
 holds five possible values, such as 1.0, 1.1, 1.2, 1.3 and 1.4. No bin is
 taller only because the cut gave it more possible values than its neighbors.
-[Choosing a width](../transforms.qmd#choosing-a-width) explains how to pick a
+[Choosing a width](../counting.qmd#choosing-a-width) explains how to pick a
 width for your own column.
 
 A line through the counts can be easier to follow than bars. `line * bin` draws
@@ -145,7 +145,7 @@ The bins are the same as the histogram's, the empty one included. `bar`, `line`
 and `step` draw the counts of one transform in three ways. This is the [No Exceptions
 law](../design-laws.qmd#law-2-no-exceptions): a transform behaves the same on
 every mark. Owning chapters: [Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
-[Step](../marks/step.qmd), [Transforms](../transforms.qmd).
+[Step](../marks/step.qmd), [Counting and density](../counting.qmd).
 
 ## What is its smooth shape? {#what-is-its-smooth-shape}
 
@@ -167,7 +167,7 @@ Between them the curve is low, at the lengths of the histogram's empty bin.
 The curve begins at a petal length below zero, although no petal is shorter
 than 1 cm. A density curve continues past the smallest and the largest value.
 [A lowest or highest possible
-value](../transforms.qmd#a-lowest-or-highest-possible-value) shows how to start
+value](../counting.qmd#a-lowest-or-highest-possible-value) shows how to start
 the curve at 0.
 
 The **bandwidth** is a length on the `x` axis that sets how smooth the curve is.
@@ -191,7 +191,7 @@ column's own unit, so here it is half a centimeter. Write one of the two: gog
 refuses a `density()` given both, as [What this section
 refuses](#what-this-section-refuses) shows. Owning chapters:
 [Line](../marks/line.qmd),
-[Transforms](../transforms.qmd#choosing-the-bandwidth).
+[Counting and density](../counting.qmd#choosing-the-bandwidth).
 
 ## Do the histogram and the curve agree? {#do-the-histogram-and-the-curve-agree}
 
@@ -242,7 +242,7 @@ data(iris_flowers) + bar * bin * proportion + line * density + x(petal_length)
 The message offers the same two fixes.
 
 Owning chapters: [Bar](../marks/bar.qmd), [Line](../marks/line.qmd),
-[Transforms](../transforms.qmd).
+[Counting and density](../counting.qmd).
 
 ## What if there are only a few rows? {#when-there-are-only-thirty-rows}
 
@@ -291,7 +291,7 @@ data(gapminder_2007) + point * count * stack + x(continent)
 *"Given gapminder 2007: points derived by count and stack, x is continent."*
 
 Africa's pile has 52 dots, one for each of its countries. Owning chapter:
-[Transforms](../transforms.qmd).
+[Overlapping marks](../overlap.qmd).
 
 ## What this chapter refuses {#what-this-section-refuses}
 
@@ -318,4 +318,4 @@ data(iris_flowers) + line * density(0.5, bandwidth = 0.5) + x(petal_length)
 
 The message shows both forms, one to scale the automatic bandwidth and one to
 set it in the column's own unit.
-Owning chapter: [Transforms](../transforms.qmd#what-bin-density-and-smooth-refuse).
+Owning chapter: [Counting and density](../counting.qmd#what-bin-density-and-smooth-refuse).

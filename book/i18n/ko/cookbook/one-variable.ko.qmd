@@ -35,7 +35,7 @@ data(gapminder_2007) + bar * count + y(continent)
 *"gapminder 2007에서: count로 도출한 bar, y는 continent."*
 
 이번에는 개수가 `x`에 놓이므로, 막대의 길이를 왼쪽에서 오른쪽으로 읽습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd),
-[변환](../transforms.qmd).
+[개수 세기와 밀도](../counting.qmd).
 
 ## 범주마다 전체에서 차지하는 비율은 얼마일까요? {#what-share-of-the-whole-is-each}
 
@@ -55,7 +55,7 @@ data(gapminder_2007) + bar * proportion + x(continent) + order(proportion)
 
 *"gapminder 2007에서: proportion으로 도출한 bar, x는 continent, proportion으로 정렬, 작은 값부터."*
 
-`gapminder_2007` 데이터에는 `proportion` 열이 없습니다. `proportion` 변환이 이 열을 만들고, `order()`는 데이터에 원래 있던 열과 똑같이 이 열로도 막대를 정렬합니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [변환](../transforms.qmd).
+`gapminder_2007` 데이터에는 `proportion` 열이 없습니다. `proportion` 변환이 이 열을 만들고, `order()`는 데이터에 원래 있던 열과 똑같이 이 열로도 막대를 정렬합니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [개수 세기와 밀도](../counting.qmd).
 
 ## 측정값은 어떻게 퍼져 있을까요? {#how-is-a-measurement-distributed}
 
@@ -80,7 +80,7 @@ data(iris_flowers) + bar * bin(width = 0.5) + x(petal_length)
 
 *"iris flowers에서: 폭 0.5의 bin으로 도출한 bar, x는 petal length."*
 
-폭이 0.5cm인 구간으로 나누면, 2.0cm부터 3.0cm까지 구간 두 개가 비어 있습니다. 이 꽃잎 길이에는 폭 0.5가 잘 맞습니다. 꽃잎 길이가 소수점 아래 한 자리까지 적혀 있어서, 어느 구간에나 1.0, 1.1, 1.2, 1.3, 1.4처럼 들어갈 수 있는 값이 다섯 개씩 있기 때문입니다. 구간을 나눈 위치 때문에 들어갈 수 있는 값이 이웃 구간보다 많아서 막대가 더 높아지는 구간은 없습니다. 여러분이 그릴 열에 맞는 폭을 정하는 방법은 변환 장에서 설명했습니다([폭 정하기](../transforms.qmd#choosing-a-width)).
+폭이 0.5cm인 구간으로 나누면, 2.0cm부터 3.0cm까지 구간 두 개가 비어 있습니다. 이 꽃잎 길이에는 폭 0.5가 잘 맞습니다. 꽃잎 길이가 소수점 아래 한 자리까지 적혀 있어서, 어느 구간에나 1.0, 1.1, 1.2, 1.3, 1.4처럼 들어갈 수 있는 값이 다섯 개씩 있기 때문입니다. 구간을 나눈 위치 때문에 들어갈 수 있는 값이 이웃 구간보다 많아서 막대가 더 높아지는 구간은 없습니다. 여러분이 그릴 열에 맞는 폭을 정하는 방법은 개수 세기와 밀도 장에서 설명했습니다([폭 정하기](../counting.qmd#choosing-a-width)).
 
 개수를 막대로 그리는 것보다 선으로 이어 그리는 편이 더 읽기 쉬울 때도 있습니다. `line * bin`이라고 쓰면, gog는 histogram과 같은 개수를 구간마다 그 구간의 가운데에 놓고 선으로 잇습니다. 이렇게 그린 그래프를 **frequency polygon**이라고 합니다.
 
@@ -99,7 +99,7 @@ data(iris_flowers) + step * bin + x(petal_length)
 *"iris flowers에서: bin으로 도출한 step 윤곽선, x는 petal length."*
 
 구간은 빈 구간까지 모두 histogram의 구간과 같습니다. `bar`, `line`, `step`은 같은 변환으로 계산한 개수를 세 가지 모양으로 그립니다. [예외 없음(No Exceptions)](../design-laws.qmd#law-2-no-exceptions) 법칙에 따라, 변환은 어느 마크(mark)에 쓰든 같은 값을 계산하기 때문입니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
-[계단(step)](../marks/step.qmd), [변환](../transforms.qmd).
+[계단(step)](../marks/step.qmd), [개수 세기와 밀도](../counting.qmd).
 
 ## 매끄러운 곡선으로 그리면 어떤 모양일까요? {#what-is-its-smooth-shape}
 
@@ -111,7 +111,7 @@ data(iris_flowers) + line * density + x(petal_length)
 
 *"iris flowers에서: density로 도출한 line, x는 petal length."* histogram을 그린 문장에서 두 단어만 바꾸었습니다. `bar` 대신 `line`을, `bin` 대신 `density`를 썼습니다. 꽃잎 길이의 두 무리는 이번에는 곡선의 봉우리(peak) 두 개로 나타납니다. 곡선은 두 봉우리 사이에서 낮아지는데, 이곳은 histogram에서 빈 구간이 있던 꽃잎 길이입니다.
 
-꽃잎이 1cm보다 짧은 꽃은 하나도 없는데도, 곡선은 꽃잎 길이가 0보다 작은 곳에서 시작합니다. 밀도 곡선(density curve)은 데이터의 가장 작은 값보다 더 작은 곳에서 시작해, 가장 큰 값보다 더 큰 곳까지 이어집니다. 곡선이 0에서 시작하게 하는 방법은 변환 장에서 설명했습니다([값에 하한이나 상한이 있을 때](../transforms.qmd#a-lowest-or-highest-possible-value)).
+꽃잎이 1cm보다 짧은 꽃은 하나도 없는데도, 곡선은 꽃잎 길이가 0보다 작은 곳에서 시작합니다. 밀도 곡선(density curve)은 데이터의 가장 작은 값보다 더 작은 곳에서 시작해, 가장 큰 값보다 더 큰 곳까지 이어집니다. 곡선이 0에서 시작하게 하는 방법은 개수 세기와 밀도 장에서 설명했습니다([값에 하한이나 상한이 있을 때](../counting.qmd#a-lowest-or-highest-possible-value)).
 
 곡선이 얼마나 매끄러운지는 `x`축 위의 길이 하나로 정해지는데, 이 길이를 **대역폭**(bandwidth)이라고 합니다. 대역폭이 넓을수록 곡선이 더 매끄러워집니다. `density()`의 괄호 안 맨 앞에 쓰는 숫자는 `adjust`이며, gog가 정한 대역폭에 곱하는 배율입니다. `density(0.5)`라고 쓰면 대역폭이 절반으로 줄어 곡선이 덜 매끄러워지고, `density(2)`라고 쓰면 대역폭이 두 배로 늘어 곡선이 더 매끄러워집니다.
 
@@ -125,7 +125,7 @@ data(iris_flowers) + line * density(0.5) + x(petal_length)
 
 `density(bandwidth = 0.5)`라고 쓰면 대역폭을 직접 정할 수 있습니다. 대역폭의 단위는 그 열의 단위와 같으므로, 여기서는 대역폭이 0.5cm입니다. 배율을 곱하는 방법과 대역폭을 직접 정하는 방법 가운데 하나만 쓰십시오. 둘을 함께 쓴 `density()`는 gog가 거부(refusal)합니다([이 장에서 거부하는 문장](#what-this-section-refuses)). 자세히 다루는 장:
 [선(line)](../marks/line.qmd),
-[변환](../transforms.qmd#choosing-the-bandwidth).
+[개수 세기와 밀도](../counting.qmd#choosing-the-bandwidth).
 
 ## histogram과 밀도 곡선은 같은 모양일까요? {#do-the-histogram-and-the-curve-agree}
 
@@ -158,7 +158,7 @@ data(iris_flowers) + bar * bin * proportion + line * density + x(petal_length)
 거부 메시지에는 이번에도 같은 두 방법이 나옵니다. 레이어마다 그래프를 따로 그리는 방법과, 막대도 밀도로 그리는 방법입니다.
 
 자세히 다루는 장: [막대(bar)](../marks/bar.qmd), [선(line)](../marks/line.qmd),
-[변환](../transforms.qmd).
+[개수 세기와 밀도](../counting.qmd).
 
 ## 행이 몇 개밖에 없다면? {#when-there-are-only-thirty-rows}
 
@@ -194,7 +194,7 @@ data(gapminder_2007) + point * count * stack + x(continent)
 *"gapminder 2007에서: count와 stack으로 도출한 point, x는 continent."*
 
 Africa에는 나라마다 점이 하나씩, 모두 52개 쌓여 있습니다. 자세히 다루는 장:
-[변환](../transforms.qmd).
+[겹치는 마크](../overlap.qmd).
 
 ## 이 장에서 거부하는 문장 {#what-this-section-refuses}
 
@@ -215,4 +215,4 @@ data(iris_flowers) + line * density(0.5, bandwidth = 0.5) + x(petal_length)
 ```
 
 거부 메시지에는 두 가지 쓰는 법이 모두 나옵니다. 하나는 gog가 정한 대역폭에 배율을 곱하는 법이고, 다른 하나는 대역폭을 그 열의 단위로 직접 정하는 법입니다.
-자세히 다루는 장: [변환](../transforms.qmd#what-bin-density-and-smooth-refuse).
+자세히 다루는 장: [개수 세기와 밀도](../counting.qmd#what-bin-density-and-smooth-refuse).

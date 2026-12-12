@@ -33,12 +33,15 @@ has a chapter of its own, fourteen in a row from [point](../marks/point.qmd) to
 covers the scales of the positions `x`, `y` and `z`, and the [Channels and
 legends](../channels.qmd) chapter covers the final consonants and their
 legends. The [Setting vs mapping](../style.qmd) chapter shows the difference
-between a column you *map* and a constant you *set*. The
-[Transforms](../transforms.qmd) chapter closes the part: a transform derives new
-values from your columns, such as counts, means or a smooth curve. Transforms
-take more practice than any other kind of word. They are also what let you ask
+between a column you *map* and a constant you *set*. Four chapters on
+transforms end the part. A transform changes what reaches a mark: new values
+such as counts, means or a smooth curve, or new places for marks that overlap.
+[Transforms](../transforms.qmd) lists them all and states the rules they share,
+and [Counting and density](../counting.qmd), [Fits and
+summaries](../summaries.qmd) and [Overlapping marks](../overlap.qmd) teach them
+one at a time. Transforms need more practice than any other kind of word. They are also what let you ask
 questions of a table instead of only drawing it. The better you know them, the
-better you can use gog, so read that chapter without hurrying.
+better you can use gog, so read those chapters without hurrying.
 
 Every mark chapter follows the same template, just as the 1446 book explained
 each letter class by the same method. It says what the mark draws, what it

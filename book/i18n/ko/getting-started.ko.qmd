@@ -256,7 +256,7 @@ JavaScript나 TypeScript 파일에서는 `grammar-of-graphics`에서 불러온 �
 
 ### 이 책으로 가는 링크 {#a-link-to-the-book}
 
-gog 문장에 나오는 gog의 단어 위에 포인터를 올려 두면, 편집기는 평소처럼 그 단어의 도움말을 보여 주고, 확장 프로그램은 이 도움말에 한 줄을 더합니다. 이 줄에는 이 책의 영어판에서 그 단어를 설명하는 곳으로 가는 링크가 있습니다. `point`라면 이 줄에 "gog mark · read about `point` in the gog book"이라고 적혀 있고, 링크를 누르면 영어판의 [점(point)](marks/point.qmd) 장이 열립니다. 마크의 링크는 저마다 그 마크의 장으로 이어지고, 나머지 단어의 링크는 그 단어를 설명하는 장이나 부분으로 이어집니다. 예를 들어 `bin`의 링크는 [변환](transforms.qmd#bin-histogram) 장에서 이 변환을 설명하는 부분으로 이어집니다.
+gog 문장에 나오는 gog의 단어 위에 포인터를 올려 두면, 편집기는 평소처럼 그 단어의 도움말을 보여 주고, 확장 프로그램은 이 도움말에 한 줄을 더합니다. 이 줄에는 이 책의 영어판에서 그 단어를 설명하는 곳으로 가는 링크가 있습니다. `point`라면 이 줄에 "gog mark · read about `point` in the gog book"이라고 적혀 있고, 링크를 누르면 영어판의 [점(point)](marks/point.qmd) 장이 열립니다. 마크의 링크는 저마다 그 마크의 장으로 이어지고, 나머지 단어의 링크는 그 단어를 설명하는 장이나 부분으로 이어집니다. 예를 들어 `bin`의 링크는 [개수 세기와 밀도](counting.qmd#bin-histogram) 장에서 이 변환을 설명하는 부분으로 이어집니다.
 
 ### 확장 프로그램의 설정 {#the-extensions-settings}
 

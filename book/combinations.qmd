@@ -219,12 +219,12 @@ The second kind answers with two numbers instead of one. Six transforms write
 a *pair* of values, a low boundary and a high one. Most give one pair per group;
 `smooth_band` and `straight_band` give one at each x position along a fitted
 curve or line.
-[`range`](transforms.qmd#range-a-lowhigh-pair),
-[`confidence`](transforms.qmd#confidence-the-interval-of-the-mean),
-[`deviation`](transforms.qmd#deviation-the-spread-of-the-data),
-[`smooth_band`](transforms.qmd#smooth_band-the-band-around-the-curve) and
-[`straight_band`](transforms.qmd#straight_band-the-band-around-the-line) compute
-the pair from your data; [`bounds`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair)
+[`range`](summaries.qmd#range-a-lowhigh-pair),
+[`confidence`](summaries.qmd#confidence-the-interval-of-the-mean),
+[`deviation`](summaries.qmd#deviation-the-spread-of-the-data),
+[`smooth_band`](summaries.qmd#smooth_band-the-band-around-the-curve) and
+[`straight_band`](summaries.qmd#straight_band-the-band-around-the-line) compute
+the pair from your data; [`bounds`](summaries.qmd#bounds-a-pre-computed-lowhigh-pair)
 passes on a low and a high you computed already, in two columns, as the same
 pair the others compute. Four marks draw any such pair: `interval`
 shows it as a whisker, `ribbon` fills it, and `line` and `step` trace its two
@@ -339,7 +339,7 @@ its curve are and how high the curve is there, an extent and a measure. After
 `bin`, the bins are the cells and their counts are the measure, so `density` only
 reads each count on a new scale: the count divided by the number of rows and the
 bin's width ([A histogram as a
-density](transforms.qmd#a-histogram-as-a-density)). So `bin * density`
+density](counting.qmd#a-histogram-as-a-density)). So `bin * density`
 composes, while in `bin * density * proportion` the transforms `density` and
 `proportion` both fill the scale job, and contradict each other.
 

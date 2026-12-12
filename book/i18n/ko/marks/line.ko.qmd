@@ -283,7 +283,7 @@ smooth로 도출한 line."*
 
 점(point) 레이어에는 모든 나라가 그대로 보입니다. `smooth`는 같은 행을 적합 곡선(fitted curve) 하나로 요약합니다. 변환은 `line` 레이어에만 붙였으므로, 점은 그대로입니다.
 
-`smooth`는 `x` 값마다 행의 평균을 구하지 않습니다. 그 평균은 `mean` 변환이 구하고, `line * mean`이 그 평균을 선으로 그립니다. [기본 사용법](#basic-usage)에서는 해마다 다섯 나라의 행이 있었으므로, 그 평균에 의미가 있었습니다. 여기서는 나라마다 `gdp`가 모두 달라서, `x` 값마다 평균을 내면 그 행의 값이 그대로 나옵니다. `smooth`는 그 대신 `x`를 따라 고르게 놓인 100곳에서 곡선을 계산합니다. 그 100곳마다, `x`가 그곳에 가장 가까운 행 75%에 작은 포물선을 하나 맞춥니다. 이때 가까운 행일수록 더 큰 가중치(weight)를 받습니다. 포물선 하나는 그 자리에서 값 하나를 내고, 선(line)은 이 값들을 잇습니다. 자세한 내용은 [`smooth`](../transforms.qmd#smooth-loess-trend-line)에서 설명합니다.
+`smooth`는 `x` 값마다 행의 평균을 구하지 않습니다. 그 평균은 `mean` 변환이 구하고, `line * mean`이 그 평균을 선으로 그립니다. [기본 사용법](#basic-usage)에서는 해마다 다섯 나라의 행이 있었으므로, 그 평균에 의미가 있었습니다. 여기서는 나라마다 `gdp`가 모두 달라서, `x` 값마다 평균을 내면 그 행의 값이 그대로 나옵니다. `smooth`는 그 대신 `x`를 따라 고르게 놓인 100곳에서 곡선을 계산합니다. 그 100곳마다, `x`가 그곳에 가장 가까운 행 75%에 작은 포물선을 하나 맞춥니다. 이때 가까운 행일수록 더 큰 가중치(weight)를 받습니다. 포물선 하나는 그 자리에서 값 하나를 내고, 선(line)은 이 값들을 잇습니다. 자세한 내용은 [`smooth`](../summaries.qmd#smooth-loess-trend-line)에서 설명합니다.
 
 `smooth`는 `line`에만 쓰는 변환이 아닙니다. 다른 마크 넷에도 이 변환을 쓸 수 있으며, 마크마다 같은 적합 곡선을 자기 방식으로 그립니다.
 
@@ -297,7 +297,7 @@ smooth로 도출한 line."*
 
 ## 누적 합계 {#a-running-total}
 
-선(line)으로 어떤 양이 시간이 지나면서 어떻게 쌓여 가는지 보여 줄 수도 있습니다. [`cumulative`](../transforms.qmd#cumulative-the-running-total) 변환은 해마다 그해의 값을 앞선 해들의 값에 더하므로, 선은 그해까지의 누적 합계(running total)를 지납니다. [기준 축의 범주: profile plot](#a-category-on-the-domain-the-profile)에서 살펴본 `quarterly` 데이터에는 행마다 한 해의 매출이 들어 있습니다.
+선(line)으로 어떤 양이 시간이 지나면서 어떻게 쌓여 가는지 보여 줄 수도 있습니다. [`cumulative`](../summaries.qmd#cumulative-the-running-total) 변환은 해마다 그해의 값을 앞선 해들의 값에 더하므로, 선은 그해까지의 누적 합계(running total)를 지납니다. [기준 축의 범주: profile plot](#a-category-on-the-domain-the-profile)에서 살펴본 `quarterly` 데이터에는 행마다 한 해의 매출이 들어 있습니다.
 
 ```{r}
 data(quarterly) + line * cumulative + x(year) + y(sales) +
@@ -310,7 +310,7 @@ data(quarterly) + line * cumulative + x(year) + y(sales) +
 
 ## 짝 변환으로 그리는 두 경계선 {#two-boundaries-from-a-pair}
 
-`x`마다 필요한 값이 하나가 아니라 둘일 때가 있습니다. 가장 낮은 값과 가장 높은 값, 또는 평균을 중심으로 값이 퍼진 범위가 그렇습니다. 대부분의 변환은 `x`마다 값을 하나씩 계산합니다. **짝 변환**(pair transform)은 낮은 값과 높은 값, 두 값을 계산합니다. 그러면 `line`은 두 값을 지그재그로 잇지 않고, 두 경계선을 따로따로 선 두 개로 그립니다. [`ribbon`](ribbon.qmd)은 같은 짝으로 두 경계선 사이를 칠하고, 선(line)은 경계선만 그립니다. 짝 변환은 [`range`](../transforms.qmd#range-a-lowhigh-pair), [`confidence`](../transforms.qmd#confidence-the-interval-of-the-mean), [`deviation`](../transforms.qmd#deviation-the-spread-of-the-data), [`smooth_band`](../transforms.qmd#smooth_band-the-band-around-the-curve), [`straight_band`](../transforms.qmd#straight_band-the-band-around-the-line), [`bounds`](../transforms.qmd#bounds-a-pre-computed-lowhigh-pair)의 여섯 가지입니다. [기본 사용법](#basic-usage)에서 살펴본 `gapminder_asia` 데이터에는 다섯 나라가 들어 있습니다. 아래는 해마다 이 다섯 나라 가운데 가장 낮은 기대수명과 가장 높은 기대수명을 선 두 개로 그린 그래프입니다.
+`x`마다 필요한 값이 하나가 아니라 둘일 때가 있습니다. 가장 낮은 값과 가장 높은 값, 또는 평균을 중심으로 값이 퍼진 범위가 그렇습니다. 대부분의 변환은 `x`마다 값을 하나씩 계산합니다. **짝 변환**(pair transform)은 낮은 값과 높은 값, 두 값을 계산합니다. 그러면 `line`은 두 값을 지그재그로 잇지 않고, 두 경계선을 따로따로 선 두 개로 그립니다. [`ribbon`](ribbon.qmd)은 같은 짝으로 두 경계선 사이를 칠하고, 선(line)은 경계선만 그립니다. 짝 변환은 [`range`](../summaries.qmd#range-a-lowhigh-pair), [`confidence`](../summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](../summaries.qmd#deviation-the-spread-of-the-data), [`smooth_band`](../summaries.qmd#smooth_band-the-band-around-the-curve), [`straight_band`](../summaries.qmd#straight_band-the-band-around-the-line), [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair)의 여섯 가지입니다. [기본 사용법](#basic-usage)에서 살펴본 `gapminder_asia` 데이터에는 다섯 나라가 들어 있습니다. 아래는 해마다 이 다섯 나라 가운데 가장 낮은 기대수명과 가장 높은 기대수명을 선 두 개로 그린 그래프입니다.
 
 ```{r}
 data(gapminder_asia) + line * range + x(year) + y(life) +
@@ -431,7 +431,7 @@ smooth로 도출한 line, continent별로 나눈 패널을 옆으로 나란히."
 
 소득으로도 대륙을 비교할 수 있습니다. `mean` 그래프의 두 레이어로 1인당 GDP를 그리려면 문장에서 두 가지를 바꿉니다. 첫째로 척도(scale)를 바꿉니다. 1인당 GDP는 몇백 달러에서 십만 달러가 넘는 데까지 퍼져 있으므로, 다음 그래프에서는 로그 척도(log scale)를 씁니다. 로그 척도에서는 값이 적힌 눈금마다 바로 아래 눈금의 열 배입니다. 그래서 가난한 나라가 아래쪽에 몰리지 않습니다.
 
-둘째로 요약하는 방법을 바꿉니다. gog는 `mean`을 달러 단위로 계산한 다음, 그 결과를 로그 축에 놓습니다([측정값은 원래 단위를 유지합니다](../scales.qmd#the-measured-value-keeps-its-own-units)). 달러로 계산하면, 아주 부유한 나라가 하나만 있어도 평균이 다른 나라 대부분보다 훨씬 높아질 수 있습니다. 1952년 Kuwait의 1인당 GDP는 108,382달러였고, Asia의 평균은 5,195달러였습니다. Asia 33개국을 가장 가난한 나라부터 가장 부유한 나라까지 늘어놓으면, 가운데 나라는 1,207달러로 평균의 4분의 1도 되지 않았습니다. 그러니 Asia 패널에 평균선을 그리면 회색 선 대부분보다 위에 놓이게 됩니다. [`median`](../transforms.qmd#aggregation-family-sum-mean-median-max-min-quantile)은 바로 이 가운데 값인 중앙값(median)을 구합니다. 나라를 1인당 GDP 순으로 늘어놓으면 달러로 보든 로그로 보든 순서가 같습니다. 그래서 `line * median`으로 그리면 로그 축에서도 회색 선의 절반은 중앙값 선 위에, 절반은 아래에 놓입니다.
+둘째로 요약하는 방법을 바꿉니다. gog는 `mean`을 달러 단위로 계산한 다음, 그 결과를 로그 축에 놓습니다([측정값은 원래 단위를 유지합니다](../scales.qmd#the-measured-value-keeps-its-own-units)). 달러로 계산하면, 아주 부유한 나라가 하나만 있어도 평균이 다른 나라 대부분보다 훨씬 높아질 수 있습니다. 1952년 Kuwait의 1인당 GDP는 108,382달러였고, Asia의 평균은 5,195달러였습니다. Asia 33개국을 가장 가난한 나라부터 가장 부유한 나라까지 늘어놓으면, 가운데 나라는 1,207달러로 평균의 4분의 1도 되지 않았습니다. 그러니 Asia 패널에 평균선을 그리면 회색 선 대부분보다 위에 놓이게 됩니다. [`median`](../summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile)은 바로 이 가운데 값인 중앙값(median)을 구합니다. 나라를 1인당 GDP 순으로 늘어놓으면 달러로 보든 로그로 보든 순서가 같습니다. 그래서 `line * median`으로 그리면 로그 축에서도 회색 선의 절반은 중앙값 선 위에, 절반은 아래에 놓입니다.
 
 ```{r}
 data(gm_all) + x(year) + y(gdp, scale = "log") +
@@ -565,9 +565,9 @@ data(gm_all) + line * deviation + x(year) + y(life) +
 
 *"gapminder 전체 연도에서: deviation으로 도출한 line, x는 year, y는 life, steelblue 색으로 칠함, 그리고 또 표준편차 2개의 deviation으로 도출한 line, firebrick 색으로 칠함."*
 
-빨간 두 선은 42년에서 49년까지 차이 나서, 파란 두 선의 21년에서 25년의 두 배입니다. 두 숫자는 변환 장의 [`confidence`](../transforms.qmd#confidence-the-interval-of-the-mean)와 [`deviation`](../transforms.qmd#deviation-the-spread-of-the-data) 부분에서 더 자세히 설명합니다.
+빨간 두 선은 42년에서 49년까지 차이 나서, 파란 두 선의 21년에서 25년의 두 배입니다. 두 숫자는 적합선과 요약 장의 [`confidence`](../summaries.qmd#confidence-the-interval-of-the-mean)와 [`deviation`](../summaries.qmd#deviation-the-spread-of-the-data) 부분에서 더 자세히 설명합니다.
 
-나머지 짝 변환 세 가지는 `x`의 값마다 행을 줄이지 않습니다. `smooth_band`와 `straight_band`는 `smooth`, `straight` 변환과 똑같이 `x`를 따라 같은 간격으로 놓인 지점마다 적합선의 값을 계산하고, 그 값의 아래위로 낮은 값과 높은 값을 하나씩 정합니다. 이 두 값은 적합선의 95% 신뢰구간으로, 그 지점에서 적합선이 얼마나 정확한지를 보여 줍니다. 이 두 변환도 적합선을 구하는 두 변환처럼 두 축에 모두 연속형 열이 있어야 합니다. `bounds`는 아무것도 계산하지 않습니다. 괄호 안에 이름을 적은 두 열의 값을 그대로 낮은 값과 높은 값으로 쓰며, `y`는 없어도 됩니다. 통계 모형으로 구한 범위를 그래프에 그릴 때 이 변환을 씁니다. gog는 통계 분석 패키지가 아니어서, 직접 계산하는 구간이 많지 않습니다. 반면 R, Python, Julia에는 예측구간(prediction interval)이나 베이즈 신용구간(credible interval) 같은 여러 구간을 계산하는 모형 패키지가 있습니다. 아래쪽 값과 위쪽 값을 데이터의 두 열로 저장해 두면, `bounds`가 그 두 열을 그립니다. 자세한 내용은 [`bounds`](../transforms.qmd#bounds-a-pre-computed-lowhigh-pair)에서 설명합니다. 아래 그림의 셋째 그래프에서는 `score_band` 데이터를 쓰고, `x`에 `score`를 놓았습니다. 이 데이터에는 0점부터 20점까지 매기는 시험의 원점수(raw score)마다 낮은 값과 높은 값이 들어 있습니다. 그래프를 그리기 전에 계산해 둔 값이므로, gog는 이 값을 그리기만 합니다.
+나머지 짝 변환 세 가지는 `x`의 값마다 행을 줄이지 않습니다. `smooth_band`와 `straight_band`는 `smooth`, `straight` 변환과 똑같이 `x`를 따라 같은 간격으로 놓인 지점마다 적합선의 값을 계산하고, 그 값의 아래위로 낮은 값과 높은 값을 하나씩 정합니다. 이 두 값은 적합선의 95% 신뢰구간으로, 그 지점에서 적합선이 얼마나 정확한지를 보여 줍니다. 이 두 변환도 적합선을 구하는 두 변환처럼 두 축에 모두 연속형 열이 있어야 합니다. `bounds`는 아무것도 계산하지 않습니다. 괄호 안에 이름을 적은 두 열의 값을 그대로 낮은 값과 높은 값으로 쓰며, `y`는 없어도 됩니다. 통계 모형으로 구한 범위를 그래프에 그릴 때 이 변환을 씁니다. gog는 통계 분석 패키지가 아니어서, 직접 계산하는 구간이 많지 않습니다. 반면 R, Python, Julia에는 예측구간(prediction interval)이나 베이즈 신용구간(credible interval) 같은 여러 구간을 계산하는 모형 패키지가 있습니다. 아래쪽 값과 위쪽 값을 데이터의 두 열로 저장해 두면, `bounds`가 그 두 열을 그립니다. 자세한 내용은 [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair)에서 설명합니다. 아래 그림의 셋째 그래프에서는 `score_band` 데이터를 쓰고, `x`에 `score`를 놓았습니다. 이 데이터에는 0점부터 20점까지 매기는 시험의 원점수(raw score)마다 낮은 값과 높은 값이 들어 있습니다. 그래프를 그리기 전에 계산해 둔 값이므로, gog는 이 값을 그리기만 합니다.
 
 ```{r}
 #| echo: false
@@ -659,7 +659,7 @@ pattern은 dashed."*
 
 속성마다 값은 한 곳에서만 정합니다. 열에서 가져오거나, 여러분이 직접 정합니다. 여기서는 `color`가 열을 쓰고 `size`와 `pattern`은 설정했으므로, 값을 두 곳에서 정한 속성은 없습니다. 한 속성에 매핑과 설정을 둘 다 쓰면, gog는 둘 가운데 하나만 골라 그리지 않고 문장을 거부합니다. 이 거부는 [설정과 매핑](../style.qmd#mapping-and-setting-the-same-property) 장에서 보여 줍니다.
 
-변환의 인수(argument)는 매핑도 설정도 아닙니다. 인수를 바꾸면 그려지는 모양이 아니라 계산되는 값이 바뀝니다. `line * density(adjust = 1.5)`라고 쓰면 대역폭(bandwidth)이 넓어지므로, 기본값(default)으로 그린 곡선보다 더 매끄러운 곡선이 그려집니다. [대역폭 정하기](../transforms.qmd#choosing-the-bandwidth)에서는 두 배 매끄러운 density 선을 그려 보여 줍니다. 변환마다 어떤 인수를 쓸 수 있는지는 [변환](../transforms.qmd) 장에 정리되어 있습니다.
+변환의 인수(argument)는 매핑도 설정도 아닙니다. 인수를 바꾸면 그려지는 모양이 아니라 계산되는 값이 바뀝니다. `line * density(adjust = 1.5)`라고 쓰면 대역폭(bandwidth)이 넓어지므로, 기본값(default)으로 그린 곡선보다 더 매끄러운 곡선이 그려집니다. [대역폭 정하기](../counting.qmd#choosing-the-bandwidth)에서는 두 배 매끄러운 density 선을 그려 보여 줍니다. 변환마다 어떤 인수를 쓸 수 있는지는 [변환](../transforms.qmd) 장에 정리되어 있습니다.
 
 선(line)과 같은 설정을 쓰는 다른 마크가 무엇인지는 [모든 마크와 모든 설정을 모은 표](../style.qmd#what-you-can-set)에서 볼 수 있습니다. 마크마다 설정하지 않고 매핑하는 것이 무엇인지는 [조합표](../combinations.qmd#marks-and-channels)에서 그 마크의 행을 보면 됩니다.
 

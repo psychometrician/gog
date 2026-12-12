@@ -115,7 +115,7 @@ data(medals) + bar + x(country) + y(gold) +
 
 이 문장에서 `silver`는 다른 곳에 나오지 않습니다. `order()`에는 데이터에 든 연속형 열이라면, 그래프에 그리든 그리지 않든 어느 열이나 적을 수 있습니다. 예외는 하나뿐이며, 아래의 `bar * count` 다음에 나옵니다.
 
-**개수로**. 막대 하나가 행의 개수를 나타낼 때입니다. `gapminder_2007` 데이터에는 나라 142개의 2007년 값이 나라마다 한 행씩 들어 있습니다. 행마다 그 나라가 속한 대륙, 기대수명(`life`), 인구, 1인당 GDP(`gdp`)가 있습니다. [`count` 변환(transform)](../transforms.qmd#count-frequency-aggregation)을 `bar * count`로 쓰면, 대륙마다 나라가 몇 개인지 그립니다.
+**개수로**. 막대 하나가 행의 개수를 나타낼 때입니다. `gapminder_2007` 데이터에는 나라 142개의 2007년 값이 나라마다 한 행씩 들어 있습니다. 행마다 그 나라가 속한 대륙, 기대수명(`life`), 인구, 1인당 GDP(`gdp`)가 있습니다. [`count` 변환(transform)](../counting.qmd#count-frequency-aggregation)을 `bar * count`로 쓰면, 대륙마다 나라가 몇 개인지 그립니다.
 
 ```{r}
 #| echo: false
@@ -130,7 +130,7 @@ data(gapminder_2007) + bar * count + x(continent) +
 
 *"gapminder 2007에서: count로 도출한 bar, x는 continent, count로 정렬, 큰 값부터."*
 
-나라가 52개인 Africa가 맨 앞에, 2개인 Oceania가 맨 뒤에 옵니다. 데이터에는 `count` 열이 없습니다. `bar * count`가 이 열을 만들고, `order()`에는 다른 연속형 열과 똑같이 이 열의 이름을 적습니다. `bar * proportion`을 썼을 때도 같은 방식으로 `order(proportion)`이라고 씁니다. 그 그래프는 [변환](../transforms.qmd#proportion-relative-frequency) 장에 나옵니다.
+나라가 52개인 Africa가 맨 앞에, 2개인 Oceania가 맨 뒤에 옵니다. 데이터에는 `count` 열이 없습니다. `bar * count`가 이 열을 만들고, `order()`에는 다른 연속형 열과 똑같이 이 열의 이름을 적습니다. `bar * proportion`을 썼을 때도 같은 방식으로 `order(proportion)`이라고 씁니다. 그 그래프는 [개수 세기와 밀도](../counting.qmd#proportion-relative-frequency) 장에 나옵니다.
 
 | 문장 | 순서 |
 |-----------|-------|
@@ -439,7 +439,7 @@ data(gapminder_2007) + bar + x(gdp) + y(life) +
 
 5년 폭의 구간으로 나누면 막대가 열 개 생기고, 모양을 읽기 쉽습니다. 나라 142개 가운데 절반 가까운 70개가 70세에서 80세 사이에 들고, 그 가운데 39개는 70세에서 75세 사이에 듭니다. 구간 30개로 나누면 구간마다 폭이 1.4년쯤이어서, 개수가 작아지고 막대마다 더 많이 달라집니다. 68.3세쯤부터 69.7세쯤까지의 구간에는 나라가 하나도 없어서, 막대는 29개만 그려지고, 5년 폭의 구간에서는 보이지 않던 빈틈이 생깁니다. 두 그래프 모두 `y(count)`를 쓰므로 같은 count 축을 쓰고([두 그래프가 함께 쓰는 열](../composition.qmd#a-column-two-plots-share)), 높이를 바로 비교할 수 있습니다. 가장 높은 막대에 든 나라는 오른쪽이 15개, 왼쪽이 39개입니다.
 
-구간마다 뜻이 있는 범위, 예를 들어 5년을 담고 싶다면 폭을 씁니다. 그저 더 자세히 보거나 덜 자세히 보고 싶다면 구간의 개수를 씁니다. 이름 없는 수가 왜 언제나 구간의 개수가 되는지, 왜 gog가 둘을 함께 쓴 문장을 거부하는지는 [구간 개수 정하기](../transforms.qmd#choosing-the-bin-count)에서 설명합니다. 여러분의 열에 맞는 폭을 정하는 방법은 [폭 정하기](../transforms.qmd#choosing-a-width)에서 설명합니다.
+구간마다 뜻이 있는 범위, 예를 들어 5년을 담고 싶다면 폭을 씁니다. 그저 더 자세히 보거나 덜 자세히 보고 싶다면 구간의 개수를 씁니다. 이름 없는 수가 왜 언제나 구간의 개수가 되는지, 왜 gog가 둘을 함께 쓴 문장을 거부하는지는 [구간 개수 정하기](../counting.qmd#choosing-the-bin-count)에서 설명합니다. 여러분의 열에 맞는 폭을 정하는 방법은 [폭 정하기](../counting.qmd#choosing-a-width)에서 설명합니다.
 
 histogram도 [가로 막대](#horizontal-bars)의 규칙대로 가로로 그릴 수 있습니다. 구간으로 나눌 열을 `y`에 연결하면, 개수는 `x`를 따라 그려집니다. 문장에 개수를 적지 않아도 됩니다. `bin`이 개수를 계산해 다른 축에 그리기 때문입니다. 그러니 첫 histogram의 `y(count)`도 사실은 쓰지 않아도 되었습니다.
 
@@ -477,7 +477,7 @@ peek(gm_all)
 
 ### 밀도로 그린 histogram {#a-histogram-as-a-density}
 
-`bin`은 행을 세므로, histogram의 y축에는 개수가 놓입니다. histogram을 밀도 곡선과 비교하거나, 크기가 다른 두 집단을 비교하려면 막대를 밀도로 그리십시오. `bin` 뒤에 `density`를 쓰면 됩니다. 그러면 막대의 높이는 구간에 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값이 되고, 막대의 넓이는 모두 합해 1이 됩니다([밀도로 그린 histogram](../transforms.qmd#a-histogram-as-a-density)).
+`bin`은 행을 세므로, histogram의 y축에는 개수가 놓입니다. histogram을 밀도 곡선과 비교하거나, 크기가 다른 두 집단을 비교하려면 막대를 밀도로 그리십시오. `bin` 뒤에 `density`를 쓰면 됩니다. 그러면 막대의 높이는 구간에 든 행의 수를 전체 행의 수와 구간의 폭으로 나눈 값이 되고, 막대의 넓이는 모두 합해 1이 됩니다([밀도로 그린 histogram](../counting.qmd#a-histogram-as-a-density)).
 
 `color`로 나누면, 집단마다 높이를 그 집단의 행의 수로 나눕니다. 집단마다 그리는 곡선도 그렇게 계산합니다. `three_continents` 데이터(table)에는 Africa, Americas, Europe의 2007년 행이 들어 있습니다.
 
@@ -595,7 +595,7 @@ data(iris_flowers) + bar * bin + x(petal_length) + color(species) +
 
 ### 누적(cumulative) histogram {#the-cumulative-histogram}
 
-histogram의 막대 하나는 구간 하나에 든 행의 개수를 나타냅니다. [`cumulative`](../transforms.qmd#cumulative-the-running-total)를 더하면 막대마다 그 구간과 그 왼쪽에 있는 모든 구간의 행을 더한 개수를 나타냅니다. 막대(bar)는 여전히 0에서 시작하므로, 막대의 높이는 그 구간까지의 누적 합계(running total)입니다.
+histogram의 막대 하나는 구간 하나에 든 행의 개수를 나타냅니다. [`cumulative`](../summaries.qmd#cumulative-the-running-total)를 더하면 막대마다 그 구간과 그 왼쪽에 있는 모든 구간의 행을 더한 개수를 나타냅니다. 막대(bar)는 여전히 0에서 시작하므로, 막대의 높이는 그 구간까지의 누적 합계(running total)입니다.
 
 ```{r}
 data(gapminder_2007) + bar * bin * cumulative + x(life) +
@@ -648,7 +648,7 @@ data(income) + bar * cumulative(start_from = "previous", total = TRUE) +
 
 ## 그룹 막대: 나란히 놓기 {#grouped-bars-side-by-side}
 
-대륙마다 기대수명은 1957년과 2007년 사이에 어떻게 달라졌을까요? 범주 안에서 비교하는 질문이므로, 대륙마다 시대별로 막대가 하나씩, 모두 두 개 있어야 합니다. 색으로 나누기만 하면 두 막대가 한 자리에 그려져, 짧은 막대가 긴 막대 안에 들어갑니다. 두 막대를 나란히 놓아 **grouped bar chart**로 그리려면 [`dodge`](../transforms.qmd)를 더합니다. 그러면 집단마다 막대가 좁아져 자리를 나누어 쓰고, 범주 안에서 집단끼리 비교하기 쉬워집니다. [가로 막대](#horizontal-bars)에서 살펴본 `gm_eras` 데이터에는 1957년과 2007년, 두 해의 값이 들어 있습니다. `mean`은 대륙과 시대마다 나라의 값을 평균해 하나로 만듭니다. 대륙마다 막대를 둘로 나누는 열은 `era`입니다.
+대륙마다 기대수명은 1957년과 2007년 사이에 어떻게 달라졌을까요? 범주 안에서 비교하는 질문이므로, 대륙마다 시대별로 막대가 하나씩, 모두 두 개 있어야 합니다. 색으로 나누기만 하면 두 막대가 한 자리에 그려져, 짧은 막대가 긴 막대 안에 들어갑니다. 두 막대를 나란히 놓아 **grouped bar chart**로 그리려면 [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top)를 더합니다. 그러면 집단마다 막대가 좁아져 자리를 나누어 쓰고, 범주 안에서 집단끼리 비교하기 쉬워집니다. [가로 막대](#horizontal-bars)에서 살펴본 `gm_eras` 데이터에는 1957년과 2007년, 두 해의 값이 들어 있습니다. `mean`은 대륙과 시대마다 나라의 값을 평균해 하나로 만듭니다. 대륙마다 막대를 둘로 나누는 열은 `era`입니다.
 
 ```{r}
 data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
@@ -659,7 +659,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 *"gapminder eras에서: mean과 dodge로 도출한 bar, x는 continent, y는 life, color는 era별."*
 
 `dodge`는 막대를 요약하지 않고 자리만 옮기므로, 통계값(statistic)을 계산하는 변환과 함께 쓸 수 있습니다. 이런 변환을 겹침 조정(collision modifier)이라고 합니다. 여기서는 `bar * mean * dodge`로 썼고, 개수를 셀 때는 `bar * count *
-dodge`로 씁니다. 겹침 조정 네 가지는 모두 [변환](../transforms.qmd) 장에서 설명합니다.
+dodge`로 씁니다. 겹침 조정 네 가지는 모두 [겹치는 마크](../overlap.qmd) 장에서 설명합니다.
 나란히 놓은 막대 위에 `text` 레이어로 수를 적을 때도 같은 `dodge`를 쓰고, `group(era)`처럼 그 레이어를 나눌 열을 따로 적습니다. 그러면 수가 저마다 자기 막대 위에 찍힙니다([나란히 놓은 막대 위의 레이블](text.qmd#labels-on-dodged-bars)).
 
 여기서 맞는 변환은 `mean`이지만, gog가 대신 정해 주지는 않습니다. 그 자리에 `sum`을 써도 gog는 그대로 그립니다.
@@ -734,7 +734,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 
 막대의 높이가 이미 평균을 나타내므로, `style(center = FALSE)`로 오차 막대의 가운데 점을 뺍니다. 위 그래프에서 검은색 오차 막대는 두 색의 막대 어디에서나, 평균보다 아래쪽에서도 위쪽에서도 잘 보입니다.
 
-막대(bar)에는 통계값을 계산하는 변환이나 `dodge`, `stack` 가운데 하나를 함께 쓸 때만 `group`을 쓸 수 있습니다. `group(era)`를 쓰면 `mean` 같은 변환은 자리 전체에서 값 하나를 계산하지 않고, 자리 안의 시대마다 값을 하나씩 계산합니다. `dodge`는 시대마다 막대를 옆으로 나란히 놓고, [`stack`](../transforms.qmd#stack-piled-up-not-side-by-side)은 위로 쌓습니다(아래 [쌓은 막대(stacked bar)](#stacked-bars-piled-up)에서 다룹니다). 이 세 가지 가운데 어느 것도 쓰지 않으면 gog는 `group`을 쓴 문장을 거부합니다([거부하는 문장](#what-it-refuses)). 아래 네 그래프를 보면 그 이유를 알 수 있습니다. 네 그래프는 같은 데이터를 같은 축에 그리고, 쓴 변환이 서로 다릅니다. 왼쪽 위 그래프에는 변환이 없고 `group(era)`도 쓰지 않았습니다. 여기에 쓰면 gog가 거부하기 때문입니다.
+막대(bar)에는 통계값을 계산하는 변환이나 `dodge`, `stack` 가운데 하나를 함께 쓸 때만 `group`을 쓸 수 있습니다. `group(era)`를 쓰면 `mean` 같은 변환은 자리 전체에서 값 하나를 계산하지 않고, 자리 안의 시대마다 값을 하나씩 계산합니다. `dodge`는 시대마다 막대를 옆으로 나란히 놓고, [`stack`](../overlap.qmd#stack-piled-up-not-side-by-side)은 위로 쌓습니다(아래 [쌓은 막대(stacked bar)](#stacked-bars-piled-up)에서 다룹니다). 이 세 가지 가운데 어느 것도 쓰지 않으면 gog는 `group`을 쓴 문장을 거부합니다([거부하는 문장](#what-it-refuses)). 아래 네 그래프를 보면 그 이유를 알 수 있습니다. 네 그래프는 같은 데이터를 같은 축에 그리고, 쓴 변환이 서로 다릅니다. 왼쪽 위 그래프에는 변환이 없고 `group(era)`도 쓰지 않았습니다. 여기에 쓰면 gog가 거부하기 때문입니다.
 
 ```{r}
 ((data(gm_eras) + bar + x(continent) + y(life) + title("bar: one bar per row")) |
@@ -768,7 +768,7 @@ data(channel_sales) + bar * stack + x(quarter) + y(revenue) + group(channel)
 
 ## 쌓은 막대: 위로 쌓기 {#stacked-bars-piled-up}
 
-합계와 함께 부분도 알고 싶을 때가 있습니다. 모두 얼마이고, 그 가운데 집단마다 얼마나 차지할까요? 색으로 나눈 막대를 놓는 방식이 하나 더 있습니다. [`stack`](../transforms.qmd)은 집단을 나란히 놓는 대신 위로 쌓습니다. 그러면 막대의 높이는 집단을 모두 더한 범주의 합계가 되고, 막대를 이루는 층은 전체의 부분으로 보입니다.
+합계와 함께 부분도 알고 싶을 때가 있습니다. 모두 얼마이고, 그 가운데 집단마다 얼마나 차지할까요? 색으로 나눈 막대를 놓는 방식이 하나 더 있습니다. [`stack`](../overlap.qmd#stack-piled-up-not-side-by-side)은 집단을 나란히 놓는 대신 위로 쌓습니다. 그러면 막대의 높이는 집단을 모두 더한 범주의 합계가 되고, 막대를 이루는 층은 전체의 부분으로 보입니다.
 
 ```{r}
 data(gm_eras) + bar * sum * stack + x(continent) + y(population) + color(era) +
@@ -809,7 +809,7 @@ data(gm_eras) + bar * sum * stack(share = TRUE) + x(continent) + y(population) +
 
 막대가 모두 1이 되면 질문이 달라집니다. 인구를 쌓은 그래프에서는 한 대륙 안에서 두 시대를 비교했는데, 그나마도 큰 대륙에서만 비교할 수 있었습니다. 이 그래프에서는 나뉜 비율을 대륙끼리 비교해, 두 시대 사이에 인구가 가장 많이 늘어난 곳을 찾습니다. 가장 많이 늘어난 곳은 Africa입니다. 두 시대를 더한 인구의 78%가 2007년, 22%가 1957년이므로, 인구가 세 배 넘게 늘었습니다. 가장 적게 늘어난 곳은 Europe입니다. 합계의 57%가 2007년으로, 반반에 가장 가까운 대륙입니다. 두 수 모두 위의 인구 그래프에서는 읽을 수 없습니다. 이 그래프에는 합계가 전혀 나타나지 않으며, 그래서 Oceania의 막대도 이제 Asia의 막대만큼 높습니다. 그래프 하나에서는 두 질문 가운데 하나의 답만 볼 수 있습니다. `stack`으로는 대륙마다 인구가 얼마인지, `stack(share = TRUE)`로는 그 인구가 어떻게 나뉘는지 알 수 있습니다. 둘 다 알아야 한다면 두 그래프를 모두 그립니다.
 
-이제 모든 값이 그 막대의 합계에 대한 비율이므로, 축 이름도 `Population`이 아니라 `Share`입니다. 그런데 `Share`만으로는 무엇의 비율인지 알 수 없으니, `y_label("Share of two-era population")`처럼 직접 적어 줍니다. `stack(share = TRUE)`는 [`proportion`](../transforms.qmd#proportion-relative-frequency)의 다른 이름이 아닙니다. 두 변환은 나누는 합계가 다릅니다. `proportion`은 그래프 전체의 합계로 나누므로, 막대에서 여전히 범주마다 크기를 비교할 수 있습니다. 비율로 쌓은 막대에서는 그 막대의 합계로 나눕니다.
+이제 모든 값이 그 막대의 합계에 대한 비율이므로, 축 이름도 `Population`이 아니라 `Share`입니다. 그런데 `Share`만으로는 무엇의 비율인지 알 수 없으니, `y_label("Share of two-era population")`처럼 직접 적어 줍니다. `stack(share = TRUE)`는 [`proportion`](../counting.qmd#proportion-relative-frequency)의 다른 이름이 아닙니다. 두 변환은 나누는 합계가 다릅니다. `proportion`은 그래프 전체의 합계로 나누므로, 막대에서 여전히 범주마다 크기를 비교할 수 있습니다. 비율로 쌓은 막대에서는 그 막대의 합계로 나눕니다.
 
 `stack(share = TRUE)`는 [막대의 순서 정하기](#ordering-bars)에서 본 `gapminder_2007` 데이터로 그린 histogram에서도 똑같이 작동합니다. `bin`이 축을 구간으로 나누면, 층마다 그 층이 속한 구간의 합계로 나눕니다. 그러면 질문이 '구간마다 나라가 몇 개일까요?'에서 '그 나라들은 어느 대륙에 있을까요?'로 바뀝니다.
 
@@ -851,7 +851,7 @@ data(sales_funnel) + bar * sum + y(stage) + x(n) +
 data(sales_funnel) + bar * sum * stack + y(stage) + x(n)
 ```
 
-메시지에도 나오는 `stack(baseline = "center")`는 막대가 하나뿐이어도 자리를 옮기는 유일한 배치입니다. 막대의 가운데가 0에 오도록 막대를 놓습니다([변환](../transforms.qmd#stackbaseline-where-the-pile-starts)). 같은 변환을 적은 `text` 레이어는 막대마다 합계를 막대 가운데에 적습니다([쌓은 막대 위의 레이블](text.qmd#labels-on-stacked-bars)).
+메시지에도 나오는 `stack(baseline = "center")`는 막대가 하나뿐이어도 자리를 옮기는 유일한 배치입니다. 막대의 가운데가 0에 오도록 막대를 놓습니다([겹치는 마크](../overlap.qmd#stackbaseline-where-the-pile-starts)). 같은 변환을 적은 `text` 레이어는 막대마다 합계를 막대 가운데에 적습니다([쌓은 막대 위의 레이블](text.qmd#labels-on-stacked-bars)).
 
 ```{r}
 data(sales_funnel) + y(stage) + x(n) +
@@ -1072,7 +1072,7 @@ data(medals) + bar * sum + x(country) + y(gold) +
 
 위의 설정 표에는 막대(bar)에 쓸 수 있는, 면에 쓰는 값 여섯 가지가 있습니다. `line`에는 선에 쓰는 값 다섯 가지를 쓰며, 두 목록에 모두 있는 값은 `"solid"`뿐입니다.
 
-histogram의 구간은 설정이 아닙니다. `bin(30)`과 `bin(width = 5)`가 바꾸는 것은 막대(bar)를 그리는 방식이 아니라 행을 세는 구간이므로, 변환에 적습니다. [histogram](#histogram)에서는 `bin(width = 5)`를, [구간 개수 정하기](../transforms.qmd#choosing-the-bin-count)에서는 둘 다 보여 줍니다.
+histogram의 구간은 설정이 아닙니다. `bin(30)`과 `bin(width = 5)`가 바꾸는 것은 막대(bar)를 그리는 방식이 아니라 행을 세는 구간이므로, 변환에 적습니다. [histogram](#histogram)에서는 `bin(width = 5)`를, [구간 개수 정하기](../counting.qmd#choosing-the-bin-count)에서는 둘 다 보여 줍니다.
 
 [모든 마크와 모든 설정을 모은 표](../style.qmd#what-you-can-set)를 보면 같은 설정 목록을 쓰는 다른 마크가 무엇인지 알 수 있습니다. 마크마다 설정이 아니라 매핑으로 정하는 것이 무엇인지는 [조합표](../combinations.qmd#marks-and-channels)에서 그 마크의 행을 보면 됩니다.
 

@@ -220,7 +220,7 @@ point."*
 
 점이 몰린 집단을 알아보기 쉽게 그리는 방법은 세 가지이고, 방법마다 보여 주는 것이 다릅니다. 점 하나하나보다 집단마다 값이 퍼진 모양을 보고 싶다면 `box + x(continent) + y(life)`라고 씁니다. [`box`](box.qmd)는 사분위수(quartile) 사이에 상자를, 중앙값(median)에 선을 그리고, whisker를 그리며, 이상값(outlier)은 따로 점으로 찍습니다.
 [`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category)는 상자(box)로 요약한 분포를 추정해서 전체 모양을 그립니다. 이렇게 그린 그래프가 **violin plot**입니다. 점 하나하나가 모두 중요한데 서로 겹친다면,
-[`point * jitter`](../transforms.qmd#jitter-spread-sideways-along-the-category)로 점을 옆으로 흩어 놓습니다. 이렇게 그린 그래프가 **jittered strip plot**입니다.
+[`point * jitter`](../overlap.qmd#jitter-spread-sideways-along-the-category)로 점을 옆으로 흩어 놓습니다. 이렇게 그린 그래프가 **jittered strip plot**입니다.
 
 어느 집단이 가장 높은지를 늘 묻는 것은 아닙니다. 한 집단에서 다음 집단으로 넘어가며 값이 어떻게 바뀌는지를 물을 수도 있습니다. `line`, `area`, `step`, `ribbon`에서도 범주형 열을 `x`에 놓을 수 있습니다. 이 마크들은 자리마다 막대를 그리지 않고, 집단마다 요약한 값을 차례로 잇습니다. 이렇게 그린 그래프를 **profile**이라고 합니다.
 
@@ -249,10 +249,10 @@ profile을 그릴 수 있는 마크는 `line`만이 아닙니다. [`area`](area.
 | x | y | 마크 + 변환 | 질문 |
 |---|---|---|---|
 | 연속형 | — | [`bar * bin`](bar.qmd#histogram) | 분포는? |
-| 연속형 | — | [`line * density`](../transforms.qmd#density-kernel-density-estimate) | 매끄럽게 그린 분포는? |
-| 연속형 | — | [`point * bin * stack`](../transforms.qmd#the-dot-plot) | 행을 하나하나 모두 보여 주는 분포는? |
-| 범주형 | — | [`bar * count`](../transforms.qmd#count-frequency-aggregation) | 빈도는? |
-| 범주형 | — | [`bar * proportion`](../transforms.qmd#proportion-relative-frequency) | 비율은? |
+| 연속형 | — | [`line * density`](../counting.qmd#density-kernel-density-estimate) | 매끄럽게 그린 분포는? |
+| 연속형 | — | [`point * bin * stack`](../overlap.qmd#the-dot-plot) | 행을 하나하나 모두 보여 주는 분포는? |
+| 범주형 | — | [`bar * count`](../counting.qmd#count-frequency-aggregation) | 빈도는? |
+| 범주형 | — | [`bar * proportion`](../counting.qmd#proportion-relative-frequency) | 비율은? |
 | 연속형 | 연속형 | [`point`](point.qmd#basic-usage) | 관계는? |
 | 연속형 | 연속형 | [`line`](line.qmd#basic-usage) | 추세나 시계열은? |
 | 연속형 | 연속형 | [`line * smooth`](line.qmd#smoothed-trend-line) | 매끄럽게 그린 추세는? |
@@ -260,7 +260,7 @@ profile을 그릴 수 있는 마크는 `line`만이 아닙니다. [`area`](area.
 | 연속형 | 연속형 | [`ribbon * range`](ribbon.qmd#a-band-from-a-range) | 범위에 걸친 퍼짐이나 band는? |
 | 연속형 | 연속형 | [`path`](path.qmd#the-connected-scatterplot) | 행의 순서는? |
 | 범주형 | 연속형 | [`bar`](bar.qmd#basic-usage) | 집단별 값 하나가 데이터에 이미 있다면? |
-| 범주형 | 연속형 | [`bar * mean/sum/…`](../transforms.qmd#aggregation-family-sum-mean-median-max-min-quantile) | 집단별 값은? |
+| 범주형 | 연속형 | [`bar * mean/sum/…`](../summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile) | 집단별 값은? |
 | 범주형 | 연속형 | [`point`](point.qmd#a-categorical-x-the-strip-plot) | 집단별로 모든 값은? |
 | 범주형 | 연속형 | [`box`](box.qmd#a-summary-per-group) | 집단별 분포를 요약해서? |
 | 범주형 | 연속형 | [`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category) | 집단별 분포를 빠짐없이? |
@@ -374,7 +374,7 @@ gog는 어떤 때 마크를 새로 만들까요? 지금 있는 마크로는 그�
 | `bar * density + x(category)` | `density`는 연속형 분포를 추정합니다 | `bar * proportion + x(category)` |
 | `point * smooth + x(category)` | `smooth`는 연속형 축을 따라 곡선을 맞춥니다 | `bar * mean + x(category) + y(value)` |
 
-세 가지 모두 변환 장에 거부하는 예로 나옵니다. `bin`과 `density`는 [`bin`과 `density`를 쓸 수 없는 경우](../transforms.qmd#what-bin-density-and-smooth-refuse)에, `smooth`는 [두 축에 모두 연속형 열이 있어야 합니다](../transforms.qmd#a-fit-needs-numbers-on-both-axes)에 나옵니다. 위 표는 그 예를 이 장에 맞게 간추린 것입니다.
+세 가지 모두 변환을 다루는 장에 거부하는 예로 나옵니다. `bin`과 `density`는 [`bin`과 `density`를 쓸 수 없는 경우](../counting.qmd#what-bin-density-and-smooth-refuse)에, `smooth`는 [두 축에 모두 연속형 열이 있어야 합니다](../summaries.qmd#a-fit-needs-numbers-on-both-axes)에 나옵니다. 위 표는 그 예를 이 장에 맞게 간추린 것입니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

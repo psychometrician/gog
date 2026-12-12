@@ -90,7 +90,7 @@ which mark you write:
 | `line * mean` | the mean of each group, joined into a [profile](line.qmd#a-category-on-the-domain-the-profile); drawn here as a radar in [In polar](#in-polar-the-ring-and-the-spoke) |
 | `ribbon * bounds` | a band between a low column and a high one ([A pre-computed band](ribbon.qmd#a-pre-computed-band)) |
 | `zone * bounds` | a block across the panel, between the same two ([Thickness as data](#thickness-as-data)) |
-| `line * straight` | the least-squares line through the points, a sloped reference line ([`straight`: the least-squares line](../transforms.qmd#straight-the-least-squares-line)) |
+| `line * straight` | the least-squares line through the points, a sloped reference line ([`straight`: the least-squares line](../summaries.qmd#straight-the-least-squares-line)) |
 
 For a line at the overall mean, compute the mean yourself, put it in a column,
 and draw `rule` from the table that holds it. For the 2007 table, that column
@@ -115,7 +115,7 @@ pulled down by the countries with the shortest lives.
 A sloped reference line, such as the one R draws with `abline(lm(y ~ x))`, is
 not a rule, because its height changes along `x`. In gog it is `line *
 straight`, the least-squares line through the points, which [`straight`: the
-least-squares line](../transforms.qmd#straight-the-least-squares-line)
+least-squares line](../summaries.qmd#straight-the-least-squares-line)
 explains:
 
 ```{r}

@@ -402,7 +402,7 @@ mark_options <- function(mark) {
 # its chapter on the next build. The chapter's galleries draw each one; this
 # table is the complete list, refusals included.
 #
-# The kinds are the book's own (`grammar.qmd`, `transforms.qmd`), finer than the
+# The kinds are the book's own (`grammar.qmd`, the transforms chapters), finer than the
 # dump's three classes: the dump files `cumulative` and the four layouts under
 # "statistic". A transform the engine adds without a kind here stops the build,
 # so the table can never silently drop one.
@@ -431,9 +431,10 @@ mark_options <- function(mark) {
   floor     = "On the floor",
   layout    = "Layouts of a whole picture"
 )
-# The section of `transforms.qmd` that explains each one. Checked against that
-# file's headings on every build, so a renamed section fails here, not as a
-# dead link in fourteen chapters.
+# The section that explains each one, in one of the four transforms chapters.
+# Checked against their headings on every build, so a renamed or moved section
+# fails here, not as a dead link in fourteen chapters.
+.transform_chapters <- c("transforms.qmd", "counting.qmd", "summaries.qmd", "overlap.qmd")
 .transform_anchor <- c(
   bin = "bin-histogram", count = "count-frequency-aggregation",
   density = "density-kernel-density-estimate",
@@ -472,15 +473,18 @@ mark_transforms <- function(mark) {
          ".transform_kinds: ", paste(missing_kind, collapse = ", "),
          ". Give each a kind, and an anchor in .transform_anchor.", call. = FALSE)
   }
-  ids <- regmatches(readLines(file.path(proj_root, "book", "transforms.qmd"),
-                              warn = FALSE),
-                    regexpr("\\{#[^}]+\\}", readLines(file.path(proj_root, "book",
-                                                              "transforms.qmd"),
-                                                    warn = FALSE)))
-  ids <- sub("^\\{#(.*)\\}$", "\\1", ids)
-  dead <- setdiff(unname(.transform_anchor[known]), ids)
+  # Which chapter holds each id. Every chapter has `in-short` and
+  # `what-comes-next`, so the map is read only for the anchors named above.
+  chapter_of <- character(0)
+  for (f in .transform_chapters) {
+    lines <- readLines(file.path(proj_root, "book", f), warn = FALSE)
+    ids <- sub("^\\{#(.*)\\}$", "\\1", regmatches(lines, regexpr("\\{#[^}]+\\}", lines)))
+    ids <- intersect(ids, .transform_anchor)
+    chapter_of[ids] <- f
+  }
+  dead <- setdiff(unname(.transform_anchor[known]), names(chapter_of))
   if (length(dead) || anyNA(.transform_anchor[known])) {
-    stop("mark_transforms(): no section in transforms.qmd for ",
+    stop("mark_transforms(): no section in the transforms chapters for ",
          paste(c(dead, known[is.na(.transform_anchor[known])]), collapse = ", "),
          call. = FALSE)
   }
@@ -489,7 +493,8 @@ mark_transforms <- function(mark) {
   if (!nrow(tc)) stop("mark_transforms(): the engine knows no mark `", mark, "`",
                       call. = FALSE)
   state <- setNames(tc$state, tc$transform)
-  link <- function(t) sprintf("[`%s`](../transforms.qmd#%s)", t, .transform_anchor[[t]])
+  link <- function(t) sprintf("[`%s`](../%s#%s)", t, chapter_of[[.transform_anchor[[t]]]],
+                              .transform_anchor[[t]])
   cell <- function(ts) if (length(ts)) paste(vapply(ts, link, ""), collapse = ", ") else "—"
   cat(paste0("| ", book_text("transforms_kind", "Kind"), " | ",
              book_text("transforms_takes", "Takes"), " | ",

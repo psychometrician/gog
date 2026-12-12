@@ -1,0 +1,1246 @@
+# Fits and summaries
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+How does one column change as another changes, and what is typical of each
+group? Most transforms in this chapter read a column you name, usually on
+`y`, and write a summary of it. The summary is a curve or a line through the
+rows, one value for each group, or a low and a high. These are the [reading
+transforms](transforms.qmd#one-variable-or-two). The chapter starts with the two
+fits, `smooth` and `straight`. Then come the six summaries, such as `mean`, and
+`range`, `confidence` and `deviation`, which write a low and a high for each
+group. It ends with two transforms that belong to neither family: `bounds`,
+which reads a low and a high your table already holds, and `cumulative`, the
+running total.
+
+## `smooth`: LOESS trend line {#smooth-loess-trend-line}
+
+Income and life expectancy rise together across the scatter, and one curve
+states that relationship more plainly than 142 separate points.
+
+`smooth` fits a locally weighted regression (LOESS) [@cleveland1979;
+@cleveland1988]. At each of 100 evenly spaced places along `x`, it fits a small
+parabola through the rows nearest to that place, giving nearer rows more weight,
+and reads the parabola's height there. Where the points curve, a parabola can
+curve with them; a straight line cannot. The places are not bins. Each local
+fit reads the nearest three quarters of the rows by default. Nearest means
+nearest in `x`: among the 142 countries of 2007, each local fit reads the 106
+whose GDP is closest to its place, and gives the farthest of them no weight. Neighboring places share most of
+their rows, and that is why the curve is smooth. To cut `x` into bins and average `y` inside
+each, write `bin * mean` instead. Each local regression is fitted once, with no
+second fit that gives outliers less weight. The curve is the engine's own, so it
+is identical in all four languages.
+
+Combine `smooth` with `line` to overlay a trend line on a scatter plot. The plot
+uses the `gapminder_2007` table:
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+data(gapminder_2007) + x(gdp) + y(life) +
+  point + color(continent) +
+  line * smooth +
+  title("GDP vs life expectancy, with a LOESS smooth")
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points colored by continent, and
+also a line derived by smooth."*
+
+`smooth` is not the line's own transform. Four other marks fit the same curve,
+and only the shape changes:
+
+| Mark derived by `smooth` | Shape |
+|---|---|
+| `point * smooth` | one dot at each fitted value |
+| `area * smooth` | the curve filled to the baseline |
+| `bar * smooth` | one thin bar at each fitted value |
+| `step * smooth` | the curve as a staircase |
+| `line * smooth` | the fitted curve above |
+
+`smooth` takes two settings, both by name: `span`, how closely the curve
+follows the rows ([Choosing the span](#choosing-the-span)), and `places`, how
+many places the curve is computed at ([How many places](counting.qmd#how-many-places-places)).
+It needs continuous columns on `x` and `y`, and at least three rows in a group
+to draw a curve there. [A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes) and
+[A fit needs rows to fit through](#a-fit-needs-rows-to-fit-through), below, show
+both refusals. It writes its fitted values under the same `x` and `y` names, so
+the axes keep their labels.
+
+When every group has fewer than 1,000 rows, `geom_smooth()` uses R's `loess()`,
+which fits the same small parabolas with the same span, 0.75. By default
+`loess()` computes the exact fit at only a few values of `x` and estimates the
+rest, so its curve can differ slightly from gog's. When any group has 1,000 rows
+or more, `geom_smooth()` fits a generalized additive model instead of LOESS. In that case, the two curves come from
+different methods, and the difference can be larger.
+
+### Choosing the span: `smooth(span = )` {#choosing-the-span}
+
+Each local regression reads only the rows nearest to it. The **span** is the
+share of the rows it reads: 0.75 by default, the nearest three quarters, as in
+R's `loess()` and ggplot2's `geom_smooth()`. `smooth(span = )` changes it to any
+number above 0 and at most 1. A smaller span follows the rows more closely, and
+a larger one draws a smoother curve. The four plots below fit the same countries
+at four spans:
+
+```{r}
+((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+    line * smooth(span = 0.25) + title("span = 0.25")) |
+   (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      line * smooth(span = 0.5) + title("span = 0.5"))) /
+  ((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      line * smooth(span = 0.75) + title("span = 0.75")) |
+     (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+        line * smooth(span = 1) + title("span = 1")))
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+a line derived by smooth at span 0.25, beside the same at span 0.5; above the
+same at span 0.75, beside the same at span 1."*
+
+At 0.25 the curve bends with small groups of countries. It dips near 4,500 and
+near 12,000 dollars, where a few countries have short lives. At 1 every local fit reads all
+the rows, so the curve misses the steep rise among the poorest countries and
+starts near 55 years, above most of them. The default, 0.75, lies between
+the two. As with a bandwidth, the default is a sensible start. Draw your own data
+at a few spans, as above, and look at the curves before you choose one.
+
+Each local fit needs at least three rows of its group. A span that leaves every
+group fewer than three is refused, and the message names the smallest span that
+works. A span that leaves only some groups too few draws no curve in those
+groups, and the message names them and a span that fits them too.
+`smooth_band` takes the same `span`
+([`smooth_band`](#smooth_band-the-band-around-the-curve)).
+
+### A fit needs numbers on both axes {#a-fit-needs-numbers-on-both-axes}
+
+`smooth` fits `y` against `x`, so it needs a continuous column on both. On a
+category it is refused for the same reason as `bin` and `density` ([What `bin`
+and `density` refuse](counting.qmd#what-bin-density-and-smooth-refuse)): a category has no
+number line for a curve to run along. A curve fitted across categories is really
+a summary within each one, so the message names `bar * mean` and
+`point * mean`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * smooth + x(continent) + y(life)
+```
+
+### A fit needs rows to fit through {#a-fit-needs-rows-to-fit-through}
+
+`smooth` also needs enough rows. It fits a curve, and two points make a
+straight line while one is only a point, so it needs at least three rows in each
+group. In a group of three, each place fits a straight line rather than a
+parabola. A table filtered to its last few years can have fewer. When it does, the
+message suggests drawing the rows with `point` and no transform. The `two_readings` table holds France's rows for 2002 and
+2007, the last two years of the gapminder data:
+
+```{r}
+#| echo: false
+peek(two_readings)
+```
+
+```{r}
+#| error: true
+data(two_readings) + line * smooth + x(year) + y(life)
+```
+
+The count that matters is the count *inside each group*, not in the table. A
+statistic runs within every group you split by, and faceting splits the rows
+before any of that. So a table with plenty of rows can still be asked for a fit
+through two. The `recent` table holds every country's rows for 2002 and 2007:
+
+```{r}
+#| echo: false
+peek(recent)
+```
+
+```{r}
+#| error: true
+data(recent) + line * smooth + x(year) + y(life) + group(country) |
+  facet(continent)
+```
+
+There are 284 rows there and gog still refuses, because each country in each
+panel is its own fit and each has only two rows. The message names both splits,
+so you know which one to remove. Drop `group(country)` and each panel fits one
+curve through a continent's rows, and every continent has more than the three
+rows a fit needs.
+
+gog refuses only when no group has enough rows. When some groups do, each of
+those gets its curve, and the message names the groups that get no curve. In
+`gapminder_2007`, Oceania has two countries, and every other continent has 25 or
+more:
+
+```{r}
+#| message: true
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) + color(continent) +
+  point + line * smooth +
+  title("A curve for each continent with three countries or more")
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, color by continent,
+points, and also lines derived by smooth."*
+
+Four continents have a curve. Oceania's two countries are drawn as points with no
+curve, and the message above the plot names `Oceania`. Faceting splits the rows
+into groups too: with `| facet(continent)`, Oceania's panel gets no curve, and
+the message names it.
+
+### `smooth_band`: the band around the curve {#smooth_band-the-band-around-the-curve}
+
+A curve through the points says where the trend lies. A band around it says how
+precisely the trend is known. [`confidence`](#confidence-the-interval-of-the-mean),
+later in this chapter, adds a low and a high around a mean;
+`smooth_band` adds them around `smooth`'s curve. At the 100 places `smooth`
+uses, `smooth_band` writes the curve's confidence band as a low and a high, with
+the fitted value as the center. A [`ribbon`](marks/ribbon.qmd) fills the band,
+and `line * smooth` draws the curve inside it:
+
+```{r}
+data(gapminder_2007) + x(gdp) + y(life) +
+  point +
+  ribbon * smooth_band + style(opacity = 0.3) +
+  line * smooth +
+  title("The trend, and how precisely it is known")
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, and also a ribbon derived
+by smooth_band, and also a line derived by smooth."*
+
+The band widens at the right, where only a few rich countries lie. Where fewer
+rows lie near an x position, the trend there is known less precisely. The band
+shows the uncertainty of the curve, not the spread of the countries, so more than
+half of the countries lie outside it. Its center is `smooth`'s curve exactly. The
+confidence level is 0.95 unless you name another, and `smooth_band(0.99)` draws
+a wider band. The four plots below draw the band at 0.5, 0.8, 0.95 and 0.99:
+
+```{r}
+((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+    ribbon * smooth_band(0.5) + style(opacity = 0.3) + line * smooth +
+    title("smooth_band(0.5)")) |
+   (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      ribbon * smooth_band(0.8) + style(opacity = 0.3) + line * smooth +
+      title("smooth_band(0.8)"))) /
+  ((data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+      ribbon * smooth_band(0.95) + style(opacity = 0.3) + line * smooth +
+      title("smooth_band(0.95)")) |
+     (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+        ribbon * smooth_band(0.99) + style(opacity = 0.3) + line * smooth +
+        title("smooth_band(0.99)")))
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+a ribbon derived by smooth_band at 50%, and also a line derived by smooth, beside
+the same at 80%; above the same at 95%, beside the same at 99%."*
+
+A higher level asks for more confidence that the band holds the true curve, so
+the band is wider. It widens most at the right, where few countries lie.
+
+The band also takes a `span`, the share of the rows each of its local fits reads,
+0.75 unless you name another, as for the curve ([Choosing the
+span](#choosing-the-span)). Give a band the span of its line, as in
+`ribbon * smooth_band(span = 0.5) + line * smooth(span = 0.5)`, so that its
+center is that line. Below, the left plot gives both a span of 0.5, and the
+right one leaves the band at the default:
+
+```{r}
+(data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+   ribbon * smooth_band(span = 0.5) + style(opacity = 0.3) +
+   line * smooth(span = 0.5) + title("Band and line at span 0.5")) |
+  (data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+     ribbon * smooth_band + style(opacity = 0.3) +
+     line * smooth(span = 0.5) + title("Band at 0.75, line at 0.5"))
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+a ribbon derived by smooth_band at span 0.5, and also a line derived by smooth at
+span 0.5, beside x is gdp, y is life, points, colored lightgray, and also a
+ribbon derived by smooth_band, and also a line derived by smooth at span 0.5."*
+
+In the right-hand plot, the band was computed for a smoother curve than the line.
+Between about 2,000 and 3,000 dollars, the line runs outside the band.
+
+Like `smooth`, `smooth_band` needs two continuous columns, but it needs five
+rows in each group, not three. The band's width is computed from how far the
+rows lie from the curve. With three or four rows, the curve passes through every
+row, so no width can be computed. `line * smooth_band` draws the band's two
+edges instead of filling it. Here they are dashed, with
+`style(pattern = "dashed")`, around the solid curve:
+
+```{r}
+data(gapminder_2007) + x(gdp) + y(life) + point + style(color = "lightgray") +
+  line * smooth_band + style(pattern = "dashed") + line * smooth +
+  title("The band drawn as its two edges")
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, colored lightgray, and also
+lines derived by smooth_band, with pattern dashed, and also a line derived by
+smooth."*
+
+## `straight`: the least-squares line {#straight-the-least-squares-line}
+
+`smooth` lets its curve bend wherever the points bend. Often you want a simpler
+answer: one straight line, and how steeply it rises. `straight` fits the
+least-squares line: the straight line that makes the sum of the squared vertical
+distances from the points as small as possible. It is the simple linear
+regression line, the one R's `lm(y ~ x)` fits. gog computes the line itself, so
+it is the same in all four languages.
+
+Life expectancy does not rise along a straight line with GDP. It rises quickly
+among the poorest countries and slowly among the richest. Here `smooth`, in red,
+and `straight`, in blue, are fitted to the same countries on a linear axis of
+dollars:
+
+```{r}
+data(gapminder_2007) + x(gdp) + y(life) +
+  point + style(color = "lightgray") +
+  line * smooth + style(color = "tomato") +
+  line * straight + style(color = "steelblue") +
+  title("A straight line on dollars misses the bend")
+```
+
+*"Given gapminder 2007: x is gdp, y is life, points, and also a line derived by
+smooth, and also a line derived by straight."*
+
+The curve bends near $10,000 and the straight line cannot. Among the 66
+countries under $5,000, the line lies above six in ten. At the richest country
+it reaches 91 years, about eight years more than the longest life expectancy in
+the table. So on a linear axis of dollars, a straight line is a poor summary.
+
+Against the logarithm of GDP, the rise is close to a straight line, so the next
+plot puts `x` on a log scale. On a log `x` axis, `straight` fits the line to the
+logarithm of `x`, so the line is straight on the page:
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) +
+  line * straight +
+  title("Life expectancy against GDP on a log scale")
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, points colored by
+continent, and also a line derived by straight."*
+
+The line rises about 16.6 years for each tenfold rise in GDP per person, for
+example from $1,000 to $10,000. Like `smooth`, `straight` fits one line for each group when a
+channel splits the rows. Here `color` is written before the marks, so it reaches
+the line as well as the points:
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) + color(continent) +
+  point +
+  line * straight +
+  title("One line for each continent")
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, color by continent,
+points, and also lines derived by straight."*
+
+Within each continent the lines are flatter: between about 8 and 12 more years
+for each tenfold rise, compared with 16.6 across all countries. The line across
+all countries is steeper partly because the continents differ: on the richer
+continents, people also live longer on average. Oceania has only two countries,
+so its line passes through both of them.
+
+`straight` needs continuous columns on `x` and `y`, as `smooth` does. In each
+group it needs at least two rows, with two different values of `x`. A group
+with fewer rows, or with one value of `x`, gets no line, and the message names
+it, as it does for `smooth`. The
+refusals for a category on either axis are the ones `smooth` has ([A fit needs
+numbers on both axes](#a-fit-needs-numbers-on-both-axes)). It writes
+its fitted values under the same `x` and `y` names, so the axes keep their
+labels.
+
+On a log `y` axis, `straight` is fitted to the logarithm of `y`, where the points
+are drawn, so the line is still straight on the page. It rises by the same
+percentage for each step along `x`. The `gapminder_asia` table holds five Asian
+countries from 1952 to 2007, with their population:
+
+```{r}
+#| echo: false
+peek(gapminder_asia)
+```
+
+```{r}
+data(gapminder_asia) + x(year) + y(population, scale = "log") +
+  color(country) + point + line * straight +
+  title("Population on a log scale, one line per country")
+```
+
+*"Given gapminder Asia: x is year, y is population on a log scale, color by
+country, points, and also lines derived by straight."*
+
+Each line rises by a fixed percentage every year, and each country has its own:
+about 2.1% a year for India, 1.9% for Indonesia, 1.6% for China and South Korea
+(`Korea, Rep.` in the table), and 0.7% for Japan, whose line is the flattest.
+[`straight`: a
+line on a log axis](scales.qmd#straight-a-line-on-a-log-axis) sets this plot
+beside the same lines on a linear axis.
+
+### A line in each panel {#a-line-in-each-panel}
+
+A faceted plot fits a line in each panel, so one plot can show both reasons a
+panel gets none. The `mpg` table holds the fuel economy of 38 car models from
+1999 and 2008, measured by the US Environmental Protection Agency. It comes from
+the ggplot2 package. Each of its 234 rows is one version of a model, with its own
+engine and transmission:
+
+```{r}
+#| echo: false
+peek(mpg)
+```
+
+The plot reads four of its eleven columns. `displ` is the engine size in liters,
+and `hwy` is how many miles the car goes on one gallon of fuel on the highway.
+`class` is the type of car, such as `compact` or `pickup`, and `cyl` is the
+number of cylinders. Each class gets a column of panels and each number of
+cylinders a row, and `straight` fits a line in each panel:
+
+```{r}
+#| message: true
+data(mpg) + x(displ) + y(hwy) + point + style(color = "lightgray") +
+  line * straight |
+  facet(class) / facet(cyl)
+```
+
+*"Given the mpg table: x is displ, y is hwy, points, colored lightgray, and also
+a line derived by straight, split into panel columns by class and panel rows by
+cyl."*
+
+Fifteen panels have a line. Four have rows but no line, and the two messages
+above the plot name them. A message names a panel by its class, then its number
+of cylinders: `minivan / 4` is the 4-cylinder minivans. It holds one row, fewer
+than the two rows a line needs. In `pickup / 4`, `compact / 5` and
+`subcompact / 5`, every row has the same `displ`, and a line needs two different
+values of `x` to have a slope. The two rows in `compact / 5` also share `hwy`, so
+they are drawn as one point. The other nine panels are empty: no car has that
+class and that number of cylinders. ggplot2 4.0.3's `geom_smooth(method = "lm")`
+draws the same 15 lines, and its one warning, "NaNs produced", names no panel.
+
+### `straight_band`: the band around the line {#straight_band-the-band-around-the-line}
+
+`straight_band` adds a band around `straight`'s line, as `smooth_band` does
+around `smooth`'s curve. At each of the line's 100 places, it writes the confidence interval of the line as a
+low and a high, with the fitted value as the center. The R function `predict()`
+gives the same interval for a model from `lm()`, with `interval =
+"confidence"`. A [`ribbon`](marks/ribbon.qmd) fills the band:
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point +
+  ribbon * straight_band + style(opacity = 0.3) +
+  line * straight +
+  title("The line, and how precisely it is known")
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, points, and also a
+ribbon derived by straight_band, and also a line derived by straight."*
+
+The band is narrowest at the mean of the `x` values. On this log axis that is a
+GDP of about $5,500, where the band is 2.4 years wide. It widens toward both
+ends: 5.7 years at the
+poorest country and 4.5 years at the richest. As with `smooth_band`, the band
+shows how precisely the line is known, not the spread of the countries, so
+about three countries in four lie outside it. The confidence level is 0.95
+unless you name another, and `straight_band(0.99)` draws a wider band, as the
+four levels of [`smooth_band`](#smooth_band-the-band-around-the-curve) show. The
+band needs three rows in each group, one more than the line.
+
+## Aggregation family: `sum`, `mean`, `median`, `max`, `min`, `quantile` {#aggregation-family-sum-mean-median-max-min-quantile}
+
+The six summaries are the simplest members of the reading family. A table can
+hold several rows for the same x value. `gapminder_2007` has one row per
+country, so each continent holds many rows. `bar` alone then draws one bar per
+row, and the bars for one continent are drawn over each other in one slot.
+
+The aggregation family groups the rows by one position, usually `x`, and
+reduces the column on the other, usually `y`, to a single value per group. On a
+horizontal bar the two swap. All six follow the same grammar, and differ only in what they
+compute:
+
+| Transform | What it computes per group |
+|-----------|---------------------------|
+| `sum`     | total of y values          |
+| `mean`    | arithmetic average of y    |
+| `median`  | middle value of y          |
+| `max`     | largest y value            |
+| `min`     | smallest y value           |
+| `quantile(p)` | the y at probability p |
+
+Below, all six are drawn from the same column, `population`, with the continents
+in the same order, so you can see that each one answers a different question
+about it. Each sentence is the one before it with the transform changed.
+
+**`sum`**, total y per group, the most common aggregation for counts and
+amounts:
+
+```{r}
+data(gapminder_2007) + bar * sum + x(continent) + y(population) +
+  y_label("Total population") + title("Sum per continent: bar * sum")
+```
+
+*"Given gapminder 2007: bars derived by sum, x is continent, y is population."*
+
+Asia's bar is taller than the other four together: most of the world's people
+live in Asia.
+
+`sum` is not the bar's own transform, and the whole family behaves alike:
+
+| Mark derived by `sum` | Shape |
+|---|---|
+| `point * sum` | one dot at each total |
+| `line * sum` | the totals joined into a profile |
+| `area * sum` | the same profile, filled to the baseline |
+| `step * sum` | each total held flat across its slot |
+| `zone * sum` | one cell per pair of categories, colored by its total |
+| `bar * sum` | one bar per category, the plot above |
+
+You can put `mean`, `median`, `min`, `max` or `quantile` in place of `sum` in
+every row of that table. The statistic decides the number, and the mark decides
+the shape.
+
+**`mean`**, the average y per group:
+
+```{r}
+data(gapminder_2007) + bar * mean + x(continent) + y(population) +
+  y_label("Mean population") + title("Mean per continent: bar * mean")
+```
+
+*"Given gapminder 2007: bars derived by mean, x is continent, y is population."*
+
+The average Asian country has about 115 million people, far more than the
+average country on any other continent.
+
+**`median`**, the middle value of y per group:
+
+```{r}
+data(gapminder_2007) + bar * median + x(continent) + y(population) +
+  y_label("Median population") + title("Median per continent: bar * median")
+```
+
+*"Given gapminder 2007: bars derived by median, x is continent, y is
+population."*
+
+The median gives a different answer. The middle country in Asia has about 25
+million people, and every continent's median lies between about 9 and 25
+million. A few very large countries pull the means up: China and India in Asia,
+and the United States in the Americas. How large those few countries are makes
+no difference to the median. When the mean and the median of a group are this
+far apart, the values are skewed: a few are much larger than the rest. Then the
+median is the better answer to the question of how large a typical country is.
+
+**`max`**, the largest y in each group:
+
+```{r}
+data(gapminder_2007) + bar * max + x(continent) + y(population) +
+  y_label("Largest population") + title("Max per continent: bar * max")
+```
+
+*"Given gapminder 2007: bars derived by max, x is continent, y is population."*
+
+Each bar is one country: China in Asia, the United States in the Americas,
+Nigeria in Africa. China alone has more people than all of Africa.
+
+**`min`**, the smallest y in each group:
+
+```{r}
+data(gapminder_2007) + bar * min + x(continent) + y(population) +
+  y_label("Smallest population") + title("Min per continent: bar * min")
+```
+
+*"Given gapminder 2007: bars derived by min, x is continent, y is population."*
+
+Africa, Asia and Europe each have a country of under one million people. The
+bar for Oceania is the tallest here because this table holds only two countries
+there, and the smaller of the two, New Zealand, has about 4 million.
+
+**`quantile`**, the value that a given share of each group falls below:
+
+```{r}
+data(gapminder_2007) + bar * quantile(0.9) + x(continent) + y(population) +
+  y_label("0.9 quantile of population") +
+  title("The 0.9 quantile per continent: bar * quantile(0.9)")
+```
+
+*"Given gapminder 2007: bars derived by quantile at 0.9, x is continent, y is
+population."*
+
+On a continent with many countries, about nine in ten are smaller than the top
+of its bar. In Asia the top of the bar is at about 165 million, so a country has
+to be larger than that to be among the largest 10 percent of Asian countries.
+Oceania has only two countries, so its bar falls between their two sizes. [`quantile`](#quantile-one-point-in-the-distribution)
+has a section of its own below.
+
+All six aggregations work the same whether x is continuous or categorical. For a
+categorical x, groups keep the column's declared order if it has one, and
+otherwise the order in which they first appear, unless you set one with `order`
+([Ordering bars](marks/bar.qmd#ordering-bars) draws each order). For a
+continuous x, groups are sorted ascending.
+
+### The same six, grouping by a pair {#the-same-six-grouping-by-a-pair}
+
+Mean wind speed by direction is one bar chart. Mean wind speed by direction
+*and* season is a grid of cells, with one mean in each.
+
+On a zone, `count` tallies two axes instead of one, and these six also group by
+two axes instead of one. A bar has a length to show the answer along, so it
+groups by one position and measures along the other. A [zone](marks/zone.qmd)
+measures nothing by length. Both its positions are free to be grouping columns,
+and the answer goes to `color`. The plot uses the `winds` table:
+
+```{r}
+#| echo: false
+peek(winds)
+```
+
+```{r}
+data(winds) + zone * mean + x(direction) + y(season) + color(speed) +
+  title("The same mean, grouped by a pair")
+```
+
+*"Given the winds: zones derived by mean, x is direction, y is season, color by
+speed."*
+
+The cells for west are the darkest in both rows: winds from the west average
+about 21 in summer and in winter alike. Each direction changes little from one
+season to the other, so on this table the direction a wind comes from says more
+about its speed than the season does.
+
+The channel that names the column to reduce is also the channel that shows the
+result. That is not a special case for the zone. On
+`bar * mean + x(country) + y(gold)`, `y` both names `gold` and receives the
+average. A zone measures by color, so there color both names the column and
+shows the result.
+
+So the whole rule fits in one sentence: a summary groups by every position the
+mark does not measure with, and reduces the column named on the one it does.
+
+| mark | positions | measures with | groups by | reduces |
+|---|---|---|---|---|
+| `bar` | `x`, `y` | `y` | `x` | `y` |
+| `bar`, horizontal | `x`, `y` | `x` | `y` | `x` |
+| `bar` in [`space()`](space.qmd) | `x`, `y`, `z` | `z` | `x`, `y` | `z` |
+| [`surface`](marks/surface.qmd) | `x`, `y`, `z` | `z` | `x`, `y` | `z` |
+| `zone` | `x`, `y` | `color` | `x`, `y` | `color` |
+
+A horizontal bar, such as `bar * mean + x(life) + y(continent)`, swaps the
+first row's roles: it groups by the category on `y` and reduces the column on
+`x`. The rows for a bar in `space()` and a surface are identical, and that is the
+rule working rather than a coincidence: a 3-D bar and a surface have the same three positions and measure
+along the same one, so they group and reduce alike. Only the shape drawn on each
+(x, y) cell differs: an upright bar, or a flat plateau.
+
+What separates these six from `count`, `bin` and `density` is not the number of
+axes, since all nine can group by one axis or two. It is whether you name a
+column for them to read, which is what divides the counting family from the
+reading family ([One variable, or two?](transforms.qmd#one-variable-or-two)). The three counting transforms supply their own
+measurement, so they need no column named, and they write the answer into a new
+column. These six read a column you name, so the sentence has to say which one,
+and the answer replaces it.
+`proportion` after another transform belongs to neither group: it divides the
+measurement that transform wrote. On its own it counts the rows first, as
+`count` does.
+
+### Why these names? {#why-these-names}
+
+The six names follow one rule. `sum`, `mean`, `median`, `max`, `min` and
+`quantile` each name an operation on the measured column, usually the one on
+`y`, not a data type and not a chart name.
+The `*` operator makes this explicit: `bar * sum` reads as "a bar that sums". Every aggregation is the word a
+statistics course already uses (Law 3: Plain Names).
+
+## `quantile`: one point in the distribution {#quantile-one-point-in-the-distribution}
+
+`sum`, `mean`, `median`, `max` and `min` each answer a fixed question.
+`quantile` takes the question as its argument, and has no default, for a reason
+shown below. `quantile(0.9)` is the value
+below which nine tenths of the group falls, which is the **90th percentile**.
+
+Many reported numbers have exactly that form. A service level is the 95th
+percentile of response time. A growth chart is a set of percentiles by age. A
+pay band is usually quoted at the 10th, 50th and 90th percentiles. Here are
+three of them across every country, year by year. The plot uses the `gm_all`
+table:
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+```{r}
+data(gm_all) + x(year) + y(life) +
+  line * quantile(0.9) + style(color = "steelblue") +
+  line * median + style(color = "gray") +
+  line * quantile(0.1) + style(color = "tomato") +
+  y_label("Life expectancy") +
+  title("The 90th percentile, the median, and the 10th")
+```
+
+*"Given all the gapminder years: x is year, y is life, a line derived by
+quantile at 0.9, colored steelblue, and also a line derived by median, colored
+gray, and also a line derived by quantile at 0.1, colored tomato."*
+
+The three lines are three layers of one sentence, over one table, and they say
+different things about the same 142 countries. The middle rose steadily. The top rose more
+slowly, because it was already high. The bottom rose and then declined for a
+decade, which neither of the others shows.
+
+Each of those three lines named its own probability: 0.9, 0.5 written as
+`median`, and 0.1. Leave the probability out and nothing can run, because
+`quantile` has no default the way `bin` and `density` do. Every other transform
+whose parameter is a number works bare, and this one is refused:
+
+```{r}
+#| error: true
+data(gm_all) + line * quantile + x(year) + y(life)
+```
+
+The only sensible default is the middle, and the middle already has a plain
+name. That is also why three particular values get a warning rather than a
+refusal:
+
+```{r}
+#| message: true
+data(gm_all) + line * quantile(0.5) + x(year) + y(life) +
+  y_label("Life expectancy") + title("The median, written as a quantile")
+```
+
+*"Given all the gapminder years: a line derived by quantile at 0.5, x is year, y
+is life."*
+
+The plot draws, and gog says that `median` is the plain name for it.
+`quantile(0)` and `quantile(1)` say the same about `min` and `max`.
+
+## `range`: a low/high pair {#range-a-lowhigh-pair}
+
+A mean per species says where each group is and nothing about how far its
+values reach.
+
+The aggregation family writes one measured value per group. `range` writes
+*two*: the minimum and the maximum of `y` within each group, emitted as a low
+then a high. That pair is exactly what an [`interval`](marks/interval.qmd)
+spans:
+
+```{r}
+#| echo: false
+peek(iris_flowers)
+```
+
+```{r}
+data(iris_flowers) + interval * range + x(species) + y(petal_length) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Petal length range per species")
+```
+
+*"Given the iris flowers: intervals derived by range, x is species, y is petal
+length."*
+
+`range` is not the interval's own transform. Three other marks read the same
+low and high value, and only the shape changes:
+
+| Mark derived by `range` | Shape |
+|---|---|
+| `ribbon * range` | the band between the two values, filled |
+| `line * range` | the two values as two separate strokes |
+| `step * range` | the same two boundaries, as staircases |
+| `interval * range` | one whisker per group, the plot above |
+
+You can put `confidence`, `deviation` or `bounds` in place of `range` in every
+row of that table, and `bounds` adds `zone`, which shades the region between its
+two columns. The other marks draw one value at each place, so they refuse
+`range`. For a dot at each end of the range, write two layers,
+`point * min + point * max`.
+
+`range` reads a `y` and groups by `x` exactly like the aggregation family: it
+needs a `y()` and works the same whether x is continuous or categorical. What
+differs is the *output*: a low and a high for each group instead of one value.
+A [`ribbon`](marks/ribbon.qmd) fills between the same pair as a continuous band.
+[Interval](marks/interval.qmd) explains the whisker.
+
+### A band between two quantiles {#a-band-between-two-quantiles}
+
+The minimum and the maximum each come from a single row, so one unusual row
+moves the whole span. To show the middle of a group instead of its extremes,
+give `range` two quantiles:
+
+```{r}
+data(iris_flowers) + interval * range(0.25, 0.75) + x(species) + y(petal_length) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Middle half of petal length per species")
+```
+
+*"Given the iris flowers: intervals derived by range from 0.25 to 0.75, x is
+species, y is petal length."*
+
+The two numbers are probabilities, as in
+[`quantile`](#quantile-one-point-in-the-distribution): `range(0.25, 0.75)` gives
+each group `quantile(0.25)` as its low and `quantile(0.75)` as its high, so it
+spans the first quartile to the third. That span is the **interquartile range**, and it is
+the same one a `box` draws as its body, computed by the same rule. Any other
+pair works the same way: `range(0.1, 0.9)` keeps the middle 80%, and
+`range(0.05, 0.95)` the middle 90%.
+
+Bare `range` is `range(0, 1)`, because the quantile at 0 is the minimum and the
+quantile at 1 is the maximum. So `interval * range` is unchanged, and the two
+arguments only make its default visible. Naming one end leaves the other at its
+extreme, so `range(high = 0.9)` runs from the smallest value to the 90th
+percentile, and `range(low = 0.1)` from the 10th percentile to the
+largest value.
+
+Both ends are probabilities. A number below 0 or above 1 is refused, not
+corrected:
+
+```{r}
+#| error: true
+data(iris_flowers) + interval * range(0.25, 75) + x(species) + y(petal_length)
+```
+
+The message names the end that is out of range, `high = 75`, and shows
+`range(0.25, 0.75)` for the middle half.
+
+## `confidence`: the interval of the mean {#confidence-the-interval-of-the-mean}
+
+`range` shows the *full* spread of a group. Often the question is the
+**uncertainty of the mean** instead, which is what an error bar shows.
+`confidence` computes the mean's confidence interval per group (mean ± t·se,
+with se the standard error: the t-interval), emitting a low, a high, *and* a
+center. That center is what turns the whisker into a pointrange, a whisker with
+a dot at its center:
+
+```{r}
+data(iris_flowers) + interval * confidence(0.95) + x(species) + y(petal_length) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("95% CI of mean petal length")
+```
+
+*"Given the iris flowers: intervals derived by confidence at 95%, x is species,
+y is petal length."*
+
+The level is a parameter, exactly like `bin(30)` and `density(2)`: `confidence`
+alone is 95%, `confidence(0.99)` is wider. It uses the *t* distribution rather
+than the normal distribution's fixed 1.96, the z value. With n rows, the
+multiplier is the *t* value for n − 1 degrees of freedom: 2.78 for 5 rows and
+2.01 for 50, so a small group's interval is wider. A group of one has
+no spread, and its interval collapses to a point.
+
+The center dot appears because the statistic *has* a center; `range` has none,
+so it draws a bare whisker. That is the rule for every pair transform: the
+transform decides whether there is a center, and the mark draws what it is
+given. So the difference between an error bar and a pointrange is which
+statistic you ask for, not another mark to remember. To keep the interval and
+hide its dot, write `style(center = FALSE)` ([Hiding the center
+dot](marks/interval.qmd#hiding-the-center-dot)).
+
+The dot is each group's mean, so a layer that computes the same means joins the
+dots with a line. Here `line * mean` runs through every year's dot:
+
+```{r}
+data(gm_all) + interval * confidence + x(year) + y(life) + line * mean +
+  y_label("Life expectancy") + title("Each year's mean, with its confidence interval")
+```
+
+*"Given all the gapminder years: intervals derived by confidence, x is year, y is
+life, and also a line derived by mean."*
+
+Beside `smooth_band` and `straight_band`, the layer that draws the middle is
+`line * smooth` or `line * straight`, as in
+[`smooth_band`](#smooth_band-the-band-around-the-curve).
+
+## `deviation`: the spread of the data {#deviation-the-spread-of-the-data}
+
+`confidence` says how precisely a mean is known. `deviation` says how far the
+values behind it spread. That is a different question, drawn as the same
+picture: `deviation` emits the same low, high and center, so it also draws a
+pointrange:
+
+```{r}
+data(iris_flowers) + interval * deviation + x(species) + y(petal_length) +
+  x_label("Species") + y_label("Petal length (cm)") +
+  title("Mean petal length, with one standard deviation")
+```
+
+*"Given the iris flowers: intervals derived by deviation, x is species, y is
+petal length."*
+
+The number of standard deviations is a parameter, like `confidence`'s level:
+`deviation` alone reaches one standard deviation on each side of the mean, and
+`deviation(2)` reaches two, so that band is four standard deviations wide. The
+standard deviation is the sample one, dividing by n − 1, so a group of one has
+no spread to show and collapses to a point exactly as `confidence` does.
+
+Neither transform makes the other redundant, and neither does `range`. On the
+iris flowers the confidence interval's whisker is under a third as long as the
+deviation interval's. Fifty measurements locate a mean precisely, but they do
+not make the values less spread out. Adding rows shortens the first whisker,
+while the second stays about as long.
+[Interval](marks/interval.qmd#the-spread-of-the-data) draws the two side by side
+and says which sentence each one supports.
+
+`range(0.25, 0.75)` answers a third version of the question. It reads the
+sorted values, so it reports where the middle half of the values actually lie.
+`deviation` starts from the mean instead, and reports a distance out from it. On
+a skewed column they disagree. GDP per person is skewed: most countries are
+poor, and a few are very rich. The table is `gapminder_2007`, shown in
+[`smooth`: LOESS trend line](#smooth-loess-trend-line):
+
+```{r}
+(data(gapminder_2007) + interval * range(0.25, 0.75) + x(continent) + y(gdp) +
+   title("range(0.25, 0.75)")) |
+  (data(gapminder_2007) + interval * deviation + x(continent) + y(gdp) +
+     title("deviation"))
+```
+
+*"Given gapminder 2007: intervals derived by range from 0.25 to 0.75, x is
+continent, y is gdp, beside intervals derived by deviation, x is continent, y is
+gdp."*
+
+The middle half of Africa's countries lies between about 900 and 4,000 dollars.
+One standard deviation below Africa's mean is about −500 dollars, and below
+Asia's about −1,700, although no country's GDP is negative. On a skewed column,
+`range` with two quantiles describes the middle of each group better.
+
+If your table already holds a low and a high in two columns, computed before the
+plot, draw them with [`bounds(lower, upper)`](#bounds-a-pre-computed-lowhigh-pair),
+the next section.
+
+## `bounds`: a *pre-computed* low/high pair {#bounds-a-pre-computed-lowhigh-pair}
+
+`range` and `confidence` *compute* the pair from raw values. `bounds` is their
+counterpart that computes nothing. Sometimes you already have the low and the
+high in two columns, computed before the plot: a model's standard error, a
+psychometric standard error of measurement, a bootstrap interval.
+`bounds(lower, upper)` reshapes those two columns into the very same low/high
+pair, so a [`ribbon`](marks/ribbon.qmd) or [`interval`](marks/interval.qmd)
+draws them with no new atom and no new rule:
+
+```{r}
+#| echo: false
+peek(score_band)
+```
+
+```{r}
+data(score_band) + ribbon * bounds(lower, upper) + x(score) +
+  y_label("Expected true score") + x_label("Raw score") +
+  title("A pre-computed band: ribbon with bounds")
+```
+
+*"Given the score band: a ribbon from lower to upper, x is score."*
+
+It differs from every transform above in two ways that both follow from
+*reshaping, not computing*. Its arguments are *column names*, not a number: it
+has to be told which columns hold the bounds. And it needs no `y()`, because the
+two columns already hold the low and the high. The mark takes its low and high
+from them, and the y axis fits them. gog computes only a few intervals itself:
+`range`, `confidence`, `deviation`, and the bands around `smooth` and `straight`.
+Any other interval, such as a model's prediction interval or a bootstrap
+interval, you compute yourself, and `bounds` draws it.
+
+It works on the five marks that can draw a low and a high, and each draws the
+same pair in its own shape ([No Exceptions](design-laws.qmd#law-2-no-exceptions)):
+
+- [`ribbon`](marks/ribbon.qmd) *fills* the pair (a filled band),
+- [`interval`](marks/interval.qmd) draws a *whisker* across it at each x,
+- [`line`](marks/line.qmd) traces its *two boundaries* (the *unfilled* band),
+- [`step`](marks/step.qmd) traces them as *staircases* (stepped control
+  limits), and
+- [`zone`](marks/zone.qmd) *shades the region between them*, the band that
+  names its own sides rather than tracking a curve. A zone also takes a second
+  pair, `start` and `end`, for its sides on the other axis. That pair is
+  written by name: `zone * bounds(lower, upper, start = start, end = end)`
+  ([Both pairs: a rectangle](marks/zone.qmd#both-pairs-a-rectangle)). An
+  `interval` takes this second pair too, and draws it as a whisker along the
+  other axis ([Error bars on both
+  axes](marks/interval.qmd#error-bars-in-both-directions)).
+
+So `line * bounds(lower, upper) + style(pattern = "dashed")` is the unfilled,
+dashed error band: the two ± curves with no fill between them. It is the same
+pair that `ribbon * bounds` fills, drawn by a different mark. gog refuses
+`bounds` on any other mark, and the message names the band marks, and a summary
+such as `mean` for one value per group.
+
+## `cumulative`: the running total {#cumulative-the-running-total}
+
+How much has been sold so far this year? In which week did one genre's plays
+pass another's? A **running total** answers both: each value is added to the
+values before it, so each position shows the total so far. `stack` adds up the
+groups that share one position, and `cumulative` adds up the positions of one
+group. `sum` adds the rows of a category into one number, while `cumulative`
+keeps every position. It follows the order of the axis: from the smallest value
+to the largest on a continuous axis, and in the categories' own order on a
+categorical axis.
+
+The `actuals` table holds the sales of one year in each row:
+
+```{r}
+#| echo: false
+peek(actuals)
+```
+
+```{r}
+data(actuals) + line * cumulative + x(year) + y(sales) +
+  title("Sales so far")
+```
+
+*"Given the actuals: a line derived by cumulative, x is year, y is sales."*
+
+The line starts at 120, the sales of 2019, and ends at 703, the sales of all
+five years together. `y(sales)` names the column that is added up. `cumulative`
+writes the running total into a new column, `cumulative`, and `y` draws that
+column under the title "Cumulative", because it shows the total, not the sales
+of one year.
+
+`cumulative` measures nothing itself. It adds up what the layer measures: the
+column named on `y`, as here, or the measurement that a transform before it
+writes. The marks that draw one value at each position draw the total. A `bar`
+or an `area` grows from zero, a `line`, a `step` or a `point` is drawn at the total,
+and `text` prints it. On the other marks, gog refuses `cumulative`. With several rows at
+one position, write `sum` first, as in
+`line * sum * cumulative`, so that each position adds one number.
+
+When `color` splits the rows, each group adds up its own total, as each group
+gets its own statistic. The `listening` table holds
+the weekly plays of four music genres:
+
+```{r}
+#| echo: false
+peek(listening)
+```
+
+```{r}
+data(listening) + line * cumulative + x(week) + y(plays) + color(genre) +
+  title("Plays so far, by genre")
+```
+
+*"Given the listening table: lines derived by cumulative, x is week, y is plays,
+color by genre."*
+
+Folk has the most plays for the first 19 weeks. Techno has few plays in the
+first weeks, and it passes Folk in week 20. After 26 weeks, Techno has 674 plays in total and Folk has 515.
+Each line adds up the weeks of its own genre.
+
+### A running count {#a-running-count}
+
+Unlike `proportion`, `cumulative` does not count the rows by itself, so a
+running count names `count` or `bin` first. After either one, the measurement is a number of rows, so the total is a
+running count. Here each bar is the number of countries in its continent and in
+every continent before it on the axis. A label prints each continent's own
+count:
+
+```{r}
+data(gapminder_2007) + bar * count * cumulative + x(continent) +
+  text * count * cumulative + label(count) + style(nudge = "up") +
+  title("Running count of countries, by continent")
+```
+
+*"Given gapminder 2007: bars derived by count and cumulative, x is continent, and
+also text derived by count and cumulative, label by count, with nudge up."*
+
+The last bar is 142, every country in the table. Africa's bar is 52 countries
+taller than Europe's, and 52 is the number on Africa's label. The total is written to a
+column named `cumulative`, while `count` keeps each continent's own count. So
+`label(count)` prints the count of each continent, and `label(cumulative)` would
+print the total so far.
+
+On a continuous axis, `bin` cuts the axis into bins first. A `step` through the
+running counts is the **cumulative frequency curve**, also called an **ogive**:
+
+```{r}
+data(gapminder_2007) + step * bin * cumulative + x(life) +
+  title("Countries up to each life expectancy")
+```
+
+*"Given gapminder 2007: a step outline derived by bin and cumulative, x is life."*
+
+Each flat part is at the number of countries whose life expectancy is in that
+bin or a lower one. The curve rises most over its last three bins, from about 68
+to 83 years. Those three bins hold 84 of the 142 countries.
+
+### Ending at 1: `cumulative(share = TRUE)` {#ending-at-1-cumulativeshare-true}
+
+`cumulative(share = TRUE)` divides each total by the last total of its group, so
+every group ends at 1. Each line then shows the share of a group's rows up to
+each value: the group's **empirical CDF**. On a continuous axis, `count` tallies
+the rows at each distinct value, so the line rises at every value that occurs.
+The plot uses the `iris_flowers` table, shown in
+[the `range` section](#range-a-lowhigh-pair):
+
+```{r}
+data(iris_flowers) + step * count * cumulative(share = TRUE) + x(petal_length) +
+  color(species) + x_label("Petal length (cm)") +
+  title("Share of each species, by petal length")
+```
+
+*"Given the iris flowers: step outlines derived by count and cumulative as shares,
+x is petal length, color by species."*
+
+Each line reaches 1 at the longest petal of its species: 1.9 cm for setosa, 5.1
+cm for versicolor and 6.9 cm for virginica. After that, the line stays at 1, and
+before the shortest petal of its species it is at 0. A running total has a value
+at every position on the axis, for every group. Where a group has no rows, its
+total is the total so far, or 0 before its first row. Each species' line passes one half at the 25th
+of its 50 petals: 1.5 cm, 4.3 cm and 5.5 cm. Setosa's line has 9 flat parts, one
+for each petal length that occurs in that species. With `bin` in place of
+`count`, the line has one flat part for each bin instead.
+
+Drawn with `line` instead of `step`, the same running totals look smoother:
+
+```{r}
+data(iris_flowers) + line * count * cumulative(share = TRUE) + x(petal_length) +
+  color(species) + x_label("Petal length (cm)") +
+  title("The same shares, joined by straight lines")
+```
+
+*"Given the iris flowers: lines derived by count and cumulative as shares, x is
+petal length, color by species."*
+
+The smoothness is not in the data. A share changes only at a petal length that
+occurs, and between two such lengths it stays where it is. A `line` joins the
+totals with slopes, so it draws values the table does not hold. The shortest
+versicolor petal is 3.0 cm, yet the versicolor line starts to rise at 1.9 cm. A
+`step` holds each total flat until the next value, which is how a running total
+changes.
+
+`proportion` cannot take the place of `share`. gog refuses `proportion` beside
+`cumulative`, in either order, and the message points to `share`:
+
+```{r}
+#| error: true
+data(iris_flowers) + step * count * proportion * cumulative + x(petal_length) +
+  color(species)
+```
+
+`proportion` divides by the whole plot's total, all 150 flowers, while
+`share = TRUE` divides each species' running total by its own 50 flowers.
+Running shares of all 150 flowers need no `proportion`: plain `cumulative`
+draws the same lines, counted in flowers.
+
+### The order of a categorical axis {#the-order-of-a-category-axis}
+
+On a categorical axis, the running total is added up in the order of the
+categories on the axis. Without `order()`, that is the order your table
+declares, or else the order in which the categories first appear in its rows.
+Often you want the largest categories first, to see how much of the whole they
+hold. `order()` sorts the axis, and the running total is then added up in the
+sorted order. Here the continents are sorted by their number of countries,
+largest first. The bars show each continent's own count, and the line through
+the points shows the running count:
+
+```{r}
+data(gapminder_2007) + x(continent) + order(count, desc = TRUE) +
+  bar * count + line * count * cumulative + point * count * cumulative +
+  y_label("Countries") +
+  title("Countries by continent, largest first, with the running count")
+```
+
+*"Given gapminder 2007: x is continent, ordered by count, largest first, bars
+derived by count, and also a line and points derived by count and cumulative."*
+
+This plot is a **Pareto chart**: bars sorted from largest to smallest, under a
+line of their running total. Africa comes first with 52 countries, and Asia
+adds 33 for a running count of 85. Europe adds 30 for 115, so the first three
+continents hold 115 of the 142 countries. Between two points, the line rises by
+the height of the bar under the second point. The bars get shorter from left to
+right, so the rises get smaller. The last rise, for Oceania's 2 countries, is
+almost flat. A Pareto chart shows how much of the whole the first few
+categories hold.
+
+`order()` takes the same columns here as on an axis with no running total, and
+the running total is added up in the sorted order. It cannot sort by the
+running total itself. A different order gives different totals, so gog refuses
+`order(cumulative)`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + bar * count * cumulative + x(continent) +
+  order(cumulative)
+```
+
+The message suggests sorting by what the totals add up, `order(count)` with
+`desc` set to true, the order of the plot above. You can also declare the order
+in the table: as a factor in R, a pandas `Categorical` or polars `Enum` in
+Python, a `CategoricalArray` in Julia, or with `ordered()` in JavaScript. The
+running total is then added up in that order. A facet or `play` splits the rows
+before any transform runs, so each panel or frame adds up its own rows. All of
+them share one order, sorted over the whole table.
+
+### Each bar from the total before it: `cumulative(start_from = "previous")` {#each-bar-from-the-total-before-it}
+
+A bar from `bar * cumulative` starts at zero, so its height is the total so far.
+A **waterfall chart** shows instead how each item changed the total. Each of its
+bars starts at the total before it, so the bar's length is the item's own
+amount. `cumulative(start_from = "previous")` computes that: it adds up the same
+running total, and starts each row's bar at the total before it instead of at
+zero. The default, `start_from = "zero"`, starts each bar at zero, as in every
+plot above. The `income` table is an invented income statement, a company's
+revenue and the costs taken from it, with one row for each item:
+
+```{r}
+#| echo: false
+peek(income, n = 6)
+```
+
+```{r}
+data(income) + x(item) + y(amount) +
+  bar * cumulative(start_from = "previous", total = TRUE) +
+  style(color = "lightsteelblue") +
+  text * cumulative(start_from = "previous", total = TRUE) + label(amount) +
+  style(nudge = "up") + x_label("") +
+  title("From revenue to net income")
+```
+
+*"Given the income table: x is item, y is amount, bars derived by cumulative
+starting from the previous total, with a closing total, colored lightsteelblue,
+and also text derived by cumulative starting from the previous total, with a
+closing total, label by amount, with nudge up."*
+
+Each item's bar starts where the one before it ends. The cost of goods runs
+from 500 down to 210, the gross profit, and the tax ends at 65, the net income.
+No column of the table holds those totals, because `cumulative` computes them.
+`total = TRUE` adds a closing bar after the last item, in a category named
+`total`. It is drawn from zero to the final running total. gog refuses it
+without `start_from = "previous"`: every bar then starts at zero, so the last
+bar is already the final running total. `label(amount)` prints each item's own
+amount at the middle of its bar, and the final running total on the closing bar.
+`style(nudge = "up")` moves each label up a little, so the labels of the three
+short bars are drawn just above them. `cumulative` also writes a column,
+`direction`, which holds `increase` or `decrease` for each item and `total` for
+the closing bar. `color(direction)` colors the bars by it, as
+[Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total) shows.
+
+Only a `bar` and a `text` take `start_from = "previous"`. A `line` and a `step`
+draw the total at each position as one connected line, a `point` draws it as one
+dot, and an `area` fills from the axis up to it. None of them has a start to
+move, and gog refuses the sentence:
+
+```{r}
+#| error: true
+data(income) + line * cumulative(start_from = "previous") + x(item) + y(amount)
+```
+
+The message suggests `bar * cumulative(start_from = "previous")`, or leaving
+`start_from` out to draw the running total.
+
+## In short {#in-short}
+
+This chapter was about the reading transforms, which summarize a column you
+name, once for each group. `smooth` and `straight` fit a curve and a line
+through the rows, and their bands show how precisely each is known. The six
+summaries, such as `mean`, reduce each group to one value. `range`,
+`confidence` and `deviation` give each group a low and a high. Two transforms
+from neither family end the chapter: `bounds` passes on a low and a high your
+table already holds, and `cumulative` adds each measurement to the ones before
+it, in the order the axis shows.
+
+## What comes next {#what-comes-next}
+
+The transforms here decide which values a mark draws, and none of them moves a
+mark that another mark covers. [Overlapping marks](overlap.qmd) teaches the four
+that do:
+they set marks side by side, pile them up, spread them sideways, or move labels
+apart.

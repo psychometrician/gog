@@ -86,7 +86,7 @@ vocabulary <- vapply(strsplit(rows, " | ", fixed = TRUE), function(cell) {
 # Each is found by one line of its chunk, and the whole chunk is taken.
 examples <- list(
   c("first-plot.qmd", 'data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +'),
-  c("transforms.qmd", 'title("The trend, and how precisely it is known")'),
+  c("summaries.qmd", 'title("The trend, and how precisely it is known")'),
   c("operators.qmd", "data(gapminder_2007) + bar * bin + x(life) | facet(continent)"),
   c("operators.qmd", "(data(gapminder_2007) + bar * bin * mean + x(gdp) + y(life) +")
 )

@@ -84,7 +84,7 @@ data(titanic) + y(n) +
 
 *"titanic에서: y는 n, class와 survived를 거치는 flow로 도출한 zone, 그리고 또 class와 survived를 거치는 flow로 도출한 text, label은 name별."*
 
-이름은 저마다 자기 자리의 한가운데에 적힙니다. 레이어는 문장에 적은 순서대로 그려지므로, 자리보다 뒤에 적은 이름은 자리 위에 그려집니다. `text` 레이어를 `zone` 레이어보다 앞에 적으면, 이름이 흰 자리에 가려 보이지 않습니다. flow는 `text` 레이어에 적을 열로 `name` 하나만 만들므로, `label(name)`을 빼도 같은 이름이 적힙니다. histogram도 마찬가지입니다. `bar * bin + x(gdp)`는 `y(count)`를 적지 않아도 막대를 그립니다. `bin`이 `count` 열을 새로 만들고, 막대가 이 열을 읽기 때문입니다([`bin`: histogram](transforms.qmd#bin-histogram)).
+이름은 저마다 자기 자리의 한가운데에 적힙니다. 레이어는 문장에 적은 순서대로 그려지므로, 자리보다 뒤에 적은 이름은 자리 위에 그려집니다. `text` 레이어를 `zone` 레이어보다 앞에 적으면, 이름이 흰 자리에 가려 보이지 않습니다. flow는 `text` 레이어에 적을 열로 `name` 하나만 만들므로, `label(name)`을 빼도 같은 이름이 적힙니다. histogram도 마찬가지입니다. `bar * bin + x(gdp)`는 `y(count)`를 적지 않아도 막대를 그립니다. `bin`이 `count` 열을 새로 만들고, 막대가 이 열을 읽기 때문입니다([`bin`: histogram](counting.qmd#bin-histogram)).
 
 이제 그래프를 보면 장소마다 사람이 몇 명 있었는지는 알 수 있지만, 등급마다 사람들이 살아남은 쪽과 그렇지 못한 쪽으로 어떻게 나뉘는지는 아직 알 수 없습니다.
 
@@ -127,7 +127,7 @@ data(people) +
 
 band의 두께는 그 경로를 지나는 행의 개수와 같습니다. 1등석 세 사람 가운데 두 사람이 살아남았으므로, `1st`에서 `Yes`로 가는 가장 아래 band의 두께는 행 두 개만큼입니다. 3등석 네 사람 가운데 세 사람이 살아남지 못했으므로, `3rd`에서 `No`로 가는 가장 위 band의 두께는 행 세 개만큼이며, 이 band는 사람 수 축에서 6부터 9까지를 차지합니다. `people`에서는 `class`와 `survived`에 순서를 정해 두지 않았으므로, 자리는 데이터에 값이 처음 나오는 순서대로 놓입니다([범주의 순서 정하기](data.qmd#declaring-the-order-of-categories)). 그래서 `Yes` 자리가 `No` 자리보다 아래에 있습니다. 알파벳순으로는 `No`가 먼저지만, 첫 행에 나오는 값은 `Yes`이기 때문입니다.
 
-행을 세는 flow는 경로마다 행의 개수도 세어 `count`라는 이름으로 적어 둡니다. [`bin`](transforms.qmd#bin-histogram)이 쓰는 이름과 같습니다. `people`에는 `count` 열이 없지만, `count`는 어느 축에든 놓을 수 있습니다. 다만 축에만 놓을 수 있으며, `label(count)`는 gog가 거부합니다. `y(count)`를 적으면 같은 그래프가 그려지고, 사람 수 축에 "Count"라는 이름이 붙습니다. `x(count)`를 적으면 사람 수가 가로축에 놓이므로, 단계가 위에서 아래로 놓입니다.
+행을 세는 flow는 경로마다 행의 개수도 세어 `count`라는 이름으로 적어 둡니다. [`bin`](counting.qmd#bin-histogram)이 쓰는 이름과 같습니다. `people`에는 `count` 열이 없지만, `count`는 어느 축에든 놓을 수 있습니다. 다만 축에만 놓을 수 있으며, `label(count)`는 gog가 거부합니다. `y(count)`를 적으면 같은 그래프가 그려지고, 사람 수 축에 "Count"라는 이름이 붙습니다. `x(count)`를 적으면 사람 수가 가로축에 놓이므로, 단계가 위에서 아래로 놓입니다.
 
 ```{r}
 data(people) + x(count) +

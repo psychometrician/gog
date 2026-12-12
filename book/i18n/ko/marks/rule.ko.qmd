@@ -63,7 +63,7 @@ rule에는 변환(transform)을 쓸 수 없으므로, 기준이 될 값을 rule�
 | `line * mean` | 집단마다 구한 평균을 이은 [profile plot](line.qmd#a-category-on-the-domain-the-profile). 이 장에서는 [polar 공간의 고리와 바큇살](#in-polar-the-ring-and-the-spoke)에서 radar chart로 그립니다 |
 | `ribbon * bounds` | 낮은 값 열과 높은 값 열 사이를 칠한 band([미리 계산해 둔 band](ribbon.qmd#a-pre-computed-band)) |
 | `zone * bounds` | 같은 두 열 사이에서 패널을 가로질러 칠한 직사각형(rectangle)([굵기가 데이터일 때](#thickness-as-data)) |
-| `line * straight` | 점들에 맞춘 최소제곱 직선, 곧 기울어진 기준선([`straight`: 최소제곱법으로 구한 직선](../transforms.qmd#straight-the-least-squares-line)) |
+| `line * straight` | 점들에 맞춘 최소제곱 직선, 곧 기울어진 기준선([`straight`: 최소제곱법으로 구한 직선](../summaries.qmd#straight-the-least-squares-line)) |
 
 데이터 전체의 평균에 선을 그으려면, 평균을 직접 계산해 열에 담고 그 열이 든 데이터로 `rule`을 그립니다. 2007년 데이터라면 이 열에는 평균 기대수명 67.0세 하나만 들어갑니다. 행이 하나뿐인 데이터는 문장 안에 바로 적을 수 있습니다.
 
@@ -80,7 +80,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 142개 나라 가운데 85개 나라는 이 선보다 위에, 57개 나라는 아래에 있습니다. 선 위에 나라가 더 많은 것은, 기대수명이 가장 짧은 나라들이 평균을 끌어내리기 때문입니다.
 
-기울어진 기준선, 곧 R에서 `abline(lm(y ~ x))`으로 긋는 선은 rule이 아닙니다. `x`를 따라 높이가 달라지기 때문입니다. gog에서는 이 선을 `line * straight`로 긋습니다. 점들을 지나는 최소제곱 직선이며, [`straight`: 최소제곱법으로 구한 직선](../transforms.qmd#straight-the-least-squares-line)에서 설명합니다.
+기울어진 기준선, 곧 R에서 `abline(lm(y ~ x))`으로 긋는 선은 rule이 아닙니다. `x`를 따라 높이가 달라지기 때문입니다. gog에서는 이 선을 `line * straight`로 긋습니다. 점들을 지나는 최소제곱 직선이며, [`straight`: 최소제곱법으로 구한 직선](../summaries.qmd#straight-the-least-squares-line)에서 설명합니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +

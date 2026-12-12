@@ -212,7 +212,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## 브러시로 선택할 수 있는 것 {#what-can-be-brushed}
 
-브러시를 쓰면 모양이 통째로 흐려지거나 그대로 남으며, 모양의 일부만 흐려지는 일은 없습니다. 그래서 모양 하나를 그리는 행이 언제나 모두 함께 선택되는 마크에만 브러시를 쓸 수 있습니다. 가장 단순한 경우는 행 하나로 모양 하나를 그릴 때입니다. `point`, `bar`, `text`, `rule`, `zone` 다섯 마크가 이 조건에 맞으므로 선택을 그릴 수 있습니다. [`bounds`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair) 변환으로 그린 `interval`도 whisker마다 양 끝이 행 하나에서 나오므로 이 조건을 만족합니다.
+브러시를 쓰면 모양이 통째로 흐려지거나 그대로 남으며, 모양의 일부만 흐려지는 일은 없습니다. 그래서 모양 하나를 그리는 행이 언제나 모두 함께 선택되는 마크에만 브러시를 쓸 수 있습니다. 가장 단순한 경우는 행 하나로 모양 하나를 그릴 때입니다. `point`, `bar`, `text`, `rule`, `zone` 다섯 마크가 이 조건에 맞으므로 선택을 그릴 수 있습니다. [`bounds`](summaries.qmd#bounds-a-pre-computed-lowhigh-pair) 변환으로 그린 `interval`도 whisker마다 양 끝이 행 하나에서 나오므로 이 조건을 만족합니다.
 
 막대(bar)로도 선택을 그릴 수 있습니다. 막대는 모두 자리와 폭이 그대로이고, 선택 범위 밖의 막대만 흐려집니다.
 
@@ -273,7 +273,7 @@ data(channel_sales) + bar + x(quarter) + y(revenue) +
 
 Retail 패널에서는 둘째 분기의 막대 하나만 색이 그대로 남고, Online 패널에서는 막대 두 개가 색이 그대로 남습니다.
 
-쌓은 막대(stacked bar)에 브러시를 쓰면, gog가 그래프를 그릴 때도 있고 문장을 거부할 때도 있습니다. [`stack`](transforms.qmd#stack-piled-up-not-side-by-side)은 분기마다 막대를 차례로 쌓아 올리므로, 막대마다 꼭대기의 높이는 그 막대의 매출에 아래에 쌓인 막대의 매출을 더한 누적 합계(running total)입니다. `stack`이 `revenue`의 값을 이 합계로 바꾸므로, `revenue`에 선택 범위를 정하면 gog는 막대마다 그 막대의 매출이 아니라 꼭대기의 높이가 선택 범위에 드는지 따집니다. 셋째 분기 Online의 매출은 8이어서 선택 범위 안에 있지만, 그 막대의 꼭대기는 12여서 선택 범위 밖입니다. 그래서 gog는 이 문장을 거부합니다.
+쌓은 막대(stacked bar)에 브러시를 쓰면, gog가 그래프를 그릴 때도 있고 문장을 거부할 때도 있습니다. [`stack`](overlap.qmd#stack-piled-up-not-side-by-side)은 분기마다 막대를 차례로 쌓아 올리므로, 막대마다 꼭대기의 높이는 그 막대의 매출에 아래에 쌓인 막대의 매출을 더한 누적 합계(running total)입니다. `stack`이 `revenue`의 값을 이 합계로 바꾸므로, `revenue`에 선택 범위를 정하면 gog는 막대마다 그 막대의 매출이 아니라 꼭대기의 높이가 선택 범위에 드는지 따집니다. 셋째 분기 Online의 매출은 8이어서 선택 범위 안에 있지만, 그 막대의 꼭대기는 12여서 선택 범위 밖입니다. 그래서 gog는 이 문장을 거부합니다.
 
 ```{r}
 #| error: true

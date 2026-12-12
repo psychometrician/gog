@@ -183,7 +183,7 @@ R has `tidyr::pivot_longer()`. Python has `pandas.melt()`. Julia has
 `DataFrames.stack()`. JavaScript has no standard table library, so you write a short loop instead.
 
 A wide table still suits some plots, because some sentences read two columns of
-one row on purpose. [`bounds(lower, upper)`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair)
+one row on purpose. [`bounds(lower, upper)`](summaries.qmd#bounds-a-pre-computed-lowhigh-pair)
 takes a band's two edges from two columns. A layer can also name its own column
 for an axis, so `data(wide) + x(year) + line + y(north) + line + y(south)` draws
 the two regions as two lines ([Encoding

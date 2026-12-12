@@ -433,7 +433,7 @@ cuts its wedges on that range too: ten wedges of 36 degrees each, the first
 starting at north.
 
 `bin` takes a count or a width here, as on a flat axis ([Choosing the bin
-count](transforms.qmd#choosing-the-bin-count)). Sixteen wedges match the 16
+count](counting.qmd#choosing-the-bin-count)). Sixteen wedges match the 16
 compass directions, N, NNE, NE and on around, 22.5 degrees each, and a width of
 10 degrees gives 36:
 

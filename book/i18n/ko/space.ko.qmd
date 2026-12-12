@@ -186,7 +186,7 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) + color(era)
 
 *"gapminder eras에서: mean으로 도출한 bar, x는 continent, y는 era, z는 life, color는 era별."*
 
-막대는 저마다 대륙 하나와 시대 하나가 만나는 칸에 그려지며, 막대의 높이는 그 집단의 평균 기대수명입니다. 이 그래프를 같은 평균 열 개를 같은 색으로 그린 아래의 평면 그래프와 나란히 놓고 읽어 보십시오. 평면 그래프에서는 `life`를 `y`에 놓고, [`dodge`](transforms.qmd#dodge-side-by-side-instead-of-on-top)로 대륙마다 두 시대의 막대를 나란히 놓습니다.
+막대는 저마다 대륙 하나와 시대 하나가 만나는 칸에 그려지며, 막대의 높이는 그 집단의 평균 기대수명입니다. 이 그래프를 같은 평균 열 개를 같은 색으로 그린 아래의 평면 그래프와 나란히 놓고 읽어 보십시오. 평면 그래프에서는 `life`를 `y`에 놓고, [`dodge`](overlap.qmd#dodge-side-by-side-instead-of-on-top)로 대륙마다 두 시대의 막대를 나란히 놓습니다.
 
 ```{r}
 data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era)
@@ -264,7 +264,7 @@ data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(survived) +
 data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(sex)
 ```
 
-거부 메시지에는 `| facet(sex)`, `play(sex)`, `* stack`이라는 세 가지 방법이 나옵니다. `| facet(sex)`는 성별마다 정육면체를 따로 그립니다. 배에 탄 남자는 1,731명, 여자는 470명이었으므로, 이 그래프에는 [`proportion`](transforms.qmd#proportion-relative-frequency)도 적습니다. 패싯을 쓰면 `proportion`은 패널마다 그 패널의 합계로 나누므로, 정육면체마다 막대 여덟 개를 더하면 1이 됩니다.
+거부 메시지에는 `| facet(sex)`, `play(sex)`, `* stack`이라는 세 가지 방법이 나옵니다. `| facet(sex)`는 성별마다 정육면체를 따로 그립니다. 배에 탄 남자는 1,731명, 여자는 470명이었으므로, 이 그래프에는 [`proportion`](counting.qmd#proportion-relative-frequency)도 적습니다. 패싯을 쓰면 `proportion`은 패널마다 그 패널의 합계로 나누므로, 정육면체마다 막대 여덟 개를 더하면 1이 됩니다.
 
 ```{r}
 data(titanic) + bar * sum * proportion + x(class) + y(survived) + z(n) +
@@ -420,7 +420,7 @@ data(iris_flowers) + surface * density + color(density) +
 
 웹판에서는 위의 두 그래프 가운데 어느 것이든 위아래로 끌어 보십시오. 끄는 동안 정육면체를 옆에서 보는 각도인 `tilt = 0`을 지날 때마다, 등고선이 곡면 뒤에서 앞으로 나오거나 앞에서 뒤로 들어갑니다.
 
-위의 등고선은 밀도의 높이(level)마다 그은 선이며, 이 밀도는 꽃이 어디에 몰려 있는지를 나타냅니다. 반면 데이터의 행마다 높이가 따로 들어 있다면, `path * contour * floor`라고 써서 그 높이의 등고선을 바닥에 그릴 수 있습니다([`contour`](transforms.qmd#contour-lines-of-a-measured-value)). `maunga_whau` 데이터에는 오클랜드에 있는 화산의 높이가 들어 있습니다. 높이는 `east` 방향과 `north` 방향으로 20m마다 잰 값이며, 잰 지점마다 행이 하나씩 있습니다.
+위의 등고선은 밀도의 높이(level)마다 그은 선이며, 이 밀도는 꽃이 어디에 몰려 있는지를 나타냅니다. 반면 데이터의 행마다 높이가 따로 들어 있다면, `path * contour * floor`라고 써서 그 높이의 등고선을 바닥에 그릴 수 있습니다([`contour`](counting.qmd#contour-lines-of-a-measured-value)). `maunga_whau` 데이터에는 오클랜드에 있는 화산의 높이가 들어 있습니다. 높이는 `east` 방향과 `north` 방향으로 20m마다 잰 값이며, 잰 지점마다 행이 하나씩 있습니다.
 
 ```{r}
 #| echo: false

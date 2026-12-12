@@ -545,7 +545,7 @@ because the meridians are closer together far from the equator. A cell at 40
 degrees south has about a fifth less area than a cell at 10 degrees south.
 `zone * bin * density` divides each count by the total of 1,000 earthquakes and
 by the cell's area on the earth, so cells at different latitudes can be
-compared ([A histogram as a density](transforms.qmd#a-histogram-as-a-density)).
+compared ([A histogram as a density](counting.qmd#a-histogram-as-a-density)).
 
 A count also depends on where the edges of the cells are. `zone * density`
 needs no cells. It estimates the density at every place on the map, and

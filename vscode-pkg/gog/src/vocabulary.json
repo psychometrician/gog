@@ -323,83 +323,83 @@
     },
     "bin": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#bin-histogram"
+      "url": "https://psychometrician.github.io/gog-book/counting.html#bin-histogram"
     },
     "smooth": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#smooth-loess-trend-line"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#smooth-loess-trend-line"
     },
     "straight": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#straight-the-least-squares-line"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#straight-the-least-squares-line"
     },
     "count": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#count-frequency-aggregation"
+      "url": "https://psychometrician.github.io/gog-book/counting.html#count-frequency-aggregation"
     },
     "density": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#density-kernel-density-estimate"
+      "url": "https://psychometrician.github.io/gog-book/counting.html#density-kernel-density-estimate"
     },
     "contour": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#contour-lines-of-a-measured-value"
+      "url": "https://psychometrician.github.io/gog-book/counting.html#contour-lines-of-a-measured-value"
     },
     "proportion": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#proportion-relative-frequency"
+      "url": "https://psychometrician.github.io/gog-book/counting.html#proportion-relative-frequency"
     },
     "sum": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#aggregation-family-sum-mean-median-max-min-quantile"
     },
     "mean": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#aggregation-family-sum-mean-median-max-min-quantile"
     },
     "median": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#aggregation-family-sum-mean-median-max-min-quantile"
     },
     "max": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#aggregation-family-sum-mean-median-max-min-quantile"
     },
     "min": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#aggregation-family-sum-mean-median-max-min-quantile"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#aggregation-family-sum-mean-median-max-min-quantile"
     },
     "quantile": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#quantile-one-point-in-the-distribution"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#quantile-one-point-in-the-distribution"
     },
     "cumulative": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#cumulative-the-running-total"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#cumulative-the-running-total"
     },
     "range": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#range-a-lowhigh-pair"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#range-a-lowhigh-pair"
     },
     "confidence": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#confidence-the-interval-of-the-mean"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#confidence-the-interval-of-the-mean"
     },
     "deviation": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#deviation-the-spread-of-the-data"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#deviation-the-spread-of-the-data"
     },
     "smooth_band": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#smooth_band-the-band-around-the-curve"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#smooth_band-the-band-around-the-curve"
     },
     "straight_band": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#straight_band-the-band-around-the-line"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#straight_band-the-band-around-the-line"
     },
     "bounds": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#bounds-a-pre-computed-lowhigh-pair"
+      "url": "https://psychometrician.github.io/gog-book/summaries.html#bounds-a-pre-computed-lowhigh-pair"
     },
     "partition": {
       "kind": "transform",
@@ -419,19 +419,19 @@
     },
     "dodge": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#dodge-side-by-side-instead-of-on-top"
+      "url": "https://psychometrician.github.io/gog-book/overlap.html#dodge-side-by-side-instead-of-on-top"
     },
     "stack": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#stack-piled-up-not-side-by-side"
+      "url": "https://psychometrician.github.io/gog-book/overlap.html#stack-piled-up-not-side-by-side"
     },
     "jitter": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#jitter-spread-sideways-along-the-category"
+      "url": "https://psychometrician.github.io/gog-book/overlap.html#jitter-spread-sideways-along-the-category"
     },
     "repel": {
       "kind": "transform",
-      "url": "https://psychometrician.github.io/gog-book/transforms.html#repel-move-the-labels-off-each-other"
+      "url": "https://psychometrician.github.io/gog-book/overlap.html#repel-move-the-labels-off-each-other"
     },
     "floor": {
       "kind": "transform",

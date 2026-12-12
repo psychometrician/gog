@@ -102,7 +102,7 @@ fewest people were surveyed there. So its bicycle cell is taller than Calder's,
 but smaller in area. The mosaic shows both the share and how many people it is a
 share of. Four stacked bars of equal width show only the share. Here are those
 four bars, drawn from the same table.
-[`stack(share = TRUE)`](transforms.qmd#stackshare-true-every-pile-filled-to-one)
+[`stack(share = TRUE)`](overlap.qmd#stackshare-true-every-pile-filled-to-one)
 divides each mode's people by the city's total, so every bar reaches 1.
 
 ```{r}
@@ -433,7 +433,7 @@ panel's top row, and the name of that side, Survived, is written once above the
 strips. Where two names would run into each other, the second is left out, so
 second class in the adults' panel shows only No.
 
-[`proportion`](transforms.qmd#proportion-relative-frequency) is what makes each panel fill
+[`proportion`](counting.qmd#proportion-relative-frequency) is what makes each panel fill
 its width. It divides each panel's widths by that panel's own total, so each
 panel shows the shares within its own group. Both mosaics fill panels of the
 same size, so they compare survival within each group, not the size of each

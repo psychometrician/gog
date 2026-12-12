@@ -28,7 +28,7 @@ instead, find the row below that describes your columns, and follow its links:
 | Two measurements that matter most, and a third | the two on `x` and `y`, the third on `size` or `color`; with tens of thousands of rows, cells colored by the mean of the third | [Size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [too many rows](#what-if-there-are-too-many-rows) |
 | Measurements and categories | a category on `color` or `shape`, or one panel or frame for each of its values | [Color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [panels](groups.qmd#what-if-each-group-needs-its-own-panel), [frames](#what-if-the-structure-needs-three-dimensions) |
 | Categories and one measurement | a stacked rose, or tiles with the measurement on `color`; a third category into panels | [Storm seasons](#what-if-every-column-is-categorical), [which are alike](#which-categories-are-alike) |
-| Categories only | count first, with [`count`](../transforms.qmd#count-frequency-aggregation) when each row is one observation, and otherwise with the data manipulation tools of your language; then as in the row above | [Storm seasons](#what-if-every-column-is-categorical) |
+| Categories only | count first, with [`count`](../counting.qmd#count-frequency-aggregation) when each row is one observation, and otherwise with the data manipulation tools of your language; then as in the row above | [Storm seasons](#what-if-every-column-is-categorical) |
 
 A table often has more columns than one plot can show. Choose the columns that
 answer your question, and leave the others out.

@@ -25,7 +25,7 @@ gog-translation: {lang: ko, source: parts/cookbook.qmd, commit: 26849533}
 | 한 가지 측정값의 분포(distribution) | [측정값은 어떻게 퍼져 있을까요?](../cookbook/one-variable.qmd#how-is-a-measurement-distributed), [매끄러운 곡선으로 그리면 어떤 모양일까요?](../cookbook/one-variable.qmd#what-is-its-smooth-shape) |
 | 집단에 따라 달라지는 분포 | [집단마다 분포는 어떻게 다를까요?](../cookbook/groups.qmd#how-do-the-groups-distributions-compare), [집단마다 값을 모두 그리면 어떻게 보일까요?](../cookbook/two-variables.qmd#what-does-every-value-per-group-look-like), [집단마다 패널이 따로 있어야 한다면?](../cookbook/groups.qmd#what-if-each-group-needs-its-own-panel), [상자(box)](../marks/box.qmd) |
 | 두 측정값의 관계 | [두 측정값은 서로 관련이 있을까요?](../cookbook/two-variables.qmd#are-two-measurements-related), [점들에는 어떤 추세가 있을까요?](../cookbook/two-variables.qmd#what-is-the-trend-through-the-points) |
-| 행이 가장 많이 몰린 곳(하나하나 그리기에는 행이 너무 많을 때) | [점이 너무 많다면?](../cookbook/two-variables.qmd#what-if-there-are-too-many-points), [같은 `bin`으로 두 축 나누기](../transforms.qmd#the-same-bin-cutting-two-axes) |
+| 행이 가장 많이 몰린 곳(하나하나 그리기에는 행이 너무 많을 때) | [점이 너무 많다면?](../cookbook/two-variables.qmd#what-if-there-are-too-many-points), [같은 `bin`으로 두 축 나누기](../counting.qmd#the-same-bin-cutting-two-axes) |
 | 각 점이 속한 집단, 또는 행마다 잰 세 번째 측정 항목 | [세 번째 변수와 그 이상](../cookbook/three-or-more.qmd) |
 | 행마다 잰 측정 항목 세 개 이상(모두 똑같이 중요할 때) | [측정 항목 세 개가 모두 똑같이 중요하다면?](../cookbook/three-or-more.qmd#what-if-three-measurements-matter-equally), [측정 항목이 넷 이상이고 모두 똑같이 중요하다면?](../cookbook/three-or-more.qmd#what-if-four-or-more-measurements-matter-equally) |
 | 세 범주형(categorical) 열에 따라 나뉜 개수 | [모든 열이 범주형 열이라면?](../cookbook/three-or-more.qmd#what-if-every-column-is-categorical) |

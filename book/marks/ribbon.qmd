@@ -110,7 +110,7 @@ year, but only the two extreme countries set its edges. Naming two quantiles
 instead gives a band that contains most of the countries. `range(0.1, 0.9)`
 runs from the 10th percentile to the 90th, so it holds the middle 80% of the
 countries. `range(0.25, 0.75)` holds the middle half ([A band between two
-quantiles](../transforms.qmd#a-band-between-two-quantiles)). Layer two bands of
+quantiles](../summaries.qmd#a-band-between-two-quantiles)). Layer two bands of
 different widths, and each year shows how the countries spread around its
 median:
 
@@ -167,7 +167,7 @@ values can be drawn as a whisker, as two lines, or as a filled band.
 A ribbon can take eight transforms that supply the low and the high. Six are
 the **pair transforms**:
 `range`, `confidence`, `deviation`, `smooth_band`, `straight_band` and
-`bounds`. [Transforms](../transforms.qmd) explains each one. The other two are
+`bounds`. [Fits and summaries](../summaries.qmd) explains each one. The other two are
 `density`, over a category, and `flow`. `density` gives one curve per category, and the ribbon
 draws that curve and its **mirror image** as the two boundaries. That is [the
 violin](#the-violin-a-distribution-per-category), later in this chapter. `flow`
@@ -638,7 +638,7 @@ between violins. `density(reach = )` sets that 0.4, as [Letting the ridges
 overlap](#letting-the-ridges-overlap) shows.
 
 A density curve is an estimated [probability
-density](../transforms.qmd#density-kernel-density-estimate), so the area under
+density](../counting.qmd#density-kernel-density-estimate), so the area under
 the whole curve is 1: the whole group. Its value at one life expectancy is the
 share of the group's countries per year of life expectancy there. By default,
 gog multiplies each continent's curve by its number of rows, here its number of
@@ -700,7 +700,7 @@ tails. Oceania's two countries lie at 80.2 and 81.2 years, but with the
 bandwidth of 2.04 years that all five violins share, its violin runs from 74.1
 to 87.4. `line * density`, split by `color(continent)`, draws the same estimate
 as the violins, so its curves have the same tails. In [One transform, four
-forms](../transforms.qmd#one-transform-four-readings), Oceania's curve also
+forms](../counting.qmd#one-transform-four-readings), Oceania's curve also
 runs from 74.1 to 87.4. `geom_violin()` stops each
 violin at its group's smallest and largest value, so its ends are flat. With
 `trim = FALSE`, it draws tails the same way, three bandwidths long.
@@ -711,13 +711,13 @@ every violin to the same area, as `compare = "shape"` does in gog.
 
 Third, every violin in a plot is smoothed by one bandwidth, so a difference in
 shape comes from the data and not from the smoothing
-([One transform, four forms](../transforms.qmd#one-transform-four-readings)).
+([One transform, four forms](../counting.qmd#one-transform-four-readings)).
 `geom_violin()` gives each violin its own bandwidth.
 
 In gog, only the second choice can be changed to match `geom_violin()`. The
 ends always narrow to a point, and every violin shares one bandwidth, whether
 gog chooses it or you set it with `density(bandwidth = )` ([Choosing the
-bandwidth](../transforms.qmd#choosing-the-bandwidth)).
+bandwidth](../counting.qmd#choosing-the-bandwidth)).
 
 ### Sideways, and halved {#sideways-and-halved}
 

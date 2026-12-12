@@ -162,7 +162,7 @@ The first way is to make each point partly transparent with one setting,
 `style(opacity = 0.6)`, so overlap reads as a darker area. The horizontal strip
 plot in [Either axis](#either-axis-a-horizontal-strip) below is drawn this way.
 The second way is [`point *
-jitter`](../transforms.qmd#jitter-spread-sideways-along-the-category). It moves
+jitter`](../overlap.qmd#jitter-spread-sideways-along-the-category). It moves
 overlapping points sideways along the categorical axis, and never changes their
 measured value:
 
@@ -180,7 +180,7 @@ categorical axis, inside its slot, and never along the measured axis. By
 default `jitter` moves a dot at most 0.2 of a slot from its category's center.
 The number in `jitter()` multiplies that default, so `jitter(0.5)` spreads the
 dots half as wide ([How much to
-spread](../transforms.qmd#how-much-to-spread-jitteramount)). In a
+spread](../overlap.qmd#how-much-to-spread-jitteramount)). In a
 scatterplot both axes are measurements, so a moved dot would show a value the
 data does not hold. gog never draws a point at a value that was not measured,
 not even to keep points from covering each other. So it refuses `point * jitter`
@@ -188,7 +188,7 @@ when `x` and `y` are both continuous, as [What it refuses](#what-it-refuses)
 shows.
 
 The third way,
-[`point * dodge`](../transforms.qmd#dodge-side-by-side-instead-of-on-top), also
+[`point * dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top), also
 moves points sideways within their slot. Unlike `jitter`, it moves each point
 only as far as it must to touch no other point:
 
@@ -210,7 +210,7 @@ full, add `style(opacity = )` as well: the dots drawn over one another at the
 slot's edge then show as a darker band, so you can see where they overlap.
 
 The fourth way is to count the overlapping points instead of separating them.
-[`point * bin * stack`](../transforms.qmd#the-dot-plot) cuts the measured
+[`point * bin * stack`](../overlap.qmd#the-dot-plot) cuts the measured
 column into bins and piles one dot per row above each bin, which is the
 **dot plot** [@wilkinson1999dotplots]. It shows one distribution, with the measure on `x`;
 `| facet(continent)` draws one for each continent. The cookbook draws it with [thirty
@@ -265,7 +265,7 @@ categories](../cookbook/comparing.qmd#what-if-the-differences-are-small) draws
 it for twelve countries.
 
 A point derived by `count` can be horizontal too.
-[`point * count`](../transforms.qmd#count-frequency-aggregation) counts the rows
+[`point * count`](../counting.qmd#count-frequency-aggregation) counts the rows
 in each category and draws one point for each. With the category on `y`, that
 is a Cleveland dot plot of the counts:
 

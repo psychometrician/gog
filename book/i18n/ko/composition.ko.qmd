@@ -236,7 +236,7 @@ scatter plot 위에 그리면, 함께 쓰는 축의 범위는 두 그래프의 �
 
 ### 함께 쓰는 축에 맞춰 잘린 그래프 {#a-plot-cut-by-a-shared-axis}
 
-배치 안에서는 축 하나에 두 그래프를 모두 담아야 하므로, 같은 그래프라도 따로 그렸을 때와 다르게 보일 수 있습니다. 밀도 곡선을 같은 열의 scatter plot이나 histogram과 함께 배치하면, 위의 곡선처럼 그 열의 값이 있는 범위에서만 그려집니다. `bar * density(places = 32)`만 따로 그리면, 막대가 곡선의 한쪽 꼬리부터 다른 쪽 꼬리까지 그려집니다. 32개 지점이란 축 위에서 곡선을 계산하는 위치를 말합니다([`places`](transforms.qmd#how-many-places-places)). `life`의 histogram 옆에 놓으면, 데이터에 있는 `life`의 가장 작은 값과 가장 큰 값 사이의 막대 20개만 그려집니다.
+배치 안에서는 축 하나에 두 그래프를 모두 담아야 하므로, 같은 그래프라도 따로 그렸을 때와 다르게 보일 수 있습니다. 밀도 곡선을 같은 열의 scatter plot이나 histogram과 함께 배치하면, 위의 곡선처럼 그 열의 값이 있는 범위에서만 그려집니다. `bar * density(places = 32)`만 따로 그리면, 막대가 곡선의 한쪽 꼬리부터 다른 쪽 꼬리까지 그려집니다. 32개 지점이란 축 위에서 곡선을 계산하는 위치를 말합니다([`places`](counting.qmd#how-many-places-places)). `life`의 histogram 옆에 놓으면, 데이터에 있는 `life`의 가장 작은 값과 가장 큰 값 사이의 막대 20개만 그려집니다.
 
 ```{r}
 (data(gapminder_2007) + bar * bin + x(life) + title("bar * bin")) |

@@ -468,7 +468,7 @@ share each year, so their average means something. Here each country has its own
 curve at 100 evenly spaced places along `x` instead. At each place, it fits a
 small parabola through the 75% of the rows whose `x` is nearest to that place.
 Nearer rows get more weight in that fit. Each fit gives one value at its place,
-and the line joins those values ([`smooth`](../transforms.qmd#smooth-loess-trend-line)
+and the line joins those values ([`smooth`](../summaries.qmd#smooth-loess-trend-line)
 has the details).
 
 `smooth` is not only for `line`. Four other marks take it too, and each
@@ -485,7 +485,7 @@ draws the same fitted curve in its own way:
 ## A running total {#a-running-total}
 
 A line can show how a quantity adds up over time. The
-[`cumulative`](../transforms.qmd#cumulative-the-running-total) transform adds
+[`cumulative`](../summaries.qmd#cumulative-the-running-total) transform adds
 each year's value to the years before it, so the line passes through the total
 so far. The `quarterly` table, shown in [A category on the
 domain](#a-category-on-the-domain-the-profile), holds one year of sales in each
@@ -512,12 +512,12 @@ value per `x`. A **pair** transform gives it two, a low and a high. A
 `line` then draws *both boundaries* as two separate lines, not one zigzag
 joining them. A [`ribbon`](ribbon.qmd) takes the same pair and fills the band
 between the two boundaries; a line draws only the boundaries. There are six
-pair transforms: [`range`](../transforms.qmd#range-a-lowhigh-pair),
-[`confidence`](../transforms.qmd#confidence-the-interval-of-the-mean),
-[`deviation`](../transforms.qmd#deviation-the-spread-of-the-data),
-[`smooth_band`](../transforms.qmd#smooth_band-the-band-around-the-curve),
-[`straight_band`](../transforms.qmd#straight_band-the-band-around-the-line) and
-[`bounds`](../transforms.qmd#bounds-a-pre-computed-lowhigh-pair). The
+pair transforms: [`range`](../summaries.qmd#range-a-lowhigh-pair),
+[`confidence`](../summaries.qmd#confidence-the-interval-of-the-mean),
+[`deviation`](../summaries.qmd#deviation-the-spread-of-the-data),
+[`smooth_band`](../summaries.qmd#smooth_band-the-band-around-the-curve),
+[`straight_band`](../summaries.qmd#straight_band-the-band-around-the-line) and
+[`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair). The
 `gapminder_asia` table, shown in [Basic usage](#basic-usage), holds five
 countries. Here are the lowest and the highest life expectancy among them in
 each year, drawn as two lines:
@@ -713,7 +713,7 @@ Kuwait's GDP per person was 108,382 dollars, and Asia's mean was 5,195. Sorted
 from poorest to richest, the middle one of Asia's 33 countries had 1,207, less
 than a quarter of the mean. In the Asia panel, a mean line would therefore run
 above most of the gray lines. The
-[`median`](../transforms.qmd#aggregation-family-sum-mean-median-max-min-quantile)
+[`median`](../summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile)
 is that middle value, and sorting the countries gives the same order in dollars
 as in logarithms. So `line * median` has half of the gray lines above it and
 half below, on a log axis too:
@@ -942,9 +942,9 @@ life, colored steelblue, and also a line derived by deviation at 2 standard
 deviations, colored firebrick."*
 
 The red lines differ by 42 to 49 years, twice the 21 to 25 years of the blue
-lines. The Transforms chapter explains both numbers further, in its sections on
-[`confidence`](../transforms.qmd#confidence-the-interval-of-the-mean) and
-[`deviation`](../transforms.qmd#deviation-the-spread-of-the-data).
+lines. The Fits and summaries chapter explains both numbers further, in its sections on
+[`confidence`](../summaries.qmd#confidence-the-interval-of-the-mean) and
+[`deviation`](../summaries.qmd#deviation-the-spread-of-the-data).
 
 The other three pairs do not reduce the rows at each value of `x`. `smooth_band`
 and `straight_band` fit the same line as `smooth` and `straight`, and give a low
@@ -958,7 +958,7 @@ reaches a plot. gog fits only a few lines itself, while the modeling packages of
 R, Python and Julia compute many kinds of interval, such as a prediction
 interval or a Bayesian credible interval. Keep the lower and the upper bound as
 two columns of the table, and `bounds` draws them, as
-[`bounds`](../transforms.qmd#bounds-a-pre-computed-lowhigh-pair) shows. The
+[`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair) shows. The
 third plot reads the `score_band`
 table, with `score` on `x`. It holds a low and a high for each raw score on a
 test scored from 0 to 20, computed before the plot, so gog only draws them:
@@ -1103,7 +1103,7 @@ shows the refusal.
 A transform's own arguments are neither a mapping nor a setting. They change
 what is computed, not how it is drawn. `line * density(adjust = 1.5)` widens the
 bandwidth, so the curve is smoother than the default one.
-[Choosing the bandwidth](../transforms.qmd#choosing-the-bandwidth) draws a
+[Choosing the bandwidth](../counting.qmd#choosing-the-bandwidth) draws a
 density line twice as smooth. The [Transforms](../transforms.qmd) chapter
 lists what each transform takes.
 

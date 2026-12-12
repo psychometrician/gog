@@ -41,7 +41,7 @@ the color looks darker. Nothing in the sentence asks for transparency. gog
 draws each species as a partly transparent fill under its own solid outline. So
 where two fills overlap, both stay visible, and each outline shows where its
 bars end. Owning chapters: [Bar](../marks/bar.qmd),
-[Transforms](../transforms.qmd), [Channels](../channels.qmd).
+[Counting and density](../counting.qmd), [Channels](../channels.qmd).
 
 ## What if the overlap gets worse? {#what-if-the-overlap-gets-worse}
 

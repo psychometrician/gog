@@ -55,7 +55,7 @@ Africa의 상자가 가장 깁니다. 가운데 절반에 드는 나라들의 �
 
 ## 얼마나 요약할지 {#how-much-to-summarize}
 
-위의 상자는 대륙마다 값을 다섯 개 그리지만, 같은 데이터로 모든 나라를 그릴 수도 있고 대륙마다 값 하나만 그릴 수도 있습니다. gog에서는 마크나 변환을 바꾸어 이것을 정하며, 데이터와 `x`, `y`는 그대로 둡니다. `point * jitter`는 모든 행을 그리고, 아무것도 줄이지 않습니다. [`jitter`](../transforms.qmd#jitter-spread-sideways-along-the-category)는 점을 옆으로 조금씩 옮겨, 값이 비슷한 나라끼리 서로 가리지 않게 할 뿐입니다. `box`는 집단마다 값을 다섯 개로 줄이면서도, 이상값은 하나하나 점으로 찍습니다. `interval * range`는 가장 작은 행과 가장 큰 행의 값, 두 개만 남깁니다. `point * mean`은 평균 하나를 계산해 그립니다. 아래는 모든 행부터 대륙마다 값 하나까지 네 가지로 그린 그래프입니다.
+위의 상자는 대륙마다 값을 다섯 개 그리지만, 같은 데이터로 모든 나라를 그릴 수도 있고 대륙마다 값 하나만 그릴 수도 있습니다. gog에서는 마크나 변환을 바꾸어 이것을 정하며, 데이터와 `x`, `y`는 그대로 둡니다. `point * jitter`는 모든 행을 그리고, 아무것도 줄이지 않습니다. [`jitter`](../overlap.qmd#jitter-spread-sideways-along-the-category)는 점을 옆으로 조금씩 옮겨, 값이 비슷한 나라끼리 서로 가리지 않게 할 뿐입니다. `box`는 집단마다 값을 다섯 개로 줄이면서도, 이상값은 하나하나 점으로 찍습니다. `interval * range`는 가장 작은 행과 가장 큰 행의 값, 두 개만 남깁니다. `point * mean`은 평균 하나를 계산해 그립니다. 아래는 모든 행부터 대륙마다 값 하나까지 네 가지로 그린 그래프입니다.
 
 ```{r}
 ((data(gapminder_2007) + point * jitter + x(continent) + y(life) +
@@ -146,7 +146,7 @@ data(gapminder_2007) + box(whiskers = "range") + x(continent) + y(life) +
 | `line * range` | 두 값을 따로 그은 선 두 개 |
 | `box` | 사분위수, 중앙값, whisker(변환을 적지 않음) |
 
-`box`는 분포를 그리는 여러 마크 가운데 하나이며, 어느 마크로 그리느냐에 따라 답할 수 있는 질문이 다릅니다. [`bar * bin`](bar.qmd)으로 변수 하나의 histogram을 그리면, 구간마다 값이 몇 개 들어 있는지 알 수 있습니다. [`interval`](interval.qmd)로 범위나 오차 막대(error bar)를 그리면, 집단의 값이 어느 두 값 사이에 있는지 알 수 있습니다. `box`로 집단별 요약을 그리면, 집단의 가운데 절반과 중앙값, 흔치 않은 값이 어디에 있는지 알 수 있습니다. violin([`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category))으로 상자가 요약한 분포 전체를 추정해 그리면, 값이 어디에 촘촘하고 어디에 드문지 알 수 있습니다. interval로 상자(box)의 두 사분위수 사이를 이을 수도 있습니다. `interval * range(0.25, 0.75)`라고 쓰면 상자와 같은 가운데 절반을 잇습니다([두 분위수 사이의 band](../transforms.qmd#a-band-between-two-quantiles)).
+`box`는 분포를 그리는 여러 마크 가운데 하나이며, 어느 마크로 그리느냐에 따라 답할 수 있는 질문이 다릅니다. [`bar * bin`](bar.qmd)으로 변수 하나의 histogram을 그리면, 구간마다 값이 몇 개 들어 있는지 알 수 있습니다. [`interval`](interval.qmd)로 범위나 오차 막대(error bar)를 그리면, 집단의 값이 어느 두 값 사이에 있는지 알 수 있습니다. `box`로 집단별 요약을 그리면, 집단의 가운데 절반과 중앙값, 흔치 않은 값이 어디에 있는지 알 수 있습니다. violin([`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category))으로 상자가 요약한 분포 전체를 추정해 그리면, 값이 어디에 촘촘하고 어디에 드문지 알 수 있습니다. interval로 상자(box)의 두 사분위수 사이를 이을 수도 있습니다. `interval * range(0.25, 0.75)`라고 쓰면 상자와 같은 가운데 절반을 잇습니다([두 분위수 사이의 band](../summaries.qmd#a-band-between-two-quantiles)).
 
 [범위를 잇는 선(interval)](interval.qmd#three-layers-instead-of-one-mark) 장에서는 같은 부분을 레이어 세 개로 그립니다. 전체 범위, 가운데 절반, 중앙값입니다. 같은 데이터로 상자 옆에 그려 보면, 상자와 가운데 절반이 일치하고 중앙값도 같습니다. whisker는 상자가 whisker를 범위 끝까지 그릴 때에만 일치합니다. 그래서 아래 그림에는 기본 `box`, `box(whiskers = "range")`, 레이어 세 개를 나란히 그렸습니다.
 
@@ -180,7 +180,7 @@ data(iris_flowers) + box + x(species) + y(petal_length) + color(species) +
 
 *"iris flowers에서: box, x는 species, y는 petal length, color는 species별."*
 
-`color`에 시대 같은 두 번째 범주형 열을 매핑하면, x축의 범주 하나가 색에 따라 여러 상자로 나뉩니다. `bar`와 `interval`도 범주를 이와 같은 방식으로 나눕니다. `dodge`를 쓰지 않으면 이 상자는 x축의 같은 곳에 그려져 서로 겹칩니다. 이때 gog는 상자를 하나하나 알아볼 수 있도록 칠한 부분을 반투명하게 그립니다. [함께 쓸 수 있는 변환](#transforms-it-takes)의 위쪽 그래프가 그런 모습입니다. [`dodge`](../transforms.qmd#dodge-side-by-side-instead-of-on-top)를 쓰면 이 상자가 나란히 놓이며, 아래 그래프에서는 대륙마다 두 시대의 상자를 이렇게 놓았습니다. `gm_eras` 데이터에는 Gapminder 데이터의 나라마다 1957년 행과 2007년 행이 하나씩 들어 있습니다. 어느 해의 행인지는 `era` 열에 적혀 있습니다.
+`color`에 시대 같은 두 번째 범주형 열을 매핑하면, x축의 범주 하나가 색에 따라 여러 상자로 나뉩니다. `bar`와 `interval`도 범주를 이와 같은 방식으로 나눕니다. `dodge`를 쓰지 않으면 이 상자는 x축의 같은 곳에 그려져 서로 겹칩니다. 이때 gog는 상자를 하나하나 알아볼 수 있도록 칠한 부분을 반투명하게 그립니다. [함께 쓸 수 있는 변환](#transforms-it-takes)의 위쪽 그래프가 그런 모습입니다. [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top)를 쓰면 이 상자가 나란히 놓이며, 아래 그래프에서는 대륙마다 두 시대의 상자를 이렇게 놓았습니다. `gm_eras` 데이터에는 Gapminder 데이터의 나라마다 1957년 행과 2007년 행이 하나씩 들어 있습니다. 어느 해의 행인지는 `era` 열에 적혀 있습니다.
 
 ```{r}
 #| echo: false

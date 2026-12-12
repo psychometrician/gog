@@ -50,7 +50,7 @@ data(commutes) + zone * partition(city, mode, cross = TRUE) + x(people) +
 
 칸 사이를 비워 둔 데에도 뜻이 있습니다. 나눌 때마다 부분과 부분 사이를 조금씩 띄우는데, 계층마다 이 간격은 바로 앞 계층의 간격보다 좁습니다. 이 그래프에서는 도시 사이의 간격이 가장 넓고, 교통수단 사이의 간격은 그보다 좁습니다. 그래서 색을 보지 않아도 도시의 윤곽을 알아볼 수 있고, 간격만 보고도 어느 계층을 나누는 간격인지 알 수 있습니다.
 
-사람 수를 넓이로 나타내므로 Millbrook도 잘못 읽을 염려가 없습니다. Millbrook은 자전거(Bicycle)로 출근하는 사람의 비율이 42%로 네 도시 가운데 가장 높지만, 자전거로 출근하는 사람 수는 Calder가 240명으로 Millbrook의 210명보다 많습니다. Millbrook은 조사한 사람이 가장 적어서 세로줄의 폭이 가장 좁습니다. 그래서 Millbrook의 Bicycle 칸은 Calder의 칸보다 높지만, 넓이는 더 작습니다. 이처럼 mosaic plot에서는 비율과 함께, 그 비율이 몇 명 가운데의 비율인지도 알 수 있습니다. 폭이 같은 쌓은 막대(stacked bar) 네 개로는 비율만 알 수 있습니다. 같은 데이터로 그 네 막대를 그려 보면 다음과 같습니다. [`stack(share = TRUE)`](transforms.qmd#stackshare-true-every-pile-filled-to-one)는 교통수단마다 사람 수를 그 도시의 합계로 나누므로, 막대가 모두 1까지 올라갑니다.
+사람 수를 넓이로 나타내므로 Millbrook도 잘못 읽을 염려가 없습니다. Millbrook은 자전거(Bicycle)로 출근하는 사람의 비율이 42%로 네 도시 가운데 가장 높지만, 자전거로 출근하는 사람 수는 Calder가 240명으로 Millbrook의 210명보다 많습니다. Millbrook은 조사한 사람이 가장 적어서 세로줄의 폭이 가장 좁습니다. 그래서 Millbrook의 Bicycle 칸은 Calder의 칸보다 높지만, 넓이는 더 작습니다. 이처럼 mosaic plot에서는 비율과 함께, 그 비율이 몇 명 가운데의 비율인지도 알 수 있습니다. 폭이 같은 쌓은 막대(stacked bar) 네 개로는 비율만 알 수 있습니다. 같은 데이터로 그 네 막대를 그려 보면 다음과 같습니다. [`stack(share = TRUE)`](overlap.qmd#stackshare-true-every-pile-filled-to-one)는 교통수단마다 사람 수를 그 도시의 합계로 나누므로, 막대가 모두 1까지 올라갑니다.
 
 ```{r}
 data(commutes) + bar * sum * stack(share = TRUE) + x(city) + y(people) +
@@ -248,7 +248,7 @@ data(titanic) + zone * partition(class, sex, survived, cross = TRUE) * proportio
 
 패널마다 세로줄이 따로 있으므로, 변의 이름도 패널마다 따로 적힙니다. 승무원(Crew) 가운데에는 어린이가 없었으므로, 어린이 패널에는 세로줄이 세 개입니다. 나이 집단의 이름을 적은 띠(strip)는 패널마다 맨 위에 놓입니다. 셋째 계층의 이름인 Yes와 No는 그 띠 아래, 패널의 맨 위 가로줄 칸 위에 적히고, 이 변의 이름인 Survived는 띠들 위에 한 번만 적힙니다. 두 이름이 서로 겹칠 때는 뒤의 이름을 적지 않으므로, 어른 패널의 2등석에는 No만 적힙니다.
 
-[`proportion`](transforms.qmd#proportion-relative-frequency)을 쓰면, 패널마다 mosaic plot이 폭을 가득 채워 그려집니다. 이 변환은 각 패널의 폭을 그 패널의 합계로 나누므로, 패널에는 저마다 그 집단 안의 비율이 나타납니다. 두 mosaic plot이 크기가 같은 패널을 가득 채우므로, 두 패널에서는 집단의 크기가 아니라 집단마다 살아남은 비율을 비교하게 됩니다. 1등석과 2등석의 어린이는 모두 살아남았습니다. 3등석의 사람 수는 데이터에서 확인할 수 있습니다. 어린이 79명 가운데 27명이 살아남았습니다.
+[`proportion`](counting.qmd#proportion-relative-frequency)을 쓰면, 패널마다 mosaic plot이 폭을 가득 채워 그려집니다. 이 변환은 각 패널의 폭을 그 패널의 합계로 나누므로, 패널에는 저마다 그 집단 안의 비율이 나타납니다. 두 mosaic plot이 크기가 같은 패널을 가득 채우므로, 두 패널에서는 집단의 크기가 아니라 집단마다 살아남은 비율을 비교하게 됩니다. 1등석과 2등석의 어린이는 모두 살아남았습니다. 3등석의 사람 수는 데이터에서 확인할 수 있습니다. 어린이 79명 가운데 27명이 살아남았습니다.
 
 패싯으로 나눈 패널은 따로 정하지 않으면 모두 같은 척도(scale)를 씁니다. 그래서 `* proportion`을 빼면, 두 패널의 폭은 모두 같은 척도로 잰 사람 수를 나타냅니다.
 

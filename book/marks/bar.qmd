@@ -179,7 +179,7 @@ comes after `bar * count`, below.
 **By the count**, when each bar is a count of rows. The `gapminder_2007` table
 holds one row for each of 142 countries in 2007. Each row gives the country's
 continent, its life expectancy (`life`), its population and its GDP per person
-(`gdp`). The [`count` transform](../transforms.qmd#count-frequency-aggregation),
+(`gdp`). The [`count` transform](../counting.qmd#count-frequency-aggregation),
 written `bar * count`, draws how many countries each continent has:
 
 ```{r}
@@ -199,8 +199,8 @@ largest first."*
 Africa, with 52 countries, comes first, and Oceania, with 2, comes last. The
 table has no `count` column. `bar * count` writes one, and `order()` names it
 like any other column of numbers. After `bar * proportion`, write
-`order(proportion)` in the same way. The Transforms chapter
-[draws that plot](../transforms.qmd#proportion-relative-frequency).
+`order(proportion)` in the same way. The Counting and density chapter
+[draws that plot](../counting.qmd#proportion-relative-frequency).
 
 | Expression | Order |
 |-----------|-------|
@@ -698,9 +698,9 @@ the left holds 39.
 
 Use a width when each bin should cover a span that means something, such as
 five years. Use a number of bins when you only want more detail or less.
-[Choosing the bin count](../transforms.qmd#choosing-the-bin-count) explains why
+[Choosing the bin count](../counting.qmd#choosing-the-bin-count) explains why
 a number without a name always means bins, and why gog refuses both at once.
-[Choosing a width](../transforms.qmd#choosing-a-width) explains how to pick a
+[Choosing a width](../counting.qmd#choosing-a-width) explains how to pick a
 width for your own column.
 
 A histogram can also be horizontal, by the rule in
@@ -766,7 +766,7 @@ with a density curve, or two groups of different sizes, draw the bars as a
 density instead: write `density` after `bin`. Each bar's height is then the
 count in its bin, divided by the number of rows and by the bin's width, and the
 bars have an area of 1 ([A histogram as a
-density](../transforms.qmd#a-histogram-as-a-density)).
+density](../counting.qmd#a-histogram-as-a-density)).
 
 Split by `color`, each group's heights are divided by its own number of rows,
 as each group's curve is. The `three_continents` table holds the 2007 rows of
@@ -980,7 +980,7 @@ drawn over each other.
 ### The cumulative histogram {#the-cumulative-histogram}
 
 A histogram's bar counts the rows in one bin. Add
-[`cumulative`](../transforms.qmd#cumulative-the-running-total), and each bar
+[`cumulative`](../summaries.qmd#cumulative-the-running-total), and each bar
 counts the rows in its bin and in every bin to its left. Each bar still grows
 from zero, so its height is the total so far:
 
@@ -1078,7 +1078,7 @@ How did each continent's life expectancy change between 1957 and 2007? That is a
 comparison inside each category, so each continent needs two bars, one per era.
 A color split alone draws both bars in one slot, the shorter inside the taller.
 To set them side by side as a **grouped bar chart**, add
-[`dodge`](../transforms.qmd). Each group's bar narrows to share the slot, and
+[`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top). Each group's bar narrows to share the slot, and
 the split reads as a comparison within each category. The `gm_eras` table,
 shown in [Horizontal bars](#horizontal-bars), holds the two years 1957 and 2007.
 `mean` averages the countries into one value for each continent and era. `era`
@@ -1095,7 +1095,7 @@ life, color by era."*
 
 `dodge` is a collision modifier: it moves the bars rather than summarizing them,
 so it composes with the statistic (`bar * mean * dodge` here, `bar * count *
-dodge` for tallies). See [Transforms](../transforms.qmd) for all four collision
+dodge` for tallies). See [Overlapping marks](../overlap.qmd) for all four collision
 modifiers. A `text` layer over dodged bars takes the same `dodge` and a split of
 its own, such as `group(era)`, so each number is printed on its own bar
 ([Labels on dodged bars](text.qmd#labels-on-dodged-bars)).
@@ -1225,7 +1225,7 @@ A bar takes `group` only when a statistic, `dodge` or `stack` acts on its rows.
 With `group(era)`, a statistic such as `mean` computes one value for each era in
 a slot, not one for the whole slot. `dodge` sets each era's bar beside the
 others, and
-[`stack`](../transforms.qmd#stack-piled-up-not-side-by-side) sets it on top of
+[`stack`](../overlap.qmd#stack-piled-up-not-side-by-side) sets it on top of
 them ([Stacked bars](#stacked-bars-piled-up), below). With none of these, gog
 refuses `group` ([What it refuses](#what-it-refuses)). The four plots below show
 why. They draw the same table on the same axes and differ in their transform.
@@ -1292,7 +1292,7 @@ them.
 
 Sometimes the question is the total as well as the parts: how much is there
 altogether, and how much of it does each group hold? A color split can be
-placed a second way. Instead of side by side, [`stack`](../transforms.qmd) piles
+placed a second way. Instead of side by side, [`stack`](../overlap.qmd#stack-piled-up-not-side-by-side) piles
 the groups on top of each other. Each bar's height becomes the category's total
 across the groups, and the segments read as parts of a whole:
 
@@ -1378,7 +1378,7 @@ The axis is labeled `Share` rather than `Population`, because every value is
 now a fraction of its bar's total. `Share` alone does not say a share of what,
 so name it yourself with `y_label("Share of two-era population")`.
 `stack(share = TRUE)` is not
-[`proportion`](../transforms.qmd#proportion-relative-frequency) under another
+[`proportion`](../counting.qmd#proportion-relative-frequency) under another
 name. The two divide by different totals. `proportion` divides by the whole
 plot's total, so its bars still show how large each category is. This one
 divides by the bar's own total.
@@ -1449,7 +1449,7 @@ data(sales_funnel) + bar * sum * stack + y(stage) + x(n)
 
 `stack(baseline = "center")`, which the message also offers, is the one placement
 that moves even a pile of one bar: it hangs each bar so that its middle is at zero
-([Transforms](../transforms.qmd#stackbaseline-where-the-pile-starts)). A `text`
+([Overlapping marks](../overlap.qmd#stackbaseline-where-the-pile-starts)). A `text`
 layer with the same transforms writes each total at its bar's middle
 ([Labels on stacked bars](text.qmd#labels-on-stacked-bars)):
 
@@ -1824,7 +1824,7 @@ five stroke patterns instead, and only `"solid"` is in both lists.
 The histogram's bins are not a setting. `bin(30)` and `bin(width = 5)` belong
 to the transform, because they change what is counted, not how a bar is drawn.
 [Histogram](#histogram) shows `bin(width = 5)`, and [Choosing the bin
-count](../transforms.qmd#choosing-the-bin-count) shows both.
+count](../counting.qmd#choosing-the-bin-count) shows both.
 
 The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
 which other marks share this list. What a mark *maps* rather than sets is its

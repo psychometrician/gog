@@ -868,7 +868,7 @@ The left heatmap has 23 × 23 cells, and its file is about 77 KB. The right one
 has 63 × 63 cells and is about 545 KB. The file grows with the square of
 `places`: about 2.2 MB at 128 places, and about 9 MB at 256, the most places a
 field allows. So raise `places` only when the cells are too coarse to read. [How many
-places](../transforms.qmd#how-many-places-places) lists the default of every
+places](../counting.qmd#how-many-places-places) lists the default of every
 reading of `density`.
 
 The same field *traced* rather than painted is [`path * density`](path.qmd#the-contour-path-density),
@@ -910,7 +910,7 @@ data(iris_flowers) + path * density(levels = 8) +
 length, y is petal length, with the viridis palette."*
 
 That makes four forms of one transform:
-[`line * density`](../transforms.qmd#density-kernel-density-estimate) is a
+[`line * density`](../counting.qmd#density-kernel-density-estimate) is a
 curve, `zone * density` a painted field, `path * density` the density's contour
 lines, and
 [`surface * density`](surface.qmd#the-third-geometry-of-one-field) a sheet in
@@ -962,7 +962,7 @@ which species.
 
 The bands above are levels of a density, which says how crowded the rows are.
 When each row carries a value of its own, on a grid,
-[`contour`](../transforms.qmd#contour-lines-of-a-measured-value) cuts that
+[`contour`](../counting.qmd#contour-lines-of-a-measured-value) cuts that
 value into bands instead. The `maunga_whau` table holds the heights of a volcano
 in Auckland, with one row every 20 m on a grid of `east` and `north`:
 
@@ -1139,7 +1139,7 @@ class's shares in R, Python, Julia or JavaScript and draw them as a tile plot.
 
 `proportion` reads a cut mesh the same way. Compose it with `bin` and the
 heatmap's counts become shares of the whole, the [relative-frequency
-histogram](../transforms.qmd#normalizing-something-other-than-a-tally) with a
+histogram](../counting.qmd#normalizing-something-other-than-a-tally) with a
 second axis. The plot reads the `gm_all` table, shown in [Cells cut from the
 data: the heatmap](#cells-cut-from-the-data-the-heatmap):
 

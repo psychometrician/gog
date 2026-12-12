@@ -504,7 +504,7 @@ data(iris_flowers) + zone * density(adjust = 1.6) +
 
 *"iris flowers에서: 24개 지점의 density로 도출한 zone, x는 sepal length, y는 petal length, viridis 팔레트로, 그 옆에 density로 도출한 zone, x는 sepal length, y는 petal length, viridis 팔레트로."*
 
-왼쪽 heatmap은 칸이 23 × 23개이고 파일 크기는 약 77 KB입니다. 오른쪽은 칸이 63 × 63개이고 약 545 KB입니다. 파일 크기는 `places`의 제곱에 비례해 커집니다. 지점이 128개면 약 2.2 MB이고, 이변량 밀도에 쓸 수 있는 가장 큰 값인 256개면 약 9 MB입니다. 그러니 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리십시오. `density`가 마크마다 쓰는 지점 개수의 기본값은 [지점 개수 정하기](../transforms.qmd#how-many-places-places)에 모두 정리해 두었습니다.
+왼쪽 heatmap은 칸이 23 × 23개이고 파일 크기는 약 77 KB입니다. 오른쪽은 칸이 63 × 63개이고 약 545 KB입니다. 파일 크기는 `places`의 제곱에 비례해 커집니다. 지점이 128개면 약 2.2 MB이고, 이변량 밀도에 쓸 수 있는 가장 큰 값인 256개면 약 9 MB입니다. 그러니 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리십시오. `density`가 마크마다 쓰는 지점 개수의 기본값은 [지점 개수 정하기](../counting.qmd#how-many-places-places)에 모두 정리해 두었습니다.
 
 같은 이변량 밀도를 칸의 색 대신 선으로 나타내면, [`path * density`](path.qmd#the-contour-path-density)로 그린 밀도의 등고선이 됩니다. 두 그래프의 차이는 `bar * bin`과 `line * bin`의 차이와 같습니다. 모양은 마크가 정하고, 변환은 그대로입니다.
 
@@ -530,7 +530,7 @@ data(iris_flowers) + path * density(levels = 8) +
 
 *"iris flowers에서: 높이 8개의 density로 도출한 path, x는 sepal length, y는 petal length, viridis 팔레트로."*
 
-이렇게 변환 하나로 네 가지 그래프를 그릴 수 있습니다. [`line * density`](../transforms.qmd#density-kernel-density-estimate)는 곡선을, `zone * density`는 색을 칠한 칸을, `path * density`는 밀도의 등고선을, `surface * density`는 정육면체 안의 곡면을 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#the-third-geometry-of-one-field) 장).
+이렇게 변환 하나로 네 가지 그래프를 그릴 수 있습니다. [`line * density`](../counting.qmd#density-kernel-density-estimate)는 곡선을, `zone * density`는 색을 칠한 칸을, `path * density`는 밀도의 등고선을, `surface * density`는 정육면체 안의 곡면을 그립니다([평면 위의 높이를 그린 곡면(surface)](surface.qmd#the-third-geometry-of-one-field) 장).
 
 칠한 부분은 하나가 다른 하나를 감싸듯 겹겹이 놓입니다. 밀도가 높은 곳은 대개 밀도가 낮은 곳 안에 있으므로, gog는 가장 바깥 부분을 먼저 칠하고 안쪽 부분을 차례로 덧칠합니다. 칠한 부분에 구멍이 있을 수도 있습니다. 점이 원 둘레를 따라 놓여 있으면 가운데의 밀도가 낮으므로, 칠한 부분마다 가운데에 구멍이 생깁니다. gog는 칠한 부분마다 이 구멍을 비워 두므로, 가운데는 칠하지 않은 채로 남습니다.
 
@@ -560,7 +560,7 @@ data(iris_flowers) + zone * density(levels = 6) + x(petal_length) +
 
 ## 측정값을 높이마다 나누어 칠한 부분: `zone * contour` {#bands-of-a-measured-value-zone-contour}
 
-앞에서는 이변량 밀도를 높이마다 나누어 칠했습니다. 밀도는 행이 얼마나 빽빽하게 모여 있는지를 나타냅니다. 행마다 가로세로 일정한 간격으로 잰 값이 들어 있다면, [`contour`](../transforms.qmd#contour-lines-of-a-measured-value)는 밀도 대신 그 값을 높이마다 나눕니다. `maunga_whau` 데이터에는 오클랜드에 있는 한 화산의 고도(elevation)가 들어 있습니다. 고도는 `east`와 `north`를 따라 가로세로 20m 간격으로 쟀고, 잰 지점마다 행이 하나씩 있습니다.
+앞에서는 이변량 밀도를 높이마다 나누어 칠했습니다. 밀도는 행이 얼마나 빽빽하게 모여 있는지를 나타냅니다. 행마다 가로세로 일정한 간격으로 잰 값이 들어 있다면, [`contour`](../counting.qmd#contour-lines-of-a-measured-value)는 밀도 대신 그 값을 높이마다 나눕니다. `maunga_whau` 데이터에는 오클랜드에 있는 한 화산의 고도(elevation)가 들어 있습니다. 고도는 `east`와 `north`를 따라 가로세로 20m 간격으로 쟀고, 잰 지점마다 행이 하나씩 있습니다.
 
 ```{r}
 #| echo: false
@@ -661,7 +661,7 @@ data(winds) + zone * proportion + x(direction) + y(season) +
 
 이 비율은 모든 행에 대한 비율이며, 그래프의 가로줄 하나나 세로줄 하나에 대한 비율이 아닙니다. 실제 범주별 합계로 나눈 혼동 행렬을 그리려면 분모가 달라야 합니다. `proportion`은 언제나 데이터 전체로 나누므로, 범주별 비율은 R, Python, Julia, JavaScript에서 직접 계산해 두고 그 값을 tile plot으로 그립니다.
 
-구간으로 나눈 mesh에도 `proportion`을 같은 방법으로 쓸 수 있습니다. `bin`과 함께 쓰면 heatmap의 개수가 전체에 대한 비율로 바뀌며, 이 그래프는 [상대빈도(relative frequency) histogram](../transforms.qmd#normalizing-something-other-than-a-tally)에 축이 하나 더 있는 것과 같습니다. 아래 그래프에서는 [구간으로 나눈 칸: heatmap](#cells-cut-from-the-data-the-heatmap)에서 살펴본 `gm_all` 데이터를 씁니다.
+구간으로 나눈 mesh에도 `proportion`을 같은 방법으로 쓸 수 있습니다. `bin`과 함께 쓰면 heatmap의 개수가 전체에 대한 비율로 바뀌며, 이 그래프는 [상대빈도(relative frequency) histogram](../counting.qmd#normalizing-something-other-than-a-tally)에 축이 하나 더 있는 것과 같습니다. 아래 그래프에서는 [구간으로 나눈 칸: heatmap](#cells-cut-from-the-data-the-heatmap)에서 살펴본 `gm_all` 데이터를 씁니다.
 
 ```{r}
 data(gm_all) + zone * bin(20) * proportion + x(gdp, scale = "log") + y(life) +

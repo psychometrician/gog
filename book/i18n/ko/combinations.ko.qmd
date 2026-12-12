@@ -112,7 +112,7 @@ tf_block("statistic")
 
 ### 범위와 band {#ranges-and-bands}
 
-둘째 종류는 값을 하나가 아니라 두 개 계산합니다. 이 종류의 여섯 변환은 낮은 경계와 높은 경계를 한 짝으로 만듭니다. 대부분은 집단마다 짝을 하나씩 만들고, `smooth_band`와 `straight_band`는 구한 곡선이나 직선을 따라 x의 위치마다 짝을 하나씩 만듭니다. [`range`](transforms.qmd#range-a-lowhigh-pair), [`confidence`](transforms.qmd#confidence-the-interval-of-the-mean), [`deviation`](transforms.qmd#deviation-the-spread-of-the-data), [`smooth_band`](transforms.qmd#smooth_band-the-band-around-the-curve), [`straight_band`](transforms.qmd#straight_band-the-band-around-the-line)는 데이터로 짝을 계산하고, [`bounds`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair)는 여러분이 이미 계산해 두 열에 담아 둔 값을, 다른 짝 변환이 계산한 것과 같은 짝으로 넘겨줍니다. 이런 짝은 어느 것이든 네 마크로 그릴 수 있습니다. `interval`은 짝을 whisker로 나타내고, `ribbon`은 두 경계 사이를 칠하며, `line`과 `step`은 두 경계를 각각 따라 그립니다. 다섯째 마크인 `zone`은 `bounds`의 짝을 두 변으로 읽습니다.
+둘째 종류는 값을 하나가 아니라 두 개 계산합니다. 이 종류의 여섯 변환은 낮은 경계와 높은 경계를 한 짝으로 만듭니다. 대부분은 집단마다 짝을 하나씩 만들고, `smooth_band`와 `straight_band`는 구한 곡선이나 직선을 따라 x의 위치마다 짝을 하나씩 만듭니다. [`range`](summaries.qmd#range-a-lowhigh-pair), [`confidence`](summaries.qmd#confidence-the-interval-of-the-mean), [`deviation`](summaries.qmd#deviation-the-spread-of-the-data), [`smooth_band`](summaries.qmd#smooth_band-the-band-around-the-curve), [`straight_band`](summaries.qmd#straight_band-the-band-around-the-line)는 데이터로 짝을 계산하고, [`bounds`](summaries.qmd#bounds-a-pre-computed-lowhigh-pair)는 여러분이 이미 계산해 두 열에 담아 둔 값을, 다른 짝 변환이 계산한 것과 같은 짝으로 넘겨줍니다. 이런 짝은 어느 것이든 네 마크로 그릴 수 있습니다. `interval`은 짝을 whisker로 나타내고, `ribbon`은 두 경계 사이를 칠하며, `line`과 `step`은 두 경계를 각각 따라 그립니다. 다섯째 마크인 `zone`은 `bounds`의 짝을 두 변으로 읽습니다.
 
 ```{r}
 #| echo: false
@@ -162,7 +162,7 @@ tf_block("floor")
 
 `cumulative`도 `proportion`처럼 척도 정하기를 맡습니다. 측정값은 그대로 두고, 그 값을 그때까지의 누적 합계(running total)로 읽습니다. 그래서 `proportion`, `stack(share = TRUE)`와 서로 어긋납니다.
 
-`density`는 `bin` 뒤에서 다른 일을 맡습니다. 혼자 쓰면 곡선의 점이 어디에 있는지와 그곳에서 곡선이 얼마나 높은지를 정하므로, 칸 나누기와 값 구하기를 맡습니다. `bin` 뒤에서는 구간이 칸이 되고 구간마다 든 행의 개수가 값이 되므로, `density`는 개수마다 전체 행의 수와 구간의 폭으로 나누어 새 척도로 읽기만 합니다([밀도로 그린 histogram](transforms.qmd#a-histogram-as-a-density)). 그래서 `bin * density`는 함께 쓸 수 있지만, `bin * density * proportion`에서는 `density`와 `proportion`이 둘 다 척도 정하기를 맡으므로 서로 어긋납니다.
+`density`는 `bin` 뒤에서 다른 일을 맡습니다. 혼자 쓰면 곡선의 점이 어디에 있는지와 그곳에서 곡선이 얼마나 높은지를 정하므로, 칸 나누기와 값 구하기를 맡습니다. `bin` 뒤에서는 구간이 칸이 되고 구간마다 든 행의 개수가 값이 되므로, `density`는 개수마다 전체 행의 수와 구간의 폭으로 나누어 새 척도로 읽기만 합니다([밀도로 그린 histogram](counting.qmd#a-histogram-as-a-density)). 그래서 `bin * density`는 함께 쓸 수 있지만, `bin * density * proportion`에서는 `density`와 `proportion`이 둘 다 척도 정하기를 맡으므로 서로 어긋납니다.
 
 `repel`은 어떤 일도 맡지 않습니다. 다른 일이 모두 끝난 뒤에 레이블을 옮기므로, 어떤 변환과도 어긋나지 않습니다. 아래 표에서 `—` 표시가 하나도 없는 가로줄은 이 변환의 가로줄뿐이므로, 이 가로줄의 짝은 모두 함께 쓸 수 있습니다. 다만 `repel`과 `jitter`처럼, 두 변환을 모두 쓸 수 있는 마크가 없어서 함께 쓰면 gog가 문장을 거부하는 짝도 몇 개 있습니다. 표에는 이런 짝에 ∅ 표시를 했습니다. `flow`, `layout`, `cluster`는 네 가지 일을 한꺼번에 맡습니다. 세 변환은 저마다 그래프 전체의 모양을 계산하므로, 이 가운데 하나와 함께 쓸 수 있는 변환은 `repel`뿐입니다. 하지만 `cluster`와 `repel`을 함께 쓸 수 있는 마크는 없습니다.
 

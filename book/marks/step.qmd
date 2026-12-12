@@ -70,7 +70,7 @@ colored #333333, with size 2.5, x is life, y is share."*
 The step is exact: between two countries no country is added, so the share
 does not change.
 
-The [`cumulative` transform](../transforms.qmd#cumulative-the-running-total)
+The [`cumulative` transform](../summaries.qmd#cumulative-the-running-total)
 computes the same shares from the countries themselves, in three steps. On a
 continuous axis, `count` tallies the rows at each distinct value. `cumulative` adds those tallies up from left to right, so at 75
 years the running total is 8 countries. `share = TRUE` then divides each

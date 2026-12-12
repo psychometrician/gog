@@ -324,7 +324,7 @@ A brush dims a whole shape or none of it. So it works only where all the rows
 one shape draws are always selected together. The simplest case is *one row is one shape*. Five marks
 meet that test and draw a selection: `point`, `bar`, `text`, `rule` and `zone`.
 An `interval` with the
-[`bounds`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair) transform meets
+[`bounds`](summaries.qmd#bounds-a-pre-computed-lowhigh-pair) transform meets
 the test too, because each whisker's two ends come from one row.
 
 Bars draw a selection too. Every bar keeps
@@ -406,7 +406,7 @@ In the retail panel one bar keeps its color, the second quarter's; in the online
 panel, two do.
 
 gog accepts only some brushes on stacked bars.
-[`stack`](transforms.qmd#stack-piled-up-not-side-by-side) sets each quarter's
+[`stack`](overlap.qmd#stack-piled-up-not-side-by-side) sets each quarter's
 bars one on top of the other. The top of each bar is a running total: its own
 revenue plus the revenue below it. `stack` writes those totals into `revenue`. A
 bound on `revenue` then tests the top of each bar, not the bar's own revenue.

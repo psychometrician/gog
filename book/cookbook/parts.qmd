@@ -147,7 +147,7 @@ people. Owning chapter: [Bar](../marks/bar.qmd#stacked-bars-piled-up).
 ## What share of everyone does each part hold? {#what-share-of-everyone-does-each-part-hold}
 
 The question can also be about all 3,790 people at once: what share of them
-drive in Ashford? [`proportion`](../transforms.qmd#proportion-relative-frequency)
+drive in Ashford? [`proportion`](../counting.qmd#proportion-relative-frequency)
 divides each part by the whole plot's total, 3,790, so the heights of the four
 columns add up to 1. In the count columns, `stack` read `people` with no transform before
 it. `proportion` does not read `people`. With no transform before it, it
@@ -175,7 +175,7 @@ These stacked forms are compared on the `titanic` table in the bar chapter's
 [Grouped, stacked or 100% stacked?](../marks/bar.qmd#grouped-stacked-or-100-stacked),
 with the question each form is best for. The refusal of the sentence without
 `sum` is in the same section. Owning chapters:
-[Transforms](../transforms.qmd#proportion-relative-frequency),
+[Counting and density](../counting.qmd#proportion-relative-frequency),
 [Bar](../marks/bar.qmd#grouped-stacked-or-100-stacked).
 
 ## What if only the shares matter? {#what-if-only-the-shares-matter}

@@ -46,7 +46,7 @@ data(gm_europe_cdf) + step + x(life) + y(share) +
 
 계단은 비율을 정확하게 그립니다. 두 나라 사이에서는 새로 더해지는 나라가 없으므로, 비율도 바뀌지 않습니다.
 
-[`cumulative` 변환](../transforms.qmd#cumulative-the-running-total)을 쓰면 같은 비율을 나라의 기대수명에서 직접 계산할 수 있습니다. 계산은 세 단계로 이루어집니다. 먼저 연속형(continuous) 축(axis)에서 `count`가 서로 다른 값마다 그 값을 가진 행이 몇 개인지 셉니다. 다음으로 `cumulative`가 그 개수를 왼쪽부터 차례로 더해 누적 합계(running total)를 구합니다. 그래서 75세까지의 누적 합계는 8개 나라입니다. 마지막으로 `share = TRUE`가 누적 합계를 하나하나 마지막 누적 합계인 30개 나라로 나눕니다. 그래서 8은 8/30, 약 0.27이 되고, 곡선은 1에서 끝납니다. `share = TRUE`를 쓰지 않으면 y축은 나라의 수를 0부터 30까지 셉니다. `gm_europe` 데이터에는 같은 나라 30개가 들어 있지만, 비율을 담은 share 열(column)은 없습니다.
+[`cumulative` 변환](../summaries.qmd#cumulative-the-running-total)을 쓰면 같은 비율을 나라의 기대수명에서 직접 계산할 수 있습니다. 계산은 세 단계로 이루어집니다. 먼저 연속형(continuous) 축(axis)에서 `count`가 서로 다른 값마다 그 값을 가진 행이 몇 개인지 셉니다. 다음으로 `cumulative`가 그 개수를 왼쪽부터 차례로 더해 누적 합계(running total)를 구합니다. 그래서 75세까지의 누적 합계는 8개 나라입니다. 마지막으로 `share = TRUE`가 누적 합계를 하나하나 마지막 누적 합계인 30개 나라로 나눕니다. 그래서 8은 8/30, 약 0.27이 되고, 곡선은 1에서 끝납니다. `share = TRUE`를 쓰지 않으면 y축은 나라의 수를 0부터 30까지 셉니다. `gm_europe` 데이터에는 같은 나라 30개가 들어 있지만, 비율을 담은 share 열(column)은 없습니다.
 
 ```{r}
 #| echo: false

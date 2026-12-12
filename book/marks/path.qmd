@@ -332,7 +332,7 @@ Every path so far has been drawn directly from the rows. The next question is
 what happens when a transform changes the rows before the path draws them.
 `line`, `step`, `area` and `ribbon` compose with many transforms. Of the
 transforms that change the rows, `path` composes with three: `density`,
-[`contour`](../transforms.qmd#contour-lines-of-a-measured-value) and
+[`contour`](../counting.qmd#contour-lines-of-a-measured-value) and
 [`cluster`](../cluster.qmd). It refuses every other one. A fourth transform,
 `floor`, changes no row: it draws the path flat on the floor of a cube
 ([Transforms it takes](#transforms-it-takes)). The summaries show most clearly why a path refuses the others. [What it
@@ -509,7 +509,7 @@ data(gapminder_2007) + line * density(levels = 4) + x(life)
 To estimate a density, `density` places a small bell-shaped curve on each row
 and adds the curves up. `bandwidth` is the width of each of those curves, written
 in the column's own units: `bandwidth = 1` on `life` makes each one a year wide
-([Choosing the bandwidth](../transforms.qmd#choosing-the-bandwidth)). The density
+([Choosing the bandwidth](../counting.qmd#choosing-the-bandwidth)). The density
 a path draws is estimated over two columns, and two columns usually have different units,
 such as dollars and years, so one number cannot be a width in both. gog
 therefore refuses `bandwidth` on a two-column density. It refuses it here too, although
@@ -635,7 +635,7 @@ a pale color too, so the cells fill the panel to its edges.
 The rings above are levels of a density, an estimate of how crowded the flowers
 are at each place. Often each row already carries the value you want lines
 for: a height, a temperature, a price. Then the transform is
-[`contour`](../transforms.qmd#contour-lines-of-a-measured-value). The
+[`contour`](../counting.qmd#contour-lines-of-a-measured-value). The
 `maunga_whau` table holds the heights of a volcano in Auckland, with one row
 every 20 m on a grid of `east` and `north`:
 
@@ -647,7 +647,7 @@ peek(maunga_whau)
 A path can trace this table in two ways. On the left, `density` traces it. On
 the right, `contour` traces it, with the height named by `color(elevation)`.
 The same pair is drawn in
-[`contour`](../transforms.qmd#contour-lines-of-a-measured-value):
+[`contour`](../counting.qmd#contour-lines-of-a-measured-value):
 
 ```{r}
 (data(maunga_whau) + path * density(levels = 8) + x(east) + y(north) +
@@ -1079,7 +1079,7 @@ This chapter covers the parameters of one transform, `density`: `levels`,
 `bandwidth` and `adjust`, in [The parameters](#the-parameters). Its fourth,
 `places`, sets the number of places along each axis where the field is computed:
 64 by default, which makes a grid of 64 × 64 places. [How many
-places](../transforms.qmd#how-many-places-places) covers it.
+places](../counting.qmd#how-many-places-places) covers it.
 [Cluster](../cluster.qmd) covers those of `cluster`. Every other property of a
 path is either mapped to a column or set with `style()`.
 

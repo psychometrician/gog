@@ -176,7 +176,7 @@ Between 1952 and 2007, India's share rose from 0.33 to 0.39, and Japan's fell
 from 0.08 to 0.05. The total is gone from this plot: every year reaches 1, so it
 shows which shares grew and no longer how large the total was. Draw both when
 you need both answers. The
-[Transforms](../transforms.qmd#stacked-areas-the-case-stack-was-built-for)
+[Overlapping marks](../overlap.qmd#stacked-areas-the-case-stack-was-built-for)
 chapter covers `stack` in full, with a section on stacked areas.
 
 Every stack so far was split by `color`. A stack can also be split by
@@ -306,7 +306,7 @@ A transform computes new values first, and the area fills to what it computed.
 A distribution, for example, can be drawn as a filled shape. The question is
 the one a histogram answers: how many rows fall in each interval? `bin`,
 `density` and the
-[aggregation family](../transforms.qmd#aggregation-family-sum-mean-median-max-min-quantile)
+[aggregation family](../summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile)
 mean the same thing on an area as on a bar. `bin` counts the rows in each
 interval. The boundary then runs through the bin centers, and the region below
 it is filled. That shape is the
@@ -344,8 +344,8 @@ area derived by bin into 30, x is life."*
 With five-year bins, the boundary is smooth and has one clear peak: 39 countries
 between 70 and 75 years. Thirty bins follow every small rise and fall. One of
 them, between 68 and 70 years, holds no country, so the boundary drops to zero
-there. [Choosing the bin count](../transforms.qmd#choosing-the-bin-count) shows
-both, and [Choosing a width](../transforms.qmd#choosing-a-width) explains how to
+there. [Choosing the bin count](../counting.qmd#choosing-the-bin-count) shows
+both, and [Choosing a width](../counting.qmd#choosing-a-width) explains how to
 pick a width.
 
 `density` replaces the counts with a smooth curve, and the area fills the
@@ -530,7 +530,7 @@ its curve is alone on the left and rises highest. Versicolor and virginica
 petals overlap from 4.5 to 5.1 cm, and around there each fill shows through the
 other. All three curves share one **bandwidth**, the width that decides how
 smooth each curve is. So a difference in their shapes comes from the data, not
-from the smoothing. [Transforms](../transforms.qmd#one-transform-four-readings)
+from the smoothing. [Counting and density](../counting.qmd#one-transform-four-readings)
 explains how the shared bandwidth is chosen.
 
 After `bin` and `density`, the third kind of transform is the aggregation
@@ -547,7 +547,7 @@ data(gapminder_asia) + area * mean + x(year) + y(life) +
 *"Given gapminder Asia: an area derived by mean, x is year, y is life."*
 
 A transform can also add the values up along the axis.
-[`cumulative`](../transforms.qmd#cumulative-the-running-total) adds each year's
+[`cumulative`](../summaries.qmd#cumulative-the-running-total) adds each year's
 value to the years before it, and the area fills to the total so far. The
 `actuals` table, shown in [Basic usage](#basic-usage), holds the yearly sales:
 

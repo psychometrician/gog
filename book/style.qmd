@@ -1340,6 +1340,6 @@ the background and the plot's size, with presets to start from.
 ## What comes next {#what-comes-next}
 
 A setting changes how a mark looks and computes nothing from the rows.
-[Transforms](transforms.qmd) shows how gog derives values the table does not
-hold: counts, means, bins, densities, and the low and high values an `interval`
-needs.
+[Transforms](transforms.qmd) and the three chapters after it show how a
+transform changes what reaches a mark: counts, means, bins, densities, the low
+and high values an `interval` needs, and new places for marks that overlap.

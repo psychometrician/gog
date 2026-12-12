@@ -97,7 +97,7 @@ The box above draws five values for each continent, but the same table can
 also be drawn with every country, or with one value for each continent. In gog
 you make that choice by changing the mark or its transform; the table, `x` and
 `y` stay the same. `point * jitter` draws every row and reduces nothing:
-[`jitter`](../transforms.qmd#jitter-spread-sideways-along-the-category) only
+[`jitter`](../overlap.qmd#jitter-spread-sideways-along-the-category) only
 moves each point a little sideways, so that countries with close values do not
 hide one another. A `box` reduces each group to five values and still draws
 each outlier. `interval * range` keeps two values, the lowest row and the
@@ -280,7 +280,7 @@ draws an estimate of the whole distribution that summary is computed from: where
 are the values dense, and where are they sparse? An interval can also span the
 box's two quartiles:
 `interval * range(0.25, 0.75)` draws the same middle half, as [A band between
-two quantiles](../transforms.qmd#a-band-between-two-quantiles) shows.
+two quantiles](../summaries.qmd#a-band-between-two-quantiles) shows.
 
 The [Interval](interval.qmd#three-layers-instead-of-one-mark) chapter builds the
 same parts from three layers: the full range, the middle half and the median.
@@ -342,7 +342,7 @@ x into one box per color. `bar` and `interval` split their categories the same
 way. Without `dodge` those boxes are drawn at the same x and overlap.
 Their fills turn translucent so each stays readable, as the upper plot in
 [Transforms it takes](#transforms-it-takes) shows.
-[`dodge`](../transforms.qmd#dodge-side-by-side-instead-of-on-top) sets them
+[`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top) sets them
 side by side, as the plot below does for each continent's two eras. The
 `gm_eras` table holds the Gapminder countries in 1957 and in 2007, one row for
 each country and year, and `era` names the year:

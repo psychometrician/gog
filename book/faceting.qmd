@@ -109,7 +109,7 @@ the same height hold the same number of countries.
 [Giving a panel its own scale](#giving-a-panel-its-own-scale) draws a histogram
 whose bins are cut per panel.
 
-Like `bin`, [`density`](transforms.qmd#density-kernel-density-estimate) is not
+Like `bin`, [`density`](counting.qmd#density-kernel-density-estimate) is not
 only a statistic. Its bandwidth, which sets how smooth each curve is, belongs to
 the whole plot, as the cut does: it is the average of the bandwidths each curve
 would get from its own rows. Each panel estimates its curve from its own rows

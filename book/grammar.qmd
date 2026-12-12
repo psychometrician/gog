@@ -315,7 +315,7 @@ And four transforms compute an entire picture:
 | `layout` | Places a network's nodes from an edge table: the network diagram. With one column, it reads a node table, one row for each node, and draws each row where the edges place that node |
 | `cluster` | Joins the closest categories of an axis one pair at a time: the cluster tree. It also puts a tile plot's slots in a useful order |
 
-See [Transforms](transforms.qmd) for each one in detail, and
+See [Transforms](transforms.qmd) and the three chapters after it for each one in detail, and
 [Combinations](combinations.qmd) for which marks take which.
 
 ## The `+` operator: layering {#the-operator-layering}
@@ -454,11 +454,11 @@ zone it is `color`. A summary groups the rows by every
 position that does not carry the measurement, then reduces that channel's column
 to one value inside each group. So
 `zone * mean + x(a) + y(b) + color(v)` averages `v` inside every cell two
-categories cross. [Transforms](transforms.qmd#aggregation-family-sum-mean-median-max-min-quantile)
+categories cross. [Fits and summaries](summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile)
 draws all six from one column, so you can compare their answers.
 
 See [Operators](operators.qmd) for the full rules,
-and [Transforms](transforms.qmd) for each transform in detail.
+and [Transforms](transforms.qmd) and the three chapters after it for each transform in detail.
 
 ## The `|` and `/` operators: faceting, or composing {#the-and-operators-faceting-or-composing}
 

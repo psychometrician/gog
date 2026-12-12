@@ -162,7 +162,7 @@ slots. `name` is the only column the flow writes for a `text` layer to show, so
 you can leave `label(name)` out and get the same names. A histogram works the
 same way: `bar * bin + x(gdp)` draws its bars without `y(count)`, because `bin`
 writes the `count` column and the bars read it ([`bin`:
-histogram](transforms.qmd#bin-histogram)).
+histogram](counting.qmd#bin-histogram)).
 
 The picture now shows how many people were at each place, but not yet how the
 people of each class divide between the two outcomes.
@@ -243,7 +243,7 @@ slot is below the `No` slot: `Yes` appears in the first row, although `No` comes
 first in the alphabet.
 
 A flow that counts rows also writes the number of rows on each path under the
-name `count`, the same name [`bin`](transforms.qmd#bin-histogram) uses.
+name `count`, the same name [`bin`](counting.qmd#bin-histogram) uses.
 `people` has no `count` column, but you can bind `count` to either axis, and only
 to an axis: `label(count)` is refused. `y(count)` draws the same plot and adds
 the title "Count" to the count axis. `x(count)` puts the count on the horizontal

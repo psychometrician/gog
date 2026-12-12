@@ -146,7 +146,7 @@ data(long) + line + x(year) + y(sales) + color(region)
 
 gog는 데이터의 구조를 바꾸지 않으며, 열을 행으로 바꾸어 주는 변환(transform)도 없습니다. 구조를 바꾸는 일은 문장을 쓰기 전에, 지금 쓰고 있는 언어에서 합니다. R에는 `tidyr::pivot_longer()`, Python에는 `pandas.melt()`, Julia에는 `DataFrames.stack()`이 있습니다. JavaScript에는 표준 데이터 라이브러리가 없으므로 짧은 반복문을 직접 씁니다.
 
-넓은 형태의 데이터가 맞는 그래프도 있습니다. 한 행의 두 열을 일부러 함께 읽는 문장이 있기 때문입니다. [`bounds(lower, upper)`](transforms.qmd#bounds-a-pre-computed-lowhigh-pair)는 띠의 두 경계를 두 열에서 가져옵니다. 또 레이어마다 한 축에 자기 열을 적을 수 있으므로, `data(wide) + x(year) + line + y(north) + line + y(south)`로 두 지역을 선 두 개로 그릴 수 있습니다([인코딩 범위](encoding-scope.qmd#one-axis-and-which-column-each-layer-reads)). 다만 이 문장에는 지역을 매핑하는 단어가 없으므로 범례가 그려지지 않고, 선마다 색을 직접 정해야 합니다. 어느 선이 어느 지역인지 그래프에 나타내야 한다면 데이터의 구조를 바꾸십시오.
+넓은 형태의 데이터가 맞는 그래프도 있습니다. 한 행의 두 열을 일부러 함께 읽는 문장이 있기 때문입니다. [`bounds(lower, upper)`](summaries.qmd#bounds-a-pre-computed-lowhigh-pair)는 띠의 두 경계를 두 열에서 가져옵니다. 또 레이어마다 한 축에 자기 열을 적을 수 있으므로, `data(wide) + x(year) + line + y(north) + line + y(south)`로 두 지역을 선 두 개로 그릴 수 있습니다([인코딩 범위](encoding-scope.qmd#one-axis-and-which-column-each-layer-reads)). 다만 이 문장에는 지역을 매핑하는 단어가 없으므로 범례가 그려지지 않고, 선마다 색을 직접 정해야 합니다. 어느 선이 어느 지역인지 그래프에 나타내야 한다면 데이터의 구조를 바꾸십시오.
 
 데이터의 구조에 대해서는 gog가 ggplot2보다 더 요구하는 것이 없습니다. ggplot2도 데이터의 구조를 바꾸지 않으며, 위의 넓은 형태 데이터를 거부하는 것도 gog와 같습니다. gog가 더 엄격한 곳은 한 군데입니다. ggplot2에서는 매핑하면서 값을 계산할 수 있어서 `aes(x = log(gdp))`라고 써도 됩니다. gog에서는 채널에 열 이름만 쓸 수 있으므로 이렇게 쓸 수 없습니다. 이런 계산 가운데 몇 가지는 이미 문법에 들어 있습니다. 로그 축(axis)이 그 예로, `x(gdp, scale = "log")`라고 씁니다. 그 밖의 계산은 결과를 먼저 데이터에 열로 더해 둡니다. 정리하면, 데이터가 정돈된(tidy) 구조라는 것만으로는 부족합니다. 문장에 쓰는 열이 모두 데이터에 이미 있어야 합니다.
 

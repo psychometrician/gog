@@ -66,7 +66,7 @@ data(gapminder_asia) + x(year) + y(life) +
 
 ## 겹겹이 포갠 백분위수 band {#nested-percentile-bands}
 
-해마다 나라 대부분의 기대수명은 어느 범위에 있을까요? `gm_all` 데이터에는 gapminder의 모든 연도가 들어 있습니다. 142개 나라가 모두, 연도마다 한 행(row)씩 들어 있습니다. 이 데이터로 최솟값부터 최댓값까지 칠하면 band가 해마다 기대수명의 전체 범위에 걸치지만, band의 두 경계선은 양 끝에 있는 두 나라의 값일 뿐입니다. 최솟값과 최댓값 대신 분위수(quantile) 두 개를 적으면, 나라 대부분이 들어가는 band를 그릴 수 있습니다. `range(0.1, 0.9)`는 10백분위수(percentile)부터 90백분위수까지 칠하므로, 이 band에는 가운데 80%의 나라가 들어갑니다. `range(0.25, 0.75)`로 칠한 band에는 가운데 절반이 들어갑니다([두 분위수 사이의 band](../transforms.qmd#a-band-between-two-quantiles)). 폭이 다른 band 두 개를 레이어로 겹쳐 그리면, 해마다 나라들이 중앙값 주위에 어떻게 퍼져 있는지 보입니다.
+해마다 나라 대부분의 기대수명은 어느 범위에 있을까요? `gm_all` 데이터에는 gapminder의 모든 연도가 들어 있습니다. 142개 나라가 모두, 연도마다 한 행(row)씩 들어 있습니다. 이 데이터로 최솟값부터 최댓값까지 칠하면 band가 해마다 기대수명의 전체 범위에 걸치지만, band의 두 경계선은 양 끝에 있는 두 나라의 값일 뿐입니다. 최솟값과 최댓값 대신 분위수(quantile) 두 개를 적으면, 나라 대부분이 들어가는 band를 그릴 수 있습니다. `range(0.1, 0.9)`는 10백분위수(percentile)부터 90백분위수까지 칠하므로, 이 band에는 가운데 80%의 나라가 들어갑니다. `range(0.25, 0.75)`로 칠한 band에는 가운데 절반이 들어갑니다([두 분위수 사이의 band](../summaries.qmd#a-band-between-two-quantiles)). 폭이 다른 band 두 개를 레이어로 겹쳐 그리면, 해마다 나라들이 중앙값 주위에 어떻게 퍼져 있는지 보입니다.
 
 ```{r}
 #| echo: false
@@ -96,7 +96,7 @@ band를 그리려면 낮은 값과 높은 값, 두 값이 있어야 하는데, `
 
 경계선을 변환으로 계산하면 [채널(channel)](../grammar.qmd#channels-a-column-made-visible)의 수도 늘지 않습니다. 다른 방법은 ggplot2처럼 `ymin`과 `ymax`라는 채널을 두 개 더 두는 것입니다. 그런데 이 두 채널은 몇몇 마크에서만 쓰입니다. 또 이 방법을 따르면 box plot에는 요약하는 값 다섯 개에 하나씩, 채널이 다섯 개 있어야 합니다. 변환으로 계산하면 같은 낮은 값과 높은 값을 whisker로도, 선 두 개로도, 칠한 band로도 그릴 수 있습니다.
 
-ribbon에는 낮은 값과 높은 값을 정해 주는 변환 여덟 가지를 쓸 수 있습니다. 그 가운데 여섯 가지는 **짝 변환**(pair transform)으로, `range`, `confidence`, `deviation`, `smooth_band`, `straight_band`, `bounds`입니다. 각 변환은 [변환](../transforms.qmd) 장에서 설명합니다. 나머지 둘은 범주형 열에 쓴 `density`와 `flow`입니다. `density`는 범주(category)마다 곡선을 하나씩 계산하고, ribbon은 이 곡선을 한쪽 경계선으로, 이 곡선과 **대칭인 곡선**(mirror image)을 다른 쪽 경계선으로 그립니다. 이렇게 그린 그래프가 이 장 뒤쪽에 나오는 [violin](#the-violin-a-distribution-per-category)입니다. `flow`로 그린 그래프는 [함께 쓸 수 있는 변환](#transforms-it-takes)에서 보여 줍니다.
+ribbon에는 낮은 값과 높은 값을 정해 주는 변환 여덟 가지를 쓸 수 있습니다. 그 가운데 여섯 가지는 **짝 변환**(pair transform)으로, `range`, `confidence`, `deviation`, `smooth_band`, `straight_band`, `bounds`입니다. 각 변환은 [적합선과 요약](../summaries.qmd) 장에서 설명합니다. 나머지 둘은 범주형 열에 쓴 `density`와 `flow`입니다. `density`는 범주(category)마다 곡선을 하나씩 계산하고, ribbon은 이 곡선을 한쪽 경계선으로, 이 곡선과 **대칭인 곡선**(mirror image)을 다른 쪽 경계선으로 그립니다. 이렇게 그린 그래프가 이 장 뒤쪽에 나오는 [violin](#the-violin-a-distribution-per-category)입니다. `flow`로 그린 그래프는 [함께 쓸 수 있는 변환](#transforms-it-takes)에서 보여 줍니다.
 
 ## 신뢰구간 band {#a-confidence-band}
 
@@ -355,7 +355,7 @@ data(gapminder_2007) + box + x(continent) + y(life) +
 
 violin의 폭은 기대수명마다 자리를 가로질러, 왼쪽 끝에서 오른쪽 끝까지 잽니다. 따로 정하지 않으면, 폭은 그 기대수명 근처에 나라가 몇 개 있는지 추정한 값에 비례합니다. gog는 패널에서 폭이 가장 넓은 곳이 자리 폭의 0.8이 되도록, 가운데 선에서 양쪽으로 0.4씩 그립니다. 다른 폭은 모두 그 폭에 비례하게 그리므로, violin끼리도 폭을 비교할 수 있습니다. 이 0.4는 `density(reach = )`로 바꿀 수 있습니다([ridge끼리 겹치게 그리기](#letting-the-ridges-overlap)).
 
-density 곡선은 [확률 밀도](../transforms.qmd#density-kernel-density-estimate)를 추정한 것이므로, 곡선 아래 전체의 넓이는 집단 전체를 뜻하는 1입니다. 곡선의 값은 그 기대수명 근처에 집단의 나라가 얼마나 몰려 있는지를 비율로 나타냅니다. 따로 정하지 않으면, gog는 대륙마다 곡선에 그 대륙의 행 수를 곱합니다. 이 데이터에서는 행 하나가 나라 하나이므로, 곱하면 곡선의 값이 비율에서 나라 수로 바뀝니다. 그러면 나라가 52개인 Africa의 violin은 나라가 2개인 Oceania의 violin보다 넓이가 26배 큽니다. 곱하지 않으면 두 violin의 넓이는 같습니다.
+density 곡선은 [확률 밀도](../counting.qmd#density-kernel-density-estimate)를 추정한 것이므로, 곡선 아래 전체의 넓이는 집단 전체를 뜻하는 1입니다. 곡선의 값은 그 기대수명 근처에 집단의 나라가 얼마나 몰려 있는지를 비율로 나타냅니다. 따로 정하지 않으면, gog는 대륙마다 곡선에 그 대륙의 행 수를 곱합니다. 이 데이터에서는 행 하나가 나라 하나이므로, 곱하면 곡선의 값이 비율에서 나라 수로 바뀝니다. 그러면 나라가 52개인 Africa의 violin은 나라가 2개인 Oceania의 violin보다 넓이가 26배 큽니다. 곱하지 않으면 두 violin의 넓이는 같습니다.
 
 violin의 넓이는 나라 수에 따라 정해집니다. 그런데 넓이는 평균 폭에 길이를 곱한 값이므로, 폭은 violin의 길이에 따라서도 달라집니다. 길이는 violin의 아래쪽 끝에서 위쪽 끝까지 잰 거리입니다. 아래쪽 끝은 그 대륙에서 가장 낮은 기대수명보다 약 6년 아래에, 위쪽 끝은 가장 높은 기대수명보다 약 6년 위에 있습니다. 이 6년이 어디에서 나오는지는 [ggplot2의 violin과 비교하기](#compared-with-ggplot2s-violin)에서 설명합니다. Europe은 30개 나라의 기대수명 차이가 10년을 넘지 않아서, violin이 짧고 폭이 넓습니다. Africa는 52개 나라의 기대수명이 37년에 걸쳐 있어서 violin이 길고, 가장 넓은 곳의 폭(최대 폭)은 Europe보다 좁습니다. Oceania의 violin은 가장 짧지만, 넓이가 워낙 작아서 최대 폭이 다섯 violin 가운데 가장 좁습니다.
 
@@ -377,13 +377,13 @@ data(gapminder_2007) + ribbon * density(compare = "shape") + x(continent) + y(li
 
 ggplot2를 써 보았다면, 같은 데이터로 그려도 gog의 violin이 `geom_violin()`으로 그린 violin과 다르다는 것을 알 수 있을 것입니다. 이 차이는 세 가지 선택에서 생기며, gog는 세 가지 모두 일부러 그렇게 정했습니다.
 
-첫째, gog의 violin은 양 끝이 뾰족하게 좁아집니다. violin은 density 곡선을 대칭으로 그린 것이고, gog는 곡선 전체를 그립니다. 곡선은 집단의 가장 작은 값과 가장 큰 값에서 바깥으로 대역폭(bandwidth)의 세 배만큼 더 이어집니다. 대역폭은 `density`가 값마다 하나씩 놓는 종 모양 곡선의 폭입니다. 이렇게 더 이어진 꼬리(tail) 부분에는 데이터의 행이 하나도 없습니다. Oceania의 두 나라는 80.2세와 81.2세이지만, 다섯 violin이 모두 같은 대역폭 2.04년을 쓰므로, Oceania의 violin은 74.1세부터 87.4세까지 이어집니다. `color(continent)`로 나눈 `line * density`도 violin과 같은 추정값을 그리므로, 곡선도 violin처럼 그 대륙의 가장 작은 값과 가장 큰 값보다 양쪽으로 약 6년씩 더 뻗어 있습니다. [변환 하나, 네 가지 형태](../transforms.qmd#one-transform-four-readings)의 그래프에서도 Oceania의 곡선은 74.1세부터 87.4세까지 이어집니다. `geom_violin()`은 집단의 가장 작은 값과 가장 큰 값에서 violin을 끊으므로, 끝이 평평합니다. ggplot2에서도 `trim = FALSE`를 쓰면, gog처럼 대역폭의 세 배 길이까지 꼬리를 그립니다.
+첫째, gog의 violin은 양 끝이 뾰족하게 좁아집니다. violin은 density 곡선을 대칭으로 그린 것이고, gog는 곡선 전체를 그립니다. 곡선은 집단의 가장 작은 값과 가장 큰 값에서 바깥으로 대역폭(bandwidth)의 세 배만큼 더 이어집니다. 대역폭은 `density`가 값마다 하나씩 놓는 종 모양 곡선의 폭입니다. 이렇게 더 이어진 꼬리(tail) 부분에는 데이터의 행이 하나도 없습니다. Oceania의 두 나라는 80.2세와 81.2세이지만, 다섯 violin이 모두 같은 대역폭 2.04년을 쓰므로, Oceania의 violin은 74.1세부터 87.4세까지 이어집니다. `color(continent)`로 나눈 `line * density`도 violin과 같은 추정값을 그리므로, 곡선도 violin처럼 그 대륙의 가장 작은 값과 가장 큰 값보다 양쪽으로 약 6년씩 더 뻗어 있습니다. [변환 하나, 네 가지 형태](../counting.qmd#one-transform-four-readings)의 그래프에서도 Oceania의 곡선은 74.1세부터 87.4세까지 이어집니다. `geom_violin()`은 집단의 가장 작은 값과 가장 큰 값에서 violin을 끊으므로, 끝이 평평합니다. ggplot2에서도 `trim = FALSE`를 쓰면, gog처럼 대역폭의 세 배 길이까지 꼬리를 그립니다.
 
 둘째, gog에서는 기본값으로 violin의 넓이가 그 집단의 행의 수에 비례합니다. 이는 [폭이 뜻하는 것](#what-the-width-means)에서 설명합니다. `geom_violin()`은 모든 violin을 같은 넓이로 맞추는데, gog에서 `compare = "shape"`을 쓴 것과 같습니다.
 
-셋째, 한 그래프의 violin은 모두 같은 대역폭을 씁니다. 그래서 violin의 모양이 서로 다른 것은 데이터가 다르기 때문이지, 곡선의 매끄러운 정도가 달라서가 아닙니다. 이는 [변환 하나, 네 가지 형태](../transforms.qmd#one-transform-four-readings)에서 설명합니다. `geom_violin()`은 violin마다 대역폭을 따로 정합니다.
+셋째, 한 그래프의 violin은 모두 같은 대역폭을 씁니다. 그래서 violin의 모양이 서로 다른 것은 데이터가 다르기 때문이지, 곡선의 매끄러운 정도가 달라서가 아닙니다. 이는 [변환 하나, 네 가지 형태](../counting.qmd#one-transform-four-readings)에서 설명합니다. `geom_violin()`은 violin마다 대역폭을 따로 정합니다.
 
-gog에서 `geom_violin()`과 같게 바꿀 수 있는 것은 둘째 선택뿐입니다. 끝은 언제나 뾰족하게 좁아지고, 대역폭은 gog가 정하든 여러분이 `density(bandwidth = )`에 적어 정하든 모든 violin이 같은 값을 씁니다([대역폭 정하기](../transforms.qmd#choosing-the-bandwidth)).
+gog에서 `geom_violin()`과 같게 바꿀 수 있는 것은 둘째 선택뿐입니다. 끝은 언제나 뾰족하게 좁아지고, 대역폭은 gog가 정하든 여러분이 `density(bandwidth = )`에 적어 정하든 모든 violin이 같은 값을 씁니다([대역폭 정하기](../counting.qmd#choosing-the-bandwidth)).
 
 ### 가로로 그린 violin, 반만 그린 violin {#sideways-and-halved}
 

@@ -66,8 +66,9 @@ const SPELLED = ["plot", "layer", "across", "down", "beside", "below"];
 // Where the book teaches each word, by kind. "file.qmd" is the chapter itself,
 // "file.qmd#" the section whose heading names the word in code (one that
 // starts with it first), and "file.qmd#id" that section. "*" is the kind's
-// default and "{w}" the word. A word with no section of its own points to its
-// kind's section of the kernel chapter.
+// default and "{w}" the word. A list of "file.qmd#" searches those chapters as
+// one, in order. A word with no section of its own points to its kind's section
+// of the kernel chapter.
 const KERNEL = "grammar.qmd#";
 const TAUGHT = {
   source: { data: "data.qmd", query: "data.qmd#a-table-in-a-database" },
@@ -76,7 +77,7 @@ const TAUGHT = {
     x: KERNEL + "channels-a-column-made-visible", y: KERNEL + "channels-a-column-made-visible",
     z: "space.qmd#", label: "marks/text.qmd#", play: "play.qmd", "*": "channels.qmd#",
   },
-  transform: { "*": "transforms.qmd#" },
+  transform: { "*": ["transforms.qmd#", "counting.qmd#", "summaries.qmd#", "overlap.qmd#"] },
   scale: {
     linear: "scales.qmd#the-scales", category: "scales.qmd#the-scales", log: "scales.qmd",
     power: "scales.qmd#a-power-scale-the-square-root",
@@ -122,24 +123,32 @@ function page(file) {
 
 export function place(kind, word) {
   const rules = TAUGHT[kind] || {};
-  const target = (rules[word] || rules["*"] || "").replaceAll("{w}", word);
-  if (!target) throw new Error(`the book has no place for \`${word}\` (${kind}); add it to TAUGHT in scripts/vocabulary.mjs`);
-  const [file, anchor] = target.split("#");
-  const read = page(file);
-  const url = bookUrl() + file.replace(/\.qmd$/, ".html");
-  if (anchor === undefined) return { kind, url };
+  const rule = rules[word] || rules["*"] || "";
+  const targets = (Array.isArray(rule) ? rule : [rule]).map((t) => t.replaceAll("{w}", word));
+  if (!targets[0]) throw new Error(`the book has no place for \`${word}\` (${kind}); add it to TAUGHT in scripts/vocabulary.mjs`);
+  const [file, anchor] = targets[0].split("#");
+  if (anchor === undefined) {
+    page(file);
+    return { kind, url: bookUrl() + file.replace(/\.qmd$/, ".html") };
+  }
+  // Every chapter named, its sections in order, each knowing its file.
+  const sections = targets.flatMap((t) => {
+    const f = t.split("#")[0];
+    return page(f).sections.map((s) => ({ ...s, file: f }));
+  });
   let section;
   if (anchor === "") {
     const named = new RegExp("`" + word + "(\\([^`]*\\))?`");
     const first = new RegExp("^" + named.source);
-    section = read.sections.find((s) => first.test(s.text)) || read.sections.find((s) => named.test(s.text));
+    section = sections.find((s) => first.test(s.text)) || sections.find((s) => named.test(s.text));
   } else {
-    section = read.sections.find((s) => s.id === anchor);
+    section = sections.find((s) => s.id === anchor);
   }
   if (!section || !section.id) {
-    throw new Error(`${file} has no section ${anchor ? "#" + anchor : "naming `" + word + "`"} for \`${word}\`; fix TAUGHT in scripts/vocabulary.mjs`);
+    const where = targets.map((t) => t.split("#")[0]).join(", ");
+    throw new Error(`${where} has no section ${anchor ? "#" + anchor : "naming `" + word + "`"} for \`${word}\`; fix TAUGHT in scripts/vocabulary.mjs`);
   }
-  return { kind, url: `${url}#${section.id}` };
+  return { kind, url: `${bookUrl()}${section.file.replace(/\.qmd$/, ".html")}#${section.id}` };
 }
 
 export function readKernel(text) {

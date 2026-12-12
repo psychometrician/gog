@@ -477,7 +477,7 @@ line links to the place in this book that teaches the word. For `point`, the
 line reads "gog mark · read about `point` in the gog book", and the link opens
 the chapter [Point](marks/point.qmd). Each mark links to its own chapter. Every
 other word links to the chapter or the section that teaches it. For example,
-`bin` links to its section in [Transforms](transforms.qmd#bin-histogram).
+`bin` links to its section in [Counting and density](counting.qmd#bin-histogram).
 
 ### The extension's settings {#the-extensions-settings}
 

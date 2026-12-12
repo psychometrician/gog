@@ -110,7 +110,7 @@ This spans the first quartile to the third, which is the **interquartile
 range**. `range(0.1, 0.9)` keeps the middle 80%, and any other pair works the
 same way. `range` written with no arguments means `range(0, 1)`, so it still
 spans from the minimum to the maximum.
-[Transforms](../transforms.qmd#a-band-between-two-quantiles) explains the two
+[Fits and summaries](../summaries.qmd#a-band-between-two-quantiles) explains the two
 arguments in full.
 
 ## Three layers instead of one mark {#three-layers-instead-of-one-mark}
@@ -206,7 +206,7 @@ A higher level draws a longer whisker, so `confidence(0.99)` is longer than
 `confidence(0.95)`. The interval is always a t-interval. For a z-interval, a
 bootstrap interval, or an interval built from a model's standard errors,
 compute the low and the high yourself, put them in two columns, and draw them
-with [`bounds`](../transforms.qmd#bounds-a-pre-computed-lowhigh-pair).
+with [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair).
 
 ## The spread of the data {#the-spread-of-the-data}
 
@@ -297,7 +297,7 @@ pair transform computes the two extents, as `mean` computes one value per group,
 so the [channel vocabulary](../grammar.qmd#channels-a-column-made-visible) does
 not grow. [`ribbon`](ribbon.qmd) reads the same low and high values, and
 [`box`](box.qmd) computes its five numbers inside the mark. The pair transform
-[`bounds(lower, upper)`](../transforms.qmd#bounds-a-pre-computed-lowhigh-pair)
+[`bounds(lower, upper)`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair)
 takes a low and a high you already have as two columns of the table, and
 [Horizontal whiskers](#horizontal-whiskers) draws a coefficient plot with it.
 
@@ -326,7 +326,7 @@ introduced below, behave the same whichever axis carries the categories.
 This is the usual shape for a **coefficient plot**: one line of the plot for
 each term of a model, read from top to bottom. The numbers in such a plot are usually computed
 when the model is fitted, not from raw observations. That is what
-[`bounds`](../transforms.qmd#bounds-a-pre-computed-lowhigh-pair) is for: it
+[`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair) is for: it
 reads two columns you already have as the low and the high, and computes
 nothing. The `coefs` table was made for this book. It holds one row for each
 term of a model of log wage, and `lo` and `hi` are the ends of each term's 95%
@@ -374,7 +374,7 @@ y is petal length, color by species."*
 
 Mapping a *second* category to `color` puts several whiskers on the same
 category of `x`, one for each color, and they overlap.
-[`dodge`](../transforms.qmd#dodge-side-by-side-instead-of-on-top) sets them side
+[`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top) sets them side
 by side instead. It is the collision modifier that sets [grouped
 bars](bar.qmd#grouped-bars-side-by-side) side by side, and it moves whiskers the
 same way. The `gm_eras` table holds the Gapminder

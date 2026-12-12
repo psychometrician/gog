@@ -120,7 +120,7 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | 선의 굵기에 열 매핑하기 | 선을 그리는 모든 geom에 쓰는 `aes(linewidth = )` | 선으로 그리는 모든 마크에 쓰는 `size()`. `edge`, `rule`, 그리고 `bounds`로 그린 `interval`에서는 행마다 굵기가 다른 선을 하나씩 그립니다([두 노드를 잇는 선(edge)](marks/edge.qmd#opacity-width-color-and-pattern-one-per-row)). 여러 행을 선 하나로 잇는 `line`, `step`, `path`에서는 선을 따라 굵기가 바뀝니다([선(line)](marks/line.qmd#stroke-width-and-opacity)) |
 | 지도 파일로 지도 그리기 | `geom_sf()`는 sf 객체에서 윤곽선이 든 열을 읽어, 위치를 적지 않아도 그 윤곽선을 그립니다. `geom_map()`과 `borders()`는 경계를 따라 놓인 점이 든 데이터로 그립니다 | sf 객체나 GeoDataFrame, 또는 gog와 함께 쓰는 프로그래밍 언어로 읽은 GeoJSON을 그대로 `data()`에 넣으면 `world_borders`처럼 점마다 행이 하나씩 있는 데이터로 바뀝니다. 위치는 `x(lon) + y(lat)`으로 직접 적고, `group()`을 쓴 `zone`이 `map()` 공간에서 지역마다 안을 칠합니다([파일에 담긴 경계](map.qmd#boundaries-from-a-file)) |
 | 그래프 하나를 쓰는 방법의 수 | 두 가지인 경우가 많습니다(`geom_bar`/`geom_col`, `geom_histogram`/`stat_bin`) | 한 가지 |
-| 등고선 | geom 네 개. 잰 값에는 `geom_contour()`와 `geom_contour_filled()`, 밀도에는 `geom_density_2d()`와 `geom_density_2d_filled()` | 변환 두 개. 잰 값에는 `contour`, 밀도에는 `density`를 쓰고, 둘 다 마크 세 개와 함께 씁니다. `path`는 선을 긋고, `zone`은 선과 선 사이를 칠하며, `surface`는 그 부분을 평평한 윗면으로 올립니다([`contour`: 측정값의 등고선](transforms.qmd#contour-lines-of-a-measured-value)) |
+| 등고선 | geom 네 개. 잰 값에는 `geom_contour()`와 `geom_contour_filled()`, 밀도에는 `geom_density_2d()`와 `geom_density_2d_filled()` | 변환 두 개. 잰 값에는 `contour`, 밀도에는 `density`를 쓰고, 둘 다 마크 세 개와 함께 씁니다. `path`는 선을 긋고, `zone`은 선과 선 사이를 칠하며, `surface`는 그 부분을 평평한 윗면으로 올립니다([`contour`: 측정값의 등고선](counting.qmd#contour-lines-of-a-measured-value)) |
 | 로그 척도 적기 | 값을 바꾸는 방식마다 따로 있는 척도 함수인 `scale_x_log10()` | 채널의 괄호 안에 적는 `x(gdp, scale = "log")` |
 | 축을 거꾸로 놓기 | 척도 함수인 `scale_y_reverse()` | 채널의 괄호 안에 적는 `y(depth, reverse = TRUE)`. 범주 축에서는 그 대신 `order(continent, desc = TRUE)`로 범주의 순서를 정합니다([척도](scales.qmd#reverse-an-axis-from-high-to-low)) |
 | 눈금을 놓을 자리 정하기 | 척도 함수인 `scale_x_continuous(breaks = c(…))` | 채널의 괄호 안에 적는 `x(year, ticks = c(1952, 1972, 1992, 2007))`. 자리만 정하고, 눈금 글씨는 축이 적습니다. 축 밖의 눈금은 경고 없이 빼지 않고 거부합니다([척도](scales.qmd#ticks-ticks-where-you-choose)) |
@@ -143,7 +143,7 @@ gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2�
 | `ggproto()`, 사용자가 직접 만든 geom과 stat | [조합표](combinations.qmd)에 적힌 약속은 모두, 사용자가 어휘에 단어를 더할 수 없어야 지킬 수 있습니다. 규칙 표에 없는 기본 단위는 조합표에 들어갈 가로줄이 없고, 예외 없음(No Exceptions) 법칙을 어기며, JSON에 적을 수도 없습니다. 새 단어를 만드는 대신 있는 단어를 조합하십시오. |
 | `coord_flip()` | 따로 적을 것이 없습니다. gog는 범주형 열이 어느 축에 있는지 보고 방향을 정하므로, 두 연결을 맞바꾸기만 하면 그래프의 가로와 세로가 바뀝니다. ggplot2도 지금은 이 함수를 더 이상 권하지 않습니다. |
 | `geom_bar()`와 `geom_col()`, `geom_histogram()`과 `stat_bin(geom = "bar")` | gog에서는 이런 그래프마다 쓰는 법이 한 가지뿐입니다. `bar`는 데이터에 든 숫자를 그대로 그립니다. `bar * count`는 행을 세어 그리며, `bar * bin`은 값을 구간으로 나누어 그립니다. |
-| `geom_smooth(method = "lm")` | gog는 서로 다른 적합 방법 가운데 하나를 고르는 인수를 쓴 문장을 거부합니다. 최소제곱법으로 구한 직선과 국소 회귀(local regression)로 구한 곡선은 서로 다른 통계값이므로, 직선에는 따로 쉬운 이름이 있습니다. 직선은 `line * straight`로, 그 둘레의 band는 `ribbon * straight_band`로 그립니다([최소제곱법으로 구한 직선](transforms.qmd#straight-the-least-squares-line)). |
+| `geom_smooth(method = "lm")` | gog는 서로 다른 적합 방법 가운데 하나를 고르는 인수를 쓴 문장을 거부합니다. 최소제곱법으로 구한 직선과 국소 회귀(local regression)로 구한 곡선은 서로 다른 통계값이므로, 직선에는 따로 쉬운 이름이 있습니다. 직선은 `line * straight`로, 그 둘레의 band는 `ribbon * straight_band`로 그립니다([최소제곱법으로 구한 직선](summaries.qmd#straight-the-least-squares-line)). |
 | 밑과 제곱근을 이름에 넣은 `scale_x_log10()`과 `scale_x_sqrt()` | 인수 하나로 로그의 밑(base)을 무엇이든 정할 수 있습니다. `x(gdp, scale = "log", base = 2)`처럼 적고, `base = 10`이나 `base = exp(1)`로도 쓸 수 있습니다. 인수 하나가 더 있어서 지수도 무엇이든 정할 수 있습니다. `x(population, scale = "power", exponent = 0.5)`가 제곱근입니다([거듭제곱 척도](scales.qmd#a-power-scale-the-square-root)). |
 | `coord_polar(theta = "y")` | 어느 축이 각도가 될지는 인수로 고르지 않고, gog가 연결을 보고 정합니다. |
 | `qplot()`, 데이터에 담지 않은 벡터를 그대로 그리기 | gog에서 그래프는 데이터의 열을 매핑해 그립니다. 벡터는 먼저 데이터 하나에 담으십시오. |
@@ -193,7 +193,7 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 
 | ggplot2에서 | gog에서는 |
 |---|---|
-| `geom_dotplot()` | `point * bin * stack`은 폭이 같은 구간으로 dot plot을 그립니다([dot plot](transforms.qmd#the-dot-plot)). ggplot2는 따로 정하지 않으면 점이 모인 곳에 구간을 놓는데, gog에는 그렇게 구간을 정하는 규칙이 없습니다 |
+| `geom_dotplot()` | `point * bin * stack`은 폭이 같은 구간으로 dot plot을 그립니다([dot plot](overlap.qmd#the-dot-plot)). ggplot2는 따로 정하지 않으면 점이 모인 곳에 구간을 놓는데, gog에는 그렇게 구간을 정하는 규칙이 없습니다 |
 | `scale_x_binned()`, 개수가 같은 구간 | 빠진 것은 구간마다 행의 개수가 같도록 나누는 기능입니다. `bin`은 폭이 같은 구간으로만 나누며, 개수가 같은 구간은 새 단어가 아니라 `bin`의 둘째 규칙으로 넣어야 합니다 |
 
 ### 넣을지 말지 정하지 않은 것 {#not-decided-either-way}

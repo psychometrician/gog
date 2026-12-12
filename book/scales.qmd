@@ -264,7 +264,7 @@ farthest from their lines.
 
 `straight_band` is fitted the same way. On a log `y` its band reaches as far above
 the line as below it on the page, so in people it reaches farther above.
-[The least-squares line](transforms.qmd#straight-the-least-squares-line) shows
+[The least-squares line](summaries.qmd#straight-the-least-squares-line) shows
 `straight` on a log `x`.
 
 ## What a log scale refuses {#what-a-log-scale-refuses}
@@ -1124,8 +1124,7 @@ there is a different answer for each. For one slot per distinct value, declare
 the column's categories: a factor in R, a pandas `Categorical` in Python, a
 `CategoricalArray` in Julia, and `ordered()` in JavaScript, all shown in
 [Data](data.qmd#declaring-the-order-of-categories). For intervals of numbers, use `bin`,
-which cuts the column into intervals and is covered in
-[Transforms](transforms.qmd).
+which cuts the column into intervals and is covered in [Counting and density](counting.qmd#bin-histogram).
 
 ## `tick_count`: how many ticks the axis aims for {#tick_count-how-many-ticks-the-axis-aims-for}
 

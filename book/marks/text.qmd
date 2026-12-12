@@ -320,7 +320,7 @@ China's 38 can be read without the axis.
 
 The medals table already holds the numbers. A bar chart that counts rows
 computes its numbers itself. In `bar * count`, the
-[`count`](../transforms.qmd#count-frequency-aggregation) transform writes the
+[`count`](../counting.qmd#count-frequency-aggregation) transform writes the
 number of rows in each bar into a column called `count`. `text * count` uses the
 same transform, so `label(count)` can print that column on each bar. The
 `count` column is not in `gapminder_2007`. The transform writes it, so only a
@@ -362,7 +362,7 @@ axis instead
 ([Scales](../scales.qmd#the-axis-fits-your-data)).
 
 A histogram is labeled the same way. The
-[`bin`](../transforms.qmd#bin-histogram) transform also writes a column called
+[`bin`](../counting.qmd#bin-histogram) transform also writes a column called
 `count`, the number of rows in each bin. So `text * bin` with `label(count)`
 prints how many countries fall in each bin of life expectancy:
 
@@ -519,7 +519,7 @@ of date-times with the hour and minute, such as 2024-03-01 14:05. A date is not
 written as a number, so gog refuses `decimals`, `short` and `percent` on it.
 
 After `bin * cumulative`, each bin holds two numbers: its own count, and the
-total so far. [`cumulative`](../transforms.qmd#cumulative-the-running-total)
+total so far. [`cumulative`](../summaries.qmd#cumulative-the-running-total)
 writes the total to a column named `cumulative`, and the `count` column that
 `bin` wrote stays beside it. So `label(cumulative)` prints the height of each
 bar, and `label(count)` prints each bin's own count on the same bar:
@@ -550,7 +550,7 @@ before it.
 
 ### Labels on dodged bars {#labels-on-dodged-bars}
 
-With [`dodge`](../transforms.qmd#dodge-side-by-side-instead-of-on-top), grouped
+With [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top), grouped
 bars set one bar per group side by side in each **slot**, the stretch of the
 axis that belongs to one category. A label layer
 without `dodge` prints all of a slot's numbers in its middle, between the bars.
@@ -593,7 +593,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 
 ### Labels on stacked bars {#labels-on-stacked-bars}
 
-With [`stack`](../transforms.qmd#stack-piled-up-not-side-by-side), the groups
+With [`stack`](../overlap.qmd#stack-piled-up-not-side-by-side), the groups
 are piled up in one bar instead of being set side by side, so each group is one
 **segment** of the bar. Only the lowest segment can be read from the `y` axis,
 because each other segment starts where the one below it ends. A label layer
@@ -1037,7 +1037,7 @@ with 3 decimal places, beside text derived by density at 12 places, x is life,
 label by density with 3 decimal places."*
 
 A curve is easier to read as a stroke, `line * density`, as the
-[`density`](../transforms.qmd#density-kernel-density-estimate) section of
+[`density`](../counting.qmd#density-kernel-density-estimate) section of
 Transforms shows.
 
 **Summaries.** The six summaries reduce the rows at each value of `x` to one

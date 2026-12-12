@@ -1,0 +1,985 @@
+# Overlapping marks
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+What can you do when marks are drawn on top of one another? Two groups can
+share one category's slot, many points can fall at the same place, and labels
+can cover each other. The transforms in [Counting and density](counting.qmd)
+and [Fits and summaries](summaries.qmd) answer a question about the data. The
+four in this chapter, `dodge`, `stack`, `jitter` and `repel`, answer no such
+question. They change where a mark is drawn rather than what was measured, and they
+are called **collision modifiers**: each moves marks that would otherwise be
+drawn on top of one another. They differ in what they move, and in which way:
+
+| Transform | What it moves | Which way | Marks | Parameter |
+|---|---|---|---|---|
+| [`dodge`](#dodge-side-by-side-instead-of-on-top) | groups that share a slot | side by side, across the slot | `bar`, `box`, `interval`, `point`, `text` | none |
+| [`stack`](#stack-piled-up-not-side-by-side) | groups at one position | piled along the measure axis | `bar`, `area`, `line`, `step`, `point`, `text` | `share`, `baseline` |
+| [`jitter`](#jitter-spread-sideways-along-the-category) | a mark's own points | sideways, along the categorical axis | `point` | how far, `jitter(amount)` |
+| [`repel`](#repel-move-the-labels-off-each-other) | labels that overlap | any way, until no two words overlap | `text` | none |
+
+On any other mark, a collision modifier is refused, and the message explains
+why.
+
+## `dodge`: side by side instead of on top {#dodge-side-by-side-instead-of-on-top}
+
+When `color` splits a `bar`, a `box` or an `interval` into groups, the groups
+share their category's slot and are drawn on top of one another. A histogram
+reads well that way, because the overlapping bars are translucent. A grouped bar
+chart does not:
+
+```{r}
+#| echo: false
+peek(gm_eras)
+```
+
+```{r}
+data(gm_eras) + bar * mean + x(continent) + y(life) + color(era) +
+  y_label("Mean life expectancy") +
+  title("Without dodge, the two eras overlap")
+```
+
+*"Given the gapminder eras: bars derived by mean, x is continent, y is life,
+color by era."*
+
+In every continent, the 2007 bar covers the 1957 bar. Where the two overlap,
+their colors mix, so no bar shows the blue that the legend gives 1957. In a
+grouped bar chart you want the groups side by side, and `dodge` does exactly
+that:
+
+```{r}
+data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
+  y_label("Mean life expectancy") +
+  title("Mean life expectancy by continent, 1957 vs 2007")
+```
+
+*"Given the gapminder eras: bars derived by mean and dodge, x is continent, y is
+life, color by era."*
+
+Five marks take `dodge`. Three divide one mark's width among their groups. On a
+`point`, `dodge` divides the slot among the groups instead, then moves each point
+within its group's part. A `text` moves to its own group's bar:
+
+| Mark derived by `dodge` | Shape |
+|---|---|
+| `box * dodge` | one box per group, side by side in the slot |
+| `interval * dodge` | one whisker per group, side by side: [Splitting by color](marks/interval.qmd#splitting-by-color) |
+| `point * dodge` | one part of the slot per group, each point moved within its part until none touch; with one group in each slot, the [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot) |
+| `bar * dodge` | one bar per group, the plot above |
+| `text * dodge` | each group's label over its own bar: [Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars) |
+
+The two eras are next to each other in every continent, left and right because
+the continents are on `x`. Together they take the width of one bar, with a small
+gap between them, and `style(gap = )` sets how wide the gap is
+([Style](style.qmd#style-and-theme)). The bars no longer overlap, so they are
+not drawn translucent.
+
+It is written after `*` like any transform, so it composes cleanly:
+`bar * mean * dodge` aggregates first and dodges the result, and `box * dodge`
+dodges a box's own summary. Here it sets each continent's two distributions side
+by side:
+
+```{r}
+data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
+  y_label("Life expectancy") +
+  title("Life expectancy distribution, 1957 vs 2007")
+```
+
+*"Given the gapminder eras: boxes derived by dodge, x is continent, y is life,
+color by era."*
+
+A point moves along the categorical axis only, within its group's part and only
+as far as it must to touch no other point, never along the measure axis. On
+that axis a point's position is its value, so moving it there draws a value the
+table does not hold. An
+`area` is piled rather than set side by side, so `dodge` on an area is refused,
+and the message names `stack`. A `line` takes neither `dodge` nor `stack`, and
+both messages suggest a stacked `area` instead.
+
+On a `bar`, `box`, `interval` or `text`, `dodge` also needs a split to separate: a
+channel that splits the rows into groups, such as `color` or `group`. Without one
+there is a single mark per slot and nothing to set beside anything, so
+`bar * dodge` on its own is refused, and the message asks for the split. It is
+never accepted as a word that quietly does nothing. A `point` needs no split,
+because points in one slot can already land on one another. With a split, each
+group takes its own part of the slot, as a dodged bar does, and its points are
+moved apart inside that part:
+
+```{r}
+#| message: true
+data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
+  y_label("Life expectancy") +
+  title("Each era swarms in its half of the slot")
+```
+
+*"Given the gapminder eras: points derived by dodge, x is continent, y is life,
+color by era."*
+
+Each era has half a slot. At the default size, 21 of the 284 points, in three of
+the five continents, do not fit in it. gog still draws every point: one that
+does not fit goes against the edge of its slot, on top of its neighbors, and the
+message above the plot says how many. At the edges of Europe's 2007 swarm and
+Africa's 1957 swarm, dots lie on one another. Smaller dots give every point
+room, and with `style(size = 2.5)` no dot lies on another:
+
+```{r}
+data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
+  style(size = 2.5) + y_label("Life expectancy") +
+  title("The same swarm with smaller dots")
+```
+
+*"Given the gapminder eras: points derived by dodge, x is continent, y is life,
+color by era."*
+
+## `stack`: piled up, not side by side {#stack-piled-up-not-side-by-side}
+
+Side by side, two eras' populations never show what they add up to, and when the
+total means something the pile is the better picture.
+
+`stack` is `dodge`'s sibling: the other way to resolve a color split's overlap.
+Where `dodge` sets the groups *beside* each other, `stack` piles them *on top*
+of each other along the measure axis, each group starting where the one below it
+ended. It is the collision modifier for the marks that accumulate: `bar` and
+`area` pile heights, `line` and `step` draw the top of each pile, `point` piles
+rows, and `text` labels each segment of a pile.
+
+Take the dodge example, change `dodge` to `stack`, and sum population instead of
+averaging life expectancy:
+
+```{r}
+data(gm_eras) + bar * sum * stack + x(continent) + y(population) + color(era) +
+  y_label("Population") +
+  title("Population by continent, 1957 and 2007 stacked")
+```
+
+*"Given the gapminder eras: bars derived by sum and stack, x is continent, y is
+population, color by era."*
+
+Six marks pile instead of overlapping:
+
+| Mark derived by `stack` | Shape |
+|---|---|
+| `area * stack` | each region starting at the top of the one below |
+| `line * stack`, `step * stack` | each line along the top of its group's pile: [Giving an area an edge](marks/area.qmd#giving-an-area-an-edge) |
+| `point * bin * stack` | one dot per row, piled into a column, which is the dot plot |
+| `bar * stack` | one segment per group, piled, the plot above |
+| `text * stack` | each group's label in the middle of its own segment: [Labels on stacked bars](marks/text.qmd#labels-on-stacked-bars) |
+
+The measure changed because you stack quantities that *add up*. Two populations
+add up to a total, but two mean life expectancies do not: piled, Europe's two
+eras reach 144 years, a number that means nothing. So that comparison wants
+`dodge`, side by side. The grammar allows either, and the data decides which is right.
+The axis grows to the tallest *stack*: Asia passes five billion, the sum of its
+two eras.
+
+What `stack` computes is one thing for every mark: a span from a foot to a top
+along the measure axis. Each mark draws that span its own way. A `bar` extends
+from the foot to the top, and an `area` joins those spans along x into one
+region. A `point` has no length, so the span becomes
+*how many dots there are*, which is [the dot plot](#the-dot-plot). A `text` is
+placed at the middle of the span, inside the segment it labels. A `line` or a
+`step` joins the tops of the spans along x, so it draws the upper edge of the
+region `area * stack` fills.
+
+A pile has five conditions, and gog refuses a sentence that breaks one:
+
+| What `stack` needs | Refused, for example | Where it is shown |
+|---|---|---|
+| a mark that can pile | `box * stack`, `path * stack`, `ribbon * stack` | just below |
+| a channel that splits the rows into groups, except on a `point` or a centered pile | `bar * stack` alone | just below |
+| on a `point`, a transform that counts the rows | `point * mean * stack` | [The dot plot](#the-dot-plot) |
+| values in one pile that all point the same way | sales of 5 and returns of −3 in one quarter | [A pile has one direction](#a-pile-has-one-direction) |
+| one value for each group in a pile | `gm_eras` stacked with no `sum`, or `line * range * stack` | [A pile holds one value for each group](#a-pile-holds-one-value-for-each-group), and just below |
+
+For a `box` or an `interval`, the message names `dodge`. A `path` joins its rows
+in the table's order, so it has no position along `x` at which groups pile, and
+its message names `area * stack` and `line * stack`. A `ribbon` already spans a
+low to a high, so it has no height to pile.
+`bar * stack` alone is refused, and the message asks for the split. A centered
+pile needs no split, because centering moves even a single bar
+([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
+
+An estimated curve cannot be piled either. `density` computes each group's
+curve at points along that group's own range of values. The groups' points do
+not line up, so `stack` has nothing to pile at one position:
+
+```{r}
+#| error: true
+data(gm_eras) + area * density * stack + x(life) + color(era)
+```
+
+To compare the shapes of the two eras, overlay them and make the fills partly
+transparent with `style(opacity = 0.5)`, or give each era its own panel with
+`| facet(era)`.
+
+A pair cannot be piled either. `range`, `confidence`, `deviation` and `bounds`
+give each group two values at a position, a low and a high, so there is no one
+height for the next group to start from:
+
+```{r}
+#| error: true
+data(gm_eras) + line * range * stack + x(year) + y(life) + color(continent)
+```
+
+Drop `stack`, and `line * range` draws each continent's low and high at their
+own values.
+
+### Stacked areas: the case `stack` was built for {#stacked-areas-the-case-stack-was-built-for}
+
+A split `area` is where overlap matters most. Filled regions cover one another,
+and gog warns about it (the [area chapter](marks/area.qmd) shows the warning and
+the opacity it suggests). Lowering the opacity does let you see through them,
+but five overlapping fills blend into colors the legend names for none of them.
+`stack` answers the same problem a different way. Each region starts at the
+cumulative height of the ones below, so they meet edge to edge in one band
+instead of covering each other, the usual plot of how a whole divides into parts
+over time. The plot uses the `gm_all` table:
+
+```{r}
+#| echo: false
+peek(gm_all)
+```
+
+```{r}
+data(gm_all) + area * sum * stack + x(year) + y(population) + color(continent) +
+  y_label("Population") +
+  title("World population by continent, stacked")
+```
+
+*"Given all the gapminder years: areas derived by sum and stack, x is year, y is
+population, color by continent."*
+
+Asia is at the bottom; Europe, Africa, the Americas and Oceania pile on top, and
+the band's upper edge is the world total. It climbs from 2.4 billion people to
+6.25 billion. Read any one color's *thickness* for that continent's population.
+
+### `stack(share = TRUE)`: every pile filled to one {#stackshare-true-every-pile-filled-to-one}
+
+Reading a thickness is the hard part of the plot above, because each band's
+baseline moves under it. When the composition is the question and the total is
+not, `stack(share = TRUE)` divides every pile by its own slot's total, so all of
+them reach 1 and only the proportions are left. That is **filling** the pile:
+
+```{r}
+data(gm_all) + area * sum * stack(share = TRUE) + x(year) + y(population) +
+  color(continent) + title("Every year's composition, filled to one")
+```
+
+*"Given all the gapminder years: areas derived by sum and stack as shares, x is
+year, y is population, color by continent."*
+
+Now Asia's band holds about three fifths, and Europe's visibly narrows across
+those 55 years. Both facts were also in the stacked plot before this one, where
+the rising total hid them. The y axis reads Share, because whatever the numbers
+were before, they are fractions of one now.
+
+This is not a second name for `proportion`. The two divide by different totals.
+`proportion` divides by the *whole plot's*, so each year's pile still shows how
+big that year is. Here is the same plot with `proportion` written before
+`stack`:
+
+```{r}
+data(gm_all) + area * sum * proportion * stack + x(year) + y(population) +
+  color(continent) + title("Every year's share of all the years")
+```
+
+*"Given all the gapminder years: areas derived by sum, proportion and stack, x is
+year, y is population, color by continent."*
+
+Every pile is now a share of the world population summed over all twelve years.
+So the piles still rise as the world grows, from about 0.05 in 1952 to about
+0.12 in 2007, and the twelve piles together make 1. Filling divides by the
+*slot's own* total instead, which deliberately discards the slot's size. So each
+year in the filled plot is a set of shares of that year's world population.
+`proportion` gives that reading only with one panel for each year, because a
+facet divides inside each panel ([The total is the whole plot,
+always](counting.qmd#the-total-is-the-whole-plot-always)). The total that filling divides by
+is each pile's, and only `stack` makes piles, so filling is a parameter of
+`stack` and not a transform of its own.
+
+The two cannot be written together. `proportion` and then a filled `stack`
+divide the measurement twice, and the result is not a share of anything, so gog
+refuses the sentence. The message names both sentences above, so you keep the
+one whose total you meant:
+
+```{r}
+#| error: true
+data(gm_all) + area * sum * proportion * stack(share = TRUE) + x(year) +
+  y(population) + color(continent)
+```
+
+A `bar` fills the same way, and the result is the **100% stacked bar**, worked
+through in the [bar chapter](marks/bar.qmd#the-100-stacked-bar). One parameter,
+both geometries, exactly as plain `stack` hands both marks the same span and
+lets each draw it: [No Exceptions](design-laws.qmd#law-2-no-exceptions).
+
+The axis of a filled pile runs from 0 to 1. As a percent, it runs from 0% to
+100%, which is how a share is often read. Add `percent = TRUE` to `y()`. Here
+`y()` names `population`, the column `sum` adds up:
+
+```{r}
+data(gm_all) + area * sum * stack(share = TRUE) + x(year) +
+  y(population, percent = TRUE) + color(continent)
+```
+
+*"Given all the gapminder years: areas derived by sum and stack as shares, x is
+year, y is population written as a percent, color by continent."*
+
+Only the numbers on the axis change, as
+[Scales](scales.qmd#percent-short-and-decimals-writing-the-numbers)
+explains.
+
+### `stack(baseline = )`: where the pile starts {#stackbaseline-where-the-pile-starts}
+
+Two things about a pile can be changed. The first is the one just above:
+`share` changes its heights. The second is where the pile *starts*, and
+`baseline` changes that.
+
+The default is `"zero"`. Every pile starts at the axis, as in every plot so far.
+That layout has a known weakness. Only the bottom band has a shape you can read.
+Every band above it rests on the sum of the bands below, so its shape carries
+all of their movement as well as its own.
+
+The weakness is easiest to see when each series peaks at a different time.
+Here are four music genres over half a year, in the `listening` table:
+
+```{r}
+#| echo: false
+peek(listening)
+```
+
+```{r}
+data(listening) + area * stack + x(week) + y(plays) + color(genre) +
+  y_label("Plays") + title("Stacked on zero")
+```
+
+*"Given the listening table: areas derived by stack, x is week, y is plays, color
+by genre."*
+
+Techno is the red band, the third from the bottom. It looks like it grows to
+about week 17 and then collapses. Part of that shape is Techno, and part of it
+is Folk and Jazz shrinking underneath it. You cannot tell which part is which.
+
+`"center"` places each pile so that its middle is at zero:
+
+```{r}
+data(listening) + area * stack(baseline = "center") + x(week) + y(plays) +
+  color(genre) + title("Centered: the ThemeRiver")
+```
+
+*"Given the listening table: areas derived by stack on the center baseline, x is
+week, y is plays, color by genre."*
+
+That symmetric layout is the **ThemeRiver** [@havre2000], named for the plot it
+was built to draw: how much each theme is written about, over time.
+
+`"wiggle"` instead chooses the foot that leaves the bands as flat as possible.
+It keeps the thickest bands the flattest, because a reader looks at them first,
+and lets the thin bands rise and fall more:
+
+```{r}
+data(listening) + area * stack(baseline = "wiggle") + x(week) + y(plays) +
+  color(genre) + title("Flattest: the streamgraph")
+```
+
+*"Given the listening table: areas derived by stack on the wiggle baseline, x is
+week, y is plays, color by genre."*
+
+Now Techno is one clean shape, widening and then narrowing, which is what the
+numbers actually say. Folk, the blue band, is a steady decline rather than a
+wedge. No band changed thickness between these three plots. Only the starting place of
+each pile changed.
+
+The last plot is a streamgraph [@byron2008]. The middle one is a ThemeRiver. The
+two are often confused, but they are different layouts: the ThemeRiver is
+symmetric, and the streamgraph keeps the bands as flat as it can. The
+streamgraph's designers argue that readers compare values more accurately on
+it, and gog offers `"wiggle"` for that reason.
+
+Notice also that these two plots have no numbers on the measure axis. Once a
+pile has moved off zero, no value on that axis means anything. A band drawn from
+12 to 20 says "this group is 8 here", and the 12 and the 20 only record where
+the pile was placed. So gog draws no ticks and no axis label of its own, for the
+same reason it leaves an empty heatmap cell unpainted. A label you write with
+`y_label()` is still drawn, because it names the quantity and not a position.
+The *scale* is unchanged, so thicknesses stay comparable everywhere in the plot,
+and thickness is what a streamgraph asks you to read.
+
+`baseline` is not an area-only parameter. A `bar` has a pile too, so it is
+placed the same way:
+
+```{r}
+data(listening) + bar * stack(baseline = "center") + x(week) + y(plays) +
+  color(genre) + title("The same baseline, drawn as bars")
+```
+
+*"Given the listening table: bars derived by stack on the center baseline, x is
+week, y is plays, color by genre."*
+
+One parameter, both geometries. `share` follows the same rule, and so does plain
+`stack`, which hands both marks one span and lets each draw it:
+[No Exceptions](design-laws.qmd#law-2-no-exceptions).
+
+A `line` piled with the same `stack` follows the top of each band on any
+baseline, so you can draw an edge along each band of a streamgraph. Here the
+edges are white and thin:
+
+```{r}
+data(listening) + x(week) + y(plays) +
+  area * stack(baseline = "wiggle") + color(genre) +
+  line * stack(baseline = "wiggle") + group(genre) +
+  style(color = "white", size = 1) + title("A streamgraph with edges")
+```
+
+*"Given the listening table: x is week, y is plays, areas derived by stack on
+the wiggle baseline, colored by genre, and also lines derived by stack on the
+wiggle baseline, grouped by genre."*
+
+Each white line is the top of one genre's band, so the edges show where one
+band ends and the next begins. Write the same `baseline` in both layers: each
+layer computes its own pile, so with another `baseline` the lines leave the band
+edges.
+
+A centered pile may hold one bar. With the categories on `y` and no split,
+`stack(baseline = "center")` hangs each bar so that its middle is at zero, and
+that is a funnel, drawn in [Bar](marks/bar.qmd#a-funnel-bars-centered-on-zero).
+
+Once a pile is moved off the origin of the measure axis, that origin no longer
+means anything. Only a
+flat plot can work without a meaningful zero, so the other spaces refuse:
+
+```{r}
+#| error: true
+data(listening) + area * stack(baseline = "wiggle") + x(week) + y(plays) +
+  color(genre) + polar()
+```
+
+In `polar()` the measure is an angle or a radius. A radius of zero is the center
+of the circle, so moving a pile off it asks for a negative radius, which is not
+a place on the plot. The message offers two fixes. Keep `polar()` and drop the
+baseline, by writing `stack` alone or `stack(share = TRUE)`. Or keep the
+baseline and draw the plot flat.
+
+### A pile has one direction {#a-pile-has-one-direction}
+
+This condition is about the numbers rather than the sentence. A pile puts its
+groups end to end, so every member must point the same way.
+
+Negative values are allowed. A pile of them grows *downward* from zero, exactly
+as a positive pile grows up:
+
+```{r}
+#| echo: false
+peek(drawdown)
+```
+
+```{r}
+data(drawdown) + bar * stack + x(quarter) + y(cost) + color(kind) +
+  y_label("Cost") + title("A pile that grows down")
+```
+
+*"Given the drawdown table: bars derived by stack, x is quarter, y is cost, color
+by kind."*
+
+A pile whose values point in two directions has no correct drawing. The
+`mixed_signs` table holds sales of 5 and returns of −3 in its second quarter.
+Piled, the band for −3 begins where the band for 5 ends and reaches back down to
+2, inside the region that belongs to sales. So gog refuses:
+
+```{r}
+#| echo: false
+peek(mixed_signs)
+```
+
+```{r}
+#| error: true
+data(mixed_signs) + bar * stack + x(quarter) + y(amount) + color(kind)
+```
+
+The message names the position, both groups, and both numbers, so you can find
+the pile in your table.
+
+There are two ways to fix this, and you choose by what you want the plot to
+show. If the sign matters, use `dodge`. Each bar then keeps its own baseline, so
+a negative bar hangs below the axis where a reader can see that it is negative.
+If the total matters, take the absolute value in the host language first. You
+are then stacking magnitudes, so say so in the column name or the axis label.
+
+`stack(share = TRUE)` fails for the same reason, and the failure is easier to
+see. A share is a fraction of the pile's total. Here the total is 5 plus −3,
+which is 2, so the two shares are 2.5 and −1.5. No rescaling fixes that.
+The problem is in the pile itself, not in how the pile is drawn.
+
+The rule holds inside each pile only. In one plot, one quarter's values can all
+be positive and pile up from zero, while the next quarter's are all negative and
+pile down.
+
+### A pile holds one value for each group {#a-pile-holds-one-value-for-each-group}
+
+This condition is also about the table rather than the sentence. At each
+position, a pile holds one value for each group. The
+`gm_eras` table has one row for each country in each era, so Africa has 52 rows
+for 1957 and 52 for 2007. `stack` piles the groups, not the rows inside one
+group. All the rows of one era would start at the same height and cover one
+another, so gog refuses:
+
+```{r}
+#| error: true
+data(gm_eras) + bar * stack + x(continent) + y(population) + color(era)
+```
+
+The message names the first pile with repeated rows. It says that all ten
+continent and era pairs have them, and it offers two fixes. Which fix you
+choose depends on what each segment should show. To draw one segment for each
+era, summarize the rows first. That is the first plot of
+[`stack`](#stack-piled-up-not-side-by-side), with `sum` before `stack`. To draw
+one segment for each row, add a second split, by a column whose value differs
+in every row of a pile. Here that column is `country`, in the `gm_eras` table,
+shown in [`dodge`: side by side instead of on top](#dodge-side-by-side-instead-of-on-top):
+
+```{r}
+data(gm_eras) + bar * stack + x(continent) + y(population) + color(era) +
+  group(country) + y_label("Population") +
+  title("Every country in each era, its own segment")
+```
+
+*"Given the gapminder eras: bars derived by stack, x is continent, y is
+population, color by era, grouped by country."*
+
+Every country in each era is now one thin segment, and each pile reaches the
+same total as with `sum`.
+
+### The dot plot {#the-dot-plot}
+
+A histogram's bars hide the rows inside them. When every country should stay
+visible, and countable, the mark to pile is the point.
+
+A point has no length, so it cannot stretch across the span every other mark
+gets. gog fills the span with copies of the point instead: one dot per unit,
+piled up from the foot. The unit of a count is one row, so a pile of dots is a
+count you can count. The dots are the countries of the `gapminder_2007` table:
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+data(gapminder_2007) + point * bin * stack + x(life) +
+  x_label("Life expectancy (years)") + title("One dot per country")
+```
+
+*"Given gapminder 2007: points derived by bin and stack, x is life."*
+
+That is a dot plot [@wilkinson1999dotplots], and it is the same sentence as the
+first histogram in [Counting and density](counting.qmd#bin-histogram), with
+one atom changed and one added.
+Compare the two. `bar * bin` draws each tally as a length, and you read the
+shape from the outline. `point * bin * stack` draws each tally as that many
+dots, so every country in the table is on the page. Count the tallest pile and you
+get its bin's count exactly, which no bar can offer.
+
+Nothing here is a color split, and none is needed. `bar` and `area` pile
+*groups*, so they ask for one; a point piles *rows*, which every table already
+has. What it asks for instead is a transform that counts them, because a pile of
+3.7 dots means nothing:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * mean * stack + x(continent) + y(life)
+```
+
+The refusal names the two transforms that count rows: `bin` for a continuous
+axis, and `count` for a categorical one. The second draws a bar chart of counts
+as piles of dots, one dot per row:
+
+```{r}
+data(gapminder_2007) + point * count * stack + x(continent) +
+  title("One dot per country, piled by continent")
+```
+
+*"Given gapminder 2007: points derived by count and stack, x is continent."*
+
+The dots pack tightly here and loosely on a small table. No setting controls the
+spacing. The vertical **gap** between stacked dots is always one count unit on
+the y axis, so its size on the page depends on the tallest pile. A taller pile
+therefore subdivides the panel more finely, and a pile of ten dots in a tall
+panel leaves wide gaps. `style(size = )` will enlarge the dots, but making them
+*touch* means fixing the panel's height to the tallest pile, and no setting does
+that. The y axis shows real counts either way, and that choice is deliberate:
+the alternative is to draw the dots touching and leave the axis with no meaning.
+
+Each pile's height is the count, drawn on `y`, so this dot plot names no
+column there. Name `continent` on both `x` and `y`, and gog refuses it. The
+message suggests `color(continent)` or a facet instead.
+
+A running count, [`cumulative`](summaries.qmd#cumulative-the-running-total), is refused too,
+because it counts every earlier row again in each later bin, and a dot would then stand for one row many times.
+Writing `bin` is not enough either when a summary follows it. `bin` leaves the
+measuring to the summary, such as `mean`, so the pile would again be a number
+rather than a count of rows, and gog refuses it in the same way:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * bin * mean * stack + x(life) + y(gdp)
+```
+
+The message offers `point * bin * stack` to pile the rows of each bin, or
+`point * bin * mean` for one point at each bin's value.
+
+`color()` is how a dot plot splits its rows by a category. On the dot plot of
+life expectancy, each dot takes the color of its row's continent, and each pile
+keeps its height:
+
+```{r}
+data(gapminder_2007) + point * bin * stack + x(life) + color(continent) +
+  x_label("Life expectancy (years)") + title("One dot per country, colored by continent")
+```
+
+*"Given gapminder 2007: points derived by bin and stack, x is life, color by
+continent."*
+
+The four piles left of 60 years hold 39 dots, and 38 of them are African. The
+last pile holds 32 dots, and 18 of them are European.
+
+The piles of the continent dot plot can also be horizontal, as bars can. Write
+`y(continent)` in place of `x(continent)`. The count is then drawn along `x`, and
+each pile grows to the right:
+
+```{r}
+data(gapminder_2007) + point * count * stack + y(continent) +
+  title("One dot per country, piled to the right by continent")
+```
+
+*"Given gapminder 2007: points derived by count and stack, y is continent."*
+
+### How many rows is too many? {#how-many-rows-is-too-many}
+
+One dot per country works at 142 rows. A table twelve times that size is where
+the picture stops working.
+
+Write the same sentence for a much larger table and the dots in each pile merge
+into one solid shape. The `gm_all` table, shown in [Stacked areas: the case `stack` was built
+for](#stacked-areas-the-case-stack-was-built-for), holds every year of gapminder rather than
+one. That is 1704 rows, and the tallest pile is 314 of them:
+
+```{r}
+#| message: true
+data(gm_all) + point * bin * stack + x(life) +
+  x_label("Life expectancy (years)") + title("Every year, every country: 1704 dots")
+```
+
+*"Given all the gapminder years: points derived by bin and stack, x is life."*
+
+gog draws it, and says what happened. The piles have become solid sticks. With
+314 dots in a pile, the gap is a sixth of a dot's width, so the dots overlap and
+nothing can be counted, which was this plot's entire claim. What you are looking
+at is a histogram drawn dot by dot, and a costly one: it draws 1704 circles
+where `bar * bin` draws twelve rectangles.
+
+The warning is not a row limit. It appears when the dots in a pile overlap, so
+a smaller table with wider bins can get it too, and smaller dots can make it
+stop. On this table, though, the dots would have to be too small to count, so
+the next plot also cuts more bins.
+
+So the warning is advice, not a limit. Two atoms usually answer it
+without removing a single dot. The first is easy to overlook, because a reader
+who sees dots overlap thinks of the dots: *more bins* spread the same rows over
+more piles, so every pile gets shorter without anything getting smaller. The
+second makes the dots smaller:
+
+```{r}
+data(gm_all) + point * bin(40) * stack + x(life) + style(size = 1.5) +
+  x_label("Life expectancy (years)") + title("The same 1704 rows, cut finer and drawn smaller")
+```
+
+*"Given all the gapminder years: points derived by bin into 40 and stack, x is
+life, with size 1.5."*
+
+The columns are made of visible dots again, and every one of the 1704 is still
+on the page. [Faceting](faceting.qmd) is the third way, since fewer rows per
+panel means shorter piles in each.
+
+What none of them changes is the arithmetic. Counting needs at least one
+dot-diameter of axis per row, so the tallest pile you can still count is about
+the panel's height divided by a dot. That is a few hundred with dots you can
+see, and a few dozen if you mean to count them one by one. Past that, a summary
+such as a histogram or a density curve is the better answer, for the same reason
+that the dot plot is the better answer for a small table. With thirty rows, a
+summary's shape depends on the bin width or bandwidth you choose, so it is partly
+a guess. With ten thousand rows, the summary describes the data reliably. So the
+dot plot stops working at about the size where a summary starts working well.
+
+### One bar, split into its parts {#one-bar-split-into-its-parts}
+
+Sometimes there is nothing to compare along the x axis, and the only question is
+how one total divides into parts. Here the rows are the 264 wind observations of
+the `winds` table, shown in
+[The same `count`, tallying two axes](counting.qmd#the-same-count-tallying-two-axes).
+Together they make one total, and the question is how that total divides by
+direction.
+
+Every stacked bar so far has been drawn at a position, one pile per category on the x
+axis. Take the position away and the split still has something to divide: a
+single bar, showing how one total divides.
+
+```{r}
+#| echo: false
+peek(winds)
+```
+
+```{r}
+data(winds) + bar * count * stack + color(direction)
+```
+
+*"Given the winds: bars derived by count and stack, color by direction."*
+
+There is no `x()` in that sentence, and none is needed. A bar normally requires
+a position because it has to be drawn somewhere. Here the color split is what
+divides the bar into parts, and there is one slot for those parts to share, so
+the position is no longer required. Bend this same plot into a circle and it is
+a pie, the subject of [Polar](polar.qmd).
+
+Without a split there is nothing to divide, so the position is required again
+and the refusal says so. The statistic also has to be one that means something
+with nothing to group by. `count` and `sum` reduce a set of rows to one number.
+`bin` and `density` describe how values spread *along* an axis, and there is no
+axis here.
+
+A single bar can also lie on its side. Name the column it measures on `x`, and
+the bar is drawn along that axis. For a count, that is the `count` column the
+transform writes ([Naming a written column on another
+channel](transforms.qmd#other-columns-a-transform-writes)):
+
+```{r}
+data(winds) + bar * count * stack + x(count) + color(direction)
+```
+
+*"Given the winds: bars derived by count and stack, x is count, color by
+direction."*
+
+With `sum`, it is the column you add up. Here `x(population)` gives the bar's
+length, not a position:
+
+```{r}
+data(gapminder_2007) + bar * sum * stack + x(population) + color(continent) +
+  title("The world's population, divided by continent")
+```
+
+*"Given gapminder 2007: bars derived by sum and stack, x is population, color by
+continent."*
+
+The bar's length is the world's population in 2007, about 6.25 billion people.
+Asia's part is about three fifths of it.
+
+That ends the sections on `stack`. Two collision modifiers remain: `jitter`,
+which spreads points within a category, and `repel`, which moves labels apart.
+
+## `jitter`: spread sideways, along the category {#jitter-spread-sideways-along-the-category}
+
+`dodge` and `stack` resolve the overlap of *grouped* marks. The third collision
+modifier resolves a mark's *own* points landing on top of each other, as `dodge`
+also does on a point. `jitter` does it another way: it moves each point sideways
+by a small amount that varies from point to point. A [strip
+plot](marks/point.qmd), every country as a dot above its continent, draws its
+points in a single vertical line, and heavy overlap hides how many there are:
+
+```{r}
+data(gapminder_2007) + point + x(continent) + y(life) + style(opacity = 0.5) +
+  y_label("Life expectancy") + title("Strip plot: the points pile onto one line")
+```
+
+*"Given gapminder 2007: points, x is continent, y is life."*
+
+`jitter` nudges each point a little to the side, so the crowded points spread
+out and the shape of each group shows:
+
+```{r}
+data(gapminder_2007) + point * jitter + x(continent) + y(life) + style(opacity = 0.5) +
+  y_label("Life expectancy") + title("point * jitter: the same points, spread to show density")
+```
+
+*"Given gapminder 2007: points derived by jitter, x is continent, y is life."*
+
+Africa's long tail of low values and Europe's tight cluster near the top were
+both there before; the spread is what lets you read them.
+
+`jitter` moves a point along the categorical axis, never along the measured one.
+Look again: every dot is at exactly the same height as before; the spread is
+entirely sideways. This is the rule, not a coincidence. The horizontal axis is a
+category, and a category has no magnitude, so nudging a point along it changes
+nothing you could misread. The vertical axis is a *measurement*, and moving a
+point off its measured value would misreport the data, so `jitter` never touches
+it. gog never draws a point at a value that was not measured, not even to keep
+points from covering each other. (ggplot2's `geom_jitter()` spreads in both directions by default, by up to
+0.4 of the smallest gap between values on each axis. On rounded data, such as
+whole numbers, that draws a point off its measured value, which is why gog
+spreads along one axis only.) On a
+horizontal strip, with the category on `y`, the spread is vertical instead.
+`jitter` always spreads the categorical axis and leaves the measured one exact.
+
+The spread is *deterministic*: it is computed from the data, not at random, so
+the same plot drawn twice is the same picture. One sentence always means one
+plot.
+
+### How much to spread: `jitter(amount)` {#how-much-to-spread-jitteramount}
+
+The default spread is one guess at what reads well, and on your figure it may be
+too wide or too narrow.
+
+By default a point moves at most 0.2 of a slot from its category's center: far
+enough to show how many points there are, and near enough to leave a gap between
+categories. For a wider or narrower spread, `jitter(amount)` multiplies the
+default by a plain number from 0 to 2.5, so a bare `jitter` is `jitter(1)`.
+The table shows how far each amount moves a point:
+
+| Written | How far a point moves, each way |
+|---|---|
+| `jitter(0)` | Not at all; gog draws the plot and notes that `jitter` did nothing |
+| `jitter(0.5)` | 0.1 of a slot |
+| `jitter` or `jitter(1)` | 0.2 of a slot, the default |
+| `jitter(2)` | 0.4 of a slot, the default of ggplot2's `geom_jitter()` |
+| `jitter(2.5)` | 0.5 of a slot, the edge of the slot; a larger amount is refused |
+
+The four plots below draw each amount above zero:
+
+```{r}
+((data(gapminder_2007) + point * jitter(0.5) + x(continent) + y(life) +
+    style(opacity = 0.5) + title("jitter(0.5)")) |
+   (data(gapminder_2007) + point * jitter(1) + x(continent) + y(life) +
+      style(opacity = 0.5) + title("jitter(1)"))) /
+  ((data(gapminder_2007) + point * jitter(2) + x(continent) + y(life) +
+      style(opacity = 0.5) + title("jitter(2)")) |
+     (data(gapminder_2007) + point * jitter(2.5) + x(continent) + y(life) +
+        style(opacity = 0.5) + title("jitter(2.5)")))
+```
+
+*"Given gapminder 2007: points derived by jitter at 0.5, x is continent, y is
+life, beside the same at 1; above the same at 2, beside the same at 2.5."*
+
+At 0.5 the points stay close to each continent's line. At 2.5 they reach the
+edges of their slots, and Asia's points almost meet Europe's.
+
+gog refuses an amount above 2.5, because it would move some points past the
+edge of their slot into a neighboring category, where they would be read as
+that category's rows:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point * jitter(3) + x(continent) + y(life)
+```
+
+The message names 2.5 as the widest amount, and `style(opacity = )` as a way to
+show where points overlap without moving any of them.
+
+The parameter works like `density`'s `adjust`: both multiply a value gog
+computes, and neither has a unit. It is there for the same reason `density` and
+`bin` take a parameter while `dodge` does not. The jitter amount is a
+*legibility choice* with no single right value, whereas gog computes `dodge`'s
+offsets itself: from the group count on a bar, and from the other points in the
+slot on a point. A value you must choose takes a parameter; a
+value gog can compute does not.
+
+Like `dodge` on a point, `jitter` needs *no `color` split*. It separates a
+mark's own points where they land on one another, so `point * jitter` with only
+`x` and `y` is a whole sentence. It also needs a *categorical position axis* to
+spread within. Ask for `jitter` when both `x` and `y` are continuous and gog refuses.
+There is no slot to spread across, and no axis it could move a point along
+without misplacing its value. The answer for overplotting on two continuous axes
+is `style(opacity = )`, which shows where points are crowded without moving any
+of them.
+
+`jitter` spreads a scatter of single points, so it is defined for `point` alone.
+On a `bar`, `box` or `interval` it is refused, and the message names `dodge`. A
+`line` or an `area` is one connected shape, not scattered points. `point` is the
+one mark that all three of `dodge`, `stack` and `jitter` serve: along the
+measure axis it is piled into a countable stack of dots, and along the
+categorical axis it is moved within its slot.
+
+## `repel`: move the labels off each other {#repel-move-the-labels-off-each-other}
+
+The fourth collision modifier answers a collision the first three cannot see.
+They all resolve marks that landed on one *position*, which is a fact about the
+data. A label is as wide as the word it draws, so two labels overlap at
+positions their points never shared, and no modifier computed from a position
+can find them. Thirty European countries, each named:
+
+```{r}
+#| echo: false
+peek(gm_europe)
+```
+
+```{r}
+data(gm_europe) + point + style(color = "#9e9e9e") +
+  text + x(gdp) + y(life) + label(country) +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("The names overlap")
+```
+
+*"Given gapminder Europe: points, and also text, x is gdp, y is life, label by
+country."*
+
+`text * repel` measures the space each label will take, and moves the labels
+until no two words overlap:
+
+```{r}
+data(gm_europe) + point + style(color = "#9e9e9e") +
+  text * repel + x(gdp) + y(life) + label(country) +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("text * repel: the same names, moved apart")
+```
+
+*"Given gapminder Europe: points, and also text derived by repel, x is gdp, y is
+life, label by country."*
+
+No two names overlap now. A label that ends up more than a line of text away
+from its point is joined to it by a thin line. No label here moved that far, and
+the plot of all 142 countries in [`repel`: moving labels off each
+other](marks/text.qmd#repel-moving-labels-off-each-other) shows those lines. Two
+rules set where each label
+rests. First, a label rests beside its dot, on whichever side has room. `repel`
+pulls the label toward its dot and pushes it away from every word and every dot,
+and the label stops where the two balance. A label with no neighbors is just
+above its dot. One with neighbors moves to whichever side is free. Second, when
+a label is pushed by another label and by its own dot at the same time, it moves
+off the other label and may rest over its dot. A word over a dot is still
+readable. Two words over each other are not.
+
+Like `jitter`, the placement is *deterministic*: it depends only on the labels
+and the rows, never on chance, so one sentence always draws the same picture.
+Like `jitter`, it needs *no `color` split*, since what it separates is the
+layer's own labels.
+
+`repel` takes no parameter, and `jitter` takes one, for the same reason. A
+jitter's spread has no single right value, so you choose it. A label moves
+exactly as far as the overlap requires and no further. That distance is
+computed, the way `dodge` computes a width, so there is nothing to set.
+
+Above some number of labels, no placement fits at all. `repel` draws every one
+of them anyway and reports how many still overlap, so no name is left out.
+
+`repel` is `text`-only. Each of the other three serves the marks whose geometry
+fits it, and a label is the only glyph made of a word. Ask for it on a `point`
+and gog refuses, naming `jitter`; on a `bar` it names `dodge`. Its counterpart
+among the settings is `style(nudge = )`, a *fixed* shift in a direction you
+name, described in [Text](marks/text.qmd#nudging-the-label-off-its-point). The
+two compose: the nudge says which side a label prefers, and `repel` resolves the
+overlaps that remain.
+
+## In short {#in-short}
+
+This chapter was about the collision modifiers, which change where a mark is
+drawn rather than what was measured. `dodge` sets the groups that share a slot side by
+side. `stack` piles them along the measure axis; it can fill each pile to one,
+and it can move where the pile starts. With `point` and a counting transform,
+it makes the dot plot, one dot for each row. `jitter` spreads the points of a category sideways, and `repel`
+moves labels until no two of them overlap.
+
+## What comes next {#what-comes-next}
+
+A transform changes only the layer it is written in. [Operators](operators.qmd)
+says how whole sentences join: how two layers share a panel, and how one plot is
+split or set beside another.

@@ -22,7 +22,7 @@ source("../R/setup.R")
 | 가장 중요한 측정 항목 두 개와 그 밖의 측정 항목 하나 | 두 개는 `x`와 `y`에, 나머지 하나는 `size`나 `color`에 놓기. 행이 수만 개이면 칸(cell)마다 나머지 측정 항목의 평균에 따라 색을 칠하기 | [size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [행이 너무 많을 때](#what-if-there-are-too-many-rows) |
 | 측정 항목과 범주형(categorical) 열 | 범주형 열을 `color`나 `shape`에 놓거나, 그 열의 값마다 패널이나 프레임을 하나씩 그리기 | [color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [패널](groups.qmd#what-if-each-group-needs-its-own-panel), [프레임](#what-if-the-structure-needs-three-dimensions) |
 | 범주형 열과 측정 항목 하나 | 쌓아 그린 rose를 그리거나, 측정 항목을 `color`에 놓고 칸을 칠하기. 세 번째 범주형 열이 있으면 그 열에 따라 패널로 나누기 | [폭풍의 계절](#what-if-every-column-is-categorical), [비슷한 범주](#which-categories-are-alike) |
-| 범주형 열뿐 | 먼저 개수를 세기. 행 하나가 관측값(observation) 하나이면 [`count`](../transforms.qmd#count-frequency-aggregation)로 세고, 그렇지 않으면 여러분이 쓰는 프로그래밍 언어에서 데이터를 다루는 도구로 세기. 그다음 바로 위 줄처럼 그리기 | [폭풍의 계절](#what-if-every-column-is-categorical) |
+| 범주형 열뿐 | 먼저 개수를 세기. 행 하나가 관측값(observation) 하나이면 [`count`](../counting.qmd#count-frequency-aggregation)로 세고, 그렇지 않으면 여러분이 쓰는 프로그래밍 언어에서 데이터를 다루는 도구로 세기. 그다음 바로 위 줄처럼 그리기 | [폭풍의 계절](#what-if-every-column-is-categorical) |
 
 데이터에는 그래프 하나에 다 나타낼 수 없을 만큼 열이 많을 때가 흔합니다. 그럴 때는 질문에 답하는 데 필요한 열만 고르고, 나머지 열은 빼십시오.
 

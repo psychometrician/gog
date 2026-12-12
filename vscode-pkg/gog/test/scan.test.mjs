@@ -254,7 +254,7 @@ test("A painted word links to its place in the book", () => {
   assert.equal(point.kind, "mark");
   assert.match(point.url, /\/marks\/point\.html$/);
   const band = hoverOn(r, "r", "smooth_band");
-  assert.match(band.url, /\/transforms\.html#smooth_band-/);
+  assert.match(band.url, /\/summaries\.html#smooth_band-/);
   assert.equal(hoverText(band), `gog transform · [read about \`smooth_band\` in the gog book](${band.url})`);
 });
 

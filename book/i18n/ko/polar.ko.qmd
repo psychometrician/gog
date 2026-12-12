@@ -267,7 +267,7 @@ data(winds) + bar * bin + x(bearing, limits = c(0, 360)) + polar()
 
 위의 점 그래프에서처럼 `limits = c(0, 360)`은 한 바퀴를 나침반 전체로 정합니다. `bin`도 이 범위를 구간으로 나누므로, 부채꼴 10개가 저마다 36도씩 차지하고 첫 부채꼴은 N에서 시작합니다.
 
-평면 축에서처럼 여기서도 `bin`에는 구간의 개수나 폭을 정할 수 있습니다([구간 개수 정하기](transforms.qmd#choosing-the-bin-count)). 부채꼴 16개는 N, NNE, NE처럼 나누는 16방위와 같으며, 저마다 22.5도씩 차지합니다. 폭을 10도로 정하면 부채꼴이 36개가 됩니다.
+평면 축에서처럼 여기서도 `bin`에는 구간의 개수나 폭을 정할 수 있습니다([구간 개수 정하기](counting.qmd#choosing-the-bin-count)). 부채꼴 16개는 N, NNE, NE처럼 나누는 16방위와 같으며, 저마다 22.5도씩 차지합니다. 폭을 10도로 정하면 부채꼴이 36개가 됩니다.
 
 ```{r}
 ((data(winds) + bar * bin(16) + x(bearing, limits = c(0, 360)) + polar() +

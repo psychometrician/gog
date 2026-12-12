@@ -376,7 +376,7 @@ life, color by era."*
 Each bar is on the cell of one continent and one era, and its height is that
 group's mean life expectancy. Read that beside the flat plot of the same ten
 means, in the same colors. It puts `life` on `y` and uses
-[`dodge`](transforms.qmd#dodge-side-by-side-instead-of-on-top) to set each
+[`dodge`](overlap.qmd#dodge-side-by-side-instead-of-on-top) to set each
 continent's two eras side by side:
 
 ```{r}
@@ -520,7 +520,7 @@ data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(sex)
 The message offers three ways: `| facet(sex)`, `play(sex)` and `* stack`.
 `| facet(sex)` gives each sex its own cube.
 There were 1,731 men aboard and 470 women, so this plot also writes
-[`proportion`](transforms.qmd#proportion-relative-frequency). In a facet,
+[`proportion`](counting.qmd#proportion-relative-frequency). In a facet,
 `proportion` divides by each panel's own total, so the eight bars of each cube
 add up to 1:
 
@@ -794,7 +794,7 @@ front of it, or back.
 The lines above are the levels of a density, which says where the flowers are
 crowded. When each row carries a height of its own, `path * contour * floor`
 draws that height's contour lines on the floor
-([`contour`](transforms.qmd#contour-lines-of-a-measured-value)). The
+([`contour`](counting.qmd#contour-lines-of-a-measured-value)). The
 `maunga_whau` table holds the heights of a volcano in Auckland, with one row
 every 20 m on a grid of `east` and `north`:
 

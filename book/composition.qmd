@@ -404,7 +404,7 @@ from the same plot drawn alone. A density in an arrangement with a scatter or a
 histogram of the same column is cut to the range of that column's values, as the
 curve above was. Drawn alone, `bar * density(places = 32)` draws its bars from
 one tail of the curve to the other. Its 32 places are the points along the axis
-where the curve is computed ([`places`](transforms.qmd#how-many-places-places)).
+where the curve is computed ([`places`](counting.qmd#how-many-places-places)).
 Beside a histogram of `life`, only the 20 bars between the smallest and the
 largest `life` in the table are drawn:
 

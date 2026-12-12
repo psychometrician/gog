@@ -73,7 +73,7 @@ few points.
 The positions are written before any mark, so both layers share them. `color` is
 written after `point`, so only the points are split into one group per
 continent. The curve is fitted to all 142 countries, not to any one continent.
-Owning chapters: [Transforms](../transforms.qmd) for `smooth`,
+Owning chapters: [Fits and summaries](../summaries.qmd) for `smooth`,
 [Encoding scope](../encoding-scope.qmd) for why `color` reaches only the
 points.
 
@@ -105,7 +105,7 @@ higher. The band is only a few years wide, because 142 countries are enough to
 estimate the line precisely. Even so, 105 of the 142 countries lie outside it,
 because the band shows how precisely the line is known, not how far the
 countries spread. Owning chapters:
-[Transforms](../transforms.qmd#straight-the-least-squares-line) for `straight`
+[Fits and summaries](../summaries.qmd#straight-the-least-squares-line) for `straight`
 and `straight_band`, [Scales](../scales.qmd#the-order-of-a-scale-and-a-transform)
 for why the line is fitted against the logarithm.
 
@@ -160,7 +160,7 @@ years.
 **One atom away.** `bin(tiling = "hex")` cuts the plane into hexagons instead of
 rectangles ([Hexagons: the other mesh](../marks/zone.qmd#hexagons-the-other-mesh)).
 Owning chapters: [Zone](../marks/zone.qmd),
-[Transforms](../transforms.qmd#the-same-bin-cutting-two-axes) for `bin` on two
+[Counting and density](../counting.qmd#the-same-bin-cutting-two-axes) for `bin` on two
 axes.
 
 ## How much was there at each time? {#how-much-was-there-at-each-time}
@@ -236,7 +236,7 @@ about two years taller. Europe, the Americas and Oceania change by less than a
 year. Where a continent's mean and median differ, a few very high or very low values
 have moved its mean. In seven African countries, life expectancy is 71 to 76
 years, well above the other 45. Owning chapters: [Bar](../marks/bar.qmd),
-[Transforms](../transforms.qmd).
+[Fits and summaries](../summaries.qmd).
 
 ## What does *every* value per group look like? {#what-does-every-value-per-group-look-like}
 
@@ -285,7 +285,7 @@ data(gapminder_2007) + point * jitter + x(life) + y(continent) + style(opacity =
 *"Given gapminder 2007: points derived by jitter, x is life, y is continent."*
 
 Owning chapters:
-[Point](../marks/point.qmd), [Transforms](../transforms.qmd),
+[Point](../marks/point.qmd), [Overlapping marks](../overlap.qmd),
 [Setting vs mapping](../style.qmd).
 
 ## What if the table already holds the count? {#what-if-the-table-already-holds-the-count}
@@ -374,4 +374,4 @@ data(gapminder_2007) + point * jitter + x(gdp) + y(life)
 The message offers `style(opacity = )` instead, which keeps every dot at its
 measured value, as in [What if there are too many
 points?](#what-if-there-are-too-many-points).
-Owning chapters: [Bar](../marks/bar.qmd), [Transforms](../transforms.qmd#jitter-spread-sideways-along-the-category).
+Owning chapters: [Bar](../marks/bar.qmd), [Overlapping marks](../overlap.qmd#jitter-spread-sideways-along-the-category).

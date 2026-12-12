@@ -168,7 +168,7 @@ peek(gapminder_asia)
 
 왼쪽 그래프에서는 직선마다 해마다 일정한 사람 수만큼 올라갑니다. 오른쪽 그래프에서는 직선마다 해마다 일정한 비율만큼 올라갑니다. India의 점이 직선에 가장 가깝습니다. India의 인구는 1997년까지 해마다 약 2%씩 늘었기 때문입니다. 나머지 네 나라는 뒤로 갈수록 인구가 느리게 늘어서, 점이 가운데 해에는 직선보다 위에, 양 끝에서는 직선보다 아래에 놓입니다. Korea와 China의 점이 직선에서 가장 멉니다.
 
-`straight_band`도 같은 방법으로 구합니다. 로그 `y` 축에서 band는 그래프에서 직선 위아래로 같은 만큼 뻗으므로, 사람 수로는 위쪽으로 더 멀리 뻗습니다. `x`에 로그 척도를 쓴 `straight` 변환의 직선은 [최소제곱법으로 구한 직선](transforms.qmd#straight-the-least-squares-line)에서 볼 수 있습니다.
+`straight_band`도 같은 방법으로 구합니다. 로그 `y` 축에서 band는 그래프에서 직선 위아래로 같은 만큼 뻗으므로, 사람 수로는 위쪽으로 더 멀리 뻗습니다. `x`에 로그 척도를 쓴 `straight` 변환의 직선은 [최소제곱법으로 구한 직선](summaries.qmd#straight-the-least-squares-line)에서 볼 수 있습니다.
 
 ## 로그 척도를 쓸 수 없는 열 {#what-a-log-scale-refuses}
 
@@ -718,7 +718,7 @@ data(revenue) + line + x(day, scale = "linear") + y(sales)
 
 이렇게 거부할 때 나오는 메시지에는 다른 척도를 쓰라는 안내가 하나도 없습니다. 축은 열의 종류에 따라 정해지므로, 메시지마다 열을 바꾸거나 척도를 빼라는 안내가 나옵니다.
 
-"이 숫자를 범주로 그려 줘"라는 말에는 두 가지 뜻이 있을 수 있고, 뜻에 따라 방법이 다릅니다. 서로 다른 값마다 자리를 하나씩 두려면 열에 범주를 정해 두십시오. R에서는 factor, Python에서는 pandas `Categorical`, Julia에서는 `CategoricalArray`, JavaScript에서는 `ordered()`를 쓰며, 네 가지 모두 [범주의 순서 정하기](data.qmd#declaring-the-order-of-categories)에서 볼 수 있습니다. 숫자를 몇 개의 구간으로 묶으려면 `bin`을 쓰십시오. 이 변환은 열을 구간으로 나누며, [변환](transforms.qmd) 장에서 설명합니다.
+"이 숫자를 범주로 그려 줘"라는 말에는 두 가지 뜻이 있을 수 있고, 뜻에 따라 방법이 다릅니다. 서로 다른 값마다 자리를 하나씩 두려면 열에 범주를 정해 두십시오. R에서는 factor, Python에서는 pandas `Categorical`, Julia에서는 `CategoricalArray`, JavaScript에서는 `ordered()`를 쓰며, 네 가지 모두 [범주의 순서 정하기](data.qmd#declaring-the-order-of-categories)에서 볼 수 있습니다. 숫자를 몇 개의 구간으로 묶으려면 `bin`을 쓰십시오. 이 변환은 열을 구간으로 나누며, [개수 세기와 밀도](counting.qmd#bin-histogram) 장에서 설명합니다.
 
 ## `tick_count`: 눈금을 몇 개쯤 그릴지 정하기 {#tick_count-how-many-ticks-the-axis-aims-for}
 

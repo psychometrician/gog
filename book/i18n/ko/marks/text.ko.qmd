@@ -211,7 +211,7 @@ data(medals) + bar + style(color = "steelblue") +
 
 이제 막대마다 숫자가 적혀 있으므로, USA의 46과 China의 38이 얼마나 차이 나는지 축을 보지 않고도 읽을 수 있습니다.
 
-메달 데이터에는 숫자가 이미 들어 있지만, 행을 세는 bar chart에서는 gog가 숫자를 직접 계산합니다. `bar * count`에서는 [`count`](../transforms.qmd#count-frequency-aggregation) 변환이 막대마다 행의 개수를 `count`라는 열에 적습니다. `text * count`도 같은 변환을 쓰므로, `label(count)`로 이 열의 값을 막대마다 적을 수 있습니다. `count` 열은 `gapminder_2007`에 없는 열입니다. 변환이 계산하면서 새로 만드는 열이므로, 그 변환을 쓰는 레이어에서만 이 열의 이름을 적을 수 있습니다. 어느 변환이 어떤 열을 만드는지는 [변환마다 만드는 열](../transforms.qmd#the-column-each-transform-writes)에 표로 정리되어 있습니다. 숫자는 메달 그래프에서처럼 위로 옮깁니다.
+메달 데이터에는 숫자가 이미 들어 있지만, 행을 세는 bar chart에서는 gog가 숫자를 직접 계산합니다. `bar * count`에서는 [`count`](../counting.qmd#count-frequency-aggregation) 변환이 막대마다 행의 개수를 `count`라는 열에 적습니다. `text * count`도 같은 변환을 쓰므로, `label(count)`로 이 열의 값을 막대마다 적을 수 있습니다. `count` 열은 `gapminder_2007`에 없는 열입니다. 변환이 계산하면서 새로 만드는 열이므로, 그 변환을 쓰는 레이어에서만 이 열의 이름을 적을 수 있습니다. 어느 변환이 어떤 열을 만드는지는 [변환마다 만드는 열](../transforms.qmd#the-column-each-transform-writes)에 표로 정리되어 있습니다. 숫자는 메달 그래프에서처럼 위로 옮깁니다.
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) +
@@ -236,7 +236,7 @@ data(gapminder_2007) + bar * count + y(continent) +
 
 Africa의 52는 가장 긴 막대의 끝 바깥에, Oceania의 2는 가장 짧은 막대의 끝 바깥에 있습니다. 축이 원래 가장 긴 막대보다 조금 더 길게 그려지므로, Africa의 52도 패널 안에 들어갑니다. 패널 안에 들어가지 않는 레이블이 있으면, gog는 그 레이블이 들어가도록 축을 늘립니다([척도](../scales.qmd#the-axis-fits-your-data)).
 
-histogram에도 같은 방법으로 레이블을 붙입니다. [`bin`](../transforms.qmd#bin-histogram) 변환도 구간마다 행의 개수를 `count`라는 열에 적으므로, `text * bin`에 `label(count)`를 쓰면 기대수명 구간마다 나라가 몇 개인지 적힙니다.
+histogram에도 같은 방법으로 레이블을 붙입니다. [`bin`](../counting.qmd#bin-histogram) 변환도 구간마다 행의 개수를 `count`라는 열에 적으므로, `text * bin`에 `label(count)`를 쓰면 기대수명 구간마다 나라가 몇 개인지 적힙니다.
 
 ```{r}
 data(gapminder_2007) + bar * bin + x(life) +
@@ -338,7 +338,7 @@ data(gapminder_2007) + bar * bin * proportion + x(life) +
 
 날짜 열을 `label()`에 쓰면 값이 2024-03-01처럼 날짜로 적히고, 날짜와 시각이 든 열은 2024-03-01 14:05처럼 시와 분까지 적힙니다. 날짜는 숫자로 적지 않으므로, 날짜 열에 `decimals`, `short`, `percent`를 쓰면 gog가 문장을 거부합니다.
 
-`bin * cumulative`를 쓰면 구간마다 숫자가 둘 생깁니다. 그 구간의 개수와, 그 구간까지 더한 누적 합계(running total)입니다. [`cumulative`](../transforms.qmd#cumulative-the-running-total)는 이 합계를 `cumulative`라는 열에 적고, `bin`이 만든 `count` 열도 그대로 남깁니다. 그래서 `label(cumulative)`를 쓰면 막대마다 그 높이가 적히고, `label(count)`를 쓰면 같은 막대 위에 그 구간의 개수가 적힙니다.
+`bin * cumulative`를 쓰면 구간마다 숫자가 둘 생깁니다. 그 구간의 개수와, 그 구간까지 더한 누적 합계(running total)입니다. [`cumulative`](../summaries.qmd#cumulative-the-running-total)는 이 합계를 `cumulative`라는 열에 적고, `bin`이 만든 `count` 열도 그대로 남깁니다. 그래서 `label(cumulative)`를 쓰면 막대마다 그 높이가 적히고, `label(count)`를 쓰면 같은 막대 위에 그 구간의 개수가 적힙니다.
 
 ```{r}
 ((data(gapminder_2007) + bar * bin * cumulative + x(life) +
@@ -358,7 +358,7 @@ data(gapminder_2007) + bar * bin * proportion + x(life) +
 
 ### 나란히 놓은 막대 위의 레이블 {#labels-on-dodged-bars}
 
-그룹 막대(grouped bar)를 그릴 때는 [`dodge`](../transforms.qmd#dodge-side-by-side-instead-of-on-top)로 **자리**(slot)마다 집단별 막대를 하나씩 나란히 놓습니다. 자리란 축에서 범주 하나가 차지하는 부분입니다. 레이블 레이어에 `dodge`를 쓰지 않으면, 한 자리의 숫자가 모두 그 자리 한가운데, 막대 사이에 적힙니다. 레이블 레이어에도 같은 `dodge`를 쓰고 행을 따로 나누면, 숫자가 저마다 해당 막대 위에 적힙니다. `gm_eras` 데이터에는 1957년과 2007년, 두 해의 값이 해마다 나라별로 한 행씩 들어 있습니다.
+그룹 막대(grouped bar)를 그릴 때는 [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top)로 **자리**(slot)마다 집단별 막대를 하나씩 나란히 놓습니다. 자리란 축에서 범주 하나가 차지하는 부분입니다. 레이블 레이어에 `dodge`를 쓰지 않으면, 한 자리의 숫자가 모두 그 자리 한가운데, 막대 사이에 적힙니다. 레이블 레이어에도 같은 `dodge`를 쓰고 행을 따로 나누면, 숫자가 저마다 해당 막대 위에 적힙니다. `gm_eras` 데이터에는 1957년과 2007년, 두 해의 값이 해마다 나라별로 한 행씩 들어 있습니다.
 
 ```{r}
 #| echo: false
@@ -386,7 +386,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 
 ### 쌓은 막대 위의 레이블 {#labels-on-stacked-bars}
 
-[`stack`](../transforms.qmd#stack-piled-up-not-side-by-side)을 쓰면 집단을 나란히 놓지 않고 막대 하나로 쌓으므로, 집단마다 막대의 **층**(segment)이 하나씩 생깁니다. 층마다 바로 아래 층이 끝나는 곳에서 시작하므로, `y` 축에서 값을 바로 읽을 수 있는 층은 맨 아래 층뿐입니다. 레이블 레이어에도 같은 `stack`을 쓰고 행을 따로 나누면, 층마다 그 층의 값이 층 한가운데에 적힙니다. `titanic`은 타이태닉호에 탄 사람을 등급, 성별, 나이, 생존 여부로 나누어 센 데이터로, 이 넷의 조합마다 행이 하나이고 사람 수는 `n` 열에 들어 있습니다.
+[`stack`](../overlap.qmd#stack-piled-up-not-side-by-side)을 쓰면 집단을 나란히 놓지 않고 막대 하나로 쌓으므로, 집단마다 막대의 **층**(segment)이 하나씩 생깁니다. 층마다 바로 아래 층이 끝나는 곳에서 시작하므로, `y` 축에서 값을 바로 읽을 수 있는 층은 맨 아래 층뿐입니다. 레이블 레이어에도 같은 `stack`을 쓰고 행을 따로 나누면, 층마다 그 층의 값이 층 한가운데에 적힙니다. `titanic`은 타이태닉호에 탄 사람을 등급, 성별, 나이, 생존 여부로 나누어 센 데이터로, 이 넷의 조합마다 행이 하나이고 사람 수는 `n` 열에 들어 있습니다.
 
 ```{r}
 #| echo: false
@@ -649,7 +649,7 @@ mark_transforms("text")
 
 *"gapminder 2007에서: density로 도출한 text, x는 life, label은 density별, 소수점 아래 3자리, 그 옆에 12개 지점의 density로 도출한 text, x는 life, label은 density별, 소수점 아래 3자리."*
 
-곡선은 `line * density`처럼 선(stroke)으로 그려야 읽기 쉽습니다. 변환 장의 [`density`](../transforms.qmd#density-kernel-density-estimate) 부분에서 그렇게 그립니다.
+곡선은 `line * density`처럼 선(stroke)으로 그려야 읽기 쉽습니다. 개수 세기와 밀도 장의 [`density`](../counting.qmd#density-kernel-density-estimate) 부분에서 그렇게 그립니다.
 
 **요약 변환.** 요약 변환 여섯 가지는 `x`의 값마다 여러 행을 값 하나로 줄이므로, `y`에 연속형 열을 놓아야 합니다. 합계는 양을 나타내는 값을 더할 때만 뜻이 있으므로, `sum`으로는 `population`을 더합니다. 나머지 다섯 변환으로는 `life`를 요약합니다. 이 가운데 넷은 평균, 중앙값, 최댓값, 최솟값을 구하고, `quantile(0.9)`는 행의 값 가운데 10분의 9가 그보다 작은 값을 구합니다. 요약 변환은 계산한 값을 그 변환이 읽은 열에 적으므로, `label()`에는 그 열을 적습니다. `sum` 다음에는 `label(population, short = TRUE)`를, 나머지 다섯 다음에는 `label(life, decimals = 1)`을 씁니다. 레이블은 같은 요약 변환을 쓴 막대 위에 `style(nudge = "up")`으로 올려 적습니다. 요약한 값에 레이블을 붙일 때는 흔히 이렇게 합니다.
 

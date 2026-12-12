@@ -251,7 +251,7 @@ the plot's file grows with the square of `places`. This sheet's file is about
 three faces for each cell. At 128 places it is about 6.5 MB,
 and at 256, the most places a field allows, about 26 MB. Fewer places draw a coarser sheet in a smaller
 file. [How many
-places](../transforms.qmd#how-many-places-places) lists the default of every
+places](../counting.qmd#how-many-places-places) lists the default of every
 reading of `density`.
 
 The `surface * density` sentence above writes `space()`, and the chapter's first
@@ -421,7 +421,7 @@ the sphere.
 
 The plateaus above are levels of a density, an estimate of how crowded the
 rows are. When each row carries a height of its own, on a grid,
-[`contour`](../transforms.qmd#contour-lines-of-a-measured-value) cuts that
+[`contour`](../counting.qmd#contour-lines-of-a-measured-value) cuts that
 height at round numbers instead, or at the levels you list in `at`, and the surface raises each band to the lower
 of its two levels. Here is Maunga Whau, from [A sheet through the
 samples](#a-sheet-through-the-samples), as plateaus:
