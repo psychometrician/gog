@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: transforms.qmd, commit: ded03517212c28606947cb8294122f376a421aff}
+gog-translation: {lang: ko, source: transforms.qmd, commit: c2c4830854c93e02dbb16c123dc3a23c3ebce265}
 ---
 
 # 변환

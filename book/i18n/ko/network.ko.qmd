@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: network.qmd, commit: f5dc3355cc7986c6936631a43e517ed375d66ec8}
+gog-translation: {lang: ko, source: network.qmd, commit: e13105f17502af8cb44fb95e5290241f47803d5b}
 ---
 
 # 네트워크(network)

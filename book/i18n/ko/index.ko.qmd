@@ -18,7 +18,7 @@
 # place the two would still differ: Quarto's long format writes "July 5, 2026",
 # and `%d` alone writes "July 05, 2026".
 date-modified: "`r d <- Sys.Date(); paste0(format(d, '%Y'), '년 ', as.integer(format(d, '%m')), '월 ', as.integer(format(d, '%d')), '일')`"
-gog-translation: {lang: ko, source: index.qmd, commit: 0995e42e}
+gog-translation: {lang: ko, source: index.qmd, commit: c2c4830854c93e02dbb16c123dc3a23c3ebce265}
 ---
 
 # 머리말 {.unnumbered}
