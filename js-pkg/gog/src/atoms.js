@@ -1546,8 +1546,9 @@ export const density = callableAtom(
  * mark that accepts it. Change the mark, and the same numbers draw as a line,
  * an area or a step.
  *
- * It traces the lines where a value the table holds crosses round numbers, as
- * a map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a
+ * It traces the lines where a value the table holds crosses round numbers, or
+ * the levels you list in `at`, as a map's contour lines cross 100 m, 120 m
+ * and 140 m. The rows must lie on a
  * grid: one row at each crossing of the distinct `x` and `y` values, as for a
  * `surface`. In a flat plot the value is named by `color()`; in a cube, by
  * `z()`. The mark draws the levels: `path` strokes them, `zone` fills the
@@ -1577,6 +1578,13 @@ export const density = callableAtom(
  *   numbers strictly inside the value's range, at a step near the count you
  *   give: the default, about 6, cuts heights from 94 m to 195 m at 100, 120,
  *   140, 160 and 180 m, and `contour({ levels: 10 })` cuts them every 10 m.
+ * @param {object} [options] Settings, by name.
+ * @param {number|number[]} [options.at] The levels to trace, in the units of
+ *   the measure: `contour({ at: 150 })` draws the lines where the height is
+ *   150 m, and `contour({ at: 0 })` over a grid of a function's values draws the
+ *   curve where the function is zero. Each level must be above the lowest value
+ *   in the table and below the highest, and is listed once. A number given by
+ *   position is `levels`. Give `levels` or `at`, not both.
  * @returns {Atom} The transform, with its settings.
  *
  * @example
@@ -1605,20 +1613,48 @@ export const density = callableAtom(
  * const p4 = plot(data(hill), layer(zone, contour), color(col.height),
  *   layer(path, contour), color(col.height), style({ color: "black" }),
  *   x(col.east), y(col.north));
+ *
+ * // Two chosen heights, 150 m and 170 m.
+ * const p5 = plot(data(hill), layer(path, contour({ at: [150, 170] })),
+ *   x(col.east), y(col.north), color(col.height));
  */
 export const contour = callableAtom(
   new Atom("transform", { transform: "contour" }),
   (...raw) => {
-    const { levels } = readArgs(raw, "contour", ["levels"]);
+    // `at` is written by name, as in `brush()`: a second value by position would
+    // otherwise read as the values, which `contour(5, 150)` does not say.
+    if (raw.filter((value) => !isOptions(value)).length > 1) {
+      throw new GogError(
+        "gog: `contour()` takes one value by position, `levels`, and `at` by name: " +
+          "`contour({ at: [120, 170] })`."
+      );
+    }
+    const { levels, at } = readArgs(raw, "contour", ["levels", "at"]);
     return new Atom("transform", {
       transform: "contour",
       levels:
         levels === undefined
           ? null
           : wholeNumber(levels, "contour", "levels", "layer(path, contour({ levels: 8 }))"),
+      at: at === undefined ? null : contourValues(at),
     });
   }
 );
+
+// The values `contour({ at })` traces (ruled 2026-12-12): one number or an array
+// of them. The engine refuses `at` beside `levels`, a repeat, and a value outside
+// the range the table measures; here only that they are numbers.
+function contourValues(at) {
+  const values = typeof at === "number" ? [at] : at;
+  if (!Array.isArray(values) || values.length === 0
+      || values.some((v) => typeof v !== "number" || !Number.isFinite(v))) {
+    throw new GogError(
+      "gog: `contour({ at })` needs one or more numbers, the values of the measure to trace, " +
+        "e.g. `layer(path, contour({ at: 0 }))`."
+    );
+  }
+  return [...values];
+}
 
 // `confidence` — the mean's interval per group, 0.95 unless told otherwise.
 /**

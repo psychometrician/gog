@@ -7144,6 +7144,19 @@ test("`contour` traces a measured grid flat and in the cube, and refuses with a 
   assert.ok(terraced.includes('fill="tan"') && !terraced.includes(legendBox), "tan plateaus, with no key");
   refuses(() => render_svg(flat(layer(zone, contour), color(col.height), style({ color: "black" }))),
     /write `path \* contour` with `style\(color = "black"\)`/);
+
+  // The values to trace, named (ruled 2026-12-12). `at` travels as an array even
+  // when it holds one value, is written by name, and a bare contour sends none.
+  const named = (at) => flat(layer(path, contour({ at })), color(col.height));
+  assert.deepEqual(named(150).spec.layers[0].contour, { at: [150] });
+  assert.equal((render_svg(named(150)).match(/<polyline/g) || []).length, 1, "one value, one line");
+  assert.equal((render_svg(named([150, 170])).match(/<polyline/g) || []).length, 2, "two values, two lines");
+  refuses(() => render_svg(flat(layer(path, contour({ levels: 3, at: 150 })), color(col.height))),
+    /takes `levels` or `at`, not both/);
+  refuses(() => render_svg(named([150, 150])), /names 150 twice/);
+  refuses(() => render_svg(named(300)), /not between the lowest and the highest value of `height`/);
+  refuses(() => contour({ at: "a" }), /needs one or more numbers/);
+  refuses(() => contour(5, 150), /`at` by name/);
 });
 
 // One scale per legend column (ruled 2026-12-10): layers that color by one number

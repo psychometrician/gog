@@ -379,8 +379,10 @@ pub(super) fn check_field(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option
 /// `path * contour(levels = 8) * floor`.
 fn contour_chain(layer: &Layer) -> String {
     std::iter::once(mark_name(&layer.mark).to_string())
-        .chain(layer.transforms.iter().map(|t| match (t, layer.contour.as_ref().and_then(|c| c.levels)) {
-            (Transform::Contour, Some(n)) => format!("contour(levels = {n})"),
+        .chain(layer.transforms.iter().map(|t| match (t, layer.contour.as_ref()) {
+            (Transform::Contour, Some(c)) if c.at.is_some() => "contour(at = ...)".to_string(),
+            (Transform::Contour, Some(c)) if c.levels.is_some() =>
+                format!("contour(levels = {})", c.levels.unwrap_or_default()),
             _ => transform_name(t).to_string(),
         }))
         .collect::<Vec<_>>()
@@ -393,9 +395,11 @@ fn contour_chain(layer: &Layer) -> String {
 pub(super) fn field_chain(layer: &Layer) -> String {
     let density = layer.density.as_ref().and_then(|d| d.levels);
     let contour = layer.contour.as_ref().and_then(|c| c.levels);
+    let named = layer.contour.as_ref().is_some_and(|c| c.at.is_some());
     std::iter::once(mark_name(&layer.mark).to_string())
         .chain(layer.transforms.iter().filter(|t| **t != Transform::Floor).map(|t| match (t, density, contour) {
             (Transform::Density, Some(n), _) => format!("density(levels = {n})"),
+            (Transform::Contour, _, _) if named => "contour(at = ...)".to_string(),
             (Transform::Contour, _, Some(n)) => format!("contour(levels = {n})"),
             _ => transform_name(t).to_string(),
         }))
@@ -437,6 +441,42 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
     let c = contour_chain(layer);
     let space = space_of(spec);
 
+    // 1b. The values named in `at` (ruled 2026-12-12): one way to say where the
+    //     lines fall, at least one value, and each once.
+    let at = layer.contour.as_ref().and_then(|s| s.at.as_deref());
+    if let Some(at) = at {
+        if layer.contour.as_ref().is_some_and(|s| s.levels.is_some()) {
+            illegal(out, "gog: `contour()` takes `levels` or `at`, not both: `at` names the values \
+                          to trace, so it already says how many lines there are. Keep one of the \
+                          two.".to_string());
+            return;
+        }
+        if at.is_empty() {
+            illegal(out, "gog: `contour(at = ...)` names no value. Give one or more values of the \
+                          measure to trace, or leave `at` out for about six lines at round \
+                          numbers.".to_string());
+            return;
+        }
+        let mut seen: Vec<f64> = Vec::new();
+        for &v in at {
+            if !v.is_finite() {
+                illegal(out, "gog: `contour(at = ...)` names a value that is not a number. Give \
+                              numbers in the units of the measure.".to_string());
+                return;
+            }
+            if seen.contains(&v) {
+                illegal(out, format!(
+                    "gog: `contour(at = ...)` names {} twice. Each value is traced once, so \
+                     name it once.", crate::render::number::fmt_label_num(v)));
+                return;
+            }
+            seen.push(v);
+        }
+    }
+
+    // What the lines are cut at, as a message names it.
+    let levels = if at.is_some() { "the values named in `at`" } else { "round numbers" };
+
     // 2. Both axes: the grid is read over both positions.
     let missing: Vec<&str> = [("x", Channel::X), ("y", Channel::Y)]
         .into_iter()
@@ -457,7 +497,7 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         // `z` makes one, and the cube's value is the height.
         let message = if space == SpaceKind::Space || matches!(spec.coord, CoordSpace::Space(_)) {
             format!("gog: `{c}` traces where a value the table measured at each (x, y) crosses \
-                     round numbers, and in a cube that value is the height, which this plot does \
+                     {levels}, and in a cube that value is the height, which this plot does \
                      not name. Bind it: `+ z(<column>)`.")
         } else {
             let crowded = if layer.mark == Mark::Path { "path * density" } else { "zone * density(levels = 6)" };
@@ -471,7 +511,7 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
                 _ => "in a flat plot",
             };
             format!("gog: `{c}` traces where a value the table measured at each (x, y) crosses \
-                     round numbers, and {plane} that value is named by `color`, which this \
+                     {levels}, and {plane} that value is named by `color`, which this \
                      layer does not bind. Write `{c} + color(<column>)`. To trace where the rows \
                      themselves are crowded instead, `{crowded}` estimates that from the rows.")
         };
@@ -506,7 +546,7 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
     }
     if df.str_col(measure).is_some() {
         illegal(out, format!(
-            "gog: `{c}` traces where `{measure}` crosses round numbers, so it needs a number, and \
+            "gog: `{c}` traces where `{measure}` crosses {levels}, so it needs a number, and \
              `{measure}` holds categories. Name a numeric column to trace, or color the rows by \
              the category: `point + x({xf}) + y({yf}) + color({measure})`."));
         return;
@@ -528,6 +568,30 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
                  layer from the table that holds it."));
         }
         return;
+    }
+
+    // 4b. Each value in `at` lies strictly inside the range the table measures: a
+    //     line is traced where the value crosses a level, and a level at or beyond
+    //     the edge of the range is crossed nowhere, so it would draw nothing.
+    if let (Some(at), Some(values)) = (at, df.float_col(measure)) {
+        let (lo, hi) = values.iter().copied().filter(|v| v.is_finite())
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
+        let outside: Vec<String> = at.iter().copied().filter(|v| !(*v > lo && *v < hi))
+            .map(crate::render::number::fmt_label_num).collect();
+        if !outside.is_empty() && lo.is_finite() {
+            // Strictly between: the lowest value itself is refused, so the message says
+            // "not between" rather than "outside", which 94 of a table from 94 is not.
+            let (them, is) = match outside.len() {
+                1 => (outside[0].clone(), "is"),
+                _ => (outside.join(", "), "are"),
+            };
+            illegal(out, format!(
+                "gog: `{c}` names {them}, which {is} not between the lowest and the highest \
+                 value of `{measure}`, {} and {}. A line is drawn only where `{measure}` crosses \
+                 the level, so each level must be above the lowest value and below the highest.",
+                crate::render::number::fmt_label_num(lo), crate::render::number::fmt_label_num(hi)));
+            return;
+        }
     }
 
     // 5. A number on `color` in the cube: the lines are not rows of the table, so

@@ -6542,6 +6542,18 @@ end
     scatter = (a = [0.1, 1.7, 2.3, 3.9], b = [0.4, 2.2, 1.1, 3.3], v = [1.0, 2.0, 3.0, 4.0])
     @refuses render_svg(data(scatter) + path * contour + x(:a) + y(:b) + color(:v)) "a scatter rather than a grid"
     @refuses contour(levels = 0) "needs one positive whole number"
+    # The values to trace, named (ruled 2026-12-12). `at` travels as an array even
+    # when it holds one value, is written by name, and a bare contour sends none.
+    named(at) = data(hill) + path * contour(at = at) + x(:east) + y(:north) + color(:height)
+    @test occursin(r"\"contour\":\{\"at\":\[150(\.0)?\]\}", wire(named(150)))
+    @test Base.count("<polyline", render_svg(named(150))) == 1
+    @test Base.count("<polyline", render_svg(named([150, 170]))) == 2
+    @refuses render_svg(data(hill) + path * contour(levels = 3, at = 150) + x(:east) + y(:north) +
+                        color(:height)) "takes `levels` or `at`, not both"
+    @refuses render_svg(named([150, 150])) "names 150 twice"
+    @refuses render_svg(named(300)) "not between the lowest and the highest value of `height`"
+    @refuses contour(at = "a") "needs one or more numbers"
+    @refuses contour(5, 150) "`at` by name"
     plain = Module()
     Core.eval(plain, :(using GrammarOfGraphics))
     @test Core.eval(plain, :(contour)) === GrammarOfGraphics.contour

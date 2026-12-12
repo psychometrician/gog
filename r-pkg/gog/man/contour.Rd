@@ -4,20 +4,30 @@
 \alias{contour}
 \title{Contour lines of a value measured on a grid}
 \usage{
-contour(levels = NULL)
+contour(levels = NULL, ..., at = NULL)
 }
 \arguments{
 \item{levels}{About how many lines to trace. The levels fall at round numbers
 strictly inside the value's range, at a step near the count you give: the
 default, about 6, cuts the volcano's 94 m to 195 m at 100, 120, 140, 160 and
 180 m, and \code{contour(levels = 10)} cuts it every 10 m.}
+
+\item{...}{Not used. A second value by position is refused with direction,
+since \code{at} is written by name.}
+
+\item{at}{The levels to trace, in the units of the measure: \code{contour(at = 150)}
+draws the lines where the volcano is 150 m high, and \code{contour(at = 0)} over a
+grid of a function's values draws the curve where the function is zero. Each
+level must be above the lowest value in the table and below the highest, and
+is listed once. Write the name \code{at}: a number given by position is \code{levels}.
+Give \code{levels} or \code{at}, not both.}
 }
 \value{
 A \code{gog_atom} joined to a mark with \code{*}.
 }
 \description{
-Trace the lines where a value the table holds crosses round numbers, as a map's
-contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one
+Trace the lines where a value the table holds crosses round numbers, or the
+levels you list in \code{at}, as a map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one
 row at each crossing of the distinct \code{x} and \code{y} values, as for a \code{surface}.
 }
 \details{
@@ -64,4 +74,7 @@ p3 <- data(t) + surface + path * contour * floor +
 p4 <- data(t) + zone * contour + color(height) +
   path * contour + color(height) + style(color = "black") +
   x(east) + y(north)
+
+# Two chosen heights, 120 m and 170 m.
+p5 <- data(t) + path * contour(at = c(120, 170)) + x(east) + y(north) + color(height)
 }

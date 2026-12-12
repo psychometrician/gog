@@ -3416,7 +3416,18 @@ pub fn measured_contour(
     let (lo, hi) = field.z.iter().copied().filter(|v| v.is_finite())
         .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
     let count = spec.and_then(|s| s.levels).unwrap_or(crate::ir::DEFAULT_LEVELS);
-    let mut levels = measured_levels(lo, hi, count);
+    // **Named values are traced as named** (ruled 2026-12-12): `contour(at = 0)` is
+    // the curve where a function of `x` and `y` is zero. In order, since a band
+    // lies between two neighbors; the check has refused a repeat and any value
+    // outside the range the table measures.
+    let mut levels = match spec.and_then(|s| s.at.as_ref()) {
+        Some(at) => {
+            let mut at: Vec<f64> = at.iter().copied().filter(|v| v.is_finite()).collect();
+            at.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            at
+        }
+        None => measured_levels(lo, hi, count),
+    };
     // A band or a terrace starts at the lowest value measured: the rows under the
     // first round level were measured too, and leaving their band empty would read
     // as a gap in the data (ruled 2026-12-10). A density has no such band, since
@@ -12001,6 +12012,25 @@ mod tests {
             let len: f64 = pts.windows(2).map(|w| ((w[1].0 - w[0].0).powi(2) + (w[1].1 - w[0].1).powi(2)).sqrt()).sum();
             assert!(len > 1e-6, "no line of no length");
         }
+    }
+
+    #[test]
+    fn named_values_are_traced_as_named() {
+        // `contour(at = )` (ruled 2026-12-12): one line at each value named, in
+        // order whatever order they were written in, and none at a round number.
+        let grid: Vec<f64> = (0..6).map(f64::from).collect();
+        let df = measured(&grid, &grid, &[], |x, y| x + y);
+        let at = crate::ir::ContourSpec { at: Some(vec![7.0, 2.5]), ..Default::default() };
+        let ls = lines(&measured_contour(&df, "x", "y", "v", Some(&at), false));
+        assert_eq!(ls.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![2.5, 7.0], "{ls:?}");
+        for (level, pts) in &ls {
+            assert!(pts.iter().all(|&(x, y)| (x + y - level).abs() < 1e-6), "{level}: {pts:?}");
+        }
+        // As bands, the lowest still starts at the lowest value, so they cover the grid.
+        let bands = lines(&measured_contour(&df, "x", "y", "v", Some(&at), true));
+        let mut starts: Vec<f64> = bands.iter().map(|(l, _)| *l).collect();
+        starts.dedup();
+        assert_eq!(starts, vec![0.0, 2.5, 7.0], "{bands:?}");
     }
 
     #[test]

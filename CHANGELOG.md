@@ -141,6 +141,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   refused, with a message to declare the order in the table. `order(cumulative)`
   is refused, because a different order gives different totals. A sorted
   waterfall still ends on the total bar that `total = TRUE` adds.
+- **`contour(at = )` draws the lines at the levels you choose.**
+  `data(maunga_whau) + path * contour(at = 160) + x(east) + y(north) +
+  color(elevation)` draws only the line at 160 m, and `zone` and `surface` draw
+  their bands between the same levels. When a table holds a function's value at
+  each crossing of a grid, `contour(at = 0)` draws the curve where the function
+  is zero. Each level must be above the smallest value in the table and below the
+  largest, and is listed once. `at` must be written with its name, because a
+  number without one is `levels`, and `at` together with `levels` is refused.
 
 ### Changed
 

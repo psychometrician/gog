@@ -1105,11 +1105,12 @@ const density = Atom(:transform, Dict{Symbol,Any}(:transform => "density"),
 """
     contour
     contour(levels)
+    contour(at = values)
 
 Contour lines of a value measured on a grid.
 
-Traces the lines where a value the table holds crosses round numbers, as a map's
-contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one row
+Traces the lines where a value the table holds crosses round numbers, or the levels
+you list in `at`, as a map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one row
 at each crossing of the distinct `x` and `y` values, as for a `surface`.
 
 In a flat plot the value is named by `color()`; in a cube, by `z()`. The mark
@@ -1144,6 +1145,12 @@ session that loads one of them beside GrammarOfGraphics, write
   round numbers strictly inside the value's range, at a step near the count you
   give: the default, about 6, cuts heights from 94 m to 195 m at 100, 120, 140,
   160 and 180 m, and `contour(levels = 10)` cuts them every 10 m.
+- `at`: the levels to trace, in the units of the measure: `contour(at = 150)` draws
+  the lines where the height is 150 m, and `contour(at = 0)` over a grid of a
+  function's values draws the curve where the function is zero. Each level must be
+  above the lowest value in the table and below the highest, and is listed once.
+  Write the name `at`: a number given by position is `levels`. Give `levels` or
+  `at`, not both.
 
 Returns an [`Atom`](@ref) that `*` joins to a mark.
 
@@ -1170,16 +1177,36 @@ p3 = data(hill) + surface + path * contour * floor +
 p4 = data(hill) + zone * contour + color(:height) +
      path * contour + color(:height) + style(color = "black") +
      x(:east) + y(:north)
+
+# Two chosen heights, 150 m and 170 m.
+p5 = data(hill) + path * contour(at = [150, 170]) + x(:east) + y(:north) + color(:height)
 ```
 """
 const contour = Atom(:transform, Dict{Symbol,Any}(:transform => "contour"),
-    function (args...; levels = nothing)
+    function (args...; levels = nothing, at = nothing)
+        # `at` is written by name, as in `brush()`, and the direction says so.
+        length(args) > 1 && throw(GogError(
+            "gog: `contour()` takes one value by position, `levels`, and `at` by name: " *
+            "`path * contour(at = [120, 170])`."))
         levels = one_of(args, levels, "contour", "levels")
         Atom(:transform, Dict{Symbol,Any}(
             :transform => "contour",
             :levels => levels === nothing ? nothing :
-                       whole_number(levels, "contour", "levels", "path * contour(levels = 8)")))
+                       whole_number(levels, "contour", "levels", "path * contour(levels = 8)"),
+            :at => at === nothing ? nothing : contour_values(at)))
     end)
+
+# The values `contour(at = )` traces (ruled 2026-12-12): one number or several.
+# Untyped and checked here, so the message is gog's. The engine refuses `at` beside
+# `levels`, a repeat, and a value outside the range the table measures.
+function contour_values(at)
+    values = at isa Real ? [at] : (at isa Union{AbstractVector,Tuple} ? collect(at) : Any[])
+    if isempty(values) || !all(v -> v isa Real && !(v isa Bool) && isfinite(v), values)
+        throw(GogError("gog: `contour(at = )` needs one or more numbers, the values of the " *
+                       "measure to trace, e.g. `path * contour(at = 0)`."))
+    end
+    Float64[Float64(v) for v in values]
+end
 
 """
     confidence

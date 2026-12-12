@@ -423,7 +423,7 @@ Three more rules refuse a pair whose jobs differ. A share, a running total and
 a pile each work on one number per cell. A pair transform such as `range`
 computes two, a low and a high. The points of a curve such as `density` are
 where the curve was computed, not parts of a whole, and neither are the levels
-of a `contour`, which are round numbers of a value each row carries. So
+of a `contour`, which are levels of a value each row carries. So
 `proportion`, `cumulative` and `stack` refuse all six pair transforms, and
 `proportion` and `cumulative` also refuse six more: the five that compute a
 curve or a line (`density`, `smooth`, `straight`, `smooth_band`,

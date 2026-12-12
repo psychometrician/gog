@@ -561,7 +561,7 @@ data(iris_flowers) + path * density + x(sepal_length) + y(sepal_width) +
 
 고리를 보면 꽃이 몰린 곳이 두 군데 있습니다. 꽃받침이 짧고 넓은 setosa가 왼쪽의 작은 무리를 이루고, 나머지 두 종이 더 큰 무리를 함께 이룹니다.
 
-**측정값의 등고선.** `contour`는 행에 든 값이 100, 120처럼 딱 맞아떨어지는 수를 지나는 곳을 찾아 선으로 잇습니다. 정육면체에서는 `z`로 이 값을 정하며, 선은 저마다 자기 높이에 그려집니다. 아래 그래프는 [측정값의 등고선](#contours-of-a-measured-value-path-contour)에서 본 `maunga_whau` 데이터로 그렸으며, 선이 화산의 곡면을 따라 놓입니다.
+**측정값의 등고선.** `contour`는 행에 든 값이 100, 120처럼 딱 맞아떨어지는 수나 `at`에 적은 높이를 지나는 곳을 찾아 선으로 잇습니다. 정육면체에서는 `z`로 이 값을 정하며, 선은 저마다 자기 높이에 그려집니다. 아래 그래프는 [측정값의 등고선](#contours-of-a-measured-value-path-contour)에서 본 `maunga_whau` 데이터로 그렸으며, 선이 화산의 곡면을 따라 놓입니다.
 
 ```{r}
 data(maunga_whau) + surface + style(color = "lightgray") + path * contour +

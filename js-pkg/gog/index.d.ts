@@ -2185,8 +2185,9 @@ export declare const density: Atom & {
  * mark that accepts it. Change the mark, and the same numbers draw as a line,
  * an area or a step.
  *
- * It traces the lines where a value the table holds crosses round numbers, as
- * a map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a
+ * It traces the lines where a value the table holds crosses round numbers, or
+ * the levels you list in `at`, as a map's contour lines cross 100 m, 120 m
+ * and 140 m. The rows must lie on a
  * grid: one row at each crossing of the distinct `x` and `y` values, as for a
  * `surface`. In a flat plot the value is named by `color()`; in a cube, by
  * `z()`. The mark draws the levels: `path` strokes them, `zone` fills the
@@ -2216,6 +2217,13 @@ export declare const density: Atom & {
  *   numbers strictly inside the value's range, at a step near the count you
  *   give: the default, about 6, cuts heights from 94 m to 195 m at 100, 120,
  *   140, 160 and 180 m, and `contour({ levels: 10 })` cuts them every 10 m.
+ * @param {object} [options] Settings, by name.
+ * @param {number|number[]} [options.at] The levels to trace, in the units of
+ *   the measure: `contour({ at: 150 })` draws the lines where the height is
+ *   150 m, and `contour({ at: 0 })` over a grid of a function's values draws the
+ *   curve where the function is zero. Each level must be above the lowest value
+ *   in the table and below the highest, and is listed once. A number given by
+ *   position is `levels`. Give `levels` or `at`, not both.
  * @returns {Atom} The transform, with its settings.
  *
  * @example
@@ -2244,9 +2252,23 @@ export declare const density: Atom & {
  * const p4 = plot(data(hill), layer(zone, contour), color(col.height),
  *   layer(path, contour), color(col.height), style({ color: "black" }),
  *   x(col.east), y(col.north));
+ *
+ * // Two chosen heights, 150 m and 170 m.
+ * const p5 = plot(data(hill), layer(path, contour({ at: [150, 170] })),
+ *   x(col.east), y(col.north), color(col.height));
  */
 export declare const contour: Atom & {
-  (levels?: number): Atom;
+  (levels?: number, options?: {
+    /**
+     * The levels to trace, in the units of the measure: `contour({ at: 150 })`
+     * draws the lines where the height is 150 m, and `contour({ at: 0 })` over
+     * a grid of a function's values draws the curve where the function is zero.
+     * Each level must be above the lowest value in the table and below the
+     * highest, and is listed once. A number given by position is `levels`. Give
+     * `levels` or `at`, not both.
+     */
+    at?: number | readonly number[];
+  }): Atom;
   (options: {
     /**
      * About how many lines to trace, one positive whole number, given by
@@ -2256,6 +2278,15 @@ export declare const contour: Atom & {
      * and `contour({ levels: 10 })` cuts them every 10 m.
      */
     levels?: number;
+    /**
+     * The levels to trace, in the units of the measure: `contour({ at: 150 })`
+     * draws the lines where the height is 150 m, and `contour({ at: 0 })` over
+     * a grid of a function's values draws the curve where the function is zero.
+     * Each level must be above the lowest value in the table and below the
+     * highest, and is listed once. A number given by position is `levels`. Give
+     * `levels` or `at`, not both.
+     */
+    at?: number | readonly number[];
   }): Atom;
 };
 

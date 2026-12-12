@@ -1030,27 +1030,63 @@ Estimate the smooth density of a continuous column (a kernel density estimate)."
 
 
 # `contour` — the level sets of a value the table measured on a grid; `levels`
-# is about how many lines to trace.
+# is about how many lines to trace, and `at` the values to trace (ruled
+# 2026-12-12). The engine refuses `at` beside `levels`, a repeat, and a value
+# outside the range the table measures; here only that they are numbers.
 class _Contour(CallableAtom):
     __slots__ = ()
 
-    def __call__(self, levels: Optional[int] = None) -> Atom:
+    def __call__(self, levels: Optional[int] = None, *more: Any, at: Any = None) -> Atom:
+        # `at` is written by name, as in `brush()`: a second value by position
+        # would otherwise meet Python's own error, which names neither gog nor
+        # the fix. `*more` is only how that call reaches this refusal, so the
+        # signature below omits it.
+        if more:
+            raise GogError(
+                "gog: `contour()` takes one value by position, `levels`, and `at` by name: "
+                "`path * contour(at=[120, 170])`."
+            )
         return Atom(
             "transform",
             transform="contour",
             levels=None
             if levels is None
             else _whole_number(levels, "contour", "levels", "path * contour(levels=8)"),
+            at=None if at is None else _contour_values(at),
         )
 
 
+_Contour.__call__.__signature__ = Signature([  # type: ignore[attr-defined]
+    Parameter("self", Parameter.POSITIONAL_OR_KEYWORD),
+    Parameter("levels", Parameter.POSITIONAL_OR_KEYWORD, default=None, annotation=Optional[int]),
+    Parameter("at", Parameter.KEYWORD_ONLY, default=None, annotation=Any),
+], return_annotation=Atom)
+
+
+def _contour_values(at: Any) -> list:
+    values = [at] if isinstance(at, (int, float)) else at
+    try:
+        values = list(values)
+    except TypeError:
+        values = []
+    if not values or any(
+            isinstance(v, bool) or not isinstance(v, (int, float)) or not _math.isfinite(v)
+            for v in values):
+        raise GogError(
+            "gog: `contour(at=)` needs one or more numbers, the values of the measure "
+            "to trace, e.g. `path * contour(at=0)`."
+        )
+    return [float(v) for v in values]
+
+
 contour = with_help(_Contour("transform", transform="contour"), """
-    contour(levels=None)
+    contour(levels=None, *, at=None)
 
     Contour lines of a value measured on a grid.
 
-    Trace the lines where a value the table holds crosses round numbers, as a
-    map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a
+    Trace the lines where a value the table holds crosses round numbers, or
+    the levels you list in `at`, as a map's contour lines cross 100 m,
+    120 m and 140 m. The rows must lie on a
     grid: one row at each crossing of the distinct `x` and `y` values, as for
     a `surface`.
 
@@ -1084,6 +1120,13 @@ contour = with_help(_Contour("transform", transform="contour"), """
         strictly inside the value's range, at a step near the count you give:
         the default, about 6, cuts heights from 94 m to 195 m at 100, 120,
         140, 160 and 180 m, and `contour(levels=10)` cuts them every 10 m.
+    at : number or list of numbers, optional
+        The levels to trace, in the units of the measure: `contour(at=150)`
+        draws the lines where the height is 150 m, and `contour(at=0)` over a
+        grid of a function's values draws the curve where the function is
+        zero. Each level must be above the lowest value in the table and below
+        the highest, and is listed once. Write the name `at`: a number given
+        by position is `levels`. Give `levels` or `at`, not both.
 
     Returns
     -------
@@ -1116,8 +1159,13 @@ contour = with_help(_Contour("transform", transform="contour"), """
     >>> p4 = (data(hill) + zone * contour + color(col.height)
     ...       + path * contour + color(col.height) + style(color="black")
     ...       + x(col.east) + y(col.north))
+
+    Two chosen heights, 150 m and 170 m.
+
+    >>> p5 = (data(hill) + path * contour(at=[150, 170])
+    ...       + x(col.east) + y(col.north) + color(col.height))
 """)
-"""contour(levels=None)
+"""contour(levels=None, *, at=None)
 
 Contour lines of a value measured on a grid."""
 

@@ -225,7 +225,7 @@ data(iris_flowers) + surface * density(levels = 8) +
 
 ## 측정값을 단계로 나눈 평평한 윗면: `surface * contour` {#plateaus-of-a-measured-value-surface-contour}
 
-바로 앞 부분에서는 밀도를 단계로 나누어 평평한 윗면을 그렸습니다. 밀도는 행이 얼마나 촘촘하게 놓여 있는지를 추정한 값입니다. 데이터에 가로세로 일정한 간격으로 잰 값이 행마다 하나씩 들어 있다면, [`contour`](../transforms.qmd#contour-lines-of-a-measured-value)로 밀도 대신 이 값을 나눌 수 있습니다. 이 변환은 100, 120처럼 딱 맞아떨어지는 수를 경계로 값을 나눕니다. surface로 그리면 나눈 부분마다 평평한 윗면이 하나씩 그려지고, 윗면은 그 부분의 경계가 되는 두 높이 가운데 낮은 쪽에 놓입니다. 아래에서는 [잰 값을 지나는 곡면](#a-sheet-through-the-samples)에서 본 Maunga Whau를 이번에는 평평한 윗면으로 그립니다.
+바로 앞 부분에서는 밀도를 단계로 나누어 평평한 윗면을 그렸습니다. 밀도는 행이 얼마나 촘촘하게 놓여 있는지를 추정한 값입니다. 데이터에 가로세로 일정한 간격으로 잰 값이 행마다 하나씩 들어 있다면, [`contour`](../transforms.qmd#contour-lines-of-a-measured-value)로 밀도 대신 이 값을 나눌 수 있습니다. 이 변환은 100, 120처럼 딱 맞아떨어지는 수나 `at`에 적은 높이를 경계로 값을 나눕니다. surface로 그리면 나눈 부분마다 평평한 윗면이 하나씩 그려지고, 윗면은 그 부분의 경계가 되는 두 높이 가운데 낮은 쪽에 놓입니다. 아래에서는 [잰 값을 지나는 곡면](#a-sheet-through-the-samples)에서 본 Maunga Whau를 이번에는 평평한 윗면으로 그립니다.
 
 ```{r}
 data(maunga_whau) + surface * contour + x(east) + y(north) + z(elevation) +
@@ -505,7 +505,7 @@ mark_transforms("surface")
 
 왼쪽 그래프에서는 칸마다 든 행의 개수가 들쭉날쭉합니다. 꽃 150송이로는 대부분의 칸에 행이 몇 개뿐이거나 하나도 없고, 행이 없는 칸에는 윗면이 없기 때문입니다. 오른쪽 그래프에서는 바닥의 어느 곳에나 추정값이 있으므로, 곡면이 바닥 전체를 덮습니다.
 
-**측정값의 등고선.** `contour`는 딱 맞아떨어지는 수를 경계로 행에 든 값을 나누고, surface는 나눈 부분을 저마다 그 부분의 높이까지 올려 평평한 윗면으로 그립니다([측정값을 단계로 나눈 평평한 윗면](#plateaus-of-a-measured-value-surface-contour)). [교차점마다 행 하나](#one-row-per-crossing)에서 본 `peak` 데이터는 Maunga Whau 데이터에서 한 구역의 교차점을 뺀 것입니다.
+**측정값의 등고선.** `contour`는 딱 맞아떨어지는 수나 `at`에 적은 높이를 경계로 행에 든 값을 나누고, surface는 나눈 부분을 저마다 그 부분의 높이까지 올려 평평한 윗면으로 그립니다([측정값을 단계로 나눈 평평한 윗면](#plateaus-of-a-measured-value-surface-contour)). [교차점마다 행 하나](#one-row-per-crossing)에서 본 `peak` 데이터는 Maunga Whau 데이터에서 한 구역의 교차점을 뺀 것입니다.
 
 ```{r}
 #| message: true

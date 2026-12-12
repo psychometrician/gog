@@ -45,12 +45,15 @@ carry_density_params <- function(layer, tr) {
   layer
 }
 
-# A contour carries its count of levels onto the layer, `layer$contour`, mirroring
-# `carry_density_params`. Only a non-NULL count attaches, so a bare `path * contour`
-# sends nothing and the engine cuts about six round-number levels.
+# A contour carries its count of levels, or the values it traces, onto the layer,
+# `layer$contour`, mirroring `carry_density_params`. Only what was given attaches,
+# so a bare `path * contour` sends nothing and the engine cuts about six
+# round-number levels. `at` stays an array when it holds one value.
 carry_contour_params <- function(layer, tr) {
-  if (identical(tr$transform, "contour") && !is.null(tr$levels)) {
-    layer$contour <- list(levels = tr$levels)
+  if (identical(tr$transform, "contour") && (!is.null(tr$levels) || !is.null(tr$at))) {
+    layer$contour <- Filter(Negate(is.null),
+                            list(levels = tr$levels,
+                                 at = if (!is.null(tr$at)) I(tr$at)))
   }
   layer
 }

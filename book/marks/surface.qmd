@@ -422,7 +422,7 @@ the sphere.
 The plateaus above are levels of a density, an estimate of how crowded the
 rows are. When each row carries a height of its own, on a grid,
 [`contour`](../transforms.qmd#contour-lines-of-a-measured-value) cuts that
-height at round numbers instead, and the surface raises each band to the lower
+height at round numbers instead, or at the levels you list in `at`, and the surface raises each band to the lower
 of its two levels. Here is Maunga Whau, from [A sheet through the
 samples](#a-sheet-through-the-samples), as plateaus:
 
@@ -903,7 +903,7 @@ none, and a cell with no rows has no top. The estimate on the right has a value
 at every place, so its sheet covers the whole floor.
 
 **Contours.** `contour` cuts the height the rows carry
-at round numbers, and the surface raises each band to its level, as [Plateaus
+at round numbers, or at the levels you list in `at`, and the surface raises each band to its level, as [Plateaus
 of a measured value](#plateaus-of-a-measured-value-surface-contour) shows. The
 `peak` table, shown in [One row per crossing](#one-row-per-crossing), is that
 volcano with a block of crossings left out:

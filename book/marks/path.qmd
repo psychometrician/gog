@@ -963,7 +963,7 @@ The rings mark two crowded places. Setosa's short, wide sepals make the small
 group at the left, and the other two species share the larger one.
 
 **Contours.** `contour` traces where a value the rows
-carry crosses round numbers. In a cube, `z` names the value, and the path draws
+carry crosses round numbers, or the levels you list in `at`. In a cube, `z` names the value, and the path draws
 each line at its own height. Here the lines of the `maunga_whau` table, shown
 in [Contours of a measured value](#contours-of-a-measured-value-path-contour),
 lie on the volcano's sheet:

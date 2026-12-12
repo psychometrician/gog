@@ -7569,6 +7569,24 @@ _refused(lambda: render_svg(data({"a": [0.1, 1.7, 2.3, 3.9], "b": [0.4, 2.2, 1.1
 _refused(lambda: contour(levels=0), "needs one positive whole number")
 ok("`contour` traces a measured grid flat and in the cube, and refuses with a direction")
 
+# The values to trace, named (ruled 2026-12-12). `at` travels as an array even when
+# it holds one value, is written by name, and a bare contour sends none.
+def _hill_at(**settings):
+    return data(_hill, name="hill") + path * contour(**settings) + x(col.east) + y(col.north) + color(col.height)
+
+
+assert _hill_at(at=150)._wire()[0]["layers"][0]["contour"] == {"at": [150.0]}, \
+    "`contour(at=150)` should travel as `contour: {at: [150]}`"
+assert render_svg(_hill_at(at=150)).count("<polyline") == 1 \
+    and render_svg(_hill_at(at=[150, 170])).count("<polyline") == 2, \
+    "`contour(at=)` should draw one line for each value it names"
+_refused(lambda: render_svg(_hill_at(levels=3, at=150)), "takes `levels` or `at`, not both")
+_refused(lambda: render_svg(_hill_at(at=[150, 150])), "names 150 twice")
+_refused(lambda: render_svg(_hill_at(at=300)), "not between the lowest and the highest value of `height`")
+_refused(lambda: contour(at="a"), "needs one or more numbers")
+_refused(lambda: contour(5, 150), "`at` by name")
+ok("`contour(at=)` traces each value it names, once, inside the measured range")
+
 # One color for every line or plateau (ruled 2026-12-10): `color()` still names the
 # value, the setting paints, and no key is drawn. Bands keep refusing it.
 _legend_box = 'stroke="#d2d2da" stroke-width="1" rx="4"'

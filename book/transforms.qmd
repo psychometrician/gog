@@ -1380,7 +1380,77 @@ large shapes. Each band has
 the color of the lowest height in it. The lowest band starts at the lowest
 height in the table, 94 m, so the bands cover the whole grid.
 
-In a flat plot, `color` names the value to trace, as in the two `contour` plots
+`levels` says about how many levels to draw, and gog chooses round numbers for
+them. To choose the levels yourself, list them in `at`, in the units of the
+column: here, meters. `contour(at = 160)` draws only the line at 160 m:
+
+```{r}
+data(maunga_whau) + path * contour(at = 160) + x(east) + y(north) +
+  color(elevation)
+```
+
+*"Given Maunga Whau: paths derived by contour at the level 160, x is east, y is
+north, color by elevation."*
+
+These are the two rings at 160 m from the right plot at the start of this
+section. The large ring surrounds the top of the volcano, and the small ring
+surrounds its crater. The axes now cover only the two rings, so the rings look
+larger here.
+
+`at` takes several levels too. `path * contour(at = c(120, 160))` draws the
+lines at both heights. A `zone` fills the bands between the levels, so two
+levels make three bands: below 120 m, from 120 to 160 m, and above 160 m:
+
+```{r}
+data(maunga_whau) + zone * contour(at = c(120, 160)) + x(east) + y(north) +
+  color(elevation)
+```
+
+*"Given Maunga Whau: zones derived by contour at the levels 120 and 160, x is
+east, y is north, color by elevation."*
+
+Each band takes the color of its lowest height: 94, 120 and 160 m. The floor of
+the crater lies below 160 m, so the middle band shows again inside the darkest
+one. `surface` raises the same three bands. Give `levels` or `at`, not both. Write the name `at`: a number
+without a name is `levels`, so `contour(160)` asks for about 160 levels.
+
+A line is drawn only where the height crosses the level, so each level must be
+above the lowest height in the table and below the highest. The heights here
+run from 94 to 193 m, so gog refuses a line at 200 m:
+
+```{r}
+#| error: true
+data(maunga_whau) + path * contour(at = 200) + x(east) + y(north) +
+  color(elevation)
+```
+
+`at` also draws a curve given by an equation. The `descent_surface` table
+holds the values of one function, the loss 0.5 × w1² + 5 × w2², at each
+crossing of a grid of two weights, `w1` and `w2`.
+[A layer on the floor](space.qmd#a-layer-on-the-floor) uses it to show gradient
+descent:
+
+```{r}
+#| echo: false
+peek(descent_surface)
+```
+
+`contour(at = 2)` draws the curve where the loss is 2. That is the curve of the
+equation 0.5 × w1² + 5 × w2² = 2, an ellipse:
+
+```{r}
+data(descent_surface) + path * contour(at = 2) + x(w1) + y(w2) + color(loss)
+```
+
+*"Given the descent surface table: paths derived by contour at the level 2, x is
+w1, y is w2, color by loss."*
+
+The ellipse reaches from −2 to 2 along `w1`, and from about −0.63 to 0.63 along
+`w2`. A curve given by an equation like this is called an **implicit curve**.
+To draw the curve of any equation in two columns, move every term to one side,
+compute that side at each crossing of a grid, and draw `contour(at = 0)`.
+
+In a flat plot, `color` names the value to trace, as in the `contour` plots
 above. In a
 cube, `z` names it, and `path * contour * floor` draws the lines on the floor
 under the volcano ([A layer on the floor](space.qmd#a-layer-on-the-floor)).

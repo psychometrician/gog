@@ -10236,6 +10236,31 @@ local({
     stop("FAIL: graphics::contour() should stay reachable by its full name")
   cat("PASS: `contour` traces a measured grid flat and in the cube, and refuses with a direction\n")
 
+  # The values to trace, named (ruled 2026-12-12). `at` travels as an array even
+  # when it holds one value, is written by name, and a bare contour sends none.
+  one <- wire(data(hill) + path * contour(at = 150) + x(east) + y(north) + color(height))
+  if (!identical(names(one$contour), "at") || !is.list(one$contour$at) ||
+      !identical(as.numeric(unlist(one$contour$at)), 150))
+    stop("FAIL: `contour(at = 150)` should travel as `contour: {at: [150]}`")
+  rings <- function(p) lengths(regmatches(render_svg(p), gregexpr("<polyline", render_svg(p))))
+  if (rings(data(hill) + path * contour(at = 150) + x(east) + y(north) + color(height)) != 1 ||
+      rings(data(hill) + path * contour(at = c(150, 170)) + x(east) + y(north) + color(height)) != 2)
+    stop("FAIL: `contour(at = )` should draw one line for each value it names")
+  refuses("levels beside at",
+          render_svg(data(hill) + path * contour(levels = 3, at = 150) + x(east) + y(north) +
+                       color(height)),
+          "takes `levels` or `at`, not both")
+  refuses("a value named twice",
+          render_svg(data(hill) + path * contour(at = c(150, 150)) + x(east) + y(north) +
+                       color(height)),
+          "names 150 twice")
+  refuses("a value no height reaches",
+          render_svg(data(hill) + path * contour(at = 300) + x(east) + y(north) + color(height)),
+          "not between the lowest and the highest value of `height`")
+  refuses("`at` that is not a number", contour(at = "a"), "needs one or more numbers")
+  refuses("a second value by position", contour(5, 150), "`at` by name")
+  cat("PASS: `contour(at = )` traces each value it names, once, inside the measured range\n")
+
   # One color for every line or plateau (ruled 2026-12-10): `color()` still names
   # the value, the setting paints, and no key is drawn. Bands keep refusing it.
   legend_box <- 'stroke="#d2d2da" stroke-width="1" rx="4"'

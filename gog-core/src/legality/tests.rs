@@ -6378,6 +6378,42 @@ fn banded_zone() -> Layer {
     z
 }
 
+/// **`contour(at = )` names the values to trace** (ruled 2026-12-12), in the
+/// measure's own units: given alone, at least one, each once, and each strictly
+/// inside the range the table measures, since a level at or past its edge is
+/// crossed nowhere and would draw nothing.
+#[test]
+fn contour_at_names_values_inside_the_range_once_and_alone() {
+    let d = grid_data(6, 6); // h = x * y, from 0 to 25
+    let with = |levels: Option<usize>, at: Vec<f64>| {
+        let mut l = Layer::new(Mark::Path).transform(Transform::Contour).encode(Channel::Color, "h");
+        l.contour = Some(crate::ir::ContourSpec { levels, at: Some(at), ..Default::default() });
+        PlotSpec::new().data("t").x("x").y("y").layer(l)
+    };
+    let fatal = |s: &PlotSpec| check(s, &d).into_iter()
+        .filter(|m| m.is_fatal()).map(|m| m.message).collect::<Vec<_>>().join(" ");
+    assert_eq!(fatal(&with(None, vec![4.0, 12.5])), "", "two values inside the range draw");
+    // In the cube the height names the value.
+    let mut cube_layer = Layer::new(Mark::Path).transform(Transform::Contour);
+    cube_layer.contour = Some(crate::ir::ContourSpec { at: Some(vec![4.0]), ..Default::default() });
+    let cubed = grid_spec().coord(cube()).layer(Layer::new(Mark::Surface)).layer(cube_layer);
+    assert_eq!(fatal(&cubed), "", "in the cube");
+    let both = fatal(&with(Some(3), vec![4.0]));
+    assert!(both.contains("takes `levels` or `at`, not both"), "{both}");
+    let none = fatal(&with(None, vec![]));
+    assert!(none.contains("names no value") && none.contains("leave `at` out"), "{none}");
+    let nan = fatal(&with(None, vec![f64::NAN]));
+    assert!(nan.contains("not a number"), "{nan}");
+    let twice = fatal(&with(None, vec![4.0, 4.0]));
+    assert!(twice.contains("names 4 twice"), "{twice}");
+    let outside = fatal(&with(None, vec![4.0, 30.0]));
+    assert!(outside.contains("names 30, which is not between the lowest and the highest value \
+        of `h`, 0 and 25"), "{outside}");
+    // The lowest value is crossed nowhere: a value there counts as at or above it.
+    let edge = fatal(&with(None, vec![0.0, 25.0]));
+    assert!(edge.contains("names 0, 25, which are not between"), "{edge}");
+}
+
 /// **Lines and plateaus take one color** (ruled 2026-12-10). A level shows itself
 /// by where its line runs or how high its plateau stands, so `style(color = )`
 /// paints every one that ink: on `path * density`, on `path * contour` beside the

@@ -1077,6 +1077,12 @@ pub struct ContourSpec {
     /// About how many levels to trace. `None` → [`DEFAULT_LEVELS`].
     #[serde(default, deserialize_with = "count::deserialize", skip_serializing_if = "Option::is_none")]
     pub levels: Option<usize>,
+    /// The values to trace, in the measure's own units (`contour(at = 0)`, ruled
+    /// 2026-12-12): a line exactly where the value equals each one, as `brush(at = )`
+    /// names places in a column's own units. Never written beside `levels`; each
+    /// value must lie strictly inside the range the table measures.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<Vec<f64>>,
     /// The column a flat contour traces when its lines are one color: moved here
     /// off `color` on the renderer's copy of the sentence
     /// (`legality::move_contour_values`). Never on the wire.

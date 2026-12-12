@@ -835,8 +835,8 @@ density <- function(adjust = NULL, bandwidth = NULL, levels = NULL, compare = NU
 
 #' Contour lines of a value measured on a grid
 #'
-#' Trace the lines where a value the table holds crosses round numbers, as a map's
-#' contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one
+#' Trace the lines where a value the table holds crosses round numbers, or the
+#' levels you list in `at`, as a map's contour lines cross 100 m, 120 m and 140 m. The rows must lie on a grid: one
 #' row at each crossing of the distinct `x` and `y` values, as for a `surface`.
 #'
 #' In a flat plot the value is named by `color()`; in a cube, by `z()`. The mark
@@ -867,6 +867,14 @@ density <- function(adjust = NULL, bandwidth = NULL, levels = NULL, compare = NU
 #'   strictly inside the value's range, at a step near the count you give: the
 #'   default, about 6, cuts the volcano's 94 m to 195 m at 100, 120, 140, 160 and
 #'   180 m, and `contour(levels = 10)` cuts it every 10 m.
+#' @param ... Not used. A second value by position is refused with direction,
+#'   since `at` is written by name.
+#' @param at The levels to trace, in the units of the measure: `contour(at = 150)`
+#'   draws the lines where the volcano is 150 m high, and `contour(at = 0)` over a
+#'   grid of a function's values draws the curve where the function is zero. Each
+#'   level must be above the lowest value in the table and below the highest, and
+#'   is listed once. Write the name `at`: a number given by position is `levels`.
+#'   Give `levels` or `at`, not both.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples
 #' # A topographic map: the volcano's height, traced every 20 m.
@@ -887,8 +895,18 @@ density <- function(adjust = NULL, bandwidth = NULL, levels = NULL, compare = NU
 #' p4 <- data(t) + zone * contour + color(height) +
 #'   path * contour + color(height) + style(color = "black") +
 #'   x(east) + y(north)
+#'
+#' # Two chosen heights, 120 m and 170 m.
+#' p5 <- data(t) + path * contour(at = c(120, 170)) + x(east) + y(north) + color(height)
 #' @export
-contour <- function(levels = NULL) {
+contour <- function(levels = NULL, ..., at = NULL) {
+  # `...` sits before `at`, as in `brush()`, so `at` is written by name: a second
+  # value by position would otherwise read as the values, which `contour(5, 150)`
+  # does not say.
+  if (...length()) {
+    stop("gog: `contour()` takes one value by position, `levels`, and `at` by name: ",
+         "`path * contour(at = c(120, 170))`.", call. = FALSE)
+  }
   # A count of lines, so the same shape of check `density(levels = )` makes: one
   # positive whole number. Data here is a call meant for `graphics::contour()`,
   # which this name masks, and `masked_hint` says so.
@@ -900,7 +918,17 @@ contour <- function(levels = NULL) {
     }
     levels <- as_count(levels)
   }
-  structure(list(type = "transform", transform = "contour", levels = levels),
+  # The values to trace, in the measure's units (ruled 2026-12-12). The engine
+  # refuses `at` beside `levels`, a repeat, and a value outside the range the
+  # table measures; here only that they are numbers.
+  if (!is.null(at)) {
+    if (!is.numeric(at) || length(at) == 0 || any(!is.finite(at))) {
+      stop("gog: `contour(at = )` needs one or more numbers, the values of the measure ",
+           "to trace, e.g. `path * contour(at = 0)`.", call. = FALSE)
+    }
+    at <- as.numeric(at)
+  }
+  structure(list(type = "transform", transform = "contour", levels = levels, at = at),
             class = "gog_atom")
 }
 
