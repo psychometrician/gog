@@ -136,16 +136,18 @@ five continent frames are not that case: each holds different countries, so
 nothing moves between them. The reader waits for each frame and has to remember
 the ones before it, where a facet shows all five at once.
 
-The number of values is not a reason against playing a column. The gapminder
-years give twelve frames, and the glider flight in the next section gives 170.
-Both are worth playing, because in both the same things change from frame to
-frame. A long sequence takes more of the reader's time without being harder to
-understand, and [`speed`](#how-fast) can shorten it.
+When a column with an order has many values, play it rather than facet it. The
+glider flight in the next section has 170 samples. Drawn as panels, they cannot
+be read on one page. Played as frames, they can, because the same two gliders
+move from frame to frame. A long sequence takes more of the reader's time, and
+[`speed`](#how-fast) plays it faster. A column with no order is different: a
+sequence gives its values an order they do not have, so facet it, or show it
+with `color`.
 
 ## Too many panels for one page {#too-many-panels-for-one-page}
 
-How many values a column has does decide one thing: whether a facet of it is
-still readable. A facet has to fit every piece on one page. A sequence shows them one at a time,
+The number of values in a column decides whether a facet of it can be read. A
+facet has to fit every piece on one page. A sequence shows them one at a time,
 so nothing limits how many it holds.
 
 A facet's limit is the point where its panels stop being readable. They share
@@ -518,10 +520,6 @@ are, so its corners stay in place and every point that moves is a country whose
 values changed. Because the height axis is fitted once, it reaches up to China's
 2007 population in every frame, 1952 included. That is why 1952 opens with the
 points low in the cube and only China and India far above the floor.
-
-This sentence joins two of the kernel's ideas, the third position and the
-frames. [Selection](selection.qmd) adds a third, the selection, to the same
-sentence.
 
 A transform works in the cube as it does on a flat plot. `bin` cuts the floor
 into the same cells for every frame, and each frame counts only its own rows
