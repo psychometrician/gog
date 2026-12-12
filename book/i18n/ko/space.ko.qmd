@@ -582,7 +582,18 @@ data(gm_eras) + bar + x(continent) + y(era) + z(life)
 data(thermals) + bar + x(east) + y(north) + z(altitude)
 ```
 
-거부 메시지에는 세 가지 방법이 나옵니다. `bar * bin * mean`은 바닥을 칸으로 나누고 칸마다 막대를 하나씩 그리며, 막대의 높이는 그 칸의 평균 고도입니다. `east`와 `north`를 글자로 저장하면 값마다 칸이 하나씩 생깁니다. `point`는 앞에서 turn을 390으로 정해 그린 thermals 그래프처럼 행마다 그 행의 위치에 점을 찍습니다. 바닥에 날짜가 놓여도 gog는 같은 방식으로 거부합니다. 정육면체에서 whisker의 두 끝은 `range`, `confidence`, `deviation`이 계산합니다. 그래서 `bounds`에 적은 두 열을 두 끝으로 삼는 whisker도 gog는 거부하며, 거부 메시지에는 whisker를 평면 그래프에 그리라는 안내가 나옵니다.
+거부 메시지에는 세 가지 방법이 나옵니다. `bar * bin * mean`은 바닥을 칸으로 나누고 칸마다 막대를 하나씩 그리며, 막대의 높이는 그 칸의 평균 고도입니다. `space(tilt = 70)`으로 더 높은 곳에서 내려다보면 막대가 서로를 덜 가립니다.
+
+```{r}
+data(thermals) + bar * bin * mean + x(east) + y(north) + z(altitude) +
+  space(tilt = 70)
+```
+
+*"thermals에서: bin과 mean으로 도출한 bar, x는 east, y는 north, z는 altitude, tilt는 70."*
+
+막대는 고리 두 개를 이룹니다. Alpha는 가운데에서 330미터 떨어진 곳을, Bravo는 165미터 떨어진 곳을 돌았으므로, 바깥 고리는 Alpha가 지나간 칸이고 안쪽 고리는 Bravo가 지나간 칸입니다. 가운데에는 행이 하나도 없으므로 막대가 없습니다.
+
+`east`와 `north`를 글자로 저장하면 값마다 칸이 하나씩 생깁니다. `point`는 앞에서 turn을 390으로 정해 그린 thermals 그래프처럼 행마다 그 행의 위치에 점을 찍습니다. 바닥에 날짜가 놓여도 gog는 같은 방식으로 거부합니다. 정육면체에서 whisker의 두 끝은 `range`, `confidence`, `deviation`이 계산합니다. 그래서 `bounds`에 적은 두 열을 두 끝으로 삼는 whisker도 gog는 거부하며, 거부 메시지에는 whisker를 평면 그래프에 그리라는 안내가 나옵니다.
 
 정육면체에 그린 막대나 상자에는 `pattern`을 쓸 수 없으며, 그 이유는 [surface](marks/surface.qmd)에 쓸 수 없는 이유와 같습니다. 입체의 면은 저마다 다른 각도로 기울어 보이므로, 면에 쓰는 같은 pattern 값도 어떤 면에서는 다른 면보다 더 촘촘해 보입니다.
 

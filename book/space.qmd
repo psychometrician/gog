@@ -1062,8 +1062,22 @@ data(thermals) + bar + x(east) + y(north) + z(altitude)
 ```
 
 The message offers three ways. `bar * bin * mean` cuts the floor into cells and
-draws one bar for each cell, as tall as the mean altitude there. Storing `east`
-and `north` as text gives each value its own cell. `point` draws each row at its
+draws one bar for each cell, as tall as the mean altitude there. Seen from higher
+up, with `space(tilt = 70)`, the bars hide each other less:
+
+```{r}
+data(thermals) + bar * bin * mean + x(east) + y(north) + z(altitude) +
+  space(tilt = 70)
+```
+
+*"Given the thermals: bars derived by bin and mean, x is east, y is north, z is
+altitude, tilted 70."*
+
+The bars form two rings. Alpha circled 330 meters from the middle and Bravo 165
+meters, so the outer ring is Alpha's cells and the inner ring is Bravo's. No row
+lies in the middle, so it has no bar.
+
+Storing `east` and `north` as text gives each value its own cell. `point` draws each row at its
 own place, as the turned thermals plot above does. A date on the floor is
 refused in the same way. A whisker in the cube takes its two ends from `range`,
 `confidence` or `deviation`, so a whisker whose two ends are columns named in
