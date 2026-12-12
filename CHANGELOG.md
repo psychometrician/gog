@@ -95,6 +95,21 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **Only what describes the whole plot can follow a facet.** A mark, `data()`,
+  `style()` or any channel, positions included, written after `| facet()` or
+  `/ facet()` (in JavaScript, after `across()` or `down()`) is refused. The
+  message says to write it before the facet: after the mark it belongs to, or
+  before the marks to reach every layer. Before, a channel or `style()` there
+  was joined to the last layer alone, in silence:
+  `… + point + line * smooth | facet(continent) + play(year)` played only the
+  line, though it was written where the whole plot's atoms go. A mark there drew
+  as a layer of its own. A `data()` with no mark after it was refused, by a
+  message that did not mention the facet; with a mark after it, R and Python
+  refused it and Julia and JavaScript drew it. `title()` and the other label
+  atoms such as `x_label()`, `palette()`, `theme()`, a space, `brush()`, `card()`
+  and `order()` still follow a facet. `label()` is a channel, so it is refused
+  there.
+
 - **`brush()` takes one column, and `at` only by name, in every binding.** A
   second column is refused, and the message gives the sentence with two
   brushes. For `brush(gdp, life, at = c(20000, 60000))` it says to write

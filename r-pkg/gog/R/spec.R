@@ -741,18 +741,24 @@ resolve_query <- function(q, table) {
     # `atom_then_facet` carries the mirror case, and the `|` that brings the facet
     # to its plot adds it after the facet: left to right, as written, which is the
     # sentence Julia and JavaScript already read. This refused, saying where the
-    # atom went, while the other two bindings drew it.
-    if (lhs$type %in% c("facet", "facet_pair") && inherits(rhs, "gog_atom")) {
+    # atom went, while the other two bindings drew it. A table rides along too, so
+    # that `| facet(g) + data(t)` is refused for where it was written
+    # (`after_facet_free`), not for having no plot.
+    if (lhs$type %in% c("facet", "facet_pair") &&
+        (inherits(rhs, "gog_atom") || inherits(rhs, "gog_spec"))) {
       return(structure(list(type = "facet_then_atom", facet = lhs, atoms = list(rhs)),
                        class = "gog_atom"))
     }
-    if (identical(lhs$type, "facet_then_atom") && inherits(rhs, "gog_atom")) {
+    if (identical(lhs$type, "facet_then_atom") &&
+        (inherits(rhs, "gog_atom") || inherits(rhs, "gog_spec"))) {
       lhs$atoms <- c(lhs$atoms, list(rhs))
       return(lhs)
     }
     stop("gog: these atoms have no plot to join \u2014 the sentence starts with ",
          "the data: `data(df) + point + x(gdp) + ...`.", call. = FALSE)
   }
+
+  after_facet_free(lhs, rhs)
 
   # mid-expression data(): merge data frames, mark pending table for next mark
   if (inherits(rhs, "gog_spec")) {
@@ -1445,6 +1451,40 @@ facet_join <- function(lhs, rhs, slot, op) {
     if (!is.null(rhs$within)) lhs$spec$facet$within <- rhs$within
   }
   lhs
+}
+
+# A facet splits the whole plot, so only what describes the whole plot can follow
+# it (ruled 2026-12-11). A layer atom written after it bound to the last layer
+# alone, or opened a layer of its own, while its place after the facet reads as
+# the whole plot's: `point + line * smooth | facet(continent) + play(year)` drew
+# with only the line played. So a mark, a table, `style()` or any channel,
+# positions included, after a facet is refused, toward the place that says which
+# layer it means. A label atom such as `title()`, `palette()`, `theme()`, a space,
+# `brush()`, `card()` and `order()` describe the whole plot and stay legal there.
+AFTER_FACET_REFUSED <- c("mark", "layer", "coord_x", "coord_y", "coord_z", "color",
+                         "group", "size", "shape", "opacity", "label", "pattern",
+                         "play", "style")
+
+after_facet_free <- function(lhs, rhs) {
+  facet <- lhs$spec$facet
+  if (is.null(facet$col) && is.null(facet$row)) return(invisible(TRUE))
+  is_table <- inherits(rhs, "gog_spec")
+  if (!is_table && !(inherits(rhs, "gog_atom") && rhs$type %in% AFTER_FACET_REFUSED))
+    return(invisible(TRUE))
+  written <- paste(c(if (!is.null(facet$col)) paste0("| facet(", facet$col, ")"),
+                     if (!is.null(facet$row)) paste0("/ facet(", facet$row, ")")),
+                   collapse = " ")
+  shown <- if (is_table) "data()" else atom_shown(rhs)
+  place <- if (is_table) {
+    "before the facet, before the mark that reads its table"
+  } else if (rhs$type %in% c("mark", "layer")) {
+    "before the facet"
+  } else {
+    "before the facet: after the mark it belongs to, or before the marks to reach every layer"
+  }
+  stop("gog: `", shown, "` is written after `", written, "`. A facet splits the whole ",
+       "plot, so only what describes the whole plot can follow it, such as `title()`, ",
+       "`palette()` or `theme()`. Write `", shown, "` ", place, ".", call. = FALSE)
 }
 
 # A plot splits once across and once down, so a second facet in a direction

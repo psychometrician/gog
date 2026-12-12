@@ -6037,6 +6037,39 @@ assert _after == _before, "an atom after a facet draws as one written before it"
 ok("an atom written after a facet draws as one written before it")
 
 
+# --- A layer atom written after a facet is refused, toward its place ----------------------
+# A facet splits the whole plot, so only what describes the whole plot follows
+# it. A mark, a table, `style()` or any channel, positions included, written
+# after it bound to the last layer alone, in silence; each is refused now,
+# toward the place that says which layer it means. The same block runs in all
+# four bindings.
+def _after_facet(thunk) -> str:
+    try:
+        thunk()
+    except GogError as refusal:
+        return str(refusal)
+    return ""
+_ft3 = {"a": [1.0, 2.0, 3.0, 4.0], "b": [3.0, 4.0, 5.0, 6.0], "g": ["u", "u", "v", "v"]}
+_fp = data(_ft3, name="t") + point + line + x(col.a) + y(col.b)
+_m = _after_facet(lambda: _fp | facet(col.g) + color(col.g))
+assert "`color()` is written after `| facet(col.g)`" in _m, _m
+assert ("Write `color()` before the facet: after the mark it belongs to, or before the marks "
+        "to reach every layer.") in _m, _m
+assert "`color()` is written after `| facet(col.g)`" in \
+    _after_facet(lambda: (_fp | facet(col.g)) + color(col.g))
+assert "Write `line` before the facet." in _after_facet(
+    lambda: data(_ft3, name="t") + point + x(col.a) + y(col.b) | facet(col.g) + line)
+assert "`data()` is written after `| facet(col.g)`" in _after_facet(
+    lambda: _fp | facet(col.g) + data(_ft3, name="t"))
+assert "`style()` is written after `/ facet(col.g)`" in _after_facet(
+    lambda: _fp / facet(col.g) + style(color="red"))
+assert "`x()` is written after `| facet(col.g)`" in _after_facet(
+    lambda: data(_ft3, name="t") + point + y(col.b) | facet(col.g) + x(col.a))
+assert render_svg(_fp + color(col.g) | facet(col.g) + title("t")) == \
+    render_svg(_fp + color(col.g) + title("t") | facet(col.g))
+ok("a layer atom written after a facet is refused, toward its place")
+
+
 # --- range() points at builtins.range only for a call Python's own could be -------------
 # `range(high=75)` and `range(0.25, 75)` were told to use `builtins.range`, and Python's
 # `range` takes neither a float nor `high=`. Only an all-integer call by position is

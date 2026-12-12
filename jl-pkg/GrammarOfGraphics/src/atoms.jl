@@ -3978,6 +3978,13 @@ The panels share one scale, which is what makes them comparable, and a
 transform in the plot runs within each panel's rows. The facet column must hold
 categories: a number is a position along an axis, not a name for a panel.
 
+A facet splits the whole plot, so only what describes the whole plot can follow
+it: a label atom such as `title()` or `x_label()`, `palette()`, `theme()`, a
+space, `brush()`, `card()` or `order()`. A mark, `data()`, `style()` or any
+channel, positions included, written after a facet is refused (`label()` is a
+channel). Write it before the facet: after the mark it belongs to, or
+before the marks to reach every layer.
+
 `wrap` breaks a long line of panels into several lines. Twelve countries side by
 side make twelve narrow panels, and `wrap = 4` makes them a grid of 4 by 3. The
 number is how many panels go in one line before the next line starts. The
@@ -4026,6 +4033,10 @@ q = data(flowers) + point + x(:sepal_length) + y(:petal_length) / facet(:species
 # Two panels in each row.
 w = data(flowers) + point + x(:sepal_length) + y(:petal_length) |
     facet(:species, wrap = 2)
+
+# A title may follow the facet, since it describes the whole plot.
+t = data(flowers) + point + x(:sepal_length) + y(:petal_length) |
+    facet(:species) + title("Petals grow with sepals")
 
 # Each country in the line of its own continent.
 towns = (country = ["Chile", "Peru", "Kenya"],

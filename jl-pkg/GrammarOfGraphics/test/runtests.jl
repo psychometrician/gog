@@ -5276,6 +5276,38 @@ end
     @test after == before
 end
 
+# A facet splits the whole plot, so only what describes the whole plot follows
+# it. A mark, a table, `style()` or any channel, positions included, written
+# after it bound to the last layer alone, in silence; each is refused now,
+# toward the place that says which layer it means. The same block runs in all
+# four bindings.
+@testset "a layer atom written after a facet is refused, toward its place" begin
+    t = (a = [1.0, 2.0, 3.0, 4.0], b = [3.0, 4.0, 5.0, 6.0], g = ["u", "u", "v", "v"])
+    said(f) = try
+        f(); ""
+    catch e
+        e isa GogError || rethrow()
+        sprint(showerror, e)
+    end
+    p = data(t) + point + line + x(:a) + y(:b)
+    m = said(() -> p | facet(:g) + color(:g))
+    @test occursin("`color()` is written after `| facet(:g)`", m)
+    @test occursin("Write `color()` before the facet: after the mark it belongs to, " *
+                   "or before the marks to reach every layer.", m)
+    @test occursin("`color()` is written after `| facet(:g)`",
+                   said(() -> (p | facet(:g)) + color(:g)))
+    @test occursin("Write `line` before the facet.",
+                   said(() -> data(t) + point + x(:a) + y(:b) | facet(:g) + line))
+    @test occursin("`data()` is written after `| facet(:g)`",
+                   said(() -> p | facet(:g) + data(t)))
+    @test occursin("`style()` is written after `/ facet(:g)`",
+                   said(() -> p / facet(:g) + style(color = "red")))
+    @test occursin("`x()` is written after `| facet(:g)`",
+                   said(() -> data(t) + point + y(:b) | facet(:g) + x(:a)))
+    @test render_svg(p + color(:g) | facet(:g) + title("t")) ==
+          render_svg(p + color(:g) + title("t") | facet(:g))
+end
+
 # An invented table name gives way to one the reader wrote. R, Python and JavaScript
 # refused an unnamed table followed by one named `data`, while the other order drew;
 # Julia already moved the invented name, and this holds it. The same block runs in all

@@ -133,10 +133,12 @@ class Atom:
         # as `atom_then_facet` carries the mirror case, and the `|` that brings the
         # facet to its plot adds it after the facet: left to right, as written,
         # which is the sentence Julia and JavaScript already read. This refused,
-        # saying where the atom went, while the other two bindings drew it.
-        if self.kind in ("facet", "facet_pair") and isinstance(other, Atom):
+        # saying where the atom went, while the other two bindings drew it. A table
+        # rides along too, so that `| facet(col.g) + data(t)` is refused for where
+        # it was written (`_after_facet_free`), not for having no plot.
+        if self.kind in ("facet", "facet_pair") and isinstance(other, (Atom, Plot)):
             return Atom("facet_then_atom", facet=self, atoms=[other])
-        if self.kind == "facet_then_atom" and isinstance(other, Atom):
+        if self.kind == "facet_then_atom" and isinstance(other, (Atom, Plot)):
             return Atom("facet_then_atom", facet=self.fields["facet"],
                         atoms=self.fields["atoms"] + [other])
         raise GogError(
@@ -573,6 +575,7 @@ class Plot:
 
     def __add__(self, other: Any) -> "Plot":
         """`plot + atom`: a new plot with the atom added; `plot` is unchanged."""
+        _after_facet_free(self, other)
         plot = self._copy()
 
         # A second table joins mid-sentence: `... + data(notes) + text + ...`
@@ -1439,6 +1442,45 @@ def _channel_twice(channel: str, was: Any, now: Any, mark: Optional[str]) -> str
     return (f"gog: `{mark}` already maps `{was}` to `{channel}`, and a second "
             f"`{channel}()` would replace it with `{now}`. A layer maps one column to "
             f"each channel: keep one{way}")
+
+
+# A facet splits the whole plot, so only what describes the whole plot can follow
+# it (ruled 2026-12-11). A layer atom written after it bound to the last layer
+# alone, or opened a layer of its own, while its place after the facet reads as
+# the whole plot's: `point + line * smooth | facet(col.continent) + play(col.year)` drew
+# with only the line played. So a mark, a table, `style()` or any channel,
+# positions included, after a facet is refused, toward the place that says which
+# layer it means. A label atom such as `title()`, `palette()`, `theme()`, a space,
+# `brush()`, `card()` and `order()` describe the whole plot and stay legal there.
+_AFTER_FACET_REFUSED = ("mark", "layer", "coord_x", "coord_y", "coord_z", "color",
+                        "group", "size", "shape", "opacity", "label", "pattern",
+                        "play", "style")
+
+
+def _after_facet_free(plot: "Plot", other: Any) -> None:
+    facet = plot.spec.get("facet") or {}
+    if facet.get("col") is None and facet.get("row") is None:
+        return
+    is_table = isinstance(other, Plot)
+    if not is_table and not (isinstance(other, Atom) and other.kind in _AFTER_FACET_REFUSED):
+        return
+    written = " ".join(
+        ([f"| facet(col.{facet['col']})"] if facet.get("col") is not None else [])
+        + ([f"/ facet(col.{facet['row']})"] if facet.get("row") is not None else [])
+    )
+    shown = "data()" if is_table else _atom_shown(other)
+    if is_table:
+        place = "before the facet, before the mark that reads its table"
+    elif other.kind in ("mark", "layer"):
+        place = "before the facet"
+    else:
+        place = ("before the facet: after the mark it belongs to, or before the marks "
+                 "to reach every layer")
+    raise GogError(
+        f"gog: `{shown}` is written after `{written}`. A facet splits the whole plot, so "
+        f"only what describes the whole plot can follow it, such as `title()`, "
+        f"`palette()` or `theme()`. Write `{shown}` {place}."
+    )
 
 
 def _facet_slot_free(plot: "Plot", slot: str) -> None:

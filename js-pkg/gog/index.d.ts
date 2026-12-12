@@ -319,6 +319,13 @@ export declare function layer(...parts: Atom[]): Atom;
  * `down()` column. A plot is split once each way, so a second `across()` is
  * refused.
  *
+ * A facet splits the whole plot, so only what describes the whole plot can
+ * follow it: a label atom such as `title()` or `x_label()`, `palette()`,
+ * `theme()`, a space, `brush()`, `card()` or `order()`. A mark, `data()`,
+ * `style()` or any channel, positions included, written after `across()` or
+ * `down()` is refused (`label()` is a channel). Write it before the facet:
+ * after the mark it belongs to, or before the marks to reach every layer.
+ *
  * @param {Column} field The column whose values name the panels.
  * @param {object} [options] Settings, by name.
  * @param {number} [options.wrap] How many panels to put in a row before
@@ -351,6 +358,10 @@ export declare function layer(...parts: Atom[]): Atom;
  * // Two panels in each row.
  * const w = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   across(col.species, { wrap: 2 }));
+ *
+ * // A title may follow the facet, since it describes the whole plot.
+ * const t = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
+ *   across(col.species), title("Petals grow with sepals"));
  *
  * // Each country in the row of its own continent.
  * const towns = {
@@ -389,7 +400,9 @@ export declare function across(field: Column, options?: {
  * works like `across()`, with the panels one above another: the panels share
  * one scale, any transform runs within each panel's rows, and the column must
  * hold categories. Write
- * `across()` as well to cross two columns into a grid.
+ * `across()` as well to cross two columns into a grid. As after `across()`,
+ * only what describes the whole plot can follow `down()`: a mark, `data()`,
+ * `style()` or any channel written after it is refused.
  *
  * @param {Column} field The column whose values name the panels.
  * @param {object} [options] Settings, by name.

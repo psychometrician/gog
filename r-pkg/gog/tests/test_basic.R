@@ -8785,6 +8785,37 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# A facet splits the whole plot, so only what describes the whole plot follows
+# it. A mark, a table, `style()` or any channel, positions included, written
+# after it bound to the last layer alone, in silence; each is refused now,
+# toward the place that says which layer it means. The same block runs in all
+# four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(a = c(1, 2, 3, 4), b = c(3, 4, 5, 6), g = c("u", "u", "v", "v"))
+  said <- function(expr) tryCatch({ expr; "" }, error = function(e) conditionMessage(e))
+  p <- data(t) + point + line + x(a) + y(b)
+  m <- said(p | facet(g) + color(g))
+  if (!grepl("`color()` is written after `| facet(g)`", m, fixed = TRUE) ||
+      !grepl("Write `color()` before the facet: after the mark it belongs to, or before the marks to reach every layer.", m, fixed = TRUE))
+    stop("FAIL: a channel after a facet should be refused toward its mark: ", m)
+  if (!grepl("`color()` is written after `| facet(g)`", said((p | facet(g)) + color(g)), fixed = TRUE))
+    stop("FAIL: a channel added to a faceted plot should be refused")
+  if (!grepl("Write `line` before the facet.", said(data(t) + point + x(a) + y(b) | facet(g) + line), fixed = TRUE))
+    stop("FAIL: a mark after a facet should be refused")
+  if (!grepl("`data()` is written after `| facet(g)`", said(p | facet(g) + data(t)), fixed = TRUE))
+    stop("FAIL: a table after a facet should be refused for where it was written")
+  if (!grepl("`style()` is written after `/ facet(g)`", said(p / facet(g) + style(color = "red")), fixed = TRUE))
+    stop("FAIL: a setting after a row facet should be refused")
+  if (!grepl("`x()` is written after `| facet(g)`", said(data(t) + point + y(b) | facet(g) + x(a)), fixed = TRUE))
+    stop("FAIL: a position after a facet should be refused")
+  if (!identical(render_svg(p + color(g) | facet(g) + title("t")),
+                 render_svg(p + color(g) + title("t") | facet(g))))
+    stop("FAIL: a title after a facet should still draw")
+  cat("PASS: a layer atom written after a facet is refused, toward its place\n")
+})
+
+# ---------------------------------------------------------------------------
 # The `%>%` warning said two tables piped this way "collide", and they do not:
 # `+` renames the name gog invented, so the second is `data2` and the plot
 # draws. The warning now says so. (R alone: the other three have no `%>%`.)

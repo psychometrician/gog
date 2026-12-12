@@ -49,7 +49,7 @@
   "marks/zone": "79077275c5884f9be81c970be6caa406f26ae190b5383a03a8b811602a1e8dfb",
   "nest": "fdbae826488b80281a9dafac3cd2c928cd6c181b1d781bc9fe0b4d1f45057e89",
   "network": "ab5d3042f22d728d46d083f6d6df8ffdb935fd922da462b057773b2963e99061",
-  "operators": "b297355c8da66b373dc2d10caabd0ac174be24d14acf4358851204f8f7bb243a",
+  "operators": "e7e264cb9d7ba24470ff05073aab94bfc72e289be6e12cef03cf1f76d727d208",
   "partition": "a2ee62b0ec9bf3003000fee936b0c10c597aecca0e40d1fe5375e809a0b796e4",
   "parts/bindings": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "parts/cookbook": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -71,5 +71,5 @@
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
  "engine": "05675c06a0e93c91ccdd558e977709dbe8911128b89e3a278f47aa2a3ee7cdc5",
- "sentences": 1618
+ "sentences": 1620
 }

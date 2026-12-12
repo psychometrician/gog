@@ -617,6 +617,7 @@ Base.:+(a::Atom, b::Atom) = throw(GogError(
     "`data(df) + point + x(:a) + y(:b)`."))
 
 function Base.:+(left::Plot, right::Plot)
+    after_facet_free(left, right)
     # A second table joins mid-sentence: `… + data(notes) + text + …`
     #
     # This path keeps the table and returns, so anything else the right operand is
@@ -659,6 +660,7 @@ function Base.:+(left::Plot, right::Plot)
 end
 
 function Base.:+(left::Plot, right::Atom)
+    after_facet_free(left, right)
     plot = copy_plot(left)
     kind = right.kind
 
@@ -1325,6 +1327,39 @@ function space_free(plot, kind::AbstractString)
     throw(GogError("gog: this plot is already drawn in `$was()`, and `$kind()` asks for " *
                    "a second space. A plot is drawn in one coordinate space: keep one, or " *
                    "draw the plot twice side by side, `(p + $was()) | (p + $kind())`."))
+end
+
+# A facet splits the whole plot, so only what describes the whole plot can follow
+# it (ruled 2026-12-11). A layer atom written after it bound to the last layer
+# alone, or opened a layer of its own, while its place after the facet reads as
+# the whole plot's: `point + line * smooth | facet(:continent) + play(:year)` drew
+# with only the line played. So a mark, a table, `style()` or any channel,
+# positions included, after a facet is refused, toward the place that says which
+# layer it means. A label atom such as `title()`, `palette()`, `theme()`, a space,
+# `brush()`, `card()` and `order()` describe the whole plot and stay legal there.
+const AFTER_FACET_REFUSED = (:mark, :layer, :coord_x, :coord_y, :coord_z, :color,
+                             :group, :size, :shape, :opacity, :label, :pattern,
+                             :play, :style)
+
+function after_facet_free(plot::Plot, right)
+    facet = get(plot.spec, "facet", nothing)
+    facet === nothing && return nothing
+    col = get(facet, "col", nothing)
+    row = get(facet, "row", nothing)
+    col === nothing && row === nothing && return nothing
+    is_table = right isa Plot
+    is_table || (right isa Atom && right.kind in AFTER_FACET_REFUSED) || return nothing
+    written = join([col === nothing ? String[] : ["| facet(:$col)"];
+                    row === nothing ? String[] : ["/ facet(:$row)"]], " ")
+    shown = is_table ? "data()" : atom_shown(right)
+    place = is_table ? "before the facet, before the mark that reads its table" :
+            right.kind in (:mark, :layer) ? "before the facet" :
+            "before the facet: after the mark it belongs to, or before the marks to " *
+            "reach every layer"
+    throw(GogError(
+        "gog: `$shown` is written after `$written`. A facet splits the whole plot, so " *
+        "only what describes the whole plot can follow it, such as `title()`, " *
+        "`palette()` or `theme()`. Write `$shown` $place."))
 end
 
 # A plot splits once across and once down, so a second facet in a direction

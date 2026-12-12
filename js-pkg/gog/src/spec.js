@@ -310,6 +310,13 @@ function facetAtom(kind, field, options, word) {
  * `down()` column. A plot is split once each way, so a second `across()` is
  * refused.
  *
+ * A facet splits the whole plot, so only what describes the whole plot can
+ * follow it: a label atom such as `title()` or `x_label()`, `palette()`,
+ * `theme()`, a space, `brush()`, `card()` or `order()`. A mark, `data()`,
+ * `style()` or any channel, positions included, written after `across()` or
+ * `down()` is refused (`label()` is a channel). Write it before the facet:
+ * after the mark it belongs to, or before the marks to reach every layer.
+ *
  * @param {Column} field The column whose values name the panels.
  * @param {object} [options] Settings, by name.
  * @param {number} [options.wrap] How many panels to put in a row before
@@ -343,6 +350,10 @@ function facetAtom(kind, field, options, word) {
  * const w = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
  *   across(col.species, { wrap: 2 }));
  *
+ * // A title may follow the facet, since it describes the whole plot.
+ * const t = plot(data(flowers), point, x(col.sepal_length), y(col.petal_length),
+ *   across(col.species), title("Petals grow with sepals"));
+ *
  * // Each country in the row of its own continent.
  * const towns = {
  *   country: ["Chile", "Peru", "Kenya"],
@@ -365,7 +376,9 @@ export function across(field, options) {
  * works like `across()`, with the panels one above another: the panels share
  * one scale, any transform runs within each panel's rows, and the column must
  * hold categories. Write
- * `across()` as well to cross two columns into a grid.
+ * `across()` as well to cross two columns into a grid. As after `across()`,
+ * only what describes the whole plot can follow `down()`: a mark, `data()`,
+ * `style()` or any channel written after it is refused.
  *
  * @param {Column} field The column whose values name the panels.
  * @param {object} [options] Settings, by name.
@@ -579,6 +592,49 @@ function renameTable(cells, oldName, newName) {
   });
 }
 
+// How an atom is named in a message: a mark and a transform are bare words
+// (`point`, `mean`), and every other atom is a call (`color()`). A position or a
+// space is held as `coord_x` or `coord_polar`, and written `x`. A mark with its
+// transforms is named with its parts, `layer(bar, count)`, as the other three
+// bindings name it `bar * count`.
+function atomShown(atom) {
+  if (atom.kind === "mark") return atom.fields.mark;
+  if (atom.kind === "transform") return atom.fields.transform;
+  if (atom.kind === "layer") {
+    return `layer(${[atom.fields.mark, ...atom.fields.transforms].join(", ")})`;
+  }
+  return `${atom.kind.replace(/^coord_/, "")}()`;
+}
+
+// A facet splits the whole plot, so only what describes the whole plot can follow
+// it (ruled 2026-12-11). A layer atom written after it bound to the last layer
+// alone, or opened a layer of its own, while its place after the facet reads as
+// the whole plot's: `point, layer(line, smooth), across(col.continent),
+// play(col.year)` drew with only the line played. So a mark, a table, `style()`
+// or any channel, positions included, after `across()` or `down()` is refused,
+// toward the place that says which layer it means. A label atom such as
+// `title()`, `palette()`, `theme()`, a space, `brush()`, `card()` and `order()`
+// describe the whole plot and stay legal there.
+const AFTER_FACET_REFUSED = new Set(["data", "mark", "layer", "coord_x", "coord_y",
+  "coord_z", "color", "group", "size", "shape", "opacity", "label", "pattern",
+  "play", "style"]);
+
+function afterFacetRefusal(facet, atom) {
+  const written = [
+    facet.col !== null && facet.col !== undefined ? `across(col.${facet.col})` : null,
+    facet.row !== null && facet.row !== undefined ? `down(col.${facet.row})` : null,
+  ].filter(Boolean).join(", ");
+  const shown = atom.kind === "data" ? "data()" : atomShown(atom);
+  const place = atom.kind === "data"
+    ? "before the facet, before the mark that reads its table"
+    : atom.kind === "mark" || atom.kind === "layer"
+      ? "before the facet"
+      : "before the facet: after the mark it belongs to, or before the marks to reach every layer";
+  return `gog: \`${shown}\` is written after \`${written}\`. A facet splits the whole ` +
+    "plot, so only what describes the whole plot can follow it, such as `title()`, " +
+    `\`palette()\` or \`theme()\`. Write \`${shown}\` ${place}.`;
+}
+
 // Why an atom handed to `beside()` or `below()` is not a plot, and where it goes:
 // `data()` begins a plot, and every other atom joins one. A mark and a transform
 // are named as bare words (`point`, `mean`), every other atom as a call.
@@ -593,16 +649,9 @@ function atomOnPage(atom, word) {
       "Write it into the plot it holds the table for, before composing: " +
       `\`${word}(plot(data(df), …), other_plot)\`.`;
   }
-  // A position or a space is held as `coord_x` or `coord_polar`, and written `x`.
-  // A mark with its transforms is named with its parts, `layer(bar, count)`, as
-  // the other three bindings name it `bar * count`.
   const kind = atom.kind.replace(/^coord_/, "");
-  const compound = atom.kind === "layer"
-    ? `layer(${[atom.fields.mark, ...atom.fields.transforms].join(", ")})`
-    : null;
-  const shown = atom.kind === "mark" ? atom.fields.mark
-    : atom.kind === "transform" ? atom.fields.transform
-    : compound ?? `${kind}()`;
+  const compound = atom.kind === "layer" ? atomShown(atom) : null;
+  const shown = atomShown(atom);
   const example = atom.kind === "mark" ? atom.fields.mark
     : compound ? compound
     : atom.kind === "transform" ? `layer(<mark>, ${atom.fields.transform})`
@@ -1317,6 +1366,12 @@ class Builder {
         "gog: a plot starts with its table, which is what makes a column name mean " +
           "something: `plot(data(df), point, x(col.a), y(col.b))`."
       );
+    }
+
+    const facet = this.spec.facet;
+    if (facet && ((facet.col ?? null) !== null || (facet.row ?? null) !== null) &&
+        AFTER_FACET_REFUSED.has(atom.kind)) {
+      throw new GogError(afterFacetRefusal(facet, atom));
     }
 
     switch (atom.kind) {

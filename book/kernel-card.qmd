@@ -48,10 +48,11 @@ The order of `+` matters in a few places only. Each mark starts a
 **layer**: the mark, and the channels and settings that apply to it. In a plot
 with one mark, the mark and its channels may be written in any order. This book
 usually writes a sentence as *data, mark, positions, refinements*, where the
-refinements are the optional parts, such as `color` and `title`. Only three
+refinements are the optional parts, such as `color` and `title`. Only four
 parts of the order are rules. A sentence must start with a source, a `style()`
-needs a mark before it, and a later `data()` needs a mark after it. The engine
-refuses a sentence that breaks any of them.
+needs a mark before it, a later `data()` needs a mark after it, and only atoms
+that describe the whole plot may follow a facet. The engine refuses a sentence
+that breaks any of them.
 
 The order does change two things: which marks each channel or table applies to,
 and which mark is drawn on top. A channel written before any mark applies to

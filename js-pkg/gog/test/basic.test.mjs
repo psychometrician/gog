@@ -5714,15 +5714,36 @@ test("a position atom on a page is named as it is written", () => {
     /`x\(\)` belongs to a plot, and `beside\(\)` arranges plots\. Write it into the plot it describes, before composing: `beside\(plot\(data\(df\), …, x\(…\)\), other_plot\)`/);
 });
 
-// An atom written after a facet draws as one written before it. In JavaScript `plot()`
-// takes its atoms in any order, so the two orders are one sentence; R and Python, whose
-// `+` binds before `|`, carry the atom with the facet to the same result. The same block
-// runs in all four bindings.
+// An atom written after a facet draws as one written before it. In JavaScript the
+// atoms of `plot()` are read in the order written, and a title is the whole plot's
+// wherever it stands; R and Python, whose `+` binds before `|`, carry the atom with the
+// facet to the same result. The same block runs in all four bindings.
 test("an atom written after a facet draws as one written before it", () => {
   const t = { a: [1, 2], b: [3, 4], g: ["u", "v"] };
   const after = render_svg(plot(data(t), point, x(col.a), y(col.b), across(col.g), title("t")));
   const before = render_svg(plot(data(t), point, x(col.a), y(col.b), title("t"), across(col.g)));
   assert.equal(after, before);
+});
+
+// A facet splits the whole plot, so only what describes the whole plot follows
+// it. A mark, a table, `style()` or any channel, positions included, written
+// after `across()` or `down()` bound to the last layer alone, in silence; each is refused now,
+// toward the place that says which layer it means. The same block runs in all
+// four bindings.
+test("a layer atom written after a facet is refused, toward its place", () => {
+  const t = { a: [1, 2, 3, 4], b: [3, 4, 5, 6], g: ["u", "u", "v", "v"] };
+  const p = [data(t), point, line, x(col.a), y(col.b)];
+  refuses(() => plot(...p, across(col.g), color(col.g)),
+    /`color\(\)` is written after `across\(col\.g\)`[\s\S]*Write `color\(\)` before the facet: after the mark it belongs to, or before the marks to reach every layer\./);
+  refuses(() => plot(data(t), point, x(col.a), y(col.b), across(col.g), line),
+    /Write `line` before the facet\./);
+  refuses(() => plot(...p, across(col.g), data(t)), /`data\(\)` is written after `across\(col\.g\)`/);
+  refuses(() => plot(...p, down(col.g), style({ color: "red" })),
+    /`style\(\)` is written after `down\(col\.g\)`/);
+  refuses(() => plot(data(t), point, y(col.b), across(col.g), x(col.a)),
+    /`x\(\)` is written after `across\(col\.g\)`/);
+  assert.equal(render_svg(plot(...p, color(col.g), across(col.g), title("t"))),
+    render_svg(plot(...p, color(col.g), title("t"), across(col.g))));
 });
 
 // `data(rows)` takes an array of row objects, one per row: the three asynchronous-
