@@ -172,7 +172,10 @@ bar = _helped(Atom("mark", mark="bar"), "The bar mark: a rectangle from the base
               _MARK_FAMILY, """
     `bar` draws a rectangle from the baseline to the value. It shows how large
     each category is. With a transform it draws a summary: `bar * count` counts
-    the rows in each category, and `bar * bin` is the histogram.
+    the rows in each category, and `bar * bin` is the histogram. On a
+    `globe()`, and in `space()` when `x` or `y` holds numbers that no
+    transform cuts into cells, it is a spike: a line from the floor to the
+    value, as wide as `size` sets.
 """, """
     >>> cars = {"car": ["Mazda RX4", "Mazda RX4 Wag", "Datsun 710", "Hornet 4 Drive",
     ...                 "Hornet Sportabout", "Valiant", "Duster 360", "Merc 240D"],
@@ -732,8 +735,8 @@ floor = _helped(Atom("transform", transform="floor"),
     Only a plot with a cube has a floor, so another layer must be drawn at a
     height, from `z()` or a computed height. A `z()` written after the floor
     layer is the plot's height, as any position is. A `bar`, `box` or
-    `interval` is already drawn over a cell of the floor, and a flat `surface`
-    is drawn with `zone`.
+    `interval` already has its place on the floor, and a flat `surface` is
+    drawn with `zone`.
 
     Python's `math.floor` is in its own module, so this name hides no builtin.
     A script that imports `floor` from `math` and then writes
@@ -3251,7 +3254,9 @@ globe = with_help(_Globe("coord_globe", turn=0.0, tilt=0.0), """
     the surface. `z(col.<column>, scale="power", exponent=0.5)` sets the
     length in proportion to the square root of the value instead, which
     shortens the longest spikes the most. A log scale is refused on a spike: the surface stands
-    for zero, and a log scale has no zero.
+    for zero, and a log scale has no zero. A spike is 2.5 pixels wide:
+    `style(size=1)` sets another width, and `size(col.<column>)` gives each
+    spike the width of its row.
 
     Where many rows share one place, `zone * bin` cuts the globe into cells
     of longitude and latitude, the same cells it cuts on a flat plot and on
@@ -3743,7 +3748,9 @@ def size(field: Optional[Column] = None, scale: Optional[str] = None, base: Opti
 
     On a `point` it is the radius, and on `text` the size of the letters. On
     `edge`, `interval` and `rule`, which draw one stroke for each row, it is
-    the width of each stroke. On `line`, `step` and `path`, which join many rows
+    the width of each stroke, and so it is on a `bar` drawn as a spike, which
+    is a line: on a `globe()`, and in `space()` when `x` or `y` holds numbers
+    that no transform cuts into cells. A solid bar refuses it. On `line`, `step` and `path`, which join many rows
     into one stroke, the width changes along the stroke, each piece taking the
     width of the rows it joins. A larger value draws a larger mark, and a legend
     decodes the sizes. To set one size for the whole layer instead, write the
@@ -4440,7 +4447,8 @@ def style(**props: Any) -> Atom:
         there is no data range to rescale from.
     size : float
         Pixels: a point's radius (4.5 when unset), a line's stroke width (2
-        when unset), or the font size of a `text` label (13 when unset).
+        when unset), a spike's width (2.5 when unset), or the font size of a
+        `text` label (13 when unset).
     shape : str
         A point's glyph: "circle", "square", "triangle", "diamond", "cross",
         "star" or "wye" (a Y shape).

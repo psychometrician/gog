@@ -602,6 +602,66 @@ pub(super) fn check_baseline(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: 
     }
 }
 
+/// **The floor's form of the note below** (ruled 2026-12-12): an `interval` in the
+/// cube on a floor of numbers groups its rows by their exact place, `x` and `y`
+/// together, and where no two rows share a place each whisker is one row's value.
+/// Asked only where a number nothing cut stands on the floor, since a cell a
+/// category or a cut owns is a group the table was made to have.
+fn check_one_row_points(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer, stat: &Transform,
+) {
+    if space_of(spec) != SpaceKind::Space || layer.mark != Mark::Interval {
+        return;
+    }
+    let loose = super::spaces::uncut_floor(spec, df, layer);
+    if !loose.iter().any(|(_, f)| df.time_unit(f).is_none()) {
+        return;
+    }
+    let field = |ch: Channel| spec.position_for(layer, &ch).map(|d| d.field.clone());
+    let (Some(xf), Some(yf)) = (field(Channel::X), field(Channel::Y)) else { return };
+    let splits: Vec<&str> = split_fields_of(layer).into_iter()
+        .filter(|f| df.str_col(f).is_some())
+        .collect();
+    let frame = layer.encodings.get(&Channel::Play).or(spec.channels.get(&Channel::Play))
+        .map(|e| e.field.as_str());
+    let panels: Vec<&str> = spec.facet.as_ref().into_iter()
+        .flat_map(|f| [f.col.as_deref(), f.row.as_deref()])
+        .flatten()
+        .chain(frame)
+        .collect();
+    let at = |f: &str, r: usize| -> Option<String> {
+        match (df.str_col(f), df.float_col(f)) {
+            (Some(c), _) => c.get(r).cloned(),
+            (None, Some(c)) => c.get(r).filter(|v| v.is_finite()).map(|v| v.to_bits().to_string()),
+            _ => Some(String::new()),
+        }
+    };
+    let mut seen: std::collections::HashSet<Vec<String>> = std::collections::HashSet::new();
+    for r in 0..df.len() {
+        let Some(cell) = [xf.as_str(), yf.as_str()].into_iter()
+            .chain(splits.iter().copied())
+            .chain(panels.iter().copied())
+            .map(|f| at(f, r))
+            .collect::<Option<Vec<String>>>() else { continue };
+        if !seen.insert(cell) {
+            return; // two rows at one place: the statistic summarizes something
+        }
+    }
+    if seen.len() < 2 {
+        return;
+    }
+    let (m, t) = (mark_name(&layer.mark), transform_name(stat));
+    out.push(Diagnostic {
+        kind: DiagnosticKind::Assumption,
+        message: format!(
+            "gog: `{m} * {t}` in the cube groups the rows by their place on the floor, \
+             `x({xf})` and `y({yf})` together, and here no two rows share a place, so each \
+             `{t}` is one row's own value. Drawn as asked. To summarize, place the rows by \
+             columns whose values repeat."
+        ),
+    });
+}
+
 /// **A summary over groups of one row summarizes nothing**, and the rows are the only
 /// place that can say so: the data-dependent half of §12's standing rule, a proven
 /// redundancy warns and draws.
@@ -636,9 +696,11 @@ pub(super) fn check_one_row_groups(
             | Transform::Straight | Transform::StraightBand | Transform::Bounds | Transform::Partition | Transform::Flow | Transform::Layout
             | Transform::Cluster | Transform::Cumulative);
     let Some(stat) = layer.transforms.iter().find(|t| groups(t)) else { return };
-    if layer.transforms.iter().any(along)
-        || reads_two_dimensions(&layer.mark, &layer.transforms, space_of(spec))
-    {
+    if layer.transforms.iter().any(along) {
+        return;
+    }
+    if reads_two_dimensions(&layer.mark, &layer.transforms, space_of(spec)) {
+        check_one_row_points(out, spec, df, layer, stat);
         return;
     }
 

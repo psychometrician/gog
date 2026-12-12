@@ -617,6 +617,106 @@ The small dots beyond the whiskers are outliers, each drawn at the
 center of its cell. [Interval](marks/interval.qmd) and [Box](marks/box.qmd) are
 the chapters for these two marks on a flat plot.
 
+## A floor of numbers {#a-floor-of-numbers}
+
+So far each bar, box and whisker in the cube was drawn over a cell of the floor.
+A category owns a cell, and `bin` cuts a number into cells. A number that
+nothing cuts owns no cell. When either floor position holds such numbers, a bar
+is drawn as a **spike**, a line from the floor up to its value, as on a
+[globe](globe.qmd#a-measure-along-the-radius).
+The `thermals` table, shown in [`path`: the route through the
+cube](#path-the-route-through-the-cube), gives each glider's place as two
+numbers, `east` and `north`:
+
+```{r}
+data(thermals) + bar + x(east) + y(north) + z(altitude)
+```
+
+*"Given the thermals: bars, x is east, y is north, z is altitude."*
+
+Each of the 340 rows is one spike, drawn at the glider's place, and its
+length is the glider's altitude there. A spike is a line, so it has a width in
+pixels, 2.5 unless `style(size = )` sets another. With 340 spikes, a thinner
+line and a color for each glider make the two rings easy to see separately:
+
+```{r}
+data(thermals) + bar + x(east) + y(north) + z(altitude) + color(glider) +
+  style(size = 1)
+```
+
+*"Given the thermals: bars, x is east, y is north, z is altitude, color by
+glider, with size 1."*
+
+Alpha circled 330 meters from the middle and Bravo 165 meters, so the outer ring
+is Alpha's and the inner ring is Bravo's. Bravo climbed higher, to 2,513 meters
+against Alpha's 2,084. `size(<column>)` maps a column to the width instead, one
+width for each row. A solid bar takes its width from its slot, so gog refuses
+`size` on every bar that is not a spike.
+
+A spike shows a third number at a place on the floor, as a **3-D stem plot**
+does. On a floor of categories, the stems in [Transforms in the
+cube](#transforms-in-the-cube) needed `bar * mean` with `gap = 0.99`. On a floor
+of numbers, a plain `bar` is the stem. A `point` layer takes the same three
+positions, so it puts a dot at the top of each spike. `gm_populous` holds the ten most populous countries in 2007:
+
+```{r}
+#| echo: false
+peek(gm_populous)
+```
+
+```{r}
+data(gm_populous) + x(gdp, scale = "log") + y(life) + z(population) +
+  bar + point + color(continent)
+```
+
+*"Given the ten most populous countries: x is gdp on a log scale, y is life, z
+is population, bars and also points colored by continent."*
+
+China and India each have more than a billion people, so their spikes are far
+taller than the rest. Nigeria's dot is at the shortest life expectancy of the
+ten, 47 years, and Japan's at the longest, 83. `color(continent)` is written
+after `point`, so it colors the dots only. The spikes have no `color` of their
+own, so they are drawn dark gray, as every such layer is in a plot with a color
+legend ([Encoding scope](encoding-scope.qmd)).
+
+To draw solid bars instead, cut the floor into cells. `bar * bin * mean` draws
+one bar for each cell, as tall as the mean altitude there. Seen from higher up,
+with `space(tilt = 70)`, the bars hide each other less:
+
+```{r}
+data(thermals) + bar * bin * mean + x(east) + y(north) + z(altitude) +
+  space(tilt = 70)
+```
+
+*"Given the thermals: bars derived by bin and mean, x is east, y is north, z is
+altitude, tilted 70."*
+
+The bars form the same two rings, Alpha's cells outside and Bravo's inside. No
+row lies in the middle, so it has no bar.
+
+A whisker is drawn at a place in the same way. `interval * range` groups the rows
+by their place on the floor and draws one upright whisker at each place. The
+`gm_all` table, shown in [The 3-D histogram](#the-3-d-histogram), holds every
+country in every year. On a floor of `year` and `continent`, each place holds
+the countries of one continent in one year:
+
+```{r}
+data(gm_all) + interval * range + x(year) + y(continent) + z(life) +
+  color(continent) + space(turn = 60)
+```
+
+*"Given all the gapminder years: intervals derived by range, x is year, y is
+continent, z is life, color by continent, turned 60."*
+
+Each whisker runs from the shortest life expectancy on that continent in that
+year to the longest. Africa's whiskers are long and low: from 30 to 53 years in
+1952, and from 40 to 76 in 2007. Europe's whiskers shorten, from a spread of 29
+years in 1952 to one of 10 in 2007. Oceania has two countries whose values are
+at most two years apart, so each of its whiskers is barely longer than its caps,
+a short cross near the top. When no two rows share a place, each range is one
+row's own value, so each whisker has no length. gog draws it as asked, with a
+note that says so.
+
 ## A layer on the floor {#a-layer-on-the-floor}
 
 So far every mark in the cube has been drawn at its own height. The floor is the
@@ -802,7 +902,7 @@ The message suggests writing `color(species)` before the marks, as above, or
 showing the species on the points with `shape(species)`.
 
 `floor` takes `point`, `path`, `text` and `zone`, the marks that can be drawn
-flat. A `bar`, `box` or `interval` is already drawn over a cell of the floor and
+flat. A `bar`, `box` or `interval` already has its place on the floor and
 measures along `z`, so `floor` refuses them. A plot with no cube has no floor,
 so a flat plot refuses `floor`:
 
@@ -1050,38 +1150,21 @@ such as `color(sex)` splits each cell into groups, the message also offers
 `| facet()`, `play()` and `* stack`, as the Titanic plots in
 [Counts already in the table](#counts-already-in-the-table) showed.
 
-A bar, a box and a whisker are each drawn on one cell of the floor. A category
-owns a cell, and `bin` cuts a number into cells. A number that nothing cuts is a
-point, and a point owns no cell, so gog refuses a bar, a box or a whisker whose
-floor holds one. The `thermals` table gives each glider's place as two numbers,
-`east` and `north`:
+A box needs a cell for its body, and a number that nothing cuts owns no cell
+([A floor of numbers](#a-floor-of-numbers)), so a box on a floor of numbers is
+refused:
 
 ```{r}
 #| error: true
-data(thermals) + bar + x(east) + y(north) + z(altitude)
+data(gm_all) + box + x(year) + y(continent) + z(life)
 ```
 
-The message offers three ways. `bar * bin * mean` cuts the floor into cells and
-draws one bar for each cell, as tall as the mean altitude there. Seen from higher
-up, with `space(tilt = 70)`, the bars hide each other less:
-
-```{r}
-data(thermals) + bar * bin * mean + x(east) + y(north) + z(altitude) +
-  space(tilt = 70)
-```
-
-*"Given the thermals: bars derived by bin and mean, x is east, y is north, z is
-altitude, tilted 70."*
-
-The bars form two rings. Alpha circled 330 meters from the middle and Bravo 165
-meters, so the outer ring is Alpha's cells and the inner ring is Bravo's. No row
-lies in the middle, so it has no bar.
-
-Storing `east` and `north` as text gives each value its own cell. `point` draws each row at its
-own place, as the turned thermals plot above does. A date on the floor is
-refused in the same way. A whisker in the cube takes its two ends from `range`,
-`confidence` or `deviation`, so a whisker whose two ends are columns named in
-`bounds` is refused too, and its message says to draw the whiskers flat.
+The message offers two ways: store `year` as text, which gives each year a cell,
+or draw each row at its own place with `point`. A date on the floor owns no cell
+either: a bar there is a spike, a whisker is drawn at each date, and a box is
+refused. A whisker in the cube takes its two ends from `range`, `confidence` or
+`deviation`, so a whisker whose two ends are columns named in `bounds` is
+refused, and its message says to draw the whiskers flat.
 
 A `pattern` on a bar or a box is refused in the cube, for the reason the
 [surface](marks/surface.qmd) refuses it. Each face of a solid is seen at its own slant,
@@ -1101,14 +1184,14 @@ sentences rather than draw a plot with one of your columns left out.
 ## In short {#in-short}
 
 This chapter drew plots in a cube. Binding `z` places a mark in three
-dimensions, and `space(turn = , tilt = )` sets the angle the plot opens at.
-`path` draws a route through the cube, and `line` is refused. A transform cuts
-or groups by each position the mark does not measure along, so `bar * bin`
-draws a 3-D histogram. `bar * mean` draws one bar in each cell of the floor,
-`* stack` piles a cell's groups, and `interval` and `box` show each cell's
-spread. `* floor` draws a layer flat on the floor. `z` takes `z_label()` and a
-log scale, and a facet draws one cube per panel. Turning the plot changes only
-the view.
+dimensions, and `space()` sets the opening angle. `path` draws a route through
+the cube. A transform cuts or groups by each
+position the mark does not measure along, so `bar * bin` draws a 3-D histogram.
+`bar * mean` draws one bar in each cell of the floor, `* stack` piles a cell's
+groups, and `interval` and `box` show each cell's spread. On a floor of numbers
+a bar is a spike and a whisker is drawn at each place. `* floor` draws a layer
+flat on the floor. A facet draws one cube per panel, and turning the plot
+changes only the view.
 
 ## What comes next {#what-comes-next}
 

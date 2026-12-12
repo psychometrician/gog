@@ -515,7 +515,8 @@ fn close_if_wrapped(idxs: &mut Vec<usize>, polar: Option<&Polar>) {
 /// A cut mesh publishes them as columns; a category owns `[k-½, k+½]` and the scale
 /// already holds it, so the slot is read back rather than stored. A *number* on an
 /// axis no mesh cut is a point and owns no slot at all — `None`, and the caller draws
-/// nothing, which is what makes a 3-D scatter of bars refuse rather than guess a width.
+/// a line there rather than a solid (a `bar`'s spike, through `floor_places`), since a
+/// width would have to be guessed.
 ///
 /// `fill` is how much of a category's slot the mark takes, and it is the mark's own
 /// business rather than this function's: a `bar` takes four fifths and the empty fifth
@@ -543,6 +544,33 @@ fn cell_edges(
     df.str_col(field)?;
     let p = positions(df, field, cats)?;
     let half = fill / 2.0;
+    Some((p.iter().map(|v| v - half).collect(), p.iter().map(|v| v + half).collect()))
+}
+
+/// Where each row stands along one **floor** axis of the cube when the axis owns no
+/// cell: at its own value, or at the center of its category's slot (ruled
+/// 2026-12-12). A `bar` there draws a spike and an `interval` an upright whisker,
+/// both lines, which need a place and no width. `None` when the column is absent.
+fn floor_places(df: &DataFrame, field: &str, cats: Option<&[String]>) -> Option<Vec<f64>> {
+    positions(df, field, cats).map(Cow::into_owned)
+}
+
+/// The extent of an **upright whisker's cap** along one floor axis: the cell's or
+/// slot's edges where the axis owns cells, and otherwise a short arm either side of
+/// the row's point, a fixed share of the axis (ruled 2026-12-12). A cap says where a
+/// span stops, so on a point it needs a length to be seen, and the flat cap's is
+/// fixed too.
+fn floor_extent(
+    df: &DataFrame, cut: (&str, &str), field: &str, cats: Option<&[String]>, fill: f64,
+    range: (f64, f64),
+) -> Option<(Vec<f64>, Vec<f64>)> {
+    /// Half a cap's arm on a point, as a share of the axis.
+    const POINT_CAP: f64 = 0.015;
+    if let Some(edges) = cell_edges(df, cut, field, cats, fill, 1.0) {
+        return Some(edges);
+    }
+    let half = POINT_CAP * (range.1 - range.0).abs();
+    let p = floor_places(df, field, cats)?;
     Some((p.iter().map(|v| v - half).collect(), p.iter().map(|v| v + half).collect()))
 }
 

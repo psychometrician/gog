@@ -297,7 +297,7 @@ pub(super) fn check_cube_height(
         }
         let this = chain(layer);
         // The floor is offered only where the sentence with `* floor` added draws,
-        // so a `bar` (already drawn over a cell of the floor) is never sent there.
+        // so a `bar` (which already has its place on the floor) is never sent there.
         let floor_way = {
             let mut trial = spec.clone();
             trial.layers[li].transforms.push(Transform::Floor);
@@ -357,7 +357,7 @@ pub(super) fn check_cube_height(
 /// - a floor layer whose own `z` differs from the axis, which it would discard (one
 ///   the axis takes is shared, as any position is);
 /// - a mark that cannot lie flat (`mark_takes_transform`), each told what it is
-///   instead: a `bar`, `box` or `interval` is already drawn over a floor cell, a flat
+///   instead: a `bar`, `box` or `interval` already has its place on the floor, a flat
 ///   `surface` is `zone`'s colored floor, a `line` or `step` is `path` in a cube, a
 ///   flat `area` or `ribbon` is a `zone`;
 /// - a layer whose transform computes its own axes (`partition`, `flow`, `layout`)
@@ -425,8 +425,8 @@ pub(super) fn check_floor(
         if mark_takes_transform(&layer.mark, &Transform::Floor) == TransformLegality::None {
             let (kind, why) = match layer.mark {
                 Mark::Bar | Mark::Box | Mark::Interval => (DiagnosticKind::Illegal, format!(
-                    "A `{m}` is already drawn over a cell of the floor and measures along \
-                     `z`. Remove `* floor`.")),
+                    "A `{m}` already has its place on the floor and measures along `z`. \
+                     Remove `* floor`.")),
                 Mark::Surface => (DiagnosticKind::Illegal,
                     "A sheet laid flat is a colored floor, which `zone` draws: \
                      `zone * density * floor`, or `zone * bin * floor` with a `color()`."
@@ -534,7 +534,7 @@ pub(super) fn check_floor(
     out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
 }
 
-pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
+pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
     // Whether this plot has a third dimension at all — asked of `space_of`, the one
     // source the renderer's own `is_3d` reads, so the report and the picture cannot
     // disagree. They *did* for one build: this check tested `axis_def(Z)` directly,
@@ -679,7 +679,10 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
                     && super::positions::z_refusal_kind(&layer.mark) != DiagnosticKind::Illegal
                 {
                     let o = transform_name(o);
-                    let summarize = if layer.mark == Mark::Bar {
+                    // A spike stands at a point, where a summary is refused toward
+                    // `bin`, so it is not offered there (ruled 2026-12-12).
+                    let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
+                    let summarize = if layer.mark == Mark::Bar && !bar_is_spike(spec, table, layer) {
                         " To draw one bar for each cell instead, summarize the rows: \
                          `bar * sum` or `bar * mean`."
                     } else {
@@ -748,8 +751,11 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
             // reason that holds here: a tile is a texture in screen space, and each
             // projected face is foreshortened differently, so one tile would read as
             // a different density on every face.
+            // A spike is a line, not a solid, and `check_spike` says so.
+            let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
             if matches!(layer.mark, Mark::Bar | Mark::Box)
                 && (layer.encodings.contains_key(&Channel::Pattern) || layer.style.pattern.is_some())
+                && !bar_is_spike(spec, table, layer)
             {
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
@@ -1161,30 +1167,11 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
     // settings against spaces): a globe's bar is drawn as a line standing out from
     // the sphere, so `pattern(continent)` drew the legend's swatches and plain
     // spikes, and `style(border_color =, border_size =, gap =)` changed nothing.
+    // Asked by `check_spike` since 2026-12-12, which the cube's spike shares, and
+    // which also lets `size` set or map the spike's width.
     for layer in &spec.layers {
-        if layer.mark != Mark::Bar {
-            continue;
-        }
-        let st = &layer.style;
-        let mut asked: Vec<&str> = Vec::new();
-        if layer.encodings.contains_key(&Channel::Pattern) { asked.push("pattern()"); }
-        if st.pattern.is_some() { asked.push("style(pattern = )"); }
-        if st.border_color.is_some() { asked.push("style(border_color = )"); }
-        if st.border_size.is_some() { asked.push("style(border_size = )"); }
-        if st.gap.is_some() { asked.push("style(gap = )"); }
-        if asked.is_empty() {
-            continue;
-        }
-        let list = asked.iter().map(|a| format!("`{a}`")).collect::<Vec<_>>().join(", ");
-        out.push(Diagnostic {
-            kind: DiagnosticKind::Illegal,
-            message: format!(
-                "gog: a `bar` on a globe is a spike, a line drawn outward from the sphere, \
-                 so it has no fill to texture or border and no slot to leave a gap in, and \
-                 {list} would change nothing. Drop it. To tell the groups apart, use \
-                 `color(<column>)`."
-            ),
-        });
+        let table = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n));
+        check_spike(out, spec, table, layer);
     }
 
     // **`z` here is the radius, and `bar` is what reads it** — a spike standing
@@ -2277,6 +2264,19 @@ pub(super) fn check_cube_footprint(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
     {
         return;
     }
+    // **A bar there is a spike, and a whisker stands at the point** (ruled
+    // 2026-12-12). The globe already stood a spike at each place; the cube does
+    // the same, and an `interval`'s pair is computed over the rows at each exact
+    // point. What a spike cannot carry is `check_spike`'s.
+    // A whisker that also cuts the floor is still refused: its pair publishes no
+    // cell edges, so the cut would be dropped and the whisker stood at each point.
+    let cuts = layer.transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Density));
+    if layer.mark == Mark::Bar
+        || (layer.mark == Mark::Interval && !cuts
+            && crate::transform::pairs_a_column(&layer.transforms))
+    {
+        return;
+    }
     let (a, m) = match layer.mark { Mark::Interval => ("an", "interval"), Mark::Box => ("a", "box"), _ => ("a", "bar") };
     let what = |f: &str| if df.time_unit(f).is_some() { "dates" } else { "numbers" };
     let held = if loose.len() == 2 && what(&loose[0].1) == what(&loose[1].1) {
@@ -2288,28 +2288,153 @@ pub(super) fn check_cube_footprint(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
             .collect::<Vec<_>>().join(" and ")
     };
     let cols = loose.iter().map(|(_, f)| format!("`{f}`")).collect::<Vec<_>>().join(" and ");
-    let solid = match layer.mark { Mark::Interval => "whisker", Mark::Box => "box", _ => "bar" };
-    let cut = match (layer.mark == Mark::Bar, spec.position_for(layer, &Channel::Z)) {
-        (true, Some(z)) => {
-            let x = spec.position_for(layer, &Channel::X).map_or("<a>", |d| d.field.as_str());
-            let y = spec.position_for(layer, &Channel::Y).map_or("<b>", |d| d.field.as_str());
-            format!(
-                " To cut the floor into cells, `bar * bin * mean + x({x}) + y({y}) + z({})` \
-                 draws one bar for each cell, as tall as the mean of `{}` there.",
-                z.field, z.field
-            )
-        }
-        _ => String::new(),
-    };
+    let solid = match layer.mark { Mark::Interval => "whisker", _ => "box" };
     out.push(Diagnostic {
         kind: DiagnosticKind::Unsupported,
         message: format!(
             "gog: {a} `{m}` in the cube needs a cell of the floor, and {held}, which own \
              no cell there, so no {solid} would be drawn. This is valid grammar, but this \
-             engine does not draw it.{cut} To give each value a cell of its own, store {cols} \
+             engine does not draw it. To give each value a cell of its own, store {cols} \
              as text. To draw each row at its own place, use `point`."
         ),
     });
+}
+
+/// Is this `bar` drawn as a **spike**, a line standing at its place, rather than a
+/// solid? Always on the globe, and in the cube when a floor position holds numbers
+/// or dates that nothing cut into cells (ruled 2026-12-12). A spike has a width of
+/// its own, so it is the one bar that takes `size`; a solid is as wide as its slot
+/// or its cell. The legend reads this too, to key a spike's width as a line.
+pub fn bar_is_spike(spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer) -> bool {
+    if layer.mark != Mark::Bar {
+        return false;
+    }
+    match space_of(spec) {
+        SpaceKind::Globe => true,
+        SpaceKind::Space => df.is_some_and(|df| !uncut_floor(spec, df, layer).is_empty()),
+        _ => false,
+    }
+}
+
+/// Where a spike stands, said once for both refusals that name it.
+fn spike_place(spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer) -> String {
+    if space_of(spec) == SpaceKind::Globe {
+        return "on a globe".to_string();
+    }
+    let loose = df.map(|df| uncut_floor(spec, df, layer)).unwrap_or_default();
+    let what = |f: &str| match df.is_some_and(|df| df.time_unit(f).is_some()) {
+        true => "dates",
+        false => "numbers",
+    };
+    match loose.as_slice() {
+        [(c, f)] => format!("in the cube on a floor where `{}({f})` holds {}", channel_name(c), what(f)),
+        [(c1, f1), (c2, f2)] if what(f1) == what(f2) => format!(
+            "in the cube on a floor where `{}({f1})` and `{}({f2})` hold {}",
+            channel_name(c1), channel_name(c2), what(f1)),
+        [(c1, f1), (c2, f2)] => format!(
+            "in the cube on a floor where `{}({f1})` holds {} and `{}({f2})` holds {}",
+            channel_name(c1), what(f1), channel_name(c2), what(f2)),
+        _ => "in the cube".to_string(),
+    }
+}
+
+/// **What a spike can and cannot carry** (ruled 2026-12-12). A `bar` drawn as a
+/// spike is a line: it takes a width, set with `style(size = )` or mapped with
+/// `size`, and it has no fill to texture or border, no slot to leave a gap in, and
+/// no room to show a pile's pieces. A bar drawn as a solid has no width of its own,
+/// so `size` there is refused toward where a bar is a spike. One check for the globe
+/// and the cube, so the two spikes cannot take different settings (Law 2).
+pub(super) fn check_spike(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
+) {
+    if layer.mark != Mark::Bar {
+        return;
+    }
+    let spike = bar_is_spike(spec, df, layer);
+    let sized = layer.encodings.get(&Channel::Size).map(|d| format!("`size({})`", d.field))
+        .or_else(|| layer.style.size.map(|v| format!("`style(size = {v})`")));
+    if !spike {
+        // In the cube, whether the floor owns cells is a fact about the rows, so a
+        // cube with no frame to read says nothing here.
+        let unknown = space_of(spec) == SpaceKind::Space && df.is_none();
+        if let (Some(what), false) = (sized, unknown) {
+            let other = layer.encodings.get(&Channel::Size).map(|d| {
+                let free: Vec<String> = [Channel::Opacity, Channel::Color].into_iter()
+                    .filter(|ch| !layer.encodings.contains_key(ch))
+                    .map(|ch| format!("`{}({})`", channel_name(&ch), d.field))
+                    .collect();
+                match free.is_empty() {
+                    true => String::new(),
+                    false => format!(" To show `{}` on each bar, use {} instead.",
+                        d.field, free.join(" or ")),
+                }
+            }).unwrap_or_default();
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: {what} gives a `bar` a line width, and a bar is a line only where it \
+                     is a spike: on a globe, and in the cube when a floor position holds \
+                     numbers or dates that own no cell. Here it is a solid, as wide as its \
+                     slot or cell. Remove {what}; `style(gap = )` sets how much of the slot \
+                     each bar leaves empty.{other}"
+                ),
+            });
+        }
+        return;
+    }
+    let st = &layer.style;
+    let mut asked: Vec<&str> = Vec::new();
+    if layer.encodings.contains_key(&Channel::Pattern) { asked.push("pattern()"); }
+    if st.pattern.is_some() { asked.push("style(pattern = )"); }
+    if st.border_color.is_some() { asked.push("style(border_color = )"); }
+    if st.border_size.is_some() { asked.push("style(border_size = )"); }
+    if st.gap.is_some() { asked.push("style(gap = )"); }
+    if !asked.is_empty() {
+        let list = asked.iter().map(|a| format!("`{a}`")).collect::<Vec<_>>().join(", ");
+        // The globe's wording, kept as it was written for it.
+        let line = match space_of(spec) {
+            SpaceKind::Globe => "a line drawn outward from the sphere".to_string(),
+            _ => "a line standing at its place".to_string(),
+        };
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: a `bar` {} is a spike, {line}, \
+                 so it has no fill to texture or border and no slot to leave a gap in, and \
+                 {list} would change nothing. Drop it. To tell the groups apart, use \
+                 `color(<column>)`.",
+                spike_place(spec, df, layer)
+            ),
+        });
+    }
+    // The cube's pile, refused as the globe's is (`check_globe`): the globe also cuts
+    // cells, which a pile there would split, so its own refusal stays where it was.
+    if space_of(spec) == SpaceKind::Space && layer.transforms.contains(&Transform::Stack) {
+        let split = split_fields_of(layer).into_iter()
+            .find(|f| df.is_some_and(|df| df.str_col(f).is_some()));
+        let each = split.map_or_else(|| "<column>".to_string(), str::to_string);
+        let chain = std::iter::once("bar")
+            .chain(layer.transforms.iter().map(transform_name))
+            .collect::<Vec<_>>().join(" * ");
+        let drop = match split.and_then(|f| {
+            [Channel::Color, Channel::Group, Channel::Pattern, Channel::Shape]
+                .into_iter()
+                .find(|ch| layer.encodings.get(ch).is_some_and(|d| d.field == f))
+        }) {
+            Some(ch) => format!("Drop `* stack` and `{}({each})`", channel_name(&ch)),
+            None => "Drop `* stack`".to_string(),
+        };
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{chain}` {} would cut each spike into the groups' pieces, and a \
+                 spike is a line too thin to show its pieces separately. {drop}. To show \
+                 each `{each}`, give it its own cube with `| facet({each})`, or its own \
+                 frame with `play({each})`.",
+                spike_place(spec, df, layer)
+            ),
+        });
+    }
 }
 
 /// **A cell of the cube's floor holds one solid** (2026-10-14, found walking

@@ -89,7 +89,7 @@ pub use self::columns::names_a_written_column;
 pub use self::page::*;
 use self::theme::*;
 use self::spaces::*;
-pub(crate) use self::spaces::network_in_space;
+pub(crate) use self::spaces::{bar_is_spike, network_in_space};
 pub use self::brush::*;
 use self::card::*;
 pub use self::positions::*;
@@ -529,6 +529,12 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
 
         // The trio's third offset, `jitter`, is checked in the df-gated block
         // below (`check_jitter`) — unlike these two it must read the axis types.
+
+        // A bar drawn as a spike takes a width and no fill; one drawn as a solid takes
+        // no width. The globe asks this of its own layers (`check_globe`).
+        if space_of(spec) != SpaceKind::Globe {
+            check_spike(&mut out, spec, df, layer);
+        }
 
         if let Some(df) = df {
             check_slot_shape(&mut out, spec, df, layer);
@@ -1693,7 +1699,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_coord(&mut out, spec);
     check_brush(&mut out, spec, data, page);
     check_card(&mut out, spec, data);
-    check_space(&mut out, spec);
+    check_space(&mut out, spec, data);
     check_cube_height(&mut out, spec, data);
     check_floor(&mut out, spec, data);
     check_polar(&mut out, spec);

@@ -79,7 +79,9 @@ category.}
 path can turn back and cross itself.}
 \item{\code{area}}{Fills the region between the line and the baseline.}
 \item{\code{bar}}{A rectangle from the baseline to the value. How large each
-category is.}
+category is. On a \code{\link[=globe]{globe()}}, and in \code{\link[=space]{space()}} when \code{x} or \code{y} holds
+numbers that no transform cuts into cells, it is a spike: a line from the
+floor to the value, as wide as \code{size} sets.}
 \item{\code{step}}{A line of horizontal and vertical pieces: each value stays
 level until the next row, then the line goes straight up or down.}
 \item{\code{interval}}{A segment from a low value to a high one. Needs a pair, so

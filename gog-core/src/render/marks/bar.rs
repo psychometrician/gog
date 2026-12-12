@@ -469,12 +469,21 @@ impl SvgRenderer {
         // does flat: the same air beside a column whichever way its floor was made.
         let slot_fill = layer.style.gap.map_or(0.80, |g| 1.0 - g);
         let cut_fill = layer.style.gap.map_or(1.0, |g| 1.0 - g);
-        let Some((x0s, x1s)) = super::cell_edges(
-            df, (crate::transform::CELL_START, crate::transform::CELL_END),
-            x_field, cat_x, slot_fill, cut_fill) else { return };
-        let Some((y0s, y1s)) = super::cell_edges(
-            df, (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER),
-            y_field, cat_y, slot_fill, cut_fill) else { return };
+        let edges = (
+            super::cell_edges(df, (crate::transform::CELL_START, crate::transform::CELL_END),
+                x_field, cat_x, slot_fill, cut_fill),
+            super::cell_edges(df, (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER),
+                y_field, cat_y, slot_fill, cut_fill),
+        );
+        // **A floor axis that owns no cell stands a spike** (ruled 2026-12-12): a
+        // number or a date nothing cut is a point, so the bar there is a line at its
+        // place, the globe's spike in the cube. A width would have to come from the
+        // gaps between unrelated rows, which is why it is not a thin column.
+        let (Some((x0s, x1s)), Some((y0s, y1s))) = edges else {
+            self.write_spikes_3d(svg, layer, df, whole, xs, ys, zs, x_field, y_field, z_field,
+                cat_x, cat_y, color_map, ramp, clip, scene, z_base);
+            return;
+        };
 
         let n = z_col.len().min(x0s.len()).min(y0s.len());
         if n == 0 { return; }
@@ -544,6 +553,53 @@ impl SvgRenderer {
         writeln!(svg, "  </g>").unwrap();
     }
 
+    /// A `bar` in the cube on a floor axis that owns no cell: a **spike**, a line
+    /// standing at the row's place from the base to its value (ruled 2026-12-12).
+    ///
+    /// The globe's spike read in the cube: a number on the floor is a point, as a
+    /// longitude and a latitude are, so the bar has a place and no footprint. A
+    /// category on the other axis puts it at its slot's center. Width and opacity
+    /// are the stroke's (`StrokeRows`), so `size` and `opacity` set or map them
+    /// row by row, as on every mark drawn one stroke per row; the color is the
+    /// column's, as for a solid bar. Painted far foot first, the cube's rule.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn write_spikes_3d(
+        &self, svg: &mut String, layer: &Layer, df: &DataFrame, whole: &Whole<'_>,
+        xs: (f64, f64), ys: (f64, f64), zs: (f64, f64),
+        x_field: &str, y_field: &str, z_field: &str,
+        cat_x: Option<&[String]>, cat_y: Option<&[String]>,
+        color_map: &HashMap<String, String>,
+        ramp: &[String],
+        clip: &str,
+        scene: &Scene,
+        z_base: f64,
+    ) {
+        let (Some(z_col), Some(px), Some(py)) = (
+            df.float_col(z_field),
+            super::floor_places(df, x_field, cat_x),
+            super::floor_places(df, y_field, cat_y),
+        ) else { return };
+        let n = z_col.len().min(px.len()).min(py.len());
+        if n == 0 { return; }
+        let base = unit_norm(crate::render::clamp_in(z_base, zs), zs);
+        let each = super::StrokeRows::resolve(layer, df, whole, SPIKE_WIDTH, SPIKE_OPACITY);
+        let paint = SpikeColor::resolve(layer, df, whole, color_map, ramp);
+        let order = super::floor_order(n, &px, &px, &py, &py, xs, ys, base, scene);
+
+        writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+        for i in order {
+            let (nx, ny, top) = (unit_norm(px[i], xs), unit_norm(py[i], ys), unit_norm(z_col[i], zs));
+            if ![nx, ny, top].iter().all(|v| v.is_finite()) { continue; }
+            let a = scene.to_screen(nx, ny, base);
+            let b = scene.to_screen(nx, ny, top);
+            writeln!(svg,
+                r##"    <line x1="{:.2}" y1="{:.2}" x2="{:.2}" y2="{:.2}" stroke="{}" stroke-width="{}" stroke-opacity="{:.3}" stroke-linecap="round"/>"##,
+                a.x, a.y, b.x, b.y, paint.at(i), each.width(i), each.opacity(i)
+            ).unwrap();
+        }
+        writeln!(svg, "  </g>").unwrap();
+    }
+
     /// A `bar` on the globe: a **spike** standing at its place, measuring from
     /// the surface out along the radius — the one direction the sphere has
     /// that its flattening does not, and the cube's own `z` reading
@@ -579,14 +635,10 @@ impl SvgRenderer {
             return;
         }
 
-        let st = &layer.style;
-        let stroke_w = st.size.unwrap_or(2.5);
-        let stroke_o = st.opacity.unwrap_or(0.9);
-        let set_color = super::set_color(layer);
-        let color_labels = layer.encodings.get(&Channel::Color).and_then(|c| df.str_col(&c.field));
-        let color_vals = layer.encodings.get(&Channel::Color).and_then(|c| df.float_col(&c.field));
-        let color_scale = whole.channel_scale(layer, &Channel::Color);
-        let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
+        // A spike's width and opacity are a stroke's, set or mapped row by row, and
+        // shared with the cube's spike (ruled 2026-12-12).
+        let each = super::StrokeRows::resolve(layer, df, whole, SPIKE_WIDTH, SPIKE_OPACITY);
+        let paint = SpikeColor::resolve(layer, df, whole, color_map, ramp);
 
         // Every visible spike, far foot first.
         let mut pieces: Vec<(f64, usize, (f64, f64), (f64, f64))> = Vec::new();
@@ -604,24 +656,55 @@ impl SvgRenderer {
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
         for (_, i, from, tip) in pieces {
-            let ramped: String;
-            let color: &str = if let Some(labels) = color_labels {
-                let lbl = labels.get(i).map(String::as_str).unwrap_or("");
-                color_map.get(lbl).map(String::as_str).unwrap_or_else(|| PALETTE_GOG[0])
-            } else if let Some(cv) = color_vals {
-                let f = color_scale.fraction(cv.get(i).copied().unwrap_or(f64::NAN));
-                ramped = crate::render::palette::ramp_at(&stops, f);
-                &ramped
-            } else if let Some(c) = &set_color {
-                c
-            } else {
-                PALETTE_GOG[0]
-            };
             writeln!(svg,
-                r##"    <line x1="{:.2}" y1="{:.2}" x2="{:.2}" y2="{:.2}" stroke="{color}" stroke-width="{stroke_w}" stroke-opacity="{stroke_o:.3}" stroke-linecap="round"/>"##,
-                from.0, from.1, tip.0, tip.1
+                r##"    <line x1="{:.2}" y1="{:.2}" x2="{:.2}" y2="{:.2}" stroke="{}" stroke-width="{}" stroke-opacity="{:.3}" stroke-linecap="round"/>"##,
+                from.0, from.1, tip.0, tip.1, paint.at(i), each.width(i), each.opacity(i)
             ).unwrap();
         }
         writeln!(svg, "  </g>").unwrap();
+    }
+}
+
+/// A spike's width and opacity when nothing sets or maps them, on the globe and in
+/// the cube alike: a line wide enough to read against a turned sphere.
+const SPIKE_WIDTH: f64 = 2.5;
+const SPIKE_OPACITY: f64 = 0.9;
+
+/// The color of each spike: the category's, the ramp's for a number, the set color,
+/// or the first of the palette. One reading for the globe's spike and the cube's.
+struct SpikeColor<'a> {
+    labels: Option<&'a [String]>,
+    values: Option<&'a [f64]>,
+    scale: crate::scale::ChannelScale,
+    stops: Vec<&'a str>,
+    set: Option<String>,
+    color_map: &'a HashMap<String, String>,
+}
+
+impl<'a> SpikeColor<'a> {
+    fn resolve(
+        layer: &Layer, df: &'a DataFrame, whole: &Whole<'_>,
+        color_map: &'a HashMap<String, String>, ramp: &'a [String],
+    ) -> Self {
+        let on = layer.encodings.get(&Channel::Color);
+        SpikeColor {
+            labels: on.and_then(|c| df.str_col(&c.field)).map(Vec::as_slice),
+            values: on.and_then(|c| df.float_col(&c.field)).map(Vec::as_slice),
+            scale: whole.channel_scale(layer, &Channel::Color),
+            stops: ramp.iter().map(String::as_str).collect(),
+            set: super::set_color(layer),
+            color_map,
+        }
+    }
+
+    fn at(&self, i: usize) -> String {
+        if let Some(labels) = self.labels {
+            let lbl = labels.get(i).map(String::as_str).unwrap_or("");
+            return self.color_map.get(lbl).cloned().unwrap_or_else(|| PALETTE_GOG[0].to_string());
+        }
+        if let Some(vals) = self.values {
+            return ramp_at(&self.stops, self.scale.fraction(vals.get(i).copied().unwrap_or(f64::NAN)));
+        }
+        self.set.clone().unwrap_or_else(|| PALETTE_GOG[0].to_string())
     }
 }

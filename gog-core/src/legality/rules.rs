@@ -233,7 +233,12 @@ pub fn rule_for(mark: &Mark, channel: &Channel) -> Rule {
             // numeric color splits nothing, so it gives `stack` and `dodge` no
             // groups (`collision::splits_of`).
             Color => rule(Can, Either, Some(Either)).settable(),
-            Size => CANNOT,  // bar extent is y; size would be redundant
+            // A spike's line width (ruled 2026-12-12). A bar is drawn as a spike on
+            // the globe and in the cube on a floor of numbers, and a spike is a line,
+            // so it takes a width as every stroke does. A solid bar's width is its
+            // slot's, so `check_spike` refuses `size` there; the length is the measure
+            // either way.
+            Size => rule(Can, Continuous, Some(Continuous)).settable(),
             Shape => CANNOT, // a bar has no glyph
             Pattern => rule(Can, Discrete, Some(Discrete)).settable(), // one hatch per category
             // Each row is its own rectangle, so `group` joins nothing. It splits

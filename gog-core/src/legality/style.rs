@@ -331,7 +331,11 @@ pub(super) fn check_style(
                 message: format!(
                     "gog: `style({c} = {written})` — {} {m} has no {c} to set. \
                      Remove it, or use a mark that has one: {}.",
-                    article(m), code_list_or(&marks_that_take(&channel, false))
+                    article(m), code_list_or(&marks_that_take(&channel, false).into_iter()
+                        // A bar's size is a spike's width, refused on the solid bar a
+                        // flat plot draws, so it is not offered as the way out.
+                        .filter(|t| !(channel == Channel::Size && *t == "bar"))
+                        .collect::<Vec<_>>())
                 ),
             });
             continue;
@@ -385,6 +389,7 @@ pub(super) fn check_style(
                             Mark::Step | Mark::Interval | Mark::Rule | Mark::Edge =>
                                 "the stroke width, default 1.5",
                             Mark::Text => "the font size, default 13",
+                            Mark::Bar => "the spike width, default 2.5",
                             _ => "the point radius, default 4.5",
                         }
                     )

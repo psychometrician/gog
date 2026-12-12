@@ -5877,7 +5877,10 @@ def _feature(p):
     raise AssertionError("drew")
 assert "use a mark that maps it: `line`, `area`, `bar`" in _feature(_ft + text + x(col.v) + y(col.w) + label(col.g)
                                                              + pattern(col.g))
-assert "use a mark that has one: `point`, `line`" in _feature(_ft + bar + x(col.g) + y(col.v) + style(size=3))
+assert "use a mark that has one: `point`, `line`" in _feature(_ft + area + x(col.v) + y(col.w) + style(size=3))
+# A bar takes a width only as a spike, so a solid one is told that rather than
+# offered other marks (ruled 2026-12-12).
+assert "a bar is a line only where it is a spike" in _feature(_ft + bar + x(col.g) + y(col.v) + style(size=3))
 # An edge's positions come from the layout, and the network says so alone.
 assert "cannot be bound to `edge`" not in _feature(_ft + edge + x(col.v) + y(col.w) + network())
 ok("a missing feature is refused toward the marks that have it")
@@ -6921,17 +6924,23 @@ _refused(lambda: data(_c3, name="c3") + bar * dodge + x(col.food) + y(col.nutrie
 _refused(lambda: data(_c3, name="c3") + point * jitter + x(col.food) + y(col.nutrient) + z(col.amount),
          "in `space()` is valid grammar")
 _refused(lambda: data(_c3, name="c3") + bar * count + x(col.food) + space(), "needs `y()`")
-# A solid in the cube needs a cell of the floor, and a number owns none, so it
-# is refused rather than drawn as an empty cube (ruled 2026-12-11). A whisker's
-# two ends there come only from a transform that computes them.
+# A solid in the cube needs a cell of the floor, and a number owns none, so a
+# box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
+# bar there is a spike, a line as wide as `size` sets, and `range` stands a
+# whisker at each point of the floor; `bounds` stays refused (ruled 2026-12-12).
 _n3 = {"a": [1.0, 1.0, 2.0, 2.0], "b": [1.0, 2.0, 1.0, 2.0], "h": [1.0, 2.0, 3.0, 4.0],
        "lo": [0.5, 1.5, 2.5, 3.5], "p": ["u", "u", "v", "v"], "q": ["s", "t", "s", "t"]}
-_refused(lambda: data(_n3, name="n3") + bar + x(col.a) + y(col.b) + z(col.h),
-         "hold numbers, which own no cell there, so no bar would be drawn")
+_spikes = render_svg(data(_n3, name="n3") + bar + x(col.a) + y(col.b) + z(col.h) + size(col.h))
+_widths = sorted(float(w) for w in re.findall(
+    r'stroke-width="([0-9.]+)" stroke-opacity="0.900" stroke-linecap="round"', _spikes))
+assert _widths == [1.0, 2.67, 4.33, 6.0], f"a spike on a numeric floor should take its row's width, got {_widths}"
+_refused(lambda: data(_n3, name="n3") + bar + x(col.p) + y(col.q) + z(col.h) + style(size=2),
+         "a bar is a line only where it is a spike")
 _refused(lambda: data(_n3, name="n3") + box + x(col.a) + y(col.q) + z(col.h),
          "a `box` in the cube needs a cell of the floor")
-_refused(lambda: data(_n3, name="n3") + interval * range + x(col.a) + y(col.q) + z(col.h),
-         "an `interval` in the cube needs a cell")
+_whiskers = render_svg(data(_n3, name="n3") + interval * range + x(col.a) + y(col.q) + z(col.h))
+assert _whiskers.count('stroke="#4e79a7" stroke-width="1.5"') >= 4, \
+    "`interval * range` on a numeric floor should stand a whisker at each point"
 _refused(lambda: data(_n3, name="n3") + interval * bounds(col.lo, col.h) + x(col.p) + y(col.q) + z(col.h),
          "`interval * bounds` in the cube is valid grammar")
 assert "<path " in render_svg(data(_n3, name="n3") + bar * bin * mean + x(col.a) + y(col.b) + z(col.h)), \

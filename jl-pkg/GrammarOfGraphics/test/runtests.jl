@@ -5121,6 +5121,10 @@ end
     @test occursin("use a mark that maps it: `line`, `area`, `bar`",
                    said(data(t) + text + x(:v) + y(:w) + label(:g) + pattern(:g)))
     @test occursin("use a mark that has one: `point`, `line`",
+                   said(data(t) + area + x(:v) + y(:w) + style(size = 3)))
+    # A bar takes a width only as a spike, so a solid one is told that rather than
+    # offered other marks (ruled 2026-12-12).
+    @test occursin("a bar is a line only where it is a spike",
                    said(data(t) + bar + x(:g) + y(:v) + style(size = 3)))
     # An edge's positions come from the layout, and the network says so alone.
     edged = said(data(t) + edge + x(:v) + y(:w) + network())
@@ -5957,14 +5961,19 @@ end
     @refuses render_svg(data(c3; name = "c3") + bar * dodge + x(:food) + y(:nutrient) + z(:amount) + color(:method)) "in `space()` is valid grammar"
     @refuses render_svg(data(c3; name = "c3") + point * jitter + x(:food) + y(:nutrient) + z(:amount)) "in `space()` is valid grammar"
     @refuses render_svg(data(c3; name = "c3") + bar * count + x(:food) + space()) "needs `y()`"
-    # A solid in the cube needs a cell of the floor, and a number owns none, so it
-    # is refused rather than drawn as an empty cube (ruled 2026-12-11). A whisker's
-    # two ends there come only from a transform that computes them.
+    # A solid in the cube needs a cell of the floor, and a number owns none, so a
+    # box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
+    # bar there is a spike, a line as wide as `size` sets, and `range` stands a
+    # whisker at each point of the floor; `bounds` stays refused (ruled 2026-12-12).
     n3 = data((a = [1.0, 1.0, 2.0, 2.0], b = [1.0, 2.0, 1.0, 2.0], h = [1.0, 2.0, 3.0, 4.0],
                lo = [0.5, 1.5, 2.5, 3.5], p = ["u", "u", "v", "v"], q = ["s", "t", "s", "t"]); name = "n3")
-    @refuses render_svg(n3 + bar + x(:a) + y(:b) + z(:h)) "hold numbers, which own no cell there, so no bar would be drawn"
+    spikes = render_svg(n3 + bar + x(:a) + y(:b) + z(:h) + size(:h))
+    widths = sort([parse(Float64, m[1]) for m in eachmatch(r"stroke-width=\"([0-9.]+)\" stroke-opacity=\"0.900\" stroke-linecap=\"round\"", spikes)])
+    @test widths == [1.0, 2.67, 4.33, 6.0]
+    @refuses render_svg(n3 + bar + x(:p) + y(:q) + z(:h) + style(size = 2)) "a bar is a line only where it is a spike"
     @refuses render_svg(n3 + box + x(:a) + y(:q) + z(:h)) "a `box` in the cube needs a cell of the floor"
-    @refuses render_svg(n3 + interval * range + x(:a) + y(:q) + z(:h)) "an `interval` in the cube needs a cell"
+    whiskers = render_svg(n3 + interval * range + x(:a) + y(:q) + z(:h))
+    @test Base.count("stroke=\"#4e79a7\" stroke-width=\"1.5\"", whiskers) >= 4
     @refuses render_svg(n3 + interval * bounds(:lo, :h) + x(:p) + y(:q) + z(:h)) "`interval * bounds` in the cube is valid grammar"
     @test occursin("<path ", render_svg(n3 + bar * bin * mean + x(:a) + y(:b) + z(:h)))
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g") + point * count + x(:lon) + map()) "would be drawn as degrees"

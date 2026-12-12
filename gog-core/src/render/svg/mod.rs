@@ -2195,7 +2195,11 @@ impl SvgRenderer {
         let has_plain_bar = spec.layers.iter().any(|l| {
             l.mark == Mark::Bar && !l.transforms.iter().any(|t| *t == Transform::Bin)
         });
-        let has_any_bar = spec.layers.iter().any(|l| l.mark == Mark::Bar);
+        // **In the cube a bar measures along `z`** (ruled 2026-12-12), so neither
+        // floor axis reaches zero for it: that is `z`'s stretch, below. A spike on
+        // a floor of `life` drew a `y` axis from 0 that no row came near.
+        let bar_on_z = spec.layers.iter().any(|l| l.mark == Mark::Bar);
+        let has_any_bar = !is_3d && bar_on_z;
 
         // A mark read from a baseline must have that baseline on the axis, or
         // the fill runs off the panel edge and reads as a floating band. `bar`
@@ -2798,7 +2802,7 @@ impl SvgRenderer {
             // zero; a measured field does not (a volcano 94 m high where the survey
             // stops), so a terraced `contour` keeps the axis its values give, and
             // its lowest wall stands on the cube's bottom.
-            let from_zero = has_any_bar || spec.layers.iter().any(|l|
+            let from_zero = bar_on_z || spec.layers.iter().any(|l|
                 crate::legality::banded_surface(l) && !l.transforms.contains(&Transform::Contour));
             // A floor layer lies at the bottom of the cube and adds nothing to the
             // `z` range, even when its table holds a column of the height's name

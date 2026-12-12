@@ -78,6 +78,7 @@ gog에는 차트 종류를 나타내는 기본 단위(atom)가 없습니다. 예
 | 3차원 그래프의 small multiples | 3차원 그래프를 그리는 문장 아무것에나 <code>&#124; facet(category)</code>를 붙입니다. 패널마다 정육면체(cube)가 하나씩 들어가며, 모든 정육면체를 같은 각도에서 그립니다. |
 | 3-D scatter | `point + x(a) + y(b) + z(c)`. 보는 각도는 `space(turn = , tilt = )`로 정합니다. |
 | 3-D trajectory / space curve | `path + x(a) + y(b) + z(c)`. 정육면체 안에서 행을 데이터에 놓인 순서대로 잇습니다. |
+| 3-D stem plot / needle plot | `bar + x(a) + y(b) + z(c)`. `a`와 `b`에 숫자가 들어 있을 때, 행마다 그 자리에 바닥에서 `c`까지 뻗은 가시(spike)를 하나씩 그립니다([숫자로 된 바닥](space.qmd#a-floor-of-numbers)). |
 | Surface plot / wireframe | `surface + x(a) + y(b) + z(c)`. (x, y) 교차점(crossing)마다 행이 하나씩 있는 데이터로 그립니다. 그런 데이터에서는 모든 `a` 값이 모든 `b` 값과 한 번씩 짝을 이룹니다. `style(border_color = "white")`를 쓰면 mesh 선이 그려지고, `color(c)`를 쓰면 높이에 따라 곡면(sheet)의 색이 달라집니다. |
 | Terrain / elevation / bathymetry | 위의 surface plot과 같은 문장입니다. 평면 위의 높이는 그 높이가 무엇을 뜻하든 `surface`로 그립니다. |
 | Response surface | `surface + x(a) + y(b) + z(response)`. 실험 설계의 조건을 가로세로로 늘어놓은 데이터로 그리며, `a`와 `b`는 숫자로 저장해 두어야 합니다. 범주형(categorical) 열로는 곡면을 그릴 수 없기 때문입니다. 적합한 모형으로 그리려면, 먼저 그 모형으로 가로세로로 늘어선 지점의 값을 예측해 데이터를 만들고, 그 데이터로 그리십시오. |

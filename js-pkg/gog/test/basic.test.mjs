@@ -5607,8 +5607,14 @@ test("a missing feature is refused toward the marks that have it", () => {
     (e) => e.message.includes("use a mark that maps it: `line`, `area`, `bar`")
   );
   assert.throws(
-    () => render_svg(plot(data(t), bar, x(col.g), y(col.v), style({ size: 3 }))),
+    () => render_svg(plot(data(t), area, x(col.v), y(col.w), style({ size: 3 }))),
     (e) => e.message.includes("use a mark that has one: `point`, `line`")
+  );
+  // A bar takes a width only as a spike, so a solid one is told that rather than
+  // offered other marks (ruled 2026-12-12).
+  assert.throws(
+    () => render_svg(plot(data(t), bar, x(col.g), y(col.v), style({ size: 3 }))),
+    (e) => e.message.includes("a bar is a line only where it is a spike")
   );
   // An edge's positions come from the layout, and the network says so alone.
   assert.throws(
@@ -6746,17 +6752,23 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
   refuses(() => render_svg(plot(d, layer(point, jitter), x(col.food), y(col.nutrient), z(col.amount))),
     /in `space\(\)` is valid grammar/);
   refuses(() => render_svg(plot(d, layer(bar, count), x(col.food), space())), /needs `y\(\)`/);
-  // A solid in the cube needs a cell of the floor, and a number owns none, so it
-  // is refused rather than drawn as an empty cube (ruled 2026-12-11). A whisker's
-  // two ends there come only from a transform that computes them.
+  // A solid in the cube needs a cell of the floor, and a number owns none, so a
+  // box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
+  // bar there is a spike, a line as wide as `size` sets, and `range` stands a
+  // whisker at each point of the floor; `bounds` stays refused (ruled 2026-12-12).
   const n3 = data({ a: [1, 1, 2, 2], b: [1, 2, 1, 2], h: [1, 2, 3, 4], lo: [0.5, 1.5, 2.5, 3.5],
     p: ["u", "u", "v", "v"], q: ["s", "t", "s", "t"] }, { name: "n3" });
-  refuses(() => render_svg(plot(n3, bar, x(col.a), y(col.b), z(col.h))),
-    /hold numbers, which own no cell there, so no bar would be drawn/);
+  const spikes = render_svg(plot(n3, bar, x(col.a), y(col.b), z(col.h), size(col.h)));
+  const widths = [...spikes.matchAll(/stroke-width="([0-9.]+)" stroke-opacity="0.900" stroke-linecap="round"/g)]
+    .map((m) => Number(m[1])).sort((a, b) => a - b);
+  assert.deepEqual(widths, [1, 2.67, 4.33, 6], "a spike on a numeric floor takes its row's width");
+  refuses(() => render_svg(plot(n3, bar, x(col.p), y(col.q), z(col.h), style({ size: 2 }))),
+    /a bar is a line only where it is a spike/);
   refuses(() => render_svg(plot(n3, box, x(col.a), y(col.q), z(col.h))),
     /a `box` in the cube needs a cell of the floor/);
-  refuses(() => render_svg(plot(n3, layer(interval, range), x(col.a), y(col.q), z(col.h))),
-    /an `interval` in the cube needs a cell/);
+  const whiskers = render_svg(plot(n3, layer(interval, range), x(col.a), y(col.q), z(col.h)));
+  assert.ok(whiskers.split('stroke="#4e79a7" stroke-width="1.5"').length - 1 >= 4,
+    "`interval * range` on a numeric floor stands a whisker at each point");
   refuses(() => render_svg(plot(n3, layer(interval, bounds(col.lo, col.h)), x(col.p), y(col.q), z(col.h))),
     /`interval \* bounds` in the cube is valid grammar/);
   assert.ok(render_svg(plot(n3, layer(bar, bin, mean), x(col.a), y(col.b), z(col.h))).includes("<path "),

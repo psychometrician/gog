@@ -4979,6 +4979,100 @@ fn a_power_scale_on_a_globe_spike_draws_as_the_square_root_does() {
     assert_ne!(lines(&scaled.svg), lines(&plain.svg), "and differs from the plain value");
 }
 
+/// **A bar on a floor of numbers in the cube stands a spike** (ruled 2026-12-12),
+/// the globe's spike read in the cube: one line per row from the floor to its
+/// value, at the row's own place, or at its category's slot center on a mixed
+/// floor. `size` maps the width as on every stroke, and the key draws lines. The
+/// globe's spike takes `size` the same way, and an unsized one keeps its 2.5.
+#[test]
+fn a_bar_on_a_floor_of_numbers_stands_a_spike_and_takes_a_width() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let t: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 2.0, 3.0])
+        .with_float("b", vec![1.0, 3.0, 2.0])
+        .with_str("g", s(&["p", "q", "p"]))
+        .with_float("h", vec![2.0, 4.0, 6.0]))]);
+    let cube = |x: &str, layer: Layer| PlotSpec::new().data("t").x(x).y("b").z("h")
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default())).layer(layer);
+    let globe = |layer: Layer| PlotSpec::new().data("t").x("a").y("b").z("h")
+        .coord(CoordSpace::Globe(crate::ir::GlobeView::default())).layer(layer);
+    let num = |l: &str, key: &str| -> f64 {
+        l.split(&format!("{key}=\"")).nth(1).and_then(|r| r.split('"').next())
+            .and_then(|v| v.parse().ok()).unwrap()
+    };
+    // Each spike, as (width, length on the page): the marks' lines, which are the
+    // ones drawn at the spike's opacity.
+    let spikes = |svg: &str| -> Vec<(f64, f64)> {
+        svg.split("<line ").skip(1).filter(|l| l.contains("stroke-opacity=\"0.900\""))
+            .map(|l| (num(l, "stroke-width"),
+                (num(l, "x2") - num(l, "x1")).hypot(num(l, "y2") - num(l, "y1"))))
+            .collect()
+    };
+    let plain = SvgRenderer::default().draw(&cube("a", Layer::new(Mark::Bar)), &t).svg;
+    let drawn = spikes(&plain);
+    assert_eq!(drawn.len(), 3, "one spike per row: {drawn:?}");
+    assert!(drawn.iter().all(|&(w, len)| w == 2.5 && len > 0.0), "{drawn:?}");
+    assert!(!plain.contains("<polygon"), "a spike is no solid");
+    let mixed = spikes(&SvgRenderer::default().draw(&cube("g", Layer::new(Mark::Bar)), &t).svg);
+    assert_eq!(mixed.len(), 3, "a category beside a number stands a spike too: {mixed:?}");
+
+    let mut sized = Layer::new(Mark::Bar);
+    sized.style.size = Some(5.0);
+    let set = spikes(&SvgRenderer::default().draw(&cube("a", sized.clone()), &t).svg);
+    assert!(set.len() == 3 && set.iter().all(|&(w, _)| w == 5.0), "{set:?}");
+    let mapped = SvgRenderer::default()
+        .draw(&cube("a", Layer::new(Mark::Bar).encode(Channel::Size, "h")), &t).svg;
+    let widths: Vec<f64> = spikes(&mapped).iter().map(|&(w, _)| w).collect();
+    let mut sorted = widths.clone();
+    sorted.sort_by(f64::total_cmp);
+    sorted.dedup();
+    assert_eq!(sorted.len(), 3, "three rows, three widths: {widths:?}");
+    // The key draws each width as a line, as a stroke's does, not as a circle.
+    assert!(mapped.matches("stroke-opacity=\"0.820\" stroke-linecap=\"round\"").count() == 3,
+        "the size key is three lines");
+
+    let on_globe = |layer: Layer| spikes(&SvgRenderer::default().draw(&globe(layer), &t).svg);
+    assert!(on_globe(Layer::new(Mark::Bar)).iter().all(|&(w, _)| w == 2.5));
+    assert!(on_globe(sized).iter().all(|&(w, _)| w == 5.0), "the globe's spike takes `size`");
+    let globe_widths: Vec<f64> = on_globe(Layer::new(Mark::Bar).encode(Channel::Size, "h"))
+        .iter().map(|&(w, _)| w).collect();
+    assert!(globe_widths.windows(2).any(|p| p[0] != p[1]), "and maps it: {globe_widths:?}");
+
+    // A bar in the cube measures along `z`, so its floor axes keep the data's
+    // own range (ruled 2026-12-12): a floor of life expectancies from 41 to 43
+    // drew `x` and `y` from 0, every spike crowded into one far corner.
+    let far = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![41.0, 42.0, 43.0])
+        .with_float("b", vec![41.0, 43.0, 42.0])
+        .with_str("g", s(&["p", "q", "p"]))
+        .with_float("h", vec![2.0, 4.0, 6.0]))]);
+    let floor = SvgRenderer::default().draw(&cube("a", Layer::new(Mark::Bar)), &far).svg;
+    assert!(!floor.contains(">10<") && !floor.contains(">20<") && floor.contains(">42<"),
+        "the floor should run over 41 to 43, not from 0:\n{floor}");
+    assert!(floor.contains(">0<"), "`z` still reaches the spikes' foot at 0");
+}
+
+/// **A whisker on a floor of numbers stands at each point** (ruled 2026-12-12):
+/// `interval * range` groups the rows by their exact place, `x` and `y`
+/// together, and stands one upright whisker at each, capped by a short cross.
+#[test]
+fn a_whisker_on_a_floor_of_numbers_stands_at_each_point() {
+    let t: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 1.0, 2.0, 2.0, 3.0, 3.0])
+        .with_float("b", vec![1.0, 1.0, 2.0, 2.0, 1.0, 1.0])
+        .with_float("h", vec![4.0, 7.0, 5.0, 6.0, 2.0, 3.0]))]);
+    let spec = PlotSpec::new().data("t").x("a").y("b").z("h")
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default()))
+        .layer(Layer::new(Mark::Interval).transform(Transform::Range));
+    let svg = SvgRenderer::default().draw(&spec, &t).svg;
+    // Each whisker is its span and two caps of two arms: five lines, at the
+    // whisker's own width.
+    let marks = svg.split("<line ").skip(1)
+        .filter(|l| l.contains("stroke-width=\"1.5\"") && l.contains("stroke-opacity=\"1.000\""))
+        .count();
+    assert_eq!(marks, 15, "three places, three whiskers of five lines");
+}
+
 /// **The raised bands** (ruled 2026-12-06). `surface * density(levels = 4)` draws one
 /// terrace per level, each the region `zone` fills, with walls along its contours.
 /// From above the stack is painted bottom up, each level's walls before its

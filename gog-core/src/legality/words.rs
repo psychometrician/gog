@@ -170,6 +170,9 @@ pub(super) fn channels_that_carry(mark: &Mark, asked: &Channel, actual: VarType)
     [Channel::Color, Channel::Size, Channel::Shape, Channel::Pattern, Channel::Opacity]
         .iter()
         .filter(|c| *c != asked)
+        // A bar's size is a spike's line width, refused on a solid bar, so it is
+        // never the general way to show a column on a bar (ruled 2026-12-12).
+        .filter(|c| !(*mark == Mark::Bar && **c == Channel::Size))
         .filter(|c| {
             let r = rule_for(mark, c);
             r.obligation != Obligation::Cannot

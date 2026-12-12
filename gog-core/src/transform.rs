@@ -2364,34 +2364,27 @@ pub fn pairs2d(
     kind: &Transform, conf: Option<&ConfidenceSpec>, bx: Option<&BoxSpec>,
     rng: Option<&RangeSpec>, dev: Option<&DeviationSpec>,
 ) -> DataFrame {
-    // Both axes categorical and the value column numeric — all three already refused
-    // otherwise by `check_pair_summary`, so saying anything here would double a
-    // message the user has read.
-    let (Some(xs), Some(ys), Some(vs)) =
-        (df.str_col(x_field), df.str_col(y_field), df.float_col(val_field)) else {
+    // Both keys present and the value column numeric. A key is a category, or a
+    // number standing at its own place: a whisker in the cube on a floor of numbers
+    // groups the rows at each exact point (ruled 2026-12-12), as a zone's summary
+    // groups by a date or a grid's values.
+    let (Some(xk_in), Some(yk_in), Some(vs)) =
+        (CellKeys::of(df, x_field), CellKeys::of(df, y_field), df.float_col(val_field)) else {
         return DataFrame::new();
     };
-
-    // First-seen order on both axes, re-leveled by `keyed` below — `agg2d`'s rule,
-    // so a declared factor's order survives being summarized.
-    let mut keys: Vec<(String, String)> = Vec::new();
-    let mut cells: Vec<Vec<f64>> = Vec::new();
-    for ((a, b), &v) in xs.iter().zip(ys.iter()).zip(vs.iter()) {
-        if !v.is_finite() { continue; }
-        match keys.iter().position(|(p, q)| p == a && q == b) {
-            Some(i) => cells[i].push(v),
-            None => { keys.push((a.clone(), b.clone())); cells.push(vec![v]); }
-        }
-    }
+    let (firsts, members) = group_cells(&xk_in, &yk_in, |i| vs.get(i).is_some_and(|v| v.is_finite()));
+    let cells: Vec<Vec<f64>> = members.iter().map(|m| m.iter().map(|&i| vs[i]).collect()).collect();
 
     let level = conf.and_then(|s| s.level).unwrap_or(0.95);
     let tukey = bx.and_then(|s| s.whiskers.as_deref()) != Some("range");
 
-    let (mut xk, mut yk) = (Vec::new(), Vec::new());
+    // Each output row names its cell by the cell's first input row, so the key
+    // columns are written once, by `CellKeys::column`, as `agg2d` writes them.
+    let mut rows: Vec<usize> = Vec::new();
     let (mut vals, mut ctr) = (Vec::new(), Vec::new());
     let (mut lower, mut middle, mut upper) = (Vec::new(), Vec::new(), Vec::new());
-    for ((a, b), cell) in keys.iter().zip(cells.iter()) {
-        let mut push = |v: f64| { xk.push(a.clone()); yk.push(b.clone()); vals.push(v); };
+    for (&first, cell) in firsts.iter().zip(cells.iter()) {
+        let mut push = |v: f64| { rows.push(first); vals.push(v); };
         match kind {
             Transform::Confidence => {
                 let (lo, hi, c) = ci_of(cell, level);
@@ -2430,7 +2423,8 @@ pub fn pairs2d(
     if !lower.is_empty() {
         out = out.with_float("lower", lower).with_float("middle", middle).with_float("upper", upper);
     }
-    keyed(keyed(out, x_field, xk, df), y_field, yk, df)
+    let out = xk_in.column(out, x_field, &rows, df);
+    yk_in.column(out, y_field, &rows, df)
 }
 
 /// Cut the plane into **hexagons** and count what lands in each — Carr's tiling
@@ -10713,6 +10707,22 @@ mod tests {
         let spec = RangeSpec { low: Some(0.25), high: Some(0.75) };
         let out = pairs2d(&df, "a", "b", "v", &Transform::Range, None, None, Some(&spec), None);
         assert_eq!(out.float_col("v").unwrap(), &[3.25, 7.75]);
+    }
+
+    /// **A floor of numbers groups by each exact place** (ruled 2026-12-12): the
+    /// pair is computed over the rows that share a point, and the key columns come
+    /// back as numbers, a date keeping its unit.
+    #[test]
+    fn pairs2d_groups_a_floor_of_numbers_by_each_place() {
+        let df = DataFrame::new()
+            .with_float("a", vec![1.0, 1.0, 2.0, 2.0, -0.0, 0.0])
+            .with_time("d", vec![0.0, 0.0, 86_400.0, 86_400.0, 0.0, 0.0], crate::time::TimeUnit::Day)
+            .with_float("v", vec![4.0, 7.0, 5.0, 6.0, 1.0, 3.0]);
+        let out = pairs2d(&df, "a", "d", "v", &Transform::Range, None, None, None, None);
+        assert_eq!(out.float_col("a").unwrap(), &vec![1.0, 1.0, 2.0, 2.0, 0.0, 0.0],
+            "three places, a low and a high row each, `-0.0` and `0.0` one place");
+        assert_eq!(out.float_col("v").map(Vec::len), Some(6));
+        assert!(out.time_unit("d").is_some(), "the date keeps its unit");
     }
 
     #[test]

@@ -350,7 +350,9 @@ export const area = bareAtom("mark", { mark: "area" });
  * that says what to write instead.
  *
  * With a transform it draws a summary: `layer(bar, count)` counts the rows in
- * each category, and `layer(bar, bin)` is a histogram.
+ * each category, and `layer(bar, bin)` is a histogram. On a `globe()`, and in
+ * `space()` when `x` or `y` holds numbers that no transform cuts into cells,
+ * it is a spike: a line from the floor to the value, as wide as `size` sets.
  *
  * Write `bar` bare, without parentheses. Calling it, as `bar()`, throws a
  * `GogError`, because a mark takes no arguments.
@@ -1911,7 +1913,7 @@ export const repel = bareAtom("transform", { transform: "repel" });
  * Only a plot with a cube has a floor, so another layer must be drawn at a
  * height, from `z()` or a computed height. A `z()` written after the floor
  * layer is the plot's height, as any position is. A `bar`, `box` or `interval`
- * is already drawn over a cell of the floor, and a flat `surface` is drawn with
+ * already has its place on the floor, and a flat `surface` is drawn with
  * `zone`.
  *
  * Write `floor` bare, without parentheses. Calling it, as `floor()`, throws a
@@ -3207,7 +3209,9 @@ export const nest = callableAtom(new Atom("coord_nest", {}), (...raw) => {
  * surface. `z(col.<column>, { scale: "power", exponent: 0.5 })` sets the
  * length in proportion to the square root of the value instead, which
  * shortens the longest spikes the most. A log scale is refused on a spike: the surface stands for
- * zero, and a log scale has no zero.
+ * zero, and a log scale has no zero. A spike is 2.5 pixels wide:
+ * `style({ size: 1 })` sets another width, and `size(col.<column>)` gives each
+ * spike the width of its row.
  *
  * Where many rows share one place, `layer(zone, bin)` cuts the globe into
  * cells of longitude and latitude, the same cells it cuts on a flat plot and on
@@ -3573,8 +3577,10 @@ export function colour() {
  *
  * On `point` it is the radius, so a larger value draws a larger point; on
  * `text` it is the size of the letters. On `edge`, `interval` and `rule`,
- * which draw one stroke for each row, it is the width of each stroke. On
- * `line`, `step` and `path`, which join many rows into one stroke, the width
+ * which draw one stroke for each row, it is the width of each stroke, and so
+ * it is on a `bar` drawn as a spike, which is a line: on a `globe()`, and in
+ * `space()` when `x` or `y` holds numbers that no transform cuts into cells.
+ * A solid bar refuses it. On `line`, `step` and `path`, which join many rows into one stroke, the width
  * changes along the stroke, each piece taking the width of the rows it joins.
  * A legend decodes the sizes. To make
  * every mark one size, use the setting instead, `style({ size: 6 })`. On a
@@ -4326,8 +4332,8 @@ const BRITISH_SETTINGS = {
  * @param {number} [props.opacity] A number from 0 to 1, set as given: unlike
  *   the `opacity()` channel, there is no range of data to rescale from.
  * @param {number} [props.size] Pixels: a point's radius (4.5 unless set), a
- *   line's width (2 unless set), or the font size of a `text` label (13 unless
- *   set).
+ *   line's width (2 unless set), a spike's width (2.5 unless set), or the font
+ *   size of a `text` label (13 unless set).
  * @param {"circle"|"square"|"triangle"|"diamond"|"cross"|"star"|"wye"} [props.shape]
  *   The shape a point draws; `"wye"` is a Y shape.
  * @param {string} [props.border_color] The outline color of a filled mark. On

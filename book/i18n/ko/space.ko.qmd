@@ -321,6 +321,65 @@ data(gm_eras) + box + x(continent) + y(era) + z(life) +
 
 whisker 바깥의 작은 점은 이상값(outlier)이며, 저마다 자기 칸의 한가운데에 그려집니다. 이 두 마크를 평면 그래프에 그리는 방법은 [범위를 잇는 선(interval)](marks/interval.qmd) 장과 [상자(box)](marks/box.qmd) 장에서 설명합니다.
 
+## 숫자로 된 바닥 {#a-floor-of-numbers}
+
+지금까지 정육면체에서는 막대와 상자와 whisker를 모두 바닥의 칸 위에 그렸습니다. 범주는 저마다 칸을 하나씩 가지며, 숫자는 `bin`이 칸으로 나눕니다. 아무것도 나누지 않은 숫자에는 칸이 없습니다. 바닥의 두 위치 가운데 하나라도 이런 숫자이면, 막대는 바닥에서 값까지 뻗은 선 하나로 그려집니다. [지구본](globe.qmd#a-measure-along-the-radius)에서 가시(spike)처럼 뻗은 막대와 같습니다. [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube)에서 살펴본 `thermals` 데이터는 글라이더의 위치를 두 숫자 `east`와 `north`로 나타냅니다.
+
+```{r}
+data(thermals) + bar + x(east) + y(north) + z(altitude)
+```
+
+*"thermals에서: bar, x는 east, y는 north, z는 altitude."*
+
+행 340개가 저마다 막대 하나가 되어 글라이더가 있던 자리에 서고, 막대의 길이는 그 자리에서의 고도입니다. 이 막대는 선이므로 픽셀 단위의 굵기가 있습니다. 굵기는 2.5이며, `style(size = )`로 바꿀 수 있습니다. 막대가 340개나 되므로, 선을 가늘게 하고 글라이더마다 색을 다르게 하면 두 고리를 쉽게 구별할 수 있습니다.
+
+```{r}
+data(thermals) + bar + x(east) + y(north) + z(altitude) + color(glider) +
+  style(size = 1)
+```
+
+*"thermals에서: bar, x는 east, y는 north, z는 altitude, color는 glider별, size는 1."*
+
+Alpha는 가운데에서 330미터 떨어진 곳을, Bravo는 165미터 떨어진 곳을 돌았으므로, 바깥 고리가 Alpha이고 안쪽 고리가 Bravo입니다. Bravo는 2,513미터까지 올라가 Alpha의 2,084미터보다 더 높이 올랐습니다. `size(<열>)`을 쓰면 굵기에 열을 연결하여 행마다 굵기를 다르게 그립니다. 선이 아닌 막대는 자리의 폭이 곧 막대의 폭이므로, 이렇게 선으로 그리는 막대가 아니면 gog는 `size`를 거부합니다.
+
+막대는 바닥의 한 자리에서 셋째 숫자를 나타내므로, **3차원 stem plot**이 됩니다. 바닥에 범주가 놓인 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서는 줄기를 그리려고 `gap = 0.99`를 준 `bar * mean`을 썼습니다. 바닥에 숫자가 놓이면 그냥 `bar`가 줄기가 됩니다. `point` 레이어도 같은 세 위치를 받으므로, 막대마다 꼭대기에 점을 찍습니다. `gm_populous`에는 2007년에 인구가 가장 많았던 열 나라가 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(gm_populous)
+```
+
+```{r}
+data(gm_populous) + x(gdp, scale = "log") + y(life) + z(population) +
+  bar + point + color(continent)
+```
+
+*"인구가 가장 많은 열 나라에서: x는 log 척도의 gdp, y는 life, z는 population, bar 그리고 또 color가 continent별인 point."*
+
+중국과 인도는 인구가 저마다 10억 명이 넘으므로, 두 나라의 막대는 다른 나라보다 훨씬 높습니다. 나이지리아의 점은 열 나라 가운데 기대 수명이 가장 짧은 47세에 있고, 일본의 점은 가장 긴 83세에 있습니다. `color(continent)`는 `point` 뒤에 적었으므로 점에만 색을 칠합니다. 막대에는 스스로 정한 `color`가 없으므로 진한 회색으로 그려집니다. 색 범례가 있는 그래프에서는 이런 레이어를 모두 이 회색으로 그립니다([인코딩 범위](encoding-scope.qmd)).
+
+선이 아닌 입체 막대를 그리려면 먼저 바닥을 칸으로 나눕니다. `bar * bin * mean`은 칸마다 막대를 하나씩 그리며, 막대의 높이는 그 칸의 평균 고도입니다. `space(tilt = 70)`으로 더 높은 곳에서 내려다보면 막대가 서로를 덜 가립니다.
+
+```{r}
+data(thermals) + bar * bin * mean + x(east) + y(north) + z(altitude) +
+  space(tilt = 70)
+```
+
+*"thermals에서: bin과 mean으로 도출한 bar, x는 east, y는 north, z는 altitude, tilt는 70."*
+
+막대는 같은 고리 두 개를 이룹니다. 바깥쪽은 Alpha가 지나간 칸이고, 안쪽은 Bravo가 지나간 칸입니다. 가운데에는 행이 하나도 없으므로 막대가 없습니다.
+
+whisker도 같은 방식으로 한 자리에 그려집니다. `interval * range`는 바닥의 같은 자리에 있는 행끼리 묶고, 자리마다 whisker를 하나씩 세웁니다. [3차원 histogram](#the-3-d-histogram)에서 본 `gm_all` 표에는 모든 해의 모든 나라가 들어 있습니다. 바닥에 `year`와 `continent`를 놓으면, 자리 하나에는 한 해 동안 한 대륙에 속한 나라들이 들어갑니다.
+
+```{r}
+data(gm_all) + interval * range + x(year) + y(continent) + z(life) +
+  color(continent) + space(turn = 60)
+```
+
+*"gapminder 전체 연도에서: range로 도출한 interval, x는 year, y는 continent, z는 life, color는 continent별, turn은 60."*
+
+whisker는 그해 그 대륙에서 가장 짧은 기대 수명부터 가장 긴 기대 수명까지 이어집니다. 아프리카의 whisker는 길고 낮게 놓입니다. 1952년에는 30세에서 53세까지, 2007년에는 40세에서 76세까지입니다. 유럽의 whisker는 점점 짧아져서, 1952년에 29년이던 폭이 2007년에는 10년이 됩니다. 오세아니아에는 나라가 둘뿐이고 두 나라의 값은 많아야 2년 차이이므로, whisker가 양 끝의 cap보다 조금 길 뿐이어서 위쪽에 짧은 십자 모양으로 그려집니다. 두 행이 같은 자리에 놓이는 일이 없으면 범위마다 한 행의 값뿐이므로 whisker에 길이가 없습니다. gog는 그래도 문장대로 그래프를 그리며, 그렇다는 메시지를 함께 보여 줍니다.
+
 ## 바닥에 놓은 레이어 {#a-layer-on-the-floor}
 
 지금까지 정육면체에 그린 마크는 모두 저마다의 높이에 그려졌습니다. 바닥은 정육면체에서 `x`축과 `y`축이 놓인 아랫면입니다([보는 각도](#the-viewing-angle)). 레이어에 [`floor`](transforms.qmd#floor-a-layer-on-the-cubes-floor)를 쓰면 gog는 그 레이어를 이 바닥에 평평하게 그립니다. 이 레이어의 마크는 `x`와 `y`로 정한 위치에 그대로 놓이고, 높이는 없습니다. 바닥에 한 번 더 그린 점 구름은, 바로 위에서 빛을 비출 때 생기는 그 점 구름의 그림자처럼 보입니다. 아래 그래프에는 [`z`: 모음 하나 더](#z-one-more-vowel)에서 본 `iris_flowers` 데이터를 씁니다.
@@ -420,7 +479,7 @@ data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
 
 거부 메시지에는 위처럼 `color(species)`를 마크보다 앞에 적거나, `shape(species)`로 점에 품종을 나타내라는 안내가 나옵니다.
 
-`floor`는 바닥에 평평하게 그릴 수 있는 `point`, `path`, `text`, `zone` 네 마크에만 쓸 수 있습니다. `bar`, `box`, `interval`은 이미 바닥의 칸 하나 위에 그려지고 `z`를 따라 값을 나타내므로, 이 세 마크에는 `floor`를 쓸 수 없습니다. 정육면체가 없는 그래프에는 바닥도 없으므로, 평면 그래프에 `floor`를 쓴 문장은 gog가 거부합니다.
+`floor`는 바닥에 평평하게 그릴 수 있는 `point`, `path`, `text`, `zone` 네 마크에만 쓸 수 있습니다. `bar`, `box`, `interval`은 이미 바닥 위에 서서 `z`를 따라 값을 나타내므로, 이 세 마크에는 `floor`를 쓸 수 없습니다. 정육면체가 없는 그래프에는 바닥도 없으므로, 평면 그래프에 `floor`를 쓴 문장은 gog가 거부합니다.
 
 ```{r}
 #| error: true
@@ -575,25 +634,14 @@ data(gm_eras) + bar + x(continent) + y(era) + z(life)
 
 거부 메시지에는 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서처럼 칸마다 막대를 하나씩 그리는 `bar * sum`이나 `bar * mean`이 나옵니다. `color(sex)`처럼 칸마다 행을 여러 집단으로 나누는 열이 있으면, 메시지에는 `| facet()`, `play()`, `* stack`도 나옵니다. [데이터에 이미 들어 있는 개수](#counts-already-in-the-table)의 Titanic 그래프에서 본 것과 같습니다.
 
-막대와 상자와 whisker는 모두 바닥의 칸 하나에 그려집니다. 범주는 저마다 칸을 하나씩 가지며, 숫자는 `bin`이 칸으로 나눕니다. 아무것도 나누지 않은 숫자는 한 점이고, 점에는 칸이 없습니다. 그래서 바닥에 그런 숫자가 놓이면 gog는 막대도, 상자도, whisker도 거부합니다. `thermals` 데이터는 글라이더의 위치를 두 숫자 `east`와 `north`로 나타냅니다.
+상자는 몸통을 세울 칸이 있어야 하는데, 아무것도 나누지 않은 숫자에는 칸이 없습니다([숫자로 된 바닥](#a-floor-of-numbers)). 그래서 바닥에 숫자가 놓이면 gog는 상자를 거부합니다.
 
 ```{r}
 #| error: true
-data(thermals) + bar + x(east) + y(north) + z(altitude)
+data(gm_all) + box + x(year) + y(continent) + z(life)
 ```
 
-거부 메시지에는 세 가지 방법이 나옵니다. `bar * bin * mean`은 바닥을 칸으로 나누고 칸마다 막대를 하나씩 그리며, 막대의 높이는 그 칸의 평균 고도입니다. `space(tilt = 70)`으로 더 높은 곳에서 내려다보면 막대가 서로를 덜 가립니다.
-
-```{r}
-data(thermals) + bar * bin * mean + x(east) + y(north) + z(altitude) +
-  space(tilt = 70)
-```
-
-*"thermals에서: bin과 mean으로 도출한 bar, x는 east, y는 north, z는 altitude, tilt는 70."*
-
-막대는 고리 두 개를 이룹니다. Alpha는 가운데에서 330미터 떨어진 곳을, Bravo는 165미터 떨어진 곳을 돌았으므로, 바깥 고리는 Alpha가 지나간 칸이고 안쪽 고리는 Bravo가 지나간 칸입니다. 가운데에는 행이 하나도 없으므로 막대가 없습니다.
-
-`east`와 `north`를 글자로 저장하면 값마다 칸이 하나씩 생깁니다. `point`는 앞에서 turn을 390으로 정해 그린 thermals 그래프처럼 행마다 그 행의 위치에 점을 찍습니다. 바닥에 날짜가 놓여도 gog는 같은 방식으로 거부합니다. 정육면체에서 whisker의 두 끝은 `range`, `confidence`, `deviation`이 계산합니다. 그래서 `bounds`에 적은 두 열을 두 끝으로 삼는 whisker도 gog는 거부하며, 거부 메시지에는 whisker를 평면 그래프에 그리라는 안내가 나옵니다.
+거부 메시지에는 두 가지 방법이 나옵니다. `year`를 글자로 저장하면 연도마다 칸이 하나씩 생기고, `point`를 쓰면 행마다 그 행의 위치에 점을 찍습니다. 바닥에 놓인 날짜에도 칸이 없습니다. 막대는 가시처럼 선으로 그려지고, whisker는 날짜마다 세워지며, 상자는 거부됩니다. 정육면체에서 whisker의 두 끝은 `range`, `confidence`, `deviation`이 계산합니다. 그래서 `bounds`에 적은 두 열을 두 끝으로 삼는 whisker는 gog가 거부하며, 거부 메시지에는 whisker를 평면 그래프에 그리라는 안내가 나옵니다.
 
 정육면체에 그린 막대나 상자에는 `pattern`을 쓸 수 없으며, 그 이유는 [surface](marks/surface.qmd)에 쓸 수 없는 이유와 같습니다. 입체의 면은 저마다 다른 각도로 기울어 보이므로, 면에 쓰는 같은 pattern 값도 어떤 면에서는 다른 면보다 더 촘촘해 보입니다.
 
@@ -609,7 +657,7 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
 
 ## 정리 {#in-short}
 
-이 장에서는 정육면체 안에 그래프를 그렸습니다. `z`에 열을 연결하면 마크가 3차원 공간에 그려지고, 그래프가 처음 열릴 때의 각도는 `space(turn = , tilt = )`로 정합니다. 정육면체를 지나는 경로는 `path`로 그리며, `line`을 쓴 문장은 gog가 거부합니다. 변환은 마크가 값을 나타내지 않는 위치마다 축을 나누거나 그 위치로 행을 묶으므로, `bar * bin`으로는 3차원 histogram을 그립니다. `bar * mean`으로는 바닥의 칸마다 막대를 하나씩 그리며, `* stack`으로는 한 칸에 든 여러 집단을 쌓습니다. `interval`과 `box`로는 칸마다 값이 얼마나 퍼져 있는지 나타냅니다. `* floor`로는 레이어를 바닥에 평평하게 그립니다. `z`에도 `z_label()`로 이름을 붙이고 로그 척도를 쓸 수 있으며, 패싯을 쓰면 패널마다 정육면체를 하나씩 그립니다. 그래프를 돌리면 데이터를 바라보는 방향만 바뀝니다.
+이 장에서는 정육면체 안에 그래프를 그렸습니다. `z`에 열을 연결하면 마크가 3차원 공간에 그려지고, 그래프가 처음 열릴 때의 각도는 `space()`로 정합니다. 정육면체를 지나는 경로는 `path`로 그립니다. 변환은 마크가 값을 나타내지 않는 위치마다 축을 나누거나 그 위치로 행을 묶으므로, `bar * bin`으로는 3차원 histogram을 그립니다. `bar * mean`으로는 바닥의 칸마다 막대를 하나씩 그리며, `* stack`으로는 한 칸에 든 여러 집단을 쌓습니다. `interval`과 `box`로는 칸마다 값이 얼마나 퍼져 있는지 나타냅니다. 바닥에 숫자가 놓이면 막대는 선으로 그려지고, whisker는 자리마다 그려집니다. `* floor`로는 레이어를 바닥에 평평하게 그립니다. 패싯을 쓰면 패널마다 정육면체를 하나씩 그리며, 그래프를 돌리면 데이터를 바라보는 방향만 바뀝니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

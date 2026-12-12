@@ -151,7 +151,9 @@ text_value <- function(value, atom) {
 #'     path can turn back and cross itself.}
 #'   \item{`area`}{Fills the region between the line and the baseline.}
 #'   \item{`bar`}{A rectangle from the baseline to the value. How large each
-#'     category is.}
+#'     category is. On a [globe()], and in [space()] when `x` or `y` holds
+#'     numbers that no transform cuts into cells, it is a spike: a line from the
+#'     floor to the value, as wide as `size` sets.}
 #'   \item{`step`}{A line of horizontal and vertical pieces: each value stays
 #'     level until the next row, then the line goes straight up or down.}
 #'   \item{`interval`}{A segment from a low value to a high one. Needs a pair, so
@@ -1872,7 +1874,7 @@ repel <- structure(list(type = "transform", transform = "repel"), class = "gog_a
 #' Only a plot with a cube has a floor, so another layer must be drawn at a
 #' height, from `z()` or a computed height. A `z()` written after the floor
 #' layer is the plot's height, as any position is. A `bar`, `box` or `interval`
-#' is already drawn over a cell of the floor, and a flat `surface` is drawn with
+#' already has its place on the floor, and a flat `surface` is drawn with
 #' `zone`.
 #'
 #' Base R also has a `floor()`. gog's `floor` is an object rather than a
@@ -2553,7 +2555,8 @@ nest <- function() {
 #' surface. `z(<column>, scale = "power", exponent = 0.5)` sets the length
 #' in proportion to the square root of the value instead, which shortens the
 #' longest spikes the most. A log scale is refused on a spike: the surface stands for zero, and a
-#' log scale has no zero.
+#' log scale has no zero. A spike is 2.5 pixels wide: `style(size = 1)` sets
+#' another width, and `size(<column>)` gives each spike the width of its row.
 #'
 #' Where many rows share one place, `zone * bin` cuts the globe into cells of
 #' longitude and latitude, the same cells it cuts on a flat plot and on a
@@ -2844,7 +2847,9 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'
 #' On `point` it is the radius, and on `text` the size of the letters. On
 #' `edge`, `interval` and `rule`, which draw one stroke for each row, it is the
-#' width of each stroke. On `line`, `step` and `path`, which join many rows into
+#' width of each stroke, and so it is on a `bar` drawn as a spike, which is a
+#' line: on a `globe()`, and in `space()` when `x` or `y` holds numbers that no
+#' transform cuts into cells. A solid bar refuses it. On `line`, `step` and `path`, which join many rows into
 #' one stroke, the width changes along the stroke, each piece taking the width of
 #' the rows it joins. A larger value draws a larger mark, and a legend decodes
 #' the sizes. To give every mark of a layer one size instead, write the setting
@@ -3443,7 +3448,8 @@ reject_setting <- function(name) {
 #' @param opacity Number in 0–1.  Set literally — unlike the \code{opacity}
 #'   channel there is no data range to rescale from.
 #' @param size    Pixels: a point's radius (default 4.5), a line's stroke width
-#'   (default 2), or the font size of a \code{text} label (default 13).
+#'   (default 2), a spike's width (default 2.5), or the font size of a
+#'   \code{text} label (default 13).
 #' @param shape   One of \code{"circle"}, \code{"square"}, \code{"triangle"},
 #'   \code{"diamond"}, \code{"cross"}, \code{"star"}, \code{"wye"} (a Y
 #'   shape).

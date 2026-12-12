@@ -331,12 +331,15 @@ impl SvgRenderer {
         // abut and read as a surface, where a whisker is a *stroke* and needs the
         // cell it stands in to be visible as a place rather than as a tile.
         const SLOT_FILL: f64 = 0.62;
-        let Some((x0s, x1s)) = super::cell_edges(
+        // **A floor axis that owns no cell stands the whisker at its point** (ruled
+        // 2026-12-12): the rows are grouped by their exact place, and the cap's arm
+        // along that axis is a short fixed length, the cube's copy of the flat cap.
+        let Some((x0s, x1s)) = super::floor_extent(
             df, (crate::transform::CELL_START, crate::transform::CELL_END),
-            x_field, cat_x, SLOT_FILL, 1.0) else { return };
-        let Some((y0s, y1s)) = super::cell_edges(
+            x_field, cat_x, SLOT_FILL, xs) else { return };
+        let Some((y0s, y1s)) = super::floor_extent(
             df, (crate::transform::CELL_LOWER, crate::transform::CELL_UPPER),
-            y_field, cat_y, SLOT_FILL, 1.0) else { return };
+            y_field, cat_y, SLOT_FILL, ys) else { return };
 
         let n = z_col.len().min(x0s.len()).min(y0s.len());
         if n < 2 { return; }

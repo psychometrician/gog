@@ -30,7 +30,8 @@ style(
 channel there is no data range to rescale from.}
 
 \item{size}{Pixels: a point's radius (default 4.5), a line's stroke width
-(default 2), or the font size of a \code{text} label (default 13).}
+(default 2), a spike's width (default 2.5), or the font size of a
+\code{text} label (default 13).}
 
 \item{shape}{One of \code{"circle"}, \code{"square"}, \code{"triangle"},
 \code{"diamond"}, \code{"cross"}, \code{"star"}, \code{"wye"} (a Y

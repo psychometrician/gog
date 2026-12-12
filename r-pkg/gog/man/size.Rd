@@ -90,7 +90,9 @@ A \code{gog_atom} added to a plot with \code{+}.
 \description{
 On \code{point} it is the radius, and on \code{text} the size of the letters. On
 \code{edge}, \code{interval} and \code{rule}, which draw one stroke for each row, it is the
-width of each stroke. On \code{line}, \code{step} and \code{path}, which join many rows into
+width of each stroke, and so it is on a \code{bar} drawn as a spike, which is a
+line: on a \code{globe()}, and in \code{space()} when \code{x} or \code{y} holds numbers that no
+transform cuts into cells. A solid bar refuses it. On \code{line}, \code{step} and \code{path}, which join many rows into
 one stroke, the width changes along the stroke, each piece taking the width of
 the rows it joins. A larger value draws a larger mark, and a legend decodes
 the sizes. To give every mark of a layer one size instead, write the setting

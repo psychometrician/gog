@@ -28,7 +28,7 @@ range; for a gap between a sheet and its floor, set the range with
 Only a plot with a cube has a floor, so another layer must be drawn at a
 height, from \code{z()} or a computed height. A \code{z()} written after the floor
 layer is the plot's height, as any position is. A \code{bar}, \code{box} or \code{interval}
-is already drawn over a cell of the floor, and a flat \code{surface} is drawn with
+already has its place on the floor, and a flat \code{surface} is drawn with
 \code{zone}.
 
 Base R also has a \code{floor()}. gog's \code{floor} is an object rather than a

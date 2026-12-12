@@ -618,6 +618,7 @@
     "size": {
       "point": [],
       "line": [],
+      "bar": [],
       "step": [],
       "interval": [],
       "box": [],

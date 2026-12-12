@@ -211,11 +211,16 @@ fn key_glyph(mark: &Mark) -> KeyGlyph {
 }
 
 /// The key glyphs of every layer that maps `channel` to `field`, once each, in
-/// the order an overlay paints them.
-fn key_glyphs(spec: &PlotSpec, channel: &Channel, field: &str) -> Vec<KeyGlyph> {
+/// the order an overlay paints them. A `bar` drawn as a spike is a line, so its
+/// width and opacity are keyed as a stroke's (ruled 2026-12-12).
+fn key_glyphs(ctx: &RenderContext<'_>, channel: &Channel, field: &str) -> Vec<KeyGlyph> {
+    let spec = ctx.spec;
     let mut gs: Vec<KeyGlyph> = spec.layers.iter()
         .filter(|l| l.encodings.get(channel).is_some_and(|d| d.field == field))
-        .map(|l| key_glyph(&l.mark))
+        .map(|l| match crate::legality::bar_is_spike(spec, ctx.resolve_data(&l.data), l) {
+            true => KeyGlyph::Stroke,
+            false => key_glyph(&l.mark),
+        })
         .collect();
     gs.sort();
     gs.dedup();
@@ -785,7 +790,7 @@ pub(crate) fn collect_legends(
         let sc = drawn_scale(wholes.get(i), &Channel::Size, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Size, &def.field);
         // Every layer sized by this column is decoded here, each by its own glyph.
-        let glyphs = key_glyphs(spec, &Channel::Size, &def.field);
+        let glyphs = key_glyphs(ctx, &Channel::Size, &def.field);
         let at: Vec<(f64, f64)> = key_stops(&sc, col, [0.0, 0.5, 1.0]);
         let largest = largest_of(at.iter().map(|&(v, _)| v));
         let rows = at.into_iter().map(|(v, f)| {
@@ -809,7 +814,7 @@ pub(crate) fn collect_legends(
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Opacity, &def.field) else { continue };
         let sc = drawn_scale(wholes.get(i), &Channel::Opacity, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
-        let glyphs = key_glyphs(spec, &Channel::Opacity, &def.field);
+        let glyphs = key_glyphs(ctx, &Channel::Opacity, &def.field);
         let at: Vec<(f64, f64)> = key_stops(&sc, col, [0.0, 0.5, 1.0]);
         let largest = largest_of(at.iter().map(|&(v, _)| v));
         let rows: Vec<LegendRow> = at.into_iter().map(|(v, f)| {

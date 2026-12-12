@@ -118,9 +118,12 @@ its whiskers as strokes. So it takes a fill texture, a border, and a width for
 its lines.
 
 `size` is a measurement in pixels: a radius, a stroke width, or a font size. It
-belongs to `point`, `text`, every stroke mark, and the lines of a `box`. The
-grid marks it `—` for `bar`, `area`, `ribbon`, `zone` and `surface`. Their
-positions already decide their size, so there is nothing to set. `shape` chooses
+belongs to `point`, `text`, every stroke mark, the lines of a `box`, and a `bar`
+drawn as a spike, which is a line ([A floor of
+numbers](space.qmd#a-floor-of-numbers)). The grid marks it `—` for `area`,
+`ribbon`, `zone` and `surface`. Their positions already decide their size, so
+there is nothing to set. A bar drawn as a solid refuses `size` for the same
+reason. `shape` chooses
 one of seven glyphs. Only `point` takes it.
 
 `pattern` is the **texture** of a mark's paint. It is one property drawn

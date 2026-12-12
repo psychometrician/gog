@@ -84,6 +84,7 @@ needs a note as well, the note follows the sentence in the same cell.
 | Small multiples of 3-D plots | any 3-D sentence <code>&#124; facet(category)</code>: each panel holds its own cube, all drawn from the same angle |
 | 3-D scatter | `point + x(a) + y(b) + z(c)`, with the viewing angle set by `space(turn = , tilt = )` |
 | 3-D trajectory / space curve | `path + x(a) + y(b) + z(c)`, the rows joined in table order, in the cube |
+| 3-D stem plot / needle plot | `bar + x(a) + y(b) + z(c)`, where `a` and `b` hold numbers: one spike at each row's place, from the floor up to `c` ([A floor of numbers](space.qmd#a-floor-of-numbers)) |
 | Surface plot / wireframe | `surface + x(a) + y(b) + z(c)` over a table with one row per (x, y) crossing, so every `a` value is paired with every `b` value. `style(border_color = "white")` draws the mesh lines, and `color(c)` shades the sheet by height |
 | Terrain / elevation / bathymetry | the surface plot's sentence: a height over a plane is a `surface`, whatever the height means |
 | Response surface | `surface + x(a) + y(b) + z(response)` over the design grid, with `a` and `b` stored as numbers, because a surface refuses a categorical column. From a fitted model, predict onto a grid first and name that table in the sentence |

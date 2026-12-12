@@ -113,8 +113,33 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   tally or a summary now names what owns cells: a category, a date or an evenly
   spaced number, and its first fix is a column that owns cells on both
   positions. `style(gap = )` works on these cells.
+- **A bar in the cube on a floor of numbers is a spike.** When `x` or `y` holds
+  numbers or dates that no transform cuts into cells, `data(thermals) + bar +
+  x(east) + y(north) + z(altitude)` draws one line for each row, from the floor
+  up to its value, as a bar on a globe does. With a category on the other
+  position, the spike is drawn at the middle of the category's slot. Adding
+  `+ point` puts a dot on each spike, a 3-D stem plot. In 0.6.5 such a bar drew
+  an empty cube, or was refused as solids drawn inside one another. A spike
+  refuses `pattern`, `border_color`, `border_size`, `gap` and `* stack`, each
+  with a message, and `* dodge` in the cube no longer offers `bar * mean` on such
+  a floor.
+- **A spike takes a width, in the cube and on a globe.** `style(size = 1)` sets
+  the width of every spike, 2.5 pixels by default, and `size(<column>)` gives
+  each spike the width of its row, with a legend that draws each width as a
+  line. In 0.6.5 `size` on a globe's spike was refused.
+- **`interval * range` in the cube on a floor of numbers draws an upright
+  whisker at each place.** The rows are grouped by their place on the floor,
+  `x` and `y` together, so `data(gm_all) + interval * range + x(year) +
+  y(continent) + z(life)` draws one whisker for each continent and year. When no
+  two rows share a place, it draws with a note that says so. In 0.6.5 it drew an
+  empty cube. `interval * bin * range` is still refused there.
 
 ### Changed
+
+- **`size` on a solid bar says why.** `bar + size(gold)` and `bar + style(size =
+  3)` are refused as before. The message now says that a bar is a line only
+  where it is a spike, offers `style(gap = )` for the bar's width, and offers
+  `opacity()` or `color()` to show the column.
 
 - **A `zone` refusal counts the slots it offers.** When a number beside a
   category gives a `zone` no sides, the message offers to store the number as a
@@ -253,14 +278,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   card(country)` drew with no message, and the page showed no card, because a
   `rule` has one position and the page finds a row by two. It now says so and
   offers a layer with both `x` and `y`, such as `point`, beside the rule.
-- **A bar, a box or a whisker in the cube on a floor of numbers is refused.**
-  `bar + x(east) + y(north) + z(altitude)` drew an empty cube with no message,
-  because a bar is drawn on a cell of the floor and a number that nothing cuts
-  owns no cell. The same held for `box` and `interval * range` with a number or
-  a date on `x` or `y`, even with a category on the other. It is refused now,
-  and the message offers `bar * bin * mean`, the column stored as text, or
-  `point`. `interval * bounds(lo, hi)` in the cube drew nothing on any floor. It
-  is refused too, and the message offers the whiskers flat, with `| facet()`.
+- **A box in the cube on a floor of numbers is refused.** `box + x(year) +
+  y(continent) + z(life)` drew an empty cube with no message, because a box is
+  drawn on a cell of the floor and a number that nothing cuts owns no cell. The
+  same held with a date on `x` or `y`, even with a category on the other. It is
+  refused now, and the message offers the column stored as text, or `point`.
+  `interval * bounds(lo, hi)` in the cube drew nothing on any floor. It is
+  refused too, and the message offers the whiskers flat, with `| facet()`.
+- **`opacity(<column>)` on a globe's spikes draws.** It was accepted and every
+  spike was drawn at one opacity. Each spike now takes its row's.
 - **`z(density)` on plateaus draws them.** `surface * density(levels = 8)
   + z(density)`, the spelling the message for `z(level)` suggests, drew an empty
   cube with no message. It now draws the plateaus, and `z(density, limits = )`

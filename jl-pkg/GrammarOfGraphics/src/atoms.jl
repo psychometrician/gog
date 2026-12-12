@@ -261,7 +261,10 @@ const area     = mark_atom("area")
 """
     bar
 
-A rectangle from the baseline to the value: how large each category is.
+A rectangle from the baseline to the value: how large each category is. On a
+`globe()`, and in `space()` when `x` or `y` holds numbers that no transform cuts
+into cells, it is a spike: a line from the floor to the value, as wide as `size`
+sets.
 
 $MARK_HELP
 
@@ -892,8 +895,8 @@ rest of the plot.
 
 Only a plot with a cube has a floor, so another layer must be drawn at a height,
 from `z()` or a computed height. A `z()` written after the floor layer is the
-plot's height, as any position is. A `bar`, `box` or `interval` is already drawn
-over a cell of the floor, and a flat `surface` is drawn with `zone`.
+plot's height, as any position is. A `bar`, `box` or `interval` already has its
+place on the floor, and a flat `surface` is drawn with `zone`.
 
 $(base_name_help("floor"))
 
@@ -2880,7 +2883,9 @@ radius with `z()`, one spike for each row; any other amount goes on `size()` or
 `color()`. A spike's length is its value, measured from the surface.
 `z(:<column>, scale = "power", exponent = 0.5)` sets the length in proportion to
 the square root of the value instead, which shortens the longest spikes the most. A log scale is
-refused on a spike: the surface stands for zero, and a log scale has no zero.
+refused on a spike: the surface stands for zero, and a log scale has no zero. A
+spike is 2.5 pixels wide: `style(size = 1)` sets another width, and
+`size(:<column>)` gives each spike the width of its row.
 
 Where many rows share one place, `zone * bin` cuts the globe into cells of
 longitude and latitude, the same cells it cuts on a flat plot and on a
@@ -3187,7 +3192,9 @@ Map a column of numbers to the size of a point, a text label or a stroke.
 
 On `point` it is the radius, and on `text` the size of the letters. On `edge`,
 `interval` and `rule`, which draw one stroke for each row, it is the width of
-each stroke. On `line`, `step` and `path`, which join many rows into one stroke,
+each stroke, and so it is on a `bar` drawn as a spike, which is a line: on a
+`globe()`, and in `space()` when `x` or `y` holds numbers that no transform cuts
+into cells. A solid bar refuses it. On `line`, `step` and `path`, which join many rows into one stroke,
 the width changes along the stroke, each piece taking the width of the rows it
 joins. To give every mark of a layer one fixed size instead, write
 `style(size = 6)`.
@@ -3758,7 +3765,8 @@ so is a column symbol given as a value.
 - `opacity`: a number from 0 to 1. It is set as written: unlike the `opacity`
   channel, there is no range of data to rescale from.
 - `size`: in pixels, the radius of a point (4.5 when unset), the width of a
-  line (2 when unset), or the font size of a `text` label (13 when unset).
+  line (2 when unset), the width of a spike (2.5 when unset), or the font size
+  of a `text` label (13 when unset).
 - `shape`: one of `"circle"`, `"square"`, `"triangle"`, `"diamond"`, `"cross"`,
   `"star"` or `"wye"` (a Y shape).
 - `border_color`: the outline color of a closed shape, such as a bar or a

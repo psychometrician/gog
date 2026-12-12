@@ -3514,8 +3514,8 @@ where both gliders begin their climb. `limits = c(0, 2600)` starts the axis at 0
 the floor is at an altitude of 0.
 
 `floor` takes the four marks that can be drawn flat: `point`, `path`, `text` and
-`zone`. A `bar`, `box` or `interval` is already drawn over a cell of the floor
-and measures along `z`, so `floor` refuses them. It refuses the other marks too,
+`zone`. A `bar`, `box` or `interval` already has its place on the floor and
+measures along `z`, so `floor` refuses them. It refuses the other marks too,
 and for most of them the message names a mark to use instead, such as `path`
 for a `line`. Only a plot with a cube has a floor, so a flat plot refuses
 `floor` too. The Space chapter has more layers on the floor: a surface with its

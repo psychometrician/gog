@@ -8615,14 +8615,18 @@ local({
   t <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 3), w = c(3, 5, 4))
   said <- function(p) tryCatch({ render_svg(p); "" }, error = function(e) conditionMessage(e))
   grouped <- said(data(t) + text + x(v) + y(w) + label(g) + pattern(g))
-  sized <- said(data(t) + bar + x(g) + y(v) + style(size = 3))
+  sized <- said(data(t) + area + x(v) + y(w) + style(size = 3))
+  # A bar takes a width only as a spike, so a solid one is told that rather than
+  # offered other marks (ruled 2026-12-12).
+  solid <- said(data(t) + bar + x(g) + y(v) + style(size = 3))
   # An edge's positions come from the layout, and the network says so alone.
   edged <- said(data(t) + edge + x(v) + y(w) + network())
   if (!grepl("use a mark that maps it: `line`, `area`, `bar`", grouped, fixed = TRUE) ||
       !grepl("use a mark that has one: `point`, `line`", sized, fixed = TRUE) ||
+      !grepl("a bar is a line only where it is a spike", solid, fixed = TRUE) ||
       grepl("cannot be bound to `edge`", edged, fixed = TRUE))
     stop("FAIL: a missing feature should name the marks that have it: ", grouped, "\n", sized,
-         "\n", edged)
+         "\n", solid, "\n", edged)
   cat("PASS: a missing feature is refused toward the marks that have it\n")
 })
 
@@ -9702,14 +9706,22 @@ local({
   refused(data(c3) + bar * dodge + x(food) + y(nutrient) + z(amount) + color(method), "in `space()` is valid grammar")
   refused(data(c3) + point * jitter + x(food) + y(nutrient) + z(amount), "in `space()` is valid grammar")
   refused(data(c3) + bar * count + x(food) + space(), "needs `y()`")
-  # A solid in the cube needs a cell of the floor, and a number owns none, so it
-  # is refused rather than drawn as an empty cube (ruled 2026-12-11). A whisker's
-  # two ends there come only from a transform that computes them.
+  # A solid in the cube needs a cell of the floor, and a number owns none, so a
+  # box there is refused rather than drawn as an empty cube (ruled 2026-12-11). A
+  # bar there is a spike, a line as wide as `size` sets, and `range` stands a
+  # whisker at each point of the floor; `bounds` stays refused (ruled 2026-12-12).
   n3 <- data.frame(a = c(1, 1, 2, 2), b = c(1, 2, 1, 2), h = c(1, 2, 3, 4), lo = c(0.5, 1.5, 2.5, 3.5),
                    p = c("u", "u", "v", "v"), q = c("s", "t", "s", "t"), stringsAsFactors = FALSE)
-  refused(data(n3) + bar + x(a) + y(b) + z(h), "hold numbers, which own no cell there, so no bar would be drawn")
+  spikes <- render_svg(data(n3) + bar + x(a) + y(b) + z(h) + size(h))
+  widths <- regmatches(spikes, gregexpr('stroke-width="[0-9.]+" stroke-opacity="0.900" stroke-linecap="round"', spikes))[[1]]
+  widths <- sort(as.numeric(sub('stroke-width="([0-9.]+)".*', "\\1", widths)))
+  if (!identical(widths, c(1, 2.67, 4.33, 6)))
+    stop("FAIL: a spike on a numeric floor should take its row's width, got ", paste(widths, collapse = ", "))
+  refused(data(n3) + bar + x(p) + y(q) + z(h) + style(size = 2), "a bar is a line only where it is a spike")
   refused(data(n3) + box + x(a) + y(q) + z(h), "a `box` in the cube needs a cell of the floor")
-  refused(data(n3) + interval * range + x(a) + y(q) + z(h), "an `interval` in the cube needs a cell")
+  whiskers <- suppressMessages(render_svg(data(n3) + interval * range + x(a) + y(q) + z(h)))
+  if (lengths(regmatches(whiskers, gregexpr('stroke="#4e79a7" stroke-width="1.5"', whiskers))) < 4)
+    stop("FAIL: `interval * range` on a numeric floor should stand a whisker at each point")
   refused(data(n3) + interval * bounds(lo, h) + x(p) + y(q) + z(h), "`interval * bounds` in the cube is valid grammar")
   cut <- render_svg(data(n3) + bar * bin * mean + x(a) + y(b) + z(h))
   if (!grepl("<path ", cut, fixed = TRUE)) stop("FAIL: `bar * bin * mean` on a numeric floor should draw its bars")

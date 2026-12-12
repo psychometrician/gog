@@ -464,15 +464,16 @@ given the world borders: paths, x is lon, y is lat, grouped by piece, on the
 globe."*
 
 `width = 2` sets the size of the cells, not the width of the spikes. Every spike
-is drawn as a line of the same width, so a larger `width` draws fewer spikes,
-not thicker ones: 66 cells hold an earthquake at `width = 2`, and 27 at `width =
-4`. A spike can show a summary of a column instead of the count. With `bar * bin
+is a line 2.5 pixels wide, unless `style(size = )` sets another width ([A floor
+of numbers](space.qmd#a-floor-of-numbers) shows it in the cube). So a larger
+`width` draws fewer spikes, not thicker ones: 66 cells hold an earthquake at
+`width = 2`, and 27 at `width = 4`. A spike can show a summary of a column instead of the count. With `bar * bin
 * mean + z(magnitude)`, the length of each spike is the mean magnitude of the
 earthquakes in its cell. In the cube, `bar * bin * mean` draws each cell's mean
 as the height of its bar ([Transforms in the
 cube](space.qmd#transforms-in-the-cube)).
 
-A spike is one line, so it shows one number. `quakes_fiji` also has a column
+Each cell has one spike, and a spike has one length. `quakes_fiji` also has a column
 `depth_class`. It puts each earthquake in one of the three classes of depth that
 seismologists use: shallow (0 to 70 km), intermediate (70 to 300 km) and deep
 (300 to 700 km). The classes of one cell share its one line,

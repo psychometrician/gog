@@ -144,7 +144,7 @@ tf_block("collision")
 tf_block("floor")
 ```
 
-`floor`를 쓸 수 있는 마크는 `point`, `path`, `text`, `zone` 네 개입니다. `bar`, `box`, `interval`은 이미 바닥의 칸마다 하나씩 그려지고 `z`를 따라 값을 나타내므로, 이 변환을 쓰면 gog가 거부하고 `* floor`를 지우라고 알려 줍니다. 나머지 마크에 이 변환을 쓴 문장도 gog가 거부하며, 그 거부 메시지에는 대개 바닥에 놓을 수 있는 마크가 대신 나옵니다. 예를 들어 `line`에 쓰면 `path`가 나옵니다.
+`floor`를 쓸 수 있는 마크는 `point`, `path`, `text`, `zone` 네 개입니다. `bar`, `box`, `interval`은 이미 바닥 위에 서서 `z`를 따라 값을 나타내므로, 이 변환을 쓰면 gog가 거부하고 `* floor`를 지우라고 알려 줍니다. 나머지 마크에 이 변환을 쓴 문장도 gog가 거부하며, 그 거부 메시지에는 대개 바닥에 놓을 수 있는 마크가 대신 나옵니다. 예를 들어 `line`에 쓰면 `path`가 나옵니다.
 
 ## 변환과 변환 {#transforms-and-transforms}
 

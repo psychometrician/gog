@@ -4517,11 +4517,13 @@ fn a_missing_feature_is_refused_toward_the_marks_that_have_it() {
     assert!(d.iter().any(|x| x.message.contains("cannot be bound to `text`")
         && x.message.contains("use a mark that maps it: `line`, `area`, `bar`, `step`, \
         `box` or `path`.")), "{:?}", msgs(&d));
-    let mut sized = Layer::new(Mark::Bar);
+    let mut sized = Layer::new(Mark::Area);
     sized.style.size = Some(3.0);
-    let d = check(&PlotSpec::new().data("t").x("continent").y("life").layer(sized), &data());
+    let d = check(&PlotSpec::new().data("t").x("gdp").y("life").layer(sized), &data());
     assert!(d.iter().any(|x| x.message.contains("has no size to set. Remove it, or use a mark \
         that has one: `point`")), "{:?}", msgs(&d));
+    // A bar's size is a spike's width, so it is not offered where a bar is a solid.
+    assert!(!d.iter().any(|x| x.message.contains("`bar`")), "{:?}", msgs(&d));
 }
 
 /// **`play` on an `edge` is ◌, and the network's refusal is its one message.** An
@@ -6238,7 +6240,7 @@ fn a_constant_is_settable_exactly_where_a_column_is_not_mappable() {
 fn a_set_only_refusal_names_the_setting_a_plain_one_does_not() {
     // The two halves of `Cannot`, told apart by what the reader is handed.
     // `opacity` on an area is `SET_ONLY`, so the refusal has somewhere to send
-    // them; `size` on a bar is `CANNOT`, and inventing a `style()` there
+    // them; `shape` on a bar is `CANNOT`, and inventing a `style()` there
     // would be the second wall §12 warns about — a direction the engine
     // itself refuses.
     let set_only = check(
@@ -6251,11 +6253,11 @@ fn a_set_only_refusal_names_the_setting_a_plain_one_does_not() {
     assert!(!msg.contains("has no opacity feature"), "an area does have an opacity: {msg}");
 
     let none = check(
-        &base().layer(Layer::new(Mark::Bar).encode(Channel::Size, "gdp")),
+        &base().layer(Layer::new(Mark::Bar).encode(Channel::Shape, "continent")),
         &data(),
     );
     let msg = &none[0].message;
-    assert!(msg.contains("has no size feature"), "a bar has none: {msg}");
+    assert!(msg.contains("has no shape feature"), "a bar has none: {msg}");
     assert!(!msg.contains("style("), "nothing to set on a bar either: {msg}");
 }
 
@@ -8594,7 +8596,8 @@ fn settings_matrix_covers_every_setting_and_mark() {
     // Corners: color on every mark; size set-only on a line but pinned on a bar;
     // border on the three fills only; caps on interval alone; nudge on text alone.
     assert!(sc("color", "point") && sc("color", "ribbon"));
-    assert!(sc("size", "line") && !sc("size", "bar"));
+    // A bar sets the width of its spike (2026-12-12); an area has no width.
+    assert!(sc("size", "line") && sc("size", "bar") && !sc("size", "area"));
     assert!(sc("border_color", "bar") && sc("border_color", "box") && sc("border_color", "point"));
     assert!(!sc("border_color", "line") && !sc("border_color", "area"));
     assert!(sc("caps", "interval") && !sc("caps", "point"));
@@ -14145,14 +14148,11 @@ fn a_solid_in_the_cube_needs_a_cell_to_stand_on() {
             "expected {what:?}, got {f:?}");
         assert_eq!(f.len(), 1, "said once: {f:?}");
     };
-    refused(&cube("n1", "n2", Layer::new(Mark::Bar)),
-        "`x(n1)` and `y(n2)` hold numbers, which own no cell there, so no bar would be drawn");
-    refused(&cube("n1", "n2", Layer::new(Mark::Bar)), "`bar * bin * mean + x(n1) + y(n2) + z(h)`");
-    refused(&cube("c1", "n2", Layer::new(Mark::Bar)), "store `n2` as text");
-    refused(&cube("day", "c2", Layer::new(Mark::Bar)), "`x(day)` holds dates");
     refused(&cube("n1", "c2", Layer::new(Mark::Box)), "a `box` in the cube needs a cell");
-    refused(&cube("n1", "c2", Layer::new(Mark::Interval).transform(Transform::Range)),
-        "an `interval` in the cube needs a cell of the floor");
+    refused(&cube("n1", "n2", Layer::new(Mark::Box)),
+        "`x(n1)` and `y(n2)` hold numbers, which own no cell there, so no box would be drawn");
+    refused(&cube("day", "c2", Layer::new(Mark::Box)), "`x(day)` holds dates");
+    // A whisker that cuts the floor too would drop the cut, so it stays refused.
     refused(&cube("n1", "c2", Layer::new(Mark::Interval).transform(Transform::Bin).transform(Transform::Range)),
         "no whisker would be drawn");
     // A whisker in the cube reads its two ends only from a transform that computes
@@ -14168,9 +14168,17 @@ fn a_solid_in_the_cube_needs_a_cell_to_stand_on() {
     dup.insert("t".to_string(), t["t"].clone().with_str("c2", s(&["p", "p", "p", "p"])));
     let d = check(&cube("day", "c2", Layer::new(Mark::Bar)), &dup);
     assert!(!d.iter().any(|x| x.message.contains("draws one solid in each cell")), "{:?}", fatal(&d));
-    // The floors that own cells draw, and so does every direction offered.
+    // The floors that own cells draw, and so does every direction offered. Since
+    // 2026-12-12 a bar on a floor of numbers or dates draws a spike, and a whisker
+    // computed by a pair transform stands at each point.
     for (x, y, layer) in [
         ("c1", "c2", Layer::new(Mark::Bar)),
+        ("n1", "n2", Layer::new(Mark::Bar)),
+        ("c1", "n2", Layer::new(Mark::Bar)),
+        ("day", "c2", Layer::new(Mark::Bar)),
+        ("n1", "c2", Layer::new(Mark::Interval).transform(Transform::Range)),
+        ("n1", "n2", Layer::new(Mark::Interval).transform(Transform::Confidence)),
+        ("day", "c2", Layer::new(Mark::Interval).transform(Transform::Deviation)),
         ("n1", "n2", Layer::new(Mark::Bar).transform(Transform::Bin).transform(Transform::Mean)),
         ("day", "c2", Layer::new(Mark::Bar).transform(Transform::Bin).transform(Transform::Mean)),
         ("c1", "c2", Layer::new(Mark::Interval).transform(Transform::Range)),
@@ -14179,6 +14187,80 @@ fn a_solid_in_the_cube_needs_a_cell_to_stand_on() {
         let d = check(&cube(x, y, layer.clone()), &t);
         assert!(fatal(&d).is_empty(), "{:?} on {x}/{y}: {:?}", layer.mark, fatal(&d));
     }
+}
+
+/// **A spike takes a width and nothing a solid takes** (ruled 2026-12-12). A bar is
+/// a spike on the globe and in the cube on a floor of numbers or dates: `size` set
+/// or mapped draws there, and a fill's settings, a gap and a pile are refused once
+/// each, alike in both spaces. A solid bar, flat, in `polar()` or on a floor of
+/// cells, refuses `size` toward the gap. A whisker over points that never repeat
+/// is noted, as a one-row group is flat.
+#[test]
+fn a_spike_takes_a_width_and_nothing_a_solid_takes() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let mut t = HashMap::new();
+    t.insert("t".to_string(), DataFrame::new()
+        .with_float("n1", vec![1.0, 2.0, 3.0, 4.0])
+        .with_float("n2", vec![1.0, 3.0, 2.0, 4.0])
+        .with_str("c1", s(&["a", "a", "b", "b"]))
+        .with_str("c2", s(&["p", "q", "p", "q"]))
+        .with_float("h", vec![1.0, 2.0, 3.0, 4.0]));
+    let cube = |x: &str, y: &str, layer: Layer| PlotSpec::new().data("t").x(x).y(y).z("h")
+        .coord(CoordSpace::Space(crate::ir::SpaceView::default())).layer(layer);
+    let globe = |layer: Layer| PlotSpec::new().data("t").x("n1").y("n2").z("h")
+        .coord(CoordSpace::Globe(crate::ir::GlobeView::default())).layer(layer);
+    let flat = |layer: Layer| PlotSpec::new().data("t").x("c1").y("h").layer(layer);
+    let fatal = |spec: &PlotSpec| check(spec, &t).into_iter().filter(|x| x.is_fatal())
+        .map(|x| x.message).collect::<Vec<_>>();
+    let with = |f: &dyn Fn(&mut Layer)| { let mut l = Layer::new(Mark::Bar); f(&mut l); l };
+
+    // A width draws on both spikes, set or mapped.
+    for layer in [with(&|l| l.style.size = Some(4.0)), Layer::new(Mark::Bar).encode(Channel::Size, "h")] {
+        assert!(fatal(&cube("n1", "n2", layer.clone())).is_empty(), "{:?}", fatal(&cube("n1", "n2", layer.clone())));
+        assert!(fatal(&cube("c1", "n2", layer.clone())).is_empty(), "the mixed floor too");
+        assert!(fatal(&globe(layer.clone())).is_empty(), "{:?}", fatal(&globe(layer)));
+    }
+    // A solid refuses it, toward the gap, and offers the free channels for a column.
+    for spec in [
+        flat(with(&|l| l.style.size = Some(4.0))),
+        flat(Layer::new(Mark::Bar).encode(Channel::Size, "h")),
+        cube("c1", "c2", with(&|l| l.style.size = Some(4.0))),
+    ] {
+        let f = fatal(&spec);
+        assert!(f.len() == 1 && f[0].contains("a bar is a line only where it is a spike")
+            && f[0].contains("`style(gap = )`"), "{f:?}");
+    }
+    let f = fatal(&flat(Layer::new(Mark::Bar).encode(Channel::Size, "h")));
+    assert!(f[0].contains("use `opacity(h)` or `color(h)` instead"), "{f:?}");
+    let f = fatal(&cube("n1", "n2", with(&|l| l.style.size = Some(0.0))));
+    assert!(f.iter().any(|m| m.contains("the spike width, default 2.5")), "{f:?}");
+
+    // A fill's settings and a gap: one refusal each, naming the space.
+    for (layer, said) in [
+        (with(&|l| l.style.gap = Some(0.2)), "`style(gap = )`"),
+        (with(&|l| l.style.border_color = Some("black".into())), "`style(border_color = )`"),
+        (Layer::new(Mark::Bar).encode(Channel::Pattern, "c2"), "`pattern()`"),
+    ] {
+        let f = fatal(&cube("n1", "n2", layer.clone()));
+        assert!(f.len() == 1 && f[0].contains("in the cube on a floor where `x(n1)` and `y(n2)` hold \
+            numbers is a spike") && f[0].contains(said), "{f:?}");
+        let f = fatal(&globe(layer));
+        assert!(f.len() == 1 && f[0].contains("on a globe is a spike") && f[0].contains(said), "{f:?}");
+    }
+    // The cube's pile is refused as the globe's is; `dodge` offers no summary there.
+    let f = fatal(&cube("n1", "n2", Layer::new(Mark::Bar).transform(Transform::Stack)
+        .encode(Channel::Color, "c2")));
+    assert!(f.len() == 1 && f[0].contains("would cut each spike into the groups' pieces")
+        && f[0].contains("Drop `* stack` and `color(c2)`"), "{f:?}");
+    let f = fatal(&cube("n1", "n2", Layer::new(Mark::Bar).transform(Transform::Dodge)
+        .encode(Channel::Color, "c2")));
+    assert!(f.len() == 1 && !f[0].contains("bar * mean"), "{f:?}");
+
+    // A whisker over places that never repeat is drawn, under a note.
+    let d = check(&cube("n1", "n2", Layer::new(Mark::Interval).transform(Transform::Range)), &t);
+    assert!(d.iter().all(|x| !x.is_fatal()));
+    assert!(d.iter().any(|x| x.kind == DiagnosticKind::Assumption
+        && x.message.contains("no two rows share a place")), "{:?}", msgs(&d));
 }
 
 #[test]

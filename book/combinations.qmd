@@ -305,8 +305,8 @@ tf_block("floor")
 ```
 
 Four marks take `floor`: `point`, `path`, `text` and `zone`. A `bar`, `box` or
-`interval` is refused: each is already drawn over a cell of the floor and
-measures along `z`, and the message says to remove `* floor`. The other marks
+`interval` is refused: each already has its place on the floor and measures
+along `z`, and the message says to remove `* floor`. The other marks
 are refused too, and most of those messages name a mark that can be drawn flat, such
 as `path` for a `line`.
 

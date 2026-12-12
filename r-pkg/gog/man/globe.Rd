@@ -39,7 +39,8 @@ radius with \code{z()}, one spike for each row; any other quantity goes on
 surface. \verb{z(<column>, scale = "power", exponent = 0.5)} sets the length
 in proportion to the square root of the value instead, which shortens the
 longest spikes the most. A log scale is refused on a spike: the surface stands for zero, and a
-log scale has no zero.
+log scale has no zero. A spike is 2.5 pixels wide: \code{style(size = 1)} sets
+another width, and \verb{size(<column>)} gives each spike the width of its row.
 
 Where many rows share one place, \code{zone * bin} cuts the globe into cells of
 longitude and latitude, the same cells it cuts on a flat plot and on a
