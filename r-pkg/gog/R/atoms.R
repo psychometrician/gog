@@ -166,7 +166,9 @@ text_value <- function(value, atom) {
 #'     of a density raised along the radius.}
 #'   \item{`edge`}{One stroke for each row of a table of links, between the two
 #'     things the row names. It takes no `x` or `y`: `layout()` places each
-#'     thing once, and the edges are drawn inside `network()`.}
+#'     thing once, and the edges are drawn inside `network()`. Two rows that
+#'     join the same two things are drawn apart, as curves;
+#'     `style(two_way = "parallel")` draws them as straight strokes side by side.}
 #' }
 #'
 #' `box` is a mark too, but takes an argument, so it is documented separately.
@@ -3417,6 +3419,10 @@ reject_setting <- function(name) {
 #'   dodged mark it is a share of the mark's part of that space. Unset, a
 #'   category bar leaves 0.2, a binned bar 0, a box keeps its usual width, and a
 #'   zone fills its slot (0), as a tile-plot cell does.
+#' @param two_way How an `edge` draws two or more rows that join the same two
+#'   nodes, in either direction: `"curved"` (the default, strokes that curve
+#'   away from each other) or `"parallel"` (straight strokes side by side). A row
+#'   alone between its two nodes is a straight stroke with either value.
 #' @param ...     Further settings; an unknown one is refused by name rather
 #'   than ignored.
 #' @return A `gog_atom` added to a plot with `+`.
@@ -3427,11 +3433,18 @@ reject_setting <- function(name) {
 #' # A thin gray line.
 #' q <- data(Orange) + line + x(age) + y(circumference) + group(Tree) +
 #'   style(color = "gray", size = 1)
+#'
+#' # Two rows join China and Germany, one each way: two straight strokes side
+#' # by side.
+#' trade <- data.frame(exporter = c("China", "Germany", "Germany"),
+#'                     importer = c("Germany", "China", "France"))
+#' r <- data(trade) + edge * layout(exporter, importer) +
+#'   style(two_way = "parallel") + network()
 #' @export
 style <- function(color = NULL, opacity = NULL, size = NULL, shape = NULL,
                   border_color = NULL, border_size = NULL, caps = NULL,
                   center = NULL, nudge = NULL, pattern = NULL, arrow = NULL,
-                  reach = NULL, angle = NULL, gap = NULL, ...) {
+                  reach = NULL, angle = NULL, gap = NULL, two_way = NULL, ...) {
   # `...` exists only to be refused.  Without it R answers an unknown setting
   # with "unused argument (colour = ...)", which names neither the fix nor even
   # the package — the one message in the four bindings that taught nothing.
@@ -3445,7 +3458,7 @@ style <- function(color = NULL, opacity = NULL, size = NULL, shape = NULL,
   props <- list(color = color, opacity = opacity, size = size, shape = shape,
                 border_color = border_color, border_size = border_size, caps = caps,
                 center = center, nudge = nudge, pattern = pattern, arrow = arrow,
-                reach = reach, angle = angle, gap = gap)
+                reach = reach, angle = angle, gap = gap, two_way = two_way)
   props <- props[!vapply(props, is.null, logical(1))]
 
   if (length(props) == 0L) {
@@ -3540,6 +3553,18 @@ style <- function(color = NULL, opacity = NULL, size = NULL, shape = NULL,
     stop("gog: `style(reach = )` needs \"panel\" (the default \u2014 a `rule` all the ",
          "way across, a reference line), \"edge\" (a short tick at the start of ",
          "that axis, a rug) or \"far_edge\" (the same tick at the end of that axis).",
+         call. = FALSE)
+  }
+
+  # `two_way` is how an `edge` draws the rows that join the same two nodes: bowed
+  # apart (the default) or straight and side by side. No value draws them on top
+  # of each other, since the stroke drawn second hid the first (ruled 2026-12-11).
+  if (!is.null(props$two_way) &&
+      (!is.character(props$two_way) || length(props$two_way) != 1L ||
+       !props$two_way %in% c("curved", "parallel"))) {
+    stop("gog: `style(two_way = )` needs \"curved\" (the default \u2014 strokes that ",
+         "curve away from each other) or \"parallel\" (straight strokes side by side) ",
+         "\u2014 how an `edge` draws two rows that join the same two nodes.",
          call. = FALSE)
   }
 

@@ -39,11 +39,12 @@ data(trade_partners) + edge * layout(exporter, importer) + network()
 *"Given trade partners: edges derived by layout from exporter to importer, in
 the network."*
 
-Each row of the table becomes one stroke. Five pairs of countries trade in both
-directions, and each pair's two strokes are drawn in the same place. So you can see only 17
-separate strokes for the 22 rows. A stroke shows no direction. To draw an arrowhead
-at the importer end of each stroke, add `style(arrow = "end")`
-([Edge](marks/edge.qmd#what-you-can-set)).
+Each row of the table becomes one stroke. Five pairs of countries trade both
+ways, and the two strokes of each such pair curve away from each other. So you
+can see a stroke for each of the 22 rows. A stroke shows no direction. To draw an
+arrowhead at the importer's end of each stroke, add `style(arrow = "end")`. To draw the two
+strokes of a pair straight and side by side, add `style(two_way = "parallel")`
+([Edge](marks/edge.qmd#what-you-can-set) draws both).
 
 The `layout` reads both columns and makes one node for each distinct name. Two
 countries are one step apart when a row names them both. No row names both
@@ -109,8 +110,8 @@ opacity can come from that row's own columns. On an edge, `size` sets the width.
 `size` and `opacity` need a continuous column, and `color` and `pattern` a
 categorical one.
 `opacity(billions)` maps each edge's opacity to that row's `billions`, so a
-larger trade gives a darker edge. A pair that trades both ways is two edges in
-the same place, so it looks darker than either row alone:
+larger trade gives a darker edge. The two strokes of a pair that trades both
+ways each take their opacity from their own row:
 
 ```{r}
 data(trade_partners) +
@@ -125,6 +126,10 @@ data(trade_partners) +
 opacity by billions, and also points derived by layout from exporter to
 importer, sized by degree, and also text derived by layout from exporter to
 importer and repel, label by name, in the network."*
+
+Between Mexico and the United States, one stroke is darker than the other. The
+darker one is Mexico's exports to the United States, 455 billion dollars; the
+lighter one is the 320 billion that go the other way.
 
 A node is different. One node represents every row it appears in, and those rows
 can hold different values. China, for example, appears in rows whose `continent` is
@@ -159,16 +164,11 @@ importer and repel, label by name, in the network."*
 Every stroke in Europe's color touches Germany, except the stroke from France to
 Spain.
 
-One of these strokes, between China and Germany, mixes two colors. Two strokes
-are drawn there: one from China to Germany in Asia's blue, and one from Germany
-to China in Europe's red. Strokes are drawn in row order, and the row from
-Germany to China comes later, so its stroke covers the blue one. Each stroke
-here is drawn at 0.82 opacity, so the blue under it shows through a little. The
-stroke looks a darker red with a little blue in it, a color the legend does not
-show. The other four pairs that trade in both directions are Canada and the
-United States, Mexico and the United States, China and Korea, and the
-Netherlands and Germany. In each, both countries are on the same continent, so
-both strokes have the same color and no second color mixes in.
+Between China and Germany, two strokes curve away from each other: the one from
+China to Germany in Asia's blue, and the one from Germany to China in Europe's
+red. The other four pairs that trade both ways are Canada and the United States, Mexico and
+the United States, China and Korea, and the Netherlands and Germany. In each,
+both countries are on the same continent, so both strokes have the same color.
 
 ## The node table {#a-table-of-nodes}
 
@@ -342,8 +342,8 @@ Each country is named beside its dot, and the names do not cover the dots.
 
 ## The same table as a grid {#the-same-table-as-a-grid}
 
-In the network, the two strokes of a pair that trades both ways are drawn in one
-place. A grid gives every row a place of its own. Put the *from* column on `x`
+A network is not the only way to draw an edge table. You can also draw it as a
+grid of cells, with no strokes at all. Put the *from* column on `x`
 and the *to* column on `y`. A `zone` then fills one cell for each row, where its
 exporter on `x` meets its importer on `y`. `color(billions)` colors each cell by
 its row's `billions`:
@@ -357,7 +357,7 @@ data(trade_partners) + zone + x(exporter) + y(importer) + color(billions) +
 billions."*
 
 Each row is one cell, so nothing is drawn on top of anything else. A pair that
-trades in both directions is two cells. The United States' exports to Canada are
+trades both ways is two cells. The United States' exports to Canada are
 the cell at United States on `x` and Canada on `y`. Canada's exports to the
 United States are the cell at Canada on `x` and United States on `y`. The
 darkest cell is China's exports to the United States.

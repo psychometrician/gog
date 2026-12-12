@@ -2305,6 +2305,31 @@ end
                         network()) "which no layer names"
 end
 
+# Rows that join the same two nodes are drawn apart (ruled 2026-12-11): bowed by
+# default, straight and side by side under `style(two_way = "parallel")`. A row
+# alone between its nodes stays straight, and a request that does not set the
+# setting carries no `two_way` key.
+@testset "two-way rows — drawn apart, curved or parallel" begin
+    pair = (exporter = ["China", "Germany", "Germany"],
+            importer = ["Germany", "China", "France"])
+    bows(svg) = length(collect(eachmatch(r"<path d=\"M[-0-9.]+,[-0-9.]+ Q", svg)))
+    strokes(svg) = length(collect(eachmatch(r"<line [^>]*stroke-width=\"1.5\"", svg)))
+    curved = render_svg(data(pair, name = "pair") + edge * layout(:exporter, :importer) +
+                        network())
+    @test (bows(curved), strokes(curved)) == (2, 1)
+    parallel = render_svg(data(pair, name = "pair") + edge * layout(:exporter, :importer) +
+                          style(two_way = "parallel") + network())
+    @test (bows(parallel), strokes(parallel)) == (0, 3)
+    wired, _ = GrammarOfGraphics.wire(data(pair, name = "pair") +
+                                      edge * layout(:exporter, :importer) +
+                                      style(arrow = "end") + network())
+    st = wired["layers"][1]["style"]
+    @test !haskey(st, "two_way") && !haskey(st, :two_way)
+    @refuses style(two_way = "straight") "\"parallel\" (straight strokes side by side)"
+    @refuses render_svg(data((a = [1.0, 2.0], b = [3.0, 4.0]), name = "ab") + path +
+                        x(:a) + y(:b) + style(two_way = "parallel")) "joins no nodes"
+end
+
 @testset "cluster — the tree of merges, and the seriated tile plot" begin
     pantry = Dict(
         :food => ["rice", "rice", "lentils", "lentils",

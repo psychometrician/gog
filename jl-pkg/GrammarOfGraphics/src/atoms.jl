@@ -393,7 +393,8 @@ const surface  = mark_atom("surface")
 
 The links of a network: one row is one link, and [`layout`](@ref) supplies its
 two ends. Nothing binds to its positions, and it draws only inside
-[`network`](@ref).
+[`network`](@ref). Two rows that join the same two nodes are drawn apart, as
+curves; `style(two_way = "parallel")` draws them as straight strokes side by side.
 
 $MARK_HELP
 
@@ -3676,7 +3677,8 @@ const STYLE_VALUES = Dict(
     "pattern" => ["solid", "dashed", "dotted", "dotdash", "longdash",
                   "hatch", "crosshatch", "stripes", "grid", "dots"],
     "arrow" => ["end", "start", "both"],
-    "reach" => ["panel", "edge", "far_edge"])
+    "reach" => ["panel", "edge", "far_edge"],
+    "two_way" => ["curved", "parallel"])
 const STYLE_PROPS = vcat(STYLE_STRINGS, STYLE_NUMBERS, STYLE_FLAGS, collect(keys(STYLE_VALUES)))
 # An example the setting itself would take: `style(shape = "tomato")` was the
 # example a refused shape was given. The same values in all four bindings.
@@ -3749,6 +3751,10 @@ so is a column symbol given as a value.
   mark it is a share of the mark's part of that space. Unset, a bar over
   categories leaves 0.2, a binned bar 0, a box keeps its usual width, and a zone
   fills its slot (0), as a tile-plot cell does.
+- `two_way`: how an `edge` draws two or more rows that join the same two nodes,
+  in either direction: `"curved"` (the default, strokes that curve away from
+  each other) or `"parallel"` (straight strokes side by side). A row alone
+  between its two nodes is a straight stroke with either value.
 
 Returns an [`Atom`](@ref), which `+` adds to a plot after a mark.
 
@@ -3766,6 +3772,12 @@ p = data(cars) + point + x(:wt) + y(:mpg) + style(color = "tomato", opacity = 0.
 # A thin gray line for each tree.
 q = data(trees) + line + x(:age) + y(:circumference) + group(:tree) +
     style(color = "gray", size = 1)
+
+# Two rows join China and Germany, one each way: two straight strokes side by side.
+trade = (exporter = ["China", "Germany", "Germany"],
+         importer = ["Germany", "China", "France"])
+r = data(trade) + edge * layout(:exporter, :importer) +
+    style(two_way = "parallel") + network()
 ```
 """
 function style(; props...)
@@ -3828,6 +3840,12 @@ function style(; props...)
                 "the way across, a reference line), \"edge\" (a short tick at the " *
                 "start of that axis, a rug) or \"far_edge\" (the same tick at the end " *
                 "of that axis)."))
+            # `two_way` says what each of its two values draws, as `reach` does. No
+            # value draws the strokes on top of each other (ruled 2026-12-11).
+            name == "two_way" && throw(GogError(
+                "gog: `style(two_way = )` needs \"curved\" (the default — strokes that " *
+                "curve away from each other) or \"parallel\" (straight strokes side by side) " *
+                "— how an `edge` draws two rows that join the same two nodes."))
             throw(GogError("gog: `style($name = )` needs one of " *
                            join(["\"$v\"" for v in STYLE_VALUES[name]], ", ") *
                            get(STYLE_MEANINGS, name, ".")))

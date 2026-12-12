@@ -40,13 +40,13 @@ pub const ALL_CHANNELS: [Channel; 11] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Setting {
     Color, Opacity, Size, Shape, Pattern,
-    BorderColor, BorderSize, Caps, Center, Nudge, Arrow, Reach, Angle, Gap,
+    BorderColor, BorderSize, Caps, Center, Nudge, Arrow, Reach, Angle, Gap, TwoWay,
 }
 
-pub(super) const ALL_SETTINGS: [Setting; 14] = [
+pub(super) const ALL_SETTINGS: [Setting; 15] = [
     Setting::Color, Setting::Opacity, Setting::Size, Setting::Shape, Setting::Pattern,
     Setting::BorderColor, Setting::BorderSize, Setting::Caps, Setting::Center, Setting::Nudge,
-    Setting::Arrow, Setting::Reach, Setting::Angle, Setting::Gap,
+    Setting::Arrow, Setting::Reach, Setting::Angle, Setting::Gap, Setting::TwoWay,
 ];
 
 pub(super) fn setting_name(s: Setting) -> &'static str {
@@ -65,6 +65,7 @@ pub(super) fn setting_name(s: Setting) -> &'static str {
         Setting::Reach => "reach",
         Setting::Angle => "angle",
         Setting::Gap => "gap",
+        Setting::TwoWay => "two_way",
     }
 }
 
@@ -153,6 +154,11 @@ pub(super) fn mark_takes_setting(mark: &Mark, setting: Setting) -> bool {
         // the slot number ± 0.35). `gap` is that air, as on a bar. Default 0, so cells
         // still touch; `check_gap` refuses it on a zone that takes no side from a slot.
         Gap => matches!(mark, Mark::Bar | Mark::Box | Mark::Zone),
+        // How the strokes that join the same two nodes are drawn apart (ruled
+        // 2026-12-11). Narrow for the reason `reach` is: the geometry class is "a
+        // stroke whose two ends are named nodes", and `edge` is its only member. A
+        // `path`'s segments join consecutive rows, not nodes a second row names.
+        TwoWay => matches!(mark, Mark::Edge),
     }
 }
 
@@ -162,6 +168,14 @@ pub(super) fn mark_takes_setting(mark: &Mark, setting: Setting) -> bool {
 /// its end, so a rug can stand on the top or the right. The one list the
 /// legality check and the renderer both read, on `FILL_TEXTURES`' precedent.
 pub(crate) const REACHES: [&str; 3] = ["panel", "edge", "far_edge"];
+
+/// The legal values for `style(two_way = )`: how an `edge`'s strokes are drawn
+/// apart when two or more rows join the same two nodes. `"curved"` is the default
+/// (strokes that curve away from each other); `"parallel"` keeps them straight, side by
+/// side. No value draws them on top of each other (ruled 2026-12-11): the stroke
+/// drawn second hid the first. The one list the legality check and the renderer
+/// both read, on `REACHES`' precedent.
+pub(crate) const TWO_WAYS: [&str; 2] = ["curved", "parallel"];
 
 /// The legal values for `bin(tiling = )`: how the plane is partitioned. `"rect"`
 /// is the default (equal-interval cutpoints on each axis); `"hex"` staggers
@@ -1046,6 +1060,7 @@ pub fn setting_values(mark: &Mark, setting: &str) -> &'static [&'static str] {
         "nudge" => &NUDGES,
         "arrow" => &ARROW_ENDS,
         "reach" => &REACHES,
+        "two_way" => &TWO_WAYS,
         // Open vocabularies: any CSS color, any number. Nothing to enumerate.
         _ => &[],
     }

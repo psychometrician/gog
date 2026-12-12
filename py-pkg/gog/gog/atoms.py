@@ -262,7 +262,9 @@ edge = _helped(Atom("mark", mark="edge"), "The edge mark: a stroke between two c
     things the row names. No column says where a thing is placed, so an edge
     takes no `x` and no `y`: `layout` places each thing once, and the edge is
     drawn inside `network()`. `style(arrow="end")` points each edge from the
-    first column to the second.
+    first column to the second. Two rows that join the same two things are
+    drawn apart, as curves; `style(two_way="parallel")` draws them as straight
+    strokes side by side.
 """, """
     Who sends work to whom.
 
@@ -4327,6 +4329,7 @@ _STYLE_VALUES: Dict[str, Sequence[str]] = {
                 "hatch", "crosshatch", "stripes", "grid", "dots"),
     "arrow": ("end", "start", "both"),
     "reach": ("panel", "edge", "far_edge"),
+    "two_way": ("curved", "parallel"),
 }
 _STYLE_PROPS = (
     _STYLE_STRINGS + _STYLE_NUMBERS + _STYLE_FLAGS + tuple(_STYLE_VALUES)
@@ -4430,6 +4433,11 @@ def style(**props: Any) -> Atom:
         space. Unset, a category bar leaves 0.2, a binned bar 0, a box keeps
         its usual width, and a zone fills its slot (0), as a tile-plot cell
         does.
+    two_way : str
+        How an `edge` draws two or more rows that join the same two nodes, in
+        either direction: "curved" (the default, strokes that curve away from
+        each other) or "parallel" (straight strokes side by side). A row alone
+        between its two nodes is a straight stroke with either value.
 
     Returns
     -------
@@ -4453,6 +4461,14 @@ def style(**props: Any) -> Atom:
     ...                            30, 51, 75, 108]}
     >>> q = (data(trees) + line + x(col.age) + y(col.circumference)
     ...      + group(col.tree) + style(color="gray", size=1))
+
+    Two rows join China and Germany, one each way: two straight strokes side
+    by side.
+
+    >>> trade = {"exporter": ["China", "Germany", "Germany"],
+    ...          "importer": ["Germany", "China", "France"]}
+    >>> r = (data(trade) + edge * layout(col.exporter, col.importer)
+    ...      + style(two_way="parallel") + network())
     """
     if not props:
         raise GogError(
@@ -4523,6 +4539,14 @@ def style(**props: Any) -> Atom:
                     'the way across, a reference line), "edge" (a short tick at the '
                     'start of that axis, a rug) or "far_edge" (the same tick at the '
                     "end of that axis)."
+                )
+            # `two_way` says what each of its two values draws, as `reach` does.
+            # No value draws the strokes on top of each other (ruled 2026-12-11).
+            if name == "two_way":
+                raise GogError(
+                    'gog: `style(two_way=)` needs "curved" (the default — strokes that '
+                    'curve away from each other) or "parallel" (straight strokes side by '
+                    "side) — how an `edge` draws two rows that join the same two nodes."
                 )
             allowed = ", ".join(f'"{v}"' for v in _STYLE_VALUES[name])
             raise GogError(

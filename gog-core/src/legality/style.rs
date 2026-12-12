@@ -742,6 +742,37 @@ pub(super) fn check_arrow(out: &mut Vec<Diagnostic>, mark: &Mark, style: &StyleS
     }
 }
 
+/// `style(two_way = )` — how an `edge`'s strokes are drawn apart when two or more
+/// rows join the same two nodes. The mark half is `mark_takes_setting`, so this
+/// and the generated grid cannot disagree; the value half is `TWO_WAYS`, the list
+/// the renderer reads too.
+pub(super) fn check_two_way(out: &mut Vec<Diagnostic>, mark: &Mark, style: &StyleSpec) {
+    let Some(way) = style.two_way.as_deref() else { return };
+    if !mark_takes_setting(mark, Setting::TwoWay) {
+        let m = mark_name(mark);
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `style(two_way = )` says how the strokes of an `edge` are drawn apart \
+                 when two rows join the same two nodes, and {} `{m}` joins no nodes. Remove \
+                 it, or draw the rows with `edge * layout(from, to)`.",
+                article(m)
+            ),
+        });
+        return;
+    }
+    if !TWO_WAYS.contains(&way) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `style(two_way = \"{way}\")` is not a way to draw two strokes apart. \
+                 Use \"curved\" (the default, strokes that curve away from each other) or \
+                 \"parallel\" (straight strokes side by side)."
+            ),
+        });
+    }
+}
+
 /// `style(pattern = )` — the **texture** of a mark's paint (spec §4, the settable
 /// rule; Wilkinson's texture aesthetic). It is realized per geometry: on the **path
 /// strokes** (`line`, `step`, `interval`) it is the dash pattern —

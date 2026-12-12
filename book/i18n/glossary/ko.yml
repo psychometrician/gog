@@ -164,6 +164,7 @@ gloss:
   - {en: "precedence", ko: 우선순위, status: draft, note: "first use **우선순위**(precedence); an operator groups (묶다), never 'is applied'"}
   - {en: "node", ko: 노드, status: draft, note: "first use 노드(node); a network's point"}
   - {en: "edge table", ko: edge 데이터, status: draft, note: "a table with one row per relation; gloss once as 관계마다 행이 하나인 데이터"}
+  - {en: "bow apart (the two strokes of a pair that trades both ways)", ko: "서로 반대쪽으로 휘어 그려지다", status: draft, note: "network.ko and edge.ko, 2026-12-11, when two rows joining the same two nodes became curves: 이런 쌍의 두 선은 서로 반대쪽으로 휘어 그려집니다. `style(two_way = \"parallel\")` is 두 직선이 나란히 그려집니다 / 곧게 나란히 그리려면; the values stay in English in code, and the read-aloud says two way는 parallel"}
   - {en: "adjacency matrix", ko: 인접 행렬, status: draft, note: "network.ko and chart-names.ko, 2026-12-11: first use 인접 행렬(adjacency matrix); its cells are 칸, one row of cells a 가로줄 and one column a 세로줄, as the grid entry says"}
   - {en: "node table", ko: 노드 데이터, status: draft, note: "a table with one row per node, read by `layout` with one column (network.ko, 2026-12-11); 노드 as the glossary's node, while edge 데이터 keeps the mark's name; first use **노드 데이터**(node table)"}
   - {en: "gridlines", ko: 눈금선, status: draft, note: "avoids 격자"}

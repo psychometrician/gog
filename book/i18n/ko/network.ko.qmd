@@ -30,7 +30,7 @@ data(trade_partners) + edge * layout(exporter, importer) + network()
 
 *"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, network 공간에서."*
 
-행마다 선이 하나씩 그려집니다. 다섯 쌍의 나라는 서로 상대 나라에 수출하는데, 이런 쌍은 선 두 개가 같은 곳에 겹쳐 그려집니다. 그래서 행은 22개이지만, 따로 보이는 선은 17개뿐입니다. 선에는 방향이 드러나지 않습니다. 선마다 수입국 쪽 끝에 화살촉을 그리려면 `style(arrow = "end")`를 더하십시오([edge](marks/edge.qmd#what-you-can-set) 장).
+행마다 선이 하나씩 그려집니다. 다섯 쌍의 나라는 서로 상대 나라에 수출하는데, 이런 쌍의 두 선은 서로 반대쪽으로 휘어 그려집니다. 그래서 행 22개의 선이 모두 보입니다. 선에는 방향이 드러나지 않습니다. 선마다 수입국 쪽 끝에 화살촉을 그리려면 `style(arrow = "end")`를 더하십시오. 한 쌍의 두 선을 곧게 나란히 그리려면 `style(two_way = "parallel")`을 더하십시오([edge](marks/edge.qmd#what-you-can-set) 장에서 둘 다 그려 봅니다).
 
 `layout`은 두 열을 모두 읽고, 서로 다른 이름마다 노드를 하나씩 만듭니다. 한 행에 함께 나오는 두 나라는 선 하나로 바로 이어집니다. Mexico와 Canada가 함께 나오는 행은 없지만, 두 나라 모두 United States와 교역하므로 둘은 선 두 개를 거쳐 이어집니다. 그런 다음 gog는 어느 두 노드든 둘 사이의 거리가 그 사이에 거치는 선의 수에 최대한 비례하도록 노드를 놓습니다. 이렇게 노드를 놓는 방법을 stress majorization이라고 합니다. 다만 거리가 언제나 정확히 비례할 수는 없습니다. Mexico, Canada, India는 저마다 United States하고만 교역하므로, United States와는 선 하나로 바로 이어지고 나머지 두 나라와는 선 두 개를 거쳐 이어집니다. 거리가 정확히 비례하려면, 세 나라 가운데 어느 두 나라를 골라도 둘 사이의 거리가 United States와 각 나라 사이 거리의 두 배여야 합니다. 그러면 어느 두 나라든 United States를 사이에 두고 정반대쪽에 놓여야 합니다. 하지만 세 나라가 저마다 나머지 두 나라의 정반대쪽에 놓일 수는 없습니다.
 
@@ -59,7 +59,7 @@ China는 9개 행에, United States는 8개 행에, Germany는 7개 행에 나�
 
 ## 자기 행의 열을 매핑하는 edge {#an-edge-carries-its-own-columns}
 
-지금까지는 교역액이 5,000억 달러이든 500억 달러이든 edge를 모두 똑같이 그렸습니다. edge 하나는 행 하나로 그리므로, edge마다 그 행의 값으로 굵기, 색, pattern, 불투명도(opacity)를 정할 수 있습니다. edge에서는 `size`로 굵기를 정합니다. `size`와 `opacity`에는 연속형(continuous) 열을, `color`와 `pattern`에는 범주형(categorical) 열을 매핑(mapping)해야 합니다. `opacity(billions)`를 쓰면 edge마다 그 행의 `billions` 값에 따라 불투명도가 정해지므로, 교역액이 클수록 edge가 진하게 그려집니다. 서로 수출하는 두 나라 사이에는 edge 두 개가 같은 곳에 겹쳐 그려지므로, 그곳은 행 하나만 그렸을 때보다 진해 보입니다.
+지금까지는 교역액이 5,000억 달러이든 500억 달러이든 edge를 모두 똑같이 그렸습니다. edge 하나는 행 하나로 그리므로, edge마다 그 행의 값으로 굵기, 색, pattern, 불투명도(opacity)를 정할 수 있습니다. edge에서는 `size`로 굵기를 정합니다. `size`와 `opacity`에는 연속형(continuous) 열을, `color`와 `pattern`에는 범주형(categorical) 열을 매핑(mapping)해야 합니다. `opacity(billions)`를 쓰면 edge마다 그 행의 `billions` 값에 따라 불투명도가 정해지므로, 교역액이 클수록 edge가 진하게 그려집니다. 서로 수출하는 쌍의 두 선도 저마다 자기 행의 값으로 불투명도가 정해집니다.
 
 ```{r}
 data(trade_partners) +
@@ -71,6 +71,8 @@ data(trade_partners) +
 ```
 
 *"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, opacity는 billions별, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, size는 degree별, 그리고 또 exporter부터 importer까지의 layout과 repel로 도출한 text, label은 name별, network 공간에서."*
+
+Mexico와 United States 사이에서는 한 선이 다른 선보다 진합니다. 진한 선은 Mexico가 United States에 수출한 4,550억 달러이고, 연한 선은 반대 방향으로 간 3,200억 달러입니다.
 
 노드는 사정이 다릅니다. 노드 하나에는 그 노드가 나오는 행이 모두 해당하며, 같은 열이라도 행마다 값이 다를 수 있습니다. 예를 들어 China가 나오는 행의 `continent`에는 Asia, Europe, Oceania, Americas가 모두 있습니다. 그래서 `point` 레이어와 `text` 레이어에는 `name`과 `degree`만 매핑할 수 있으며, 그 밖의 열을 매핑한 문장은 gog가 거부(refusal)합니다.
 
@@ -95,7 +97,7 @@ data(trade_partners) +
 
 Europe의 색으로 그려진 선은 France에서 Spain으로 가는 선 하나를 빼면 모두 Germany에 닿습니다.
 
-이 가운데 China와 Germany 사이의 선에는 두 색이 섞여 있습니다. 이곳에는 선이 두 개 그려집니다. 하나는 China에서 Germany로 가는 Asia의 파란 선이고, 다른 하나는 Germany에서 China로 가는 Europe의 빨간 선입니다. gog는 선을 행의 순서대로 그리는데, Germany에서 China로 가는 행이 더 뒤에 있으므로 이 행의 선이 파란 선을 덮습니다. 이 그래프에서 선은 모두 불투명도 0.82로 그려지므로, 아래에 깔린 파란 선이 조금 비쳐 보입니다. 그래서 이 선은 파란빛이 조금 도는 진한 빨간색으로 보이며, 이 색은 범례에 없습니다. 서로 수출하는 나머지 네 쌍은 Canada와 United States, Mexico와 United States, China와 Korea, Netherlands와 Germany입니다. 이 네 쌍은 두 나라가 같은 대륙에 있으므로, 두 선의 색이 같고 다른 색이 섞이지 않습니다.
+China와 Germany 사이에서는 두 선이 서로 반대쪽으로 휘어 그려집니다. China에서 Germany로 가는 선은 Asia의 파란색이고, Germany에서 China로 가는 선은 Europe의 빨간색입니다. 서로 수출하는 나머지 네 쌍은 Canada와 United States, Mexico와 United States, China와 Korea, Netherlands와 Germany입니다. 이 네 쌍은 두 나라가 같은 대륙에 있으므로, 두 선의 색이 같습니다.
 
 ## 노드 데이터 {#a-table-of-nodes}
 
@@ -209,7 +211,7 @@ data(trade_partners) +
 
 ## 같은 데이터를 칸으로 그리기 {#the-same-table-as-a-grid}
 
-네트워크에서는 서로 상대 나라에 수출하는 쌍의 선 두 개가 한곳에 그려집니다. 칸으로 그리면 행마다 자기 자리가 따로 생깁니다. *from* 열을 `x`에, *to* 열을 `y`에 적으십시오. 그러면 `zone`이 행마다 칸을 하나씩 채웁니다. 칸은 그 행의 수출국이 `x`에서, 수입국이 `y`에서 만나는 곳에 놓입니다. `color(billions)`를 쓰면 칸마다 그 행의 `billions` 값에 따라 색이 정해집니다.
+edge 데이터를 꼭 네트워크로만 그려야 하는 것은 아닙니다. 선을 하나도 쓰지 않고, 칸을 늘어놓은 격자로 그릴 수도 있습니다. *from* 열을 `x`에, *to* 열을 `y`에 적으십시오. 그러면 `zone`이 행마다 칸을 하나씩 채웁니다. 칸은 그 행의 수출국이 `x`에서, 수입국이 `y`에서 만나는 곳에 놓입니다. `color(billions)`를 쓰면 칸마다 그 행의 `billions` 값에 따라 색이 정해집니다.
 
 ```{r}
 data(trade_partners) + zone + x(exporter) + y(importer) + color(billions) +

@@ -94,7 +94,9 @@ On a \code{\link[=globe]{globe()}} it draws only \code{surface * density(levels 
 of a density raised along the radius.}
 \item{\code{edge}}{One stroke for each row of a table of links, between the two
 things the row names. It takes no \code{x} or \code{y}: \code{layout()} places each
-thing once, and the edges are drawn inside \code{network()}.}
+thing once, and the edges are drawn inside \code{network()}. Two rows that
+join the same two things are drawn apart, as curves;
+\code{style(two_way = "parallel")} draws them as straight strokes side by side.}
 }
 
 \code{box} is a mark too, but takes an argument, so it is documented separately.

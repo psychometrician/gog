@@ -17,10 +17,11 @@ So an edge takes no `x`, `y` or `z`. It is the only mark that takes none of the
 three. An edge's endpoints come from a [`layout`](../network.qmd), a transform
 that reads the two columns of names and places each distinct name once. Write
 the *from* column first and the *to* column second, so the sentence states the
-direction of each relation. If you swap the two columns, the picture does not
-change. It changes
-only when you add arrowheads: `style(arrow = "end")` points each edge from the
-first column to the second ([What you can set](#what-you-can-set)).
+direction of each relation. If you swap the two columns, every stroke is drawn
+in the same place, and only its direction changes. Two things show the
+direction. `style(arrow = "end")` points each edge from the first column to the
+second ([What you can set](#what-you-can-set)). And where two rows join the same
+two names in opposite directions, their two strokes change sides.
 
 ## The network diagram {#the-network-diagram}
 
@@ -44,9 +45,10 @@ data(trade_partners) + edge * layout(exporter, importer) + network()
 the network."*
 
 The 15 countries get 15 positions on the panel, and gog draws one stroke for
-each of the 22 rows. Five pairs of countries trade in both directions, and each
-pair's two strokes lie on one line. So you can count only 17 lines, and those
-five look slightly darker than the rest. No country is labeled: the layout
+each of the 22 rows. Five pairs of countries trade both ways. The two strokes of
+each such pair curve away from each other, one on each side of the straight line
+between the two countries, so you can count all 22. The other 12 rows are
+straight strokes. No country is labeled: the layout
 placed the countries, but no layer draws their names.
 
 An `edge` draws in two spaces only, `network()` and `space()`. A layout computes its positions from
@@ -96,8 +98,8 @@ in the network."*
 
 China appears in nine rows, the United States in eight and Germany in seven. No
 other country appears in more than three, so these three have the largest dots.
-A pair that trades both ways is two rows but one line, so only seven lines end
-at China's dot.
+Each row is its own stroke, so nine strokes touch China's dot. Four of them are
+curves, because China trades both ways with Germany and with Korea.
 
 All three layers use the same `layout(exporter, importer)`, so all three get the
 same positions. That is why every dot is exactly where its strokes end. The Network chapter draws this plot
@@ -188,16 +190,13 @@ Europe's strokes all touch Germany, except France's stroke to Spain. The
 Americas' strokes all touch the United States, except Brazil's stroke to China.
 Oceania has one stroke, from Australia to China.
 
-`color(exporter)` draws as well, with one color for each of the twelve
-exporters. Twelve colors are hard to distinguish on a stroke a pixel or two
-wide. Mexico, Canada and the Netherlands also get a color in the legend and on
-no stroke, because each trades with one partner only, and the partner's row is
-drawn over theirs. With `continent`, four colors are easy to distinguish, and
-every color in the legend is on a stroke.
+`color(exporter)` is valid too, but it gives twelve colors, one for each
+exporter, and twelve colors are hard to distinguish on a stroke a pixel or two
+wide. The four colors of `continent` are easy to distinguish.
 
-Strokes are drawn in row order, so where two countries trade both ways, the
-later row's stroke covers the other. Between China and Germany, Germany's row
-comes later, and the stroke shows mostly Europe's color.
+Where two countries trade both ways, their two strokes curve away from each
+other, so each shows its own exporter's color. Between China and Germany, the stroke from China is in
+Asia's color and the stroke from Germany is in Europe's.
 
 The stroke pattern can come from a column too. `pattern(continent)` gives each
 continent a stroke pattern, the way `color(continent)` gave each a color above:
@@ -218,9 +217,9 @@ label by name, in the network."*
 
 The stroke patterns follow the order in which the continents first appear in
 the `continent` column: Asia's strokes are solid, the Americas' are dashed,
-Europe's are dotted and Oceania's are dotdash. Between China and Germany,
-Germany's dotted stroke is drawn over China's solid one, and the solid stroke
-shows through the gaps, so the line looks solid.
+Europe's are dotted and Oceania's are dotdash. Between China and Germany, the
+two strokes curve away from each other: China's stroke is solid and Germany's
+is dotted.
 
 There are five stroke patterns: solid, dashed, dotted, dotdash and longdash. A
 column with more than five categories repeats them from the start.
@@ -323,6 +322,28 @@ data(trade_partners) +
 *"Given trade partners: edges derived by layout from exporter to importer, with
 arrow end, and also points derived by layout from exporter to importer, in the
 network."*
+
+Each curve in this plot is one stroke of a pair that trades both ways, and its
+arrowhead points along the curve, toward the importer. `style(two_way = )` sets how the
+strokes of such a pair are drawn: `"curved"`, the default above, or
+`"parallel"`, two straight strokes side by side:
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + style(arrow = "end", two_way = "parallel") +
+  point * layout(exporter, importer) +
+  network() +
+  title("Each pair that trades both ways, side by side")
+```
+
+*"Given trade partners: edges derived by layout from exporter to importer, with
+arrow end and two way parallel, and also points derived by layout from exporter
+to importer, in the network."*
+
+Curves are the default because two curves are far apart at their middle. Two
+parallel strokes are only a few pixels apart, and in a small plot they can look
+like one stroke. A row alone between its two nodes is a straight stroke with
+either value.
 
 The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
 which other marks share this list. What a mark *maps* rather than sets is its

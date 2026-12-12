@@ -3550,6 +3550,54 @@ fn an_arrow_end_that_is_not_an_end_is_refused_with_the_three_that_are() {
     }
 }
 
+/// **`style(two_way = )` is an `edge` setting** (ruled 2026-12-11): how the rows
+/// that join the same two nodes are drawn apart. Every other mark refuses it, and
+/// the refusal says what the setting is for and which mark carries it.
+#[test]
+fn two_way_is_an_edge_setting_and_every_other_mark_refuses_it_with_direction() {
+    for m in &ALL_MARKS {
+        if !is_drawable(m) { continue }
+        let mut layer = Layer::new(m.clone());
+        layer.style = StyleSpec { two_way: Some("parallel".into()), ..Default::default() };
+        let layer = match m {
+            Mark::Interval | Mark::Ribbon => layer.transform(Transform::Range),
+            Mark::Text => layer.encode(Channel::Label, "continent"),
+            _ => layer,
+        };
+        let d = check(&base().layer(layer), &data());
+        let refused = d.iter().any(|x| x.message.contains("`style(two_way = )`"));
+        assert_eq!(refused, !matches!(m, Mark::Edge),
+            "{m:?} two_way: refused={refused}, but only edge takes it: {:?}", msgs(&d));
+        if refused {
+            assert!(d.iter().any(|x| x.message.contains("edge * layout(from, to)")),
+                "{m:?}: the refusal must give direction: {:?}", msgs(&d));
+        }
+    }
+}
+
+/// A `two_way` that is not one of the two ways is refused, naming both; each of
+/// the two passes. No value draws the strokes on top of each other.
+#[test]
+fn a_two_way_that_is_not_a_way_is_refused_with_the_two_that_are() {
+    let graph = |way: &str| {
+        let mut edge = Layer::new(Mark::Edge).layout("continent", "region");
+        edge.style = StyleSpec { two_way: Some(way.into()), ..Default::default() };
+        PlotSpec::new().data("t").layer(edge)
+            .coord(CoordSpace::Network(crate::ir::NetworkView::default()))
+    };
+    for way in ["straight", "overlap"] {
+        let d = check(&graph(way), &data());
+        assert!(d.iter().any(|x| x.message.contains("is not a way to draw two strokes apart")
+                                 && x.message.contains("\"curved\"")
+                                 && x.message.contains("\"parallel\"")),
+            "{way} must be refused with the two ways: {:?}", msgs(&d));
+    }
+    for way in TWO_WAYS {
+        let d = check(&graph(way), &data());
+        assert!(!d.iter().any(|x| x.message.contains("two_way")), "{way} should be legal: {:?}", msgs(&d));
+    }
+}
+
 #[test]
 fn a_path_has_no_border_because_a_stroke_has_no_border() {
     // The settable rule: `border_*` spans the closed-glyph fills, and a path

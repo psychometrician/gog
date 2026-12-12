@@ -2645,6 +2645,32 @@ test("`layout(col.name)` reads a node table, placed by the edges", () => {
     layer(point, layout(col.nation)), network())), /which no layer names/);
 });
 
+// Rows that join the same two nodes are drawn apart (ruled 2026-12-11): bowed by
+// default, straight and side by side under `style({ two_way: "parallel" })`. A
+// row alone between its nodes stays straight, and a request that does not set the
+// setting carries no `two_way` key.
+test("rows that join the same two nodes are drawn apart, curved or parallel", () => {
+  const pair = {
+    exporter: ["China", "Germany", "Germany"],
+    importer: ["Germany", "China", "France"],
+  };
+  const bows = (svg) => (svg.match(/<path d="M[-0-9.]+,[-0-9.]+ Q/g) ?? []).length;
+  const strokes = (svg) => (svg.match(/<line [^>]*stroke-width="1.5"/g) ?? []).length;
+  const curved = render_svg(plot(data(pair, { name: "pair" }),
+    layer(edge, layout(col.exporter, col.importer)), network()));
+  assert.deepEqual([bows(curved), strokes(curved)], [2, 1]);
+  const parallel = render_svg(plot(data(pair, { name: "pair" }),
+    layer(edge, layout(col.exporter, col.importer)), style({ two_way: "parallel" }), network()));
+  assert.deepEqual([bows(parallel), strokes(parallel)], [0, 3]);
+  const p = plot(data(pair, { name: "pair" }),
+    layer(edge, layout(col.exporter, col.importer)), style({ arrow: "end" }), network());
+  assert.equal(p.spec.layers[0].style.two_way, undefined,
+    "a request that sets no `two_way` carries no `two_way` key");
+  refuses(() => style({ two_way: "straight" }), /"parallel" \(straight strokes side by side\)/);
+  refuses(() => render_svg(plot(data({ a: [1, 2], b: [3, 4] }, { name: "ab" }),
+    path, x(col.a), y(col.b), style({ two_way: "parallel" }))), /joins no nodes/);
+});
+
 // --- cluster: the tree of merges, and the seriated tile plot -----------------
 test("`cluster` draws the tree, lies down, and reorders the tiles", () => {
   const pantry = {

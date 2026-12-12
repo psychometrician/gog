@@ -230,7 +230,7 @@ background](#the-panels-background) shows. A zone's outline and a halo on
 `text` are drawn in that background color too. A point draws no line around
 itself, so its outline is a fixed dark gray.
 
-The last seven rows of [the grid](#what-you-can-set) above each control one part
+The last eight rows of [the grid](#what-you-can-set) above each control one part
 of a mark's drawing. `caps` shows or hides the caps at the ends of a whisker, on
 an [`interval`](marks/interval.qmd) and a [`box`](marks/box.qmd). `center` shows
 or hides an interval's center dot. `nudge` moves a [`text`](marks/text.qmd)
@@ -241,7 +241,9 @@ labels of a `text` layer by a number of degrees ([Turning a
 label](marks/text.qmd#turning-a-label)). `gap` sets how much of the slot of a
 [`bar`](marks/bar.qmd), a [`box`](marks/box.qmd) or a [`zone`](marks/zone.qmd)
 is left empty ([The gap beside each
-bar](marks/bar.qmd#the-gap-beside-each-bar)). A row has a ✅ under every mark
+bar](marks/bar.qmd#the-gap-beside-each-bar)). `two_way` sets how an `edge` draws
+two rows that join the same two nodes: as two curves, or as two straight strokes
+side by side ([What you can set](marks/edge.qmd#what-you-can-set)). A row has a ✅ under every mark
 that has the part its setting controls. For `caps` that part is a whisker; for
 `arrow`, a start and an end that come from the data.
 
@@ -590,9 +592,9 @@ The table above has a column for five of the kernel's eleven channels. The other
 six, `x`, `y`, `z`, `group`, `label` and `play`, are only ever mapped, and they
 have no row on the settings grid either. Positions, groups, labels and the steps
 of an animation come from data, or they do not exist at all. There is nothing to
-set. Nine settings are only ever set, and never appear on the [channel
+set. Ten settings are only ever set, and never appear on the [channel
 grid](combinations.qmd). `border_color`, `border_size`, `caps`, `center`,
-`nudge`, `angle`, `arrow`, `reach` and `gap` read no column.
+`nudge`, `angle`, `arrow`, `reach`, `gap` and `two_way` read no column.
 
 ## Mapping and setting the same property {#mapping-and-setting-the-same-property}
 

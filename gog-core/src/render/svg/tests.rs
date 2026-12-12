@@ -6231,6 +6231,134 @@ fn an_edge_arrow_points_at_its_to_node_and_stops_short_of_the_dot() {
         "the tip sits {nearest:.2} px from the dot's center, not {} px", r + crate::render::marks::HEAD_GAP);
 }
 
+/// The curves an SVG draws, as (start, control, end) page points.
+fn curves(svg: &str) -> Vec<((f64, f64), (f64, f64), (f64, f64))> {
+    svg.split(r#"<path d="M"#).skip(1).filter_map(|rest| {
+        let d = rest.split('"').next()?;
+        if !d.contains(" Q") { return None }
+        let nums: Vec<f64> = d.replace('Q', " ").replace(',', " ")
+            .split_whitespace().filter_map(|n| n.parse().ok()).collect();
+        (nums.len() == 6).then(|| ((nums[0], nums[1]), (nums[2], nums[3]), (nums[4], nums[5])))
+    }).collect()
+}
+
+/// The straight strokes an edge layer draws: the `<line>`s at the edge's width.
+fn edge_lines(svg: &str) -> Vec<((f64, f64), (f64, f64))> {
+    svg.split("<line ").skip(1).filter(|l| l.contains("stroke-width=\"1.5\"")).map(|l| {
+        let grab = |k: &str| -> f64 {
+            let at = l.find(k).unwrap() + k.len();
+            l[at..].split('"').next().unwrap().parse().unwrap()
+        };
+        ((grab("x1=\""), grab("y1=\"")), (grab("x2=\""), grab("y2=\"")))
+    }).collect()
+}
+
+/// A network of three rows: `p` to `q` and back, and `q` to `r` alone.
+fn two_way_data(from: &[&str], to: &[&str]) -> HashMap<String, DataFrame> {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    HashMap::from([("t".to_string(), DataFrame::new().with_str("a", s(from)).with_str("b", s(to)))])
+}
+
+fn two_way_graph(way: Option<&str>, arrow: Option<&str>, coord: CoordSpace) -> PlotSpec {
+    let mut edge = Layer::new(Mark::Edge).layout("a", "b");
+    edge.style.two_way = way.map(Into::into);
+    edge.style.arrow = arrow.map(Into::into);
+    PlotSpec::new().data("t").layer(edge)
+        .layer(Layer::new(Mark::Point).layout("a", "b"))
+        .coord(coord)
+}
+
+/// **Rows that join the same two nodes are drawn apart** (ruled 2026-12-11): a
+/// two-way pair is two curves, each bowed to its own right, so they go to opposite
+/// sides; a row alone between its nodes is the straight stroke it always was.
+#[test]
+fn a_two_way_pair_bows_apart_and_a_lone_row_stays_straight() {
+    let data = two_way_data(&["p", "q", "q"], &["q", "p", "r"]);
+    let svg = SvgRenderer::default()
+        .render(&two_way_graph(None, None, CoordSpace::Network(Default::default())), &data);
+    let bows = curves(&svg);
+    assert_eq!(bows.len(), 2, "the pair is two curves: {svg}");
+    assert_eq!(edge_lines(&svg).len(), 1, "the lone row is one straight stroke: {svg}");
+    // Each control point is on the right of its own stroke (y runs down the page),
+    // and the two strokes run opposite ways, so they bow to opposite sides.
+    for (a, c, b) in &bows {
+        let side = (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0);
+        assert!(side > 0.0, "a stroke bows to its own right: {a:?} {c:?} {b:?}");
+    }
+    assert_eq!(bows[0].0, bows[1].2, "the pair runs between the same two places, opposite ways");
+    // `"curved"` written out is the default.
+    let curved = SvgRenderer::default().render(
+        &two_way_graph(Some("curved"), None, CoordSpace::Network(Default::default())), &data);
+    assert_eq!(svg, curved);
+}
+
+/// **`style(two_way = "parallel")` keeps the strokes straight**, side by side,
+/// 3.7 px of clear space between them beside their 1.5 px width.
+#[test]
+fn a_parallel_two_way_pair_is_two_straight_strokes_side_by_side() {
+    let data = two_way_data(&["p", "q", "q"], &["q", "p", "r"]);
+    let svg = SvgRenderer::default().render(
+        &two_way_graph(Some("parallel"), None, CoordSpace::Network(Default::default())), &data);
+    assert!(curves(&svg).is_empty(), "no curves: {svg}");
+    let lines = edge_lines(&svg);
+    assert_eq!(lines.len(), 3, "{svg}");
+    let (p1, p2) = (lines[0], lines[1]);
+    let (dx, dy) = (p1.1 .0 - p1.0 .0, p1.1 .1 - p1.0 .1);
+    let len = (dx * dx + dy * dy).sqrt();
+    // The second stroke's start, measured off the first stroke's line.
+    let off = ((p2.0 .0 - p1.0 .0) * dy - (p2.0 .1 - p1.0 .1) * dx).abs() / len;
+    assert!((off - 5.2).abs() < 0.02, "the pair's strokes are {off:.3} px apart, not 5.2");
+    let (ex, ey) = (p2.1 .0 - p2.0 .0, p2.1 .1 - p2.0 .1);
+    assert!((dx * ey - dy * ex).abs() / len < 0.02 * len, "the two strokes are parallel");
+}
+
+/// A group of three keeps its middle stroke straight, and the curves keep their
+/// arrowheads: each tip sits the dot's radius and the head gap from its node's
+/// center, aimed along the curve, as a straight stroke's tip does.
+#[test]
+fn three_rows_between_two_nodes_bow_around_a_straight_middle_and_keep_their_heads() {
+    let data = two_way_data(&["p", "p", "q"], &["q", "q", "p"]);
+    let svg = SvgRenderer::default().render(
+        &two_way_graph(None, Some("end"), CoordSpace::Network(Default::default())), &data);
+    assert_eq!(curves(&svg).len(), 2, "{svg}");
+    assert_eq!(edge_lines(&svg).len(), 1, "{svg}");
+    let dots: Vec<(f64, f64)> = svg.split("<circle ").skip(1).map(|c| {
+        let grab = |k: &str| -> f64 {
+            let at = c.find(k).unwrap() + k.len();
+            c[at..].split('"').next().unwrap().parse().unwrap()
+        };
+        (grab("cx=\""), grab("cy=\""))
+    }).collect();
+    let want = SvgRenderer::default().point_radius + crate::render::marks::HEAD_GAP;
+    let tips: Vec<(f64, f64)> = svg.split("<polygon points=\"").skip(1).map(|p| {
+        let first = p.split_whitespace().next().unwrap();
+        let mut it = first.split(',').map(|n| n.parse::<f64>().unwrap());
+        (it.next().unwrap(), it.next().unwrap())
+    }).collect();
+    assert_eq!(tips.len(), 3, "one head per row: {svg}");
+    for tip in tips {
+        let nearest = dots.iter()
+            .map(|d| ((d.0 - tip.0).powi(2) + (d.1 - tip.1).powi(2)).sqrt())
+            .fold(f64::INFINITY, f64::min);
+        assert!((nearest - want).abs() < 0.05, "a tip sits {nearest:.2} px from its node, not {want}");
+    }
+    let parallel = SvgRenderer::default().render(
+        &two_way_graph(Some("parallel"), Some("end"), CoordSpace::Network(Default::default())), &data);
+    assert_eq!(parallel.matches("<polygon").count(), 3, "{parallel}");
+}
+
+/// **In the cube the pair is drawn apart too**, worked out on the page after the
+/// projection, so it holds at the angle the cube is turned to.
+#[test]
+fn a_two_way_pair_bows_apart_in_the_cube() {
+    let data = two_way_data(&["p", "q", "q"], &["q", "p", "r"]);
+    let cube = CoordSpace::Space(crate::ir::SpaceView { turn: 120.0, tilt: 40.0 });
+    let svg = SvgRenderer::default().render(&two_way_graph(None, None, cube.clone()), &data);
+    assert_eq!(curves(&svg).len(), 2, "{svg}");
+    let parallel = SvgRenderer::default().render(&two_way_graph(Some("parallel"), None, cube), &data);
+    assert!(curves(&parallel).is_empty(), "{parallel}");
+}
+
 /// **A mapped `pattern` dashes an `edge`**, one dash per category, where it
 /// was refused as not drawn; and the key reads a stroke's dash for every
 /// stroke mark, where a hand-typed list of three gave `path` hatched squares.

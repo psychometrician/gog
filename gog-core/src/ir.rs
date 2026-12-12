@@ -2245,6 +2245,20 @@ pub struct StyleSpec {
     /// (`1/G` of the group); the gap is how much of a tile a mark leaves empty.
     #[serde(default)]
     pub gap: Option<f64>,
+    /// How an `edge`'s strokes are drawn apart when two or more rows join the same
+    /// two nodes, in either direction: `"curved"` (the default, strokes that curve
+    /// away from each other) or `"parallel"` (straight strokes side by side). A row
+    /// alone between its two nodes is a straight stroke with either value.
+    ///
+    /// **Edge-only**, for the reason `reach` is rule-only (the settable rule, spec
+    /// §4): the geometry class is "a stroke whose two ends are named nodes", and an
+    /// edge is the one mark whose two ends another row can share. A setting, not a
+    /// channel: it maps no column, and every row is drawn either way (ruled
+    /// 2026-12-11). There is no value that draws the strokes on top of each other:
+    /// the stroke drawn second hid the first, a row lost from the picture without
+    /// a word.
+    #[serde(default)]
+    pub two_way: Option<String>,
 }
 
 impl StyleSpec {
@@ -2263,6 +2277,7 @@ impl StyleSpec {
             && self.reach.is_none()
             && self.angle.is_none()
             && self.gap.is_none()
+            && self.two_way.is_none()
     }
 
     /// Which visual features this style sets, paired with the value as written.

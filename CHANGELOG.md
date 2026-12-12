@@ -24,6 +24,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `trade_partners`, from gapminder, and `more_countries` holds the same 15 and four
   more countries that had more than 100 million people in 2007, which no row of
   `trade_partners` names.
+- **`style(two_way = "parallel")` draws two rows that join the same two nodes as
+  two straight strokes side by side**, instead of two curves. `"curved"` is the
+  default. It is a setting of `edge` only; on any other mark it
+  is refused, and so is any other value.
 
 - **JavaScript plots in a Jupyter notebook.** In a notebook whose kernel is
   tslab, `show(plot)` puts the plot under the cell, with its buttons, as R,
@@ -76,6 +80,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   color set on the bands of `zone * contour`, which show the value only by color.
 
 ### Changed
+
+- **Two rows of an `edge` that join the same two nodes are drawn apart.** In
+  `data(trade_partners) + edge * layout(exporter, importer) + network()`, China
+  to Germany and Germany to China were two straight strokes in one place, the
+  later row covering the earlier one, so a pair with two colors showed a mix
+  that no legend key has. Now the two strokes curve away from each other, flat
+  and in the cube, so all 22 rows can be seen, and an arrowhead points along its
+  curve. Three or more rows between two nodes spread out the same way. A row
+  alone between its two nodes draws as before.
 
 - **A category on `color` splits a density's contour lines and bands.**
   `path * density + color(species)` and

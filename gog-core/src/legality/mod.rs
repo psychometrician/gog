@@ -1634,6 +1634,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         check_nudge(&mut out, mark, &layer.style);
         check_angle(&mut out, mark, &layer.style);
         check_reach(&mut out, mark, &layer.style);
+        check_two_way(&mut out, mark, &layer.style);
         check_gap(&mut out, spec, layer, df);
         // Where a waterfall's closing bar goes (spec §5, 2026-11-06).
         check_total(&mut out, spec, layer, df);

@@ -3788,7 +3788,7 @@ if (file.exists("book/check_settings.R")) {
               opacity = "x", size = "x", border_size = "x", gap = "x")
     said <- capture.output(r <- tryCatch(check_settings(d, cli = cli, open_values = open),
                                          error = function(e) conditionMessage(e)))
-    want <- c("`style(angle = )` on `text`", "probe.qmd:3  counts them and names 7 of the 9",
+    want <- c("`style(angle = )` on `text`", "probe.qmd:3  counts them and names 7 of the 10",
               "probe.qmd:3  \"Seven settings\"", "probe.qmd:6  \"last five rows\"")
     missing <- want[!vapply(want, function(w) any(grepl(w, said, fixed = TRUE)), TRUE)]
     if (length(missing))
@@ -5180,6 +5180,39 @@ refuses("`layout()` with no column",
         layout(),
         "`layout(name)`, where one row is one node")
 cat("PASS: `layout(name)` reads a node table, placed by the edges\n")
+
+# --- two-way rows: drawn apart, curved or parallel ---------------------------
+# Rows that join the same two nodes are drawn apart (ruled 2026-12-11): bowed by
+# default, straight and side by side under `style(two_way = "parallel")`. A row
+# alone between its nodes stays straight, and a request that does not set the
+# setting carries no `two_way` key.
+local({
+  pair <- data.frame(exporter = c("China", "Germany", "Germany"),
+                     importer = c("Germany", "China", "France"))
+  bows <- function(svg) lengths(regmatches(svg, gregexpr("<path d=\"M[-0-9.]+,[-0-9.]+ Q", svg)))
+  strokes <- function(svg) lengths(regmatches(svg, gregexpr("<line [^>]*stroke-width=\"1.5\"", svg)))
+  curved <- render_svg(data(pair) + edge * layout(exporter, importer) + network())
+  if (bows(curved) != 2L || strokes(curved) != 1L)
+    stop("FAIL: a two-way pair is two curves and a lone row one straight stroke, got ",
+         bows(curved), " and ", strokes(curved))
+  parallel <- render_svg(data(pair) + edge * layout(exporter, importer) +
+                           style(two_way = "parallel") + network())
+  if (bows(parallel) != 0L || strokes(parallel) != 3L)
+    stop("FAIL: `two_way = \"parallel\"` draws three straight strokes, got ",
+         bows(parallel), " curves and ", strokes(parallel), " lines")
+  wired <- jsonlite::fromJSON(gog:::wire_json(data(pair) + edge * layout(exporter, importer) +
+                                                style(arrow = "end") + network()),
+                              simplifyVector = FALSE)
+  if (!is.null(wired$spec$layers[[1]]$style$two_way))
+    stop("FAIL: a request that sets no `two_way` carries no `two_way` key")
+  refuses("a `two_way` that is not a way", style(two_way = "straight"),
+          "\"parallel\" (straight strokes side by side)")
+  refuses("`two_way` on a path",
+          render_svg(data(data.frame(a = c(1, 2), b = c(3, 4))) + path + x(a) + y(b) +
+                       style(two_way = "parallel")),
+          "joins no nodes")
+})
+cat("PASS: rows that join the same two nodes are drawn apart, curved or parallel\n")
 
 # --- cluster: the tree of merges, and the seriated tile plot -----------------
 # One statistic, two readings: `path * cluster` draws the elbows with the merge

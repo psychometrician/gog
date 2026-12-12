@@ -778,6 +778,12 @@
       "bar": [],
       "box": [],
       "zone": []
+    },
+    "two_way": {
+      "edge": [
+        "curved",
+        "parallel"
+      ]
     }
   },
   "tables": {

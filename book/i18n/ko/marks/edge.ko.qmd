@@ -11,7 +11,7 @@ source("../R/setup.R")
 
 데이터(table)에서 무엇이 무엇과 이어져 있을까요? `edge`는 데이터의 행(row)마다, 그 행에 이름이 적힌 두 대상 사이에 선(stroke)을 하나씩 긋습니다. 선을 긋는 다른 마크는 모두 축(axis) 위의 값으로 위치가 정해집니다. `line`과 `path`는 `x`와 `y`의 값으로 정한 점을 잇고, `interval`은 한 축 위의 두 값 사이를 잇습니다. `edge`는 다릅니다. 행마다 이름이 둘 적혀 있을 뿐, 그 이름을 페이지의 어디에 놓을지 적어 둔 열(column)은 없습니다. 이렇게 edge로 그린 그래프를 **network diagram**이라고 합니다.
 
-그래서 edge에는 `x`, `y`, `z`를 하나도 쓸 수 없습니다. 위치를 하나도 쓰지 않는 마크는 edge 하나뿐입니다. edge의 양 끝이 어디에 놓일지는 [`layout`](../network.qmd) 변환(transform)이 정합니다. 이 변환에 이름이 든 두 열을 적으면, layout은 서로 다른 이름마다 위치를 하나씩 정합니다. 두 열 가운데 관계가 시작하는 쪽인 *from* 열을 먼저 적고, 관계가 향하는 쪽인 *to* 열을 그다음에 적습니다. 그러면 관계마다 방향이 문장에 드러납니다. 두 열을 바꿔 적어도 그래프는 달라지지 않으며, 화살촉(arrowhead)을 그릴 때만 달라집니다. `style(arrow = "end")`를 쓰면 선마다 화살촉이 붙어, 첫째 열의 대상에서 둘째 열의 대상을 가리키는 화살표가 됩니다([설정할 수 있는 것](#what-you-can-set)).
+그래서 edge에는 `x`, `y`, `z`를 하나도 쓸 수 없습니다. 위치를 하나도 쓰지 않는 마크는 edge 하나뿐입니다. edge의 양 끝이 어디에 놓일지는 [`layout`](../network.qmd) 변환(transform)이 정합니다. 이 변환에 이름이 든 두 열을 적으면, layout은 서로 다른 이름마다 위치를 하나씩 정합니다. 두 열 가운데 관계가 시작하는 쪽인 *from* 열을 먼저 적고, 관계가 향하는 쪽인 *to* 열을 그다음에 적습니다. 그러면 관계마다 방향이 문장에 드러납니다. 두 열을 바꿔 적어도 선은 모두 같은 곳에 그려지고, 선마다 방향만 바뀝니다. 방향은 두 가지로 드러납니다. `style(arrow = "end")`를 쓰면 선마다 화살촉(arrowhead)이 붙어, 첫째 열의 대상에서 둘째 열의 대상을 가리키는 화살표가 됩니다([설정할 수 있는 것](#what-you-can-set)). 그리고 같은 두 이름을 서로 반대 방향으로 잇는 행이 둘 있으면, 두 선이 서로 자리를 바꿉니다.
 
 ## network diagram {#the-network-diagram}
 
@@ -30,7 +30,7 @@ data(trade_partners) + edge * layout(exporter, importer) + network()
 
 *"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, network 공간에서."*
 
-나라 15개는 패널(panel)의 15곳에 놓이고, 행 22개로 선 22개가 그려집니다. 다섯 쌍의 나라는 서로 상대 나라에 수출합니다. 이런 쌍은 두 선이 한 직선 위에 겹치므로, 눈으로 셀 수 있는 선은 17개뿐이고 겹친 다섯 선은 다른 선보다 조금 더 진해 보입니다. 그래프 어디에도 나라 이름은 없습니다. layout이 나라마다 위치를 정하기는 했지만, 이름을 적는 레이어(layer)는 없기 때문입니다.
+나라 15개는 패널(panel)의 15곳에 놓이고, 행 22개로 선 22개가 그려집니다. 다섯 쌍의 나라는 서로 상대 나라에 수출합니다. 이런 쌍의 두 선은 두 나라를 잇는 직선의 양쪽으로 하나씩, 서로 반대쪽으로 휘어 그려지므로 선 22개를 모두 셀 수 있습니다. 나머지 12개 행은 직선으로 그려집니다. 그래프 어디에도 나라 이름은 없습니다. layout이 나라마다 위치를 정하기는 했지만, 이름을 적는 레이어(layer)는 없기 때문입니다.
 
 `edge`는 `network()`와 `space()`, 두 공간에서만 그릴 수 있습니다. layout은 **네트워크**(graph)를 바탕으로 위치를 계산합니다. 네트워크는 여러 대상과, 그 대상 사이의 관계로 이루어집니다. 영어로는 graph라고 하지만, 차트를 뜻하는 그래프와는 다른 말입니다. 대상 하나하나를 **노드**(node)라고 하며, 데이터에는 행마다 두 노드 사이의 관계가 하나씩 적혀 있습니다. 노드는 이름마다 하나이고, 그 이름이 몇 개 행에 나오는지와는 상관이 없습니다. Germany도 7개 행에 나오지만 노드는 하나입니다. layout은 행 하나를 그 행의 두 노드를 바로 잇는 선 하나로 셉니다. 서로 교역하는 두 나라는 선 하나로 바로 이어지므로 가까이 놓이고, 그 사이에 거치는 선이 많은 노드일수록 더 멀리 놓입니다. 노드의 위치를 담은 열은 없으며, 그림을 돌리거나 뒤집어도 노드 사이의 거리는 그대로입니다. 그러니 위치 하나만으로는 아무 뜻이 없습니다. 다른 공간에서는 위치마다 뜻이 있습니다. 축 위의 값이거나, 지구 위의 장소이거나, 전체에서 차지하는 비율입니다. 그래서 gog는 그런 공간에 edge를 그리는 문장을 거부(refusal)합니다. `space()`가 그리는 정육면체에서는 모서리에 숫자가 없으므로, 거기서도 위치를 값으로 읽지 않습니다.
 
@@ -55,7 +55,7 @@ data(trade_partners) +
 
 *"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, size는 degree별, 그리고 또 exporter부터 importer까지의 layout과 repel로 도출한 text, label은 name별, network 공간에서."*
 
-China는 9개 행에, United States는 8개 행에, Germany는 7개 행에 나옵니다. 다른 나라는 많아야 3개 행에 나오므로, 이 세 나라의 점이 가장 큽니다. 서로 상대 나라에 수출하는 쌍은 행은 둘이어도 선은 한 직선 위에 겹치므로, China의 점에 닿는 선은 7개로 보입니다.
+China는 9개 행에, United States는 8개 행에, Germany는 7개 행에 나옵니다. 다른 나라는 많아야 3개 행에 나오므로, 이 세 나라의 점이 가장 큽니다. 행마다 선이 따로 그려지므로, China의 점에는 선 9개가 닿습니다. 그 가운데 4개는 곡선입니다. China는 Germany, Korea와 서로 수출하기 때문입니다.
 
 세 레이어 모두 같은 `layout(exporter, importer)`를 쓰므로, 노드의 위치도 세 레이어에서 모두 같습니다. 그래서 점은 저마다 그 점에 닿는 선의 끝에 정확히 놓입니다. network 장의 [노드와 그 이름](../network.qmd#the-nodes-and-their-names) 부분에서 이 그래프를 다시 그립니다. 노드에는 나라의 인구처럼 그 노드만의 열도 나타낼 수 있습니다. 이때는 노드마다 행이 하나인 노드 데이터를 씁니다. network 장의 [노드 데이터](../network.qmd#a-table-of-nodes) 부분에서 이런 그래프를 그립니다.
 
@@ -108,9 +108,9 @@ data(trade_partners) +
 
 Europe의 선은 France에서 Spain으로 가는 선을 빼면 모두 Germany에 닿습니다. Americas의 선은 Brazil에서 China로 가는 선을 빼면 모두 United States에 닿습니다. Oceania의 선은 Australia에서 China로 가는 하나뿐입니다.
 
-`color(exporter)`로도 그래프는 그려지며, 수출국 12개가 저마다 다른 색으로 칠해집니다. 하지만 굵기가 한두 픽셀인 선 위에서는 열두 가지 색을 구별하기 어렵습니다. 게다가 Mexico, Canada, Netherlands는 범례에는 색이 있지만 그 색으로 그린 선은 보이지 않습니다. 세 나라는 저마다 한 나라와만 교역하고, 상대 나라의 행이 그 위에 덮어 그려지기 때문입니다. `continent`를 쓰면 네 가지 색은 쉽게 구별되고, 범례의 색이 모두 선 위에 나옵니다.
+`color(exporter)`로도 그래프는 그려지며, 수출국 12개가 저마다 다른 색으로 칠해집니다. 하지만 굵기가 한두 픽셀인 선 위에서는 열두 가지 색을 구별하기 어렵습니다. `continent`의 네 가지 색은 쉽게 구별됩니다.
 
-gog는 선을 행의 순서대로 그리므로, 두 나라가 서로 수출하면 뒤에 있는 행의 선이 앞의 선을 덮습니다. China와 Germany 사이에서는 Germany의 행이 더 뒤에 있으므로, 이 선은 대체로 Europe의 색으로 보입니다.
+두 나라가 서로 수출하면 두 선이 서로 반대쪽으로 휘어 그려지므로, 선마다 수출국의 색이 그대로 보입니다. China와 Germany 사이에서는 China에서 나가는 선이 Asia의 색으로, Germany에서 나가는 선이 Europe의 색으로 그려집니다.
 
 선의 pattern도 열로 정할 수 있습니다. 앞에서 `color(continent)`로 대륙마다 색을 정했듯이, `pattern(continent)`를 쓰면 대륙마다 pattern이 정해집니다.
 
@@ -125,7 +125,7 @@ data(trade_partners) +
 
 *"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, pattern은 continent별, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, 그리고 또 exporter부터 importer까지의 layout과 repel로 도출한 text, label은 name별, network 공간에서."*
 
-pattern은 대륙이 `continent` 열에 처음 나오는 순서를 따릅니다. Asia의 선은 solid, Americas의 선은 dashed, Europe의 선은 dotted, Oceania의 선은 dotdash입니다. China와 Germany 사이에서는 Germany의 dotted 선이 China의 solid 선 위에 그려지고, 그 틈으로 solid 선이 보이므로 실선처럼 보입니다.
+pattern은 대륙이 `continent` 열에 처음 나오는 순서를 따릅니다. Asia의 선은 solid, Americas의 선은 dashed, Europe의 선은 dotted, Oceania의 선은 dotdash입니다. China와 Germany 사이에서는 두 선이 서로 반대쪽으로 휘어 그려집니다. China의 선은 solid이고, Germany의 선은 dotted입니다.
 
 선에 쓰는 pattern 값은 solid, dashed, dotted, dotdash, longdash의 다섯 가지입니다. 열에 범주가 다섯 개보다 많으면 처음 pattern부터 다시 씁니다.
 
@@ -191,6 +191,20 @@ data(trade_partners) +
 ```
 
 *"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, arrow는 end, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, network 공간에서."*
+
+이 그래프의 곡선은 모두 서로 상대 나라에 수출하는 쌍의 선이며, 화살촉도 곡선을 따라 수입국을 가리킵니다. 이런 쌍의 두 선을 어떻게 그릴지는 `style(two_way = )`로 정합니다. 위 그래프처럼 휘어 그리는 `"curved"`가 기본값이고, `"parallel"`을 쓰면 두 직선이 나란히 그려집니다.
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) + style(arrow = "end", two_way = "parallel") +
+  point * layout(exporter, importer) +
+  network() +
+  title("Each pair that trades both ways, side by side")
+```
+
+*"trade partners에서: exporter부터 importer까지의 layout으로 도출한 edge, arrow는 end, two way는 parallel, 그리고 또 exporter부터 importer까지의 layout으로 도출한 point, network 공간에서."*
+
+곡선이 기본값인 것은 두 곡선이 가운데에서 멀리 떨어지기 때문입니다. 나란한 두 직선은 몇 픽셀밖에 떨어지지 않아서, 그래프가 작으면 선 하나처럼 보일 수 있습니다. 두 노드 사이에 행이 하나뿐이면 어느 값을 쓰든 직선 하나로 그려집니다.
 
 같은 설정 목록을 쓰는 다른 마크가 무엇인지는 [모든 마크와 모든 설정을 모은 표](../style.qmd#what-you-can-set)에서 볼 수 있습니다. 마크마다 설정이 아니라 매핑으로 정하는 것이 무엇인지는 [조합표](../combinations.qmd#marks-and-channels)에서 그 마크의 행을 보면 됩니다.
 

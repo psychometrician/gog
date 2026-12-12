@@ -19,6 +19,7 @@ style(
   reach = NULL,
   angle = NULL,
   gap = NULL,
+  two_way = NULL,
   ...
 )
 }
@@ -74,6 +75,11 @@ dodged mark it is a share of the mark's part of that space. Unset, a
 category bar leaves 0.2, a binned bar 0, a box keeps its usual width, and a
 zone fills its slot (0), as a tile-plot cell does.}
 
+\item{two_way}{How an \code{edge} draws two or more rows that join the same two
+nodes, in either direction: \code{"curved"} (the default, strokes that curve
+away from each other) or \code{"parallel"} (straight strokes side by side). A row
+alone between its two nodes is a straight stroke with either value.}
+
 \item{...}{Further settings; an unknown one is refused by name rather
 than ignored.}
 }
@@ -92,4 +98,11 @@ p <- data(mtcars) + point + x(wt) + y(mpg) + style(color = "tomato", opacity = 0
 # A thin gray line.
 q <- data(Orange) + line + x(age) + y(circumference) + group(Tree) +
   style(color = "gray", size = 1)
+
+# Two rows join China and Germany, one each way: two straight strokes side
+# by side.
+trade <- data.frame(exporter = c("China", "Germany", "Germany"),
+                    importer = c("Germany", "China", "France"))
+r <- data(trade) + edge * layout(exporter, importer) +
+  style(two_way = "parallel") + network()
 }

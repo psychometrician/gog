@@ -2488,6 +2488,36 @@ except GogError as error:
     assert "(`Korea`)" in str(error), f"the missing node is named: {error}"
 ok("`layout(col.name)` reads a node table, placed by the edges")
 
+# --- two-way rows: drawn apart, curved or parallel ---------------------------
+# Rows that join the same two nodes are drawn apart (ruled 2026-12-11): bowed by
+# default, straight and side by side under `style(two_way="parallel")`. A row
+# alone between its nodes stays straight, and a request that does not set the
+# setting carries no `two_way` key.
+_pair = {"exporter": ["China", "Germany", "Germany"],
+         "importer": ["Germany", "China", "France"]}
+def _bows(svg):
+    return len(re.findall(r'<path d="M[-0-9.]+,[-0-9.]+ Q', svg))
+def _strokes(svg):
+    return len(re.findall(r'<line [^>]*stroke-width="1.5"', svg))
+_curved = render_svg(data(_pair, name="pair") + edge * layout(col.exporter, col.importer)
+                     + network())
+assert (_bows(_curved), _strokes(_curved)) == (2, 1), (_bows(_curved), _strokes(_curved))
+_parallel = render_svg(data(_pair, name="pair") + edge * layout(col.exporter, col.importer)
+                       + style(two_way="parallel") + network())
+assert (_bows(_parallel), _strokes(_parallel)) == (0, 3), (_bows(_parallel), _strokes(_parallel))
+_styled = (data(_pair, name="pair") + edge * layout(col.exporter, col.importer)
+           + style(arrow="end") + network())._wire()[0]["layers"][0]
+assert "two_way" not in _styled.get("style", {}), _styled
+try:
+    style(two_way="straight")
+    raise AssertionError("FAIL: a `two_way` that is not a way was accepted")
+except GogError as error:
+    assert '"parallel" (straight strokes side by side)' in str(error), str(error)
+refuses("`two_way` on a path",
+        lambda: render_svg(data({"a": [1.0, 2.0], "b": [3.0, 4.0]}, name="ab") + path
+                           + x(col.a) + y(col.b) + style(two_way="parallel")))
+ok("rows that join the same two nodes are drawn apart, curved or parallel")
+
 # --- cluster: the tree of merges, and the seriated tile plot -----------------
 pantry = {
     "food": ["rice", "rice", "lentils", "lentils",

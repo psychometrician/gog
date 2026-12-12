@@ -504,6 +504,8 @@ export const surface = bareAtom("mark", { mark: "surface" });
  * A `layout()` supplies both of its ends, so nothing binds to its positions,
  * and it draws inside `network()`: `layer(edge, layout(col.from, col.to))`.
  * Like `surface`, it does not draw in the ordinary space: it needs `network()`.
+ * Two rows that join the same two nodes are drawn apart, as curves;
+ * `style({ two_way: "parallel" })` draws them as straight strokes side by side.
  *
  * Write `edge` bare, without parentheses. Calling it, as `edge()`, throws a
  * `GogError`, because a mark takes no arguments.
@@ -4197,6 +4199,7 @@ const STYLE_VALUES = {
             "hatch", "crosshatch", "stripes", "grid", "dots"],
   arrow: ["end", "start", "both"],
   reach: ["panel", "edge", "far_edge"],
+  two_way: ["curved", "parallel"],
 };
 const STYLE_PROPS = [
   ...STYLE_STRINGS,
@@ -4295,6 +4298,11 @@ const BRITISH_SETTINGS = {
  *   space. Unset, a bar on categories
  *   leaves 0.2, a binned bar 0, a box keeps its usual width, and a zone fills
  *   its slot (0), as a tile-plot cell does.
+ * @param {"curved"|"parallel"} [props.two_way] How an `edge` draws two or more
+ *   rows that join the same two nodes, in either direction: `"curved"` (the
+ *   default, strokes that curve away from each other) or `"parallel"`
+ *   (straight strokes side by side). A row alone between its two nodes is a
+ *   straight stroke with either value.
  * @returns {Atom} The settings, to write into `plot()` after their mark.
  *
  * @example
@@ -4317,6 +4325,17 @@ const BRITISH_SETTINGS = {
  * // A thin gray line for each tree.
  * const q = plot(data(trees), line, x(col.age), y(col.circumference),
  *   group(col.tree), style({ color: "gray", size: 1 }));
+ *
+ * @example
+ * const trade = {
+ *   exporter: ["China", "Germany", "Germany"],
+ *   importer: ["Germany", "China", "France"],
+ * };
+ *
+ * // Two rows join China and Germany, one each way: two straight strokes side
+ * // by side.
+ * const r = plot(data(trade), layer(edge, layout(col.exporter, col.importer)),
+ *   style({ two_way: "parallel" }), network());
  */
 export function style(props) {
   if (props === undefined || props === null || !isOptions(props) || !Object.keys(props).length) {
@@ -4392,6 +4411,15 @@ export function style(props) {
           'gog: `style({ reach: … })` needs "panel" (the default — a `rule` all the ' +
             'way across, a reference line), "edge" (a short tick at the start of ' +
             'that axis, a rug) or "far_edge" (the same tick at the end of that axis).'
+        );
+      }
+      // `two_way` says what each of its two values draws, as `reach` does. No
+      // value draws the strokes on top of each other (ruled 2026-12-11).
+      if (name === "two_way") {
+        throw new GogError(
+          'gog: `style({ two_way: … })` needs "curved" (the default — strokes that ' +
+            'curve away from each other) or "parallel" (straight strokes side by side) ' +
+            "— how an `edge` draws two rows that join the same two nodes."
         );
       }
       const allowed = STYLE_VALUES[name].map((v) => `"${v}"`).join(", ");

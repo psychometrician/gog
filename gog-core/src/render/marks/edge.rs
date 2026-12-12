@@ -21,6 +21,15 @@
 //! node, `"start"` at the `from` node, `"both"` at each, the order
 //! `layout(from, to)` states. A head stops short of the dot a `point * layout`
 //! layer draws at its node, so a node drawn on top does not hide it.
+//!
+//! **Rows that join the same two nodes are drawn apart** (ruled 2026-12-11). In
+//! either direction they are one group, and a group of more than one is spread
+//! across slots about the straight stroke: bowed by default, or straight and side
+//! by side under `style(two_way = "parallel")`. A row alone between its nodes is
+//! the straight stroke it always was. Drawn on top of each other, the stroke drawn
+//! second hid the first, and two colors at partial opacity mixed into one the
+//! legend does not hold. The slots are worked out on the page, after the cube's
+//! projection, so the cube draws them at every angle it is turned to.
 use std::collections::HashMap;
 use std::fmt::Write;
 use crate::data::DataFrame;
@@ -37,6 +46,181 @@ use crate::transform::{EDGE_X, EDGE_Y, EDGE_Z, LAYOUT_X, LAYOUT_Y, LAYOUT_Z, NOD
 /// A stroke's default width, matched to `line`'s hairline weight so a network
 /// reads as connections under glyphs rather than as competing ink.
 const EDGE_WIDTH: f64 = 1.5;
+
+/// How far a curve's control point sits off its stroke's middle, per slot, as a
+/// share of the stroke's length on the page. A two-way pair takes the slots -0.5
+/// and 0.5, so each of its strokes bows by 0.08 of its length at the widest.
+const BOW_PER_SLOT: f64 = 0.32;
+
+/// The clear space between two parallel strokes, in px, beside the group's widest
+/// stroke: neighbors are this much apart at any width `size` gives them.
+const PARALLEL_AIR: f64 = 3.7;
+
+type Pt = (f64, f64);
+
+/// The course one stroke takes on the page, from its `from` end to its `to` end.
+#[derive(Clone, Copy)]
+enum Route {
+    /// A straight stroke.
+    Line(Pt, Pt),
+    /// A quadratic curve: its start, its control point, its end.
+    Bow(Pt, Pt, Pt),
+}
+
+impl Route {
+    /// The same course run the other way, so one rule finds the head at either end.
+    fn reversed(self) -> Route {
+        match self {
+            Route::Line(a, b) => Route::Line(b, a),
+            Route::Bow(a, c, b) => Route::Bow(b, c, a),
+        }
+    }
+
+    /// The stroke, written as `segment_svg` writes a straight one, so a straight
+    /// stroke draws the bytes it always did.
+    fn svg(&self, stroke: &str, width: f64, opacity: f64, dash: &str) -> String {
+        match *self {
+            Route::Line(a, b) => super::segment_svg(a, b, stroke, width, opacity, dash, 0.0),
+            Route::Bow(a, c, b) => {
+                let off = if dash.is_empty() { "" } else { r#" stroke-dashoffset="0.00""# };
+                format!(
+                    "    <path d=\"M{:.2},{:.2} Q{:.2},{:.2} {:.2},{:.2}\" fill=\"none\" \
+                     stroke=\"{stroke}\" stroke-width=\"{width}\" stroke-opacity=\"{opacity:.3}\"\
+                     {dash}{off} stroke-linecap=\"round\"/>\n",
+                    a.0, a.1, c.0, c.1, b.0, b.1)
+            }
+        }
+    }
+
+    /// Where a head at this course's end goes: a point behind the tip along the
+    /// course, and the tip, which sits where the course comes within `pull` of the
+    /// node's `center`. `None` when the whole course lies within `pull`, which
+    /// leaves no stroke for a head.
+    fn head_at_end(&self, center: Pt, pull: f64) -> Option<(Pt, Pt)> {
+        match *self {
+            // A stroke that ends at the center is the one every lone row draws, and
+            // it keeps the rule it always had, so its head does not move.
+            Route::Line(a, b) if b == center => short_of(a, b, pull).map(|tip| (a, tip)),
+            Route::Line(a, b) => {
+                // A parallel stroke ends beside the center. Its tip is the point on
+                // the stroke `pull` from the center: back from `b` by `t`, where
+                // |b - t u - center| = pull.
+                let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                let len = (dx * dx + dy * dy).sqrt();
+                if !len.is_finite() || len < 1e-9 {
+                    return None;
+                }
+                let u = (dx / len, dy / len);
+                let w = (b.0 - center.0, b.1 - center.1);
+                let along = w.0 * u.0 + w.1 * u.1;
+                let rest = w.0 * w.0 + w.1 * w.1 - pull * pull;
+                let disc = along * along - rest;
+                let t = if rest <= 0.0 && disc >= 0.0 { along + disc.sqrt() } else { 0.0 };
+                (t < len - 1e-9).then(|| (a, (b.0 - u.0 * t, b.1 - u.1 * t)))
+            }
+            Route::Bow(a, c, b) => {
+                let at = |t: f64| {
+                    let m = 1.0 - t;
+                    (m * m * a.0 + 2.0 * m * t * c.0 + t * t * b.0,
+                     m * m * a.1 + 2.0 * m * t * c.1 + t * t * b.1)
+                };
+                let off = |p: Pt| ((p.0 - center.0).powi(2) + (p.1 - center.1).powi(2)).sqrt();
+                if !(off(a) > pull) {
+                    return None;
+                }
+                // The distance to the center falls from the start to the end, so
+                // the point `pull` away is found by halving the interval.
+                let (mut lo, mut hi) = (0.0_f64, 1.0_f64);
+                if off(b) < pull {
+                    for _ in 0..60 {
+                        let mid = (lo + hi) / 2.0;
+                        if off(at(mid)) > pull { lo = mid } else { hi = mid }
+                    }
+                } else {
+                    lo = 1.0;
+                }
+                let t = lo;
+                let tip = at(t);
+                // The head points along the curve where it sits.
+                let m = 1.0 - t;
+                let (tx, ty) = (2.0 * m * (c.0 - a.0) + 2.0 * t * (b.0 - c.0),
+                                2.0 * m * (c.1 - a.1) + 2.0 * t * (b.1 - c.1));
+                let tl = (tx * tx + ty * ty).sqrt();
+                (tl.is_finite() && tl > 1e-9).then(|| ((tip.0 - tx / tl, tip.1 - ty / tl), tip))
+            }
+        }
+    }
+}
+
+/// Each row's place among the strokes that join the same two nodes: its slot,
+/// whether it runs against the pair's order, and its group's index.
+///
+/// The pair's order is its two names sorted, so it is the table's spelling and
+/// not the layout's. In a group of `n` the slots are `i - (n - 1) / 2`, the rows
+/// that run against the order first, so in a two-way pair each stroke sits on its
+/// own right; a group of three keeps its middle stroke straight. A row alone has
+/// slot 0, the straight stroke.
+fn pair_slots(layer: &Layer, df: &DataFrame) -> Vec<(f64, bool, usize)> {
+    let n = df.len();
+    let mut out = vec![(0.0, false, 0); n];
+    let names = layer.layout.as_ref()
+        .and_then(|lay| df.str_col(&lay.from).zip(df.str_col(&lay.to)));
+    let Some((from, to)) = names else { return out };
+    let mut groups: Vec<Vec<(bool, usize)>> = Vec::new();
+    let mut index: HashMap<(&str, &str), usize> = HashMap::new();
+    for r in 0..n.min(from.len()).min(to.len()) {
+        let (f, t) = (from[r].as_str(), to[r].as_str());
+        let against = f > t;
+        let key = if against { (t, f) } else { (f, t) };
+        let g = *index.entry(key).or_insert_with(|| { groups.push(Vec::new()); groups.len() - 1 });
+        groups[g].push((against, r));
+    }
+    for (g, rows) in groups.iter_mut().enumerate() {
+        rows.sort_by_key(|&(against, r)| (!against, r));
+        let mid = (rows.len() as f64 - 1.0) / 2.0;
+        for (i, &(against, r)) in rows.iter().enumerate() {
+            out[r] = (i as f64 - mid, against, g);
+        }
+    }
+    out
+}
+
+/// One stroke's course between its nodes' centers `a` (from) and `b` (to), moved
+/// to its slot. The side is the right-hand normal of the pair's order, so the two
+/// strokes of a pair, which run opposite ways, go to opposite sides.
+fn route_at(a: Pt, b: Pt, slot: f64, against: bool, parallel: bool, gap: f64) -> Route {
+    let (dx, dy) = if against { (a.0 - b.0, a.1 - b.1) } else { (b.0 - a.0, b.1 - a.1) };
+    let len = (dx * dx + dy * dy).sqrt();
+    if slot == 0.0 || !len.is_finite() || len < 1e-9 {
+        return Route::Line(a, b);
+    }
+    let (nx, ny) = (-dy / len, dx / len);
+    if parallel {
+        let (ox, oy) = (nx * slot * gap, ny * slot * gap);
+        Route::Line((a.0 + ox, a.1 + oy), (b.0 + ox, b.1 + oy))
+    } else {
+        let k = slot * BOW_PER_SLOT * len;
+        Route::Bow(a, ((a.0 + b.0) / 2.0 + nx * k, (a.1 + b.1) / 2.0 + ny * k), b)
+    }
+}
+
+/// Every row's course, from its nodes' centers on the page: the slots of
+/// [`pair_slots`], drawn as `style(two_way = )` says.
+fn routes(layer: &Layer, df: &DataFrame, ends: &[(Pt, Pt)], widths: &[f64]) -> Vec<Route> {
+    let slots = pair_slots(layer, df);
+    let parallel = layer.style.two_way.as_deref() == Some("parallel");
+    let mut widest: HashMap<usize, f64> = HashMap::new();
+    for (r, &(_, _, g)) in slots.iter().enumerate() {
+        let w = widths.get(r).copied().unwrap_or(EDGE_WIDTH);
+        let at = widest.entry(g).or_insert(0.0);
+        *at = at.max(w);
+    }
+    ends.iter().enumerate().map(|(r, &(a, b))| {
+        let (slot, against, g) = slots.get(r).copied().unwrap_or((0.0, false, 0));
+        let gap = widest.get(&g).copied().unwrap_or(EDGE_WIDTH) + PARALLEL_AIR;
+        route_at(a, b, slot, against, parallel, gap)
+    }).collect()
+}
 
 /// Which ends of an edge carry a head: `(at the from node, at the to node)`.
 fn head_ends(arrow: Option<&str>) -> (bool, bool) {
@@ -90,14 +274,14 @@ impl SvgRenderer {
         out
     }
 
-    /// The heads of one edge, drawn in page coordinates between `a` (its `from`
-    /// node) and `b` (its `to` node), in the stroke's color and a solid fill: a
-    /// dash is the route's texture, and a dashed head stops reading as an arrow,
-    /// which is `path`'s ruling too.
+    /// The heads of one edge, drawn in page coordinates along its `route`, whose
+    /// nodes' centers are `a` (its `from` node) and `b` (its `to` node), in the
+    /// stroke's color and a solid fill: a dash is the route's texture, and a
+    /// dashed head stops reading as an arrow, which is `path`'s ruling too.
     #[allow(clippy::too_many_arguments)]
     fn write_heads(
         &self, svg: &mut String, layer: &Layer, df: &DataFrame, row: usize,
-        a: (f64, f64), b: (f64, f64), stroke: &str, opacity: f64, width: f64,
+        route: Route, a: Pt, b: Pt, stroke: &str, opacity: f64, width: f64,
         radii: &HashMap<String, f64>,
     ) {
         let (at_from, at_to) = head_ends(layer.style.arrow.as_deref());
@@ -111,12 +295,12 @@ impl SvgRenderer {
                 .and_then(|n| radii.get(n))
                 .map_or(0.0, |r| r + super::HEAD_GAP)
         };
-        let ends = [(at_to, a, b, node(&lay.to)), (at_from, b, a, node(&lay.from))];
-        for (wanted, from, tip, pull) in ends {
+        let ends = [(at_to, route, b, node(&lay.to)), (at_from, route.reversed(), a, node(&lay.from))];
+        for (wanted, course, center, pull) in ends {
             if !wanted {
                 continue;
             }
-            let Some(tip) = short_of(from, tip, pull) else { continue };
+            let Some((from, tip)) = course.head_at_end(center, pull) else { continue };
             if let Some(tri) = super::head_points(from, tip, width) {
                 writeln!(svg,
                     r#"    <polygon points="{tri}" fill="{stroke}" fill-opacity="{opacity:.3}" stroke="none"/>"#
@@ -185,13 +369,17 @@ impl SvgRenderer {
             return;
         };
         let paint = self.edge_strokes(layer, df, whole, color_map);
+        let ends: Vec<(Pt, Pt)> = (0..x0.len()).map(|r| (
+            (l.map_x(x0[r], xs.0, xs.1), l.map_y(y0[r], ys.0, ys.1)),
+            (l.map_x(x1[r], xs.0, xs.1), l.map_y(y1[r], ys.0, ys.1)),
+        )).collect();
+        let widths: Vec<f64> = paint.iter().map(|p| p.3).collect();
+        let courses = routes(layer, df, &ends, &widths);
         writeln!(svg, r#"  <g clip-path="url(#{clip})">"#).unwrap();
-        for r in 0..x0.len() {
-            let a = (l.map_x(x0[r], xs.0, xs.1), l.map_y(y0[r], ys.0, ys.1));
-            let b = (l.map_x(x1[r], xs.0, xs.1), l.map_y(y1[r], ys.0, ys.1));
+        for (r, &(a, b)) in ends.iter().enumerate() {
             let (stroke, opacity, dash, width) = &paint[r];
-            svg.push_str(&super::segment_svg(a, b, stroke, *width, *opacity, dash, 0.0));
-            self.write_heads(svg, layer, df, r, a, b, stroke, *opacity, *width, radii);
+            svg.push_str(&courses[r].svg(stroke, *width, *opacity, dash));
+            self.write_heads(svg, layer, df, r, courses[r], a, b, stroke, *opacity, *width, radii);
         }
         writeln!(svg, "  </g>").unwrap();
     }
@@ -222,18 +410,22 @@ impl SvgRenderer {
             return;
         };
         let paint = self.edge_strokes(layer, df, whole, color_map);
+        let projected: Vec<_> = (0..x0.len()).map(|r| (
+            scene.to_screen(unit_norm(x0[r], xs), unit_norm(y0[r], ys), unit_norm(z0[r], zs)),
+            scene.to_screen(unit_norm(x1[r], xs), unit_norm(y1[r], ys), unit_norm(z1[r], zs)),
+        )).collect();
+        let ends: Vec<(Pt, Pt)> = projected.iter().map(|(a, b)| ((a.x, a.y), (b.x, b.y))).collect();
+        let widths: Vec<f64> = paint.iter().map(|p| p.3).collect();
+        // The slots are taken on the page, after the projection, so a pair is
+        // drawn apart at whatever angle the cube is turned to.
+        let courses = routes(layer, df, &ends, &widths);
         let mut pieces: Vec<(f64, String)> = Vec::with_capacity(x0.len());
-        for r in 0..x0.len() {
-            let a = scene.to_screen(
-                unit_norm(x0[r], xs), unit_norm(y0[r], ys), unit_norm(z0[r], zs));
-            let b = scene.to_screen(
-                unit_norm(x1[r], xs), unit_norm(y1[r], ys), unit_norm(z1[r], zs));
+        for (r, (a, b)) in projected.iter().enumerate() {
             let (stroke, opacity, dash, width) = &paint[r];
             // The heads ride with their stroke in the depth sort, so a nearer
             // edge covers a farther edge's head as it covers its stroke.
-            let mut piece =
-                super::segment_svg((a.x, a.y), (b.x, b.y), stroke, *width, *opacity, dash, 0.0);
-            self.write_heads(&mut piece, layer, df, r, (a.x, a.y), (b.x, b.y), stroke,
+            let mut piece = courses[r].svg(stroke, *width, *opacity, dash);
+            self.write_heads(&mut piece, layer, df, r, courses[r], ends[r].0, ends[r].1, stroke,
                              *opacity, *width, radii);
             pieces.push(((a.depth + b.depth) / 2.0, piece));
         }
