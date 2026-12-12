@@ -1425,6 +1425,15 @@
       "weekday",
       "week"
     ],
+    "species_means": [
+      "species",
+      "petal_length",
+      "petal_lo",
+      "petal_hi",
+      "sepal_length",
+      "sepal_lo",
+      "sepal_hi"
+    ],
     "speed_target": [
       "speed"
     ],

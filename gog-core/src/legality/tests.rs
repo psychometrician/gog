@@ -9409,6 +9409,71 @@ fn bounds_supplies_a_precomputed_pair_for_the_span_marks() {
         "a missing bounds column should be refused: {:?}", msgs(&check(&bad, &data)));
 }
 
+/// **An `interval` takes `bounds(start = , end = )` as a whisker along the other axis**
+/// (ruled 2026-12-12), and the sentences with nothing to draw it are refused with direction:
+/// half a pair, a category on the slots' axis, no place on the measure axis, and
+/// `dodge`. A band mark still refuses the pair, now pointing at `interval` as well.
+#[test]
+fn an_interval_draws_start_and_end_along_the_other_axis() {
+    let mut data = HashMap::new();
+    data.insert("t".to_string(), DataFrame::new()
+        .with_float("a", vec![1.0, 2.0, 3.0])
+        .with_float("b", vec![4.0, 5.0, 6.0])
+        .with_float("lo", vec![0.5, 1.5, 2.5])
+        .with_float("hi", vec![1.5, 2.5, 3.5])
+        .with_str("g", vec!["p".into(), "q".into(), "r".into()]));
+    let whisker = |lower: bool, start: bool| {
+        let mut l = Layer::new(Mark::Interval).transform(Transform::Bounds);
+        l.bounds = Some(crate::ir::BoundsSpec {
+            lower: lower.then(|| "lo".into()), upper: lower.then(|| "hi".into()),
+            start: start.then(|| "lo".into()), end: start.then(|| "hi".into()),
+        });
+        l
+    };
+    let fatal = |spec: &PlotSpec| check(spec, &data).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    let both = PlotSpec::new().data("t").x("a").y("b");
+    // The other pair alone, and both pairs, on two numeric axes.
+    for (lower, start) in [(false, true), (true, true), (true, false)] {
+        let f = fatal(&both.clone().layer(whisker(lower, start)));
+        assert!(f.is_empty(), "lower {lower}, start {start}: {f:?}");
+    }
+    // Half a pair names the half.
+    let mut half = whisker(false, false);
+    half.bounds = Some(crate::ir::BoundsSpec { start: Some("lo".into()), ..Default::default() });
+    let f = fatal(&both.clone().layer(half));
+    assert!(f.len() == 1 && f[0].contains("was given `start` but not the other half"), "{f:?}");
+    // A category on the slots' axis has no numbers between its slots.
+    // Its fix names the sentence's own columns: the first pair when there is one,
+    // else the second written first.
+    let f = fatal(&PlotSpec::new().data("t").x("g").y("b").layer(whisker(false, true)));
+    assert!(f.len() == 1 && f[0].contains("`x(g)` holds categories")
+        && f[0].contains("Write the pair first, `bounds(lo, hi)`, for a whisker along `y`"), "{f:?}");
+    let f = fatal(&PlotSpec::new().data("t").x("g").y("b").layer(whisker(true, true)));
+    assert!(f.len() == 1 && f[0].contains("Leave out `start` and `end`: `bounds(lo, hi)` draws a \
+        whisker along `y` at each category of `g`"), "{f:?}");
+    // No place on the measure axis, read off the plot's orientation each way.
+    let f = fatal(&PlotSpec::new().data("t").x("a").layer(whisker(false, true)));
+    assert!(f.len() == 1 && f[0].contains("whisker along `x`, at each row's place on `y`, and \
+        this layer has no `y`"), "{f:?}");
+    let f = fatal(&PlotSpec::new().data("t").y("b").layer(whisker(false, true)));
+    assert!(f.len() == 1 && f[0].contains("this layer has no `x`")
+        && f[0].contains("`bounds(lo, hi)`, for a whisker along `x`"), "{f:?}");
+    // `dodge` would move a whisker along `x` to a place no row holds.
+    let f = fatal(&both.clone()
+        .layer(whisker(true, true).transform(Transform::Dodge).encode(Channel::Color, "g")));
+    assert!(f.iter().any(|m| m.contains("`dodge` sets whiskers side by side")), "{f:?}");
+    // A band mark still has no extent on the other axis.
+    let mut band = Layer::new(Mark::Ribbon).transform(Transform::Bounds);
+    band.bounds = whisker(true, true).bounds;
+    let f = fatal(&both.clone().layer(band));
+    assert!(f.iter().any(|m| m.contains("use `zone` to shade a rectangle, or use `interval` \
+        for whiskers along the other axis")), "{f:?}");
+    // In the cube a whisker's span is computed, never named.
+    let f = fatal(&both.clone().z("b").layer(whisker(true, true)));
+    assert!(f.iter().any(|m| m.contains("`interval * bounds` in the cube")), "{f:?}");
+}
+
 /// A bare `interval` or `ribbon` is told to add a pair transform, and both of the
 /// sentences it is shown must pass `check()` themselves. The `bounds` form once
 /// left out `x()`, so the fix the message offered was refused in turn.

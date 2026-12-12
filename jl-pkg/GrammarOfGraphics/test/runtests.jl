@@ -5929,6 +5929,30 @@ end
     @refuses render_svg(g + bar * bin(tiling = "hex") + x(:lon) + y(:lat) + globe()) "geodesic grid"
 end
 
+# An `interval` draws `bounds(start = , end = )` as a whisker along the other axis,
+# at each row's place on the measured one, and both pairs draw both (ruled
+# 2026-12-12). Before it, a whisker along `x` beside a point layer could not be
+# written. The same block runs in all four.
+@testset "an interval draws start and end along the other axis, and both pairs along both" begin
+    e = data((a = [100.0, 200.0, 300.0], b = [1.0, 2.0, 3.0], alo = [80.0, 170.0, 260.0],
+              ahi = [130.0, 220.0, 330.0], blo = [0.6, 1.7, 2.5], bhi = [1.5, 2.4, 3.3],
+              g = ["p", "q", "r"]); name = "e")
+    function spans(svg)
+        v = [parse.(Float64, m.captures) for m in eachmatch(
+            r"<line x1=\"([-\d.]+)\" y1=\"([-\d.]+)\" x2=\"([-\d.]+)\" y2=\"([-\d.]+)\" stroke=\"#4e79a7\"", svg)]
+        long = filter(t -> hypot(t[3] - t[1], t[4] - t[2]) > 9, v)
+        (Base.count(t -> abs(t[2] - t[4]) < 1e-6, long), Base.count(t -> abs(t[1] - t[3]) < 1e-6, long))
+    end
+    @test spans(render_svg(e + point + x(:a) + y(:b) +
+                           interval * bounds(:blo, :bhi, start = :alo, var"end" = :ahi))) == (3, 3)
+    @test spans(render_svg(e + point + x(:a) + y(:b) +
+                           interval * bounds(start = :alo, var"end" = :ahi))) == (3, 0)
+    @refuses render_svg(e + interval * bounds(start = :alo) + x(:a) + y(:b)) "was given `start` but not the other half"
+    @refuses render_svg(e + interval * bounds(start = :alo, var"end" = :ahi) + x(:g) + y(:b)) "`x(g)` holds categories"
+    @refuses render_svg(e + interval * bounds(start = :alo, var"end" = :ahi) + x(:a)) "this layer has no `y`"
+    @refuses render_svg(e + interval * bounds(start = :alo, var"end" = :ahi) * dodge + x(:a) + y(:b) + color(:g)) "`dodge` sets whiskers side by side"
+end
+
 # Channels against spaces: a boundary zone takes its pattern, the cube and the
 # globe refuse a hatch they cannot draw, and nest's layers play together. The
 # same block runs in all four.

@@ -6752,6 +6752,36 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
     /geodesic grid/);
 });
 
+// An `interval` draws `bounds(start = , end = )` as a whisker along the other axis,
+// at each row's place on the measured one, and both pairs draw both (ruled
+// 2026-12-12). Before it, a whisker along `x` beside a point layer could not be
+// written. The same block runs in all four.
+test("an interval draws start and end along the other axis, and both pairs along both", () => {
+  const e = data({ a: [100, 200, 300], b: [1, 2, 3], alo: [80, 170, 260], ahi: [130, 220, 330],
+    blo: [0.6, 1.7, 2.5], bhi: [1.5, 2.4, 3.3], g: ["p", "q", "r"] }, { name: "e" });
+  const spans = (svg) => {
+    const v = [...svg.matchAll(/<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)" stroke="#4e79a7"/g)]
+      .map((m) => m.slice(1, 5).map(Number))
+      .filter(([x1, y1, x2, y2]) => Math.hypot(x2 - x1, y2 - y1) > 9);
+    return [v.filter((t) => Math.abs(t[1] - t[3]) < 1e-6).length,
+      v.filter((t) => Math.abs(t[0] - t[2]) < 1e-6).length];
+  };
+  const both = render_svg(plot(e, point, x(col.a), y(col.b),
+    layer(interval, bounds(col.blo, col.bhi, { start: col.alo, end: col.ahi }))));
+  assert.deepEqual(spans(both), [3, 3], "both pairs draw a whisker each way per row");
+  const across = render_svg(plot(e, point, x(col.a), y(col.b),
+    layer(interval, bounds({ start: col.alo, end: col.ahi }))));
+  assert.deepEqual(spans(across), [3, 0], "start and end alone draw whiskers along x");
+  refuses(() => render_svg(plot(e, layer(interval, bounds({ start: col.alo })), x(col.a), y(col.b))),
+    /was given `start` but not the other half/);
+  refuses(() => render_svg(plot(e, layer(interval, bounds({ start: col.alo, end: col.ahi })), x(col.g), y(col.b))),
+    /`x\(g\)` holds categories/);
+  refuses(() => render_svg(plot(e, layer(interval, bounds({ start: col.alo, end: col.ahi })), x(col.a))),
+    /this layer has no `y`/);
+  refuses(() => render_svg(plot(e, layer(interval, bounds({ start: col.alo, end: col.ahi }), dodge),
+    x(col.a), y(col.b), color(col.g))), /`dodge` sets whiskers side by side/);
+});
+
 // Channels against spaces: a boundary zone takes its pattern, the cube and the
 // globe refuse a hatch they cannot draw, and nest's layers play together. The
 // same block runs in all four.

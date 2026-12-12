@@ -388,6 +388,56 @@ data(iris_flowers) + bar * mean + style(color = "lightgray") +
 
 이 그래프에는 데이터 자체가 보이지 않습니다. 두 집단은 평균과 신뢰구간이 같아도 실제 값은 아주 다를 수 있는데, 막대(bar)로는 값 하나만 알 수 있습니다. 값이 퍼진 모양 자체는 [마크 하나 대신 레이어 세 개](#three-layers-instead-of-one-mark)처럼 그리면 보이고, 값 다섯 개를 한 번에 그리려면 [`box`](box.qmd)를 씁니다.
 
+## 두 축에 그리는 오차 막대 {#error-bars-in-both-directions}
+
+지금까지 그린 whisker는 모두 측정값 축 하나를 따라 그렸습니다. 두 축이 모두 연속형이면, 행마다 두 축에서 저마다 퍼진 정도가 있을 수 있습니다. 이럴 때는 `bounds`에 둘째 짝인 `start`와 `end`를 적습니다. `zone`은 [두 짝을 모두 적은 직사각형](zone.qmd#both-pairs-a-rectangle)에서 이 짝으로 왼쪽 변과 오른쪽 변을 정했습니다. interval에서는 첫째 짝이 측정값 축을 따라 whisker를 그리며, 아래 그래프에서는 그 축이 `y`입니다. `start`와 `end`는 행마다 그 행의 `y` 값에서 `x`를 따라 둘째 whisker를 그립니다. zone에서처럼 이 짝은 언제나 이름을 붙여 적습니다.
+
+`species_means` 데이터에는 붓꽃의 종(species)마다 행이 하나씩 들어 있습니다. `petal_length`와 `sepal_length`는 종마다 구한 꽃잎 길이와 꽃받침 길이의 평균이며, 단위는 센티미터입니다. `petal_lo`와 `petal_hi`는 꽃잎 길이의 평균보다 표준편차 하나만큼 작은 값과 큰 값이고, `sepal_lo`와 `sepal_hi`는 꽃받침 길이에서 같은 방법으로 구한 값입니다. `deviation` 변환은 측정값 축을 따라서만 퍼진 정도를 재므로, 두 축 모두의 퍼진 정도는 이 데이터처럼 그래프를 그리기 전에 계산해 둡니다.
+
+```{r}
+#| echo: false
+peek(species_means)
+```
+
+네 열을 모두 적으면 종마다 두 축을 따라 whisker가 하나씩 그려집니다.
+
+```{r}
+data(species_means) + x(petal_length) + y(sepal_length) +
+  point + color(species) +
+  interval * bounds(sepal_lo, sepal_hi, start = petal_lo, end = petal_hi) +
+  color(species) +
+  x_label("Mean petal length (cm)") + y_label("Mean sepal length (cm)") +
+  title("Each species' means, one standard deviation each way")
+```
+
+*"species means에서: x는 petal length, y는 sepal length, point, color는 species별, 그리고 또 sepal lo부터 sepal hi까지, petal lo부터 petal hi까지의 interval, color는 species별."*
+
+종마다 두 whisker가 그 종의 점에서 만나 십자 모양을 이룹니다. setosa의 십자가 가장 작고, virginica의 십자는 두 축 모두에서 whisker가 가장 깁니다. `y`만 보면 versicolor와 virginica의 whisker는 5.95 cm부터 6.45 cm까지 겹칩니다. `x`에서는 서로 만나지 않으므로 세 십자는 서로 떨어져 있습니다.
+
+한 축을 따라서만 whisker를 그리려면 짝을 하나만 적습니다. `bounds(sepal_lo, sepal_hi)`는 `y`를 따라 그리는 whisker만, `bounds(start = petal_lo, end = petal_hi)`는 `x`를 따라 그리는 whisker만 그립니다.
+
+```{r}
+data(species_means) + x(petal_length) + y(sepal_length) +
+  point + color(species) +
+  interval * bounds(start = petal_lo, end = petal_hi) + color(species) +
+  x_label("Mean petal length (cm)") + y_label("Mean sepal length (cm)") +
+  title("Each species' mean petal length, one standard deviation each way")
+```
+
+*"species means에서: x는 petal length, y는 sepal length, point, color는 species별, 그리고 또 petal lo부터 petal hi까지의 interval, color는 species별."*
+
+이제 whisker는 종 안에서 꽃잎 길이가 얼마나 다른지만 보여 줍니다. 세 whisker는 서로 만나지 않습니다. 표준편차 하나만큼의 범위 안에서는 꽃잎 길이만으로도 세 종이 구별됩니다.
+
+`start`와 `end`에는 숫자나 날짜가 놓인 연속형 축이 필요합니다. 여기서는 `x(species)`에 범주가 놓여 있고 범주 사이에는 숫자가 없으므로, gog는 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(species_means) + x(species) + y(sepal_length) +
+  interval * bounds(sepal_lo, sepal_hi, start = petal_lo, end = petal_hi)
+```
+
+메시지는 `start`와 `end`를 빼라고 안내합니다. `bounds(sepal_lo, sepal_hi)`만 적으면 종마다 `y`를 따라 whisker가 그려집니다.
+
 ## 함께 쓸 수 있는 변환 {#transforms-it-takes}
 
 변환은 행의 값으로 새 값을 계산하고, 마크는 행 대신 그 값을 그립니다. 아래 표에는 interval과 함께 쓸 수 있는 변환과, interval에 쓰면 gog가 거부하는 변환을 종류별로 정리했습니다.
@@ -521,7 +571,7 @@ data(gapminder_2007) + interval * range + x(continent) + y(life) +
 
 ## 정리 {#in-short}
 
-이 장에서는 whisker를 그렸습니다. whisker는 집단마다 낮은 값에서 높은 값까지 이어지는 범위이며, 양 끝에는 cap을 긋습니다. 이 마크는 아무것도 계산하지 않습니다. 두 값은 변환이 정합니다. `range`는 전체 범위나 두 분위수 사이를, `confidence`는 평균의 신뢰구간을, `deviation`은 퍼진 정도를, `bounds`는 여러분이 가진 두 열을 줍니다. 통계값에 가운데 값이 있으면 그 자리에 점을 찍습니다. whisker는 가로로 눕힐 수 있고, `color`로 나눌 수 있으며, cap이나 가운데 점을 뺄 수 있고, 점선으로 그릴 수 있으며, 막대 위에 겹쳐 오차 막대로 쓸 수 있습니다.
+이 장에서는 whisker를 그렸습니다. whisker는 집단마다 낮은 값에서 높은 값까지 이어지는 범위이며, 양 끝에는 cap을 긋습니다. 이 마크는 아무것도 계산하지 않습니다. 두 값은 변환이 정합니다. `range`는 전체 범위나 두 분위수 사이를, `confidence`는 평균의 신뢰구간을, `deviation`은 퍼진 정도를, `bounds`는 여러분이 가진 두 열을 줍니다. 통계값에 가운데 값이 있으면 그 자리에 점을 찍습니다. whisker는 가로로 눕힐 수 있고, `color`로 나눌 수 있으며, cap이나 가운데 점을 뺄 수 있고, 점선으로 그릴 수 있으며, 막대 위에 겹쳐 오차 막대로 쓸 수 있고, 두 축을 따라 한꺼번에 그릴 수도 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

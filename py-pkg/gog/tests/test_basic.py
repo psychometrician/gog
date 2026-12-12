@@ -6911,6 +6911,40 @@ _refused(lambda: data(_gs, name="g") + bar * bin * stack + x(col.lon) + y(col.la
 _refused(lambda: data(_g, name="g") + bar * bin(tiling="hex") + x(col.lon) + y(col.lat) + globe(), "geodesic grid")
 print("PASS: the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine")
 
+# An `interval` draws `bounds(start = , end = )` as a whisker along the other axis,
+# at each row's place on the measured one, and both pairs draw both (ruled
+# 2026-12-12). Before it, a whisker along `x` beside a point layer could not be
+# written. The same block runs in all four.
+_e = {"a": [100.0, 200.0, 300.0], "b": [1.0, 2.0, 3.0], "alo": [80.0, 170.0, 260.0],
+      "ahi": [130.0, 220.0, 330.0], "blo": [0.6, 1.7, 2.5], "bhi": [1.5, 2.4, 3.3],
+      "g": ["p", "q", "r"]}
+
+
+def _spans(svg):
+    found = _re.findall(r'<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)" '
+                        r'stroke="#4e79a7"', svg)
+    v = [tuple(float(n) for n in f) for f in found]
+    long = [t for t in v if ((t[2] - t[0]) ** 2 + (t[3] - t[1]) ** 2) ** 0.5 > 9]
+    return (len([t for t in long if abs(t[1] - t[3]) < 1e-6]),
+            len([t for t in long if abs(t[0] - t[2]) < 1e-6]))
+
+
+_both = render_svg(data(_e, name="e") + point + x(col.a) + y(col.b)
+                   + interval * bounds(col.blo, col.bhi, start=col.alo, end=col.ahi))
+assert _spans(_both) == (3, 3), "both pairs draw a whisker each way per row"
+_across = render_svg(data(_e, name="e") + point + x(col.a) + y(col.b)
+                     + interval * bounds(start=col.alo, end=col.ahi))
+assert _spans(_across) == (3, 0), "start and end alone draw whiskers along x"
+_refused(lambda: data(_e, name="e") + interval * bounds(start=col.alo) + x(col.a) + y(col.b),
+         "was given `start` but not the other half")
+_refused(lambda: data(_e, name="e") + interval * bounds(start=col.alo, end=col.ahi) + x(col.g) + y(col.b),
+         "`x(g)` holds categories")
+_refused(lambda: data(_e, name="e") + interval * bounds(start=col.alo, end=col.ahi) + x(col.a),
+         "this layer has no `y`")
+_refused(lambda: data(_e, name="e") + interval * bounds(start=col.alo, end=col.ahi) * dodge + x(col.a)
+         + y(col.b) + color(col.g), "`dodge` sets whiskers side by side")
+print("PASS: an interval draws start and end along the other axis, and both pairs along both")
+
 # Channels against spaces: a boundary zone takes its pattern, the cube and the
 # globe refuse a hatch they cannot draw, and nest's layers play together. The
 # same block runs in all four.

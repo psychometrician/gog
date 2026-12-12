@@ -1249,14 +1249,15 @@ straight_band <- function(level = NULL, places = NULL) {
 # whose bounds came from upstream draws with no `ymin`/`ymax` channels.  Column
 # names are bare, like a channel's: `ribbon * bounds(lo, hi) + x(score)`.
 #
-# `start`/`end` are the *second* pair, and only a `zone` has an axis to use them
-# on: a rectangle is bounded along the domain as well as the measure, where a band
-# spans the measure at each position and has no domain extent at all.  They are
+# `start`/`end` are the *second* pair, for the other axis: a `zone` takes them as a
+# rectangle's other two sides, and an `interval` as a whisker along that axis
+# (ruled 2026-12-12), where a band spans the measure at each position and has no
+# extent on the other axis at all.  They are
 # deliberately not called "left"/"right" -- that would bake in horizontality, and
 # this grammar reads orientation off the bindings.  Every pair is optional here
 # because which ones a mark needs is the mark's question: a band requires
 # lower/upper, a zone requires at least one complete pair and takes the axis it is
-# not given from the panel.
+# not given from the panel, and an interval draws each pair it is given.
 #
 # The first pair is written by position and the second by name, in all four
 # bindings: `bounds(lo, hi, start = a, end = b)`.  Two columns without names
@@ -1267,13 +1268,17 @@ straight_band <- function(level = NULL, places = NULL) {
 #' Draw low and high values you computed yourself.
 #'
 #' @param lower,upper  The two columns that give each row's low and high value on
-#'   the measured axis.  Required by `ribbon`/`interval`/`line`/`step`.
+#'   the measured axis.  Required by `ribbon`/`line`/`step`; an `interval` takes
+#'   this pair, the other pair, or both.
 #' @param ...  Not used. A third or fourth column written by position is
 #'   refused with direction, since `start` and `end` are written by name.
 #' @param start,end  The two columns that give each row's start and end on the
-#'   other axis, written by name: `bounds(lo, hi, start = a, end = b)`.  `zone`
-#'   only: they give a rectangle its other two sides.  Omit a pair and a `zone`
-#'   spans the panel on that axis.
+#'   other axis, written by name: `bounds(lo, hi, start = a, end = b)`.  On a
+#'   `zone` they give a rectangle its other two sides; omit a pair and a `zone`
+#'   spans the panel on that axis.  On an `interval` they draw a whisker along
+#'   the other axis, at each row's place on the measured axis, so with both pairs
+#'   each row has a whisker along each axis.  The other axis must hold numbers or
+#'   dates, not categories.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples
 #' # Intervals computed before the plot, here from a fitted model.
@@ -1281,6 +1286,13 @@ straight_band <- function(level = NULL, places = NULL) {
 #' ci <- confint(fit)[-1, ]
 #' coefs <- data.frame(term = rownames(ci), lo = ci[, 1], hi = ci[, 2])
 #' p <- data(coefs) + interval * bounds(lo, hi) + y(term)
+#'
+#' # Error bars in both directions: each point's spread on y and on x.
+#' e <- data.frame(a = c(100, 200, 300), b = c(1, 2, 3),
+#'                 alo = c(80, 170, 260), ahi = c(130, 220, 330),
+#'                 blo = c(0.6, 1.7, 2.5), bhi = c(1.5, 2.4, 3.3))
+#' q <- data(e) + point + x(a) + y(b) +
+#'   interval * bounds(blo, bhi, start = alo, end = ahi)
 #' @export
 bounds <- function(lower, upper, ..., start, end) {
   if (...length()) {
@@ -1300,8 +1312,8 @@ bounds <- function(lower, upper, ..., start, end) {
   en <- if (missing(end))   NULL else deparse(substitute(end))
   if (is.null(lo) && is.null(hi) && is.null(st) && is.null(en)) {
     stop("gog: `bounds()` needs column names \u2014 `bounds(lower, upper)` bounds the ",
-         "measure axis, and on a `zone` `bounds(start = a, end = b)` bounds the domain ",
-         "axis.", call. = FALSE)
+         "measure axis, and on a `zone` or an `interval` `bounds(start = a, end = b)` ",
+         "bounds the other axis.", call. = FALSE)
   }
   structure(
     list(type = "transform", transform = "bounds",

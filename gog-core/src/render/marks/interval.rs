@@ -55,6 +55,43 @@ impl SvgRenderer {
         // exception; the extent axis is the numeric column the pair transform
         // wrote, and goes through the same resolver for symmetry.
         let (pos_field, ext_field) = if horizontal { (y_field, x_field) } else { (x_field, y_field) };
+
+        // **A whisker along the other axis** (ruled 2026-12-12): `bounds(start = , end = )` spans
+        // the axis the slots stand on, at each row's place on the measure axis. It
+        // is the same whisker turned, so it is drawn by this routine with the two
+        // axes exchanged: one row becomes a (start, end) pair keyed by that place,
+        // the frame `bounds` writes for the measure pair. With both pairs a row
+        // arrives as two rows already, so the first of each is read, and its place
+        // is the one `bounds` kept under `SPAN_AT`. Color, width, dash and caps come
+        // from the same row, so the two whiskers of one row always match.
+        if let Some((start, end)) = crate::render::svg::interval_across(layer) {
+            let along = layer.bounds.as_ref().and_then(|b| b.measure()).is_some();
+            let at_field = if along { crate::transform::SPAN_AT } else { ext_field };
+            let rows = df.len();
+            let keep: Vec<usize> = (0..rows)
+                .map(|i| if !along || i % 2 == 0 { 2 } else { 0 })
+                .collect();
+            let (Some(at), Some(lo), Some(hi)) =
+                (df.float_col(at_field), df.float_col(start), df.float_col(end))
+            else { return };
+            let picked: Vec<usize> = (0..rows).filter(|&i| keep[i] > 0).collect();
+            let place: Vec<f64> = picked.iter().flat_map(|&i| [at[i], at[i]]).collect();
+            let ends: Vec<f64> = picked.iter().flat_map(|&i| [lo[i], hi[i]]).collect();
+            let turned_frame = df.repeat_rows(&keep)
+                .with_float(ext_field, place)
+                .with_float(pos_field, ends);
+            let mut turned = layer.clone();
+            turned.bounds = Some(crate::ir::BoundsSpec {
+                lower: Some(start.to_string()),
+                upper: Some(end.to_string()),
+                ..Default::default()
+            });
+            self.write_interval(svg, &turned, &turned_frame, whole, l, xs, ys, x_field, y_field,
+                cat_x, cat_y, !horizontal, color_map, clip, polar);
+            if !along {
+                return;
+            }
+        }
         let (pos_cats, ext_cats) = if horizontal { (cat_y, cat_x) } else { (cat_x, cat_y) };
         let Some(pos_vals) = super::positions(df, pos_field, pos_cats) else { return };
         let Some(ext_vals) = super::positions(df, ext_field, ext_cats) else { return };

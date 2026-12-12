@@ -8,15 +8,19 @@ bounds(lower, upper, ..., start, end)
 }
 \arguments{
 \item{lower, upper}{The two columns that give each row's low and high value on
-the measured axis.  Required by \code{ribbon}/\code{interval}/\code{line}/\code{step}.}
+the measured axis.  Required by \code{ribbon}/\code{line}/\code{step}; an \code{interval} takes
+this pair, the other pair, or both.}
 
 \item{...}{Not used. A third or fourth column written by position is
 refused with direction, since \code{start} and \code{end} are written by name.}
 
 \item{start, end}{The two columns that give each row's start and end on the
-other axis, written by name: \code{bounds(lo, hi, start = a, end = b)}.  \code{zone}
-only: they give a rectangle its other two sides.  Omit a pair and a \code{zone}
-spans the panel on that axis.}
+other axis, written by name: \code{bounds(lo, hi, start = a, end = b)}.  On a
+\code{zone} they give a rectangle its other two sides; omit a pair and a \code{zone}
+spans the panel on that axis.  On an \code{interval} they draw a whisker along
+the other axis, at each row's place on the measured axis, so with both pairs
+each row has a whisker along each axis.  The other axis must hold numbers or
+dates, not categories.}
 }
 \value{
 A \code{gog_atom} joined to a mark with \code{*}.
@@ -30,4 +34,11 @@ fit <- lm(mpg ~ wt + am + qsec, data = mtcars)
 ci <- confint(fit)[-1, ]
 coefs <- data.frame(term = rownames(ci), lo = ci[, 1], hi = ci[, 2])
 p <- data(coefs) + interval * bounds(lo, hi) + y(term)
+
+# Error bars in both directions: each point's spread on y and on x.
+e <- data.frame(a = c(100, 200, 300), b = c(1, 2, 3),
+                alo = c(80, 170, 260), ahi = c(130, 220, 330),
+                blo = c(0.6, 1.7, 2.5), bhi = c(1.5, 2.4, 3.3))
+q <- data(e) + point + x(a) + y(b) +
+  interval * bounds(blo, bhi, start = alo, end = ahi)
 }

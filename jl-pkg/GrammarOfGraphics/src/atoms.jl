@@ -2049,12 +2049,16 @@ and it keeps the argument's name the same in R, Python, Julia and JavaScript.
 
 # Arguments
 - `lower`, `upper`: the columns that hold each span's two ends on the axis that
-  shows the amount. On `ribbon`, `interval`, `line` and `step`, both are needed.
+  shows the amount. On `ribbon`, `line` and `step`, both are needed; an
+  `interval` takes this pair, the other pair, or both.
   Given by position: `bounds(:lo, :hi)`.
-- `start`, `var"end"`: the columns that hold the two ends on the other axis, for
-  `zone` only, written by name: `bounds(:lo, :hi, start = :a, var"end" = :b)`.
-  They give a rectangle its other two sides. Leave a pair out and a
-  `zone` spans the whole panel on that axis.
+- `start`, `var"end"`: the columns that hold the two ends on the other axis,
+  written by name: `bounds(:lo, :hi, start = :a, var"end" = :b)`. On a `zone`
+  they give a rectangle its other two sides; leave a pair out and a `zone` spans
+  the whole panel on that axis. On an `interval` they draw a whisker along the
+  other axis, at each row's place on the axis that shows the amount, so with
+  both pairs each row has a whisker along each axis. The other axis must hold
+  numbers or dates, not categories.
 
 Returns an [`Atom`](@ref) that `*` joins to a mark.
 
@@ -2075,6 +2079,14 @@ span = (from = [2020], to = [2021])
 
 q = data(sales) + line + x(:year) + y(:sales) +
     data(span) + zone * bounds(start = :from, var"end" = :to)
+
+# Error bars in both directions: each point's spread on y and on x.
+e = (a = [100, 200, 300], b = [1, 2, 3],
+     alo = [80, 170, 260], ahi = [130, 220, 330],
+     blo = [0.6, 1.7, 2.5], bhi = [1.5, 2.4, 3.3])
+
+r = data(e) + point + x(:a) + y(:b) +
+    interval * bounds(:blo, :bhi, start = :alo, var"end" = :ahi)
 ```
 """
 function bounds(args...; lower = nothing, upper = nothing, start = nothing,
@@ -2093,8 +2105,8 @@ function bounds(args...; lower = nothing, upper = nothing, start = nothing,
     if lower === nothing && upper === nothing && start === nothing && finish === nothing
         throw(GogError(
             "gog: `bounds()` needs column names — `bounds(:lo, :hi)` bounds the " *
-            "measure axis, and on a `zone` `bounds(start = :a, var\"end\" = :b)` " *
-            "bounds the domain axis."))
+            "measure axis, and on a `zone` or an `interval` " *
+            "`bounds(start = :a, var\"end\" = :b)` bounds the other axis."))
     end
     Atom(:transform, Dict{Symbol,Any}(
         :transform => "bounds",

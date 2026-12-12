@@ -16194,6 +16194,62 @@ fn a_fit_on_a_log_y_axis_is_fitted_to_the_logarithms() {
         "the band is even on screen: {lo:?} {hi:?} about {fit_y}");
 }
 
+/// **A whisker along `x` stands at its row and reaches the ends it names** (ruled
+/// 2026-12-12). `interval * bounds(lo, hi, start = xlo, end = xhi)` over two numeric
+/// axes draws, for each row, a whisker along `y` and one along `x`. Before it, the
+/// pair always went on `y`, so a whisker along `x` beside a point layer could not be
+/// written. Measured against points drawn at the two ends, on a plain and a log `x`.
+#[test]
+fn a_whisker_along_x_stands_at_its_row_and_reaches_its_ends() {
+    let data: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("a", vec![100.0, 200.0, 300.0])
+            .with_float("b", vec![1.0, 2.0, 3.0])
+            .with_float("xlo", vec![80.0, 170.0, 260.0])
+            .with_float("xhi", vec![130.0, 220.0, 330.0])
+            .with_float("ylo", vec![0.6, 1.7, 2.5])
+            .with_float("yhi", vec![1.5, 2.4, 3.3]),
+    )]);
+    let num = |t: &str, k: &str| -> f64 {
+        let at = t.find(&format!("{k}=\"")).unwrap() + k.len() + 2;
+        t[at..].split('"').next().unwrap().parse().unwrap()
+    };
+    for log in [false, true] {
+        let mut whisker = Layer::new(Mark::Interval).transform(Transform::Bounds);
+        whisker.bounds = Some(crate::ir::BoundsSpec {
+            lower: Some("ylo".into()), upper: Some("yhi".into()),
+            start: Some("xlo".into()), end: Some("xhi".into()),
+        });
+        let spec = if log { PlotSpec::new().x_scaled("a", ScaleType::Log) } else { PlotSpec::new().x("a") };
+        let spec = spec.data("t").y("b").layer(whisker)
+            .layer(Layer::new(Mark::Point).encode(Channel::X, "xlo"))
+            .layer(Layer::new(Mark::Point).encode(Channel::X, "xhi"));
+        assert!(crate::legality::check(&spec, &data).iter().all(|d| !d.is_fatal()));
+        let svg = SvgRenderer::default().render(&spec, &data);
+        let dots: Vec<(f64, f64)> = svg.split("<circle ").skip(1)
+            .map(|c| (num(c, "cx"), num(c, "cy"))).collect();
+        assert_eq!(dots.len(), 6, "{svg}");
+        // The whiskers are the colored strokes longer than a cap (8 px).
+        let spans: Vec<(f64, f64, f64, f64)> = svg.split("<line ").skip(1)
+            .filter(|t| t.contains("stroke=\"#4e79a7\""))
+            .map(|t| (num(t, "x1"), num(t, "y1"), num(t, "x2"), num(t, "y2")))
+            .filter(|(x1, y1, x2, y2)| (x2 - x1).hypot(y2 - y1) > 9.0)
+            .collect();
+        let across: Vec<_> = spans.iter().filter(|s| (s.1 - s.3).abs() < 1e-6).collect();
+        let along: Vec<_> = spans.iter().filter(|s| (s.0 - s.2).abs() < 1e-6).collect();
+        assert_eq!((across.len(), along.len()), (3, 3), "log {log}: {spans:?}");
+        for (x1, y, x2, _) in across {
+            let (lo, hi) = (x1.min(*x2), x1.max(*x2));
+            let at_row: Vec<f64> = dots.iter().filter(|d| (d.1 - y).abs() < 0.01).map(|d| d.0).collect();
+            assert_eq!(at_row.len(), 2, "log {log}: the whisker along `x` stands at its row's y {y}");
+            assert!((at_row.iter().cloned().fold(f64::INFINITY, f64::min) - lo).abs() < 0.01
+                && (at_row.iter().cloned().fold(f64::NEG_INFINITY, f64::max) - hi).abs() < 0.01,
+                "log {log}: it reaches `xlo` and `xhi`: {lo}..{hi} against {at_row:?}");
+        }
+    }
+}
+
 /// **An interval's center dot is placed on a log axis.** `confidence` writes the
 /// mean beside its pair, and on a log `y` the pair was logged and the mean was not,
 /// so the dot landed tens of thousands of pixels off the panel (found 2026-11-12).

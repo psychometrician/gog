@@ -9678,6 +9678,38 @@ local({
   cat("PASS: the spaces refuse what they do not draw, and a hint's own rule cannot crash the engine\n")
 })
 
+# An `interval` draws `bounds(start = , end = )` as a whisker along the other axis,
+# at each row's place on the measured one, and both pairs draw both (ruled
+# 2026-12-12). Before it, a whisker along `x` beside a point layer could not be
+# written. The same block runs in all four.
+local({
+  refused <- function(p, want) {
+    msg <- tryCatch({ render_svg(p); "DREW" }, error = conditionMessage)
+    if (!grepl(want, msg, fixed = TRUE)) stop("FAIL: expected '", want, "'; got: ", msg)
+  }
+  e <- data.frame(a = c(100, 200, 300), b = c(1, 2, 3), alo = c(80, 170, 260), ahi = c(130, 220, 330),
+                  blo = c(0.6, 1.7, 2.5), bhi = c(1.5, 2.4, 3.3), g = c("p", "q", "r"),
+                  stringsAsFactors = FALSE)
+  spans <- function(svg) {
+    m <- regmatches(svg, gregexpr(paste0('<line x1="[-0-9.]+" y1="[-0-9.]+" x2="[-0-9.]+" ',
+                                         'y2="[-0-9.]+" stroke="#4e79a7"'), svg))[[1]]
+    v <- vapply(m, function(t) as.numeric(gsub('"', "", regmatches(t, gregexpr('"[-0-9.]+"', t))[[1]])),
+                numeric(4))
+    long <- sqrt((v[3, ] - v[1, ])^2 + (v[4, ] - v[2, ])^2) > 9
+    c(across = sum(long & abs(v[2, ] - v[4, ]) < 1e-6), along = sum(long & abs(v[1, ] - v[3, ]) < 1e-6))
+  }
+  both <- render_svg(data(e) + point + x(a) + y(b) + interval * bounds(blo, bhi, start = alo, end = ahi))
+  if (!identical(unname(spans(both)), c(3L, 3L))) stop("FAIL: both pairs draw a whisker each way per row")
+  across <- render_svg(data(e) + point + x(a) + y(b) + interval * bounds(start = alo, end = ahi))
+  if (!identical(unname(spans(across)), c(3L, 0L))) stop("FAIL: start and end alone draw whiskers along x")
+  refused(data(e) + interval * bounds(start = alo) + x(a) + y(b), "was given `start` but not the other half")
+  refused(data(e) + interval * bounds(start = alo, end = ahi) + x(g) + y(b), "`x(g)` holds categories")
+  refused(data(e) + interval * bounds(start = alo, end = ahi) + x(a), "this layer has no `y`")
+  refused(data(e) + interval * bounds(start = alo, end = ahi) * dodge + x(a) + y(b) + color(g),
+          "`dodge` sets whiskers side by side")
+  cat("PASS: an interval draws start and end along the other axis, and both pairs along both\n")
+})
+
 # Channels against spaces: a boundary zone takes its pattern, the cube and the
 # globe refuse a hatch they cannot draw, and nest's layers play together. The
 # same block runs in all four.

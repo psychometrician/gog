@@ -334,6 +334,22 @@ iris_predicted <- data.frame(
 )
 stopifnot(sum(iris_predicted$actual == iris_predicted$predicted) == 143)
 
+# Each species' mean petal length and mean sepal length, each with one standard
+# deviation below and above it, one row per species (Interval's whiskers in both
+# directions). A summary made before the plot hands over exactly this: a center
+# and two ends on each axis, so `interval * bounds(...)` draws it as it is.
+.mean_sd <- function(v) round(base::mean(v) + c(0, -1, 1) * stats::sd(v), 2)
+species_means <- do.call(rbind, lapply(split(iris_flowers, iris_flowers$species), function(d) {
+  p <- .mean_sd(d$petal_length)
+  s <- .mean_sd(d$sepal_length)
+  data.frame(species = d$species[1],
+             petal_length = p[1], petal_lo = p[2], petal_hi = p[3],
+             sepal_length = s[1], sepal_lo = s[2], sepal_hi = s[3],
+             stringsAsFactors = FALSE)
+}))
+rownames(species_means) <- NULL
+stopifnot(nrow(species_means) == 3, all(species_means$petal_lo < species_means$petal_hi))
+
 # Every iris measurement as a row of its own, for parallel coordinates (A third
 # variable, and more): one line per flower across its four measurements, petal
 # width included. All four are in centimeters, so they share an axis as they

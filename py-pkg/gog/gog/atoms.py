@@ -1814,12 +1814,17 @@ def bounds(
     ----------
     lower, upper : Column, optional
         The columns that give the low and high ends on the axis that
-        measures. Required by `ribbon`, `interval`, `line` and `step`.
+        measures. Required by `ribbon`, `line` and `step`; an `interval`
+        takes this pair, the other pair, or both.
     start, end : Column, optional
         The columns that give the two ends on the other axis, written by
-        name: `bounds(col.lo, col.hi, start=col.a, end=col.b)`. `zone` only:
-        they give a rectangle its other two sides. Leave out a pair and a
-        `zone` spans the whole panel on that axis.
+        name: `bounds(col.lo, col.hi, start=col.a, end=col.b)`. On a `zone`
+        they give a rectangle its other two sides; leave out a pair and a
+        `zone` spans the whole panel on that axis. On an `interval` they
+        draw a whisker along the other axis, at each row's place on the
+        axis that measures, so with both pairs each row has a whisker
+        along each axis. The other axis must hold numbers or dates, not
+        categories.
 
     Returns
     -------
@@ -1836,6 +1841,14 @@ def bounds(
     ...          "lo": [-5.37, 0.05, 0.63],
     ...          "hi": [-2.46, 5.83, 1.82]}
     >>> p = data(coefs) + interval * bounds(col.lo, col.hi) + y(col.term)
+
+    Error bars in both directions: each point's spread on y and on x.
+
+    >>> e = {"a": [100, 200, 300], "b": [1, 2, 3],
+    ...      "alo": [80, 170, 260], "ahi": [130, 220, 330],
+    ...      "blo": [0.6, 1.7, 2.5], "bhi": [1.5, 2.4, 3.3]}
+    >>> q = (data(e) + point + x(col.a) + y(col.b)
+    ...      + interval * bounds(col.blo, col.bhi, start=col.alo, end=col.ahi))
     """
     if more:
         raise GogError(
@@ -1846,8 +1859,8 @@ def bounds(
     if lower is None and upper is None and start is None and end is None:
         raise GogError(
             "gog: `bounds()` needs column names — `bounds(col.lo, col.hi)` bounds the "
-            "measure axis, and on a `zone` `bounds(start=col.a, end=col.b)` bounds the "
-            "domain axis."
+            "measure axis, and on a `zone` or an `interval` "
+            "`bounds(start=col.a, end=col.b)` bounds the other axis."
         )
     return Atom(
         "transform",

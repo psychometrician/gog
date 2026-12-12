@@ -324,6 +324,7 @@ gloss:
   - {en: "span (an interval spans two values)", ko: "잇다 / 걸치다", status: draft, avoid: [구간], note: "구간 is bin's interval"}
   - {en: "standard deviation / standard error", ko: "표준편차 / 표준오차", status: draft}
   - {en: "error bar", ko: "오차 막대; first use 오차 막대(error bar)", status: ruled, note: "the author, 2026-10-24, matching Excel and Power BI (both 오차 막대); reverses 2026-10-21, when it joined the English plot terms. cap, pointrange, linerange stay English"}
+  - {en: "error bars on both axes / a whisker along the other axis", ko: "두 축에 그리는 오차 막대 / 다른 축을 따라 그리는 whisker", status: draft, note: "interval.ko, 2026-12-12: `bounds(start = , end = )` on an interval. A whisker runs along an axis (축을 따라), never across it: across is the cap's direction. The shape the two whiskers make around a point is 십자 모양, not the glyph 십자(cross)"}
   - {en: "confidence interval (CI) / confidence level", ko: "신뢰구간 / 신뢰수준", status: draft}
   - {en: "t-interval / z-interval / bootstrap interval", ko: "t 신뢰구간 / z 신뢰구간 / 부트스트랩 신뢰구간", status: draft}
   - {en: "uncertainty of the mean", ko: 평균의 불확실성, status: draft}

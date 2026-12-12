@@ -1937,19 +1937,21 @@ export const floor = bareAtom("transform", { transform: "floor" });
  * reads them from columns you computed before the plot. Each argument names a
  * column. `lower` and `upper` give the two ends on the measure axis, which is
  * the span `ribbon`, `interval`, `line` and `step` draw. `start` and `end` give
- * the two ends on the other axis, and only a `zone` takes them: they give a
- * rectangle its other two sides. A `zone` with no pair on an axis spans the
- * panel there.
+ * the two ends on the other axis. On a `zone` they give a rectangle its other
+ * two sides, and a `zone` with no pair on an axis spans the panel there. On an
+ * `interval` they draw a whisker along the other axis, at each row's place on
+ * the measure axis, so with both pairs each row has a whisker along each axis.
+ * The other axis must hold numbers or dates, not categories.
  *
  * @param {Column} [lower] The column of low ends on the measure axis.
  * @param {Column} [upper] The column of high ends on the measure axis.
  * @param {object} [options] Settings, by name. Every argument may be written
  *   here as well: `bounds({ lower: col.lo, upper: col.hi })`. `start` and `end`
  *   are written only here: `bounds(col.lo, col.hi, { start: col.a, end: col.b })`.
- * @param {Column} [options.start] On a `zone`, the column where each rectangle
- *   starts on the other axis.
- * @param {Column} [options.end] On a `zone`, the column where each rectangle
- *   ends on the other axis.
+ * @param {Column} [options.start] The column where each rectangle of a `zone`,
+ *   or each whisker of an `interval` along that axis, starts on the other axis.
+ * @param {Column} [options.end] The column where each rectangle of a `zone`,
+ *   or each whisker of an `interval` along that axis, ends on the other axis.
  * @returns {Atom} The transform, with its columns.
  *
  * @example
@@ -1962,6 +1964,15 @@ export const floor = bareAtom("transform", { transform: "floor" });
  * };
  * const p = plot(data(estimates), layer(interval, bounds(col.lo, col.hi)),
  *   y(col.term));
+ *
+ * // Error bars in both directions: each point's spread on y and on x.
+ * const e = {
+ *   a: [100, 200, 300], b: [1, 2, 3],
+ *   alo: [80, 170, 260], ahi: [130, 220, 330],
+ *   blo: [0.6, 1.7, 2.5], bhi: [1.5, 2.4, 3.3],
+ * };
+ * const q = plot(data(e), point, x(col.a), y(col.b),
+ *   layer(interval, bounds(col.blo, col.bhi, { start: col.alo, end: col.ahi })));
  */
 export function bounds(...raw) {
   // The first pair is written by position and the second by name, in all four
@@ -1980,8 +1991,8 @@ export function bounds(...raw) {
   if (keys.every((key) => given[key] === undefined)) {
     throw new GogError(
       "gog: `bounds()` needs column names — `bounds(col.lo, col.hi)` bounds the " +
-        "measure axis, and on a `zone` `bounds({ start: col.a, end: col.b })` bounds " +
-        "the domain axis."
+        "measure axis, and on a `zone` or an `interval` " +
+        "`bounds({ start: col.a, end: col.b })` bounds the other axis."
     );
   }
   const fields = { transform: "bounds" };

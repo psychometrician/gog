@@ -541,6 +541,9 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // `bounds` is legal only on the span marks, and its two columns must
             // exist — a data-aware check, so it sits here too.
             check_bounds(&mut out, df, layer);
+            // An `interval`'s whisker along the other axis needs numbers on its slots' axis and a
+            // place on the measure axis to stand at.
+            check_interval_across(&mut out, spec, data, df, layer);
             // Where a `zone`'s sides come from. Data-aware because one of the four
             // answers is the axis itself: a category owns a slot, a number is a point.
             check_zone_extent(&mut out, spec, df, layer);

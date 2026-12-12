@@ -106,7 +106,7 @@ data(score_band) + ribbon * bounds(start = lower, end = upper) + x(score) +
   style(color = "indianred")
 ```
 
-메시지에는 두 가지 방법이 나옵니다. 위의 ribbon처럼 `bounds(lower, upper)`를 그대로 쓰거나, 경기 침체 기간처럼 칠하려는 것이 직사각형이라면 `zone`을 쓰는 것입니다.
+메시지에는 세 가지 방법이 나옵니다. 위의 ribbon처럼 `bounds(lower, upper)`를 그대로 쓸 수 있습니다. 경기 침체 기간처럼 칠하려는 것이 직사각형이라면 `zone`을 씁니다. 다른 축을 따라 그리는 whisker가 필요하고 행마다 `y`에도 자리가 있다면, [두 축에 그리는 오차 막대](interval.qmd#error-bars-in-both-directions)처럼 `interval`을 씁니다.
 
 이 짝의 이름을 `left`와 `right`가 아니라 `start`와 `end`로 정한 데는 이유가 있습니다. 왼쪽과 오른쪽은 화면에서만 정해지는 방향입니다. 이 문법에서는 어느 열을 어느 위치에 연결(binding)했는지로 방향을 정하므로, [polar](../polar.qmd) 좌표에서 `x`를 각도로 그릴 때도 이 이름은 그대로 뜻이 통합니다.
 

@@ -1629,6 +1629,11 @@ pub const CELL_COUNT: &str = "count";
 /// `confidence` and `deviation`, the fitted value under `smooth_band`. The mark
 /// draws it for you (an `interval`'s dot), and a sentence may name it.
 pub const SPAN_CENTER: &str = "center";
+/// Where an `interval`'s whisker **along the other axis** stands, on the measure axis, when
+/// `bounds` names both pairs (ruled 2026-12-12). The pair rows write the low and the
+/// high over the measure column, so the row's own value there is kept under this
+/// name, and the mark draws that whisker at it.
+pub const SPAN_AT: &str = "span_at";
 /// The same tally as a **share of the whole** — what `zone * proportion` measures.
 /// Its own name rather than `count`, because a legend reading "count" over numbers
 /// summing to 1 would be a lie the reader cannot see.
@@ -4061,6 +4066,16 @@ fn bounds(df: &DataFrame, key_field: &str, out_field: &str, spec: Option<&Bounds
     let (Some(lo), Some(hi)) = (df.float_col(lower), df.float_col(upper)) else {
         return df.clone();
     };
+    // **With both pairs, the row keeps its own place on the measure axis.** An
+    // `interval` draws `start`/`end` as a whisker along the other axis, at that place,
+    // and the pair below writes the low and the high over it (ruled 2026-12-12).
+    let at: Option<Vec<f64>> = spec.domain()
+        .and_then(|_| df.float_col(out_field))
+        .map(|v| v.iter().flat_map(|&a| [a, a]).collect());
+    let keep_at = |frame: DataFrame| match &at {
+        Some(v) if v.len() == frame.len() => frame.with_float(SPAN_AT, v.clone()),
+        _ => frame,
+    };
 
     // low then high, interleaved, into out_field.
     let interleave = |n: usize| -> Vec<f64> {
@@ -4084,14 +4099,14 @@ fn bounds(df: &DataFrame, key_field: &str, out_field: &str, spec: Option<&Bounds
         let n = xs.len().min(lo.len()).min(hi.len());
         let mut keys = Vec::with_capacity(n * 2);
         for i in 0..n { keys.push(xs[i].clone()); keys.push(xs[i].clone()); }
-        return keyed(carried(n).with_float(out_field, interleave(n)), key_field, keys, df);
+        return keep_at(keyed(carried(n).with_float(out_field, interleave(n)), key_field, keys, df));
     }
     // Numeric key (a band across a score / time). Input order preserved.
     if let Some(xs) = df.float_col(key_field) {
         let n = xs.len().min(lo.len()).min(hi.len());
         let mut kx = Vec::with_capacity(n * 2);
         for i in 0..n { kx.push(xs[i]); kx.push(xs[i]); }
-        return carried(n).with_float(key_field, kx).with_float(out_field, interleave(n));
+        return keep_at(carried(n).with_float(key_field, kx).with_float(out_field, interleave(n)));
     }
     df.clone()
 }

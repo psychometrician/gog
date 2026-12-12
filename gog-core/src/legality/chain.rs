@@ -822,7 +822,12 @@ pub(super) fn check_bounds(out: &mut Vec<Diagnostic>, df: &DataFrame, layer: &La
     //    no extent along the domain, so it requires `lower`/`upper` and has
     //    nothing to do with `start`/`end`. A `zone` is a rectangle and takes
     //    either pair, or both — whichever it is not given, the panel supplies,
-    //    which is the whole reason the mark exists.
+    //    which is the whole reason the mark exists. An `interval` takes either
+    //    pair too (ruled 2026-12-12): `lower`/`upper` are its whiskers along the
+    //    measure axis, `start`/`end` its whiskers along the other one, and both
+    //    pairs draw both, the error bars of a scatter on both axes. On two
+    //    numeric axes the pair always lands on the measure axis, so before this
+    //    a whisker along `x` beside a point layer could not be written at all.
     let Some(spec) = layer.bounds.as_ref() else {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -839,14 +844,31 @@ pub(super) fn check_bounds(out: &mut Vec<Diagnostic>, df: &DataFrame, layer: &La
     };
 
     let is_zone = layer.mark == Mark::Zone;
-    if !is_zone && (spec.start.is_some() || spec.end.is_some()) {
+    let either_pair = is_zone || layer.mark == Mark::Interval;
+    if !either_pair && (spec.start.is_some() || spec.end.is_some()) {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `bounds(start, end)` bounds a rectangle along the domain axis, and {} `{}` \
+                "gog: `bounds(start, end)` bounds the other axis, and {} `{}` \
                  has no extent there — it spans the measure axis at each position. Keep \
-                 `bounds(lower, upper)`, or use `zone` to shade a rectangle.",
+                 `bounds(lower, upper)`, use `zone` to shade a rectangle, or use `interval` \
+                 for whiskers along the other axis.",
                 article(mark_name(&layer.mark)), mark_name(&layer.mark),
+            ),
+        });
+        return;
+    }
+    if !is_zone && either_pair && spec.measure().is_none() && spec.domain().is_none() {
+        let named: Vec<&str> = [("lower", &spec.lower), ("upper", &spec.upper),
+                                ("start", &spec.start), ("end", &spec.end)]
+            .iter().filter(|(_, v)| v.is_some()).map(|(k, _)| *k).collect();
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `interval` was given `{}` but not the other half of a pair. A whisker \
+                 needs both of its ends: `bounds(lower, upper)` along the measure axis, \
+                 `bounds(start = , end = )` along the other axis, or all four for both.",
+                named.join("`, `"),
             ),
         });
         return;
@@ -874,7 +896,7 @@ pub(super) fn check_bounds(out: &mut Vec<Diagnostic>, df: &DataFrame, layer: &La
         });
         return;
     }
-    if !is_zone && spec.measure().is_none() {
+    if !either_pair && spec.measure().is_none() {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: "gog: `bounds` needs two column names — `bounds(lower, upper)`.".to_string(),
@@ -894,6 +916,80 @@ pub(super) fn check_bounds(out: &mut Vec<Diagnostic>, df: &DataFrame, layer: &La
                 ),
             });
         }
+    }
+}
+
+/// **A whisker along the other axis** (ruled 2026-12-12): an `interval`'s
+/// `bounds(start = , end = )` runs along the axis its slots stand on, at each row's
+/// place on the measure axis, which the plot's orientation names. Three sentences
+/// have nothing to draw it with, and each drew an empty panel or moved the whisker
+/// off its row before this check: the slots' axis holding categories (no number
+/// lies between two of them), no column on the measure axis (no place to stand at),
+/// and `dodge` (it moves a whisker within its slot, and this whisker runs through
+/// the slots, so it would stand where no row is). The cube refuses
+/// `interval * bounds` whole, so it is left out.
+pub(super) fn check_interval_across(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
+    df: &DataFrame, layer: &Layer,
+) {
+    if layer.mark != Mark::Interval || !layer.transforms.contains(&Transform::Bounds) {
+        return;
+    }
+    let Some((start, end)) = layer.bounds.as_ref().and_then(|b| b.domain()) else { return };
+    if space_of(spec) == SpaceKind::Space {
+        return;
+    }
+    let turned = plot_orient(spec, data) == Orient::Horizontal;
+    let (slot_ch, measure_ch) = if turned { (Channel::Y, Channel::X) } else { (Channel::X, Channel::Y) };
+    let (slot, measure) = (channel_name(&slot_ch), channel_name(&measure_ch));
+    let pair = format!("bounds(start = {start}, end = {end})");
+    if layer.transforms.contains(&Transform::Dodge) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `dodge` sets whiskers side by side within a slot on `{slot}`, and \
+                 `{pair}` draws a whisker along `{slot}`, through the slots, so it would be \
+                 moved to a place no row holds. Leave out `dodge`, or give each group a panel \
+                 of its own with `| facet()`."
+            ),
+        });
+        return;
+    }
+    if let Some(cd) = spec.position_for(layer, &slot_ch) {
+        if df.str_col(&cd.field).is_some() && df.time_unit(&cd.field).is_none() {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{pair}` draws a whisker along `{slot}`, from one number to another, \
+                     and `{slot}({f})` holds categories, which have no numbers between them. \
+                     {fix}",
+                    f = cd.field,
+                    // The fix names the sentence's own columns: its first pair when it
+                    // has one, else the second written first, which then reads the
+                    // measure axis. Both draw.
+                    fix = match layer.bounds.as_ref().and_then(|b| b.measure()) {
+                        Some((lo, hi)) => format!(
+                            "Leave out `start` and `end`: `bounds({lo}, {hi})` draws a whisker \
+                             along `{measure}` at each category of `{f}`.", f = cd.field),
+                        None => format!(
+                            "Write the pair first, `bounds({start}, {end})`, for a whisker \
+                             along `{measure}` at each category of `{f}`.", f = cd.field),
+                    },
+                ),
+            });
+            return;
+        }
+    }
+    if spec.position_for(layer, &measure_ch).is_none() {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{pair}` draws a whisker along `{slot}`, at each row's place on \
+                 `{measure}`, and this layer has no `{measure}`. Bind one, \
+                 `+ {measure}(<column>)`, or write the pair first, `bounds({start}, {end})`, \
+                 for a whisker along `{measure}` at each `{slot}`."
+            ),
+        });
     }
 }
 

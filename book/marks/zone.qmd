@@ -158,9 +158,11 @@ data(score_band) + ribbon * bounds(start = lower, end = upper) + x(score) +
   style(color = "indianred")
 ```
 
-The message names two fixes: keep `bounds(lower, upper)`, as the ribbon
-above does, or use `zone` when a rectangle is what you want, as for the
-recessions.
+The message names three fixes. Keep `bounds(lower, upper)`, as the ribbon
+above does. Use `zone` when a rectangle is what you want, as for the
+recessions. Or use `interval` for whiskers along the other axis, when each row
+also has a place on `y`, as in [Error bars on both
+axes](interval.qmd#error-bars-in-both-directions).
 
 The pair is called `start`/`end` rather than `left`/`right` on purpose. Left and
 right are facts about a screen. This grammar takes orientation from the

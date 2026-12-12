@@ -1426,7 +1426,8 @@ data(score_band) + ribbon * bounds(lower, upper) + x(score) +
 - [`step`](marks/step.qmd)은 두 경계선을 계단 모양으로 긋습니다(계단 모양의 관리 한계선).
 - [`zone`](marks/zone.qmd)은 두 경계 사이를 칠합니다. 곡선을 따라 그리지 않고 변을 직접 적어 정하는 band입니다. zone에는 다른 축의 변을 정하는 둘째 짝인
   `start`와 `end`도 쓸 수 있습니다. 이 짝은 `zone * bounds(lower, upper, start = start, end = end)`처럼 이름과 함께 적습니다
-  ([두 짝을 모두 적은 직사각형](marks/zone.qmd#both-pairs-a-rectangle)).
+  ([두 짝을 모두 적은 직사각형](marks/zone.qmd#both-pairs-a-rectangle)). `interval`에도 이 둘째 짝을 쓸 수 있으며,
+  그러면 다른 축을 따라 whisker가 그려집니다([두 축에 그리는 오차 막대](marks/interval.qmd#error-bars-in-both-directions)).
 
 그래서 `line * bounds(lower, upper) + style(pattern = "dashed")`로 쓰면 칠하지 않은 점선 오차 band가 됩니다. ± 곡선 두 개를 긋고 그 사이는 칠하지 않습니다. `ribbon * bounds`가 칠하는 것과 같은 짝을 다른 마크로 그린 것입니다. 다른 마크에 `bounds`를 쓰면 gog는 그 문장을 거부합니다. 거부 메시지에는 band를 그리는 마크와, 집단마다 값 하나를 구하는 `mean` 같은 요약 변환이 나옵니다.
 

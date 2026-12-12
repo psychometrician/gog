@@ -78,6 +78,20 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   other than `path`, `zone` and `surface`, `contour` with `density`, `bin` or
   `proportion`, a `zone` on a map or a globe, a `surface` on a globe, and one
   color set on the bands of `zone * contour`, which show the value only by color.
+- **An `interval` can draw a whisker along the other axis, or along both.**
+  Before, only a `zone` took `start` and `end` in `bounds()`. On an `interval`
+  they now draw a whisker along the other axis, at each row's place on the
+  measure axis. `data(species_means) + x(petal_length) + y(sepal_length) +
+  point + interval * bounds(start = petal_lo, end = petal_hi)` draws each
+  point's spread along `x`, and `bounds(sepal_lo, sepal_hi, start = petal_lo,
+  end = petal_hi)` draws a whisker along each axis. `start` and `end` need a
+  continuous axis, one that holds numbers or dates, and a category on that axis
+  is refused. So are `start` without `end`, a layer with no position on the
+  measure axis, and `dodge`. Each message offers a sentence that draws. The
+  refusal of `start` and `end` on a `ribbon`, `line` or `step` now names
+  `interval` as well as `zone`. The book's new `species_means` table holds each
+  iris species' mean petal length and mean sepal length, with one standard
+  deviation below and above each.
 
 ### Changed
 

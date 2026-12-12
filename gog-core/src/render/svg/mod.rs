@@ -224,6 +224,16 @@ fn field_split(layer: &Layer) -> Vec<&str> {
         .collect()
 }
 
+/// The two columns of an `interval`'s whisker **along the other axis**,
+/// `bounds(start = , end = )` (ruled 2026-12-12): a whisker on the axis its slots stand on, drawn at each row's
+/// place on the measure axis. `None` for every other layer.
+pub(crate) fn interval_across(layer: &Layer) -> Option<(&str, &str)> {
+    if layer.mark != Mark::Interval || !layer.transforms.contains(&Transform::Bounds) {
+        return None;
+    }
+    layer.bounds.as_ref()?.domain()
+}
+
 /// **A statistic's answer, placed on a log axis.** A summary computes in the
 /// data's own units and the scale places what it computed (spec §10's ordering
 /// rule), so the log is taken here, after it: of the measured column, and of what
@@ -238,6 +248,11 @@ fn log_summary(done: DataFrame, layer: &Layer, field: &str, base: scale::Warp) -
         .any(|t| matches!(t, Transform::Confidence | Transform::Deviation));
     if centered && out.float_col(crate::transform::SPAN_CENTER).is_some() {
         out = scale::warp_column(&out, crate::transform::SPAN_CENTER, base);
+    }
+    // The place a whisker along the other axis stands, kept beside an `interval`'s two pairs, is
+    // a value on the measure axis like the pair itself (ruled 2026-12-12).
+    if out.float_col(crate::transform::SPAN_AT).is_some() {
+        out = scale::warp_column(&out, crate::transform::SPAN_AT, base);
     }
     if layer.transforms.contains(&Transform::Box) {
         for quartile in ["lower", "middle", "upper"] {
@@ -1715,6 +1730,16 @@ impl SvgRenderer {
                             ((y_field, y_warped, y_warp), (x_field, x_warped, x_warp))
                         };
                         let input = if key_warped { scale::warp_column(&base, key, key_warp) } else { base };
+                        // **A whisker along the other axis lies on the key's axis** (ruled 2026-12-12):
+                        // an `interval`'s `bounds(start = , end = )` are values on the
+                        // axis its slots stand on, so a log there bends them with the key.
+                        let input = match (key_warped, interval_across(layer)) {
+                            (true, Some((start, end))) => {
+                                let bent = scale::warp_column(&input, start, key_warp);
+                                scale::warp_column(&bent, end, key_warp)
+                            }
+                            _ => input,
+                        };
                         // **A fit is fitted to the points as drawn** (decided
                         // 2026-11-12, reversing the refusal of `straight` on a log
                         // `y`). `smooth`, `straight` and their bands describe the
@@ -2463,6 +2488,29 @@ impl SvgRenderer {
             .flat_map(|(i, _)| panels.iter().map(move |p| (&p[i], crate::transform::STACK_BASE)))
             .collect();
         if horizontal { x_sides.extend(stack_sides) } else { y_sides.extend(stack_sides) }
+        // **A whisker along the other axis reaches the ends it names** (ruled 2026-12-12). An
+        // `interval`'s `bounds(start = , end = )` spans the axis its slots stand on,
+        // so that axis is fitted to the two columns as a bounded `zone`'s is; with
+        // both pairs, the measure axis is fitted to each row's own place as well,
+        // which the pair wrote over and that whisker stands at.
+        let across_sides: Vec<(&DataFrame, &str)> = spec.layers.iter().enumerate()
+            .filter_map(|(i, l)| Some((i, interval_across(l)?)))
+            .flat_map(|(i, (start, end))| {
+                panels.iter().flat_map(move |p| [(&p[i], start), (&p[i], end)])
+            })
+            .collect();
+        let across_at: Vec<(&DataFrame, &str)> = spec.layers.iter().enumerate()
+            .filter(|(_, l)| interval_across(l).is_some())
+            .flat_map(|(i, _)| panels.iter().map(move |p| (&p[i], crate::transform::SPAN_AT)))
+            .filter(|(d, c)| d.float_col(c).is_some())
+            .collect();
+        if horizontal {
+            y_sides.extend(across_sides);
+            x_sides.extend(across_at);
+        } else {
+            x_sides.extend(across_sides);
+            y_sides.extend(across_at);
+        }
 
         // The ticks are chosen here without the panel's width, which only the
         // layout knows. Where their labels then collide, in a narrow panel or a

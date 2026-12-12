@@ -710,6 +710,81 @@ the one number. [Three layers instead of one
 mark](#three-layers-instead-of-one-mark) draws the spread itself, and
 [`box`](box.qmd) draws five numbers at once.
 
+## Error bars on both axes {#error-bars-in-both-directions}
+
+Every whisker so far ran along one axis, the measure axis. When both axes are
+continuous, each row can have a spread on both of them. `bounds` takes a second
+pair of columns for this, `start` and `end`. A `zone` uses the same pair for its
+left and right sides, in [Both pairs: a rectangle](zone.qmd#both-pairs-a-rectangle).
+On an interval, the first pair draws a whisker along the measure axis, `y` in
+the plots below. `start` and `end` draw a second whisker along `x`, at each
+row's value on `y`. Like the zone's, this pair is always written by name.
+
+The `species_means` table holds one row for each iris species. `petal_length`
+and `sepal_length` are the species' mean lengths, in centimeters. `petal_lo` and
+`petal_hi` are one standard deviation below and above the mean petal length, and
+`sepal_lo` and `sepal_hi` are the same for the sepal. The `deviation` transform
+measures a spread along the measure axis only, so a spread along both axes is
+computed before the plot, as in this table:
+
+```{r}
+#| echo: false
+peek(species_means)
+```
+
+With all four columns, each species gets a whisker along each axis:
+
+```{r}
+data(species_means) + x(petal_length) + y(sepal_length) +
+  point + color(species) +
+  interval * bounds(sepal_lo, sepal_hi, start = petal_lo, end = petal_hi) +
+  color(species) +
+  x_label("Mean petal length (cm)") + y_label("Mean sepal length (cm)") +
+  title("Each species' means, one standard deviation each way")
+```
+
+*"Given the species means: x is petal length, y is sepal length, points
+colored by species, and also intervals from sepal lo to sepal hi and from petal
+lo to petal hi, colored by species."*
+
+Each species shows as a cross, two whiskers that meet at its point. Setosa's
+cross is the smallest, and virginica's has the longest whiskers on both axes.
+Along `y` alone, the whiskers of versicolor and virginica overlap from 5.95 to
+6.45 cm. Along `x` they do not meet, so the crosses stay apart.
+
+Write one pair alone for whiskers along one axis. `bounds(sepal_lo, sepal_hi)`
+draws only the whiskers along `y`, and `bounds(start = petal_lo, end =
+petal_hi)` only those along `x`:
+
+```{r}
+data(species_means) + x(petal_length) + y(sepal_length) +
+  point + color(species) +
+  interval * bounds(start = petal_lo, end = petal_hi) + color(species) +
+  x_label("Mean petal length (cm)") + y_label("Mean sepal length (cm)") +
+  title("Each species' mean petal length, one standard deviation each way")
+```
+
+*"Given the species means: x is petal length, y is sepal length, points
+colored by species, and also intervals from petal lo to petal hi, colored by
+species."*
+
+Each whisker now shows only how much the petal lengths vary within its species.
+The three whiskers do not meet: within one standard deviation, petal length
+alone keeps the three species apart.
+
+`start` and `end` need a continuous axis, one that holds numbers or dates. Here
+`x(species)` holds categories, which have no numbers between them, so gog
+refuses the sentence:
+
+```{r}
+#| error: true
+data(species_means) + x(species) + y(sepal_length) +
+  interval * bounds(sepal_lo, sepal_hi, start = petal_lo, end = petal_hi)
+```
+
+The message says to leave out `start` and `end`: `bounds(sepal_lo, sepal_hi)`
+alone draws a whisker along `y` at each species.
+
 ## Transforms it takes {#transforms-it-takes}
 
 A transform computes new values from the rows, and the mark draws those values
@@ -935,7 +1010,8 @@ decides the two numbers: the whole range or two quantiles with `range`, the
 mean's confidence interval with `confidence`, the spread with `deviation`, or
 your own columns with `bounds`. When the statistic has a center, a dot marks it.
 Whiskers can lie on their side, split by `color`, drop their caps or their dot,
-take a dashed pattern, and be drawn over a bar as its error bar.
+take a dashed pattern, be drawn over a bar as its error bar, and be drawn along
+both axes at once.
 
 ## What comes next {#what-comes-next}
 

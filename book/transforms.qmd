@@ -2331,7 +2331,10 @@ same pair in its own shape ([No Exceptions](design-laws.qmd#law-2-no-exceptions)
   names its own sides rather than tracking a curve. A zone also takes a second
   pair, `start` and `end`, for its sides on the other axis. That pair is
   written by name: `zone * bounds(lower, upper, start = start, end = end)`
-  ([Both pairs: a rectangle](marks/zone.qmd#both-pairs-a-rectangle)).
+  ([Both pairs: a rectangle](marks/zone.qmd#both-pairs-a-rectangle)). An
+  `interval` takes this second pair too, and draws it as a whisker along the
+  other axis ([Error bars on both
+  axes](marks/interval.qmd#error-bars-in-both-directions)).
 
 So `line * bounds(lower, upper) + style(pattern = "dashed")` is the unfilled,
 dashed error band: the two ± curves with no fill between them. It is the same
