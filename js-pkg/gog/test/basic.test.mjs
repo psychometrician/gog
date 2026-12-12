@@ -6623,8 +6623,16 @@ test("cumulative draws the running total beside each value", () => {
   assert.ok(svg.includes(">0.467</text>"), "cumulative({ share: true }) ends the total at 1");
   refuses(() => render_svg(plot(data(d, { name: "t" }), layer(bar, proportion, cumulative), x(col.k))),
     /with its `share` set to true/);
-  refuses(() => render_svg(plot(data(d, { name: "t" }), layer(bar, cumulative), x(col.k), y(col.v), order(col.v))),
-    /gog does not add up in a sorted order yet/);
+  // A sorted axis adds up in its own order (the Pareto chart): c, b, a.
+  svg = render_svg(plot(data(d, { name: "t" }), layer(bar, cumulative), x(col.k), y(col.v),
+    order(col.v, { desc: true }), layer(text, cumulative), label(col.cumulative)));
+  assert.ok(svg.includes(">40</text>") && svg.includes(">65</text>"), "order(v, { desc: true }) adds up as 40, 65, 75");
+  // On its side, a label adds up down the category axis too.
+  svg = render_svg(plot(data(d, { name: "t" }), bar, y(col.k), x(col.v),
+    layer(text, cumulative), label(col.cumulative)));
+  assert.ok(svg.includes(">35</text>"), "text * cumulative on its side prints the total 35");
+  refuses(() => render_svg(plot(data(d, { name: "t" }), layer(bar, cumulative), x(col.k), y(col.v), order(col.cumulative))),
+    /would sort the categories of `k` by the running totals/);
   refuses(() => render_svg(plot(data(d, { name: "t" }), layer(bar, cumulative), x(col.k), y(col.k), z(col.v), space())),
     /no one axis to add the total along/);
 });

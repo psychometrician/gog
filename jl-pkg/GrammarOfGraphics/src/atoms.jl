@@ -1645,18 +1645,19 @@ const stack = Atom(:transform, Dict{Symbol,Any}(:transform => "stack"),
 The running total of a measure, along its axis.
 
 `cumulative` adds each position's value to the values before it, in the order
-the axis draws its positions: left to right on a number, and in the categories'
-own order on a category. It adds up what the layer already measures: the column
+the axis draws its positions: left to right on a number, and in the order the
+categories are drawn in on a category. It adds up what the layer already measures: the column
 on `y`, or what a transform before it made. Every mark draws the total as it
 draws any measure. The total is the column `cumulative`, while the measure's own
 column keeps each row's value, so `label(:count)` and `label(:cumulative)` print
 the two.
 
 Each group made by `color` or `group` adds up its own total. On a categorical axis
-the total follows the order declared in the table. An `order()` in the same
-plot is refused, because each total would then be drawn at a category it was
-not added at, so declare the order you want in the table, with a
-`CategoricalArray`. A column named `direction` is written too, `increase` or
+the total is added up in the order the axis is drawn in: the order declared in
+the table, or the one `order()` sorts it into, so `bar + line * cumulative +
+order(:share, desc = true)` is the Pareto chart. Only `order(:cumulative)` is
+refused, because the totals depend on the order. A column named `direction` is
+written too, `increase` or
 `decrease` for each row and `total` for the closing bar, for `color()`.
 
 # Arguments
@@ -3914,8 +3915,8 @@ Order the categories on an axis by a column.
 `order()` sorts the categories on a categorical axis by the values of a column:
 `order(:gold)` puts the categories in order of `gold`. An `order()` written in
 the plot wins over the order declared in the table, because
-it is the more specific instruction. A plot that adds up a categorical axis with
-`cumulative` refuses `order()`.
+it is the more specific instruction. A running total on the axis (`cumulative`)
+is added up in the sorted order, which draws the Pareto chart.
 
 # Arguments
 - `field`: the column to order by, as a symbol. Name a column of numbers, such

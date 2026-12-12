@@ -76,27 +76,43 @@ pub(super) fn check_order(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
         });
         return;
     };
-    // **A running total is added up in the categories' own order** (spec §5,
-    // 2026-10-11), the one the table declares or the one its rows arrive in. The
-    // transform runs before the axis is sorted, so a sorted axis would stand each
-    // total at a category it was not added at: a line through the totals would
-    // zigzag. Refused as not built, with the order the totals do follow.
+    // **A running total on a sorted axis adds up in the order the axis shows**
+    // (ruled 2026-12-12, reversing the refusal of 2026-10-11). The renderer reads
+    // the axis's order from the tables before the transform runs, so each total is
+    // drawn at the category it was added at: `bar + line * cumulative +
+    // order(share, desc = TRUE)` is the Pareto chart. Only `order(cumulative)` is
+    // refused, because the totals depend on the order and that order would depend
+    // on the totals.
     let accumulated = spec.layers.iter().find(|l| crate::transform::accumulates(&l.transforms)
         && l.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n))
             .is_some_and(|t| t.str_col(axis).is_some()));
-    if let Some(layer) = accumulated {
+    if let Some(layer) = accumulated.filter(|_| order.field == crate::transform::CELL_CUMULATIVE
+        && actual_type(df, crate::transform::CELL_CUMULATIVE).is_none())
+    {
         let chain = std::iter::once(mark_name(&layer.mark))
             .chain(layer.transforms.iter().map(transform_name))
             .collect::<Vec<_>>().join(" * ");
+        let along = match spec.axis_def(&Channel::Y).is_some_and(|e| e.field == axis) {
+            true => Channel::X,
+            false => Channel::Y,
+        };
+        let by = match crate::transform::ranks_by_tally(&layer.transforms, layer.quantile.as_ref()) {
+            true => Some(crate::transform::CELL_COUNT.to_string()),
+            false => spec.position_for(layer, &along).map(|e| e.field.clone())
+                .filter(|f| actual_type(df, f) == Some(VarType::Continuous)),
+        };
+        let instead = match by {
+            Some(by) => format!("Sort by what the totals add up instead, `order({by})` with \
+                                 `desc` set to true, or declare the order in the table \
+                                 ({DECLARE_LEVELS})."),
+            None => format!("Declare the order in the table instead ({DECLARE_LEVELS})."),
+        };
         out.push(Diagnostic {
-            kind: DiagnosticKind::Unsupported,
+            kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `order({})` would sort the categories of `{axis}` after `{chain}` \
-                 has added them up in their own order, so each total would be drawn at a \
-                 category it was not added at. gog does not add up in a sorted order yet. \
-                 Declare the order in the table instead ({DECLARE_LEVELS}), and the totals \
-                 are added up in that order.",
-                order.field
+                "gog: `order(cumulative)` would sort the categories of `{axis}` by the running \
+                 totals, and `{chain}` adds those totals up in the order of `{axis}`, so a \
+                 different order gives different totals. {instead}"
             ),
         });
         return;

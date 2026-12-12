@@ -1745,8 +1745,8 @@ cumulative = with_help(_Cumulative("transform", transform="cumulative"), """
     The running total of a measure, along its axis.
 
     `cumulative` adds each position's value to the values before it, in the
-    order the axis draws its positions: left to right on a number, in the
-    categories' own order on a category. It adds up what the layer already
+    order the axis draws its positions: left to right on a number, and in the
+    order the categories are drawn in on a category. It adds up what the layer already
     measures, the column named on `y` or what a transform before it made, and
     every mark draws the total as it draws any measure. The total is the
     column `cumulative`, while the measure's own column keeps each row's
@@ -1754,8 +1754,10 @@ cumulative = with_help(_Cumulative("transform", transform="cumulative"), """
     bin's own count and `label(col.cumulative)` the total so far.
 
     Each group made by `color` or `group` adds up its own total. A category
-    axis is added up in its own order, so sort it in the table rather than
-    with `order()`. A column named `direction` is written too, `increase` or
+    axis is added up in the order it is drawn in, so `order()` sorts the
+    totals too: `bar + line * cumulative + order(col.share, desc=True)` is the
+    Pareto chart. Only `order(col.cumulative)` is refused, because the totals
+    depend on the order. A column named `direction` is written too, `increase` or
     `decrease` for each row and `total` for the closing bar, for `color()`. Used bare it adds up the values
     themselves; called, it takes the settings given.
 
@@ -4637,7 +4639,8 @@ def order(field: Optional[Column] = None, desc: bool = False) -> Atom:
 
     `order()` sorts the categories on a categorical axis by the values of a
     column: `order(col.mpg)` puts the categories in order of their `mpg`,
-    smallest first.
+    smallest first. A running total on the axis (`cumulative`) is added up
+    in the sorted order, which draws the Pareto chart.
 
     Parameters
     ----------

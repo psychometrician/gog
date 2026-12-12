@@ -657,6 +657,7 @@ gloss:
   - {en: "read-aloud: 'stack on the center baseline' / 'on the wiggle baseline'", ko: "기준선을 center로 정한 stack / 기준선을 wiggle로 정한 stack", status: draft, note: "keeps the setting values; bar.ko's funnel wrote 가운데를 0에 맞춰 쌓는 stack, which the author may prefer for both"}
   - {en: "the gap between stacked dots (dot plot)", ko: "간격(gap)", status: draft, note: "not `style(gap = )`, which is dodge's share of a slot (칸의 얼마만큼을 비워 둘지)"}
   - {en: "running count / cumulative frequency curve / ogive", ko: "개수의 누적 합계 / 누적빈도 곡선(cumulative frequency curve) / ogive", status: draft, note: "heading 개수의 누적 합계; empirical CDF is step.ko's 경험적 누적분포함수(empirical CDF)"}
+  - {en: "Pareto chart", ko: "(English, plot terms)", status: draft, note: "transforms.ko and chart-names.ko, 2026-12-12; bold at first use; 'running count' as above, 나라 수의 누적 합계"}
   - {en: "deterministic (jitter's spread, repel's placement)", ko: "결정론적(deterministic)", status: draft, note: "as text.ko; the random-number generator and the clock are said as the property (무작위로 정하지 않고 데이터로 계산하므로), after the author's text.ko ruling"}
   - {en: "legibility choice (the jitter amount)", ko: "그래프가 읽기 쉬운지를 보고 정하는 값", status: draft}
   - {en: "jitter's spread (verb)", ko: "퍼뜨리다 / 퍼지다", status: draft, note: "point.ko's link text 얼마나 퍼뜨릴지; grammar.ko's table has 흩어 놓다"}

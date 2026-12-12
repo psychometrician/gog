@@ -1169,6 +1169,18 @@ impl SvgRenderer {
         let layer_smoothing: Vec<crate::transform::Smoothing> =
             spec.layers.iter().map(|layer| smoothing_over(layer, &panel_sets)).collect();
 
+        // **A running total on a sorted axis adds up in the order the axis shows**
+        // (ruled 2026-12-12). `cumulative` walks the categories in their declared
+        // order, so the order `order()` gives the axis is declared on the layer's
+        // rows before the transform runs (`axes::total_order`). Read once, from the
+        // whole tables, so every panel and every frame adds in one order.
+        let accumulates = spec.layers.iter().any(|l| crate::transform::accumulates(&l.transforms));
+        let (total_x, total_y) = match accumulates {
+            true => (axes::total_order(spec, &ctx, x_field, y_field, x_field),
+                     axes::total_order(spec, &ctx, y_field, x_field, x_field)),
+            false => (None, None),
+        };
+
         // One placement per layer, resolved from every panel's and every
         // moment's rows at once — the cut's rule applied to a graph (spec §15,
         // the network entry). A node's position is the plot's, as a bin's edges
@@ -1804,6 +1816,12 @@ impl SvgRenderer {
                             .or_else(|| (support != (None, None))
                                 .then(|| crate::ir::DensitySpec { support, ..stated.clone() }));
                         let density = smoothed.as_ref().or(layer.density.as_ref());
+                        let sorted = match on_x { true => total_x.as_ref(), false => total_y.as_ref() };
+                        let input = match (sorted, input.str_col(key).cloned()) {
+                            (Some(order), Some(values)) if crate::transform::accumulates(&layer.transforms) =>
+                                input.with_levels(key, values, order.clone()),
+                            _ => input,
+                        };
                         let done = crate::transform::apply(&input, &layer.transforms, key, out, layer.bin.as_ref(), cut.axis(on_x), density, layer.range.as_ref(), layer.level_spec(), layer.deviation.as_ref(), layer.quantile.as_ref(), layer.r#box.as_ref(), layer.bounds.as_ref(), layer.stack.as_ref(), layer.cumulative.as_ref(), layer.fit_spec(), &group_fields);
                         // **The measure under its own name as well** (spec §8, a
                         // written column is a column). It arrives under whatever the
@@ -2292,72 +2310,26 @@ impl SvgRenderer {
         // fitting routine for the free case is how `png.rs` drifted from
         // `svg.rs`, one level down.
         //
-        // Which axes `order()` sorts. A column of the other categorical axis is
-        // that axis's own order (spec §9), and it holds no number to rank this
-        // axis by, so this axis keeps its own order. Every categorical axis used
-        // to take the plot's `order`, and one that did not own the column ranked
-        // by it as by any other: under a tally that is the row count whatever
-        // the column, so `zone * count + x(month) + y(category) +
-        // order(category)` sorted the months by how many rows each had.
-        let category_axis = |other: &str| spec.layers.iter()
-            .any(|l| ctx.resolve_data(&l.data).is_some_and(|df| df.str_col(other).is_some()));
-        let order_for = |field: &str, other: &str| spec.order.as_ref()
-            .filter(|o| o.field == field || o.field != other || !category_axis(other));
-        let (order_x, order_y) = (order_for(x_field, y_field), order_for(y_field, x_field));
-        // What `order()` ranks each category by when it names a column: the first
-        // layer's own statistic over all of a category's rows, read from its
-        // table rather than from its drawn pieces (`transform::category_ranks`).
-        // Over the whole table, so every panel and every frame agrees on one order.
-        // A statistic turned into a share (`sum * proportion`) writes `proportion`,
-        // which the table does not hold; each share is its total over one sum, so
-        // `order(proportion)` ranks by the statistic over the column it reads, bound
-        // on the position that is not this axis (the measure field above is already
-        // `proportion` by now).
-        let ranked = |field: &str, order: Option<&crate::ir::OrderSpec>| -> Option<Vec<(String, f64)>> {
-            let o = order.filter(|o| o.field != field)?;
-            spec.layers.iter().find_map(|layer| {
-                let df = ctx.resolve_data(&layer.data)?;
-                df.str_col(field)?;
-                let measure = if field == x_field { Channel::Y } else { Channel::X };
-                let by = match o.field == crate::transform::CELL_SHARE
-                    && crate::transform::shares_a_statistic(&layer.transforms)
-                {
-                    true => spec.position_for(layer, &measure)?.field.as_str(),
-                    false => o.field.as_str(),
-                };
-                crate::transform::category_ranks(
-                    df, field, by, &layer.transforms, layer.quantile.as_ref())
-            })
-        };
-        let (ranked_x, ranked_y) = (ranked(x_field, order_x), ranked(y_field, order_y));
-        // The order each category column has in the unsplit tables, for every axis
-        // (`detect_categories`). A clustered layer derives its own order, which no
-        // table holds, so it gets none.
-        //
-        // **Every axis, not only a split one** (2026-11-07). It was passed only when
-        // the plot had several panels or frames, but a layer split by `color` is cut
-        // too: a pair transform (`interval * bounds`, `ribbon * bounds`, `interval *
-        // range`) runs group by group and chains the groups, so `d b c a` under a
-        // two-color split came out `d c b a`, while `point + color()` kept the
-        // table's order. Found drawing a candlestick over dates written as text: the
-        // ten rising sessions stood before the four falling ones.
-        let natural = |field: &str| -> Option<Vec<String>> {
-            if spec.layers.iter().any(|l| l.transforms.contains(&Transform::Cluster)) {
-                return None;
-            }
-            let tables: Vec<&DataFrame> = spec.layers.iter()
-                .filter_map(|l| ctx.resolve_data(&l.data))
-                .filter(|df| df.str_col(field).is_some())
-                .collect();
-            (!tables.is_empty()).then(|| crate::data::categories_across(&tables, field))
-        };
-        let (natural_x, natural_y) = (natural(x_field), natural(y_field));
+        // Which axes `order()` sorts, what it ranks each category by, and the
+        // order the unsplit tables give each column (`axes::axis_order`,
+        // `order_ranks`, `natural_order`). A running total reads the same three
+        // before its transform runs (`axes::total_order`), so the two agree.
+        let (order_x, order_y) = (axes::axis_order(spec, &ctx, x_field, y_field),
+                                  axes::axis_order(spec, &ctx, y_field, x_field));
+        let (ranked_x, ranked_y) = (axes::order_ranks(spec, &ctx, x_field, x_field, order_x),
+                                    axes::order_ranks(spec, &ctx, y_field, x_field, order_y));
+        let (natural_x, natural_y) = (axes::natural_order(spec, &ctx, x_field),
+                                      axes::natural_order(spec, &ctx, y_field));
         let fit_axes = |panels: &[&Vec<DataFrame>]| -> PanelAxes {
             let eff: Vec<&DataFrame> = panels.iter().flat_map(|p| p.iter()).collect();
-            let cat_x = detect_categories(&eff, order_x, x_field, false, ranked_x.as_deref(),
-                natural_x.as_deref());
-            let cat_y = detect_categories(&eff, order_y, y_field, true, ranked_y.as_deref(),
-                natural_y.as_deref());
+            let cat_x = axes::follow_total(
+                detect_categories(&eff, order_x, x_field, false, ranked_x.as_deref(),
+                    natural_x.as_deref()),
+                total_x.as_ref(), false);
+            let cat_y = axes::follow_total(
+                detect_categories(&eff, order_y, y_field, true, ranked_y.as_deref(),
+                    natural_y.as_deref()),
+                total_y.as_ref(), true);
             // A composed page may have decided this axis's category order — a
             // clustered panel derived one, and a shared categorical axis takes
             // it (§9). The page's list arrives in axis order, is used only to

@@ -111,6 +111,133 @@ pub(super) fn detect_categories(
         }
     }
 
+    // **A category no table holds stays after the sorted ones** (ruled 2026-12-12).
+    // A transform made it: the closing bar `cumulative(total = TRUE)` adds after the
+    // last item. `order()` sorts the items, and the total of them all is not one, so
+    // a sorted waterfall still ends on its closing bar.
+    if let (Some(_), Some(natural)) = (order, natural) {
+        let (held, made): (Vec<String>, Vec<String>) =
+            labels.into_iter().partition(|c| natural.contains(c));
+        labels = held;
+        labels.extend(made);
+    }
+
+    if reverse { labels.reverse(); }
+    Some(labels)
+}
+
+/// The `order()` one categorical axis takes: the plot's, unless it names the
+/// column of the other categorical axis. That column is the other axis's own
+/// order (spec §9) and holds no number to rank this axis by, so this axis keeps
+/// its own order. Every categorical axis used to take the plot's `order`, and
+/// one that did not own the column ranked by it as by any other: under a tally
+/// that is the row count whatever the column, so `zone * count + x(month) +
+/// y(category) + order(category)` sorted the months by how many rows each had.
+pub(super) fn axis_order<'s>(
+    spec: &'s PlotSpec,
+    ctx: &RenderContext,
+    field: &str,
+    other: &str,
+) -> Option<&'s crate::ir::OrderSpec> {
+    let category_axis = spec.layers.iter()
+        .any(|l| ctx.resolve_data(&l.data).is_some_and(|df| df.str_col(other).is_some()));
+    spec.order.as_ref().filter(|o| o.field == field || o.field != other || !category_axis)
+}
+
+/// What `order()` ranks each category of `field` by when it names another column:
+/// the first layer's own statistic over all of a category's rows, read from its
+/// table rather than from its drawn pieces (`transform::category_ranks`). Over the
+/// whole table, so every panel and every frame agrees on one order. A statistic
+/// turned into a share (`sum * proportion`) writes `proportion`, which the table
+/// does not hold; each share is its total over one sum, so `order(proportion)`
+/// ranks by the statistic over the column it reads, bound on the position that is
+/// not this axis.
+pub(super) fn order_ranks(
+    spec: &PlotSpec,
+    ctx: &RenderContext,
+    field: &str,
+    x_field: &str,
+    order: Option<&crate::ir::OrderSpec>,
+) -> Option<Vec<(String, f64)>> {
+    let o = order.filter(|o| o.field != field)?;
+    spec.layers.iter().find_map(|layer| {
+        let df = ctx.resolve_data(&layer.data)?;
+        df.str_col(field)?;
+        let measure = if field == x_field { Channel::Y } else { Channel::X };
+        let by = match o.field == crate::transform::CELL_SHARE
+            && crate::transform::shares_a_statistic(&layer.transforms)
+        {
+            true => spec.position_for(layer, &measure)?.field.as_str(),
+            false => o.field.as_str(),
+        };
+        crate::transform::category_ranks(
+            df, field, by, &layer.transforms, layer.quantile.as_ref())
+    })
+}
+
+/// The order each category column has in the unsplit tables (`detect_categories`).
+/// A clustered layer derives its own order, which no table holds, so it gets none.
+///
+/// **Every axis, not only a split one** (2026-11-07). It was passed only when the
+/// plot had several panels or frames, but a layer split by `color` is cut too: a
+/// pair transform (`interval * bounds`, `ribbon * bounds`, `interval * range`)
+/// runs group by group and chains the groups, so `d b c a` under a two-color split
+/// came out `d c b a`, while `point + color()` kept the table's order. Found
+/// drawing a candlestick over dates written as text: the ten rising sessions stood
+/// before the four falling ones.
+pub(super) fn natural_order(spec: &PlotSpec, ctx: &RenderContext, field: &str) -> Option<Vec<String>> {
+    if spec.layers.iter().any(|l| l.transforms.contains(&Transform::Cluster)) {
+        return None;
+    }
+    let tables: Vec<&DataFrame> = spec.layers.iter()
+        .filter_map(|l| ctx.resolve_data(&l.data))
+        .filter(|df| df.str_col(field).is_some())
+        .collect();
+    (!tables.is_empty()).then(|| crate::data::categories_across(&tables, field))
+}
+
+/// **The order a running total walks a sorted categorical axis in** (ruled
+/// 2026-12-12, reversing the refusal of 2026-10-11): the order the axis shows,
+/// read from the tables before any transform runs. `cumulative` adds the
+/// categories up in their declared order, so the renderer declares this one on
+/// the layer's rows first, and each total is drawn at the category it was added
+/// at. `None` when `order()` does not sort this axis.
+pub(super) fn total_order(
+    spec: &PlotSpec,
+    ctx: &RenderContext,
+    field: &str,
+    other: &str,
+    x_field: &str,
+) -> Option<Vec<String>> {
+    let order = axis_order(spec, ctx, field, other)?;
+    let tables: Vec<&DataFrame> = spec.layers.iter()
+        .filter_map(|l| ctx.resolve_data(&l.data))
+        .filter(|df| df.str_col(field).is_some())
+        .collect();
+    if tables.is_empty() {
+        return None;
+    }
+    let ranked = order_ranks(spec, ctx, field, x_field, Some(order));
+    let natural = natural_order(spec, ctx, field);
+    detect_categories(&tables, Some(order), field, false, ranked.as_deref(), natural.as_deref())
+}
+
+/// **An axis a running total was sorted along shows the order it was added up in**
+/// (ruled 2026-12-12). `total_order` read that order from the tables, and the
+/// renderer declared it on the layer's rows. The axis then reads those rows, where
+/// the declared order looks like the column's own: `order(continent, desc = TRUE)`
+/// reversed it a second time, so the axis ran A to Z while the totals were added
+/// from Z. So the axis keeps its categories and takes their order from `total`. A
+/// category the transform made (the closing bar) stays after the rest, and the
+/// `y` axis is reversed again as `detect_categories` reverses it.
+pub(super) fn follow_total(
+    categories: Option<Vec<String>>,
+    total: Option<&Vec<String>>,
+    reverse: bool,
+) -> Option<Vec<String>> {
+    let (Some(mut labels), Some(total)) = (categories.clone(), total) else { return categories };
+    if reverse { labels.reverse(); }
+    labels.sort_by_key(|c| total.iter().position(|t| t == c).unwrap_or(usize::MAX));
     if reverse { labels.reverse(); }
     Some(labels)
 }

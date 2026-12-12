@@ -3676,24 +3676,52 @@ draws the same lines, counted in flowers.
 
 ### The order of a categorical axis {#the-order-of-a-category-axis}
 
-On a categorical axis, the total is added up in the order of the categories. That
-is the order your table declares, or else the order in which the categories
-first appear in its rows. gog adds up the totals in that order, and places the
-categories on the axis after that. With `order(count, desc = TRUE)`, Africa would
-move to the first slot and keep its total of 115, so the bars would no longer
-rise from left to right. That sentence is refused:
+On a categorical axis, the running total is added up in the order of the
+categories on the axis. Without `order()`, that is the order your table
+declares, or else the order in which the categories first appear in its rows.
+Often you want the largest categories first, to see how much of the whole they
+hold. `order()` sorts the axis, and the running total is then added up in the
+sorted order. Here the continents are sorted by their number of countries,
+largest first. The bars show each continent's own count, and the line through
+the points shows the running count:
+
+```{r}
+data(gapminder_2007) + x(continent) + order(count, desc = TRUE) +
+  bar * count + line * count * cumulative + point * count * cumulative +
+  y_label("Countries") +
+  title("Countries by continent, largest first, with the running count")
+```
+
+*"Given gapminder 2007: x is continent, ordered by count, largest first, bars
+derived by count, and also a line and points derived by count and cumulative."*
+
+This plot is a **Pareto chart**: bars sorted from largest to smallest, under a
+line of their running total. Africa comes first with 52 countries, and Asia
+adds 33 for a running count of 85. Europe adds 30 for 115, so the first three
+continents hold 115 of the 142 countries. Between two points, the line rises by
+the height of the bar under the second point. The bars get shorter from left to
+right, so the rises get smaller. The last rise, for Oceania's 2 countries, is
+almost flat. A Pareto chart shows how much of the whole the first few
+categories hold.
+
+`order()` takes the same columns here as on an axis with no running total, and
+the running total is added up in the sorted order. It cannot sort by the
+running total itself. A different order gives different totals, so gog refuses
+`order(cumulative)`:
 
 ```{r}
 #| error: true
 data(gapminder_2007) + bar * count * cumulative + x(continent) +
-  order(count, desc = TRUE)
+  order(cumulative)
 ```
 
-To choose the order, declare it in the table: as a factor in R, a pandas
-`Categorical` in Python, a `CategoricalArray` in Julia, or with `ordered()` in
-JavaScript. The totals are then added up in
-that order. A facet or `play` splits the rows before any transform runs, so
-each panel or frame adds up its own rows.
+The message suggests sorting by what the totals add up, `order(count)` with
+`desc` set to true, the order of the plot above. You can also declare the order
+in the table: as a factor in R, a pandas `Categorical` or polars `Enum` in
+Python, a `CategoricalArray` in Julia, or with `ordered()` in JavaScript. The
+running total is then added up in that order. A facet or `play` splits the rows
+before any transform runs, so each panel or frame adds up its own rows. All of
+them share one order, sorted over the whole table.
 
 ### Each bar from the total before it: `cumulative(start_from = "previous")` {#each-bar-from-the-total-before-it}
 

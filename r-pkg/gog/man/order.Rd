@@ -19,7 +19,9 @@ A \code{gog_atom} added to a plot with \code{+}.
 }
 \description{
 \code{order()} sorts the categories on a categorical axis by the values of a
-column: \code{order(gold)} puts the categories in order of \code{gold}.
+column: \code{order(gold)} puts the categories in order of \code{gold}. A
+running total on the axis (\code{cumulative}) is added up in the sorted order,
+which draws the Pareto chart.
 }
 \details{
 Masks \code{base::order}, as \code{data}, \code{title}, and \code{palette}

@@ -7766,6 +7766,80 @@ fn a_waterfall_is_a_running_total_from_the_previous_one() {
     assert!(at("increase") < at("decrease") && at("decrease") < usize::MAX, "{colored}");
 }
 
+/// **A running total on a sorted axis adds up in the order the axis shows** (ruled
+/// 2026-12-12): the Pareto chart. `order(share)` with `desc` sorts the causes from
+/// the largest share, the line's totals rise from left to right through 40, 70, 82,
+/// 92 and 100, and each label stands over its own cause. On its side the same
+/// sentence adds down the category axis, and a sorted waterfall still ends on its
+/// closing bar. Read off the drawn labels.
+#[test]
+fn a_running_total_follows_the_order_of_a_sorted_axis() {
+    let rows = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let df = DataFrame::new()
+        .with_str("cause", rows(&["late", "lost", "damaged", "wrong item", "other"]))
+        .with_float("share", vec![12.0, 30.0, 8.0, 40.0, 10.0]);
+    let data = HashMap::from([("t".to_string(), df)]);
+    let num = |l: &str, key: &str| l.split(key).nth(1)?.split('"').next()?.parse::<f64>().ok();
+    // Each label's place along an axis and its text, as drawn.
+    let labels = |svg: &str, along: &str| -> Vec<(f64, String)> {
+        svg.lines().filter(|l| l.contains("<text") && l.contains("fill-opacity="))
+            .filter_map(|l| {
+                let at = num(l, &format!(" {along}=\""))?;
+                let text = l.split('>').nth(1)?.split('<').next()?.to_string();
+                Some((at, text))
+            })
+            .collect()
+    };
+    let pareto = |upright: bool| {
+        let mut plot = PlotSpec::new().data("t")
+            .layer(Layer::new(Mark::Bar))
+            .layer(Layer::new(Mark::Text).transform(Transform::Cumulative)
+                .encode(Channel::Label, crate::transform::CELL_CUMULATIVE))
+            .order_desc("share");
+        plot = if upright { plot.x("cause").y("share") } else { plot.y("cause").x("share") };
+        SvgRenderer::default().render(&plot, &data)
+    };
+    let mut up = labels(&pareto(true), "x");
+    up.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let read: Vec<&str> = up.iter().map(|(_, t)| t.as_str()).collect();
+    assert_eq!(read, ["40", "70", "82", "92", "100"], "{up:?}");
+    // On its side the first cause is at the top: screen `y` grows down the page.
+    let mut side = labels(&pareto(false), "y");
+    side.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let read: Vec<&str> = side.iter().map(|(_, t)| t.as_str()).collect();
+    assert_eq!(read, ["40", "70", "82", "92", "100"], "{side:?}");
+    // Sorted by its own names, last first: the axis and the totals run the same
+    // way. The rows declare that order before the running total, and the axis,
+    // which reads those rows, once reversed it a second time.
+    let by_name = SvgRenderer::default().render(&PlotSpec::new().data("t").x("cause").y("share")
+        .layer(Layer::new(Mark::Bar))
+        .layer(Layer::new(Mark::Text).transform(Transform::Cumulative)
+            .encode(Channel::Label, crate::transform::CELL_CUMULATIVE))
+        .order_desc("cause"), &data);
+    let mut named = labels(&by_name, "x");
+    named.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let read: Vec<&str> = named.iter().map(|(_, t)| t.as_str()).collect();
+    assert_eq!(read, ["40", "50", "80", "92", "100"], "{named:?}");
+    let tick = |name: &str| by_name.lines().find(|l| l.contains(&format!(">{name}<")))
+        .and_then(|l| num(l, " x=\"")).unwrap_or(f64::NAN);
+    assert!(tick("wrong item") < tick("other") && tick("other") < tick("lost")
+        && tick("lost") < tick("late") && tick("late") < tick("damaged"), "{by_name}");
+    // A sorted waterfall: the items by amount, the closing bar after them.
+    let steps = DataFrame::new()
+        .with_str("item", rows(&["Revenue", "Costs", "Other", "Tax"]))
+        .with_float("amount", vec![500.0, -290.0, 15.0, -50.0]);
+    let data = HashMap::from([("s".to_string(), steps)]);
+    let mut bar = Layer::new(Mark::Bar).transform(Transform::Cumulative);
+    bar.cumulative = Some(crate::ir::CumulativeSpec {
+        start_from: Some("previous".into()), total: Some(true), share: None,
+    });
+    let svg = SvgRenderer::default().render(&PlotSpec::new().data("s").x("item").y("amount")
+        .layer(bar).order_desc("amount"), &data);
+    let at = |name: &str| svg.find(&format!(">{name}<")).unwrap_or(usize::MAX);
+    assert!(at("Revenue") < at("Other") && at("Other") < at("Tax") && at("Tax") < at("Costs")
+        && at("Costs") < at("total") && at("total") < usize::MAX, "{svg}");
+}
+
 /// **A zone in a slot leaves `gap` of it empty, half on each side** (2026-11-06):
 /// the waterfall's block, which the book once drew with `left`/`right` at k ± 0.35,
 /// is the same sentence at `gap = 0.3`, drawn identically.

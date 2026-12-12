@@ -5852,7 +5852,14 @@ end
                      text * cumulative(share = true) + label(:cumulative))
     @test occursin(">0.467</text>", svg)
     @refuses render_svg(data(d; name = "t") + bar * proportion * cumulative + x(:k)) "with its `share` set to true"
-    @refuses render_svg(data(d; name = "t") + bar * cumulative + x(:k) + y(:v) + order(:v)) "gog does not add up in a sorted order yet"
+    # A sorted axis adds up in its own order (the Pareto chart): c, b, a.
+    svg = render_svg(data(d; name = "t") + bar * cumulative + x(:k) + y(:v) + order(:v, desc = true) +
+                     text * cumulative + label(:cumulative))
+    @test occursin(">40</text>", svg) && occursin(">65</text>", svg)
+    # On its side, a label adds up down the category axis too.
+    svg = render_svg(data(d; name = "t") + bar + y(:k) + x(:v) + text * cumulative + label(:cumulative))
+    @test occursin(">35</text>", svg)
+    @refuses render_svg(data(d; name = "t") + bar * cumulative + x(:k) + y(:v) + order(:cumulative)) "would sort the categories of `k` by the running totals"
     @refuses render_svg(data(d; name = "t") + bar * cumulative + x(:k) + y(:k) + z(:v) + space()) "no one axis to add the total along"
 end
 

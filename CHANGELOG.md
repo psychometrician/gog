@@ -133,6 +133,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   y(continent) + z(life)` draws one whisker for each continent and year. When no
   two rows share a place, it draws with a note that says so. In 0.6.5 it drew an
   empty cube. `interval * bin * range` is still refused there.
+- **`order()` and `cumulative` work together: the running total is added up in
+  the sorted order, which draws the Pareto chart.** `data(gapminder_2007) +
+  x(continent) + order(count, desc = TRUE) + bar * count + line * count *
+  cumulative` draws each continent's count, largest first, under the running
+  count. In 0.6.5 any `order()` beside `cumulative` on a categorical axis was
+  refused, with a message to declare the order in the table. `order(cumulative)`
+  is refused, because a different order gives different totals. A sorted
+  waterfall still ends on the total bar that `total = TRUE` adds.
 
 ### Changed
 
@@ -302,6 +310,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   = c(0, 200))` on one layer and `color(v)` on another drew two scales under one
   legend. It is refused now, and the message asks for the same `limits`, `scale`
   and `reverse` in both bindings, or for none in either.
+- **`text * cumulative` and `point * cumulative` add up along a categorical `y`.**
+  In 0.6.5, with the categories on `y`, `data(income) + y(item) + x(amount) +
+  bar + text * cumulative + label(cumulative)` printed each row's own amount,
+  and `point * cumulative` put each dot at that amount. Both now draw the
+  running totals, as the same plots with the categories on `x` already did.
 
 ## 0.6.5 (2026-12-06)
 

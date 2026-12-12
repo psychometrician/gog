@@ -2019,22 +2019,30 @@ fn cumulative_is_refused_where_no_one_axis_runs() {
 
 /// `proportion` and `cumulative` both read the measurement on a scale of their own,
 /// and the running share that ends at 1 is `cumulative`'s own knob. A category axis a
-/// total runs along is not sorted, since the total was added up in its own order.
+/// total runs along is sorted by `order()` and the totals follow it (ruled
+/// 2026-12-12); only `order(cumulative)` is refused, since the totals depend on the
+/// order.
 #[test]
-fn cumulative_beside_a_division_or_a_sorted_axis_is_refused() {
+fn cumulative_beside_a_division_or_sorted_by_its_own_totals_is_refused() {
     let spec = PlotSpec::new().data("t").x("continent")
         .layer(Layer::new(Mark::Bar).transform(Transform::Proportion).transform(Transform::Cumulative));
     let d = check(&spec, &data());
     assert!(d.iter().any(|d| d.is_fatal()
         && d.message.contains("`bar * count * cumulative` with its `share` set to true")
         && d.message.contains("drop `cumulative`: `bar * proportion`")), "{:?}", msgs(&d));
-    let spec = PlotSpec::new().data("t").x("continent")
+    let total = |order: &str| PlotSpec::new().data("t").x("continent")
         .layer(Layer::new(Mark::Bar).transform(Transform::Count).transform(Transform::Cumulative))
-        .order_desc("continent");
+        .order_desc(order);
+    for sorted in ["continent", "count"] {
+        let mut out = Vec::new();
+        check_order(&mut out, &total(sorted), &data());
+        assert!(out.is_empty(), "order({sorted}) on a running total's axis draws: {:?}", msgs(&out));
+    }
     let mut out = Vec::new();
-    check_order(&mut out, &spec, &data());
-    assert!(out.iter().any(|d| d.kind == DiagnosticKind::Unsupported
-        && d.message.contains("gog does not add up in a sorted order yet")), "{:?}", msgs(&out));
+    check_order(&mut out, &total("cumulative"), &data());
+    assert!(out.iter().any(|d| d.is_fatal()
+        && d.message.contains("`order(cumulative)` would sort the categories of `continent` by the running totals")
+        && d.message.contains("`order(count)` with `desc` set to true")), "{:?}", msgs(&out));
     // A layer that adds up a column it names is sent to sentences that draw with it:
     // no `count` before `cumulative`, and `sum` before `proportion`.
     let spec = PlotSpec::new().data("t").x("gdp").y("life")

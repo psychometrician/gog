@@ -2457,17 +2457,19 @@ export declare const proportion: Atom;
  * A transform: the running total of a measure, along its axis.
  *
  * `cumulative` adds each position's value to the values before it, in the order
- * the axis draws its positions: left to right on numbers, in the categories'
- * own order on categories. It adds up what the layer already measures, the
+ * the axis draws its positions: left to right on numbers, and in the order the
+ * categories are drawn in on categories. It adds up what the layer already measures, the
  * column named on `y` or what a transform before it made, and every mark draws
  * the total as it draws any measure. The total is the column `cumulative`,
  * while the measure's own column keeps each row's value: with `count` before
  * it, `label(col.count)` and `label(col.cumulative)` write the two.
  *
  * When `color()` or `group()` splits the rows, each group adds up its own
- * total. A categorical axis is added up in its declared order, so give the order
- * in the table, with `ordered()`, rather than with `order()`. A column named
- * `direction` is written too, `increase` or `decrease` for each row and `total`
+ * total. A categorical axis is added up in the order it is drawn in, so
+ * `order()` sorts the totals too: `bar`, `layer(line, cumulative)` and
+ * `order(col.share, { desc: true })` draw the Pareto chart. Only
+ * `order(col.cumulative)` is refused, because the totals depend on the order.
+ * A column named `direction` is written too, `increase` or `decrease` for each row and `total`
  * for the closing bar, for `color()`.
  *
  * @param {object} [options] Settings, by name.
@@ -6156,7 +6158,8 @@ export declare function theme(options: {
  * first: `order(col.mpg)`. This overrides an order declared with `ordered()`.
  * Name the categorical column itself to sort the categories by their own order:
  * alphabetical for plain text, and the declared order for a column made with
- * `ordered()`. The column is required.
+ * `ordered()`. The column is required. A running total on the axis
+ * (`cumulative`) is added up in the sorted order, which draws the Pareto chart.
  *
  * @param {Column} field The column to order by.
  * @param {object} [options] Settings, by name.

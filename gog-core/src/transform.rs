@@ -4684,7 +4684,9 @@ pub fn ranks_by_tally(transforms: &[Transform], q: Option<&QuantileSpec>) -> boo
 /// how many rows the category has, which is what both measure. A layer with no
 /// statistic, whose rows are drawn as they are (a collision modifier moves them
 /// and nothing more), ranks by their **sum**: the one total every split of its
-/// rows adds back up to, and the height a stack of them draws. Any other
+/// rows adds back up to, and the height a stack of them draws. `cumulative` ranks
+/// the same way (ruled 2026-12-12): what a category adds to the running total is
+/// the sum of its rows, which is what the Pareto chart sorts by. Any other
 /// transform answers `None`, and the caller falls back to the drawn rows.
 pub fn category_ranks(
     df: &DataFrame,
@@ -4698,7 +4700,7 @@ pub fn category_ranks(
     let tally = ranks_by_tally(transforms, q);
     let as_drawn = transforms.iter().all(|t| matches!(t,
         Transform::Stack | Transform::Dodge | Transform::Jitter | Transform::Repel
-        | Transform::Floor));
+        | Transform::Floor | Transform::Cumulative));
     if agg.is_none() && !tally && !as_drawn {
         return None;
     }

@@ -9547,10 +9547,19 @@ local({
                   error = conditionMessage)
   if (!grepl("with its `share` set to true", msg, fixed = TRUE))
     stop("FAIL: proportion beside cumulative should be refused toward share; got: ", msg)
-  msg <- tryCatch({ render_svg(data(t) + bar * cumulative + x(k) + y(v) + order(v)); "DREW" },
+  # A sorted axis adds up in its own order (the Pareto chart): c, b, a.
+  svg <- render_svg(data(t) + bar * cumulative + x(k) + y(v) + order(v, desc = TRUE) +
+                      text * cumulative + label(cumulative))
+  if (!(grepl(">40</text>", svg, fixed = TRUE) && grepl(">65</text>", svg, fixed = TRUE)))
+    stop("FAIL: order(v, desc = TRUE) should add the totals up as 40, 65, 75")
+  # On its side, a label adds up down the category axis too.
+  svg <- render_svg(data(t) + bar + y(k) + x(v) + text * cumulative + label(cumulative))
+  if (!grepl(">35</text>", svg, fixed = TRUE))
+    stop("FAIL: text * cumulative on its side should print the total 35")
+  msg <- tryCatch({ render_svg(data(t) + bar * cumulative + x(k) + y(v) + order(cumulative)); "DREW" },
                   error = conditionMessage)
-  if (!grepl("gog does not add up in a sorted order yet", msg, fixed = TRUE))
-    stop("FAIL: order() on a running total's axis should be refused; got: ", msg)
+  if (!grepl("would sort the categories of `k` by the running totals", msg, fixed = TRUE))
+    stop("FAIL: order(cumulative) should be refused; got: ", msg)
   msg <- tryCatch({ render_svg(data(t) + bar * cumulative + x(k) + y(k) + z(v) + space()); "DREW" },
                   error = conditionMessage)
   if (!grepl("no one axis to add the total along", msg, fixed = TRUE))

@@ -24,8 +24,8 @@ A \code{gog_atom} joined to a mark with \code{*}.
 }
 \description{
 \code{cumulative} adds each position's value to the values before it, in the order
-the axis draws its positions: left to right on a number, in the categories'
-own order on a category. It adds up what the layer already measures -- the
+the axis draws its positions: left to right on a number, and in the order the
+categories are drawn in on a category. It adds up what the layer already measures -- the
 column named on \code{y}, or what a transform before it made -- and every mark draws
 the total as it draws any measure. The total is the column \code{cumulative}, while
 the measure's own column keeps each row's value, so \code{label(count)} and
@@ -33,8 +33,10 @@ the measure's own column keeps each row's value, so \code{label(count)} and
 }
 \details{
 Each group made by \code{color} or \code{group} adds up its own total. A categorical axis
-is added up in its declared order, so sort it in the table rather than with
-\code{order()}. A column named \code{direction} is written too, \code{increase} or \code{decrease}
+is added up in the order it is drawn in, so \code{order()} sorts the totals too:
+\code{bar + line * cumulative + order(share, desc = TRUE)} is the Pareto chart. Only
+\code{order(cumulative)} is refused, because the totals depend on the order. A column
+named \code{direction} is written too, \code{increase} or \code{decrease}
 for each row and \code{total} for the closing bar, for \code{color()}.
 }
 \examples{

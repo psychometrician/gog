@@ -6767,11 +6767,20 @@ assert ">35</text>" in _svg and ">75</text>" in _svg, "label(cumulative) prints 
 _svg = render_svg(data(_d, name="t") + bar * cumulative(share=True) + x(col.k) + y(col.v)
                   + text * cumulative(share=True) + label(col.cumulative))
 assert ">0.467</text>" in _svg, "cumulative(share=True) ends the total at 1"
+# A sorted axis adds up in its own order (the Pareto chart): c, b, a.
+_svg = render_svg(data(_d, name="t") + bar * cumulative + x(col.k) + y(col.v)
+                  + order(col.v, desc=True) + text * cumulative + label(col.cumulative))
+assert ">40</text>" in _svg and ">65</text>" in _svg, "order(v, desc=True) adds up as 40, 65, 75"
+# On its side, a label adds up down the category axis too.
+_svg = render_svg(data(_d, name="t") + bar + y(col.k) + x(col.v)
+                  + text * cumulative + label(col.cumulative))
+assert ">35</text>" in _svg, "text * cumulative on its side prints the total 35"
 for _sentence, _says in [
     (lambda: render_svg(data(_d, name="t") + bar * proportion * cumulative + x(col.k)),
      "with its `share` set to true"),
-    (lambda: render_svg(data(_d, name="t") + bar * cumulative + x(col.k) + y(col.v) + order(col.v)),
-     "gog does not add up in a sorted order yet"),
+    (lambda: render_svg(data(_d, name="t") + bar * cumulative + x(col.k) + y(col.v)
+                        + order(col.cumulative)),
+     "would sort the categories of `k` by the running totals"),
     (lambda: render_svg(data(_d, name="t") + bar * cumulative + x(col.k) + y(col.k) + z(col.v)
                         + space()),
      "no one axis to add the total along"),

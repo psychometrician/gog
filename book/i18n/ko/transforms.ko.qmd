@@ -2268,15 +2268,28 @@ data(iris_flowers) + step * count * proportion * cumulative + x(petal_length) +
 
 ### 범주 축의 순서 {#the-order-of-a-category-axis}
 
-범주 축에서는 범주의 순서대로 합계를 더합니다. 범주의 순서는 데이터에 정해 둔 순서이며, 정해 둔 순서가 없으면 행에 범주가 처음 나오는 순서입니다. gog는 이 순서대로 합계를 더한 다음에 범주를 축에 놓습니다. `order(count, desc = TRUE)`로 정렬하면 Africa는 첫 자리로 옮겨 가도 합계는 115 그대로여서, 막대가 왼쪽에서 오른쪽으로 갈수록 높아지지 않게 됩니다. gog는 이 문장을 거부합니다.
+범주 축에서는 축에 놓인 범주의 순서대로 누적 합계를 더합니다. `order()`가 없으면 그 순서는 데이터에 정해 둔 순서이며, 정해 둔 순서가 없으면 행에 범주가 처음 나오는 순서입니다. 큰 범주를 앞에 두고 그 범주들이 전체에서 얼마를 차지하는지 보고 싶을 때가 많습니다. `order()`로 축을 정렬하면 정렬된 순서대로 누적 합계를 더합니다. 아래 그래프는 대륙을 나라 수가 많은 순서로 정렬했습니다. 막대는 대륙마다 그 대륙의 나라 수이고, 점을 잇는 선은 나라 수의 누적 합계입니다.
+
+```{r}
+data(gapminder_2007) + x(continent) + order(count, desc = TRUE) +
+  bar * count + line * count * cumulative + point * count * cumulative +
+  y_label("Countries") +
+  title("Countries by continent, largest first, with the running count")
+```
+
+*"gapminder 2007에서: x는 continent, count로 정렬, 큰 값부터, count로 도출한 bar, 그리고 또 count와 cumulative로 도출한 line과 point."*
+
+이 그래프를 **Pareto chart**라고 합니다. 큰 것부터 작은 것 순서로 정렬한 막대 위에 그 누적 합계를 선으로 그린 그래프입니다. 나라가 52개인 Africa가 첫 자리에 오고, Asia의 33개를 더하면 누적 합계는 85가 됩니다. Europe의 30개를 더하면 115이므로, 앞의 세 대륙에 나라 142개 가운데 115개가 있습니다. 한 점에서 다음 점으로 갈 때 선은 다음 점 아래에 있는 막대의 높이만큼 올라갑니다. 막대는 오른쪽으로 갈수록 낮아지므로, 선이 올라가는 높이도 작아집니다. 마지막으로 Oceania의 나라 2개를 더할 때는 선이 거의 평평합니다. Pareto chart는 앞의 몇 범주가 전체에서 얼마를 차지하는지 보여 줍니다.
+
+`order()`에는 누적 합계가 없는 축에서와 같은 열을 쓸 수 있으며, 누적 합계는 정렬된 순서대로 더합니다. 다만 누적 합계 자체로는 정렬할 수 없습니다. 순서가 달라지면 누적 합계도 달라지므로, gog는 `order(cumulative)`를 거부합니다.
 
 ```{r}
 #| error: true
 data(gapminder_2007) + bar * count * cumulative + x(continent) +
-  order(count, desc = TRUE)
+  order(cumulative)
 ```
 
-순서를 정하려면 데이터에 정해 두십시오. R에서는 factor로, Python에서는 pandas의 `Categorical`로, Julia에서는 `CategoricalArray`로, JavaScript에서는 `ordered()`로 정합니다. 그러면 그 순서대로 합계를 더합니다. 패싯과 `play`는 변환을 계산하기 전에 행을 나누므로, 패널이나 프레임마다 그 안의 행만 더합니다.
+오류 메시지는 누적 합계가 더하는 값으로 정렬하라고 제안합니다. `desc`를 true로 둔 `order(count)`이며, 위 그래프의 순서입니다. 순서를 데이터에 정해 둘 수도 있습니다. R에서는 factor로, Python에서는 pandas의 `Categorical`이나 polars의 `Enum`으로, Julia에서는 `CategoricalArray`로, JavaScript에서는 `ordered()`로 정합니다. 그러면 그 순서대로 누적 합계를 더합니다. 패싯과 `play`는 변환을 계산하기 전에 행을 나누므로, 패널이나 프레임마다 그 안의 행만 더합니다. 순서는 모든 패널과 프레임이 하나를 함께 쓰며, 데이터 전체로 정렬한 순서입니다.
 
 ### 막대마다 바로 앞 합계에서 시작하기: `cumulative(start_from = "previous")` {#each-bar-from-the-total-before-it}
 
