@@ -7760,6 +7760,82 @@ fn a_zone_over_dates_takes_the_step_between_them_as_its_slot() {
     }
 }
 
+/// **A zone over a grid of numbers takes the gap between two lines as its slot**
+/// (ruled 2026-12-12), as one over dates takes the gap between two days. A 3 by 2
+/// grid in steps of 20 and 5 draws six cells, each one step wide and one step
+/// tall, touching their neighbors, and the axes hold the half-cells beyond the
+/// first line and the last.
+#[test]
+fn a_zone_over_a_grid_of_numbers_takes_the_gap_between_lines_as_its_slot() {
+    let df = DataFrame::new()
+        .with_float("east", vec![20.0, 40.0, 60.0, 20.0, 40.0, 60.0])
+        .with_float("north", vec![5.0, 5.0, 5.0, 10.0, 10.0, 10.0])
+        .with_float("h", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    let data = HashMap::from([("t".to_string(), df)]);
+    let mut l = Layer::new(Mark::Zone).encode(Channel::Color, "h");
+    l.style.opacity = Some(0.987);
+    let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").x("east").y("north").layer(l), &data);
+    let num = |l: &str, key: &str| l.split(key).nth(1)?.split('"').next()?.parse::<f64>().ok();
+    let mut cells: Vec<(f64, f64, f64, f64)> = svg.lines()
+        .filter(|l| l.contains("<rect") && l.contains(r#"fill-opacity="0.987""#))
+        .filter_map(|l| Some((num(l, r#" x=""#)?, num(l, r#" y=""#)?,
+            num(l, r#" width=""#)?, num(l, r#" height=""#)?)))
+        .collect();
+    assert_eq!(cells.len(), 6, "one cell per row:\n{svg}");
+    cells.sort_by(|p, q| (p.1, p.0).partial_cmp(&(q.1, q.0)).unwrap());
+    let (w, h) = (cells[0].2, cells[0].3);
+    assert!(w > 1.0 && h > 1.0, "each cell has an area: {cells:?}");
+    for c in &cells {
+        assert!((c.2 - w).abs() < 0.05 && (c.3 - h).abs() < 0.05, "one size: {cells:?}");
+    }
+    // Neighbors along a row touch: the next cell starts where this one ends.
+    for k in [0, 1, 3, 4] {
+        assert!((cells[k].0 + cells[k].2 - cells[k + 1].0).abs() < 0.05, "touching: {cells:?}");
+    }
+    // And the rows touch: the lower row starts where the upper one ends.
+    assert!((cells[0].1 + cells[0].3 - cells[3].1).abs() < 0.05, "rows touch: {cells:?}");
+    let clip = svg.lines().find(|l| l.contains("<clipPath")).expect("a panel clip");
+    let (cx, cw) = (num(clip, r#" x=""#).unwrap(), num(clip, r#" width=""#).unwrap());
+    assert!(cells[0].0 >= cx - 0.01 && cells[2].0 + cells[2].2 <= cx + cw + 0.01,
+        "the axis holds the first cell and the last: {cells:?} in {cx}..{}", cx + cw);
+}
+
+/// **A summary over a grid keys its cells by the grid's lines** (ruled 2026-12-12),
+/// as it keys them by categories. Two rows at each crossing of a 3 by 2 grid,
+/// `zone * mean`, draw the six cells a plain zone draws, one per crossing, the same
+/// size and touching (the means themselves: `transform`'s
+/// `a_tally_and_a_summary_key_cells_by_numbers_and_dates`).
+#[test]
+fn a_summary_over_a_grid_draws_one_cell_per_crossing() {
+    let east = [20.0, 40.0, 60.0, 20.0, 40.0, 60.0];
+    let north = [5.0, 5.0, 5.0, 10.0, 10.0, 10.0];
+    let df = DataFrame::new()
+        .with_float("east", [east, east].concat())
+        .with_float("north", [north, north].concat())
+        .with_float("h", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]);
+    let data = HashMap::from([("t".to_string(), df)]);
+    let mut l = Layer::new(Mark::Zone).transform(Transform::Mean).encode(Channel::Color, "h");
+    l.style.opacity = Some(0.987);
+    let spec = PlotSpec::new().data("t").x("east").y("north").layer(l);
+    assert!(crate::legality::check(&spec, &data).is_empty(), "a summary over a grid draws");
+    let svg = SvgRenderer::default().render(&spec, &data);
+    let num = |l: &str, key: &str| l.split(key).nth(1)?.split('"').next()?.parse::<f64>().ok();
+    let mut cells: Vec<(f64, f64, f64, f64)> = svg.lines()
+        .filter(|l| l.contains("<rect") && l.contains(r#"fill-opacity="0.987""#))
+        .filter_map(|l| Some((num(l, r#" x=""#)?, num(l, r#" y=""#)?,
+            num(l, r#" width=""#)?, num(l, r#" height=""#)?)))
+        .collect();
+    assert_eq!(cells.len(), 6, "one cell per crossing:\n{svg}");
+    cells.sort_by(|p, q| (p.1, p.0).partial_cmp(&(q.1, q.0)).unwrap());
+    let (w, h) = (cells[0].2, cells[0].3);
+    for c in &cells {
+        assert!((c.2 - w).abs() < 0.05 && (c.3 - h).abs() < 0.05, "one size: {cells:?}");
+    }
+    for k in [0, 1, 3, 4] {
+        assert!((cells[k].0 + cells[k].2 - cells[k + 1].0).abs() < 0.05, "touching: {cells:?}");
+    }
+}
+
 /// **The same labels on bars that lie across the page, with no statistic**
 /// (2026-11-06). `text * stack + y(k) + x(v)` read as vertical and left each label at
 /// its plain value, while `text * sum * stack` and the upright plot labeled each

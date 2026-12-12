@@ -160,7 +160,12 @@ text_value <- function(value, atom) {
 #'   \item{`text`}{Draws the string given by `label` at each position.}
 #'   \item{`rule`}{A reference line across the panel -- the threshold everything
 #'     else is compared against.}
-#'   \item{`zone`}{Shades a rectangular region of the panel.}
+#'   \item{`zone`}{Shades a rectangular region of the panel. Its sides come
+#'     from `bounds`, from a cut such as `zone * bin`, or from the axes: a
+#'     category, a date, or a number whose values are evenly spaced, as a
+#'     measured grid's are, each give a cell. So
+#'     `zone + x(east) + y(north) + color(elevation)` draws one cell per row of a
+#'     grid.}
 #'   \item{`surface`}{A sheet over a grid of samples, for three-dimensional data.
 #'     On a [globe()] it draws only `surface * density(levels = 6)`, the bands
 #'     of a density raised along the radius.}
@@ -182,6 +187,11 @@ text_value <- function(value, atom) {
 #'
 #' # The same data, a different shape: one atom is all that changes.
 #' q <- data(pressure) + line + x(temperature) + y(pressure)
+#'
+#' # A grid of heights measured every 10 m: one cell per row.
+#' heights <- expand.grid(east = c(10, 20, 30), north = c(10, 20))
+#' heights$height <- c(5, 7, 6, 8, 9, 7)
+#' r <- data(heights) + zone + x(east) + y(north) + color(height)
 #'
 #' @return A `gog_atom`: a mark. Add it to a plot with `+`, or join a transform to it with `*`.
 #' @name marks
@@ -3466,7 +3476,8 @@ reject_setting <- function(name) {
 #'   `zone` that is left empty beside it, from 0 (neighbors touch) to just under 1. On a
 #'   dodged mark it is a share of the mark's part of that space. Unset, a
 #'   category bar leaves 0.2, a binned bar 0, a box keeps its usual width, and a
-#'   zone fills its slot (0), as a tile-plot cell does.
+#'   zone fills its slot (0), as a tile-plot cell does. A zone also takes a slot
+#'   from a number whose values are evenly spaced, as a measured grid's are.
 #' @param two_way How an `edge` draws two or more rows that join the same two
 #'   nodes, in either direction: `"curved"` (the default, strokes that curve
 #'   away from each other) or `"parallel"` (straight strokes side by side). A row

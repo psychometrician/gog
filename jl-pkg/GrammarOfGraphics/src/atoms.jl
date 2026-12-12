@@ -214,7 +214,9 @@ const rule     = mark_atom("rule")
 Shades a region of the panel: a rectangle, or, on a map or a globe, the shape of
 a boundary.
 
-A zone needs something to say where its sides are: a category on a position,
+A zone needs something to say where its sides are: a category on a position, a
+date, or a number whose values are evenly spaced as a measured grid's are (so
+`zone + x(:east) + y(:north) + color(:elevation)` draws one cell per row),
 [`bounds`](@ref) that name the sides from columns, [`bin`](@ref) or
 [`density`](@ref) cutting the panel into cells, [`contour`](@ref) cutting a
 measured value into bands, or a boundary named by `group`
@@ -230,6 +232,11 @@ geyser = (eruptions = [3.6, 1.8, 3.333, 2.283, 4.533, 2.883, 4.7, 3.6, 1.95,
 
 # The panel cut into cells, each shaded by how many rows fall in it.
 p = data(geyser) + zone * bin + x(:eruptions) + y(:waiting)
+
+# A grid of heights measured every 10 m: one cell per row.
+heights = (east = [10, 20, 30, 10, 20, 30], north = [10, 10, 10, 20, 20, 20],
+           height = [5, 7, 6, 8, 9, 7])
+q = data(heights) + zone + x(:east) + y(:north) + color(:height)
 ```
 """
 const zone     = mark_atom("zone")
@@ -3781,7 +3788,8 @@ so is a column symbol given as a value.
   that is left empty beside it, from 0 (neighbors touch) to just under 1. On a dodged
   mark it is a share of the mark's part of that space. Unset, a bar over
   categories leaves 0.2, a binned bar 0, a box keeps its usual width, and a zone
-  fills its slot (0), as a tile-plot cell does.
+  fills its slot (0), as a tile-plot cell does. A zone also takes a slot from a number
+  whose values are evenly spaced, as a measured grid's are.
 - `two_way`: how an `edge` draws two or more rows that join the same two nodes,
   in either direction: `"curved"` (the default, strokes that curve away from
   each other) or `"parallel"` (straight strokes side by side). A row alone

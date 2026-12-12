@@ -314,6 +314,65 @@ pub fn zone_axes_orient(cat_x: bool, cat_y: bool, time_x: bool, time_y: bool) ->
     zone_orient(time_x && !time_y, time_y && !time_x)
 }
 
+/// Whether a zone's transforms measure into the cells its axes already make and
+/// cut none: no transform, a tally (`count`, `proportion`) or a reduction (`sum`,
+/// `mean`, `median`, `max`, `min`, `quantile`). Such a zone takes its sides from
+/// its slots, so a date or a grid's numbers key its cells as a category does
+/// (ruled 2026-12-12); a cut (`bin`), an estimate (`density`), a band (`contour`)
+/// and a layout make cells of their own.
+pub(crate) fn zone_reads_slots(transforms: &[Transform]) -> bool {
+    transforms.iter().all(|t| matches!(t, Transform::Count | Transform::Proportion)
+        || crate::transform::has_reduction(std::slice::from_ref(t)))
+}
+
+/// Whether a `zone` may take a slot from a **number** on this position, before
+/// asking whether the number's values are a grid ([`zone_number_slot`]): a zone
+/// that reads its slots ([`zone_reads_slots`]) with no `group`, in a flat plot or
+/// `polar()`, over a numeric column that is not a date (a date owns its slot
+/// already, as above). A tally or a summary over the grid (`zone * mean`) groups
+/// its rows by the grid's lines, as it groups them by categories.
+///
+/// **The cells of a measured grid** (ruled 2026-12-12). `zone + x(east) +
+/// y(north) + color(elevation)` over `maunga_whau`, MATLAB's `imagesc` and
+/// `pcolor`, was refused because a number is a point. A number on an evenly
+/// spaced grid is a point at the center of a cell, and the cell is the gap
+/// between two lines, the slot a date takes. Only a plain zone reads it: a
+/// `bounds` pair, a cut and a boundary each have sides of their own and keep
+/// them, so no zone that drew before draws differently. The renderer asks this
+/// part alone and takes the smallest gap per panel, as it does for dates; the
+/// check asks the whole table whether the gaps are even, once.
+///
+/// Not on a map, a globe or in the cube: a gridded field there is the question
+/// §18's weather-globe entry answers with a binned field, and the cube's zone
+/// stands only on its floor.
+pub(crate) fn zone_number_may_slot(layer: &Layer, df: &DataFrame, field: &str, space: SpaceKind) -> bool {
+    layer.mark == Mark::Zone
+        && zone_reads_slots(&layer.transforms)
+        && !layer.encodings.contains_key(&Channel::Group)
+        && matches!(space, SpaceKind::Flat | SpaceKind::Polar)
+        && df.float_col(field).is_some()
+        && df.time_unit(field).is_none()
+}
+
+/// [`zone_number_may_slot`], and the table's values of `field` evenly spaced
+/// ([`crate::data::even_step`]): the number owns a slot on this zone.
+/// Whether this column keys a zone's cells as a category does: a date, or a number
+/// whose values are evenly spaced, on a zone that reads its slots in a flat plot or
+/// `polar()` (ruled 2026-12-12). The tally and summary checks ask it, so a cell
+/// keyed by a year is counted or summarized where a plain zone draws it.
+pub(crate) fn zone_number_keys(layer: &Layer, df: &DataFrame, field: &str, space: SpaceKind) -> bool {
+    layer.mark == Mark::Zone
+        && zone_reads_slots(&layer.transforms)
+        && !layer.encodings.contains_key(&Channel::Group)
+        && matches!(space, SpaceKind::Flat | SpaceKind::Polar)
+        && (df.time_unit(field).is_some() || zone_number_slot(layer, df, field, space))
+}
+
+pub(crate) fn zone_number_slot(layer: &Layer, df: &DataFrame, field: &str, space: SpaceKind) -> bool {
+    zone_number_may_slot(layer, df, field, space)
+        && df.float_col(field).is_some_and(|c| crate::data::even_step(c).is_some())
+}
+
 /// The **violin**: `density` handed a categorical position and a continuous one
 /// (spec §5). `None` for every other layer, including every other reading of
 /// `density`.

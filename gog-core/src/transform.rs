@@ -2043,27 +2043,14 @@ fn bin2d_mixed(
 /// `share` divides each tally by the total, which is `proportion` — the same rows
 /// under [`CELL_SHARE`] instead of [`CELL_COUNT`].
 pub fn count2d(df: &DataFrame, x_field: &str, y_field: &str, share: bool) -> DataFrame {
-    // Both axes must be categorical, which `check_cell_keys` has already refused
-    // otherwise — a number is a point and owns no slot to tally into. Saying
-    // anything here would double a message the user has read.
-    let (Some(xs), Some(ys)) = (df.str_col(x_field), df.str_col(y_field)) else {
+    // Both axes must own slots (a category, a date, or a grid's evenly spaced
+    // numbers), which `check_distribution_axis` has already refused otherwise, so
+    // saying anything here would double a message the user has read.
+    let (Some(xk), Some(yk)) = (CellKeys::of(df, x_field), CellKeys::of(df, y_field)) else {
         return DataFrame::new();
     };
-
-    // First-seen order, then re-leveled by `keyed` — the same treatment every
-    // keyed transform gives its key column, so a declared factor's order survives
-    // being counted (the Law 4 fix `keyed` exists for), on **both** axes.
-    let mut keys: Vec<(String, String)> = Vec::new();
-    let mut n: Vec<f64> = Vec::new();
-    for (a, b) in xs.iter().zip(ys.iter()) {
-        match keys.iter().position(|(p, q)| p == a && q == b) {
-            Some(i) => n[i] += 1.0,
-            None => {
-                keys.push((a.clone(), b.clone()));
-                n.push(1.0);
-            }
-        }
-    }
+    let (firsts, members) = group_cells(&xk, &yk, |_| true);
+    let n: Vec<f64> = members.iter().map(|m| m.len() as f64).collect();
 
     let (measure, total) = match share {
         // Normalized over the **whole frame**, not within a row or a column of the
@@ -2077,13 +2064,84 @@ pub fn count2d(df: &DataFrame, x_field: &str, y_field: &str, share: bool) -> Dat
         false => (CELL_COUNT, 1.0),
     };
     let vals: Vec<f64> = n.iter().map(|c| c / total).collect();
+    let base = DataFrame::new().with_float(measure, vals);
+    let base = xk.column(base, x_field, &firsts, df);
+    yk.column(base, y_field, &firsts, df)
+}
 
-    let xk: Vec<String> = keys.iter().map(|(a, _)| a.clone()).collect();
-    let yk: Vec<String> = keys.iter().map(|(_, b)| b.clone()).collect();
-    keyed(
-        keyed(DataFrame::new().with_float(measure, vals), x_field, xk, df),
-        y_field, yk, df,
-    )
+/// One position's cell keys, read per row: a category's name, or a number, which is
+/// a date or one of a grid's evenly spaced values (ruled 2026-12-12). A plain zone
+/// already takes a slot from either, so a tally or a summary groups by either; the
+/// legality gate decides which numbers may key a cell, and this only reads them.
+enum CellKeys<'a> {
+    Text(&'a [String]),
+    Number(&'a [f64]),
+}
+
+/// A key that can be hashed: the name, or the number's bits with `-0.0` read as
+/// `0.0`, so two rows at one grid line always share a cell.
+#[derive(PartialEq, Eq, Hash)]
+enum CellKey<'a> {
+    Text(&'a str),
+    Number(u64),
+}
+
+impl<'a> CellKeys<'a> {
+    fn of(df: &'a DataFrame, field: &str) -> Option<Self> {
+        df.str_col(field).map(|c| CellKeys::Text(c.as_slice()))
+            .or_else(|| df.float_col(field).map(|c| CellKeys::Number(c.as_slice())))
+    }
+
+    fn len(&self) -> usize {
+        match self { CellKeys::Text(c) => c.len(), CellKeys::Number(c) => c.len() }
+    }
+
+    /// Row `i`'s key; `None` for a missing number, which falls in no cell.
+    fn key(&self, i: usize) -> Option<CellKey<'a>> {
+        match *self {
+            CellKeys::Text(c) => c.get(i).map(|s| CellKey::Text(s.as_str())),
+            CellKeys::Number(c) => c.get(i).copied().filter(|v| v.is_finite())
+                .map(|v| CellKey::Number(if v == 0.0 { 0.0f64.to_bits() } else { v.to_bits() })),
+        }
+    }
+
+    /// The key column of the output, one value per cell from each cell's first row.
+    /// A category is re-leveled by `keyed`, so a declared order survives; a date
+    /// keeps its unit, so the axis still reads as a calendar.
+    fn column(&self, base: DataFrame, field: &str, firsts: &[usize], src: &DataFrame) -> DataFrame {
+        match self {
+            CellKeys::Text(c) => keyed(base, field, firsts.iter().map(|&i| c[i].clone()).collect(), src),
+            CellKeys::Number(c) => {
+                let vals: Vec<f64> = firsts.iter().map(|&i| c[i]).collect();
+                match src.time_unit(field) {
+                    Some(unit) => base.with_time(field, vals, unit),
+                    None => base.with_float(field, vals),
+                }
+            }
+        }
+    }
+}
+
+/// The rows of each non-empty pair of keys, in first-seen order: each cell's first
+/// row, and every row in it. `keep` drops a row before it can make a cell, so a cell
+/// whose rows were all dropped is absent, as a pair no row landed on is. A hash map
+/// rather than a search of the cells so far: a grid can hold as many cells as rows.
+fn group_cells<'a>(xk: &CellKeys<'a>, yk: &CellKeys<'a>, keep: impl Fn(usize) -> bool) -> (Vec<usize>, Vec<Vec<usize>>) {
+    let mut index: std::collections::HashMap<(CellKey<'a>, CellKey<'a>), usize> = std::collections::HashMap::new();
+    let mut firsts: Vec<usize> = Vec::new();
+    let mut members: Vec<Vec<usize>> = Vec::new();
+    for i in 0..xk.len().min(yk.len()) {
+        let (Some(a), Some(b)) = (xk.key(i), yk.key(i)) else { continue };
+        if !keep(i) { continue; }
+        let next = firsts.len();
+        let c = *index.entry((a, b)).or_insert(next);
+        if c == next {
+            firsts.push(i);
+            members.push(Vec::new());
+        }
+        members[c].push(i);
+    }
+    (firsts, members)
 }
 
 /// Reduce `val_field` within each cell **two categorical axes already make** — a
@@ -2103,11 +2161,11 @@ pub fn count2d(df: &DataFrame, x_field: &str, y_field: &str, share: bool) -> Dat
 /// absence — and the blank cell says so. What differs is only the third column's
 /// name: `val_field`, the column the user named, reduced in place.
 pub fn agg2d(df: &DataFrame, x_field: &str, y_field: &str, val_field: &str, agg: AggFn) -> DataFrame {
-    // Both axes categorical and the value column numeric — all three already
+    // Both axes owning slots and the value column numeric — all three already
     // refused otherwise by `check_pair_summary`, so saying anything here would
     // double a message the user has read.
-    let (Some(xs), Some(ys), Some(vs)) =
-        (df.str_col(x_field), df.str_col(y_field), df.float_col(val_field)) else {
+    let (Some(xk), Some(yk), Some(vs)) =
+        (CellKeys::of(df, x_field), CellKeys::of(df, y_field), df.float_col(val_field)) else {
         return DataFrame::new();
     };
 
@@ -2119,26 +2177,13 @@ pub fn agg2d(df: &DataFrame, x_field: &str, y_field: &str, val_field: &str, agg:
     // otherwise make the whole cell's mean `NaN` and paint it off the ramp. A cell
     // whose values were *all* non-finite has nothing to reduce, so it is an absent
     // pair like any other and gets no row.
-    let mut keys: Vec<(String, String)> = Vec::new();
-    let mut cells: Vec<Vec<f64>> = Vec::new();
-    for ((a, b), &v) in xs.iter().zip(ys.iter()).zip(vs.iter()) {
-        if !v.is_finite() { continue; }
-        match keys.iter().position(|(p, q)| p == a && q == b) {
-            Some(i) => cells[i].push(v),
-            None => {
-                keys.push((a.clone(), b.clone()));
-                cells.push(vec![v]);
-            }
-        }
-    }
-
-    let vals: Vec<f64> = cells.iter_mut().map(|c| agg.reduce(c)).collect();
-    let xk: Vec<String> = keys.iter().map(|(a, _)| a.clone()).collect();
-    let yk: Vec<String> = keys.iter().map(|(_, b)| b.clone()).collect();
-    keyed(
-        keyed(DataFrame::new().with_float(val_field, vals), x_field, xk, df),
-        y_field, yk, df,
-    )
+    let (firsts, members) = group_cells(&xk, &yk, |i| vs.get(i).is_some_and(|v| v.is_finite()));
+    let vals: Vec<f64> = members.iter()
+        .map(|m| { let mut c: Vec<f64> = m.iter().map(|&i| vs[i]).collect(); agg.reduce(&mut c) })
+        .collect();
+    let base = DataFrame::new().with_float(val_field, vals);
+    let base = xk.column(base, x_field, &firsts, df);
+    yk.column(base, y_field, &firsts, df)
 }
 
 /// How one position axis says where its cells are — the four extent descriptions
@@ -7511,6 +7556,27 @@ pub fn cluster_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **A tally and a summary key their cells by numbers and dates** (ruled
+    /// 2026-12-12), as by categories: one row per non-empty crossing, in first-seen
+    /// order, a missing key in no cell, a cell whose values are all missing absent,
+    /// `-0.0` and `0.0` one line, and a date keeps its unit so the axis still reads
+    /// as a calendar.
+    #[test]
+    fn a_tally_and_a_summary_key_cells_by_numbers_and_dates() {
+        let df = DataFrame::new()
+            .with_float("x", vec![0.0, 20.0, -0.0, 20.0, 40.0, f64::NAN])
+            .with_time("d", vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0], crate::time::TimeUnit::Day)
+            .with_float("v", vec![1.0, 2.0, 3.0, 6.0, f64::NAN, 9.0]);
+        let m = agg2d(&df, "x", "d", "v", AggFn::Mean);
+        assert_eq!(m.float_col("x").unwrap(), &vec![0.0, 20.0, 20.0], "a NaN key and an all-NaN cell drop");
+        assert_eq!(m.float_col("d").unwrap(), &vec![0.0, 0.0, 1.0]);
+        assert_eq!(m.time_unit("d"), Some(crate::time::TimeUnit::Day), "a date keeps its unit");
+        assert_eq!(m.float_col("v").unwrap(), &vec![2.0, 2.0, 6.0], "0.0 and -0.0 share a cell");
+        let n = count2d(&df, "x", "d", false);
+        assert_eq!(n.float_col(CELL_COUNT).unwrap(), &vec![2.0, 1.0, 1.0, 1.0]);
+        assert_eq!(n.float_col("x").unwrap(), &vec![0.0, 20.0, 20.0, 40.0]);
+    }
 
     fn flow_frame() -> DataFrame {
         DataFrame::new()

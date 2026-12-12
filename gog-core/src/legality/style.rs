@@ -149,8 +149,8 @@ pub(super) fn check_gap(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Laye
 }
 
 /// Whether a `zone` takes a side from a slot, the one place `gap` has air to set
-/// (`render::marks::zone`'s `slot`): a position holding text, or dates, on an axis
-/// no named pair claims. Which pair claims which axis is the bindings' answer,
+/// (`render::marks::zone`'s `slot`): a position holding text, dates, or a grid's
+/// evenly spaced numbers, on an axis no named pair claims. Which pair claims which axis is the bindings' answer,
 /// `zone_axes_orient`, as in the renderer. A layer with no table is left to the
 /// checks that refuse it.
 pub(crate) fn zone_has_slot_side(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>) -> bool {
@@ -163,7 +163,10 @@ pub(crate) fn zone_has_slot_side(spec: &PlotSpec, layer: &Layer, df: Option<&Dat
     let dated = |ch: &Channel| field(ch).is_some_and(|f| df.time_unit(f).is_some());
     let (cx, cy) = (cat(&Channel::X), cat(&Channel::Y));
     let (dx, dy) = (dated(&Channel::X), dated(&Channel::Y));
-    let (sx, sy) = (cx || dx, cy || dy);
+    // A number on an evenly spaced grid owns the gap between two lines on a plain
+    // zone (ruled 2026-12-12, `zone_number_slot`), so `gap` has air there too.
+    let gridded = |ch: &Channel| field(ch).is_some_and(|f| zone_number_slot(layer, df, f, space_of(spec)));
+    let (sx, sy) = (cx || dx || gridded(&Channel::X), cy || dy || gridded(&Channel::Y));
     if !sx && !sy {
         return false;
     }

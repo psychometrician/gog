@@ -2439,16 +2439,24 @@ impl SvgRenderer {
         // holds the half-slot beyond the first and last body, as it holds a bar's,
         // or the end bodies are sliced by the frame. A zone takes that slot on an
         // axis where its own table holds the dates and no pair of its own lands; a
-        // cut mesh and a region have their sides already.
+        // cut mesh and a region have their sides already. A grid's evenly spaced
+        // numbers own the same slot on a plain zone (ruled 2026-12-12).
+        let space = crate::legality::space_of(spec);
         let zone_slotted = |field: &str, pair: fn(&crate::ir::BoundsSpec) -> Option<(&str, &str)>| {
             spec.layers.iter().enumerate()
                 .filter(|(_, l)| l.mark == Mark::Zone
                     && !l.encodings.contains_key(&Channel::Group)
-                    && !crate::legality::publishes_cells(
+                    // A tally or a summary keyed by dates or a grid's lines draws
+                    // into the slots as a plain zone does, so it needs the same
+                    // half slot of room at each end (ruled 2026-12-12).
+                    && (!crate::legality::publishes_cells(
                         &l.mark, &l.transforms, crate::legality::SpaceKind::Flat)
+                        || crate::legality::zone_reads_slots(&l.transforms))
                     && l.bounds.as_ref().and_then(pair).is_none())
-                .flat_map(|(i, _)| panels.iter().map(move |p| &p[i]))
-                .filter(|df| df.time_unit(field).is_some())
+                .flat_map(|(i, l)| panels.iter().map(move |p| (l, &p[i])))
+                .filter(|(l, df)| df.time_unit(field).is_some()
+                    || crate::legality::zone_number_may_slot(l, df, field, space))
+                .map(|(_, df)| df)
                 .collect::<Vec<&DataFrame>>()
         };
         let (zone_x, zone_y) = if turned {

@@ -134,21 +134,49 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
         .map(|(ch, d)| format!("{}({})", channel_name(&ch), d.field))
         .collect();
     if !loose.is_empty() {
+        // **A date or a grid's numbers key a zone's cells, as categories do (ruled
+        // 2026-12-12).** A plain zone draws a cell per year, so a summary groups
+        // its rows by year as well (`transform::agg2d`); only a number whose values
+        // are not evenly spaced is a point with no cell.
+        let flat_zone = layer.mark == Mark::Zone
+            && matches!(space_of(spec), SpaceKind::Flat | SpaceKind::Polar);
+        let gridded = flat_zone
+            && [Channel::X, Channel::Y].iter()
+                .filter_map(|ch| spec.position_for(layer, ch))
+                .filter(|d| actual_type(df, &d.field) == Some(VarType::Continuous))
+                .all(|d| zone_number_keys(layer, df, &d.field, space_of(spec)));
+        if gridded {
+            return;
+        }
+        // Where a date or a grid would have owned the cell, the message names all
+        // three owners, and says why these numbers are none of them.
+        let (owner, numbers) = if flat_zone {
+            ("the cell its axes own (a category, a date or an evenly spaced number owns one)",
+             "numbers that are not evenly spaced")
+        } else {
+            ("the cell each pair of categories owns", "numbers")
+        };
         // **A surface's floor is numbers, so it has one way out, not two.** It
         // refuses a category on either position, and the message offered "put a
         // category on both positions" to it as well, a sentence a surface refuses
         // (found 2026-10-22 while drawing every mark's transforms in the book).
+        // On a flat or polar zone the first fix names all three owners, as the
+        // opening clause does (ruled 2026-12-12); "a category" alone sent a reader
+        // past the date or grid that would have drawn.
         let either = if layer.mark == Mark::Surface {
             "Cut the numeric axes into cells first"
+        } else if flat_zone {
+            "Either put a column that owns cells on both positions, or cut the continuous \
+             axis into cells first"
         } else {
             "Either put a category on both positions, or cut the continuous axis into cells first"
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `{m} * {t}` summarizes `{field}` inside the cell each pair of \
-                 categories owns, and `{}` {} numbers — a number is a point, so it \
-                 owns no cell to summarize into. {either}: `{m} * bin * {t} + x(<a>) + \
+                "gog: `{m} * {t}` summarizes `{field}` inside {owner}, and `{}` {} \
+                 {numbers} — such a number is a point, so it owns no cell to summarize \
+                 into. {either}: `{m} * bin * {t} + x(<a>) + \
                  y(<b>) + {c}({field})` bins where your data lives and {t}s `{field}` \
                  inside each cell.",
                 loose.join("` and `"),
@@ -1571,6 +1599,12 @@ pub(super) fn check_distribution_axis(
                 (binding, field)
             })
             .collect();
+        // A date or a grid's numbers key a zone's cells for a tally, as they do
+        // for a plain zone (ruled 2026-12-12), so only the other numbers are faults.
+        let mut faults = faults;
+        if matches!(t, Transform::Count | Transform::Proportion) {
+            faults.retain(|(_, f)| !zone_number_keys(layer, df, f, space_of(spec)));
+        }
         let Some((_, first_field)) = faults.first() else { continue };
         let binding = faults.iter().map(|(b, _)| b.as_str()).collect::<Vec<_>>().join("` and `");
         let is = if faults.len() > 1 { "are both" } else { "is" };
@@ -1597,6 +1631,20 @@ pub(super) fn check_distribution_axis(
             // The mirror, and the reason it reads as one rule: a tally needs cells that
             // exist, a cut makes them. Naming `bin` back is the whole fix. The mark is
             // the sentence's own: a 3-D `bar` reads its tally over two axes as well.
+            // On a flat or polar zone a date or a grid's numbers make cells too
+            // (ruled 2026-12-12), so the message names all three and says why these
+            // numbers are none of them.
+            Transform::Count | Transform::Proportion
+                if layer.mark == Mark::Zone
+                    && matches!(space_of(spec), SpaceKind::Flat | SpaceKind::Polar) => format!(
+                "gog: `zone * {}` tallies rows into the cells the axes already make (a \
+                 category, a date or an evenly spaced number makes them), and `{binding}` \
+                 {is} continuous, with values that are not evenly spaced — such a number is \
+                 a point, and a point owns no cell. To cut a continuous axis into cells \
+                 first, `bin` is the transform that does it: `zone * bin` counts the rows in \
+                 each, which is the heatmap.",
+                transform_name(t),
+            ),
             Transform::Count | Transform::Proportion => format!(
                 "gog: `{m} * {}` tallies rows into the cells that two *categorical* axes \
                  already make, and `{binding}` {is} continuous — a number is a point, and a \

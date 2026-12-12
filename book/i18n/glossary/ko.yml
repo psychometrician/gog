@@ -546,6 +546,7 @@ gloss:
   - {en: "pattern (a regularity in data, not the setting)", ko: 경향, status: draft, avoid: [패턴, 흐름], note: "패턴 reads as the `pattern` setting and 흐름 as `flow`: 주에 따른 경향"}
   - {en: "column highlight (a zone over one slot) / summary heatmap / tiling", ko: "세로줄 강조 표시 / 요약 heatmap / 칸 모양(tiling)", status: draft}
   - {en: "grid (of a tile plot)", ko: "가로세로로 늘어선 칸; 가로줄, 세로줄", status: draft, avoid: [바둑판], note: "the author, 2026-11-08: some readers do not know 바둑 (see grid)"}
+  - {en: "a grid of numbers / evenly spaced (values) / image plot / pseudocolor plot", ko: "간격이 일정한 숫자 / 간격이 일정한 (값) / image plot / pseudocolor plot", status: draft, avoid: [격자], note: "zone.ko's 'A grid of numbers' and chart-names.ko, 2026-12-12: the grid entry's ruling, said as what the values are; plot names stay English"}
   - {en: "coastline / national border / sales territory outline / a separate outline (piece) / globe", ko: "해안선 / 국경선 / 영업 구역의 윤곽선 / 따로 떨어진 윤곽선 / 지구본", status: draft}
   - {en: "household budget", ko: "한 가구의 예산", status: draft}
   - {en: "read-aloud: limits, 'the same with X instead', a cluster", ko: "\"color는 0부터 28까지의 speed별\", \"X로 바꾼 같은 그래프\", \"nutrient별 cluster로 도출한 zone\"", status: draft}

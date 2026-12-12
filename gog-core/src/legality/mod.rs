@@ -139,6 +139,16 @@ fn actual_type(df: &DataFrame, field: &str) -> Option<VarType> {
     }
 }
 
+/// How many different numbers a column holds, missing values left out. Asked by
+/// the two refusals that offer storing a number as text: `facet` counts the panels
+/// that would draw, and `zone` the slots.
+fn distinct_values(df: &DataFrame, field: &str) -> Option<usize> {
+    let mut v: Vec<f64> = df.float_col(field)?.iter().copied().filter(|x| !x.is_nan()).collect();
+    v.sort_by(|a, b| a.total_cmp(b));
+    v.dedup();
+    Some(v.len())
+}
+
 /// Check every layer of `spec` against the table.
 ///
 /// Returns diagnostics in spec order. An empty vector means the plot is

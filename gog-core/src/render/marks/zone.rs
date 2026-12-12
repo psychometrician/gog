@@ -200,22 +200,38 @@ impl SvgRenderer {
         // a candle body or a schedule bar leaves that share of its slot empty, half on
         // each side, as a bar does. Unset it is 0, the cell.
         let air = layer.style.gap.unwrap_or(0.0) / 2.0;
+        let space = if scene.is_some() {
+            crate::legality::SpaceKind::Space
+        } else if globe.is_some() {
+            crate::legality::SpaceKind::Globe
+        } else if polar.is_some() {
+            crate::legality::SpaceKind::Polar
+        } else {
+            crate::legality::SpaceKind::Flat
+        };
         let slot = |field: &str, cats: Option<&[String]>, span: (f64, f64)| -> Option<(Vec<f64>, Vec<f64>)> {
-            // A *number* is a point and owns no slot. Tested on the column rather
-            // than on the axis, because a categorical axis may still be handed a
-            // numeric column by another layer.
+            // A *number* is a point and owns no slot, unless it is a grid's (below).
+            // Tested on the column rather than on the axis, because a categorical
+            // axis may still be handed a numeric column by another layer.
             //
             // **A date owns one** (2026-11-07): the smallest step between this
             // zone's dates, the slot a `bar` over the same dates takes, so a candle
             // body over trading days is a day wide less its `gap`, and a weekend
             // stays empty. A date has clear boundaries, and nothing differs within
             // one. A category's step is 1, its slot's width.
+            //
+            // **And so does a number on an evenly spaced grid** (ruled 2026-12-12): on
+            // a plain zone in a flat plot or `polar()`, the gap between two lines, read
+            // as a date's is. `legality::zone_number_slot` has refused the table whose
+            // values are not a grid, so only the smallest gap is read here, per panel.
             let p = super::positions(df, field, cats)?;
             let step = if df.str_col(field).is_some() {
                 1.0
-            } else if df.time_unit(field).is_some() {
-                // One date leaves no step to read, and takes a fifth of the axis,
-                // as one bar does.
+            } else if df.time_unit(field).is_some()
+                || crate::legality::zone_number_may_slot(layer, df, field, space)
+            {
+                // One date or one line leaves no step to read, and takes a fifth of
+                // the axis, as one bar does.
                 super::smallest_step(&p).unwrap_or(0.2 * (span.1 - span.0).abs())
             } else {
                 return None;

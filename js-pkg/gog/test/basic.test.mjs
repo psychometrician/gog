@@ -1405,8 +1405,9 @@ test("axis off the three positions, or beside the axis's name, is refused", () =
 
 // A plain zone takes its side on an axis from a category's slot. A number beside
 // the category has no width, and it was dropped while each zone spanned the panel.
+// Unevenly spaced: a grid's numbers own a slot too (ruled 2026-12-12).
 test("a plain zone refuses the number it would have dropped", () => {
-  refuses(() => render_svg(plot(data(lvl), zone, x(col.a), y(col.g))),
+  refuses(() => render_svg(plot(data({ a: [1, 2.3, 7], g: ["u", "v", "w"] }), zone, x(col.a), y(col.g))),
     /`x\(a\)` is continuous, and on a `zone` a continuous column is a point/);
 });
 
@@ -5744,6 +5745,23 @@ test("a layer atom written after a facet is refused, toward its place", () => {
     /`x\(\)` is written after `across\(col\.g\)`/);
   assert.equal(render_svg(plot(...p, color(col.g), across(col.g), title("t"))),
     render_svg(plot(...p, color(col.g), title("t"), across(col.g))));
+});
+
+// A number whose values are evenly spaced, as a measured grid's are, owns the
+// distance between two values as a zone's slot, as a date does, so a grid draws
+// one cell per row. A scatter's numbers do not, and rows that share a cell are
+// refused toward `zone * mean`, which keys its cells by the grid's lines and
+// draws. The same block runs in all four bindings.
+test("a zone over an evenly spaced grid of numbers draws one cell per row", () => {
+  const t = { east: [10, 20, 30, 10, 20, 30], north: [10, 10, 10, 20, 20, 20], height: [5, 7, 6, 8, 9, 7] };
+  assert.ok(render_svg(plot(data(t), zone, x(col.east), y(col.north), color(col.height))).length > 0);
+  refuses(() => render_svg(plot(data({ a: [1, 2.3, 7], b: [4, 4.7, 9] }), zone, x(col.a), y(col.b))),
+    /a number whose values are evenly spaced/);
+  const twice = { east: [...t.east, ...t.east], north: [...t.north, ...t.north],
+    height: [...t.height, ...t.height.map((h) => h + 1)] };
+  refuses(() => render_svg(plot(data(twice), zone, x(col.east), y(col.north), color(col.height))),
+    /each cell's mean/);
+  assert.ok(render_svg(plot(data(twice), layer(zone, mean), x(col.east), y(col.north), color(col.height))).length > 0);
 });
 
 // `data(rows)` takes an array of row objects, one per row: the three asynchronous-

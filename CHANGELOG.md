@@ -92,9 +92,36 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `interval` as well as `zone`. The book's new `species_means` table holds each
   iris species' mean petal length and mean sepal length, with one standard
   deviation below and above each.
+- **A `zone` draws a grid of numbers as cells.** A column of evenly spaced
+  numbers, such as the `east` and `north` of a table measured on a grid, now
+  gives a plain `zone` its sides, as a category or a date does. Each value owns
+  a slot as wide as the smallest gap between two neighboring values. A grid may
+  have holes: a column still owns slots when at least half of the evenly spaced
+  values in its range appear in it. So `data(maunga_whau) + zone + x(east) +
+  y(north) + color(elevation)` draws the image plot, one cell for each measured
+  point. This works in a flat plot and in `polar()`. On a map, on a globe or in
+  the cube such a number is refused as before. A number whose values are not
+  evenly spaced still gives no sides, and its refusal now says so.
+- **A tally or a summary on a `zone` groups rows by dates and by evenly spaced
+  numbers**, as it groups them by categories. `data(gm_all) + zone * mean +
+  x(year) + y(continent) + color(life)` draws one mean per continent and year,
+  and `count`, `proportion`, `sum`, `median`, `max`, `min` and `quantile` group
+  the same way. In 0.6.5 each was refused. A plain zone whose cells hold rows
+  with different values on `color` was already refused on two categorical
+  positions. That refusal now covers dates and evenly spaced numbers too, and
+  offers `zone * mean`. When the numbers are not evenly spaced, the refusal of a
+  tally or a summary now names what owns cells: a category, a date or an evenly
+  spaced number, and its first fix is a column that owns cells on both
+  positions. `style(gap = )` works on these cells.
 
 ### Changed
 
+- **A `zone` refusal counts the slots it offers.** When a number beside a
+  category gives a `zone` no sides, the message offers to store the number as a
+  categorical column, and now says how many slots that makes:
+  `data(gm_all) + zone + x(gdp) + y(continent) + color(life)` says `gdp` holds
+  1704 different values, so that is 1704 slots. A refused `facet()` already
+  counted its panels the same way.
 - **Only what describes the whole plot can follow a facet.** A mark, `data()`,
   `style()` or any channel, positions included, written after `| facet()` or
   `/ facet()` (in JavaScript, after `across()` or `down()`) is refused. The

@@ -671,10 +671,3 @@ pub(super) fn check_speed(
     }
 }
 
-/// How many different numbers a column holds, missing values left out.
-fn distinct_values(df: &DataFrame, field: &str) -> Option<usize> {
-    let mut v: Vec<f64> = df.float_col(field)?.iter().copied().filter(|x| !x.is_nan()).collect();
-    v.sort_by(|a, b| a.total_cmp(b));
-    v.dedup();
-    Some(v.len())
-}

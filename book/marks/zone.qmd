@@ -1056,9 +1056,10 @@ and Saturday of week four.
 
 The rule behind the tile plot is short: a category owns a slot, a number is a
 point. A point has no width, so two continuous positions leave a zone with
-nothing to bound it until a transform such as `bin` gives it sides. The tile
-plot needed nothing new: no mark, no transform and no channel was added to the
-kernel.
+nothing to bound it until a transform such as `bin` gives it sides. The tile plot needed nothing new: no mark, no transform and no channel was added to the
+kernel. Dates own slots too, and so do numbers measured on an evenly spaced
+grid, as [the candlestick](#the-candlestick) and [A grid of
+numbers](#a-grid-of-numbers) show.
 
 ### `bin` cuts, `count` tallies {#bin-cuts-count-tallies}
 
@@ -1107,12 +1108,13 @@ setosa, 44 versicolor and 49 virginica. Off the diagonal, 6 versicolor were
 predicted as virginica and 1 virginica as versicolor. The other cells hold no
 flower, so they are left empty.
 
-Notice what was *not* needed there. `bin` cuts a continuous axis into cells
-before anything can be counted in them; a categorical axis is already cut, so
-there is nothing left to do but tally. `bar * bin` and `bar * count` follow
-the same rule on one axis; here both axes follow it. So each refusal names the
-other transform: give `zone * count` a continuous axis and it names `bin`, and
-give `zone * bin` two categorical axes and it names `count`.
+Notice what was *not* needed there. `bin` cuts a continuous axis into cells so
+that rows can be counted in them. A categorical axis is already cut, so `count`
+only has to tally. `bar * bin` and `bar * count` follow the same rule on one
+axis; here both axes follow it. So when you write one transform where the other
+belongs, the refusal names the other. Give `zone * count` a continuous axis whose
+values are not evenly spaced, and it names `bin`. Give `zone * bin` two
+categorical axes, and it names `count`.
 
 A tile plot has two categorical positions where a bar chart has one. That
 second position changes only where the tally is written. A bar has a length to
@@ -1239,8 +1241,10 @@ that no bar hides another, while this tile plot shows all eight groups at once.
 Say `mean` with nothing for it to reduce and the engine asks for the column
 rather than guessing, as [What it refuses](#what-it-refuses) shows.
 
-A summary also needs cells to summarize into. The six summaries measure without
-cutting, so each axis must already be divided. [What it
+A summary also needs cells to summarize into. The six summaries do not cut an
+axis into cells, so the column on each axis must already own slots, as a
+category, a date or evenly spaced numbers do ([A grid of
+numbers](#a-grid-of-numbers)). [What it
 refuses](#what-it-refuses) shows the refusal and the two ways to fix the
 sentence.
 
@@ -1248,9 +1252,10 @@ sentence.
 
 The last two sections let the axes supply the cells. This section and the next
 put `bin` back in the sentence.
-How does life expectancy depend on income and on time together? Both are
-continuous, so neither axis is divided into cells yet. `bin` cuts them, and
-`mean` measures inside each:
+How does life expectancy depend on income and on time together? The values of
+`gdp` are not evenly spaced, so its axis has no cells yet. `bin` cuts every
+continuous axis it is given, so it cuts `year` as well, and `mean` measures
+inside each cell:
 
 ```{r}
 data(gm_all) + zone * bin(12) * mean + x(year) + y(gdp, scale = "log") +
@@ -1409,6 +1414,107 @@ calendar heatmap is not. A zone that spans the panel on one axis is a highlight,
 and gog draws it at 20%. A zone whose cells come from the data on both axes is
 the data itself, and gog draws it opaque. `style(opacity = )` overrides either.
 
+### A grid of numbers {#a-grid-of-numbers}
+
+A number is a point, but numbers measured on a grid are the centers of cells.
+The `maunga_whau` table, shown in [Bands of a measured
+value](#bands-of-a-measured-value-zone-contour), holds one height every 20 m. Its
+`east` values run from 20 to 620, and its `north` values from 20 to 880, each in
+steps of 20. When the values of a column are evenly spaced like this, each value
+owns a slot, as a date does in [the candlestick](#the-candlestick). The slot is
+as wide as the smallest gap between two neighboring values, here 20 m. A date
+also owns its slot under `bounds`, as in the candlestick. An evenly spaced
+number does not, so it owns a slot only on a zone without `bounds`. So two such
+positions give a plain zone its sides, and each row draws one cell:
+
+```{r}
+data(maunga_whau) + zone + x(east) + y(north) + color(elevation) +
+  title("Maunga Whau, one cell per height")
+```
+
+*"Given Maunga Whau: zones, x is east, y is north, color by elevation."*
+
+This plot is often called an **image plot**. Compare it with `zone * contour` in
+[Bands of a measured value](#bands-of-a-measured-value-zone-contour). The bands
+there group the heights into levels, while each cell here shows the height
+measured at its place.
+
+A grid of numbers on one axis and a category on the other make cells too, as in
+[the mixed mesh](#one-of-each-the-mixed-mesh): each gives the zone its sides on
+its own axis. The `gm_twelve` table holds the life expectancy of twelve Asian countries
+every five years from 1952 to 2007, one row for each country and year:
+
+```{r}
+#| echo: false
+peek(gm_twelve)
+```
+
+The values of `year` are evenly spaced, so each year owns a slot five years wide
+on `x`, and each country owns a slot on `y`:
+
+```{r}
+data(gm_twelve) + zone + x(year) + y(country) + color(life) +
+  title("Life expectancy, a cell per country and year")
+```
+
+*"Given the gapminder twelve: zones, x is year, y is country, color by life."*
+
+Each cell holds one row of the table, as in the tile plot. The `gm_all` table
+holds every country, so the cell for one continent and one year holds many rows
+with different values of `life`. gog refuses the sentence, as it refused the
+tile plot of `winds` in [`count` tallies rows, `mean` reduces a
+column](#count-tallies-rows-mean-reduces-a-column):
+
+```{r}
+#| error: true
+data(gm_all) + zone + x(year) + y(continent) + color(life)
+```
+
+The message asks you to summarize the rows. `zone * mean` reduces the values of
+`life` in each cell to their mean, on a grid of numbers as on categories:
+
+```{r}
+data(gm_all) + zone * mean + x(year) + y(continent) + color(life) +
+  title("Mean life expectancy, a cell per continent and year")
+```
+
+*"Given all the gapminder years: zones derived by mean, x is year, y is
+continent, color by life."*
+
+Each cell is the mean life expectancy of one continent's countries in one year.
+Every row darkens from left to right, except that Africa's changes little from
+1987 to 2002. Asia's row rises the most: its mean went from 46 years in 1952 to
+71 in 2007. Africa's row is the palest in every year, at 39 years in 1952 and 55
+in 2007.
+
+A grid can also have holes. A column still owns slots when at least half of the
+evenly spaced values in its range appear in it. The
+`mpg` table holds 234 cars, with the miles per gallon of each in the city, `cty`,
+and on the highway, `hwy`:
+
+```{r}
+#| echo: false
+peek(mpg)
+```
+
+`cty` holds 21 of the 27 whole numbers from 9 to 35, and `hwy` holds 27 of the
+33 from 12 to 44. So each value owns a slot one mile per gallon wide, and `zone *
+count` tallies the cars in each cell:
+
+```{r}
+data(mpg) + zone * count + x(cty) + y(hwy) +
+  title("Cars by city and highway mileage")
+```
+
+*"Given the mpg table: zones derived by count, x is cty, y is hwy."*
+
+Each cell counts the cars with one pair of mileages. No car has a city mileage
+of 10, 27, 30 to 32 or 34, so those six columns of cells stay empty. The two darkest cells hold 14 cars
+each: a city mileage of 18 with a highway mileage of 26, and 21 with 29.
+
+Values that are not evenly spaced, such as `gdp`, own no slots. [What it
+refuses](#what-it-refuses) shows that refusal.
+
 ## Sides the data drew: the choropleth {#sides-the-data-drew-the-choropleth}
 
 In every section above except the two sections of bands, each rectangle takes
@@ -1538,10 +1644,11 @@ by elevation."*
 The note above the plot counts the crossings gog found: 1322 of the grid's 1364. The bands go around the gap and leave it unpainted, because no
 height was measured there.
 
-**Summaries.** The six summaries reduce the rows of each cell to one value. They
-need a category on both positions, and `color()` naming the number to reduce,
-because a zone shows its measurement in color. A number on a position needs
-`bin` first, to cut it into cells, as in [the summary
+**Summaries.** The six summaries reduce the rows of each cell to one value. On
+each axis they need a column that owns slots: a category, a date, or [evenly
+spaced numbers](#a-grid-of-numbers). They also need `color()` naming the column
+to reduce, because a zone shows its measurement in color. Numbers that are not
+evenly spaced need `bin` first, to cut them into cells, as in [the summary
 heatmap](#cells-cut-then-summarized-the-summary-heatmap). Five plots read the
 wind `speed` in the `winds` table. They give the mean, the median, the largest
 and the smallest value, and `quantile(0.9)` gives the speed that nine tenths of
@@ -1900,9 +2007,10 @@ row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
 ## What it refuses {#what-it-refuses}
 
 A `point` or a `line` needs only the plot's `x` and `y`, so the first thing to
-try is a `zone` with no transform on the same table. It is refused. A continuous
-value marks a single point, so two continuous positions give a rectangle no
-width and no height:
+try is a `zone` with no transform on the `quarterly` table. It is refused.
+The values of `year` are evenly spaced, one a year, so each zone gets a slot
+one year wide. The values of `sales` are not evenly spaced, so each is a point
+and gives the zone no sides on `y`:
 
 ```{r}
 #| error: true
@@ -1910,17 +2018,20 @@ data(quarterly) + x(year) + y(sales) + zone + line
 ```
 
 A categorical column on one axis and a continuous one on the other do not make a
-cell either. The category gives the zone its sides on its own axis, but a
-continuous column gives it none on the other. Here that column is `year`, and
-gog refuses the sentence rather than drop a column you wrote. The message names
-three ways to fix it. First, cut `year` into ranges with `zone * bin * mean`, as
-in the [summary heatmap](#cells-cut-then-summarized-the-summary-heatmap).
-Second,
-[store `year` as a categorical column](../data.qmd#declaring-the-order-of-categories) before plotting. If a cell then holds more than one row, write `zone * mean`. Without it, gog refuses the sentence rather than show only the last row in each cell. Third, leave out `x(year)` and `color(life)`, so that the zone has only `y(continent)`. Each zone then fills its slot across the whole panel, as in the [column highlight](#one-slot-a-column-highlight):
+cell either, unless the continuous values are evenly spaced. The category gives
+the zone its sides on its own axis, but a column such as `gdp` gives it none on
+the other. gog refuses the sentence rather than drop a column you wrote. The
+message names three fixes. You can cut `gdp` into ranges with `zone * bin * mean`,
+as in the [summary heatmap](#cells-cut-then-summarized-the-summary-heatmap). You
+can store `gdp` as a categorical column, which gives each value a slot of its
+own. The message counts the slots this makes: `gdp` holds a different value on
+each of its 1,704 rows, so that is 1,704 slots. Or you can leave out `x(gdp)` and `color(life)`, so that the zone has only
+`y(continent)`. Each zone then fills its slot across the whole panel, as in the
+[column highlight](#one-slot-a-column-highlight):
 
 ```{r}
 #| error: true
-data(gm_all) + zone + x(year) + y(continent) + color(life)
+data(gm_all) + zone + x(gdp) + y(continent) + color(life)
 ```
 
 `bounds()` takes its columns in pairs, so one column is not enough. The refusal
@@ -2049,10 +2160,11 @@ cells:
 data(gm_all) + zone * bin(tiling = "hex") + x(life) + y(continent)
 ```
 
-`count` over two continuous axes is the opposite of `bin` over two categorical
-axes. `count` tallies rows into cells that already exist, and a continuous value
-marks a point, which owns no cell. So the refusal names `bin`, which cuts the
-cells first:
+`count` over `gdp` and `life` is the opposite of `bin` over two categorical
+axes. `count` tallies rows into the cells
+the axes already make. The values of `gdp` and `life` are not evenly spaced, so
+each value is a point, and a point owns no cell. So the refusal names `bin`,
+which cuts the cells first:
 
 ```{r}
 #| error: true
@@ -2060,8 +2172,10 @@ data(gm_all) + zone * count + x(gdp) + y(life)
 ```
 
 The six summaries, such as `mean`, follow the same rule. `mean` reduces a column
-inside a cell, and a continuous position gives it no cell. The refusal names two
-fixes: a category on each position, or `bin` on the continuous axis first:
+inside a cell. The values of `bearing` are not evenly spaced, so each is a point,
+and a point owns no cell to summarize into. The refusal names two fixes: a
+column that owns cells on both positions, or the continuous axis cut into cells
+first with `zone * bin * mean`:
 
 ```{r}
 #| error: true

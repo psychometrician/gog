@@ -88,7 +88,12 @@ it is usually written with \code{range} or \code{confidence}.}
 \item{\code{text}}{Draws the string given by \code{label} at each position.}
 \item{\code{rule}}{A reference line across the panel -- the threshold everything
 else is compared against.}
-\item{\code{zone}}{Shades a rectangular region of the panel.}
+\item{\code{zone}}{Shades a rectangular region of the panel. Its sides come
+from \code{bounds}, from a cut such as \code{zone * bin}, or from the axes: a
+category, a date, or a number whose values are evenly spaced, as a
+measured grid's are, each give a cell. So
+\code{zone + x(east) + y(north) + color(elevation)} draws one cell per row of a
+grid.}
 \item{\code{surface}}{A sheet over a grid of samples, for three-dimensional data.
 On a \code{\link[=globe]{globe()}} it draws only \code{surface * density(levels = 6)}, the bands
 of a density raised along the radius.}
@@ -108,6 +113,11 @@ p <- data(pressure) + point + x(temperature) + y(pressure)
 
 # The same data, a different shape: one atom is all that changes.
 q <- data(pressure) + line + x(temperature) + y(pressure)
+
+# A grid of heights measured every 10 m: one cell per row.
+heights <- expand.grid(east = c(10, 20, 30), north = c(10, 20))
+heights$height <- c(5, 7, 6, 8, 9, 7)
+r <- data(heights) + zone + x(east) + y(north) + color(height)
 
 }
 \seealso{

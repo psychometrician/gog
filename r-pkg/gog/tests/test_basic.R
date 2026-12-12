@@ -661,10 +661,13 @@ n1 <- zrects(data(series) + x(t) + y(v) +
 if (n1 != 1L) stop("FAIL: a box should draw one rectangle, drew ", n1)
 cat("PASS: bounds carries all four column names across the wire\n")
 
-# A bare zone says nothing about where its sides are.
-bare <- tryCatch({ render_svg(data(series) + x(t) + y(v) + zone + line); NA_character_ },
+# A bare zone says nothing about where its sides are. `t` (1 to 10) is evenly
+# spaced, so it owns a slot (ruled 2026-12-12); these `v` are not, and give no
+# height. (`series$v`, the whole numbers 3 to 13 but 12, would be a grid's.)
+uneven <- transform(series, v = c(3.1, 5.4, 4.2, 7.9, 9.3, 6.6, 8.8, 11.7, 10.2, 13.5))
+bare <- tryCatch({ render_svg(data(uneven) + x(t) + y(v) + zone + line); NA_character_ },
                  error = function(e) conditionMessage(e))
-if (is.na(bare) || !grepl("spans the panel", bare))
+if (is.na(bare) || !grepl("`y(v)` is continuous", bare, fixed = TRUE))
   stop("FAIL: a zone with no bounds should be refused, got: ", bare)
 cat("PASS: refused — a zone with no bounds, with direction\n")
 
@@ -2589,8 +2592,9 @@ cat("PASS: `axis = ` off the three positions, or beside the axis's name, is refu
 
 # A plain zone takes its side on an axis from a category's slot. A number beside
 # the category has no width, and it was dropped while each zone spanned the panel.
+# Unevenly spaced: a grid's numbers own a slot too (ruled 2026-12-12).
 refuses("a number beside a category on a plain zone",
-        render_svg(data(lvl) + zone + x(a) + y(g)),
+        render_svg(data(data.frame(a = c(1, 2.3, 7), g = c("u", "v", "w"))) + zone + x(a) + y(g)),
         "`x(a)` is continuous, and on a `zone` a continuous column is a point")
 cat("PASS: a plain zone refuses the number it would have dropped\n")
 
@@ -8813,6 +8817,30 @@ local({
                  render_svg(p + color(g) + title("t") | facet(g))))
     stop("FAIL: a title after a facet should still draw")
   cat("PASS: a layer atom written after a facet is refused, toward its place\n")
+})
+
+# ---------------------------------------------------------------------------
+# A number whose values are evenly spaced, as a measured grid's are, owns the
+# distance between two values as a zone's slot, as a date does, so a grid draws
+# one cell per row. A scatter's numbers do not, and rows that share a cell are
+# refused toward `zone * mean`, which keys its cells by the grid's lines and
+# draws. The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  said <- function(expr) tryCatch({ expr; "" }, error = function(e) conditionMessage(e))
+  t <- data.frame(east = c(10, 20, 30, 10, 20, 30), north = c(10, 10, 10, 20, 20, 20),
+                  height = c(5, 7, 6, 8, 9, 7))
+  m <- said(render_svg(data(t) + zone + x(east) + y(north) + color(height)))
+  if (nzchar(m)) stop("FAIL: a zone over a grid of numbers should draw: ", m)
+  s <- data.frame(a = c(1, 2.3, 7), b = c(4, 4.7, 9))
+  if (!grepl("a number whose values are evenly spaced", said(render_svg(data(s) + zone + x(a) + y(b))), fixed = TRUE))
+    stop("FAIL: a zone over a scatter should be refused toward the grid rule")
+  twice <- rbind(t, transform(t, height = height + 1))
+  if (!grepl("`zone * mean + color(height)` draws each cell's mean", said(render_svg(data(twice) + zone + x(east) + y(north) + color(height))), fixed = TRUE))
+    stop("FAIL: two rows in one grid cell should be refused toward a summary")
+  m <- said(render_svg(data(twice) + zone * mean + x(east) + y(north) + color(height)))
+  if (nzchar(m)) stop("FAIL: a summary over a grid should draw: ", m)
+  cat("PASS: a zone over an evenly spaced grid of numbers draws one cell per row\n")
 })
 
 # ---------------------------------------------------------------------------

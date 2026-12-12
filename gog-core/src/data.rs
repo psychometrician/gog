@@ -526,6 +526,44 @@ pub fn frame_holds(levels: &[FrameLevel]) -> Vec<f64> {
     gaps.iter().map(|&g| quarters(g)).chain(std::iter::once(1.0)).collect()
 }
 
+/// The step of a numeric column whose values sit on evenly spaced lines, as the
+/// columns of a measured grid do: `None` unless every gap between two neighboring
+/// distinct values is a whole multiple of the smallest gap, and at least half of
+/// the lines from the first value to the last hold a value.
+///
+/// **What makes a number a cell** (spec §5, ruled 2026-12-12). A date owns a slot,
+/// the smallest gap between two dates, because a calendar has units; a number has
+/// none, so the only evidence that numbers are the centers of cells is the grid
+/// itself. `maunga_whau`'s `east` (20, 40, …, 620) is one, and so is a census
+/// year column with one census missing. A scatter's `gdp` is not: its gaps share
+/// no step. The half is the guard for integers, whose gaps are all whole multiples
+/// of 1: 142 populations spread over a billion steps of 1 would be cells no one
+/// could see. A line missing here and there is a hole in a grid; most lines
+/// missing is not a grid.
+///
+/// A whole multiple is read to a millionth of the step, since `seq(0.1, 2, 0.1)`
+/// stores gaps that differ in the last bits. One distinct value has no gap, so no
+/// step, and the caller says so.
+pub fn even_step(col: &[f64]) -> Option<f64> {
+    let mut v: Vec<f64> = col.iter().copied().filter(|f| f.is_finite()).collect();
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    v.dedup();
+    if v.len() < 2 {
+        return None;
+    }
+    let span = v[v.len() - 1] - v[0];
+    let step = v.windows(2).map(|w| w[1] - w[0]).fold(f64::INFINITY, f64::min);
+    if !(step > span * 1e-12) {
+        return None;
+    }
+    let whole = v.windows(2).all(|w| {
+        let k = (w[1] - w[0]) / step;
+        (k - k.round()).abs() <= 1e-6 * k.round().max(1.0)
+    });
+    let lines = (span / step).round() + 1.0;
+    (whole && (v.len() as f64) * 2.0 >= lines).then_some(step)
+}
+
 /// The grid two numeric columns describe — [`categories_across`]'s numeric
 /// sibling, and what a `surface` reads instead of a footprint (spec §15).
 ///
@@ -668,6 +706,30 @@ pub fn split_rows(keys: Option<&[String]>, n: usize) -> Vec<Vec<usize>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **A grid's numbers have a step; a scatter's do not** (ruled 2026-12-12).
+    /// Every gap a whole multiple of the smallest, and at least half the lines
+    /// held: a missing line is a hole, most lines missing is not a grid.
+    #[test]
+    fn even_step_reads_a_grid_and_refuses_a_scatter() {
+        let east: Vec<f64> = (1..=31).map(|i| 20.0 * i as f64).collect();
+        assert_eq!(even_step(&east), Some(20.0));
+        // Repeats and order do not matter: the lines are the distinct values.
+        assert_eq!(even_step(&[30.0, 10.0, 20.0, 10.0, 30.0]), Some(10.0));
+        // One census missing is a hole in the grid.
+        assert_eq!(even_step(&[1950.0, 1960.0, 1970.0, 1990.0]), Some(10.0));
+        // Stored tenths differ in their last bits and are still one step.
+        let tenths: Vec<f64> = (1..=20).map(|i| i as f64 * 0.1).collect();
+        assert!(even_step(&tenths).is_some_and(|s| (s - 0.1).abs() < 1e-9));
+        // A scatter's gaps share no step.
+        assert_eq!(even_step(&[974.6, 5937.0, 6223.4, 4797.2, 12779.4]), None);
+        // Integers are all whole multiples of 1, but three values over a thousand
+        // lines are not a grid.
+        assert_eq!(even_step(&[0.0, 1.0, 1000.0]), None);
+        // One value has no gap; non-finite values are not lines.
+        assert_eq!(even_step(&[5.0, 5.0]), None);
+        assert_eq!(even_step(&[0.0, f64::NAN, 2.0, 4.0]), Some(2.0));
+    }
 
     fn frame(values: &[&str], levels: Option<&[&str]>) -> DataFrame {
         let v: Vec<String> = values.iter().map(|s| s.to_string()).collect();

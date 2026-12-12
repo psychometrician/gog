@@ -1162,7 +1162,9 @@ ok("a setting that takes true or false says so in words, as the other three bind
 
 # A plain zone takes its side on an axis from a category's slot. A number beside
 # the category has no width, and it was dropped while each zone spanned the panel.
-_m = _refusal(lambda: render_svg(data(lvl, name="lvl") + zone + x(col.a) + y(col.g)))
+# Unevenly spaced: a grid's numbers own a slot too (ruled 2026-12-12).
+_m = _refusal(lambda: render_svg(data({"a": [1.0, 2.3, 7.0], "g": ["u", "v", "w"]}, name="lvl")
+                                 + zone + x(col.a) + y(col.g)))
 assert "`x(a)` is continuous, and on a `zone` a continuous column is a point" in _m, _m
 ok("a plain zone refuses the number it would have dropped")
 
@@ -6068,6 +6070,26 @@ assert "`x()` is written after `| facet(col.g)`" in _after_facet(
 assert render_svg(_fp + color(col.g) | facet(col.g) + title("t")) == \
     render_svg(_fp + color(col.g) + title("t") | facet(col.g))
 ok("a layer atom written after a facet is refused, toward its place")
+
+
+# --- A zone over an evenly spaced grid of numbers draws one cell per row ------------------
+# A number whose values are evenly spaced, as a measured grid's are, owns the
+# distance between two values as a zone's slot, as a date does, so a grid draws
+# one cell per row. A scatter's numbers do not, and rows that share a cell are
+# refused toward `zone * mean`, which keys its cells by the grid's lines and
+# draws. The same block runs in all four bindings.
+_gt = {"east": [10.0, 20.0, 30.0, 10.0, 20.0, 30.0], "north": [10.0, 10.0, 10.0, 20.0, 20.0, 20.0],
+       "height": [5.0, 7.0, 6.0, 8.0, 9.0, 7.0]}
+assert render_svg(data(_gt, name="t") + zone + x(col.east) + y(col.north) + color(col.height))
+assert "a number whose values are evenly spaced" in _after_facet(
+    lambda: render_svg(data({"a": [1.0, 2.3, 7.0], "b": [4.0, 4.7, 9.0]}, name="s")
+                       + zone + x(col.a) + y(col.b)))
+_gt2 = {k: v + v for k, v in _gt.items()}
+_gt2["height"] = _gt["height"] + [h + 1 for h in _gt["height"]]
+assert "draws each cell's mean" in _after_facet(
+    lambda: render_svg(data(_gt2, name="t") + zone + x(col.east) + y(col.north) + color(col.height)))
+assert render_svg(data(_gt2, name="t") + zone * mean + x(col.east) + y(col.north) + color(col.height))
+ok("a zone over an evenly spaced grid of numbers draws one cell per row")
 
 
 # --- range() points at builtins.range only for a call Python's own could be -------------

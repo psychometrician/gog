@@ -1176,8 +1176,9 @@ end
 
 # A plain zone takes its side on an axis from a category's slot. A number beside
 # the category has no width, and it was dropped while each zone spanned the panel.
+# Unevenly spaced: a grid's numbers own a slot too (ruled 2026-12-12).
 @testset "a plain zone refuses the number it would have dropped" begin
-    @refuses render_svg(data(lvl) + zone + x(:a) + y(:g)) "`x(a)` is continuous, and on a `zone` a continuous column is a point"
+    @refuses render_svg(data((a = [1.0, 2.3, 7.0], g = ["u", "v", "w"])) + zone + x(:a) + y(:g)) "`x(a)` is continuous, and on a `zone` a continuous column is a point"
 end
 
 @testset "style(angle = ) turns text, and only text" begin
@@ -5306,6 +5307,31 @@ end
                    said(() -> data(t) + point + y(:b) | facet(:g) + x(:a)))
     @test render_svg(p + color(:g) | facet(:g) + title("t")) ==
           render_svg(p + color(:g) + title("t") | facet(:g))
+end
+
+# A number whose values are evenly spaced, as a measured grid's are, owns the distance
+# between two values as a zone's slot, as a date does, so a grid draws one cell per
+# row. A scatter's numbers do not, and rows that share a cell are refused toward
+# `zone * mean`, which keys its cells by the grid's lines and draws. The same block
+# runs in all four bindings.
+@testset "a zone over an evenly spaced grid of numbers draws one cell per row" begin
+    said(f) = try
+        f(); ""
+    catch e
+        e isa GogError || rethrow()
+        sprint(showerror, e)
+    end
+    t = (east = [10.0, 20.0, 30.0, 10.0, 20.0, 30.0], north = [10.0, 10.0, 10.0, 20.0, 20.0, 20.0],
+         height = [5.0, 7.0, 6.0, 8.0, 9.0, 7.0])
+    @test !isempty(render_svg(data(t) + zone + x(:east) + y(:north) + color(:height)))
+    s = (a = [1.0, 2.3, 7.0], b = [4.0, 4.7, 9.0])
+    @test occursin("a number whose values are evenly spaced",
+                   said(() -> render_svg(data(s) + zone + x(:a) + y(:b))))
+    twice = (east = vcat(t.east, t.east), north = vcat(t.north, t.north),
+             height = vcat(t.height, t.height .+ 1))
+    @test occursin("draws each cell's mean",
+                   said(() -> render_svg(data(twice) + zone + x(:east) + y(:north) + color(:height))))
+    @test !isempty(render_svg(data(twice) + zone * mean + x(:east) + y(:north) + color(:height)))
 end
 
 # An invented table name gives way to one the reader wrote. R, Python and JavaScript

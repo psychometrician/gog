@@ -58,6 +58,18 @@ fn data() -> HashMap<String, DataFrame> {
     m
 }
 
+/// [`data`] with its two numbers unevenly spaced, so they are a scatter rather than
+/// the lines of a grid: `data()`'s 1, 2, 3 and 4, 5, 6 are evenly spaced, and a
+/// `zone` reads such numbers as cells (ruled 2026-12-12).
+fn scatter_data() -> HashMap<String, DataFrame> {
+    let mut m = data();
+    let df = m.remove("t").unwrap()
+        .with_float("gdp", vec![1.0, 2.3, 7.0])
+        .with_float("life", vec![4.0, 4.7, 9.0]);
+    m.insert("t".to_string(), df);
+    m
+}
+
 fn base() -> PlotSpec {
     PlotSpec::new().data("t").x("gdp").y("life")
 }
@@ -4497,11 +4509,11 @@ fn a_missing_feature_is_refused_toward_the_marks_that_have_it() {
         }
     }
     let d = check(&base().layer(Layer::new(Mark::Text).encode(Channel::Label, "continent")
-        .encode(Channel::Pattern, "continent")), &data());
+        .encode(Channel::Pattern, "continent")), &scatter_data());
     // Only the marks that would draw these rows with a pattern are named
     // (2026-11-12): an interval and a ribbon need a pair transform, a rule takes
     // one position and a zone a slot or a pair, so none of them draws `x(gdp) +
-    // y(life)` as it stands.
+    // y(life)` as it stands (a scatter; a grid's numbers would give the zone cells).
     assert!(d.iter().any(|x| x.message.contains("cannot be bound to `text`")
         && x.message.contains("use a mark that maps it: `line`, `area`, `bar`, `step`, \
         `box` or `path`.")), "{:?}", msgs(&d));
@@ -10517,9 +10529,11 @@ fn a_pair_reduction_needs_its_measure_channel_named_and_its_cells_slotted() {
     // 3. A continuous position. These five **measure without cutting**, so their
     //    cells can only be the slots categories own — a number is a point. The
     //    refusal says so per axis and points at binning where the data lives.
+    //    (A scatter's `gdp`: the evenly spaced 1, 2, 3 of `data()` is a grid, whose
+    //    refusal gives its own reason, tested with the grid.)
     let d = check(&PlotSpec::new().data("t").x("gdp").y("region")
         .layer(Layer::new(Mark::Zone).transform(Transform::Mean)
-            .encode(Channel::Color, "life")), &data());
+            .encode(Channel::Color, "life")), &scatter_data());
     let hit = d.iter().find(|x| x.message.contains("owns no cell to summarize into"));
     let Some(hit) = hit else { panic!("a continuous key was accepted: {:?}", msgs(&d)) };
     assert!(hit.message.contains("x(gdp)") && !hit.message.contains("y(region)"),
@@ -11551,9 +11565,10 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
     }
 
     // A zone on two *continuous* positions with no transform has nothing to
-    // bound it, and the refusal offers every route out of that.
+    // bound it, and the refusal offers every route out of that. Unevenly spaced:
+    // a grid's numbers are cells (ruled 2026-12-12).
     let d = check(&PlotSpec::new().data("t").x("gdp").y("life")
-        .layer(Layer::new(Mark::Zone)), &data());
+        .layer(Layer::new(Mark::Zone)), &scatter_data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("bounds") && x.message.contains("bin")
         && x.message.contains("categorical position")),
@@ -12170,7 +12185,7 @@ fn a_categorical_position_bounds_a_zone_and_a_continuous_one_does_not() {
     // no transform, no channel, no new vocabulary — so the test is that one
     // sentence read off `check`, one axis at a time.
     let bare = |x: &str, y: &str| {
-        check(&PlotSpec::new().data("t").x(x).y(y).layer(Layer::new(Mark::Zone)), &data())
+        check(&PlotSpec::new().data("t").x(x).y(y).layer(Layer::new(Mark::Zone)), &scatter_data())
             .iter().any(|d| d.kind == DiagnosticKind::Illegal
                 && d.message.contains("nothing here says where its sides are"))
     };
@@ -12183,7 +12198,7 @@ fn a_categorical_position_bounds_a_zone_and_a_continuous_one_does_not() {
         let mut s = PlotSpec::new().data("t");
         if let Some(x) = x { s = s.x(x) }
         if let Some(y) = y { s = s.y(y) }
-        check(&s.layer(Layer::new(Mark::Zone)), &data())
+        check(&s.layer(Layer::new(Mark::Zone)), &scatter_data())
     };
     assert!(highlight(Some("continent"), None).is_empty(), "a category bounds its own axis");
     assert!(highlight(None, Some("region")).is_empty(), "and so does the other one");
@@ -12198,6 +12213,79 @@ fn a_categorical_position_bounds_a_zone_and_a_continuous_one_does_not() {
             && m.message.contains("zone * bin * mean")),
             "{x} × {y}: {:?}", msgs(&d));
     }
+}
+
+/// **A number on an evenly spaced grid bounds a zone** (ruled 2026-12-12): the
+/// gap between two lines is its slot, as a date's is, so a measured grid draws one
+/// cell per row (`imagesc`, `pcolor`). Only a plain zone in a flat plot or
+/// `polar()` reads it; a scatter, a map and an uneven column beside a category
+/// are refused, and rows that share a cell are refused toward a summary that draws.
+#[test]
+fn a_number_on_an_evenly_spaced_grid_bounds_a_zone() {
+    let grid = |space: Option<CoordSpace>| {
+        let mut s = PlotSpec::new().data("t").x("x").y("y");
+        if let Some(c) = space { s = s.coord(c) }
+        check(&s.layer(Layer::new(Mark::Zone).encode(Channel::Color, "h")), &grid_data(4, 3))
+    };
+    assert!(grid(None).is_empty(), "{:?}", msgs(&grid(None)));
+    assert!(grid(Some(CoordSpace::Polar(crate::ir::PolarView::default()))).is_empty());
+    let d = grid(Some(CoordSpace::Map(crate::ir::MapView::default())));
+    assert!(d.iter().any(|m| m.kind == DiagnosticKind::Illegal
+        && m.message.contains("nothing here says where its sides are")
+        && m.message.contains("a number whose values are evenly spaced")), "{:?}", msgs(&d));
+    // `gap` has air to set in a grid's cell, as in a category's.
+    let mut gapped = Layer::new(Mark::Zone).encode(Channel::Color, "h");
+    gapped.style.gap = Some(0.2);
+    assert!(check(&PlotSpec::new().data("t").x("x").y("y").layer(gapped), &grid_data(4, 3)).is_empty());
+    // Three values over a thousand lines are not a grid.
+    let sparse = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("x", vec![0.0, 1.0, 1000.0]).with_float("y", vec![0.0, 0.0, 0.0])
+        .with_float("h", vec![1.0, 2.0, 3.0]))]);
+    let d = check(&PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Zone).encode(Channel::Color, "h")), &sparse);
+    assert!(d.iter().any(|m| m.kind == DiagnosticKind::Illegal), "{:?}", msgs(&d));
+    // An uneven number beside a category is told why it is not a grid, and the
+    // offer to store it as text counts the slots that would make.
+    let d = check(&PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Zone)), &scatter_data());
+    assert!(d.iter().any(|m| m.message.contains("unless its values are evenly spaced as a grid's are")
+        && m.message.contains("before plotting (it holds 3 different values, so that is 3 slots)")),
+        "{:?}", msgs(&d));
+    // Two rows at one crossing hide each other, and the summary the refusal offers
+    // draws over the grid itself: a summary or a tally keys its cells by the grid's
+    // lines, as it does by categories.
+    let (xs, ys) = ([0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0], [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0]);
+    let h: Vec<f64> = (1..=8).map(f64::from).collect();
+    let twice = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("x", xs.to_vec()).with_float("y", ys.to_vec()).with_float("h", h.clone()))]);
+    let d = check(&PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Zone).encode(Channel::Color, "h")), &twice);
+    assert!(d.iter().any(|m| m.kind == DiagnosticKind::Illegal
+        && m.message.contains("4 of its 4 cells hold rows with different `color(h)`")
+        && m.message.contains("`zone * mean + color(h)` draws each cell's mean")), "{:?}", msgs(&d));
+    for t in [Transform::Mean, Transform::Median, Transform::Count, Transform::Proportion] {
+        let layer = Layer::new(Mark::Zone).transform(t.clone());
+        let layer = if matches!(t, Transform::Count | Transform::Proportion) { layer } else { layer.encode(Channel::Color, "h") };
+        let d = check(&PlotSpec::new().data("t").x("x").y("y").layer(layer), &twice);
+        assert!(!d.iter().any(Diagnostic::is_fatal), "{t:?} over a grid: {:?}", msgs(&d));
+    }
+    // A scatter's number is still a point, and the message names the three owners.
+    let d = check(&PlotSpec::new().data("t").x("gdp").y("continent")
+        .layer(Layer::new(Mark::Zone).transform(Transform::Mean).encode(Channel::Color, "life")), &scatter_data());
+    assert!(d.iter().any(|m| m.message.contains("a category, a date or an evenly spaced number owns one")
+        && m.message.contains("numbers that are not evenly spaced — such a number is a point, so it owns no cell")
+        && m.message.contains("Either put a column that owns cells on both positions")),
+        "{:?}", msgs(&d));
+    let d = check(&PlotSpec::new().data("t").x("gdp").y("continent")
+        .layer(Layer::new(Mark::Zone).transform(Transform::Count)), &scatter_data());
+    assert!(d.iter().any(|m| m.message.contains("with values that are not evenly spaced — such a number is \
+        a point")), "{:?}", msgs(&d));
+    let text = |v: [f64; 8]| v.iter().map(|f| f.to_string()).collect::<Vec<String>>();
+    let as_text = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("x", text(xs)).with_str("y", text(ys)).with_float("h", h))]);
+    let d = check(&PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Zone).transform(Transform::Mean).encode(Channel::Color, "h")), &as_text);
+    assert!(d.is_empty(), "{:?}", msgs(&d));
 }
 
 /// **A zone's numbered side on a categorical axis is a slot, and one past every
@@ -12503,7 +12591,7 @@ fn bin_cuts_and_count_tallies_on_a_zone_as_they_do_on_a_bar() {
         "and not toward a bar chart, which is a different plot: {:?}", msgs(&d));
 
     let d = check(&PlotSpec::new().data("t").x("gdp").y("region")
-        .layer(Layer::new(Mark::Zone).transform(Transform::Count)), &data());
+        .layer(Layer::new(Mark::Zone).transform(Transform::Count)), &scatter_data());
     assert!(d.iter().any(|x| x.kind == DiagnosticKind::Illegal
         && x.message.contains("owns no cell") && x.message.contains("`bin`")),
         "a continuous axis on a tile plot is refused toward the cut: {:?}", msgs(&d));
@@ -13377,8 +13465,10 @@ fn a_two_axis_refusal_names_both_axes_once() {
     assert_eq!(d.len(), 1, "{:?}", msgs(&d));
     assert!(d[0].message.contains("`x(continent)` and `y(region)` are both categorical"),
             "{:?}", msgs(&d));
+    // A scatter's numbers: `data()`'s evenly spaced 1, 2, 3 is a grid, whose tally
+    // refusal gives its own reason.
     let loose = base().layer(Layer::new(Mark::Zone).transform(Transform::Count));
-    let d = check(&loose, &data());
+    let d = check(&loose, &scatter_data());
     assert_eq!(d.len(), 1, "{:?}", msgs(&d));
     assert!(d[0].message.contains("`x(gdp)` and `y(life)` are both continuous"),
             "{:?}", msgs(&d));
@@ -13399,7 +13489,7 @@ fn a_normalizer_is_not_refused_as_a_tally() {
 /// boundary included.
 #[test]
 fn a_zone_with_no_sides_is_told_all_five_sources() {
-    let d = check(&base().layer(Layer::new(Mark::Zone)), &data());
+    let d = check(&base().layer(Layer::new(Mark::Zone)), &scatter_data());
     assert_eq!(d.len(), 1, "{:?}", msgs(&d));
     assert!(d[0].message.contains("Five things can")
         && d[0].message.contains("group(<region>)"), "{:?}", msgs(&d));

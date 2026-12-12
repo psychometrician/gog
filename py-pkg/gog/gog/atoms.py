@@ -136,7 +136,10 @@ zone = _helped(Atom("mark", mark="zone"), "The zone mark: a shaded region of the
     it is bounded by them, and where they are not it spans the whole panel.
     `zone * bounds(col.low, col.high)` names two sides in columns,
     `zone * bin` cuts both axes into cells (the heatmap), and a category on
-    each axis gives each pair of categories its own tile.
+    each axis gives each pair of categories its own tile. A date, or a number
+    whose values are evenly spaced as a measured grid's are, gives a cell too,
+    so `zone + x(col.east) + y(col.north) + color(col.elevation)` draws one
+    cell per row of a grid.
 """, """
     A target band from 130 to 150 behind the sales. The band's own table holds
     its two ends, and the zone is written first so the line draws over it.
@@ -147,6 +150,13 @@ zone = _helped(Atom("mark", mark="zone"), "The zone mark: a shaded region of the
     >>> p = (data(sales) + x(col.year) + y(col.sales)
     ...      + data(target) + zone * bounds(col.lower, col.upper)
     ...      + line + point)
+
+    A grid of heights measured every 10 m, one cell per row.
+
+    >>> heights = {"east": [10, 20, 30, 10, 20, 30],
+    ...            "north": [10, 10, 10, 20, 20, 20],
+    ...            "height": [5, 7, 6, 8, 9, 7]}
+    >>> q = data(heights) + zone + x(col.east) + y(col.north) + color(col.height)
 """)
 """The zone mark: a shaded region of the panel."""
 area = _helped(Atom("mark", mark="area"), "The area mark: the region under a line, filled.",
@@ -4476,7 +4486,8 @@ def style(**props: Any) -> Atom:
         under 1. On a dodged mark it is a share of the mark's part of that
         space. Unset, a category bar leaves 0.2, a binned bar 0, a box keeps
         its usual width, and a zone fills its slot (0), as a tile-plot cell
-        does.
+        does. A zone also takes a slot from a number whose values are evenly
+        spaced, as a measured grid's are.
     two_way : str
         How an `edge` draws two or more rows that join the same two nodes, in
         either direction: "curved" (the default, strokes that curve away from

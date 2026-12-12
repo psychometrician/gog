@@ -534,8 +534,14 @@ pub(super) fn check_zone_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
     let positions: Vec<&ChannelDef> = [Channel::X, Channel::Y].iter()
         .filter_map(|ch| spec.position_for(layer, ch))
         .collect();
+    // A cell is a category's slot, a date's, or the gap between two lines of an
+    // evenly spaced grid of numbers (ruled 2026-12-12): each holds one row, and the
+    // rows of a calendar or a grid can collide in it as a table of names can.
+    let space = space_of(spec);
     if positions.is_empty()
-        || positions.iter().any(|d| actual_type(df, &d.field) != Some(VarType::Discrete))
+        || !positions.iter().all(|d| actual_type(df, &d.field) == Some(VarType::Discrete)
+            || df.time_unit(&d.field).is_some()
+            || zone_number_slot(layer, df, &d.field, space))
     {
         return;
     }
@@ -585,6 +591,9 @@ pub(super) fn check_zone_cells(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &
     }
     let (ch, def) = &painted[0];
     let call = format!("{}({})", channel_name(ch), def.field);
+    // Every position here owns slots (a category, a date or a grid's lines), and a
+    // summary keys its cells by any of them (ruled 2026-12-12), so `zone * mean`
+    // is offered wherever the painted column is a number.
     let advice = if actual_type(df, &def.field) == Some(VarType::Continuous) {
         format!("For one value per cell, summarize the rows: `zone * mean + {call}` draws \
                  each cell's mean, and `median`, `sum`, `max` and `min` do the same.")
@@ -640,11 +649,19 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
     let dated = |ch: &Channel| {
         spec.position_for(layer, ch).is_some_and(|c| df.time_unit(&c.field).is_some())
     };
+    // And a number whose values are evenly spaced, the lines of a measured grid,
+    // owns the gap between two lines (ruled 2026-12-12, `zone_number_slot`), so
+    // `zone + x(east) + y(north) + color(elevation)` draws one cell per row.
+    let space = space_of(spec);
+    let gridded = |ch: &Channel| {
+        spec.position_for(layer, ch).is_some_and(|c| zone_number_slot(layer, df, &c.field, space))
+    };
     let slotted = |ch: &Channel| {
         spec.position_for(layer, ch)
             .and_then(|c| actual_type(df, &c.field))
             == Some(VarType::Discrete)
             || dated(ch)
+            || gridded(ch)
     };
     // **A category beside a number is not a cell either.** One category bounds its
     // own axis, and the column highlight lets the panel supply the other, but only
@@ -663,21 +680,38 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
             if def.scale == Some(ScaleType::Category)
                 || actual_type(df, &def.field) != Some(VarType::Continuous)
                 || dated(&num)
+                || gridded(&num)
             {
                 continue;
             }
             let (n, nf) = (channel_name(&num), def.field.as_str());
             let cf = spec.position_for(layer, &cat).map_or("", |c| c.field.as_str());
+            // Where a grid of numbers could give the cells their width, say why this
+            // column is not one.
+            let uneven = if zone_number_may_slot(layer, df, nf, space) {
+                ", unless its values are evenly spaced as a grid's are, and these are not"
+            } else {
+                ""
+            };
+            // **Storing as text is offered with the slots it would make counted
+            // (ruled 2026-12-12)**, as `facet` counts its panels: `gdp` holds a
+            // different value on nearly every row, so the offer is one slot per
+            // row. The count says the cost without a cutoff for "few".
+            let as_text = match distinct_values(df, nf) {
+                Some(1) => " (it holds one value, so that is one slot)".to_string(),
+                Some(k) => format!(" (it holds {k} different values, so that is {k} slots)"),
+                None => String::new(),
+            };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
                 message: format!(
                     "gog: `{n}({nf})` is continuous, and on a `zone` a continuous column is a \
-                     point with no width, so it gives the zone no sides on `{n}`: each zone would span \
-                     the panel and `{nf}` would be dropped. To cut `{nf}` into ranges, write \
+                     point with no width{uneven}. So it gives the zone no sides on `{n}`: each \
+                     zone would span the panel and `{nf}` would be dropped. To cut `{nf}` into ranges, write \
                      `zone * bin * mean + {n}({nf}) + color(<column>)`, which colors each cell \
                      by a mean. For one cell per value, store `{nf}` as a categorical column \
-                     before plotting, and write `zone * mean` if a cell would hold more than \
-                     one row. To shade each `{cf}` slot across the whole panel, leave \
+                     before plotting{as_text}, and write `zone * mean` if a cell would hold \
+                     more than one row. To shade each `{cf}` slot across the whole panel, leave \
                      `{n}` out of the zone: a position written before the marks reaches every \
                      layer, so if another layer needs `{n}({nf})`, write it after that \
                      layer's mark."
@@ -702,7 +736,9 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
         // reader holding a coastline was sent to find a rectangle.
         message: "gog: `zone` shades a rectangle, but nothing here says where its sides \
                   are. Five things can: a categorical position, whose category owns a \
-                  slot, or a date, whose slot is the smallest distance between two dates \
+                  slot, a date, whose slot is the smallest distance between two dates, or, \
+                  in a flat plot or `polar()`, a number whose values are evenly spaced, \
+                  the lines of a grid, whose slot is the gap between two lines \
                   — `zone + x(method) + y(dataset) + color(score)` fills every cell \
                   where two categories cross; `bounds`, which names the sides from \
                   columns you hold — `zone * bounds(lo, hi)` on the measure axis, \
@@ -711,9 +747,9 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
                   out of two continuous axes and counts the rows in each cell; \
                   `density`, which cuts the same cells and estimates a value at each; and \
                   a boundary, many rows around one region, named by `group` in `map()` \
-                  or `globe()` — `zone + x(lon) + y(lat) + group(<region>) + map()`. A continuous \
-                  position on its own is none of them — a number is a point, and a point \
-                  has no width.".to_string(),
+                  or `globe()` — `zone + x(lon) + y(lat) + group(<region>) + map()`. A number \
+                  whose values are not evenly spaced is none of them — such a number is a \
+                  point, and a point has no width.".to_string(),
     });
 }
 

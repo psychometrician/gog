@@ -287,7 +287,10 @@ export const rule = bareAtom("mark", { mark: "rule" });
  *
  * With `bounds()` it is a band between two values, or a rectangle with four
  * sides; a side with no `bounds()` column spans the panel. With `bin` on both
- * positions it is a field of tiles, shaded by how many rows fall in each.
+ * positions it is a field of tiles, shaded by how many rows fall in each. A
+ * category, a date, or a number whose values are evenly spaced as a measured
+ * grid's are gives a cell too, so `plot(data(t), zone, x(col.east),
+ * y(col.north), color(col.elevation))` draws one cell per row of a grid.
  *
  * Write `zone` bare, without parentheses. Calling it, as `zone()`, throws a
  * `GogError`, because a mark takes no arguments.
@@ -302,6 +305,15 @@ export const rule = bareAtom("mark", { mark: "rule" });
  * // Tiles, shaded by how many eruptions fall in each.
  * const p = plot(data(geyser), layer(zone, bin), x(col.eruptions),
  *   y(col.waiting));
+ *
+ * // A grid of heights measured every 10 m: one cell per row.
+ * const heights = {
+ *   east: [10, 20, 30, 10, 20, 30],
+ *   north: [10, 10, 10, 20, 20, 20],
+ *   height: [5, 7, 6, 8, 9, 7],
+ * };
+ * const q = plot(data(heights), zone, x(col.east), y(col.north),
+ *   color(col.height));
  */
 export const zone = bareAtom("mark", { mark: "zone" });
 /**
@@ -4351,7 +4363,8 @@ const BRITISH_SETTINGS = {
  *   just under 1. On a dodged mark it is a share of the mark's part of that
  *   space. Unset, a bar on categories
  *   leaves 0.2, a binned bar 0, a box keeps its usual width, and a zone fills
- *   its slot (0), as a tile-plot cell does.
+ *   its slot (0), as a tile-plot cell does. A zone also takes a slot from a
+ *   number whose values are evenly spaced, as a measured grid's are.
  * @param {"curved"|"parallel"} [props.two_way] How an `edge` draws two or more
  *   rows that join the same two nodes, in either direction: `"curved"` (the
  *   default, strokes that curve away from each other) or `"parallel"`

@@ -59,7 +59,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `geom_errorbar()`, `geom_linerange()` | 양 끝 값이 이미 데이터에 있으면 `interval * bounds(lower, upper)`를, 양 끝 값을 계산하려면 `interval * confidence`를 씁니다. `confidence`는 평균에 점도 찍는데, `style(center = FALSE)`를 쓰면 이 점을 빼고 그립니다. `style(caps = FALSE)`로 cap을 빼면 linerange를 그릴 수 있습니다 |
 | `geom_pointrange()` | `interval * confidence + style(caps = FALSE)`. `confidence`는 집단마다 평균과 그 평균의 신뢰구간을 계산하고 평균에 점을 찍으며, `caps = FALSE`는 `geom_pointrange()`에 없는 cap을 뺍니다. 양 끝 값과 가운데 값이 이미 데이터에 있으면 `interval * bounds(lower, upper) + style(caps = FALSE) + point + y(center)`라고 씁니다. `bounds`는 가운데 값을 계산하지 않으므로, 점은 `point` 레이어로 따로 찍습니다 |
 | `geom_ribbon()` | `ribbon * bounds(lower, upper)` |
-| `geom_tile()`, `geom_raster()` | `zone + x(a) + y(b) + color(v)`. `a`와 `b`는 범주형 열이며, 범주마다 자리를 하나씩 차지합니다 |
+| `geom_tile()`, `geom_raster()` | `zone + x(a) + y(b) + color(v)`. `a`와 `b`는 저마다 범주형 열이거나 간격이 일정한 숫자를 담은 열이며, 범주나 숫자마다 자리를 하나씩 차지합니다([간격이 일정한 숫자](marks/zone.qmd#a-grid-of-numbers)) |
 | `geom_bin_2d()`, `geom_bin2d()` | `zone * bin + x(a) + y(b)`. `bin`이 두 축을 구간으로 나누어 칸(cell)을 만들고, `color()`를 적지 않아도 칸마다 든 행의 개수에 따라 칸의 색이 정해집니다([구간으로 나눈 칸: heatmap](marks/zone.qmd#cells-cut-from-the-data-the-heatmap)) |
 | `geom_hex()` | `zone * bin(tiling = "hex") + x(a) + y(b)`. 칸을 육각형으로 나누어 똑같이 행을 셉니다([육각형으로 나눈 mesh](marks/zone.qmd#hexagons-the-other-mesh)) |
 | `stat_summary_2d(aes(z = v), fun = mean)` | `zone * bin * mean + x(a) + y(b) + color(v)`. zone은 값을 색으로 나타내므로, 요약할 열은 `color`에 적습니다. `sum`, `median`, `max`, `min`도 같은 방식으로 씁니다([구간으로 나눈 뒤 요약한 칸: 요약 heatmap](marks/zone.qmd#cells-cut-then-summarized-the-summary-heatmap)) |
