@@ -3981,9 +3981,9 @@ own.
 | `direction` | `cumulative` | whether each row raised the running total or lowered it, `increase` or `decrease`, and `total` for the closing bar that `total = TRUE` adds. A table with its own `direction` column keeps it | `color(direction)` ([Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total)) |
 | none of its own | `sum`, `mean`, `median`, `max`, `min`, `quantile` | the result, in the column named on `y` | that column's name, such as `label(life)` |
 | `level` | `path * density` | the value each contour ring was traced at | `color(level)` ([Path](marks/path.qmd#the-parameters)) |
-| `name` | `partition`, `flow`, `layout` | the name of each node or slot | `label(name)`, which a `text` layer derived by these transforms may leave out, and under `flow` also `brush(name)` ([Polar](polar.qmd#naming-the-nodes), [Flow](flow.qmd#the-names), [Network](network.qmd#the-nodes-and-their-names)) |
+| `name` | `partition`, `flow`, `layout` | the name of each node or slot | `label(name)`, which a `text` layer derived by these transforms may leave out, and under `flow` also `brush(name)` ([Polar](polar.qmd#naming-the-nodes), [Flow](flow.qmd#the-names), [Network](network.qmd#the-nodes-and-their-names)). With one column, `layout` writes no `name`; label each node with the node table's own column instead ([Network](network.qmd#a-table-of-nodes)) |
 | `depth` | `partition` | the ring a node is on, counting the innermost as 1 | `y(depth)`, `color(depth)` on a `zone`, `label(depth)` ([Polar](polar.qmd#the-sunburst-depth-is-the-radius)) |
-| `degree` | `layout` | the number of rows that name the node | `size(degree)`, `color(degree)`, `label(degree)` |
+| `degree` | `layout` | the number of rows of the edge table that name the node | `size(degree)`, `color(degree)`, `label(degree)` |
 | `distance` | `path * cluster` | the distance at which each pair of branches joins | `y(distance)`, or `x(distance)` for a tree drawn sideways, which may be left out; `color(distance)` ([Cluster](cluster.qmd#the-tree)) |
 
 The other transforms write no column of their own either. `smooth` and

@@ -11327,6 +11327,114 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
             "text in the network's cube is drawn: {:?}", msgs(&d));
     }
 
+    // **The node table** (ruled 2026-12-11): a layer reading one row per node,
+    // placed by another layer's edges. Each refusal, with its direction, and the
+    // well-formed sentence that draws.
+    {
+        let net = || CoordSpace::Network(crate::ir::NetworkView::default());
+        let edges = || DataFrame::new()
+            .with_str("from", vec!["Ann".into(), "Ann".into(), "Bob".into()])
+            .with_str("to", vec!["Bob".into(), "Cy".into(), "Cy".into()]);
+        let tables = |nodes: DataFrame| HashMap::from([
+            ("links".to_string(), edges()), ("people".to_string(), nodes)]);
+        let people = || DataFrame::new()
+            .with_str("who", vec!["Ann".into(), "Bob".into(), "Cy".into(), "Dee".into()])
+            .with_str("team", vec!["a".into(), "a".into(), "b".into(), "b".into()])
+            .with_float("age", vec![30.0, 40.0, 50.0, 60.0]);
+        let sentence = |node: Layer| PlotSpec::new().data("links").coord(net())
+            .layer(Layer::new(Mark::Edge).layout("from", "to"))
+            .layer(node.data("people"));
+        let colored = || {
+            let mut l = Layer::new(Mark::Point).node_layout("who");
+            l.encodings.insert(Channel::Color, ChannelDef::field("team"));
+            l.encodings.insert(Channel::Size, ChannelDef::field("age"));
+            l
+        };
+
+        // The well-formed sentence: any column of the node table, and `degree`.
+        let d = check(&sentence(colored()), &tables(people()));
+        assert!(d.iter().all(|x| !x.is_fatal()), "a node table draws: {:?}", msgs(&d));
+        let mut by_degree = Layer::new(Mark::Point).node_layout("who");
+        by_degree.encodings.insert(Channel::Size, ChannelDef::field("degree"));
+        let d = check(&sentence(by_degree), &tables(people()));
+        assert!(d.iter().all(|x| !x.is_fatal()), "`degree` on a node table: {:?}", msgs(&d));
+        let mut labeled = Layer::new(Mark::Text).node_layout("who");
+        labeled.encodings.insert(Channel::Label, ChannelDef::field("who"));
+        let d = check(&sentence(labeled), &tables(people()));
+        assert!(d.iter().all(|x| !x.is_fatal()), "a node table's text: {:?}", msgs(&d));
+
+        // `name` is not written for a node table: the key column is the name.
+        let mut by_name = Layer::new(Mark::Text).node_layout("who");
+        by_name.encodings.insert(Channel::Label, ChannelDef::field("name"));
+        let d = check(&sentence(by_name), &tables(people()));
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("write `label(who)`")),
+            "`label(name)` on a node table is sent to the key: {:?}", msgs(&d));
+
+        // An edge's name missing from the node table, listed.
+        let short = DataFrame::new().with_str("who", vec!["Ann".into(), "Bob".into()]);
+        let d = check(&sentence(Layer::new(Mark::Point).node_layout("who")), &tables(short));
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("have no row in `people`")
+            && x.message.contains("`Cy`")),
+            "a name the node table lacks is refused by name: {:?}", msgs(&d));
+
+        // A name on two rows.
+        let twice = DataFrame::new().with_str("who",
+            vec!["Ann".into(), "Bob".into(), "Cy".into(), "Bob".into()]);
+        let d = check(&sentence(Layer::new(Mark::Point).node_layout("who")), &tables(twice));
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("more than one row")
+            && x.message.contains("`Bob`")),
+            "a node on two rows is refused: {:?}", msgs(&d));
+
+        // A row with no name is left out, and said.
+        let blank = DataFrame::new().with_str("who",
+            vec!["Ann".into(), "Bob".into(), "Cy".into(), "".into()]);
+        let d = check(&sentence(Layer::new(Mark::Point).node_layout("who")), &tables(blank));
+        assert!(d.iter().any(|x| x.kind == DiagnosticKind::Assumption
+            && x.message.contains("1 of 4 row(s) of the node table")),
+            "a row with no name is counted: {:?}", msgs(&d));
+
+        // A `degree` of the table's own collides with the layout's.
+        let d = check(&sentence(Layer::new(Mark::Point).node_layout("who")),
+            &tables(people().with_float("degree", vec![1.0; 4])));
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("called `degree`")),
+            "a table's own `degree` is refused: {:?}", msgs(&d));
+
+        // The key: missing, or a measurement.
+        for (key, says) in [("nobody", "does not have"), ("age", "continuous column")] {
+            let d = check(&sentence(Layer::new(Mark::Point).node_layout(key)), &tables(people()));
+            assert!(d.iter().any(|x| x.is_fatal() && x.message.contains(says)),
+                "`layout({key})`: {:?}", msgs(&d));
+        }
+
+        // No edges to place by.
+        let d = check(&PlotSpec::new().data("people").coord(net())
+            .layer(Layer::new(Mark::Point).node_layout("who")), &tables(people()));
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("edge * layout(<from>, <to>)")
+            && x.message.contains("which no layer names")),
+            "a node table alone is refused toward the edges: {:?}", msgs(&d));
+
+        // An `edge` given one column, refused once.
+        let d = check(&PlotSpec::new().data("links").coord(net())
+            .layer(Layer::new(Mark::Edge).node_layout("from")), &tables(people()));
+        let fatal: Vec<_> = d.iter().filter(|x| x.is_fatal()).collect();
+        assert!(fatal.len() == 1 && fatal[0].message.contains("an `edge` connects two"),
+            "an edge on one column is refused once: {:?}", msgs(&d));
+
+        // Two sets of edges give a node table two placements.
+        let d = check(&sentence(Layer::new(Mark::Point).node_layout("who"))
+            .layer(Layer::new(Mark::Edge).layout("to", "from")), &tables(people()));
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("two sets of")),
+            "two edge layouts beside a node table: {:?}", msgs(&d));
+
+        // An edge table's node layer is sent to the node table for its columns.
+        let mut l = Layer::new(Mark::Point).layout("from", "to");
+        l.encodings.insert(Channel::Color, ChannelDef::field("from"));
+        let d = check(&PlotSpec::new().data("links").coord(net()).layer(l), &tables(people()));
+        assert!(d.iter().any(|x| x.is_fatal()
+            && x.message.contains("point * layout(<name column>)")),
+            "the old node refusal names the node table: {:?}", msgs(&d));
+    }
+
     // A zone on two *continuous* positions with no transform has nothing to
     // bound it, and the refusal offers every route out of that.
     let d = check(&PlotSpec::new().data("t").x("gdp").y("life")

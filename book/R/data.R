@@ -159,6 +159,10 @@ census$age <- .gog_ordered(census$age, as.character(seq(0, 85, by = 5)))
 
 trade_partners <- .gog_read("trade_partners")
 
+# The fifteen economies of `trade_partners`, one row each: Network's node table.
+trade_countries <- .gog_read("trade_countries")
+more_countries <- .gog_read("more_countries")
+
 # A month of a household's money as links, the layered flow's table.
 budget <- .gog_read("budget")
 

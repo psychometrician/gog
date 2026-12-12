@@ -164,6 +164,8 @@ gloss:
   - {en: "precedence", ko: 우선순위, status: draft, note: "first use **우선순위**(precedence); an operator groups (묶다), never 'is applied'"}
   - {en: "node", ko: 노드, status: draft, note: "first use 노드(node); a network's point"}
   - {en: "edge table", ko: edge 데이터, status: draft, note: "a table with one row per relation; gloss once as 관계마다 행이 하나인 데이터"}
+  - {en: "adjacency matrix", ko: 인접 행렬, status: draft, note: "network.ko and chart-names.ko, 2026-12-11: first use 인접 행렬(adjacency matrix); its cells are 칸, one row of cells a 가로줄 and one column a 세로줄, as the grid entry says"}
+  - {en: "node table", ko: 노드 데이터, status: draft, note: "a table with one row per node, read by `layout` with one column (network.ko, 2026-12-11); 노드 as the glossary's node, while edge 데이터 keeps the mark's name; first use **노드 데이터**(node table)"}
   - {en: "gridlines", ko: 눈금선, status: draft, note: "avoids 격자"}
   - {en: "frame (the lines along the bottom and left of a panel)", ko: 축선, status: draft, note: "ribbon's flow plot, 2026-11-02: first use 축선(frame); not 테두리, which is the border and the halo"}
   - {en: "without an axis (read-aloud sentence)", ko: "축 없는", status: draft, note: "y is n without an axis → y는 축 없는 n, as x는 log 척도의 gdp"}

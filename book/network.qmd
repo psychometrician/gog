@@ -15,8 +15,8 @@ Nothing in such a table says where any node should be placed. In gog, a
 transform named `layout` chooses a position for every node. A space named
 `network()` draws the result, with no axes at all.
 
-`trade_partners` holds one row for each exporter and importer, so China to Korea
-and Korea to China are two rows. Its columns are the exporter, the importer, the
+`trade_partners` is an **edge table**: it holds one row for each exporter and
+importer, so China to Korea and Korea to China are two rows. Its columns are the exporter, the importer, the
 value of the goods (in billions of dollars, rounded), and the exporter's
 continent:
 
@@ -41,7 +41,9 @@ the network."*
 
 Each row of the table becomes one stroke. Five pairs of countries trade in both
 directions, and each pair's two strokes are drawn in the same place. So you can see only 17
-separate strokes for the 22 rows.
+separate strokes for the 22 rows. A stroke shows no direction. To draw an arrowhead
+at the importer end of each stroke, add `style(arrow = "end")`
+([Edge](marks/edge.qmd#what-you-can-set)).
 
 The `layout` reads both columns and makes one node for each distinct name. Two
 countries are one step apart when a row names them both. No row names both
@@ -135,9 +137,10 @@ data(trade_partners) + point * layout(exporter, importer) + color(continent) +
   network()
 ```
 
-The message says to map such a column on the `edge` layer, where one row holds
-one value. `color(continent)` on the `edge` layer gives each stroke the color of
-its exporter's continent:
+The message offers two ways. A column of the edge table goes on the `edge` layer,
+where one row holds one value. A fact about the nodes themselves comes from a
+table with one row for each node, drawn below in [The node table](#a-table-of-nodes). `color(continent)` on the `edge` layer gives each stroke the color of its
+exporter's continent:
 
 ```{r}
 data(trade_partners) +
@@ -156,6 +159,132 @@ importer and repel, label by name, in the network."*
 Every stroke in Europe's color touches Germany, except the stroke from France to
 Spain.
 
+One of these strokes, between China and Germany, mixes two colors. Two strokes
+are drawn there: one from China to Germany in Asia's blue, and one from Germany
+to China in Europe's red. Strokes are drawn in row order, and the row from
+Germany to China comes later, so its stroke covers the blue one. Each stroke
+here is drawn at 0.82 opacity, so the blue under it shows through a little. The
+stroke looks a darker red with a little blue in it, a color the legend does not
+show. The other four pairs that trade in both directions are Canada and the
+United States, Mexico and the United States, China and Korea, and the
+Netherlands and Germany. In each, both countries are on the same continent, so
+both strokes have the same color and no second color mixes in.
+
+## The node table {#a-table-of-nodes}
+
+The `continent` on each stroke is the exporter's, so a country's own continent is
+not shown at its dot. A country's continent and its population are facts about
+the country, not about one trade. They belong in a table with one row for each
+country. `trade_countries` is such a table. It holds the fifteen countries that
+`trade_partners` names, each with its `continent`, its `population` and its
+`gdp` per person in 2007, from gapminder:
+
+```{r}
+#| echo: false
+peek(trade_countries)
+```
+
+Give `layout()` one column, and it reads a **node table**, with one row for each
+node, as an edge table has one row for each edge. The column holds each node's
+name, spelled exactly as the edge table spells it. A `data()` between two layers
+applies only to the one layer after it ([The plot's table and a layer's table](data.qmd#the-plots-table-and-a-layers-table)).
+So the sentence writes `data(trade_countries)` twice, once before the `point`
+layer and once before the `text` layer. The edges still come from
+`trade_partners`, and they place every node. Each row of the node table is drawn
+where the edges place the node it names:
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) +
+  data(trade_countries) +
+  point * layout(country) + color(continent) + size(population) +
+  data(trade_countries) +
+  text * layout(country) * repel + label(country) +
+  network() +
+  title("Each country in its own continent's color")
+```
+
+*"Given trade partners: edges derived by layout from exporter to importer; then
+given trade countries: points derived by layout on country, colored by continent,
+sized by population; then given trade countries again: text derived by layout on
+country and repel, label by country, in the network."*
+
+Each dot now has the color of its own country's continent, and China and India,
+with more than a billion people each, have the largest dots. Any column of the
+node table can go on a channel such as `color`, `size` or `label`. The layout
+still writes `degree` for each row, the number of rows of the edge table that
+name the node, so `size(degree)` works here too. It writes no `name`, so name
+the nodes with the node table's own column: here `label(country)`.
+
+The node table must have a row for every name the edges use. `gapminder_2007`
+holds the same facts for all 142 countries in 2007, with `year` and `life`
+beside them:
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+`gapminder_2007` spells the Republic of Korea `Korea, Rep.`, so the edge table's
+name `Korea` has no row there, and gog refuses the plot:
+
+```{r}
+#| error: true
+data(trade_partners) +
+  edge * layout(exporter, importer) +
+  data(gapminder_2007) + point * layout(country) +
+  network()
+```
+
+The message lists each missing name and says to add a row for it, or to remove
+its edges. `trade_countries` keeps the fifteen rows of `gapminder_2007` that the
+edges name, with `Korea, Rep.` renamed `Korea`, `gdp` rounded to whole dollars,
+and no `year` or `life`.
+
+The edge table itself is not a node table, because a node is one row. China
+exports on five rows of `trade_partners`, and Poland, Spain and Vietnam export
+on none, so gog refuses `exporter` as the nodes' names for both reasons:
+
+```{r}
+#| error: true
+data(trade_partners) +
+  edge * layout(exporter, importer) +
+  data(trade_partners) + point * layout(exporter) +
+  network()
+```
+
+The node table may also hold more rows than the edges need. A row whose name no
+edge uses is still drawn, as a dot with no strokes. `more_countries` holds the
+same fifteen countries and four more countries that had more than 100 million
+people in 2007: Bangladesh, Indonesia, Nigeria and Pakistan. No row of
+`trade_partners` names those four:
+
+```{r}
+#| echo: false
+peek(more_countries)
+```
+
+```{r}
+data(trade_partners) +
+  edge * layout(exporter, importer) +
+  data(more_countries) +
+  point * layout(country) + color(continent) + size(population) +
+  data(more_countries) +
+  text * layout(country) * repel + label(country) +
+  network() +
+  title("Four countries with no strokes")
+```
+
+*"Given trade partners: edges derived by layout from exporter to importer; then
+given more countries: points derived by layout on country, colored by continent,
+sized by population; then given more countries again: text derived by layout on
+country and repel, label by country, in the network."*
+
+The four are drawn away from the network, each a dot with no strokes. Nigeria's
+continent, Africa, is a fifth entry in the legend. Every row of the node table
+is drawn, so remove the rows you do not want, in the host language, before you
+draw. Keep every name the edges use, or gog refuses the plot.
+
 ## The network in the cube {#the-network-in-the-cube}
 
 Every picture so far is flat. A plane gives the layout two directions for
@@ -172,14 +301,14 @@ the network is easy to see:
 
 ```{r}
 data(trade_partners) +
-  edge * layout(exporter, importer) + opacity(billions) +
+  edge * layout(exporter, importer) + color(continent) +
   point * layout(exporter, importer) + size(degree) +
   space(turn = 35, tilt = 20) +
   title("The same network in the cube")
 ```
 
 *"Given trade partners: edges derived by layout from exporter to importer,
-opacity by billions, and also points derived by layout from exporter to
+colored by continent, and also points derived by layout from exporter to
 importer, sized by degree, in the cube, turned 35, tilted 20."*
 
 Nothing in the table gives a node a third position, so there is nothing to bind
@@ -197,7 +326,7 @@ the names away from each other and from the dots:
 
 ```{r}
 data(trade_partners) +
-  edge * layout(exporter, importer) + opacity(billions) +
+  edge * layout(exporter, importer) + color(continent) +
   point * layout(exporter, importer) + size(degree) +
   text * layout(exporter, importer) * repel + label(name) +
   space(turn = 35, tilt = 20) +
@@ -205,11 +334,43 @@ data(trade_partners) +
 ```
 
 *"Given trade partners: edges derived by layout from exporter to importer,
-opacity by billions, and also points derived by layout from exporter to
+colored by continent, and also points derived by layout from exporter to
 importer, sized by degree, and also text derived by layout from exporter to
 importer and repel, label by name, in the cube, turned 35, tilted 20."*
 
 Each country is named beside its dot, and the names do not cover the dots.
+
+## The same table as a grid {#the-same-table-as-a-grid}
+
+In the network, the two strokes of a pair that trades both ways are drawn in one
+place. A grid gives every row a place of its own. Put the *from* column on `x`
+and the *to* column on `y`. A `zone` then fills one cell for each row, where its
+exporter on `x` meets its importer on `y`. `color(billions)` colors each cell by
+its row's `billions`:
+
+```{r}
+data(trade_partners) + zone + x(exporter) + y(importer) + color(billions) +
+  title("Who exports to whom, one cell per row")
+```
+
+*"Given trade partners: zones, x is exporter, y is importer, color by
+billions."*
+
+Each row is one cell, so nothing is drawn on top of anything else. A pair that
+trades in both directions is two cells. The United States' exports to Canada are
+the cell at United States on `x` and Canada on `y`. Canada's exports to the
+United States are the cell at Canada on `x` and United States on `y`. The
+darkest cell is China's exports to the United States.
+
+Each axis lists only the names in its own column of the table. Poland, Spain and
+Vietnam are never an exporter in `trade_partners`, so `x` has no slot for them.
+Australia, Brazil and India are never an importer, so `y` has none. The two axes
+therefore list different names.
+
+A grid like this is often called an **adjacency matrix**. It shows each relation
+clearly, but not the steps between countries. In the network you can see that
+Mexico and Canada are two steps apart. In the grid you have to notice that both
+have a cell at United States on `y`.
 
 ## What the network refuses {#what-the-network-refuses}
 
@@ -294,17 +455,11 @@ with a missing value in the *from* or the *to* column is not refused. gog leaves
 the row out, draws no stroke for it, and says in a message how many rows it left
 out.
 
-gog reads no second table about the nodes, so a node has only the two columns
-the layout writes: `name` and `degree`. A fact about a country can still be
-shown, as a column of the edge table. `continent` is such a column: it holds the
-exporter's continent on each of the exporter's rows. Add a column like it in the
-host language before you draw, and map it on the `edge` layer, as the plot in
-[An edge carries its own columns](#an-edge-carries-its-own-columns) does with
-`color(continent)`.
-
-You may want to drag a rectangle over part of the picture and select what it
-covers. A brush selects a range of values on the plot's axes, and a network has
-no axes, so gog refuses `brush`:
+You may want to draw a box on part of the picture and select what is inside it.
+On a scatter plot, adding `brush` to the sentence does this
+([Selection](selection.qmd)). In the web edition, the marks inside the box keep
+their color, and the rest are dimmed. `brush` selects a range of values on each
+axis. A network has no axes, so gog refuses `brush`:
 
 ```{r}
 #| error: true
@@ -312,7 +467,7 @@ data(trade_partners) + edge * layout(exporter, importer) + brush + network()
 ```
 
 The message says to select by a column instead. Add a column to your table that
-names the rows you want, and map it with `color()` on the `edge` layer.
+identifies the rows you want, and map it with `color()` on the `edge` layer.
 
 `play` draws one frame for each value of a column, such as a year, and shows the
 frames in order ([Play](play.qmd)). In a network, `play` is valid grammar, but
@@ -350,15 +505,16 @@ is stored as text, since a facet needs a categorical column.
 
 ## In short {#in-short}
 
-This chapter drew a table of relations as a network.
-`edge * layout(from, to) + network()` draws one stroke per row, with the nodes
-placed by the steps between them. `point` and `text` layers use the same
-`layout`, which writes `name` and `degree` for the nodes. An edge maps its own
-row's columns, such as `opacity(billions)`; a node maps only those two. `space()`
-in place of `network()` places the nodes in the cube. gog refuses a layout
-outside those two spaces, a mark other than those three, `x()`, `network()` with
-no layout, an angle on `network()`, a row from a node to itself, a brush and
-`play`. `| facet()` splits a network into panels that share one layout.
+This chapter drew an edge table as a network.
+`edge * layout(from, to) + network()` draws one stroke per row and places the
+nodes by the steps between them. `point` and `text` layers use the same
+`layout`, and map only the `name` and `degree` it writes, unless their rows come
+from a node table, which `layout(country)` reads. An edge maps
+its own row's columns. `space()` in place of `network()` places the nodes in the
+cube. gog refuses a layout outside those two spaces, a mark other than those
+three, `x()`, `network()` with no layout, an angle on `network()`, a row from a
+node to itself, a brush and `play`. `| facet()` splits a network into panels
+with one layout.
 
 ## What comes next {#what-comes-next}
 

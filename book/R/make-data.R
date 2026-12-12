@@ -1574,6 +1574,37 @@ stopifnot(nrow(diamonds) == 53940, !anyNA(diamonds))
 })
 dir.create(.gog_out, showWarnings = FALSE, recursive = TRUE)
 
+# -- The trade table's economies, one row each (Network) ----------------------
+# The node table beside `trade_partners`: each of its fifteen economies with its
+# 2007 row of gapminder (`continent`, `population`, `gdp`). It is made here, after
+# `.gog_out`, because it reads the hand-typed trade table back from that folder. A
+# node table names each node as the edge table writes it, and gapminder writes
+# Korea as "Korea, Rep.", so that one name is changed to the trade table's.
+.trade <- utils::read.csv(file.path(.gog_out, "trade_partners.csv"),
+                          stringsAsFactors = FALSE)
+.traders <- sort(unique(c(.trade$exporter, .trade$importer)))
+trade_countries <- gapminder_2007[, c("country", "continent", "population", "gdp")]
+trade_countries$country[trade_countries$country == "Korea, Rep."] <- "Korea"
+trade_countries <- trade_countries[trade_countries$country %in% .traders, ]
+trade_countries <- trade_countries[order(trade_countries$country), ]
+trade_countries$gdp <- round(trade_countries$gdp)
+rownames(trade_countries) <- NULL
+stopifnot(nrow(trade_countries) == 15, identical(trade_countries$country, .traders))
+
+# A node table with more rows than the edges name (Network): the fifteen, and the
+# four other countries of 2007 with more than 100 million people. No row of
+# `trade_partners` names those four, so each is drawn as a dot with no strokes.
+.populous <- gapminder_2007[gapminder_2007$population > 1e8 &
+                              !gapminder_2007$country %in% c(.traders, "Korea, Rep."),
+                            c("country", "continent", "population", "gdp")]
+.populous$gdp <- round(.populous$gdp)
+more_countries <- rbind(trade_countries, .populous)
+more_countries <- more_countries[order(more_countries$country), ]
+rownames(more_countries) <- NULL
+stopifnot(nrow(more_countries) == 19,
+          setequal(setdiff(more_countries$country, .traders),
+                   c("Bangladesh", "Indonesia", "Nigeria", "Pakistan")))
+
 # `environment()` rather than `globalenv()`: run by Rscript the two are the same,
 # but `sys.source(..., envir = e)` puts the frames in `e` and this wrote zero
 # files in that case — silently, which is the worst way for a generator to fail.

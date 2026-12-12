@@ -1892,6 +1892,7 @@ end
 
 """
     layout(from, to)
+    layout(name)
 
 Place the nodes of a network, computed from a table of links.
 
@@ -1906,6 +1907,15 @@ Three marks can draw this placement, inside [`network`](@ref).
 `text * layout(...) + label(:name)` names them. On the node layers,
 `size(:degree)` and `color(:degree)` read each node's number of links.
 
+With one column, `layout` reads a node table instead: one row per node, and the
+column holds each node's name, spelled as the link table spells it. Give the node layer
+its own table with [`data`](@ref), as in `data(links) + edge * layout(:a, :b) +
+data(people) + point * layout(:person) + color(:team)`. The nodes stand where
+the links place them, and any column of the node table can go on `color`,
+`size` or `label`, beside `degree`. A row that no link names is drawn too, apart
+from the rest. Every name the links state needs a row in the node table, or gog
+refuses the plot and lists the missing names.
+
 The positions mean nothing as quantities: the picture could be mirrored without
 changing what the graph says. So nothing binds to `x`, `y` or `z`. To draw in
 three dimensions, draw it in the cube: `space()` in place of `network()`.
@@ -1913,6 +1923,7 @@ three dimensions, draw it in the cube: `space()` in place of `network()`.
 # Arguments
 - `from`: the column that names the first end of each link, as a symbol.
 - `to`: the column that names the second end of each link, as a symbol.
+- `name`: given alone, the column of a node table that names each node.
 
 Returns an [`Atom`](@ref) that `*` joins to a mark.
 
@@ -1927,6 +1938,15 @@ p = data(links) +
     point * layout(:sender, :receiver) +
     text * layout(:sender, :receiver) * repel + label(:name) +
     network()
+
+# The same people from a table with one row each, colored by their team.
+people = (person = ["Ann", "Bob", "Cy", "Dee"],
+          team = ["Sales", "Sales", "Design", "Design"])
+p = data(links) +
+    edge * layout(:sender, :receiver) +
+    data(people) + point * layout(:person) + color(:team) +
+    data(people) + text * layout(:person) * repel + label(:person) +
+    network()
 ```
 """
 function layout(from, to)
@@ -1934,6 +1954,12 @@ function layout(from, to)
         :transform => "layout",
         :from => column_name(from, "layout"),
         :to => column_name(to, "layout")))
+end
+
+function layout(name)
+    Atom(:transform, Dict{Symbol,Any}(
+        :transform => "layout",
+        :node => column_name(name, "layout")))
 end
 
 """

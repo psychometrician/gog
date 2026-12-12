@@ -290,7 +290,7 @@ China와 India는 인구가 다른 어느 나라보다 몇 배나 많아서, 이
 
 | 마크 | 기본값 | 이유 |
 |---|---|---|
-| `point`와, 겹쳐 그리지 않은 `bar`, `box`, `area` | 0.82 | 마크가 조금 겹칠 수 있고, 겹친 곳이 보입니다 |
+| `point`, `edge`, 그리고 겹쳐 그리지 않은 `bar`, `box`, `area` | 0.82 | 마크가 조금 겹칠 수 있고, 겹친 곳이 보입니다 |
 | [겹쳐 그린 histogram](marks/bar.qmd#overlaid-histograms)처럼 서로 겹쳐 그린 막대, 상자, violin, ribbon | 0.4, 윤곽선은 불투명 | 아래에 깔린 것도 보입니다 |
 | [`flow`](flow.qmd)의 band | 0.45 | band끼리 서로 가로지릅니다 |
 | 강조 표시로 쓰는 [`zone`](marks/zone.qmd) | 0.2 | 뒤에 있는 그래프를 그대로 읽을 수 있습니다 |

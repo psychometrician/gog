@@ -1502,13 +1502,24 @@ not_a_column <- function(args) {
 #' layout(...) + label(name)` names them.  On the node layers, `size(degree)`
 #' and `color(degree)` show that count.
 #'
+#' With one column, `layout` reads a node table instead: one row per node, and
+#' the column holds each node's name, spelled as the edge table spells it.  Give the node
+#' layer its own table with [data()], as in `data(edges) + edge * layout(from,
+#' to) + data(nodes) + point * layout(name) + color(group)`.  The nodes stand
+#' where the edges place them, and any column of the node table can go on
+#' `color`, `size` or `label`, beside `degree`.  A row that no edge names is
+#' drawn too, apart from the rest.  Every name the edges state needs a row in
+#' the node table, or gog refuses the plot and lists the missing names.
+#'
 #' The positions mean nothing as quantities -- the picture can be mirrored
 #' without changing what the graph says -- so nothing binds to `x`, `y` or `z`.
 #' For three dimensions, draw it in the cube: `space()` in place of
 #' `network()`.
 #'
-#' @param from The column naming each edge's first endpoint, bare.
-#' @param to   The column naming each edge's second endpoint, bare.
+#' @param from The column naming each edge's first endpoint, bare.  Given
+#'   alone, the column of a node table that names each node.
+#' @param to   The column naming each edge's second endpoint, bare.  Leave it
+#'   out to read a node table.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples
 #' # Who sends work to whom: the links, the people as points, and their names.
@@ -1519,21 +1530,38 @@ not_a_column <- function(args) {
 #'   point * layout(from, to) +
 #'   text * layout(from, to) * repel + label(name) +
 #'   network()
+#'
+#' # The same people from a table with one row each, colored by their team.
+#' people <- data.frame(person = c("Ann", "Bob", "Cy", "Dee"),
+#'                      team   = c("Sales", "Sales", "Design", "Design"))
+#' p <- data(links) +
+#'   edge * layout(from, to) +
+#'   data(people) + point * layout(person) + color(team) +
+#'   data(people) + text * layout(person) * repel + label(person) +
+#'   network()
 #' @export
 layout <- function(from, to) {
-  ends <- vapply(as.list(substitute(list(from, to)))[-1L], deparse, character(1))
-  if (length(ends) != 2L || missing(from) || missing(to)) {
-    if (!missing(from) && missing(to) &&
-        is.matrix(tryCatch(from, error = function(e) NULL))) {
-      stop("gog: `layout()` takes the two endpoint columns of an edge table, ",
-           "as `layout(from, to)`. A matrix arrived instead, so the call you ",
-           "want is probably `graphics::layout()`, the function this atom's ",
-           "name masks.", call. = FALSE)
-    }
-    stop("gog: `layout()` takes the two endpoint columns, in order \u2014 ",
-         "`layout(from, to)`. One row of the table is one edge, and those ",
-         "columns name the two nodes it connects.", call. = FALSE)
+  if (missing(from)) {
+    stop("gog: `layout()` takes the two endpoint columns of an edge table, ",
+         "in order \u2014 `layout(from, to)`, where one row is one edge \u2014 ",
+         "or the one column of a node table that names each node \u2014 ",
+         "`layout(name)`, where one row is one node.", call. = FALSE)
   }
+  if (missing(to)) {
+    if (is.matrix(tryCatch(from, error = function(e) NULL))) {
+      stop("gog: `layout()` takes the columns of a table, as `layout(from, to)` ",
+           "for an edge table or `layout(name)` for a node table. A matrix ",
+           "arrived instead, so the call you want is probably ",
+           "`graphics::layout()`, the function this atom's name masks.",
+           call. = FALSE)
+    }
+    return(structure(
+      list(type = "transform", transform = "layout",
+           node = deparse(substitute(from))),
+      class = "gog_atom"
+    ))
+  }
+  ends <- vapply(as.list(substitute(list(from, to)))[-1L], deparse, character(1))
   structure(
     list(type = "transform", transform = "layout",
          from = ends[[1L]], to = ends[[2L]]),

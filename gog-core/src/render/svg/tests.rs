@@ -1130,6 +1130,44 @@ fn a_network_draws_axisless_and_each_projection_stands_alone() {
         &net_spec(crate::ir::NetworkView::default()), &net_table()));
 }
 
+/// **A node table draws one glyph per row, where the edges place it** (ruled
+/// 2026-12-11). A node table naming exactly the edges' nodes puts each at the
+/// spot the edge table's own node layer does, a row no edge names is drawn too,
+/// and the table's columns reach the glyphs.
+#[test]
+fn a_node_table_draws_its_rows_at_the_edges_places() {
+    let net = || CoordSpace::Network(crate::ir::NetworkView::default());
+    let mut tables = net_table();
+    tables.insert("nodes".into(), DataFrame::new()
+        .with_str("who", vec!["p".into(), "q".into(), "r".into(), "s".into()])
+        .with_str("kind", vec!["x".into(), "x".into(), "y".into(), "y".into()]));
+    let circles = |svg: &str| -> Vec<String> {
+        svg.split("<circle").skip(1)
+            .map(|c| c.split("r=").next().unwrap_or("").to_string()).collect()
+    };
+    let from_edges = SvgRenderer::default().render(&PlotSpec::new().data("t").coord(net())
+        .layer(Layer::new(Mark::Point).layout("a", "b")), &tables);
+    let from_nodes = SvgRenderer::default().render(&PlotSpec::new().data("t").coord(net())
+        .layer(Layer::new(Mark::Edge).layout("a", "b"))
+        .layer(Layer::new(Mark::Point).node_layout("who").data("nodes")), &tables);
+    let mut want = circles(&from_edges);
+    let mut got = circles(&from_nodes);
+    want.sort();
+    got.sort();
+    assert_eq!(got, want, "each node stands where the edge table's node layer puts it");
+
+    tables.insert("nodes".into(), DataFrame::new()
+        .with_str("who", vec!["p".into(), "q".into(), "r".into(), "s".into(), "t".into()])
+        .with_str("kind", vec!["x".into(), "x".into(), "y".into(), "y".into(), "y".into()]));
+    let mut colored = Layer::new(Mark::Point).node_layout("who").data("nodes");
+    colored.encodings.insert(Channel::Color, ChannelDef::field("kind"));
+    let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").coord(net())
+        .layer(Layer::new(Mark::Edge).layout("a", "b"))
+        .layer(colored), &tables);
+    assert_eq!(circles(&svg).len(), 5, "the row no edge names is drawn too");
+    assert!(svg.contains(">x<") && svg.contains(">y<"), "the node table's column keys a legend");
+}
+
 /// **Stating a viewing angle states the cube** — the ruling
 /// `CoordSpace::Network` records, checked at the pixels: the cube form
 /// draws the glass box and differs from the flat form, and its box carries

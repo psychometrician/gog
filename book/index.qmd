@@ -519,10 +519,15 @@ once, here:
   `class`, `sex`, `age`, `survived`, and `n` (the number of people in each
   group). R's own classic table [@rcore2026], reshaped to long form, and the
   book's table of movement. Every flow diagram with stages reads it.
-- **`trade_partners`**: 22 trade relations between 15 economies, with
+- **`trade_partners`**: 22 trade relations between 15 countries, with
   `exporter`, `importer`, `billions` (the value of the goods traded, in
   billions of dollars, rounded) and `continent` (the continent of the exporter). The book's one table of relations. Every
   network diagram reads it, and so do the arc diagram and the chord diagram.
+  Beside it, **`trade_countries`** has one row for each of the 15 countries,
+  with `country`, `continent`, `population` and `gdp` from `gapminder_2007`. It
+  gives the nodes of a network columns of their own. **`more_countries`** holds
+  the same 15 rows and four more countries that had more than 100 million people
+  in 2007.
 - **`commutes`** and **`spending`**: the book's two tables of parts, where
   every number is one piece of a whole. `commutes` counts how 3,790 people in
   four cities travel to work, with `city`, `mode` and `people`. `spending` is

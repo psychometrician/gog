@@ -102,6 +102,9 @@ at China's dot.
 All three layers use the same `layout(exporter, importer)`, so all three get the
 same positions. That is why every dot is exactly where its strokes end. The Network chapter draws this plot
 again, in [The nodes and their names](../network.qmd#the-nodes-and-their-names).
+A node can also show columns of its own, such as a country's population, from a
+node table with one row for each node. The Network chapter draws such a plot in
+[The node table](../network.qmd#a-table-of-nodes).
 
 The next section draws each stroke with an opacity, a width, a color or a stroke
 pattern from its own row.

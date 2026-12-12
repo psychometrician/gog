@@ -457,7 +457,7 @@ more.
 
 | Mark | Default | Why |
 |---|---|---|
-| `point`, and a `bar`, `box` or `area` on its own | 0.82 | marks may overlap a little, and the overlap shows |
+| `point`, `edge`, and a `bar`, `box` or `area` on its own | 0.82 | marks may overlap a little, and the overlap shows |
 | bars, boxes, violins and ribbons drawn over one another, as in [overlaid histograms](marks/bar.qmd#overlaid-histograms) | 0.4, with an opaque outline | the ones underneath stay visible |
 | the bands of a [`flow`](flow.qmd) | 0.45 | bands cross one another |
 | a highlight [`zone`](marks/zone.qmd) | 0.2 | the plot behind it stays readable |

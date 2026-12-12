@@ -2064,7 +2064,7 @@ def flow(*stages: Column, same_places: bool = False, layered: bool = False,
     )
 
 
-def layout(from_, to):
+def layout(from_, to=None):
     """Place the nodes of a network, computed from a table of links.
 
     The two columns name each row's two ends, and one row of the table is one
@@ -2078,6 +2078,16 @@ def layout(from_, to):
     nodes, and `text * layout(...) + label(col.name)` names them. On the node
     layers, `size(col.degree)` and `color(col.degree)` show that count.
 
+    With one column, `layout` reads a node table instead: one row per node,
+    and the column holds each node's name, spelled as the link table spells it. Give
+    the node layer its own table with `data()`, as in
+    `data(links) + edge * layout(col.a, col.b) + data(people) +
+    point * layout(col.person) + color(col.team)`. The nodes stand where the
+    links place them, and any column of the node table can go on `color`,
+    `size` or `label`, beside `degree`. A row that no link names is drawn
+    too, apart from the rest. Every name the links state needs a row in the
+    node table, or gog refuses the plot and lists the missing names.
+
     The positions mean nothing as quantities (the picture can be mirrored
     without changing what the graph says), so nothing binds to `x`, `y` or
     `z`. For three dimensions, draw it in the cube: `space` in place of
@@ -2088,9 +2098,11 @@ def layout(from_, to):
     from_ : Column
         The column naming each link's first end. It is spelled `from_`
         because `from` is a word Python keeps for itself; the column it names
-        is an ordinary one.
-    to : Column
-        The column naming each link's second end.
+        is an ordinary one. Given alone, the column of a node table that
+        names each node.
+    to : Column, optional
+        The column naming each link's second end. Leave it out to read a
+        node table.
 
     Returns
     -------
@@ -2108,7 +2120,20 @@ def layout(from_, to):
     ...      + point * layout(col.sender, col.receiver)
     ...      + text * layout(col.sender, col.receiver) * repel + label(col.name)
     ...      + network())
+
+    The same people from a table with one row each, colored by their team.
+
+    >>> people = {"person": ["Ann", "Bob", "Cy", "Dee"],
+    ...           "team": ["Sales", "Sales", "Design", "Design"]}
+    >>> p = (data(links)
+    ...      + edge * layout(col.sender, col.receiver)
+    ...      + data(people) + point * layout(col.person) + color(col.team)
+    ...      + data(people) + text * layout(col.person) * repel
+    ...      + label(col.person)
+    ...      + network())
     """
+    if to is None:
+        return Atom("transform", transform="layout", node=column_name(from_, "layout"))
     return Atom(
         "transform",
         transform="layout",

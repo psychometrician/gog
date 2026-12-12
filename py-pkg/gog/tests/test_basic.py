@@ -2448,6 +2448,46 @@ refuses(
     lambda: render_svg(data(trade, name="trade") + point + network()),
 )
 
+# The node table: `layout(col.name)` with one column reads one row per node,
+# placed by the edges. A row no edge names is drawn too, and an edge table's
+# request carries no `node` key.
+nations = {
+    "nation": ["Korea", "Japan", "China", "India", "Laos"],
+    "region": ["East", "East", "East", "South", "South"],
+    "people": [52.0, 125.0, 1410.0, 1430.0, 7.0],
+}
+nodes_web = render_svg(
+    data(trade, name="trade") + edge * layout(col.exporter, col.importer)
+    + data(nations, name="nations") + point * layout(col.nation)
+    + color(col.region) + size(col.people)
+    + data(nations, name="nations") + text * layout(col.nation) + label(col.nation)
+    + network())
+assert ">Laos<" in nodes_web, "a node table's row that no edge names is drawn"
+assert ">South<" in nodes_web, "a node table's own column keys the legend"
+_wired = (data(trade, name="trade") + edge * layout(col.exporter, col.importer)
+          + data(nations, name="nations") + point * layout(col.nation)
+          + network())._wire()[0]["layers"]
+assert _wired[1]["layout"] == {"node": "nation"}, _wired[1]
+assert "node" not in _wired[0]["layout"], "an edge table's layout carries no `node` key"
+_short = {key: values[1:] for key, values in nations.items()}
+refuses(
+    "a node table missing an edge's node",
+    lambda: render_svg(data(trade, name="trade") + edge * layout(col.exporter, col.importer)
+                       + data(_short, name="short") + point * layout(col.nation)
+                       + network()),
+)
+refuses(
+    "a node table with no edges beside it",
+    lambda: render_svg(data(nations, name="nations") + point * layout(col.nation)
+                       + network()),
+)
+try:
+    render_svg(data(trade, name="trade") + edge * layout(col.exporter, col.importer)
+               + data(_short, name="short") + point * layout(col.nation) + network())
+except GogError as error:
+    assert "(`Korea`)" in str(error), f"the missing node is named: {error}"
+ok("`layout(col.name)` reads a node table, placed by the edges")
+
 # --- cluster: the tree of merges, and the seriated tile plot -----------------
 pantry = {
     "food": ["rice", "rice", "lentils", "lentils",

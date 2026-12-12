@@ -1233,9 +1233,14 @@ pub struct FlowSpec {
     pub layered: bool,
 }
 
-/// The two endpoint columns for the `layout` transform (`layout(from, to)`),
-/// carried on the layer beside [`FlowSpec`] and shaped like it: columns rather
-/// than knobs. Present iff the layer carries [`Transform::Layout`].
+/// The columns the `layout` transform reads, carried on the layer beside
+/// [`FlowSpec`] and shaped like it: columns rather than knobs. Present iff the
+/// layer carries [`Transform::Layout`]. Two readings, told apart by how many
+/// columns are named: `layout(from, to)` reads an **edge table**, one row per
+/// edge, and `layout(name)` reads a **node table**, one row per node, the column
+/// naming each node (ruled 2026-12-11, the node table). Both are placed by the one
+/// layout the plot's edges make, so a node table's rows land where the edge
+/// table's names do.
 ///
 /// There is deliberately no algorithm, iteration, or seed field. One
 /// deterministic layout until a measured defect earns a second — §18's `tri`
@@ -1250,6 +1255,18 @@ pub struct LayoutSpec {
     /// The column naming each edge's second endpoint.
     #[serde(default)]
     pub to: String,
+    /// The column of a node table that names each node (`layout(name)`), where
+    /// `from` and `to` are empty. Sent only when set, so an edge table's request
+    /// is the bytes it always was.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub node: String,
+}
+
+impl LayoutSpec {
+    /// A node table's reading: one column, naming each row's node.
+    pub fn reads_nodes(&self) -> bool {
+        !self.node.is_empty()
+    }
 }
 
 /// The two input columns for the `cluster` transform (`cluster(value, over =
@@ -2508,8 +2525,24 @@ impl Layer {
         self.layout = Some(LayoutSpec {
             from: from.to_string(),
             to: to.to_string(),
+            node: String::new(),
         });
         self
+    }
+
+    /// Attach a `layout` transform reading a node table (`point * layout(name)`):
+    /// one row per node, `key` naming it. Placed by the edges another layer's
+    /// two-column `layout` names.
+    pub fn node_layout(mut self, key: &str) -> Self {
+        self.transforms.push(Transform::Layout);
+        self.layout = Some(LayoutSpec { node: key.to_string(), ..LayoutSpec::default() });
+        self
+    }
+
+    /// Whether this layer reads a node table: a `layout` naming one column.
+    pub fn reads_node_table(&self) -> bool {
+        self.transforms.contains(&Transform::Layout)
+            && self.layout.as_ref().is_some_and(LayoutSpec::reads_nodes)
     }
 
     /// Attach a `cluster` transform naming the value column and, when the
@@ -3593,8 +3626,8 @@ impl PlotSpec {
                 fields.extend(f.stages.iter().cloned());
             }
             if let Some(l) = &layer.layout {
-                fields.insert(l.from.clone());
-                fields.insert(l.to.clone());
+                fields.extend([&l.from, &l.to, &l.node].into_iter()
+                    .filter(|c| !c.is_empty()).cloned());
             }
             if let Some(c) = &layer.cluster {
                 fields.extend([&c.value, &c.over].into_iter().flatten().cloned());

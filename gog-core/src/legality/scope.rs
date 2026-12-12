@@ -89,12 +89,15 @@ pub fn resolve_scopes(spec: &PlotSpec) -> PlotSpec {
         // `text * flow(class, survived)` was refused for leaving out the one
         // binding the transform had already made. Supplied here, beside the box's
         // summary, so the check and the renderer agree that the layer has it.
+        // A node table's names are its own column, the one `layout(name)` names.
         if layer.mark == Mark::Text && !layer.encodings.contains_key(&Channel::Label)
             && layer.transforms.iter().any(|t| matches!(t,
                 Transform::Partition | Transform::Flow | Transform::Layout))
         {
-            layer.encodings.insert(
-                Channel::Label, ChannelDef::field(crate::transform::NODE_NAME));
+            let key = layer.layout.as_ref()
+                .filter(|sp| layer.transforms.contains(&Transform::Layout) && sp.reads_nodes())
+                .map_or(crate::transform::NODE_NAME.to_string(), |sp| sp.node.clone());
+            layer.encodings.insert(Channel::Label, ChannelDef::field(key));
         }
     }
     out

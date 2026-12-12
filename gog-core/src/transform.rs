@@ -6895,7 +6895,9 @@ struct GraphLayout {
     edges: Vec<(usize, usize, usize)>,
 }
 
-fn graph_layout(df: &DataFrame, from: &str, to: &str, dims: usize) -> Option<GraphLayout> {
+fn graph_layout(
+    df: &DataFrame, from: &str, to: &str, alone: &[String], dims: usize,
+) -> Option<GraphLayout> {
     let n_rows = df.len();
     let (a, b) = (df.str_col(from)?, df.str_col(to)?);
     let mut nodes: Vec<String> = Vec::new();
@@ -6925,6 +6927,17 @@ fn graph_layout(df: &DataFrame, from: &str, to: &str, dims: usize) -> Option<Gra
             continue;
         };
         edges.push((i, j, r));
+    }
+    // **A node table's names join the graph** (ruled 2026-12-11, the node table).
+    // A name no edge states is a node with no edges, which stands as a part of its
+    // own; a name the edges already state adds nothing, so a node table naming
+    // exactly the edges' nodes places them as the edges alone do.
+    let stated: std::collections::HashSet<String> = nodes.iter().cloned().collect();
+    let mut added: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    for name in alone {
+        if !name.is_empty() && !stated.contains(name) && added.insert(name) {
+            nodes.push(name.clone());
+        }
     }
 
     // **Row order cannot move a node.** The seed below is each node's name, but
@@ -6985,8 +6998,11 @@ fn graph_layout(df: &DataFrame, from: &str, to: &str, dims: usize) -> Option<Gra
     // corners, and the unit-range normalization then shrank each into its own
     // (an 11-node star drew in 78 by 61 px of a 764 by 550 panel). A part is
     // placed exactly as a whole graph is, so a connected graph is one part.
+    // A node with no edges, which only a node table adds, is a part of one: it
+    // has no distance to fit, and the fit would divide nothing by nothing, so it
+    // keeps its seeded place and the packing puts it beside the rest.
     let parts = connected_parts(&nodes, &edges);
-    for part in &parts {
+    for part in parts.iter().filter(|p| p.len() > 1) {
         majorize_part(&mut pos, part, &edges, dims);
     }
     if parts.len() > 1 {
@@ -7007,6 +7023,7 @@ fn graph_layout(df: &DataFrame, from: &str, to: &str, dims: usize) -> Option<Gra
 /// the plot's, while which edges a panel draws, and a node's `degree` there,
 /// stay the panel's. So a node stands in one place in every panel and every
 /// frame, and a panel draws only the relations its own rows state.
+#[derive(Clone)]
 pub struct NodePlaces {
     /// Each node's index into `pos`. A map read by lookup only, never iterated,
     /// so the determinism rule is not at stake.
@@ -7018,7 +7035,15 @@ pub struct NodePlaces {
 /// Place every node of the graph `df`'s rows describe, once. `None` where
 /// [`graph_layout`] draws nothing: fewer than two nodes, or no edge.
 pub fn layout_places(df: &DataFrame, from: &str, to: &str, dims: usize) -> Option<NodePlaces> {
-    let g = graph_layout(df, from, to, dims)?;
+    layout_places_with(df, from, to, &[], dims)
+}
+
+/// [`layout_places`] with the names a node table adds: each one no edge states is
+/// placed as a node with no edges, a part of its own beside the rest.
+pub fn layout_places_with(
+    df: &DataFrame, from: &str, to: &str, alone: &[String], dims: usize,
+) -> Option<NodePlaces> {
+    let g = graph_layout(df, from, to, alone, dims)?;
     let at = g.nodes.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
     Some(NodePlaces { at, pos: g.pos })
 }
@@ -7096,6 +7121,40 @@ pub fn layout_nodes_at(
     let mut out = DataFrame::new()
         .with_str(NODE_NAME, g.nodes.clone())
         .with_float(NODE_DEGREE, g.degree.clone())
+        .with_float(LAYOUT_X, pos.iter().map(|p| p[0]).collect())
+        .with_float(LAYOUT_Y, pos.iter().map(|p| p[1]).collect());
+    if dims > 2 {
+        out = out.with_float(LAYOUT_Z, pos.iter().map(|p| p[2]).collect());
+    }
+    out
+}
+
+/// A node table's projection (`point * layout(name)`): the table's own rows, one
+/// per node, every column carried, at the positions the plot's edges gave each
+/// name, with its `degree` counted over `edges`, the edge table's rows in this
+/// panel. A row with no name, or a name the placement does not hold, is left out;
+/// the check says so first, so nothing is dropped in silence.
+pub fn layout_keys_at(
+    places: &NodePlaces, df: &DataFrame, key: &str, edges: Option<(&DataFrame, &str, &str)>,
+    dims: usize,
+) -> DataFrame {
+    let Some(names) = df.str_col(key) else {
+        return DataFrame::new();
+    };
+    let rows: Vec<usize> = (0..df.len())
+        .filter(|&r| !names[r].is_empty() && places.at.contains_key(&names[r]))
+        .collect();
+    let mut degree: HashMap<&str, f64> = HashMap::new();
+    let graph = edges.and_then(|(e, from, to)| panel_graph(e, from, to));
+    if let Some(g) = &graph {
+        for (name, d) in g.nodes.iter().zip(&g.degree) {
+            degree.insert(name.as_str(), *d);
+        }
+    }
+    let pos: Vec<&Vec<f64>> = rows.iter().map(|&r| &places.pos[places.at[&names[r]]]).collect();
+    let mut out = df.take_rows(&rows)
+        .with_float(NODE_DEGREE, rows.iter()
+            .map(|&r| degree.get(names[r].as_str()).copied().unwrap_or(0.0)).collect())
         .with_float(LAYOUT_X, pos.iter().map(|p| p[0]).collect())
         .with_float(LAYOUT_Y, pos.iter().map(|p| p[1]).collect());
     if dims > 2 {
@@ -8158,6 +8217,39 @@ mod tests {
         }
         assert_eq!(one.float_col(NODE_DEGREE).unwrap(), &[2.0, 1.0, 1.0]);
         assert_eq!(two.float_col(NODE_DEGREE).unwrap(), &[1.0, 2.0, 1.0]);
+    }
+
+    /// **A node table's names join the placement without moving it** (ruled
+    /// 2026-12-11, the node table). Names the edges already state add nothing, so
+    /// every node lands on the same bits as from the edges alone; a name no edge
+    /// states is a node of its own, placed at a finite spot inside the unit range,
+    /// and its degree is 0.
+    #[test]
+    fn a_node_table_places_its_rows_by_the_edges() {
+        for dims in [2usize, 3] {
+            let alone = layout_places(&edge_frame(), "a", "b", dims).unwrap();
+            let named: Vec<String> = ["s", "r", "q", "p"].iter().map(|n| n.to_string()).collect();
+            let same = layout_places_with(&edge_frame(), "a", "b", &named, dims).unwrap();
+            for n in ["p", "q", "r", "s"] {
+                assert_eq!(alone.pos[alone.at[n]], same.pos[same.at[n]], "`{n}` moved in {dims}-D");
+            }
+            let more = layout_places_with(&edge_frame(), "a", "b", &["t".to_string()], dims).unwrap();
+            let t = &more.pos[more.at["t"]];
+            assert!(t.iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v)),
+                "a node with no edges is placed in the unit range: {t:?}");
+        }
+        let nodes = DataFrame::new()
+            .with_str("who", vec!["q".into(), "t".into(), "p".into()])
+            .with_float("size", vec![1.0, 2.0, 3.0]);
+        let places = layout_places_with(
+            &edge_frame(), "a", "b", nodes.str_col("who").unwrap(), 2).unwrap();
+        let out = layout_keys_at(&places, &nodes, "who", Some((&edge_frame(), "a", "b")), 2);
+        assert_eq!(out.str_col("who").unwrap(), nodes.str_col("who").unwrap(),
+            "the node table's own rows, in its own order");
+        assert_eq!(out.float_col("size").unwrap(), &[1.0, 2.0, 3.0], "its columns are carried");
+        assert_eq!(out.float_col(NODE_DEGREE).unwrap(), &[2.0, 0.0, 2.0], "degree from the edges");
+        assert!(out.float_col(LAYOUT_X).unwrap().iter().all(|v| v.is_finite()));
+        assert!(out.str_col(NODE_NAME).is_none(), "a node table writes no `name`");
     }
 
     /// **The aggregation family is one list, named in two places, and they must agree.**

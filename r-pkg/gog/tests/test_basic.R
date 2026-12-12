@@ -5139,6 +5139,48 @@ refuses("a network with no layout in it",
         render_svg(data(trade) + point + network()),
         "edge * layout(from, to) + network()")
 
+# --- the node table: one row per node, placed by the edges -------------------
+# `layout(name)` with one column reads a node table. Its rows stand where the
+# edges place them, any of its columns can be mapped, and a row no edge names
+# is drawn too. An edge table's request is the bytes it was, with no `node` key.
+nations <- data.frame(
+  nation = c("Korea", "Japan", "China", "India", "Laos"),
+  region = c("East", "East", "East", "South", "South"),
+  people = c(52, 125, 1410, 1430, 7)
+)
+nodes_web <- render_svg(data(trade) + edge * layout(exporter, importer) +
+                          data(nations) + point * layout(nation) +
+                          color(region) + size(people) +
+                          data(nations) + text * layout(nation) + label(nation) +
+                          network())
+if (!grepl(">Laos<", nodes_web, fixed = TRUE))
+  stop("FAIL: a node table's row that no edge names is drawn")
+if (!grepl(">South<", nodes_web, fixed = TRUE))
+  stop("FAIL: a node table's own column keys the legend")
+one_wire <- jsonlite::fromJSON(gog:::wire_json(data(trade) +
+  edge * layout(exporter, importer) + data(nations) + point * layout(nation) +
+  network()), simplifyVector = FALSE)
+if (!identical(one_wire$spec$layers[[2]]$layout, list(node = "nation")))
+  stop("FAIL: `layout(nation)` sends the node table's column alone")
+if (!is.null(one_wire$spec$layers[[1]]$layout$node))
+  stop("FAIL: an edge table's layout carries no `node` key")
+refuses("a node table missing an edge's node",
+        render_svg(data(trade) + edge * layout(exporter, importer) +
+                     data(nations[-1, ]) + point * layout(nation) + network()),
+        "(`Korea`)")
+refuses("a node table with no edges beside it",
+        render_svg(data(nations) + point * layout(nation) + network()),
+        "which no layer names")
+refuses("a node table's `label(name)`",
+        render_svg(data(trade) + edge * layout(exporter, importer) +
+                     data(nations) + text * layout(nation) + label(name) +
+                     network()),
+        "write `label(nation)`")
+refuses("`layout()` with no column",
+        layout(),
+        "`layout(name)`, where one row is one node")
+cat("PASS: `layout(name)` reads a node table, placed by the edges\n")
+
 # --- cluster: the tree of merges, and the seriated tile plot -----------------
 # One statistic, two readings: `path * cluster` draws the elbows with the merge
 # distance on the unbound axis, `zone * cluster` reorders a tile plot's slots

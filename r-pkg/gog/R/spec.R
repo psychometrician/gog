@@ -189,9 +189,11 @@ carry_partition_params <- function(layer, tr) {
     if (isTRUE(tr$same_places)) layer$flow$same_places <- TRUE
     if (isTRUE(tr$layered)) layer$flow$layered <- TRUE
   }
-  # And a layout its two endpoints.
+  # And a layout its two endpoints, or a node table's one name column, sent
+  # alone so an edge table's request is the bytes it always was.
   if (identical(tr$transform, "layout")) {
-    layer$layout <- list(from = tr$from, to = tr$to)
+    layer$layout <- if (!is.null(tr$node)) list(node = tr$node)
+                    else list(from = tr$from, to = tr$to)
   }
   # And a cluster its value and profile columns — either may be absent, and an
   # absent half simply does not reach the wire, `bounds`'s own convention. Both

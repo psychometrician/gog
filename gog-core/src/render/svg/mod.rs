@@ -1164,10 +1164,42 @@ impl SvgRenderer {
             crate::ir::CoordSpace::Network(v) if v.cube() => 3,
             _ => 2,
         };
+        //
+        // **A node table makes the placement the plot's** (ruled 2026-12-11, the
+        // node table). Its rows are placed by another layer's edges, so the plot
+        // places once: the first edge table's rows, with every name a node table
+        // adds. The check refuses a node table beside two different edge tables,
+        // so the first is the only one. With no node table each layer places
+        // itself, as it always has.
+        let edge_layer = spec.layers.iter().position(|l| {
+            l.transforms.contains(&Transform::Layout) && !l.reads_node_table()
+        });
+        let node_tables = spec.layers.iter().any(Layer::reads_node_table);
+        let plot_places: Option<crate::transform::NodePlaces> = match (node_tables, edge_layer) {
+            (true, Some(ei)) => (|| {
+                let edges = &spec.layers[ei];
+                let lay = edges.layout.as_ref()?;
+                let base = prepared(edges, &[])?;
+                let alone: Vec<String> = spec.layers.iter()
+                    .filter(|l| l.reads_node_table())
+                    .filter_map(|l| {
+                        let key = &l.layout.as_ref()?.node;
+                        Some(prepared(l, &[])?.str_col(key)?.clone())
+                    })
+                    .flatten()
+                    .collect();
+                crate::transform::layout_places_with(
+                    &base, &lay.from, &lay.to, &alone, layout_dims)
+            })(),
+            _ => None,
+        };
         let layer_places: Vec<Option<crate::transform::NodePlaces>> = spec.layers.iter()
             .map(|layer| {
                 if !layer.transforms.contains(&Transform::Layout) {
                     return None;
+                }
+                if node_tables {
+                    return plot_places.clone();
                 }
                 let lay = layer.layout.as_ref()?;
                 let base = prepared(layer, &[])?;
@@ -1366,6 +1398,21 @@ impl SvgRenderer {
                         let Some(places) = layer_places[li].as_ref() else {
                             return DataFrame::new();
                         };
+                        // A node table's rows at the plot's places, each node's
+                        // degree counted over the edge table's rows in this panel.
+                        if let Some(key) = layer.layout.as_ref()
+                            .filter(|sp| sp.reads_nodes()).map(|sp| sp.node.clone())
+                        {
+                            let edges = edge_layer.and_then(|ei| {
+                                let e = &spec.layers[ei];
+                                let sp = e.layout.as_ref()?;
+                                Some((prepared(e, panel_rows)?, sp.from.clone(), sp.to.clone()))
+                            });
+                            return crate::transform::layout_keys_at(
+                                places, &base, &key,
+                                edges.as_ref().map(|(e, f, t)| (e, f.as_str(), t.as_str())),
+                                layout_dims);
+                        }
                         return match layer.mark {
                             Mark::Edge => crate::transform::layout_edges_at(
                                 places, &base, &from, &to, layout_dims),

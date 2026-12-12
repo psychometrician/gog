@@ -906,7 +906,8 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             if *channel == Channel::Label
                 && (layer.transforms.contains(&Transform::Partition)
                     || layer.transforms.contains(&Transform::Flow)
-                    || layer.transforms.contains(&Transform::Layout))
+                    || (layer.transforms.contains(&Transform::Layout)
+                        && !layer.reads_node_table()))
                 && *field == crate::transform::NODE_NAME
             {
                 continue;
@@ -918,9 +919,27 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // outputs, `color(count)`'s counterpart on the node readers.
             if layer.transforms.contains(&Transform::Layout)
                 && matches!(layer.mark, Mark::Point | Mark::Text)
-                && (*field == crate::transform::NODE_NAME
+                && ((*field == crate::transform::NODE_NAME && !layer.reads_node_table())
                     || *field == crate::transform::NODE_DEGREE)
             {
+                continue;
+            }
+            // On a node table a node's name is the column `layout(...)` names, and
+            // no column called `name` is written, so the commonest slip gets its
+            // own direction rather than "check the spelling".
+            if layer.reads_node_table()
+                && *field == crate::transform::NODE_NAME
+                && df.is_some_and(|d| actual_type(d, field).is_none())
+            {
+                let key = layer.layout.as_ref().map(|sp| sp.node.as_str()).unwrap_or("");
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `{c}(name)` names a column this node table does not have. \
+                         A node table names each node in its own column, the one \
+                         `layout({key})` names: write `{c}({key})`."
+                    ),
+                });
                 continue;
             }
 
@@ -1671,6 +1690,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     check_map(&mut out, spec, data);
     check_nest(&mut out, spec, data);
     check_network(&mut out, spec);
+    check_node_tables(&mut out, spec, data);
     check_theme(&mut out, spec);
 
     // A stroke or an outline through several rows at one `x`, joined in x order:

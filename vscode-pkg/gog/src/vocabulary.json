@@ -1228,6 +1228,12 @@
       "at",
       "load"
     ],
+    "more_countries": [
+      "country",
+      "continent",
+      "population",
+      "gdp"
+    ],
     "mpg": [
       "manufacturer",
       "model",
@@ -1485,6 +1491,12 @@
       "age",
       "survived",
       "n"
+    ],
+    "trade_countries": [
+      "country",
+      "continent",
+      "population",
+      "gdp"
     ],
     "trade_partners": [
       "exporter",

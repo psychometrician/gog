@@ -859,19 +859,39 @@ pub(super) fn check_layout(
         return;
     }
 
-    // 2. The atom with too little named.
+    // 2. The atom with too little named. Two readings, told apart by how many
+    //    columns are named (ruled 2026-12-11, the node table): two read an edge
+    //    table, one a node table. Anything else names neither.
+    let edges_named = |sp: &crate::ir::LayoutSpec| !sp.from.is_empty() && !sp.to.is_empty();
     let Some(lay) = layer.layout.as_ref()
-        .filter(|sp| !sp.from.is_empty() && !sp.to.is_empty())
+        .filter(|sp| edges_named(sp) != sp.reads_nodes())
     else {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
-            message: "gog: `layout` takes the two endpoint columns, in order — \
-                      `layout(from, to)`. One row of the table is one edge, and \
-                      those columns name the two nodes it connects."
+            message: "gog: `layout` takes the two endpoint columns of an edge table, \
+                      in order — `layout(from, to)`, where one row is one edge — or \
+                      the one column of a node table that names each node — \
+                      `layout(name)`, where one row is one node."
                 .to_string(),
         });
         return;
     };
+
+    // 2b. A node table on the mark that draws connections. An edge has two ends,
+    //     and a row of a node table names one node.
+    if lay.reads_nodes() && layer.mark == Mark::Edge {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `edge * layout({0})` names one column, which reads a table of \
+                 nodes, one row per node, and an `edge` connects two. Draw the \
+                 connections from the edge table, `edge * layout(<from>, <to>)`, and \
+                 the node table's rows with `point * layout({0})`.",
+                lay.node,
+            ),
+        });
+        return;
+    }
 
     // 3. The space. A layout's positions mean nothing on data axes, so they
     //    draw only in the space that abolishes them.
@@ -926,7 +946,11 @@ pub(super) fn check_layout(
     //    commonest thing to write, and a column of the edge table there drew a
     //    `text` layer with nothing in it, silently (§12). The layout's output has
     //    no such column to read the strings from.
-    if matches!(layer.mark, Mark::Point | Mark::Text) {
+    //
+    //    A node table's layer is not asked: its rows are the nodes, so any of
+    //    its columns is something a node has, and the ordinary column checks
+    //    judge it.
+    if matches!(layer.mark, Mark::Point | Mark::Text) && !lay.reads_nodes() {
         for (ch, def) in &layer.encodings {
             if matches!(ch, Channel::Play) {
                 continue;
@@ -942,8 +966,10 @@ pub(super) fn check_layout(
                          has, and a node has two things: its `name`, and its \
                          `degree`, the count of its relations. A column of the edge \
                          table belongs to the edges, not to the nodes this `{}` \
-                         layer draws. Name each node with `label(name)`.",
-                        def.field, mark_name(&layer.mark),
+                         layer draws. Name each node with `label(name)`. For facts \
+                         about the nodes themselves, draw them from a table with one \
+                         row per node: `+ data(<nodes>) + {} * layout(<name column>)`.",
+                        def.field, mark_name(&layer.mark), mark_name(&layer.mark),
                     ),
                 });
                 continue;
@@ -958,8 +984,10 @@ pub(super) fn check_layout(
                          has, and a node has two things: its `name`, and its \
                          `degree`, the count of its relations. A column of the \
                          edge table belongs to the edges; map it on the `edge` \
-                         layer.",
-                        channel_name(ch), def.field,
+                         layer. For facts about the nodes themselves, draw them from \
+                         a table with one row per node: `+ data(<nodes>) + {} * \
+                         layout(<name column>)`.",
+                        channel_name(ch), def.field, mark_name(&layer.mark),
                     ),
                 });
             }
@@ -967,6 +995,11 @@ pub(super) fn check_layout(
     }
 
     let Some(df) = df else { return };
+
+    if lay.reads_nodes() {
+        check_node_table(out, spec, df, layer, &lay.node);
+        return;
+    }
 
     // 7. An endpoint column that is not there, or is not a category.
     for col in [lay.from.as_str(), lay.to.as_str()] {
@@ -1035,6 +1068,200 @@ pub(super) fn check_layout(
                 ),
             });
         }
+    }
+}
+
+/// A node table's own facts (ruled 2026-12-11, the node table): the name column is
+/// there and holds categories, each node is one row, a row with no name is left
+/// out with a count, and the table has no `degree` of its own for the layout's to
+/// collide with.
+fn check_node_table(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer, key: &str,
+) {
+    match actual_type(df, key) {
+        None => {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `layout({key})` names a column this table does not have. \
+                     With one column, `layout` reads a node table: one row per node, \
+                     and that column names it."
+                ),
+            });
+            return;
+        }
+        Some(VarType::Continuous) => {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `layout({key})` names a continuous column, and a node is a \
+                     *name* the edge table's rows share. Name the column that holds \
+                     each node's name, spelled as the edge table spells it."
+                ),
+            });
+            return;
+        }
+        _ => {}
+    }
+    let table = layer.data.as_ref().or(spec.data.as_ref())
+        .map(|t| format!(" `{t}`")).unwrap_or_default();
+    if df.str_col(crate::transform::NODE_DEGREE).is_some()
+        || df.float_col(crate::transform::NODE_DEGREE).is_some()
+    {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: the node table{table} has a column called `degree`, and `layout` \
+                 writes each node's `degree`, the count of its edges, under that name. \
+                 Rename the table's column in the host language, so each name says one \
+                 thing."
+            ),
+        });
+        return;
+    }
+    let Some(names) = df.str_col(key) else { return };
+    let mut seen: HashMap<&str, usize> = HashMap::new();
+    let mut twice: Vec<&str> = Vec::new();
+    for name in names.iter().filter(|n| !n.is_empty()) {
+        let count = seen.entry(name.as_str()).or_insert(0);
+        *count += 1;
+        if *count == 2 {
+            twice.push(name.as_str());
+        }
+    }
+    if !twice.is_empty() {
+        // Sorted, as the list of missing names is, so a message reads the same
+        // whatever order the table's rows are in.
+        twice.sort_unstable();
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: {} name(s) appear on more than one row of the node table{table} \
+                 ({}), and a node is one row. Keep one row for each in the host \
+                 language.",
+                twice.len(), name_list(&twice),
+            ),
+        });
+        return;
+    }
+    let missing = names.iter().filter(|n| n.is_empty()).count();
+    if missing > 0 {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Assumption,
+            message: format!(
+                "gog: {missing} of {} row(s) of the node table{table} have no name in \
+                 `{key}` and were left out — a node is placed by its name.",
+                df.len(),
+            ),
+        });
+    }
+}
+
+/// Up to five names, in backticks, with the count of the rest.
+fn name_list(names: &[&str]) -> String {
+    let shown: Vec<String> = names.iter().take(5).map(|n| format!("`{n}`")).collect();
+    match names.len() {
+        n if n > 5 => format!("{}, and {} more", shown.join(", "), n - 5),
+        _ => shown.join(", "),
+    }
+}
+
+/// What a node table needs from the rest of the plot (ruled 2026-12-11, the node
+/// table): edges to be placed by, one edge table to name them, and every name those
+/// edges state. Asked once for the plot, since it reads two layers' tables.
+pub(super) fn check_node_tables(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
+) {
+    // An `edge` given one column is refused on its own layer, so only the node
+    // readers are asked here.
+    let node_layers: Vec<&Layer> = spec.layers.iter()
+        .filter(|l| l.reads_node_table() && matches!(l.mark, Mark::Point | Mark::Text))
+        .collect();
+    if node_layers.is_empty() {
+        return;
+    }
+    let table_of = |l: &Layer| l.data.as_ref().or(spec.data.as_ref()).cloned();
+    let edge_layers: Vec<&Layer> = spec.layers.iter()
+        .filter(|l| l.transforms.contains(&Transform::Layout) && !l.reads_node_table())
+        .filter(|l| l.layout.as_ref().is_some_and(|sp| !sp.from.is_empty() && !sp.to.is_empty()))
+        .collect();
+
+    // 1. Edges to be placed by (Law 7): a node table alone names nodes and
+    //    nothing that connects them, so nothing says where any of them goes.
+    let Some(first) = edge_layers.first() else {
+        let key = node_layers[0].layout.as_ref().map(|sp| sp.node.as_str()).unwrap_or("");
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `layout({key})` reads a table of nodes, and the nodes are placed by \
+                 the edges between them, which no layer names. Add the edge table's \
+                 layer: `+ data(<edges>) + edge * layout(<from>, <to>)`."
+            ),
+        });
+        return;
+    };
+
+    // 2. One network: every edge layer names the same edges, so the plot has
+    //    one placement to give the node table.
+    let lay = first.layout.as_ref().cloned().unwrap_or_default();
+    let edge_table = table_of(first);
+    let other = edge_layers.iter().find(|l| {
+        let sp = l.layout.as_ref().cloned().unwrap_or_default();
+        table_of(l) != edge_table || sp.from != lay.from || sp.to != lay.to
+    });
+    if let Some(other) = other {
+        let sp = other.layout.as_ref().cloned().unwrap_or_default();
+        let named = |t: &Option<String>| t.as_ref().map(|t| format!(" of `{t}`")).unwrap_or_default();
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: this plot draws a node table, and its layers name two sets of \
+                 edges: `layout({}, {})`{} and `layout({}, {})`{}. A node table is \
+                 placed by one network, so name the same edge table and columns on \
+                 every layer.",
+                lay.from, lay.to, named(&edge_table), sp.from, sp.to, named(&table_of(other)),
+            ),
+        });
+        return;
+    }
+
+    // 3. Every name the edges state is a row of each node table: a node the
+    //    table lacks would draw at a place with nothing of the table's to show.
+    let Some(edges) = edge_table.as_ref().and_then(|t| data.get(t)) else { return };
+    let (Some(a), Some(b)) = (edges.str_col(&lay.from), edges.str_col(&lay.to)) else { return };
+    for layer in node_layers {
+        let Some(key) = layer.layout.as_ref().map(|sp| sp.node.as_str()) else { continue };
+        let Some(df) = table_of(layer).and_then(|t| data.get(&t)) else { continue };
+        let Some(names) = df.str_col(key) else { continue };
+        let has: std::collections::HashSet<&str> = names.iter().map(String::as_str).collect();
+        let mut lacking: Vec<&str> = Vec::new();
+        for (x, y) in a.iter().zip(b) {
+            if x.is_empty() || y.is_empty() || x == y {
+                continue;
+            }
+            for name in [x.as_str(), y.as_str()] {
+                if !has.contains(name) && !lacking.contains(&name) {
+                    lacking.push(name);
+                }
+            }
+        }
+        if lacking.is_empty() {
+            continue;
+        }
+        lacking.sort_unstable();
+        let nodes = table_of(layer).map(|t| format!("`{t}`")).unwrap_or("the node table".into());
+        let edges_name = edge_table.as_ref().map(|t| format!("`{t}`"))
+            .unwrap_or("the edge table".into());
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: {} node(s) named in {edges_name} have no row in {nodes} ({}), so \
+                 nothing of the node table could be drawn for them. Add a row for each \
+                 to {nodes}, with the name spelled as {edges_name} spells it, or remove \
+                 their edges in the host language.",
+                lacking.len(), name_list(&lacking),
+            ),
+        });
     }
 }
 

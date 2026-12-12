@@ -240,7 +240,9 @@ pub fn written_column(spec: &PlotSpec, layer: &Layer, field: &str) -> Option<Var
         return Some(VarType::Discrete);
     }
     if ts.contains(&Transform::Layout) && matches!(layer.mark, Mark::Point | Mark::Text) {
-        if field == NODE_NAME {
+        // A node table names its nodes in a column of its own, so `name` is
+        // written only for the nodes an edge table states.
+        if field == NODE_NAME && !layer.reads_node_table() {
             return Some(VarType::Discrete);
         }
         if field == NODE_DEGREE {

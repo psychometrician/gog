@@ -2606,7 +2606,43 @@ test("`edge`, `point` and `text` read one layout in `network()`", () => {
     layer(edge, layout(col.exporter, col.importer)))), /network\(\)/);
   refuses(() => render_svg(plot(data(trade, { name: "trade" }),
     layer(point), network())), /edge \* layout\(from, to\)/);
-  refuses(() => layout(col.exporter), /two endpoint columns/);
+  refuses(() => layout(), /`layout\(col\.name\)`, where one row is one node/);
+});
+
+// The node table: `layout(col.name)` with one column reads one row per node,
+// placed by the edges. A row no edge names is drawn too, and an edge table's
+// request carries no `node` key.
+test("`layout(col.name)` reads a node table, placed by the edges", () => {
+  const trade = {
+    exporter: ["Korea", "Korea", "Japan", "China"],
+    importer: ["Japan", "China", "China", "India"],
+  };
+  const nations = {
+    nation: ["Korea", "Japan", "China", "India", "Laos"],
+    region: ["East", "East", "East", "South", "South"],
+    people: [52, 125, 1410, 1430, 7],
+  };
+  const web = render_svg(plot(data(trade, { name: "trade" }),
+    layer(edge, layout(col.exporter, col.importer)),
+    data(nations, { name: "nations" }), layer(point, layout(col.nation)),
+    color(col.region), size(col.people),
+    data(nations, { name: "nations" }), layer(text, layout(col.nation)), label(col.nation),
+    network()));
+  assert.match(web, />Laos</, "a node table's row that no edge names is drawn");
+  assert.match(web, />South</, "a node table's own column keys the legend");
+  const p = plot(data(trade, { name: "trade" }),
+    layer(edge, layout(col.exporter, col.importer)),
+    data(nations, { name: "nations" }), layer(point, layout(col.nation)), network());
+  assert.deepEqual(p.spec.layers[1].layout, { node: "nation" });
+  assert.equal(p.spec.layers[0].layout.node, undefined,
+    "an edge table's layout carries no `node` key");
+  const short = Object.fromEntries(Object.entries(nations).map(([k, v]) => [k, v.slice(1)]));
+  refuses(() => render_svg(plot(data(trade, { name: "trade" }),
+    layer(edge, layout(col.exporter, col.importer)),
+    data(short, { name: "short" }), layer(point, layout(col.nation)), network())),
+    /\(`Korea`\)/);
+  refuses(() => render_svg(plot(data(nations, { name: "nations" }),
+    layer(point, layout(col.nation)), network())), /which no layer names/);
 });
 
 // --- cluster: the tree of merges, and the seriated tile plot -----------------

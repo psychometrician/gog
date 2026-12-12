@@ -2895,9 +2895,21 @@ export declare function flow(...stages: Column[] | [...stages: Column[], options
  * so nothing binds to `x`, `y` or `z`. For three dimensions, draw it in the
  * cube: `space()` in place of `network()`.
  *
- * @param {Column} from The column naming each edge's first end.
- * @param {Column} to The column naming each edge's second end.
- * @returns {Atom} The transform, with its two columns.
+ * With one column, `layout` reads a node table instead: one row per node, and
+ * the column holds each node's name, spelled as the edge table spells it. Give the node
+ * layer its own table by writing `data()` just before it, as in
+ * `data(people), layer(point, layout(col.person))` after the edges' layer.
+ * The nodes stand where the edges
+ * place them, and any column of the node table can go on `color`, `size` or
+ * `label`, beside `degree`. A row that no edge names is drawn too, apart from
+ * the rest. Every name the edges state needs a row in the node table, or gog
+ * refuses the plot and lists the missing names.
+ *
+ * @param {Column} from The column naming each edge's first end. Given alone,
+ *   the column of a node table that names each node.
+ * @param {Column} [to] The column naming each edge's second end. Leave it out
+ *   to read a node table.
+ * @returns {Atom} The transform, with its columns.
  *
  * @example
  * const links = {
@@ -2911,8 +2923,18 @@ export declare function flow(...stages: Column[] | [...stages: Column[], options
  *   layer(point, layout(col.sender, col.receiver)),
  *   layer(text, layout(col.sender, col.receiver), repel), label(col.name),
  *   network());
+ *
+ * // The same people from a table with one row each, colored by their team.
+ * const people = {
+ *   person: ["Ann", "Bob", "Cy", "Dee"],
+ *   team: ["Sales", "Sales", "Design", "Design"],
+ * };
+ * const q = plot(data(links),
+ *   layer(edge, layout(col.sender, col.receiver)),
+ *   data(people), layer(point, layout(col.person)), color(col.team),
+ *   network());
  */
-export declare function layout(from: Column, to: Column): Atom;
+export declare function layout(from: Column, to?: Column): Atom;
 
 /**
  * A transform: join the closest leaves, one pair at a time, into a tree.

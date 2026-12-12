@@ -54,12 +54,18 @@ the lowest and the highest `life` of its countries and their number.
 `landlocked`: `TRUE` for the 26 countries with no coastline in 2007. `world_median` is the median `life` of the
 142 countries in `gapminder_2007`, rounded to one decimal. `japan_measures` holds
 Japan's `life` and `gdp` from `gm_all`, one row for each year and measure, with
-`life` rounded to one decimal and `gdp` to whole dollars.
+`life` rounded to one decimal and `gdp` to whole dollars. `trade_countries` holds
+the 2007 rows of the fifteen countries `trade_partners` names, with `gdp` rounded
+to whole dollars and "Korea, Rep." written as `Korea`, as the trade table writes it.
+`more_countries` holds the same fifteen rows and four more, with `gdp` rounded the
+same way. The four are the 2007 rows of Bangladesh, Indonesia, Nigeria and
+Pakistan, which had more than 100 million people.
 
 `gm_all` · `gapminder_2007` · `gapminder_asia` · `asia_2007` · `gm_asia` · `gm_continents` · `gm_eras` ·
 `gm_europe` · `gm_europe_cdf` · `gm_twelve` · `gm_twelve_2007` · `gm_twelve_ends` · `gm_twelve_gap` ·
 `gm_four` · `gm_logged` · `gm_past60` · `gm_populous` · `gm_sizes` · `gm_landlocked` · `gm_top` · `recent` · `three_continents` ·
-`two_readings` · `world_median` · `continents_2007` · `continent_means` · `life_ranges` · `japan_measures`
+`two_readings` · `world_median` · `continents_2007` · `continent_means` · `life_ranges` · `japan_measures` ·
+`trade_countries` · `more_countries`
 
 `population_spikes`, `filled`, `eras` and `enclave` draw on this table and on
 Natural Earth's, below. `population_spikes` is a country's population set at the

@@ -499,11 +499,15 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
   `class`, `sex`, `age`, `survived`, `n`(집단별 인원수)입니다.
   R에 기본으로 들어 있는 고전적인 데이터 [@rcore2026]를 긴 형태(long form)로 바꾼 것으로, 이 책에서
   이동을 다루는 데이터입니다. 단계가 있는 flow diagram은 모두 이 데이터를 씁니다.
-- **`trade_partners`**: 15개 경제권 사이의 무역 관계 22건으로, 열은
+- **`trade_partners`**: 15개 나라 사이의 무역 관계 22건으로, 열은
   `exporter`, `importer`, `billions`(거래한 상품의 가치를 10억 달러 단위로
   반올림한 값), `continent`(수출국이 속한 대륙)입니다. 이 책에서 관계를 다루는 데이터는 이것 하나뿐입니다. network
   diagram은 모두 이 데이터를 쓰고, arc diagram과 chord diagram도
-  이 데이터를 씁니다.
+  이 데이터를 씁니다. 그 옆의 **`trade_countries`**에는 15개 나라마다 행이
+  하나씩 있고, 열은 `gapminder_2007`에서 가져온 `country`, `continent`,
+  `population`, `gdp`입니다. 네트워크의 노드에 그 노드만의 열을 줄 때 씁니다.
+  **`more_countries`**에는 같은 15개 행과 함께, 2007년에 인구가 1억 명이 넘은
+  네 나라가 더 들어 있습니다.
 - **`commutes`**와 **`spending`**: 이 책에서 부분과 전체를 다루는 두 데이터로, 모든 수가
   전체의 일부를 이룹니다. `commutes`는 네 도시에서 3,790명이 어떤 수단으로 출근하는지 센
   데이터로, 열은 `city`, `mode`, `people`입니다. `spending`은 한 가구의 한 달 지출이며,

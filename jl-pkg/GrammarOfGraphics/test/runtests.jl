@@ -2268,6 +2268,43 @@ end
                         point + network()) "edge * layout(from, to)"
 end
 
+# The node table: `layout(:name)` with one column reads one row per node, placed
+# by the edges. A row no edge names is drawn too, and an edge table's request
+# carries no `node` key.
+@testset "node table — one row per node, placed by the edges" begin
+    trade = Dict(
+        :exporter => ["Korea", "Korea", "Japan", "China"],
+        :importer => ["Japan", "China", "China", "India"],
+    )
+    nations = Dict(
+        :nation => ["Korea", "Japan", "China", "India", "Laos"],
+        :region => ["East", "East", "East", "South", "South"],
+        :people => [52.0, 125.0, 1410.0, 1430.0, 7.0],
+    )
+    gsize = GrammarOfGraphics.size
+    web = render_svg(data(trade, name = "trade") + edge * layout(:exporter, :importer) +
+                     data(nations, name = "nations") + point * layout(:nation) +
+                     color(:region) + gsize(:people) +
+                     data(nations, name = "nations") + text * layout(:nation) +
+                     label(:nation) + network())
+    @test occursin(">Laos<", web)
+    @test occursin(">South<", web)
+    wired, _ = GrammarOfGraphics.wire(data(trade, name = "trade") +
+                                      edge * layout(:exporter, :importer) +
+                                      data(nations, name = "nations") +
+                                      point * layout(:nation) + network())
+    @test Dict(String(k) => v for (k, v) in wired["layers"][2]["layout"]) ==
+          Dict("node" => "nation")
+    @test !haskey(wired["layers"][1]["layout"], "node") &&
+          !haskey(wired["layers"][1]["layout"], :node)
+    short = Dict(k => v[2:end] for (k, v) in nations)
+    @refuses render_svg(data(trade, name = "trade") + edge * layout(:exporter, :importer) +
+                        data(short, name = "short") + point * layout(:nation) +
+                        network()) "(`Korea`)"
+    @refuses render_svg(data(nations, name = "nations") + point * layout(:nation) +
+                        network()) "which no layer names"
+end
+
 @testset "cluster — the tree of merges, and the seriated tile plot" begin
     pantry = Dict(
         :food => ["rice", "rice", "lentils", "lentils",

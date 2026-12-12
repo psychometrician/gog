@@ -7,9 +7,11 @@
 layout(from, to)
 }
 \arguments{
-\item{from}{The column naming each edge's first endpoint, bare.}
+\item{from}{The column naming each edge's first endpoint, bare.  Given
+alone, the column of a node table that names each node.}
 
-\item{to}{The column naming each edge's second endpoint, bare.}
+\item{to}{The column naming each edge's second endpoint, bare.  Leave it
+out to read a node table.}
 }
 \value{
 A \code{gog_atom} joined to a mark with \code{*}.
@@ -25,6 +27,14 @@ languages, so one table is one picture wherever it is drawn.
 Three marks can draw this placement, inside \code{\link[=network]{network()}}.  \code{edge * layout(from, to)} draws the connections, \code{point * layout(...)} the nodes, and \code{text * layout(...) + label(name)} names them.  On the node layers, \code{size(degree)}
 and \code{color(degree)} show that count.
 
+With one column, \code{layout} reads a node table instead: one row per node, and
+the column holds each node's name, spelled as the edge table spells it.  Give the node
+layer its own table with \code{\link[=data]{data()}}, as in \code{data(edges) + edge * layout(from, to) + data(nodes) + point * layout(name) + color(group)}.  The nodes stand
+where the edges place them, and any column of the node table can go on
+\code{color}, \code{size} or \code{label}, beside \code{degree}.  A row that no edge names is
+drawn too, apart from the rest.  Every name the edges state needs a row in
+the node table, or gog refuses the plot and lists the missing names.
+
 The positions mean nothing as quantities -- the picture can be mirrored
 without changing what the graph says -- so nothing binds to \code{x}, \code{y} or \code{z}.
 For three dimensions, draw it in the cube: \code{space()} in place of
@@ -38,5 +48,14 @@ p <- data(links) +
   edge * layout(from, to) +
   point * layout(from, to) +
   text * layout(from, to) * repel + label(name) +
+  network()
+
+# The same people from a table with one row each, colored by their team.
+people <- data.frame(person = c("Ann", "Bob", "Cy", "Dee"),
+                     team   = c("Sales", "Sales", "Design", "Design"))
+p <- data(links) +
+  edge * layout(from, to) +
+  data(people) + point * layout(person) + color(team) +
+  data(people) + text * layout(person) * repel + label(person) +
   network()
 }

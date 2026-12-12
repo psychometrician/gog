@@ -8,6 +8,23 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **A network's nodes can come from a table of their own.** Given one column,
+  `layout()` reads a node table: one row for each node, the column holding each
+  node's name, spelled as the edge table spells it. `data(links) + edge * layout(from,
+  to) + data(people) + point * layout(person) + color(team)` draws each row of
+  `people` where the edges place its name, so any column of the node table can
+  go on `color`, `size` or `label`, beside `degree`. A row that no edge names is
+  drawn too, as a dot on its own. A name the edges use with no row in the node
+  table is refused, naming up to five of them. So are a name on two rows, a node
+  table with no edges beside it or with two different sets of edges, a node
+  table's own `degree` column, and `label(name)` there, whose message names the
+  node table's column instead.
+  The refusal of other columns on an edge table's node layers now points to the
+  node table. The book's new `trade_countries` table holds the 15 countries of
+  `trade_partners`, from gapminder, and `more_countries` holds the same 15 and four
+  more countries that had more than 100 million people in 2007, which no row of
+  `trade_partners` names.
+
 - **JavaScript plots in a Jupyter notebook.** In a notebook whose kernel is
   tslab, `show(plot)` puts the plot under the cell, with its buttons, as R,
   Python and Julia notebooks do by themselves, and returns nothing. Outside a
