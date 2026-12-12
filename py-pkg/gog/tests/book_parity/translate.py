@@ -45,6 +45,11 @@ COLUMN_ATOMS = {
     "colour",
 }
 ALL_COLUMN_ARGS = {"bounds", "partition", "flow", "layout", "cluster", "card"}
+# Atoms whose every *positional* argument is a column, while their keywords are
+# settings. `brush` takes `at` by name only (2026-12-11), so a second positional
+# name is a second column, and the book shows that sentence refused: translated
+# as a bare `life`, its tab would fail on an undefined variable instead.
+POSITIONAL_COLUMN_ATOMS = {"brush"}
 
 # The exception to the exception: a *knob* on an atom whose other arguments are
 # all columns. `partition(city, mode, cross = TRUE)` names two columns and sets
@@ -175,7 +180,7 @@ def _columns(text: str, fired: List[str]) -> str:
                     continue
             if not keyword:
                 positional += 1
-                first = positional == 1
+                first = positional == 1 or name in POSITIONAL_COLUMN_ATOMS
                 if (every or first) and _is_bare_name(body):
                     rewritten.append(_accessor(body))
                     fired.append("column accessor")

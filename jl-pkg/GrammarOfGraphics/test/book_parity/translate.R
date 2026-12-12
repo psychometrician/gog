@@ -28,6 +28,10 @@ JL_COLUMN_ATOMS <- c("x", "y", "z", "color", "size", "shape", "opacity",
                      "label", "pattern", "group", "facet", "order", "play", "brush",
                      "colour")
 JL_ALL_COLUMN_ARGS <- c("bounds", "partition", "flow", "layout", "cluster", "card")
+# Every positional argument a column, every keyword a setting: `brush` takes
+# `at` by name only, so a second positional name is a second column (the book
+# shows that sentence refused), as `POSITIONAL_COLUMN_ATOMS` in `translate.py`.
+JL_POSITIONAL_COLUMN_ATOMS <- c("brush")
 JL_PAIR_KEYWORDS <- c("lower", "upper", "start", "end")
 
 jl_gaps <- new.env(parent = emptyenv())
@@ -202,7 +206,8 @@ jl_atom <- function(e) {
       }
     } else {
       seen <- seen + 1L
-      is_column <- (every || (seen == 1L && fn %in% JL_COLUMN_ATOMS)) && is.name(arg)
+      is_column <- (every || fn %in% JL_POSITIONAL_COLUMN_ATOMS ||
+                    (seen == 1L && fn %in% JL_COLUMN_ATOMS)) && is.name(arg)
       if (is_column) {
         out <- c(out, jl_symbol(as.character(arg)))
       } else {

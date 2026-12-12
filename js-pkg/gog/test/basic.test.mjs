@@ -495,6 +495,48 @@ test("an unknown key is refused, not ignored", () => {
   assert.ok(cluster(col.a, { over: col.c }) && cluster({ over: col.c }));
 });
 
+// Every argument is read or refused (ruled 2026-12-11). JavaScript passes an
+// extra argument to nothing, and a value given twice used to keep the later one,
+// so each of these drew without a word. The other three bindings refuse the same
+// calls in their own language.
+test("a value given twice, or an argument too many, is refused", () => {
+  const t = { a: [1, 2, 3], b: [3, 4, 5], c: ["x", "y", "z"] };
+  const p = plot(data(t, { name: "t" }), point, x(col.a), y(col.b));
+  refuses(() => bin(10, { bins: 20 }), /`bin\(\)` was given `bins` twice/);
+  refuses(() => bin({ bins: 10 }, { bins: 20 }), /`bin\(\)` was given `bins` twice/);
+  refuses(() => space(10, { turn: 45 }), /`space\(\)` was given `turn` twice/);
+  refuses(() => x(col.a, "log", { scale: "linear" }), /`x\(\)` was given `scale` twice/);
+  refuses(() => order(col.a, col.b, { desc: true }), /`order\(\)` was given `desc` twice/);
+  refuses(() => title("A", "B"), /`title\(\)` takes one argument, and was also given the text "B"/);
+  refuses(() => y_label("A", "B"), /`y_label\(\)` takes one argument/);
+  refuses(() => palette("soft", "warm"), /`palette\(\)` takes one argument/);
+  refuses(() => style({ color: "red" }, { size: 2 }), /Every setting goes in the one object/);
+  refuses(() => layout(col.a, col.b, col.c), /`layout\(\)` takes two arguments, and was also given `col.c`/);
+  refuses(() => cluster(col.a, 5), /`cluster\(\)` takes its settings by name, in one object/);
+  refuses(() => data(t, 5), /`data\(\)` takes its settings by name, in one object/);
+  refuses(() => across(col.c, {}, 5), /`across\(\)` takes two arguments/);
+  refuses(() => render_svg(p, { width: 900 }), /theme\(\{ width: 900 \}\)/);
+  refuses(() => html_block(p, 5), /`html_block\(\)` takes one argument/);
+  refuses(() => save_svg(p, `${os.tmpdir()}/gog-extra.svg`, { width: 9 }), /`save_svg\(\)` takes two arguments/);
+  refuses(() => find_gog_cli("x"), /`find_gog_cli\(\)` takes no arguments/);
+  // What still draws: one value per name, and a table's name as text.
+  assert.equal(bin({ bins: 20 }).fields.bins, 20);
+  assert.equal(data(t, "t").fields.name, "t");
+  assert.ok(render_svg(p).startsWith("<svg"));
+});
+
+// A brush takes one column by position, and `at` by name, the same words in all
+// four bindings (ruled 2026-12-11). `brush(col.gdp, col.life, { at: … })` used to
+// drop `life` without a word.
+test("brush takes one column, and at by name", () => {
+  refuses(() => brush(col.gdp, col.life, { at: [1, 2] }),
+    /Write a second brush for it: `brush\(col.gdp, \{ at: … \}\), brush\(col.life, \{ at: … \}\)`/);
+  refuses(() => brush(col.gdp, col.life), /takes one column, and was also given `col.life`/);
+  refuses(() => brush(col.gdp, [1, 2]), /`at` is written by name: `brush\(col.gdp, \{ at: … \}\)`/);
+  refuses(() => brush(col.gdp, { at: [1, 2] }, { at: [3, 4] }), /was given `at` twice/);
+  assert.deepEqual(brush(col.gdp, { at: [1, 2] }).fields.at, [1, 2]);
+});
+
 // `category` is the third scale chosen from the column's *type*, and since
 // 2026-07-28 the third that may be said out loud for nothing — the allowance
 // `linear` has on a number and `time` has on a date (spec §10). It may not

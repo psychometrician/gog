@@ -4190,13 +4190,44 @@ def _check_brush_at(at):
 class _Brush(CallableAtom):
     __slots__ = ()
 
-    def __call__(self, field: Optional[Column] = None, at=None) -> Atom:
+    def __call__(self, field: Optional[Column] = None, *more: Any, at=None) -> Atom:
+        if more:
+            _refuse_brush_extras(field, more)
         name = "" if field is None else column_name(field, "brush")
         return Atom("brush", field=name, **_check_brush_at(at))
 
 
+# A brush takes one column by position, and `at` by name, in all four bindings
+# (ruled 2026-12-11). A second value by position is then always a mistake, and
+# the commonest one is a second column, which gets the sentence that works: one
+# brush for each column, since a row is selected when it is inside every brush.
+# Before, `brush(col.gdp, col.life, at=(1, 2))` met Python's "got multiple
+# values for argument 'at'", which named the wrong argument. `*more` is only
+# how a wrong call reaches this refusal, so the signature below omits it.
+def _refuse_brush_extras(field: Any, more: tuple) -> None:
+    first = str(field) if isinstance(field, Column) else "col.<name>"
+    column = next((value for value in more if isinstance(value, Column)), None)
+    if column is not None:
+        raise GogError(
+            f"gog: `brush()` takes one column, and was also given `{column}`. "
+            f"Write a second brush for it: `brush({first}, at=…) + brush({column}, at=…)`. "
+            "A row is selected when it is inside both."
+        )
+    raise GogError(
+        "gog: `brush()` takes one column by position, and `at` is written by name: "
+        f"`brush({first}, at=…)`."
+    )
+
+
+_Brush.__call__.__signature__ = Signature([  # type: ignore[attr-defined]
+    Parameter("self", Parameter.POSITIONAL_OR_KEYWORD),
+    Parameter("field", Parameter.POSITIONAL_OR_KEYWORD, default=None),
+    Parameter("at", Parameter.KEYWORD_ONLY, default=None),
+])
+
+
 brush = with_help(_Brush("brush", field=""), """
-    brush(field=None, at=None)
+    brush(field=None, *, at=None)
 
     Let the reader select rows, and dim the rest.
 
@@ -4233,11 +4264,11 @@ brush = with_help(_Brush("brush", field=""), """
         as in bare `brush`, the selection is a region over the plot's
         positions.
     at : tuple of two numbers, or list of str, optional
-        The selection drawn before the reader drags: two numbers on a column
-        that measures, such as `at=(20, 30)`, or the names to select on a
-        categorical column, such as `at=["setosa", "virginica"]`. Left out,
-        nothing is selected and the plot draws exactly as it would with no
-        `brush` at all.
+        The selection drawn before the reader drags, written by name: two
+        numbers on a column that measures, such as `at=(20, 30)`, or the
+        names to select on a categorical column, such as
+        `at=["setosa", "virginica"]`. Left out, nothing is selected and the
+        plot draws exactly as it would with no `brush` at all.
 
     Returns
     -------
@@ -4257,7 +4288,7 @@ brush = with_help(_Brush("brush", field=""), """
 
     >>> q = data(cars) + point + x(col.wt) + y(col.mpg) + brush(col.mpg, at=(20, 30))
 """)
-"""brush(field=None, at=None)
+"""brush(field=None, *, at=None)
 
 Let the reader select rows, and dim the rest."""
 

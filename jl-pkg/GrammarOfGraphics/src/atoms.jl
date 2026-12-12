@@ -3550,6 +3550,24 @@ function check_brush_at(at)
     Dict{Symbol,Any}(:at => Float64[Float64(seq[1]), Float64(seq[2])])
 end
 
+# A brush takes one column by position, and `at` by name, in all four bindings
+# (ruled 2026-12-11). A second value by position is then always a mistake, and
+# the commonest one is a second column, which gets the sentence that works: one
+# brush for each column, since a row is selected when it is inside every brush.
+# Before, `one_of` answered with `brush(field = …)`, a keyword `brush` has not.
+function refuse_brush_extras(args::Tuple)
+    first = args[1] isa Symbol ? ":$(args[1])" : ":<name>"
+    i = findfirst(a -> a isa Symbol, args[2:end])
+    if i !== nothing
+        column = ":$(args[i + 1])"
+        throw(GogError("gog: `brush()` takes one column, and was also given `$column`. " *
+                       "Write a second brush for it: `brush($first, at = …) + " *
+                       "brush($column, at = …)`. A row is selected when it is inside both."))
+    end
+    throw(GogError("gog: `brush()` takes one column by position, and `at` is written " *
+                   "by name: `brush($first, at = …)`."))
+end
+
 """
     brush
     brush(field; at)
@@ -3611,7 +3629,8 @@ const brush = Atom(:brush, Dict{Symbol,Any}(:field => ""),
         # Bare `brush` and `brush(:gdp)` are the same atom in two shapes, the
         # pattern `bin` and `box` already use: `+ brush` has to add the atom
         # rather than the function.
-        field = isempty(args) ? nothing : one_of(args, nothing, "brush", "field")
+        length(args) > 1 && refuse_brush_extras(args)
+        field = isempty(args) ? nothing : args[1]
         Atom(:brush, merge(Dict{Symbol,Any}(
                  :field => field === nothing ? "" : column_name(field, "brush")),
                            check_brush_at(at)))

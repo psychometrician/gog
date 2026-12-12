@@ -30,7 +30,7 @@
 // `layer(bar, count)` value may appear in two sentences.
 
 import { Column, columnName, describe } from "./columns.js";
-import { GogError, refuseUnknownOptions } from "./errors.js";
+import { GogError, refuseExtraArguments, refuseUnknownOptions } from "./errors.js";
 import { geoFileRefusal, geoTable, isGeographic } from "./geo.js";
 import { Query, rowsToColumns } from "./render.js";
 
@@ -354,6 +354,7 @@ function facetAtom(kind, field, options, word) {
  *   across(col.country, { within: col.continent }));
  */
 export function across(field, options) {
+  refuseExtraArguments(arguments, 2, "across", "across(col.continent, { wrap: 3 })");
   return facetAtom("facet_col", field, options, "across");
 }
 
@@ -394,6 +395,7 @@ export function across(field, options) {
  *   down(col.species));
  */
 export function down(field, options) {
+  refuseExtraArguments(arguments, 2, "down", "down(col.continent, { wrap: 3 })");
   return facetAtom("facet_row", field, options, "down");
 }
 
@@ -847,6 +849,7 @@ export function below(...figures) {
  * const m = plot(data(square), zone, x(col.lon), y(col.lat), group(col.piece), map());
  */
 export function data(table, options = {}) {
+  refuseExtraArguments(arguments, 2, "data", 'data(df, { name: "cars" })');
   if (asAtom(table)) {
     throw new GogError(
       "gog: `data()` takes a table, not an atom — " +
@@ -974,6 +977,7 @@ export function data(table, options = {}) {
  * con.close();
  */
 export function query(connection, sql, options = {}) {
+  refuseExtraArguments(arguments, 3, "query", "query(con, 'SELECT ...', { name: 'sales' })");
   // `sql` is checked for `undefined` first so that `query("SELECT ...")` — the
   // mistake `data()` invites, that atom taking one argument — is told the fix
   // rather than failing later with an undefined query. The same guard is in the

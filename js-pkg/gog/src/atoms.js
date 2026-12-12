@@ -28,7 +28,7 @@
 // inherits it.
 
 import { Column, columnName, describe } from "./columns.js";
-import { GogError, refuseUnknownOptions } from "./errors.js";
+import { GogError, refuseExtraArguments, refuseUnknownOptions } from "./errors.js";
 import { dateSeconds } from "./render.js";
 import { Atom, asAtom, bareAtom, callableAtom } from "./spec.js";
 
@@ -54,8 +54,16 @@ function quoted(names) {
 // An unknown key is refused rather than ignored, because a setting that does
 // nothing and says nothing is the silent drop §12 forbids — and a typo in an
 // options object is exactly how one arrives.
+//
+// A value given twice is refused for the same reason (ruled 2026-12-11). The
+// later one used to win without a word: `bin(10, { bins: 20 })` drew 20 bins,
+// and `brush(col.gdp, col.life, { at: … })` dropped `life`, because the
+// positional `col.life` filled `at` and the options object replaced it.
+// Python refuses the same call ("got multiple values"), and Julia's keyword
+// atoms say "was given `bins` twice"; this is that sentence.
 function readArgs(raw, atom, names) {
   const out = {};
+  const has = (key) => Object.prototype.hasOwnProperty.call(out, key);
   let taken = 0;
   for (const value of raw) {
     if (isOptions(value)) {
@@ -65,6 +73,7 @@ function readArgs(raw, atom, names) {
             `gog: \`${atom}()\` has no \`${key}\` — it takes ${quoted(names)}.`
           );
         }
+        if (has(key)) throw givenTwice(atom, key);
         out[key] = given;
       }
       continue;
@@ -75,10 +84,18 @@ function readArgs(raw, atom, names) {
           `Anything named goes in one trailing object, e.g. \`${atom}(…, { ${names[names.length - 1]}: … })\`.`
       );
     }
+    if (has(names[taken])) throw givenTwice(atom, names[taken]);
     out[names[taken]] = value;
     taken += 1;
   }
   return out;
+}
+
+function givenTwice(atom, key) {
+  return new GogError(
+    `gog: \`${atom}()\` was given \`${key}\` twice. Give it once, by position ` +
+      `or by name: \`${atom}({ ${key}: … })\`.`
+  );
 }
 
 function wholeNumber(value, atom, argument, example) {
@@ -2236,6 +2253,7 @@ export function flow(...stages) {
  *   network());
  */
 export function layout(from, to) {
+  refuseExtraArguments(arguments, 2, "layout", "layout(col.from, col.to)");
   if (from === undefined) {
     throw new GogError(
       "gog: `layout()` takes the two endpoint columns of an edge table, in " +
@@ -2328,6 +2346,7 @@ export function layout(from, to) {
  *   layer(path, cluster(col.value, { over: col.measure })), y(col.car));
  */
 export function cluster(value, options = {}) {
+  refuseExtraArguments(arguments, 2, "cluster", "cluster(col.value, { over: col.measure })");
   // The tile reading omits the value, so the one argument may be the options
   // object itself — the trailing-options idiom reading from either slot. A
   // column proxy is a `Column`; a plain object here is the options.
@@ -4081,6 +4100,29 @@ const checkBrushAt = (at) => {
   return { at: [seq[0], seq[1]] };
 };
 
+// A brush takes one column by position, and `at` by name, in all four bindings
+// (ruled 2026-12-11). A second value by position is then always a mistake, and
+// the commonest one is a second column, which gets the sentence that works: one
+// brush for each column, since a row is selected when it is inside every brush.
+// The same words in all four, each with its own spelling of the fix.
+function refuseBrushExtras(raw) {
+  const positional = raw.filter((value) => !isOptions(value));
+  if (positional.length < 2) return;
+  const first = positional[0] instanceof Column ? `${positional[0]}` : "col.<name>";
+  const column = positional.slice(1).find((value) => value instanceof Column);
+  if (column) {
+    throw new GogError(
+      `gog: \`brush()\` takes one column, and was also given \`${column}\`. ` +
+        `Write a second brush for it: \`brush(${first}, { at: … }), ` +
+        `brush(${column}, { at: … })\`. A row is selected when it is inside both.`
+    );
+  }
+  throw new GogError(
+    "gog: `brush()` takes one column by position, and `at` is written by name: " +
+      `\`brush(${first}, { at: … })\`.`
+  );
+}
+
 // Let the reader select rows, and push back the rest.
 //
 // `brush` puts a bound on one column's values. Rows inside it keep the plot's
@@ -4130,6 +4172,7 @@ const checkBrushAt = (at) => {
  *   brush(col.mpg, { at: [20, 30] }));
  */
 export const brush = callableAtom(new Atom("brush", { field: "" }), (...raw) => {
+  refuseBrushExtras(raw);
   const { field, at } = readArgs(raw, "brush", ["field", "at"]);
   const name = field === undefined || field === null ? "" : columnName(field, "brush");
   return new Atom("brush", { field: name, ...checkBrushAt(at) });
@@ -4338,6 +4381,8 @@ const BRITISH_SETTINGS = {
  *   style({ two_way: "parallel" }), network());
  */
 export function style(props) {
+  refuseExtraArguments(arguments, 1, "style", 'style({ color: "red", size: 2 })',
+    "Every setting goes in the one object.");
   if (props === undefined || props === null || !isOptions(props) || !Object.keys(props).length) {
     throw new GogError(
       "gog: `style()` sets nothing. Name at least one property, e.g. " +
@@ -4546,6 +4591,7 @@ export function order(...raw) {
  *   color(col.long), palette({ false: "gray", true: "darkorange" }));
  */
 export function palette(pal) {
+  refuseExtraArguments(arguments, 1, "palette", 'palette("soft")');
   if (typeof pal === "string") {
     return new Atom("palette", { value: { named: pal } });
   }
@@ -4902,6 +4948,7 @@ function textValue(value, atom) {
  *   title("Heavier cars go fewer miles on a gallon"));
  */
 export function title(value) {
+  refuseExtraArguments(arguments, 1, "title", 'title("…")');
   return new Atom("title", { value: textValue(value, "title") });
 }
 
@@ -4927,6 +4974,7 @@ export function title(value) {
  *   subtitle("Eight cars from 1973 and 1974"));
  */
 export function subtitle(value) {
+  refuseExtraArguments(arguments, 1, "subtitle", 'subtitle("…")');
   return new Atom("subtitle", { value: textValue(value, "subtitle") });
 }
 
@@ -4952,6 +5000,7 @@ export function subtitle(value) {
  *   caption("Source: Motor Trend, 1974"));
  */
 export function caption(value) {
+  refuseExtraArguments(arguments, 1, "caption", 'caption("…")');
   return new Atom("caption", { value: textValue(value, "caption") });
 }
 
@@ -4974,6 +5023,7 @@ export function caption(value) {
  *   x_label("Weight (1000 lb)"));
  */
 export function x_label(value) {
+  refuseExtraArguments(arguments, 1, "x_label", 'x_label("…")');
   return new Atom("x_label", { value: textValue(value, "x_label") });
 }
 
@@ -4996,6 +5046,7 @@ export function x_label(value) {
  *   y_label("Miles per gallon"));
  */
 export function y_label(value) {
+  refuseExtraArguments(arguments, 1, "y_label", 'y_label("…")');
   return new Atom("y_label", { value: textValue(value, "y_label") });
 }
 
@@ -5022,6 +5073,7 @@ export function y_label(value) {
  *   z_label("Height"));
  */
 export function z_label(value) {
+  refuseExtraArguments(arguments, 1, "z_label", 'z_label("…")');
   return new Atom("z_label", { value: textValue(value, "z_label") });
 }
 
@@ -5052,6 +5104,7 @@ export function z_label(value) {
  *   color_label("Transmission"));
  */
 export function color_label(value) {
+  refuseExtraArguments(arguments, 1, "color_label", 'color_label("…")');
   return new Atom("color_label", { value: textValue(value, "color_label") });
 }
 
@@ -5083,6 +5136,7 @@ export function color_label(value) {
  *   size_label("Horsepower"));
  */
 export function size_label(value) {
+  refuseExtraArguments(arguments, 1, "size_label", 'size_label("…")');
   return new Atom("size_label", { value: textValue(value, "size_label") });
 }
 
@@ -5114,6 +5168,7 @@ export function size_label(value) {
  *   shape_label("Transmission"));
  */
 export function shape_label(value) {
+  refuseExtraArguments(arguments, 1, "shape_label", 'shape_label("…")');
   return new Atom("shape_label", { value: textValue(value, "shape_label") });
 }
 
@@ -5145,6 +5200,7 @@ export function shape_label(value) {
  *   pattern_label("Transmission"));
  */
 export function pattern_label(value) {
+  refuseExtraArguments(arguments, 1, "pattern_label", 'pattern_label("…")');
   return new Atom("pattern_label", { value: textValue(value, "pattern_label") });
 }
 
@@ -5176,5 +5232,6 @@ export function pattern_label(value) {
  *   opacity_label("Horsepower"));
  */
 export function opacity_label(value) {
+  refuseExtraArguments(arguments, 1, "opacity_label", 'opacity_label("…")');
   return new Atom("opacity_label", { value: textValue(value, "opacity_label") });
 }

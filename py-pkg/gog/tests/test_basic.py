@@ -3099,6 +3099,26 @@ _cat = render_svg(data(_brush_df, name="bt") + point + x(col.v) + y(col.w)
 assert _DIM in _cat, "brush() on a column of categories selected no slots"
 ok("brush() on a category column selects slots")
 
+# A brush takes one column by position, and `at` by name (ruled 2026-12-11). A
+# second column is refused with the sentence that works, the same words in all
+# four bindings; before, Python said "got multiple values for argument 'at'".
+for _what, _thunk, _says in [
+    ("a second column beside at", lambda: brush(col.gdp, col.life, at=(1, 2)),
+     "Write a second brush for it: `brush(col.gdp, at=…) + brush(col.life, at=…)`"),
+    ("a second column alone", lambda: brush(col.gdp, col.life),
+     "takes one column, and was also given `col.life`"),
+    ("at by position", lambda: brush(col.gdp, (1, 2)),
+     "`at` is written by name: `brush(col.gdp, at=…)`"),
+]:
+    try:
+        _thunk()
+        raise AssertionError(f"FAIL: brush() given {_what} was accepted")
+    except GogError as error:
+        assert _says in str(error), str(error)
+assert brush(col.gdp, at=(1, 2)).fields["at"] == [1.0, 2.0]
+assert str(_inspect.signature(brush)) == "(field=None, *, at=None)"
+ok("brush() takes one column, and at by name, and help() says so")
+
 try:
     render_svg(data(_brush_df, name="bt") + line + x(col.v) + y(col.w)
                + brush(col.v, at=(2.0, 4.0)))

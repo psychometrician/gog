@@ -1276,6 +1276,17 @@ end
                         brush(:n, at = (1.0, 2.0))) "`n` measures"
 end
 
+# A brush takes one column by position, and `at` by name (ruled 2026-12-11). A
+# second column is refused with the sentence that works, the same words in all
+# four bindings; before, the refusal pointed at `brush(field = …)`, which is no
+# keyword of `brush`.
+@testset "brush takes one column, and at by name" begin
+    @refuses brush(:gdp, :life; at = (1, 2)) "Write a second brush for it: `brush(:gdp, at = …) + brush(:life, at = …)`"
+    @refuses brush(:gdp, :life) "takes one column, and was also given `:life`"
+    @refuses brush(:gdp, (1, 2)) "`at` is written by name: `brush(:gdp, at = …)`"
+    @test brush(:gdp; at = (1, 2)).fields[:at] == [1.0, 2.0]
+end
+
 # Two columns that name one set of places share one axis: flat it is the arc
 # diagram, four arches of two curves each, and in `polar()` the chord diagram,
 # each band curving through the center twice. A brush on the flow's own `name`

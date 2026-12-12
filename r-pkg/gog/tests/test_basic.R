@@ -3534,6 +3534,21 @@ if (!grepl(dim_group, svg_cat, fixed = TRUE))
   stop("FAIL: brush() on a column of categories selected no slots")
 cat("PASS: brush() on a category column selects slots\n")
 
+# A brush takes one column by position, and `at` by name (ruled 2026-12-11). A
+# second column is refused with the sentence that works, the same words in all
+# four bindings, never R's "unused argument"; before, `brush(gdp, life)` read
+# `life` as the range.
+refuses("brush() given a second column beside at", brush(gdp, life, at = c(1, 2)),
+        "Write a second brush for it: `brush(gdp, at = \u2026) + brush(life, at = \u2026)`")
+refuses("brush() given a second column alone", brush(gdp, life),
+        "takes one column, and was also given `life`")
+refuses("brush() given at by position", brush(gdp, c(1, 2)),
+        "`at` is written by name: `brush(gdp, at = \u2026)`")
+refuses("brush() given a misspelled at", brush(gdp, att = c(1, 2)), "has no `att`")
+if (!identical(brush(gdp, at = c(1, 2))$at, c(1, 2)))
+  stop("FAIL: brush(gdp, at = ) no longer reads its bound")
+cat("PASS: brush() takes one column, and `at` by name\n")
+
 # A shape `bounds` places is still one row, so a brush reaches it: the one zone
 # and the one whisker outside the bound are pushed back. Both were refused as
 # summaries, and the whisker's pair frame had dropped the column a brush tests.

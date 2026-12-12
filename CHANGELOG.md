@@ -81,6 +81,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **`brush()` takes one column, and `at` only by name, in every binding.** A
+  second column is refused, and the message gives the sentence with two
+  brushes. For `brush(gdp, life, at = c(20000, 60000))` it says to write
+  `brush(gdp, at = …) + brush(life, at = …)`, because a row is selected when it
+  is inside both. Before, R answered with its own "unused argument", Python
+  with "got multiple values for argument 'at'", and JavaScript drew the plot
+  with `life` dropped. `at` written by position, as in
+  `brush(gdp, c(20000, 60000))`, is refused, with the named form
+  `brush(gdp, at = …)` shown. This drew before in R, Python and JavaScript.
+  Julia already took `at` by name only.
+
 - **Two rows of an `edge` that join the same two nodes are drawn apart.** In
   `data(trade_partners) + edge * layout(exporter, importer) + network()`, China
   to Germany and Germany to China were two straight strokes in one place, the
@@ -157,6 +168,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   says `point * floor`.
 
 ### Fixed
+
+- **JavaScript refuses an argument it ignored before.** When one value was
+  given twice, by position and in the trailing object (`bin(10, { bins: 20 })`)
+  or in two trailing objects, JavaScript kept the last one with no message. It
+  is refused now. So is an extra argument, one more than the function takes:
+  `render_svg(p, { width: 900 })` drew at the default width, `title("A", "B")`
+  kept only "A", and `style({ color: "red" }, { size: 2 })` dropped the size.
+  So is a value that is not an object, written where the trailing object goes,
+  as in `cluster(col.value, 5)`. R, Python and Julia already refused all of
+  these, in their own words. For `render_svg(p, { width: 900 })`, the message
+  points to `theme({ width: 900 })`.
 
 - **Density bands colored by their density are refused beside another `color`
   column.** `point + color(species) + zone * density(levels = 6)` drew the bands

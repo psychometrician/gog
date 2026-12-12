@@ -4,14 +4,18 @@
 \alias{brush}
 \title{Let the reader select rows, and dim the rest.}
 \usage{
-brush(field, at = NULL)
+brush(field, ..., at = NULL)
 }
 \arguments{
 \item{field}{The column the selection is made on, as a bare name.}
 
-\item{at}{Where the selection opens: two numbers on a column that measures,
-or the names to select on a categorical column.  Left out, nothing is
-selected and the plot draws exactly as it would with no \code{brush} at all.}
+\item{...}{Not used. A second column written by position is refused with
+direction, since each brush bounds one column; write a second \code{brush}.}
+
+\item{at}{Where the selection opens, written by name: two numbers on a
+column that measures, or the names to select on a categorical column.
+Left out, nothing is selected and the plot draws exactly as it would with
+no \code{brush} at all.}
 }
 \value{
 A \code{gog_atom} added to a plot with \code{+}.

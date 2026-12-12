@@ -3249,6 +3249,33 @@ check_brush_at <- function(at) {
   list(at = as.numeric(at))
 }
 
+# A brush takes one column by position, and `at` by name, in all four bindings
+# (ruled 2026-12-11). A second value by position is then always a mistake, and
+# the commonest one is a second column, which gets the sentence that works: one
+# brush for each column, since a row is selected when it is inside every brush.
+# The same words in all four, each with its own spelling of the fix.
+refuse_brush_extras <- function(first, extras) {
+  given <- as.list(extras)[-1L]
+  given_names <- names(given)
+  if (is.null(given_names)) given_names <- rep("", length(given))
+  named <- given_names[nzchar(given_names)]
+  if (length(named)) {
+    stop("gog: `brush()` has no `", named[1], "` \u2014 it takes `field` and `at`.",
+         call. = FALSE)
+  }
+  first <- if (is.name(first)) deparse(first) else "<name>"
+  column <- Find(is.name, given)
+  if (!is.null(column)) {
+    column <- deparse(column)
+    stop("gog: `brush()` takes one column, and was also given `", column, "`. ",
+         "Write a second brush for it: `brush(", first, ", at = \u2026) + brush(",
+         column, ", at = \u2026)`. A row is selected when it is inside both.",
+         call. = FALSE)
+  }
+  stop("gog: `brush()` takes one column by position, and `at` is written by ",
+       "name: `brush(", first, ", at = \u2026)`.", call. = FALSE)
+}
+
 #' Let the reader select rows, and dim the rest.
 #'
 #' \code{brush} selects rows by one column's values: a range of numbers, or some
@@ -3275,9 +3302,12 @@ check_brush_at <- function(at) {
 #' either.  Alone it is refused.  Beside a layer that can be brushed, it is drawn
 #' whole, because one bar cannot show twelve of its forty rows as selected.
 #' @param field  The column the selection is made on, as a bare name.
-#' @param at  Where the selection opens: two numbers on a column that measures,
-#'   or the names to select on a categorical column.  Left out, nothing is
-#'   selected and the plot draws exactly as it would with no `brush` at all.
+#' @param ...  Not used. A second column written by position is refused with
+#'   direction, since each brush bounds one column; write a second `brush`.
+#' @param at  Where the selection opens, written by name: two numbers on a
+#'   column that measures, or the names to select on a categorical column.
+#'   Left out, nothing is selected and the plot draws exactly as it would with
+#'   no `brush` at all.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # On a web page, a drag across the plot selects rows by weight.
@@ -3286,7 +3316,13 @@ check_brush_at <- function(at) {
 #' # A selection written in the sentence: the cars from 20 to 30 miles per gallon.
 #' q <- data(mtcars) + point + x(wt) + y(mpg) + brush(mpg, at = c(20, 30))
 #' @export
-brush <- function(field, at = NULL) {
+brush <- function(field, ..., at = NULL) {
+  # `...` sits before `at`, as in `bounds()`, so `at` is matched by its whole
+  # name and anything that lands in `...` is refused with direction (ruled
+  # 2026-12-11). Without it, `brush(gdp, life, at = c(1, 2))` met R's "unused
+  # argument", which named neither gog nor the fix, and `brush(gdp, life)`
+  # read `life` as the range.
+  if (...length()) refuse_brush_extras(substitute(field), substitute(list(...)))
   # Bare `brush` — `+` calls an uncalled atom with its defaults, the same way
   # `bar * bin` calls `bin`. No column means the positions this plot binds, so
   # the reader draws a region instead of moving a bound the author chose.

@@ -23,7 +23,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { describe } from "./columns.js";
-import { GogError, refuseUnknownOptions } from "./errors.js";
+import { GogError, refuseExtraArguments, refuseUnknownOptions } from "./errors.js";
 import { geoTable, isGeographic } from "./geo.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -218,6 +218,7 @@ export function checked_engine(cli) {
  * const svg = render_svg(plot(data(cars), point, x(col.wt), y(col.mpg)));
  */
 export function find_gog_cli() {
+  refuseExtraArguments(arguments, 0, "find_gog_cli", "find_gog_cli()");
   // A set path that names no file is refused rather than passed over: falling
   // through would draw with an engine nobody chose. The same sentence in all four
   // bindings, each with its own spelling of the fix.
@@ -334,6 +335,7 @@ export function find_gog_cli() {
  *   y(col.people));
  */
 export function ordered(values, levels) {
+  refuseExtraArguments(arguments, 2, "ordered", 'ordered(["Low", "High"], ["Low", "Mid", "High"])');
   if (!Array.isArray(values) || !Array.isArray(levels)) {
     throw new GogError(
       "gog: `ordered()` takes the column's values and its category order — " +
@@ -482,6 +484,7 @@ function specWords(node, words = new Set()) {
  *   color(col.cylinders));
  */
 export function to_wire(table, name, reads) {
+  refuseExtraArguments(arguments, 3, "to_wire", 'to_wire(df, "cars")');
   return wireTable(table, name, reads, null);
 }
 
@@ -884,6 +887,8 @@ function runEngine(args, input) {
  * console.log(svg.slice(0, 40)); // <svg xmlns="http://www.w3.org/2000/svg"
  */
 export function render_svg(plot) {
+  refuseExtraArguments(arguments, 1, "render_svg", "render_svg(p)",
+    "A plot's size is part of its sentence: `theme({ width: 900 })`.");
   return drawSvg(plot);
 }
 
@@ -960,6 +965,7 @@ const FIT = [/(<svg[^>]*) width="(\d+)" height="(\d+)"/,
  * console.log(html.split("\n")[0]); // <div class="gog-plot" style="text-align:center;">
  */
 export function svg_block(svg) {
+  refuseExtraArguments(arguments, 1, "svg_block", "svg_block(render_svg(p))");
   const sized = svg.replace(...FIT);
   return `<div class="gog-plot" style="text-align:center;">\n${sized}\n</div>`;
 }
@@ -1050,6 +1056,8 @@ function expandHome(file) {
  * save_svg(p, "plot.svg");
  */
 export function save_svg(plot, file) {
+  refuseExtraArguments(arguments, 2, "save_svg", 'save_svg(p, "plot.svg")',
+    "A plot's size is part of its sentence: `theme({ width: 900 })`.");
   if (typeof file !== "string" || !file) {
     throw new GogError('gog: `save_svg()` needs one path — `save_svg(p, "plot.svg")`.');
   }
@@ -1122,6 +1130,7 @@ export function save_svg(plot, file) {
  * save_gif(p, "trees.gif");
  */
 export function save_gif(plot, file, options = {}) {
+  refuseExtraArguments(arguments, 3, "save_gif", 'save_gif(p, "plot.gif", { scale: 2 })');
   if (!plot || typeof plot !== "object" || !plot.spec || !plot.frames) {
     throw new GogError(
       "gog: this is not a plot, so there is nothing to draw. A plot starts with " +
@@ -1218,6 +1227,7 @@ export function save_gif(plot, file, options = {}) {
  * save_png(p, "small.png", { scale: 1 });
  */
 export function save_png(plot, file, options = {}) {
+  refuseExtraArguments(arguments, 3, "save_png", 'save_png(p, "plot.png", { scale: 2 })');
   if (!plot || typeof plot !== "object" || !plot.spec || !plot.frames) {
     throw new GogError(
       "gog: this is not a plot, so there is nothing to draw. A plot starts with " +
@@ -1312,6 +1322,7 @@ export function save_png(plot, file, options = {}) {
  * save_json(p, "plot.json");
  */
 export function save_json(plot, file) {
+  refuseExtraArguments(arguments, 2, "save_json", 'save_json(p, "plot.json")');
   if (!plot || typeof plot !== "object" || !plot.spec || !plot.frames) {
     throw new GogError(
       "gog: this is not a plot, so there is nothing to draw. A plot starts with " +
@@ -1522,6 +1533,8 @@ function enginePruned(request) {
  * console.log(html.split("\n")[0]); // <div class="gog-plot" id="gog-…" …>
  */
 export function html_block(plot) {
+  refuseExtraArguments(arguments, 1, "html_block", "html_block(p)",
+    "A plot's size is part of its sentence: `theme({ width: 900 })`.");
   return blockFor(plot, findWasmAssets());
 }
 
@@ -1653,6 +1666,8 @@ function notebookDisplay() {
  * console.log(page); // a path such as /tmp/gog-1234-1.html
  */
 export function show(plot) {
+  refuseExtraArguments(arguments, 1, "show", "show(p)",
+    "A plot's size is part of its sentence: `theme({ width: 900 })`.");
   const display = notebookDisplay();
   if (display) {
     display.html(html_block(plot));

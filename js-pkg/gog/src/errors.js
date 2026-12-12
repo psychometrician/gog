@@ -49,12 +49,64 @@ export class GogError extends Error {
 // nothing and says nothing is the silent drop §12 forbids, and a misspelled key
 // in an options object is how one arrives. `readArgs` in `atoms.js` says the
 // same, in the same words, for the atoms it reads.
+//
+// A value in the options slot that is not an options object is refused too
+// (ruled 2026-12-11): `cluster(col.a, 5)` drew as `cluster(col.a)`, the 5 read
+// by nothing. `null` and `undefined` still mean no options.
 export function refuseUnknownOptions(options, call, names) {
-  if (options === null || typeof options !== "object") return;
+  if (options === null || options === undefined) return;
+  if (!isPlainObject(options)) {
+    const example = names.length ? `{ ${names[0]}: … }` : "{ … }";
+    throw new GogError(
+      `gog: \`${call}()\` takes its settings by name, in one object: ` +
+        `\`${call}(…, ${example})\`. Got ${shown(options)}.`
+    );
+  }
   for (const key of Object.keys(options)) {
     if (!names.includes(key)) {
       const takes = names.map((name) => `\`${name}\``).join(", ");
       throw new GogError(`gog: \`${call}()\` has no \`${key}\` — it takes ${takes}.`);
     }
   }
+}
+
+// A function takes the arguments it names and no more (ruled 2026-12-11).
+// JavaScript passes an extra argument to nothing and says nothing, so
+// `render_svg(p, { width: 900 })` drew at the default width and
+// `title("A", "B")` kept only "A": the silent drop §12 forbids. The other three
+// bindings already refuse the same calls in their own words, R's "unused
+// argument", Python's TypeError and Julia's MethodError, so each function here
+// counts what it was given. `args` is the function's `arguments`; `hint`, when
+// given, is a sentence for the reader who wrote an options object there.
+export function refuseExtraArguments(args, count, call, example, hint = "") {
+  if (args.length <= count) return;
+  const takes = count === 0 ? "no arguments" : `${COUNT_WORDS[count]} argument${count === 1 ? "" : "s"}`;
+  const extra = args[count];
+  const tail = hint && isPlainObject(extra) ? ` ${hint}` : "";
+  throw new GogError(
+    `gog: \`${call}()\` takes ${takes}, and was also given ${shown(extra)}. ` +
+      `Write \`${example}\`.${tail}`
+  );
+}
+
+const COUNT_WORDS = ["no", "one", "two", "three", "four"];
+
+function isPlainObject(value) {
+  if (value === null || typeof value !== "object") return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+// How an unexpected value is named in a message. `columns.js` has a fuller
+// `describe`, but it imports this file, so this one stays small.
+function shown(value) {
+  if (value === null) return "`null`";
+  if (value === undefined) return "`undefined`";
+  if (Array.isArray(value)) return "an array";
+  if (typeof value === "string") return `the text ${JSON.stringify(value)}`;
+  if (typeof value === "number" || typeof value === "boolean") return `\`${value}\``;
+  if (isPlainObject(value)) return "an options object";
+  if (typeof value === "object" && typeof value.toString === "function" &&
+      value.toString !== Object.prototype.toString) return `\`${value}\``;
+  return typeof value === "object" ? "an object" : `a ${typeof value}`;
 }

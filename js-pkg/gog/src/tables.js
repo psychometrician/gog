@@ -26,7 +26,7 @@
 // for good. Two spellings of one function is a debt Law 3 would have carried
 // until someone finally removed it, so it was not taken on.
 
-import { GogError } from "./errors.js";
+import { GogError, refuseExtraArguments } from "./errors.js";
 
 export const BOOK_DATA_URL = "https://psychometrician.github.io/gog-book/data/";
 export const BOOK_DATA_CHAPTER =
@@ -220,6 +220,7 @@ function logical(values, missing) {
  *   x(col.gdp, { scale: "log" }), y(col.life));
  */
 export async function gog_table(name, text = []) {
+  refuseExtraArguments(arguments, 2, "gog_table", 'gog_table("gapminder_2007")');
   if (typeof name !== "string") {
     throw new GogError(
       'gog: `gog_table()` takes one table name, as in `gog_table("gapminder_2007")`. ' +
