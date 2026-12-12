@@ -475,6 +475,9 @@ million to 20 million, so its two countries, Australia and New Zealand, are far
 apart. The loss is the same one the freed population lines had: the five cubes
 can no longer be compared with each other.
 
+What the five cubes still share is their view. In the web edition, dragging any
+one of them turns all five together, because a facet splits a single plot.
+
 Freeing a position also changes the bin cut, and gog does this for you: it is
 not a setting you can write. The histogram earlier in this chapter shares one
 set of bin edges across every panel, because the cut is a set of positions on an
