@@ -34,6 +34,152 @@ pub(super) fn tick(names: &[&str]) -> Vec<String> {
     names.iter().map(|s| format!("`{s}`")).collect()
 }
 
+// ---------------------------------------------------------------------------
+// Where a palette is written, and which column it colors (ruled 2026-12-12)
+//
+// A plot draws one legend for each column on `color`, and a palette is what a
+// legend decodes, so a palette belongs to a column. Written after a mark, it
+// chooses the colors of the column that layer colors by, on every layer that
+// colors by it. Written before the marks, or after a facet, it is the plot's:
+// it reaches every column that has no palette of its own, and the categories
+// of those columns share it, handed out in order across them, so no color
+// means two things. A palette written after a mark that colors by nothing has
+// no column to choose for, so it is the plot's too.
+//
+// Until this ruling a plot drew one legend for `color` and had one palette,
+// wherever `palette()` was written. The one-legend rule was the refusal that
+// left room for this (ruled 2026-09-27).
+// ---------------------------------------------------------------------------
+
+/// The column a layer's colors are read by on its legend, or `None` when the
+/// layer is colored by nothing: no `color` binding and no measure of its own, or
+/// a flat contour's `color`, which names the value to trace and paints nothing.
+pub(crate) fn color_column<'a>(spec: &'a PlotSpec, layer: &'a Layer) -> Option<&'a str> {
+    if color_is_only_the_value(spec, layer) {
+        return None;
+    }
+    legend_reading(spec, layer, &Channel::Color).map(|(column, _)| column)
+}
+
+/// The plot's palette: the one written before the marks or after a facet, else
+/// one written after a mark that colors by nothing. `Auto` when neither was
+/// written. Two of these are refused ([`check_palette_places`]), so the first
+/// found is the only one.
+pub(crate) fn plot_palette(spec: &PlotSpec) -> &PaletteDef {
+    if !spec.palette.is_auto() {
+        return &spec.palette;
+    }
+    spec.layers.iter()
+        .find(|l| !l.palette.is_auto() && color_column(spec, l).is_none())
+        .map_or(&spec.palette, |l| &l.palette)
+}
+
+/// The palette written for `column`: after the mark of a layer that colors by
+/// it. Two are refused ([`check_palette_places`]).
+pub(crate) fn own_palette<'a>(spec: &'a PlotSpec, column: &str) -> Option<&'a PaletteDef> {
+    spec.layers.iter()
+        .find(|l| !l.palette.is_auto() && color_column(spec, l) == Some(column))
+        .map(|l| &l.palette)
+}
+
+/// The palette a layer's colors come from: its column's own, else the plot's.
+pub(crate) fn layer_palette<'a>(spec: &'a PlotSpec, layer: &'a Layer) -> &'a PaletteDef {
+    color_column(spec, layer)
+        .and_then(|column| own_palette(spec, column))
+        .unwrap_or_else(|| plot_palette(spec))
+}
+
+/// Does this layer's column have a palette of its own? A column that does takes
+/// its colors from that palette's start; the columns that share the plot's
+/// palette take theirs in turn from one run of it (`render::palette`).
+pub(crate) fn has_own_palette(spec: &PlotSpec, layer: &Layer) -> bool {
+    color_column(spec, layer).is_some_and(|column| own_palette(spec, column).is_some())
+}
+
+/// Each palette of the plot, with the layers whose colors it chooses and whether
+/// it is a column's own: the plot's first, then each column's in layer order.
+/// The plot's palette reaches the layers whose column has none of its own, and
+/// may reach none.
+fn palette_reaches(spec: &PlotSpec) -> Vec<(&PaletteDef, Vec<&Layer>, bool)> {
+    let mut out = Vec::new();
+    let plot = plot_palette(spec);
+    if !plot.is_auto() {
+        let reach: Vec<&Layer> = spec.layers.iter()
+            .filter(|l| color_column(spec, l).is_some_and(|c| own_palette(spec, c).is_none()))
+            .collect();
+        out.push((plot, reach, false));
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    for layer in &spec.layers {
+        let Some(column) = color_column(spec, layer) else { continue };
+        if seen.contains(&column) {
+            continue;
+        }
+        seen.push(column);
+        if let Some(own) = own_palette(spec, column) {
+            let reach = spec.layers.iter().filter(|l| color_column(spec, l) == Some(column)).collect();
+            out.push((own, reach, true));
+        }
+    }
+    out
+}
+
+/// **Two palettes for one column, or two for the plot, are refused** (ruled
+/// 2026-12-12). A column has one legend, so one set of colors: two layers that
+/// color by `continent` each writing a palette would show Asia in two colors
+/// under one key. The plot's palette is one statement too, so a palette after a
+/// mark that colors by nothing, beside one written before the marks, would
+/// replace it. The bindings refuse a second palette in one place; these are the
+/// two that only the columns tell apart.
+pub(super) fn check_palette_places(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
+    let passed: Vec<&Layer> = spec.layers.iter()
+        .filter(|l| !l.palette.is_auto() && color_column(spec, l).is_none())
+        .collect();
+    let plot_written = !spec.palette.is_auto();
+    if passed.len() + usize::from(plot_written) >= 2 {
+        let marks: Vec<String> = passed.iter().map(|l| format!("`{}`", mark_name(&l.mark))).collect();
+        let places = match plot_written {
+            true => format!("one written for the whole plot, and one after {}", and_list(&marks)),
+            false => format!("one after each of {}", and_list(&marks)),
+        };
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: this plot has two palettes for the whole plot: {places}. A palette \
+                 written after a mark that colors by nothing has no column of its own, so \
+                 it chooses for the whole plot, and a second one would replace the first. \
+                 Keep one, or write each palette after the mark colored by the column it \
+                 chooses for."
+            ),
+        });
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    for layer in &spec.layers {
+        let Some(column) = color_column(spec, layer) else { continue };
+        if seen.contains(&column) {
+            continue;
+        }
+        seen.push(column);
+        let writers: Vec<String> = spec.layers.iter()
+            .filter(|l| !l.palette.is_auto() && color_column(spec, l) == Some(column))
+            .map(|l| format!("`{}`", mark_name(&l.mark)))
+            .collect();
+        if writers.len() < 2 {
+            continue;
+        }
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `{column}` is colored on {}, and a palette is written after each. A \
+                 column has one legend, so one set of colors: keep one `palette()`, and it \
+                 colors `{column}` on every layer. To color two layers differently, color \
+                 them by different columns, each with its own palette.",
+                and_list(&writers),
+            ),
+        });
+    }
+}
+
 /// Check the plot-level palette.
 ///
 /// A palette *is* a set of constants, so it validates against the same color
@@ -42,13 +188,24 @@ pub(super) fn tick(names: &[&str]) -> Vec<String> {
 /// default — the plot rendered in the wrong colors with nothing said.
 pub(super) fn check_palette(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
     let before = out.len();
-    check_palette_value(out, spec, data);
-    // **Validity first, usage second.** A misspelled palette is a mistake about the
-    // palette; having nothing to color is a mistake about the sentence around it.
-    // Reporting the second while the first is true would send a reader to bind a
-    // column when what they typed was `stelblue`.
-    if out.len() == before {
-        check_palette_is_used(out, spec);
+    check_palette_places(out, spec);
+    if out.len() > before {
+        return;
+    }
+    // Each palette is checked against the columns it colors, and only those
+    // (ruled 2026-12-12): a ramp written after the mark colored by a column of
+    // numbers is right beside a categorical palette after the mark colored by a
+    // column of categories.
+    for (palette, reach, own) in palette_reaches(spec) {
+        let before = out.len();
+        check_palette_value(out, spec, data, palette, &reach, own);
+        // **Validity first, usage second.** A misspelled palette is a mistake about
+        // the palette; having nothing to color is a mistake about the sentence
+        // around it. Reporting the second while the first is true would send a
+        // reader to bind a column when what they typed was `stelblue`.
+        if out.len() == before && !own {
+            check_palette_is_used(out, spec, &reach);
+        }
     }
 }
 
@@ -69,8 +226,23 @@ pub(super) fn check_palette(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &H
 /// no `color()` in the sentence at all, and twelve chunks of the manual are written
 /// that way — `field_measure` is what knows, and asking only for a binding would
 /// have refused every heatmap in the book.
-pub(super) fn check_palette_is_used(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
-    if matches!(spec.palette, PaletteDef::Auto) {
+pub(super) fn check_palette_is_used(out: &mut Vec<Diagnostic>, spec: &PlotSpec, reach: &[&Layer]) {
+    if !reach.is_empty() {
+        return;
+    }
+    // **Every column has a palette of its own**, so the plot's has none left to
+    // color (ruled 2026-12-12): dropped in silence, it would be the drop this
+    // check exists for.
+    if spec.layers.iter().any(|l| color_column(spec, l).is_some()) {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message:
+                "gog: `palette()` written for the whole plot colors the columns that have no \
+                 palette of their own, and every column on `color` here has one, written \
+                 after its mark. So it would have no effect. Remove it, or move its colors \
+                 into the palette written after the mark they are for."
+                    .to_string(),
+        });
         return;
     }
     // Both scopes are asked. A plot-scoped `color` reaches only the layers that
@@ -155,6 +327,7 @@ pub(super) fn colorless_split_advice(spec: &PlotSpec) -> String {
 
 pub(super) fn check_palette_value(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>,
+    palette: &PaletteDef, reach: &[&Layer], own: bool,
 ) {
 
     const CATEGORICAL: &[&str] = CATEGORICAL_PALETTES;
@@ -167,13 +340,43 @@ pub(super) fn check_palette_value(
     // What kind of column is bound to `color`? A palette is chosen for a
     // column, so asking for the wrong kind is a mistake worth naming rather
     // than silently resolving one way or the other.
-    let bound_type = spec.layers.iter().find_map(|layer| {
+    // Asked of the layers this palette colors, and only those (ruled 2026-12-12).
+    let kinds: Vec<(&str, VarType)> = reach.iter().filter_map(|layer| {
         let cd = layer.encodings.get(&Channel::Color).or_else(|| spec.channels.get(&Channel::Color))?;
         let df = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n))?;
-        actual_type(df, &cd.field)
-    });
+        Some((cd.field.as_str(), actual_type(df, &cd.field)?))
+    }).collect();
+    let bound_type = kinds.first().map(|(_, k)| *k);
 
-    match &spec.palette {
+    // **The plot's palette over columns of both kinds** (ruled 2026-12-12). A name
+    // and a list of named levels each mean one kind of column, so written for the
+    // whole plot over categories and numbers, one of them would be left in a color
+    // nobody chose. A list of colors is the stops of a ramp and the colors of
+    // categories at once, so it reaches both, as it always did.
+    let categories = kinds.iter().find(|(_, k)| *k == VarType::Discrete).map(|(f, _)| *f);
+    let numbers = kinds.iter().find(|(_, k)| *k == VarType::Continuous).map(|(f, _)| *f);
+    if let (false, Some(cat), Some(num)) = (own, categories, numbers) {
+        let written = match palette {
+            PaletteDef::Named(name) => Some(format!("`palette(\"{name}\")`")),
+            PaletteDef::Levels(_) => Some("`palette()` with named colors".to_string()),
+            _ => None,
+        };
+        if let Some(written) = written {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: {written} is written for the whole plot, so it colors `{cat}`, a \
+                     column of categories, and `{num}`, a column of numbers, and it suits only \
+                     one of them. Write a palette after the mark whose colors it chooses: a \
+                     categorical palette after the mark colored by `{cat}`, and a ramp, such \
+                     as `palette(\"viridis\")`, after the mark colored by `{num}`."
+                ),
+            });
+            return;
+        }
+    }
+
+    match palette {
         PaletteDef::Auto => {}
         PaletteDef::Named(name) => {
             let n = name.as_str();
@@ -278,7 +481,7 @@ pub(super) fn check_palette_value(
                 });
             }
         }
-        PaletteDef::Levels(named) => check_named_palette(out, spec, data, named),
+        PaletteDef::Levels(named) => check_named_palette(out, spec, data, named, reach),
     }
 }
 
@@ -295,102 +498,106 @@ pub(super) enum ColoredBy {
     Levels { field: String, drawn: Vec<String>, declared: Vec<String> },
 }
 
-/// Every layer's answer to *what does `color` split this layer by*, for the
-/// named palette's checks.
-///
-/// The categories are read where the color map will read them, so the two
-/// cannot disagree about which levels exist: the layer's own table, and for the
-/// one categorical color a transform invents — a network's node `name` — the
-/// endpoint columns the layout draws its nodes from, in the order it meets them.
-/// A layer whose color column neither the table nor that rule can see is left
-/// out; the missing-column refusal elsewhere is its report.
-pub(super) fn colored_by(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Vec<ColoredBy> {
-    bound_levels(spec, data, &Channel::Color)
-}
-
-/// What `channel` is bound to on each layer, read as [`colored_by`] reads `color`:
+/// What `channel` is bound to on each layer, read as [`colored_by_layer`] reads `color`:
 /// the same tables, the same column a running total writes, the same node names a
 /// layout makes. `values` on `shape` and `pattern` names levels as a named palette
 /// does, so it reads them the same way (ruled 2026-12-04). Only `color` is ever the
 /// measurement a transform computes, so that arm is `color`'s alone.
 pub(super) fn bound_levels(spec: &PlotSpec, data: &HashMap<String, DataFrame>, channel: &Channel) -> Vec<ColoredBy> {
-    let mut out = Vec::new();
-    for layer in &spec.layers {
-        let def = layer.encodings.get(channel);
-        if *channel == Channel::Color
-            && (color_is_the_measurement(spec, layer) || (def.is_none() && color_measure(layer).is_some()))
-        {
-            let field = def.map(|d| d.field.clone())
-                .or_else(|| measurement_column(spec, layer).map(str::to_string))
-                .unwrap_or_default();
-            out.push(ColoredBy::Numbers(field));
-            continue;
-        }
-        let Some(def) = def else { continue };
-        let Some(df) = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n))
-        else { continue };
-        match actual_type(df, &def.field) {
-            Some(VarType::Continuous) => out.push(ColoredBy::Numbers(def.field.clone())),
-            Some(_) => out.push(ColoredBy::Levels {
-                field: def.field.clone(),
-                drawn: crate::data::categories_across(&[df], &def.field),
-                declared: df.levels(&def.field).map(<[String]>::to_vec).unwrap_or_default(),
-            }),
-            None => {
-                // **The direction a running total writes** (2026-11-06). `cumulative`
-                // writes `direction` beside every row (`increase`, `decrease`, and
-                // `total` for a closing bar), and a named palette is checked against
-                // it as against a column of the table. Left out, a closing bar with
-                // no name was drawn in a color nobody chose, and a misspelled name
-                // colored nothing, both without a word. The levels are read off the
-                // frame the transforms make (`layer_frame`), split by panel as well
-                // as by the layer's own splits, since the renderer runs each panel
-                // and each moment apart: a statistic before the running total then
-                // has the sign it is drawn with.
-                if def.field == crate::transform::DIRECTION
-                    && crate::transform::accumulates(&layer.transforms)
-                {
-                    let groups: Vec<&str> = spec.facet.as_ref().into_iter()
-                        .flat_map(|f| [f.col.as_deref(), f.row.as_deref()])
-                        .flatten()
-                        .chain(split_fields_of(layer))
-                        .chain(layer.encodings.get(&Channel::Play).map(|d| d.field.as_str()))
-                        .filter(|k| df.str_col(k).is_some())
-                        .collect();
-                    // `stack` lifts the bars without changing a row's direction.
-                    let unstacked: Vec<Transform> =
-                        layer.transforms.iter().filter(|t| **t != Transform::Stack).cloned().collect();
-                    let (frame, _, _) = layer_frame(spec, data, layer, df, &unstacked, &groups);
-                    out.push(ColoredBy::Levels {
-                        field: def.field.clone(),
-                        drawn: crate::data::categories_across(&[&frame], &def.field),
-                        declared: frame.levels(&def.field).map(<[String]>::to_vec).unwrap_or_default(),
-                    });
-                    continue;
-                }
-                let Some(ls) = layer.layout.as_ref()
-                    .filter(|_| layer.transforms.contains(&Transform::Layout))
-                    .filter(|_| def.field == crate::transform::NODE_NAME)
-                else { continue };
-                let (Some(a), Some(b)) = (df.str_col(&ls.from), df.str_col(&ls.to)) else { continue };
-                // The layout's own rule for which rows stand a node: both ends named
-                // and different (`transform::graph_layout`).
-                let mut nodes: Vec<String> = Vec::new();
-                for (from, to) in a.iter().zip(b) {
-                    if from.is_empty() || to.is_empty() || from == to {
-                        continue;
-                    }
-                    for name in [from, to] {
-                        if !nodes.contains(name) {
-                            nodes.push(name.clone());
-                        }
-                    }
-                }
-                out.push(ColoredBy::Levels { field: def.field.clone(), drawn: nodes, declared: Vec::new() });
+    bound_levels_by_layer(spec, data, channel).into_iter().flatten().collect()
+}
+
+/// What `color` is bound to on each layer, `None` for a layer `color` splits by
+/// nothing it can read, so a caller can ask of the layers one palette colors.
+pub(super) fn colored_by_layer(spec: &PlotSpec, data: &HashMap<String, DataFrame>) -> Vec<Option<ColoredBy>> {
+    bound_levels_by_layer(spec, data, &Channel::Color)
+}
+
+/// [`bound_levels`], one entry per layer, in layer order.
+fn bound_levels_by_layer(spec: &PlotSpec, data: &HashMap<String, DataFrame>, channel: &Channel) -> Vec<Option<ColoredBy>> {
+    spec.layers.iter().map(|layer| {
+        let mut one = Vec::new();
+        layer_levels(spec, data, channel, layer, &mut one);
+        one.pop()
+    }).collect()
+}
+
+/// What `channel` is bound to on one layer, pushed onto `out`, or nothing.
+fn layer_levels(spec: &PlotSpec, data: &HashMap<String, DataFrame>, channel: &Channel, layer: &Layer,
+                out: &mut Vec<ColoredBy>) {
+    let def = layer.encodings.get(channel);
+    if *channel == Channel::Color
+        && (color_is_the_measurement(spec, layer) || (def.is_none() && color_measure(layer).is_some()))
+    {
+        let field = def.map(|d| d.field.clone())
+            .or_else(|| measurement_column(spec, layer).map(str::to_string))
+            .unwrap_or_default();
+        out.push(ColoredBy::Numbers(field));
+        return;
+    }
+    let Some(def) = def else { return };
+    let Some(df) = layer.data.as_ref().or(spec.data.as_ref()).and_then(|n| data.get(n))
+    else { return };
+    match actual_type(df, &def.field) {
+        Some(VarType::Continuous) => out.push(ColoredBy::Numbers(def.field.clone())),
+        Some(_) => out.push(ColoredBy::Levels {
+            field: def.field.clone(),
+            drawn: crate::data::categories_across(&[df], &def.field),
+            declared: df.levels(&def.field).map(<[String]>::to_vec).unwrap_or_default(),
+        }),
+        None => {
+            // **The direction a running total writes** (2026-11-06). `cumulative`
+            // writes `direction` beside every row (`increase`, `decrease`, and
+            // `total` for a closing bar), and a named palette is checked against
+            // it as against a column of the table. Left out, a closing bar with
+            // no name was drawn in a color nobody chose, and a misspelled name
+            // colored nothing, both without a word. The levels are read off the
+            // frame the transforms make (`layer_frame`), split by panel as well
+            // as by the layer's own splits, since the renderer runs each panel
+            // and each moment apart: a statistic before the running total then
+            // has the sign it is drawn with.
+            if def.field == crate::transform::DIRECTION
+                && crate::transform::accumulates(&layer.transforms)
+            {
+                let groups: Vec<&str> = spec.facet.as_ref().into_iter()
+                    .flat_map(|f| [f.col.as_deref(), f.row.as_deref()])
+                    .flatten()
+                    .chain(split_fields_of(layer))
+                    .chain(layer.encodings.get(&Channel::Play).map(|d| d.field.as_str()))
+                    .filter(|k| df.str_col(k).is_some())
+                    .collect();
+                // `stack` lifts the bars without changing a row's direction.
+                let unstacked: Vec<Transform> =
+                    layer.transforms.iter().filter(|t| **t != Transform::Stack).cloned().collect();
+                let (frame, _, _) = layer_frame(spec, data, layer, df, &unstacked, &groups);
+                out.push(ColoredBy::Levels {
+                    field: def.field.clone(),
+                    drawn: crate::data::categories_across(&[&frame], &def.field),
+                    declared: frame.levels(&def.field).map(<[String]>::to_vec).unwrap_or_default(),
+                });
+                return;
             }
+            let Some(ls) = layer.layout.as_ref()
+                .filter(|_| layer.transforms.contains(&Transform::Layout))
+                .filter(|_| def.field == crate::transform::NODE_NAME)
+            else { return };
+            let (Some(a), Some(b)) = (df.str_col(&ls.from), df.str_col(&ls.to)) else { return };
+            // The layout's own rule for which rows stand a node: both ends named
+            // and different (`transform::graph_layout`).
+            let mut nodes: Vec<String> = Vec::new();
+            for (from, to) in a.iter().zip(b) {
+                if from.is_empty() || to.is_empty() || from == to {
+                    return;
+                }
+                for name in [from, to] {
+                    if !nodes.contains(name) {
+                        nodes.push(name.clone());
+                    }
+                }
+            }
+            out.push(ColoredBy::Levels { field: def.field.clone(), drawn: nodes, declared: Vec::new() });
         }
     }
-    out
 }
 
 /// A level list for a refusal: each level quoted, since a level can hold a
@@ -427,6 +634,7 @@ pub(super) fn check_named_palette(
     spec: &PlotSpec,
     data: &HashMap<String, DataFrame>,
     named: &LevelColors,
+    reach: &[&Layer],
 ) {
     if named.0.is_empty() {
         out.push(Diagnostic {
@@ -479,7 +687,12 @@ pub(super) fn check_named_palette(
         return;
     }
 
-    let colored = colored_by(spec, data);
+    // The levels of the columns this palette colors, and only those (ruled
+    // 2026-12-12): a column with a palette of its own is named there.
+    let colored: Vec<ColoredBy> = spec.layers.iter().zip(colored_by_layer(spec, data))
+        .filter(|(l, _)| reach.iter().any(|r| std::ptr::eq(*r, *l)))
+        .filter_map(|(_, c)| c)
+        .collect();
     if let Some(ColoredBy::Numbers(field)) =
         colored.iter().find(|c| matches!(c, ColoredBy::Numbers(_)))
     {

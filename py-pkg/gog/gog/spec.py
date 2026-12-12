@@ -755,13 +755,27 @@ class Plot:
             plot._set_style(other.fields["props"])
 
         elif kind == "palette":
-            if plot.spec.get("palette") is not None:
-                raise GogError(
-                    "gog: this plot already has a palette, and a second `palette()` "
-                    "would replace it. Keep one. To give several categories their own "
-                    "colors, name them all in one `palette()`."
-                )
-            plot.spec["palette"] = other.fields["value"]
+            # Written after a mark, a palette chooses the colors of the column
+            # that layer colors by; before the marks, or after a facet, it is the
+            # plot's (ruled 2026-12-12). Sent only when written, so a plot with no
+            # palette after a mark sends no key an older engine does not know.
+            if _writes_to_layer(plot):
+                layer = plot.current_layer
+                if layer.get("palette") is not None:
+                    raise GogError(
+                        f"gog: this `{layer['mark']}` already has a palette, and a second "
+                        "`palette()` after it would replace it. Keep one. To give several "
+                        "categories their own colors, name them all in one `palette()`."
+                    )
+                layer["palette"] = other.fields["value"]
+            else:
+                if plot.spec.get("palette") is not None:
+                    raise GogError(
+                        "gog: this plot already has a palette, and a second `palette()` "
+                        "would replace it. Keep one. To give several categories their own "
+                        "colors, name them all in one `palette()`."
+                    )
+                plot.spec["palette"] = other.fields["value"]
 
         elif kind == "theme":
             # Merged rather than replaced, so two `theme()` calls accumulate the
@@ -789,10 +803,14 @@ class Plot:
             # The name written on a legend (ruled 2026-12-04), keyed by the
             # channel it names. Written only when set, so a plot that names no
             # legend sends no key an older engine does not know.
+            # After a mark it names the legend of the column that layer maps
+            # (ruled 2026-12-12).
             channel = _LEGEND_LABELS[kind]
-            labels = plot.spec.get("legend_labels") or {}
-            _text_free(kind, labels.get(channel), other.fields["value"])
-            plot.spec["legend_labels"] = {**labels, channel: other.fields["value"]}
+            owner = plot.current_layer if _writes_to_layer(plot) else plot.spec
+            labels = owner.get("legend_labels") or {}
+            _text_free(kind, labels.get(channel), other.fields["value"],
+                       owner["mark"] if owner is plot.current_layer else None)
+            owner["legend_labels"] = {**labels, channel: other.fields["value"]}
 
         elif kind == "order":
             if plot.spec.get("order") is not None:
@@ -1403,17 +1421,31 @@ _LEGEND_LABELS = {"color_label": "color", "size_label": "size", "shape_label": "
                   "pattern_label": "pattern", "opacity_label": "opacity"}
 
 
-def _text_free(kind: str, was: Any, now: Any) -> None:
+def _writes_to_layer(plot: "Plot") -> bool:
+    """Does a word written now belong to the open layer? After a mark and before
+    any facet: a facet splits the whole plot, so what follows it describes the
+    plot."""
+    facet = plot.spec.get("facet") or {}
+    return plot.current_layer is not None and facet.get("col") is None and facet.get("row") is None
+
+
+def _text_free(kind: str, was: Any, now: Any, mark: Optional[str] = None) -> None:
     """A plot has one title, one subtitle, one caption and one label for each
     axis, and a second one replaced the first in silence, as a second channel did.
     One saved plot is shown under several titles by saving it without one and
-    giving each where it is drawn."""
+    giving each where it is drawn. A legend's name after a mark is that layer's
+    legend's (ruled 2026-12-12), and a second one there would replace it too."""
     if was is None:
         return
     what = {"title": "title", "subtitle": "subtitle", "caption": "caption",
             "x_label": "x axis label", "y_label": "y axis label",
             "z_label": "z axis label",
             **{word: f"{channel} legend label" for word, channel in _LEGEND_LABELS.items()}}[kind]
+    if mark is not None:
+        raise GogError(
+            f"gog: this `{mark}` already has the {what} `{was}`, and a second `{kind}()` "
+            f"after it would replace it with `{now}`. Keep one."
+        )
     raise GogError(
         f"gog: this plot already has the {what} `{was}`, and a second `{kind}()` "
         f"would replace it with `{now}`. Keep one. To show one plot with a different "

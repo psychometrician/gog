@@ -506,16 +506,17 @@ data(iris_flowers) + x(petal_length) + y(sepal_width) + z(sepal_length) +
 
 `color(species)`를 마크보다 앞에 적었으므로 점과 밀도 단계 모두에 적용됩니다([채널이 적용되는 범위](encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). 그래서 밀도를 품종마다 따로 추정하고, 품종마다 그 품종의 색으로 단계를 칠합니다. 단계마다 반투명하게 칠하고 안쪽 단계를 바깥쪽 단계 위에 칠하므로, 품종마다 밀도가 가장 높은 곳에서 색이 가장 진합니다. versicolor와 virginica의 단계가 겹치는 곳에서도 두 품종이 모두 보입니다.
 
-`color(species)`를 `point` 뒤에 적으면 점에만 색이 적용됩니다. 위치는 어디에 적든 모든 레이어에 적용됩니다([범위를 정하는 규칙](encoding-scope.qmd#the-rule)). 그러면 밀도 단계는 저마다 나타내는 밀도에 따라 색이 정해집니다. 그래프에는 색 범례가 하나뿐이고 이 범례는 열 하나만 나타내므로, gog는 이 문장을 거부합니다([범례 하나에 열 하나](encoding-scope.qmd#one-column-per-legend)).
+`color(species)`를 `point` 뒤에 적으면 점에만 색이 적용됩니다. 위치는 어디에 적든 모든 레이어에 적용됩니다([범위를 정하는 규칙](encoding-scope.qmd#the-rule)). 그러면 밀도 단계는 `density`가 만드는 연속형 열인 `level`에 따라 색이 정해집니다. 그래서 그래프에는 품종의 범례 아래에 두 번째 범례인 Level이 그려집니다([열마다 그리는 범례](encoding-scope.qmd#a-legend-for-each-column)).
 
 ```{r}
-#| error: true
 data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
   z(sepal_length) + color(species) +
   zone * density(levels = 6) * floor
 ```
 
-거부 메시지에는 위처럼 `color(species)`를 마크보다 앞에 적거나, `shape(species)`로 점에 품종을 나타내라는 안내가 나옵니다.
+*"iris flowers에서: point, x는 petal length, y는 sepal width, z는 sepal length, color가 species별, 그리고 또 높이 6개의 density로 도출해 바닥에 놓은 zone."*
+
+이 그래프에서는 꽃 전체를 한데 모아 밀도를 한 번만 추정하므로, setosa가 칠한 부분 하나를 쓰고, versicolor와 virginica가 다른 하나를 함께 씁니다. 밀도 단계는 바깥쪽에서 밝은 회색이고, 꽃이 가장 많이 모인 곳에서 진한 회색입니다. 밀도 단계에는 팔레트를 적지 않았고 점은 품종에 따라 색을 칠했으므로, 밀도 단계는 회색 색 램프를 쓰고 품종의 색을 받는 단계는 없습니다([열마다 정하는 팔레트](style.qmd#a-palette-for-each-column)).
 
 `floor`는 바닥에 평평하게 그릴 수 있는 `point`, `path`, `text`, `zone` 네 마크에만 쓸 수 있습니다. `bar`, `box`, `interval`은 이미 바닥 위에 서서 `z`를 따라 값을 나타내므로, 이 세 마크에는 `floor`를 쓸 수 없습니다. 정육면체가 없는 그래프에는 바닥도 없으므로, 평면 그래프에 `floor`를 쓴 문장은 gog가 거부합니다.
 

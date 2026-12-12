@@ -15,14 +15,13 @@
 //! A *set* value earns no box at all — `style(color = "red")` encodes nothing,
 //! so there is nothing to decode. See `ir::StyleSpec`.
 
-use std::collections::HashMap;
 use std::fmt::Write;
 
 use crate::data::{categories_across, DataFrame};
 use crate::ir::{Channel, ChannelDef, Layer, Mark, PlotSpec, ThemeSpec};
 use crate::legality::{Diagnostic, DiagnosticKind};
 use crate::render::number::NumberFormat;
-use crate::render::palette::{ramp_at, resolve_ramp, NEUTRAL_INK, PALETTE_GOG};
+use crate::render::palette::{ramp_at, ColorMaps, NEUTRAL_INK, PALETTE_GOG};
 use crate::render::pattern::{pattern_dasharray, FillTexture, PatternTable};
 use crate::render::shape::{write_shape, ShapeKind, ShapeTable};
 use crate::render::text::{esc, estimate_cap_height, estimate_text_width};
@@ -406,19 +405,21 @@ fn key_format(spec: &PlotSpec, channel: &Channel, field: &str) -> NumberFormat {
         .unwrap_or_default()
 }
 
-/// Whether the plot draws `channel`'s key at all.
+/// Whether the plot draws the key of `column` on `channel`.
 ///
-/// A key belongs to the channel, not to one layer's binding of it: every layer
-/// that colors by a column reads the one color scale, and one key decodes it. So
-/// a single `legend = FALSE` on any binding of the channel leaves the key out,
-/// and the other bindings saying nothing do not bring it back — the direct-label
+/// A key belongs to the column, not to one layer's binding of it: every layer
+/// that colors by a column reads that column's one scale, and one key decodes it
+/// (ruled 2026-12-12; until then a key belonged to the channel). So a single
+/// `legend = FALSE` on any binding of the column leaves its key out, and the
+/// other bindings saying nothing do not bring it back — the direct-label
 /// sentence colors its lines and its labels by one column and should need to say
-/// so once. A binding that says `legend = TRUE` beside one that says `FALSE` is
-/// the contradiction `legality::check_legend` refuses, so it never reaches here.
-fn keyed(spec: &PlotSpec, channel: &Channel) -> bool {
+/// so once. Another column's key is its own. A binding that says `legend = TRUE`
+/// beside one that says `FALSE` is the contradiction `legality::check_legend`
+/// refuses, so it never reaches here.
+fn keyed(spec: &PlotSpec, channel: &Channel, column: &str) -> bool {
     !spec.channels.get(channel).into_iter()
         .chain(spec.layers.iter().filter_map(|l| l.encodings.get(channel)))
-        .any(ChannelDef::hides_legend)
+        .any(|d| d.field == column && d.hides_legend())
 }
 
 /// **A layer the color legend does not describe is drawn in neutral ink** (spec
@@ -439,10 +440,9 @@ fn keyed(spec: &PlotSpec, channel: &Channel) -> bool {
 /// Runs on the renderer's resolved copy of the spec, so nothing the author wrote
 /// changes.
 pub(crate) fn neutral_beside_a_color_guide(spec: &mut PlotSpec) {
-    let guided = keyed(spec, &Channel::Color)
-        && spec.layers.iter().any(|l| {
-            l.encodings.contains_key(&Channel::Color) || crate::legality::color_measure(l).is_some()
-        });
+    let guided = spec.layers.iter().any(|l| {
+        crate::legality::color_column(spec, l).is_some_and(|c| keyed(spec, &Channel::Color, c))
+    });
     if !guided {
         return;
     }
@@ -471,7 +471,7 @@ pub(crate) fn neutral_beside_a_color_guide(spec: &mut PlotSpec) {
 /// here and nowhere else: it still maps, so the marks and the color map are
 /// untouched, and with no box to hold the panel gives the room back to the data.
 pub(crate) fn collect_legends(
-    ctx: &RenderContext<'_>, color_map: &HashMap<String, String>, eff: &[DataFrame],
+    ctx: &RenderContext<'_>, color_maps: &ColorMaps, ramps: &[Vec<String>], eff: &[DataFrame],
     // What each layer's marks were drawn by (`Whole`): a key decodes the fit
     // its marks used, not a second fit of its own over a different frame.
     wholes: &[Whole<'_>],
@@ -481,14 +481,24 @@ pub(crate) fn collect_legends(
     // key carries a second channel mapping the same column. Read at the end for
     // the name written for the legend.
     let mut decodes: Vec<Vec<Channel>> = Vec::new();
+    // The column each box decodes, in step with `boxes`: what the name written
+    // for a legend is looked up by (`legality::legend_name`).
+    let mut columns: Vec<String> = Vec::new();
     let spec = ctx.spec;
-    let color_keyed = keyed(spec, &Channel::Color);
-    let shape_keyed = keyed(spec, &Channel::Shape);
-    let pattern_keyed = keyed(spec, &Channel::Pattern);
+
+    // **A legend for each column** (ruled 2026-12-12). Each loop below draws one
+    // key for every column its channel maps, in layer order, and skips a column it
+    // has keyed already; until this ruling each drew the first column's key and
+    // stopped, since a second column was refused.
+    let mut keyed_color: Vec<String> = Vec::new();
 
     // Color legend (categorical string column)
-    'color: for layer in spec.layers.iter().filter(|_| color_keyed) {
+    for layer in spec.layers.iter() {
         let Some(def) = layer.encodings.get(&Channel::Color) else { continue };
+        if keyed_color.contains(&def.field) || !keyed(spec, &Channel::Color, &def.field) {
+            continue;
+        }
+        let color_map = color_maps.column(&def.field);
         // **The direction `cumulative` writes** (2026-11-06) is in no table: its key
         // lists the two written categories in their declared order, those the plot
         // colored. A table with its own `direction` keys it as any column.
@@ -506,7 +516,8 @@ pub(crate) fn collect_legends(
                 boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None,
                                        opacity: layer.style.opacity });
                 decodes.push(vec![Channel::Color]);
-                break 'color;
+                columns.push(def.field.clone());
+                keyed_color.push(def.field.clone());
             }
             continue;
         }
@@ -524,11 +535,12 @@ pub(crate) fn collect_legends(
         // Only a key that is drawn can absorb this one. With `shape(g, legend =
         // FALSE)` there is no glyph key to carry the hues, so the color key stands
         // on its own again rather than vanishing with the key it was merged into.
-        if spec.layers.iter().any(|l| [(Channel::Pattern, pattern_keyed), (Channel::Shape, shape_keyed)]
+        if spec.layers.iter().any(|l| [Channel::Pattern, Channel::Shape]
             .iter()
-            .any(|(ch, drawn)| *drawn && l.encodings.get(ch).is_some_and(|p| p.field == def.field)))
+            .any(|ch| keyed(spec, ch, &def.field) && l.encodings.get(ch).is_some_and(|p| p.field == def.field)))
         {
-            break 'color;
+            keyed_color.push(def.field.clone());
+            continue;
         }
         // Only the categories the plot colored. The map is built from the drawn
         // frames, so a category whose rows a transform dropped has no color, and
@@ -558,7 +570,8 @@ pub(crate) fn collect_legends(
         if !rows.is_empty() {
             boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
             decodes.push(vec![Channel::Color]);
-            break 'color;
+            columns.push(def.field.clone());
+            keyed_color.push(def.field.clone());
         }
     }
 
@@ -569,14 +582,13 @@ pub(crate) fn collect_legends(
     // cannot guess what sits between the stops. `size` and `opacity` change in
     // one direction, small to large and faint to solid, so the reader can, and
     // they are sampled — same rule, different shapes.
-    'color_ramp: for (i, layer) in spec.layers.iter().enumerate() {
-        // Only when no categorical color legend was produced above — and not at
-        // all when the color key was turned off, which the check above cannot
-        // tell apart from "there was no categorical color".
-        if !color_keyed
-            || boxes.iter().any(|b| b.rows.iter().any(|r| matches!(r.swatch, LegendSwatch::ColorRect(_))))
-        {
-            break 'color_ramp;
+    for (i, layer) in spec.layers.iter().enumerate() {
+        // One strip for each column of numbers, the column a ring's level is a
+        // value of included (`legality::color_column`), and none for a column
+        // keyed above or whose key was turned off.
+        let Some(column) = crate::legality::color_column(spec, layer) else { continue };
+        if keyed_color.iter().any(|c| c == column) || !keyed(spec, &Channel::Color, column) {
+            continue;
         }
         // A two-dimensional reading measures itself by a column no binding named —
         // a cell's count or density, a ring's level — so its key is the one that has
@@ -620,7 +632,7 @@ pub(crate) fn collect_legends(
         let Some(df)  = src                  else { continue };
         let Some(col) = df.float_col(field)  else { continue };
         let sc = drawn_scale(wholes.get(i), &Channel::Color, col, field, def);
-        let ramp = resolve_ramp(&spec.palette);
+        let ramp = &ramps[i];
         let stops: Vec<&str> = ramp.iter().map(String::as_str).collect();
         // Largest at the top, so the strip runs the way the axis does.
         //
@@ -648,7 +660,9 @@ pub(crate) fn collect_legends(
             }).collect();
             boxes.push(LegendBox { title: auto_label(field), heading: None, rows, gradient: None, opacity: None });
             decodes.push(vec![Channel::Color]);
-            break 'color_ramp;
+            columns.push(column.to_string());
+            keyed_color.push(column.to_string());
+            continue;
         }
         let format = key_format(spec, &Channel::Color, field);
         let at: Vec<(f64, f64)> = key_stops(&sc, col, [1.0, 0.5, 0.0]);
@@ -686,12 +700,17 @@ pub(crate) fn collect_legends(
             opacity: None,
         });
         decodes.push(vec![Channel::Color]);
-        break 'color_ramp;
+        columns.push(column.to_string());
+        keyed_color.push(column.to_string());
     }
 
     // Shape legend (categorical string column)
-    'shape: for (i, layer) in spec.layers.iter().enumerate().filter(|_| shape_keyed) {
+    let mut keyed_shape: Vec<String> = Vec::new();
+    for (i, layer) in spec.layers.iter().enumerate() {
         let Some(def) = layer.encodings.get(&Channel::Shape) else { continue };
+        if keyed_shape.contains(&def.field) || !keyed(spec, &Channel::Shape, &def.field) {
+            continue;
+        }
         let Some(df)  = ctx.resolve_data(&layer.data)        else { continue };
         if df.str_col(&def.field).is_none() { continue }
         // Colored to match the mark when `color` maps the same column, the way the
@@ -702,8 +721,9 @@ pub(crate) fn collect_legends(
         // author asked not to have decoded, and `color(g, legend = FALSE)` beside a
         // `shape(g)` would change nothing on the page. The glyphs go back to the
         // neutral ink a shape key has when color maps nothing.
-        let colored = color_keyed && spec.layers.iter().any(|l|
+        let colored = keyed(spec, &Channel::Color, &def.field) && spec.layers.iter().any(|l|
             l.encodings.get(&Channel::Color).is_some_and(|c| c.field == def.field));
+        let color_map = color_maps.column(&def.field);
         // The marks' own table (`ShapeTable`), so `values` decodes as it draws.
         let cats = drawn_categories(wholes.get(i), df, &def.field);
         let table = ShapeTable::of(Some(def), &cats);
@@ -720,7 +740,8 @@ pub(crate) fn collect_legends(
             // The one key for both when `color` maps the same column, so either
             // channel's written name names it.
             decodes.push(if colored { vec![Channel::Shape, Channel::Color] } else { vec![Channel::Shape] });
-            break 'shape;
+            columns.push(def.field.clone());
+            keyed_shape.push(def.field.clone());
         }
     }
 
@@ -733,8 +754,12 @@ pub(crate) fn collect_legends(
     //
     // With the color key turned off the swatches take the default, as if `color`
     // mapped nothing: the reason is the shape key's, one geometry class over.
-    'pattern: for (i, layer) in spec.layers.iter().enumerate().filter(|_| pattern_keyed) {
+    let mut keyed_pattern: Vec<String> = Vec::new();
+    for (i, layer) in spec.layers.iter().enumerate() {
         let Some(def) = layer.encodings.get(&Channel::Pattern) else { continue };
+        if keyed_pattern.contains(&def.field) || !keyed(spec, &Channel::Pattern, &def.field) {
+            continue;
+        }
         let Some(df)  = ctx.resolve_data(&layer.data)          else { continue };
         if df.str_col(&def.field).is_none() { continue }
         // A dash on every stroke, read off the one statement of which marks are
@@ -752,8 +777,9 @@ pub(crate) fn collect_legends(
         // the marks are drawn in: a set color, the neutral ink a layer gets beside
         // a color legend (`neutral_beside_a_color_guide`), else the default. Keyed
         // in the default alone, bars set to firebrick were decoded by blue swatches.
-        let same = color_keyed && spec.layers.iter().any(|l|
+        let same = keyed(spec, &Channel::Color, &def.field) && spec.layers.iter().any(|l|
             l.encodings.get(&Channel::Color).is_some_and(|c| c.field == def.field));
+        let color_map = color_maps.column(&def.field);
         let other = spec.layers.iter().any(|l|
             l.encodings.get(&Channel::Color).is_some_and(|c| c.field != def.field));
         // The marks' own table (`PatternTable`), so `values` decodes as it draws.
@@ -779,13 +805,18 @@ pub(crate) fn collect_legends(
         if !rows.is_empty() {
             boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
             decodes.push(if same { vec![Channel::Pattern, Channel::Color] } else { vec![Channel::Pattern] });
-            break 'pattern;
+            columns.push(def.field.clone());
+            keyed_pattern.push(def.field.clone());
         }
     }
 
     // Size legend (numeric column — show min / mid / max)
-    'size: for (i, layer) in spec.layers.iter().enumerate().filter(|_| keyed(spec, &Channel::Size)) {
+    let mut keyed_size: Vec<String> = Vec::new();
+    for (i, layer) in spec.layers.iter().enumerate() {
         let Some(def) = layer.encodings.get(&Channel::Size) else { continue };
+        if keyed_size.contains(&def.field) || !keyed(spec, &Channel::Size, &def.field) {
+            continue;
+        }
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Size, &def.field) else { continue };
         let sc = drawn_scale(wholes.get(i), &Channel::Size, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Size, &def.field);
@@ -805,12 +836,18 @@ pub(crate) fn collect_legends(
         }).collect();
         boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: None });
         decodes.push(vec![Channel::Size]);
-        break 'size;
+        columns.push(def.field.clone());
+        keyed_size.push(def.field.clone());
     }
 
     // Opacity legend (numeric column — show min / mid / max), mirroring size.
-    'opacity: for (i, layer) in spec.layers.iter().enumerate().filter(|_| keyed(spec, &Channel::Opacity)) {
+    let mut keyed_opacity: Vec<String> = Vec::new();
+    for (i, layer) in spec.layers.iter().enumerate() {
         let Some(def) = layer.encodings.get(&Channel::Opacity) else { continue };
+        if keyed_opacity.contains(&def.field) || !keyed(spec, &Channel::Opacity, &def.field) {
+            continue;
+        }
+        keyed_opacity.push(def.field.clone());
         let Some((df, col)) = key_source(ctx, layer, wholes.get(i), &Channel::Opacity, &def.field) else { continue };
         let sc = drawn_scale(wholes.get(i), &Channel::Opacity, col, &def.field, Some(def));
         let format = key_format(spec, &Channel::Opacity, &def.field);
@@ -855,11 +892,11 @@ pub(crate) fn collect_legends(
                 }
             }
             decodes[at].push(Channel::Opacity);
-            break 'opacity;
+            continue;
         }
         boxes.push(LegendBox { title, heading: None, rows, gradient: None, opacity: None });
         decodes.push(vec![Channel::Opacity]);
-        break 'opacity;
+        columns.push(def.field.clone());
     }
 
     // **The name written for a legend replaces the column's** (ruled
@@ -868,9 +905,16 @@ pub(crate) fn collect_legends(
     // never changes which keys are drawn together. A key carrying two channels
     // takes the name written for either; two different names for one key are
     // refused before anything is drawn (`legality::check_legend_labels`).
+    //
+    // **Each legend's own name** (ruled 2026-12-12): one written after the mark of
+    // a layer that maps the column, else the plot's when the plot draws one key
+    // for the channel (`legality::legend_name`).
     debug_assert_eq!(boxes.len(), decodes.len());
-    for (b, channels) in boxes.iter_mut().zip(&decodes) {
-        b.heading = channels.iter().find_map(|c| spec.legend_labels.of(c)).map(str::to_string);
+    debug_assert_eq!(boxes.len(), columns.len());
+    for ((b, channels), column) in boxes.iter_mut().zip(&decodes).zip(&columns) {
+        b.heading = channels.iter()
+            .find_map(|c| crate::legality::legend_name(spec, c, column))
+            .map(str::to_string);
     }
 
     boxes

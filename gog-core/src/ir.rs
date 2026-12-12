@@ -2445,6 +2445,19 @@ pub struct Layer {
     /// Constant visual settings. Absent from the wire format when empty.
     #[serde(default)]
     pub style: StyleSpec,
+    /// The palette written after this layer's mark (ruled 2026-12-12): it
+    /// chooses the colors of the column this layer colors by, and of no other.
+    /// A layer that colors by nothing passes it to the plot, as one written
+    /// before the marks (`legality::plot_palette`). Absent from the wire when
+    /// unset, so a plot that writes no palette after a mark serializes as it
+    /// always did.
+    #[serde(default, skip_serializing_if = "PaletteDef::is_auto")]
+    pub palette: PaletteDef,
+    /// The legend names written after this layer's mark, `color_label()` and
+    /// its siblings (ruled 2026-12-12): each names the legend of the column this
+    /// layer maps to that channel. Skipped on the wire when empty.
+    #[serde(default, skip_serializing_if = "LegendLabels::is_empty")]
+    pub legend_labels: LegendLabels,
 }
 
 impl Layer {
@@ -2497,6 +2510,8 @@ impl Layer {
             bounds: None,
             data: None,
             style: StyleSpec::default(),
+            palette: PaletteDef::Auto,
+            legend_labels: LegendLabels::default(),
         }
     }
 
@@ -2895,6 +2910,13 @@ pub enum PaletteDef {
 
 impl Default for PaletteDef {
     fn default() -> Self { PaletteDef::Auto }
+}
+
+impl PaletteDef {
+    /// No palette was written.
+    pub fn is_auto(&self) -> bool {
+        matches!(self, PaletteDef::Auto)
+    }
 }
 
 /// The level → color pairs of a named palette, **in the order they were

@@ -437,6 +437,8 @@ gog가 기본값으로 쓰는 팔레트에는 색이 20개 있으며, 대부분�
 
 그래프를 보는 사람이 실제로 쓸 수 있는 색은 20개보다 훨씬 적습니다. [`shape`](#shape)의 기호가 일곱 개이고 [`pattern`](#pattern)의 값도 몇 개뿐이듯이, 색에도 한계가 있습니다. 점이나 선처럼 작은 마크가 흩어져 있으면, 바탕색과 기본 색까지 포함해 여섯 개에서 열두 개의 색만 구별할 수 있습니다 [@munzner2014, p. 226]. 색을 범례의 항목과 하나하나 맞춰 보는 일은 더 어렵습니다. 범주가 세 개에서 다섯 개일 때 가장 잘 읽히고, 여덟 개나 열 개를 넘으면 범주마다 색을 찾는 데 너무 오래 걸립니다 [@wilke2019]. 범주가 이보다 많으면 마크마다 레이블을 붙이거나, `facet()`으로 범주마다 패널을 하나씩 나누어 그립니다.
 
+두 레이어가 `color`에 서로 다른 열을 매핑하면, 열마다 팔레트를 따로 정할 수 있습니다. 마크 뒤에 적은 `palette()`는 그 마크의 색을 정하는 열의 색을 정합니다. 모든 마크보다 앞에 적으면, 팔레트가 따로 없는 모든 열의 색을 정합니다. 그 열들이 범주형 하나와 연속형 하나이면, 그 자리에 적은 팔레트 이름은 거부됩니다([열마다 정하는 팔레트](style.qmd#a-palette-for-each-column)).
+
 ### 범주형 팔레트 {#categorical-palettes}
 
 대개는 기본값을 그대로 쓰면 됩니다. 그래프를 보는 사람 가운데 색을 잘 구별하지 못하는 사람이 있을 수 있을 때, 학술지가 특정한 색을 요구할 때, 마크가 커서 기본값의 색이 너무 진해 보일 때는 기본값을 바꿉니다.
@@ -490,7 +492,9 @@ data(gapminder_2007) + bar * count + x(continent) + color(continent) +
 | `"cividis"` | 이 계열에서 색을 잘 구별하지 못하는 사람에게 맞춰 만든 색 램프 | 이색형 색각(dichromacy)이 있는 사람도 색 램프 자체를 읽을 수 있어야 할 때 |
 | `"gray"` | 색상이 없습니다. 옅은 회색에서 거의 검정까지 | 흑백으로 인쇄할 그림 |
 
-이름 일곱 개만 보아서는 색 램프가 어떻게 생겼는지 알 수 없습니다. 기본값인 `blue`를 뺀 여섯 개로 Maunga Whau를 그려 보았습니다. Maunga Whau는 오클랜드에 있는 화산입니다. 화산을 칸(cell)으로 나누고, 칸마다 평균 고도(elevation)에 따라 색을 칠했습니다. 색 램프는 이처럼 가로세로로 촘촘하게 늘어선 칸마다 연속형 값이 있을 때 씁니다. `palette()`는 그래프마다 하나만 정할 수 있으므로, 색 램프 여섯 개를 보려면 그래프도 여섯 개가 있어야 합니다. `|`와 `/`로 여섯 그래프를 한 그림에 모았습니다.
+팔레트를 정하지 않은 연속형 열은 `blue`를 씁니다. gog의 범주형 팔레트도 파란색으로 시작합니다. 그래서 다른 레이어가 범주형 열에 따라 색을 칠하면, 연속형 열은 그 대신 `gray`를 씁니다. 그러면 범주의 색이 색 램프의 값처럼 보이지 않습니다([열마다 정하는 팔레트](style.qmd#a-palette-for-each-column)).
+
+이름 일곱 개만 보아서는 색 램프가 어떻게 생겼는지 알 수 없습니다. 기본값인 `blue`를 뺀 여섯 개로 Maunga Whau를 그려 보았습니다. Maunga Whau는 오클랜드에 있는 화산입니다. 화산을 칸(cell)으로 나누고, 칸마다 평균 고도(elevation)에 따라 색을 칠했습니다. 색 램프는 이처럼 가로세로로 촘촘하게 늘어선 칸마다 연속형 값이 있을 때 씁니다. 한 그래프에서 열 하나는 색을 한 벌만 가지므로, `elevation`을 색 램프 여섯 개로 보려면 그래프도 여섯 개가 있어야 합니다. `|`와 `/`로 여섯 그래프를 한 그림에 모았습니다.
 
 ```{r}
 #| echo: false
@@ -757,7 +761,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 
 거부 메시지에는 여러분이 적으려 했을 범주의 이름이 나옵니다.
 
-이름을 붙인 색은 모두 `palette()` 하나에 적습니다. 다른 범주에 이름을 붙이더라도, 두 번째 `palette()`는 거부됩니다.
+한 열의 범주에 이름을 붙인 색은 모두 `palette()` 하나에 적습니다. 다른 범주에 이름을 붙이더라도, 같은 열에 쓴 두 번째 `palette()`는 거부됩니다.
 
 ```{r}
 #| error: true
@@ -895,6 +899,29 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
   color_label("World region") + shape_label("Continent")
 ```
 
+그래프는 열마다 범례를 그립니다([열마다 그리는 범례](encoding-scope.qmd#a-legend-for-each-column)). 두 레이어가 `color`에 서로 다른 열을 매핑하면, 이름은 저마다 그 범례의 마크 뒤에 적습니다.
+
+```{r}
+data(gm_landlocked) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + color_label("World region") +
+  line * straight + color(landlocked) + color_label("Landlocked country")
+```
+
+*"gm landlocked에서: x는 log 척도의 gdp, y는 life, color가 continent별인 point, 그리고 또 straight로 도출하고 color가 landlocked별인 line."*
+
+점의 범례 이름은 World region이고, 선의 범례 이름은 Landlocked country입니다. 팔레트를 적지 않았으므로 두 열은 기본값인 팔레트를 함께 씁니다. 대륙이 이 팔레트의 처음 다섯 색을 받고 `landlocked`가 그다음 두 색을 받으므로, 두 범주가 같은 색을 쓰는 일은 없습니다.
+
+모든 마크보다 앞에 적은 이름은 그래프에 하나뿐인 색 범례의 이름입니다. 이 그래프는 두 열에 색 범례를 하나씩 그리므로, gog는 이런 이름을 거부합니다.
+
+```{r}
+#| error: true
+data(gm_landlocked) + color_label("World region") +
+  x(gdp, scale = "log") + y(life) +
+  point + color(continent) + line * straight + color(landlocked)
+```
+
+거부 메시지에는 이름을 그 범례의 마크 뒤에 적으라는 안내가 나옵니다.
+
 그 범례가 그려지지 않는 그래프에 이름을 적어도 거부됩니다. 채널에 아무 열도 매핑하지 않은 경우가 그렇습니다.
 
 ```{r}
@@ -924,6 +951,18 @@ data(gapminder_2007) + bar * count + x(continent, legend = FALSE)
 ```
 
 메시지에는 범례가 그려지는 다섯 채널이 나옵니다.
+
+`color()` 하나에 `legend = FALSE`를 적으면 그 열의 범례만 빠지고, `color`에 매핑한 다른 열의 범례는 그대로 남습니다. 아래 그래프에서는 상자의 색을 축에 이미 이름이 적힌 대륙에 따라 정하고, 점의 색은 `landlocked`에 따라 정합니다.
+
+```{r}
+data(gm_landlocked) + box + x(continent) + y(life) +
+  color(continent, legend = FALSE) +
+  point * jitter + color(landlocked)
+```
+
+*"gm landlocked에서: box, x는 continent, y는 life, color가 continent별, 범례 없음, 그리고 또 jitter로 도출하고 color가 landlocked별인 point."*
+
+상자의 색은 그대로이고, Landlocked 범례만 그려집니다. 해안선이 없는 나라 26개 가운데 15개가 Africa에 있고, 그 가운데 12개가 Africa 상자의 가운데 선보다 아래에 있습니다.
 
 범례를 빼면 범례의 이름도 함께 빠지므로, 그 범례에 [이름](#naming-a-legend)을 적으면 거부됩니다.
 

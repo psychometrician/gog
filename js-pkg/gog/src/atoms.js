@@ -2692,7 +2692,7 @@ function checkFree(free, name) {
   return true;
 }
 
-// `legend: false` — leave this channel's legend out of the plot (spec §10).
+// `legend: false` — leave this column's legend out of the plot (spec §10).
 //
 // Every channel takes it and forwards it, positions included, and the engine
 // decides where it means something: a legend is drawn for `color`, `size`,
@@ -2705,7 +2705,7 @@ function checkLegend(legend) {
   if (legend === undefined || legend === null) return null;
   if (legend !== true && legend !== false) {
     throw new GogError(
-      "gog: `legend` is true or false — false leaves this channel's legend out of " +
+      "gog: `legend` is true or false — false leaves this column's legend out of " +
         "the plot, e.g. `color(col.continent, { legend: false })` when the names " +
         "are written on the plot instead. To choose the side of the plot the " +
         'legends are drawn on, write `theme({ legend: "bottom" })`.'
@@ -3550,7 +3550,7 @@ function checkSpeed(speed) {
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog
  *   refuses it when the plot is drawn, and says to write it on a position.
- * @param {boolean} [options.legend] `false` leaves this channel's legend out of
+ * @param {boolean} [options.legend] `false` leaves this column's legend out of
  *   the plot. The column is still mapped; only the legend that decodes it is
  *   not drawn, for a plot that says the same thing another way, such as names
  *   written at the ends of the lines.
@@ -3691,7 +3691,7 @@ export function colour() {
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog
  *   refuses it when the plot is drawn, and says to write it on a position.
- * @param {boolean} [options.legend] `false` leaves this channel's legend out of
+ * @param {boolean} [options.legend] `false` leaves this column's legend out of
  *   the plot. The column is still mapped; only the legend that decodes it is
  *   not drawn, for a plot that says the same thing another way, such as names
  *   written at the ends of the lines.
@@ -3767,7 +3767,7 @@ export const size = scaledChannel("size");
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog
  *   refuses it when the plot is drawn, and says to write it on a position.
- * @param {boolean} [options.legend] `false` leaves this channel's legend out of
+ * @param {boolean} [options.legend] `false` leaves this column's legend out of
  *   the plot. The column is still mapped; only the legend that decodes it is
  *   not drawn, for a plot that says the same thing another way, such as names
  *   written at the ends of the lines.
@@ -3895,7 +3895,7 @@ export const group = plainChannel("group");
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog
  *   refuses it when the plot is drawn, and says to write it on a position.
- * @param {boolean} [options.legend] `false` leaves this channel's legend out of
+ * @param {boolean} [options.legend] `false` leaves this column's legend out of
  *   the plot. The column is still mapped; only the legend that decodes it is
  *   not drawn, for a plot that says the same thing another way, such as names
  *   written at the ends of the lines.
@@ -3975,7 +3975,7 @@ export const shape = plainChannel("shape");
  * @param {boolean} [options.free] Not taken: `free` fits an axis to each
  *   panel's own rows, and only a position, `x`, `y` or `z`, has an axis. gog
  *   refuses it when the plot is drawn, and says to write it on a position.
- * @param {boolean} [options.legend] `false` leaves this channel's legend out of
+ * @param {boolean} [options.legend] `false` leaves this column's legend out of
  *   the plot. The column is still mapped; only the legend that decodes it is
  *   not drawn, for a plot that says the same thing another way, such as names
  *   written at the ends of the lines.
@@ -4665,6 +4665,16 @@ export function order(...raw) {
  * those two values, `{ false: "gray", true: "darkorange" }`. For a column of
  * numbers, a ramp name such as `"viridis"` chooses the ramp.
  *
+ * Where `palette()` is written decides which column it colors. Written after a
+ * mark, it chooses the colors of the column that mark is colored by, on every
+ * layer colored by that column. Written before the marks, or after a facet, it
+ * colors every column that has no palette of its own. So two layers colored by
+ * two columns can each take their own palette, and each column draws its own
+ * legend. One column takes one palette: a second one for the same column is
+ * refused. A column of numbers with no palette takes the ramp `"blue"`, or
+ * `"gray"` when another layer draws categories on `color`, so that no category's
+ * color reads as a value on the ramp.
+ *
  * @param {string|Array<string>|Object<string, string>|Map<(string|boolean), string>} pal
  *   A palette name: `"gog"` (the default), `"okabe"` or `"soft"` for
  *   categories, or a ramp such as `"viridis"`, `"magma"`, `"blue"` or
@@ -4694,6 +4704,14 @@ export function order(...raw) {
  * const flagged = { ...flowers, long: flowers.petal_length.map((p) => p > 4.8) };
  * const r = plot(data(flagged), point, x(col.sepal_length), y(col.petal_length),
  *   color(col.long), palette({ false: "gray", true: "darkorange" }));
+ *
+ * // A palette for each column: a ramp for the points, and the Okabe-Ito colors
+ * // for the line through each species.
+ * const widths = { ...flowers,
+ *   petal_width: [0.2, 0.2, 0.2, 0.2, 1.4, 1.5, 1.5, 1.3, 2.5, 1.9, 2.1, 1.8] };
+ * const s = plot(data(widths), x(col.sepal_length), y(col.petal_length),
+ *   point, color(col.petal_width), palette("viridis"),
+ *   layer(line, straight), color(col.species), palette("okabe"));
  */
 export function palette(pal) {
   refuseExtraArguments(arguments, 1, "palette", 'palette("soft")');
@@ -5193,6 +5211,12 @@ export function z_label(value) {
  * the same column as `shape` or `pattern`, gog draws one legend for both, and
  * either channel's word names it. Two different names for it are refused.
  *
+ * Written after a mark, the name is for the legend of the column that mark
+ * maps to `color`. Written before the marks, it names the plot's color
+ * legend. When two layers map `color` to two columns, each column draws a
+ * legend of its own, so write each name after the mark whose legend it
+ * names; a name written before the marks is refused there.
+ *
  * @param {string} value The legend's name. `""` leaves the name out.
  * @returns {Atom} The text, to write into `plot()`.
  *
@@ -5207,6 +5231,11 @@ export function z_label(value) {
  *
  * const p = plot(data(cars), point, x(col.wt), y(col.mpg), color(col.gearbox),
  *   color_label("Transmission"));
+ *
+ * // Two columns on color, a name after each mark for its own legend.
+ * const both = plot(data(cars), x(col.wt), y(col.mpg),
+ *   point, color(col.hp), color_label("Horsepower"),
+ *   layer(line, straight), color(col.gearbox), color_label("Transmission"));
  */
 export function color_label(value) {
   refuseExtraArguments(arguments, 1, "color_label", 'color_label("…")');
@@ -5224,6 +5253,12 @@ export function color_label(value) {
  * `opacity` map the same column, gog draws one legend for both, and
  * `size_label()` or `opacity_label()` names it. Two different names for it are
  * refused.
+ *
+ * Written after a mark, the name is for the legend of the column that mark
+ * maps to `size`. Written before the marks, it names the plot's size
+ * legend. When two layers map `size` to two columns, each column draws a
+ * legend of its own, so write each name after the mark whose legend it
+ * names; a name written before the marks is refused there.
  *
  * @param {string} value The legend's name. `""` leaves the name out.
  * @returns {Atom} The text, to write into `plot()`.
@@ -5257,6 +5292,12 @@ export function size_label(value) {
  * `shape_label()` or `color_label()` names it. Two different names for it are
  * refused.
  *
+ * Written after a mark, the name is for the legend of the column that mark
+ * maps to `shape`. Written before the marks, it names the plot's shape
+ * legend. When two layers map `shape` to two columns, each column draws a
+ * legend of its own, so write each name after the mark whose legend it
+ * names; a name written before the marks is refused there.
+ *
  * @param {string} value The legend's name. `""` leaves the name out.
  * @returns {Atom} The text, to write into `plot()`.
  *
@@ -5289,6 +5330,12 @@ export function shape_label(value) {
  * `pattern_label()` or `color_label()` names it. Two different names for it are
  * refused.
  *
+ * Written after a mark, the name is for the legend of the column that mark
+ * maps to `pattern`. Written before the marks, it names the plot's pattern
+ * legend. When two layers map `pattern` to two columns, each column draws a
+ * legend of its own, so write each name after the mark whose legend it
+ * names; a name written before the marks is refused there.
+ *
  * @param {string} value The legend's name. `""` leaves the name out.
  * @returns {Atom} The text, to write into `plot()`.
  *
@@ -5320,6 +5367,12 @@ export function pattern_label(value) {
  * `opacity` and `size` map the same column, gog draws one legend for both, and
  * `opacity_label()` or `size_label()` names it. Two different names for it are
  * refused.
+ *
+ * Written after a mark, the name is for the legend of the column that mark
+ * maps to `opacity`. Written before the marks, it names the plot's opacity
+ * legend. When two layers map `opacity` to two columns, each column draws a
+ * legend of its own, so write each name after the mark whose legend it
+ * names; a name written before the marks is refused there.
  *
  * @param {string} value The legend's name. `""` leaves the name out.
  * @returns {Atom} The text, to write into `plot()`.

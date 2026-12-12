@@ -24,10 +24,12 @@ source("R/setup.R")
 | **어느 마크보다도 앞에** 쓴 `color()`, `size()`, `shape()`, `pattern()`, `opacity()`, `group()`, `label()`, `play()` | **그래프**. 그 채널(channel)을 쓸 수 있는 마크의 레이어에 모두 적용됩니다. 쓸 수 없는 레이어에는 적용되지 않고, 그렇다는 메시지가 나옵니다([아래](#a-plot-scoped-channel-and-the-marks-left-unchanged)) | 예 |
 | **마크 뒤에** 쓴 `color()`, `size()`, `shape()`, `pattern()`, `opacity()`, `group()`, `label()`, `play()` | **레이어**. 그 마크에만 적용됩니다 | 예 |
 | `style()` | **레이어**. 앞에 쓴 마크 가운데 가장 가까운 마크에 적용됩니다. 앞에 마크가 없으면 gog는 그래프를 그리지 않고 문장을 거부(refusal)합니다 | 예 |
-| `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()`, `color_label()`을 비롯한 범례 레이블, `palette()`, `theme()`, `order()`, `brush()`, `card()`, 그리고 공간(space)을 정하는 `space()`, `polar()`, `nest()`, `map()`, `globe()`, `network()` 가운데 하나 | **그래프** | 아니요 |
+| **어느 마크보다도 앞에**, 또는 패싯 뒤에 쓴 `palette()`, `color_label()`을 비롯한 범례 레이블 | **그래프**. 그 채널(`palette()`라면 `color`)의 열 가운데 팔레트나 이름이 따로 없는 열에 모두 적용됩니다 | 예 |
+| **마크 뒤에** 쓴 `palette()`, `color_label()`을 비롯한 범례 레이블 | **그 마크가 그 채널에 매핑한 열**. 같은 열을 매핑한 모든 레이어에 적용됩니다([아래](#a-legend-for-each-column)) | 예 |
+| `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()`, `theme()`, `order()`, `brush()`, `card()`, 그리고 공간(space)을 정하는 `space()`, `polar()`, `nest()`, `map()`, `globe()`, `network()` 가운데 하나 | **그래프** | 아니요 |
 | `|`나 `/` 뒤에 쓴 `facet()` | **그래프**. 그래프를 패널(panel) 여러 개로 나눕니다 | 아니요 |
 
-**예**라고 적은 줄의 기본 단위(atom)는 어디에 쓰는지에 따라 범위가 정해집니다. 채널은 어느 마크보다도 앞에 쓰면 그래프에 적용되고, 마크 뒤에 쓰면 채널이든 `style()`이든 그 마크에 적용됩니다. `data()`와 `query()`는 이와 다르게 적용됩니다. 첫 번째는 그래프의 데이터가 되고, 두 번째부터는 바로 앞의 마크가 아니라 바로 뒤에 쓴 마크에 적용됩니다. **아니요**라고 적은 기본 단위는 어디에 쓰든 그래프에 적용됩니다.
+**예**라고 적은 줄의 기본 단위(atom)는 어디에 쓰는지에 따라 범위가 정해집니다. 채널은 어느 마크보다도 앞에 쓰면 그래프에 적용되고, 마크 뒤에 쓰면 채널이든 `style()`이든 그 마크에 적용됩니다. `palette()`나 범례 레이블은 그 마크가 같은 채널에 매핑한 열에 적용되며, `palette()`와 `color_label()`이라면 그 채널은 `color`입니다. 패싯은 그래프 전체를 나누므로, 패싯 뒤에 쓴 `palette()`나 범례 레이블은 그래프에 적용됩니다. `data()`와 `query()`는 이와 다르게 적용됩니다. 첫 번째는 그래프의 데이터가 되고, 두 번째부터는 바로 앞의 마크가 아니라 바로 뒤에 쓴 마크에 적용됩니다. **아니요**라고 적은 기본 단위는 어디에 쓰든 그래프에 적용됩니다.
 
 위치(position)를 나타내는 `x()`, `y()`, `z()`에는 규칙이 하나 더 있습니다. 마크는 위치가 있어야 그릴 수 있습니다. 그래서 어떤 축에 열을 적지 않은 레이어는 그 열을 어디에 적었든 그 축에 처음 적은 열을 읽습니다. 문장에 `x()`와 `y()`가 하나씩만 있으면, 어디에 쓰든 그래프는 달라지지 않습니다. `point + x(gdp) + y(life) + line`으로는 점을 잇는 선이 그려지고, `x(gdp) + y(life) + point + line`이나 `point + line + x(gdp) + y(life)`로도 같은 그래프가 그려집니다. 이 책에서는 거의 모든 문장에서 위치를 첫 마크 뒤에 씁니다. `color()`는 이와 다릅니다. 한 마크 뒤에 쓰면 다른 마크에는 적용되지 않습니다([어떤 순서가 중요한가](operators.qmd#which-orders-matter)에서 추세선(trend line)으로 이 차이를 보여 줍니다). 위치를 어디에 쓰는지가 중요한 것은 한 축에 열을 하나 더 적을 때뿐입니다.
 
@@ -185,22 +187,25 @@ data(gapminder_asia) + x(year) + y(life) +
 
 `size`를 `point` 뒤에 썼으므로 이 채널은 선에 적용되지 않습니다. 그래서 선의 굵기는 그대로이고, 점만 인구에 따라 커집니다. 선의 굵기도 열에 따라 달라지게 할 수 있습니다([선(line)](marks/line.qmd#stroke-width-and-opacity) 장에서 볼 수 있습니다). 그래서 `size`를 어디에 쓰느냐에 따라 굵기나 크기가 바뀌는 마크가 달라집니다.
 
-### 범례 하나에 열 하나 {#one-column-per-legend}
+### 열마다 그리는 범례 {#a-legend-for-each-column}
 
-채널을 마크 하나에만 적용할 때 지켜야 할 제한이 하나 있습니다. 그래프에는 `color`의 범례가 하나만 그려지고, 이 범례에 나오는 열도 하나뿐입니다. 그래서 두 레이어에서 모두 `color`를 매핑하려면, 두 레이어 모두 같은 열을 적어야 합니다. `size`, `shape`, `pattern`, `opacity`처럼 범례가 그려지는 다른 채널도 마찬가지입니다.
+두 레이어가 `color`에 서로 다른 열을 매핑할 수 있습니다. 그러면 그래프는 열마다 범례를 하나씩 그리고, 범례마다 그 열의 이름이 붙습니다. `size`, `shape`, `pattern`, `opacity`처럼 범례가 그려지는 다른 채널도 마찬가지입니다.
 
-위 그래프에서 선의 색은 그대로 나라(country)에 따라 정하고, 점은 크기 대신 색을 인구(population)에 따라 달리한다고 해 봅시다. 범례는 하나뿐이고, 그 범례에는 문장에 처음 적은 열인 `country`가 나옵니다. 그러면 점의 색이 무엇을 뜻하는지는 그래프 어디에도 나오지 않습니다. 그래서 gog는 이 문장을 거부합니다.
+위 그래프에서 선의 색은 그대로 나라(country)에 따라 정하고, 점은 크기 대신 색을 인구(population)에 따라 달리한다고 해 봅시다. 그러면 열마다 범례가 따로 그려집니다.
 
 ```{r}
-#| error: true
 data(gapminder_asia) + x(year) + y(life) +
   line  + color(country) +
   point + color(population)
 ```
 
-거부 메시지에는 `population`을 나타내는 다른 방법으로, `point`에 쓰는 `size(population)`과 `opacity(population)`이 나옵니다. 어느 쪽을 쓰든 범례가 따로 그려집니다. [채널이 마크 하나에만 적용되는 이유](#why-a-channel-binds-to-one-mark-only)에 나온 그래프는 `size`로 그렸습니다. 두 `color` 가운데 어느 쪽에든 [`legend = FALSE`](channels.qmd#leaving-a-legend-out)를 쓰면 그래프가 그려지지만, 색 범례는 아예 그려지지 않습니다.
+*"gapminder Asia에서: x는 year, y는 life, color가 country별인 line 그리고 또 color가 population별인 point."*
 
-어떤 `color()`도 적용되지 않는 밀도의 칠한 부분은 저마다 나타내는 밀도에 따라 색이 정해지므로, 이것도 열 하나를 나타냅니다. 품종에 따라 색을 칠한 점 옆에 그리면 범례 하나에 두 번째 열이 되므로, gog는 이 그래프를 거부합니다. [바닥에 놓은 레이어](space.qmd#a-layer-on-the-floor)에 이 거부와 해결 방법이 나옵니다. `color(species)`를 마크보다 앞에 적으면 칠한 부분에도 적용됩니다.
+Country 범례에는 다섯 나라가 나오고, Population 범례는 밝은 회색에서 진한 회색으로 이어지는 색 램프를 보여 줍니다. 인구가 가장 많은 China와 India의 점이 가장 진합니다. 팔레트가 없는 연속형 열은 `blue` 색 램프를 쓰지만, 여기서는 파란색이 이미 China의 색입니다. 다른 레이어가 범주형 열에 따라 색을 칠하면 색 램프는 회색이 되므로, 선과 같은 색의 점이 없습니다.
+
+열마다 팔레트와 범례 이름도 따로 정할 수 있습니다. `palette()`나 `color_label()`을 그 열에 따라 색을 칠한 마크 뒤에 적습니다([열마다 정하는 팔레트](style.qmd#a-palette-for-each-column), [범례 이름 정하기](channels.qmd#naming-a-legend)). `color()` 하나에 `legend = FALSE`를 적으면 그 열의 범례만 빠지고, 다른 열의 범례는 그대로 남습니다([범례 빼기](channels.qmd#leaving-a-legend-out)).
+
+어떤 `color()`도 적용되지 않는 밀도의 칠한 부분은 `density`가 만드는 열인 `level`에 따라 색이 정해집니다. 그래서 점의 색을 품종에 따라 칠하면, 칠한 부분의 범례가 따로 그려집니다. [바닥에 놓은 레이어](space.qmd#a-layer-on-the-floor)에 이 그래프가 나오고, `color(species)`를 마크보다 앞에 적으면 칠한 부분이 품종의 색을 받는다는 것도 나옵니다.
 
 두 레이어가 같은 연속형 열을 `color`에 매핑하면, 그래프에는 두 레이어가 함께 쓰는 범례 하나가 그려집니다. 두 레이어는 척도 하나로 읽히며, 이 척도는 두 레이어를 통틀어 가장 작은 값부터 가장 큰 값까지이므로 같은 값은 두 레이어에서 같은 색이 됩니다. `size`와 `opacity`도 마찬가지입니다. 아래에서는 점과 선이 모두 `life`를 매핑하고, `group(country)`로 나라마다 선을 따로 긋습니다.
 

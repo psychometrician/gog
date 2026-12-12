@@ -72,8 +72,19 @@ pub(super) fn accessible_name(spec: &PlotSpec) -> String {
             parts.push(format!("{c} is {n}"));
         }
     }
-    if let Some(c) = bound(Channel::Color) {
-        parts.push(format!("color by {c}"));
+    // A legend for each column (ruled 2026-12-12), so the name says every column
+    // `color` reads, in the order the plot first writes them: "color by country and
+    // by population".
+    let mut colors: Vec<String> = Vec::new();
+    let written = spec.channels.get(&Channel::Color).into_iter()
+        .chain(spec.layers.iter().filter_map(|l| l.encodings.get(&Channel::Color)));
+    for def in written {
+        if !colors.contains(&def.field) {
+            colors.push(def.field.clone());
+        }
+    }
+    if !colors.is_empty() {
+        parts.push(format!("color by {}", colors.join(" and by ")));
     }
     let text = parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
     let mut chars = text.chars();

@@ -1264,15 +1264,19 @@ pub(super) fn check_legend(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
         ));
     }
 
+    // **Per column** (ruled 2026-12-12): a plot draws a legend for each column, so
+    // two columns may each keep or leave out their own, and only two bindings of
+    // one column that disagree say two things about one legend.
     for channel in [Channel::Color, Channel::Size, Channel::Shape, Channel::Pattern, Channel::Opacity] {
-        let hidden = written.iter().find(|(c, d)| **c == channel && d.legend == Some(false));
-        let shown = written.iter().find(|(c, d)| **c == channel && d.legend == Some(true));
-        if let (Some((_, off)), Some((_, on))) = (hidden, shown) {
+        for (c0, hide) in written.iter().filter(|(c, d)| **c == channel && d.legend == Some(false)) {
+            let Some((_, on)) = written.iter()
+                .find(|(c, d)| *c == *c0 && d.legend == Some(true) && d.field == hide.field)
+            else { continue };
             let c = channel_name(&channel);
             messages.push(format!(
                 "gog: `{c}({})` leaves its legend out and `{c}({})` shows it, which are \
-                 opposite things, and a plot draws one `{c}` legend. Keep one of them.",
-                off.field, on.field,
+                 opposite things, and one column has one `{c}` legend. Keep one of them.",
+                hide.field, on.field,
             ));
         }
     }
@@ -1282,9 +1286,68 @@ pub(super) fn check_legend(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     out.extend(messages.into_iter().map(|message| Diagnostic { kind: DiagnosticKind::Illegal, message }));
 }
 
+/// The column a layer's `channel` draws a legend for, or `None`: the column its
+/// binding names, or for `color` the measure it colors by
+/// ([`color_column`]). A flat contour's `color` names the value to trace and
+/// paints nothing, so it draws no legend.
+fn legend_column<'a>(spec: &'a PlotSpec, layer: &'a Layer, channel: &Channel) -> Option<&'a str> {
+    match channel {
+        Channel::Color => color_column(spec, layer),
+        _ => layer.encodings.get(channel).map(|d| d.field.as_str()),
+    }
+}
+
+/// Does a binding of `channel` to `column` leave its legend out? One such binding
+/// leaves out the column's legend ([`check_legend`] refuses one that shows it).
+fn legend_hidden(spec: &PlotSpec, channel: &Channel, column: &str) -> bool {
+    spec.channels.get(channel).into_iter()
+        .chain(spec.layers.iter().filter_map(|l| l.encodings.get(channel)))
+        .any(|d| d.field == column && d.hides_legend())
+}
+
+/// The plot's names for `channel`'s legend: one written before the marks or
+/// after a facet, and one after a mark that maps nothing to `channel`, which has
+/// no legend of its own to name and so names the plot's (ruled 2026-12-12).
+fn plot_legend_names<'a>(spec: &'a PlotSpec, channel: &Channel) -> Vec<(&'a str, Option<&'a Layer>)> {
+    spec.legend_labels.of(channel).map(|n| (n, None)).into_iter()
+        .chain(spec.layers.iter()
+            .filter(|l| legend_column(spec, l, channel).is_none())
+            .filter_map(|l| l.legend_labels.of(channel).map(|n| (n, Some(l)))))
+        .collect()
+}
+
+/// The columns `channel` draws a legend for, in layer order, leaving out those
+/// whose legend `legend = FALSE` leaves out.
+fn drawn_legend_columns<'a>(spec: &'a PlotSpec, channel: &Channel) -> Vec<&'a str> {
+    let mut out: Vec<&str> = Vec::new();
+    for layer in &spec.layers {
+        let Some(column) = legend_column(spec, layer, channel) else { continue };
+        if !out.contains(&column) && !legend_hidden(spec, channel, column) {
+            out.push(column);
+        }
+    }
+    out
+}
+
+/// **The name drawn on the legend of `column` on `channel`** (ruled 2026-12-12):
+/// one written after the mark of a layer that maps `channel` to that column,
+/// else the plot's, when the plot draws one legend for `channel`. The renderer
+/// asks this, and [`check_legend_labels`] refuses every way it could be two
+/// names or none, so the first found is the only one.
+pub(crate) fn legend_name<'a>(spec: &'a PlotSpec, channel: &Channel, column: &str) -> Option<&'a str> {
+    let own = spec.layers.iter()
+        .filter(|l| legend_column(spec, l, channel) == Some(column))
+        .find_map(|l| l.legend_labels.of(channel));
+    own.or_else(|| match drawn_legend_columns(spec, channel).len() {
+        0 | 1 => plot_legend_names(spec, channel).first().map(|(n, _)| *n),
+        _ => None,
+    })
+}
+
 /// `color_label()` and its four siblings — the name written on a legend (ruled
-/// 2026-12-04), refused wherever that name could not be drawn. Read as written,
-/// before scopes are resolved, as [`check_legend`] is.
+/// 2026-12-04), refused wherever that name could not be drawn. Read after scopes
+/// are resolved, since a name written after a mark names the legend of the
+/// column that layer maps, a plot-wide binding included (ruled 2026-12-12).
 ///
 /// **A name for a legend the plot does not draw.** The word names the legend of
 /// one channel, and with nothing mapped to that channel there is no legend to
@@ -1296,16 +1359,22 @@ pub(super) fn check_legend(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
 /// `axis = FALSE`: the name is part of what `legend = FALSE` leaves out, so the
 /// sentence asks for a name the same sentence takes away.
 ///
-/// **Two names for one legend.** gog draws one legend for two channels that map
-/// one column: `color` with `shape` or `pattern`, and `size` with `opacity`. One
-/// legend has one name, so two different names written for it are refused,
-/// rather than one drawn and the other dropped. The same text written twice is
-/// one name and draws.
+/// **A name for the whole plot over two legends.** A plot draws a legend for
+/// each column (ruled 2026-12-12), so with two columns on `color` a
+/// `color_label()` written before the marks names neither; it is written after
+/// the mark whose legend it names.
 ///
-/// All three refusals are Illegal: accepted, each name would be dropped, which
-/// §12 does not allow.
+/// **Two names for one legend.** One legend has one name, so two different
+/// names written for it are refused, rather than one drawn and the other
+/// dropped: two layers of one column, the plot's name beside a layer's, and the
+/// pairs gog draws as one legend when they map one column, `color` with `shape`
+/// or `pattern` and `size` with `opacity`. The same text written twice is one
+/// name and draws.
+///
+/// Every refusal is Illegal: accepted, each name would be dropped, which §12
+/// does not allow.
 pub(super) fn check_legend_labels(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
-    if spec.legend_labels.is_empty() {
+    if spec.legend_labels.is_empty() && spec.layers.iter().all(|l| l.legend_labels.is_empty()) {
         return;
     }
     let mut written: Vec<(&Channel, &ChannelDef)> = spec.channels.iter().collect();
@@ -1315,26 +1384,87 @@ pub(super) fn check_legend_labels(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
     let word = |c: &Channel| format!("{}_label", channel_name(c));
     let mut messages: Vec<String> = Vec::new();
     for channel in [Channel::Color, Channel::Size, Channel::Shape, Channel::Pattern, Channel::Opacity] {
-        let Some(name) = spec.legend_labels.of(&channel) else { continue };
         let c = channel_name(&channel);
         let w = word(&channel);
-        let mapped = written.iter().any(|(ch, _)| **ch == channel)
-            || (channel == Channel::Color && spec.layers.iter().any(|l| color_measure(l).is_some()));
+        let plot_names = plot_legend_names(spec, &channel);
+        let layer_names: Vec<(&str, &str, &Layer)> = spec.layers.iter()
+            .filter_map(|l| Some((legend_column(spec, l, &channel)?, l.legend_labels.of(&channel)?, l)))
+            .collect();
+        if plot_names.is_empty() && layer_names.is_empty() {
+            continue;
+        }
+        let mapped = spec.layers.iter().any(|l| legend_column(spec, l, &channel).is_some());
         if !mapped {
+            for (name, _) in &plot_names {
+                messages.push(format!(
+                    "gog: `{w}(\"{name}\")` names the {c} legend, and nothing in this plot is \
+                     mapped to `{c}`, so there is no {c} legend to name. Map a column with \
+                     `{c}(<column>)`, or drop `{w}()`."
+                ));
+            }
+            continue;
+        }
+        if plot_names.len() >= 2 {
+            let names: Vec<String> = plot_names.iter().map(|(n, _)| format!("`{w}(\"{n}\")`")).collect();
             messages.push(format!(
-                "gog: `{w}(\"{name}\")` names the {c} legend, and nothing in this plot is \
-                 mapped to `{c}`, so there is no {c} legend to name. Map a column with \
-                 `{c}(<column>)`, or drop `{w}()`."
+                "gog: {} each name the plot's {c} legend: a name written after a mark that maps \
+                 nothing to `{c}` names the plot's, as one written before the marks does, and \
+                 one legend has one name. Keep one, or write each after the mark whose legend \
+                 it names.",
+                and_list(&names),
             ));
             continue;
         }
-        if let Some((_, off)) = written.iter().find(|(ch, d)| **ch == channel && d.hides_legend()) {
+        let drawn = drawn_legend_columns(spec, &channel);
+        if let Some((name, _)) = plot_names.first() {
+            if drawn.len() >= 2 {
+                let columns: Vec<String> = drawn.iter().map(|d| format!("`{d}`")).collect();
+                messages.push(format!(
+                    "gog: `{w}(\"{name}\")` is written for the whole plot, and the plot draws \
+                     a {c} legend for each of {}, so it names none of them. Write it after the \
+                     mark whose legend it names.",
+                    and_list(&columns),
+                ));
+                continue;
+            }
+        }
+        // A name beside `legend = FALSE` on its column.
+        let hidden_named: Vec<(&str, &str)> = layer_names.iter()
+            .filter(|(column, _, _)| legend_hidden(spec, &channel, column))
+            .map(|(column, name, _)| (*column, *name))
+            .chain(plot_names.iter()
+                .filter(|_| drawn.is_empty())
+                .filter_map(|(name, _)| written.iter()
+                    .find(|(ch, d)| **ch == channel && d.hides_legend())
+                    .map(|(_, d)| (d.field.as_str(), *name))))
+            .collect();
+        if let Some((column, _)) = hidden_named.first() {
             messages.push(format!(
-                "gog: `{w}()` names the {c} legend, and `{c}({})` with its `legend` set to \
+                "gog: `{w}()` names the {c} legend, and `{c}({column})` with its `legend` set to \
                  false leaves that legend out, its name included. Keep one of them: drop \
                  `{w}()`, or set `legend` to true to draw the legend with its name.",
-                off.field,
             ));
+            continue;
+        }
+        // Two names for one column's legend.
+        for column in &drawn {
+            let mut names: Vec<&str> = layer_names.iter()
+                .filter(|(col, _, _)| col == column)
+                .map(|(_, n, _)| *n)
+                .collect();
+            if drawn.len() == 1 {
+                names.extend(plot_names.iter().map(|(n, _)| *n));
+            }
+            names.sort_unstable();
+            names.dedup();
+            if names.len() >= 2 {
+                let quoted: Vec<String> = names.iter().map(|n| format!("`{w}(\"{n}\")`")).collect();
+                messages.push(format!(
+                    "gog: {} each name the {c} legend for `{column}`, and one legend has one \
+                     name. Keep one of them, or write the same name in both.",
+                    and_list(&quoted),
+                ));
+            }
         }
     }
     // The pairs drawn as one legend when they map one column, as
@@ -1344,20 +1474,18 @@ pub(super) fn check_legend_labels(out: &mut Vec<Diagnostic>, spec: &PlotSpec) {
         (Channel::Color, Channel::Pattern),
         (Channel::Size, Channel::Opacity),
     ] {
-        let (Some(na), Some(nb)) = (spec.legend_labels.of(&a), spec.legend_labels.of(&b)) else { continue };
-        if na == nb { continue }
-        let shown = |ch: &Channel| -> Vec<&str> {
-            written.iter().filter(|(c, d)| *c == ch && !d.hides_legend()).map(|(_, d)| d.field.as_str()).collect()
-        };
-        let (fa, fb) = (shown(&a), shown(&b));
-        let Some(field) = fa.iter().find(|f| fb.contains(f)) else { continue };
-        let (ca, cb) = (channel_name(&a), channel_name(&b));
-        messages.push(format!(
-            "gog: `{ca}({field})` and `{cb}({field})` map one column, which gog draws as one \
-             legend, and `{wa}(\"{na}\")` and `{wb}(\"{nb}\")` give that legend two names. \
-             Keep one of them, or write the same name in both.",
-            wa = word(&a), wb = word(&b),
-        ));
+        let (fa, fb) = (drawn_legend_columns(spec, &a), drawn_legend_columns(spec, &b));
+        for field in fa.iter().filter(|f| fb.contains(f)) {
+            let (Some(na), Some(nb)) = (legend_name(spec, &a, field), legend_name(spec, &b, field)) else { continue };
+            if na == nb { continue }
+            let (ca, cb) = (channel_name(&a), channel_name(&b));
+            messages.push(format!(
+                "gog: `{ca}({field})` and `{cb}({field})` map one column, which gog draws as one \
+                 legend, and `{wa}(\"{na}\")` and `{wb}(\"{nb}\")` give that legend two names. \
+                 Keep one of them, or write the same name in both.",
+                wa = word(&a), wb = word(&b),
+            ));
+        }
     }
     messages.sort();
     messages.dedup();

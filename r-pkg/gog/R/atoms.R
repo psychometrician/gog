@@ -2072,7 +2072,7 @@ check_free <- function(free, axis = "y") {
   TRUE
 }
 
-# `legend = FALSE` — leave this channel's legend out of the plot (spec §10).
+# `legend = FALSE` — leave this column's legend out of the plot (spec §10).
 #
 # Every binding takes it and forwards it, positions included, and the engine
 # decides where it means something: a legend is drawn for `color`, `size`, `shape`,
@@ -2084,7 +2084,7 @@ check_free <- function(free, axis = "y") {
 check_legend <- function(legend) {
   if (is.null(legend)) return(NULL)
   if (!isTRUE(legend) && !isFALSE(legend)) {
-    stop("gog: `legend = ` is true or false \u2014 false leaves this channel's legend out ",
+    stop("gog: `legend = ` is true or false \u2014 false leaves this column's legend out ",
          "of the plot, e.g. `color(continent, legend = FALSE)` when the names are ",
          "written on the plot instead. To choose the side of the plot the legends are ",
          "drawn on, write `theme(legend = \"bottom\")`.", call. = FALSE)
@@ -2774,7 +2774,7 @@ map <- function(preserve = "area") {
 #'   and required with it. Each value is read at its power: 0.5 is the square
 #'   root, which tells the small values apart. The legend still shows the
 #'   column's own values.
-#' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
+#' @param legend  `FALSE` leaves this column's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
 #'   lines.
@@ -2927,7 +2927,7 @@ group <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   either end leaves that end fitted to the data. Layers that map the same
 #'   column share one scale, fitted over all of them, so their bindings give the
 #'   same `limits`, `scale` and `reverse`.
-#' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
+#' @param legend  `FALSE` leaves this column's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
 #'   lines.
@@ -2981,7 +2981,7 @@ size <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = N
 #' distance between a circle and a square to measure.
 #'
 #' @param field  Column to bind to the glyph shape, as a bare name.
-#' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
+#' @param legend  `FALSE` leaves this column's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
 #'   lines.
@@ -3053,7 +3053,7 @@ shape <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #' Distinct from the \code{style(pattern = )} \emph{setting}, which fixes one
 #' texture for the whole layer; \code{pattern()} \emph{maps} a column to several.
 #' @param field  Column to bind to the texture, as a bare name.
-#' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
+#' @param legend  `FALSE` leaves this column's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
 #'   lines.
@@ -3133,7 +3133,7 @@ pattern <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count 
 #'   end leaves that end fitted to the data. Layers that map the same column
 #'   share one scale, fitted over all of them, so their bindings give the same
 #'   `limits`, `scale` and `reverse`.
-#' @param legend  `FALSE` leaves this channel's legend out of the plot. The column
+#' @param legend  `FALSE` leaves this column's legend out of the plot. The column
 #'   is still mapped; only the legend that decodes it is not drawn, for a plot that
 #'   says the same thing another way, such as names written at the ends of the
 #'   lines.
@@ -3904,11 +3904,27 @@ facet <- function(field, wrap = NULL, within = NULL) {
 #'   as a name without them: `palette(c("FALSE" = "gray", "TRUE" =
 #'   "darkorange"))`. Every name must be a level of the column mapped to
 #'   `color`, and every level drawn must have a name.
+#' @details Where `palette()` is written decides which column it colors.
+#'   Written after a mark, it chooses the colors of the column that mark is
+#'   colored by, on every layer colored by that column. Written before the
+#'   marks, or after a facet, it colors every column that has no palette of its
+#'   own. So two layers colored by two columns can each take their own palette,
+#'   and each column draws its own legend. One column takes one palette: a
+#'   second one for the same column is refused. A column of numbers with no
+#'   palette takes the ramp `"blue"`, or `"gray"` when another layer draws
+#'   categories on `color`, so that no category's color reads as a
+#'   value on the ramp.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
 #' # The Okabe-Ito colors, chosen to stay distinct for colorblind readers.
 #' p <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) + color(Species) +
 #'   palette("okabe")
+#'
+#' # A palette for each column: a ramp for the points, and the Okabe-Ito
+#' # colors for the line through each species.
+#' q <- data(iris) + x(Sepal.Length) + y(Petal.Length) +
+#'   point + color(Petal.Width) + palette("viridis") +
+#'   line * straight + color(Species) + palette("okabe")
 #' @export
 palette <- function(pal) {
   # A no-argument call is `grDevices::palette()`, which reads the current base
@@ -4287,6 +4303,13 @@ z_label <- function(text) {
 #' Either channel's word names that legend, and two different names for it are
 #' refused. A name is also refused when the plot draws no such legend: when
 #' nothing is mapped to the channel, or when the channel sets `legend = FALSE`.
+#'
+#' Where the word is written decides which legend it names. Written after a
+#' mark, it names the legend of the column that mark maps. Written before the
+#' marks, it names the plot's legend for that channel. A plot draws a legend for
+#' each column, so when two layers map one channel to two columns, write each
+#' name after the mark whose legend it names; a name written before the marks
+#' is refused there.
 #' @param text  The name, as a character string. `""` leaves the name out.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
@@ -4305,6 +4328,10 @@ z_label <- function(text) {
 #'   pattern_label("Transmission")
 #' faded <- data(cars) + point + x(wt) + y(mpg) + opacity(hp) +
 #'   opacity_label("Horsepower")
+#' # Two columns on color, a name after each mark for its own legend.
+#' both <- data(cars) + x(wt) + y(mpg) +
+#'   point + color(hp) + color_label("Horsepower") +
+#'   line * straight + color(gearbox) + color_label("Transmission")
 #' @export
 color_label <- function(text) legend_label_atom("color_label", text)
 

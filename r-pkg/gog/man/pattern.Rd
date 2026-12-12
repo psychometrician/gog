@@ -41,7 +41,7 @@ with ticks to count. gog refuses it here.}
 a position, \code{x}, \code{y} or \code{z}, has an axis. gog refuses it here and says to
 write it on a position.}
 
-\item{legend}{\code{FALSE} leaves this channel's legend out of the plot. The column
+\item{legend}{\code{FALSE} leaves this column's legend out of the plot. The column
 is still mapped; only the legend that decodes it is not drawn, for a plot that
 says the same thing another way, such as names written at the ends of the
 lines.}

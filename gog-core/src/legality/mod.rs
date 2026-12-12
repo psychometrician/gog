@@ -97,6 +97,7 @@ use self::params::*;
 use self::order::*;
 use self::facets::*;
 pub(crate) use self::facets::splits_its_domain;
+pub(crate) use self::scales::legend_name;
 pub use self::scales::*;
 pub(crate) use self::palette::*;
 
@@ -341,8 +342,6 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     // Before scopes resolve, for the reason `check_plot_scope` is: one binding
     // written for the whole plot is one statement, however many layers it reaches.
     check_legend(&mut out, spec);
-    // And the name written on a legend, which needs that legend drawn.
-    check_legend_labels(&mut out, spec);
     // The same reading for the guide a position draws.
     check_axis(&mut out, spec);
     check_reverse(&mut out, spec);
@@ -364,6 +363,10 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     // The same question for each channel that draws a legend, which names one column.
     check_legend_columns(&mut out, spec, data);
     check_legend_scales(&mut out, spec, data);
+    // And the name written on each legend, which needs that legend drawn: read
+    // once scopes are resolved, since a name written after a mark names the
+    // legend of the column that layer maps (ruled 2026-12-12).
+    check_legend_labels(&mut out, spec);
     // And for an axis that two layers' transforms write to: one kind of number.
     check_one_measure_per_axis(&mut out, spec, data);
 

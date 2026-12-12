@@ -2404,71 +2404,53 @@ fn layers_that_disagree_about_an_axis_kind_are_refused() {
     assert!(!out.iter().any(|d| d.message.contains("axis is read")), "{:?}", msgs(&out));
 }
 
-/// A plot draws one color legend, so a second `color` column reached the
-/// reader with no key: through the first column's scale when it held
-/// categories, through a ramp of its own when it held numbers. Refused, with
-/// a channel of the second column's own; the same column, or a legend turned
-/// off on purpose, still draws.
+/// **Each column on a legend channel draws a legend of its own** (ruled
+/// 2026-12-12). Until then a plot drew one legend for a channel, and a second
+/// column on it was refused (ruled 2026-09-27); every sentence that refusal named
+/// now draws. One column name holding two kinds in two tables is still refused:
+/// it would title two legends that read it two ways.
 #[test]
-fn a_second_column_on_a_legend_channel_is_refused_with_a_channel_of_its_own() {
+fn each_column_on_a_legend_channel_draws_a_legend_of_its_own() {
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-    let tables: HashMap<String, DataFrame> = HashMap::from([(
-        "t".to_string(),
-        DataFrame::new()
+    let tables: HashMap<String, DataFrame> = HashMap::from([
+        ("t".to_string(), DataFrame::new()
             .with_float("year", vec![2000.0, 2001.0, 2000.0, 2001.0])
             .with_float("life", vec![60.0, 61.0, 70.0, 71.0])
             .with_str("country", s(&["A", "A", "B", "B"]))
-            .with_str("continent", s(&["Asia", "Asia", "Asia", "Asia"])),
-    )]);
+            .with_str("continent", s(&["Asia", "Asia", "Asia", "Asia"]))),
+        ("u".to_string(), DataFrame::new()
+            .with_float("year", vec![2000.0, 2001.0])
+            .with_float("life", vec![60.0, 61.0])
+            .with_float("country", vec![1.0, 2.0])),
+    ]);
     let base = || PlotSpec::new().data("t").x("year").y("life");
-    let refusal = |spec: PlotSpec| {
-        let out = check(&spec, &tables);
-        out.into_iter().find(|d| d.message.contains("A plot draws one legend for"))
-    };
-    // A category on the second layer: shown by its own texture, or a facet.
-    let d = refusal(base()
-        .layer(Layer::new(Mark::Point).encode(Channel::Color, "country"))
-        .layer(Layer::new(Mark::Line).encode(Channel::Color, "continent")))
-        .expect("two category columns on `color`");
-    assert_eq!(d.kind, DiagnosticKind::Illegal);
-    for w in ["`color` maps 2 columns in one plot: `country` (on `point`), and \
-               `continent` (on `line`)", "it names `country`",
-              "`pattern(continent)` on the `line`", "`facet(continent)` for a panel each"] {
-        assert!(d.message.contains(w), "wanted {w:?} in {}", d.message);
+    let fatal = |spec: &PlotSpec| check(spec, &tables).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>();
+    for drawn in [
+        // Two columns of categories.
+        base().layer(Layer::new(Mark::Point).encode(Channel::Color, "country"))
+              .layer(Layer::new(Mark::Line).encode(Channel::Color, "continent")),
+        // A column of numbers beside one of categories.
+        base().layer(Layer::new(Mark::Line).encode(Channel::Color, "country"))
+              .layer(Layer::new(Mark::Point).encode(Channel::Color, "year")),
+        // A heatmap's ramp under colored points.
+        base().layer(Layer::new(Mark::Zone).transform(Transform::Bin))
+              .layer(Layer::new(Mark::Point).encode(Channel::Color, "country")),
+        // A sibling channel, by Law 2.
+        base().layer(Layer::new(Mark::Point).encode(Channel::Size, "life"))
+              .layer(Layer::new(Mark::Point).encode(Channel::Size, "year")),
+    ] {
+        assert!(fatal(&drawn).is_empty(), "{:?}", fatal(&drawn));
     }
-    // Numbers on the second layer: size or opacity, which draw their own keys.
-    let d = refusal(base()
-        .layer(Layer::new(Mark::Line).encode(Channel::Color, "country"))
-        .layer(Layer::new(Mark::Point).encode(Channel::Color, "year")))
-        .expect("a number column after a category column");
-    assert!(d.message.contains("`size(year)` on the `point`"), "{}", d.message);
-    assert!(!d.message.contains("facet(year)"), "a facet of numbers is refused: {}", d.message);
-    // The heatmap under colored points: the points' category takes a shape.
-    let d = refusal(base()
-        .layer(Layer::new(Mark::Zone).encode(Channel::Color, "life"))
-        .layer(Layer::new(Mark::Point).encode(Channel::Color, "country")))
-        .expect("a ramp and a category on `color`");
-    assert!(d.message.contains("`shape(country)` on the `point`"), "{}", d.message);
-    // A sibling channel keys one column the same way, and is refused the same way.
-    let d = refusal(base()
-        .layer(Layer::new(Mark::Point).encode(Channel::Size, "life"))
-        .layer(Layer::new(Mark::Point).encode(Channel::Size, "year")))
-        .expect("two columns on `size`");
-    assert!(d.message.contains("A plot draws one legend for `size`, and it names `life`"),
-            "{}", d.message);
-    assert!(d.message.contains("`color(year)` on the `point`"), "{}", d.message);
-    // One column on every layer is one legend, and draws.
-    assert!(refusal(base()
+    // One name, two kinds: text in `t`, numbers in `u`.
+    let said = fatal(&base()
         .layer(Layer::new(Mark::Point).encode(Channel::Color, "country"))
-        .layer(Layer::new(Mark::Line).encode(Channel::Color, "country"))).is_none());
-    // A legend turned off on purpose is the author's choice, and draws.
-    let mut quiet = crate::ir::ChannelDef::field("continent");
-    quiet.legend = Some(false);
-    let mut line = Layer::new(Mark::Line);
-    line.encodings.insert(Channel::Color, quiet);
-    assert!(refusal(base()
-        .layer(Layer::new(Mark::Point).encode(Channel::Color, "country"))
-        .layer(line)).is_none());
+        .layer(Layer::new(Mark::Line).data("u").encode(Channel::Color, "country")))
+        .join(" ");
+    for w in ["`color(country)` reads `country` as text in `t` (on `point`) and as numbers \
+               in `u` (on `line`)", "Give `country` one kind in every table"] {
+        assert!(said.contains(w), "wanted {w:?} in {said}");
+    }
 }
 
 /// **Two layers that read one number column through one legend channel state its
@@ -15683,14 +15665,14 @@ fn a_category_splits_a_densitys_rings_on_every_mark_and_cells_refuse_it() {
         "{said}");
 }
 
-/// **A field's own measure is a legend reading** (ruled 2026-12-11). Unbound, a
+/// **A field's own measure is a legend reading** (ruled 2026-12-11): unbound, a
 /// density's rings color themselves by their level and a cut's cells by their
-/// count; beside another layer's `color(continent)` that ramp drew under the
-/// Continent legend alone. Refused, and each way out is offered only when it draws:
-/// the category reaching the rings, which split by it; one color for the lines,
-/// never for bands, which refuse it; and the category on another channel.
+/// count. Beside another layer's `color(continent)` that ramp drew under the
+/// Continent legend alone, and was refused; since each column draws a legend of
+/// its own (ruled 2026-12-12), the ramp draws its own legend beside the
+/// category's, and every one of those sentences draws.
 #[test]
-fn a_fields_own_ramp_beside_another_color_column_is_refused_with_ways_that_draw() {
+fn a_fields_own_ramp_beside_another_color_column_draws_beside_it() {
     let fatal = |s: &PlotSpec| check(s, &two_per_continent()).into_iter()
         .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>().join(" ");
     let points = || Layer::new(Mark::Point).encode(Channel::Color, "continent");
@@ -15701,25 +15683,13 @@ fn a_fields_own_ramp_beside_another_color_column_is_refused_with_ways_that_draw(
         }
         l
     };
-    let lines = fatal(&base().layer(points()).layer(banded(Mark::Path)));
-    assert!(lines.contains("`color` reads two columns in one plot: `continent` (on `point`), and \
-        `density`, which `path * density` colors its lines by")
-        && lines.contains("Write `color(continent)` before the marks")
-        && lines.contains("`style(color = \"gray\")`")
-        && lines.contains("`shape(continent)` in place of `color(continent)`"), "{lines}");
-    let bands = fatal(&base().layer(points()).layer(banded(Mark::Zone)));
-    assert!(bands.contains("which `zone * density(levels = 6)` colors its bands by")
-        && bands.contains("Write `color(continent)` before the marks")
-        && !bands.contains("style(color"), "bands refuse one color: {bands}");
-    let cells = fatal(&base().layer(points()).layer(Layer::new(Mark::Zone).transform(Transform::Bin)));
-    assert!(cells.contains("`count`, which `zone * bin` colors its cells by")
-        && !cells.contains("before the marks"), "cells do not split: {cells}");
-    // Each way out draws.
     for drawn in [
+        base().layer(points()).layer(banded(Mark::Path)),
+        base().layer(points()).layer(banded(Mark::Zone)),
+        base().layer(points()).layer(Layer::new(Mark::Zone).transform(Transform::Bin)),
         base().layer(points()).layer(banded(Mark::Zone).encode(Channel::Color, "continent")),
         base().layer(points()).layer(banded(Mark::Path).style_color("gray")),
         base().layer(Layer::new(Mark::Point).encode(Channel::Shape, "continent")).layer(banded(Mark::Zone)),
-        // A lone field keys its own ramp, and one ink has none to key.
         base().layer(banded(Mark::Zone)),
     ] {
         assert!(fatal(&drawn).is_empty(), "{}", fatal(&drawn));
@@ -15833,4 +15803,128 @@ fn a_point_spreads_in_the_cube_by_jitter() {
     let swarm = check(&cube(Transform::Dodge, "gdp", "life"), &data()).into_iter()
         .map(|d| d.message).collect::<Vec<_>>().join("\n");
     assert!(!swarm.contains("point * jitter"), "{swarm}");
+}
+
+/// **Where a palette is written decides what it colors** (ruled 2026-12-12).
+/// After a mark it is that layer's column's; before the marks it is the plot's;
+/// after a mark that colors by nothing it is the plot's too. Each refusal names
+/// the palettes it found, and the sentence beside it draws.
+#[test]
+fn a_palette_belongs_to_the_column_of_the_mark_it_follows() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let tables: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("year", vec![2000.0, 2001.0, 2000.0, 2001.0])
+        .with_float("life", vec![60.0, 61.0, 70.0, 71.0])
+        .with_str("country", s(&["A", "A", "B", "B"]))
+        .with_str("continent", s(&["Asia", "Asia", "Europe", "Europe"])))]);
+    let fatal = |sp: &PlotSpec| check(sp, &tables).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>().join("\n");
+    let base = || PlotSpec::new().data("t").x("year").y("life");
+    let colored = |m: Mark, col: &str, pal: Option<PaletteDef>| {
+        let mut l = Layer::new(m).encode(Channel::Color, col);
+        if let Some(p) = pal { l.palette = p; }
+        l
+    };
+    let named = |n: &str| Some(PaletteDef::Named(n.into()));
+    let custom = |c: &[&str]| Some(PaletteDef::Custom(c.iter().map(|x| x.to_string()).collect()));
+
+    // A palette for each column draws.
+    let both = base().layer(colored(Mark::Point, "continent", named("okabe")))
+        .layer(colored(Mark::Line, "country", custom(&["black", "gray"])));
+    assert!(fatal(&both).is_empty(), "{}", fatal(&both));
+    // A column of numbers takes a ramp after its own mark, beside categories.
+    let ramp = base().layer(colored(Mark::Point, "life", named("viridis")))
+        .layer(colored(Mark::Line, "country", named("okabe")));
+    assert!(fatal(&ramp).is_empty(), "{}", fatal(&ramp));
+
+    // Two palettes for one column.
+    let twice = fatal(&base().layer(colored(Mark::Point, "continent", named("okabe")))
+        .layer(colored(Mark::Line, "continent", named("soft"))));
+    assert!(twice.contains("`continent` is colored on `point` and `line`, and a palette is written after each"),
+        "{twice}");
+
+    // The plot's palette, and one after a mark that colors by nothing.
+    let mut plain = Layer::new(Mark::Line);
+    plain.palette = PaletteDef::Named("soft".into());
+    let mut sp = base().layer(colored(Mark::Point, "continent", None)).layer(plain.clone());
+    sp.palette = PaletteDef::Named("okabe".into());
+    let two_for_plot = fatal(&sp);
+    assert!(two_for_plot.contains("two palettes for the whole plot: one written for the whole plot, and one after `line`"),
+        "{two_for_plot}");
+    // Alone, the one after the uncolored mark is the plot's and colors the points.
+    let passed = base().layer(colored(Mark::Point, "continent", None)).layer(plain);
+    assert!(fatal(&passed).is_empty(), "{}", fatal(&passed));
+
+    // The plot's palette with every column already chosen for.
+    let mut sp = both.clone();
+    sp.palette = PaletteDef::Named("soft".into());
+    let idle = fatal(&sp);
+    assert!(idle.contains("every column on `color` here has one, written after its mark"), "{idle}");
+
+    // A name written for the whole plot over categories and numbers.
+    let mut sp = base().layer(colored(Mark::Point, "life", None)).layer(colored(Mark::Line, "country", None));
+    sp.palette = PaletteDef::Named("okabe".into());
+    let mixed = fatal(&sp);
+    assert!(mixed.contains("`palette(\"okabe\")` is written for the whole plot, so it colors `country`")
+        && mixed.contains("a ramp, such as `palette(\"viridis\")`, after the mark colored by `life`"), "{mixed}");
+    // A list of colors is a ramp and categories at once, and reaches both.
+    sp.palette = PaletteDef::Custom(s(&["white", "navy"]));
+    assert!(fatal(&sp).is_empty(), "{}", fatal(&sp));
+
+    // A named palette after a mark is checked against that column alone.
+    let mut levels = crate::ir::LevelColors::default();
+    levels.0.push(("A".into(), "black".into()));
+    levels.0.push(("B".into(), "gray".into()));
+    let by_name = base().layer(colored(Mark::Point, "continent", None))
+        .layer(colored(Mark::Line, "country", Some(PaletteDef::Levels(levels))));
+    assert!(fatal(&by_name).is_empty(), "{}", fatal(&by_name));
+}
+
+/// **A legend's name follows the same rule** (ruled 2026-12-12): after a mark it
+/// names that column's legend; for the whole plot it names the one legend the
+/// channel draws, and with two it names neither and is refused.
+#[test]
+fn a_legend_name_names_the_legend_of_the_mark_it_follows() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    let tables: HashMap<String, DataFrame> = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("year", vec![2000.0, 2001.0, 2000.0, 2001.0])
+        .with_float("life", vec![60.0, 61.0, 70.0, 71.0])
+        .with_str("country", s(&["A", "A", "B", "B"]))
+        .with_str("continent", s(&["Asia", "Asia", "Europe", "Europe"])))]);
+    let fatal = |sp: &PlotSpec| check(sp, &tables).into_iter()
+        .filter(|d| d.is_fatal()).map(|d| d.message).collect::<Vec<_>>().join("\n");
+    let base = || PlotSpec::new().data("t").x("year").y("life");
+    let named = |m: Mark, col: &str, name: Option<&str>| {
+        let mut l = Layer::new(m).encode(Channel::Color, col);
+        l.legend_labels.color = name.map(str::to_string);
+        l
+    };
+    let ok = base().layer(named(Mark::Point, "continent", Some("Region")))
+        .layer(named(Mark::Line, "country", Some("Nation")));
+    assert!(fatal(&ok).is_empty(), "{}", fatal(&ok));
+
+    let mut sp = base().layer(named(Mark::Point, "continent", None)).layer(named(Mark::Line, "country", None));
+    sp.legend_labels.color = Some("Place".into());
+    let wide = fatal(&sp);
+    assert!(wide.contains("`color_label(\"Place\")` is written for the whole plot, and the plot draws a \
+        color legend for each of `continent` and `country`"), "{wide}");
+
+    // One column, one plot-wide name: draws, as it always did.
+    let mut sp = base().layer(named(Mark::Point, "continent", None)).layer(named(Mark::Line, "continent", None));
+    sp.legend_labels.color = Some("Place".into());
+    assert!(fatal(&sp).is_empty(), "{}", fatal(&sp));
+
+    // Two names for one column's legend.
+    let two = fatal(&base().layer(named(Mark::Point, "continent", Some("Region")))
+        .layer(named(Mark::Line, "continent", Some("Area"))));
+    assert!(two.contains("each name the color legend for `continent`"), "{two}");
+    let same = base().layer(named(Mark::Point, "continent", Some("Region")))
+        .layer(named(Mark::Line, "continent", Some("Region")));
+    assert!(fatal(&same).is_empty(), "{}", fatal(&same));
+
+    // A name after a mark that maps nothing to `color` is the plot's.
+    let mut plain = Layer::new(Mark::Line);
+    plain.legend_labels.color = Some("Place".into());
+    let passed = base().layer(named(Mark::Point, "continent", None)).layer(plain);
+    assert!(fatal(&passed).is_empty(), "{}", fatal(&passed));
 }

@@ -479,6 +479,86 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 
 모든 것을 한 색으로 칠하는 것은 팔레트를 정하는 일이 아니라 설정입니다. 거부 메시지에는 쓸 수 있는 팔레트 이름이 나오고, 고치는 방법도 두 가지 나옵니다. 모든 마크를 빨강으로 칠하려면 `style(color = "red")`를 쓰고, 대륙마다 색을 하나씩 주려면 `"red"`를 포함한 여러 색을 `palette()`에 적습니다.
 
+### 열마다 정하는 팔레트 {#a-palette-for-each-column}
+
+두 레이어가 `color`에 서로 다른 열을 매핑하면, 열마다 팔레트를 따로 정할 수 있습니다. `style()`을 어디에 적는지에 따라 어느 마크에 적용될지가 정해지듯이, `palette()`를 어디에 적는지에 따라 어느 열의 색을 정할지가 정해집니다([`style`과 그 앞의 레이어](#style-and-the-layer-it-follows)). `style()`은 앞에 쓴 마크 가운데 가장 가까운 마크에 적용됩니다. 마크 뒤에 적은 `palette()`는 그 마크의 색을 정하는 열에 적용됩니다. 모든 마크보다 앞에 적으면, 팔레트가 따로 없는 모든 열의 색을 정합니다. 팔레트 이름은 한 종류의 열에만 맞으므로, 그 열들이 범주형 하나와 연속형 하나이면 gog는 그 자리에 적은 이름을 거부합니다. 이때는 열마다 그 마크 뒤에 팔레트를 적습니다.
+
+`gm_landlocked` 데이터는 `gapminder_2007`에 `landlocked` 열 하나를 더한 것으로, 해안선이 없는 나라 26개에서 이 열의 값이 `TRUE`입니다.
+
+```{r}
+#| echo: false
+peek(gm_landlocked)
+```
+
+아래 그래프에서는 점의 색을 대륙에 따라 정합니다. `line * straight`는 해안선이 없는 나라와 나머지 나라에 직선을 하나씩 긋고, 선의 색은 `landlocked`에 따라 정합니다. `palette()`는 저마다 그 팔레트가 색을 정하는 열의 마크 뒤에 적었습니다. 대륙에는 `"okabe"`의 색이, `landlocked`의 두 값에는 회색과 검은색이 정해집니다. R에서는 [`TRUE`와 `FALSE`로 된 열](channels.qmd#a-column-of-true-and-false)에서 설명한 대로 `"FALSE"`와 `"TRUE"`를 따옴표로 감싸 적습니다.
+
+```{r}
+data(gm_landlocked) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + palette("okabe") +
+  line * straight + color(landlocked) +
+  palette(c("FALSE" = "gray", "TRUE" = "black"))
+```
+
+*"gm landlocked에서: x는 log 척도의 gdp, y는 life, color가 continent별인 point, okabe 팔레트로, 그리고 또 straight로 도출하고 color가 landlocked별인 line, palette는 FALSE에 gray, TRUE에 black."*
+
+그래프는 `color`에 매핑한 열마다 범례를 그리므로, 이 그래프에는 Continent와 Landlocked, 두 범례가 있습니다([열마다 그리는 범례](encoding-scope.qmd#a-legend-for-each-column)). 해안선이 없는 나라의 검은 선은 처음부터 끝까지 회색 선보다 아래에 있습니다. 1인당 GDP가 1,000달러인 곳에서는 기대수명이 6년, 10,000달러인 곳에서는 4.5년 낮습니다.
+
+팔레트는 레이어가 아니라 열의 색을 정합니다. 두 레이어가 같은 열에 따라 색을 정하면, `palette()` 하나가 두 레이어에 모두 적용됩니다.
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) +
+  palette(c("tomato", "steelblue", "seagreen", "goldenrod", "orchid")) +
+  line * straight + color(continent)
+```
+
+*"gapminder 2007에서: x는 log 척도의 gdp, y는 life, color가 continent별인 point, palette는 tomato, steelblue, seagreen, goldenrod, orchid, 그리고 또 straight로 도출하고 color가 continent별인 line."*
+
+Asia의 점과 Asia의 선은 모두 tomato 색이고, 범례에는 색마다 한 번씩만 나옵니다. 팔레트를 점 다음에 적었지만, 두 레이어 모두 `continent`에 따라 색을 정하므로 선도 팔레트의 색으로 칠해집니다. 이 `palette()`를 모든 마크보다 앞에 적어도, 마지막 마크 뒤에 적어도 같은 그래프가 그려집니다.
+
+이 선을 범례 없이 한 가지 색으로 그리려면, 선의 `color(continent)` 대신 `group(continent)`를 적고, `line * straight` 뒤에 `style(color = "black")`을 적습니다.
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) +
+  palette(c("tomato", "steelblue", "seagreen", "goldenrod", "orchid")) +
+  line * straight + group(continent) + style(color = "black")
+```
+
+*"gapminder 2007에서: x는 log 척도의 gdp, y는 life, color가 continent별인 point, palette는 tomato, steelblue, seagreen, goldenrod, orchid, 그리고 또 straight로 도출하고 continent별로 묶은 line, black 색으로 칠함."*
+
+점은 팔레트의 색을 그대로 쓰고, 선 다섯 개는 검은색입니다. `group()`이 있으므로 선은 여전히 대륙마다 하나씩 그려지고, `color()`가 없으므로 선 레이어는 팔레트에서 색을 받지 않습니다.
+
+열 하나에는 범례가 하나이므로, 색의 집합도 하나입니다. 그래서 `continent`에 두 번째 팔레트를 적으면 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + palette("okabe") +
+  line * straight + color(continent) + palette("soft")
+```
+
+거부 메시지에는 `palette()`를 하나만 남기라는 안내가 나옵니다. 남긴 팔레트가 모든 레이어에서 `continent`의 색을 정합니다.
+
+연속형 열은 색 램프를 받습니다. 다음 그래프에서 `path * density`는 등고선을 긋습니다. 선에는 `color()`가 따로 없으므로, `density`가 만드는 연속형 열인 `level`에 따라 색이 정해집니다([경로(path)](marks/path.qmd#the-parameters)). 점의 색은 품종에 따라 정하고, `point` 뒤에 적은 `palette("okabe")`가 그 색을 정합니다. 선에는 팔레트를 적지 않았습니다. 팔레트가 없는 연속형 열은 `blue` 색 램프를 씁니다. 다른 레이어가 범주형 열에 따라 색을 칠하면, 그 대신 색상이 없는 `gray` 색 램프를 씁니다. 그러면 어떤 회색도 범주의 색으로 잘못 읽히지 않습니다.
+
+`iris_flowers` 데이터에는 붓꽃 세 품종, 150송이를 잰 값이 세 가지씩 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(iris_flowers)
+```
+
+```{r}
+data(iris_flowers) + x(sepal_length) + y(petal_length) +
+  path * density +
+  point + color(species) + palette("okabe")
+```
+
+*"iris flowers에서: x는 sepal length, y는 petal length, density로 도출한 path, 그리고 또 color가 species별인 point, okabe 팔레트로."*
+
+밀도는 꽃 전체를 한데 모아 추정하므로, 안쪽 선들은 두 무리를 둘러쌉니다. 하나는 setosa이고, 다른 하나는 versicolor와 virginica입니다. 무리마다 선은 가장자리에서 밝은 회색이고 가운데에서 진한 회색입니다. Level 범례는 회색마다 값을 알려 주고, Species 범례는 점의 세 색이 어느 품종인지 알려 줍니다. 선의 색 램프를 직접 고르려면 `path * density` 뒤에 `palette()`를 적습니다.
+
 ## `theme`: 어느 마크에도 딸리지 않은 설정 {#theme-settings-that-belong-to-no-mark}
 
 슬라이드에서는 눈금선(gridline)이 눈에 거슬릴 때가 있고, 아래쪽에 적힌 범주 이름을 45도 기울여 적고 싶을 때도 있습니다.

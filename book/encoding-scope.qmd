@@ -30,12 +30,18 @@ matters where you write them.
 | `color()`, `size()`, `shape()`, `pattern()`, `opacity()`, `group()`, `label()`, `play()` **before any mark** | **Plot**, passed to every layer whose mark can take it. A layer that cannot take it is left unchanged, and gog says so ([below](#a-plot-scoped-channel-and-the-marks-left-unchanged)) | Yes |
 | `color()`, `size()`, `shape()`, `pattern()`, `opacity()`, `group()`, `label()`, `play()` **after a mark** | **Layer**, that mark alone | Yes |
 | `style()` | **Layer**, nearest preceding mark; refused when no mark precedes it | Yes |
-| `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()`, `color_label()` and the other legend labels, `palette()`, `theme()`, `order()`, `brush()`, `card()`, and a space: `space()`, `polar()`, `nest()`, `map()`, `globe()` or `network()` | **Plot** | No |
+| `palette()`, `color_label()` and the other legend labels **before any mark**, or after a facet | **Plot**: every column on that channel (`color`, for `palette()`) with no palette or name of its own | Yes |
+| `palette()`, `color_label()` and the other legend labels **after a mark** | **The column that mark maps on that channel**, on every layer that maps the same column ([below](#a-legend-for-each-column)) | Yes |
+| `title()`, `subtitle()`, `caption()`, `x_label()`, `y_label()`, `z_label()`, `theme()`, `order()`, `brush()`, `card()`, and a space: `space()`, `polar()`, `nest()`, `map()`, `globe()` or `network()` | **Plot** | No |
 | `facet()`, written after `|` or `/` | **Plot**, split into panels | No |
 
 In every row marked **Yes**, where you write the atom decides its scope. Before
 any mark, a channel binds to the plot. After a mark, a channel or `style()`
-binds to that mark. `data()` and `query()` work differently: the first is the
+binds to that mark. A `palette()` or a legend label binds to the column that
+mark maps on the same channel, such as `color` for `palette()` and
+`color_label()`. A facet splits the whole plot, so a `palette()` or a legend
+label written after it binds to the plot. `data()` and `query()` work
+differently: the first is the
 plot's table, and each later one binds to the mark written after it, not to the
 mark before it. The atoms marked **No** belong to the plot wherever you write
 them.
@@ -289,36 +295,44 @@ width while the points grow with population. A line can take its width from a
 column too ([Line](marks/line.qmd#stroke-width-and-opacity) shows it), so where
 you write `size` decides which marks it sizes.
 
-### One column per legend {#one-column-per-legend}
+### A legend for each column {#a-legend-for-each-column}
 
-Binding a channel to one mark has one limit. A plot draws one legend for
-`color`, and that legend names one column. So when two layers both map `color`,
-they must name the same column. The same is true of `size`, `shape`, `pattern`
-and `opacity`, the other channels that draw a legend.
+Two layers can map `color` to two different columns. The plot then draws a
+legend for each column, and each legend takes its column's name. The same is
+true of `size`, `shape`, `pattern` and `opacity`, the other channels that draw a
+legend.
 
 Suppose the lines above stay colored by country, and the points are colored by
-population instead of sized by it. The one legend would name `country`, the
-first column written, and nothing would explain the colors of the points. So gog
-refuses the sentence:
+population instead of sized by it. Each column then has its own legend:
 
 ```{r}
-#| error: true
 data(gapminder_asia) + x(year) + y(life) +
   line  + color(country) +
   point + color(population)
 ```
 
-The message names two other ways to show `population`: `size(population)` or
-`opacity(population)` on the `point`. Each draws its own legend. The plot in [Why a channel binds to
-one mark only](#why-a-channel-binds-to-one-mark-only) uses `size`. Writing
-[`legend = FALSE`](channels.qmd#leaving-a-legend-out) on either `color` lets the
-plot draw, with no color legend at all.
+*"Given gapminder Asia: x is year, y is life, lines colored by country, and also
+points colored by population."*
 
-A density's bands that no `color()` reaches are colored by the density they
-show, which is a column too. Beside points colored by species, that is a second
-column for the one legend, and gog refuses the plot. [A layer on the
-floor](space.qmd#a-layer-on-the-floor) shows the refusal, and the fix: write
-`color(species)` before the marks, so that it reaches the bands as well.
+The Country legend names the five countries, and the Population legend shows a
+ramp from light to dark gray. China and India have the darkest points, because
+they have the most people. A continuous column with no palette takes the `blue`
+ramp, but here blue is already China's color. When another layer is colored by
+a categorical column, the ramp is gray instead, so no point has the color of a
+line.
+
+Each column can also have its own palette and its own legend name. Write
+`palette()` or `color_label()` after the mark colored by that column ([A palette
+for each column](style.qmd#a-palette-for-each-column), [Naming a
+legend](channels.qmd#naming-a-legend)). `legend = FALSE` inside one `color()`
+leaves out that column's legend, and the other column keeps its legend
+([Leaving a legend out](channels.qmd#leaving-a-legend-out)).
+
+A density's bands that no `color()` reaches are colored by `level`, the column
+that `density` writes. When the points are colored by species, the bands then
+have a legend of their own. [A layer on the floor](space.qmd#a-layer-on-the-floor)
+draws this, and shows how `color(species)` written before the marks gives the
+bands the species' colors instead.
 
 When two layers map the same continuous column to `color`, the plot draws one
 legend for both. Both layers are read on one scale, from the smallest value in

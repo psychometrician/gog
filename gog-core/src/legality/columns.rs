@@ -801,46 +801,30 @@ pub(super) fn check_axis_kinds(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
     }
 }
 
-/// A plot draws one legend for each channel that draws one, so its layers map
-/// such a channel from one column.
+/// **A legend for each column** (ruled 2026-12-12). A plot draws one legend for
+/// each column a legend-drawing channel maps, titled by its column: points
+/// colored by `continent` beside lines colored by `country` draw two color
+/// legends, and a heatmap's ramp under points colored by a category draws its
+/// own beside theirs. Until this ruling a plot drew one legend for each channel,
+/// so a second column was refused (ruled 2026-09-27), and the ruling said the
+/// refusal left room for a legend per column; this is that feature. Two layers
+/// that map one column still share one legend and one scale.
 ///
-/// A second layer's `color` column was drawn through the first layer's scale when
-/// it held categories, and through a ramp of its own when it held numbers. Either
-/// way the one legend named the first column only, so the second column's colors
-/// reached the reader with no legend: §12's silent assumption, in the commonest real
-/// form a heatmap's ramp under points colored by a category. `size`, `opacity`,
-/// `shape` and `pattern` did the same, each with a legend for its first column alone.
-/// Refused (ruled 2026-09-27, R2, for `color`; the four siblings by Law 2, since
-/// the reason is word for word the same), and pointed at another channel for the
-/// second column, one that draws a legend of its own, or at a facet. A plot that
-/// writes `legend = FALSE` on a channel has chosen to go without its legend, and is
-/// let through. One legend per column is the later feature this leaves room for;
-/// merging both columns into one legend was the third reading, set aside.
+/// **One name holding two kinds is still refused.** A column called `score` that
+/// holds categories in one table and numbers in another would draw two legends
+/// under one title, one of swatches and one a ramp, and nothing on the page
+/// would tell the reader which layer each decodes. Giving the column one kind,
+/// or another name, is the fix.
 pub(super) fn check_legend_columns(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashMap<String, DataFrame>) {
     const WITH_LEGEND: [Channel; 5] =
         [Channel::Color, Channel::Size, Channel::Opacity, Channel::Shape, Channel::Pattern];
-    'channels: for ch in &WITH_LEGEND {
+    for ch in &WITH_LEGEND {
         // (column, kind, table, marks) for each distinct reading of this channel.
         let mut readings: Vec<(String, &'static str, String, Vec<Mark>)> = Vec::new();
-        // **A field's own measure is a reading too** (ruled 2026-12-11): with no
-        // `color()`, a density's rings and a cut's cells color themselves by what
-        // they measured (`legend_reading`), a column of numbers the legend has to
-        // name. Beside another layer's `color(species)` it drew under the Species
-        // legend alone, its ramp never decoded. (column, the first layer showing it)
-        let mut own: Vec<(&str, &Layer)> = Vec::new();
         for layer in &spec.layers {
-            let Some(cd) = layer.encodings.get(ch) else {
-                if *ch == Channel::Color {
-                    if let Some((column, _)) = legend_reading(spec, layer, ch) {
-                        if !own.iter().any(|(c, _)| *c == column) {
-                            own.push((column, layer));
-                        }
-                    }
-                }
-                continue;
-            };
+            let Some(cd) = layer.encodings.get(ch) else { continue };
             if cd.legend == Some(false) {
-                continue 'channels;
+                continue;
             }
             let Some(name) = layer.data.as_ref().or(spec.data.as_ref()) else { continue };
             let Some(df) = data.get(name) else { continue };
@@ -862,167 +846,32 @@ pub(super) fn check_legend_columns(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
                 None => readings.push((cd.field.clone(), kind, name.clone(), vec![layer.mark.clone()])),
             }
         }
-        // A bound column of numbers that is also a field's measure is one reading,
-        // on one scale (`check_legend_scales`).
-        own.retain(|(c, _)| !readings.iter().any(|r| r.0 == *c && r.1 == "numbers"));
-        if !own.is_empty() && readings.len() + own.len() >= 2 {
-            out.push(own_reading_refusal(spec, data, &readings, &own));
-            continue;
-        }
-        if readings.len() < 2 {
-            continue;
-        }
         let c = channel_name(ch);
-        // A column name read twice, as two kinds, needs its table to tell them apart.
-        let named_twice = |f: &str| readings.iter().filter(|r| r.0 == f).count() > 1;
-        let parts: Vec<String> = readings
-            .iter()
-            .map(|(field, _, table, marks)| {
-                let marks = marks.iter().map(|m| format!("`{}`", mark_name(m))).collect::<Vec<_>>().join(", ");
-                if named_twice(field) {
-                    format!("`{field}` in `{table}` (on {marks})")
-                } else {
-                    format!("`{field}` (on {marks})")
-                }
-            })
-            .collect();
-        let (first, _, _, _) = &readings[0];
-        let (second, kind, _, marks) = &readings[1];
-        // Ways to show the second column that draw a legend of their own: another
-        // channel with a legend that its marks take for its kind, one the plot does not map
-        // already, and a facet for a column of categories.
-        let wanted = if *kind == "text" { VarType::Discrete } else { VarType::Continuous };
-        let others: &[Channel] = if *kind == "text" {
-            &[Channel::Color, Channel::Shape, Channel::Pattern]
-        } else {
-            &[Channel::Color, Channel::Size, Channel::Opacity]
-        };
-        let mapped = |o: &Channel| spec.layers.iter().any(|l| l.encodings.contains_key(o));
-        let mut ways: Vec<String> = Vec::new();
-        for m in marks {
-            for o in others.iter().filter(|o| *o != ch && !mapped(o)) {
-                let rule = rule_for(m, o);
-                if rule.obligation != Obligation::Cannot && rule.renders.is_some_and(|t| t.accepts(wanted)) {
-                    ways.push(format!("`{}({second})` on the `{}`", channel_name(o), mark_name(m)));
-                }
+        let mut told: Vec<&str> = Vec::new();
+        for (field, _, _, _) in &readings {
+            let twice: Vec<&(String, &'static str, String, Vec<Mark>)> =
+                readings.iter().filter(|r| r.0 == *field).collect();
+            if twice.len() < 2 || told.contains(&field.as_str()) {
+                continue;
             }
+            told.push(field);
+            let parts: Vec<String> = twice.iter()
+                .map(|(_, kind, table, marks)| {
+                    let marks = marks.iter().map(|m| format!("`{}`", mark_name(m))).collect::<Vec<_>>().join(", ");
+                    format!("{kind} in `{table}` (on {marks})")
+                })
+                .collect();
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Illegal,
+                message: format!(
+                    "gog: `{c}({field})` reads `{field}` as {}. A plot draws a legend for each \
+                     column, titled by its name, so this one name would title two legends that \
+                     read it two ways, and nothing would say which layer each decodes. Give \
+                     `{field}` one kind in every table, or a different name in one of them.",
+                    parts.join(" and as "),
+                ),
+            });
         }
-        ways.truncate(2);
-        if *kind == "text" {
-            ways.push(format!("`facet({second})` for a panel each"));
-        }
-        if ways.is_empty() {
-            ways.push("a second plot beside this one, `(…) | (…)`".to_string());
-        }
-        let ways = match ways.len() {
-            1 => ways[0].clone(),
-            n => format!("{}, or {}", ways[..n - 1].join(", "), ways[n - 1]),
-        };
-        out.push(Diagnostic {
-            kind: DiagnosticKind::Illegal,
-            message: format!(
-                "gog: `{c}` maps {} columns in one plot: {}. A plot draws one legend for \
-                 `{c}`, and it names `{first}`, so `{second}` would be drawn with no legend \
-                 to read it by. Keep one column on `{c}` and show `{second}` another way: {ways}.",
-                readings.len(),
-                parts.join(", and ")
-            ),
-        });
-    }
-}
-
-/// The refusal of [`check_legend_columns`] when a field colors itself by its own
-/// measure beside another column on `color`: what each layer shows, which one the
-/// legend names, and the ways out that draw, each offered only when a trial
-/// `check()` of it passes. Splitting the field by the other layer's category is
-/// the first, since a category written before the marks reaches the field too
-/// (ruled 2026-12-11).
-fn own_reading_refusal(
-    spec: &PlotSpec, data: &HashMap<String, DataFrame>,
-    readings: &[(String, &'static str, String, Vec<Mark>)],
-    own: &[(&str, &Layer)],
-) -> Diagnostic {
-    let rings = |l: &Layer| field_geometry(l) == Some(FieldGeometry::Rings);
-    let what = |l: &Layer| match (rings(l), &l.mark) {
-        (true, Mark::Path) => "lines",
-        (true, Mark::Surface) => "plateaus",
-        (true, _) => "bands",
-        _ => "cells",
-    };
-    let mut parts: Vec<String> = readings.iter().map(|(field, _, _, marks)| {
-        let marks = marks.iter().map(|m| format!("`{}`", mark_name(m))).collect::<Vec<_>>().join(", ");
-        format!("`{field}` (on {marks})")
-    }).collect();
-    for (column, l) in own {
-        parts.push(format!("`{column}`, which `{}` colors its {} by when it has no `color()`",
-            field_chain(l), what(l)));
-    }
-    let count = match parts.len() { 2 => "two".to_string(), n => n.to_string() };
-    let (column, l) = own[0];
-    let legend = match readings.first() {
-        Some((named, ..)) => format!("and it names `{named}`, so the {}' `{column}` would have no \
-            legend to read it by", what(l)),
-        None => "so only one of them can have a legend to read it by".to_string(),
-    };
-
-    // The ways out, each tried first.
-    let index = spec.layers.iter().position(|x| std::ptr::eq(x, l));
-    let tried = |edit: &dyn Fn(&mut PlotSpec)| -> bool {
-        let mut trial = spec.clone();
-        edit(&mut trial);
-        trial_draws(&trial, data)
-    };
-    let mut ways: Vec<String> = Vec::new();
-    // 1. The other layer's category reaches the field, which splits by it.
-    if let (Some(i), Some((cat, ..))) = (index, readings.iter().find(|r| r.1 == "text")) {
-        if rings(l) && tried(&|t: &mut PlotSpec| {
-            t.layers[i].encodings.insert(Channel::Color, crate::ir::ChannelDef::field(cat.clone()));
-        }) {
-            ways.push(format!("write `color({cat})` before the marks, and the {} split into one \
-                estimate for each `{cat}` under its legend", what(l)));
-        }
-    }
-    // 2. One ink, where the level shows itself without color.
-    if let Some(i) = index {
-        if tried(&|t: &mut PlotSpec| t.layers[i].style.color = Some("gray".to_string())) {
-            ways.push(format!("draw the {} in one color with `style(color = \"gray\")`", what(l)));
-        }
-    }
-    // 3. The bound column shown another way on its own marks.
-    if let Some((field, kind, _, marks)) = readings.first() {
-        let others: &[Channel] = if *kind == "text" {
-            &[Channel::Shape, Channel::Pattern]
-        } else {
-            &[Channel::Size, Channel::Opacity]
-        };
-        let wanted = if *kind == "text" { VarType::Discrete } else { VarType::Continuous };
-        let mapped = |o: &Channel| spec.layers.iter().any(|x| x.encodings.contains_key(o));
-        if let Some((m, o)) = marks.iter()
-            .flat_map(|m| others.iter().map(move |o| (m, o)))
-            .find(|(m, o)| !mapped(o) && {
-                let rule = rule_for(m, o);
-                rule.obligation != Obligation::Cannot && rule.renders.is_some_and(|t| t.accepts(wanted))
-            })
-        {
-            ways.push(format!("show `{field}` on the `{}` with `{}({field})` in place of `color({field})`",
-                mark_name(m), channel_name(o)));
-        }
-    }
-    if ways.is_empty() {
-        ways.push("put the layers in two plots beside each other, `(…) | (…)`".to_string());
-    }
-    let ways = match ways.len() {
-        1 => ways[0].clone(),
-        n => format!("{}; or {}", ways[..n - 1].join("; "), ways[n - 1]),
-    };
-    let mut ways = ways.chars();
-    let ways: String = ways.next().map(|c| c.to_uppercase().chain(ways).collect()).unwrap_or_default();
-    Diagnostic {
-        kind: DiagnosticKind::Illegal,
-        message: format!(
-            "gog: `color` reads {count} columns in one plot: {}. A plot draws one legend for \
-             `color`, {legend}. {ways}.",
-            parts.join(", and ")),
     }
 }
 

@@ -1744,7 +1744,7 @@ end
     @refuses flow(:a, :b; sharde = true) "Got: `sharde`"
     @refuses flow(:a, :b; layered = "yes") "is true or false — true reads each row as a link"
     @refuses GrammarOfGraphics.partition(:a, :b; cross = "yes") "is true or false — true crosses the levels"
-    @refuses color(:g, legend = "no") "is true or false — false leaves this channel's legend out of the plot"
+    @refuses color(:g, legend = "no") "is true or false — false leaves this column's legend out of the plot"
     @refuses x(:a, axis = "no") "is true or false — false leaves this position's axis out of the plot"
     @refuses y(:a, free = "yes") "is true or false — it says whether this axis is fitted per panel"
     @refuses style(caps = "yes") "needs true or false — `caps = false` draws a bare linerange"
@@ -3130,12 +3130,15 @@ end
                                               pattern(:g) + pattern_label("Kind")))
     # A plot that names no legend sends no key an older engine does not know.
     @test !haskey(base.spec, "legend_labels")
-    @test (base + color_label("Group")).spec["legend_labels"] == Dict("color" => "Group")
+    @test !haskey(GrammarOfGraphics.wire(base)[1]["layers"][1], "legend_labels")
+    @test GrammarOfGraphics.wire(base + color_label("Group"))[1]["layers"][1]["legend_labels"] ==
+          Dict("color" => "Group")
 
     @refuses render_svg(data(tbl) + point + x(:a) + y(:b) + size_label("Big")) "`size_label(\"Big\")` names the size legend, and nothing in this plot is mapped to `size`"
     @refuses render_svg(data(tbl) + point + x(:a) + y(:b) + color(:g, legend = false) + color_label("Group")) "with its `legend` set to false leaves that legend out, its name included"
     @refuses render_svg(base + shape(:g) + color_label("A") + shape_label("B")) "give that legend two names"
-    @refuses base + color_label("A") + color_label("B") "this plot already has the color legend label `A`"
+    @refuses (data(tbl) + color_label("A") + color_label("B") + point + x(:a) + y(:b) + color(:g)) "this plot already has the color legend label `A`"
+    @refuses base + color_label("A") + color_label("B") "this `point` already has the color legend label `A`, and a second `color_label()` after it"
     @refuses opacity_label(3) "`opacity_label()` needs a string"
 end
 
@@ -3700,6 +3703,40 @@ end
     @test occursin("<svg", render_svg(plain + title("A") + subtitle("S") + caption("C") + x_label("X") + y_label("Y")))
 end
 
+# A legend and a palette for each column (ruled 2026-12-12). Two columns on
+# `color` draw two legends. A palette or a legend name written after a mark is
+# that layer's column's; before the marks, or after a facet, it is the plot's. The
+# same block runs in all four bindings.
+@testset "each column on color draws its own legend, and takes the palette written after its mark" begin
+    pc = (year = [2000.0, 2001.0, 2000.0, 2001.0], life = [60.0, 61.0, 70.0, 71.0],
+          country = ["A", "A", "B", "B"], continent = ["Asia", "Asia", "Europe", "Europe"])
+    two = data(pc) + x(:year) + y(:life) + point + color(:continent) + line + color(:country)
+    svg = render_svg(two)
+    for w in (">Continent</text>", ">Country</text>", ">Asia</text>", ">A</text>")
+        @test occursin(w, svg)
+    end
+    layered = GrammarOfGraphics.wire(data(pc) + x(:year) + y(:life) + point + color(:continent) +
+                                     palette("okabe") + color_label("Region"))[1]
+    @test layered["layers"][1]["palette"] == Dict("named" => "okabe")
+    @test layered["layers"][1]["legend_labels"] == Dict("color" => "Region")
+    @test get(layered, "palette", nothing) === nothing
+    @test !any(l -> haskey(l, "palette"), GrammarOfGraphics.wire(two)[1]["layers"])
+    before = GrammarOfGraphics.wire(data(pc) + palette("okabe") + x(:year) + y(:life) + point +
+                                    color(:continent))[1]
+    @test before["palette"] == Dict("named" => "okabe")
+    @test !haskey(before["layers"][1], "palette")
+    own = render_svg(data(pc) + x(:year) + y(:life) + point + color(:continent) + palette("okabe") +
+                     color_label("Region") + line + color(:country) + palette(["black", "gray"]) +
+                     color_label("Nation"))
+    for w in ("stroke=\"black\"", "stroke=\"gray\"", ">Region</text>", ">Nation</text>")
+        @test occursin(w, own)
+    end
+    @refuses render_svg(data(pc) + x(:year) + y(:life) + point + color(:continent) + palette("okabe") +
+                        line + color(:continent) + palette("soft")) "`continent` is colored on `point` and `line`, and a palette is written after each"
+    @refuses render_svg(data(pc) + color_label("Place") + x(:year) + y(:life) + point + color(:continent) +
+                        line + color(:country)) "the plot draws a color legend for each of `continent` and `country`, so it names none of them"
+end
+
 # A plot has one palette and one order, and a second of either replaced the first
 # in silence; on a tile plot `order(:col) + order(:row)` sorted only the rows. Two
 # `theme()` calls still combine, but a setting written in both, or a second
@@ -3708,7 +3745,9 @@ end
 @testset "a second palette, a second order, and a theme setting written twice are refused" begin
     grid = data((row = ["r1", "r1", "r2", "r2"], col = ["cb", "ca", "cb", "ca"], v = [1.0, 2.0, 3.0, 4.0])) +
            zone + x(:col) + y(:row) + color(:v)
-    @refuses (grid + palette("viridis") + palette("magma")) "this plot already has a palette, and a second `palette()` would replace it"
+    @refuses (data((row = ["r1"], col = ["cb"], v = [1.0])) + palette("viridis") + palette("magma") +
+              zone + x(:col) + y(:row) + color(:v)) "this plot already has a palette, and a second `palette()` would replace it"
+    @refuses (grid + palette("viridis") + palette("magma")) "this `zone` already has a palette, and a second `palette()` after it would replace it"
     @refuses (grid + order(:col) + order(:row)) "this plot is already ordered by `col`, and a second `order()` would replace it with `row`"
     @refuses (grid + order(:col) + order(:row)) "sort the other axis by declaring the order of its column in the table"
     @refuses (grid + theme(height = 300) + theme(height = 200)) "this plot already sets `height` in `theme()`"
@@ -3941,22 +3980,6 @@ end
     unshown = data(pts) + point + x(:gdp) + y(:life) + brush(:pop)
     @refuses render_svg(unshown) "No axis of this plot shows `pop`"
     @test startswith(render_svg(flat | unshown), "<svg")
-end
-
-# A plot draws one color legend, so its layers map `color` from one column. A
-# second column's colors reached the reader with no key; it is refused, with a
-# channel of its own that draws a key. The same column on every layer, and a
-# legend turned off on purpose, still draw. The same block runs in all four
-# bindings.
-@testset "a second color column is refused, with a channel of its own" begin
-    asia = (year = [2000.0, 2001.0, 2000.0, 2001.0], life = [60.0, 61.0, 70.0, 71.0],
-            country = ["A", "A", "B", "B"], continent = fill("Asia", 4))
-    @refuses render_svg(data(asia) + x(:year) + y(:life) + point + color(:country) + line +
-                        color(:continent)) "`pattern(continent)` on the `line`"
-    @test occursin("<circle", render_svg(data(asia) + x(:year) + y(:life) + point +
-                                         color(:country) + line + color(:country)))
-    @test occursin("<circle", render_svg(data(asia) + x(:year) + y(:life) + point +
-                                         color(:country) + line + color(:continent, legend = false)))
 end
 
 # Crowded numbers thin as names do: five narrow panels printed 0K to 50K through
@@ -6601,9 +6624,8 @@ end
 # A category splits a density's rings (ruled 2026-12-11): written before the marks,
 # `color(k)` reaches the bands, and each category's bands take its color, each one
 # see-through. Written after `point`, the bands color themselves by their density,
-# a second column on the one color legend, and the plot is refused toward writing
-# `color(k)` before the marks.
-@testset "a category splits a density's bands, and their own density beside it is refused" begin
+# and each column draws a legend of its own (ruled 2026-12-12).
+@testset "a category splits a density's bands, and their own density beside it draws its own legend" begin
     at = [(i - 2) * 0.3 for i in 0:4]
     cells = [(cx + i, 2.0 + j, k) for (k, cx) in (("a", 2.0), ("b", 3.0)) for i in at for j in at]
     two = (x = [c[1] for c in cells], y = [c[2] for c in cells], k = [c[3] for c in cells])
@@ -6613,8 +6635,8 @@ end
     @test length(bands) >= 3
     @test all(b -> occursin("fill-opacity=\"0.300\"", b), bands)
     @test length(inks) == 2
-    @refuses render_svg(data(two) + x(:x) + y(:y) + point + color(:k) +
-                        zone * density(levels = 3)) "Write `color(k)` before the marks"
+    beside = render_svg(data(two) + x(:x) + y(:y) + point + color(:k) + zone * density(levels = 3))
+    @test occursin(">K</text>", beside) && occursin(">Level</text>", beside)
 end
 
 # The cube's `dodge` names the floor axis it divides a cell along, and a point

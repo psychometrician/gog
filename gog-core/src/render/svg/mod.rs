@@ -28,7 +28,7 @@ use crate::render::legend::{
     collect_legends, plan_across, write_legends, write_legends_across, LegendSide,
     LEGEND_ACROSS_GAP, LEGEND_EDGE, LEGEND_PADDING, LEGEND_PLOT_GAP,
 };
-use crate::render::palette::{build_color_map, resolve_ramp};
+use crate::render::palette::{build_color_maps, build_ramps};
 use crate::render::text::{esc, estimate_cap_height, estimate_text_width};
 
 mod axes;
@@ -3383,8 +3383,12 @@ impl SvgRenderer {
             eff_global = whole;
             &eff_global
         };
-        let color_map = build_color_map(spec, color_frames, &mut remarks);
-        let ramp = resolve_ramp(&spec.palette);
+        // **A color scale for each column** (ruled 2026-12-12): a column with a
+        // palette of its own takes its colors from it, and the columns that share
+        // the plot's take theirs in turn from one run of it, so each layer is
+        // drawn and keyed by its own column's colors.
+        let color_maps = build_color_maps(spec, color_frames, &mut remarks);
+        let ramps = build_ramps(spec, color_frames);
         // The other channels are fitted once too, per layer: every range over
         // every panel at every moment, and every category in the unsplit frame's
         // order (`Whole`). A writer draws one share of its layer and reads it
@@ -3466,7 +3470,7 @@ impl SvgRenderer {
             })
             .collect();
 
-        let legends = collect_legends(&ctx, &color_map, color_frames, &wholes);
+        let legends = collect_legends(&ctx, &color_maps, &ramps, color_frames, &wholes);
         // **Which side the keys sit on, and the room they take there**
         // (`theme(legend = )`). Beside the plot the cards stand in a column and
         // cost width: the widest card and the gap that parts it from the plot.
@@ -4253,7 +4257,7 @@ impl SvgRenderer {
                             match layer.mark {
                                 Mark::Point => { self.write_points(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                    &color_map, &ramp, &clip, zs, z_field, None, None, Some(g), None); }
+                                    color_maps.layer(li), &ramps[li], &clip, zs, z_field, None, None, Some(g), None); }
                                 Mark::Text => {
                                     // The facing hemisphere's dots, as the flat
                                     // branch reads its panel's (below).
@@ -4265,30 +4269,30 @@ impl SvgRenderer {
                                     };
                                     let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                         x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                        &color_map, &label_clip, &ground, None, None, Some(g), None, &dots, &mut remarks,
+                                        color_maps.layer(li), &label_clip, &ground, None, None, Some(g), None, &dots, &mut remarks,
                                         &mut Vec::new());
                                     repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                                 }
                                 Mark::Path => self.write_path(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                    &color_map, &ramp, &clip, zs, z_field, None, None, Some(g)),
+                                    color_maps.layer(li), &ramps[li], &clip, zs, z_field, None, None, Some(g)),
                                 Mark::Rule => self.write_rule(&mut svg, layer, df, whole, l, xs, ys,
-                                    spec, cat_x.as_deref(), cat_y.as_deref(), &color_map,
+                                    spec, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li),
                                     &clip, None, Some(g), None),
                                 Mark::Zone => self.write_zone(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                     (x_time.is_some(), y_time.is_some()),
-                                    &color_map, &ramp, &clip, None, Some(g), None),
+                                    color_maps.layer(li), &ramps[li], &clip, None, Some(g), None),
                                 // The spike: the measure standing on the radius,
                                 // the one direction the sphere has that its
                                 // flattening does not.
                                 Mark::Bar => self.write_bars_globe(&mut svg, layer, df, whole,
-                                    x_field, y_field, z_field, zs, &color_map, &ramp,
+                                    x_field, y_field, z_field, zs, color_maps.layer(li), &ramps[li],
                                     &clip, g),
                                 // The raised bands, on the radius as a spike is
                                 // (ruled 2026-12-06).
                                 Mark::Surface => self.write_surface_globe(&mut svg, layer, df, whole,
-                                    x_field, y_field, zs, &color_map, &ramp, &clip, g),
+                                    x_field, y_field, zs, color_maps.layer(li), &ramps[li], &clip, g),
                                 _ => {}
                             }
                         }
@@ -4403,7 +4407,7 @@ impl SvgRenderer {
                             let df = floored.as_ref().unwrap_or(df);
                             self.write_points(&mut svg, layer, df, whole, l, xs, ys,
                                 x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                &color_map, &ramp, &clip, zs, z_field, Some(&scene), None, None,
+                                color_maps.layer(li), &ramps[li], &clip, zs, z_field, Some(&scene), None, None,
                                 dimmed.as_deref());
                             continue;
                         }
@@ -4415,12 +4419,12 @@ impl SvgRenderer {
                             Mark::Point => {}
                             Mark::Path => self.write_path(&mut svg, layer, df, whole, l, xs, ys,
                                 x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                &color_map, &ramp, &clip, zs, z_field, Some(&scene), None, None),
+                                color_maps.layer(li), &ramps[li], &clip, zs, z_field, Some(&scene), None, None),
                             // The layout's endpoint pairs in the cube — only
                             // ever reached inside a `network()` with a stated
                             // view, depth-sorted per stroke inside the writer.
                             Mark::Edge => self.write_edge_3d(&mut svg, layer, df, whole, xs, ys, zs,
-                                &color_map, &clip, &scene, &self.node_radii(spec, eff, &wholes)),
+                                color_maps.layer(li), &clip, &scene, &self.node_radii(spec, eff, &wholes)),
                             // The column standing on the cube's floor — the 3-D
                             // histogram, and the first *slot* mark in space. It takes no
                             // `Layout`: a flat bar's thickness is pixels on the panel,
@@ -4428,7 +4432,7 @@ impl SvgRenderer {
                             // projector turns into a solid.
                             Mark::Bar => self.write_bars_3d(&mut svg, layer, df, xs, ys, zs,
                                 x_field, y_field, z_field, cat_x.as_deref(), cat_y.as_deref(),
-                                &color_map, whole, &ramp, &clip, &scene, z_bar_base),
+                                color_maps.layer(li), whole, &ramps[li], &clip, &scene, z_bar_base),
                             // The sheet through the samples, and the one mark that draws
                             // *only* here. It takes no `cat_x`/`cat_y`: a face asserts
                             // every value between two nodes, so both positions are
@@ -4439,18 +4443,18 @@ impl SvgRenderer {
                             // axes (`legality::is_slot_mark`).
                             Mark::Interval => self.write_interval_3d(&mut svg, layer, df, whole, xs, ys, zs,
                                 x_field, y_field, z_field, cat_x.as_deref(), cat_y.as_deref(),
-                                &color_map, &clip, &scene),
+                                color_maps.layer(li), &clip, &scene),
                             Mark::Box => self.write_box_3d(&mut svg, layer, df, xs, ys, zs,
                                 x_field, y_field, z_field, cat_x.as_deref(), cat_y.as_deref(),
-                                &color_map, &clip, &scene),
+                                color_maps.layer(li), &clip, &scene),
                             Mark::Surface => self.write_surface(&mut svg, layer, df, whole, xs, ys, zs,
-                                x_field, y_field, z_field, &color_map, &ramp, &clip, &scene),
+                                x_field, y_field, z_field, color_maps.layer(li), &ramps[li], &clip, &scene),
                             // A region on the cube's floor (`zone * floor`), the one way a
                             // zone enters a cube: a slab standing in it is still refused.
                             Mark::Zone if floor => self.write_zone(&mut svg, layer, df, whole, l, xs, ys,
                                 x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                 (x_time.is_some(), y_time.is_some()),
-                                &color_map, &ramp, clip, None, None, Some(&scene)),
+                                color_maps.layer(li), &ramps[li], clip, None, None, Some(&scene)),
                             // A label at a place in the cube (built 2026-10-09),
                             // `point`'s third position read by the word. A repelled
                             // label steps around the cube's dots where they project.
@@ -4466,7 +4470,7 @@ impl SvgRenderer {
                                 };
                                 let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
-                                    &color_map, &clip, &ground, None, None, None,
+                                    color_maps.layer(li), &clip, &ground, None, None, None,
                                     Some((&scene, zs, z_field)), &dots, &mut remarks, &mut Vec::new());
                                 repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                             }
@@ -4614,29 +4618,29 @@ impl SvgRenderer {
                         self.write_violin(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field,
                             cat_x.as_deref(), cat_y.as_deref(),
                             orient == crate::legality::Orient::Horizontal,
-                            shape, &color_map, &clip, pol_ref);
+                            shape, color_maps.layer(li), &clip, pol_ref);
                         continue;
                     }
                     match layer.mark {
                         Mark::Point => {
-                            swarm.absorb(self.write_points(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), &color_map, &ramp, &clip, zs, z_field, None, pol_ref, None, None));
+                            swarm.absorb(self.write_points(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &ramps[li], &clip, zs, z_field, None, pol_ref, None, None));
                             if pol_ref.is_none() {
                                 glyph_ink.extend(self.outermost_dots(layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref()));
                             }
                         }
-                        Mark::Line  => self.write_line(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, &color_map, &ramp, &clip, pol_ref),
-                        Mark::Area  => self.write_area(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, area_base, &color_map, &clip, pol_ref, &ground),
-                        Mark::Bar   => self.write_bars(&mut svg, layer, share, keep.as_deref(), whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, ext_base, &color_map, &ramp, &clip, pol_ref, &ground, nst.as_ref()),
-                        Mark::Step  => self.write_step(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, area_base, &color_map, &ramp, &clip, pol_ref),
-                        Mark::Interval => self.write_interval(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, &color_map, &clip, pol_ref),
-                        Mark::Box => self.write_box(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, &color_map, &clip, pol_ref),
+                        Mark::Line  => self.write_line(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, color_maps.layer(li), &ramps[li], &clip, pol_ref),
+                        Mark::Area  => self.write_area(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, area_base, color_maps.layer(li), &clip, pol_ref, &ground),
+                        Mark::Bar   => self.write_bars(&mut svg, layer, share, keep.as_deref(), whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, ext_base, color_maps.layer(li), &ramps[li], &clip, pol_ref, &ground, nst.as_ref()),
+                        Mark::Step  => self.write_step(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, area_base, color_maps.layer(li), &ramps[li], &clip, pol_ref),
+                        Mark::Interval => self.write_interval(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, color_maps.layer(li), &clip, pol_ref),
+                        Mark::Box => self.write_box(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, color_maps.layer(li), &clip, pol_ref),
                         // The flow's band reading arrives here on the ribbon, the
                         // violin's dispatch shape one transform over: the mark is
                         // the reader's name, the writer is the reading's.
                         // A shared flow's three readers draw along one axis, or round
                         // one ring in `polar()`, which the stage flow's never do.
                         Mark::Ribbon if layer.flow_is_shared() =>
-                            self.write_shared_bands(&mut svg, layer, df, whole, l, xs, ys, flow_down, &color_map, &clip, pol_ref),
+                            self.write_shared_bands(&mut svg, layer, df, whole, l, xs, ys, flow_down, color_maps.layer(li), &clip, pol_ref),
                         Mark::Zone if layer.flow_is_shared() =>
                             self.write_shared_slots(&mut svg, layer, df, l, xs, ys, flow_down, &clip, !spec.brush.is_empty(), pol_ref),
                         Mark::Text if layer.flow_is_shared() =>
@@ -4646,8 +4650,8 @@ impl SvgRenderer {
                         Mark::Text if layer.flow_is_layered() =>
                             self.write_layered_names(&mut svg, layer, df, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down),
                         Mark::Ribbon if layer.transforms.contains(&Transform::Flow) =>
-                            self.write_flow_bands(&mut svg, layer, df, whole, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down, &color_map, &clip),
-                        Mark::Ribbon => self.write_ribbon(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, &color_map, &clip, pol_ref),
+                            self.write_flow_bands(&mut svg, layer, df, whole, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down, color_maps.layer(li), &clip),
+                        Mark::Ribbon => self.write_ribbon(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), horizontal, color_maps.layer(li), &clip, pol_ref),
                         Mark::Text => {
                             // A repelled label steps around every dot drawn in
                             // this panel at this moment, at the size it is
@@ -4662,20 +4666,20 @@ impl SvgRenderer {
                             } else {
                                 Vec::new()
                             };
-                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), &color_map, &clip, &ground, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut label_ink);
+                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, &ground, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut label_ink);
                             repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                         }
                         // The stroke between two layout-supplied endpoints —
                         // only ever reached inside `network()`, where the
                         // legality gate has already admitted it.
-                        Mark::Edge => self.write_edge(&mut svg, layer, df, whole, l, xs, ys, &color_map, &clip, None,
+                        Mark::Edge => self.write_edge(&mut svg, layer, df, whole, l, xs, ys, color_maps.layer(li), &clip, None,
                                                       &self.node_radii(spec, eff, &wholes)),
-                        Mark::Path => self.write_path(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), &color_map, &ramp, &clip, zs, z_field, None, pol_ref, None),
+                        Mark::Path => self.write_path(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &ramps[li], &clip, zs, z_field, None, pol_ref, None),
                         // The one mark handed the whole spec rather than the two
                         // resolved field names: which axis places it is read off
                         // *both* positions against this layer's own table
                         // (`legality::rule_axis`), so a pair of `&str` cannot say it.
-                        Mark::Rule => self.write_rule(&mut svg, layer, df, whole, l, xs, ys, spec, cat_x.as_deref(), cat_y.as_deref(), &color_map, &clip, pol_ref, None,
+                        Mark::Rule => self.write_rule(&mut svg, layer, df, whole, l, xs, ys, spec, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, pol_ref, None,
                             map_degrees.as_ref().map(|(geo, ..)| geo)),
                         // Drawn like any other mark, but its frame reached here
                         // untransformed — a zone's `bounds` names four columns rather
@@ -4684,7 +4688,7 @@ impl SvgRenderer {
                         // The flow's slot reading, the band's twin above.
                         Mark::Zone if layer.transforms.contains(&Transform::Flow) =>
                             self.write_flow_nodes(&mut svg, layer, df, l, xs, ys, cat_x.as_deref(), cat_y.as_deref(), flow_down, &clip, !spec.brush.is_empty()),
-                        Mark::Zone => self.write_zone(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), (x_time.is_some(), y_time.is_some()), &color_map, &ramp, &clip, pol_ref, None, None),
+                        Mark::Zone => self.write_zone(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), (x_time.is_some(), y_time.is_some()), color_maps.layer(li), &ramps[li], &clip, pol_ref, None, None),
                         // A surface draws in the cube and nowhere else, so it is handled
                         // in the 3-D branch above and a *flat* one never arrives — it is
                         // the one mark `mark_draws_in_space` refuses in `flat`, and

@@ -459,14 +459,40 @@ pub(crate) fn resolve_palette(pal: &PaletteDef) -> Vec<String> {
         // attributes, so escape them once here rather than at every use site.
         PaletteDef::Custom(colors) => colors.iter().map(|c| esc(c)).collect(),
         // A named palette is not a sequence, so it has no positions to hand
-        // out: `build_color_map` looks each level up by name instead. The
+        // out: `map_from` looks each level up by name instead. The
         // default is what a level left unnamed falls back to, which only
         // `GOG_STRICT=0` reaches.
         PaletteDef::Levels(_) => PALETTE_GOG.iter().map(|s| s.to_string()).collect(),
     }
 }
 
-/// Build a label → hex color map from all color channels in the spec.
+/// The colors each layer's categories take (ruled 2026-12-12): one map for each
+/// column with a palette of its own, and one shared by the columns that take the
+/// plot's palette, whose categories take one run of it in order, so no color means
+/// two things unless a palette written for a column says so.
+pub(crate) struct ColorMaps {
+    /// The shared map first, always present, then each column's own.
+    maps: Vec<HashMap<String, String>>,
+    /// Which map each layer reads, in layer order.
+    of_layer: Vec<usize>,
+    /// Which map each column on `color` reads.
+    of_column: HashMap<String, usize>,
+}
+
+impl ColorMaps {
+    /// The map a layer's marks are drawn by.
+    pub(crate) fn layer(&self, li: usize) -> &HashMap<String, String> {
+        &self.maps[self.of_layer.get(li).copied().unwrap_or(0)]
+    }
+
+    /// The map a column's legend decodes.
+    pub(crate) fn column(&self, column: &str) -> &HashMap<String, String> {
+        &self.maps[self.of_column.get(column).copied().unwrap_or(0)]
+    }
+}
+
+/// Build every color map of the plot ([`ColorMaps`]).
+///
 /// Colors are assigned in first-appearance order across all effective DataFrames.
 /// If categories exceed the palette size, additional colors are generated via
 /// the HSL wheel — so we never repeat a color.
@@ -474,14 +500,11 @@ pub(crate) fn resolve_palette(pal: &PaletteDef) -> Vec<String> {
 /// A count mismatch on a custom palette is reported through `remarks`, never
 /// `eprintln!`: the browser engine has no stderr, so a warning printed there
 /// reaches the CLI's users and nobody else.
-pub(crate) fn build_color_map(
+pub(crate) fn build_color_maps(
     spec: &PlotSpec,
     eff: &[DataFrame],
     remarks: &mut Vec<Diagnostic>,
-) -> HashMap<String, String> {
-    let base = resolve_palette(&spec.palette);
-    let is_custom = matches!(&spec.palette, PaletteDef::Custom(_));
-
+) -> ColorMaps {
     // Categories in display order — a declared level order if the column has
     // one, otherwise first appearance. The axis and the legend ask the same
     // function, so a color cannot be assigned in one order and decoded in
@@ -492,16 +515,86 @@ pub(crate) fn build_color_map(
     // `partition` node above the colored level, which holds every value below it.
     // It is drawn in [`NEUTRAL`] and takes no color, so the categories the legend
     // names keep the palette's colors from the first one.
-    let mut order: Vec<String> = Vec::new();
+    let mut shared: Vec<String> = Vec::new();
+    let mut shared_columns: Vec<String> = Vec::new();
+    // (column, its palette, its categories), in layer order.
+    let mut own: Vec<(String, &PaletteDef, Vec<String>)> = Vec::new();
     for (layer, df) in spec.layers.iter().zip(eff.iter()) {
-        if let Some(cd) = layer.encodings.get(&Channel::Color) {
-            for v in crate::data::categories_across(&[df], &cd.field) {
-                if !v.is_empty() && !order.contains(&v) {
-                    order.push(v);
+        let Some(cd) = layer.encodings.get(&Channel::Color) else { continue };
+        let column = crate::legality::color_column(spec, layer).unwrap_or(&cd.field).to_string();
+        let order: &mut Vec<String> = if crate::legality::has_own_palette(spec, layer) {
+            let at = match own.iter().position(|(c, _, _)| *c == column) {
+                Some(at) => at,
+                None => {
+                    own.push((column.clone(), crate::legality::layer_palette(spec, layer), Vec::new()));
+                    own.len() - 1
                 }
+            };
+            &mut own[at].2
+        } else {
+            if !shared_columns.contains(&column) {
+                shared_columns.push(column.clone());
+            }
+            &mut shared
+        };
+        for v in crate::data::categories_across(&[df], &cd.field) {
+            if !v.is_empty() && !order.contains(&v) {
+                order.push(v);
             }
         }
     }
+
+    let mut maps = vec![map_from(crate::legality::plot_palette(spec), shared, remarks)];
+    let mut of_column: HashMap<String, usize> =
+        shared_columns.into_iter().map(|c| (c, 0)).collect();
+    for (column, palette, order) in own {
+        maps.push(map_from(palette, order, remarks));
+        of_column.insert(column, maps.len() - 1);
+    }
+    let of_layer = spec.layers.iter()
+        .map(|l| crate::legality::color_column(spec, l)
+            .or_else(|| l.encodings.get(&Channel::Color).map(|d| d.field.as_str()))
+            .and_then(|c| of_column.get(c).copied())
+            .unwrap_or(0))
+        .collect();
+    ColorMaps { maps, of_layer, of_column }
+}
+
+/// Each layer's ramp, for a column of numbers on `color`: the one its palette
+/// names, or the default.
+///
+/// **The default ramp is gray beside categories** (ruled 2026-12-12). A ramp no
+/// palette chose is [`RAMP_BLUE`], the hue of [`PALETTE_GOG`]'s first color, while
+/// nothing else on the plot gives that blue a meaning. Once another layer draws
+/// categories on `color`, the first category is that blue, so a point at the
+/// ramp's middle reads as a member of it: China's line and the population points
+/// beside it, the setosa points over a density's bands. [`RAMP_GRAY`] has no hue,
+/// so no category's color can be read as one of its values. It is the same
+/// reasoning as [`NEUTRAL_INK`], the ink a mark that maps no color takes once a
+/// color legend names hues. The ramp of the categories' own layers changes
+/// nothing, and a palette written for the numbers, or for the whole plot, is
+/// drawn as written.
+pub(crate) fn build_ramps(spec: &PlotSpec, eff: &[DataFrame]) -> Vec<Vec<String>> {
+    let draws_categories = spec.layers.iter().zip(eff.iter()).any(|(layer, df)| {
+        layer.encodings.get(&Channel::Color).is_some_and(|d| df.str_col(&d.field).is_some())
+    });
+    spec.layers.iter()
+        .map(|layer| match crate::legality::layer_palette(spec, layer) {
+            PaletteDef::Auto if draws_categories => RAMP_GRAY.iter().map(|s| s.to_string()).collect(),
+            palette => resolve_ramp(palette),
+        })
+        .collect()
+}
+
+/// One palette handed out to `order`'s categories: by name for a named palette,
+/// in order for the rest.
+fn map_from(
+    palette: &PaletteDef,
+    order: Vec<String>,
+    remarks: &mut Vec<Diagnostic>,
+) -> HashMap<String, String> {
+    let base = resolve_palette(palette);
+    let is_custom = matches!(palette, PaletteDef::Custom(_));
 
     // **A named palette is looked up, not handed out.** Each level takes the
     // color written beside its name, so the order above decides only which row
@@ -510,7 +603,7 @@ pub(crate) fn build_color_map(
     // with no name, so the fallback is reached only under `GOG_STRICT=0`, and it
     // is the overflow wheel's, the one rule this module already has for a level
     // the palette did not provide for.
-    if let PaletteDef::Levels(named) = &spec.palette {
+    if let PaletteDef::Levels(named) = palette {
         let total = order.len();
         return order.into_iter().enumerate().map(|(i, label)| {
             let color = named.get(&label).map(esc).unwrap_or_else(|| hsl_color(i, total));

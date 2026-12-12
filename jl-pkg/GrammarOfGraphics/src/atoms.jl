@@ -2402,7 +2402,7 @@ function check_free(free, name::AbstractString)
 end
 
 """
-`legend = false` — leave this channel's legend out of the plot (spec §10).
+`legend = false` — leave this column's legend out of the plot (spec §10).
 
 Every channel takes it and forwards it, positions included, and the engine
 decides where it means something: a legend is drawn for `color`, `size`, `shape`,
@@ -2415,7 +2415,7 @@ lands on the line that wrote it.
 function check_legend(legend)
     legend === nothing && return nothing
     legend isa Bool || throw(GogError(
-        "gog: `legend = ` is true or false — false leaves this channel's legend out of " *
+        "gog: `legend = ` is true or false — false leaves this column's legend out of " *
         "the plot, e.g. `color(:continent, legend = false)` when the names are " *
         "written on the plot instead. To choose the side of the plot the legends " *
         "are drawn on, write `theme(legend = \"bottom\")`."))
@@ -2586,7 +2586,7 @@ const HELP_NO_FREE = """
   position, `x`, `y` or `z`, has an axis. gog refuses it when the plot is drawn,
   and says to write it on a position."""
 const HELP_LEGEND = """
-- `legend`: `false` leaves this channel's legend out of the plot. The column is
+- `legend`: `false` leaves this column's legend out of the plot. The column is
   still mapped; only its legend is not drawn. Use it when the plot already shows
   the same thing, such as names written at the ends of the lines."""
 const HELP_NO_AXIS = """
@@ -4166,6 +4166,15 @@ drawn must have a name; the engine refuses either mismatch and lists what is
 missing. A palette on a plot that
 maps no color is refused, because it would change nothing.
 
+Where `palette()` is written decides which column it colors. Written after a mark,
+it chooses the colors of the column that mark is colored by, on every layer colored
+by that column. Written before the marks, or after a facet, it colors every column
+that has no palette of its own. So two layers colored by two columns can each take
+their own palette, and each column draws its own legend. One column takes one
+palette: a second one for the same column is refused. A column of numbers with no
+palette takes the ramp `"blue"`, or `"gray"` when another layer draws categories
+on `color`, so that no category's color reads as a value on the ramp.
+
 # Arguments
 - `pal`: the palette. A palette's name, a vector of colors (names such as
   `"tomato"` or hex codes such as `"#4e79a7"`), or the first `category => color`
@@ -4196,6 +4205,14 @@ q = data(flowers) + point + x(:sepal_length) + y(:petal_length) + color(:species
 flagged = (; flowers..., long = flowers.petal_length .> 4.8)
 r = data(flagged) + point + x(:sepal_length) + y(:petal_length) + color(:long) +
     palette(false => "gray", true => "darkorange")
+
+# A palette for each column: a ramp for the points, and the Okabe-Ito colors for
+# the line through each species.
+widths = (; flowers..., petal_width = [0.2, 0.2, 0.2, 0.2, 1.4, 1.5, 1.5, 1.3,
+                                       2.5, 1.9, 2.1, 1.8])
+s = data(widths) + x(:sepal_length) + y(:petal_length) +
+    point + color(:petal_width) + palette("viridis") +
+    line * straight + color(:species) + palette("okabe")
 ```
 """
 function palette(pal, more...)
@@ -4666,6 +4683,12 @@ sets `legend = false`. When `color` maps the same column as `shape` or `pattern`
 gog draws one legend for both, and either channel's word names it. Two different
 names for it are refused.
 
+Written after a mark, the name is for the legend of the column that mark maps to
+`color`. Written before the marks, it names the plot's color legend. When two
+layers map `color` to two columns, each column draws a legend of its own, so
+write each name after the mark whose legend it names; a name written before the
+marks is refused there.
+
 # Arguments
 - `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
 
@@ -4681,6 +4704,11 @@ cars = (wt = [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
 
 p = data(cars) + point + x(:wt) + y(:mpg) + color(:gearbox) +
     color_label("Transmission")
+
+# Two columns on color, a name after each mark for its own legend.
+both = data(cars) + x(:wt) + y(:mpg) +
+       point + color(:hp) + color_label("Horsepower") +
+       line * straight + color(:gearbox) + color_label("Transmission")
 ```
 """
 color_label(value) = Atom(:color_label, Dict{Symbol,Any}(:value => text_value(value, "color_label")))
@@ -4697,6 +4725,12 @@ the plot draws no size legend: when nothing is mapped to `size`, or when `size` 
 `legend = false`. When `size` and `opacity` map the same column, gog draws one
 legend for both, and `size_label()` or `opacity_label()` names it. Two different
 names for it are refused.
+
+Written after a mark, the name is for the legend of the column that mark maps to
+`size`. Written before the marks, it names the plot's size legend. When two
+layers map `size` to two columns, each column draws a legend of its own, so
+write each name after the mark whose legend it names; a name written before the
+marks is refused there.
 
 # Arguments
 - `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
@@ -4730,6 +4764,12 @@ sets `legend = false`. When `shape` and `color` map the same column, gog draws o
 legend for both, and `shape_label()` or `color_label()` names it. Two different
 names for it are refused.
 
+Written after a mark, the name is for the legend of the column that mark maps to
+`shape`. Written before the marks, it names the plot's shape legend. When two
+layers map `shape` to two columns, each column draws a legend of its own, so
+write each name after the mark whose legend it names; a name written before the
+marks is refused there.
+
 # Arguments
 - `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
 
@@ -4761,6 +4801,12 @@ name of your own, as [`x_label`](@ref) names the x axis. An empty name,
 mapped to `pattern`, or when `pattern` sets `legend = false`. When `pattern` and
 `color` map the same column, gog draws one legend for both, and `pattern_label()` or
 `color_label()` names it. Two different names for it are refused.
+
+Written after a mark, the name is for the legend of the column that mark maps to
+`pattern`. Written before the marks, it names the plot's pattern legend. When two
+layers map `pattern` to two columns, each column draws a legend of its own, so
+write each name after the mark whose legend it names; a name written before the
+marks is refused there.
 
 # Arguments
 - `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.
@@ -4794,6 +4840,12 @@ name of your own, as [`x_label`](@ref) names the x axis. An empty name,
 mapped to `opacity`, or when `opacity` sets `legend = false`. When `opacity` and
 `size` map the same column, gog draws one legend for both, and `opacity_label()` or
 `size_label()` names it. Two different names for it are refused.
+
+Written after a mark, the name is for the legend of the column that mark maps to
+`opacity`. Written before the marks, it names the plot's opacity legend. When two
+layers map `opacity` to two columns, each column draws a legend of its own, so
+write each name after the mark whose legend it names; a name written before the
+marks is refused there.
 
 # Arguments
 - `value`: the name, as a string. `""` leaves the name out. A value that is not a string is refused.

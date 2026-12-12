@@ -746,13 +746,28 @@ function Base.:+(left::Plot, right::Atom)
     elseif kind === :style
         set_style!(plot, right.fields[:props])
 
+    # Written after a mark, a palette chooses the colors of the column that layer
+    # colors by; before the marks, or after a facet, it is the plot's (ruled
+    # 2026-12-12). Sent only when written, so a plot with no palette after a mark
+    # sends no key an older engine does not know.
     elseif kind === :palette
-        if get(plot.spec, "palette", nothing) !== nothing
-            throw(GogError("gog: this plot already has a palette, and a second `palette()` " *
-                           "would replace it. Keep one. To give several categories their own " *
-                           "colors, name them all in one `palette()`."))
+        if writes_to_layer(plot)
+            layer = plot.current_layer
+            if get(layer, "palette", nothing) !== nothing
+                throw(GogError("gog: this `$(layer["mark"])` already has a palette, and a " *
+                               "second `palette()` after it would replace it. Keep one. To " *
+                               "give several categories their own colors, name them all in " *
+                               "one `palette()`."))
+            end
+            layer["palette"] = right.fields[:value]
+        else
+            if get(plot.spec, "palette", nothing) !== nothing
+                throw(GogError("gog: this plot already has a palette, and a second `palette()` " *
+                               "would replace it. Keep one. To give several categories their own " *
+                               "colors, name them all in one `palette()`."))
+            end
+            plot.spec["palette"] = right.fields[:value]
         end
-        plot.spec["palette"] = right.fields[:value]
 
     elseif kind === :theme
         # Merged rather than replaced, so two `theme()` calls accumulate the way
@@ -780,12 +795,17 @@ function Base.:+(left::Plot, right::Atom)
     # The name written on a legend (ruled 2026-12-04), keyed by the channel it
     # names. Written only when set, so a plot that names no legend sends no key an
     # older engine does not know.
+    # After a mark it names the legend of the column that layer maps (ruled
+    # 2026-12-12).
     elseif haskey(LEGEND_LABELS, kind)
         channel = LEGEND_LABELS[kind]
-        labels = Dict{String,Any}(get(plot.spec, "legend_labels", Dict{String,Any}()))
-        text_free(kind, get(labels, channel, nothing), right.fields[:value])
+        layered = writes_to_layer(plot)
+        owner = layered ? plot.current_layer : plot.spec
+        labels = Dict{String,Any}(get(owner, "legend_labels", Dict{String,Any}()))
+        text_free(kind, get(labels, channel, nothing), right.fields[:value],
+                  layered ? owner["mark"] : nothing)
         labels[channel] = right.fields[:value]
-        plot.spec["legend_labels"] = labels
+        owner["legend_labels"] = labels
 
     elseif kind === :order
         if get(plot.spec, "order", nothing) !== nothing
@@ -948,16 +968,31 @@ const LEGEND_LABELS = Dict(:color_label => "color", :size_label => "size",
                            :shape_label => "shape", :pattern_label => "pattern",
                            :opacity_label => "opacity")
 
-function text_free(kind::Symbol, was, now)
+# A legend's name after a mark is that layer's legend's (ruled 2026-12-12), and a
+# second one there would replace it too.
+function text_free(kind::Symbol, was, now, mark = nothing)
     was === nothing && return nothing
     what = haskey(LEGEND_LABELS, kind) ? "$(LEGEND_LABELS[kind]) legend label" :
         Dict(:title => "title", :subtitle => "subtitle", :caption => "caption",
              :x_label => "x axis label", :y_label => "y axis label",
              :z_label => "z axis label")[kind]
+    if mark !== nothing
+        throw(GogError("gog: this `$mark` already has the $what `$was`, and a second " *
+                       "`$kind()` after it would replace it with `$now`. Keep one."))
+    end
     throw(GogError("gog: this plot already has the $what `$was`, and a second " *
                    "`$kind()` would replace it with `$now`. Keep one. To show one " *
                    "plot with a different $what each time, save it without one and " *
                    "add the $what where the plot is drawn."))
+end
+
+# Does a word written now belong to the open layer? After a mark and before any
+# facet: a facet splits the whole plot, so what follows it describes the plot.
+function writes_to_layer(p)
+    facet = get(p.spec, "facet", nothing)
+    p.current_layer !== nothing &&
+        (facet === nothing || (get(facet, "col", nothing) === nothing &&
+                               get(facet, "row", nothing) === nothing))
 end
 
 # What to write instead depends on the channel. A position, `group` or `label` can

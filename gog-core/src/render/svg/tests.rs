@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::{ChannelDef, Layer, ScaleType};
+use crate::ir::{ChannelDef, Layer, PaletteDef, ScaleType};
 use crate::render::palette::{NEUTRAL_INK, PALETTE_GOG, RAMP_BLUE};
 use crate::render::text::estimate_text_width;
 use crate::render::ticks::nice_ticks;
@@ -17816,4 +17816,145 @@ fn a_cube_dodge_moves_a_whisker_and_a_spike_to_their_strips() {
     let (one, two) = (spike(None), spike(Some("x")));
     assert!(!two.contains("NaN"), "a spike lost its place");
     assert_ne!(lines(&one), lines(&two), "the spikes move to their strips");
+}
+
+// -- a legend and a palette for each column (ruled 2026-12-12) -------------
+
+fn two_columns_on_color() -> HashMap<String, DataFrame> {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("year", vec![2000.0, 2001.0, 2000.0, 2001.0])
+        .with_float("life", vec![60.0, 61.0, 70.0, 71.0])
+        .with_str("country", s(&["A", "A", "B", "B"]))
+        .with_str("continent", s(&["Asia", "Asia", "Europe", "Europe"])))])
+}
+
+fn two_columns_base() -> PlotSpec {
+    PlotSpec::new().data("t").x("year").y("life")
+}
+
+/// The colors a mark of this kind was filled or stroked with, in drawing order.
+fn inks_of(svg: &str, tag: &str, attr: &str) -> Vec<String> {
+    svg.split(&format!("<{tag} ")).skip(1)
+        .filter_map(|el| el.split_once(&format!(" {attr}=\"")).map(|(_, rest)| rest))
+        .filter_map(|rest| rest.split_once('"').map(|(v, _)| v.to_string()))
+        .collect()
+}
+
+/// **Two columns on `color` draw two legends**, each titled by its column, and
+/// the columns sharing the plot's palette take its colors in turn, so Asia and
+/// country A are never one color.
+#[test]
+fn two_color_columns_draw_two_legends_from_one_run_of_the_palette() {
+    let spec = two_columns_base()
+        .layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"))
+        .layer(Layer::new(Mark::Line).encode(Channel::Color, "country"));
+    let svg = SvgRenderer::default().render(&spec, &two_columns_on_color());
+    let text = text_of(&svg);
+    for w in ["Continent", "Country", "Asia", "Europe", "A", "B"] {
+        assert!(text.iter().any(|t| t == w), "no {w:?} in {text:?}");
+    }
+    let points = inks_of(&svg, "circle", "fill");
+    assert!(points.contains(&PALETTE_GOG[0].to_string()) && points.contains(&PALETTE_GOG[1].to_string()),
+        "the continents take the palette's first two colors: {points:?}");
+    for c in &PALETTE_GOG[2..4] {
+        assert!(svg.contains(&format!("stroke=\"{c}\"")), "the countries take the next two, {c}");
+    }
+}
+
+/// **A ramp no palette chose is gray beside categories, and blue alone**
+/// (ruled 2026-12-12): blue is the first category's color, so beside a layer of
+/// categories the default ramp takes no hue. A palette written for the numbers,
+/// or for the whole plot, is drawn as written.
+#[test]
+fn a_default_ramp_beside_categories_is_gray() {
+    let rows = two_columns_on_color();
+    let has = |svg: &str, stops: &[&str]| stops.iter().any(|c| svg.contains(&c.to_string()));
+    let alone = SvgRenderer::default().render(&two_columns_base()
+        .layer(Layer::new(Mark::Point).encode(Channel::Color, "life")), &rows);
+    assert!(has(&alone, crate::render::palette::RAMP_BLUE), "alone, the ramp is blue");
+    let beside = |numbers: Layer| SvgRenderer::default().render(&two_columns_base()
+        .layer(Layer::new(Mark::Line).encode(Channel::Color, "country"))
+        .layer(numbers), &rows);
+    let svg = beside(Layer::new(Mark::Point).encode(Channel::Color, "life"));
+    assert!(!has(&svg, crate::render::palette::RAMP_BLUE), "beside categories, no blue stop");
+    assert!(has(&svg, crate::render::palette::RAMP_GRAY), "beside categories, the gray ramp");
+    let mut own = Layer::new(Mark::Point).encode(Channel::Color, "life");
+    own.palette = PaletteDef::Named("blue".into());
+    assert!(has(&beside(own), crate::render::palette::RAMP_BLUE), "a written palette is drawn as written");
+}
+
+/// **The accessible name says every column `color` reads**, in the order the plot
+/// writes them, once each.
+#[test]
+fn the_accessible_name_says_each_color_column() {
+    let spec = two_columns_base()
+        .layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"))
+        .layer(Layer::new(Mark::Line).encode(Channel::Color, "country"))
+        .layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"));
+    let svg = SvgRenderer::default().render(&spec, &two_columns_on_color());
+    assert!(svg.contains(r#"aria-label="Points and lines, x is year, y is life, color by continent and by country""#),
+        "{}", &svg[..svg.find('>').unwrap_or(0)]);
+}
+
+/// **A palette written after a mark chooses for the column that layer colors
+/// by**, and the plot's palette, or the default, keeps the other column.
+#[test]
+fn a_palette_after_a_mark_colors_that_layers_column_only() {
+    let mut lines = Layer::new(Mark::Line).encode(Channel::Color, "country");
+    lines.palette = PaletteDef::Custom(vec!["black".into(), "gray".into()]);
+    let spec = two_columns_base()
+        .layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"))
+        .layer(lines);
+    let svg = SvgRenderer::default().render(&spec, &two_columns_on_color());
+    assert!(svg.contains("stroke=\"black\"") && svg.contains("stroke=\"gray\""), "the lines' own palette");
+    let points = inks_of(&svg, "circle", "fill");
+    assert!(points.contains(&PALETTE_GOG[0].to_string()) && points.contains(&PALETTE_GOG[1].to_string()),
+        "the continents keep the default from its start: {points:?}");
+    // The legends decode the same colors: two keys, the lines' in black and gray.
+    let rects = inks_of(&svg, "rect", "fill");
+    assert!(rects.iter().any(|c| c == "black") || svg.matches("stroke=\"black\"").count() >= 2,
+        "the country key shows black");
+}
+
+/// **A legend's name written after a mark names that column's legend**, and
+/// `legend = FALSE` on one column leaves out that column's legend alone.
+#[test]
+fn legend_names_and_hidden_legends_follow_their_column() {
+    let mut points = Layer::new(Mark::Point).encode(Channel::Color, "continent");
+    points.legend_labels.color = Some("Region".into());
+    let mut lines = Layer::new(Mark::Line).encode(Channel::Color, "country");
+    lines.legend_labels.color = Some("Nation".into());
+    let spec = two_columns_base().layer(points.clone()).layer(lines);
+    let text = text_of(&SvgRenderer::default().render(&spec, &two_columns_on_color()));
+    assert!(text.iter().any(|t| t == "Region") && text.iter().any(|t| t == "Nation"), "{text:?}");
+    assert!(!text.iter().any(|t| t == "Continent" || t == "Country"), "{text:?}");
+
+    let mut quiet = ChannelDef::field("country");
+    quiet.legend = Some(false);
+    let mut lines = Layer::new(Mark::Line);
+    lines.encodings.insert(Channel::Color, quiet);
+    let spec = two_columns_base().layer(points).layer(lines);
+    let text = text_of(&SvgRenderer::default().render(&spec, &two_columns_on_color()));
+    assert!(text.iter().any(|t| t == "Region") && text.iter().any(|t| t == "Asia"), "{text:?}");
+    assert!(!text.iter().any(|t| t == "A" || t == "B"), "the country legend is left out: {text:?}");
+}
+
+/// **A heatmap's ramp beside points colored by a category**: two legends, the
+/// ramp from its own palette written after the zone, the swatches from the
+/// plot's.
+#[test]
+fn a_ramp_after_the_zone_and_categories_after_the_points_draw_side_by_side() {
+    let mut cells = Layer::new(Mark::Zone).transform(Transform::Bin);
+    cells.palette = PaletteDef::Named("viridis".into());
+    let mut points = Layer::new(Mark::Point).encode(Channel::Color, "continent");
+    points.palette = PaletteDef::Custom(vec!["white".into(), "black".into()]);
+    let spec = two_columns_base().layer(cells).layer(points);
+    let out = crate::legality::check(&spec, &two_columns_on_color());
+    assert!(!out.iter().any(|d| d.is_fatal()), "{:?}", out.iter().map(|d| &d.message).collect::<Vec<_>>());
+    let svg = SvgRenderer::default().render(&spec, &two_columns_on_color());
+    let text = text_of(&svg);
+    assert!(text.iter().any(|t| t == "Continent") && text.iter().any(|t| t == "Count"), "{text:?}");
+    let points = inks_of(&svg, "circle", "fill");
+    assert!(points.contains(&"white".to_string()) && points.contains(&"black".to_string()), "{points:?}");
 }

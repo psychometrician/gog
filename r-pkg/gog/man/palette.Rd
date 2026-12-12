@@ -29,8 +29,26 @@ A \code{gog_atom} added to a plot with \code{+}.
 \description{
 Choose the colors that \code{color()} uses.
 }
+\details{
+Where \code{palette()} is written decides which column it colors.
+Written after a mark, it chooses the colors of the column that mark is
+colored by, on every layer colored by that column. Written before the
+marks, or after a facet, it colors every column that has no palette of its
+own. So two layers colored by two columns can each take their own palette,
+and each column draws its own legend. One column takes one palette: a
+second one for the same column is refused. A column of numbers with no
+palette takes the ramp \code{"blue"}, or \code{"gray"} when another layer draws
+categories on \code{color}, so that no category's color reads as a
+value on the ramp.
+}
 \examples{
 # The Okabe-Ito colors, chosen to stay distinct for colorblind readers.
 p <- data(iris) + point + x(Sepal.Length) + y(Petal.Length) + color(Species) +
   palette("okabe")
+
+# A palette for each column: a ramp for the points, and the Okabe-Ito
+# colors for the line through each species.
+q <- data(iris) + x(Sepal.Length) + y(Petal.Length) +
+  point + color(Petal.Width) + palette("viridis") +
+  line * straight + color(Species) + palette("okabe")
 }

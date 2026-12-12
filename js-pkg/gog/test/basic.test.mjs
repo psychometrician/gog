@@ -3474,7 +3474,8 @@ test("color_label and its siblings name a legend, and an empty name leaves it ou
     .includes(">Kind</text>"));
   // A plot that names no legend sends no key an older engine does not know.
   assert.equal(plot(...base).spec.legend_labels, undefined);
-  assert.deepEqual(plot(...base, color_label("Group")).spec.legend_labels, { color: "Group" });
+  assert.equal(plot(...base).spec.layers[0].legend_labels, undefined);
+  assert.deepEqual(plot(...base, color_label("Group")).spec.layers[0].legend_labels, { color: "Group" });
 
   refuses(() => render_svg(plot(d, point, x(col.a), y(col.b), size_label("Big"))),
     /`size_label\("Big"\)` names the size legend, and nothing in this plot is mapped to `size`/);
@@ -3482,8 +3483,10 @@ test("color_label and its siblings name a legend, and an empty name leaves it ou
     color_label("Group"))), /with its `legend` set to false leaves that legend out, its name included/);
   refuses(() => render_svg(plot(...base, shape(col.g), color_label("A"), shape_label("B"))),
     /give that legend two names/);
-  refuses(() => plot(...base, color_label("A"), color_label("B")),
+  refuses(() => plot(d, color_label("A"), color_label("B"), point, x(col.a), y(col.b), color(col.g)),
     /this plot already has the color legend label `A`/);
+  refuses(() => plot(...base, color_label("A"), color_label("B")),
+    /this `point` already has the color legend label `A`, and a second `color_label\(\)` after it/);
   refuses(() => opacity_label(3), /`opacity_label\(\)` needs a string/);
 });
 
@@ -4151,6 +4154,41 @@ test("a title, a subtitle, a caption or an axis label written twice is refused",
   assert.ok(render_svg(plain(title("A"), subtitle("S"), caption("C"), x_label("X"), y_label("Y"))).includes("<svg"));
 });
 
+// A legend and a palette for each column (ruled 2026-12-12). Two columns on
+// `color` draw two legends. A palette or a legend name written after a mark is
+// that layer's column's; before the marks, or after a facet, it is the plot's. The
+// same block runs in all four bindings.
+test("each column on color draws its own legend, and takes the palette written after its mark", () => {
+  const pc = { year: [2000, 2001, 2000, 2001], life: [60, 61, 70, 71],
+    country: ["A", "A", "B", "B"], continent: ["Asia", "Asia", "Europe", "Europe"] };
+  const two = plot(data(pc), x(col.year), y(col.life), point, color(col.continent), line, color(col.country));
+  const svg = render_svg(two);
+  for (const w of [">Continent</text>", ">Country</text>", ">Asia</text>", ">A</text>"]) {
+    assert.ok(svg.includes(w), `two color columns should draw two legends, missing ${w}`);
+  }
+  const layered = plot(data(pc), x(col.year), y(col.life), point, color(col.continent),
+    palette("okabe"), color_label("Region")).spec;
+  assert.deepEqual(layered.layers[0].palette, { named: "okabe" });
+  assert.deepEqual(layered.layers[0].legend_labels, { color: "Region" });
+  assert.ok(layered.palette === undefined || layered.palette === null);
+  assert.ok(!JSON.stringify(two.spec.layers).includes("palette"), "a plot with no palette sends no palette key");
+  const before = plot(data(pc), palette("okabe"), x(col.year), y(col.life), point, color(col.continent)).spec;
+  assert.deepEqual(before.palette, { named: "okabe" });
+  assert.equal(before.layers[0].palette, undefined);
+  const own = render_svg(plot(data(pc), x(col.year), y(col.life), point, color(col.continent),
+    palette("okabe"), color_label("Region"),
+    line, color(col.country), palette(["black", "gray"]), color_label("Nation")));
+  for (const w of ['stroke="black"', 'stroke="gray"', ">Region</text>", ">Nation</text>"]) {
+    assert.ok(own.includes(w), `each column should take its own palette and name, missing ${w}`);
+  }
+  assert.match(refusalOf(() => render_svg(plot(data(pc), x(col.year), y(col.life), point,
+    color(col.continent), palette("okabe"), line, color(col.continent), palette("soft")))),
+    /`continent` is colored on `point` and `line`, and a palette is written after each/);
+  assert.match(refusalOf(() => render_svg(plot(data(pc), color_label("Place"), x(col.year), y(col.life),
+    point, color(col.continent), line, color(col.country)))),
+    /the plot draws a color legend for each of `continent` and `country`, so it names none of them/);
+});
+
 // A plot has one palette and one order, and a second of either replaced the first
 // in silence; on a tile plot `order(col.col), order(col.row)` sorted only the rows.
 // Two `theme()` calls still combine, but a setting written in both, or a second
@@ -4159,8 +4197,11 @@ test("a title, a subtitle, a caption or an axis label written twice is refused",
 test("a second palette, a second order, and a theme setting written twice are refused", () => {
   const tiles = { row: ["r1", "r1", "r2", "r2"], col: ["cb", "ca", "cb", "ca"], v: [1, 2, 3, 4] };
   const grid = (...rest) => plot(data(tiles), zone, x(col.col), y(col.row), color(col.v), ...rest);
-  assert.match(refusalOf(() => grid(palette("viridis"), palette("magma"))),
+  assert.match(refusalOf(() => plot(data(tiles), palette("viridis"), palette("magma"), zone, x(col.col),
+    y(col.row), color(col.v))),
     /this plot already has a palette, and a second `palette\(\)` would replace it/);
+  assert.match(refusalOf(() => grid(palette("viridis"), palette("magma"))),
+    /this `zone` already has a palette, and a second `palette\(\)` after it would replace it/);
   assert.match(refusalOf(() => grid(order(col.col), order(col.row))),
     /this plot is already ordered by `col`, and a second `order\(\)` would replace it with `row`/);
   assert.match(refusalOf(() => grid(order(col.col), order(col.row))),
@@ -4396,22 +4437,6 @@ test("a cube beside a brushed plot joins its selection", () => {
   const unshown = plot(data(pts, "pts"), point, x(col.gdp), y(col.life), brush(col.pop));
   assert.match(refusalOf(() => render_svg(unshown)), /No axis of this plot shows `pop`/);
   assert.ok(render_svg(beside(flat, unshown)).startsWith("<svg"));
-});
-
-// A plot draws one color legend, so its layers map `color` from one column. A
-// second column's colors reached the reader with no key; it is refused, with a
-// channel of its own that draws a key. The same column on every layer, and a
-// legend turned off on purpose, still draw. The same block runs in all four
-// bindings.
-test("a second color column is refused, with a channel of its own", () => {
-  const asia = { year: [2000, 2001, 2000, 2001], life: [60, 61, 70, 71],
-    country: ["A", "A", "B", "B"], continent: ["Asia", "Asia", "Asia", "Asia"] };
-  assert.match(refusalOf(() => render_svg(plot(data(asia), x(col.year), y(col.life), point,
-    color(col.country), line, color(col.continent)))), /`pattern\(continent\)` on the `line`/);
-  assert.ok(render_svg(plot(data(asia), x(col.year), y(col.life), point, color(col.country),
-    line, color(col.country))).includes("<circle"));
-  assert.ok(render_svg(plot(data(asia), x(col.year), y(col.life), point, color(col.country),
-    line, color(col.continent, { legend: false }))).includes("<circle"));
 });
 
 // Crowded numbers thin as names do: five narrow panels printed 0K to 50K through
@@ -7185,9 +7210,8 @@ test("layers that color by one number column read one range", () => {
 // A category splits a density's rings (ruled 2026-12-11): written before the marks,
 // `color(k)` reaches the bands, and each category's bands take its color, each one
 // see-through. Written after `point`, the bands color themselves by their density,
-// a second column on the one color legend, and the plot is refused toward writing
-// `color(k)` before the marks.
-test("a category splits a density's bands, and their own density beside it is refused", () => {
+// and each column draws a legend of its own (ruled 2026-12-12).
+test("a category splits a density's bands, and their own density beside it draws its own legend", () => {
   const at = [0, 1, 2, 3, 4].map((i) => (i - 2) * 0.3);
   const two = { x: [], y: [], k: [] };
   for (const [k, cx] of [["a", 2], ["b", 3]]) {
@@ -7199,8 +7223,10 @@ test("a category splits a density's bands, and their own density beside it is re
   const inks = new Set(bands.map((b) => b.match(/fill="(#[0-9a-f]{6})"/)[1]));
   assert.ok(bands.length >= 3 && bands.every((b) => b.includes('fill-opacity="0.300"')) && inks.size === 2,
     `one see-through color per category: ${[...inks]}`);
-  refuses(() => render_svg(plot(data(two), x(col.x), y(col.y), point, color(col.k),
-    layer(zone, density({ levels: 3 })))), /Write `color\(k\)` before the marks/);
+  const beside = render_svg(plot(data(two), x(col.x), y(col.y), point, color(col.k),
+    layer(zone, density({ levels: 3 }))));
+  assert.ok(beside.includes(">K</text>") && beside.includes(">Level</text>"),
+    "a density's own color beside another column should draw a legend for each");
 });
 
 // The cube's `dodge` names the floor axis it divides a cell along, and a point

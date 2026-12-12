@@ -1106,13 +1106,21 @@ const LEGEND_LABELS = {
   pattern_label: "pattern", opacity_label: "opacity",
 };
 
-function textFree(kind, was, now) {
+// A legend's name after a mark is that layer's legend's (ruled 2026-12-12), and a
+// second one there would replace it too.
+function textFree(kind, was, now, mark = null) {
   if (was === undefined || was === null) return;
   const what = {
     title: "title", subtitle: "subtitle", caption: "caption",
     x_label: "x axis label", y_label: "y axis label", z_label: "z axis label",
     ...Object.fromEntries(Object.entries(LEGEND_LABELS).map(([w, c]) => [w, `${c} legend label`])),
   }[kind];
+  if (mark !== null) {
+    throw new GogError(
+      `gog: this \`${mark}\` already has the ${what} \`${was}\`, and a second \`${kind}()\` ` +
+        `after it would replace it with \`${now}\`. Keep one.`
+    );
+  }
   throw new GogError(
     `gog: this plot already has the ${what} \`${was}\`, and a second \`${kind}()\` ` +
       `would replace it with \`${now}\`. Keep one. To show one plot with a different ` +
@@ -1493,7 +1501,23 @@ class Builder {
         this.setStyle(atom.fields.props);
         return;
 
+      // Written after a mark, a palette chooses the colors of the column that
+      // layer colors by; before the marks, or after a facet, it is the plot's
+      // (ruled 2026-12-12). Sent only when written, so a plot with no palette
+      // after a mark sends no key an older engine does not know.
       case "palette":
+        if (this.writesToLayer()) {
+          const layer = this.currentLayer;
+          if (layer.palette !== null && layer.palette !== undefined) {
+            throw new GogError(
+              `gog: this \`${layer.mark}\` already has a palette, and a second \`palette()\` ` +
+                "after it would replace it. Keep one. To give several categories their own " +
+                "colors, name them all in one `palette()`."
+            );
+          }
+          layer.palette = atom.fields.value;
+          return;
+        }
         if (this.spec.palette !== null && this.spec.palette !== undefined) {
           throw new GogError(
             "gog: this plot already has a palette, and a second `palette()` would replace " +
@@ -1545,10 +1569,14 @@ class Builder {
       case "shape_label":
       case "pattern_label":
       case "opacity_label": {
+        // After a mark it names the legend of the column that layer maps (ruled
+        // 2026-12-12).
         const channel = LEGEND_LABELS[atom.kind];
-        const labels = this.spec.legend_labels ?? {};
-        textFree(atom.kind, labels[channel], atom.fields.value);
-        this.spec.legend_labels = { ...labels, [channel]: atom.fields.value };
+        const layered = this.writesToLayer();
+        const owner = layered ? this.currentLayer : this.spec;
+        const labels = owner.legend_labels ?? {};
+        textFree(atom.kind, labels[channel], atom.fields.value, layered ? owner.mark : null);
+        owner.legend_labels = { ...labels, [channel]: atom.fields.value };
         return;
       }
 
@@ -1660,6 +1688,13 @@ class Builder {
     if (taken === undefined || taken === null) return;
     const mark = this.currentLayer === null ? null : this.currentLayer.mark;
     throw new GogError(channelTwice(channel, taken.field, definition.field, mark));
+  }
+
+  // Does a word written now belong to the open layer? After a mark and before any
+  // facet: a facet splits the whole plot, so what follows it describes the plot.
+  writesToLayer() {
+    const facet = this.spec.facet ?? {};
+    return this.currentLayer !== null && (facet.col ?? null) === null && (facet.row ?? null) === null;
   }
 
   setStyle(props) {

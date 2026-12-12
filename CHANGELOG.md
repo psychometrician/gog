@@ -8,6 +8,22 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
+- **A legend for each column, and a palette for each.** Two layers can map
+  `color` to two columns, and each column draws its own legend, named after it:
+  `line + color(country) + point + color(population)` draws a Country legend
+  and a Population legend. The same holds for `size`, `shape`, `pattern` and
+  `opacity`. `palette()`, `color_label()` and the other legend names now follow
+  the scope rule. Written after a mark, they choose the colors and the name of
+  the legend of the column that mark maps, so
+  `point + color(continent) + palette("okabe") + line * straight + color(landlocked) + palette(c("FALSE" = "gray", "TRUE" = "black"))`
+  colors each column from its own palette. Written before the marks, or after a
+  facet, they belong to the plot, as before. Columns that share a palette, or
+  the default one, take its colors in turn, so no two categories share a color.
+  A column of numbers with no palette takes a gray ramp instead of the blue
+  one when another layer draws categories on `color`, so that no category's
+  color reads as a value on the ramp. A plot's accessible name, which a screen
+  reader says, names every column on `color`: "color by country and by
+  population".
 - **A network's nodes can come from a table of their own.** Given one column,
   `layout()` reads a node table: one row for each node, the column holding each
   node's name, spelled as the edge table spells it. `data(links) + edge * layout(from,
@@ -165,6 +181,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **Two columns on one legend channel draw instead of being refused**, and so
+  does the color a density or a cut gives itself beside another layer's
+  `color()`. `legend = FALSE` now leaves out the legend of its own column only;
+  before, it was the one way to draw two columns, and it left out every legend
+  of that channel. A second `palette()` or legend name after the same mark is
+  refused ("this `point` already has a palette"). So are two palettes for one
+  column, two for the whole plot, a palette for the whole plot when every column
+  has its own, a palette name for the whole plot over a categorical column and
+  a continuous column, and a legend name for the whole plot over two
+  legends, each with what to write instead. The refusal of a `legend` that is
+  not true or false now says that false leaves out "this column's legend".
 - **`size` on a solid bar says why.** `bar + size(gold)` and `bar + style(size =
   3)` are refused as before. The message now says that a bar is a line only
   where it is a spike, offers `style(gap = )` for the bar's width, and offers

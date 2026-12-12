@@ -389,24 +389,6 @@ fn contour_chain(layer: &Layer) -> String {
         .join(" * ")
 }
 
-/// A field layer's chain with each count it was given, `floor` left out:
-/// `zone * density(levels = 6)`, which a bare `zone * density` would misname as
-/// the cells.
-pub(super) fn field_chain(layer: &Layer) -> String {
-    let density = layer.density.as_ref().and_then(|d| d.levels);
-    let contour = layer.contour.as_ref().and_then(|c| c.levels);
-    let named = layer.contour.as_ref().is_some_and(|c| c.at.is_some());
-    std::iter::once(mark_name(&layer.mark).to_string())
-        .chain(layer.transforms.iter().filter(|t| **t != Transform::Floor).map(|t| match (t, density, contour) {
-            (Transform::Density, Some(n), _) => format!("density(levels = {n})"),
-            (Transform::Contour, _, _) if named => "contour(at = ...)".to_string(),
-            (Transform::Contour, _, Some(n)) => format!("contour(levels = {n})"),
-            _ => transform_name(t).to_string(),
-        }))
-        .collect::<Vec<_>>()
-        .join(" * ")
-}
-
 /// Every way a `contour` can be written that draws nothing true (spec §5, ruled
 /// 2026-12-10): a mark with no reading of a level set, a missing axis, no value to
 /// trace or one that is not a number, a `color` in the cube that the lines cannot

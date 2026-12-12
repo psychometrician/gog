@@ -1139,7 +1139,7 @@ ok("axis= off the three positions, or beside the axis's name, is refused")
 # where Julia and JavaScript wrote the words, and R wrote `TRUE or FALSE`.
 for _what, _thunk, _says in [
     ("legend=", lambda: color(col.g, legend="no"),
-     "is true or false — false leaves this channel's legend out of the plot"),
+     "is true or false — false leaves this column's legend out of the plot"),
     ("axis=", lambda: x(col.a, axis="no"),
      "is true or false — false leaves this position's axis out of the plot"),
     ("free=", lambda: y(col.a, free="yes"),
@@ -3703,7 +3703,7 @@ assert ">Kind</text>" in _merged and _merged.count('rx="4"') == 1, \
 assert ">Kind</text>" in render_svg(data(_nl) + bar * count + x(col.g) + pattern(col.g)
                                      + pattern_label("Kind"))
 assert "legend_labels" not in _nbase._wire()[0], "a plot that names no legend sends no key"
-assert (_nbase + color_label("Group"))._wire()[0]["legend_labels"] == {"color": "Group"}
+assert (_nbase + color_label("Group"))._wire()[0]["layers"][0]["legend_labels"] == {"color": "Group"}
 ok('color_label() and its siblings name a legend, and "" leaves the name out')
 
 
@@ -3727,8 +3727,12 @@ _refused_with("a legend name beside legend=False",
 _refused_with("two names for one legend",
               lambda: render_svg(_nbase + shape(col.g) + color_label("A") + shape_label("B")),
               "give that legend two names")
-_refused_with("a legend name written twice", lambda: _nbase + color_label("A") + color_label("B"),
+_refused_with("a legend name written twice",
+              lambda: data(_nl) + color_label("A") + color_label("B") + point + x(col.a) + y(col.b) + color(col.g),
               "this plot already has the color legend label `A`")
+_refused_with("a legend name written twice after one mark",
+              lambda: _nbase + color_label("A") + color_label("B"),
+              "this `point` already has the color legend label `A`, and a second `color_label()` after it")
 _refused_with("a legend name that is not a string", lambda: opacity_label(3),
               "`opacity_label()` needs a string")
 
@@ -4329,6 +4333,43 @@ assert "already has the y axis label `A`" in _refusal(lambda: _plain + y_label("
 render_svg(_plain + title("A") + subtitle("S") + caption("C") + x_label("X") + y_label("Y"))
 ok("a title, a subtitle, a caption or an axis label written twice is refused")
 
+# --- A legend and a palette for each column (ruled 2026-12-12) ------------------
+# Two columns on `color` draw two legends. A palette or a legend name written
+# after a mark is that layer's column's; before the marks, or after a facet, it is
+# the plot's. The same block runs in all four bindings.
+_pc = {"year": [2000.0, 2001.0, 2000.0, 2001.0], "life": [60.0, 61.0, 70.0, 71.0],
+       "country": ["A", "A", "B", "B"], "continent": ["Asia", "Asia", "Europe", "Europe"]}
+_pc_two = data(_pc) + x(col.year) + y(col.life) + point + color(col.continent) + line + color(col.country)
+_svg = render_svg(_pc_two)
+for _w in (">Continent</text>", ">Country</text>", ">Asia</text>", ">A</text>"):
+    assert _w in _svg, f"two color columns should draw two legends, missing {_w}"
+ok("two columns on color draw two legends")
+
+_layered = (data(_pc) + x(col.year) + y(col.life) + point + color(col.continent)
+            + palette("okabe") + color_label("Region"))._wire()[0]
+assert _layered["layers"][0]["palette"] == {"named": "okabe"}
+assert _layered["layers"][0]["legend_labels"] == {"color": "Region"}
+assert "palette" not in _layered and "legend_labels" not in _layered
+assert "palette" not in json.dumps(_pc_two._wire()[0]), "a plot with no palette sends no palette key"
+_before = (data(_pc) + palette("okabe") + x(col.year) + y(col.life) + point + color(col.continent))._wire()[0]
+assert _before["palette"] == {"named": "okabe"} and "palette" not in _before["layers"][0]
+ok("a palette and a legend name after a mark travel on that layer")
+
+_own = render_svg(data(_pc) + x(col.year) + y(col.life) + point + color(col.continent)
+                  + palette("okabe") + color_label("Region")
+                  + line + color(col.country) + palette(["black", "gray"]) + color_label("Nation"))
+for _w in ('stroke="black"', 'stroke="gray"', ">Region</text>", ">Nation</text>"):
+    assert _w in _own, f"each column should take its own palette and name, missing {_w}"
+ok("each column takes the palette and the name written after its mark")
+
+assert "`continent` is colored on `point` and `line`, and a palette is written after each" in _refusal(
+    lambda: render_svg(data(_pc) + x(col.year) + y(col.life) + point + color(col.continent) + palette("okabe")
+                       + line + color(col.continent) + palette("soft")))
+assert "the plot draws a color legend for each of `continent` and `country`, so it names none of them" in _refusal(
+    lambda: render_svg(data(_pc) + color_label("Place") + x(col.year) + y(col.life) + point
+                       + color(col.continent) + line + color(col.country)))
+ok("two palettes for one column, and a plot-wide name over two legends, are refused")
+
 # A plot has one palette and one order, and a second of either replaced the first
 # in silence; on a tile plot `order(col.col) + order(col.row)` sorted only the rows.
 # Two `theme()` calls still combine, but a setting written in both, or a second
@@ -4337,6 +4378,9 @@ ok("a title, a subtitle, a caption or an axis label written twice is refused")
 _grid = (data({"row": ["r1", "r1", "r2", "r2"], "col": ["cb", "ca", "cb", "ca"], "v": [1.0, 2.0, 3.0, 4.0]})
          + zone + x(col.col) + y(col.row) + color(col.v))
 assert "this plot already has a palette, and a second `palette()` would replace it" in _refusal(
+    lambda: data({"row": ["r1"], "col": ["cb"], "v": [1.0]}) + palette("viridis") + palette("magma")
+    + zone + x(col.col) + y(col.row) + color(col.v))
+assert "this `zone` already has a palette, and a second `palette()` after it would replace it" in _refusal(
     lambda: _grid + palette("viridis") + palette("magma"))
 assert "this plot is already ordered by `col`, and a second `order()` would replace it with `row`" in _refusal(
     lambda: _grid + order(col.col) + order(col.row))
@@ -4580,23 +4624,6 @@ _unshown = data(_pts, name="pts") + point + x(col.gdp) + y(col.life) + brush(col
 assert "No axis of this plot shows `pop`" in _refusal(lambda: render_svg(_unshown))
 render_svg(_flat | _unshown)
 ok("a cube beside a brushed plot joins its selection")
-
-
-# --- One color column per plot -----------------------------------------------
-# A plot draws one color legend, so its layers map `color` from one column. A
-# second column's colors reached the reader with no key; it is refused, with a
-# channel of its own that draws a key. The same column on every layer, and a
-# legend turned off on purpose, still draw. The same block runs in all four.
-_asia = {"year": [2000.0, 2001.0, 2000.0, 2001.0], "life": [60.0, 61.0, 70.0, 71.0],
-         "country": ["A", "A", "B", "B"], "continent": ["Asia"] * 4}
-assert "`pattern(continent)` on the `line`" in _refusal(
-    lambda: render_svg(data(_asia, name="asia") + x(col.year) + y(col.life) + point
-                       + color(col.country) + line + color(col.continent)))
-assert "<circle" in render_svg(data(_asia, name="asia") + x(col.year) + y(col.life) + point
-                               + color(col.country) + line + color(col.country))
-assert "<circle" in render_svg(data(_asia, name="asia") + x(col.year) + y(col.life) + point
-                               + color(col.country) + line + color(col.continent, legend=False))
-ok("a second color column is refused, with a channel of its own")
 
 
 # --- Crowded numbers thin as names do ----------------------------------------
@@ -7639,8 +7666,7 @@ ok("layers that color by one number column read one range")
 # A category splits a density's rings (ruled 2026-12-11): written before the marks,
 # `color(k)` reaches the bands, and each category's bands take its color, each one
 # see-through. Written after `point`, the bands color themselves by their density,
-# a second column on the one color legend, and the plot is refused toward writing
-# `color(k)` before the marks.
+# and each column draws a legend of its own (ruled 2026-12-12).
 _at = [(i - 2) * 0.3 for i in builtins.range(5)]
 _two = data({"x": [cx + i for cx in (2.0, 3.0) for i in _at for j in _at],
              "y": [2.0 + j for cx in (2.0, 3.0) for i in _at for j in _at],
@@ -7650,9 +7676,10 @@ _bands = re.findall(r'<path [^>]*fill-rule="evenodd"[^>]*>', _split)
 _inks = {re.search(r'fill="(#[0-9a-f]{6})"', b).group(1) for b in _bands}
 assert len(_bands) >= 3 and all('fill-opacity="0.300"' in b for b in _bands) and len(_inks) == 2, \
     f"`color(k)` before the marks should split the bands, one see-through color each: {_inks}"
-_refused(lambda: render_svg(_two + x(col.x) + y(col.y) + point + color(col.k) + zone * density(levels=3)),
-         "Write `color(k)` before the marks")
-ok("a category splits a density's bands, and their own density beside it is refused")
+_beside = render_svg(_two + x(col.x) + y(col.y) + point + color(col.k) + zone * density(levels=3))
+assert ">K</text>" in _beside and ">Level</text>" in _beside, \
+    "a density's own color beside another column should draw a legend for each"
+ok("a category splits a density's bands, and their own density beside it draws its own legend")
 
 
 # --- The cube's `dodge` names the floor axis it divides a cell along -----------------------

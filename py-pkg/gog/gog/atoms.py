@@ -2611,7 +2611,7 @@ def _check_free(free: Any, name: str) -> bool:
 
 
 def _check_legend(legend: Any) -> Optional[bool]:
-    """`legend=False` — leave this channel's legend out of the plot (spec §10).
+    """`legend=False` — leave this column's legend out of the plot (spec §10).
 
     Every channel takes it and forwards it, positions included, and the engine
     decides where it means something: a legend is drawn for `color`, `size`,
@@ -2625,7 +2625,7 @@ def _check_legend(legend: Any) -> Optional[bool]:
         return None
     if legend is not True and legend is not False:
         raise GogError(
-            "gog: `legend=` is true or false — false leaves this channel's legend out "
+            "gog: `legend=` is true or false — false leaves this column's legend out "
             "of the plot, e.g. `color(col.continent, legend=False)` when the names "
             "are written on the plot instead. To choose the side of the plot the "
             "legends are drawn on, write `theme(legend=\"bottom\")`."
@@ -2844,7 +2844,7 @@ _VALUES_NOT_TAKEN = """
 """
 _LEGEND_TAKEN = """
     legend : bool, optional
-        False leaves this channel's legend out of the plot. The column is
+        False leaves this column's legend out of the plot. The column is
         still mapped; only the legend that decodes it is not drawn. It is for
         a plot that says the same thing another way, such as names written at
         the ends of the lines. `theme(legend=)` chooses the side of the plot
@@ -4922,6 +4922,16 @@ def palette(pal: Union[str, Sequence[str], Mapping[str, str]]) -> Atom:
     that no two categories share a color, and gog says so. For a number
     column, a named ramp runs from low to high instead.
 
+    Where `palette()` is written decides which column it colors. Written after
+    a mark, it chooses the colors of the column that mark is colored by, on
+    every layer colored by that column. Written before the marks, or after a
+    facet, it colors every column that has no palette of its own. So two
+    layers colored by two columns can each take their own palette, and each
+    column draws its own legend. One column takes one palette: a second one
+    for the same column is refused. A column of numbers with no palette takes
+    the ramp "blue", or "gray" when another layer draws categories on
+    `color`, so that no category's color reads as a value on the ramp.
+
     Parameters
     ----------
     pal : str, list of str, or dict
@@ -4970,6 +4980,15 @@ def palette(pal: Union[str, Sequence[str], Mapping[str, str]]) -> Atom:
     >>> flowers["long"] = [p > 4.8 for p in flowers["petal_length"]]
     >>> r = (data(flowers) + point + x(col.sepal_length) + y(col.petal_length)
     ...      + color(col.long) + palette({False: "gray", True: "darkorange"}))
+
+    A palette for each column: a ramp for the points, and the Okabe-Ito colors
+    for the line through each species.
+
+    >>> flowers["petal_width"] = [0.2, 0.2, 0.2, 0.2, 1.4, 1.5, 1.5, 1.3,
+    ...                           2.5, 1.9, 2.1, 1.8]
+    >>> s = (data(flowers) + x(col.sepal_length) + y(col.petal_length)
+    ...      + point + color(col.petal_width) + palette("viridis")
+    ...      + line * straight + color(col.species) + palette("okabe"))
     """
     if isinstance(pal, str):
         value: Dict[str, Any] = {"named": pal}
@@ -5478,6 +5497,12 @@ def color_label(text: str) -> Atom:
     the same column as `shape` or `pattern`, gog draws one legend for both, and
     either channel's word names it. Two different names for it are refused.
 
+    Written after a mark, the name is for the legend of the column that mark
+    maps to `color`. Written before the marks, it names the plot's color
+    legend. When two layers map `color` to two columns, each column draws a
+    legend of its own, so write each name after the mark whose legend it
+    names; a name written before the marks is refused there.
+
     Parameters
     ----------
     text : str
@@ -5496,6 +5521,12 @@ def color_label(text: str) -> Atom:
     ...         "gearbox": ["manual"] * 3 + ["automatic"] * 5}
     >>> p = (data(cars) + point + x(col.wt) + y(col.mpg) + color(col.gearbox)
     ...      + color_label("Transmission"))
+
+    Two columns on color, a name after each mark for its own legend.
+
+    >>> both = (data(cars) + x(col.wt) + y(col.mpg)
+    ...         + point + color(col.hp) + color_label("Horsepower")
+    ...         + line * straight + color(col.gearbox) + color_label("Transmission"))
     """
     return Atom("color_label", value=_text_value(text, "color_label"))
 
@@ -5511,6 +5542,12 @@ def size_label(text: str) -> Atom:
     `opacity` map the same column, gog draws one legend for both, and
     `size_label()` or `opacity_label()` names it. Two different names for it are
     refused.
+
+    Written after a mark, the name is for the legend of the column that mark
+    maps to `size`. Written before the marks, it names the plot's size
+    legend. When two layers map `size` to two columns, each column draws a
+    legend of its own, so write each name after the mark whose legend it
+    names; a name written before the marks is refused there.
 
     Parameters
     ----------
@@ -5546,6 +5583,12 @@ def shape_label(text: str) -> Atom:
     `shape_label()` or `color_label()` names it. Two different names for it are
     refused.
 
+    Written after a mark, the name is for the legend of the column that mark
+    maps to `shape`. Written before the marks, it names the plot's shape
+    legend. When two layers map `shape` to two columns, each column draws a
+    legend of its own, so write each name after the mark whose legend it
+    names; a name written before the marks is refused there.
+
     Parameters
     ----------
     text : str
@@ -5580,6 +5623,12 @@ def pattern_label(text: str) -> Atom:
     and `pattern_label()` or `color_label()` names it. Two different names for
     it are refused.
 
+    Written after a mark, the name is for the legend of the column that mark
+    maps to `pattern`. Written before the marks, it names the plot's pattern
+    legend. When two layers map `pattern` to two columns, each column draws a
+    legend of its own, so write each name after the mark whose legend it
+    names; a name written before the marks is refused there.
+
     Parameters
     ----------
     text : str
@@ -5613,6 +5662,12 @@ def opacity_label(text: str) -> Atom:
     `opacity` and `size` map the same column, gog draws one legend for both, and
     `opacity_label()` or `size_label()` names it. Two different names for it are
     refused.
+
+    Written after a mark, the name is for the legend of the column that mark
+    maps to `opacity`. Written before the marks, it names the plot's opacity
+    legend. When two layers map `opacity` to two columns, each column draws a
+    legend of its own, so write each name after the mark whose legend it
+    names; a name written before the marks is refused there.
 
     Parameters
     ----------

@@ -1285,8 +1285,11 @@ local({
   refuses("two names for one legend",
           render_svg(base + shape(g) + color_label("A") + shape_label("B")),
           "give that legend two names")
-  refuses("a legend name written twice", base + color_label("A") + color_label("B"),
+  refuses("a legend name written twice", data(df) + color_label("A") + color_label("B") +
+            point + x(a) + y(b) + color(g),
           "this plot already has the color legend label `A`")
+  refuses("a legend name written twice after one mark", base + color_label("A") + color_label("B"),
+          "this `point` already has the color legend label `A`, and a second `color_label()` after it")
   refuses("a legend name that is not a string", opacity_label(3), "`opacity_label()` needs a string")
 })
 
@@ -2555,7 +2558,7 @@ refuses("legend on label",
 # English, never one language's literal: R once wrote `TRUE or FALSE` here where
 # Julia and JavaScript wrote the words.
 refuses("legend that is not true or false", color(g, legend = "no"),
-        "is true or false \u2014 false leaves this channel's legend out of the plot")
+        "is true or false \u2014 false leaves this column's legend out of the plot")
 cat("PASS: `legend = ` on a channel with no key is refused with direction\n")
 
 # `axis = FALSE`: the axis's numbers and name go, the other axis and the mapping
@@ -6843,6 +6846,52 @@ local({
   cat("PASS: a title, a subtitle, a caption or an axis label written twice is refused\n")
 })
 
+# --- A legend and a palette for each column (ruled 2026-12-12) ------------------
+# Two columns on `color` draw two legends. A palette or a legend name written
+# after a mark is that layer's column's; before the marks, or after a facet, it is
+# the plot's. The same block runs in all four bindings.
+local({
+  df <- data.frame(year = c(2000, 2001, 2000, 2001), life = c(60, 61, 70, 71),
+                   country = c("A", "A", "B", "B"), continent = c("Asia", "Asia", "Europe", "Europe"))
+  two <- data(df) + x(year) + y(life) + point + color(continent) +
+    line + color(country)
+  svg <- render_svg(two)
+  for (w in c(">Continent</text>", ">Country</text>", ">Asia</text>", ">A</text>"))
+    if (!grepl(w, svg, fixed = TRUE)) stop("FAIL: two color columns should draw two legends, missing ", w)
+  cat("PASS: two columns on color draw two legends\n")
+
+  # Where the words land in the request.
+  json <- gog:::wire_json(data(df) + x(year) + y(life) + point + color(continent) +
+                          palette("okabe") + color_label("Region"))
+  if (!grepl('"palette":{"named":"okabe"},"legend_labels":{"color":"Region"}', json, fixed = TRUE) &&
+      !grepl('"legend_labels":{"color":"Region"},"palette":{"named":"okabe"}', json, fixed = TRUE))
+    stop("FAIL: a palette and a legend name after a mark should travel on that layer: ", json)
+  if (grepl('"palette"', gog:::wire_json(two), fixed = TRUE))
+    stop("FAIL: a plot with no palette should send no palette key")
+  before <- gog:::wire_json(data(df) + palette("okabe") + x(year) + y(life) + point + color(continent))
+  if (!grepl('"palette":{"named":"okabe"}', before, fixed = TRUE) ||
+      grepl('"layers":[{[^]]*"palette"', before))
+    stop("FAIL: a palette before the marks should be the plot's")
+  cat("PASS: a palette and a legend name after a mark travel on that layer\n")
+
+  # Each column takes its own palette, and its own name.
+  own <- render_svg(data(df) + x(year) + y(life) + point + color(continent) +
+                    palette("okabe") + color_label("Region") +
+                    line + color(country) + palette(c("black", "gray")) + color_label("Nation"))
+  for (w in c('stroke="black"', 'stroke="gray"', ">Region</text>", ">Nation</text>"))
+    if (!grepl(w, own, fixed = TRUE)) stop("FAIL: each column should take its own palette and name, missing ", w)
+  cat("PASS: each column takes the palette and the name written after its mark\n")
+
+  refuses("two palettes for one column",
+          render_svg(data(df) + x(year) + y(life) + point + color(continent) + palette("okabe") +
+                     line + color(continent) + palette("soft")),
+          "`continent` is colored on `point` and `line`, and a palette is written after each")
+  refuses("a plot-wide name over two legends",
+          render_svg(data(df) + color_label("Place") + x(year) + y(life) + point + color(continent) +
+                     line + color(country)),
+          "the plot draws a color legend for each of `continent` and `country`, so it names none of them")
+})
+
 # A plot has one palette and one order, and a second of either replaced the first
 # in silence; on a tile plot `order(col) + order(row)` sorted only the rows. Two
 # `theme()` calls still combine, but a setting written in both, or a second
@@ -6852,8 +6901,11 @@ local({
   tiles <- data.frame(row = c("r1", "r1", "r2", "r2"), col = c("cb", "ca", "cb", "ca"),
                       v = c(1, 2, 3, 4))
   grid <- data(tiles) + zone + x(col) + y(row) + color(v)
-  refuses("a second palette", grid + palette("viridis") + palette("magma"),
+  refuses("a second palette", data(tiles) + palette("viridis") + palette("magma") +
+            zone + x(col) + y(row) + color(v),
           "this plot already has a palette, and a second `palette()` would replace it")
+  refuses("a second palette after one mark", grid + palette("viridis") + palette("magma"),
+          "this `zone` already has a palette, and a second `palette()` after it would replace it")
   refuses("a second order", grid + order(col) + order(row),
           "this plot is already ordered by `col`, and a second `order()` would replace it with `row`")
   refuses("a second order says how to sort the other axis", grid + order(col) + order(row),
@@ -7126,31 +7178,6 @@ local({
   refuses("a brush on a column no axis shows", render_svg(unshown), "No axis of this plot shows `pop`")
   render_svg(flat | unshown)
   cat("PASS: a cube beside a brushed plot joins its selection\n")
-})
-
-# ---------------------------------------------------------------------------
-# A plot draws one color legend, so its layers map `color` from one column. A
-# second column's colors reached the reader with no key; it is refused, with a
-# channel of its own that draws a key. The same column on every layer, and a
-# legend turned off on purpose, still draw. The same block runs in all four
-# bindings.
-# ---------------------------------------------------------------------------
-local({
-  asia <- data.frame(year = c(2000, 2001, 2000, 2001), life = c(60, 61, 70, 71),
-                     country = c("A", "A", "B", "B"), continent = "Asia")
-  refuses("two category columns on color",
-          render_svg(data(asia) + x(year) + y(life) + point + color(country) + line +
-                       color(continent)),
-          "`pattern(continent)` on the `line`")
-  svg <- render_svg(data(asia) + x(year) + y(life) + point + color(country) + line +
-                      color(country))
-  if (!grepl("<circle", svg, fixed = TRUE))
-    stop("FAIL: one color column on every layer should draw")
-  svg <- render_svg(data(asia) + x(year) + y(life) + point + color(country) + line +
-                      color(continent, legend = FALSE))
-  if (!grepl("<circle", svg, fixed = TRUE))
-    stop("FAIL: a legend turned off on purpose should draw")
-  cat("PASS: a second color column is refused, with a channel of its own\n")
 })
 
 # ---------------------------------------------------------------------------
@@ -10316,8 +10343,7 @@ local({
 # A category splits a density's rings (ruled 2026-12-11): written before the marks,
 # `color(k)` reaches the bands, and each category's bands take its color, each one
 # see-through. Written after `point`, the bands color themselves by their density,
-# a second column on the one color legend, and the plot is refused toward writing
-# `color(k)` before the marks.
+# and each column draws a legend of its own (ruled 2026-12-12).
 local({
   at <- (0:4 - 2) * 0.3
   g <- expand.grid(i = at, j = at)
@@ -10328,10 +10354,10 @@ local({
   inks <- unique(sub('.*fill="(#[0-9a-f]{6})".*', "\\1", bands))
   if (length(bands) < 3 || !all(grepl('fill-opacity="0.300"', bands)) || length(inks) != 2)
     stop("FAIL: `color(k)` before the marks should split the bands, one see-through color each")
-  refuses("a density's own color beside another column",
-          render_svg(data(two) + x(x) + y(y) + point + color(k) + zone * density(levels = 3)),
-          "Write `color(k)` before the marks")
-  cat("PASS: a category splits a density's bands, and their own density beside it is refused\n")
+  beside <- render_svg(data(two) + x(x) + y(y) + point + color(k) + zone * density(levels = 3))
+  if (!grepl(">K</text>", beside, fixed = TRUE) || !grepl(">Level</text>", beside, fixed = TRUE))
+    stop("FAIL: a density's own color beside another column should draw a legend for each")
+  cat("PASS: a category splits a density's bands, and their own density beside it draws its own legend\n")
 })
 
 # ---------------------------------------------------------------------------

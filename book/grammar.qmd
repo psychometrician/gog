@@ -659,7 +659,7 @@ draws it.
 
 A plot has one title, one subtitle, one caption, and one label for each axis and
 each legend. So a second `title()` is refused, and so is a second `subtitle()`,
-`caption()`, axis label or legend label:
+`caption()`, axis label, or name for the same legend:
 
 ```{r}
 #| error: true

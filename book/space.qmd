@@ -948,19 +948,26 @@ the versicolor and virginica bands overlap, both stay visible.
 
 Written after `point`, `color(species)` colors only the points, while the
 positions still reach every layer ([The rule](encoding-scope.qmd#the-rule)).
-The bands are then colored by the density they show. A plot has one color
-legend, and it names one column, so gog refuses the plot ([One column per
-legend](encoding-scope.qmd#one-column-per-legend)):
+The bands are then colored by `level`, the continuous column that `density`
+writes. So the plot draws a second legend, Level, under the legend of the species ([A
+legend for each column](encoding-scope.qmd#a-legend-for-each-column)):
 
 ```{r}
-#| error: true
 data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
   z(sepal_length) + color(species) +
   zone * density(levels = 6) * floor
 ```
 
-The message suggests writing `color(species)` before the marks, as above, or
-showing the species on the points with `shape(species)`.
+*"Given the iris flowers: points, x is petal length, y is sepal width, z is
+sepal length, colored by species, and also zones derived by density at 6 levels
+on the floor."*
+
+In this plot the density is estimated once, for all the flowers together, so
+setosa has one patch, and versicolor and virginica share the other. The bands
+are light gray at the outside and dark gray where the flowers are most crowded.
+No palette is written for the levels, and the points are colored by species, so
+the bands take the gray ramp and no band has a species' color ([A palette for
+each column](style.qmd#a-palette-for-each-column)).
 
 `floor` takes `point`, `path`, `text` and `zone`, the marks that can be drawn
 flat. A `bar`, `box` or `interval` already has its place on the floor and

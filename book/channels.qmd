@@ -701,6 +701,13 @@ the legend is harder still: three to five categories work best, and past eight
 or ten it takes too long [@wilke2019]. For more categories than that, label
 each mark, or give each category its own panel with `facet()`.
 
+When two layers map `color` to two different columns, each column can take a
+palette of its own. Written after a mark, `palette()` chooses the colors of the
+column that mark is colored by. Written before the marks, it chooses the colors
+of every column that has no palette of its own. When those columns are one
+categorical and one continuous, a palette name written there is refused ([A
+palette for each column](style.qmd#a-palette-for-each-column)).
+
 ### Categorical palettes {#categorical-palettes}
 
 Most of the time the default is what you want. You change it when a reader may
@@ -775,12 +782,18 @@ steadily along the ramp, and that is what shows the order.
 | `"cividis"` | the family's colorblind-optimized member | the ramp itself has to stay readable under two-color vision (dichromacy) |
 | `"gray"` | no hue at all: light gray to near-black | figures that will be printed in black and white |
 
+A continuous column with no palette takes `blue`. gog's own categorical palette
+also starts with a blue. So when another layer is colored by a categorical
+column, the continuous column takes `gray` instead, and no category's color
+looks like a value on the ramp ([A palette for each
+column](style.qmd#a-palette-for-each-column)).
+
 Those seven names do not tell you what the ramps look like. Here are six of the
 seven, every one except the default `blue`, on Maunga Whau, a volcano in
 Auckland. The volcano is cut into cells, each colored by its mean elevation. A
-dense grid of continuous values like this is what a ramp is for. `palette()` is
-a property of the plot, so six ramps means six plots, and `|` and `/` put them
-in one arrangement:
+dense grid of continuous values like this is what a ramp is for. A column has
+one set of colors in a plot, so six ramps for `elevation` need six plots. `|`
+and `/` put the six plots in one arrangement:
 
 ```{r}
 #| echo: false
@@ -1165,8 +1178,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 
 The message suggests the category you probably meant.
 
-Every name goes in one `palette()`. A second `palette()` is refused, even when it
-names other categories:
+The names for one column all go in one `palette()`. A second `palette()` for
+the same column is refused, even when it names other categories:
 
 ```{r}
 #| error: true
@@ -1377,6 +1390,37 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
   color_label("World region") + shape_label("Continent")
 ```
 
+A plot draws a legend for each column ([A legend for each
+column](encoding-scope.qmd#a-legend-for-each-column)). When two layers map
+`color` to two columns, write each name after the mark whose legend it names:
+
+```{r}
+data(gm_landlocked) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + color_label("World region") +
+  line * straight + color(landlocked) + color_label("Landlocked country")
+```
+
+*"Given the gm landlocked table: x is gdp on a log scale, y is life, points
+colored by continent, and also lines derived by straight, colored by
+landlocked."*
+
+The legend of the points is named World region, and the legend of the lines is
+named Landlocked country. No palette is written, so the two columns share the
+default palette. The continents take its first five colors and `landlocked`
+takes the next two, so no two categories share a color.
+
+A name written before the marks is for the plot's one color legend. This plot
+draws a color legend for each of two columns, so gog refuses such a name:
+
+```{r}
+#| error: true
+data(gm_landlocked) + color_label("World region") +
+  x(gdp, scale = "log") + y(life) +
+  point + color(continent) + line * straight + color(landlocked)
+```
+
+The message says to write the name after the mark whose legend it names.
+
 A name is also refused when the plot draws no such legend, because nothing is
 mapped to the channel:
 
@@ -1416,6 +1460,25 @@ data(gapminder_2007) + bar * count + x(continent, legend = FALSE)
 ```
 
 The message names the five channels that draw a legend.
+
+`legend = FALSE` inside one `color()` leaves out that column's legend, and
+another column on `color` keeps its legend. Here the boxes are colored by
+continent, which the axis already names, and the points are colored by
+`landlocked`:
+
+```{r}
+data(gm_landlocked) + box + x(continent) + y(life) +
+  color(continent, legend = FALSE) +
+  point * jitter + color(landlocked)
+```
+
+*"Given the gm landlocked table: boxes, x is continent, y is life, colored by
+continent, without a legend, and also points derived by jitter, colored by
+landlocked."*
+
+The boxes keep their colors, and only the Landlocked legend is drawn. Fifteen
+of the 26 landlocked countries are in Africa, and 12 of them are below the
+middle line of its box.
 
 A legend left out has no name either, so a [name](#naming-a-legend) for it is
 refused:

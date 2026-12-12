@@ -37,6 +37,13 @@ Three pairs of channels share one legend when they map the same column:
 Either channel's word names that legend, and two different names for it are
 refused. A name is also refused when the plot draws no such legend: when
 nothing is mapped to the channel, or when the channel sets \code{legend = FALSE}.
+
+Where the word is written decides which legend it names. Written after a
+mark, it names the legend of the column that mark maps. Written before the
+marks, it names the plot's legend for that channel. A plot draws a legend for
+each column, so when two layers map one channel to two columns, write each
+name after the mark whose legend it names; a name written before the marks
+is refused there.
 }
 \examples{
 cars <- data.frame(wt = c(2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19),
@@ -54,4 +61,8 @@ counted <- data(cars) + bar * count + x(gearbox) + pattern(gearbox) +
   pattern_label("Transmission")
 faded <- data(cars) + point + x(wt) + y(mpg) + opacity(hp) +
   opacity_label("Horsepower")
+# Two columns on color, a name after each mark for its own legend.
+both <- data(cars) + x(wt) + y(mpg) +
+  point + color(hp) + color_label("Horsepower") +
+  line * straight + color(gearbox) + color_label("Transmission")
 }

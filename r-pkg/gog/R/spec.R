@@ -1005,8 +1005,19 @@ resolve_query <- function(q, table) {
 
     style   = { lhs <- set_style(lhs, rhs$props) },
 
-    palette = { palette_free(lhs$spec$palette)
-                lhs$spec$palette <- rhs$value },
+    # Written after a mark, a palette chooses the colors of the column that layer
+    # colors by; before the marks, or after a facet, it is the plot's (ruled
+    # 2026-12-12). The engine decides what a palette after a mark that colors by
+    # nothing means, since only the resolved layers can say.
+    palette = {
+      if (writes_to_layer(lhs)) {
+        palette_free(lhs$current_layer$palette, lhs$current_layer$mark)
+        lhs$current_layer$palette <- rhs$value
+      } else {
+        palette_free(lhs$spec$palette)
+        lhs$spec$palette <- rhs$value
+      }
+    },
 
     # Merged rather than replaced, so two `theme()` calls in one sentence
     # accumulate the way two `style()` calls on one mark do. Only the properties
@@ -1035,12 +1046,21 @@ resolve_query <- function(q, table) {
                 lhs$spec$y_axis$label   <- rhs$value },
     z_label = { text_free("z_label", lhs$spec$z_axis$label, rhs$value)
                 lhs$spec$z_axis$label   <- rhs$value },
+    # A legend's name follows the palette's rule: after a mark it names the
+    # legend of the column that layer maps (ruled 2026-12-12).
     color_label = , size_label = , shape_label = , pattern_label = ,
     opacity_label = {
       channel <- LEGEND_LABELS[[rhs$type]]
-      text_free(rhs$type, lhs$spec$legend_labels[[channel]], rhs$value)
-      if (is.null(lhs$spec$legend_labels)) lhs$spec$legend_labels <- list()
-      lhs$spec$legend_labels[[channel]] <- rhs$value
+      if (writes_to_layer(lhs)) {
+        text_free(rhs$type, lhs$current_layer$legend_labels[[channel]], rhs$value,
+                  lhs$current_layer$mark)
+        if (is.null(lhs$current_layer$legend_labels)) lhs$current_layer$legend_labels <- list()
+        lhs$current_layer$legend_labels[[channel]] <- rhs$value
+      } else {
+        text_free(rhs$type, lhs$spec$legend_labels[[channel]], rhs$value)
+        if (is.null(lhs$spec$legend_labels)) lhs$spec$legend_labels <- list()
+        lhs$spec$legend_labels[[channel]] <- rhs$value
+      }
     },
 
     order = {
@@ -1726,20 +1746,34 @@ set_style <- function(gog, props) {
 # book writes each once, in the sentence that draws the plot, and that is also how
 # one saved plot is shown under several titles: saved without one, and given each
 # where it is drawn.
-text_free <- function(kind, was, now) {
+text_free <- function(kind, was, now, mark = NULL) {
   if (is.null(was)) return(invisible(TRUE))
-  stop(text_twice(kind, was, now), call. = FALSE)
+  stop(text_twice(kind, was, now, mark), call. = FALSE)
 }
 
-text_twice <- function(kind, was, now) {
+text_twice <- function(kind, was, now, mark = NULL) {
   what <- switch(kind, title = "title", subtitle = "subtitle", caption = "caption",
                  x_label = "x axis label", y_label = "y axis label",
                  z_label = "z axis label",
                  paste(LEGEND_LABELS[[kind]], "legend label"))
+  # After a mark the name is that layer's legend's (ruled 2026-12-12), and a
+  # second one there would replace it the same way.
+  if (!is.null(mark)) {
+    return(paste0("gog: this `", mark, "` already has the ", what, " `", was,
+                  "`, and a second `", kind, "()` after it would replace it with `",
+                  now, "`. Keep one."))
+  }
   paste0("gog: this plot already has the ", what, " `", was, "`, and a second `",
          kind, "()` would replace it with `", now, "`. Keep one. To show one plot ",
          "with a different ", what, " each time, save it without one and add the ",
          what, " where the plot is drawn.")
+}
+
+# Does a word written now belong to the open layer? After a mark and before any
+# facet: a facet splits the whole plot, so what follows it describes the plot.
+writes_to_layer <- function(gog) {
+  facet <- gog$spec$facet
+  !is.null(gog$current_layer) && is.null(facet$col) && is.null(facet$row)
 }
 
 # A plot has one palette and one order, and a second of either replaced the first
@@ -1749,8 +1783,14 @@ text_twice <- function(kind, was, now) {
 # `order(col) + order(row)` sorted only the rows. Such a plot sorts its second
 # axis by the declared order of that column, which `order()` leaves alone, so the
 # refusal says so.
-palette_free <- function(was) {
+palette_free <- function(was, mark = NULL) {
   if (is.null(was)) return(invisible(TRUE))
+  # A palette after a mark is that layer's column's (ruled 2026-12-12).
+  if (!is.null(mark)) {
+    stop("gog: this `", mark, "` already has a palette, and a second `palette()` ",
+         "after it would replace it. Keep one. To give several categories their own ",
+         "colors, name them all in one `palette()`.", call. = FALSE)
+  }
   stop("gog: this plot already has a palette, and a second `palette()` would ",
        "replace it. Keep one. To give several categories their own colors, name them ",
        "all in one `palette()`.", call. = FALSE)

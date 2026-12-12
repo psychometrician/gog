@@ -709,6 +709,137 @@ lists the palette names and offers two fixes: `style(color = "red")` to paint
 every mark red, or several colors in `palette()`, `"red"` among them, to give
 each continent its own color.
 
+### A palette for each column {#a-palette-for-each-column}
+
+When two layers map `color` to two different columns, each column can take a
+palette of its own. Where you write `palette()` decides which column it colors,
+just as where you write `style()` decides which mark it sets ([`style` and the
+layer it follows](#style-and-the-layer-it-follows)). A `style()` belongs to the
+nearest mark before it. A `palette()` written after a mark belongs to the column
+that mark is colored by. Written before the marks, it chooses the colors of
+every column that has no palette of its own. A palette name means one kind of
+column, so when those columns are one categorical and one continuous, gog
+refuses a name written there. Write each column's palette after its mark.
+
+The `gm_landlocked` table is `gapminder_2007` with one more column,
+`landlocked`, which is `TRUE` for the 26 countries with no coastline:
+
+```{r}
+#| echo: false
+peek(gm_landlocked)
+```
+
+Here the points are colored by continent. `line * straight` fits one straight
+line to the landlocked countries and one to the others, and the lines are
+colored by `landlocked`. Each `palette()` is written after the mark whose column
+it colors. The `"okabe"` colors are given to the continents, and gray and black
+to the two values of `landlocked`. In R, `"FALSE"` and `"TRUE"` are written in
+quotes, as [A column of `TRUE` and
+`FALSE`](channels.qmd#a-column-of-true-and-false) explains:
+
+```{r}
+data(gm_landlocked) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + palette("okabe") +
+  line * straight + color(landlocked) +
+  palette(c("FALSE" = "gray", "TRUE" = "black"))
+```
+
+*"Given the gm landlocked table: x is gdp on a log scale, y is life, points
+colored by continent, with the okabe palette, and also lines derived by
+straight, colored by landlocked, with a palette naming FALSE gray and TRUE
+black."*
+
+A plot draws a legend for each column on `color`, so this plot has two,
+Continent and Landlocked ([A legend for each
+column](encoding-scope.qmd#a-legend-for-each-column)). The black line, for the
+landlocked countries, is below the gray line along its whole length. The gap is
+six years of life expectancy at a GDP per person of 1,000 dollars, and four and
+a half years at 10,000 dollars.
+
+A palette chooses the colors of a column, not of a layer. When two layers are
+colored by the same column, one `palette()` reaches both:
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) +
+  palette(c("tomato", "steelblue", "seagreen", "goldenrod", "orchid")) +
+  line * straight + color(continent)
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, points colored by
+continent, with a palette of tomato, steelblue, seagreen, goldenrod and orchid,
+and also lines derived by straight, colored by continent."*
+
+Asia's points and Asia's line are both tomato, and the legend shows each color
+once. The palette is written after the points, and it colors the lines too,
+because both are colored by `continent`. The plot is the same when this
+`palette()` is written before the marks or after the last mark.
+
+To draw these lines in one color, with no legend for them, write
+`group(continent)` in place of the lines' `color(continent)`, and
+`style(color = "black")` after `line * straight`:
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) +
+  palette(c("tomato", "steelblue", "seagreen", "goldenrod", "orchid")) +
+  line * straight + group(continent) + style(color = "black")
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, points colored by
+continent, with a palette of tomato, steelblue, seagreen, goldenrod and orchid,
+and also lines derived by straight, grouped by continent, colored black."*
+
+The points keep the palette's colors, and the five lines are black. `group()`
+still draws one line for each continent, and without a `color()` the line layer
+takes nothing from the palette.
+
+A column has one legend, so it has one set of colors. gog refuses a second
+palette for `continent`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + palette("okabe") +
+  line * straight + color(continent) + palette("soft")
+```
+
+The message says to keep one `palette()`, which then colors `continent` on every
+layer.
+
+A continuous column takes a ramp. In the next plot, `path * density` draws
+contour lines. With no `color()` of their own, they are colored by `level`, the
+continuous column that `density` writes ([Path](marks/path.qmd#the-parameters)).
+The points are colored by species, and `palette("okabe")` after `point` chooses
+their colors. No palette is written for the lines. With no palette, a
+continuous column takes the `blue` ramp. When another layer is colored by a
+categorical column, it takes the `gray` ramp instead, which has no hue. Then no
+gray can be mistaken for a category's color.
+
+The `iris_flowers` table holds three measurements of 150 iris flowers of three
+species:
+
+```{r}
+#| echo: false
+peek(iris_flowers)
+```
+
+```{r}
+data(iris_flowers) + x(sepal_length) + y(petal_length) +
+  path * density +
+  point + color(species) + palette("okabe")
+```
+
+*"Given the iris flowers: x is sepal length, y is petal length, paths derived by
+density, and also points colored by species, with the okabe palette."*
+
+The density is estimated for all the flowers together, so the inner lines
+circle two clusters: setosa, and versicolor with virginica. In each cluster the
+lines are light gray at the edge and dark gray at the center. The Level legend
+gives the value of each gray, and the Species legend names the three colors of
+the points. To choose the lines' ramp yourself, write a `palette()` after
+`path * density`.
+
 ## `theme`: settings that belong to no mark {#theme-settings-that-belong-to-no-mark}
 
 The gridlines distract on a slide. You want the category names along the
