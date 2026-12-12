@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: faceting.qmd, commit: 1356721d}
+gog-translation: {lang: ko, source: faceting.qmd, commit: 74e2e992}
 ---
 
 # 패싯
@@ -282,6 +282,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"gapminder 2007에서: point, x는 gdp, y는 life, z는 population(패널마다 따로 맞춤), color는 continent별, continent별로 나눈 패널을 옆으로 나란히, 3개마다 줄을 바꿈."*
 
 이렇게 따로 맞추면, 정육면체마다 높이 축이 그 정육면체에 든 나라들에만 맞춰집니다. Asia의 높이 축은 China와 India까지 담도록 10억 명을 넘어서까지 이어집니다. Oceania의 높이 축은 약 400만 명부터 2,000만 명까지일 뿐이어서, 두 나라 Australia와 New Zealand가 멀리 떨어져 그려집니다. 잃는 것도 앞에서 인구 선의 축을 따로 맞췄을 때와 같습니다. 다섯 정육면체를 서로 비교할 수 없게 됩니다.
+
+그래도 다섯 정육면체는 보는 각도를 함께 씁니다. 이 책의 웹판에서 정육면체 하나를 끌어서(drag) 돌리면 다섯 개가 모두 함께 돌아갑니다. 패싯은 그래프 하나를 패널로 나눈 것이기 때문입니다.
 
 위치를 따로 맞추면 구간을 나누는 방법도 달라집니다. 이것은 gog가 알아서 하는 일이며, 문장에 따로 적는 설정(setting)은 없습니다. 구간의 경계는 축 위의 위치이고, 이 장 앞부분의 histogram에서는 그 축을 모든 패널이 함께 썼으므로 구간 경계도 모든 패널이 같았습니다. 축을 따로 맞추면, 똑같은 이유로 구간의 경계도 패널마다 따로 나눕니다.
 
