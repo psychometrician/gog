@@ -13,8 +13,8 @@
 // reach the book and miss the editor.
 //
 // Two more things go in it for the completion. The tables the book serves
-// through `gog_table()`, each with its columns, read from book/data/: the list
-// in tables.txt and the first line of each table's CSV file. And the settings
+// through `gog_table()`, each with its columns, read from book/data/: every CSV
+// file there and the first line of each. And the settings
 // `style()` takes, with the marks that take each one and the values it allows,
 // read from the engine's own table (`gog-cli --rules`), so a setting the
 // engine refuses on a mark is never offered for it. The engine is found at
@@ -27,7 +27,7 @@
 // nothing here. A section removed or given another id, or a word with no
 // place, stops this script, and --check fails until the JSON is written again.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -171,16 +171,19 @@ export function readKernel(text) {
   return kinds;
 }
 
-// The tables `gog_table()` serves: the names in book/data/tables.txt, each with
-// the columns on the first line of its CSV file.
+// The tables `gog_table()` serves: every CSV file in book/data, each with the
+// columns on its first line. The directory is read here, as the book's render
+// reads it to write tables.txt, the list `gog_table()` fetches; that file is
+// generated and gitignored, so a checkout with no render has none, and reading
+// it stopped this script in CI (ruled 2026-12-13). Sorted by code point, the
+// order tables.txt holds.
 export function readTables(dir = join(bookDir, "data")) {
-  const list = join(dir, "tables.txt");
-  if (!existsSync(list)) throw new Error(`the book has no ${list}`);
+  if (!existsSync(dir)) throw new Error(`the book has no ${dir}`);
+  const names = readdirSync(dir).filter((f) => f.endsWith(".csv")).map((f) => f.slice(0, -4)).sort();
+  if (!names.length) throw new Error(`${dir} holds no CSV file`);
   const tables = {};
-  for (const name of readFileSync(list, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
-    const file = join(dir, `${name}.csv`);
-    if (!existsSync(file)) throw new Error(`tables.txt names ${name}, and book/data has no ${name}.csv`);
-    tables[name] = headerOf(readFileSync(file, "utf8").slice(0, 65536));
+  for (const name of names) {
+    tables[name] = headerOf(readFileSync(join(dir, `${name}.csv`), "utf8").slice(0, 65536));
   }
   return tables;
 }
