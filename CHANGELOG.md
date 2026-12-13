@@ -9,11 +9,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 ### Added
 
 - **A legend for each column, and a palette for each.** Two layers can map
-  `color` to two columns, and each column draws its own legend, named after it:
+  `color` to two columns, and each column gets its own legend, named after it:
   `line + color(country) + point + color(population)` draws a Country legend
   and a Population legend. The same holds for `size`, `shape`, `pattern` and
-  `opacity`. `palette()`, `color_label()` and the other legend names now follow
-  the scope rule. Written after a mark, they choose the colors and the name of
+  `opacity`. `palette()`, and `color_label()` with the other words that name a
+  legend, now follow the scope rule. Written after a mark, they choose the colors and the name of
   the legend of the column that mark maps, so
   `point + color(continent) + palette("okabe") + line * straight + color(landlocked) + palette(c("FALSE" = "gray", "TRUE" = "black"))`
   colors each column from its own palette. Written before the marks, or after a
@@ -24,8 +24,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   color reads as a value on the ramp. A plot's accessible name, which a screen
   reader says, names every column on `color`: "color by country and by
   population".
-- **A network's nodes can come from a table of their own.** Given one column,
-  `layout()` reads a node table: one row for each node, the column holding each
+- **A network's nodes can come from a table of their own.** When `layout()` is
+  given one column, it reads a node table: one row for each node, the column holding each
   node's name, spelled as the edge table spells it. `data(links) + edge * layout(from,
   to) + data(people) + point * layout(person) + color(team)` draws each row of
   `people` where the edges place its name, so any column of the node table can
@@ -33,9 +33,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   drawn too, as a dot on its own. A name the edges use with no row in the node
   table is refused, naming up to five of them. So are a name on two rows, a node
   table with no edges beside it or with two different sets of edges, a node
-  table's own `degree` column, and `label(name)` there, whose message names the
-  node table's column instead.
-  The refusal of other columns on an edge table's node layers now points to the
+  table's own `degree` column, and `label(name)` there (`name` is the column
+  `layout` writes from an edge table), whose message offers the node table's own
+  column, such as `label(person)`. On a node layer drawn from the edge table,
+  the refusal of any column other than `name` and `degree` now points to the
   node table. The book's new `trade_countries` table holds the 15 countries of
   `trade_partners`, from gapminder, and `more_countries` holds the same 15 and four
   more countries that had more than 100 million people in 2007, which no row of
@@ -46,20 +47,20 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   is refused, and so is any other value.
 
 - **JavaScript plots in a Jupyter notebook.** In a notebook whose kernel is
-  tslab, `show(plot)` puts the plot under the cell, with its buttons, as R,
+  tslab, a Jupyter kernel that runs JavaScript, `show(plot)` puts the plot under the cell, with its buttons, as R,
   Python and Julia notebooks do by themselves, and returns nothing. Outside a
-  notebook it still writes a page and returns its path. The new command
-  `npx grammar-of-graphics jupyter`, run in a folder where
-  `npm install tslab grammar-of-graphics` was run, makes that kernel. It starts
-  tslab with `node`, so it also starts on Windows, where the kernel that
+  notebook it still writes a page and returns its path. After
+  `npm install tslab grammar-of-graphics` in a folder, the new command
+  `npx grammar-of-graphics jupyter` in the same folder sets up that kernel. The
+  kernel starts tslab with `node`, so it also starts on Windows, where the kernel that
   `tslab install` makes stops with `spawn EINVAL`, and it needs no global
   install of tslab.
 - **A hand-drawn look, `theme("sketch")`.** `theme(sketch = TRUE)` bends every
   line and every outline a little, as if drawn by hand: the marks, the frame,
   the tick marks, the gridlines, the strips, and the legend's box and swatches.
-  No word bends, the letters stay in the reader's own font, and no line moves
-  more than a few pixels. The preset `"sketch"` adds no gridlines and a white
-  panel, the look matplotlib draws with `plt.xkcd()`. `save_png()` and
+  No text bends, the text keeps its usual font, and no line moves more than a
+  few pixels. The preset `theme("sketch")` also turns the gridlines off and
+  draws the panel white, the look matplotlib draws with `plt.xkcd()`. `save_png()` and
   `save_gif()` draw the same bend as the page. An arrangement refuses it, as it
   refuses every property of a single plot.
 - **`floor` lays a layer on the floor of a cube.** `point`, `path`, `text` and
@@ -67,9 +68,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   and `surface * density + path * density * floor` draws a surface with its
   contour lines under it. A layer on the floor does not change the range of the
   `z` axis, so `z(…, limits = )` sets the gap between the floor and the layers
-  above it. A `z()` written after the floor layer is the plot's height, as any
-  position is. From below, with a negative `tilt` or after a drag on a web page,
-  the floor is drawn in front. It is refused on a flat plot, and in `polar()`,
+  above it. A `z()` written after the floor layer is shared, as every position
+  is: the layers above the floor draw at it. When the cube is seen from below,
+  with a negative `tilt` or after a drag on a web page, the floor layer is drawn
+  in front. It is refused on a flat plot, and in `polar()`,
   `nest()`, `map()`, `globe()` and `network()`. It is refused on the other
   marks, and each message says what to write instead. It is also refused on a
   layer whose own `z()` differs from the plot's, with `partition`, `flow`,
@@ -83,17 +85,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   surface's contour lines on the floor under it. In a cube a category on
   `color()` draws one set of lines for each category. `contour(levels = 10)`
   asks for about ten levels, and the levels are round numbers. `style(color = "black")`
-  draws every line, or every plateau, in that one color with no legend, and
-  `color()` still names the value. A grid with gaps draws,
-  under a note that counts the crossings found: the lines stop at a gap, and the
+  draws every line, or every plateau, in that one color with no legend, and in
+  a flat plot `color()` still names the value. A grid with gaps draws,
+  with a note that counts the crossings found: the lines stop at a gap, and the
   bands go around it. `density` still answers a different question, where the
   rows are crowded. On a grid every row is equally crowded, so `path * density`
-  traces the edges of the grid and not the value. Refused, each with what to
-  write instead: a plot that names no value, a category as the value, rows that
-  are not a grid (a scatter, or two rows at one crossing), `contour` on a mark
-  other than `path`, `zone` and `surface`, `contour` with `density`, `bin` or
-  `proportion`, a `zone` on a map or a globe, a `surface` on a globe, and one
-  color set on the bands of `zone * contour`, which show the value only by color.
+  traces the edges of the grid and not the value. Each of these is refused, with
+  what to write instead. In the data: a plot that names no value, a category as
+  the value, and rows that are not a grid (a scatter, or two rows at one
+  crossing). In the sentence: `contour` on a mark other than `path`, `zone` and
+  `surface`, and `contour` with `density`, `bin` or `proportion`. In a space: a
+  `zone` on a map or a globe, and a `surface` on a globe. And one color set on
+  the bands of `zone * contour`, which show the value only by color.
 - **An `interval` can draw a whisker along the other axis, or along both.**
   Before, only a `zone` took `start` and `end` in `bounds()`. On an `interval`
   they now draw a whisker along the other axis, at each row's place on the
@@ -127,8 +130,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   positions. That refusal now covers dates and evenly spaced numbers too, and
   offers `zone * mean`. When the numbers are not evenly spaced, the refusal of a
   tally or a summary now names what owns cells: a category, a date or an evenly
-  spaced number, and its first fix is a column that owns cells on both
-  positions. `style(gap = )` works on these cells.
+  spaced number. For a tally it offers `zone * bin`, and for a summary a column
+  that owns cells on both positions, or `zone * bin * mean`. `style(gap = )`
+  works on these cells.
 - **A bar in the cube on a floor of numbers is a spike.** When `x` or `y` holds
   numbers or dates that no transform cuts into cells, `data(thermals) + bar +
   x(east) + y(north) + z(altitude)` draws one line for each row, from the floor
@@ -148,14 +152,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `x` and `y` together, so `data(gm_all) + interval * range + x(year) +
   y(continent) + z(life)` draws one whisker for each continent and year. When no
   two rows share a place, it draws with a note that says so. In 0.6.5 it drew an
-  empty cube. `interval * bin * range` is still refused there.
+  empty cube. `interval * bin * range` there also drew an empty cube in 0.6.5.
+  It is refused now, and the message offers `interval * range`.
 - **`order()` and `cumulative` work together: the running total is added up in
   the sorted order, which draws the Pareto chart.** `data(gapminder_2007) +
   x(continent) + order(count, desc = TRUE) + bar * count + line * count *
   cumulative` draws each continent's count, largest first, under the running
   count. In 0.6.5 any `order()` beside `cumulative` on a categorical axis was
   refused, with a message to declare the order in the table. `order(cumulative)`
-  is refused, because a different order gives different totals. A sorted
+  is refused, because the running totals depend on the order, so they cannot
+  decide it. A sorted
   waterfall still ends on the total bar that `total = TRUE` adds.
 - **`contour(at = )` draws the lines at the levels you choose.**
   `data(maunga_whau) + path * contour(at = 160) + x(east) + y(north) +
@@ -181,16 +187,21 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
-- **Two columns on one legend channel draw instead of being refused**, and so
-  does the color a density or a cut gives itself beside another layer's
-  `color()`. `legend = FALSE` now leaves out the legend of its own column only;
+- **Two columns on one legend channel draw instead of being refused.** In 0.6.5,
+  `line + color(country) + point + color(population)` was refused; it now draws
+  a legend for each column. The colors that `zone * density` and `zone * bin`
+  give their cells beside another layer's `color()` now get a legend of their
+  own too: `point + color(species) + zone * density(levels = 6)` draws a legend
+  of the species and one of the levels, where 0.6.5 drew the species alone.
+  `legend = FALSE` now leaves out the legend of its own column only;
   before, it was the one way to draw two columns, and it left out every legend
   of that channel. A second `palette()` or legend name after the same mark is
   refused ("this `point` already has a palette"). So are two palettes for one
-  column, two for the whole plot, a palette for the whole plot when every column
-  has its own, a palette name for the whole plot over a categorical column and
-  a continuous column, and a legend name for the whole plot over two
-  legends, each with what to write instead. The refusal of a `legend` that is
+  column, two for the whole plot, and a palette for the whole plot when every
+  column has its own. A palette given by name or by named colors, such as
+  `palette("okabe")`, is refused when it is written for the whole plot over a
+  categorical column and a continuous column. So is a `color_label()` for the
+  whole plot over two legends. Each message says what to write instead. The refusal of a `legend` that is
   not true or false now says that false leaves out "this column's legend".
 - **`size` on a solid bar says why.** `bar + size(gold)` and `bar + style(size =
   3)` are refused as before. The message now says that a bar is a line only
@@ -208,7 +219,7 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `/ facet()` (in JavaScript, after `across()` or `down()`) is refused. The
   message says to write it before the facet: after the mark it belongs to, or
   before the marks to reach every layer. Before, a channel or `style()` there
-  was joined to the last layer alone, in silence:
+  was joined to the last layer alone, with no message:
   `… + point + line * smooth | facet(continent) + play(year)` played only the
   line, though it was written where the whole plot's atoms go. A mark there drew
   as a layer of its own. A `data()` with no mark after it was refused, by a
@@ -247,9 +258,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   where two species overlap, both are visible; `style(opacity = )` sets how
   see-through. A `color(species)` written before the marks reaches the bands
   too. `group(species)` on `zone * density(levels = 6)`, which
-  was refused, splits the same way and keeps the level colors. The cells of
-  `zone * bin` and `zone * density` still refuse a category. The message now
-  says why: each cell holds one measurement. It suggests `| facet(continent)`.
+  was refused, splits the same way and keeps the level colors. Without
+  `levels`, `zone * density` draws cells, as `zone * bin` does, and cells still
+  refuse a category. The message now says why: each cell holds one measurement.
+  It suggests a facet by that column, such as `| facet(species)`.
 
 - **Contour lines and plateaus of a density take one color.**
   `path * density + style(color = "black")` and
@@ -262,9 +274,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 - **The note about rows that share one value says where they go.** When rows of
   a `line`, `area` or `step` share one value of the axis it is read along, the
   note said the stroke "zigzags inside that value". On a bump chart drawn with
-  `line`, the rows at one rank run straight along it, so the note now says the
-  stroke passes through all of them, in the order the table holds them, before it
-  moves to the next value.
+  `line`, the rows that share one rank lie on one horizontal line, so the stroke
+  does not zigzag there. The note now says that the stroke passes through all of
+  them, in the order the table holds them, before it moves to the next value.
 - **A brush refused on moved marks names the transform to leave out.** On a
   `point * jitter`, a swarmed `point * dodge` or a `text * repel`, the message
   said to brush a `point` or a `text` layer, which is the mark it had just
@@ -292,13 +304,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   message now offers `* floor` first, whenever the sentence with `* floor` added
   draws.
 - **`contour` is now a gog word too.** In R, `contour(volcano)` stops with a
-  message that names `graphics::contour()`, the function gog's word now covers;
+  message that names `graphics::contour()`, the function that gog's word now masks;
   write `graphics::contour(volcano)` for R's own. In Julia, the plotting packages
   Plots and Makie each export a `contour`, so a session that loads one of them
   writes `GrammarOfGraphics.contour` or imports it by name. Python and
   JavaScript have no other `contour`.
 - **The messages that list the transforms giving a `zone` its sides, or tiling
   a `surface`'s floor, now name `contour`** with `bin` and `density`.
+- **The refusal of a panel's `theme()` on an arrangement now repeats its
+  value.** `(p | p) + theme(grid = "none")` is refused as before, and the message
+  now offers `(plot + theme(grid = "none")) | other_plot`, where 0.6.5 left the
+  value out: `theme(grid = )`.
 - **`repel()` and `floor()`, called with parentheses, suggest a sentence that
   draws.** In Python, Julia and JavaScript, `repel()` said to write
   `bar * repel`, which is refused. It now says `text * repel`, and `floor()`
@@ -326,21 +342,19 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   arrangement only when the plot is in one, where more room for one plot leaves
   less for the others.
 
-- **Two ridgelines side by side draw each row level with its name.** When two
-  plots shared a categorical axis and one drew taller ridges with
-  `density(reach = )`, that plot's axis grew to hold them while the other's did
-  not. The names were drawn once, so the ridges on one side were not level with
-  their names. Both plots now use the wider axis, so the one with shorter ridges
+- **In two ridgeline plots side by side, each ridge is drawn at the height of
+  its name.** When two plots shared a categorical axis and one drew taller
+  ridges with `density(reach = )`, that plot's axis grew to hold them while the
+  other's did not. The names were drawn once, so the ridges on one side were
+  not at the height of their names. Both plots now use the wider axis, so the one with shorter ridges
   also leaves room above its top row.
 
 - **A `step * bin` outline shows both of its outer edges.** Its axis was fitted
   to the bins' centers, so the panel cut off the outline's first and last
   vertical edges, where it rises from zero and drops back to it. The axis now
   holds the outer bin edges, as it holds a histogram's bars, with a small margin
-  past them, so neither outer edge is drawn on the panel edge.
-
-- **An ogive ends at its total.** `step * bin * cumulative` now ends at its
-  total instead of dropping back to zero after the last bin.
+  past them, so neither outer edge is drawn on the panel edge. An ogive,
+  `step * bin * cumulative`, ends at its total at the last edge.
 
 - **JavaScript refuses an argument it ignored before.** When one value was
   given twice, by position and in the trailing object (`bin(10, { bins: 20 })`)
@@ -353,12 +367,6 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   these, in their own words. For `render_svg(p, { width: 900 })`, the message
   points to `theme({ width: 900 })`.
 
-- **Density bands colored by their density are refused beside another `color`
-  column.** `point + color(species) + zone * density(levels = 6)` drew the bands
-  in the density's colors under a legend of the species alone, so nothing said
-  what the bands' colors meant. It is refused now, and the message offers
-  `color(species)` written before the marks, or `shape(species)` on the points.
-  For `path * density`, it also offers one color for the lines.
 - **Plateaus split by a category reach down to their own level below.** With
   `surface * density(levels = 6) + color(species)`, each plateau's vertical
   faces reached down only to the next level of any species, so a species'
@@ -368,7 +376,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 - **`card` on a plot drawn by rules alone is refused.** `rule + x(gdp) +
   card(country)` drew with no message, and the page showed no card, because a
-  `rule` has one position and the page finds a row by two. It now says so and
+  `rule` has one position and the page finds the row under the pointer by two
+  positions. It now says so and
   offers a layer with both `x` and `y`, such as `point`, beside the rule.
 - **A box in the cube on a floor of numbers is refused.** `box + x(year) +
   y(continent) + z(life)` drew an empty cube with no message, because a box is
@@ -376,7 +385,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   same held with a date on `x` or `y`, even with a category on the other. It is
   refused now, and the message offers the column stored as text, or `point`.
   `interval * bounds(lo, hi)` in the cube drew nothing on any floor. It is
-  refused too, and the message offers the whiskers flat, with `| facet()`.
+  refused too, and the message offers the whiskers flat, with one panel for each
+  category through `| facet()`. When neither position holds categories, it
+  offers the second column as the whiskers' opacity.
 - **`opacity(<column>)` on a globe's spikes draws.** It was accepted and every
   spike was drawn at one opacity. Each spike now takes its row's.
 - **`z(density)` on plateaus draws them.** `surface * density(levels = 8)
@@ -387,8 +398,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   one table and 0 to 100 in another, `data(a) + point + color(v) + data(b) +
   point + color(v)` drew the 4 and the 100 in the same darkest color under one
   legend. The range is now fitted over every layer that maps the column, for
-  `color`, `size` and `opacity`. Contour lines and density rings join the scale
-  of the column they trace, so under `surface + color(elevation)` the lines of
+  `color`, `size` and `opacity`. The contour lines of a value and of a density
+  join the scale of the column they trace, so under `surface + color(elevation)` the lines of
   `path * contour * floor` take the colors the legend gives their heights.
 - **Two bindings of one legend column state its scale alike.** `color(v, limits
   = c(0, 200))` on one layer and `color(v)` on another drew two scales under one
@@ -399,6 +410,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   bar + text * cumulative + label(cumulative)` printed each row's own amount,
   and `point * cumulative` put each dot at that amount. Both now draw the
   running totals, as the same plots with the categories on `x` already did.
+- **`bin` over a category on an `interval` or a `ribbon` is refused.**
+  `data(gapminder_2007) + interval * bin * range + x(continent) + y(life)` drew
+  an empty panel with an axis from 0 to 1 and no message, while `point`, `line`,
+  `area` and `bar` refuse `bin` on a category. The message offers the span without `bin`:
+  `interval * range + x(continent) + y(life)` draws one span for each continent.
 
 ## 0.6.5 (2026-12-06)
 

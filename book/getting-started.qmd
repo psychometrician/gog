@@ -410,8 +410,9 @@ and for Positron, an editor for R and Python built on VS Code, colors gog's
 words the way this book does. It is free, and its
 name is *gog: Grammar of Graphics*.
 
-The extension colors gog's words in your code and adds links to this book. It
-does not need gog to be installed, and it does not run your code.
+The extension colors gog's words in your code, adds links to this book, and
+suggests the columns of your tables as you write. It does not need gog to be
+installed, and it does not run your code.
 
 ### Installing the extension {#installing-the-extension}
 
@@ -479,10 +480,34 @@ the chapter [Point](marks/point.qmd). Each mark links to its own chapter. Every
 other word links to the chapter or the section that teaches it. For example,
 `bin` links to its section in [Counting and density](counting.qmd#bin-histogram).
 
+### Suggesting columns {#suggesting-columns}
+
+Your language's own tools already suggest gog's words, such as `point` and
+`color`, and show their help. The extension adds what those tools cannot know:
+the columns of the table that a plot uses. Where a column goes, the editor's
+list of suggestions offers the columns of the table named by the nearest
+`data()` before the cursor. In R a column goes inside a channel, such as `x(`.
+In Python and JavaScript it goes after `col.`, and in Julia after `:`.
+
+The columns come from one of three places. In Positron, the extension first
+asks your running R or Python session for the table, and the columns come with
+their types, as the Variables pane shows them. For a table read with
+`gog_table()`, the columns come with the extension. For a table read from a file
+that your code names, such as `read.csv("data/cars.csv")`, the columns come from
+the first line of the file. When the session does not hold the table, and always
+in VS Code, the columns come from `gog_table()` or from the file.
+
+In Python and Julia, the list inside `style(` offers only the settings that the
+mark before it takes. For example, it does not offer `caps` after `point`,
+because gog refuses `caps` on a point. In R and JavaScript, your language's own
+tools list the settings. Inside the quotes of a setting such as `pattern = "`,
+the list offers the values that the mark takes, in R, Python and Julia. Inside
+`gog_table("`, it offers the names of this book's tables.
+
 ### The extension's settings {#the-extensions-settings}
 
 You can turn off any part of the extension. Open your editor's settings with
-Ctrl+, (Cmd+, on a Mac), and search for `gog` to see the extension's four
+Ctrl+, (Cmd+, on a Mac), and search for `gog` to see the extension's five
 settings:
 
 | Setting | Default | What it does |
@@ -490,7 +515,8 @@ settings:
 | `gog.highlight.enabled` | `true` | Colors gog's words. The command *gog: Toggle gog highlighting* also turns the colors off and on. Find it in the Command Palette |
 | `gog.highlight.bold` | `true` | Shows gog's words in bold, as this book does. While it is off, JavaScript's operator words look like the code around them |
 | `gog.hover.enabled` | `true` | Adds the link to the book |
-| `gog.highlight.maxFileSize` | `1000000` | Leaves a file without colors or links if it has more characters than this number |
+| `gog.highlight.maxFileSize` | `1000000` | Leaves a file without colors, links or suggestions if it has more characters than this number |
+| `gog.completion.enabled` | `true` | Suggests columns, the settings of `style()` and their values, and the names of this book's tables |
 
 The extension's page in the Extensions view also shows how to change each
 color.

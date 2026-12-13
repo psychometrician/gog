@@ -1,3 +1,24 @@
+# gog 0.6.6 (unreleased)
+
+Two new transforms: `contour` draws a value measured on a grid, and `floor`
+draws a layer on the floor of the cube. `contour` draws the contour lines of a value that the rows measure, such as a
+height at each crossing of `east` and `north`. `data(maunga_whau) + path *
+contour + x(east) + y(north) + color(elevation)` draws a line where the
+elevation crosses each round number, `zone * contour` fills the bands between
+the lines, and `surface * contour` raises each band into a plateau in the cube.
+`contour(levels = 10)` asks for about ten levels, and `contour(at = 160)` draws
+only the line at 160 meters. `floor` lays a layer flat on the floor of the cube,
+with no height: `point + point * floor` draws a cloud of points and its shadow,
+and `surface + path * contour * floor` draws a surface with its contour lines
+under it.
+
+JavaScript plots now show in a Jupyter notebook. tslab is a Jupyter kernel that
+runs JavaScript, and in a notebook that uses it, `show(plot)` puts the plot under
+the cell, with its buttons, as R, Python and Julia notebooks show a plot. To set
+up that kernel, run `npm install tslab grammar-of-graphics` in a folder, then
+`npx grammar-of-graphics jupyter` in the same folder. The kernel it sets up also
+starts on Windows.
+
 # gog 0.6.5 (2026-12-06)
 
 A map or a globe can now draw the boundaries in your own map file, and count

@@ -24,7 +24,8 @@ Completion: as you write a plot, the editor suggests what only gog can know.
 - A new setting, `gog.completion.enabled`, turns all of this off.
 
 Its words, the settings each mark takes and the book's tables are those of
-gog 0.6.5.
+gog 0.6.6, which adds the words `contour` and `floor`, the `edge` setting
+`two_way`, and five tables.
 
 ## 0.0.2
 

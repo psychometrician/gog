@@ -185,8 +185,9 @@ transparency, a text label, or a split into one series per group.
 
 **Transforms, written into the sentence** — binning, counting, shares, sums,
 averages, medians, quantiles, running totals, ranges, confidence intervals,
-smoothing curves, least-squares lines and density estimates, and the layouts of
-treemaps, flow diagrams, networks and cluster trees. The engine computes them,
+smoothing curves, least-squares lines, density estimates and the contour lines
+of a value measured on a grid, and the layouts of treemaps, flow diagrams,
+networks and cluster trees. The engine computes them,
 so you do not compute them before you plot.
 
 **Panels, spaces and animation** — small multiples in rows or columns, several
