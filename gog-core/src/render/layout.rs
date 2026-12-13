@@ -80,6 +80,15 @@ pub(crate) struct Fit {
     /// through this struct and never enters the wire (Law 9).
     pub(crate) cats_x: Option<Vec<String>>,
     pub(crate) cats_y: Option<Vec<String>>,
+    /// The slot range a shared categorical axis runs over, in slot indices
+    /// (`-0.5 ..= n-0.5` when nothing overhangs): the widest any plot on it
+    /// needs (`page::share`). A ridge with `density(reach = )` reaches past its
+    /// own slot and grows its plot's axis, and a plot beside it that kept the
+    /// narrower range spaced the same rows differently, under one set of names
+    /// (ruled 2026-12-12). `None` for every plot drawn alone. Page state, never
+    /// on the wire.
+    pub(crate) slots_x: Option<(f64, f64)>,
+    pub(crate) slots_y: Option<(f64, f64)>,
     /// What a shared axis chooses its ticks over: the union of the spans each
     /// plot on it chose its own ticks over alone. `Some` only beside a domain the
     /// page stated, which is a range with margins in it; the ticks are chosen over
@@ -124,6 +133,7 @@ impl Fit {
             panel_x: None, panel_y: None,
             draw_x_axis: true, draw_y_axis: true,
             cats_x: None, cats_y: None,
+            slots_x: None, slots_y: None,
             ticks_x: None, ticks_y: None,
             shared_domain_x: [false; 2], shared_domain_y: [false; 2],
             y_name_at: None,

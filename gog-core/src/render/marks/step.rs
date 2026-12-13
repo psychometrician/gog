@@ -21,7 +21,9 @@ impl SvgRenderer {
     /// whether a `bin` ran:
     /// - **`step * bin`** (a histogram) traces the silhouette: flat across each
     ///   bin at its count, vertical between bins, dropping to the baseline at both
-    ///   ends so it sits on the axis. Bin edges come from the center spacing.
+    ///   ends so it sits on the axis. Bin edges come from the center spacing. A
+    ///   running total (`* cumulative`) drops only at its lowest end: its last
+    ///   tread is the total, which does not fall back to zero.
     /// - **plain `step`** (a CDF, a survival curve, a rate) holds `y` from one x
     ///   to the next, then jumps — no baseline; the value steps where it changes.
     #[allow(clippy::too_many_arguments)]
@@ -62,6 +64,12 @@ impl SvgRenderer {
         // categorical axis (`check_distribution_axis`), so a categorical step is
         // always the hold-until-change path below.
         let is_hist = layer.transforms.iter().any(|t| matches!(t, Transform::Bin));
+        // **A running total keeps its total at the right** (ruled 2026-12-12). The
+        // ogive, `step * bin * cumulative`, rises from the baseline at its first
+        // edge like any silhouette, but its last tread is every row counted, so it
+        // ends there rather than dropping back to zero, which read as the count
+        // falling to nothing past the last bin.
+        let holds_total = layer.transforms.iter().any(|t| matches!(t, Transform::Cumulative));
 
         // Same grouping precedence as `write_line`: `color` splits and colors;
         // a bare `group` splits without coloring; a mapped `pattern` splits and
@@ -135,17 +143,24 @@ impl SvgRenderer {
                 // Bins are contiguous and equal-width, so the width is the center
                 // spacing and the edges are center ± half.
                 let half = (x_vals[idxs[1]] - x_vals[idxs[0]]) / 2.0;
-                pts.push((x_vals[idxs[0]] - half, base_v));
-                rows.push(idxs[0]);
+                // The total is at the highest value: the last edge drawn upright,
+                // the first on its side, which is read top to bottom.
+                let (drop_first, drop_last) = (!(holds_total && turned), !(holds_total && !turned));
+                if drop_first {
+                    pts.push((x_vals[idxs[0]] - half, base_v));
+                    rows.push(idxs[0]);
+                }
                 for &i in idxs.iter() {
                     pts.push((x_vals[i] - half, y_vals[i]));
                     rows.push(i);
                     pts.push((x_vals[i] + half, y_vals[i]));
                     rows.push(i);
                 }
-                let last = *idxs.last().unwrap();
-                pts.push((x_vals[last] + half, base_v));
-                rows.push(last);
+                if drop_last {
+                    let last = *idxs.last().unwrap();
+                    pts.push((x_vals[last] + half, base_v));
+                    rows.push(last);
+                }
             } else {
                 // Hold y from one x to the next, then jump (steps-post): the
                 // value *was* y until the next x, so a straight slant would draw

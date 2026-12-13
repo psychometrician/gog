@@ -618,7 +618,7 @@ fn share(
             b.sort();
             a == b
         });
-        if let Some(order) = orders.first().filter(|o| sets_agree(o)) {
+        let lined_up = if let Some(order) = orders.first().filter(|o| sets_agree(o)) {
             for &i in group {
                 if horizontal {
                     fits[i].cats_x = Some(order.clone());
@@ -626,9 +626,11 @@ fn share(
                     fits[i].cats_y = Some(order.clone());
                 }
             }
+            true
         } else {
             let first = facts[0].cats.clone().unwrap_or_default();
-            if facts.iter().any(|f| f.cats.clone().unwrap_or_default() != first) {
+            let differ = facts.iter().any(|f| f.cats.clone().unwrap_or_default() != first);
+            if differ {
                 diagnostics.push(Diagnostic {
                     kind: DiagnosticKind::Assumption,
                     message: format!(
@@ -638,6 +640,28 @@ fn share(
                         ax = if horizontal { "x" } else { "y" },
                     ),
                 });
+            }
+            !differ
+        };
+        // **One slot range, as one extent** (ruled 2026-12-12). Slots that agree
+        // are one axis only if every plot spreads them over the same range: a
+        // ridgeline's `density(reach = 1.5)` grows its plot's axis by a slot, and
+        // the plot beside it, which keeps `-0.5 ..= n-0.5`, put each row higher
+        // than the names drawn once for both, so a reader matched a ridge to the
+        // wrong category. The shared axis takes the widest range any plot needs,
+        // as a shared number axis takes the union of their extents, and a plot
+        // that needed less gains empty room at the end the other one reaches.
+        if lined_up {
+            let lo = facts.iter().map(|f| f.range.0).fold(f64::INFINITY, f64::min);
+            let hi = facts.iter().map(|f| f.range.1).fold(f64::NEG_INFINITY, f64::max);
+            if facts.iter().any(|f| f.range != (lo, hi)) {
+                for &i in group {
+                    if horizontal {
+                        fits[i].slots_x = Some((lo, hi));
+                    } else {
+                        fits[i].slots_y = Some((lo, hi));
+                    }
+                }
             }
         }
     } else {
@@ -1882,6 +1906,57 @@ mod tests {
                 "nothing to align: the panels are in different parts of the page");
         assert!(fits[0].draw_x_axis && fits[1].draw_x_axis, "both keep their own axis");
         assert!(specs[0].x.as_ref().unwrap().limits.is_some(), "and both are on one scale");
+    }
+
+    /// **A shared categorical axis spreads its slots over one range** (ruled
+    /// 2026-12-12). A ridgeline whose `density(reach = 1.5)` reaches past its top
+    /// slot grows its own axis by a slot; the plot beside it kept five slots, so
+    /// the same row stood at two heights under one set of names. Both now run over
+    /// the wider range, and each row sits at one height in both panels.
+    #[test]
+    fn a_shared_category_axis_gives_both_ridgelines_one_slot_range() {
+        let groups_df = DataFrame::new()
+            .with_str("group", ["a", "a", "a", "b", "b", "b", "c", "c", "c"]
+                .iter().map(|s| s.to_string()).collect())
+            .with_float("life", vec![40.0, 50.0, 55.0, 60.0, 62.0, 70.0, 72.0, 75.0, 80.0]);
+        let mut data = HashMap::new();
+        data.insert("g".to_string(), groups_df);
+        let ridges = |reach: Option<f64>| {
+            let mut layer = Layer::new(Mark::Area).transform(Transform::Density);
+            layer.density = Some(crate::ir::DensitySpec { reach, ..Default::default() });
+            PlotSpec::new().data("g").x("life").y("group").layer(layer)
+        };
+        let page = PageSpec {
+            arrange: Arrange::Beside,
+            cells: vec![ridges(None).into(), ridges(Some(1.5)).into()],
+            theme: ThemeSpec::default(),
+        };
+        let root = Figure::Page(page.clone());
+        let mut cells = Vec::new();
+        place(&root, Layout { x0: 0.0, y0: 0.0, x1: 800.0, y1: 600.0 }, &mut cells, None);
+        let alone: Vec<Drawn> = cells.iter()
+            .map(|c| SvgRenderer::for_theme(&c.spec.theme.resolved(), c.rect.w(), c.rect.h())
+                .draw(c.spec, &data))
+            .collect();
+        assert_ne!(alone[0].y.range, alone[1].y.range,
+                   "alone, the taller ridges grow their own axis: the case being tested");
+
+        let (fits, _) = sharing(&cells, &alone, &mut Vec::new());
+        assert_eq!(fits[0].slots_y, Some((-0.5, 3.5)), "the wider range, three slots and the reach");
+        assert_eq!(fits[0].slots_y, fits[1].slots_y, "one range for both");
+
+        let drawn: Vec<Drawn> = cells.iter().zip(&fits)
+            .map(|(c, fit)| SvgRenderer {
+                fit: fit.clone(),
+                ..SvgRenderer::for_theme(&c.spec.theme.resolved(), c.rect.w(), c.rect.h())
+            }.draw(c.spec, &data))
+            .collect();
+        assert_eq!(drawn[0].y.range, (-0.5, 3.5));
+        assert_eq!(drawn[1].y.range, (-0.5, 3.5), "the plot that needed it keeps it");
+
+        let (svg, diags) = render(&page, &data, 800.0, 600.0);
+        assert!(svg.starts_with("<svg"));
+        assert!(diags.iter().all(|d| !d.message.contains("categories differ")), "{diags:?}");
     }
 
     /// **A shared axis is ticked the way each plot alone ticks it.** The page

@@ -9725,6 +9725,79 @@ fn a_step_bin_splits_into_one_silhouette_per_color() {
     assert_eq!(strokes.len(), 2, "two distinct hues, got {strokes:?}");
 }
 
+/// **A step histogram's outer risers stand inside the panel** (ruled
+/// 2026-12-12). The axis was fitted to the bins' centers, so the first riser
+/// fell outside the frame and the last tread ran off the right without dropping
+/// to the baseline. It is now fitted to the bins' outer edges and breathes past
+/// them, so neither riser lies on the frame, where a stroke is half clipped and
+/// drawn under the axis line. Upright and on its side.
+#[test]
+fn a_step_histograms_outer_risers_stand_inside_the_panel() {
+    let mut data = HashMap::new();
+    data.insert("t".to_string(), DataFrame::new()
+        .with_float("v", vec![1.0, 1.2, 1.9, 2.5, 3.0, 3.1, 4.4, 5.0, 5.8, 6.9]));
+    for horizontal in [false, true] {
+        let mut layer = Layer::new(Mark::Step).transform(Transform::Bin);
+        layer.bin = Some(crate::ir::BinSpec { bins: Some(6), width: None, tiling: None });
+        let spec = PlotSpec::new().data("t").layer(layer);
+        let spec = if horizontal { spec.y("v") } else { spec.x("v") };
+        let svg = SvgRenderer::default().render(&spec, &data);
+        let clip = svg.split("<clipPath").nth(1).expect("a clipped panel");
+        let num = |text: &str, key: &str| -> f64 {
+            text.split(key).nth(1).and_then(|r| r.split('"').next())
+                .and_then(|v| v.parse().ok()).expect("a number")
+        };
+        let (lo, len) = if horizontal { (num(clip, " y=\""), num(clip, " height=\"")) }
+                        else { (num(clip, " x=\""), num(clip, " width=\"")) };
+        let line = svg.lines().find(|l| l.contains("<polyline")).expect("the silhouette");
+        let along: Vec<f64> = line.split("points=\"").nth(1).unwrap().split('"').next().unwrap()
+            .split_whitespace()
+            .map(|p| { let mut it = p.split(','); let (a, b) = (it.next().unwrap(), it.next().unwrap());
+                       if horizontal { b } else { a }.parse().unwrap() })
+            .collect();
+        let (first, last) = along.iter().fold((f64::INFINITY, f64::NEG_INFINITY),
+            |(a, b), &v| (a.min(v), b.max(v)));
+        assert!(first > lo + 2.0 && last < lo + len - 2.0,
+            "both outer risers inside the panel (horizontal = {horizontal}): {first}..{last} in {lo}..{}",
+            lo + len);
+    }
+}
+
+/// **An ogive ends at its total** (ruled 2026-12-12). `step * bin * cumulative`
+/// rises from the baseline at its lowest edge, as a histogram's outline does, but
+/// its last tread counts every row, so it does not drop back to zero past the last
+/// bin. On its side the total is at the top, which a turned staircase draws first.
+#[test]
+fn an_ogive_ends_at_its_total_and_starts_on_the_baseline() {
+    let mut data = HashMap::new();
+    data.insert("t".to_string(), DataFrame::new()
+        .with_float("v", vec![1.0, 1.2, 1.9, 2.5, 3.0, 3.1, 4.4, 5.0, 5.8, 6.9]));
+    for horizontal in [false, true] {
+        let layer = Layer::new(Mark::Step).transform(Transform::Bin).transform(Transform::Cumulative);
+        let spec = PlotSpec::new().data("t").layer(layer);
+        let spec = if horizontal { spec.y("v") } else { spec.x("v") };
+        let svg = SvgRenderer::default().render(&spec, &data);
+        let line = svg.lines().find(|l| l.contains("<polyline")).expect("the ogive");
+        let pts: Vec<(f64, f64)> = line.split("points=\"").nth(1).unwrap().split('"').next().unwrap()
+            .split_whitespace()
+            .map(|p| { let mut it = p.split(','); (it.next().unwrap().parse().unwrap(), it.next().unwrap().parse().unwrap()) })
+            .collect();
+        // The measure in pixels: y upright (smaller is higher), x on its side.
+        // Upright the staircase is drawn left to right, so it starts at the
+        // lowest edge and ends at the highest; on its side, top to bottom, the
+        // other way round.
+        let measure = |p: &(f64, f64)| if horizontal { p.0 } else { -p.1 };
+        let total = pts.iter().map(measure).fold(f64::NEG_INFINITY, f64::max);
+        let base = pts.iter().map(measure).fold(f64::INFINITY, f64::min);
+        let (low_end, high_end) = if horizontal { (pts[pts.len() - 1], pts[0]) }
+                                  else { (pts[0], pts[pts.len() - 1]) };
+        assert!((measure(&high_end) - total).abs() < 1e-6,
+            "the highest edge holds the total (horizontal = {horizontal}): {pts:?}");
+        assert!((measure(&low_end) - base).abs() < 1e-6,
+            "the lowest edge starts on the baseline (horizontal = {horizontal}): {pts:?}");
+    }
+}
+
 #[test]
 fn a_bar_border_setting_reaches_the_stroke() {
     // `style(border_color =, border_size =)` overrides the derived edge with a

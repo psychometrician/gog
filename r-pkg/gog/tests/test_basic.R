@@ -10389,3 +10389,41 @@ local({
     stop("FAIL: `point * jitter` should draw in a cube")
   cat("PASS: the cube's dodge names its axis, and a point spreads there by jitter\n")
 })
+
+# Two plots side by side on one category axis spread it over one slot range, so
+# a ridgeline's taller ridges leave each row on its name's line in both; a
+# `step * bin` outline keeps both outer edges inside the panel; and the ogive,
+# `step * bin * cumulative`, ends at its total (ruled 2026-12-12). The same block
+# runs in all four bindings.
+local({
+  g <- data.frame(group = rep(c("a", "b", "c"), each = 3),
+                  life = c(40, 50, 55, 60, 62, 70, 72, 75, 80))
+  num <- function(s, key) as.numeric(sub(paste0('.*', key, '="([-0-9.]+)".*'), "\\1", s))
+  rows_of <- function(cell) {
+    lines <- regmatches(cell, gregexpr('<line [^>]*>', cell))[[1]]
+    flat <- lines[num(lines, " y1") == num(lines, " y2")]
+    sort(unique(num(flat, " y1")))
+  }
+  paged <- render_svg((data(g) + area * density + x(life) + y(group)) |
+                      (data(g) + area * density(reach = 1.5) + x(life) + y(group)))
+  cells <- strsplit(paged, '<svg x="', fixed = TRUE)[[1]][-1]
+  if (length(cells) != 2 || !identical(rows_of(cells[[1]]), rows_of(cells[[2]])))
+    stop("FAIL: two ridgelines on one category axis should put each row at one height")
+  points_of <- function(s) {
+    p <- sub('.*<polyline points="([^"]*)".*', "\\1", s)
+    m <- do.call(rbind, lapply(strsplit(strsplit(p, " ")[[1]], ","), as.numeric))
+    list(x = m[, 1], y = m[, 2])
+  }
+  outline <- render_svg(data(g) + step * bin + x(life))
+  clip <- regmatches(outline, regexpr('<clipPath[^>]*><rect[^>]*>', outline))
+  px <- num(clip, " x"); pw <- num(clip, " width")
+  pts <- points_of(outline)
+  if (min(pts$x) <= px + 1 || max(pts$x) >= px + pw - 1)
+    stop("FAIL: a step * bin outline should keep both outer edges inside the panel")
+  ogive <- points_of(render_svg(data(g) + step * bin * cumulative + x(life)))
+  n <- length(ogive$y)
+  if (ogive$y[n] != min(ogive$y) || ogive$y[1] != max(ogive$y))
+    stop("FAIL: an ogive should start on the baseline and end at its total")
+  cat("PASS: ridgelines side by side share one slot range, a step outline keeps its edges,",
+      "and an ogive ends at its total\n")
+})

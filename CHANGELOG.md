@@ -306,6 +306,22 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **Two ridgelines side by side draw each row level with its name.** When two
+  plots shared a categorical axis and one drew taller ridges with
+  `density(reach = )`, that plot's axis grew to hold them while the other's did
+  not. The names were drawn once, so the ridges on one side were not level with
+  their names. Both plots now use the wider axis, so the one with shorter ridges
+  also leaves room above its top row.
+
+- **A `step * bin` outline shows both of its outer edges.** Its axis was fitted
+  to the bins' centers, so the panel cut off the outline's first and last
+  vertical edges, where it rises from zero and drops back to it. The axis now
+  holds the outer bin edges, as it holds a histogram's bars, with a small margin
+  past them, so neither outer edge is drawn on the panel edge.
+
+- **An ogive ends at its total.** `step * bin * cumulative` now ends at its
+  total instead of dropping back to zero after the last bin.
+
 - **JavaScript refuses an argument it ignored before.** When one value was
   given twice, by position and in the trailing object (`bin(10, { bins: 20 })`)
   or in two trailing objects, JavaScript kept the last one with no message. It

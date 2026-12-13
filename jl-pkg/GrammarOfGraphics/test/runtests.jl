@@ -6664,3 +6664,30 @@ end
     @test occursin("<circle", render_svg(data(people) + point * jitter + x(:travel_class) +
                                          y(:fate) + z(:n)))
 end
+
+# Two plots side by side on one category axis spread it over one slot range, so
+# a ridgeline's taller ridges leave each row on its name's line in both; a
+# `step * bin` outline keeps both outer edges inside the panel; and the ogive,
+# `step * bin * cumulative`, ends at its total (ruled 2026-12-12). The same block
+# runs in all four bindings.
+@testset "ridgelines side by side share one slot range, a step outline keeps its edges, and an ogive ends at its total" begin
+    g = (group = ["a", "a", "a", "b", "b", "b", "c", "c", "c"],
+         life = [40.0, 50.0, 55.0, 60.0, 62.0, 70.0, 72.0, 75.0, 80.0])
+    rows_of(cell) = sort(unique([parse(Float64, m[1]) for m in
+        eachmatch(r"<line [^>]*y1=\"([-0-9.]+)\"[^>]*y2=\"([-0-9.]+)\"", cell) if m[1] == m[2]]))
+    paged = render_svg((data(g) + area * density + x(:life) + y(:group)) |
+                       (data(g) + area * density(reach = 1.5) + x(:life) + y(:group)))
+    cells = split(paged, "<svg x=\"")[2:end]
+    @test length(cells) == 2
+    @test rows_of(cells[1]) == rows_of(cells[2])
+    points_of(svg) = [parse.(Float64, split(p, ",")) for p in
+        split(match(r"<polyline points=\"([^\"]*)\"", svg)[1], " ")]
+    outline = render_svg(data(g) + step * bin + x(:life))
+    clip = match(r"<clipPath[^>]*><rect[^>]*>", outline).match
+    px = parse(Float64, match(r" x=\"([-0-9.]+)\"", clip)[1])
+    pw = parse(Float64, match(r" width=\"([-0-9.]+)\"", clip)[1])
+    xs = [p[1] for p in points_of(outline)]
+    @test minimum(xs) > px + 1 && maximum(xs) < px + pw - 1
+    ys = [p[2] for p in points_of(render_svg(data(g) + step * bin * cumulative + x(:life)))]
+    @test ys[end] == minimum(ys) && ys[1] == maximum(ys)
+end

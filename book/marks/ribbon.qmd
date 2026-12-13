@@ -831,7 +831,28 @@ ridge 2.5 slots tall does not stay in its slot, so the axis adds the room it
 needs. Without that room, the panel edge would hide the top of the highest
 ridge.
 
-The edge is a layer here, as it was wherever this chapter drew a band's edge.
+Two plots side by side that read `continent` on y share one axis
+([Composition](../composition.qmd#a-shared-categorical-column)), and they also
+share the room the axis adds. Here the default ridgeline is drawn beside one
+with `reach = 1.5`:
+
+```{r}
+(data(gapminder_2007) + area * density + x(life) + y(continent) +
+   x_label("Life expectancy") + title("reach = 0.4, the default")) |
+  (data(gapminder_2007) + area * density(reach = 1.5) + x(life) +
+     y(continent) + x_label("Life expectancy") + title("reach = 1.5"))
+```
+
+*"Given gapminder 2007: areas derived by density, x is life, y is continent,
+beside the same reaching 1.5 slots."*
+
+The continent names are drawn once, on the left, and each continent's ridges
+start at the same height in both plots. The left plot's ridges stay inside their
+slots. Still, it leaves the same empty room above Asia, its top row, as the plot
+on the right. So each continent's name is level with its ridges in both plots.
+
+The ridges 2.5 slots tall have no outline yet. Their edge is a layer, as it was
+wherever this chapter drew a band's edge.
 Neither `area` nor `ribbon` takes a border setting. A [`line`](line.qmd) given
 the same transform traces the outline of the fill. That
 is the [Filled, or two dashed edges](#filled-or-two-dashed-edges) rule again,

@@ -2506,6 +2506,19 @@ impl SvgRenderer {
         // after the layout needs no guess at the width. The one coarsening here is
         // `ticks::MAX_TICKS`, a ceiling on the count whatever the width, and it is
         // said out loud below.
+        // **A page sharing a categorical axis states its slot range**
+        // (`Fit::slots_x`, ruled 2026-12-12): the widest any plot on it needs.
+        // `build_axis` grows a categorical range by how far the marks reach past
+        // the first and last slot, so the page's range is handed over as that
+        // reach, never narrower than this plot's own.
+        let slot_reach_on = |channel: Channel, page: Option<(f64, f64)>, cats: Option<&[String]>| {
+            let own = crate::legality::slot_reach(spec, data, channel);
+            match (page, cats) {
+                (Some((lo, hi)), Some(cats)) if !cats.is_empty() =>
+                    (own.0.max(-lo), own.1.max(hi - (cats.len() as f64 - 1.0))),
+                _ => own,
+            }
+        };
         let (x_ticks, xs, x_extent) = build_axis(
             &eff, &x_slot_frames, &x_sides, x_field, cat_x.as_deref(),
             (has_plain_bar && !horizontal) || !zone_x.is_empty(),
@@ -2516,7 +2529,7 @@ impl SvgRenderer {
             scale::ticks_of(spec.axis_def(&Channel::X)).as_deref(),
             x_warped, x_warp, x_time,
             fit_domain(Channel::X),
-            crate::legality::slot_reach(spec, data, Channel::X),
+            slot_reach_on(Channel::X, self.fit.slots_x, cat_x.as_deref()),
             self.fit.ticks_x,
             self.label_room.map_or((None, None), |r| r[0]),
         );
@@ -2538,7 +2551,7 @@ impl SvgRenderer {
             scale::ticks_of(spec.axis_def(&Channel::Y)).as_deref(),
             y_warped, y_warp, y_time,
             fit_domain(Channel::Y),
-            crate::legality::slot_reach(spec, data, Channel::Y),
+            slot_reach_on(Channel::Y, self.fit.slots_y, cat_y.as_deref()),
             self.fit.ticks_y,
             self.label_room.map_or((None, None), |r| r[1]),
         );
@@ -2698,18 +2711,45 @@ impl SvgRenderer {
         // outer edges now join the range, the reach a plain bar's slots are given
         // already (`bar_x_ticks_eff`). From eleven bins the breathing covers them
         // and nothing moves.
+        //
+        // **A `step * bin` traces the same edges** (ruled 2026-12-12), center ± half
+        // a bin, so its axis takes them too, and breathes past them as a stroke's
+        // free end does. Fitted to the centers, the first staircase lost its left
+        // riser to the frame and the last ran off the right without dropping to the
+        // baseline. Fitted to the edges alone, a riser at the first or last edge lay
+        // on the frame, half clipped and under the axis line. A bar's fill can meet
+        // the frame; a stroke there cannot be seen. A stated end stays where it was
+        // stated, as everywhere.
         let (xs, ys) = if cell_space == crate::legality::SpaceKind::Flat {
-            let binned: Vec<&DataFrame> = spec.layers.iter().enumerate()
-                .filter(|(_, l)| l.mark == Mark::Bar && l.transforms.contains(&Transform::Bin))
-                .flat_map(|(i, _)| panels.iter().map(move |p| &p[i]))
-                .collect();
-            let reach = |field: &str, range: (f64, f64)| match slot_support(&binned, field) {
-                Some((lo, hi)) => (range.0.min(lo), range.1.max(hi)),
-                None => range,
+            let binned_by = |mark: Mark| -> Vec<&DataFrame> {
+                spec.layers.iter().enumerate()
+                    .filter(|(_, l)| l.mark == mark && l.transforms.contains(&Transform::Bin))
+                    .flat_map(|(i, _)| panels.iter().map(move |p| &p[i]))
+                    .collect()
+            };
+            let (bars, steps) = (binned_by(Mark::Bar), binned_by(Mark::Step));
+            let reach = |channel: Channel, field: &str, range: (f64, f64)| {
+                let range = match slot_support(&bars, field) {
+                    Some((lo, hi)) => (range.0.min(lo), range.1.max(hi)),
+                    None => range,
+                };
+                match slot_support(&steps, field) {
+                    Some((lo, hi)) => {
+                        let (warped, warp) = match channel {
+                            Channel::X => (x_warped, x_warp),
+                            _ => (y_warped, y_warp),
+                        };
+                        let stated = authored_domain(channel, warped, warp);
+                        let breath = (hi - lo) * AXIS_EXPAND;
+                        (if stated.0.is_some() { range.0 } else { range.0.min(lo - breath) },
+                         if stated.1.is_some() { range.1 } else { range.1.max(hi + breath) })
+                    }
+                    None => range,
+                }
             };
             match (horizontal, cat_x.is_some(), cat_y.is_some()) {
-                (false, false, _) => (reach(x_field, xs), ys),
-                (true, _, false) => (xs, reach(y_field, ys)),
+                (false, false, _) => (reach(Channel::X, x_field, xs), ys),
+                (true, _, false) => (xs, reach(Channel::Y, y_field, ys)),
                 _ => (xs, ys),
             }
         } else {

@@ -7706,3 +7706,43 @@ except GogError as e:
 assert "<circle" in render_svg(data(_people, name="people") + point * jitter + x(col.travel_class)
                                + y(col.fate) + z(col.n))
 ok("the cube's dodge names its axis, and a point spreads there by jitter")
+
+# Two plots side by side on one category axis spread it over one slot range, so
+# a ridgeline's taller ridges leave each row on its name's line in both; a
+# `step * bin` outline keeps both outer edges inside the panel; and the ogive,
+# `step * bin * cumulative`, ends at its total (ruled 2026-12-12). The same block
+# runs in all four bindings.
+_g = {"group": ["a", "a", "a", "b", "b", "b", "c", "c", "c"],
+      "life": [40.0, 50.0, 55.0, 60.0, 62.0, 70.0, 72.0, 75.0, 80.0]}
+
+
+def _rows_of(cell):
+    flat = [float(a) for a, b in re.findall(r'<line [^>]*y1="([-0-9.]+)"[^>]*y2="([-0-9.]+)"', cell)
+            if a == b]
+    return sorted(set(flat))
+
+
+_paged = render_svg((data(_g, name="g") + area * density + x(col.life) + y(col.group))
+                    | (data(_g, name="g") + area * density(reach=1.5) + x(col.life) + y(col.group)))
+_cells = _paged.split('<svg x="')[1:]
+assert len(_cells) == 2 and _rows_of(_cells[0]) == _rows_of(_cells[1]), \
+    "two ridgelines on one category axis should put each row at one height"
+
+
+def _points_of(svg):
+    pts = re.search(r'<polyline points="([^"]*)"', svg).group(1).split()
+    return [tuple(float(v) for v in p.split(",")) for p in pts]
+
+
+_outline = render_svg(data(_g, name="g") + step * bin + x(col.life))
+_clip = re.search(r'<clipPath[^>]*><rect[^>]*>', _outline).group(0)
+_px = float(re.search(r' x="([-0-9.]+)"', _clip).group(1))
+_pw = float(re.search(r' width="([-0-9.]+)"', _clip).group(1))
+_xs = [p[0] for p in _points_of(_outline)]
+assert builtins.min(_xs) > _px + 1 and builtins.max(_xs) < _px + _pw - 1, \
+    f"a step * bin outline should keep both outer edges inside the panel: {_xs} in {_px}+{_pw}"
+_ys = [p[1] for p in _points_of(render_svg(data(_g, name="g") + step * bin * cumulative + x(col.life)))]
+assert _ys[-1] == builtins.min(_ys) and _ys[0] == builtins.max(_ys), \
+    f"an ogive should start on the baseline and end at its total: {_ys}"
+ok("ridgelines side by side share one slot range, a step outline keeps its edges, and an ogive "
+   "ends at its total")

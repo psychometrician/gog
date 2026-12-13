@@ -7254,3 +7254,36 @@ test("the cube's dodge names its axis, and a point spreads there by jitter", () 
   assert.ok(render_svg(plot(people, layer(point, jitter), x(col.travel_class), y(col.fate),
     z(col.n))).includes("<circle"));
 });
+
+// Two plots side by side on one category axis spread it over one slot range, so
+// a ridgeline's taller ridges leave each row on its name's line in both; a
+// `step * bin` outline keeps both outer edges inside the panel; and the ogive,
+// `step * bin * cumulative`, ends at its total (ruled 2026-12-12). The same block
+// runs in all four bindings.
+test("ridgelines side by side share one slot range, a step outline keeps its edges, and an ogive ends at its total", () => {
+  const g = data({
+    group: ["a", "a", "a", "b", "b", "b", "c", "c", "c"],
+    life: [40, 50, 55, 60, 62, 70, 72, 75, 80],
+  });
+  const rowsOf = (cell) => [...new Set([...cell.matchAll(/<line [^>]*y1="([-0-9.]+)"[^>]*y2="([-0-9.]+)"/g)]
+    .filter((m) => m[1] === m[2]).map((m) => Number(m[1])))].sort((a, b) => a - b);
+  const paged = render_svg(beside(
+    plot(g, layer(area, density), x(col.life), y(col.group)),
+    plot(g, layer(area, density({ reach: 1.5 })), x(col.life), y(col.group))));
+  const cells = paged.split('<svg x="').slice(1);
+  assert.equal(cells.length, 2);
+  assert.deepEqual(rowsOf(cells[0]), rowsOf(cells[1]),
+    "two ridgelines on one category axis should put each row at one height");
+  const pointsOf = (svg) => svg.match(/<polyline points="([^"]*)"/)[1].split(" ")
+    .map((p) => p.split(",").map(Number));
+  const outline = render_svg(plot(g, layer(step, bin), x(col.life)));
+  const clip = outline.match(/<clipPath[^>]*><rect[^>]*>/)[0];
+  const px = Number(clip.match(/ x="([-0-9.]+)"/)[1]);
+  const pw = Number(clip.match(/ width="([-0-9.]+)"/)[1]);
+  const xs = pointsOf(outline).map((p) => p[0]);
+  assert.ok(Math.min(...xs) > px + 1 && Math.max(...xs) < px + pw - 1,
+    `a step * bin outline should keep both outer edges inside the panel: ${xs}`);
+  const ys = pointsOf(render_svg(plot(g, layer(step, bin, cumulative), x(col.life)))).map((p) => p[1]);
+  assert.ok(ys[ys.length - 1] === Math.min(...ys) && ys[0] === Math.max(...ys),
+    `an ogive should start on the baseline and end at its total: ${ys}`);
+});
