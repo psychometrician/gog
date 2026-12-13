@@ -1,4 +1,4 @@
-# gog 0.6.6 (unreleased)
+# gog 0.6.6 (2026-12-13)
 
 Two new transforms: `contour` draws a value measured on a grid, and `floor`
 draws a layer on the floor of the cube. `contour` draws the contour lines of a value that the rows measure, such as a
