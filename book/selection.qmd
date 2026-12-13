@@ -7,8 +7,9 @@ source("R/setup.R")
 
 Which countries in a scatter are the rich ones, and where are they? Finding
 them among 142 dots takes a long time. Add one word, `brush`, to the sentence
-and the reader can draw a box around any group. The countries inside the box
-keep their color, and the rest are dimmed:
+and the reader can draw a box, or a free shape, around any group ([Drawing
+around a group](#drawing-around-a-group)). The countries inside it keep their
+color, and the rest are dimmed:
 
 ```{r}
 #| echo: false
@@ -26,8 +27,9 @@ the reader select."*
 In the web edition, drag across that plot. In the PDF it is the
 plain scatter, because a bare `brush` selects nothing until a reader drags.
 
-A bare `brush` selects on the positions the plot binds. Here those are `gdp` and
-`life`, so a drag selects a range of both at once. The sentence offers the reader a selection without
+A bare `brush` names no column, so it selects on the columns the plot binds to
+positions. Here those are `gdp` and `life`, so a reader's drag selects a range of
+both at once. The sentence offers the reader a selection without
 choosing in advance which part of the plot to select.
 
 Every country is still drawn while you drag, so you see the group among all 142
@@ -113,7 +115,16 @@ write either one. Ask *how does this subgroup look on its own* and you want
 ## Two bounds make a rectangle {#two-bounds-make-a-rectangle}
 
 Which of the rich countries also live longest? That is two conditions on one
-row. One `brush` tests one column. Write two, and a row has to satisfy both:
+row. One `brush` tests one column, so a `brush` with both `gdp` and `life` in it
+is refused, and the message shows the two `brush` atoms to write instead:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
+  brush(gdp, life, at = c(20000, 60000))
+```
+
+Write two, as the message says, and a row has to satisfy both:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
@@ -611,7 +622,9 @@ In the PDF, the plot shows the first frame, 1952. The bound stays
 at 3,000 to 20,000 dollars while the countries move. In 1952 the selected group
 is that year's middle-income countries. By 2007 many have grown past 20,000 and
 poorer ones have grown into the range. A brush does not stop playback or skip
-a frame.
+a frame. Choose a bound that selects some rows in every frame. A bound from
+20,000 to 60,000 dollars selects no country in 1952, so every point in that
+frame is dimmed and the plot looks broken.
 
 ### What the count includes {#what-the-count-includes}
 
@@ -641,17 +654,6 @@ once, so a count of the whole selection is a count of what you see. A sequence
 shows one frame of twelve at a time, so most of the selected rows are not on the
 screen. They are in other frames. The rule is the same one; only the picture
 differs.
-
-### Choosing a bound for every frame {#choosing-a-bound-the-data-crosses}
-
-A bound chosen for the late frames can mislead a reader in the early ones. Count
-what a bound selects in each frame before you write it down. A bound from 3,000
-to 20,000 dollars selects between 52 and 74 countries in every frame here. A
-bound from 20,000 to 60,000 dollars selects none at all in 1952 and 1957, one in 1962, and
-four by 1972. The second bound is correct, but in 1952 every point is dimmed,
-and the plot looks broken. A reader cannot tell *nothing is selected here* from
-*this is not working*. To see it, drag across the panel from 20,000 to 60,000 dollars
-and step back to 1952: every country in that frame is dimmed.
 
 ### Brushing the column the frames are cut on {#brushing-the-frame-column}
 
@@ -740,9 +742,9 @@ Inside the flat plot's panel it selects, and anywhere else it turns the cube.
 The pointer shows which: a crosshair, for drawing a box, over the flat plot's
 panel, and an open hand, for turning, everywhere else.
 
-On a flat plot, a bare `brush` means the positions the plot binds. On the cube
-it names no bound, because no drag on the cube can select. It says only that
-the cube shows the selection of the plot beside it, the way two flat plots of
+The cube's sentence ends in a bare `brush`. It names no column and no bound,
+because no drag on the cube can select. It says only that the cube shows the
+selection of the plot beside it, the way two flat plots of
 one table share one selection ([Two views, one
 selection](#two-views-one-selection)). Leave it out, and the cube dims nothing.
 In the PDF, both plots show the bound the flat plot's sentence names.
@@ -1149,7 +1151,7 @@ as `point`, and the card appears on that layer's marks. In polar, in the cube,
 on a map and on a globe, no layer shows it.
 
 One more limit is size. A plot whose table has more than 20,000 rows shows no
-card, unless it has `brush` or `card`. Carrying all those rows makes the page much larger. [Your data on the page](#your-data-on-the-page) says what the page
+card, unless it has `brush` or `card`. The plot itself is still drawn. Carrying all those rows makes the page much larger. [Your data on the page](#your-data-on-the-page) says what the page
 carries.
 
 ### Looking closer {#looking-closer}
@@ -1205,9 +1207,10 @@ columns the sentence names.
 
 The rows are all there, though, each with its exact values in the columns the
 page carries. So check those values before you publish, the way you would check
-any file before sharing it. A plot whose table has more than 20,000 rows
-carries none of its rows and shows no card, unless it has `brush` or `card`. A
-plot in the cube or on a globe carries its rows at any size.
+any file before sharing it. A plot whose table has more than 20,000 rows is
+still drawn in full, with its buttons, but the page carries none of its rows, so
+no card appears. With `brush` or `card` in the sentence, the page carries them
+all. A plot in the cube or on a globe carries its rows at any size.
 [Plots that carry the table](utilities.qmd#plots-that-carry-the-table) lists
 every kind of plot that carries its table, and what a saved SVG file carries
 instead.
