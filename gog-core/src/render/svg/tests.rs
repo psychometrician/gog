@@ -5457,6 +5457,66 @@ fn a_legend_left_out_for_height_is_short_by_the_numbers_it_prints() {
     assert!(left_out > 0 && drawn > 0, "the scan crosses the boundary: {left_out} left out, {drawn} drawn");
 }
 
+/// **A legend left out for height gives its width back** (ruled 2026-12-12).
+/// The column of keys was set aside beside the plot before the panels were laid
+/// out, and the height rule ran only as each key was drawn, so a key left out
+/// left an empty band where it would have stood: `color(country)` on 142
+/// countries drew its panel 227 of 800px short of the edge. A short key
+/// beside a dropped one keeps exactly its own band, and the note names the
+/// channel to turn off. Only a plot in an arrangement hears that its room is a
+/// share of the arrangement's.
+#[test]
+fn a_legend_left_out_for_height_gives_its_width_back() {
+    let names: Vec<String> = (0..150).map(|i| format!("place number {i}")).collect();
+    let n = names.len();
+    let t: HashMap<String, DataFrame> = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_float("x", (0..n).map(|i| i as f64).collect())
+            .with_float("y", (0..n).map(|i| (i % 7) as f64).collect())
+            .with_str("g", names)
+            .with_str("k", (0..n).map(|i| ["a", "b"][i % 2].to_string()).collect()),
+    )]);
+    let clip = |svg: &str| -> (f64, f64) {
+        let rect = svg.split("<clipPath").nth(1).expect("a clipped panel");
+        let num = |key: &str| rect.split(key).nth(1).and_then(|w| w.split('"').next())
+            .and_then(|w| w.parse::<f64>().ok()).expect("a clip number");
+        (num(" x=\""), num(" width=\""))
+    };
+    let tall = PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Point).encode(Channel::Color, "g"));
+    let plain = PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(Mark::Point));
+    let draw = |spec: &PlotSpec| SvgRenderer::for_theme(&spec.theme.resolved(), 800.0, 600.0).draw(spec, &t);
+
+    let dropped = draw(&tall);
+    let note = dropped.remarks.iter().find(|d| d.message.contains("`G` legend needs"))
+        .unwrap_or_else(|| panic!("the key left out is said: {:?}", dropped.remarks));
+    assert!(note.message.contains("Set `legend` to false in `color(g)`"), "{}", note.message);
+    assert!(note.message.contains("theme(height = )"), "{}", note.message);
+    assert!(!note.message.contains("arrangement"), "a plot alone: {}", note.message);
+    assert!(!dropped.svg.contains(">G</text>"), "the key is not drawn");
+    assert_eq!(clip(&dropped.svg), clip(&draw(&plain).svg),
+        "the panel takes the whole width, as the plot with no key does");
+
+    // A short key beside the dropped one keeps its own band, no more.
+    let both = tall.clone().layer(Layer::new(Mark::Point).encode(Channel::Shape, "k"));
+    let short = plain.clone().layer(Layer::new(Mark::Point).encode(Channel::Shape, "k"));
+    let (with_both, with_short) = (draw(&both), draw(&short));
+    assert!(with_both.svg.contains(">K</text>") && !with_both.svg.contains(">G</text>"));
+    assert_eq!(clip(&with_both.svg), clip(&with_short.svg),
+        "the band is the short key's alone: {:?}", with_both.remarks);
+
+    // Beside another plot, the note says the room is a share of the arrangement.
+    let page = crate::ir::PageSpec {
+        arrange: crate::ir::Arrange::Beside,
+        cells: vec![tall.clone().into(), plain.clone().into()],
+        theme: ThemeSpec::default(),
+    };
+    let (_, diags) = crate::render::page::render_for(&page, &t, 800.0, 600.0, false);
+    assert!(diags.iter().any(|d| d.message.contains("`G` legend needs")
+            && d.message.contains("share of the arrangement")), "{diags:?}");
+}
+
 /// **A panel with no room to draw in is refused** (ruled 2026-09-29). What is
 /// drawn around a panel is measured, so only the drawing knows when it takes
 /// the whole plot: 60 px of width drew a panel -9 px wide with no message. The

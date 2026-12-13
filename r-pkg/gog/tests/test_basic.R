@@ -7426,6 +7426,25 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# A legend left out for height gives its width back: the panel takes the whole
+# width, as the plot with no key does, and the note names the channel to turn
+# off. Only a plot in an arrangement hears about the arrangement. The same block
+# runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(x = 1:150, y = (1:150) %% 7, g = paste("place number", 1:150))
+  clip <- function(svg) regmatches(svg, regexpr("<clipPath[^>]*><rect[^>]*>", svg))
+  keyed <- capture_msgs(render_svg(data(t) + point + x(x) + y(y) + color(g)))
+  plain <- render_svg(data(t) + point + x(x) + y(y))
+  ok <- identical(sub(".*<rect", "", clip(keyed$value)), sub(".*<rect", "", clip(plain))) &&
+    grepl("Set `legend` to false in `color(g)`", keyed$msgs, fixed = TRUE) &&
+    !grepl("arrangement", keyed$msgs, fixed = TRUE) &&
+    !grepl(">G</text>", keyed$value, fixed = TRUE)
+  if (!ok) stop("FAIL: a legend left out for height should give its width back: ", keyed$msgs)
+  cat("PASS: a legend left out for height gives its width back\n")
+})
+
+# ---------------------------------------------------------------------------
 # A y name goes where its panel went: in `(a | b) / c` with `c` sharing a column
 # with `b`, the page moves `c`'s panel to run under `b`, and its name stayed at
 # the cell's edge, 450px away. The same block runs in all four bindings.

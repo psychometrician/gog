@@ -306,6 +306,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **When a legend is too tall to draw, the panel takes the legend's width.** A
+  legend too tall for the plot was left out, but the width kept for it stayed
+  empty. With `color(country)` on the 142 countries of `gapminder_2007`, more
+  than a quarter of the plot's width was blank. The panel now takes that width,
+  as it already did when a legend was too wide. The note that says a legend was
+  left out now also says how to leave it out without a note: set `legend` to
+  false in the channel it names, such as `color(country)`. It mentions the
+  arrangement only when the plot is in one, where more room for one plot leaves
+  less for the others.
+
 - **Two ridgelines side by side draw each row level with its name.** When two
   plots shared a categorical axis and one drew taller ridges with
   `density(reach = )`, that plot's axis grew to hold them while the other's did

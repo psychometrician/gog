@@ -25,8 +25,9 @@ use crate::render::polar::Polar;
 use crate::render::project::{self, Screen};
 use crate::render::{AxisFacts, Drawn, Layout, RenderContext, Whole};
 use crate::render::legend::{
-    collect_legends, plan_across, write_legends, write_legends_across, LegendSide,
-    LEGEND_ACROSS_GAP, LEGEND_EDGE, LEGEND_PADDING, LEGEND_PLOT_GAP,
+    collect_legends, legend_too_tall, place_column, plan_across, write_legends,
+    write_legends_across, LegendBox, LegendSide, Placed, LEGEND_ACROSS_GAP, LEGEND_EDGE,
+    LEGEND_PADDING, LEGEND_PLOT_GAP,
 };
 use crate::render::palette::{build_color_maps, build_ramps};
 use crate::render::text::{esc, estimate_cap_height, estimate_text_width};
@@ -346,6 +347,10 @@ pub struct SvgRenderer {
     /// Whether this drawing goes into a page that reads rows under the pointer
     /// (`wire::RenderRequest::pointer`). False for every file written to disk.
     pub(crate) pointer: bool,
+    /// Whether this plot is one cell of an arrangement (`render::page` sets it).
+    /// A note that asks for more room says the room is a share of the
+    /// arrangement only then; a plot drawn alone heard it too (ruled 2026-12-12).
+    pub(crate) composed: bool,
 }
 
 /// The canvas a plot gets when it asks for nothing: `theme(width =, height =)`
@@ -395,6 +400,7 @@ impl Default for SvgRenderer {
             still: None,
             label_room: None,
             pointer: false,
+            composed: false,
         }
     }
 }
@@ -3536,18 +3542,6 @@ impl SvgRenderer {
         };
         let plan = side.across().then(|| plan_across(&legends, fonts, across_w).0);
         let plan_h = plan.as_ref().map_or(0.0, |p| p.height);
-        let widest = legends.iter()
-            .map(|b| b.width(self.font_sm, self.font_md))
-            .fold(0.0_f64, f64::max);
-        let room = match (side, legends.is_empty()) {
-            (_, true) => LegendRoom::default(),
-            (LegendSide::Right, false) => LegendRoom { right: LEGEND_PLOT_GAP + widest, ..LegendRoom::default() },
-            (LegendSide::Left, false) => LegendRoom {
-                left: LEGEND_EDGE + widest + LEGEND_PLOT_GAP, ..LegendRoom::default()
-            },
-            (LegendSide::Top, false) => LegendRoom { top: plan_h + LEGEND_ACROSS_GAP, ..LegendRoom::default() },
-            (LegendSide::Bottom, false) => LegendRoom { bottom: LEGEND_ACROSS_GAP + plan_h, ..LegendRoom::default() },
-        };
         // A mosaic deep enough to name its top and its right takes a band on each,
         // beside whatever the legend took: a row of names under a title above the
         // panel, a column of names before a turned title beside it. The legend on
@@ -3565,7 +3559,26 @@ impl SvgRenderer {
             None if cell_sides.1 > 0.0 => estimate_cap_height(self.font_md) + 12.0,
             None => 0.0,
         };
-        let room = LegendRoom { top: room.top + mosaic_top, right: room.right + mosaic_right, ..room };
+        // The room the legends take on their side, and the mosaic's bands beside
+        // it. A closure because the legends kept can change once (below), when a
+        // column too tall for the canvas is left out and gives its room back.
+        let widest_of = |legends: &[LegendBox]| legends.iter()
+            .map(|b| b.width(self.font_sm, self.font_md))
+            .fold(0.0_f64, f64::max);
+        let room_for = |legends: &[LegendBox]| {
+            let widest = widest_of(legends);
+            let room = match (side, legends.is_empty()) {
+                (_, true) => LegendRoom::default(),
+                (LegendSide::Right, false) => LegendRoom { right: LEGEND_PLOT_GAP + widest, ..LegendRoom::default() },
+                (LegendSide::Left, false) => LegendRoom {
+                    left: LEGEND_EDGE + widest + LEGEND_PLOT_GAP, ..LegendRoom::default()
+                },
+                (LegendSide::Top, false) => LegendRoom { top: plan_h + LEGEND_ACROSS_GAP, ..LegendRoom::default() },
+                (LegendSide::Bottom, false) => LegendRoom { bottom: LEGEND_ACROSS_GAP + plan_h, ..LegendRoom::default() },
+            };
+            LegendRoom { top: room.top + mosaic_top, right: room.right + mosaic_right, ..room }
+        };
+        let room = room_for(&legends);
 
         // A 3-D plot reserves no margin for 2-D tick labels or axis titles —
         // its axes live on the cube's edges, inside the panel — so the layout is
@@ -3718,12 +3731,50 @@ impl SvgRenderer {
         // **Laid across, the same rule reads down.** A legend above or below the
         // plot that would leave the panels shorter than itself is left out and
         // said, with `theme(height = )` as the way to give it room.
+        //
+        // **A column too tall for the canvas gives its width back** (ruled
+        // 2026-12-12). Beside the plot, the legends are stacked from the panel's
+        // top down to the canvas's foot, and one that does not fit is left out
+        // (`legend::place_column`). That was decided only as each was drawn, after
+        // the panels were placed beside the room set aside for all of them, so a
+        // legend left out left an empty band: `color(country)` on 142 countries
+        // drew its panel 227 of 800px short of the edge. So the same
+        // question is asked here, on the plot laid out alone as the width rule
+        // asks its own, and the room is set from the legends kept. Leaving one
+        // out only widens the panels, which never lowers their top, so a legend
+        // kept here still fits where it is drawn. A page that moves the panel
+        // down to line it up with another can still leave one out as it is
+        // drawn, under the same note.
+        let floor = self.height - LEGEND_PADDING
+            - if spec.caption.is_some() { caption_band(self.font_sm) } else { 0.0 };
+        let (legends, room) = match legends.is_empty() || side.across() {
+            true => (legends, room),
+            false => {
+                let alone = grid_with(grid_xt, grid_yt, stated_angle, room, Fit::free());
+                let placed = place_column(&legends, fonts, alone.outer.y0 + alone.inset.1, floor);
+                match placed.iter().all(|p| matches!(p, Placed::Drawn { .. })) {
+                    true => (legends, room),
+                    false => {
+                        let mut kept = Vec::new();
+                        for (lb, p) in legends.into_iter().zip(placed) {
+                            match p {
+                                Placed::Drawn { .. } => kept.push(lb),
+                                Placed::Left { need, room } =>
+                                    remarks.push(legend_too_tall(&lb, need, room, self.composed)),
+                            }
+                        }
+                        let room = room_for(&kept);
+                        (kept, room)
+                    }
+                }
+            }
+        };
         let (legends, room) = match legends.is_empty() {
             true => (legends, room),
             false => {
                 let widest = match side {
                     LegendSide::Right => room.right - LEGEND_PLOT_GAP,
-                    _ => widest,
+                    _ => widest_of(&legends),
                 };
                 let alone = grid_with(grid_xt, grid_yt, stated_angle, room, Fit::free());
                 let fits = match side.across() {
@@ -3734,10 +3785,10 @@ impl SvgRenderer {
                     (legends, room)
                 } else {
                     remarks.push(match side.across() {
-                        false => legend_too_wide(&legends, widest, self.width),
-                        true => legend_too_tall_across(&legends, side, plan_h, self.height),
+                        false => legend_too_wide(&legends, widest, self.width, self.composed),
+                        true => legend_too_tall_across(&legends, side, plan_h, self.height, self.composed),
                     });
-                    (Vec::new(), LegendRoom::default())
+                    (Vec::new(), room_for(&[]))
                 }
             }
         };
@@ -4899,13 +4950,11 @@ impl SvgRenderer {
             // legends that fit the image.
             // A caption keeps the canvas's foot, so a tall legend beside the plot
             // stops above it rather than writing over the source line.
-            let floor = self.height - LEGEND_PADDING
-                - if spec.caption.is_some() { caption_band(self.font_sm) } else { 0.0 };
             let top = grid.outer.y0 + inset.1;
             match (side, plan.as_ref()) {
                 (LegendSide::Left, _) => write_legends(
                     &mut svg, LEGEND_EDGE + inset.0 + grid.moved_x, top, &legends, fonts, floor,
-                    see_through, &mut remarks),
+                    see_through, self.composed, &mut remarks),
                 (LegendSide::Top | LegendSide::Bottom, Some(plan)) => {
                     // Centered on the plot as drawn, held inside the canvas. Above
                     // the plot the band sits under the title, where `layout` set
@@ -4931,7 +4980,7 @@ impl SvgRenderer {
                 }
                 _ => write_legends(
                     &mut svg, grid.outer.x1 - inset.0 + LEGEND_PLOT_GAP + mosaic_right, top, &legends,
-                    fonts, floor, see_through, &mut remarks),
+                    fonts, floor, see_through, self.composed, &mut remarks),
             }
         }
         // **A plot with its legend on the left keeps its own y name** rather than

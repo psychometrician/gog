@@ -150,10 +150,14 @@ data(gm_asia) + line + x(year) + y(life) + color(country)
 
 *"Given the gm Asia table: lines, x is year, y is life, color by country."*
 
-The 33 lines cross each other, and among 33 colors many look almost the same. At
-this size the legend does not fit either, so gog leaves it out. The message
-above the plot offers one fix: `theme(height = )`, which gives the plot more
-room. In a **heatmap**, each country has a row of cells
+The 33 lines cross each other, and among 33 colors many look almost the same.
+The legend also does not fit at this size, so gog leaves it out, and the panel
+takes the legend's width. The message above the plot names two choices. Writing
+`legend = FALSE` in `color(country)` leaves the legend out without a message,
+and `theme(height = )` gives the plot more room.
+
+Neither choice makes 33 colors easier to distinguish. In a **heatmap**, each
+country has a row of cells
 and each year a column of cells. The color of each cell shows the life
 expectancy:
 

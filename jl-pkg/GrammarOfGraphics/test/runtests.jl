@@ -4171,6 +4171,26 @@ end
     @test !occursin(">G</text>", svg)
 end
 
+# A legend left out for height gives its width back: the panel takes the whole
+# width, as the plot with no key does, and the note names the channel to turn
+# off. Only a plot in an arrangement hears about the arrangement. The same block
+# runs in all four bindings.
+@testset "a legend left out for height gives its width back" begin
+    lt = (x = Float64.(1:150), y = Float64.((1:150) .% 7), g = ["place number $i" for i in 1:150])
+    clip(svg) = match(r"<clipPath[^>]*><rect([^>]*)>", svg).captures[1]
+    path, io = mktemp()
+    keyed = redirect_stderr(io) do
+        render_svg(data(lt) + point + x(:x) + y(:y) + color(:g))
+    end
+    close(io)
+    said = read(path, String)
+    plain = render_svg(data(lt) + point + x(:x) + y(:y))
+    @test clip(keyed) == clip(plain)
+    @test occursin("Set `legend` to false in `color(g)`", said)
+    @test !occursin("arrangement", said)
+    @test !occursin(">G</text>", keyed)
+end
+
 # A y name goes where its panel went: in `(a | b) / c` with `c` sharing a column
 # with `b`, the page moves `c`'s panel to run under `b`, and its name stayed at the
 # cell's edge, 450px away. The same block runs in all four bindings.

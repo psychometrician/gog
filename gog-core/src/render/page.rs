@@ -158,6 +158,7 @@ pub(crate) fn render_for(
         let drawn = SvgRenderer {
             fit: fits[i].clone(),
             pointer,
+            composed: true,
             ..SvgRenderer::for_theme(&specs[i].theme.resolved(), width_of(cell), height_of(cell))
         }
         .draw(&specs[i], data);

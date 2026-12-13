@@ -63,6 +63,7 @@ pub(super) fn legend_too_wide_across(
 /// width rule (`legend_too_wide`) read down instead of across.
 pub(super) fn legend_too_tall_across(
     legends: &[crate::render::legend::LegendBox], side: LegendSide, band: f64, height: f64,
+    composed: bool,
 ) -> Diagnostic {
     let all: Vec<&crate::render::legend::LegendBox> = legends.iter().collect();
     let (which, verb, it) = legends_named(&all);
@@ -72,27 +73,25 @@ pub(super) fn legend_too_tall_across(
         message: format!(
             "gog: the {which} {verb} {band:.0}px of height, and {place} the {height:.0}px plot \
              that would leave its panel shorter than that, so {it} left out and the panel takes \
-             the room. Give the plot more room with `theme(height = )` — in an arrangement \
-             that is a share of the arrangement, so the other plots have to give some up."
+             the room. {}",
+            crate::render::legend::ways_out(&all, "height", composed),
         ),
     }
 }
 
-pub(super) fn legend_too_wide(legends: &[crate::render::legend::LegendBox], widest: f64, width: f64) -> Diagnostic {
-    let names: Vec<String> = legends.iter().map(|b| format!("`{}`", b.called())).collect();
-    let (which, verb, it) = match names.as_slice() {
-        [one] => (format!("{one} legend"), "needs", "it was"),
-        [init @ .., last] => (format!("{} and {last} legends", init.join(", ")), "need", "they were"),
-        [] => (String::from("legend"), "needs", "it was"),
-    };
+pub(super) fn legend_too_wide(
+    legends: &[crate::render::legend::LegendBox], widest: f64, width: f64, composed: bool,
+) -> Diagnostic {
+    let all: Vec<&crate::render::legend::LegendBox> = legends.iter().collect();
+    let (which, verb, it) = legends_named(&all);
     Diagnostic {
         kind: crate::legality::DiagnosticKind::Assumption,
         message: format!(
             "gog: the {which} {verb} {widest:.0}px of width, and beside {} the {width:.0}px plot \
              would leave its panel narrower than that, so {it} left out and the panel takes \
-             the room. Give the plot more room with `theme(width = )` — in an arrangement \
-             that is a share of the arrangement, so the other plots have to give some up.",
-            if names.len() == 1 { "it" } else { "them" },
+             the room. {}",
+            if all.len() == 1 { "it" } else { "them" },
+            crate::render::legend::ways_out(&all, "width", composed),
         ),
     }
 }

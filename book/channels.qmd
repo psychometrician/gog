@@ -1345,8 +1345,11 @@ five continents are here. They continue on a new line when the plot is too
 narrow, and the panel then gets shorter instead of narrower. The legend of a
 continuous color is drawn horizontally there, with the smallest value on the
 left. A legend too big for the plot is left out rather than drawn outside the
-image. gog says so, and names the `theme()` width or height that would give it
-room.
+image, and the panel takes the legend's space. gog says so in a message, and the
+message offers two choices. Writing `legend = FALSE` in the channel it names,
+such as `color(country)`, leaves the legend out without a message ([Leaving a
+legend out](#leaving-a-legend-out)). Writing `theme(width = )` or
+`theme(height = )` gives the plot more room for the legend.
 
 ### Naming a legend {#naming-a-legend}
 

@@ -4837,6 +4837,23 @@ with contextlib.redirect_stderr(_said):
 assert "`G` legend needs" in _said.getvalue() and ">G</text>" not in _svg, _said.getvalue()
 ok("a legend too wide for its plot is left out and said")
 
+# --- A legend left out for height gives its width back -------------------------
+# The panel takes the whole width, as the plot with no key does, and the note
+# names the channel to turn off. Only a plot in an arrangement hears about the
+# arrangement. The same block runs in all four bindings.
+_lt = {"x": [float(i) for i in builtins.range(1, 151)],
+       "y": [float(i % 7) for i in builtins.range(1, 151)],
+       "g": [f"place number {i}" for i in builtins.range(1, 151)]}
+_said = io.StringIO()
+with contextlib.redirect_stderr(_said):
+    _keyed = render_svg(data(_lt, name="lt") + point + x(col.x) + y(col.y) + color(col.g))
+_plain = render_svg(data(_lt, name="lt") + point + x(col.x) + y(col.y))
+_clip = lambda svg: re.search(r"<clipPath[^>]*><rect([^>]*)>", svg).group(1)
+assert _clip(_keyed) == _clip(_plain), (_clip(_keyed), _clip(_plain))
+assert "Set `legend` to false in `color(g)`" in _said.getvalue(), _said.getvalue()
+assert "arrangement" not in _said.getvalue() and ">G</text>" not in _keyed, _said.getvalue()
+ok("a legend left out for height gives its width back")
+
 
 # --- A y name follows a panel a shared column moved ------------------------------
 # In `(a | b) / c` with `c` sharing a column with `b`, the page moves `c`'s panel

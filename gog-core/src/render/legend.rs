@@ -307,6 +307,11 @@ pub(crate) struct LegendBox {
     /// both keyed at 0.82, so a horizon chart's darkest key read paler than its
     /// band.
     pub(crate) opacity: Option<f64>,
+    /// The channel and the column this key decodes, set once every legend is
+    /// collected: what a note that leaves the key out names as the place to turn
+    /// it off (`color(country)`). A key carrying two channels names the first;
+    /// `legend` set to false on either leaves the key out ([`keyed`]).
+    pub(crate) key_of: Option<(Channel, String)>,
 }
 
 impl LegendBox {
@@ -513,7 +518,7 @@ pub(crate) fn collect_legends(
                 })
                 .collect();
             if !rows.is_empty() {
-                boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None,
+                boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None,
                                        opacity: layer.style.opacity });
                 decodes.push(vec![Channel::Color]);
                 columns.push(def.field.clone());
@@ -568,7 +573,7 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: layer.style.opacity });
             decodes.push(vec![Channel::Color]);
             columns.push(def.field.clone());
             keyed_color.push(def.field.clone());
@@ -658,7 +663,7 @@ pub(crate) fn collect_legends(
                 label: continuous_label(df, field, v, &format, largest),
                 swatch: LegendSwatch::ColorRect(ramp_at(&stops, sc.fraction(v))),
             }).collect();
-            boxes.push(LegendBox { title: auto_label(field), heading: None, rows, gradient: None, opacity: None });
+            boxes.push(LegendBox { title: auto_label(field), heading: None, key_of: None, rows, gradient: None, opacity: None });
             decodes.push(vec![Channel::Color]);
             columns.push(column.to_string());
             keyed_color.push(column.to_string());
@@ -684,7 +689,7 @@ pub(crate) fn collect_legends(
         };
         boxes.push(LegendBox {
             title,
-            heading: None,
+            heading: None, key_of: None,
             rows,
             // The strip runs from the smallest value at the bottom to the largest
             // at the top, as its labels do; on a reversed scale its colors run
@@ -736,7 +741,7 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: layer.style.opacity });
             // The one key for both when `color` maps the same column, so either
             // channel's written name names it.
             decodes.push(if colored { vec![Channel::Shape, Channel::Color] } else { vec![Channel::Shape] });
@@ -803,7 +808,7 @@ pub(crate) fn collect_legends(
             })
             .collect();
         if !rows.is_empty() {
-            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: layer.style.opacity });
+            boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: layer.style.opacity });
             decodes.push(if same { vec![Channel::Pattern, Channel::Color] } else { vec![Channel::Pattern] });
             columns.push(def.field.clone());
             keyed_pattern.push(def.field.clone());
@@ -834,7 +839,7 @@ pub(crate) fn collect_legends(
                 }).collect()),
             }
         }).collect();
-        boxes.push(LegendBox { title: auto_label(&def.field), heading: None, rows, gradient: None, opacity: None });
+        boxes.push(LegendBox { title: auto_label(&def.field), heading: None, key_of: None, rows, gradient: None, opacity: None });
         decodes.push(vec![Channel::Size]);
         columns.push(def.field.clone());
         keyed_size.push(def.field.clone());
@@ -894,7 +899,7 @@ pub(crate) fn collect_legends(
             decodes[at].push(Channel::Opacity);
             continue;
         }
-        boxes.push(LegendBox { title, heading: None, rows, gradient: None, opacity: None });
+        boxes.push(LegendBox { title, heading: None, key_of: None, rows, gradient: None, opacity: None });
         decodes.push(vec![Channel::Opacity]);
         columns.push(def.field.clone());
     }
@@ -915,6 +920,7 @@ pub(crate) fn collect_legends(
         b.heading = channels.iter()
             .find_map(|c| crate::legality::legend_name(spec, c, column))
             .map(str::to_string);
+        b.key_of = channels.first().map(|c| (c.clone(), column.clone()));
     }
 
     boxes
@@ -1013,6 +1019,118 @@ fn drawn_categories(whole: Option<&Whole<'_>>, df: &DataFrame, field: &str) -> V
     }
 }
 
+/// Where one legend of a column is drawn, or why it is not.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Placed {
+    /// Drawn with its top at `y`, its rows at `squeeze` of their natural height
+    /// (1.0 unless a gradient gave some up to fit).
+    Drawn { y: f64, squeeze: f64 },
+    /// Left out: it needs `need` px of height and `room` are left, both whole.
+    Left { need: f64, room: f64 },
+}
+
+/// **Which legends of a column fit, and where** (ruled 2026-12-12): the keep
+/// test of [`write_legends`] as a question with no drawing in it, so the
+/// renderer can ask it before the panels are laid out. A legend left out for
+/// height kept the width set aside for it, an empty band beside a narrower
+/// panel: `color(country)` on 142 countries dropped its key and left 227 of
+/// 800px blank. The width rule already gave its room back to the panels,
+/// and the height rule now does the same, through this.
+///
+/// The legends stack from `top` down, each a [`LEGEND_BOX_GAP`] below the last
+/// one drawn; a legend left out takes no room, so one below it may still fit.
+pub(crate) fn place_column(boxes: &[LegendBox], fonts: (f64, f64), top: f64, bottom: f64) -> Vec<Placed> {
+    let (font_sm, font_md) = fonts;
+    let mut cur_y = top;
+    boxes.iter().map(|lb| {
+        // Everything in a box that is not rows: two paddings, the title, and
+        // the gap above the separator. Fixed — shrinking a title to fit a panel
+        // is how a legend becomes unreadable while still technically being
+        // drawn. A legend whose name was left out has no title to hold.
+        let head = lb.head_h(font_md);
+        let overhead = LEGEND_PADDING + head + LEGEND_PADDING;
+        let remaining = bottom - cur_y;
+        let natural = lb.height(font_md);
+        let natural_rows = (natural - overhead).max(1.0);
+        let available_rows = remaining - overhead;
+
+        // How far the rows may be compressed. A row still has to hold its own
+        // label, and for a gradient that is all it holds, so the floor is the
+        // text itself plus enough air to keep two labels apart.
+        let min_row = estimate_cap_height(font_sm) + 6.0;
+        let n_rows = lb.rows.len().max(1) as f64;
+        let squeezable = lb.gradient.is_some();
+        let floor_rows = if squeezable { min_row * n_rows } else { natural_rows };
+
+        // **Decided on whole pixels, the numbers the note prints** (ruled
+        // 2026-12-04). Compared unrounded, a legend 0.6px short of its room was
+        // left out under a note that it needed 137px and had room for 137, which
+        // contradicts itself. A shortfall under a pixel reaches only into the
+        // canvas's padding below `bottom`, where nobody can see it, so the legend
+        // is drawn; one a whole pixel short is left out, and its note then always
+        // shows a need larger than the room.
+        let (need, room) = ((floor_rows + overhead).round(), remaining.round());
+        if room < need {
+            return Placed::Left { need, room };
+        }
+        // 1.0 whenever the legend fits, so nothing that fits today moves.
+        let squeeze = if squeezable { (available_rows / natural_rows).min(1.0) } else { 1.0 };
+        let y = cur_y;
+        cur_y += overhead + natural_rows * squeeze + LEGEND_BOX_GAP;
+        Placed::Drawn { y, squeeze }
+    }).collect()
+}
+
+/// The note for a legend too tall for the room beside its plot.
+///
+/// Two ways out, the usable one first. A key with more entries than a plot has
+/// height (142 countries need 2,877px) is turned off on its channel, which is
+/// also the way to say it is not wanted; a taller plot is the way to keep it.
+/// Only a plot composed into an arrangement hears that its room is a share of
+/// the arrangement's.
+pub(crate) fn legend_too_tall(lb: &LegendBox, need: f64, room: f64, composed: bool) -> Diagnostic {
+    Diagnostic {
+        kind: DiagnosticKind::Assumption,
+        message: format!(
+            "gog: the `{}` legend needs {need}px of height and there is room for {room}, so it \
+             was left out and the panel takes the room. {}",
+            lb.called(), ways_out(&[lb], "height", composed),
+        ),
+    }
+}
+
+/// How a note that left keys out ends: turn each off on the channel that names
+/// it, which is also how to say it is not wanted, or give the plot more room
+/// along `dimension` (`theme(width = )` or `theme(height = )`). A key that
+/// decodes no channel the author wrote has no switch to name, and hears only the
+/// second.
+pub(crate) fn ways_out(boxes: &[&LegendBox], dimension: &str, composed: bool) -> String {
+    let calls: Vec<String> = boxes.iter()
+        .filter_map(|b| b.key_of.as_ref())
+        .map(|(c, column)| format!("`{}({column})`", crate::legality::channel_name(c)))
+        .collect();
+    let them = if boxes.len() == 1 { "it" } else { "them" };
+    let grow = format!("the plot more room with `theme({dimension} = )`{}", share_clause(composed));
+    match calls.as_slice() {
+        [] => format!("Give {grow}."),
+        [one] => format!("Set `legend` to false in {one} to leave {them} out without this note, or give {grow}."),
+        [init @ .., last] => format!(
+            "Set `legend` to false in {} and {last} to leave {them} out without this note, or give {grow}.",
+            init.join(", "),
+        ),
+    }
+}
+
+/// What a note asking for more room adds when the plot is one cell of an
+/// arrangement, and nothing when it is drawn alone.
+pub(crate) fn share_clause(composed: bool) -> &'static str {
+    match composed {
+        true => ", which here is a share of the arrangement, so the other plots have to give \
+                 some up",
+        false => "",
+    }
+}
+
 /// Draw the legend panel to the right of the plot area.
 ///
 /// A free function taking the font sizes rather than a method: the only thing
@@ -1050,6 +1168,9 @@ pub(crate) fn write_legends(
     // The figure paints nothing behind itself (a `transparent` background), so
     // the card each key sits on paints nothing either and keeps only its outline.
     see_through: bool,
+    // One cell of an arrangement: a note that asks for more room says the room
+    // is a share of the arrangement.
+    composed: bool,
     remarks: &mut Vec<Diagnostic>,
 ) {
     let (font_sm, font_md) = fonts;
@@ -1057,59 +1178,19 @@ pub(crate) fn write_legends(
             .map(|b| b.width(font_sm, font_md))
             .fold(0.0_f64, f64::max);
 
-        let mut cur_y = top;
         let title_cap_h = estimate_cap_height(font_md);
 
-        for lb in boxes {
-            // Everything in a box that is not rows: two paddings, the title, and
-            // the gap above the separator. Fixed — shrinking a title to fit a panel
-            // is how a legend becomes unreadable while still technically being
-            // drawn. A legend whose name was left out has no title to hold.
+        for (lb, placed) in boxes.iter().zip(place_column(boxes, fonts, top, bottom)) {
+            let (cur_y, squeeze) = match placed {
+                Placed::Drawn { y, squeeze } => (y, squeeze),
+                Placed::Left { need, room } => {
+                    remarks.push(legend_too_tall(lb, need, room, composed));
+                    continue;
+                }
+            };
             let head = lb.head_h(font_md);
             let overhead = LEGEND_PADDING + head + LEGEND_PADDING;
-            let remaining = bottom - cur_y;
-            if remaining < 20.0 { break; }
-            let natural = lb.height(font_md);
-            let natural_rows = (natural - overhead).max(1.0);
-            let available_rows = remaining - overhead;
-
-            // How far the rows may be compressed. A row still has to hold its own
-            // label, and for a gradient that is all it holds, so the floor is the
-            // text itself plus enough air to keep two labels apart.
-            let min_row = estimate_cap_height(font_sm) + 6.0;
-            let n_rows = lb.rows.len().max(1) as f64;
-            let squeezable = lb.gradient.is_some();
-            let floor_rows = if squeezable { min_row * n_rows } else { natural_rows };
-
-            // **Decided on whole pixels, the numbers the note prints** (ruled
-            // 2026-12-04). Compared unrounded, a legend 0.6px short of its room was
-            // left out under a note that it needed 137px and had room for 137, which
-            // contradicts itself. A shortfall under a pixel reaches only into the
-            // canvas's padding below `bottom`, where nobody can see it, so the legend
-            // is drawn; one a whole pixel short is left out, and its note then always
-            // shows a need larger than the room.
-            let (need, room) = ((floor_rows + overhead).round(), remaining.round());
-            if room < need {
-                remarks.push(Diagnostic {
-                    kind: DiagnosticKind::Assumption,
-                    message: format!(
-                        "gog: the `{}` legend needs {need}px of height and there is room for \
-                         {room}, so it was left out rather than drawn over the edge of the \
-                         plot. Give the plot more room with `theme(height = )` — in an \
-                         arrangement that is a share of the arrangement, so the other plots \
-                         have to give some up.",
-                        lb.called(),
-                    ),
-                });
-                continue;
-            }
-
-            // 1.0 whenever the legend fits, so nothing that fits today moves.
-            let squeeze = if squeezable {
-                (available_rows / natural_rows).min(1.0)
-            } else {
-                1.0
-            };
+            let natural_rows = (lb.height(font_md) - overhead).max(1.0);
             let ramp_row_h = LEGEND_RAMP_ROW_H * squeeze;
             let box_h = overhead + natural_rows * squeeze;
 
@@ -1194,8 +1275,6 @@ pub(crate) fn write_legends(
                 row_y += row_h;
             }
             writeln!(svg, "  </g>").unwrap();
-
-            cur_y += box_h + LEGEND_BOX_GAP;
         }
     }
 

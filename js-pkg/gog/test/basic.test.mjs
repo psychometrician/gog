@@ -4648,6 +4648,28 @@ test("a legend too wide for its plot is left out and said", () => {
   assert.ok(!svg.includes(">G</text>"));
 });
 
+// A legend left out for height gives its width back: the panel takes the whole
+// width, as the plot with no key does, and the note names the channel to turn
+// off. Only a plot in an arrangement hears about the arrangement. The same block
+// runs in all four bindings.
+test("a legend left out for height gives its width back", () => {
+  const n = Array.from({ length: 150 }, (_, i) => i + 1);
+  const lt = { x: n, y: n.map((i) => i % 7), g: n.map((i) => `place number ${i}`) };
+  const clip = (svg) => svg.match(/<clipPath[^>]*><rect([^>]*)>/)[1];
+  const write = process.stderr.write;
+  let said = "";
+  process.stderr.write = (chunk) => { said += chunk; return true; };
+  let keyed;
+  try {
+    keyed = render_svg(plot(data(lt), point, x(col.x), y(col.y), color(col.g)));
+  } finally { process.stderr.write = write; }
+  const plain = render_svg(plot(data(lt), point, x(col.x), y(col.y)));
+  assert.equal(clip(keyed), clip(plain));
+  assert.ok(said.includes("Set `legend` to false in `color(g)`"), said);
+  assert.ok(!said.includes("arrangement"), said);
+  assert.ok(!keyed.includes(">G</text>"));
+});
+
 // A y name goes where its panel went: in `(a | b) / c` with `c` sharing a column
 // with `b`, the page moves `c`'s panel to run under `b`, and its name stayed at the
 // cell's edge, 450px away. The same block runs in all four bindings.
