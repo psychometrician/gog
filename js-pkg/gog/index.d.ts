@@ -1609,7 +1609,8 @@ export declare const surface: Atom;
  *   units: `bin({ width: 5 })`. Not together with `bins`.
  * @param {"rect"|"hex"} [options.tiling] How the plane is cut when both
  *   positions are binned: `"rect"` (the default) or `"hex"`, as in
- *   `layer(zone, bin({ tiling: "hex" }))`.
+ *   `layer(zone, bin({ tiling: "hex" }))`. In the cube, where
+ *   `layer(bar, bin)` cuts the floor, only `"rect"` is drawn.
  * @returns {Atom} The transform, with its bins chosen.
  *
  * @example
@@ -1638,7 +1639,8 @@ export declare const bin: Atom & {
     width?: number;
     /**
      * How the plane is cut when both positions are binned: `"rect"` (the
-     * default) or `"hex"`, as in `layer(zone, bin({ tiling: "hex" }))`.
+     * default) or `"hex"`, as in `layer(zone, bin({ tiling: "hex" }))`. In the
+     * cube, where `layer(bar, bin)` cuts the floor, only `"rect"` is drawn.
      */
     tiling?: "rect" | "hex";
   }): Atom;
@@ -1655,7 +1657,8 @@ export declare const bin: Atom & {
     width?: number;
     /**
      * How the plane is cut when both positions are binned: `"rect"` (the
-     * default) or `"hex"`, as in `layer(zone, bin({ tiling: "hex" }))`.
+     * default) or `"hex"`, as in `layer(zone, bin({ tiling: "hex" }))`. In the
+     * cube, where `layer(bar, bin)` cuts the floor, only `"rect"` is drawn.
      */
     tiling?: "rect" | "hex";
   }): Atom;

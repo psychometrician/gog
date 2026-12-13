@@ -10446,3 +10446,22 @@ local({
   cat("PASS: ridgelines side by side share one slot range, a step outline keeps its edges,",
       "and an ogive ends at its total\n")
 })
+
+# ---------------------------------------------------------------------------
+# In the cube a binned bar cuts the floor into square cells, so `tiling = "rect"`
+# draws the same plot as no tiling, and `"hex"` is refused as a column this engine
+# does not draw, never with the interval reason a flat histogram gets. The same
+# block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(a = (1:60) %% 9, b = (1:60) %% 7)
+  plain <- render_svg(data(t) + bar * bin + x(a) + y(b) + space())
+  rect <- render_svg(data(t) + bar * bin(tiling = "rect") + x(a) + y(b) + space())
+  if (!identical(plain, rect)) stop("FAIL: tiling = \"rect\" in the cube should draw as no tiling does")
+  m <- refuses("a hexagonal column in the cube",
+               render_svg(data(t) + bar * bin(tiling = "hex") + x(a) + y(b) + space()),
+               "square cells")
+  if (grepl("bins one axis", m, fixed = TRUE))
+    stop("FAIL: the cube's tiling refusal should not give the interval reason: ", m)
+  cat("PASS: a tiling in the cube is answered for the square cells it cuts\n")
+})

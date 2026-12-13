@@ -306,6 +306,16 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **In the cube, `tiling = "rect"` draws, and `"hex"` has its own refusal.** In
+  the cube, `bar * bin` cuts the floor into square cells. A tiling there was
+  refused as on a flat histogram, with the reason that a `bar` bins one axis,
+  and `tiling = "rect"` was refused too, although square cells are what the
+  plot draws without a tiling. `"rect"` now draws the same plot as no tiling, on
+  a `bar`, `point` or `surface` in the cube. On a cube's floor of two
+  continuous columns, `"hex"` is refused because `bin` cuts that floor into
+  square cells; the message offers square cells, or flat hexagons with
+  `zone * bin(tiling = "hex")`.
+
 - **When a legend is too tall to draw, the panel takes the legend's width.** A
   legend too tall for the plot was left out, but the width kept for it stayed
   empty. With `color(country)` on the 142 countries of `gapminder_2007`, more

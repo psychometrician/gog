@@ -7309,3 +7309,22 @@ test("ridgelines side by side share one slot range, a step outline keeps its edg
   assert.ok(ys[ys.length - 1] === Math.min(...ys) && ys[0] === Math.max(...ys),
     `an ogive should start on the baseline and end at its total: ${ys}`);
 });
+
+// In the cube a binned bar cuts the floor into square cells, so `tiling: "rect"`
+// draws the same plot as no tiling, and `"hex"` is refused as a column this engine
+// does not draw, never with the interval reason a flat histogram gets. The same
+// block runs in all four bindings.
+test("a tiling in the cube is answered for the square cells it cuts", () => {
+  const n = Array.from({ length: 60 }, (_, i) => i + 1);
+  const tc = data({ a: n.map((i) => i % 9), b: n.map((i) => i % 7) });
+  assert.equal(render_svg(plot(tc, layer(bar, bin), x(col.a), y(col.b), space())),
+    render_svg(plot(tc, layer(bar, bin({ tiling: "rect" })), x(col.a), y(col.b), space())));
+  assert.throws(
+    () => render_svg(plot(tc, layer(bar, bin({ tiling: "hex" })), x(col.a), y(col.b), space())),
+    (error) => {
+      assert.ok(error instanceof GogError, `not a GogError: ${error}`);
+      assert.match(error.message, /square cells/);
+      assert.doesNotMatch(error.message, /bins one axis/);
+      return true;
+    });
+});

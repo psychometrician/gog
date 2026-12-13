@@ -6711,3 +6711,21 @@ end
     ys = [p[2] for p in points_of(render_svg(data(g) + step * bin * cumulative + x(:life)))]
     @test ys[end] == minimum(ys) && ys[1] == maximum(ys)
 end
+
+# In the cube a binned bar cuts the floor into square cells, so `tiling = "rect"`
+# draws the same plot as no tiling, and `"hex"` is refused as a column this engine
+# does not draw, never with the interval reason a flat histogram gets. The same
+# block runs in all four bindings.
+@testset "a tiling in the cube is answered for the square cells it cuts" begin
+    tc = (a = Float64.((1:60) .% 9), b = Float64.((1:60) .% 7))
+    @test render_svg(data(tc) + bar * bin + x(:a) + y(:b) + space()) ==
+          render_svg(data(tc) + bar * bin(tiling = "rect") + x(:a) + y(:b) + space())
+    said = try
+        render_svg(data(tc) + bar * bin(tiling = "hex") + x(:a) + y(:b) + space())
+        ""
+    catch error
+        sprint(showerror, error)
+    end
+    @test occursin("square cells", said)
+    @test !occursin("bins one axis", said)
+end

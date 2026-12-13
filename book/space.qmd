@@ -1247,6 +1247,20 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
 
 The message says to use `color()` to tell the groups apart in the cube.
 
+In the cube, `bin(tiling = "hex")` is refused. There `bin` cuts the floor into
+square cells, as in [The 3-D histogram](#the-3-d-histogram). Hexagonal cells
+need bars with a hexagon as their base, and gog does not draw those:
+
+```{r}
+#| error: true
+data(gm_all) + bar * bin(20, tiling = "hex") + x(gdp, scale = "log") + y(life) +
+  space()
+```
+
+The message offers two ways: drop the tiling for square cells, or draw the
+hexagons flat with `zone * bin(tiling = "hex")`, each colored by its count
+([Hexagons: the other mesh](marks/zone.qmd#hexagons-the-other-mesh)).
+
 Every refusal above comes with a message that says why. gog refuses these
 sentences rather than draw a plot with one of your columns left out.
 

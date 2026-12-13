@@ -975,7 +975,8 @@ curve draws on the same axis.
   `bin(width = 5)`. Give `bins` or `width`, not both.
 - `tiling`: how the plane is cut when both axes are binned: `"rect"` (the
   default) or `"hex"`. Only for bins in two dimensions:
-  `zone * bin(tiling = "hex")`.
+  `zone * bin(tiling = "hex")`. In the cube, where `bar * bin` cuts the
+  floor, only `"rect"` is drawn.
 
 Returns an [`Atom`](@ref) that `*` joins to a mark.
 

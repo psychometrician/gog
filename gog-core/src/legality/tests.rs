@@ -12720,6 +12720,44 @@ fn a_tiling_is_validated_and_belongs_to_a_mark_with_a_plane() {
         "a tiling on a histogram is refused toward `zone`: {:?}", msgs(&d));
 }
 
+/// **In the cube a binned bar cuts the floor, so its tiling is not an interval's**
+/// (ruled 2026-12-12). `bar * bin + space()` cuts `x` and `y` into square cells,
+/// and the refusal said "a `bar` bins one axis" there, refusing even `"rect"`, the
+/// mesh it draws without the argument. `"rect"` now passes on every mark that
+/// stands a count up from the floor; `"hex"` is grammar the engine does not draw,
+/// Unsupported with the flat hexagons as the way. A floor with a categorical side
+/// keeps the mixed mesh's own refusal, offering no plane.
+#[test]
+fn a_tiling_in_the_cube_is_answered_for_the_cells_it_cuts() {
+    let cube = |mark: Mark, tiling: &str, y: &str| {
+        let mut l = Layer::new(mark).transform(Transform::Bin);
+        l.bin = Some(crate::ir::BinSpec {
+            bins: None, width: None, tiling: Some(tiling.to_string()),
+        });
+        check(&PlotSpec::new().data("t").x("gdp").y(y).layer(l)
+            .coord(CoordSpace::Space(crate::ir::SpaceView::default())), &data())
+    };
+    for mark in [Mark::Bar, Mark::Point, Mark::Surface] {
+        let rect = cube(mark.clone(), "rect", "life");
+        assert!(!rect.iter().any(|x| x.is_fatal()),
+            "`{mark:?} * bin(tiling = \"rect\")` in the cube draws: {:?}", msgs(&rect));
+        let hex = cube(mark.clone(), "hex", "life");
+        assert!(hex.iter().any(|x| x.kind == DiagnosticKind::Unsupported
+            && x.message.contains("square cells")
+            && x.message.contains("zone * bin(tiling = \"hex\")")),
+            "a hexagonal column is not drawn: {:?}", msgs(&hex));
+        assert!(!hex.iter().any(|x| x.message.contains("bins one axis")),
+            "and the interval reason is not given: {:?}", msgs(&hex));
+    }
+    let mixed = cube(Mark::Bar, "hex", "region");
+    assert!(mixed.iter().any(|x| x.kind == DiagnosticKind::Illegal
+        && x.message.contains("an order, not a distance")
+        && !x.message.contains("bind continuous columns")),
+        "the mixed floor keeps its own reason and offers no plane: {:?}", msgs(&mixed));
+    assert!(!mixed.iter().any(|x| x.message.contains("square cells")),
+        "one refusal for one mistake: {:?}", msgs(&mixed));
+}
+
 #[test]
 fn a_rule_takes_no_transform_and_no_second_position() {
     // Two facts that are the mark's definition seen from other axes of the

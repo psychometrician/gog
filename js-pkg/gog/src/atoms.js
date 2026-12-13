@@ -1373,7 +1373,8 @@ export const cumulative = callableAtom(
  *   units: `bin({ width: 5 })`. Not together with `bins`.
  * @param {"rect"|"hex"} [options.tiling] How the plane is cut when both
  *   positions are binned: `"rect"` (the default) or `"hex"`, as in
- *   `layer(zone, bin({ tiling: "hex" }))`.
+ *   `layer(zone, bin({ tiling: "hex" }))`. In the cube, where
+ *   `layer(bar, bin)` cuts the floor, only `"rect"` is drawn.
  * @returns {Atom} The transform, with its bins chosen.
  *
  * @example

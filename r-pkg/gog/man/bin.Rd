@@ -14,7 +14,8 @@ Mutually exclusive with \code{bins}.}
 
 \item{tiling}{How the plane is partitioned when both axes are cut:
 \code{"rect"} (the default) or \code{"hex"}. Two-dimensional bins only —
-\code{zone * bin(tiling = "hex")}.}
+\code{zone * bin(tiling = "hex")}. In the cube, where \code{bar * bin} cuts the
+floor, only \code{"rect"} is drawn.}
 
 \item{...}{Not used. Any argument here is refused with direction.}
 }

@@ -378,7 +378,7 @@ data(thermals) + bar + x(east) + y(north) + z(altitude) + color(glider) +
 
 *"thermals에서: bar, x는 east, y는 north, z는 altitude, color는 glider별, size는 1."*
 
-Alpha는 가운데에서 330미터 떨어진 곳을, Bravo는 165미터 떨어진 곳을 돌았으므로, 바깥 고리가 Alpha이고 안쪽 고리가 Bravo입니다. Bravo는 2,513미터까지 올라가 Alpha의 2,084미터보다 더 높이 올랐습니다. `size(<열>)`을 쓰면 굵기에 열을 연결하여 행마다 굵기를 다르게 그립니다. 선이 아닌 막대는 자리의 폭이 곧 막대의 폭이므로, 이렇게 선으로 그리는 막대가 아니면 gog는 `size`를 거부합니다.
+Alpha는 가운데에서 330미터 떨어진 곳을, Bravo는 165미터 떨어진 곳을 돌았으므로, 바깥 고리가 Alpha이고 안쪽 고리가 Bravo입니다. Bravo는 2,513미터까지 올라가 Alpha의 2,084미터보다 더 높이 올랐습니다. `size(<column>)`을 쓰면 굵기에 열을 연결하여 행마다 굵기를 다르게 그립니다. 선이 아닌 막대는 자리의 폭이 곧 막대의 폭이므로, 이렇게 선으로 그리는 막대가 아니면 gog는 `size`를 거부합니다.
 
 막대는 바닥의 한 자리에서 셋째 숫자를 나타내므로, **3차원 stem plot**이 됩니다. 바닥에 범주가 놓인 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서는 줄기를 그리려고 `gap = 0.99`를 준 `bar * mean`을 썼습니다. 바닥에 숫자가 놓이면 그냥 `bar`가 줄기가 됩니다. `point` 레이어도 같은 세 위치를 받으므로, 막대마다 꼭대기에 점을 찍습니다. `gm_populous`에는 2007년에 인구가 가장 많았던 열 나라가 들어 있습니다.
 
@@ -693,6 +693,16 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
 ```
 
 거부 메시지에는 정육면체에서 집단을 구별하려면 `color()`를 쓰라는 안내가 나옵니다.
+
+정육면체에서는 `bin(tiling = "hex")`를 쓸 수 없습니다. 정육면체에서 `bin`은 [3차원 histogram](#the-3-d-histogram)에서처럼 바닥을 정사각형 칸으로 나눕니다. 칸을 육각형으로 나누려면 밑면이 육각형인 막대를 그려야 하는데, gog는 이런 막대를 그리지 않습니다.
+
+```{r}
+#| error: true
+data(gm_all) + bar * bin(20, tiling = "hex") + x(gdp, scale = "log") + y(life) +
+  space()
+```
+
+거부 메시지에는 두 가지 방법이 나옵니다. tiling을 빼면 칸이 정사각형으로 그려지고, `zone * bin(tiling = "hex")`를 쓰면 육각형을 평면에 그리고 칸마다 개수를 색으로 나타냅니다([육각형으로 나눈 mesh](marks/zone.qmd#hexagons-the-other-mesh)).
 
 앞에서 본 거부에는 모두 이유를 밝힌 메시지가 함께 나왔습니다. gog는 여러분이 적은 열 가운데 하나를 뺀 채 그래프를 그리지 않고, 이런 문장을 거부합니다.
 

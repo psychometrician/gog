@@ -10,9 +10,17 @@ use super::*;
 /// one-dimensional bin** is the interesting refusal: `bar * bin(tiling = "hex")`
 /// is not a typo, it is a reasonable guess about what the parameter means, and
 /// the honest answer is that a 1-D bin's cells are *intervals* and an interval
-/// has no shape. Only a mark that bins in two dimensions has a plane to tile,
-/// and today that is `zone`. Saying so points at the plot the user wanted rather
-/// than at their spelling.
+/// has no shape. Only a mark that bins in two dimensions has a plane to tile:
+/// `zone` anywhere, and in the cube or on a globe the marks that stand a count
+/// up from the floor (`legality::cuts_both_positions`). Saying so points at the
+/// plot the user wanted rather than at their spelling.
+///
+/// **In the cube the reason is the engine's, not the grammar's** (ruled
+/// 2026-12-12). `bar * bin + space()` cuts `x` and `y` into the floor's cells, so
+/// "a `bar` bins one axis" was false there, and it refused `tiling = "rect"`,
+/// the mesh the plot draws without it. A hexagonal column is a plot the grammar
+/// can say, so `"hex"` is Unsupported there, pointed at square columns or at the
+/// flat hexagons; `"rect"` draws as no tiling does.
 pub(super) fn check_tiling(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
 ) {
@@ -35,10 +43,38 @@ pub(super) fn check_tiling(
     // **A spike on the globe bins both positions** (ruled 2026-12-05), so the
     // interval reason below is not true of it. Its hexagon is refused for the
     // earth's reason, in `check_globe`, and once is enough.
-    if layer.mark == Mark::Bar && space_of(spec) == SpaceKind::Globe {
+    let space = space_of(spec);
+    if layer.mark == Mark::Bar && space == SpaceKind::Globe {
         return;
     }
-    if layer.mark != Mark::Zone {
+    // **A mark that stands a count up from the cube's floor bins both positions
+    // too** (ruled 2026-12-12): its cells are squares, so `"rect"` is the mesh it
+    // already draws, and a hexagonal column is grammar this engine does not draw.
+    // A floor with a categorical side is the mixed mesh below, refused there in
+    // its own words, since the flat hexagons this note offers refuse it too.
+    let cube = layer.mark != Mark::Zone && space == SpaceKind::Space
+        && crate::legality::cuts_both_positions(&layer.mark, space);
+    let slotted = |ch: &Channel| df.is_some_and(|df| {
+        spec.position_for(layer, ch).and_then(|c| actual_type(df, &c.field)) == Some(VarType::Discrete)
+    });
+    let mixed = slotted(&Channel::X) != slotted(&Channel::Y);
+    if cube && !mixed {
+        if tiling != "rect" {
+            let m = mark_name(&layer.mark);
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Unsupported,
+                message: format!(
+                    "gog: `{m} * bin(tiling = \"{tiling}\")` in the cube is valid grammar, but \
+                     this engine does not draw it: in the cube, `bin` cuts the floor into \
+                     square cells and draws each count as a height along `z`. Drop the tiling for \
+                     square cells, or draw the hexagons flat with \
+                     `zone * bin(tiling = \"{tiling}\")`, each colored by its count."
+                ),
+            });
+        }
+        return;
+    }
+    if layer.mark != Mark::Zone && !cube {
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
@@ -61,10 +97,6 @@ pub(super) fn check_tiling(
     // to be regular with respect to. The cells of a mixed mesh are rectangles by
     // construction, which is what `"rect"` already says, so only a non-rectangular
     // tiling is refused here.
-    let Some(df) = df else { return };
-    let slotted = |ch: &Channel| {
-        spec.position_for(layer, ch).and_then(|c| actual_type(df, &c.field)) == Some(VarType::Discrete)
-    };
     let cat = match (slotted(&Channel::X), slotted(&Channel::Y)) {
         (true, false) => "x",
         (false, true) => "y",
@@ -74,6 +106,15 @@ pub(super) fn check_tiling(
         _ => return,
     };
     if tiling != "rect" {
+        // In the cube a plane of two numbers draws square cells too, so a plane is
+        // offered only on a flat plot.
+        let plane = match cube {
+            true => String::new(),
+            false => format!(
+                ", or bind continuous columns to both axes for `bin(tiling = \"{tiling}\")` \
+                 to have a plane to cut"
+            ),
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
@@ -81,8 +122,7 @@ pub(super) fn check_tiling(
                  categorical — its slots are an order, not a distance, so there is nothing \
                  for a hexagon to be regular against. This plot is the mixed mesh: one axis \
                  cut into cells, one row of them per category, and its cells are rectangles \
-                 by construction. Drop the tiling, or bind continuous columns to both axes for \
-                 `bin(tiling = \"{tiling}\")` to have a plane to cut."
+                 by construction. Drop the tiling{plane}."
             ),
         });
     }

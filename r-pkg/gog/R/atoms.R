@@ -449,7 +449,8 @@ edge <- structure(list(type = "mark", mark = "edge"), class = "gog_atom")
 #'   Mutually exclusive with `bins`.
 #' @param tiling How the plane is partitioned when both axes are cut:
 #'   `"rect"` (the default) or `"hex"`. Two-dimensional bins only —
-#'   `zone * bin(tiling = "hex")`.
+#'   `zone * bin(tiling = "hex")`. In the cube, where `bar * bin` cuts the
+#'   floor, only `"rect"` is drawn.
 #' @param ...   Not used. Any argument here is refused with direction.
 #' @return A `gog_atom` joined to a mark with `*`.
 #' @examples

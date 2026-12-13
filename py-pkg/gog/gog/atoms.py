@@ -898,6 +898,7 @@ bin = with_help(_Bin("transform", transform="bin"), """
     tiling : str, optional
         How the plane is cut when both axes are binned: "rect" (the default)
         or "hex". Two-dimensional bins only: `zone * bin(tiling="hex")`.
+        In the cube, where `bar * bin` cuts the floor, only "rect" is drawn.
 
     Returns
     -------

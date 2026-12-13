@@ -7763,3 +7763,20 @@ assert _ys[-1] == builtins.min(_ys) and _ys[0] == builtins.max(_ys), \
     f"an ogive should start on the baseline and end at its total: {_ys}"
 ok("ridgelines side by side share one slot range, a step outline keeps its edges, and an ogive "
    "ends at its total")
+
+# --- A tiling in the cube --------------------------------------------------------
+# In the cube a binned bar cuts the floor into square cells, so `tiling="rect"`
+# draws the same plot as no tiling, and `"hex"` is refused as a column this engine
+# does not draw, never with the interval reason a flat histogram gets. The same
+# block runs in all four bindings.
+_tc = {"a": [float(i % 9) for i in builtins.range(1, 61)],
+       "b": [float(i % 7) for i in builtins.range(1, 61)]}
+assert render_svg(data(_tc, name="tc") + bar * bin + x(col.a) + y(col.b) + space()) == \
+    render_svg(data(_tc, name="tc") + bar * bin(tiling="rect") + x(col.a) + y(col.b) + space()), \
+    'tiling="rect" in the cube should draw as no tiling does'
+try:
+    render_svg(data(_tc, name="tc") + bar * bin(tiling="hex") + x(col.a) + y(col.b) + space())
+    raise AssertionError("a hexagonal column in the cube should be refused")
+except GogError as _e:
+    assert "square cells" in str(_e) and "bins one axis" not in str(_e), str(_e)
+ok("a tiling in the cube is answered for the square cells it cuts")
