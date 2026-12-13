@@ -2289,16 +2289,35 @@ pub(super) fn check_cube_footprint(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
         let (lo, hi) = layer.bounds.as_ref()
             .map(|b| (b.lower.as_deref().unwrap_or("<low>"), b.upper.as_deref().unwrap_or("<high>")))
             .unwrap_or(("<low>", "<high>"));
-        let x = spec.position_for(layer, &Channel::X).map_or("<a>", |d| d.field.as_str());
-        let y = spec.position_for(layer, &Channel::Y).map_or("<b>", |d| d.field.as_str());
+        let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str());
+        let y = spec.position_for(layer, &Channel::Y).map(|d| d.field.as_str());
+        // A facet names its panels, so it is offered only on a column of categories;
+        // on numbers or dates it was refused in turn (ruled 2026-12-13). A number or
+        // a date that is not split goes on `opacity`, which an `interval` takes for
+        // numbers (its `color` takes categories).
+        let cat = |f: &str| df.str_col(f).is_some();
+        let flat = match (x, y) {
+            (Some(x), Some(y)) if cat(y) => format!(
+                "Draw the whiskers flat, one panel for each `{y}`: \
+                 `interval * bounds({lo}, {hi}) + x({x}) | facet({y})`."),
+            (Some(x), Some(y)) if cat(x) => format!(
+                "Draw the whiskers flat, one panel for each `{x}`: \
+                 `interval * bounds({lo}, {hi}) + x({y}) | facet({x})`."),
+            (Some(x), Some(y)) => format!(
+                "Draw the whiskers flat, with `{y}` as their opacity: \
+                 `interval * bounds({lo}, {hi}) + x({x}) + opacity({y})`."),
+            (Some(a), None) | (None, Some(a)) => format!(
+                "Draw the whiskers flat: `interval * bounds({lo}, {hi}) + x({a})`."),
+            (None, None) => format!(
+                "Draw the whiskers flat: `interval * bounds({lo}, {hi}) + x(<column>)`."),
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Unsupported,
             message: format!(
                 "gog: `interval * bounds` in the cube is valid grammar, but this engine does \
                  not draw it: in the cube a whisker spans `z`, and this engine computes that \
                  span with `range`, `confidence` or `deviation`, never from two columns you \
-                 name. Draw the whiskers flat, one panel for each `{y}`: \
-                 `interval * bounds({lo}, {hi}) + x({x}) | facet({y})`."
+                 name. {flat}"
             ),
         });
         return;
@@ -2325,6 +2344,36 @@ pub(super) fn check_cube_footprint(out: &mut Vec<Diagnostic>, spec: &PlotSpec, d
         || (layer.mark == Mark::Interval && !cuts
             && crate::transform::pairs_a_column(&layer.transforms))
     {
+        return;
+    }
+    // **A whisker that cuts the floor says so, and is offered the whisker without
+    // the cut** (ruled 2026-12-13). The message below ignored the `bin` and offered
+    // the column stored as text, where `bin` over a category is refused.
+    if layer.mark == Mark::Interval && cuts && crate::transform::pairs_a_column(&layer.transforms) {
+        let cut = layer.transforms.iter()
+            .find(|t| matches!(t, Transform::Bin | Transform::Density))
+            .map_or("bin", transform_name);
+        let asked = std::iter::once("interval")
+            .chain(layer.transforms.iter().map(transform_name))
+            .collect::<Vec<_>>().join(" * ");
+        let chain = std::iter::once("interval")
+            .chain(layer.transforms.iter()
+                .filter(|t| !matches!(t, Transform::Bin | Transform::Density))
+                .map(transform_name))
+            .collect::<Vec<_>>().join(" * ");
+        let positions = [Channel::X, Channel::Y, Channel::Z].iter()
+            .filter_map(|ch| spec.position_for(layer, ch)
+                .map(|d| format!("{}({})", channel_name(ch), d.field)))
+            .collect::<Vec<_>>().join(" + ");
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Unsupported,
+            message: format!(
+                "gog: `{asked}` in the cube is valid grammar, but this engine does not \
+                 draw it: on a floor of numbers or dates it stands a whisker at each place, \
+                 and it does not cut the floor into cells for one. Drop `{cut}` for one \
+                 whisker at each place: `{chain} + {positions}`."
+            ),
+        });
         return;
     }
     let (a, m) = match layer.mark { Mark::Interval => ("an", "interval"), Mark::Box => ("a", "box"), _ => ("a", "bar") };

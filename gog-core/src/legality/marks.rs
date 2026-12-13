@@ -731,11 +731,12 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
     }
     out.push(Diagnostic {
         kind: DiagnosticKind::Illegal,
-        // Five, and the fifth is the one this function returns early for above:
+        // Six, and the last is the one this function returns early for above:
         // the message listed four until 2026-09-23 while the book taught five, so a
-        // reader holding a coastline was sent to find a rectangle.
+        // reader holding a coastline was sent to find a rectangle. `contour` joined
+        // the list with the transform (ruled 2026-12-13).
         message: "gog: `zone` shades a rectangle, but nothing here says where its sides \
-                  are. Five things can: a categorical position, whose category owns a \
+                  are. Six things can: a categorical position, whose category owns a \
                   slot, a date, whose slot is the smallest distance between two dates, or, \
                   in a flat plot or `polar()`, a number whose values are evenly spaced, \
                   the lines of a grid, whose slot is the gap between two lines \
@@ -745,8 +746,10 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
                   `zone * bounds(start = a, end = b)` on the domain axis, all four for a \
                   box, and the axis you leave out spans the panel; `bin`, which cuts them \
                   out of two continuous axes and counts the rows in each cell; \
-                  `density`, which cuts the same cells and estimates a value at each; and \
-                  a boundary, many rows around one region, named by `group` in `map()` \
+                  `density`, which cuts the same cells and estimates a value at each; \
+                  `contour`, which fills the bands between the levels of a value the \
+                  table measured on a grid — `zone * contour + x(east) + y(north) + \
+                  color(elevation)`; and a boundary, many rows around one region, named by `group` in `map()` \
                   or `globe()` — `zone + x(lon) + y(lat) + group(<region>) + map()`. A number \
                   whose values are not evenly spaced is none of them — such a number is a \
                   point, and a point has no width.".to_string(),

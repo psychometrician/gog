@@ -545,9 +545,13 @@ function pageTheme(atom, word) {
     (k) => atom.fields[k] !== null && atom.fields[k] !== undefined
   );
   if (named.length) {
+    // The value the reader wrote is shown when it is one plain value, so the
+    // offered sentence is theirs (ruled 2026-12-13).
+    const v = atom.fields[named[0]];
+    const shown = ["boolean", "number", "string"].includes(typeof v) ? JSON.stringify(v) : "…";
     const written = named.includes("preset")
       ? `theme("${atom.fields.preset}")`
-      : `theme({ ${named[0]}: … })`;
+      : `theme({ ${named[0]}: ${shown} })`;
     throw new GogError(
       `gog: \`${written}\` describes a panel, and an arrangement is plots placed ` +
         `together rather than a panel of its own. On an arrangement, \`theme()\` ` +

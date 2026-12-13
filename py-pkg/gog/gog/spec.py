@@ -1083,8 +1083,13 @@ class Arrangement:
         if isinstance(other, Atom) and other.kind == "theme":
             named = [k for k in PANEL_THEME if other.fields.get(k) is not None]
             if named:
+                # The value the reader wrote is shown when it is one plain value,
+                # so the offered sentence is theirs (ruled 2026-12-13).
+                v = other.fields[named[0]]
+                shown = (repr(v) if isinstance(v, (bool, int, float))
+                         else f'"{v}"' if isinstance(v, str) else "")
                 written = (f'theme("{other.fields["preset"]}")'
-                           if "preset" in named else f"theme({named[0]}=)")
+                           if "preset" in named else f"theme({named[0]}={shown})")
                 raise GogError(
                     f"gog: `{written}` describes a panel, and an arrangement is plots placed "
                     f"together rather than a panel of its own. On an arrangement, `theme()` "

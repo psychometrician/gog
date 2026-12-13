@@ -12758,6 +12758,76 @@ fn a_tiling_in_the_cube_is_answered_for_the_cells_it_cuts() {
         "one refusal for one mistake: {:?}", msgs(&mixed));
 }
 
+/// **Each message the 0.6.6 audit found offers a sentence that draws** (ruled
+/// 2026-12-13). `bin` over a category on a span mark drew an empty panel; in the
+/// cube a cut whisker was offered the column stored as text, and a `bounds`
+/// whisker a facet on numbers; on a globe a contour surface was offered `color()`;
+/// and `path * contour * bin` was offered `line * bin`. Each refusal is asserted,
+/// and each offered sentence is checked.
+#[test]
+fn the_audits_refusals_offer_sentences_that_draw() {
+    let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());
+    let cube = || CoordSpace::Space(crate::ir::SpaceView::default());
+    // `bin` over a category, flat, on both span marks.
+    for mark in [Mark::Interval, Mark::Ribbon] {
+        let flat = |l: Layer| check(&PlotSpec::new().data("t").x("continent").y("life").layer(l), &data());
+        let d = flat(Layer::new(mark.clone()).transform(Transform::Bin).transform(Transform::Range));
+        assert!(d.iter().any(|x| x.is_fatal() && x.message.contains("so drop `bin`")
+            && x.message.contains(&format!("`{} * range + x(continent) + y(life)`", mark_name(&mark)))),
+            "`{mark:?} * bin * range` over a category is refused: {:?}", msgs(&d));
+        let offered = flat(Layer::new(mark.clone()).transform(Transform::Range));
+        assert!(!fatal(&offered), "and the offered span draws: {:?}", msgs(&offered));
+    }
+    // In the cube, on a floor of two categories, and on a floor with a number.
+    for (x, said) in [("continent", "one whisker in each cell of the floor"),
+                      ("gdp", "Drop `bin` for one whisker at each place")] {
+        let floor = PlotSpec::new().data("t").x(x).y("region").z("life").coord(cube());
+        let d = check(&floor.clone().layer(Layer::new(Mark::Interval)
+            .transform(Transform::Bin).transform(Transform::Range)), &data());
+        assert!(d.iter().any(|m| m.is_fatal() && m.message.contains(said))
+            && !d.iter().any(|m| m.message.contains("as text")),
+            "a cut whisker on `x({x})` is sent to the whisker without the cut: {:?}", msgs(&d));
+        let offered = check(&floor.layer(Layer::new(Mark::Interval).transform(Transform::Range)), &data());
+        assert!(!fatal(&offered), "and that whisker draws: {:?}", msgs(&offered));
+    }
+    // `interval * bounds` in the cube: a facet only on a column of categories.
+    let bounded = |x: &str, y: &str| {
+        let mut l = Layer::new(Mark::Interval).transform(Transform::Bounds);
+        l.bounds = Some(crate::ir::BoundsSpec {
+            lower: Some("gdp".into()), upper: Some("life".into()), ..Default::default()
+        });
+        check(&PlotSpec::new().data("t").x(x).y(y).z("value").coord(cube()).layer(l), &data())
+    };
+    let numbers = bounded("value", "gdp");
+    assert!(numbers.iter().any(|m| m.message.contains("+ x(value) + opacity(gdp)`"))
+        && !numbers.iter().any(|m| m.message.contains("facet(")),
+        "numbers on the floor are offered no facet: {:?}", msgs(&numbers));
+    let mut flat = Layer::new(Mark::Interval).transform(Transform::Bounds)
+        .encode(Channel::Opacity, "gdp");
+    flat.bounds = Some(crate::ir::BoundsSpec {
+        lower: Some("gdp".into()), upper: Some("life".into()), ..Default::default()
+    });
+    let offered = check(&PlotSpec::new().data("t").x("value").layer(flat), &data());
+    assert!(!fatal(&offered), "and the flat whiskers draw: {:?}", msgs(&offered));
+    let across = bounded("continent", "gdp");
+    assert!(across.iter().any(|m| m.message.contains("+ x(gdp) | facet(continent)`")),
+        "a category on `x` is the facet, and the number moves to `x`: {:?}", msgs(&across));
+    // A contour surface on a globe hears only what a surface draws there.
+    let globe = check(&PlotSpec::new().data("t").x("gdp").y("life").z("value")
+        .coord(CoordSpace::Globe(crate::ir::GlobeView::default()))
+        .layer(Layer::new(Mark::Surface).transform(Transform::Contour)), &data());
+    assert!(globe.iter().any(|m| m.message.contains("a `surface` draws one thing"))
+        && !globe.iter().any(|m| m.message.contains("Write `surface * contour + color(")),
+        "no `color()` the next refusal refuses: {:?}", msgs(&globe));
+    // `path * contour * bin` hears the contour's message, not `line * bin`.
+    let path = check(&PlotSpec::new().data("t").x("gdp").y("life").layer(Layer::new(Mark::Path)
+        .transform(Transform::Contour).transform(Transform::Bin)
+        .encode(Channel::Color, "value")), &data());
+    assert!(path.iter().any(|m| m.message.contains("describe the cells twice"))
+        && !path.iter().any(|m| m.message.contains("Use `line * bin`")),
+        "{:?}", msgs(&path));
+}
+
 #[test]
 fn a_rule_takes_no_transform_and_no_second_position() {
     // Two facts that are the mark's definition seen from other axes of the
@@ -13565,10 +13635,11 @@ fn a_normalizer_is_not_refused_as_a_tally() {
 /// The bare-zone refusal lists every source of sides the book teaches, the
 /// boundary included.
 #[test]
-fn a_zone_with_no_sides_is_told_all_five_sources() {
+fn a_zone_with_no_sides_is_told_all_six_sources() {
     let d = check(&base().layer(Layer::new(Mark::Zone)), &scatter_data());
     assert_eq!(d.len(), 1, "{:?}", msgs(&d));
-    assert!(d[0].message.contains("Five things can")
+    assert!(d[0].message.contains("Six things can")
+        && d[0].message.contains("`zone * contour")
         && d[0].message.contains("group(<region>)"), "{:?}", msgs(&d));
 }
 
@@ -14226,9 +14297,10 @@ fn a_solid_in_the_cube_needs_a_cell_to_stand_on() {
     refused(&cube("n1", "n2", Layer::new(Mark::Box)),
         "`x(n1)` and `y(n2)` hold numbers, which own no cell there, so no box would be drawn");
     refused(&cube("day", "c2", Layer::new(Mark::Box)), "`x(day)` holds dates");
-    // A whisker that cuts the floor too would drop the cut, so it stays refused.
+    // A whisker that cuts the floor too would drop the cut, so it stays refused,
+    // and is offered the whisker without the cut (ruled 2026-12-13).
     refused(&cube("n1", "c2", Layer::new(Mark::Interval).transform(Transform::Bin).transform(Transform::Range)),
-        "no whisker would be drawn");
+        "Drop `bin` for one whisker at each place: `interval * range + x(n1) + y(c2) + z(h)`");
     // A whisker in the cube reads its two ends only from a transform that computes
     // them, so `bounds` is refused on any floor, a floor of two categories included.
     refused(&cube("c1", "c2", Layer::new(Mark::Interval).bounds("lo", "h")),

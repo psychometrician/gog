@@ -1115,7 +1115,12 @@ PANEL_THEME <- c("preset", "grid", "ratio", "tick_angle", "font_size",
       written <- if ("preset" %in% named) {
         paste0("theme(\"", rhs$preset, "\")")
       } else {
-        paste0("theme(", named[1], " = )")
+        # The value the reader wrote is shown when it is one plain value, so the
+        # offered sentence is theirs (ruled 2026-12-13).
+        v <- rhs[[named[1]]]
+        shown <- if (length(v) == 1L && (is.logical(v) || is.numeric(v) || is.character(v)))
+          deparse(v) else ""
+        paste0("theme(", named[1], " = ", shown, ")")
       }
       stop("gog: `", written, "` describes a panel, and an arrangement is plots placed ",
            "together rather than a panel of its own. On an arrangement, `theme()` ",

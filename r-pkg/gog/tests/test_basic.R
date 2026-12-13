@@ -261,8 +261,8 @@ local({
     stop("FAIL: theme(legend = FALSE) should point at the channel's own legend = FALSE")
   page <- tryCatch({ (base | base) + theme(legend = "bottom"); "drew" },
                    error = function(e) conditionMessage(e))
-  if (!grepl("theme(legend = )", page, fixed = TRUE))
-    stop("FAIL: a page draws no legend of its own, so it should refuse theme(legend = )")
+  if (!grepl("theme(legend = \"bottom\")", page, fixed = TRUE))
+    stop("FAIL: a page draws no legend of its own, so it should refuse theme(legend = \"bottom\")")
   cat("PASS: refused \u2014 a legend side that is not one of four, and a page's legend\n")
 })
 
@@ -10464,4 +10464,29 @@ local({
   if (grepl("bins one axis", m, fixed = TRUE))
     stop("FAIL: the cube's tiling refusal should not give the interval reason: ", m)
   cat("PASS: a tiling in the cube is answered for the square cells it cuts\n")
+})
+
+# ---------------------------------------------------------------------------
+# A refusal the 0.6.6 audit found offers a sentence that draws. `bin` over a
+# category on an `interval` drew an empty panel; it is refused, and the span
+# without `bin` draws. `path * contour * bin` gets the contour's message, not
+# `line * bin`. A panel's theme on an arrangement shows the value written. The
+# same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  t <- data.frame(g = rep(c("a", "b", "c"), 4), v = (1:12) * 1.5)
+  m <- refuses("`interval * bin * range` over a category",
+               render_svg(data(t) + interval * bin * range + x(g) + y(v)), "so drop `bin`")
+  render_svg(data(t) + interval * range + x(g) + y(v))
+  grid <- expand.grid(e = 1:5, n = 1:5)
+  grid$h <- grid$e * grid$n
+  m <- refuses("`path * contour * bin`",
+               render_svg(data(grid) + path * contour * bin + x(e) + y(n) + color(h)),
+               "describe the cells twice")
+  if (grepl("line * bin", m, fixed = TRUE))
+    stop("FAIL: `path * contour * bin` should not be offered `line * bin`: ", m)
+  p <- data(t) + point + x(v) + y(v)
+  refuses("a panel's theme on an arrangement", (p | p) + theme(sketch = TRUE),
+          "(plot + theme(sketch = TRUE)) | other_plot")
+  cat("PASS: a refusal the 0.6.6 audit found offers a sentence that draws\n")
 })

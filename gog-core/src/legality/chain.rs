@@ -1523,7 +1523,15 @@ pub(super) fn check_distribution_axis(
         // (`check_marks_that_take_no_transform`), and what the transform would have
         // asked of the axes is moot. Answering it anyway told a `path * count` reader
         // about `zone * count`, in a sentence with no `zone` in it.
-        if mark_takes_transform(&layer.mark, t) == TransformLegality::None {
+        // **`bin` keys a pair on a span mark** (`interval * bin * range`): legal by
+        // the chain though the grid's cell for the mark alone says none, so the axis
+        // it cuts is asked of it too (ruled 2026-12-13). Skipped, a category under
+        // `interval * bin * range` drew an empty panel with no message, where every
+        // other mark refuses `bin` over a category.
+        let keys_a_pair = *t == Transform::Bin
+            && matches!(layer.mark, Mark::Interval | Mark::Ribbon)
+            && layer.transforms.iter().any(super::matrix::is_pair_transform);
+        if mark_takes_transform(&layer.mark, t) == TransformLegality::None && !keys_a_pair {
             continue;
         }
         // Which axes this transform reads, and **which type it refuses there**.
@@ -1690,6 +1698,30 @@ pub(super) fn check_distribution_axis(
                  distribution across categories, `line * density + color({first_field})` \
                  draws a curve per group."
             ),
+            // On a span mark the category already groups the rows the pair is
+            // computed over, so the way out is the chain without `bin`, which draws
+            // one span for each category (ruled 2026-12-13); `{m} * count` would be
+            // refused.
+            Transform::Bin if keys_a_pair => {
+                let chain = std::iter::once(m)
+                    .chain(layer.transforms.iter().filter(|u| **u != Transform::Bin).map(transform_name))
+                    .collect::<Vec<_>>().join(" * ");
+                let positions = [Channel::X, Channel::Y, Channel::Z].iter()
+                    .filter_map(|ch| spec.position_for(layer, ch)
+                        .map(|d| format!("{}({})", channel_name(ch), d.field)))
+                    .collect::<Vec<_>>().join(" + ");
+                let each = if space_of(spec) == SpaceKind::Space {
+                    "one whisker in each cell of the floor"
+                } else {
+                    "one span for each category"
+                };
+                format!(
+                    "gog: `bin` cuts a continuous axis into intervals, and `{binding}` {is} \
+                     categorical — a category is one slot, with no width to cut. A category \
+                     already groups the rows, so drop `bin`: `{chain} + {positions}` draws \
+                     {each}."
+                )
+            }
             // With a number on the other position, the sentence most likely meant a
             // histogram of that number for each category, which is a split, not a
             // key. Said for every mark that reads its orientation, as the point's
@@ -1909,6 +1941,23 @@ pub(super) fn check_marks_that_take_no_transform(out: &mut Vec<Diagnostic>, laye
     // left here is the statistics, and for a path, `line` is their mark.
     let refused: Vec<&Transform> =
         refused.into_iter().filter(|t| !refuses_marks_itself(t)).collect();
+    // **Beside `contour`, a second measurement is the chain's mistake, not the
+    // mark's** (ruled 2026-12-13). `path * contour * bin` was told "Use `line * bin`",
+    // which the same channels refuse; `check_chain_jobs` says what `zone` and
+    // `surface` are told, to keep `path * contour` and drop the other, and it speaks
+    // only when nothing here has.
+    let refused: Vec<&Transform> = if layer.transforms.contains(&Transform::Contour) {
+        let ctx = crate::transform::JobContext {
+            measures_by_color: has_no_measure_axis(&layer.mark),
+            stack_shares: false,
+            cut: false,
+        };
+        refused.into_iter()
+            .filter(|t| crate::transform::job_conflict(&[Transform::Contour, (*t).clone()], ctx).is_none())
+            .collect()
+    } else {
+        refused
+    };
     let names: Vec<&str> = refused.iter().map(|t| transform_name(t)).collect();
     if names.is_empty() {
         return;

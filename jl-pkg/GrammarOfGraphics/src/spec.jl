@@ -1326,8 +1326,12 @@ function Base.:+(left::Arrangement, right::Atom)
 
     named = filter(k -> right.fields[k] !== nothing, collect(PANEL_THEME))
     if !isempty(named)
+        # The value the reader wrote is shown when it is one plain value, so the
+        # offered sentence is theirs (ruled 2026-12-13).
+        v = right.fields[first(named)]
+        shown = v isa Union{Bool,Real,AbstractString} ? repr(v) : ""
         written = :preset in named ? "theme(\"$(right.fields[:preset])\")" :
-                                     "theme($(first(named)) = )"
+                                     "theme($(first(named)) = $shown)"
         throw(GogError(
             "gog: `$written` describes a panel, and an arrangement is plots placed " *
             "together rather than a panel of its own. On an arrangement, `theme()` " *

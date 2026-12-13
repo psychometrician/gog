@@ -7780,3 +7780,31 @@ try:
 except GogError as _e:
     assert "square cells" in str(_e) and "bins one axis" not in str(_e), str(_e)
 ok("a tiling in the cube is answered for the square cells it cuts")
+
+# --- A refusal the 0.6.6 audit found offers a sentence that draws ----------------
+# `bin` over a category on an `interval` drew an empty panel; it is refused, and the
+# span without `bin` draws. `path * contour * bin` gets the contour's message, not
+# `line * bin`. A panel's theme on an arrangement shows the value written. The same
+# block runs in all four bindings.
+_ta = {"g": ["a", "b", "c"] * 4, "v": [i * 1.5 for i in builtins.range(1, 13)]}
+try:
+    render_svg(data(_ta, name="ta") + interval * bin * range + x(col.g) + y(col.v))
+    raise AssertionError("`interval * bin * range` over a category should be refused")
+except GogError as _e:
+    assert "so drop `bin`" in str(_e), str(_e)
+render_svg(data(_ta, name="ta") + interval * range + x(col.g) + y(col.v))
+_grid = {"e": [float(i) for j in builtins.range(1, 6) for i in builtins.range(1, 6)],
+         "n": [float(j) for j in builtins.range(1, 6) for i in builtins.range(1, 6)]}
+_grid["h"] = [a * b for a, b in zip(_grid["e"], _grid["n"])]
+try:
+    render_svg(data(_grid, name="grid") + path * contour * bin + x(col.e) + y(col.n) + color(col.h))
+    raise AssertionError("`path * contour * bin` should be refused")
+except GogError as _e:
+    assert "describe the cells twice" in str(_e) and "line * bin" not in str(_e), str(_e)
+_pa = data(_ta, name="ta") + point + x(col.v) + y(col.v)
+try:
+    (_pa | _pa) + theme(sketch=True)
+    raise AssertionError("a panel's theme on an arrangement should be refused")
+except GogError as _e:
+    assert "(plot + theme(sketch=True)) | other_plot" in str(_e), str(_e)
+ok("a refusal the 0.6.6 audit found offers a sentence that draws")

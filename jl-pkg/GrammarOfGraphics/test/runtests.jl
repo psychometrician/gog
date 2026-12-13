@@ -3106,7 +3106,7 @@ end
     @test y_of(bottom, "G") > y_of(bottom, "A")
     @refuses theme(legend = false) "`legend = false` on the channel"
     @refuses theme(legend = "none") "\"bottom\""
-    @refuses (base | base) + theme(legend = "bottom") "theme(legend = )"
+    @refuses (base | base) + theme(legend = "bottom") "theme(legend = \"bottom\")"
 end
 
 # `color_label()` and its four siblings: the name written on a legend, one word per
@@ -6728,4 +6728,29 @@ end
     end
     @test occursin("square cells", said)
     @test !occursin("bins one axis", said)
+end
+
+# A refusal the 0.6.6 audit found offers a sentence that draws. `bin` over a
+# category on an `interval` drew an empty panel; it is refused, and the span
+# without `bin` draws. `path * contour * bin` gets the contour's message, not
+# `line * bin`. A panel's theme on an arrangement shows the value written. The
+# same block runs in all four bindings.
+@testset "a refusal the 0.6.6 audit found offers a sentence that draws" begin
+    said(f) = try
+        f()
+        ""
+    catch error
+        sprint(showerror, error)
+    end
+    ta = (g = repeat(["a", "b", "c"], 4), v = collect(1:12) .* 1.5)
+    @test occursin("so drop `bin`",
+                   said(() -> render_svg(data(ta) + interval * bin * GrammarOfGraphics.range + x(:g) + y(:v))))
+    @test render_svg(data(ta) + interval * GrammarOfGraphics.range + x(:g) + y(:v)) isa String
+    grid = (e = Float64[i for j in 1:5 for i in 1:5], n = Float64[j for j in 1:5 for i in 1:5])
+    grid = merge(grid, (h = grid.e .* grid.n,))
+    m = said(() -> render_svg(data(grid) + path * contour * bin + x(:e) + y(:n) + color(:h)))
+    @test occursin("describe the cells twice", m)
+    @test !occursin("line * bin", m)
+    p = data(ta) + point + x(:v) + y(:v)
+    @test occursin("(plot + theme(sketch = true)) | other_plot", said(() -> (p | p) + theme(sketch = true)))
 end

@@ -481,6 +481,11 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
             format!("gog: `{c}` traces where a value the table measured at each (x, y) crosses \
                      {levels}, and in a cube that value is the height, which this plot does \
                      not name. Bind it: `+ z(<column>)`.")
+        } else if space == SpaceKind::Globe && layer.mark == Mark::Surface {
+            // A surface on a globe draws only a density's bands, and its own refusal
+            // says so; offering `color()` here sent the reader to a sentence that
+            // refusal then refused (ruled 2026-12-13).
+            return;
         } else {
             let crowded = if layer.mark == Mark::Path { "path * density" } else { "zone * density(levels = 6)" };
             // A globe, a map and a circle hold their positions on a surface as a flat

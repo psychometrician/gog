@@ -3447,7 +3447,7 @@ test("legend sits on the side the theme names", () => {
   refuses(() => theme({ legend: false }), /`legend: false` on the channel/);
   refuses(() => theme({ legend: "none" }), /"bottom"/);
   refuses(() => beside(plot(...base), plot(...base), theme({ legend: "bottom" })),
-    /theme\(\{ legend: … \}\)/);
+    /theme\(\{ legend: "bottom" \}\)/);
 });
 
 // `color_label()` and its four siblings: the name written on a legend, one word
@@ -7325,6 +7325,39 @@ test("a tiling in the cube is answered for the square cells it cuts", () => {
       assert.ok(error instanceof GogError, `not a GogError: ${error}`);
       assert.match(error.message, /square cells/);
       assert.doesNotMatch(error.message, /bins one axis/);
+      return true;
+    });
+});
+
+// A refusal the 0.6.6 audit found offers a sentence that draws. `bin` over a
+// category on an `interval` drew an empty panel; it is refused, and the span
+// without `bin` draws. `path * contour * bin` gets the contour's message, not
+// `line * bin`. A panel's theme on an arrangement shows the value written. The
+// same block runs in all four bindings.
+test("a refusal the 0.6.6 audit found offers a sentence that draws", () => {
+  const t = data({ g: ["a", "b", "c", "a", "b", "c", "a", "b", "c", "a", "b", "c"],
+    v: Array.from({ length: 12 }, (_, i) => (i + 1) * 1.5) });
+  assert.throws(
+    () => render_svg(plot(t, layer(interval, bin, range), x(col.g), y(col.v))),
+    (error) => {
+      assert.ok(error instanceof GogError, `not a GogError: ${error}`);
+      assert.match(error.message, /so drop `bin`/);
+      return true;
+    });
+  render_svg(plot(t, layer(interval, range), x(col.g), y(col.v)));
+  const e = [], n = [], h = [];
+  for (let j = 1; j <= 5; j++) for (let i = 1; i <= 5; i++) { e.push(i); n.push(j); h.push(i * j); }
+  assert.throws(
+    () => render_svg(plot(data({ e, n, h }), layer(path, contour, bin), x(col.e), y(col.n), color(col.h))),
+    (error) => {
+      assert.match(error.message, /describe the cells twice/);
+      assert.doesNotMatch(error.message, /line \* bin|layer\(line, bin\)/);
+      return true;
+    });
+  const p = plot(t, point, x(col.v), y(col.v));
+  assert.throws(() => beside(p, p, theme({ sketch: true })),
+    (error) => {
+      assert.match(error.message, /theme\(\{ sketch: true \}\)/);
       return true;
     });
 });
