@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/ribbon.qmd, commit: c4eaf7bc}
+gog-translation: {lang: ko, source: marks/ribbon.qmd, commit: f11cee0c}
 ---
 
 # 범위를 칠한 band(ribbon)
