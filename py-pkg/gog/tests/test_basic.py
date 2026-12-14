@@ -7848,12 +7848,35 @@ try:
     raise AssertionError("a sketch that is not true or false should be refused")
 except GogError as _e:
     assert "is true or false — true draws" in str(_e), str(_e)
-for _call, _said in [(lambda: point(1), "`point + x(<column>)`"),
+for _call, _said in [(lambda: point(1), "`point + x(<column>) + y(<column>)`"),
                      (lambda: floor(2.5), "`math.floor(...)`")]:
     try:
         _call()
         raise AssertionError(f"should be refused: {_said}")
     except GogError as _e:
         assert _said in str(_e), str(_e)
+# Every mark that takes no parameters (all but `box`), called with parentheses, offers
+# a sentence that draws: each placeholder becomes a column of a table that fits
+# it, and the sentence is drawn.
+import re as _re
+_general = {"a": [1.0, 1.0, 2.0, 2.0, 3.0, 3.0], "b": [2.0, 1.0, 4.0, 3.0, 6.0, 5.0],
+            "g": ["p", "p", "q", "q", "r", "r"], "n": ["u", "v", "w", "x", "y", "z"]}
+_five = [1.0, 2.0, 3.0, 4.0, 5.0]
+_surf = {"e": [i for j in _five for i in _five], "f": [j for j in _five for i in _five]}
+_surf["h"] = [e * f for e, f in zip(_surf["e"], _surf["f"])]
+_links = {"f": ["p", "q", "r"], "t": ["q", "r", "p"]}
+for _m in ["point", "line", "area", "bar", "step", "interval", "ribbon",
+           "text", "path", "rule", "zone", "surface", "edge"]:
+    try:
+        globals()[_m](1)
+        raise AssertionError(f"`{_m}(1)` should be refused")
+    except GogError as _e:
+        _offer = _re.search(r"e\.g\. `([^`]*)`", str(_e)).group(1)
+    _tbl, _cols = (_surf, ["e", "f", "h"]) if _m == "surface" else (_general, ["a", "b", "n"])
+    _it = iter(_cols)
+    _s = _re.sub(r"<column>", lambda _: "col." + next(_it), _offer)
+    _s = _s.replace("<category>", "col.g").replace("<from>", "col.f").replace("<to>", "col.t")
+    _t = _links if _m == "edge" else _tbl
+    render_svg(eval("data(_t) + " + _s, globals(), {"_t": _t}))
 ok("what the 0.6.6 test round found offers a sentence that draws, and a number "
    "reaches the engine as written")

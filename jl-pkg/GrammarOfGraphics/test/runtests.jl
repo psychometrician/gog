@@ -6789,6 +6789,27 @@ end
         @test occursin("\"a\":[0.30000000000000004,0.3]", read(f, String))
     end
     @test occursin("is true or false — true draws", said(() -> theme(sketch = "yes")))
-    @test occursin("`point + x(<column>)`", said(() -> point(1)))
+    @test occursin("`point + x(<column>) + y(<column>)`", said(() -> point(1)))
+    # Every mark that takes no parameters (all but `box`), called with parentheses,
+    # offers a sentence that draws: each placeholder becomes a column of a table
+    # that fits it, and the sentence is drawn.
+    general = (a = [1.0, 1.0, 2.0, 2.0, 3.0, 3.0], b = [2.0, 1.0, 4.0, 3.0, 6.0, 5.0],
+               g = ["p", "p", "q", "q", "r", "r"], n = ["u", "v", "w", "x", "y", "z"])
+    surf = (e = Float64[i for j in 1:5 for i in 1:5], f = Float64[j for j in 1:5 for i in 1:5])
+    surf = merge(surf, (h = surf.e .* surf.f,))
+    links = (f = ["p", "q", "r"], t = ["q", "r", "p"])
+    for m in ["point", "line", "area", "bar", "step", "interval", "ribbon",
+              "text", "path", "rule", "zone", "surface", "edge"]
+        mark = getfield(GrammarOfGraphics, Symbol(m))
+        offer = match(r"`([^`]*)`\.$", said(() -> mark(1))).captures[1]
+        tbl, cols = m == "surface" ? (surf, ["e", "f", "h"]) : (general, ["a", "b", "n"])
+        k = Ref(0)
+        s = replace(offer, "<column>" => _ -> ":" * cols[k[] += 1])
+        s = replace(s, "<category>" => ":g", "<from>" => ":f", "<to>" => ":t")
+        t = m == "edge" ? links : tbl
+        put(e) = e === :__t__ ? t : e isa Expr ? Expr(e.head, Base.map(put, e.args)...) : e
+        sentence = put(Meta.parse("data(__t__) + " * s))
+        @test render_svg(Core.eval(GrammarOfGraphics, sentence)) isa AbstractString
+    end
     @test occursin("`Base.floor(...)`", said(() -> GrammarOfGraphics.floor(2.5)))
 end

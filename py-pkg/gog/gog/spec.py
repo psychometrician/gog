@@ -67,13 +67,30 @@ def _shadowed(name: str, what: str, use: str) -> str:
     )
 
 
+# What each mark needs to draw (ruled 2026-12-13): an offer a refusal makes is a
+# sentence that draws, and `point + x(<column>)` was refused for twelve of the
+# fourteen marks. Most need `x` and `y`; these need something else as well, or
+# less. Each is drawn by a test in every binding. `box` is absent: it takes
+# `whiskers`, so it is never called bare.
+_MARK_USE = {
+    "interval": "interval * range + x(<category>) + y(<column>)",
+    "ribbon": "ribbon * range + x(<column>) + y(<column>)",
+    "text": "text + x(<column>) + y(<column>) + label(<column>)",
+    "rule": "rule + x(<column>)",
+    "zone": "zone + x(<category>)",
+    "surface": "surface + x(<column>) + y(<column>) + z(<column>)",
+    "edge": "edge * layout(<from>, <to>) + network()",
+}
+
+
 def _bare_use(atom: "Atom") -> str:
     """A sentence that uses a bare atom as it is written. A transform joins a mark
     that takes it: `bar` refuses `repel` (a label's) and `floor` (a bar already
-    has its place on the floor). A mark joins a plot with `+`, and `bar * point`,
-    offered for every mark until 2026-12-13, is refused."""
+    has its place on the floor). A mark joins a plot with `+` and the positions it
+    needs, and `bar * point`, offered for every mark until 2026-12-13, is refused."""
     if atom.kind == "mark":
-        return f"`{atom.fields['mark']} + x(<column>)`"
+        mark = atom.fields["mark"]
+        return f"`{_MARK_USE.get(mark, f'{mark} + x(<column>) + y(<column>)')}`"
     name = atom.fields.get("transform") or atom.kind
     example = {"repel": "text", "floor": "point"}.get(name, "bar")
     return f"`{example} * {name}`"

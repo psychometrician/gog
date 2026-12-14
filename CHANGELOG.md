@@ -311,15 +311,28 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   writes `GrammarOfGraphics.contour` or imports it by name. Python and
   JavaScript have no other `contour`.
 - **The messages that list the transforms giving a `zone` its sides, or tiling
-  a `surface`'s floor, now name `contour`** with `bin` and `density`.
+  a `surface`'s floor, now name `contour`** with `bin` and `density`. Their
+  example with a category on each axis now reads `zone + x(<category>) +
+  y(<category>) + color(<column>)`. In 0.6.5 it read `zone + x(method) +
+  y(dataset) + color(score)`, names that look like columns of your table.
 - **The refusal of a panel's `theme()` on an arrangement now repeats its
   value.** `(p | p) + theme(grid = "none")` is refused as before, and the message
   now offers `(plot + theme(grid = "none")) | other_plot`, where 0.6.5 left the
-  value out: `theme(grid = )`.
-- **`repel()` and `floor()`, called with parentheses, suggest a sentence that
-  draws.** In Python, Julia and JavaScript, `repel()` said to write
+  value out: `theme(grid = )`. In JavaScript it offers
+  `beside(plot(…, theme({ grid: "none" })), …)`, where 0.6.5 also wrote
+  `data(df)`, a table the plot does not have.
+- **A word that takes no arguments, written with parentheses, now suggests a
+  form gog accepts.** In Python, Julia and JavaScript, `repel()` said to write
   `bar * repel`, which is refused. It now says `text * repel`, and `floor()`
-  says `point * floor`.
+  says `point * floor` (in JavaScript, `layer(text, repel)` and
+  `layer(point, floor)`). A mark written with parentheses, such as `point()`,
+  said to write `bar * point`. It now names the positions the mark needs:
+  `point + x(<column>) + y(<column>)`, `rule + x(<column>)`, or
+  `edge * layout(<from>, <to>) + network()`, and in JavaScript
+  `plot(…, point, x(<column>), y(<column>))`. Given a value, as in
+  `floor(2.5)`, the message also names the language's own `floor`:
+  `math.floor` in Python, `Base.floor` in Julia. In Julia the same holds for
+  `count`, `sum`, `min`, `max` and `step` when you import them by name.
 
 ### Fixed
 
@@ -411,6 +424,14 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   bar + text * cumulative + label(cumulative)` printed each row's own amount,
   and `point * cumulative` put each dot at that amount. Both now draw the
   running totals, as the same plots with the categories on `x` already did.
+- **In R, two numbers that differ only after the fifteenth significant digit
+  stay two numbers.** R wrote 15 significant digits, and a number can need 17,
+  so such values reached the engine as one. The book's `thermals` table holds
+  such positions. In 0.6.5, R refused `data(thermals) + bar + x(east) +
+  y(north) + z(altitude)` because "79 of its 225 cells hold more than one
+  row", where Python, Julia and JavaScript counted 2 of 338. R now sends the
+  same values as the other three. A column whose values are exact at 15 digits
+  is sent as before.
 - **`bin` over a category on an `interval` or a `ribbon` is refused.**
   `data(gapminder_2007) + interval * bin * range + x(continent) + y(life)` drew
   an empty panel with an axis from 0 to 1 and no message, while `point`, `line`,

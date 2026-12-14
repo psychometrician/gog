@@ -91,13 +91,28 @@ Atom(kind::Symbol; fields...) = Atom(kind, Dict{Symbol,Any}(fields), nothing)
 
 atom_name(a::Atom) = String(get(a.fields, :mark, get(a.fields, :transform, a.kind)))
 
+# What each mark needs to draw (ruled 2026-12-13): an offer a refusal makes is a
+# sentence that draws, and `point + x(<column>)` was refused for twelve of the
+# fourteen marks. Most need `x` and `y`; these need something else as well, or
+# less. Each is drawn by a test in every binding. `box` is absent: it takes
+# `whiskers`, so it is never called bare.
+const MARK_USE = Dict(
+    "interval" => "interval * range + x(<category>) + y(<column>)",
+    "ribbon" => "ribbon * range + x(<column>) + y(<column>)",
+    "text" => "text + x(<column>) + y(<column>) + label(<column>)",
+    "rule" => "rule + x(<column>)",
+    "zone" => "zone + x(<category>)",
+    "surface" => "surface + x(<column>) + y(<column>) + z(<column>)",
+    "edge" => "edge * layout(<from>, <to>) + network()",
+)
+
 # A sentence that uses a bare atom as it is written. A transform joins a mark that
 # takes it, since `bar` refuses `repel` (a label's) and `floor` (a bar already
-# has its place on the floor). A mark joins a plot with `+`: `bar * point`, offered
-# for every mark until 2026-12-13, is refused.
+# has its place on the floor). A mark joins a plot with `+` and the positions it
+# needs: `bar * point`, offered for every mark until 2026-12-13, is refused.
 function bare_use(a)
     name = atom_name(a)
-    a.kind === :mark && return "`$name + x(<column>)`"
+    a.kind === :mark && return "`" * get(MARK_USE, name, "$name + x(<column>) + y(<column>)") * "`"
     example = name == "repel" ? "text" : name == "floor" ? "point" : "bar"
     "`$example * $name`"
 end

@@ -102,6 +102,21 @@ export function callableAtom(bare, configure) {
   return atom;
 }
 
+// What each mark needs to draw (ruled 2026-12-13): an offer a refusal makes is a
+// sentence that draws, and `plot(…, point, x(<column>))` was refused for twelve of
+// the fourteen marks. Most need `x` and `y`; these need something else as well,
+// or less. Each is drawn by a test in every binding. `box` is absent: it takes
+// `whiskers`, so it is never called bare.
+const MARK_USE = {
+  interval: "layer(interval, range), x(<category>), y(<column>)",
+  ribbon: "layer(ribbon, range), x(<column>), y(<column>)",
+  text: "text, x(<column>), y(<column>), label(<column>)",
+  rule: "rule, x(<column>)",
+  zone: "zone, x(<category>)",
+  surface: "surface, x(<column>), y(<column>), z(<column>)",
+  edge: "layer(edge, layout(<from>, <to>)), network()",
+};
+
 // An atom that takes no parameters at all — `point`, `mean`, `stack`.
 //
 // It is a function only so that calling it can say so. `layer(bar, mean())`
@@ -111,10 +126,13 @@ export function bareAtom(kind, fields) {
   const bare = new Atom(kind, fields);
   const name = fields.mark || fields.transform || kind;
   // A transform joins a mark that takes it: `bar` refuses `repel` (a label's) and
-  // `floor` (a bar already has its place on the floor). A mark joins a plot as it is:
-  // `layer(bar, point)`, offered for every mark until 2026-12-13, is refused.
+  // `floor` (a bar already has its place on the floor). A mark joins a plot with the
+  // positions it needs: `layer(bar, point)`, offered for every mark until
+  // 2026-12-13, is refused.
   const example = { repel: "text", floor: "point" }[name] || "bar";
-  const use = kind === "mark" ? `plot(…, ${name}, x(<column>))` : `layer(${example}, ${name})`;
+  const use = kind === "mark"
+    ? `plot(…, ${MARK_USE[name] || `${name}, x(<column>), y(<column>)`})`
+    : `layer(${example}, ${name})`;
   return callableAtom(bare, () => {
     throw new GogError(
       `gog: \`${name}\` takes no parameters — use it bare, e.g. \`${use}\`.`

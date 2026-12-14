@@ -7,10 +7,11 @@ contour + x(east) + y(north) + color(elevation)` draws a line where the
 elevation crosses each round number, `zone * contour` fills the bands between
 the lines, and `surface * contour` raises each band into a plateau in the cube.
 `contour(levels = 10)` asks for about ten levels, and `contour(at = 160)` draws
-only the line at 160 meters. `floor` lays a layer flat on the floor of the cube,
-with no height: `point + point * floor` draws a cloud of points and its shadow,
-and `surface + path * contour * floor` draws a surface with its contour lines
-under it.
+only the line at 160 meters. A layer with `floor` is drawn flat on the floor,
+with no height. With a height in `z()`, `point + point * floor` draws a cloud
+of points and its shadow. With `z(elevation)`, `surface + color(elevation) +
+path * contour * floor` draws the surface colored by its height, with its
+contour lines under it.
 
 JavaScript plots now show in a Jupyter notebook. tslab is a Jupyter kernel that
 runs JavaScript, and in a notebook that uses it, `show(plot)` puts the plot under

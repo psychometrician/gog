@@ -763,7 +763,7 @@ pub(super) fn check_two_way(out: &mut Vec<Diagnostic>, mark: &Mark, style: &Styl
             message: format!(
                 "gog: `style(two_way = )` says how the strokes of an `edge` are drawn apart \
                  when two rows join the same two nodes, and {} `{m}` joins no nodes. Remove \
-                 it, or draw the rows with `edge * layout(<from>, <to>)`.",
+                 it, or draw the rows with `edge * layout(<from>, <to>) + network()`.",
                 article(m)
             ),
         });

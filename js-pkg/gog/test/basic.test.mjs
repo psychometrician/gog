@@ -126,6 +126,7 @@ import {
   pattern_label,
   opacity_label,
 } from "../src/index.js";
+import * as gog from "../src/index.js";
 
 const df = {
   x: [1, 2, 3, 4, 5],
@@ -7396,7 +7397,27 @@ test("what the 0.6.6 test round found offers a sentence that draws", () => {
   assert.ok(fs.readFileSync(file, "utf8").includes('"a":[0.30000000000000004,0.3]'));
   fs.rmSync(dir, { recursive: true });
   assert.match(said(() => theme({ sketch: "yes" })), /is true or false — true draws/);
-  assert.ok(said(() => point(1)).includes("`plot(…, point, x(<column>))`"));
+  assert.ok(said(() => point(1)).includes("`plot(…, point, x(<column>), y(<column>))`"));
+  // Every mark that takes no parameters (all but `box`), called with parentheses,
+  // offers a sentence that draws: each placeholder becomes a column of a table
+  // that fits it, and the sentence is drawn.
+  const general = { a: [1, 1, 2, 2, 3, 3], b: [2, 1, 4, 3, 6, 5],
+    g: ["p", "p", "q", "q", "r", "r"], n: ["u", "v", "w", "x", "y", "z"] };
+  const surf = { e: [], f: [], h: [] };
+  for (let j = 1; j <= 5; j++) for (let i = 1; i <= 5; i++) { surf.e.push(i); surf.f.push(j); surf.h.push(i * j); }
+  const links = { f: ["p", "q", "r"], t: ["q", "r", "p"] };
+  const names = Object.keys(gog).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k));
+  for (const m of ["point", "line", "area", "bar", "step", "interval", "ribbon",
+    "text", "path", "rule", "zone", "surface", "edge"]) {
+    const offer = said(() => gog[m](1)).match(/e\.g\. `([^`]*)`/)[1];
+    const [tbl, cols] = m === "surface" ? [surf, ["e", "f", "h"]] : [general, ["a", "b", "n"]];
+    let k = 0;
+    const s = offer.replace(/<column>/g, () => `col.${cols[k++]}`)
+      .replace(/<category>/g, "col.g").replace(/<from>/g, "col.f").replace(/<to>/g, "col.t")
+      .replace("…", "data(t)");
+    const t = m === "edge" ? links : tbl;
+    render_svg(new Function(...names, "t", `return ${s};`)(...names.map((n) => gog[n]), t));
+  }
   const q = plot(data({ v: [1, 2] }), point, x(col.v), y(col.v));
   const arranged = said(() => beside(q, q, theme({ grid: "none" })));
   assert.ok(arranged.includes("plot(…, theme") && !arranged.includes("data(df)"), arranged);

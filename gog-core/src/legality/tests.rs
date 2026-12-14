@@ -3581,7 +3581,7 @@ fn two_way_is_an_edge_setting_and_every_other_mark_refuses_it_with_direction() {
         assert_eq!(refused, !matches!(m, Mark::Edge),
             "{m:?} two_way: refused={refused}, but only edge takes it: {:?}", msgs(&d));
         if refused {
-            assert!(d.iter().any(|x| x.message.contains("edge * layout(<from>, <to>)")),
+            assert!(d.iter().any(|x| x.message.contains("edge * layout(<from>, <to>) + network()")),
                 "{m:?}: the refusal must give direction: {:?}", msgs(&d));
         }
     }
