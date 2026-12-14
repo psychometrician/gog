@@ -301,9 +301,9 @@ df_to_wire <- function(df, table = "data", reads = NULL, keep = NULL) {
 
 # **A number reaches the engine as the double it is** (ruled 2026-12-13, from the
 # 0.6.6 test round). `toJSON(digits = NA)` writes 15 significant digits, and a
-# double can need 17: `thermals`' `east` holds 264 values that are 122 at 15
-# digits, so R stood its spikes at 122 places where Python, Julia and JavaScript,
-# which write every digit, stood them at 264. A column that 15 digits carry
+# double can need 17: `thermals`' `east` holds 270 distinct values that are 122
+# at 15 digits, so R stood its spikes at 122 places where Python, Julia and
+# JavaScript, which write every digit, stand them at 270. A column that 15 digits carry
 # exactly is written as before, byte for byte. Any other is written whole at 17
 # digits, which carry every double, as JSON text that `json_verbatim = TRUE`
 # passes through: jsonlite writes it as fast as it writes 15 (about a second for

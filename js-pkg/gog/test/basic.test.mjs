@@ -3007,6 +3007,14 @@ test("gog_table: quoting, types, and a name it refuses", async () => {
   assert.deepEqual(typed.country, ["Congo, Dem. Rep.", "Peru"]);
   assert.deepEqual(typed.gdp, [277, 7409]);
 
+  // A number of 17 digits is read as the double its text names, as R's reader on
+  // a machine with no long double did not (ruled 2026-12-14). The same three
+  // values in all four bindings, compared bit for bit.
+  const exact = columns(parse_csv("a\n247.00854689646334\n921.0245046817163\nNA\n-187.46136642128138")).a;
+  const bits = (v) => v === null ? null : Buffer.from(new Float64Array([v]).buffer).readBigUInt64LE().toString(16);
+  assert.deepEqual(exact.map(bits),
+    ["406ee0460424195b", "408cc8322f82b490", null, "c0676ec383835c09"]);
+
   // A column of labels that look like numbers stays text when it is named.
   const labelled = columns(parse_csv("session,n\n01,5\n02,7"), ["session"]);
   assert.deepEqual(labelled.session, ["01", "02"]);
@@ -5263,6 +5271,10 @@ test("a circular tree draws, and `reverse` turns a position around", () => {
     render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.v))));
   assert.throws(() => render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.g, { reverse: true }))),
     (e) => e.message.includes("takes the palette's next color"));
+  // The engine's message names the colors in words, never in R's `c(...)`, since
+  // every binding shows it (ruled 2026-12-14).
+  assert.throws(() => render_svg(plot(data(ct), point, x(col.v), y(col.v), color(col.g, { reverse: true }))),
+    (e) => e.message.includes('such as Asia as "tomato"') && !e.message.includes("c("));
   assert.throws(() => render_svg(plot(data(ct), point, x(col.v), y(col.v), shape(col.g, { reverse: true }))),
     (e) => e.message.includes("has no scale to turn around"));
   assert.throws(() => render_svg(plot(data(ct), layer(bar, count), x(col.g, { reverse: true }))),
@@ -5729,8 +5741,35 @@ test("a path is sent to line only with a statistic", () => {
   );
   assert.throws(
     () => render_svg(plot(data(t), layer(path, count), x(col.v), y(col.w))),
-    (e) => e.message.includes("Use `line * count`") && !e.message.includes("contours")
+    (e) => e.message.includes("Use `line * mean`") && !e.message.includes("contours")
   );
+  // Each offer draws where the reader's sentence stood, and keeps the reader's
+  // chain (ruled 2026-12-14): with `y()` bound, the mean reads it, where
+  // `line * count` and `line * bin` left it unread; over a scatter in the cube, a
+  // contour's density keeps its `* floor`.
+  assert.throws(
+    () => render_svg(plot(data(t), layer(path, bin), x(col.v), y(col.w))),
+    (e) => e.message.includes("Use `line * bin * mean`")
+  );
+  render_svg(plot(data(t), layer(line, mean), x(col.v), y(col.w)));
+  render_svg(plot(data(t), layer(line, bin, mean), x(col.v), y(col.w)));
+  const sc = { u: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], s: [7, 3, 11, 1, 9, 5, 12, 2, 8, 4, 10, 6],
+               h: [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8] };
+  assert.throws(
+    () => render_svg(plot(data(sc), point, layer(path, contour, floor), x(col.u), y(col.s), z(col.h))),
+    (e) => e.message.includes("`path * density * floor` estimates")
+  );
+  render_svg(plot(data(sc), point, layer(path, density, floor), x(col.u), y(col.s), z(col.h)));
+  // A share of a contour on a `line` is offered the contour on the path, which
+  // draws; a line has no reading of `contour`.
+  const idx = [...Array(16).keys()];
+  const gr = { e: idx.map((i) => i % 4), n: idx.map((i) => Math.floor(i / 4)),
+               h: idx.map((i) => (i % 4) * Math.floor(i / 4)) };
+  assert.throws(
+    () => render_svg(plot(data(gr), layer(line, contour, proportion), x(col.e), y(col.n), color(col.h))),
+    (e) => e.message.includes("Draw the contour alone: `path * contour`")
+  );
+  render_svg(plot(data(gr), layer(path, contour), x(col.e), y(col.n), color(col.h)));
 });
 
 // A transform that refuses a mark in its own check is refused once. `surface * bounds`

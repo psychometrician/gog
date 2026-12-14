@@ -8,7 +8,14 @@ license = "Apache-2.0"
 
 [dependencies]
 serde      = { version = "1", features = ["derive"] }
-serde_json = "1"
+# `float_roundtrip`: a number is read as the double its text names (ruled
+# 2026-12-14). Without it, serde_json reads a number of 16 or 17 significant
+# digits by a faster route that can land one step off: 151 of the 1,020
+# numbers in the book's `thermals` came out one step from what each binding
+# sent, so two values a binding held apart could arrive as one. Every crate
+# that reads a request (`gog-cli`, `gog-wasm`) reaches serde_json through this
+# one, and Cargo turns the feature on for all of them.
+serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [[example]]
 name = "scatter"

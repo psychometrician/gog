@@ -421,7 +421,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             && binding_of(spec, layer, &Channel::Label)
                 .is_some_and(|d| written_column(spec, layer, &d.field).is_some());
         if !labels_a_written_column {
-            check_marks_that_take_no_transform(&mut out, layer);
+            check_marks_that_take_no_transform(&mut out, layer, Some((spec, data, li)));
         }
         // A text that counts draws one label per summary row, so its label names
         // a column those rows hold, or it names nothing (spec §8, the fourth rule).

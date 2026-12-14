@@ -4085,13 +4085,17 @@ fn a_path_is_sent_to_line_only_with_a_statistic() {
         assert!(d[0].message.contains(owner) && !d[0].message.contains("Use `line *"),
             "{:?}", d[0]);
     }
-    for spec in [
-        PlotSpec::new().data("t").x("continent").layer(Layer::new(Mark::Path).transform(Transform::Count)),
-        PlotSpec::new().data("t").x("gdp").y("life").layer(Layer::new(Mark::Path).transform(Transform::Count)),
+    // With a `y()` bound, `line * count` would leave it unread, so the mean reads
+    // it (ruled 2026-12-14).
+    for (spec, offer) in [
+        (PlotSpec::new().data("t").x("continent").layer(Layer::new(Mark::Path).transform(Transform::Count)),
+         "Use `line * count`"),
+        (PlotSpec::new().data("t").x("gdp").y("life").layer(Layer::new(Mark::Path).transform(Transform::Count)),
+         "Use `line * mean`"),
     ] {
         let d = check(&spec, &data());
         assert_eq!(d.len(), 1, "{:?}", msgs(&d));
-        assert!(d[0].message.contains("Use `line * count`"), "{:?}", d[0]);
+        assert!(d[0].message.contains(offer), "{:?}", d[0]);
     }
 }
 
@@ -6066,7 +6070,7 @@ fn a_position_no_layer_reads_is_refused() {
 fn a_cell_marks_transform_refusal_says_why_and_lists_the_table() {
     let msg = |mark: Mark, t: Transform| {
         let mut out = Vec::new();
-        check_marks_that_take_no_transform(&mut out, &Layer::new(mark).transform(t));
+        check_marks_that_take_no_transform(&mut out, &Layer::new(mark).transform(t), None);
         out.pop().map(|d| d.message).unwrap_or_default()
     };
     for t in USER_TRANSFORMS.iter().filter(|t| !is_collision_modifier(t)) {
@@ -12835,6 +12839,84 @@ fn the_test_rounds_refusals_offer_sentences_that_draw() {
     assert!(d.iter().any(|m| m.message.contains("`zone * bin * floor + color(count)`")), "{:?}", msgs(&d));
 }
 
+/// **Round (b)'s offers keep the reader's chain and draw** (ruled 2026-12-14).
+/// `path * bin * floor` in a cube offered `line * bin`, which drops `* floor`, and
+/// a line is drawn in no cube; flat, with a bound `y()`, `line * bin` left it
+/// unread. A contour over a scatter offered `path * density`, dropping `* floor`
+/// in the cube and leaving the measure's `color()` or `z()` unread. Each offer
+/// is drawn here where the reader's sentence stood.
+#[test]
+fn round_bs_offers_keep_the_readers_chain_and_draw() {
+    let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());
+    let cube = || CoordSpace::Space(crate::ir::SpaceView::default());
+    // A scatter: no two rows share an `x` or a `y`, so no cell is whole.
+    let n = 40;
+    let xs: Vec<f64> = (0..n).map(|i| ((i * 37) % 101) as f64 + 0.5).collect();
+    let ys: Vec<f64> = (0..n).map(|i| ((i * 53) % 97) as f64 + 0.25).collect();
+    let hs: Vec<f64> = (0..n).map(|i| ((i * 29) % 89) as f64).collect();
+    let d = HashMap::from([("t".to_string(),
+        DataFrame::new().with_float("x", xs).with_float("y", ys).with_float("h", hs))]);
+    let said = |spec: &PlotSpec, needle: &str| {
+        let m = check(spec, &d);
+        assert!(m.iter().any(|x| x.is_fatal() && x.message.contains(needle)),
+            "expected `{needle}`: {:?}", msgs(&m));
+    };
+    let draws = |spec: &PlotSpec| {
+        let m = check(spec, &d);
+        assert!(!fatal(&m), "expected to draw: {:?}", msgs(&m));
+    };
+    let in_cube = || PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+        .layer(Layer::new(Mark::Point));
+    let flat = || PlotSpec::new().data("t").x("x").y("y");
+
+    // A path given a statistic in the cube: no line, so the path keeps its rows.
+    said(&in_cube().layer(Layer::new(Mark::Path).transform(Transform::Bin).transform(Transform::Floor)),
+        "leave out `bin`: `path * floor` joins the rows");
+    draws(&in_cube().layer(Layer::new(Mark::Path).transform(Transform::Floor)));
+    // Flat, with `y()` bound: the mean reads it, in each bin and in each slot.
+    said(&flat().layer(Layer::new(Mark::Path).transform(Transform::Bin)), "Use `line * bin * mean`");
+    draws(&flat().layer(Layer::new(Mark::Line).transform(Transform::Bin).transform(Transform::Mean)));
+    said(&flat().layer(Layer::new(Mark::Path).transform(Transform::Count)), "Use `line * mean`");
+    draws(&flat().layer(Layer::new(Mark::Line).transform(Transform::Mean)));
+    // With no `y()`, the line takes the chain as written.
+    let x_only = || PlotSpec::new().data("t").x("x");
+    said(&x_only().layer(Layer::new(Mark::Path).transform(Transform::Bin)), "Use `line * bin`,");
+    draws(&x_only().layer(Layer::new(Mark::Line).transform(Transform::Bin)));
+
+    // A contour over a scatter, in the cube beside a point, keeps `* floor`.
+    let contour = |m: Mark| Layer::new(m).transform(Transform::Contour);
+    let density = |m: Mark| Layer::new(m).transform(Transform::Density);
+    for floor in [false, true] {
+        let mut l = contour(Mark::Path);
+        if floor { l = l.transform(Transform::Floor); }
+        said(&in_cube().layer(l), "`path * density * floor` estimates a field");
+    }
+    draws(&in_cube().layer(density(Mark::Path).transform(Transform::Floor)));
+    // Flat, with its measure in `color`, the density reads no measure.
+    said(&flat().layer(contour(Mark::Path).encode(Channel::Color, "h")),
+        "`path * density` estimates a field from them, with no `color(h)`");
+    draws(&flat().layer(density(Mark::Path)));
+    // Alone in a cube, it draws flat; a surface keeps its cube.
+    let alone = |l: Layer| PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube()).layer(l);
+    said(&alone(contour(Mark::Path)), "`path * density` estimates a field from them in a flat plot");
+    said(&alone(contour(Mark::Surface)), "`surface * density + space()` estimates a field");
+    draws(&PlotSpec::new().data("t").x("x").y("y").coord(cube()).layer(density(Mark::Surface)));
+
+    // A share of a contour on a `line` is offered the contour on the path, since
+    // a line has no reading of `contour`; a zone keeps its own.
+    let g = grid_data(4, 4);
+    for (mark, offer) in [(Mark::Line, "`path * contour`"), (Mark::Zone, "`zone * contour`")] {
+        let m = check(&PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(mark)
+            .transform(Transform::Contour).transform(Transform::Proportion)
+            .encode(Channel::Color, "h")), &g);
+        assert!(m.iter().any(|x| x.message.contains(&format!("Draw the contour alone: {offer}"))),
+            "{:?}", msgs(&m));
+    }
+    let m = check(&PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(Mark::Path)
+        .transform(Transform::Contour).encode(Channel::Color, "h")), &g);
+    assert!(!fatal(&m), "the path's contour draws: {:?}", msgs(&m));
+}
+
 #[test]
 fn the_audits_refusals_offer_sentences_that_draw() {
     let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());
@@ -15145,6 +15227,11 @@ fn reverse_is_judged_where_it_is_written() {
     }
     let s = base().layer(Layer::new(Mark::Point).encode_def(Channel::Color, turned("continent")));
     refused(&s, "takes the palette's next color");
+    // The message is the engine's, so all four bindings show it: it names the
+    // colors in words, as the other `palette()` messages do, never in one
+    // binding's code (ruled 2026-12-14; 0.6.5 wrote R's `c(...)` here).
+    refused(&s, "such as Asia as \"tomato\" and Europe as \"steelblue\"");
+    assert!(!msgs(&check(&s, &data())).iter().any(|m| m.contains("c(")));
     let s = base().layer(Layer::new(Mark::Point).encode_def(Channel::Shape, turned("continent")));
     refused(&s, "`shape` tells categories apart and has no scale to turn around");
     let mut s = PlotSpec::new().data("t").x("continent")

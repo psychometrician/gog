@@ -859,9 +859,9 @@ c = data(people) + bar * sum * dodge(along = "x") + x(:travel_class) +
 const dodge = Atom(:transform, Dict{Symbol,Any}(:transform => "dodge"),
     function (args...; along = nothing)
         isempty(args) || throw(GogError(
-            "gog: `dodge` takes its direction by name, `dodge(along = \"x\")`, the floor " *
-            "axis each cell of a cube is divided along. On a flat plot `dodge` takes no " *
-            "argument."))
+            "gog: `dodge` takes its direction by name, the floor axis each cell of a " *
+            "cube is divided along, e.g. `bar * sum * dodge(along = \"x\")`. On a flat " *
+            "plot `dodge` takes no argument."))
         if along !== nothing && !(along isa AbstractString)
             throw(GogError(
                 "gog: `dodge(along = )` is \"x\" or \"y\" — the floor axis each cell of a " *
@@ -1434,12 +1434,21 @@ q = data(flowers) + interval * range(0.25, 0.75) + x(:species) + y(:petal_length
 ```
 """
 const range = Atom(:transform, Dict{Symbol,Any}(:transform => "range"),
-    function (args...; low = nothing, high = nothing)
-        if length(args) > 2
+    function (args...; low = nothing, high = nothing, kw...)
+        # A third value by position, or a name only Julia's `range` takes
+        # (`length`, `step`, `stop`, `start`), is Julia's `range`, and met
+        # Julia's own `MethodError`, which names neither gog nor the fix (ruled
+        # 2026-12-14). Any other name is gog's, misspelled.
+        if length(args) > 2 || any(in((:length, :step, :stop, :start)), keys(kw))
             throw(GogError(
-                "gog: `range()` takes two positional arguments, the band's two " *
-                "ends: `range(0.25, 0.75)`."))
+                "gog: `range()` takes the band's two ends, each one number " *
+                "between 0 and 1, e.g. `range(0.25, 0.75)`. For a sequence of " *
+                "numbers, gog shadows that name: use `Base.range` for Julia's."))
         end
+        isempty(kw) || throw(GogError(
+            "gog: `range()` takes the band's two ends, `low` and `high`, by position " *
+            "or by name: `range(0.25, 0.75)` or `range(low = 0.25, high = 0.75)`. " *
+            "It was given `$(first(keys(kw)))`."))
         if length(args) >= 1
             low === nothing || throw(GogError("gog: `range()` was given `low` twice."))
             low = args[1]
@@ -3120,6 +3129,16 @@ r = data(quakes) + zone * bin + x(:long) + y(:lat) + map(preserve = "angle")
 """
 const map = Atom(:coord_map, Dict{Symbol,Any}(:preserve => "area"),
     function (args...; preserve = nothing)
+        # A function, or a collection beside it, is Julia's `map(f, xs)`, and
+        # was told only that gog's takes one positional argument (ruled
+        # 2026-12-14): a call meant for Julia's names it.
+        if length(args) > 1 || any(a -> a isa Function, args)
+            throw(GogError(
+                "gog: `map` here is gog's projected coordinate space, not Julia's " *
+                "function: `using GrammarOfGraphics: map` shadows that name. For " *
+                "Julia's, call `Base.map(...)`. For gog's, add it to a plot: " *
+                "`+ map` or `+ map(preserve = \"angle\")`."))
+        end
         preserve = one_of(args, preserve, "map", "preserve")
         preserve = preserve === nothing ? "area" : preserve
         # Validated at the line the caller wrote, rather than at the wire. The

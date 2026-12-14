@@ -633,12 +633,28 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         return;
     }
     if grids.iter().all(|l| l.faces().is_empty()) {
+        // The offer is a sentence that draws where this one stood (ruled
+        // 2026-12-14). A density reads no measured value, so the measure's
+        // binding goes. In a cube beside other layers, the estimate lies on
+        // the floor, as the reader's own `* floor` asked; a layer alone in a
+        // cube draws flat, since a cube of floor layers only is refused.
+        let flat = if layer.mark == Mark::Zone { "zone * density(levels = 6)" } else { "path * density" };
+        let crowded = if space != SpaceKind::Space {
+            format!("`{flat}` estimates a field from them, with no `color({measure})`")
+        } else if spec.layers.len() > 1 {
+            format!("`{flat} * floor` estimates a field from them and lays it on the cube's floor")
+        } else if layer.mark == Mark::Surface {
+            format!("`surface * density + space()` estimates a field from them, with no \
+                     `z({measure})`")
+        } else {
+            format!("`{flat}` estimates a field from them in a flat plot, with no \
+                     `z({measure})`")
+        };
         illegal(out, format!(
             "gog: `{c}` found no complete cell to trace a line through: the rows of this table \
              are a scatter rather than a grid. A contour needs one row at each crossing, every \
              `{xf}` value paired with every `{yf}` value. To trace where scattered rows are \
-             crowded, `{} * density` estimates a field from them.",
-            if layer.mark == Mark::Surface { "surface" } else { "path" }));
+             crowded, {crowded}."));
         return;
     }
     let collided: usize = grids.iter().map(|l| l.collided).sum();

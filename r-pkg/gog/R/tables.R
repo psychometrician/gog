@@ -162,6 +162,43 @@ unknown_text <- function(name, text, columns, spelled) {
        "Its columns are ", quoted(columns), ".", call. = FALSE)
 }
 
+# A table as `read.csv` reads it, with each column of numbers read exactly. R
+# reads a number's text with its own parser, and on a machine with no long
+# double (`capabilities("long.double")` is FALSE, as on an Apple-silicon Mac)
+# that parser can land a number of 16 or 17 significant digits one step off:
+# 41 of the 340 `east` values of `thermals`, so its 270 distinct values came
+# back as 264, where the other three bindings, and R elsewhere, read 270. A
+# binding converts every number exactly (ruled 2026-12-13), so there each
+# column of numbers is read again from its text by jsonlite, whose reader is
+# exact (ruled 2026-12-14). Elsewhere `read.csv` is exact, and is all there is.
+read_published <- function(url, classes) {
+  if (capabilities("long.double")) return(utils::read.csv(url, colClasses = classes))
+  lines <- readLines(url, warn = FALSE)
+  exact_numbers(utils::read.csv(text = lines, colClasses = classes), lines)
+}
+
+# Each column of numbers in `table`, read again from its text in `lines` by
+# jsonlite. A column whose text is not plain numbers (`Inf`, `1.`) keeps what
+# `read.csv` read, as does one whose missing cells do not match.
+exact_numbers <- function(table, lines) {
+  doubles <- names(table)[vapply(table, is.double, logical(1))]
+  if (!length(doubles)) return(table)
+  raw <- utils::read.csv(text = lines, colClasses = "character")
+  for (f in doubles) {
+    v <- raw[[f]]
+    if (is.null(v) || length(v) != nrow(table)) next
+    gap <- is.na(table[[f]])
+    read <- tryCatch(
+      jsonlite::parse_json(paste0("[", paste(ifelse(gap, "null", v), collapse = ","), "]"),
+                           simplifyVector = TRUE),
+      error = function(e) NULL)
+    if (is.numeric(read) && length(read) == length(v) && identical(is.na(read), gap)) {
+      table[[f]] <- as.double(read)
+    }
+  }
+  table
+}
+
 #' Read one of the example tables from gog's online manual
 #'
 #' Fetches a table published beside the manual and returns it ready to plot.
@@ -214,7 +251,7 @@ gog_table <- function(name, text = character()) {
   status <- NULL
   table <- withCallingHandlers(
     tryCatch(
-      utils::read.csv(paste0(book_data_url, name, ".csv"), colClasses = classes),
+      read_published(paste0(book_data_url, name, ".csv"), classes),
       error = function(e) e
     ),
     warning = function(w) {

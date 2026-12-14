@@ -1565,7 +1565,7 @@ class _Range(CallableAtom):
     __slots__ = ()
 
     def __call__(
-        self, low: Optional[float] = None, high: Optional[float] = None
+        self, low: Optional[float] = None, high: Optional[float] = None, *more: Any
     ) -> Atom:
         # Two different mistakes reach here and they want different directions,
         # so the message splits on the shape Python's own builtin is called
@@ -1584,6 +1584,12 @@ class _Range(CallableAtom):
             "integers, gog shadows that name: use `builtins.range` for "
             "Python's."
         )
+        # A third value by position is Python's `range(start, stop, step)`, and
+        # met Python's own error, which names neither gog nor the fix (ruled
+        # 2026-12-14). `*more` is only how that call reaches this refusal, so
+        # the signature below omits it.
+        if more:
+            raise builtin_hint
         given = [(name, value) for name, value in (("low", low), ("high", high))
                  if value is not None]
         if any(isinstance(value, bool) or not isinstance(value, (int, float))
@@ -1606,6 +1612,13 @@ class _Range(CallableAtom):
             low=None if low is None else float(low),
             high=None if high is None else float(high),
         )
+
+
+_Range.__call__.__signature__ = Signature([  # type: ignore[attr-defined]
+    Parameter("self", Parameter.POSITIONAL_OR_KEYWORD),
+    Parameter("low", Parameter.POSITIONAL_OR_KEYWORD, default=None),
+    Parameter("high", Parameter.POSITIONAL_OR_KEYWORD, default=None),
+])
 
 
 range = with_help(_Range("transform", transform="range"), """

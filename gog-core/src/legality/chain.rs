@@ -792,14 +792,20 @@ pub(super) fn check_share_composition(out: &mut Vec<Diagnostic>, layer: &Layer) 
     //     reason a density's has none (ruled 2026-12-10). Without this the zone's
     //     bands drew with every level divided by the sum of the grid's heights.
     if ts.contains(&Transform::Contour) {
+        // The contour alone is offered on a mark that draws one (ruled
+        // 2026-12-14): `line * contour * proportion` was told `line * contour`,
+        // which a line refuses, so a mark with no reading of `contour` is
+        // offered the path, as its own refusal says.
+        let drawn = if mark_takes_transform(&layer.mark, &Transform::Contour)
+            == TransformLegality::None { "path" } else { m };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{m} * contour * proportion` has nothing to divide — the levels of a \
                  contour are round numbers of the value the rows measure, not parts of a \
                  whole, so the sum of the grid's values is not a quantity anything is a \
-                 share of. Draw the contour alone: `{m} * contour`. If the value you measured \
-                 is already a share, `contour` traces it as it is."
+                 share of. Draw the contour alone: `{drawn} * contour`. If the value you \
+                 measured is already a share, `contour` traces it as it is."
             ),
         });
         return;
@@ -1935,7 +1941,11 @@ pub(super) fn refuses_marks_itself(t: &Transform) -> bool {
         | Transform::Cluster | Transform::Cumulative | Transform::Floor | Transform::Contour)
 }
 
-pub(super) fn check_marks_that_take_no_transform(out: &mut Vec<Diagnostic>, layer: &Layer) {
+pub(super) fn check_marks_that_take_no_transform(
+    out: &mut Vec<Diagnostic>,
+    layer: &Layer,
+    trial: Option<(&PlotSpec, &HashMap<String, DataFrame>, usize)>,
+) {
     if !matches!(
         layer.mark,
         Mark::Path | Mark::Rule | Mark::Text | Mark::Zone | Mark::Surface
@@ -1990,9 +2000,8 @@ pub(super) fn check_marks_that_take_no_transform(out: &mut Vec<Diagnostic>, laye
         Mark::Path => format!(
             "gog: `path` strokes the rows in the order the table gives them, and `{listed}` \
              replaces those rows with one summary per key — after which the order is \
-             the keys' and the path is a `line`. Use `line * {}`, which sorts by `x` \
-             and is the mark a statistic is drawn on.",
-            names[0],
+             the keys' and the path is a `line`. {}",
+            path_statistic_offer(layer, &refused, &listed, trial),
         ),
         Mark::Rule => format!(
             "gog: `rule` is placed by one column and spans the other axis, so it has no \
@@ -2058,6 +2067,67 @@ pub(super) fn check_marks_that_take_no_transform(out: &mut Vec<Diagnostic>, laye
         }
     };
     out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
+}
+
+/// What a `path` given a statistic is offered: a sentence that draws where the
+/// reader's stood, found by a trial `check()` of each form in turn (ruled
+/// 2026-12-14). It keeps the reader's whole chain, `* floor` included: the
+/// offer was `line * <first statistic>`, which in a cube dropped the `* floor`
+/// and was refused, and on a flat plot left a bound `y()` unread and was
+/// refused for that. So the forms are:
+/// - `line` with the chain as written, where a line draws;
+/// - with a bound `y()`, `mean` read from it in each bin or slot (`line * bin
+///   * mean`, `line * mean` for a count), as the line's own refusal offers;
+/// - where no line draws (a cube has no left to right), the path without the
+///   statistic, which joins the rows in the order they come.
+///
+/// With no plot to try them in (`trial` is `None`), the first is said.
+fn path_statistic_offer(
+    layer: &Layer,
+    refused: &[&Transform],
+    listed: &str,
+    trial: Option<(&PlotSpec, &HashMap<String, DataFrame>, usize)>,
+) -> String {
+    let mut line = layer.clone();
+    line.mark = Mark::Line;
+    let plain = format!("Use `{}`, which sorts by `x` and is the mark a statistic is drawn on.",
+        dodge_chain(&line, None));
+    let Some((spec, data, li)) = trial else { return plain };
+    let draws = |l: &Layer| {
+        let mut t = spec.clone();
+        t.layers[li] = l.clone();
+        trial_draws(&t, data)
+    };
+    if draws(&line) {
+        return plain;
+    }
+    // A count drawn on `y` leaves the reader's `y()` unread: `mean` reads it.
+    if let Some(y) = spec.position_for(layer, &Channel::Y).map(|d| d.field.clone()) {
+        if !crate::transform::has_reduction(&line.transforms) {
+            let mut mean = line.clone();
+            let place = if let Some(i) = mean.transforms.iter().position(|t| *t == Transform::Bin) {
+                mean.transforms.insert(i + 1, Transform::Mean);
+                Some("in each bin")
+            } else if let Some(i) = mean.transforms.iter().position(|t| *t == Transform::Count) {
+                mean.transforms[i] = Transform::Mean;
+                Some("in each slot")
+            } else {
+                None
+            };
+            if let Some(place) = place.filter(|_| draws(&mean)) {
+                return format!("Use `{}`, which sorts by `x` and averages `{y}` {place}: a `line` \
+                                is the mark a statistic is drawn on.", dodge_chain(&mean, None));
+            }
+        }
+    }
+    let mut kept = layer.clone();
+    kept.transforms.retain(|t| !refused.contains(&t));
+    if draws(&kept) {
+        let here = if space_of(spec) == SpaceKind::Space { "in a cube" } else { "here" };
+        return format!("No `line` is drawn {here}, so leave out `{listed}`: `{}` joins the rows \
+                        in the order they come.", dodge_chain(&kept, None));
+    }
+    plain
 }
 
 /// The statistics that still need a position axis even when the bar does not.

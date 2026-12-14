@@ -1745,8 +1745,8 @@ pub(super) fn check_reverse_kind(
             message: format!(
                 "gog: `{c}({field})` with `reverse` set to true turns a scale of numbers around, \
                  and `{field}` is categorical: each category takes the palette's next color. \
-                 To give a category a color of your own, name it in `palette()`, as in \
-                 `palette(c(name = \"tomato\", …))`, with every category named."
+                 To choose a category's color, name every category and its color in \
+                 `palette()`, such as Asia as \"tomato\" and Europe as \"steelblue\"."
             ),
         });
         return;

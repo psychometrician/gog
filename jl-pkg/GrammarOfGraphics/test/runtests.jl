@@ -2603,6 +2603,13 @@ end
     @test typed["n"] == [1.0, 2.0]          # every value a number, so numbers
     @test typed["s"] == ["01", "02"]        # named in `text`, so left alone
     @test typed["w"] == ["x", "y"]          # not numbers, so text
+    # A number of 17 digits is read as the double its text names, as R's reader on
+    # a machine with no long double did not (ruled 2026-12-14). The same three
+    # values in all four bindings, compared bit for bit.
+    exact = GrammarOfGraphics._columns(["247.00854689646334"; "921.0245046817163"; "NA";
+                                        "-187.46136642128138";;], ["a"], String[])["a"]
+    @test isequal([ismissing(v) ? missing : reinterpret(UInt64, v) for v in exact],
+                  [0x406ee0460424195b, 0x408cc8322f82b490, missing, 0xc0676ec383835c09])
 
     # A non-string name is gog's sentence, not a bare `MethodError` — the same
     # words the other three bindings use, and no network is touched to say them.
@@ -4773,6 +4780,12 @@ end
     @test render_svg(data(ct) + point + x(:v) + y(:v) + color(:v, reverse = true)) !=
           render_svg(data(ct) + point + x(:v) + y(:v) + color(:v))
     @refuses render_svg(data(ct) + point + x(:v) + y(:v) + color(:g, reverse = true)) "takes the palette's next color"
+    # The engine's message names the colors in words, never in R's `c(...)`, since
+    # every binding shows it (ruled 2026-12-14).
+    @refuses render_svg(data(ct) + point + x(:v) + y(:v) + color(:g, reverse = true)) "such as Asia as \"tomato\""
+    let m = try render_svg(data(ct) + point + x(:v) + y(:v) + color(:g, reverse = true)); "" catch e; sprint(showerror, e) end
+        @test !occursin("c(", m)
+    end
     @refuses render_svg(data(ct) + point + x(:v) + y(:v) + shape(:g, reverse = true)) "has no scale to turn around"
     @refuses render_svg(data(ct) + bar * count + x(:g, reverse = true)) "whose order is set with `order()`"
 end
@@ -5238,7 +5251,26 @@ end
     flowed = said(data(t) + path * flow(:a, :b))
     counted = said(data(t) + path * count + x(:v) + y(:w))
     @test !occursin("Use `line * flow`", flowed) && occursin("`flow` lays", flowed)
-    @test occursin("Use `line * count`", counted) && !occursin("contours", counted)
+    @test occursin("Use `line * mean`", counted) && !occursin("contours", counted)
+    # Each offer draws where the reader's sentence stood, and keeps the reader's
+    # chain (ruled 2026-12-14): with `y()` bound, the mean reads it, where
+    # `line * count` and `line * bin` left it unread; over a scatter in the cube, a
+    # contour's density keeps its `* floor`.
+    @test occursin("Use `line * bin * mean`", said(data(t) + path * bin + x(:v) + y(:w)))
+    @test said(data(t) + line * mean + x(:v) + y(:w)) == ""
+    @test said(data(t) + line * bin * mean + x(:v) + y(:w)) == ""
+    sc = (u = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], s = [7, 3, 11, 1, 9, 5, 12, 2, 8, 4, 10, 6],
+          h = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8])
+    @test occursin("`path * density * floor` estimates",
+        said(data(sc) + point + path * contour * floor + x(:u) + y(:s) + z(:h)))
+    @test said(data(sc) + point + path * density * floor + x(:u) + y(:s) + z(:h)) == ""
+    # A share of a contour on a `line` is offered the contour on the path, which
+    # draws; a line has no reading of `contour`.
+    gr = (e = Float64[i % 4 for i in 0:15], n = Float64[i ÷ 4 for i in 0:15],
+          h = Float64[(i % 4) * (i ÷ 4) for i in 0:15])
+    @test occursin("Draw the contour alone: `path * contour`",
+        said(data(gr) + line * contour * proportion + x(:e) + y(:n) + color(:h)))
+    @test said(data(gr) + path * contour + x(:e) + y(:n) + color(:h)) == ""
 end
 
 # A transform that refuses a mark in its own check is refused once. `surface * bounds`
@@ -6812,4 +6844,15 @@ end
         @test render_svg(Core.eval(GrammarOfGraphics, sentence)) isa AbstractString
     end
     @test occursin("`Base.floor(...)`", said(() -> GrammarOfGraphics.floor(2.5)))
+    # Julia's own `range(1, 3; length = 3)`, `range(1, 10, 3)` and `map(f, xs)` met
+    # Julia's `MethodError` or a message about gog's argument; each names Julia's
+    # now, and `dodge(1)` offers a sentence, as the other three do (ruled 2026-12-14).
+    for call in (() -> GrammarOfGraphics.range(1, 3; length = 3),
+                 () -> GrammarOfGraphics.range(1, 10, 3))
+        @test occursin("`Base.range`", said(call))
+    end
+    @test occursin("`range(low = 0.25, high = 0.75)`", said(() -> GrammarOfGraphics.range(lo = 0.2)))
+    @test occursin("`Base.map(...)`", said(() -> GrammarOfGraphics.map(sqrt, [4.0])))
+    @test GrammarOfGraphics.map("angle") isa GrammarOfGraphics.Atom
+    @test occursin("`bar * sum * dodge(along = \"x\")`", said(() -> GrammarOfGraphics.dodge(1)))
 end

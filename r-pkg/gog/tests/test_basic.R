@@ -5884,6 +5884,17 @@ local({
     msg <- tryCatch(gog::gog_table(bad), error = conditionMessage)
     stopifnot(grepl("one table name", msg, fixed = TRUE))
   }
+  # A number of 17 digits is read as the double its text names, where R's own
+  # reader on a machine with no long double lands it one step off (ruled
+  # 2026-12-14). The same three values in all four bindings.
+  lines <- c("a,b", "247.00854689646334,x", "921.0245046817163,y", "NA,z",
+             "-187.46136642128138,w")
+  exact <- gog:::exact_numbers(utils::read.csv(text = lines), lines)
+  stopifnot(identical(sprintf("%a", exact$a),
+                      c("0x1.ee0460424195bp+7", "0x1.cc8322f82b49p+9", "NA",
+                        "-0x1.76ec383835c09p+7")),
+            identical(exact$b, c("x", "y", "z", "w")))
+  cat("PASS: gog_table() reads a number of 17 digits as the number it names\n")
   cat("PASS: gog_table() takes one name and refuses anything else\n")
 
   # The near-miss rule, tested where it is deterministic. The list is written
@@ -8204,6 +8215,10 @@ local({
                        error = function(e) conditionMessage(e))
   if (!grepl("takes the palette's next color", on_color, fixed = TRUE))
     stop("FAIL: `reverse` on a categorical color should point to palette(): ", on_color)
+  # The engine's message names the colors in words, never in R's `c(...)`, since
+  # every binding shows it (ruled 2026-12-14).
+  if (!grepl('such as Asia as "tomato"', on_color, fixed = TRUE) || grepl("c(", on_color, fixed = TRUE))
+    stop("FAIL: the palette() direction should name colors in words: ", on_color)
   on_shape <- tryCatch({ render_svg(data(t) + point + x(v) + y(v) + shape(g, reverse = TRUE)); "" },
                        error = function(e) conditionMessage(e))
   if (!grepl("has no scale to turn around", on_shape, fixed = TRUE))
@@ -8742,9 +8757,31 @@ local({
   flowed <- said(data(t) + path * flow(a, b))
   counted <- said(data(t) + path * count + x(v) + y(w))
   if (grepl("Use `line * flow`", flowed, fixed = TRUE) || !grepl("`flow` lays", flowed, fixed = TRUE) ||
-      !grepl("Use `line * count`", counted, fixed = TRUE) ||
+      !grepl("Use `line * mean`", counted, fixed = TRUE) ||
       grepl("contours", counted, fixed = TRUE))
     stop("FAIL: a path should be sent to line only with a statistic: ", flowed, "\n", counted)
+  # Each offer draws where the reader's sentence stood, and keeps the reader's
+  # chain (ruled 2026-12-14): with `y()` bound, the mean reads it, where
+  # `line * count` and `line * bin` left it unread; over a scatter in the cube, a
+  # contour's density keeps its `* floor`.
+  binned <- said(data(t) + path * bin + x(v) + y(w))
+  if (!grepl("Use `line * bin * mean`", binned, fixed = TRUE))
+    stop("FAIL: path * bin with y() should offer line * bin * mean: ", binned)
+  render_svg(data(t) + line * mean + x(v) + y(w))
+  render_svg(data(t) + line * bin * mean + x(v) + y(w))
+  sc <- data.frame(u = c(1,2,3,4,5,6,7,8,9,10,11,12), s = c(7,3,11,1,9,5,12,2,8,4,10,6), h = c(3,1,4,1,5,9,2,6,5,3,5,8))
+  traced <- said(data(sc) + point + path * contour * floor + x(u) + y(s) + z(h))
+  if (!grepl("`path * density * floor` estimates", traced, fixed = TRUE))
+    stop("FAIL: a scattered contour on the floor should keep its floor: ", traced)
+  render_svg(data(sc) + point + path * density * floor + x(u) + y(s) + z(h))
+  # A share of a contour on a `line` is offered the contour on the path, which
+  # draws; a line has no reading of `contour`.
+  gr <- data.frame(e = rep(0:3, 4), n = rep(0:3, each = 4))
+  gr$h <- gr$e * gr$n
+  shared <- said(data(gr) + line * contour * proportion + x(e) + y(n) + color(h))
+  if (!grepl("Draw the contour alone: `path * contour`", shared, fixed = TRUE))
+    stop("FAIL: line * contour * proportion should offer path * contour: ", shared)
+  render_svg(data(gr) + path * contour + x(e) + y(n) + color(h))
   cat("PASS: a path is sent to line only with a statistic\n")
 })
 

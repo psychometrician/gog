@@ -333,6 +333,25 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `floor(2.5)`, the message also names the language's own `floor`:
   `math.floor` in Python, `Base.floor` in Julia. In Julia the same holds for
   `count`, `sum`, `min`, `max` and `step` when you import them by name.
+- **A call meant for Python's own `range`, or for Julia's `range` or `map`, now
+  names that function.** In Python, `range(1, 10, 2)` stopped with Python's own
+  `TypeError`. It now says that gog's `range` takes a band's two ends, and names
+  `builtins.range`. In Julia, `range(1, 3; length = 3)` stopped with a
+  `MethodError`, and `range(1, 10, 3)` and `map(sqrt, [4.0])` were told only
+  how gog's word takes its arguments. Each now names `Base.range` or `Base.map`.
+- **A categorical `color` with `reverse` set to true is refused in plain words,
+  not in R code.** In every language, the message said to write
+  `palette(c(name = "tomato", …))`, which is R code. It now says to name every
+  category and its color in `palette()`, such as Asia as "tomato" and Europe as
+  "steelblue", as the other messages about `palette()` do.
+- **A `path` given a statistic is offered a sentence that draws.** `path * bin
+  + x(east) + y(north)` said to use `line * bin`, which is refused too: it draws
+  a count on `y` and never reads `north`. It now offers `line * bin * mean`,
+  which averages `north` in each bin. `path * count` with a `y()` is offered
+  `line * mean`. In a cube, where no `line` is drawn, the message says to leave
+  out the statistic: `point + path * bin + x(east) + y(north) + z(altitude)`
+  offers `path`, which joins the rows in the order the table gives them. The
+  offer keeps the rest of the layer, such as `* floor`.
 
 ### Fixed
 
@@ -432,6 +451,20 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   row", where Python, Julia and JavaScript counted 2 of 338. R now sends the
   same values as the other three. A column whose values are exact at 15 digits
   is sent as before.
+- **The engine reads every number as the number it was sent.** It read some
+  numbers of 16 or 17 significant digits as a slightly different number, so two
+  different values could be drawn as one. `save_json()` writes the numbers the
+  engine read. In 0.6.5 it wrote 151 of the 1,020 numbers in the `east`,
+  `north` and `altitude` columns of the book's `thermals` table as slightly
+  different numbers (measured in Python). `save_json()` now writes each number
+  as the table holds it, and every plot is drawn from those exact numbers.
+- **In R on a Mac with Apple silicon, `gog_table()` reads every number exactly
+  as the table's file holds it.** There, R's own reader reads some numbers of 16
+  or 17 significant digits as a slightly different number. In `thermals` it
+  changed 41 of the 340 `east` values, so the column's 270 distinct values
+  became 264. `gog_table()` now reads such numbers exactly, as Python, Julia and
+  JavaScript do, and as R does elsewhere. A table you read with `read.csv()`
+  is still read by R's own reader.
 - **`bin` over a category on an `interval` or a `ribbon` is refused.**
   `data(gapminder_2007) + interval * bin * range + x(continent) + y(life)` drew
   an empty panel with an axis from 0 to 1 and no message, while `point`, `line`,

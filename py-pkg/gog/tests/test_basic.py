@@ -2813,6 +2813,14 @@ assert _typed["n"] == [1.0, 2.0], _typed["n"]
 assert _typed["s"] == ["01", "02"], _typed["s"]
 assert _typed["w"] == ["x", "y"], _typed["w"]
 ok("gog_table() types a column only when every value in it is a number")
+# A number of 17 digits is read as the double its text names, as R's reader on a
+# machine with no long double did not (ruled 2026-12-14). The same three values in
+# all four bindings.
+_exact = _columns([{"a": "247.00854689646334"}, {"a": "921.0245046817163"}, {"a": "NA"},
+                   {"a": "-187.46136642128138"}])["a"]
+assert [None if v is None else v.hex() for v in _exact] == [
+    "0x1.ee0460424195bp+7", "0x1.cc8322f82b490p+9", None, "-0x1.76ec383835c09p+7"], _exact
+ok("gog_table() reads a number of 17 digits as the number it names")
 
 # `GogError`, not `TypeError`: every refusal in this package is one class, so
 # `except GogError` around a session catches the lot — `errors.py` records why.
@@ -5504,6 +5512,13 @@ assert render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v) + color(col
     render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v) + color(col.v)), "reverse turns a ramp"
 _flow_says(lambda: render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v)
                               + color(col.g, reverse=True)), "takes the palette's next color")
+# The engine's message names the colors in words, never in R's `c(...)`, since
+# every binding shows it (ruled 2026-12-14).
+try:
+    render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v) + color(col.g, reverse=True))
+    raise AssertionError("reverse on a categorical color should be refused")
+except GogError as _e:
+    assert 'such as Asia as "tomato"' in str(_e) and "c(" not in str(_e), str(_e)
 _flow_says(lambda: render_svg(data(_ct, name="ct") + point + x(col.v) + y(col.v)
                               + shape(col.g, reverse=True)), "has no scale to turn around")
 _flow_says(lambda: render_svg(data(_ct, name="ct") + bar * count + x(col.g, reverse=True)),
@@ -5997,7 +6012,27 @@ def _pathed(p):
 _flowed = _pathed(_pa + path * flow(col.a, col.b))
 _counted = _pathed(_pa + path * count + x(col.v) + y(col.w))
 assert "Use `line * flow`" not in _flowed and "`flow` lays" in _flowed, _flowed
-assert "Use `line * count`" in _counted and "contours" not in _counted, _counted
+assert "Use `line * mean`" in _counted and "contours" not in _counted, _counted
+# Each offer draws where the reader's sentence stood, and keeps the reader's chain
+# (ruled 2026-12-14): with `y()` bound, the mean reads it, where `line * count` and
+# `line * bin` left it unread; over a scatter in the cube, a contour's density keeps
+# its `* floor`.
+_binned = _pathed(_pa + path * bin + x(col.v) + y(col.w))
+assert "Use `line * bin * mean`" in _binned, _binned
+render_svg(_pa + line * mean + x(col.v) + y(col.w))
+render_svg(_pa + line * bin * mean + x(col.v) + y(col.w))
+_sc = data({"u": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "s": [7, 3, 11, 1, 9, 5, 12, 2, 8, 4, 10, 6],
+            "h": [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8]}, name="sc")
+_traced = _pathed(_sc + point + path * contour * floor + x(col.u) + y(col.s) + z(col.h))
+assert "`path * density * floor` estimates" in _traced, _traced
+render_svg(_sc + point + path * density * floor + x(col.u) + y(col.s) + z(col.h))
+# A share of a contour on a `line` is offered the contour on the path, which draws; a
+# line has no reading of `contour`.
+_gr = data({"e": [float(i % 4) for i in builtins.range(16)], "n": [float(i // 4) for i in builtins.range(16)],
+            "h": [float((i % 4) * (i // 4)) for i in builtins.range(16)]}, name="gr")
+_shared = _pathed(_gr + line * contour * proportion + x(col.e) + y(col.n) + color(col.h))
+assert "Draw the contour alone: `path * contour`" in _shared, _shared
+render_svg(_gr + path * contour + x(col.e) + y(col.n) + color(col.h))
 ok("a path is sent to line only with a statistic")
 
 
@@ -6160,6 +6195,9 @@ def _ranged(*args, **kwargs):
         return str(refusal)
     raise AssertionError("range() took it")
 assert "builtins.range" in _ranged(10) and "builtins.range" in _ranged(2, 5)
+# A third value by position is Python's `range(start, stop, step)`, and met Python's own
+# `TypeError` (ruled 2026-12-14).
+assert "builtins.range" in _ranged(1, 10, 2), _ranged(1, 10, 2)
 for _s in (_ranged(0.25, 75), _ranged(high=75)):
     assert "builtins.range" not in _s and "`range(high=75)` is not a probability" in _s, _s
 ok("range() points at builtins.range only for a call Python's own could be")

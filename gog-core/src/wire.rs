@@ -395,6 +395,31 @@ mod tests {
         serde_json::from_str(json).expect("wire JSON should parse")
     }
 
+    /// **A number is read as the double its text names** (ruled 2026-12-14). Each
+    /// binding writes a number as the shortest text for its double, or at 17
+    /// digits; serde_json's default reader landed 151 of the 1,020 numbers in
+    /// the book's `thermals` one step off, so two values a binding held apart
+    /// could arrive as one. These are four of them, in both spellings, read
+    /// through the request and through `--prune`'s `Value`.
+    #[test]
+    fn a_number_is_read_as_the_double_its_text_names() {
+        let texts = ["247.00854689646334", "921.0245046817163", "921.02450468171628",
+                     "117.01961272403673", "-187.46136642128138"];
+        let json = format!(r#"{{
+            "spec": {{"data":"t","layers":[{{"mark":"point","encodings":{{
+                "x":{{"field":"a"}},"y":{{"field":"a"}}}},"transforms":[]}}]}},
+            "data": {{"t": {{"floats": {{"a": [{}]}}}}}}
+        }}"#, texts.join(","));
+        let (data, _) = decode(req(&json));
+        let read = data["t"].float_col("a").expect("a column of numbers");
+        let value: serde_json::Value = serde_json::from_str(&format!("[{}]", texts.join(","))).unwrap();
+        for (i, text) in texts.iter().enumerate() {
+            let named: f64 = text.parse().unwrap();
+            assert_eq!(read[i].to_bits(), named.to_bits(), "{text} read as {:?}", read[i]);
+            assert_eq!(value[i].as_f64().unwrap().to_bits(), named.to_bits(), "{text}, as a value");
+        }
+    }
+
     /// The policy's first half: a gap in a column the plot maps costs that row.
     #[test]
     fn a_missing_value_in_a_mapped_column_drops_its_row_and_says_so() {
