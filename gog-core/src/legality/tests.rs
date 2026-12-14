@@ -3581,7 +3581,7 @@ fn two_way_is_an_edge_setting_and_every_other_mark_refuses_it_with_direction() {
         assert_eq!(refused, !matches!(m, Mark::Edge),
             "{m:?} two_way: refused={refused}, but only edge takes it: {:?}", msgs(&d));
         if refused {
-            assert!(d.iter().any(|x| x.message.contains("edge * layout(from, to)")),
+            assert!(d.iter().any(|x| x.message.contains("edge * layout(<from>, <to>)")),
                 "{m:?}: the refusal must give direction: {:?}", msgs(&d));
         }
     }
@@ -12764,6 +12764,77 @@ fn a_tiling_in_the_cube_is_answered_for_the_cells_it_cuts() {
 /// whisker a facet on numbers; on a globe a contour surface was offered `color()`;
 /// and `path * contour * bin` was offered `line * bin`. Each refusal is asserted,
 /// and each offered sentence is checked.
+/// **The 0.6.6 test round's five offers, each drawn** (ruled 2026-12-13). Each
+/// refusal below offered a sentence the engine then refused, or printed beside a
+/// second refusal that gave the opposite advice. Each now offers one that draws.
+#[test]
+fn the_test_rounds_refusals_offer_sentences_that_draw() {
+    let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());
+    let cube = || CoordSpace::Space(crate::ir::SpaceView::default());
+    // A bare `dodge` in the cube, where each strip holds two rows of a group: the
+    // way it offers sums them, and draws; with one row a strip, no `sum`.
+    for (rows, said) in [(2, "`bar * sum * dodge(along = \"x\")`"), (1, "`bar * dodge(along = \"x\")`")] {
+        let (mut class, mut survived, mut sex, mut n) = (vec![], vec![], vec![], vec![]);
+        for c in ["First", "Second"] { for v in ["yes", "no"] { for s in ["female", "male"] {
+            for k in 0..rows {
+                class.push(c.to_string()); survived.push(v.to_string());
+                sex.push(s.to_string()); n.push(1.0 + k as f64);
+            }
+        } } }
+        let d = HashMap::from([("t".to_string(), DataFrame::new().with_str("class", class)
+            .with_str("survived", survived).with_str("sex", sex).with_float("n", n))]);
+        let floor = PlotSpec::new().data("t").x("class").y("survived").z("n").coord(cube());
+        let bare = check(&floor.clone().layer(Layer::new(Mark::Bar).transform(Transform::Dodge)
+            .encode(Channel::Color, "sex")), &d);
+        assert!(bare.iter().any(|m| m.is_fatal() && m.message.contains(said)),
+            "{rows} rows a strip: {:?}", msgs(&bare));
+        let mut offered = Layer::new(Mark::Bar);
+        if rows > 1 { offered = offered.transform(Transform::Sum); }
+        let offered = check(&floor.layer(offered.transform(Transform::Dodge).dodge_along("x")
+            .encode(Channel::Color, "sex")), &d);
+        assert!(!fatal(&offered), "and its offer draws: {:?}", msgs(&offered));
+    }
+    // A cut contour on the floor keeps its `floor`, in the chain named and offered.
+    let g = grid_data(4, 4);
+    let on_floor = PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+        .layer(Layer::new(Mark::Point));
+    let d = check(&on_floor.clone().layer(Layer::new(Mark::Path).transform(Transform::Contour)
+        .transform(Transform::Bin).transform(Transform::Floor).encode(Channel::Color, "h")), &g);
+    assert!(d.iter().any(|m| m.message.contains("`path * contour * bin * floor` cuts")
+        && m.message.contains("`zone * bin * mean * floor + x(<a>)")), "{:?}", msgs(&d));
+    let offered = check(&on_floor.layer(Layer::new(Mark::Zone).transform(Transform::Bin)
+        .transform(Transform::Mean).transform(Transform::Floor).encode(Channel::Color, "h")), &g);
+    assert!(!fatal(&offered), "the cells on the floor draw: {:?}", msgs(&offered));
+    // A ribbon in the cube is refused whole, toward `path`, with no `ribbon * range`.
+    let d = check(&PlotSpec::new().data("t").x("gdp").y("region").z("life").coord(cube())
+        .layer(Layer::new(Mark::Ribbon).transform(Transform::Bin).transform(Transform::Range)), &data());
+    assert!(d.iter().any(|m| m.message.contains("draw the ribbon's edge with `path`"))
+        && !d.iter().any(|m| m.message.contains("ribbon * range")), "{:?}", msgs(&d));
+    // Beside `contour`, no statistic is sent to `line`, which drops the contour.
+    for t in [Transform::Proportion, Transform::Count, Transform::Mean, Transform::Bin] {
+        let d = check(&PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(Mark::Path)
+            .transform(Transform::Contour).transform(t.clone()).encode(Channel::Color, "h")), &g);
+        assert!(fatal(&d) && !d.iter().any(|m| m.message.contains("Use `line *")),
+            "`path * contour * {t:?}`: {:?}", msgs(&d));
+    }
+    // A whisker along a category's axis with `dodge`: one refusal, which leaves out
+    // both, and asks for no split to dodge.
+    let mut across = Layer::new(Mark::Interval).transform(Transform::Bounds).transform(Transform::Dodge);
+    across.bounds = Some(crate::ir::BoundsSpec {
+        start: Some("gdp".into()), end: Some("life".into()), ..Default::default()
+    });
+    let d = check(&PlotSpec::new().data("t").y("continent").layer(across), &data());
+    assert!(d.iter().any(|m| m.message.contains("Leave out `dodge` as well"))
+        && !d.iter().any(|m| m.message.contains("groups to dodge")), "{:?}", msgs(&d));
+    let offered = check(&PlotSpec::new().data("t").y("continent")
+        .layer(Layer::new(Mark::Interval).bounds("gdp", "life")), &data());
+    assert!(!fatal(&offered), "the whisker along `x` draws: {:?}", msgs(&offered));
+    // `floor` refused on an edge says "An", and on a surface names `color(count)`.
+    let d = check(&PlotSpec::new().data("t").x("x").y("y").z("h").coord(cube())
+        .layer(Layer::new(Mark::Point)).layer(Layer::new(Mark::Surface).transform(Transform::Floor)), &g);
+    assert!(d.iter().any(|m| m.message.contains("`zone * bin * floor + color(count)`")), "{:?}", msgs(&d));
+}
+
 #[test]
 fn the_audits_refusals_offer_sentences_that_draw() {
     let fatal = |d: &[Diagnostic]| d.iter().any(|x| x.is_fatal());

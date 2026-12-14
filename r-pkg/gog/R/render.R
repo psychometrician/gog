@@ -292,11 +292,25 @@ df_to_wire <- function(df, table = "data", reads = NULL, keep = NULL) {
   # ("day" / "second"), a scalar the engine reads as `HashMap<String, TimeUnit>`.
   # It is the one map here whose values are not columns.
   list(
-    floats  = lapply(floats,  I),
+    floats  = lapply(floats,  exact_column),
     strings = lapply(strings, I),
     levels  = lapply(levels_, I),
     dates   = dates
   )
+}
+
+# **A number reaches the engine as the double it is** (ruled 2026-12-13, from the
+# 0.6.6 test round). `toJSON(digits = NA)` writes 15 significant digits, and a
+# double can need 17: `thermals`' `east` holds 264 values that are 122 at 15
+# digits, so R stood its spikes at 122 places where Python, Julia and JavaScript,
+# which write every digit, stood them at 264. A column that 15 digits carry
+# exactly is written as before, byte for byte. Any other is written whole at 17
+# digits, which carry every double, as JSON text that `json_verbatim = TRUE`
+# passes through: jsonlite writes it as fast as it writes 15 (about a second for
+# a million values), and the `signif()` test costs about a tenth of that.
+exact_column <- function(v) {
+  if (all(is.na(v) | v == signif(v, 15))) return(I(v))
+  structure(as.character(jsonlite::toJSON(v, digits = I(17), na = "null")), class = "json")
 }
 
 # ---------------------------------------------------------------------------
@@ -418,11 +432,12 @@ wire_json <- function(gog, salt = NULL, pointer = FALSE) {
   # binding's job, the drop policy is the engine's.
   jsonlite::toJSON(
     request,
-    auto_unbox = TRUE,
-    null       = "null",
-    na         = "null",
-    force      = TRUE,
-    digits     = NA
+    auto_unbox    = TRUE,
+    null          = "null",
+    na            = "null",
+    force         = TRUE,
+    digits        = NA,
+    json_verbatim = TRUE
   )
 }
 
@@ -1014,7 +1029,8 @@ interactive_block <- function(gog, id, assets = find_wasm_assets(), svg = NULL) 
            data = mapply(df_to_wire, frames, names(frames),
                          MoreArgs = list(reads = spec_words(spec)), SIMPLIFY = FALSE),
            pointer = TRUE),
-      auto_unbox = TRUE, null = "null", na = "null", force = TRUE, digits = NA
+      auto_unbox = TRUE, null = "null", na = "null", force = TRUE, digits = NA,
+      json_verbatim = TRUE
     ))
   }
 

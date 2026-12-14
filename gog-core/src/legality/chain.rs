@@ -245,25 +245,34 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
 /// rendered and exited 0.
 /// `contour` beside another transform that measures or cuts: one field for one set
 /// of lines (spec §5, ruled 2026-12-10). Each direction is a sentence that draws.
+///
+/// **A layer on the floor keeps `* floor` in what it is told** (ruled 2026-12-13,
+/// from the 0.6.6 test round): `path * contour * bin * floor` was named without its
+/// `floor` and offered `zone * bin * mean`, which the cube refuses as a slab, where
+/// `zone * bin * mean * floor` draws.
 fn contour_chain_message(spec: &PlotSpec, layer: &Layer, other: &Transform) -> String {
     let m = mark_name(&layer.mark);
     let o = transform_name(other);
+    let f = if layer.transforms.contains(&Transform::Floor) { " * floor" } else { "" };
+    // The chain as the reader wrote it, in their order.
+    let written = super::collision::dodge_chain(layer, None);
     let value = if space_of(spec) == SpaceKind::Space { "z(<column>)" } else { "color(<column>)" };
     match other {
         Transform::Density => format!(
-            "gog: `{m} * density * contour` asks for two fields at once. `density` estimates a \
+            "gog: `{written}` asks for two fields at once. `density` estimates a \
              field from where the rows are crowded, and `contour` traces a field the table \
-             measured. Keep one: `{m} * density(levels = 6)` draws the levels of the rows' \
-             density, and `{m} * contour + {value}` the levels of the value you name."),
+             measured. Keep one: `{m} * density(levels = 6){f}` draws the levels of the rows' \
+             density, and `{m} * contour{f} + {value}` the levels of the value you name."),
         Transform::Bin => format!(
-            "gog: `{m} * bin * contour` cuts the rows into cells, and `contour` reads the grid \
-             the table already holds, so the two describe the cells twice. Keep `{m} * contour + \
-             {value}` for rows on a grid; for scattered rows, `zone * bin * mean + x(<a>) + \
-             y(<b>) + color(<column>)` paints each cell by the mean of the rows in it."),
+            "gog: `{written}` cuts the rows into cells, and `contour` reads the grid \
+             the table already holds, so the two describe the cells twice. Keep `{m} * \
+             contour{f} + {value}` for rows on a grid; for scattered rows, `zone * bin * \
+             mean{f} + x(<a>) + y(<b>) + color(<column>)` paints each cell by the mean of the \
+             rows in it."),
         _ => format!(
-            "gog: `{m} * {o} * contour` measures each line twice: `contour` cuts the value each \
+            "gog: `{written}` measures each line twice: `contour` cuts the value each \
              row carries at round numbers, so `{o}` has nothing left to compute. Drop `{o}`: \
-             `{m} * contour + {value}`."),
+             `{m} * contour{f} + {value}`."),
     }
 }
 
@@ -986,18 +995,11 @@ pub(super) fn check_interval_across(
     let (slot_ch, measure_ch) = if turned { (Channel::Y, Channel::X) } else { (Channel::X, Channel::Y) };
     let (slot, measure) = (channel_name(&slot_ch), channel_name(&measure_ch));
     let pair = format!("bounds(start = {start}, end = {end})");
-    if layer.transforms.contains(&Transform::Dodge) {
-        out.push(Diagnostic {
-            kind: DiagnosticKind::Illegal,
-            message: format!(
-                "gog: `dodge` sets whiskers side by side within a slot on `{slot}`, and \
-                 `{pair}` draws a whisker along `{slot}`, through the slots, so it would be \
-                 moved to a place no row holds. Leave out `dodge`, or give each group a panel \
-                 of its own with `| facet()`."
-            ),
-        });
-        return;
-    }
+    // **Categories on the slots' axis are asked first** (ruled 2026-12-13, from the
+    // 0.6.6 test round): asked after `dodge`, "Leave out `dodge`" led to this
+    // refusal. Its fix leaves out `dodge` too when nothing splits the layer, since
+    // the whisker it offers would then have no groups to set side by side.
+    let dodged = layer.transforms.contains(&Transform::Dodge);
     if let Some(cd) = spec.position_for(layer, &slot_ch) {
         if df.str_col(&cd.field).is_some() && df.time_unit(&cd.field).is_none() {
             out.push(Diagnostic {
@@ -1010,18 +1012,38 @@ pub(super) fn check_interval_across(
                     // The fix names the sentence's own columns: its first pair when it
                     // has one, else the second written first, which then reads the
                     // measure axis. Both draw.
-                    fix = match layer.bounds.as_ref().and_then(|b| b.measure()) {
-                        Some((lo, hi)) => format!(
-                            "Leave out `start` and `end`: `bounds({lo}, {hi})` draws a whisker \
-                             along `{measure}` at each category of `{f}`.", f = cd.field),
-                        None => format!(
-                            "Write the pair first, `bounds({start}, {end})`, for a whisker \
-                             along `{measure}` at each category of `{f}`.", f = cd.field),
+                    fix = {
+                        let fix = match layer.bounds.as_ref().and_then(|b| b.measure()) {
+                            Some((lo, hi)) => format!(
+                                "Leave out `start` and `end`: `bounds({lo}, {hi})` draws a whisker \
+                                 along `{measure}` at each category of `{f}`.", f = cd.field),
+                            None => format!(
+                                "Write the pair first, `bounds({start}, {end})`, for a whisker \
+                                 along `{measure}` at each category of `{f}`.", f = cd.field),
+                        };
+                        if dodged && super::collision::splits_of(spec, layer, Some(df)).is_empty() {
+                            format!("{fix} Leave out `dodge` as well: nothing splits this layer \
+                                     into groups to set side by side.")
+                        } else {
+                            fix
+                        }
                     },
                 ),
             });
             return;
         }
+    }
+    if dodged {
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: `dodge` sets whiskers side by side within a slot on `{slot}`, and \
+                 `{pair}` draws a whisker along `{slot}`, through the slots, so it would be \
+                 moved to a place no row holds. Leave out `dodge`, or give each group a panel \
+                 of its own with `| facet()`."
+            ),
+        });
+        return;
     }
     if spec.position_for(layer, &measure_ch).is_none() {
         out.push(Diagnostic {
@@ -1528,8 +1550,12 @@ pub(super) fn check_distribution_axis(
         // it cuts is asked of it too (ruled 2026-12-13). Skipped, a category under
         // `interval * bin * range` drew an empty panel with no message, where every
         // other mark refuses `bin` over a category.
+        // A ribbon in the cube is refused whole, toward `path` (`z_refusal`), so a
+        // `bin` there is left to that refusal: offering `ribbon * range` sent the
+        // reader to it (ruled 2026-12-13, from the 0.6.6 test round).
         let keys_a_pair = *t == Transform::Bin
             && matches!(layer.mark, Mark::Interval | Mark::Ribbon)
+            && !(layer.mark == Mark::Ribbon && space_of(spec) == SpaceKind::Space)
             && layer.transforms.iter().any(super::matrix::is_pair_transform);
         if mark_takes_transform(&layer.mark, t) == TransformLegality::None && !keys_a_pair {
             continue;
@@ -1946,15 +1972,12 @@ pub(super) fn check_marks_that_take_no_transform(out: &mut Vec<Diagnostic>, laye
     // which the same channels refuse; `check_chain_jobs` says what `zone` and
     // `surface` are told, to keep `path * contour` and drop the other, and it speaks
     // only when nothing here has.
+    // Every statistic is left out beside `contour`, not only those `job_conflict`
+    // pairs with it (ruled 2026-12-13, from the 0.6.6 test round): `path * contour *
+    // proportion` was told "Use `line * proportion`", which drops the contour the
+    // reader asked for, while `check_proportion` says to draw the contour alone.
     let refused: Vec<&Transform> = if layer.transforms.contains(&Transform::Contour) {
-        let ctx = crate::transform::JobContext {
-            measures_by_color: has_no_measure_axis(&layer.mark),
-            stack_shares: false,
-            cut: false,
-        };
-        refused.into_iter()
-            .filter(|t| crate::transform::job_conflict(&[Transform::Contour, (*t).clone()], ctx).is_none())
-            .collect()
+        Vec::new()
     } else {
         refused
     };

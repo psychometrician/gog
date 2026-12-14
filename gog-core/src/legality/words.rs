@@ -15,6 +15,11 @@ pub(super) fn article(word: &str) -> &'static str {
     }
 }
 
+/// "A bar", but "An edge": `article` to open a sentence.
+pub(super) fn capital_article(word: &str) -> &'static str {
+    if article(word) == "an" { "An" } else { "A" }
+}
+
 pub(crate) fn mark_name(mark: &Mark) -> &'static str {
     match mark {
         Mark::Point => "point",

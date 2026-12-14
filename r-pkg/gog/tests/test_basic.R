@@ -10490,3 +10490,41 @@ local({
           "(plot + theme(sketch = TRUE)) | other_plot")
   cat("PASS: a refusal the 0.6.6 audit found offers a sentence that draws\n")
 })
+
+# ---------------------------------------------------------------------------
+# What the 0.6.6 test round found. A bare `dodge` in the cube whose strips would
+# hold two rows of a group offers the summed way, which draws. Beside `contour`,
+# a statistic is not sent to `line`, which drops the contour. A number that 15
+# digits do not carry reaches the engine as written: R wrote 15, so 0.1 + 0.2 and
+# 0.3 arrived as one value. The sketch's refusal says "true or false" in words.
+# The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  tt <- expand.grid(k = 1:2, sex = c("female", "male"), survived = c("yes", "no"),
+                    class = c("First", "Second"), stringsAsFactors = FALSE)
+  tt$n <- tt$k * 10
+  refuses("a bare `dodge` in the cube",
+          render_svg(data(tt) + bar * dodge + x(class) + y(survived) + z(n) + color(sex)),
+          'bar * sum * dodge(along = "x")')
+  render_svg(data(tt) + bar * sum * dodge(along = "x") + x(class) + y(survived) + z(n) +
+               color(sex))
+  grid <- expand.grid(e = 1:5, n = 1:5)
+  grid$h <- grid$e * grid$n
+  m <- refuses("`path * contour * proportion`",
+               render_svg(data(grid) + path * contour * proportion + x(e) + y(n) + color(h)),
+               "Draw the contour alone")
+  if (grepl("line * proportion", m, fixed = TRUE))
+    stop("FAIL: `path * contour * proportion` should not be offered `line * proportion`: ", m)
+  t <- data.frame(a = c(0.1 + 0.2, 0.3), b = c(1, 2))
+  f <- tempfile(fileext = ".json")
+  save_json(data(t) + point + x(a) + y(b), f)
+  if (!grepl('"a":[0.30000000000000004,0.3]', paste(readLines(f, warn = FALSE), collapse = ""),
+             fixed = TRUE))
+    stop("FAIL: 0.1 + 0.2 and 0.3 should reach the engine as two values")
+  unlink(f)
+  refuses("a sketch that is not true or false",
+          data(t) + point + x(a) + y(b) + theme(sketch = "yes"),
+          "is true or false \u2014 true draws")
+  cat("PASS: what the 0.6.6 test round found offers a sentence that draws, and a number",
+      "reaches the engine as written\n")
+})

@@ -110,12 +110,14 @@ export function callableAtom(bare, configure) {
 export function bareAtom(kind, fields) {
   const bare = new Atom(kind, fields);
   const name = fields.mark || fields.transform || kind;
-  // The example joins a mark that takes it: `bar` refuses `repel` (a label's) and
-  // `floor` (a bar already stands on the floor).
+  // A transform joins a mark that takes it: `bar` refuses `repel` (a label's) and
+  // `floor` (a bar already has its place on the floor). A mark joins a plot as it is:
+  // `layer(bar, point)`, offered for every mark until 2026-12-13, is refused.
   const example = { repel: "text", floor: "point" }[name] || "bar";
+  const use = kind === "mark" ? `plot(…, ${name}, x(<column>))` : `layer(${example}, ${name})`;
   return callableAtom(bare, () => {
     throw new GogError(
-      `gog: \`${name}\` takes no parameters — use it bare, e.g. \`layer(${example}, ${name})\`.`
+      `gog: \`${name}\` takes no parameters — use it bare, e.g. \`${use}\`.`
     );
   });
 }
@@ -558,7 +560,7 @@ function pageTheme(atom, word) {
         `states how big the figure ` +
         `is and how far apart its plots are — \`width\`, \`height\` and \`gap\` — ` +
         `and nothing else. Write this into the plot ` +
-        `it describes, before composing: \`${word}(plot(data(df), ${written}, …), …)\`.`
+        `it describes, before composing: \`${word}(plot(…, ${written}), …)\`.`
     );
   }
   const theme = {};

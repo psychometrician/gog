@@ -136,7 +136,7 @@ intern <- function(frame) {
   # own language's true and false, the way their `gog_table()` reads it.
   flags <- names(frame)[vapply(frame, is.logical, logical(1))]
   if (length(flags)) wire$logicals <- I(flags)
-  json <- as.character(jsonlite::toJSON(wire, digits = NA, na = "null"))
+  json <- as.character(jsonlite::toJSON(wire, digits = NA, na = "null", json_verbatim = TRUE))
   hit <- match(json, pool_json)
   if (is.na(hit)) {
     pool_json <<- c(pool_json, json)
@@ -413,7 +413,7 @@ writeLines(jsonlite::toJSON(sentences, auto_unbox = TRUE, digits = NA),
 # name it.
 writeLines(jsonlite::toJSON(tables, auto_unbox = TRUE),
            file.path(out_dir, "tables.json"))
-writeLines(jsonlite::toJSON(pool, auto_unbox = FALSE, digits = NA, na = "null"),
+writeLines(jsonlite::toJSON(pool, auto_unbox = FALSE, digits = NA, na = "null", json_verbatim = TRUE),
            file.path(out_dir, "pool.json"))
 
 cat(sprintf("chunks %d | expressions %d | sentences %d | tables %d (%d distinct) | non-sentence errors %d | query sentences skipped %d | R-only values skipped %d\n",

@@ -5274,7 +5274,7 @@ def theme(
         )
     if sketch is not None and not isinstance(sketch, bool):
         raise GogError(
-            "gog: `theme(sketch=)` is True or False. True draws the plot as if by "
+            "gog: `theme(sketch=)` is true or false — true draws the plot as if by "
             "hand, and `theme(\"sketch\")` adds no gridlines and a white panel."
         )
     if strip_text is not None and not isinstance(strip_text, str):

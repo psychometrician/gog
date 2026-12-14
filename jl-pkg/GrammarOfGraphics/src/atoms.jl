@@ -4476,7 +4476,7 @@ function theme(args...; preset = nothing, grid = nothing, ratio = nothing,
                        "are drawn on. To leave a legend out, write `legend = false` on " *
                        "its channel."))
     sketch === nothing || sketch isa Bool ||
-        throw(GogError("gog: `theme(sketch = )` is true or false. true draws the plot " *
+        throw(GogError("gog: `theme(sketch = )` is true or false — true draws the plot " *
                        "as if by hand, and `theme(\"sketch\")` adds no gridlines and a " *
                        "white panel."))
     strip_text === nothing || strip_text isa AbstractString ||

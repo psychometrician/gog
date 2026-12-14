@@ -6754,3 +6754,41 @@ end
     p = data(ta) + point + x(:v) + y(:v)
     @test occursin("(plot + theme(sketch = true)) | other_plot", said(() -> (p | p) + theme(sketch = true)))
 end
+
+# A bare `dodge` in the cube whose strips would hold two rows of a group offers the
+# summed way, which draws. Beside `contour`, a statistic is not sent to `line`. A
+# number reaches the engine as written: 0.1 + 0.2 and 0.3 are two values. The
+# sketch's refusal says "true or false" in words. A bare mark called is offered a
+# sentence that draws, and `floor` called on a number names `Base.floor`. The same
+# block runs in all four bindings.
+@testset "what the 0.6.6 test round found offers a sentence that draws" begin
+    said(f) = try
+        f()
+        ""
+    catch error
+        sprint(showerror, error)
+    end
+    rows = [(c, v, s, k) for c in ("First", "Second") for v in ("yes", "no")
+            for s in ("female", "male") for k in (1, 2)]
+    tt = (class = [r[1] for r in rows], survived = [r[2] for r in rows],
+          sex = [r[3] for r in rows], n = [r[4] * 10.0 for r in rows])
+    @test occursin("bar * sum * dodge(along = \"x\")",
+                   said(() -> render_svg(data(tt) + bar * dodge + x(:class) + y(:survived) +
+                                         z(:n) + color(:sex))))
+    @test render_svg(data(tt) + bar * GrammarOfGraphics.sum * dodge(along = "x") + x(:class) +
+                     y(:survived) + z(:n) + color(:sex)) isa String
+    grid = (e = Float64[i for j in 1:5 for i in 1:5], n = Float64[j for j in 1:5 for i in 1:5])
+    grid = merge(grid, (h = grid.e .* grid.n,))
+    m = said(() -> render_svg(data(grid) + path * contour * proportion + x(:e) + y(:n) + color(:h)))
+    @test occursin("Draw the contour alone", m)
+    @test !occursin("line * proportion", m)
+    exact = (a = [0.1 + 0.2, 0.3], b = [1.0, 2.0])
+    mktempdir() do d
+        f = joinpath(d, "plot.json")
+        save_json(data(exact) + point + x(:a) + y(:b), f)
+        @test occursin("\"a\":[0.30000000000000004,0.3]", read(f, String))
+    end
+    @test occursin("is true or false — true draws", said(() -> theme(sketch = "yes")))
+    @test occursin("`point + x(<column>)`", said(() -> point(1)))
+    @test occursin("`Base.floor(...)`", said(() -> GrammarOfGraphics.floor(2.5)))
+end

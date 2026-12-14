@@ -67,6 +67,18 @@ def _shadowed(name: str, what: str, use: str) -> str:
     )
 
 
+def _bare_use(atom: "Atom") -> str:
+    """A sentence that uses a bare atom as it is written. A transform joins a mark
+    that takes it: `bar` refuses `repel` (a label's) and `floor` (a bar already
+    has its place on the floor). A mark joins a plot with `+`, and `bar * point`,
+    offered for every mark until 2026-12-13, is refused."""
+    if atom.kind == "mark":
+        return f"`{atom.fields['mark']} + x(<column>)`"
+    name = atom.fields.get("transform") or atom.kind
+    example = {"repel": "text", "floor": "point"}.get(name, "bar")
+    return f"`{example} * {name}`"
+
+
 class Atom:
     """An atom: one word of gog's grammar, such as a mark, a channel, a transform or a setting."""
 
@@ -181,11 +193,18 @@ class Atom:
         name = self.fields.get("transform") or self.fields.get("mark") or self.kind
         if name in _SHADOWED_BUILTINS:
             raise GogError(_shadowed(name, "gog's transform", f"use it bare: `bar * {name}`"))
-        # The example joins a mark that takes it: `bar` refuses `repel` (a
-        # label's) and `floor` (a bar already stands on the floor).
-        example = {"repel": "text", "floor": "point"}.get(name, "bar")
+        # `floor` is not a builtin but `math`'s, and `from gog import *` replaces
+        # one imported from `math` before it, so a number here meant Python's
+        # (ruled 2026-12-13, as R's `contour(volcano)` names `graphics::contour()`).
+        if name == "floor" and (_args or _kwargs):
+            raise GogError(
+                "gog: `floor` here is gog's transform, not `math.floor` — "
+                "`from gog import *` replaces a `floor` imported from `math` before "
+                "it. For Python's: `math.floor(...)`. For gog's, use it bare: "
+                f"{_bare_use(self)}."
+            )
         raise GogError(
-            f"gog: `{name}` takes no parameters — use it bare, e.g. `{example} * {name}`."
+            f"gog: `{name}` takes no parameters — use it bare, e.g. {_bare_use(self)}."
         )
 
 

@@ -184,6 +184,16 @@ pub(super) fn check_dodge(
     if offset_on_estimate(out, layer, &Transform::Dodge) {
         return;
     }
+    // A whisker along the other axis refuses `dodge` whole (`check_interval_across`),
+    // so asking for a split here told the reader to add a `color()` that the next
+    // message refused, with the opposite advice beside it (ruled 2026-12-13, from
+    // the 0.6.6 test round).
+    if layer.mark == Mark::Interval
+        && layer.bounds.as_ref().and_then(|b| b.domain()).is_some()
+        && space_of(spec) != SpaceKind::Space
+    {
+        return;
+    }
     // 2. A split to separate: any channel that splits, the same list the statistics
     //    split by (`split_fields_of`). `pattern` alone counts, since 2026-09-23: it
     //    splits a mark, so its groups are groups to set side by side.

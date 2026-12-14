@@ -4154,7 +4154,7 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
          "write `legend = FALSE` on its channel.", call. = FALSE)
   }
   if (!is.null(sketch) && !(is.logical(sketch) && length(sketch) == 1 && !is.na(sketch))) {
-    stop("gog: `theme(sketch = )` is TRUE or FALSE. TRUE draws the plot as if by ",
+    stop("gog: `theme(sketch = )` is true or false \u2014 true draws the plot as if by ",
          "hand, and `theme(\"sketch\")` adds no gridlines and a white panel.",
          call. = FALSE)
   }

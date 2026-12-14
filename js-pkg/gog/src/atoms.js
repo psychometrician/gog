@@ -4995,7 +4995,7 @@ export function theme(...raw) {
   }
   if (sketch !== undefined && typeof sketch !== "boolean") {
     throw new GogError(
-      "gog: `theme({ sketch: … })` is true or false. true draws the plot as if by " +
+      "gog: `theme({ sketch: … })` is true or false — true draws the plot as if by " +
         'hand, and `theme("sketch")` adds no gridlines and a white panel.'
     );
   }

@@ -425,11 +425,14 @@ pub(super) fn check_floor(
         if mark_takes_transform(&layer.mark, &Transform::Floor) == TransformLegality::None {
             let (kind, why) = match layer.mark {
                 Mark::Bar | Mark::Box | Mark::Interval => (DiagnosticKind::Illegal, format!(
-                    "A `{m}` already has its place on the floor and measures along `z`. \
-                     Remove `* floor`.")),
+                    "{} `{m}` already has its place on the floor and measures along `z`. \
+                     Remove `* floor`.", capital_article(m))),
+                // `color(count)`, the column `bin` writes: the value the rows carry
+                // is refused on a zone the cells cut (ruled 2026-12-13, from the
+                // 0.6.6 test round, where "with a `color()`" left the reader to guess).
                 Mark::Surface => (DiagnosticKind::Illegal,
                     "A sheet laid flat is a colored floor, which `zone` draws: \
-                     `zone * density * floor`, or `zone * bin * floor` with a `color()`."
+                     `zone * density * floor`, or `zone * bin * floor + color(count)`."
                         .to_string()),
                 Mark::Line | Mark::Step => (DiagnosticKind::Illegal, format!(
                     "A `{m}` reads a domain left to right, and a cube has none, on its floor \
@@ -442,7 +445,8 @@ pub(super) fn check_floor(
                     "This engine does not draw a `rule` on the floor. Draw the line as a \
                      `path * floor` through its two ends.".to_string()),
                 _ => (DiagnosticKind::Illegal, format!(
-                    "A `{m}` has no place on the cube's floor. Remove `* floor`.")),
+                    "{} `{m}` has no place on the cube's floor. Remove `* floor`.",
+                    capital_article(m))),
             };
             out.push(Diagnostic {
                 kind,
@@ -690,15 +694,44 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                     && super::positions::z_refusal_kind(&layer.mark) != DiagnosticKind::Illegal
                     && !super::spaces::floor_axes_with_cells(spec, table, layer).is_empty()
                 {
+                    // **Each direction offered is one that draws** (ruled 2026-12-13, from
+                    // the 0.6.6 test round). On `titanic`, `bar * dodge` was offered
+                    // `bar * dodge(along = "x")`, and every strip there holds more than
+                    // one row, which `check_cube_cells` refuses toward a summary. So each
+                    // direction is tried against that check, and one that crowds is
+                    // offered with `sum`, the summary that refusal names first.
+                    let mut summed = false;
                     let ways: Vec<String> = super::spaces::floor_axes_with_cells(spec, table, layer)
                         .into_iter()
-                        .map(|a| format!("`{}`", super::collision::dodge_chain(layer, Some(a))))
+                        .map(|a| {
+                            let mut trial = layer.clone();
+                            trial.dodge = Some(crate::ir::DodgeSpec { along: Some(a.to_string()) });
+                            let crowds = table.is_some_and(|df| {
+                                let mut scratch = Vec::new();
+                                check_cube_cells(&mut scratch, spec, df, &trial);
+                                !scratch.is_empty()
+                            });
+                            if crowds {
+                                summed = true;
+                                let at = trial.transforms.iter()
+                                    .position(|t| *t == Transform::Dodge)
+                                    .unwrap_or(trial.transforms.len());
+                                trial.transforms.insert(at, Transform::Sum);
+                            }
+                            format!("`{}`", super::collision::dodge_chain(&trial, Some(a)))
+                        })
                         .collect();
                     let ways = match ways.as_slice() {
                         [one] => format!("Write {one}: the other axis holds numbers nothing \
                                           cuts, which give a mark a point and no width there."),
                         _ => format!("Write {} to set the groups side by side along `x`, or {} \
                                       along `y`.", ways[0], ways[1]),
+                    };
+                    let ways = if summed {
+                        format!("{ways} A cell holds more than one row of a group, so the rows \
+                                 are summed into one bar for each; `mean` summarizes them too.")
+                    } else {
+                        ways
                     };
                     out.push(Diagnostic {
                         kind: DiagnosticKind::Illegal,

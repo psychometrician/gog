@@ -7808,3 +7808,52 @@ try:
 except GogError as _e:
     assert "(plot + theme(sketch=True)) | other_plot" in str(_e), str(_e)
 ok("a refusal the 0.6.6 audit found offers a sentence that draws")
+
+# --- What the 0.6.6 test round found ----------------------------------------------
+# A bare `dodge` in the cube whose strips would hold two rows of a group offers the
+# summed way, which draws. Beside `contour`, a statistic is not sent to `line`. A
+# number reaches the engine as written: 0.1 + 0.2 and 0.3 are two values. The
+# sketch's refusal says "true or false" in words. A bare mark called is offered a
+# sentence that draws, and `floor` called on a number names `math.floor`. The same
+# block runs in all four bindings.
+_tt = {"class": [], "survived": [], "sex": [], "n": []}
+for _c in ["First", "Second"]:
+    for _v in ["yes", "no"]:
+        for _s in ["female", "male"]:
+            for _k in (1, 2):
+                _tt["class"].append(_c); _tt["survived"].append(_v)
+                _tt["sex"].append(_s); _tt["n"].append(_k * 10.0)
+try:
+    render_svg(data(_tt, name="tt") + bar * dodge + x(col["class"]) + y(col.survived)
+               + z(col.n) + color(col.sex))
+    raise AssertionError("a bare `dodge` in the cube should be refused")
+except GogError as _e:
+    assert 'bar * sum * dodge(along = "x")' in str(_e), str(_e)
+render_svg(data(_tt, name="tt") + bar * sum * dodge(along="x") + x(col["class"])
+           + y(col.survived) + z(col.n) + color(col.sex))
+try:
+    render_svg(data(_grid, name="grid") + path * contour * proportion + x(col.e) + y(col.n)
+               + color(col.h))
+    raise AssertionError("`path * contour * proportion` should be refused")
+except GogError as _e:
+    assert "Draw the contour alone" in str(_e) and "line * proportion" not in str(_e), str(_e)
+_exact = {"a": [0.1 + 0.2, 0.3], "b": [1.0, 2.0]}
+with tempfile.TemporaryDirectory() as _d:
+    _f = os.path.join(_d, "plot.json")
+    save_json(data(_exact, name="t") + point + x(col.a) + y(col.b), _f)
+    with open(_f) as _h:
+        assert '"a":[0.30000000000000004,0.3]' in _h.read(), "0.1 + 0.2 and 0.3 are two values"
+try:
+    theme(sketch="yes")
+    raise AssertionError("a sketch that is not true or false should be refused")
+except GogError as _e:
+    assert "is true or false — true draws" in str(_e), str(_e)
+for _call, _said in [(lambda: point(1), "`point + x(<column>)`"),
+                     (lambda: floor(2.5), "`math.floor(...)`")]:
+    try:
+        _call()
+        raise AssertionError(f"should be refused: {_said}")
+    except GogError as _e:
+        assert _said in str(_e), str(_e)
+ok("what the 0.6.6 test round found offers a sentence that draws, and a number "
+   "reaches the engine as written")

@@ -740,7 +740,7 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
                   slot, a date, whose slot is the smallest distance between two dates, or, \
                   in a flat plot or `polar()`, a number whose values are evenly spaced, \
                   the lines of a grid, whose slot is the gap between two lines \
-                  — `zone + x(method) + y(dataset) + color(score)` fills every cell \
+                  — `zone + x(<category>) + y(<category>) + color(<column>)` fills every cell \
                   where two categories cross; `bounds`, which names the sides from \
                   columns you hold — `zone * bounds(lo, hi)` on the measure axis, \
                   `zone * bounds(start = a, end = b)` on the domain axis, all four for a \

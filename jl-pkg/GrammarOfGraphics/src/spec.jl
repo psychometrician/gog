@@ -91,15 +91,32 @@ Atom(kind::Symbol; fields...) = Atom(kind, Dict{Symbol,Any}(fields), nothing)
 
 atom_name(a::Atom) = String(get(a.fields, :mark, get(a.fields, :transform, a.kind)))
 
-# The mark a bare transform's example joins: one that takes it, since `bar` refuses
-# `repel` (a label's) and `floor` (a bar already stands on the floor).
-bare_example(name) = name == "repel" ? "text" : name == "floor" ? "point" : "bar"
+# A sentence that uses a bare atom as it is written. A transform joins a mark that
+# takes it, since `bar` refuses `repel` (a label's) and `floor` (a bar already
+# has its place on the floor). A mark joins a plot with `+`: `bar * point`, offered
+# for every mark until 2026-12-13, is refused.
+function bare_use(a)
+    name = atom_name(a)
+    a.kind === :mark && return "`$name + x(<column>)`"
+    example = name == "repel" ? "text" : name == "floor" ? "point" : "bar"
+    "`$example * $name`"
+end
 
 function (a::Atom)(args...; kwargs...)
     if a.configure === nothing
         name = atom_name(a)
+        # A name `Base` also defines is gog's here only because it was imported by
+        # name, as the README's `using` line does, so a call on a value meant
+        # Julia's (ruled 2026-12-13, as R's `contour(volcano)` names
+        # `graphics::contour()`).
+        if !isempty(args) && isdefined(Base, Symbol(name))
+            throw(GogError("gog: `$name` here is gog's, not `Base.$name` — " *
+                           "`using GrammarOfGraphics: $name` makes the name gog's. " *
+                           "For Julia's: `Base.$name(...)`. For gog's, use it bare: " *
+                           "$(bare_use(a))."))
+        end
         throw(GogError("gog: `$name` takes no parameters — use it bare, " *
-                       "e.g. `$(bare_example(name)) * $name`."))
+                       "e.g. $(bare_use(a))."))
     end
     a.configure(args...; kwargs...)
 end

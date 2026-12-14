@@ -7361,3 +7361,43 @@ test("a refusal the 0.6.6 audit found offers a sentence that draws", () => {
       return true;
     });
 });
+
+// A bare `dodge` in the cube whose strips would hold two rows of a group offers the
+// summed way, which draws. Beside `contour`, a statistic is not sent to `line`. A
+// number reaches the engine as written: 0.1 + 0.2 and 0.3 are two values. The
+// sketch's refusal says "true or false" in words. A bare mark called is offered a
+// sentence that draws, and the theme an arrangement refuses names no table. The same
+// block runs in all four bindings.
+test("what the 0.6.6 test round found offers a sentence that draws", () => {
+  const tt = { class: [], survived: [], sex: [], n: [] };
+  for (const c of ["First", "Second"]) for (const v of ["yes", "no"])
+    for (const s of ["female", "male"]) for (const k of [1, 2]) {
+      tt.class.push(c); tt.survived.push(v); tt.sex.push(s); tt.n.push(k * 10);
+    }
+  const said = (f) => {
+    try { f(); return ""; } catch (error) {
+      assert.ok(error instanceof GogError, `not a GogError: ${error}`);
+      return error.message;
+    }
+  };
+  assert.ok(said(() => render_svg(plot(data(tt), layer(bar, dodge), x(col.class), y(col.survived),
+    z(col.n), color(col.sex)))).includes('bar * sum * dodge(along = "x")'));
+  render_svg(plot(data(tt), layer(bar, sum, dodge({ along: "x" })), x(col.class), y(col.survived),
+    z(col.n), color(col.sex)));
+  const e = [], n = [], h = [];
+  for (let j = 1; j <= 5; j++) for (let i = 1; i <= 5; i++) { e.push(i); n.push(j); h.push(i * j); }
+  const m = said(() => render_svg(plot(data({ e, n, h }), layer(path, contour, proportion),
+    x(col.e), y(col.n), color(col.h))));
+  assert.match(m, /Draw the contour alone/);
+  assert.doesNotMatch(m, /line \* proportion|layer\(line, proportion\)/);
+  const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), "gog-exact-"));
+  const file = nodePath.join(dir, "plot.json");
+  save_json(plot(data({ a: [0.1 + 0.2, 0.3], b: [1, 2] }), point, x(col.a), y(col.b)), file);
+  assert.ok(fs.readFileSync(file, "utf8").includes('"a":[0.30000000000000004,0.3]'));
+  fs.rmSync(dir, { recursive: true });
+  assert.match(said(() => theme({ sketch: "yes" })), /is true or false — true draws/);
+  assert.ok(said(() => point(1)).includes("`plot(…, point, x(<column>))`"));
+  const q = plot(data({ v: [1, 2] }), point, x(col.v), y(col.v));
+  const arranged = said(() => beside(q, q, theme({ grid: "none" })));
+  assert.ok(arranged.includes("plot(…, theme") && !arranged.includes("data(df)"), arranged);
+});
