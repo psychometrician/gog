@@ -25,22 +25,23 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   reader says, names every column on `color`: "color by country and by
   population".
 - **A network's nodes can come from a table of their own.** When `layout()` is
-  given one column, it reads a node table: one row for each node, the column holding each
-  node's name, spelled as the edge table spells it. `data(links) + edge * layout(from,
-  to) + data(people) + point * layout(person) + color(team)` draws each row of
-  `people` where the edges place its name, so any column of the node table can
-  go on `color`, `size` or `label`, beside `degree`. A row that no edge names is
-  drawn too, as a dot on its own. A name the edges use with no row in the node
-  table is refused, naming up to five of them. So are a name on two rows, a node
-  table with no edges beside it or with two different sets of edges, a node
-  table's own `degree` column, and `label(name)` there (`name` is the column
-  `layout` writes from an edge table), whose message offers the node table's own
-  column, such as `label(person)`. On a node layer drawn from the edge table,
-  the refusal of any column other than `name` and `degree` now points to the
-  node table. The book's new `trade_countries` table holds the 15 countries of
-  `trade_partners`, from gapminder, and `more_countries` holds the same 15 and four
-  more countries that had more than 100 million people in 2007, which no row of
-  `trade_partners` names.
+  given one column, it reads a node table: one row for each node, the column
+  holding each node's name, spelled as the edge table spells it. The book's new
+  `trade_countries` table holds the 15 countries of `trade_partners`, from
+  gapminder, so `data(trade_partners) + edge * layout(exporter, importer) +
+  data(trade_countries) + point * layout(country) + color(continent) +
+  network()` draws each row of `trade_countries` where the edges place its
+  name. Any column of the node table can go on `color`, `size` or `label`,
+  beside `degree`. A row that no edge names is drawn too, as a dot on its own:
+  `more_countries` holds the same 15 and four more countries that had more than
+  100 million people in 2007, which no row of `trade_partners` names. A name the
+  edges use with no row in the node table is refused, naming up to five of
+  them. So are a name on two rows, a node table with no edges beside it or with
+  two different sets of edges, a node table's own `degree` column, and
+  `label(name)` there (`name` is the column `layout` writes from an edge table),
+  whose message offers the node table's own column, such as `label(country)`.
+  On a node layer drawn from the edge table, the refusal of any column other
+  than `name` and `degree` now points to the node table.
 - **`style(two_way = "parallel")` draws two rows that join the same two nodes as
   two straight strokes side by side**, instead of two curves. `"curved"` is the
   default. It is a setting of `edge` only; on any other mark it
@@ -161,8 +162,8 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   count. In 0.6.5 any `order()` beside `cumulative` on a categorical axis was
   refused, with a message to declare the order in the table. `order(cumulative)`
   is refused, because the running totals depend on the order, so they cannot
-  decide it. A sorted
-  waterfall still ends on the total bar that `total = TRUE` adds.
+  decide it. A sorted waterfall still ends on the total bar that `total = TRUE`
+  adds.
 - **`contour(at = )` draws the lines at the levels you choose.**
   `data(maunga_whau) + path * contour(at = 160) + x(east) + y(north) +
   color(elevation)` draws only the line at 160 m, and `zone` and `surface` draw
