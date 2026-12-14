@@ -344,9 +344,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `palette(c(name = "tomato", …))`, which is R code. It now says to name every
   category and its color in `palette()`, such as Asia as "tomato" and Europe as
   "steelblue", as the other messages about `palette()` do.
-- **A `path` given a statistic is offered a sentence that draws.** `path * bin
-  + x(east) + y(north)` said to use `line * bin`, which is refused too: it draws
-  a count on `y` and never reads `north`. It now offers `line * bin * mean`,
+- **A `path` given `bin`, `count` or `proportion` is offered a sentence that
+  draws.** `path * bin + x(east) + y(north)` said to use `line * bin`, which is
+  refused too: it draws a count on `y` and never reads `north`. It now offers
+  `line * bin * mean`,
   which averages `north` in each bin. `path * count` with a `y()` is offered
   `line * mean`. In a cube, where no `line` is drawn, the message says to leave
   out the statistic: `point + path * bin + x(east) + y(north) + z(altitude)`
