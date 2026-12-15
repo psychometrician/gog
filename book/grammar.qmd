@@ -407,11 +407,20 @@ writes the mark first, because the mark is what the sentence is about
 With several marks, write first what every mark shares. Then write each mark,
 followed by what belongs to that mark alone.
 
-Order appears more than once in this grammar, and it does not mean the same
-thing every time. [Which orders matter](operators.qmd#which-orders-matter)
-gathers all of it in one place: what you may reorder freely, what the engine
-refuses, and the two orders that change the picture with no warning.
-[Encoding scope](encoding-scope.qmd) gives the rule for every kind of word.
+Whether the order of the words changes the plot depends on which words you
+move. [Which orders matter](operators.qmd#which-orders-matter) lists every case.
+You may move some words freely, and the engine refuses some moves. Two moves
+change the picture with no error: where you write a channel, and the order of
+the marks. [Encoding scope](encoding-scope.qmd) says which words reach every
+mark and which reach one mark only.
+
+The kernel word `order()` is about another kind of order: the order of the
+categories along an axis. In `medals`, a table of five countries' Olympic
+medals, `order(gold)` puts the country with the fewest gold medals first.
+`order(gold, desc = TRUE)` puts the country with the most first ([Ordering
+bars](marks/bar.qmd#ordering-bars)). `order()` belongs to the whole plot, so
+where you write it in the sentence does not change the plot ([Encoding
+scope](encoding-scope.qmd#the-rule)).
 
 ## The `*` operator: combining {#the-operator-combining}
 
