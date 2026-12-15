@@ -72,8 +72,12 @@ data(gapminder_2007) + bar * proportion + x(continent) + order(proportion)
 proportion, smallest first."*
 
 `gapminder_2007` has no `proportion` column. The `proportion` transform writes
-it, and `order()` sorts by it like any column of the table. Owning chapters:
-[Bar](../marks/bar.qmd), [Counting and density](../counting.qmd).
+it, and `order()` sorts by that column the same way.
+
+To reverse either order, add `desc = TRUE` inside `order()`. `desc` is short
+for descending. `order(continent, desc = TRUE)` sorts the bars by name, Z to A,
+and `order(proportion, desc = TRUE)` puts the largest share first. Owning
+chapters: [Bar](../marks/bar.qmd), [Counting and density](../counting.qmd).
 
 ## How is a measurement distributed? {#how-is-a-measurement-distributed}
 
@@ -200,11 +204,15 @@ a wide bin or a wide bandwidth can merge two peaks into one. When the number of
 peaks matters, draw both in one panel. A bar's height in the first histogram is
 a count, up to 44 flowers. The first density curve's height is a density, never
 above 0.3.
+
 A density is high at lengths that many flowers have, and low at lengths that few
 have. An axis holds one kind of number, so you draw the bars as a density too,
 with `bar * bin * density`. Each bar's count is divided by the number of flowers
-and by the bin's width. Together the bars then have an area of 1, as the curve
-does. The bars and the curve can then share one y axis:
+and by the bin's width. The tallest bar holds 44 of the 150 flowers, and the
+bins gog chose are about 0.656 cm wide. As a density, that bar's height is 44
+divided by 150 and by 0.656, about 0.45. Divided this way, the bars together
+have an area of 1, as the curve does. So the bars and the curve can share one y
+axis:
 
 ```{r}
 data(iris_flowers) + bar * bin * density + line * density + x(petal_length)
@@ -216,6 +224,15 @@ derived by density, x is petal length."*
 The curve's two peaks are at the same petal lengths as the two groups of bars.
 Both show the same two groups, so the groups are in the data, not made by the
 bins or the bandwidth.
+
+The first bar, the tallest, is about twice as tall as the curve's first peak:
+0.45 against 0.22. The first two bars hold the 50 setosa flowers, a third of all
+150, so their area is one third. Under the curve, the part for the same 50
+flowers also has an area of about one third. In the bars, that third lies
+between 1.0 and 2.3 cm. The curve spreads the same third from below 0 to about
+2.8 cm, more than twice as wide, so its peak is lower. A smaller bandwidth makes
+the peak narrower and taller: with [`density(0.5)`](#what-is-its-smooth-shape),
+it reached about 0.4.
 
 Without `density` after `bin`, the bars are counts, and gog refuses the
 sentence:
@@ -229,10 +246,13 @@ The message offers two fixes: give each layer its own plot, the second below the
 first, or draw the bins as a density too, with `bar * bin * density`.
 
 gog also refuses a histogram of shares, `bar * bin * proportion`, in one panel
-with the curve. A share divides the count by the number of flowers only. With
-bins twice as wide, each new bar holds the flowers of two old bars, so its share
-is the sum of their two shares. The curve does not change, so the height of the
-bars beside the curve depends on the bin width you chose:
+with the curve. A share is a bar's count divided by the number of flowers, and
+not by the bin's width. A wider bin holds more flowers, so its share is larger.
+With `bin(width = 0.5)`, the tallest bar's share is about 0.17, below the
+curve's first peak at 0.22. With `bin(width = 1)`, it is about 0.33, above the
+peak. The flowers and the curve are the same in both, and only the bin width
+changed. A share is a different kind of number from a density, and an axis holds
+one kind:
 
 ```{r}
 #| error: true
