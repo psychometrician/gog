@@ -351,6 +351,12 @@ pub struct SvgRenderer {
     /// A note that asks for more room says the room is a share of the
     /// arrangement only then; a plot drawn alone heard it too (ruled 2026-12-12).
     pub(crate) composed: bool,
+    /// Which cell of an arrangement this plot is, counted as the page collects
+    /// its plots (depth first, in the order written), which is the order a page
+    /// walks the sentence in. `render::page` sets it. Written on each panel's
+    /// frame in a drawing for a page, so the page reads the row under the
+    /// pointer from the plot that drew the panel (ruled 2026-12-14).
+    pub(crate) cell: Option<usize>,
     /// The table whose rows the layer being drawn numbers, when it writes where
     /// each of its moved marks went ([`SvgRenderer::write_row_places`]). Set for
     /// one layer at a time, in a drawing for a page, on a panel whose frame a
@@ -407,6 +413,7 @@ impl Default for SvgRenderer {
             label_room: None,
             pointer: false,
             composed: false,
+            cell: None,
             places: std::cell::RefCell::new(None),
         }
     }

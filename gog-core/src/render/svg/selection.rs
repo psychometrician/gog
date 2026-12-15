@@ -165,6 +165,17 @@ impl SvgRenderer {
         // was built, and the safe way to be wrong.
         let place = format!(" data-gog-place=\"{}\"{}", facts.place.unwrap_or("row"),
                             if pointed { " data-gog-select=\"none\"" } else { "" });
+        // **Which cell of an arrangement drew this panel** (ruled 2026-12-14).
+        // The page found the plot by the two columns the panel places, and two
+        // cells that place the same two give it no way to choose: it kept the
+        // first, so a pointer in the second cell named the first cell's rows,
+        // from another table where the two cells read two, and without the
+        // columns only the second names on its card. Only in a drawing for a
+        // page, so a file written to disk keeps its bytes.
+        let cell = match (self.pointer, self.cell) {
+            (true, Some(i)) => format!(" data-gog-cell=\"{i}\""),
+            _ => String::new(),
+        };
         // **Every column a `bounds` pair lays along each axis**, which a brush on
         // either may move. Such an axis draws two columns at once, so it names no
         // single field, and a brush the page matched to no axis had every drag
@@ -188,14 +199,14 @@ impl SvgRenderer {
             concat!(r#"  <g data-gog-panel="{x0} {y0} {x1} {y1}" "#,
                     r#"data-x-field="{xn}"{xa} data-x="{xf} {xt}"{xc}{xl} "#,
                     r#"data-y-field="{yn}"{ya} data-y="{yf} {yt}"{yc}{yl}"#,
-                    r#"{fc}{fr}{pp}{pl}/>"#),
+                    r#"{fc}{fr}{pp}{pl}{ce}/>"#),
             x0 = l.x0, y0 = l.y0, x1 = l.x1, y1 = l.y1,
             xn = crate::render::text::esc(x_field), xa = fields("x", &along_x), xf = xs.0, xt = xs.1,
             xc = cats("x", cat_x), xl = base("x", x_log),
             yn = crate::render::text::esc(y_field), ya = fields("y", &along_y), yf = ys.0, yt = ys.1,
             yc = cats("y", cat_y), yl = base("y", y_log),
             fc = slice("col", facts.facet_col), fr = slice("row", facts.facet_row),
-            pp = play, pl = place,
+            pp = play, pl = place, ce = cell,
         ).unwrap();
     }
 

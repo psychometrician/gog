@@ -997,16 +997,23 @@ export function nearestRow(panel, at, req, now = null) {
     return null;
   }
   let best = null;
-  for (const plot of eachPlot(req.spec)) {
+  // **The plot that drew this panel, where the frame says which cell it is**
+  // (ruled 2026-12-14). A page is several plots, and two cells that place the
+  // same two columns gave the search below no way to choose: it kept the first,
+  // so a pointer in the second named the first cell's rows, from another table
+  // where the two read two, and without the columns only the second names on
+  // its card. The engine numbers the cells in the order `eachPlot` walks them.
+  // A frame from an engine that writes no number is searched as before.
+  const plots = eachPlot(req.spec);
+  const drawer = panel.cell !== null && panel.cell !== undefined ? plots[panel.cell] : null;
+  for (const plot of drawer ? [drawer] : plots) {
     const df = req.data?.[plot.data];
     if (!df) continue;
     // **Only a plot that places this panel's two columns can have drawn it.** A
     // page is several plots, often over one table, and each cell's rows were
     // placed on the pointed panel's axes alike. A tie then kept the first cell's
     // answer, with the first cell's columns: pointing into a panel whose x is
-    // `population` named the row's `gdp`. The positions are asked because the
-    // frame carries no cell number, so two cells that place the same two
-    // columns still answer as the first.
+    // `population` named the row's `gdp`.
     const positions = new Set([plot.x?.field, plot.y?.field,
       ...(plot.layers ?? []).flatMap((l) => [l.encodings?.x?.field, l.encodings?.y?.field])]);
     if (!positions.has(panel.x.field) || !positions.has(panel.y.field)) continue;
@@ -1275,6 +1282,9 @@ export function readPanels(container) {
       // old engine under a new module looks like. Going quiet is the state a
       // reader had before any of this, and it is the safe way to be wrong.
       place: g.getAttribute("data-gog-place"),
+      // Which cell of an arrangement drew the panel, counted as `eachPlot`
+      // counts, or `null` on a plot drawn alone and on an older engine's page.
+      cell: cellOf(g.getAttribute("data-gog-cell")),
       // Where the engine drew each mark it moved, read off the page.
       moved: movedPlaces(g, found),
       // `none` on a frame written only so the page can read rows under the
@@ -1283,6 +1293,9 @@ export function readPanels(container) {
     };
   });
 }
+
+/** A frame's cell number, or `null` where it names none or not a count. */
+const cellOf = (text) => (text !== null && /^\d+$/.test(text) ? Number(text) : null);
 
 /** Where the pointer is, in this panel's own user space. */
 export function pointInPanel(panel, event) {

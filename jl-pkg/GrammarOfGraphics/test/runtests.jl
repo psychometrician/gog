@@ -2848,6 +2848,22 @@ end
     end
 end
 
+# Two cells that place the same two columns left the page no way to tell which
+# plot drew a panel, so a pointer in the second named the first cell's rows
+# (ruled 2026-12-14). A page drawing numbers each panel's cell, in the order the
+# cells are written; a saved file stays the same bytes.
+@testset "each cell of a page names itself on its frames, and a saved file is unchanged" begin
+    t = (a = [1.0, 5.0, 9.0], b = [1.0, 5.0, 9.0], name = ["ann", "bob", "cy"])
+    u = (a = [1.0, 9.0], b = [1.0, 9.0], name = ["dee", "eve"])
+    page = (data(t) + point + x(:a) + y(:b) + card(:name)) |
+           (data(u) + point + x(:a) + y(:b) + card(:name))
+    block = GrammarOfGraphics.html_of(page)
+    @test [m.match for m in eachmatch(r"data-gog-cell=\"\d+\"", block)] ==
+          ["data-gog-cell=\"0\"", "data-gog-cell=\"1\""]
+    @test occursin("\"eve\"", block)
+    @test !occursin("data-gog-cell", render_svg(page))
+end
+
 # `card()` adds columns to the card and draws nothing (ruled 2026-12-04). Its
 # columns travel to the page, a still picture is the same bytes, a plain request
 # sends no `card` key, naming a card carries a table past the row limit, as

@@ -2140,6 +2140,89 @@ test("each cell of a page reads its moved marks in its own table", { skip: !have
   }
 });
 
+// Two cells that place the same two columns: the page read every plot and kept
+// the nearest row, the first cell's on a tie, so a pointer in the second cell
+// named the first cell's rows. The frame now says which cell drew it.
+const TWO_CELLS = {
+  t: { floats: { a: [1, 5, 9], b: [1, 5, 9] }, strings: { name: ["ann", "bob", "cy"] } },
+  u: { floats: { a: [1, 9], b: [1, 9] }, strings: { name: ["dee", "eve"] } },
+};
+const twoCells = (left, right) => ({ arrange: "beside", cells: [left, right] });
+const cellOver = (data, card = []) => ({ data, x: { field: "a" }, y: { field: "b" },
+  layers: [{ mark: "point", encodings: {}, transforms: [] }], ...(card.length ? { card } : {}) });
+/** Where `(a, b)` is drawn on `panel`, on the page. */
+const drawnAt = (panel, a, b) => {
+  const [x0, y0, x1, y1] = panel.getAttribute("data-gog-panel").split(" ").map(Number);
+  const [xf, xt] = panel.getAttribute("data-x").split(" ").map(Number);
+  const [yf, yt] = panel.getAttribute("data-y").split(" ").map(Number);
+  return [x0 + (a - xf) / (xt - xf) * (x1 - x0) + panel.offset[0],
+          y1 + (b - yf) / (yt - yf) * (y0 - y1) + panel.offset[1]];
+};
+
+test("a pointer in the second of two cells reads that cell's table", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const request = { spec: twoCells(cellOver("t", ["name"]), cellOver("u", ["name"])), data: TWO_CELLS };
+    const drawn = renderSpec(engine, { ...request, pointer: true }).svg;
+    assert.deepEqual([...drawn.matchAll(/data-gog-cell="(\d+)"/g)].map((m) => m[1]), ["0", "1"]);
+    const container = stubContainer();
+    container.innerHTML = drawn;
+    const readout = attachReadout(container, request);
+    const [left, right] = container.querySelectorAll("[data-gog-panel]");
+    // The middle of the right cell, where `t` has a row and `u` has none.
+    container.send("pointermove", ...drawnAt(right, 5, 5));
+    assert.equal(tipText(), null, "the right cell drew nothing there");
+    container.send("pointermove", ...drawnAt(right, 9, 9));
+    assert.match(tipText() ?? "(no card)", /\beve\b/, "its own row");
+    container.send("pointermove", ...drawnAt(left, 5, 5));
+    assert.match(tipText() ?? "(no card)", /\bbob\b/, "and the left cell's");
+    readout.destroy();
+  } finally {
+    undo();
+  }
+});
+
+test("the second of two cells over one table shows the columns its own card names", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const request = { spec: twoCells(cellOver("t"), cellOver("t", ["name"])), data: { t: TWO_CELLS.t } };
+    const container = stubContainer();
+    container.innerHTML = renderSpec(engine, { ...request, pointer: true }).svg;
+    const readout = attachReadout(container, request);
+    const [left, right] = container.querySelectorAll("[data-gog-panel]");
+    container.send("pointermove", ...drawnAt(right, 5, 5));
+    assert.match(tipText() ?? "(no card)", /\bbob\b/, "the right cell names `name`");
+    container.send("pointermove", ...drawnAt(left, 5, 5));
+    assert.ok(tipText() && !/\bbob\b/.test(tipText()), `the left cell does not: ${tipText()}`);
+    readout.destroy();
+  } finally {
+    undo();
+  }
+});
+
+test("a page whose frames name no cell is searched as before", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const request = { spec: twoCells(cellOver("t", ["name"]), cellOver("u", ["name"])), data: TWO_CELLS };
+    const container = stubContainer();
+    // What an engine from before the cell number writes.
+    container.innerHTML = renderSpec(engine, { ...request, pointer: true }).svg
+      .replace(/ data-gog-cell="\d+"/g, "");
+    const readout = attachReadout(container, request);
+    const [left, right] = container.querySelectorAll("[data-gog-panel]");
+    container.send("pointermove", ...drawnAt(left, 1, 1));
+    assert.match(tipText() ?? "(no card)", /\bann\b/);
+    container.send("pointermove", ...drawnAt(right, 9, 9));
+    assert.match(tipText() ?? "(no card)", /\b(eve|cy)\b/);
+    readout.destroy();
+  } finally {
+    undo();
+  }
+});
+
 // A negative on a log axis has no place. It came back as `NaN`, and a `NaN`
 // distance met first silenced the whole panel, since nothing is smaller than
 // it. The engine refuses such a value in a column it places on a log axis, so
@@ -3476,6 +3559,22 @@ test("a moved mark names the row under the pointer, and a saved file is unchange
     assert.ok(block.includes('"xena"'));
     assert.ok(!R.render_svg(q).includes("data-gog-"));
   }
+});
+
+// Two cells that place the same two columns left the page no way to tell which
+// plot drew a panel, so a pointer in the second named the first cell's rows
+// (ruled 2026-12-14). A page drawing numbers each panel's cell, in the order the
+// cells are written; a saved file stays the same bytes.
+test("each cell of a page names itself on its frames, and a saved file is unchanged", async () => {
+  const R = await import("../src/render.js");
+  const { plot, data, point, x, y, card, col, beside } = await import("../src/index.js");
+  const cell = (t, name) => plot(data(t, name), point, x(col.a), y(col.b), card(col.name));
+  const page = beside(cell({ a: [1, 5, 9], b: [1, 5, 9], name: ["ann", "bob", "cy"] }, "t"),
+                      cell({ a: [1, 9], b: [1, 9], name: ["dee", "eve"] }, "u"));
+  const block = R.html_block(page);
+  assert.deepEqual(block.match(/data-gog-cell="\d+"/g), ['data-gog-cell="0"', 'data-gog-cell="1"']);
+  assert.ok(block.includes('"eve"'));
+  assert.ok(!R.render_svg(page).includes("data-gog-cell"));
 });
 
 // **`card()` adds columns to the card and draws nothing** (ruled 2026-12-04).

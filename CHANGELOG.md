@@ -27,6 +27,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `bar * stack` pile with no `x()`, it says that the page finds a moved mark
   only on a layer that binds both `x` and `y`.
 
+### Fixed
+
+- **Each plot in an arrangement shows its own cards.** On a web page, two plots
+  in an arrangement that named the same columns on `x` and `y` could show the
+  wrong card. If they read different tables, the pointer over one plot could
+  show a card for a row of the other plot's table, often over empty space. In
+  `(data(gapminder_2007) + point + x(gdp) + y(life)) | (data(gm_europe) + point + x(gdp) + y(life))`,
+  the `gm_europe` plot showed cards for countries on other continents. If they
+  read one table, the second plot's card left out the columns named only in
+  that plot's `card()`. The card now comes from the plot under the pointer. A
+  saved SVG or PNG file is unchanged.
+
 ## 0.6.6 (2026-12-13)
 
 ### Added

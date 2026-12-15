@@ -5832,6 +5832,24 @@ local({
   cat("PASS: a moved mark names the row under the pointer, and a saved file is unchanged\n")
 })
 
+# --- each cell of a page names itself on its frames ------------------------------
+# (ruled 2026-12-14) Two cells that place the same two columns left the page no
+# way to tell which plot drew a panel, so a pointer in the second named the first
+# cell's rows. A page drawing numbers each panel's cell, in the order the cells
+# are written; a saved file stays the same bytes.
+local({
+  t <- data.frame(a = c(1, 5, 9), b = c(1, 5, 9), name = c("ann", "bob", "cy"))
+  u <- data.frame(a = c(1, 9), b = c(1, 9), name = c("dee", "eve"))
+  page <- (data(t) + point + x(a) + y(b) + card(name)) |
+    (data(u) + point + x(a) + y(b) + card(name))
+  block <- gog:::html_of(page)
+  stopifnot(identical(regmatches(block, gregexpr('data-gog-cell="[0-9]+"', block))[[1]],
+                      c('data-gog-cell="0"', 'data-gog-cell="1"')),
+            grepl('"eve"', block, fixed = TRUE))
+  stopifnot(!grepl("data-gog-cell", render_svg(page), fixed = TRUE))
+  cat("PASS: each cell of a page names itself on its frames, and a saved file is unchanged\n")
+})
+
 # --- card(): more columns on the card, and nothing drawn ------------------------
 # (ruled 2026-12-04) The columns `card()` names travel to the page after the bound
 # ones, and a still picture is the same bytes. The request is parsed rather than

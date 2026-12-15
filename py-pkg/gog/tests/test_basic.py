@@ -3302,6 +3302,22 @@ for _q in (
     assert "data-gog-" not in render_svg(_q)
 ok("a moved mark names the row under the pointer, and a saved file is unchanged")
 
+# --- each cell of a page names itself on its frames --------------------------
+# (ruled 2026-12-14) Two cells that place the same two columns left the page no
+# way to tell which plot drew a panel, so a pointer in the second named the first
+# cell's rows. A page drawing numbers each panel's cell, in the order the cells
+# are written; a saved file stays the same bytes.
+_ct = {"a": [1.0, 5.0, 9.0], "b": [1.0, 5.0, 9.0], "name": ["ann", "bob", "cy"]}
+_cu = {"a": [1.0, 9.0], "b": [1.0, 9.0], "name": ["dee", "eve"]}
+_cpage = ((data(_ct, "t") + point + x(col.a) + y(col.b) + card(col.name))
+          | (data(_cu, "u") + point + x(col.a) + y(col.b) + card(col.name)))
+_cblock = _R.html_of(_cpage)
+assert re.findall(r'data-gog-cell="\d+"', _cblock) == ['data-gog-cell="0"', 'data-gog-cell="1"'], \
+    re.findall(r'data-gog-cell="\d+"', _cblock)
+assert '"eve"' in _cblock
+assert "data-gog-cell" not in render_svg(_cpage)
+ok("each cell of a page names itself on its frames, and a saved file is unchanged")
+
 # --- card(): more columns on the card, and nothing drawn ---------------------
 # (ruled 2026-12-04) The columns `card()` names travel to the page after the bound
 # ones, and a still picture is the same bytes. The request is parsed rather than

@@ -159,6 +159,7 @@ pub(crate) fn render_for(
             fit: fits[i].clone(),
             pointer,
             composed: true,
+            cell: Some(i),
             ..SvgRenderer::for_theme(&specs[i].theme.resolved(), width_of(cell), height_of(cell))
         }
         .draw(&specs[i], data);
@@ -2522,5 +2523,58 @@ mod tests {
         let (cells, _) = arranged(&root, 800.0, 600.0, &data);
         assert!((cells[0].rect.w() - cells[1].rect.w()).abs() < 1e-9,
                 "even cells: {} and {}", cells[0].rect.w(), cells[1].rect.w());
+    }
+
+    /// **Each panel names the cell that drew it, in the order the page reads its
+    /// plots** (ruled 2026-12-14): `Figure::plots`, depth first, which is the order
+    /// a page walks the sentence in. `(a | b) / c` read breadth first would be
+    /// `c, a, b`, so the nesting is what this checks. Every panel of a faceted cell
+    /// names that cell, and a file written to disk names none.
+    #[test]
+    fn each_panel_names_its_cell_in_the_order_the_page_reads_its_plots() {
+        let df = DataFrame::new()
+            .with_float("u", vec![1.0, 2.0, 3.0, 4.0])
+            .with_float("v", vec![1.0, 2.0, 3.0, 4.0])
+            .with_float("w", vec![1.0, 2.0, 3.0, 4.0])
+            .with_float("y", vec![4.0, 3.0, 2.0, 1.0])
+            .with_str("f", ["p", "p", "q", "q"].map(String::from).to_vec());
+        let data: HashMap<String, DataFrame> = [("t".to_string(), df)].into();
+        let plot = |x: &str| PlotSpec::new().data("t").x(x).y("y").layer(Layer::new(Mark::Point))
+            .card(&["f"]);
+        let page = PageSpec {
+            arrange: Arrange::Below,
+            cells: vec![
+                Figure::Page(PageSpec {
+                    arrange: Arrange::Beside,
+                    cells: vec![plot("u").into(), plot("v").facet_col("f").into()],
+                    theme: ThemeSpec::default(),
+                }),
+                plot("w").into(),
+            ],
+            theme: ThemeSpec::default(),
+        };
+        let root = Figure::Page(page.clone());
+        let order: Vec<&str> = root.plots().iter().map(|p| p.x.as_ref().unwrap().field.as_str()).collect();
+        assert_eq!(order, ["u", "v", "w"]);
+
+        let (svg, _) = render_for(&page, &data, 800.0, 600.0, true);
+        let frames: Vec<(String, String)> = svg.lines()
+            .filter(|l| l.contains("data-gog-panel="))
+            .map(|l| {
+                let attr = |k: &str| l.split(&format!("{k}=\"")).nth(1)
+                    .and_then(|r| r.split('"').next()).unwrap_or("").to_string();
+                (attr("data-x-field"), attr("data-gog-cell"))
+            })
+            .collect();
+        assert_eq!(frames, [("u", "0"), ("v", "1"), ("v", "1"), ("w", "2")]
+            .map(|(f, c)| (f.to_string(), c.to_string())), "{frames:?}");
+
+        let (saved, _) = render(&page, &data, 800.0, 600.0);
+        assert!(!saved.contains("data-gog-cell"), "a file names no cell");
+        // A plot drawn alone is no cell of anything.
+        let alone = crate::plot::render_figure_for(&Figure::Plot(Box::new(plot("u"))), &data,
+                                                   crate::plot::Output { pointer: true })
+            .expect("draws").svg;
+        assert!(alone.contains("data-gog-panel=") && !alone.contains("data-gog-cell"), "{alone}");
     }
 }
