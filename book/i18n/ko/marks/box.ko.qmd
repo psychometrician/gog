@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/box.qmd, commit: 80fb6897}
+gog-translation: {lang: ko, source: marks/box.qmd, commit: a2447d85}
 ---
 
 # 상자(box)

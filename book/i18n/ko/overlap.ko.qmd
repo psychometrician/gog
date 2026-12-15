@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: overlap.qmd, commit: c2c4830854c93e02dbb16c123dc3a23c3ebce265}
+gog-translation: {lang: ko, source: overlap.qmd, commit: 353242a8}
 ---
 
 # 겹치는 마크
