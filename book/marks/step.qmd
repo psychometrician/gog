@@ -189,8 +189,9 @@ as the step drawn below shows. A step reads one axis as its **domain**, the
 axis it runs along, and the other as its **measure**, the quantity it traces.
 A category is always the domain, so here the domain is `x`. A category on the
 domain gets one slot per value, an equal stretch of the axis for each
-continent, as in [Line](line.qmd#a-category-on-the-domain-the-profile). The staircase holds each
-continent's mean from the center of its slot to the center of the next one:
+continent, as in the Line chapter's section
+[A category on the domain: the profile](line.qmd#a-category-on-the-domain-the-profile). The staircase holds each continent's mean from the center
+of its slot to the center of the next one:
 
 ```{r}
 data(gapminder_2007) + step * mean + x(continent) + y(life) +
@@ -212,11 +213,11 @@ continent's mean.
 
 That does not make it the right mark for this plot. A flat part claims that the
 value held across the part of the axis under it. A policy rate does hold
-between two dates, as [A value that holds until it
-changes](#a-value-that-holds-until-it-changes) showed. Between two continents
+between two dates, as shown in the section [A value that holds until it
+changes](#a-value-that-holds-until-it-changes). Between two continents
 there is no value to hold, so the flat part there says nothing about the data.
-One summary value per category is what a [bar](bar.qmd) draws: keep the `mean`
-and change the mark. Each bar is in its own slot, joined to nothing.
+For one summary value per category, use a [bar](bar.qmd): keep the `mean` and
+change the mark. Each bar is in its own slot, joined to nothing.
 
 Other marks take the same `mean`, and only the shape changes:
 
@@ -232,9 +233,10 @@ gog draws this step and prints no warning. It never refuses a sentence only
 because another mark would show the data better, so the choice of mark is yours
 ([Law 8](../design-laws.qmd#law-8-pronounceable-usable)).
 
-A staircase can also turn, as [the line's profile](line.qmd#the-profile-turned)
-does, which gives long category names room down the left side. With the
-continents on `y`, the staircase is read down the page:
+A staircase can also turn, as the line's profile does in the section
+[The profile, turned](line.qmd#the-profile-turned). Turned, it gives long
+category names room down the left side. With the continents on `y`, the
+staircase is read down the page:
 
 ```{r}
 data(gapminder_2007) + step * mean + x(life) + y(continent) +
@@ -255,8 +257,9 @@ again has no next slot, so its mean is only the end of the last jump.
 answers a question that filled bars make harder to read: how do three
 distributions compare in one panel? The `iris_flowers` table holds measurements
 of 150 iris flowers, 50 of each of three species. Filled histograms of the three
-overlap wherever two species share a bin, as the Bar chapter's [Overlaid
-histograms](bar.qmd#overlaid-histograms) section shows. gog fades those fills so the shapes underneath still show,
+overlap wherever two species share a bin, as the Bar chapter's section [Overlaid
+histograms: one distribution per group](bar.qmd#overlaid-histograms)
+shows. gog fades those fills so the shapes underneath still show,
 but the faded colors mix where they overlap. A step has no fill at all, so
 nothing needs fading. `step * bin` draws a histogram as an **outline** rather
 than as bars: one staircase along the tops of the bins. Add `color` and the
@@ -342,7 +345,7 @@ color by gdp on a log scale, with the viridis palette."*
 `scale = "log"` makes equal ratios of income equal steps of color: each tenfold
 rise in income moves the color by the same amount. `palette()` chooses the colors a mapping uses.
 `"viridis"` is a [ramp](../channels.qmd#ramps), and the named palettes and what
-each is for are in [Palettes](../channels.qmd#palettes).
+each is for are in the section [Palettes](../channels.qmd#palettes).
 
 Read one country's staircase from left to right and you see two variables. The
 height is how long people live, and the color is how rich the country was then.
@@ -399,9 +402,10 @@ rows in each interval, and `density` estimates, as a smooth curve, how closely
 the rows lie along the axis. Each puts its result on the axis you leave empty.
 The top two plots put `continent` on `x`, and the plot below them puts `life`.
 With `continent` on `x`, the staircase holds each count from the center of one
-slot to the center of the next. [A category on the
+slot to the center of the next. The section [A category on the
 domain](#a-category-on-the-domain) draws the same shape with `mean`. `step *
-bin` draws the same kind of outline as [Histogram outline](#histogram-outline):
+bin` draws the same kind of outline as the one in the
+section [Histogram outline](#histogram-outline):
 
 ```{r}
 ((data(gapminder_2007) + step * count + x(continent) + title("step * count")) |
@@ -436,7 +440,7 @@ names. Each transform writes one, and `y` draws it. `count` and `bin` write
 `count`, the number of rows at each value or in each interval. `proportion`
 writes `proportion`, each count's share of all the rows. `density` writes
 `density`, the height of the estimated curve. The axis is labeled with the
-column's name, capitalized, as [The name on a measure
+column's name, capitalized, as the section [The name on a measure
 axis](../transforms.qmd#the-name-on-a-measure-axis) explains.
 
 **Summaries.** The six summaries reduce the rows at each value of `x` to one
@@ -582,8 +586,8 @@ as a [`line`](line.qmd) does. It raises each staircase by the ones below it, so
 each staircase is drawn at the total of its own series and the series below it,
 not at its own value. Here the stock of the two sites is piled, with North, the
 first site in the table, at the bottom.
-The plot reads the `inventory` table, shown in
-[Multiple series](#multiple-series):
+The plot reads the `inventory` table, shown in the
+section [Multiple series](#multiple-series):
 
 ```{r}
 data(inventory) + step * stack + x(week) + y(units) + color(site) +
@@ -611,8 +615,9 @@ which [`point`](point.qmd), [`text`](text.qmd) and [`edge`](edge.qmd) draw.
 ## What you can set {#what-you-can-set}
 
 A setting changes how the staircase looks without reading a column, and each
-mark takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a step's settings, with the values each accepts:
+mark takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are a step's settings, with the
+values each accepts:
 
 ```{r}
 #| echo: false
@@ -623,13 +628,15 @@ mark_options("step")
 A step is a stroke, so it takes exactly what `line` takes: a color, a width, an
 opacity and a stroke pattern, each set for the whole staircase. Mapped to a
 continuous column instead, the color, the width and the opacity change *along*
-the staircase, as [Stroke width and opacity](#stroke-width-and-opacity) shows.
+the staircase, as the section
+[Stroke width and opacity](#stroke-width-and-opacity) shows.
 
 Set three of them at once and the staircase changes color, width and stroke
 pattern together. The `six_weeks` table holds 42 consecutive days of `orders`. Its `day`
 column holds dates, so the x axis is a calendar axis. A CSV file cannot record that
 a column holds dates. `gog_table()` returns this one as dates, and after any other
-reader, convert the column; [A date](../book-data.qmd#a-date) shows how:
+reader, convert the column; the section [A date](../book-data.qmd#a-date) shows
+how:
 
 ```{r}
 #| echo: false
@@ -651,9 +658,11 @@ wherever the value changes. The dots decide only how the line looks, never
 where it goes. That is why `step` is a mark, while a stroke pattern only changes
 how a mark is drawn.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -663,8 +672,8 @@ connected stroke with no filled interior, and the first refusal follows from
 that. The second comes from the value a step traces, and the third from a series
 that holds a single position. A step also refuses
 three more sentences a line refuses, for the same reasons: a turned profile in
-`polar()`, a step drawn over horizontal bars, and a third position on `z`. The
-[Line](line.qmd#what-it-refuses) chapter shows all three.
+`polar()`, a step drawn over horizontal bars, and a third position on `z`. The Line chapter's section [What it refuses](line.qmd#what-it-refuses) shows
+all three.
 
 The first refusal is about which `pattern` values a stroke accepts. `"hatch"` is a
 fill texture, which fills an area, and a staircase is a stroke with no area to fill:
@@ -685,10 +694,11 @@ data(gapminder_2007) + step + x(continent) + y(country)
 
 The third is shared by `line`, `area`, `ribbon` and `path`. A staircase needs at
 least two positions in each series. A plot in which every series holds one would draw
-nothing, so gog refuses it, as [Line](line.qmd#what-it-refuses) shows.
+nothing, so gog refuses it, as the Line chapter's section
+[What it refuses](line.qmd#what-it-refuses) shows.
 
 A `color`, `size` or `opacity` mapped to a continuous column is not refused:
-each changes along a single staircase, as [Stroke width and
+each changes along a single staircase, as the section [Stroke width and
 opacity](#stroke-width-and-opacity) shows.
 
 ## In short {#in-short}
@@ -703,5 +713,6 @@ stroke. With `bin`, it outlines a histogram.
 
 ## What comes next {#what-comes-next}
 
-Each staircase has one value at each `x`. [Interval](interval.qmd) spans
-two values at every position instead, from a low one to a high one.
+Each staircase has one value at each `x`. The [Interval](interval.qmd) chapter
+shows a mark that spans two values at every position instead, from a low one to
+a high one.

@@ -125,9 +125,9 @@ area is the bicycle's. Owning chapter:
 
 ## How do the parts compare across several wholes? {#how-do-the-parts-compare-across-several-wholes}
 
-Each city is a whole of its own. Go back to the share-of-total column of [What
-if the shares are close?](#what-if-the-shares-are-close) and add `x(city)` to
-its sentence. The rows already hold one count for each city and mode, so you
+Each city is a whole of its own. Add `x(city)` to the sentence of the
+share-of-total column in the section [What if the shares are
+close?](#what-if-the-shares-are-close). The rows already hold one count for each city and mode, so you
 can also leave out `sum`. The plot then has one column for each city, split by
 mode, so you see each city's size and its count for each mode at once:
 
@@ -165,15 +165,15 @@ people, color by mode."*
 Ashford's column reaches about 0.41, its share of all the people, and
 Millbrook's about 0.13. Ashford's car part is the largest in the plot: 980
 people, about 0.26 of everyone. The columns are drawn at the same heights as in
-[How do the parts compare across several
-wholes?](#how-do-the-parts-compare-across-several-wholes), but the axis, named
-Proportion, now shows shares of everyone. Like the count columns, these do not
+the section [How do the parts compare across several
+wholes?](#how-do-the-parts-compare-across-several-wholes), but the axis,
+named Proportion, now shows shares of everyone. Like the count columns, these do not
 show what share of each city's people drive. Ashford's car part is long partly
 because Ashford is large.
 
-These stacked forms are compared on the `titanic` table in the bar chapter's
-[Grouped, stacked or 100% stacked?](../marks/bar.qmd#grouped-stacked-or-100-stacked),
-with the question each form is best for. The refusal of the sentence without
+The Bar chapter compares these stacked forms on the `titanic` table, in its section
+[Grouped, stacked or 100% stacked?](../marks/bar.qmd#grouped-stacked-or-100-stacked).
+It also says which question each form is best for. The refusal of the sentence without
 `sum` is in the same section. Owning chapters:
 [Counting and density](../counting.qmd#proportion-relative-frequency),
 [Bar](../marks/bar.qmd#grouped-stacked-or-100-stacked).
@@ -372,10 +372,10 @@ Owning chapter: [Polar](../polar.qmd#the-sunburst-depth-is-the-radius).
 
 ## What this chapter refuses {#what-this-section-refuses}
 
-A treemap of the four modes, with the four cities added together, is the
-pie's sentence from [What share does
-each mode of travel take?](#what-share-does-each-mode-of-travel-take), with
-`nest()` in place of `polar()` and without `axis = FALSE`. But `stack` must
+A treemap of the four modes, with the four cities added together, uses the
+pie's sentence from the section [What share does
+each mode of travel take?](#what-share-does-each-mode-of-travel-take). Write
+`nest()` in place of `polar()`, and leave out `axis = FALSE`. But `stack` must
 also be removed. If you keep it, gog refuses the sentence:
 
 ```{r}
@@ -386,6 +386,6 @@ data(commutes) + bar * sum * stack + y(people) + color(mode) + nest()
 The message says that `stack` is for marks that land in the same place. In a
 `nest()` plot that cannot happen, because every part has a region of its own.
 The message offers one fix: drop `stack`, since the shares are the same without
-it. The same sentence without `stack`, on another table, is drawn in [One
+it. The same sentence without `stack`, on another table, is drawn in the section [One
 sentence, three spaces](../nest.qmd#one-sentence-three-spaces). Owning chapter:
 [Nest](../nest.qmd#one-sentence-three-spaces).

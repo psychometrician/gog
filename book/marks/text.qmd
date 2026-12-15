@@ -15,7 +15,7 @@ such as the nodes of a network.
 
 Every plot in this chapter is drawn on a white panel, with
 `theme(background = "white")`, instead of gog's light gray. Dark letters and
-gray dots are easier to read on white. [The panel's
+gray dots are easier to read on white. The section [The panel's
 background](../style.qmd#the-panels-background) shows the setting.
 
 ## The mark and its content {#the-mark-and-its-content}
@@ -230,15 +230,16 @@ from each of those dots to its name.
 
 Three things give crowded labels more room, and the message names all three:
 fewer rows, a smaller `style(size = )`, and a larger plot. `theme(width =, height =)` sets the plot's
-size in pixels, and the
-[Composition](../composition.qmd#how-thin-is-the-marginal-histogram-themewidth-height)
-chapter explains it.
+size in pixels. The Composition chapter explains it, in its section
+[How thin is the marginal histogram?
+`theme(width =, height =)`](../composition.qmd#how-thin-is-the-marginal-histogram-themewidth-height).
 
 Fewer rows is often the right choice. On a large table you usually name only the
 few rows that matter: give the `text` layer its own table that holds just those
-rows, as [A note is a layer](#a-note-is-a-layer) does with one row. In the web
-edition, clicking a dot on a plot with `brush()` shows its values beside it,
-which [Selection](../selection.qmd#stamping-a-point) calls a stamp. Stamps help
+rows, as the section [A note is a layer](#a-note-is-a-layer) does with one row.
+In the web edition, clicking a dot on a plot with `brush()` shows its values
+beside it. The Selection chapter calls this a stamp, in its section
+[Stamping a point](../selection.qmd#stamping-a-point). Stamps help
 you choose those rows. A stamp is gone when the page reloads, while a `text`
 label is part of the sentence and is drawn every time.
 
@@ -324,9 +325,9 @@ computes its numbers itself. In `bar * count`, the
 number of rows in each bar into a column called `count`. `text * count` uses the
 same transform, so `label(count)` can print that column on each bar. The
 `count` column is not in `gapminder_2007`. The transform writes it, so only a
-layer that runs the transform can name it. [The column each transform
-writes](../transforms.qmd#the-column-each-transform-writes) lists the column
-each transform writes. As in the medals plot, the numbers are nudged up:
+layer that runs the transform can name it. The section [The column each
+transform writes](../transforms.qmd#the-column-each-transform-writes) gives the
+column for every other transform. As in the medals plot, the numbers are nudged up:
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) +
@@ -481,8 +482,9 @@ Asia's label is now 3.81B, and Oceania's is 24.5M. A short number keeps three
 significant digits. `decimals` sets the number of decimal places instead, so
 `label(population, short = TRUE, decimals = 1)` prints 3.8B for Asia. An axis
 takes `short` too: `y(population, short = TRUE)` takes each tick's letter from
-the tick's own size, as
-[Scales](../scales.qmd#percent-short-and-decimals-writing-the-numbers) shows.
+the tick's own size. The Scales chapter shows this in its section [`percent`,
+`short` and `decimals`: writing the
+numbers](../scales.qmd#percent-short-and-decimals-writing-the-numbers).
 Without `short`, an axis chooses one letter for all its ticks from the distance
 between them. Here the ticks are a billion apart, so the axis already writes 1B,
 2B, 3B and 4B, and `short` would change nothing.
@@ -650,14 +652,14 @@ You see a hue faster than you can read a word, so a color split shows you the
 groups before you read a single name. Every label so far has been printed in one
 color, which is the default. Map a categorical column to `color` and the labels
 split by that column. A continuous column on `color` is refused on a text mark,
-and the message suggests `size` or `opacity` instead, as [What it
+and the message suggests `size` or `opacity` instead, as the section [What it
 refuses](#what-it-refuses) shows. The mapping
 gets a legend to name the groups, and the colors come from the same palette
 that points and bars use. In the plot below, which draws the `medals` table
-shown in [The mark and its content](#the-mark-and-its-content), each country is
-its own group, so the hue repeats the name. `style(size = 15)` draws the letters a little larger than the
-default 13 pixels, as [Styling: one color, one
-size](#styling-one-color-one-size) explains:
+shown in the section [The mark and its content](#the-mark-and-its-content), each
+country is its own group, so the hue repeats the name. `style(size = 15)` draws
+the letters a little larger than the default 13 pixels, as the section [Styling: one
+color, one size](#styling-one-color-one-size) explains:
 
 ```{r}
 data(medals) + text + x(gold) + y(silver) + label(country) + color(country) +
@@ -672,8 +674,8 @@ country, with size 15."*
 
 The legend names the five hues. A column whose value several rows share, such
 as `continent`, is more useful: one hue marks every name in a group before you read
-any of them. The `gm_populous` table, shown in [`repel`: moving labels off each
-other](#repel-moving-labels-off-each-other), has such a column. Its ten
+any of them. The `gm_populous` table, shown in the section [`repel`: moving labels off
+each other](#repel-moving-labels-off-each-other), has such a column. Its ten
 countries come from three continents:
 
 ```{r}
@@ -747,9 +749,9 @@ bronze."*
 These two plots show that `size` and `opacity` work on `text` as they do on
 `point`, not that they suit this table. Size is hard to read on words, because
 a long name looks larger than a short one at the same font size, and a faint
-name is hard to read at all. To compare bronze medals, a position such as
-`x(bronze)`, or the number itself, as in [Number
-labels](#number-labels-the-value-on-each-mark), shows them more clearly.
+name is hard to read at all. To compare bronze medals, use a position such as
+`x(bronze)`, or print the number itself, as the section [Number labels: the value on each
+mark](#number-labels-the-value-on-each-mark) does.
 
 gog sets each channel's scale from every row of the layer, so one value draws at
 the same size and opacity in every panel.
@@ -779,9 +781,9 @@ silver, z is bronze, label by country."*
 nudge moves a label on the picture, not in the cube: `"up"` is toward the top of
 the image at every angle.
 
-In the web edition, turn the cube with the pointer, as [Three measurements on
-three axes](../reading.qmd#three-measurements-on-three-axes) shows: drag left
-and right to turn it, and up and down to tip it. At every angle `repel` places
+In the web edition, turn the cube with the pointer, as the section [Three measurements
+on three axes](../reading.qmd#three-measurements-on-three-axes) shows:
+drag left and right to turn it, and up and down to tip it. At every angle `repel` places
 the labels again, so you can watch each name move away from the other names
 and from the dots.
 
@@ -791,9 +793,9 @@ A label drawn over a dot or a line can be hard to read, because the mark shows
 around its letters. `style(border_size = )` draws a **halo**: a band of the
 panel's background color around each letter, drawn under the text. It hides the
 mark next to each letter and does not change the letters. The ten most populous
-countries, from the `gm_populous` table shown in [`repel`: moving labels off each
-other](#repel-moving-labels-off-each-other), have names that cross other
-countries' dots. Here they are without a halo and with one. Neither plot draws
+countries, from the `gm_populous` table shown in the section [`repel`: moving labels
+off each other](#repel-moving-labels-off-each-other), have names that
+cross other countries' dots. Here they are without a halo and with one. Neither plot draws
 the `life` axis, so the two are the same size and `repel` puts every name in the
 same place in both:
 
@@ -829,9 +831,11 @@ panel's background color. With neither, a label has no halo.
 
 `repel` moves a name off dots that have no name only a little, and a nudge
 would move every name the same way, often onto other dots. A halo makes each
-name readable where it is. It also suits a label that has to stay where it is: a note written along the line it describes, as in [Turning a
-label](#turning-a-label), or the name of a network node with edges passing
-behind it, as in [Transforms it takes](#transforms-it-takes).
+name readable where it is. It also suits a label that has to stay where it is.
+One is a note written along the line it describes, as in the section [Turning a
+label](#turning-a-label). Another is the name of a network node with edges
+passing behind it, as in the section
+[Transforms it takes](#transforms-it-takes).
 
 A halo hides the marks it covers, so use it where the words matter more than
 those marks. Within one layer it never hides another label's letters, because
@@ -879,9 +883,9 @@ them apart: `repel` measures each label by the space it takes after turning.
 
 Where a transform places each name inside a region, gog fits the name for you.
 A [sunburst](../polar.qmd#naming-the-nodes) turns or shrinks a name that does not
-fit its sector, and a [`nest`](../nest.qmd#naming-the-regions) shrinks it. A
-[flow](../flow.qmd#room-for-long-names) draws every name at full size, so a long
-name may need `style(angle = 90)` to fit its tall, narrow slot.
+fit its sector, and a [`nest`](../nest.qmd#naming-the-regions) shrinks it. In a
+[flow](../flow.qmd#room-for-long-names), every name is drawn at full size, so a
+long name may need `style(angle = 90)` to fit its tall, narrow slot.
 
 ## Why `label` is a channel {#why-label-is-a-channel}
 
@@ -898,8 +902,8 @@ scatter is `point + text` and never a `label` on `point`. `text` *requires* a
 `label`: the label is part of the mark's
 [minimum syllable](../design-laws.qmd#law-7-minimum-syllable), as `x` and `y` are.
 Ask for a text mark with no `label` and the engine refuses, and says what to
-write instead, as [What it refuses](#what-it-refuses) shows. `text` is the mark,
-and `label` is the channel that carries the column it draws.
+write instead, as the section [What it refuses](#what-it-refuses) shows. `text`
+is the mark, and `label` is the channel that carries the column it draws.
 
 ## A note is a layer {#a-note-is-a-layer}
 
@@ -935,16 +939,16 @@ an `x` far from the points, and the axes stretch to cover it, so check the axes
 each time you place a note.
 
 That is more to write than ggplot2's `annotate()`: a table, even for one note.
-In return, a note follows every rule a row follows. It is placed on the axes' scale,
-it can take channels such as `color`, several notes are rows of one table, and
-one table can feed several layers, as `milestones` feeds a `rule` and a `text`
-in [Turning a label](#turning-a-label).
+In return, a note follows every rule a row follows. It is placed on the axes'
+scale, and it can take channels such as `color`. Several notes are rows of one
+table, and several layers can read one table, as a `rule` and a `text` both read
+`milestones` in the section [Turning a label](#turning-a-label).
 
 One rule applies while writing a note. The `text` layer names no position of its
 own, so it reads the columns the axes use, `gdp` and `life`, from its own table.
 That is why `income_note` has a column with each of those names. When a note
-table's columns have other names, write its positions after `text`, as [Turning
-a label](#turning-a-label) does for the `milestones` table:
+table's columns have other names, write its positions after `text`, as the
+section [Turning a label](#turning-a-label) does for the `milestones` table:
 `+ text + x(at) + y(value) + label(note)`. Any other mark at a place you choose
 is written the same way: a small table, and a layer over it. A dot on the plot
 is a `point` over the same one-row table, and several notes are several rows.
@@ -969,8 +973,8 @@ that the text names:
 | `text * stack` | each group's segment of a pile, beside `bar * stack` ([Labels on stacked bars](#labels-on-stacked-bars)) |
 | `text * repel` | the scatter labels of [`repel`](#repel-moving-labels-off-each-other), moved off each other |
 
-The plots in [Transforms it takes](#transforms-it-takes), below, draw the first
-three, one at a time. In each, the text is a layer over the mark that drew the
+The plots in the section [Transforms it takes](#transforms-it-takes), below,
+draw the first three, one at a time. In each, the text is a layer over the mark that drew the
 shape, and both layers read the same transform.
 
 ## Transforms it takes {#transforms-it-takes}
@@ -988,8 +992,9 @@ mark_transforms("text")
 The plots below show every transform a text mark takes. Within a
 figure the plots differ mainly in their transform, and the paragraph before each
 figure names any other change. Every text layer needs `label()`. After a
-transform, the label can print only a column that the new rows hold, as [Number
-labels](#number-labels-the-value-on-each-mark) explains.
+transform, the label can print only a column that the new rows hold, as the
+section
+[Number labels: the value on each mark](#number-labels-the-value-on-each-mark) explains.
 
 **Counting.** `count` and `proportion` tally the rows at each value of `x`, on a
 category or a number. `bin` counts the rows in each interval of a number, and
@@ -1037,8 +1042,8 @@ with 3 decimal places, beside text derived by density at 12 places, x is life,
 label by density with 3 decimal places."*
 
 A curve is easier to read as a stroke, `line * density`, as the
-[`density`](../counting.qmd#density-kernel-density-estimate) section of
-Transforms shows.
+section
+[`density`: kernel density estimate](../counting.qmd#density-kernel-density-estimate) shows.
 
 **Summaries.** The six summaries reduce the rows at each value of `x` to one
 value, so they need a number on `y`. `sum` reads `population`, because only an
@@ -1138,22 +1143,23 @@ total, x is item, y is amount, label by amount."*
 Each label prints its item's own amount, at the middle of the bar that
 `bar * cumulative(start_from = "previous")` draws. The cost of goods takes 290
 from the revenue of 500, so its label, -290, is printed at 355, halfway between
-500 and 210. [Bar](bar.qmd#a-waterfall-each-bar-from-the-previous-total) draws
-the bars under the labels.
+500 and 210. The Bar chapter's section [A waterfall: each bar from the previous
+total](bar.qmd#a-waterfall-each-bar-from-the-previous-total)
+draws the bars under the labels.
 
 **Collision modifiers.** Collision modifiers move marks that would be drawn on
 top of one another. `dodge` sets the groups in one slot side by side, and
 `stack` piles them up in one bar, so both need a split, such as `color` or
 `group`. The top plot prints each continent's mean life expectancy in 1957 and
-in 2007, from the `gm_eras` table shown in [Labels on dodged
-bars](#labels-on-dodged-bars). The middle plot prints how many people in each
-class of the Titanic survived and how many did not, from the `titanic` table
-shown in [Labels on stacked bars](#labels-on-stacked-bars). No bars are drawn
-here, but each label is still where the middle of its segment would be.
+in 2007, from the `gm_eras` table shown in the section [Labels on dodged
+bars](#labels-on-dodged-bars). The middle plot prints how many people in
+each class of the Titanic survived and how many did not, from the `titanic`
+table shown in the section [Labels on stacked bars](#labels-on-stacked-bars). No
+bars are drawn here, but each label is still where the middle of its segment would be.
 `repel` moves each label off the other labels. The bottom plot names the ten
-countries of `gm_populous`, shown in [`repel`: moving labels off each
-other](#repel-moving-labels-off-each-other), with `gdp` on `x` and `life` on
-`y`:
+countries of `gm_populous`, shown in the section [`repel`: moving labels off each
+other](#repel-moving-labels-off-each-other), with `gdp` on `x` and
+`life` on `y`:
 
 ```{r}
 ((data(gm_eras) + text * mean * dodge + x(continent) + y(life) + color(era) +
@@ -1227,17 +1233,17 @@ each group's name, such as Housing, in its rectangle along the bottom, and each
 item's name, such as Rent, in its rectangle above. An item has its group's
 color, so `style(border_color = "white", border_size = 2)` draws a white edge
 around every rectangle to show where each one ends. The names are turned with
-`style(angle = 90)`, as in [Turning a label](#turning-a-label), so that each
-fits its narrow rectangle.
+`style(angle = 90)`, as in the section [Turning a label](#turning-a-label), so
+that each fits its narrow rectangle.
 
 `flow` splits an amount at each of a series of stages, such as each person's
 class on the Titanic and then whether they survived, so it needs one column for
-each stage. This plot uses the `titanic` table, shown in [Labels on stacked
+each stage. This plot uses the `titanic` table, shown in the section [Labels on stacked
 bars](#labels-on-stacked-bars), and sizes each part by `n` on `y`. A reader
 compares the thickness of the bands and the slots rather than reading numbers,
 so `axis = FALSE`, `grid = "none"` and `frame = "none"` leave out the count
-axis, the gridlines and the frame, as in [Leaving out the count axis and the
-grid](../flow.qmd#leaving-out-the-count-axis-and-the-grid):
+axis, the gridlines and the frame, as in the section [Leaving out the count axis and
+the grid](../flow.qmd#leaving-out-the-count-axis-and-the-grid):
 
 ```{r}
 data(titanic) + y(n, axis = FALSE) + ribbon * flow(class, survived) +
@@ -1304,14 +1310,15 @@ closest categories into a tree, which [`path`](path.qmd) draws.
 
 ## What you can set {#what-you-can-set}
 
-The [Styling](#styling-one-color-one-size) section set a color and a size. Those
-are two entries in a longer list, and the whole of it is here: which color, how
+The section [Styling: one color, one size](#styling-one-color-one-size) set a
+color and a size. Those are two entries in a longer list, and the whole of it is
+here: which color, how
 transparent, which size, which way to shift the label, by how many degrees to turn it, and
 the color and width of its halo. A setting gives one value to every label in
 the layer. Three of them, `color`, `size` and `opacity`, can instead be mapped
 from a column, as the sections above show. Each mark takes its own settings.
-[Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a text mark's settings, with the values each accepts:
+The [Setting vs mapping](../style.qmd) chapter shows how a setting differs from
+mapping a column. These are a text mark's settings, with the values each accepts:
 
 ```{r}
 #| echo: false
@@ -1321,7 +1328,7 @@ mark_options("text")
 
 `nudge` and `angle` are the two settings only `text` has. `nudge` exists so a
 layered `point + text` does not draw the label on top of the dot. The plot uses
-the `medals` table, shown in [The mark and its
+the `medals` table, shown in the section [The mark and its
 content](#the-mark-and-its-content):
 
 ```{r}
@@ -1336,13 +1343,15 @@ data(medals) + x(country) + y(gold) +
 6, and also text, label by gold, colored black, with nudge up and size 11."*
 
 Each count is just above its dot, and neither covers the other. The four
-directions, and how far a nudge moves a label, are under [Nudging the label off
-its point](#nudging-the-label-off-its-point), with `repel` for labels that
-collide with each other.
+directions, and how far a nudge moves a label, are in the section [Nudging the label
+off its point](#nudging-the-label-off-its-point), with `repel` for
+labels that collide with each other.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 

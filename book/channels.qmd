@@ -39,9 +39,9 @@ In everyday English, a channel carries a signal. Here the column is the signal,
 and color or size is the channel that carries it to the reader. Choosing an
 everyday word follows gog's [Plain Names](design-laws.qmd#law-3-plain-names) law. **Encoding** is
 the same idea named as an act rather than a thing, and this book keeps both
-words. A channel is what you write; an encoding is what it does. [Encoding
-scope](encoding-scope.qmd) is about what an encoding reaches: which layers of a
-plot a channel applies to.
+words. A channel is what you write; an encoding is what it does. The [Encoding
+scope](encoding-scope.qmd) chapter is about what an encoding reaches: which
+layers of a plot a channel applies to.
 
 | Atom | Visual property | Variable type |
 |------|----------------|---------------|
@@ -63,7 +63,7 @@ column and a legend appears, with nothing to configure. `x`, `y` and `z` get an
 axis instead, and `group` gets
 neither: it splits a mark without encoding anything, so there is nothing for a
 legend to decode. `label` belongs to the [`text`](marks/text.qmd) mark, and
-`play` has [a chapter of its own](play.qmd).
+`play` is the subject of the [Play](play.qmd) chapter.
 
 ## `color` {#color}
 
@@ -144,23 +144,23 @@ picture the sizes between three circles. An opacity changes the same way, from
 faint to solid, so the `opacity` legend later in this chapter also draws three
 samples, and one column on both channels shares one legend. A color can change
 hue as well, and the difference matters most for a multi-hue ramp. Three sampled
-colors from `viridis`, one of the ramps [below](#ramps), say nothing about the
-colors between them.
+colors from `viridis`, one of the ramps in the section
+[Sequential ramps](#ramps) below, say nothing about the colors between them.
 
 The default ramp is one hue, not a rainbow, and that is deliberate. A
 **sequential** ramp, one that runs from low values to high, encodes magnitude,
-so its **lightness** changes steadily from one end to the other. With one hue
-on a light panel, a reader reads a darker color as *more*, which is why gog's
-default runs light to dark. The multi-hue ramps in [Sequential ramps](#ramps)
-run from dark to light instead. Both directions work, and the legend shows
-which end is high. One hue running light to dark is read quickly and stays
-readable in grayscale and under color blindness. gog has no rainbow ramp, though many tools offer one
-for continuous values. A rainbow encodes magnitude as *hue*, which has no
-intrinsic order, so the reader has to consult the legend for every point. Hue
-suits categories instead, which is how the categorical palette uses it. gog's
-default is a single blue. [Ramps](#ramps) has the multi-hue
-alternatives, and the sections after it have the diverging ramps and the ramps
-you build from colors you choose.
+so its **lightness** changes steadily from one end to the other. With one hue on
+a light panel, a reader reads a darker color as *more*, which is why gog's
+default runs light to dark. The multi-hue ramps in the section [Sequential
+ramps](#ramps) run from dark to light instead. Both directions work, and
+the legend shows which end is high. One hue running light to dark is read
+quickly and stays readable in grayscale and under color blindness. gog has no
+rainbow ramp, though many tools offer one for continuous values. A rainbow
+encodes magnitude as *hue*, which has no intrinsic order, so the reader has to
+consult the legend for every point. Hue suits categories instead, which is how
+the categorical palette uses it. gog's default is a single blue. The section [Sequential
+ramps](#ramps) has the multi-hue alternatives, and the sections after it
+have the diverging ramps and the ramps you build from colors you choose.
 
 On a mark that connects its rows, such as `line`, a categorical `color` also
 splits the rows into groups. Each value gets its own connected line:
@@ -196,9 +196,9 @@ mark, it reaches every layer. Written after a mark, it belongs to that mark
 alone, never to an earlier one: here `color(country)` colors only the lines, and
 `size(population)` sizes only the points. The positions are the exception: every
 mark shares the axes, so a mark with no `x` or `y` of its own reads the first
-column written for each axis. [Which marks a channel
-reaches](grammar.qmd#which-marks-a-channel-reaches) draws the difference, and
-[Encoding scope](encoding-scope.qmd) gives the whole rule.
+column written for each axis. The difference is drawn in the section [Which
+marks a channel reaches](grammar.qmd#which-marks-a-channel-reaches), and the
+[Encoding scope](encoding-scope.qmd) chapter gives the whole rule.
 
 ## `size` {#size}
 
@@ -211,7 +211,9 @@ legend shows the minimum, the midpoint and the maximum of the column. On a
 stroke, `size` sets the stroke's width, from 1px to 6px, and the legend draws a
 line at each width. On `edge` and `rule`, and on an `interval` drawn with
 `bounds`, each row draws one stroke with its own width
-([Rule](marks/rule.qmd#width-and-opacity-from-a-column) shows an example). On
+(the section [Width and opacity from a
+column](marks/rule.qmd#width-and-opacity-from-a-column) shows an
+example). On
 `line`, `step` and `path`, which join many rows into one stroke, the width
 changes along the stroke, as the last plot in this section shows.
 
@@ -271,7 +273,7 @@ triangle, diamond, cross, star, wye (a Y shape). Seven is the whole set. It is
 also about as many shapes as a reader can recognize quickly. Map `shape` to a
 column with more than seven categories and the eighth category starts again at
 the circle. Two categories then share a glyph, and gog prints a message to say
-so. The [Shape](marks/point.qmd#shape) section of the point chapter shows what
+so. The Point chapter's section [Shape](marks/point.qmd#shape) shows what
 to do when a column has more than seven categories.
 
 ```{r}
@@ -320,10 +322,10 @@ Each continent now takes the glyph written beside its name, whatever the order
 of the rows. The legend shows the same glyphs, and it still lists the
 continents in the order they first appear, with Asia first. Once glyphs are
 named, every category drawn needs one, and a name that is not a category is
-refused, as with [colors by name](#colors-by-name). Two categories may share a
-glyph, and gog prints no message about it, since you chose it. Without names,
-`values` lists the glyphs to hand out in the column's order, as
-[Shape](marks/point.qmd#shape) in the point chapter shows.
+refused, as in the section [Colors by name](#colors-by-name). Two categories
+may share a glyph, and gog prints no message about it, since you chose it.
+Without names, `values` lists the glyphs to hand out in the column's order, as
+the Point chapter's section [Shape](marks/point.qmd#shape) shows.
 
 ## `pattern` {#pattern}
 
@@ -338,8 +340,8 @@ solid repeats lines or dots across the region. On the strokes
 (`line`, `step`, `interval`, `path`, `rule`, `edge`) it is a **stroke
 pattern**: solid, dashed, dotted, dotdash or longdash. Textures do not depend on
 color, so they work in grayscale and for a colorblind reader. The first category
-gets solid, and the rest get the others in order, unless you [choose each
-category's texture](#choosing-the-textures):
+gets solid, and the rest get the others in order, unless you choose each
+category's texture ([Choosing the textures](#choosing-the-textures)):
 
 ```{r}
 #| echo: false
@@ -442,9 +444,9 @@ data(gapminder_2007) + point + x(gdp) + y(life) + opacity(population) +
 
 Only China and India are drawn nearly opaque, because their populations are
 several times larger than any other country's. The other countries are drawn
-faint, but never fully transparent, so every point stays visible. [A ramp on a skewed
-column](#a-ramp-on-a-skewed-column) shows the fix, a log scale, and it works on
-`opacity` too.
+faint, but never fully transparent, so every point stays visible. The section
+[A ramp on a skewed column](#a-ramp-on-a-skewed-column) shows the fix, a log
+scale, and it works on `opacity` too.
 
 Like `size`, `opacity` produces a legend showing the minimum, midpoint, and
 maximum of the column. Here it is three gray squares, labeled 199.6K, 659.4M
@@ -585,11 +587,11 @@ sets the groups side by side, and on a `bar` or a `text` also `stack`, which
 piles them up. The `gm_eras` table holds two rows for each
 country, one for 1957 and one for 2007, and its `era` column says which year a
 row is. On it, `bar * mean * dodge + group(era)` draws one bar for each era,
-side by side and in one color, as [Splitting without
+side by side and in one color, as the section [Splitting without
 color](marks/bar.qmd#splitting-without-color) shows. Beside
 `bar * mean * dodge`, `text * mean * dodge + group(era)` prints each era's mean
-on its own bar, as [Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars)
-shows.
+on its own bar, as the
+section [Labels on dodged bars](marks/text.qmd#labels-on-dodged-bars) shows.
 
 Written before the marks, `group(country)` splits a `line` into one line per
 country and leaves a `point` unchanged. gog prints a message naming the points
@@ -677,8 +679,8 @@ gog reads a set of colors as *one color per category*. For a continuous column,
 it reads the same set as **stops**, the fixed colors a ramp passes through.
 The first stop is placed at the column's smallest value and the last at its
 largest, and gog fills in the colors between. `palette(c("white", "navy"))`
-makes a ramp from white to navy, which [Stops of your own](#stops-of-your-own)
-draws.
+makes a ramp from white to navy, which the
+section [Stops of your own](#stops-of-your-own) draws.
 
 There are three kinds of named palette, and they say three different things: a
 categorical palette gives each category its own color, a sequential ramp runs
@@ -966,9 +968,10 @@ Two things follow from centering the ramp with `limits`. The ramp stays
 **linear**: equal distance in color is equal distance in the data on both sides
 of the center. Some plotting tools set a midpoint and then stretch each side to
 the data's own ends; a scale built that way is no longer linear. And `limits`
-[removes rows outside it](scales.qmd), so the range has to be wide enough to
-hold the data. Here `c(-50, 50)` leaves out the Opening row, whose `delta` is
-120, and a message says that 1 of 6 rows falls outside the limits.
+removes rows outside it, as the [Scales](scales.qmd) chapter shows, so the
+range has to be wide enough to hold the data. Here `c(-50, 50)` leaves out the
+Opening row, whose `delta` is 120, and a message says that 1 of 6 rows falls
+outside the limits.
 
 Symmetric limits have one drawback, and the plot above shows it. The lowest
 `delta` is -32, so the blue half of the ramp from -32 down to -120 is unused,
@@ -1105,10 +1108,11 @@ The message suggests the nearest color name, steelblue.
 
 Colors are assigned in **first-appearance order**: the first unique value gets
 the first palette color, the second gets the second, and so on. If the column
-[declares its order](data.qmd), that order is used instead. Either way, the same
+declares its order (the [Data](data.qmd) chapter shows how), that order is used
+instead. Either way, the same
 rows in the same order always get the same colors. When the order of the rows can
 differ from one table to another, give each category its color by name, as in
-[Colors by name](#colors-by-name). You then decide which category gets which
+the section [Colors by name](#colors-by-name). You then decide which category gets which
 color.
 
 When the list has fewer colors than there are categories, gog picks the missing
@@ -1250,9 +1254,9 @@ In the CSV file, `landlocked` is the text `TRUE` and `FALSE`.
 true and false values: `TRUE` and `FALSE` in R, `True` and `False` in Python,
 and `true` and `false` in Julia and JavaScript. The legend uses the same
 spelling. To choose the two colors, write each value beside its color in
-`palette()`, as in [Colors by name](#colors-by-name). The Python, Julia and
-JavaScript tabs below write the values as their language spells them. In R,
-`TRUE` and `FALSE` are reserved words, which R uses for its own values and does
+`palette()`, as in the section [Colors by name](#colors-by-name). The Python,
+Julia and JavaScript tabs below write the values as their language spells them.
+In R, `TRUE` and `FALSE` are reserved words, which R uses for its own values and does
 not accept as names. `c(TRUE = "darkorange")` is an error in R itself, before
 any gog code runs, so in R, write the names in quotes:
 
@@ -1301,9 +1305,9 @@ data(gm_landlocked) + point + x(gdp, scale = "log") + y(life) +
 color by landlocked, shape by landlocked, naming FALSE circle and TRUE triangle,
 with a palette naming FALSE gray and TRUE darkorange."*
 
-On bars, `pattern` takes the place of `shape`, as in [`pattern`](#pattern). Each
-bar below counts the countries of one continent. `stack` piles `FALSE` first,
-so the landlocked countries are the hatched part on top:
+On bars, `pattern` takes the place of `shape`, as in the section
+[`pattern`](#pattern). Each bar below counts the countries of one continent. `stack` piles
+`FALSE` first, so the landlocked countries are the hatched part on top:
 
 ```{r}
 data(gm_landlocked) + bar * count * stack + x(continent) +
@@ -1317,8 +1321,9 @@ Africa has the most landlocked countries, 15 of its 52. Oceania has none, so
 its bar has no hatched part.
 
 A CSV reader of your own may leave the column as the text `TRUE` and `FALSE`.
-In JavaScript, d3-dsv's `csvParse()` leaves every value as text, as [Labels that
-look like numbers](book-data.qmd#labels-that-look-like-numbers) says. The column
+In JavaScript, d3-dsv's `csvParse()` leaves every value as text, as the section [Labels
+that look like numbers](book-data.qmd#labels-that-look-like-numbers)
+says. The column
 is still categorical, and the legend shows `TRUE` and `FALSE` in capitals. The
 palette names them in capitals too: `palette({ FALSE: "gray", TRUE:
 "darkorange" })`. A palette that names `false` on such a column is refused, and
@@ -1495,7 +1500,8 @@ data(gapminder_2007) + bar * count + x(continent) +
 A legend is one kind of **guide**, the part of a plot that decodes a channel
 ([Grammar](grammar.qmd#channels-a-column-made-visible)). A
 position's guide is its axis, and `axis = FALSE` on the position leaves it out,
-as [Scales](scales.qmd#axis-leaving-an-axis-out) shows.
+as the section
+[`axis`: leaving an axis out](scales.qmd#axis-leaving-an-axis-out) shows.
 
 ## In short {#in-short}
 
@@ -1512,5 +1518,5 @@ left out.
 ## What comes next {#what-comes-next}
 
 Every channel here reads a column, so every plot answers a question about the
-data. [Setting vs mapping](style.qmd) covers the opposite case: a value you choose
-yourself, which reads no column and gets no legend.
+data. The [Setting vs mapping](style.qmd) chapter covers the opposite case: a
+value you choose yourself, which reads no column and gets no legend.

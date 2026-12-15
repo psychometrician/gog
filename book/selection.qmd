@@ -188,7 +188,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 ```
 
 The message names two ways to fix it: say where the selection is with `at`, or
-put a plot beside it that can select. The second is drawn in [Two views, one
+put a plot beside it that can select. The second is drawn in the section [Two views, one
 selection](#two-views-one-selection).
 
 It does not matter *which* axis places the column. Here is the first plot of
@@ -236,7 +236,7 @@ a column's values, not about a panel. So two plots that brush the same column
 select the same rows. There is no name to declare, no identifier to
 match, and no third atom joining them.
 
-[Composition](composition.qmd) has a matching rule for axes. Two composed plots
+The [Composition](composition.qmd) chapter has a matching rule for axes. Two composed plots
 that name the same column on the same axis, and read it the same way, share that
 axis. That is why these two plots are the same width, and the `gdp` numbers are
 written once. The selection is
@@ -282,8 +282,8 @@ is life, and let the reader select gdp."*
 
 The same countries keep their color in both plots. No axis of the right plot
 shows `gdp`, so no drag there can change the bound. In the web edition the
-pointer stays a plain arrow over it, as [Looking closer](#looking-closer)
-explains. A drag on the left plot moves the selection in both.
+pointer stays a plain arrow over it, as the section
+[Looking closer](#looking-closer) explains. A drag on the left plot moves the selection in both.
 
 ## One bound across facet panels {#one-bound-reaches-every-panel}
 
@@ -389,9 +389,9 @@ the online bar of the third. That bar's revenue is exactly 8, and a bound
 includes both its ends. The three keep their color, and each bar stays beside the other bar of
 its quarter.
 
-A brush on `quarter` selects whole slots, as
-[A categorical column selects slots](#a-categorical-column-selects-slots) showed
-for points. Both bars of a selected quarter keep their color:
+A brush on `quarter` selects whole slots, as a brush on points did in the
+section [A categorical column selects slots](#a-categorical-column-selects-slots).
+Both bars of a selected quarter keep their color:
 
 ```{r}
 data(channel_sales) + bar * dodge + x(quarter) + y(revenue) + color(channel) +
@@ -484,8 +484,7 @@ data(gapminder_2007) + text * repel + x(gdp) + y(life) + label(country) +
 
 Each message names the transform that moved the marks and says to draw the
 layer without it, or to drop the brush. An `edge` also draws one shape per row,
-and gog refuses a brush on it as well, as
-[Network](network.qmd#where-the-limits-are) shows.
+and gog refuses a brush on it as well, as the Network chapter's section [Where the limits are](network.qmd#where-the-limits-are) shows.
 
 A `line` does not meet the test at all. It draws one shape *through* many rows.
 Each row is only a corner of that shape, so no shape belongs to one row alone.
@@ -597,7 +596,7 @@ a time. The next section answers it.
 
 ## Selecting while the plot plays {#selecting-while-the-plot-plays}
 
-A played plot, as [Play](play.qmd) showed, draws one year at a time, and you
+A played plot, as the [Play](play.qmd) chapter showed, draws one year at a time, and you
 may want one group marked in every year. A frame is a subset of the rows. A
 bound is a test on a column's values, so it can be tested on the rows of any
 frame. Write `play` and `brush` as you write them alone, and the bound is tested
@@ -671,14 +670,15 @@ The message says to brush a column the frames are not cut on.
 
 A scrub bar belongs to the web page the plot is shown on, not to the sentence
 that describes the plot. That is what the buttons under a played plot do, and
-[Play](play.qmd#what-the-page-adds) says why they have no word here.
+the Play chapter's section [What the page adds](play.qmd#what-the-page-adds)
+says why the grammar has no word for them.
 
 ## A bound, frames and a third position {#all-three-at-once}
 
 A bound and a sequence work together with no new rule. A
-[third position](space.qmd), `z`, joins them in the same way. [Play](play.qmd) drew the
-cube of countries through the years, and nothing in it marks the middle-income
-countries. The third position, the frames and the selection are three separate
+[third position](space.qmd), `z`, joins them in the same way. The [Play](play.qmd)
+chapter drew the cube of countries through the years, and nothing in it marks the
+middle-income countries. The third position, the frames and the selection are three separate
 ideas, and none of them depends on the others. So all three can be
 written in one sentence, and none of them changes what the others do:
 
@@ -700,8 +700,8 @@ One thing is different in the cube. There a drag turns the plot, so a drag
 cannot also draw a selection. You name the bound in the sentence instead. Every plot in
 this chapter follows one rule: a drag does one thing at a time. In the cube,
 that one thing is turning. A brush with no `at` never selects a row here, as
-`brush(continent)` did not on the scatter in [A categorical column selects
-slots](#a-categorical-column-selects-slots). So gog refuses it:
+`brush(continent)` did not on the scatter in the section [A categorical column
+selects slots](#a-categorical-column-selects-slots). So gog refuses it:
 
 ```{r}
 #| error: true
@@ -780,7 +780,7 @@ Wherever the flat plot is drawn, a drag selects only when it starts in its
 panel.
 
 Alone, the cube has no other plot's selection to show, so gog refuses its bare
-`brush`, as it refused `brush(gdp)` in
+`brush`, as it refused `brush(gdp)` in the section
 [A bound, frames and a third position](#all-three-at-once):
 
 ```{r}
@@ -800,7 +800,7 @@ A cube can only show a selection, but a flat plot can change one. After the
 first plot, most brushed plots in this chapter state where their selection
 starts. In the web edition, drag across a flat panel and your drag
 replaces the sentence's bound. The plot redraws as you drag. On a flow, a click
-on a slot moves the bound instead, as [Selecting one
+on a slot moves the bound instead, as the section [Selecting one
 place](flow.qmd#selecting-one-place) shows.
 
 This changes nothing about the sentence. A cube's angle works the same way:
@@ -823,8 +823,8 @@ none of them needs a word in the grammar. A plot in the cube follows the same ru
 the plot starts at, and turning it needs no word. It carries two lines of
 controls, or three when it is brushed.
 
-The first line is [the one every plot
-carries](first-plot.qmd#the-boxes-under-every-plot):
+The first line is the one every plot carries, as the section
+[The buttons and the card](first-plot.qmd#the-boxes-under-every-plot) shows:
 
 | Control | What it does |
 |---|---|
@@ -837,8 +837,8 @@ alike. So the magnifiers are in the same place under every plot in this book.
 They do not move when a plot needs other controls.
 
 A plot that also plays carries three more buttons at the end of that same line,
-which stop playback and step through the frames.
-[Play](play.qmd#what-the-page-adds) sets them out.
+which stop playback and step through the frames. The Play chapter's section [What the page adds](play.qmd#what-the-page-adds) sets
+them out.
 
 The second line is what a brush adds:
 
@@ -873,8 +873,8 @@ on the dimming shows the bound.
 
 Dragging in either direction gives the same bound, so you can start from any
 corner. A click on empty space removes the selection, so no point is dimmed. A
-click that lands on a mark does something else, and [Stamping a point](#stamping-a-point) is about
-that.
+click that lands on a mark does something else, and the
+section [Stamping a point](#stamping-a-point) is about that.
 
 ### Drawing around a group {#drawing-around-a-group}
 
@@ -910,9 +910,9 @@ because no sentence can state a drawn shape.
 
 The dimming shows where a group is, but not which rows are in it. The count
 says how many rows are selected, and `show rows` opens the row table.
-It lists the columns the plot draws, not every column of your data.
-[Adding columns to the card](#adding-columns-to-the-card) shows how to add
-others. A column the sentence never names does not appear. On a
+It lists the columns the plot draws, not every column of your data. The
+section [Adding columns to the card](#adding-columns-to-the-card) shows how to
+add others. A column the sentence never names does not appear. On a
 [flow](flow.qmd#selecting-a-place-in-either-column) it also lists the columns
 named in `flow()`, so each row shows its place in each of them.
 
@@ -923,8 +923,8 @@ so long that the plot scrolls out of view. A selection short enough to fit shows
 
 The row table lists every row you selected, with those columns, in one place,
 away from the picture. It shows country names only when the
-sentence names `country`, as the labeled plot in
-[Which one is that?](#which-one-is-that) does. Draw a bound tight around one
+sentence names `country`, as the labeled plot does in the
+section [Which one is that?](#which-one-is-that). Draw a bound tight around one
 point and the table lists that point alone.
 
 ### Pointing at a mark {#pointing-at-a-mark}
@@ -938,9 +938,9 @@ on it.
 This needs no `brush`. The card appears on any `point`, `text` label, `bar` or
 `zone` tile drawn at its row's values. It also appears on points moved by
 `jitter` or `dodge`, labels moved by `dodge`, `stack` or `repel`, and bars moved
-by `dodge` or `stack`. On a bar or a tile, it appears anywhere on the rectangle. [Where no card
-appears](#where-the-page-cannot-find-a-row) lists the plots that show no card,
-and says why. Here is a scatter with no brush in its sentence. It uses the
+by `dodge` or `stack`. On a bar or a tile, it appears anywhere on the rectangle. The section [Where no card
+appears](#where-the-page-cannot-find-a-row) lists the plots that show no
+card, and says why. Here is a scatter with no brush in its sentence. It uses the
 `gapminder_2007` table, shown at [the top of this chapter](#title-block-header):
 
 ```{r}
@@ -951,7 +951,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent)
 
 In the web edition, rest the pointer on a point. The card shows that point's
 `gdp`, `life` and `continent`. It does not name the country, because the
-sentence never names `country`. [Adding columns to the
+sentence never names `country`. The section [Adding columns to the
 card](#adding-columns-to-the-card) shows how to add it. If the sentence sets how a number is written,
 as `x(gdp, short = TRUE)` does, the card writes it that way too ([Writing the
 numbers](scales.qmd#percent-short-and-decimals-writing-the-numbers)). A date is
@@ -1002,7 +1002,7 @@ as a drag instead. `unstamp` removes every stamp at once.
 `clear` does not remove the stamps, because a stamp is not a selection. A click
 on empty space does not remove them either. It removes the selection, so no
 point is dimmed, and every stamp is still there. `clear`,
-`unstamp` and the frame button each undo one thing, which [Three controls,
+`unstamp` and the frame button each undo one thing, which the section [Three controls,
 three things](#three-controls-three-things) sets out.
 
 The camera saves the stamps too. Arrange the cards, press the camera, and the
@@ -1017,7 +1017,7 @@ A stamp is for deciding which points are worth naming. A plot with a name on
 every point is unreadable, and labeling only the few points that matter gives the
 plot you set out to make. Stamping lets you try a few before you choose. Then put those
 rows in a small table of their own, give it to a `text` layer, and the picture
-carries the names itself, in the web edition and the PDF alike.
+carries the names itself, in the web edition and the PDF alike. The section
 [A note is a layer](marks/text.qmd#a-note-is-a-layer) shows how.
 
 Arranging the cards by hand has a written form too. `text * repel` does the same
@@ -1054,7 +1054,7 @@ country and population on the card."*
 
 In the web edition, rest the pointer on a point. The card shows `gdp`, `life`
 and `continent` as before, then `country` and `population`, in the order
-`card` names them. In the PDF the plot is the same as the one in [Pointing at a
+`card` names them. In the PDF the plot is the same as the one in the section [Pointing at a
 mark](#pointing-at-a-mark): `card` adds to the card and draws nothing.
 
 With a brush, the same columns appear on a stamp and in the row table:
@@ -1093,8 +1093,8 @@ A row with a missing value in a column that `card` names is still drawn, and its
 card shows that column's name with no value beside it.
 
 gog refuses `card` on a plot that shows no card, because there is no card to
-add the columns to. [Where no card appears](#where-the-page-cannot-find-a-row)
-lists those plots. Here `bar * mean`
+add the columns to. The section
+[Where no card appears](#where-the-page-cannot-find-a-row) lists those plots. Here `bar * mean`
 draws one shape for many rows, so no single row's values can be shown on a
 card:
 
@@ -1127,8 +1127,8 @@ plot](#a-cube-beside-a-flat-plot)). On a
 polar plot alone, a `brush` with no `at` never selects a row, so gog refuses
 it.
 
-Here the bars of the `medals` table, shown in
-[What can be brushed](#what-can-be-brushed), are bent into a circle. The bound in the sentence still selects China and Great Britain,
+Here the bars of the `medals` table, shown in the
+section [What can be brushed](#what-can-be-brushed), are bent into a circle. The bound in the sentence still selects China and Great Britain,
 as it did on straight axes:
 
 ```{r}
@@ -1140,7 +1140,7 @@ data(medals) + bar + x(country) + y(gold) + polar() +
 select gold, starting from 20 to 40."*
 
 In the web edition, drag across it: the selection does not change. A flow drawn
-in polar is the exception: a click on a slot selects, as [Selecting a place in
+in polar is the exception: a click on a slot selects, as the section [Selecting a place in
 either column](flow.qmd#selecting-a-place-in-either-column) shows.
 
 In the cube, as on a polar plot, no card appears, and nothing can be stamped,
@@ -1149,8 +1149,8 @@ because turning the cube moves every mark.
 A brushed plot can also hold a layer whose marks are not drawn at their rows'
 values. `jitter` sets each point beside its value, `repel` moves each label
 away from the others, and a summary such as `bin` or `mean` draws one shape for
-many rows. As [What can be brushed](#what-can-be-brushed) showed, a layer like
-that either refuses the brush or is drawn whole beside a layer that draws the
+many rows. As shown in the section [What can be brushed](#what-can-be-brushed), a
+layer like that either refuses the brush or is drawn whole beside a layer that draws the
 selection. A summary drawn whole shows no card. A layer of jittered points,
 swarmed points or repelled labels drawn whole still shows a card on each mark,
 because each mark shows one row. Bars moved by `dodge`, and by `stack` when gog
@@ -1171,8 +1171,8 @@ its row's values, such as `point`, and the card appears on that layer's marks.
 In polar, in the cube, on a map and on a globe, no layer shows it.
 
 One more limit is size. A plot whose table has more than 20,000 rows shows no
-card, unless it has `brush` or `card`. The plot itself is still drawn. Carrying all those rows makes the page much larger. [Your data on the page](#your-data-on-the-page) says what the page
-carries.
+card, unless it has `brush` or `card`. The plot itself is still drawn. Carrying all those rows makes the page much larger. The
+section [Your data on the page](#your-data-on-the-page) says what the page carries.
 
 ### Looking closer {#looking-closer}
 
@@ -1197,9 +1197,9 @@ appears.
 
 Zooming changes only the view, so it recomputes nothing. The bars are the same bars and the
 ticks are the same ticks, drawn larger. Zoom far enough into a histogram and you
-will see the same bins, not finer ones. If you want the statistics re-run over a
-narrower range, that is [`limits`](scales.qmd), compared with `brush` in
-[Dimming, never removing rows](#highlighting-never-removing-rows).
+will see the same bins, not finer ones. To run the statistics again over a
+narrower range, use [`limits`](scales.qmd). The section [Dimming, never removing
+rows](#highlighting-never-removing-rows) compares it with `brush`.
 
 ### Three controls, three things {#three-controls-three-things}
 
@@ -1231,8 +1231,8 @@ any file before sharing it. A plot whose table has more than 20,000 rows is
 still drawn in full, with its buttons, but the page carries none of its rows, so
 no card appears. With `brush` or `card` in the sentence, the page carries them
 all. A plot in the cube or on a globe carries its rows at any size.
-[Plots that carry the table](utilities.qmd#plots-that-carry-the-table) lists
-every kind of plot that carries its table, and what a saved SVG file carries
+The section
+[Plots that carry the table](utilities.qmd#plots-that-carry-the-table) lists every kind of plot that carries its table, and what a saved SVG file carries
 instead.
 
 ## In short {#in-short}
@@ -1250,5 +1250,6 @@ stamps, and `card` added columns to them.
 ## What comes next {#what-comes-next}
 
 `brush` and `card` are the last atoms this book teaches. The chapters so far started from
-the grammar; [the cookbook](cookbook/one-variable.qmd) starts from your data
-instead: one variable first, then two, then more.
+the grammar; the cookbook starts from your data instead: one variable first, then
+two, then more. It opens with the [One variable](cookbook/one-variable.qmd)
+chapter.

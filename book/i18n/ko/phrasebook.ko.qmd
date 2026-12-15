@@ -6,7 +6,7 @@ gog-translation: {lang: ko, source: phrasebook.qmd, commit: b58e69c2}
 
 ggplot2는 그래픽 문법(grammar of graphics)이 이론에 그치지 않고, 날마다 일하는 데 쓰는 도구가 될 수 있다는 것을 보여 주었습니다. 여러분 가운데 대부분은 ggplot2를 이미 알고 있을 것입니다. gog는 ggplot2와 같은 문법을 따르지만, 세부 사항은 다르게 정했습니다. 이 부록에서는 ggplot2에서 쓰던 코드를 gog로는 어떻게 쓰는지와, gog에서는 무엇이 다르게 동작하는지를 설명합니다. 이 페이지의 ggplot2 코드는 모두 ggplot2 4.0.3을 기준으로 적었습니다 [@wickham2026ggplot2pkg].
 
-이 페이지에서는 여러분이 그리려는 그래프(plot)를 gog로 그릴 수 있다고 보고 코드를 옮겼습니다. gog로 그릴 수 있는지는 [지원 범위](coverage.qmd)에서 확인하십시오. 그 부록에서는 ggplot2 문서의 함수 목록(reference index) 전체를 gog의 [어휘(kernel)](grammar.qmd#the-kernel)와 양쪽에서 비교합니다. gog로는 그릴 수 있지만 ggplot2로는 그릴 수 없는 것과, 거꾸로 ggplot2로는 그릴 수 있지만 gog로는 그릴 수 없는 것을 모두 그 부록에서 볼 수 있습니다.
+이 페이지에서는 여러분이 그리려는 그래프(plot)를 gog로 그릴 수 있다고 보고 코드를 옮겼습니다. gog로 그릴 수 있는지는 [지원 범위: 양쪽에서 비교하기](coverage.qmd) 부록에서 확인하십시오. 그 부록에서는 ggplot2 문서의 함수 목록(reference index) 전체를 gog의 [어휘(kernel)](grammar.qmd#the-kernel)와 양쪽에서 비교합니다. gog로는 그릴 수 있지만 ggplot2로는 그릴 수 없는 것과, 거꾸로 ggplot2로는 그릴 수 있지만 gog로는 그릴 수 없는 것을 모두 그 부록에서 볼 수 있습니다.
 
 AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때가 있습니다. 이 책의 웹판에는 이럴 때 쓰는 텍스트 파일 [`llms.txt`](https://psychometrician.github.io/gog-book/llms.txt)가 있습니다. 이 파일에는 이 부록의 내용과 gog의 어휘 전체가 들어 있고, 문장 네 개가 저마다 네 언어로 적혀 있습니다. 그럴 때는 그 어시스턴트에게 `llms.txt`를 읽게 하십시오.
 
@@ -126,4 +126,4 @@ ggplot2의 단어는 gog의 단어로 옮길 수 있지만, gog에서는 여섯 
 - **설정(setting)과 매핑(mapping)은 다릅니다.** 고정값은 열을 매핑하지 않으므로 범례가 그려지지 않습니다. 고정값은 `style()`에 적으십시오. ggplot2에서는 `aes(color = "red")`라고 써도 되며, 그러면 "red"라는 항목 하나만 있는 범례가 그려집니다. 채널에는 값이 아니라 열을 적어야 하므로, gog는 `color("red")`라고 쓴 문장을 거부합니다. 거부 메시지에는 고치는 방법으로 `style(color = "red")`가 나옵니다.
 - **거부 메시지에는 고칠 방법이 나옵니다.** gog는 그릴 수 없는 문장을 거부하며, 거부 메시지에는 무엇을 바꾸면 되는지가 나옵니다. ggplot2는 모르는 인수가 있으면 경고만 하고 그래프를 그리지만, gog는 문장을 거부하고 아무것도 그리지 않습니다. 이 책에서는 gog가 거부하는 문장도 일부러 보여 줍니다. 그 문장을 실제로 실행해서, 여러분이 받게 될 메시지를 그대로 실었습니다.
 
-여러분이 쓰는 ggplot2 코드가 두 표 어디에도 없다면, gog로 그 그래프를 그릴 수 있는지부터 [지원 범위](coverage.qmd)에서 확인하십시오.
+여러분이 쓰는 ggplot2 코드가 두 표 어디에도 없다면, gog로 그 그래프를 그릴 수 있는지부터 [지원 범위: 양쪽에서 비교하기](coverage.qmd) 부록에서 확인하십시오.

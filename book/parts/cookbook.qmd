@@ -13,10 +13,10 @@ know both before you know a chart's name. You will not find a chapter called
 "Histograms". You will find a section whose heading is a question, *How is a
 measurement distributed?*, and the sentence you write to answer it. Each such
 section is a **recipe**. (If you already know the chart's name, look it up in
-the [chart names appendix](../chart-names.qmd) to find its sentence.)
+the appendix [Chart names, translated](../chart-names.qmd) to find its sentence.)
 
-The recipes use the book's shared tables, which you can download from [The
-book's data](../book-data.qmd). Before a chapter's first plot from a shared
+The recipes use the book's shared tables, which you can download from the
+chapter [The book's data](../book-data.qmd). Before a chapter's first plot from a shared
 table, you see that table's first rows. A few recipes first add a column, or
 build a small table, with the tools of your own language. The recipes use only
 atoms taught in Parts I to III.

@@ -111,9 +111,9 @@ their logarithms. gog follows one rule for every transform except the fits:
 
 The fits are `smooth`, `straight` and their bands. A fit is fitted to the points
 where they are drawn, so for a fit the scale comes first on both axes. A
-`straight` line therefore stays straight on a log `y` axis, as [`straight`: a
-line on a log axis](#straight-a-line-on-a-log-axis) shows. This is gog's choice,
-and ggplot2 makes the same one.
+`straight` line therefore stays straight on a log `y` axis, as the section [`straight`: a
+line on a log axis](#straight-a-line-on-a-log-axis) shows. This is gog's
+choice, and ggplot2 makes the same one.
 
 Which axis is the grouping axis depends on the sentence, not on whether it is `x`
 or `y`. In `bar * bin + x(gdp)`, the rows are put into bins by their `x` values,
@@ -197,7 +197,7 @@ the values. The result is a geometric mean, the average computed on the
 logarithms. gog computes the summary in your data's units and scales the result,
 so the number the bar stands for is the number you would get by taking the sum
 or the mean yourself. For a fitted line, gog and ggplot2 do the same thing: both
-fit it to the logarithms, as [`straight`: a line on a log
+fit it to the logarithms, as the section [`straight`: a line on a log
 axis](#straight-a-line-on-a-log-axis) shows.
 
 ### `smooth`: a curve on a log axis {#smooth-a-curve-on-a-log-axis}
@@ -263,9 +263,9 @@ line in the middle years and below it at both ends. Korea's and China's are
 farthest from their lines.
 
 `straight_band` is fitted the same way. On a log `y` its band reaches as far above
-the line as below it on the page, so in people it reaches farther above.
-[The least-squares line](summaries.qmd#straight-the-least-squares-line) shows
-`straight` on a log `x`.
+the line as below it on the page, so in people it reaches farther above. The
+section
+[`straight`: the least-squares line](summaries.qmd#straight-the-least-squares-line) shows `straight` on a log `x`.
 
 ## What a log scale refuses {#what-a-log-scale-refuses}
 
@@ -316,7 +316,8 @@ x(amount, scale = "log", base = exp(1))
 
 R has no constant named *e*, so the second line writes it as `exp(1)`. The
 other three bindings have one: Python's `math.e`, Julia's `ℯ`, and
-JavaScript's `Math.E`. [Natural log](#natural-log) draws this scale below.
+JavaScript's `Math.E`. The section [Natural log](#natural-log) below draws this
+scale.
 
 The base is a *number*, not a name. There is no `"log2"` or `"ln"` scale. One
 `base` argument takes any base, so gog has no separate name for each. For the
@@ -393,8 +394,8 @@ the first reads as a power, which is what a reader counting e-foldings wants. If
 instead you want the axis to read 0, 1, 2, 3, the natural logarithms
 themselves, you do not want a log scale at all. You want `log()`
 applied to the column, and an axis labeled in log units, like the `log_gdp` plot in
-[A scale is not a transform](#a-scale-is-not-a-transform). A scale keeps your
-units; a column of logarithms changes them.
+the section [A scale is not a transform](#a-scale-is-not-a-transform). A scale
+keeps your units; a column of logarithms changes them.
 
 A base only means something as the base *of* a logarithm, so gog refuses one
 that has no log scale to belong to:
@@ -467,9 +468,9 @@ data(gapminder_2007) + point + x(population, scale = "power") + y(life)
 ```
 
 A value below zero has no place on a power axis. Of the four depths in
-`depth_readings`, the log scale [above](#what-a-log-scale-refuses) refused two,
-0 and -4. A power scale has a place for the 0, so the message names one row, the
--4:
+`depth_readings`, the log scale refused two, 0 and -4, in the
+section [What a log scale refuses](#what-a-log-scale-refuses) above. A power
+scale has a place for the 0, so the message names one row, the -4:
 
 ```{r}
 #| error: true
@@ -477,9 +478,9 @@ data(depth_readings) + point + x(depth, scale = "power", exponent = 0.5) +
   y(temp)
 ```
 
-[Nightingale's rose](polar.qmd#nightingales-rose), in the Polar chapter, draws
-the radius on a square-root scale, so that the area of each wedge is in
-proportion to its deaths.
+The section [Nightingale's rose](polar.qmd#nightingales-rose), in the Polar
+chapter, draws the radius on a square-root scale, so that the area of each wedge
+is in proportion to its deaths.
 
 ## Time: a date column gets a calendar axis {#time-a-date-column-gets-a-calendar-axis}
 
@@ -721,7 +722,8 @@ data(six_weeks) + point + x(day) + y(orders) + color(day) +
 ## The scales {#the-scales}
 
 The chapter has used `linear`, `log`, `power` and `time` so far, and `category`
-comes later, in [The column's type picks the axis](#the-columns-type-picks-the-axis).
+comes later, in the section
+[The column's type picks the axis](#the-columns-type-picks-the-axis).
 The table names all five and what each one does.
 
 | Scale | What it does |
@@ -743,11 +745,11 @@ the round numbers. Each tick is a round number that falls *inside* the data, or
 at most a little past it into the margin. The axis does not extend to the next
 multiple of ten only to end on a round number. A span of 1952–2007 is drawn as
 1952–2007, with ticks at 1960, 1980 and 2000, not padded to 1940–2020 with a
-third of the panel left blank. The `gapminder_asia` table, shown in [`straight`:
-a line on a log axis](#straight-a-line-on-a-log-axis), holds five Asian
-countries, each from 1952 to 2007. The plot draws the five as overlapping areas
-of one color, because only the year axis matters here.
-[Area](marks/area.qmd#multiple-series) tells the countries apart with color.
+third of the panel left blank. The `gapminder_asia` table, shown in the
+section [`straight`: a line on a log axis](#straight-a-line-on-a-log-axis), holds
+five Asian countries, each from 1952 to 2007. The plot draws the five as
+overlapping areas of one color, because only the year axis matters here. The Area chapter's section [Multiple series](marks/area.qmd#multiple-series)
+tells the countries apart with color.
 
 ```{r}
 data(gapminder_asia) + area + x(year) + y(life) +
@@ -760,7 +762,7 @@ data(gapminder_asia) + area + x(year) + y(life) +
 Two more rules refine that fit. An end you do not state is set by the data's
 smallest or largest value, and that end is a **free end**. A free end leaves a small margin, so a glyph never touches the panel
 edge. A point at the exact maximum would otherwise be cut in half by that edge.
-The plot uses the `gapminder_2007` table, shown in
+The plot uses the `gapminder_2007` table, shown in the section
 [A scale is not a transform](#a-scale-is-not-a-transform):
 
 ```{r}
@@ -811,8 +813,8 @@ values can get nearly the same color, just as on a linear axis most points can
 fall at one end. `x`, `y` and, in a 3-D plot, `z` turn a number into a
 position, but so do `color`, `size` and `opacity`: a place on the ramp, a
 radius, an opacity. All six answer *how far along?*, so all six take a scale.
-[A log scale on `z`](space.qmd#a-log-scale-on-z), in the Space chapter, draws
-one on `z`.
+The section [A log scale on `z`](space.qmd#a-log-scale-on-z), in the Space
+chapter, draws one on `z`.
 
 This matters most for a column spread across orders of magnitude. `population`
 runs from about 200 thousand to 1.3 billion. On a linear ramp the median
@@ -886,7 +888,7 @@ The message asks you to drop it.
 Every rule so far takes the range from the data. That is the right default, but
 sometimes an axis should cover values that no row reaches. The `tide` table
 holds a gauge's readings, one height every three hours from hour 1 to hour 22, so none falls at midnight. `polar()` draws an axis
-as a circle, and [Polar](polar.qmd) teaches that space in full. Nothing in a
+as a circle, and the [Polar](polar.qmd) chapter teaches that space in full. Nothing in a
 column of hours tells that circle that hour 24 is the same place as hour 0.
 `limits` states the range the axis covers. The left plot below has no `limits`, and the right
 plot states them:
@@ -914,8 +916,8 @@ quarter of the way around, hour 12 halfway. The curve
 still does not close, and should not. The gauge took no reading at midnight, and
 `limits` says what range the axis covers rather than inventing an observation.
 The gap is in the readings, and the plot shows it at its true size, the three
-hours from 22 to 1. [Polar](polar.qmd) describes three cases: two in which the
-curve closes, and this one, in which it does not.
+hours from 22 to 1. The [Polar](polar.qmd) chapter describes three cases: two
+in which the curve closes, and this one, in which it does not.
 
 `limits` is written on the binding, beside `scale` and `base`, for the same
 reason they are: the range belongs to one channel, and an atom of its own would
@@ -953,8 +955,8 @@ data(gapminder_2007) + point + x(gdp, limits = c(1e6, 2e6)) + y(life)
 
 Keeping every country in the plot and marking one group of them is a different
 operation, and it has a different word. `limits` removes rows before the plot is
-drawn. `brush` removes nothing: it dims the rows outside its range.
-[Selection](selection.qmd) shows the two side by side.
+drawn. `brush` removes nothing: it dims the rows outside its range. The
+[Selection](selection.qmd) chapter shows the two side by side.
 
 When a transform computes the values on an axis, as `count` does, `limits`
 leaves out each bar or point whose value falls outside the limits. `count` writes its
@@ -1122,9 +1124,11 @@ column or remove the scale, because the column's type is what the axis reads.
 There are two things you might mean by "draw this number as categories", and
 there is a different answer for each. For one slot per distinct value, declare
 the column's categories: a factor in R, a pandas `Categorical` in Python, a
-`CategoricalArray` in Julia, and `ordered()` in JavaScript, all shown in
-[Data](data.qmd#declaring-the-order-of-categories). For intervals of numbers, use `bin`,
-which cuts the column into intervals and is covered in [Counting and density](counting.qmd#bin-histogram).
+`CategoricalArray` in Julia, and `ordered()` in JavaScript, all shown in the
+section
+[Declaring the order of categories](data.qmd#declaring-the-order-of-categories). For intervals of numbers, use `bin`, which cuts the column into
+intervals and is covered in the section
+[`bin`: histogram](counting.qmd#bin-histogram).
 
 ## `tick_count`: how many ticks the axis aims for {#tick_count-how-many-ticks-the-axis-aims-for}
 
@@ -1154,8 +1158,8 @@ you like. To choose the places themselves, use
 Both plots above cover the same range. That is the rule the count obeys: it
 changes how densely an axis is *labeled*, never where the axis stops. Ask for
 two ticks and the axis does not shrink to the two values it draws. The plot
-below reads the `gapminder_asia` table, shown in [`straight`: a line on a log
-axis](#straight-a-line-on-a-log-axis):
+below reads the `gapminder_asia` table, shown in the section [`straight`: a line on a
+log axis](#straight-a-line-on-a-log-axis):
 
 ```{r}
 data(gapminder_asia) + line + x(year, tick_count = 2) + y(life) +
@@ -1182,7 +1186,8 @@ The sentence asks for twelve ticks, and the axis draws seven. Without a count,
 this axis reads only 1K and 10K, as at the start of the chapter.
 
 A date axis takes a count too. The plot uses the `six_weeks` table, shown in
-[the time section](#time-a-date-column-gets-a-calendar-axis):
+the section [Time: a date column gets a calendar
+axis](#time-a-date-column-gets-a-calendar-axis):
 
 ```{r}
 data(six_weeks) + line + x(day, tick_count = 3) + y(orders) +
@@ -1210,9 +1215,8 @@ channel that measures, because every one of them has a range of values; `tick_co
 reaches only the three position channels that draw an axis: `x`, `y` and `z`. A
 color legend writes three numbers, both ends and the middle, and the scale,
 linear or log, sets their values, not a count you choose. The middle number is
-the midpoint explained in [A scale is not only for
-axes](#a-scale-is-not-only-for-axes): the label for the color drawn halfway along the
-ramp. So gog refuses a tick count on `color()`, `size()` or `opacity()`: they
+the label for the color drawn halfway along the ramp, the midpoint explained in
+the section [A scale is not only for axes](#a-scale-is-not-only-for-axes). So gog refuses a tick count on `color()`, `size()` or `opacity()`: they
 draw no axis, so there are no ticks to count.
 
 ```{r}
@@ -1476,11 +1480,11 @@ date axis writes dates, so there is no number to write another way, and gog
 refuses the three arguments there. A log axis writes the powers of its base or the
 values they name, and a map writes degrees. gog does not yet write those in another way, so it refuses
 the three arguments there too, and the message says so. `label()`, which sets the text
-a `text` mark prints, takes the same three arguments, as
-[the text chapter](marks/text.qmd) shows.
+a `text` mark prints, takes the same three arguments, as the
+[Text](marks/text.qmd) chapter shows.
 
 On a web page, the three arguments also set how a number is written on the
-card that shows a point's values, as [Pointing at a
+card that shows a point's values, as the section [Pointing at a
 mark](selection.qmd#pointing-at-a-mark) explains. With `x(gdp, short = TRUE)`,
 the card writes Germany's gdp as 32.2K rather than 32170.37442. Without any of
 the three, the card writes the number as it is in your table.
@@ -1543,14 +1547,16 @@ the categories the other way. gog refuses `reverse` on a categorical `y` too.
 `z` takes only continuous columns, so this refusal never applies to `z`.
 
 In `polar()`, a reversed `y` puts the high end at the center, and a reversed `x`
-runs the angle counterclockwise. [Cluster](cluster.qmd#the-circular-tree) uses a
-reversed `y` to put a tree's leaves on the rim.
+runs the angle counterclockwise. The section
+[The circular tree](cluster.qmd#the-circular-tree) uses a reversed `y` to put a
+tree's leaves on the rim.
 
 `reverse = TRUE` also reverses a `color`, `size` or `opacity` that maps a column
 of numbers, so the largest and the smallest value swap colors, sizes or
-opacities. [Running a ramp the other way](channels.qmd#running-a-ramp-the-other-way)
-draws it for a color, and the [`size`](channels.qmd#size) and
-[`opacity`](channels.qmd#opacity) sections draw the other two.
+opacities. The section [Running a ramp the other way:
+`reverse`](channels.qmd#running-a-ramp-the-other-way) draws it for a
+color, and the sections [`size`](channels.qmd#size) and
+[`opacity`](channels.qmd#opacity) draw the other two.
 
 ## `axis`: leaving an axis out {#axis-leaving-an-axis-out}
 
@@ -1581,7 +1587,8 @@ axes. The panel takes the room the axes would have used. The gridlines stay, and
 so does the frame: the two lines along the bottom and the left of the panel.
 Both belong to the whole plot rather than to one axis.
 [`theme()`](style.qmd#axes-legends-gridlines-and-the-frame) removes them with
-`grid = "none"` and `frame = "none"`. In [Map](map.qmd#one-state-over-three-elections),
+`grid = "none"` and `frame = "none"`. In the
+section [One state over three elections](map.qmd#one-state-over-three-elections),
 three small maps of Ohio leave out both axes, the gridlines and the frame.
 
 A flow diagram is another such plot. Its reader compares the bands and reads the
@@ -1596,8 +1603,9 @@ peek(titanic)
 
 Below, `y(n, axis = FALSE)` leaves out the count axis, and
 `theme(grid = "none")` leaves out its gridlines. The `x` axis stays, because it
-names the three stages. [Flow](flow.qmd#leaving-out-the-count-axis-and-the-grid)
-builds this diagram step by step:
+names the three stages. The Flow chapter builds this diagram step by step, and
+it leaves out the same axis and gridlines in its section [Leaving out the count
+axis and the grid](flow.qmd#leaving-out-the-count-axis-and-the-grid):
 
 ```{r}
 data(titanic) + y(n, axis = FALSE) +
@@ -1642,5 +1650,5 @@ leaves an axis out.
 
 A scale decides how far along a channel a number lands. It does not decide
 which visual property shows the column.
-[Channels](channels.qmd) covers that: which property carries a column, and what
-guide it gets.
+The [Channels and legends](channels.qmd) chapter covers that: which property
+carries a column, and what guide it gets.

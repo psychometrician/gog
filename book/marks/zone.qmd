@@ -125,10 +125,10 @@ whatever numbers you give it. Any number big enough to reach the top would
 *widen the axis to include it*, so the highlight would change the plot it was
 meant to mark.
 
-A ribbon does not take the `start`/`end` pair either. The `score_band` table,
-from [A pre-computed band](ribbon.qmd#a-pre-computed-band) in the ribbon
-chapter, holds one row per raw score on a test, with the two ends of a 95% band
-in `lower` and `upper`:
+A ribbon does not take the `start`/`end` pair either. The `score_band` table
+comes from the Ribbon chapter's section [A pre-computed
+band](ribbon.qmd#a-pre-computed-band). It holds one row per raw score on a test,
+with the two ends of a 95% band in `lower` and `upper`:
 
 ```{r}
 #| echo: false
@@ -161,7 +161,7 @@ data(score_band) + ribbon * bounds(start = lower, end = upper) + x(score) +
 The message names three fixes. Keep `bounds(lower, upper)`, as the ribbon
 above does. Use `zone` when a rectangle is what you want, as for the
 recessions. Or use `interval` for whiskers along the other axis, when each row
-also has a place on `y`, as in [Error bars on both
+also has a place on `y`, as in the section [Error bars on both
 axes](interval.qmd#error-bars-in-both-directions).
 
 The pair is called `start`/`end` rather than `left`/`right` on purpose. Left and
@@ -208,8 +208,8 @@ data(quarterly) + x(year) + y(sales) +
 
 The first pair always bounds the axis that carries the measured numbers, here
 `y`. On a plot measured along `x`, the same first pair gives the left and right
-sides, as [the schedule in the next section](#which-axis-the-pair-bounds-a-schedule)
-shows.
+sides, as the section
+[Which axis the pair bounds: a schedule](#which-axis-the-pair-bounds-a-schedule) below shows.
 
 So one atom covers the three shapes a highlight needs: a band across the panel,
 a band up it, and a rectangle bounded on both axes. The pairs you name decide
@@ -257,8 +257,8 @@ are apart from each other as a bar chart's are ([The gap beside each bar](bar.qm
 
 The schedule names only the first pair. A second pair can still be given on a
 categorical axis, and its numbers are then positions among the slots rather than
-values of a column. [What it refuses](#what-it-refuses) shows what happens when
-the units are wrong.
+values of a column. The section [What it refuses](#what-it-refuses) shows what
+happens when the units are wrong.
 
 The plot works because the first two arguments of `bounds()` name the measure
 axis, not the bottom and the top of a screen. gog never asks which way the
@@ -420,10 +420,10 @@ Every chart so far gives each session an equal slot, because `session` is text.
 A weekend gets no slot of its own, as on most trading charts. `day` holds the
 same sessions as dates, and a date column gets a calendar axis. A CSV file
 cannot record that a column holds dates, so convert `day` after reading the
-table, as [A date](../book-data.qmd#a-date) shows. On a calendar axis, each body
-takes the smallest distance between two dates as its slot, here one day, as a
-bar does ([Scales](../scales.qmd#marks-on-a-date-axis)). So a weekend stays
-empty:
+table, as the section [A date](../book-data.qmd#a-date) shows. On a calendar
+axis, each body takes the smallest distance between two dates as its slot, here
+one day, as a bar does ([Scales](../scales.qmd#marks-on-a-date-axis)). So a
+weekend stays empty:
 
 ```{r}
 data(candles) + x(day) +
@@ -507,11 +507,10 @@ cuts, and how each count is drawn:
 The same cells can show their counts as heights instead. Change the mark to
 `bar` and add `space()`, and each cell becomes a separate bar rising in the
 cube. In the cube a bar measures along the third axis, so `bin` cuts the other
-two. The [3-D histogram](../space.qmd#the-3-d-histogram) section draws the
+two. The section [The 3-D histogram](../space.qmd#the-3-d-histogram) draws the
 heatmap and these bars one after the other and compares what each one shows.
 `surface * bin`, the table's last row, joins the heights into one sheet
-instead. The [`surface`](surface.qmd#transforms-it-takes) chapter draws such a
-sheet from the `iris_flowers` table.
+instead. The Surface chapter's section [Transforms it takes](surface.qmd#transforms-it-takes) draws such a sheet from the `iris_flowers` table.
 
 Three things in the heatmap's sentence need explaining: `bin` cut both axes,
 the count became the color, and you can write that `color()` yourself.
@@ -632,7 +631,7 @@ These cells are solid, although no `opacity` was set. A zone you place yourself,
 like the target band at the start of the chapter, is pale by default, so the
 gridlines and other layers still show through it. A cell that `bin` cuts gets
 every side from the data, and its color shows its count. So it is solid by
-default, and the gridlines under it do not show through. [What you can
+default, and the gridlines under it do not show through. The section [What you can
 set](#what-you-can-set) lists both defaults.
 
 ## Hexagons: the other mesh {#hexagons-the-other-mesh}
@@ -716,8 +715,8 @@ data(gm_all) + zone * bin(24) + x(gdp, scale = "log") + y(life) +
 *"Given all the gapminder years: zones derived by bin into 24, x is gdp on a log
 scale, y is life, with a square panel."*
 
-The hexagons follow the same rule. Each plot of the pair in
-[Hexagons: the other mesh](#hexagons-the-other-mesh) has a tall panel, so its
+The hexagons follow the same rule. Each plot of the pair in the
+section [Hexagons: the other mesh](#hexagons-the-other-mesh) has a tall panel, so its
 hexagons are stretched upward: their four slanted sides are shorter than their
 two upright ones. R's `hexbin` package lets you set this stretch with its
 `shape` argument. In gog the panel sets it, so a square panel removes it. Here
@@ -867,9 +866,9 @@ density, x is sepal length, y is petal length, with the viridis palette."*
 The left heatmap has 23 × 23 cells, and its file is about 77 KB. The right one
 has 63 × 63 cells and is about 545 KB. The file grows with the square of
 `places`: about 2.2 MB at 128 places, and about 9 MB at 256, the most places a
-field allows. So raise `places` only when the cells are too coarse to read. [How many
-places](../counting.qmd#how-many-places-places) lists the default of every
-reading of `density`.
+field allows. So raise `places` only when the cells are too coarse to read. The
+default of every form of `density` is listed in the section [How many places:
+`places`](../counting.qmd#how-many-places-places).
 
 The same field *traced* rather than painted is [`path * density`](path.qmd#the-contour-path-density),
 the density's contour lines. The difference between them is the one between `bar * bin` and `line *
@@ -1006,8 +1005,9 @@ data(maunga_whau) + zone * contour + x(east) + y(north) +
   color(elevation) + style(color = "black")
 ```
 
-[Path](path.qmd#contours-of-a-measured-value-path-contour) draws black lines
-over these bands, with `path * contour` and `style(color = )`.
+The section [Contours of a measured value:
+`path * contour`](path.qmd#contours-of-a-measured-value-path-contour)
+draws black lines over these bands, with `style(color = )`.
 
 ## Cells the axes already made: the tile plot {#cells-the-axes-already-made-the-tile-plot}
 
@@ -1058,7 +1058,7 @@ The rule behind the tile plot is short: a category owns a slot, a number is a
 point. A point has no width, so two continuous positions leave a zone with
 nothing to bound it until a transform such as `bin` gives it sides. The tile plot needed nothing new: no mark, no transform and no channel was added to the
 kernel. Dates own slots too, and so do numbers measured on an evenly spaced
-grid, as [the candlestick](#the-candlestick) and [A grid of
+grid, as the sections [The candlestick](#the-candlestick) and [A grid of
 numbers](#a-grid-of-numbers) show.
 
 ### `bin` cuts, `count` tallies {#bin-cuts-count-tallies}
@@ -1140,8 +1140,8 @@ class's shares in R, Python, Julia or JavaScript and draw them as a tile plot.
 `proportion` reads a cut mesh the same way. Compose it with `bin` and the
 heatmap's counts become shares of the whole, the [relative-frequency
 histogram](../counting.qmd#normalizing-something-other-than-a-tally) with a
-second axis. The plot reads the `gm_all` table, shown in [Cells cut from the
-data: the heatmap](#cells-cut-from-the-data-the-heatmap):
+second axis. The plot reads the `gm_all` table, shown in the section [Cells cut from
+the data: the heatmap](#cells-cut-from-the-data-the-heatmap):
 
 ```{r}
 data(gm_all) + zone * bin(20) * proportion + x(gdp, scale = "log") + y(life) +
@@ -1195,9 +1195,10 @@ the channel that carries the measurement. On a bar chart, that channel is the
 continuous axis. In `bar * mean + x(continent) + y(life)`, it is `y`:
 `y(life)` names the column, and each bar's height is the mean of `life` for
 its continent. On a zone, both positions are taken, so the measurement goes to
-`color`, as [the heatmap](#cells-cut-from-the-data-the-heatmap) showed. In the
-sentence above, `color(speed)` names the column, and each cell's color is the
-mean of `speed` for its direction and season.
+`color`, as in the
+section
+[Cells cut from the data: the heatmap](#cells-cut-from-the-data-the-heatmap). In the sentence above, `color(speed)` names the column, and each cell's
+color is the mean of `speed` for its direction and season.
 
 The whole rule is short. A summary reduces the column on the channel that
 carries the measurement, and it groups by every position that does not carry
@@ -1234,17 +1235,18 @@ survived, color by n."*
 The legend is titled Proportion, because its numbers are now shares of everyone
 aboard. `color(n)` still names the column that `sum` adds up. The darkest cell
 holds the crew who did not survive: 0.306, about three in ten of everyone aboard.
-[Space](../space.qmd#counts-already-in-the-table) draws the same table as bars
-in the cube, with `bar * sum` and `z(n)`. There the angle has to be chosen so
-that no bar hides another, while this tile plot shows all eight groups at once.
+The Space chapter draws the same table as bars in the cube, with `bar * sum` and
+`z(n)`, in its section
+[Counts already in the table](../space.qmd#counts-already-in-the-table). There the angle has to be chosen so that no bar hides
+another, while this tile plot shows all eight groups at once.
 
 Say `mean` with nothing for it to reduce and the engine asks for the column
-rather than guessing, as [What it refuses](#what-it-refuses) shows.
+rather than guessing, as the section [What it refuses](#what-it-refuses) shows.
 
 A summary also needs cells to summarize into. The six summaries do not cut an
 axis into cells, so the column on each axis must already own slots, as a
 category, a date or evenly spaced numbers do ([A grid of
-numbers](#a-grid-of-numbers)). [What it
+numbers](#a-grid-of-numbers)). The section [What it
 refuses](#what-it-refuses) shows the refusal and the two ways to fix the
 sentence.
 
@@ -1369,8 +1371,8 @@ needs no `bin` at all.
 
 ### One slot: a column highlight {#one-slot-a-column-highlight}
 
-The plot below uses the `winds` table, shown in
-[`bin` cuts, `count` tallies](#bin-cuts-count-tallies). The wind blows most
+The plot below uses the `winds` table, shown in the
+section [`bin` cuts, `count` tallies](#bin-cuts-count-tallies). The wind blows most
 often from two of the eight directions, W and SW. A strip
 plot draws each speed as a point above its direction. Shading those two
 directions behind the points makes them easy to find.
@@ -1417,8 +1419,9 @@ the data itself, and gog draws it opaque. `style(opacity = )` overrides either.
 ### A grid of numbers {#a-grid-of-numbers}
 
 A number is a point, but numbers measured on a grid are the centers of cells.
-The `maunga_whau` table, shown in [Bands of a measured
-value](#bands-of-a-measured-value-zone-contour), holds one height every 20 m. Its
+The `maunga_whau` table, shown in the section [Bands of a measured
+value: `zone * contour`](#bands-of-a-measured-value-zone-contour), holds
+one height every 20 m. Its
 `east` values run from 20 to 620, and its `north` values from 20 to 880, each in
 steps of 20. When the values of a column are evenly spaced like this, each value
 owns a slot, as a date does in [the candlestick](#the-candlestick). The slot is
@@ -1434,10 +1437,10 @@ data(maunga_whau) + zone + x(east) + y(north) + color(elevation) +
 
 *"Given Maunga Whau: zones, x is east, y is north, color by elevation."*
 
-This plot is often called an **image plot**. Compare it with `zone * contour` in
-[Bands of a measured value](#bands-of-a-measured-value-zone-contour). The bands
-there group the heights into levels, while each cell here shows the height
-measured at its place.
+This plot is often called an **image plot**. Compare it with the plot in the
+section
+[Bands of a measured value: `zone * contour`](#bands-of-a-measured-value-zone-contour). The bands there group the heights into levels, while each cell here
+shows the height measured at its place.
 
 A grid of numbers on one axis and a category on the other make cells too, as in
 [the mixed mesh](#one-of-each-the-mixed-mesh): each gives the zone its sides on
@@ -1462,7 +1465,7 @@ data(gm_twelve) + zone + x(year) + y(country) + color(life) +
 Each cell holds one row of the table, as in the tile plot. The `gm_all` table
 holds every country, so the cell for one continent and one year holds many rows
 with different values of `life`. gog refuses the sentence, as it refused the
-tile plot of `winds` in [`count` tallies rows, `mean` reduces a
+tile plot of `winds` in the section [`count` tallies rows, `mean` reduces a
 column](#count-tallies-rows-mean-reduces-a-column):
 
 ```{r}
@@ -1512,7 +1515,7 @@ Each cell counts the cars with one pair of mileages. No car has a city mileage
 of 10, 27, 30 to 32 or 34, so those six columns of cells stay empty. The two darkest cells hold 14 cars
 each: a city mileage of 18 with a highway mileage of 26, and 21 with 29.
 
-Values that are not evenly spaced, such as `gdp`, own no slots. [What it
+Values that are not evenly spaced, such as `gdp`, own no slots. The section [What it
 refuses](#what-it-refuses) shows that refusal.
 
 ## Sides the data drew: the choropleth {#sides-the-data-drew-the-choropleth}
@@ -1584,8 +1587,8 @@ refusal above names. A zone draws only with one of them, or with positions that
 give it its sides. Two categorical positions give those sides, and so does one categorical
 position with nothing on the other axis, so [the tile
 plot](#cells-the-axes-already-made-the-tile-plot) and [the column
-highlight](#one-slot-a-column-highlight) draw with no transform at all. So does
-[the choropleth](#sides-the-data-drew-the-choropleth), whose sides are the
+highlight](#one-slot-a-column-highlight) are drawn with no transform at all. So
+is [the choropleth](#sides-the-data-drew-the-choropleth), whose sides are the
 points of a boundary.
 
 The plots below show every transform a zone takes. Within a figure the plots
@@ -1598,11 +1601,12 @@ own they need a category on both positions. `bin` and `density` work on numbers.
 each continuous axis into cells and counts the rows in each. `density` needs two
 numbers, and estimates how closely the rows lie in each cell. A zone measures
 nothing by length, so all four transforms write their result to `color`.
-[`bin` cuts, `count`
-tallies](#bin-cuts-count-tallies) shows the tally on its own. The top two plots
-read the `winds` table, shown in that section, with `direction` on `x` and
-`season` on `y`. The bottom two read the `iris_flowers` table, shown in [Cells
-the data estimated](#cells-the-data-estimated-zone-density), with
+The section [`bin` cuts, `count`
+tallies](#bin-cuts-count-tallies) shows the tally on its own. The top
+two plots read the `winds` table, shown in that section, with `direction` on `x`
+and `season` on `y`. The bottom two read the `iris_flowers` table, shown in the
+section [Cells the data estimated:
+`zone * density`](#cells-the-data-estimated-zone-density), with
 `sepal_length` on `x` and `petal_length` on `y`:
 
 ```{r}
@@ -1621,11 +1625,11 @@ iris flowers, derived by bin, x is sepal length, y is petal length, beside zones
 derived by density, x is sepal length, y is petal length."*
 
 **Contours.** `contour` cuts a value the rows carry on
-a grid into bands, as [Bands of a measured
-value](#bands-of-a-measured-value-zone-contour) shows. The `peak` table is the
-Maunga Whau volcano with a block of crossings left out, north of the crater. A
-crossing is a place where an `east` value meets a `north` value, and every
-crossing left in the table has one row:
+a grid into bands, as the section [Bands of a measured
+value: `zone * contour`](#bands-of-a-measured-value-zone-contour) shows.
+The `peak` table is the Maunga Whau volcano with a block of crossings left out,
+north of the crater. A crossing is a place where an `east` value meets a `north`
+value, and every crossing left in the table has one row:
 
 ```{r}
 #| echo: false
@@ -1648,15 +1652,16 @@ height was measured there.
 each axis they need a column that owns slots: a category, a date, or [evenly
 spaced numbers](#a-grid-of-numbers). They also need `color()` naming the column
 to reduce, because a zone shows its measurement in color. Numbers that are not
-evenly spaced need `bin` first, to cut them into cells, as in [the summary
-heatmap](#cells-cut-then-summarized-the-summary-heatmap). Five plots read the
+evenly spaced need `bin` first, to cut them into cells, as in the section
+[Cells cut, then summarized: the summary heatmap](#cells-cut-then-summarized-the-summary-heatmap). Five plots read the
 wind `speed` in the `winds` table. They give the mean, the median, the largest
 and the smallest value, and `quantile(0.9)` gives the speed that nine tenths of
 each cell's observations fall below. The last plot reads the `titanic` table,
-shown in [`count` tallies rows, `mean` reduces a
-column](#count-tallies-rows-mean-reduces-a-column), with `class` on `x` and
-`survived` on `y`. Its `sum` reads `n`, the number of people in each row,
-because only an amount has a total that means something:
+with `class` on `x` and `survived` on `y`. The table is shown in the section
+[`count` tallies rows, `mean` reduces a
+column](#count-tallies-rows-mean-reduces-a-column). The plot's `sum` reads `n`,
+the number of people in each row, because only an amount has a total that means
+something:
 
 ```{r}
 (((data(winds) + zone * mean + x(direction) + y(season) +
@@ -1686,17 +1691,20 @@ n."*
 Each plot in a figure builds its own color scale from its own values. The five
 plots that read `speed` all write `limits = c(0, 28)`, so they share one range,
 and a shade is the same speed in each of them. So when the `max` cells are
-darker than the `min` cells, the speeds really differ.
-[Scales](../scales.qmd#limits-stating-the-range-yourself) explains `limits`.
+darker than the `min` cells, the speeds really differ. The
+section [`limits`: stating the range
+yourself](../scales.qmd#limits-stating-the-range-yourself) explains this
+argument.
 
 **Pairs.** `bounds` reads lows and highs that you computed yourself, as one
 pair of columns or two. The pairs you name decide the shape. `lower` and
 `upper` make a band across the panel, `start` and `end` make a band up the
-panel, and all four make a rectangle bounded on both axes. [A band across the
-panel](#a-band-across-the-panel), [A band up the panel](#a-band-up-the-panel)
-and [Both pairs](#both-pairs-a-rectangle) draw each shape on its own. They also
-show the `quarterly`, `target_band`, `recessions` and `sales_box` tables. Here
-the three shapes are side by side, over the same sales:
+panel, and all four make a rectangle bounded on both axes. The sections [A band
+across the panel](#a-band-across-the-panel), [A band up the
+panel](#a-band-up-the-panel) and [Both pairs: a
+rectangle](#both-pairs-a-rectangle) draw each shape on its own. They also show
+the `quarterly`, `target_band`, `recessions` and `sales_box` tables. Here the
+three shapes are side by side, over the same sales:
 
 ```{r}
 ((data(quarterly) + x(year) + y(sales) +
@@ -1717,11 +1725,11 @@ beside the same with a sales box zone from lower to upper and from start to end
 instead."*
 
 **On the floor.** In a [cube](../space.qmd), a zone is drawn only on the floor,
-with `floor`. There it fills the same regions as on a flat plot. Below, the
-bands of a density of the `iris_flowers` table, shown in [Cells the data
-estimated](#cells-the-data-estimated-zone-density), are drawn on the floor under the points
-they were estimated from ([A layer on the
-floor](../space.qmd#a-layer-on-the-floor)):
+with `floor`. There it fills the same regions as on a flat plot. The
+`iris_flowers` table is shown in the section [Cells the data estimated:
+`zone * density`](#cells-the-data-estimated-zone-density). Below, the bands of its
+density are drawn on the floor, under the points they were estimated from ([A
+layer on the floor](../space.qmd#a-layer-on-the-floor)):
 
 ```{r}
 data(iris_flowers) + x(petal_length) + y(sepal_width) + z(sepal_length) +
@@ -1734,7 +1742,7 @@ length, color by species, points and also zones derived by density at 6 levels
 on the floor."*
 
 `color(species)` is written before the marks, so it colors the points, and
-the density is estimated once for each species, as in [One estimate per
+the density is estimated once for each species, as in the section [One estimate per
 category](#one-estimate-per-category).
 
 **Layouts.** `partition`, `flow` and `cluster` read categorical columns and
@@ -1869,9 +1877,9 @@ modifiers move marks that would be drawn on top of one another, such as [`bar`](
 
 A highlight has to stay in the background, and a heatmap cell has to be solid.
 gog gives each kind its own default, and a setting in `style()` overrides it for
-the whole layer. Each mark takes its own settings. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a zone's settings,
-with the values each accepts:
+the whole layer. Each mark takes its own settings. The [Setting vs
+mapping](../style.qmd) chapter shows how a setting differs from mapping a
+column. These are a zone's settings, with the values each accepts:
 
 ```{r}
 #| echo: false
@@ -1895,9 +1903,9 @@ data, as in the schedule and the candlestick, `style(opacity = 1)` draws it
 solid.
 
 The next plot draws three bands behind the sales of the `quarterly` table, shown
-in [A band across the panel](#a-band-across-the-panel). Each band reads a table
-of one row, written inside the sentence, and adds one setting: a color, then an
-opacity, then a hatch:
+in the section [A band across the panel](#a-band-across-the-panel). Each band
+reads a table of one row, written inside the sentence, and adds one setting: a
+color, then an opacity, then a hatch:
 
 ```{r}
 data(quarterly) + x(year) + y(sales) +
@@ -1950,8 +1958,8 @@ A zone can be drawn with or without a **border**, and both are good choices. A
 highlight behind a line reads better with no border. If you want its edges
 drawn, two `rule`s do it better than a border: they can be dashed, and each is
 at a real value on the axis. The target band comes from the `target_band` table,
-shown in [A band across the panel](#a-band-across-the-panel). The rules read a
-table of two rows, one for each edge, written inside the sentence:
+shown in the section [A band across the panel](#a-band-across-the-panel). The
+rules read a table of two rows, one for each edge, written inside the sentence:
 
 ```{r}
 data(quarterly) + x(year) + y(sales) +
@@ -1971,9 +1979,8 @@ table of their own. A zone is told which columns hold its sides, with
 `bounds(lower, upper)`. A rule takes its direction from its table instead
 ([Horizontal or vertical](rule.qmd#horizontal-or-vertical)). The plot's `y` is
 `sales`, and the `edges` table has a `sales` column and no `year` column. So
-each rule marks a value of `sales` and spans the panel. The rule
-chapter draws the same two marks over a scatter of life expectancy, in
-[Thickness as data](rule.qmd#thickness-as-data).
+each rule marks a value of `sales` and spans the panel. The Rule chapter's section [Thickness as data](rule.qmd#thickness-as-data)
+draws the same two marks over a scatter of life expectancy.
 
 But the mark is not only a highlight. It draws the candlestick, the heatmap's
 cells, [the icicle](#transforms-it-takes) and
@@ -1982,7 +1989,7 @@ the [mosaic](../partition.qmd#the-mosaic), and in every one of those the zone
 cannot help. A rule spans the whole panel, or makes a short tick at its edge, so
 it cannot outline one cell of a mosaic. So a zone takes `style(border_color = ,
 border_size = )`, like `bar`, `box`, `point` and `surface`. The plot outlines the
-two slumps of the `recessions` table, shown in
+two slumps of the `recessions` table, shown in the section
 [A band up the panel](#a-band-up-the-panel):
 
 ```{r}
@@ -2000,9 +2007,11 @@ Both choices stay available, and which one is right depends on whether the zone
 is the background or the subject. By default a zone has no border: with no
 `border_color` and no `border_size`, it draws no outline.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -2022,7 +2031,8 @@ cell either, unless the continuous values are evenly spaced. The category gives
 the zone its sides on its own axis, but a column such as `gdp` gives it none on
 the other. gog refuses the sentence rather than drop a column you wrote. The
 message names three fixes. You can cut `gdp` into ranges with `zone * bin * mean`,
-as in the [summary heatmap](#cells-cut-then-summarized-the-summary-heatmap). You
+as in the section
+[Cells cut, then summarized: the summary heatmap](#cells-cut-then-summarized-the-summary-heatmap). You
 can store `gdp` as a categorical column, which gives each value a slot of its
 own. The message counts the slots this makes: `gdp` holds a different value on
 each of its 1,704 rows, so that is 1,704 slots. Or you can leave out `x(gdp)` and `color(life)`, so that the zone has only
@@ -2047,7 +2057,8 @@ data(quarterly) + x(year) + y(sales) +
 A `zone` with `bounds()` reads a position in only two cases: when a categorical
 column or a column of dates gives it slots, and when the position names one of
 its own sides, such as `y(lower)`. gog refuses a position that no layer reads.
-So the `score_band` table from [A band up the panel](#a-band-up-the-panel),
+So the `score_band` table from the section
+[A band up the panel](#a-band-up-the-panel),
 written as a zone with `x(score)`, is refused. The zone takes its sides from
 `lower` and `upper`, and `score` places nothing:
 
@@ -2101,10 +2112,10 @@ nothing left to do:
 data(winds) + zone * count * mean + x(direction) + y(season) + color(speed)
 ```
 
-`bin * mean`, in [the summary
-heatmap](#cells-cut-then-summarized-the-summary-heatmap), has the same shape as
-`count * mean` but is not a contradiction: `bin` makes the cells, and `mean`
-measures inside them.
+`bin * mean`, in the section
+[Cells cut, then summarized: the summary heatmap](#cells-cut-then-summarized-the-summary-heatmap),
+is written like `count * mean` but is not a contradiction: `bin` makes the
+cells, and `mean` measures inside them.
 
 Write `mean` with no column to reduce, and gog asks for the column rather than
 guessing. A zone measures by `color`, so the refusal asks you to name the column
@@ -2216,9 +2227,10 @@ data(iris_flowers) + zone * density(bandwidth = 0.5) +
   x(sepal_length) + y(petal_length)
 ```
 
-That is why [the density section](#cells-the-data-estimated-zone-density) uses
-`adjust`: it multiplies the width that gog picks for each axis, so it means the
-same on both.
+That is why the
+section
+[Cells the data estimated: `zone * density`](#cells-the-data-estimated-zone-density) uses `adjust`: it multiplies the width that gog picks for each axis, so
+it means the same on both.
 
 ## In short {#in-short}
 
@@ -2233,5 +2245,5 @@ rectangles of their own.
 ## What comes next {#what-comes-next}
 
 A zone shows a measure as a color, and you read its value from the legend.
-[Surface](surface.qmd) gives that measure a height instead, and the same field
-is raised into the cube as a sheet.
+The [Surface](surface.qmd) chapter gives that measure a height instead, and the
+same field is raised into the cube as a sheet.

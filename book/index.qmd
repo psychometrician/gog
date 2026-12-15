@@ -56,12 +56,12 @@ aloud on day one and write it themselves on day two.
 
 This preface is unusually long. It explains where the grammar comes from, and
 why it refuses what it refuses. You do not need any of it to draw a plot. If
-you would rather start now, take the install command for your language from
-[Installing gog](#installing-gog). Then go straight to [Part I, A
+you would rather start now, take the install command for your language from the
+section [Installing gog](#installing-gog). Then go straight to [Part I, A
 morning](parts/morning.qmd), which teaches the whole grammar in a single reading.
 Nothing in it depends on this page, and you can come back here later. If the
-language is new to you, start with [Getting started](getting-started.qmd)
-instead.
+language is new to you, start with the [Getting started](getting-started.qmd)
+chapter instead.
 
 ## *A* grammar, not *the* grammar {#a-grammar-not-the-grammar}
 
@@ -86,9 +86,9 @@ deliberately small **kernel**: sources, marks, channels, transforms and
 operators, with a few more kinds that refine a plot. It grew one decision at a
 time, and it follows [nine laws](design-laws.qmd) of its own. The kernel is
 that whole vocabulary: every name the grammar has, and nothing outside it. The
-five kinds that build a plot are spelled out
-[later in this preface](#the-same-problem-in-graphics), and the rest
-wait for [the kernel chapter](grammar.qmd). When a design question is genuinely
+five kinds that build a plot are named later in this preface, in the
+section [The same problem, in graphics](#the-same-problem-in-graphics), and the
+rest are explained in the chapter [The grammar](grammar.qmd). When a design question is genuinely
 open, Wilkinson is still the tiebreaker, and the package carries his book's
 name. But the cover says *a*, not *the*. gog is one of the grammars that could
 be built, and it claims nothing more.
@@ -237,8 +237,7 @@ property and the operator that protects it. Wickham has since said publicly
 that the pipe (R's `|>`, which chains one call into the next) would have been
 the better interface. In the same answer he says
 ggplot2 cannot switch to it, and that a new package just to make the change
-would not be worth it [@wickham2018pipe]. gog keeps `+`, and the
-[operators](operators.qmd#why-and-not-a-pipe) chapter says why. A reader who
+would not be worth it [@wickham2018pipe]. gog keeps `+`, and the Operators chapter's section [Why `+`, and not a pipe](operators.qmd#why-and-not-a-pipe) gives the reason. A reader who
 already writes ggplot2 will recognize the shape of almost every
 sentence in this book. That is on purpose. After years of ggplot2, its grammar
 is how I think about visualization, so it is the shape this one took.
@@ -475,7 +474,7 @@ A difference is not automatically a defect, and it is fair to know that before
 you spend the time. Some differences are decisions. A gog box spans the
 quartiles, as most software does. Tukey's original spans the hinges, the median
 of each half of the data. The two agree whenever a group holds an odd number of
-values. The [box](marks/box.qmd) chapter says so and says
+values. The [Box](marks/box.qmd) chapter says so and says
 why. So a comparison gets one of
 two answers: this is a bug and thank you, or this is a choice and here is the
 reasoning behind it. Both are worth the message.
@@ -513,8 +512,8 @@ table. Meet them once, here:
 - **`six_weeks`**: 42 consecutive days of `orders`, with `day` stored as a
   real `Date`, for calendar axes.
 - **`winds`**: 264 wind observations, with `direction` (eight compass points),
-  `bearing` (in degrees), `speed` and `season`. The wind rose in
-  [polar](polar.qmd) reads it, and so do the book's reference-line and band
+  `bearing` (in degrees), `speed` and `season`. The wind rose in the
+  [Polar](polar.qmd) chapter reads it, and so do the book's reference-line and band
   examples.
 - **`titanic`**: the passengers and crew of the Titanic as 32 groups, with
   `class`, `sex`, `age`, `survived`, and `n` (the number of people in each
@@ -534,19 +533,19 @@ table. Meet them once, here:
   four cities travel to work, with `city`, `mode` and `people`. `spending` is
   one month of a household's spending, with `group`, `item`, `detail` and
   `amount`. Its first three columns are levels: each item belongs to a group,
-  and each detail to an item. The sunbursts in the [polar](polar.qmd) chapter
-  read `spending`, and the mosaic in the [transforms](transforms.qmd) chapter
-  reads `commutes`. [Parts of a whole](cookbook/parts.qmd) reads both.
+  and each detail to an item. The sunbursts in the [Polar](polar.qmd) chapter
+  read `spending`, and the mosaic in the [Transforms](transforms.qmd) chapter
+  reads `commutes`. The [Parts of a whole](cookbook/parts.qmd) chapter reads both.
 
 Those nine families answer most of the questions asked here. A few
 questions need a shape none of them has, and each of those tables is
 introduced on the page that first draws it rather than in this list. The
-[surface](marks/surface.qmd) chapter uses a mountain's elevation grid, and the
-[space](space.qmd) chapter follows two gliders' spiral flight paths through the
-third dimension. The [map](map.qmd) chapter draws country boundaries, and the
-[globe](globe.qmd) chapter draws earthquakes under the Pacific. The
-[cluster](cluster.qmd) transform reads foods and their nutrients. The
-[rule](marks/rule.qmd) chapter reads thresholds, and the [zone](marks/zone.qmd)
+[Surface](marks/surface.qmd) chapter uses a mountain's elevation grid, and the
+[Space](space.qmd) chapter follows two gliders' spiral flight paths through the
+third dimension. The [Map](map.qmd) chapter draws country boundaries, and the
+[Globe](globe.qmd) chapter draws earthquakes under the Pacific. The
+[Cluster](cluster.qmd) chapter reads foods and their nutrients. The
+[Rule](marks/rule.qmd) chapter reads thresholds, and the [Zone](marks/zone.qmd)
 chapter reads the spans it shades. Some of them return in later chapters when
 the same shape is needed again, and each is shown again where it returns. Each
 of them is here because a question needs it, not to add variety. As the fourth
@@ -578,21 +577,24 @@ then showed assembly, then ended with ninety-four ordinary words in use:
    one language write gog sentences and send them to the engine. These
    chapters hold what belongs to the host language rather than to the grammar.
 
-Before the first part, [Getting started](getting-started.qmd) is for readers new
-to R, Python, Julia or JavaScript. It sets up the language and an editor, and
+Before the first part, the [Getting started](getting-started.qmd) chapter is for
+readers new to R, Python, Julia or JavaScript. It sets up the language and an editor, and
 draws a first plot.
 
-After the six parts, six appendices follow. The [kernel card](kernel-card.qmd) is the whole
-vocabulary on one page. [Functions around the grammar](utilities.qmd)
-documents the few helpers that are outside it, `gog_table()` among them.
-The [combination grids](combinations.qmd) cross marks
-with channels, with transforms and with spaces, and transforms with each other.
-Each shows what combines and what the engine refuses, generated from the
-engine's own rule table on every build so it cannot drift from the code. A
-[dictionary](chart-names.qmd) runs from chart names to sentences. A
-[phrasebook](phrasebook.qmd) translates ggplot2 into gog. And
-[coverage](coverage.qmd) closes the book, listing what gog and ggplot2 each draw
-that the other does not.
+After the six parts, six appendices follow:
+
+- [The kernel card](kernel-card.qmd): the whole vocabulary on one page.
+- [Functions around the grammar](utilities.qmd): the few helpers that are
+  outside the grammar, `gog_table()` among them.
+- [Combinations](combinations.qmd): grids that cross marks with channels, with
+  transforms and with spaces, and transforms with each other. Each shows what
+  combines and what the engine refuses, generated from the engine's own rule
+  table on every build so it cannot drift from the code.
+- [Chart names, translated](chart-names.qmd): a dictionary from chart names to
+  sentences.
+- [The ggplot2 phrasebook](phrasebook.qmd): ggplot2 translated into gog.
+- [Coverage, both directions](coverage.qmd): what gog and ggplot2 each draw that
+  the other does not. It is the last appendix in the book.
 
 This book is written in R. [Python](bindings/python.qmd),
 [Julia](bindings/julia.qmd) and [JavaScript](bindings/javascript.qmd) speak
@@ -665,9 +667,8 @@ and the one before it. So, except for R on Linux or with an older version of R,
 you do not need a Rust [@klabnik2023rust] toolchain, and nothing has to be added
 to your `PATH`. On Linux, and with an older version of R, the R command builds
 the engine from source. Before you run it there, you need Rust 1.75 or newer and
-a network connection. The
-[R](bindings/r.qmd#building-the-engine-from-source) chapter gives the command that
-installs Rust. The other
+a network connection. The R chapter's section
+[Building the engine from source](bindings/r.qmd#building-the-engine-from-source) gives the command that installs Rust. The other
 three commands can be run as they are.
 
 The R package is not on CRAN yet. It is published on
@@ -687,8 +688,8 @@ frequent, and most of them will not change the vocabulary. One promise holds at 
 every page shows what the engine actually did. If a page shows a sentence, the
 engine drew it. If a page shows a refusal, the engine refused it.
 
-If R, Python, Julia or JavaScript is new to you, [Getting
-started](getting-started.qmd) shows every step in the editor VS Code, from
+If R, Python, Julia or JavaScript is new to you, the [Getting
+started](getting-started.qmd) chapter shows every step in the editor VS Code, from
 installing the language to drawing your first plot. It also shows an extension that colors gog's
 words in your editor, as this book does.
 
@@ -908,8 +909,9 @@ application is mostly interface, so I had to learn to design one. I drew every s
 user-experience work myself, and tested it over and over. This package asks for
 almost none of that skill. A plot is not an interface, and the engine has no
 screens. The exceptions are the controls on a web page. Every plot has
-[four buttons](first-plot.qmd#the-boxes-under-every-plot) under it, to zoom in
-and out, return to the whole picture, and save it. A brushed plot adds the
+four buttons under it, to zoom in and out, return to the whole picture, and
+save it, as the section
+[The buttons and the card](first-plot.qmd#the-boxes-under-every-plot) shows. A brushed plot adds the
 controls for [selection](selection.qmd). Claude Code wrote the code for all of
 them, but their design is mine: their names, what a single click does, and which
 pointer means which mode. It is a very small piece of design next to that

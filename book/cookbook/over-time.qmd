@@ -35,7 +35,7 @@ The line joins the five years in order, from 2019 to 2023.
 **One atom away.** If the question is how large sales were in each year, not
 whether they rose, write [`area`](../marks/area.qmd) in place of `line`. An
 `area` fills from zero up to each value, so the height of the fill is the
-amount itself. That plot, on this table, is in [How much was there at each
+amount itself. That plot, on this table, is in the section [How much was there at each
 time?](two-variables.qmd#how-much-was-there-at-each-time). Owning chapters:
 [Line](../marks/line.qmd), [Area](../marks/area.qmd).
 
@@ -105,9 +105,8 @@ drawn.
 Each plot above has a single line, because the line's table holds one row for
 each time. The `gapminder_asia` table holds five countries, each with one row for the
 same twelve years, 1952 to 2007. Without `color`, a `line` joins all 60 rows
-into one stroke, as in [Line](../marks/line.qmd#basic-usage). A categorical
-`color` has two effects. It *splits* the rows into one line per category, and
-it gives each line its own color:
+into one stroke, as in the Line chapter's section [Basic usage](../marks/line.qmd#basic-usage). A categorical `color` has two effects. It *splits* the rows
+into one line per category, and it gives each line its own color:
 
 ```{r}
 #| echo: false
@@ -126,9 +125,9 @@ ever falls, from 50.5 years in 1957 to 44.5 in 1962.
 
 **One atom away.** When each country needs its own line but the names do not
 matter, write `group` in place of `color`. The rows are split in the same way,
-but every line has the same color and the plot has no legend. That plot is in
-[What if the names do not matter?](groups.qmd#grouping-without-a-legend).
-Owning chapters: [Line](../marks/line.qmd), [Channels](../channels.qmd).
+but every line has the same color and the plot has no legend. That plot is in the
+section
+[What if the names do not matter?](groups.qmd#grouping-without-a-legend). Owning chapters: [Line](../marks/line.qmd), [Channels](../channels.qmd).
 
 ## How did many things change? {#how-did-many-things-change}
 
@@ -190,8 +189,7 @@ A year is a single number, one point on the axis, with no width.
 intervals are the cells' left and right edges. `mean` then computes one value
 of `life` for each cell, and the color of the cell shows that value. Each cell
 holds one row of the table, so its mean is that row's own value. Without `bin`
-or without `mean`, gog refuses the sentence, as
-[Zone](../marks/zone.qmd#what-it-refuses) shows.
+or without `mean`, gog refuses the sentence, as the Zone chapter's section [What it refuses](../marks/zone.qmd#what-it-refuses) shows.
 
 `order(life, desc = TRUE)` sorts the countries by their mean life expectancy
 over all twelve years, with the highest life expectancy at the top.
@@ -321,8 +319,8 @@ with each row's group name in a column of text. The second is to store `year`
 as text, for one panel per value. The message also counts those panels: 12,
 one for each year. The `gm_eras` table holds 1957 and 2007 for all 142
 countries, with the year stored a second time as text, in the column `era`. A
-plot split by `era` and `continent`, with the two years side by side, is in
-[Crossing into a grid](../faceting.qmd#crossing-into-a-grid). The same table
-with the years stacked is in [What if two columns split the
+plot split by `era` and `continent`, with the two years side by side, is in the
+section [Crossing into a grid](../faceting.qmd#crossing-into-a-grid). The same
+table with the years stacked is in the section [What if two columns split the
 rows?](groups.qmd#what-if-two-columns-group-the-rows).
 Owning chapter: [Faceting](../faceting.qmd).

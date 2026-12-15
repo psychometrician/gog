@@ -14,7 +14,7 @@ dots. `bar * mean` gives only one number per group, while `box` shows how the
 whole group is spread. An [`interval`](interval.qmd) needs a transform to supply
 its low and high values, while a box computes its whole summary itself. Boxes
 are vertical when the categories are on `x` and horizontal when they are on
-`y`; see [Horizontal boxes](#horizontal-boxes).
+`y`; see the section [Horizontal boxes](#horizontal-boxes).
 
 The construction is John Tukey's, from *Exploratory Data Analysis* [@tukey1977].
 His book gives two versions. The **box-and-whisker plot** runs its whiskers to
@@ -205,7 +205,7 @@ data(gapminder_2007) + box + x(life) + y(continent) +
 
 *"Given gapminder 2007: boxes, x is life, y is continent."*
 
-Compare it with the vertical version in [Distribution across many
+Compare it with the vertical version in the section [Distribution across many
 groups](#distribution-across-many-groups). Every box, whisker and outlier dot
 keeps its place relative to its neighbors. Only the two axes have changed
 places. Afghanistan and Haiti are still the two dots beyond their continents'
@@ -233,8 +233,8 @@ data(tenure) + box + x(years) + y(team) +
 *"Given the tenure table: boxes, x is years, y is team."*
 
 A box needs a continuous column to summarize, so two categorical axes are
-refused, exactly as they are on a bar. [What it refuses](#what-it-refuses)
-shows that refusal.
+refused, exactly as they are on a bar. The section
+[What it refuses](#what-it-refuses) shows that refusal.
 
 ## Whiskers to the extremes {#whiskers-to-the-extremes}
 
@@ -258,8 +258,8 @@ no value is drawn as an outlier. The default is `"tukey"`: fences and outliers,
 the standard box plot. `"range"` draws the whole five-number summary.
 `whiskers` is not a setting, because it changes the summary itself: which
 values the whiskers reach. A setting changes only how the summary looks, such
-as its color or line width; [Changing how a box looks](#changing-how-a-box-looks)
-shows them.
+as its color or line width; the
+section [Changing how a box looks](#changing-how-a-box-looks) shows them.
 
 ## Why `box` needs no transform {#why-box-needs-no-transform}
 
@@ -272,7 +272,8 @@ whisker rule can change, through the mark's own `whiskers`. A statistic that is
 always drawn by the same mark belongs inside that mark, not in a separate
 transform. So the shortest sentence that draws a box is `box + x + y`, with no
 transform. Adding any transform other than `dodge` is refused, and the message
-says what to write instead, as [What it refuses](#what-it-refuses) shows.
+says what to write instead, as the section [What it refuses](#what-it-refuses)
+shows.
 
 The same principle keeps the [channel
 vocabulary](../grammar.qmd#channels-a-column-made-visible) small: a value that
@@ -305,15 +306,15 @@ values? The violin
 draws an estimate of the whole distribution that summary is computed from: where
 are the values dense, and where are they sparse? An interval can also span the
 box's two quartiles:
-`interval * range(0.25, 0.75)` draws the same middle half, as [A band between
-two quantiles](../summaries.qmd#a-band-between-two-quantiles) shows.
+`interval * range(0.25, 0.75)` draws the same middle half, as the section [A
+band between two quantiles](../summaries.qmd#a-band-between-two-quantiles) shows.
 
-The [Interval](interval.qmd#three-layers-instead-of-one-mark) chapter builds the
-same parts from three layers: the full range, the middle half and the median.
-Drawn beside a box on the same table, the box and the middle half match, and so
-does the median. The whiskers match only when the box runs them to the range. So
-the figure draws three plots: the default `box`, a `box(whiskers = "range")`, and
-the three layers:
+The Interval chapter's section
+[Three layers instead of one mark](interval.qmd#three-layers-instead-of-one-mark) builds the same parts from three layers: the
+full range, the middle half and the median. Drawn beside a box on the same
+table, the box and the middle half match, and so does the median. The whiskers
+match only when the box runs them to the range. So the figure draws three plots:
+the default `box`, a `box(whiskers = "range")`, and the three layers:
 
 ```{r}
 ((data(iris_flowers) + box + x(species) + y(petal_length) +
@@ -347,9 +348,9 @@ the whiskers, the box and the median.
 
 ## Coloring the boxes {#coloring-the-boxes}
 
-The three species boxes in [A summary per group](#a-summary-per-group) are all
-one color, so only the species names on the axis identify each box. With a color
-per species, a reader can find the same species in another plot by its color.
+The three species boxes in the section [A summary per group](#a-summary-per-group)
+are all one color, so only the species names on the axis identify each box. With a
+color per species, a reader can find the same species in another plot by its color.
 `color` gives each box its own hue and adds one legend that names the hues. Here
 `color` is mapped to the same column as `x`, so each species gets one box in its
 own color:
@@ -366,8 +367,8 @@ species."*
 Mapping `color` to a *second* category, such as an era, splits each category on
 x into one box per color. `bar` and `interval` split their categories the same
 way. Without `dodge` those boxes are drawn at the same x and overlap.
-Their fills turn translucent so each stays readable, as the upper plot in
-[Transforms it takes](#transforms-it-takes) shows.
+Their fills turn translucent so each stays readable, as the upper plot in the
+section [Transforms it takes](#transforms-it-takes) shows.
 [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top) sets them
 side by side, as the plot below does for each continent's two eras. The
 `gm_eras` table holds the Gapminder countries in 1957 and in 2007, one row for
@@ -396,7 +397,7 @@ all. gog does not give it a minimum height to make the spread look larger.
 `color`, `pattern` and `group` can each split the rows of one category into
 several boxes. `size` and `opacity` cannot be mapped to any column, not even a
 category: a box takes one line width and one opacity for the whole layer. On a
-box, both are set with `style()`, as [Changing how a box
+box, both are set with `style()`, as the section [Changing how a box
 looks](#changing-how-a-box-looks) shows.
 
 ## Transforms it takes {#transforms-it-takes}
@@ -413,7 +414,7 @@ mark_transforms("box")
 
 A box takes only one transform, `dodge`, so one figure shows it. It is the only
 mark that computes a summary with no transform written: it works out its own
-quartiles, median and whiskers from the rows, as [Why `box` needs no
+quartiles, median and whiskers from the rows, as the section [Why `box` needs no
 transform](#why-box-needs-no-transform) explains. Every summary and every pair
 transform is refused, since the box has already done that work. The figure
 shows the same boxes twice, first without `dodge` and then with it.
@@ -441,8 +442,8 @@ place and its width change: the two boxes share the slot, so each is half as
 wide.
 
 A box refuses every transform in the Refuses column above. It computes its own
-summary, as [Why `box` needs no transform](#why-box-needs-no-transform)
-explains, so it refuses the counts, the summaries and the pairs. For the same
+summary, as the section
+[Why `box` needs no transform](#why-box-needs-no-transform) explains, so it refuses the counts, the summaries and the pairs. For the same
 reason it refuses the fitted lines and the running total. A
 [`point`](point.qmd), a [`bar`](bar.qmd) or a [`line`](line.qmd) draws the
 counts, the summaries, the fitted lines and the running total.
@@ -461,8 +462,9 @@ categorical axis, and `repel` moves [`text`](text.qmd) labels. `partition`,
 ## What you can set {#what-you-can-set}
 
 A setting changes how every box looks without reading a column, and each mark
-takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a box's settings, with the values each accepts:
+takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are a box's settings, with the
+values each accepts:
 
 ```{r}
 #| echo: false
@@ -557,7 +559,7 @@ does on a bar. A box's whiskers are the same lines as an
 box refused either setting, it would be the one mark in its group where that
 setting fails.
 
-`whiskers` is not in the table above, because it is a parameter, as [Whiskers
+`whiskers` is not in the table above, because it is a parameter, as the section [Whiskers
 to the extremes](#whiskers-to-the-extremes) explains. A box is the one mark in
 the kernel that takes a parameter. That is because a box computes its summary
 itself, while on other marks a transform does the computing and takes the
@@ -587,9 +589,11 @@ size 1.2."*
 The navy median is easy to see against the pale fill, and the whiskers
 reach each continent's lowest and highest values.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -632,8 +636,8 @@ data(gapminder_2007) + box + x(continent) + y(continent)
 
 A statistic is the fifth. A box already summarizes each group into quartiles,
 a median and whiskers, so the only transform it takes is `dodge`, which
-computes nothing. [Why `box` needs no transform](#why-box-needs-no-transform)
-gave the reason:
+computes nothing. The section
+[Why `box` needs no transform](#why-box-needs-no-transform) gave the reason:
 
 ```{r}
 #| error: true
@@ -656,5 +660,5 @@ instead.
 ## What comes next {#what-comes-next}
 
 A box occupies one slot on its axis, and its width carries no value from the
-table. [Ribbon](ribbon.qmd) fills the band between a low value and a high
-one at every position along the axis.
+table. The [Ribbon](ribbon.qmd) chapter comes next. A ribbon fills the band
+between a low value and a high one at every position along the axis.

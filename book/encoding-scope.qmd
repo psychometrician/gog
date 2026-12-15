@@ -53,9 +53,9 @@ not change the plot. `point + x(gdp) + y(life) + line` draws a line through the 
 do `x(gdp) + y(life) + point + line` and `point + line + x(gdp) + y(life)`. This
 book writes the positions after the first mark in almost every sentence.
 `color()` does not work this way: written after one mark, it never reaches
-another ([Which orders matter](operators.qmd#which-orders-matter) shows the
-difference with a trend line). Where you write a position matters only when the sentence names a second column
-for the same axis.
+another (the section [Which orders matter](operators.qmd#which-orders-matter)
+shows the difference with a trend line). Where you write a position matters
+only when the sentence names a second column for the same axis.
 
 When the plot and a layer both name a column for the same axis, the layer reads
 its own. In `x(session) + y(open) + line + line + y(close)`, the first line reads
@@ -69,8 +69,9 @@ shares the same axes. That is what makes it one plot rather than two drawn on
 top of each other. gog allows no second axis. Each of `x`, `y` and `z` has one
 scale, one set of ticks and one label. So a second table's values must be in the
 same units as the first table's, such as dollars in both. Values in different
-units need a plot of their own. [Composition](composition.qmd) covers the
-choice between layering, faceting, and an arrangement of separate plots.
+units need a plot of their own. The [Composition](composition.qmd) chapter
+covers the choice between layering, faceting, and an arrangement of separate
+plots.
 
 Sharing an axis is not the same as sharing a *column name*, and the two are
 easy to confuse. Almost always you want to bind the positions once, before the
@@ -100,8 +101,8 @@ the data.
 
 Write a position after a mark, and that mark reads the column you name. No
 second axis appears. The layer only chooses which of *its* columns supplies the
-values. That rule is why the `milestones` table from [Data](data.qmd) can keep
-its own column names:
+values. That rule is why the `milestones` table from the [Data](data.qmd)
+chapter can keep its own column names:
 
 ```{r}
 #| echo: false
@@ -272,7 +273,8 @@ category](marks/zone.qmd#one-estimate-per-category)).
 
 `play()` binds the same way as `color()`. Before the marks, it reaches the trend
 line too, so the line moves with the points. After `point`, the line does not
-move. [A layer with no frames](play.qmd#a-layer-with-no-frames) draws both.
+move. The section [A layer with no frames](play.qmd#a-layer-with-no-frames)
+draws both.
 
 ### Why a channel binds to one mark only {#why-a-channel-binds-to-one-mark-only}
 
@@ -292,8 +294,9 @@ also points sized by population."*
 
 Written after `point`, `size` never reaches the lines, so each line keeps one
 width while the points grow with population. A line can take its width from a
-column too ([Line](marks/line.qmd#stroke-width-and-opacity) shows it), so where
-you write `size` decides which marks it sizes.
+column too (the Line chapter's section
+[Stroke width and opacity](marks/line.qmd#stroke-width-and-opacity) shows it), so where you write `size` decides which
+marks it sizes.
 
 ### A legend for each column {#a-legend-for-each-column}
 
@@ -330,9 +333,10 @@ leaves out that column's legend, and the other column keeps its legend
 
 A density's bands that no `color()` reaches are colored by `level`, the column
 that `density` writes. When the points are colored by species, the bands then
-have a legend of their own. [A layer on the floor](space.qmd#a-layer-on-the-floor)
-draws this, and shows how `color(species)` written before the marks gives the
-bands the species' colors instead.
+have a legend of their own. The section
+[A layer on the floor](space.qmd#a-layer-on-the-floor) draws this, and shows
+how `color(species)` written before the marks gives the bands the species'
+colors instead.
 
 When two layers map the same continuous column to `color`, the plot draws one
 legend for both. Both layers are read on one scale, from the smallest value in
@@ -349,9 +353,9 @@ data(gapminder_asia) + x(year) + y(life) +
 *"Given gapminder Asia: x is year, y is life, points colored by life, and also
 lines grouped by country, colored by life."*
 
-In [A layer on the floor](space.qmd#a-layer-on-the-floor), contour lines join
-the legend of the surface above them in the same way. Only the surface has a
-`color()` there, and each line takes the color of its own height.
+In the section [A layer on the floor](space.qmd#a-layer-on-the-floor), contour
+lines join the legend of the surface above them in the same way. Only the
+surface has a `color()` there, and each line takes the color of its own height.
 
 `limits`, `reverse` and `scale` (such as `scale = "log"`) set that one scale. So
 the two bindings must give them the same values, or both leave them out. Here
@@ -388,8 +392,8 @@ from many rows at once, so it takes one size for the whole layer, not one per
 row, and its size cannot come from a column. So `size` written for the whole
 plot applies to the points, and not to the boxes. gog prints a message naming
 the marks it left unchanged. That message is an **Assumption**: it says what
-gog decided for you instead of refusing ([The kernel card](kernel-card.qmd)
-names all three kinds). The plot still draws:
+gog decided for you instead of refusing (the appendix
+[The kernel card](kernel-card.qmd) names all three kinds). The plot still draws:
 
 ```{r}
 #| message: true
@@ -453,9 +457,10 @@ A forecast, a threshold or a set of labels usually comes in a table of its own,
 so one plot often reads two tables. The [Data](data.qmd) chapter already gave
 the rule for two tables, and that rule is a scope rule. The first `data()` is
 the plot's table. Each later `data()` binds to the mark written directly after
-it. The plot below reads the `actuals` table, shown in [One axis, and which
-column each layer reads](#one-axis-and-which-column-each-layer-reads), and the
-`forecast` table below:
+it. The plot below reads two tables. The `actuals` table is shown in the
+section [One axis, and which column each layer
+reads](#one-axis-and-which-column-each-layer-reads). The `forecast` table is
+this one:
 
 ```{r}
 #| echo: false
@@ -486,6 +491,6 @@ they were. A later `data()` gives the mark after it a table of its own.
 ## What comes next {#what-comes-next}
 
 Scope decides what an atom binds to inside one panel: the plot, or one layer.
-[Faceting](faceting.qmd) makes more panels, one per category of a column. Every
-panel is drawn by the same sentence, and by default every panel is read against
-the same scales.
+The [Faceting](faceting.qmd) chapter comes next. Faceting makes more panels, one
+per category of a column. Every panel is drawn by the same sentence, and by
+default every panel is read against the same scales.

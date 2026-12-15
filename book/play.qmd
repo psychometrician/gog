@@ -79,7 +79,7 @@ have an order. The table shows what each one takes:
 | The column holds | `facet()` | `play()` |
 |---|---|---|
 | numbers or dates | refused: a facet names its panels, and a number is a position, not a name | frames in numeric order, each shown for a time in proportion to the gap to the next value ([How fast](#how-fast)) |
-| categories with a declared order | panels in that order | frames in that order, each shown for the same time |
+| categories with a declared order | panels in that order | frames in that order, each shown for the same length of time |
 | categories with no declared order | panels in the order the values first appear | frames in the order the values first appear |
 
 The last row is the same in both columns, but only a sequence makes that order
@@ -119,9 +119,10 @@ to choose, and two fixes: declare the column's levels, or facet instead. Give
 the column its levels and the frames follow them. Bind `facet(continent)`
 instead, and the order of the panels does not look meaningful.
 
-[Channels](channels.qmd) describes the opposite mistake: a column with an order,
-shown in hues that have none. Here the frames have an order and the column has
-none. A reader then looks for a pattern that is not in the data.
+The [Channels and legends](channels.qmd) chapter describes the opposite mistake:
+a column with an order, shown in hues that have none. Here the frames have an
+order and the column has none. A reader then looks for a pattern that is not in
+the data.
 
 A categorical column can have an order too, when you declare one: months in
 calendar order, or a rating from low to high. The frames then follow that order,
@@ -130,11 +131,12 @@ the same order an axis uses ([Data](data.qmd)).
 Having an order is not on its own a reason to play a column. A sequence is
 easiest to follow when its frames hold the same things in different states. Then
 a reader can follow one of those things across the frames. The four frames of
-`play(period)`, in [The same sentence, as panels](#the-same-sentence-as-panels),
-are that case: the same countries at four dates, and their points move up. The
-five continent frames are not that case: each holds different countries, so
-nothing moves between them. The reader waits for each frame and has to remember
-the ones before it, where a facet shows all five at once.
+`play(period)`, in the section
+[The same sentence, as panels](#the-same-sentence-as-panels), are that case: the
+same countries at four dates, and their points move up. The five continent
+frames are not that case: each holds different countries, so nothing moves
+between them. The reader waits for each frame and has to remember the ones
+before it, where a facet shows all five at once.
 
 When a column with an order has many values, play it rather than facet it. The
 glider flight in the next section has 170 samples. Drawn as panels, they cannot
@@ -155,10 +157,11 @@ one page, so every panel added makes every panel smaller. `wrap` puts the panels
 into a grid of several rows, which makes each panel wider and shorter
 ([Faceting](faceting.qmd)). The grid is still one page.
 
-Here are the two gliders from [the cube](space.qmd), circling one thermal (a
-rising column of warm air), with one panel for each sample of the flight, taken every two seconds. The `thermal_moments` table is
-that flight with the time stored twice: `second` is a number, and `moment` is
-the same time stored as text:
+Here are the two gliders from the [Space](space.qmd) chapter, circling one
+thermal (a rising column of warm air), with one panel for each sample of the
+flight, taken every two seconds. The `thermal_moments` table is that flight with
+the time stored twice: `second` is a number, and `moment` is the same time
+stored as text:
 
 ```{r}
 #| echo: false
@@ -212,9 +215,9 @@ sees in one glance whether a facet helps. Whether a sequence helps is clear only
 after watching the whole loop.
 
 The number of pieces helps you choose. Below about ten pieces the panels are
-usually easier to read, and [Faceting](faceting.qmd) shows ten of them wrapped
-and readable. Well above that the panels stop being readable, as the 170 glider
-panels did, while a sequence can still be read.
+usually easier to read, and the [Faceting](faceting.qmd) chapter shows ten of
+them wrapped and readable. Well above that the panels stop being readable, as
+the 170 glider panels did, while a sequence can still be read.
 
 A sequence can hold more pieces, and that alone does not make it the better
 choice. It loses the thing a facet does best: two pieces side by side, where a
@@ -225,8 +228,9 @@ reader compares them instead of remembering them.
 When a plot is cut into frames, can one frame still be compared with the next?
 Every scale, the color palette and every legend are fitted across the whole
 sequence at once, never per frame. So `free`, which fits a scale to each panel,
-is refused on a played plot, as
-[Faceting](faceting.qmd#giving-a-panel-its-own-scale) shows.
+is refused on a played plot, as the
+section
+[Giving a panel its own scale](faceting.qmd#giving-a-panel-its-own-scale) shows.
 
 Because the frames share their scales, movement on the page is movement in the
 data. In the gapminder sequence this chapter opened with, the points move right
@@ -279,7 +283,7 @@ count did not change.
 
 What the frames do share is a `bin`'s edges. The edges are positions on the
 axis, and the axis is shared. Each frame counts only its own rows into those
-bins. [Faceting](faceting.qmd) shows the same rule for panels.
+bins. The [Faceting](faceting.qmd) chapter shows the same rule for panels.
 
 ```{r}
 data(gm_all) + bar * bin + x(life) + play(year)
@@ -357,7 +361,7 @@ data(gm_four) + bar + x(continent) + y(population) + color(continent) +
 
 The message asks for `play()` before the marks. Written there, it reaches both
 layers, so in each frame the bars pack one year's countries and the text names
-them. The plot uses the `gm_four` table, shown in [The same sentence, as
+them. The plot uses the `gm_four` table, shown in the section [The same sentence, as
 panels](#the-same-sentence-as-panels):
 
 ```{r}
@@ -427,9 +431,9 @@ When the played column holds numbers or dates, gog shows each frame for a time
 in proportion to the gap between its value and the next. The typical gap in the
 column gets the normal 0.8 seconds, a longer gap gets more time, and a shorter
 one less. The gapminder years are all five years apart, so their frames all show
-for the same time. Here are the
-four years [drawn as panels earlier](#the-same-sentence-as-panels), played by
-the number `year` instead of the category `period`:
+for the same length of time. Here are the four years from the section
+[The same sentence, as panels](#the-same-sentence-as-panels), now played by the
+number `year` instead of the category `period`:
 
 ```{r}
 data(gm_four) + point + x(gdp, scale = "log") + y(life) + color(continent) +
@@ -442,9 +446,9 @@ color by continent, played by year."*
 Twenty years separate 1952 from 1972 and 1972 from 1992, so 1952 and 1972 show
 for 0.8 seconds. Only fifteen separate 1992 from 2007, so 1992 shows for 0.6.
 The last frame has no next value and shows for 0.8. Categories have an order but
-no distance between them, so `play(period)`, in
+no distance between them, so `play(period)`, in the section
 [The same sentence, as panels](#the-same-sentence-as-panels), shows every frame
-for the same time.
+for the same length of time.
 
 ## One column on both `x` and `play` {#the-column-that-cannot-do-both-jobs}
 
@@ -614,8 +618,8 @@ the sheet is foreshortened, so its shape is harder to read at the back than at
 the front. The bright color at the crests stays easy to see from any angle, and
 the distance between those bright bands is the wavelength this plot compares.
 `palette("plasma")` runs dark blue through magenta and orange to yellow.
-[Channels](channels.qmd) has the rest, including two diverging ramps, which put
-a neutral gray at the middle of the scale.
+The [Channels and legends](channels.qmd) chapter has the rest, including two
+diverging ramps, which put a neutral gray at the middle of the scale.
 
 ## Frames in polar {#frames-in-polar}
 
@@ -713,10 +717,10 @@ month. No storm appears south of the equator in July or August. May is the
 quietest month of the year.
 
 Two rules from earlier in this chapter make the sequence work. The frames follow
-the calendar because `month` has a declared order, as
+the calendar because `month` has a declared order, as the section
 [The column's order](#the-columns-order) explained. The land has no `play` of
-its own, so it is drawn whole in every frame, like the reference lines in
-[A layer with no frames](#a-layer-with-no-frames). Only the storms change from
+its own, so it is drawn whole in every frame, like the reference lines in the
+section [A layer with no frames](#a-layer-with-no-frames). Only the storms change from
 one frame to the next.
 
 ## Saving a sequence as a GIF {#taking-the-sequence-with-you}
@@ -920,7 +924,8 @@ The message says to put `speed` on `play()`, or to drop it.
 ## What the page adds {#what-the-page-adds}
 
 A played plot on a web page carries three more buttons. They are on the same
-line as [the four every plot has](first-plot.qmd#the-boxes-under-every-plot), a
+line as the four buttons every plot has
+([The buttons and the card](first-plot.qmd#the-boxes-under-every-plot)), a
 little to the right of them, and they pause the playback and step through the
 frames:
 
@@ -979,6 +984,6 @@ the next.
 
 ## What comes next {#what-comes-next}
 
-Play runs the frames and you watch them. In [Selection](selection.qmd) you use
-the pointer instead: drag across a group of points, and the plot dims the ones
-you did not choose.
+Play runs the frames and you watch them. In the [Selection](selection.qmd)
+chapter you use the pointer instead: drag across a group of points, and the plot
+dims the ones you did not choose.

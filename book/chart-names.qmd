@@ -2,9 +2,9 @@
 
 gog has no chart-type atoms: a histogram is a sentence, not a word. But people
 look for plots by name, so this appendix is the index of names. It is the one
-place organized by chart name. The [cookbook](parts/cookbook.qmd) covers
-the same plots organized by question, which is usually the better place to
-start.
+place organized by chart name. The same plots are organized by question in
+[Part IV, The cookbook](parts/cookbook.qmd), and that part is usually the better
+place to start.
 
 Most column names in these sentences are placeholders, such as `a`, `b`,
 `category` and `measure`. Replace them with columns from your own table. Some
@@ -173,8 +173,9 @@ the entry gives the sentence and what to know about it.
 If the name you are looking for is in neither table, it is usually one of the
 listed plots with a different mark, transform or setting. Ask what question the
 chart answers, and start from the [cookbook](parts/cookbook.qmd). If the name
-is one of ggplot2's function names, the [phrasebook](phrasebook.qmd) gives the
-gog sentence for each call, and [Coverage](coverage.qmd) says which of those
-plots gog draws at all. Each plot that gog does not draw is in one of four
+is one of ggplot2's function names, the appendix [The ggplot2
+phrasebook](phrasebook.qmd) gives the gog sentence for each call. The
+appendix [Coverage, both directions](coverage.qmd) says which of those plots gog
+draws at all. Each plot that gog does not draw is in one of four
 groups there: refused, the host language's job, missing with the direction
 settled, and not decided either way.

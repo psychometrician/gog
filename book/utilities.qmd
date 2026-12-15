@@ -21,7 +21,7 @@ underscore, exactly as `render_svg` does. The difference between them is where
 each one is written. A word of the grammar is written inside a sentence with `+`
 or `*`. None of the six functions below is joined that way: five take a finished
 sentence, and `gog_table()` only makes a table for `data()` to name. That is why
-none of them appears in [The kernel card](kernel-card.qmd).
+none of them appears in the appendix [The kernel card](kernel-card.qmd).
 
 | | What it gives you |
 |---|---|
@@ -193,8 +193,8 @@ the screen does not show it, but anyone who opens the page's code can read it.
 One more kind of plot carries the table, although the browser does not draw
 that plot a second time. It is a flat plot that draws each mark at its own row's
 values, such as a scatterplot. Resting the pointer on a mark shows the values of
-the mark's row, as [Pointing at a mark](selection.qmd#pointing-at-a-mark)
-explains, so the page needs the rows. When a plot of this kind has more than
+the mark's row, as the section
+[Pointing at a mark](selection.qmd#pointing-at-a-mark) explains, so the page needs the rows. When a plot of this kind has more than
 20,000 rows, the page carries no copy, and its marks show no values. A brushed
 plot, a plot with `card`, a cube and a globe carry their copy at any size.
 
@@ -214,8 +214,8 @@ weight."*
 That sentence names a brush, and its plot has one point for each row. Either
 one is enough for the web edition of this page to carry a copy of the table. The copy has two columns, `weight` and `patient`, because the
 sentence names those two. The `email` column is not in that copy at all. In the
-web edition, the plot has a `show rows` button under it, which
-[Selection](selection.qmd) explains. The table that button opens lists the same
+web edition, the plot has a `show rows` button under it, which the
+[Selection](selection.qmd) chapter explains. The table that button opens lists the same
 two columns.
 
 An SVG file never carries the table, even when its sentence names a brush.
@@ -357,7 +357,7 @@ The [Play](play.qmd) chapter shows that refusal. It also explains why gog writes
 no video.
 
 `save_gif()` draws at most a million shapes, counting all its frames together,
-the limit [`save_png()`](#save_png) describes.
+the limit described in the section [`save_png()`](#save_png).
 
 ## `save_png()` {#save_png}
 
@@ -460,8 +460,8 @@ The file is in JSON, a plain-text format for structured data, so any text editor
 can open it. Like `save_svg()`, it takes the plot and a path, and the path ends
 in `.json`.
 
-The code below saves the histogram of `patients` from
-[What the file carries](#what-the-file-carries). Then it searches the file for
+The code below saves the histogram of `patients` from the
+section [What the file carries](#what-the-file-carries). Then it searches the file for
 the same four pieces of text as that section:
 
 ```{r}
@@ -548,9 +548,10 @@ own work. When the data is yours, read it with your usual tool, such as
 A CSV file records each value but never what kind of value it is. A column of
 `01`, `02`, `03` looks like numbers, so it is read as 1, 2, 3, and the leading
 zeros are lost. The book lists the columns in its tables that hold labels like
-these, and `gog_table()` keeps each of them as text by itself; [Labels that look
-like numbers](book-data.qmd#labels-that-look-like-numbers) names them. To keep
-any other column as text, list it in `gog_table()`'s second argument, `text`.
+these, and `gog_table()` keeps each of them as text by itself; the section [Labels that
+look like numbers](book-data.qmd#labels-that-look-like-numbers) names
+them. To keep any other column as text, list it in `gog_table()`'s second
+argument, `text`.
 
 The chapter [The book's data](book-data.qmd) explains this function in full. It lists every
 shared table in the book and shows the call in each of the four languages.
@@ -591,5 +592,5 @@ and step through its frames ([Play](play.qmd#what-the-page-adds)). A brushed
 plot adds a line of controls for its selection
 ([Selection](selection.qmd#what-the-page-adds)), and a plot in the cube adds a
 line for its viewing angle ([Space](space.qmd#turning-the-plot-yourself)).
-The line of buttons under every plot is introduced in [The buttons and the
-card](first-plot.qmd#the-boxes-under-every-plot).
+The line of buttons under every plot is introduced in the section
+[The buttons and the card](first-plot.qmd#the-boxes-under-every-plot).

@@ -6,11 +6,10 @@ source("R/setup.R")
 ```
 
 If you already write R, Python, Julia or JavaScript in an editor, you need only
-the one command in [Installing gog](index.qmd#installing-gog). Then read
-[A first plot](first-plot.qmd). This chapter is for you if one of these
-languages is new to you, or if you have never installed one on your own
-computer. It shows every step, from installing the language to drawing your
-first plot.
+the one command in the preface's section [Installing gog](index.qmd#installing-gog). Then read the chapter [A first plot](first-plot.qmd). This chapter is
+for you if one of these languages is new to you, or if you have never installed
+one on your own computer. It shows every step, from installing the language to
+drawing your first plot.
 
 gog is a **package**: a set of words and functions that you add to a language
 after you install the language. You need only one of the four languages, so
@@ -23,8 +22,8 @@ it as the plots in the web edition of this book. You make and run a notebook
 the same way in all four languages.
 
 First read the next three sections. Then read the section for your language.
-If your language is JavaScript, also read [The JavaScript notebook, line by
-line](#the-javascript-notebook-line-by-line). Last, read the final three
+If your language is JavaScript, also read the section [The JavaScript
+notebook, line by line](#the-javascript-notebook-line-by-line). Last, read the final three
 sections. They show how to run the book's other examples and add this book's
 colors to your editor, and they say where to go next. Adding the colors is
 optional.
@@ -165,8 +164,8 @@ These four steps install R, gog and R's kernel, and draw the plot in R.
 2. **Install gog and R's kernel.** Start R. On a Mac or on Linux, type `R` in
    VS Code's terminal, and press Enter. On Windows, open R from the Start menu
    instead. R shows its prompt, `>`, which means that R is waiting for a line.
-   On Linux, R builds gog's engine during the install, so first read what
-   [Installing gog](index.qmd#installing-gog) says it needs on Linux. Type these
+   On Linux, R builds gog's engine during the install, so first read what the
+   section [Installing gog](index.qmd#installing-gog) says it needs on Linux. Type these
    two lines, and press Enter after each:
 
    ```r
@@ -177,13 +176,13 @@ These four steps install R, gog and R's kernel, and draw the plot in R.
    The first line installs gog and IRkernel, which is R's kernel. If R asks
    whether to install from sources, answer no. The second line adds the kernel
    to Jupyter. If it stops with a message that *jupyter-client has to be
-   installed*, R cannot find Jupyter. Then go back to step 3 of
-   [Jupyter](#jupyter), and run the second line again. When both lines have
+   installed*, R cannot find Jupyter. Then go back to step 3 of the
+   section [Jupyter](#jupyter), and run the second line again. When both lines have
    run, type `q()` to leave R. If R asks *Save workspace image?*, answer no.
 
    After you install a new version of R, run the two lines again.
-3. **Make a notebook.** Make it as [Making a notebook](#making-a-notebook)
-   shows, and choose the kernel named R.
+3. **Make a notebook.** Make it as the section
+   [Making a notebook](#making-a-notebook) shows, and choose the kernel named R.
 4. **Draw the plot.** In the first cell, type these three lines, and press
    Shift+Enter:
 
@@ -198,7 +197,7 @@ These four steps install R, gog and R's kernel, and draw the plot in R.
    your notebook these names are gog's. It is a message, not an error. Then the
    plot appears under the cell.
 
-The chapter [R](bindings/r.qmd) covers what is different in R, such as where a
+The [R](bindings/r.qmd) chapter covers what is different in R, such as where a
 plot appears when you work outside a notebook.
 
 ## Python {#start-in-python}
@@ -209,8 +208,8 @@ plot in Python.
 1. **Prepare the editor.** In the Extensions view, install the extension named
    Python, published by Microsoft. It lets VS Code find the Python you
    installed.
-2. **Make a notebook.** Make it as [Making a notebook](#making-a-notebook)
-   shows. Python's kernel is the Python that runs the notebook's cells, so
+2. **Make a notebook.** Make it as the section
+   [Making a notebook](#making-a-notebook) shows. Python's kernel is the Python that runs the notebook's cells, so
    choose the Python you installed. It may be listed under *Python
    Environments*. If the list shows more than one Python, choose the one with
    the highest version number.
@@ -235,8 +234,8 @@ plot in Python.
 
    The plot appears under the cell.
 
-In Python, a column is written `col.gdp`, not `gdp`. The chapter
-[Python](bindings/python.qmd) explains why. It also shows how to see a plot
+In Python, a column is written `col.gdp`, not `gdp`. The
+[Python](bindings/python.qmd) chapter explains why. It also shows how to see a plot
 from a Python file that is not a notebook, a file whose name ends in `.py`.
 
 ## Julia {#start-in-julia}
@@ -261,8 +260,8 @@ Julia.
    IJulia is Julia's kernel, and installing it also adds the kernel to
    Jupyter. This can take a few minutes. It has finished when the terminal
    shows `julia>` again. Then type `exit()` to leave Julia.
-3. **Make a notebook.** Make it as [Making a notebook](#making-a-notebook)
-   shows, and choose the kernel whose name starts with Julia. The rest of its
+3. **Make a notebook.** Make it as the section
+   [Making a notebook](#making-a-notebook) shows, and choose the kernel whose name starts with Julia. The rest of its
    name is Julia's version.
 4. **Draw the plot.** In the first cell, type these four lines, and press
    Shift+Enter:
@@ -279,18 +278,18 @@ Julia.
 
 Julia already uses ten of gog's words, such as `count` and `size`, for its own
 functions. The second line says that in your notebook these ten words are
-gog's.
-[Ten names Julia already uses](bindings/julia.qmd#names-julia-already-uses)
-explains it. In Julia, a column is written `:gdp`. The chapter
-[Julia](bindings/julia.qmd) covers the rest.
+gog's. The
+section
+[Ten names Julia already uses](bindings/julia.qmd#names-julia-already-uses) explains it. In Julia, a column is written `:gdp`. The
+[Julia](bindings/julia.qmd) chapter covers the rest.
 
 ## JavaScript {#start-in-javascript}
 
 gog's JavaScript package runs in Node.js, a program that runs JavaScript
 outside a web browser. In a notebook, a program named tslab runs each cell with
 Node.js. Jupyter lists it as the kernel named JavaScript. These five steps
-install Node.js, tslab and gog, and draw the plot in JavaScript. [The
-JavaScript notebook, line by line](#the-javascript-notebook-line-by-line)
+install Node.js, tslab and gog, and draw the plot in JavaScript. The section
+[The JavaScript notebook, line by line](#the-javascript-notebook-line-by-line)
 explains each line of the first cell.
 
 1. **Install Node.js.** Download the version marked LTS from
@@ -322,8 +321,8 @@ explains each line of the first cell.
    describes the kernel. The kernel starts the copy of tslab that step 2 put in
    this folder. So if you move or delete this folder, do steps 2 and 3 again in
    the folder you use next.
-4. **Make a notebook.** Make it as [Making a notebook](#making-a-notebook)
-   shows, and choose the kernel named JavaScript.
+4. **Make a notebook.** Make it as the section
+   [Making a notebook](#making-a-notebook) shows, and choose the kernel named JavaScript.
 5. **Draw the plot.** In the first cell, type these three lines, and press
    Shift+Enter:
 
@@ -362,7 +361,7 @@ buttons. Without `show()`, the cell prints only a short line,
 joins the words of a plot. JavaScript does not let a package change what `+`
 does, so the words go inside `plot()`, separated by commas. A column is written
 `col.gdp`, not `gdp`, and `col` is one of the words in the import line. The
-chapter [JavaScript](bindings/javascript.qmd) explains the other ways
+[JavaScript](bindings/javascript.qmd) chapter explains the other ways
 JavaScript writes a sentence.
 
 A cell that stops with an error keeps none of the names it makes, not even the
@@ -404,8 +403,8 @@ show(plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.contin
 ## Coloring gog in your editor {#coloring-gog-in-your-editor}
 
 The code in this book shows gog's words in colors, one color for each kind of
-word. [The colors of the code](grammar.qmd#the-colors-of-the-code) explains
-them. You can have the same colors in your editor. One extension for VS Code,
+word. The section [The colors of the code](grammar.qmd#the-colors-of-the-code)
+explains them. You can have the same colors in your editor. One extension for VS Code,
 and for Positron, an editor for R and Python built on VS Code, colors gog's
 words the way this book does. It is free, and its
 name is *gog: Grammar of Graphics*.
@@ -476,9 +475,9 @@ When the pointer rests on one of gog's words in a gog sentence, your editor
 shows its usual help for that word, and the extension adds one line to it. The
 line links to the place in this book that teaches the word. For `point`, the
 line reads "gog mark · read about `point` in the gog book", and the link opens
-the chapter [Point](marks/point.qmd). Each mark links to its own chapter. Every
+the [Point](marks/point.qmd) chapter. Each mark links to its own chapter. Every
 other word links to the chapter or the section that teaches it. For example,
-`bin` links to its section in [Counting and density](counting.qmd#bin-histogram).
+`bin` links to the Counting and density chapter's section [`bin`: histogram](counting.qmd#bin-histogram).
 
 ### Suggesting columns {#suggesting-columns}
 
@@ -523,5 +522,5 @@ color.
 
 ## What comes next {#what-comes-next}
 
-Your computer now draws the first plot. [A first plot](first-plot.qmd) begins
-the book's teaching with the same plot, and reads it word by word.
+Your computer now draws the first plot. The chapter [A first plot](first-plot.qmd)
+begins the book's teaching with the same plot, and reads it word by word.

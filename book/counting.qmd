@@ -92,8 +92,8 @@ five bins and bins five years wide are very different plots.
 
 A width also decides where the bins start: every edge is a multiple of the
 width. The five-year bins above therefore run from 35 to 40, from 40 to 45, and
-so on, not from the smallest value, 39.6.
-[Where the bin edges fall](marks/bar.qmd#where-the-bin-edges-fall) explains
+so on, not from the smallest value, 39.6. The
+section [Where the bin edges fall](marks/bar.qmd#where-the-bin-edges-fall) explains
 why, and how ggplot2 places its edges instead.
 
 ### Choosing a width {#choosing-a-width}
@@ -155,8 +155,8 @@ number of possible values: `bin(width = 3)` puts three values, such as 9, 10 and
 11, in each of nine bins. For one bar per value, use [`bar * count`](#count-frequency-aggregation),
 which counts the rows at each value instead of binning them.
 
-Two kinds of axis treat a width differently. A time axis refuses a width, as
-[What a time axis refuses](scales.qmd#what-a-time-axis-refuses) shows, so give
+Two kinds of axis treat a width differently. A time axis refuses a width, as the
+section [What a time axis refuses](scales.qmd#what-a-time-axis-refuses) shows, so give
 the number of bins there. On a log axis the bins are cut on the logarithms, so
 a width counts powers of the base. In the default base 10, `bin(width = 1)`
 makes bins from 100 to 1,000 and from 1,000 to 10,000. In base 2, each bin
@@ -262,11 +262,11 @@ continent, with the viridis palette."*
 Each continent gets a row of cells, and every row is cut on the same edges, so
 you can compare the continents by reading straight down. It is a distribution
 per category shown as shade rather than as height, which is why five of them fit
-where one histogram would go. It answers the question a
-[ridgeline](#one-transform-four-readings) answers, a distribution for each
+where one histogram would go. It answers the same question as a
+[ridgeline](#one-transform-four-readings), a distribution for each
 category, with shade in place of height. A histogram or a frequency polygon for
-each continent would show the same spread as bars or as a line. The [Zone
-chapter](marks/zone.qmd) explains this plot, the heatmap and the tile plot below
+each continent would show the same spread as bars or as a line. The [Zone](marks/zone.qmd)
+chapter explains this plot, the heatmap and the tile plot below
 with one rule.
 
 ### Which mesh: `tiling` {#which-mesh-tiling}
@@ -289,7 +289,7 @@ gdp on a log scale, y is life."*
 A tiling means nothing to a bin that cuts one axis, since there the cells are
 intervals and an interval has no shape, so gog refuses
 `bar * bin(tiling = "hex")`, and the message offers `zone * bin(tiling = "hex")`
-instead. The [Zone chapter](marks/zone.qmd) works through both meshes, including
+instead. The [Zone](marks/zone.qmd) chapter works through both meshes, including
 why an empty cell is left unpainted.
 
 ## `count`: counting rows in each category {#count-frequency-aggregation}
@@ -425,9 +425,9 @@ proportion, largest first."*
 
 To sort by the shares, name the column the transform writes, `proportion`. A
 column of numbers from your table, such as `gdp`, is refused in `order()` after
-`proportion`, as
-[Your table's columns after a transform](transforms.qmd#your-tables-columns-after-a-transform)
-explains.
+`proportion`, as the
+section
+[Your table's columns after a transform](transforms.qmd#your-tables-columns-after-a-transform) explains.
 
 `proportion` also works on two axes, as `count` does, so `zone * proportion`
 reads a tile plot as shares (see [Zone](marks/zone.qmd)).
@@ -483,8 +483,9 @@ bins a plain `bar * bin` cuts. This is the first sentence in this chapter with
 two transforms. Write them in the order they are computed, `bin` first and then
 `proportion`, so the sentence reads in the order of the work. Either order draws
 the same picture ([One fixed place, and one free
-order](operators.qmd#one-fixed-place-and-one-free-order)), and [Chaining
-transforms](transforms.qmd#chaining-transforms) explains which pairs work together.
+order](operators.qmd#one-fixed-place-and-one-free-order)), and the section [Chaining
+transforms](transforms.qmd#chaining-transforms) explains which pairs work
+together.
 Below, all the gapminder years and 2007 alone are
 cut into the same 5-year bins and drawn on one scale, from 0 to 0.3. Each
 sentence names `y(proportion)` only to give it those limits; without them,
@@ -542,7 +543,7 @@ The text layer's rows hold two columns. `proportion` holds each continent's
 share, and `population` still holds the column that `sum` adds up. So
 `label(population, short = TRUE)` prints each continent's population on its bar,
 with M for millions and B for billions (a thousand millions), as in
-[Text](marks/text.qmd):
+the [Text](marks/text.qmd) chapter:
 
 ```{r}
 data(gapminder_2007) + bar * sum * proportion + x(continent) + y(population) +
@@ -589,8 +590,8 @@ Use it with some care. The curve is an estimate, harder to relate back to the
 rows than a histogram, and it assumes the values are continuous, smooth and
 unbounded [@wickham2016ggplot2]. A column with a floor breaks the assumption of
 no bounds. GDP per person cannot go below zero, but the curve goes below zero.
-[A lowest or highest possible value](#a-lowest-or-highest-possible-value) draws
-that curve and shows how to fix it. When in doubt, draw the histogram beside it.
+The section [A lowest or highest possible value](#a-lowest-or-highest-possible-value)
+draws that curve and shows how to fix it. When in doubt, draw the histogram beside it.
 
 Combine it with `line` to draw a smooth density curve:
 
@@ -648,7 +649,7 @@ derived by density, y is life."*
 
 Every mark that takes a counting transform reads it this way, so a `line`, a
 `step` and an `area` turn on their side as a `bar` does. This is how a density
-is drawn beside a scatter of the same column, in [the marginal
+is drawn beside a scatter of the same column, in the section [The marginal
 plot](composition.qmd#the-marginal-plot).
 
 Bind two positions instead of one and `density` estimates the density across
@@ -762,7 +763,7 @@ mirrored parts add the most height there.
 
 An upper limit works the same way: `limits = c(NA, 1)` on a column of shares
 stops the curve at 1. Only a limit you write folds the curve. When a density
-shares an axis with another plot, as in [the marginal
+shares an axis with another plot, as in the section [The marginal
 plot](composition.qmd#the-marginal-plot), gog sets that axis from the smallest to
 the largest value in the table, and the curve is cut at those ends rather than
 folded.
@@ -862,9 +863,9 @@ rather than ignoring it:
 | `compare` | what a violin's width means | `"count"` | slot |
 | `reach` | how far each shape reaches from its slot's line, in slots | 0.4 | slot |
 
-[Choosing the bandwidth](#choosing-the-bandwidth) draws `adjust` and
-`bandwidth`, and [How many places](#how-many-places-places), next, draws
-`places`.
+The section [Choosing the bandwidth](#choosing-the-bandwidth) draws `adjust` and
+`bandwidth`. `places` is drawn in the next section, [How many places:
+`places`](#how-many-places-places).
 
 `bandwidth` is a length in one column's units. A field spreads over two columns
 that measure different quantities, here dollars and years, so one number cannot
@@ -914,7 +915,7 @@ beside the same compared by shape."*
 With `"count"`, Africa's violin covers the largest area, for its 52 countries,
 and Oceania's the smallest, for its 2. With `"shape"`, every violin covers the
 same area, so Oceania's, whose two countries are one year apart, is the widest.
-[What the width
+The section [What the width
 means](marks/ribbon.qmd#what-the-width-means) explains both.
 
 `reach` says how far each shape reaches from its slot's line, measured in
@@ -933,7 +934,7 @@ data(gapminder_2007) + area * density(reach = 1.5) + x(life) + y(continent) +
 y is continent."*
 
 Each ridge now reaches one and a half slots at its highest, and Europe's peak
-rises into Asia's row. [Letting the ridges
+rises into Asia's row. The section [Letting the ridges
 overlap](marks/ribbon.qmd#letting-the-ridges-overlap) explains how the axis
 grows to hold them.
 
@@ -991,10 +992,11 @@ On a field, the work grows with the square of `places`, because the field is
 computed on a grid. `places = 128` computes 128 × 128 = 16,384 points of the
 grid, four times the 64 × 64 of the default. A `zone` draws one cell for each
 rectangle of the grid, and a `surface` one face, so the file grows the same
-way. For the heatmap of the iris flowers in
-[the zone chapter](marks/zone.qmd#cells-the-data-estimated-zone-density), the
-plot is about 0.5 MB at the default, 2.2 MB at 128 places and 8.9 MB at 256. The
-same field as a `surface` is about three times as large: 1.6, 6.4 and 26 MB. A
+way. For the heatmap of the iris flowers in the
+section
+[Cells the data estimated: `zone * density`](marks/zone.qmd#cells-the-data-estimated-zone-density), the plot is about 0.5 MB at the default, 2.2 MB at 128 places and
+8.9 MB at 256. The same field as a `surface` is about three times as large: 1.6,
+6.4 and 26 MB. A
 page with a few plots of that size is slow to open and to scroll. Levels stay
 small. A `path * density` draws one ring for each level, and a
 `zone * density(levels = 8)` one band, so more places add no shapes, only more
@@ -1058,8 +1060,8 @@ The curve does not depend on the bins, so it is the same line in all four plots.
 A narrow bin holds few rows, so neighboring bars can differ widely. Wider bins
 hold more rows, so their heights stay closer to the curve, but they show the
 peak less exactly. With 5 bins, the tallest bar runs from about 74 to 83 years,
-while the curve peaks at about 75. [Choosing a width](#choosing-a-width) shows
-how to choose one.
+while the curve peaks at about 75. The section
+[Choosing a width](#choosing-a-width) shows how to choose one.
 
 `bin` decides the bars here, and this layer draws no curve, so gog refuses the
 parameters that shape a curve, such as `adjust` and `bandwidth`. The message
@@ -1079,8 +1081,8 @@ side with `dodge`.
 
 With two positions, `zone * bin * density` divides each cell's count by the
 number of rows and by the cell's area. Here are the earthquakes near Fiji, shown
-in [Choosing a width](#choosing-a-width), cut into cells about 2 degrees wide and
-2.5 degrees tall:
+in the section [Choosing a width](#choosing-a-width), cut into cells about 2
+degrees wide and 2.5 degrees tall:
 
 ```{r}
 data(quakes_fiji) + zone * bin * density + x(east) + y(north)
@@ -1244,7 +1246,7 @@ data(maunga_whau) + path * contour(at = 200) + x(east) + y(north) +
 
 `at` also draws a curve given by an equation. The `descent_surface` table
 holds the values of one function, the loss 0.5 × w1² + 5 × w2², at each
-crossing of a grid of two weights, `w1` and `w2`.
+crossing of a grid of two weights, `w1` and `w2`. The section
 [A layer on the floor](space.qmd#a-layer-on-the-floor) uses it to show gradient
 descent:
 
@@ -1305,5 +1307,6 @@ heights becomes lines of equal height.
 ## What comes next {#what-comes-next}
 
 A counting transform makes its own measurement and reads no second column.
-[Fits and summaries](summaries.qmd) teaches the transforms that do read one,
-and asks how one column changes with another and what is typical of each group.
+The [Fits and summaries](summaries.qmd) chapter teaches the transforms that do
+read one, and asks how one column changes with another and what is typical of
+each group.

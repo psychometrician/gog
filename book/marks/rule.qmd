@@ -78,9 +78,10 @@ continent means, colored firebrick, split into panel columns by continent."*
 Each panel shows only its own continent's row of `continent_means`: the line is
 drawn at 54.8 years in Africa and at 77.6 in Europe. A rule's values are placed
 on the axis like any other column's, on a log scale too. In polar the same rule
-becomes a ring, as [In polar](#in-polar-the-ring-and-the-spoke) shows.
+becomes a ring, as the
+section [In polar: the ring and the spoke](#in-polar-the-ring-and-the-spoke) shows.
 
-A rule takes no transform, so it cannot compute a reference for you. [What it
+A rule takes no transform, so it cannot compute a reference for you. The section [What it
 refuses](#what-it-refuses) shows that refusal. Which reference you need decides
 which mark you write:
 
@@ -114,9 +115,8 @@ pulled down by the countries with the shortest lives.
 
 A sloped reference line, such as the one R draws with `abline(lm(y ~ x))`, is
 not a rule, because its height changes along `x`. In gog it is `line *
-straight`, the least-squares line through the points, which [`straight`: the
-least-squares line](../summaries.qmd#straight-the-least-squares-line)
-explains:
+straight`, the least-squares line through the points, explained in the section [`straight`: the
+least-squares line](../summaries.qmd#straight-the-least-squares-line):
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
@@ -218,7 +218,7 @@ is on.
 
 `style(reach = )` takes one of three words. `panel` is the default and draws
 the whole line. `edge` draws the short tick in the plot above, and `far_edge`
-draws it on the opposite edge, as [The opposite edge](#the-opposite-edge)
+draws it on the opposite edge, as the section [The opposite edge](#the-opposite-edge)
 shows. A tick's length comes from the panel: 3.5 percent of the panel's height, or of
 its width for a rug up the side. It is never less than 4 pixels and never more
 than 14. The minimum keeps a tick visible in a small facet, and the maximum
@@ -236,8 +236,8 @@ margin of a plot that already shows something else. You read the spread of
 
 A second plot can show the same spread. Here a histogram of `gdp`, cut into 30
 bins by `bin(30)`, is drawn under the scatter, and the two plots share one
-`gdp` axis. [Composition](../composition.qmd) shows how plots are put together
-this way.
+`gdp` axis. The [Composition](../composition.qmd) chapter shows how plots are put
+together this way.
 
 ```{r}
 (data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -279,7 +279,7 @@ firebrick, with reach edge."*
 
 Each rug names one axis, and both read the scatter's table. A single `rule`
 layer that names both is refused, because a rule draws one line per row, placed
-by one column. The message suggests two layers, one per axis, as [What it
+by one column. The message suggests two layers, one per axis, as the section [What it
 refuses](#what-it-refuses) shows.
 
 The left edge shows a different distribution from the bottom edge. The ticks
@@ -352,9 +352,8 @@ countries there are European.
 
 ## Coloring the lines {#coloring-the-lines}
 
-The three threshold lines in the plot under [A line at a
-threshold](#a-line-at-a-threshold) are all drawn alike, and nothing says what
-each one stands for. Give each line its own color instead, and the
+The plot in the section [A line at a threshold](#a-line-at-a-threshold) draws
+its three threshold lines alike, and nothing says what each one means. Give each line its own color instead, and the
 legend prints the band's name beside that color.
 A rule draws one line per row of its table, so `color` gives each row its own
 color. `life_bands` has a `band` column naming each threshold, and that is the
@@ -486,7 +485,7 @@ like this is one of the most common reasons to draw a rule. On the left, a zone 
 `life_bands` on top. On the right, a zone shades incomes below $5,000 and runs
 up the panel, with a rule at $5,000. Each one-row table is written inside the
 sentence. Up the panel, the two columns are `start` and `end`, written by name,
-as [A band up the panel](zone.qmd#a-band-up-the-panel) explains:
+as the section [A band up the panel](zone.qmd#a-band-up-the-panel) explains:
 
 ```{r}
 (data(data.frame(lower = 60, upper = 70), name = "sixties") +
@@ -517,9 +516,9 @@ The dashed rules lie exactly on the zones' edges, because both marks read
 their positions from data. The edges rescale with the axis and keep the same
 values in every facet. Each zone is written *first*, and layers are drawn in the
 order they are written, so the points are drawn over it. The left zone holds the
-16 countries between 60 and 70, the thin stretch between the two groups in [The
-other axis](#the-other-axis). The right zone holds the 66 countries below
-$5,000, the solid block of ticks in [A rug of ticks](#a-rug-of-ticks).
+16 countries between 60 and 70, the thin stretch between the two groups in the
+section [The other axis](#the-other-axis). The right zone holds the 66 countries
+below $5,000, the solid block of ticks in the section [A rug of ticks](#a-rug-of-ticks).
 
 ## In polar: the ring and the spoke {#in-polar-the-ring-and-the-spoke}
 
@@ -533,7 +532,7 @@ rule that spans the angle is a ring, and one that spans the radius is a spoke:
 a straight line from the center to the rim, the outer edge of the circle. The
 [Polar](../polar.qmd) chapter explains how the circle itself is built.
 
-`winds` is a table made for this book, introduced in [The book's
+`winds` is a table made for this book, introduced in the chapter [The book's
 data](../book-data.qmd). Each row is one observation of the wind, with its
 compass `direction` and its `speed` in kilometers per hour. `speed_target`
 holds one target speed, 15 km/h:
@@ -608,8 +607,8 @@ Neither shape needs anything special in the sentence you write. You write the
 ring and the spoke as you write a straight rule, and gog takes the axis from the
 column in the rule's table: the ring's table holds `speed`, a radius, and the
 spoke's holds `direction`, an angle. In a cube a rule is a plane, and gog
-refuses to draw it. The section [Blocked, and not
-built](../space.qmd#what-the-cube-blocks) in Space explains why.
+refuses to draw it. The Space chapter explains why, in its section [Blocked, and
+not built](../space.qmd#what-the-cube-blocks).
 
 A rug can show which directions the wind comes from most often. `winds` also
 has `bearing`, the direction of each observation in degrees, counted clockwise
@@ -658,8 +657,8 @@ position, to group by or to put its result on, and a rule reads only one. To
 draw a value computed from the rows, write a mark that takes the transform:
 `line * mean` joins the means of the groups. For a band between a low column
 and a high column you already have, write `ribbon * bounds` or `zone * bounds`.
-The [line](line.qmd), [ribbon](ribbon.qmd) and [zone](zone.qmd) chapters draw
-them. [What it refuses](#what-it-refuses) shows `rule * mean` refused.
+The [Line](line.qmd), [Ribbon](ribbon.qmd) and [Zone](zone.qmd) chapters draw
+them. The section [What it refuses](#what-it-refuses) shows `rule * mean` refused.
 
 ## What you can set {#what-you-can-set}
 
@@ -667,8 +666,9 @@ A threshold line has to look different from the data it crosses. Its color, its
 pattern, its width and its opacity can each be set for the whole layer. Each can
 also come from a column, as `color(band)` and `size(countries)` did above: a
 categorical column for color and pattern, a continuous one for width and
-opacity. Each mark takes its own settings. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a rule's settings, with the values each accepts:
+opacity. Each mark takes its own settings. The [Setting vs mapping](../style.qmd)
+chapter shows how a setting differs from mapping a column. These are a rule's
+settings, with the values each accepts:
 
 ```{r}
 #| echo: false
@@ -705,7 +705,7 @@ one row with life 70: a rule colored steelblue, with pattern dotted and size
 opacity 0.25."*
 
 A rule is a stroke, so `pattern` takes the five **stroke patterns**, `solid`
-among them. `style(pattern = "hatch")` is refused, as [What it
+among them. `style(pattern = "hatch")` is refused, as the section [What it
 refuses](#what-it-refuses) shows.
 `"hatch"` is a fill texture, for a filled region. [`bar`](bar.qmd),
 [`area`](area.qmd), [`box`](box.qmd) and [`ribbon`](ribbon.qmd) take it, and so
@@ -713,12 +713,14 @@ does [`zone`](zone.qmd), the next chapter.
 
 What a rule refuses follows from the same geometry. There is no `shape`,
 because `shape` chooses the symbol a point is drawn with, such as a circle or a
-square, and a line is not drawn with one. There is no border either. [What it
+square, and a line is not drawn with one. There is no border either. The section [What it
 refuses](#what-it-refuses) shows both refused.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -747,7 +749,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 ```
 
 The message suggests two layers, one per axis. Add `style(reach = "edge")` to
-each, and they are the two rugs under [The other axis](#the-other-axis).
+each, and they are the two rugs in the section [The other axis](#the-other-axis).
 
 A rule takes no transform either. A statistic such as `mean` summarizes one
 axis for each value of the other, and a rule reads only one position:
@@ -759,7 +761,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 ```
 
 The message says to compute the value yourself and give the rule a table of the
-results, with one row per line. [A line at a
+results, with one row per line. The section [A line at a
 threshold](#a-line-at-a-threshold) does this for each continent's mean.
 
 A rule has no border either. A border is the outline of a filled shape, and a
@@ -803,5 +805,5 @@ no transform, so a mean you want to mark goes in a table of its own.
 ## What comes next {#what-comes-next}
 
 A rule marks one value. Its width is measured in pixels rather than in data.
-[Zone](zone.qmd) shades a rectangle. With two values on one axis, it is a block
-across the panel, the filled form of a rule.
+The [Zone](zone.qmd) chapter comes next. A zone shades a rectangle. With two
+values on one axis, it is a block across the panel, the filled form of a rule.

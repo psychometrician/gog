@@ -39,8 +39,8 @@ are shown, not run. In
 your own code, one import line names the words you use
 ([Installing and loading gog](#installing-gog)). The blocks on this page leave
 that import line out, and also the line that reads the table:
-`const gapminder_2007 = await gog_table("gapminder_2007");`. [The JavaScript
-notebook, line by line](../getting-started.qmd#the-javascript-notebook-line-by-line)
+`const gapminder_2007 = await gog_table("gapminder_2007");`. The section [The
+JavaScript notebook, line by line](../getting-started.qmd#the-javascript-notebook-line-by-line)
 shows a whole cell that runs, and explains each of its lines.
 
 JavaScript imports only the names you list, and none of gog's names is already
@@ -104,8 +104,8 @@ A gog sentence is a list of words, and in JavaScript it is a list of arguments.
 A comma only separates the arguments, and `plot()` joins the words it receives,
 exactly as `+` joins them in R. A named argument is written differently: it goes
 into an object at the end of the call.
-[The section on named arguments](#a-named-argument-is-one-trailing-object),
-below, explains it in full.
+It is explained in full below, in the section [A named argument is one trailing
+object](#a-named-argument-is-one-trailing-object).
 
 ```{r}
 #| echo: false
@@ -120,8 +120,9 @@ js_plot("plot(data(gapminder_2007), point, x(col.gdp, { scale: 'log' }), y(col.l
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
 continent."*
 
-Those are the words of [A first plot](../first-plot.qmd) without its title, in
-the same order, and the sentence under the plot reads the same. Where you write
+Those are the words of the last plot in the chapter
+[A first plot](../first-plot.qmd), in the same order but without the plot's
+title, and the sentence under the plot reads the same. Where you write
 a word still decides its scope ([Encoding scope](../encoding-scope.qmd)). A
 channel written after a mark belongs to that mark, and one written before any
 mark belongs to the plot. A mark with no position of its own reads the first
@@ -221,8 +222,8 @@ is life."*
 `beside` comes from an algebra of pictures published in 1982. Henderson's
 *Functional Geometry* [@henderson1982] combines pictures with `beside` and
 `above`. His `above(a, b)` and gog's `below(a, b)` draw the same picture, with
-`a` on top and `b` under it: `below(a, b)` places `b` below `a`. [Composition](../composition.qmd) gives the
-history. Both words also take an
+`a` on top and `b` under it: `below(a, b)` places `b` below `a`. The
+[Composition](../composition.qmd) chapter gives the history. Both words also take an
 arrangement, the result of an earlier `beside()` or `below()`, so one
 arrangement can hold another. `below(top, beside(main, right))` is a [marginal
 plot](../composition.qmd#the-marginal-plot), exactly as `top / (main | right)`
@@ -334,8 +335,9 @@ So `x(life, limits = c(37.5, 87.5))` in the text is
 `{ legend: false }`. A missing value in place of one limit lets the data set
 that end of the axis: `y(sales, limits = c(100, NA))` in the text is
 `y(col.sales, { limits: [100, null] })` in JavaScript. `ordered()` declares the order of a column's categories, as
-R's `factor()` does, and the [Data](../data.qmd#declaring-the-order-of-categories)
-chapter describes it. JavaScript is the one binding with this function, because
+R's `factor()` does, and the
+section
+[Declaring the order of categories](../data.qmd#declaring-the-order-of-categories) describes it. JavaScript is the one binding with this function, because
 JavaScript has no type for a category.
 
 ## The table, and its name {#the-table-and-its-name}
@@ -386,8 +388,8 @@ Two more things have a JavaScript spelling. A missing value can be `null`,
 left out, and gog says how many rows it left out. And the book's own tables
 come from `gog_table()`, which fetches them over the
 network. It returns a Promise, a JavaScript object that holds a value available
-only later, so you write `await` before it, as [The book's data](../book-data.qmd)
-shows.
+only later, so you write `await` before it, as the chapter
+[The book's data](../book-data.qmd) shows.
 
 A column can also be a typed array, such as a `Float64Array` or an
 `Int32Array`, which numeric libraries often return. A `BigInt` is JavaScript's
@@ -522,13 +524,13 @@ this chapter covers a plot on a web page, a table from a database, a map file,
 and building the engine from gog's source.
 
 `render_svg()` returns a plot as an SVG string: the drawing and nothing else.
-For a web page, `html_block()` returns the same drawing with
-[the buttons under every plot](../first-plot.qmd#the-boxes-under-every-plot).
+For a web page, `html_block()` returns the same drawing with the buttons under
+every plot ([The buttons and the card](../first-plot.qmd#the-boxes-under-every-plot)).
 Some plots also get a copy of the engine compiled for the browser, which redraws
 the plot as you turn or brush it. Three kinds of plot need it: a plot in the
-cube, a plot on the globe, and a plot with a brush. You meet these plots in
-[Space](../space.qmd), [Globe](../globe.qmd) and [Selection](../selection.qmd),
-and in the cube plots of [Network](../network.qmd).
+cube, a plot on the globe, and a plot with a brush. You meet these plots in the
+[Space](../space.qmd), [Globe](../globe.qmd) and [Selection](../selection.qmd)
+chapters, and in the cube plots of the [Network](../network.qmd) chapter.
 
 ```{r}
 #| echo: false
@@ -562,8 +564,8 @@ In a Jupyter notebook whose Jupyter kernel is tslab, `show(plot)` calls
 cells, and tslab runs them as JavaScript. There `show(plot)` puts the plot under
 the cell, with its buttons, and returns nothing. The command
 `npx grammar-of-graphics jupyter`, run in the folder where tslab is installed,
-adds that kernel to Jupyter. The JavaScript section of
-[Getting started](../getting-started.qmd#start-in-javascript) shows each step. Outside a
+adds that kernel to Jupyter. The Getting started chapter's section
+[JavaScript](../getting-started.qmd#start-in-javascript) shows each step. Outside a
 notebook, `show(plot)` saves the HTML as a page in your computer's folder for
 temporary files, and returns the page's path. Unlike Python's `plot.show()`, it
 opens no browser.
@@ -696,5 +698,5 @@ an engine you did not choose.
 ## What comes next {#what-comes-next}
 
 These four chapters are about spelling, and none of them changes what a
-sentence means. [The afterword](../afterword.qmd) ends the book with a
+sentence means. The [Afterword](../afterword.qmd) chapter ends the book with a
 ten-day challenge for you and the one goal the project has left.

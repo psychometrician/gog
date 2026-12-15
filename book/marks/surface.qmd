@@ -45,8 +45,8 @@ Three positions and a mark. There is no `space()` in that sentence and none is
 needed: binding `z` is what puts a plot in the cube, exactly as it is for a [3-D
 scatter](../space.qmd). A bare `space()` draws the same plot. Write
 `space(turn =, tilt =)` when you want a different angle. `z_label()` names the third axis, the way `x_label()`
-names the first, and [Space](../space.qmd#z_label-naming-the-third-axis)
-explains it.
+names the first. The Space chapter explains it, in its section
+[`z_label()`: naming the third axis](../space.qmd#z_label-naming-the-third-axis).
 
 ## One row per crossing {#one-row-per-crossing}
 
@@ -88,9 +88,9 @@ data(gapminder_2007) + surface + x(gdp) + y(life) + z(population)
 
 That refusal names the two sentences that *do* draw: a `point` with a `z` to
 draw each country, and `surface * density` for a **field** estimated from those
-points. A field is one value at every place on the plane. [The third geometry of
-one field](#the-third-geometry-of-one-field) draws `surface * density` for the
-iris flowers.
+points. A field is one value at every place on the plane. The section [The third
+geometry of one field](#the-third-geometry-of-one-field) draws
+`surface * density` for the iris flowers.
 
 Because a face needs all four of its corners, a gap in the grid is an
 **opening** in the sheet rather than a face drawn across it. The `peak` table is
@@ -131,16 +131,16 @@ stretches from one sample to the next and so claims every height *between* them,
 and between one category and the next there is nothing to claim. So a category
 on either position is refused.
 
-Numbers cut into cells are different, and a surface takes those, as [When each
-cell holds one value](#when-each-cell-holds-one-value) shows. Cut cells meet
+Numbers cut into cells are different, and a surface takes those, as the section [When
+each cell holds one value](#when-each-cell-holds-one-value) shows. Cut cells meet
 edge to edge, and the edge between two cells is itself a number on the axis.
 A category instead owns a **slot**, a share of the axis that is its own, and the
 line between two slots stands for no value at all. So gog draws a surface over
 cells cut from numbers, and refuses it over the slots of categories. The flat marks show the same difference: bars over
 categories have gaps between them, and the bars of a histogram touch.
 
-The refusal, shown in [What it refuses](#what-it-refuses), names the mark that
-does take a category on both positions: the [3-D
+The refusal, shown in the section [What it refuses](#what-it-refuses), names
+the mark that does take a category on both positions: the [3-D
 bar](../space.qmd#transforms-in-the-cube). A 3-D bar is *in* its slot and
 claims nothing about the space between slots. The `gm_eras` table has two rows
 for each of 142 countries, one for 1957 and one for 2007. The year is in two
@@ -213,8 +213,8 @@ sepal length, in the cube, turned 120."*
 The sheet is turned to 120 degrees because of where the two peaks are. They are
 on a diagonal of the floor. At the default angle the near peak is directly in
 front of the far one and hides it, so the sheet shows one peak where the data
-has two. [One sheet, four angles](#one-sheet-four-angles) returns to that,
-because every 3-D view has this problem, not only this one.
+has two. The section [One sheet, four angles](#one-sheet-four-angles) returns
+to that, because every 3-D view has this problem, not only this one.
 
 All three plots say the same thing about these two clusters: they are nearly
 equally dense at their centers. The cluster with long petals is the denser one,
@@ -243,16 +243,15 @@ gog has no separate atom for density contours or a density heatmap: each is
 The sheet is computed on the same grid as the heatmap's cells: 64 places along
 each axis, so 63 × 63 cells. Each cell is drawn as a flat top, and each step
 between two cells as a vertical face. The steps are too small to see
-separately, so the sheet looks smooth. [When each cell holds one
+separately, so the sheet looks smooth. The section [When each cell holds one
 value](#when-each-cell-holds-one-value) shows such steps on larger cells, where
 they are easy to see. `density(places = )` changes the number of places, and
 the plot's file grows with the square of `places`. This sheet's file is about
 1.6 MB at the default, three times the heatmap's, because gog draws nearly
 three faces for each cell. At 128 places it is about 6.5 MB,
 and at 256, the most places a field allows, about 26 MB. Fewer places draw a coarser sheet in a smaller
-file. [How many
-places](../counting.qmd#how-many-places-places) lists the default of every
-reading of `density`.
+file. The default of every form of `density` is listed in the section [How many places:
+`places`](../counting.qmd#how-many-places-places).
 
 The `surface * density` sentence above writes `space()`, and the chapter's first
 sentence, for the volcano, did not. A bound `z` can mean only one thing: the
@@ -260,7 +259,8 @@ table has three columns to place on positions. When a transform computes the
 measure, gog knows only that the layer has one, not which axis it goes on.
 `density` computes that measure in the plane too, where it becomes a color, so
 `space()` is what tells gog to put it on a third axis. Leave `space()` out, and
-gog refuses the sentence, as [What it refuses](#what-it-refuses) shows.
+gog refuses the sentence, as the section [What it refuses](#what-it-refuses)
+shows.
 
 ## When each cell holds one value {#when-each-cell-holds-one-value}
 
@@ -369,22 +369,22 @@ with no rows is not a measurement of zero. A plateau claims only its own cell,
 so a cell with nothing in it is simply a cell with no top. It is the same
 opening a missing crossing makes in the mesh, for a different reason.
 
-What a surface refuses is a grid of slots, the cells two categories make. [What
-it refuses](#what-it-refuses) shows that refusal.
+What a surface refuses is a grid of slots, the cells two categories make. The
+section [What it refuses](#what-it-refuses) shows that refusal.
 
 ## Plateaus at the levels of a density {#plateaus-at-the-levels-of-a-density}
 
-The plateaus in [When each cell holds one
-value](#when-each-cell-holds-one-value) come from cutting the *floor* into
-cells. In a [filled density contour](zone.qmd#bands-the-data-cut-zone-densitylevels), a
+The plateaus in the section [When each cell holds one
+value](#when-each-cell-holds-one-value) come from cutting the *floor*
+into cells. In a [filled density contour](zone.qmd#bands-the-data-cut-zone-densitylevels), a
 density is cut by its *height* instead, into a few bands. Can a surface show
 those bands as plateaus? `density(levels = )` cuts the field at a number of
 levels, as it does for [`path`](path.qmd) and [`zone`](zone.qmd). Each band
 holds the places where the density falls between two neighboring levels, and the
 last band holds the places above the highest level. A surface raises each band
 to the lower of its two levels, and the last band to the highest level, so every
-band becomes a plateau. Here are the iris flowers from [The third geometry of
-one field](#the-third-geometry-of-one-field), cut at eight levels:
+band becomes a plateau. Here are the iris flowers from the section [The third
+geometry of one field](#the-third-geometry-of-one-field), cut at eight levels:
 
 ```{r}
 data(iris_flowers) + surface * density(levels = 8) +
@@ -405,7 +405,7 @@ highest.
 
 The two clusters share the two lowest plateaus and separate at the third. Both
 reach the eighth plateau, so at eight levels the plateaus do not show which
-cluster is denser. The smooth sheet in [The third geometry of one
+cluster is denser. The smooth sheet in the section [The third geometry of one
 field](#the-third-geometry-of-one-field) does: the cluster with long petals is
 higher there, by about three percent. Use the plateaus to read which level each
 place reaches, and the smooth sheet to compare two heights.
@@ -423,7 +423,7 @@ The plateaus above are levels of a density, an estimate of how crowded the
 rows are. When each row carries a height of its own, on a grid,
 [`contour`](../counting.qmd#contour-lines-of-a-measured-value) cuts that
 height at round numbers instead, or at the levels you list in `at`, and the surface raises each band to the lower
-of its two levels. Here is Maunga Whau, from [A sheet through the
+of its two levels. Here is Maunga Whau, from the section [A sheet through the
 samples](#a-sheet-through-the-samples), as plateaus:
 
 ```{r}
@@ -441,7 +441,7 @@ whole floor. Near the top, the 160 m plateau has a hole where the ground
 drops into the crater. With no `color`, each plateau takes the color of its
 level, and the legend is named Level.
 
-The smooth sheet in [A sheet through the
+The smooth sheet in the section [A sheet through the
 samples](#a-sheet-through-the-samples) shows every measured height. The
 plateaus show which height each place reaches, as a map's contour lines do.
 
@@ -465,8 +465,8 @@ A smooth sheet hides where its samples were. A
 [line](line.qmd#layering-a-line-over-other-marks) hides its measurements the
 same way, and a dot at each row shows them again. On a surface, the mesh lines show the
 grid again, so a reader can see how fine the sampling was. `border_color` and `border_size` draw them. A face is a
-closed-shape fill, like a bar or a box, so the [settable
-rule](../design-laws.qmd#the-settable-rule) gives it a border. On a surface,
+closed-shape fill, like a bar or a box, so under the [settable
+rule](../design-laws.qmd#the-settable-rule) it takes a border. On a surface,
 those borders are the mesh lines:
 
 ```{r}
@@ -500,8 +500,8 @@ data(maunga_whau) + surface +
 *"Given Maunga Whau: a surface, x is east, y is north, z is elevation, turned
 130, tilted 35."*
 
-Compare the crater walls here with the first plot, in [A sheet through the
-samples](#a-sheet-through-the-samples). The faces and their shades are the same,
+Compare the crater walls here with the first plot, in the section [A sheet
+through the samples](#a-sheet-through-the-samples). The faces and their shades are the same,
 seen from another side. A shade comes from the slope alone, so it stays the
 same at every angle. This sheet has one color, so a darker face is always a
 steeper one.
@@ -525,7 +525,7 @@ data(maunga_whau) + surface +
 *"Given Maunga Whau: a surface, x is east, y is north, z is elevation, color by
 elevation, with the viridis palette."*
 
-Compare that with the chapter's first plot, in [A sheet through the
+Compare that with the chapter's first plot, in the section [A sheet through the
 samples](#a-sheet-through-the-samples). The summit and the crater rim are in
 that plot too. With slope shading alone you have to infer them from which
 faces are dark. The ramp states the heights, and the legend decodes them.
@@ -587,8 +587,8 @@ An estimated height takes a ramp the same way, and you name it the same way.
 the name you give `color`, exactly as on a [`zone`](zone.qmd). On a
 [`path`](path.qmd), `density` writes the estimate into a column called `level`
 instead, one value for each ring. Here the sheet shows the estimate as a height
-and as a ramp. The plot uses the `iris_flowers` table, shown in [The third
-geometry of one field](#the-third-geometry-of-one-field):
+and as a ramp. The plot uses the `iris_flowers` table, shown in the section
+[The third geometry of one field](#the-third-geometry-of-one-field):
 
 ```{r}
 data(iris_flowers) + surface * density +
@@ -605,8 +605,9 @@ an estimate is only a difference in source. It does not change what you may say
 about it.
 
 You do not always need the color as well as the height. The
-plain sheet in [A sheet through the samples](#a-sheet-through-the-samples)
-already shows the height by position alone. Use the ramp when the low ground
+plain sheet in the section [A sheet through the
+samples](#a-sheet-through-the-samples) already shows the height by position
+alone. Use the ramp when the low ground
 matters. Slope shading darkens a steep face but not a flat one, so a broad, low
 mound and the flat ground around it are drawn almost the same color. The ramp is
 what separates them.
@@ -821,15 +822,14 @@ That is composition rather than faceting, and the two share the same pair of
 operators. A facet names a *column* ([Faceting](../faceting.qmd)), and a viewing
 angle is not a column: it is a property of the coordinate space, the way a
 `polar()` start angle is. gog does build small multiples of cubes, one cube for
-each value of a column, but these four panels are not small multiples.
-[Space](../space.qmd#faceting-one-cube-per-panel) has that example.
+each value of a column, but these four panels are not small multiples. The Space chapter's section [Faceting: one cube per panel](../space.qmd#faceting-one-cube-per-panel) has that example.
 
 One limit shows in these four plots, and it belongs to the cube rather than to
 the mark. Notice the Elevation axis in the tilted-up panel. You are looking down
 along it, so it is drawn at about a third of its full length. gog labels three
 heights on that axis, while the default view, top left, labels five. gog leaves
-numbers out rather than let them overlap. [Space](../space.qmd) says which numbers a crowded
-axis drops, and why the scale itself never changes.
+numbers out rather than let them overlap. The [Space](../space.qmd) chapter says
+which numbers a crowded axis drops, and why the scale itself never changes.
 
 ## What a surface is for {#what-a-surface-is-for}
 
@@ -839,7 +839,7 @@ over two of its parameters. A model's predictions over a grid of two predictors.
 And, through `density`, the shape of a two-dimensional distribution.
 
 A surface is not for data that only *has* three numbers per row. That is a
-[3-D scatter](../space.qmd), and the refusal in [One row per
+[3-D scatter](../space.qmd), and the refusal in the section [One row per
 crossing](#one-row-per-crossing) names it for you. Here is the gapminder 2007
 table from that section, drawn the way the refusal's message says, with `point`
 and `z(population)`:
@@ -879,8 +879,9 @@ has, and a summary needs `bin` to cut it first.
 cells, and each cell's height is the number of rows inside it. `density`
 estimates how closely the rows lie at each place on the floor, and the sheet's
 height is that estimate. Neither one needs `z()`, because the transform writes
-the height itself. To put that height on a third axis, write `space()`, as [The
-third geometry of one field](#the-third-geometry-of-one-field) explains, or name
+the height itself. To put that height on a third axis, write `space()`, as the
+section [The third geometry of one
+field](#the-third-geometry-of-one-field) explains, or name
 the column the transform writes, as in `z(density)`. The left plot draws `surface * bin` on the iris flowers, with
 `x(petal_length)`, `y(sepal_length)` and the cube turned 120 degrees. The right
 plot is that section's `surface * density`, drawn again here with the same
@@ -903,10 +904,11 @@ none, and a cell with no rows has no top. The estimate on the right has a value
 at every place, so its sheet covers the whole floor.
 
 **Contours.** `contour` cuts the height the rows carry
-at round numbers, or at the levels you list in `at`, and the surface raises each band to its level, as [Plateaus
-of a measured value](#plateaus-of-a-measured-value-surface-contour) shows. The
-`peak` table, shown in [One row per crossing](#one-row-per-crossing), is that
-volcano with a block of crossings left out:
+at round numbers, or at the levels you list in `at`. The surface raises each band to its level, as the section
+[Plateaus
+of a measured value: `surface * contour`](#plateaus-of-a-measured-value-surface-contour) shows. The `peak` table, shown in the
+section [One row per crossing](#one-row-per-crossing), is that volcano with a
+block of crossings left out:
 
 ```{r}
 #| message: true
@@ -972,14 +974,14 @@ By default, each cube fits its height axis to its own values. The five volcano
 plots all write `limits = c(90, 200)` on `z`, so they share one range, and the
 same height means the same elevation in each of them. So the `max` sheet is
 drawn taller than the `min` sheet because its elevations are higher, not
-because its axis differs. [When each cell holds one
-value](#when-each-cell-holds-one-value) explains the plateaus and the vertical
-faces between them.
+because its axis differs. The section [When each cell holds one
+value](#when-each-cell-holds-one-value) explains the plateaus and the
+vertical faces between them.
 
 A surface refuses every transform in the Refuses column above. `count` and
-`proportion` tally rows into the slots of two categories, and the [3-D
-bar](../space.qmd#transforms-in-the-cube) draws one bar in each slot, as [What it refuses](#what-it-refuses)
-shows. `smooth` and `straight` fit a line, and `cumulative` adds a running
+`proportion` tally rows into the slots of two categories, and one [3-D
+bar](../space.qmd#transforms-in-the-cube) in each slot draws them, as the
+section [What it refuses](#what-it-refuses) shows. `smooth` and `straight` fit a line, and `cumulative` adds a running
 total, which [`line`](line.qmd), [`point`](point.qmd) and [`bar`](bar.qmd) draw. The pair
 transforms give `y` a low and a high at each value of `x`, which
 [`interval`](interval.qmd), [`ribbon`](ribbon.qmd), [`line`](line.qmd) and [`step`](step.qmd) take. The collision
@@ -995,8 +997,8 @@ which [`path`](path.qmd) and [`zone`](zone.qmd) draw.
 
 No column says whether the mesh lines show, or how transparent the whole sheet
 is. A setting decides both for the layer without reading any column, and
-each mark takes its own settings. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a surface's settings, with the values each accepts:
+each mark takes its own settings. The [Setting vs mapping](../style.qmd) chapter
+shows how a setting differs from mapping a column. These are a surface's settings, with the values each accepts:
 
 ```{r}
 #| echo: false
@@ -1009,9 +1011,11 @@ A surface is a closed-shape fill, so it takes what a [`bar`](bar.qmd) and a
 fill setting it refuses, and like a `bar` it has no `size`. The next section
 says why for both.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -1068,8 +1072,8 @@ Contour
 lines from the same density, `path * density(levels = 8)`, also draw with the
 plateaus, each line at the height of its level.
 
-A category on either position is the third refusal, for the reason [A
-continuous floor](#a-continuous-floor) gave. A face stretches from one sample to
+A category on either position is the third refusal, for the reason the
+section [A continuous floor](#a-continuous-floor) gave. A face stretches from one sample to
 the next, and between two categories there is nothing for it to span. The
 sentence below puts `continent` on `x` and `era` on `y`, from the `gm_eras`
 table, shown in the same section. `x` and `y` both hold a category, and gog
@@ -1150,6 +1154,6 @@ four angles.
 
 ## What comes next {#what-comes-next}
 
-A surface needs two continuous positions under it. [Edge](edge.qmd) is the mark
-for tables with no column to place on a position: rows naming two things and saying they are
-connected.
+A surface needs two continuous positions under it. The [Edge](edge.qmd) chapter
+comes next, with the mark for tables with no column to place on a position:
+rows naming two things and saying they are connected.

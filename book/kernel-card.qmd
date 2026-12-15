@@ -4,10 +4,11 @@ The whole grammar, on one page. The table below is the kernel, the list of
 every word in the grammar. The sources, marks, channels, transforms and the
 other words you join are **atoms**, and the operators join atoms into a
 **sentence** that describes a plot. A scale is named inside a position, as in
-`x(gdp, scale = "log")`. The table is the one in [The
-kernel](grammar.qmd#the-kernel), so the two always match. Functions you never write into a sentence, such as
-`render_svg()`, are in [Functions around the grammar](utilities.qmd), and the
-few that only one language has are in that language's chapter.
+`x(gdp, scale = "log")`. The table is the one in the section [The
+kernel](grammar.qmd#the-kernel), so the two always match. Functions you never
+write into a sentence, such as `render_svg()`, are in the
+[Functions around the grammar](utilities.qmd) appendix, and the few that only
+one language has are in that language's chapter.
 
 ```{r}
 #| echo: false
@@ -61,9 +62,9 @@ belongs to that mark alone. Positions work differently: a mark with no `x` or
 `y` of its own uses the first `x` and `y` in the sentence. Each later `data()`
 applies to the mark written directly after it, and a `style()` styles the
 nearest mark before it. Marks are drawn in the order you write them, so a later
-mark is drawn on top of an earlier one. The rules in full are in [Which orders
-matter](operators.qmd#which-orders-matter) and [Encoding
-scope](encoding-scope.qmd).
+mark is drawn on top of an earlier one. The rules in full are in the section [Which orders
+matter](operators.qmd#which-orders-matter) and the [Encoding
+scope](encoding-scope.qmd) chapter.
 
 **Deriving** is what `*` does: it joins a transform to a mark, and the mark is
 always on the left. More than one transform can follow one mark: `bar * bin *
@@ -72,7 +73,7 @@ Transforms on one mark must each do a different job. The one transform that can
 hand a job to another is `bin`: written with a summary such as `mean`, it still
 cuts the axis, and the summary computes the value in each band. The engine always does the jobs in the same order, so the order you write
 the transforms in does not change the picture. This book writes them in the
-order the engine does them. [Chaining
+order the engine does them. The section [Chaining
 transforms](transforms.qmd#chaining-transforms) names the four jobs.
 
 **Precedence** is the order in which a language groups its operators. In R and
@@ -86,8 +87,10 @@ put each plot inside its own parentheses: `(…) / (…)`. Without them, `/` gro
 joins the first plot's last atom to the second plot's `data()`, and gog refuses
 that sentence. Put parentheses around an arrangement inside an arrangement too:
 `((…) | (…)) / (…)`. Put them around a whole arrangement before you add a
-`theme()` to it. The order in each language is in [What groups
-first](operators.qmd#what-groups-first), and its effect on an arrangement is in
+`theme()` to it. The order in which each language groups the operators is in the
+section [What groups first](operators.qmd#what-groups-first), and its effect on an
+arrangement is in the
+section
 [Parentheses in an arrangement](operators.qmd#parentheses-in-an-arrangement).
 
 When gog refuses, the message names the rule and says what to write instead.
@@ -96,7 +99,7 @@ A refusal is one of two kinds, and the message's wording tells you which.
 **Unsupported** means the grammar allows it and this engine does not draw it
 yet, and its message says the sentence is valid grammar: remove the atom the
 message names, or use one this engine draws. The rule, with a refusal of each
-kind printed by the engine, is in [Illegal is not the same as
+kind printed by the engine, is in the section [Illegal is not the same as
 unsupported](design-laws.qmd#illegal-is-not-the-same-as-unsupported).
 
 When gog assumes something instead of refusing, the plot still draws. The

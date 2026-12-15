@@ -80,7 +80,7 @@ Oceania 구역의 폭은 쌓은 막대에 그린 층 높이의 다섯 배쯤 되
 
 ## 위치로 만드는 두 계층 {#two-levels-from-a-position}
 
-1957년부터 2007년까지 대륙마다 인구가 얼마나 늘었을까요? 구역 안에 다시 구역을 채워 넣어 두 계층(level)으로 그리면, 이 질문에도 답할 수 있습니다. 바깥 계층은 위치에 열(column)을 연결(binding)해서 만듭니다. gog는 범주마다 그 범주의 합계에 따라 구역의 크기를 정하고, 그 범주의 행을 이 구역 안에 채워 넣습니다. 아래 그래프에서는 대륙마다 구역을 두 해로 나누고, 같은 `sum`으로 도출한 `text` 레이어가 대륙마다 구역의 가운데에 이름을 적습니다(이 레이어는 뒤의 [구역에 이름 적기](#naming-the-regions)에서 설명합니다).
+1957년부터 2007년까지 대륙마다 인구가 얼마나 늘었을까요? 구역 안에 다시 구역을 채워 넣어 두 계층(level)으로 그리면, 이 질문에도 답할 수 있습니다. 바깥 계층은 위치에 열(column)을 연결(binding)해서 만듭니다. gog는 범주마다 그 범주의 합계에 따라 구역의 크기를 정하고, 그 범주의 행을 이 구역 안에 채워 넣습니다. 아래 그래프에서는 대륙마다 구역을 두 해로 나누고, 같은 `sum`으로 도출한 `text` 레이어가 대륙마다 구역의 가운데에 이름을 적습니다(이 레이어는 뒤의 [구역에 이름 적기](#naming-the-regions) 부분에서 설명합니다).
 
 ```{r}
 #| echo: false
@@ -100,9 +100,9 @@ data(gm_eras) + x(continent) + y(population) +
 
 구역 안에 구역을 넣는 데는 새 단어가 필요 없습니다. 바깥 계층은 `x`가 만듭니다. 패싯(facet)에서도 `within`으로 한 열을 다른 열 안에 넣을 수 있지만([한 열을 다른 열 안에 내포하기](faceting.qmd#nesting-one-column-in-another)), 이때 패널은 모두 크기가 같습니다. 여기서는 패널 하나 안에서 한 계층을 다른 계층 안에 넣습니다. `x`는 바깥쪽 패싯처럼 패널을 나누지만, 같은 크기가 아니라 비율에 따라 크기가 다른 구역으로 나눕니다.
 
-이 그래프에서는 안쪽 계층을 `color`로 나타내므로, 안쪽 구역이 무엇인지는 범례를 보아야 알 수 있습니다. 그래서 안쪽 계층의 값은 그래프 옆 범례에 다 들어갈 만큼 개수가 많지 않아야 합니다. 흔히 그리는 treemap은 나라를 대륙 안에 넣는데, 이런 treemap의 범례에는 항목이 142개 필요합니다. 이 장 뒷부분의 [구역에 이름 적기](#naming-the-regions)에서는 범례를 쓰는 대신 구역마다 그 안에 이름을 적습니다. 두 계층 가운데 어느 쪽을 색으로 보여 줄지는 그다음 부분인 [색으로 보여 줄 계층](#which-level-the-color-shows)에서 설명합니다.
+이 그래프에서는 안쪽 계층을 `color`로 나타내므로, 안쪽 구역이 무엇인지는 범례를 보아야 알 수 있습니다. 그래서 안쪽 계층의 값은 그래프 옆 범례에 다 들어갈 만큼 개수가 많지 않아야 합니다. 흔히 그리는 treemap은 나라를 대륙 안에 넣는데, 이런 treemap의 범례에는 항목이 142개 필요합니다. 이 장 뒷부분의 [구역에 이름 적기](#naming-the-regions) 부분에서는 범례를 쓰는 대신 구역마다 그 안에 이름을 적습니다. 두 계층 가운데 어느 쪽을 색으로 보여 줄지는 그다음의 [색으로 보여 줄 계층](#which-level-the-color-shows) 부분에서 설명합니다.
 
-[`partition`](partition.qmd)으로도 계층 안에 계층이 들어 있는 그래프를 그릴 수 있습니다. mosaic plot과 icicle 차트입니다. 두 그래프도 treemap처럼 패널을 직사각형으로 나누며, 직사각형의 넓이로 측정값을 나타냅니다. 하지만 두 그래프에서는 가로 방향과 세로 방향에 저마다 뜻이 있습니다. mosaic plot은 변마다 계층 하나의 이름을 적고, icicle 차트에는 계층마다 줄이 하나씩 따로 있습니다. treemap에서는 구역을 어디에 놓을지 정할 때 구역마다 되도록 정사각형에 가까운 모양이 되는 것만 따지므로, 두 방향에 아무 뜻이 없습니다. 또 treemap으로는 계층을 두 개까지만 그릴 수 있으므로, 셋째 계층이 있다면 `partition`으로 icicle 차트나 mosaic plot을 그려야 합니다. 앞의 그래프에서 대륙과 시기는 교차(crossed) 방식으로 나뉜 계층입니다. 두 시기가 어느 대륙에나 다 있기 때문입니다. 교차 방식으로 나뉜 계층은 mosaic plot에서 더 분명하게 보입니다. mosaic plot은 두 계층의 이름을 모두 적고, 어느 세로줄에서나 범주를 같은 순서로 놓기 때문입니다. [mosaic plot인가, icicle 차트인가, treemap인가](partition.qmd#a-mosaic-or-a-treemap)에서는 세 그래프를 나란히 비교하고, 어느 그래프를 언제 쓰면 좋은지도 설명했습니다.
+[`partition`](partition.qmd)으로도 계층 안에 계층이 들어 있는 그래프를 그릴 수 있습니다. mosaic plot과 icicle 차트입니다. 두 그래프도 treemap처럼 패널을 직사각형으로 나누며, 직사각형의 넓이로 측정값을 나타냅니다. 하지만 두 그래프에서는 가로 방향과 세로 방향에 저마다 뜻이 있습니다. mosaic plot은 변마다 계층 하나의 이름을 적고, icicle 차트에는 계층마다 줄이 하나씩 따로 있습니다. treemap에서는 구역을 어디에 놓을지 정할 때 구역마다 되도록 정사각형에 가까운 모양이 되는 것만 따지므로, 두 방향에 아무 뜻이 없습니다. 또 treemap으로는 계층을 두 개까지만 그릴 수 있으므로, 셋째 계층이 있다면 `partition`으로 icicle 차트나 mosaic plot을 그려야 합니다. 앞의 그래프에서 대륙과 시기는 교차(crossed) 방식으로 나뉜 계층입니다. 두 시기가 어느 대륙에나 다 있기 때문입니다. 교차 방식으로 나뉜 계층은 mosaic plot에서 더 분명하게 보입니다. mosaic plot은 두 계층의 이름을 모두 적고, 어느 세로줄에서나 범주를 같은 순서로 놓기 때문입니다. [mosaic plot인가, icicle 차트인가, treemap인가](partition.qmd#a-mosaic-or-a-treemap) 부분에서는 세 그래프를 나란히 비교하고, 어느 그래프를 언제 쓰면 좋은지도 설명했습니다.
 
 ## 구역으로 채운 패널에 없는 것 {#what-a-packed-panel-does-not-have}
 
@@ -211,9 +211,9 @@ data(gapminder_2007) + bar + x(continent) + y(population) + color(continent) +
 
 ## 색으로 보여 줄 계층 {#which-level-the-color-shows}
 
-[구역에 이름 적기](#naming-the-regions)의 그래프에서는 바깥 계층인 대륙을 `color`로 나타내고, 구역 안에 나라 이름을 적었습니다. `color`로 안쪽 계층을 보여 줄 수도 있지만, 나라가 142개나 되면 색으로 구별하기에는 너무 많습니다. 그래서 이 부분부터는 더 작은 데이터(table)인 `spending`으로 바꿉니다.
+[구역에 이름 적기](#naming-the-regions) 부분의 그래프에서는 바깥 계층인 대륙을 `color`로 나타내고, 구역 안에 나라 이름을 적었습니다. `color`로 안쪽 계층을 보여 줄 수도 있지만, 나라가 142개나 되면 색으로 구별하기에는 너무 많습니다. 그래서 이 부분부터는 더 작은 데이터(table)인 `spending`으로 바꿉니다.
 
-`spending`은 [부분으로 나눈 전체(partition)](partition.qmd#crossed-or-nested) 장과 [극좌표(polar)](polar.qmd#the-sunburst-depth-is-the-radius) 장에서도 그린, 한 가구의 예산을 담은 데이터입니다. 행 하나가 지출 하나이며, `amount`에는 그 지출의 금액이 들어 있습니다. item은 저마다 group 하나에만 속합니다. Rent는 Housing에, Groceries는 Food에 속합니다. 셋째 열 `detail`에는 Utilities와 Car를 더 작게 나눈 내역이 들어 있으므로, 이 두 item은 행을 두 개씩 차지합니다.
+`spending`은 [교차 방식인가, 내포 방식인가](partition.qmd#crossed-or-nested) 부분과 [sunburst: 반지름으로 나타내는 깊이](polar.qmd#the-sunburst-depth-is-the-radius) 부분에서도 그린, 한 가구의 예산을 담은 데이터입니다. 행 하나가 지출 하나이며, `amount`에는 그 지출의 금액이 들어 있습니다. item은 저마다 group 하나에만 속합니다. Rent는 Housing에, Groceries는 Food에 속합니다. 셋째 열 `detail`에는 Utilities와 Car를 더 작게 나눈 내역이 들어 있으므로, 이 두 item은 행을 두 개씩 차지합니다.
 
 ```{r}
 #| echo: false
@@ -235,13 +235,13 @@ peek(spending, n = 12)
 
 두 그래프에서 구역은 똑같고, 색만 다릅니다. 그래프를 보면 `color`로 보여 주는 계층을 먼저 비교하게 됩니다. 그 계층의 구역끼리 색이 다르기 때문입니다. 왼쪽에서는 색이 네 가지이므로 group을 먼저 비교하게 됩니다. Housing이 예산의 절반쯤을 차지하고, 그다음으로 큰 것은 Food입니다. 구역 안의 이름을 보면 group마다 어떤 item이 들어 있는지 알 수 있습니다. 오른쪽에서는 색이 열 가지이므로 item을 먼저 비교하게 됩니다. 가장 큰 item은 Rent이며, 그다음으로 큰 Groceries의 두 배가 넘습니다. 굵은 선은 여전히 group과 group 사이를 나누지만, group의 이름은 어디에도 적혀 있지 않고 범례에도 item의 이름만 나옵니다.
 
-`x(group)`은 group마다 구역을 하나씩 정하고 `y(amount)`는 구역의 크기를 정하지만, 둘 다 축으로 그려지지는 않습니다. 그 이유는 [구역으로 채운 패널의 `x`와 `y`](#x-and-y-in-a-packing)에서 설명했습니다. 왼쪽 그래프에서 `group`은 두 가지로 쓰입니다. `x(group)`과 `color(group)`에서는 `spending`의 열이고, `group(item)`에서는 `item` 열을 연결한 [`group`](channels.qmd#group) 채널입니다. nest에서는 레이어마다 따로 행을 채워 넣으므로, 왼쪽 그래프의 두 레이어에 같은 `sum`이 있어야 합니다. `group(item)`을 쓰면 각 `sum`은 group 전체가 아니라 item마다 합계를 구합니다. Car는 데이터에서 Fuel과 Insurance 두 행을 차지하는데, 합계를 구할 때 이 두 행을 더하므로 구역 하나에 이름 하나로 그려집니다. 이 채널은 group의 구역을 item으로 나누지만 item마다 색을 따로 정하지는 않으므로, 모든 item이 자기가 속한 group의 색으로 칠해집니다.
+`x(group)`은 group마다 구역을 하나씩 정하고 `y(amount)`는 구역의 크기를 정하지만, 둘 다 축으로 그려지지는 않습니다. 그 이유는 [구역으로 채운 패널의 `x`와 `y`](#x-and-y-in-a-packing) 부분에서 설명했습니다. 왼쪽 그래프에서 `group`은 두 가지로 쓰입니다. `x(group)`과 `color(group)`에서는 `spending`의 열이고, `group(item)`에서는 `item` 열을 연결한 [`group`](channels.qmd#group) 채널입니다. nest에서는 레이어마다 따로 행을 채워 넣으므로, 왼쪽 그래프의 두 레이어에 같은 `sum`이 있어야 합니다. `group(item)`을 쓰면 각 `sum`은 group 전체가 아니라 item마다 합계를 구합니다. Car는 데이터에서 Fuel과 Insurance 두 행을 차지하는데, 합계를 구할 때 이 두 행을 더하므로 구역 하나에 이름 하나로 그려집니다. 이 채널은 group의 구역을 item으로 나누지만 item마다 색을 따로 정하지는 않으므로, 모든 item이 자기가 속한 group의 색으로 칠해집니다.
 
 두 그래프는 서로 다른 질문에 답합니다. 예산 가운데 얼마를 주거에 쓰는지처럼 group을 두고 묻는다면 group에 따라 색을 칠하고, 어느 item에 돈이 가장 많이 드는지처럼 item을 두고 묻는다면 item에 따라 색을 칠하십시오.
 
 ## 그 밖에 거부하는 문장 {#the-other-refusals}
 
-nest에서 gog가 거부하는 문장은 [구역으로 채운 패널에 없는 것](#what-a-packed-panel-does-not-have)에서 본 `x_label()`을 쓴 문장 말고도 몇 가지 더 있습니다. 아래 세 문장을 거부하는 이유는 모두 구역에 있습니다. 구역에는 넓이와 가운데는 있지만, 축 위의 위치는 없습니다. `text` 마크는 구역의 가운데에 그리면 되지만, `point`는 자기 `x`와 `y`로 위치가 정해집니다. 그런데 treemap에는 이 두 값을 놓을 축이 없으므로, nest에 점을 그리는 문장은 gog가 거부합니다.
+nest에서 gog가 거부하는 문장은 [구역으로 채운 패널에 없는 것](#what-a-packed-panel-does-not-have) 부분에서 본 `x_label()`을 쓴 문장 말고도 몇 가지 더 있습니다. 아래 세 문장을 거부하는 이유는 모두 구역에 있습니다. 구역에는 넓이와 가운데는 있지만, 축 위의 위치는 없습니다. `text` 마크는 구역의 가운데에 그리면 되지만, `point`는 자기 `x`와 `y`로 위치가 정해집니다. 그런데 treemap에는 이 두 값을 놓을 축이 없으므로, nest에 점을 그리는 문장은 gog가 거부합니다.
 
 ```{r}
 #| error: true
@@ -312,4 +312,4 @@ gog가 이 문장을 거부하는 이유는 `nest()`가 아니라 `order()`에 �
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-nest에서는 측정값에 따라 구역의 크기가 정해지고, 구역을 어디에 놓을지는 채워 넣는 방법에 따라 정해집니다. 이와 달리 [map](map.qmd) 공간에서는 행마다 그 행의 경도와 위도가 가리키는 곳에 마크를 놓고, 이 위치를 페이지에 투영(projection)해 그립니다.
+nest에서는 측정값에 따라 구역의 크기가 정해지고, 구역을 어디에 놓을지는 채워 넣는 방법에 따라 정해집니다. 이와 달리 [지도(map)](map.qmd) 장에서는 행마다 그 행의 경도와 위도가 가리키는 곳에 마크를 놓고, 이 위치를 페이지에 투영(projection)해 그립니다.

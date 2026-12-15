@@ -119,7 +119,7 @@ by nesting one level of regions inside another. Binding a position is what adds
 the outer level. Each category gets a region sized by its own total, and the
 rows inside it are packed into that region. Here each continent's region is
 divided between its two years, and a `text` layer derived by the same `sum`
-writes each continent's name at the center of its region ([Naming the
+writes each continent's name at the center of its region (the section [Naming the
 regions](#naming-the-regions) explains the layer):
 
 ```{r}
@@ -162,8 +162,8 @@ it. So the inner level needs few enough values to fit in the legend beside the
 plot. A common treemap puts countries inside continents, and a legend for it
 needs 142 entries. The section [Naming the regions](#naming-the-regions), later
 in this chapter, writes each name inside its own region instead.
-[Which level the color shows](#which-level-the-color-shows) then says which of
-the two levels to color.
+The section [Which level the color shows](#which-level-the-color-shows) then
+says which of the two levels to color.
 
 [`partition`](partition.qmd) draws levels inside levels too, as a mosaic or an
 icicle chart. Like a treemap, both divide a panel into rectangles whose areas
@@ -175,8 +175,8 @@ needs `partition`, as an icicle chart or a mosaic. The continents and eras above
 are crossed levels, since each era appears in every continent. A mosaic shows
 crossed levels more clearly: it names both, and each category keeps its order in
 every column.
-[A mosaic, an icicle chart or a treemap?](partition.qmd#a-mosaic-or-a-treemap)
-compares the three and says when to use each.
+The Partition chapter compares the three and says when to use each, in its
+section [A mosaic, an icicle chart or a treemap?](partition.qmd#a-mosaic-or-a-treemap).
 
 ## What a packed panel does not have {#what-a-packed-panel-does-not-have}
 
@@ -368,14 +368,16 @@ regions.
 
 ## Which level the color shows {#which-level-the-color-shows}
 
-The plot in [Naming the regions](#naming-the-regions) gave `color` to the outer
-level, the continents, and wrote the countries' names inside. `color` can show
+The plot in the section [Naming the regions](#naming-the-regions) gave `color`
+to the outer level, the continents, and wrote the countries' names inside. `color` can show
 the inner level instead, but 142 countries are too many colors, so this section
 switches to a smaller table, `spending`.
 
-`spending` holds a household budget, the same one
-[Partition](partition.qmd#crossed-or-nested) and
-[Polar](polar.qmd#the-sunburst-depth-is-the-radius) drew. Each row is one expense, and
+`spending` holds a household budget. The Polar chapter draws it in its section
+[The sunburst: depth is the radius](polar.qmd#the-sunburst-depth-is-the-radius),
+and the Partition chapter in its section [Crossed or
+nested?](partition.qmd#crossed-or-nested).
+Each row is one expense, and
 `amount` holds what it cost. Each item belongs to one group: Rent belongs to
 Housing, and Groceries to Food. The third column, `detail`, divides two items,
 Utilities and Car, into smaller parts, so each of them takes two rows:
@@ -413,7 +415,7 @@ next largest. The thick lines still mark the groups, but nothing names them,
 and the legend names only the items.
 
 `x(group)` gives each group its region and `y(amount)` sets each region's size,
-although neither draws an axis ([`x` and `y` in a
+although neither draws an axis (the section [`x` and `y` in a
 packing](#x-and-y-in-a-packing) says why). In the left plot, `group` is used in
 two ways. In `x(group)` and `color(group)`, it is a column of `spending`. In
 `group(item)`, it is the [`group`](channels.qmd#group) channel, bound to the
@@ -429,11 +431,12 @@ about the items, such as which items cost the most, color by item.
 
 ## The other refusals {#the-other-refusals}
 
-The refusal of `x_label()`, in
-[What a packed panel does not have](#what-a-packed-panel-does-not-have), is one
-of several in a nest, and the three below all come from what a region is: an area, with a center but no position on an axis. A
-`text` mark can be drawn at a region's center, but a `point` is placed by its
-own `x` and `y`, and a treemap has no axis to read them on, so gog refuses it:
+The refusal of `x_label()` is one of several in a nest, and it is shown in the
+section [What a packed panel does not have](#what-a-packed-panel-does-not-have).
+The three below all come from what a region is: an area, with a center but no
+position on an axis. A `text` mark can be
+drawn at a region's center, but a `point` is placed by its own `x` and `y`,
+and a treemap has no axis to read them on, so gog refuses it:
 
 ```{r}
 #| error: true
@@ -548,5 +551,6 @@ squarified method packs the regions, and `order()` sorts the outer ones.
 ## What comes next {#what-comes-next}
 
 Regions in a nest are sized by the measure, and the packing decides where each
-one goes. [Map](map.qmd) places a mark at the point its own row names instead:
+one goes. The [Map](map.qmd) chapter places a mark at the point its own row
+names instead:
 longitude and latitude, projected onto the page.

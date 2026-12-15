@@ -13,8 +13,9 @@ the *question you are asking* picks among the marks that remain.
 There are fourteen marks, and they are not a list to learn before you draw.
 This chapter helps you with the choice: it shows which mark answers which
 question and draws the common cases. Each mark then has a chapter of
-its own, with examples. The tables in [Quick reference](#quick-reference) are
-for later, when you are working with your own data and want the row that fits.
+its own, with examples. The tables in the section
+[Quick reference](#quick-reference) are for later, when you are working with your own data and want the row
+that fits.
 
 If you have used ggplot2, a mark is similar to a geom, but the two differ in
 one way. Many geoms compute a statistic before they draw.
@@ -38,8 +39,8 @@ There are two types:
 Most plots in this chapter draw from the `gapminder_2007` table. It holds one row
 for each of 142 countries in 2007. Among its columns are life expectancy
 (`life`), GDP per person (`gdp`) and continent (`continent`).
-[The book's data](../book-data.qmd) describes it and every other table in the
-book. The chapters on each mark draw from `gapminder_2007` too, so many of
+The chapter [The book's data](../book-data.qmd) describes it and every other
+table in the book. The chapters on each mark draw from `gapminder_2007` too, so many of
 their plots will look familiar. That is on purpose: when you already know the
 table, and often the plot, you can see what each new word changes.
 
@@ -185,7 +186,7 @@ that pair. `ribbon * range` fills between the minimum and the maximum at each x.
 Give `range` two quantiles, as in `ribbon * range(0.25, 0.75)`, and the ribbon
 fills between those instead. Here they are the 25th and the 75th percentiles,
 which hold the middle half of the values. The Ribbon chapter draws a
-[band with a line of means inside it](ribbon.qmd#a-band-with-a-mean-line), and a
+[band with a line of means inside it](ribbon.qmd#a-band-with-a-mean-line), and
 [nested percentile bands](ribbon.qmd#nested-percentile-bands) made with
 quantiles.
 
@@ -247,8 +248,8 @@ The rug's rule names `x(gdp)` even though the points already named it. That
 second `x(gdp)` does not add an axis. Every layer shares the plot's one x and
 one y. A rule marks a value on one axis, so it has to say which axis. The rug's
 rule reads `gapminder_2007`, which holds both `gdp` and `life`, so either column
-could place it. Without `x(gdp)`, gog refuses rather than guessing; the
-[Rule](rule.qmd#what-it-refuses) chapter shows the refusal. The three rules
+could place it. Without `x(gdp)`, gog refuses rather than guessing; the Rule chapter's section [What it refuses](rule.qmd#what-it-refuses) shows
+the refusal. The three rules
 from `life_bands` need no position. That table holds `life` and no `gdp`, so
 `life` is the only column that can place them. The plot puts `life` on the y
 axis, so each of the three rules goes across the panel at its value.
@@ -365,8 +366,8 @@ your decision
 under the same boundary, [`step`](step.qmd) holds each value flat until the
 next category, and [`ribbon * range`](ribbon.qmd) fills the spread as a band.
 Add `polar()` to the same `line * mean` profile, and the axis of categories
-bends into a circle: that is the **radar chart**, drawn in
-[Polar](../polar.qmd#the-radar-a-categorical-angle).
+bends into a circle: that is the **radar chart**, drawn in the Polar chapter's section
+[The radar: a categorical angle](../polar.qmd#the-radar-a-categorical-angle).
 
 ## Quick reference {#quick-reference}
 
@@ -452,12 +453,13 @@ from the axis that carries the categories.
 **domain**, the axis the mark runs along, and they turn by the rule a bar
 follows. A category is always their
 domain, so a
-category on `y` turns them down the page, as [The profile,
-turned](line.qmd#the-profile-turned) shows. Their two columns are often both
+category on `y` makes them run down the page, as shown in the section [The profile,
+turned](line.qmd#the-profile-turned). Their two columns are often both
 numbers, though, and then no column type can say which one is the domain, so
-the domain is `x`. The [`line`](line.qmd#a-category-on-the-domain-the-profile)
-chapter shows what a swap of two continuous columns draws, and what to write
-when such a domain must be the vertical axis.
+the domain is `x`. The Line chapter's section
+[A category on the domain: the profile](line.qmd#a-category-on-the-domain-the-profile)
+shows what gog draws when you exchange two continuous columns between the two
+axes. It also shows what to write when such a domain must be the vertical axis.
 
 ## Mark families {#mark-families}
 
@@ -525,9 +527,9 @@ for (f in families) {
 
 Once you know one mark of a family, the other is quick to learn. It follows the
 same rules for every channel, so you already know those. The grid of marks and
-channels in [Combinations](../combinations.qmd) shows this: the two marks of a
-family have identical rows there. What is left to learn is the shape the second
-mark draws. One more thing differs: `ribbon` and `interval` need a transform,
+channels in the [Combinations](../combinations.qmd) appendix shows this: the two
+marks of a family have identical rows there. What is left to learn is the shape
+the second mark draws. One more thing differs: `ribbon` and `interval` need a transform,
 such as `range` or `bounds`, to supply their two ends, and gog refuses them
 without one.
 
@@ -556,14 +558,15 @@ refusal names the sentence to use for a category instead:
 | `bar * density + x(category)` | `density` estimates a *continuous* distribution | `bar * proportion + x(category)` |
 | `point * smooth + x(category)` | `smooth` fits a curve along a *continuous* axis | `bar * mean + x(category) + y(value)` |
 
-All three appear as refusals in the transforms chapters: `bin` and `density` in
-[What `bin` and `density` refuse](../counting.qmd#what-bin-density-and-smooth-refuse),
-and `smooth` in [A fit needs numbers on both
+All three appear as refusals in the transforms chapters: `bin` and `density` in the
+section
+[What `bin` and `density` refuse](../counting.qmd#what-bin-density-and-smooth-refuse), and `smooth` in the section [A fit needs numbers on both
 axes](../summaries.qmd#a-fit-needs-numbers-on-both-axes). The table above is
 this page's summary of them.
 
 ## What comes next {#what-comes-next}
 
 Choosing the mark is the first decision in a plot, not the last one.
-[Point](point.qmd) opens the fourteen chapters that follow, each describing one
-mark: its channels, its transforms, its settings and its refusals.
+The [Point](point.qmd) chapter is the first of the fourteen chapters that
+follow, each describing one mark: its channels, its transforms, its settings and
+its refusals.

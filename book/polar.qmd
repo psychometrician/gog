@@ -248,9 +248,9 @@ the data holds.
 `limits` states the range the axis covers rather than deriving it from the
 data. That is the general fix and not a polar one. The same argument, `limits`,
 keeps one color ramp fixed across plots built from different tables, which
-[Scales](scales.qmd) explains in full. Note what `limits` did not do. No reading
-was dropped, because 1 through 22 all lie inside 0 through 24. Stating limits can
-widen an axis as well as narrow it.
+the [Scales](scales.qmd) chapter explains in full. Note what `limits` did not
+do. No reading was dropped, because 1 through 22 all lie inside 0 through 24.
+Stating limits can widen an axis as well as narrow it.
 
 Fill the day of trips with `area`. Its baseline is zero, which in a circle is
 the center, so the area fills everything between the curve and the center:
@@ -366,15 +366,15 @@ All four spokes share one scale in centimeters, so the farther an outline
 reaches along a spoke, the longer the measurement. The first thing the outlines show is that a sepal is longer than a
 petal for every species.
 
-The radar shares a problem with the rose, explained under
-[What a circle makes harder to read](#what-a-circle-makes-harder-to-read): the
-eye reads the area the outline encloses, and no number in the table states that
-area. That area also changes when the categories are put in a different order.
-Use it when the categories form a cycle, with no first or last member, which is
-the case a straight axis misreports by having to pick an order. When the
-question is which category reaches highest, the flat bar chart of the same
-sentence answers it precisely. It is two atoms away: `bar` in place of `area`,
-and no `polar()`:
+The radar shares a problem with the rose, explained in the
+section
+[What a circle makes harder to read](#what-a-circle-makes-harder-to-read): the eye reads the area the outline encloses, and no number in the table
+states that area. That area also changes when the categories are put in a
+different order. Use it when the categories form a cycle, with no first or last
+member, which is the case a straight axis misreports by having to pick an order.
+When the question is which category reaches highest, the flat bar chart of the
+same sentence answers it precisely. It is two atoms away: `bar` in place of
+`area`, and no `polar()`:
 
 ```{r}
 data(iris_measurements) + bar * mean + x(measurement) + y(cm) +
@@ -512,8 +512,8 @@ position and draws the pie above. `bar * count + x(direction) + polar()` has two
 and draws the rose at the start of this chapter.
 
 One more space draws the same shares. Drop `stack` and write `nest()` instead of
-`polar()`, and each share becomes an area: the treemap, which [Nest](nest.qmd)
-teaches later. The three sentences differ in two words, `stack` and the space:
+`polar()`, and each share becomes an area: the treemap, which the [Nest](nest.qmd)
+chapter teaches later. The three sentences differ in two words, `stack` and the space:
 
 | Sentence | Draws | Each share is |
 |---|---|---|
@@ -823,10 +823,10 @@ becomes the outer ring.
 
 Two marks do not draw in a circle, and in neither case is the circle the reason.
 A `surface` needs three positions, so it needs the cube, the 3-D space that
-[Space](space.qmd) describes; it does not draw on a flat plot either. An `edge`
-needs the [network](network.qmd) space, which places its nodes. A plot is also
-drawn in one space and not two, so asking for `polar()` and `z()`
-together is refused rather than one of the two being ignored:
+the [Space](space.qmd) chapter describes; it does not draw on a flat plot
+either. An `edge` needs the [network](network.qmd) space, which places its
+nodes. A plot is also drawn in one space and not two, so asking for `polar()`
+and `z()` together is refused rather than one of the two being ignored:
 
 ```{r}
 #| error: true
@@ -859,7 +859,7 @@ tiling, so each cell is such a sector, or drop `polar()` to cut
 a flat plot into hexagons.
 
 Which marks draw in which coordinate space is stated in full, on one page, by
-the Mark × Space grid in [Combinations](combinations.qmd).
+the Mark × Space grid in the [Combinations](combinations.qmd) appendix.
 
 ## The sunburst: depth is the radius {#the-sunburst-depth-is-the-radius}
 
@@ -891,8 +891,8 @@ further.
 
 The sunburst is on the left. On the right is the same tree drawn flat, as an
 icicle chart: one row for each level where the sunburst has one ring.
-[Partition](partition.qmd#crossed-or-nested) draws this table the same way, with
-`group` and `item` only:
+The Partition chapter draws this table the same way, with `group` and `item`
+only, in its section [Crossed or nested?](partition.qmd#crossed-or-nested).
 
 ```{r}
 ((data(spending) + zone * partition(group, item, detail) + x(amount) +
@@ -951,7 +951,7 @@ The message says this is valid grammar that gog does not draw, and points to
 `x(amount)` for the sunburst.
 
 To see what the engine declines to draw, set `GOG_STRICT=0`, which turns the
-refusal into a warning ([Drawing it
+refusal into a warning (the section [Drawing it
 anyway](design-laws.qmd#drawing-it-anyway) gives the line in each language).
 The plot below was drawn that way. On the left is the same sentence without
 `polar()`, which gog draws as it is: the amounts divide the height, and the
@@ -1012,8 +1012,9 @@ The radial axis carries **depth**, which says which ring a node is on. The
 groups fill the ring from 1 to 2, the items the ring from 2 to 3, and the
 details the ring from 3 to 4. `partition` computes depth and writes it as a
 column named `depth`, just as `count` writes the `count` column that `y(count)`
-named in [the pie](#the-pie-where-you-put-the-category). Your table never held
-it, but you can bind it like any other column ([Columns a transform
+named in the section
+[The pie: where you put the category](#the-pie-where-you-put-the-category).
+Your table never held it, but you can bind it like any other column ([Columns a transform
 writes](transforms.qmd#columns-a-transform-writes)). Binding it to `y` is how you say what the radius runs over,
 and stating limits that start below the first ring is what makes a hole in the
 middle:
@@ -1083,7 +1084,7 @@ In a sunburst this color repeats what the radius already shows, so it adds no
 new information, and `color(group)` stays the usual choice. `color(depth)` works
 as a reading aid: it shows which ring a node is on, without counting the rings from
 the center. A `text` layer can print each node's ring number with
-`label(depth)`, as [Naming the nodes](#naming-the-nodes) shows.
+`label(depth)`, as the section [Naming the nodes](#naming-the-nodes) shows.
 
 ## The donut: one level is still a tree {#the-donut-one-level-is-still-a-tree}
 
@@ -1214,8 +1215,8 @@ which labels its center.
 a parent and a child, with one row for each link: Housing and Rent, Housing and
 Utilities, Utilities and Energy. Two columns like these are the shape a
 *network* has, and `partition` does not read them as a tree.
-[Network](network.qmd) reads that shape, and `layout(parent, child)` places its
-nodes in a space with its own rules.
+The [Network](network.qmd) chapter draws that shape, and `layout(parent, child)`
+places its nodes in a space with its own rules.
 
 ## In short {#in-short}
 
@@ -1231,6 +1232,6 @@ named nodes.
 
 ## What comes next {#what-comes-next}
 
-Polar bends the axes, and it still has axes. [Nest](nest.qmd) has none: it packs
-a panel into regions whose areas are the measure, which is how a treemap shows a
-share of a whole.
+Polar bends the axes, and it still has axes. The [Nest](nest.qmd) chapter draws
+in a space that has none: it packs a panel into regions whose areas are the
+measure, which is how a treemap shows a share of a whole.

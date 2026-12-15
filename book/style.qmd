@@ -44,7 +44,7 @@ Every channel in gog maps a data column to a visual property. A constant maps
 nothing, so it does not meet the definition. The same definition settles a
 question that comes up with 3-D plots: is the viewing angle a channel? It is not,
 because no column sets the angle. The angle is a property of the coordinate
-space, as [The viewing angle](space.qmd#the-viewing-angle) shows.
+space, as the section [The viewing angle](space.qmd#the-viewing-angle) shows.
 
 A practical test gives the same answer: a mapping to color, size, shape, pattern
 or opacity draws a legend, and a setting draws none. If the plot needs a legend
@@ -69,11 +69,11 @@ point.
 
 In the grid below, every setting is a row and every mark is a column. The grid
 shows what each mark takes and what it refuses, including combinations you would
-not have guessed were legal. Legal is not the same as useful. [Law
-8](design-laws.qmd#law-8-pronounceable-usable) says the grammar guarantees a
+not have guessed were legal. Legal is not the same as useful. Under [Law
+8](design-laws.qmd#law-8-pronounceable-usable), the grammar guarantees a
 plot is legal, and you judge whether it is useful. The grid shows only which
-settings are legal. [Combinations](combinations.qmd) is the companion grid: what
-a mark lets you *map* rather than set.
+settings are legal. The [Combinations](combinations.qmd) appendix holds the
+companion grid: what a mark lets you *map* rather than set.
 
 ```{r}
 #| echo: false
@@ -96,7 +96,7 @@ glyph_grid("Setting", setts, marks,
 (✅ the setting is available · `—` the mark's geometry cannot carry it.)
 
 Those rows are every setting there is. `x`, `y`, `z`, `group`, `label` and
-`play` are absent because they are channels and nothing else, which [Two
+`play` are absent because they are channels and nothing else, as the section [Two
 questions, not one](#two-questions-not-one) explains.
 
 `color` (a CSS name or a [hex value](#transparency-in-a-hex-value)) and
@@ -209,11 +209,12 @@ opacity 0.7, size 5, border color white and border size 1."*
 `opacity` fades what `color` paints, which here is the fill. The white outline
 stays fully opaque. To make an outline partly transparent, put the transparency
 in `border_color`: in `"#4682b44d"`, the last two hex digits make steelblue 30%
-opaque. [Transparency in a hex value](#transparency-in-a-hex-value) shows how to
-find those two digits for any opacity.
+opaque. The section [Transparency in a hex value](#transparency-in-a-hex-value)
+shows how to find those two digits for any opacity.
 
 On `text`, the same two settings draw a **halo**, a band of color under the
-letters. The [Text](marks/text.qmd#a-halo-around-each-label) chapter shows one.
+letters. The section [A halo around each label](marks/text.qmd#a-halo-around-each-label)
+shows one.
 
 A curve fill (`area`, `ribbon`) takes no border. Its edge is a data curve,
 so you draw it as a `line` layer (`area + line`, `line * bounds`), and a line
@@ -228,7 +229,7 @@ names them.
 If you set `border_size` without `border_color`, gog chooses the outline's color
 in one of three ways. A bar, a box or a surface draws the outline in the color
 of its fill. In a histogram the outline is drawn in the panel's background
-color instead. It separates one bar from the next, as [The panel's
+color instead. It separates one bar from the next, as the section [The panel's
 background](#the-panels-background) shows. A zone's outline and a halo on
 `text` are drawn in that background color too. A point draws no line around
 itself, so its outline is a fixed dark gray.
@@ -255,8 +256,8 @@ A `line` shows why `arrow` does not belong to it. gog joins the points of a
 at its end would always point to the right. It would show only what the `x`
 axis already shows. A `path` joins the points in the order of the rows, so it
 can turn back to the left, and its arrowhead shows which way the data went.
-[What `line` draws instead](marks/path.qmd#what-line-draws-instead) draws the
-same rows with both marks. Below, each country's path ends at its last row,
+The Path chapter draws the same rows with both marks, in its section [What
+`line` draws instead](marks/path.qmd#what-line-draws-instead). Below, each country's path ends at its last row,
 2007:
 
 ```{r}
@@ -340,8 +341,7 @@ opacity 0.45, size 7 and shape diamond."*
 One `style()` call carries as many settings as the mark can take, and every row
 in the layer is drawn with all of them. The four here are independent: remove
 any one and the other three are unchanged. Each mark's chapter lists its
-settings in a section called *What you can set*, starting with
-[Point](marks/point.qmd#what-you-can-set).
+settings in a section of its own, starting with the Point chapter's section [What you can set](marks/point.qmd#what-you-can-set).
 
 The settings can also be split across two `style()` calls after one mark, and
 the two combine: `style(color = "#2a6f97", opacity = 0.45) + style(size = 7,
@@ -442,9 +442,9 @@ transparency:
 color #4682b4 and size 4, beside the same with border color #4682b44d."*
 
 On the right, every outline is drawn at 30% opacity, so each point is lighter
-but still visible. The [Point](marks/point.qmd#what-you-can-set) chapter draws
-the same border on all 1,704 rows of `gm_all`, where many faint outlines add up
-to a darker area.
+but still visible. The Point chapter's section
+[What you can set](marks/point.qmd#what-you-can-set) draws the same border on all 1,704 rows of
+`gm_all`, where many faint outlines add up to a darker area.
 
 The two digits also work in `color`, but on a fill they combine with `opacity`.
 A point's fill is drawn at 0.82 opacity unless you set `opacity`, so
@@ -456,7 +456,8 @@ eighth digits, as in `"#00000000"`. In the six-digit `"#ff0000"`, the `00` is th
 blue pair, and the color is red. In the four-digit short form, a last digit of
 `0` does the same, as in `"#0000"`. gog treats such a color as it treats
 `"none"`, so a point drawn in it is hollow. In `theme(background = )` it paints
-nothing either, as [the panel's background](#the-panels-background) describes.
+nothing either, as the section [The panel's background](#the-panels-background)
+describes.
 And `opacity` beside it has nothing to fade, so gog refuses it:
 
 ```{r}
@@ -688,7 +689,7 @@ give each category its own color, bind a column, here `color(continent)`. To
 paint every mark one color, write a setting, such as
 `style(color = "steelblue")`, rather than a palette.
 
-The heatmap in [Mapping and setting the same
+The heatmap in the section [Mapping and setting the same
 property](#mapping-and-setting-the-same-property) has a color mapping you did
 not write, and so does a `zone * density` ([Zone](marks/zone.qmd)). `palette()`
 works on both.
@@ -734,7 +735,7 @@ line to the landlocked countries and one to the others, and the lines are
 colored by `landlocked`. Each `palette()` is written after the mark whose column
 it colors. The `"okabe"` colors are given to the continents, and gray and black
 to the two values of `landlocked`. In R, `"FALSE"` and `"TRUE"` are written in
-quotes, as [A column of `TRUE` and
+quotes, as the section [A column of `TRUE` and
 `FALSE`](channels.qmd#a-column-of-true-and-false) explains:
 
 ```{r}
@@ -859,7 +860,7 @@ continent."*
 
 The gridlines are gone, and nothing about the points changed. `theme()` changes
 what is drawn around the marks. `theme(sketch = TRUE)` bends the marks too,
-as [A hand-drawn look](#a-hand-drawn-look) shows.
+as the section [A hand-drawn look](#a-hand-drawn-look) shows.
 
 `grid` takes one of four values: `"both"`, the default, `"x"`, `"y"` and
 `"none"`. The four plots below draw the same points with each of them:
@@ -925,15 +926,16 @@ plots, draw them at the same ratio.
 
 If you have used ggplot2, note the direction. ggplot2's `aspect.ratio` is the
 opposite, the height divided by the width, so `aspect.ratio = 0.5` draws the
-same shape as `ratio = 2`. The [phrasebook](phrasebook.qmd#translations) gives
-the rule for converting.
+same shape as `ratio = 2`. The section
+[Translations](phrasebook.qmd#translations) of the ggplot2 phrasebook gives the rule for converting.
 
 `tick_angle` turns the x tick labels to the angle you give, in degrees. You do
 not need it to keep names apart. When category names do not fit side by side,
 gog turns them 90 degrees by itself, to read upward.
-[Scales](scales.qmd#crowding-in-the-plane-and-in-the-cube) shows what gog does
-when even turned names do not fit. `tick_angle` is for choosing the angle
-yourself. gog keeps the angle you choose, even when not every name fits at it.
+The section
+[Crowding in the plane and in the cube](scales.qmd#crowding-in-the-plane-and-in-the-cube) shows what gog does when even turned names do not fit. `tick_angle` is
+for choosing the angle yourself. gog keeps the angle you choose, even when not
+every name fits at it.
 It then names only some of the ticks, and prints a message saying how many. The
 bottom margin grows to hold the turned labels, and the axis name is below them:
 
@@ -1073,9 +1075,9 @@ minimal preset and a square panel."*
 
 gog has four presets. `"gog"`, the default, sets nothing: it is gog's own look.
 `"minimal"` sets `grid = "none"`, which removes the gridlines. `"bw"` sets
-`background = "white"`, `frame = "full"` and `strip = "white"`, as [A figure for
-a journal](#a-figure-for-a-journal) shows. `"sketch"` sets `sketch = TRUE`,
-`grid = "none"` and `background = "white"`, as [A hand-drawn
+`background = "white"`, `frame = "full"` and `strip = "white"`, as the section
+[A figure for a journal](#a-figure-for-a-journal) shows. `"sketch"` sets `sketch = TRUE`,
+`grid = "none"` and `background = "white"`, as the section [A hand-drawn
 look](#a-hand-drawn-look) shows. You can write more settings beside a
 preset. Each one is added to the preset or replaces the preset's own value, and
 here `ratio = 1` makes the panel square.
@@ -1190,7 +1192,7 @@ continent, with a white background, a full frame and a white strip."*
 
 Here `background` makes the panel white and `frame` draws a rectangle around it.
 `frame` is explained in the section above, `strip` in the next section, and
-`background` in [The panel's background](#the-panels-background).
+`background` in the section [The panel's background](#the-panels-background).
 
 Every preset in gog follows the same rule: it only names settings you could
 write yourself. So you can always see what a preset does, and change any part of
@@ -1471,6 +1473,7 @@ the background and the plot's size, with presets to start from.
 ## What comes next {#what-comes-next}
 
 A setting changes how a mark looks and computes nothing from the rows.
-[Transforms](transforms.qmd) and the three chapters after it show how a
-transform changes what reaches a mark: counts, means, bins, densities, the low
-and high values an `interval` needs, and new places for marks that overlap.
+The [Transforms](transforms.qmd) chapter and the three chapters after it show
+how a transform changes what reaches a mark: counts, means, bins, densities,
+the low and high values an `interval` needs, and new places for marks that
+overlap.

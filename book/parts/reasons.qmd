@@ -15,5 +15,5 @@ by name, and never assume you have read this part. Read it when you want to
 know the reasons behind the grammar's rules. The laws also let you predict what
 the engine will do in a case no chapter covers.
 
-The one thing all nine laws refuse has a name, and the last section of
-[Design laws](../design-laws.qmd) explains it.
+The one thing all nine laws refuse has a name, and the last section of the
+[Design laws](../design-laws.qmd) chapter explains it.

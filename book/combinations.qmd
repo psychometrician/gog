@@ -7,17 +7,19 @@ source("R/setup.R")
 
 This page holds the whole of what the grammar lets you combine, in four
 crossings. A **crossing**, in Wilkinson's sense, sets one list of atoms against
-another and gives every pair a cell. [Faceting](faceting.qmd#crossing-into-a-grid)
-crosses two columns into a grid of panels in the same way. The first crossing
-is what a mark lets you *map*, which is the channels. The second is what a mark
+another and gives every pair a cell. Faceting crosses two columns into a grid
+of panels in the same way, as the
+section [Crossing into a grid](faceting.qmd#crossing-into-a-grid) shows. The
+first crossing is what a mark lets you *map*, which is the channels. The second is what a mark
 lets you *derive*, which is the transforms. The third is which two transforms can be *chained* on one mark. The fourth is where a
 mark can be *drawn*, which is the coordinate spaces. Three of them show what a
 mark takes, what it does not, and the surprising pairings that are legal anyway.
 The third asks the same question of two transforms.
 
-These grids show the orthogonality law, one pair at a time. [Law 1](design-laws.qmd#law-1-orthogonality)
-says every compatible atom combines with every other, and each cell of a grid
-gives the answer for one pair. A grid is like the letter chart a
+These grids show the orthogonality law, one pair at a time. By
+[Law 1](design-laws.qmd#law-1-orthogonality), every compatible atom combines
+with every other, and each cell of a grid gives the answer for one pair. A grid
+is like the letter chart a
 Hangeul (한글) learner reads, with the consonants down one side and the vowels
 across the top. A syllable block is what those letters assemble into. This book
 has used that pairing from the start: a mark is a consonant and a position is a
@@ -90,9 +92,10 @@ Reading the five symbols:
   their own [settings grid](style.qmd#what-you-can-set). Ten of them never
   appear on the channel grid at all: `border_color`, `border_size`, `caps`,
   `center`, `nudge`, `angle`, `arrow`, `reach`, `gap` and `two_way` are
-  settings and nothing else. [Two
-  questions, not one](style.qmd#two-questions-not-one) shows in one table where
-  each of five properties can be mapped and where it can only be set.
+  settings and nothing else. The section [Two
+  questions, not one](style.qmd#two-questions-not-one) shows, in one
+  table, where each of five properties can be mapped and where it can only be
+  set.
 - **◌ not drawn**: the engine refuses this pairing, draws nothing, and tells
   you what to write instead. Three cells are marked this way. Two
   are `z` on `rule` and on `zone`. Their 3-D forms are a plane and a slab with
@@ -111,7 +114,8 @@ Reading the five symbols:
 
 With the symbols read, five patterns follow. Three of them can be read in the
 grid. The other two are about the type of column a channel accepts, which the
-grid does not show; [Channels](channels.qmd) lists the types.
+grid does not show; the [Channels and legends](channels.qmd) chapter lists the
+types.
 
 - **`group` divides a `line`, not a bare `bar`.** Read down the
   `group` column: it is ✅ on most marks, and the ✅ means one of two things. On a mark that
@@ -211,7 +215,7 @@ hierarchy (`zone`, `text`), `flow` reads a path through stages (`ribbon`, `zone`
 network (`edge`, `point`, `text`), and `cluster` orders the categories of an axis
 by similarity (`path`, `zone`). `partition`, `flow` and `cluster` each have a
 chapter, [Partition](partition.qmd), [Flow](flow.qmd) and [Cluster](cluster.qmd).
-`layout` is taught in [Network](network.qmd).
+`layout` is taught in the [Network](network.qmd) chapter.
 
 ### Ranges and bands {#ranges-and-bands}
 

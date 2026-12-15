@@ -39,7 +39,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## 고정값이 채널이 아닌 이유 {#why-a-constant-is-not-a-channel}
 
-gog의 채널(channel)은 모두 데이터의 열을 시각적 속성에 매핑합니다. 고정값(constant)은 아무것도 매핑하지 않으므로 채널이 될 수 없습니다. 같은 정의로 3차원 그래프에서 나오는 질문에도 답할 수 있습니다. 보는 각도(viewing angle)는 채널일까요? 각도를 정하는 열이 없으므로 채널이 아닙니다. 보는 각도는 좌표 공간(coordinate space)의 속성이며, [보는 각도](space.qmd#the-viewing-angle)에서 이를 보여 줍니다.
+gog의 채널(channel)은 모두 데이터의 열을 시각적 속성에 매핑합니다. 고정값(constant)은 아무것도 매핑하지 않으므로 채널이 될 수 없습니다. 같은 정의로 3차원 그래프에서 나오는 질문에도 답할 수 있습니다. 보는 각도(viewing angle)는 채널일까요? 각도를 정하는 열이 없으므로 채널이 아닙니다. 보는 각도는 좌표 공간(coordinate space)의 속성이며, [보는 각도](space.qmd#the-viewing-angle) 부분에서 이를 보여 줍니다.
 
 그래프만 보고도 매핑인지 설정인지 가려낼 수 있습니다. 색, 크기, 모양, pattern, 불투명도(opacity)에 열을 매핑하면 범례가 그려지고, 이 속성을 설정하면 범례가 그려지지 않습니다. 그러니 범례가 있어야 읽을 수 있는 그래프라면 매핑을 쓴 것입니다. 다만 매핑에 `legend = FALSE`를 적으면 [범례를 그리지 않으므로](channels.qmd#leaving-a-legend-out), 범례가 없는 그래프에도 매핑을 썼을 수 있습니다. 아래 그래프에서 `color(continent)`는 매핑이지만, x축에 이미 대륙 이름이 적혀 있으므로 범례는 그리지 않았습니다.
 
@@ -54,7 +54,7 @@ data(gapminder_2007) + point + x(continent) + y(life) +
 
 앞에서 점(point)에 설정을 하나 써 보았습니다. 다른 설정을 쓰기 전에 그 마크에 그 설정을 쓸 수 있는지부터 알아야 하는데, 점과 막대(bar)는 쓸 수 있는 설정이 서로 다릅니다.
 
-아래 표는 설정을 가로줄에, 마크를 세로줄에 늘어놓은 것입니다. 표를 보면 마크마다 쓸 수 있는 설정과 쓸 수 없는 설정을 알 수 있는데, 쓸 수 있는 조합이 생각보다 많을 것입니다. 다만 문법에 맞는다고 해서 쓸모가 있는 것은 아닙니다. [법칙 8](design-laws.qmd#law-8-pronounceable-usable)에 따라, gog는 그래프가 문법에 맞는지만 따지고 쓸모가 있는지는 여러분의 판단에 맡깁니다. 이 표에는 문법에 맞는 설정만 나옵니다. 마크에 설정하는 대신 매핑할 수 있는 것은 이 표와 짝을 이루는 [조합표](combinations.qmd)에 나옵니다.
+아래 표는 설정을 가로줄에, 마크를 세로줄에 늘어놓은 것입니다. 표를 보면 마크마다 쓸 수 있는 설정과 쓸 수 없는 설정을 알 수 있는데, 쓸 수 있는 조합이 생각보다 많을 것입니다. 다만 문법에 맞는다고 해서 쓸모가 있는 것은 아닙니다. [법칙 8](design-laws.qmd#law-8-pronounceable-usable)에 따라, gog는 그래프가 문법에 맞는지만 따지고 쓸모가 있는지는 여러분의 판단에 맡깁니다. 이 표에는 문법에 맞는 설정만 나옵니다. 마크에 설정하는 대신 매핑할 수 있는 것은 [조합표](combinations.qmd) 부록에 있는, 이 표와 짝을 이루는 표에 나옵니다.
 
 ```{r}
 #| echo: false
@@ -76,7 +76,7 @@ glyph_grid("Setting", setts, marks,
 
 (✅ 그 설정을 쓸 수 있음 · `—` 마크의 모양으로는 그 설정을 나타낼 수 없음.)
 
-gog의 설정은 이 표에 나온 것이 전부입니다. `x`, `y`, `z`, `group`, `label`, `play`는 채널로만 쓰는 단어이므로 이 표에 없습니다. 그 이유는 [서로 다른 두 질문](#two-questions-not-one)에서 설명합니다.
+gog의 설정은 이 표에 나온 것이 전부입니다. `x`, `y`, `z`, `group`, `label`, `play`는 채널로만 쓰는 단어이므로 이 표에 없습니다. 그 이유는 [서로 다른 두 질문](#two-questions-not-one) 부분에서 설명합니다.
 
 `color`(CSS 색 이름이나 [16진수 색(hex value)](#transparency-in-a-hex-value))와 `opacity`(`0`–`1`)는 어느 마크에나 설정할 수 있습니다. 나머지 설정을 쓸 수 있는지는 마크를 그리는 모양에 따라 정해집니다. 어떤 설정을 나타낼 수 있는 모양으로 그리는 마크에는 모두 그 설정을 쓸 수 있고, 설정은 어느 마크에서나 똑같이 동작합니다. 이것을 [설정 규칙(settable rule)](design-laws.qmd#the-settable-rule)이라고 합니다. 그리는 모양이 같은 마크끼리 묶은 것을 모양의 종류(geometry class)라고 합니다. 이 장의 설정에는 모양의 종류 네 가지가 쓰이며, 마크 하나가 여러 종류에 들 수도 있습니다.
 
@@ -140,17 +140,17 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, steelblue 색으로 칠하고 opacity는 0.7, size는 5, border color는 white, border size는 1."*
 
-`opacity`는 `color`로 칠한 부분만 흐리게 합니다. 이 그래프에서는 점의 안쪽만 흐려지고, 흰 테두리는 완전히 불투명한 그대로입니다. 테두리를 반투명하게 그리려면 `border_color`에 투명도를 넣습니다. `"#4682b44d"`에서는 마지막 두 자리가 steelblue의 불투명도를 30%로 정합니다. 어떤 불투명도든 이 두 자리를 구하는 방법은 [16진수 색의 투명도](#transparency-in-a-hex-value)에서 설명합니다.
+`opacity`는 `color`로 칠한 부분만 흐리게 합니다. 이 그래프에서는 점의 안쪽만 흐려지고, 흰 테두리는 완전히 불투명한 그대로입니다. 테두리를 반투명하게 그리려면 `border_color`에 투명도를 넣습니다. `"#4682b44d"`에서는 마지막 두 자리가 steelblue의 불투명도를 30%로 정합니다. 어떤 불투명도든 이 두 자리를 구하는 방법은 [16진수 색의 투명도](#transparency-in-a-hex-value) 부분에서 설명합니다.
 
-`text`에서는 같은 두 설정으로 글씨 아래에 색을 깔아 글씨 둘레를 두르는데, 이것도 **테두리**(halo)라고 합니다. [글자(text)](marks/text.qmd#a-halo-around-each-label) 장에 그 예가 있습니다.
+`text`에서는 같은 두 설정으로 글씨 아래에 색을 깔아 글씨 둘레를 두르는데, 이것도 **테두리**(halo)라고 합니다. [레이블 둘레의 테두리](marks/text.qmd#a-halo-around-each-label) 부분에 그 예가 있습니다.
 
 곡선을 경계로 칠하는 마크인 `area`와 `ribbon`에는 테두리를 쓸 수 없습니다. 칠한 부분의 경계가 데이터로 그린 곡선이므로, 이 경계선은 `line` 레이어로 그립니다(`area + line`, `line * bounds`). 선은 점선으로도 그릴 수 있지만, 테두리는 점선으로 그릴 수 없습니다. 또 `cross`로 그린 점에는 칠한 안쪽이 없으므로 테두리를 그릴 곳이 없습니다. 기호가 `cross`인 점에 테두리를 쓰면, gog는 그 문장으로 그래프를 그리지 않고 거부(refusal)합니다. 거부 메시지에는 고치는 방법이 나옵니다. `style(color = )`로 십자의 색을 정하고 `style(size = )`로 십자를 더 크고 굵게 그리거나, `style(shape = "circle")`처럼 안을 칠할 수 있는 기호를 쓰면 됩니다. `shape`에 열을 매핑했을 때는 십자로 그리는 범주만 테두리 없이 그리며, 그 범주의 이름이 적힌 메시지가 나옵니다.
 
-`border_color` 없이 `border_size`만 쓰면, gog는 테두리의 색을 세 가지 방법 가운데 하나로 정합니다. 막대(bar), 상자(box), surface에서는 칠한 색과 같은 색으로 테두리를 그립니다. 다만 histogram에서는 패널(panel)의 배경색으로 테두리를 그리는데, 이 테두리가 막대와 막대를 구분합니다. 그 예는 [패널의 배경색](#the-panels-background)에서 볼 수 있습니다. zone의 테두리와 `text`의 테두리도 이 배경색으로 그립니다. 점(point)은 원래 둘레에 선이 없으므로, 점의 테두리는 정해진 진한 회색으로 그립니다.
+`border_color` 없이 `border_size`만 쓰면, gog는 테두리의 색을 세 가지 방법 가운데 하나로 정합니다. 막대(bar), 상자(box), surface에서는 칠한 색과 같은 색으로 테두리를 그립니다. 다만 histogram에서는 패널(panel)의 배경색으로 테두리를 그리는데, 이 테두리가 막대와 막대를 구분합니다. 그 예는 [패널의 배경색](#the-panels-background) 부분에서 볼 수 있습니다. zone의 테두리와 `text`의 테두리도 이 배경색으로 그립니다. 점(point)은 원래 둘레에 선이 없으므로, 점의 테두리는 정해진 진한 회색으로 그립니다.
 
 [위 표](#what-you-can-set)의 마지막 여덟 줄에 있는 설정은 저마다 마크의 한 부분을 어떻게 그릴지 정합니다. `caps`는 [`interval`](marks/interval.qmd)과 [`box`](marks/box.qmd)에서 whisker 양 끝을 가로지르는 짧은 선인 cap을 그릴지 정합니다. `center`는 interval의 가운데 점을 그릴지 정합니다. `nudge`는 [`text`](marks/text.qmd)의 레이블(label)을 원래 위치에서 조금 옮겨 적습니다. `arrow`는 [`path`](marks/path.qmd)나 [`edge`](marks/edge.qmd)의 한쪽 끝이나 양쪽 끝에 화살촉(arrowhead)을 그립니다. `reach`는 [`rule`](marks/rule.qmd)이 패널을 어디까지 가로지를지 정합니다. `angle`은 `text` 레이어의 레이블을 몇 도 돌릴지 정합니다([레이블 돌리기](marks/text.qmd#turning-a-label)). `gap`은 [`bar`](marks/bar.qmd), [`box`](marks/box.qmd), [`zone`](marks/zone.qmd)이 놓이는 자리(slot)의 얼마만큼을 비워 둘지 정합니다([막대 옆의 빈 공간](marks/bar.qmd#the-gap-beside-each-bar)). `two_way`는 `edge`가 같은 두 노드를 잇는 행 두 개를 어떻게 그릴지 정합니다. 두 곡선으로 그릴 수도 있고, 나란한 두 직선으로 그릴 수도 있습니다([설정할 수 있는 것](marks/edge.qmd#what-you-can-set)). 줄마다, 그 설정이 정하는 부분이 있는 마크의 칸에 ✅가 있습니다. `caps`라면 그 부분은 whisker이고, `arrow`라면 데이터로 정해지는 시작과 끝입니다.
 
-`line`에 `arrow`를 쓸 수 없는 이유를 보겠습니다. gog는 `line`의 점을 `x`의 순서대로 이으므로, 선은 언제나 왼쪽에서 오른쪽으로 이어집니다. 그래서 선의 끝에 화살촉을 그리면 화살촉은 언제나 오른쪽을 가리키고, 그 방향은 `x`축만 보아도 이미 알 수 있습니다. `path`는 데이터에 행(row)이 든 순서대로 점을 이으므로 왼쪽으로 되돌아갈 수도 있고, 화살촉을 보면 데이터가 어느 쪽으로 이어졌는지 알 수 있습니다. 같은 행을 두 마크로 그린 그래프는 [`line`으로 그리면](marks/path.qmd#what-line-draws-instead)에 있습니다. 아래 그래프에서 나라마다 경로는 그 나라의 마지막 행인 2007년에서 끝납니다.
+`line`에 `arrow`를 쓸 수 없는 이유를 보겠습니다. gog는 `line`의 점을 `x`의 순서대로 이으므로, 선은 언제나 왼쪽에서 오른쪽으로 이어집니다. 그래서 선의 끝에 화살촉을 그리면 화살촉은 언제나 오른쪽을 가리키고, 그 방향은 `x`축만 보아도 이미 알 수 있습니다. `path`는 데이터에 행(row)이 든 순서대로 점을 이으므로 왼쪽으로 되돌아갈 수도 있고, 화살촉을 보면 데이터가 어느 쪽으로 이어졌는지 알 수 있습니다. 같은 행을 두 마크로 그린 그래프는 [`line`으로 그리면](marks/path.qmd#what-line-draws-instead) 부분에 있습니다. 아래 그래프에서 나라마다 경로는 그 나라의 마지막 행인 2007년에서 끝납니다.
 
 ```{r}
 data(gapminder_asia) + path + x(gdp) + y(life) + color(country) +
@@ -218,7 +218,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, #2a6f97 색으로 칠하고 opacity는 0.45, size는 7, shape는 diamond."*
 
-`style()` 하나에는 그 마크에 쓸 수 있는 설정을 몇 개든 함께 적을 수 있고, gog는 레이어의 모든 행을 그 설정대로 그립니다. 여기 적은 네 설정은 서로 영향을 주지 않으므로, 어느 하나를 빼도 나머지 세 설정은 달라지지 않습니다. 마크마다 쓸 수 있는 설정은 그 마크 장의 '설정할 수 있는 것' 부분에 나오며, [점(point)](marks/point.qmd#what-you-can-set) 장부터 이 부분이 있습니다.
+`style()` 하나에는 그 마크에 쓸 수 있는 설정을 몇 개든 함께 적을 수 있고, gog는 레이어의 모든 행을 그 설정대로 그립니다. 여기 적은 네 설정은 서로 영향을 주지 않으므로, 어느 하나를 빼도 나머지 세 설정은 달라지지 않습니다. 마크마다 쓸 수 있는 설정은 그 마크 장의 '설정할 수 있는 것' 부분에 나오며, 점(point) 장의 [설정할 수 있는 것](marks/point.qmd#what-you-can-set) 부분이 그 첫째입니다.
 
 설정을 한 마크 뒤의 `style()` 두 개에 나누어 적어도 두 설정이 모두 적용됩니다. `style(color = "#2a6f97", opacity = 0.45) + style(size = 7, shape = "diamond")`로도 위 그래프가 바이트 하나까지 똑같이 그려집니다. 하지만 마크는 설정마다 값을 하나만 가지므로, 같은 설정을 두 번 적으면 거부됩니다.
 
@@ -287,11 +287,11 @@ data(medals) + bar + x(country) + y(gold) + style(color = "gray80")
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, color는 none, border color는 #4682b4, size는 4, 그 옆에 border color가 #4682b44d인 같은 그래프."*
 
-오른쪽 그래프에서는 테두리를 모두 불투명도 30%로 그렸으므로, 점이 옅어졌지만 여전히 보입니다. [점(point)](marks/point.qmd#what-you-can-set) 장에서는 `gm_all`의 1,704행 모두에 같은 테두리를 그리는데, 옅은 테두리가 많이 겹친 곳은 더 진하게 보입니다.
+오른쪽 그래프에서는 테두리를 모두 불투명도 30%로 그렸으므로, 점이 옅어졌지만 여전히 보입니다. 점(point) 장의 [설정할 수 있는 것](marks/point.qmd#what-you-can-set) 부분에서는 `gm_all`의 1,704행 모두에 같은 테두리를 그리는데, 옅은 테두리가 많이 겹친 곳은 더 진하게 보입니다.
 
 이 두 자리는 `color`에도 쓸 수 있지만, 칠한 안쪽에는 `opacity`와 함께 적용됩니다. `opacity`를 정하지 않으면 점의 안쪽은 불투명도 0.82로 그려지므로, 점의 안을 `#4682b44d`로 칠하면 불투명도가 약 25%로 보입니다. 칠한 부분을 흐리게 하려면 16진수 색에 두 자리를 더하지 말고 `opacity`를 정하십시오.
 
-`00` 두 자리가 색을 완전히 투명하게 만드는 것은 일곱째와 여덟째 자리에 올 때뿐입니다. `"#00000000"`이 그런 색입니다. 여섯 자리인 `"#ff0000"`에서 `00`은 파랑을 나타내는 쌍이고, 이 색은 빨강입니다. 네 자리로 줄여 쓰는 형식에서는 마지막 자리가 `0`이면 완전히 투명합니다. `"#0000"`이 그런 색입니다. gog는 이런 색을 `"none"`과 똑같이 다루므로, 이 색으로 그린 점은 속이 빈 점이 됩니다. `theme(background = )`에 쓰면 [패널의 배경색](#the-panels-background)에서 설명하듯이 아무것도 칠하지 않습니다. 그리고 이런 색과 함께 쓴 `opacity`는 흐리게 할 것이 없으므로 gog가 거부합니다.
+`00` 두 자리가 색을 완전히 투명하게 만드는 것은 일곱째와 여덟째 자리에 올 때뿐입니다. `"#00000000"`이 그런 색입니다. 여섯 자리인 `"#ff0000"`에서 `00`은 파랑을 나타내는 쌍이고, 이 색은 빨강입니다. 네 자리로 줄여 쓰는 형식에서는 마지막 자리가 `0`이면 완전히 투명합니다. `"#0000"`이 그런 색입니다. gog는 이런 색을 `"none"`과 똑같이 다루므로, 이 색으로 그린 점은 속이 빈 점이 됩니다. `theme(background = )`에 쓰면 [패널의 배경색](#the-panels-background) 부분에서 설명하듯이 아무것도 칠하지 않습니다. 그리고 이런 색과 함께 쓴 `opacity`는 흐리게 할 것이 없으므로 gog가 거부합니다.
 
 ```{r}
 #| error: true
@@ -467,7 +467,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + palette("okabe")
 
 여러분이 뜻한 것이 두 가지 가운데 하나일 수 있으므로, 거부 메시지에는 고치는 방법이 두 가지 나옵니다. 범주마다 색을 하나씩 주려면 열을 연결합니다. 이 그래프에서는 `color(continent)`로 연결하면 됩니다. 모든 마크를 한 색으로 칠하려면 팔레트 대신 `style(color = "steelblue")` 같은 설정을 적습니다.
 
-[같은 속성을 매핑하고 설정할 때](#mapping-and-setting-the-same-property)에서 본 heatmap에도, `zone * density`([칠한 직사각형(zone)](marks/zone.qmd))에도 여러분이 적지 않은 색 매핑이 있습니다. 두 경우 모두 `palette()`로 색을 정할 수 있습니다.
+[같은 속성을 매핑하고 설정할 때](#mapping-and-setting-the-same-property) 부분에서 본 heatmap에도, `zone * density`([칠한 직사각형(zone)](marks/zone.qmd))에도 여러분이 적지 않은 색 매핑이 있습니다. 두 경우 모두 `palette()`로 색을 정할 수 있습니다.
 
 다만 색 하나만으로는 팔레트가 되지 않습니다. `palette()`의 괄호 안에는 **팔레트 이름**(`"gog"`, `"okabe"`)이나 **색 자체**를 적으며, 단어를 하나만 적으면 gog는 그 단어를 팔레트 이름으로 읽습니다. `"red"`는 팔레트 이름이 아니므로, gog는 기본값(default)인 팔레트로 바꿔 그리지 않고, 이 문장을 거부합니다.
 
@@ -490,7 +490,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
 peek(gm_landlocked)
 ```
 
-아래 그래프에서는 점의 색을 대륙에 따라 정합니다. `line * straight`는 해안선이 없는 나라와 나머지 나라에 직선을 하나씩 긋고, 선의 색은 `landlocked`에 따라 정합니다. `palette()`는 저마다 그 팔레트가 색을 정하는 열의 마크 뒤에 적었습니다. 대륙에는 `"okabe"`의 색이, `landlocked`의 두 값에는 회색과 검은색이 정해집니다. R에서는 [`TRUE`와 `FALSE`로 된 열](channels.qmd#a-column-of-true-and-false)에서 설명한 대로 `"FALSE"`와 `"TRUE"`를 따옴표로 감싸 적습니다.
+아래 그래프에서는 점의 색을 대륙에 따라 정합니다. `line * straight`는 해안선이 없는 나라와 나머지 나라에 직선을 하나씩 긋고, 선의 색은 `landlocked`에 따라 정합니다. `palette()`는 저마다 그 팔레트가 색을 정하는 열의 마크 뒤에 적었습니다. 대륙에는 `"okabe"`의 색이, `landlocked`의 두 값에는 회색과 검은색이 정해집니다. R에서는 [`TRUE`와 `FALSE`로 된 열](channels.qmd#a-column-of-true-and-false) 부분에서 설명한 대로 `"FALSE"`와 `"TRUE"`를 따옴표로 감싸 적습니다.
 
 ```{r}
 data(gm_landlocked) + x(gdp, scale = "log") + y(life) +
@@ -572,7 +572,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별."*
 
-눈금선만 없어지고 점은 하나도 달라지지 않았습니다. `theme()`은 마크 둘레에 그리는 것을 바꿉니다. 다만 `theme(sketch = TRUE)`는 마크도 휘게 하며, 이는 [손으로 그린 듯한 모습](#a-hand-drawn-look)에서 설명합니다.
+눈금선만 없어지고 점은 하나도 달라지지 않았습니다. `theme()`은 마크 둘레에 그리는 것을 바꿉니다. 다만 `theme(sketch = TRUE)`는 마크도 휘게 하며, 이는 [손으로 그린 듯한 모습](#a-hand-drawn-look) 부분에서 설명합니다.
 
 `grid`에는 기본값인 `"both"`와 `"x"`, `"y"`, `"none"`의 네 가지 값 가운데 하나를 적습니다. 아래 네 그래프는 같은 점을 이 네 값으로 하나씩 그린 것입니다.
 
@@ -619,9 +619,9 @@ data(winds) + bar * count + x(direction) + polar() + theme(grid = "x")
 
 네 그래프는 같은 축에 같은 점을 그렸고, 패널만 다릅니다. 1인당 GDP가 높을수록 기대수명이 길어지는 모습이 가로로 긴 패널에서는 완만해 보이고, 세로로 긴 패널에서는 가파르게 보입니다. 여러 그래프의 기울기를 비교할 때는 모두 같은 비율로 그리십시오.
 
-ggplot2를 써 보았다면 방향에 주의하십시오. ggplot2의 `aspect.ratio`는 그 반대로 높이를 폭으로 나눈 값이므로, `aspect.ratio = 0.5`는 `ratio = 2`와 같은 모양을 그립니다. 바꾸는 규칙은 [ggplot2 표현집](phrasebook.qmd#translations)에 있습니다.
+ggplot2를 써 보았다면 방향에 주의하십시오. ggplot2의 `aspect.ratio`는 그 반대로 높이를 폭으로 나눈 값이므로, `aspect.ratio = 0.5`는 `ratio = 2`와 같은 모양을 그립니다. 바꾸는 규칙은 ggplot2 표현집 부록의 [ggplot2 코드를 gog로 옮기기](phrasebook.qmd#translations) 부분에 있습니다.
 
-`tick_angle`은 x축의 눈금 글씨를 여러분이 적은 각도(도 단위)만큼 돌립니다. 이름끼리 겹치지 않게 하려고 이 설정을 쓸 필요는 없습니다. 범주 이름이 나란히 들어가지 않으면, gog가 알아서 이름을 90도 돌려 아래에서 위로 읽게 적기 때문입니다. 돌려 적어도 이름이 다 들어가지 않으면 gog가 어떻게 하는지는 [척도](scales.qmd#crowding-in-the-plane-and-in-the-cube) 장에서 설명합니다. `tick_angle`은 각도를 여러분이 직접 정할 때 씁니다. gog는 여러분이 정한 각도를 그대로 씁니다. 그 각도에서 이름이 다 들어가지 않으면 일부 눈금에만 이름을 적고, 몇 개를 적었는지 메시지로 알려 줍니다. 아래쪽 여백(margin)은 돌려 적은 글씨가 들어갈 만큼 넓어지고, 축 이름은 그 아래에 적힙니다.
+`tick_angle`은 x축의 눈금 글씨를 여러분이 적은 각도(도 단위)만큼 돌립니다. 이름끼리 겹치지 않게 하려고 이 설정을 쓸 필요는 없습니다. 범주 이름이 나란히 들어가지 않으면, gog가 알아서 이름을 90도 돌려 아래에서 위로 읽게 적기 때문입니다. 돌려 적어도 이름이 다 들어가지 않으면 gog가 어떻게 하는지는 [평면과 정육면체에서 숫자가 겹칠 때](scales.qmd#crowding-in-the-plane-and-in-the-cube) 부분에서 설명합니다. `tick_angle`은 각도를 여러분이 직접 정할 때 씁니다. gog는 여러분이 정한 각도를 그대로 씁니다. 그 각도에서 이름이 다 들어가지 않으면 일부 눈금에만 이름을 적고, 몇 개를 적었는지 메시지로 알려 줍니다. 아래쪽 여백(margin)은 돌려 적은 글씨가 들어갈 만큼 넓어지고, 축 이름은 그 아래에 적힙니다.
 
 ```{r}
 data(gapminder_2007) + bar * mean + x(continent) + y(life) +
@@ -716,7 +716,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, minimal 프리셋과 정사각형 패널로."*
 
-gog의 프리셋은 네 가지입니다. 기본값인 `"gog"`는 아무 설정도 바꾸지 않은 gog 본래의 모습입니다. `"minimal"`은 `grid = "none"`을 정해 눈금선을 지웁니다. `"bw"`는 `background = "white"`, `frame = "full"`, `strip = "white"`를 정하며, 이 프리셋은 [학술지에 실을 그림](#a-figure-for-a-journal)에서 설명합니다. `"sketch"`는 `sketch = TRUE`, `grid = "none"`, `background = "white"`를 정하며, 이 프리셋은 [손으로 그린 듯한 모습](#a-hand-drawn-look)에서 설명합니다. 프리셋 옆에 설정을 더 적을 수도 있습니다. 적은 설정은 프리셋에 더해지거나 프리셋의 값을 대신하며, 위 문장에서는 `ratio = 1`로 패널을 정사각형으로 그렸습니다.
+gog의 프리셋은 네 가지입니다. 기본값인 `"gog"`는 아무 설정도 바꾸지 않은 gog 본래의 모습입니다. `"minimal"`은 `grid = "none"`을 정해 눈금선을 지웁니다. `"bw"`는 `background = "white"`, `frame = "full"`, `strip = "white"`를 정하며, 이 프리셋은 [학술지에 실을 그림](#a-figure-for-a-journal) 부분에서 설명합니다. `"sketch"`는 `sketch = TRUE`, `grid = "none"`, `background = "white"`를 정하며, 이 프리셋은 [손으로 그린 듯한 모습](#a-hand-drawn-look) 부분에서 설명합니다. 프리셋 옆에 설정을 더 적을 수도 있습니다. 적은 설정은 프리셋에 더해지거나 프리셋의 값을 대신하며, 위 문장에서는 `ratio = 1`로 패널을 정사각형으로 그렸습니다.
 
 설정을 `theme()` 두 개에 나누어 적어도 두 설정이 모두 적용됩니다. `theme("minimal") + theme(ratio = 1)`로도 위 그래프가 바이트 하나까지 똑같이 그려집니다. 하지만 그래프는 설정마다 값을 하나만 가지므로, 같은 설정을 두 번 적으면 거부되며, 프리셋을 두 번 적어도 거부됩니다.
 
@@ -790,7 +790,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, 배경색은 white, 축선은 full, 띠는 white."*
 
-여기서는 `background`로 패널을 흰색으로 칠하고, `frame`으로 패널 둘레에 직사각형을 그립니다. `frame`은 바로 앞 부분에서 설명했고, `strip`은 다음 부분에서, `background`는 [패널의 배경색](#the-panels-background)에서 설명합니다.
+여기서는 `background`로 패널을 흰색으로 칠하고, `frame`으로 패널 둘레에 직사각형을 그립니다. `frame`은 바로 앞 부분에서 설명했고, `strip`은 다음 부분에서, `background`는 [패널의 배경색](#the-panels-background) 부분에서 설명합니다.
 
 gog의 프리셋에는 모두 여러분이 직접 적을 수 있는 설정만 들어 있습니다. 그래서 프리셋이 무엇을 하는지 언제나 알 수 있고, 그 가운데 어느 설정이든 바꿀 수 있습니다.
 

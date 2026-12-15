@@ -38,11 +38,12 @@ Here is the whole vocabulary: twelve kinds of word, and every word in each kind.
 Every word in it is a common English word, with no abbreviations and no
 acronyms. A common word often names something else already. Several of
 these name something in R, Python or Julia before you load gog (with
-`library(gog)` in R; [A first plot](first-plot.qmd#three-steps-to-run-any-example)
-gives the command for each language). What happens
-then is the subject of
-[Names the host language already uses](#names-the-host-language-already-uses),
-near the end of this chapter.
+`library(gog)` in R; the
+section
+[Three steps to run any example](first-plot.qmd#three-steps-to-run-any-example) gives the command for each language). What happens
+then is the subject of the
+section
+[Names the host language already uses](#names-the-host-language-already-uses), near the end of this chapter.
 
 Read the kernel as two groups: what a plot needs, and what refines or arranges
 it. Five kinds build a plot. A **source** names the table that supplies the
@@ -69,8 +70,8 @@ data(table) + mark + x(column) + y(column)
 Two things are true of every word in the kernel. The engine implements every word
 in it, though it does not draw every *pairing* of words. And gog never accepts a word and
 then quietly ignores it: a sentence it cannot draw is refused, and the refusal
-names the rule. See
-[Design laws](design-laws.qmd) for the difference between **illegal** (the
+names the rule. See the
+[Design laws](design-laws.qmd) chapter for the difference between **illegal** (the
 grammar forbids it) and **unsupported** (the grammar allows it; the engine
 does not draw it).
 
@@ -116,8 +117,9 @@ sentence would be colored four different ways. Coloring by kind instead
 gives a word the same color in all four languages.
 
 So in most editors, a gog sentence looks like any other code. In VS Code and
-Positron, an extension adds the colors of this book. [Coloring gog in your
-editor](getting-started.qmd#coloring-gog-in-your-editor) shows how to install it.
+Positron, an extension adds the colors of this book. The section [Coloring gog in your
+editor](getting-started.qmd#coloring-gog-in-your-editor) shows how to
+install it.
 
 Each kind has a section below, in the order of the kernel above: the five that
 build a plot first, then the seven that refine or arrange one. Each section gives
@@ -142,7 +144,7 @@ query(connection, "SELECT ...") + mark + x(column) + y(column)
 
 The SQL stays inside `query()`. The columns after it are still bare names,
 because a database returns a table, and every sentence begins with a table. See
-[Data](data.qmd).
+the [Data](data.qmd) chapter.
 
 ## Marks: the shape drawn for each row {#marks-the-shape-drawn-for-each-row}
 
@@ -171,8 +173,8 @@ description cannot.
 
 ## Channels: a column made visible {#channels-a-column-made-visible}
 
-[The first chapter](first-plot.qmd) added one word, `color(continent)`, and a legend appeared
-beside the plot. That word is a channel. A channel maps a data column to a
+The chapter [A first plot](first-plot.qmd) added one word, `color(continent)`, and a
+legend appeared beside the plot. That word is a channel. A channel maps a data column to a
 visual property of the mark. Each row's value sets that property for the row's
 own mark. `facet` also takes a column, but it belongs to the whole plot, while
 a channel belongs to the layer it is written for
@@ -234,13 +236,13 @@ supplies a `text` mark's content rather than refining it.
 `play` is the fourth kind, and like faceting it is outside the syllable.
 Neither changes how one picture looks: faceting splits the plot into panels, and
 `play` cuts it into frames and plays them in order. Its guide is a **strip**
-naming the frame on screen. See
-[Play](play.qmd).
+naming the frame on screen. See the
+[Play](play.qmd) chapter.
 
 Not every channel applies to every mark. An `area` is filled once, so it takes
 no per-row `opacity`. gog has a rule like this for every pair of
-mark and channel: see [Design laws](design-laws.qmd), and [Combinations](combinations.qmd) for the
-whole mark-by-channel grid.
+mark and channel: see the [Design laws](design-laws.qmd) chapter, and the
+[Combinations](combinations.qmd) appendix for the whole mark-by-channel grid.
 
 ## Transforms: values the data does not hold {#transforms-values-the-data-does-not-hold}
 
@@ -315,8 +317,9 @@ And four transforms compute an entire picture:
 | `layout` | Places a network's nodes from an edge table: the network diagram. With one column, it reads a node table, one row for each node, and draws each row where the edges place that node |
 | `cluster` | Joins the closest categories of an axis one pair at a time: the cluster tree. It also puts a tile plot's slots in a useful order |
 
-See [Transforms](transforms.qmd) and the three chapters after it for each one in detail, and
-[Combinations](combinations.qmd) for which marks take which.
+See the [Transforms](transforms.qmd) chapter and the three chapters after it for each
+one in detail, and the [Combinations](combinations.qmd) appendix for which marks take
+which.
 
 ## The `+` operator: layering {#the-operator-layering}
 
@@ -408,11 +411,12 @@ With several marks, write first what every mark shares. Then write each mark,
 followed by what belongs to that mark alone.
 
 Whether the order of the words changes the plot depends on which words you
-move. [Which orders matter](operators.qmd#which-orders-matter) lists every case.
+move. The section [Which orders matter](operators.qmd#which-orders-matter) lists
+every case.
 You may move some words freely, and the engine refuses some moves. Two moves
 change the picture with no error: where you write a channel, and the order of
-the marks. [Encoding scope](encoding-scope.qmd) says which words reach every
-mark and which reach one mark only.
+the marks. The [Encoding scope](encoding-scope.qmd) chapter says which words
+reach every mark and which reach one mark only.
 
 The kernel word `order()` is about another kind of order: the order of the
 categories along an axis. In `medals`, a table of five countries' Olympic
@@ -448,8 +452,8 @@ axis. Each
 cell is where a `gdp` band meets a `life` band, and its color shows how many
 rows fall in that cell. Change the mark to `bar` and add
 [`space()`](space.qmd), the 3-D cube, and the count becomes the height of a bar
-instead of a color. [The 3-D histogram](space.qmd#the-3-d-histogram) compares
-the two. When one of a zone's positions is categorical, `bin` cuts only
+instead of a color. The section [The 3-D histogram](space.qmd#the-3-d-histogram)
+compares the two. When one of a zone's positions is categorical, `bin` cuts only
 the other one, because a category is already divided into slots. The zone
 chapter's [mixed mesh](marks/zone.qmd#one-of-each-the-mixed-mesh) draws one:
 `life` cut into bands, one row of cells per continent.
@@ -463,11 +467,13 @@ zone it is `color`. A summary groups the rows by every
 position that does not carry the measurement, then reduces that channel's column
 to one value inside each group. So
 `zone * mean + x(a) + y(b) + color(v)` averages `v` inside every cell two
-categories cross. [Fits and summaries](summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile)
-draws all six from one column, so you can compare their answers.
+categories cross. The
+section
+[Aggregation family: `sum`, `mean`, `median`, `max`, `min`, `quantile`](summaries.qmd#aggregation-family-sum-mean-median-max-min-quantile) draws all six from one column, so you can compare their answers.
 
-See [Operators](operators.qmd) for the full rules,
-and [Transforms](transforms.qmd) and the three chapters after it for each transform in detail.
+See the [Operators](operators.qmd) chapter for the full rules, and the
+[Transforms](transforms.qmd) chapter and the three chapters after it for each
+transform in detail.
 
 ## The `|` and `/` operators: faceting, or composing {#the-and-operators-faceting-or-composing}
 
@@ -492,8 +498,8 @@ continent."*
 Every panel shares one scale, which is what makes the panels comparable.
 Write `free = TRUE` inside a position, as in `y(population, free = TRUE)`, and
 that axis is fitted to each panel's own data instead. Use
-both operators together and the panels are laid out in rows and columns. See [Faceting](faceting.qmd) for the
-full rules.
+both operators together and the panels are laid out in rows and columns. See the
+[Faceting](faceting.qmd) chapter for the full rules.
 
 With another *plot* on the right they make an **arrangement**: the two plots
 side by side or one above the other, each keeping its own coordinate space:
@@ -513,8 +519,9 @@ before `+` and reads `2 + 3 * 4` as `2 + (3 * 4)`. In R and Python, `|` groups
 after `+`, so gog would draw this sentence without the parentheses. `/` groups
 before `+`, so without the parentheses gog would refuse the same two plots joined by `/`. In Julia, gog
 refuses both. So whenever this book composes plots, each plot goes inside its
-own parentheses. [Parentheses in an arrangement](operators.qmd#parentheses-in-an-arrangement)
-shows what each language's order does to an arrangement.
+own parentheses. The
+section
+[Parentheses in an arrangement](operators.qmd#parentheses-in-an-arrangement) shows what each language's order does to an arrangement.
 
 Composed plots share nothing by default. The arrangement decides which axis is
 aligned: `x` when one plot is above the other, `y` when they are side by side.
@@ -523,16 +530,17 @@ the same scale and limits, they share it: one scale, one range of values, drawn
 once. Because of that
 rule, a marginal plot (a scatter with a small distribution drawn along each
 edge) needs no chart type of its own: it is several plots joined by `|` and `/`.
-See [Composition](composition.qmd).
+See the [Composition](composition.qmd) chapter.
 
 ## Scales: how a number becomes a position {#scales-how-a-number-becomes-a-position}
 
 Incomes in `gapminder_2007` run from under 300 dollars to nearly 50,000. Most
 countries therefore crowd the left end of a linear axis, and a log scale
 spreads them out. A scale is written on the **binding**, the channel with its
-column in it ([A first plot](first-plot.qmd#the-shape-of-every-sentence) says why
-the same act is also called mapping). It is not a word of its own, because a scale belongs to one channel
-and means nothing without it:
+column in it (the section
+[The shape of every sentence](first-plot.qmd#the-shape-of-every-sentence) says
+why the same act is also called mapping). It is not a word of its own, because a
+scale belongs to one channel and means nothing without it:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
@@ -542,7 +550,8 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life."*
 
 `x_label()` writes your own words under the axis in place of the column name.
-It is a label, not a scale, and [Labels](#labels-the-words-on-the-plot), below,
+It is a label, not a scale, and the
+section [Labels: the words on the plot](#labels-the-words-on-the-plot) below
 covers all eleven.
 
 | Scale | What it does |
@@ -555,7 +564,7 @@ covers all eleven.
 | `order` | The order of the categories along an axis. You can also [declare the order on the column](data.qmd): a factor in R, a pandas `Categorical` in Python, a `CategoricalArray` in Julia, `ordered()` in JavaScript |
 
 A scale is not a transform: it produces no new values, only different positions
-for the ones you have. [Scales](scales.qmd) explains what happens
+for the ones you have. The [Scales](scales.qmd) chapter explains what happens
 when you use both, such as a log scale on `bar * bin` or `bar * sum`.
 
 The same binding also takes `limits`, `tick_count` and `ticks`. `limits` gives
@@ -565,8 +574,8 @@ exact places instead. All three describe the scale, so they are written where th
 scale is written. `percent`, `short` and `decimals` say how the numbers on an
 axis or a legend are written.
 One more, `reverse`, runs a scale from its high end to its low end, on a position
-or on `color`, `size` or `opacity`. [Scales](scales.qmd) has all of them. The
-binding of `shape` or `pattern` also takes `values`, which chooses the glyph or
+or on `color`, `size` or `opacity`. The [Scales](scales.qmd) chapter has all of
+them. The binding of `shape` or `pattern` also takes `values`, which chooses the glyph or
 the texture each category takes ([Choosing the
 glyphs](channels.qmd#choosing-the-glyphs)).
 
@@ -585,9 +594,9 @@ plane. That space is `flat`, and you never have to write it.
 | `globe` | The earth as a sphere, seen from one side: marks are drawn only on the half that faces you |
 | `network` | The space of a network: positions come from `layout` and their numbers mean nothing, so it draws no axes. Write `space()` in its place and the layout is computed in the cube instead |
 
-A plot is drawn in one space, and every layer of it uses that space. See [Space](space.qmd), [Polar](polar.qmd),
-[Nest](nest.qmd), [Map](map.qmd), [Globe](globe.qmd) and
-[Network](network.qmd).
+A plot is drawn in one space, and every layer of it uses that space. See the
+[Space](space.qmd), [Polar](polar.qmd), [Nest](nest.qmd), [Map](map.qmd),
+[Globe](globe.qmd) and [Network](network.qmd) chapters.
 
 ## Settings: values you *set* rather than *map* {#settings-values-you-set-rather-than-map}
 
@@ -625,7 +634,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"Given gapminder 2007: points, x is gdp, y is life, colored tomato, with
 opacity 0.5."*
 
-See [Setting vs mapping](style.qmd) for the full rules.
+See the [Setting vs mapping](style.qmd) chapter for the full rules.
 
 ## Labels: the words on the plot {#labels-the-words-on-the-plot}
 
@@ -663,8 +672,8 @@ default size of 800 by 600 pixels, the three together take about 60 pixels.
 
 The five legend labels name a legend the way `x_label()` names an axis:
 `color_label("World region")` writes "World region" as the color legend's name,
-in place of the column's name. [Naming a legend](channels.qmd#naming-a-legend)
-draws it.
+in place of the column's name. The
+section [Naming a legend](channels.qmd#naming-a-legend) draws it.
 
 A plot has one title, one subtitle, one caption, and one label for each axis and
 each legend. So a second `title()` is refused, and so is a second `subtitle()`,
@@ -700,8 +709,8 @@ of its own.
 | `facet` | Splits one plot into panels, one per category of the column it names |
 
 A facet is written on the right of `|` or `/`, which is why you have already
-seen it drawn in the operator section: `… | facet(continent)`. See
-[Faceting](faceting.qmd).
+seen it drawn in the operator section: `… | facet(continent)`. See the
+[Faceting](faceting.qmd) chapter.
 
 ## Selections: choosing rows in a drawn plot {#selections-choosing-rows-in-a-drawn-plot}
 
@@ -714,8 +723,8 @@ select part of it.
 
 A selection is the only kind that acts on a plot after it is drawn. Dragging
 changes what you see. It never changes the sentence, so running the sentence
-again gives you the selection it names, not the one you dragged. See
-[Selection](selection.qmd).
+again gives you the selection it names, not the one you dragged. See the
+[Selection](selection.qmd) chapter.
 
 ## Cards: the values the pointer shows {#cards-the-values-the-pointer-shows}
 
@@ -727,7 +736,7 @@ values. It lists the columns the sentence names, and `card` adds more.
 | `card` | Adds columns to the card, after the ones the sentence names |
 
 `card` draws nothing, so the PDF shows the same plot with it or without it. See
-[Adding columns to the card](selection.qmd#adding-columns-to-the-card).
+the section [Adding columns to the card](selection.qmd#adding-columns-to-the-card).
 
 ## Names the host language already uses {#names-the-host-language-already-uses}
 
@@ -788,9 +797,9 @@ the few calls the rule does not cover. In base R there are five such calls, and 
 fail for two reasons. Three hand a
 word to one function that passes it to a second, the way
 `aggregate(v ~ g, df, mean)` passes `mean` on. Two use the word as a value
-rather than calling it, as `do.call(sum, list(x))` does. See [R](bindings/r.qmd),
+rather than calling it, as `do.call(sum, list(x))` does. See the [R](bindings/r.qmd),
 [Python](bindings/python.qmd), [Julia](bindings/julia.qmd) and
-[JavaScript](bindings/javascript.qmd).
+[JavaScript](bindings/javascript.qmd) chapters.
 
 ## In short {#in-short}
 
@@ -806,5 +815,6 @@ what to write instead.
 ## What comes next {#what-comes-next}
 
 The kernel is the whole vocabulary, but knowing the words is not yet using them
-easily. [Reading practice](reading.qmd) gives you ten plots written in these
-words, and [Writing practice](writing.qmd) leaves the writing to you.
+easily. The [Reading practice](reading.qmd) chapter gives you ten plots written
+in these words, and the [Writing practice](writing.qmd) chapter leaves the writing
+to you.

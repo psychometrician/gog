@@ -7,7 +7,8 @@ source("../R/setup.R")
 
 How large is each category? `bar` draws a rectangle from the baseline (zero) to
 the value for each row. Bars are vertical when the categories are on `x` and
-horizontal when they are on `y`; see [Horizontal bars](#horizontal-bars).
+horizontal when they are on `y`; see the section
+[Horizontal bars](#horizontal-bars).
 
 The bar chart exists because William Playfair had too little data. His
 *Commercial and Political Atlas* of 1786 drew England's imports and exports as
@@ -24,8 +25,8 @@ are vertical, and uses **bar chart** only when they are horizontal. gog has one
 third name, **histogram**, belongs to a different plot drawn with the same
 mark. Karl Pearson introduced the word in the 1890s [@pearson1895] for the
 picture of a *distribution*. Its bars cover intervals cut from a continuous
-axis, and neighboring bars touch. In gog that plot is `bar * bin`, shown in
-[Histogram](#histogram) below.
+axis, and neighboring bars touch. In gog that plot is `bar * bin`, shown in the
+section [Histogram](#histogram) below.
 
 ## Basic usage {#basic-usage}
 
@@ -34,8 +35,8 @@ the smallest sentence that draws a bar: a source, the mark, and its two
 positions. The `medals` table holds one row for each of five countries, and
 each row gives the number of Olympic gold, silver and bronze medals that
 country won.
-[The book's data](../book-data.qmd) describes it and every other table in the
-book.
+The chapter [The book's data](../book-data.qmd) describes it and every other
+table in the book.
 
 ```{r}
 #| echo: false
@@ -89,8 +90,9 @@ split the rows into groups: each country still has one bar. So
 [`dodge`](#grouped-bars-side-by-side) has no groups to set side by side, and
 [`stack`](#stacked-bars-piled-up) none to pile up ([What it
 refuses](#what-it-refuses)). Bars that run left and right from zero can
-also take their colors from a ramp from blue to red. That plot is in [Can the
-color show the distance too?](../cookbook/reference.qmd#can-the-color-show-the-distance-too).
+also take their colors from a ramp from blue to red. That plot is in the section [Can the
+color show the distance
+too?](../cookbook/reference.qmd#can-the-color-show-the-distance-too).
 
 ## Ordering bars {#ordering-bars}
 
@@ -106,7 +108,7 @@ because `order()` sorts plain text such as `country` from A to Z. A column with 
 instead.
 
 **Default, data order** (rows as they appear in the table) is the order of the
-plot in [Basic usage](#basic-usage).
+plot in the section [Basic usage](#basic-usage).
 
 **By value, descending**, tallest bar first, the usual order for a ranking:
 
@@ -119,7 +121,8 @@ data(medals) + bar + x(country) + y(gold) +
 *"Given the medals: bars, x is country, y is gold, ordered by gold, largest
 first."*
 
-These bars are in the same order as the plot in [Basic usage](#basic-usage).
+These bars are in the same order as the plot in the
+section [Basic usage](#basic-usage).
 The medals table already lists the country with the most gold first, so ordering by gold
 changes nothing here. Writing the order anyway is still safer, because the plot
 then stays sorted even if next year's table lists the countries in a different
@@ -199,8 +202,9 @@ largest first."*
 Africa, with 52 countries, comes first, and Oceania, with 2, comes last. The
 table has no `count` column. `bar * count` writes one, and `order()` names it
 like any other column of numbers. After `bar * proportion`, write
-`order(proportion)` in the same way. The Counting and density chapter
-[draws that plot](../counting.qmd#proportion-relative-frequency).
+`order(proportion)` in the same way. That plot is drawn in the
+section
+[`proportion`: relative frequency](../counting.qmd#proportion-relative-frequency).
 
 | Expression | Order |
 |-----------|-------|
@@ -265,8 +269,8 @@ category and totals them. USA's 10 and 5 become 15, and GBR's 8 and 4 become
 12. Five rows become three bars, one for each country, and the darker band is
 gone.
 
-`count`, from [Ordering bars](#ordering-bars), also draws one bar for each
-category, but it measures something else. `sum` adds up the values in a column,
+`count`, from the section [Ordering bars](#ordering-bars), also draws one bar
+for each category, but it measures something else. `sum` adds up the values in a column,
 here `gold` on `y`. `count` counts the rows in each category and reads no
 column. It writes its count on `y` itself, so `y(gold)` is refused ([What it
 refuses](#what-it-refuses)). On this table it gives USA 2, GBR 2 and JPN 1, the
@@ -402,16 +406,15 @@ then profit, gives firebrick to the losses, and the legend lists them in that
 order. The colors then stay with their results, even if next year's table
 starts with a loss. R spells that with a factor's levels, Python with a pandas
 `Categorical`, Julia with a `CategoricalArray`, and JavaScript with `ordered()`.
-This is the same mechanism as [Declaring the order
+This is the same mechanism as in the section [Declaring the order
 of categories](../data.qmd#declaring-the-order-of-categories).
 
 Red for loss and green for profit is one common convention. It is also the
 hardest pair to separate for red-green color blindness, the most common kind.
 Texture solves that and keeps the colors, by giving each result its own texture
-as well as its own color. [Texture](#texture) below draws these bars that way,
-and [Will it read in
-gray?](../cookbook/three-or-more.qmd#will-it-read-in-gray) in the cookbook
-applies the same idea to other plots.
+as well as its own color. The section [Texture](#texture) below draws these bars
+that way. The cookbook applies the same idea to other plots, in its section
+[Will it read in gray?](../cookbook/three-or-more.qmd#will-it-read-in-gray).
 
 ## Horizontal bars {#horizontal-bars}
 
@@ -514,16 +517,16 @@ The two bars grow along `x`: the mean life expectancy was about 52 years in 1957
 and about 67 in 2007.
 
 A column of dates needs no such step. A bar never measures a date, so dates on
-`y` make the bars horizontal, as
-[Bars on a date axis](../scales.qmd#bars-on-a-date-axis) shows.
+`y` make the bars horizontal, as the
+section [Bars on a date axis](../scales.qmd#bars-on-a-date-axis) shows.
 
 A bar needs something to measure, so two categorical axes are refused.
-[What it refuses](#what-it-refuses) shows that refusal.
+The section [What it refuses](#what-it-refuses) shows that refusal.
 
 ## Texture {#texture}
 
-The profit and loss bars in [Negative values](#negative-values) are red and
-green, the pair hardest to distinguish for a reader with red-green color
+The profit and loss bars in the section [Negative values](#negative-values) are
+red and green, the pair hardest to distinguish for a reader with red-green color
 blindness. Give each result its own texture as well, and that reader can
 separate the bars without seeing color at all.
 
@@ -563,13 +566,13 @@ With more than six categories, the textures repeat: a seventh category gets
 `"solid"` again. gog prints a message when that happens, and it suggests
 `color()`, whose default palette has twenty colors, or `facet()`.
 
-The [style chapter](../style.qmd) shows them beside the stroke patterns a line
-takes, because `style(pattern = )` is one name whose values depend on the shape:
-fill textures on a fill, stroke patterns on a stroke.
+The [Setting vs mapping](../style.qmd) chapter shows them beside the stroke
+patterns a line takes, because `style(pattern = )` is one name whose values
+depend on the shape: fill textures on a fill, stroke patterns on a stroke.
 
 For the profit and loss bars, write `pattern(result)` beside `color(result)`.
-The plot below uses the `balance` table from
-[Negative values](#negative-values):
+The plot below uses the `balance` table from the
+section [Negative values](#negative-values):
 
 ```{r}
 data(balance) + bar + x(quarter) + y(profit) + color(result) +
@@ -609,7 +612,7 @@ fall? That is a question about one continuous column. To answer it, each bar
 has to count the rows whose values fall in one range of that column. The `bin`
 transform makes those ranges: it cuts the `x` axis into equal-width intervals,
 called bins, and counts the rows in each. The `gapminder_2007` table, shown in
-[Ordering bars](#ordering-bars), holds one life expectancy for each of 142
+the section [Ordering bars](#ordering-bars), holds one life expectancy for each of 142
 countries. Combine `bar` with `bin` to create a histogram:
 
 ```{r}
@@ -631,8 +634,9 @@ between neighboring bars. That gap is what reads as separate categories. A
 histogram cuts a continuous axis into adjacent intervals, so there is no
 space between one bin and the next, and the bars *touch*. A thin line in the panel's
 background color is drawn between neighboring bars, so each one can still be
-seen. In both kinds of plot, the gold medal chart in [Basic usage](#basic-usage)
-and this histogram, gog takes the bar's width from the axis, so you set nothing.
+seen. In both kinds of plot, the gold medal chart in the
+section [Basic usage](#basic-usage) and this histogram, gog takes the bar's
+width from the axis, so you set nothing.
 
 A bar can also be drawn on a continuous axis without `bin`. Its slot is then
 the smallest distance between two neighboring values. Two countries here differ
@@ -662,7 +666,7 @@ and only the shape changes:
 | `bar * bin` | filled bars, the histogram above |
 
 `zone * bin` and `surface * bin` cut two axes instead of one: the heatmap in
-[Zone](zone.qmd) and the sheet in [Surface](surface.qmd).
+the [Zone](zone.qmd) chapter and the sheet in the [Surface](surface.qmd) chapter.
 
 The width of each bin decides what the histogram shows. With no argument, `bin`
 picks the number of bins from the number of rows, by Sturges' rule
@@ -698,13 +702,13 @@ the left holds 39.
 
 Use a width when each bin should cover a span that means something, such as
 five years. Use a number of bins when you only want more detail or less.
-[Choosing the bin count](../counting.qmd#choosing-the-bin-count) explains why
-a number without a name always means bins, and why gog refuses both at once.
-[Choosing a width](../counting.qmd#choosing-a-width) explains how to pick a
-width for your own column.
+The section [Choosing the bin count](../counting.qmd#choosing-the-bin-count)
+explains why a number without a name always means bins, and why gog refuses
+both at once. The section [Choosing a width](../counting.qmd#choosing-a-width)
+explains how to pick a width for your own column.
 
-A histogram can also be horizontal, by the rule in
-[Horizontal bars](#horizontal-bars). Bind the column you are binning to `y`,
+A histogram can also be horizontal, by the rule in the
+section [Horizontal bars](#horizontal-bars). Bind the column you are binning to `y`,
 and the count is drawn along `x`. The sentence does not have to name the
 count: `bin` computes it and draws it on the other axis, so `y(count)` in the
 first histogram was optional:
@@ -808,8 +812,8 @@ data(three_continents) + bar * bin * density * stack + x(life) + color(continent
 
 ### Where the bin edges fall {#where-the-bin-edges-fall}
 
-This section reads the edges of the five-year histogram from
-[Histogram](#histogram), so it is drawn again here:
+This section reads the edges of the five-year histogram from the
+section [Histogram](#histogram), so it is drawn again here:
 
 ```{r}
 data(gapminder_2007) + bar * bin(width = 5) + x(life) + y(count) +
@@ -875,7 +879,7 @@ For a column of a few whole numbers, use `bar * count`.
 When you give the number of bins instead of a width, the edges are placed
 differently. `bin(30)` divides the range from the smallest value to the largest
 into thirty equal bins. For the 142 life expectancies, each bin is 1.43 years wide, as in
-the `bin(30)` plot in [Histogram](#histogram), so the edges
+the `bin(30)` plot in the section [Histogram](#histogram), so the edges
 are not round numbers. For round edges, name a width instead. With no argument,
 `bin` chooses the number of bins itself, by Sturges' rule, so its edges also
 run from the smallest value to the largest.
@@ -892,8 +896,9 @@ ggplot2's, 82.5 to 87.5, holds only Japan.
 
 To put the edges anywhere else, state where the axis starts, and the first bin
 starts there too. `x(life, limits = c(37.5, 87.5))` gives the five-year edges
-that ggplot2 uses. [Scales](../scales.qmd#limits-stating-the-range-yourself)
-explains `limits`.
+that ggplot2 uses. This argument is explained in the
+section
+[`limits`: stating the range yourself](../scales.qmd#limits-stating-the-range-yourself).
 
 ### Overlaid histograms: one distribution per group {#overlaid-histograms}
 
@@ -953,12 +958,12 @@ data(iris_flowers) + bar * bin + x(petal_length) + color(species) +
 species, with border color black and border size 1.5."*
 
 The fill and the outline are independent: a bar can be one color inside and
-another at its edge, whether the fill was mapped (as here) or set. See
-[Setting vs mapping](../style.qmd).
+another at its edge, whether the fill was mapped (as here) or set. See the
+[Setting vs mapping](../style.qmd) chapter.
 
 Or remove the outline entirely. `style(border_size = 0)` draws no border, as
-in [Many narrow bins](#many-narrow-bins), so the translucent fills overlap with
-nothing between them. This is the plainest overlaid histogram:
+in the section [Many narrow bins](#many-narrow-bins), so the translucent fills
+overlap with nothing between them. This is the plainest overlaid histogram:
 
 ```{r}
 data(iris_flowers) + bar * bin + x(petal_length) + color(species) +
@@ -973,7 +978,7 @@ When the groups overlap so much that the outlines are hard to distinguish, give
 each species its own panel instead. Adding
 [`| facet(species)`](../faceting.qmd) to the sentence draws the same three
 histograms side by side, on one shared scale. Or draw one smooth curve per
-species, as in [Area](area.qmd#with-transforms). A curve has no bins, so two
+species, as in the Area chapter's section [With transforms](area.qmd#with-transforms). A curve has no bins, so two
 species that overlap show as two lines that cross, not as two sets of bars
 drawn over each other.
 
@@ -1080,7 +1085,8 @@ A color split alone draws both bars in one slot, the shorter inside the taller.
 To set them side by side as a **grouped bar chart**, add
 [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top). Each group's bar narrows to share the slot, and
 the split reads as a comparison within each category. The `gm_eras` table,
-shown in [Horizontal bars](#horizontal-bars), holds the two years 1957 and 2007.
+shown in the section [Horizontal bars](#horizontal-bars), holds the two years
+1957 and 2007.
 `mean` averages the countries into one value for each continent and era. `era`
 is the column that splits each continent into two bars.
 
@@ -1095,10 +1101,10 @@ life, color by era."*
 
 `dodge` is a collision modifier: it moves the bars rather than summarizing them,
 so it composes with the statistic (`bar * mean * dodge` here, `bar * count *
-dodge` for tallies). See [Overlapping marks](../overlap.qmd) for all four collision
-modifiers. A `text` layer over dodged bars takes the same `dodge` and a split of
-its own, such as `group(era)`, so each number is printed on its own bar
-([Labels on dodged bars](text.qmd#labels-on-dodged-bars)).
+dodge` for tallies). See the [Overlapping marks](../overlap.qmd) chapter for all four
+collision modifiers. A `text` layer over dodged bars takes the same `dodge` and
+a split of its own, such as `group(era)`, so each number is printed on its own
+bar ([Labels on dodged bars](text.qmd#labels-on-dodged-bars)).
 
 `mean` is the right statistic here, and gog will not choose it for you. Write
 `sum` in its place and gog still draws it:
@@ -1114,9 +1120,9 @@ life, color by era."*
 
 Africa's fifty-two life expectancies for 2007 are added into one bar of 2,850
 years. A sum of life expectancies has no meaning. You may write either
-statistic. Which one is meaningful depends on what the column measures, and
-[Law 8](../design-laws.qmd#law-8-pronounceable-usable) says why gog leaves
-that choice to you.
+statistic. Which one is meaningful depends on what the column measures, and the
+section
+[Law 8: Pronounceable ≠ Usable](../design-laws.qmd#law-8-pronounceable-usable) says why gog leaves that choice to you.
 
 ### The gap beside each bar {#the-gap-beside-each-bar}
 
@@ -1251,8 +1257,8 @@ dodge, x is continent, y is life, grouped by era."*
 With no transform, gog draws one bar for each row. The 284 rows of `gm_eras`
 become 284 bars, and the bars of one continent overlap in one slot, the shorter
 ones inside the tallest. Only the tallest bar in each slot can be seen, so the
-plot shows each continent's longest life expectancy, as in
-[Duplicate categories](#duplicate-categories). Where a bar goes depends only on
+plot shows each continent's longest life expectancy, as in the
+section [Duplicate categories](#duplicate-categories). Where a bar goes depends only on
 its continent, not on its era, so `group(era)` would leave this plot exactly as
 it is. With `dodge` and no statistic, the two eras' bars are set side by side,
 but each side still holds one bar per country, the shorter ones inside the
@@ -1319,12 +1325,13 @@ comparing the groups. The two examples also use different statistics. You stack
 the `sum` of population, because quantities add, and you dodge the `mean` of
 life, because averages do not.
 
-[Grouped bars](#grouped-bars-side-by-side) drew `sum` where `mean` was the
-right statistic. gog also draws `mean` where `sum` is the right one. gog checks that a sentence
-is well-formed, not that its plot makes sense, and choosing the statistic is
-your decision ([Law 8](../design-laws.qmd#law-8-pronounceable-usable)). Write
-`mean` in place of `sum`, and gog draws it, piling two averages into a bar that
-reads as their total:
+The section [Grouped bars: side by side](#grouped-bars-side-by-side) drew `sum`
+where `mean` was the right statistic. gog also draws `mean` where `sum` is the
+right one. gog checks that a sentence is well-formed, not that its plot makes
+sense, and choosing the statistic is your decision
+([Law 8](../design-laws.qmd#law-8-pronounceable-usable)). Write `mean` in place
+of `sum`, and gog draws it, piling two averages into a bar that reads as their
+total:
 
 ```{r}
 data(gm_eras) + bar * mean * stack + x(continent) + y(life) + color(era) +
@@ -1384,7 +1391,7 @@ plot's total, so its bars still show how large each category is. This one
 divides by the bar's own total.
 
 `stack(share = TRUE)` works the same way on a histogram of `gapminder_2007`,
-the table shown in [Ordering bars](#ordering-bars). `bin` cuts the axis into
+the table shown in the section [Ordering bars](#ordering-bars). `bin` cuts the axis into
 bins, and each segment is then divided by its own bin's total. The question
 changes from how many countries fall in each bin to which continents those
 countries are in:
@@ -1405,11 +1412,12 @@ Europe first appears in the bin from 70 to 75. From 75 to 85, about half of the
 countries in each bin are European. Oceania's two countries both fall in the
 last bin.
 
-This plot hides what the five-year histogram in [Histogram](#histogram) shows: how many
-countries each bin holds. The bin from 35 to 40 holds one country and the bin
-from 70 to 75 holds 39, but both bars reach 1. When the counts matter, draw that
-histogram beside this one. In ggplot2, `stack(share = TRUE)` is written
-`position = "fill"`. Its five-year bins have other edges, so its bars differ
+This plot hides what the five-year histogram in the section
+[Histogram](#histogram) shows: how many countries each bin holds. The bin from 35 to 40 holds
+one country and the bin from 70 to 75 holds 39, but both bars reach 1. When the
+counts matter, draw that histogram beside this one. In ggplot2,
+`stack(share = TRUE)` is written `position = "fill"`. Its five-year bins have
+other edges, so its bars differ
 ([Where the bin edges fall](#where-the-bin-edges-fall)).
 
 ### A funnel: bars centered on zero {#a-funnel-bars-centered-on-zero}
@@ -1426,8 +1434,8 @@ peek(sales_funnel)
 ```
 
 Start with a plain bar chart. The stages go on `y`, so the bars lie across the
-page, as in [Horizontal bars](#horizontal-bars), and `sum` adds the two sources
-of each stage into one bar:
+page, as in the section [Horizontal bars](#horizontal-bars), and `sum` adds the
+two sources of each stage into one bar:
 
 ```{r}
 data(sales_funnel) + bar * sum + y(stage) + x(n) +
@@ -1556,7 +1564,7 @@ two read `n` on the y axis, so they share one axis, drawn once at the left. That
 axis is sized for the crew's total, 885, which is why the dodge plot leaves room
 above its tallest bar, 673. The third plot divides each segment by its class's
 total, so it draws a separate axis, from 0 to 1. `y_label()` names that axis, as
-in [The 100% stacked bar](#the-100-stacked-bar).
+in the section [The 100% stacked bar](#the-100-stacked-bar).
 
 Sometimes the question is about everyone aboard at once: what share of them
 were crew members who died? For that, `proportion` divides each segment by the
@@ -1674,7 +1682,7 @@ has no column by those names. Each transform writes one, and `y` draws it.
 `count` and `bin` write `count`, the number of rows at each value or in each
 interval. `proportion` writes `proportion`, each count's share of all the rows.
 `density` writes `density`, the height of the estimated curve. The axis is
-labeled with the column's name, capitalized, as [The name on a measure
+labeled with the column's name, capitalized, as the section [The name on a measure
 axis](../transforms.qmd#the-name-on-a-measure-axis) explains.
 
 **Summaries.** The six summaries reduce the rows at each value of `x` to one
@@ -1706,8 +1714,8 @@ is life, beside bars derived by min, x is continent, y is life, beside bars
 derived by quantile at 0.9, x is continent, y is life."*
 
 The five plots that read `life` share one scale, so their heights can be
-compared from plot to plot. [Duplicate categories](#duplicate-categories) shows
-why a bar needs a summary when a table holds several rows for one category.
+compared from plot to plot. The section
+[Duplicate categories](#duplicate-categories) shows why a bar needs a summary when a table holds several rows for one category.
 
 **Fitted lines.** `smooth` and `straight` need a number on each axis. They fit a
 line to the rows, each placed at its `x` and its `y`. `smooth` follows the
@@ -1751,11 +1759,11 @@ top of one another. On a bar they place the
 bars that would share one slot. `dodge` sets them side by side, and `stack`
 piles them up. `stack(share = TRUE)` also piles them up, and divides each piece
 by its bar's total. All three need the rows split by a categorical `color`, or
-by `pattern` or `group`, so that each slot holds more than one bar. The `gm_eras` table, shown in
-[Horizontal bars](#horizontal-bars), holds one row for each country in each era,
-so each plot also needs a summary before the modifier. The `dodge`
-plot averages `life`. The two stacks add up `population`, because only an amount
-has a total that means something:
+by `pattern` or `group`, so that each slot holds more than one bar. The
+`gm_eras` table, shown in the section [Horizontal bars](#horizontal-bars), holds
+one row for each country in each era, so each plot also needs a summary before
+the modifier. The `dodge` plot averages `life`. The two stacks add up
+`population`, because only an amount has a total that means something:
 
 ```{r}
 (((data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
@@ -1772,8 +1780,8 @@ life, color by era, beside bars derived by sum and stack, x is continent, y is
 population, color by era; above bars derived by sum and stack as shares, x is
 continent, y is population, color by era."*
 
-[Grouped bars](#grouped-bars-side-by-side) and [Stacked
-bars](#stacked-bars-piled-up) explain each one in full.
+The sections [Grouped bars: side by side](#grouped-bars-side-by-side) and [Stacked bars:
+piled up](#stacked-bars-piled-up) explain each one in full.
 
 A bar refuses every transform in the Refuses column above. The pair transforms
 give `y` a low and a high at each value of `x`, which [`interval`](interval.qmd),
@@ -1787,8 +1795,9 @@ out rectangles, bands and branches, which [`zone`](zone.qmd), [`ribbon`](ribbon.
 ## What you can set {#what-you-can-set}
 
 A setting changes how every bar looks without reading a column, and each mark
-takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a bar's settings, with the values each accepts:
+takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are a bar's settings, with the
+values each accepts:
 
 ```{r}
 #| echo: false
@@ -1806,7 +1815,7 @@ does not conflict with the slot, because it is a share of the slot: it sets how 
 inside and an outline, so it does have a border.
 
 A fill, a texture and a border compose, so one layer can carry all three. The
-plot uses the `medals` table, shown in [Basic usage](#basic-usage):
+plot uses the `medals` table, shown in the section [Basic usage](#basic-usage):
 
 ```{r}
 data(medals) + bar * sum + x(country) + y(gold) +
@@ -1823,12 +1832,14 @@ five stroke patterns instead, and only `"solid"` is in both lists.
 
 The histogram's bins are not a setting. `bin(30)` and `bin(width = 5)` belong
 to the transform, because they change what is counted, not how a bar is drawn.
-[Histogram](#histogram) shows `bin(width = 5)`, and [Choosing the bin
-count](../counting.qmd#choosing-the-bin-count) shows both.
+The section [Histogram](#histogram) shows `bin(width = 5)`, and the section [Choosing the
+bin count](../counting.qmd#choosing-the-bin-count) shows both.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -1876,7 +1887,7 @@ A bar's outline takes a color and a width, never a stroke pattern. `border_color
 
 Two categorical positions are the fourth refusal. The axis with the category
 places the bars, one slot each, and the axis with the number measures how far
-they reach, as [Horizontal bars](#horizontal-bars) explained. With a category
+they reach, as the section [Horizontal bars](#horizontal-bars) explained. With a category
 on both, there is no length left to draw:
 
 ```{r}
@@ -1889,8 +1900,8 @@ category with `bar * count`.
 
 The fifth refusal is `group` on a bar with no transform. Each row of the table
 is already its own bar, so splitting the rows by era would change nothing in
-the picture. The plot titled *bar: one bar per row*, in
-[Splitting without color](#splitting-without-color), shows that picture. With
+the picture. The plot titled *bar: one bar per row*, in the
+section [Splitting without color](#splitting-without-color), shows that picture. With
 `group(era)` added, gog refuses the sentence:
 
 ```{r}
@@ -1900,9 +1911,9 @@ data(gm_eras) + bar + x(continent) + y(life) + group(era)
 
 The message names three fixes. The first, `dodge`, sets the two eras' bars side
 by side in each slot. It is enough when the table holds one row for each bar,
-as `channel_sales` does. `gm_eras` holds one row for each country, so it needs
-the second fix as well: a statistic such as `mean`, as in
-[Splitting without color](#splitting-without-color). The third fix writes
+as `channel_sales` does. `gm_eras` holds one row for each country in each era,
+many rows for each bar, so it also needs the second fix: a statistic such as `mean`, as in the
+section [Splitting without color](#splitting-without-color). The third fix writes
 `color(era)` in place of `group(era)`, which gives each era its own color and a
 legend. On this table it still needs `mean * dodge` to draw one bar for each era.
 
@@ -1917,8 +1928,8 @@ data(gm_eras) + bar * sum * stack + x(continent) + y(population) +
 ```
 
 The message asks for a categorical column on `color`. `color(era)` splits each
-continent's population into its two eras, and `stack` piles them, as in
-[Stacked bars: piled up](#stacked-bars-piled-up).
+continent's population into its two eras, and `stack` piles them, as in the
+section [Stacked bars: piled up](#stacked-bars-piled-up).
 
 ## In short {#in-short}
 

@@ -67,9 +67,9 @@ and only the shape changes:
 follows the rows ([Choosing the span](#choosing-the-span)), and `places`, how
 many places the curve is computed at ([How many places](counting.qmd#how-many-places-places)).
 It needs continuous columns on `x` and `y`, and at least three rows in a group
-to draw a curve there. [A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes) and
-[A fit needs rows to fit through](#a-fit-needs-rows-to-fit-through), below, show
-both refusals. It writes its fitted values under the same `x` and `y` names, so
+to draw a curve there. Both refusals are shown below, in the sections
+[A fit needs numbers on both axes](#a-fit-needs-numbers-on-both-axes) and
+[A fit needs rows to fit through](#a-fit-needs-rows-to-fit-through). It writes its fitted values under the same `x` and `y` names, so
 the axes keep their labels.
 
 When every group has fewer than 1,000 rows, `geom_smooth()` uses R's `loess()`,
@@ -379,9 +379,9 @@ country, points, and also lines derived by straight."*
 Each line rises by a fixed percentage every year, and each country has its own:
 about 2.1% a year for India, 1.9% for Indonesia, 1.6% for China and South Korea
 (`Korea, Rep.` in the table), and 0.7% for Japan, whose line is the flattest.
-[`straight`: a
-line on a log axis](scales.qmd#straight-a-line-on-a-log-axis) sets this plot
-beside the same lines on a linear axis.
+The section [`straight`: a
+line on a log axis](scales.qmd#straight-a-line-on-a-log-axis) sets this
+plot beside the same lines on a linear axis.
 
 ### A line in each panel {#a-line-in-each-panel}
 
@@ -580,7 +580,7 @@ has a section of its own below.
 All six aggregations work the same whether x is continuous or categorical. For a
 categorical x, groups keep the column's declared order if it has one, and
 otherwise the order in which they first appear, unless you set one with `order`
-([Ordering bars](marks/bar.qmd#ordering-bars) draws each order). For a
+(the section [Ordering bars](marks/bar.qmd#ordering-bars) draws each order). For a
 continuous x, groups are sorted ascending.
 
 ### The same six, grouping by a pair {#the-same-six-grouping-by-a-pair}
@@ -761,7 +761,7 @@ two columns. The other marks draw one value at each place, so they refuse
 needs a `y()` and works the same whether x is continuous or categorical. What
 differs is the *output*: a low and a high for each group instead of one value.
 A [`ribbon`](marks/ribbon.qmd) fills between the same pair as a continuous band.
-[Interval](marks/interval.qmd) explains the whisker.
+The [Interval](marks/interval.qmd) chapter explains the whisker.
 
 ### A band between two quantiles {#a-band-between-two-quantiles}
 
@@ -879,15 +879,16 @@ iris flowers the confidence interval's whisker is under a third as long as the
 deviation interval's. Fifty measurements locate a mean precisely, but they do
 not make the values less spread out. Adding rows shortens the first whisker,
 while the second stays about as long.
-[Interval](marks/interval.qmd#the-spread-of-the-data) draws the two side by side
-and says which sentence each one supports.
+The Interval chapter draws the two side by side in its section [The spread of
+the data](marks/interval.qmd#the-spread-of-the-data), and says which caption
+each one supports.
 
 `range(0.25, 0.75)` answers a third version of the question. It reads the
 sorted values, so it reports where the middle half of the values actually lie.
 `deviation` starts from the mean instead, and reports a distance out from it. On
 a skewed column they disagree. GDP per person is skewed: most countries are
-poor, and a few are very rich. The table is `gapminder_2007`, shown in
-[`smooth`: LOESS trend line](#smooth-loess-trend-line):
+poor, and a few are very rich. The table is `gapminder_2007`, shown in the
+section [`smooth`: LOESS trend line](#smooth-loess-trend-line):
 
 ```{r}
 (data(gapminder_2007) + interval * range(0.25, 0.75) + x(continent) + y(gdp) +
@@ -1067,8 +1068,8 @@ to 83 years. Those three bins hold 84 of the 142 countries.
 every group ends at 1. Each line then shows the share of a group's rows up to
 each value: the group's **empirical CDF**. On a continuous axis, `count` tallies
 the rows at each distinct value, so the line rises at every value that occurs.
-The plot uses the `iris_flowers` table, shown in
-[the `range` section](#range-a-lowhigh-pair):
+The plot uses the `iris_flowers` table, shown in the
+section [`range`: a low/high pair](#range-a-lowhigh-pair):
 
 ```{r}
 data(iris_flowers) + step * count * cumulative(share = TRUE) + x(petal_length) +
@@ -1210,8 +1211,9 @@ amount at the middle of its bar, and the final running total on the closing bar.
 `style(nudge = "up")` moves each label up a little, so the labels of the three
 short bars are drawn just above them. `cumulative` also writes a column,
 `direction`, which holds `increase` or `decrease` for each item and `total` for
-the closing bar. `color(direction)` colors the bars by it, as
-[Bar](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total) shows.
+the closing bar. `color(direction)` colors the bars by it, as the Bar chapter shows in its
+section [A waterfall: each bar from the previous
+total](marks/bar.qmd#a-waterfall-each-bar-from-the-previous-total).
 
 Only a `bar` and a `text` take `start_from = "previous"`. A `line` and a `step`
 draw the total at each position as one connected line, a `point` draws it as one
@@ -1240,7 +1242,7 @@ it, in the order the axis shows.
 ## What comes next {#what-comes-next}
 
 The transforms here decide which values a mark draws, and none of them moves a
-mark that another mark covers. [Overlapping marks](overlap.qmd) teaches the four
-that do:
+mark that another mark covers. The [Overlapping marks](overlap.qmd) chapter
+teaches the four that do:
 they set marks side by side, pile them up, spread them sideways, or move labels
 apart.

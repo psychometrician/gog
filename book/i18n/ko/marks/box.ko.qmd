@@ -9,7 +9,7 @@ gog-translation: {lang: ko, source: marks/box.qmd, commit: a2447d85}
 source("../R/setup.R")
 ```
 
-집단마다 값은 어떻게 퍼져 있을까요? `box`는 집단마다 측정한 열(column)을 요약해 **box plot**을 하나씩 그립니다. 상자(box)는 제1사분위수(lower quartile)에서 제3사분위수(upper quartile)까지 걸쳐 있고, 중앙값(median)에는 상자를 가로지르는 선이 있습니다. whisker는 상자 끝에서 바깥쪽으로, 사분위범위(interquartile range, IQR)의 1.5배 거리 안에 있는 가장 먼 값까지 이어집니다. 이 거리보다 더 멀리 있는 값은 이상값(outlier)으로 보고, 하나씩 따로 점으로 찍습니다. `bar * mean`으로는 집단마다 값을 하나만 볼 수 있지만, `box`로는 집단 전체가 어떻게 퍼져 있는지 볼 수 있습니다. [`interval`](interval.qmd)은 변환(transform)이 낮은 값과 높은 값을 정해 주어야 그릴 수 있습니다. 반면 상자는 요약에 필요한 값을 모두 직접 계산합니다. 범주형(categorical) 열을 `x`에 놓으면 상자가 세로로, `y`에 놓으면 가로로 그려집니다([가로 상자](#horizontal-boxes)).
+집단마다 값은 어떻게 퍼져 있을까요? `box`는 집단마다 측정한 열(column)을 요약해 **box plot**을 하나씩 그립니다. 상자(box)는 제1사분위수(lower quartile)에서 제3사분위수(upper quartile)까지 걸쳐 있고, 중앙값(median)에는 상자를 가로지르는 선이 있습니다. whisker는 상자 끝에서 바깥쪽으로, 사분위범위(interquartile range, IQR)의 1.5배 거리 안에 있는 가장 먼 값까지 이어집니다. 이 거리보다 더 멀리 있는 값은 이상값(outlier)으로 보고, 하나씩 따로 점으로 찍습니다. `bar * mean`으로는 집단마다 값을 하나만 볼 수 있지만, `box`로는 집단 전체가 어떻게 퍼져 있는지 볼 수 있습니다. [`interval`](interval.qmd)은 변환(transform)이 낮은 값과 높은 값을 정해 주어야 그릴 수 있습니다. 반면 상자는 요약에 필요한 값을 모두 직접 계산합니다. 범주형(categorical) 열을 `x`에 놓으면 상자가 세로로, `y`에 놓으면 가로로 그려집니다. 가로로 그린 상자는 [가로 상자](#horizontal-boxes) 부분에서 볼 수 있습니다.
 
 box plot을 이렇게 그리는 방법은 John Tukey가 만들었고, *Exploratory Data Analysis*에 실려 있습니다 [@tukey1977]. 이 책에는 두 가지 형태가 나옵니다. **box-and-whisker plot**에서는 whisker를 가장 작은 값과 가장 큰 값까지 긋습니다. Mary Eleanor Spear도 Tukey의 책보다 25년 앞선 1952년에 **range bar**를 이렇게 그렸습니다 [@spear1952]. **schematic plot**에서는 상자의 양 끝에서 저마다 바깥쪽으로 상자 길이의 1.5배만큼 떨어진 곳에 **fence**를 두고, whisker를 fence 안에 있는 가장 먼 값까지만 긋습니다. fence 바깥에 있는 값은 하나하나 이상값으로 보고 따로 그립니다. 사람들은 앞의 이름인 box-and-whisker plot을 계속 썼고, 지금은 흔히 줄여서 box plot이라고 부릅니다. 그런데 gog를 비롯한 대부분의 소프트웨어는 schematic plot을 box plot이라고 부르고, 따로 정하지 않으면 schematic plot을 그립니다.
 
@@ -117,7 +117,7 @@ data(gapminder_2007) + box + x(life) + y(continent) +
 
 *"gapminder 2007에서: box, x는 life, y는 continent."*
 
-[여러 집단의 분포](#distribution-across-many-groups)의 세로 그래프와 비교해 보십시오. 상자, whisker, 이상값 점이 서로 어떻게 놓여 있는지는 그대로이고, 두 축만 서로 바뀌었습니다. Afghanistan과 Haiti도 여전히 자기 대륙의 whisker 바깥에 있는 두 점입니다. 이 장에서 뒤에 다루는 whisker 규칙, 색으로 나누기, `dodge`, `style()`은 모두 범주형 열을 어느 축에 놓든 똑같이 작동합니다.
+[여러 집단의 분포](#distribution-across-many-groups) 부분의 세로 그래프와 비교해 보십시오. 상자, whisker, 이상값 점이 서로 어떻게 놓여 있는지는 그대로이고, 두 축만 서로 바뀌었습니다. Afghanistan과 Haiti도 여전히 자기 대륙의 whisker 바깥에 있는 두 점입니다. 이 장에서 뒤에 다루는 whisker 규칙, 색으로 나누기, `dodge`, `style()`은 모두 범주형 열을 어느 축에 놓든 똑같이 작동합니다.
 
 이름이 길 때는 축을 맞바꾸면 특히 좋습니다. `tenure` 데이터는 이 책에 쓰려고 만든 데이터입니다. 팀(team)은 다섯 곳이고 팀마다 30명씩 있으며, 사람마다 회사에 다닌 햇수(years)가 들어 있습니다. 범주는 저마다 축에서 **자리**(slot)를 하나씩 차지합니다. 자리란 축에서 범주 하나가 차지하는 부분입니다. 범주형 열을 `x`에 놓으면, 이름 하나를 적을 수 있는 폭은 자리 하나의 폭입니다. 이보다 긴 이름이 하나라도 있으면 gog는 이름을 모두 세로로 돌려, 아래에서 위로 읽도록 적습니다. 아래 그래프처럼 범주형 열을 `y`에 놓으면, 이름이 저마다 한 줄에 다 적힙니다.
 
@@ -134,7 +134,7 @@ data(tenure) + box + x(years) + y(team) +
 
 *"tenure 데이터에서: box, x는 years, y는 team."*
 
-상자(box)에는 요약할 연속형 열이 있어야 합니다. 그래서 막대(bar)에서와 똑같이, 두 축에 모두 범주형 열을 놓으면 gog는 그래프를 그리지 않고 문장(sentence)을 거부(refusal)합니다. 이 거부는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+상자(box)에는 요약할 연속형 열이 있어야 합니다. 그래서 막대(bar)에서와 똑같이, 두 축에 모두 범주형 열을 놓으면 gog는 그래프를 그리지 않고 문장(sentence)을 거부(refusal)합니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
 ## 최솟값과 최댓값까지 그린 whisker {#whiskers-to-the-extremes}
 
@@ -148,11 +148,11 @@ data(gapminder_2007) + box(whiskers = "range") + x(continent) + y(life) +
 
 *"gapminder 2007에서: whisker를 range까지 그린 box, x는 continent, y는 life."*
 
-이제 Afghanistan과 Haiti는 따로 찍힌 점이 아니라 whisker의 끝에 있고, 이상값으로 그린 값은 하나도 없습니다. 기본값(default)은 `"tukey"`이며, 이 값을 쓰면 fence와 이상값이 있는 흔히 보는 box plot이 그려집니다. `"range"`를 쓰면 다섯 숫자 요약이 모두 그려집니다. `whiskers`는 whisker가 어느 값까지 이어지는지를 정해 요약 자체를 바꾸므로, 설정(setting)이 아닙니다. 설정은 색이나 선 굵기처럼 요약이 어떻게 보이는지만 바꾸며, 이런 설정은 [상자의 모습 바꾸기](#changing-how-a-box-looks)에서 볼 수 있습니다.
+이제 Afghanistan과 Haiti는 따로 찍힌 점이 아니라 whisker의 끝에 있고, 이상값으로 그린 값은 하나도 없습니다. 기본값(default)은 `"tukey"`이며, 이 값을 쓰면 fence와 이상값이 있는 흔히 보는 box plot이 그려집니다. `"range"`를 쓰면 다섯 숫자 요약이 모두 그려집니다. `whiskers`는 whisker가 어느 값까지 이어지는지를 정해 요약 자체를 바꾸므로, 설정(setting)이 아닙니다. 설정은 색이나 선 굵기처럼 요약이 어떻게 보이는지만 바꾸며, 이런 설정은 [상자의 모습 바꾸기](#changing-how-a-box-looks) 부분에서 볼 수 있습니다.
 
 ## `box`에 변환이 필요 없는 이유 {#why-box-needs-no-transform}
 
-[`interval`](interval.qmd)은 낮은 값과 높은 값을 정해 줄 변환이 없으면 그릴 수 없지만, `box`에는 변환이 전혀 필요 없습니다. `interval`은 낮은 값에서 높은 값까지 걸친 모양일 뿐이고, 어떤 두 값을 이을지는 그때마다 정해야 합니다. 최솟값부터 최댓값까지의 범위일 수도, 신뢰구간(confidence interval)일 수도, 미리 계산해 둔 두 값일 수도 있습니다. 반면 `box`는 언제나 사분위수, 중앙값, whisker로 이루어진 같은 요약을 그립니다. 바꿀 수 있는 것은 whisker 규칙 하나뿐이며, 이 규칙은 마크의 인수인 `whiskers`로 정합니다. 어떤 통계값(statistic)을 늘 한 가지 마크로만 그린다면, gog는 그 계산을 변환으로 따로 두지 않고 그 마크가 직접 하게 합니다. 그래서 상자(box)를 그리는 가장 짧은 문장은 변환이 없는 `box + x + y`입니다. `dodge` 말고 다른 변환을 쓰면 gog는 문장을 거부하고, 메시지에 대신 무엇을 쓰면 되는지가 나옵니다([거부하는 문장](#what-it-refuses)).
+[`interval`](interval.qmd)은 낮은 값과 높은 값을 정해 줄 변환이 없으면 그릴 수 없지만, `box`에는 변환이 전혀 필요 없습니다. `interval`은 낮은 값에서 높은 값까지 걸친 모양일 뿐이고, 어떤 두 값을 이을지는 그때마다 정해야 합니다. 최솟값부터 최댓값까지의 범위일 수도, 신뢰구간(confidence interval)일 수도, 미리 계산해 둔 두 값일 수도 있습니다. 반면 `box`는 언제나 사분위수, 중앙값, whisker로 이루어진 같은 요약을 그립니다. 바꿀 수 있는 것은 whisker 규칙 하나뿐이며, 이 규칙은 마크의 인수인 `whiskers`로 정합니다. 어떤 통계값(statistic)을 늘 한 가지 마크로만 그린다면, gog는 그 계산을 변환으로 따로 두지 않고 그 마크가 직접 하게 합니다. 그래서 상자(box)를 그리는 가장 짧은 문장은 변환이 없는 `box + x + y`입니다. `dodge` 말고 다른 변환을 쓰면 gog는 문장을 거부하고, 메시지에 대신 무엇을 쓰면 되는지가 나옵니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
 같은 원칙으로 채널(channel)의 수도 적게 유지합니다. 한 마크에서만 쓸 수 있는 값은 모든 마크가 함께 쓰는 채널로 만들지 않고, 그 마크가 직접 계산합니다. ggplot2에서는 상자의 다섯 값을 `ymin`, `lower`, `middle`, `upper`, `ymax`라는 미적 속성(aesthetics) 다섯 개로 직접 정할 수 있습니다. gog가 같은 방법을 쓴다면 채널이 다섯 개 더 필요합니다. 그 가운데 `ymin`과 `ymax`는 interval이나 ribbon의 두 끝값으로도 쓸 수 있겠지만, `lower`, `middle`, `upper`는 상자(box)에서만 뜻이 있습니다. gog에서는 그 대신 상자가 요약을 직접 계산하므로, [채널](../grammar.qmd#channels-a-column-made-visible)의 수가 늘지 않습니다.
 
@@ -165,9 +165,9 @@ data(gapminder_2007) + box(whiskers = "range") + x(continent) + y(life) +
 | `line * range` | 두 값을 따로 그은 선 두 개 |
 | `box` | 사분위수, 중앙값, whisker(변환을 적지 않음) |
 
-`box`는 분포를 그리는 여러 마크 가운데 하나이며, 어느 마크로 그리느냐에 따라 답할 수 있는 질문이 다릅니다. [`bar * bin`](bar.qmd)으로 변수 하나의 histogram을 그리면, 구간마다 값이 몇 개 들어 있는지 알 수 있습니다. [`interval`](interval.qmd)로 범위나 오차 막대(error bar)를 그리면, 집단의 값이 어느 두 값 사이에 있는지 알 수 있습니다. `box`로 집단별 요약을 그리면, 집단의 가운데 절반과 중앙값, 흔치 않은 값이 어디에 있는지 알 수 있습니다. violin([`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category))으로 상자가 요약한 분포 전체를 추정해 그리면, 값이 어디에 촘촘하고 어디에 드문지 알 수 있습니다. interval로 상자(box)의 두 사분위수 사이를 이을 수도 있습니다. `interval * range(0.25, 0.75)`라고 쓰면 상자와 같은 가운데 절반을 잇습니다([두 분위수 사이의 band](../summaries.qmd#a-band-between-two-quantiles)).
+`box`는 분포를 그리는 여러 마크 가운데 하나이며, 어느 마크로 그리느냐에 따라 답할 수 있는 질문이 다릅니다. [`bar * bin`](bar.qmd)으로 변수 하나의 histogram을 그리면, 구간마다 값이 몇 개 들어 있는지 알 수 있습니다. [`interval`](interval.qmd)로 범위나 오차 막대(error bar)를 그리면, 집단의 값이 어느 두 값 사이에 있는지 알 수 있습니다. `box`로 집단별 요약을 그리면, 집단의 가운데 절반과 중앙값, 흔치 않은 값이 어디에 있는지 알 수 있습니다. violin([`ribbon * density`](ribbon.qmd#the-violin-a-distribution-per-category))으로 상자가 요약한 분포 전체를 추정해 그리면, 값이 어디에 촘촘하고 어디에 드문지 알 수 있습니다. interval로 상자(box)의 두 사분위수 사이를 이을 수도 있습니다. `interval * range(0.25, 0.75)`라고 쓰면 상자와 같은 가운데 절반을 잇습니다. 그 그래프는 [두 분위수 사이의 band](../summaries.qmd#a-band-between-two-quantiles) 부분에서 볼 수 있습니다.
 
-[범위를 잇는 선(interval)](interval.qmd#three-layers-instead-of-one-mark) 장에서는 같은 부분을 레이어 세 개로 그립니다. 전체 범위, 가운데 절반, 중앙값입니다. 같은 데이터로 상자 옆에 그려 보면, 상자와 가운데 절반이 일치하고 중앙값도 같습니다. whisker는 상자가 whisker를 범위 끝까지 그릴 때에만 일치합니다. 그래서 아래 그림에는 기본 `box`, `box(whiskers = "range")`, 레이어 세 개를 나란히 그렸습니다.
+범위를 잇는 선(interval) 장의 [마크 하나 대신 레이어 세 개](interval.qmd#three-layers-instead-of-one-mark) 부분에서는 같은 부분을 레이어 세 개로 그립니다. 전체 범위, 가운데 절반, 중앙값입니다. 같은 데이터로 상자 옆에 그려 보면, 상자와 가운데 절반이 일치하고 중앙값도 같습니다. whisker는 상자가 whisker를 범위 끝까지 그릴 때에만 일치합니다. 그래서 아래 그림에는 기본 `box`, `box(whiskers = "range")`, 레이어 세 개를 나란히 그렸습니다.
 
 ```{r}
 ((data(iris_flowers) + box + x(species) + y(petal_length) +
@@ -189,7 +189,7 @@ data(gapminder_2007) + box(whiskers = "range") + x(continent) + y(life) +
 
 ## 상자에 색칠하기 {#coloring-the-boxes}
 
-[집단별 요약](#a-summary-per-group)에서 그린 세 종의 상자는 모두 같은 색이라서, 어느 상자가 어느 종인지는 축에 적힌 종 이름을 봐야만 알 수 있습니다. 종마다 색을 다르게 칠해 두면, 다른 그래프에서도 색만 보고 같은 종을 찾을 수 있습니다. `color`를 쓰면 상자마다 다른 색이 칠해지고, 각 색이 무엇을 뜻하는지 알려 주는 범례(legend)가 하나 생깁니다. 여기서는 `color`에 `x`와 같은 열을 매핑(mapping)했으므로, 종마다 색이 다른 상자가 하나씩 그려집니다.
+[집단별 요약](#a-summary-per-group) 부분에서 그린 세 종의 상자는 모두 같은 색이라서, 어느 상자가 어느 종인지는 축에 적힌 종 이름을 봐야만 알 수 있습니다. 종마다 색을 다르게 칠해 두면, 다른 그래프에서도 색만 보고 같은 종을 찾을 수 있습니다. `color`를 쓰면 상자마다 다른 색이 칠해지고, 각 색이 무엇을 뜻하는지 알려 주는 범례(legend)가 하나 생깁니다. 여기서는 `color`에 `x`와 같은 열을 매핑(mapping)했으므로, 종마다 색이 다른 상자가 하나씩 그려집니다.
 
 ```{r}
 data(iris_flowers) + box + x(species) + y(petal_length) + color(species) +
@@ -199,7 +199,7 @@ data(iris_flowers) + box + x(species) + y(petal_length) + color(species) +
 
 *"iris flowers에서: box, x는 species, y는 petal length, color는 species별."*
 
-`color`에 시대 같은 두 번째 범주형 열을 매핑하면, x축의 범주 하나가 색에 따라 여러 상자로 나뉩니다. `bar`와 `interval`도 범주를 이와 같은 방식으로 나눕니다. `dodge`를 쓰지 않으면 이 상자는 x축의 같은 곳에 그려져 서로 겹칩니다. 이때 gog는 상자를 하나하나 알아볼 수 있도록 칠한 부분을 반투명하게 그립니다. [함께 쓸 수 있는 변환](#transforms-it-takes)의 위쪽 그래프가 그런 모습입니다. [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top)를 쓰면 이 상자가 나란히 놓이며, 아래 그래프에서는 대륙마다 두 시대의 상자를 이렇게 놓았습니다. `gm_eras` 데이터에는 Gapminder 데이터의 나라마다 1957년 행과 2007년 행이 하나씩 들어 있습니다. 어느 해의 행인지는 `era` 열에 적혀 있습니다.
+`color`에 시대 같은 두 번째 범주형 열을 매핑하면, x축의 범주 하나가 색에 따라 여러 상자로 나뉩니다. `bar`와 `interval`도 범주를 이와 같은 방식으로 나눕니다. `dodge`를 쓰지 않으면 이 상자는 x축의 같은 곳에 그려져 서로 겹칩니다. 이때 gog는 상자를 하나하나 알아볼 수 있도록 칠한 부분을 반투명하게 그립니다. [함께 쓸 수 있는 변환](#transforms-it-takes) 부분의 위쪽 그래프가 그런 모습입니다. [`dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top)를 쓰면 이 상자가 나란히 놓이며, 아래 그래프에서는 대륙마다 두 시대의 상자를 이렇게 놓았습니다. `gm_eras` 데이터에는 Gapminder 데이터의 나라마다 1957년 행과 2007년 행이 하나씩 들어 있습니다. 어느 해의 행인지는 `era` 열에 적혀 있습니다.
 
 ```{r}
 #| echo: false
@@ -216,7 +216,7 @@ data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
 
 모든 대륙에서 2007년 상자가 1957년 상자와 겹치지 않고 그 위에 있습니다. Oceania의 1957년 상자는 납작한 선처럼 보입니다. 1957년에 Oceania의 두 나라는 기대수명이 0.07년밖에 차이 나지 않았으므로, 두 나라 값의 가운데 절반에 걸친 상자는 높이가 거의 없습니다. 한 집단에서 가운데 절반의 값이 모두 같다면 상자(box)의 높이는 아예 0이 됩니다. gog는 상자에 최소 높이를 주어 값이 실제보다 퍼져 보이게 하지 않습니다.
 
-`color`, `pattern`, `group` 가운데 어느 것을 써도 범주 하나의 행을 상자 여러 개로 나눌 수 있습니다. 반면 상자(box)에서는 선 굵기와 불투명도(opacity)를 레이어(layer) 전체에 하나씩만 정합니다. 그래서 `size`와 `opacity`에는 범주형 열을 비롯해 어떤 열도 매핑할 수 없습니다. 상자에서는 두 값을 `style()`로 정하며, 그 모습은 [상자의 모습 바꾸기](#changing-how-a-box-looks)에서 볼 수 있습니다.
+`color`, `pattern`, `group` 가운데 어느 것을 써도 범주 하나의 행을 상자 여러 개로 나눌 수 있습니다. 반면 상자(box)에서는 선 굵기와 불투명도(opacity)를 레이어(layer) 전체에 하나씩만 정합니다. 그래서 `size`와 `opacity`에는 범주형 열을 비롯해 어떤 열도 매핑할 수 없습니다. 상자에서는 두 값을 `style()`로 정하며, 그 모습은 [상자의 모습 바꾸기](#changing-how-a-box-looks) 부분에서 볼 수 있습니다.
 
 ## 함께 쓸 수 있는 변환 {#transforms-it-takes}
 
@@ -228,7 +228,7 @@ data(gm_eras) + box * dodge + x(continent) + y(life) + color(era) +
 mark_transforms("box")
 ```
 
-상자(box)에 쓸 수 있는 변환은 `dodge` 하나뿐이어서, 그림도 하나만 실었습니다. 상자는 변환을 쓰지 않아도 요약값을 계산하는 유일한 마크입니다. 사분위수, 중앙값, whisker를 행에서 직접 계산하기 때문입니다([`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)). 요약 변환과 짝 변환은 모두 gog가 거부합니다. 상자가 그 계산을 이미 하기 때문입니다. 이 그림에는 같은 상자를 두 번 그렸는데, 위쪽 그래프에는 `dodge`를 쓰지 않았고 아래쪽 그래프에는 썼습니다.
+상자(box)에 쓸 수 있는 변환은 `dodge` 하나뿐이어서, 그림도 하나만 실었습니다. 상자는 변환을 쓰지 않아도 요약값을 계산하는 유일한 마크입니다. 앞의 [`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform) 부분에서 설명했듯이, 사분위수, 중앙값, whisker를 행에서 직접 계산하기 때문입니다. 요약 변환과 짝 변환은 모두 gog가 거부합니다. 상자가 그 계산을 이미 하기 때문입니다. 이 그림에는 같은 상자를 두 번 그렸는데, 위쪽 그래프에는 `dodge`를 쓰지 않았고 아래쪽 그래프에는 썼습니다.
 
 **겹침 조정.** 겹침 조정(collision modifier)은 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. 행을 나누어 한 곳에 상자(box)가 여러 개 그려질 때, `dodge`는 상자를 나란히 놓을 뿐 요약은 하나도 바꾸지 않습니다. 여기서는 `color(era)`로 나누었으므로, 대륙마다 1957년 상자와 2007년 상자가 하나씩 그려집니다. `dodge`를 쓰지 않은 위쪽 그래프에서는 두 상자가 한 곳에 그려지므로, 서로 겹치고 칠한 부분이 반투명해집니다. `dodge`를 쓰면 자리를 똑같이 둘로 나눈 칸에 상자가 하나씩 들어갑니다.
 
@@ -243,7 +243,7 @@ mark_transforms("box")
 
 두 그래프에서 상자마다 사분위수, 중앙값, whisker가 가리키는 값은 같습니다. 상자가 놓인 곳과 폭만 달라집니다. 두 상자가 자리 하나를 나누어 쓰므로, 상자마다 폭이 절반이 됩니다.
 
-위 표의 '거부하는 변환' 열에 있는 변환은 상자(box)에 쓸 수 없습니다. 상자는 요약을 직접 계산하므로([`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)), 세는 변환, 요약 변환, 짝 변환(pair transform)을 쓸 수 없습니다. 적합선(fitted line)과 누적 합계(running total)도 같은 이유로 쓸 수 없습니다. 세는 변환, 요약 변환, 적합선, 누적 합계는 [`point`](point.qmd), [`bar`](bar.qmd), [`line`](line.qmd)으로 그립니다. 짝 변환은 [`interval`](interval.qmd), [`ribbon`](ribbon.qmd), [`line`](line.qmd), [`step`](step.qmd)으로 그립니다. 겹침 조정 가운데 상자에 쓸 수 있는 것은 `dodge` 하나뿐입니다. 연속형 축에서 상자의 위치는 상자가 요약한 값으로 정해집니다. 상자를 다른 상자 위에 쌓으면, 사분위수가 실제 값과 다른 곳에 그려집니다. `stack`은 막대(bar)와 영역(area), dot plot의 점을 쌓아 올리고, 쌓은 높이의 위쪽 끝을 따라 선을 그으며, 쌓은 막대의 층마다 레이블을 하나씩 놓습니다. `jitter`는 점을 하나하나 범주 축을 따라 조금씩 옮기고, `repel`은 [`text`](text.qmd)로 그린 레이블(label)을 옮깁니다. `partition`, `flow`, `cluster`는 차례로 직사각형, band, 갈래를 배치하며, 이 모양은 [`zone`](zone.qmd), [`ribbon`](ribbon.qmd), [`path`](path.qmd)로 그립니다. `layout`은 네트워크를 배치하며, 이 네트워크는 [`point`](point.qmd), [`text`](text.qmd), [`edge`](edge.qmd)로 그립니다.
+위 표의 '거부하는 변환' 열에 있는 변환은 상자(box)에 쓸 수 없습니다. [`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform) 부분에서 설명했듯이 상자는 요약을 직접 계산하므로, 세는 변환, 요약 변환, 짝 변환(pair transform)을 쓸 수 없습니다. 적합선(fitted line)과 누적 합계(running total)도 같은 이유로 쓸 수 없습니다. 세는 변환, 요약 변환, 적합선, 누적 합계는 [`point`](point.qmd), [`bar`](bar.qmd), [`line`](line.qmd)으로 그립니다. 짝 변환은 [`interval`](interval.qmd), [`ribbon`](ribbon.qmd), [`line`](line.qmd), [`step`](step.qmd)으로 그립니다. 겹침 조정 가운데 상자에 쓸 수 있는 것은 `dodge` 하나뿐입니다. 연속형 축에서 상자의 위치는 상자가 요약한 값으로 정해집니다. 상자를 다른 상자 위에 쌓으면, 사분위수가 실제 값과 다른 곳에 그려집니다. `stack`은 막대(bar)와 영역(area), dot plot의 점을 쌓아 올리고, 쌓은 높이의 위쪽 끝을 따라 선을 그으며, 쌓은 막대의 층마다 레이블을 하나씩 놓습니다. `jitter`는 점을 하나하나 범주 축을 따라 조금씩 옮기고, `repel`은 [`text`](text.qmd)로 그린 레이블(label)을 옮깁니다. `partition`, `flow`, `cluster`는 차례로 직사각형, band, 갈래를 배치하며, 이 모양은 [`zone`](zone.qmd), [`ribbon`](ribbon.qmd), [`path`](path.qmd)로 그립니다. `layout`은 네트워크를 배치하며, 이 네트워크는 [`point`](point.qmd), [`text`](text.qmd), [`edge`](edge.qmd)로 그립니다.
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 
@@ -307,7 +307,7 @@ mark_options("box")
 
 상자가 두 설정을 모두 받는 이유는 상자가 두 갈래의 마크에 함께 속하기 때문입니다. 상자 말고도 칠한 부분이 있는 마크(`bar`, `point`, `zone`, `surface`)는 모두 윤곽선을 정하는 `border_color`와 `border_size`를 받으므로, `style(border_size = 1)`은 막대(bar)에서와 똑같이 상자에서도 쓸 수 있습니다. 또 상자의 whisker는 [`interval`](interval.qmd)의 whisker와 같은 선이고, interval에서는 `size`로 whisker의 굵기를 정합니다. 상자가 둘 가운데 하나를 거부한다면, 상자는 같은 갈래의 마크 가운데 그 설정을 쓸 수 없는 단 하나의 마크가 됩니다.
 
-`whiskers`는 인수이므로 위 표에 없습니다([최솟값과 최댓값까지 그린 whisker](#whiskers-to-the-extremes)). 어휘(kernel)의 마크 가운데 인수를 줄 수 있는 마크는 상자(box)뿐입니다. 다른 마크에서는 변환이 계산을 맡고 인수도 변환이 받지만, 상자는 요약을 직접 계산하기 때문입니다([`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)). 지금까지 본 다른 인수는 `bin(width = )`처럼 변환의 인수이거나, `x(gdp, scale = "log")`처럼 위치의 인수였습니다. 아래 그래프에서는 인수와 설정을 함께 썼습니다. 인수로는 whisker를 최솟값과 최댓값까지 그리게 했고, 설정으로는 상자를 옅은 색으로 칠하고 테두리를 navy로 그렸습니다. 그래프에 쓴 `gm_continents` 데이터에는 Asia, Europe, Americas의 나라를 1952년부터 2007년까지 5년마다 잰 값이 들어 있습니다. 나라마다 행이 열두 개씩 있으므로, 여기서는 상자 하나에 들어가는 값이 gapminder 2007로 그린 상자보다 12배 많습니다.
+`whiskers`는 인수이므로 위 표에 없습니다. 인수라는 점은 앞의 [최솟값과 최댓값까지 그린 whisker](#whiskers-to-the-extremes) 부분에서 설명했습니다. 어휘(kernel)의 마크 가운데 인수를 줄 수 있는 마크는 상자(box)뿐입니다. 다른 마크에서는 변환이 계산을 맡고 인수도 변환이 받지만, 상자는 요약을 직접 계산하기 때문입니다([`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)). 지금까지 본 다른 인수는 `bin(width = )`처럼 변환의 인수이거나, `x(gdp, scale = "log")`처럼 위치의 인수였습니다. 아래 그래프에서는 인수와 설정을 함께 썼습니다. 인수로는 whisker를 최솟값과 최댓값까지 그리게 했고, 설정으로는 상자를 옅은 색으로 칠하고 테두리를 navy로 그렸습니다. 그래프에 쓴 `gm_continents` 데이터에는 Asia, Europe, Americas의 나라를 1952년부터 2007년까지 5년마다 잰 값이 들어 있습니다. 나라마다 행이 열두 개씩 있으므로, 여기서는 상자 하나에 들어가는 값이 gapminder 2007로 그린 상자보다 12배 많습니다.
 
 ```{r}
 #| echo: false
@@ -324,7 +324,7 @@ data(gm_continents) + box(whiskers = "range") + x(continent) + y(life) +
 
 옅은 색으로 칠한 상자 위에서 navy 중앙값 선이 뚜렷하게 보이고, whisker는 대륙마다 가장 낮은 값과 가장 높은 값까지 이어집니다.
 
-같은 설정 목록을 쓰는 다른 마크가 무엇인지는 [모든 마크와 모든 설정을 모은 표](../style.qmd#what-you-can-set)에서 볼 수 있습니다. 마크마다 설정이 아니라 매핑으로 정하는 것이 무엇인지는 [조합표](../combinations.qmd#marks-and-channels)에서 그 마크의 행을 보면 됩니다.
+설정과 매핑 장의 [설정할 수 있는 것](../style.qmd#what-you-can-set) 부분에는 모든 마크와 모든 설정을 모은 표가 있습니다. 같은 설정 목록을 쓰는 다른 마크가 무엇인지는 이 표에서 볼 수 있습니다. 조합표 부록의 [마크와 채널](../combinations.qmd#marks-and-channels) 부분에도 표가 있습니다. 그 표에서 마크의 행을 보면, 그 마크가 설정하지 않고 매핑하는 것이 무엇인지 알 수 있습니다.
 
 ## 거부하는 문장 {#what-it-refuses}
 
@@ -356,7 +356,7 @@ data(gapminder_2007) + box + x(continent) + y(life) + opacity(life)
 data(gapminder_2007) + box + x(continent) + y(continent)
 ```
 
-다섯째는 통계값을 계산하는 변환을 쓴 문장입니다. 상자(box)는 이미 집단마다 값을 사분위수, 중앙값, whisker로 요약하므로, 상자에 쓸 수 있는 변환은 아무것도 계산하지 않는 `dodge` 하나뿐입니다. 왜 그런지는 [`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform)에서 설명했습니다.
+다섯째는 통계값을 계산하는 변환을 쓴 문장입니다. 상자(box)는 이미 집단마다 값을 사분위수, 중앙값, whisker로 요약하므로, 상자에 쓸 수 있는 변환은 아무것도 계산하지 않는 `dodge` 하나뿐입니다. 왜 그런지는 [`box`에 변환이 필요 없는 이유](#why-box-needs-no-transform) 부분에서 설명했습니다.
 
 ```{r}
 #| error: true

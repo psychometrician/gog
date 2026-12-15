@@ -16,8 +16,8 @@ refuses, how to write a small table inside the sentence, how to read a table
 from a database, and how to read a map file. The last section is for building
 the engine from source, which the install does on Linux and with an older
 version of R, and which you do when you work from gog's own source.
-[Data](../data.qmd) covers what a table is and how you pass one. A table is an
-ordinary R data frame, so you need no extra package to make one.
+The [Data](../data.qmd) chapter covers what a table is and how you pass one. A
+table is an ordinary R data frame, so you need no extra package to make one.
 
 Every R block on this page ran when the page was built, except the blocks in the
 first and last sections and the database and map file commands, which are shown
@@ -56,15 +56,15 @@ library(gog)
 R then prints a message naming thirteen of gog's names, such as `data` and
 `range`, as *masked*: gog shares these names with the packages R loads when it starts. It is
 a message, not an error, and
-[Twenty-two names R already uses](#names-r-already-uses) explains what it
-means for your code.
+the section [Twenty-two names R already uses](#names-r-already-uses) explains
+what it means for your code.
 
 ## Pipes {#pipes}
 
 Much R code prepares a table in a chain of steps joined by a pipe, and you will
 often want the last step to be a plot. R has two pipes in common use, and which
-one you write decides whether gog receives the table's name ([Data](../data.qmd)
-explains why the name matters). Write the native pipe, `|>`, which is built into
+one you write decides whether gog receives the table's name (the [Data](../data.qmd)
+chapter explains why the name matters). Write the native pipe, `|>`, which is built into
 R itself. It keeps the name, and the piped sentence draws exactly the plot that
 `data(gapminder_2007) + point + x(gdp) + y(life)` draws.
 
@@ -297,8 +297,9 @@ mean(1:10)          # so the call runs base R's function
 ```
 
 The same is usually true when you pass `mean` to another function, because most
-functions look the name up the same way; the exceptions come [later in this
-chapter](#five-calls-that-still-need-a-prefix):
+functions look the name up the same way; the exceptions come later, in the
+section
+[Five calls that still need a prefix](#five-calls-that-still-need-a-prefix):
 
 ```{r}
 sapply(gapminder_2007["life"], mean)
@@ -391,8 +392,9 @@ data(Boston, package = "MASS")
 ```
 
 gog keeps these names, and `order` shows why: it is the word every reader knows. A
-longer name would not avoid R either: base R has its own `sort_by()`. [The
-grammar chapter](../grammar.qmd#names-the-host-language-already-uses) gives the
+longer name would not avoid R either: base R has its own `sort_by()`. The
+section [Names the host language already
+uses](../grammar.qmd#names-the-host-language-already-uses) gives the
 full reason and compares how each language handles a name it already uses.
 
 The packages R attaches when it starts are not the only ones that share names
@@ -470,7 +472,7 @@ data(growth) + point + x(day) + y(log_cells)
 
 The message names the column. If a row with an infinite value should be left out, write `NA` in its place:
 `growth$log_cells[is.infinite(growth$log_cells)] <- NA`. gog then drops that
-row and says so, as [Missing values](../data.qmd#missing-values) shows.
+row and says so, as the section [Missing values](../data.qmd#missing-values) shows.
 
 The second is a length of time. Subtracting one date or date-time from another
 gives a `difftime`, R's type for a duration, and so does `as.difftime()`. gog
@@ -518,9 +520,9 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 life 67: a rule."*
 
 The rule is drawn at 67.0 years, the mean life expectancy in 2007. `data()`
-takes the table's name from the expression you wrote, as it does for a filtered
-table in [If your code uses `%>%`](#if-your-code-uses). R writes `67.0` as
-`67`, so this table is called `data.frame(life = 67)`. Two rows draw two rules,
+takes the table's name from the expression you wrote. It does the same for a
+filtered table in the section [If your code uses `%>%`](#if-your-code-uses). R writes
+`67.0` as `67`, so this table is called `data.frame(life = 67)`. Two rows draw two rules,
 and a second column gives each rule a category for `color`:
 
 ```{r}
@@ -562,8 +564,8 @@ install.packages(c("DBI", "RSQLite"))    # or RPostgres, RMariaDB, odbc, bigrque
 
 You open the connection with DBI yourself, as the example above does, and pass
 it to `query()`. gog never opens one and never stores a password.
-[Data](../data.qmd#a-table-in-a-database) covers what `query()` sends and how
-much data comes back.
+The section [A table in a database](../data.qmd#a-table-in-a-database) covers
+what `query()` sends and how much data comes back.
 
 ## Reading a map file {#reading-a-map-file}
 
@@ -624,7 +626,7 @@ source "$HOME/.cargo/env"
 
 On Windows, download and run the installer from <https://rustup.rs> instead.
 Then install gog with the `install.packages()` call in
-[Installing and loading gog](#installing-gog). The build runs once, while the
+the section [Installing and loading gog](#installing-gog). The build runs once, while the
 package installs.
 
 The build also needs memory. On a machine with little memory, such as some Posit
@@ -682,7 +684,7 @@ path stops at once instead of drawing with an engine you did not choose.
 
 ## What comes next {#what-comes-next}
 
-Every chapter before this one wrote its sentences in R. [Python](python.qmd)
-writes the same sentence with `col.gdp` where R writes a bare name, and draws
-the same picture, byte for byte.
+Every chapter before this one wrote its sentences in R. The
+[Python](python.qmd) chapter comes next. Python writes the same sentence with
+`col.gdp` where R writes a bare name, and draws the same picture, byte for byte.
 

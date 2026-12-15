@@ -127,13 +127,13 @@ Only four parts of the order are rules: the sentence starts with a source
 mark after it, and only atoms that describe the whole plot follow a facet. The rest is a reading
 convention: inside one layer, any order draws the same plot. Where you
 write a channel *does* matter once a plot has two layers, because a channel
-written before a mark and one written after it bind differently. [Encoding
-scope](encoding-scope.qmd) gives the rule.
+written before a mark and one written after it bind differently. The [Encoding
+scope](encoding-scope.qmd) chapter gives the rule.
 Learn one order and use it everywhere. Then your plots and the plots in this
 book read the same way.
 
-[Which orders matter](#which-orders-matter) lists what the engine enforces under
-`+` and `*`, and what you are free to arrange.
+The section [Which orders matter](#which-orders-matter) lists what the engine
+enforces under `+` and `*`, and what you are free to arrange.
 
 #### A refinement far from what it refines {#a-refinement-far-from-what-it-refines}
 
@@ -186,8 +186,9 @@ era."*
 
 The boxes are in the same places in all three plots. In the bottom one, `group`
 draws no color and no legend, so nothing says which box is 1957 and which is
-2007. Use it when another layer already shows the groups. The last plot in
-[Interval](marks/interval.qmd#a-bar-with-its-error-bar) splits its bars by
+2007. Use it when another layer already shows the groups. The last plot in the
+section [A bar with its error bar](marks/interval.qmd#a-bar-with-its-error-bar)
+splits its bars by
 `color(era)` and its error bars by `group(era)`, so the bars' legend explains
 both.
 
@@ -271,7 +272,7 @@ mean has nothing to average.
 
 So two transforms work together only when they do different jobs. There are four
 jobs: saying where the cells are, what is in them, what scale the answer is read
-on, and where the marks are drawn ([Chaining
+on, and where the marks are drawn (the section [Chaining
 transforms](transforms.qmd#chaining-transforms) explains each one). A pair that
 does the same job twice is refused rather than run in sequence. `bin` and
 `count` both count the rows, so the pair below is refused:
@@ -286,11 +287,11 @@ The message names three fixes: keep one of the two (`bar * bin` or
 column on `y`), or read the counts as shares (`bar * bin * proportion`).
 
 The order does not decide a refusal either: `bar * count * bin(12)` is refused
-just like the pair above. [What cannot be chained, and
-why](transforms.qmd#what-cannot-be-chained-and-why) shows why a pair is
-refused, one refusal at a time, and
-[Combinations](combinations.qmd#transforms-and-transforms) has the whole grid of
-pairs.
+just like the pair above. The Transforms chapter gives the reason for each
+refused pair, one refusal at a time, in its section [What cannot be chained, and
+why](transforms.qmd#what-cannot-be-chained-and-why). The Combinations appendix
+has the whole grid of pairs, in its
+section [Transforms and transforms](combinations.qmd#transforms-and-transforms).
 
 ### Live examples {#live-examples}
 
@@ -334,8 +335,8 @@ computes those counts and puts them on `y` itself, so the sentence needs no
 through the points. It reads both positions, so that sentence names `x(gdp)` and
 `y(life)`, written before the marks so that the points and the curve share them.
 The last line is the density of `life` that `density` estimates, again with no
-`y()` and an axis labeled Density. A transform's own names, such as `count` and
-`density`, are listed in [Columns a transform
+`y()` and an axis labeled Density. The columns that transforms write, such as
+`count` and `density`, are listed in the section [Columns a transform
 writes](transforms.qmd#columns-a-transform-writes).
 
 ## `|` and `/`: facet, or compose {#and-facet-or-compose}
@@ -370,8 +371,8 @@ Stacked, the panels line up their x axes, so a value is directly above the
 same value in the panel below. Side by side, they line up their y axes instead.
 
 Write `|` and `/` in one sentence to combine them into a grid. Each operator
-applies to the facet written after it, read from left to right. See
-[Faceting](faceting.qmd) for when to choose rows or columns, the grid, what the
+applies to the facet written after it, read from left to right. See the
+[Faceting](faceting.qmd) chapter for when to choose rows or columns, the grid, what the
 panels share, and why the facet column must be categorical.
 
 With a plot on the right, the same two operators place separate plots in one
@@ -390,8 +391,9 @@ shows a count, so each draws its own vertical axis. Two plots side by side
 share their `y` axis when they name the same column on it, with the same scale
 and limits. The shared axis is drawn once. In the same
 way, two plots stacked with `/` that name the same column on `x` share that
-axis. [A column two plots share](composition.qmd#a-column-two-plots-share) draws
-both cases.
+axis. The section
+[A column two plots share](composition.qmd#a-column-two-plots-share) draws both
+cases.
 
 Neither reading is new. The facet reading comes from Trellis display
 [@becker1996trellis], and the composition reading from patchwork
@@ -399,8 +401,8 @@ Neither reading is new. The facet reading comes from Trellis display
 ([Where these operators come
 from](composition.qmd#where-these-operators-come-from)).
 
-One pair of operators, two jobs. [Composition](composition.qmd) covers the
-second.
+One pair of operators, two jobs. The [Composition](composition.qmd) chapter
+covers the second.
 
 ## Which orders matter {#which-orders-matter}
 
@@ -465,8 +467,8 @@ life, points colored by era, and also a line derived by smooth."*
 
 On the left, `color(era)` reaches both marks, so the trend splits into one line
 per era. On the right, it belongs to the points alone, and one gray line is
-fitted to both eras together. [Encoding scope](encoding-scope.qmd) gives the
-whole rule. It is also why this book keeps one order: when every sentence looks
+fitted to both eras together. The [Encoding scope](encoding-scope.qmd) chapter
+gives the whole rule. It is also why this book keeps one order: when every sentence looks
 the same, a different order is a deliberate signal.
 
 The order of the marks is the second case, and here too the engine gives no
@@ -503,9 +505,9 @@ decides which atoms each operator joins.
 This order of grouping belongs to the language you write in, not to gog, and
 gog cannot change it. R and Python share one order. Julia differs in one place:
 it groups `|` together with `+`. When the two meet, the one written first groups
-first ([Julia](bindings/julia.qmd#the-operators-and-their-precedence) shows
-where this changes a sentence). The table gives the order in each of the three
-languages:
+first (the Julia chapter's section [The operators, and their
+precedence](bindings/julia.qmd#the-operators-and-their-precedence) shows where this changes a sentence). The table gives the order in each
+of the three languages:
 
 | Groups | R | Python | Julia |
 |---|---|---|---|
@@ -715,8 +717,8 @@ the second table, as in `+ data(forecast) + point + data(forecast) + area`.
 The same refusal covers a position or a title inside the parentheses, for the
 same reason. In JavaScript, where the operators are words, the same mistake is
 a `plot()` written inside another `plot()`, and it is refused there too.
-[JavaScript](bindings/javascript.qmd#a-second-table) shows the sentence that
-draws and the one gog refuses.
+The section [A second table](bindings/javascript.qmd#a-second-table) shows the
+sentence that draws and the one gog refuses.
 
 ## Why `+`, and not a pipe {#why-and-not-a-pipe}
 
@@ -821,5 +823,5 @@ A finite set of rules, and more plots than you will ever need to draw.
 ## What comes next {#what-comes-next}
 
 The operators say how atoms combine into a sentence. Where you write each atom
-decides what it binds to, and [Encoding scope](encoding-scope.qmd) gives that
-rule in full.
+decides what it binds to, and the [Encoding scope](encoding-scope.qmd) chapter
+gives that rule in full.

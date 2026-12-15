@@ -7,9 +7,9 @@ write in gog, and what behaves differently. The ggplot2 calls on this page
 are those of ggplot2 4.0.3 [@wickham2026ggplot2pkg].
 
 The translations assume gog can draw the plot you want. To find out whether it
-can, read [Coverage](coverage.qmd). That appendix compares ggplot2's whole
-reference index with gog's [kernel](grammar.qmd#the-kernel), in both
-directions: what gog draws that ggplot2 does not, and what ggplot2 draws that
+can, read the appendix [Coverage, both directions](coverage.qmd). It compares
+ggplot2's whole reference index with gog's [kernel](grammar.qmd#the-kernel), in
+both directions: what gog draws that ggplot2 does not, and what ggplot2 draws that
 gog does not.
 
 When you ask an AI assistant for gog code, it may write ggplot2 instead. The
@@ -133,8 +133,8 @@ The words translate, but six things work differently in gog.
   reasons. A pipe cannot carry a gog meaning. Python has no pipe operator, and
   in R and Julia the pipe already means something else. A pipe also makes
   every atom a function, and `bar * bin` has no meaning once both sides are
-  functions. [Operators](operators.qmd) covers this in full, including which
-  atoms give the same plot in any order.
+  functions. The [Operators](operators.qmd) chapter covers this in full,
+  including which atoms give the same plot in any order.
 - **A count is a word you write.** `bar` draws your numbers unchanged.
   `geom_bar()` counts rows on its own, and gog counts only when you write a
   counting transform, such as `count` or `bin`. The one mark that computes by itself is `box`, because a box
@@ -158,5 +158,6 @@ The words translate, but six things work differently in gog.
   argument and draws anyway, gog stops and draws nothing. This book shows refusals on purpose: it
   runs the refused sentence and prints the message you get.
 
-If a call you use is in neither table, [Coverage](coverage.qmd) says whether
-gog draws that plot at all.
+If a call you use is in neither table, the
+appendix [Coverage, both directions](coverage.qmd) says whether gog draws that
+plot at all.

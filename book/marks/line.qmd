@@ -40,8 +40,8 @@ plot, gog prints a message that names what to add: a `color` or a `group` for
 several series, or `line * mean` for one value at each year. That value is the
 average life expectancy of the five countries in that year, so the line shows
 how their average changed over the years.
-[Multiple series](#multiple-series), two sections below,
-draws the same table as five lines, one per country.
+The section [Multiple series](#multiple-series) below draws the same table as
+five lines, one per country.
 
 ## Automatic sorting by x {#automatic-sorting-by-x}
 
@@ -107,8 +107,9 @@ things at once. It splits the rows into one line per country, and it paints
 each line its own color, with a legend, so you can tell which line belongs to
 which country. [`group`](../channels.qmd#group) does only the first: the lines
 in the lower plot are split, all in one color, and no legend is drawn. Use it when the overall pattern of the lines matters and the name of
-each line does not, as in the [Many groups](../cookbook/groups.qmd#grouping-without-a-legend)
-recipe.
+each line does not, as in the
+section
+[What if the names do not matter?](../cookbook/groups.qmd#grouping-without-a-legend).
 
 ## Layering a line over other marks {#layering-a-line-over-other-marks}
 
@@ -181,8 +182,8 @@ steelblue, and also points, colored firebrick, with size 3."*
 A channel can belong to the whole plot or to one layer. Written before any mark,
 it belongs to the plot and reaches every layer, as `color(country)` did above.
 Written after a mark, it belongs to that mark alone, like `style()`, so each
-layer can map a different column. The whole rule, for every atom, is one table
-in [Encoding scope](../encoding-scope.qmd#the-rule):
+layer can map a different column. The whole rule, for every atom, is one table,
+in the Encoding scope chapter's section [The rule](../encoding-scope.qmd#the-rule):
 
 ```{r}
 data(gapminder_asia) + x(year) + y(life) +
@@ -199,8 +200,9 @@ and `size(population)` only the points.
 
 ## A category on the domain: the profile {#a-category-on-the-domain-the-profile}
 
-In [Point](point.qmd#either-axis-a-horizontal-strip), swapping the two bindings
-turned a strip plot on its side. Whether a swap turns a line depends on its
+In the Point chapter's section
+[Either axis: a horizontal strip](point.qmd#either-axis-a-horizontal-strip), swapping the two bindings turned a strip plot on
+its side. Whether a swap turns a line depends on its
 columns, because a line's two axes have two different jobs. One is the
 **domain**, the axis the line is read along. The other is the
 **measure**, the quantity it traces.
@@ -249,7 +251,7 @@ is real, and only because sales were mostly higher in later years.
 So the swap has two outcomes. When both columns are numbers, the line still
 sorts along `x`, and the swap draws a different picture, as above. When one
 column is a category, the swap moves it to `y`, and the line is read down the
-page, as [The profile, turned](#the-profile-turned) shows below.
+page, as the section [The profile, turned](#the-profile-turned) shows below.
 
 Sometimes a continuous domain has to run up the page, as depth does in a plot of ocean
 temperature, or as the years do here. Then write [`path`](path.qmd) instead. A
@@ -340,7 +342,7 @@ angular axis wraps around the circle, so a line drawn along it closes into a rin
 ### The profile, turned {#the-profile-turned}
 
 Long category names, or many categories, are easier to read down the left side
-of a plot than along the bottom, as the [horizontal
+of a plot than along the bottom, as the section [Either axis: a horizontal
 strip](point.qmd#either-axis-a-horizontal-strip) showed for points. A profile
 can turn the same way. Put the category on `y` and the number on `x`, and the
 category is still the domain: the line joins one value per category, read from
@@ -363,9 +365,9 @@ same way, because a category is their domain too, on either axis.
 
 A category on `y` turns a line even when you want the line to follow `x`. With
 a rank stored as text, such as `"1st"`, on `y` and the year on `x`, the line is
-read down the ranks, not along the years. [Why not
-`line`?](../cookbook/comparing.qmd#why-not-line) shows those lines above the
-bump chart that `path` draws instead.
+read down the ranks, not along the years. Those lines, and below them the bump
+chart that `path` draws instead, are in the section [Why not
+`line`?](../cookbook/comparing.qmd#why-not-line).
 
 A profile does not need a summary. Each line can instead follow one thing
 measured several times, such as one flower through its four measurements, and
@@ -381,8 +383,8 @@ A profile needs a long table instead, with one row for each measurement of each
 flower: `measurement` holds the name, and `cm` the value in centimeters. In the
 wide table, a row was a flower. In the long table each flower has four rows, and
 the `flower` column says which four belong together. You reshape a table,
-turning its columns into rows, in the language you already use, as [The table
-has to be tidy](../data.qmd#the-table-has-to-be-tidy) explains.
+turning its columns into rows, in the language you already use, as the section [Tidy
+and wide tables](../data.qmd#the-table-has-to-be-tidy) explains.
 `iris_measurements` is that long table, 150 flowers in 600 rows:
 
 ```{r}
@@ -434,11 +436,11 @@ size 3, above the same with x is cm and y is measurement."*
 
 The two plots show the same 150 profiles. In both, the petal measurements of
 *setosa* are much smaller than those of the other two species. This plot is
-also called **parallel coordinates**, and [What if four or more measurements
-matter
-equally?](../cookbook/three-or-more.qmd#what-if-four-or-more-measurements-matter-equally)
-draws it in the cookbook. A turned profile cannot be bent into a circle: in
-`polar()` it is refused, as [What it refuses](#what-it-refuses) shows.
+also called **parallel coordinates**, and the cookbook draws it in the section
+[What
+if four or more measurements matter
+equally?](../cookbook/three-or-more.qmd#what-if-four-or-more-measurements-matter-equally). A turned profile cannot be bent into a circle: in `polar()` it is
+refused, as the section [What it refuses](#what-it-refuses) shows.
 
 ## Smoothed trend line {#smoothed-trend-line}
 
@@ -462,8 +464,8 @@ to one fitted curve. Only the `line` layer carries the transform, so the points
 are untouched.
 
 `smooth` does not average the rows at each `x` value. The `mean` transform does
-that, and `line * mean` draws it. In [Basic usage](#basic-usage), five countries
-share each year, so their average means something. Here each country has its own
+that, and `line * mean` draws it. In the section [Basic usage](#basic-usage),
+five countries share each year, so their average means something. Here each country has its own
 `gdp`, so the average at each `x` would be the row itself. `smooth` computes the
 curve at 100 evenly spaced places along `x` instead. At each place, it fits a
 small parabola through the 75% of the rows whose `x` is nearest to that place.
@@ -487,9 +489,9 @@ draws the same fitted curve in its own way:
 A line can show how a quantity adds up over time. The
 [`cumulative`](../summaries.qmd#cumulative-the-running-total) transform adds
 each year's value to the years before it, so the line passes through the total
-so far. The `quarterly` table, shown in [A category on the
-domain](#a-category-on-the-domain-the-profile), holds one year of sales in each
-row:
+so far. The `quarterly` table, shown in the section [A category on the domain:
+the profile](#a-category-on-the-domain-the-profile), holds one year of sales in
+each row:
 
 ```{r}
 data(quarterly) + line * cumulative + x(year) + y(sales) +
@@ -518,8 +520,8 @@ pair transforms: [`range`](../summaries.qmd#range-a-lowhigh-pair),
 [`smooth_band`](../summaries.qmd#smooth_band-the-band-around-the-curve),
 [`straight_band`](../summaries.qmd#straight_band-the-band-around-the-line) and
 [`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair). The
-`gapminder_asia` table, shown in [Basic usage](#basic-usage), holds five
-countries. Here are the lowest and the highest life expectancy among them in
+`gapminder_asia` table, shown in the section [Basic usage](#basic-usage), holds
+five countries. Here are the lowest and the highest life expectancy among them in
 each year, drawn as two lines:
 
 ```{r}
@@ -531,8 +533,9 @@ data(gapminder_asia) + line * range + x(year) + y(life) +
 *"Given gapminder Asia: a line derived by range, x is year, y is life."*
 
 Add `style(pattern = "dashed")` for the dashed band often used in published
-figures. That plot is in [Ribbon](ribbon.qmd#filled-or-two-dashed-edges), which
-shows the same pair filled and then as two dashed edges.
+figures. That plot is in the Ribbon chapter's section [Filled, or two dashed
+edges](ribbon.qmd#filled-or-two-dashed-edges). It draws the same pair twice,
+first filled and then as two dashed edges.
 
 ## Stroke width and opacity {#stroke-width-and-opacity}
 
@@ -595,16 +598,17 @@ by gdp on a log scale, with the viridis palette."*
 Read one country's line from left to right and you see two variables. The height
 is how long people live, and the color is how rich the country was then.
 `group` still splits the mark into one line per country; `color` carries the
-second variable, income. A *categorical* `color` splits and colors at the same time, as [Multiple
+second variable, income. A *categorical* `color` splits and colors at the same time, as the section [Multiple
 series](#multiple-series) showed above.
 
 `palette()` chooses the colors a mapping uses. `"viridis"` is a ramp, and the
-named palettes and what each is for are in [Palettes](../channels.qmd#palettes).
+named palettes and what each is for are in the section
+[Palettes](../channels.qmd#palettes).
 
 Two questions look alike and are not the same: *"Does this mark have this
 property?"* and *"Can a column be mapped here?"* For a line's width, opacity and
-color, both answers are yes. On a `box` they differ, as [Setting vs
-mapping](../style.qmd#two-questions-not-one) shows.
+color, both answers are yes. On a `box` they differ, as the Setting vs mapping chapter's section [Two questions, not
+one](../style.qmd#two-questions-not-one) shows.
 
 Setting one pale color on a layer is the usual way to make another layer easier
 to see:
@@ -625,9 +629,9 @@ country lines light gray, and the second colors and thickens only the trend. The
 first one does not reach the trend: without the second, the trend would be
 drawn in the default blue. Unlike a channel, `style()` cannot belong to the
 whole plot. Written before any mark, it is refused, because it has no mark to
-style. In [`style` and the layer it
-follows](../style.qmd#style-and-the-layer-it-follows), only the points have a
-`style()`, and the trend line keeps its default color.
+style. In the section [`style` and the layer it
+follows](../style.qmd#style-and-the-layer-it-follows), only the points
+have a `style()`, and the trend line keeps its default color.
 
 ## Each country and its continent's mean or median {#each-country-and-its-continents-mean-or-median}
 
@@ -642,8 +646,8 @@ country, as above. The second is `line * mean`. In each year, `mean` averages
 the values of the countries, so it leaves one value per year, and the line joins
 those values. `| facet(continent)` splits the whole plot into one panel per
 continent. Every layer is split the same way, so the blue line in each panel is
-the mean of that continent's countries. [Faceting](../faceting.qmd) explains the
-operator in full.
+the mean of that continent's countries. The [Faceting](../faceting.qmd) chapter
+explains the operator in full.
 
 ```{r}
 #| echo: false
@@ -670,8 +674,8 @@ countries in Oceania, Australia and New Zealand, so the blue line almost covers
 their two gray lines.
 
 `smooth` summarizes the same rows another way. Instead of averaging the
-countries in each year, it fits a curve to each continent's rows, as [Smoothed
-trend line](#smoothed-trend-line) describes:
+countries in each year, it fits a curve to each continent's rows, as the
+section [Smoothed trend line](#smoothed-trend-line) describes:
 
 ```{r}
 data(gm_all) + x(year) + y(life) +
@@ -696,7 +700,8 @@ of 15 years becomes a gentle bend.
 Use `mean` when you want the average at each `x` value, with every change in it.
 It needs many rows at each value, as here, where every country has a row for
 each year. Use `smooth` when you want the general direction, or when no two rows
-share an `x` value, as in [Smoothed trend line](#smoothed-trend-line).
+share an `x` value, as in the section
+[Smoothed trend line](#smoothed-trend-line).
 
 Income is a second way to compare the continents. The two layers of the `mean`
 plot can draw GDP per person, with two changes to the sentence. The first change is the scale.
@@ -757,8 +762,8 @@ rows in each interval, and `density` estimates, as a smooth curve, how closely
 the rows lie along the axis. Each puts its result on the axis you leave empty,
 and the line joins the results in order along `x`. With `bin`, the stroke passes
 through the center of each bin, and the plot is called a **frequency polygon**.
-The plots read the `gapminder_2007` table, shown in [A category on the
-domain](#a-category-on-the-domain-the-profile). The top two put
+The plots read the `gapminder_2007` table, shown in the section [A category on
+the domain: the profile](#a-category-on-the-domain-the-profile). The top two put
 `continent` on `x`, and the plot below them puts `life`:
 
 ```{r}
@@ -790,13 +795,14 @@ names. Each transform writes one, and `y` draws it. `count` and `bin` write
 `count`, the number of rows at each value or in each interval. `proportion`
 writes `proportion`, each count's share of all the rows. `density` writes
 `density`, the height of the estimated curve. The axis is labeled with the
-column's name, capitalized, as [The name on a measure
+column's name, capitalized, as the section [The name on a measure
 axis](../transforms.qmd#the-name-on-a-measure-axis) explains.
 
 The two plots on top have the same shape, because each proportion is a count
 divided by 142, the number of countries. In those two plots, read only the
-vertices. Nothing was measured between two continents, as [A category on the
-domain](#a-category-on-the-domain-the-profile) explains.
+vertices. Nothing was measured between two continents, as the section [A
+category on the domain: the profile](#a-category-on-the-domain-the-profile)
+explains.
 
 Write the column on `y` instead, and a counting line runs down the page. The
 transform's result goes on `x`, and the line joins the results in order along
@@ -810,10 +816,10 @@ data(gapminder_2007) + line * density + y(life) + title("line * density + y(life
 *"Given gapminder 2007: a line derived by density, y is life."*
 
 **Summaries.** The six summaries reduce the rows at each value of `x` to one
-value, so they need a number on `y`. The `gm_all` table, shown in [Each
+value, so they need a number on `y`. The `gm_all` table, shown in the section [Each
 country and its continent's mean or
-median](#each-country-and-its-continents-mean-or-median), has 142 rows for each
-year, one for each country. That section draws the `mean` and `median` lines
+median](#each-country-and-its-continents-mean-or-median), has 142 rows
+for each year, one for each country. That section draws the `mean` and `median` lines
 of each continent. Each line below joins one value for each year.
 `sum` reads `population`, because only an amount has a total that means
 something. The other five read `life`. They give the mean, the median, the
@@ -850,17 +856,17 @@ to Rwanda's 23.6 in 1992.
 line to the rows, each placed at its `x` and its `y`. `smooth` follows the
 shape of the data, and `straight` is the least-squares line. Each fit gives a
 value at evenly spaced places along `x`, 100 unless you set `places`, and the
-line joins those values into one stroke. [Smoothed trend
-line](#smoothed-trend-line) draws `smooth` over the countries and says how it
-fits, and [Each country and its continent's mean or
-median](#each-country-and-its-continents-mean-or-median) compares it with
-`mean`.
+line joins those values into one stroke. The section [Smoothed trend
+line](#smoothed-trend-line) draws `smooth` over the countries and says
+how it fits. The section [Each country and its continent's mean or
+median](#each-country-and-its-continents-mean-or-median) compares it
+with `mean`.
 
 **Running total.** `cumulative` adds each value to the ones before it along the
-axis. The third plot reads the `quarterly` table, shown in [A category on the
-domain](#a-category-on-the-domain-the-profile), with `year` on `x` and `sales`
-on `y`. It is the plot in [A running total](#a-running-total), drawn again here
-beside the fits:
+axis. The third plot reads the `quarterly` table, shown in the section [A
+category on the domain: the profile](#a-category-on-the-domain-the-profile),
+with `year` on `x` and `sales` on `y`. It is the plot in the section [A running
+total](#a-running-total), drawn again here beside the fits:
 
 ```{r}
 ((data(gapminder_2007) + line * smooth + x(gdp) + y(life) +
@@ -879,9 +885,9 @@ derived by cumulative, x is year, y is sales."*
 **Pairs.** The pair transforms give `y` a low and a high at each value of `x`,
 and a line draws each of the two as its own stroke. `range`, `confidence` and
 `deviation` read a number on `y`, and like the summaries they reduce the rows at
-each value of `x`. `range` gives the smallest and the largest value, as in
-[Two boundaries from a pair](#two-boundaries-from-a-pair), which draws it for
-five countries.
+each value of `x`. `range` gives the smallest and the largest value, as in the
+section [Two boundaries from a pair](#two-boundaries-from-a-pair), which draws
+it for five countries.
 `confidence` gives the confidence interval of the mean, at 95% unless you name
 another level. `deviation` reaches one standard deviation from the mean on each
 side, unless you name another number. Both also compute the mean itself, which
@@ -957,8 +963,9 @@ columns you name, and it needs no `y`. It is how a band from a statistical model
 reaches a plot. gog fits only a few lines itself, while the modeling packages of
 R, Python and Julia compute many kinds of interval, such as a prediction
 interval or a Bayesian credible interval. Keep the lower and the upper bound as
-two columns of the table, and `bounds` draws them, as
-[`bounds`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair) shows. The
+two columns of the table, and `bounds` draws them, as the section
+[`bounds`: a
+*pre-computed* low/high pair](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair) shows. The
 third plot reads the `score_band`
 table, with `score` on `x`. It holds a low and a high for each raw score on a
 test scored from 0 to 20, computed before the plot, so gog only draws them:
@@ -986,8 +993,8 @@ the score band, from lower to upper, x is score."*
 It piles the series as `area * stack` piles regions, and draws each line along
 the top of its own series. So the top line is the total of all five countries,
 and the gap between a line and the line below it is the upper country's
-population. The plots read the `gapminder_asia` table, shown in
-[Basic usage](#basic-usage). On the left, it is easy to read each line as one
+population. The plots read the `gapminder_asia` table, shown in the
+section [Basic usage](#basic-usage). On the left, it is easy to read each line as one
 country's population, but only the bottom line, China's, is one. On the right,
 `area * stack` draws the regions under the lines, and each line is the edge of
 one region:
@@ -1004,8 +1011,8 @@ one region:
 color by country, beside x is year, y is population, areas derived by stack,
 colored by country, and also lines derived by stack, grouped by country."*
 
-[Giving an area an edge](area.qmd#giving-an-area-an-edge) shows how to set the
-edges' color and width.
+The section [Giving an area an edge](area.qmd#giving-an-area-an-edge) shows how
+to set the edges' color and width.
 
 A line refuses every transform in the Refuses column above. `dodge` and
 `jitter` move marks that would be drawn on top of one another, such as
@@ -1018,8 +1025,8 @@ that meet cross instead. `repel` moves only [`text`](text.qmd) labels.
 ## What you can set {#what-you-can-set}
 
 A setting changes how the stroke looks without reading a column, and each
-mark takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a line's settings, with the values each accepts:
+mark takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are a line's settings, with the values each accepts:
 
 ```{r}
 #| echo: false
@@ -1053,14 +1060,13 @@ data(stroke_patterns) + line + x(at) + y(level) + pattern(stroke_pattern) +
 pattern, with size 2."*
 
 A sixth series is drawn with the first pattern again, and gog prints a message
-saying so: see
-[`pattern`](../channels.qmd#pattern).
+saying so: see the section [`pattern`](../channels.qmd#pattern).
 
 To draw one series differently from the rest, give it a stroke pattern of its
 own. In `values`, write each country's name with its stroke pattern beside it,
 and give the other four the same one. Every country in the plot needs a
 pattern. In R, a name with a comma or a space, such as `Korea, Rep.`, goes in
-quotes. The plot reads the `gapminder_asia` table, shown in [Basic
+quotes. The plot reads the `gapminder_asia` table, shown in the section [Basic
 usage](#basic-usage):
 
 ```{r}
@@ -1078,7 +1084,7 @@ Japan is the only solid line. The other four are dotted, and their colors show
 which country each one is.
 
 `size`, `opacity` and `color` can also be mapped to a continuous column, and
-each then changes along the line. [Stroke width and
+each then changes along the line. The section [Stroke width and
 opacity](#stroke-width-and-opacity) shows all three.
 
 Set `size` and `pattern` together, and every series takes the same width and the
@@ -1096,20 +1102,21 @@ data(gapminder_asia) + line + x(year) + y(life) + color(country) +
 Each property takes its value from one source: a column, or you. Here `color`
 reads a column, and `size` and `pattern` are set, so no property is given a
 value twice. Ask for both on one property and gog refuses, rather than dropping
-one in silence.
-[Setting vs mapping](../style.qmd#mapping-and-setting-the-same-property)
-shows the refusal.
+one in silence. The Setting vs mapping chapter's section
+[Mapping and setting the same property](../style.qmd#mapping-and-setting-the-same-property) shows the refusal.
 
 A transform's own arguments are neither a mapping nor a setting. They change
 what is computed, not how it is drawn. `line * density(adjust = 1.5)` widens the
-bandwidth, so the curve is smoother than the default one.
-[Choosing the bandwidth](../counting.qmd#choosing-the-bandwidth) draws a
+bandwidth, so the curve is smoother than the default one. The
+section [Choosing the bandwidth](../counting.qmd#choosing-the-bandwidth) draws a
 density line twice as smooth. The [Transforms](../transforms.qmd) chapter
 lists what each transform takes.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -1145,8 +1152,8 @@ data(gapminder_2007) + line + x(continent) + y(country)
 ```
 
 The third is a line drawn over horizontal bars in one plot. A date on `y` draws
-a bar horizontally, because [a bar never measures a
-date](../scales.qmd#bars-on-a-date-axis). But a date does not
+a bar horizontally, because a bar never measures a date
+([Bars on a date axis](../scales.qmd#bars-on-a-date-axis)). But a date does not
 [turn](#the-profile-turned) a line, so the line still joins its points in order
 of `x`. One plot is read in one direction. The `six_weeks` table holds 42 days
 of `orders`, with `day` stored as a date:
@@ -1192,8 +1199,8 @@ The fourth is a third position. `z` makes a plot three-dimensional, and a line
 does not go into the cube. A line sorts its rows along `x` and is read from left
 to right, but a cube has no left to right: turned, its `x` axis can point
 straight into the page. The message offers `path`, which joins the rows in the
-order the table holds them and so draws a route through the cube, as [A path in
-the cube](path.qmd#a-path-in-the-cube) shows:
+order the table holds them and so draws a route through the cube, as the
+section [A path in the cube](path.qmd#a-path-in-the-cube) shows:
 
 ```{r}
 #| error: true
@@ -1202,8 +1209,9 @@ data(gapminder_asia) + line + x(year) + y(life) + z(gdp)
 
 The fifth and last refusal concerns the series themselves. A line needs at least two
 positions in each series, because a stroke runs from one position to the next.
-The profile in [A category on the domain](#a-category-on-the-domain-the-profile)
-joins five means. Drop its point layer and color the line by continent:
+In the section
+[A category on the domain: the profile](#a-category-on-the-domain-the-profile),
+the profile joins five means. Drop its point layer and color the line by continent:
 
 ```{r}
 #| error: true
@@ -1216,7 +1224,7 @@ or `play` is refused in the same way, when it leaves one position in every
 series and no other layer draws. When only some series hold one position, gog
 draws the others and prints a message naming the ones it left out. Add `point`
 with the line's transform, such as `point * mean`, and those positions are
-drawn as well, as in [Layering a line over other
+drawn as well, as in the section [Layering a line over other
 marks](#layering-a-line-over-other-marks).
 
 ## In short {#in-short}
@@ -1232,5 +1240,5 @@ for the layer, or mapped to a column so that they change along the stroke.
 ## What comes next {#what-comes-next}
 
 You read a line by comparing its values with each other, so its axis need not
-reach zero. [Bar](bar.qmd) measures from zero instead, so one bar's length has
-a meaning by itself.
+reach zero. A bar, the subject of the [Bar](bar.qmd) chapter, measures from
+zero instead, so one bar's length has a meaning by itself.

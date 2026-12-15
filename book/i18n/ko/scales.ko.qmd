@@ -74,7 +74,7 @@ data(gm_logged) + point + x(log_gdp) + y(life) +
 > 묶습니다. 측정값 축에서는 척도를 맨 나중에 적용합니다. 변환은 원래 단위로 값을 계산하고,
 > 척도는 그 결과를 축 위에 놓기만 합니다.
 
-적합선(fitted line)을 구하는 변환은 `smooth`, `straight`와 그 band입니다. 이런 변환은 그래프에 점이 그려진 자리에 선을 맞추므로, 두 축 모두 척도를 먼저 적용합니다. 그래서 `straight` 변환이 구한 직선은 로그 `y` 축에서도 곧게 그려집니다. [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis)에서 이를 볼 수 있습니다. 이것은 gog가 정한 방식이며, ggplot2도 같은 방식을 씁니다.
+적합선(fitted line)을 구하는 변환은 `smooth`, `straight`와 그 band입니다. 이런 변환은 그래프에 점이 그려진 자리에 선을 맞추므로, 두 축 모두 척도를 먼저 적용합니다. 그래서 `straight` 변환이 구한 직선은 로그 `y` 축에서도 곧게 그려집니다. [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis) 부분에서 이를 볼 수 있습니다. 이것은 gog가 정한 방식이며, ggplot2도 같은 방식을 씁니다.
 
 어느 축이 기준 축인지는 그 축이 `x`인지 `y`인지가 아니라 문장을 보고 정합니다. `bar * bin + x(gdp)`는 행을 `x` 값에 따라 구간(bin)에 넣으므로, `x`가 기준 축입니다. 구간마다 든 행의 개수가 놓이는 `y`는 측정값 축입니다. 따라서 로그 척도를 `x`에 쓰면 구간을 나누기 전에 적용하고, `y`에 쓰면 개수를 센 뒤에 적용합니다. `bar * bin + y(gdp)`라고 쓰면 histogram이 옆으로 누워서, `y`가 기준 축이 되고 개수는 `x`에 놓입니다.
 
@@ -126,7 +126,7 @@ data(receipts) + bar * sum + x(store) + y(sales, scale = "log") +
 
 척도를 먼저 적용하면 gog는 로그값을 더하게 되는데, 로그값의 합은 곱의 로그값입니다. 그러면 North의 막대는 10과 90을 곱한 900을 나타내므로, North의 실제 합계 100과 달라집니다. gog는 달러를 먼저 더하고 그 합계에 척도를 적용하므로, `sum`으로 구한 값은 달러의 합입니다.
 
-ggplot2를 써 본 적이 있다면 순서에 주의하십시오. ggplot2는 gog와 반대 순서로 계산합니다. `scale_y_log10()`을 쓰면 `stat_summary(fun = mean)`은 값의 로그값으로 평균을 냅니다. 이렇게 로그값으로 계산한 평균을 기하평균(geometric mean)이라고 합니다. gog는 요약을 데이터의 단위로 계산한 뒤 그 결과에 척도를 적용하므로, 막대가 나타내는 값은 여러분이 합이나 평균을 직접 구했을 때 얻는 값과 같습니다. 적합선에서는 gog와 ggplot2가 같은 방법을 써서, 둘 다 로그값에 선을 맞춥니다. [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis)에서 이를 볼 수 있습니다.
+ggplot2를 써 본 적이 있다면 순서에 주의하십시오. ggplot2는 gog와 반대 순서로 계산합니다. `scale_y_log10()`을 쓰면 `stat_summary(fun = mean)`은 값의 로그값으로 평균을 냅니다. 이렇게 로그값으로 계산한 평균을 기하평균(geometric mean)이라고 합니다. gog는 요약을 데이터의 단위로 계산한 뒤 그 결과에 척도를 적용하므로, 막대가 나타내는 값은 여러분이 합이나 평균을 직접 구했을 때 얻는 값과 같습니다. 적합선에서는 gog와 ggplot2가 같은 방법을 써서, 둘 다 로그값에 선을 맞춥니다. [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis) 부분에서 이를 볼 수 있습니다.
 
 ### `smooth`: 로그 축 위의 곡선 {#smooth-a-curve-on-a-log-axis}
 
@@ -168,7 +168,7 @@ peek(gapminder_asia)
 
 왼쪽 그래프에서는 직선마다 해마다 일정한 사람 수만큼 올라갑니다. 오른쪽 그래프에서는 직선마다 해마다 일정한 비율만큼 올라갑니다. India의 점이 직선에 가장 가깝습니다. India의 인구는 1997년까지 해마다 약 2%씩 늘었기 때문입니다. 나머지 네 나라는 뒤로 갈수록 인구가 느리게 늘어서, 점이 가운데 해에는 직선보다 위에, 양 끝에서는 직선보다 아래에 놓입니다. Korea와 China의 점이 직선에서 가장 멉니다.
 
-`straight_band`도 같은 방법으로 구합니다. 로그 `y` 축에서 band는 그래프에서 직선 위아래로 같은 만큼 뻗으므로, 사람 수로는 위쪽으로 더 멀리 뻗습니다. `x`에 로그 척도를 쓴 `straight` 변환의 직선은 [최소제곱법으로 구한 직선](summaries.qmd#straight-the-least-squares-line)에서 볼 수 있습니다.
+`straight_band`도 같은 방법으로 구합니다. 로그 `y` 축에서 band는 그래프에서 직선 위아래로 같은 만큼 뻗으므로, 사람 수로는 위쪽으로 더 멀리 뻗습니다. `x`에 로그 척도를 쓴 `straight` 변환의 직선은 [`straight`: 최소제곱법으로 구한 직선](summaries.qmd#straight-the-least-squares-line) 부분에서 볼 수 있습니다.
 
 ## 로그 척도를 쓸 수 없는 열 {#what-a-log-scale-refuses}
 
@@ -206,7 +206,7 @@ x(freq, scale = "log", base = 2)
 x(amount, scale = "log", base = exp(1))
 ```
 
-R에는 *e*라는 이름의 상수가 없으므로, 둘째 줄처럼 `exp(1)`이라고 적습니다. 다른 세 언어별 패키지(binding)에는 이 상수가 있어서, Python에서는 `math.e`, Julia에서는 `ℯ`, JavaScript에서는 `Math.E`라고 적습니다. 이 척도로 그린 그래프는 아래 [자연로그](#natural-log)에 있습니다.
+R에는 *e*라는 이름의 상수가 없으므로, 둘째 줄처럼 `exp(1)`이라고 적습니다. 다른 세 언어별 패키지(binding)에는 이 상수가 있어서, Python에서는 `math.e`, Julia에서는 `ℯ`, JavaScript에서는 `Math.E`라고 적습니다. 이 척도로 그린 그래프는 아래 [자연로그](#natural-log) 부분에 있습니다.
 
 밑은 이름이 아니라 숫자로 적습니다. `"log2"`나 `"ln"` 같은 척도는 없습니다. `base` 인수(argument) 하나로 어떤 밑이든 정할 수 있으므로, gog에는 밑마다 따로 붙인 이름이 없습니다. 같은 이유로 gog에는 ggplot2의 `scale_x_log10` 같은 함수도 없습니다.
 
@@ -254,7 +254,7 @@ data(decay) + point + x(amount, scale = "log", base = exp(1)) + y(hours) +
 
 > 값이 자릿수가 적은 정수이면 그 값을 그대로 적고, 그렇지 않으면 거듭제곱으로 적습니다.
 
-밑이 10이면 1, 10, 100, 1K, 10K처럼 100T까지 값을 그대로 적습니다. K는 천, M은 백만, B는 10억(10^9^), T는 1조(10^12^)를 뜻하는 단위 기호입니다. 단위 기호 앞의 수는 많아야 세 자릿수이고, T 다음에는 단위 기호가 없습니다. 그래서 10^15^부터는 눈금을 10^15^처럼 거듭제곱으로 적습니다. 밑이 2이면 1, 2, 4처럼 8388608까지 값을 그대로 적고, 일곱 자릿수를 넘는 수는 2^24^처럼 거듭제곱으로 적습니다. 1보다 큰 *e*의 거듭제곱 가운데 정수는 하나도 없으므로, 밑이 *e*이면 첫 눈금 다음부터는 모두 거듭제곱으로 적힙니다. e배 변화를 세는 사람에게는 이렇게 적힌 눈금이 읽기 좋습니다. 축에 자연로그 값 자체가 0, 1, 2, 3처럼 적히기를 바란다면, 로그 척도가 아니라 열에 `log()`를 적용해야 합니다. 그러면 [척도는 변환이 아닙니다](#a-scale-is-not-a-transform)의 `log_gdp` 그래프처럼 축에 로그 단위로 숫자가 적힙니다. 척도는 데이터의 단위를 그대로 두고, 로그값이 든 열은 단위를 바꿉니다.
+밑이 10이면 1, 10, 100, 1K, 10K처럼 100T까지 값을 그대로 적습니다. K는 천, M은 백만, B는 10억(10^9^), T는 1조(10^12^)를 뜻하는 단위 기호입니다. 단위 기호 앞의 수는 많아야 세 자릿수이고, T 다음에는 단위 기호가 없습니다. 그래서 10^15^부터는 눈금을 10^15^처럼 거듭제곱으로 적습니다. 밑이 2이면 1, 2, 4처럼 8388608까지 값을 그대로 적고, 일곱 자릿수를 넘는 수는 2^24^처럼 거듭제곱으로 적습니다. 1보다 큰 *e*의 거듭제곱 가운데 정수는 하나도 없으므로, 밑이 *e*이면 첫 눈금 다음부터는 모두 거듭제곱으로 적힙니다. e배 변화를 세는 사람에게는 이렇게 적힌 눈금이 읽기 좋습니다. 축에 자연로그 값 자체가 0, 1, 2, 3처럼 적히기를 바란다면, 로그 척도가 아니라 열에 `log()`를 적용해야 합니다. 그러면 [척도는 변환이 아닙니다](#a-scale-is-not-a-transform) 부분의 `log_gdp` 그래프처럼 축에 로그 단위로 숫자가 적힙니다. 척도는 데이터의 단위를 그대로 두고, 로그값이 든 열은 단위를 바꿉니다.
 
 밑은 로그의 밑일 때만 뜻이 있으므로, 로그 척도 없이 밑만 적으면 gog는 그래프를 그리지 않고 거부합니다.
 
@@ -307,7 +307,7 @@ data(gapminder_2007) + point + x(life, scale = "power", exponent = 2) +
 data(gapminder_2007) + point + x(population, scale = "power") + y(life)
 ```
 
-0보다 작은 값은 거듭제곱 축에 놓을 자리가 없습니다. `depth_readings` 데이터의 깊이 네 개 가운데 [앞에서](#what-a-log-scale-refuses) 로그 척도는 0과 -4, 두 개를 거부했습니다. 거듭제곱 척도에는 0을 놓을 자리가 있으므로, 거부 메시지에는 -4가 든 행 하나만 나옵니다.
+0보다 작은 값은 거듭제곱 축에 놓을 자리가 없습니다. `depth_readings` 데이터의 깊이 네 개 가운데 0과 -4, 두 개는 앞의 [로그 척도를 쓸 수 없는 열](#what-a-log-scale-refuses) 부분에서 로그 척도가 거부했습니다. 거듭제곱 척도에는 0을 놓을 자리가 있으므로, 거부 메시지에는 -4가 든 행 하나만 나옵니다.
 
 ```{r}
 #| error: true
@@ -315,7 +315,7 @@ data(depth_readings) + point + x(depth, scale = "power", exponent = 0.5) +
   y(temp)
 ```
 
-극좌표 장의 [Nightingale의 rose](polar.qmd#nightingales-rose)는 반지름을 제곱근 척도로 그려서, 부채꼴마다 넓이가 사망자 수에 비례하게 합니다.
+극좌표 장의 [Nightingale의 rose](polar.qmd#nightingales-rose) 부분에서는 반지름을 제곱근 척도로 그려서, 부채꼴마다 넓이가 사망자 수에 비례하게 합니다.
 
 ## 시간: 날짜 열에는 달력 축을 그립니다 {#time-a-date-column-gets-a-calendar-axis}
 
@@ -474,7 +474,7 @@ data(six_weeks) + point + x(day) + y(orders) + color(day) +
 
 ## 척도 다섯 가지 {#the-scales}
 
-이 장에서는 지금까지 `linear`, `log`, `power`, `time`을 썼고, `category`는 뒤의 [열의 종류에 따라 정해지는 축](#the-columns-type-picks-the-axis)에서 나옵니다. 아래 표에 다섯 척도와 각 척도가 하는 일을 정리했습니다.
+이 장에서는 지금까지 `linear`, `log`, `power`, `time`을 썼고, `category`는 뒤의 [열의 종류에 따라 정해지는 축](#the-columns-type-picks-the-axis) 부분에서 나옵니다. 아래 표에 다섯 척도와 각 척도가 하는 일을 정리했습니다.
 
 | 척도 | 하는 일 |
 |---|---|
@@ -488,7 +488,7 @@ data(six_weeks) + point + x(day) + y(orders) + color(day) +
 
 축은 어디까지 그려야 할까요? 데이터가 있는 곳까지만 그릴 수도 있고, 조금 더 늘려 1940이나 2020처럼 딱 맞아떨어지는 수에서 끝낼 수도 있습니다. 딱 맞아떨어지는 수까지 축을 늘리면 패널(panel)의 일부가 비고, 데이터가 실제보다 넓게 퍼져 있는 것처럼 보입니다.
 
-눈금은 딱 맞아떨어지는 수에 놓지만, 축의 범위는 그 수가 아니라 데이터에 맞춥니다. 눈금은 모두 데이터의 범위 안에 놓이며, 범위를 넘더라도 여백(margin) 안에서 조금 넘을 뿐입니다. 딱 맞아떨어지는 수에서 끝내려고 축을 10의 배수까지 늘리지는 않습니다. 데이터가 1952–2007년이면 축도 1952–2007년으로 그리며, 눈금은 1960, 1980, 2000에 둡니다. 축을 1940–2020년으로 늘려 패널의 3분의 1을 비워 두지는 않습니다. [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis)에서 본 `gapminder_asia` 데이터에는 Asia의 다섯 나라가 들어 있고, 나라마다 1952년부터 2007년까지의 행이 있습니다. 여기서는 연도 축만 보면 되므로, 다섯 나라를 같은 색 영역(area)으로 겹쳐 그렸습니다. 나라마다 색을 달리해 그린 그래프는 영역 장의 [여러 시리즈](marks/area.qmd#multiple-series)에서 볼 수 있습니다.
+눈금은 딱 맞아떨어지는 수에 놓지만, 축의 범위는 그 수가 아니라 데이터에 맞춥니다. 눈금은 모두 데이터의 범위 안에 놓이며, 범위를 넘더라도 여백(margin) 안에서 조금 넘을 뿐입니다. 딱 맞아떨어지는 수에서 끝내려고 축을 10의 배수까지 늘리지는 않습니다. 데이터가 1952–2007년이면 축도 1952–2007년으로 그리며, 눈금은 1960, 1980, 2000에 둡니다. 축을 1940–2020년으로 늘려 패널의 3분의 1을 비워 두지는 않습니다. [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis) 부분에서 본 `gapminder_asia` 데이터에는 Asia의 다섯 나라가 들어 있고, 나라마다 1952년부터 2007년까지의 행이 있습니다. 여기서는 연도 축만 보면 되므로, 다섯 나라를 같은 색 영역(area)으로 겹쳐 그렸습니다. 나라마다 색을 달리해 그린 그래프는 영역 장의 [여러 시리즈](marks/area.qmd#multiple-series) 부분에서 볼 수 있습니다.
 
 ```{r}
 data(gapminder_asia) + area + x(year) + y(life) +
@@ -498,7 +498,7 @@ data(gapminder_asia) + area + x(year) + y(life) +
 
 *"gapminder Asia에서: area, x는 year, y는 life, country별로 묶음."*
 
-축을 데이터에 맞출 때 따르는 규칙이 두 가지 더 있습니다. 여러분이 정하지 않은 축의 끝은 데이터의 가장 작은 값이나 가장 큰 값으로 정해지는데, 이런 끝을 **데이터가 정하는 끝**(free end)이라고 합니다. gog는 데이터가 정하는 끝에 작은 여백을 두어, 점 같은 기호(glyph)가 패널 가장자리에 닿지 않게 합니다. 여백이 없다면 가장 큰 값에 찍은 점은 패널 가장자리에 걸려 반으로 잘립니다. 아래 그래프는 [척도는 변환이 아닙니다](#a-scale-is-not-a-transform)에서 본 `gapminder_2007` 데이터로 그립니다.
+축을 데이터에 맞출 때 따르는 규칙이 두 가지 더 있습니다. 여러분이 정하지 않은 축의 끝은 데이터의 가장 작은 값이나 가장 큰 값으로 정해지는데, 이런 끝을 **데이터가 정하는 끝**(free end)이라고 합니다. gog는 데이터가 정하는 끝에 작은 여백을 두어, 점 같은 기호(glyph)가 패널 가장자리에 닿지 않게 합니다. 여백이 없다면 가장 큰 값에 찍은 점은 패널 가장자리에 걸려 반으로 잘립니다. 아래 그래프는 [척도는 변환이 아닙니다](#a-scale-is-not-a-transform) 부분에서 본 `gapminder_2007` 데이터로 그립니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) + color(continent) +
@@ -525,7 +525,7 @@ Oceania의 80.7은 패널 오른쪽 가장자리 바로 안쪽에서 끝납니�
 
 ## 색과 크기에도 쓰는 척도 {#a-scale-is-not-only-for-axes}
 
-이 장에서는 지금까지 거의 축에만 척도를 썼습니다. 하지만 선형 축에서 점 대부분이 한쪽 끝에 몰릴 수 있듯이, 선형 색 램프(ramp)에서도 값 대부분이 거의 같은 색으로 나타날 수 있습니다. `x`와 `y`, 그리고 3차원 그래프의 `z`에서 숫자가 위치가 되듯이, `color`, `size`, `opacity`에서도 숫자가 각각 색 램프 위의 위치, 반지름, 불투명도가 됩니다. 여섯 채널 모두 값이 어디쯤인지를 나타내므로 척도를 쓸 수 있습니다. `z`에 로그 척도를 쓴 그래프는 space 장의 [`z`의 로그 척도](space.qmd#a-log-scale-on-z)에 있습니다.
+이 장에서는 지금까지 거의 축에만 척도를 썼습니다. 하지만 선형 축에서 점 대부분이 한쪽 끝에 몰릴 수 있듯이, 선형 색 램프(ramp)에서도 값 대부분이 거의 같은 색으로 나타날 수 있습니다. `x`와 `y`, 그리고 3차원 그래프의 `z`에서 숫자가 위치가 되듯이, `color`, `size`, `opacity`에서도 숫자가 각각 색 램프 위의 위치, 반지름, 불투명도가 됩니다. 여섯 채널 모두 값이 어디쯤인지를 나타내므로 척도를 쓸 수 있습니다. `z`에 로그 척도를 쓴 그래프는 정육면체(space) 장의 [`z`의 로그 척도](space.qmd#a-log-scale-on-z) 부분에 있습니다.
 
 이 차이는 값이 몇 자릿수에 걸쳐 퍼진 열에서 가장 크게 드러납니다. `population` 열의 값은 약 20만부터 13억까지 퍼져 있습니다. 선형 램프에서는 인구가 중앙값인 나라도 이 범위의 아래쪽 1% 안에 들어가므로, 거의 모든 점이 같은 색이 됩니다.
 
@@ -718,7 +718,7 @@ data(revenue) + line + x(day, scale = "linear") + y(sales)
 
 이렇게 거부할 때 나오는 메시지에는 다른 척도를 쓰라는 안내가 하나도 없습니다. 축은 열의 종류에 따라 정해지므로, 메시지마다 열을 바꾸거나 척도를 빼라는 안내가 나옵니다.
 
-"이 숫자를 범주로 그려 줘"라는 말에는 두 가지 뜻이 있을 수 있고, 뜻에 따라 방법이 다릅니다. 서로 다른 값마다 자리를 하나씩 두려면 열에 범주를 정해 두십시오. R에서는 factor, Python에서는 pandas `Categorical`, Julia에서는 `CategoricalArray`, JavaScript에서는 `ordered()`를 쓰며, 네 가지 모두 [범주의 순서 정하기](data.qmd#declaring-the-order-of-categories)에서 볼 수 있습니다. 숫자를 몇 개의 구간으로 묶으려면 `bin`을 쓰십시오. 이 변환은 열을 구간으로 나누며, [개수 세기와 밀도](counting.qmd#bin-histogram) 장에서 설명합니다.
+"이 숫자를 범주로 그려 줘"라는 말에는 두 가지 뜻이 있을 수 있고, 뜻에 따라 방법이 다릅니다. 서로 다른 값마다 자리를 하나씩 두려면 열에 범주를 정해 두십시오. R에서는 factor, Python에서는 pandas `Categorical`, Julia에서는 `CategoricalArray`, JavaScript에서는 `ordered()`를 쓰며, 네 가지 모두 [범주의 순서 정하기](data.qmd#declaring-the-order-of-categories) 부분에서 볼 수 있습니다. 숫자를 몇 개의 구간으로 묶으려면 `bin`을 쓰십시오. 이 변환은 열을 구간으로 나누며, [`bin`: histogram](counting.qmd#bin-histogram) 부분에서 설명합니다.
 
 ## `tick_count`: 눈금을 몇 개쯤 그릴지 정하기 {#tick_count-how-many-ticks-the-axis-aims-for}
 
@@ -735,7 +735,7 @@ gog는 따로 정하지 않으면 축마다 눈금을 다섯 개쯤 고르며, �
 
 이 개수는 목표일 뿐, 꼭 그만큼 그리는 것은 아닙니다. gog는 눈금을 모두 딱 맞아떨어지는 수에 두므로, 적은 개수보다 눈금이 꽤 많거나 적게 그려질 수 있습니다. 예를 들어 1952년부터 2007년까지의 연도에 `tick_count = 10`을 적으면, 10년마다 하나씩 눈금 6개를 그립니다. 원하는 모습을 찾으려면 개수를 몇 가지로 바꿔 그려 보고, 마음에 드는 것을 고르십시오. 눈금을 놓을 자리를 직접 정하려면 [`ticks`](#ticks-ticks-where-you-choose)를 쓰십시오.
 
-위 두 그래프에서 축이 시작하고 끝나는 곳은 같습니다. 눈금 개수를 바꾸면 축에 숫자를 얼마나 촘촘히 적을지만 바뀌고, 축이 어디서 끝나는지는 바뀌지 않습니다. 눈금 개수를 2로 정해도, 축이 두 눈금 사이로 줄어들지는 않습니다. 아래 그래프는 [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis)에서 본 `gapminder_asia` 데이터로 그립니다.
+위 두 그래프에서 축이 시작하고 끝나는 곳은 같습니다. 눈금 개수를 바꾸면 축에 숫자를 얼마나 촘촘히 적을지만 바뀌고, 축이 어디서 끝나는지는 바뀌지 않습니다. 눈금 개수를 2로 정해도, 축이 두 눈금 사이로 줄어들지는 않습니다. 아래 그래프는 [`straight`: 로그 축 위의 직선](#straight-a-line-on-a-log-axis) 부분에서 본 `gapminder_asia` 데이터로 그립니다.
 
 ```{r}
 data(gapminder_asia) + line + x(year, tick_count = 2) + y(life) +
@@ -756,7 +756,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log", tick_count = 12) + y(life) 
 
 문장에는 눈금 개수를 12로 적었는데, 축에는 눈금이 7개 그려집니다. 개수를 적지 않으면 이 장 처음의 그래프처럼 이 축에는 1K와 10K만 적힙니다.
 
-날짜 축에도 개수를 적을 수 있습니다. 이 그래프는 [시간 부분](#time-a-date-column-gets-a-calendar-axis)에서 본 `six_weeks` 데이터로 그립니다.
+날짜 축에도 개수를 적을 수 있습니다. 이 그래프는 [시간: 날짜 열에는 달력 축을 그립니다](#time-a-date-column-gets-a-calendar-axis) 부분에서 본 `six_weeks` 데이터로 그립니다.
 
 ```{r}
 data(six_weeks) + line + x(day, tick_count = 3) + y(orders) +
@@ -776,7 +776,7 @@ data(gapminder_2007) + bar * mean + x(continent, tick_count = 3) + y(life)
 
 거부 메시지에는 고치는 방법 두 가지가 나옵니다. 그리기 전에 데이터를 걸러 나타낼 범주를 정하거나, `order(continent)`로 범주의 순서를 바꾸는 것입니다.
 
-범례는 축이 아니므로 눈금 개수를 적을 수 없습니다. `limits`는 값을 재는 채널이면 어디에나 쓸 수 있습니다. 그런 채널에는 모두 값의 범위가 있기 때문입니다. 하지만 `tick_count`는 축을 그리는 세 위치 채널 `x`, `y`, `z`에만 쓸 수 있습니다. 색 범례에는 두 끝의 값과 가운데 값, 이렇게 숫자가 세 개 적힙니다. 이 세 값은 척도가 선형인지 로그인지에 따라 정해지고, 여러분이 적는 개수와는 상관이 없습니다. 가운데 숫자는 램프 한가운데에 칠한 색의 값이며, [색과 크기에도 쓰는 척도](#a-scale-is-not-only-for-axes)에서 설명했습니다. `color()`, `size()`, `opacity()`로는 축을 그리지 않아 셀 눈금이 없으므로, 이 세 채널에 눈금 개수를 적으면 gog는 거부합니다.
+범례는 축이 아니므로 눈금 개수를 적을 수 없습니다. `limits`는 값을 재는 채널이면 어디에나 쓸 수 있습니다. 그런 채널에는 모두 값의 범위가 있기 때문입니다. 하지만 `tick_count`는 축을 그리는 세 위치 채널 `x`, `y`, `z`에만 쓸 수 있습니다. 색 범례에는 두 끝의 값과 가운데 값, 이렇게 숫자가 세 개 적힙니다. 이 세 값은 척도가 선형인지 로그인지에 따라 정해지고, 여러분이 적는 개수와는 상관이 없습니다. 가운데 숫자는 램프 한가운데에 칠한 색의 값이며, [색과 크기에도 쓰는 척도](#a-scale-is-not-only-for-axes) 부분에서 설명했습니다. `color()`, `size()`, `opacity()`로는 축을 그리지 않아 셀 눈금이 없으므로, 이 세 채널에 눈금 개수를 적으면 gog는 거부합니다.
 
 ```{r}
 #| error: true
@@ -991,9 +991,9 @@ data(gapminder_2007) + bar * count + x(continent, reverse = TRUE)
 
 거부 메시지에는 `order(continent)`에 `desc`를 true로 적으라는 안내가 나옵니다. 그러면 범주가 반대 순서로 놓입니다. `y`가 범주 축이어도 gog는 `reverse`를 거부합니다. `z`에는 연속형 열만 매핑할 수 있으므로, 이 거부는 `z`에는 해당하지 않습니다.
 
-`polar()`에서 `y`를 거꾸로 놓으면 큰 값이 중심에 놓이고, `x`를 거꾸로 놓으면 각도가 시계 반대 방향으로 커집니다. [군집(cluster)](cluster.qmd#the-circular-tree) 장에서는 `y`를 거꾸로 놓아 나무의 잎을 원의 바깥 둘레에 놓습니다.
+`polar()`에서 `y`를 거꾸로 놓으면 큰 값이 중심에 놓이고, `x`를 거꾸로 놓으면 각도가 시계 반대 방향으로 커집니다. [원 모양으로 그린 나무 구조](cluster.qmd#the-circular-tree) 부분에서는 `y`를 거꾸로 놓아 나무의 잎을 원의 바깥 둘레에 놓습니다.
 
-`reverse = TRUE`는 숫자로 된 열을 나타내는 `color`, `size`, `opacity`도 거꾸로 놓으므로, 가장 큰 값과 가장 작은 값의 색이나 크기나 불투명도가 서로 바뀝니다. color는 [색 램프를 거꾸로 놓기](channels.qmd#running-a-ramp-the-other-way)에서, 나머지 둘은 [`size`](channels.qmd#size)와 [`opacity`](channels.qmd#opacity) 부분에서 그 그래프를 볼 수 있습니다.
+`reverse = TRUE`는 숫자로 된 열을 나타내는 `color`, `size`, `opacity`도 거꾸로 놓으므로, 가장 큰 값과 가장 작은 값의 색이나 크기나 불투명도가 서로 바뀝니다. color는 [색 램프를 거꾸로 놓기: `reverse`](channels.qmd#running-a-ramp-the-other-way) 부분에서, 나머지 둘은 [`size`](channels.qmd#size)와 [`opacity`](channels.qmd#opacity) 부분에서 그 그래프를 볼 수 있습니다.
 
 ## `axis`: 축을 그리지 않기 {#axis-leaving-an-axis-out}
 
@@ -1011,7 +1011,7 @@ data(world_borders) + path + x(lon, axis = FALSE) + y(lat, axis = FALSE) +
 
 *"world borders에서: path, x는 축 없는 lon, y는 축 없는 lat, piece별로 묶음, map 공간에서."*
 
-척도는 그대로이므로, 점은 모두 축이 있을 때와 같은 곳에 그려집니다. 패널은 축이 차지했을 공간까지 씁니다. 눈금선과 축선(frame)은 그대로 남습니다. 축선은 패널의 아래쪽과 왼쪽을 따라 그은 두 선입니다. 눈금선과 축선은 축 하나가 아니라 그래프 전체에 딸려 있습니다. [`theme()`](style.qmd#axes-legends-gridlines-and-the-frame)에 `grid = "none"`과 `frame = "none"`을 쓰면 둘 다 그리지 않습니다. [지도(map)](map.qmd#one-state-over-three-elections) 장에는 두 축과 눈금선, 축선을 모두 그리지 않은 Ohio의 작은 지도 세 개가 있습니다.
+척도는 그대로이므로, 점은 모두 축이 있을 때와 같은 곳에 그려집니다. 패널은 축이 차지했을 공간까지 씁니다. 눈금선과 축선(frame)은 그대로 남습니다. 축선은 패널의 아래쪽과 왼쪽을 따라 그은 두 선입니다. 눈금선과 축선은 축 하나가 아니라 그래프 전체에 딸려 있습니다. [`theme()`](style.qmd#axes-legends-gridlines-and-the-frame)에 `grid = "none"`과 `frame = "none"`을 쓰면 둘 다 그리지 않습니다. [오하이오주에서 치른 세 번의 선거](map.qmd#one-state-over-three-elections) 부분에는 두 축과 눈금선, 축선을 모두 그리지 않은 Ohio의 작은 지도 세 개가 있습니다.
 
 흐름을 그린 그래프도 축이 필요 없는 그래프입니다. 이런 그래프를 보는 사람은 band의 두께를 서로 비교하고 단계마다 적힌 이름을 읽지, `y`를 따라 적힌 사람 수를 읽지는 않습니다. `titanic` 데이터에는 배에 탄 사람들을 등급, 성별, 나이, 생존 여부로 나눈 무리마다 행이 하나씩 있고, 그 무리의 사람 수가 `n`에 들어 있습니다.
 
@@ -1020,7 +1020,7 @@ data(world_borders) + path + x(lon, axis = FALSE) + y(lat, axis = FALSE) +
 peek(titanic)
 ```
 
-아래 그래프에서는 `y(n, axis = FALSE)`로 사람 수를 적은 축을 그리지 않고, `theme(grid = "none")`으로 그 축의 눈금선도 그리지 않습니다. `x`축은 세 단계의 이름을 적어 주므로 그대로 둡니다. 이 그래프를 한 단계씩 만들어 가는 과정은 [흐름(flow)](flow.qmd#leaving-out-the-count-axis-and-the-grid) 장에 있습니다.
+아래 그래프에서는 `y(n, axis = FALSE)`로 사람 수를 적은 축을 그리지 않고, `theme(grid = "none")`으로 그 축의 눈금선도 그리지 않습니다. `x`축은 세 단계의 이름을 적어 주므로 그대로 둡니다. 흐름(flow) 장에서는 이 그래프를 한 단계씩 만들어 가며, 같은 축과 눈금선은 그 장의 [사람 수 축과 눈금선 빼기](flow.qmd#leaving-out-the-count-axis-and-the-grid) 부분에서 뺍니다.
 
 ```{r}
 data(titanic) + y(n, axis = FALSE) +

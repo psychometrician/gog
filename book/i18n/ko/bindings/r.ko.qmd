@@ -196,7 +196,7 @@ is.function(mean)   # gog's `mean` is an object, so a call cannot reach it
 mean(1:10)          # so the call runs base R's function
 ```
 
-`mean`을 다른 함수에 넘길 때도 대개 마찬가지입니다. 함수 대부분이 넘겨받은 이름을 이와 같은 규칙으로 찾기 때문입니다. 예외는 [이 장의 뒷부분](#five-calls-that-still-need-a-prefix)에서 설명합니다.
+`mean`을 다른 함수에 넘길 때도 대개 마찬가지입니다. 함수 대부분이 넘겨받은 이름을 이와 같은 규칙으로 찾기 때문입니다. 예외는 이 장 뒤쪽의 [그래도 접두어를 붙여야 하는 호출 다섯 가지](#five-calls-that-still-need-a-prefix) 부분에서 설명합니다.
 
 ```{r}
 sapply(gapminder_2007["life"], mean)
@@ -254,7 +254,7 @@ head(ranked[c("country", "population")], 3)
 data(Boston, package = "MASS")
 ```
 
-gog는 이 이름들을 그대로 두며, 그 이유는 `order`를 보면 알 수 있습니다. 누구나 아는 단어이기 때문입니다. 더 긴 이름으로 바꾸어도 R과 겹치기는 마찬가지입니다. base R에는 `sort_by()`라는 함수도 있습니다. 이름을 바꾸지 않은 이유는 [문법](../grammar.qmd#names-the-host-language-already-uses) 장에서 자세히 설명하며, 언어에 이미 있는 이름을 언어마다 어떻게 다루는지도 그곳에서 비교합니다.
+gog는 이 이름들을 그대로 두며, 그 이유는 `order`를 보면 알 수 있습니다. 누구나 아는 단어이기 때문입니다. 더 긴 이름으로 바꾸어도 R과 겹치기는 마찬가지입니다. base R에는 `sort_by()`라는 함수도 있습니다. 이름을 바꾸지 않은 이유는 문법 장의 [각 언어에 이미 있는 이름](../grammar.qmd#names-the-host-language-already-uses) 부분에서 자세히 설명하며, 언어에 이미 있는 이름을 언어마다 어떻게 다루는지도 그곳에서 비교합니다.
 
 gog와 이름이 겹치는 패키지는 R이 시작할 때 불러오는 패키지만이 아닙니다. 위에서 본 `Boston` 데이터가 든 MASS에는 `area`가 있습니다. tidyverse에는 다섯 개가 더 있습니다. dplyr의 `count`, lubridate의 `interval`, purrr의 `map`, tidyr의 `nest`, ggplot2의 `theme`입니다. `library(tidyverse)`를 실행하면 이 다섯 패키지를 한꺼번에 불러옵니다. gog는 마지막에 불러오십시오. `library(MASS)`나 `library(tidyverse)` 다음에 `library(gog)`를 쓰면, R이 gog의 이름을 먼저 찾습니다. 이때 `count()`나 `interval()`을 호출하면 여전히 dplyr나 lubridate의 함수가 실행됩니다. `mean`과 마찬가지로 gog의 두 이름은 객체이기 때문입니다. gog의 `map`, `nest`, `theme`은 함수이므로 tidyverse의 함수를 가립니다. 그러니 tidyverse의 함수를 쓰려면 `purrr::map()`, `tidyr::nest()`, `ggplot2::theme()`처럼 쓰십시오. 이런 패키지를 gog보다 나중에 불러오면, gog는 `area`, `count`, `interval`을 `gog::` 없이 쓴 문장을 거부합니다. 메시지에는 그 패키지의 이름과, gog를 마지막에 불러오라는 안내가 나옵니다. `map()`, `nest()`, `theme()`을 쓴 문장은 실패하지만, 그 메시지에는 이런 안내가 나오지 않습니다.
 
@@ -288,7 +288,7 @@ growth$log_cells <- log10(growth$cells)
 data(growth) + point + x(day) + y(log_cells)
 ```
 
-거부 메시지에는 그 열의 이름이 나옵니다. 무한대 값이 든 행을 빼고 그리려면, 그 값 대신 `NA`를 넣으십시오. `growth$log_cells[is.infinite(growth$log_cells)] <- NA`라고 쓰면 됩니다. 그러면 gog는 그 행을 빼고 그래프를 그리며, 행을 뺐다는 메시지가 나옵니다([결측값](../data.qmd#missing-values)).
+거부 메시지에는 그 열의 이름이 나옵니다. 무한대 값이 든 행을 빼고 그리려면, 그 값 대신 `NA`를 넣으십시오. `growth$log_cells[is.infinite(growth$log_cells)] <- NA`라고 쓰면 됩니다. 그러면 [결측값](../data.qmd#missing-values) 부분에서 보듯이, gog는 그 행을 빼고 그래프를 그리며 행을 뺐다는 메시지가 나옵니다.
 
 둘째는 시간의 길이(length of time)입니다. 날짜에서 날짜를 빼거나 날짜·시각에서 날짜·시각을 빼면, 시간의 길이를 나타내는 R의 형식인 `difftime` 값이 나옵니다. `as.difftime()`으로도 이 값을 만들 수 있습니다. gog에는 시간의 길이를 축에 놓는 척도가 없습니다. 같은 길이라도 분, 시간, 일 가운데 어느 단위로든 나타낼 수 있는데, gog는 그 단위를 정해 주지 않습니다. `travel` 데이터에는 닷새 동안 날마다 출근하는 데 걸린 시간이 들어 있는데, 이 시간을 그대로 축에 놓은 문장은 gog가 거부합니다.
 
@@ -351,7 +351,7 @@ DBI와 드라이버는 꼭 설치하지 않아도 됩니다. 드라이버란 RSQ
 install.packages(c("DBI", "RSQLite"))    # or RPostgres, RMariaDB, odbc, bigrquery
 ```
 
-위 예처럼 데이터베이스 접속은 DBI로 여러분이 직접 열고, 그 접속을 `query()`에 넘깁니다. gog가 대신 접속하거나 비밀번호를 저장하는 일은 없습니다. `query()`가 데이터베이스에 무엇을 보내는지, 데이터를 얼마나 가져오는지는 [데이터](../data.qmd#a-table-in-a-database) 장에서 설명합니다.
+위 예처럼 데이터베이스 접속은 DBI로 여러분이 직접 열고, 그 접속을 `query()`에 넘깁니다. gog가 대신 접속하거나 비밀번호를 저장하는 일은 없습니다. `query()`가 데이터베이스에 무엇을 보내는지, 데이터를 얼마나 가져오는지는 [데이터베이스에 있는 데이터](../data.qmd#a-table-in-a-database) 부분에서 설명합니다.
 
 ## 지도 파일 읽기 {#reading-a-map-file}
 

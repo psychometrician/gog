@@ -4168,6 +4168,47 @@ if (file.exists("book/check_links.R")) {
     unlink(dirname(d), recursive = TRUE)
   })
   check_links()
+  # A link to a section or a chapter says which it is (ruled 2026-12-14), and
+  # where the word goes (ruled 2026-12-15). On a book built here: six links
+  # that fail (the subject of "explains", after "see", a heading after "in",
+  # "section" after its title, "chapter" after a title with a comma, a section
+  # named before its chapter), and nine that pass (a section's word before it,
+  # its chapter named first, a chapter's word after it, the word before a title
+  # that begins with "The", a word that names a thing, code, a citation in
+  # parentheses, a table cell, a list after "chapters").
+  local({
+    d <- file.path(tempfile("places"), "book")
+    dir.create(d, recursive = TRUE)
+    writeLines(c("# Faceting", "", "## Horizontal bars {#horizontal-bars}", "", "Text."),
+               file.path(d, "faceting.qmd"))
+    writeLines(c("# The grammar", "", "Text."), file.path(d, "grammar.qmd"))
+    writeLines(c("# Counts, again", "", "Text."), file.path(d, "counts.qmd"))
+    writeLines(c("# Source", "",
+                 "[Faceting](faceting.qmd) explains the operator. Then",
+                 "see [Horizontal bars](faceting.qmd#horizontal-bars). The plot drawn",
+                 "in [Horizontal bars](faceting.qmd#horizontal-bars) is wide. The",
+                 "[Horizontal bars](faceting.qmd#horizontal-bars) section is short, and",
+                 "the [Counts, again](counts.qmd) chapter is long. Read the section",
+                 "[Horizontal bars](faceting.qmd#horizontal-bars) of the Faceting chapter.", "",
+                 "The section [Horizontal bars](faceting.qmd#horizontal-bars) is short, and",
+                 "the Faceting chapter's section [Horizontal bars](faceting.qmd#horizontal-bars)",
+                 "too. The [Faceting](faceting.qmd) chapter explains it, and the chapter",
+                 "[The grammar](grammar.qmd) states the rest. A plot cut by",
+                 "[faceting](faceting.qmd) has panels, and [`max`](grammar.qmd) takes",
+                 "the largest ([Horizontal bars](faceting.qmd#horizontal-bars)).", "",
+                 "| [Faceting](faceting.qmd) | a cell |", "",
+                 "Owning chapters: [Faceting](faceting.qmd), [The grammar](grammar.qmd)."),
+               file.path(d, "source.qmd"))
+    said <- capture.output(r <- tryCatch(check_link_places(d), error = function(e) conditionMessage(e)))
+    if (!identical(r, "check_link_places: 6 link(s) name a place without saying what it is"))
+      stop("FAIL: check_link_places should refuse the six links, got: ", r)
+    if (!all(vapply(c("source.qmd:3", "source.qmd:4", "source.qmd:5", "source.qmd:6",
+                      "source.qmd:7", "source.qmd:8"),
+                    function(w) any(grepl(w, said, fixed = TRUE)), TRUE)))
+      stop("FAIL: check_link_places should name each unmarked link by line")
+    unlink(dirname(d), recursive = TRUE)
+  })
+  check_link_places()
   cat("\nlink tests passed.\n")
 } else {
   cat("SKIP: book/ not found \u2014 run from the repo root to check the links\n")

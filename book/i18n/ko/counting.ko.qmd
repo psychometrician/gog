@@ -66,7 +66,7 @@ data(gapminder_2007) + bar * bin(width = 5) + x(life) +
 
 이름 없이 쓴 숫자는 구간의 개수입니다. `bin(30)`이라고 쓰면 구간이 30개입니다. 폭을 정하는 일은 그보다 드물어서 `bin(width = 5)`처럼 이름을 밝혀 적습니다. 두 가지는 함께 쓸 수 없습니다. `bin(30, width = 5)`라고 쓰면 gog는 어느 쪽을 뜻했는지 짐작하지 않고 그 문장을 거부합니다. 거부 메시지에는 개수를 정하는 `bin(30)`과 폭을 정하는 `bin(width = 5)`가 함께 나옵니다. 같은 이유로 gog는 이름 없는 숫자를 언제나 구간의 개수로 읽으며, 폭으로 짐작하지 않습니다. 이 데이터에서 구간 5개로 나눈 그래프와 폭을 5년으로 나눈 그래프는 아주 다릅니다.
 
-폭을 적으면 경계(edge)가 모두 폭의 배수에 놓이므로, 구간이 어디서 시작하는지도 정해집니다. 그래서 위의 5년 폭 구간은 가장 작은 값인 39.6이 아니라 35에서 시작해, 35부터 40까지, 40부터 45까지 이어집니다. 왜 그렇게 하는지, ggplot2는 경계를 어디에 두는지는 [구간의 경계는 어디에 놓일까요](marks/bar.qmd#where-the-bin-edges-fall)에서 설명합니다.
+폭을 적으면 경계(edge)가 모두 폭의 배수에 놓이므로, 구간이 어디서 시작하는지도 정해집니다. 그래서 위의 5년 폭 구간은 가장 작은 값인 39.6이 아니라 35에서 시작해, 35부터 40까지, 40부터 45까지 이어집니다. 왜 그렇게 하는지, ggplot2는 경계를 어디에 두는지는 [구간의 경계는 어디에 놓일까요](marks/bar.qmd#where-the-bin-edges-fall) 부분에서 설명합니다.
 
 ### 폭 정하기 {#choosing-a-width}
 
@@ -101,7 +101,7 @@ data(quakes_fiji) + bar * bin(width = 0.2) + x(magnitude) +
 
 구간의 개수를 적을 때도 이 규칙이 그대로 적용됩니다. 개수를 정하면 폭도 정해지기 때문입니다. 예를 들어 어떤 열에 9부터 35까지의 정수만 들어 있다면, 들어갈 수 있는 값은 27개뿐입니다. 이 열을 구간 30개로 나누면 구간마다 폭이 0.87이고, 적어도 세 구간은 비게 됩니다. 구간의 개수 대신 폭을 정수로 정하면, 구간마다 들어갈 수 있는 값의 개수가 같아집니다. `bin(width = 3)`으로 나누면 9, 10, 11처럼 값 세 개씩이 구간 9개에 하나씩 들어갑니다. 값마다 막대를 하나씩 그리려면 [`bar * count`](#count-frequency-aggregation)를 쓰십시오. 그러면 구간으로 나누지 않고 값마다 행을 셉니다.
 
-축의 종류에 따라 폭을 다르게 다루는 경우가 두 가지 있습니다. 시간 축에는 폭을 쓸 수 없으므로 구간의 개수를 적습니다([시간 축에 쓸 수 없는 것](scales.qmd#what-a-time-axis-refuses)). 로그 축에서는 로그값으로 구간을 나누므로, 폭은 밑(base)을 몇 번 곱하는지로 셉니다. 밑이 기본값인 10이면 `bin(width = 1)`은 축을 100부터 1,000까지, 1,000부터 10,000까지처럼 나눕니다. 밑이 2이면 구간마다 끝이 시작의 두 배입니다.
+축의 종류에 따라 폭을 다르게 다루는 경우가 두 가지 있습니다. 시간 축에는 폭을 쓸 수 없으므로 구간의 개수를 적습니다. 시간 축이 폭을 거부하는 모습은 [시간 축에 쓸 수 없는 것](scales.qmd#what-a-time-axis-refuses) 부분에서 볼 수 있습니다. 로그 축에서는 로그값으로 구간을 나누므로, 폭은 밑(base)을 몇 번 곱하는지로 셉니다. 밑이 기본값인 10이면 `bin(width = 1)`은 축을 100부터 1,000까지, 1,000부터 10,000까지처럼 나눕니다. 밑이 2이면 구간마다 끝이 시작의 두 배입니다.
 
 ### 왜 `histogram()` 같은 단축 함수가 아니라 `bar * bin`일까요? {#why-bar-bin-not-a-histogram-shortcut}
 
@@ -276,7 +276,7 @@ data(gapminder_2007) + bar * proportion + y(continent) +
 
 *"gapminder 2007에서: proportion으로 도출한 bar, y는 continent, proportion으로 정렬, 큰 값부터."*
 
-비율로 정렬하려면 변환이 만든 열인 `proportion`을 적습니다. `proportion` 뒤의 `order()`에 `gdp`처럼 데이터에 원래 있는 연속형 열을 적으면 gog는 그 문장을 거부합니다. 왜 거부하는지는 [변환을 쓴 뒤의 데이터 열](transforms.qmd#your-tables-columns-after-a-transform)에서 설명합니다.
+비율로 정렬하려면 변환이 만든 열인 `proportion`을 적습니다. `proportion` 뒤의 `order()`에 `gdp`처럼 데이터에 원래 있는 연속형 열을 적으면 gog는 그 문장을 거부합니다. 왜 거부하는지는 [변환을 쓴 뒤의 데이터 열](transforms.qmd#your-tables-columns-after-a-transform) 부분에서 설명합니다.
 
 `proportion`도 `count`처럼 두 축에 쓸 수 있습니다. `zone * proportion`으로 그리면 tile plot을 비율로 읽을 수 있습니다([칠한 직사각형(zone)](marks/zone.qmd) 참고).
 
@@ -305,7 +305,7 @@ data(winds) + bar * proportion + x(direction) | facet(season)
 
 행이 1,704개인 데이터로 그린 histogram은 행이 142개인 데이터로 그린 것보다 막대가 높습니다. 두 데이터의 값이 똑같이 퍼져 있어도 그렇습니다. 그래서 개수로는 두 histogram을 비교할 수 없지만, 비율로는 비교할 수 있습니다. `proportion`을 쓰면 막대마다 그 구간에 든 행이 전체 행에서 차지하는 비율이 되므로, 어느 histogram이든 막대를 모두 더하면 1이 됩니다. 마찬가지로 대륙의 인구도 세계 인구에서 차지하는 비율로 볼 때 뜻이 더 분명해집니다.
 
-`proportion`은 앞의 변환이 계산한 측정값이 무엇이든 그 값을 합계로 나누므로, 칸마다 숫자를 하나 남기는 변환이면 어느 것과도 함께 쓸 수 있습니다. `bin` 뒤에 쓰면 개수가 비율로 바뀌며, 이 그래프를 **상대빈도 histogram**(relative-frequency histogram)이라고 합니다. 구간은 그냥 `bar * bin`으로 나눈 것과 똑같습니다. 변환 두 개를 이어 쓴 문장은 이 장에서 이것이 처음입니다. 변환은 계산하는 순서대로, 먼저 `bin`, 그다음 `proportion`을 적으면 문장을 계산하는 순서대로 읽을 수 있습니다. 순서를 바꾸어 적어도 그래프는 같습니다([변환을 적는 순서](operators.qmd#one-fixed-place-and-one-free-order)). 어떤 변환끼리 이어 쓸 수 있는지는 [변환 이어 쓰기](transforms.qmd#chaining-transforms)에서 설명합니다. 아래에서는 gapminder의 모든 연도와 2007년만을 같은 5년 폭의 구간으로 나누고, 0부터 0.3까지의 같은 눈금에 그렸습니다. 두 문장에 `y(proportion)`을 적은 것은 이 범위를 정하기 위해서일 뿐이며, 범위를 정하지 않으면 앞의 그래프들처럼 `y()`를 빼도 됩니다.
+`proportion`은 앞의 변환이 계산한 측정값이 무엇이든 그 값을 합계로 나누므로, 칸마다 숫자를 하나 남기는 변환이면 어느 것과도 함께 쓸 수 있습니다. `bin` 뒤에 쓰면 개수가 비율로 바뀌며, 이 그래프를 **상대빈도 histogram**(relative-frequency histogram)이라고 합니다. 구간은 그냥 `bar * bin`으로 나눈 것과 똑같습니다. 변환 두 개를 이어 쓴 문장은 이 장에서 이것이 처음입니다. 변환은 계산하는 순서대로, 먼저 `bin`, 그다음 `proportion`을 적으면 문장을 계산하는 순서대로 읽을 수 있습니다. 순서를 바꾸어 적어도 그래프는 같습니다([변환을 적는 순서](operators.qmd#one-fixed-place-and-one-free-order)). 어떤 변환끼리 이어 쓸 수 있는지는 [변환 이어 쓰기](transforms.qmd#chaining-transforms) 부분에서 설명합니다. 아래에서는 gapminder의 모든 연도와 2007년만을 같은 5년 폭의 구간으로 나누고, 0부터 0.3까지의 같은 눈금에 그렸습니다. 두 문장에 `y(proportion)`을 적은 것은 이 범위를 정하기 위해서일 뿐이며, 범위를 정하지 않으면 앞의 그래프들처럼 `y()`를 빼도 됩니다.
 
 ```{r}
 (data(gm_all) + bar * bin(width = 5) * proportion + x(life) +
@@ -339,7 +339,7 @@ data(gapminder_2007) + bar * sum * proportion + x(continent) + y(population) +
 
 `label(proportion, decimals = 2)`는 비율을 소수점 아래 두 자리까지 적고, `style(nudge = "up")`은 레이블을 막대 꼭대기 바로 위로 옮깁니다([레이블을 점 옆으로 옮기기](marks/text.qmd#nudging-the-label-off-its-point)). Asia의 막대에는 0.61이 적혀 있습니다. 2007년 세계 인구의 약 5분의 3입니다. Oceania의 비율은 0.0039이므로, 소수점 아래 두 자리까지 적으면 레이블은 0.00이 됩니다.
 
-글자 레이어의 행에는 두 열이 있습니다. `proportion`에는 대륙마다 비율이 들어 있고, `population`에는 여전히 `sum`이 더한 인구가 들어 있습니다. 그래서 `label(population, short = TRUE)`라고 쓰면 막대마다 그 대륙의 인구가 적힙니다. [글자(text)](marks/text.qmd)에서처럼 백만(million)은 M, 10억(billion)은 B로 줄여 적습니다.
+글자 레이어의 행에는 두 열이 있습니다. `proportion`에는 대륙마다 비율이 들어 있고, `population`에는 여전히 `sum`이 더한 인구가 들어 있습니다. 그래서 `label(population, short = TRUE)`라고 쓰면 막대마다 그 대륙의 인구가 적힙니다. [글자(text)](marks/text.qmd) 장에서처럼 백만(million)은 M, 10억(billion)은 B로 줄여 적습니다.
 
 ```{r}
 data(gapminder_2007) + bar * sum * proportion + x(continent) + y(population) +
@@ -366,7 +366,7 @@ histogram의 윤곽은 구간의 경계마다 높이가 갑자기 바뀌는 계�
 
 `density`는 세는 변환 가운데 세 번째입니다. `bin`이 세어서 나타내는 분포를 보여 주지만, 축을 구간으로 나누지는 않습니다. 값마다 정규분포 모양의 종 모양 곡선(Gaussian kernel)을 하나씩 놓고 모두 더해, 매끄러운 곡선 하나를 만듭니다. 이 곡선은 `x`의 확률 밀도 함수(probability density function)를 추정한 것입니다. 곡선은 고른 간격으로 놓인 256개 지점(place)에서 계산하는데, 이 지점은 구간이 아니라 곡선의 높이를 읽는 자리입니다. 지점의 개수는 `places`로 바꿀 수 있습니다([지점 개수 정하기](#how-many-places-places)). 대역폭(bandwidth)은 값마다 놓는 종 모양 곡선의 폭이며, 대역폭에 따라 곡선이 얼마나 매끄러운지가 정해집니다. 따로 정하지 않으면 대역폭은 Silverman 규칙으로 정합니다 [@silverman1986]. 이 규칙은 사분위범위(interquartile range)를 쓰므로, 극단적인 값 몇 개 때문에 대역폭이 넓어지지 않습니다.
 
-이 변환은 주의해서 쓰십시오. 곡선은 데이터로 추정한 것이어서, histogram보다 곡선의 어느 부분이 어느 행에서 왔는지 알기 어렵습니다. 또 이 곡선은 값이 연속적이고 매끄러우며, 하한도 상한도 없다고 가정합니다 [@wickham2016ggplot2]. 하한이 있는 열에서는 하한도 상한도 없다는 가정이 맞지 않습니다. 1인당 GDP는 0보다 작을 수 없지만, 곡선은 0의 왼쪽까지 이어집니다. 그 곡선과 고치는 법은 [값에 하한이나 상한이 있을 때](#a-lowest-or-highest-possible-value)에서 볼 수 있습니다. 확실하지 않으면 histogram을 옆에 함께 그려 보십시오.
+이 변환은 주의해서 쓰십시오. 곡선은 데이터로 추정한 것이어서, histogram보다 곡선의 어느 부분이 어느 행에서 왔는지 알기 어렵습니다. 또 이 곡선은 값이 연속적이고 매끄러우며, 하한도 상한도 없다고 가정합니다 [@wickham2016ggplot2]. 하한이 있는 열에서는 하한도 상한도 없다는 가정이 맞지 않습니다. 1인당 GDP는 0보다 작을 수 없지만, 곡선은 0의 왼쪽까지 이어집니다. 그 곡선과 고치는 법은 [값에 하한이나 상한이 있을 때](#a-lowest-or-highest-possible-value) 부분에서 볼 수 있습니다. 확실하지 않으면 histogram을 옆에 함께 그려 보십시오.
 
 `line`과 함께 쓰면 매끄러운 밀도 곡선이 그려집니다.
 
@@ -412,7 +412,7 @@ data(gapminder_2007) + line * density + x(life) +
 
 *"gapminder 2007에서: density로 도출한 line, x는 life, 그 옆에 density로 도출한 line, y는 life."*
 
-세는 변환을 쓸 수 있는 마크는 모두 이렇게 읽으므로, `line`, `step`, `area`도 `bar`처럼 옆으로 눕습니다. scatter plot 옆에 같은 열의 밀도를 그릴 때 이 방법을 씁니다([marginal plot](composition.qmd#the-marginal-plot)).
+세는 변환을 쓸 수 있는 마크는 모두 이렇게 읽으므로, `line`, `step`, `area`도 `bar`처럼 옆으로 눕습니다. scatter plot 옆에 같은 열의 밀도를 그릴 때 이 방법을 쓰며, 그런 그래프는 [marginal plot](composition.qmd#the-marginal-plot) 부분에서 볼 수 있습니다.
 
 위치(position) 하나가 아니라 두 위치에 열을 연결하면, `density`는 두 축에 걸쳐 밀도를 추정합니다. 이렇게 추정한 이변량 밀도(bivariate density, field)를 `zone`은 칸으로([밀도를 추정한 칸](marks/zone.qmd#cells-the-data-estimated-zone-density)), `path`는 등고선(contour)의 고리로([밀도의 등고선](marks/path.qmd#the-contour-path-density)), `surface`는 곡면(sheet)으로([같은 이변량 밀도를 세 마크로](marks/surface.qmd#the-third-geometry-of-one-field)) 그립니다.
 
@@ -478,7 +478,7 @@ data(gapminder_2007) + line * density + x(gdp, limits = c(0, NA)) +
 
 이제 곡선은 3,000달러 근처가 아니라 0에서 가장 높습니다. 가장 가난한 나라 가운데 많은 나라가 0에서 대역폭 하나만큼(약 4,100달러) 떨어진 거리 안에 있으므로, 그 나라들의 곡선을 접어 올린 부분이 0 근처에 가장 많이 더해집니다.
 
-위쪽 끝도 같은 방식으로 정합니다. 비율이 든 열에 `limits = c(NA, 1)`을 쓰면 곡선이 1에서 멈춥니다. 곡선을 접어 올리는 것은 직접 적은 한계뿐입니다. [marginal plot](composition.qmd#the-marginal-plot)처럼 density가 다른 그래프와 축을 함께 쓰면, gog는 그 축을 데이터의 가장 작은 값부터 가장 큰 값까지로 정하고, 곡선은 양 끝에서 접어 올리지 않고 잘라 냅니다.
+위쪽 끝도 같은 방식으로 정합니다. 비율이 든 열에 `limits = c(NA, 1)`을 쓰면 곡선이 1에서 멈춥니다. 곡선을 접어 올리는 것은 직접 적은 한계뿐입니다. [marginal plot](composition.qmd#the-marginal-plot) 부분의 그래프처럼 density가 다른 그래프와 축을 함께 쓰면, gog는 그 축을 데이터의 가장 작은 값부터 가장 큰 값까지로 정하고, 곡선은 양 끝에서 접어 올리지 않고 잘라 냅니다.
 
 ### 변환 하나, 네 가지 형태 {#one-transform-four-readings}
 
@@ -542,7 +542,7 @@ data(gapminder_2007) + line * density + x(life) + color(continent) +
 | `compare` | violin의 폭이 뜻하는 것 | `"count"` | 범주의 자리 |
 | `reach` | 모양이 자리의 선에서 뻗는 거리, 자리 단위 | 0.4 | 범주의 자리 |
 
-`adjust`와 `bandwidth`는 [대역폭 정하기](#choosing-the-bandwidth)에서, `places`는 바로 다음의 [지점 개수 정하기](#how-many-places-places)에서 그려 봅니다.
+`adjust`와 `bandwidth`는 [대역폭 정하기](#choosing-the-bandwidth) 부분에서, `places`는 바로 다음의 [지점 개수 정하기: `places`](#how-many-places-places) 부분에서 그려 봅니다.
 
 `bandwidth`는 한 열의 단위로 잰 길이입니다. 이변량 밀도는 서로 다른 양을 재는 두 열, 여기서는 달러와 연(年)에 걸쳐 퍼지므로, 숫자 하나가 두 축에서 모두 폭이 될 수는 없습니다. gog는 이 문장을 거부하고, 두 축의 대역폭에 같은 배율을 곱하는 `adjust`를 쓰라고 알려 줍니다.
 
@@ -576,7 +576,7 @@ data(gapminder_2007) + zone * density(bandwidth = 2) + x(gdp, scale = "log") +
 
 *"gapminder 2007에서: density로 도출한 ribbon, x는 continent, y는 life, 그 옆에 모양을 비교하는 같은 그래프."*
 
-`"count"`에서는 나라가 52개인 Africa의 violin이 넓이가 가장 크고, 2개인 Oceania의 violin이 넓이가 가장 작습니다. `"shape"`에서는 violin의 넓이가 모두 같으므로, 두 나라의 기대수명이 1년밖에 차이 나지 않는 Oceania의 violin이 폭이 가장 넓습니다. 둘 다 [폭이 뜻하는 것](marks/ribbon.qmd#what-the-width-means)에서 설명합니다.
+`"count"`에서는 나라가 52개인 Africa의 violin이 넓이가 가장 크고, 2개인 Oceania의 violin이 넓이가 가장 작습니다. `"shape"`에서는 violin의 넓이가 모두 같으므로, 두 나라의 기대수명이 1년밖에 차이 나지 않는 Oceania의 violin이 폭이 가장 넓습니다. 둘 다 [폭이 뜻하는 것](marks/ribbon.qmd#what-the-width-means) 부분에서 설명합니다.
 
 `reach`는 모양이 자리의 선에서 얼마나 멀리 뻗을지 자리 단위로 정합니다. 자리는 축에서 범주 하나, 여기서는 대륙 하나가 차지하는 부분이며, 자리의 선은 모양이 솟아오르는 선입니다. 뻗는 거리가 1이면 한 대륙의 선에서 다음 대륙의 선까지입니다. 위의 ridgeline은 기본값 0.4를 쓰므로, 모양이 모두 자기 자리 안에 있습니다. 0.5를 넘으면 모양이 이웃한 자리까지 뻗으며, ridgeline은 보통 이렇게 그립니다.
 
@@ -587,7 +587,7 @@ data(gapminder_2007) + area * density(reach = 1.5) + x(life) + y(continent) +
 
 *"gapminder 2007에서: 자리 1.5개까지 닿는 density로 도출한 area, x는 life, y는 continent."*
 
-이제 가장 높은 모양은 자리 1.5개만큼 뻗고, Europe의 봉우리는 Asia의 줄까지 올라옵니다. 이렇게 뻗은 모양을 담으려고 축이 어떻게 늘어나는지는 [ridge끼리 겹치게 그리기](marks/ribbon.qmd#letting-the-ridges-overlap)에서 설명합니다.
+이제 가장 높은 모양은 자리 1.5개만큼 뻗고, Europe의 봉우리는 Asia의 줄까지 올라옵니다. 이렇게 뻗은 모양을 담으려고 축이 어떻게 늘어나는지는 [ridge끼리 겹치게 그리기](marks/ribbon.qmd#letting-the-ridges-overlap) 부분에서 설명합니다.
 
 자리가 없는 그래프에서는 `compare`와 `reach` 모두 뜻이 없습니다.
 
@@ -626,7 +626,7 @@ data(gapminder_2007) + line * density(compare = "count") + x(life)
 
 violin은 패널 전체가 아니라 자리 하나에 그리므로, 곡선보다 지점이 적어도 됩니다. 지점 개수를 2보다 작게 정하거나 위 표의 최댓값보다 크게 정하면, gog는 그 문장을 거부합니다. 거부 메시지에는 그 형태의 기본값이 나옵니다.
 
-이변량 밀도에서는 계산할 양이 `places`의 제곱에 비례해 늘어납니다. 가로세로 일정한 간격으로 놓인 지점에서 계산하기 때문입니다. `places = 128`이면 128 × 128 = 16,384개 지점에서 계산하므로, 기본값인 64 × 64개의 네 배입니다. `zone`은 이웃한 지점 네 개로 둘러싸인 직사각형마다 칸을 하나씩, `surface`는 면(face)을 하나씩 그리므로, 파일 크기도 같은 비율로 커집니다. [칠한 직사각형(zone)](marks/zone.qmd#cells-the-data-estimated-zone-density) 장에서 붓꽃 데이터로 그린 heatmap은 기본값에서 약 0.5 MB, 지점 128개에서 2.2 MB, 256개에서 8.9 MB입니다. 같은 이변량 밀도를 `surface`로 그리면 약 세 배인 1.6, 6.4, 26 MB입니다. 이런 크기의 그래프가 몇 개만 있어도 페이지를 열거나 스크롤할 때 느려집니다. 높이를 나눈 그래프는 다릅니다. `path * density`는 높이마다 고리를, `zone * density(levels = 8)`은 높이마다 칠한 부분을 하나씩 그리므로, 지점을 늘려도 모양의 개수는 그대로이고 윤곽선만 더 매끄러워집니다. 그래서 두 그래프는 256개 지점에서도 약 60 KB 이하입니다. 그러니 이변량 밀도에서는 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리고, 파일이 너무 크면 줄이십시오.
+이변량 밀도에서는 계산할 양이 `places`의 제곱에 비례해 늘어납니다. 가로세로 일정한 간격으로 놓인 지점에서 계산하기 때문입니다. `places = 128`이면 128 × 128 = 16,384개 지점에서 계산하므로, 기본값인 64 × 64개의 네 배입니다. `zone`은 이웃한 지점 네 개로 둘러싸인 직사각형마다 칸을 하나씩, `surface`는 면(face)을 하나씩 그리므로, 파일 크기도 같은 비율로 커집니다. [밀도를 추정한 칸: `zone * density`](marks/zone.qmd#cells-the-data-estimated-zone-density) 부분에서 붓꽃 데이터로 그린 heatmap은 기본값에서 약 0.5 MB, 지점 128개에서 2.2 MB, 256개에서 8.9 MB입니다. 같은 이변량 밀도를 `surface`로 그리면 약 세 배인 1.6, 6.4, 26 MB입니다. 이런 크기의 그래프가 몇 개만 있어도 페이지를 열거나 스크롤할 때 느려집니다. 높이를 나눈 그래프는 다릅니다. `path * density`는 높이마다 고리를, `zone * density(levels = 8)`은 높이마다 칠한 부분을 하나씩 그리므로, 지점을 늘려도 모양의 개수는 그대로이고 윤곽선만 더 매끄러워집니다. 그래서 두 그래프는 256개 지점에서도 약 60 KB 이하입니다. 그러니 이변량 밀도에서는 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리고, 파일이 너무 크면 줄이십시오.
 
 ### 밀도로 그린 histogram: `bin * density` {#a-histogram-as-a-density}
 
@@ -655,7 +655,7 @@ data(gapminder_2007) + bar * bin(width = 5) * density + line * density + x(life)
 
 *"gapminder 2007에서: 폭 1의 bin과 density로 도출한 bar, 그리고 또 density로 도출한 line, x는 life, y는 density, 그 옆에 폭이 10인 같은 그래프; 그 아래에 구간이 5개인 같은 그래프, 그 옆에 구간이 30개인 같은 그래프."*
 
-구간이 좁으면 행의 수를 작은 폭으로 나누므로 막대가 높아질 수 있습니다. 72세에서 73세까지의 구간에는 나라 12개가 들므로, 막대의 높이는 12를 142와 1로 나눈 0.085쯤이고, 왼쪽 위 그래프에서 가장 높습니다. 70세에서 80세까지의 구간에는 나라 70개가 들지만, 막대의 높이는 70을 142와 10으로 나눈 0.049쯤에 그칩니다. 어느 막대들이든 곡선처럼 넓이를 모두 합하면 1입니다. 곡선은 구간과 상관이 없으므로 네 그래프에서 모두 같은 선입니다. 좁은 구간에는 행이 몇 개 들지 않으므로, 이웃한 막대의 높이가 크게 다를 수 있습니다. 넓은 구간에는 행이 많이 들어 막대의 높이가 곡선에 더 가깝지만, 봉우리의 위치는 덜 정확하게 보여 줍니다. 구간이 5개이면 가장 높은 막대가 74세쯤부터 83세쯤까지 걸쳐 있고, 곡선의 봉우리는 75세쯤에 있습니다. 폭을 고르는 방법은 [폭 정하기](#choosing-a-width)에서 다룹니다.
+구간이 좁으면 행의 수를 작은 폭으로 나누므로 막대가 높아질 수 있습니다. 72세에서 73세까지의 구간에는 나라 12개가 들므로, 막대의 높이는 12를 142와 1로 나눈 0.085쯤이고, 왼쪽 위 그래프에서 가장 높습니다. 70세에서 80세까지의 구간에는 나라 70개가 들지만, 막대의 높이는 70을 142와 10으로 나눈 0.049쯤에 그칩니다. 어느 막대들이든 곡선처럼 넓이를 모두 합하면 1입니다. 곡선은 구간과 상관이 없으므로 네 그래프에서 모두 같은 선입니다. 좁은 구간에는 행이 몇 개 들지 않으므로, 이웃한 막대의 높이가 크게 다를 수 있습니다. 넓은 구간에는 행이 많이 들어 막대의 높이가 곡선에 더 가깝지만, 봉우리의 위치는 덜 정확하게 보여 줍니다. 구간이 5개이면 가장 높은 막대가 74세쯤부터 83세쯤까지 걸쳐 있고, 곡선의 봉우리는 75세쯤에 있습니다. 폭을 고르는 방법은 [폭 정하기](#choosing-a-width) 부분에서 다룹니다.
 
 여기서는 `bin`이 막대를 정하고, 이 레이어는 곡선을 그리지 않습니다. 그래서 gog는 `adjust`나 `bandwidth`처럼 곡선의 모양을 정하는 인수를 거부합니다. 거부 메시지에는 `bin`에 폭이나 구간의 개수를 적는 방법과, 이 인수를 받는 `line * density` 레이어를 하나 더 쓰는 방법이 나옵니다.
 
@@ -666,7 +666,7 @@ data(gapminder_2007) + bar * bin * density(2) + x(life)
 
 `color`로 나누면, 집단마다 그 집단의 곡선처럼 막대의 넓이를 모두 합해 1이 됩니다([막대(bar)](marks/bar.qmd#a-histogram-as-a-density)에서 세 대륙을 이렇게 그립니다). 그러면 세 집단을 쌓은 막대의 넓이는 3이 되어 밀도가 아니므로, gog는 여기서 `stack`을 거부합니다. 거부 메시지에는 집단을 겹쳐 그리는 방법과 `dodge`로 나란히 놓는 방법이 나옵니다.
 
-위치 두 개를 쓰면, `zone * bin * density`는 칸마다 든 행의 수를 전체 행의 수와 칸의 넓이로 나눕니다. 아래는 [폭 정하기](#choosing-a-width)에서 본 Fiji 근처의 지진 데이터를 폭 2도쯤, 높이 2.5도쯤의 칸으로 나눈 그래프입니다.
+위치 두 개를 쓰면, `zone * bin * density`는 칸마다 든 행의 수를 전체 행의 수와 칸의 넓이로 나눕니다. 아래는 [폭 정하기](#choosing-a-width) 부분에서 본 Fiji 근처의 지진 데이터를 폭 2도쯤, 높이 2.5도쯤의 칸으로 나눈 그래프입니다.
 
 ```{r}
 data(quakes_fiji) + zone * bin * density + x(east) + y(north)
@@ -765,7 +765,7 @@ data(maunga_whau) + path * contour(at = 200) + x(east) + y(north) +
   color(elevation)
 ```
 
-`at`으로 방정식이 정하는 곡선도 그릴 수 있습니다. `descent_surface` 데이터에는 함수 하나의 값, 곧 손실 0.5 × w1² + 5 × w2²가 두 가중치 `w1`과 `w2`가 이루는 격자의 교차점마다 들어 있습니다. [바닥에 놓은 레이어](space.qmd#a-layer-on-the-floor)에서는 이 데이터로 경사 하강법을 보여 줍니다.
+`at`으로 방정식이 정하는 곡선도 그릴 수 있습니다. `descent_surface` 데이터에는 함수 하나의 값, 곧 손실 0.5 × w1² + 5 × w2²가 두 가중치 `w1`과 `w2`가 이루는 격자의 교차점마다 들어 있습니다. [바닥에 놓은 레이어](space.qmd#a-layer-on-the-floor) 부분에서는 이 데이터로 경사 하강법을 보여 줍니다.
 
 ```{r}
 #| echo: false

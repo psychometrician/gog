@@ -159,8 +159,8 @@ where it was in 2007.
 ## What `line` draws instead {#what-line-draws-instead}
 
 `line` is the mark you would probably write first, because it is the familiar
-way to join rows with a stroke. So compare it with the first plot in [The connected
-scatterplot](#the-connected-scatterplot). One word changes in that sentence,
+way to join rows with a stroke. So compare it with the first plot in the section
+[The connected scatterplot](#the-connected-scatterplot). One word changes in that sentence,
 `path` to `line`, and two of the five routes visibly change shape:
 
 ```{r}
@@ -226,9 +226,10 @@ also points, beside the same with paths."*
 On the left, each country's line joins its ranks from the top down, so a country
 whose rank changed draws long strokes back and forth across the years, and gog
 prints a message that suggests `path`. On the right, each country moves from
-year to year, and a change of rank shows as a step up or down. [Comparing
-categories](../cookbook/comparing.qmd#how-did-the-order-change-over-the-years)
-draws the bump chart in full.
+year to year, and a change of rank shows as a step up or down. The bump chart is
+drawn in full in the section
+[How did the order change over the
+years?](../cookbook/comparing.qmd#how-did-the-order-change-over-the-years).
 
 To put a table in the order a path needs, sort its rows by the column that
 splits the paths, then by the column the route follows. For `gm_twelve` that is
@@ -276,8 +277,8 @@ comes from the sort.
 
 `arrow` has a second use: an arrow from a note to the point it is about. A note placed in an empty
 part of the plot has to say which point it is about. An arrow from the words to
-the point says it. The [Text](text.qmd#a-note-is-a-layer) chapter drew a note by
-itself; here `path` adds the arrow beside one. A note is a one-row table; the
+the point says it. A note was drawn by itself in the section [A note is a
+layer](text.qmd#a-note-is-a-layer); here `path` adds the arrow beside one. A note is a one-row table; the
 arrow that points from the note to the point it is about is a *two-row* table,
 one row for each end.
 
@@ -321,7 +322,7 @@ though you cannot set how the label looks. Add `brush()` to the sentence, and on
 a web page a click on a point stamps it: a card with the point's values stays
 beside it, joined to it by a short line. Drag the card away from the crowded
 points, and the line ends in an arrowhead at the point, much like the arrow
-above. [Stamping a point](../selection.qmd#stamping-a-point) shows how. A stamp
+above. The section [Stamping a point](../selection.qmd#stamping-a-point) shows how. A stamp
 is gone when the page reloads, but the camera button saves the plot with its
 stamps as a picture file. A note drawn with `text` and `path` is part of the
 sentence, so it is drawn again every time, for anyone who has the data.
@@ -335,7 +336,8 @@ transforms that change the rows, `path` composes with three: `density`,
 [`contour`](../counting.qmd#contour-lines-of-a-measured-value) and
 [`cluster`](../cluster.qmd). It refuses every other one. A fourth transform,
 `floor`, changes no row: it draws the path flat on the floor of a cube
-([Transforms it takes](#transforms-it-takes)). The summaries show most clearly why a path refuses the others. [What it
+([Transforms it takes](#transforms-it-takes)). The summaries show most clearly why a
+path refuses the others. The section [What it
 refuses](#what-it-refuses) shows `path * mean` being refused.
 
 A summary replaces the rows. `mean` reduces each country to one number, so what
@@ -344,12 +346,13 @@ keys (here, the countries), not in the order of the table's rows.
 One point per country, joined left to right, is what `line`
 already draws. A path's meaning is the row order, and a summary discards that
 order. That is why this mark refuses almost every transform, and why its row on
-the [Combinations](../combinations.qmd#marks-and-transforms) grid is nearly
-empty.
+the grid in the section
+[Marks and transforms](../combinations.qmd#marks-and-transforms) is nearly empty.
 
 This chapter shows `density` and `contour` in detail. It draws `cluster` once,
-in [Transforms it takes](#transforms-it-takes), and [Cluster](../cluster.qmd)
-explains it in full. Like a summary, `density` replaces the rows. Unlike a
+in the section [Transforms it takes](#transforms-it-takes), and the
+[Cluster](../cluster.qmd) chapter explains it in full. Like a summary, `density`
+replaces the rows. Unlike a
 summary, its new rows have an order that means something: they are the points
 around each ring, in the order the ring is traced. The rows `contour` returns
 are ordered the same way, along each line.
@@ -395,8 +398,8 @@ petal length."*
 The rings are colored from pale to dark, and a legend titled Level gives their
 values, although the sentence binds no `color`. `density` gives each ring a
 level, the density along it, and gog colors the rings by that level.
-[The parameters](#the-parameters) explains the level and shows how to bind
-`color` yourself.
+The section [The parameters](#the-parameters) explains the level and shows how
+to bind `color` yourself.
 
 Over two positions a density is a **field**: one estimated value at every place
 on the plane. Three marks read that field, and each one draws it
@@ -428,8 +431,8 @@ same values into two peaks, the two places the density's rings surround. The
 surface needs `space()`, because a sheet lives in the cube. `density` supplies its
 height, the density at each place, so the sentence binds only `x` and `y`.
 Without `space()`, gog refuses the surface. On
-the web page you can turn the cube with the pointer. [Surface](surface.qmd) draws
-each one larger and explains them.
+the web page you can turn the cube with the pointer. The [Surface](surface.qmd)
+chapter draws each one larger and explains them.
 
 Those rings needed nothing new in the grammar. One rule produced it, and the
 same rule makes `zone * bin` draw a [heatmap](zone.qmd). The rule is that the
@@ -514,8 +517,8 @@ a path draws is estimated over two columns, and two columns usually have differe
 such as dollars and years, so one number cannot be a width in both. gog
 therefore refuses `bandwidth` on a two-column density. It refuses it here too, although
 sepal length and petal length are both in centimeters, because the rule counts
-the columns, not their units. [What it refuses](#what-it-refuses) shows that
-refusal.
+the columns, not their units. The section [What it refuses](#what-it-refuses)
+shows that refusal.
 
 `adjust` multiplies the bandwidth gog chooses by itself. It is a plain number
 rather than a length, so it means the same thing on either axis. `line`,
@@ -691,7 +694,8 @@ paths derived by contour of elevation, colored black, x is east, y is north."*
 mark reaches that layer alone
 ([Channels](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)). The
 legend beside the plot belongs to the bands. `style(color = )` also gives the
-rings of `path * density` one color, as [The parameters](#the-parameters) shows.
+rings of `path * density` one color, as the section [The parameters](#the-parameters)
+shows.
 
 ## A path in polar {#a-path-in-polar}
 
@@ -727,7 +731,8 @@ Here `a` runs from 0 to 23.75, so one day is one full turn, with midnight at
 the top. `r` grows from 0.1 to 4, so each reading is a little farther out than
 the one before. The same hour on the two days has the same angle, but the second
 day's reading is farther from the center, on the second turn.
-[Polar](../polar.qmd) teaches the space in full. `path` works in polar like every
+The [Polar](../polar.qmd) chapter teaches the space in full. `path` works in polar
+like every
 other mark:
 
 ```{r}
@@ -756,8 +761,8 @@ distance along its length, so in polar it becomes an arc
 ([Cluster](../cluster.qmd#the-circular-tree)).
 
 One segment is drawn by `line` but not by `path`: the one that closes a radar
-chart, a profile drawn around a circle as in
-[Line](line.qmd#a-category-on-the-domain-the-profile). The `continents_2007`
+chart, a profile drawn around a circle as in the section [A category on the
+domain: the profile](line.qmd#a-category-on-the-domain-the-profile). The `continents_2007`
 table holds one row for each continent, with the mean GDP per person of its
 countries:
 
@@ -850,8 +855,8 @@ data(thermals) + path + x(east) + y(north) + z(altitude) +
 altitude, grouped by glider, with the viridis palette."*
 
 `palette("viridis")` chooses the color ramp that shows the altitudes.
-`space(turn = -25, tilt = 20)` sets the viewing angle, which
-[Space](../space.qmd#the-viewing-angle) explains; a `z` binding alone would draw
+`space(turn = -25, tilt = 20)` sets the viewing angle, which the section
+[The viewing angle](../space.qmd#the-viewing-angle) explains; a `z` binding alone would draw
 the cube from its default angle. `group(glider)` tells gog that the rows belong
 to two routes rather than one. A *category* on `color` splits the mark into one
 stroke per group, but altitude is a *measure* and has no categories to split on.
@@ -912,7 +917,7 @@ data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) +
 *"Given the thermals: paths, x is east, y is north, z is altitude, color by
 glider, with pattern dashed."*
 
-[Space](../space.qmd) explains the third dimension and the viewing angle.
+The [Space](../space.qmd) chapter explains the third dimension and the viewing angle.
 
 ## What a path is for {#what-a-path-is-for}
 
@@ -940,16 +945,16 @@ mark_transforms("path")
 
 The plots below show the four transforms a path takes. `density`, `contour` and
 `cluster` each return new rows in an order that means something. The path joins
-them in that order, as [Three transforms that change rows, the rest
-refused](#two-transforms-and-the-rest-refused) explains. `floor` keeps the rows
+them in that order, as explained in the section [Three transforms that change rows, the rest
+refused](#two-transforms-and-the-rest-refused). `floor` keeps the rows
 as they are.
 
 **Counting.** Of the four counting transforms, a path takes only `density`, and
 only with a number on both `x` and `y`. `density` then estimates how closely the
 rows lie at each place on the plane, one value at each place. The path draws the
 rings on which that value is the same. Here the two numbers are the length and
-the width of each flower's sepal, from the `iris_flowers` table shown in
-[Contours of a density](#the-contour-path-density):
+the width of each flower's sepal, from the `iris_flowers` table shown in the
+section [Contours of a density: `path * density`](#the-contour-path-density):
 
 ```{r}
 data(iris_flowers) + path * density + x(sepal_length) + y(sepal_width) +
@@ -965,8 +970,9 @@ group at the left, and the other two species share the larger one.
 **Contours.** `contour` traces where a value the rows
 carry crosses round numbers, or the levels you list in `at`. In a cube, `z` names the value, and the path draws
 each line at its own height. Here the lines of the `maunga_whau` table, shown
-in [Contours of a measured value](#contours-of-a-measured-value-path-contour),
-lie on the volcano's sheet:
+in the section [Contours of a measured value: `path *
+contour`](#contours-of-a-measured-value-path-contour), lie on the
+volcano's sheet:
 
 ```{r}
 data(maunga_whau) + surface + style(color = "lightgray") + path * contour +
@@ -981,8 +987,9 @@ colors each line by its level and names the legend Level.
 
 **On the floor.** In a [cube](../space.qmd), `floor` draws a path flat on the
 floor, the bottom face of the cube. It keeps the rows and their order. The two
-gliders of the `thermals` table, shown in [A path in the cube](#a-path-in-the-cube),
-are drawn again on the floor, which shows the track each glider flew over the
+gliders of the `thermals` table, shown in the section
+[A path in the cube](#a-path-in-the-cube), are drawn again on the floor, which shows
+the track each glider flew over the
 ground:
 
 ```{r}
@@ -1022,11 +1029,13 @@ with the closest amounts join first. `cluster` writes a column, `distance`, and
 the `y` axis shows it under the name Distance. The height at which two branches join is how
 far apart their amounts are. Beans
 and lentils join lowest, so they are the two most alike, and almonds join the
-rest at the top. [Cluster](../cluster.qmd) explains how the tree is built.
+rest at the top. The [Cluster](../cluster.qmd) chapter explains how the tree is
+built.
 
-A path refuses every transform in the Refuses column above. [Three transforms that
-change rows, the rest refused](#two-transforms-and-the-rest-refused) gives the reason, using
-the summaries: the new rows have no order of their own for a path to follow.
+A path refuses every transform in the Refuses column above, because the rows
+those transforms return have no order of their own for a path to follow. This
+is shown with the summaries in the section [Three transforms that change rows,
+the rest refused](#two-transforms-and-the-rest-refused).
 [`line`](line.qmd) draws the counts, the summaries, the fitted lines and the
 running total, joined from left to right. [`interval`](interval.qmd) and
 [`ribbon`](ribbon.qmd) draw the pairs. The collision modifiers move marks that
@@ -1042,10 +1051,11 @@ A plain stroke does not show which way the route runs. `arrow` adds a head that
 shows it. The head belongs to the whole route, not to any one row, so `arrow` is
 set in `style()` rather than mapped from a column. A path's `size` (its width)
 and its `opacity` can also be set in `style()`, for the whole layer, or mapped
-to a continuous column, as [Width and opacity along the
+to a continuous column, as the section [Width and opacity along the
 route](#width-and-opacity-along-the-route) shows. Each mark takes
-its own settings. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a path's settings, with the values each accepts:
+its own settings. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are a path's settings, with the values
+each accepts:
 
 ```{r}
 #| echo: false
@@ -1053,8 +1063,8 @@ column. These are a path's settings, with the values each accepts:
 mark_options("path")
 ```
 
-`arrow` belongs to `path` and [`edge`](edge.qmd) only, for the reason [Which
-end is the last row?](#which-end-is-the-last-row) gave.
+`arrow` belongs to `path` and [`edge`](edge.qmd) only, for the reason given in
+the section [Which end is the last row?](#which-end-is-the-last-row).
 
 A route can take the heads, a width and a stroke pattern together. The plot uses the
 `gapminder_asia` table, shown at
@@ -1076,23 +1086,25 @@ it. The heads are drawn solid on a dotted path. The dots are the route's texture
 and a head cut into dots no longer reads as an arrow.
 
 This chapter covers the parameters of one transform, `density`: `levels`,
-`bandwidth` and `adjust`, in [The parameters](#the-parameters). Its fourth,
+`bandwidth` and `adjust`, in the section [The parameters](#the-parameters). Its fourth,
 `places`, sets the number of places along each axis where the field is computed:
-64 by default, which makes a grid of 64 × 64 places. [How many
-places](../counting.qmd#how-many-places-places) covers it.
-[Cluster](../cluster.qmd) covers those of `cluster`. Every other property of a
+64 by default, which makes a grid of 64 × 64 places. The section [How many places:
+`places`](../counting.qmd#how-many-places-places) covers it. The
+[Cluster](../cluster.qmd) chapter covers those of `cluster`. Every other property of a
 path is either mapped to a column or set with `style()`.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
 A path refuses three kinds of sentence: a summary, a `bandwidth` on `density`,
 and a split that leaves one row in every series. A summary is the first. A path draws the rows in their order, and a
-summary replaces those rows, as [Three transforms that change rows, the rest
-refused](#two-transforms-and-the-rest-refused) explained:
+summary replaces those rows, as explained in the section [Three transforms that change rows, the rest
+refused](#two-transforms-and-the-rest-refused):
 
 ```{r}
 #| error: true
@@ -1131,6 +1143,6 @@ in `polar()` and in the cube.
 
 ## What comes next {#what-comes-next}
 
-A path takes both positions from every row. [Rule](rule.qmd) draws a different
-kind of stroke: it reads one position from each row and draws a stroke across
-the whole panel at that value.
+A path takes both positions from every row. The [Rule](rule.qmd) chapter is
+about a different kind of stroke: a rule reads one position from each row and
+draws a stroke across the whole panel at that value.

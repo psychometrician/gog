@@ -211,5 +211,5 @@ densities. Each word meant the same thing in every plot that used it.
 ## What comes next {#what-comes-next}
 
 Every sentence here was already written, so nothing asked you to choose a mark.
-[Writing practice](writing.qmd) reverses that: it starts from a question and asks
-you to write the sentence.
+The [Writing practice](writing.qmd) chapter reverses that: it starts from a
+question and asks you to write the sentence.

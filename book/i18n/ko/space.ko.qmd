@@ -82,7 +82,7 @@ data(iris_flowers) + point +
 
 포인터로 정육면체를 돌려도 문장은 조금도 바뀌지 않습니다. `space()`는 그래프가 처음 열릴 때의 각도를 정하고, 끌면 거기서부터 다른 어느 각도로든 돌려 볼 수 있습니다. 데이터, 마크, 척도(scale)는 어느 각도에서나 같습니다.
 
-평면 그래프에 `brush`라는 단어를 쓰면, 패널을 가로질러 끌어서 행(row)을 선택할 수 있습니다([선택](selection.qmd)). 정육면체를 끌면 정육면체가 돌아가므로 행을 선택할 수 없습니다. 대신 같은 데이터로 그린 평면 그래프에 `brush`를 쓰고 정육면체 옆에 놓은 다음, 평면 그래프 위에서 포인터를 끌어 보십시오. 선택한 행은 정육면체 안에서도 원래 색 그대로 남습니다. 문장을 어떻게 쓰는지는 [평면 그래프 옆의 정육면체](selection.qmd#a-cube-beside-a-flat-plot)에서 설명합니다.
+평면 그래프에 `brush`라는 단어를 쓰면, 패널을 가로질러 끌어서 행(row)을 선택할 수 있습니다([선택](selection.qmd)). 정육면체를 끌면 정육면체가 돌아가므로 행을 선택할 수 없습니다. 대신 같은 데이터로 그린 평면 그래프에 `brush`를 쓰고 정육면체 옆에 놓은 다음, 평면 그래프 위에서 포인터를 끌어 보십시오. 선택한 행은 정육면체 안에서도 원래 색 그대로 남습니다. 문장을 어떻게 쓰는지는 [평면 그래프 옆의 정육면체](selection.qmd#a-cube-beside-a-flat-plot) 부분에서 설명합니다.
 
 끌어서 돌리는 것은 웹판에서만 할 수 있습니다. PDF판에서는 그래프마다 문장에 적은 대로 그린 그림 한 장만 보입니다. 웹판에서 그래프를 끌어 돌릴 수 있는 사람이 보더라도, 각도는 문장에 적어 두는 것이 좋습니다. PDF판에는 여러분이 고른 각도의 그림이 실리고, 웹판에서도 그래프가 그 각도로 처음 열리기 때문입니다.
 
@@ -233,9 +233,9 @@ data(gm_eras) + x(continent) + y(era) + z(life) +
 data(gm_eras) + bar * smooth + x(continent) + y(era) + z(life)
 ```
 
-거부 메시지에는 이유가 두 가지 나오는데, 정육면체 때문에 생기는 이유는 둘째뿐입니다. 첫째 이유는 바닥의 두 열이 모두 범주형 열이라는 것으로, gog는 평면 그래프에서도 이 이유로 같은 문장을 거부합니다. 둘째 이유는 어떤 바닥에나 해당합니다. 곡선을 구하는 변환은 한 열에 따라 다른 열이 어떻게 바뀌는지를 곡선으로 나타내는데, 곡선에는 그 곡선이 이어질 기준 축이 있어야 합니다. 그런데 정육면체의 바닥은 두 위치의 짝일 뿐, 왼쪽과 오른쪽이 없습니다. 앞의 [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube)에서 gog가 정육면체에 그린 `line` 마크를 거부한 것도 이 때문이며, `area`도 같은 이유로 거부합니다. 여기서는 gog가 같은 이유로 마크가 아니라 변환인 `smooth`를 거부합니다.
+거부 메시지에는 이유가 두 가지 나오는데, 정육면체 때문에 생기는 이유는 둘째뿐입니다. 첫째 이유는 바닥의 두 열이 모두 범주형 열이라는 것으로, gog는 평면 그래프에서도 이 이유로 같은 문장을 거부합니다. 둘째 이유는 어떤 바닥에나 해당합니다. 곡선을 구하는 변환은 한 열에 따라 다른 열이 어떻게 바뀌는지를 곡선으로 나타내는데, 곡선에는 그 곡선이 이어질 기준 축이 있어야 합니다. 그런데 정육면체의 바닥은 두 위치의 짝일 뿐, 왼쪽과 오른쪽이 없습니다. 앞의 [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube) 부분에서 gog가 정육면체에 그린 `line` 마크를 거부한 것도 이 때문이며, `area`도 같은 이유로 거부합니다. 여기서는 gog가 같은 이유로 마크가 아니라 변환인 `smooth`를 거부합니다.
 
-gog는 같은 이유로 `straight`도 거부하며, 두 적합선 둘레에 그리는 띠인 `smooth_band`와 `straight_band`도 거부합니다. [변환 표](grammar.qmd#transforms-values-the-data-does-not-hold)에 있는 나머지 통계 변환은 모두 정육면체에 그릴 수 있고, `range`, `confidence`, `deviation`도 그릴 수 있습니다. gog는 `cumulative`를 다른 이유로 거부합니다. 이 변환은 한 축을 따라 값을 더해 가는데, 정육면체의 바닥에는 축이 두 개 있기 때문입니다.
+gog는 같은 이유로 `straight`도 거부하며, 두 적합선 둘레에 그리는 띠인 `smooth_band`와 `straight_band`도 거부합니다. [변환: 데이터에 없는 값](grammar.qmd#transforms-values-the-data-does-not-hold) 부분의 표에 있는 나머지 통계 변환은 모두 정육면체에 그릴 수 있고, `range`, `confidence`, `deviation`도 그릴 수 있습니다. gog는 `cumulative`를 다른 이유로 거부합니다. 이 변환은 한 축을 따라 값을 더해 가는데, 정육면체의 바닥에는 축이 두 개 있기 때문입니다.
 
 ### 데이터에 이미 들어 있는 개수 {#counts-already-in-the-table}
 
@@ -246,7 +246,7 @@ gog는 같은 이유로 `straight`도 거부하며, 두 적합선 둘레에 그�
 peek(titanic)
 ```
 
-행을 세면 사람 수가 아니라 집단의 수가 나오므로, 이 문장에서는 `sum`으로 `n`을 더합니다. `z(n)`으로는 막대가 값을 나타내는 축에 `n`을 놓습니다. `color(survived)`로는 살아남은 사람과 그렇지 못한 사람의 막대를 다른 색으로 칠합니다. [변환](transforms.qmd#one-variable-or-two) 장에서 설명하듯이, `color` 같은 채널은 행을 집단으로 나누기도 합니다. 여기서는 `survived`가 이미 `y`에 있으므로 집단이 달라지지 않고, 막대마다 한 가지 결과만 들어갑니다.
+행을 세면 사람 수가 아니라 집단의 수가 나오므로, 이 문장에서는 `sum`으로 `n`을 더합니다. `z(n)`으로는 막대가 값을 나타내는 축에 `n`을 놓습니다. `color(survived)`로는 살아남은 사람과 그렇지 못한 사람의 막대를 다른 색으로 칠합니다. [변수가 하나일까요, 둘일까요?](transforms.qmd#one-variable-or-two) 부분에서 설명하듯이, `color` 같은 채널은 행을 집단으로 나누기도 합니다. 여기서는 `survived`가 이미 `y`에 있으므로 집단이 달라지지 않고, 막대마다 한 가지 결과만 들어갑니다.
 
 ```{r}
 data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(survived) +
@@ -255,7 +255,7 @@ data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(survived) +
 
 *"titanic에서: sum으로 도출한 bar, x는 class, y는 survived, z는 n, color는 survived별, turn은 210, tilt는 30."*
 
-막대는 저마다 등급 하나와 결과 하나가 만나는 칸에 그려지며, 막대의 높이는 그 집단의 사람 수입니다. 가장 높은 막대는 살아남지 못한 승무원 673명의 막대입니다. 기본값인 각도에서는 이 막대가 그 뒤의 막대를 대부분 가리므로, 이 그래프에서는 `space()`로 각도를 정했습니다. 이 각도에서는 모든 막대의 윗면이 적어도 일부는 보이고, 가장 높은 두 막대는 뒤쪽에 있습니다. [칠한 직사각형(zone)](marks/zone.qmd#count-tallies-rows-mean-reduces-a-column) 장에서는 같은 데이터로 tile plot을 그리며, `n`은 `color`에 놓습니다. 그러면 각도를 고를 필요 없이 여덟 집단이 한눈에 보입니다.
+막대는 저마다 등급 하나와 결과 하나가 만나는 칸에 그려지며, 막대의 높이는 그 집단의 사람 수입니다. 가장 높은 막대는 살아남지 못한 승무원 673명의 막대입니다. 기본값인 각도에서는 이 막대가 그 뒤의 막대를 대부분 가리므로, 이 그래프에서는 `space()`로 각도를 정했습니다. 이 각도에서는 모든 막대의 윗면이 적어도 일부는 보이고, 가장 높은 두 막대는 뒤쪽에 있습니다. 칠한 직사각형(zone) 장의 [행을 세는 `count`와 열을 요약하는 `mean`](marks/zone.qmd#count-tallies-rows-mean-reduces-a-column) 부분에서는 같은 데이터로 tile plot을 그리며, `n`은 `color`에 놓습니다. 그러면 각도를 고를 필요 없이 여덟 집단이 한눈에 보입니다.
 
 이 데이터에는 범주형 열이 하나 더 있습니다. 바로 `sex`입니다. 이번에는 막대를 `sex`별로 칠하면, 칸마다 남자와 여자라는 두 집단이 들어갑니다. 한 칸에 입체가 둘 있으면 한 입체가 다른 입체 안에 그려지므로, gog는 이 문장을 거부합니다.
 
@@ -361,7 +361,7 @@ whisker 바깥의 작은 점은 이상값(outlier)이며, 저마다 자기 칸�
 
 ## 숫자로 된 바닥 {#a-floor-of-numbers}
 
-지금까지 정육면체에서는 막대와 상자와 whisker를 모두 바닥의 칸 위에 그렸습니다. 범주는 저마다 칸을 하나씩 가지며, 숫자는 `bin`이 칸으로 나눕니다. 아무것도 나누지 않은 숫자에는 칸이 없습니다. 바닥의 두 위치 가운데 하나라도 이런 숫자이면, 막대는 바닥에서 값까지 뻗은 선 하나로 그려집니다. [지구본](globe.qmd#a-measure-along-the-radius)에서 가시(spike)처럼 뻗은 막대와 같습니다. [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube)에서 살펴본 `thermals` 데이터는 글라이더의 위치를 두 숫자 `east`와 `north`로 나타냅니다.
+지금까지 정육면체에서는 막대와 상자와 whisker를 모두 바닥의 칸 위에 그렸습니다. 범주는 저마다 칸을 하나씩 가지며, 숫자는 `bin`이 칸으로 나눕니다. 아무것도 나누지 않은 숫자에는 칸이 없습니다. 바닥의 두 위치 가운데 하나라도 이런 숫자이면, 막대는 바닥에서 값까지 뻗은 선 하나로 그려집니다. [지구본](globe.qmd#a-measure-along-the-radius)에서 가시(spike)처럼 뻗은 막대와 같습니다. [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube) 부분에서 살펴본 `thermals` 데이터는 글라이더의 위치를 두 숫자 `east`와 `north`로 나타냅니다.
 
 ```{r}
 data(thermals) + bar + x(east) + y(north) + z(altitude)
@@ -380,7 +380,7 @@ data(thermals) + bar + x(east) + y(north) + z(altitude) + color(glider) +
 
 Alpha는 가운데에서 330미터 떨어진 곳을, Bravo는 165미터 떨어진 곳을 돌았으므로, 바깥 고리가 Alpha이고 안쪽 고리가 Bravo입니다. Bravo는 2,513미터까지 올라가 Alpha의 2,084미터보다 더 높이 올랐습니다. `size(<column>)`을 쓰면 굵기에 열을 연결하여 행마다 굵기를 다르게 그립니다. 선이 아닌 막대는 자리의 폭이 곧 막대의 폭이므로, 이렇게 선으로 그리는 막대가 아니면 gog는 `size`를 거부합니다.
 
-막대는 바닥의 한 자리에서 셋째 숫자를 나타내므로, **3차원 stem plot**이 됩니다. 바닥에 범주가 놓인 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서는 줄기를 그리려고 `gap = 0.99`를 준 `bar * mean`을 썼습니다. 바닥에 숫자가 놓이면 그냥 `bar`가 줄기가 됩니다. `point` 레이어도 같은 세 위치를 받으므로, 막대마다 꼭대기에 점을 찍습니다. `gm_populous`에는 2007년에 인구가 가장 많았던 열 나라가 들어 있습니다.
+막대는 바닥의 한 자리에서 셋째 숫자를 나타내므로, **3차원 stem plot**이 됩니다. 바닥에 범주가 놓인 [정육면체에서 쓰는 변환](#transforms-in-the-cube) 부분에서는 줄기를 그리려고 `gap = 0.99`를 준 `bar * mean`을 썼습니다. 바닥에 숫자가 놓이면 그냥 `bar`가 줄기가 됩니다. `point` 레이어도 같은 세 위치를 받으므로, 막대마다 꼭대기에 점을 찍습니다. `gm_populous`에는 2007년에 인구가 가장 많았던 열 나라가 들어 있습니다.
 
 ```{r}
 #| echo: false
@@ -407,7 +407,7 @@ data(thermals) + bar * bin * mean + x(east) + y(north) + z(altitude) +
 
 막대는 같은 고리 두 개를 이룹니다. 바깥쪽은 Alpha가 지나간 칸이고, 안쪽은 Bravo가 지나간 칸입니다. 가운데에는 행이 하나도 없으므로 막대가 없습니다.
 
-whisker도 같은 방식으로 한 자리에 그려집니다. `interval * range`는 바닥의 같은 자리에 있는 행끼리 묶고, 자리마다 whisker를 하나씩 세웁니다. [3차원 histogram](#the-3-d-histogram)에서 본 `gm_all` 표에는 모든 해의 모든 나라가 들어 있습니다. 바닥에 `year`와 `continent`를 놓으면, 자리 하나에는 한 해 동안 한 대륙에 속한 나라들이 들어갑니다.
+whisker도 같은 방식으로 한 자리에 그려집니다. `interval * range`는 바닥의 같은 자리에 있는 행끼리 묶고, 자리마다 whisker를 하나씩 세웁니다. [3차원 histogram](#the-3-d-histogram) 부분에서 본 `gm_all` 표에는 모든 해의 모든 나라가 들어 있습니다. 바닥에 `year`와 `continent`를 놓으면, 자리 하나에는 한 해 동안 한 대륙에 속한 나라들이 들어갑니다.
 
 ```{r}
 data(gm_all) + interval * range + x(year) + y(continent) + z(life) +
@@ -420,7 +420,7 @@ whisker는 그해 그 대륙에서 가장 짧은 기대 수명부터 가장 긴 
 
 ## 바닥에 놓은 레이어 {#a-layer-on-the-floor}
 
-지금까지 정육면체에 그린 마크는 모두 저마다의 높이에 그려졌습니다. 바닥은 정육면체에서 `x`축과 `y`축이 놓인 아랫면입니다([보는 각도](#the-viewing-angle)). 레이어에 [`floor`](transforms.qmd#floor-a-layer-on-the-cubes-floor)를 쓰면 gog는 그 레이어를 이 바닥에 평평하게 그립니다. 이 레이어의 마크는 `x`와 `y`로 정한 위치에 그대로 놓이고, 높이는 없습니다. 바닥에 한 번 더 그린 점 구름은, 바로 위에서 빛을 비출 때 생기는 그 점 구름의 그림자처럼 보입니다. 아래 그래프에는 [`z`: 모음 하나 더](#z-one-more-vowel)에서 본 `iris_flowers` 데이터를 씁니다.
+지금까지 정육면체에 그린 마크는 모두 저마다의 높이에 그려졌습니다. 바닥은 정육면체에서 `x`축과 `y`축이 놓인 아랫면입니다([보는 각도](#the-viewing-angle)). 레이어에 [`floor`](transforms.qmd#floor-a-layer-on-the-cubes-floor)를 쓰면 gog는 그 레이어를 이 바닥에 평평하게 그립니다. 이 레이어의 마크는 `x`와 `y`로 정한 위치에 그대로 놓이고, 높이는 없습니다. 바닥에 한 번 더 그린 점 구름은, 바로 위에서 빛을 비출 때 생기는 그 점 구름의 그림자처럼 보입니다. 아래 그래프에는 [`z`: 모음 하나 더](#z-one-more-vowel) 부분에서 본 `iris_flowers` 데이터를 씁니다.
 
 ```{r}
 data(iris_flowers) + point + x(petal_length) + y(sepal_width) +
@@ -540,7 +540,7 @@ data(iris_flowers) + point * floor + x(petal_length) + y(sepal_width) +
 
 ## `z_label()`: 셋째 축의 이름 {#z_label-naming-the-third-axis}
 
-막대(bar), interval, 상자(box)는 모두 `x`와 `y`로 위치를 정하고 `z`를 따라 값을 나타냈습니다. 정육면체에 무엇을 그리든 셋째 축에도 이름이 있어야 합니다. gog는 축마다 그 축에 연결한 열의 이름을 축 이름으로 적습니다. 3차원 histogram의 `z`처럼 열을 연결하지 않은 축에는 변환이 만든 열의 이름인 Count를 적으며, 평면 histogram의 `y`도 마찬가지입니다. 세 축의 이름은 모두 바꿀 수 있습니다. 위치마다 축 이름을 정하는 함수가 따로 있고, 그 가운데 셋째가 `z_label()`입니다. 보통은 단위를 적으려고 세 축의 이름을 한꺼번에 정합니다. 아래 그래프에는 [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube)에서 본 `thermals` 데이터를 씁니다.
+막대(bar), interval, 상자(box)는 모두 `x`와 `y`로 위치를 정하고 `z`를 따라 값을 나타냈습니다. 정육면체에 무엇을 그리든 셋째 축에도 이름이 있어야 합니다. gog는 축마다 그 축에 연결한 열의 이름을 축 이름으로 적습니다. 3차원 histogram의 `z`처럼 열을 연결하지 않은 축에는 변환이 만든 열의 이름인 Count를 적으며, 평면 histogram의 `y`도 마찬가지입니다. 세 축의 이름은 모두 바꿀 수 있습니다. 위치마다 축 이름을 정하는 함수가 따로 있고, 그 가운데 셋째가 `z_label()`입니다. 보통은 단위를 적으려고 세 축의 이름을 한꺼번에 정합니다. 아래 그래프에는 [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube) 부분에서 본 `thermals` 데이터를 씁니다.
 
 ```{r}
 data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) +
@@ -578,7 +578,7 @@ peek(gapminder_2007)
 
 ## 축이 짧게 그려질 때 {#when-an-axis-is-drawn-short}
 
-막대가 값을 나타내는 축을 **측정값 축**(measure axis)이라고 하며, 여기서는 `z`축입니다. tilt를 높이면 측정값 축이 점점 짧게 그려지다가, 결국 숫자가 다 들어가지 않게 됩니다. 아래에서는 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서 본 `gm_eras` 표를 요약한 같은 그래프를 tilt만 바꾸어 두 번 그렸습니다. 오른쪽 그래프는 거의 바로 위에서 내려다본 모습입니다.
+막대가 값을 나타내는 축을 **측정값 축**(measure axis)이라고 하며, 여기서는 `z`축입니다. tilt를 높이면 측정값 축이 점점 짧게 그려지다가, 결국 숫자가 다 들어가지 않게 됩니다. 아래에서는 [정육면체에서 쓰는 변환](#transforms-in-the-cube) 부분에서 본 `gm_eras` 표를 요약한 같은 그래프를 tilt만 바꾸어 두 번 그렸습니다. 오른쪽 그래프는 거의 바로 위에서 내려다본 모습입니다.
 
 ```{r}
 ((data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
@@ -618,7 +618,7 @@ data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) |
 
 가이드는 패싯을 쓴 평면 그래프와 다릅니다. 평면 그래프에서는 축마다 페이지 가장자리를 따라 숫자를 한 번만 적습니다. 정육면체의 세 축은 정육면체의 모서리이고 정육면체는 패널 안에 있으므로, 정육면체마다 눈금 숫자와 세 축 이름을 따로 적습니다. 패싯을 쓴 polar 그래프도 마찬가지여서, 패널마다 자기 원 둘레에 범주 이름이 적힙니다.
 
-집단을 패널로 나란히 놓는 대신, 프레임(frame)으로 하나씩 차례로 보여 주는 나누기도 있습니다. [`play`](play.qmd) 장에서 이 나누기를 설명하고, 두 가지 나누기를 함께 쓰는 방법도 다룹니다.
+집단을 패널로 나란히 놓는 대신, 프레임(frame)으로 하나씩 차례로 보여 주는 나누기도 있습니다. [재생(play)](play.qmd) 장에서 이 나누기를 설명하고, 두 가지 나누기를 함께 쓰는 방법도 다룹니다.
 
 ## 정육면체에서 거부하는 문장 {#what-the-cube-refuses}
 
@@ -644,7 +644,7 @@ data(thermals) + point + x(east) + y(north) + z(altitude) + color(glider) +
 
 390은 30에 한 바퀴를 더한 각도이므로, `space(turn = 390)`은 `space(turn = 30)`과 똑같은 그래프를 그립니다. `tilt`에는 두 끝이 있고 `turn`에는 끝이 없으므로, 두 규칙은 gog가 정한 것이 아니라 두 각도 자체에서 나옵니다.
 
-정육면체에서 gog가 `line`, `step`, `area`, `ribbon`을 거부하는 것은 문법의 규칙입니다. 네 마크는 모두 기준 축을 따라 왼쪽에서 오른쪽으로 읽는데, 정육면체에는 왼쪽과 오른쪽이 없습니다. [`path` 부분](#path-the-route-through-the-cube)에서 `line`을 쓴 문장으로 이를 확인했습니다. 거부 메시지에는 대신 쓸 마크가 나옵니다. 3차원 공간을 지나는 경로는 [`path`](marks/path.qmd)로 그립니다.
+정육면체에서 gog가 `line`, `step`, `area`, `ribbon`을 거부하는 것은 문법의 규칙입니다. 네 마크는 모두 기준 축을 따라 왼쪽에서 오른쪽으로 읽는데, 정육면체에는 왼쪽과 오른쪽이 없습니다. [`path`: 정육면체를 지나는 경로](#path-the-route-through-the-cube) 부분에서 `line`을 쓴 문장으로 이를 확인했습니다. 거부 메시지에는 대신 쓸 마크가 나옵니다. 3차원 공간을 지나는 경로는 [`path`](marks/path.qmd)로 그립니다.
 
 ## 막힘과 만들지 않음 {#what-the-cube-blocks}
 
@@ -664,7 +664,7 @@ beeswarm, 곧 `point * dodge`는 정육면체에서 그리지 않습니다. 평�
 data(gm_eras) + point * dodge + x(continent) + y(era) + z(life)
 ```
 
-거부 메시지에는 두 가지 방법이 나옵니다. `z()`를 빼고 beeswarm을 평면 그래프로 그리거나, 정육면체를 그대로 두고 [한 칸에 모인 점](#points-that-share-a-cell)에서처럼 `point * jitter`로 점을 퍼뜨리는 방법입니다.
+거부 메시지에는 두 가지 방법이 나옵니다. `z()`를 빼고 beeswarm을 평면 그래프로 그리거나, 정육면체를 그대로 두고 [한 칸에 모인 점](#points-that-share-a-cell) 부분에서처럼 `point * jitter`로 점을 퍼뜨리는 방법입니다.
 
 칸 하나에 행이 둘 이상 들어 있으면 gog는 변환을 쓰지 않은 막대를 거부합니다. 정육면체의 막대는 입체이고, 한 칸에 막대가 둘 있으면 한 막대가 다른 막대 안에 들어가 가장 큰 막대만 보이게 됩니다. `gm_eras` 데이터에는 대륙과 시대가 만나는 칸마다 나라가 여러 개 들어 있습니다.
 
@@ -673,7 +673,7 @@ data(gm_eras) + point * dodge + x(continent) + y(era) + z(life)
 data(gm_eras) + bar + x(continent) + y(era) + z(life)
 ```
 
-거부 메시지에는 [정육면체에서 쓰는 변환](#transforms-in-the-cube)에서처럼 칸마다 막대를 하나씩 그리는 `bar * sum`이나 `bar * mean`이 나옵니다. `color(sex)`처럼 칸마다 행을 여러 집단으로 나누는 열이 있으면, 메시지에는 `| facet()`, `play()`, `* stack`, `* dodge(along = )`도 나옵니다. [데이터에 이미 들어 있는 개수](#counts-already-in-the-table)의 Titanic 그래프에서 본 것과 같습니다.
+거부 메시지에는 [정육면체에서 쓰는 변환](#transforms-in-the-cube) 부분에서처럼 칸마다 막대를 하나씩 그리는 `bar * sum`이나 `bar * mean`이 나옵니다. `color(sex)`처럼 칸마다 행을 여러 집단으로 나누는 열이 있으면, 메시지에는 `| facet()`, `play()`, `* stack`, `* dodge(along = )`도 나옵니다. [데이터에 이미 들어 있는 개수](#counts-already-in-the-table) 부분의 Titanic 그래프에서 본 것과 같습니다.
 
 상자는 몸통을 세울 칸이 있어야 하는데, 아무것도 나누지 않은 숫자에는 칸이 없습니다([숫자로 된 바닥](#a-floor-of-numbers)). 그래서 바닥에 숫자가 놓이면 gog는 상자를 거부합니다.
 
@@ -694,7 +694,7 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
 
 거부 메시지에는 정육면체에서 집단을 구별하려면 `color()`를 쓰라는 안내가 나옵니다.
 
-정육면체에서는 `bin(tiling = "hex")`를 쓸 수 없습니다. 정육면체에서 `bin`은 [3차원 histogram](#the-3-d-histogram)에서처럼 바닥을 정사각형 칸으로 나눕니다. 칸을 육각형으로 나누려면 밑면이 육각형인 막대를 그려야 하는데, gog는 이런 막대를 그리지 않습니다.
+정육면체에서는 `bin(tiling = "hex")`를 쓸 수 없습니다. 정육면체에서 `bin`은 [3차원 histogram](#the-3-d-histogram) 부분에서처럼 바닥을 정사각형 칸으로 나눕니다. 칸을 육각형으로 나누려면 밑면이 육각형인 막대를 그려야 하는데, gog는 이런 막대를 그리지 않습니다.
 
 ```{r}
 #| error: true

@@ -70,9 +70,10 @@ Every table in this book has the same shape. Each row is one observation, and
 each column is one variable. That shape has a name, **tidy data** [@wickham2014tidy], and most of what you
 write in gog assumes it.
 
-The reason is the rule that defines a channel in [Grammar](grammar.qmd): a
-channel maps a column to a visual property, so anything you want to map has to
-*be* a column. Suppose you record sales for two regions, and you give each
+The reason is the rule that defines a channel in the chapter
+[The grammar](grammar.qmd): a channel maps a column to a visual property, so
+anything you want to map has to *be* a column. Suppose you record sales for two
+regions, and you give each
 region a column of its own:
 
 ```{r}
@@ -355,8 +356,8 @@ peek(milestones)
 ```
 
 Its columns are `at`, `value` and `note`. None of those names appear in
-`gapminder_2007`, shown in [Binding a table](#binding-a-table), whose columns
-are `gdp` and `life`. A layer may name its own
+`gapminder_2007`, shown in the section [Binding a table](#binding-a-table), whose
+columns are `gdp` and `life`. A layer may name its own
 columns, and the axis does not change:
 
 ```{r}
@@ -374,8 +375,8 @@ different reasons.
 
 The last word, `style()`, sets how the notes look: their size and their color.
 A value written in `style()` is fixed, the same for every row, and no column
-decides it. [Setting vs mapping](style.qmd) explains the difference between
-setting a value this way and mapping a column.
+decides it. The [Setting vs mapping](style.qmd) chapter explains the difference
+between setting a value this way and mapping a column.
 
 What the two tables share is the **measurement**: an axis stands for one
 measurement. `at` holds
@@ -389,8 +390,8 @@ The same test says when a second table does not belong in the plot at all. A
 layer is drawn on the axes that come from the first table, so its values must
 measure what those axes measure. Values that measure something else need their
 own axes, and a second pair of axes means a second plot. Put that plot beside
-the first one instead. [Composition](composition.qmd) shows how, with `|` and
-`/`.
+the first one instead. The [Composition](composition.qmd) chapter shows how,
+with `|` and `/`.
 
 A layer that names no position of its own reads the axis that is already
 there. That is why the earlier plot worked with the positions written once at
@@ -722,7 +723,7 @@ is not a missing value, so gog does not drop its row. No scale can place it
 either, so gog refuses the plot when a column the plot maps holds one. If you want such a
 row left out, write a missing value in its place, the way your language writes
 one: `NA` in R, `None` in Python, `missing` in Julia and `null` in JavaScript.
-The R chapter shows the message in [Two kinds of value gog
+The R chapter shows the message in the section [Two kinds of value gog
 refuses](bindings/r.qmd#two-kinds-of-value-gog-refuses).
 
 ## Special characters and other writing systems {#special-characters-and-other-writing-systems}
@@ -786,5 +787,5 @@ its row only where the plot uses that column.
 ## What comes next {#what-comes-next}
 
 This chapter says what gog needs from your own table, and nothing about the
-tables in this book. [The book's data](book-data.qmd) names them, says where
-they come from, and shows how to read one in your own language.
+tables in this book. The chapter [The book's data](book-data.qmd) names them,
+says where they come from, and shows how to read one in your own language.

@@ -70,8 +70,9 @@ a fitted line. These five and `bounds`, which reads a low and a high your
 table already holds, are the **pair transforms**.
 
 Some transforms write their result into a new column, such as `count` or
-`name`, that your table never held. A sentence can name that column, and
-[Columns a transform writes](#columns-a-transform-writes) lists every one.
+`name`, that your table never held. A sentence can name that column, and the
+section [Columns a transform writes](#columns-a-transform-writes) lists every
+one.
 
 ## One variable, or two? {#one-variable-or-two}
 
@@ -194,14 +195,14 @@ picture, and `floor`. It ends with how one transform follows another, and with
 the columns a transform writes, which a sentence can name. Those two sections
 use transforms that the next three chapters teach, so if transforms are new to
 you, read them after those chapters. Each of the three teaches its transforms
-one at a time, in a section of their own, with plots. [Counting and
-density](counting.qmd) teaches the counting transforms, `bin`, `count`,
+one at a time, in a section of their own, with plots. The [Counting and
+density](counting.qmd) chapter teaches the counting transforms, `bin`, `count`,
 `proportion` and `density`, and then `contour`, the lines of a value each row
-carries. [Fits and summaries](summaries.qmd) teaches the reading transforms:
-`smooth` and `straight`, the six summaries, and `range`, `confidence` and
-`deviation`. It also teaches `bounds` and `cumulative`, which belong to neither
-family. [Overlapping marks](overlap.qmd) teaches the four that move marks drawn
-on top of one another.
+carries. The [Fits and summaries](summaries.qmd) chapter teaches the reading
+transforms: `smooth` and `straight`, the six summaries, and `range`,
+`confidence` and `deviation`. It also teaches `bounds` and `cumulative`, which
+belong to neither family. The [Overlapping marks](overlap.qmd) chapter teaches
+the four that move marks drawn on top of one another.
 
 ## `partition`: a whole among nested parts {#partition-a-whole-among-nested-parts}
 
@@ -395,8 +396,10 @@ alone, such as where over the ground a glider flew. With `floor` you can draw
 a layer that answers them inside the cube. The **floor** is the bottom face of the cube, the plane that holds the
 `x` and `y` axes, and `floor` draws a layer flat on it. Like the collision
 modifiers, `floor` computes nothing and keeps every row. Unlike them, it moves no
-mark away from another: it moves the whole layer down to the floor. Here are the
-two gliders from [Space](space.qmd#path-the-route-through-the-cube) again,
+mark away from another: it moves the whole layer down to the floor. Here again
+are the two gliders from the
+section
+[`path`: the route through the cube](space.qmd#path-the-route-through-the-cube),
 circling as they climb:
 
 ```{r}
@@ -473,8 +476,8 @@ Two transforms compose when they do different jobs, and contradict when they do
 the same one. A cell holds one extent, one measurement, one scale and one
 place for its marks. A second transform doing a job the first already did therefore
 leaves no plot that keeps both. gog refuses, rather than drawing one and
-quietly discarding the other. [Combinations](combinations.qmd) has the
-whole grid, generated from the same rule.
+quietly discarding the other. The [Combinations](combinations.qmd) appendix has
+the whole grid, generated from the same rule.
 
 Because each job is filled once, the order you write them in does not change the
 picture. Still, write them in the order they are computed, so the sentence reads
@@ -720,7 +723,7 @@ data(gapminder_2007) + bar * count + x(continent) + y(countries)
 The message names `y_label()`, which sets the axis label.
 
 `y_label()` changes the label and nothing else. The table is `gapminder_2007`,
-shown in [One variable, or two?](#one-variable-or-two):
+shown in the section [One variable, or two?](#one-variable-or-two):
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + y_label("Countries") +
@@ -753,7 +756,7 @@ Horizontal bars follow the same rule, with `x()` and `x_label()`.
 
 ### Naming a written column on another channel {#other-columns-a-transform-writes}
 
-gog checks the names listed in [The column each transform
+gog checks the names listed in the section [The column each transform
 writes](#the-column-each-transform-writes). Write another name, and gog refuses
 the sentence and says which name to use:
 
@@ -776,8 +779,8 @@ count."*
 
 A cluster tree takes `color(distance)` the same way
 ([Cluster](cluster.qmd#the-tree)). On `label`, a `text` layer prints the count on
-each bar, as
-[Text](marks/text.qmd#number-labels-the-value-on-each-mark) shows. A `zone`'s
+each bar, as the section [Number labels: the value on each
+mark](marks/text.qmd#number-labels-the-value-on-each-mark) shows. A `zone`'s
 color takes a continuous column, so `color(count)` draws a heatmap, as the table
 above shows. A bar's color takes a continuous column too, so `color(count)`
 gives each bar one color from a ramp, darker for a larger count:
@@ -807,8 +810,9 @@ A sunburst is not colored by `name`. Each node would get a color of its own, all
 the levels would share one legend, and the names are already written on the plot
 by `label(name)`. gog refuses it, and the message names the colorings that work:
 the first level for each branch, the last level for each part, and `color(depth)`
-for each ring. [Polar](polar.qmd#the-sunburst-depth-is-the-radius) draws a
-sunburst colored by branch and one colored by ring.
+for each ring. A sunburst colored by branch and one colored by ring are drawn in
+the section [The sunburst: depth is the
+radius](polar.qmd#the-sunburst-depth-is-the-radius).
 
 ### Your table's columns after a transform {#your-tables-columns-after-a-transform}
 
@@ -829,8 +833,7 @@ data(gapminder_2007) + point * count + x(continent) + size(gdp)
 The message says what to do instead: make a table with one row for each
 continent, holding its number of countries and a summary of its `gdp`, such as
 the mean `gdp`. Make that table in the host language, or with a database query,
-as [Data](data.qmd#how-much-data-comes-back) does. This book has made it for you
-as `continents_2007`:
+as in the section [How much data comes back](data.qmd#how-much-data-comes-back). This book has made it for you as `continents_2007`:
 
 ```{r}
 #| echo: false
@@ -937,8 +940,9 @@ column in one of the four is refused:
 data(gapminder_2007) + point * count + x(continent) + play(count)
 ```
 
-`play()` needs a column of your table instead. [Play](play.qmd) counts the
-countries in each continent and plays them by `year`, a column of its table.
+`play()` needs a column of your table instead. The [Play](play.qmd) chapter
+counts the countries in each continent and plays them by `year`, a column of its
+table.
 
 Your table may already have a column with the same name as one a transform
 writes. A table of counts often has a `count` column, and a table of people often
@@ -966,5 +970,5 @@ the new rows a statistic makes decide which columns a sentence can still name.
 ## What comes next {#what-comes-next}
 
 Most transforms appear in this chapter only by name, in the table near its top.
-[Counting and density](counting.qmd) draws the counting transforms one at a
-time, and asks how the rows of one column are spread.
+The [Counting and density](counting.qmd) chapter draws the counting transforms
+one at a time, and asks how the rows of one column are spread.

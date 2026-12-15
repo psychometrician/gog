@@ -9,7 +9,7 @@ gog-translation: {lang: ko, source: coverage.qmd, commit: ded03517212c28606947cb
 source("R/setup.R")
 ```
 
-[ggplot2 표현집](phrasebook.qmd)에서는 ggplot2 코드를 gog로는 어떻게 쓰는지 알아봅니다. 이 부록은 그보다 앞선 질문을 다룹니다. ggplot2로 그리던 그래프(plot)를 애초에 gog로 그릴 수 있을까요? 이 질문에 답하려고 ggplot2 공식 문서의 함수 목록(reference index)에 있는 항목을 하나하나 gog의 어휘(kernel)와 비교했습니다. 그 결과 길이가 크게 다른 목록 두 개와, 두 패키지가 동작하는 방식의 차이를 정리한 표 하나가 나왔습니다.
+[ggplot2 표현집](phrasebook.qmd) 부록에서는 ggplot2 코드를 gog로는 어떻게 쓰는지 알아봅니다. 이 부록은 그보다 앞선 질문을 다룹니다. ggplot2로 그리던 그래프(plot)를 애초에 gog로 그릴 수 있을까요? 이 질문에 답하려고 ggplot2 공식 문서의 함수 목록(reference index)에 있는 항목을 하나하나 gog의 어휘(kernel)와 비교했습니다. 그 결과 길이가 크게 다른 목록 두 개와, 두 패키지가 동작하는 방식의 차이를 정리한 표 하나가 나왔습니다.
 
 아래 표에는 모두 ggplot2에서 어떻게 하는지 적은 세로줄이 있습니다. 이 세로줄의 내용은 이 책에서 테스트할 수 없으므로, 어디에서 언제 읽은 것인지 밝혀 둡니다. 출처는 2026-07-26에 읽은 ggplot2 4.0.3의 함수 목록입니다 [@wickham2026ggplot2pkg]. 이 책은 일부러 ggplot2 없이 만들 수 있게 해 두었으므로, 책을 만들 때 ggplot2를 실행하는 일은 없습니다. 이와 달리 이 페이지의 그래프는 책을 만들 때마다 gog가 직접 그립니다. 뒤에서 보여 드릴 거부(refusal) 하나도 마찬가지로, 책을 만들 때마다 gog가 그 문장을 실제로 거부합니다.
 
@@ -102,7 +102,7 @@ marginal plot도 새 단어 없이 그리는데, 이번에는 완성된 그래�
 
 *"gapminder 2007에서: bin으로 도출한 bar, x는 gdp; 그 아래에 point, x는 gdp, y는 life, 그 옆에 bin으로 도출한 bar, y는 life."*
 
-gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2로는 확장 패키지를 써야만 그릴 수 있는 그래프는 [확장 패키지가 더하는 그래프](#what-the-extensions-add)에서 더 그려 봅니다. 그 밖에 gog로 그리는 그래프는 모두 ggplot2로도 그릴 수 있습니다. ggplot2만으로 그리기도 하고 treemapify, ggmosaic, ggdendro 같은 확장 패키지를 써서 그리기도 하며, 정할 수 있는 설정은 대개 ggplot2 쪽이 더 많습니다.
+gog에는 있고 ggplot2에는 없는 것은 이것이 전부입니다. ggplot2로는 확장 패키지를 써야만 그릴 수 있는 그래프는 [확장 패키지가 더하는 그래프](#what-the-extensions-add) 부분에서 더 그려 봅니다. 그 밖에 gog로 그리는 그래프는 모두 ggplot2로도 그릴 수 있습니다. ggplot2만으로 그리기도 하고 treemapify, ggmosaic, ggdendro 같은 확장 패키지를 써서 그리기도 하며, 정할 수 있는 설정은 대개 ggplot2 쪽이 더 많습니다.
 
 ## 없는 것이 아니라 다른 것 {#what-is-different-rather-than-missing}
 
@@ -198,7 +198,7 @@ gog의 거부 메시지에는 언제나 어떤 규칙에 어긋났는지와, 그
 
 ### 넣을지 말지 정하지 않은 것 {#not-decided-either-way}
 
-아래 표에 있는 것은 넣을지 말지 어느 쪽으로도 정하지 않았습니다. [여러 집단](cookbook/groups.qmd#where-does-a-population-pyramid-come-from)에서 눈금에 적을 글씨를 직접 정하는 기능에 반대하는 이유를 들었지만, 이유를 든 것일 뿐 넣지 않기로 정한 것은 아닙니다.
+아래 표에 있는 것은 넣을지 말지 어느 쪽으로도 정하지 않았습니다. [population pyramid는 어떻게 그릴까요?](cookbook/groups.qmd#where-does-a-population-pyramid-come-from) 레시피에서 눈금에 적을 글씨를 직접 정하는 기능에 반대하는 이유를 들었지만, 이유를 든 것일 뿐 넣지 않기로 정한 것은 아닙니다.
 
 | ggplot2에서 | gog에 없는 것 |
 |---|---|
@@ -336,6 +336,6 @@ data(nyc_horizon) + area + x(day) + y(degrees) + color(band) +
 
 ## 찾는 그래프가 여기 없다면 {#if-your-plot-is-not-here}
 
-이 부록의 목록은 ggplot2의 함수 목록에서 뽑은 것이며, 확장 패키지의 함수는 들어 있지 않습니다. 그래서 확장 패키지로 그리는 그래프는 [확장 패키지가 더하는 그래프](#what-the-extensions-add)에서 그린 것이 아니면 이 부록에 없을 수 있습니다.
+이 부록의 목록은 ggplot2의 함수 목록에서 뽑은 것이며, 확장 패키지의 함수는 들어 있지 않습니다. 그래서 확장 패키지로 그리는 그래프는 [확장 패키지가 더하는 그래프](#what-the-extensions-add) 부분에서 그린 것이 아니면 이 부록에 없을 수 있습니다.
 
-이름을 아는 그래프라면 [차트 이름 사전](chart-names.qmd)에서 찾아보십시오. 이 사전에는 어떤 그래프를 gog로 그릴 수 있는지도 나옵니다. 이름이 아니라 질문으로 찾는다면 [쿡북](parts/cookbook.qmd)에서 시작하십시오.
+이름을 아는 그래프라면 [차트 이름 사전](chart-names.qmd) 부록에서 찾아보십시오. 이 사전에는 어떤 그래프를 gog로 그릴 수 있는지도 나옵니다. 이름이 아니라 질문으로 찾는다면 [쿡북](parts/cookbook.qmd)에서 시작하십시오.

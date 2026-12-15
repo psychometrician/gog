@@ -36,8 +36,8 @@ Every Julia block on this page that shows a plot, a refusal or printed output
 ran when the page was built, through the same engine every other chapter uses.
 The other blocks are shown but not run. Each block that ran had the table
 `gapminder_2007` already defined, and ran after the two lines that load gog
-([Installing and loading gog](#installing-gog)). The section
-[The table](#the-table) shows how to get the table.
+([Installing and loading gog](#installing-gog)). How to get the table is shown
+in the section [The table](#the-table).
 
 ## Installing and loading gog {#installing-gog}
 
@@ -63,13 +63,15 @@ Pkg.add("GrammarOfGraphics")
 ```
 
 You install gog once. Each time you start Julia, load it with these two
-lines. The second is explained in
-[Ten names Julia already uses](#names-julia-already-uses):
+lines:
 
 ```julia
 using GrammarOfGraphics
 using GrammarOfGraphics: count, sum, min, max, range, size, step, stack, map, floor
 ```
+
+The second line is explained in the
+section [Ten names Julia already uses](#names-julia-already-uses).
 
 ## A column is a symbol {#a-column-is-a-symbol}
 
@@ -90,8 +92,8 @@ jl_plot("data(gapminder_2007) + point + x(:gdp, scale = \"log\") + y(:life) + co
 *"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
 continent."*
 
-That is the sentence from [A first plot](../first-plot.qmd), without its title
-and with a colon in front of each column. In this grammar a plain string spells
+That is the sentence from the chapter [A first plot](../first-plot.qmd), without
+its title and with a colon in front of each column. In this grammar a plain string spells
 a *value*, as in `style(color = "tomato")` or `palette("okabe")`. A symbol is
 visibly not a string, so the colon does the same work as R's bare name and
 Python's `col.` accessor. A channel takes a column and never a value. Because a
@@ -168,8 +170,8 @@ of the axis: `y(sales, limits = c(100, NA))` in the text is
 `y(:sales, limits = [100, missing])` in Julia. A named argument is written as in
 R, because Julia has named arguments of its own: `legend = FALSE` is
 `legend = false`. A `CategoricalArray`
-declares the order of a column's categories, as R's `factor()` does, and [The
-table](#the-table) says more about it.
+declares the order of a column's categories, as R's `factor()` does. There is
+more about it in the section [The table](#the-table).
 
 ## The operators, and their precedence {#the-operators-and-their-precedence}
 
@@ -534,7 +536,7 @@ cargo build --release -p gog-cli
 ```
 
 Then run `Pkg.develop` from the same folder, and load the package with the
-two lines from [Installing and loading gog](#installing-gog):
+two lines from the section [Installing and loading gog](#installing-gog):
 
 ```julia
 using Pkg

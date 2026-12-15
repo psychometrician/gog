@@ -11,7 +11,7 @@ source("R/setup.R")
 
 바람은 어느 쪽에서 가장 자주 불어올까요? 평면에 그린 그래프로는 답하기 어려운 질문도 있습니다. 지금까지는 그래프(plot)를 모두 `x`가 가로로, `y`가 위로 이어지는 평면에 그렸습니다. 이 평면은 좌표 공간(coordinate space) 가운데 하나인 `flat`이며, 어휘(kernel)에는 이 밖에도 좌표 공간이 여섯 가지 더 있습니다. 그런데 평면이 알맞지 않은 변수도 있습니다. 방위, 하루의 시각, 한 해의 달처럼 마지막 값이 첫 값과 이웃하는 변수입니다. 곧은 축(axis)으로는 두 값이 이웃한다는 것을 나타낼 수 없습니다.
 
-가장 오래된 통계 그래프 가운데 두 가지는 평면이 아니라 원에 그린 그래프입니다. gog에서는 이렇게 원에 그리는 공간을 `polar`라고 합니다. Playfair는 1801년에 펴낸 *Statistical Breviary*에서 오스만 제국의 영토를 보여 주려고 원을 부채꼴(sector) 여러 개로 나누었는데, 이것이 최초의 pie chart입니다 [@playfair1801]. Florence Nightingale은 1858년에 크림 반도에서 영국 군인들이 무엇 때문에 죽었는지를 그래프로 나타냈습니다 [@nightingale1858]. 이 그래프는 극좌표(polar coordinates)에 그린 bar chart이며, 이름이 세 가지 있습니다. **coxcomb**, **rose**, 그리고 가장 정확한 이름인 **polar area diagram**입니다. 부채꼴이 무엇을 나타내는지는 셋째 이름에만 드러납니다. 이름에 든 area는 넓이라는 뜻인데, Nightingale은 값을 부채꼴의 넓이로 나타냈습니다. 이 장 뒷부분의 [Nightingale의 rose](#nightingales-rose)에서는 Nightingale이 쓴 숫자로 rose를 그리고, 원래 그래프와 어떻게 다른지 설명합니다.
+가장 오래된 통계 그래프 가운데 두 가지는 평면이 아니라 원에 그린 그래프입니다. gog에서는 이렇게 원에 그리는 공간을 `polar`라고 합니다. Playfair는 1801년에 펴낸 *Statistical Breviary*에서 오스만 제국의 영토를 보여 주려고 원을 부채꼴(sector) 여러 개로 나누었는데, 이것이 최초의 pie chart입니다 [@playfair1801]. Florence Nightingale은 1858년에 크림 반도에서 영국 군인들이 무엇 때문에 죽었는지를 그래프로 나타냈습니다 [@nightingale1858]. 이 그래프는 극좌표(polar coordinates)에 그린 bar chart이며, 이름이 세 가지 있습니다. **coxcomb**, **rose**, 그리고 가장 정확한 이름인 **polar area diagram**입니다. 부채꼴이 무엇을 나타내는지는 셋째 이름에만 드러납니다. 이름에 든 area는 넓이라는 뜻인데, Nightingale은 값을 부채꼴의 넓이로 나타냈습니다. 이 장 뒤쪽의 [Nightingale의 rose](#nightingales-rose) 부분에서는 Nightingale이 쓴 숫자로 rose를 그리고, 원래 그래프와 어떻게 다른지 설명합니다.
 
 원에 선으로 그린 그래프는 이름이 더 많습니다. **radar** plot, **spider** plot, **star** plot이라고 하며, 공학에서는 **Kiviat** diagram이라고도 합니다. rose나 pie chart와 마찬가지로, gog의 어휘에는 이런 이름의 단어가 없습니다. 어느 그래프든 마크(mark) 하나와 채널(channel) 한두 개를 쓰고 끝에 `polar()`를 붙이면 그려집니다. 이 장의 나머지에서는 이렇게 그리는 방법을 설명합니다.
 
@@ -230,7 +230,7 @@ data(iris_measurements) + area * mean + x(measurement) + y(cm) +
 
 네 바큇살이 모두 센티미터 단위의 같은 척도를 쓰므로, 윤곽선이 바큇살을 따라 멀리 뻗을수록 그 측정 항목의 길이가 깁니다. 윤곽선을 보면 먼저, 어느 종이든 꽃받침이 꽃잎보다 길다는 것이 눈에 들어옵니다.
 
-radar plot에도 rose와 같은 문제가 있습니다([원에 그리면 읽기 어려워지는 것](#what-a-circle-makes-harder-to-read)에서 자세히 설명합니다). 그래프를 보는 사람은 윤곽선이 둘러싼 넓이로 크기를 가늠하는데, 데이터에는 이 넓이를 나타내는 숫자가 없습니다. 게다가 범주의 순서를 바꾸면 이 넓이도 달라집니다. radar plot은 범주가 처음도 끝도 없이 주기를 이룰 때 쓰십시오. 곧은 축에 그리면 순서를 하나 골라야 하므로, 이런 범주를 잘못 나타내게 됩니다. 어느 범주의 값이 가장 큰지 알고 싶다면, 같은 문장을 고쳐 평면에 bar chart를 그리면 정확하게 알 수 있습니다. 문장에서 기본 단위 두 개만 바꾸면 됩니다. `area` 대신 `bar`를 쓰고, `polar()`를 뺍니다.
+radar plot에도 rose와 같은 문제가 있습니다([원에 그리면 읽기 어려워지는 것](#what-a-circle-makes-harder-to-read) 부분에서 자세히 설명합니다). 그래프를 보는 사람은 윤곽선이 둘러싼 넓이로 크기를 가늠하는데, 데이터에는 이 넓이를 나타내는 숫자가 없습니다. 게다가 범주의 순서를 바꾸면 이 넓이도 달라집니다. radar plot은 범주가 처음도 끝도 없이 주기를 이룰 때 쓰십시오. 곧은 축에 그리면 순서를 하나 골라야 하므로, 이런 범주를 잘못 나타내게 됩니다. 어느 범주의 값이 가장 큰지 알고 싶다면, 같은 문장을 고쳐 평면에 bar chart를 그리면 정확하게 알 수 있습니다. 문장에서 기본 단위 두 개만 바꾸면 됩니다. `area` 대신 `bar`를 쓰고, `polar()`를 뺍니다.
 
 ```{r}
 data(iris_measurements) + bar * mean + x(measurement) + y(cm) +
@@ -516,7 +516,7 @@ data(gm_all) + zone * bin(tiling = "hex") + x(gdp) + y(life) + polar()
 
 `bin(tiling = )`은 평면을 칸으로 나누는 방법을 정하는데, 구부린 평면은 어디서나 거리가 같은 평면이 아닙니다. 육각형으로 나누는 것은 모든 칸의 크기와 모양을 똑같이 하기 위해서입니다. 그런데 구부린 평면에는 그 크기를 잴 일정한 거리가 없습니다. 원의 바깥 둘레에서는 각도가 같은 만큼 달라져도, 중심 근처에서보다 거리가 더 멀기 때문입니다. 직사각형 칸은 구부려도 쓸 수 있습니다. 구부린 직사각형은 부채꼴이고, gog는 부채꼴을 그릴 수 있기 때문입니다. 거부 메시지에는 두 가지 방법이 나옵니다. tiling을 빼서 칸을 이런 부채꼴로 그리거나, `polar()`를 빼서 평면 그래프를 육각형으로 나누는 것입니다.
 
-어느 마크를 어느 좌표 공간에 그릴 수 있는지는 [조합표](combinations.qmd)의 Mark × Space 표에 한 페이지로 모두 정리되어 있습니다.
+어느 마크를 어느 좌표 공간에 그릴 수 있는지는 [조합표](combinations.qmd) 부록의 Mark × Space 표에 한 페이지로 모두 정리되어 있습니다.
 
 ## sunburst: 반지름으로 나타내는 깊이 {#the-sunburst-depth-is-the-radius}
 
@@ -531,7 +531,7 @@ peek(spending, n = 6)
 
 이 데이터에서 결측값(missing value)은 값을 모른다는 뜻이 아니라, 그 갈래가 거기서 끝난다는 뜻입니다. Rent는 더 작은 부분으로 나뉘지 않으므로 둘째 계층까지만 내려갑니다.
 
-왼쪽이 sunburst입니다. 오른쪽은 같은 나무 구조를 평면에 그린 icicle chart로, sunburst에서 계층마다 고리가 하나씩 있던 자리에 계층마다 행이 하나씩 있습니다. [부분으로 나눈 전체(partition)](partition.qmd#crossed-or-nested) 장에서도 이 데이터를 `group`과 `item`만으로 이렇게 그렸습니다.
+왼쪽이 sunburst입니다. 오른쪽은 같은 나무 구조를 평면에 그린 icicle chart로, sunburst에서 계층마다 고리가 하나씩 있던 자리에 계층마다 행이 하나씩 있습니다. 부분으로 나눈 전체(partition) 장의 [교차 방식인가, 내포 방식인가](partition.qmd#crossed-or-nested) 부분에서도 이 데이터를 `group`과 `item`만으로 이렇게 그렸습니다.
 
 ```{r}
 ((data(spending) + zone * partition(group, item, detail) + x(amount) +
@@ -561,7 +561,7 @@ data(spending) + zone * partition(group, item, detail) + y(amount) +
 
 거부 메시지에는 이 문장이 문법에는 맞지만 gog가 그리지 않는 문장이라는 설명과 함께, sunburst를 그리려면 `x(amount)`를 쓰라는 안내가 나옵니다.
 
-gog가 그리지 않는 그래프가 어떤 모양인지 보려면, `GOG_STRICT=0`으로 거부를 경고로 바꾸면 됩니다(언어마다 이 설정을 적는 줄은 [그래도 그리기](design-laws.qmd#drawing-it-anyway)에 있습니다). 아래 그래프는 이렇게 그렸습니다. 왼쪽은 같은 문장에서 `polar()`를 뺀 그래프로, gog가 그대로 그립니다. 금액이 높이를 나누고, 계층은 왼쪽에서 오른쪽으로 놓입니다. 오른쪽은 `polar()`가 이 그래프를 원으로 구부린 것입니다.
+gog가 그리지 않는 그래프가 어떤 모양인지 보려면, `GOG_STRICT=0`으로 거부를 경고로 바꾸면 됩니다(언어마다 이 설정을 적는 줄은 [그래도 그리기](design-laws.qmd#drawing-it-anyway) 부분에 있습니다). 아래 그래프는 이렇게 그렸습니다. 왼쪽은 같은 문장에서 `polar()`를 뺀 그래프로, gog가 그대로 그립니다. 금액이 높이를 나누고, 계층은 왼쪽에서 오른쪽으로 놓입니다. 오른쪽은 `polar()`가 이 그래프를 원으로 구부린 것입니다.
 
 ```{r}
 #| echo: false
@@ -599,7 +599,7 @@ Housing은 앞의 그래프에서는 원의 절반을, 여기서는 3분의 1을
 
 가장 바깥 고리를 보십시오. Utilities와 Car 바깥에는 칠한 부분이 있고, 다른 항목 바깥은 비어 있습니다. 셋째 계층이 있는 항목이 이 두 항목뿐이기 때문입니다. 실제 계층 구조에서는 바깥 고리가 이렇게 들쭉날쭉한 경우가 흔합니다. 문장 때문이 아니라 결측값 때문입니다.
 
-노드가 몇 번째 고리에 있는지를 **깊이**(depth)라고 하며, 반지름 축에는 이 깊이가 들어 있습니다. 그룹은 1에서 2까지, 항목은 2에서 3까지, 세부 항목은 3에서 4까지의 고리를 채웁니다. `partition`은 깊이를 계산해 `depth`라는 열을 새로 만듭니다. [pie chart](#the-pie-where-you-put-the-category)에서 `count`가 만든 `count` 열을 `y(count)`로 적은 것과 같습니다. 여러분의 데이터에는 없던 열이지만 다른 열처럼 연결할 수 있습니다([변환이 만드는 열](transforms.qmd#columns-a-transform-writes)). 이 열을 `y`에 연결하면 반지름 축에 무엇을 놓을지 직접 정할 수 있습니다. 또 첫 고리보다 아래에서 시작하도록 범위를 정하면, 원의 한가운데에 구멍(hole)이 생깁니다.
+노드가 몇 번째 고리에 있는지를 **깊이**(depth)라고 하며, 반지름 축에는 이 깊이가 들어 있습니다. 그룹은 1에서 2까지, 항목은 2에서 3까지, 세부 항목은 3에서 4까지의 고리를 채웁니다. `partition`은 깊이를 계산해 `depth`라는 열을 새로 만듭니다. [pie chart: 범주를 어디에 두는가](#the-pie-where-you-put-the-category) 부분에서 `count`가 만든 `count` 열을 `y(count)`로 적은 것과 같습니다. 여러분의 데이터에는 없던 열이지만 다른 열처럼 연결할 수 있습니다([변환이 만드는 열](transforms.qmd#columns-a-transform-writes)). 이 열을 `y`에 연결하면 반지름 축에 무엇을 놓을지 직접 정할 수 있습니다. 또 첫 고리보다 아래에서 시작하도록 범위를 정하면, 원의 한가운데에 구멍(hole)이 생깁니다.
 
 ```{r}
 data(spending) + zone * partition(group, item, detail) + x(amount) +
@@ -642,7 +642,7 @@ data(spending) + zone * partition(group, item, detail) + x(amount) +
 
 *"spending 데이터에서: group, item, detail로 나누는 partition으로 도출한 zone, x는 amount, y는 0부터 4까지의 depth, color는 depth별, polar 공간에서, 그 옆에 viridis 팔레트로 칠한 같은 그래프."*
 
-sunburst에서는 이 색이 나타내는 것을 반지름으로 이미 알 수 있으므로, 색을 칠해도 새로 알게 되는 것은 없습니다. 보통은 그대로 `color(group)`을 씁니다. `color(depth)`는 읽기를 도울 때 씁니다. 중심에서부터 고리를 세지 않아도 노드가 몇 번째 고리에 있는지 알 수 있기 때문입니다. 뒤의 [노드에 이름 적기](#naming-the-nodes)에서 보듯이, `text` 레이어에 `label(depth)`를 쓰면 노드마다 고리 번호를 적을 수도 있습니다.
+sunburst에서는 이 색이 나타내는 것을 반지름으로 이미 알 수 있으므로, 색을 칠해도 새로 알게 되는 것은 없습니다. 보통은 그대로 `color(group)`을 씁니다. `color(depth)`는 읽기를 도울 때 씁니다. 중심에서부터 고리를 세지 않아도 노드가 몇 번째 고리에 있는지 알 수 있기 때문입니다. 뒤의 [노드에 이름 적기](#naming-the-nodes) 부분에서 보듯이, `text` 레이어에 `label(depth)`를 쓰면 노드마다 고리 번호를 적을 수도 있습니다.
 
 ## donut: 계층이 하나뿐인 나무 구조 {#the-donut-one-level-is-still-a-tree}
 
@@ -724,4 +724,4 @@ Housing에는 자기 값도 있고, 값이 있는 자식도 있습니다. 이 �
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-polar 공간은 축을 구부릴 뿐, 축은 그대로 있습니다. 다음 장의 [구역으로 채운 패널(nest)](nest.qmd)에는 축이 없습니다. nest는 패널을 여러 구역으로 빈틈없이 나누고, 구역의 넓이로 측정값을 나타냅니다. treemap은 이렇게 그린 그래프로, 전체에서 각 부분이 차지하는 비율을 보여 줍니다.
+polar 공간은 축을 구부릴 뿐, 축은 그대로 있습니다. 다음 [구역으로 채운 패널(nest)](nest.qmd) 장에서 다루는 공간에는 축이 없습니다. nest는 패널을 여러 구역으로 빈틈없이 나누고, 구역의 넓이로 측정값을 나타냅니다. treemap은 이렇게 그린 그래프로, 전체에서 각 부분이 차지하는 비율을 보여 줍니다.

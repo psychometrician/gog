@@ -80,7 +80,7 @@ data(quarterly) + x(year) + y(sales) +
 
 빨간 band가 어디까지 칠해졌는지 보십시오. 패널의 맨 위와 맨 아래에 정확히 닿아 있습니다. `ribbon`으로는 이렇게 그릴 수 없습니다. ribbon의 경계는 데이터로 정해지므로, 여러분이 넣은 값까지만 칠해집니다. 패널 맨 위에 닿을 만큼 큰 값을 넣으면, 축의 범위가 그 값까지 넓어집니다. 그러면 강조하려고 칠한 band 때문에 강조하려던 그래프가 바뀌어 버립니다.
 
-ribbon에는 `start`/`end` 짝도 쓸 수 없습니다. ribbon 장의 [미리 계산해 둔 band](ribbon.qmd#a-pre-computed-band)에서 쓴 `score_band` 데이터에는 시험의 원점수마다 행이 하나씩 있고, 95% band의 두 끝이 `lower`와 `upper`에 들어 있습니다.
+ribbon에는 `start`/`end` 짝도 쓸 수 없습니다. ribbon 장의 [미리 계산해 둔 band](ribbon.qmd#a-pre-computed-band) 부분에서 쓴 `score_band` 데이터에는 시험의 원점수마다 행이 하나씩 있고, 95% band의 두 끝이 `lower`와 `upper`에 들어 있습니다.
 
 ```{r}
 #| echo: false
@@ -106,7 +106,7 @@ data(score_band) + ribbon * bounds(start = lower, end = upper) + x(score) +
   style(color = "indianred")
 ```
 
-메시지에는 세 가지 방법이 나옵니다. 위의 ribbon처럼 `bounds(lower, upper)`를 그대로 쓸 수 있습니다. 경기 침체 기간처럼 칠하려는 것이 직사각형이라면 `zone`을 씁니다. 다른 축을 따라 그리는 whisker가 필요하고 행마다 `y`에도 자리가 있다면, [두 축에 그리는 오차 막대](interval.qmd#error-bars-in-both-directions)처럼 `interval`을 씁니다.
+메시지에는 세 가지 방법이 나옵니다. 위의 ribbon처럼 `bounds(lower, upper)`를 그대로 쓸 수 있습니다. 경기 침체 기간처럼 칠하려는 것이 직사각형이라면 `zone`을 씁니다. 다른 축을 따라 그리는 whisker가 필요하고 행마다 `y`에도 자리가 있다면, [두 축에 그리는 오차 막대](interval.qmd#error-bars-in-both-directions) 부분에서처럼 `interval`을 씁니다.
 
 이 짝의 이름을 `left`와 `right`가 아니라 `start`와 `end`로 정한 데는 이유가 있습니다. 왼쪽과 오른쪽은 화면에서만 정해지는 방향입니다. 이 문법에서는 어느 열을 어느 위치에 연결(binding)했는지로 방향을 정하므로, [polar](../polar.qmd) 좌표에서 `x`를 각도로 그릴 때도 이 이름은 그대로 뜻이 통합니다.
 
@@ -138,7 +138,7 @@ data(quarterly) + x(year) + y(sales) +
   line
 ```
 
-첫째 짝은 언제나 잰 값이 놓이는 축의 경계를 정하며, 여기서는 그 축이 `y`입니다. `x`를 따라 값을 재는 그래프에서는 같은 첫째 짝이 왼쪽과 오른쪽 변을 정합니다. 다음 부분의 [일정표](#which-axis-the-pair-bounds-a-schedule)가 그런 그래프입니다.
+첫째 짝은 언제나 잰 값이 놓이는 축의 경계를 정하며, 여기서는 그 축이 `y`입니다. `x`를 따라 값을 재는 그래프에서는 같은 첫째 짝이 왼쪽과 오른쪽 변을 정합니다. 다음 [짝으로 경계를 정하는 축: 일정표](#which-axis-the-pair-bounds-a-schedule) 부분의 일정표가 그런 그래프입니다.
 
 이처럼 기본 단위(atom) 하나로, 강조 표시에 필요한 세 모양을 모두 그릴 수 있습니다. 가로로 칠한 band, 세로로 칠한 band, 두 축에서 모두 경계를 정한 직사각형입니다. 어느 모양이 그려질지는 여러분이 적은 짝에 따라 정해지므로, 모양마다 기본 단위를 따로 둘 필요가 없습니다.
 
@@ -167,7 +167,7 @@ data(schedule) + zone * bounds(begin, finish) + y(task) +
 
 막대 하나하나는 데이터의 행 하나로 그린 `zone`이고, 막대의 높이는 그 작업이 차지하는 자리입니다. 여기서 zone은 무언가의 뒤에 칠한 강조 표시가 아니라 데이터 자체이므로, `opacity = 1`로 진하게 칠했습니다. zone은 따로 정하지 않으면 자리를 꽉 채웁니다. `gap = 0.2`는 작업마다 자리의 5분의 1을 비워 두므로, 막대 그래프의 막대처럼 막대가 서로 떨어집니다([막대 옆의 빈 공간](bar.qmd#the-gap-beside-each-bar)).
 
-일정표에는 첫째 짝만 적었습니다. 범주형 축에도 둘째 짝을 적을 수 있으며, 이때 둘째 짝의 숫자는 열의 값이 아니라 자리 사이의 위치입니다. 단위를 잘못 적으면 어떻게 되는지는 [거부하는 문장](#what-it-refuses)에서 볼 수 있습니다.
+일정표에는 첫째 짝만 적었습니다. 범주형 축에도 둘째 짝을 적을 수 있으며, 이때 둘째 짝의 숫자는 열의 값이 아니라 자리 사이의 위치입니다. 단위를 잘못 적으면 어떻게 되는지는 [거부하는 문장](#what-it-refuses) 부분에서 볼 수 있습니다.
 
 `bounds()`의 앞 두 인수는 화면의 아래와 위가 아니라 측정값 축의 경계를 정합니다. 이 그래프를 그릴 수 있는 것은 이 때문입니다. gog는 화면이 어느 방향인지는 따지지 않고, 축마다 어떤 열이 놓였는지를 봅니다. 여기서는 `y`에 범주형 열이 있으므로, `y`는 **자리**(slot)로 나뉩니다. 자리란 축에서 범주 하나가 차지하는 부분입니다. 그러면 잰 값은 `x`에 놓을 수밖에 없습니다. [`bar`](bar.qmd)의 방향도 같은 규칙으로 정합니다. 위치 하나에는 범주형 열을, 다른 하나에는 잰 값을 놓으면, 두 열의 종류에 따라 방향이 정해집니다. 그래서 gog에서는 ggplot2의 `coord_flip()` 같은 것을 따로 쓸 일이 없습니다.
 
@@ -263,7 +263,7 @@ data(candles) + x(session) +
 
 가격이 거래일마다 내리기만 한 주처럼, 두 값 가운데 하나만 있는 데이터도 있습니다. 이런 데이터에서는 gog가 문장을 거부하며, `palette()`가 "up"을 적었지만 `dir`에는 그런 범주가 없다고 알립니다. 이럴 때는 두 값을 모두 포함하는 순서를 `dir`에 정해 두십시오([범주의 순서 정하기](../data.qmd#declaring-the-order-of-categories)). 순서를 정해 두면, 그 값인 행이 없더라도 `up`은 `dir`의 범주가 됩니다. 그러면 어느 주의 데이터든 같은 문장으로 그릴 수 있습니다.
 
-이 거래일은 2026년 3월 2일 월요일부터 3월 19일 목요일까지의 평일입니다. 지금까지의 그래프는 모두 거래일마다 같은 크기의 자리를 둡니다. `session`이 글자로 된 열이기 때문입니다. 그래서 대부분의 주가 차트처럼 주말에는 자리가 따로 없습니다. `day`에는 같은 거래일이 날짜로 들어 있고, 날짜 열에는 달력 축을 그립니다. CSV 파일에는 어느 열이 날짜인지 기록할 수 없으므로, 데이터를 읽은 뒤 `day`를 날짜로 바꾸어야 합니다. 그 방법은 [날짜](../book-data.qmd#a-date)에서 설명합니다. 달력 축에서는 막대와 마찬가지로, 두 날짜 사이의 가장 짧은 간격이 몸통 하나의 자리가 되며, 여기서는 하루입니다([척도](../scales.qmd#marks-on-a-date-axis)). 그래서 주말은 비어 있습니다.
+이 거래일은 2026년 3월 2일 월요일부터 3월 19일 목요일까지의 평일입니다. 지금까지의 그래프는 모두 거래일마다 같은 크기의 자리를 둡니다. `session`이 글자로 된 열이기 때문입니다. 그래서 대부분의 주가 차트처럼 주말에는 자리가 따로 없습니다. `day`에는 같은 거래일이 날짜로 들어 있고, 날짜 열에는 달력 축을 그립니다. CSV 파일에는 어느 열이 날짜인지 기록할 수 없으므로, 데이터를 읽은 뒤 `day`를 날짜로 바꾸어야 합니다. 그 방법은 [날짜](../book-data.qmd#a-date) 부분에서 설명합니다. 달력 축에서는 막대와 마찬가지로, 두 날짜 사이의 가장 짧은 간격이 몸통 하나의 자리가 되며, 여기서는 하루입니다([척도](../scales.qmd#marks-on-a-date-axis)). 그래서 주말은 비어 있습니다.
 
 ```{r}
 data(candles) + x(day) +
@@ -314,7 +314,7 @@ peek(gm_all)
 | `zone * bin` | 두 축을 구간으로 나누어, 칸마다 든 행의 개수를 heatmap에서 그 칸의 색으로 나타낸 것 |
 | `surface * bin` | 같은 두 축을 나누고, 칸마다 든 행의 개수를 [정육면체(cube)](../space.qmd) 안에 그린 곡면(sheet)의 높이로 나타낸 것 |
 
-칸마다 든 행의 개수를 색 대신 높이로 나타낼 수도 있습니다. 마크를 `bar`로 바꾸고 `space()`를 더하면, 칸마다 막대가 하나씩 따로 정육면체 안에 그려집니다. 정육면체 안에서는 막대가 셋째 축을 따라 높이를 나타내므로, `bin`은 나머지 두 축을 나눕니다. [3차원 histogram](../space.qmd#the-3-d-histogram) 부분에서는 heatmap과 이 막대를 차례로 그리고, 둘이 무엇을 보여 주는지 비교합니다. 표의 마지막 행인 `surface * bin`은 막대 대신 칸의 높이를 곡면 하나로 이어 그립니다. [`surface`](surface.qmd#transforms-it-takes) 장에서는 `iris_flowers` 데이터로 이런 곡면을 그립니다.
+칸마다 든 행의 개수를 색 대신 높이로 나타낼 수도 있습니다. 마크를 `bar`로 바꾸고 `space()`를 더하면, 칸마다 막대가 하나씩 따로 정육면체 안에 그려집니다. 정육면체 안에서는 막대가 셋째 축을 따라 높이를 나타내므로, `bin`은 나머지 두 축을 나눕니다. [3차원 histogram](../space.qmd#the-3-d-histogram) 부분에서는 heatmap과 이 막대를 차례로 그리고, 둘이 무엇을 보여 주는지 비교합니다. 표의 마지막 행인 `surface * bin`은 막대 대신 칸의 높이를 곡면 하나로 이어 그립니다. surface 장의 [함께 쓸 수 있는 변환](surface.qmd#transforms-it-takes) 부분에서는 `iris_flowers` 데이터로 이런 곡면을 그립니다.
 
 heatmap을 그린 문장에는 설명할 것이 세 가지 있습니다. `bin`은 두 축을 모두 구간으로 나누었고, 행의 개수는 색으로 나타났으며, 색을 정하는 `color()`는 여러분이 직접 적을 수도 있습니다.
 
@@ -373,7 +373,7 @@ data(gm_all) + zone * bin(8) + x(gdp, scale = "log") + y(life) +
 
 로그 척도가 그대로 적용된다는 점에 주목하십시오. `bin`은 로그 척도의 축을 같은 간격으로 나누므로, 화면에서는 칸의 폭이 모두 같습니다. 하지만 달러로 따지면 오른쪽 칸이 왼쪽 칸보다 훨씬 넓은 범위를 담습니다. 값이 몇백 달러부터 10만 달러까지 퍼져 있을 때는 이렇게 나누는 것이 알맞습니다. 나라-연도의 77%가 1만 달러 미만이며, 로그 척도의 축에서는 이 범위가 축 폭의 절반이 넘는 자리를 차지합니다.
 
-이 칸들은 `opacity`를 적지 않았는데도 불투명하게 칠해집니다. 장 첫머리의 목표 band처럼 여러분이 직접 놓는 zone은 기본값이 연한 색이어서, 그 아래의 눈금선과 다른 레이어가 비쳐 보입니다. `bin`이 나눈 칸은 네 변이 모두 데이터에서 정해지고, 칸의 색이 개수를 나타냅니다. 그래서 기본값이 불투명한 색이며, 칸 아래의 눈금선이 비쳐 보이지 않습니다. 두 기본값은 [설정할 수 있는 것](#what-you-can-set)에서 설명합니다.
+이 칸들은 `opacity`를 적지 않았는데도 불투명하게 칠해집니다. 장 첫머리의 목표 band처럼 여러분이 직접 놓는 zone은 기본값이 연한 색이어서, 그 아래의 눈금선과 다른 레이어가 비쳐 보입니다. `bin`이 나눈 칸은 네 변이 모두 데이터에서 정해지고, 칸의 색이 개수를 나타냅니다. 그래서 기본값이 불투명한 색이며, 칸 아래의 눈금선이 비쳐 보이지 않습니다. 두 기본값은 [설정할 수 있는 것](#what-you-can-set) 부분에서 설명합니다.
 
 ## 육각형으로 나눈 mesh {#hexagons-the-other-mesh}
 
@@ -504,7 +504,7 @@ data(iris_flowers) + zone * density(adjust = 1.6) +
 
 *"iris flowers에서: 24개 지점의 density로 도출한 zone, x는 sepal length, y는 petal length, viridis 팔레트로, 그 옆에 density로 도출한 zone, x는 sepal length, y는 petal length, viridis 팔레트로."*
 
-왼쪽 heatmap은 칸이 23 × 23개이고 파일 크기는 약 77 KB입니다. 오른쪽은 칸이 63 × 63개이고 약 545 KB입니다. 파일 크기는 `places`의 제곱에 비례해 커집니다. 지점이 128개면 약 2.2 MB이고, 이변량 밀도에 쓸 수 있는 가장 큰 값인 256개면 약 9 MB입니다. 그러니 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리십시오. `density`가 마크마다 쓰는 지점 개수의 기본값은 [지점 개수 정하기](../counting.qmd#how-many-places-places)에 모두 정리해 두었습니다.
+왼쪽 heatmap은 칸이 23 × 23개이고 파일 크기는 약 77 KB입니다. 오른쪽은 칸이 63 × 63개이고 약 545 KB입니다. 파일 크기는 `places`의 제곱에 비례해 커집니다. 지점이 128개면 약 2.2 MB이고, 이변량 밀도에 쓸 수 있는 가장 큰 값인 256개면 약 9 MB입니다. 그러니 칸이 너무 커서 읽기 어려울 때만 `places`를 늘리십시오. `density`의 형태마다 쓰는 지점 개수의 기본값은 [지점 개수 정하기: `places`](../counting.qmd#how-many-places-places) 부분에 모두 정리해 두었습니다.
 
 같은 이변량 밀도를 칸의 색 대신 선으로 나타내면, [`path * density`](path.qmd#the-contour-path-density)로 그린 밀도의 등고선이 됩니다. 두 그래프의 차이는 `bar * bin`과 `line * bin`의 차이와 같습니다. 모양은 마크가 정하고, 변환은 그대로입니다.
 
@@ -588,7 +588,7 @@ data(maunga_whau) + zone * contour + x(east) + y(north) +
   color(elevation) + style(color = "black")
 ```
 
-[행의 순서대로 잇는 선(path)](path.qmd#contours-of-a-measured-value-path-contour) 장에서는 `path * contour`와 `style(color = )`로 이 칠한 부분 위에 검은 선을 긋습니다.
+[측정값의 등고선: `path * contour`](path.qmd#contours-of-a-measured-value-path-contour) 부분에서는 `style(color = )`로 이 칠한 부분 위에 검은 선을 긋습니다.
 
 ## 축이 이미 나눈 칸: tile plot {#cells-the-axes-already-made-the-tile-plot}
 
@@ -612,7 +612,7 @@ data(six_weeks) + zone + x(week) + y(weekday) + color(orders) +
 
 이런 그래프를 **tile plot**이라고 하며, 여기서 그린 형태는 calendar heatmap이라고 합니다. 문장은 `zone + x + y + color`가 전부입니다. 하루 주문 수 42개에는 주에 따른 경향과 요일에 따른 경향이 함께 들어 있습니다. 숫자를 죽 늘어놓기만 해서는 어느 경향도 보이지 않지만, 주는 가로로, 요일은 세로로 놓으면 두 경향이 따로 보입니다. 세로줄끼리 비교하면 주에 따른 경향이 보입니다. Week 4의 세로줄이 가장 옅으며, 주문이 가장 적은 주입니다. 가로줄끼리 비교하면 요일에 따른 경향이 보입니다. Thu 줄이 전체적으로 가장 진하고, Fri 줄이 가장 옅습니다. 가장 진한 칸과 가장 옅은 칸은 두 경향이 같은 쪽으로 겹친 곳입니다. 가장 진한 칸은 Week 6의 Thu이고, 가장 옅은 칸은 Week 4의 Fri와 Sat입니다.
 
-tile plot이 따르는 규칙은 간단합니다. 범주는 자리를 차지하고, 연속형 값은 축 위의 한 점에 놓입니다. 점에는 폭이 없으므로, 두 위치에 모두 연속형 열이 있으면 `bin` 같은 변환으로 변을 만들기 전에는 zone의 경계를 정할 것이 없습니다. tile plot을 그리는 데는 새로운 것이 하나도 필요하지 않았습니다. 어휘(kernel)에 새로 넣은 마크도, 변환도, 채널도 없습니다. 날짜도 자리를 차지하며, 가로세로 일정한 간격으로 잰 숫자도 마찬가지입니다. [candlestick](#the-candlestick)과 [간격이 일정한 숫자](#a-grid-of-numbers)에서 그 예를 볼 수 있습니다.
+tile plot이 따르는 규칙은 간단합니다. 범주는 자리를 차지하고, 연속형 값은 축 위의 한 점에 놓입니다. 점에는 폭이 없으므로, 두 위치에 모두 연속형 열이 있으면 `bin` 같은 변환으로 변을 만들기 전에는 zone의 경계를 정할 것이 없습니다. tile plot을 그리는 데는 새로운 것이 하나도 필요하지 않았습니다. 어휘(kernel)에 새로 넣은 마크도, 변환도, 채널도 없습니다. 날짜도 자리를 차지하며, 가로세로 일정한 간격으로 잰 숫자도 마찬가지입니다. [candlestick](#the-candlestick)과 [간격이 일정한 숫자](#a-grid-of-numbers) 부분에서 그 예를 볼 수 있습니다.
 
 ### 구간으로 나누는 `bin`과 행을 세는 `count` {#bin-cuts-count-tallies}
 
@@ -646,7 +646,7 @@ data(iris_predicted) + zone * count + x(actual) + y(predicted) +
 
 대각선 위의 밝은 칸이 바르게 예측한 꽃입니다. setosa는 50송이 모두, versicolor는 44송이, virginica는 49송이입니다. 대각선 밖에서는 versicolor 6송이를 virginica로, virginica 1송이를 versicolor로 예측했습니다. 나머지 칸에는 꽃이 하나도 없으므로 칠하지 않습니다.
 
-위 문장에는 `bin`이 필요하지 않았습니다. `bin`은 연속형 축을 칸으로 나누어, 그 안에서 행을 셀 수 있게 합니다. 범주 축은 이미 나뉘어 있으므로 `count`는 행을 세기만 하면 됩니다. `bar * bin`과 `bar * count`도 축 하나에서 같은 규칙을 따르며, 여기서는 두 축이 모두 이 규칙을 따릅니다. 그래서 한 변환을 써야 할 자리에 다른 변환을 쓰면, 거부 메시지에 써야 할 변환이 나옵니다. 값의 간격이 일정하지 않은 연속형 축에 `zone * count`를 쓰면 메시지에 `bin`이 나오고, 두 축이 모두 범주 축일 때 `zone * bin`을 쓰면 `count`가 나옵니다.
+위 문장에 쓰지 않은 변환을 눈여겨보십시오. `bin`은 연속형 축을 칸으로 나누어, 그 안에서 행을 셀 수 있게 합니다. 범주 축은 이미 나뉘어 있으므로 `count`는 행을 세기만 하면 됩니다. `bar * bin`과 `bar * count`도 축 하나에서 같은 규칙을 따르며, 여기서는 두 축이 모두 이 규칙을 따릅니다. 그래서 한 변환을 써야 할 자리에 다른 변환을 쓰면, 거부 메시지에 써야 할 변환이 나옵니다. 값의 간격이 일정하지 않은 연속형 축에 `zone * count`를 쓰면 메시지에 `bin`이 나오고, 두 축이 모두 범주 축일 때 `zone * bin`을 쓰면 `count`가 나옵니다.
 
 bar chart에서는 위치 하나에 범주형 열을 놓고, tile plot에서는 두 위치에 모두 놓습니다. 범주형 열을 놓은 위치가 하나 더 있어서 달라지는 것은 개수를 어디에 나타내는지뿐입니다. 막대(bar)에는 개수를 나타낼 길이가 있으므로, `bar * count`로 그리면 개수가 y축에 놓입니다. tile plot은 두 위치를 모두 범주가 차지하므로, `zone * count`로 그리면 개수가 `color`에 놓이고 범례의 제목은 Count가 됩니다.
 
@@ -661,7 +661,7 @@ data(winds) + zone * proportion + x(direction) + y(season) +
 
 이 비율은 모든 행에 대한 비율이며, 그래프의 가로줄 하나나 세로줄 하나에 대한 비율이 아닙니다. 실제 범주별 합계로 나눈 혼동 행렬을 그리려면 분모가 달라야 합니다. `proportion`은 언제나 데이터 전체로 나누므로, 범주별 비율은 R, Python, Julia, JavaScript에서 직접 계산해 두고 그 값을 tile plot으로 그립니다.
 
-구간으로 나눈 mesh에도 `proportion`을 같은 방법으로 쓸 수 있습니다. `bin`과 함께 쓰면 heatmap의 개수가 전체에 대한 비율로 바뀌며, 이 그래프는 [상대빈도(relative frequency) histogram](../counting.qmd#normalizing-something-other-than-a-tally)에 축이 하나 더 있는 것과 같습니다. 아래 그래프에서는 [구간으로 나눈 칸: heatmap](#cells-cut-from-the-data-the-heatmap)에서 살펴본 `gm_all` 데이터를 씁니다.
+구간으로 나눈 mesh에도 `proportion`을 같은 방법으로 쓸 수 있습니다. `bin`과 함께 쓰면 heatmap의 개수가 전체에 대한 비율로 바뀌며, 이 그래프는 [상대빈도(relative frequency) histogram](../counting.qmd#normalizing-something-other-than-a-tally)에 축이 하나 더 있는 것과 같습니다. 아래 그래프에서는 [구간으로 나눈 칸: heatmap](#cells-cut-from-the-data-the-heatmap) 부분에서 살펴본 `gm_all` 데이터를 씁니다.
 
 ```{r}
 data(gm_all) + zone * bin(20) * proportion + x(gdp, scale = "log") + y(life) +
@@ -694,7 +694,7 @@ data(winds) + zone * mean + x(direction) + y(season) + color(speed) +
 
 앞 부분에서 그린 `zone * count`와 비교해 보십시오. 문장의 모양은 같으며, `count` 대신 `mean`을 썼고 연결이 하나 더 있을 뿐입니다. `count`를 쓴 문장에는 요약할 열이 없으므로, gog는 행을 세어 그 개수를 `count`라는 새 열에 씁니다. `mean`을 쓴 문장에는 요약할 열이 하나 있으며, 그 열은 `color(speed)`로 적었습니다. 요약 변환 여섯 가지(`sum`, `mean`, `median`, `max`, `min`, `quantile`)는 모두 이렇게 칸마다 열 하나를 요약하며, 요약한 값은 그 열에 다시 들어갑니다.
 
-요약한 값이 그 열에 다시 들어가므로, 요약할 열은 측정값을 나타내는 채널에 적습니다. 막대에서는 연속형 열이 있는 축이 이 채널입니다. `bar * mean + x(continent) + y(life)`에서는 이 축이 `y`이므로, `y(life)`로 요약할 열을 정하고 막대마다 높이가 그 대륙의 `life` 평균이 됩니다. zone에서는 두 위치가 이미 쓰였으므로, [heatmap](#cells-cut-from-the-data-the-heatmap)에서 본 것처럼 측정값을 `color`로 나타냅니다. 위의 문장에서는 `color(speed)`로 요약할 열을 정하고, 칸마다 색이 그 방향과 계절의 `speed` 평균이 됩니다.
+요약한 값이 그 열에 다시 들어가므로, 요약할 열은 측정값을 나타내는 채널에 적습니다. 막대에서는 연속형 열이 있는 축이 이 채널입니다. `bar * mean + x(continent) + y(life)`에서는 이 축이 `y`이므로, `y(life)`로 요약할 열을 정하고 막대마다 높이가 그 대륙의 `life` 평균이 됩니다. zone에서는 두 위치가 이미 쓰였으므로, [구간으로 나눈 칸: heatmap](#cells-cut-from-the-data-the-heatmap) 부분에서 본 것처럼 측정값을 `color`로 나타냅니다. 위의 문장에서는 `color(speed)`로 요약할 열을 정하고, 칸마다 색이 그 방향과 계절의 `speed` 평균이 됩니다.
 
 규칙을 모두 정리하면 간단합니다. 요약 변환은 측정값을 나타내지 않는 위치를 모두 써서 행을 묶고, 측정값을 나타내는 채널에 적은 열을 값 하나로 줄입니다. 그래서 `bar * mean + x(continent) + y(life)`는 `x`로 묶습니다. [가로 막대](bar.qmd#horizontal-bars)를 그리는 `bar * mean + x(life) + y(continent)`는 `y`로 묶습니다. zone은 `color`로 값을 나타내므로 두 위치로 모두 묶습니다. [정육면체](../space.qmd) 안에서는 막대가 `z`로 값을 나타내므로, 나머지 두 위치로 모두 묶습니다. 요약 변환은 [행을 집단으로 나누는 채널](../transforms.qmd#one-variable-or-two)로도 행을 묶습니다. [`bar * mean * dodge + x(continent) + y(life) + color(era)`](bar.qmd#grouped-bars-side-by-side)는 대륙과 시대의 조합마다 평균을 하나씩 구해 막대를 나란히 그립니다.
 
@@ -712,15 +712,15 @@ data(titanic) + zone * sum * proportion + x(class) + y(survived) + color(n) +
 
 *"titanic에서: sum과 proportion으로 도출한 zone, x는 class, y는 survived, color는 n별."*
 
-범례의 숫자가 이제 배에 탄 사람 전체에 대한 비율이므로, 범례의 제목은 Proportion입니다. `sum`이 더할 열은 여전히 `color(n)`으로 적습니다. 가장 진한 칸은 살아남지 못한 승무원(Crew, No)의 칸입니다. 비율은 0.306으로, 배에 탄 사람 10명 가운데 약 3명입니다. [정육면체(space)](../space.qmd#counts-already-in-the-table) 장에서는 같은 데이터를 `bar * sum`과 `z(n)`으로 3차원 막대로 그립니다. 거기서는 막대가 서로 가리지 않도록 보는 각도를 골라야 하지만, 이 tile plot에서는 여덟 칸이 한눈에 보입니다.
+범례의 숫자가 이제 배에 탄 사람 전체에 대한 비율이므로, 범례의 제목은 Proportion입니다. `sum`이 더할 열은 여전히 `color(n)`으로 적습니다. 가장 진한 칸은 살아남지 못한 승무원(Crew, No)의 칸입니다. 비율은 0.306으로, 배에 탄 사람 10명 가운데 약 3명입니다. 정육면체(space) 장의 [데이터에 이미 들어 있는 개수](../space.qmd#counts-already-in-the-table) 부분에서는 같은 데이터를 `bar * sum`과 `z(n)`으로 3차원 막대로 그립니다. 거기서는 막대가 서로 가리지 않도록 보는 각도를 골라야 하지만, 이 tile plot에서는 여덟 칸이 한눈에 보입니다.
 
-요약할 열 없이 `mean`만 쓰면, gog는 열을 짐작해서 정하지 않고 문장을 거부합니다. 메시지에는 요약할 열을 적으라는 안내가 나오며, 이 거부는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+요약할 열 없이 `mean`만 쓰면, gog는 열을 짐작해서 정하지 않고 문장을 거부합니다. 메시지에는 요약할 열을 적으라는 안내가 나오며, 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
-요약 변환에는 요약한 값을 넣을 칸도 있어야 합니다. 요약 변환 여섯 가지는 값을 계산할 뿐 축을 나누지는 않으므로, 축마다 놓인 열이 이미 자리를 차지하고 있어야 합니다. 범주와 날짜, 그리고 [간격이 일정한 숫자](#a-grid-of-numbers)가 자리를 차지합니다. 그렇지 않을 때 gog가 거부하는 문장과, 그 문장을 고치는 두 가지 방법은 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+요약 변환에는 요약한 값을 넣을 칸도 있어야 합니다. 요약 변환 여섯 가지는 값을 계산할 뿐 축을 나누지는 않으므로, 축마다 놓인 열이 이미 자리를 차지하고 있어야 합니다. 범주와 날짜, 그리고 [간격이 일정한 숫자](#a-grid-of-numbers)가 자리를 차지합니다. 그렇지 않을 때 gog가 거부하는 문장과, 그 문장을 고치는 두 가지 방법은 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
 ### 구간으로 나눈 뒤 요약한 칸: 요약 heatmap {#cells-cut-then-summarized-the-summary-heatmap}
 
-앞의 두 부분에서는 축이 이미 나눈 칸을 썼습니다. 이 부분과 다음 부분에서는 문장에 다시 `bin`을 씁니다. 기대수명은 소득과 시간에 따라 함께 어떻게 달라질까요? 1인당 GDP(gdp)의 값은 간격이 일정하지 않으므로, 이 축에는 아직 칸이 없습니다. `bin`은 주어진 연속형 축을 모두 나누므로 `year`도 함께 나누고, `mean`으로 칸마다 평균을 구합니다.
+앞의 두 부분에서는 축이 이미 나눈 칸을 썼습니다. 이 부분과 다음 부분에서는 문장에 다시 `bin`을 씁니다. 기대수명은 소득과 시간에 따라 함께 어떻게 달라질까요? `gdp`의 값은 간격이 일정하지 않으므로, 이 축에는 아직 칸이 없습니다. `bin`은 주어진 연속형 축을 모두 나누므로 `year`도 함께 나누고, `mean`으로 칸마다 평균을 구합니다.
 
 ```{r}
 data(gm_all) + zone * bin(12) * mean + x(year) + y(gdp, scale = "log") +
@@ -791,7 +791,7 @@ data(gm_all) + zone * bin(20) + y(life) + x(continent) + palette("viridis")
 
 ### 자리 하나: 세로줄 강조 표시 {#one-slot-a-column-highlight}
 
-아래 그래프는 [구간으로 나누는 `bin`과 행을 세는 `count`](#bin-cuts-count-tallies)에서 본 `winds` 데이터로 그립니다. 바람은 여덟 방위 가운데 W와 SW, 두 방향에서 가장 자주 불어옵니다. strip plot에서는 풍속 하나하나를 그 풍향 위에 점으로 찍습니다. 점 뒤에 두 방향을 칠해 두면 이 두 방향을 쉽게 찾을 수 있습니다. tile plot의 규칙을 축마다 적용하면 경우가 하나 더 남습니다. 한 축에는 범주형 열이 있고, 다른 축에는 아무것도 적지 않은 경우입니다. 범주 축 하나로만 경계를 정한 zone은 그 축에서는 자리를 차지하고, 다른 축에서는 패널 끝에서 끝까지 이어집니다. 축 하나를 적지 않은 zone은 언제나 이렇게 그려집니다. 이때도 행 하나가 직사각형 하나이므로, zone을 그리는 데이터에는 칠할 자리를 한 행에 하나씩 적어 둡니다. 여기서는 두 방향이 한 행에 하나씩 든 행 두 개짜리 데이터를 문장 안에 바로 적었습니다.
+아래 그래프는 [구간으로 나누는 `bin`과 행을 세는 `count`](#bin-cuts-count-tallies) 부분에서 본 `winds` 데이터로 그립니다. 바람은 여덟 방위 가운데 W와 SW, 두 방향에서 가장 자주 불어옵니다. strip plot에서는 풍속 하나하나를 그 풍향 위에 점으로 찍습니다. 점 뒤에 두 방향을 칠해 두면 이 두 방향을 쉽게 찾을 수 있습니다. tile plot의 규칙을 축마다 적용하면 경우가 하나 더 남습니다. 한 축에는 범주형 열이 있고, 다른 축에는 아무것도 적지 않은 경우입니다. 범주 축 하나로만 경계를 정한 zone은 그 축에서는 자리를 차지하고, 다른 축에서는 패널 끝에서 끝까지 이어집니다. 축 하나를 적지 않은 zone은 언제나 이렇게 그려집니다. 이때도 행 하나가 직사각형 하나이므로, zone을 그리는 데이터에는 칠할 자리를 한 행에 하나씩 적어 둡니다. 여기서는 두 방향이 한 행에 하나씩 든 행 두 개짜리 데이터를 문장 안에 바로 적었습니다.
 
 ```{r}
 data(data.frame(direction = c("SW", "W")), name = "prevailing") + zone +
@@ -812,7 +812,7 @@ data(data.frame(direction = c("SW", "W")), name = "prevailing") + zone +
 
 ### 간격이 일정한 숫자 {#a-grid-of-numbers}
 
-숫자는 축 위의 한 점에 놓이지만, 가로세로 일정한 간격으로 잰 숫자는 칸의 한가운데에 놓입니다. [측정값을 높이마다 나누어 칠한 부분](#bands-of-a-measured-value-zone-contour)에서 본 `maunga_whau` 데이터에는 20 m마다 잰 높이가 들어 있습니다. `east`는 20부터 620까지, `north`는 20부터 880까지 20씩 커집니다. 이처럼 열의 값이 일정한 간격으로 늘어서 있으면, [candlestick](#the-candlestick)에서 날짜가 그랬듯이 값마다 자리를 하나씩 차지합니다. 자리의 폭은 이웃한 두 값 사이의 가장 작은 간격과 같으며, 여기서는 20 m입니다. candlestick에서처럼 `bounds`를 쓸 때도 날짜는 자리를 차지합니다. 간격이 일정한 숫자는 그렇지 않으므로, `bounds`를 쓰지 않은 zone에서만 자리를 차지합니다. 그러므로 두 위치에 이런 열을 놓으면 `bounds` 없는 zone의 네 변이 모두 정해지고, 행마다 칸이 하나씩 그려집니다.
+숫자는 축 위의 한 점에 놓이지만, 가로세로 일정한 간격으로 잰 숫자는 칸의 한가운데에 놓입니다. [측정값을 높이마다 나누어 칠한 부분: `zone * contour`](#bands-of-a-measured-value-zone-contour) 부분에서 본 `maunga_whau` 데이터에는 20 m마다 잰 높이가 들어 있습니다. `east`는 20부터 620까지, `north`는 20부터 880까지 20씩 커집니다. 이처럼 열의 값이 일정한 간격으로 늘어서 있으면, [candlestick](#the-candlestick)에서 날짜가 그랬듯이 값마다 자리를 하나씩 차지합니다. 자리의 폭은 이웃한 두 값 사이의 가장 작은 간격과 같으며, 여기서는 20 m입니다. candlestick에서처럼 `bounds`를 쓸 때도 날짜는 자리를 차지합니다. 간격이 일정한 숫자는 그렇지 않으므로, `bounds`를 쓰지 않은 zone에서만 자리를 차지합니다. 그러므로 두 위치에 이런 열을 놓으면 변환을 쓰지 않은 zone의 네 변이 모두 정해지고, 행마다 칸이 하나씩 그려집니다.
 
 ```{r}
 data(maunga_whau) + zone + x(east) + y(north) + color(elevation) +
@@ -821,7 +821,7 @@ data(maunga_whau) + zone + x(east) + y(north) + color(elevation) +
 
 *"Maunga Whau에서: zone, x는 east, y는 north, color는 elevation별."*
 
-이런 그래프를 흔히 **image plot**이라고 합니다. [측정값을 높이마다 나누어 칠한 부분](#bands-of-a-measured-value-zone-contour)에서 본 `zone * contour`와 비교해 보세요. 거기서는 높이를 몇 단계로 묶어 칠했지만, 여기서는 칸마다 그 자리에서 잰 높이를 그대로 칠합니다.
+이런 그래프를 흔히 **image plot**이라고 합니다. [측정값을 높이마다 나누어 칠한 부분: `zone * contour`](#bands-of-a-measured-value-zone-contour) 부분에서 본 그래프와 비교해 보세요. 거기서는 높이를 몇 단계로 묶어 칠했지만, 여기서는 칸마다 그 자리에서 잰 높이를 그대로 칠합니다.
 
 한 축에 간격이 일정한 숫자를, 다른 축에 범주를 놓아도 칸이 생깁니다. [mixed mesh](#one-of-each-the-mixed-mesh)에서처럼 두 열이 저마다 자기 축에서 zone의 변을 정합니다. `gm_twelve` 데이터에는 아시아 열두 나라의 기대수명이 1952년부터 2007년까지 5년마다 들어 있으며, 나라와 해마다 행이 하나씩 있습니다.
 
@@ -839,14 +839,14 @@ data(gm_twelve) + zone + x(year) + y(country) + color(life) +
 
 *"gapminder twelve에서: zone, x는 year, y는 country, color는 life별."*
 
-tile plot에서처럼 칸 하나에는 데이터의 행이 하나씩 들어야 합니다. `gm_all` 데이터에는 모든 나라가 들어 있으므로, 대륙 하나와 해 하나가 만나는 칸에 `life` 값이 서로 다른 행이 여럿 듭니다. gog는 [행을 세는 `count`와 열을 요약하는 `mean`](#count-tallies-rows-mean-reduces-a-column)에서 `winds`의 tile plot을 거부했듯이 이 문장을 거부합니다.
+tile plot에서처럼 칸 하나에는 데이터의 행이 하나씩 들어야 합니다. `gm_all` 데이터에는 모든 나라가 들어 있으므로, 대륙 하나와 해 하나가 만나는 칸에 `life` 값이 서로 다른 행이 여럿 듭니다. gog는 [행을 세는 `count`와 열을 요약하는 `mean`](#count-tallies-rows-mean-reduces-a-column) 부분에서 `winds`의 tile plot을 거부했듯이 이 문장을 거부합니다.
 
 ```{r}
 #| error: true
 data(gm_all) + zone + x(year) + y(continent) + color(life)
 ```
 
-메시지는 행들을 요약하라고 알려 줍니다. `zone * mean`은 칸마다 `life` 값들을 평균 하나로 줄이며, 간격이 일정한 숫자에서도 범주에서와 똑같이 그렇게 합니다.
+메시지에는 행을 요약하라는 안내가 나옵니다. `zone * mean`은 칸마다 `life` 값들을 평균 하나로 줄이며, 간격이 일정한 숫자에서도 범주에서와 똑같이 그렇게 합니다.
 
 ```{r}
 data(gm_all) + zone * mean + x(year) + y(continent) + color(life) +
@@ -875,7 +875,7 @@ data(mpg) + zone * count + x(cty) + y(hwy) +
 
 칸마다 주행 거리가 같은 자동차의 수가 칠해져 있습니다. 시내 주행 거리가 10, 27, 30부터 32, 34인 자동차는 없으므로, 이 여섯 세로줄의 칸은 비어 있습니다. 가장 진한 두 칸에는 자동차가 14대씩 있습니다. 시내 18에 고속도로 26인 칸과, 시내 21에 고속도로 29인 칸입니다.
 
-`gdp`처럼 간격이 일정하지 않은 값은 자리를 차지하지 않습니다. 이때 gog가 거부하는 문장은 [거부하는 문장](#what-it-refuses)에 나옵니다.
+`gdp`처럼 간격이 일정하지 않은 값은 자리를 차지하지 않습니다. 이때 gog가 거부하는 문장은 [거부하는 문장](#what-it-refuses) 부분에 나옵니다.
 
 ## 데이터에 든 경계선: choropleth {#sides-the-data-drew-the-choropleth}
 
@@ -919,7 +919,7 @@ mark_transforms("zone")
 
 아래에서는 zone과 함께 쓸 수 있는 변환을 모두 그려 봅니다. 그림마다 그래프를 여러 개 모았는데, 그래프끼리는 대개 변환만 다릅니다. 변환 말고도 바꾼 것이 있으면 그림 바로 앞 문단에 적어 두었습니다. 변환은 대부분 이 장 앞쪽에 따로 다룬 부분이 있으며, 그림 앞 문단마다 그 부분으로 가는 링크를 달아 두었습니다.
 
-**세는 변환.** `count`와 `proportion`은 칸마다 행을 세므로, 이 둘만 쓸 때는 두 위치에 모두 범주형 열이 있어야 합니다. `bin`과 `density`는 연속형 열에 씁니다. `bin`은 연속형 축을 저마다 칸으로 나누고 칸마다 행을 셉니다. `density`는 두 위치에 모두 연속형 열이 있어야 하며, 칸마다 행이 얼마나 촘촘하게 놓여 있는지 추정합니다. zone에는 값을 나타낼 길이가 없으므로, 네 변환 모두 결과를 `color`에 놓습니다. 행을 세는 변환만 쓴 그래프는 [구간으로 나누는 `bin`과 행을 세는 `count`](#bin-cuts-count-tallies)에서 그렸습니다. 위쪽 두 그래프는 그 부분에서 살펴본 `winds` 데이터를 쓰고, `x`에 `direction`을, `y`에 `season`을 놓습니다. 아래쪽 두 그래프는 [밀도를 추정한 칸](#cells-the-data-estimated-zone-density)에서 살펴본 `iris_flowers` 데이터를 쓰고, `x`에 `sepal_length`를, `y`에 `petal_length`를 놓습니다.
+**세는 변환.** `count`와 `proportion`은 칸마다 행을 세므로, 이 둘만 쓸 때는 두 위치에 모두 범주형 열이 있어야 합니다. `bin`과 `density`는 연속형 열에 씁니다. `bin`은 연속형 축을 저마다 칸으로 나누고 칸마다 행을 셉니다. `density`는 두 위치에 모두 연속형 열이 있어야 하며, 칸마다 행이 얼마나 촘촘하게 놓여 있는지 추정합니다. zone에는 값을 나타낼 길이가 없으므로, 네 변환 모두 결과를 `color`에 놓습니다. 행을 세는 변환만 쓴 그래프는 [구간으로 나누는 `bin`과 행을 세는 `count`](#bin-cuts-count-tallies) 부분에서 그렸습니다. 위쪽 두 그래프는 그 부분에서 살펴본 `winds` 데이터를 쓰고, `x`에 `direction`을, `y`에 `season`을 놓습니다. 아래쪽 두 그래프는 [밀도를 추정한 칸: `zone * density`](#cells-the-data-estimated-zone-density) 부분에서 살펴본 `iris_flowers` 데이터를 쓰고, `x`에 `sepal_length`를, `y`에 `petal_length`를 놓습니다.
 
 ```{r}
 ((data(winds) + zone * count + x(direction) + y(season) + title("zone * count")) |
@@ -933,7 +933,7 @@ mark_transforms("zone")
 
 *"winds에서: count로 도출한 zone, x는 direction, y는 season, 그 옆에 proportion으로 도출한 zone, x는 direction, y는 season; 그 아래에 iris flowers에서: bin으로 도출한 zone, x는 sepal length, y는 petal length, 그 옆에 density로 도출한 zone, x는 sepal length, y는 petal length."*
 
-**측정값의 등고선.** `contour`는 행마다 가로세로 일정한 간격으로 잰 값을 높이마다 나눕니다([측정값을 높이마다 나누어 칠한 부분](#bands-of-a-measured-value-zone-contour)). `east` 값 하나와 `north` 값 하나가 만나는 곳을 교차점(crossing)이라고 합니다. `peak` 데이터에도 앞에서 본 오클랜드 화산의 고도가 들어 있지만, 분화구 북쪽 한 곳에서 교차점이 여러 개 빠져 있습니다. 남은 교차점에는 저마다 행이 하나씩 있습니다.
+**측정값의 등고선.** `contour`는 행마다 가로세로 일정한 간격으로 잰 값을 높이마다 나눕니다([측정값을 높이마다 나누어 칠한 부분: `zone * contour`](#bands-of-a-measured-value-zone-contour)). `east` 값 하나와 `north` 값 하나가 만나는 곳을 교차점(crossing)이라고 합니다. `peak` 데이터에도 앞에서 본 오클랜드 화산의 고도가 들어 있지만, 분화구 북쪽 한 곳에서 교차점이 여러 개 빠져 있습니다. 남은 교차점에는 저마다 행이 하나씩 있습니다.
 
 ```{r}
 #| echo: false
@@ -950,7 +950,7 @@ data(peak) + zone * contour + x(east) + y(north) + color(elevation) +
 
 그래프 앞에 출력된 메시지에는 gog가 찾은 교차점의 개수가 나옵니다. 가로세로로 늘어선 교차점 1364개 가운데 1322개입니다. 교차점이 빠진 곳에서는 고도를 재지 않았으므로, 칠한 부분은 빠진 곳의 둘레까지만 이어지고 빠진 곳은 칠하지 않은 채로 남습니다.
 
-**요약 변환.** 요약 변환 여섯 가지는 칸마다 여러 행을 값 하나로 줄입니다. 축마다 자리를 차지하는 열, 곧 범주형 열이나 날짜나 [간격이 일정한 숫자](#a-grid-of-numbers)가 있어야 하고, 요약할 열을 `color()`에 적어야 합니다. zone은 측정값을 색으로 나타내기 때문입니다. 값의 간격이 일정하지 않은 숫자 열이 위치에 있으면, [요약 heatmap](#cells-cut-then-summarized-the-summary-heatmap)에서처럼 먼저 `bin`으로 칸을 나누어야 합니다. 다섯 그래프는 `winds` 데이터에서 풍속을 담은 `speed` 열을 요약합니다. 그 가운데 넷은 차례로 평균, 중앙값, 가장 큰 값, 가장 작은 값을 구하고, `quantile(0.9)`는 칸마다 관측값의 10분의 9가 그보다 작은 풍속을 구합니다. 마지막 그래프는 [행을 세는 `count`와 열을 요약하는 `mean`](#count-tallies-rows-mean-reduces-a-column)에서 살펴본 `titanic` 데이터를 쓰고, `x`에 `class`를, `y`에 `survived`를 놓습니다. 합계는 양을 나타내는 값을 더할 때만 뜻이 있으므로, 이 그래프의 `sum`은 행마다 사람 수가 든 `n`을 더합니다.
+**요약 변환.** 요약 변환 여섯 가지는 칸마다 여러 행을 값 하나로 줄입니다. 축마다 자리를 차지하는 열, 곧 범주형 열이나 날짜나 [간격이 일정한 숫자](#a-grid-of-numbers)가 있어야 하고, 요약할 열을 `color()`에 적어야 합니다. zone은 측정값을 색으로 나타내기 때문입니다. 값의 간격이 일정하지 않은 숫자 열이 위치에 있으면, [구간으로 나눈 뒤 요약한 칸: 요약 heatmap](#cells-cut-then-summarized-the-summary-heatmap) 부분에서처럼 먼저 `bin`으로 칸을 나누어야 합니다. 다섯 그래프는 `winds` 데이터에서 풍속을 담은 `speed` 열을 요약합니다. 그 가운데 넷은 차례로 평균, 중앙값, 가장 큰 값, 가장 작은 값을 구하고, `quantile(0.9)`는 칸마다 관측값의 10분의 9가 그보다 작은 풍속을 구합니다. 마지막 그래프는 [행을 세는 `count`와 열을 요약하는 `mean`](#count-tallies-rows-mean-reduces-a-column) 부분에서 살펴본 `titanic` 데이터를 쓰고, `x`에 `class`를, `y`에 `survived`를 놓습니다. 합계는 양을 나타내는 값을 더할 때만 뜻이 있으므로, 이 그래프의 `sum`은 행마다 사람 수가 든 `n`을 더합니다.
 
 ```{r}
 (((data(winds) + zone * mean + x(direction) + y(season) +
@@ -970,9 +970,9 @@ data(peak) + zone * contour + x(east) + y(north) + color(elevation) +
 
 *"winds에서: mean으로 도출한 zone, x는 direction, y는 season, color는 0부터 28까지의 speed별, 그 옆에 median으로 도출한 zone, x는 direction, y는 season, color는 0부터 28까지의 speed별; 그 아래에 max로 도출한 zone, x는 direction, y는 season, color는 0부터 28까지의 speed별, 그 옆에 min으로 도출한 zone, x는 direction, y는 season, color는 0부터 28까지의 speed별; 그 아래에 0.9의 quantile로 도출한 zone, x는 direction, y는 season, color는 0부터 28까지의 speed별, 그 옆에 titanic에서: sum으로 도출한 zone, x는 class, y는 survived, color는 n별."*
 
-gog는 한 그림에 모은 그래프라도 그래프마다 그 그래프의 값으로 색 척도를 따로 만듭니다. `speed`를 요약한 다섯 그래프에는 모두 `limits = c(0, 28)`을 적었으므로, 다섯 그래프가 같은 범위를 쓰고 같은 진하기는 어느 그래프에서나 같은 풍속을 뜻합니다. `max`의 칸이 `min`의 칸보다 진하다면, 실제로 풍속이 다르다는 뜻입니다. `limits`는 [척도](../scales.qmd#limits-stating-the-range-yourself) 장에서 설명합니다.
+gog는 한 그림에 모은 그래프라도 그래프마다 그 그래프의 값으로 색 척도를 따로 만듭니다. `speed`를 요약한 다섯 그래프에는 모두 `limits = c(0, 28)`을 적었으므로, 다섯 그래프가 같은 범위를 쓰고 같은 진하기는 어느 그래프에서나 같은 풍속을 뜻합니다. `max`의 칸이 `min`의 칸보다 진하다면, 실제로 풍속이 다르다는 뜻입니다. 이 인수는 [`limits`: 표시 범위를 직접 정하기](../scales.qmd#limits-stating-the-range-yourself) 부분에서 설명합니다.
 
-**짝 변환.** `bounds`는 여러분이 직접 계산해 둔 낮은 값과 높은 값을 읽는 짝 변환(pair transform)이며, 두 열로 된 짝을 하나나 둘 적습니다. 어느 짝을 적느냐에 따라 모양이 정해집니다. `lower`와 `upper`를 적으면 패널을 가로지르는 band가, `start`와 `end`를 적으면 패널을 세로로 지나는 band가, 넷을 모두 적으면 두 축 모두에서 경계를 정한 직사각형이 그려집니다. 세 모양은 [가로로 칠한 band](#a-band-across-the-panel), [세로로 칠한 band](#a-band-up-the-panel), [두 짝을 모두 적은 직사각형](#both-pairs-a-rectangle)에서 하나씩 그렸으며, 이 세 부분에서 `quarterly`, `target_band`, `recessions`, `sales_box` 데이터도 보여 주었습니다. 여기서는 같은 매출 선 뒤에 세 모양을 하나씩 칠해 나란히 놓았습니다.
+**짝 변환.** `bounds`는 여러분이 직접 계산해 둔 낮은 값과 높은 값을 읽는 짝 변환(pair transform)이며, 두 열로 된 짝을 하나나 둘 적습니다. 어느 짝을 적느냐에 따라 모양이 정해집니다. `lower`와 `upper`를 적으면 패널을 가로지르는 band가, `start`와 `end`를 적으면 패널을 세로로 지나는 band가, 넷을 모두 적으면 두 축 모두에서 경계를 정한 직사각형이 그려집니다. 세 모양은 [가로로 칠한 band](#a-band-across-the-panel), [세로로 칠한 band](#a-band-up-the-panel), [두 짝을 모두 적은 직사각형](#both-pairs-a-rectangle) 부분에서 하나씩 그렸으며, 이 세 부분에서 `quarterly`, `target_band`, `recessions`, `sales_box` 데이터도 보여 주었습니다. 여기서는 같은 매출 선 뒤에 세 모양을 하나씩 칠해 나란히 놓았습니다.
 
 ```{r}
 ((data(quarterly) + x(year) + y(sales) +
@@ -989,7 +989,7 @@ gog는 한 그림에 모은 그래프라도 그래프마다 그 그래프의 값
 
 *"quarterly에서: x는 year, y는 sales, lower부터 upper까지의 target zone, 그리고 또 line, 그 옆에 start부터 end까지의 recession zone으로 바꾼 같은 그래프, 그 옆에 lower부터 upper까지, start부터 end까지의 sales box zone으로 바꾼 같은 그래프."*
 
-**바닥에 놓기.** [정육면체](../space.qmd)에서는 `floor`를 써서 zone을 바닥(floor)에만 그릴 수 있습니다. 바닥에 그린 zone은 평면 그래프에서와 같은 부분을 칠합니다. 아래 그래프는 [밀도를 추정한 칸](#cells-the-data-estimated-zone-density)에서 살펴본 `iris_flowers` 데이터로 그렸습니다. 바닥에는 밀도를 높이마다 나누어 칠한 부분이 그려지고, 그 위에는 이 밀도를 추정할 때 쓴 점들이 그려집니다([바닥에 놓은 레이어](../space.qmd#a-layer-on-the-floor)).
+**바닥에 놓기.** [정육면체](../space.qmd)에서는 `floor`를 써서 zone을 바닥(floor)에만 그릴 수 있습니다. 바닥에 그린 zone은 평면 그래프에서와 같은 부분을 칠합니다. 아래 그래프는 [밀도를 추정한 칸: `zone * density`](#cells-the-data-estimated-zone-density) 부분에서 살펴본 `iris_flowers` 데이터로 그렸습니다. 바닥에는 밀도를 높이마다 나누어 칠한 부분이 그려지고, 그 위에는 이 밀도를 추정할 때 쓴 점들이 그려집니다([바닥에 놓은 레이어](../space.qmd#a-layer-on-the-floor)).
 
 ```{r}
 data(iris_flowers) + x(petal_length) + y(sepal_width) + z(sepal_length) +
@@ -999,7 +999,7 @@ data(iris_flowers) + x(petal_length) + y(sepal_width) + z(sepal_length) +
 
 *"iris flowers에서: x는 petal length, y는 sepal width, z는 sepal length, color는 species별, point 그리고 또 높이 6개의 density로 도출하고 바닥에 놓은 zone."*
 
-`color(species)`를 마크보다 앞에 적었으므로, 점에 색을 칠하고 밀도도 품종마다 따로 추정합니다. [범주마다 따로 추정한 밀도](#one-estimate-per-category)에서와 같습니다.
+`color(species)`를 마크보다 앞에 적었으므로, 점에 색을 칠하고 밀도도 품종마다 따로 추정합니다. [범주마다 따로 추정한 밀도](#one-estimate-per-category) 부분에서와 같습니다.
 
 **배치 변환.** `partition`, `flow`, `cluster`는 범주형 열을 읽어 zone 하나하나를 어디에 그릴지 정합니다. 아래에서는 세 변환을 그래프 하나에 하나씩 그립니다.
 
@@ -1080,7 +1080,7 @@ mark_options("zone")
 
 위 표의 여섯 설정 가운데 다섯은 테두리가 있는 칠한 도형에 쓸 수 있는 설정입니다. 안을 칠하는 색과 불투명도, pattern, 그리고 테두리(border)의 색과 굵기입니다. 여섯째인 `gap`은 자리의 얼마만큼을 비워 둘지 정합니다. zone에서는 변 하나가 범주의 자리에서 정해질 때만 쓸 수 있으며, [일정표](#which-axis-the-pair-bounds-a-schedule)가 그런 예입니다. `opacity`의 기본값은 zone의 종류에 따라 두 가지입니다. 위치를 직접 정한 zone에서는 0.2입니다. `bounds`로 변을 직접 적은 zone이나, 한 축에서 패널 끝까지 이어지는 zone이 그렇습니다. 데이터로 모든 변이 정해지는 zone에서는 1입니다. `bin`이 나눈 칸, `density`로 추정한 칸, 두 범주가 차지하는 자리, 경계선으로 정한 지역, `partition`과 `flow`가 계산한 직사각형이 그렇습니다. 위치를 직접 정한 zone은 대개 강조 표시이므로, 눈금선(gridlines)과 그 앞에 적은 레이어가 비쳐 보이도록 옅게 그립니다. 데이터로 모든 변이 정해지는 zone은 데이터 자체이며, 그 뒤에 비쳐 보여야 할 것이 없습니다. 일정표와 candlestick처럼 위치를 직접 정한 zone이 데이터일 때는 `style(opacity = 1)`로 불투명하게 그립니다.
 
-다음 그래프에서는 [가로로 칠한 band](#a-band-across-the-panel)에서 살펴본 `quarterly` 데이터의 매출 뒤에 band 세 개를 칠합니다. band마다 행 하나짜리 데이터를 문장 안에 바로 적었고, 설정도 하나씩 늘어납니다. 첫째 band에는 색을 정하고, 둘째에는 불투명도를, 셋째에는 빗금(hatch)을 더했습니다.
+다음 그래프에서는 [가로로 칠한 band](#a-band-across-the-panel) 부분에서 살펴본 `quarterly` 데이터의 매출 뒤에 band 세 개를 칠합니다. band마다 행 하나짜리 데이터를 문장 안에 바로 적었고, 설정도 하나씩 늘어납니다. 첫째 band에는 색을 정하고, 둘째에는 불투명도를, 셋째에는 빗금(hatch)을 더했습니다.
 
 ```{r}
 data(quarterly) + x(year) + y(sales) +
@@ -1116,7 +1116,7 @@ data(quarterly) + x(year) + y(sales) +
   data(target_band) + zone * bounds(lower, upper) + style(size = 3)
 ```
 
-zone은 **테두리**를 그릴 수도 있고 그리지 않을 수도 있으며, 어느 쪽이 나은지는 그래프에 따라 다릅니다. 선 뒤에 칠한 강조 표시는 테두리가 없는 편이 보기 좋습니다. 가장자리를 그으려면 테두리보다 `rule` 두 개가 낫습니다. rule은 점선으로 그릴 수 있고, 저마다 축의 실제 값에 놓이기 때문입니다. 목표 band는 [가로로 칠한 band](#a-band-across-the-panel)에서 살펴본 `target_band` 데이터로 칠합니다. rule은 가장자리마다 행이 하나씩 있는 행 두 개짜리 데이터로 그리며, 이 데이터는 문장 안에 바로 적었습니다.
+zone은 **테두리**를 그릴 수도 있고 그리지 않을 수도 있으며, 어느 쪽이 나은지는 그래프에 따라 다릅니다. 선 뒤에 칠한 강조 표시는 테두리가 없는 편이 보기 좋습니다. 가장자리를 그으려면 테두리보다 `rule` 두 개가 낫습니다. rule은 점선으로 그릴 수 있고, 저마다 축의 실제 값에 놓이기 때문입니다. 목표 band는 [가로로 칠한 band](#a-band-across-the-panel) 부분에서 살펴본 `target_band` 데이터로 칠합니다. rule은 가장자리마다 행이 하나씩 있는 행 두 개짜리 데이터로 그리며, 이 데이터는 문장 안에 바로 적었습니다.
 
 ```{r}
 data(quarterly) + x(year) + y(sales) +
@@ -1129,9 +1129,9 @@ data(quarterly) + x(year) + y(sales) +
 
 *"quarterly에서: x는 year, y는 sales, lower부터 upper까지의 target zone; 그다음 sales가 150과 175인 행 두 개에서: rule, seagreen 색으로 칠하고 pattern은 dashed; 그다음 다시 quarterly에서: line과 point."*
 
-두 마크는 위치를 읽는 방식이 다르므로, 가장자리 값은 따로 데이터에 담아야 합니다. zone에는 변이 든 열을 `bounds(lower, upper)`로 적습니다. rule에는 이런 열을 적지 않으며, gog가 rule의 데이터에 든 열을 보고 방향을 정합니다([가로선과 세로선](rule.qmd#horizontal-or-vertical)). 그래프의 `y`는 `sales`이고, `edges` 데이터에는 `sales` 열은 있지만 `year` 열은 없습니다. 그래서 rule은 `sales`의 값마다 패널을 가로지르는 선을 하나씩 긋습니다. rule 장의 [굵기가 데이터일 때](rule.qmd#thickness-as-data)에서도 기대수명의 scatter plot 위에 같은 두 마크를 그립니다.
+두 마크는 위치를 읽는 방식이 다르므로, 가장자리 값은 따로 데이터에 담아야 합니다. zone에는 변이 든 열을 `bounds(lower, upper)`로 적습니다. rule에는 이런 열을 적지 않으며, gog가 rule의 데이터에 든 열을 보고 방향을 정합니다([가로선과 세로선](rule.qmd#horizontal-or-vertical)). 그래프의 `y`는 `sales`이고, `edges` 데이터에는 `sales` 열은 있지만 `year` 열은 없습니다. 그래서 rule은 `sales`의 값마다 패널을 가로지르는 선을 하나씩 긋습니다. rule 장의 [굵기가 데이터일 때](rule.qmd#thickness-as-data) 부분에서도 기대수명의 scatter plot 위에 같은 두 마크를 그립니다.
 
-하지만 zone으로 강조 표시만 그리는 것은 아닙니다. candlestick, heatmap의 칸, [icicle](#transforms-it-takes), [mosaic plot](../partition.qmd#the-mosaic)도 zone으로 그리며, 이런 그래프에서 zone은 뒤에 깐 배경이 아니라 데이터 자체입니다. 여기에는 위처럼 rule을 겹쳐 그리는 방법이 소용없습니다. rule은 패널 전체를 가로지르거나 패널 가장자리에 짧은 선을 그을 뿐이라서, mosaic plot의 칸 하나를 둘러쌀 수 없습니다. 그래서 zone에도 `bar`, `box`, `point`, `surface`처럼 `style(border_color = , border_size = )`를 쓸 수 있습니다. 아래 그래프에서는 [세로로 칠한 band](#a-band-up-the-panel)에서 살펴본 `recessions` 데이터의 두 침체 기간에 테두리를 그립니다.
+하지만 zone으로 강조 표시만 그리는 것은 아닙니다. candlestick, heatmap의 칸, [icicle](#transforms-it-takes), [mosaic plot](../partition.qmd#the-mosaic)도 zone으로 그리며, 이런 그래프에서 zone은 뒤에 깐 배경이 아니라 데이터 자체입니다. 여기에는 위처럼 rule을 겹쳐 그리는 방법이 소용없습니다. rule은 패널 전체를 가로지르거나 패널 가장자리에 짧은 선을 그을 뿐이라서, mosaic plot의 칸 하나를 둘러쌀 수 없습니다. 그래서 zone에도 `bar`, `box`, `point`, `surface`처럼 `style(border_color = , border_size = )`를 쓸 수 있습니다. 아래 그래프에서는 [세로로 칠한 band](#a-band-up-the-panel) 부분에서 살펴본 `recessions` 데이터의 두 침체 기간에 테두리를 그립니다.
 
 ```{r}
 data(quarterly) + x(year) + y(sales) +
@@ -1145,7 +1145,7 @@ data(quarterly) + x(year) + y(sales) +
 
 두 방법 모두 쓸 수 있으며, 어느 쪽이 알맞은지는 zone이 배경인지 주인공인지에 따라 다릅니다. 따로 정하지 않으면 zone에는 테두리가 없습니다. `border_color`도 `border_size`도 쓰지 않으면 윤곽선을 그리지 않습니다.
 
-같은 설정 목록을 쓰는 다른 마크가 무엇인지는 [모든 마크와 모든 설정을 모은 표](../style.qmd#what-you-can-set)에서 볼 수 있습니다. 마크마다 설정이 아니라 매핑으로 정하는 것이 무엇인지는 [조합표](../combinations.qmd#marks-and-channels)에서 그 마크의 행을 보면 됩니다.
+설정과 매핑 장의 [설정할 수 있는 것](../style.qmd#what-you-can-set) 부분에는 모든 마크와 모든 설정을 모은 표가 있습니다. 같은 설정 목록을 쓰는 다른 마크가 무엇인지는 이 표에서 볼 수 있습니다. 조합표 부록의 [마크와 채널](../combinations.qmd#marks-and-channels) 부분에도 표가 있습니다. 그 표에서 마크의 행을 보면, 그 마크가 설정하지 않고 매핑하는 것이 무엇인지 알 수 있습니다.
 
 ## 거부하는 문장 {#what-it-refuses}
 
@@ -1156,7 +1156,7 @@ data(quarterly) + x(year) + y(sales) +
 data(quarterly) + x(year) + y(sales) + zone + line
 ```
 
-한 축에 범주형 열을, 다른 축에 연속형 열을 놓아도, 연속형 값의 간격이 일정하지 않으면 칸이 생기지 않습니다. 범주형 열은 자기 축에서 zone의 변을 정하지만, `gdp` 같은 열은 다른 축에서 변을 정하지 못합니다. gog는 여러분이 적은 열을 버리고 그리는 대신 문장을 거부합니다. 메시지에는 고치는 방법 세 가지가 나옵니다. [요약 heatmap](#cells-cut-then-summarized-the-summary-heatmap)에서처럼 `zone * bin * mean`으로 `gdp`를 구간으로 나눌 수 있습니다. `gdp`를 범주형 열로 저장해 값마다 자리를 하나씩 줄 수도 있습니다. 메시지에는 이렇게 하면 자리가 몇 개 생기는지도 나옵니다. `gdp`에는 1,704개 행마다 다른 값이 들어 있으므로, 자리도 1,704개가 생깁니다. 또는 `x(gdp)`와 `color(life)`를 빼서 zone에 `y(continent)`만 남길 수 있습니다. 그러면 zone마다 자기 자리를 패널 끝에서 끝까지 칠하며, [세로줄 강조 표시](#one-slot-a-column-highlight)가 이렇게 그린 그래프입니다.
+한 축에 범주형 열을, 다른 축에 연속형 열을 놓아도, 연속형 값의 간격이 일정하지 않으면 칸이 생기지 않습니다. 범주형 열은 자기 축에서 zone의 변을 정하지만, `gdp` 같은 열은 다른 축에서 변을 정하지 못합니다. gog는 여러분이 적은 열을 버리고 그리는 대신 문장을 거부합니다. 메시지에는 고치는 방법 세 가지가 나옵니다. [구간으로 나눈 뒤 요약한 칸: 요약 heatmap](#cells-cut-then-summarized-the-summary-heatmap) 부분에서처럼 `zone * bin * mean`으로 `gdp`를 구간으로 나눌 수 있습니다. `gdp`를 범주형 열로 저장해 값마다 자리를 하나씩 줄 수도 있습니다. 메시지에는 이렇게 하면 자리가 몇 개 생기는지도 나옵니다. `gdp`에는 1,704개 행마다 다른 값이 들어 있으므로, 자리도 1,704개가 생깁니다. 또는 `x(gdp)`와 `color(life)`를 빼서 zone에 `y(continent)`만 남길 수 있습니다. 그러면 zone마다 자기 자리를 패널 끝에서 끝까지 칠하며, [세로줄 강조 표시](#one-slot-a-column-highlight)가 이렇게 그린 그래프입니다.
 
 ```{r}
 #| error: true
@@ -1172,7 +1172,7 @@ data(quarterly) + x(year) + y(sales) +
   line
 ```
 
-`bounds()`를 쓴 `zone`이 위치를 읽는 경우는 두 가지뿐입니다. 범주형 열이나 날짜 열로 자리(slot)를 정할 때와, `y(lower)`처럼 zone의 변이 든 열을 위치에 적을 때입니다. gog는 어느 레이어도 읽지 않는 위치를 거부합니다. 그래서 [세로로 칠한 band](#a-band-up-the-panel)의 `score_band` 데이터를 `x(score)`와 함께 zone으로 적으면 거부됩니다. zone은 `lower`와 `upper`로 변을 정하고, `score`로는 아무것도 놓지 않기 때문입니다.
+`bounds()`를 쓴 `zone`이 위치를 읽는 경우는 두 가지뿐입니다. 범주형 열이나 날짜 열로 자리(slot)를 정할 때와, `y(lower)`처럼 zone의 변이 든 열을 위치에 적을 때입니다. gog는 어느 레이어도 읽지 않는 위치를 거부합니다. 그래서 [세로로 칠한 band](#a-band-up-the-panel) 부분의 `score_band` 데이터를 `x(score)`와 함께 zone으로 적으면 거부됩니다. zone은 `lower`와 `upper`로 변을 정하고, `score`로는 아무것도 놓지 않기 때문입니다.
 
 ```{r}
 #| error: true
@@ -1206,7 +1206,7 @@ data(quarterly) + x(year) + y(sales) +
 data(winds) + zone * count * mean + x(direction) + y(season) + color(speed)
 ```
 
-[요약 heatmap](#cells-cut-then-summarized-the-summary-heatmap)의 `bin * mean`은 `count * mean`과 같은 꼴로 적지만, 앞뒤가 맞는 문장입니다. `bin`이 칸을 만들고 `mean`이 그 칸 안의 값을 구하므로, 두 변환이 하는 일이 겹치지 않습니다.
+[구간으로 나눈 뒤 요약한 칸: 요약 heatmap](#cells-cut-then-summarized-the-summary-heatmap) 부분의 `bin * mean`은 `count * mean`과 같은 꼴로 적지만, 앞뒤가 맞는 문장입니다. `bin`이 칸을 만들고 `mean`이 그 칸 안의 값을 구하므로, 두 변환이 하는 일이 겹치지 않습니다.
 
 요약할 열 없이 `mean`을 쓰면, gog는 열을 짐작해서 고르지 않고 어느 열인지 묻습니다. zone은 측정값을 `color`로 나타내므로, 거부 메시지에는 `color()`에 그 열을 적으라는 안내가 나옵니다.
 
@@ -1283,7 +1283,7 @@ data(iris_flowers) + zone * density(bandwidth = 0.5) +
   x(sepal_length) + y(petal_length)
 ```
 
-[밀도를 추정한 칸](#cells-the-data-estimated-zone-density)에서 `adjust`를 쓴 것도 이 때문입니다. 이 값은 gog가 축마다 고른 폭에 곱하는 배수이므로, 어느 축에서나 뜻이 같습니다.
+[밀도를 추정한 칸: `zone * density`](#cells-the-data-estimated-zone-density) 부분에서 `adjust`를 쓴 것도 이 때문입니다. 이 값은 gog가 축마다 고른 폭에 곱하는 배수이므로, 어느 축에서나 뜻이 같습니다.
 
 ## 정리 {#in-short}
 

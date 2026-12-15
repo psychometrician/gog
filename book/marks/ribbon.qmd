@@ -154,7 +154,7 @@ ribbon has no such second number. Law 7, the [minimum
 syllable](../design-laws.qmd#law-7-minimum-syllable), says a mark draws only
 with every position it needs. For a ribbon those are an `x`, a low and a high.
 Like an `interval`, it needs a transform that supplies the low and the high. Write a ribbon without one and the
-engine refuses it, rather than drawing an empty panel. [What it
+engine refuses it, rather than drawing an empty panel. The section [What it
 refuses](#what-it-refuses) shows the message.
 
 Computing the boundaries in a transform also keeps the [channel
@@ -167,11 +167,13 @@ values can be drawn as a whisker, as two lines, or as a filled band.
 A ribbon can take eight transforms that supply the low and the high. Six are
 the **pair transforms**:
 `range`, `confidence`, `deviation`, `smooth_band`, `straight_band` and
-`bounds`. [Fits and summaries](../summaries.qmd) explains each one. The other two are
+`bounds`. The [Fits and summaries](../summaries.qmd) chapter explains each one.
+The other two are
 `density`, over a category, and `flow`. `density` gives one curve per category, and the ribbon
-draws that curve and its **mirror image** as the two boundaries. That is [the
-violin](#the-violin-a-distribution-per-category), later in this chapter. `flow`
-is shown in [Transforms it takes](#transforms-it-takes).
+draws that curve and its **mirror image** as the two boundaries. That is the
+violin, shown later in the section
+[The violin: a distribution per category](#the-violin-a-distribution-per-category).
+`flow` is shown in the section [Transforms it takes](#transforms-it-takes).
 
 ## A confidence band {#a-confidence-band}
 
@@ -200,7 +202,8 @@ is wide. A confidence level above 0.95 draws a wider band still.
 The two bands are almost the same width. That comes from having only five
 values, not from the two transforms agreeing. Over the 142 countries of
 `gm_all`, the 95% band in 2007 is about 4 years wide, while their range is 43
-years. The plots in [Transforms it takes](#transforms-it-takes) show both. What
+years. The plots in the section [Transforms it takes](#transforms-it-takes)
+show both. What
 the band means is decided by the transform you name: `range` draws the observed
 spread, and `confidence` draws the uncertainty of the mean. The mark stays the
 same in both plots, exactly as it does for [`interval`](interval.qmd).
@@ -272,7 +275,8 @@ and the *mark* decides how that pair is drawn. That is the [No
 Exceptions](../design-laws.qmd#law-2-no-exceptions) law: a transform computes
 the same values whichever mark reads it. The same `bin` gives a
 bar chart, a frequency polygon and a step histogram. In the same way, the first
-figure in [A band from a range](#a-band-from-a-range) drew the same pairs with
+figure in the section [A band from a range](#a-band-from-a-range) drew the same
+pairs with
 three marks: `interval` as a whisker at each x, `line` as two lines, and
 `ribbon` filled between them. The unfilled band many journals prefer is the
 [`line`](line.qmd) version, which traces the pair's **two boundaries**. With
@@ -415,15 +419,15 @@ observed line ends. The bands also start at their full 2024 width instead of
 opening from one point. So when you build your own forecast table, start it at
 the last observed year, with both bands zero wide.
 
-The plot in [Nested percentile bands](#nested-percentile-bands) also draws two
-`ribbon` layers, the wider one first, so the narrower one is drawn over it.
+The plot in the section [Nested percentile bands](#nested-percentile-bands)
+also draws two `ribbon` layers, the wider one first, so the narrower one is drawn over it.
 There, `range` computes the bands from the rows of each year. A forecast year
 has no observed rows yet, and no transform computes a forecast, so the bands
 have to be columns in the table before the plot. You fit a forecasting model
 with a package, in the same language you use with gog, and arrange its output
 as a table like `forecast_bands`. That adds one step before the plot. This step
 also lets `bounds` draw a band from any model, as it drew the measurement band
-in [A pre-computed band](#a-pre-computed-band).
+in the section [A pre-computed band](#a-pre-computed-band).
 
 ## One band per group {#one-band-per-group}
 
@@ -480,13 +484,13 @@ than another's.
 `color` is different, because it belongs to each band. A categorical column
 gives each band its own color, as in the plot above. One band still has one
 color, so a continuous column, which would change the color within a band, is
-refused. [What it refuses](#what-it-refuses) shows both refusals.
+refused. The section [What it refuses](#what-it-refuses) shows both refusals.
 
 `size` is refused both ways: a ribbon neither maps it nor sets it. A band's
 extent comes entirely from its x values and its two boundaries, so there is no
 size to choose. To outline the band, layer a `line` along its
-boundaries rather than setting an outline on the mark. The plot in [What you
-can set](#what-you-can-set) does this with `line * bounds`.
+boundaries rather than setting an outline on the mark. The plot in the section [What
+you can set](#what-you-can-set) does this with `line * bounds`.
 
 ## A category on the domain {#a-category-on-the-domain}
 
@@ -537,8 +541,9 @@ data(gapminder_2007) + interval * range + x(continent) + y(life) +
 Each whisker spans the same lowest and highest values as the band, and nothing
 is drawn between the continents.
 
-The band also turns down the page when the continents are on `y`, as [the
-line's profile](line.qmd#the-profile-turned) does. It then spans each
+The band also runs down the page when the continents are on `y`, as the
+line's profile does in the section
+[The profile, turned](line.qmd#the-profile-turned). It then spans each
 continent's range along `x`:
 
 ```{r}
@@ -567,9 +572,9 @@ line, so the two halves mirror each other. In the bands drawn so far, the width
 was the distance between the lower and the upper edge, in years of life
 expectancy. A violin's width runs across the slot instead. That is the violin
 plot [@hintze1998]. By default, each continent's curve is first multiplied by
-its number of countries, for the reason given in [What the width
-means](#what-the-width-means). The sentence below is the one that drew the band
-across the continents in [A category on the
+its number of countries, for the reason given in the section [What the width
+means](#what-the-width-means). The sentence below is the one that drew
+the band across the continents in the section [A category on the
 domain](#a-category-on-the-domain), with `density` in place of `range` and
 without the line:
 
@@ -599,7 +604,7 @@ rows a transform returns, in the mark's own way.
 With a category on one axis, three more marks draw across each category's
 slot, as the ribbon does: `line`, `step` and `area`. Each draws one connected
 curve: `area` fills half the violin, and `line` and `step` draw that half
-unfilled. The `area` version is drawn in [Sideways, and
+unfilled. The `area` version is drawn in the section [Sideways, and
 halved](#sideways-and-halved). `point` and `bar` instead draw a separate mark
 at each place the curve was estimated. gog draws an estimate across a slot only
 as one connected curve, so with `density` it refuses both when one axis holds a
@@ -634,7 +639,7 @@ left edge to its right edge. By default, it is proportional to the estimated
 number of countries per year of life expectancy around that value. gog draws
 the widest point in the panel 0.8 of a slot wide, 0.4 on each side of its center
 line. Every other width is drawn in proportion to it, so widths can be compared
-between violins. `density(reach = )` sets that 0.4, as [Letting the ridges
+between violins. `density(reach = )` sets that 0.4, as the section [Letting the ridges
 overlap](#letting-the-ridges-overlap) shows.
 
 A density curve is an estimated [probability
@@ -649,8 +654,9 @@ that step, the two would cover the same area.
 The number of countries sets a violin's area. How wide the violin is also
 depends on its length, from its bottom tip to its top tip, because its area is
 its average width times its length. The length comes from how far apart the
-group's values lie, plus about six years at each end. [Compared with ggplot2's
-violin](#compared-with-ggplot2s-violin) explains the six years. Europe's thirty
+group's values lie, plus about six years at each end. The section [Compared with
+ggplot2's violin](#compared-with-ggplot2s-violin) explains the six
+years. Europe's thirty
 countries lie within ten years of each other, so its violin is short and wide.
 Africa's fifty-two countries span thirty-seven years, so its violin is long,
 and its widest point is narrower than Europe's. Oceania's violin is the
@@ -699,14 +705,14 @@ kernel that `density` places on each value. No row in the table lies in these
 tails. Oceania's two countries lie at 80.2 and 81.2 years, but with the
 bandwidth of 2.04 years that all five violins share, its violin runs from 74.1
 to 87.4. `line * density`, split by `color(continent)`, draws the same estimate
-as the violins, so its curves have the same tails. In [One transform, four
-forms](../counting.qmd#one-transform-four-readings), Oceania's curve also
-runs from 74.1 to 87.4. `geom_violin()` stops each
+as the violins, so its curves have the same tails. In the section [One transform, four
+forms](../counting.qmd#one-transform-four-readings), Oceania's curve
+also runs from 74.1 to 87.4. `geom_violin()` stops each
 violin at its group's smallest and largest value, so its ends are flat. With
 `trim = FALSE`, it draws tails the same way, three bandwidths long.
 
 Second, by default each gog violin's area is proportional to its row count, as
-[What the width means](#what-the-width-means) explains. `geom_violin()` scales
+the section [What the width means](#what-the-width-means) explains. `geom_violin()` scales
 every violin to the same area, as `compare = "shape"` does in gog.
 
 Third, every violin in a plot is smoothed by one bandwidth, so a difference in
@@ -721,7 +727,7 @@ bandwidth](../counting.qmd#choosing-the-bandwidth)).
 
 ### Sideways, and halved {#sideways-and-halved}
 
-A violin turns as the band did in [A category on the
+A violin turns as the band did in the section [A category on the
 domain](#a-category-on-the-domain). Here `density` makes the category a slot,
 and gog reads the orientation from the bindings, as it does for a
 [`bar`](bar.qmd) or a [`box`](box.qmd). A category on
@@ -787,8 +793,8 @@ derived by density, x is continent, y is life, beside areas derived by density,
 x is life, y is continent."*
 
 Read together, the four plots (the violin, the sideways violin, the half violin
-and the ridgeline) show what
-[orthogonality](../design-laws.qmd#law-1-orthogonality) gives you here. One
+and the ridgeline) show what you gain here from
+[orthogonality](../design-laws.qmd#law-1-orthogonality). One
 idea draws all four plots: `density` estimated per category, filled on one side
 of the slot's center line or on both, with the category on either axis. A word
 for the violin and a word for the ridgeline would name two of the four. The
@@ -855,8 +861,8 @@ The ridges 2.5 slots tall have no outline yet. Their edge is a layer, as it was
 wherever this chapter drew a band's edge.
 Neither `area` nor `ribbon` takes a border setting. A [`line`](line.qmd) given
 the same transform traces the outline of the fill. That
-is the [Filled, or two dashed edges](#filled-or-two-dashed-edges) rule again,
-this time inside a category's slot:
+is the rule from the section
+[Filled, or two dashed edges](#filled-or-two-dashed-edges) again, this time inside a category's slot:
 
 ```{r}
 data(gapminder_2007) + x(life) + y(continent) +
@@ -886,13 +892,13 @@ reaching 2.2 slots, colored by continent, and also lines derived by density
 reaching 2.2 slots, colored black, with size 0.9."*
 
 The `color(continent)` is written *after* the area, so it belongs to that layer
-alone. Written before both marks, it would also reach the `line`, whose
-`style(color = "black")` sets the color. One layer cannot both map a channel and
-set it, so gog would refuse the sentence, as [What it refuses](#what-it-refuses)
-shows. The place where a channel
-is written in the sentence decides its scope, and [Encoding
-scope](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)
-explains that in full.
+alone. Write it before both marks, and it reaches the `line`
+too, which already sets its color with `style(color = "black")`. One layer cannot both map a channel and
+set it, so gog refuses that sentence, as the
+section [What it refuses](#what-it-refuses) shows. Where a channel is written in
+the sentence decides its scope. The Encoding scope chapter explains this in
+full, in its section [Channels: plot-scoped or
+layer-scoped](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped).
 
 ## Transforms it takes {#transforms-it-takes}
 
@@ -909,11 +915,12 @@ mark_transforms("ribbon")
 The plots below show every transform a ribbon takes. Within a figure the plots
 differ mainly in their transform, and the paragraph before each figure names any
 other change. The six pair transforms, `density` and `flow` are marked ●: a
-ribbon cannot draw without one of them. [Why a ribbon needs a
-transform](#why-a-ribbon-needs-a-transform) explains this for the pairs and
-`density`. For `flow`, the
-[`flow`](../transforms.qmd#flow-a-magnitude-through-its-stages) section of
-Transforms shows the bands it gives a ribbon. Every transform a ribbon takes
+ribbon cannot draw without one of them. The section [Why a ribbon needs a
+transform](#why-a-ribbon-needs-a-transform) explains this for the pairs
+and `density`. The Transforms chapter shows the bands `flow` gives a ribbon, in
+its section [`flow`: a magnitude through its
+stages](../transforms.qmd#flow-a-magnitude-through-its-stages). Every
+transform a ribbon takes
 gives it a low and a high at each place: the six pair transforms it shares with
 [`interval`](interval.qmd), and `density` and `flow`, whose results it draws as
 the two edges of a band. Unlike an interval, it takes no collision modifier.
@@ -948,9 +955,10 @@ each axis. They fit a line to the rows, each placed at its `x` and its `y`.
 They then give a low and a high around that line at 100 evenly spaced places
 along `x`, or as many as `places` sets. `bounds` computes
 nothing: it reads the low and the high from two columns you name, and it needs
-no `y`. Five plots read the `gm_all` table, shown in [Nested percentile
-bands](#nested-percentile-bands). The sixth reads the `score_band` table,
-shown in [A pre-computed band](#a-pre-computed-band), with `score` on `x`:
+no `y`. Five plots read the `gm_all` table, shown in the section [Nested percentile
+bands](#nested-percentile-bands). The sixth reads the `score_band`
+table, shown in the section [A pre-computed band](#a-pre-computed-band), with
+`score` on `x`:
 
 ```{r}
 ((data(gm_all) + ribbon * range + x(year) + y(life) +
@@ -1040,8 +1048,8 @@ fills one value down to the baseline, and a [`line`](line.qmd) draws it as a
 stroke. A ribbon takes no collision modifier: gog never moves a band aside or piles one
 band on another. Bands that share a place overlap instead, even two violins
 split by color in one slot, and a ribbon draws each band translucent, so a band
-behind another still shows, as [One band per group](#one-band-per-group)
-explains. `jitter` moves
+behind another still shows, as the section
+[One band per group](#one-band-per-group) explains. `jitter` moves
 each point a short way along the categorical axis, and `repel` moves
 [`text`](text.qmd) labels. `partition` and `cluster` lay out rectangles and
 branches, which [`zone`](zone.qmd) and [`path`](path.qmd) draw. `layout` places
@@ -1051,8 +1059,9 @@ a network, which [`point`](point.qmd), [`text`](text.qmd) and
 ## What you can set {#what-you-can-set}
 
 A setting changes how the band looks without reading a column, and each mark
-takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a ribbon's settings, with the values each accepts:
+takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are a ribbon's settings, with the
+values each accepts:
 
 ```{r}
 #| echo: false
@@ -1066,7 +1075,7 @@ There is no border, because the edge is a `line` traced along the same pair.
 
 One setting this chapter has not shown on a band is a fill `pattern`. Here is a
 band with `pattern = "grid"`, and a dashed `line` along both of its boundaries. The
-plot uses the `score_band` table, shown in
+plot uses the `score_band` table, shown in the section
 [A pre-computed band](#a-pre-computed-band):
 
 ```{r}
@@ -1082,7 +1091,8 @@ grid, and also lines from lower to upper, with pattern dashed."*
 
 Both marks read the same `bounds(lower, upper)` there, exactly as the two ridge
 layers did, so the edges stay on the band. The two `pattern` values follow the
-rule from [A pre-computed band](#a-pre-computed-band): `"grid"` is a fill
+rule from the section [A pre-computed band](#a-pre-computed-band): `"grid"` is
+a fill
 texture, and `"dashed"` a stroke pattern.
 
 The `ribbon` is written before the `line`, and the order matters, because a
@@ -1090,9 +1100,11 @@ later layer is drawn over an earlier one. Written after its edges, a band
 covers the inner half of each dashed stroke, and with a ribbon's default,
 nearly solid fill, a line inside the band would almost disappear under it.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -1108,13 +1120,14 @@ continuous column. With categories on both axes there is nothing to span:
 data(gapminder_2007) + ribbon * range + x(continent) + y(country)
 ```
 
-A category on one axis alone is accepted, on either axis. On `y`, beside a
-number on `x`, the band turns down the page and spans each category's low and high along `x`, as
-[the profile](line.qmd#the-profile-turned) does in Line. With `density`, the
+A category on one axis alone is accepted, on either axis. With the category on
+`y` and a number on `x`, the band runs down the page, as the line's profile does
+in the section [The profile, turned](line.qmd#the-profile-turned). It then spans
+each category's low and high along `x`. With `density`, the
 violins above use a category on `y` as a slot instead.
 
 A bare `ribbon` is the second refusal. A plain `y()` supplies one number, and a
-band needs two boundaries, as [Why a ribbon needs a
+band needs two boundaries, as the section [Why a ribbon needs a
 transform](#why-a-ribbon-needs-a-transform) explained. The engine says so
 rather than drawing an empty panel:
 
@@ -1137,7 +1150,7 @@ data(gapminder_2007) + ribbon * density + x(life)
 ```
 
 A mapped `opacity` or a continuous `color` is the third. A ribbon's opacity
-belongs to the layer, and its color to each band, as [One region, one
+belongs to the layer, and its color to each band, as the section [One region, one
 fill](#one-region-one-fill) explains. The message for `opacity` names
 `style(opacity = )`:
 
@@ -1173,7 +1186,8 @@ data(gapminder_asia) + ribbon * range + x(year) + y(life) + size(gdp)
 
 The fifth refusal comes from a split. Without one,
 `ribbon * range + x(continent) + y(life)` draws a single band that runs across
-all five continents, as in [A category on the domain](#a-category-on-the-domain).
+all five continents, as in the section
+[A category on the domain](#a-category-on-the-domain).
 `color(continent)` splits that band into five, one per continent. Each of the
 five then has only one position on `x`, its own continent, and a band needs at
 least two positions to run between. So none of the five can be drawn, and gog
@@ -1189,7 +1203,8 @@ data(gapminder_2007) + ribbon * range + x(continent) + y(life) +
 A collision modifier is the sixth. `stack` piles the marks that land on one
 position on top of one another, and `dodge` sets them side by side. A band
 measures no height from a baseline, so there is nothing to pile, and it has no
-width to divide, as [One band per group](#one-band-per-group) explains. Both
+width to divide, as the section [One band per group](#one-band-per-group)
+explains. Both
 messages name `style(opacity = )`, which lets overlapping bands show through:
 
 ```{r}
@@ -1205,7 +1220,8 @@ data(gm_continents) + ribbon * range * dodge + x(year) + y(life) +
 ```
 
 One more refusal is not about the ribbon itself. It comes from the colored
-ridges in [Letting the ridges overlap](#letting-the-ridges-overlap). Written
+ridges in the section
+[Letting the ridges overlap](#letting-the-ridges-overlap). Written
 before both marks, `color(continent)` reaches the `line` layer too, and that
 layer already sets its color with `style(color = "black")`. One layer cannot both
 map a channel and set it, so gog refuses the sentence rather than choose one of
@@ -1235,5 +1251,5 @@ overlap as ridges.
 
 ## What comes next {#what-comes-next}
 
-A ribbon shows a region and names nothing inside it. [Text](text.qmd) draws a
-string at each position, read from a column.
+A ribbon shows a region and names nothing inside it. The [Text](text.qmd)
+chapter draws a string at each position, read from a column.

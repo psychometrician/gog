@@ -5,8 +5,8 @@
 source("../R/setup.R")
 ```
 
-How far is each value from a reference, and is it above or below? In
-[Comparing categories](comparing.qmd), twelve countries are ranked by life
+How far is each value from a reference, and is it above or below? In the
+[Comparing categories](comparing.qmd) chapter, twelve countries are ranked by life
 expectancy. Here each one is measured against a reference instead: the world
 median. You start from the sentence of the [Cleveland dot
 plot](comparing.qmd#what-if-the-differences-are-small) and change a few atoms
@@ -323,15 +323,16 @@ of `sex` and `age`. `color(survived)` splits each class's rows into the people
 who survived and the people who died. `sum` adds up the `people` of each part,
 so each class has one bar on each side of zero. A population pyramid is a
 back-to-back bar chart too, with age bands on `y` and the populations of two
-cities. That plot is in [Where does a population pyramid come
-from?](groups.qmd#where-does-a-population-pyramid-come-from), and why gog keeps
-the minus sign on the axis is explained there. Owning chapter:
+cities. That plot, and the reason gog keeps the minus sign on the axis, are in
+the section [Where does a population pyramid come
+from?](groups.qmd#where-does-a-population-pyramid-come-from). Owning chapter:
 [Bar](../marks/bar.qmd#negative-values).
 
 ## What this chapter refuses {#what-this-section-refuses}
 
-In [Can the color show the distance too?](#can-the-color-show-the-distance-too),
-`color` is bound to `gap`, a continuous column, with `blue_red`. That palette is
+In the section [Can the color show the distance
+too?](#can-the-color-show-the-distance-too), `color` is bound to `gap`, a
+continuous column, with `blue_red`. That palette is
 a diverging ramp for a continuous column. `side` is a categorical column, with
 the values Above and Below. Bind `color` to `side` with `blue_red`, and gog
 refuses the sentence:

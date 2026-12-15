@@ -35,8 +35,8 @@ answer your question, and leave the others out.
 
 ## Which group does each row belong to? {#which-group-does-each-row-belong-to}
 
-The first scatterplot in [Two variables](two-variables.qmd), GDP per person
-against life expectancy, has one identical dot for each country. Nothing in it says
+The first scatterplot in the [Two variables](two-variables.qmd) chapter, GDP per
+person against life expectancy, has one identical dot for each country. Nothing in it says
 which continent a country belongs to. The `continent` column is categorical.
 Put it on `color`, and each continent gets its own hue:
 
@@ -183,8 +183,8 @@ Owning chapter: [Channels](../channels.qmd#size).
 
 ## What if three measurements matter equally? {#what-if-three-measurements-matter-equally}
 
-The iris flowers from [Will it read in gray?](#will-it-read-in-gray) carry
-three measurements each, and none of them is less important than the others.
+The iris flowers were drawn in the section [Will it read in gray?](#will-it-read-in-gray).
+Each carries three measurements, and none of them is less important than the others.
 Put the third one on `color` or `size`, and the plot still shows mainly how the
 other two are related. When
 three *measurements* matter equally, each goes on a position. Put one
@@ -229,7 +229,7 @@ through its values.
 
 For that, the table needs one row for each flower and measurement, with the
 measurement's name in one column and its value in another. gog does not make
-that table, because it never reshapes a table, as [Tidy and wide
+that table, because it never reshapes a table, as the section [Tidy and wide
 tables](../data.qmd#the-table-has-to-be-tidy) explains. You make it before you
 write the sentence, with the data manipulation tools of the language you are
 already using: `tidyr::pivot_longer()` in R, `pandas.melt()` in Python,
@@ -260,10 +260,10 @@ both marks, so it splits both layers. In each slot, `mean` then computes one
 mean for each species. Each species gets one thick line through its four means,
 and the faint lines show how far each flower is from its species' line. Each
 `style()` applies only to the nearest mark before it: opacity 0.2 makes the
-flower lines faint, and size 3 makes the mean lines thick.
-[Each country and its continent's mean or
-median](../marks/line.qmd#each-country-and-its-continents-mean-or-median) uses
-the same two layers.
+flower lines faint, and size 3 makes the mean lines thick. The
+section [Each country and its continent's mean or
+median](../marks/line.qmd#each-country-and-its-continents-mean-or-median)
+uses the same two layers.
 
 The three thick lines have three different shapes. *Setosa*'s line is low in
 both petal slots, far below the other two species. *Virginica* has the longest
@@ -300,8 +300,9 @@ petal slots.
 
 **One atom away.** Add `polar()` to the first parallel coordinates plot, and
 the slots are spread around a circle. Each flower's line ends where it began,
-so it is shaped like a star. This is the **radar chart** from
-[Line](../marks/line.qmd#a-category-on-the-domain-the-profile). There it has one
+so it is shaped like a star. This is the **radar chart** from the section
+[A category on the domain: the
+profile](../marks/line.qmd#a-category-on-the-domain-the-profile). There it has one
 line, through the continents' means. Here it has one for each flower and one
 for each species' mean:
 
@@ -358,8 +359,7 @@ carats up. From bottom to top, the color changes much less. At one carat,
 diamonds of the usual depths, 59 to 63, cost about 5,400 to 5,800 dollars on average.
 Deeper ones, 65 to 70, cost about 3,900 dollars. So the price depends mostly on
 the weight. `median`, `max`, `min` or `sum` can be written in place of `mean`, and
-each summarizes a cell in another way, as [Zone](../marks/zone.qmd#transforms-it-takes)
-shows.
+each summarizes a cell in another way, as the Zone chapter's section [Transforms it takes](../marks/zone.qmd#transforms-it-takes) shows.
 
 A shade is hard to read as an amount. In a cube, the mean price can be the
 height of a bar instead. Write `bar` in place of `zone`, and each cell is drawn
@@ -390,15 +390,15 @@ The bars are taller toward the back, where the weight is larger. Along the
 depth, from side to side, they change much less, and they are lowest at the
 deep end, on the left. In the web edition, drag the cube to look at it from
 other sides. Without `mean`, each bar is as tall as the number of rows in its
-cell, as in [The 3-D histogram](../space.qmd#the-3-d-histogram).
+cell, as in the section [The 3-D histogram](../space.qmd#the-3-d-histogram).
 Owning chapters: [Zone](../marks/zone.qmd#transforms-it-takes), [Space](../space.qmd#the-3-d-histogram).
 
 ## What if the rows form a route? {#what-if-the-rows-form-a-route}
 
 In the [iris cube](#what-if-three-measurements-matter-equally), each flower is
 its own dot, and the order of the rows means nothing. Sometimes the order is what matters. Here are the two gliders from
-[Path](../marks/path.qmd) again, circling in a thermal, a rising column of warm
-air. Each row records where one glider was at one
+the [Path](../marks/path.qmd) chapter again, circling in a thermal, a rising
+column of warm air. Each row records where one glider was at one
 moment, and that glider's next row is two seconds later. So the rows have to be
 joined in the order they were recorded. The mark that joins rows in table order
 is `path`:
@@ -428,7 +428,7 @@ the order of the table. Each glider moves in a circle while it rises, so the con
 rows form a spiral. Look at the crossings as well. At each one the route nearer
 to the eye is drawn over the route behind it, and which route is nearer changes
 as the two gliders climb. Neither route is drawn entirely in front of the other, as
-[Path](../marks/path.qmd#a-path-in-the-cube) explains.
+the section [A path in the cube](../marks/path.qmd#a-path-in-the-cube) explains.
 
 Turn the view to look from above, and the same two routes show how wide each
 circle is. None of the bindings change:
@@ -471,9 +471,10 @@ positions. Owning chapters: [Path](../marks/path.qmd), [Space](../space.qmd).
 ## What if the structure needs three dimensions? {#what-if-the-structure-needs-three-dimensions}
 
 A route is one kind of data that needs three positions. A structure in the
-earth, such as a sinking sheet of ocean floor, is another. `quakes_fiji` is the thousand earthquakes from [Map](../map.qmd), each
-with a longitude, a latitude and a depth. Those three columns,
-`east`, `north` and `elevation`, show together what no pair of them shows alone:
+earth, such as a sinking sheet of ocean floor, is another. `quakes_fiji` is the
+thousand earthquakes from the [Map](../map.qmd) chapter, each with a longitude,
+a latitude and a depth. Those three columns, `east`, `north` and `elevation`,
+show together what no pair of them shows alone:
 
 ```{r}
 #| echo: false
@@ -547,8 +548,8 @@ Owning chapters: [Space](../space.qmd), [Play](../play.qmd), [Faceting](../facet
 ## What if every column is categorical? {#what-if-every-column-is-categorical}
 
 Every recipe above had at least one measurement. Some tables have none, only
-categories. The storms on the globe in [Play](../play.qmd#frames-on-the-globe)
-can be described this way. Each storm begins in one month and one hemisphere,
+categories. Storms can be described this way, such as those drawn in the
+section [Frames on the globe](../play.qmd#frames-on-the-globe). Each storm begins in one month and one hemisphere,
 and has one category on the Saffir-Simpson scale of strength, from 1, the
 weakest, to 5. Nothing can go on a continuous axis until you count the storms.
 
@@ -592,7 +593,7 @@ indigo, in polar, split into panel columns by hemisphere."*
 The two seasons fall in opposite halves of the year. In the Northern Hemisphere
 most storms begin from June to November, and September has the most, 378. In
 the Southern Hemisphere most begin from December to April, February has the
-most, 142, and no storm began in July or August. In [Play](../play.qmd),
+most, 142, and no storm began in July or August. In the [Play](../play.qmd) chapter,
 September in the north has 477 storms, because a storm is counted there in
 every month it lasts. The north has more than twice as many storms, 1,560
 against 614. The colors run from light for category 1 to dark for category 5,
@@ -623,8 +624,8 @@ compare than a length, so the rose shows the shape of each season more
 clearly. The tile plot's advantage is the one it was drawn for: every count has its own place, by
 month and category, and no count is stacked on another.
 
-Two other charts are made for tables of categories. A
-[mosaic](../partition.qmd#the-mosaic) gives each combination an area in
+Two other charts are made for tables of categories. In a
+[mosaic](../partition.qmd#the-mosaic), each combination gets an area in
 proportion to its count. An [alluvial diagram](../flow.qmd) makes each column a stage, and
 carries each count from one stage to the next in a band.
 Owning chapters: [Bar](../marks/bar.qmd#stacked-bars-piled-up), [Zone](../marks/zone.qmd).
@@ -681,8 +682,8 @@ tiles share one color scale with those of the nutrients measured in grams. Ownin
 
 ## What this chapter refuses {#what-this-section-refuses}
 
-[Which group does each row belong to?](#which-group-does-each-row-belong-to)
-put the continents on `color`. `group` also splits the rows by a column, but the
+The continents were put on `color` in the section
+[Which group does each row belong to?](#which-group-does-each-row-belong-to). `group` also splits the rows by a column, but the
 groups it makes are not drawn differently. On a scatterplot each row is already
 its own point, so splitting the rows changes nothing, and gog refuses
 `group(continent)`:
@@ -696,9 +697,10 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 The message offers two fixes: map `continent` to `color`, as that recipe does,
 or to `shape`. Owning chapter: [Channels](../channels.qmd#group).
 
-[How big is each observation?](#how-big-is-each-observation) put population on
-`size`, and `shape` may look like a channel that could carry it too. The seven glyphs have no order from smallest to
-largest, so gog refuses a continuous column on `shape`:
+Population was put on `size` in the section [How big is each
+observation?](#how-big-is-each-observation). `shape` may look like a channel
+that could carry it too. The seven glyphs have no order from smallest to largest, so gog refuses a
+continuous column on `shape`:
 
 ```{r}
 #| error: true

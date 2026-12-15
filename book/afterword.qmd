@@ -9,9 +9,9 @@ measures of success.
 
 ## The ten-day challenge {#the-ten-day-challenge}
 
-The first claim was about speed, and [the
-preface](index.qmd#the-promise-and-the-books-rules) restated it for this book:
-read the whole grammar in a morning, and write it fluently within ten days. You
+The first claim was about speed, and the preface's section [The promise, and the book's
+rules](index.qmd#the-promise-and-the-books-rules) restated it for
+this book: read the whole grammar in a morning, and write it fluently within ten days. You
 have done the reading. Here is the rest of the promise. For the next ten days,
 ask one question a day of *your own data*, not of the book's cast of tables,
 and answer it in one sentence. Start where the [cookbook](parts/cookbook.qmd)
@@ -33,8 +33,8 @@ The second claim was about what the letters could write: any sound at all. gog
 has the same goal for plots, but it does not promise that every plot is
 possible. The kernel you learned is its whole vocabulary. Every word in it works,
 though not every *pairing* of words draws.
-[Combinations](combinations.qmd) shows which pairs it draws and which it
-refuses.
+The [Combinations](combinations.qmd) appendix shows which pairs it draws and
+which it refuses.
 
 A new kind of plot does not need a new word. The **choropleth** is an example
 of that. It is a map that shades each country by a value, and no atom was added
@@ -42,8 +42,8 @@ for it. What it needed was a different kind of table: one row for every point
 along a country's border, so that many rows make up one country. A `zone` is a
 filled region, and several things can decide its sides. One of them is a
 **boundary**, the outline those rows trace, and `group` already says which rows
-belong to one country. [Map](map.qmd) shows the choropleth drawn with the words
-the kernel already had.
+belong to one country. The [Map](map.qmd) chapter shows the choropleth drawn
+with the words the kernel already had.
 
 The vocabulary is also the same in all four languages. Whatever sentence you
 write, all four bindings build the same specification from its words. The main
@@ -51,8 +51,8 @@ difference is how each binding names a column. JavaScript also cannot give the
 operators new meanings, so it spells them as words. Each language has a chapter
 of its own, listing what differs: [R](bindings/r.qmd),
 [Python](bindings/python.qmd), [Julia](bindings/julia.qmd),
-[JavaScript](bindings/javascript.qmd). Here is one sentence from [A first
-plot](first-plot.qmd) in all four:
+[JavaScript](bindings/javascript.qmd). Here is one sentence from the chapter [A first
+plot](first-plot.qmd), written in all four:
 
 ```r
 # R

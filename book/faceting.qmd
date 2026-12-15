@@ -24,8 +24,9 @@ like one. R still draws it this way in the **lattice** package
 the conditioning plot, because what a trellis conditions *on* is the facet
 column. That is also why the operator in the next section is `|`, the sign that
 statistics already uses for conditioning.
-[Composition](composition.qmd#where-these-operators-come-from) gives `|` a
-second meaning, and says where both meanings come from.
+The Composition chapter gives `|` a second meaning. The origin of both meanings
+is in its section
+[Where these operators come from](composition.qmd#where-these-operators-come-from).
 
 *Facet* itself is Wilkinson's word [@wilkinson2005], from the Latin *facies*
 (*face*): one side of a many-sided thing, like one face of a cut diamond. gog
@@ -60,8 +61,9 @@ continent."*
 The panels share both axes, so a difference *between* continents is as easy to
 see as a pattern within one. The shared scale is what faceting is for. When
 each panel has a scale of its own, panels whose values differ can look alike,
-and only the numbers on each axis show the difference.
-[Giving a panel its own scale](#giving-a-panel-its-own-scale) draws such a plot.
+and only the numbers on each axis show the difference. The
+section [Giving a panel its own scale](#giving-a-panel-its-own-scale) draws such
+a plot.
 
 A facet joins the plot with `|` or `/`, never with `+`, because the operator
 decides where the panels go: `|` puts them in columns, `/` in rows. Write
@@ -105,9 +107,9 @@ rows in each one. The cut is a set of positions on the x axis, so it belongs
 with the shared scale. One set of bins is cut from all three panels' rows at
 once, and each panel then counts only its own rows into those bins. So every bar
 in the three panels covers the same span of about five years, and two bars of
-the same height hold the same number of countries.
-[Giving a panel its own scale](#giving-a-panel-its-own-scale) draws a histogram
-whose bins are cut per panel.
+the same height hold the same number of countries. The
+section [Giving a panel its own scale](#giving-a-panel-its-own-scale) draws a
+histogram whose bins are cut per panel.
 
 Like `bin`, [`density`](counting.qmd#density-kernel-density-estimate) is not
 only a statistic. Its bandwidth, which sets how smooth each curve is, belongs to
@@ -146,9 +148,9 @@ from the same thirty rows, and only the bandwidth differs.
 
 A bandwidth shared by every panel has a drawback: it can hide detail in a continent with a
 narrow spread, as it hides Europe's peak near 75 years. To see one continent's
-own shape, draw it alone, as the plot of `gm_europe` does.
-[Giving a panel its own scale](#giving-a-panel-its-own-scale) draws all three
-curves with a bandwidth each.
+own shape, draw it alone, as the plot of `gm_europe` does. The
+section [Giving a panel its own scale](#giving-a-panel-its-own-scale) draws all
+three curves with a bandwidth each.
 
 ## Crossing into a grid {#crossing-into-a-grid}
 
@@ -278,8 +280,7 @@ ggplot2 spells the same idea as `nrow` and `ncol`.
 Two details in the wrapped plots come from the fold itself. The first is in the
 bottom right corner, where two cells stay empty. Ten panels folded four at a
 time fill twelve cells, so two cells are left over and nothing is drawn in them.
-They are not empty panels like Oceania's in
-[Crossing into a grid](#crossing-into-a-grid). In a crossing, an empty panel
+They are not like Oceania's empty panel in the section [Crossing into a grid](#crossing-into-a-grid). In a crossing, an empty panel
 stands for a pair of categories that the table has no rows for. Here there is no
 pair at all, only leftover space.
 
@@ -315,8 +316,8 @@ data(gm_top) + line + group(country) + x(year) + y(life) |
 into panel columns by country and panel rows by continent."*
 
 Thirty panels are drawn, and twenty of them are empty. These empty panels are
-not like Oceania's in [Crossing into a grid](#crossing-into-a-grid). Oceania
-has no large country, but it could have one, so its empty panel tells you
+not like Oceania's in the section
+[Crossing into a grid](#crossing-into-a-grid). Oceania has no large country, but it could have one, so its empty panel tells you
 something about the data. Brazil cannot be in Asia, so the empty panel for that
 pair tells you nothing new. Each country belongs to one continent. Wilkinson calls
 this *nesting*: each country is nested in its continent.
@@ -442,8 +443,8 @@ Each panel now has its own numbers on both axes: Asia's gdp axis reaches past
 100K, and Oceania's starts near 10K.
 
 An empty panel keeps its place when an axis is freed, and its freed axis has no
-numbers, because it has no rows to fit them to. Here is the crossing from
-[Crossing into a grid](#crossing-into-a-grid), with `life` freed:
+numbers, because it has no rows to fit them to. Here is the crossing from the
+section [Crossing into a grid](#crossing-into-a-grid), with `life` freed:
 
 ```{r}
 data(gm_sizes) + point + x(gdp) + y(life, free = TRUE) |
@@ -459,7 +460,7 @@ y axes each fit their own countries, and the gdp axis is still shared.
 There is a third position, `z`, and it takes `free` the same way, with no new
 word in the grammar. A cube is drawn in a panel like any other plot
 ([Space](space.qmd)). The plot below uses the `gapminder_2007` table, shown in
-[Panels side by side](#panels-side-by-side):
+the section [`|`: panels side by side](#panels-side-by-side):
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -498,9 +499,10 @@ in all, and its bars are barely visible on an axis sized for Africa's tallest
 bar, about 460 rows.
 
 Freeing an axis changes a `density` in the same way: each panel's curve is
-smoothed with a bandwidth chosen from that panel's rows alone. Here is the
-density plot of the `three_continents` table, shown in
-[Panels stacked](#panels-stacked), drawn again with its x axis freed:
+smoothed with a bandwidth chosen from that panel's rows alone. Here the
+density plot of the `three_continents` table, shown in the
+section [`/`: panels stacked](#panels-stacked), is drawn again with its x axis
+freed:
 
 ```{r}
 data(three_continents) + area * density + x(life, free = TRUE) / facet(continent)
@@ -510,8 +512,9 @@ data(three_continents) + area * density + x(life, free = TRUE) / facet(continent
 split into panel rows by continent."*
 
 Europe's curve now has the two peaks it has when drawn alone, near 75 and near
-80 years. Africa's curve, with the widest spread, is smoother than in
-[Panels stacked](#panels-stacked), and its small second peak, near 72 years, is
+80 years. Africa's curve, with the widest spread, is smoother than in the
+section [`/`: panels stacked](#panels-stacked), and its small second peak, near
+72 years, is
 lower. Part of the difference between the three shapes now comes from the
 smoothing and not from the data, so the shapes can no longer be compared.
 
@@ -583,9 +586,9 @@ The black rule, the median of all 142 countries, repeats in every panel, so each
 continent is compared with the same line. gog reports this as an
 **Assumption**, a message that says what gog decided for you: `world_median`
 has no `continent` column, so its layer is drawn in every panel. If the layer
-should be split too, the message says to add `continent` to its table.
-[A line at a threshold](marks/rule.qmd#a-line-at-a-threshold) draws one rule per
-continent that way.
+should be split too, the message says to add `continent` to its table. The
+section [A line at a threshold](marks/rule.qmd#a-line-at-a-threshold) draws one
+rule per continent that way.
 
 With `y(life, free = TRUE)`, the rule keeps its value but not its height:
 
@@ -605,8 +608,8 @@ countries are both above 80 years, and its axis still goes down to the median.
 
 ## The facet column's type {#the-facet-columns-type}
 
-The small and large panels in [Crossing into a grid](#crossing-into-a-grid)
-come from `country_size`, a column cut from `population`. A facet column
+The small and large panels in the section
+[Crossing into a grid](#crossing-into-a-grid) come from `country_size`, a column cut from `population`. A facet column
 *names* the panels, so it must be a categorical column: a number is a position
 along an axis, not a name for a panel. gog refuses a facet on `population`
 itself:
@@ -625,8 +628,7 @@ refused. `gog_table()` keeps the book's own label columns as text, `gm_eras`'s
 numbers](book-data.qmd#labels-that-look-like-numbers)). `shape` and `group` also need a categorical column, because each of them names
 groups rather than measuring them. `play()` takes a column of numbers as well,
 because its frames are steps in a sequence, and numbers give the steps their
-order. [The column's order](play.qmd#the-columns-order) compares what
-`facet()` and `play()` each take.
+order. The Play chapter's section [The column's order](play.qmd#the-columns-order) compares what `facet()` and `play()` each take.
 
 ## In short {#in-short}
 
@@ -642,5 +644,6 @@ whole.
 ## What comes next {#what-comes-next}
 
 Faceting splits one plot into panels that share a sentence and, by default,
-their axes. [Composition](composition.qmd) does the opposite: it takes plots
-that were never one plot and places them in one arrangement.
+their axes. Composition does the opposite: it takes plots that were never one
+plot and places them in one arrangement. The [Composition](composition.qmd)
+chapter shows how.

@@ -31,7 +31,7 @@ species."*
 
 Now add the third measurement as `z`. Nothing else about the sentence changes:
 the same `point`, the same `x` and `y`, and one more position, which the
-[Grammar](grammar.qmd) chapter calls a *vowel*. The flat plot becomes a cube:
+chapter [The grammar](grammar.qmd) calls a *vowel*. The flat plot becomes a cube:
 
 ```{r}
 data(iris_flowers) + point +
@@ -178,7 +178,7 @@ On a flat plot, the word `brush` lets a reader select rows by dragging across
 the panel ([Selection](selection.qmd)). A drag on the cube turns it instead, so
 it cannot select. Put a flat plot of the same table with a `brush` beside the
 cube, and drag across the flat plot. The rows you select keep their color in the
-cube as well. [A cube beside a flat
+cube as well. The section [A cube beside a flat
 plot](selection.qmd#a-cube-beside-a-flat-plot) shows how to write it.
 
 Dragging needs the web edition. In the PDF, each plot is the still image its
@@ -307,7 +307,7 @@ and the bars to compare how many rows each cell holds.
 ## Transforms in the cube {#transforms-in-the-cube}
 
 That floor was cut from two continuous axes. A floor is made of cells, so the
-question is where the cells come from. The [zone](marks/zone.qmd) chapter
+question is where the cells come from. The [Zone](marks/zone.qmd) chapter
 answered it for a flat plot, and the same two answers apply here. A continuous
 axis has to be **cut** into cells before anything can be counted in them; a
 categorical axis is already divided into cells, because a category *is* a cell.
@@ -463,14 +463,16 @@ refuses the same sentence on a flat plot too, because both floor columns are
 categorical. The second applies to any floor: a smoother traces a curve of one
 column against another, and a curve needs a domain to run along. The cube's
 floor is a pair of positions with no left to right. For this reason gog refused
-the mark `line` in the cube, in
-[`path`: the route through the cube](#path-the-route-through-the-cube), and it
-refuses `area` too. Here gog refuses a transform, `smooth`, for the same reason.
+the mark `line` in the cube, in the
+section [`path`: the route through the cube](#path-the-route-through-the-cube),
+and it refuses `area` too. Here gog refuses a transform, `smooth`, for the same reason.
 
 gog refuses `straight` for the same reason, and the bands around the two fits,
-`smooth_band` and `straight_band`, as well. Every other statistic in the
-[table of transforms](grammar.qmd#transforms-values-the-data-does-not-hold)
-draws in the cube, and so do `range`, `confidence` and `deviation`. gog refuses
+`smooth_band` and `straight_band`, as well. The statistics are listed in a table
+in the section
+[Transforms: values the data does not hold](grammar.qmd#transforms-values-the-data-does-not-hold).
+Every other statistic in that table draws in the cube, and so do `range`,
+`confidence` and `deviation`. gog refuses
 `cumulative` for a different reason: it adds values up along one axis, and the
 cube's floor has two.
 
@@ -487,9 +489,10 @@ peek(titanic)
 Counting rows tallies the groups, not the people, so the sentence adds up
 `n` with `sum`. `z(n)` names `n` on the axis the bar measures along.
 `color(survived)` gives the two outcomes their own colors. A channel such as
-`color` also splits the rows into groups, as
-[Transforms](transforms.qmd#one-variable-or-two) explains. Here the groups stay
-the same, because `survived` is already on `y`, so each bar holds one outcome:
+`color` also splits the rows into groups, as explained in the
+section [One variable, or two?](transforms.qmd#one-variable-or-two).
+Here the groups stay the same, because `survived` is already on `y`, so each
+bar holds one outcome:
 
 ```{r}
 data(titanic) + bar * sum + x(class) + y(survived) + z(n) + color(survived) +
@@ -503,10 +506,10 @@ Each bar is on the cell of one class and one outcome, and its height is the
 number of people in that group. The tallest bar holds the 673 crew members who
 did not survive. At the default angle it hides most of the bars behind it, so
 this plot sets the angle in `space()`. From here every bar shows at least part
-of its top, and the two tallest are at the back.
-[The zone chapter](marks/zone.qmd#count-tallies-rows-mean-reduces-a-column)
-draws the same table as a tile plot, with `n` on `color`, and shows all eight
-groups at once with no angle to choose.
+of its top, and the two tallest are at the back. The Zone chapter draws the
+same table as a tile plot, with `n` on `color`, in its section
+[`count` tallies rows, `mean` reduces a column](marks/zone.qmd#count-tallies-rows-mean-reduces-a-column).
+That plot shows all eight groups at once, with no angle to choose.
 
 The table holds one more category, `sex`. Color the bars by `sex` instead, and
 each cell holds two groups, the men and the women. Two solids in one cell would
@@ -685,7 +688,7 @@ A category owns a cell, and `bin` cuts a number into cells. A number that
 nothing cuts owns no cell. When either floor position holds such numbers, a bar
 is drawn as a **spike**, a line from the floor up to its value, as on a
 [globe](globe.qmd#a-measure-along-the-radius).
-The `thermals` table, shown in [`path`: the route through the
+The `thermals` table, shown in the section [`path`: the route through the
 cube](#path-the-route-through-the-cube), gives each glider's place as two
 numbers, `east` and `north`:
 
@@ -715,7 +718,7 @@ width for each row. A solid bar takes its width from its slot, so gog refuses
 `size` on every bar that is not a spike.
 
 A spike shows a third number at a place on the floor, as a **3-D stem plot**
-does. On a floor of categories, the stems in [Transforms in the
+does. On a floor of categories, the stems in the section [Transforms in the
 cube](#transforms-in-the-cube) needed `bar * mean` with `gap = 0.99`. On a floor
 of numbers, a plain `bar` is the stem. A `point` layer takes the same three
 positions, so it puts a dot at the top of each spike. `gm_populous` holds the ten most populous countries in 2007:
@@ -757,7 +760,7 @@ row lies in the middle, so it has no bar.
 
 A whisker is drawn at a place in the same way. `interval * range` groups the rows
 by their place on the floor and draws one upright whisker at each place. The
-`gm_all` table, shown in [The 3-D histogram](#the-3-d-histogram), holds every
+`gm_all` table, shown in the section [The 3-D histogram](#the-3-d-histogram), holds every
 country in every year. On a floor of `year` and `continent`, each place holds
 the countries of one continent in one year:
 
@@ -786,7 +789,7 @@ angle](#the-viewing-angle)), and
 [`floor`](transforms.qmd#floor-a-layer-on-the-cubes-floor) draws a layer flat on
 it. The layer keeps its `x` and `y` and has no height. Drawn again on the floor,
 a cloud of points looks like its own shadow under a light directly above it. The
-plot uses the `iris_flowers` table, shown in [`z`: one more
+plot uses the `iris_flowers` table, shown in the section [`z`: one more
 vowel](#z-one-more-vowel):
 
 ```{r}
@@ -1008,8 +1011,8 @@ column bound, such as the `z` of the 3-D histograms, takes the name of the
 column the transform writes, Count, as a flat histogram's `y` does. You can
 replace any of the three labels. Each position has its own label function, and
 `z_label()` is the third. Units are the usual reason to set all three at once.
-The plot below uses the `thermals` table, shown in [`path`: the route through
-the cube](#path-the-route-through-the-cube):
+The plot below uses the `thermals` table, shown in the section [`path`: the route
+through the cube](#path-the-route-through-the-cube):
 
 ```{r}
 data(thermals) + path + x(east) + y(north) + z(altitude) + color(glider) +
@@ -1025,7 +1028,8 @@ so gog says so and draws the plot anyway. It is guidance rather than a refusal,
 because nothing else about the plot is wrong.
 
 [Path](marks/path.qmd) is the chapter for the mark itself; the same two
-gliders appear in the [third-variable cookbook](cookbook/three-or-more.qmd).
+gliders appear in the chapter
+[A third variable, and more](cookbook/three-or-more.qmd).
 
 ## A log scale on `z` {#a-log-scale-on-z}
 
@@ -1063,9 +1067,10 @@ has no logarithm.
 ## When an axis is drawn short {#when-an-axis-is-drawn-short}
 
 Raise the tilt and the **measure axis**, the axis the bars are measured along (here `z`), is drawn
-shorter, until its numbers no longer fit. Here is the same summary of the
-`gm_eras` table, shown in [Transforms in the cube](#transforms-in-the-cube), at
-two tilts; the second is seen from almost straight above:
+shorter, until its numbers no longer fit. At two tilts, the two plots below draw
+the summary of `gm_eras` from the section [Transforms in the
+cube](#transforms-in-the-cube). The second is seen from
+almost straight above:
 
 ```{r}
 ((data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
@@ -1126,7 +1131,7 @@ labels. A faceted polar plot works the same way: each panel draws the category
 names around its own circle.
 
 A second kind of split shows the groups one after another, as frames, instead
-of side by side as panels. [`play`](play.qmd) is that chapter, and it also
+of side by side as panels. The [Play](play.qmd) chapter covers it, and it also
 shows the two kinds of split used together.
 
 ## What the cube refuses {#what-the-cube-refuses}
@@ -1164,8 +1169,9 @@ glider, turned 390."*
 gog made.
 
 The refusal of `line`, `step`, `area` and `ribbon` is a rule of the grammar. All four read a
-*domain* left to right, and a cube has no left to right, as
-[the `path` section](#path-the-route-through-the-cube) showed for `line`. The
+*domain* left to right, and a cube has no left to right, as the
+section [`path`: the route through the cube](#path-the-route-through-the-cube)
+showed for `line`. The
 message gives the mark to use: the route through three dimensions is [`path`](marks/path.qmd).
 
 ## Blocked, and not built {#what-the-cube-blocks}
@@ -1200,7 +1206,7 @@ data(gm_eras) + point * dodge + x(continent) + y(era) + z(life)
 ```
 
 The message offers two ways: drop `z()` to draw the swarm flat, or keep the
-cube and spread the points with `point * jitter`, as in [Points that share a
+cube and spread the points with `point * jitter`, as in the section [Points that share a
 cell](#points-that-share-a-cell).
 
 A plain bar is refused when a cell holds more than one row. Bars in the cube are
@@ -1214,10 +1220,10 @@ data(gm_eras) + bar + x(continent) + y(era) + z(life)
 ```
 
 The message offers `bar * sum` or `bar * mean`, which draw one bar for each
-cell, as in [Transforms in the cube](#transforms-in-the-cube). When a column
-such as `color(sex)` splits each cell into groups, the message also offers
-`| facet()`, `play()`, `* stack` and `* dodge(along = )`, as the Titanic plots in
-[Counts already in the table](#counts-already-in-the-table) showed.
+cell, as in the section [Transforms in the cube](#transforms-in-the-cube). When
+a column such as `color(sex)` splits each cell into groups, the message also offers
+`| facet()`, `play()`, `* stack` and `* dodge(along = )`, as the Titanic plots in the
+section [Counts already in the table](#counts-already-in-the-table) showed.
 
 A box needs a cell for its body, and a number that nothing cuts owns no cell
 ([A floor of numbers](#a-floor-of-numbers)), so a box on a floor of numbers is
@@ -1248,8 +1254,8 @@ data(gm_eras) + bar * mean + x(continent) + y(era) + z(life) +
 The message says to use `color()` to tell the groups apart in the cube.
 
 In the cube, `bin(tiling = "hex")` is refused. There `bin` cuts the floor into
-square cells, as in [The 3-D histogram](#the-3-d-histogram). Hexagonal cells
-need bars with a hexagon as their base, and gog does not draw those:
+square cells, as in the section [The 3-D histogram](#the-3-d-histogram).
+Hexagonal cells need bars with a hexagon as their base, and gog does not draw those:
 
 ```{r}
 #| error: true
@@ -1277,6 +1283,6 @@ the floor, and a facet draws one cube per panel.
 
 ## What comes next {#what-comes-next}
 
-A cube keeps the axes straight and adds one. [Polar](polar.qmd) bends them
-instead: the same marks on the same data, with `x` running around a circle and
-`y` out from its center.
+A cube keeps the axes straight and adds one. A polar space bends them instead,
+and the [Polar](polar.qmd) chapter comes next: the same marks on the same data,
+with `x` running around a circle and `y` out from its center.

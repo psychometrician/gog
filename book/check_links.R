@@ -189,3 +189,159 @@ check_links <- function(book = "book") {
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
+
+# **A link to a place says which kind of place it is** (ruled 2026-12-14). A link
+# that points the reader to a section or a chapter names it by the heading's
+# text and says `section`, `chapter` or `appendix` beside it: "The
+# [Faceting](faceting.qmd) chapter explains", "see the section [Setting vs
+# mapping](#setting-vs-mapping)". Before the rule, about 700 links read as the subject of a sentence or
+# after "see" with nothing to say what they were, and "The [three steps
+# below](#three-steps-to-run-any-example) show how" left a reader to click before
+# knowing whether the words named a section, a chapter or a thing.
+#
+# What a machine can tell, and so what fails: a link that is the subject of a
+# verb a document does ("shows", "explains", "lists"), a link after "see" or
+# "read", and a heading's own text after "in", "under" or "from" in the middle
+# of a sentence, each with no `section`, `chapter`, `part` or `appendix` beside
+# it. What stays: a link on a word that names a thing (code, or a word in its own
+# sentence), a citation in parentheses, a table cell, and a list of links after a
+# word that already says what they are ("Owning chapters: …"). The word's place
+# is checked too: before a section's title, and before a chapter's when the
+# title begins with "The", "A" or "An" or holds a comma, a colon or a question
+# mark. A description
+# written as link text, with no such verb, is past what a guard can tell from a
+# word link, so a reader's pass looks for it.
+check_link_places <- function(book = "book") {
+  rel <- english_qmds(book, full.names = FALSE)
+  qmds <- file.path(book, rel)
+
+  # Each chapter's title and its sections' headings, by id, read once.
+  known <- list()
+  title_of <- function(dest, anchor) {
+    key <- normalizePath(dest, mustWork = FALSE)
+    if (is.null(known[[key]])) {
+      lines <- readLines(dest, warn = FALSE)
+      t <- NA_character_; h <- character(0)
+      for (i in prose_lines(lines)) {
+        p <- parse_heading(lines[i])
+        if (is.null(p)) next
+        if (p$level == 1L) { if (is.na(t)) t <- p$text }
+        else if (!is.na(p$id)) h[p$id] <- p$text
+      }
+      known[[key]] <<- list(title = t, heads = h)
+    }
+    e <- known[[key]]
+    if (nzchar(anchor)) unname(e$heads[anchor]) else e$title
+  }
+  # A title is the heading's words as written, capitals included: "Faceting"
+  # in a sentence is a title, "faceting" is the operation.
+  as_written <- function(s) sub("[.:,;!?]+$", "", stringify(s))
+
+  link_rx <- "(?<!!)\\[((?:[^][]|\\[[^]]*\\])+)\\]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)"
+  list_of_links <- "(?:\\[(?:[^][]|\\[[^]]*\\])+\\]\\([^)\\s]+\\))"
+  kind <- "(?:sections?|chapters?|parts?|appendix|appendices|preface)\\b"
+  lead <- "^(?:,?\\s*(?:below|above|later|earlier|next)\\s*,?)?\\s*"
+  # Verbs a section or a chapter does, and a thing seldom does.
+  strong <- paste0("(?:shows?|showed|explains?|explained|lists?|listed|sets? out|covers?|",
+                   "covered|describes?|described|gives?|gave|compares?|answers?|",
+                   "walks? through|teach(?:es)?|says|introduces?|takes? up|collects?|",
+                   "gathers?|tells?|go(?:es)? through|discuss(?:es)?|spells? out|draws?|",
+                   "drew|turns? to|returns? to|works? through)\\b")
+  # Verbs a thing does as often: a link is a place before them only when its
+  # words are the heading's.
+  weak <- paste0("(?:has|have|holds?|does|did|uses?|reads?|starts?|begins?|opens?|",
+                 "adds?|treats?|names?|is about|are about|is where|is for)\\b")
+
+  bad <- character(0)
+  for (k0 in seq_along(qmds)) {
+    f <- qmds[k0]
+    lines <- readLines(f, warn = FALSE)
+    keep <- logical(length(lines)); keep[prose_lines(lines)] <- TRUE
+    # A table cell is a reference by its place in the table.
+    lines[!keep | grepl("^\\s*\\|", lines)] <- ""
+    text <- paste(lines, collapse = "\n")
+    hits <- gregexpr(link_rx, text, perl = TRUE)[[1]]
+    if (hits[1] < 0) next
+    starts <- attr(hits, "capture.start"); lens <- attr(hits, "capture.length")
+    ends <- hits + attr(hits, "match.length") - 1L
+    newlines <- gregexpr("\n", text, fixed = TRUE)[[1]]
+    paras <- c(0L, gregexpr("\n[ \t]*\n", text, perl = TRUE)[[1]])
+    for (k in seq_along(hits)) {
+      label <- substr(text, starts[k, 1], starts[k, 1] + lens[k, 1] - 1L)
+      href <- substr(text, starts[k, 2], starts[k, 2] + lens[k, 2] - 1L)
+      if (grepl("^[a-z]+:", href)) next
+      page <- sub("#.*$", "", href)
+      anchor <- if (grepl("#", href, fixed = TRUE)) sub("^[^#]*#", "", href) else ""
+      dest <- if (nzchar(page)) file.path(dirname(f), page) else f
+      if (!grepl("[.]qmd$", dest) || !file.exists(dest)) next
+      words <- stringify(label)
+      if (grepl("^\\s*`[^`]+`\\s*$", label)) next                 # a code word
+      if (grepl(paste0("\\b(?:Part|Parts|", kind, ")"), words, perl = TRUE)) next
+      # Inside parentheses: a citation.
+      p0 <- max(paras[paras < hits[k]])
+      before_para <- gsub(link_rx, "L", substr(text, p0 + 1L, hits[k] - 1L), perl = TRUE)
+      depth <- 0L
+      for (ch in strsplit(gsub("[^()]", "", before_para), "")[[1]])
+        depth <- if (ch == "(") depth + 1L else max(0L, depth - 1L)
+      if (depth > 0L) next
+      before <- gsub("\\s+", " ", substr(text, max(1L, hits[k] - 200L), hits[k] - 1L))
+      after <- gsub("\\s+", " ", substr(text, ends[k] + 1L, ends[k] + 120L))
+      after_list <- sub(paste0("^(?:\\s*(?:,|and|or|, and|, or)\\s*", list_of_links, ")*"),
+                        "", after, perl = TRUE)
+      before_list <- sub(paste0("(?:", list_of_links, "\\s*(?:,|and|or|, and|, or)\\s*)+$"),
+                         "", before, perl = TRUE)
+      # Where the word goes (ruled 2026-12-15). A section's title is often a
+      # question, a clause, or holds a comma or a colon, and a word after it
+      # joins the title's last words: "the [Two questions, not one] section
+      # shows" reads as "not one section shows". So a section takes its word
+      # before the title, and so does a chapter or an appendix whose title
+      # begins with "The", "A" or "An", or holds a comma, a colon or a question
+      # mark. A section in another chapter names the chapter first, "the Bar
+      # chapter's section [What it refuses]", since "of the Bar chapter" after
+      # the title joins its last noun.
+      order <- if (grepl("^\\s*sections?\\b", after_list, perl = TRUE))
+        "the word \"section\" after the title"
+      else if (grepl("^\\s*(?:chapters?|appendix|appendices)\\b", after_list, perl = TRUE) &&
+               grepl("^(?:The|A|An)\\b|[,:?]", words, perl = TRUE))
+        "the word after a title that needs it before"
+      else if (grepl("\\bsections?\\s*$", before_list, perl = TRUE) &&
+               grepl("^\\s*of the [A-Z][^.!?]{0,40}?\\bchapter\\b", after_list, perl = TRUE))
+        "the chapter named after its section"
+      else NA_character_
+      if (!is.na(order)) {
+        at <- sum(newlines > 0 & newlines < hits[k]) + 1L
+        bad <- c(bad, sprintf("  %s:%d  [%s](%s), %s", rel[k0], at, words, href, order))
+        next
+      }
+      if (grepl(paste0("^\\s*", kind), after_list, perl = TRUE) ||
+          grepl(paste0("\\b", kind, "[^.!?]{0,40}$"), before_list, perl = TRUE)) next
+      t <- title_of(dest, anchor)
+      is_title <- !is.na(t) && identical(as_written(label), as_written(t))
+      tail <- sub("\\s+$", "", substr(text, p0 + 1L, hits[k] - 1L))
+      opens <- !nzchar(tail) || grepl("[.!?:][\"')*_]*$", tail) ||
+        grepl("(^|\n)\\s*(?:[-*]|\\d+[.])$", tail)
+      why <- if (grepl(paste0(lead, strong), after_list, perl = TRUE)) "the subject of a verb"
+        else if (is_title && grepl(paste0(lead, weak), after_list, perl = TRUE)) "the subject of a verb"
+        else if (grepl("\\b(?:see|See|read|Read)\\s+(?:the\\s+)?$", before, perl = TRUE)) "after \"see\""
+        else if (is_title && !opens &&
+                 grepl("\\b(?:in|under|from|at)\\s+(?:the\\s+)?$", before, perl = TRUE)) "a heading after a preposition"
+        else NA_character_
+      if (is.na(why)) next
+      at <- sum(newlines > 0 & newlines < hits[k]) + 1L
+      bad <- c(bad, sprintf("  %s:%d  [%s](%s), %s", rel[k0], at, words, href, why))
+    }
+  }
+  if (length(bad)) {
+    cat("FAIL: a link to a section or a chapter does not say which it is\n")
+    cat(paste(bad, collapse = "\n"), "\n", sep = "")
+    cat("  Write the heading's text and say what it is. A section takes the word before",
+        "its title, \"the section [Horizontal bars](#horizontal-bars)\", and one in another",
+        "chapter names the chapter first, \"the Bar chapter's section [What it refuses](...)\".",
+        "A chapter or an appendix takes the word after, \"the [Faceting](faceting.qmd) chapter\",",
+        "unless its title begins with \"The\", \"A\" or \"An\" or holds a comma, a colon or a",
+        "question mark: \"the chapter [The grammar](grammar.qmd)\".\n")
+    stop("check_link_places: ", length(bad), " link(s) name a place without saying what it is")
+  }
+  cat("PASS: every link to a section or a chapter says which it is (", length(qmds), "files )\n")
+  invisible(TRUE)
+}

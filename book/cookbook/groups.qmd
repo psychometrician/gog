@@ -106,15 +106,14 @@ plot does not say which country that is. What you see is the shape that the
 five lines make together.
 
 **One atom away.** Write `color` in place of `group`, and each line gets its own
-color and a name in a legend. That plot, on this table, is in [How did several
+color and a name in a legend. That plot, on this table, is in the section [How did several
 things change?](over-time.qmd#how-did-several-things-change). Owning chapters:
 [Line](../marks/line.qmd), [Channels](../channels.qmd#group).
 
 ## What if each group needs its own panel? {#what-if-each-group-needs-its-own-panel}
 
-The step outlines in [What if the overlap gets
-worse?](#what-if-the-overlap-gets-worse) keep the five continents apart in one
-panel. To see each continent's distribution on its own, split the plot instead
+Step outlines keep the five continents apart in one panel in the section [What
+if the overlap gets worse?](#what-if-the-overlap-gets-worse). To see each continent's distribution on its own, split the plot instead
 of the marks, so that each continent gets a panel of its own. In each panel,
 only that continent's rows are counted:
 
@@ -130,8 +129,8 @@ countries range from about 40 to 76 years, and the four bars left of 60 hold 38
 of them. Europe's 30 countries fill only the three bars at the right end, from
 about 68 to 83 years. The bins and the count axis are the same in every panel,
 so equal heights mean equal counts. Why every panel has the same bins is
-explained in [`/`: panels stacked](../faceting.qmd#panels-stacked). Owning
-chapter: [Faceting](../faceting.qmd).
+explained in the section [`/`: panels stacked](../faceting.qmd#panels-stacked).
+Owning chapter: [Faceting](../faceting.qmd).
 
 ## What if two columns split the rows? {#what-if-two-columns-group-the-rows}
 
@@ -162,13 +161,14 @@ person changed. In Europe, the points of 2007 are far to the right of those of
 1957. In Africa, most are only a little to the right, and 12 of the 52
 countries had a lower GDP per person in 2007 than in 1957. To compare life
 expectancy instead, put the years side by side, where the panels align their y
-axes. That plot is in [Crossing into a grid](../faceting.qmd#crossing-into-a-grid).
+axes. That plot is in the section
+[Crossing into a grid](../faceting.qmd#crossing-into-a-grid).
 
 The plot is split by `era`, not by `year`. The column named in `facet()` must
 be categorical, because its values name the panels. `era` holds text, so it is
-categorical. `year` holds numbers, so it is continuous. The refusal for
-`facet(year)` is in the last section of [Over
-time](over-time.qmd#what-this-section-refuses). Owning chapter:
+categorical. `year` holds numbers, so it is continuous. The Over time chapter
+shows the refusal for `facet(year)`, in its section [What this chapter
+refuses](over-time.qmd#what-this-section-refuses). Owning chapter:
 [Faceting](../faceting.qmd).
 
 ## Which group is biggest? {#which-group-is-biggest}
@@ -201,9 +201,9 @@ are sorted by those values.
 the countries from most gold to least. So with `desc = TRUE`, the bars are in
 the table's own order. Without `order()`, the bars are in that order too, the
 order of the table's rows. Writing the order keeps the bars sorted by gold,
-whatever the order of the table's rows. That form, on another table, is in
-[Which country lives longest?](comparing.qmd#which-country-lives-longest).
-Owning chapter: [Bar](../marks/bar.qmd#ordering-bars).
+whatever the order of the table's rows. That form, on another table, is in the
+section
+[Which country lives longest?](comparing.qmd#which-country-lives-longest). Owning chapter: [Bar](../marks/bar.qmd#ordering-bars).
 
 ## Where does a population pyramid come from? {#where-does-a-population-pyramid-come-from}
 
@@ -264,7 +264,7 @@ bars of an age band start at zero, one on each side. matplotlib draws
 horizontal bars with a second function, `barh()`. gog has no such word, because
 the category on `y` already makes the bars horizontal.
 
-`order(age, desc = TRUE)` is the atom from [Which group is
+`order(age, desc = TRUE)` is the atom from the section [Which group is
 biggest?](#which-group-is-biggest), used in a second way. There `order()` named
 `gold`, a column of values. Naming a column of values sorts the categories by
 those values, even when the categories have a [declared
@@ -300,6 +300,6 @@ data(medals) + bar + x(country) + y(gold) + shape(country)
 The message says a bar has no shape feature, and it offers two fixes. The first
 is to remove the `country` mapping from `shape`. The second is to use a mark
 that maps it, and the message names `point`, the only such mark. The same rule
-holds for every mark: a channel that a mark cannot show is refused. The grid in
-[Marks and channels](../combinations.qmd#marks-and-channels) shows which
-channels each mark takes. Owning chapter: [Channels](../channels.qmd#shape).
+holds for every mark: a channel that a mark cannot show is refused. The grid in the
+section [Marks and channels](../combinations.qmd#marks-and-channels) shows
+which channels each mark takes. Owning chapter: [Channels](../channels.qmd#shape).

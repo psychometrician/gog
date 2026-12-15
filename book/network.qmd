@@ -44,7 +44,7 @@ ways, and the two strokes of each such pair curve away from each other. So you
 can see a stroke for each of the 22 rows. A stroke shows no direction. To draw an
 arrowhead at the importer's end of each stroke, add `style(arrow = "end")`. To draw the two
 strokes of a pair straight and side by side, add `style(two_way = "parallel")`
-([Edge](marks/edge.qmd#what-you-can-set) draws both).
+(the Edge chapter's section [What you can set](marks/edge.qmd#what-you-can-set) draws both).
 
 The `layout` reads both columns and makes one node for each distinct name. Two
 countries are one step apart when a row names them both. No row names both
@@ -144,8 +144,9 @@ data(trade_partners) + point * layout(exporter, importer) + color(continent) +
 
 The message offers two ways. A column of the edge table goes on the `edge` layer,
 where one row holds one value. A fact about the nodes themselves comes from a
-table with one row for each node, drawn below in [The node table](#a-table-of-nodes). `color(continent)` on the `edge` layer gives each stroke the color of its
-exporter's continent:
+table with one row for each node, drawn below in the section
+[The node table](#a-table-of-nodes). `color(continent)` on the `edge` layer
+gives each stroke the color of its exporter's continent:
 
 ```{r}
 data(trade_partners) +
@@ -292,7 +293,8 @@ placing its nodes. A cube gives it three, and a cube can be turned. A crowded
 network can spread its nodes in three directions, and turning the cube shows
 which strokes pass in front of the others. With `network()`, the layout places
 the nodes in the plane. Write `space()` in its place, and the layout places them
-in the cube instead: the same cube [Space](space.qmd) draws for a plot with `z`.
+in the cube instead: the same cube the [Space](space.qmd) chapter draws for a
+plot with `z`.
 The layout then computes new positions for the nodes, in three directions.
 `space(turn = 35, tilt = 20)` sets the angle the cube is seen from, as it does
 for any plot in the cube. Bare `space()` shows the cube at the default angle,
@@ -316,8 +318,8 @@ to `z`. The layout places the nodes in three directions because the space is the
 cube. Thin lines outline the cube, so you can see how it is turned. Like the
 flat network, the cube shows no numbers.
 
-In the web edition the cube turns with a drag, the way the cube in
-[Space](space.qmd) turns. The *reset* button returns it to the angle written in
+In the web edition the cube turns with a drag, the way the cube in the
+[Space](space.qmd) chapter turns. The *reset* button returns it to the angle written in
 the sentence, turn 35 and tilt 20. In the PDF the cube stays at that angle.
 
 Without names, the cube does not say which node is which country. A `text`
@@ -519,6 +521,6 @@ with one layout.
 ## What comes next {#what-comes-next}
 
 This chapter drew each network with all of its rows in one picture, with no
-change over time. Most other plots can be played. [Play](play.qmd) adds time to
-a plot: it cuts the plot into frames and shows them in order, so you watch the
-picture change.
+change over time. Most other plots can be played. The [Play](play.qmd) chapter
+adds time to a plot: `play` cuts the plot into frames and shows them in order,
+so you watch the picture change.

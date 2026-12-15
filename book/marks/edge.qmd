@@ -102,11 +102,12 @@ Each row is its own stroke, so nine strokes touch China's dot. Four of them are
 curves, because China trades both ways with Germany and with Korea.
 
 All three layers use the same `layout(exporter, importer)`, so all three get the
-same positions. That is why every dot is exactly where its strokes end. The Network chapter draws this plot
-again, in [The nodes and their names](../network.qmd#the-nodes-and-their-names).
+same positions. That is why every dot is exactly where its strokes end. The
+Network chapter draws this plot again, in the section
+[The nodes and their names](../network.qmd#the-nodes-and-their-names).
 A node can also show columns of its own, such as a country's population, from a
 node table with one row for each node. The Network chapter draws such a plot in
-[The node table](../network.qmd#a-table-of-nodes).
+the section [The node table](../network.qmd#a-table-of-nodes).
 
 The next section draws each stroke with an opacity, a width, a color or a stroke
 pattern from its own row.
@@ -135,8 +136,8 @@ opacity by billions, and also points derived by layout from exporter to
 importer, in the network."*
 
 The three darkest strokes meet at one node. This plot draws no names, but every
-node is at the same position as in the plot with names, in [The network
-diagram](#the-network-diagram). So the node where they meet is the United
+node is at the same position as in the plot with names, in the section [The
+network diagram](#the-network-diagram). So the node where they meet is the United
 States. China, Mexico and Canada each export more than 400 billion dollars of
 goods to it.
 
@@ -246,7 +247,7 @@ axis carries numbers, because a node's position is not a value on any axis.
 `network()` places the nodes in the plane, as every plot above does. Write
 `space()` in its place, here with a viewing angle, `space(turn = 35, tilt =
 20)`, and the layout places them in a cube instead.
-Both numbers are degrees, and [The viewing
+Both numbers are degrees, and the section [The viewing
 angle](../space.qmd#the-viewing-angle) explains them. A `point`
 layer draws a dot at each node, so the ends of each stroke are easy to find:
 
@@ -265,8 +266,8 @@ the same in the cube, turned 35, tilted 20."*
 
 The cube holds the same 22 strokes. Every node takes a new position in the
 cube, because the layout places the nodes in three directions instead of two.
-The Network chapter names each node in the cube, in [The network in the
-cube](../network.qmd#the-network-in-the-cube), and shows how to turn it with a
+The Network chapter names each node in the cube, in the section [The network in
+the cube](../network.qmd#the-network-in-the-cube), and shows how to turn it with a
 drag in the web edition.
 
 An edge refuses every transform in the Refuses column above. Most of them
@@ -280,8 +281,9 @@ gives rectangles to a [`zone`](zone.qmd), `flow` gives bands to a
 
 Some choices come from no column: how thick every stroke is, or one stroke pattern
 for all of them. You set those in the sentence, with `style()`, and each mark takes
-its own settings. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are an edge's settings, with the values each accepts:
+its own settings. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are an edge's settings, with the
+values each accepts:
 
 ```{r}
 #| echo: false
@@ -345,9 +347,11 @@ parallel strokes are only a few pixels apart, and in a small plot they can look
 like one stroke. A row alone between its two nodes is a straight stroke with
 either value.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -393,5 +397,5 @@ from its own row.
 ## What comes next {#what-comes-next}
 
 An edge never has an axis, because a layout places both of its endpoints. Most
-other marks are placed by their values on the axes. [Scales](../scales.qmd)
-shows how a value becomes a position on an axis.
+other marks are placed by their values on the axes. The [Scales](../scales.qmd)
+chapter shows how a value becomes a position on an axis.

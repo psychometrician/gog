@@ -79,8 +79,9 @@ points.
 
 A curve shows the shape of a trend, but it does not give the trend as one
 number. On a log scale of GDP the dots lie close to a straight line, as the
-log-scale plot in [Are two measurements related?](#are-two-measurements-related)
-showed. So a straight line is a good summary of them. `* straight` fits the
+log-scale plot showed in the
+section [Are two measurements related?](#are-two-measurements-related).
+So a straight line is a good summary of them. `* straight` fits the
 least-squares line, and `ribbon * straight_band` adds its **confidence band**,
 which shows how precisely the line is known. `style()` sets a value instead of
 mapping a column. Here it makes the band partly transparent, at opacity 0.3, so
@@ -260,7 +261,7 @@ height. Anywhere inside a continent's slot means the same continent, so a dot
 moved sideways still shows its measured values. On a continuous axis every
 position is a different value, so a dot moved along it would show a value
 nobody measured. For that reason gog refuses `jitter` when `x`
-and `y` are both continuous, as [What this section
+and `y` are both continuous, as the section [What this chapter
 refuses](#what-this-section-refuses) shows. Here `style()` sets `opacity` to
 0.6, below the default of 0.82, so you can see where the dots overlap:
 
@@ -321,11 +322,11 @@ data(medals) + bar + x(country) + y(bronze) + order(bronze, desc = TRUE)
 *"Given the medals: bars, x is country, y is bronze, ordered by bronze, largest
 first."*
 
-gog writes a new column only when you name a transform. In [How many of
-each?](one-variable.qmd#how-many-of-each) the table has no count column, so that
-sentence names `* count`. Here the count is already the `bronze` column, so this
-sentence names no transform. Owning chapters: [Bar](../marks/bar.qmd),
-[Data](../data.qmd).
+gog writes a new column only when you name a transform. In the section [How many of
+each?](one-variable.qmd#how-many-of-each), the table has no count
+column, so that sentence names `* count`. Here the count is already the
+`bronze` column, so this sentence names no transform. Owning chapters:
+[Bar](../marks/bar.qmd), [Data](../data.qmd).
 
 ## What this chapter refuses {#what-this-section-refuses}
 
@@ -359,7 +360,7 @@ This message offers three fixes: `color(continent)`, `/ facet(continent)` or
 `+ space()`. `space()` draws one bar on each pair of categories in the
 [cube](../space.qmd). Each country has one continent, so in the cube every bar
 is 1 tall. To count the countries in each continent, write
-`bar * count + x(continent)`, as in [How many of
+`bar * count + x(continent)`, as in the section [How many of
 each?](one-variable.qmd#how-many-of-each).
 
 `jitter` is refused in the opposite case, with two continuous columns. On two
@@ -372,6 +373,6 @@ data(gapminder_2007) + point * jitter + x(gdp) + y(life)
 ```
 
 The message offers `style(opacity = )` instead, which keeps every dot at its
-measured value, as in [What if there are too many
+measured value, as in the section [What if there are too many
 points?](#what-if-there-are-too-many-points).
 Owning chapters: [Bar](../marks/bar.qmd), [Overlapping marks](../overlap.qmd#jitter-spread-sideways-along-the-category).

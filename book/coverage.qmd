@@ -5,11 +5,11 @@
 source("R/setup.R")
 ```
 
-The [phrasebook](phrasebook.qmd) answers "how do I spell this in gog". This
-appendix answers an earlier question: can it be spelled in gog at all? Every
-entry in ggplot2's reference index was compared with gog's vocabulary. The
-result is two lists of very different lengths, and a table of the ways the two
-packages work differently.
+The appendix [The ggplot2 phrasebook](phrasebook.qmd) answers "how do I spell
+this in gog". This appendix answers an earlier question: can it be spelled in
+gog at all? Every entry in ggplot2's reference index was compared with gog's
+vocabulary. The result is two lists of very different lengths, and a table of
+the ways the two packages work differently.
 
 Each table below has a ggplot2 column. The book cannot test that column, so it
 names its source and its date: the reference index of ggplot2 4.0.3, read on
@@ -61,7 +61,7 @@ ggplot2 has no depth position, and none of its coordinate systems reads a third
 position. Its own book says it does not support true 3-D surfaces
 [@wickham2016ggplot2]. In R these plots come from plotly, rgl or lattice, each
 with a grammar of its own. Here `z` is one more channel in the same sentence,
-and [Space](space.qmd) explains it.
+and the [Space](space.qmd) chapter explains it.
 
 ### Texture, a channel of its own {#texture-a-channel-of-its-own}
 
@@ -162,9 +162,9 @@ on a shared axis ([Composition](composition.qmd)):
 *"Given gapminder 2007: bars derived by bin, x is gdp; above points, x is gdp, y
 is life, beside bars derived by bin, y is life."*
 
-Those are all the differences in this direction. [What the extensions
-add](#what-the-extensions-add) shows more plots that ggplot2 draws only with an
-extension package. ggplot2 draws everything else that gog draws, either by itself
+Those are all the differences in this direction. More plots that ggplot2 draws
+only with an extension package are shown in the section [What the extensions
+add](#what-the-extensions-add). ggplot2 draws everything else that gog draws, either by itself
 or through an extension package such as treemapify, ggmosaic or ggdendro, and
 usually with more settings.
 
@@ -202,8 +202,8 @@ different thing from a gap nobody has decided.
 ### Refused, with a written decision {#refused-with-the-ruling-on-record}
 
 gog will not draw these. Each has a written decision, and the decision names the
-direction to go instead. [Design laws](design-laws.qmd) is where the laws behind
-them live.
+direction to go instead. The [Design laws](design-laws.qmd) chapter states
+the laws behind them.
 
 | In ggplot2 | The decision |
 |---|---|
@@ -284,9 +284,10 @@ and nothing about them is disputed.
 
 ### Not decided either way {#not-decided-either-way}
 
-None of these has a decision in either direction. [Many
-groups](cookbook/groups.qmd#where-does-a-population-pyramid-come-from) gives
-reasons against custom tick text, but that is an argument, not a decision.
+None of these has a decision in either direction. Reasons against custom tick
+text are given in the section [Where does a population
+pyramid come from?](cookbook/groups.qmd#where-does-a-population-pyramid-come-from).
+They are an argument, not a decision.
 
 | In ggplot2 | What is missing here |
 |---|---|
@@ -305,7 +306,8 @@ reasons against custom tick text, but that is an argument, not a decision.
 Every table above compares gog with ggplot2 itself. Many plots drawn with
 ggplot2 come instead from its extension packages: separate packages that add new
 plots to ggplot2. gog already draws several of these plots: the node-link
-diagram in [Network](network.qmd), the alluvial diagram in [Flow](flow.qmd), the
+diagram in the [Network](network.qmd) chapter, the alluvial diagram in the
+[Flow](flow.qmd) chapter, the
 [beeswarm](marks/point.qmd#a-categorical-x-the-strip-plot),
 [ridgelines](marks/ribbon.qmd#letting-the-ridges-overlap), a
 [halo](marks/text.qmd#a-halo-around-each-label) behind a label, and animation
@@ -349,12 +351,12 @@ The stars are above the species compared, and three stars mean a p-value below
 ### A survival curve with the numbers at risk {#a-survival-curve-with-the-numbers-at-risk}
 
 A Kaplan–Meier curve estimates, for each day, the share of patients still
-alive: the survival probability that [Step](marks/step.qmd) draws. Packages such
-as survminer add a table beneath the curve. It gives the number at risk every
-200 days: the patients who are still alive and still in the study. The host
-language fits the curve and counts those at risk. These two tables were computed
-with R's survival package, from its data on 228 patients with advanced lung
-cancer:
+alive: the survival probability that the [Step](marks/step.qmd) chapter draws.
+Packages such as survminer add a table beneath the curve. It gives the number at
+risk every 200 days: the patients who are still alive and still in the study.
+The host language fits the curve and counts those at risk. These two tables were
+computed with R's survival package, from its data on 228 patients with advanced
+lung cancer:
 
 ```{r}
 #| echo: false
@@ -505,8 +507,8 @@ lighter band before the darker one drawn over it.
 
 The lists in this appendix come from ggplot2's reference index, not from its
 extensions. So a plot from an extension may be absent from this appendix, unless
-[What the extensions add](#what-the-extensions-add) draws it.
+it is drawn in the section [What the extensions add](#what-the-extensions-add).
 
-For a plot you can name, [Chart names](chart-names.qmd) is the dictionary and
-says which ones are drawn. For a question rather than a name, start at the
-[cookbook](parts/cookbook.qmd).
+For a plot you can name, the appendix
+[Chart names, translated](chart-names.qmd) is the dictionary and says which ones are drawn. For a question rather
+than a name, start at the [cookbook](parts/cookbook.qmd).

@@ -81,9 +81,9 @@ bottom panel starts where the top one does.
 Here the parentheses are required. `/` groups before `+`, so without them `/`
 joins only `y(life)` and the second `data()`, and gog refuses the sentence. With `|`, gog draws the arrangement without them in R and Python, but refuses
 it in Julia. So whenever this book composes plots, each plot goes inside its own
-parentheses, whichever operator joins them. [Parentheses in an
-arrangement](operators.qmd#parentheses-in-an-arrangement) shows what each
-language's order does to an arrangement.
+parentheses, whichever operator joins them. The section [Parentheses in an
+arrangement](operators.qmd#parentheses-in-an-arrangement) shows what
+each language's order does to an arrangement.
 
 Both operators take arrangements as well as plots, so one arrangement can hold another.
 `(a | b) / c` is a row of two plots above a third. The marginal plot later in
@@ -167,9 +167,10 @@ There is one case where gog does know what an axis measures, because its own
 transform changed it. With `stack(share = TRUE)` or `proportion`, an axis that
 names a column shows shares, numbers from 0 to 1, instead of that column's
 values. gog never merges such an axis with another, so the plot draws its own.
-The [Bar](marks/bar.qmd#grouped-stacked-or-100-stacked) chapter shows such an
-arrangement: two plots of people use one axis, and the plot of shares beside them draws
-its own.
+The Bar chapter shows such an arrangement in its section
+[Grouped, stacked or 100% stacked?](marks/bar.qmd#grouped-stacked-or-100-stacked).
+There, the two plots that count people share one axis, and the plot of shares
+beside them draws its own.
 
 Now let two plots read one column two ways. Write `x(gdp, scale = "log")` in
 one plot and plain `x(gdp)` in the other. Each plot then keeps its own scale and
@@ -303,9 +304,9 @@ its single legend is correct for every panel.
 
 A scatter shows how two columns vary together, but not how the rows spread
 along each one alone. Go back to the histogram that shared the scatter's `gdp`
-axis in [A column two plots share](#a-column-two-plots-share). That histogram is
-a **marginal**: one column's distribution, drawn along
-the edge of the plot that uses the column. Put a second marginal on the right
+axis in the section [A column two plots share](#a-column-two-plots-share). That
+histogram is a **marginal**: one column's distribution, drawn along the edge of
+the plot that uses the column. Put a second marginal on the right
 and the picture is the marginal plot, which many tools offer as a named chart
 type:
 
@@ -328,9 +329,9 @@ tall as the scatter's, and the `life` axis is drawn once, on the left.
 
 The marginals need no special rule either. `bar * bin + y(life)` is the
 histogram you already know. Its bars run left to right, because `y` now carries
-the bins and the count goes on `x`. A rule from [A column two plots
-share](#a-column-two-plots-share) also applies: a plot that does not draw an axis
-reserves no room for it. The scatter draws both shared axes, so no tick labels
+the bins and the count goes on `x`. One rule applies here as well, from the
+section [A column two plots share](#a-column-two-plots-share): a plot that does
+not draw an axis reserves no room for it. The scatter draws both shared axes, so no tick labels
 are drawn between it and either marginal. Only the gap and a narrow margin
 around each panel separate them.
 
@@ -438,8 +439,8 @@ density at 32 places, x is life from 25 to 100."*
 The density is now drawn from one tail to the other. The two plots no longer
 share a scale, so their `x` axes mark different ranges: about 40 to 83 on the
 left, and 25 to 100 on the right. To keep one shared axis and still draw the
-tails, give both plots the same `limits`, as the marginal density does in [The
-marginal plot](#the-marginal-plot).
+tails, give both plots the same `limits`, as the marginal density does in the
+section [The marginal plot](#the-marginal-plot).
 
 ### A shared categorical column {#a-shared-categorical-column}
 
@@ -582,8 +583,8 @@ axis the tree's order:
 ```
 
 The message says to drop `order(amount)`, or to drop the `cluster` and keep the
-sort. The [Cluster](cluster.qmd#the-clustered-heatmap) chapter uses this rule: a
-tile plot with a tree on two of its sides, each tree deciding one axis.
+sort. The Cluster chapter's section [The clustered heatmap](cluster.qmd#the-clustered-heatmap) uses this rule: a tile plot with a tree on two of its sides,
+each tree deciding one axis.
 
 ## How thin is the marginal histogram? `theme(width =, height =)` {#how-thin-is-the-marginal-histogram-themewidth-height}
 
@@ -794,8 +795,9 @@ decides which one you want:
 * **Layering.** The layers are drawn in *one space*, on one x axis and one y
   axis, and measure the same thing. A layer can be a trend drawn over the
   points, or a second table that annotates the first: a threshold, a band, a
-  note or a forecast. [Data](data.qmd#the-plots-table-and-a-layers-table) shows
-  how to add a second table.
+  note or a forecast. The section
+  [The plot's table and a layer's table](data.qmd#the-plots-table-and-a-layers-table)
+  shows how to add a second table.
 * **Faceting.** The panels show *the same measurement* for different subsets.
   By default they share one scale and one legend, so you can compare the panels
   directly.
@@ -829,5 +831,5 @@ panel, and composition joins whole plots.
 
 Composition places finished plots side by side or one above the other. None of
 the plots in this chapter shows how a whole divides into parts, and those parts
-into smaller ones. [Partition](partition.qmd) draws that: it divides a whole by
-the table's own columns, one level after another.
+into smaller ones. The [Partition](partition.qmd) chapter draws that, dividing a
+whole by the table's own columns, one level after another.

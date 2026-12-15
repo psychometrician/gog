@@ -13,8 +13,8 @@ that center. `interval` is
 the mark that draws error bars and min–max ranges. A `bar` measures from a
 baseline up to a value. An `interval` has no baseline, so it needs both a low
 value and a high value before it can draw. Whiskers are vertical when the
-categories are on `x` and horizontal when they are on `y`; see [Horizontal
-whiskers](#horizontal-whiskers).
+categories are on `x` and horizontal when they are on `y`, as the section [Horizontal
+whiskers](#horizontal-whiskers) shows.
 
 The name can mislead. You met `range`, `confidence`, `deviation` and `bounds`
 in the [Line](line.qmd) and [Step](step.qmd) chapters, and in statistics an
@@ -49,8 +49,8 @@ How far do the petal lengths of each species reach, from the shortest to the
 longest? The `iris_flowers` table holds 150 iris flowers, 50 of each of three
 species, measured in centimeters. One whisker per species answers the question,
 and a whisker needs a low value and a high value to span. Both come from a
-transform; [Why `interval` needs a transform](#why-interval-needs-a-transform)
-explains why. `range` reduces `y` to its minimum and maximum within each `x`
+transform; the section
+[Why `interval` needs a transform](#why-interval-needs-a-transform) gives the reason. `range` reduces `y` to its minimum and maximum within each `x`
 group, and `interval` spans between them:
 
 ```{r}
@@ -83,9 +83,10 @@ and high values, and only the shape changes:
 | `step * range` | the same two boundaries, as staircases |
 | `interval * range` | one whisker per group |
 
-`range` is one of the six pair transforms you met in [Two boundaries from a
-pair](line.qmd#two-boundaries-from-a-pair), which supply a low value and a high
-value where most transforms supply a single number. The other five are `confidence`, `deviation`, `smooth_band`, `straight_band` and `bounds`,
+`range` is one of the six pair transforms you met in the section [Two boundaries from a
+pair](line.qmd#two-boundaries-from-a-pair). A pair transform supplies a
+low value and a high value where most transforms supply a single number. The other
+five are `confidence`, `deviation`, `smooth_band`, `straight_band` and `bounds`,
 and every mark in that table takes all six. `smooth_band` and `straight_band`
 fit a curve of `y` against `x`, so they need a continuous column on both axes.
 With a category on `x`, as in every interval in this chapter, they are refused.
@@ -110,8 +111,8 @@ This spans the first quartile to the third, which is the **interquartile
 range**. `range(0.1, 0.9)` keeps the middle 80%, and any other pair works the
 same way. `range` written with no arguments means `range(0, 1)`, so it still
 spans from the minimum to the maximum.
-[Fits and summaries](../summaries.qmd#a-band-between-two-quantiles) explains the two
-arguments in full.
+The section [A band between two quantiles](../summaries.qmd#a-band-between-two-quantiles)
+explains the two arguments in full.
 
 ## Three layers instead of one mark {#three-layers-instead-of-one-mark}
 
@@ -147,8 +148,8 @@ since a point is slightly translucent by default.
 
 The three layers name the three statistics they draw. A box plot draws similar
 information and names none of it, and its whiskers end in a different place.
-The [Box](box.qmd#why-box-needs-no-transform) chapter draws a box beside these
-three layers and shows where.
+The section [Why `box` needs no transform](box.qmd#why-box-needs-no-transform)
+draws a box beside these three layers and shows where its whiskers end.
 
 Because each statistic is its own layer, you can change one and leave the
 others as they are. Widen the blue whisker to `range(0.1, 0.9)` and the plot
@@ -173,9 +174,10 @@ by range from 0.1 to 0.9, and also intervals derived by range from 0.25 to 0.75,
 and also points derived by median, x is species, y is petal length."*
 
 Read each species from the inside out: the middle half, the middle 80%, then
-every flower. The [Ribbon](ribbon.qmd#nested-percentile-bands) chapter draws
-the same nested ranges as bands along a continuous axis. A `box` is still the shorter sentence when you want the median, the
-quartiles, the whiskers and the outlier rule together. [How much to
+every flower. The section
+[Nested percentile bands](ribbon.qmd#nested-percentile-bands) draws the same nested ranges as bands along a continuous axis. A `box` is
+still the shorter sentence when you want the median, the
+quartiles, the whiskers and the outlier rule together. The section [How much to
 summarize](box.qmd#how-much-to-summarize) draws one table in four ways, from
 every row to one value for each group, and says what each way loses.
 
@@ -241,8 +243,8 @@ error and the mean plus it, put them in two columns, and draw them with
 
 `deviation` and `confidence` look alike and answer different questions. The two
 plots below both name `petal_length` on `y`, so they share that scale, drawn
-once down the left. [Composition](../composition.qmd) explains when two plots
-share a scale. Here are the two statistics on the same fifty
+once down the left. The [Composition](../composition.qmd) chapter explains when
+two plots share a scale. Here are the two statistics on the same fifty
 flowers per species:
 
 ```{r}
@@ -287,7 +289,8 @@ transform. Law 7, the
 only with every position it needs, and an interval needs two numbers where
 `y()` gives one. Ask for an
 interval without a transform and the engine refuses the sentence rather than
-drawing an empty panel. [What it refuses](#what-it-refuses) shows that refusal.
+drawing an empty panel. The section [What it refuses](#what-it-refuses) shows
+that refusal.
 
 A whisker needs a low and a high, and there are two ways to give it them. One
 is two more channels, one for each: ggplot2 does this with its `ymin` and `ymax`
@@ -298,8 +301,8 @@ so the [channel vocabulary](../grammar.qmd#channels-a-column-made-visible) does
 not grow. [`ribbon`](ribbon.qmd) reads the same low and high values, and
 [`box`](box.qmd) computes its five numbers inside the mark. The pair transform
 [`bounds(lower, upper)`](../summaries.qmd#bounds-a-pre-computed-lowhigh-pair)
-takes a low and a high you already have as two columns of the table, and
-[Horizontal whiskers](#horizontal-whiskers) draws a coefficient plot with it.
+takes a low and a high you already have as two columns of the table, and the
+section [Horizontal whiskers](#horizontal-whiskers) draws a coefficient plot with it.
 
 ## Horizontal whiskers {#horizontal-whiskers}
 
@@ -351,8 +354,8 @@ positive high. Each one includes zero, so at the 95% level each effect could
 be negative, zero or positive.
 
 An interval needs a number to span, so two categorical axes are refused, as
-they are on a bar and a box. [What it refuses](#what-it-refuses) shows that
-refusal.
+they are on a bar and a box. The section [What it refuses](#what-it-refuses)
+shows that refusal.
 
 ## Splitting by color {#splitting-by-color}
 
@@ -411,9 +414,9 @@ year apart, and the caps separate.
 `color` on an interval takes a categorical column and splits the interval into
 groups, so each whisker has one color. `range` replaces your rows with a low and
 a high value for each group, so no row of your table is left to give a whisker a
-width or an opacity. [Width and opacity from your own
-rows](#width-and-opacity-from-your-own-rows) shows whiskers that do take them
-from a row. Here `style()` sets one width and one color for the whole layer:
+width or an opacity. The section [Width and opacity from your own
+rows](#width-and-opacity-from-your-own-rows) shows whiskers that do take
+them from a row. Here `style()` sets one width and one color for the whole layer:
 
 ```{r}
 data(iris_flowers) + interval * range + x(species) + y(petal_length) +
@@ -441,8 +444,9 @@ peek(life_ranges)
 ```
 
 `interval * bounds(lowest, highest)` draws one whisker from each row. Its
-whiskers are the same as the 2007 whiskers of the `gm_eras` plot in [Splitting
-by color](#splitting-by-color). `size(countries)` draws a whisker wider when its
+whiskers are the same as the 2007 whiskers of the `gm_eras` plot in the
+section [Splitting by color](#splitting-by-color). `size(countries)` draws a whisker
+wider when its
 range comes from more countries, and `opacity(countries)` draws it darker:
 
 ```{r}
@@ -461,7 +465,7 @@ by countries."*
 Africa's range comes from 52 countries, and Oceania's from only two, Australia
 and New Zealand. So Oceania's whisker is the thinnest, and in the right plot it
 is hard to see at all. With `range` in place of `bounds`, `size` and `opacity`
-are refused, as [What it refuses](#what-it-refuses) shows.
+are refused, as the section [What it refuses](#what-it-refuses) shows.
 
 ## Caps, or a linerange {#caps-or-a-linerange}
 
@@ -469,9 +473,9 @@ The caps are the short lines across each end of a whisker. They are decoration
 rather than data, because they only mark where a whisker stops. A crowded plot
 is often easier to read without them. So whether to draw them is a *setting*.
 `style(caps = FALSE)` removes them, and a whisker with no caps is a
-**linerange**. `caps = TRUE`, the default, keeps the capped error bar. Here is
-the confidence interval from [Splitting by color](#splitting-by-color) with its
-caps off:
+**linerange**. `caps = TRUE`, the default, keeps the capped error bar. Here,
+with its caps off, is the confidence interval from the section
+[Splitting by color](#splitting-by-color):
 
 ```{r}
 data(iris_flowers) + interval * confidence(0.95) + x(species) + y(petal_length) +
@@ -496,9 +500,9 @@ setting.
 A linerange from zero to each value, with a `point` layer marking the value, is
 the **lollipop chart**. A linerange between one category's two values, such as a
 country in two years, with a point at each end, is the **dumbbell chart**.
-The lollipop chart is drawn in [What if the length matters
-too?](../cookbook/comparing.qmd#what-if-the-length-matters-too). The dumbbell
-chart is drawn in [How did each country
+The lollipop chart is drawn in the section [What if the length matters
+too?](../cookbook/comparing.qmd#what-if-the-length-matters-too). The
+dumbbell chart is drawn in the section [How did each country
 change?](../cookbook/comparing.qmd#how-did-each-country-change).
 
 ## Hiding the center dot {#hiding-the-center-dot}
@@ -509,8 +513,9 @@ and `straight_band` compute the fitted value. `range` and `bounds` compute none.
 So `confidence`, `deviation`, `smooth_band` and `straight_band` draw a
 pointrange, and `range` and `bounds` draw a bare error bar. A second
 layer can add a center where the statistic has none. `point * mean` over
-`interval * range` draws a pointrange from two layers, as [Three layers instead
-of one mark](#three-layers-instead-of-one-mark) shows with the median.
+`interval * range` draws a pointrange from two layers, as the section [Three layers
+instead of one mark](#three-layers-instead-of-one-mark) shows with the
+median.
 
 A setting can only hide a center that exists. A pointrange's dot is the center
 the statistic computed.
@@ -617,8 +622,8 @@ y is petal length, color by species, with pattern dashed."*
 `pattern` can also be mapped to a column. Like `color`, it splits an interval
 into one whisker per group, and each group's whisker gets its own stroke pattern. Mapped
 to a second category, `pattern` puts several whiskers on one category of `x`,
-where they overlap. `dodge` sets them side by side, as it does for [a split by
-color](#splitting-by-color):
+where they overlap. `dodge` sets them side by side, as it does in the
+section [Splitting by color](#splitting-by-color):
 
 ```{r}
 data(gm_eras) + interval * range * dodge + x(continent) + y(life) + pattern(era) +
@@ -666,8 +671,8 @@ channel written after a mark applies to that mark alone, so the left plot writes
 `color(era, legend = FALSE)` after each of its two marks. A channel written
 before the first mark would apply to every layer ([Channels: plot-scoped or
 layer-scoped](../encoding-scope.qmd#channels-plot-scoped-or-layer-scoped)).
-`legend = FALSE` on the left keeps one legend for the two, as [One axis, but not
-one legend](../composition.qmd#one-axis-but-not-one-legend) explains:
+`legend = FALSE` on the left keeps one legend for the two, as the section [One axis, but
+not one legend](../composition.qmd#one-axis-but-not-one-legend) explains:
 
 ```{r}
 (data(gm_eras) +
@@ -701,12 +706,12 @@ distance between them, because two values say little about the spread. In 2007
 Australia and New Zealand were a year apart, and the confidence interval is thirteen
 years wide. In 1957 the two countries were 0.07 years apart, and the confidence
 interval is still nine tenths of a year wide. That is more than twelve times
-the 1957 range, which showed as a single cap in
-[Splitting by color](#splitting-by-color).
+the 1957 range, which showed as a single cap in the
+section [Splitting by color](#splitting-by-color).
 
 What this plot does not show is the data. Two groups can have the same mean and
 the same confidence interval and still hold very different values, and a bar reports only
-the one number. [Three layers instead of one
+the one number. The section [Three layers instead of one
 mark](#three-layers-instead-of-one-mark) draws the spread itself, and
 [`box`](box.qmd) draws five numbers at once.
 
@@ -715,7 +720,8 @@ mark](#three-layers-instead-of-one-mark) draws the spread itself, and
 Every whisker so far ran along one axis, the measure axis. When both axes are
 continuous, each row can have a spread on both of them. `bounds` takes a second
 pair of columns for this, `start` and `end`. A `zone` uses the same pair for its
-left and right sides, in [Both pairs: a rectangle](zone.qmd#both-pairs-a-rectangle).
+left and right sides, as the section [Both pairs: a
+rectangle](zone.qmd#both-pairs-a-rectangle) shows.
 On an interval, the first pair draws a whisker along the measure axis, `y` in
 the plots below. `start` and `end` draw a second whisker along `x`, at each
 row's value on `y`. Like the zone's, this pair is always written by name.
@@ -800,7 +806,7 @@ mark_transforms("interval")
 The plots below show every transform an interval takes. Within a figure the
 plots differ mainly in their transform, and the paragraph before each figure
 names any other change. The six pair transforms are marked ●: an interval cannot
-draw without one of them, as [Why `interval` needs a
+draw without one of them, as the section [Why `interval` needs a
 transform](#why-interval-needs-a-transform) explains. Apart from `dodge`, which
 only sets whiskers side by side, the pair transforms are the only transforms an
 interval takes. No other mark is limited to them: a [`ribbon`](ribbon.qmd) also
@@ -869,8 +875,8 @@ pair as one band.
 **Collision modifiers.** Collision modifiers move marks that would be drawn on
 top of one another. `dodge` is the one an
 interval takes. It needs the whiskers split into groups, by `color`, `pattern`
-or `group`. The figure reads the `gm_eras` table, shown in
-[Splitting by color](#splitting-by-color), with `continent` on `x`. There
+or `group`. The figure reads the `gm_eras` table, shown in the
+section [Splitting by color](#splitting-by-color), with `continent` on `x`. There
 `color(era)` gives two whiskers for each continent, one for 1957 and one for
 2007. Without `dodge`, as in the upper plot, the two whiskers are drawn at one
 place and overlap. `dodge` sets them side by side, and it changes no low or
@@ -895,8 +901,9 @@ An interval refuses every transform in the Refuses column above. The counts, the
 summaries, the fitted lines and the running total give one number at each value
 of `x`, and a whisker needs two. A [`point`](point.qmd), a [`bar`](bar.qmd) or a
 [`line`](line.qmd) draws one value. To draw a summary together with its whisker,
-layer the two marks, as [A bar with its error bar](#a-bar-with-its-error-bar)
-does. `stack` piles up bars, areas and the dots of a dot plot, draws a line along
+layer the two marks, as the section [A bar with its error
+bar](#a-bar-with-its-error-bar) does. `stack` piles up bars, areas and the dots of a
+dot plot, draws a line along
 the top of each pile, and places a label in each segment of a stacked bar. `jitter` moves
 each point a short way along the categorical axis, and `repel` moves
 [`text`](text.qmd) labels. `partition`, `flow` and `cluster` lay out
@@ -907,8 +914,9 @@ rectangles, bands and branches, which [`zone`](zone.qmd), [`ribbon`](ribbon.qmd)
 ## What you can set {#what-you-can-set}
 
 A setting changes how every whisker looks without reading a column, and each
-mark takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are an interval's settings, with the values each accepts:
+mark takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are an interval's settings, with the
+values each accepts:
 
 ```{r}
 #| echo: false
@@ -938,9 +946,11 @@ setting. It is written into the transform instead. `confidence(0.99)` changes
 setting, ask whether it changes the computed numbers. The level does, so it
 belongs to the transform.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -965,7 +975,7 @@ fill textures.
 
 An `interval` with no transform is the second refusal. A plain `y()` supplies
 one number, and
-a span needs two, as [Why `interval` needs a
+a span needs two, as the section [Why `interval` needs a
 transform](#why-interval-needs-a-transform) explained. The engine says so
 rather than drawing an empty panel:
 
@@ -999,7 +1009,7 @@ data(gapminder_2007) + interval * range + x(continent) + y(life) +
 The message names two fixes: draw your rows in a layer of their own beside
 this one, or leave `size(population)` out. A third way gives each whisker its
 own width: make a table with one row for each whisker, and draw it with
-`bounds`, as in [Width and opacity from your own
+`bounds`, as in the section [Width and opacity from your own
 rows](#width-and-opacity-from-your-own-rows).
 
 ## In short {#in-short}
@@ -1016,5 +1026,5 @@ both axes at once.
 ## What comes next {#what-comes-next}
 
 An interval never decides which two numbers it spans; its transform does.
-[Box](box.qmd) decides them inside the mark: it computes the quartiles and the
-median itself, and draws them as a box and two whiskers.
+The [Box](box.qmd) chapter is about a mark that decides them itself: a box
+computes the quartiles and the median, and draws them as a box and two whiskers.

@@ -45,7 +45,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + shape(continent) +
 
 그러니 '점'이란 일곱 기호 가운데 첫째인 원(circle)을 말하며, `shape`을 적지 않으면 이 원이 그려집니다.
 
-모든 점을 같은 기호로 그리려면 `style()`로 기호 하나를 정합니다. 쓸 수 있는 기호는 `circle`, `square`, `triangle`, `diamond`, `cross`, `star`, `wye` 일곱 가지이며, 기호마다 어떤 모양인지는 [모양](#shape)에서 볼 수 있습니다.
+모든 점을 같은 기호로 그리려면 `style()`로 기호 하나를 정합니다. 쓸 수 있는 기호는 `circle`, `square`, `triangle`, `diamond`, `cross`, `star`, `wye` 일곱 가지이며, 기호마다 어떤 모양인지는 [모양](#shape) 부분에서 볼 수 있습니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) + style(shape = "triangle") +
@@ -108,7 +108,7 @@ data(gapminder_2007) + bar * mean + x(continent) + y(life) +
 
 strip plot에서는 Africa의 값이 얼마나 퍼져 있는지, Asia와 어디서 겹치는지가 보이지만, bar chart에서는 둘 다 보이지 않습니다. 그런데 strip plot에도 단점이 하나 있습니다. 한 범주의 점이 모두 같은 세로선 위에 놓인다는 것입니다. 값이 비슷한 나라가 많으면 점이 서로 가려서 점이 몇 개인지 알 수 없습니다. 겹친 점을 보여 주는 방법은 네 가지입니다.
 
-첫째 방법은 설정 하나로 점을 모두 반투명하게 그리는 것입니다. `style(opacity = 0.6)`이라고 쓰면 불투명도(opacity)가 낮아져서, 점이 겹친 곳이 더 진하게 보입니다. 아래 [어느 축이든](#either-axis-a-horizontal-strip) 부분의 가로 strip plot을 이렇게 그렸습니다. 둘째 방법은 [`point *
+첫째 방법은 설정 하나로 점을 모두 반투명하게 그리는 것입니다. `style(opacity = 0.6)`이라고 쓰면 불투명도(opacity)가 낮아져서, 점이 겹친 곳이 더 진하게 보입니다. 아래 [어느 축이든: 가로로 그린 strip plot](#either-axis-a-horizontal-strip) 부분의 그래프를 이렇게 그렸습니다. 둘째 방법은 [`point *
 jitter`](../overlap.qmd#jitter-spread-sideways-along-the-category)입니다. 이렇게 쓰면 gog는 겹친 점을 범주 축을 따라 옆으로 옮기고, 측정값은 절대 바꾸지 않습니다.
 
 ```{r}
@@ -126,7 +126,7 @@ data(gapminder_2007) + point * jitter + x(continent) + y(life) +
 | `jitter` 또는 `jitter(1)`, 기본값 | 자리의 0.2 |
 | `jitter(2)` | 자리의 0.4 |
 
-[얼마나 퍼뜨릴지](../overlap.qmd#how-much-to-spread-jitteramount)에서 수마다 그래프를 하나씩 그려 보여 줍니다.
+[얼마나 퍼뜨릴지: `jitter(amount)`](../overlap.qmd#how-much-to-spread-jitteramount) 부분에서 수마다 그래프를 하나씩 그려 보여 줍니다.
 
 scatter plot에는 `jitter`가 쓸 범주 축이 없습니다. 두 축이 모두 연속형이므로, 점을 옮기면 데이터에 없는 값에 점이 찍힙니다. 그래서 `x`와 `y`가 모두 연속형(continuous)이면, 점끼리 겹치더라도 gog는 `point * jitter` 문장으로 그래프를 그리지 않고 거부(refusal)합니다. scatter plot에서는 첫째 방법인 `style(opacity = )`를 쓰십시오. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
@@ -141,7 +141,7 @@ data(gapminder_2007) + point * dodge + x(continent) + y(life) +
 
 나라가 142개인 이 그래프에서는 서로 가리는 점이 하나도 없고, 점마다 기대수명은 그대로입니다. 값이 비슷한 나라가 많은 곳에서는 점이 옆으로 넓게 퍼지므로, 집단의 윤곽을 보면 분포의 모양을 알 수 있습니다. 점 하나는 여전히 나라 하나입니다. 이런 그래프를 **beeswarm**이라고 합니다 [@eklund2021beeswarm]. 자리가 너무 붐벼서 점을 자리 안에 다 놓을 수 없으면, gog는 남는 점을 자리 가장자리에 겹쳐 그립니다. 경고 메시지에는 몇 개가 겹쳤는지 나옵니다. 점을 옆 대륙의 자리로 옮기는 일은 없습니다. 자리가 꽉 찼을 때는 `style(opacity = )`도 함께 쓰십시오. 자리 가장자리에 겹쳐 그린 점들이 더 진하게 보이므로, 어디에 점이 겹쳤는지 알 수 있습니다.
 
-넷째 방법은 겹친 점을 떼어 놓지 않고 개수를 세는 것입니다. [`point * bin * stack`](../overlap.qmd#the-dot-plot)이라고 쓰면 측정값 열을 구간(bin)으로 나눈 뒤, 구간마다 행 하나에 점 하나씩 위로 쌓습니다. 이 그래프가 **dot plot**입니다 [@wilkinson1999dotplots]. dot plot 하나에는 분포 하나가 나타나며, 측정값은 `x`에 놓습니다. `| facet(continent)`를 붙이면 대륙마다 하나씩 그립니다. 쿡북의 [행이 서른 개뿐일 때](../cookbook/one-variable.qmd#when-there-are-only-thirty-rows) 부분에서는 행 서른 개로 이 그래프를 그리며, 거기서는 행이 하나하나 모두 보입니다. 네 방법 가운데 무엇을 쓸지는 그래프를 보는 사람에게 무엇을 보여 주고 싶은지에 따라 정합니다. 불투명도, `jitter`, `dodge`를 쓰면 값이 퍼진 모습이 그대로 보입니다. 측정값 축에서는 모든 점이 측정한 값의 자리에 그대로 있기 때문입니다. 불투명도를 낮추어도 점은 하나도 움직이지 않고, `dodge`를 쓰면 자리가 꽉 차지 않는 한 점끼리 가리지 않습니다. `bin * stack`을 쓰면 구간마다 행이 몇 개인지가 보입니다. 결과는 bar chart처럼 보이지만, 행 하나하나는 여전히 점 하나로 그려집니다.
+넷째 방법은 겹친 점을 떼어 놓지 않고 개수를 세는 것입니다. [`point * bin * stack`](../overlap.qmd#the-dot-plot)이라고 쓰면 측정값 열을 구간(bin)으로 나눈 뒤, 구간마다 행 하나에 점 하나씩 위로 쌓습니다. 이 그래프가 **dot plot**입니다 [@wilkinson1999dotplots]. dot plot 하나에는 분포 하나가 나타나며, 측정값은 `x`에 놓습니다. `| facet(continent)`를 붙이면 대륙마다 하나씩 그립니다. 쿡북의 [행이 몇 개밖에 없다면?](../cookbook/one-variable.qmd#when-there-are-only-thirty-rows) 레시피에서는 행 서른 개로 이 그래프를 그리며, 거기서는 행이 하나하나 모두 보입니다. 네 방법 가운데 무엇을 쓸지는 그래프를 보는 사람에게 무엇을 보여 주고 싶은지에 따라 정합니다. 불투명도, `jitter`, `dodge`를 쓰면 값이 퍼진 모습이 그대로 보입니다. 측정값 축에서는 모든 점이 측정한 값의 자리에 그대로 있기 때문입니다. 불투명도를 낮추어도 점은 하나도 움직이지 않고, `dodge`를 쓰면 자리가 꽉 차지 않는 한 점끼리 가리지 않습니다. `bin * stack`을 쓰면 구간마다 행이 몇 개인지가 보입니다. 결과는 bar chart처럼 보이지만, 행 하나하나는 여전히 점 하나로 그려집니다.
 
 ### 어느 축이든: 가로로 그린 strip plot {#either-axis-a-horizontal-strip}
 
@@ -187,7 +187,7 @@ peek(gm_europe)
 
 *"gapminder Europe에서: bin과 stack으로 도출한 point, x는 life, 그 아래에 point, x는 life, y는 country, life로 정렬, 큰 값부터."*
 
-dot plot에서 가장 높이 쌓인 더미는 79세 근처에 있고, 나라 8개가 들어 있습니다. dot plot은 `life`만 그리므로, 그 8개가 어느 나라인지는 보여 주지 않습니다. Cleveland dot plot은 `y`에 `country`도 그리므로, 이 8개 나라의 이름을 Austria부터 Ireland까지 위에서 아래로 보여 줍니다. dot plot은 구간마다 행이 몇 개인지 보여 주고, Cleveland dot plot은 어느 범주가 어떤 값인지 보여 줍니다. [범주 비교하기](../cookbook/comparing.qmd#what-if-the-differences-are-small)에서 열두 나라로 이 그래프를 그립니다.
+dot plot에서 가장 높이 쌓인 더미는 79세 근처에 있고, 나라 8개가 들어 있습니다. dot plot은 `life`만 그리므로, 그 8개가 어느 나라인지는 보여 주지 않습니다. Cleveland dot plot은 `y`에 `country`도 그리므로, 이 8개 나라의 이름을 Austria부터 Ireland까지 위에서 아래로 보여 줍니다. dot plot은 구간마다 행이 몇 개인지 보여 주고, Cleveland dot plot은 어느 범주가 어떤 값인지 보여 줍니다. [값의 차이가 작다면?](../cookbook/comparing.qmd#what-if-the-differences-are-small) 레시피에서 열두 나라로 이 그래프를 그립니다.
 
 `count`로 도출한 점(point)도 가로로 그릴 수 있습니다. [`point * count`](../counting.qmd#count-frequency-aggregation)라고 쓰면 범주마다 행의 개수를 세어 점을 하나씩 그립니다. 범주형 열을 `y`에 놓으면 개수를 나타낸 Cleveland dot plot이 됩니다.
 
@@ -246,7 +246,7 @@ data(gm_eras) + line * mean + color(era) +
 
 `group(era)`가 없으면 `point * mean`은 두 시대를 합쳐 대륙마다 평균을 하나만 계산하므로, 점은 두 선 사이에 놓입니다.
 
-여기서는 레이어를 두 개만 썼지만, 이런 방식으로 레이어를 더 많이 합치면 데이터의 여러 면을 그래프 하나에 함께 보여 줄 수 있습니다. 레이어마다 같은 행을 다른 방식으로 보여 주기 때문입니다. [마크 하나 대신 레이어 세 개](interval.qmd#three-layers-instead-of-one-mark)에서는 종마다 값의 전체 범위, 가운데 절반, 중앙값을 레이어 세 개로 그립니다.
+여기서는 레이어를 두 개만 썼지만, 이런 방식으로 레이어를 더 많이 합치면 데이터의 여러 면을 그래프 하나에 함께 보여 줄 수 있습니다. 레이어마다 같은 행을 다른 방식으로 보여 주기 때문입니다. [마크 하나 대신 레이어 세 개](interval.qmd#three-layers-instead-of-one-mark) 부분에서는 종마다 값의 전체 범위, 가운데 절반, 중앙값을 레이어 세 개로 그립니다.
 
 ## 모양 {#shape}
 
@@ -308,7 +308,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, shape는 continent별, values는 circle, square, triangle, diamond, star."*
 
-데이터에 Asia가 가장 먼저 나오므로 Asia는 원으로 그려지고, 다섯째인 Oceania는 별로 그려집니다. 행의 순서와 상관없이 범주 이름으로 기호를 정하는 방법은 [기호 고르기](../channels.qmd#choosing-the-glyphs)에서 설명합니다.
+데이터에 Asia가 가장 먼저 나오므로 Asia는 원으로 그려지고, 다섯째인 Oceania는 별로 그려집니다. 행의 순서와 상관없이 범주 이름으로 기호를 정하는 방법은 [기호 고르기](../channels.qmd#choosing-the-glyphs) 부분에서 설명합니다.
 
 ## 크기 {#size}
 
@@ -325,7 +325,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## 불투명도(opacity) {#opacity}
 
-`opacity`는 앞의 [가로 strip plot](#either-axis-a-horizontal-strip)에서처럼 설정으로도 쓰고, 채널로도 씁니다. 채널로 쓰면 연속형 열의 값이 클수록 점이 더 불투명하게 그려집니다. 인구(population)는 값이 한쪽으로 치우쳐 있어서, 선형 척도를 쓰면 China와 India만 진하고 나머지는 모두 흐리게 그려집니다. 로그 척도를 쓰면 값이 범위 전체에 고르게 퍼집니다.
+`opacity`는 앞의 [어느 축이든: 가로로 그린 strip plot](#either-axis-a-horizontal-strip) 부분에서처럼 설정으로도 쓰고, 채널로도 씁니다. 채널로 쓰면 연속형 열의 값이 클수록 점이 더 불투명하게 그려집니다. 인구(population)는 값이 한쪽으로 치우쳐 있어서, 선형 척도를 쓰면 China와 India만 진하고 나머지는 모두 흐리게 그려집니다. 로그 척도를 쓰면 값이 범위 전체에 고르게 퍼집니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) +
@@ -408,7 +408,7 @@ density 그래프는 따로 그립니다. `bin` 그래프와 한 그림에 그�
 
 지점이 256개이면 곡선이 평평한 곳에서는 점이 겹쳐 굵은 선처럼 보이고, 곡선이 가파른 곳에서만 점이 떨어져 보입니다. 지점이 32개이면 점 하나하나가 따로 보입니다.
 
-위의 그래프 다섯 개, 곧 `point * count`부터 `point * density(places = 32)`까지의 `y`축을 보십시오. 다섯 문장 모두 `y()`를 적지 않았는데도, `y`축마다 이름이 붙어 있습니다. 차례로 Count, Proportion, Count, Density, Density입니다. 데이터에는 이런 이름의 열이 없습니다. 변환이 저마다 열을 하나 만들고, `y`가 그 열을 그립니다. `count`와 `bin`은 `count` 열을 만들고, 여기에는 값마다 또는 구간마다 있는 행의 수가 들어갑니다. `proportion`은 `proportion` 열을 만들고, 여기에는 행의 수가 전체 행에서 차지하는 비율이 들어갑니다. `density`는 `density` 열을 만들고, 여기에는 추정한 곡선의 높이가 들어갑니다. 축 이름은 이 열의 이름을 첫 글자만 대문자로 바꾼 것입니다. 자세한 내용은 [측정값 축의 이름](../transforms.qmd#the-name-on-a-measure-axis)에서 설명합니다.
+위의 그래프 다섯 개, 곧 `point * count`부터 `point * density(places = 32)`까지의 `y`축을 보십시오. 다섯 문장 모두 `y()`를 적지 않았는데도, `y`축마다 이름이 붙어 있습니다. 차례로 Count, Proportion, Count, Density, Density입니다. 데이터에는 이런 이름의 열이 없습니다. 변환이 저마다 열을 하나 만들고, `y`가 그 열을 그립니다. `count`와 `bin`은 `count` 열을 만들고, 여기에는 값마다 또는 구간마다 있는 행의 수가 들어갑니다. `proportion`은 `proportion` 열을 만들고, 여기에는 행의 수가 전체 행에서 차지하는 비율이 들어갑니다. `density`는 `density` 열을 만들고, 여기에는 추정한 곡선의 높이가 들어갑니다. 축 이름은 이 열의 이름을 첫 글자만 대문자로 바꾼 것입니다. 자세한 내용은 [측정값 축의 이름](../transforms.qmd#the-name-on-a-measure-axis) 부분에서 설명합니다.
 
 **요약 변환.** 요약 변환 여섯 가지는 `x`의 값마다 여러 행을 값 하나로 줄이므로, `y`에 연속형 열을 놓아야 합니다. 합계는 양을 나타내는 값을 더할 때만 뜻이 있으므로, `sum`으로는 `population`을 더했습니다. 나머지 다섯 변환으로는 `life`를 요약했습니다. 이 가운데 넷은 차례로 평균, 중앙값, 최댓값, 최솟값을 구하고, `quantile(0.9)`는 행의 값 가운데 10분의 9가 그보다 작은 값을 구합니다.
 
@@ -451,7 +451,7 @@ peek(actuals)
 
 *"gapminder 2007에서: 24개 지점의 smooth로 도출한 point, x는 gdp, y는 life, 그 옆에 24개 지점의 straight로 도출한 point, x는 gdp, y는 life; 그 옆에 actuals에서: cumulative로 도출한 point, x는 year, y는 sales."*
 
-**겹침 조정.** 겹침 조정(collision modifier)은 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. `dodge`는 범주마다 그 자리 안에 집단을 나란히 놓습니다. 범주형 열이 `x`에 있으면 좌우로, `y`에 있으면 위아래로 놓습니다. 점(point)에 쓰면 한 가지 일을 더 합니다. 집단마다 차지한 부분 안에서, 점을 다른 점과 닿지 않을 만큼만 옮깁니다. 아래 그래프는 [색 없이 나누기](#splitting-points-without-color) 부분에서 본 `gm_eras` 데이터로 그렸습니다. 이 데이터에는 나라마다 1957년 행과 2007년 행이 하나씩 있습니다. `color(era)`로 점을 시대별로 나누었으므로, 대륙 자리마다 1957년 집단과 2007년 집단이 하나씩 들어갑니다. 나누지 않으면 대륙마다 집단이 하나뿐이어서, [범주형 x](#a-categorical-x-the-strip-plot) 부분에서 본 것과 같은 beeswarm이 대륙마다 하나씩 나옵니다. 두 시대가 자리를 절반씩 나누어 차지하므로, `style(size = 2.5)`로 점을 작게 그렸습니다.
+**겹침 조정.** 겹침 조정(collision modifier)은 그대로 두면 서로 겹쳐 그려질 마크를 옮깁니다. `dodge`는 범주마다 그 자리 안에 집단을 나란히 놓습니다. 범주형 열이 `x`에 있으면 좌우로, `y`에 있으면 위아래로 놓습니다. 점(point)에 쓰면 한 가지 일을 더 합니다. 집단마다 차지한 부분 안에서, 점을 다른 점과 닿지 않을 만큼만 옮깁니다. 아래 그래프는 [색 없이 나누기](#splitting-points-without-color) 부분에서 본 `gm_eras` 데이터로 그렸습니다. 이 데이터에는 나라마다 1957년 행과 2007년 행이 하나씩 있습니다. `color(era)`로 점을 시대별로 나누었으므로, 대륙 자리마다 1957년 집단과 2007년 집단이 하나씩 들어갑니다. 나누지 않으면 대륙마다 집단이 하나뿐이어서, [범주형 x: strip plot](#a-categorical-x-the-strip-plot) 부분에서 본 것과 같은 beeswarm이 대륙마다 하나씩 나옵니다. 두 시대가 자리를 절반씩 나누어 차지하므로, `style(size = 2.5)`로 점을 작게 그렸습니다.
 
 ```{r}
 data(gm_eras) + point * dodge + x(continent) + y(life) + color(era) +
@@ -508,7 +508,7 @@ data(trade_partners) + edge * layout(exporter, importer) +
 mark_options("point")
 ```
 
-점(point)에 쓸 수 있는 설정은 여섯 가지이며, 설정으로 `shape`을 정할 수 있는 마크는 점뿐입니다. 십자를 뺀 기호는 모두 안쪽을 색으로 채우므로, 점은 테두리(border)를 그리는 마크 가운데 하나이기도 합니다. `size`는 픽셀 단위의 반지름이고, `border_color`와 `border_size`로는 테두리의 색과 굵기를 따로 정합니다. ggplot2의 `size`는 단위가 다르므로, 같은 숫자를 써도 점의 크기가 다릅니다. ggplot2의 `size = 3`은 gog의 `size = 5.25`에 가깝습니다. ggplot2의 size를 바꾸는 규칙은 [ggplot2 표현집](../phrasebook.qmd#translations)에 있습니다.
+점(point)에 쓸 수 있는 설정은 여섯 가지이며, 설정으로 `shape`을 정할 수 있는 마크는 점뿐입니다. 십자를 뺀 기호는 모두 안쪽을 색으로 채우므로, 점은 테두리(border)를 그리는 마크 가운데 하나이기도 합니다. `size`는 픽셀 단위의 반지름이고, `border_color`와 `border_size`로는 테두리의 색과 굵기를 따로 정합니다. ggplot2의 `size`는 단위가 다르므로, 같은 숫자를 써도 점의 크기가 다릅니다. ggplot2의 `size = 3`은 gog의 `size = 5.25`에 가깝습니다. ggplot2의 size를 바꾸는 규칙은 ggplot2 표현집 부록의 [ggplot2 코드를 gog로 옮기기](../phrasebook.qmd#translations) 부분에 있습니다.
 
 점(point) 레이어 하나에 설정 여러 개를 함께 줄 수 있습니다.
 
@@ -535,9 +535,9 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, color는 transparent, border color는 black."*
 
-나라 하나가 안쪽이 빈 검은 원 하나입니다. 가장 가난한 나라들은 왼쪽 가장자리 가까이에 모여 있는데, 원이 겹치는 곳에서도 윤곽선이 모두 보입니다. [기본 사용법](#basic-usage)의 같은 그래프에서는 그곳의 속이 찬 점들이 서로를 가립니다.
+나라 하나가 안쪽이 빈 검은 원 하나입니다. 가장 가난한 나라들은 왼쪽 가장자리 가까이에 모여 있는데, 원이 겹치는 곳에서도 윤곽선이 모두 보입니다. [기본 사용법](#basic-usage) 부분의 같은 그래프에서는 그곳의 속이 찬 점들이 서로를 가립니다.
 
-속이 빈 점의 윤곽선도 반투명하게 그릴 수 있습니다. 다만 `opacity`는 `color`가 칠한 것을 흐리게 하는데 `color = "none"`은 아무것도 칠하지 않으므로, gog는 속이 빈 점에 쓴 `opacity`를 거부합니다. 대신 테두리 색에 투명도를 넣으십시오. `"#4682b44d"`에서 앞의 16진수 여섯 자리는 steelblue이고, 마지막 두 자리인 `4d`는 윤곽선을 30% 불투명하게 합니다. 다른 불투명도에 맞는 두 자리를 구하는 방법은 [16진수 색의 투명도](../style.qmd#transparency-in-a-hex-value) 부분에서 설명합니다. 아래에서는 [불투명도](#opacity) 부분에서 불투명도 하나로 그렸던 `gm_all`의 1,704개 행을 모두 다시 그립니다.
+속이 빈 점의 윤곽선도 반투명하게 그릴 수 있습니다. 다만 `opacity`는 `color`가 칠한 것을 흐리게 하는데 `color = "none"`은 아무것도 칠하지 않으므로, gog는 속이 빈 점에 쓴 `opacity`를 거부합니다. 대신 테두리 색에 투명도를 넣으십시오. `"#4682b44d"`에서 앞의 16진수 여섯 자리는 steelblue이고, 마지막 두 자리인 `4d`는 윤곽선을 30% 불투명하게 합니다. 다른 불투명도에 맞는 두 자리를 구하는 방법은 [16진수 색의 투명도](../style.qmd#transparency-in-a-hex-value) 부분에서 설명합니다. 아래에서는 [불투명도(opacity)](#opacity) 부분에서 불투명도 하나로 그렸던 `gm_all`의 1,704개 행을 모두 다시 그립니다.
 
 ```{r}
 data(gm_all) + point + x(gdp) + y(life) +
@@ -547,11 +547,11 @@ data(gm_all) + point + x(gdp) + y(life) +
 
 *"gapminder 전체 연도에서: point, x는 gdp, y는 life, color는 none, border color는 #4682b44d, size는 3."*
 
-점이 많이 몰린 곳에서는 옅은 윤곽선이 쌓여 더 진해집니다. 그래서 그래프 하나로 점 하나하나와 점이 몰린 곳을 함께 볼 수 있습니다. 이 방법도, 불투명도도 점을 측정값의 자리에서 옮기지 않습니다. 그래서 점이 붐비는 scatter plot에는 `jitter`가 아니라 이 두 방법을 씁니다. 범주 축에서는 [strip plot](#a-categorical-x-the-strip-plot)에서 본 것처럼 `jitter`와 `dodge`로 점을 떼어 놓습니다.
+점이 많이 몰린 곳에서는 옅은 윤곽선이 쌓여 더 진해집니다. 그래서 그래프 하나로 점 하나하나와 점이 몰린 곳을 함께 볼 수 있습니다. 이 방법도, 불투명도도 점을 측정값의 자리에서 옮기지 않습니다. 그래서 점이 붐비는 scatter plot에는 `jitter`가 아니라 이 두 방법을 씁니다. 범주 축에서는 [범주형 x: strip plot](#a-categorical-x-the-strip-plot) 부분에서 본 것처럼 `jitter`와 `dodge`로 점을 떼어 놓습니다.
 
 `pattern`은 위 표에 없습니다. pattern은 선이나 면에 쓰는 설정인데, 기호는 선도 면도 아닙니다. 점(point)에서 집단을 기호로 나눌 때는 대신 `shape`을 씁니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
-같은 설정을 쓰는 마크가 또 무엇인지는 [모든 마크의 설정을 모은 표](../style.qmd#what-you-can-set)에서 볼 수 있습니다. 마크마다 설정이 아니라 매핑으로 쓰는 채널은 [조합표](../combinations.qmd#marks-and-channels)에서 그 마크의 행을 보면 됩니다.
+설정과 매핑 장의 [설정할 수 있는 것](../style.qmd#what-you-can-set) 부분에는 모든 마크와 모든 설정을 모은 표가 있습니다. 같은 설정 목록을 쓰는 다른 마크가 무엇인지는 이 표에서 볼 수 있습니다. 조합표 부록의 [마크와 채널](../combinations.qmd#marks-and-channels) 부분에도 표가 있습니다. 그 표에서 마크의 행을 보면, 그 마크가 설정하지 않고 매핑하는 것이 무엇인지 알 수 있습니다.
 
 ## 거부하는 문장 {#what-it-refuses}
 
@@ -582,7 +582,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(pattern = "dashed")
 data(gapminder_2007) + point * jitter + x(gdp) + y(life)
 ```
 
-이 거부는 기능이 모자라서가 아니라 gog가 일부러 정한 규칙입니다. 점은 모두 그 행의 값에 찍힙니다. 두 점이 서로 겹쳐도 gog는 두 점을 모두 자기 값에 찍으며, 한 점이 다른 점 위에 그려집니다. 그래서 `jitter`는 점을 측정값 축 방향으로는 절대 옮기지 않습니다. scatter plot에서 겹친 점을 보여 주려면, 점은 모두 원래 값에 둔 채 그리는 방식을 바꾸십시오. 메시지가 권하는 `style(opacity = )`를 쓰면, [불투명도](#opacity) 부분의 `gm_all` 그래프처럼 겹친 곳이 더 진하게 보입니다. 안쪽 없이 윤곽선만 있는 속이 빈 점으로 그리면, 일부만 겹친 점도 모두 보입니다. [설정할 수 있는 것](#what-you-can-set) 부분에서 `gm_all`을 이렇게 그렸고, 윤곽선은 반투명하게 했습니다. ggplot2의 `geom_jitter()`는 점을 두 축 방향으로 모두 조금씩 무작위로 옮깁니다. gog는 범주가 놓인 축 방향으로만 점을 옮깁니다.
+이 거부는 기능이 모자라서가 아니라 gog가 일부러 정한 규칙입니다. 점은 모두 그 행의 값에 찍힙니다. 두 점이 서로 겹쳐도 gog는 두 점을 모두 자기 값에 찍으며, 한 점이 다른 점 위에 그려집니다. 그래서 `jitter`는 점을 측정값 축 방향으로는 절대 옮기지 않습니다. scatter plot에서 겹친 점을 보여 주려면, 점은 모두 원래 값에 둔 채 그리는 방식을 바꾸십시오. 메시지가 권하는 `style(opacity = )`를 쓰면, [불투명도(opacity)](#opacity) 부분의 `gm_all` 그래프처럼 겹친 곳이 더 진하게 보입니다. 안쪽 없이 윤곽선만 있는 속이 빈 점으로 그리면, 일부만 겹친 점도 모두 보입니다. [설정할 수 있는 것](#what-you-can-set) 부분에서 `gm_all`을 이렇게 그렸고, 윤곽선은 반투명하게 했습니다. ggplot2의 `geom_jitter()`는 점을 두 축 방향으로 모두 조금씩 무작위로 옮깁니다. gog는 범주가 놓인 축 방향으로만 점을 옮깁니다.
 
 같은 이유로 scatter plot에 쓴 `point * dodge`도 거부합니다. 이 변환은 점을 범주의 자리 안에서만 옮기는데, scatter plot에는 그런 자리가 없습니다.
 

@@ -53,9 +53,9 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 continent means에서: rule, firebrick 색으로 칠함, continent별로 나눈 패널을 옆으로 나란히."*
 
-패널마다 `continent_means`의 행 가운데 그 대륙의 행 하나만 그려집니다. 선은 Africa에서는 54.8세에, Europe에서는 77.6세에 그려져 있습니다. rule의 값도 다른 열의 값처럼 축 위에 놓이며, 로그 척도(scale)에서도 마찬가지입니다. polar 공간(space)에서는 같은 rule이 고리(ring)가 되는데, 이는 [polar 공간의 고리와 바큇살](#in-polar-the-ring-and-the-spoke)에서 보여 줍니다.
+패널마다 `continent_means`의 행 가운데 그 대륙의 행 하나만 그려집니다. 선은 Africa에서는 54.8세에, Europe에서는 77.6세에 그려져 있습니다. rule의 값도 다른 열의 값처럼 축 위에 놓이며, 로그 척도(scale)에서도 마찬가지입니다. polar 공간(space)에서는 같은 rule이 고리(ring)가 되는데, 이는 [polar 공간의 고리와 바큇살](#in-polar-the-ring-and-the-spoke) 부분에서 보여 줍니다.
 
-rule에는 변환(transform)을 쓸 수 없으므로, 기준이 될 값을 rule로 계산할 수는 없습니다. rule에 변환을 쓰면 gog는 그 문장으로 그래프를 그리지 않고 거부(refusal)합니다. 이 거부는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다. 어떤 기준을 그리려는지에 따라 써야 할 마크가 달라집니다.
+rule에는 변환(transform)을 쓸 수 없으므로, 기준이 될 값을 rule로 계산할 수는 없습니다. rule에 변환을 쓰면 gog는 그 문장으로 그래프를 그리지 않고 거부(refusal)합니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다. 어떤 기준을 그리려는지에 따라 써야 할 마크가 달라집니다.
 
 | 마크 | 그리는 기준 |
 |---|---|
@@ -80,7 +80,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 142개 나라 가운데 85개 나라는 이 선보다 위에, 57개 나라는 아래에 있습니다. 선 위에 나라가 더 많은 것은, 기대수명이 가장 짧은 나라들이 평균을 끌어내리기 때문입니다.
 
-기울어진 기준선, 곧 R에서 `abline(lm(y ~ x))`으로 긋는 선은 rule이 아닙니다. `x`를 따라 높이가 달라지기 때문입니다. gog에서는 이 선을 `line * straight`로 긋습니다. 점들을 지나는 최소제곱 직선이며, [`straight`: 최소제곱법으로 구한 직선](../summaries.qmd#straight-the-least-squares-line)에서 설명합니다.
+기울어진 기준선, 곧 R에서 `abline(lm(y ~ x))`으로 긋는 선은 rule이 아닙니다. `x`를 따라 높이가 달라지기 때문입니다. gog에서는 이 선을 `line * straight`로 긋습니다. 점들을 지나는 최소제곱 직선이며, [`straight`: 최소제곱법으로 구한 직선](../summaries.qmd#straight-the-least-squares-line) 부분에서 설명합니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
@@ -150,7 +150,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.45) +
 
 점(point)에 이미 `x(gdp)`를 적었는데, rule에도 다시 적었습니다. 이 레이어(layer)에는 따로 지정한 데이터가 없어서 scatter plot의 데이터를 씁니다. 이 데이터에는 `gdp`와 `life`가 모두 있어서 rule을 어느 축에든 놓을 수 있으니, 어느 축에 놓을지 적어야 합니다.
 
-`style(reach = )`에 쓸 수 있는 단어는 세 가지입니다. 기본값(default)인 `panel`을 쓰면 선을 끝까지 긋고, `edge`를 쓰면 위 그래프처럼 짧은 선을 긋습니다. `far_edge`를 쓰면 같은 짧은 선을 반대쪽 가장자리에 긋습니다([반대쪽 가장자리의 rug](#the-opposite-edge)에서 그려 봅니다). 짧은 선의 길이는 패널 크기로 정해집니다. 패널 높이의 3.5%이며, 세로축을 따라 그리는 rug라면 패널 너비의 3.5%입니다. 다만 4픽셀보다 짧아지거나 14픽셀보다 길어지지는 않습니다. 최솟값이 있어서 작은 패싯 패널에서도 짧은 선이 보이고, 최댓값이 있어서 큰 그래프에서도 짧은 선이 지나치게 길어지지 않습니다. `reach` 말고 다른 설정은 모두 여느 rule에서와 똑같이 씁니다.
+`style(reach = )`에 쓸 수 있는 단어는 세 가지입니다. 기본값(default)인 `panel`을 쓰면 선을 끝까지 긋고, `edge`를 쓰면 위 그래프처럼 짧은 선을 긋습니다. `far_edge`를 쓰면 같은 짧은 선을 반대쪽 가장자리에 긋습니다([반대쪽 가장자리의 rug](#the-opposite-edge) 부분에서 그려 봅니다). 짧은 선의 길이는 패널 크기로 정해집니다. 패널 높이의 3.5%이며, 세로축을 따라 그리는 rug라면 패널 너비의 3.5%입니다. 다만 4픽셀보다 짧아지거나 14픽셀보다 길어지지는 않습니다. 최솟값이 있어서 작은 패싯 패널에서도 짧은 선이 보이고, 최댓값이 있어서 큰 그래프에서도 짧은 선이 지나치게 길어지지 않습니다. `reach` 말고 다른 설정은 모두 여느 rule에서와 똑같이 씁니다.
 
 그래프 아래쪽 가장자리를 보십시오. 짧은 선 하나가 나라 하나이며, 그 나라의 소득에 해당하는 위치에 그려져 있습니다. 5,000달러 아래에서는 짧은 선이 서로 붙어 한 덩어리로 보입니다. 142개 나라 가운데 66개가 소득 축의 왼쪽 10분의 1 안에 있습니다. scatter plot에도 같은 나라가 그려져 있지만, 점이 다른 축을 따라 위아래로 흩어져 있어서 나라가 이렇게 몰려 있다는 것이 잘 드러나지 않습니다.
 
@@ -186,7 +186,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.45) +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 rule, x는 gdp, firebrick 색으로 칠하고 reach는 edge, 그리고 또 rule, y는 life, firebrick 색으로 칠하고 reach는 edge."*
 
-두 rug 레이어에는 저마다 축을 하나씩 적었고, 둘 다 scatter plot의 데이터를 씁니다. `rule` 레이어 하나에 두 축을 모두 적으면 gog는 문장을 거부합니다. rule은 행마다 선을 하나 긋고, 그 위치를 열 하나로 정하기 때문입니다. 이때 나오는 메시지에는 축마다 레이어를 하나씩 쓰라는 안내가 있습니다. 이 거부는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+두 rug 레이어에는 저마다 축을 하나씩 적었고, 둘 다 scatter plot의 데이터를 씁니다. `rule` 레이어 하나에 두 축을 모두 적으면 gog는 문장을 거부합니다. rule은 행마다 선을 하나 긋고, 그 위치를 열 하나로 정하기 때문입니다. 이때 나오는 메시지에는 축마다 레이어를 하나씩 쓰라는 안내가 있습니다. 이 거부는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
 왼쪽 가장자리의 rug를 보면 분포가 아래쪽과 다릅니다. 짧은 선은 70세보다 높은 곳에서 빽빽하고, 60세와 70세 사이에서 가장 드물고, 60세 아래로 40세까지는 다시 조금 빽빽해집니다. 142개 나라 가운데 기대수명이 70세보다 높은 나라는 83개, 60세보다 낮은 나라는 43개이고, 그 사이에 있는 나라는 16개뿐입니다. 기대수명으로 보면 나라는 한 무리가 아니라 두 무리로 나뉘고, 두 무리 사이에는 나라가 드뭅니다. 이 모습은 아래쪽 rug로는 볼 수 없습니다. 아래쪽의 짧은 선은 소득에 따라 놓이기 때문입니다. scatter plot에서는 같은 나라가 두 축에 걸쳐 흩어져 있어서 잘 보이지 않습니다.
 
@@ -234,7 +234,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.45) +
 
 ## 선마다 색 칠하기 {#coloring-the-lines}
 
-[임계값에 긋는 선](#a-line-at-a-threshold)의 그래프에서는 임계값 선 세 개가 모두 똑같이 그려져서, 선마다 무엇을 뜻하는지 알 수 없습니다. 선마다 색을 다르게 칠하면, 범례(legend)에 그 색과 함께 임계값의 이름이 나옵니다. rule은 데이터의 행마다 선을 하나씩 그으므로, `color`를 쓰면 행마다 색을 따로 칠할 수 있습니다. `life_bands`에는 임계값마다 이름이 적힌 `band` 열이 있으니, 이 열을 쓰면 됩니다. 점은 연한 회색으로 칠하고, 선은 `style(size = 3)`으로 기본값 1.5픽셀의 두 배인 3픽셀 굵기로 그어서 점들 사이에서도 세 색이 잘 보이게 했습니다.
+[임계값에 긋는 선](#a-line-at-a-threshold) 부분의 그래프에서는 임계값 선 세 개가 모두 똑같이 그려져서, 선마다 무엇을 뜻하는지 알 수 없습니다. 선마다 색을 다르게 칠하면, 범례(legend)에 그 색과 함께 임계값의 이름이 나옵니다. rule은 데이터의 행마다 선을 하나씩 그으므로, `color`를 쓰면 행마다 색을 따로 칠할 수 있습니다. `life_bands`에는 임계값마다 이름이 적힌 `band` 열이 있으니, 이 열을 쓰면 됩니다. 점은 연한 회색으로 칠하고, 선은 `style(size = 3)`으로 기본값 1.5픽셀의 두 배인 3픽셀 굵기로 그어서 점들 사이에서도 세 색이 잘 보이게 했습니다.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) + style(color = "lightgray") +
@@ -316,7 +316,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.55) +
 
 ### 굵기가 데이터일 때 {#thickness-as-data}
 
-굵기 자체가 측정값일 때도 있습니다. '여기를 보라'는 강조가 아니라, 정확한 두 값 사이의 영역을 패널의 한쪽 끝부터 다른 쪽 끝까지 칠할 때입니다. 무엇을 강조할 때 흔히 필요한 것이 바로 이것입니다. 이때 두 경계는 데이터이고, 경계를 위치로 그리는 마크는 [`zone`](zone.qmd)입니다. rule이 한 축의 값 하나로 다른 축 전체에 걸치는 선을 긋듯이, zone은 한 축의 값 두 개로 다른 축 전체에 걸치는 직사각형을 칠합니다. zone은 바로 다음 장에서 자세히 다룹니다. 그런데도 여기서 먼저 소개하는 것은, rule이 값 하나에 하는 일을 zone은 범위에 해 주고, 이렇게 영역을 강조하는 것이 rule을 긋는 가장 흔한 이유 가운데 하나이기 때문입니다. 왼쪽 그래프에서는 zone으로 기대수명 60세부터 70세까지를 칠하고, 그 위에 `life_bands`의 rule을 그었습니다. 오른쪽 그래프에서는 소득 5,000달러 아래를 패널 아래쪽 끝부터 위쪽 끝까지 칠하고, 5,000달러에 rule을 그었습니다. 행이 하나뿐인 데이터는 모두 문장 안에 바로 적었습니다. 위아래로 칠하는 zone에는 두 열을 `start`와 `end`라는 이름으로 적는데, 그 이유는 [세로로 칠한 band](zone.qmd#a-band-up-the-panel)에서 설명합니다.
+굵기 자체가 측정값일 때도 있습니다. '여기를 보라'는 강조가 아니라, 정확한 두 값 사이의 영역을 패널의 한쪽 끝부터 다른 쪽 끝까지 칠할 때입니다. 무엇을 강조할 때 흔히 필요한 것이 바로 이것입니다. 이때 두 경계는 데이터이고, 경계를 위치로 그리는 마크는 [`zone`](zone.qmd)입니다. rule이 한 축의 값 하나로 다른 축 전체에 걸치는 선을 긋듯이, zone은 한 축의 값 두 개로 다른 축 전체에 걸치는 직사각형을 칠합니다. zone은 바로 다음 장에서 자세히 다룹니다. 그런데도 여기서 먼저 소개하는 것은, rule이 값 하나에 하는 일을 zone은 범위에 해 주고, 이렇게 영역을 강조하는 것이 rule을 긋는 가장 흔한 이유 가운데 하나이기 때문입니다. 왼쪽 그래프에서는 zone으로 기대수명 60세부터 70세까지를 칠하고, 그 위에 `life_bands`의 rule을 그었습니다. 오른쪽 그래프에서는 소득 5,000달러 아래를 패널 아래쪽 끝부터 위쪽 끝까지 칠하고, 5,000달러에 rule을 그었습니다. 행이 하나뿐인 데이터는 모두 문장 안에 바로 적었습니다. 위아래로 칠하는 zone에는 두 열을 `start`와 `end`라는 이름으로 적는데, 그 이유는 [세로로 칠한 band](zone.qmd#a-band-up-the-panel) 부분에서 설명합니다.
 
 ```{r}
 (data(data.frame(lower = 60, upper = 70), name = "sixties") +
@@ -337,7 +337,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(opacity = 0.55) +
 
 *"lower가 60, upper가 70인 행 하나에서: lower부터 upper까지의 zone, seagreen 색으로 칠하고 opacity는 0.18; 그다음 gapminder 2007에서: point, x는 gdp, y는 life, 그리고 또 life bands에서: rule, seagreen 색으로 칠하고 pattern은 dashed; 그 옆에 start가 0, end가 5000인 행 하나에서: start부터 end까지의 zone, seagreen 색으로 칠하고 opacity는 0.18; 그다음 gapminder 2007에서: point, x는 gdp, y는 life; 그다음 gdp가 5000인 행 하나에서: rule, seagreen 색으로 칠하고 pattern은 dashed."*
 
-점선 rule은 zone의 경계와 정확히 겹칩니다. 두 마크 모두 데이터에서 위치를 읽기 때문입니다. 축이 바뀌면 경계도 그에 맞춰 다시 그려지고, 어느 패싯에서나 같은 값에 그려집니다. zone을 먼저 적었고 레이어는 적은 순서대로 그려지므로, 나중에 그린 점이 zone을 덮습니다. 왼쪽 zone 안에는 기대수명이 60세와 70세 사이인 나라 16개가 있습니다. [다른 축의 rug](#the-other-axis)에서 본, 두 무리 사이에 나라가 드문 구간입니다. 오른쪽 zone 안에는 소득이 5,000달러보다 낮은 나라 66개가 있습니다. [짧은 선을 모은 rug](#a-rug-of-ticks)에서 짧은 선이 한 덩어리로 보이던 나라들입니다.
+점선 rule은 zone의 경계와 정확히 겹칩니다. 두 마크 모두 데이터에서 위치를 읽기 때문입니다. 축이 바뀌면 경계도 그에 맞춰 다시 그려지고, 어느 패싯에서나 같은 값에 그려집니다. zone을 먼저 적었고 레이어는 적은 순서대로 그려지므로, 나중에 그린 점이 zone을 덮습니다. 왼쪽 zone 안에는 기대수명이 60세와 70세 사이인 나라 16개가 있습니다. [다른 축의 rug](#the-other-axis) 부분에서 본, 두 무리 사이에 나라가 드문 구간입니다. 오른쪽 zone 안에는 소득이 5,000달러보다 낮은 나라 66개가 있습니다. [짧은 선을 모은 rug](#a-rug-of-ticks) 부분에서 짧은 선이 한 덩어리로 보이던 나라들입니다.
 
 ## polar 공간의 고리와 바큇살 {#in-polar-the-ring-and-the-spoke}
 
@@ -394,7 +394,7 @@ data(winds) + line * mean + x(direction) + y(speed, limits = c(0, NA)) + polar()
 
 *"winds에서: mean으로 도출한 line, x는 direction, y는 0부터의 speed, polar 공간에서; 그다음 direction이 W인 행 하나에서: rule."*
 
-고리를 그릴 때도 바큇살을 그릴 때도, 문장에 따로 적어야 할 것은 없습니다. 둘 다 곧은 선으로 그리는 rule과 똑같이 쓰고, 어느 축에 놓을지는 gog가 rule의 데이터에 든 열을 보고 정합니다. 고리의 데이터에는 반지름에 해당하는 `speed`가, 바큇살의 데이터에는 각도에 해당하는 `direction`이 들어 있습니다. 정육면체(cube) 안에서는 rule이 평면(plane)이 되고, gog는 이 평면을 그리지 않습니다. 그 이유는 space 장의 [막힘과 만들지 않음](../space.qmd#what-the-cube-blocks)에서 설명합니다.
+고리를 그릴 때도 바큇살을 그릴 때도, 문장에 따로 적어야 할 것은 없습니다. 둘 다 곧은 선으로 그리는 rule과 똑같이 쓰고, 어느 축에 놓을지는 gog가 rule의 데이터에 든 열을 보고 정합니다. 고리의 데이터에는 반지름에 해당하는 `speed`가, 바큇살의 데이터에는 각도에 해당하는 `direction`이 들어 있습니다. 정육면체(cube) 안에서는 rule이 평면(plane)이 되고, gog는 이 평면을 그리지 않습니다. 그 이유는 정육면체(space) 장의 [막힘과 만들지 않음](../space.qmd#what-the-cube-blocks) 부분에서 설명합니다.
 
 rug를 그리면 바람이 어느 방향에서 가장 자주 불어오는지 볼 수 있습니다. `winds`에는 관측마다 바람이 불어온 방향을 도(degree)로 적은 `bearing` 열도 있습니다. 북쪽에서 시계 방향으로 재므로 0은 북쪽, 90은 동쪽입니다. 각도 축에 rug를 그리면 짧은 선 하나하나가 짧은 바큇살이 됩니다. polar 공간에서는 `y`가 시작하는 패널의 아래쪽이 중심이 되고, 위쪽이 바깥 둘레가 됩니다. 그래서 `reach = "edge"`를 쓰면 짧은 선이 중심에서 바깥쪽으로, `reach = "far_edge"`를 쓰면 바깥 둘레에서 안쪽으로 그어집니다. 바람의 세기를 방향에 따라 그린 scatter plot에 `bearing`의 rug를 두 가지 방법으로 그려 보겠습니다.
 
@@ -423,7 +423,7 @@ rug를 그리면 바람이 어느 방향에서 가장 자주 불어오는지 볼
 mark_transforms("rule")
 ```
 
-rule은 열 하나로 위치를 정하고, 선은 다른 축 방향으로 패널 전체에 걸칩니다. 변환을 쓰려면 위치가 하나 더 있어야 합니다. 그 위치로 행을 묶거나, 그 위치에 계산한 값을 놓기 때문입니다. 그런데 rule은 위치를 하나만 읽습니다. 행에서 계산한 값을 그리려면, 그 변환을 쓸 수 있는 마크로 문장을 씁니다. 예를 들어 `line * mean`으로는 집단마다 구한 평균을 선으로 이을 수 있습니다. 이미 있는 낮은 값 열과 높은 값 열 사이에 band를 그리려면 `ribbon * bounds`나 `zone * bounds`를 씁니다. 이런 그래프는 [선(line)](line.qmd), [범위를 칠한 band(ribbon)](ribbon.qmd), [칠한 직사각형(zone)](zone.qmd) 장에서 그려 봅니다. gog가 `rule * mean`을 거부하는 모습은 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+rule은 열 하나로 위치를 정하고, 선은 다른 축 방향으로 패널 전체에 걸칩니다. 변환을 쓰려면 위치가 하나 더 있어야 합니다. 그 위치로 행을 묶거나, 그 위치에 계산한 값을 놓기 때문입니다. 그런데 rule은 위치를 하나만 읽습니다. 행에서 계산한 값을 그리려면, 그 변환을 쓸 수 있는 마크로 문장을 씁니다. 예를 들어 `line * mean`으로는 집단마다 구한 평균을 선으로 이을 수 있습니다. 이미 있는 낮은 값 열과 높은 값 열 사이에 band를 그리려면 `ribbon * bounds`나 `zone * bounds`를 씁니다. 이런 그래프는 [선(line)](line.qmd), [범위를 칠한 band(ribbon)](ribbon.qmd), [칠한 직사각형(zone)](zone.qmd) 장에서 그려 봅니다. gog가 `rule * mean`을 거부하는 모습은 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
 ## 설정할 수 있는 것 {#what-you-can-set}
 
@@ -454,11 +454,11 @@ data(gapminder_2007) + point + x(gdp) + y(life) + style(color = "lightgray") +
 
 *"gapminder 2007에서: point, x는 gdp, y는 life, lightgray 색으로 칠함; 그다음 life가 50인 행 하나에서: rule, firebrick 색으로 칠하고 size는 4; 그다음 life가 60인 행 하나에서: rule, seagreen 색으로 칠하고 pattern은 dashed; 그다음 life가 70인 행 하나에서: rule, steelblue 색으로 칠하고 pattern은 dotted, size는 2.5; 그다음 life가 80인 행 하나에서: rule, black 색으로 칠하고 size는 6, opacity는 0.25."*
 
-rule은 선으로 그리는 마크라서, `pattern`에는 `solid`를 포함해 **선에 쓰는 값** 다섯 가지를 씁니다. `style(pattern = "hatch")`라고 쓰면 gog가 문장을 거부하는데, 이는 [거부하는 문장](#what-it-refuses)에서 보여 줍니다. `"hatch"`는 안을 칠한 부분에 쓰는 값입니다. [`bar`](bar.qmd), [`area`](area.qmd), [`box`](box.qmd), [`ribbon`](ribbon.qmd)에 쓸 수 있고, 다음 장의 [`zone`](zone.qmd)에도 쓸 수 있습니다.
+rule은 선으로 그리는 마크라서, `pattern`에는 `solid`를 포함해 **선에 쓰는 값** 다섯 가지를 씁니다. `style(pattern = "hatch")`라고 쓰면 gog가 문장을 거부하는데, 이는 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다. `"hatch"`는 안을 칠한 부분에 쓰는 값입니다. [`bar`](bar.qmd), [`area`](area.qmd), [`box`](box.qmd), [`ribbon`](ribbon.qmd)에 쓸 수 있고, 다음 장의 [`zone`](zone.qmd)에도 쓸 수 있습니다.
 
-rule을 선으로 그리기 때문에 쓸 수 없는 것도 있습니다. `shape`은 점을 원이나 사각형 같은 기호(glyph)로 그릴 때 정하는데, 선은 기호로 그리지 않으므로 `shape`을 쓸 수 없습니다. 테두리(border)도 쓸 수 없습니다. gog가 둘을 거부하는 모습은 [거부하는 문장](#what-it-refuses)에서 보여 줍니다.
+rule을 선으로 그리기 때문에 쓸 수 없는 것도 있습니다. `shape`은 점을 원이나 사각형 같은 기호(glyph)로 그릴 때 정하는데, 선은 기호로 그리지 않으므로 `shape`을 쓸 수 없습니다. 테두리(border)도 쓸 수 없습니다. gog가 둘을 거부하는 모습은 [거부하는 문장](#what-it-refuses) 부분에서 보여 줍니다.
 
-같은 설정 목록을 쓰는 다른 마크가 무엇인지는 [모든 마크와 모든 설정을 모은 표](../style.qmd#what-you-can-set)에서 볼 수 있습니다. 마크마다 설정이 아니라 매핑으로 정하는 것이 무엇인지는 [조합표](../combinations.qmd#marks-and-channels)에서 그 마크의 행을 보면 됩니다.
+설정과 매핑 장의 [설정할 수 있는 것](../style.qmd#what-you-can-set) 부분에는 모든 마크와 모든 설정을 모은 표가 있습니다. 같은 설정 목록을 쓰는 다른 마크가 무엇인지는 이 표에서 볼 수 있습니다. 조합표 부록의 [마크와 채널](../combinations.qmd#marks-and-channels) 부분에도 표가 있습니다. 그 표에서 마크의 행을 보면, 그 마크가 설정하지 않고 매핑하는 것이 무엇인지 알 수 있습니다.
 
 ## 거부하는 문장 {#what-it-refuses}
 
@@ -479,7 +479,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
   rule + x(gdp) + y(life) + style(reach = "edge")
 ```
 
-메시지에는 축마다 레이어를 하나씩 써서 두 레이어로 나누라는 안내가 나옵니다. 두 레이어에 저마다 `style(reach = "edge")`를 더하면, [다른 축의 rug](#the-other-axis)에서 그린 두 rug가 됩니다.
+메시지에는 축마다 레이어를 하나씩 써서 두 레이어로 나누라는 안내가 나옵니다. 두 레이어에 저마다 `style(reach = "edge")`를 더하면, [다른 축의 rug](#the-other-axis) 부분에서 그린 두 rug가 됩니다.
 
 rule에는 변환도 쓸 수 없습니다. `mean`처럼 통계값(statistic)을 계산하는 변환은 다른 축의 값마다 한 축의 값을 하나로 요약하는데, rule은 위치를 하나만 읽습니다.
 
@@ -489,7 +489,7 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
   data(life_bands) + rule * mean
 ```
 
-메시지에는 값을 직접 계산하고, 그 결과를 선 하나에 한 행씩 담은 데이터로 rule을 그리라는 안내가 나옵니다. [임계값에 긋는 선](#a-line-at-a-threshold)에서는 대륙마다 평균을 이렇게 계산해 그렸습니다.
+메시지에는 값을 직접 계산하고, 그 결과를 선 하나에 한 행씩 담은 데이터로 rule을 그리라는 안내가 나옵니다. [임계값에 긋는 선](#a-line-at-a-threshold) 부분에서는 대륙마다 평균을 이렇게 계산해 그렸습니다.
 
 rule에는 테두리도 없습니다. 테두리는 안을 칠한 도형의 윤곽선인데, rule은 선으로 그리므로 윤곽선을 그릴 안쪽이 없습니다.
 
@@ -521,4 +521,4 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-rule은 값 하나를 표시하며, 그 굵기는 데이터가 아니라 픽셀로 잽니다. [zone](zone.qmd)은 직사각형을 칠합니다. 한 축의 값 두 개로 그리면, zone은 두 값 사이에서 패널을 가로지르는 직사각형을 칠합니다. 이 직사각형은 rule을 선이 아니라 칠한 모양으로 그린 것과 같습니다.
+rule은 값 하나를 표시하며, 그 굵기는 데이터가 아니라 픽셀로 잽니다. 다음은 [칠한 직사각형(zone)](zone.qmd) 장입니다. zone은 직사각형을 칠합니다. 한 축의 값 두 개로 그리면, zone은 두 값 사이에서 패널을 가로지르는 직사각형을 칠합니다. 이 직사각형은 rule을 선이 아니라 칠한 모양으로 그린 것과 같습니다.

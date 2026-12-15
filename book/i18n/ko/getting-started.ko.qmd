@@ -9,7 +9,7 @@ gog-translation: {lang: ko, source: getting-started.qmd, commit: 8a1344ea0e127d8
 source("R/setup.R")
 ```
 
-이미 편집기(editor)에서 R, Python, Julia, JavaScript 가운데 하나로 코드를 쓰고 있다면, [gog 설치하기](index.qmd#installing-gog)에 나오는 명령 하나만 실행하면 됩니다. 그런 다음 [첫 그래프](first-plot.qmd) 장으로 넘어가십시오. 쓰려는 언어가 처음이거나, 자기 컴퓨터에 언어를 직접 설치해 본 적이 없다면 이 장을 읽으십시오. 언어를 설치하는 일부터 첫 그래프를 그리는 일까지, 모든 단계를 차례로 보여 드립니다.
+이미 편집기(editor)에서 R, Python, Julia, JavaScript 가운데 하나로 코드를 쓰고 있다면, 머리말의 [gog 설치하기](index.qmd#installing-gog) 부분에 나오는 명령 하나만 실행하면 됩니다. 그런 다음 [첫 그래프](first-plot.qmd) 장으로 넘어가십시오. 쓰려는 언어가 처음이거나, 자기 컴퓨터에 언어를 직접 설치해 본 적이 없다면 이 장을 읽으십시오. 언어를 설치하는 일부터 첫 그래프를 그리는 일까지, 모든 단계를 차례로 보여 드립니다.
 
 언어를 설치하고 나면, 그 언어에 단어와 함수를 더해 쓸 수 있습니다. 이렇게 더해 쓰는 단어와 함수의 묶음을 **패키지**(package)라고 하며, gog도 패키지입니다. 네 언어 가운데 하나만 있으면 되므로, gog를 배울 때 쓸 언어를 하나 고르십시오.
 
@@ -256,7 +256,7 @@ JavaScript나 TypeScript 파일에서는 `grammar-of-graphics`에서 불러온 �
 
 ### 이 책으로 가는 링크 {#a-link-to-the-book}
 
-gog 문장에 나오는 gog의 단어 위에 포인터를 올려 두면, 편집기는 평소처럼 그 단어의 도움말을 보여 주고, 확장 프로그램은 이 도움말에 한 줄을 더합니다. 이 줄에는 이 책의 영어판에서 그 단어를 설명하는 곳으로 가는 링크가 있습니다. `point`라면 이 줄에 "gog mark · read about `point` in the gog book"이라고 적혀 있고, 링크를 누르면 영어판의 [점(point)](marks/point.qmd) 장이 열립니다. 마크의 링크는 저마다 그 마크의 장으로 이어지고, 나머지 단어의 링크는 그 단어를 설명하는 장이나 부분으로 이어집니다. 예를 들어 `bin`의 링크는 [개수 세기와 밀도](counting.qmd#bin-histogram) 장에서 이 변환을 설명하는 부분으로 이어집니다.
+gog 문장에 나오는 gog의 단어 위에 포인터를 올려 두면, 편집기는 평소처럼 그 단어의 도움말을 보여 주고, 확장 프로그램은 이 도움말에 한 줄을 더합니다. 이 줄에는 이 책의 영어판에서 그 단어를 설명하는 곳으로 가는 링크가 있습니다. `point`라면 이 줄에 "gog mark · read about `point` in the gog book"이라고 적혀 있고, 링크를 누르면 영어판의 [점(point)](marks/point.qmd) 장이 열립니다. 마크의 링크는 저마다 그 마크의 장으로 이어지고, 나머지 단어의 링크는 그 단어를 설명하는 장이나 부분으로 이어집니다. 예를 들어 `bin`의 링크는 개수 세기와 밀도 장의 [`bin`: histogram](counting.qmd#bin-histogram) 부분으로 이어집니다.
 
 ### 열 이름 제안 {#suggesting-columns}
 

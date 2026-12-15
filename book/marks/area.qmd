@@ -33,8 +33,8 @@ Notice that the fill reaches the left and right edges of the panel. With `point`
 the axis ends a little past the data. A dot drawn at the last value would
 otherwise be cut in half by the panel edge. An area has no dots. Its top
 edge passes through the data values, so nothing can be cut off, and the axis ends exactly
-at the first and last year. [Scales](../scales.qmd#the-axis-fits-your-data)
-explains when an axis ends at the data and when it leaves a margin.
+at the first and last year. The Scales chapter's section
+[The axis fits your data](../scales.qmd#the-axis-fits-your-data) explains when an axis ends at the data and when it leaves a margin.
 
 An area's two axes do different jobs. One is the **domain**, the axis the area
 runs along, and the other is the **measure**, the quantity it fills up to. A
@@ -42,11 +42,11 @@ runs along, and the other is the **measure**, the quantity it fills up to. A
 swapping the columns on `x` and `y` turns the bar on its side. In the plot above
 both columns are numbers, so the domain is `x`. A category is always the domain, on either
 axis, so an area turns as a bar does. With the category on `y`, it is read down
-the page and fills toward zero on `x`, as [A category on the
+the page and fills toward zero on `x`, as the section [A category on the
 domain](#a-category-on-the-domain) shows. `density` reads a category
 differently: its curve runs along the axis that does not hold the category, and
-[With transforms](#with-transforms) shows both forms, the half violin and the
-ridgeline plot.
+the section [With transforms](#with-transforms) shows both forms, the half
+violin and the ridgeline plot.
 
 ## Why the fill starts at zero {#the-baseline-has-to-be-zero}
 
@@ -61,9 +61,8 @@ R; the chapters for [Python](../bindings/python.qmd#how-values-are-written),
 own spelling. The fill
 starts at 100 too, and no warning is printed. That decision is yours to make:
 the fill then shows sales minus 100 rather than the sales, and whoever reads
-your plot has to know it.
-[Scales](../scales.qmd#limits-stating-the-range-yourself) explains
-`limits`.
+your plot has to know it. The Scales chapter's section
+[`limits`: stating the range yourself](../scales.qmd#limits-stating-the-range-yourself) explains the argument in full.
 
 So the choice of mark is about the data, not the appearance. Sales have a
 **true zero**, where zero means none at all, so the first plot is correct: the
@@ -175,9 +174,10 @@ population, color by country."*
 Between 1952 and 2007, India's share rose from 0.33 to 0.39, and Japan's fell
 from 0.08 to 0.05. The total is gone from this plot: every year reaches 1, so it
 shows which shares grew and no longer how large the total was. Draw both when
-you need both answers. The
-[Overlapping marks](../overlap.qmd#stacked-areas-the-case-stack-was-built-for)
-chapter covers `stack` in full, with a section on stacked areas.
+you need both answers. The Overlapping marks chapter covers `stack` in full.
+Its section
+[Stacked areas: the case `stack` was built for](../overlap.qmd#stacked-areas-the-case-stack-was-built-for)
+is the one about areas.
 
 Every stack so far was split by `color`. A stack can also be split by
 [`group`](../channels.qmd#group). It splits the rows as `color` does, but every
@@ -202,9 +202,10 @@ revenue, grouped by channel."*
 
 `quarter` is a category, so each quarter gets a slot of its own, and the fill
 runs from the middle of the first slot to the middle of the last. So half a slot
-is left empty at each end. On a continuous axis, as in
-[Basic usage](#basic-usage), the fill reaches both edges of the panel.
-[A category on the domain](#a-category-on-the-domain) describes this shape.
+is left empty at each end. On a continuous axis, as in the
+section [Basic usage](#basic-usage), the fill reaches both edges of the panel.
+The section [A category on the domain](#a-category-on-the-domain) describes
+this shape.
 
 The top edge is each quarter's total. Retail comes first in the table, and gog
 piles the series in that order, so Retail is the lower region. The thin line
@@ -217,8 +218,9 @@ alone splits the stack, and no setting removes it.
 
 ## Giving an area an edge {#giving-an-area-an-edge}
 
-A low opacity, like the 0.45 in [Multiple series](#multiple-series), leaves a
-faint top edge, and the top edge is where the data is. A stroke along it makes
+A low opacity, like the 0.45 in the section
+[Multiple series](#multiple-series), leaves a faint top edge, and the top edge is where the data is. A
+stroke along it makes
 the boundary easy to read. An area takes no border of its own. To draw the
 edge, layer a `line` over the area; the line traces the same top edge:
 
@@ -266,17 +268,18 @@ area's opacity instead? No, whether the column is a category or a number. On an
 area, `opacity` belongs to the layer, not to each region: every region in the
 layer has the same opacity. So `opacity` is a *setting* here and not a channel.
 One region cannot be lighter in one year and darker in another, and one
-country's region cannot be lighter than another's. The table in
-[Two questions, not one](../style.qmd#two-questions-not-one) shows, for every
-mark, which properties belong to the layer in the same way.
+country's region cannot be lighter than another's. The table in the
+section [Two questions, not one](../style.qmd#two-questions-not-one) shows, for
+every mark, which properties belong to the layer in the same way.
 
 `color` is different, because it belongs to each region. A categorical column
 gives each region its own color. One region still has one color, so a
 continuous column, which would change the color within a region, is refused.
-[What it refuses](#what-it-refuses) shows both refusals.
+The section [What it refuses](#what-it-refuses) shows both refusals.
 
-The allowed form is the plot from [Multiple series](#multiple-series), drawn
-again here: one color for each country's region, and one opacity, 0.45, for the
+The allowed form is the plot from the section
+[Multiple series](#multiple-series), drawn again here: one color for each country's region, and one opacity,
+0.45, for the
 whole layer:
 
 ```{r}
@@ -296,8 +299,8 @@ takes one opacity for the whole layer.
 `size` is refused both ways: `area` neither maps it nor sets it. A stroke has a
 width, so `line` lets you set one. An area's extent comes from its x, its y and
 its baseline, so there is no size to choose. Both marks take `style(color = )`
-and `style(opacity = )`. [What it refuses](#what-it-refuses) shows the refusal
-for `size` as well.
+and `style(opacity = )`. The section [What it refuses](#what-it-refuses) shows
+the refusal for `size` as well.
 
 ## With transforms {#with-transforms}
 
@@ -344,9 +347,9 @@ area derived by bin into 30, x is life."*
 With five-year bins, the boundary is smooth and has one clear peak: 39 countries
 between 70 and 75 years. Thirty bins follow every small rise and fall. One of
 them, between 68 and 70 years, holds no country, so the boundary drops to zero
-there. [Choosing the bin count](../counting.qmd#choosing-the-bin-count) shows
-both, and [Choosing a width](../counting.qmd#choosing-a-width) explains how to
-pick a width.
+there. The section
+[Choosing the bin count](../counting.qmd#choosing-the-bin-count) shows both, and the section
+[Choosing a width](../counting.qmd#choosing-a-width) explains how to pick a width.
 
 `density` replaces the counts with a smooth curve, and the area fills the
 region under it:
@@ -426,10 +429,10 @@ data(gapminder_2007) + area * density + x(life) + y(continent) +
 *"Given gapminder 2007: areas derived by density, x is life, y is continent,
 color by continent."*
 
-[Ribbon](ribbon.qmd#sideways-and-halved) shows all four forms in one section:
-one side or two, and the category on either axis. Its
-[violin section](ribbon.qmd#the-violin-a-distribution-per-category) says what
-the width of a violin can mean.
+The Ribbon chapter's section [Sideways, and halved](ribbon.qmd#sideways-and-halved) shows all four forms: one side or two, and the category on either
+axis. The same chapter's section
+[The violin: a distribution per category](ribbon.qmd#the-violin-a-distribution-per-category)
+says what the width of a violin can mean.
 
 Both shapes can also give each continent a panel of its own, with
 [`facet()`](../faceting.qmd). The strip above each panel names the continent, so
@@ -469,8 +472,8 @@ The two panel figures compare different things. The half violins are weighted by
 how many countries each continent has, as in the half violin above, so
 Oceania's two countries draw thin. Each curve in the stacked panels has an area
 of 1, so the curves compare shapes: Oceania's two countries lie close together,
-and its curve is the tallest.
-[What the width means](ribbon.qmd#what-the-width-means) explains the two
+and its curve is the tallest. The
+section [What the width means](ribbon.qmd#what-the-width-means) explains the two
 meanings of the width, and `compare = "shape"` gives a violin the second one.
 
 One panel keeps the groups close together, and a panel each gives every curve
@@ -492,8 +495,9 @@ peek(iris_flowers)
 ```
 
 Histograms of the three species, drawn in one panel, overlap. This is the plot
-from the Bar chapter's [Overlaid histograms](bar.qmd#overlaid-histograms), drawn
-again here:
+from the Bar chapter's
+section
+[Overlaid histograms: one distribution per group](bar.qmd#overlaid-histograms), drawn again here:
 
 ```{r}
 data(iris_flowers) + bar * bin + x(petal_length) + color(species) +
@@ -507,11 +511,12 @@ Versicolor and virginica share two bins, so their bars are drawn in the same
 place, the shorter one inside the taller. Smooth curves are easier to tell
 apart, because they cross at a point instead of sharing bins. `color(species)`
 splits the rows, so `density` makes one estimate for each species, all in one
-panel. As in [Multiple series](#multiple-series), a low opacity lets each region
-show through the others. As in [Giving an area an edge](#giving-an-area-an-edge),
-a `line` layered on top draws each region's top edge. The line takes `density`
-too, so it traces the same curve the area fills. `color` is written before both
-marks, so it reaches both layers, as [Encoding scope](../encoding-scope.qmd)
+panel. As in the section [Multiple series](#multiple-series), a low opacity
+lets each region show through the others. As in the
+section [Giving an area an edge](#giving-an-area-an-edge), a `line` layered on
+top draws each region's top edge. The line takes `density` too, so it traces
+the same curve the area fills. `color` is written before both marks, so it
+reaches both layers, as the [Encoding scope](../encoding-scope.qmd) chapter
 explains:
 
 ```{r}
@@ -530,8 +535,8 @@ its curve is alone on the left and rises highest. Versicolor and virginica
 petals overlap from 4.5 to 5.1 cm, and around there each fill shows through the
 other. All three curves share one **bandwidth**, the width that decides how
 smooth each curve is. So a difference in their shapes comes from the data, not
-from the smoothing. [Counting and density](../counting.qmd#one-transform-four-readings)
-explains how the shared bandwidth is chosen.
+from the smoothing. The Counting and density chapter's section [One transform, four forms](../counting.qmd#one-transform-four-readings) explains how the shared bandwidth is
+chosen.
 
 After `bin` and `density`, the third kind of transform is the aggregation
 family: `sum`, `mean`, `median`, `max`, `min` and `quantile`. Each leaves one
@@ -549,7 +554,8 @@ data(gapminder_asia) + area * mean + x(year) + y(life) +
 A transform can also add the values up along the axis.
 [`cumulative`](../summaries.qmd#cumulative-the-running-total) adds each year's
 value to the years before it, and the area fills to the total so far. The
-`actuals` table, shown in [Basic usage](#basic-usage), holds the yearly sales:
+`actuals` table, shown in the section [Basic usage](#basic-usage), holds the
+yearly sales:
 
 ```{r}
 data(actuals) + area * cumulative + x(year) + y(sales) +
@@ -627,8 +633,9 @@ data(gapminder_2007) + area * mean + x(continent) + y(life) + polar() +
 *"Given gapminder 2007: an area derived by mean, x is continent, y is life, in
 polar."*
 
-The filled shape can also turn down the page, as [the line's
-profile does](line.qmd#the-profile-turned). With the continents on `y` and the
+The filled shape can also run down the page, as the line's profile does in
+the section [The profile, turned](line.qmd#the-profile-turned). With the
+continents on `y` and the
 means on `x`, the region fills toward zero on `x`, and Asia, the first continent
 in the table, is at the top:
 
@@ -658,15 +665,15 @@ mark_transforms("area")
 
 The plots below show every transform an area takes. Within a figure the plots
 differ mainly in their transform, and the paragraph before each figure names any
-other change. [With transforms](#with-transforms) explains `bin`, `density`,
-`mean` and `cumulative` in more detail.
+other change. The section [With transforms](#with-transforms) explains `bin`,
+`density`, `mean` and `cumulative` in more detail.
 
 **Counting.** `count` and `proportion` tally the rows at each value of `x`, on a
 category or a number. `bin` and `density` work on a number. `bin` counts the
 rows in each interval, and `density` estimates, as a smooth curve, how closely
 the rows lie along the axis. Each puts its result on the axis you leave empty,
 and the area fills the region below it. The top two plots put `continent` on
-`x`, so the boundary runs from slot to slot, as [A category on the
+`x`, so the boundary runs from slot to slot, as the section [A category on the
 domain](#a-category-on-the-domain) describes. The bottom two put `life` on
 `x`:
 
@@ -688,8 +695,8 @@ Density. The table has no column by those names. Each transform writes one, and
 `y` draws it. `count` and `bin` write `count`, the number of rows at each value
 or in each interval. `proportion` writes `proportion`, each count's share of all
 the rows. `density` writes `density`, the height of the estimated curve. The
-axis is labeled with the column's name, capitalized, as [The name on a measure
-axis](../transforms.qmd#the-name-on-a-measure-axis) explains.
+axis is labeled with the column's name, capitalized, as the section [The name
+on a measure axis](../transforms.qmd#the-name-on-a-measure-axis) explains.
 
 **Summaries.** The six summaries reduce the rows at each value of `x` to one
 value, so they need a number on `y`. The `gapminder_asia` table holds five
@@ -732,7 +739,7 @@ is legal but unusual: the area fills the region below each fitted line, down to
 zero.
 
 **Running total.** `cumulative` adds each value to the ones before it along the
-axis. The third plot reads the `actuals` table, shown in [Basic
+axis. The third plot reads the `actuals` table, shown in the section [Basic
 usage](#basic-usage), with `year` on `x` and `sales` on `y`:
 
 ```{r}
@@ -753,7 +760,7 @@ top of one another. `stack` is the only one
 an area takes. It piles the regions of a split on top of each other, so it needs
 `color`, `pattern` or `group` to make more than one region. `stack(share = TRUE)` divides
 each region's height by the total at the same `x`, so the top edge is flat at 1.
-Stack an amount that adds up, such as `population`, as [Multiple
+Stack an amount that adds up, such as `population`, as the section [Multiple
 series](#multiple-series) explains:
 
 ```{r}
@@ -782,8 +789,9 @@ draw.
 ## What you can set {#what-you-can-set}
 
 A setting changes how the region looks without reading a column, and each mark
-takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are an area's settings, with the values each accepts:
+takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are an area's settings, with the
+values each accepts:
 
 ```{r}
 #| echo: false
@@ -793,10 +801,10 @@ mark_options("area")
 
 That is the shortest settings list in the book, shared with `ribbon`. `line`
 has one more, `size`, and `bar` has three more: `border_color`, `border_size`
-and `gap`. Each is left out on purpose: [One region, one
-fill](#one-region-one-fill) explains `size`, [Giving an area an
-edge](#giving-an-area-an-edge) explains the border, and `gap` is a share of the
-slot a bar fills, and an area does not fill a slot. The one setting this chapter
+and `gap`. Each is left out on purpose. The section [One region, one
+fill](#one-region-one-fill) explains `size`, and the section [Giving an area an
+edge](#giving-an-area-an-edge) explains the border. `gap` is a share
+of the slot a bar fills, and an area does not fill a slot. The one setting this chapter
 has not shown yet is `pattern`, a
 texture on the fill. The plot below hatches the fill and draws the edge with a
 layered `line`, as before:
@@ -814,9 +822,11 @@ pattern hatch and opacity 0.5, and also a line colored seagreen, with size 2."*
 That layered line traces only the top boundary. A border would also draw a line
 along the two sides and the baseline.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -833,10 +843,10 @@ fill:
 data(gapminder_2007) + area + x(continent) + y(country)
 ```
 
-A category on one axis alone is accepted, on either axis. On `y`, beside a
-number on `x`, the area turns down the page ([A category on the domain](#a-category-on-the-domain)),
-and with `density` it is the ridgeline plot in [With
-transforms](#with-transforms).
+A category on one axis alone is accepted, on either axis. With the category on
+`y` and a number on `x`, the area runs down the page, as in the section [A
+category on the domain](#a-category-on-the-domain). With `density`, it is the
+ridgeline plot in the section [With transforms](#with-transforms).
 
 The second comes from the domain. `bin` cuts a continuous axis into intervals,
 and a category is one slot with no width to cut. The message names `count`, the
@@ -861,8 +871,8 @@ data(gapminder_2007) + area * density + x(continent)
 
 The next two come from the region. The third is a mapped `opacity` or a
 continuous `color`. An area's opacity belongs to the layer, and its color to
-each region, as [One region, one fill](#one-region-one-fill) explains. The
-message for `opacity` names `style(opacity = )`:
+each region, as the section [One region, one fill](#one-region-one-fill)
+explains. The message for `opacity` names `style(opacity = )`:
 
 ```{r}
 #| error: true
@@ -898,7 +908,8 @@ data(gapminder_2007) + area * mean + x(continent) + y(life) +
   color(continent) + style(opacity = 0.5)
 ```
 
-[Line](line.qmd#what-it-refuses) shows the same refusal for `line`.
+The Line chapter's section [What it refuses](line.qmd#what-it-refuses)
+shows the same refusal for `line`.
 
 ## In short {#in-short}
 
@@ -912,5 +923,5 @@ on either axis, as a bar's is.
 ## What comes next {#what-comes-next}
 
 An area's top edge runs straight from one value to the next, so it shows the
-value changing steadily in between. [Step](step.qmd) shows instead that each
-value held until the next one, and then jumped.
+value changing steadily in between. The [Step](step.qmd) chapter shows instead
+that each value held until the next one, and then jumped.

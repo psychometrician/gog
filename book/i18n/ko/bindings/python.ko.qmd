@@ -22,7 +22,7 @@ source("../R/python.R")
 pip install gog
 ```
 
-Python의 주된 패키지 레지스트리(registry)인 [PyPI](https://pypi.org/project/gog/)에는 gog의 휠 파일이 다섯 개 올라 있습니다. macOS용 휠 파일은 Intel 프로세서와 ARM 프로세서에서 쓸 수 있습니다. Linux용은 Intel, AMD, ARM 프로세서에서, Windows용은 Intel과 AMD 프로세서에서 쓸 수 있습니다. Linux용 휠 파일에는 glibc 2.28 이상이 필요한데, Ubuntu 20.04 이후 버전에는 이 glibc가 들어 있습니다. 또 어느 휠 파일이든 Python 3.9 이상이 필요합니다. Alpine Linux를 비롯한 그 밖의 플랫폼에는 휠 파일이 없으므로, `pip install gog`가 오류를 내며 멈춥니다. 나머지 세 언어별 패키지(binding)는 저마다 자기 레지스트리에서 설치하며, 네 언어의 설치 명령은 [머리말](../index.qmd#installing-gog)에 모두 나와 있습니다.
+Python의 주된 패키지 레지스트리(registry)인 [PyPI](https://pypi.org/project/gog/)에는 gog의 휠 파일이 다섯 개 올라 있습니다. macOS용 휠 파일은 Intel 프로세서와 ARM 프로세서에서 쓸 수 있습니다. Linux용은 Intel, AMD, ARM 프로세서에서, Windows용은 Intel과 AMD 프로세서에서 쓸 수 있습니다. Linux용 휠 파일에는 glibc 2.28 이상이 필요한데, Ubuntu 20.04 이후 버전에는 이 glibc가 들어 있습니다. 또 어느 휠 파일이든 Python 3.9 이상이 필요합니다. Alpine Linux를 비롯한 그 밖의 플랫폼에는 휠 파일이 없으므로, `pip install gog`가 오류를 내며 멈춥니다. 나머지 세 언어별 패키지(binding)는 저마다 자기 레지스트리에서 설치하며, 네 언어의 설치 명령은 머리말의 [gog 설치하기](../index.qmd#installing-gog) 부분에 모두 나와 있습니다.
 
 스크립트(script)나 노트북(notebook)마다 아래 줄로 gog의 단어를 불러오십시오.
 
@@ -128,7 +128,7 @@ py_show("import pandas as pd\n\ngapminder_2007 = pd.read_csv(GAPMINDER_CSV)\npri
 
 이 페이지의 그래프는 대부분 이 데이터로 그렸거나, 이 데이터에서 계산해 만든 데이터로 그렸습니다.
 
-gog는 열의 종류를 그 열의 Python 형식(type)을 보고 정합니다. 숫자로 된 열은 연속형(continuous) 열로, 글자로 된 열은 범주형(categorical) 열로 읽습니다. `datetime64`, `date`, `datetime` 값으로 된 열은 달력(calendar) 축에 그립니다. `NaN`과 `None`은 결측값입니다. 그래프가 매핑하는 열에 결측값이 있는 행(row)은 gog가 빼며, 몇 행을 뺐는지는 메시지에 나옵니다. gog는 pandas의 `Categorical`로 정해 둔 순서를 그대로 읽습니다. `pd.Categorical(values, categories=levels)`로 만든 열은 pandas DataFrame의 열로도, 리스트를 담은 평범한 dict의 열로도 쓸 수 있으며, [데이터](../data.qmd#declaring-the-order-of-categories) 장에서 그 예를 볼 수 있습니다. polars의 `Enum` 열에 정해 둔 순서도 gog가 그대로 읽습니다. 이런 형식으로 이미 순서를 정할 수 있으므로, Python에서는 gog에 순서를 정하는 함수를 따로 두지 않았습니다. 순서를 정해 둔 열은 연도처럼 값이 숫자여도 gog가 범주형 열로 읽습니다.
+gog는 열의 종류를 그 열의 Python 형식(type)을 보고 정합니다. 숫자로 된 열은 연속형(continuous) 열로, 글자로 된 열은 범주형(categorical) 열로 읽습니다. `datetime64`, `date`, `datetime` 값으로 된 열은 달력(calendar) 축에 그립니다. `NaN`과 `None`은 결측값입니다. 그래프가 매핑하는 열에 결측값이 있는 행(row)은 gog가 빼며, 몇 행을 뺐는지는 메시지에 나옵니다. gog는 pandas의 `Categorical`로 정해 둔 순서를 그대로 읽습니다. `pd.Categorical(values, categories=levels)`로 만든 열은 pandas DataFrame의 열로도, 리스트를 담은 평범한 dict의 열로도 쓸 수 있으며, 데이터 장의 [범주의 순서 정하기](../data.qmd#declaring-the-order-of-categories) 부분에서 그 예를 볼 수 있습니다. polars의 `Enum` 열에 정해 둔 순서도 gog가 그대로 읽습니다. 이런 형식으로 이미 순서를 정할 수 있으므로, Python에서는 gog에 순서를 정하는 함수를 따로 두지 않았습니다. 순서를 정해 둔 열은 연도처럼 값이 숫자여도 gog가 범주형 열로 읽습니다.
 
 pyarrow의 `Table`도 데이터로 쓸 수 있습니다. pyarrow는 범주를 딕셔너리 인코딩(dictionary encoding)으로 저장하는데, 이렇게 저장한 열에 정해 둔 범주의 순서도 pandas의 `Categorical`처럼 gog가 그대로 읽습니다. polars의 `LazyFrame`은 아직 실행하지 않은 질의(query)이므로 행이 하나도 없습니다. gog는 이런 객체를 거부합니다. 거부 메시지에는 이 질의를 실행하는 호출인 `frame.collect()`가 나옵니다.
 
@@ -282,7 +282,7 @@ py_show("plot = data(gapminder_2007) + point + x(col.gdp) + y(col.life)\nprint(p
 
 ## Python에 이미 있는 이름 여섯 개 {#six-names-python-already-uses}
 
-gog의 이름 가운데 `bin`, `map`, `max`, `min`, `range`, `sum` 여섯 개는 Python의 **내장 함수**(builtins)와 이름이 같습니다. 내장 함수란 아무것도 불러오지 않아도 Python에서 쓸 수 있는 함수입니다. `from gog import *`를 실행하면, 그 파일이나 노트북이 끝날 때까지 이 여섯 이름은 Python의 내장 함수가 아니라 gog의 기본 단위(atom)를 가리킵니다. gog의 R 패키지에도 R과 이름이 겹치는 단어가 있는데([R에 이미 있는 이름 스물두 개](r.qmd#names-r-already-uses)), `max`, `min`, `range`, `sum`은 R에서도 이름이 겹칩니다. gog는 언어에 이미 있는 이름을 피하려고 기본 단위의 이름을 바꾸지 않습니다. `sum`, `min`, `max`, `map`을 Python의 내장 함수처럼 호출하면 gog가 그 호출을 거부합니다. `range(10)`처럼 0과 1 사이를 벗어난 정수를 `range`에 넘겨도 gog가 거부합니다. 메시지에는 이 이름이 gog의 단어라는 것과, Python의 내장 함수를 쓰는 방법이 나옵니다.
+gog의 이름 가운데 `bin`, `map`, `max`, `min`, `range`, `sum` 여섯 개는 Python의 **내장 함수**(builtins)와 이름이 같습니다. 내장 함수란 아무것도 불러오지 않아도 Python에서 쓸 수 있는 함수입니다. `from gog import *`를 실행하면, 그 파일이나 노트북이 끝날 때까지 이 여섯 이름은 Python의 내장 함수가 아니라 gog의 기본 단위(atom)를 가리킵니다. gog의 R 패키지에도 R과 이름이 겹치는 단어가 있으며, 이 단어들은 [R에 이미 있는 이름 스물두 개](r.qmd#names-r-already-uses) 부분에 나와 있습니다. `max`, `min`, `range`, `sum`은 R에서도 이름이 겹칩니다. gog는 언어에 이미 있는 이름을 피하려고 기본 단위의 이름을 바꾸지 않습니다. `sum`, `min`, `max`, `map`을 Python의 내장 함수처럼 호출하면 gog가 그 호출을 거부합니다. `range(10)`처럼 0과 1 사이를 벗어난 정수를 `range`에 넘겨도 gog가 거부합니다. 메시지에는 이 이름이 gog의 단어라는 것과, Python의 내장 함수를 쓰는 방법이 나옵니다.
 
 ```{r}
 #| echo: false
@@ -295,13 +295,13 @@ py_show("try:\n    range(10)\nexcept GogError as error:\n    print(error)")
 
 gog보다 먼저 불러온 이름도 내장 함수와 마찬가지로 gog의 기본 단위를 가리키게 됩니다. `floor`는 내장 함수가 아니지만, `from math import floor`를 실행한 다음 `from gog import *`를 실행하면 `floor`는 gog의 기본 단위를 가리킵니다. 그러면 `floor(2.5)`라는 호출은 gog가 거부합니다. 이때는 `import math`를 실행한 뒤 `math.floor(2.5)`라고 쓰십시오.
 
-가장 좋은 import 줄은 어떤 파일을 쓰느냐에 따라 다릅니다. 노트북이나 분석 스크립트에서는 이 페이지가 그래프마다 앞서 실행하는 것처럼 `from gog import *`라고 쓰십시오. 그러면 R이나 Julia에서처럼 기본 단위를 모두 이름만으로 쓸 수 있고, 위의 여섯 이름은 gog의 기본 단위를 뜻합니다. 더 큰 프로그램의 한 모듈에서는 쓰는 이름만 적어 불러오십시오. [데이터베이스에서 읽기](#reading-from-a-database)에 이 방식이 나옵니다. `from gog import query, bar, x, y, col, save_svg`처럼 씁니다. 그러면 직접 적어 불러온 이름만 Python의 내장 함수 대신 gog의 기본 단위를 가리키며, import 줄을 보면 파일에 쓴 이름이 저마다 어디에서 왔는지 알 수 있습니다.
+가장 좋은 import 줄은 어떤 파일을 쓰느냐에 따라 다릅니다. 노트북이나 분석 스크립트에서는 이 페이지가 그래프마다 앞서 실행하는 것처럼 `from gog import *`라고 쓰십시오. 그러면 R이나 Julia에서처럼 기본 단위를 모두 이름만으로 쓸 수 있고, 위의 여섯 이름은 gog의 기본 단위를 뜻합니다. 더 큰 프로그램의 한 모듈에서는 쓰는 이름만 적어 불러오십시오. [데이터베이스에서 읽기](#reading-from-a-database) 부분에 이 방식이 나옵니다. `from gog import query, bar, x, y, col, save_svg`처럼 씁니다. 그러면 직접 적어 불러온 이름만 Python의 내장 함수 대신 gog의 기본 단위를 가리키며, import 줄을 보면 파일에 쓴 이름이 저마다 어디에서 왔는지 알 수 있습니다.
 
 한 파일에서 gog와 함께 Python의 내장 함수도 써야 한다면, `import gog`라고 쓰고 `gog.point`처럼 기본 단위마다 앞에 `gog.`을 붙이십시오. 아니면 `from builtins import sum`으로 내장 함수 하나만 되살리고, gog의 변환은 `import gog`를 실행한 뒤 `gog.sum`으로 쓸 수도 있습니다.
 
 ## 연산자와 우선순위 {#the-operators-and-their-precedence}
 
-R에서 Python으로 바꾸어도 네 연산자는 그대로이고, **우선순위**(precedence)도 같습니다. 우선순위란 연산자를 어떤 순서로 묶는지를 말합니다. `*`와 `/`를 가장 먼저 묶고, 그다음 `+`, 마지막으로 `|`를 묶습니다. 이 순서는 Python에 원래 정해져 있는 순서이며, R의 순서도 같습니다. 그래서 아래의 `bar * mean`은 `+`로 이어지기 전에 먼저 묶여 복합 마크(compound mark) 하나를 이룹니다. [연산자](../operators.qmd#what-groups-first) 장에서 설명한 그대로입니다.
+R에서 Python으로 바꾸어도 네 연산자는 그대로이고, **우선순위**(precedence)도 같습니다. 우선순위란 연산자를 어떤 순서로 묶는지를 말합니다. `*`와 `/`를 가장 먼저 묶고, 그다음 `+`, 마지막으로 `|`를 묶습니다. 이 순서는 Python에 원래 정해져 있는 순서이며, R의 순서도 같습니다. 그래서 아래의 `bar * mean`은 `+`로 이어지기 전에 먼저 묶여 복합 마크(compound mark) 하나를 이룹니다. 연산자 장의 [무엇을 먼저 묶는가](../operators.qmd#what-groups-first) 부분에서 설명한 그대로입니다.
 
 ```{r}
 #| echo: false
@@ -330,7 +330,7 @@ py_plot("((data(gapminder_2007) + point + x(col.gdp) + y(col.life)) /\n  (data(g
 
 ## 어휘도 거부도 같습니다 {#the-same-vocabulary-and-the-same-refusals}
 
-연산자와 마찬가지로 어휘도 바뀌지 않습니다. [어휘 카드](../kernel-card.qmd)에 있는 기본 단위는 Python에서도 모두 이름이 그대로입니다. 엔진이 내는 거부 메시지도 바뀌지 않습니다. 엔진은 어느 언어별 패키지가 문장을 보냈는지 모르므로, R을 쓰는 사람이 받는 것과 같은 메시지가 나옵니다.
+연산자와 마찬가지로 어휘도 바뀌지 않습니다. [어휘 카드](../kernel-card.qmd) 부록에 있는 기본 단위는 Python에서도 모두 이름이 그대로입니다. 엔진이 내는 거부 메시지도 바뀌지 않습니다. 엔진은 어느 언어별 패키지가 문장을 보냈는지 모르므로, R을 쓰는 사람이 받는 것과 같은 메시지가 나옵니다.
 
 ```{r}
 #| echo: false
@@ -339,7 +339,7 @@ py_error("data(gapminder_2007) + bar + x(col.continent)")
 
 언어에 따라 다른 거부는 언어별 패키지가 직접 하는 거부뿐입니다. 앞에서 본 접근자에 관한 두 거부가 그 예입니다. 하나는 열을 적을 곳에 문자열을 쓴 경우이고, 다른 하나는 값을 적을 곳에 열을 쓴 경우입니다. 이런 메시지에는 여러분이 쓰고 있는 프로그래밍 언어로 어떻게 적는지가 나와야 합니다.
 
-이 장의 예제는 Python으로 그릴 수 있는 문장 가운데 일부에 지나지 않습니다. gog 프로젝트는 코드가 바뀔 때마다 자동 테스트를 실행하는데, 이 테스트는 이 책의 R 문장을 Python으로 옮겨 쓴 뒤 그래프를 다시 그립니다. [R](r.qmd) 장에서 R에만 있는 문법을 쓴 문장처럼 몇몇 문장은 빼는데, 뺀 문장은 [제6부, 언어별 패키지](../parts/bindings.qmd)에 모두 나와 있습니다. 나머지 문장은 모두 정해진 규칙에 따라 Python으로 옮긴 뒤, Python의 언어별 패키지로 실행합니다. 그러면 문장마다 R에서 그린 것과 바이트 하나까지 같은 그래프가 그려지거나, R에서와 같은 거부 메시지가 나옵니다. 엔진이 문장을 받기 전에 언어별 패키지가 거부할 때는, 그 메시지가 Python에 맞추어 적혀 있습니다. R 문장을 Python으로 옮길 때 고치는 곳은 거의 다 다음 두 가지입니다. 거의 모든 문장에는 접근자를 붙여야 하고, 네 문장 가운데 세 문장 정도는 괄호로 감싸야 합니다.
+이 장의 예제는 Python으로 그릴 수 있는 문장 가운데 일부에 지나지 않습니다. gog 프로젝트는 코드가 바뀔 때마다 자동 테스트를 실행하는데, 이 테스트는 이 책의 R 문장을 Python으로 옮겨 쓴 뒤 그래프를 다시 그립니다. [R](r.qmd) 장에서 R에만 있는 문법을 쓴 문장처럼 몇몇 문장은 빼는데, 뺀 문장의 종류는 [제6부, 언어별 패키지](../parts/bindings.qmd)의 첫 페이지에 모두 나와 있습니다. 나머지 문장은 모두 정해진 규칙에 따라 Python으로 옮긴 뒤, Python의 언어별 패키지로 실행합니다. 그러면 문장마다 R에서 그린 것과 바이트 하나까지 같은 그래프가 그려지거나, R에서와 같은 거부 메시지가 나옵니다. 엔진이 문장을 받기 전에 언어별 패키지가 거부할 때는, 그 메시지가 Python에 맞추어 적혀 있습니다. R 문장을 Python으로 옮길 때 고치는 곳은 거의 다 다음 두 가지입니다. 거의 모든 문장에는 접근자를 붙여야 하고, 네 문장 가운데 세 문장 정도는 괄호로 감싸야 합니다.
 
 ## 데이터베이스에서 읽기 {#reading-from-a-database}
 
@@ -405,4 +405,4 @@ gog는 엔진을 네 곳에서 이 순서대로 찾습니다. 첫째는 환경 �
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-Python이 R과 다른 점은 문법이 아니라 표기에 있습니다. [Julia](julia.qmd)가 R과 다른 점은 네 가지입니다. 열을 심볼로 쓰고, `|`의 우선순위가 다르며, 이름 10개를 쓰려면 불러오는 코드를 한 줄 더 써야 하고, 패키지 이름도 다릅니다. 값은 Python과 마찬가지로 Julia의 방식으로 적습니다.
+Python이 R과 다른 점은 문법이 아니라 표기에 있습니다. 다음은 [Julia](julia.qmd) 장입니다. Julia가 R과 다른 점은 네 가지입니다. 열을 심볼로 쓰고, `|`의 우선순위가 다르며, 이름 10개를 쓰려면 불러오는 코드를 한 줄 더 써야 하고, 패키지 이름도 다릅니다. 값은 Python과 마찬가지로 Julia의 방식으로 적습니다.

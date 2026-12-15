@@ -36,7 +36,8 @@ the two columns are plain numbers in an ordinary scatter plot. The right plot
 adds `map()`, the only word that makes it a map. Its axes are labeled in
 degrees, and its gridline at 180 degrees curves. The earthquakes are also drawn
 slanted, because the default projection curves the meridians, the lines at
-one longitude, far from 0 degrees, as [Meridians and parallels](#meridians-and-parallels) shows. Every
+one longitude, far from 0 degrees, as the
+section [Meridians and parallels](#meridians-and-parallels) shows. Every
 `north` value is negative, because Fiji lies south of the equator. `east` goes above 180 instead
 of becoming negative, so 185 means 175 degrees west.
 
@@ -63,8 +64,8 @@ region. A projection can keep one of them, never both. Keeping every angle is th
 same as keeping every small shape. So `map()` takes an argument, `preserve`,
 which is `"area"` to keep areas or `"angle"` to keep shapes. The plot below
 draws `world_borders`, a table of the points that trace every
-country's outline, and [Drawing the outlines](#drawing-the-outlines) explains
-how it is laid out:
+country's outline, and the section
+[Drawing the outlines](#drawing-the-outlines) explains how it is laid out:
 
 ```{r}
 #| echo: false
@@ -99,9 +100,9 @@ given Greenland Africa: zones, x is lon, y is lat, grouped by country, color by
 region, in the map space preserving area, above the same preserving angle."*
 
 Each map draws every outline in light gray, and then fills the countries of
-`greenland_africa` with `zone`, colored by `region`.
-[Filling the regions: the choropleth](#filling-the-regions-the-choropleth)
-explains `zone`. `theme(height = 560)` gives each map 560 pixels of the image's
+`greenland_africa` with `zone`, colored by `region`. The
+section
+[Filling the regions: the choropleth](#filling-the-regions-the-choropleth) explains `zone`. `theme(height = 560)` gives each map 560 pixels of the image's
 height. A map keeps the proportions its projection gives it, so a taller map is
 also a wider one. `legend = "bottom"` puts the legend under the map, so the map
 can use the whole width.
@@ -449,9 +450,9 @@ data(quakes_fiji) + point * bin + x(east) + map()
 
 The message points to two ways to show where the earthquakes gather.
 `zone * bin` counts the earthquakes in cells of the map, and `path * density`
-draws contour lines around the places where they gather.
-[Where the earthquakes gather](#where-the-earthquakes-gather) draws the cells,
-and fills the bands between the contour lines with `zone * density`.
+draws contour lines around the places where they gather. The cells are drawn in
+the section [Where the earthquakes gather](#where-the-earthquakes-gather), which
+also fills the bands between the contour lines with `zone * density`.
 
 A category cannot be a position on a map either, because a position there is a
 place:
@@ -501,7 +502,7 @@ To change how much room the map takes, the message offers
 
 ## Where the earthquakes gather {#where-the-earthquakes-gather}
 
-The map with hollow circles in
+The map with hollow circles in the section
 [The data as a second layer](#the-second-layer-is-the-data) shows where
 earthquakes are most common, because overlapping circles are darker. It cannot
 say how many earthquakes there are, because overlapping circles cannot be
@@ -606,9 +607,10 @@ purpose.
 
 ## Filling the regions: the choropleth {#filling-the-regions-the-choropleth}
 
-Apart from Greenland and Africa in [Choosing a projection](#choosing-a-projection),
-every country so far has been drawn as an *outline*. Filling each country by a
-quantity is the most familiar kind of map, and it has a name: the
+Apart from Greenland and Africa in the
+section [Choosing a projection](#choosing-a-projection), every country so far
+has been drawn as an *outline*. Filling each country by a quantity is the most
+familiar kind of map, and it has a name: the
 **choropleth**. The second map below fills each country by its continent, and
 the next section fills it by a quantity.
 
@@ -675,8 +677,8 @@ differently: for example, the outline says *United States of America*, and
 Bahrain, have no outline of their own in `world_borders`. Without the gray layer, the 56 gray countries are
 absent, and a reader cannot tell "no match" from "no country".
 
-Compare the map with the scatter plot in [A first plot](first-plot.qmd), which
-shows life expectancy against GDP per person, one point per country. The map
+Compare the map with the scatter plot in the chapter [A first plot](first-plot.qmd),
+which shows life expectancy against GDP per person, one point per country. The map
 shows that same `life` column. It answers a question the scatter cannot:
 *where*.
 
@@ -737,8 +739,8 @@ The message printed before the plot says this. If the layer should be split
 too, the message says to add `era` to its table.
 
 The two-year map uses `palette("viridis")` instead of the default colors, and
-the plot below shows why. It draws the 2007 map from [Life expectancy on the
-map](#life-expectancy-on-the-map) twice, with the default colors and with
+the plot below shows why. It draws the 2007 map from the section [Life expectancy on the
+map](#life-expectancy-on-the-map), once with the default colors and once with
 `palette("viridis")`:
 
 ```{r}
@@ -771,8 +773,8 @@ to be said.
 
 Finding rings this way is what lets a country contain a hole. Lesotho, one of
 the three countries above, is the hole in South Africa's outline. The `enclave`
-table, shown in
-[Drawing the outlines](#drawing-the-outlines), holds the outlines of the two
+table, shown in the
+section [Drawing the outlines](#drawing-the-outlines), holds the outlines of the two
 countries, each with its 2007 life expectancy:
 
 ```{r}
@@ -904,7 +906,7 @@ row of its outline, so the map needs no join.
 peek(us_counties)
 ```
 
-The sentence below draws a choropleth, built like the map in [Life expectancy on
+The sentence below draws a choropleth, built like the map in the section [Life expectancy on
 the map](#life-expectancy-on-the-map):
 
 ```{r}
@@ -919,15 +921,15 @@ poverty, with a palette of seashell, sandybrown, chocolate and saddlebrown, in
 the map space preserving angle."*
 
 `group(county)` says which rows make one county, and `color(poverty)` shades
-each county by its rate. Three more choices differ from the map in [Life
-expectancy on the map](#life-expectancy-on-the-map). First,
+each county by its rate. This map differs from the one in the section [Life
+expectancy on the map](#life-expectancy-on-the-map) in three more choices. First,
 `palette()` names four colors, from seashell (almost white) to saddlebrown, so a
 county with a higher rate is drawn darker.
 
 Second, `preserve = "angle"` draws the map with Mercator. The default,
 `preserve = "area"`, draws only the meridian at 0 degrees as a straight vertical
-line, as [Meridians and parallels](#meridians-and-parallels) showed. The others
-curve more the farther they lie from it. So the United States, at about 100
+line, as the section [Meridians and parallels](#meridians-and-parallels) showed.
+The others curve more the farther they lie from it. So the United States, at about 100
 degrees west, is drawn slanted. Mercator draws every meridian straight.
 
 Third, `theme(height = 470)` sets the image's height to 470 pixels, shorter
@@ -937,7 +939,7 @@ default height, with empty space above and below the map.
 
 Mercator keeps the shape of every county, but not its size. It draws a county
 in South Dakota about 1.6 times as large as a county of the same area in south
-Texas. That is why `preserve = "area"` is the default, as [Choosing a
+Texas. That is why `preserve = "area"` is the default, as the section [Choosing a
 projection](#choosing-a-projection) explains. So compare the counties on this
 map by their colors, not by how much of the map each dark region covers.
 
@@ -992,7 +994,7 @@ axis, grouped by county, color by turnout, with the viridis palette, in the map
 space preserving angle, split into panel columns by election."*
 
 `| facet(election)` puts the three elections side by side, one panel each. The
-three panels share one color scale, as the two years did in [Two years on one
+three panels share one color scale, as the two years did in the section [Two years on one
 color scale](#two-years-on-one-color-scale). `axis = FALSE` on `x` and on `y`
 leaves out both axes: their numbers, their tick marks and their names. A reader
 finds a county by its place on the map, not by its longitude and latitude. In

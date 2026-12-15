@@ -46,7 +46,7 @@ mark * transform
 
 표 가운데에 있는 여섯 변환 `sum`, `mean`, `median`, `max`, `min`, `quantile`을 **요약 변환**(aggregation family)이라고 합니다. 여섯 변환은 모두 같은 방식으로 계산합니다. x 값이 같은 행끼리 묶고, 그렇게 묶은 집단마다 y를 값 하나로 줄입니다. SQL의 `GROUP BY`, dplyr의 `summarize()`, 스프레드시트의 pivot table이 하는 일과 같습니다. `range`, `confidence`, `deviation`도 행을 같은 방식으로 묶지만, 낮은 값과 높은 값 두 개를 계산합니다. 이 두 값은 [`interval`](marks/interval.qmd)이 잇는 끝값(extents)입니다. `smooth_band`와 `straight_band`는 같은 짝을 적합 곡선과 적합 직선을 따라 계산합니다. 이 다섯 변환과, 데이터에 이미 있는 낮은 값과 높은 값을 읽는 `bounds`를 **짝 변환**(pair transform)이라고 합니다.
 
-변환 가운데에는 계산한 값을 데이터에 없던 새로운 열에 적는 것도 있습니다. `count`나 `name` 같은 열입니다. 문장에 이 열의 이름을 적을 수 있으며, 어떤 열이 있는지는 [변환이 만드는 열](#columns-a-transform-writes)에 모두 정리해 두었습니다.
+변환 가운데에는 계산한 값을 데이터에 없던 새로운 열에 적는 것도 있습니다. `count`나 `name` 같은 열입니다. 문장에 이 열의 이름을 적을 수 있으며, 어떤 열이 있는지는 [변환이 만드는 열](#columns-a-transform-writes) 부분에 모두 정리해 두었습니다.
 
 ## 변수가 하나일까요, 둘일까요? {#one-variable-or-two}
 
@@ -245,7 +245,7 @@ cluster의 결과를 그리는 마크는 두 가지입니다.
 
 ## `floor`: 정육면체의 바닥에 놓은 레이어 {#floor-a-layer-on-the-cubes-floor}
 
-[3차원 그래프](space.qmd)에서도 `x`와 `y`만 알면 답할 수 있는 질문이 있습니다. 글라이더가 땅 위 어디를 지나 날아갔는지가 그런 질문입니다. `floor`를 쓰면 이런 질문에 답하는 레이어를 정육면체 안에 함께 그릴 수 있습니다. 정육면체에서 `x`축과 `y`축이 놓인 아랫면을 **바닥**(floor)이라고 하며, `floor`를 쓴 레이어는 이 바닥에 평평하게 그려집니다. `floor`는 겹침 조정처럼 아무것도 계산하지 않고, 모든 행을 그대로 둡니다. 하지만 겹침 조정과 달리 마크끼리 떼어 놓지는 않고, 레이어 전체를 바닥으로 내립니다. 아래 데이터는 [정육면체(space)](space.qmd#path-the-route-through-the-cube) 장에서 본 것입니다. 글라이더 두 대가 빙빙 돌며 올라가는 동안 잰 위치가 들어 있습니다.
+[3차원 그래프](space.qmd)에서도 `x`와 `y`만 알면 답할 수 있는 질문이 있습니다. 글라이더가 땅 위 어디를 지나 날아갔는지가 그런 질문입니다. `floor`를 쓰면 이런 질문에 답하는 레이어를 정육면체 안에 함께 그릴 수 있습니다. 정육면체에서 `x`축과 `y`축이 놓인 아랫면을 **바닥**(floor)이라고 하며, `floor`를 쓴 레이어는 이 바닥에 평평하게 그려집니다. `floor`는 겹침 조정처럼 아무것도 계산하지 않고, 모든 행을 그대로 둡니다. 하지만 겹침 조정과 달리 마크끼리 떼어 놓지는 않고, 레이어 전체를 바닥으로 내립니다. 아래 데이터는 [`path`: 정육면체를 지나는 경로](space.qmd#path-the-route-through-the-cube) 부분에서 본 것입니다. 글라이더 두 대가 빙빙 돌며 올라가는 동안 잰 위치가 들어 있습니다.
 
 ```{r}
 #| echo: false
@@ -286,7 +286,7 @@ data(thermals) + path + x(east) + y(north) + z(altitude, limits = c(0, 2600)) +
 
 맡은 일을 다른 변환에 넘길 수 있는 변환은 `bin`뿐이며, 아래 그래프에서 이를 볼 수 있습니다. `repel`은 네 가지 일 가운데 어느 것도 맡지 않습니다. 다른 일이 모두 끝난 뒤에 레이블을 옮기므로, 어떤 변환과도 어긋나지 않습니다. `floor`도 네 가지 일 가운데 맡는 일이 없습니다. 넷째 일인 '마크를 어디에 그릴지'는 같은 칸에 놓이는 마크를 어떻게 늘어놓을지 정하는 일인데, `floor`를 쓴 레이어에서는 마크가 저마다 원래의 `x`와 `y`에 그대로 놓입니다. 이 변환은 레이어를 바닥으로 내리기만 하므로, 그 레이어의 다른 변환과 함께 쓸 수 있습니다. 예를 들어 `path * density * floor`라고 쓰면, 밀도를 추정해 그린 등고선이 바닥에 놓입니다. `flow`, `layout`, `cluster`는 네 가지 일을 모두 맡으므로, 일을 맡는 다른 변환과 함께 쓸 수 없습니다. `floor`도 이 세 변환과는 함께 쓸 수 없습니다. 세 변환은 칸을 그래프의 `x`와 `y`에 놓지 않고, 저마다의 규칙에 따라 놓기 때문입니다.
 
-두 변환이 서로 다른 일을 맡으면 함께 쓸 수 있고, 같은 일을 맡으면 서로 어긋납니다. 칸 하나에는 범위도, 측정값도, 단위도, 마크를 그릴 위치도 하나씩뿐이므로, 첫째 변환이 이미 한 일을 둘째 변환이 또 하면 두 결과를 함께 살릴 방법이 없습니다. 이럴 때 gog는 둘 가운데 하나만 골라 그리는 대신, 그 문장을 거부합니다. 어떤 조합을 쓸 수 있는지는 같은 규칙으로 만든 [조합표](combinations.qmd)에 모두 나와 있습니다.
+두 변환이 서로 다른 일을 맡으면 함께 쓸 수 있고, 같은 일을 맡으면 서로 어긋납니다. 칸 하나에는 범위도, 측정값도, 단위도, 마크를 그릴 위치도 하나씩뿐이므로, 첫째 변환이 이미 한 일을 둘째 변환이 또 하면 두 결과를 함께 살릴 방법이 없습니다. 이럴 때 gog는 둘 가운데 하나만 골라 그리는 대신, 그 문장을 거부합니다. 어떤 조합을 쓸 수 있는지는 같은 규칙으로 만든 [조합표](combinations.qmd) 부록에 모두 나와 있습니다.
 
 일마다 변환이 하나씩만 맡으므로, 변환을 어떤 순서로 적어도 그래프는 같습니다. 그래도 계산하는 순서대로 적으십시오. 그러면 문장을 읽는 순서와 계산하는 순서가 같아집니다.
 
@@ -448,7 +448,7 @@ data(gapminder_2007) + bar * count + x(continent) + y(countries)
 
 거부 메시지에는 축 이름을 정하는 `y_label()`이 나옵니다.
 
-`y_label()`은 축 이름만 바꾸고 다른 것은 바꾸지 않습니다. 데이터는 [변수가 하나일까요, 둘일까요?](#one-variable-or-two)에서 본 `gapminder_2007`입니다.
+`y_label()`은 축 이름만 바꾸고 다른 것은 바꾸지 않습니다. 데이터는 [변수가 하나일까요, 둘일까요?](#one-variable-or-two) 부분에서 본 `gapminder_2007`입니다.
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + y_label("Countries") +
@@ -472,7 +472,7 @@ data(gapminder_2007) + bar * bin + x(life) + y(density)
 
 ### 변환이 만든 열을 다른 채널에 쓰기 {#other-columns-a-transform-writes}
 
-[변환마다 만드는 열](#the-column-each-transform-writes)의 표에 나온 이름은 gog가 확인합니다. 다른 이름을 적으면 gog는 그 문장을 거부하며, 거부 메시지에는 어떤 이름을 써야 하는지가 나옵니다.
+[변환마다 만드는 열](#the-column-each-transform-writes) 부분의 표에 나온 이름은 gog가 확인합니다. 다른 이름을 적으면 gog는 그 문장을 거부하며, 거부 메시지에는 어떤 이름을 써야 하는지가 나옵니다.
 
 ```{r}
 #| error: true
@@ -487,7 +487,7 @@ data(gapminder_2007) + point * count + x(continent) + size(count)
 
 *"gapminder 2007에서: count로 도출한 point, x는 continent, size는 count별."*
 
-cluster로 그린 나무 구조에도 같은 방식으로 `color(distance)`를 쓸 수 있습니다([군집(cluster)](cluster.qmd#the-tree) 장). `label`에 적으면 `text` 레이어가 막대마다 개수를 적습니다([숫자 레이블: 마크마다 값 적기](marks/text.qmd#number-labels-the-value-on-each-mark)). `zone`의 색에는 연속형 열을 쓸 수 있으므로, 위의 표에서 보았듯이 `color(count)`로 heatmap을 그립니다. 막대(bar)의 색에도 연속형 열을 쓸 수 있으므로, `color(count)`를 쓰면 막대마다 색 램프에서 색을 하나씩 받고, 개수가 많을수록 막대가 어두워집니다.
+cluster로 그린 나무 구조에도 같은 방식으로 `color(distance)`를 쓸 수 있습니다([군집(cluster)](cluster.qmd#the-tree) 장). `label`에 적으면 `text` 레이어가 막대마다 개수를 적습니다([숫자 레이블: 마크마다 값 적기](marks/text.qmd#number-labels-the-value-on-each-mark) 부분 참고). `zone`의 색에는 연속형 열을 쓸 수 있으므로, 위의 표에서 보았듯이 `color(count)`로 heatmap을 그립니다. 막대(bar)의 색에도 연속형 열을 쓸 수 있으므로, `color(count)`를 쓰면 막대마다 색 램프에서 색을 하나씩 받고, 개수가 많을수록 막대가 어두워집니다.
 
 ```{r}
 data(gapminder_2007) + bar * count + x(continent) + color(count)
@@ -505,7 +505,7 @@ data(gapminder_2007) + bar * count + x(continent) + opacity(count)
 
 이 두 그래프에서 색과 불투명도는 막대의 높이가 이미 보여 주는 것을 되풀이할 뿐입니다. `color(count)`와 `opacity(count)`는 데이터의 열과 마찬가지로 변환이 만든 열도 각 채널에 쓸 수 있다는 것만 보여 줍니다.
 
-sunburst는 `name`으로 색을 칠할 수 없습니다. 그러면 노드마다 색이 하나씩 붙고, 모든 계층이 범례 하나를 함께 쓰게 되는데, 이름은 이미 `label(name)`으로 그래프에 적혀 있습니다. gog는 이 문장을 거부하며, 거부 메시지에는 쓸 수 있는 색칠 방법이 나옵니다. 가지마다 다른 색을 칠하려면 첫째 계층을, 마지막 계층의 부분마다 칠하려면 마지막 계층을, 고리마다 칠하려면 `color(depth)`를 씁니다. [극좌표(polar)](polar.qmd#the-sunburst-depth-is-the-radius) 장에서는 가지마다 색을 칠한 sunburst와 고리마다 색을 칠한 sunburst를 그립니다.
+sunburst는 `name`으로 색을 칠할 수 없습니다. 그러면 노드마다 색이 하나씩 붙고, 모든 계층이 범례 하나를 함께 쓰게 되는데, 이름은 이미 `label(name)`으로 그래프에 적혀 있습니다. gog는 이 문장을 거부하며, 거부 메시지에는 쓸 수 있는 색칠 방법이 나옵니다. 가지마다 다른 색을 칠하려면 첫째 계층을, 마지막 계층의 부분마다 칠하려면 마지막 계층을, 고리마다 칠하려면 `color(depth)`를 씁니다. [sunburst: 반지름으로 나타내는 깊이](polar.qmd#the-sunburst-depth-is-the-radius) 부분에서는 가지마다 색을 칠한 sunburst와 고리마다 색을 칠한 sunburst를 그립니다.
 
 ### 변환을 쓴 뒤의 데이터 열 {#your-tables-columns-after-a-transform}
 
@@ -516,7 +516,7 @@ sunburst는 `name`으로 색을 칠할 수 없습니다. 그러면 노드마다 
 data(gapminder_2007) + point * count + x(continent) + size(gdp)
 ```
 
-거부 메시지에는 그 대신 할 일이 나옵니다. 대륙마다 행이 하나씩 있고, 행마다 그 대륙의 나라 수와 `gdp`를 요약한 값, 예를 들어 평균 `gdp`가 든 데이터를 만드는 것입니다. 이 데이터는 gog와 함께 쓰는 프로그래밍 언어에서 만들거나, [데이터베이스에서 가져오는 데이터의 양](data.qmd#how-much-data-comes-back)에서처럼 데이터베이스(DB) 질의(query)로 만들 수 있습니다. 이 책에서는 이 데이터를 `continents_2007`로 미리 만들어 두었습니다.
+거부 메시지에는 그 대신 할 일이 나옵니다. 대륙마다 행이 하나씩 있고, 행마다 그 대륙의 나라 수와 `gdp`를 요약한 값, 예를 들어 평균 `gdp`가 든 데이터를 만드는 것입니다. 이 데이터는 gog와 함께 쓰는 프로그래밍 언어에서 만들거나, [데이터베이스에서 가져오는 데이터의 양](data.qmd#how-much-data-comes-back) 부분에서처럼 데이터베이스(DB) 질의(query)로 만들 수 있습니다. 이 책에서는 이 데이터를 `continents_2007`로 미리 만들어 두었습니다.
 
 ```{r}
 #| echo: false

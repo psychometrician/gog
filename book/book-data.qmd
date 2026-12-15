@@ -8,9 +8,9 @@ source("R/setup.R")
 Where do `gapminder_2007`, `medals` and `winds` come from, and how do you get
 them?
 
-[Data](data.qmd) was about a table of your own. This chapter is about the shared
-tables that the book's examples draw from, listed in full under
-[The tables](#the-tables). They are published
+The [Data](data.qmd) chapter was about a table of your own. This chapter is about
+the shared tables that the book's examples draw from, listed in full in the
+section [The tables](#the-tables). They are published
 beside the book as CSV files, one per table, so you can run any example in this
 book yourself. Each file has a fixed address:
 
@@ -20,8 +20,8 @@ https://psychometrician.github.io/gog-book/data/<name>.csv
 
 `gapminder_2007.csv` holds the 142 countries drawn in the chapter
 [A first plot](first-plot.qmd). `medals.csv` holds the medal counts drawn in
-[Reading practice](reading.qmd), and `winds.csv` holds the wind observations
-drawn in [Polar](polar.qmd).
+the [Reading practice](reading.qmd) chapter, and `winds.csv` holds the wind
+observations drawn in the [Polar](polar.qmd) chapter.
 
 Reading one takes a single call, `gog_table()`, which is part of the gog package
 in all four languages. Nothing else needs to be installed.
@@ -31,7 +31,7 @@ book's website. It is not a tool for reading or preparing data, and you do not
 have to use it. A table you
 read yourself, with readr in R, pandas in Python or any other reader you
 already use, works the same in `data()`.
-[Reading a table](#reading-a-table) says what to check when you do.
+The section [Reading a table](#reading-a-table) says what to check when you do.
 
 ## Reading a table {#reading-a-table}
 
@@ -72,14 +72,16 @@ when it reads the file. A column becomes numbers when every value in it is a
 number. An empty cell or `NA` counts as a missing value, not as text, so a
 column of numbers with gaps still becomes numbers. A column of only `TRUE` and
 `FALSE`, with or without gaps, becomes your language's own true and false
-values. The [Channels](channels.qmd#a-column-of-true-and-false) chapter shows
+values. The section
+[A column of `TRUE` and `FALSE`](channels.qmd#a-column-of-true-and-false) shows
 how a legend and a palette spell them. Every other column stays text, apart from
 the dates described below. This rule gives
 the right type for most columns. It would give the wrong type to a label written
 as a number, so the book lists those columns beside its tables, and
 `gog_table()` keeps them as text. Eleven columns in these tables are such labels,
-and [Labels that look like numbers](#labels-that-look-like-numbers), below,
-names them. A date column comes back as dates ([A date](#a-date)). `gog_table()` decides types this way so that the book's examples run with
+and the section [Labels that look like numbers](#labels-that-look-like-numbers)
+below names them. A date column comes back as dates ([A date](#a-date)). `gog_table()`
+decides types this way so that the book's examples run with
 nothing else installed. If you already use readr, pandas or another reader, set each
 column's type there, where you can see and control it.
 
@@ -98,20 +100,20 @@ JavaScript.
 
 Read a file with a CSV reader of your own, and the rest of this chapter still
 applies, because `data()` takes any table already in memory. You then do two
-things yourself. First, check each column's type: your CSV reader decides it,
-so the eleven columns listed in [Labels that look like
-numbers](#labels-that-look-like-numbers) need whatever that reader offers for
-keeping a column as text. Second, declare the category order, because a CSV never records
+things yourself. First, check each column's type: your CSV reader decides it.
+Eleven columns need whatever that reader offers for keeping a column as text,
+and they are listed in the section [Labels that look like
+numbers](#labels-that-look-like-numbers). Second, declare the category order, because a CSV never records
 one. You declare it with `factor()` in R, a pandas `Categorical` in Python, a
 `CategoricalArray` in Julia, and `ordered()` in JavaScript. `gog_table()`
 declares it only for the book's own tables.
-[Three things a CSV cannot record](#three-things-a-csv-cannot-record) covers
-both, and dates as well.
+The section
+[Three things a CSV cannot record](#three-things-a-csv-cannot-record) covers both, and dates as well.
 
 Reading a different table is the same call with a different name:
 `gog_table("winds")`, `gog_table("medals")`. `gog_table()` refuses a misspelled
-name, and its message suggests the nearest published name, or points to the list under
-[The tables](#the-tables).
+name, and its message suggests the nearest published name, or points to the list in
+the section [The tables](#the-tables).
 
 ## Three things a CSV cannot record {#three-things-a-csv-cannot-record}
 
@@ -150,8 +152,9 @@ peek(winds)
 
 The `direction` column of `winds` holds the eight compass points. Their
 order is N, NE, E, SE, S, SW, W, NW, clockwise from north. The
-[Data](data.qmd#declaring-the-order-of-categories) chapter shows how a declared
-order sets the axis, the color assignment and the legend. A CSV cannot record that declaration. `gog_table("winds")` gives `direction` this
+section
+[Declaring the order of categories](data.qmd#declaring-the-order-of-categories) shows how a declared order sets the axis, the color assignment and the legend.
+A CSV cannot record that declaration. `gog_table("winds")` gives `direction` this
 order, because the book lists it. A file you read yourself does not, so you
 declare the order after reading it.
 
@@ -220,7 +223,8 @@ data(winds) + bar * count + x(direction)
 
 The rows are in speed order, and the axis still reads N to NW. The declared
 order decides the axis, not the order of the rows. A declared order is also kept
-when the plot is drawn in another space, such as a circle. The [polar](polar.qmd) chapter draws these same counts of winds per direction as a
+when the plot is drawn in another space, such as a circle. The [Polar](polar.qmd)
+chapter draws these same counts of winds per direction as a
 wind rose, and the change is one word. Add `polar()`, and the axis is drawn as a
 circle, with N at the top and the rest clockwise from it:
 
@@ -323,9 +327,10 @@ Read as numbers, as a CSV reader of your own reads it, `age` becomes numbers. A
 `point` or a `line` then places the bands along a continuous axis from 0 to 85,
 with ticks at 0, 20, 40, 60 and 80. No band gets its own slot. The plot still
 looks reasonable, so nothing tells you the axis is wrong. With `age` read as
-numbers, the engine also refuses the population pyramid's sentence in [Many
-groups](cookbook/groups.qmd#where-does-a-population-pyramid-come-from), because
-it sorts the bands with `order()`, and `order()` needs a categorical axis. When
+numbers, the engine also refuses the population pyramid, because its sentence
+sorts the bands with `order()`, and `order()` needs a categorical axis. That
+sentence is in the section [Where does a population pyramid come
+from?](cookbook/groups.qmd#where-does-a-population-pyramid-come-from). When
 `age` is read as text, it still needs its declared order. Without the declaration, `order()` sorts the bands alphabetically, one
 character at a time. The band 5 is then drawn between 45 and 50.
 
@@ -391,17 +396,17 @@ spellings(
 
 A time of day needs its own type: `as.POSIXct()` in R, and in JavaScript the
 space replaced with a `T`, as in `new Date(t.replace(" ", "T"))`. In JavaScript, a
-date alone gets `T00:00` so that it is midnight in local time; the
-[JavaScript](bindings/javascript.qmd#the-table-and-its-name) chapter explains
-why. [Scales](scales.qmd#time-a-date-column-gets-a-calendar-axis) shows the
-calendar axis you get.
+date alone gets `T00:00` so that it is midnight in local time. The JavaScript
+chapter explains why, in its section [The table, and its
+name](bindings/javascript.qmd#the-table-and-its-name). The calendar axis you get
+is shown in the section [Time: a date column gets a calendar
+axis](scales.qmd#time-a-date-column-gets-a-calendar-axis).
 
 ## The tables {#the-tables}
 
 The list below names every table of the book, with its number of rows and
-columns. The
-[preface](index.qmd#the-cast) introduces the nine
-families of table that most plots read. A family is one source split into
+columns. The preface introduces the nine families of table that most plots
+read, in its section [The tables in this book](index.qmd#the-cast). A family is one source split into
 several tables, such as `gapminder_2007` and `gapminder_asia`, so the list is
 longer than nine.
 
@@ -453,5 +458,6 @@ a real census. The terms for each are in [`data/LICENSE.md`](data/LICENSE.md).
 ## What comes next {#what-comes-next}
 
 A table holds the rows, and says nothing about how they look on the page.
-[Choosing a mark](marks/index.qmd) shows how to pick the mark that draws them.
+The [Choosing a mark](marks/index.qmd) chapter shows how to pick the mark that
+draws them.
 There are fourteen, and your question and your columns decide which one fits.

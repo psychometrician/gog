@@ -7,8 +7,8 @@ source("R/setup.R")
 
 What can you do when marks are drawn on top of one another? Two groups can
 share one category's slot, many points can fall at the same place, and labels
-can cover each other. The transforms in [Counting and density](counting.qmd)
-and [Fits and summaries](summaries.qmd) answer a question about the data. The
+can cover each other. The transforms in two chapters, [Counting and density](counting.qmd)
+and [Fits and summaries](summaries.qmd), answer a question about the data. The
 four in this chapter, `dodge`, `stack`, `jitter` and `repel`, answer no such
 question. They change where a mark is drawn rather than what was measured, and they
 are called **collision modifiers**: each moves marks that would otherwise be
@@ -137,8 +137,8 @@ color by era."*
 A plot that binds `z` is drawn in a cube, and there a slot is a cell of the
 floor, which can be divided along `x` or along `y`. So a sentence that dodges a
 `bar`, `box` or `interval` in the cube names the direction with
-`dodge(along = "x")` or `dodge(along = "y")`, as
-[Space](space.qmd#counts-already-in-the-table) shows. The swarm is not drawn
+`dodge(along = "x")` or `dodge(along = "y")`. The Space chapter draws such a
+sentence in its section [Counts already in the table](space.qmd#counts-already-in-the-table). The swarm is not drawn
 in a cube, and `point * jitter` spreads the points there instead. On a flat
 plot `dodge` divides a slot only along the axis that holds the categories, so
 it takes no `along`:
@@ -247,7 +247,7 @@ own values.
 ### Stacked areas: the case `stack` was built for {#stacked-areas-the-case-stack-was-built-for}
 
 A split `area` is where overlap matters most. Filled regions cover one another,
-and gog warns about it (the [area chapter](marks/area.qmd) shows the warning and
+and gog warns about it (the [Area](marks/area.qmd) chapter shows the warning and
 the opacity it suggests). Lowering the opacity does let you see through them,
 but five overlapping fills blend into colors the legend names for none of them.
 `stack` answers the same problem a different way. Each region starts at the
@@ -328,10 +328,11 @@ data(gm_all) + area * sum * proportion * stack(share = TRUE) + x(year) +
   y(population) + color(continent)
 ```
 
-A `bar` fills the same way, and the result is the **100% stacked bar**, worked
-through in the [bar chapter](marks/bar.qmd#the-100-stacked-bar). One parameter,
-both geometries, exactly as plain `stack` hands both marks the same span and
-lets each draw it: [No Exceptions](design-laws.qmd#law-2-no-exceptions).
+A `bar` fills the same way, and the result is the **100% stacked bar**, explained
+step by step in the section [The 100% stacked
+bar](marks/bar.qmd#the-100-stacked-bar). One parameter, both geometries, exactly
+as plain `stack` hands both marks the same span and lets each draw it: [No
+Exceptions](design-laws.qmd#law-2-no-exceptions).
 
 The axis of a filled pile runs from 0 to 1. As a percent, it runs from 0% to
 100%, which is how a share is often read. Add `percent = TRUE` to `y()`. Here
@@ -345,9 +346,9 @@ data(gm_all) + area * sum * stack(share = TRUE) + x(year) +
 *"Given all the gapminder years: areas derived by sum and stack as shares, x is
 year, y is population written as a percent, color by continent."*
 
-Only the numbers on the axis change, as
-[Scales](scales.qmd#percent-short-and-decimals-writing-the-numbers)
-explains.
+Only the numbers on the axis change, as the section
+[`percent`, `short` and `decimals`:
+writing the numbers](scales.qmd#percent-short-and-decimals-writing-the-numbers) explains.
 
 ### `stack(baseline = )`: where the pile starts {#stackbaseline-where-the-pile-starts}
 
@@ -462,7 +463,8 @@ edges.
 
 A centered pile may hold one bar. With the categories on `y` and no split,
 `stack(baseline = "center")` hangs each bar so that its middle is at zero, and
-that is a funnel, drawn in [Bar](marks/bar.qmd#a-funnel-bars-centered-on-zero).
+that is a funnel, drawn in the section
+[A funnel: bars centered on zero](marks/bar.qmd#a-funnel-bars-centered-on-zero).
 
 Once a pile is moved off the origin of the measure axis, that origin no longer
 means anything. Only a
@@ -551,11 +553,14 @@ data(gm_eras) + bar * stack + x(continent) + y(population) + color(era)
 The message names the first pile with repeated rows. It says that all ten
 continent and era pairs have them, and it offers two fixes. Which fix you
 choose depends on what each segment should show. To draw one segment for each
-era, summarize the rows first. That is the first plot of
-[`stack`](#stack-piled-up-not-side-by-side), with `sum` before `stack`. To draw
+era, summarize the rows first. That is the first plot of the
+section [`stack`: piled up, not side by side](#stack-piled-up-not-side-by-side),
+with `sum` before `stack`. To draw
 one segment for each row, add a second split, by a column whose value differs
 in every row of a pile. Here that column is `country`, in the `gm_eras` table,
-shown in [`dodge`: side by side instead of on top](#dodge-side-by-side-instead-of-on-top):
+shown in the
+section
+[`dodge`: side by side instead of on top](#dodge-side-by-side-instead-of-on-top):
 
 ```{r}
 data(gm_eras) + bar * stack + x(continent) + y(population) + color(era) +
@@ -591,9 +596,8 @@ data(gapminder_2007) + point * bin * stack + x(life) +
 
 *"Given gapminder 2007: points derived by bin and stack, x is life."*
 
-That is a dot plot [@wilkinson1999dotplots], and it is the same sentence as the
-first histogram in [Counting and density](counting.qmd#bin-histogram), with
-one atom changed and one added.
+That is a dot plot [@wilkinson1999dotplots]. Its sentence is the one for the
+first histogram in the Counting and density chapter's section [`bin`: histogram](counting.qmd#bin-histogram), with one atom changed and one added.
 Compare the two. `bar * bin` draws each tally as a length, and you read the
 shape from the outline. `point * bin * stack` draws each tally as that many
 dots, so every country in the table is on the page. Count the tallest pile and you
@@ -679,9 +683,10 @@ One dot per country works at 142 rows. A table twelve times that size is where
 the picture stops working.
 
 Write the same sentence for a much larger table and the dots in each pile merge
-into one solid shape. The `gm_all` table, shown in [Stacked areas: the case `stack` was built
-for](#stacked-areas-the-case-stack-was-built-for), holds every year of gapminder rather than
-one. That is 1704 rows, and the tallest pile is 314 of them:
+into one solid shape. The `gm_all` table, shown in the section [Stacked areas: the case
+`stack` was built for](#stacked-areas-the-case-stack-was-built-for),
+holds every year of gapminder rather than one. That is 1704 rows, and the
+tallest pile is 314 of them:
 
 ```{r}
 #| message: true
@@ -734,7 +739,7 @@ dot plot stops working at about the size where a summary starts working well.
 
 Sometimes there is nothing to compare along the x axis, and the only question is
 how one total divides into parts. Here the rows are the 264 wind observations of
-the `winds` table, shown in
+the `winds` table, shown in the section
 [The same `count`, tallying two axes](counting.qmd#the-same-count-tallying-two-axes).
 Together they make one total, and the question is how that total divides by
 direction.
@@ -758,7 +763,7 @@ There is no `x()` in that sentence, and none is needed. A bar normally requires
 a position because it has to be drawn somewhere. Here the color split is what
 divides the bar into parts, and there is one slot for those parts to share, so
 the position is no longer required. Bend this same plot into a circle and it is
-a pie, the subject of [Polar](polar.qmd).
+a pie, the subject of the [Polar](polar.qmd) chapter.
 
 Without a split there is nothing to divide, so the position is required again
 and the refusal says so. The statistic also has to be one that means something
@@ -957,16 +962,16 @@ life, label by country."*
 
 No two names overlap now. A label that ends up more than a line of text away
 from its point is joined to it by a thin line. No label here moved that far, and
-the plot of all 142 countries in [`repel`: moving labels off each
-other](marks/text.qmd#repel-moving-labels-off-each-other) shows those lines. Two
-rules set where each label
-rests. First, a label rests beside its dot, on whichever side has room. `repel`
-pulls the label toward its dot and pushes it away from every word and every dot,
-and the label stops where the two balance. A label with no neighbors is just
-above its dot. One with neighbors moves to whichever side is free. Second, when
-a label is pushed by another label and by its own dot at the same time, it moves
-off the other label and may rest over its dot. A word over a dot is still
-readable. Two words over each other are not.
+the plot of all 142 countries in the section [`repel`: moving labels off each
+other](marks/text.qmd#repel-moving-labels-off-each-other) shows those
+lines. Two rules set where each label rests. First, a label rests beside its
+dot, on whichever side has room. `repel` pulls the label toward its dot and
+pushes it away from every word and every dot, and the label stops where the two
+balance. A label with no neighbors is just above its dot. One with neighbors
+moves to whichever side is free. Second, when a label is pushed by another label
+and by its own dot at the same time, it moves off the other label and may rest
+over its dot. A word over a dot is still readable. Two words over each other are
+not.
 
 Like `jitter`, the placement is *deterministic*: it depends only on the labels
 and the rows, never on chance, so one sentence always draws the same picture.
@@ -985,9 +990,10 @@ of them anyway and reports how many still overlap, so no name is left out.
 fits it, and a label is the only glyph made of a word. Ask for it on a `point`
 and gog refuses, naming `jitter`; on a `bar` it names `dodge`. Its counterpart
 among the settings is `style(nudge = )`, a *fixed* shift in a direction you
-name, described in [Text](marks/text.qmd#nudging-the-label-off-its-point). The
-two compose: the nudge says which side a label prefers, and `repel` resolves the
-overlaps that remain.
+name, described in the section [Nudging the label off its
+point](marks/text.qmd#nudging-the-label-off-its-point). The two compose:
+the nudge says which side a label prefers, and `repel` resolves the overlaps
+that remain.
 
 ## In short {#in-short}
 
@@ -1000,6 +1006,6 @@ moves labels until no two of them overlap.
 
 ## What comes next {#what-comes-next}
 
-A transform changes only the layer it is written in. [Operators](operators.qmd)
-says how whole sentences join: how two layers share a panel, and how one plot is
-split or set beside another.
+A transform changes only the layer it is written in. The
+[Operators](operators.qmd) chapter says how whole sentences join: how two layers
+share a panel, and how one plot is split or set beside another.

@@ -11,8 +11,9 @@ draws that movement. The places are grouped into stages, and the stages are
 drawn side by side. Bands carry each amount from stage to stage. The thicker the
 band, the larger the amount it carries. This picture is an **alluvial diagram**,
 which looks much like a **Sankey diagram**. The section [Links in layers](#links-in-layers)
-shows a Sankey diagram drawn from a table of links, and [Where the limits
-are](#where-the-limits-are) says which valid sentences gog does not draw. gog
+shows a Sankey diagram drawn from a table of links. The valid sentences that gog
+does not draw are named in the section [Where the limits
+are](#where-the-limits-are). gog
 has no `alluvial()` or `sankey()` atom, just as it has no `pie()` atom.
 
 gog builds that picture out of the table's own columns. A **stage** is one of
@@ -61,9 +62,9 @@ people survived. At the `3rd` slot the orange bands are thicker: only 178 of its
 survived.
 
 The axis on the left counts people. Most plots in this chapter keep it, with the
-gridlines, while you learn to build a flow diagram. [Leaving out the count axis
-and the grid](#leaving-out-the-count-axis-and-the-grid) shows why a diagram you
-publish usually leaves both out.
+gridlines, while you learn to build a flow diagram. The section [Leaving out the count
+axis and the grid](#leaving-out-the-count-axis-and-the-grid) shows why a
+diagram you publish usually leaves both out.
 
 ## Three layers {#three-layers}
 
@@ -79,7 +80,7 @@ picture:
 
 The third layer reads a column called `name`, and `titanic` has no such column.
 `flow` writes it: the column holds each slot's name, such as `1st` or `Female`.
-Other transforms write columns too, and [Columns a
+Other transforms write columns too, and the section [Columns a
 transform writes](transforms.qmd#columns-a-transform-writes) lists them.
 
 All three layers name the same stages, `flow(class, sex, survived)`, so the
@@ -89,8 +90,8 @@ slot.
 
 The next three sections build the diagram one layer at a time: first the slots,
 then their names, and last the bands that run between them. They use two
-stages, `class` and `survived`, and [Adding a stage](#adding-a-stage) then adds
-`sex` between them.
+stages, `class` and `survived`, and the section [Adding a stage](#adding-a-stage)
+then adds `sex` between them.
 
 ## The slots {#the-slots}
 
@@ -110,8 +111,8 @@ number of people at that place. A [categorical
 axis](scales.qmd#the-columns-type-picks-the-axis) also gives each category a
 slot, but on that axis every slot is the same size. Inside each stage the slots stack from the
 bottom, in the order the column declares: `1st` to `Crew`, and `Yes` before
-`No` ([Choosing the order of the slots](#choosing-the-order-of-the-slots) shows
-how to change it). The top slot of the class stage is the crew, the largest
+`No` (the section
+[Choosing the order of the slots](#choosing-the-order-of-the-slots) shows how to change it). The top slot of the class stage is the crew, the largest
 group, with 885 people. At the outcome stage the larger slot is `No`: 1,490 of
 the 2,201 people did not survive.
 
@@ -126,12 +127,12 @@ each side of a slot lies: its lower and upper edge on the count axis, and its
 left and right side on the horizontal axis. The `1st` slot, for example, runs
 from 0 to 325 on the count axis. A zone takes one pair of values on each axis
 and shades the rectangle between them. Each slot is white with a thin black line around it. Those are the
-defaults, and [Choosing the colors](#choosing-the-colors) shows how to change
-them.
+defaults, and the section [Choosing the colors](#choosing-the-colors) shows how
+to change them.
 
 Without `y`, a flow counts rows. This table needs `y(n)`: it holds one row per
 combination, so counting its rows counts combinations rather than people. A
-table with one row per person needs no `y`, as [One row per
+table with one row per person needs no `y`, as the section [One row per
 person](#one-row-per-person) shows.
 
 ## The names {#the-names}
@@ -263,9 +264,9 @@ derived by flow through class and survived, label by name."*
 
 The stage names are now on the left, `class` at the top and `survived` below
 it. Each slot is as wide as the number of people at that place: `3rd` holds four
-people, so it runs from 5 to 9 on the bottom axis. [Room for long
-names](#room-for-long-names) binds the count to `x` in the same way, to give long
-names more space.
+people, so it runs from 5 to 9 on the bottom axis. The section [Room for long
+names](#room-for-long-names) binds the count to `x` in the same way, to
+give long names more space.
 
 The same is true of the full `titanic` table. If each row of `titanic` is
 repeated as many times as its `n` says, the result has one row per person:
@@ -274,8 +275,8 @@ same bands and slots from those rows.
 
 Counting first has one advantage: a table with one row per group has fewer rows,
 so it draws faster. With millions of rows, count them first and bind the count
-to `y`. [How much data comes back](data.qmd#how-much-data-comes-back) shows the
-counting done in SQL. The next section draws `titanic` again, with `y(n)`.
+to `y`. The counting done in SQL is shown in the section [How much data comes
+back](data.qmd#how-much-data-comes-back). The next section draws `titanic` again, with `y(n)`.
 
 ## Adding a stage {#adding-a-stage}
 
@@ -316,10 +317,11 @@ The order is not part of the sentence. It belongs to the column, so you set it
 in the table before you draw. Without a declaration, a column follows the order
 its values first appear in the table, as the last two sections showed. A
 declared order takes the place of that order. The book declares the order of `class` and `survived`
-when it reads `titanic`, as [A declared order](book-data.qmd#a-declared-order)
-recommends, and leaves `sex` as plain text. In R the declaration is a factor,
-in Python a pandas `Categorical` or a polars `Enum`, in Julia a
-`CategoricalArray`, and in JavaScript `ordered()`. The example below
+when it reads `titanic`, as the section
+[A declared order](book-data.qmd#a-declared-order) recommends, and leaves `sex`
+as plain text. In R the declaration is a factor, in Python a pandas
+`Categorical` or a polars `Enum`, in Julia a `CategoricalArray`, and in
+JavaScript `ordered()`. The example below
 declares `Female` before `Male`. In your own work, you declare the order once,
 on the table you draw from. Here the order goes on a copy, `women_first`, so
 that `titanic` keeps its own order for the rest of this chapter:
@@ -483,14 +485,15 @@ derived by flow through class and sex, label by name."*
 Each band from a class to a sex now has a blue part for the people who survived
 and an orange part for the people who did not. The band from `1st` to `Female`
 is nearly all blue: 141 of its 145 people survived. The band from `3rd` to
-`Female` is less than half blue: 90 of 196. [The finished
+`Female` is less than half blue: 90 of 196. The section [The finished
 diagram](#the-finished-diagram) shows the same split with `survived` as a stage.
 As a stage, the outcome gets slots of its own, so each outcome's total is one
 slot you can measure. As a color, it stays inside each band, so you compare it
 band by band.
 
 Only a categorical column can split a band, because its values are groups
-([What flow refuses](#what-flow-refuses) shows a continuous one refused).
+(a continuous one is refused in the section [What flow
+refuses](#what-flow-refuses)).
 
 ## Choosing the colors {#choosing-the-colors}
 
@@ -499,8 +502,8 @@ palette and are translucent, the slots are white with a thin black line around
 them, and the names are near-black. You choose each one in its own layer.
 
 The bands take their colors from a column, and `palette()` chooses the color for
-each value of that column. Write each value beside the color you want, as
-[Colors by name](channels.qmd#colors-by-name) explains:
+each value of that column. Write each value beside the color you want, as the
+section [Colors by name](channels.qmd#colors-by-name) explains:
 
 ```{r}
 data(titanic) + y(n) +
@@ -645,7 +648,7 @@ of them. Bands written after the `text` layer cover the part of a name that
 runs over them. There are two ways to give the name more space.
 
 The first turns the names. `style(angle = 90)` on the `text` layer turns every
-name upward, so it runs along its slot, as [Turning a
+name upward, so it runs along its slot, as the section [Turning a
 label](marks/text.qmd#turning-a-label) explains:
 
 ```{r}
@@ -721,17 +724,18 @@ survived, label by name, with grid none, frame none and a white background."*
 Only the bands, the slots with their names, the legend and the stage names are
 left. With less to look at, the bands are easier to follow, and it is easy to
 see that most of the women survived and most of the men did not. The exact counts are gone from the picture, so give them in the text
-that goes with the plot. The paragraph under [The finished
-diagram](#the-finished-diagram) does this: "203 of its 325 people survived".
+that goes with the plot. The paragraph under the plot in the section [The
+finished diagram](#the-finished-diagram) does this: "203 of its 325 people
+survived".
 
 ## Selecting one place {#selecting-one-place}
 
 Color shows where every group went, all in one picture. To follow the people of
 one place alone, add `brush`. With `brush`, the plot's reader selects rows with
-the pointer, and the rows that are not selected are dimmed. [Selection](selection.qmd)
-teaches it in full. On a flow, the bands that pass through the selected place
-keep their color, and the other bands are dimmed. Name a stage, and use `at` to
-name the place the selection starts with:
+the pointer, and the rows that are not selected are dimmed. The
+[Selection](selection.qmd) chapter teaches it in full. On a flow, the bands that
+pass through the selected place keep their color, and the other bands are
+dimmed. Name a stage, and use `at` to name the place the selection starts with:
 
 ```{r}
 data(titanic) + y(n) +
@@ -790,7 +794,7 @@ nobody can click, `at` chooses the group the picture emphasizes.
 
 A flow keeps or dims each band, or each part of a band, as a whole. So the
 brushed column must have only one value in each band, or in each part. A stage is such a column. So is a column given to the bands' `color` or `pattern`,
-because it splits each band into parts, as [Color from another
+because it splits each band into parts, as the section [Color from another
 column](#color-from-another-column) explains. Any other column can hold two values
 in one band, and a brush on it is valid grammar that gog does not draw. `age` is
 a column of `titanic`, but not a stage of this flow, and the band from `1st`
@@ -885,15 +889,15 @@ take 500 in China's slot, where the band leaves, and 500 again in the United
 States' slot, where the band arrives. So the axis spans twice the total trade,
 and a position on it is not an amount. The country names are written in place of the numbers,
 turned to read upward when they do not fit side by side. To choose the angle
-yourself, write `style(angle = )` on the `text` layer, as in [Room for long
+yourself, write `style(angle = )` on the `text` layer, as in the section [Room for long
 names](#room-for-long-names): `style(angle = 45)` turns every name 45 degrees,
 and `style(angle = 0)` keeps them level, even where they overlap.
 
 At the right end, four narrow slots are side by side, and their names
 overlap: Australia, Brazil, India and Spain.
 
-You can bind the amount to either axis, as with the stages in [Room for long
-names](#room-for-long-names). Bind it to `y`, and the axis runs up the page. The
+As in the section [Room for long names](#room-for-long-names), you can bind the
+amount to either axis. Bind it to `y`, and the axis runs up the page. The
 names are written horizontally, to the left of the axis, and the bands reach to
 the right:
 
@@ -1048,9 +1052,10 @@ the left ([Axes, legends, gridlines and the
 frame](style.qmd#axes-legends-gridlines-and-the-frame)).
 
 A flow with `same_places = TRUE` reads two columns: the place each
-amount leaves, and the place it arrives at. [Where the limits
-are](#where-the-limits-are) shows what gog does with a third. To follow one
-country's trade, a brush picks it out, as [Selecting a place in either
+amount leaves, and the place it arrives at. What gog does with a third column is
+shown
+in the section [Where the limits are](#where-the-limits-are). To follow
+one country's trade, a brush picks it out, as the section [Selecting a place in either
 column](#selecting-a-place-in-either-column) shows.
 
 ## The chord diagram {#the-chord-diagram}
@@ -1098,7 +1103,7 @@ around the ring in the order they first appear in the table, so the length of a
 band says nothing about the amounts. Mexico exported 455 billion dollars to the
 United States, and the United States exported 320 to Mexico. The sentence below
 adds `brush(name, at = "Mexico")`, which keeps the color of the bands that touch
-Mexico and dims the others. [Selecting a place in either
+Mexico and dims the others. The section [Selecting a place in either
 column](#selecting-a-place-in-either-column) explains it:
 
 ```{r}
@@ -1244,7 +1249,7 @@ it does in a flow of stages, and numbers on that axis would read wrong.
 As with the other flows, `x(amount)` in place of `y(amount)` runs the layers
 from top to bottom. Each name is then written under its slot, where it has only
 the slot's width, so the names of the small places in the lower layers crowd.
-`style(angle = 90)` on the `text` layer turns them, as in [Room for long
+`style(angle = 90)` on the `text` layer turns them, as in the section [Room for long
 names](#room-for-long-names):
 
 ```{r}
@@ -1455,8 +1460,9 @@ of the table is a fifth choice, the network diagram:
 
 The first row of the table above, the alluvial diagram, fits any table whose
 rows place a group at two or more stages.
-`commutes`, the survey drawn as a mosaic in [The mosaic](partition.qmd#the-mosaic),
-is one: each row is the people of one town who get to work one way.
+`commutes`, the survey drawn as a mosaic in the section
+[The mosaic](partition.qmd#the-mosaic), is one: each row is the people of one
+town who get to work one way.
 
 ```{r}
 #| echo: false
@@ -1491,11 +1497,11 @@ are easiest to compare. The chord diagram puts the same slots on a ring. In
 both, a band's area can mislead ([The chord diagram](#the-chord-diagram)).
 
 A flow diagram shows how the whole moved, but a band is hard to compare
-with a band in another part of the picture. A [tile
-plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot) gives each pair
-of places its own cell, so every pair has a fixed place in a grid. The plot below
-draws the `trade_partners` table, shown in [Two columns that name the same
-places](#two-columns-that-name-the-same-places), as tiles:
+with a band in another part of the picture. In a [tile
+plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot), each pair of
+places has its own cell, so every pair has a fixed place in a grid. The
+`trade_partners` table is shown in the section [Two columns that name the same
+places](#two-columns-that-name-the-same-places). The plot below draws it as tiles:
 
 ```{r}
 data(trade_partners) + zone + x(importer) + y(exporter) + color(billions) +
@@ -1540,6 +1546,7 @@ diagram. A brush selects one place, keeps its bands' colors and dims the rest.
 ## What comes next {#what-comes-next}
 
 A flow with stages stacks each stage's slots in the order you declare, or else
-in the table's order. [Cluster](cluster.qmd) computes an order from the data
-instead: it joins the categories that are most alike into a tree, and puts an
-axis in the tree's order.
+in the table's order. The `cluster` transform, taught in the
+[Cluster](cluster.qmd) chapter, computes an order from the data instead: it
+joins the categories that are most alike into a tree, and puts an axis in the
+tree's order.

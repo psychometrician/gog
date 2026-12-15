@@ -6,7 +6,7 @@ source("../R/setup.R")
 ```
 
 How do many categories compare, and how did their order change over time? In
-[Many groups](groups.qmd), each group has many rows, and the groups are
+the [Many groups](groups.qmd) chapter, each group has many rows, and the groups are
 separated by color or by panels. Here each category is one country, with one
 value in each year: its life expectancy. A bar chart sorted by value shows the
 answer to the first question. You start from its sentence and change a few
@@ -21,7 +21,7 @@ sentence with an `interval` and no transform.
 
 The question is which of the twelve countries had the longest life expectancy
 in 2007. The usual chart for it is a bar chart sorted by value. How `order()`
-sorts the bars is explained in [Which group is
+sorts the bars is explained in the section [Which group is
 biggest?](groups.qmd#which-group-is-biggest). `gm_twelve_2007` holds the twelve
 countries' life expectancy in 2007, one row per country:
 
@@ -123,7 +123,7 @@ The stems start at zero, as the bars did, and the dots mark the values. An
 interval draws a short crossbar, called a cap, at each end.
 `style(caps = FALSE)` leaves both caps out, so each stem is a plain line. The
 axis reaches zero again, so the 1.3 years between China and Malaysia are as
-hard to see as in the bar chart in [Which country lives
+hard to see as in the bar chart in the section [Which country lives
 longest?](#which-country-lives-longest). The lollipop chart shows the same
 lengths as the bar chart, with a thin stem in place of each wide bar and a dot
 at each value. Use it when the size of each value matters more than the small
@@ -287,16 +287,16 @@ same rank in every year, so their lines are flat in both plots. In the upper
 plot, the other ten lines join their rows rank by rank, so each one zigzags
 left and right across the years. A bump chart is read along the years, so each
 country's rows must be joined in year order. With `path`, in the lower plot,
-they are joined that way. The lower plot is the bump chart in [How did the
-order change over the years?](#how-did-the-order-change-over-the-years), drawn
-again here without its points. Owning chapter:
+they are joined that way. The lower plot is the bump chart from the section [How did the
+order change over the years?](#how-did-the-order-change-over-the-years).
+It is drawn again here without its points. Owning chapter:
 [Path](../marks/path.qmd#what-line-draws-instead).
 
 ## What this chapter refuses {#what-this-section-refuses}
 
-The dumbbell chart in [How did each country
-change?](#how-did-each-country-change) is drawn with `interval * range`, and
-the `range` is not optional. An `interval` spans a low value and a high one.
+The dumbbell chart was drawn with `interval * range`, in the section [How did
+each country change?](#how-did-each-country-change). The `range` is not
+optional. An `interval` spans a low value and a high one.
 Each row of `gm_twelve_ends` holds a single value, so a bare `interval` has
 nothing to span, and gog refuses the sentence:
 

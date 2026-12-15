@@ -119,8 +119,8 @@ With bins 0.5 cm wide, the gap is two empty bins, from 2.0 to 3.0 cm. The width
 0.5 suits these lengths. They are recorded to one decimal place, so every bin
 holds five possible values, such as 1.0, 1.1, 1.2, 1.3 and 1.4. No bin is
 taller only because the cut gave it more possible values than its neighbors.
-[Choosing a width](../counting.qmd#choosing-a-width) explains how to pick a
-width for your own column.
+The section [Choosing a width](../counting.qmd#choosing-a-width) explains how to
+pick a width for your own column.
 
 A line through the counts can be easier to follow than bars. `line * bin` draws
 the **frequency polygon**: a line through the same counts, placed at the center
@@ -136,7 +136,7 @@ of the empty bin.
 
 **One atom away.** `step * bin` draws the same counts as a staircase outline with
 no fill. Outlines do not cover each other, so `step` is the mark for several
-distributions on one axis, as in [What if the overlap gets
+distributions on one axis, as in the section [What if the overlap gets
 worse?](groups.qmd#what-if-the-overlap-gets-worse):
 
 ```{r}
@@ -170,7 +170,7 @@ Between them the curve is low, at the lengths of the histogram's empty bin.
 
 The curve begins at a petal length below zero, although no petal is shorter
 than 1 cm. A density curve continues past the smallest and the largest value.
-[A lowest or highest possible
+The section [A lowest or highest possible
 value](../counting.qmd#a-lowest-or-highest-possible-value) shows how to start
 the curve at 0.
 
@@ -192,7 +192,7 @@ the curve above reached about 0.22. The curve now begins at a petal length just 
 
 `density(bandwidth = 0.5)` sets the bandwidth itself. It is measured in the
 column's own unit, so here it is half a centimeter. Write one of the two: gog
-refuses a `density()` given both, as [What this section
+refuses a `density()` given both, as the section [What this chapter
 refuses](#what-this-section-refuses) shows. Owning chapters:
 [Line](../marks/line.qmd),
 [Counting and density](../counting.qmd#choosing-the-bandwidth).
@@ -325,7 +325,7 @@ data(gapminder_2007) + line * density + x(continent)
 ```
 
 The message says that `x(continent)` is categorical. For the share of rows in
-each category, it names `bar * proportion`. That plot is in [What share of the whole is
+each category, it names `bar * proportion`. That plot is in the section [What share of the whole is
 each?](#what-share-of-the-whole-is-each).
 
 `density()` sets its bandwidth one way at a time, so gog refuses it given both

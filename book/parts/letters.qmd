@@ -24,11 +24,12 @@ plays them in order, the way a facet splits them into panels. Its chapter is
 in Part III, [The sentences](sentences.qmd).
 
 The [Data](../data.qmd) chapter opens this part with the table every sentence
-starts from, because nothing can be drawn until a table is named. [The book's
-data](../book-data.qmd) follows, saying where this book's own tables come from
-and how to load one in any of the four languages. Then come the letters
-themselves. [Choosing a mark](../marks/index.qmd) opens them, and then each mark
-has a chapter of its own, fourteen in a row from [point](../marks/point.qmd) to
+starts from, because nothing can be drawn until a table is named. The chapter
+[The book's data](../book-data.qmd) follows, saying where this book's own
+tables come from and how to load one in any of the four languages. Then come
+the letters themselves. The [Choosing a mark](../marks/index.qmd) chapter opens
+them, and then each mark has a chapter of its own, fourteen in a row from
+[point](../marks/point.qmd) to
 [edge](../marks/edge.qmd). After the marks, the [Scales](../scales.qmd) chapter
 covers the scales of the positions `x`, `y` and `z`, and the [Channels and
 legends](../channels.qmd) chapter covers the final consonants and their
@@ -36,12 +37,13 @@ legends. The [Setting vs mapping](../style.qmd) chapter shows the difference
 between a column you *map* and a constant you *set*. Four chapters on
 transforms end the part. A transform changes what reaches a mark: new values
 such as counts, means or a smooth curve, or new places for marks that overlap.
-[Transforms](../transforms.qmd) lists them all and states the rules they share,
-and [Counting and density](../counting.qmd), [Fits and
-summaries](../summaries.qmd) and [Overlapping marks](../overlap.qmd) teach them
-one at a time. Transforms need more practice than any other kind of word. They are also what let you ask
-questions of a table instead of only drawing it. The better you know them, the
-better you can use gog, so read those chapters without hurrying.
+The [Transforms](../transforms.qmd) chapter lists them all and states the rules
+they share. Three chapters then teach them one at a time: [Counting and
+density](../counting.qmd), [Fits and summaries](../summaries.qmd) and
+[Overlapping marks](../overlap.qmd). Transforms need more practice than any other kind of
+word. They are also what let you ask questions of a table instead of only
+drawing it. The better you know them, the better you can use gog, so read
+those chapters without hurrying.
 
 Every mark chapter follows the same template, just as the 1446 book explained
 each letter class by the same method. It says what the mark draws, what it

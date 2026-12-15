@@ -24,15 +24,15 @@ None of those chart names is a word in gog, and that is deliberate. `point`
 is a **mark**, not a chart. `point + x(gdp) + y(life)` is a scatterplot,
 and `point + x(continent) + y(life)` is a **strip plot**. The mark is the same in
 both. The chart name belongs to the whole sentence, not to any word in the
-vocabulary. That is why the names are listed in an appendix, [Chart
-names](../chart-names.qmd), instead of in the kernel.
+vocabulary. That is why the names are listed in the appendix [Chart names,
+translated](../chart-names.qmd), instead of in the kernel.
 
 ## Basic usage {#basic-usage}
 
 Do people in richer countries live longer? The `gapminder_2007` table can
 answer that. It holds one row per country in 2007, with the country's `gdp`,
-its life expectancy `life`, its `continent` and its `population`. [The book's
-data](../book-data.qmd) says where the table comes from. Most examples in this
+its life expectancy `life`, its `continent` and its `population`. The chapter
+[The book's data](../book-data.qmd) says where the table comes from. Most examples in this
 chapter start from the smallest sentence that draws a point: the table, the
 mark, and its two positions.
 
@@ -60,8 +60,9 @@ countries have far lower incomes than the richest few. The
 Write `point` and you get a dot. Calling it *the dot mark* is accurate whenever
 no `shape` is mapped or set. But the dot is only a *default*, and you can change it. A
 point is *a glyph at a position*, and `shape` replaces the dot with one of the
-seven glyphs gog draws, a different one for each category of a column. [Shape](#shape) below names the
-seven, says which category gets which, and what to do with more than seven.
+seven glyphs gog draws, a different one for each category of a column. The
+section [Shape](#shape) below names the seven and says which category gets which.
+It also says what to do with more than seven.
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) + shape(continent) +
@@ -75,7 +76,7 @@ no `shape`.
 
 To draw every point with the same glyph instead, set one with `style()`. The
 seven are `circle`, `square`, `triangle`, `diamond`, `cross`, `star` and `wye`,
-and [Shape](#shape) draws each of them:
+and the section [Shape](#shape) draws each of them:
 
 ```{r}
 data(gapminder_2007) + point + x(gdp) + y(life) + style(shape = "triangle") +
@@ -159,8 +160,9 @@ cover each other, and you cannot see how many there are. There are four ways to
 show the overlapping points.
 
 The first way is to make each point partly transparent with one setting,
-`style(opacity = 0.6)`, so overlap reads as a darker area. The horizontal strip
-plot in [Either axis](#either-axis-a-horizontal-strip) below is drawn this way.
+`style(opacity = 0.6)`, so overlap reads as a darker area. The
+section
+[Either axis: a horizontal strip](#either-axis-a-horizontal-strip) below draws its strip plot this way.
 The second way is [`point *
 jitter`](../overlap.qmd#jitter-spread-sideways-along-the-category). It moves
 overlapping points sideways along the categorical axis, and never changes their
@@ -186,14 +188,14 @@ multiplies how far a dot can move from the center of its slot:
 | `jitter` or `jitter(1)`, the default | 0.2 of a slot |
 | `jitter(2)` | 0.4 of a slot |
 
-[How much to spread](../overlap.qmd#how-much-to-spread-jitteramount) draws a
-plot for each number.
+The section
+[How much to spread: `jitter(amount)`](../overlap.qmd#how-much-to-spread-jitteramount) draws a plot for each number.
 
 A scatterplot has no categorical axis for `jitter` to use. Both axes are
 continuous, so a moved dot shows a value the data does not hold. gog refuses
 `point * jitter` when `x` and `y` are both continuous, even when dots cover each
 other. On a scatterplot, use the first way, `style(opacity = )`.
-[What it refuses](#what-it-refuses) shows the refusal.
+The section [What it refuses](#what-it-refuses) shows the refusal.
 
 The third way,
 [`point * dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top), also
@@ -296,9 +298,9 @@ The tallest pile in the dot plot, near 79 years, holds 8 countries. The dot
 plot draws only `life`, so it does not show which 8 they are. The Cleveland dot
 plot also draws `country` on `y`, so it names them, from Austria down to
 Ireland. A dot plot shows how many rows fall in each bin. A Cleveland dot plot
-shows which category has which value. [Comparing
-categories](../cookbook/comparing.qmd#what-if-the-differences-are-small) draws
-it for twelve countries.
+shows which category has which value. It is drawn for twelve countries in the
+section [What if the differences are
+small?](../cookbook/comparing.qmd#what-if-the-differences-are-small).
 
 A point derived by `count` can be horizontal too.
 [`point * count`](../counting.qmd#count-frequency-aggregation) counts the rows
@@ -399,8 +401,8 @@ from both eras, and each dot would be between the two lines.
 
 These plots use only two layers each, but combining more layers the same way
 shows more about the data in one plot. Each layer adds one more view of the same
-rows: [Three layers instead of one mark](interval.qmd#three-layers-instead-of-one-mark)
-draws each species' full range, its middle half and its median as three layers.
+rows: the section
+[Three layers instead of one mark](interval.qmd#three-layers-instead-of-one-mark) draws each species' full range, its middle half and its median as three layers.
 
 ## Shape {#shape}
 
@@ -452,11 +454,11 @@ salmon already has. Nothing in the picture shows which circles are salmon and
 which are oats, so the message counts the foods and the glyphs for you. The book
 has four ways to draw more than seven groups:
 
-- `color`, whose default palette has 20 colors, as [Color](#color) above
-  does with the continents.
+- `color`, whose default palette has 20 colors, as the section [Color](#color)
+  above does with the continents.
 - One panel per category with `facet`, folded into rows so the panels stay
-  wide: [Folding a long line of
-  panels](../faceting.qmd#folding-a-long-line-of-panels).
+  wide ([Folding a long line of
+  panels](../faceting.qmd#folding-a-long-line-of-panels)).
 - The name on the point instead of a glyph: a `text` layer with `label`, the
   [labeled scatter](text.qmd#both-at-once-the-labeled-scatter), and
   [`repel`](text.qmd#repel-moving-labels-off-each-other) when the names
@@ -466,8 +468,8 @@ has four ways to draw more than seven groups:
   selection, so only the selected names stay readable. A `text` layer that
   uses `repel` is not dimmed: the brush leaves its labels as they are.
 - Every category in one pale color, and the few that matter drawn again on
-  top, in a second layer: [What settings are
-  for](../style.qmd#what-settings-are-for).
+  top, in a second layer ([What settings are
+  for](../style.qmd#what-settings-are-for)).
 
 When a table has two categorical columns, map `shape` to the one with fewer
 categories. `continent` has five, and seven glyphs are enough for five.
@@ -504,7 +506,8 @@ values circle, square, triangle, diamond and star."*
 
 Asia comes first in the table, so it takes the circle, and Oceania, the fifth,
 takes the star. To give a glyph to a category by its name, whatever the order
-of the rows, see [Choosing the glyphs](../channels.qmd#choosing-the-glyphs).
+of the rows, see the section
+[Choosing the glyphs](../channels.qmd#choosing-the-glyphs).
 
 ## Size {#size}
 
@@ -526,8 +529,10 @@ maximum, and the value halfway between them.
 
 ## Opacity {#opacity}
 
-`opacity` is a setting, as the [horizontal strip plot](#either-axis-a-horizontal-strip) above showed, and it is
-also a channel: a larger value in a continuous column gives a more opaque point.
+`opacity` is a setting, as the plot in the
+section [Either axis: a horizontal strip](#either-axis-a-horizontal-strip) above
+showed. It is also a channel: a larger value in a continuous column gives a more
+opaque point.
 Population is skewed, so a linear scale would leave China and India dark and
 the rest faint. The log scale spreads the values across the range:
 
@@ -540,14 +545,15 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"Given gapminder 2007: points, x is gdp, y is life, opacity by population on a
 log scale."*
 
-See [Channels and legends](../channels.qmd) for the range of opacities a mapped column uses and why `line`
+See the [Channels and legends](../channels.qmd) chapter for the range of opacities a
+mapped column uses and why `line`
 does not accept this channel.
 
 That example maps opacity to a column. Often there is no column to show: the
 only problem is that many points overlap. Then you want one opacity on every
 point instead. That is a *setting* rather than a mapping, so you write
-`style(opacity = )` and no legend appears; see [Setting vs
-mapping](../style.qmd). The `gm_all` table holds every gapminder country in
+`style(opacity = )` and no legend appears; see the [Setting vs
+mapping](../style.qmd) chapter. The `gm_all` table holds every gapminder country in
 every year, so the points overlap heavily:
 
 ```{r}
@@ -566,8 +572,8 @@ data(gm_all) + point + x(gdp) + y(life) +
 
 Where many points overlap, the color is darker, and the darkest area is at the
 left, where most countries were in most years. A hollow point is the other way
-to show the same crowding, and [What you can set](#what-you-can-set) draws this
-table with it.
+to show the same crowding, and the section [What you can set](#what-you-can-set)
+draws this table with it.
 
 ## All channels at once {#all-channels-at-once}
 
@@ -661,8 +667,8 @@ table has no column by those names. Each transform writes one, and `y` draws it.
 `count` and `bin` write `count`, the number of rows at each value or in each
 interval. `proportion` writes `proportion`, each count's share of all the rows.
 `density` writes `density`, the height of the estimated curve. The axis is
-labeled with the column's name, capitalized, as [The name on a measure
-axis](../transforms.qmd#the-name-on-a-measure-axis) explains.
+labeled with the column's name, capitalized, as the section [The name on a
+measure axis](../transforms.qmd#the-name-on-a-measure-axis) explains.
 
 **Summaries.** The six summaries reduce the rows at each value of `x` to one
 value, so they need a number on `y`. `sum` reads `population`, because only an
@@ -730,12 +736,13 @@ top of one another. `dodge` sets groups side by side within a category's slot,
 and gives each group its own part of the slot. The parts are left and right when
 the category is on `x`, and up and down when it is on `y`. On a point it also
 moves each point within its group's part, only as far as it must to touch no
-other point. The plot below reads the `gm_eras` table, shown in
-[Splitting without color](#splitting-points-without-color). It has one row for
+other point. The plot below reads the `gm_eras` table, shown in the
+section [Splitting without color](#splitting-points-without-color). It has one row for
 each country in 1957 and one in 2007. `color(era)` splits the points, so each
 continent's slot holds two groups, one for each era. With no split, each
-continent's dots would form one beeswarm, like the one in [A categorical
-x](#a-categorical-x-the-strip-plot). Each era has half a slot, so the dots are
+continent's dots would form one beeswarm, like the one in the section
+[A categorical x: the strip plot](#a-categorical-x-the-strip-plot). Each era has half
+a slot, so the dots are
 drawn smaller, with `style(size = 2.5)`:
 
 ```{r}
@@ -814,8 +821,9 @@ rectangles, bands and branches, which [`zone`](zone.qmd), [`ribbon`](ribbon.qmd)
 ## What you can set {#what-you-can-set}
 
 A setting changes how every point looks without reading a column, and each
-mark takes its own. [Setting vs mapping](../style.qmd) shows how a setting differs from mapping a
-column. These are a point's settings, with the values each accepts:
+mark takes its own. The [Setting vs mapping](../style.qmd) chapter shows how a
+setting differs from mapping a column. These are a point's settings, with the values
+each accepts:
 
 ```{r}
 #| echo: false
@@ -828,9 +836,9 @@ Every glyph except the cross is filled with color, so a point is also one of
 the marks that draw a border. `size` is the radius in pixels, and
 `border_color` and `border_size` give that border its own color and width.
 ggplot2's `size` uses a different unit, so the same number gives a point of a
-different size: ggplot2's `size = 3` is close to gog's `size = 5.25`. The
-[phrasebook](../phrasebook.qmd#translations) gives the rule for converting a
-ggplot2 size.
+different size: ggplot2's `size = 3` is close to gog's `size = 5.25`. The ggplot2
+phrasebook gives the rule for converting a ggplot2 size, in its section
+[Translations](../phrasebook.qmd#translations).
 
 A point layer can take several settings at once:
 
@@ -867,18 +875,18 @@ border color black."*
 
 Each country is a black circle with no fill. The poorest countries are close
 together near the left edge, and where their circles overlap, every outline stays
-visible. In the same plot under [Basic usage](#basic-usage), filled dots cover
-each other there.
+visible. In the section [Basic usage](#basic-usage), the same countries are
+drawn as filled dots, and those dots cover each other.
 
 The outline of a hollow point can also be partly transparent. `opacity` fades what `color`
 paints, and `color = "none"` paints nothing, so gog refuses `opacity` on a
 hollow point. Put the transparency in the border's color instead. In
 `"#4682b44d"`, the first six hex digits are steelblue, and the last
-two, `4d`, make the outline 30% opaque. [Transparency in a hex
-value](../style.qmd#transparency-in-a-hex-value) shows how to find those two
-digits for any opacity.
+two, `4d`, make the outline 30% opaque. The section [Transparency in a hex
+value](../style.qmd#transparency-in-a-hex-value) shows how to find those
+two digits for any opacity.
 Here are all 1,704 rows of `gm_all`
-again, the table the [Opacity](#opacity) section drew at one opacity:
+again, which the section [Opacity](#opacity) drew at one opacity:
 
 ```{r}
 data(gm_all) + point + x(gdp) + y(life) +
@@ -892,17 +900,19 @@ border color #4682b44d and size 3."*
 Where many points pile up, the faint outlines add up to a darker area. The plot shows each point and the
 crowding at once. Neither this nor opacity moves a point off its measured value,
 which is why they, and not `jitter`, are the answers for a crowded scatterplot. On a categorical axis,
-`jitter` and `dodge` move points apart instead, as the [strip
-plot](#a-categorical-x-the-strip-plot) showed.
+`jitter` and `dodge` move points apart instead, as the section [A categorical x:
+the strip plot](#a-categorical-x-the-strip-plot) showed.
 
 `pattern` is not on the list. It sets the texture of a stroke or of a fill,
 and a glyph is neither. To separate groups by glyph,
-a point uses `shape` instead, and [What it refuses](#what-it-refuses) shows the
-refusal.
+a point uses `shape` instead, and the section
+[What it refuses](#what-it-refuses) shows the refusal.
 
-The [grid of every mark and every setting](../style.qmd#what-you-can-set) shows
-which other marks share this list. What a mark *maps* rather than sets is its
-row on the [grid of marks and channels](../combinations.qmd#marks-and-channels).
+The Setting vs mapping chapter has a grid of every mark and every setting, in
+its section [What you can set](../style.qmd#what-you-can-set). The grid shows
+which other marks share this list. The Combinations appendix has a second grid,
+in its section [Marks and channels](../combinations.qmd#marks-and-channels). A
+mark's row there shows what the mark *maps* rather than sets.
 
 ## What it refuses {#what-it-refuses}
 
@@ -949,10 +959,10 @@ in its row. When two dots cover each other, gog still draws both at their own
 values, one over the other. So `jitter` never moves a dot along a measured axis.
 To show overlapping points in a scatterplot, keep every point at its value and
 change how it is drawn. `style(opacity = )`, which the message suggests, makes
-overlap read as a darker area, as in the `gm_all` plot under
-[Opacity](#opacity). Hollow points, outlines with no fill, keep points that
-partly overlap visible. [What you can set](#what-you-can-set) draws `gm_all`
-this way, with a partly transparent outline. ggplot2's `geom_jitter()` moves
+overlap read as a darker area, as in the `gm_all` plot in the
+section [Opacity](#opacity). Hollow points, outlines with no fill, keep points
+that partly overlap visible. The section [What you can set](#what-you-can-set)
+draws `gm_all` this way, with a partly transparent outline. ggplot2's `geom_jitter()` moves
 points along both axes by a small random amount. gog moves them only along an
 axis that holds categories.
 
@@ -976,8 +986,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 ```
 
 The message suggests `border_color = "#4682b44d"` instead. In `"#4682b44d"` the
-transparency is part of the border's own color, as in the last plot under
-[What you can set](#what-you-can-set).
+transparency is part of the border's own color, as in the last plot of the
+section [What you can set](#what-you-can-set).
 
 The fifth refusal is `group` on points with no statistic and no `dodge`. On a `line`,
 `group` cuts one stroke into several. Points are not joined into a stroke, and
@@ -990,8 +1000,8 @@ data(gapminder_2007) + point + x(gdp) + y(life) + group(continent)
 ```
 
 gog accepts `group` on points only when a statistic or `dodge` is joined to
-them, as in [Splitting without color](#splitting-points-without-color). A scatterplot
-has no categorical axis for `dodge` to use, so the message offers the two channels
+them, as in the section [Splitting without color](#splitting-points-without-color).
+A scatterplot has no categorical axis for `dodge` to use, so the message offers the two channels
 that show the groups: map `continent` to `color` or `shape` instead.
 
 ## In short {#in-short}
@@ -1007,5 +1017,5 @@ seven glyphs, with the circle again for an eighth category. A transform such as
 
 The `point` mark draws each row as a separate glyph, and nothing joins one row
 to the next. When one column puts the rows in order, such as years, the change
-from one value to the next often matters most. [Line](line.qmd) joins the rows into one
-stroke that shows whether the value rose or fell.
+from one value to the next often matters most. The [Line](line.qmd) chapter
+joins the rows into one stroke that shows whether the value rose or fell.

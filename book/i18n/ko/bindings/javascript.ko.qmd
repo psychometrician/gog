@@ -55,7 +55,7 @@ console.log(render_svg(plot(data(gm), point, x(col.gdp), y(col.life))));
 
 ## `+` 대신 쓰는 쉼표 {#the-comma-is}
 
-gog의 문장은 단어를 늘어놓은 것이고, JavaScript에서는 이 단어를 함수의 인수(argument)로 늘어놓습니다. 쉼표는 인수를 구분하기만 하고, 단어는 `plot()`이 하나로 잇습니다. R에서 `+`로 단어를 잇는 것과 똑같습니다. 이름을 붙인 인수는 적는 방법이 다른데, 호출의 맨 끝에 둔 객체 하나에 넣습니다. 자세한 내용은 아래의 [이름을 붙인 인수를 다루는 부분](#a-named-argument-is-one-trailing-object)에서 설명합니다.
+gog의 문장은 단어를 늘어놓은 것이고, JavaScript에서는 이 단어를 함수의 인수(argument)로 늘어놓습니다. 쉼표는 인수를 구분하기만 하고, 단어는 `plot()`이 하나로 잇습니다. R에서 `+`로 단어를 잇는 것과 똑같습니다. 이름을 붙인 인수는 적는 방법이 다른데, 호출의 맨 끝에 둔 객체 하나에 넣습니다. 자세한 내용은 아래의 [이름을 붙인 인수는 맨 끝의 객체 하나에 적습니다](#a-named-argument-is-one-trailing-object) 부분에서 설명합니다.
 
 ```{r}
 #| echo: false
@@ -197,7 +197,7 @@ js_plot("plot(data(gapminder_2007), point, x(col.gdp, { scale: 'log', base: 2 })
 | 자연상수 *e* | `exp(1)` | `Math.E` |
 | 정해 둔 범주의 순서 | `factor(values, levels = c("Low", "High"))` | `ordered(values, ["Low", "High"])` |
 
-따라서 본문의 `x(life, limits = c(37.5, 87.5))`는 JavaScript에서 `x(col.life, { limits: [37.5, 87.5] })`이고, `legend = FALSE`는 `{ legend: false }`입니다. 범위의 한쪽 끝을 결측값으로 적으면, 축의 그쪽 끝은 데이터에 따라 정해집니다. 본문의 `y(sales, limits = c(100, NA))`는 JavaScript에서 `y(col.sales, { limits: [100, null] })`입니다. `ordered()`는 R의 `factor()`처럼 열에 든 범주의 순서를 정하는 함수이며, [데이터](../data.qmd#declaring-the-order-of-categories) 장에서 설명합니다. JavaScript에는 범주를 나타내는 형식(type)이 없으므로, 네 언어별 패키지 가운데 이 함수가 있는 것은 JavaScript 패키지뿐입니다.
+따라서 본문의 `x(life, limits = c(37.5, 87.5))`는 JavaScript에서 `x(col.life, { limits: [37.5, 87.5] })`이고, `legend = FALSE`는 `{ legend: false }`입니다. 범위의 한쪽 끝을 결측값으로 적으면, 축의 그쪽 끝은 데이터에 따라 정해집니다. 본문의 `y(sales, limits = c(100, NA))`는 JavaScript에서 `y(col.sales, { limits: [100, null] })`입니다. `ordered()`는 R의 `factor()`처럼 열에 든 범주의 순서를 정하는 함수이며, [범주의 순서 정하기](../data.qmd#declaring-the-order-of-categories) 부분에서 설명합니다. JavaScript에는 범주를 나타내는 형식(type)이 없으므로, 네 언어별 패키지 가운데 이 함수가 있는 것은 JavaScript 패키지뿐입니다.
 
 ## 데이터와 데이터 이름 {#the-table-and-its-name}
 
@@ -323,7 +323,7 @@ js_show(
 
 설치를 다룬 첫 부분을 빼면, 지금까지는 모두 문장을 쓰는 방법을 살펴보았습니다. 이 장의 나머지 부분에서는 웹 페이지에 그래프를 넣는 방법, 데이터베이스에서 데이터를 읽는 방법, 지도 파일을 읽는 방법, gog의 소스 코드에서 엔진을 빌드하는 방법을 다룹니다.
 
-`render_svg()`는 그래프를 SVG 문자열로 돌려줍니다. 이 문자열에는 그림만 들어 있습니다. 웹 페이지에 넣을 때는 `html_block()`을 씁니다. 이 함수는 같은 그림에 [모든 그래프 아래에 있는 버튼](../first-plot.qmd#the-boxes-under-every-plot)을 더해 돌려줍니다. 그래프에 따라서는, 브라우저에서 실행되도록 컴파일한 엔진의 복사본도 이 HTML에 함께 들어갑니다. 그래프를 돌리거나 브러시(brush)로 선택하면, 이 복사본이 그래프를 다시 그립니다. 엔진의 복사본이 필요한 그래프는 세 종류로, 정육면체 안의 그래프, 지구본 위의 그래프, 브러시를 적용한 그래프입니다. 이런 그래프는 [정육면체(space)](../space.qmd), [지구본(globe)](../globe.qmd), [선택](../selection.qmd) 장과, [네트워크(network)](../network.qmd) 장의 정육면체 그래프에서 볼 수 있습니다.
+`render_svg()`는 그래프를 SVG 문자열로 돌려줍니다. 이 문자열에는 그림만 들어 있습니다. 웹 페이지에 넣을 때는 `html_block()`을 씁니다. 이 함수는 같은 그림에 모든 그래프 아래에 있는 버튼을 더해 돌려줍니다([버튼과 카드](../first-plot.qmd#the-boxes-under-every-plot)). 그래프에 따라서는, 브라우저에서 실행되도록 컴파일한 엔진의 복사본도 이 HTML에 함께 들어갑니다. 그래프를 돌리거나 브러시(brush)로 선택하면, 이 복사본이 그래프를 다시 그립니다. 엔진의 복사본이 필요한 그래프는 세 종류로, 정육면체 안의 그래프, 지구본 위의 그래프, 브러시를 적용한 그래프입니다. 이런 그래프는 [정육면체(space)](../space.qmd), [지구본(globe)](../globe.qmd), [선택](../selection.qmd) 장과, [네트워크(network)](../network.qmd) 장의 정육면체 그래프에서 볼 수 있습니다.
 
 ```{r}
 #| echo: false
@@ -405,4 +405,4 @@ gog는 엔진을 다음 네 곳에서 이 순서대로 찾습니다. 첫째는 `
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-제6부의 네 장은 모두 문장을 적는 방법을 다루며, 어느 장에서도 문장의 뜻은 달라지지 않습니다. [맺음말](../afterword.qmd)에서는 여러분이 열흘 동안 해 볼 과제와, 이 프로젝트에 아직 남은 목표 하나를 이야기하며 책을 마칩니다.
+제6부의 네 장은 모두 문장을 적는 방법을 다루며, 어느 장에서도 문장의 뜻은 달라지지 않습니다. [맺음말](../afterword.qmd) 장에서는 여러분이 열흘 동안 해 볼 과제와, 이 프로젝트에 아직 남은 목표 하나를 이야기하며 책을 마칩니다.

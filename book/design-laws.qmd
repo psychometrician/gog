@@ -87,10 +87,9 @@ If a new user has to look up what a name means, it fails this law. `svg`,
 are the usual names of four file formats. So `render_svg()`, `save_svg()`,
 `save_png()`, `save_gif()` and `save_json()` keep them. The law covers gog's
 own names. How a binding writes a column, such as `col.gdp` in Python and
-JavaScript, is a spelling of that language, and
-[Python](bindings/python.qmd#a-column-is-written-col.gdp) explains it. The
-table pairs a name you may know from another library with the plain name gog
-uses:
+JavaScript, is a spelling of that language. The Python chapter explains it in
+its section [A column is written `col.gdp`](bindings/python.qmd#a-column-is-written-col.gdp). The table pairs a name you may know from
+another library with the plain name gog uses:
 
 | The name you may know | The plain name here |
 |---|---|
@@ -181,7 +180,7 @@ draws anything.
 
 The law's third line is about a second table. A `data()` written directly
 before a mark gives that mark its own table. Every other mark reads the plot's
-table, the one named first. [Data](data.qmd) draws both cases.
+table, the one named first. The [Data](data.qmd) chapter draws both cases.
 
 ## Law 5: Explicit Over Implicit {#law-5-explicit-over-implicit}
 
@@ -453,8 +452,8 @@ is the same view as `space(turn = 30)`, and gog draws it without comment.
 repeats every 360 degrees, so 390 is the same view as 30. A tilt stops at 90,
 where you look straight down, and past 90 the scene turns upside down, so gog
 refuses it. Taste never makes gog refuse a sentence,
-and gog enforces well-formedness with no exceptions. [Space](space.qmd) shows
-both sentences, and shows why one of them is refused.
+and gog enforces well-formedness with no exceptions. The [Space](space.qmd)
+chapter shows both sentences, and shows why one of them is refused.
 
 The engine will not judge, so here is the advice instead. gog exists so that
 you can describe a plot in clean, minimal syntax. It will let you combine
@@ -470,7 +469,7 @@ again. In `… + line + data(forecast) + point + area`, the `area` draws from th
 plot's table, not from `forecast`, and a reader who does not know the rule reads
 that sentence wrong. Writing `line + area` before `data(forecast)` draws the same
 plot and is easier to read. So the fix is a writing habit: write each mark next
-to the table it draws from. [Data](data.qmd) shows both orders.
+to the table it draws from. The [Data](data.qmd) chapter shows both orders.
 
 ## Law 9: Universal Transcription {#law-9-universal-transcription}
 
@@ -517,10 +516,11 @@ obvious. An SVG is a text file, so two of them can be compared byte for byte.
 That is how the book checks that the four bindings draw the same plots. A test
 draws nearly every plot sentence in this book again in Python, Julia and
 JavaScript, and the four files must match exactly. The few it leaves out, such
-as R's pipe, are listed in [The host language](parts/bindings.qmd). Comparing pictures instead would mean comparing
-colored dots, and those dots change with the version of whatever drew them. An
-exact test would become an approximate one, and a small disagreement between
-two languages could be mistaken for a rounding difference.
+as R's pipe, are listed in [Part VI, The host language](parts/bindings.qmd).
+Comparing pictures instead would mean comparing colored dots, and those dots
+change with the version of whatever drew them. An exact test would become an
+approximate one, and a small disagreement between two languages could be
+mistaken for a rounding difference.
 
 The fourth is motion. A `play` animation is written into the same file as the
 plot, using SVG's own timing elements. A time-lapse is one picture that moves,
@@ -545,9 +545,9 @@ those five decisions are made in one shared part of the code that both use.
 
 Raster output, a picture stored as a grid of colored dots such as a PNG file,
 comes from converting the SVG rather than from a second renderer.
-`render_svg()`, described in [Functions around the
-grammar](utilities.qmd#render_svg), returns the plot as ordinary text. It has
-the same name in all four languages:
+[`render_svg()`](utilities.qmd#render_svg) returns the plot as ordinary text,
+and the [Functions around the grammar](utilities.qmd) appendix describes it. It
+has the same name in all four languages:
 
 ```{r}
 #| echo: false
@@ -620,8 +620,8 @@ face.
 An `area` or a `ribbon`, a **curve fill** whose edge is a data curve, takes the
 fill textures, because a region can be textured. It takes no *border*, because its edge is a data curve, which already
 *is* a `line` (`area + line`, `line * bounds`) and can do more than any border.
-The class decides which settings a mark takes, not the individual mark, and
-[Setting vs mapping](style.qmd) shows which marks take each setting.
+The class decides which settings a mark takes, not the individual mark, and the
+[Setting vs mapping](style.qmd) chapter shows which marks take each setting.
 
 This prevents one particular surprise: you learn a setting on one mark, then
 find it missing on another mark of the same class for no reason you can see. A setting written

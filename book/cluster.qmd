@@ -14,13 +14,13 @@ that new branch as one item, and joins the closest two again. It repeats until
 one tree holds every leaf. The finished tree is called a **dendrogram**. gog has
 no mark with that name: `path` draws it, with the `cluster` transform.
 
-[Composition](composition.qmd#a-clustered-panel-decides-the-order) drew this tree
-above a tile plot. This chapter shows how it is built, uses it to order a
-[tile plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot), and then
-puts the two together as a clustered heatmap. `nutrients` holds one row per pair
-of food and nutrient. There are eight everyday foods, and each one is measured
-on five nutrients, roughly per 100 grams of food: protein, fat, carbs and fiber
-in grams, and iron in milligrams:
+This tree was drawn above a tile plot in the section [A clustered panel decides
+the order](composition.qmd#a-clustered-panel-decides-the-order). This chapter shows how it is built, uses it to order a [tile
+plot](marks/zone.qmd#cells-the-axes-already-made-the-tile-plot), and then puts
+the two together as a clustered heatmap. `nutrients` holds one row per pair of
+food and nutrient. There are eight everyday foods, and each one is measured on
+five nutrients, roughly per 100 grams of food: protein, fat, carbs and fiber in
+grams, and iron in milligrams:
 
 ```{r}
 #| echo: false
@@ -70,7 +70,7 @@ and rice and oats join just above them. Almonds join at the greatest distance of
 all, so almonds are the food least like the rest.
 
 The transform writes the distances into a column called `distance`, as `bin`
-writes `count` and `flow` writes `name`. [Columns a transform
+writes `count` and `flow` writes `name`. The section [Columns a transform
 writes](transforms.qmd#columns-a-transform-writes) lists them all. Name
 `distance` in `y()` when you want to change the distance axis, for example to set its range
 with `limits`. Here the axis runs from 0 to 60, a round number above the last
@@ -209,20 +209,19 @@ its distance on `y`, and the tile plot draws `nutrient` there. One plot has only
 one `y`, so the tree cannot be a layer of the tile plot, and it is drawn as a
 plot of its own. The tree on the right is a plot of its own for the same reason:
 it draws its distance on `x`, where the tile plot draws `food`. The plots align because they share
-axes, as the marginal plot in [Composition](composition.qmd#the-marginal-plot)
-does. A second rule from
-[that chapter](composition.qmd#a-clustered-panel-decides-the-order) sets the
-order of each shared axis: a shared categorical axis takes the order a clustered
-panel computed for it. The tile plot under the top tree carries no `cluster` of
-its own. It
-is the same plain tile plot drawn earlier in this chapter, without its title.
-A legend is on the right unless you move it, which would put it between the
-tiles and the tree on the right. `theme(legend = "bottom")` puts it under the
-tiles, so that tree is next to the tiles it orders. `background = "white"` in
-each tree's `theme()` draws the trees on white instead of gray, so they read as
-part of the tile plot ([Axes, legends, gridlines and the
-frame](style.qmd#axes-legends-gridlines-and-the-frame)). The tile plot takes its column order
-from the tree above and its row order from the tree on the right.
+axes, as the plots in the section
+[The marginal plot](composition.qmd#the-marginal-plot) do. A second rule sets
+the order of each shared axis: a shared categorical axis takes the order a
+clustered panel computed for it. This rule comes from the section [A clustered
+panel decides the order](composition.qmd#a-clustered-panel-decides-the-order). The tile plot under the top tree carries no `cluster` of its
+own. It is the same plain tile plot drawn earlier in this chapter, without its
+title. A legend is on the right unless you move it, which would put it between
+the tiles and the tree on the right. `theme(legend = "bottom")` puts it under
+the tiles, so that tree is next to the tiles it orders. `background = "white"`
+in each tree's `theme()` draws the trees on white instead of gray, so they read
+as part of the tile plot ([Axes, legends, gridlines and the
+frame](style.qmd#axes-legends-gridlines-and-the-frame)). The tile plot takes its
+column order from the tree above and its row order from the tree on the right.
 
 ```{r}
 (data(nutrients) + path * cluster(amount, over = nutrient) + x(food) +
@@ -243,7 +242,8 @@ first join: that join shows which food, or which group of foods, the column's
 food is most like. The tree on the right swaps food and nutrient: its leaves
 are the five nutrients, and each nutrient's profile is its amount in the eight
 foods. Iron and fiber join first, because both are small amounts in most foods,
-the effect of measuring without normalizing, described in [The tree](#the-tree).
+the effect of measuring without normalizing, described in the section
+[The tree](#the-tree).
 
 ## The circular tree {#the-circular-tree}
 
@@ -282,8 +282,8 @@ rim, and almonds join the other seven foods near the center.
 
 ## What cluster refuses {#what-cluster-refuses}
 
-The tree decides the order of the leaf axis. You saw `order()` in
-[Ordering bars](marks/bar.qmd#ordering-bars), where it sorted the categories
+The tree decides the order of the leaf axis. You saw `order()` in the
+section [Ordering bars](marks/bar.qmd#ordering-bars), where it sorted the categories
 along an axis, and you may want to write it here
 as well. An axis can hold only one order. `order()` sorts by a column, `cluster`
 derives an order from the tree, and writing both is a contradiction:
@@ -387,5 +387,5 @@ rows for one profile entry.
 ## What comes next {#what-comes-next}
 
 `cluster` orders an axis, and every plot in this chapter uses two positions.
-[Space](space.qmd) adds a third, `z`, and draws the marks inside a cube you can
-turn.
+The [Space](space.qmd) chapter adds a third, `z`, and draws the marks inside a
+cube you can turn.

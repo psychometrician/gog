@@ -222,11 +222,11 @@ data(titanic) + bar * sum + y(class) + x(people) + color(survived) +
 
 숨진 사람은 승무원(Crew)이 673명으로 가장 많았습니다. 살아남은 사람이 숨진 사람보다 많은 등급(class)은 1등석(1st)뿐입니다. 1등석에서는 203명이 살아남고 122명이 숨졌습니다. 0의 왼쪽 눈금(tick)에는 -600, -400, -200이 적혀 있습니다. 숨진 사람의 수를 음수로 바꾸어 그렸기 때문입니다.
 
-등급마다 `survived`의 값이 같은 행이 4개씩 있습니다. `sex`와 `age`의 조합마다 하나씩입니다. `color(survived)`를 쓰면 등급마다 행이 살아남은 사람과 숨진 사람으로 나뉩니다. 나뉜 두 쪽의 `people`을 `sum`으로 각각 더하므로, 등급마다 0의 양쪽에 막대가 하나씩 그려집니다. population pyramid도 `y`에 연령대를 놓고 두 도시의 인구를 그린 back-to-back bar chart입니다. 이 그래프는 여러 집단 장에서 그렸으며, gog가 축에 빼기 부호를 그대로 적는 이유도 같은 곳에서 설명했습니다([population pyramid는 어떻게 그릴까요?](groups.qmd#where-does-a-population-pyramid-come-from)). 자세히 다루는 장: [막대(bar)](../marks/bar.qmd#negative-values).
+등급마다 `survived`의 값이 같은 행이 4개씩 있습니다. `sex`와 `age`의 조합마다 하나씩입니다. `color(survived)`를 쓰면 등급마다 행이 살아남은 사람과 숨진 사람으로 나뉩니다. 나뉜 두 쪽의 `people`을 `sum`으로 각각 더하므로, 등급마다 0의 양쪽에 막대가 하나씩 그려집니다. population pyramid도 `y`에 연령대를 놓고 두 도시의 인구를 그린 back-to-back bar chart입니다. 이 그래프는 [population pyramid는 어떻게 그릴까요?](groups.qmd#where-does-a-population-pyramid-come-from) 레시피에서 그렸으며, gog가 축에 빼기 부호를 그대로 적는 이유도 그 부분에서 설명했습니다. 자세히 다루는 장: [막대(bar)](../marks/bar.qmd#negative-values).
 
 ## 이 장에서 거부하는 문장 {#what-this-section-refuses}
 
-앞에서는 연속형(continuous) 열인 `gap`을 `color`에 매핑하고 `blue_red`를 썼습니다([색으로도 거리를 나타낼 수 있을까요?](#can-the-color-show-the-distance-too)). 이 팔레트(palette)는 연속형 열에 쓰는 발산형 색 램프입니다. `side`는 Above와 Below라는 값이 든 범주형 열입니다. `side`를 `color`에 매핑하고 `blue_red`를 쓴 문장은 gog가 거부합니다.
+앞의 [색으로도 거리를 나타낼 수 있을까요?](#can-the-color-show-the-distance-too) 레시피에서는 연속형(continuous) 열인 `gap`을 `color`에 매핑하고 `blue_red`를 썼습니다. 이 팔레트(palette)는 연속형 열에 쓰는 발산형 색 램프입니다. `side`는 Above와 Below라는 값이 든 범주형 열입니다. `side`를 `color`에 매핑하고 `blue_red`를 쓴 문장은 gog가 거부합니다.
 
 ```{r}
 #| error: true

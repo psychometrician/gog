@@ -23,9 +23,10 @@ The hierarchy's levels can run two ways, and the parameter `cross` chooses
 between them. **Nested** is the default, `cross = FALSE`. Every level divides the same axis,
 and the other axis adds one band per level. On a flat plot, nested levels draw the **icicle
 chart**: one row of rectangles for each level, with each rectangle over the part
-it belongs to ([Zone](marks/zone.qmd#transforms-it-takes) draws one). The name
-comes from the usual drawing, where each level hangs below the one above it,
-like icicles from a roof. gog draws the first level at the bottom, and
+it belongs to (the Zone chapter's section
+[Transforms it takes](marks/zone.qmd#transforms-it-takes) draws one). The name comes from the usual drawing,
+where each level hangs below the one above it, like icicles from a roof. gog
+draws the first level at the bottom, and
 [`reverse`](scales.qmd#reverse-an-axis-from-high-to-low) draws it at the top. In
 [`polar()`](polar.qmd) each band becomes a ring, which is the sunburst, and that
 chapter works it through in full.
@@ -71,7 +72,8 @@ x is people, color by mode."*
 names the large groups, and `mode` the groups inside each city. `cross = TRUE`
 crosses the two levels, so `city` divides the width and `mode` divides the
 height inside each city's column. In this table `mode` can hold the large groups
-instead, and [Crossed or nested?](#crossed-or-nested) draws that mosaic.
+instead, and the section [Crossed or nested?](#crossed-or-nested) draws that
+mosaic.
 
 The plot shows two variables, one in each direction. A column's *width* is that
 city's share of everyone surveyed, its row total in the table above, so Ashford's column is three times as wide as
@@ -133,7 +135,8 @@ How do you write a mode's name inside every one of them? Add a
 `label(name)`. The `commutes` table has no `name` column. `partition` writes
 each node's own name into a new column, `name`, the way `bin` writes its counts
 into a new column, `count`. The text layer reads that column, like any column of
-the table. [Columns a transform writes](transforms.qmd#columns-a-transform-writes)
+the table. The
+section [Columns a transform writes](transforms.qmd#columns-a-transform-writes)
 lists every column a transform adds. Both layers read the same computation, so
 each name is written in its own cell:
 
@@ -257,8 +260,8 @@ icicle chart shows how the whole splits into parts.
 
 Crossed levels are symmetric: each mode appears in every city, so either column
 can hold the groups inside the other. Both orders are correct, and which one to
-name first depends on your question. The first mosaic, from
-[The mosaic](#the-mosaic), is drawn again here. Its sentence names `city` first,
+name first depends on your question. The first mosaic, from the
+section [The mosaic](#the-mosaic), is drawn again here. Its sentence names `city` first,
 so each column shows how one city's people get to work:
 
 ```{r}
@@ -314,7 +317,8 @@ also text derived by partition through group and item, label by name, with angle
 
 Each group's items are drawn above it, and their widths add up to the group's
 width. Many items are narrow, so `style(angle = 90)` turns their names upright
-([Text](marks/text.qmd#turning-a-label) explains the setting).
+(the section [Turning a label](marks/text.qmd#turning-a-label) explains the
+setting).
 
 With `cross = TRUE`, gog still draws this table:
 
@@ -503,9 +507,9 @@ A mosaic looks like a treemap. Both divide a panel into rectangles, and in both
 a rectangle's area is its count or its amount. Both are built in the same way,
 too: divide the panel, then divide each part again.
 
-gog draws a treemap in the `nest()` space, which
-[Grammar](grammar.qmd#spaces-the-surface-a-plot-is-drawn-on) listed among the
-spaces as rectangles inside rectangles. Here is the `spending` table as a
+gog draws a treemap in the `nest()` space, which is described as rectangles
+inside rectangles in the section [Spaces: the surface a plot
+is drawn on](grammar.qmd#spaces-the-surface-a-plot-is-drawn-on). Here is the `spending` table as a
 treemap, with its groups and their items. The icicle chart above drew the same
 table:
 
@@ -522,7 +526,8 @@ group, `y(amount)` gives the bar its size, and `color(item)` splits it into one
 part for each item. `nest()` then packs each bar into a region of the panel
 instead of drawing it along an axis, so the place becomes a region and the size
 becomes its area. Neither `x` nor `y` draws an axis, although the sentence binds
-both ([`x` and `y` in a packing](nest.qmd#x-and-y-in-a-packing) says why).
+both (the section [`x` and `y` in a packing](nest.qmd#x-and-y-in-a-packing) says
+why).
 With the positions swapped, as `x(amount) + y(group)`, the sentence draws the
 same treemap, because a packing's directions mean nothing.
 
@@ -559,21 +564,22 @@ band for each level. The table sets the three side by side:
 | Its sentence | `zone * partition(a, b, cross = TRUE) + x(n)` | `zone * partition(a, b) + x(n)` | `bar * sum + x(a) + y(n) + color(b) + nest()` |
 
 Draw a mosaic when the levels are crossed and the question is whether one column
-depends on another. Unlike the stacked bars filled to 1 in
-[The mosaic](#the-mosaic), its widths show how many people each city has, and
+depends on another. Unlike the stacked bars filled to 1 in the
+section [The mosaic](#the-mosaic), its widths show how many people each city has, and
 its sides name the levels. It needs few categories in each level, because each
 category is named on a side. Past three levels, draw the next one as a facet, as
-in [More than two levels](#more-than-two-levels). With `* proportion`, each
+in the section [More than two levels](#more-than-two-levels). With `* proportion`, each
 panel then shows the pattern within its group, but no longer which group is
 larger.
 
 Draw an icicle chart when the levels are nested. It reads any number of levels,
 even one that only some items have, like `detail`
-([Polar](polar.qmd#the-sunburst-depth-is-the-radius) draws it). Its parts are
+(the section [The sunburst: depth is the
+radius](polar.qmd#the-sunburst-depth-is-the-radius) draws it). Its parts are
 compared by length, which the eye judges more accurately than area. Its weakness
 is that it divides only one direction, so with many parts the small ones become
-very narrow. The budget in [Crossed or nested?](#crossed-or-nested) shows this:
-its items' names had to be turned upright.
+very narrow. The budget shows this weakness in the section [Crossed or
+nested?](#crossed-or-nested): its items' names had to be turned upright.
 
 Draw a treemap when there are many parts and the question is which of them are
 the largest. It divides both directions, so even a small part still has a region
@@ -599,8 +605,9 @@ must be a categorical column, not a continuous one. Second, a row may end before
 the last level, but it may not skip a level. In `spending`, Rent has no `detail`
 and ends at its item, which is allowed. A row with a `detail` but no `item` is
 refused, because a detail has to be part of an item. Third, a group may not have
-an amount of its own as well as groups inside it. In the `mixed` table of
-[Polar](polar.qmd#what-a-tree-lets-the-grammar-check), Housing has 50 of its own
+an amount of its own as well as groups inside it. In the `mixed` table of the
+section
+[What a tree lets the grammar check](polar.qmd#what-a-tree-lets-the-grammar-check), Housing has 50 of its own
 and holds Rent, with 980. Housing's width can then be read as 980 or as 1,030,
 so gog refuses rather than guess. `partition` also refuses a weight that is not
 a column of numbers, a weight below zero, and a weight bound to both `x` and
@@ -620,6 +627,6 @@ chart and the treemap, and showed the hierarchies `partition` refuses.
 
 ## What comes next {#what-comes-next}
 
-A partition divides a whole into parts that stay where they are. [Flow](flow.qmd)
-draws amounts that move: it carries each one through a series of stages, read
-from the table's own columns.
+A partition divides a whole into parts that stay where they are. The
+[Flow](flow.qmd) chapter draws amounts that move, each carried through a series
+of stages read from the table's own columns.
