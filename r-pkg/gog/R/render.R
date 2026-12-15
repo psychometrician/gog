@@ -1017,10 +1017,12 @@ interactive_block <- function(gog, id, assets = find_wasm_assets(), svg = NULL) 
 
   # **Can the page read the row under the pointer?** The engine says, in the
   # drawing: a panel whose marks stand at their own values carries a frame marked
-  # `data-gog-place="row"` when the drawing was asked for one (`html_of()`), and
-  # only while the table is short enough to carry. Asked of the drawing rather
-  # than worked out here, so the rule lives in the engine alone.
-  readable <- !is.null(svg) && grepl('data-gog-place="row"', svg, fixed = TRUE)
+  # `data-gog-place="row"` when the drawing was asked for one (`html_of()`), one
+  # whose marks `jitter`, `dodge`, `stack` or `repel` moved is marked `moved` and
+  # carries where each was drawn, and both only while the table is short enough
+  # to carry. Asked of the drawing rather than worked out here, so the rule lives
+  # in the engine alone.
+  readable <- !is.null(svg) && grepl('data-gog-place="(row|moved)"', svg)
   request_json <- function() {
     frames <- mapply(resolve_query, gog$data_frames, names(gog$data_frames),
                      SIMPLIFY = FALSE)

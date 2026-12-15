@@ -935,9 +935,10 @@ it shows the values of that mark's row. The card lists the columns the plot
 draws, and nothing else from your table. A column that only `facet` names is not
 on it.
 
-This needs no `brush`. The card appears on a `point`, a `text` label, a `bar`
-or a `zone` tile drawn with no transform. On a bar or a tile, it appears
-anywhere on the rectangle. [Where no card
+This needs no `brush`. The card appears on any `point`, `text` label, `bar` or
+`zone` tile drawn at its row's values. It also appears on points moved by
+`jitter` or `dodge`, labels moved by `dodge`, `stack` or `repel`, and bars moved
+by `dodge` or `stack`. On a bar or a tile, it appears anywhere on the rectangle. [Where no card
 appears](#where-the-page-cannot-find-a-row) lists the plots that show no card,
 and says why. Here is a scatter with no brush in its sentence. It uses the
 `gapminder_2007` table, shown at [the top of this chapter](#title-block-header):
@@ -1071,6 +1072,22 @@ In the web edition, click a point to leave a stamp: its card lists `country` and
 `population` too. `show rows` opens the row table of the 33 selected countries,
 with the same two columns after the bound ones.
 
+`card` works on a moved mark too. Here `jitter` spreads each continent's points
+sideways so that fewer of them cover each other, and the card shows each
+point's country:
+
+```{r}
+data(gapminder_2007) + point * jitter + x(continent) + y(life) +
+  card(country)
+```
+
+*"Given gapminder 2007: points derived by jitter, x is continent, y is life,
+with country on the card."*
+
+In the web edition, rest the pointer on a point. The card shows its
+`continent`, `life` and `country`. The card appears beside the point where
+`jitter` moved it, not at the middle of the continent's slot.
+
 If `card` repeats a column the sentence already names, the card lists it once.
 A row with a missing value in a column that `card` names is still drawn, and its
 card shows that column's name with no value beside it.
@@ -1134,21 +1151,24 @@ values. `jitter` sets each point beside its value, `repel` moves each label
 away from the others, and a summary such as `bin` or `mean` draws one shape for
 many rows. As [What can be brushed](#what-can-be-brushed) showed, a layer like
 that either refuses the brush or is drawn whole beside a layer that draws the
-selection. The card then appears only on the other layer, whose marks are drawn
-at their rows' values. Bars set side by side with `dodge`, bars piled with `stack`
-under a brush gog accepts, and the bands of a flow show the selection, but their marks are not drawn at
-each row's own values. So no card appears on them, and a click stamps nothing.
+selection. A summary drawn whole shows no card. A layer of jittered points,
+swarmed points or repelled labels drawn whole still shows a card on each mark,
+because each mark shows one row. Bars moved by `dodge`, and by `stack` when gog
+accepts the brush, are different: they show the selection and the card. A click
+on one leaves a stamp. The bands of a flow show the selection too, but each band
+holds many rows. So a band shows no card, and a click on it stamps nothing.
 
-With a brush or without one, the card appears only on marks drawn at their own
-row's values. A plot drawn only by a summary, such as
+With a brush or without one, the card appears only on marks that each show one
+row. A plot drawn only by a summary, such as
 `bar * count` or `bar * mean`, shows none, because each bar summarizes many
-rows. A `line`, a `step`, a `path`, an `area` or a `box` draws one shape through
-many rows, so it shows none either. A `rule` has one position, and a card
-appears only where there are two, so it shows none. Neither does a layer under
-`jitter`, `dodge`, `stack` or `repel`, because each of those moves a mark away
-from its own value. Add a layer that draws each mark at its row's values, such
-as `point`, and the card appears on that layer's marks. In polar, in the cube,
-on a map and on a globe, no layer shows it.
+rows. A `line`, a `step`, a `path` or an `area` draws one shape through many
+rows, and a `box` draws one shape for many rows, so none of them shows a card
+either. Moving one with `stack` or `dodge` does not change that. A `rule` has
+one position, and a card appears only where there are two, so it shows none. A
+mark that `stack` or `dodge` moves needs both `x` and `y` too. So one pile drawn
+by `bar * stack` with no `x` shows no card. Add a layer that draws each mark at
+its row's values, such as `point`, and the card appears on that layer's marks.
+In polar, in the cube, on a map and on a globe, no layer shows it.
 
 One more limit is size. A plot whose table has more than 20,000 rows shows no
 card, unless it has `brush` or `card`. The plot itself is still drawn. Carrying all those rows makes the page much larger. [Your data on the page](#your-data-on-the-page) says what the page

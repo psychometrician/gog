@@ -186,10 +186,38 @@ pub fn layer_places_rows(layer: &Layer) -> bool {
     mark_takes_selection(&layer.mark) && layer.transforms.is_empty() && layer.bounds.is_none()
 }
 
+/// Does this layer draw one mark for each row, moved to a place only the engine
+/// knows, and does a page drawing write those places down?
+///
+/// The other half of [`layer_places_rows`] (ruled 2026-12-14). `jitter`, `dodge`,
+/// `stack` and `repel` move a row's mark without merging it with another, so the
+/// mark is still one row's. The page cannot work out where it went, since a
+/// jittered point's offset is seeded from its row and a swarmed one is placed by
+/// its neighbors, so the engine writes each mark's place beside the row's number
+/// when it draws for a page (`SvgRenderer::write_row_places`). The marks are the
+/// three whose writers do: a `point` under `jitter` or `dodge`, a `text` under
+/// `dodge`, `stack` or `repel`, and a `bar` under `dodge` or `stack`. No other
+/// pair of mark and collision modifier draws.
+///
+/// The layer reads the plot's own table, because that is the table the page
+/// carries and names a row from, and it binds both positions, because a `text`
+/// pile with one slot stands every label on the slot's one line.
+pub fn layer_shows_moved_rows(spec: &PlotSpec, layer: &Layer) -> bool {
+    matches!(layer.mark, Mark::Point | Mark::Text | Mark::Bar)
+        && layer.bounds.is_none()
+        && !layer.transforms.is_empty()
+        && layer.transforms.iter().all(is_collision_modifier)
+        && (layer.data.is_none() || layer.data == spec.data)
+        && spec.position_for(layer, &Channel::X).is_some()
+        && spec.position_for(layer, &Channel::Y).is_some()
+}
+
 /// The word a page reads off a plot's frame as `data-gog-place`: `None` where a
-/// pointer can find the row under it, otherwise why not. Two spaces move every
-/// mark by construction, a disc and a map, and a globe projects its two columns
-/// too; everything else is a question about the layers ([`why_not_placed`]).
+/// pointer can find the row under it at its values, `moved` where it finds it at
+/// the places the engine wrote for moved marks ([`layer_shows_moved_rows`]),
+/// otherwise why not. Two spaces move every mark by construction, a disc and a
+/// map, and a globe projects its two columns too; everything else is a question
+/// about the layers ([`why_not_placed`]).
 ///
 /// One function for the renderer, which writes the word, and for the `card`
 /// check, which refuses columns for a card no page can show (ruled 2026-12-04),
@@ -205,11 +233,13 @@ pub fn pointer_place(spec: &PlotSpec) -> Option<&'static str> {
 
 /// Why a reader's pointer cannot be answered on this plot, as one word.
 ///
-/// `None` means it can. The question is asked of the **plot** rather than of a
-/// layer, because one honest layer is enough: a jittered cloud under a `text`
-/// layer still has the text standing at each row's value, and a pointer landing
-/// there has found something real. So this reports a reason only when no layer
-/// places its rows at all, and the first layer's reason speaks for the rest.
+/// `None` means it can, at the rows' values, and `moved` that it can at the
+/// places the engine wrote for marks it moved. The question is asked of the
+/// **plot** rather than of a layer, because one honest layer is enough: a
+/// `text` layer standing at each row's value over a cloud of bars set side by
+/// side has found something real wherever the pointer lands on it. So this
+/// reports a reason only when no layer places its rows at all, and the first
+/// layer's reason speaks for the rest.
 ///
 /// The engine ships the word and not the sentence. It is the only side that
 /// knows a mark was moved away from its value; the page is the only side that
@@ -239,8 +269,32 @@ pub fn why_not_placed(spec: &PlotSpec) -> Option<&'static str> {
     if spec.layers.iter().any(places) {
         return None;
     }
+    // **A moved mark is found at the place the engine wrote for it** (ruled
+    // 2026-12-14). No layer stands at its rows' values, so the page must not work
+    // a place out from them, but a layer that moved its marks without merging
+    // them writes each one's place down, and the page reads a row there. A word
+    // of its own, so a page script older than the places reads it as a panel
+    // where no row can be found, which is what that page showed before.
+    if spec.layers.iter().any(|l| layer_shows_moved_rows(spec, l)) {
+        return Some("moved");
+    }
+    // What the first layer draws decides the word before what moved it, since a
+    // moved mark is found wherever its own layer could be (ruled 2026-12-14):
+    // `area * stack` is one shape through many rows, and `box * dodge` a summary,
+    // whatever `stack` and `dodge` did to them.
     spec.layers.first().map(|l| {
-        if l.transforms.contains(&Transform::Jitter) {
+        // Before `summary`: `bounds` is written as a transform, and a shape it
+        // places is one row, not a summary of many, which is what the page
+        // reads the word as.
+        if l.bounds.is_some() {
+            "bounds"
+        } else if l.transforms.iter().any(transform_collapses_rows) {
+            "summary"
+        } else if !mark_takes_selection(&l.mark) {
+            "mark"
+        // A mark of one row, moved, that writes no place: its layer reads a table
+        // of its own, or binds one position.
+        } else if l.transforms.contains(&Transform::Jitter) {
             "jitter"
         } else if l.transforms.contains(&Transform::Repel) {
             "repel"
@@ -248,13 +302,6 @@ pub fn why_not_placed(spec: &PlotSpec) -> Option<&'static str> {
             "dodge"
         } else if l.transforms.contains(&Transform::Stack) {
             "stack"
-        // Before `summary`: `bounds` is written as a transform, and a shape it
-        // places is one row, not a summary of many, which is what the page
-        // reads the word as.
-        } else if l.bounds.is_some() {
-            "bounds"
-        } else if !l.transforms.is_empty() {
-            "summary"
         } else {
             "mark"
         }

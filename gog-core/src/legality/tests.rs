@@ -94,20 +94,29 @@ fn kinds(d: &[Diagnostic]) -> Vec<DiagnosticKind> {
 // -----------------------------------------------------------------------
 
 /// The page re-derives positions rather than asking the picture, so it needs
-/// to be told when a mark does not stand at its own value. Every one of these
-/// moves a row somewhere the value alone does not predict.
+/// to be told when a mark does not stand at its own value. A collision modifier
+/// moves a row's mark without merging it, and the engine writes where it went,
+/// so the page finds it there (`moved`, ruled 2026-12-14); a statistic draws one
+/// shape for many rows, which no place can undo.
 #[test]
 fn a_moved_mark_is_reported_as_moved() {
-    for (t, why) in [
-        (Transform::Jitter, "jitter"),
-        (Transform::Dodge, "dodge"),
-        (Transform::Stack, "stack"),
-        (Transform::Mean, "summary"),
-        (Transform::Bin, "summary"),
+    for (mark, t, why) in [
+        (Mark::Point, Transform::Jitter, "moved"),
+        (Mark::Point, Transform::Dodge, "moved"),
+        (Mark::Bar, Transform::Stack, "moved"),
+        (Mark::Bar, Transform::Dodge, "moved"),
+        (Mark::Text, Transform::Repel, "moved"),
+        (Mark::Point, Transform::Mean, "summary"),
+        (Mark::Point, Transform::Bin, "summary"),
+        (Mark::Area, Transform::Stack, "mark"),
     ] {
-        let spec = base().layer(Layer::new(Mark::Point).transform(t.clone()));
-        assert_eq!(why_not_placed(&spec), Some(why), "{t:?}");
+        let spec = base().layer(Layer::new(mark.clone()).transform(t.clone()));
+        assert_eq!(why_not_placed(&spec), Some(why), "{mark:?} * {t:?}");
     }
+    // The page reads a row of the plot's own table, so a moved layer on a table
+    // of its own writes no place and keeps its word.
+    let own = base().layer(Layer::new(Mark::Point).transform(Transform::Jitter).data("u"));
+    assert_eq!(why_not_placed(&own), Some("jitter"));
 }
 
 /// A mark that draws one shape through many rows has no single row under a
@@ -15523,8 +15532,22 @@ fn card_is_refused_only_where_no_page_could_show_it() {
         && refused[0].contains("such as `point`"), "{refused:?}");
     assert!(fatal(&line.clone().layer(Layer::new(Mark::Point))).is_empty());
 
-    let jitter = base().layer(Layer::new(Mark::Point).transform(Transform::Jitter)).card(&["country"]);
-    assert!(fatal(&jitter).iter().any(|m| m.contains("`jitter` moves each mark")), "{:?}", fatal(&jitter));
+    // A jittered point is found where the engine wrote it, so its card takes
+    // columns (ruled 2026-12-14). A `stack` that writes no place, a share-of-total
+    // pile with no `x`, says why, and an area piled by `stack` is refused for
+    // being one shape through many rows, not for the pile.
+    let jitter = PlotSpec::new().data("t").x("country").y("life")
+        .layer(Layer::new(Mark::Point).transform(Transform::Jitter)).card(&["gdp"]);
+    assert!(fatal(&jitter).is_empty(), "{:?}", fatal(&jitter));
+    let pile = PlotSpec::new().data("t").y("life")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Stack).encode(Channel::Color, "country"))
+        .card(&["gdp"]);
+    assert!(fatal(&pile).iter().any(|m| m.contains("`stack` moves each mark")
+        && m.contains("binds both `x` and `y`")), "{:?}", fatal(&pile));
+    let area = base().layer(Layer::new(Mark::Area).transform(Transform::Stack)
+        .encode(Channel::Color, "country")).card(&["country"]);
+    assert!(fatal(&area).iter().any(|m| m.contains("an `area` draws one shape through many rows")),
+        "{:?}", fatal(&area));
 
     // A plot drawn by rules alone stands at its rows' values on one axis only, and
     // the page needs both to find a row, so it shows no card (ruled 2026-12-08).

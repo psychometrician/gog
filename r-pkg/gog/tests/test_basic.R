@@ -5808,6 +5808,30 @@ local({
   cat("PASS: a plain plot names the row under the pointer, and carries only what it names\n")
 })
 
+# --- a moved mark names the row under the pointer -------------------------------
+# (ruled 2026-12-14) A mark `jitter`, `dodge`, `stack` or `repel` moved stands
+# where only the engine knows, so a page drawing writes where each one went and
+# marks the frame `moved`, and the block carries the table as it does for marks
+# at their values. `card()` is accepted there, and a saved file stays the same
+# bytes, with no frame and no place.
+local({
+  t <- data.frame(g = c("a", "a", "b", "b"), s = c("p", "q", "p", "q"),
+                  v = c(1, 2, 3, 4), u = c(4, 1, 3, 2), name = c("wren", "xena", "yuri", "zane"))
+  for (p in list(data(t) + point * jitter + x(g) + y(v),
+                 data(t) + point * dodge + x(g) + y(v),
+                 data(t) + bar * stack + x(g) + y(v) + color(s),
+                 data(t) + bar * dodge + x(g) + y(v) + color(s),
+                 data(t) + text * repel + x(u) + y(v) + label(name))) {
+    block <- gog:::html_of(p + card(name))
+    stopifnot(grepl('mountReadout("gog-', block, fixed = TRUE),
+              grepl('data-gog-place="moved"', block, fixed = TRUE),
+              grepl("data-gog-at=", block, fixed = TRUE),
+              grepl('"xena"', block, fixed = TRUE))
+    stopifnot(!grepl("data-gog-", render_svg(p), fixed = TRUE))
+  }
+  cat("PASS: a moved mark names the row under the pointer, and a saved file is unchanged\n")
+})
+
 # --- card(): more columns on the card, and nothing drawn ------------------------
 # (ruled 2026-12-04) The columns `card()` names travel to the page after the bound
 # ones, and a still picture is the same bytes. The request is parsed rather than

@@ -4,6 +4,29 @@ All four packages share one version number and are released together: `gog` on
 CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 `grammar-of-graphics` on npm. A version means the same grammar in every one.
 
+## 0.6.7 (unreleased)
+
+### Added
+
+- **A card on a mark that `jitter`, `dodge`, `stack` or `repel` moves.** On a
+  web page, the pointer now shows a row's card on a point moved by `jitter` or
+  `dodge`, a label moved by `dodge`, `stack` or `repel`, and a bar moved by
+  `dodge` or `stack`. The card appears where the mark is drawn, and anywhere on
+  a bar. `card()` is accepted on these plots, so
+  `data(gapminder_2007) + point * jitter + x(continent) + y(life) + card(country)`
+  shows the country of each point. On a brushed plot, a click on a dodged or
+  stacked bar leaves a stamp. A saved SVG or PNG file is unchanged, and a brush
+  on a jittered, swarmed or repelled layer is still refused.
+
+### Changed
+
+- **The refusals of `card()` on stacked and dodged marks give a new reason.**
+  `area * stack` with `card()` was refused because "`stack` moves each mark".
+  Now the message says that an `area` draws one shape through many rows. For
+  `box * dodge`, it says that the box draws one shape for many rows. For a
+  `bar * stack` pile with no `x()`, it says that the page finds a moved mark
+  only on a layer that binds both `x` and `y`.
+
 ## 0.6.6 (2026-12-13)
 
 ### Added

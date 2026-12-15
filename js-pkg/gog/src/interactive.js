@@ -892,6 +892,13 @@ export function attachBrush(engine, container, request, options = {}) {
   // against a picture that moved it is not a near miss: the reader gets a
   // plausible row at a plausible position and no way to tell.
   //
+  // A moved mark is the one case the engine can answer outright, since each
+  // still stands for one row: it writes where it drew each one
+  // (`data-gog-rows`, ruled 2026-12-14), the panel says `moved`, and
+  // `nearestRow` reads those places instead of working them out. That is the
+  // one place in the picture that carries a row number, and only a drawing for
+  // a page writes it; a saved file is the same as before.
+  //
   // Two more filters answer the same question about *which* rows this panel
   // drew. A faceted plot is one plot over one table, and a played plot holds
   // every moment in the document at once, so without them the table on the page

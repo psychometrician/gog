@@ -972,6 +972,13 @@ export const REACH = 14;
  * reason `placeOn` is: it is arithmetic over the table and the panel, so a test
  * can watch it be wrong without a pointer or a page.
  *
+ * A mark that `jitter`, `dodge`, `stack` or `repel` moved is not at its row's
+ * values, so no arithmetic finds it. The engine writes where each one went
+ * beside the panel (`data-gog-rows`), and those places are read as they stand
+ * (ruled 2026-12-14): a dot or a label is its place, a bar its rectangle. A
+ * panel of moved marks alone says `moved`, and one with a mark at its values
+ * as well still says `row`, so both kinds are found on it.
+ *
  * The table on the page holds more than the panel drew, and each filter below
  * removes one kind of row that is not on the picture: a row of another cell, of
  * another facet or moment, with a gap the engine dropped, or cut by `limits`.
@@ -984,7 +991,11 @@ export const REACH = 14;
 export function nearestRow(panel, at, req, now = null) {
   // The engine could not promise a position, so there is no honest answer to
   // give. The bar says why the first time a reader asks.
-  if (panel.place !== "row" || !at || !panel.x || !panel.y) return null;
+  const moved = panel.moved ?? new Map();
+  const byValue = panel.place === "row";
+  if (!(byValue || (panel.place === "moved" && moved.size)) || !at || !panel.x || !panel.y) {
+    return null;
+  }
   let best = null;
   for (const plot of eachPlot(req.spec)) {
     const df = req.data?.[plot.data];
@@ -1035,30 +1046,74 @@ export function nearestRow(panel, at, req, now = null) {
     const inside = (px, py) =>
       px >= panel.x0 - 0.5 && px <= panel.x1 + 0.5 &&
       py >= panel.y0 - 0.5 && py <= panel.y1 + 0.5;
-    const placed = [];
-    for (let i = 0; i < n; i++) {
-      if (!drew(i)) continue;
-      const px = placeOn(panel.x, get(panel.x.field, i));
-      const py = placeOn(panel.y, get(panel.y.field, i));
-      if (px === null || py === null || !inside(px, py)) continue;
-      placed.push([i, px, py]);
-    }
-    const shape = shapeOf(plot, panel, df, placed);
-    for (const [i, px, py] of placed) {
-      // How far the pointer is from the row's place, and from its mark. The
-      // two differ only on a bar or a tile, and the first breaks a tie between
-      // two marks the pointer is inside, such as two bars of one category.
+    // How far the pointer is from the row's place, and from its mark. The two
+    // differ only on a bar or a tile, and the first breaks a tie between two
+    // marks the pointer is inside, such as two bars of one category.
+    const consider = (i, px, py, d) => {
       const e = (px - at.x) ** 2 + (py - at.y) ** 2;
-      const d = shape ? shape.distance(px, py, at) : e;
+      if (d === null) d = e;
       if (best === null || d < best.d || (d === best.d && e < best.e)) {
         best = { d, e, px, py, row: named.map((f) => [f, get(f, i)]),
                  // The same row written as the plot writes it: a stated format,
                  // a date. The card shows this one; `row` keeps the stored values.
                  shown: named.map((f) => [f, writeValue(get(f, i), formatFor(plot, f), df.dates?.[f])]) };
       }
+    };
+    if (byValue) {
+      const placed = [];
+      for (let i = 0; i < n; i++) {
+        if (!drew(i)) continue;
+        const px = placeOn(panel.x, get(panel.x.field, i));
+        const py = placeOn(panel.y, get(panel.y.field, i));
+        if (px === null || py === null || !inside(px, py)) continue;
+        placed.push([i, px, py]);
+      }
+      const shape = shapeOf(plot, panel, df, placed);
+      for (const [i, px, py] of placed) consider(i, px, py, shape ? shape.distance(px, py, at) : null);
+    }
+    // Where the engine drew each moved mark, numbered in this plot's table. A
+    // played panel holds every moment's places, and `drew` keeps the moment on
+    // show. A bar's place is the end of the bar, and its rectangle follows: `x
+    // y` of its corner, then its width and height.
+    for (const [i, px, py, rx, ry, w, h] of moved.get(plot.data) ?? []) {
+      if (!(i < n) || !drew(i) || !inside(px, py)) continue;
+      const d = w === undefined ? null
+        : outside(at.x, rx, rx + w) ** 2 + outside(at.y, ry, ry + h) ** 2;
+      consider(i, px, py, d);
     }
   }
   return best && best.d <= REACH * REACH ? best : null;
+}
+
+/** How far `v` lies outside `[lo, hi]`, or 0 inside it. */
+const outside = (v, lo, hi) => (v < lo ? lo - v : v > hi ? v - hi : 0);
+
+/**
+ * The places the engine wrote for a panel's moved marks, by the table their
+ * rows are numbered in: each `[row, x, y]`, or `[row, x, y, left, top, width,
+ * height]` for a bar. Every `data-gog-rows` written in the panel's own `<svg>`
+ * for the panel's own rectangle: a faceted plot writes one per panel, a played
+ * one one per moment, and a page of plots one per cell, where two cells'
+ * rectangles can be the same numbers. Read once per drawing, since the pointer
+ * asks on every move.
+ */
+const MOVED = new WeakMap();
+function movedPlaces(g, found) {
+  let byTable = MOVED.get(g);
+  if (byTable) return byTable;
+  byTable = new Map();
+  const rect = g.getAttribute("data-gog-panel");
+  for (const r of found()) {
+    if (r.ownerSVGElement !== g.ownerSVGElement || r.getAttribute("data-gog-rows") !== rect) continue;
+    const table = r.getAttribute("data-gog-table");
+    const at = byTable.get(table) ?? [];
+    for (const e of (r.getAttribute("data-gog-at") ?? "").split("|")) {
+      if (e) at.push(e.split(" ").map(Number));
+    }
+    byTable.set(table, at);
+  }
+  MOVED.set(g, byTable);
+  return byTable;
 }
 
 /**
@@ -1086,7 +1141,6 @@ function shapeOf(plot, panel, df, placed) {
     l.mark === mark && !(l.transforms ?? []).length && !l.bounds &&
     (!l.data || l.data === plot.data));
   const step = (axis) => Math.abs(axis.hi - axis.lo) / Math.abs(axis.to - axis.from || 1);
-  const past = (v, lo, hi) => (v < lo ? lo - v : v > hi ? v - hi : 0);
   const shapes = [];
   const bar = own("bar");
   if (bar) {
@@ -1120,13 +1174,13 @@ function shapeOf(plot, panel, df, placed) {
       const [middle, end] = sideways ? [py, px] : [px, py];
       const [across, along] = sideways ? [at.y, at.x] : [at.x, at.y];
       const off = Math.max(0, Math.abs(across - middle) - width / 2);
-      return off ** 2 + past(along, Math.min(foot, end), Math.max(foot, end)) ** 2;
+      return off ** 2 + outside(along, Math.min(foot, end), Math.max(foot, end)) ** 2;
     });
   }
   if (own("zone") && panel.x.cats && panel.y.cats) {
     const [w, h] = [step(panel.x) / 2, step(panel.y) / 2];
     shapes.push((px, py, at) =>
-      past(at.x, px - w, px + w) ** 2 + past(at.y, py - h, py + h) ** 2);
+      outside(at.x, px - w, px + w) ** 2 + outside(at.y, py - h, py + h) ** 2);
   }
   if (!shapes.length) return null;
   return { distance: (px, py, at) => Math.min(...shapes.map((f) => f(px, py, at))) };
@@ -1165,6 +1219,8 @@ export function eachPlot(spec, out = []) {
  * element would put every panel but the first in the wrong place.
  */
 export function readPanels(container) {
+  let rows = null;
+  const found = () => (rows ??= Array.from(container.querySelectorAll("[data-gog-rows]")));
   return Array.from(container.querySelectorAll("[data-gog-panel]")).map((g) => {
     const [x0, y0, x1, y1] = g.getAttribute("data-gog-panel").split(" ").map(Number);
     const axis = (name, lo, hi) => {
@@ -1219,6 +1275,8 @@ export function readPanels(container) {
       // old engine under a new module looks like. Going quiet is the state a
       // reader had before any of this, and it is the safe way to be wrong.
       place: g.getAttribute("data-gog-place"),
+      // Where the engine drew each mark it moved, read off the page.
+      moved: movedPlaces(g, found),
       // `none` on a frame written only so the page can read rows under the
       // pointer: no brush is declared there, so no drag selects.
       select: g.getAttribute("data-gog-select"),

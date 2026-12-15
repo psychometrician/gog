@@ -855,10 +855,12 @@ function interactive_block(plot::Union{Plot,Arrangement}, id::AbstractString;
 
     # **Can the page read the row under the pointer?** The engine says, in the
     # drawing: a panel whose marks stand at their own values carries a frame marked
-    # `data-gog-place="row"` when the drawing was asked for one (`html_of`), and
-    # only while the table is short enough to carry. Asked of the drawing rather
-    # than worked out here, so the rule lives in the engine alone.
-    readable = svg !== nothing && occursin("data-gog-place=\"row\"", svg)
+    # `data-gog-place="row"` when the drawing was asked for one (`html_of`), one
+    # whose marks `jitter`, `dodge`, `stack` or `repel` moved is marked `moved` and
+    # carries where each was drawn, and both only while the table is short enough
+    # to carry. Asked of the drawing rather than worked out here, so the rule lives
+    # in the engine alone.
+    readable = svg !== nothing && occursin(r"data-gog-place=\"(row|moved)\"", svg)
     request() = begin
         data = Dict{String,Any}()
         for (name, table) in frames

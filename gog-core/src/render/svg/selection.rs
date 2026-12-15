@@ -83,7 +83,7 @@ impl SvgRenderer {
         // there, because a predicate reads a column's values and never asks where
         // a row was drawn — only the *gesture* needs a plane.
         let brushed = !(spec.brush.is_empty() && spec.region.is_none());
-        let pointed = !brushed && facts.pointer && facts.place.is_none();
+        let pointed = !brushed && facts.pointer && reads_rows(facts.place);
         if !(brushed || pointed) || !plane {
             return;
         }
@@ -293,4 +293,55 @@ impl SvgRenderer {
             writeln!(svg, "  </g>").unwrap();
         }
     }
+
+    /// Where each moved mark of this layer was drawn, for a page to find the row
+    /// under the pointer (ruled 2026-12-14).
+    ///
+    /// The page works out a mark's place from its row's values, which is exact
+    /// only where the mark stands at them. A jittered point's offset is seeded
+    /// from its row, a swarmed point is placed by its neighbors, a repelled label
+    /// by the labels around it, and a dodged or stacked bar by the others in its
+    /// slot, so for those the engine writes the places itself, each beside the
+    /// row's number in the table as sent ([`crate::data::ROW`]).
+    ///
+    /// `places` is each drawn row of `df` with the point a card stands at, and,
+    /// for a bar, its rectangle, so a pointer anywhere on the bar finds it. One
+    /// empty `<g>` carries them, naming its panel as the panel's frame does and
+    /// the table its rows are numbered in, since two cells of a page can draw
+    /// the same two columns from two tables.
+    /// Written only while the renderer has turned the places on for this layer
+    /// (`SvgRenderer::places`), which happens only in a drawing for a page, so a
+    /// file written to disk never carries one.
+    pub(crate) fn write_row_places(
+        &self, svg: &mut String, l: &Layout, df: &DataFrame,
+        places: impl IntoIterator<Item = (usize, (f64, f64), Option<[f64; 4]>)>,
+    ) {
+        let Some(table) = self.places.borrow().clone() else { return };
+        let Some(rows) = df.float_col(crate::data::ROW) else { return };
+        let mut at = String::new();
+        for (i, (x, y), rect) in places {
+            let Some(&row) = rows.get(i) else { continue };
+            if !(x.is_finite() && y.is_finite() && row.is_finite()) {
+                continue;
+            }
+            if !at.is_empty() {
+                at.push('|');
+            }
+            write!(at, "{} {x:.2} {y:.2}", row as u64).unwrap();
+            if let Some([rx, ry, w, h]) = rect.filter(|r| r.iter().all(|v| v.is_finite())) {
+                write!(at, " {rx:.2} {ry:.2} {w:.2} {h:.2}").unwrap();
+            }
+        }
+        if at.is_empty() {
+            return;
+        }
+        writeln!(svg, r#"  <g data-gog-rows="{} {} {} {}" data-gog-table="{}" data-gog-at="{at}"/>"#,
+                 l.x0, l.y0, l.x1, l.y1, crate::render::text::esc(&table)).unwrap();
+    }
+}
+
+/// Whether a panel's place word lets a page find a row under the pointer: at
+/// the rows' values (`None`), or at the places the engine wrote (`moved`).
+pub(super) fn reads_rows(place: Option<&str>) -> bool {
+    matches!(place, None | Some("moved"))
 }

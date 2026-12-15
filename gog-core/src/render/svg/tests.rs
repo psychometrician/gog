@@ -17506,6 +17506,14 @@ fn card_is_refused_exactly_where_no_card_is_drawn() {
         ("summary", PlotSpec::new().data("t").x("g").y("y")
             .layer(Layer::new(Mark::Bar).transform(Transform::Mean))),
         ("jitter", base().layer(point().transform(Transform::Jitter))),
+        ("swarm", PlotSpec::new().data("t").x("g").y("y")
+            .layer(point().transform(Transform::Dodge))),
+        ("dodged bars", PlotSpec::new().data("t").x("g").y("y")
+            .layer(Layer::new(Mark::Bar).transform(Transform::Dodge).encode(Channel::Color, "name"))),
+        ("repelled labels", base().layer(Layer::new(Mark::Text).transform(Transform::Repel)
+            .encode(Channel::Label, "name"))),
+        ("stacked area", base().layer(Layer::new(Mark::Area).transform(Transform::Stack)
+            .encode(Channel::Color, "g"))),
         ("rule", PlotSpec::new().data("t").y("y").layer(Layer::new(Mark::Rule))),
         ("polar", base().layer(point()).coord(CoordSpace::Polar(Default::default()))),
         ("cube", base().z("z").layer(point()).coord(CoordSpace::Space(Default::default()))),
@@ -17516,9 +17524,127 @@ fn card_is_refused_exactly_where_no_card_is_drawn() {
         let carded = spec.clone().card(&["name"]);
         let refused = crate::legality::check(&carded, &data).iter()
             .any(|d| d.message.contains("shows no card"));
-        let drawn = pointed.render(&spec, &data).contains(r#"data-gog-place="row""#);
+        let svg = pointed.render(&spec, &data);
+        let drawn = svg.contains(r#"data-gog-place="row""#)
+            || (svg.contains(r#"data-gog-place="moved""#) && svg.contains("data-gog-at="));
         assert_eq!(refused, !drawn, "{what}: refused {refused}, card drawn {drawn}");
     }
+}
+
+/// The places a page drawing wrote for its moved marks, as `(row, x, y, rect)`.
+fn row_places(svg: &str) -> Vec<(usize, f64, f64, Option<[f64; 4]>)> {
+    svg.match_indices("data-gog-at=\"").flat_map(|(i, m)| {
+        let rest = &svg[i + m.len()..];
+        rest[..rest.find('"').unwrap()].split('|').map(|e| {
+            let v: Vec<f64> = e.split(' ').map(|n| n.parse().unwrap()).collect();
+            let rect = (v.len() == 7).then(|| [v[3], v[4], v[5], v[6]]);
+            (v[0] as usize, v[1], v[2], rect)
+        }).collect::<Vec<_>>()
+    }).collect()
+}
+
+/// **A moved mark's place is written where it was drawn** (ruled 2026-12-14).
+/// The page finds a row by working out its place from the row's values, and
+/// `jitter`, `dodge`, `stack` and `repel` move a mark to a place only the engine
+/// knows. So a drawing for a page writes each such mark's place beside the row's
+/// number, and the page reads the row there. Every row is written once, each
+/// place is the center of a dot drawn, the middle of a label drawn, or the end
+/// and rectangle of a bar drawn, and a file written to disk carries none.
+#[test]
+fn a_page_drawing_writes_where_each_moved_mark_went() {
+    let n = 12;
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", (0..n).map(|i| ["a", "b", "c"][i % 3].to_string()).collect())
+        .with_str("s", (0..n).map(|i| ["p", "q"][(i / 3) % 2].to_string()).collect())
+        .with_float("v", (0..n).map(|i| (i % 4) as f64 + 1.0).collect())
+        .with_float("w", (0..n).map(|i| (i * 7 % 11) as f64).collect())
+        .with_str("name", (0..n).map(|i| format!("r{i}")).collect()))]);
+    let pointed = SvgRenderer { pointer: true, ..Default::default() };
+    let attr = |tag: &str, name: &str| -> f64 {
+        let i = tag.find(&format!(" {name}=\"")).unwrap() + name.len() + 3;
+        tag[i..i + tag[i..].find('"').unwrap()].parse().unwrap()
+    };
+    let tags = |svg: &str, open: &str| -> Vec<String> {
+        svg.match_indices(open).map(|(i, _)| svg[i..i + svg[i..].find('>').unwrap()].to_string())
+            .collect()
+    };
+    let each_row_once = |what: &str, at: &[(usize, f64, f64, Option<[f64; 4]>)], rows: usize| {
+        let mut seen: Vec<usize> = at.iter().map(|p| p.0).collect();
+        seen.sort();
+        assert_eq!(seen, (0..rows).collect::<Vec<_>>(), "{what}: every row once");
+    };
+    let near = |a: f64, b: f64| (a - b).abs() < 0.011;
+
+    for (what, layer) in [
+        ("jitter", Layer::new(Mark::Point).transform(Transform::Jitter)),
+        ("swarm", Layer::new(Mark::Point).transform(Transform::Dodge).encode(Channel::Color, "s")),
+    ] {
+        let spec = PlotSpec::new().data("t").x("g").y("v").layer(layer);
+        let svg = pointed.render(&spec, &data);
+        assert!(svg.contains(r#"data-gog-place="moved""#), "{what}: {svg}");
+        let at = row_places(&svg);
+        each_row_once(what, &at, n);
+        let dots: Vec<(f64, f64)> = tags(&svg, "<circle")
+            .iter().map(|t| (attr(t, "cx"), attr(t, "cy"))).collect();
+        for &(row, x, y, _) in &at {
+            assert!(dots.iter().any(|&(cx, cy)| near(cx, x) && near(cy, y)),
+                "{what}: row {row} at ({x}, {y}) is on no dot drawn");
+        }
+        assert!(!SvgRenderer::default().render(&spec, &data).contains("data-gog-at"),
+            "{what}: a file written to disk carries no place");
+    }
+
+    // A repelled label: its place is the middle of the label, where it was drawn.
+    let labels = PlotSpec::new().data("t").x("w").y("v")
+        .layer(Layer::new(Mark::Text).transform(Transform::Repel).encode(Channel::Label, "name"));
+    let svg = pointed.render(&labels, &data);
+    let at = row_places(&svg);
+    each_row_once("repel", &at, n);
+    let xs: Vec<f64> = tags(&svg, "<text x=").iter().map(|t| attr(t, "x")).collect();
+    for &(row, x, _, _) in &at {
+        assert!(xs.iter().any(|&tx| near(tx, x)), "repel: row {row} at x {x} is under no label");
+    }
+
+    // Dodged and stacked bars: one row each, its rectangle a bar drawn.
+    let one: Vec<usize> = (0..6).collect();
+    let bars = HashMap::from([("t".to_string(), data["t"].take_rows(&one))]);
+    for (what, t) in [("dodge", Transform::Dodge), ("stack", Transform::Stack)] {
+        let spec = PlotSpec::new().data("t").x("g").y("v")
+            .layer(Layer::new(Mark::Bar).transform(t).encode(Channel::Color, "s"));
+        let svg = pointed.render(&spec, &bars);
+        let at = row_places(&svg);
+        each_row_once(what, &at, 6);
+        let rects: Vec<[f64; 4]> = tags(&svg, "<rect x=").iter()
+            .map(|t| [attr(t, "x"), attr(t, "y"), attr(t, "width"), attr(t, "height")]).collect();
+        for &(row, x, y, rect) in &at {
+            let r = rect.unwrap_or_else(|| panic!("{what}: row {row} has no rectangle"));
+            assert!(rects.iter().any(|d| d.iter().zip(&r).all(|(a, b)| near(*a, *b))),
+                "{what}: row {row}'s rectangle {r:?} is no bar drawn");
+            assert!(near(x, r[0] + r[2] / 2.0) && near(y, r[1]),
+                "{what}: row {row}'s place is the middle of its top");
+        }
+    }
+}
+
+/// **A row keeps its number in the table as sent** when a missing value drops
+/// the rows before it, because that is the table a page carries and reads a row
+/// from (ruled 2026-12-14). Rows 1 and 3 here have no `v`, so the four rows drawn
+/// are rows 0, 2, 4 and 5.
+#[test]
+fn a_moved_mark_names_its_row_in_the_table_as_sent() {
+    let request: crate::wire::RenderRequest = serde_json::from_str(r#"{
+        "spec": {"data":"t","layers":[{"mark":"point","encodings":{
+            "x":{"field":"g"},"y":{"field":"v"}},"transforms":["jitter"]}]},
+        "data": {"t": {"floats": {"v": [1.0, null, 3.0, null, 5.0, 6.0]},
+                       "strings": {"g": ["a", "a", "b", "b", "a", "b"]}}},
+        "pointer": true
+    }"#).unwrap();
+    let spec = request.spec.plots()[0].clone();
+    let (data, _) = crate::wire::decode(request);
+    let svg = SvgRenderer { pointer: true, ..Default::default() }.render(&spec, &data);
+    let mut rows: Vec<usize> = row_places(&svg).iter().map(|p| p.0).collect();
+    rows.sort();
+    assert_eq!(rows, vec![0, 2, 4, 5]);
 }
 
 /// **A key of one value prints it once** (ruled 2026-12-07). `bar * count +

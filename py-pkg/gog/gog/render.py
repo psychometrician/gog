@@ -882,10 +882,13 @@ def _interactive_block(plot: Any, container_id: str, svg: Optional[str] = None) 
 
     # **Can the page read the row under the pointer?** The engine says, in the
     # drawing: a panel whose marks stand at their own values carries a frame marked
-    # `data-gog-place="row"` when the drawing was asked for one (`html_of`), and
-    # only while the table is short enough to carry. Asked of the drawing rather
-    # than worked out here, so the rule lives in the engine alone.
-    readable = svg is not None and 'data-gog-place="row"' in svg
+    # `data-gog-place="row"` when the drawing was asked for one (`html_of`), one
+    # whose marks `jitter`, `dodge`, `stack` or `repel` moved is marked `moved` and
+    # carries where each was drawn, and both only while the table is short enough
+    # to carry. Asked of the drawing rather than worked out here, so the rule lives
+    # in the engine alone.
+    readable = svg is not None and (
+        'data-gog-place="row"' in svg or 'data-gog-place="moved"' in svg)
 
     def request() -> str:
         return _pruned(json.dumps({"spec": spec, "data": data, "pointer": True}))

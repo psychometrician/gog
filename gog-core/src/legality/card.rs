@@ -99,7 +99,7 @@ pub(super) fn check_card(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
 /// A brush always gives the page a row table, which lists these columns too, so
 /// a brushed plot needs no more. Without one, the card appears only where the
 /// renderer writes a pointer frame: a plane ([`space_of`] is flat) whose
-/// [`pointer_place`] is a row.
+/// [`pointer_place`] is a row, or a moved mark whose place it wrote.
 fn no_card_reason(spec: &PlotSpec) -> Option<String> {
     if !spec.brush.is_empty() || spec.region.is_some() {
         return None;
@@ -133,10 +133,16 @@ fn no_card_reason(spec: &PlotSpec) -> Option<String> {
     let first = spec.layers.first()?;
     let m = mark_name(&first.mark);
     let why = match pointer_place(spec)? {
+        // The engine writes where it drew each moved mark, and the card appears
+        // there (ruled 2026-12-14).
+        "moved" => return None,
         "flow" => format!(
             "a flow places its bands by running totals, not by any row's values. {or_brush}"),
+        // A moved mark shows a card on a layer that reads the plot's own table
+        // and binds both positions; this one does not (ruled 2026-12-14).
         w @ ("jitter" | "repel" | "dodge" | "stack") => format!(
-            "`{w}` moves each mark away from its own row's values. {add_point}"),
+            "`{w}` moves each mark, and the page finds a moved mark only on a layer \
+             that reads the plot's own table and binds both `x` and `y`. {add_point}"),
         "bounds" => format!(
             "`bounds` draws each row as a span, not at one point the page can find. \
              {add_point}"),
@@ -158,8 +164,8 @@ fn no_card_reason(spec: &PlotSpec) -> Option<String> {
                  that layer's marks."),
             Mark::Box => format!("a `box` summarizes many rows in one shape. {add_point}"),
             Mark::Line | Mark::Step | Mark::Path | Mark::Area | Mark::Ribbon => format!(
-                "a `{m}` draws one shape through many rows. {add_point}"),
-            _ => format!("a `{m}` is not drawn at one row's values. {add_point}"),
+                "{} `{m}` draws one shape through many rows. {add_point}", article(m)),
+            _ => format!("{} `{m}` is not drawn at one row's values. {add_point}", article(m)),
         },
     };
     Some(why)

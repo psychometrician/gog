@@ -2826,6 +2826,28 @@ end
     @test !occursin("mountReadout(\"gog-", GrammarOfGraphics.html_of(rows(20001)))
 end
 
+# A moved mark names the row under the pointer (ruled 2026-12-14). A mark
+# `jitter`, `dodge`, `stack` or `repel` moved stands where only the engine knows,
+# so a page drawing writes where each one went and marks the frame `moved`, and
+# the block carries the table as it does for marks at their values. `card()` is
+# accepted there, and a saved file stays the same bytes, with no frame and no
+# place.
+@testset "a moved mark names the row under the pointer, and a saved file is unchanged" begin
+    t = (g = ["a", "a", "b", "b"], s = ["p", "q", "p", "q"], v = [1.0, 2.0, 3.0, 4.0],
+         u = [4.0, 1.0, 3.0, 2.0], name = ["wren", "xena", "yuri", "zane"])
+    for q in (data(t) + point * jitter + x(:g) + y(:v),
+              data(t) + point * dodge + x(:g) + y(:v),
+              data(t) + bar * stack + x(:g) + y(:v) + color(:s),
+              data(t) + bar * dodge + x(:g) + y(:v) + color(:s),
+              data(t) + text * repel + x(:u) + y(:v) + label(:name))
+        block = GrammarOfGraphics.html_of(q + card(:name))
+        @test occursin("mountReadout(\"gog-", block)
+        @test occursin("data-gog-place=\"moved\"", block) && occursin("data-gog-at=", block)
+        @test occursin("\"xena\"", block)
+        @test !occursin("data-gog-", render_svg(q))
+    end
+end
+
 # `card()` adds columns to the card and draws nothing (ruled 2026-12-04). Its
 # columns travel to the page, a still picture is the same bytes, a plain request
 # sends no `card` key, naming a card carries a table past the row limit, as

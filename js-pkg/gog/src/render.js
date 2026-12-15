@@ -1559,10 +1559,12 @@ export function blockFor(plot, assets) {
   const needsEngine = specNeedsEngine(spec);
   // **Can the page read the row under the pointer?** The engine says, in the
   // drawing: a panel whose marks stand at their own values carries a frame marked
-  // `data-gog-place="row"` when the drawing was asked for one, and only while the
-  // table is short enough to carry. Asked of the drawing rather than worked out
-  // here, so the rule lives in the engine alone.
-  const readable = svg.includes('data-gog-place="row"');
+  // `data-gog-place="row"` when the drawing was asked for one, one whose marks
+  // `jitter`, `dodge`, `stack` or `repel` moved is marked `moved` and carries
+  // where each was drawn, and both only while the table is short enough to
+  // carry. Asked of the drawing rather than worked out here, so the rule lives in
+  // the engine alone.
+  const readable = /data-gog-place="(row|moved)"/.test(svg);
   const request = () => pruned(JSON.stringify({ ...wireRequest(plot), pointer: true }));
   // The buttons and the engine are found apart. Beside the engine, the view
   // module is the one next to it, since the two are inlined together and the

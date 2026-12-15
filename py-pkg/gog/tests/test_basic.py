@@ -3280,6 +3280,28 @@ assert 'mountReadout("gog-' in _R.html_of(_rows(20000))
 assert 'mountReadout("gog-' not in _R.html_of(_rows(20001))
 ok("a plain plot names the row under the pointer, and carries only what it names")
 
+# --- a moved mark names the row under the pointer ---------------------------
+# (ruled 2026-12-14) A mark `jitter`, `dodge`, `stack` or `repel` moved stands
+# where only the engine knows, so a page drawing writes where each one went and
+# marks the frame `moved`, and the block carries the table as it does for marks
+# at their values. `card()` is accepted there, and a saved file stays the same
+# bytes, with no frame and no place.
+_mt = {"g": ["a", "a", "b", "b"], "s": ["p", "q", "p", "q"], "v": [1.0, 2.0, 3.0, 4.0],
+       "u": [4.0, 1.0, 3.0, 2.0], "name": ["wren", "xena", "yuri", "zane"]}
+for _q in (
+    data(_mt, "t") + point * jitter + x(col.g) + y(col.v),
+    data(_mt, "t") + point * dodge + x(col.g) + y(col.v),
+    data(_mt, "t") + bar * stack + x(col.g) + y(col.v) + color(col.s),
+    data(_mt, "t") + bar * dodge + x(col.g) + y(col.v) + color(col.s),
+    data(_mt, "t") + text * repel + x(col.u) + y(col.v) + label(col.name),
+):
+    _block = _R.html_of(_q + card(col.name))
+    assert 'mountReadout("gog-' in _block, _block[-400:]
+    assert 'data-gog-place="moved"' in _block and "data-gog-at=" in _block
+    assert '"xena"' in _block
+    assert "data-gog-" not in render_svg(_q)
+ok("a moved mark names the row under the pointer, and a saved file is unchanged")
+
 # --- card(): more columns on the card, and nothing drawn ---------------------
 # (ruled 2026-12-04) The columns `card()` names travel to the page after the bound
 # ones, and a still picture is the same bytes. The request is parsed rather than

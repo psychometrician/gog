@@ -159,6 +159,9 @@ impl SvgRenderer {
             }
         }
         writeln!(svg, "  </g>").unwrap();
+        // A jittered or swarmed dot is where `dot_geometry` put it, which the
+        // page cannot work out from the row, so its place is written down.
+        self.write_row_places(svg, l, df, (0..n).map(|i| (i, (coords[i].0, coords[i].1), None)));
         swarm
     }
 

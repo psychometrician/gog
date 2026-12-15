@@ -351,6 +351,12 @@ pub struct SvgRenderer {
     /// A note that asks for more room says the room is a share of the
     /// arrangement only then; a plot drawn alone heard it too (ruled 2026-12-12).
     pub(crate) composed: bool,
+    /// The table whose rows the layer being drawn numbers, when it writes where
+    /// each of its moved marks went ([`SvgRenderer::write_row_places`]). Set for
+    /// one layer at a time, in a drawing for a page, on a panel whose frame a
+    /// page reads rows from; `None` everywhere else, so the mark writers need no
+    /// argument for it and a file written to disk never carries a place.
+    pub(crate) places: std::cell::RefCell<Option<String>>,
 }
 
 /// The canvas a plot gets when it asks for nothing: `theme(width =, height =)`
@@ -401,6 +407,7 @@ impl Default for SvgRenderer {
             label_room: None,
             pointer: false,
             composed: false,
+            places: std::cell::RefCell::new(None),
         }
     }
 }
@@ -947,7 +954,15 @@ impl SvgRenderer {
             let df = ctx.resolve_data(&layer.data)?;
             // A joined mark breaks where a row was dropped for a missing value of
             // its own position, so it reads the table with those rows back in.
-            let mut base = with_breaks(df, spec, layer).unwrap_or_else(|| df.clone());
+            // In a drawing for a page, each row also carries its number in the
+            // table as sent, read back where a moved mark's place is written
+            // (`write_row_places`). Numbered here, from the decoded table, because
+            // only that one knows which rows a missing value dropped.
+            let numbered = || match self.pointer.then(|| df.sent_rows()).flatten() {
+                Some(rows) => df.clone().with_float(crate::data::ROW, rows),
+                None => df.clone(),
+            };
+            let mut base = with_breaks(df, spec, layer).unwrap_or_else(numbered);
             for f in filters {
                 base = match *f {
                     Slice::Str(field, v) => base.filter_str_eq(field, v),
@@ -4185,9 +4200,18 @@ impl SvgRenderer {
                     .is_some_and(|df| df.len() <= POINTER_ROWS || !spec.card.is_empty()),
                 time: (x_time.is_some(), y_time.is_some()),
             };
+            let plane = !is_nest && !is_3d && !is_globe && !is_network;
             self.write_brush_frame(&mut svg, spec, l, xs, ys, cat_x.as_ref(), cat_y.as_ref(),
-                                   x_field, y_field, !is_nest && !is_3d && !is_globe && !is_network,
+                                   x_field, y_field, plane,
                                    x_warped.then_some(x_warp), y_warped.then_some(y_warp), &facts);
+            // Whether a page reads rows off this panel's frame, and so whether a
+            // layer that moves its marks writes where each one went (ruled
+            // 2026-12-14). Only in a drawing for a page, and only where the frame
+            // was written: the panel is a plane, and the pointer reads it or a
+            // brush made the page carry the table anyway.
+            let brushed = !(spec.brush.is_empty() && spec.region.is_none());
+            let rows_here = self.pointer && plane && (facts.pointer || brushed)
+                && selection::reads_rows(facts.place);
             // Which subset this panel shows at moment `fi`. Moments are the outer
             // stride, so at one frame this is exactly the index it always was.
             let eff_at = |fi: usize| &panel_eff[fi * npanels + panel.slot];
@@ -4712,6 +4736,10 @@ impl SvgRenderer {
                             shape, color_maps.layer(li), &clip, pol_ref);
                         continue;
                     }
+                    // A layer that moved its marks writes where each one went.
+                    *self.places.borrow_mut() = (rows_here
+                        && crate::legality::layer_shows_moved_rows(spec, layer))
+                        .then(|| spec.data.clone()).flatten();
                     match layer.mark {
                         Mark::Point => {
                             swarm.absorb(self.write_points(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &ramps[li], &clip, zs, z_field, None, pol_ref, None, None));
@@ -4790,6 +4818,7 @@ impl SvgRenderer {
                         // silently, for as long as it sat in the enum.
                         Mark::Surface => {}
                     }
+                    *self.places.borrow_mut() = None;
                   }
                   self.close_pass(&mut svg, dim);
                 }
@@ -5237,7 +5266,8 @@ impl SvgRenderer {
             let room = [room_for_labels(fit_xs, &along_x, free_ends_x),
                         room_for_labels(fit_ys, &along_y, free_ends_y)];
             if room.iter().any(|r| r.0.is_some() || r.1.is_some()) {
-                return SvgRenderer { fit: self.fit.clone(), label_room: Some(room), ..*self }
+                return SvgRenderer { fit: self.fit.clone(), label_room: Some(room),
+                                     places: std::cell::RefCell::new(None), ..*self }
                     .draw(given, data);
             }
         }

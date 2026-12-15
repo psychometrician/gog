@@ -36,7 +36,7 @@ import {
   redraw,
   renderSpec,
 } from "../src/interactive.js";
-import { addViewControls, attachReadout, controlBar, pngSize, readPanels, writeValue } from "../src/view.js";
+import { addViewControls, attachReadout, controlBar, pngSize, REACH, readPanels, writeValue } from "../src/view.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
@@ -947,7 +947,7 @@ const onPage = (cls) =>
  *  All of them, not the first: a faceted plot writes one per panel, and reading
  *  only the first is how a test of faceted behavior would quietly become a test
  *  of one panel's. */
-function panelFrom(svg, kind = "panel") {
+function panelFrom(svg, kind = "panel", owners = []) {
   // The panel's place on the screen. Identity by default, so client coordinates
   // *are* user coordinates and a pointer test reads as arithmetic. A test that
   // cares whether something re-reads the transform rather than merely staying
@@ -969,10 +969,15 @@ function panelFrom(svg, kind = "panel") {
     matrixTransform(m) { return { x: this.x * m.a + m.e, y: this.y * m.d + m.f }; },
   });
   // One clock for the whole picture, which is what the document has. A test sets
-  // it to choose a moment, the way a reader's browser advances it.
-  const owner = { createSVGPoint: point, getCurrentTime: () => CLOCK.t };
+  // it to choose a moment, the way a reader's browser advances it. Each `<svg>`
+  // is its own owner, as in a browser, where an element's `ownerSVGElement` is
+  // its nearest `<svg>`: two cells of a page can write the same rectangle.
+  // `owners` is shared by the reads of one picture, so a panel and the places
+  // written beside it have the same owner, as they do in a browser.
+  let k = 0;
+  const owned = () => (owners[k++] ??= { createSVGPoint: point, getCurrentTime: () => CLOCK.t });
   const frames = [];
-  const cells = [[0, 0]];
+  const cells = [[0, 0, owned()]];
   // A flow's slot outlines are read the same way, since each is an empty `<g>`
   // in its cell's units, which is all a panel is to this parser.
   for (const [tag] of svg.matchAll(new RegExp(`<svg\\b[^>]*>|</svg>|<g data-gog-${kind}[^>]*/>`, "g"))) {
@@ -980,10 +985,10 @@ function panelFrom(svg, kind = "panel") {
       cells.pop();
       continue;
     }
-    const [dx, dy] = cells[cells.length - 1];
+    const [dx, dy, owner] = cells[cells.length - 1];
     if (tag.startsWith("<svg")) {
       const at = (name) => Number(new RegExp(`\\s${name}="([^"]+)"`).exec(tag)?.[1] ?? 0);
-      cells.push([dx + at("x"), dy + at("y")]);
+      cells.push([dx + at("x"), dy + at("y"), owned()]);
       continue;
     }
     const attrs = {};
@@ -1014,19 +1019,27 @@ function stubContainer() {
   let html = "";
   let panels = [];
   let slots = [];
+  let rows = [];
   return {
     style: {},
     listeners,
-    set innerHTML(v) { html = v; panels = panelFrom(v); slots = panelFrom(v, "slot"); },
+    set innerHTML(v) {
+      const owners = [];
+      html = v;
+      panels = panelFrom(v, "panel", owners);
+      slots = panelFrom(v, "slot", owners);
+      rows = panelFrom(v, "rows", owners);
+    },
     get innerHTML() { return html; },
-    set textContent(v) { html = v; panels = []; slots = []; },
+    set textContent(v) { html = v; panels = []; slots = []; rows = []; },
     // `style` because every real element has one, and `redraw` tells the
     // incoming picture to fit its column through it. A double without it lets
     // production code look wrong when it is the double that is thin.
     querySelector: (sel) =>
       (sel === "svg" ? { style: {}, getCurrentTime: () => CLOCK.t } : null),
     querySelectorAll: (sel) =>
-      (sel === "[data-gog-panel]" ? panels : sel === "[data-gog-slot]" ? slots : []),
+      (sel === "[data-gog-panel]" ? panels : sel === "[data-gog-slot]" ? slots
+        : sel === "[data-gog-rows]" ? rows : []),
     addEventListener(type, fn) { listeners.set(type, [...(listeners.get(type) ?? []), fn]); },
     removeEventListener(type, fn) {
       listeners.set(type, (listeners.get(type) ?? []).filter((f) => f !== fn));
@@ -1980,6 +1993,153 @@ test("a row `limits` cut is not named, even beside the edge", async () => {
   }
 });
 
+// **A mark that `jitter`, `dodge`, `stack` or `repel` moved shows its card where
+// it was drawn** (ruled 2026-12-14). Its place is not its row's values, so the
+// page cannot work it out: a drawing for a page writes each one's place beside
+// its row's number, and the page reads it there. A saved file carries none.
+const MOVED_TABLE = {
+  t: { floats: { v: [10, 11, 12, 30, 31, 32], w: [1, 2, 3, 4, 5, 6], yr: [2000, 2000, 2000, 2010, 2010, 2010] },
+       strings: { g: ["a", "a", "a", "b", "b", "b"], s: ["p", "q", "r", "p", "q", "r"],
+                  name: ["ann", "bob", "cy", "dee", "eve", "fay"] } },
+};
+const placesIn = (svg) => [...svg.matchAll(/data-gog-at="([^"]*)"/g)]
+  .flatMap(([, at]) => at.split("|").map((e) => e.split(" ").map(Number)));
+const nameOf = (row) => MOVED_TABLE.t.strings.name[row];
+
+test("a moved mark shows its card where it was drawn", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    for (const [what, x, layer] of [
+      ["jitter", "g", { mark: "point", encodings: {}, transforms: ["jitter"] }],
+      ["swarm", "g", { mark: "point", encodings: {}, transforms: ["dodge"] }],
+      ["repel", "w", { mark: "text", encodings: { label: { field: "name" } }, transforms: ["repel"] }],
+    ]) {
+      const request = {
+        spec: { data: "t", x: { field: x }, y: { field: "v" }, layers: [layer], card: ["name"] },
+        data: MOVED_TABLE,
+      };
+      const drawn = renderSpec(engine, { ...request, pointer: true });
+      assert.equal(drawn.error, null, `${what}: ${drawn.error}`);
+      assert.ok(drawn.svg.includes('data-gog-place="moved"'), `${what}: the frame says the marks moved`);
+      assert.ok(!renderSpec(engine, request).svg.includes("data-gog-at"),
+        `${what}: a drawing not asked for the pointer, as every saved file is, carries no place`);
+      const places = placesIn(drawn.svg);
+      assert.equal(places.length, 6, `${what}: every row has a place`);
+      const container = stubContainer();
+      container.innerHTML = drawn.svg;
+      const readout = attachReadout(container, request);
+      for (const [row, px, py] of places) {
+        container.send("pointermove", px, py);
+        assert.match(tipText() ?? "(no card)", new RegExp(`\\b${nameOf(row)}\\b`), `${what}: row ${row}`);
+      }
+      readout.destroy();
+    }
+  } finally {
+    undo();
+  }
+});
+
+// A bar is its whole rectangle: a stacked bar's place is its top, and a pointer
+// near its foot, farther from the top than a glyph reaches, still names it.
+test("a pointer anywhere on a stacked or dodged bar names its row", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    for (const t of ["stack", "dodge"]) {
+      const request = {
+        spec: { data: "t", x: { field: "g" }, y: { field: "v" },
+                layers: [{ mark: "bar", encodings: { color: { field: "s" } }, transforms: [t] }],
+                card: ["name"] },
+        data: MOVED_TABLE,
+      };
+      const drawn = renderSpec(engine, { ...request, pointer: true }).svg;
+      const container = stubContainer();
+      container.innerHTML = drawn;
+      const readout = attachReadout(container, request);
+      const places = placesIn(drawn);
+      assert.equal(places.length, 6, `${t}: every bar has a place`);
+      for (const [row, px, py, rx, ry, w, h] of places) {
+        assert.ok(h > REACH + 4, `${t}: row ${row}'s bar is taller than a glyph's reach`);
+        assert.ok(Math.abs(py - ry) < 0.02 && Math.abs(px - (rx + w / 2)) < 0.02, `${t}: its place is its top`);
+        container.send("pointermove", rx + w / 2, ry + h - 2);
+        assert.match(tipText() ?? "(no card)", new RegExp(`\\b${nameOf(row)}\\b`), `${t}: row ${row} at its foot`);
+      }
+      readout.destroy();
+    }
+  } finally {
+    undo();
+  }
+});
+
+// A played plot writes each moment's places, and the page answers only for the
+// moment on show, as it does for a mark at its values.
+test("a played moved mark answers only for the moment showing", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const request = {
+      spec: { data: "t", x: { field: "g" }, y: { field: "v" },
+              layers: [{ mark: "point", encodings: { play: { field: "yr" } }, transforms: ["jitter"] }],
+              card: ["name"] },
+      data: MOVED_TABLE,
+    };
+    const drawn = renderSpec(engine, { ...request, pointer: true }).svg;
+    const container = stubContainer();
+    container.innerHTML = drawn;
+    const readout = attachReadout(container, request);
+    const places = placesIn(drawn);
+    const early = places.find(([row]) => MOVED_TABLE.t.floats.yr[row] === 2000);
+    const late = places.find(([row]) => MOVED_TABLE.t.floats.yr[row] === 2010);
+    CLOCK.t = 0;
+    container.send("pointermove", early[1], early[2]);
+    assert.match(tipText() ?? "(no card)", new RegExp(`\\b${nameOf(early[0])}\\b`), "the first moment's row");
+    container.send("pointermove", late[1], late[2]);
+    assert.equal(tipText(), null, "and not a row from a moment yet to come");
+    CLOCK.t = 1.2;
+    container.send("pointermove", late[1], late[2]);
+    assert.match(tipText() ?? "(no card)", new RegExp(`\\b${nameOf(late[0])}\\b`), "the second moment's row, once it shows");
+    readout.destroy();
+  } finally {
+    CLOCK.t = 0;
+    undo();
+  }
+});
+
+// Two cells of a page can draw the same two columns from two tables, and a row's
+// number means a row of one of them. The places say which, so the right cell
+// names the second table's row, not the first table's row of the same number.
+test("each cell of a page reads its moved marks in its own table", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const later = { ...MOVED_TABLE.t, strings: { ...MOVED_TABLE.t.strings,
+      name: ["gus", "hal", "ida", "jo", "kai", "lu"] } };
+    const cell = (data) => ({ data, x: { field: "g" }, y: { field: "v" },
+      layers: [{ mark: "point", encodings: {}, transforms: ["jitter"] }], card: ["name"] });
+    const request = { spec: { arrange: "beside", cells: [cell("t"), cell("u")] },
+                      data: { t: MOVED_TABLE.t, u: later } };
+    const drawn = renderSpec(engine, { ...request, pointer: true }).svg;
+    const container = stubContainer();
+    container.innerHTML = drawn;
+    const readout = attachReadout(container, request);
+    const [left, right] = container.querySelectorAll("[data-gog-panel]");
+    assert.ok(right.offset[0] > 0, "the second cell sits to the right");
+    const rows = container.querySelectorAll("[data-gog-rows]");
+    const placed = (g) => rows.find((r) => r.ownerSVGElement === g.ownerSVGElement)
+      .getAttribute("data-gog-at").split("|")[0].split(" ").map(Number);
+    const [lr, lx, ly] = placed(left);
+    const [rr, rx, ry] = placed(right);
+    container.send("pointermove", lx + left.offset[0], ly + left.offset[1]);
+    assert.match(tipText() ?? "(no card)", new RegExp(`\\b${MOVED_TABLE.t.strings.name[lr]}\\b`), "the left cell's table");
+    container.send("pointermove", rx + right.offset[0], ry + right.offset[1]);
+    assert.match(tipText() ?? "(no card)", new RegExp(`\\b${later.strings.name[rr]}\\b`), "and the right cell's");
+    readout.destroy();
+  } finally {
+    undo();
+  }
+});
+
 // A negative on a log axis has no place. It came back as `NaN`, and a `NaN`
 // distance met first silenced the whole panel, since nothing is smaller than
 // it. The engine refuses such a value in a column it places on a log axis, so
@@ -2326,6 +2486,33 @@ test("clicking a mark leaves it named on the picture", async () => {
     const [pinned] = onPage("gog-stamp");
     assert.ok(pinned, "a stamp is on the page");
     assert.match(rowsOf(cardOf(pinned)), /\b50\b/, "and it names the row clicked");
+    handle.destroy();
+  } finally {
+    undo();
+  }
+});
+
+// A dodged bar under a brush is found where it was drawn, so a click on it
+// stamps its row (ruled 2026-12-14), anywhere on the bar.
+test("clicking a dodged bar under a brush stamps its row", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    // `pointer`, as `mount` asks for a page: the places are written only then.
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const container = stubContainer();
+    const handle = attachBrush(engine, container, {
+      spec: { data: "t", x: { field: "g" }, y: { field: "v" },
+              layers: [{ mark: "bar", encodings: { color: { field: "s" } }, transforms: ["dodge"] }],
+              brush: [{ field: "g" }], card: ["name"] },
+      data: MOVED_TABLE, pointer: true });
+    const places = placesIn(container.innerHTML);
+    assert.equal(places.length, 6, "every bar has a place");
+    const [row, , , rx, ry, w, h] = places[4];
+    container.send("pointerdown", rx + w / 2, ry + h - 2);
+    container.send("pointerup", rx + w / 2, ry + h - 2);
+    assert.equal(handle.stamps(), 1, "a click on the bar's foot stamps");
+    assert.match(rowsOf(cardOf(onPage("gog-stamp")[0])), new RegExp(`\\b${nameOf(row)}\\b`),
+      "and the stamp names that bar's row");
     handle.destroy();
   } finally {
     undo();
@@ -3263,6 +3450,32 @@ test("a plain plot names the row under the pointer, and carries only what it nam
   };
   assert.ok(R.html_block(rows(20000)).includes('mountReadout("gog-'));
   assert.ok(!R.html_block(rows(20001)).includes('mountReadout("gog-'));
+});
+
+// **A moved mark names the row under the pointer** (ruled 2026-12-14). A mark
+// `jitter`, `dodge`, `stack` or `repel` moved stands where only the engine knows,
+// so a page drawing writes where each one went and marks the frame `moved`, and
+// the block carries the table as it does for marks at their values. `card()` is
+// accepted there, and a saved file stays the same bytes, with no frame and no
+// place.
+test("a moved mark names the row under the pointer, and a saved file is unchanged", async () => {
+  const R = await import("../src/render.js");
+  const { plot, data, layer, point, bar, text, jitter, dodge, stack, repel, x, y, color, label, card, col } =
+    await import("../src/index.js");
+  const t = { g: ["a", "a", "b", "b"], s: ["p", "q", "p", "q"], v: [1, 2, 3, 4],
+              u: [4, 1, 3, 2], name: ["wren", "xena", "yuri", "zane"] };
+  for (const atoms of [[layer(point, jitter), x(col.g), y(col.v)],
+                       [layer(point, dodge), x(col.g), y(col.v)],
+                       [layer(bar, stack), x(col.g), y(col.v), color(col.s)],
+                       [layer(bar, dodge), x(col.g), y(col.v), color(col.s)],
+                       [layer(text, repel), x(col.u), y(col.v), label(col.name)]]) {
+    const q = plot(data(t, "t"), ...atoms);
+    const block = R.html_block(plot(data(t, "t"), ...atoms, card(col.name)));
+    assert.ok(block.includes('mountReadout("gog-'), block.slice(-400));
+    assert.ok(block.includes('data-gog-place="moved"') && block.includes("data-gog-at="));
+    assert.ok(block.includes('"xena"'));
+    assert.ok(!R.render_svg(q).includes("data-gog-"));
+  }
 });
 
 // **`card()` adds columns to the card and draws nothing** (ruled 2026-12-04).

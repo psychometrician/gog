@@ -61,9 +61,40 @@ pub struct Gaps {
     pub missing: Vec<Vec<String>>,
 }
 
+/// The column a drawing for a web page carries with each row's number in the
+/// table as it was sent: 0, 1, 2, … counted before a missing value dropped any
+/// row ([`DataFrame::sent_rows`]).
+///
+/// A page finds the row under the pointer in the table it carries, which is the
+/// table as sent. Where a mark stands at its row's values the page works out
+/// the place itself; where `jitter`, `dodge`, `stack` or `repel` moved it, only
+/// the engine knows the place, so it writes each one beside the row's number
+/// (`SvgRenderer::write_row_places`). This column is how that number survives
+/// the facets, moments and transforms between the table and the mark. Its name
+/// begins with a control character, so no column a sentence binds can meet it.
+pub const ROW: &str = "\u{1f}row";
+
 impl DataFrame {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Each row's number in the table as it was sent, before a missing value
+    /// dropped any row ([`ROW`]). A row that was dropped has an empty list in
+    /// [`Gaps::missing`], so the kept rows are the rest, in order. `None` if that
+    /// record does not account for this table's length, so no row is ever
+    /// numbered wrongly.
+    pub fn sent_rows(&self) -> Option<Vec<f64>> {
+        match self.gaps() {
+            None => Some((0..self.len).map(|i| i as f64).collect()),
+            Some(g) => {
+                let kept: Vec<f64> = g.missing.iter().enumerate()
+                    .filter(|(_, m)| m.is_empty())
+                    .map(|(i, _)| i as f64)
+                    .collect();
+                (kept.len() == self.len).then_some(kept)
+            }
+        }
     }
 
     /// Drop a column, if it is there. The one operation a *rename* needs that

@@ -483,6 +483,14 @@ impl SvgRenderer {
         if let Some(message) = label_report(placed.len(), rows.len(), no_room) {
             remarks.push(Diagnostic { kind: DiagnosticKind::Assumption, message });
         }
+        // A dodged or stacked label stands at its moved point, and a repelled one
+        // at the middle of the box `repel` placed, so those places are written
+        // down for the page (`write_row_places`).
+        self.write_row_places(svg, l, df, placed.iter().map(|&(k, ..)| {
+            let (i, bx, by) = rows[k];
+            let at = repelled.as_ref().map_or((bx, by), |boxes| (boxes[k].cx, boxes[k].cy));
+            (i, at, None)
+        }));
         // The letters' reach past each point, measured on the glyph as written
         // here: its anchor, its baseline, its size and its turn.
         if polar.is_none() && globe.is_none() && scene.is_none() && repelled.is_none() {

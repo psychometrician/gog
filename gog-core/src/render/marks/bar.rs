@@ -192,6 +192,8 @@ impl SvgRenderer {
         let cells = nest.map(|nst| nst.regions(&pos_vals[..n], &ext_vals[..n]));
 
         writeln!(svg, r##"  <g clip-path="url(#{clip})">"##).unwrap();
+        // Each bar drawn on the plane, for `write_row_places` below.
+        let mut drawn: Vec<(usize, (f64, f64), Option<[f64; 4]>)> = Vec::new();
         for i in 0..n {
             if keep.is_some_and(|k| !k.get(i).copied().unwrap_or(false)) {
                 continue;
@@ -334,6 +336,17 @@ impl SvgRenderer {
                     // A bar whose value a log scale cannot place has no height to draw.
                     if ![rect_x, rect_y, w, h].iter().all(|v| v.is_finite()) { continue; }
                     if too_short(if horizontal { w } else { h }, 0.5) { continue; }
+                    // A dodged or stacked bar's place, for the page: the middle of
+                    // its end away from the foot, as an unmoved bar's is, and the
+                    // rectangle a pointer anywhere on the bar finds it by.
+                    if self.places.borrow().is_some() {
+                        let tip = if horizontal {
+                            (l.map_x(ext_vals[i], xs.0, xs.1), rect_y + h / 2.0)
+                        } else {
+                            (rect_x + w / 2.0, l.map_y(ext_vals[i], ys.0, ys.1))
+                        };
+                        drawn.push((i, tip, Some([rect_x, rect_y, w, h])));
+                    }
                     format!(r#"<rect x="{rect_x:.2}" y="{rect_y:.2}" width="{w:.2}" height="{h:.2}""#)
                 }
             };
@@ -410,6 +423,7 @@ impl SvgRenderer {
             }
         }
         writeln!(svg, "  </g>").unwrap();
+        self.write_row_places(svg, l, df, drawn);
     }
 
     // -----------------------------------------------------------------------
