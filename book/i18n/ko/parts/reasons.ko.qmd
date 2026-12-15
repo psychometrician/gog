@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: parts/reasons.qmd, commit: 69bda3aa7c41ed3c9e211feb0fb6017ee934bf55}
+gog-translation: {lang: ko, source: parts/reasons.qmd, commit: 06b2782d}
 ---
 
 # 이유

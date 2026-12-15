@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: play.qmd, commit: 55e0b301}
+gog-translation: {lang: ko, source: play.qmd, commit: 06b2782d}
 ---
 
 # 재생(play)

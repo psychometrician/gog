@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cluster.qmd, commit: 1350d187}
+gog-translation: {lang: ko, source: cluster.qmd, commit: 06b2782d}
 ---
 
 # 군집(cluster)

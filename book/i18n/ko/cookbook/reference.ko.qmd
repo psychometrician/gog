@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/reference.qmd, commit: 1f37f1b9}
+gog-translation: {lang: ko, source: cookbook/reference.qmd, commit: 06b2782d}
 ---
 
 # 기준값의 위와 아래

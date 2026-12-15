@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: afterword.qmd, commit: 0c52a758dfa2ada4773583bdf05084bc4d6e112e}
+gog-translation: {lang: ko, source: afterword.qmd, commit: 06b2782d}
 ---
 
 # 맺음말 {.unnumbered}

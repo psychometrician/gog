@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: space.qmd, commit: 728b5f8c}
+gog-translation: {lang: ko, source: space.qmd, commit: 06b2782d}
 ---
 
 # 정육면체(space)

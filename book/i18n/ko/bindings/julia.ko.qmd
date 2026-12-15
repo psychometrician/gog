@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/julia.qmd, commit: ded03517212c28606947cb8294122f376a421aff}
+gog-translation: {lang: ko, source: bindings/julia.qmd, commit: 06b2782d}
 ---
 
 # Julia

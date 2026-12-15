@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: 8ead1af6}
+gog-translation: {lang: ko, source: channels.qmd, commit: 06b2782d}
 ---
 
 # 채널과 범례

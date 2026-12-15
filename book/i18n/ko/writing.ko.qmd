@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: writing.qmd, commit: b3fa4ff}
+gog-translation: {lang: ko, source: writing.qmd, commit: 06b2782d}
 ---
 
 # 쓰기 연습

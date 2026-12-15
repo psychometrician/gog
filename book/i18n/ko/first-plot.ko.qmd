@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: first-plot.qmd, commit: b5653d78}
+gog-translation: {lang: ko, source: first-plot.qmd, commit: 06b2782d}
 ---
 
 # 첫 그래프

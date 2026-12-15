@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: book-data.qmd, commit: bc89480ce58fdec7bc598f7a6f1a4fbcd3a9d9b8}
+gog-translation: {lang: ko, source: book-data.qmd, commit: 06b2782d}
 ---
 
 # 이 책의 데이터
