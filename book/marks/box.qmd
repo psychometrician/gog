@@ -29,10 +29,36 @@ gog included, gives that name to the schematic plot and draws it by default.
 There is one difference from his book. Tukey's box spans **hinges**: the
 median of the lower half of the values and the median of the upper half. To find
 them, sort the values and cut the sorted list in half; when the count is odd,
-the middle value belongs to both halves. Then take the median of each half. gog spans the lower and upper quartiles instead, as most software does.
-The two agree when a group has an odd number of values, and can differ slightly
-when the number is even. For the four values 1, 2, 3 and 4, the hinges are 1.5
-and 3.5, while gog's box runs from 1.75 to 3.25.
+the middle value belongs to both halves. Then take the median of each half.
+gog spans the lower and upper quartiles instead, as most software does. The two
+agree when a group has an odd number of values, and can differ slightly when the
+number is even.
+
+A plot shows the difference. The `small_samples` table holds two samples, the
+values 1 to 4 and the values 1 to 5:
+
+```{r}
+#| echo: false
+peek(small_samples)
+```
+
+The next plot draws gog's box for each sample, with each value drawn as an
+orange point over it:
+
+```{r}
+data(small_samples) + x(sample) + y(value) + box +
+  point + style(color = "darkorange", size = 5) +
+  title("gog's box and the values it summarizes")
+```
+
+*"Given the small samples: x is sample, y is value, boxes, and also points
+colored darkorange, with size 5."*
+
+With four values, gog's box ends at 1.75 and 3.25, nearer the middle points 2
+and 3. Tukey's hinges are 1.5 and 3.5, so Tukey's box runs from 1.5 to 3.5, a
+little longer at each end. gog does not draw it. With five values, gog's box
+ends on the points 2 and 4. Tukey's hinges are also 2 and 4, so for five values
+Tukey's box and gog's box are the same.
 
 ## A summary per group {#a-summary-per-group}
 

@@ -13,7 +13,26 @@ source("../R/setup.R")
 
 box plot을 이렇게 그리는 방법은 John Tukey가 만들었고, *Exploratory Data Analysis*에 실려 있습니다 [@tukey1977]. 이 책에는 두 가지 형태가 나옵니다. **box-and-whisker plot**에서는 whisker를 가장 작은 값과 가장 큰 값까지 긋습니다. Mary Eleanor Spear도 Tukey의 책보다 25년 앞선 1952년에 **range bar**를 이렇게 그렸습니다 [@spear1952]. **schematic plot**에서는 상자의 양 끝에서 저마다 바깥쪽으로 상자 길이의 1.5배만큼 떨어진 곳에 **fence**를 두고, whisker를 fence 안에 있는 가장 먼 값까지만 긋습니다. fence 바깥에 있는 값은 하나하나 이상값으로 보고 따로 그립니다. 사람들은 앞의 이름인 box-and-whisker plot을 계속 썼고, 지금은 흔히 줄여서 box plot이라고 부릅니다. 그런데 gog를 비롯한 대부분의 소프트웨어는 schematic plot을 box plot이라고 부르고, 따로 정하지 않으면 schematic plot을 그립니다.
 
-gog의 상자(box)는 Tukey의 책에 나오는 상자와 한 가지가 다릅니다. Tukey는 **hinge** 사이에 상자를 그렸습니다. hinge는 값의 아래쪽 절반의 중앙값과 위쪽 절반의 중앙값입니다. hinge를 구하려면 먼저 값을 크기순으로 정렬한 뒤 반으로 나눕니다. 값이 홀수 개이면 가운데 값은 두 절반에 모두 넣습니다. 그런 다음 절반마다 중앙값을 구합니다. gog는 대부분의 소프트웨어처럼 hinge 대신 제1사분위수와 제3사분위수 사이에 상자를 그립니다. 한 집단의 값이 홀수 개이면 두 방법의 결과가 같고, 짝수 개이면 조금 다를 수 있습니다. 예를 들어 값이 1, 2, 3, 4 네 개이면 hinge는 1.5와 3.5이지만, gog의 상자는 1.75부터 3.25까지 그려집니다.
+gog의 상자(box)는 Tukey의 책에 나오는 상자와 한 가지가 다릅니다. Tukey는 **hinge** 사이에 상자를 그렸습니다. hinge는 값의 아래쪽 절반의 중앙값과 위쪽 절반의 중앙값입니다. hinge를 구하려면 먼저 값을 크기순으로 정렬한 뒤 반으로 나눕니다. 값이 홀수 개이면 가운데 값은 두 절반에 모두 넣습니다. 그런 다음 절반마다 중앙값을 구합니다. gog는 대부분의 소프트웨어처럼 hinge 대신 제1사분위수와 제3사분위수 사이에 상자를 그립니다. 한 집단의 값이 홀수 개이면 두 방법의 결과가 같고, 짝수 개이면 조금 다를 수 있습니다.
+
+그래프로 그려 보면 차이가 보입니다. `small_samples` 데이터에는 표본 두 개가 들어 있는데, 하나는 1부터 4까지의 값이고 다른 하나는 1부터 5까지의 값입니다.
+
+```{r}
+#| echo: false
+peek(small_samples)
+```
+
+다음 그래프는 표본마다 gog의 상자를 그리고, 값 하나하나를 그 위에 주황색 점으로 찍습니다.
+
+```{r}
+data(small_samples) + x(sample) + y(value) + box +
+  point + style(color = "darkorange", size = 5) +
+  title("gog's box and the values it summarizes")
+```
+
+*"small samples에서: x는 sample, y는 value, box, 그리고 또 point, color는 darkorange, size는 5."*
+
+값이 네 개이면 gog의 상자는 1.75와 3.25에서 끝나며, 가운데 점인 2와 3에 더 가깝습니다. Tukey의 hinge는 1.5와 3.5이므로, Tukey의 상자는 1.5부터 3.5까지로 양쪽 끝이 조금씩 더 깁니다. gog는 이 상자를 그리지 않습니다. 값이 다섯 개이면 gog의 상자는 점 2와 4에서 끝납니다. Tukey의 hinge도 2와 4이므로, 값이 다섯 개일 때는 Tukey의 상자와 gog의 상자가 같습니다.
 
 ## 집단별 요약 {#a-summary-per-group}
 

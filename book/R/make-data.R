@@ -1317,6 +1317,14 @@ tenure <- data.frame(
                            rep(c(2.4, 1.6, 1.2, 3.0, 2.0), each = 30)), 0.2), 1)
 )
 
+# Two small samples, the values 1 to 4 and 1 to 5, for the box chapter's
+# quartiles-against-hinges plot: with four values the box ends between them, with
+# five it ends on them.
+small_samples <- data.frame(
+  sample = c(rep("four values", 4), rep("five values", 5)),
+  value  = c(1, 2, 3, 4, 1, 2, 3, 4, 5)
+)
+
 # A coefficient plot's two ends, which is all `interval * bounds` needs.
 coefs <- data.frame(
   term = c("Age", "Education", "Experience", "Region: North", "Region: South"),

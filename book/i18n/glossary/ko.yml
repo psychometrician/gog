@@ -564,6 +564,7 @@ gloss:
   # Surface's translation (2026-10-31): the translator's choices, drafts.
   - {en: "summit / crater rim / crater walls / terrain, topographic map / mound", ko: "꼭대기 / 분화구 둘레 / 분화구 안쪽 벽 / 지형, 지형도 / 둔덕", status: draft}
   - {en: "samples / sampled coarsely, finely", ko: "잰 값, 잰 지점 / 성기게, 촘촘하게", status: draft}
+  - {en: "sample (a small set of values, as in the box chapter's `small_samples`)", ko: 표본, status: draft, note: "box.ko, 2026-12-14: the statistics sense; not the points measured along a function, which are 잰 값"}
   - {en: "variety / yield / nitrogen (fertilizer) / tonnes per hectare", ko: "품종(variety) / 수확량(yield) / 질소 비료(nitrogen) / 헥타르당 톤", status: draft}
   - {en: "3-D bar / 3-D scatter plot / coordinate space / start angle / still plot", ko: "3차원 막대(bar) / 3차원 scatter plot / 좌표 공간(coordinate space) / 시작 각도 / 한 각도에서 그린 그래프", status: draft, note: "small multiples stays English; 정지한 그래프 clashed with a sentence about angles (surface's editor)"}
   - {en: "designed experiment / a model's fit", ko: "실험계획법으로 설계한 실험 / 적합도", status: draft}

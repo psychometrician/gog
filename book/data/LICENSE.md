@@ -25,7 +25,7 @@ this project's author, and carry the same license as the rest of the code:
 `medals` · `meridian_circle` · `meridians` · `milestones` · `mixed_signs` · `monitoring` · `news_counts` ·
 `news_links` · `news_members` · `nutrients` · `octaves` · `petal_brackets` · `policy_rates` · `quarterly` · `receipts` ·
 `recessions` · `revenue` · `ripples` · `routes` · `sales_box` · `sales_funnel` · `schedule` · `score_band` ·
-`scrambled` · `sessions` · `six_weeks` · `speed_target` · `spending` · `spiral` ·
+`scrambled` · `sessions` · `six_weeks` · `small_samples` · `speed_target` · `spending` · `spiral` ·
 `target_band` · `team_trend` · `tenure` · `thermal_marks` ·
 `thermal_moments` · `thermals` · `tide` · `trade_partners` · `winds`
 
