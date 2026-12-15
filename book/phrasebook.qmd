@@ -32,6 +32,31 @@ This first table compares the two systems as a whole, rather than term by term.
 | 3-D | external packages | one more position: `z` |
 | Animation | gganimate, a separate package | `play` is a channel of the kernel: `+ play(year)` |
 
+## Part by part {#part-by-part}
+
+This second table compares the two systems part by part. ggplot2 builds a plot
+from data, aesthetic mappings, layers, scales, a coordinate system and facets.
+Each layer has a geom, a statistic and a position adjustment
+[@wickham2016ggplot2]. The table pairs each part with the kind of word in gog's
+[kernel](grammar.qmd#the-kernel) that does the same job, and the third column
+says how each pair differs. Two more rows cover the theme and the labels. The
+last row lists three words whose work ggplot2 leaves to other packages.
+
+| ggplot2 | gog | What is different |
+|---|---|---|
+| **Data**: `ggplot(df)`, or `data =` in one `geom_*()` | A [source](grammar.qmd#sources-where-the-rows-come-from): `data(df)` at the start, or `data(t)` written just before a mark | The same idea. A later `data()` gives its table only to the mark written directly after it ([The plot's table and a layer's table](data.qmd#the-plots-table-and-a-layers-table)). gog has a second source, `query()`, which takes the rows from a database |
+| **Aesthetic mappings**: `aes(x = a, color = g)` | [Channels](grammar.qmd#channels-a-column-made-visible): `x(a)`, `color(g)` | Each channel is a word of its own, with no `aes()` around it. A channel takes a column, never a fixed value |
+| **Geoms**: `geom_point()`, `geom_histogram()` | [Marks](grammar.qmd#marks-the-shape-drawn-for-each-row): `point`, `bar` | A mark draws a shape and, apart from `box`, computes nothing. Many geoms also compute: `geom_histogram()` bins the rows and then draws bars. In gog the computation is a word of its own, a transform, so a histogram is `bar * bin` |
+| **Statistics**: `stat_bin()`, `stat_summary(fun = mean)` | [Transforms](grammar.qmd#transforms-values-the-data-does-not-hold): `bin`, `mean` | A transform is joined to its mark with `*`, as in `bar * mean`. Each statistic has one spelling, where ggplot2 often has two, such as `geom_bar()` and `stat_count()` |
+| **Position adjustments**: `position = "stack"`, `position = "dodge"` | The four collision modifiers: `stack`, `dodge`, `jitter` and `repel` ([Overlapping marks](overlap.qmd)) | A collision modifier is joined with `*` last, after the mark and any transform, as in `point * jitter` or `bar * count * stack`. With no position written, ggplot2 stacks the bars and gog draws them overlapping, so write `stack` to stack them. `stack(share = TRUE)` matches `position = "fill"`. `repel` matches ggrepel's `geom_text_repel()`, not a position of ggplot2 |
+| **Layers**, each added with `+`, as is every other part | The four [operators](operators.qmd): `+`, `*`, `|` and `/` | `+` joins every other word, as in ggplot2: tables, layers, channels, settings and labels. `*` joins a mark, its transform and its collision modifier into one layer, so a geom with a statistic and a position adjustment is written `bar * count * stack`. `|` places panels or whole plots side by side, and `/` places one above the other. To place whole plots, ggplot2 needs another package, such as patchwork |
+| **Scales**: `scale_x_log10()`, `scale_color_manual()`, `guides()` | [Scales](grammar.qmd#scales-how-a-number-becomes-a-position), written as arguments of the binding: `x(v, scale = "log")`, `color(g, legend = FALSE)` | There is no `scale_*()` function. A scale and its options, such as `limits`, `ticks` and `legend`, are written on the binding, so you never name the channel a second time. The colors of the `color` channel come from `palette()`, which belongs to the whole plot |
+| **Coordinate systems**: `coord_polar()`, `coord_sf()` | [Spaces](grammar.qmd#spaces-the-surface-a-plot-is-drawn-on): `polar()`, `map()`, `globe()`, `space()`, `nest()`, `network()` | The plane, `flat`, is the default and is never written. Three spaces match no coordinate system of ggplot2: `space()` draws in a cube, `nest()` draws rectangles inside rectangles, and `network()` draws a network with no axes. No space matches `coord_flip()`: swap the `x` and `y` bindings instead |
+| **Facets**: `facet_wrap()`, `facet_grid()` | [Facets](grammar.qmd#facets-one-panel-per-category): `facet(g)`, written after `|` or `/` | One word does the work of both functions, and the operator says the direction. `| facet(g)` puts the panels side by side, and `/ facet(g)` puts them one above the other. For a grid, write both: `| facet(c) / facet(r)` |
+| **Theme**: `theme()`, `theme_bw()` | [Settings](grammar.qmd#settings-values-you-set-rather-than-map): `theme()` and `style()` | `theme()` holds what belongs to the whole plot, as in ggplot2. `theme("bw")` matches `theme_bw()`: a white panel with a frame on all four sides. ggplot2 writes a fixed value for one layer inside the geom, as in `geom_point(color = "red")`. gog writes it in `style(color = "red")` |
+| **Labels**: `labs()`, `ggtitle()` | [Labels](grammar.qmd#labels-the-words-on-the-plot): `title()`, `x_label()`, `color_label()` and eight more | Each label is a word of its own, where ggplot2 gathers most of them in one `labs()` call |
+| No part of ggplot2 | [Selections](grammar.qmd#selections-choosing-rows-in-a-drawn-plot): `brush`. [Cards](grammar.qmd#cards-the-values-the-pointer-shows): `card`. The channel `play` | ggplot2 draws a still picture. To pick rows with the pointer, to show a row's values under the pointer, or to animate a plot, ggplot2 needs other packages, such as plotly and gganimate |
+
 ## Translations {#translations}
 
 This table is term by term. Find the ggplot2 call on the left; the gog spelling
@@ -158,6 +183,6 @@ The words translate, but six things work differently in gog.
   argument and draws anyway, gog stops and draws nothing. This book shows refusals on purpose: it
   runs the refused sentence and prints the message you get.
 
-If a call you use is in neither table, the
+If a call you use is in none of these tables, the
 appendix [Coverage, both directions](coverage.qmd) says whether gog draws that
 plot at all.
