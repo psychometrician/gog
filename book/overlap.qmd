@@ -830,8 +830,8 @@ entirely sideways. This is the rule, not a coincidence. The horizontal axis is a
 category, and a category has no magnitude, so nudging a point along it changes
 nothing you could misread. The vertical axis is a *measurement*, and moving a
 point off its measured value would misreport the data, so `jitter` never touches
-it. gog never draws a point at a value that was not measured, not even to keep
-points from covering each other. (ggplot2's `geom_jitter()` spreads in both directions by default, by up to
+it. Even when points cover each other, gog keeps each point at its measured
+value. (ggplot2's `geom_jitter()` spreads in both directions by default, by up to
 0.4 of the smallest gap between values on each axis. On rounded data, such as
 whole numbers, that draws a point off its measured value, which is why gog
 spreads only along an axis that holds categories.) On a

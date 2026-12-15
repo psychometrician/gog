@@ -176,16 +176,24 @@ data(gapminder_2007) + point * jitter + x(continent) + y(life) +
 Every dot keeps its life expectancy, so its height has not changed. Only its
 place inside its continent's slot has changed, and that place means nothing:
 the dot still reads as its continent. `jitter` moves a dot only along the
-categorical axis, inside its slot, and never along the measured axis. By
-default `jitter` moves a dot at most 0.2 of a slot from its category's center.
-The number in `jitter()` multiplies that default, so `jitter(0.5)` spreads the
-dots half as wide ([How much to
-spread](../overlap.qmd#how-much-to-spread-jitteramount)). In a
-scatterplot both axes are measurements, so a moved dot would show a value the
-data does not hold. gog never draws a point at a value that was not measured,
-not even to keep points from covering each other. So it refuses `point * jitter`
-when `x` and `y` are both continuous, as [What it refuses](#what-it-refuses)
-shows.
+categorical axis, inside its slot, and never along the measured axis.
+`jitter()` takes a number, and a bare `jitter` is `jitter(1)`. The number
+multiplies how far a dot can move from the center of its slot:
+
+| Written | How far a dot can move, each way |
+|---|---|
+| `jitter(0.5)` | 0.1 of a slot |
+| `jitter` or `jitter(1)`, the default | 0.2 of a slot |
+| `jitter(2)` | 0.4 of a slot |
+
+[How much to spread](../overlap.qmd#how-much-to-spread-jitteramount) draws a
+plot for each number.
+
+A scatterplot has no categorical axis for `jitter` to use. Both axes are
+continuous, so a moved dot shows a value the data does not hold. gog refuses
+`point * jitter` when `x` and `y` are both continuous, even when dots cover each
+other. On a scatterplot, use the first way, `style(opacity = )`.
+[What it refuses](#what-it-refuses) shows the refusal.
 
 The third way,
 [`point * dodge`](../overlap.qmd#dodge-side-by-side-instead-of-on-top), also
@@ -257,10 +265,38 @@ data(gapminder_2007) + point * dodge + x(life) + y(continent) +
 
 *"Given gapminder 2007: points derived by dodge, x is life, y is continent."*
 
-With one row per category, the horizontal strip is the **Cleveland dot plot**
-[@cleveland1984].
-It shares a name with the dot plot above but is a different chart: there each
-dot is one row in a bin, and here each dot is one category's value. [Comparing
+When the table has one row per category, the horizontal strip plot is the
+**Cleveland dot plot** [@cleveland1984]. It shares a name with the dot plot, the
+fourth way to show overlapping points, but it is a different chart. In a dot
+plot, each dot is one row, piled with the other rows of its bin at the bin's
+center. In a Cleveland dot plot, each category has its own slot on the
+categorical axis, and one dot at its value. The `gm_europe` table holds the 30
+countries of Europe in 2007, one row for each:
+
+```{r}
+#| echo: false
+peek(gm_europe)
+```
+
+The next plot draws the `life` column both ways, the dot plot on top and the
+Cleveland dot plot below. The two share one life expectancy axis:
+
+```{r}
+((data(gm_europe) + point * bin * stack + x(life) + theme(height = 220) +
+    title("Dot plot: one dot per country, piled in bins")) /
+   (data(gm_europe) + point + x(life) + y(country) + order(life, desc = TRUE) +
+      x_label("Life expectancy") + title("Cleveland dot plot: each country in its own slot"))) +
+  theme(height = 760)
+```
+
+*"Given gapminder Europe: points derived by bin and stack, x is life, above
+points, x is life, y is country, ordered by life, largest first."*
+
+The tallest pile in the dot plot, near 79 years, holds 8 countries. The dot
+plot draws only `life`, so it does not show which 8 they are. The Cleveland dot
+plot also draws `country` on `y`, so it names them, from Austria down to
+Ireland. A dot plot shows how many rows fall in each bin. A Cleveland dot plot
+shows which category has which value. [Comparing
 categories](../cookbook/comparing.qmd#what-if-the-differences-are-small) draws
 it for twelve countries.
 
@@ -898,10 +934,10 @@ The message names `shape`, which chooses a point's glyph.
 The third refusal is `jitter` on a scatterplot. In a strip plot, `jitter` moves
 a dot sideways inside its continent's slot. A place inside a slot has no scale,
 so the move changes nothing a reader could measure. In a scatterplot both axes
-are continuous, and every place on them is a value. A jittered dot would be drawn
+are continuous, and every place on them is a value. Moving a dot there puts it
 at a gdp and a life expectancy that are not in the table. Two countries with the
-same values would no longer look the same, and a reader who reads a dot against
-the axes would read a number that was never measured. So gog refuses:
+same values then look different, and a reader who reads the dot against the
+axes reads a number that was never measured. So gog refuses:
 
 ```{r}
 #| error: true
@@ -909,15 +945,16 @@ data(gapminder_2007) + point * jitter + x(gdp) + y(life)
 ```
 
 This is a design rule, not a missing feature. Every dot is drawn at the values
-in its row. gog never draws a point at a value that was not measured, not even
-to keep points from covering each other, so `jitter` never moves a dot along a
-measured axis. ggplot2's `geom_jitter()` moves points along both axes by a small
-random amount, and gog does not. To show overlapping points in a
-scatterplot, keep every point at its value and change how it is drawn.
-`style(opacity = )`, which the message suggests, makes overlap read as a darker
-area, as in the plot of every gapminder year under [Opacity](#opacity). A
-hollow point, an outline with no fill, keeps every point visible where points
-overlap, as the same table shows under [What you can set](#what-you-can-set).
+in its row. When two dots cover each other, gog still draws both at their own
+values, one over the other. So `jitter` never moves a dot along a measured axis.
+To show overlapping points in a scatterplot, keep every point at its value and
+change how it is drawn. `style(opacity = )`, which the message suggests, makes
+overlap read as a darker area, as in the `gm_all` plot under
+[Opacity](#opacity). Hollow points, outlines with no fill, keep points that
+partly overlap visible. [What you can set](#what-you-can-set) draws `gm_all`
+this way, with a partly transparent outline. ggplot2's `geom_jitter()` moves
+points along both axes by a small random amount. gog moves them only along an
+axis that holds categories.
 
 `point * dodge` is refused on a scatterplot for the same reason. It moves a dot
 only within a category's slot, and a scatterplot has no slot:
