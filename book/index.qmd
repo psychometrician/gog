@@ -349,9 +349,10 @@ something you memorize. The engine says no out
 loud, and every no points to what you meant instead. That is why this book
 renders its refusals live, on the page, beside the plots that work.
 
-These refusals keep the set of atoms small, and a small set is the goal: one
-that draws every plot, the way one small set of letters writes every Korean
-sound. Neither set claims to be complete.
+Because of these refusals, each atom means the same thing on every mark, so a
+few atoms combine into many plots. A small set is the goal, the way one small
+set of letters writes the sounds most Korean speakers need. Neither set claims
+to be complete.
 
 Hangeul does not write everything. It does not mark tone, and it does not mark
 how fast a syllable is said. Some sounds it cannot spell at all. Those gaps
@@ -391,10 +392,10 @@ Six rules govern every page, and you can hold the book to them:
 - **An ending, not a stop.** Every teaching chapter outside the cookbook closes
   by saying what its subject cannot do, and which chapter answers that. It is not a summary of
   what you have read.
-- **A small cast.** Nine families of table carry more than two out of three
+- **A few tables.** Nine families of table carry more than two out of three
   plots in this book. A chapter that needs a table of its own introduces it
-  where it is drawn. New columns cost the reader attention, so the variety
-  stays in the questions. For the same reason, a plot you have seen in one
+  where it is drawn. Each new table brings new columns to learn, so the book
+  asks many different questions of the same few tables. For the same reason, a plot you have seen in one
   chapter is often drawn again in another. That is on purpose. When you already
   know the table and the plot, the only change is the part of the sentence the
   chapter teaches.
@@ -489,10 +490,10 @@ Rossum](https://en.wikipedia.org/wiki/Guido_van_Rossum), who created Python.
 Many people would say I am not qualified to hold it. I am holding it until this package is in the hands of a user community and
 of people better than me.
 
-## The cast {#the-cast}
+## The tables in this book {#the-cast}
 
-The fourth rule promised a small cast: nine families of table. Meet them
-once, here:
+The fourth rule said that most plots in this book come from nine families of
+table. Meet them once, here:
 
 - **`gapminder_2007`**: 142 countries in 2007, with `gdp` (per person),
   `life` (expectancy in years), `population`, `continent` and `country`.
@@ -547,9 +548,9 @@ third dimension. The [map](map.qmd) chapter draws country boundaries, and the
 [cluster](cluster.qmd) transform reads foods and their nutrients. The
 [rule](marks/rule.qmd) chapter reads thresholds, and the [zone](marks/zone.qmd)
 chapter reads the spans it shades. Some of them return in later chapters when
-the same shape is needed again, and each is shown again where it returns. None
-of them arrives to add variety. A new column costs the reader attention, so the
-variety in this book stays in the questions.
+the same shape is needed again, and each is shown again where it returns. Each
+of them is here because a question needs it, not to add variety. As the fourth
+rule says, each new table brings new columns to learn.
 
 ## How this book runs {#how-this-book-runs}
 
@@ -564,9 +565,10 @@ then showed assembly, then ended with ninety-four ordinary words in use:
    mapping, and the transforms.
 3. **Sentences**: composition. This part explains layering, deriving, scope,
    faceting, and arrangements of whole plots. Then it has one chapter each
-   on movement from place to place, similarity drawn as a tree, the third
-   dimension, polar coordinates, packed regions, the flat map, the globe,
-   networks, a plot played in time, and the reader's own selections.
+   on a whole divided into parts, movement from place to place, similarity
+   drawn as a tree, the third dimension, polar coordinates, packed regions,
+   the flat map, the globe, networks, a plot played in time, and the reader's
+   own selections.
 4. **The cookbook**: recipes organized by your columns and your question,
    never by chart name. Many of them also show the sentence one atom away.
 5. **The reasons**: the nine laws the package never breaks, and why.
@@ -702,18 +704,18 @@ available even if this site does not.
 
 ## Translations {#translations}
 
-This book is being translated, starting with Korean, then Spanish and
-Simplified Chinese. A translation keeps the code, the data, the plots, the
+This book is being translated into Korean. A translation keeps the code, the
+data, the plots, the
 engine's messages and the grammar's vocabulary in English. It translates the
 explanation around them, so the code you learn in one edition runs unchanged in
 every other.
 
-You can help in two ways. If an edition exists in your language, read it and
-tell me where a sentence reads like a translation instead of like your
-language, or where a word is not the one your readers use. If your language has
-no edition yet, Dutch for example, and you would like one, say so. Any language
-whose readers want an edition can have one, and you are welcome to start it; I
-will help you set it up. Either way,
+You can help in two ways. If you read Korean, read the Korean edition and tell
+me where a sentence reads like a translation instead of like Korean, or where a
+word is not the one Korean readers use. Translating a whole book is a long task,
+so no other edition is planned, and I cannot make one on request. If you would
+like to translate the book into your own language, you are welcome to take that
+edition on, and I will help you set it up. Either way,
 [write to me on GitHub](https://github.com/psychometrician/gog/issues) and name
 the language.
 
@@ -905,9 +907,12 @@ The application left me a skill as well: designing an interface. A web
 application is mostly interface, so I had to learn to design one. I drew every screen on paper before it was built. I did the
 user-experience work myself, and tested it over and over. This package asks for
 almost none of that skill. A plot is not an interface, and the engine has no
-screens. The exception is [selection](selection.qmd). Claude Code wrote the
-code for the controls under a brushed plot, but their design is mine: their
-names, what a single click does, and which pointer means which mode. It is a very small piece of design next to that
+screens. The exceptions are the controls on a web page. Every plot has
+[four buttons](first-plot.qmd#the-boxes-under-every-plot) under it, to zoom in
+and out, return to the whole picture, and save it. A brushed plot adds the
+controls for [selection](selection.qmd). Claude Code wrote the code for all of
+them, but their design is mine: their names, what a single click does, and which
+pointer means which mode. It is a very small piece of design next to that
 application. I hope you like it anyway.
 
 A grammar of graphics is a larger promise than a web application. It is an
