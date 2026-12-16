@@ -6,10 +6,11 @@ source("R/setup.R")
 ```
 
 If you already write R, Python, Julia or JavaScript in an editor, you need only
-the one command in the preface's section [Installing gog](index.qmd#installing-gog). Then read the chapter [A first plot](first-plot.qmd). This chapter is
-for you if one of these languages is new to you, or if you have never installed
-one on your own computer. It shows every step, from installing the language to
-drawing your first plot.
+your language's command in the preface's section [Installing
+gog](index.qmd#installing-gog). Then read the chapter [A first
+plot](first-plot.qmd). This chapter is for you if one of these languages is new
+to you, or if you have never installed one on your own computer. It shows every
+step, from installing the language to drawing your first plot.
 
 gog is a **package**: a set of words and functions that you add to a language
 after you install the language. You need only one of the four languages, so
@@ -45,24 +46,25 @@ data(gapminder_2007) + point + x(gdp) + y(life)
 
 *"Given gapminder 2007: points, x is gdp, y is life."*
 
-Each point is one country, placed by its GDP per person and its life
-expectancy. The line of code above the plot is what this book calls a
-sentence: it says what the plot shows, and gog draws it. When this plot appears
-on your own screen, gog is installed and works. Each language reads the table
-with `gog_table()`, which downloads it over the internet, so your computer must
-be connected while you draw it.
+Each point is one country, placed by its GDP per person and its life expectancy.
+The line of code above the plot is what this book calls a sentence: it says what
+the plot shows, and gog draws it. When this plot appears on your own screen, gog
+is installed and works. In every language, `gog_table()` reads the table. It
+downloads the table over the internet, so your computer must be connected to the
+internet when you run it.
 
 ## An editor {#an-editor}
 
-You write and run a notebook in an editor, a program for writing code. This
-chapter uses VS Code. It is free, it runs on Windows, macOS and Linux, and it
-works with all four languages. Download it from
+Before you draw that plot, you install an editor and Jupyter, and then your
+language and gog. You write and run a notebook in the editor, a program for
+writing code. This chapter uses VS Code. It is free, it runs on Windows, macOS
+and Linux, and it works with all four languages. Download it from
 [code.visualstudio.com](https://code.visualstudio.com/) and install it.
 
 Make a new folder for your work, for example one named `gog-start`. In VS Code,
 choose File, then Open Folder, and open that folder. VS Code asks whether you
-trust the authors of the files in this folder. The folder is your own, so
-choose Yes. Every file in this chapter goes in this folder.
+trust the authors of the files in this folder. The folder is your own, so choose
+Yes. Save every file you make in this chapter in this folder.
 
 The sections below use two parts of VS Code:
 
@@ -70,8 +72,9 @@ The sections below use two parts of VS Code:
   adds support for a language, or another feature, to VS Code. Choose View, then
   Extensions, or press Ctrl+Shift+X (Cmd+Shift+X on a Mac).
 - The **terminal**, where you type a command and press Enter to run it. A
-  command is a line that starts a program. Choose Terminal, then New Terminal.
-  A command typed there runs in your folder.
+  command is a line that starts a program. Choose Terminal, then New Terminal. A
+  panel opens at the bottom of the window, and you type there. The terminal
+  starts in your folder, so a file that a command makes is saved in that folder.
 
 Now open the Extensions view, search for `Jupyter`, and install the extension
 named Jupyter, published by Microsoft. It lets VS Code show notebooks.
@@ -82,30 +85,31 @@ you install, may also ask a question, such as whether to install another
 package. In this chapter's steps, answer yes to such a question, except where a
 step says otherwise.
 
-VS Code changes its look from time to time. If a menu or a button is not where
-this chapter says, search for it by name in the **Command Palette**, a search
-box that finds every VS Code command. Press Ctrl+Shift+P (Cmd+Shift+P on a
-Mac), type the name, such as `New Terminal`, and press Enter.
+VS Code's menus and buttons can change in a new version. If a menu or a button
+is not where this chapter says, search for it by name in the **Command
+Palette**, a search box that finds every VS Code command. Press Ctrl+Shift+P
+(Cmd+Shift+P on a Mac), type the name, such as `New Terminal`, and press Enter.
 
 ## Jupyter {#jupyter}
 
 A notebook also needs Jupyter itself, the program that runs the code in its
-cells. The VS Code extension does not include it. Jupyter is written in Python,
-so you install Python first, even if you will not write Python.
+cells. The extension named Jupyter, which you added to VS Code, does not include
+it. Jupyter is written in Python, so you install Python first, even if you will
+not write Python.
 
 Jupyter runs each language through a **Jupyter kernel**: the part of Jupyter
-that runs one language. Python's kernel comes with Jupyter. R, Julia and
-JavaScript each add their own, in their own section below. Elsewhere in this
-book, *the kernel* means gog's own small set of words. In this chapter, it
-always means a Jupyter kernel.
+that runs one language. Python's kernel comes with Jupyter. For R, Julia and
+JavaScript, you add the kernel yourself, in that language's section below.
+Elsewhere in this book, *the kernel* means gog's own small set of words. In this
+chapter, it always means a Jupyter kernel.
 
 1. **Install Python.** Download it from
    [python.org](https://www.python.org/downloads/), and run the installer. On
-   Windows, if the installer shows a box that adds Python to `PATH`, select it.
-   `PATH` is the list of folders where your computer looks for programs. On a
-   Mac, the installer opens a folder when it finishes. Double-click *Install
-   Certificates.command* in that folder, so that Python can download the book's
-   tables.
+   Windows, if the installer shows a check box for adding Python to `PATH`,
+   select it. `PATH` is the list of folders where your computer looks for
+   programs. On a Mac, the installer opens a folder when it finishes.
+   Double-click *Install Certificates.command* in that folder, so that Python
+   can download the book's tables.
 2. **Install Jupyter.** Close VS Code and open it again, so that it finds
    Python. Then type this command in the terminal, and press Enter:
 
@@ -113,72 +117,83 @@ always means a Jupyter kernel.
    python3 -m pip install jupyter
    ```
 
-   On Windows, type `py` in place of `python3`. pip is the program that
-   installs Python's packages, and the install can take a minute or two. If pip
-   prints a warning that a folder is not on `PATH`, copy that folder's name
-   now.
-3. **Check Jupyter.** Close the terminal, open a new one, type
-   `jupyter --version`, and press Enter. The terminal lists the versions of
-   Jupyter's parts. If it says instead that it cannot find the command
-   `jupyter`, add the folder you copied in step 2 to `PATH`. On Windows, type *environment
-   variables* in the Start menu's search to find the setting. On a Mac, add
-   this line to the file `.zprofile` in your home folder, with the folder you
-   copied in place of `FOLDER`: `export PATH="FOLDER:$PATH"`. Then close VS
-   Code, open it again, and check once more.
+   On Windows, type `py` in place of `python3`. pip is the program that installs
+   Python's packages. This install can take a minute or two. If pip prints a
+   warning that a folder is not on `PATH`, copy the whole folder name
+   exactly as the warning writes it. Step 3 uses it.
+3. **Check Jupyter.** Type `exit` and press Enter, which closes the terminal.
+   Then open a new one, type `jupyter --version`, and press Enter. The terminal
+   lists the versions of Jupyter's parts. If it says instead that it cannot find
+   the command `jupyter`, add the folder you copied in step 2 to `PATH`. On
+   Windows, type *environment variables* in the Start menu's search, and choose
+   *Edit environment variables for your account*. Select the line named Path,
+   choose Edit, then New, paste the folder, and choose OK in each window. On a
+   Mac, type this command in the terminal, with the folder you copied in place
+   of `FOLDER`, and press Enter:
+   `echo 'export PATH="FOLDER:$PATH"' >> ~/.zprofile`. It adds the line to the
+   file `.zprofile` in your home folder, and makes the file if it is missing.
+   Then close VS Code, open it again, and check once more.
 
 ### Making a notebook {#making-a-notebook}
 
-You make a notebook after your language's section has added its kernel, and
-that section sends you back here. The steps are the same in every language.
-Open the Command Palette, type `New Jupyter Notebook`, and choose *Create: New
-Jupyter Notebook*. Press Ctrl+S (Cmd+S on a Mac), and save the notebook in your
-folder as `first.ipynb`. Then choose *Select Kernel* in the notebook's toolbar,
-and choose the kernel for your language. It may be listed under *Jupyter
-Kernel*. If you added the kernel while VS Code was open and it is not in the
-list, close VS Code and open it again.
+Do not make a notebook yet. Your language's section adds its kernel first, and
+then sends you here. The steps are the same in every language. Open the Command
+Palette, type `New Jupyter Notebook`, and choose *Create: New Jupyter Notebook*.
+Press Ctrl+S (Cmd+S on a Mac), and save the notebook in your folder as
+`first.ipynb`. Then choose *Select Kernel* in the notebook's toolbar, and choose
+the kernel for your language. If it is not in the first list, choose *Jupyter
+Kernel*, and choose it in the list that opens. If you added the kernel while VS
+Code was open and it is not in the list, close VS Code and open it again.
 
 To run a cell, put the cursor in it and press Shift+Enter. The result appears
 under the cell, and the cursor moves to the next cell. On the last cell,
 Shift+Enter also adds a new, empty cell below it. The notebook keeps the
 results when you save it.
 
-When VS Code closes, the kernel stops and forgets what the cells made, such as
-the table. The notebook still shows the cells and their results. So when you
-open the notebook again, first run the cell that loads gog and reads the table,
-and then the other cells.
+When VS Code closes, the kernel stops, and what the cells made, such as the
+table, is lost. The notebook still shows the cells and their results. So when
+you open the notebook again, first run the cell that loads gog and reads the
+table, and then the other cells.
 
 Jupyter also has an editor of its own, JupyterLab, which opens in your web
-browser. To start it, type `jupyter lab` in the terminal. Every kernel that
-this chapter adds works in JupyterLab too, so you can open your notebook in
-either editor.
+browser. You do not need it for this chapter. To start it, type `jupyter lab` in
+the terminal. Every kernel that this chapter adds works in JupyterLab too, so
+you can open your notebook in either editor.
+
+Then go back to your language's section, and do its next step.
 
 ## R {#start-in-r}
 
 These four steps install R, gog and R's kernel, and draw the plot in R.
 
 1. **Install R.** Download it from [CRAN](https://cloud.r-project.org/), the
-   website that holds R. Choose your operating system, and run the installer.
-   On a Mac, choose the installer for your Mac's chip, which *About This Mac*
-   names. A chip whose name starts with Apple, such as Apple M2, takes the
-   installer for Apple silicon. An Intel chip takes the installer for Intel.
-2. **Install gog and R's kernel.** Start R. On a Mac or on Linux, type `R` in
-   VS Code's terminal, and press Enter. On Windows, open R from the Start menu
-   instead. R shows its prompt, `>`, which means that R is waiting for a line.
-   On Linux, R builds gog's engine during the install, so first read what the
-   section [Installing gog](index.qmd#installing-gog) says it needs on Linux. Type these
-   two lines, and press Enter after each:
+   website that holds R. Choose your operating system, and run the installer. On
+   a Mac, choose the installer for your Mac's chip. To see the chip's name,
+   choose the Apple menu, then *About This Mac*. If the name starts with Apple,
+   such as Apple M2, choose the installer for Apple silicon. If it starts with
+   Intel, choose the installer for Intel.
+2. **Install gog and R's kernel.** On Linux, the install builds gog's engine,
+   the program that draws the plots, from source. That needs Rust 1.75 or newer,
+   so first install Rust as the R chapter's section [Building the engine from
+   source](bindings/r.qmd#building-the-engine-from-source) shows. Then start R.
+   On a Mac or on Linux, type `R` in VS Code's terminal, and press Enter. On
+   Windows, open R from the Start menu instead. R shows its prompt, `>`, which
+   means that R is waiting for a line. Type these two lines, and press Enter
+   after each:
 
    ```r
    install.packages(c("gog", "IRkernel"), repos = c("https://psychometrician.r-universe.dev", "https://cloud.r-project.org"))
    IRkernel::installspec()
    ```
 
-   The first line installs gog and IRkernel, which is R's kernel. If R asks
-   whether to install from sources, answer no. The second line adds the kernel
-   to Jupyter. If it stops with a message that *jupyter-client has to be
-   installed*, R cannot find Jupyter. Then go back to step 3 of the
-   section [Jupyter](#jupyter), and run the second line again. When both lines have
-   run, type `q()` to leave R. If R asks *Save workspace image?*, answer no.
+   The first line installs gog and IRkernel, which is R's kernel. This can take
+   a minute or two. It has finished when R shows `>` again. If R asks whether to
+   install from sources, answer no. The second line adds the kernel to Jupyter.
+   If it stops with a message that *jupyter-client has to be installed*, R
+   cannot find Jupyter. In that case, leave R with `q()`, and do step 3 of the
+   section [Jupyter](#jupyter). Then start R again, and run the second line
+   again. When both lines have run, type `q()` to leave R. If R asks *Save
+   workspace image?*, answer no.
 
    After you install a new version of R, run the two lines again.
 3. **Make a notebook.** Make it as the section
@@ -192,13 +207,15 @@ These four steps install R, gog and R's kernel, and draw the plot in R.
    data(gapminder_2007) + point + x(gdp) + y(life)
    ```
 
-   R first prints a message that some names are *masked*. gog uses words such
-   as `title` and `density` that R already has, and the message says that in
-   your notebook these names are gog's. It is a message, not an error. Then the
-   plot appears under the cell.
+   R first prints a message that some names are *masked*. R already has
+   functions named `title` and `density`, and gog uses the same words. The
+   message says that in your notebook these names are gog's. It is a message,
+   not an error. Then the plot appears under the cell.
 
-The [R](bindings/r.qmd) chapter covers what is different in R, such as where a
-plot appears when you work outside a notebook.
+Next, read the section [Running the book's other
+examples](#running-the-books-other-examples). Later, the chapter
+[R](bindings/r.qmd) covers what is different in R, such as where a plot appears
+when you work outside a notebook.
 
 ## Python {#start-in-python}
 
@@ -208,11 +225,12 @@ plot in Python.
 1. **Prepare the editor.** In the Extensions view, install the extension named
    Python, published by Microsoft. It lets VS Code find the Python you
    installed.
-2. **Make a notebook.** Make it as the section
-   [Making a notebook](#making-a-notebook) shows. Python's kernel is the Python that runs the notebook's cells, so
-   choose the Python you installed. It may be listed under *Python
-   Environments*. If the list shows more than one Python, choose the one with
-   the highest version number.
+2. **Make a notebook.** Make it as the section [Making a
+   notebook](#making-a-notebook) shows. Python's kernel is inside the Python you
+   installed, so in the kernel list, choose that Python. If it is not in the
+   first list, choose *Python Environments*, and choose it in the list that
+   opens. If the list shows more than one Python, choose the one with the
+   highest version number.
 3. **Install gog.** In the first cell, type this line and press Shift+Enter:
 
    ```python
@@ -235,8 +253,10 @@ plot in Python.
    The plot appears under the cell.
 
 In Python, a column is written `col.gdp`, not `gdp`. The
-[Python](bindings/python.qmd) chapter explains why. It also shows how to see a plot
-from a Python file that is not a notebook, a file whose name ends in `.py`.
+[Python](bindings/python.qmd) chapter explains why. It also shows how to see a
+plot from a Python file that is not a notebook, a file whose name ends in `.py`.
+Next, read the section [Running the book's other
+examples](#running-the-books-other-examples).
 
 ## Julia {#start-in-julia}
 
@@ -245,8 +265,9 @@ Julia.
 
 1. **Install Julia.** Follow the instructions for your computer at
    [julialang.org/downloads](https://julialang.org/downloads/). If they give a
-   command, type it in VS Code's terminal and press Enter. They install Julia
-   with a small program named juliaup, which can also update Julia later.
+   command, type it in VS Code's terminal and press Enter. They use a small
+   program named juliaup, which installs Julia and can update it later. Then
+   close VS Code and open it again, so that its terminal finds Julia.
 2. **Install gog and Julia's kernel.** In Julia, gog's package is named
    `GrammarOfGraphics`. In VS Code's terminal, type `julia` and press Enter.
    Julia shows its prompt, `julia>`, which means that Julia is waiting for a
@@ -277,11 +298,12 @@ Julia.
    two, because Julia prepares the package. After that, it is quick.
 
 Julia already uses ten of gog's words, such as `count` and `size`, for its own
-functions. The second line says that in your notebook these ten words are
-gog's. The
-section
-[Ten names Julia already uses](bindings/julia.qmd#names-julia-already-uses) explains it. In Julia, a column is written `:gdp`. The
-[Julia](bindings/julia.qmd) chapter covers the rest.
+functions. The second line says that in your notebook these ten words are gog's.
+The section [Ten names Julia already
+uses](bindings/julia.qmd#names-julia-already-uses) explains why. In Julia, a
+column is written `:gdp`. The [Julia](bindings/julia.qmd) chapter covers what
+else is different in Julia. Next, read the section [Running the book's other
+examples](#running-the-books-other-examples).
 
 ## JavaScript {#start-in-javascript}
 
@@ -294,9 +316,9 @@ explains each line of the first cell.
 
 1. **Install Node.js.** Download the version marked LTS from
    [nodejs.org](https://nodejs.org/), and run the installer. LTS means
-   *long-term support*: that version gets fixes for the longest time. Node.js
-   comes with npm, the program that installs JavaScript packages. Close VS
-   Code and open it again, so that its terminal finds Node.js.
+   *long-term support*: that version receives fixes for longer than the others.
+   Node.js comes with npm, the program that installs JavaScript packages. Close
+   VS Code and open it again, so that its terminal finds Node.js.
 2. **Install tslab and gog.** In the terminal, type this command and press
    Enter:
 
@@ -307,9 +329,9 @@ explains each line of the first cell.
    npm puts the two packages, and the packages they need, in a new folder named
    `node_modules`. It also writes two new files, `package.json` and
    `package-lock.json`. Leave all three where they are, and keep your notebook
-   beside them in your work folder. On Windows, the terminal may print a
-   message that running scripts is disabled. If it does, type `npm.cmd` in
-   place of `npm` here, and `npx.cmd` in place of `npx` in step 3.
+   beside them in your folder. On Windows, the terminal may print a message that
+   running scripts is disabled. If it does, type `npm.cmd` in place of `npm`
+   here, and `npx.cmd` in place of `npx` in step 3.
 3. **Add the kernel.** In the terminal, in the same folder, type this command
    and press Enter:
 
@@ -317,10 +339,10 @@ explains each line of the first cell.
    npx grammar-of-graphics jupyter
    ```
 
-   It adds the kernel to Jupyter, and prints the name of the file that
-   describes the kernel. The kernel starts the copy of tslab that step 2 put in
-   this folder. So if you move or delete this folder, do steps 2 and 3 again in
-   the folder you use next.
+   It adds the kernel to Jupyter, and prints the name of the file that describes
+   the kernel. The kernel is the copy of tslab that step 2 put in this folder,
+   so it works only while the folder stays where it is. If you move or delete
+   the folder, do steps 2 and 3 again in the folder you use next.
 4. **Make a notebook.** Make it as the section
    [Making a notebook](#making-a-notebook) shows, and choose the kernel named JavaScript.
 5. **Draw the plot.** In the first cell, type these three lines, and press
@@ -347,48 +369,50 @@ the question at the end, because `col` is a different word. Add `color` to the
 list in the first cell, and run the first cell again. Then run your cell again.
 
 The second line reads the table and gives it a name. `const` makes a new name,
-`gapminder_2007`, for the table that the rest of the line returns, and the
-third line uses that name. `gog_table()` downloads the table, which can take a
-few seconds, and `await` waits until the table has arrived. Without `await`, the
-cell stops with a long message that begins `Argument of type 'Promise`. A
-Promise is JavaScript's name for a result that has not arrived yet.
+`gapminder_2007`, for the table that `gog_table()` reads. The third line uses
+the name. `gog_table()` downloads the table, which
+can take a few seconds, and `await` waits until the table has arrived. Without
+`await`, the cell stops with a long message that begins
+`Argument of type 'Promise`. A Promise is JavaScript's name for a result that
+has not arrived yet.
 
 The third line is the sentence, inside `show()`. A notebook in R, Python or
-Julia shows a plot by itself. A JavaScript notebook does not, so a cell that
+Julia shows a plot automatically. A JavaScript notebook does not, so a cell that
 draws a plot calls `show()`, which puts the plot under the cell with its
 buttons. Without `show()`, the cell prints only a short line,
 `<gog plot: point on data>`, in place of the plot. In R, Python and Julia, `+`
 joins the words of a plot. JavaScript does not let a package change what `+`
-does, so the words go inside `plot()`, separated by commas. A column is written
-`col.gdp`, not `gdp`, and `col` is one of the words in the import line. The
-[JavaScript](bindings/javascript.qmd) chapter explains the other ways
+does, so you write the words inside `plot()`, separated by commas. A column is
+written `col.gdp`, not `gdp`, and `col` is one of the words in the import line.
+The [JavaScript](bindings/javascript.qmd) chapter explains the other ways
 JavaScript writes a sentence.
 
-A cell that stops with an error keeps none of the names it makes, not even the
-words of its import line. So if the first cell stops, every later cell stops
+When a cell stops with an error, none of the names it makes are kept, not even
+the words of its import line. So if the first cell stops, every later cell stops
 too, with a list of messages that begins `Cannot find name 'show'`. Fix the
 first cell, run it again, and then run the later cells again.
 
 ## Running the book's other examples {#running-the-books-other-examples}
 
-Each example in this book can go in your notebook, one sentence in each cell.
-Type the sentence in a new cell below the cell that drew your first plot, and
-press Shift+Enter. In the web edition of this book, each example has a tab for
-each language. In the PDF, the four versions follow one another. In R, Python
-and Julia, type your language's version of the sentence. If the sentence reads
-another of the book's tables, read that table with `gog_table()` first, as your
-notebook read `gapminder_2007`. Where an example builds its own table, the
-chapter shows the lines that build it. Some examples show a message in place of
-a plot, because gog refuses the sentence. In your notebook, such a sentence
-stops with the same message.
+You can run each example in this book in your notebook, one sentence in each
+cell. In the web edition of this book, each example has a tab for each language.
+In the PDF, the four versions follow one another. Type your language's version
+in a new cell below the cell that drew your first plot, and press Shift+Enter.
+If the sentence names another of the book's tables in `data()`, read that table
+with `gog_table()` first, as your notebook read `gapminder_2007`. Where an
+example builds its own table, the chapter shows the lines that build it, and you
+type those lines first. Some examples show a message in place of a plot, because
+gog refuses the sentence. In your notebook, the cell stops with a message too.
+It is usually the message that the book shows. A few messages are worded for
+your language, because they show how your language writes the sentence.
 
-The JavaScript version shows only the sentence. Put the sentence inside
-`show()`. Then add to the import line each gog word in the sentence that the
-line does not list yet. If you miss one, the cell stops with
-`Cannot find name`, followed by the word. For example, `color(col.continent)`
-colors each country by its continent. The word `color` is new, so the first
-line of the first cell becomes the line below. Leave the cell's other two lines
-as they are, and run the first cell again:
+The JavaScript version of an example shows neither the import line nor `show()`.
+Put the sentence inside `show()`. Then add each new gog word to the import line,
+as the section [The JavaScript notebook, line by
+line](#the-javascript-notebook-line-by-line) showed for `color`. For example,
+`color(col.continent)` colors each country by its continent, so the first line
+of the first cell becomes the line below. Leave the cell's other two lines as
+they are, and run the first cell again:
 
 ```js
 import { plot, data, point, x, y, col, color, gog_table, show } from "grammar-of-graphics";
@@ -400,12 +424,15 @@ Then type this line in a new cell, and press Shift+Enter:
 show(plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.continent)));
 ```
 
+The plot appears under the cell, with each continent in its own color.
+
+
 ### Importing every gog word {#importing-every-gog-word}
 
-Adding words one at a time is slow when you run many examples, or when you try
-many words on your own tables. You can import every gog word at once
-instead. Replace the first line of the first cell with these lines. Leave the
-cell's other two lines as they are, and run the first cell again:
+In JavaScript, adding words one at a time is slow when you run many examples, or
+when you try many words on your own tables. You can import every gog word at
+once instead. Replace the first line of the first cell with these lines. Leave
+the cell's other two lines as they are, and run the first cell again:
 
 ```js
 import {
@@ -443,32 +470,32 @@ import {
 } from "grammar-of-graphics";
 ```
 
-The blank lines divide the list into groups. Each group holds one kind of word,
-in the order of the section [The kernel](grammar.qmd#the-kernel), and facets,
-selections and cards share one group. A scale such as `"log"` is written as
-text, and the `flat` space is never written, so neither is in the list. The last
-three groups are the package's other names: for columns and tables, for drawing
-and saving a plot, and for the engine. After this cell, no example in this book
-stops with `Cannot find name` for a gog word.
+The blank lines divide the list into groups. Each group holds one kind of word.
+The groups follow the order of the chapter The grammar, which lists gog's words
+in its section [The kernel](grammar.qmd#the-kernel). Facets, selections and
+cards share one group. The last three groups are the package's other names: for
+columns and tables, for drawing and saving a plot, and for the engine. After
+this cell, no example in this book stops with `Cannot find name` for a gog word.
 
 Importing every word is not how JavaScript is usually written. A program
 normally imports only the names it uses, as the short import line in your first
-cell did. With every word imported, if you give a value of your own the name of
-a gog word, the name then means your value. After `const count = 3;`, the name
-`count` means the number 3, not gog's word `count`. A sentence that uses
-`count`, such as `layer(bar, count)`, then stops with `Argument of type 'number'
-is not assignable to parameter of type 'Atom'`. So give your own values names
-that are not gog words. In a script that you save and run again, import only the
-words it uses.
+cell did. With every word imported, a name that you make yourself can be the
+same as a gog word. The name then means your value. After
+`const count = 3;`, the name `count` means the number 3, not gog's word `count`.
+A sentence that uses `count`, such as `layer(bar, count)`, then stops with
+`Argument of type 'number' is not assignable to parameter of type 'Atom'`. So
+give your own values names that are not gog words. In a script that you save and
+run again, import only the words it uses.
 
 ## Coloring gog in your editor {#coloring-gog-in-your-editor}
 
-The code in this book shows gog's words in colors, one color for each kind of
-word. The section [The colors of the code](grammar.qmd#the-colors-of-the-code)
-explains them. You can have the same colors in your editor. One extension for VS Code,
-and for Positron, an editor for R and Python built on VS Code, colors gog's
-words the way this book does. It is free, and its
-name is *gog: Grammar of Graphics*.
+This section is optional, because gog draws the same plots without it. The code
+in this book shows gog's words in colors, one color for each kind of word. The
+section [The colors of the code](grammar.qmd#the-colors-of-the-code) explains
+them. You can have the same colors in your editor. An extension colors gog's
+words the way this book does. It works in VS Code and in Positron, an editor for
+R and Python built on VS Code. It is free, and its name is *gog: Grammar of
+Graphics*.
 
 The extension colors gog's words in your code, adds links to this book, and
 suggests the columns of your tables as you write. It does not need gog to be
@@ -497,22 +524,22 @@ The extension colors gog code in three places:
 
 It does not color what you type in Positron's Console pane, or in a terminal.
 
-The colors are the ones in this book. In a dark theme, the extension uses
+The colors are the ones in this book. In a dark color theme, the extension uses
 lighter shades of them. As in this book, JavaScript's six operator words, such
-as `plot` and `layer`, take no color and are shown in bold. Your own names keep
-the color your editor gives them: the name of a table, a column, or a plot you
-assigned. Strings and comments also keep their usual color. R writes a column
-by its bare name, so in R a column whose name is one of gog's words, such as
-`count` in `y(count)`, takes that word's color, as it does in this book.
+as `plot` and `layer`, which it writes in place of `+` and the other operators,
+are not colored and are shown in bold. Your own names keep the color your editor
+gives them: the name of a table, a column, or a plot, such as `p`. Strings and
+comments also keep their usual color. In R, a column is written by its name
+alone, as `count` is in `y(count)`. When that name is also one of gog's words,
+the extension colors it as that word, as this book does.
 
 gog's words are also common English words, such as `title`, `count` and `text`,
-and code that has nothing to do with gog uses them too. So the extension reads
-your code one statement at a time. A statement is one complete instruction,
-such as an assignment, and it can run over several lines. The extension colors
-a statement only when it names a table with `data()` or `query()`, or when it
-combines a plot you assigned earlier with `+`, `*`, `|` or `/`. In JavaScript,
-the six operator words take the place of those symbols. Four lines of R show
-which statements are colored:
+and code that does not use gog uses them too. So the extension reads your code
+one statement at a time. A statement is one complete instruction, such as
+`p <- data(gapminder_2007) + point`, and it can be written on several lines. The
+extension colors a statement only when it names a table with `data()` or
+`query()`, or when it uses `+`, `*`, `|` or `/` on a plot that an earlier
+statement named. Four lines of R show the rule, and its one exception:
 
 - In `p <- data(gapminder_2007) + point + x(gdp) + y(life)`, the words `data`,
   `point`, `x` and `y` are colored.
@@ -520,11 +547,13 @@ which statements are colored:
   because the line combines the plot `p` with a title.
 - In `total <- sum(count)`, neither `sum` nor `count` is colored, because the
   line names no table and combines no plot.
-- In `data(iris)` alone on a line, `data` is not colored, because base R uses
-  `data()` to load a dataset.
+- In `data(iris)` alone on a line, `data` is not colored. This is the exception:
+  R has its own function `data()`, which loads one of R's example tables.
 
-In a JavaScript or TypeScript file, the extension colors only the words that
-the file imports from `grammar-of-graphics`.
+In JavaScript, six operator words are written in place of the four symbols `+`,
+`*`, `|` and `/`, because `|` and `/` each have two meanings. In a JavaScript or
+TypeScript file, the extension colors only the words that the file imports from
+`grammar-of-graphics`.
 
 The extension colors words, but it does not check a sentence. A sentence that
 gog refuses is colored like one that draws. You see the refusal when
@@ -532,36 +561,40 @@ you run the code.
 
 ### A link to the book {#a-link-to-the-book}
 
-When the pointer rests on one of gog's words in a gog sentence, your editor
+When you move the pointer over one of gog's words in a gog sentence, your editor
 shows its usual help for that word, and the extension adds one line to it. The
 line links to the place in this book that teaches the word. For `point`, the
 line reads "gog mark · read about `point` in the gog book", and the link opens
-the [Point](marks/point.qmd) chapter. Each mark links to its own chapter. Every
-other word links to the chapter or the section that teaches it. For example,
-`bin` links to the Counting and density chapter's section [`bin`: histogram](counting.qmd#bin-histogram).
+the [Point](marks/point.qmd) chapter. Each mark, a word such as `point` that
+names what is drawn, links to its own chapter. Every other word links to the
+chapter or the section that teaches it. For example, `bin` links to the Counting
+and density chapter's section [`bin`: histogram](counting.qmd#bin-histogram).
 
 ### Suggesting columns {#suggesting-columns}
 
 Your language's own tools already suggest gog's words, such as `point` and
 `color`, and show their help. The extension adds what those tools cannot know:
-the columns of the table that a plot uses. Where a column goes, the editor's
-list of suggestions offers the columns of the table named by the nearest
-`data()` before the cursor. In R a column goes inside a channel, such as `x(`.
-In Python and JavaScript it goes after `col.`, and in Julia after `:`.
+the columns of the table that a plot uses. When the cursor is at a place for a
+column, the editor's list of suggestions offers the columns of the table in the
+nearest `data()` before the cursor. In R, that place is inside a word such as
+`x(` or `color(`. In Python and JavaScript, it is after `col.`, and in Julia
+after `:`.
 
-The columns come from one of three places. In Positron, the extension first
+The extension finds the columns in one of three places. In Positron, it first
 asks your running R or Python session for the table, and the columns come with
-their types, as the Variables pane shows them. For a table read with
-`gog_table()`, the columns come with the extension. For a table read from a file
-that your code names, such as `read.csv("data/cars.csv")`, the columns come from
-the first line of the file. When the session does not hold the table, and always
-in VS Code, the columns come from `gog_table()` or from the file.
+their types, as the Variables pane shows them. When the session does not hold
+the table, and always in VS Code, it uses the other two places. For a table read
+with `gog_table()`, the extension already holds the columns of every table in
+this book. For a table read from a file that your code names, such as
+`read.csv("data/cars.csv")` in R or `pd.read_csv("data/cars.csv")` in Python, it
+reads the first line of the file.
 
 In Python and Julia, the list inside `style(` offers only the settings that the
-mark before it takes. For example, it does not offer `caps` after `point`,
-because gog refuses `caps` on a point. In R and JavaScript, your language's own
-tools list the settings. Inside the quotes of a setting such as `pattern = "`,
-the list offers the values that the mark takes, in R, Python and Julia. Inside
+mark before it takes. A setting is a value that you give by hand, such as a
+point's size. For example, it does not offer `caps` after `point`, because gog
+refuses `caps` on a point. In R and JavaScript, your language's own tools list
+the settings. Inside the quotes of a setting such as `pattern = "`, the list
+offers the values that the mark takes, in R, Python and Julia. Inside
 `gog_table("`, it offers the names of this book's tables.
 
 ### The extension's settings {#the-extensions-settings}
@@ -583,5 +616,6 @@ color.
 
 ## What comes next {#what-comes-next}
 
-Your computer now draws the first plot. The chapter [A first plot](first-plot.qmd)
-begins the book's teaching with the same plot, and reads it word by word.
+You have drawn the first plot on your own computer. The chapter [A first
+plot](first-plot.qmd) begins the book's teaching with the same plot, and reads
+it word by word.
