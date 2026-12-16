@@ -98,6 +98,12 @@ string to a browser, which shows it as it is. Nothing has to
 open a viewer window, and nothing has to be turned into pixels first. What the
 engine returns is already the finished picture.
 
+In a notebook, to try many examples while you learn, you can import every gog
+word at once. The section
+[Importing every gog word](../getting-started.qmd#importing-every-gog-word)
+gives the lines, and says why a script that you save and run again imports only
+the words it uses.
+
 ## The comma is `+` {#the-comma-is}
 
 A gog sentence is a list of words, and in JavaScript it is a list of arguments.

@@ -400,6 +400,67 @@ Then type this line in a new cell, and press Shift+Enter:
 show(plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.continent)));
 ```
 
+### Importing every gog word {#importing-every-gog-word}
+
+Adding words one at a time is slow when you run many examples, or when you try
+many words on your own tables. You can import every gog word at once
+instead. Replace the first line of the first cell with these lines. Leave the
+cell's other two lines as they are, and run the first cell again:
+
+```js
+import {
+  data, query,
+
+  point, line, area, bar, step, interval, box, ribbon, text, path, rule, zone,
+  surface, edge,
+
+  x, y, z, color, size, shape, pattern, opacity, group, label, play,
+
+  bin, smooth, straight, count, density, contour, proportion, sum, mean, median,
+  max, min, quantile, cumulative, range, confidence, deviation, smooth_band,
+  straight_band, bounds, partition, flow, layout, cluster, dodge, stack, jitter,
+  repel, floor,
+
+  plot, layer, across, down, beside, below,
+
+  order,
+
+  space, polar, nest, map, globe, network,
+
+  style, theme, palette,
+
+  title, subtitle, caption, x_label, y_label, z_label, color_label, size_label,
+  shape_label, pattern_label, opacity_label,
+
+  facet, brush, card,
+
+  col, ordered, gog_table,
+
+  show, render_svg, save, save_svg, save_png, save_gif, save_json, svg_block,
+  html_block,
+
+  find_gog_cli, to_wire,
+} from "grammar-of-graphics";
+```
+
+The blank lines divide the list into groups. Each group holds one kind of word,
+in the order of the section [The kernel](grammar.qmd#the-kernel), and facets,
+selections and cards share one group. A scale such as `"log"` is written as
+text, and the `flat` space is never written, so neither is in the list. The last
+three groups are the package's other names: for columns and tables, for drawing
+and saving a plot, and for the engine. After this cell, no example in this book
+stops with `Cannot find name` for a gog word.
+
+Importing every word is not how JavaScript is usually written. A program
+normally imports only the names it uses, as the short import line in your first
+cell did. With every word imported, if you give a value of your own the name of
+a gog word, the name then means your value. After `const count = 3;`, the name
+`count` means the number 3, not gog's word `count`. A sentence that uses
+`count`, such as `layer(bar, count)`, then stops with `Argument of type 'number'
+is not assignable to parameter of type 'Atom'`. So give your own values names
+that are not gog words. In a script that you save and run again, import only the
+words it uses.
+
 ## Coloring gog in your editor {#coloring-gog-in-your-editor}
 
 The code in this book shows gog's words in colors, one color for each kind of

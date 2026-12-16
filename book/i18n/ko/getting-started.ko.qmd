@@ -215,6 +215,50 @@ import { plot, data, point, x, y, col, color, gog_table, show } from "grammar-of
 show(plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.continent)));
 ```
 
+### gog의 단어를 모두 불러오기 {#importing-every-gog-word}
+
+예제를 많이 실행하거나 여러분의 데이터에 여러 단어를 써 볼 때는, 단어를 하나씩 더하는 일이 번거롭습니다. 이럴 때는 gog의 단어를 한꺼번에 모두 불러올 수 있습니다. 첫 셀의 첫째 줄을 아래 코드로 바꾸십시오. 첫 셀의 나머지 두 줄은 그대로 두고, 첫 셀을 다시 실행하십시오.
+
+```js
+import {
+  data, query,
+
+  point, line, area, bar, step, interval, box, ribbon, text, path, rule, zone,
+  surface, edge,
+
+  x, y, z, color, size, shape, pattern, opacity, group, label, play,
+
+  bin, smooth, straight, count, density, contour, proportion, sum, mean, median,
+  max, min, quantile, cumulative, range, confidence, deviation, smooth_band,
+  straight_band, bounds, partition, flow, layout, cluster, dodge, stack, jitter,
+  repel, floor,
+
+  plot, layer, across, down, beside, below,
+
+  order,
+
+  space, polar, nest, map, globe, network,
+
+  style, theme, palette,
+
+  title, subtitle, caption, x_label, y_label, z_label, color_label, size_label,
+  shape_label, pattern_label, opacity_label,
+
+  facet, brush, card,
+
+  col, ordered, gog_table,
+
+  show, render_svg, save, save_svg, save_png, save_gif, save_json, svg_block,
+  html_block,
+
+  find_gog_cli, to_wire,
+} from "grammar-of-graphics";
+```
+
+빈 줄은 목록을 여러 묶음으로 나눕니다. 묶음마다 한 종류의 단어가 [어휘](grammar.qmd#the-kernel) 부분과 같은 순서로 들어 있고, 패싯과 선택과 카드는 한 묶음에 함께 있습니다. `"log"` 같은 척도는 텍스트로 쓰고 `flat` 공간은 쓸 일이 없으므로, 둘 다 목록에 없습니다. 마지막 세 묶음은 패키지의 다른 이름들로, 차례로 열과 데이터를 다룰 때, 그래프를 그리고 저장할 때, 엔진을 다룰 때 씁니다. 이 셀을 실행하고 나면, 이 책의 어떤 예제도 gog의 단어 때문에 `Cannot find name`으로 멈추지 않습니다.
+
+단어를 모두 불러오는 것은 JavaScript 코드를 쓰는 보통의 방법이 아닙니다. 프로그램은 보통 첫 셀의 짧은 import 줄처럼 쓰는 이름만 불러옵니다. 단어를 모두 불러온 다음에 여러분이 만든 값에 gog 단어의 이름을 붙이면, 그 이름은 이제 여러분의 값을 뜻합니다. `const count = 3;`을 실행하면 `count`라는 이름은 gog의 단어 `count`가 아니라 숫자 3을 뜻합니다. 그러면 `layer(bar, count)`처럼 `count`를 쓰는 문장은 `Argument of type 'number' is not assignable to parameter of type 'Atom'`이라는 메시지를 내며 멈춥니다. 그러니 여러분이 만드는 값에는 gog의 단어가 아닌 이름을 붙이십시오. 저장해 두고 다시 실행할 스크립트에서는 쓰는 단어만 불러오십시오.
+
 ## 편집기에서 gog 코드에 색 칠하기 {#coloring-gog-in-your-editor}
 
 이 책에 나오는 코드에서는 gog의 단어마다 색이 칠해져 있으며, 단어의 종류마다 색이 다릅니다. 이 색은 문법 장의 [코드의 색](grammar.qmd#the-colors-of-the-code) 부분에서 설명합니다. 여러분의 편집기에서도 같은 색을 볼 수 있습니다. VS Code와 Positron에서 쓸 수 있는 확장 프로그램 하나가 이 책과 같은 방식으로 gog의 단어에 색을 칠합니다. Positron은 VS Code를 바탕으로 만든, R과 Python을 위한 편집기입니다. 이 확장 프로그램은 무료이며, 이름은 *gog: Grammar of Graphics*입니다.
