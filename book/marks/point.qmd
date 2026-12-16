@@ -545,9 +545,9 @@ data(gapminder_2007) + point + x(gdp) + y(life) +
 *"Given gapminder 2007: points, x is gdp, y is life, opacity by population on a
 log scale."*
 
-See the [Channels and legends](../channels.qmd) chapter for the range of opacities a
-mapped column uses and why `line`
-does not accept this channel.
+The Channels and legends chapter covers this channel in its section
+[`opacity`](../channels.qmd#opacity), including on a `line`, whose opacity
+changes along its length.
 
 That example maps opacity to a column. Often there is no column to show: the
 only problem is that many points overlap. Then you want one opacity on every
