@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: getting-started.qmd, commit: 6845b31a}
+gog-translation: {lang: ko, source: getting-started.qmd, commit: 4ccca657}
 ---
 
 # 시작하기 {.unnumbered}
