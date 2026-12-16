@@ -37,8 +37,8 @@ Nothing needs to be installed. The engine converts and encodes on its own.
 \examples{
 # One frame for each tree.
 p <- data(Orange) + point + x(age) + y(circumference) + play(Tree)
-path <- tempfile(fileext = ".gif")
-save_gif(p, path)
-file.exists(path)
-unlink(path)
+file <- tempfile(fileext = ".gif")
+save_gif(p, file)
+file.exists(file)
+unlink(file)
 }

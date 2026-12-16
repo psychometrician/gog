@@ -36,8 +36,8 @@ Nothing needs to be installed. The engine converts and encodes on its own.
 }
 \examples{
 p <- data(mtcars) + point + x(wt) + y(mpg)
-path <- tempfile(fileext = ".png")
-save_png(p, path)
-file.exists(path)
-unlink(path)
+file <- tempfile(fileext = ".png")
+save_png(p, file)
+file.exists(file)
+unlink(file)
 }

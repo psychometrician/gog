@@ -123,19 +123,19 @@ sapply(c("A. Smith", "email", "ex.com", "61.2"), grepl, x = picture, fixed = TRU
   python = paste0(patients_spelled$python, r"(
 
 picture = render_svg(data(patients) + bar * bin + x(col.weight))
-for text in ["A. Smith", "email", "ex.com", "61.2"]:
-    print(text + ":", text in picture))"),
+for item in ["A. Smith", "email", "ex.com", "61.2"]:
+    print(item + ":", item in picture))"),
   julia = paste0(patients_spelled$julia, r"(
 
 picture = render_svg(data(patients) + bar * bin + x(:weight))
-for text in ["A. Smith", "email", "ex.com", "61.2"]
-    println(text, ": ", occursin(text, picture))
+for item in ["A. Smith", "email", "ex.com", "61.2"]
+    println(item, ": ", occursin(item, picture))
 end)"),
   js = paste0(patients_spelled$js, r"(
 
 const picture = render_svg(plot(data(patients), layer(bar, bin), x(col.weight)));
-for (const text of ["A. Smith", "email", "ex.com", "61.2"]) {
-  console.log(text + ":", picture.includes(text));
+for (const item of ["A. Smith", "email", "ex.com", "61.2"]) {
+  console.log(item + ":", picture.includes(item));
 })")
 )
 ```
@@ -252,24 +252,24 @@ and a path that ends in `.svg`, and it has the same name in all four languages:
 ```{r}
 #| echo: false
 run_spellings(
-  r = r"(path <- file.path(tempdir(), "life.svg")
-save_svg(data(gapminder_2007) + point + x(gdp) + y(life), path)
-cat(basename(path), file.size(path), "bytes\n"))",
+  r = r"(file <- file.path(tempdir(), "life.svg")
+save_svg(data(gapminder_2007) + point + x(gdp) + y(life), file)
+cat(basename(file), file.size(file), "bytes\n"))",
   python = r"(import os, tempfile
 
-path = os.path.join(tempfile.gettempdir(), "life.svg")
-save_svg(data(gapminder_2007) + point + x(col.gdp) + y(col.life), path)
-print(os.path.basename(path), os.path.getsize(path), "bytes"))",
-  julia = r"(path = joinpath(tempdir(), "life.svg")
-save_svg(data(gapminder_2007) + point + x(:gdp) + y(:life), path)
-println(basename(path), " ", filesize(path), " bytes"))",
+file = os.path.join(tempfile.gettempdir(), "life.svg")
+save_svg(data(gapminder_2007) + point + x(col.gdp) + y(col.life), file)
+print(os.path.basename(file), os.path.getsize(file), "bytes"))",
+  julia = r"(file = joinpath(tempdir(), "life.svg")
+save_svg(data(gapminder_2007) + point + x(:gdp) + y(:life), file)
+println(basename(file), " ", filesize(file), " bytes"))",
   js = r"(import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
 import { statSync } from "node:fs";
 
-const path = join(tmpdir(), "life.svg");
-save_svg(plot(data(gapminder_2007), point, x(col.gdp), y(col.life)), path);
-console.log(basename(path), statSync(path).size, "bytes");)"
+const file = join(tmpdir(), "life.svg");
+save_svg(plot(data(gapminder_2007), point, x(col.gdp), y(col.life)), file);
+console.log(basename(file), statSync(file).size, "bytes");)"
 )
 ```
 
@@ -370,24 +370,24 @@ path that ends in `.png`, and it has the same name in all four languages:
 ```{r}
 #| echo: false
 run_spellings(
-  r = r"(path <- file.path(tempdir(), "life.png")
-save_png(data(gapminder_2007) + point + x(gdp) + y(life) + color(continent), path)
-cat(basename(path), round(file.size(path) / 1024), "KB\n"))",
+  r = r"(file <- file.path(tempdir(), "life.png")
+save_png(data(gapminder_2007) + point + x(gdp) + y(life) + color(continent), file)
+cat(basename(file), round(file.size(file) / 1024), "KB\n"))",
   python = r"(import os, tempfile
 
-path = os.path.join(tempfile.gettempdir(), "life.png")
-save_png(data(gapminder_2007) + point + x(col.gdp) + y(col.life) + color(col.continent), path)
-print(os.path.basename(path), round(os.path.getsize(path) / 1024), "KB"))",
-  julia = r"(path = joinpath(tempdir(), "life.png")
-save_png(data(gapminder_2007) + point + x(:gdp) + y(:life) + color(:continent), path)
-println(basename(path), " ", round(Int, filesize(path) / 1024), " KB"))",
+file = os.path.join(tempfile.gettempdir(), "life.png")
+save_png(data(gapminder_2007) + point + x(col.gdp) + y(col.life) + color(col.continent), file)
+print(os.path.basename(file), round(os.path.getsize(file) / 1024), "KB"))",
+  julia = r"(file = joinpath(tempdir(), "life.png")
+save_png(data(gapminder_2007) + point + x(:gdp) + y(:life) + color(:continent), file)
+println(basename(file), " ", round(Int, filesize(file) / 1024), " KB"))",
   js = r"(import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
 import { statSync } from "node:fs";
 
-const path = join(tmpdir(), "life.png");
-save_png(plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.continent)), path);
-console.log(basename(path), Math.round(statSync(path).size / 1024), "KB");)"
+const file = join(tmpdir(), "life.png");
+save_png(plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.continent)), file);
+console.log(basename(file), Math.round(statSync(file).size / 1024), "KB");)"
 )
 ```
 
@@ -467,32 +467,32 @@ the same four pieces of text as that section:
 ```{r}
 #| echo: false
 run_spellings(
-  r = r"(path <- file.path(tempdir(), "weights.json")
-save_json(data(patients) + bar * bin + x(weight), path)
-request <- readLines(path)
+  r = r"(file <- file.path(tempdir(), "weights.json")
+save_json(data(patients) + bar * bin + x(weight), file)
+request <- readLines(file)
 sapply(c("A. Smith", "email", "ex.com", "61.2"), grepl, x = request, fixed = TRUE))",
   python = r"(import os, tempfile
 
-path = os.path.join(tempfile.gettempdir(), "weights.json")
-save_json(data(patients) + bar * bin + x(col.weight), path)
-request = open(path).read()
-for text in ["A. Smith", "email", "ex.com", "61.2"]:
-    print(text + ":", text in request))",
-  julia = r"(path = joinpath(tempdir(), "weights.json")
-save_json(data(patients) + bar * bin + x(:weight), path)
-request = read(path, String)
-for text in ["A. Smith", "email", "ex.com", "61.2"]
-    println(text, ": ", occursin(text, request))
+file = os.path.join(tempfile.gettempdir(), "weights.json")
+save_json(data(patients) + bar * bin + x(col.weight), file)
+request = open(file).read()
+for item in ["A. Smith", "email", "ex.com", "61.2"]:
+    print(item + ":", item in request))",
+  julia = r"(file = joinpath(tempdir(), "weights.json")
+save_json(data(patients) + bar * bin + x(:weight), file)
+request = read(file, String)
+for item in ["A. Smith", "email", "ex.com", "61.2"]
+    println(item, ": ", occursin(item, request))
 end)",
   js = r"(import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 
-const path = join(tmpdir(), "weights.json");
-save_json(plot(data(patients), layer(bar, bin), x(col.weight)), path);
-const request = readFileSync(path, "utf8");
-for (const text of ["A. Smith", "email", "ex.com", "61.2"]) {
-  console.log(text + ":", request.includes(text));
+const file = join(tmpdir(), "weights.json");
+save_json(plot(data(patients), layer(bar, bin), x(col.weight)), file);
+const request = readFileSync(file, "utf8");
+for (const item of ["A. Smith", "email", "ex.com", "61.2"]) {
+  console.log(item + ":", request.includes(item));
 })",
   setup = patients_spelled
 )

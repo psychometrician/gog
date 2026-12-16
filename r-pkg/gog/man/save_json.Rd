@@ -31,8 +31,8 @@ refusal you believe is wrong is worth reporting too.
 }
 \examples{
 p <- data(mtcars) + point + x(wt) + y(mpg)
-path <- tempfile(fileext = ".json")
-save_json(p, path)
-file.exists(path)
-unlink(path)
+file <- tempfile(fileext = ".json")
+save_json(p, file)
+file.exists(file)
+unlink(file)
 }

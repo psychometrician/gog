@@ -1117,7 +1117,7 @@ def save_svg(plot: Any, path: str) -> str:
     >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg)
-    >>> path = save_svg(p, "plot.svg")
+    >>> file = save_svg(p, "plot.svg")
     """
     if not isinstance(path, str) or not path:
         raise GogError('gog: `save_svg()` needs one path — `save_svg(p, "plot.svg")`.')
@@ -1182,7 +1182,7 @@ def save_gif(plot: Any, path: str, scale: float = 1.0) -> str:
     ...                            30, 51, 75, 108]}
     >>> p = (data(trees) + point + x(col.age) + y(col.circumference)
     ...      + play(col.tree))
-    >>> path = save_gif(p, "trees.gif")
+    >>> file = save_gif(p, "trees.gif")
     """
     if not isinstance(path, str) or not path:
         raise GogError('gog: `save_gif()` needs one path — `save_gif(p, "wave.gif")`.')
@@ -1258,7 +1258,7 @@ def save_png(plot: Any, path: str, scale: float = 2.0) -> str:
     >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg)
-    >>> path = save_png(p, "plot.png")
+    >>> file = save_png(p, "plot.png")
     """
     if not isinstance(path, str) or not path:
         raise GogError('gog: `save_png()` needs one path — `save_png(p, "plot.png")`.')
@@ -1335,7 +1335,7 @@ def save_json(plot: Any, path: str) -> str:
     >>> cars = {"wt": [2.62, 2.875, 2.32, 3.215, 3.44, 3.46, 3.57, 3.19],
     ...         "mpg": [21, 21, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4]}
     >>> p = data(cars) + point + x(col.wt) + y(col.mpg)
-    >>> path = save_json(p, "plot.json")
+    >>> file = save_json(p, "plot.json")
     """
     if not isinstance(path, str) or not path:
         raise GogError('gog: `save_json()` needs one path — `save_json(p, "plot.json")`.')

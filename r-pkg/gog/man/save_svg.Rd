@@ -25,8 +25,8 @@ file already at \code{path} as it was.
 }
 \examples{
 p <- data(mtcars) + point + x(wt) + y(mpg)
-path <- tempfile(fileext = ".svg")
-save_svg(p, path)
-file.exists(path)
-unlink(path)
+file <- tempfile(fileext = ".svg")
+save_svg(p, file)
+file.exists(file)
+unlink(file)
 }

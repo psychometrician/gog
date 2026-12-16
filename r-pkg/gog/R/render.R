@@ -531,10 +531,10 @@ draw_svg <- function(gog, salt = NULL, pointer = FALSE) {
 #' @return The path, invisibly.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg)
-#' path <- tempfile(fileext = ".svg")
-#' save_svg(p, path)
-#' file.exists(path)
-#' unlink(path)
+#' file <- tempfile(fileext = ".svg")
+#' save_svg(p, file)
+#' file.exists(file)
+#' unlink(file)
 #' @export
 save_svg <- function(gog, path) {
   if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
@@ -586,10 +586,10 @@ save_svg <- function(gog, path) {
 #' @examples
 #' # One frame for each tree.
 #' p <- data(Orange) + point + x(age) + y(circumference) + play(Tree)
-#' path <- tempfile(fileext = ".gif")
-#' save_gif(p, path)
-#' file.exists(path)
-#' unlink(path)
+#' file <- tempfile(fileext = ".gif")
+#' save_gif(p, file)
+#' file.exists(file)
+#' unlink(file)
 #' @export
 save_gif <- function(gog, path, scale = 1) {
   if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
@@ -675,10 +675,10 @@ save_gif <- function(gog, path, scale = 1) {
 #' @return The path, invisibly.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg)
-#' path <- tempfile(fileext = ".png")
-#' save_png(p, path)
-#' file.exists(path)
-#' unlink(path)
+#' file <- tempfile(fileext = ".png")
+#' save_png(p, file)
+#' file.exists(file)
+#' unlink(file)
 #' @export
 save_png <- function(gog, path, scale = 2) {
   if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
@@ -757,10 +757,10 @@ save_png <- function(gog, path, scale = 2) {
 #' @return The path, invisibly.
 #' @examples
 #' p <- data(mtcars) + point + x(wt) + y(mpg)
-#' path <- tempfile(fileext = ".json")
-#' save_json(p, path)
-#' file.exists(path)
-#' unlink(path)
+#' file <- tempfile(fileext = ".json")
+#' save_json(p, file)
+#' file.exists(file)
+#' unlink(file)
 #' @export
 save_json <- function(gog, path) {
   if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
