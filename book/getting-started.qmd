@@ -103,6 +103,16 @@ JavaScript, you add the kernel yourself, in that language's section below.
 Elsewhere in this book, *the kernel* means gog's own small set of words. In this
 chapter, it always means a Jupyter kernel.
 
+These steps are written for Windows and macOS. On Linux, Python is usually
+installed already, and python.org has no installer for it. Many Linux systems
+also manage their own Python, so `pip` may refuse to install Jupyter. Install
+Jupyter with your system's package manager instead. On Ubuntu and Debian, type
+`sudo apt install jupyter` in the terminal, press Enter, and type your password
+if the terminal asks for it. Then go on to step 3. In Python on Linux, gog's own
+install, `%pip install gog`, is refused the same way. It then needs a virtual
+environment, a separate copy of Python for your work, which this chapter does
+not show.
+
 1. **Install Python.** Download it from
    [python.org](https://www.python.org/downloads/), and run the installer. On
    Windows, if the installer shows a check box for adding Python to `PATH`,
