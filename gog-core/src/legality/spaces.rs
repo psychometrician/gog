@@ -317,8 +317,9 @@ pub(super) fn check_cube_height(
                     kind: DiagnosticKind::Unsupported,
                     message: format!(
                         "gog: `{made}` {draws}, and `{this}` computes a height of its own \
-                         there. This engine does not draw the two in one cube. Give each its \
-                         own plot, the second below the first: `(…) / (…)`."
+                         there. The two in one cube are valid grammar, but this engine does not \
+                         draw them together. Give each its own plot, the second below the \
+                         first: `(…) / (…)`."
                     ),
                 });
                 continue;
@@ -422,6 +423,24 @@ pub(super) fn check_floor(
                 continue;
             }
         }
+        // A rule on the floor is owed, not ruled out, so it is not told it "cannot lie"
+        // there: an Unsupported refusal says the sentence is valid grammar (ruled
+        // 2026-12-16), and the rest of this message reads as a rule of the grammar.
+        if layer.mark == Mark::Rule
+            && mark_takes_transform(&layer.mark, &Transform::Floor) == TransformLegality::None
+        {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::Unsupported,
+                message: format!(
+                    "gog: `{this}` is valid grammar, but this engine does not draw a `rule` on \
+                     the cube's floor: `floor` lays down a `point`, a `path`, a `text` or a \
+                     `zone`, and not a `rule`. Draw the line as a `path * floor` through \
+                     its two ends."
+                ),
+            });
+            layers_ok = false;
+            continue;
+        }
         if mark_takes_transform(&layer.mark, &Transform::Floor) == TransformLegality::None {
             let (kind, why) = match layer.mark {
                 Mark::Bar | Mark::Box | Mark::Interval => (DiagnosticKind::Illegal, format!(
@@ -441,9 +460,6 @@ pub(super) fn check_floor(
                 Mark::Area | Mark::Ribbon => (DiagnosticKind::Illegal,
                     "A filled region on the floor is a `zone`: `zone * density * floor`, or \
                      `zone * bin * floor`.".to_string()),
-                Mark::Rule => (DiagnosticKind::Unsupported,
-                    "This engine does not draw a `rule` on the floor. Draw the line as a \
-                     `path * floor` through its two ends.".to_string()),
                 _ => (DiagnosticKind::Illegal, format!(
                     "{} `{m}` has no place on the cube's floor. Remove `* floor`.",
                     capital_article(m))),
@@ -631,7 +647,14 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
             let line = transform_name(&crate::transform::line_of(sm));
             // `smooth`'s sentence keeps its verb; a straight line is fitted, not smoothed.
             let verb = if line == "smooth" { "Smooth" } else { "Fit" };
-            let reducer = if cuts { mark_name(&layer.mark) } else { "bar" };
+            // Only a `point` and a `bar` draw a reduction over two categories in the
+            // cube (ruled 2026-12-16): `interval`, `box`, `path` and `zone` were each
+            // offered `<mark> * mean + … + z(<column>) + space()`, and each refused it.
+            let reducer = if matches!(layer.mark, Mark::Point | Mark::Bar) {
+                mark_name(&layer.mark)
+            } else {
+                "bar"
+            };
             let m = mark_name(&layer.mark);
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
@@ -1113,10 +1136,11 @@ pub(super) fn check_zone_group(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data:
                     kind: DiagnosticKind::Illegal,
                     message: format!(
                         "gog: `group({g})` gathers many rows into one region, and a `zone` here \
-                         never takes its sides from a group of rows. They come from a \
-                         category's slot, or from one of the transforms that give a zone its \
-                         sides: {}. Drop `group({g})`, or add `map()` or `globe()` if `{g}` \
-                         names regions on a boundary.",
+                         never takes its sides from a group of rows. They come from the slots \
+                         a position owns (a category, a date, or numbers that are evenly \
+                         spaced), or from one of the transforms that give a zone its sides: \
+                         {}. Drop `group({g})`, or add `map()` or `globe()` if `{g}` names \
+                         regions on a boundary.",
                         code_list(&sides)
                     ),
                 });
@@ -1621,6 +1645,7 @@ pub(super) fn check_globe(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
     }
 
     check_latitude(out, spec, data, "globe");
+    check_longitude(out, spec, data, "globe");
 }
 
 /// **A latitude beyond ±90 is no place on the earth, on a map or on a globe**
@@ -1660,7 +1685,53 @@ fn check_latitude(
                  Pole to 90 at the North Pole. `{field}` is beyond that in {n} row(s) of \
                  `{table}` (the first is {first}), and no place on the earth is there. If \
                  longitude is bound to `y`, swap `x` and `y`; if `{field}` holds meters from a \
-                 projected map, convert the table to longitude and latitude in degrees first."
+                 projected map, convert the table to longitude and latitude in degrees first. \
+                 If `{field}` is not a place, drop `{space}()`."
+            ),
+        });
+    }
+}
+
+/// **A longitude beyond a whole turn is no place on the earth either** (ruled
+/// 2026-12-16). Latitude is checked above and longitude was left alone, so
+/// `point + x(gdp) + y(life) + map()` drew nothing and blamed the plot's height
+/// ("the panel would be 1 px tall"), and `globe()` drew `gdp` as a longitude
+/// wound many times around the sphere. The bound is a whole turn either way,
+/// not 180: 0 to 360 is a common way to write longitude, and a track that crosses
+/// the date line may run on past -180 or 180, so only a value no convention
+/// writes is refused. Each layer's own table and `x` column is read once, as
+/// `check_latitude` reads `y`.
+fn check_longitude(
+    out: &mut Vec<Diagnostic>,
+    spec: &PlotSpec,
+    data: &HashMap<String, DataFrame>,
+    space: &str,
+) {
+    let mut seen: Vec<(&str, &str)> = Vec::new();
+    for layer in &spec.layers {
+        let Some(table) = layer.data.as_deref().or(spec.data.as_deref()) else { continue };
+        let Some(def) = layer.encodings.get(&Channel::X).or_else(|| spec.position(&Channel::X))
+        else {
+            continue;
+        };
+        let field = def.field.as_str();
+        if seen.contains(&(table, field)) {
+            continue;
+        }
+        seen.push((table, field));
+        let Some(col) = data.get(table).and_then(|df| df.float_col(field)) else { continue };
+        let mut beyond = col.iter().copied().filter(|v| v.is_finite() && v.abs() > 360.0);
+        let Some(first) = beyond.next() else { continue };
+        let n = 1 + beyond.count();
+        out.push(Diagnostic {
+            kind: DiagnosticKind::Illegal,
+            message: format!(
+                "gog: on a `{space}()` plot `x` is longitude, which goes once around the \
+                 earth, from -180 to 180 or from 0 to 360. `{field}` is beyond a whole turn \
+                 in {n} row(s) of `{table}` (the first is {first}), and no place on the earth \
+                 is written that way. If `{field}` holds meters from a projected map, convert \
+                 the table to longitude and latitude in degrees first. If `{field}` is not \
+                 a place, drop `{space}()`."
             ),
         });
     }
@@ -1715,6 +1786,7 @@ pub(super) fn check_map(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &HashM
     let CoordSpace::Map(view) = &spec.coord else { return };
     check_measure_on_a_place(out, spec, "map");
     check_latitude(out, spec, data, "map");
+    check_longitude(out, spec, data, "map");
 
     // **A map and a cube are two spaces, and a plot is drawn in one** —
     // `check_polar`'s ruling and `check_nest`'s, restated because the reason is

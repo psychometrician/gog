@@ -267,9 +267,10 @@ fn order_by_written(
                 DiagnosticKind::Unsupported,
                 format!(
                     "gog: `order({key})` names the `{key}` that `{chain}` writes. It is a \
-                     column like any other, but gog does not sort the categories of `{axis}` \
-                     by it yet. Sort by a column of numbers from the table, which `{chain}` \
-                     ranks each category by, or write `order({axis})`."
+                     column like any other, so the sentence is valid grammar, but this engine \
+                     does not sort the categories of `{axis}` by it. Sort by a column of \
+                     numbers from the table, which `{chain}` ranks each category by, or write \
+                     `order({axis})`."
                 ),
             ));
         }

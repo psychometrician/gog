@@ -638,8 +638,9 @@ on the sphere with `zone * bin` or `zone * density`.
 ## What a globe refuses {#what-a-globe-refuses}
 
 A globe reads its two positions as the map does, so two of the refusals below
-are the map's: a mark that measures along an axis, and a row whose latitude is
-past a pole. Two more come from the sphere: a view cannot face past a pole, and
+are the map's. One is a mark that measures along an axis. The other is a row
+that names no place, because its latitude is past a pole or its longitude is
+beyond a whole turn. Two more come from the sphere: a view cannot face past a pole, and
 a globe has no axis to label.
 
 The globe takes the map's marks: `point`, `text`, `path`, `rule` and `zone`. It
@@ -669,7 +670,8 @@ data(quakes_fiji) + point + x(east) + y(north) + globe(tilt = 100)
 The message offers `globe(tilt = 90)`, the nearest view, or a different `turn`,
 which moves the view east or west instead.
 
-Each row's latitude must also be between -90 and 90. With `east` on `y`, every
+Each row's latitude must also be between -90 and 90, and its longitude
+between -360 and 360, as on the map. With `east` on `y`, every
 value of `y` is above 165, so no row names a place, and the globe refuses the
 sentence as the map does
 ([What a map refuses](map.qmd#what-a-map-refuses)):
@@ -679,9 +681,9 @@ sentence as the map does
 data(quakes_fiji) + point + x(north) + y(east) + globe()
 ```
 
-The message names the same two fixes as on the map: swap `x` and `y`, or, if
+The message names the same three fixes as on the map. Swap `x` and `y`. If
 `east` holds meters from a projected map, convert the table to longitude and
-latitude in degrees first.
+latitude in degrees first. If `east` is not a place, drop `globe()`.
 
 A globe draws no axes, so an axis label has nothing to name, and gog refuses
 it:

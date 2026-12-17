@@ -52,6 +52,23 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
     // `cuts_both_positions` is true above.
     let Some(ch) = measure_channel(&layer.mark, space) else { return };
     let c = channel_name(&ch);
+    // **Counting instead is offered as a sentence that draws** (ruled 2026-12-16).
+    // It was `{m} * count + x(<a>) + y(<b>)` for every mark: a `surface` takes no
+    // `count` (it counts by cutting, `surface * bin`), a reduction over `bin` counts
+    // by dropping the reduction, and in the cube the count is the height, so with
+    // `z` left out the sentence keeps `space()`; without it `point * count` over two
+    // categories is read flat, as a count on `y`, and refused.
+    let counting = {
+        let counts = if layer.transforms.contains(&Transform::Bin)
+            || mark_takes_transform(&layer.mark, &Transform::Count) == TransformLegality::None
+        {
+            "bin"
+        } else {
+            "count"
+        };
+        let cube = if ch == Channel::Z { " + space()" } else { "" };
+        format!("`{m} * {counts} + x(<a>) + y(<b>){cube}`")
+    };
 
     // 0a. A **bounded** zone is one rectangle per row, its sides named by its own
     //     four columns — not a mesh, so there are no cells to group into. That
@@ -95,8 +112,8 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
                 "gog: `{m} * {t}` reduces a column within each cell, but nothing says which \
                  column — `{m}` measures by `{c}`, and no `{c}()` is bound. Name it: \
                  `{m} * {t} + x(<a>) + y(<b>) + {c}(<column>)`. To count the rows in each \
-                 cell instead of reducing a column, `count` needs no such binding: \
-                 `{m} * count + x(<a>) + y(<b>)`."
+                 cell instead of reducing a column, write {counting}, which needs no such \
+                 binding."
             ),
         });
         return;
@@ -110,8 +127,7 @@ pub(super) fn check_pair_summary(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df:
             message: format!(
                 "gog: `{m} * {t}` reduces `{c}({field})` within each cell, and `{field}` is \
                  not a continuous column — there is no {t} of a category. Name the column you \
-                 want summarized, or count the rows in each cell instead: \
-                 `{m} * count + x(<a>) + y(<b>)`."
+                 want summarized, or count the rows in each cell instead: {counting}."
             ),
         });
         return;

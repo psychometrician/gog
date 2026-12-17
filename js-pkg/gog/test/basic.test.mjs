@@ -5476,14 +5476,15 @@ test("asking for a declared order names all four languages", () => {
 });
 
 // A flat `zone` with `group()` is told every transform that gives a zone its sides.
-// The list named `bounds`, `bin` and `density` and left out `count`, `proportion`,
-// `partition` and `flow`. A zone with no transform asks, since `zone * bin` is now told
+// The list named `bounds`, `bin` and `density` and left out `partition` and `flow`. A
+// tally is not one (ruled 2026-12-16): `count` and `proportion` count into the cells
+// the positions own. A zone with no transform asks, since `zone * bin` is now told
 // its cells hold one measurement each. The same block runs in all four bindings.
 test("a flat zone with group() names every transform that gives it sides", () => {
   const t = { g: ["a", "a", "b"], v: [1, 2, 3], w: [4, 6, 5] };
   assert.throws(
     () => render_svg(plot(data(t), zone, x(col.v), y(col.w), group(col.g))),
-    (e) => e.message.includes("`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`")
+    (e) => e.message.includes("`bin`, `density`, `contour`, `bounds`, `partition` and `flow`") && !e.message.includes("`count`")
   );
 });
 
@@ -6886,6 +6887,19 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
     refuses(() => render_svg(plot(w, point, x(col.lat), y(col.lon), space)),
       /`lon` is beyond that in 1 row\(s\) of `w` \(the first is 120\)/);
   }
+  // A longitude beyond a whole turn is no place either, while 0 to 360 and a track
+  // past the date line are ways to write one (ruled 2026-12-16).
+  const e = data({ lon: [277.6, 49357], lat: [0, 10] }, { name: "e" });
+  for (const space of [map(), globe()]) {
+    refuses(() => render_svg(plot(e, point, x(col.lon), y(col.lat), space)),
+      /`lon` is beyond a whole turn in 1 row\(s\) of `e` \(the first is 49357\)/);
+  }
+  assert.ok(render_svg(plot(data({ lon: [350, -200], lat: [0, 10] }, { name: "r" }), point,
+    x(col.lon), y(col.lat), map())).includes("<circle"));
+  // A density on an interval is offered the ribbon's violin, and that sentence draws.
+  refuses(() => render_svg(plot(d, layer(interval, density), x(col.food), y(col.amount))),
+    /`ribbon \* density \+ x\(<category>\) \+ y\(<measure>\)` is the violin/);
+  assert.ok(render_svg(plot(d, layer(ribbon, density), x(col.food), y(col.amount))).includes("<polygon"));
   refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30], side: ["a", "a", "b"] }, { name: "g" }),
     layer(zone, bin), x(col.lon), y(col.lat), group(col.side), map())), /cuts the rows into cells/);
   // A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

@@ -5763,15 +5763,17 @@ ok("asking for a declared order names all four languages")
 
 
 # --- A flat zone with group() names every transform that gives it sides -----------------
-# The list named `bounds`, `bin` and `density` and left out `count`, `proportion`,
-# `partition` and `flow`. A zone with no transform asks, since `zone * bin` is now told
+# The list named `bounds`, `bin` and `density` and left out `partition` and `flow`. A
+# tally is not one (ruled 2026-12-16): `count` and `proportion` count into the cells
+# the positions own. A zone with no transform asks, since `zone * bin` is now told
 # its cells hold one measurement each. The same block runs in all four bindings.
 try:
     render_svg(data({"g": ["a", "a", "b"], "v": [1.0, 2.0, 3.0], "w": [4.0, 6.0, 5.0]}, name="t")
                + zone + x(col.v) + y(col.w) + group(col.g))
     raise AssertionError("a flat zone with group() drew")
 except GogError as refusal:
-    assert "`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`" in str(refusal), refusal
+    assert "`bin`, `density`, `contour`, `bounds`, `partition` and `flow`" in str(refusal), refusal
+    assert "`count`" not in str(refusal), refusal
 ok("a flat zone with group() names every transform that gives it sides")
 
 
@@ -7092,6 +7094,19 @@ _refused(lambda: data(_w, name="w") + point + x(col.lat) + y(col.lon) + map(),
          "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
 _refused(lambda: data(_w, name="w") + point + x(col.lat) + y(col.lon) + globe(),
          "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
+# A longitude beyond a whole turn is no place either, while 0 to 360 and a track
+# past the date line are ways to write one (ruled 2026-12-16).
+_e = {"lon": [277.6, 49357.0], "lat": [0.0, 10.0]}
+_refused(lambda: data(_e, name="e") + point + x(col.lon) + y(col.lat) + map(),
+         "`lon` is beyond a whole turn in 1 row(s) of `e` (the first is 49357)")
+_refused(lambda: data(_e, name="e") + point + x(col.lon) + y(col.lat) + globe(),
+         "`lon` is beyond a whole turn in 1 row(s) of `e` (the first is 49357)")
+assert "<circle" in render_svg(data({"lon": [350.0, -200.0], "lat": [0.0, 10.0]}, name="r") + point
+                               + x(col.lon) + y(col.lat) + map())
+# A density on an interval is offered the ribbon's violin, and that sentence draws.
+_refused(lambda: data(_c3, name="c3") + interval * density + x(col.food) + y(col.amount),
+         "`ribbon * density + x(<category>) + y(<measure>)` is the violin")
+assert "<polygon" in render_svg(data(_c3, name="c3") + ribbon * density + x(col.food) + y(col.amount))
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0], "side": ["a", "a", "b"]}, name="g")
          + zone * bin + x(col.lon) + y(col.lat) + group(col.side) + map(), "cuts the rows into cells")
 # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

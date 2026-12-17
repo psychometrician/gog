@@ -481,10 +481,26 @@ data(quakes_fiji) + point + x(north) + y(east) + map()
 ```
 
 The message counts the rows beyond that range, all 1,000 of them, and gives the
-first value, 181.62. It then names two fixes. If longitude is on `y`, swap `x`
+first value, 181.62. It then names three fixes. If longitude is on `y`, swap `x`
 and `y`. If `east` holds meters from a projected map, convert the table to
 longitude and latitude in degrees first
-([Boundaries from a file](#boundaries-from-a-file)).
+([Boundaries from a file](#boundaries-from-a-file)). If `east` is not a place,
+drop `map()`.
+
+Longitude goes once around the earth, a whole turn of 360 degrees. A table
+writes it from -180 to 180 or from 0 to 360, and a map draws either. A number
+above 360 or below -360 is beyond a whole turn, and on `x` it is not a place on
+the earth. A column that is not a place can hold such numbers. Here `map()` is
+added to a scatter plot of `life` against `gdp`, so `gdp` is read as longitude:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp) + y(life) + map()
+```
+
+The message counts the rows beyond a whole turn, 141 of the 142, and gives the
+first value. `gdp` is not a place, so the fix is to drop `map()`, and the
+sentence then draws the scatter plot.
 
 The projection also sets the panel's width divided by its height. On a flat
 plot, `theme(ratio = )` sets that number, and a map refuses it:
@@ -856,8 +872,9 @@ border color white, in the map space."*
 Each point has to be a longitude and a latitude in degrees. Some files store
 each point already projected onto a flat map, usually as meters east and north
 of a fixed point. `data()` refuses such a file when the file names its flat map.
-A map refuses a latitude beyond -90 or 90, which a table in meters nearly always
-has. Each message says how to convert the points to degrees. R reads a shapefile
+A map refuses a latitude beyond -90 or 90 and a longitude beyond a whole turn.
+A table in meters nearly always has both. Each message says to convert the
+points to degrees. R reads a shapefile
 with the sf package and Python with geopandas, and `data()` takes what each
 returns. In Julia and JavaScript, `data()` takes only GeoJSON, so a shapefile is
 converted to GeoJSON first. The chapter for each language shows how, with an example:
@@ -1024,7 +1041,7 @@ the projection keeps: area, the default, or angle, which is Mercator. The
 outline is a `path` grouped by ring, and your data is a second layer over it. A
 quantity goes on `size` or `color`. A `rule` draws the equator and
 meridians, and `text` names places. A map refuses a mark that measures along
-an axis, a categorical position, a latitude past a pole and `theme(ratio = )`.
+an axis, a position that is not a place, and `theme(ratio = )`.
 `zone * bin` and `zone * density` show where rows gather. Mercator moves a
 row between 85.05 and 90 degrees to its edge. A `zone` grouped by country or by county fills each
 region and makes a choropleth.

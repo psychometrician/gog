@@ -372,7 +372,8 @@ pub fn render_still_with(
     let refusal = Diagnostic {
         kind: DiagnosticKind::Unsupported,
         message: format!(
-            "gog: a PNG holds one picture, and {whose} plays {moments} frames of \
+            "gog: a PNG of a played plot is valid grammar, but this engine does not draw \
+             it: a PNG holds one picture, and {whose} plays {moments} frames of \
              `{field}`, so every frame but the first would be left out. \
              `save_gif()` writes every frame. To save one frame as a still, \
              keep only that frame's rows in the table."

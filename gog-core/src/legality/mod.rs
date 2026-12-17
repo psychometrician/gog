@@ -1151,17 +1151,18 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 let computable = matches!(*field, crate::transform::CELL_COUNT
                     | crate::transform::CELL_SHARE);
                 let instead = if computable {
-                    format!(" To draw it now, compute `{field}` where your data lives and \
-                             map that table's column.")
+                    format!(" To draw it, compute `{field}` where your data lives and map \
+                             that table's column.")
                 } else {
-                    format!(" Until then, leave `{c}({field})` out.")
+                    format!(" Leave `{c}({field})` out.")
                 };
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Unsupported,
                     message: format!(
                         "gog: `{c}({field})` names the `{field}` that `{chain}` writes. It is \
-                         a column like any other, and `{c}` on `{m}` takes it, but gog does \
-                         not draw it on `{c}` yet.{instead}"
+                         a column like any other, and `{c}` on `{m}` takes it, so the sentence \
+                         is valid grammar, but this engine does not draw it on \
+                         `{c}`.{instead}"
                     ),
                 });
                 continue;
@@ -1328,6 +1329,16 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             // And its `x`, which carries the count when the flow runs top to bottom
             // and is refused by `check_flow` in every other use.
             if channel == Channel::X && layer.transforms.contains(&Transform::Flow) {
+                continue;
+            }
+            // A contour's `x` and `y` are the grid it reads, not a column it reduces,
+            // and `check_contour` refuses a missing one in its own words with the
+            // whole sentence to write (ruled 2026-12-16). Said here too, it was a
+            // second refusal of one mistake, and it said `contour` "reads the column
+            // named there", which in a flat plot is `color`'s column.
+            if matches!(channel, Channel::X | Channel::Y)
+                && layer.transforms.contains(&Transform::Contour)
+            {
                 continue;
             }
             // In the network every position is the layout's, so `y` stands

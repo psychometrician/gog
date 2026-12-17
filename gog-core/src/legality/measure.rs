@@ -138,6 +138,16 @@ pub(super) fn synth_axis_names_a_column(
     }
     let maker = ts.iter().find(|t| matches!(
         t, Transform::Bin | Transform::Count | Transform::Density | Transform::Proportion))?;
+    // **A transform the mark does not take, or a density a span cannot draw, is
+    // refused on its own** (ruled 2026-12-16). Said here too, the moved sentence
+    // carried the refused pair: `rule * density + y(life)` was sent to `rule *
+    // density + x(life)`, and `ribbon * density + y(life)`, whose `y` a violin does
+    // read, to `ribbon * density + x(life)`, which the violin's refusal refuses.
+    if mark_takes_transform(&layer.mark, maker) == TransformLegality::None
+        || (*maker == Transform::Density && matches!(layer.mark, Mark::Ribbon | Mark::Interval))
+    {
+        return None;
+    }
     // **A `bin` with a category on its key axis is refused by the chain check**,
     // which says `bin` cannot cut the category and to keep this column and color
     // by the category. Said here too, the column was "never read" and sent to
@@ -241,6 +251,20 @@ pub(super) fn synth_axis_names_a_column(
                          `path * density + x({on_x}) + y({on_y})`."
                     )
                 }
+            }
+            // In the cube the estimate over `x` and `y` is the height, so the column
+            // leaves `z` rather than moving (ruled 2026-12-16): `surface * density +
+            // x(gdp) + y(life) + z(population)` was sent to `surface * density +
+            // x(population)`, which drops both columns the estimate reads.
+            None if *channel == Channel::Z => {
+                let (a, b) = (
+                    spec.position_for(layer, &Channel::X).map_or("<a>", |d| d.field.as_str()),
+                    spec.position_for(layer, &Channel::Y).map_or("<b>", |d| d.field.as_str()),
+                );
+                format!(
+                    "To draw the estimate as the height, leave `z` out: \
+                     `{m} * density + x({a}) + y({b}) + space()`."
+                )
             }
             // With no other position, dropping this one leaves the layer with none,
             // which is the next refusal; the column wants the axis density reads.

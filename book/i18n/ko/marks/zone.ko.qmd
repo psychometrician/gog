@@ -915,7 +915,7 @@ data(world_borders) + zone + x(lon) + y(lat) + group(country) +
 mark_transforms("zone")
 ```
 
-표에서 ● 표시를 붙인 변환은 zone의 변을 정하는 변환으로, 바로 위의 거부 메시지가 이름을 든 여덟 가지입니다. zone은 이 변환 가운데 하나를 쓰거나, 위치만으로 변이 정해질 때만 그릴 수 있습니다. 두 위치에 모두 범주형 열을 놓으면 변이 정해지고, 한 위치에만 범주형 열을 놓고 다른 축을 비워 두어도 변이 정해집니다. 그래서 [tile plot](#cells-the-axes-already-made-the-tile-plot)과 [세로줄 강조 표시](#one-slot-a-column-highlight)는 변환 없이 그려집니다. [choropleth](#sides-the-data-drew-the-choropleth)도 변환 없이 그려지며, 경계선을 이루는 점이 곧 그 변이 됩니다.
+표에서 ● 표시를 붙인 변환은 zone의 변을 정하는 변환으로, 바로 위의 거부 메시지가 이름을 든 여섯 가지입니다. zone은 이 변환 가운데 하나를 쓰거나, 위치만으로 변이 정해질 때만 그릴 수 있습니다. 두 위치에 모두 범주형 열을 놓으면 변이 정해지고, 한 위치에만 범주형 열을 놓고 다른 축을 비워 두어도 변이 정해집니다. 그래서 [tile plot](#cells-the-axes-already-made-the-tile-plot)과 [세로줄 강조 표시](#one-slot-a-column-highlight)는 변환 없이 그려집니다. [choropleth](#sides-the-data-drew-the-choropleth)도 변환 없이 그려지며, 경계선을 이루는 점이 곧 그 변이 됩니다.
 
 아래에서는 zone과 함께 쓸 수 있는 변환을 모두 그려 봅니다. 그림마다 그래프를 여러 개 모았는데, 그래프끼리는 대개 변환만 다릅니다. 변환 말고도 바꾼 것이 있으면 그림 바로 앞 문단에 적어 두었습니다. 변환은 대부분 이 장 앞쪽에 따로 다룬 부분이 있으며, 그림 앞 문단마다 그 부분으로 가는 링크를 달아 두었습니다.
 

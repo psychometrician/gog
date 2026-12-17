@@ -560,10 +560,17 @@ pub fn mark_takes_transform(mark: &Mark, transform: &Transform) -> TransformLega
     // supplied; what a cluster adds is the *order* of the leaf axis's slots —
     // the seriated heatmap, the tree's other reading. `Combines` rather than
     // `Required` because the mark renders perfectly well without one.
+    //
+    // **A tally is not a source of sides (ruled 2026-12-16).** `count` and
+    // `proportion` count rows into the cells the positions already own, as `sum`
+    // and `mean` reduce into them, so they combine as the reductions do. They were
+    // `Required` here, which put them on the grid's list of ways a zone learns its
+    // sides and on the `group` refusal's list of transforms that give one, while
+    // `zone * count` over two uneven numbers is refused for having no cells.
     if *mark == Mark::Zone {
         return match transform {
-            Transform::Bounds | Transform::Bin | Transform::Density
-            | Transform::Count | Transform::Proportion => Required,
+            Transform::Bounds | Transform::Bin | Transform::Density => Required,
+            Transform::Count | Transform::Proportion => Combines,
             Transform::Cluster => Combines,
             t if crate::transform::has_reduction(std::slice::from_ref(t)) => Combines,
             _ => None,

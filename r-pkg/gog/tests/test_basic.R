@@ -8527,8 +8527,9 @@ local({
 
 # ---------------------------------------------------------------------------
 # A flat `zone` with `group()` is told every transform that gives a zone its
-# sides. The list named `bounds`, `bin` and `density` and left out `count`,
-# `proportion`, `partition` and `flow`. A zone with no transform asks, since
+# sides. The list named `bounds`, `bin` and `density` and left out `partition`
+# and `flow`. A tally is not one (ruled 2026-12-16): `count` and `proportion`
+# count into the cells the positions own. A zone with no transform asks, since
 # `zone * bin` is now told its cells hold one measurement each. The same block
 # runs in all four bindings.
 # ---------------------------------------------------------------------------
@@ -8536,8 +8537,8 @@ local({
   t <- data.frame(g = c("a", "a", "b"), v = c(1, 2, 3), w = c(4, 6, 5))
   said <- tryCatch({ render_svg(data(t) + zone + x(v) + y(w) + group(g)); "" },
                    error = function(e) conditionMessage(e))
-  sides <- "`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`"
-  if (!grepl(sides, said, fixed = TRUE))
+  sides <- "`bin`, `density`, `contour`, `bounds`, `partition` and `flow`"
+  if (!grepl(sides, said, fixed = TRUE) || grepl("`count`", said, fixed = TRUE))
     stop("FAIL: a flat zone with group() should name every way it gets its sides: ", said)
   cat("PASS: a flat zone with group() names every transform that gives it sides\n")
 })
@@ -9912,6 +9913,17 @@ local({
   w <- data.frame(lon = c(120, 10), lat = c(30, 60))
   refused(data(w) + point + x(lat) + y(lon) + map(), "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
   refused(data(w) + point + x(lat) + y(lon) + globe(), "`lon` is beyond that in 1 row(s) of `w` (the first is 120)")
+  # A longitude beyond a whole turn is no place either, while 0 to 360 and a track
+  # past the date line are ways to write one (ruled 2026-12-16).
+  e <- data.frame(lon = c(277.6, 49357), lat = c(0, 10))
+  refused(data(e) + point + x(lon) + y(lat) + map(), "`lon` is beyond a whole turn in 1 row(s) of `e` (the first is 49357)")
+  refused(data(e) + point + x(lon) + y(lat) + globe(), "`lon` is beyond a whole turn in 1 row(s) of `e` (the first is 49357)")
+  if (!grepl("<circle", render_svg(data(data.frame(lon = c(350, -200), lat = c(0, 10))) + point + x(lon) + y(lat) + map()), fixed = TRUE))
+    stop("FAIL: a longitude within a whole turn should draw on a map")
+  # A density on an interval is offered the ribbon's violin, and that sentence draws.
+  refused(data(c3) + interval * density + x(food) + y(amount), "`ribbon * density + x(<category>) + y(<measure>)` is the violin")
+  if (!grepl("<polygon", render_svg(data(c3) + ribbon * density + x(food) + y(amount)), fixed = TRUE))
+    stop("FAIL: the violin an interval is offered should draw")
   g$side <- c("a", "a", "b")
   refused(data(g) + zone * bin + x(lon) + y(lat) + group(side) + map(), "cuts the rows into cells")
   # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

@@ -5005,8 +5005,9 @@ end
 end
 
 # A flat `zone` with `group()` is told every transform that gives a zone its sides.
-# The list named `bounds`, `bin` and `density` and left out `count`, `proportion`,
-# `partition` and `flow`. A zone with no transform asks, since `zone * bin` is now told
+# The list named `bounds`, `bin` and `density` and left out `partition` and `flow`. A
+# tally is not one (ruled 2026-12-16): `count` and `proportion` count into the cells
+# the positions own. A zone with no transform asks, since `zone * bin` is now told
 # its cells hold one measurement each. The same block runs in all four bindings.
 @testset "a flat zone with group() names every transform that gives it sides" begin
     t = (g = ["a", "a", "b"], v = [1.0, 2.0, 3.0], w = [4.0, 6.0, 5.0])
@@ -5015,7 +5016,8 @@ end
     catch e
         sprint(showerror, e)
     end
-    @test occursin("`bin`, `count`, `density`, `contour`, `proportion`, `bounds`, `partition` and `flow`", said)
+    @test occursin("`bin`, `density`, `contour`, `bounds`, `partition` and `flow`", said)
+    @test !occursin("`count`", said)
 end
 
 # A refusal offers a sentence that runs (ruled 2026-12-06, from the 0.6.5 release
@@ -6109,6 +6111,15 @@ end
     w = data((lon = [120.0, 10.0], lat = [30.0, 60.0]); name = "w")
     @refuses render_svg(w + point + x(:lat) + y(:lon) + map()) "`lon` is beyond that in 1 row(s) of `w` (the first is 120)"
     @refuses render_svg(w + point + x(:lat) + y(:lon) + globe()) "`lon` is beyond that in 1 row(s) of `w` (the first is 120)"
+    # A longitude beyond a whole turn is no place either, while 0 to 360 and a track
+    # past the date line are ways to write one (ruled 2026-12-16).
+    e = data((lon = [277.6, 49357.0], lat = [0.0, 10.0]); name = "e")
+    @refuses render_svg(e + point + x(:lon) + y(:lat) + map()) "`lon` is beyond a whole turn in 1 row(s) of `e` (the first is 49357)"
+    @refuses render_svg(e + point + x(:lon) + y(:lat) + globe()) "`lon` is beyond a whole turn in 1 row(s) of `e` (the first is 49357)"
+    @test occursin("<circle", render_svg(data((lon = [350.0, -200.0], lat = [0.0, 10.0]); name = "r") + point + x(:lon) + y(:lat) + map()))
+    # A density on an interval is offered the ribbon's violin, and that sentence draws.
+    @refuses render_svg(data(c3; name = "c3") + interval * density + x(:food) + y(:amount)) "`ribbon * density + x(<category>) + y(<measure>)` is the violin"
+    @test occursin("<polygon", render_svg(data(c3; name = "c3") + ribbon * density + x(:food) + y(:amount)))
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0], side = ["a", "a", "b"]); name = "g") + zone * bin + x(:lon) + y(:lat) + group(:side) + map()) "cuts the rows into cells"
     # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
     g = data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g")

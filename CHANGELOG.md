@@ -26,8 +26,81 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `box * dodge`, it says that the box draws one shape for many rows. For a
   `bar * stack` pile with no `x()`, it says that the page finds a moved mark
   only on a layer that binds both `x` and `y`.
+- **Every refusal of a sentence the grammar allows says that it is valid
+  grammar.** The words *valid grammar* tell such a refusal apart from one for
+  a sentence the grammar forbids, and some refusals did not use them.
+  `play(year, decimals = 1)` was refused with "gog does not round the numbers
+  `play` prints yet", and is now refused with "`play(year, decimals = 1)` is
+  valid grammar, but this engine does not round the numbers `play` prints".
+  These messages no longer say "yet", since gog promises no date. The same
+  holds for these refusals:
+  - `decimals`, `short` and `percent` on `play`, on a map's axes and on a log
+    axis
+  - `ticks` on a partition or a flow
+  - a column a statistic writes, named on a channel or in `order()`
+  - two layers in one cube that each compute a height of their own
+  - a PNG of a plot that plays
+
+  `rule * floor` was told that it "cannot lie on the cube's floor", in the
+  words of a rule of the grammar. Its message now says it is valid grammar
+  that this engine does not draw, and it still offers `path * floor` through
+  the rule's two ends.
+- **In the table of marks and transforms, a `zone` shows ✅ under `count` and
+  `proportion`, not ●.** On a `zone`, ● marks a transform that gives the zone
+  its sides. `count` and `proportion` do not: they count the rows in cells
+  that the positions already own, as `sum` adds up a column in them. A
+  category, a date or evenly spaced numbers own those cells. The refusal of
+  `group()` on a flat `zone` no longer lists `count` and `proportion` among
+  the transforms that give a zone its sides. It says that a category, a date
+  or evenly spaced numbers own a slot, where it named a category alone. Every
+  plot draws as before.
 
 ### Fixed
+
+- **A longitude beyond a whole turn is refused on a map and on a globe.**
+  `data(gapminder_2007) + point + x(gdp) + y(life) + map()` was refused
+  because "the panel would be 1 px tall", and with `globe()` it drew each
+  country at a longitude read from its GDP. Both are now refused. The message
+  says that `x` is longitude, from -180 to 180 or from 0 to 360. It counts the
+  rows beyond a whole turn, a value above 360 or below -360, and gives the
+  first one. It says to convert a table in meters to degrees, and to drop
+  `map()` or `globe()` if the column is not a place. The refusal of a latitude
+  past a pole now names the same last fix. A longitude from 0 to 360 still
+  draws, and so does a track that crosses the date line and continues to a
+  value such as -200.
+- **More refusals offer a sentence that draws.** Each of these offered a
+  sentence that gog also refused:
+  - `interval * density + x(continent) + y(life)` offered
+    `interval * density + x(<category>) + y(<measure>)` as the violin, which
+    is the sentence being refused. It now offers `ribbon * density`.
+  - `path * contour + x(east)` offered `path * contour + x(<column>) +
+    y(<column>)`, which is refused because it binds no value to trace. The
+    offer now adds `color(<value>)` on a flat plot and `z(<value>)` in the cube
+    or on a `surface`. The second message about the missing `y()` is gone.
+  - A flat `surface * contour`, or a flat `surface` with a summary such as
+    `mean`, was offered the cube with `space()` alone. The sentence offered in
+    the cube now binds `z()` as well, to the `color()` column when it holds
+    numbers.
+  - A fitted curve on `interval`, `box`, `path` or `zone` in the cube offered
+    the same mark with `mean` and `space()`, and none of these draws. It now
+    offers `bar * mean`.
+  - `point * cumulative * floor` in the cube offered a flat sentence that kept
+    `* floor`. The flat sentence now leaves it out.
+  - `surface * floor + x(gdp) + y(life) + space()` offered itself. The refusal
+    of a flat `surface` with a transform it does not take, or with a category
+    on an axis, no longer offers `space()`, since the cube draws neither.
+  - `rule * density + y(life)` and `ribbon * density + y(life)` were also told
+    to move `life` to `x`, which the same marks refuse. That second message is
+    gone.
+  - `surface * density + x(gdp) + y(life) + z(population)` was told to write
+    `population` on `x`, dropping both columns the estimate reads. It is now
+    told to leave `z` out.
+  - A summary with no column of numbers to summarize offered to count the rows
+    instead. On a `surface` it offered `surface * count`, which a `surface`
+    does not take, and it now offers `surface * bin`. In the cube it offered
+    `point * count` without `space()`, and now it keeps `space()`.
+  - When `ribbon * count * floor` in the cube was refused, gog also printed a
+    note that offered `ribbon * bin`. The note is gone.
 
 - **Each plot in an arrangement shows its own cards.** On a web page, two plots
   in an arrangement that named the same columns on `x` and `y` could show the

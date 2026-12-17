@@ -610,8 +610,9 @@ pub(super) fn check_decimals(
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
                 message: format!(
-                    "gog: `{c}({field}, decimals = {d})`: gog does not round the numbers \
-                     `{c}` prints yet, and {why}. Leave `decimals` out."
+                    "gog: `{c}({field}, decimals = {d})` is valid grammar, but this engine \
+                     does not round the numbers `{c}` prints: {why}. Leave `decimals` \
+                     out."
                 ),
             });
             return;
@@ -675,8 +676,9 @@ pub(super) fn check_short(
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
                 message: format!(
-                    "gog: `{c}({field})` with `short` set to true: gog does not write the \
-                     numbers `{c}` prints short yet, and {why}. Leave `short` out."
+                    "gog: `{c}({field})` with `short` set to true is valid grammar, but this \
+                     engine does not write the numbers `{c}` prints short: {why}. Leave \
+                     `short` out."
                 ),
             });
             return;
@@ -725,8 +727,9 @@ pub(super) fn check_percent(
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
                 message: format!(
-                    "gog: `{c}({field})` with `percent` set to true: gog does not write the \
-                     numbers `{c}` prints as percents yet, and {why}. Leave `percent` out."
+                    "gog: `{c}({field})` with `percent` set to true is valid grammar, but \
+                     this engine does not write the numbers `{c}` prints as percents: \
+                     {why}. Leave `percent` out."
                 ),
             });
             return;
@@ -822,9 +825,14 @@ pub(super) fn check_number_place(
     if position {
         match spec.coord {
             CoordSpace::Map(_) if *channel != Channel::Z => {
-                refuse(out, DiagnosticKind::Unsupported,
-                    "a map writes its axes in degrees, and gog does not write them another \
-                     way yet.".into());
+                out.push(Diagnostic {
+                    kind: DiagnosticKind::Unsupported,
+                    message: format!(
+                        "gog: `{c}({field})` with {asked} is valid grammar, but this engine \
+                         does not write a map's axes another way: a map writes them in \
+                         degrees. Leave {names} out."
+                    ),
+                });
                 return;
             }
             CoordSpace::Globe(_) | CoordSpace::Nest | CoordSpace::Network(_) => {
@@ -838,10 +846,10 @@ pub(super) fn check_number_place(
             out.push(Diagnostic {
                 kind: DiagnosticKind::Unsupported,
                 message: format!(
-                    "gog: `{c}({field})` with {asked}: a log axis writes its numbers as the \
-                     powers of its base or the quantities they name, and gog does not write \
-                     them another way yet. Leave {names} out, or draw the axis on a linear \
-                     scale."
+                    "gog: `{c}({field})` with {asked} is valid grammar, but this engine does \
+                     not write a log axis's numbers another way: a log axis writes them as \
+                     the powers of its base or the quantities they name. Leave {names} out, or \
+                     draw the axis on a linear scale."
                 ),
             });
             return;
@@ -1026,9 +1034,10 @@ pub(super) fn check_ticks(
         out.push(Diagnostic {
             kind: DiagnosticKind::Unsupported,
             message: format!(
-                "gog: `{c}({field}, ticks = …)` on a partition or a flow: these axes are \
-                 ticked over the cells the transform builds, and stated ticks are not \
-                 built for them yet. Leave `ticks` off; `tick_count` is taken there."),
+                "gog: `{c}({field}, ticks = …)` on a partition or a flow is valid grammar, \
+                 but this engine does not place stated ticks there: these axes are \
+                 ticked over the cells the transform builds. Leave `ticks` off; \
+                 `tick_count` is taken there."),
         });
     }
 }

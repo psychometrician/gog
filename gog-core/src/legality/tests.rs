@@ -396,7 +396,8 @@ fn a_latitude_beyond_the_poles_is_refused_on_a_map_and_a_globe() {
         assert!(
             refusals(&out).iter().any(|d| d.kind == DiagnosticKind::Illegal
                 && d.message.contains(&format!("on a `{space}()` plot `y` is latitude"))
-                && d.message.contains("`lat` is beyond that in 1 row(s) of `t` (the first is 95)")),
+                && d.message.contains("`lat` is beyond that in 1 row(s) of `t` (the first is 95)")
+                && d.message.contains(&format!("If `lat` is not a place, drop `{space}()`."))),
             "a latitude of 95 was accepted on `{space}()`: {:?}", msgs(&out)
         );
         assert!(
@@ -437,6 +438,63 @@ fn a_latitude_beyond_the_poles_is_refused_on_a_map_and_a_globe() {
         out.iter().any(|d| d.message.contains("stops at 85.05° — 1 row(s) beyond that")),
         "the Mercator note counted a refused row too: {:?}", msgs(&out)
     );
+}
+
+/// **A longitude beyond a whole turn is refused on a map and on a globe**
+/// (ruled 2026-12-16). `x(gdp)` on a map was refused for the panel's height and
+/// drew on a globe as a longitude wound round the sphere. 0 to 360 is a way to
+/// write longitude and a track may run past the date line, so 359 and -200
+/// still draw; 49357 and a table in meters are refused by name, with the way out
+/// for a column that is no place at all.
+#[test]
+fn a_longitude_beyond_a_whole_turn_is_refused_on_a_map_and_a_globe() {
+    let table = |lon: Vec<f64>| {
+        let lat = (0..lon.len()).map(|i| i as f64 * 10.0).collect();
+        let mut m = HashMap::new();
+        m.insert("t".to_string(), DataFrame::new().with_float("lon", lon).with_float("lat", lat));
+        m
+    };
+    let on = |coord: CoordSpace| {
+        PlotSpec::new().data("t").x("lon").y("lat").coord(coord).layer(Layer::new(Mark::Point))
+    };
+    let spaces = || {
+        [
+            (CoordSpace::Map(crate::ir::MapView::default()), "map"),
+            (CoordSpace::Globe(crate::ir::GlobeView::default()), "globe"),
+        ]
+    };
+    let refusals = |out: &[Diagnostic]| {
+        out.iter().filter(|d| d.message.contains("`x` is longitude")).cloned().collect::<Vec<_>>()
+    };
+    for (coord, space) in spaces() {
+        let out = check(&on(coord), &table(vec![277.6, 49357.0, 1200.0]));
+        assert!(
+            refusals(&out).iter().any(|d| d.kind == DiagnosticKind::Illegal
+                && d.message.contains(&format!("on a `{space}()` plot `x` is longitude"))
+                && d.message.contains("`lon` is beyond a whole turn in 2 row(s) of `t` (the first is 49357)")
+                && d.message.contains(&format!("If `lon` is not a place, drop `{space}()`."))),
+            "a longitude of 49357 was accepted on `{space}()`: {:?}", msgs(&out)
+        );
+    }
+    for (coord, space) in spaces() {
+        let out = check(&on(coord), &table(vec![500_000.0, 510_000.0]));
+        assert!(
+            refusals(&out).iter().any(|d| d.message.contains("holds meters from a projected map")),
+            "a table in meters was not refused by name on `{space}()`: {:?}", msgs(&out)
+        );
+    }
+    for (coord, space) in spaces() {
+        let out = check(&on(coord), &table(vec![359.0, -200.0, 180.0, -180.0, 0.0]));
+        assert!(
+            refusals(&out).is_empty(),
+            "a longitude within a whole turn was refused on `{space}()`: {:?}", msgs(&out)
+        );
+    }
+    let two_layers = on(CoordSpace::Map(crate::ir::MapView::default()))
+        .layer(Layer::new(Mark::Path));
+    let out = check(&two_layers, &table(vec![400.0, 401.0]));
+    assert_eq!(refusals(&out).len(), 1,
+        "a table two layers share was reported twice: {:?}", msgs(&out));
 }
 
 /// **A zone takes its sides from cells or from a boundary, not both** (ruled
@@ -3172,7 +3230,8 @@ fn a_layer_with_no_height_beside_a_computed_one_is_refused() {
     for (first, second) in [(sheet(None), sheet(Some(4))), (sheet(Some(4)), sheet(None))] {
         let r = said(&plot(first, second));
         assert!(r.iter().any(|m| m.kind == DiagnosticKind::Unsupported
-            && m.message.contains("does not draw the two in one cube")), "{:?}", msgs(&r));
+            && m.message.contains("The two in one cube are valid grammar, but this engine \
+                does not draw them together")), "{:?}", msgs(&r));
     }
     // Two kinds of number: the existing refusal, and only that one.
     let r = said(&plot(layer(Mark::Bar, &[Transform::Bin], None), sheet(None)));
@@ -4501,6 +4560,128 @@ fn no_engine_message_spells_r_true_or_false() {
     }
     assert!(found.is_empty(), "an engine message spells R's TRUE or FALSE; say the \
         setting in words, as in \"with its `share` set to true\":\n{}", found.join("\n"));
+}
+
+/// **Every Unsupported refusal says the sentence is valid grammar** (ruled
+/// 2026-12-16). The kernel card and the design laws tell a reader that this is
+/// how the two kinds of refusal are told apart, and 11 of the 48 Unsupported
+/// messages did not say it: `play(year, decimals = 1)` read "gog does not round
+/// the numbers `play` prints yet", and `rule * floor` opened "cannot lie on the
+/// cube's floor", in the words of a rule of the grammar. Read from the source, as
+/// the test above reads it, because most of these messages are built where no
+/// test reaches: each place that builds a diagnostic of that kind is followed to
+/// the end of its statement, or back to the `let message` it pushes by name.
+/// Nor does one promise a schedule, which §12 ruled out on 2026-09-28: the
+/// eleven reworded ones first ended in "yet", and the guard reads for it.
+#[test]
+fn every_unsupported_message_says_valid_grammar() {
+    fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs")
+                && path.file_name().is_some_and(|n| n != "tests.rs")
+            {
+                out.push(path);
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    for dir in ["src", "../gog-cli/src", "../gog-wasm/src"] {
+        walk(&root.join(dir), &mut files);
+    }
+    let (mut sites, mut found) = (0usize, Vec::new());
+    for file in &files {
+        let text = std::fs::read_to_string(file).unwrap();
+        let lines: Vec<&str> =
+            text.lines().take_while(|l| !l.starts_with("#[cfg(test)]")).collect();
+        for (i, line) in lines.iter().enumerate() {
+            let code = line.trim_start();
+            if code.starts_with("//") || !code.contains("DiagnosticKind::Unsupported") {
+                continue;
+            }
+            // A comparison or a pattern names the kind and builds nothing.
+            if code.contains("matches!") || code.contains("==") || code.contains("!=") {
+                continue;
+            }
+            // `z_refusal_kind` chooses the kind and `z_refusal` words it: asserted
+            // below, mark by mark.
+            if code == "_ => DiagnosticKind::Unsupported," {
+                continue;
+            }
+            sites += 1;
+            let mut said = String::new();
+            for l in &lines[i..] {
+                said.push_str(l);
+                said.push('\n');
+                let t = l.trim_end();
+                if t.ends_with(';') || t.ends_with("),") {
+                    break;
+                }
+            }
+            if said.contains("message })") || said.contains(" message }") {
+                if let Some(start) = lines[..i].iter().rposition(|l| l.contains("let message =")) {
+                    said = lines[start..i].join("\n");
+                }
+            }
+            if !said.contains("valid grammar") {
+                found.push(format!("{}:{}: {}", file.display(), i + 1, code));
+            }
+            // Nor does it promise a schedule (§12, ruled 2026-09-28): "yet", "for
+            // now" and "until then" read as a date the engine has not set.
+            let words = said.replace(['\\', '\n'], " ");
+            let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+            for promise in [" yet", "for now", "until then", "Until then"] {
+                if words.contains(promise) {
+                    found.push(format!("{}:{}: says \"{}\"", file.display(), i + 1,
+                        promise.trim()));
+                }
+            }
+        }
+    }
+    assert!(sites > 40, "the scan found {sites} Unsupported diagnostics; it is reading the \
+        wrong place");
+    for m in crate::legality::matrix::ALL_MARKS.iter() {
+        if z_refusal_kind(m) == DiagnosticKind::Unsupported {
+            let msg = z_refusal(m, "h");
+            if !msg.contains("valid grammar") || msg.contains(" yet") {
+                found.push(format!("z_refusal({m:?}): {msg}"));
+            }
+        }
+    }
+    assert!(found.is_empty(), "an Unsupported refusal does not say the sentence is valid \
+        grammar, which is how a reader tells it from an Illegal one, or it promises a \
+        schedule:\n{}", found.join("\n"));
+}
+
+/// **A zone's ● cells are the ways it learns its sides, and a tally is not one**
+/// (ruled 2026-12-16). `count` and `proportion` were `Required` on `zone`, so the
+/// combinations grid gave them the ● its legend reads as "one way to give it its
+/// sides", and the `group` refusal listed them among the transforms that give a
+/// zone its sides, while `zone * count` over two uneven numbers is refused for
+/// having no cells. They count into the positions' cells, as `sum` does.
+#[test]
+fn a_zone_takes_its_sides_from_what_cuts_or_names_them_not_from_a_tally() {
+    use crate::legality::matrix::USER_TRANSFORMS;
+    let sides: Vec<&str> = USER_TRANSFORMS.iter()
+        .filter(|t| mark_takes_transform(&Mark::Zone, t) == TransformLegality::Required)
+        .map(transform_name)
+        .collect();
+    assert_eq!(sides, ["bin", "density", "contour", "bounds", "partition", "flow"]);
+    for t in [Transform::Count, Transform::Proportion, Transform::Sum, Transform::Mean] {
+        assert_eq!(mark_takes_transform(&Mark::Zone, &t), TransformLegality::Combines, "{t:?}");
+    }
+    let grouped = PlotSpec::new().data("t").x("continent").y("region")
+        .layer(Layer::new(Mark::Zone).encode(Channel::Group, "region"));
+    let d = check(&grouped, &data());
+    let m = d.iter().find(|x| x.message.contains("never takes its sides from a group of rows"))
+        .unwrap_or_else(|| panic!("no group refusal: {:?}", msgs(&d)));
+    assert!(m.message.contains("`bin`, `density`, `contour`, `bounds`, `partition` and `flow`")
+        && !m.message.contains("`count`") && !m.message.contains("`proportion`"),
+        "{}", m.message);
 }
 
 /// **A channel a mark does not have is refused toward the marks that do.** The
@@ -6383,6 +6564,56 @@ fn banded_zone() -> Layer {
     z
 }
 
+/// **A contour with an axis missing is offered the whole sentence, once**
+/// (ruled 2026-12-16). The offer named only the two axes, so `path * contour +
+/// x(<a>) + y(<b>)` was refused in turn for the value it traces, which a flat plot
+/// names with `color` and a cube with `z`; and the general missing-`y` refusal
+/// said beside it that `contour` "reads the column named there". Each offer,
+/// filled with a grid's columns, draws.
+#[test]
+fn a_contour_missing_an_axis_is_offered_a_sentence_that_draws() {
+    let d = grid_data(6, 6);
+    let fatal = |s: &PlotSpec| check(s, &d).into_iter().filter(|m| m.is_fatal())
+        .map(|m| m.message).collect::<Vec<_>>();
+    for (mark, name) in [(Mark::Path, "path"), (Mark::Zone, "zone")] {
+        let said = fatal(&PlotSpec::new().data("t").x("x")
+            .layer(Layer::new(mark.clone()).transform(Transform::Contour)));
+        assert_eq!(said.len(), 1, "one refusal for one mistake: {said:?}");
+        assert!(said[0].contains(&format!(
+            "Write `{name} * contour + x(<a>) + y(<b>) + color(<value>)`.")), "{}", said[0]);
+        let offered = PlotSpec::new().data("t").x("x").y("y")
+            .layer(Layer::new(mark.clone()).transform(Transform::Contour)
+                .encode(Channel::Color, "h"));
+        assert!(fatal(&offered).is_empty(), "{name}: the offer is refused: {:?}",
+            fatal(&offered));
+    }
+    let said = fatal(&PlotSpec::new().data("t").x("x").coord(cube())
+        .layer(Layer::new(Mark::Path).transform(Transform::Contour)));
+    assert!(said.iter().any(|m| m.contains("Write `path * contour + x(<a>) + y(<b>) + z(<value>)`.")),
+        "{said:?}");
+    let offered = grid_spec().coord(cube())
+        .layer(Layer::new(Mark::Path).transform(Transform::Contour));
+    assert!(fatal(&offered).is_empty(), "the cube's offer is refused: {:?}", fatal(&offered));
+    // A layer that names its value is offered the axes alone.
+    let said = fatal(&PlotSpec::new().data("t").x("x")
+        .layer(Layer::new(Mark::Path).transform(Transform::Contour).encode(Channel::Color, "h")));
+    assert!(said.iter().any(|m| m.contains("Write `path * contour + x(<a>) + y(<b>)`.")),
+        "{said:?}");
+    // A flat surface is sent to the cube, and a contour or a reduction there reads
+    // the height, so the offer binds it: the flat value's column when there is one.
+    let said = fatal(&PlotSpec::new().data("t").x("x")
+        .layer(Layer::new(Mark::Surface).transform(Transform::Contour)));
+    assert!(said.iter().any(|m| m.contains("Write `surface * contour + x(<a>) + y(<b>) + z(<value>)`.")),
+        "{said:?}");
+    let said = fatal(&PlotSpec::new().data("t").x("x").y("y")
+        .layer(Layer::new(Mark::Surface).transform(Transform::Contour).encode(Channel::Color, "h")));
+    assert!(said.iter().any(|m| m.contains("`surface * contour + x(x) + y(y) + z(h) + space()`")),
+        "{said:?}");
+    let offered = grid_spec().coord(cube())
+        .layer(Layer::new(Mark::Surface).transform(Transform::Contour));
+    assert!(fatal(&offered).is_empty(), "the surface's offer is refused: {:?}", fatal(&offered));
+}
+
 /// **`contour(at = )` names the values to trace** (ruled 2026-12-12), in the
 /// measure's own units: given alone, at least one, each once, and each strictly
 /// inside the range the table measures, since a level at or past its edge is
@@ -6602,7 +6833,8 @@ fn a_number_format_is_refused_where_it_cannot_be_written() {
     assert!(axis(ChannelDef { short: Some(true), ..pct(ChannelDef::field("gdp")) }).iter()
         .any(|m| m.contains("asks for both `short` and `percent`")));
     assert!(axis(ChannelDef { scale: Some(ScaleType::Log), ..pct(ChannelDef::field("gdp")) }).iter()
-        .any(|m| m.contains("a log axis writes its numbers as the powers of its base")));
+        .any(|m| m.contains("is valid grammar, but this engine does not write a log axis's \
+            numbers another way: a log axis writes them as the powers of its base")));
     assert!(axis(ChannelDef { axis: Some(false), ..pct(ChannelDef::field("gdp")) }).iter()
         .any(|m| m.contains("its axis is left out")));
     let keyed = |def: ChannelDef| msgs(&check(&base().layer(
@@ -6612,8 +6844,8 @@ fn a_number_format_is_refused_where_it_cannot_be_written() {
         .any(|m| m.contains("its key is left out")));
     let played = msgs(&check(&base().layer(Layer::new(Mark::Point).encode_def(Channel::Play,
         pct(ChannelDef::field("life")))), &data()));
-    assert!(played.iter().any(|m| m.contains("gog does not write the numbers `play` prints as \
-        percents yet")), "{played:?}");
+    assert!(played.iter().any(|m| m.contains("is valid grammar, but this engine does not write \
+        the numbers `play` prints as percents")), "{played:?}");
     let mut two = base().layer(Layer::new(Mark::Point))
         .layer(Layer::new(Mark::Line).encode_def(Channel::X, pct(ChannelDef::field("gdp"))));
     two.x = Some(ChannelDef::field("gdp"));
@@ -10195,6 +10427,153 @@ fn a_ribbon_density_curve_is_refused_toward_the_violin() {
         "a ribbon density curve should point at the violin: {:?}", msgs(&d));
 }
 
+/// **A refusal offers no sentence that another refusal of the same mistake
+/// refuses** (ruled 2026-12-16), found by drawing every mark with every transform,
+/// flat and in the cube, and following each offer. Four messages offered one: a
+/// fit in the cube sent `interval`, `box`, `path` and `zone` to `<mark> * mean`,
+/// which only a `point` and a `bar` draw there; a running total sent flat kept its
+/// `* floor`; a density on `y` alone moved the column to `x` on a mark that takes
+/// no density or draws it only as a violin; and a flat surface was sent to the cube
+/// with a transform it does not take or a category on an axis, `surface * floor +
+/// … + space()` being offered itself.
+#[test]
+fn an_offer_does_not_carry_a_mistake_another_refusal_names() {
+    let d = data();
+    let said = |s: &PlotSpec| check(s, &d).into_iter().filter(|m| m.is_fatal())
+        .map(|m| m.message).collect::<Vec<_>>();
+    let draws = |s: &PlotSpec| said(s).is_empty();
+    let cubed = |m: Mark, t: Transform| PlotSpec::new().data("t").x("gdp").y("life").z("value")
+        .layer(Layer::new(m).transform(t));
+    // 1. A fit in the cube is offered the reduction on a mark that draws it.
+    for (mark, reducer) in [(Mark::Point, "point"), (Mark::Bar, "bar"), (Mark::Interval, "bar"),
+                            (Mark::Box, "bar"), (Mark::Path, "bar"), (Mark::Zone, "bar")] {
+        let m = said(&cubed(mark.clone(), Transform::Smooth));
+        assert!(m.iter().any(|x| x.contains(&format!(
+            "do read a floor: `{reducer} * mean + x(<a>) + y(<b>) + z(<column>) + space()`"))),
+            "{mark:?}: {m:?}");
+        let r = if reducer == "point" { Mark::Point } else { Mark::Bar };
+        let offered = PlotSpec::new().data("t").x("continent").y("region").z("value")
+            .coord(cube()).layer(Layer::new(r).transform(Transform::Mean));
+        assert!(draws(&offered), "{reducer}: {:?}", said(&offered));
+    }
+    // 2. A running total sent flat leaves its floor behind.
+    let floored = PlotSpec::new().data("t").x("gdp").y("life").z("value")
+        .layer(Layer::new(Mark::Point).transform(Transform::Cumulative).transform(Transform::Floor));
+    let m = said(&floored);
+    assert!(m.iter().any(|x| x.contains("`point * cumulative * floor` adds each position's value")
+        && x.contains("Draw the running total flat, where it runs along `x`: \
+            `point * cumulative + x(<a>) + y(<b>)`")), "{m:?}");
+    assert!(draws(&PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Point).transform(Transform::Cumulative))));
+    // 3. A density on `y` alone is moved to `x` only where the mark draws it there.
+    for mark in [Mark::Rule, Mark::Ribbon, Mark::Interval] {
+        let m = said(&PlotSpec::new().data("t").y("life")
+            .layer(Layer::new(mark.clone()).transform(Transform::Density)));
+        assert!(!m.is_empty() && !m.iter().any(|x| x.contains("names a column it never reads")),
+            "{mark:?}: {m:?}");
+    }
+    let m = said(&PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Count)));
+    assert!(m.iter().any(|x| x.contains("names a column it never reads")),
+        "the message still speaks where it is the one: {m:?}");
+    // 4. A flat surface is sent to the cube only when the cube would draw it.
+    let flat = |l: Layer, x: &str| PlotSpec::new().data("t").x(x).y("life").layer(l);
+    for (spec, why) in [
+        (flat(Layer::new(Mark::Surface).transform(Transform::Smooth), "gdp"), "a smooth"),
+        (flat(Layer::new(Mark::Surface), "continent"), "a category"),
+        (flat(Layer::new(Mark::Surface).transform(Transform::Floor), "gdp").coord(cube()),
+            "a floor"),
+    ] {
+        let m = said(&spec);
+        assert!(!m.is_empty() && !m.iter().any(|x| x.contains("so it needs the cube")),
+            "{why}: {m:?}");
+    }
+    let m = said(&flat(Layer::new(Mark::Surface).transform(Transform::Density), "gdp"));
+    assert!(m.iter().any(|x| x.contains("Add `space()`: `surface * density + x(gdp) + y(life) \
+        + space()`")), "{m:?}");
+    // A height it reads comes from `color` only when that column holds numbers.
+    let colored = |c: &str| flat(Layer::new(Mark::Surface).transform(Transform::Mean)
+        .encode(Channel::Color, c), "gdp");
+    let m = said(&colored("value"));
+    assert!(m.iter().any(|x| x.contains("`surface * mean + x(gdp) + y(life) + z(value) + \
+        space()`")), "{m:?}");
+    let m = said(&colored("continent"));
+    assert!(m.iter().any(|x| x.contains("`surface * mean + x(gdp) + y(life) + z(<column>) + \
+        space()`")), "{m:?}");
+    // 5. A density's own height named on `z` leaves it, rather than moving to `x`.
+    let m = said(&cubed(Mark::Surface, Transform::Density));
+    assert!(m.iter().any(|x| x.contains("leave `z` out: `surface * density + x(gdp) + \
+        y(life) + space()`")), "{m:?}");
+    assert!(draws(&PlotSpec::new().data("t").x("gdp").y("life").coord(cube())
+        .layer(Layer::new(Mark::Surface).transform(Transform::Density))));
+    // 6. A one-row note says nothing for a statistic the mark does not take.
+    let m = check(&PlotSpec::new().data("t").x("gdp")
+        .layer(Layer::new(Mark::Ribbon).transform(Transform::Count)), &d);
+    assert!(!m.iter().any(|x| x.message.contains("every count is 1")), "{:?}", msgs(&m));
+    // 7. Counting instead of reducing a category is offered as a sentence that draws.
+    let reduced = |mark: Mark, ts: &[Transform], z: bool| {
+        let mut l = Layer::new(mark);
+        for t in ts { l = l.transform(t.clone()); }
+        let base = PlotSpec::new().data("t");
+        if z {
+            base.x("continent").y("region").z("region").coord(cube()).layer(l)
+        } else {
+            base.x("continent").y("region").layer(l.encode(Channel::Color, "region"))
+        }
+    };
+    for (spec, offer, drawn) in [
+        (reduced(Mark::Zone, &[Transform::Mean], false), "`zone * count + x(<a>) + y(<b>)`",
+            PlotSpec::new().data("t").x("continent").y("region")
+                .layer(Layer::new(Mark::Zone).transform(Transform::Count))),
+        (reduced(Mark::Point, &[Transform::Mean], true),
+            "`point * count + x(<a>) + y(<b>) + space()`",
+            PlotSpec::new().data("t").x("continent").y("region").coord(cube())
+                .layer(Layer::new(Mark::Point).transform(Transform::Count))),
+        (PlotSpec::new().data("t").x("gdp").y("life").z("region").coord(cube())
+            .layer(Layer::new(Mark::Surface).transform(Transform::Bin).transform(Transform::Sum)),
+            "`surface * bin + x(<a>) + y(<b>) + space()`",
+            PlotSpec::new().data("t").x("gdp").y("life").coord(cube())
+                .layer(Layer::new(Mark::Surface).transform(Transform::Bin))),
+    ] {
+        let m = said(&spec);
+        assert!(m.iter().any(|x| x.contains(&format!("count the rows in each cell instead: {offer}"))),
+            "{offer}: {m:?}");
+        assert!(draws(&drawn), "{offer}: {:?}", said(&drawn));
+    }
+    // With no column named at all, the same offer, as an instruction.
+    let m = said(&PlotSpec::new().data("t").x("continent").y("region")
+        .layer(Layer::new(Mark::Zone).transform(Transform::Mean)));
+    assert!(m.iter().any(|x| x.contains("To count the rows in each cell instead of reducing a \
+        column, write `zone * count + x(<a>) + y(<b>)`, which needs no such binding.")),
+        "{m:?}");
+}
+
+/// **An `interval * density` is sent to the `ribbon` for the violin, and the
+/// sentence it is offered draws** (ruled 2026-12-16). The message offered
+/// `interval * density + x(<category>) + y(<measure>)` as the violin, and that
+/// sentence, written out, was refused with the same message.
+#[test]
+fn an_interval_density_is_offered_the_ribbons_violin() {
+    for spec in [
+        PlotSpec::new().data("t").x("continent").y("life")
+            .layer(Layer::new(Mark::Interval).transform(Transform::Density)),
+        PlotSpec::new().data("t").x("life")
+            .layer(Layer::new(Mark::Interval).transform(Transform::Density)),
+    ] {
+        let d = check(&spec, &data());
+        let m = d.iter().find(|x| x.message.contains("`interval * density` estimates one curve"))
+            .unwrap_or_else(|| panic!("no violin refusal: {:?}", msgs(&d)));
+        assert!(m.message.contains("A `ribbon` draws the estimate across a category's slot — \
+            `ribbon * density + x(<category>) + y(<measure>)` is the violin"), "{}", m.message);
+        assert!(!m.message.contains("`interval * density +"),
+            "it offers the sentence it refuses: {}", m.message);
+    }
+    let offered = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Ribbon).transform(Transform::Density));
+    let d = check(&offered, &data());
+    assert!(!d.iter().any(|x| x.is_fatal()), "the offered violin is refused: {:?}", msgs(&d));
+}
+
 /// A category with **no measure** is not the slot reading, and must keep the
 /// refusal it has always had — the estimate has nothing to spread along.
 #[test]
@@ -11243,13 +11622,20 @@ fn every_none_cell_of_the_transform_grid_actually_refuses() {
 }
 
 #[test]
-fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
+fn a_zone_takes_the_transforms_that_give_it_a_cell() {
     // The mark's Mark × Transform row, pinned from both sides, and the line it
-    // draws is *what each transform supplies*. `bounds` names the sides;
-    // `bin`/`density` cut them and measure inside; `count`/`proportion` measure
-    // into the cells the categories already are. Those five read `Required`
-    // because any one satisfies the mark — the same "● means one of these" the
-    // three pair transforms on `interval` already mean.
+    // draws is *what each transform supplies*. `bounds` names the sides and
+    // `bin`/`density` cut them and measure inside. Those read `Required` because
+    // any one satisfies the mark — the same "● means one of these" the three pair
+    // transforms on `interval` already mean.
+    //
+    // **`count` and `proportion` `Combine` with the reductions (ruled
+    // 2026-12-16).** They measure into the cells the positions already own, so
+    // they answer *what is in this cell* and never *where are my cells*, the
+    // argument the next paragraph makes for the reductions. As `Required` they
+    // sat on the grid's list of ways a zone learns its sides, and on the `group`
+    // refusal's, while `zone * count` over two uneven numbers is refused for
+    // having no cells.
     //
     // **The five reductions `Combine` rather than bound**, which is the
     // two-dimensional group-by (spec §5). They measure without cutting, so they
@@ -11258,17 +11644,17 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
     // mark measures with, which for a zone is `color`: the claim they were once
     // refused under (no channel left to name it) was false on its own terms.
     //
-    // **`partition` is the sixth** (2026-07-27), and it belongs to the first
-    // group without qualification: it names the sides the way `bounds` does,
-    // and it measures inside them the way `bin` does, being the only one of the
-    // six that does both. What it adds to the row is not a new kind of cell but
+    // **`partition` joins the first group** (2026-07-27), without qualification:
+    // it names the sides the way `bounds` does, and it measures inside them the
+    // way `bin` does, being the only one of the first group that does both. What
+    // it adds to the row is not a new kind of cell but
     // a new *source* of the rectangular one — cut from a tree instead of from a
     // mesh or handed over column by column.
     //
-    // **`flow` is the seventh** (2026-08-17), `partition`'s pattern one family
+    // **`flow` joins it too** (2026-08-17), `partition`'s pattern one family
     // over: it lays each stage's slots itself — sides on the slotted axis,
-    // stacked intervals on the measured one — so like the others any one of
-    // the seven satisfies the mark on its own.
+    // stacked intervals on the measured one — so like the others it satisfies
+    // the mark on its own.
     //
     // **`cluster` `Combines` and supplies neither** (2026-08-17): a tile
     // plot's cells come from its categorical axes and its measurement from
@@ -11277,9 +11663,10 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
     // it is pinned beside the reductions rather than folded into a group.
     for t in USER_TRANSFORMS {
         let expect = if matches!(t, Transform::Bounds | Transform::Bin | Transform::Density
-                                    | Transform::Contour | Transform::Count | Transform::Proportion
-                                    | Transform::Partition | Transform::Flow) {
+                                    | Transform::Contour | Transform::Partition | Transform::Flow) {
             TransformLegality::Required
+        } else if matches!(t, Transform::Count | Transform::Proportion) {
+            TransformLegality::Combines
         } else if t == Transform::Cluster {
             TransformLegality::Combines
         // A region on the cube's floor (spec §15, ruled 2026-12-10).
@@ -11629,8 +12016,8 @@ fn a_zone_takes_the_seven_transforms_that_give_it_a_cell() {
 
 /// **A flat `zone` with `group` is told every way it gets its sides**, read off
 /// the grid: typed out, the list named `bounds`, `bin` and `density` and left out
-/// `count`, `proportion`, `partition` and `flow`, four of the seven the grid
-/// requires of a zone.
+/// `partition` and `flow`. A tally is not one of them (ruled 2026-12-16): `count`
+/// and `proportion` count into the cells the positions own.
 #[test]
 fn a_flat_zone_with_group_names_every_transform_that_gives_it_sides() {
     // A zone with no transform: a cut is answered in its own words (ruled 2026-12-11).
@@ -11641,12 +12028,13 @@ fn a_flat_zone_with_group_names_every_transform_that_gives_it_sides() {
     let required: Vec<_> = USER_TRANSFORMS.iter()
         .filter(|t| mark_takes_transform(&Mark::Zone, t) == TransformLegality::Required)
         .collect();
-    assert_eq!(required.len(), 8, "the zone's required transforms moved: {required:?}");
+    assert_eq!(required.len(), 6, "the zone's required transforms moved: {required:?}");
     for t in required {
         assert!(said.contains(&format!("`{}`", transform_name(t))), "{} missing: {said}",
             transform_name(t));
     }
-    assert!(said.contains("a category's slot"), "{said}");
+    assert!(said.contains("the slots a position owns (a category, a date, or numbers that \
+        are evenly spaced)"), "{said}");
 }
 
 // -- partition ---------------------------------------------------------
@@ -15712,7 +16100,6 @@ fn a_floor_layer_with_a_height_or_a_standing_mark_is_refused() {
         (Mark::Bar, "`bar`"),
         (Mark::Surface, "`zone * density * floor`"),
         (Mark::Line, "`path * floor`"),
-        (Mark::Rule, "`path * floor`"),
     ] {
         let r = check(&on_floor(Layer::new(mark.clone()), cube()), &d);
         let hit: Vec<&Diagnostic> = r.iter()
@@ -15721,6 +16108,16 @@ fn a_floor_layer_with_a_height_or_a_standing_mark_is_refused() {
         assert!(hit[0].message.contains("`point`, `path`, `text` or `zone`")
             && hit[0].message.contains(direction), "{mark:?}: {}", hit[0].message);
     }
+    // A rule on the floor is owed, not ruled out (ruled 2026-12-16), so it is not
+    // told it cannot lie there: it is valid grammar the engine does not draw yet.
+    let r = check(&on_floor(Layer::new(Mark::Rule), cube()), &d);
+    assert!(r.iter().any(|m| m.kind == DiagnosticKind::Unsupported
+        && m.message.contains("gog: `rule * floor` is valid grammar, but this engine does not \
+            draw a `rule` on the cube's floor: `floor` lays down a `point`, a `path`, a `text` \
+            or a `zone`, and not a `rule`. Draw the line as a `path * floor` through its \
+            two ends.")), "{:?}", msgs(&r));
+    assert!(!r.iter().any(|m| m.message.contains("cannot lie on the cube's floor")),
+        "{:?}", msgs(&r));
     // A box is named as the reader wrote it, without the summary it carries.
     let r = check(&on_floor(Layer::new(Mark::Box).transform(Transform::Box), cube()), &d);
     assert!(r.iter().any(|m| m.message.contains("gog: `box * floor` cannot lie")), "{:?}", msgs(&r));

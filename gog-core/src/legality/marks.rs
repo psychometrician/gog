@@ -220,16 +220,26 @@ pub(super) fn check_span_needs_range(out: &mut Vec<Diagnostic>, spec: &PlotSpec,
     // A `density` that reached here is the **curve** — one boundary, drawn against a
     // continuous axis — and the reader is one binding away from the violin, so say
     // which binding rather than sending them to `range`.
+    //
+    // **The violin is a `ribbon`'s, so an `interval` is sent to that mark (ruled
+    // 2026-12-16).** The reflection above reads only a band, and an `interval * density`
+    // with a category bound reaches here too: the message once offered it
+    // `interval * density + x(<category>) + y(<measure>)`, the sentence it refuses.
     if layer.transforms.contains(&Transform::Density) {
         let m = mark_name(&layer.mark);
+        let violin = if layer.mark == Mark::Ribbon {
+            "Bind a category and the estimate is drawn across its slot"
+        } else {
+            "A `ribbon` draws the estimate across a category's slot"
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
                 "gog: `{m} * density` estimates one curve, and {} {m} needs two boundaries to \
-                 span between. Bind a category and the estimate is drawn across its slot — \
-                 `{m} * density + x(<category>) + y(<measure>)` is the violin, one distribution \
-                 per group. For the curve itself, `area * density + x(<measure>)` fills it to \
-                 the baseline and `line * density + x(<measure>)` traces it.",
+                 span between. {violin} — `ribbon * density + x(<category>) + y(<measure>)` \
+                 is the violin, one distribution per group. For the curve itself, \
+                 `area * density + x(<measure>)` fills it to the baseline and \
+                 `line * density + x(<measure>)` traces it.",
                 article(m)
             ),
         });
@@ -305,6 +315,19 @@ pub(super) fn check_surface(
         }
         return;
     }
+    // **A transform the surface does not take, or a category on a position, is
+    // refused on its own** (ruled 2026-12-16), and the cube would not cure either:
+    // the sentence offered below keeps the reader's chain and positions, so `surface *
+    // smooth + x(gdp) + y(life)` was sent to `… + space()` and refused again, and
+    // `surface * floor + x(gdp) + y(life) + space()` was offered itself.
+    let categorical = |ch: Channel| spec.position_for(layer, &ch).zip(df)
+        .is_some_and(|(d, df)| df.str_col(&d.field).is_some());
+    if layer.transforms.iter().any(|t| {
+        mark_takes_transform(&Mark::Surface, t) == TransformLegality::None
+    }) || categorical(Channel::X) || categorical(Channel::Y)
+    {
+        return;
+    }
     if space_of(spec) != SpaceKind::Space {
         // **The reader's own sentence, with `+ space()`** (ruled 2026-12-07). The
         // message offered `x(a) + y(b) + z(h)`, columns no table has, and dropped the
@@ -334,10 +357,24 @@ pub(super) fn check_surface(
                 format!("{}({})", transform_name(t), args.join(", "))
             }
         }).collect();
+        // `contour` and a reduction read the height rather than compute it, so the
+        // cube they are sent to needs `z` too (ruled 2026-12-16): `surface * contour
+        // + x(east) + y(north) + space()` was offered, and refused for its height. A
+        // flat contour names its value with `color`, and that column is the height.
+        let reads_height = layer.transforms.contains(&Transform::Contour)
+            || crate::transform::has_reduction(&layer.transforms);
         let fix = if written.is_empty() {
             format!("Bind the height and add `space()`: `surface + x({x}) + y({y}) + \
                      z(<column>) + space()`, or let a transform compute it: `surface * \
                      density + x({x}) + y({y}) + space()`")
+        } else if reads_height {
+            // Only a column of numbers is a height: `color(continent)` moved to `z`
+            // is refused there as a mean of a category.
+            let h = binding_of(spec, layer, &Channel::Color)
+                .filter(|d| df.map_or(true, |df| df.str_col(&d.field).is_none()))
+                .map_or_else(|| "<column>".to_string(), |d| d.field.clone());
+            format!("Bind the height it reads and add `space()`: `surface * {} + x({x}) + \
+                     y({y}) + z({h}) + space()`", written.join(" * "))
         } else {
             format!("Add `space()`: `surface * {} + x({x}) + y({y}) + space()`",
                     written.join(" * "))

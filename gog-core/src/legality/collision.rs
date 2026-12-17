@@ -803,6 +803,12 @@ pub(super) fn check_one_row_groups(
     if layer.transforms.iter().any(along) {
         return;
     }
+    // A statistic the mark does not take is refused on its own, and the note's
+    // summary would carry it (ruled 2026-12-16: `ribbon * count` was told "`ribbon *
+    // bin + x(gdp)` counts the rows in ranges", which is refused for its extents).
+    if mark_takes_transform(&layer.mark, stat) == TransformLegality::None {
+        return;
+    }
     if reads_two_dimensions(&layer.mark, &layer.transforms, space_of(spec)) {
         check_one_row_points(out, spec, df, layer, stat);
         return;

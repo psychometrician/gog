@@ -1582,7 +1582,7 @@ the ones it refuses:
 mark_transforms("zone")
 ```
 
-A transform marked ● gives a zone its sides. These are the eight that the
+A transform marked ● gives a zone its sides. These are the six that the
 refusal above names. A zone draws only with one of them, or with positions that
 give it its sides. Two categorical positions give those sides, and so does one categorical
 position with nothing on the other axis, so [the tile

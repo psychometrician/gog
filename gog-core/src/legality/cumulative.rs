@@ -157,8 +157,14 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
     if let Some(why) = why {
         let chain = std::iter::once(m).chain(ts.iter().map(transform_name))
             .collect::<Vec<_>>().join(" * ");
-        // The flat sentence keeps the chain; it names a `y` only when the total adds
-        // up a column, since a tally writes its own.
+        // The flat sentence keeps the chain but its `floor`, which only the cube has
+        // (ruled 2026-12-16: `point * cumulative * floor + x(<a>) + y(<b>)` was offered
+        // and refused, every layer lying on a floor with nothing above it).
+        let flat = std::iter::once(m)
+            .chain(ts.iter().filter(|t| **t != Transform::Floor).map(transform_name))
+            .collect::<Vec<_>>().join(" * ");
+        // The flat sentence names a `y` only when the total adds up a column, since a
+        // tally writes its own.
         let positions = match crate::transform::cell_measure(ts) {
             Some(_) => "x(<a>)",
             None => "x(<a>) + y(<b>)",
@@ -168,7 +174,7 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
             message: format!(
                 "gog: `{chain}` adds each position's value to the ones before it, along one \
                  axis, and {why}. Draw the running total flat, where it runs along `x`: \
-                 `{chain} + {positions}`, with `color()` giving each group its own total."
+                 `{flat} + {positions}`, with `color()` giving each group its own total."
             ),
         });
         return;

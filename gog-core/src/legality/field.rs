@@ -465,10 +465,27 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         .filter(|(_, ch)| spec.position_for(layer, ch).is_none())
         .map(|(n, _)| n)
         .collect();
+    // The sentence offered is the whole one: a layer that names no value yet is
+    // offered the channel step 3 reads it from, or the offer is refused in turn
+    // (ruled 2026-12-16; it named only the two axes, and `path * contour + x(<a>) +
+    // y(<b>)` was then refused for its missing `color`).
     if !missing.is_empty() {
+        let value = if contour_measure(spec, layer).is_some()
+            || (space == SpaceKind::Globe && layer.mark == Mark::Surface)
+        {
+            ""
+        } else if space == SpaceKind::Space || matches!(spec.coord, CoordSpace::Space(_))
+            || layer.mark == Mark::Surface
+        {
+            // A surface outside a globe is drawn only in the cube, where the value
+            // is the height.
+            " + z(<value>)"
+        } else {
+            " + color(<value>)"
+        };
         illegal(out, format!(
             "gog: `{c}` traces a value measured over a grid of both positions, so it needs both \
-             axes; this plot has no `{}()`. Write `{c} + x(<column>) + y(<column>)`.",
+             axes; this plot has no `{}()`. Write `{c} + x(<a>) + y(<b>){value}`.",
             missing.join("()` and no `")));
         return;
     }
