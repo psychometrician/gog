@@ -161,13 +161,13 @@ description cannot.
 | `bar` | Rectangle from baseline to value, vertical or horizontal |
 | `area` | Filled region between a line and the baseline |
 | `step` | A line that holds each value until it changes (cumulative curves, histogram outlines) |
-| `interval` | A whisker spanning low→high at each x: error bars, ranges; needs a pair transform (one that gives a low and a high), such as `range` |
+| `interval` | A whisker spanning low→high, vertical or horizontal: error bars, ranges; needs a pair transform (one that gives a low and a high), such as `range` |
 | `box` | Distribution per group: box, median, whiskers to 1.5 times the interquartile range, outliers as dots; carries its own summary |
-| `ribbon` | A filled band from a low boundary to a high one across x: confidence / spread bands; needs a pair transform, such as `range` |
+| `ribbon` | A filled band from a low boundary to a high one across x: confidence / spread bands; needs a pair transform such as `range`, or one of two others: `density` across a category's slot (the violin) or `flow` (the bands of a flow diagram) |
 | `text` | A string at each position: its content comes from the `label` channel |
 | `path` | Rows connected in *the table's order*: a route that may return the way it came; takes `style(arrow = )` |
 | `rule` | A line at one position, spanning the other axis: reference lines, and rugs via `style(reach = "edge")` |
-| `zone` | A shaded region: bounded where its sides are known, spanning the whole panel where they are not. Six things can decide the sides: a **categorical position** (each category gets its own slot: the tile plot), `bounds` (names them), `bin` (cuts them: the heatmap), `density` (cuts or traces them), `contour` (fills the bands between the levels of a value measured on a grid), and a **boundary** (the data draws them: the choropleth, in `map()`) |
+| `zone` | A shaded region: bounded where its sides are known, spanning the whole panel where they are not. Its sides can come from a **position that owns slots**: a category (the tile plot), a date, or evenly spaced numbers in a flat plot or `polar()` (the image plot of a grid). They can also come from `bounds` (names them), `bin` (cuts them: the heatmap), `density` (cuts or traces them), `contour` (fills the bands between the levels of a value measured on a grid), `partition` (the icicle and the mosaic), `flow` (the slots of a flow diagram), and a **boundary** (the data draws them: the choropleth, in `map()` or on a `globe()`) |
 | `surface` | A sheet above the x-y plane: one row per (x, y) crossing, with a face between each block of four, or one row per cut cell, drawn flat at its own height. Drawn in the 3-D cube, [`space()`](space.qmd). On a [`globe()`](globe.qmd) it draws only the bands of `density(levels = )`, raised as plateaus |
 | `edge` | A stroke between two named things: one row per relation of a network. Its endpoints come from `layout`, and it draws in `network()` or, in the cube, `space()` |
 
@@ -206,7 +206,7 @@ the ticks, and the axis name. A legend is the guide for a channel such as
 | `shape` | Glyph, one of seven (circle, square, triangle, diamond, cross, star, and wye, a Y shape), on `point` | a legend |
 | `pattern` | Texture: a stroke pattern or a fill texture. Every mark but `point`, `text` and `surface` | a legend |
 | `opacity` | How opaque each mark is, on `point`, `bar`, `text`, `edge`, `rule`, `surface`, `interval` with `bounds`, and along the stroke on `line`, `step` and `path` | a legend |
-| `group` | Splits a mark into one piece per category, without encoding it. On `line`, `area`, `step`, `interval`, `box`, `ribbon`, `path`, `zone` and `surface`, and on `point`, `bar` and `text` when the layer has a statistic or `dodge`, and on `bar` also when it has `stack` | nothing |
+| `group` | Splits a mark into one piece per category, without encoding it. On `line`, `area`, `step`, `interval`, `box`, `ribbon`, `path`, `zone` and `surface`, and on `point`, `bar` and `text` when the layer has a statistic or `dodge`, and on `bar` and `text` also when it has `stack` | nothing |
 | `label` | The string a `text` mark draws, its content | nothing |
 | `play` | Cuts the plot into frames and plays them in sequence, from a continuous or categorical column | a strip |
 
@@ -394,9 +394,10 @@ data(gapminder_asia) + x(year) + y(life) + line + point + color(country)
 *"Given gapminder Asia: x is year, y is life, a line and also points colored by
 country."*
 
-gog prints a warning about the zigzag and suggests `color(<field>)` or
-`group(<field>)`, although the sentence already has `color(country)`. That
-color belongs to the points, so nothing splits the line.
+gog prints a message about the zigzag. It suggests `color(<field>)` or
+`group(<field>)` to split the line, or `line * mean` for one value per `x`. The
+sentence already has `color(country)`, but that color belongs to the points, so
+nothing splits the line.
 
 The sentence read aloud under each plot also says which marks a channel reaches.
 "Color by country" names no mark, so it reaches every mark. "Points colored by
@@ -413,9 +414,10 @@ followed by what belongs to that mark alone.
 Whether the order of the words changes the plot depends on which words you
 move. The section [Which orders matter](operators.qmd#which-orders-matter) lists
 every case.
-You may move some words freely, and the engine refuses some moves. Two moves
-change the picture with no error: where you write a channel, and the order of
-the marks. The [Encoding scope](encoding-scope.qmd) chapter says which words
+You may move some words freely, and the engine refuses some moves. Three moves
+change the picture with no error: where you write a channel, where you write a
+`palette()` or a legend's name, and the order of the marks. The second matters
+only when two layers map one channel to two columns. The [Encoding scope](encoding-scope.qmd) chapter says which words
 reach every mark and which reach one mark only.
 
 The kernel word `order()` is about another kind of order: the order of the
@@ -560,7 +562,7 @@ covers all eleven.
 | `log` | Equal steps for equal ratios, on `x`, `y`, `z`, `color`, `size` and `opacity`, with any `base` above 1 |
 | `power` | Places each value at the value raised to `exponent`, on the same six channels; `exponent = 0.5` is the square root |
 | `time` | Positions dates and times, chosen from the column type: dates and date-times |
-| `category` | One slot per distinct value, chosen from the column type: columns of text, and columns with a declared order |
+| `category` | One slot per distinct value, chosen from the column type: columns of text, columns of `TRUE` and `FALSE`, and columns with a declared order |
 | `order` | The order of the categories along an axis. You can also [declare the order on the column](data.qmd): a factor in R, a pandas `Categorical` in Python, a `CategoricalArray` in Julia, `ordered()` in JavaScript |
 
 A scale is not a transform: it produces no new values, only different positions
