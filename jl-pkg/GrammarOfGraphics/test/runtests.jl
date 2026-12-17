@@ -6120,6 +6120,9 @@ end
     # A density on an interval is offered the ribbon's violin, and that sentence draws.
     @refuses render_svg(data(c3; name = "c3") + interval * density + x(:food) + y(:amount)) "`ribbon * density + x(<category>) + y(<measure>)` is the violin"
     @test occursin("<polygon", render_svg(data(c3; name = "c3") + ribbon * density + x(:food) + y(:amount)))
+    # A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
+    @refuses render_svg(data(c3; name = "c3") + step * dodge + x(:food) + y(:amount) + color(:food)) "`area * stack` draws each as a filled band"
+    @refuses render_svg(data(c3; name = "c3") + area * jitter + x(:food) + y(:amount) + color(:food)) "`area * stack` draws each as a filled band"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0], side = ["a", "a", "b"]); name = "g") + zone * bin + x(:lon) + y(:lat) + group(:side) + map()) "cuts the rows into cells"
     # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
     g = data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g")

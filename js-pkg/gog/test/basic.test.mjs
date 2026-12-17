@@ -6900,6 +6900,11 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
   refuses(() => render_svg(plot(d, layer(interval, density), x(col.food), y(col.amount))),
     /`ribbon \* density \+ x\(<category>\) \+ y\(<measure>\)` is the violin/);
   assert.ok(render_svg(plot(d, layer(ribbon, density), x(col.food), y(col.amount))).includes("<polygon"));
+  // A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
+  for (const [m, t] of [[step, dodge], [area, jitter]]) {
+    refuses(() => render_svg(plot(d, layer(m, t), x(col.food), y(col.amount), color(col.food))),
+      /`area \* stack` draws each as a filled band/);
+  }
   refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30], side: ["a", "a", "b"] }, { name: "g" }),
     layer(zone, bin), x(col.lon), y(col.lat), group(col.side), map())), /cuts the rows into cells/);
   // A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

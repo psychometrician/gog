@@ -16616,3 +16616,45 @@ fn a_legend_name_names_the_legend_of_the_mark_it_follows() {
     let passed = base().layer(named(Mark::Point, "continent", None)).layer(plain);
     assert!(fatal(&passed).is_empty(), "{}", fatal(&passed));
 }
+
+/// **A mark refused a collision modifier is told one it takes** (ruled
+/// 2026-12-16). The book says so of every mark with a collision modifier, and
+/// `step * dodge`, `jitter` on `line`, `step` and `area` named none: the step
+/// fell to the generic arm, and the three shared the ribbon's sentence, though a
+/// ribbon takes no modifier and they all take `stack`.
+#[test]
+fn a_refused_collision_modifier_names_one_the_mark_takes() {
+    use crate::legality::matrix::ALL_MARKS;
+    let modifiers = [Transform::Dodge, Transform::Stack, Transform::Jitter, Transform::Repel];
+    let mut checked = 0;
+    for mark in ALL_MARKS {
+        let name = mark_name(&mark);
+        let takes: Vec<&str> = modifiers.iter()
+            .filter(|t| mark_takes_transform(&mark, t) != TransformLegality::None)
+            .map(transform_name).collect();
+        if takes.is_empty() {
+            continue;
+        }
+        for refused in modifiers.iter()
+            .filter(|t| mark_takes_transform(&mark, t) == TransformLegality::None)
+        {
+            let mut layer = Layer::new(mark.clone());
+            if mark == Mark::Interval {
+                layer = layer.transform(Transform::Range);
+            }
+            if mark == Mark::Text {
+                layer = layer.encode(Channel::Label, "continent");
+            }
+            let spec = PlotSpec::new().data("t").x("continent").y("life")
+                .layer(layer.transform(refused.clone()).encode(Channel::Color, "region"));
+            let said = msgs(&check(&spec, &data()));
+            let r = transform_name(refused);
+            let m = said.iter().find(|m| m.contains(&format!("`{r}`")))
+                .unwrap_or_else(|| panic!("`{name} * {r}` is not refused by name: {said:?}"));
+            assert!(takes.iter().any(|t| m.contains(&format!("{t}`"))),
+                "`{name} * {r}` names none of {takes:?}: {m}");
+            checked += 1;
+        }
+    }
+    assert!(checked >= 15, "only {checked} refusals checked");
+}

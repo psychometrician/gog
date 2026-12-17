@@ -7107,6 +7107,11 @@ assert "<circle" in render_svg(data({"lon": [350.0, -200.0], "lat": [0.0, 10.0]}
 _refused(lambda: data(_c3, name="c3") + interval * density + x(col.food) + y(col.amount),
          "`ribbon * density + x(<category>) + y(<measure>)` is the violin")
 assert "<polygon" in render_svg(data(_c3, name="c3") + ribbon * density + x(col.food) + y(col.amount))
+# A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
+_refused(lambda: data(_c3, name="c3") + step * dodge + x(col.food) + y(col.amount) + color(col.food),
+         "`area * stack` draws each as a filled band")
+_refused(lambda: data(_c3, name="c3") + area * jitter + x(col.food) + y(col.amount) + color(col.food),
+         "`area * stack` draws each as a filled band")
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0], "side": ["a", "a", "b"]}, name="g")
          + zone * bin + x(col.lon) + y(col.lat) + group(col.side) + map(), "cuts the rows into cells")
 # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

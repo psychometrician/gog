@@ -68,6 +68,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   past a pole now names the same last fix. A longitude from 0 to 360 still
   draws, and so does a track that crosses the date line and continues to a
   value such as -200.
+- **A mark refused a collision modifier is told the one it takes.**
+  `step * dodge` said only that a `step` has no width to subdivide, and
+  `jitter` on a `line`, a `step` or an `area` said only that the mark is one
+  shape. Each now says that `area * stack` piles the groups as filled bands,
+  as `line * dodge` already did.
 - **More refusals offer a sentence that draws.** Each of these offered a
   sentence that gog also refused:
   - `interval * density + x(continent) + y(life)` offered

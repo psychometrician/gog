@@ -147,13 +147,16 @@ pub(super) fn check_dodge(
         // Each direction draws. A `line` is sent to `area * stack`, which fills
         // each group's band; `line * stack` draws only the bands' tops, the edge
         // laid over such an area, and alone it reads as values it does not hold.
+        // A `step` is the same stroke drawn as stairs, so it is sent the same way
+        // (ruled 2026-12-16): it fell to the last arm and was offered nothing.
         let fix = match layer.mark {
-            Mark::Area => "A filled area is offset by *accumulating* (`stack`), not by subdividing a width",
-            Mark::Line => "A line is a thin stroke with no width to subdivide, so lines that meet \
-                           cross rather than cover each other. To pile the groups instead, \
-                           `area * stack` draws each as a filled band",
-            Mark::Ribbon => "A filled band has no width to subdivide — overlapping bands are told apart by transparency (`style(opacity = )`)",
-            _ => "dodge subdivides a mark's width across groups, which this mark does not have",
+            Mark::Area => "A filled area is offset by *accumulating* (`stack`), not by subdividing a width".to_string(),
+            Mark::Line | Mark::Step => format!(
+                "A {name} is a thin stroke with no width to subdivide, so {name}s that meet \
+                 cross rather than cover each other. To pile the groups instead, \
+                 `area * stack` draws each as a filled band"),
+            Mark::Ribbon => "A filled band has no width to subdivide — overlapping bands are told apart by transparency (`style(opacity = )`)".to_string(),
+            _ => "dodge subdivides a mark's width across groups, which this mark does not have".to_string(),
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -1288,7 +1291,13 @@ pub(super) fn check_jitter(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &Data
             _ => match layer.mark {
                 Mark::Bar | Mark::Box | Mark::Interval =>
                     "Those marks have a width; to set their `color` groups apart, `dodge` sets them side by side",
-                Mark::Line | Mark::Area | Mark::Step | Mark::Ribbon =>
+                // A mark that piles is told so, as every other refusal of a collision
+                // modifier names one the mark takes (ruled 2026-12-16).
+                Mark::Line | Mark::Area | Mark::Step =>
+                    "A connected path or filled region is one shape, not a cloud of separate \
+                     points to spread. To pile the groups instead, `area * stack` draws each \
+                     as a filled band",
+                Mark::Ribbon =>
                     "A connected path or filled region is one shape, not a cloud of separate points to spread",
                 Mark::Text =>
                     "A label is spread by the width of its own word, so a slot-sized nudge is the wrong \

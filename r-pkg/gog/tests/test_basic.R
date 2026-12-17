@@ -9924,6 +9924,9 @@ local({
   refused(data(c3) + interval * density + x(food) + y(amount), "`ribbon * density + x(<category>) + y(<measure>)` is the violin")
   if (!grepl("<polygon", render_svg(data(c3) + ribbon * density + x(food) + y(amount)), fixed = TRUE))
     stop("FAIL: the violin an interval is offered should draw")
+  # A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
+  refused(data(c3) + step * dodge + x(food) + y(amount) + color(food), "`area * stack` draws each as a filled band")
+  refused(data(c3) + area * jitter + x(food) + y(amount) + color(food), "`area * stack` draws each as a filled band")
   g$side <- c("a", "a", "b")
   refused(data(g) + zone * bin + x(lon) + y(lat) + group(side) + map(), "cuts the rows into cells")
   # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
