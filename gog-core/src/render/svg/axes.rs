@@ -1258,18 +1258,24 @@ pub(crate) struct MosaicSides {
 /// left. A faceted mosaic writes these as each panel's own axis labels, which
 /// were never thinned, so the narrow panel of a total too small to fill its
 /// width printed its names on top of each other (2026-11-28, the 0.6.4 audit:
-/// the Titanic's children, "1st 2nd 3rd" in one place).
+/// the Titanic's children, "1st 2nd 3rd" in one place). `inward` holds the
+/// panel's edges where the bottom names of a grid of several columns are drawn
+/// inward at an edge, so each is measured where it is drawn
+/// ([`upright_span`](crate::render::layout::upright_span)); down the left it is
+/// `None`.
 pub(crate) fn spaced_names(t: &TickSpec, at: impl Fn(f64) -> f64,
-                           extent: impl Fn(&str) -> f64) -> (TickSpec, usize) {
+                           extent: impl Fn(&str) -> f64,
+                           inward: Option<(f64, f64)>) -> (TickSpec, usize) {
     let mut order: Vec<usize> = (0..t.values.len()).collect();
     order.sort_by(|&i, &j| at(t.values[i]).partial_cmp(&at(t.values[j])).unwrap_or(std::cmp::Ordering::Equal));
     let mut keep = vec![false; t.values.len()];
     let mut last_end = f64::NEG_INFINITY;
     let mut left_out = 0usize;
     for i in order {
-        let (p, half) = (at(t.values[i]), extent(&t.labels[i]) / 2.0);
-        if p - half < last_end + 4.0 { left_out += 1; continue; }
-        last_end = p + half;
+        let (start, end) = crate::render::layout::upright_span(
+            at(t.values[i]), extent(&t.labels[i]), inward);
+        if start < last_end + 4.0 { left_out += 1; continue; }
+        last_end = end;
         keep[i] = true;
     }
     let spaced = TickSpec {

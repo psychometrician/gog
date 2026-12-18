@@ -82,6 +82,18 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   panels with `facet(country)`. For a second column in `color()`, it offers
   `shape()` on a point and `pattern()` on a line, a bar or a filled shape.
   `group`'s help says how to split the rows by two columns.
+- **Names along the bottom of a faceted plot are not printed over each
+  other.** In a plot with several panel columns, a name that would cross its
+  panel's edge is drawn inward from its tick, and gog checked whether names
+  fit as if each were centered on its tick. So in narrow panels, `bar +
+  x(country) | facet(g)` printed "United Kingdom" over "Peru", and a mosaic
+  with one panel for each department printed "Male" over "Female". Such names
+  now turn to 90 degrees, as other crowded names do, and a faceted mosaic
+  leaves out the name that would collide and says so in a note. With
+  `x(country, free = TRUE)`, each panel's own names were never checked at all.
+  Each panel now keeps evenly spaced names, as a shared axis does when its
+  names do not fit, and a note says how many were left out. Every plot in the
+  book draws as before.
 - **More refusals offer a sentence that draws.** Each of these offered a
   sentence that gog also refused:
   - `interval * density + x(continent) + y(life)` offered

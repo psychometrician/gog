@@ -3869,9 +3869,14 @@ impl SvgRenderer {
             g.panels.first().map_or_else(Vec::new, |p|
                 t.values.iter().map(|&v| p.rect.map_y(v, ys.0, ys.1)).collect())
         };
+        // In a grid of several columns an upright name at a panel's edge is drawn
+        // inward from its tick, so the names are measured as drawn.
+        let inward = |g: &PanelGrid| -> Option<(f64, f64)> {
+            g.panels.first().filter(|_| g.ncols > 1).map(|p| (p.rect.x0, p.rect.x1))
+        };
         let tick_angle = match x_names || shared_x_names {
             true => crate::render::layout::names_angle(
-                &x_at(&grid, grid_xt), &widths(grid_xt), stated_angle),
+                &x_at(&grid, grid_xt), &widths(grid_xt), stated_angle, inward(&grid)),
             false => stated_angle,
         };
         let grid = if tick_angle != stated_angle { compute_grid(grid_xt, grid_yt, tick_angle) } else { grid };
@@ -3879,7 +3884,7 @@ impl SvgRenderer {
         let y_linear = !y_warped && y_time.is_none() && !projected;
         let x_stride = match (x_names, x_numbers, tick_angle) {
             (true, _, a) | (_, true, a @ Some(_)) => crate::render::layout::names_stride(
-                &x_at(&grid, grid_xt), &widths(grid_xt), across, a.unwrap_or(0.0)),
+                &x_at(&grid, grid_xt), &widths(grid_xt), across, a.unwrap_or(0.0), inward(&grid)),
             // Upright numbers, placed as they are drawn: in a grid of several
             // columns an edge number is drawn inward from its tick.
             (_, true, None) => grid.panels.first().map_or(1, |p|
@@ -3890,7 +3895,7 @@ impl SvgRenderer {
         };
         let y_stride = match (y_names, y_numbers) {
             (true, _) => crate::render::layout::names_stride(
-                &y_at(&grid, grid_yt), &widths(grid_yt), across, 90.0),
+                &y_at(&grid, grid_yt), &widths(grid_yt), across, 90.0, None),
             (_, true) => crate::render::layout::numbers_stride_stacked(
                 &grid_yt.values, &y_at(&grid, grid_yt), &widths(grid_yt), across, y_linear),
             _ => 1,
@@ -3960,10 +3965,20 @@ impl SvgRenderer {
         // Bangladesh's labels together as "6008001000…", where the same panels
         // sharing `x` read 600, 1000, 1400. Each panel's numbers now take the
         // stride its own ticks need in its own width (down a `y` axis, its own
-        // height), the rule the shared axis follows above. Names are left alone,
-        // as are a polar panel's and a shared flow's.
+        // height), the rule the shared axis follows above. A polar panel's are
+        // left alone, as are a shared flow's.
+        //
+        // **A freed category axis is thinned in each panel too** (2026-12-17). Its
+        // names were never measured, so `x(country, free = TRUE)` in narrow
+        // panels printed "United Kingdom" over "Peru". Each panel now keeps every
+        // `stride`-th of its own names, the shared axis's rule, measured where
+        // they are drawn. They are not turned: a panel draws its own names in one
+        // row. A note says how many were left out.
         let own_x_numbers = free_x && !is_polar && cat_x.is_none() && !shared_x_names;
         let own_y_numbers = free_y && !is_polar && cat_y.is_none() && !shared_y_names;
+        let own_x_names = free_x && !is_polar && !mosaic_cells && !shared_x_names;
+        let own_y_names = free_y && !is_polar && !mosaic_cells && !shared_y_names;
+        let own_names_out = std::cell::Cell::new([(0usize, 0usize); 2]);
         let first_panel: Option<&Layout> = grid.panels.first().map(|p| &p.rect);
         // A faceted mosaic's bottom and left names are each panel's own, and a
         // name that would run into the one before it is left out, as on the top
@@ -3974,9 +3989,9 @@ impl SvgRenderer {
             if !cell_y { a.y_ticks = y_ticks.clone(); }
             if let (true, Some(r)) = (mosaic_cells, first_panel) {
                 let (bottom, out_b) = spaced_names(&a.x_ticks, |v| r.map_x(v, a.xs.0, a.xs.1),
-                    |s| estimate_text_width(s, self.font_sm));
+                    |s| estimate_text_width(s, self.font_sm), (grid.ncols > 1).then_some((r.x0, r.x1)));
                 let cap = estimate_cap_height(self.font_sm);
-                let (left, out_l) = spaced_names(&a.y_ticks, |v| r.map_y(v, a.ys.0, a.ys.1), |_| cap);
+                let (left, out_l) = spaced_names(&a.y_ticks, |v| r.map_y(v, a.ys.0, a.ys.1), |_| cap, None);
                 a.x_ticks = bottom;
                 a.y_ticks = left;
                 mosaic_names_out.set(mosaic_names_out.get() + out_b + out_l);
@@ -3993,8 +4008,41 @@ impl SvgRenderer {
                     &a.y_ticks.values, &at, &widths(&a.y_ticks), across, y_linear);
                 if k > 1 { a.y_ticks = thin_numbers(&a.y_ticks, k, y_linear); }
             }
+            let mut out = own_names_out.get();
+            if let (true, true, Some(r)) = (own_x_names, a.cat_x.is_some(), first_panel) {
+                let at: Vec<f64> = a.x_ticks.values.iter().map(|&v| r.map_x(v, a.xs.0, a.xs.1)).collect();
+                let k = crate::render::layout::names_stride(&at, &widths(&a.x_ticks), across,
+                    tick_angle.unwrap_or(0.0), inward(&grid));
+                let n = a.x_ticks.labels.len();
+                if k > 1 { a.x_ticks = thin_names(&a.x_ticks, k); }
+                out[0] = (out[0].0 + n - a.x_ticks.labels.len(), out[0].1 + n);
+            }
+            if let (true, true, Some(r)) = (own_y_names, a.cat_y.is_some(), first_panel) {
+                let at: Vec<f64> = a.y_ticks.values.iter().map(|&v| r.map_y(v, a.ys.0, a.ys.1)).collect();
+                let k = crate::render::layout::names_stride(&at, &widths(&a.y_ticks), across, 90.0, None);
+                let n = a.y_ticks.labels.len();
+                if k > 1 { a.y_ticks = thin_names(&a.y_ticks, k); }
+                out[1] = (out[1].0 + n - a.y_ticks.labels.len(), out[1].1 + n);
+            }
+            own_names_out.set(out);
             a
         }).collect();
+        for (c, field, (left_out, total), (how, room)) in [
+            ('x', x_field, own_names_out.get()[0],
+             ("side by side", "A wider plot (`theme(width = )`) or fewer panels in a row (`wrap = `)")),
+            ('y', y_field, own_names_out.get()[1],
+             ("one above another", "A taller plot (`theme(height = )`)")),
+        ] {
+            if left_out == 0 { continue }
+            let field = if field.is_empty() { "<column>" } else { field };
+            remarks.push(Diagnostic {
+                kind: crate::legality::DiagnosticKind::Assumption,
+                message: format!(
+                    "gog: `free` on `{c}({field})` gives each panel its own names, and \
+                     {left_out} of the {total} do not fit {how}, so they were left out, and \
+                     each panel keeps evenly spaced names. {room} has room for more."),
+            });
+        }
         // **`reverse = TRUE` turns the drawn range around, and nothing before it**
         // (ruled 2026-11-28). Every axis above was fitted, ticked and thinned in
         // data order, so `limits`, the round ticks and the crowding measures read

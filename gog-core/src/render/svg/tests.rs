@@ -3554,23 +3554,110 @@ fn a_faceted_mosaics_narrow_panel_leaves_out_names_that_would_collide() {
     assert_eq!(count("third"), 1, "the narrow panel leaves out what would collide: {labels:?}");
     assert_eq!(count("first"), 2, "and keeps its first name: {labels:?}");
     // No two bottom names of one panel overlap: each starts after the last ends.
-    let bottom: Vec<(f64, f64)> = narrow.split("<text").skip(1)
-        .filter_map(|t| {
-            let (head, rest) = t.split_once('>')?;
-            let name = rest.split("</text>").next()?;
-            if !["first", "second", "third"].contains(&name) { return None }
-            let x: f64 = head.split(" x=\"").nth(1)?.split('"').next()?.parse().ok()?;
-            let half = crate::render::text::estimate_text_width(name, SvgRenderer::default().font_sm) / 2.0;
-            Some((x - half, x + half))
-        }).collect();
-    let mut sorted = bottom.clone();
-    sorted.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let sorted = drawn_spans(&narrow, &["first", "second", "third"], SvgRenderer::default().font_sm);
     assert!(sorted.windows(2).all(|w| w[1].0 >= w[0].1), "bottom names overlap: {sorted:?}");
     let shares = SvgRenderer::default().render(&mosaic(true), &data);
     let labels = text_of(&shares);
     let count = |s: &str| labels.iter().filter(|l| *l == s).count();
     assert_eq!((count("first"), count("second"), count("third")), (2, 2, 2),
         "filling its width, each panel names every column: {labels:?}");
+}
+
+/// The span along the bottom that each upright label named in `names` covers,
+/// sorted from the left, as a reader sees it: from its `x` and its
+/// `text-anchor`, which is `middle` unless the label states another. A name
+/// drawn inward at a panel's edge is anchored at its start or its end, so a
+/// check that reads every label as centered cannot see it run into its
+/// neighbor. Turned labels are left out; they are lines, not spans.
+fn drawn_spans(svg: &str, names: &[&str], font_sm: f64) -> Vec<(f64, f64)> {
+    let mut spans: Vec<(f64, f64)> = svg.split("<text").skip(1).filter_map(|t| {
+        let (head, rest) = t.split_once('>')?;
+        let name = rest.split("</text>").next()?;
+        if !names.contains(&name) || head.contains("rotate(") { return None }
+        let x: f64 = head.split(" x=\"").nth(1)?.split('"').next()?.parse().ok()?;
+        let w = crate::render::text::estimate_text_width(name, font_sm);
+        Some(match head.split("text-anchor=\"").nth(1).and_then(|a| a.split('"').next()) {
+            Some("start") => (x, x + w),
+            Some("end") => (x - w, x),
+            _ => (x - w / 2.0, x + w / 2.0),
+        })
+    }).collect();
+    spans.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    spans
+}
+
+/// **A name drawn inward at a panel's edge is measured where it is drawn**
+/// (2026-12-17). In a grid of several panel columns, an upright name that would
+/// cross its panel's edge when centered is drawn inward from its tick, half its
+/// width toward its neighbor. Every check on crowded names measured it centered,
+/// so names were printed over each other: "United Kingdom" over "Peru" in each
+/// panel of a faceted bar chart, and "Male" over "Female" in departments A and B
+/// of the Berkeley admissions mosaic, one panel for each department. Now the bar
+/// chart's names turn, as crowded names do, and the mosaic leaves out the name
+/// that would collide and says so, as it does for any.
+#[test]
+fn a_name_drawn_inward_at_a_panel_edge_is_not_printed_over_its_neighbor() {
+    let sized = |mut spec: PlotSpec, w: f64, h: f64| {
+        spec.theme.width = Some(w);
+        spec.theme.height = Some(h);
+        (SvgRenderer::for_theme(&spec.theme.resolved(), w, h), spec)
+    };
+    let strs = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+
+    let bars = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("country", strs(&["United Kingdom", "Peru"].repeat(3)))
+        .with_float("v", vec![3.0, 5.0, 4.0, 2.0, 6.0, 1.0])
+        .with_str("g", strs(&["a", "a", "b", "b", "c", "c"])))]);
+    let (r, spec) = sized(PlotSpec::new().data("t").x("country").y("v")
+        .layer(Layer::new(Mark::Bar)).facet_col("g"), 480.0, 300.0);
+    let svg = r.render(&spec, &bars);
+    let spans = drawn_spans(&svg, &["United Kingdom", "Peru"], r.font_sm);
+    assert!(spans.windows(2).all(|w| w[1].0 >= w[0].1), "the names overlap: {spans:?}");
+    let labels = text_of(&svg);
+    assert_eq!(labels.iter().filter(|l| *l == "United Kingdom" || *l == "Peru").count(), 6,
+        "every name is still written, turned: {labels:?}");
+
+    // Freed, each panel has its own names, which were never measured at all.
+    // A panel draws them in one row, so they cannot turn: each panel keeps
+    // every `stride`-th, as a shared axis does, and a note says so.
+    let (r, mut spec) = sized(PlotSpec::new().data("t").x("country").y("v")
+        .layer(Layer::new(Mark::Bar)).facet_col("g"), 480.0, 300.0);
+    spec.x = Some(crate::ir::ChannelDef { free: true, ..crate::ir::ChannelDef::field("country") });
+    let drawn = r.draw(&spec, &bars);
+    let spans = drawn_spans(&drawn.svg, &["United Kingdom", "Peru"], r.font_sm);
+    assert!(spans.windows(2).all(|w| w[1].0 >= w[0].1), "the freed names overlap: {spans:?}");
+    assert_eq!(text_of(&drawn.svg).iter().filter(|l| *l == "United Kingdom").count(), 3);
+    assert!(drawn.remarks.iter().any(|d| d.message.contains("`free` on `x(country)`")
+        && d.message.contains("3 of the 6 do not fit") && d.message.contains("`wrap = `")),
+        "a name left out is said: {:?}", drawn.remarks);
+
+    // UCBAdmissions, by department, gender and admission.
+    let counts = [[512.0, 313.0, 89.0, 19.0], [353.0, 207.0, 17.0, 8.0], [120.0, 205.0, 202.0, 391.0],
+                  [138.0, 279.0, 131.0, 244.0], [53.0, 138.0, 94.0, 299.0], [22.0, 351.0, 24.0, 317.0]];
+    let (mut dept, mut gender, mut admit, mut n) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (d, row) in ["A", "B", "C", "D", "E", "F"].iter().zip(counts) {
+        for (k, f) in row.iter().enumerate() {
+            dept.push(d.to_string());
+            gender.push(if k < 2 { "Male" } else { "Female" }.to_string());
+            admit.push(if k % 2 == 0 { "Admitted" } else { "Rejected" }.to_string());
+            n.push(*f);
+        }
+    }
+    let ucb = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("dept", dept).with_str("gender", gender).with_str("admit", admit)
+        .with_float("n", n))]);
+    let (r, spec) = sized(PlotSpec::new().data("t").x("n")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["gender", "admit"])
+            .transform(Transform::Proportion))
+        .channel(Channel::Color, "admit").facet_col("dept"), 1100.0, 420.0);
+    let drawn = r.draw(&spec, &ucb);
+    let spans = drawn_spans(&drawn.svg, &["Male", "Female"], r.font_sm);
+    assert!(spans.windows(2).all(|w| w[1].0 >= w[0].1), "the names overlap: {spans:?}");
+    let labels = text_of(&drawn.svg);
+    assert_eq!(labels.iter().filter(|l| *l == "Male").count(), 6, "each panel keeps its first name");
+    assert!(labels.iter().filter(|l| *l == "Female").count() < 6, "{labels:?}");
+    assert!(drawn.remarks.iter().any(|d| d.message.contains("were left out")),
+        "a name left out is said: {:?}", drawn.remarks);
 }
 
 /// **A mosaic weighed on `y` lies on its side** (2026-11-19), as a bar does when its

@@ -689,25 +689,48 @@ pub(crate) fn name_pitch(font_sm: f64) -> f64 {
 /// the names are turned through (0 upright, 90 reading upward; names stacked
 /// down a y axis are the 90 case, since they are lines side by side too).
 ///
-/// Upright names are centered on their ticks, so two neighbors clear when half
-/// of each fits between the ticks. Turned names are parallel lines anchored at
-/// their ends, so two neighbors clear when the lines are far enough apart across
-/// (`d·sin θ`), or when the longer one ends before the other begins along
-/// (`d·cos θ`), which is what lets a few short names at a shallow angle keep
-/// every one.
+/// Upright names are placed where `write_ticks` draws them ([`upright_span`]):
+/// centered on their ticks, or, with `inward` set, drawn inward from a tick
+/// whose centered name would cross the panel's edge. Two neighbors clear when
+/// one ends where the next begins, or before. Turned names are parallel lines
+/// anchored at their ends, so two neighbors clear when the lines are far enough
+/// apart across (`d·sin θ`), or when the longer one ends before the other
+/// begins along (`d·cos θ`), which is what lets a few short names at a shallow
+/// angle keep every one. A turned name is never drawn inward.
 pub(crate) fn names_clear(at: &[f64], widths: &[f64], across: f64, angle: f64,
-                          stride: usize) -> bool {
+                          stride: usize, inward: Option<(f64, f64)>) -> bool {
     let t = angle.abs().to_radians();
     let kept: Vec<usize> = (0..at.len()).step_by(stride.max(1)).collect();
     kept.windows(2).all(|w| {
         let (i, j) = (w[0], w[1]);
         let d = (at[j] - at[i]).abs();
         if angle == 0.0 {
-            (widths[i] + widths[j]) / 2.0 <= d
+            let (a, b) = (upright_span(at[i], widths[i], inward),
+                          upright_span(at[j], widths[j], inward));
+            let (first, second) = if at[i] <= at[j] { (a, b) } else { (b, a) };
+            first.1 <= second.0
         } else {
             d * t.sin() >= across || d * t.cos() >= widths[i].max(widths[j])
         }
     })
+}
+
+/// Where `write_ticks` draws an upright label `w` wide on the tick at `x`, as
+/// the span it covers along the axis. It is centered on the tick, except in a
+/// grid of several panel columns, where `inward` holds the panel's edges and a
+/// label that centered would cross one is drawn inward from its tick, so no
+/// label reaches into the next panel. Every check on whether labels clear each
+/// other measures this span, never the centered one: an edge name drawn inward
+/// moves half its width toward its neighbor, and measured centered it was
+/// printed over that neighbor (2026-12-17: "United Kingdom" over "Peru" in every
+/// panel of a faceted bar chart, and "Male" over "Female" in a faceted mosaic).
+pub(crate) fn upright_span(x: f64, w: f64, inward: Option<(f64, f64)>) -> (f64, f64) {
+    let half = w / 2.0;
+    match inward {
+        Some((lo, _)) if x - half < lo => (x, x + w),
+        Some((_, hi)) if x + half > hi => (x - w, x),
+        _ => (x - half, x + half),
+    }
 }
 
 /// The angle a row of x names is drawn at. A stated `tick_angle` is the
@@ -716,10 +739,13 @@ pub(crate) fn names_clear(at: &[f64], widths: &[f64], across: f64, angle: f64,
 /// rather than 45 because it is the angle that fits the most names: a name
 /// turned upright takes one line's height of the axis whatever its length, and
 /// it is the reading ggdendro and `guide_axis(angle = 90)` give a crowded axis.
-pub(crate) fn names_angle(at: &[f64], widths: &[f64], stated: Option<f64>) -> Option<f64> {
+///
+/// `inward` is the panel's edges in a grid of several columns ([`upright_span`]).
+pub(crate) fn names_angle(at: &[f64], widths: &[f64], stated: Option<f64>,
+                          inward: Option<(f64, f64)>) -> Option<f64> {
     match stated {
         Some(a) => Some(a),
-        None if !names_clear(at, widths, 0.0, 0.0, 1) => Some(90.0),
+        None if !names_clear(at, widths, 0.0, 0.0, 1, inward) => Some(90.0),
         None => None,
     }
 }
@@ -729,9 +755,10 @@ pub(crate) fn names_angle(at: &[f64], widths: &[f64], stated: Option<f64>) -> Op
 /// the first and every `stride`-th after it, so the ones drawn are always a
 /// subset of a roomier axis's, at even spacing, which is the cube's rule for a
 /// foreshortened axis applied to a row of names.
-pub(crate) fn names_stride(at: &[f64], widths: &[f64], across: f64, angle: f64) -> usize {
+pub(crate) fn names_stride(at: &[f64], widths: &[f64], across: f64, angle: f64,
+                           inward: Option<(f64, f64)>) -> usize {
     let n = at.len().max(1);
-    (1..=n).find(|&k| names_clear(at, widths, across, angle, k)).unwrap_or(n)
+    (1..=n).find(|&k| names_clear(at, widths, across, angle, k, inward)).unwrap_or(n)
 }
 
 /// Is this an evenly spaced run, and what is its step?
@@ -816,22 +843,11 @@ pub(crate) fn numbers_from(values: &[f64], stride: usize, linear: bool) -> usize
 /// tick, or, where `snap` is set and a centered label would cross the panel's
 /// edge `lo`..`hi`, drawn inward from its tick. Two neighbors clear when one ends
 /// where the next begins, or before, since the width estimate already allows a
-/// letter's room ([`name_pitch`] says why no gap is added). Names are measured
-/// centered by [`names_clear`]; numbers sit at the panel's edges often enough
-/// that the inward ones have to be placed as drawn.
+/// letter's room ([`name_pitch`] says why no gap is added). Names are placed
+/// the same way, by [`names_clear`], since both are drawn by [`upright_span`].
 pub(crate) fn numbers_clear(at: &[f64], widths: &[f64], lo: f64, hi: f64, snap: bool,
                             stride: usize, from: usize) -> bool {
-    let extent = |i: usize| -> (f64, f64) {
-        let (x, w) = (at[i], widths[i]);
-        let half = w / 2.0;
-        if snap && x - half < lo {
-            (x, x + w)
-        } else if snap && x + half > hi {
-            (x - w, x)
-        } else {
-            (x - half, x + half)
-        }
-    };
+    let extent = |i: usize| upright_span(at[i], widths[i], snap.then_some((lo, hi)));
     let kept: Vec<usize> = (from..at.len()).step_by(stride.max(1)).collect();
     kept.windows(2).all(|w| extent(w[0]).1 <= extent(w[1]).0)
 }
@@ -852,7 +868,7 @@ pub(crate) fn numbers_stride_stacked(values: &[f64], at: &[f64], widths: &[f64],
                                      linear: bool) -> usize {
     let n = at.len().max(1);
     number_strides(values, linear).into_iter()
-        .find(|&k| names_clear(at, widths, across, 90.0, k))
+        .find(|&k| names_clear(at, widths, across, 90.0, k, None))
         .unwrap_or(n)
 }
 
@@ -1064,26 +1080,46 @@ mod tests {
 
         // Five 40px names 150px apart: upright, every one.
         let (at, w) = (ticks(5, 150.0), words(5, 40.0));
-        assert_eq!(names_angle(&at, &w, None), None);
-        assert_eq!(names_stride(&at, &w, across, 0.0), 1);
+        assert_eq!(names_angle(&at, &w, None, None), None);
+        assert_eq!(names_stride(&at, &w, across, 0.0, None), 1);
 
         // Forty 50px names 17.5px apart: turned, every one.
         let (at, w) = (ticks(40, 17.5), words(40, 50.0));
-        assert_eq!(names_angle(&at, &w, None), Some(90.0));
-        assert_eq!(names_stride(&at, &w, across, 90.0), 1);
+        assert_eq!(names_angle(&at, &w, None, None), Some(90.0));
+        assert_eq!(names_stride(&at, &w, across, 90.0, None), 1);
 
         // 142 names 5.1px apart: turned, and 1 in 2, since two slots are 10.2px.
         let (at, w) = (ticks(142, 5.1), words(142, 50.0));
-        assert_eq!(names_angle(&at, &w, None), Some(90.0));
-        assert_eq!(names_stride(&at, &w, across, 90.0), 2);
+        assert_eq!(names_angle(&at, &w, None, None), Some(90.0));
+        assert_eq!(names_stride(&at, &w, across, 90.0, None), 2);
 
         // A stated angle is kept, and thinned at that angle: 45 degrees needs
         // √2 times the pitch 90 does.
-        assert_eq!(names_angle(&at, &w, Some(45.0)), Some(45.0));
-        assert_eq!(names_stride(&at, &w, across, 45.0), 3);
+        assert_eq!(names_angle(&at, &w, Some(45.0), None), Some(45.0));
+        assert_eq!(names_stride(&at, &w, across, 45.0, None), 3);
         // Stated upright is kept upright, and thinned by the names' widths.
-        assert_eq!(names_angle(&at, &w, Some(0.0)), Some(0.0));
-        assert_eq!(names_stride(&at, &w, across, 0.0), 10);
+        assert_eq!(names_angle(&at, &w, Some(0.0), None), Some(0.0));
+        assert_eq!(names_stride(&at, &w, across, 0.0, None), 10);
+    }
+
+    /// In a grid of several columns a name that centered would cross its
+    /// panel's edge is drawn inward from its tick, so it is measured there. Two
+    /// names on a 140px panel, 80px and 26px wide on ticks 70px apart, clear
+    /// each other centered. Drawn inward, the first covers 35..115 and the
+    /// second 92..118, so they turn.
+    #[test]
+    fn a_name_drawn_inward_is_measured_where_it_is_drawn() {
+        let (at, w, edges) = (vec![35.0, 105.0], vec![80.0, 26.0], Some((0.0, 140.0)));
+        assert_eq!(upright_span(35.0, 80.0, None), (-5.0, 75.0));
+        assert_eq!(upright_span(35.0, 80.0, edges), (35.0, 115.0));
+        assert_eq!(upright_span(130.0, 40.0, edges), (90.0, 130.0));
+        assert_eq!(names_angle(&at, &w, None, None), None);
+        assert_eq!(names_angle(&at, &w, None, edges), Some(90.0));
+        // A stated upright angle is kept, and one of the two is left out.
+        assert_eq!(names_stride(&at, &w, name_pitch(11.0), 0.0, edges), 2);
+        // Numbers have always been measured this way, through the same span.
+        assert!(!numbers_clear(&at, &w, 0.0, 140.0, true, 1, 0));
+        assert!(numbers_clear(&at, &w, 0.0, 140.0, false, 1, 0));
     }
 
     #[test]
