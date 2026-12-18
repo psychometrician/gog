@@ -83,17 +83,69 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `shape()` on a point and `pattern()` on a line, a bar or a filled shape.
   `group`'s help says how to split the rows by two columns.
 - **Names along the bottom of a faceted plot are not printed over each
-  other.** In a plot with several panel columns, a name that would cross its
-  panel's edge is drawn inward from its tick, and gog checked whether names
-  fit as if each were centered on its tick. So in narrow panels, `bar +
+  other.** In a plot with several panel columns, a name that would reach past
+  its panel is moved toward the middle of the panel. But gog checked whether
+  names fit as if each were centered on its tick. So in narrow panels, `bar +
   x(country) | facet(g)` printed "United Kingdom" over "Peru", and a mosaic
-  with one panel for each department printed "Male" over "Female". Such names
-  now turn to 90 degrees, as other crowded names do, and a faceted mosaic
-  leaves out the name that would collide and says so in a note. With
-  `x(country, free = TRUE)`, each panel's own names were never checked at all.
-  Each panel now keeps evenly spaced names, as a shared axis does when its
-  names do not fit, and a note says how many were left out. Every plot in the
+  with one panel for each department printed "Male" over "Female". A panel's
+  only name, when wider than the panel, was printed over the next panel's
+  name. Names that would be printed over each other now turn to 90 degrees,
+  as other crowded names do. A faceted mosaic leaves out the name that would
+  overlap, and says so in a note. With `x(country, free = TRUE)`, each
+  panel's own names were never checked for overlap. They now turn as a shared
+  axis's names do. Where they do not fit, even turned, each panel keeps evenly
+  spaced names, and a note says how many were left out. Every plot in the
   book draws as before.
+- **Turned names get the room they need.** With `theme(tick_angle = 90)` and
+  a freed axis such as `x(country, free = TRUE)`, or in a faceted mosaic,
+  each panel kept room for one row of names that are not turned. So the turned
+  names went
+  past the bottom edge of the image and over the axis label, and with `wrap =`
+  into the strips of the next row of panels. Each panel now keeps as much
+  room as its names take at their angle. At angles under 90 degrees a turned
+  name is drawn down and to the left of its tick. So a long name at the left
+  end of the axis, such as "Bosnia and Herzegovina" at `tick_angle = 45`,
+  began outside the image, with or without a facet. The left margin now
+  widens to fit it. A faceted mosaic also measured its turned names as if
+  they were not turned, so it left out names that had room. Every plot in the
+  book draws as before.
+- **A name too wide for its panel is left out, and a note says so.** With
+  `theme(tick_angle = 0)` and several panel columns, a name wider than its
+  panel was printed over the next panel's names. In `data(t) + bar +
+  x(country) + y(v) + theme(tick_angle = 0, width = 420) | facet(g)`, with
+  one country's bar in each panel, the shared axis names every country under
+  every panel, and "Central African Republic" was printed over the next
+  panel's names. A
+  faceted mosaic did the same at its default angle: "Male applicants of the
+  year" was printed over the next department's names. Such a name and its
+  tick are now left out. A note says how many were left out and how to make
+  room for them. The help for `theme()` now says this under `tick_angle`, in
+  all four languages.
+- **A mosaic's names along the top stay inside their panel.** They were
+  centered over their cells, so a name wider than its cell could reach past
+  the panel's edge. Over a narrow first column of a mosaic with one panel, it
+  started outside the image. Names along the top now stay inside their panel,
+  as a faceted mosaic's names along the bottom do. In the Partition chapter,
+  one "Yes" moves a little to the right in two plots.
+- **A long name at the left end of an axis stays on the image at
+  `tick_angle = 0` too.** The left margin made room for the y axis's numbers
+  and its label, but not for the first name along the x axis. In `bar +
+  x(country) + y(v) + theme(tick_angle = 0, width = 240, height = 240) +
+  y_label("")`, with "Central African Republic" as the first country, that
+  name started outside the image. So did the first name under a narrow first
+  column of a mosaic with one panel. The left margin now widens to fit the
+  name, as it does for a turned one.
+- **A mosaic with one panel says when it leaves out names.** It left out,
+  with no note, a name that would be printed over another, such as "Female
+  applicants of the year" under a narrow column. It now prints the note a
+  faceted mosaic prints. That note is reworded so it reads correctly for one
+  name. When names along the bottom are left out, it also suggests
+  `theme(tick_angle = 90)`.
+- **`tick_count` on a freed axis says when it draws fewer ticks.** In narrow
+  panels, `x(gdp, free = TRUE, tick_count = 20)` drew fewer ticks in each
+  panel than it asked for, with no message. Without `free`, the same axis
+  says how many ticks it drew. A freed axis now says so too, in one note for
+  all its panels.
 - **More refusals offer a sentence that draws.** Each of these offered a
   sentence that gog also refused:
   - `interval * density + x(continent) + y(life)` offered

@@ -5888,9 +5888,12 @@ export declare function style(props: {
  *   `polar()`, where the y axis's gridlines are rings.
  * @param {number} [options.ratio] The panel's width divided by its height, one
  *   positive number. `1` is a square.
- * @param {number} [options.tick_angle] Degrees to turn the x tick labels, from
- *   -90 to 90. gog already turns labels that do not fit side by side; set an
- *   angle only to choose a different one.
+ * @param {number} [options.tick_angle] Degrees to turn the x tick labels through,
+ *   from -90 to 90. Category names that do not fit side by side are turned to
+ *   90 without it, and some are left out when even that is not enough, so set
+ *   an angle only to choose one. At an angle you set, the names keep that
+ *   angle: when they do not fit side by side, some are left out, and a message
+ *   says how many.
  * @param {number} [options.font_size] The size of a tick label in pixels, at
  *   least 4. The other text follows it: the axis names are 1.2 times as large
  *   and the title 1.2 times larger again, rounded, so `11` (the default) gives
@@ -5965,8 +5968,11 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
    */
   ratio?: number;
   /**
-   * Degrees to turn the x tick labels, from -90 to 90. gog already turns labels
-   * that do not fit side by side; set an angle only to choose a different one.
+   * Degrees to turn the x tick labels through, from -90 to 90. Category names
+   * that do not fit side by side are turned to 90 without it, and some are left
+   * out when even that is not enough, so set an angle only to choose one. At an
+   * angle you set, the names keep that angle: when they do not fit side by
+   * side, some are left out, and a message says how many.
    */
   tick_angle?: number;
   /**
@@ -6064,9 +6070,12 @@ export declare function theme(preset?: "gog" | "minimal" | "bw" | "sketch", opti
  *   `polar()`, where the y axis's gridlines are rings.
  * @param {number} [options.ratio] The panel's width divided by its height, one
  *   positive number. `1` is a square.
- * @param {number} [options.tick_angle] Degrees to turn the x tick labels, from
- *   -90 to 90. gog already turns labels that do not fit side by side; set an
- *   angle only to choose a different one.
+ * @param {number} [options.tick_angle] Degrees to turn the x tick labels through,
+ *   from -90 to 90. Category names that do not fit side by side are turned to
+ *   90 without it, and some are left out when even that is not enough, so set
+ *   an angle only to choose one. At an angle you set, the names keep that
+ *   angle: when they do not fit side by side, some are left out, and a message
+ *   says how many.
  * @param {number} [options.font_size] The size of a tick label in pixels, at
  *   least 4. The other text follows it: the axis names are 1.2 times as large
  *   and the title 1.2 times larger again, rounded, so `11` (the default) gives
@@ -6149,8 +6158,11 @@ export declare function theme(options: {
    */
   ratio?: number;
   /**
-   * Degrees to turn the x tick labels, from -90 to 90. gog already turns labels
-   * that do not fit side by side; set an angle only to choose a different one.
+   * Degrees to turn the x tick labels through, from -90 to 90. Category names
+   * that do not fit side by side are turned to 90 without it, and some are left
+   * out when even that is not enough, so set an angle only to choose one. At an
+   * angle you set, the names keep that angle: when they do not fit side by
+   * side, some are left out, and a message says how many.
    */
   tick_angle?: number;
   /**

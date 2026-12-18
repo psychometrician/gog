@@ -4400,6 +4400,8 @@ which say how big the whole picture is and how far apart its plots are.
 - `tick_angle`: degrees to turn the x tick labels through, between -90 and 90.
   Category names that do not fit side by side are turned to 90 without it, and
   some are left out when even that is not enough, so state an angle only to choose one.
+  At a stated angle, the names keep that angle: when they do not fit side by side,
+  some are left out, and a message says how many.
 - `font_size`: how many pixels a tick label is, and through it the size of every
   other piece of text the plot draws. The axis names and the title grow from it
   by a fixed ratio, 1.2 for each step, rounded: `11` (the default) gives 11, 13

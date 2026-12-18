@@ -268,6 +268,10 @@ impl PanelGrid {
         ratio: Option<f64>,
         // `theme(tick_angle = )` — degrees the x tick labels are turned through.
         tick_angle: Option<f64>,
+        // How far those labels, turned, hang left of the first panel column's
+        // left edge, measured by the caller on a layout already made, since only
+        // a layout says where the first tick stands. 0 when nothing hangs past.
+        x_lean: f64,
         // `theme(axis_label = "beside")` — the y name turns and moves into the
         // left margin, so the band it costs moves from the top to the side. The
         // x name stays in the same band either way and only its anchor changes,
@@ -334,13 +338,7 @@ impl PanelGrid {
             .iter()
             .map(|l| estimate_text_width(l, font_sm))
             .fold(0.0_f64, f64::max);
-        let turned_tick_h = match tick_angle {
-            Some(deg) if deg != 0.0 => {
-                let t = deg.abs().to_radians();
-                x_tick_w * t.sin() + tick_h * t.cos()
-            }
-            _ => tick_h,
-        };
+        let turned_tick_h = turned_height(x_tick_w, tick_h, tick_angle);
 
         // An axis with no tick labels reserves no room for them. Three plots
         // already ask for that — the cube, the circle and the packing all draw
@@ -381,8 +379,16 @@ impl PanelGrid {
             (Some(l), _) => estimate_text_width(l, font_sm) / 2.0,
         };
         let given_up_left = GIVEN_UP_PAD.max(first_x_tick_half + GIVEN_UP_PAD);
-        let pad_left = y_tick_w + if fit.draw_y_axis { 24.0 } else { given_up_left }
-            + if y_label_band && y_label_beside { label_h + 8.0 } else { 0.0 }
+        // **A turned name stays on the canvas** (2026-12-18). Anchored at its
+        // end, a name turned less than 90 degrees hangs down and left from its
+        // tick, and the first column's first one hung past the canvas's left
+        // edge: `theme(tick_angle = 45)` on "Bosnia and Herzegovina" lost
+        // "Bosnia an" to the edge. It hangs under the y axis's numbers, which
+        // end at the panel's foot, so the margin grows only by what they do not
+        // already give it, and never into a legend on the left.
+        let pad_left = (y_tick_w + if fit.draw_y_axis { 24.0 } else { given_up_left }
+            + if y_label_band && y_label_beside { label_h + 8.0 } else { 0.0 })
+            .max(x_lean + GIVEN_UP_PAD)
             + legend.left;
 
         // A turned label hangs *left* of its tick rather than straddling it (it
@@ -682,6 +688,21 @@ pub(crate) fn name_pitch(font_sm: f64) -> f64 {
     estimate_cap_height(font_sm) + 1.0
 }
 
+/// The height of a row of x names drawn at `angle`: upright, one cap height;
+/// turned, the bounding box of the widest name turned through it,
+/// w·sin θ + h·cos θ. The one measure for every such row: the margin under a
+/// shared axis, the band under each panel of a freed one, and the place the
+/// axis's own name is set below them.
+pub(crate) fn turned_height(widest: f64, cap: f64, angle: Option<f64>) -> f64 {
+    match angle {
+        Some(deg) if deg != 0.0 => {
+            let t = deg.abs().to_radians();
+            widest * t.sin() + cap * t.cos()
+        }
+        _ => cap,
+    }
+}
+
 /// Do these names clear each other when every `stride`-th one is drawn?
 ///
 /// `at` is each name's tick in pixels along its axis, `widths` its estimated
@@ -692,7 +713,11 @@ pub(crate) fn name_pitch(font_sm: f64) -> f64 {
 /// Upright names are placed where `write_ticks` draws them ([`upright_span`]):
 /// centered on their ticks, or, with `inward` set, drawn inward from a tick
 /// whose centered name would cross the panel's edge. Two neighbors clear when
-/// one ends where the next begins, or before. Turned names are parallel lines
+/// one ends where the next begins, or before, and with `inward` set each name
+/// must also end inside its panel: one wider than the room from its tick to the
+/// far edge runs into the next panel's names however it is drawn (2026-12-18:
+/// one country to a panel, "Central African Republic" over "United Kingdom"),
+/// and no neighbor in its own panel shows that. Turned names are parallel lines
 /// anchored at their ends, so two neighbors clear when the lines are far enough
 /// apart across (`d·sin θ`), or when the longer one ends before the other
 /// begins along (`d·cos θ`), which is what lets a few short names at a shallow
@@ -701,7 +726,14 @@ pub(crate) fn names_clear(at: &[f64], widths: &[f64], across: f64, angle: f64,
                           stride: usize, inward: Option<(f64, f64)>) -> bool {
     let t = angle.abs().to_radians();
     let kept: Vec<usize> = (0..at.len()).step_by(stride.max(1)).collect();
-    kept.windows(2).all(|w| {
+    let inside = |&i: &usize| match (angle == 0.0, inward) {
+        (true, Some((lo, hi))) => {
+            let (a, b) = upright_span(at[i], widths[i], inward);
+            a >= lo - 0.5 && b <= hi + 0.5
+        }
+        _ => true,
+    };
+    kept.iter().all(inside) && kept.windows(2).all(|w| {
         let (i, j) = (w[0], w[1]);
         let d = (at[j] - at[i]).abs();
         if angle == 0.0 {
@@ -719,11 +751,12 @@ pub(crate) fn names_clear(at: &[f64], widths: &[f64], across: f64, angle: f64,
 /// the span it covers along the axis. It is centered on the tick, except in a
 /// grid of several panel columns, where `inward` holds the panel's edges and a
 /// label that centered would cross one is drawn inward from its tick, so no
-/// label reaches into the next panel. Every check on whether labels clear each
-/// other measures this span, never the centered one: an edge name drawn inward
-/// moves half its width toward its neighbor, and measured centered it was
-/// printed over that neighbor (2026-12-17: "United Kingdom" over "Peru" in every
-/// panel of a faceted bar chart, and "Male" over "Female" in a faceted mosaic).
+/// label narrower than its panel reaches into the next. Every check on whether
+/// labels clear each other measures this span, never the centered one: an edge
+/// name drawn inward moves half its width toward its neighbor, and measured
+/// centered it was printed over that neighbor (2026-12-17: "United Kingdom"
+/// over "Peru" in every panel of a faceted bar chart, and "Male" over "Female"
+/// in a faceted mosaic).
 pub(crate) fn upright_span(x: f64, w: f64, inward: Option<(f64, f64)>) -> (f64, f64) {
     let half = w / 2.0;
     match inward {
@@ -759,6 +792,35 @@ pub(crate) fn names_stride(at: &[f64], widths: &[f64], across: f64, angle: f64,
                            inward: Option<(f64, f64)>) -> usize {
     let n = at.len().max(1);
     (1..=n).find(|&k| names_clear(at, widths, across, angle, k, inward)).unwrap_or(n)
+}
+
+/// The names a row draws: their indices, the stride they were kept at, and how
+/// many were too wide for their panel.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct KeptNames {
+    pub(crate) kept: Vec<usize>,
+    pub(crate) stride: usize,
+    pub(crate) too_wide: usize,
+}
+
+/// Which names a row keeps. **A name too wide for its panel is never drawn**
+/// (2026-12-18): upright in a grid of several columns, one wider than the room
+/// from its tick to its panel's far edge runs into the next panel's names
+/// however it is placed, and no stride leaves it out, since the first name is
+/// always kept. At a stated `tick_angle = 0`, one country to a panel printed
+/// "Central African Republic" over "United Kingdom", on a freed axis and a
+/// shared one alike. Of the names that fit, the first and every `stride`-th
+/// after it are kept, by [`names_stride`], so with none too wide the row is
+/// thinned exactly as before.
+pub(crate) fn names_kept(at: &[f64], widths: &[f64], across: f64, angle: f64,
+                         inward: Option<(f64, f64)>) -> KeptNames {
+    let n = at.len().min(widths.len());
+    let fit: Vec<usize> = (0..n)
+        .filter(|&i| names_clear(&at[i..=i], &widths[i..=i], across, angle, 1, inward))
+        .collect();
+    let pick = |v: &[f64]| -> Vec<f64> { fit.iter().map(|&i| v[i]).collect() };
+    let stride = names_stride(&pick(at), &pick(widths), across, angle, inward);
+    KeptNames { too_wide: n - fit.len(), kept: fit.into_iter().step_by(stride).collect(), stride }
 }
 
 /// Is this an evenly spaced run, and what is its step?
@@ -961,6 +1023,7 @@ mod tests {
             rows.into_iter().map(String::from).collect(),
             ratio,
             tick_angle,
+            0.0,
             false,
             has_play,
             wrap,
@@ -970,6 +1033,63 @@ mod tests {
             (0.0, 0.0),
             fit,
         )
+    }
+
+    /// **A name that leaves its panel does not fit upright** (2026-12-18). One
+    /// name wider than the room from its tick to the far edge runs into the next
+    /// panel's names however it is drawn, and with no neighbor in its own panel
+    /// nothing showed it: one country to a panel printed "Central African
+    /// Republic" over "United Kingdom". Turned, it is a line and fits.
+    #[test]
+    fn a_name_that_leaves_its_panel_does_not_fit_upright() {
+        let (at, w, edges) = ([60.0], [145.0], Some((0.0, 120.0)));
+        assert!(names_clear(&at, &w, 9.0, 0.0, 1, None), "alone in a margin, it fits");
+        assert!(!names_clear(&at, &w, 9.0, 0.0, 1, edges));
+        assert_eq!(names_angle(&at, &w, None, edges), Some(90.0));
+        assert!(names_clear(&at, &w, 9.0, 90.0, 1, edges));
+        // One that fits between its tick and the far edge is untouched.
+        assert!(names_clear(&[60.0], &[100.0], 9.0, 0.0, 1, edges));
+    }
+
+    /// **At a stated upright angle, a name too wide for its panel is left out**
+    /// (2026-12-18), and the names that fit are thinned among themselves. No
+    /// stride can leave out the first name, so before this a panel whose first
+    /// name was too wide kept that one name alone, across the next panel.
+    #[test]
+    fn a_name_too_wide_for_its_panel_is_left_out() {
+        let edges = Some((0.0, 120.0));
+        let across = name_pitch(11.0);
+        // One name, too wide: none kept.
+        let k = names_kept(&[60.0], &[145.0], across, 0.0, edges);
+        assert_eq!((k.kept, k.stride, k.too_wide), (vec![], 1, 1));
+        // Three slots, the first and last too wide, the middle one fits.
+        let (at, w) = ([20.0, 60.0, 100.0], [154.0, 89.0, 140.0]);
+        assert_eq!(names_stride(&at, &w, across, 0.0, edges), 3, "the stride alone keeps the first");
+        let k = names_kept(&at, &w, across, 0.0, edges);
+        assert_eq!((k.kept, k.too_wide), (vec![1], 2));
+        // With none too wide, the row is kept as the stride keeps it.
+        let (at, w) = ([50.0, 150.0, 250.0, 350.0, 450.0], [120.0; 5]);
+        let wide = Some((0.0, 500.0));
+        assert_eq!(names_stride(&at, &w, across, 0.0, wide), 2);
+        let k = names_kept(&at, &w, across, 0.0, wide);
+        assert_eq!((k.kept, k.stride, k.too_wide), (vec![0, 2, 4], 2, 0));
+        // Turned, nothing is too wide.
+        let k = names_kept(&[60.0], &[145.0], across, 90.0, edges);
+        assert_eq!((k.kept, k.too_wide), (vec![0], 0));
+    }
+
+    /// **The left margin holds what turned names hang past the first panel**
+    /// (2026-12-18), and grows only by what the y axis's numbers do not already
+    /// give it. A name turned to 45 degrees hangs left of its tick, and the
+    /// longest ran off the canvas.
+    #[test]
+    fn the_left_margin_holds_the_lean_of_turned_names() {
+        let t = nice_ticks(0.0, 10.0, 5);
+        let leaning = |lean: f64| PanelGrid::compute(800.0, 600.0, (12.0, 14.0, 18.0), &t, &t, "X", "Y",
+            Heads::default(), LegendRoom::default(), vec![], vec![], None, Some(45.0), lean, false, false,
+            None, None, (false, false), (0.0, 0.0), (0.0, 0.0), Fit::free()).panels[0].rect.x0;
+        assert_eq!(leaning(10.0), leaning(0.0), "the y numbers' margin already holds a short lean");
+        assert!((leaning(120.0) - (120.0 + GIVEN_UP_PAD)).abs() < 1e-9, "{}", leaning(120.0));
     }
 
     /// An axis with no tick labels reserves nothing on **either** margin.
@@ -988,7 +1108,7 @@ mod tests {
         let ticked = nice_ticks(0.0, 10.0, 5);
         let bare = |xt: &TickSpec, yt: &TickSpec, xl: &str, yl: &str| {
             PanelGrid::compute(800.0, 600.0, (12.0, 14.0, 18.0), xt, yt, xl, yl,
-                               Heads::default(), LegendRoom::default(), vec![], vec![], None, None, false, false,
+                               Heads::default(), LegendRoom::default(), vec![], vec![], None, None, 0.0, false, false,
                                None, None, (false, false), (0.0, 0.0), (0.0, 0.0), Fit::free())
         };
         let cube = bare(&empty, &empty, "", "");

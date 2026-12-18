@@ -1262,7 +1262,9 @@ pub(crate) struct MosaicSides {
 /// panel's edges where the bottom names of a grid of several columns are drawn
 /// inward at an edge, so each is measured where it is drawn
 /// ([`upright_span`](crate::render::layout::upright_span)); down the left it is
-/// `None`.
+/// `None`. With `inward` set, a name too wide for its panel is left out too
+/// (2026-12-18): "Male applicants of the year" ran across the next panel's
+/// name, since there was none before it in its own panel to run into.
 pub(crate) fn spaced_names(t: &TickSpec, at: impl Fn(f64) -> f64,
                            extent: impl Fn(&str) -> f64,
                            inward: Option<(f64, f64)>) -> (TickSpec, usize) {
@@ -1274,7 +1276,8 @@ pub(crate) fn spaced_names(t: &TickSpec, at: impl Fn(f64) -> f64,
     for i in order {
         let (start, end) = crate::render::layout::upright_span(
             at(t.values[i]), extent(&t.labels[i]), inward);
-        if start < last_end + 4.0 { left_out += 1; continue; }
+        let outside = inward.is_some_and(|(lo, hi)| start < lo - 0.5 || end > hi + 0.5);
+        if outside || start < last_end + 4.0 { left_out += 1; continue; }
         last_end = end;
         keep[i] = true;
     }
@@ -1291,20 +1294,35 @@ pub(crate) fn spaced_names(t: &TickSpec, at: impl Fn(f64) -> f64,
 /// faceted one, so a facet changes where the names go and never whether they
 /// are written. A name that would run into the one before it is left out; the
 /// count comes back so the caller can say so once for the whole plot.
+///
+/// **The top names keep to their panel** (2026-12-18), as a grid's bottom
+/// names do ([`spaced_names`]): one that centered would cross an edge is drawn
+/// inward from its place, and one too wide for the panel is left out. No margin
+/// holds them, so centered, "Survived the long voyage" ran past its panel's
+/// edge, across the gap into the next panel in a grid, and off the canvas's
+/// left edge over a single mosaic's narrow first column.
 pub(crate) fn write_mosaic_top(svg: &mut String, l: &Layout, m: &MosaicSides,
                                xs: (f64, f64), font_sm: f64) -> usize {
     let ink = "#3c3c46";
     let mut left_out = 0usize;
     if !m.top.is_empty() {
         let base = l.y0 - 6.0;
+        let edges = Some((l.x0, l.x1));
         let mut last_end = f64::NEG_INFINITY;
         writeln!(svg, r##"  <g font-family="system-ui,sans-serif" font-size="{font_sm}" fill="{ink}" text-anchor="middle">"##).unwrap();
         for (v, name) in &m.top {
             let x = l.map_x(*v, xs.0, xs.1);
-            let half = estimate_text_width(name, font_sm) / 2.0;
-            if x - half < last_end + 4.0 { left_out += 1; continue; }
-            last_end = x + half;
-            writeln!(svg, r#"    <text x="{x:.2}" y="{base:.2}">{}</text>"#, esc(name)).unwrap();
+            let w = estimate_text_width(name, font_sm);
+            let (start, end) = crate::render::layout::upright_span(x, w, edges);
+            let outside = edges.is_some_and(|(lo, hi)| start < lo - 0.5 || end > hi + 0.5);
+            if outside || start < last_end + 4.0 { left_out += 1; continue; }
+            last_end = end;
+            let anchor = match (start, end) {
+                (a, _) if a == x => r#" text-anchor="start""#,
+                (_, b) if b == x => r#" text-anchor="end""#,
+                _ => "",
+            };
+            writeln!(svg, r#"    <text x="{x:.2}" y="{base:.2}"{anchor}>{}</text>"#, esc(name)).unwrap();
         }
         writeln!(svg, "  </g>").unwrap();
     }

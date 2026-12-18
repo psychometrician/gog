@@ -4062,7 +4062,8 @@ palette <- function(pal) {
 #' @param tick_angle Degrees to turn the x tick labels through, between -90 and
 #'   90. Category names that do not fit side by side are turned to 90 without
 #'   it, and some are left out when even that is not enough, so state an angle
-#'   only to choose one.
+#'   only to choose one. At a stated angle, the names keep that angle: when they
+#'   do not fit side by side, some are left out, and a message says how many.
 #' @param font_size How many pixels a tick label is — and, through it, the size
 #'   of every other piece of text the plot draws. One number rather than three,
 #'   because the axis names and the title grow from it by a fixed ratio, 1.2

@@ -3618,17 +3618,30 @@ fn a_name_drawn_inward_at_a_panel_edge_is_not_printed_over_its_neighbor() {
         "every name is still written, turned: {labels:?}");
 
     // Freed, each panel has its own names, which were never measured at all.
-    // A panel draws them in one row, so they cannot turn: each panel keeps
-    // every `stride`-th, as a shared axis does, and a note says so.
+    // They turn as a shared axis's do (2026-12-18), into a band under each
+    // panel sized for them, and every one is written.
     let (r, mut spec) = sized(PlotSpec::new().data("t").x("country").y("v")
         .layer(Layer::new(Mark::Bar)).facet_col("g"), 480.0, 300.0);
     spec.x = Some(crate::ir::ChannelDef { free: true, ..crate::ir::ChannelDef::field("country") });
     let drawn = r.draw(&spec, &bars);
     let spans = drawn_spans(&drawn.svg, &["United Kingdom", "Peru"], r.font_sm);
     assert!(spans.windows(2).all(|w| w[1].0 >= w[0].1), "the freed names overlap: {spans:?}");
-    assert_eq!(text_of(&drawn.svg).iter().filter(|l| *l == "United Kingdom").count(), 3);
+    assert_eq!(turned_boxes(&drawn.svg, &["United Kingdom", "Peru"], r.font_sm).len(), 6,
+        "every freed name is written, turned: {:?}", text_of(&drawn.svg));
+    assert!(drawn.remarks.is_empty(), "nothing is left out: {:?}", drawn.remarks);
+    // Still crowded turned, each panel keeps every `stride`-th, as a shared
+    // axis does, and a note says so at the angle drawn.
+    let many: Vec<String> = (0..60).map(|i| format!("Place {i}")).collect();
+    let crowd = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("country", many.clone())
+        .with_float("v", (0..60).map(|i| i as f64).collect())
+        .with_str("g", (0..60).map(|i| ["a", "b", "c"][i / 20].to_string()).collect()))]);
+    let drawn = r.draw(&spec, &crowd);
+    let kept = turned_boxes(&drawn.svg, &many.iter().map(String::as_str).collect::<Vec<_>>(), r.font_sm);
+    assert!(!kept.is_empty() && kept.len() < 60, "every `stride`-th is kept: {}", kept.len());
     assert!(drawn.remarks.iter().any(|d| d.message.contains("`free` on `x(country)`")
-        && d.message.contains("3 of the 6 do not fit") && d.message.contains("`wrap = `")),
+        && d.message.contains(&format!("{} of the 60 names do not fit side by side, even turned", 60 - kept.len()))
+        && d.message.contains("`wrap = `")),
         "a name left out is said: {:?}", drawn.remarks);
 
     // UCBAdmissions, by department, gender and admission.
@@ -3656,8 +3669,353 @@ fn a_name_drawn_inward_at_a_panel_edge_is_not_printed_over_its_neighbor() {
     let labels = text_of(&drawn.svg);
     assert_eq!(labels.iter().filter(|l| *l == "Male").count(), 6, "each panel keeps its first name");
     assert!(labels.iter().filter(|l| *l == "Female").count() < 6, "{labels:?}");
-    assert!(drawn.remarks.iter().any(|d| d.message.contains("were left out")),
+    assert!(drawn.remarks.iter().any(|d| d.message.contains("are left out")),
         "a name left out is said: {:?}", drawn.remarks);
+}
+
+/// The box each turned label named in `names` covers on the canvas, as
+/// `write_ticks` draws it: anchored at its end on `(x, y)`, centered across its
+/// line by half a cap height, and turned through the angle its `rotate(-θ …)`
+/// states, so it hangs down and to the left of its tick.
+fn turned_boxes(svg: &str, names: &[&str], font_sm: f64) -> Vec<(f64, f64, f64, f64)> {
+    let num = |head: &str, key: &str| -> Option<f64> {
+        head.split(key).nth(1)?.split(['"', ' ']).next()?.parse().ok()
+    };
+    svg.split("<text").skip(1).filter_map(|t| {
+        let (head, rest) = t.split_once('>')?;
+        let name = rest.split("</text>").next()?;
+        if !names.contains(&name) { return None }
+        let deg = -num(head, "rotate(")?;
+        let (x, y) = (num(head, " x=\"")?, num(head, " y=\"")?);
+        let (w, half) = (crate::render::text::estimate_text_width(name, font_sm),
+                         crate::render::text::estimate_cap_height(font_sm) / 2.0);
+        let t = deg.to_radians();
+        Some((x - w * t.cos() - half * t.sin(), y - half * t.cos(),
+              x + half * t.sin(), y + w * t.sin() + half * t.cos()))
+    }).collect()
+}
+
+/// **A turned name keeps to the room laid out for it** (2026-12-18). Each panel
+/// of a freed axis set aside one upright row for its names whatever the angle,
+/// so `theme(tick_angle = 90)` drew them past the canvas's foot and through the
+/// axis's own name, and in a wrapped grid under the next row's strips. Below
+/// 90 degrees a name hangs left of its tick, and the first column's longest
+/// ran off the canvas's left edge, on a shared axis as on a freed one. A
+/// panel's one name wider than the panel ran into the next panel's, since no
+/// neighbor in its own panel showed it. And a faceted mosaic measured its
+/// turned names as upright, so it left out names that had room.
+#[test]
+fn a_turned_name_keeps_to_the_room_laid_out_for_it() {
+    let sized = |mut spec: PlotSpec, w: f64, h: f64, angle: Option<f64>| {
+        spec.theme.width = Some(w);
+        spec.theme.height = Some(h);
+        spec.theme.tick_angle = angle;
+        (SvgRenderer::for_theme(&spec.theme.resolved(), w, h), spec)
+    };
+    let freed = |mut spec: PlotSpec, field: &str| {
+        spec.x = Some(crate::ir::ChannelDef { free: true, ..crate::ir::ChannelDef::field(field) });
+        spec
+    };
+    let strs = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+    let names = ["Bosnia and Herzegovina", "Peru", "Chad", "Netherlands", "Fiji", "Brazil",
+                 "United Kingdom", "Laos", "Mali"];
+    let countries = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("country", strs(&names))
+        .with_float("v", vec![3.0, 5.0, 2.0, 4.0, 6.0, 1.0, 2.0, 3.0, 5.0])
+        .with_str("g", strs(&["a", "a", "a", "b", "b", "b", "c", "c", "c"])))]);
+    let bars = || PlotSpec::new().data("t").x("country").y("v").layer(Layer::new(Mark::Bar)).facet_col("g");
+    let baseline = |svg: &str, name: &str| -> f64 {
+        let at = svg.find(&format!(">{name}</text>")).expect(name);
+        let head = &svg[svg[..at].rfind("<text").unwrap()..at];
+        head.split(" y=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap()
+    };
+
+    // Freed, turned to read upward: under its own panel, above the axis's name.
+    for angle in [90.0, 45.0] {
+        let (r, spec) = sized(freed(bars(), "country"), 480.0, 300.0, Some(angle));
+        let svg = r.render(&spec, &countries);
+        let boxes = turned_boxes(&svg, &names, r.font_sm);
+        assert_eq!(boxes.len(), 9, "at {angle}, every name is written");
+        let title_top = baseline(&svg, "Country") - crate::render::text::estimate_cap_height(r.font_md);
+        for b in &boxes {
+            assert!(b.3 <= title_top + 0.5, "at {angle}, a name reaches the axis's name: {b:?} past {title_top}");
+            assert!(b.0 >= 0.0, "at {angle}, a name leaves the canvas on the left: {b:?}");
+        }
+    }
+
+    // Wrapped, a row's names stay above the next row's strips.
+    let (r, spec) = sized(freed(bars().facet_wrap(2), "country"), 480.0, 480.0, Some(90.0));
+    let svg = r.render(&spec, &countries);
+    let strip_c = baseline(&svg, "c") - crate::render::text::estimate_cap_height(r.font_sm);
+    let first_row = turned_boxes(&svg, &names[..6], r.font_sm);
+    assert_eq!(first_row.len(), 6);
+    assert!(first_row.iter().all(|b| b.3 <= strip_c), "a name runs under the next row's strip: {first_row:?}");
+
+    // Shared, at 45 degrees: the first column's long name stays on the canvas.
+    let (r, spec) = sized(bars(), 480.0, 300.0, Some(45.0));
+    let svg = r.render(&spec, &countries);
+    let boxes = turned_boxes(&svg, &names, r.font_sm);
+    assert_eq!(boxes.len(), 27);
+    assert!(boxes.iter().all(|b| b.0 >= 0.0), "a name leaves the canvas on the left: {boxes:?}");
+
+    // One name to a panel, wider than the panel: it turns, as crowded names do.
+    let one = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("country", strs(&["Bosnia and Herzegovina", "Central African Republic", "United Kingdom", "Peru"]))
+        .with_float("v", vec![3.0, 5.0, 2.0, 4.0])
+        .with_str("g", strs(&["a", "b", "c", "d"])))]);
+    let (r, spec) = sized(freed(PlotSpec::new().data("t").x("country").y("v")
+        .layer(Layer::new(Mark::Bar)).facet_col("g"), "country"), 480.0, 300.0, None);
+    let svg = r.render(&spec, &one);
+    let long = ["Bosnia and Herzegovina", "Central African Republic", "United Kingdom"];
+    assert!(drawn_spans(&svg, &long, r.font_sm).is_empty(), "a name too wide is drawn upright");
+    assert_eq!(turned_boxes(&svg, &long, r.font_sm).len(), 3);
+
+    // A faceted mosaic, turned: each name takes a line's height, so all fit.
+    let counts = [[512.0, 313.0, 89.0, 19.0], [353.0, 207.0, 17.0, 8.0], [120.0, 205.0, 202.0, 391.0]];
+    let (mut dept, mut gender, mut admit, mut n) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (d, row) in ["A", "B", "C"].iter().zip(counts) {
+        for (k, f) in row.iter().enumerate() {
+            dept.push(d.to_string());
+            gender.push(if k < 2 { "Male" } else { "Female" }.to_string());
+            admit.push(if k % 2 == 0 { "Admitted" } else { "Rejected" }.to_string());
+            n.push(*f);
+        }
+    }
+    let ucb = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("dept", dept).with_str("gender", gender).with_str("admit", admit)
+        .with_float("n", n))]);
+    let mosaic = || PlotSpec::new().data("t").x("n")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["gender", "admit"]))
+        .channel(Channel::Color, "admit").facet_col("dept");
+    let (r, spec) = sized(mosaic(), 700.0, 360.0, None);
+    let upright = r.draw(&spec, &ucb);
+    assert!(upright.remarks.iter().any(|d| d.message.contains("left out")),
+        "upright, a name is left out: {:?}", upright.remarks);
+    let (r, spec) = sized(mosaic(), 700.0, 360.0, Some(90.0));
+    let drawn = r.draw(&spec, &ucb);
+    assert_eq!(turned_boxes(&drawn.svg, &["Male", "Female"], r.font_sm).len(), 6, "{:?}", text_of(&drawn.svg));
+    assert!(!drawn.remarks.iter().any(|d| d.message.contains("left out")), "{:?}", drawn.remarks);
+}
+
+/// The left and right edge of every clipped panel, from the left.
+fn panel_columns(svg: &str) -> Vec<(f64, f64)> {
+    let mut cols: Vec<(f64, f64)> = svg.split("<clipPath").skip(1).filter_map(|c| {
+        let rect = c.split("<rect").nth(1)?;
+        let num = |k: &str| -> Option<f64> { rect.split(&format!(" {k}=\"")).nth(1)?.split('"').next()?.parse().ok() };
+        let (x, w) = (num("x")?, num("width")?);
+        Some((x, x + w))
+    }).collect();
+    cols.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    cols.dedup_by(|a, b| (a.0 - b.0).abs() < 0.01);
+    cols
+}
+
+/// Does every span lie inside one panel's columns?
+fn inside_a_panel(spans: &[(f64, f64)], cols: &[(f64, f64)]) -> bool {
+    spans.iter().all(|s| cols.iter().any(|c| s.0 >= c.0 - 0.5 && s.1 <= c.1 + 0.5))
+}
+
+/// **A name too wide for its panel is left out, and said** (2026-12-18). At a
+/// stated `tick_angle = 0`, in a grid of several columns, a name wider than the
+/// room from its tick to its panel's far edge ran into the next panel's names
+/// however it was placed, and no stride left it out, since the first name is
+/// always kept: one country to a panel printed "Central African Republic" over
+/// "United Kingdom", freed or shared. A faceted mosaic kept such a name too, at
+/// any angle it drew upright, and its top names were centered whatever their
+/// panel's edges. A single mosaic thinned its names as numbers, which says
+/// nothing, so a name it left out went unmentioned.
+#[test]
+fn a_name_too_wide_for_its_panel_is_left_out_and_said() {
+    let sized = |mut spec: PlotSpec, w: f64, h: f64, angle: Option<f64>| {
+        spec.theme.width = Some(w);
+        spec.theme.height = Some(h);
+        spec.theme.tick_angle = angle;
+        (SvgRenderer::for_theme(&spec.theme.resolved(), w, h), spec)
+    };
+    let strs = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+    let names = ["Central African Republic", "United Kingdom", "Bosnia and Herzegovina"];
+    let one = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("country", strs(&names))
+        .with_float("v", vec![3.0, 5.0, 2.0])
+        .with_str("g", strs(&["a", "b", "c"])))]);
+    let bars = || PlotSpec::new().data("t").x("country").y("v").layer(Layer::new(Mark::Bar)).facet_col("g");
+    let count = |svg: &str, name: &str| text_of(svg).iter().filter(|l| *l == name).count();
+
+    // Freed: each panel keeps what fits in it, and the note says two panels
+    // have none left.
+    let (r, mut spec) = sized(bars(), 420.0, 300.0, Some(0.0));
+    spec.x = Some(crate::ir::ChannelDef { free: true, ..crate::ir::ChannelDef::field("country") });
+    let drawn = r.draw(&spec, &one);
+    let cols = panel_columns(&drawn.svg);
+    assert_eq!(cols.len(), 3);
+    let spans = drawn_spans(&drawn.svg, &names, r.font_sm);
+    assert!(inside_a_panel(&spans, &cols), "a name leaves its panel: {spans:?} in {cols:?}");
+    assert_eq!((count(&drawn.svg, "United Kingdom"), count(&drawn.svg, "Central African Republic")), (1, 0));
+    assert!(drawn.remarks.iter().any(|d| d.message.contains("2 of the 3 names are too wide for their panels at `tick_angle = 0`")
+        && d.message.contains("2 of the 3 panels show no name")), "{:?}", drawn.remarks);
+
+    // Shared: the name that fits is written in every panel, and the two too
+    // wide are said.
+    let (r, spec) = sized(bars(), 420.0, 300.0, Some(0.0));
+    let drawn = r.draw(&spec, &one);
+    let spans = drawn_spans(&drawn.svg, &names, r.font_sm);
+    assert!(inside_a_panel(&spans, &panel_columns(&drawn.svg)), "a name leaves its panel: {spans:?}");
+    assert_eq!((count(&drawn.svg, "United Kingdom"), count(&drawn.svg, "Central African Republic")), (3, 0));
+    assert!(drawn.remarks.iter().any(|d| d.message.contains(
+        "at `tick_angle = 0`, 2 of the 3 names of `country` on the x axis are too wide for their panels")),
+        "{:?}", drawn.remarks);
+
+    // A faceted mosaic, upright: a gender's name wider than its department's
+    // panel is left out, and turning is offered.
+    let counts = [[512.0, 313.0, 89.0, 19.0], [353.0, 207.0, 17.0, 8.0], [120.0, 205.0, 202.0, 391.0]];
+    let (mut dept, mut gender, mut admit, mut n) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let long = ["Male applicants of the year", "Female applicants of the year"];
+    for (d, row) in ["A", "B", "C"].iter().zip(counts) {
+        for (k, f) in row.iter().enumerate() {
+            dept.push(d.to_string());
+            gender.push(long[k / 2].to_string());
+            admit.push(if k % 2 == 0 { "Admitted" } else { "Rejected" }.to_string());
+            n.push(*f);
+        }
+    }
+    let ucb = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("dept", dept).with_str("gender", gender).with_str("admit", admit)
+        .with_float("n", n))]);
+    let mosaic = || PlotSpec::new().data("t").x("n")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["gender", "admit"])).facet_col("dept");
+    let (r, spec) = sized(mosaic(), 520.0, 320.0, None);
+    let drawn = r.draw(&spec, &ucb);
+    let spans = drawn_spans(&drawn.svg, &long, r.font_sm);
+    assert!(inside_a_panel(&spans, &panel_columns(&drawn.svg)), "a name leaves its panel: {spans:?}");
+    assert!(drawn.remarks.iter().any(|d| d.message.contains("or past the edge of their panel, so they are left out")
+        && d.message.contains("`theme(tick_angle = 90)`")), "{:?}", drawn.remarks);
+
+    // Its top names keep to their panel too, drawn inward at an edge.
+    let (mut a, mut b, mut c, mut g, mut n) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (i, (((gi, ci), bi), ai)) in ["G1", "G2", "G3"].iter()
+        .flat_map(|g| ["Survived the long voyage", "Lost"].iter().map(move |c| (g, c)))
+        .flat_map(|gc| ["r", "s"].iter().map(move |b| (gc, b)))
+        .flat_map(|gcb| ["p", "q"].iter().map(move |a| (gcb, a))).enumerate() {
+        a.push(ai.to_string()); b.push(bi.to_string()); c.push(ci.to_string()); g.push(gi.to_string());
+        n.push(i as f64 + 4.0);
+    }
+    let three = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("a", a).with_str("b", b).with_str("c", c).with_str("g", g).with_float("n", n))]);
+    let (r, spec) = sized(PlotSpec::new().data("t").x("n")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["a", "b", "c"])).facet_col("g"), 520.0, 340.0, None);
+    let drawn = r.draw(&spec, &three);
+    let tops = drawn_spans(&drawn.svg, &["Survived the long voyage", "Lost"], r.font_sm);
+    assert!(!tops.is_empty() && inside_a_panel(&tops, &panel_columns(&drawn.svg)),
+        "a top name leaves its panel: {tops:?}");
+
+    // A single mosaic says what it leaves out, as a faceted one does.
+    let skew = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("gender", strs(&["M", "M", "Female applicants of the year", "Female applicants of the year"]))
+        .with_str("admit", strs(&["Admitted", "Rejected", "Admitted", "Rejected"]))
+        .with_float("n", vec![512.0, 313.0, 10.0, 5.0]))]);
+    let (r, spec) = sized(PlotSpec::new().data("t").x("n")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["gender", "admit"])), 360.0, 300.0, None);
+    let drawn = r.draw(&spec, &skew);
+    assert_eq!(count(&drawn.svg, "Female applicants of the year"), 0);
+    assert!(drawn.remarks.iter().any(|d| d.message.contains(
+        "1 of the names along the mosaic's sides would have been printed over the name before it, so it is left out")),
+        "a name left out is said: {:?}", drawn.remarks);
+}
+
+/// **A name stays on the canvas, upright or along a mosaic's top** (2026-12-18).
+/// Centered, an upright first name hangs half its width left of its tick, and
+/// the left margin held only the y axis's numbers and name: at `tick_angle = 0`
+/// with no y axis name, "Central African Republic" started off the canvas of a
+/// plot 240 px wide. A single mosaic's first bottom name did the same over a
+/// narrow first column, and its top names, which no margin holds, ran off the
+/// left edge at every width.
+#[test]
+fn an_upright_name_and_a_mosaics_top_names_stay_on_the_canvas() {
+    let strs = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+    let long = "Survived the long voyage";
+    let draw = |mut spec: PlotSpec, w: f64, data: &HashMap<String, DataFrame>| {
+        spec.theme.width = Some(w);
+        spec.theme.height = Some(300.0);
+        let r = SvgRenderer::for_theme(&spec.theme.resolved(), w, 300.0);
+        (r.draw(&spec, data).svg, r.font_sm)
+    };
+    let on_canvas = |spans: &[(f64, f64)], w: f64| spans.iter().all(|s| s.0 >= -0.5 && s.1 <= w + 0.5);
+
+    let bars = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("country", strs(&["Central African Republic", "Peru", "Chad"]))
+        .with_float("v", vec![3.0, 5.0, 2.0]))]);
+    let mut spec = PlotSpec::new().data("t").x("country").y("v").y_label("").layer(Layer::new(Mark::Bar));
+    spec.theme.tick_angle = Some(0.0);
+    let (svg, font_sm) = draw(spec, 240.0, &bars);
+    let spans = drawn_spans(&svg, &["Central African Republic"], font_sm);
+    assert!(spans.len() == 1 && on_canvas(&spans, 240.0), "an upright first name leaves the canvas: {spans:?}");
+
+    // One mosaic: a long name first along the bottom, then along the top, each
+    // over a narrow first column.
+    let mosaic = |names: [[&str; 3]; 3]| {
+        let (mut a, mut b, mut c, mut n) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for (i, ai) in names[0].iter().enumerate() {
+            for bi in names[1] {
+                for ci in names[2] {
+                    a.push(ai.to_string()); b.push(bi.to_string()); c.push(ci.to_string());
+                    n.push(if i == 1 { 3.0 } else { 1.0 });
+                }
+            }
+        }
+        HashMap::from([("t".to_string(), DataFrame::new()
+            .with_str("a", a).with_str("b", b).with_str("c", c).with_float("n", n))])
+    };
+    let crossed = || PlotSpec::new().data("t").x("n")
+        .layer(Layer::new(Mark::Zone).partition_crossed(&["a", "b", "c"]));
+    let (svg, font_sm) = draw(crossed(), 240.0, &mosaic([[long, "q", "r"], ["r", "s", "t"], ["y", "n", "m"]]));
+    let spans = drawn_spans(&svg, &[long], font_sm);
+    assert!(spans.len() == 1 && on_canvas(&spans, 240.0), "a mosaic's first bottom name leaves the canvas: {spans:?}");
+    for w in [240.0, 480.0] {
+        let (svg, font_sm) = draw(crossed(), w, &mosaic([["p", "q", "r"], ["r", "s", "t"], [long, "Lost", "m"]]));
+        let tops = drawn_spans(&svg, &[long], font_sm);
+        assert!(!tops.is_empty() && inside_a_panel(&tops, &panel_columns(&svg)),
+            "a single mosaic's top name leaves its panel at {w} px: {tops:?}");
+    }
+}
+
+/// **A stated count thinned on a freed axis is said** (2026-12-18), as on a
+/// shared one. Each panel's numbers were thinned to fit with no word, so
+/// `x(gdp, free = TRUE, tick_count = 20)` drew a few numbers in each panel and
+/// never said the count asked for was not the count drawn.
+#[test]
+fn a_stated_count_thinned_on_a_freed_axis_is_said() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("gdp", vec![1200.0, 3400.0, 560.0, 8800.0, 2300.0, 450.0, 15000.0, 980.0, 4100.0])
+        .with_float("v", vec![3.0, 5.0, 2.0, 4.0, 6.0, 1.0, 2.0, 3.0, 5.0])
+        .with_str("g", ["a", "a", "a", "b", "b", "b", "c", "c", "c"].map(String::from).to_vec()))]);
+    let draw = |spec: PlotSpec, w: f64, h: f64| {
+        let mut spec = spec;
+        spec.theme.width = Some(w);
+        spec.theme.height = Some(h);
+        SvgRenderer::for_theme(&spec.theme.resolved(), w, h).draw(&spec, &data)
+    };
+    let def = |field: &str, count: Option<usize>| crate::ir::ChannelDef {
+        free: true, tick_count: count, ..crate::ir::ChannelDef::field(field) };
+    let points = |x: &str, y: &str| PlotSpec::new().data("t").x(x).y(y).layer(Layer::new(Mark::Point)).facet_col("g");
+
+    let mut spec = points("gdp", "v");
+    spec.x = Some(def("gdp", Some(20)));
+    let drawn = draw(spec, 480.0, 300.0);
+    assert!(drawn.remarks.iter().any(|d| d.message.contains("`free` on `x(gdp, tick_count = 20)`")
+        && d.message.contains("In every panel they do not fit side by side")),
+        "{:?}", drawn.remarks);
+
+    let mut spec = points("v", "gdp");
+    spec.y = Some(def("gdp", Some(30)));
+    let drawn = draw(spec, 480.0, 200.0);
+    assert!(drawn.remarks.iter().any(|d| d.message.contains("`free` on `y(gdp, tick_count = 30)`")
+        && d.message.contains("do not fit one above another")), "{:?}", drawn.remarks);
+
+    // With no count stated, a number left out hides nothing, and nothing is said.
+    let mut spec = points("gdp", "v");
+    spec.x = Some(def("gdp", None));
+    let drawn = draw(spec, 480.0, 300.0);
+    assert!(drawn.remarks.is_empty(), "{:?}", drawn.remarks);
 }
 
 /// **A mosaic weighed on `y` lies on its side** (2026-11-19), as a bar does when its

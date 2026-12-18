@@ -39,7 +39,8 @@ in \code{polar()}, where the y axis's gridlines are rings.}
 \item{tick_angle}{Degrees to turn the x tick labels through, between -90 and
 90. Category names that do not fit side by side are turned to 90 without
 it, and some are left out when even that is not enough, so state an angle
-only to choose one.}
+only to choose one. At a stated angle, the names keep that angle: when they
+do not fit side by side, some are left out, and a message says how many.}
 
 \item{font_size}{How many pixels a tick label is — and, through it, the size
 of every other piece of text the plot draws. One number rather than three,

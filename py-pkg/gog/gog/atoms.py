@@ -5150,7 +5150,9 @@ def theme(
         Degrees to turn the x tick labels through, from -90 to 90. Category
         names that do not fit side by side are turned to 90 without it, and
         some are left out when even that is not enough, so give an angle only
-        to choose one.
+        to choose one. At an angle you give, the names keep that angle: when
+        they do not fit side by side, some are left out, and a message says
+        how many.
     font_size : float, optional
         How many pixels a tick label is, at least 4, and through it the size
         of every other piece of text the plot draws. The axis names and the

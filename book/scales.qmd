@@ -1236,12 +1236,12 @@ faceted by continent ([Faceting](faceting.qmd)), the numbers can still overlap.
 
 The axis then draws fewer numbers, and the ticks and gridlines of the others are
 left out too. For example, of 0, 10K, 20K, 30K and 40K, it keeps 0, 20K and
-40K. A number left out can
-be read from the numbers on either side, so no message is printed. If you stated
-a `tick_count`, a message says how many ticks were drawn. A map's axes follow
-the same rule. A polar plot, and an axis freed with `free = TRUE`, still draw
-every number they chose. An axis with [`ticks`](#ticks-ticks-where-you-choose)
-draws every tick you listed.
+40K. A map's axes follow the same rule. So does an axis freed with
+`free = TRUE`, separately in each panel. A number left out can be read from the
+numbers on either side, so no message is printed. If you stated a
+`tick_count`, a message says how many ticks were drawn. A polar plot never
+leaves a number out: it draws every number it chose. An axis with
+[`ticks`](#ticks-ticks-where-you-choose) draws every tick you listed.
 
 The sentence below asks for twelve ticks, but each panel has room for three,
 and a message says so:

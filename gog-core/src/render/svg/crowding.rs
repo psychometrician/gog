@@ -14,6 +14,14 @@ pub(super) fn thin_names(t: &TickSpec, stride: usize) -> TickSpec {
     ticks_with_labels(values, labels)
 }
 
+/// A category axis's ticks with the names at `kept` (indices, in order) drawn,
+/// their tick marks and gridlines with them, as [`thin_names`] keeps them.
+pub(super) fn pick_names(t: &TickSpec, kept: &[usize]) -> TickSpec {
+    let (values, labels) = kept.iter().filter_map(|&i| Some((*t.values.get(i)?, t.labels.get(i)?.clone())))
+        .unzip();
+    ticks_with_labels(values, labels)
+}
+
 /// A numeric axis's ticks with every `stride`-th kept, labels, marks and
 /// gridlines together, as [`thin_names`] keeps names. On an evenly spaced linear
 /// axis the kept ticks start where one lands on a multiple of the wider step, so a
@@ -96,32 +104,42 @@ pub(super) fn legend_too_wide(
     }
 }
 
-pub(super) fn thinned_numbers(axis: char, field: &str, asked: usize, chosen: usize, kept: usize) -> Diagnostic {
+/// Say that a stated `tick_count` was thinned to fit (spec §12): the count the
+/// caller wrote is not the count drawn.
+///
+/// On a freed axis each panel chose its own ticks, so `panels` holds how many
+/// panels were thinned and how many have ticks, and `chosen` and `kept` are
+/// summed over the thinned ones (2026-12-18: `free` thinned a stated count with
+/// no word, where the same axis shared said how many it drew).
+pub(super) fn thinned_numbers(axis: char, field: &str, asked: usize, chosen: usize, kept: usize,
+                              panels: Option<(usize, usize)>) -> Diagnostic {
     let field = if field.is_empty() { "<column>" } else { field };
-    let (room, bigger) = match axis {
-        'x' => ("side by side", "a wider plot (`theme(width = )`)"),
+    let (room, bigger) = match (axis, panels) {
+        ('x', None) => ("side by side", "a wider plot (`theme(width = )`)"),
+        ('x', Some(_)) => ("side by side", "a wider plot (`theme(width = )`) or fewer panels in a row (`wrap = `)"),
         _ => ("one above another", "a taller plot (`theme(height = )`)"),
     };
-    Diagnostic {
-        kind: crate::legality::DiagnosticKind::Assumption,
-        message: format!(
+    let message = match panels {
+        None => format!(
             "gog: `{axis}({field}, tick_count = {asked})` asks for about {asked} ticks, and \
              the {chosen} ticks it chose do not fit {room} at this size, so {kept} of them are \
-             drawn. A smaller `tick_count`, or {bigger}, draws them all."
-        ),
-    }
+             drawn. A smaller `tick_count`, or {bigger}, draws them all."),
+        Some((thinned, all)) => {
+            let (place, those) = match thinned == all {
+                true => ("In every panel".to_string(), "the panels"),
+                false => (format!("In {thinned} of the {all} panels"), "those panels"),
+            };
+            let (short, comma) = match axis { 'x' => ("A smaller `tick_count`,", ""), _ => ("A smaller `tick_count`, or", ",") };
+            format!(
+                "gog: `free` on `{axis}({field}, tick_count = {asked})` gives each panel about \
+                 {asked} ticks of its own. {place} they do not fit {room} at this size, so of \
+                 the {chosen} ticks {those} chose in all, {kept} are drawn. {short} \
+                 {bigger}{comma} draws them all.")
+        }
+    };
+    Diagnostic { kind: crate::legality::DiagnosticKind::Assumption, message }
 }
 
-/// Say that a category axis draws one name in every `stride`, and how to name
-/// them all (spec §12): the names that were not printed are information the
-/// binding carried, so thinning them is an Assumption, never silent.
-///
-/// The direction names the column rather than a call (§12), and it is the one
-/// that works for both readings of a crowded axis: a row of names across the
-/// bottom gets its room by running down the side instead, where a taller plot
-/// buys every name a line; a column of names already down the side just needs
-/// the taller plot.
-#[allow(clippy::too_many_arguments)]
 /// The room a strip name keeps clear of its strip's ends, in pixels.
 pub(super) const STRIP_PAD: f64 = 4.0;
 
@@ -183,10 +201,27 @@ pub(super) fn shortened_strip_names(n: usize) -> Diagnostic {
     }
 }
 
-pub(super) fn thinned_names(axis: char, field: &str, n: usize, stride: usize, pitch: f64, across: f64,
-                 angle: Option<f64>, height: f64) -> Diagnostic {
+/// Say that a category axis draws one name in every `stride`, and how to name
+/// them all (spec §12): the names that were not printed are information the
+/// binding carried, so thinning them is an Assumption, never silent.
+///
+/// The direction names the column rather than a call (§12), and it is the one
+/// that works for both readings of a crowded axis: a row of names across the
+/// bottom gets its room by running down the side instead, where a taller plot
+/// buys every name a line; a column of names already down the side just needs
+/// the taller plot.
+#[allow(clippy::too_many_arguments)]
+///
+/// `too_wide` names were left out before the thinning, each too wide for its
+/// panel ([`too_wide_names`] says so); the stride runs over the rest.
+pub(super) fn thinned_names(axis: char, field: &str, n: usize, too_wide: usize, stride: usize,
+                            pitch: f64, across: f64, angle: Option<f64>, height: f64) -> Diagnostic {
     let field = if field.is_empty() { "<column>" } else { field };
-    let kept = n.div_ceil(stride.max(1));
+    let kept = (n - too_wide.min(n)).div_ceil(stride.max(1));
+    let which = match too_wide {
+        0 => "One in every".to_string(),
+        _ => format!("Of the {} not too wide for their panel, one in every", n - too_wide.min(n)),
+    };
     // One decimal, unless that would print the two numbers equal (8.87 against
     // 8.92 is "8.9px apart, and a name needs 8.9px"), which reads as no reason.
     let digits = if format!("{pitch:.1}") == format!("{across:.1}") { 2 } else { 1 };
@@ -216,9 +251,30 @@ pub(super) fn thinned_names(axis: char, field: &str, n: usize, stride: usize, pi
         kind: crate::legality::DiagnosticKind::Assumption,
         message: format!(
             "gog: the {n} names of `{field}` on the {axis} axis {how}: they are {pitch:.digits$}px \
-             apart, {need}. One in every {stride} is drawn ({kept} of {n}), with its tick; \
+             apart, {need}. {which} {stride} is drawn ({kept} of {n}), with its tick; \
              the rest keep their places, unnamed. To name every one, {fix}, or draw fewer \
              rows."
+        ),
+    }
+}
+
+/// Say that names too wide for their panel were left out
+/// ([`names_kept`](crate::render::layout::names_kept)). Only an upright row in a
+/// grid of several columns has such names, and only at a stated
+/// `tick_angle = 0`, since unstated the row turns to 90 instead.
+pub(super) fn too_wide_names(field: &str, n: usize, too_wide: usize) -> Diagnostic {
+    let field = if field.is_empty() { "<column>" } else { field };
+    let (verb, its, it_and, it) = match too_wide {
+        1 => ("is", "its panel", "it and its tick are", "it"),
+        _ => ("are", "their panels", "they and their ticks are", "them"),
+    };
+    Diagnostic {
+        kind: crate::legality::DiagnosticKind::Assumption,
+        message: format!(
+            "gog: at `tick_angle = 0`, {too_wide} of the {n} names of `{field}` on the x axis \
+             {verb} too wide for {its}, so {it_and} left out. To name {it}, turn \
+             the names with `theme(tick_angle = 90)`, or give each panel more width with a \
+             wider plot (`theme(width = )`) or fewer panels in a row (`wrap = `)."
         ),
     }
 }
