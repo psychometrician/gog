@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: channels.qmd, commit: fc96b447}
 ---
 
 # 채널과 범례
@@ -379,6 +379,62 @@ data(gapminder_asia) + line + x(year) + y(life) +
 
 마크보다 앞에 쓴 `group(country)`는 `line`을 나라마다 하나씩으로 나누고, `point`는 그대로 둡니다. gog는 그대로 둔 점을 메시지로 알려 줍니다([마크보다 앞에 쓴 채널이 적용되지 않는 마크](encoding-scope.qmd#a-plot-scoped-channel-and-the-marks-left-unchanged)).
 
+### 두 열에 따라 나누기 {#splitting-by-two-columns}
+
+행을 두 열에 따라 나누어야 할 때도 있습니다. 전쟁이 이어진 해마다 사망 원인별로 선을 하나씩 그릴 때가 그렇습니다. 채널에는 열을 하나만 적을 수 있으므로, 두 열은 저마다 다른 채널에 연결합니다. 그러면 `Disease`와 `1854-55`처럼, 두 열의 값이 이루는 짝마다 행이 나뉩니다.
+
+`nightingale` 데이터에는 크림 전쟁 때 영국군 사망자 수가 1854년 4월부터 1856년 3월까지 달마다 세 가지 원인별로 한 행씩 들어 있습니다. `period` 열에는 그달이 전쟁의 몇째 해에 속하는지가 적혀 있습니다. `1854-55`는 1854년 4월부터 1855년 3월까지, `1855-56`은 1855년 4월부터 1856년 3월까지입니다.
+
+```{r}
+#| echo: false
+peek(nightingale)
+```
+
+`line`에 `color(cause)`와 `group(period)`를 함께 쓰면, 원인과 해의 짝마다 선이 하나씩 그려집니다.
+
+```{r}
+data(nightingale) + line + x(month) + y(deaths) +
+  color(cause) + group(period)
+```
+
+*"nightingale 데이터에서: line, x는 month, y는 deaths, color는 cause별, period별로 묶음."*
+
+선은 원인마다 두 개씩 모두 여섯 개인데, 색은 세 가지뿐입니다. `group(period)`로 원인마다 선이 두 해로 나뉘었지만, 두 해의 선은 똑같이 그려집니다. 그래서 그래프만 보고는 어느 선이 어느 해의 선인지 알 수 없습니다. 어느 해의 선인지도 나타내려면 `pattern`처럼 범례가 그려지는 채널에 `period`를 연결합니다.
+
+```{r}
+data(nightingale) + line + x(month) + y(deaths) +
+  color(cause) + pattern(period)
+```
+
+*"nightingale 데이터에서: line, x는 month, y는 deaths, color는 cause별, pattern은 period별."*
+
+이제 색으로는 선의 원인을, pattern으로는 해를 구별할 수 있고, 두 채널에 범례가 하나씩 그려집니다. 파란 실선은 1854-55에 병으로 죽은 군인의 수를 나타내며, 1855년 1월에 2,761명까지 올라갑니다. 파란 점선은 1855-56에 병으로 죽은 군인의 수를 나타내며, 1855년 6월에 802명으로 가장 높습니다.
+
+원인마다 두 해의 사망자 합계를 비교하려면 막대(bar)를 씁니다. `x(cause)`와 `color(period)`를 쓰면, `sum`이 해마다 12개월의 사망자 수를 더하고 `dodge`가 두 해의 막대를 옆으로 나란히 놓습니다.
+
+```{r}
+data(nightingale) + bar * sum * dodge + x(cause) + y(deaths) +
+  color(period)
+```
+
+*"nightingale 데이터에서: sum과 dodge로 도출한 bar, x는 cause, y는 deaths, color는 period별."*
+
+이 그래프에서는 색이 해를 나타내며, 파랑은 1854-55, 주황은 1855-56입니다. 병으로 죽은 군인은 1854-55의 11,157명에서 1855-56의 3,319명으로 줄었습니다. 부상으로 죽은 군인은 772명에서 986명으로 늘었습니다.
+
+패싯(facet)을 쓰면 짝마다 패널(panel)을 따로 그릴 수 있습니다. `| facet(cause) / facet(period)`라고 써서 두 열에 따라 그래프를 여러 패널로 나누면 됩니다. 이렇게 패널이 가로세로로 늘어선 그래프는 여러 집단 장의 [두 열에 따라 행을 나눈다면?](cookbook/groups.qmd#what-if-two-columns-group-the-rows) 레시피에서 볼 수 있습니다.
+
+짝마다 색이 따로 있어야 할 때도 있습니다. 이 예에서는 선 여섯 개에 색이 여섯 가지 필요합니다. 그럴 때는 gog와 함께 쓰는 프로그래밍 언어에서 데이터에 열을 하나 덧붙여 `Disease 1854-55`처럼 두 열의 값을 이어 붙인 값을 넣고, 그 열을 `color`에 연결합니다.
+
+채널 하나에 두 열을 적은 문장은 gog가 거부합니다.
+
+```{r}
+#| error: true
+data(nightingale) + line + x(month) + y(deaths) +
+  group(cause, period)
+```
+
+거부 메시지에는 `group()`에 두 번째로 적은 열인 `period`가 나오고, 이 열을 쓰는 방법이 두 가지 나옵니다. 하나는 `color(period)`처럼 `period`를 다른 채널에 따로 적는 방법이고, 다른 하나는 `| facet(period)`로 그래프를 여러 패널로 나누는 방법입니다.
+
 ## 여러 채널을 함께 쓰기 {#multiple-channels}
 
 위치 두 개와 다듬는 채널 하나로는 세 열을 나타낼 수 있습니다. 그런데 데이터에는 그래프에 넣고 싶은 넷째 열이 있을 때가 많습니다.
@@ -486,7 +542,7 @@ data(gapminder_2007) + bar * count + x(continent) + color(continent) +
 |------|-----------|-------------|
 | `"blue"` | 기본값. 색상 하나가 밝은 색에서 어두운 색으로 이어집니다 | 대부분의 경우 |
 | `"viridis"` | 여러 색상을 거치며, 값이 같은 만큼 바뀌면 색도 같은 만큼 바뀝니다 | 값이 촘촘해서 작은 차이도 보여야 할 때 |
-| `"magma"` | viridis 계열. 검정에서 보라를 거쳐 크림색까지 | 패널(panel) 바탕이 어두운 그래프(`theme(background = )`). 색 램프의 옅은 위쪽 끝이 잘 보이는 대신, 가장 어두운 색으로 칠한 마크는 알아보기 어렵습니다 |
+| `"magma"` | viridis 계열. 검정에서 보라를 거쳐 크림색까지 | 패널 바탕이 어두운 그래프(`theme(background = )`). 색 램프의 옅은 위쪽 끝이 잘 보이는 대신, 가장 어두운 색으로 칠한 마크는 알아보기 어렵습니다 |
 | `"inferno"` | 같은 계열. 검정에서 빨강과 주황을 거쳐 옅은 노랑까지 | magma와 같은 경우. 빨강과 주황이 더 많습니다 |
 | `"plasma"` | 같은 계열. 파랑에서 자홍을 거쳐 노랑까지 | magma와 같은 경우. 검정이 아니라 짙은 파랑에서 시작합니다 |
 | `"cividis"` | 이 계열에서 색을 잘 구별하지 못하는 사람에게 맞춰 만든 색 램프 | 이색형 색각(dichromacy)이 있는 사람도 색 램프 자체를 읽을 수 있어야 할 때 |
@@ -976,7 +1032,7 @@ data(gapminder_2007) + bar * count + x(continent) +
 
 ## 정리 {#in-short}
 
-이 장에서는 열을 눈에 보이게 하는 방법을 살펴보았습니다. `x`, `y`, `z`는 마크의 위치를 정하고, `color`, `size`, `shape`, `pattern`, `opacity`는 저마다 열을 하나 더 나타내며, 범례가 그 값을 풀어 줍니다. `group`은 범례 없이 행을 나눕니다. 채널에는 언제나 값이 아니라 열을 적으며, 마크의 모양에 따라 쓸 수 있는 채널이 정해집니다. 색은 팔레트가 정합니다. 범주에는 범주형 팔레트를, 숫자에는 순차형이나 발산형 색 램프를 쓰고, 색을 직접 정할 수도 있습니다. `TRUE`와 `FALSE`로 된 열은 범주가 두 개인 범주형 열이며, 팔레트에서 두 값에 저마다 색을 정해 줄 수 있습니다. 범례는 자리를 옮기거나, 이름을 정하거나, 뺄 수 있습니다.
+이 장에서는 열을 눈에 보이게 하는 방법을 살펴보았습니다. `x`, `y`, `z`는 마크의 위치를 정하고, `color`, `size`, `shape`, `pattern`, `opacity`는 저마다 열을 하나 더 나타내며, 범례가 그 값을 풀어 줍니다. `group`은 범례 없이 행을 나눕니다. 채널에는 언제나 값이 아니라 열을 하나 적으며, 두 열을 쓰려면 열마다 채널을 따로 씁니다. 마크의 모양에 따라 쓸 수 있는 채널이 정해집니다. 색은 팔레트가 정합니다. 범주에는 범주형 팔레트를, 숫자에는 순차형이나 발산형 색 램프를 쓰고, 색을 직접 정할 수도 있습니다. `TRUE`와 `FALSE`로 된 열은 범주가 두 개인 범주형 열이며, 팔레트에서 두 값에 저마다 색을 정해 줄 수 있습니다. 범례는 자리를 옮기거나, 이름을 정하거나, 뺄 수 있습니다.
 
 ## 다음에 배울 내용 {#what-comes-next}
 

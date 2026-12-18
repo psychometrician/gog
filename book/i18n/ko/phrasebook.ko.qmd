@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: phrasebook.qmd, commit: 4c88faf5}
+gog-translation: {lang: ko, source: phrasebook.qmd, commit: fc96b447}
 ---
 
 # ggplot2 표현집
@@ -95,6 +95,7 @@ AI 어시스턴트에게 gog 코드를 부탁해도 ggplot2 코드로 답할 때
 | `aes(alpha = v)` | `opacity(v)` |
 | `aes(linetype = g)` | `pattern(g)`. 선이면 선에 쓰는 pattern 값으로, 칠한 부분이면 면에 쓰는 pattern 값으로 그립니다 |
 | `aes(group = g)` | `group(g)`. `ggplot()` 안의 `aes(group = g)`처럼 마크보다 앞에 쓰면, ggplot2와 마찬가지로 `line`은 나누고 `point`는 그대로 둡니다. gog는 이를 메시지로도 알려 줍니다. 점만 있으면 ggplot2는 점을 그대로 그리지만, gog는 문장을 거부합니다([인코딩 범위](encoding-scope.qmd#a-plot-scoped-channel-and-the-marks-left-unchanged), [거부하는 문장](marks/point.qmd#what-it-refuses)) |
+| `aes(group = interaction(a, b))`처럼 `aes()` 안에 쓴 `interaction(a, b)` | 열마다 채널을 하나씩 씁니다. 선에서는 `group(a) + color(b)`라고 쓰면 두 열의 값이 이루는 짝마다 선이 하나씩 그려집니다. 선과 막대에 `color(a) + pattern(b)`를, 점에 `color(a) + shape(b)`를 쓰면 열마다 범례가 하나씩 그려지므로, 어느 것이 어느 짝인지도 알 수 있습니다. ggplot2에서 `aes(x = interaction(a, b))`로 짝을 한 축에 늘어놓는 그래프는 `bar * sum * dodge + x(a) + y(v) + color(b)`로 그리며, `a`의 범주마다 `b`의 값별로 막대가 옆으로 나란히 놓입니다. `aes(color = interaction(a, b))`처럼 짝마다 색을 따로 정하려면, 데이터에 열을 하나 덧붙여 두 열의 값을 이어 붙인 값을 넣고 그 열을 `color`에 연결합니다. 채널에는 열을 하나만 적을 수 있으므로, `group(a, b)`라고 쓴 문장은 gog가 거부합니다([두 열에 따라 나누기](channels.qmd#splitting-by-two-columns)) |
 | `aes(x = reorder(g, v))` | `x(g) + order(v)`. 범주를 `v`의 값에 따라 정렬하며, 이 열은 데이터에 든 연속형 열이라면 그래프에 그리든 그리지 않든 어느 열이나 되지만, `bar * count` 다음에는 `count`입니다. `reorder()`는 다른 함수를 넘기지 않으면 `v`의 평균을 씁니다. gog는 레이어의 통계값을 `v`에 적용하므로, `bar * sum` 다음에는 합을 쓰고, 통계값이 없으면 `v`를 더합니다. 가장 큰 값을 맨 앞에 두려면 `order(v, desc = TRUE)`라고 씁니다([막대의 순서 정하기](marks/bar.qmd#ordering-bars), [범주마다 정렬에 쓰는 수](marks/bar.qmd#the-number-each-category-is-sorted-by)) |
 | `scale_x_log10()` | `x(v, scale = "log")` |
 | `scale_x_sqrt()` | `x(v, scale = "power", exponent = 0.5)`. `scale_x_sqrt()`는 0보다 작은 값을 경고와 함께 빼고 그리지만, gog는 문장을 거부하고 가장 작은 값을 알려 줍니다. 다른 거듭제곱도 같은 인수로 적습니다. `exponent = 2`는 제곱입니다([거듭제곱 척도](scales.qmd#a-power-scale-the-square-root)) |
