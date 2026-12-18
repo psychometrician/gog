@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: faceting.qmd, commit: 74e2e992}
+gog-translation: {lang: ko, source: faceting.qmd, commit: 06b2782d}
 ---
 
 # 패싯

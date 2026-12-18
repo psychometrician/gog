@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: kernel-card.qmd, commit: 9a66b883}
+gog-translation: {lang: ko, source: kernel-card.qmd, commit: 06b2782d}
 ---
 
 # 어휘 카드

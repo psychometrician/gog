@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: coverage.qmd, commit: ded03517212c28606947cb8294122f376a421aff}
+gog-translation: {lang: ko, source: coverage.qmd, commit: 9eb205a6}
 ---
 
 # 지원 범위: 양쪽에서 비교하기

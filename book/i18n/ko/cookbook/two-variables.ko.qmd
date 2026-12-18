@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/two-variables.qmd, commit: d67617e0}
+gog-translation: {lang: ko, source: cookbook/two-variables.qmd, commit: 06b2782d}
 ---
 
 # 변수 두 개

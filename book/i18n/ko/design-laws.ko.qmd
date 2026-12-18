@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: design-laws.qmd, commit: ea67fdfb567b0d7efc409fda77b49552360e107a}
+gog-translation: {lang: ko, source: design-laws.qmd, commit: 06b2782d}
 ---
 
 # 설계 법칙

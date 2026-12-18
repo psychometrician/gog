@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: globe.qmd, commit: b3c376df}
+gog-translation: {lang: ko, source: globe.qmd, commit: 0c960b94}
 ---
 
 # 지구본(globe)

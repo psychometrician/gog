@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/interval.qmd, commit: ebed1143}
+gog-translation: {lang: ko, source: marks/interval.qmd, commit: 06b2782d}
 ---
 
 # 범위를 잇는 선(interval)

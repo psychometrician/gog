@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: parts/letters.qmd, commit: 847f107}
+gog-translation: {lang: ko, source: parts/letters.qmd, commit: 06b2782d}
 ---
 
 # 글자

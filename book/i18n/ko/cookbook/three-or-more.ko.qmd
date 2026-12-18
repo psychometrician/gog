@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 392148db}
+gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 06b2782d}
 ---
 
 # 세 번째 변수와 그 이상

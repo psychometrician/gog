@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: encoding-scope.qmd, commit: ded03517212c28606947cb8294122f376a421aff}
+gog-translation: {lang: ko, source: encoding-scope.qmd, commit: 06b2782d}
 ---
 
 # 인코딩 범위

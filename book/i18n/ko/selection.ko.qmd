@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: selection.qmd, commit: fe796ad1}
+gog-translation: {lang: ko, source: selection.qmd, commit: 06b2782d}
 ---
 
 # 선택
