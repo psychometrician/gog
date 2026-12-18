@@ -74,17 +74,40 @@ pub(super) fn accessible_name(spec: &PlotSpec) -> String {
     }
     // A legend for each column (ruled 2026-12-12), so the name says every column
     // `color` reads, in the order the plot first writes them: "color by country and
-    // by population".
-    let mut colors: Vec<String> = Vec::new();
-    let written = spec.channels.get(&Channel::Color).into_iter()
-        .chain(spec.layers.iter().filter_map(|l| l.encodings.get(&Channel::Color)));
-    for def in written {
-        if !colors.contains(&def.field) {
-            colors.push(def.field.clone());
-        }
+    // by population". **And every other channel that maps a column** (2026-12-18),
+    // in the read-aloud words and order: `line + color(cause) + group(period)` and
+    // `line + color(cause) + pattern(period)` draw different plots, and both were
+    // named only "color by cause", so a listener could not tell them apart.
+    // A `group` column that the same layer already splits by (`color`, `pattern`
+    // or `shape` on that column, `legality::split_fields_of`) splits nothing more,
+    // so it is not said: `pattern(k)` and `pattern(k) + group(k)` draw one picture
+    // and carry one name.
+    fn on<'a>(spec: &'a PlotSpec, l: &'a Layer, ch: Channel) -> Option<&'a str> {
+        l.encodings.get(&ch).or_else(|| spec.channels.get(&ch)).map(|d| d.field.as_str())
     }
-    if !colors.is_empty() {
-        parts.push(format!("color by {}", colors.join(" and by ")));
+    let split_already = |field: &str| spec.layers.iter()
+        .filter(|l| on(spec, l, Channel::Group) == Some(field))
+        .all(|l| [Channel::Color, Channel::Pattern, Channel::Shape].into_iter()
+            .any(|c| on(spec, l, c) == Some(field)));
+    for (ch, said) in [
+        (Channel::Color, "color by"), (Channel::Size, "size by"), (Channel::Shape, "shape by"),
+        (Channel::Opacity, "opacity by"), (Channel::Pattern, "pattern by"),
+        (Channel::Label, "label by"), (Channel::Group, "grouped by"), (Channel::Play, "played by"),
+    ] {
+        let mut columns: Vec<String> = Vec::new();
+        let written = spec.channels.get(&ch).into_iter()
+            .chain(spec.layers.iter().filter_map(|l| l.encodings.get(&ch)));
+        for def in written {
+            if ch == Channel::Group && split_already(&def.field) {
+                continue
+            }
+            if !columns.contains(&def.field) {
+                columns.push(def.field.clone());
+            }
+        }
+        if !columns.is_empty() {
+            parts.push(format!("{said} {}", columns.join(" and by ")));
+        }
     }
     let text = parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ");
     let mut chars = text.chars();

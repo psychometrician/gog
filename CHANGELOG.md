@@ -20,6 +20,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Changed
 
+- **A plot's accessible name says every channel that maps a column.** The
+  name a screen reader says for a plot with no title gave its positions and
+  its `color` columns only. So `line + x(month) + y(deaths) + color(cause) +
+  group(period)` and the same sentence with `pattern(period)`, two different
+  plots, were both named "Lines, x is month, y is deaths, color by cause".
+  The name now adds "size by", "shape by", "opacity by", "pattern by", "label
+  by", "grouped by" and "played by", in the words the book reads its plots
+  aloud with. A `group` column that `color`, `pattern` or `shape` already
+  maps changes nothing in the picture, so the name does not say it.
 - **The refusals of `card()` on stacked and dodged marks give a new reason.**
   `area * stack` with `card()` was refused because "`stack` moves each mark".
   Now the message says that an `area` draws one shape through many rows. For

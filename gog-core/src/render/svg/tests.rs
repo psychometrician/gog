@@ -18589,7 +18589,8 @@ fn a_default_ramp_beside_categories_is_gray() {
 }
 
 /// **The accessible name says every column `color` reads**, in the order the plot
-/// writes them, once each.
+/// writes them, once each, and every column another channel maps, in the
+/// read-aloud words (2026-12-18).
 #[test]
 fn the_accessible_name_says_each_color_column() {
     let spec = two_columns_base()
@@ -18598,6 +18599,24 @@ fn the_accessible_name_says_each_color_column() {
         .layer(Layer::new(Mark::Point).encode(Channel::Color, "continent"));
     let svg = SvgRenderer::default().render(&spec, &two_columns_on_color());
     assert!(svg.contains(r#"aria-label="Points and lines, x is year, y is life, color by continent and by country""#),
+        "{}", &svg[..svg.find('>').unwrap_or(0)]);
+    // Grouped and patterned lines are two plots, and their names say which.
+    let lines = |ch: Channel| two_columns_base()
+        .layer(Layer::new(Mark::Line).encode(Channel::Color, "continent").encode(ch, "country"));
+    let name = |ch: Channel| {
+        let svg = SvgRenderer::default().render(&lines(ch), &two_columns_on_color());
+        svg[..svg.find('>').unwrap_or(0)].to_string()
+    };
+    assert!(name(Channel::Group).contains(r#"aria-label="Lines, x is year, y is life, color by continent, grouped by country""#),
+        "{}", name(Channel::Group));
+    assert!(name(Channel::Pattern).contains(r#"aria-label="Lines, x is year, y is life, color by continent, pattern by country""#),
+        "{}", name(Channel::Pattern));
+    // A group on a column `color` already splits by draws the same picture, so
+    // it carries the same name.
+    let same = two_columns_base()
+        .layer(Layer::new(Mark::Line).encode(Channel::Color, "country").encode(Channel::Group, "country"));
+    let svg = SvgRenderer::default().render(&same, &two_columns_on_color());
+    assert!(svg.contains(r#"aria-label="Lines, x is year, y is life, color by country""#),
         "{}", &svg[..svg.find('>').unwrap_or(0)]);
 }
 
