@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: fc96b447}
+gog-translation: {lang: ko, source: channels.qmd, commit: b7a6d815}
 ---
 
 # 채널과 범례
@@ -410,6 +410,17 @@ data(nightingale) + line + x(month) + y(deaths) +
 
 이제 색으로는 선의 원인을, pattern으로는 해를 구별할 수 있고, 두 채널에 범례가 하나씩 그려집니다. 파란 실선은 1854-55에 병으로 죽은 군인의 수를 나타내며, 1855년 1월에 2,761명까지 올라갑니다. 파란 점선은 1855-56에 병으로 죽은 군인의 수를 나타내며, 1855년 6월에 802명으로 가장 높습니다.
 
+점(point)에서는 선(line)에서 `pattern`이 하는 일을 `shape`가 합니다. gog는 점(point)에 `pattern`을 쓴 문장을 거부하므로, 해는 `shape`로 나타냅니다.
+
+```{r}
+data(nightingale) + point + x(month) + y(deaths) +
+  color(cause) + shape(period)
+```
+
+*"nightingale 데이터에서: point, x는 month, y는 deaths, color는 cause별, shape는 period별."*
+
+점의 색은 원인을, 모양은 해를 나타냅니다. Period 범례에서 원은 1854-55이고 사각형은 1855-56입니다.
+
 원인마다 두 해의 사망자 합계를 비교하려면 막대(bar)를 씁니다. `x(cause)`와 `color(period)`를 쓰면, `sum`이 해마다 12개월의 사망자 수를 더하고 `dodge`가 두 해의 막대를 옆으로 나란히 놓습니다.
 
 ```{r}
@@ -421,9 +432,27 @@ data(nightingale) + bar * sum * dodge + x(cause) + y(deaths) +
 
 이 그래프에서는 색이 해를 나타내며, 파랑은 1854-55, 주황은 1855-56입니다. 병으로 죽은 군인은 1854-55의 11,157명에서 1855-56의 3,319명으로 줄었습니다. 부상으로 죽은 군인은 772명에서 986명으로 늘었습니다.
 
-패싯(facet)을 쓰면 짝마다 패널(panel)을 따로 그릴 수 있습니다. `| facet(cause) / facet(period)`라고 써서 두 열에 따라 그래프를 여러 패널로 나누면 됩니다. 이렇게 패널이 가로세로로 늘어선 그래프는 여러 집단 장의 [두 열에 따라 행을 나눈다면?](cookbook/groups.qmd#what-if-two-columns-group-the-rows) 레시피에서 볼 수 있습니다.
+막대(bar)에서는 `pattern`이 막대의 면을 값마다 다르게 채우므로, 막대도 두 열에 따라 나눌 수 있습니다. `titanic` 데이터에는 타이태닉호에 탄 2,201명이 들어 있습니다. 행 하나는 등급, 성별, 나이, 살아남았는지가 모두 같은 사람들을 묶은 것이며, `n`은 그 사람 수입니다.
 
-짝마다 색이 따로 있어야 할 때도 있습니다. 이 예에서는 선 여섯 개에 색이 여섯 가지 필요합니다. 그럴 때는 gog와 함께 쓰는 프로그래밍 언어에서 데이터에 열을 하나 덧붙여 `Disease 1854-55`처럼 두 열의 값을 이어 붙인 값을 넣고, 그 열을 `color`에 연결합니다.
+```{r}
+#| echo: false
+peek(titanic)
+```
+
+`color(sex)`와 `pattern(survived)`를 쓰면, `dodge`가 등급마다 막대 네 개를 옆으로 나란히 놓습니다. `Female`과 `Yes`처럼 두 열의 값이 이루는 짝마다 막대가 하나씩입니다. `sum`은 막대마다 어른과 어린이의 수를 더합니다.
+
+```{r}
+data(titanic) + bar * sum * dodge + x(class) + y(n) +
+  color(sex) + pattern(survived)
+```
+
+*"titanic에서: sum과 dodge로 도출한 bar, x는 class, y는 n, color는 sex별, pattern은 survived별."*
+
+빗금이 없는 막대는 살아남은 사람의 수이고, 빗금 친 막대는 죽은 사람의 수입니다. 1등석에서는 여자 141명이 살아남았고 4명이 죽었습니다. 승무원 가운데에서는 남자 670명이 죽었으며, 이 막대가 그래프에서 가장 깁니다.
+
+`nightingale`의 선이라면, 패싯(facet)을 써서 원인과 해의 짝마다 패널(panel)을 따로 그릴 수 있습니다. `| facet(cause) / facet(period)`라고 써서 그래프를 여러 패널로 나누면 됩니다. 이렇게 패널이 가로세로로 늘어선 그래프는 여러 집단 장의 [두 열에 따라 행을 나눈다면?](cookbook/groups.qmd#what-if-two-columns-group-the-rows) 레시피에서 볼 수 있습니다.
+
+짝마다 색이 따로 있어야 할 때도 있습니다. 위의 `nightingale` 선 여섯 개에는 색이 여섯 가지 필요합니다. 그럴 때는 gog와 함께 쓰는 프로그래밍 언어에서 데이터에 열을 하나 덧붙여 `Disease 1854-55`처럼 두 열의 값을 이어 붙인 값을 넣고, 그 열을 `color`에 연결합니다.
 
 채널 하나에 두 열을 적은 문장은 gog가 거부합니다.
 
