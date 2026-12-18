@@ -1426,6 +1426,10 @@
       "weekday",
       "week"
     ],
+    "small_samples": [
+      "sample",
+      "value"
+    ],
     "species_means": [
       "species",
       "petal_length",
