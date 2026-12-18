@@ -40,7 +40,11 @@ JS_ALL_COLUMN_ARGS <- c("bounds", "partition", "flow", "layout", "cluster", "car
 # Every positional argument a column, every keyword a setting: `brush` takes
 # `at` by name only, so a second positional name is a second column (the book
 # shows that sentence refused), as `POSITIONAL_COLUMN_ATOMS` in `translate.py`.
-JS_POSITIONAL_COLUMN_ATOMS <- c("brush")
+# A channel is the same: `group(cause, period)` is refused as a second column in
+# every binding, and a scale written second is a string, never a name.
+JS_POSITIONAL_COLUMN_ATOMS <- c("brush", "x", "y", "z", "color", "colour", "size",
+                                "shape", "opacity", "label", "pattern", "group",
+                                "play")
 JS_PAIR_KEYWORDS <- c("lower", "upper", "start", "end")
 
 js_gaps <- new.env(parent = emptyenv())

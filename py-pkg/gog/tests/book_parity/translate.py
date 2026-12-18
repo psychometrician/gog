@@ -48,8 +48,14 @@ ALL_COLUMN_ARGS = {"bounds", "partition", "flow", "layout", "cluster", "card"}
 # Atoms whose every *positional* argument is a column, while their keywords are
 # settings. `brush` takes `at` by name only (2026-12-11), so a second positional
 # name is a second column, and the book shows that sentence refused: translated
-# as a bare `life`, its tab would fail on an undefined variable instead.
-POSITIONAL_COLUMN_ATOMS = {"brush"}
+# as a bare `life`, its tab would fail on an undefined variable instead. A channel
+# is the same since 2026-12-17: `group(cause, period)` is refused as a second
+# column in every binding, and a scale written second is a string, never a name.
+POSITIONAL_COLUMN_ATOMS = {
+    "brush",
+    "x", "y", "z", "color", "colour", "size", "shape", "opacity", "label",
+    "pattern", "group", "play",
+}
 
 # The exception to the exception: a *knob* on an atom whose other arguments are
 # all columns. `partition(city, mode, cross = TRUE)` names two columns and sets

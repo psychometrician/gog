@@ -598,6 +598,91 @@ country and leaves a `point` unchanged. gog prints a message naming the points
 it left unchanged ([A plot-scoped channel and the marks left
 unchanged](encoding-scope.qmd#a-plot-scoped-channel-and-the-marks-left-unchanged)).
 
+### Splitting by two columns {#splitting-by-two-columns}
+
+Sometimes the rows must be split by two columns, such as one line for each cause
+of death in each year of a war. A channel takes one column, so bind each column
+to a channel of its own. The rows then split by each pair of values, such as
+`Disease` in `1854-55`.
+
+The `nightingale` table counts the deaths in the British army during the Crimean
+War. It has one row for each month from April 1854 to March 1856 and each of
+three causes. Its `period` column says which year of the war a month belongs to:
+`1854-55` runs from April 1854 to March 1855, and `1855-56` from April 1855 to
+March 1856.
+
+```{r}
+#| echo: false
+peek(nightingale)
+```
+
+With `color(cause)` and `group(period)`, a `line` draws one line for each cause
+in each year:
+
+```{r}
+data(nightingale) + line + x(month) + y(deaths) +
+  color(cause) + group(period)
+```
+
+*"Given the nightingale table: lines, x is month, y is deaths, color by cause,
+grouped by period."*
+
+There are six lines, two for each cause, but only three colors.
+`group(period)` splits each cause into two years but draws both years alike, so
+the plot does not say which line is which year. To show the year too, bind
+`period` to a channel that draws a legend, such as `pattern`:
+
+```{r}
+data(nightingale) + line + x(month) + y(deaths) +
+  color(cause) + pattern(period)
+```
+
+*"Given the nightingale table: lines, x is month, y is deaths, color by cause,
+pattern by period."*
+
+Each line now has a color for its cause and a pattern for its year, and each
+channel has its own legend. The solid blue line, disease in 1854-55, rises to
+2,761 deaths in January 1855. The dashed blue line, disease in 1855-56, is
+highest in June 1855, with 802 deaths.
+
+To compare each cause's total in the two years, use bars. With `x(cause)` and
+`color(period)`, `sum` adds up the twelve months of each year, and `dodge` sets
+the two years' bars side by side:
+
+```{r}
+data(nightingale) + bar * sum * dodge + x(cause) + y(deaths) +
+  color(period)
+```
+
+*"Given the nightingale table: bars derived by sum and dodge, x is cause, y is
+deaths, color by period."*
+
+Here color shows the year: blue is 1854-55 and orange is 1855-56. The deaths
+from disease fell from 11,157 in 1854-55 to 3,319 in 1855-56. The deaths from
+wounds rose, from 772 to 986.
+
+A facet gives each pair a panel of its own: split the plot by both columns,
+with `| facet(cause) / facet(period)`. The Many groups chapter's section [What
+if two columns split the
+rows?](cookbook/groups.qmd#what-if-two-columns-group-the-rows) draws such a
+grid.
+
+Sometimes each pair needs a color of its own, six colors for the six lines here.
+In your host language, add a column to the table whose values combine the two,
+such as `Disease 1854-55`, and bind that column to `color`.
+
+Two columns in one channel are refused:
+
+```{r}
+#| error: true
+data(nightingale) + line + x(month) + y(deaths) +
+  group(cause, period)
+```
+
+The message names `period`, the second column in `group()`. It offers two ways
+to use `period`: a channel of its own, such as `color(period)`, or a split of
+the plot with `| facet(period)`.
+
 ## Multiple channels {#multiple-channels}
 
 Two positions and one refining channel carry three columns. A table usually has
@@ -1508,8 +1593,8 @@ as the section
 This chapter showed how a column becomes something you can see. `x`, `y` and
 `z` place a mark, and `color`, `size`, `shape`, `pattern` and `opacity` each show
 one more column, with a legend that decodes it. `group` splits the rows without a
-legend. A channel always takes a column, never a value, and a mark's geometry
-decides which channels it accepts. Palettes choose the colors: a categorical
+legend. A channel always takes one column, never a value, and two columns each
+take a channel of their own. A mark's geometry decides which channels it accepts. Palettes choose the colors: a categorical
 palette for categories, a sequential or diverging ramp for numbers, or colors you
 name yourself. A column of `TRUE` and `FALSE` is a categorical column with two
 categories, and a palette can name each one. A legend can be moved, named or
