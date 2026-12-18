@@ -131,7 +131,9 @@ gapminder 2007, x is gdp, y is life."*
 Each plot draws its own x axis, and both run from 0 to 50K. Europe's poorest
 country, Albania, has a GDP per person of about 5,900 dollars. Drawn alone, the
 histogram's axis starts near 6K. Here it starts at 0, because the two plots
-read `gdp` on one scale, fitted to both tables.
+read `gdp` on one scale, fitted to both tables. The scale is the same whichever
+plot comes first. In this arrangement, the world's values already include
+Europe's, so the axis is the one the scatter draws alone, from 0 to 50K.
 
 Now stack two plots that both read `gdp` on x. The `theme(height = 150)` on the
 first asks for 150 pixels of the arrangement's height:
