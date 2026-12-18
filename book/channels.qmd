@@ -645,6 +645,20 @@ channel has its own legend. The solid blue line, disease in 1854-55, rises to
 2,761 deaths in January 1855. The dashed blue line, disease in 1855-56, is
 highest in June 1855, with 802 deaths.
 
+On points, `shape` does what `pattern` does on a line. gog refuses `pattern` on
+a point, so `shape` shows the year:
+
+```{r}
+data(nightingale) + point + x(month) + y(deaths) +
+  color(cause) + shape(period)
+```
+
+*"Given the nightingale table: points, x is month, y is deaths, color by cause,
+shape by period."*
+
+Each point's color shows its cause, and its shape shows its year. In the Period
+legend, circles are 1854-55 and squares are 1855-56.
+
 To compare each cause's total in the two years, use bars. With `x(cause)` and
 `color(period)`, `sum` adds up the twelve months of each year, and `dodge` sets
 the two years' bars side by side:
@@ -661,13 +675,40 @@ Here color shows the year: blue is 1854-55 and orange is 1855-56. The deaths
 from disease fell from 11,157 in 1854-55 to 3,319 in 1855-56. The deaths from
 wounds rose, from 772 to 986.
 
-A facet gives each pair a panel of its own: split the plot by both columns,
-with `| facet(cause) / facet(period)`. The Many groups chapter's section [What
-if two columns split the
+On bars, `pattern` gives each bar a fill texture, so bars too can be split by two
+columns. The `titanic` table counts the 2,201 people aboard the Titanic. Each row
+is a group of people of one class, sex, age and survival, and `n` says how many
+people are in it:
+
+```{r}
+#| echo: false
+peek(titanic)
+```
+
+With `color(sex)` and `pattern(survived)`, `dodge` sets four bars side by side
+in each class, one for each pair of values, such as `Female` and `Yes`. `sum`
+adds up the adults and the children in each bar:
+
+```{r}
+data(titanic) + bar * sum * dodge + x(class) + y(n) +
+  color(sex) + pattern(survived)
+```
+
+*"Given titanic: bars derived by sum and dodge, x is class, y is n, color by sex,
+pattern by survived."*
+
+The solid bars count the people who survived, and the hatched bars count the
+people who died. In first class, 141 women survived and 4 died. In the crew, 670
+men died, the tallest bar in the plot.
+
+For the `nightingale` lines, a facet gives each pair of cause and period a
+panel of its own, with `| facet(cause) / facet(period)`. The Many groups
+chapter's section [What if two columns split the
 rows?](cookbook/groups.qmd#what-if-two-columns-group-the-rows) draws such a
 grid.
 
-Sometimes each pair needs a color of its own, six colors for the six lines here.
+Sometimes each pair needs a color of its own, six colors for the six
+`nightingale` lines above.
 In your host language, add a column to the table whose values combine the two,
 such as `Disease 1854-55`, and bind that column to `color`.
 
