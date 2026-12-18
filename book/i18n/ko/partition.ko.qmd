@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: partition.qmd, commit: 45fcbae2}
+gog-translation: {lang: ko, source: partition.qmd, commit: 06b2782d}
 ---
 
 # 부분으로 나눈 전체(partition)
@@ -197,7 +197,7 @@ gog가 그리기는 하지만, 이 데이터로 그린 이 그래프에는 뜻�
 
 ## 계층이 세 개 이상일 때 {#more-than-two-levels}
 
-이번에는 `titanic` 데이터로 누가 살아남았는지 알아봅니다. 이 데이터에는 네 범주형 열이 있습니다. Titanic호에 탄 2,201명을 등급, 성별, 나이(어린이인지 어른인지), 살아남았는지에 따라 나누어 센 데이터입니다.
+이번에는 `titanic` 데이터로 누가 살아남았는지 알아봅니다. 이 데이터에는 네 범주형 열이 있습니다. 타이태닉호에 탄 2,201명을 등급, 성별, 나이(어린이인지 어른인지), 살아남았는지에 따라 나누어 센 데이터입니다.
 
 ```{r}
 #| echo: false
@@ -275,6 +275,18 @@ data(titanic) + zone * partition(class, survived, cross = TRUE) * proportion +
 *"titanic에서: class와 survived로 교차해 나누는 partition과 proportion으로 도출한 zone, x는 n, color는 survived별, age별로 나눈 패널을 옆으로 나란히, sex별로 나눈 패널을 위아래로."*
 
 이제 패널 하나에는 나이 집단 하나, 성별 하나에 속하는 사람들만 들어 있고, 패널마다 mosaic plot의 계층은 두 개입니다. 그래서 패널마다 등급에 따라 살아남은 비율을 읽기 쉽습니다. 사람 수는 데이터에서 확인할 수 있습니다. 2등석에서는 어른 남자 168명 가운데 14명이 살아남았고, 남자 어린이 11명은 모두 살아남았습니다. 패널 왼쪽의 이름은 그 패널에서 1등석 칸의 높이에 맞춰 적힙니다. 1등석의 어린이는 모두 살아남았으므로, 두 어린이 패널에는 Yes만 적힙니다. 반면 이 그래프에서는 여자와 남자를 비교하기가 어렵습니다. 여자와 남자가 위아래로 서로 다른 패널에 있고, 한 등급의 세로줄도 패널마다 폭이 다르기 때문입니다. 그러니 가장 비교하고 싶은 열은 `partition` 안에 적고, 나머지 열로는 `facet()`으로 그래프를 나누십시오.
+
+등급(class)과 성별(sex)처럼 두 계층으로 폭을 나누고 싶을 때가 있습니다. 그러면 등급마다 여자와 남자가 나란히 놓입니다. mosaic plot 하나에서는 계층이 늘 폭과 높이를 번갈아 나누므로, 이웃한 두 계층이 함께 폭을 나누는 일은 없습니다. 두 계층으로 폭을 나누려면, 두 계층 가운데 앞의 것을 `|`로 패싯으로 그리십시오. 위의 그래프들이 `age`를 패싯으로 그린 것과 같습니다. 여기서는 `| facet(class)`가 등급마다 패널을 하나씩 만들고, 그 안에서 `partition(sex, survived, cross = TRUE)`가 sex로 폭을, survived로 높이를 나눕니다.
+
+```{r}
+data(titanic) + zone * partition(sex, survived, cross = TRUE) * proportion +
+  x(n) + color(survived) +
+  title("Class and sex along the width") | facet(class)
+```
+
+*"titanic에서: sex, survived로 교차해 나누는 partition과 proportion으로 도출한 zone, x는 n, color는 survived별, class별로 나눈 패널을 옆으로 나란히."*
+
+위의 `age` 그래프처럼, `* proportion`을 쓰면 패널마다 폭을 가득 채웁니다. 그래서 이 그래프에는 등급마다 살아남은 비율이 나타나지만, 승무원이 1등석보다 많았다는 사실은 나타나지 않습니다. 그리기 전에 gog와 함께 쓰는 프로그래밍 언어에서 `class`와 `sex`를 이어 붙여 `1st Female` 같은 값을 가진 열을 하나 만들고, 그 열을 `partition`에 계층 하나로 적을 수도 있습니다. 그러면 그 열의 값들이 폭을 한 번에 나눕니다. 값 사이의 틈은 모두 폭이 같으므로, 한 등급과 다음 등급 사이가 더 넓은 틈으로 갈라지지 않습니다.
 
 ## mosaic plot인가, icicle 차트인가, treemap인가 {#a-mosaic-or-a-treemap}
 

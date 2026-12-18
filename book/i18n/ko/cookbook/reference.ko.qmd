@@ -9,7 +9,7 @@ gog-translation: {lang: ko, source: cookbook/reference.qmd, commit: 06b2782d}
 source("../R/setup.R")
 ```
 
-값은 기준값(reference)보다 위에 있을까요, 아래에 있을까요? 또 기준값에서 얼마나 떨어져 있을까요? [범주 비교하기](comparing.qmd) 장에서는 12개 나라를 기대수명이 긴 순서대로 늘어놓았습니다. 이 장에서는 그 대신 나라마다 기대수명을 기준값 하나와 비교하는데, 기준값으로는 세계 중앙값을 씁니다. 출발점은 범주 비교하기 장에서 [Cleveland dot plot](comparing.qmd#what-if-the-differences-are-small)을 그린 문장(sentence)입니다. 이 문장에서 기본 단위(atom)를 한 번에 몇 개씩 바꾸어 나갑니다. 바꿀 때마다 그래프(plot)에 reference line이 하나 더해지거나, 이름이 따로 있는 그래프가 나옵니다. diverging lollipop chart, diverging bar chart, back-to-back bar chart가 그런 그래프입니다. 하나만 빼고 모든 그래프에는 같은 12개 나라가 나옵니다. gapminder 데이터(table)에 든 동아시아, 동남아시아, 남아시아의 나라들입니다. back-to-back bar chart에만 Titanic호에 탔던 사람들이 나오며, 이 그래프는 `titanic` 데이터로 그립니다. 끝으로, 범주형(categorical) 열(column)에 `blue_red` 색 램프(ramp)를 쓴 문장을 gog가 왜 거부(refusal)하는지 살펴봅니다.
+값은 기준값(reference)보다 위에 있을까요, 아래에 있을까요? 또 기준값에서 얼마나 떨어져 있을까요? [범주 비교하기](comparing.qmd) 장에서는 12개 나라를 기대수명이 긴 순서대로 늘어놓았습니다. 이 장에서는 그 대신 나라마다 기대수명을 기준값 하나와 비교하는데, 기준값으로는 세계 중앙값을 씁니다. 출발점은 범주 비교하기 장에서 [Cleveland dot plot](comparing.qmd#what-if-the-differences-are-small)을 그린 문장(sentence)입니다. 이 문장에서 기본 단위(atom)를 한 번에 몇 개씩 바꾸어 나갑니다. 바꿀 때마다 그래프(plot)에 reference line이 하나 더해지거나, 이름이 따로 있는 그래프가 나옵니다. diverging lollipop chart, diverging bar chart, back-to-back bar chart가 그런 그래프입니다. 하나만 빼고 모든 그래프에는 같은 12개 나라가 나옵니다. gapminder 데이터(table)에 든 동아시아, 동남아시아, 남아시아의 나라들입니다. back-to-back bar chart에만 타이태닉호에 탔던 사람들이 나오며, 이 그래프는 `titanic` 데이터로 그립니다. 끝으로, 범주형(categorical) 열(column)에 `blue_red` 색 램프(ramp)를 쓴 문장을 gog가 왜 거부(refusal)하는지 살펴봅니다.
 
 ## 세계 중앙값보다 기대수명이 긴 나라는 어디일까요? {#which-countries-live-longer-than-the-world-median}
 
@@ -177,7 +177,7 @@ Vietnam, Philippines, Thailand 세 나라는 중앙값의 반대쪽으로 한 �
 
 ## 0이 두 집단의 경계라면? {#what-if-zero-separates-two-groups}
 
-지금까지는 나라마다 그 나라의 값에 따라, 기준값의 어느 쪽에 그려질지가 정해졌습니다. 이번에는 막대를 어느 쪽에 그릴지를 집단에 따라 정합니다. 0을 경계로 삼아, 한 집단의 막대는 0의 오른쪽에, 다른 집단의 막대는 0의 왼쪽에 그립니다. 이런 그래프를 **back-to-back bar chart**라고 합니다. `titanic` 데이터에는 1912년에 침몰한 Titanic호에 탔던 사람들의 정보가 들어 있습니다. 행은 모두 32개로, `class`, `sex`, `age`, `survived`의 조합마다 하나씩 있습니다. `n` 열에는 그 조합에 해당하는 사람의 수가 들어 있습니다.
+지금까지는 나라마다 그 나라의 값에 따라, 기준값의 어느 쪽에 그려질지가 정해졌습니다. 이번에는 막대를 어느 쪽에 그릴지를 집단에 따라 정합니다. 0을 경계로 삼아, 한 집단의 막대는 0의 오른쪽에, 다른 집단의 막대는 0의 왼쪽에 그립니다. 이런 그래프를 **back-to-back bar chart**라고 합니다. `titanic` 데이터에는 1912년에 침몰한 타이태닉호에 탔던 사람들의 정보가 들어 있습니다. 행은 모두 32개로, `class`, `sex`, `age`, `survived`의 조합마다 하나씩 있습니다. `n` 열에는 그 조합에 해당하는 사람의 수가 들어 있습니다.
 
 ```{r}
 #| echo: false

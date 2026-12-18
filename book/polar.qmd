@@ -1153,11 +1153,11 @@ the rim is bare. A shallower partition of the same table puts its nodes in
 exactly the same places, because each node's width is decided by the leaves
 underneath it, and those did not change.
 
-Most of the names are upright. The four thinnest items, Subscriptions, Hobbies,
+Most of the names are horizontal. The four thinnest items, Subscriptions, Hobbies,
 Season ticket and Repairs, run along their radii, Transport and Eating out run
 along their arcs, and a few are drawn smaller, so every name fits inside its
 sector. The default is usually the best choice. `style(angle = 0)` keeps every
-name upright and at full size, but then Hobbies and Subscriptions overlap, and a
+name horizontal and at full size, but then Hobbies and Subscriptions overlap, and a
 few names run past their sectors. Any other angle turns every name by that
 angle.
 

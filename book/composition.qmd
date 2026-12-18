@@ -135,6 +135,30 @@ read `gdp` on one scale, fitted to both tables. The scale is the same whichever
 plot comes first. In this arrangement, the world's values already include
 Europe's, so the axis is the one the scatter draws alone, from 0 to 50K.
 
+Sometimes one table holds the lowest value and the other table holds the
+highest. The scale then runs from one to the other. The `asia_2007` table holds
+five Asian countries in 2007:
+
+```{r}
+#| echo: false
+peek(asia_2007)
+```
+
+```{r}
+(data(asia_2007) + point + x(gdp) + y(life)) |
+  (data(gm_europe) + point + x(gdp) + y(life))
+```
+
+*"Given Asia 2007: points, x is gdp, y is life; beside points from gapminder
+Europe, x is gdp, y is life."*
+
+India's GDP per person, about 2,500 dollars, is lower than that of any country
+in `gm_europe`. Norway's, about 49,400 dollars, is higher than that of any of
+the five Asian countries. Drawn alone, the Asian plot's last tick is 30K, and
+the European plot's axis starts just left of Albania. Here both `gdp` axes have
+ticks from 10K to 50K and room for India on the left, because the scale comes
+from both tables, not from either plot alone.
+
 Now stack two plots that both read `gdp` on x. The `theme(height = 150)` on the
 first asks for 150 pixels of the arrangement's height:
 

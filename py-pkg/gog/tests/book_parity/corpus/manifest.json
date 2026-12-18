@@ -10,7 +10,7 @@
   "chart-names": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "cluster": "66e168bfb5ec2f8d3bdd5607eb07ab771b170bc9cb943ed94a816170a83f2f80",
   "combinations": "cb88b1fabff079f6cc485e96b1964f3b8597da13805fbe069d5bb037e71d9e81",
-  "composition": "9e73cab354f1293e6740e1c990477dd2e14d38420c8edf39cb0f6bca6efb1560",
+  "composition": "f186130839ed9e3b244e44e54e1f441ef39b2604163b4925fb1861dce4a99de1",
   "cookbook/comparing": "df348c815b30b1d1976986cb303731c2e561e04cf80dbb68e8774cda7fac8bbf",
   "cookbook/groups": "91a4fdf8a3ef60d3f37929716a4a4f654c3d1dee65d2184b4471b7e9329d678d",
   "cookbook/one-variable": "185fde1178db96fb9fe1b9ff5461892032e9fe4ed1a8517e9f5068439e2c9ac2",
@@ -52,7 +52,7 @@
   "network": "ab5d3042f22d728d46d083f6d6df8ffdb935fd922da462b057773b2963e99061",
   "operators": "e7e264cb9d7ba24470ff05073aab94bfc72e289be6e12cef03cf1f76d727d208",
   "overlap": "18d03b929a389d54db4360d95a0ea94e2b3c77f1c8ee47707458c514416fbf43",
-  "partition": "a2ee62b0ec9bf3003000fee936b0c10c597aecca0e40d1fe5375e809a0b796e4",
+  "partition": "e87bb449cdc5ae6b2096fca12fc70c782e2892c79cba96cb14fa6cde3b602745",
   "parts/bindings": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "parts/cookbook": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "parts/letters": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -73,6 +73,6 @@
   "utilities": "b1ae658da300d855e534d5a409ab9ddbaa181300c4d4e794c9fe0b8c5c447149",
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
- "engine": "4a9357bb201676cdd13e69e0ba4efc350a8ba4274f80262957fa2bbdc6567227",
- "sentences": 1660
+ "engine": "b9c89ce3f26cb0da0be13a2c3145587bc5adcbe0ba1167cabcda93c61f5dcc4d",
+ "sentences": 1662
 }

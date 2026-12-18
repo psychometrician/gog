@@ -495,6 +495,31 @@ compare here: they are in separate panel rows, and a class's column has a
 different width in each. So write the columns you most want to compare inside
 `partition`, and split by the others with `facet()`.
 
+Sometimes you want two levels along the width, such as class and then sex, so
+that each class's women and men are next to each other. In one mosaic the
+levels always take turns, so two neighboring levels never both divide the
+width. To divide the width by two levels, make the first of them a facet with
+`|`, as the plots above did with `age`. Here `| facet(class)` gives each class
+a panel, and inside it `partition(sex, survived, cross = TRUE)` divides the
+width by sex and the height by survived:
+
+```{r}
+data(titanic) + zone * partition(sex, survived, cross = TRUE) * proportion +
+  x(n) + color(survived) +
+  title("Class and sex along the width") | facet(class)
+```
+
+*"Given titanic: zones derived by partition through sex and survived, crossed,
+and proportion, x is n, color by survived, split into panel columns by class."*
+
+As with `age` above, `* proportion` makes every panel fill its width. So the
+plot shows survival within each class, but not that the crew outnumbered first
+class. You can also join `class` and `sex` into one column in your host
+language before you draw, with values such as `1st Female`, and name that
+column in `partition` as one level. Its values then divide the width in one
+step. The gaps between them all have the same width, so no wider gap separates
+one class from the next.
+
 ## A mosaic, an icicle chart or a treemap? {#a-mosaic-or-a-treemap}
 
 This chapter has drawn two plots of parts inside parts, the mosaic and the
