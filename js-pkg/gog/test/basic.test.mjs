@@ -6018,6 +6018,18 @@ test("an expression in a channel is refused with direction", () => {
   assert.equal(`${col.gdp}`, "col.gdp");
 });
 
+// A second column in a channel is refused with direction: `group(col.continent,
+// col.country)` reached `scale` and was told only that a scale needs a string. It is
+// sent to a channel every mark takes, `color` (and `color` to `shape` on a point or
+// `pattern` on a line or a bar), or to a facet, and a scale's name in second place
+// still works. The same block runs in all four bindings.
+test("a second column in a channel is refused with direction", () => {
+  refuses(() => group(col.continent, col.country),
+    /`group\(\)` takes one column, so `col\.country` cannot come second[\s\S]*keep `group\(col\.continent\)` in the plot and give `col\.country` a channel of its own, such as `color\(col\.country\)`[\s\S]*`across\(plot, facet\(col\.country\)\)`/);
+  refuses(() => color(col.continent, col.era), /`shape\(col\.era\)` on a point, or `pattern\(col\.era\)` on a line/);
+  assert.equal(x(col.gdp, "log").fields.scale, "log");
+});
+
 // A blank numeric cell is a missing value: gog_table()'s reader read it as 0, and an
 // `NA` turned the column into text. R's read.csv, the reference, reads the empty cell
 // and `NA` as missing; a text column keeps its text. A cell of nothing but spaces is

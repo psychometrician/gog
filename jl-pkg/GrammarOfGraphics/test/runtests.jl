@@ -5481,6 +5481,25 @@ end
     @test_throws MethodError x(:gdp / 1000)
 end
 
+# A second column in a channel is refused with direction. `group(:continent, :country)`
+# was Julia's `MethodError` for a second positional argument. It is sent to a channel
+# every mark takes, `color` (and `color` to `shape` on a point or `pattern` on a line or
+# a bar), or to a facet; any other value written second is told that a setting is a
+# keyword. The same block runs in all four bindings.
+@testset "a second column in a channel is refused with direction" begin
+    said(f) = (try; f(); ""; catch e; e isa GogError ? sprint(showerror, e) : "not gog's: $(e)"; end)
+    text = said(() -> group(:continent, :country))
+    @test occursin("`group()` takes one column, so `:country` cannot come second", text)
+    @test occursin("keep `group(:continent)` and give `:country` a channel of its own, such as `color(:country)`", text)
+    @test occursin("`| facet(:country)`", text)
+    @test occursin("`shape(:era)` on a point, or `pattern(:era)` on a line",
+                   said(() -> color(:continent, :era)))
+    @test occursin("keep `x(:continent)` and give `:era`", said(() -> x(:continent, :era)))
+    @test occursin("keep `play(:year)` and give `:era`", said(() -> play(:year, :era)))
+    @test occursin("Its settings are keywords", said(() -> x(:gdp, "log")))
+    @test x(:gdp, scale = "log").fields[:scale] == "log"
+end
+
 # A blank numeric cell is a missing value: gog_table()'s reader turned a column of
 # numbers into text over one empty cell or one `NA`. R's read.csv, the reference, reads
 # both as missing; a text column keeps its text. A cell of nothing but spaces is blank
@@ -6328,7 +6347,9 @@ function argument_names(value)
         m.module === GrammarOfGraphics || continue
         positional = [String(a) for a in Base.method_argnames(m)[2:end]]
         keywords = [replace(String(k), r"\.\.\.$" => "") for k in Base.kwarg_decl(m)]
-        positional == ["field"] && keywords == ["kwargs"] && union!(found, CHANNEL_KEYWORDS)
+        # A channel's `args...` only catches a second column, to refuse it.
+        positional in (["field"], ["field", "args"]) && keywords == ["kwargs"] &&
+            union!(found, CHANNEL_KEYWORDS)
         for name in vcat(positional, keywords)
             isempty(name) || name in PLUMBING || push!(found, name)
         end

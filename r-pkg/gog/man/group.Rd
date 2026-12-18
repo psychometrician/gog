@@ -71,6 +71,11 @@ then draws one stroke for each group, and \code{stack} or \code{dodge} has
 groups to place.  Unlike \code{color()}, it draws every group the same way
 and adds no legend.
 }
+\details{
+It takes one column.  To split the rows by two, give the second a channel of
+its own: \code{group(country) + color(era)} draws one line for each country
+in each era.
+}
 \examples{
 # One line for each tree, all drawn in one color.
 p <- data(Orange) + line + x(age) + y(circumference) + group(Tree)

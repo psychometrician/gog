@@ -6268,6 +6268,28 @@ except GogError as refusal:
 ok("an expression in a channel is refused with direction")
 
 
+# --- A second column in a channel is refused with direction -------------------------------
+# `group(col.continent, col.country)` reached `scale` and was told only that a scale needs
+# a string. It is sent to a channel every mark takes, `color` (and `color` to `shape` on a
+# point or `pattern` on a line or a bar), or to a facet, and a scale's name in second
+# place still works. The same block runs in all four bindings.
+try:
+    group(col.continent, col.country)
+    raise AssertionError("a second column reached a channel")
+except GogError as refusal:
+    _said = str(refusal)
+    assert "`group()` takes one column, so `col.country` cannot come second" in _said, _said
+    assert "keep `group(col.continent)` and give `col.country` a channel of its own, such as `color(col.country)`" in _said, _said
+    assert "`| facet(col.country)`" in _said, _said
+try:
+    color(col.continent, col.era)
+    raise AssertionError("a second column reached `color()`")
+except GogError as refusal:
+    assert "`shape(col.era)` on a point, or `pattern(col.era)` on a line" in str(refusal), str(refusal)
+assert x(col.gdp, "log").fields["scale"] == "log"
+ok("a second column in a channel is refused with direction")
+
+
 # --- A polars Enum keeps its declared order ---------------------------------------------
 # polars declares an Enum's categories on its dtype and has no `.cat.categories`, so the
 # order was lost and the bars fell into row order without a word. (Python alone: polars

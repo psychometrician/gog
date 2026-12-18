@@ -73,6 +73,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   `jitter` on a `line`, a `step` or an `area` said only that the mark is one
   shape. Each now says that `area * stack` piles the groups as filled bands,
   as `line * dodge` already did.
+- **A second column in one channel is refused with a way to use it.**
+  `group(continent, country)` failed with R's "object 'country' not found",
+  with Python's and JavaScript's "`scale` needs a single string", and with
+  Julia's `MethodError`. Every channel and position now says that it takes one
+  column. It offers a channel of its own for the second column, such as
+  `color(country)` beside `group(continent)`, or a split of the plot into
+  panels with `facet(country)`. For a second column in `color()`, it offers
+  `shape()` on a point and `pattern()` on a line, a bar or a filled shape.
+  `group`'s help says how to split the rows by two columns.
 - **More refusals offer a sentence that draws.** Each of these offered a
   sentence that gog also refused:
   - `interval * density + x(continent) + y(life)` offered

@@ -4486,6 +4486,10 @@ export declare function colour(): never;
  * different. A transform runs within each group, and `stack` and `dodge` use
  * the groups to know which mark is which.
  *
+ * It takes one column. To split the rows by two, give the second a channel of
+ * its own: `group(col.country)` and `color(col.era)` in one plot draw one line
+ * for each country in each era.
+ *
  * @param {Column} field The column whose values name the groups.
  * @param {object} [options] Settings, by name.
  * @param {"linear"|"log"|"power"|"time"|"category"} [options.scale] Not taken: this

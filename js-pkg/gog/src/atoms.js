@@ -2792,9 +2792,34 @@ const CHANNEL_ARGS = ["field", "scale", "base", "limits", "tick_count", "speed",
                       "axis", "decimals", "short", "percent", "reverse", "exponent", "ticks",
                       "values"];
 
+// A channel takes one column. A second, as in `group(col.continent, col.country)`,
+// arrives where `scale` goes, and is answered as the column it is rather than as a
+// scale that is not a string. It goes to a channel of its own, which splits the rows
+// by the pair just as one column would, or to a facet. The offer is made before the
+// mark is known, so it names only what draws on every mark: `color`, which every mark
+// takes, and for `color` itself `shape` on a point and `pattern` on a line, a bar or a
+// filled shape. Both offers split by categories, as the reader means to; a numeric
+// column is answered by the engine, which says to store it as text.
+function checkSecondColumn(name, field, scale) {
+  if (!(scale instanceof Column)) return;
+  const first = field instanceof Column ? String(field) : "col.<column>";
+  const second = String(scale);
+  const own = name === "color"
+    ? `: \`shape(${second})\` on a point, or \`pattern(${second})\` on a line, a bar or a ` +
+      "filled shape"
+    : `, such as \`color(${second})\``;
+  throw new GogError(
+    `gog: \`${name}()\` takes one column, so \`${second}\` cannot come second, after ` +
+      `\`${first}\`. To split the rows by both, keep \`${name}(${first})\` in the plot and ` +
+      `give \`${second}\` a channel of its own${own}. Or split the plot into panels ` +
+      `with \`across(plot, facet(${second}))\`.`
+  );
+}
+
 function channelAtom(kind, name, raw, names = CHANNEL_ARGS) {
   const { field, scale, base, limits, tick_count: tickCount, speed, free, legend, axis,
     decimals, short, percent, reverse, exponent, ticks, values } = readArgs(raw, name, names);
+  checkSecondColumn(name, field, scale);
   return new Atom(kind, {
     field: columnName(field, name),
     scale: checkScale(scale),
@@ -3812,6 +3837,10 @@ export const opacity = scaledChannel("opacity");
  * rows too, and colors each group as well: use it when the groups should look
  * different. A transform runs within each group, and `stack` and `dodge` use
  * the groups to know which mark is which.
+ *
+ * It takes one column. To split the rows by two, give the second a channel of
+ * its own: `group(col.country)` and `color(col.era)` in one plot draw one line
+ * for each country in each era.
  *
  * @param {Column} field The column whose values name the groups.
  * @param {object} [options] Settings, by name.

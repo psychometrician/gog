@@ -1961,6 +1961,18 @@ SCALE_NAMES <- c("linear", "log", "power", "time", "category")
 # caller gets the error at the line that wrote it, and a misspelling never
 # reaches the wire as an enum serde cannot decode.
 check_scale <- function(scale) {
+  # `scale` is a channel's second argument, so a second column written there, as in
+  # `group(continent, country)`, arrives here as a bare name. R would evaluate it
+  # and say only "object 'country' not found", so a name that does not hold a
+  # scale's name is answered as the second column it is. Read from the calling
+  # channel's frame, since that is where the reader's own expression is.
+  given <- eval(quote(substitute(scale)), parent.frame())
+  if (is.name(given)) {
+    value <- tryCatch(scale, error = function(e) NULL)
+    if (!is.character(value) || length(value) != 1L) {
+      stop(second_column(given, parent.frame(), sys.call(sys.parent())), call. = FALSE)
+    }
+  }
   if (is.null(scale)) return(NULL)
   if (!is.character(scale) || length(scale) != 1L) {
     stop("gog: `scale = ` needs a single string, e.g. `x(gdp, scale = \"log\")`.",
@@ -1971,6 +1983,32 @@ check_scale <- function(scale) {
          paste0("\"", SCALE_NAMES, "\"", collapse = ", "), ".", call. = FALSE)
   }
   scale
+}
+
+# A channel takes one column. The second goes to a channel of its own, which splits
+# the rows by the pair just as one column would (a `line` with `group(a)` and
+# `color(b)` draws a line for each pair), or to a facet. The offer is made before
+# the mark is known, so it names only what draws on every mark: `color`, which
+# every mark takes, and for `color` itself `shape` on a point and `pattern` on a
+# line, a bar or a filled shape. Both offers split by categories, as the reader
+# means to; a numeric column is answered by the engine, which says to store it as
+# text.
+second_column <- function(given, frame, call) {
+  fn <- call[[1L]]
+  if (is.call(fn)) fn <- fn[[length(fn)]]
+  channel <- if (is.name(fn)) as.character(fn) else "color"
+  first <- paste(deparse(eval(quote(substitute(field)), frame)), collapse = "")
+  second <- as.character(given)
+  own <- if (channel == "color") {
+    paste0(": `shape(", second, ")` on a point, or `pattern(", second,
+           ")` on a line, a bar or a filled shape")
+  } else {
+    paste0(", such as `color(", second, ")`")
+  }
+  paste0("gog: `", channel, "()` takes one column, so `", second,
+         "` cannot come second, after `", first, "`. To split the rows by both, keep `",
+         channel, "(", first, ")` and give `", second, "` a channel of its own", own,
+         ". Or split the plot into panels with `| facet(", second, ")`.")
 }
 
 # The base is a plain number, not a name: `base = 2`, not `scale = "log2"`.
@@ -2854,6 +2892,10 @@ colour <- function(...) {
 #' then draws one stroke for each group, and \code{stack} or \code{dodge} has
 #' groups to place.  Unlike \code{color()}, it draws every group the same way
 #' and adds no legend.
+#'
+#' It takes one column.  To split the rows by two, give the second a channel of
+#' its own: \code{group(country) + color(era)} draws one line for each country
+#' in each era.
 #'
 #' @param field  Column to group by, as a bare name.
 #' @param legend  Not taken: `group` splits without encoding anything, so it

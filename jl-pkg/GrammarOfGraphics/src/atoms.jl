@@ -2711,6 +2711,7 @@ x(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count
   values = nothing) =
     position_atom(:coord_x, "x", field, scale, base, limits, tick_count, free, legend, speed,
                   axis, decimals, short, percent, reverse, exponent, ticks, values)
+x(field, args...; kwargs...) = check_second_column("x", field, args)
 
 """
     y(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
@@ -2741,6 +2742,7 @@ y(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count
   values = nothing) =
     position_atom(:coord_y, "y", field, scale, base, limits, tick_count, free, legend, speed,
                   axis, decimals, short, percent, reverse, exponent, ticks, values)
+y(field, args...; kwargs...) = check_second_column("y", field, args)
 
 """
     z(field; scale, base, exponent, limits, tick_count, ticks, free, legend, axis,
@@ -2774,6 +2776,7 @@ z(field = nothing; scale = nothing, base = nothing, limits = nothing, tick_count
   values = nothing) =
     position_atom(:coord_z, "z", field, scale, base, limits, tick_count, free, legend, speed,
                   axis, decimals, short, percent, reverse, exponent, ticks, values)
+z(field, args...; kwargs...) = check_second_column("z", field, args)
 
 # The four atoms that take an angle, each with its own call to show. JavaScript
 # has carried these examples since it was written and the other three did not,
@@ -3157,13 +3160,43 @@ const map = Atom(:coord_map, Dict{Symbol,Any}(:preserve => "area"),
 # Channels — they map a column, and earn a legend to decode it
 # ---------------------------------------------------------------------------
 
+# A channel takes one column. A second, as in `group(:continent, :country)`, was
+# Julia's `MethodError` for a second positional argument; it is answered as the
+# column it is. It goes to a channel of its own, which splits the rows by the pair
+# just as one column would, or to a facet. The offer is made before the mark is
+# known, so it names only what draws on every mark: `color`, which every mark takes,
+# and for `color` itself `shape` on a point and `pattern` on a line, a bar or a
+# filled shape. Both offers split by categories, as the reader means to; a numeric
+# column is answered by the engine, which says to store it as text. Anything else
+# written second is a setting without its name, since every setting is a keyword.
+function check_second_column(name::AbstractString, field, args)
+    isempty(args) && return nothing
+    second = first(args)
+    if second isa Symbol
+        f = field isa Symbol ? ":$(field)" : ":<column>"
+        own = name == "color" ?
+            ": `shape(:$(second))` on a point, or `pattern(:$(second))` on a line, a bar " *
+            "or a filled shape" :
+            ", such as `color(:$(second))`"
+        throw(GogError("gog: `$(name)()` takes one column, so `:$(second)` cannot come " *
+                       "second, after `$(f)`. To split the rows by both, keep " *
+                       "`$(name)($(f))` and give `:$(second)` a channel of its own" *
+                       "$(own). Or split the plot into panels with `| facet(:$(second))`."))
+    end
+    throw(GogError("gog: `$(name)()` takes one column, and `$(repr(second))` came second. " *
+                   "Its settings are keywords, written with their names, such as " *
+                   "`scale = ` or `limits = `."))
+end
+
 scaled_channel(kind::Symbol, name::AbstractString) =
-    (field = nothing; kwargs...) -> channel_atom(kind, name, field; kwargs...)
+    (field = nothing, args...; kwargs...) ->
+        (check_second_column(name, field, args); channel_atom(kind, name, field; kwargs...))
 
 # The same parameters as a scaled channel; the name says which channels the engine
 # refuses a scale on, not which keywords the function takes.
 plain_channel(kind::Symbol, name::AbstractString) =
-    (field = nothing; kwargs...) -> channel_atom(kind, name, field; kwargs...)
+    (field = nothing, args...; kwargs...) ->
+        (check_second_column(name, field, args); channel_atom(kind, name, field; kwargs...))
 
 """
     color(field; scale, base, exponent, limits, tick_count, ticks, speed, free, legend, axis,
@@ -3370,6 +3403,9 @@ Split a layer into groups without coloring them.
 for each group, `stack` or `dodge` has groups to place, and a transform such as
 `mean` runs within each group. [`color`](@ref) splits the rows the same way, but
 `group` draws every group alike and adds no legend.
+
+It takes one column. To split the rows by two, give the second a channel of its
+own: `group(:country) + color(:era)` draws one line for each country in each era.
 
 # Arguments
 - `field`: the column to group by, as a symbol: `group(:tree)`.
@@ -3641,7 +3677,8 @@ p = data(trees) + point + x(:age) + y(:circumference) + play(:tree)
 q = data(trees) + point + x(:age) + y(:circumference) + play(:tree, speed = 2)
 ```
 """
-play(field = nothing; kwargs...) = channel_atom(:play, "play", field; kwargs...)
+play(field = nothing, args...; kwargs...) =
+    (check_second_column("play", field, args); channel_atom(:play, "play", field; kwargs...))
 
 # What `at` was given, and which of the two readings it is. One keyword rather
 # than two, because the *value* answers the question the way a column answers it

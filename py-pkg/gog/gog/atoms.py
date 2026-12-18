@@ -2380,6 +2380,32 @@ def _check_scale(scale: Optional[str]) -> Optional[str]:
     return scale
 
 
+def _check_second_column(name: str, field: Any, scale: Any) -> None:
+    """A channel takes one column. A second, as in `group(col.continent, col.country)`,
+    arrives where `scale` goes, and is answered as the column it is rather than as a
+    scale that is not a string. It goes to a channel of its own, which splits the rows
+    by the pair just as one column would, or to a facet. The offer is made before the
+    mark is known, so it names only what draws on every mark: `color`, which every mark
+    takes, and for `color` itself `shape` on a point and `pattern` on a line, a bar or a
+    filled shape. Both offers split by categories, as the reader means to; a numeric
+    column is answered by the engine, which says to store it as text."""
+    if not isinstance(scale, Column):
+        return
+    first = repr(field) if isinstance(field, Column) else "col.<column>"
+    second = repr(scale)
+    if name == "color":
+        own = (f": `shape({second})` on a point, or `pattern({second})` on a line, a bar "
+               f"or a filled shape")
+    else:
+        own = f", such as `color({second})`"
+    raise GogError(
+        f"gog: `{name}()` takes one column, so `{second}` cannot come second, after "
+        f"`{first}`. To split the rows by both, keep `{name}({first})` and give "
+        f"`{second}` a channel of its own{own}. Or split the plot into panels with "
+        f"`| facet({second})`."
+    )
+
+
 def _check_base(base: Optional[float]) -> Optional[float]:
     if base is None:
         return None
@@ -2726,6 +2752,7 @@ def _position(kind: str, name: str, field: Any, scale: Any, base: Any, limits: A
               speed: Any = None, axis: Any = None, decimals: Any = None,
               short: Any = None, percent: Any = None, reverse: Any = None,
               exponent: Any = None, ticks: Any = None, values: Any = None) -> Atom:
+    _check_second_column(name, field, scale)
     return Atom(
         kind,
         field=column_name(field, name),
@@ -2755,6 +2782,7 @@ def _channel(kind: str, field: Any, scale: Any = None, base: Any = None, limits:
     """A channel with every parameter a binding can carry, each checked for shape
     and forwarded: the engine decides where one means nothing, and says so in the
     same words in all four bindings, where Python would only raise `TypeError`."""
+    _check_second_column(kind, field, scale)
     return Atom(
         kind,
         field=column_name(field, kind),
@@ -3978,6 +4006,10 @@ def group(field: Optional[Column] = None, scale: Optional[str] = None, base: Opt
     Unlike `color()`, it draws every group the same way and adds no legend.
     Use `color()` when the groups should also look different; it splits the
     rows as well.
+
+    It takes one column. To split the rows by two, give the second a channel of
+    its own: `group(col.country) + color(col.era)` draws one line for each
+    country in each era.
 
     Parameters
     ----------

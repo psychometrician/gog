@@ -9078,6 +9078,28 @@ local({
 })
 
 # ---------------------------------------------------------------------------
+# A second column in a channel is refused with direction. `group(continent,
+# country)` reached `scale`, where R said only "object 'country' not found". It is
+# sent to a channel every mark takes, `color` (and `color` to `shape` on a point or
+# `pattern` on a line or a bar), or to a facet, and a variable holding a scale's
+# name still works in that place. The same block runs in all four bindings.
+# ---------------------------------------------------------------------------
+local({
+  said <- tryCatch({ group(continent, country); "" }, error = function(e) conditionMessage(e))
+  if (!grepl("`group()` takes one column, so `country` cannot come second", said, fixed = TRUE) ||
+      !grepl("keep `group(continent)` and give `country` a channel of its own, such as `color(country)`", said, fixed = TRUE) ||
+      !grepl("`| facet(country)`", said, fixed = TRUE))
+    stop("FAIL: a second column in a channel should be refused with direction: ", said)
+  said <- tryCatch({ color(continent, era); "" }, error = function(e) conditionMessage(e))
+  if (!grepl("`shape(era)` on a point, or `pattern(era)` on a line", said, fixed = TRUE))
+    stop("FAIL: a second column in `color()` should be sent to `shape()` or `pattern()`: ", said)
+  kind <- "log"
+  if (!identical(x(gdp, kind)$scale, "log") || !identical(x(gdp, "log")$scale, "log"))
+    stop("FAIL: a scale's name in second place should still be a scale")
+  cat("PASS: a second column in a channel is refused with direction\n")
+})
+
+# ---------------------------------------------------------------------------
 # Messages that pointed the wrong way point at a spelling that draws: the
 # missing-value drop says it reaches every layer of its table, a density on the
 # axis it draws is sent to the axis it reads, a border on a flow's bands is sent
