@@ -181,7 +181,7 @@ part of the sentence that changes.
 | `hue="continent"` in `histplot()` | `data(df) + bar * bin + x(col.life) + color(col.continent) + style(opacity=0.5)`. seaborn's default, `multiple="layer"`, draws each group's bars over the others, at an opacity of 0.5. `bar * bin * stack`, `bar * bin * dodge` and `bar * bin * stack(share=True)` match `multiple="stack"`, `"dodge"` and `"fill"` |
 | `stat="density"`; `stat="probability"` | `data(df) + bar * bin * density + x(col.life)`; `bar * bin * proportion` |
 | `stat="percent"` | `data(df) + bar * bin * proportion + x(col.life) + y(col.proportion, percent=True)` |
-| `kde=True` in `histplot()` | `data(df) + bar * bin * density + line * density + x(col.life)`: the bars and the curve both have an area of 1, so they share the `y` axis. seaborn instead multiplies its curve by the number of rows and the bin width, so the curve follows the counts |
+| `kde=True` in `histplot()` | `data(df) + bar * bin * density + line * density + x(col.life)`: the bars and the curve both have an area of 1, so they share the `y` axis. seaborn instead multiplies its curve by the number of rows and the bin width, so the curve is drawn on the same scale as the count bars |
 | `element="step"` in `histplot()` | `data(df) + step * bin + x(col.life)` |
 | `log_scale=True` in `histplot()` | `data(df) + bar * bin + x(col.gdp, scale="log")`: in both, the bins are cut on the logarithms |
 | `sns.kdeplot(df, x="life")` | `data(df) + line * density + x(col.life)`. Both curves run three bandwidths past the smallest and the largest value. seaborn chooses the bandwidth by Scott's rule and gog by Silverman's rule, so the two curves differ a little. `bw_adjust=2` is `density(adjust=2)` ([Choosing the bandwidth](counting.qmd#choosing-the-bandwidth)) |
@@ -201,7 +201,7 @@ part of the sentence that changes.
 | `sns.pointplot(df, x="continent", y="life")` | `data(df) + x(col.continent) + y(col.life) + interval * confidence + style(caps=False) + line * mean`: a dot at each mean, its 95% confidence interval with no caps, and a line that joins the means |
 | `sns.boxplot(df, x="continent", y="life")` | `data(df) + box + x(col.continent) + y(col.life)` |
 | `hue=` in `boxplot()` | `box * dodge`, with the column on `color()` |
-| `hue=` in `violinplot()` | gog refuses `dodge` on violins: `dodge` sets side by side bars, boxes, whiskers and points, and a violin is a `ribbon`. Draw the groups' violins over one another with `style(opacity=0.5)`, or give each group its own panel with `| facet()` |
+| `hue=` in `violinplot()` | gog refuses `dodge` on violins: `dodge` sets bars, boxes, whiskers and points side by side, and a violin is drawn with `ribbon`, which it does not move. Draw the groups' violins over one another with `style(opacity=0.5)`, or give each group its own panel with `| facet()` |
 | `sns.violinplot(df, x="continent", y="life")` | `data(df) + ribbon * density(compare="shape") + x(col.continent) + y(col.life)`. seaborn's violins have equal areas, which `compare="shape"` gives, while gog's default makes each area grow with its number of rows. seaborn's violins run two bandwidths past each group's values, and each violin has its own bandwidth. gog's run three bandwidths, and all the violins share one bandwidth |
 | `inner="box"`, the default, which draws a small box inside each violin | `data(df) + x(col.continent) + y(col.life) + ribbon * density(compare="shape") + box + style(gap=0.9, color="dimgray")`: a narrow box layered over the violins |
 | `sns.stripplot(df, x="continent", y="life")` | `data(df) + point * jitter(0.5) + x(col.continent) + y(col.life)`. seaborn moves each point a random distance sideways, up to 0.1 of the space given to one category, each way. So the points land in new places each time the code runs, unless you set numpy's random seed. gog's `jitter` places them the same way every time, up to 0.2 of that space each way. `jitter(0.5)` halves that, to seaborn's width |
@@ -211,7 +211,7 @@ part of the sentence that changes.
 | `sns.lmplot(df, x="gdp", y="life", hue="continent")` | `data(df) + x(col.gdp) + y(col.life) + color(col.continent) + point + ribbon * straight_band + line * straight`: one line and one band for each continent. Oceania has two rows, and the message says a band needs at least 3. `col="continent"` in `lmplot()` is `| facet(col.continent)` here |
 | `sns.heatmap(gm.pivot_table(index="continent", columns="year", values="life"))` | `data(gm) + zone * mean + x(col.year) + y(col.continent) + color(col.life)`. `heatmap()` takes a wide table, one column for each year. gog reads the long table and computes each cell's mean itself. For the numbers in the cells, as `annot=True` writes them, compute the means first, then add `text + label(col.life)` |
 | `cmap="RdBu_r", center=0` in `heatmap()` | `palette("blue_red")`, with `limits=` on `color()` running as far below 0 as above it, as in `color(col.change, limits=[-40, 40])` |
-| `sns.clustermap(table)` | three plots: the tiles, drawn by `zone`, with a tree above them and a tree to their right, each drawn by `path * cluster` ([The clustered heatmap](cluster.qmd#the-clustered-heatmap)). The tiles take their order from the trees. `clustermap()` draws the second tree on the left. Like `clustermap()`, `cluster` measures Euclidean distances and joins the branches at their average distance |
+| `sns.clustermap(table)` | three plots: the tiles, drawn by `zone`, with a tree above them and a tree to their right, each drawn by `path * cluster` ([The clustered heatmap](cluster.qmd#the-clustered-heatmap)). The tiles take their order from the trees. `clustermap()` draws the tree that is on the right here on the left. Like `clustermap()`, `cluster` measures Euclidean distances and joins the branches at their average distance |
 | `sns.jointplot(df, x="gdp", y="life")` | three plots joined as `top / (main | right)` ([The marginal plot](composition.qmd#the-marginal-plot)) |
 | `sns.pairplot(df)` | a grid of plots joined with `|` and `/` ([The scatterplot matrix](composition.qmd#the-scatterplot-matrix)) |
 | `sns.FacetGrid(df, col="continent", row="year")`, then `.map()` | `| facet(col.continent) / facet(col.year)`, after the sentence for one panel |
@@ -340,7 +340,7 @@ Most of the rows above follow from ten differences in how gog works.
 
 matplotlib or seaborn still draws each of these, in the same notebook and from
 the same table. The gaps are sorted into three tables by reason, because the
-reason tells you whether a gap is final. The appendix [Coverage, both
+reason tells you whether gog may draw it later. The appendix [Coverage, both
 directions](coverage.qmd) sorts ggplot2's gaps by reason too, and gives the
 decisions in full.
 
@@ -354,7 +354,7 @@ what to write instead.
 | `ax.twinx()`, `ax.secondary_yaxis()` | A second `y` axis is two coordinate spaces drawn in one panel. Put each measure in its own panel with `facet`, or draw both as layers on one axis when they share a unit |
 | `ax.set_xlim()` used to zoom in | Zooming changes how you look at a plot, not what the plot says, so gog has no word for it. Use the zoom buttons under a plot in the web edition. `limits` removes rows, which is a different act |
 | `ax.axline((0, 0), slope=1)`, a line from a slope and an intercept | A line from a slope is a function of `x`, not a column of the table. Compute its `y` at a few values of `x` in Python, and draw those rows with `line`. For the least-squares line of the data, write `line * straight` |
-| `OffsetImage`, `AnnotationBbox`, `fig.figimage()`: a picture placed on a plot | A picture placed on a plot is drawn, not mapped from a table. A sentence has to mean the same thing at any size, in a facet and on a globe. A note at a place in the data is a mark over a small table |
+| `OffsetImage`, `AnnotationBbox`, `fig.figimage()`: a picture placed on a plot | A picture placed on a plot is not mapped from a table. A sentence has to mean the same thing at any size, in a facet and on a globe. A note at a place in the data is a mark over a small table |
 | Your own Artist, or your own seaborn.objects `Mark` | gog decides how each of its words combines with every other. It cannot decide that for a mark you write yourself. Build the plot from the words that exist |
 | mathtext, as in `r"$\alpha^2$"` | That notation belongs to one library. Write the characters themselves, as in `"α²"`, which every language and every output can show |
 | `LassoSelector` from `matplotlib.widgets`, a selection of any shape | A selection is written in the sentence, and a free shape cannot be written as a few numbers. `brush` selects ranges |
