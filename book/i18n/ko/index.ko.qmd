@@ -18,7 +18,7 @@
 # place the two would still differ: Quarto's long format writes "July 5, 2026",
 # and `%d` alone writes "July 05, 2026".
 date-modified: "`r d <- Sys.Date(); paste0(format(d, '%Y'), '년 ', as.integer(format(d, '%m')), '월 ', as.integer(format(d, '%d')), '일')`"
-gog-translation: {lang: ko, source: index.qmd, commit: 78ad328d}
+gog-translation: {lang: ko, source: index.qmd, commit: 3e616a81}
 ---
 
 # 머리말 {.unnumbered}
@@ -559,7 +559,7 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
 제1부 앞에 있는 [시작하기](getting-started.qmd) 장은 R, Python, Julia, JavaScript를 처음 쓰는
 사람을 위한 것입니다. 이 장에서는 언어와 편집기를 준비하고, 첫 그래프를 그려 봅니다.
 
-제6부 뒤에는 부록 일곱 개가 이어집니다.
+제6부 뒤에는 부록 여덟 개가 이어집니다.
 
 - [어휘 카드](kernel-card.qmd): 어휘 전체를 한 페이지에 정리했습니다.
 - [도우미 함수](utilities.qmd): 문법에 속하지는 않지만 함께 쓰는 몇 가지 함수를
@@ -573,7 +573,9 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
 - [matplotlib과 seaborn 표현집](phrasebook-matplotlib.qmd): matplotlib, seaborn,
   pandas 코드를 gog로 옮긴 표현을 모았습니다.
 - [지원 범위: 양쪽에서 비교하기](coverage.qmd): gog와 ggplot2 가운데 한쪽만 그릴 수 있는
-  것을 모아 두었습니다. 이 부록으로 책이 끝납니다.
+  것을 모아 두었습니다.
+- [지원 범위: matplotlib, seaborn과 비교하기](coverage-matplotlib.qmd): 같은 비교를
+  matplotlib, seaborn, pandas와 했습니다. 이 부록으로 책이 끝납니다.
 
 이 책의 코드는 R로 썼지만, [Python](bindings/python.qmd),
 [Julia](bindings/julia.qmd), [JavaScript](bindings/javascript.qmd)에서도 같은 문장을

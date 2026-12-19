@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: coverage.qmd, commit: 9eb205a6}
+gog-translation: {lang: ko, source: coverage.qmd, commit: 3e616a81}
 ---
 
 # 지원 범위: 양쪽에서 비교하기
@@ -13,7 +13,7 @@ source("R/setup.R")
 
 아래 표에는 모두 ggplot2에서 어떻게 하는지 적은 세로줄이 있습니다. 이 세로줄의 내용은 이 책에서 테스트할 수 없으므로, 어디에서 언제 읽은 것인지 밝혀 둡니다. 출처는 2026-07-26에 읽은 ggplot2 4.0.3의 함수 목록입니다 [@wickham2026ggplot2pkg]. 이 책은 일부러 ggplot2 없이 만들 수 있게 해 두었으므로, 책을 만들 때 ggplot2를 실행하는 일은 없습니다. 이와 달리 이 페이지의 그래프는 책을 만들 때마다 gog가 직접 그립니다. 뒤에서 보여 드릴 거부(refusal) 하나도 마찬가지로, 책을 만들 때마다 gog가 그 문장을 실제로 거부합니다.
 
-첫째 목록에는 gog로는 할 수 있지만 ggplot2로는 할 수 없는 것을 모았는데, 항목이 몇 개 되지 않습니다. 둘째 목록에는 ggplot2로는 그리지만 gog로는 그리지 않는 것을 모았는데, 훨씬 깁니다. 둘째 목록의 항목은 gog에 없는 이유에 따라 네 종류로 나뉘며, 그 가운데 세 종류는 따져 보고 정해 둔 것입니다. 이 부록의 뒷부분에서는 함수 목록을 비교할 때 다루지 않은 ggplot2의 확장 패키지(extension package)와 gog를 비교하고, 확장 패키지로 그리는 그래프 다섯 개를 gog로 그려 봅니다. 이 그래프에 쓰는 데이터(table)는 R, Python, Julia, JavaScript처럼 gog를 불러 쓰는 프로그래밍 언어에서 계산했습니다. 이런 언어를 gog와 함께 쓰는 언어(host language)라고 합니다.
+첫째 목록에는 gog로는 할 수 있지만 ggplot2로는 할 수 없는 것을 모았는데, 항목이 몇 개 되지 않습니다. 둘째 목록에는 ggplot2로는 그리지만 gog로는 그리지 않는 것을 모았는데, 훨씬 깁니다. 둘째 목록의 항목은 gog에 없는 이유에 따라 네 종류로 나뉘며, 그 가운데 세 종류는 따져 보고 정해 둔 것입니다. 이 부록의 뒷부분에서는 함수 목록을 비교할 때 다루지 않은 ggplot2의 확장 패키지(extension package)와 gog를 비교하고, 확장 패키지로 그리는 그래프 다섯 개를 gog로 그려 봅니다. 이 그래프에 쓰는 데이터(table)는 R, Python, Julia, JavaScript처럼 gog를 불러 쓰는 프로그래밍 언어에서 계산했습니다. 이런 언어를 gog와 함께 쓰는 언어(host language)라고 합니다. [지원 범위: matplotlib, seaborn과 비교하기](coverage-matplotlib.qmd) 부록에서는 같은 방법으로 gog를 matplotlib, seaborn, pandas와 비교합니다.
 
 ## gog에는 있고 ggplot2에는 없는 것 {#what-gog-does-that-ggplot2-does-not}
 

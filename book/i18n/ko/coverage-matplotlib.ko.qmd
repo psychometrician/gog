@@ -1,0 +1,171 @@
+---
+gog-translation: {lang: ko, source: coverage-matplotlib.qmd, commit: 9d5673b0}
+---
+
+# 지원 범위: matplotlib, seaborn과 비교하기
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+[matplotlib과 seaborn 표현집](phrasebook-matplotlib.qmd) 부록에서는 matplotlib과 seaborn으로 그리던 그래프(plot)를 gog로는 어떻게 쓰는지 알아봅니다. 이 부록은 그보다 앞선 질문을 다룹니다. 그런 그래프를 애초에 gog로 그릴 수 있을까요? 이 질문에 답하려고 matplotlib에서는 Axes와 3차원 도구 모음(3-D toolkit)의 메서드(method) 가운데 그래프를 그리는 메서드를 모두 gog의 어휘(kernel)와 하나하나 비교했습니다. seaborn에서 그래프를 그리는 함수와 seaborn.objects 인터페이스, pandas의 `plot` 메서드와 `pandas.plotting`의 함수도 같은 방법으로 비교했습니다. 그 결과 길이가 크게 다른 목록 두 개와, gog와 matplotlib, seaborn이 동작하는 방식의 차이를 정리한 표 하나가 나왔습니다.
+
+아래 표에는 모두 matplotlib과 seaborn에서 어떻게 하는지 적은 세로줄이 있습니다. 이 세로줄의 코드는 matplotlib 3.11.2, seaborn 0.13.2, pandas 3.1.2에서 쓰는 코드이며, 2026-12-19에 확인했습니다 [@hunter2007matplotlib; @waskom2021seaborn]. 이 코드는 이 페이지를 쓸 때 모두 이 버전으로 실행해 보았습니다. 하지만 책을 만들 때는 이 코드를 실행하지 않으므로, 그 뒤에 나온 버전에서는 다르게 동작할 수도 있습니다. 이와 달리 이 페이지의 그래프는 책을 만들 때마다 gog가 직접 그립니다.
+
+첫째 목록에는 gog로는 그리지만 matplotlib과 seaborn으로는 그리지 않는 것을 모았는데, 항목이 몇 개 되지 않습니다. 둘째 목록에는 matplotlib과 seaborn으로는 그리지만 gog로는 그리지 않는 것을 모았는데, 첫째 목록보다 깁니다. 둘째 목록의 항목은 gog에 없는 이유에 따라 네 종류로 나뉘며, 그 가운데 세 종류는 따져 보고 정해 둔 것입니다.
+
+## matplotlib과 seaborn에 함수가 없는 그래프 {#plots-with-no-function-in-matplotlib-or-seaborn}
+
+이 부분의 그래프를 그리는 함수는 matplotlib에도 seaborn에도 없습니다. Python에서 이런 그래프를 그리려면 그래프마다 따로 있는 패키지를 써야 하는데, 패키지마다 쓰는 함수가 다릅니다. 이런 패키지를 쓰지 않으면 도형을 직접 계산해서 하나하나 놓아야 합니다. gog에서는 이런 그래프도 scatter plot을 그릴 때와 같은 꼴의 문장(sentence)으로 쓰며, 단어가 한두 개 더 들어갈 뿐입니다. 그 밖에 gog로 그리는 그래프는 모두 matplotlib과 seaborn으로도 그릴 수 있습니다. 함수 하나로 그리기도 하고 함수 몇 개를 호출해 그리기도 하며, 정할 수 있는 설정은 대개 matplotlib과 seaborn 쪽이 더 많습니다.
+
+### 나무 구조, 네트워크, 흐름 {#trees-networks-and-flows}
+
+treemap에서는 직사각형 하나를 나누어 행(row)마다 구역(region)을 하나씩 둡니다. 그래서 구역의 넓이를 보면 그 행이 전체에서 얼마만큼을 차지하는지 알 수 있습니다. matplotlib에는 treemap을 그리는 함수가 없습니다. squarify 패키지가 직사각형마다 위치와 크기를 계산하면, matplotlib은 그 결과대로 직사각형을 그립니다. gog에서 `nest()`는 `polar()`와 마찬가지로 공간(space)입니다. `x(continent)`로 대륙마다 구역을 하나씩 정하고, `y(population)`으로 그 구역 안에서 나라마다 차지하는 넓이를 정합니다.
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+data(gapminder_2007) + bar + x(continent) + y(population) + color(continent) +
+  nest() + title("Each country inside its continent")
+```
+
+*"gapminder 2007에서: bar, x는 continent, y는 population, color는 continent별, nest 공간에서."*
+
+gog에는 나무 구조, 네트워크, 흐름을 나타내는 다른 그래프를 그리는 단어도 있습니다. icicle 차트, sunburst, mosaic plot은 `zone * partition`으로 그립니다([부분으로 나눈 전체(partition)](partition.qmd) 장). node-link diagram은 `network()` 공간에서 `edge` 마크(mark)로 그립니다([네트워크(network)](network.qmd) 장). alluvial diagram, Sankey diagram, arc diagram, chord diagram은 `ribbon * flow`로 그립니다([흐름(flow)](flow.qmd) 장). Python에서는 mosaic plot을 statsmodels로, 네트워크를 networkx로 그리는데, 두 패키지는 쓰는 함수가 저마다 다릅니다. matplotlib에도 `Sankey` 클래스(class)가 있지만, 이 클래스로 그리는 Sankey diagram은 종류가 다릅니다. 이 그래프에서는 한 과정의 단계마다 들어오는 화살표와 나가는 화살표를 그리며, 단계는 여러분이 하나씩 추가합니다.
+
+### 겹친 레이블 떼어 놓기 {#labels-moved-apart}
+
+matplotlib은 레이블(label)을 여러분이 정한 곳에 그대로 적으므로, 가까이 있는 점의 레이블은 서로 겹칩니다. adjustText 패키지는 레이블을 다 그린 다음 서로 떨어지도록 옮깁니다. gog에서 `repel`은 `jitter`, `dodge`, `stack`과 함께 겹침 조정(collision modifier) 네 가지 가운데 하나이므로, 평범한 `text` 마크에 붙여 씁니다(글자(text) 장의 [`repel`](marks/text.qmd#repel-moving-labels-off-each-other) 부분).
+
+```{r}
+#| echo: false
+peek(gm_europe)
+```
+
+```{r}
+data(gm_europe) + point + style(color = "#9e9e9e") +
+  text * repel + x(gdp) + y(life) + label(country) +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("Thirty labels, moved apart")
+```
+
+*"gapminder Europe에서: point 그리고 또 repel로 도출한 text, x는 gdp, y는 life, label은 country별."*
+
+### 지구본 {#a-globe}
+
+matplotlib에는 `aitoff`, `hammer`, `lambert`, `mollweide`의 네 가지 지도 투영법(projection)이 들어 있습니다. 하지만 나라의 윤곽선은 들어 있지 않고, 지구본을 그리는 기능도 없습니다. Cartopy 패키지를 쓰면 나라의 윤곽선도, 지구본도 그릴 수 있습니다. gog에서는 지도도 공간이며, `globe()`를 쓰면 gog가 그래프를 구 위에 그립니다. `world_borders`는 이 책에서 쓰는 데이터(table)로, 나라마다 윤곽선을 따라 놓인 점이 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(world_borders)
+```
+
+```{r}
+data(world_borders) + zone + x(lon) + y(lat) + group(piece) +
+  color(continent) + globe(turn = 20, tilt = 20) +
+  title("Each country, filled by its continent")
+```
+
+*"world borders에서: zone, x는 lon, y는 lat, piece별로 묶음, color는 continent별, globe 공간에서."*
+
+이 책의 웹판에서는 지구본을 끌어서(drag) 돌려 보십시오([지구본(globe)](globe.qmd) 장).
+
+### dot plot {#the-dot-plot}
+
+dot plot에서는 행마다 점을 하나씩 찍어, 그 행이 드는 구간(bin) 위에 쌓아 올립니다. 그래서 쌓인 점을 histogram처럼 읽으면서, 점을 하나하나 세어 볼 수도 있습니다. seaborn의 `swarmplot()`은 이와 다른 그래프를 그립니다. 값을 구간으로 나누지 않고, 점이 이웃한 점과 겹치지 않도록 하나하나 옮깁니다. gog에서는 dot plot을 `point * bin * stack`으로 그립니다(겹치는 마크 장의 [dot plot](overlap.qmd#the-dot-plot) 부분).
+
+```{r}
+data(gapminder_2007) + point * bin * stack + x(life) +
+  x_label("Life expectancy (years)") + title("One dot per country")
+```
+
+*"gapminder 2007에서: bin과 stack으로 도출한 point, x는 life."*
+
+## 없는 것이 아니라 다른 것 {#what-is-different-rather-than-missing}
+
+이 부분에서는 무엇을 그릴 수 있는지 비교하지 않습니다. 아래 표에는 패키지가 동작하는 방식의 차이를 가로줄마다 하나씩 적었습니다. 그래프 하나를 그리는 문장을 쓰면서 겪는 차이는 matplotlib과 seaborn 표현집의 [알아 둘 열 가지 차이](phrasebook-matplotlib.qmd#differences-to-expect) 부분에서 설명했으므로, 이 표에서는 뺐습니다.
+
+| | matplotlib과 seaborn | gog |
+|---|---|---|
+| 쓸 수 있는 언어 | Python | R, Python, Julia, JavaScript. 엔진은 하나이며, 어느 언어로 그려도 똑같은 SVG가 나옵니다 |
+| 포인터로 일부 행 선택하기 | `RectangleSelector` 같은 `matplotlib.widgets`의 위젯(widget). 위젯은 matplotlib이 대화형 백엔드(interactive backend)를 쓰고 Python이 실행되고 있는 동안 동작합니다. 대화형 백엔드로는 그래프를 새 창에 띄우는 백엔드와, 노트북(notebook)에서 쓰는 ipympl 등이 있습니다. PNG, SVG, PDF로 저장한 파일은 움직이지 않는 그림입니다 | `brush`는 문장에 적는 단어입니다. 선택은 그래프를 보여 주는 웹 페이지가 직접 처리하므로, 웹에 올린 페이지 뒤에서 Python이 실행되고 있지 않아도 됩니다. 문장에 적은 선택은 이 책의 PDF판에도 나타납니다([선택](selection.qmd) 장) |
+| 3차원 그래프 돌리기 | `projection="3d"`로 그린 그래프는 matplotlib이 대화형 백엔드를 쓰고 Python이 실행되고 있는 동안 포인터로 돌릴 수 있습니다. 저장한 파일에는 한 각도에서 본 모습만 남습니다 | `z`는 문장에 하나 더 적는 채널(channel)입니다. 웹 페이지에서는 Python을 실행하지 않아도 정육면체(cube)를 끌어서 돌릴 수 있습니다. 처음 보이는 각도는 문장에 `space(turn=, tilt=)`로 적습니다(정육면체 장의 [보는 각도](space.qmd#the-viewing-angle) 부분) |
+| 막대를 채우는 pattern | 호출할 때마다 `hatch=`를 적습니다. 한 번 호출해 그리는 막대마다 빗금을 다르게 하려면 빗금의 목록을 넘깁니다. seaborn에는 열(column)에 따라 빗금을 정하는 인수(argument)가 없습니다 | `pattern(col.continent)`는 열을 pattern 값에 매핑(mapping)합니다. `color`와 같은 열을 매핑하면 두 채널의 범례(legend)가 하나로 합쳐집니다(채널과 범례 장의 [`pattern`](channels.qmd#pattern) 부분) |
+| 애니메이션 | `FuncAnimation`은 프레임(frame)마다 여러분이 쓴 함수를 호출합니다. `to_jshtml()`은 프레임을 웹 페이지에 담고, `save()`는 프레임을 GIF나 동영상 파일로 저장합니다 | `play(col.year)`는 문장에 적는 단어 하나이며, 프레임은 웹 페이지에서 재생됩니다([재생(play)](play.qmd) 장). `save_gif()`로는 GIF 파일을 저장합니다 |
+| 등고선(contour) | 가로세로 일정한 간격으로 직접 계산해 둔 값에는 `contour()`와 `contourf()`를, 밀도에는 두 열을 넘긴 `kdeplot()`을 씁니다 | 변환(transform) 두 개. 잰 값에는 `contour`, 밀도에는 `density`를 쓰고, 둘 다 마크 세 개와 함께 씁니다. `path`는 선을 긋고, `zone`은 선과 선 사이를 칠하며, `surface`는 그 부분을 평평한 윗면(plateau)으로 올립니다 |
+| 로그 축(axis)에 그리는 평균 | seaborn은 로그를 취한 뒤에 평균을 계산하므로 기하평균(geometric mean)이 나옵니다. 값이 1, 10, 100이면 `barplot(log_scale=True)`는 높이가 10인 막대를 그립니다 | gog는 데이터의 단위 그대로 평균을 계산하므로, 같은 값으로 그린 막대의 높이는 37입니다 |
+
+## gog가 그리지 않는 것 {#what-gog-does-not-draw}
+
+아래에 있는 것은 gog로는 그리지 않지만, 같은 노트북에서 같은 데이터로 matplotlib이나 seaborn을 써서 그릴 수 있습니다. 이런 것을 gog가 그리지 않는 이유에 따라 표 네 개로 나누었습니다. 이유를 보면 앞으로 gog로 그릴 수 있게 될지 알 수 있기 때문입니다. 어떻게 하기로 정하고 그 결정을 적어 둔 것과, 아직 아무도 정하지 않은 것은 서로 다릅니다.
+
+### 거부하기로 정해 둔 것 {#refused-with-a-written-decision}
+
+아래 표에 있는 것은 gog로 그리지 않기로 정한 것입니다. 항목마다 그렇게 정한 내용을 적어 두었고, 그 대신 무엇을 쓰면 되는지도 함께 밝혀 두었습니다. 이런 결정의 바탕이 되는 법칙은 [설계 법칙](design-laws.qmd) 장에서 설명합니다.
+
+| matplotlib이나 seaborn에서 | 결정한 내용 |
+|---|---|
+| `ax.twinx()`, `ax.secondary_yaxis()` | 두 번째 `y` 축을 두면 패널(panel) 하나에 좌표 공간(coordinate space) 두 개를 그리게 됩니다. 측정 항목마다 `facet`으로 패널을 따로 그리거나, 두 측정 항목의 단위가 같다면 한 축을 함께 쓰는 레이어(layer) 두 개로 그리십시오 |
+| 확대하려고 쓰는 `ax.set_xlim()` | 확대하면 그래프를 보는 방법만 바뀔 뿐 그래프에 담긴 내용은 그대로이므로, gog에는 확대를 나타내는 단어가 없습니다. 이 책의 웹판에서는 그래프 아래에 있는 확대 버튼을 쓰십시오. `limits`는 행을 빼므로 확대와는 다릅니다 |
+| 기울기와 절편으로 직선을 긋는 `ax.axline((0, 0), slope=1)` | 기울기로 정한 직선은 데이터의 열에 든 값이 아니라 `x`의 함수입니다. Python에서 `x` 값 몇 개마다 직선의 `y`를 계산해 데이터로 만들고, 이 데이터를 `line`으로 그리십시오. 최소제곱법(least squares)으로 데이터에서 직선을 구하려면 `line * straight`라고 씁니다 |
+| 3차원 Axes에 쓰는 `ax.fill_between()` | band는 `x`를 따라 왼쪽에서 오른쪽으로 읽습니다. 그런데 정육면체를 돌리면 `x`가 페이지 안쪽을 향할 수도 있으므로, 정육면체에는 왼쪽에서 오른쪽이라는 방향이 없습니다. 정육면체에서는 band의 경계선을 `path`로 그리거나, band를 평면 그래프에 그리십시오 |
+| 그래프 위에 그림을 놓는 `OffsetImage`, `AnnotationBbox`, `fig.figimage()` | 그림의 위치와 크기는 열에서 읽지 않고 픽셀로 정합니다. 그래서 그래프의 크기를 바꾸거나, 패싯(facet)으로 나누거나, 지구본에 그리면 그림이 데이터 사이의 원래 자리에 놓이지 않습니다. 데이터의 한 위치에 주석(annotation)을 달려면, 그 위치를 담은 작은 데이터로 마크를 하나 더 그려 레이어로 겹치면 됩니다 |
+| 직접 만든 Artist, 또는 직접 만든 seaborn.objects의 `Mark`, `Stat`, `Move` | gog는 어휘의 단어마다 다른 모든 단어와 함께 쓸 때 어떻게 되는지를 정해 둡니다. 하지만 여러분이 새로 만든 단어는 다른 단어와 함께 쓸 때 어떻게 될지 gog가 정해 둘 수 없습니다. 이미 있는 단어로 그래프를 만드십시오 |
+| `r"$\alpha^2$"`처럼 쓰는 mathtext | gog는 여러분이 넘긴 문자를 레이블에 그대로 적으며, 그 안에 어떤 표기법이 있어도 해석하지 않습니다. `"α²"`처럼 원하는 문자를 직접 적으십시오. 이런 문자는 gog를 어느 프로그래밍 언어에서 쓰든, 그래프를 어떤 형식의 파일로 내보내든 그대로 나타납니다 |
+| 포인터로 그린 자유 도형(free shape)으로 선택하는 `matplotlib.widgets`의 `LassoSelector` | 선택은 문장에 적는데, 자유 도형은 숫자 몇 개로 적을 수 없으므로 gog에는 이를 나타내는 단어가 없습니다. `brush`로는 범위를 적습니다. 그래도 이 책의 웹판에서는 `brush`를 쓴 그래프에서 점 둘레에 자유 도형을 그려 선택할 수 있습니다([무리 둘레를 따라 그리기](selection.qmd#drawing-around-a-group) 부분) |
+
+### Python에서 할 일 {#pythons-job}
+
+아래 표에 있는 것은 그림이 아니라 계산입니다. pandas, numpy, scipy, statsmodels로 이런 계산을 이미 잘할 수 있으니, 계산은 Python에서 하십시오. 그다음 계산 결과를 담은 데이터를 gog로 그리면 됩니다.
+
+| matplotlib이나 seaborn에서 | 대신 하는 방법 |
+|---|---|
+| `regplot()`에 쓰는 `order=2`, `logistic=True`, `robust=True`와 `so.PolyFit()` | 모형을 적합한 다음, 일정한 간격으로 놓은 `x` 값마다 예측값을 구해 `line`으로 그립니다 |
+| `sns.residplot()` | 잔차(residual)를 계산해 `point`로 그리며, 0인 곳에는 `rule`을 긋습니다 |
+| seaborn의 부트스트랩(bootstrap) 신뢰구간을 그리는 `errorbar=("ci", 95)` | Python에서 행을 다시 뽑아 구간을 구하고, 구간의 양 끝을 두 열에 담은 뒤 `interval * bounds(col.low, col.high)`로 그립니다 |
+| `sns.heatmap(df.corr())` | 상관계수를 계산하고, 행마다 두 열의 짝이 하나씩 들어가도록 결과의 모양을 바꾼 뒤, `zone + x(col.var1) + y(col.var2) + color(col.r)`로 그립니다 |
+| 집단마다 그 집단에서 가장 큰 값으로 나누는 `so.Norm()` | pandas에서 `groupby()`와 `transform("max")`로 값마다 그 집단의 가장 큰 값으로 나눈 뒤, 그 결과를 담은 새 열을 그립니다 |
+| 가로세로 일정한 간격으로 놓이지 않은 점에 쓰는 `ax.tricontour()`, `ax.tripcolor()`, `ax.plot_trisurf()` | `scipy.interpolate.griddata()` 같은 함수로 가로세로 일정한 간격의 지점에 값을 보간(interpolation)한 뒤, `path * contour`, `zone`, `surface` 가운데 하나로 그립니다 |
+| 흩어진 점 사이에 삼각형을 그리는 `ax.triplot()` | `scipy.spatial.Delaunay`로 삼각형을 계산합니다. 삼각형마다 꼭짓점 세 개를 적고 첫 꼭짓점을 한 번 더 적어 네 행을 만든 뒤, `path + group(col.triangle)`로 그립니다 |
+| 등고선마다 그 선을 따라 숫자를 적는 `ax.clabel()` | 등고선은 Python에서 계산합니다. 예를 들어 matplotlib도 등고선을 계산할 때 쓰는 contourpy 패키지를 쓸 수 있습니다. 선은 `path + group(col.level)`로, 숫자는 `text`로 그립니다 |
+| `ax.streamplot()` | 유선(streamline)은 Python에서 하나씩 계산합니다. 유선을 따라 놓인 점마다 행을 하나씩 만든 뒤 `path + group(col.line)`으로 그립니다 |
+| `ax.psd()`, `ax.specgram()`, `ax.cohere()`를 비롯해 스펙트럼을 그리는 메서드와, 상관계수를 그리는 `ax.acorr()`, `ax.xcorr()` | numpy나 scipy로 스펙트럼이나 상관계수를 계산한 뒤, `line`, `interval`, `zone` 가운데 하나로 그립니다 |
+| `pandas.plotting`의 `lag_plot()`, `autocorrelation_plot()`, `bootstrap_plot()`, `andrews_curves()`, `radviz()` | pandas나 numpy로 시차(lag)만큼 밀어 놓은 열, 상관계수, 행을 다시 뽑아 구한 통계값, 곡선, 위치를 계산한 뒤, `point`나 `line`으로 그립니다 |
+
+### 없지만 방향은 정해 둔 것 {#missing-with-the-direction-already-settled}
+
+아래 표에 있는 것은 아직 gog로 그리지 않습니다. 하지만 항목마다 어떤 문장으로 그릴지는 이미 정해 두었고, 그 문장에는 문법에 이미 있는 단어만 씁니다.
+
+| matplotlib이나 seaborn에서 | gog에서는 |
+|---|---|
+| 평면 그래프에서 윤곽선을 마음대로 정해 안을 칠하는 `ax.fill()` | 경계선(boundary)을 점의 목록으로 적은 구역. 점마다 행이 하나씩 있습니다. `map()`과 `globe()`에서는 `zone + group(col.piece)`로 이런 구역을 그리며, 그 밖의 공간에서는 gog가 이 문장을 거부합니다. 평면 그래프에서도 새 마크를 만들지 않고 이 문장으로 그리기로 정해 두었습니다 |
+| `ax.quiver()`, `ax.barbs()` | 행마다 위치와 방향을 읽어 화살표를 하나씩 그린 그래프. 이런 화살표는 `point`처럼 행 하나에 하나씩 그리는 기호(glyph)이므로, 새 마크가 필요 없습니다. gog가 이 기호를 그릴 수 있게 될 때까지는, 화살표마다 시작점과 끝점을 두 행에 적고 `path + group(col.arrow) + style(arrow="end")`로 그리십시오. 이 문장은 평면 그래프에서도, 정육면체에서도 쓸 수 있습니다 |
+| 3차원 Axes에 쓰는 `ax.errorbar()` | 여러분이 이름을 적은 두 열 사이에 긋는 whisker. `z`와 함께 쓴 `interval * bounds`는 문법에 맞는 문장이지만, gog는 아직 이 문장으로 그래프를 그리지 않습니다. 정육면체에서도 `range`, `confidence`, `deviation`으로 구한 whisker는 그릴 수 있습니다 |
+
+### 넣을지 말지 정하지 않은 것 {#not-decided-either-way}
+
+아래 표에 있는 것은 넣을지 말지 어느 쪽으로도 정하지 않았습니다.
+
+| matplotlib이나 seaborn에서 | gog에 없는 것 |
+|---|---|
+| `ax.set_xticklabels()`, `FuncFormatter` | 눈금(tick)에 적을 글씨를 직접 정하기. `ticks`로는 눈금을 놓을 곳을 정하고, `percent`, `short`, `decimals`로는 숫자를 적는 방식을 정합니다 |
+| `ax.set_aspect("equal")` | `y`의 한 단위를 `x`의 한 단위와 같은 길이로 그리기. `theme(ratio=)`는 패널의 너비를 높이로 나눈 값을 정해 패널의 모양을 바꿀 뿐, 축에서 한 단위가 차지하는 길이는 정하지 않습니다 |
+| `ax.set_xscale("symlog")`, `"logit"`, `"asinh"`, `"function"` | `log`와 `power`가 아닌 척도(scale). `symlog`와 `asinh`는 0과 음수에도 쓸 수 있는데, gog는 로그 축에 0이나 음수를 놓은 문장을 거부합니다 |
+| `sns.boxenplot()` | letter-value plot. 분위수를 더 많이 보여 주려고 상자를 더 많이 그린 box plot입니다. box plot은 `box`로, 분포 전체는 `ribbon * density`로 그릴 수 있습니다 |
+| `ax.boxplot(notch=True)` | 상자마다 중앙값 둘레에 낸 홈. 이 홈을 노치(notch)라고 하며, 노치를 보면 중앙값의 신뢰구간을 알 수 있습니다 |
+| `sns.violinplot(split=True)` | violin 하나의 양쪽 절반에 두 집단을 나누어 그리기. `ribbon * density`에 `color()`를 쓰면 두 violin이 한 자리(slot)에 겹쳐 그려집니다. 둘 다 반투명해서 겹친 부분이 비쳐 보입니다 |
+| `so.Shift()`와, 범주 하나의 자리 안에 레이어를 나란히 놓기 | rain cloud plot처럼 half violin, box plot, 점을 한 자리 안에 나란히 놓기. gog에는 레이어 전체를 자리의 한쪽으로 옮기는 단어가 없습니다 |
+| `so.Dash()` | 행마다 자리를 가로지르는 짧은 선. `point`로 그릴 수 있는 기호는 일곱 가지인데, 그 가운데 선 모양은 없습니다 |
+| `ax.voxels()` | 정육면체 안에 그리는 속이 찬 직육면체로, 세 축 모두에서 양 끝이 정해져 있습니다. 이와 달리 `zone`을 정육면체의 바닥(floor)보다 위에 놓으면 세 축 모두에서 양 끝이 정해지지는 않으며, gog는 이런 zone을 그리지 않습니다 |
+| `bbox=`를 쓴 `ax.text()` | 글자만 적는 `text`가 아니라, 네모 안에 적은 글자. `style(border_size=)`로는 글씨 둘레에 테두리(halo)를 두를 뿐, 네모는 그리지 않습니다 |
+| `ax.inset_axes()`, `ax.indicate_inset_zoom()` | 다른 그래프의 패널 안에 넣은 그래프. 축에 `limits`를 정해 범위를 좁힌 그래프는 `|`로 이어 원래 그래프 옆에 놓을 수 있습니다 |
+
+## 찾는 그래프가 여기 없다면 {#if-your-plot-is-not-here}
+
+이 부록의 목록은 matplotlib, seaborn, pandas에서 뽑은 것이며, Python에서 그래프를 그리는 다른 패키지는 살펴보지 않았습니다. 그래서 Cartopy, networkx, plotly 같은 패키지로 그리는 그래프는 이 부록에 없을 수 있습니다.
+
+이름을 아는 그래프라면 [차트 이름 사전](chart-names.qmd) 부록에서 찾아보십시오. 이 사전에는 어떤 그래프를 gog로 그릴 수 있는지도 나옵니다. 이름이 아니라 질문으로 찾는다면 [쿡북](parts/cookbook.qmd)에서 시작하십시오.
