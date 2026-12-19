@@ -4515,6 +4515,12 @@ fn a_transform_written_twice_is_told_so_once() {
 /// built in many places, so this reads the source rather than the messages: every
 /// line outside comments and outside each file's tests, in every crate. A module's
 /// own `tests.rs` is tests from its first line, so it is not read at all.
+///
+/// R's vector, `c(...)`, is R's alone in the same way (ruled 2026-12-14): the
+/// refusal of `reverse` on a categorical color offered `palette(c(name =
+/// "tomato", …))` to every reader from 0.6.5, and the test bed's column for it
+/// was read past three times. So code quoted in a message, `` `c( `` or `(c(`,
+/// is refused here too.
 #[test]
 fn no_engine_message_spells_r_true_or_false() {
     fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
@@ -4553,13 +4559,16 @@ fn no_engine_message_spells_r_true_or_false() {
                 break;
             }
             let code = line.trim_start();
-            if !code.starts_with("//") && (word(code, "TRUE") || word(code, "FALSE")) {
+            if !code.starts_with("//") && (word(code, "TRUE") || word(code, "FALSE")
+                || code.contains("`c(") || code.contains("(c("))
+            {
                 found.push(format!("{}:{}: {code}", file.display(), n + 1));
             }
         }
     }
-    assert!(found.is_empty(), "an engine message spells R's TRUE or FALSE; say the \
-        setting in words, as in \"with its `share` set to true\":\n{}", found.join("\n"));
+    assert!(found.is_empty(), "an engine message spells R's TRUE, FALSE or c(...); say the \
+        setting in words, as in \"with its `share` set to true\", and name values in \
+        words, as in \"such as Asia as \\\"tomato\\\"\":\n{}", found.join("\n"));
 }
 
 /// **Every Unsupported refusal says the sentence is valid grammar** (ruled
