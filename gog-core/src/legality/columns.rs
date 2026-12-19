@@ -558,6 +558,91 @@ pub(super) fn written_for_other_rows(layer: &Layer, c: &str, field: &str) -> Opt
     None
 }
 
+/// **A position this layer reads from another layer, in a table without its
+/// column** (ruled 2026-12-18). A layer that names no `x`, `y` or `z` reads the one
+/// the plot or another layer wrote, and looks for that column in its own table. A
+/// coastline `path` on `world_borders` beside earthquakes on `quakes_fiji` read
+/// the earthquakes' `z(magnitude)`, and "check the spelling of `magnitude`" sent
+/// the reader after a typo that was not there: the name is right, in the other
+/// table. So the message says which layer wrote the column and which table this
+/// layer reads. The direction gives the layer a column of its own table, and in the
+/// cube, where the missing position is the height, the floor first, which needs
+/// none. Each is offered only where it draws.
+pub(super) fn borrowed_position(
+    spec: &PlotSpec, li: usize, data: &HashMap<String, DataFrame>, channel: &Channel, field: &str,
+) -> Option<String> {
+    let layer = spec.layers.get(li)?;
+    if !matches!(channel, Channel::X | Channel::Y | Channel::Z) || layer.encodings.contains_key(channel) {
+        return None;
+    }
+    fn table_of<'a>(spec: &'a PlotSpec, l: &'a Layer) -> Option<&'a str> {
+        l.data.as_deref().or(spec.data.as_deref())
+    }
+    let own = table_of(spec, layer)?;
+    let (from, source) = match spec.position(channel) {
+        Some(def) if def.field == field => ("the plot".to_string(), spec.data.as_deref()?),
+        Some(_) => return None,
+        None => {
+            let other = spec.layers.iter()
+                .find(|l| l.encodings.get(channel).is_some_and(|d| d.field == field))?;
+            (format!("the `{}` layer", mark_name(&other.mark)), table_of(spec, other)?)
+        }
+    };
+    // Spelled wrong everywhere, the spelling message is the right one.
+    if source == own || !data.get(source).is_some_and(|d| actual_type(d, field).is_some()) {
+        return None;
+    }
+    let c = channel_name(channel);
+    let m = mark_name(&layer.mark);
+    let mut message = format!(
+        "gog: the `{m}` layer names no `{c}`, so it reads `{c}({field})` from {from}. \
+         That column is in `{source}`, and this layer reads `{own}`, which has no \
+         `{field}`."
+    );
+    let with = |change: &dyn Fn(&mut Layer)| {
+        let mut trial = spec.clone();
+        change(&mut trial.layers[li]);
+        trial_draws(&trial, data).then(|| dodge_chain(&trial.layers[li], None))
+    };
+    let floor = (*channel == Channel::Z && matches!(spec.coord, CoordSpace::Space(_)))
+        .then(|| with(&|l: &mut Layer| l.transforms.push(Transform::Floor)))
+        .flatten();
+    // Whether some column of its own table draws there, tried on the first few.
+    // A position beside it borrowed the same way is filled too, with another
+    // number of the table, or the trial fails on that one: a `point` borrowing
+    // both `x` and `y` from a coastline needs both of its own.
+    let own_column = data.get(own).and_then(|d| d.column_names().take(8).find_map(|n| {
+        with(&|l: &mut Layer| {
+            l.encodings.insert(channel.clone(), ChannelDef::field(n));
+            for other in [Channel::X, Channel::Y, Channel::Z] {
+                let borrowed = !layer.encodings.contains_key(&other)
+                    && spec.position_for(layer, &other).is_some_and(|b| actual_type(d, &b.field).is_none());
+                if other == *channel || !borrowed {
+                    continue;
+                }
+                let used: Vec<String> = l.encodings.values().map(|e| e.field.clone()).collect();
+                if let Some(f) = d.column_names().find(|f| d.float_col(f).is_some() && !used.iter().any(|u| u == f)) {
+                    l.encodings.insert(other, ChannelDef::field(f));
+                }
+            }
+        })
+    }));
+    match (floor, own_column) {
+        (Some(chain), Some(_)) => message.push_str(&format!(
+            " Lay it on the cube's floor, which has no height: `{chain}`. Or give it a \
+             height from its own table: `{m} + {c}(<column>)`."
+        )),
+        (Some(chain), None) => message.push_str(&format!(
+            " Lay it on the cube's floor, which has no height: `{chain}`."
+        )),
+        (None, Some(_)) => message.push_str(&format!(
+            " Give it a column of its own table: `{m} + {c}(<column>)`."
+        )),
+        (None, None) => {}
+    }
+    Some(message)
+}
+
 /// **A count the chain turned into a share** (rule 1: a written name is never "not
 /// in the data"). `bin` writes `count`, and `proportion` turns each count into a
 /// share, so the rows drawn hold `proportion` and no `count`; `proportion` alone

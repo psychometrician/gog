@@ -2117,6 +2117,27 @@ fn path_statistic_offer(
     if draws(&line) {
         return plain;
     }
+    // A statistic that reads `y` in a sentence that names none (ruled 2026-12-18):
+    // `path * mean + x(continent)` was told "Use `line * mean`", which is refused for
+    // the same missing `y()`. So the offer names the axis, once a numeric column of
+    // the layer's own table on `y` is tried and draws, as a reader would fill it.
+    if spec.position_for(layer, &Channel::Y).is_none() {
+        let x = spec.position_for(layer, &Channel::X).map(|d| d.field.as_str());
+        let filled = layer.data.as_ref().or(spec.data.as_ref())
+            .and_then(|name| data.get(name))
+            .and_then(|df| df.column_names()
+                .find(|c| df.float_col(c).is_some() && Some(*c) != x)
+                .map(str::to_string));
+        if let Some(column) = filled {
+            let mut with_y = line.clone();
+            with_y.encodings.insert(Channel::Y, ChannelDef::field(column));
+            if draws(&with_y) {
+                return format!("Use `{} + y(<column>)`, which sorts by `x` and is the mark a \
+                                statistic is drawn on. `{listed}` reads the column on `y`, and \
+                                this plot names none.", dodge_chain(&line, None));
+            }
+        }
+    }
     // A count drawn on `y` leaves the reader's `y()` unread: `mean` reads it.
     if let Some(y) = spec.position_for(layer, &Channel::Y).map(|d| d.field.clone()) {
         if !crate::transform::has_reduction(&line.transforms) {

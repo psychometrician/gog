@@ -188,7 +188,32 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     `point * count` without `space()`, and now it keeps `space()`.
   - When `ribbon * count * floor` in the cube was refused, gog also printed a
     note that offered `ribbon * bin`. The note is gone.
+  - `path * mean + x(continent)`, with no `y()`, offered `line * mean`, which
+    is refused because it has no `y()` either. It now offers
+    `line * mean + y(<column>)`.
+  - A contour over rows that are a scatter, with no value named, such as
+    `path * contour + x(gdp) + y(life)`, offered to name the value on `color`,
+    or on `z` in the cube. A contour over a scatter is refused whatever value
+    it names. The message now says that the rows are a scatter rather than a
+    grid, and it offers `path * density`, `zone * density(levels = 6)` or, for
+    a `surface`, `surface * density + space()`.
+  - A flat `surface * contour` over a scatter, such as
+    `data(thermals) + surface * contour + x(east) + y(north) + color(altitude)`,
+    was offered the same contour drawn in the cube, which is refused there too.
+    It now offers `surface * density + x(east) + y(north) + space()`.
+  - `surface * contour + x(east) + y(north) + space()`, with no `z()`, was
+    also told to add `space()`, which the sentence already has. That second
+    message is gone.
 
+- **A layer that reads another layer's column is told so.** A layer that
+  leaves out a position, such as `z`, reads that position's column from
+  another layer. When its own table had no such column, gog said "Check the
+  spelling", though the name was spelled correctly. In
+  `data(world_borders) + path + x(lon) + y(lat) + group(piece) + data(quakes_fiji) + point + x(east) + y(north) + z(magnitude) + space()`,
+  the message now says that the `path` layer reads `z(magnitude)` from the
+  `point` layer, and that its table `world_borders` has no `magnitude`. It
+  offers `path * floor`, which lays the country outlines on the cube's floor,
+  or `z()` with a column of `world_borders`.
 - **Each plot in an arrangement shows its own cards.** On a web page, two plots
   in an arrangement that named the same columns on `x` and `y` could show the
   wrong card. If they read different tables, the pointer over one plot could

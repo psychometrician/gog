@@ -985,6 +985,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
                 out.push(Diagnostic {
                     kind: DiagnosticKind::Illegal,
                     message: written_for_other_rows(layer, c, field)
+                        .or_else(|| borrowed_position(spec, li, data, channel, field))
                         .or_else(|| replaced_by_a_share(spec, layer, df, &channel, field))
                         .or_else(|| share_not_written(spec, layer, df, &channel, field))
                         .unwrap_or_else(|| missing_column_message(c, m, field, &channel)),

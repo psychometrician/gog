@@ -389,6 +389,76 @@ fn contour_chain(layer: &Layer) -> String {
         .join(" * ")
 }
 
+/// What a contour's grid check reads apart: each facet panel, frame and group, and
+/// in the cube a category on `color`. One reading for the check and for an offer
+/// that would send a reader to it.
+fn grid_apart<'a>(spec: &'a PlotSpec, layer: &'a Layer, split_color: Option<&'a str>) -> Vec<&'a str> {
+    let facet = spec.facet.as_ref();
+    [
+        facet.and_then(|f| f.col.as_deref()),
+        facet.and_then(|f| f.row.as_deref()),
+        layer.encodings.get(&Channel::Play).map(|c| c.field.as_str()),
+        layer.encodings.get(&Channel::Group).map(|c| c.field.as_str()),
+        split_color,
+    ].into_iter().flatten().collect()
+}
+
+/// The key of row `i` under `apart`, as the grid check splits the rows.
+fn grid_key(df: &DataFrame, apart: &[&str], i: usize) -> String {
+    apart.iter().map(|f| match (df.str_col(f), df.float_col(f)) {
+        (Some(v), _) => v.get(i).cloned().unwrap_or_default(),
+        (_, Some(v)) => v.get(i).map(|x| x.to_bits().to_string()).unwrap_or_default(),
+        _ => String::new(),
+    }).collect::<Vec<_>>().join("\u{1f}")
+}
+
+/// The grids the rows make over (`xf`, `yf`), one for each key of `apart`. `None`
+/// when an axis is not a column of numbers in this table.
+fn grids_of(df: &DataFrame, xf: &str, yf: &str, apart: &[&str]) -> Option<Vec<crate::data::Lattice>> {
+    let (xc, yc) = (df.float_col(xf)?, df.float_col(yf)?);
+    let n = xc.len().min(yc.len());
+    let keys: Option<Vec<String>> = (!apart.is_empty())
+        .then(|| (0..n).map(|i| grid_key(df, apart, i)).collect());
+    Some(crate::data::split_rows(keys.as_deref(), n).iter()
+        .filter_map(|rows| crate::data::Lattice::of_rows(xc, yc, rows))
+        .collect())
+}
+
+/// Whether a contour over (`xf`, `yf`) would find its rows a scatter, with no
+/// complete cell to trace through: the grid check's refusal, asked before it.
+/// An offer of `color()` or `z()` to such a table was refused in turn (ruled
+/// 2026-12-18), so the offers ask this first.
+pub(super) fn contour_rows_are_a_scatter(
+    spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>, xf: &str, yf: &str,
+) -> bool {
+    let Some(df) = df.filter(|d| !d.is_empty()) else { return false };
+    grids_of(df, xf, yf, &grid_apart(spec, layer, None))
+        .is_some_and(|g| !g.is_empty() && g.iter().all(|l| l.faces().is_empty()))
+}
+
+/// What to offer for scattered rows instead of a contour: an estimate of where
+/// they are crowded, flat, on the cube's floor beside other layers, or as a
+/// surface alone in the cube. `measure` is the column the reader named for the
+/// contour to trace, which an estimate does not read.
+fn crowded_offer(spec: &PlotSpec, layer: &Layer, space: SpaceKind, measure: Option<&str>) -> String {
+    let flat = if layer.mark == Mark::Zone { "zone * density(levels = 6)" } else { "path * density" };
+    let without = |ch: &str| measure.map_or(String::new(), |m| format!(", with no `{ch}({m})`"));
+    // A written `space()` asks for the cube before a `z` makes one.
+    let cube = space == SpaceKind::Space || matches!(spec.coord, CoordSpace::Space(_));
+    // A sheet is offered the estimated sheet, flat or not: a flat `surface` is also
+    // told it needs the cube, and that message offers the same sentence.
+    if layer.mark == Mark::Surface {
+        format!("`surface * density + space()` estimates a field from them{}",
+                without(if cube { "z" } else { "color" }))
+    } else if !cube {
+        format!("`{flat}` estimates a field from them{}", without("color"))
+    } else if spec.layers.len() > 1 {
+        format!("`{flat} * floor` estimates a field from them and lays it on the cube's floor")
+    } else {
+        format!("`{flat}` estimates a field from them in a flat plot{}", without("z"))
+    }
+}
+
 /// Every way a `contour` can be written that draws nothing true (spec §5, ruled
 /// 2026-12-10): a mark with no reading of a level set, a missing axis, no value to
 /// trace or one that is not a number, a `color` in the cube that the lines cannot
@@ -490,15 +560,55 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         return;
     }
 
-    // 3. The value to trace: `z` in a cube, `color` in a plane.
-    let Some(measure) = contour_measure(spec, layer) else {
+    // 3. The grid's axes and rows, read before the value is asked for (ruled
+    //    2026-12-18): a sentence told to add `color()` was then refused for a
+    //    category on an axis, or for rows that make no grid. A surface on a globe
+    //    that names no value is its own refusal's (below).
+    let measure = contour_measure(spec, layer);
+    let globe_sheet = space == SpaceKind::Globe && layer.mark == Mark::Surface;
+    if let (Some(df), Some(xf), Some(yf), false) = (
+        df.filter(|d| !d.is_empty()),
+        spec.position_for(layer, &Channel::X).map(|d| d.field.as_str()),
+        spec.position_for(layer, &Channel::Y).map(|d| d.field.as_str()),
+        measure.is_none() && globe_sheet,
+    ) {
+        for f in [xf, yf] {
+            if df.str_col(f).is_some() {
+                // The tile plot is offered only where it is one: both axes categories.
+                let tiles = if df.str_col(xf).is_some() && df.str_col(yf).is_some() {
+                    format!(" To show the value in each pair of categories, `zone * mean + \
+                             x({xf}) + y({yf}) + color({})` colors each tile by it.",
+                            measure.unwrap_or("<column>"))
+                } else {
+                    String::new()
+                };
+                illegal(out, format!(
+                    "gog: `{c}` reads a grid of numbers, and `{f}` holds categories, so there is \
+                     nothing between two of its values for a line to cross. Give `{f}` a numeric \
+                     column.{tiles}"));
+                return;
+            }
+        }
+        if measure.is_none() && contour_rows_are_a_scatter(spec, layer, Some(df), xf, yf) {
+            illegal(out, format!(
+                "gog: `{c}` traces where a value the table measured at each (x, y) crosses \
+                 {levels}, and the rows of this table are a scatter rather than a grid. A contour \
+                 needs one row at each crossing, every `{xf}` value paired with every `{yf}` \
+                 value. To trace where scattered rows are crowded, {}.",
+                crowded_offer(spec, layer, space, None)));
+            return;
+        }
+    }
+
+    // 4. The value to trace: `z` in a cube, `color` in a plane.
+    let Some(measure) = measure else {
         // Named by what the sentence wrote: `space()` asks for a cube even before a
         // `z` makes one, and the cube's value is the height.
         let message = if space == SpaceKind::Space || matches!(spec.coord, CoordSpace::Space(_)) {
             format!("gog: `{c}` traces where a value the table measured at each (x, y) crosses \
                      {levels}, and in a cube that value is the height, which this plot does \
                      not name. Bind it: `+ z(<column>)`.")
-        } else if space == SpaceKind::Globe && layer.mark == Mark::Surface {
+        } else if globe_sheet {
             // A surface on a globe draws only a density's bands, and its own refusal
             // says so; offering `color()` here sent the reader to a sentence that
             // refusal then refused (ruled 2026-12-13).
@@ -531,23 +641,7 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         return;
     };
 
-    // 4. Numbers on the grid's axes and in the value.
-    for f in [xf, yf] {
-        if df.str_col(f).is_some() {
-            // The tile plot is offered only where it is one: both axes categories.
-            let tiles = if df.str_col(xf).is_some() && df.str_col(yf).is_some() {
-                format!(" To show the value in each pair of categories, `zone * mean + x({xf}) + \
-                         y({yf}) + color({measure})` colors each tile by it.")
-            } else {
-                String::new()
-            };
-            illegal(out, format!(
-                "gog: `{c}` reads a grid of numbers, and `{f}` holds categories, so there is \
-                 nothing between two of its values for a line to cross. Give `{f}` a numeric \
-                 column.{tiles}"));
-            return;
-        }
-    }
+    // 4b. A number in the value (the axes were read in 3).
     if df.str_col(measure).is_some() {
         illegal(out, format!(
             "gog: `{c}` traces where `{measure}` crosses {levels}, so it needs a number, and \
@@ -627,25 +721,9 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
     //    within each group, panel and frame, as a `surface` reads its sheet.
     let (Some(xc), Some(yc)) = (df.float_col(xf), df.float_col(yf)) else { return };
     let n = xc.len().min(yc.len());
-    let facet = spec.facet.as_ref();
-    let apart: Vec<&str> = [
-        facet.and_then(|f| f.col.as_deref()),
-        facet.and_then(|f| f.row.as_deref()),
-        layer.encodings.get(&Channel::Play).map(|c| c.field.as_str()),
-        layer.encodings.get(&Channel::Group).map(|c| c.field.as_str()),
-        split_color,
-    ].into_iter().flatten().collect();
-    let key = |i: usize| -> String {
-        apart.iter().map(|f| match (df.str_col(f), df.float_col(f)) {
-            (Some(v), _) => v.get(i).cloned().unwrap_or_default(),
-            (_, Some(v)) => v.get(i).map(|x| x.to_bits().to_string()).unwrap_or_default(),
-            _ => String::new(),
-        }).collect::<Vec<_>>().join("\u{1f}")
-    };
-    let keys: Option<Vec<String>> = (!apart.is_empty()).then(|| (0..n).map(key).collect());
-    let grids: Vec<crate::data::Lattice> = crate::data::split_rows(keys.as_deref(), n).iter()
-        .filter_map(|rows| crate::data::Lattice::of_rows(xc, yc, rows))
-        .collect();
+    let apart = grid_apart(spec, layer, split_color);
+    let key = |i: usize| grid_key(df, &apart, i);
+    let Some(grids) = grids_of(df, xf, yf, &apart) else { return };
     if grids.is_empty() {
         return;
     }
@@ -655,18 +733,7 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         // binding goes. In a cube beside other layers, the estimate lies on
         // the floor, as the reader's own `* floor` asked; a layer alone in a
         // cube draws flat, since a cube of floor layers only is refused.
-        let flat = if layer.mark == Mark::Zone { "zone * density(levels = 6)" } else { "path * density" };
-        let crowded = if space != SpaceKind::Space {
-            format!("`{flat}` estimates a field from them, with no `color({measure})`")
-        } else if spec.layers.len() > 1 {
-            format!("`{flat} * floor` estimates a field from them and lays it on the cube's floor")
-        } else if layer.mark == Mark::Surface {
-            format!("`surface * density + space()` estimates a field from them, with no \
-                     `z({measure})`")
-        } else {
-            format!("`{flat}` estimates a field from them in a flat plot, with no \
-                     `z({measure})`")
-        };
+        let crowded = crowded_offer(spec, layer, space, Some(measure));
         illegal(out, format!(
             "gog: `{c}` found no complete cell to trace a line through: the rows of this table \
              are a scatter rather than a grid. A contour needs one row at each crossing, every \

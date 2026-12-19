@@ -16298,6 +16298,124 @@ fn a_contour_traces_a_measured_grid_and_refuses_with_a_direction() {
         "on a `globe()` that value is named by `color`");
 }
 
+/// **Every refusal of a contour over scattered rows offers a sentence that draws**
+/// (ruled 2026-12-18). With no value named, a contour over a scatter was told to
+/// name one on `color` (or `z` in the cube), and then refused as a scatter: the
+/// offer was itself refused. It now says the rows are a scatter, and offers the
+/// density that estimates a field from them. Each offered sentence is checked here.
+#[test]
+fn a_contour_over_a_scatter_is_offered_only_sentences_that_draw() {
+    let scatter = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_float("x", vec![0.1, 1.7, 2.3, 3.9]).with_float("y", vec![0.4, 2.2, 1.1, 3.3])
+        .with_float("h", vec![1.0, 2.0, 3.0, 4.0]))]);
+    let fatal = |spec: &PlotSpec| check(spec, &scatter).into_iter().filter(Diagnostic::is_fatal)
+        .map(|d| d.message).collect::<Vec<_>>();
+    let flat = || PlotSpec::new().data("t").x("x").y("y");
+    let contour = |m: Mark| Layer::new(m).transform(Transform::Contour);
+    let six = || { let mut l = Layer::new(Mark::Zone).transform(Transform::Density);
+                   l.density = Some(crate::ir::DensitySpec { levels: Some(6), ..Default::default() }); l };
+    for (spec, says, offer) in [
+        (flat().layer(contour(Mark::Path)),
+         "To trace where scattered rows are crowded, `path * density` estimates a field from them.",
+         flat().layer(Layer::new(Mark::Path).transform(Transform::Density))),
+        (flat().layer(contour(Mark::Zone)),
+         "`zone * density(levels = 6)` estimates a field from them.",
+         flat().layer(six())),
+        // `space()` written and no `z`: the flat density, said to be flat.
+        (flat().coord(cube()).layer(contour(Mark::Path)),
+         "`path * density` estimates a field from them in a flat plot.",
+         flat().layer(Layer::new(Mark::Path).transform(Transform::Density))),
+    ] {
+        let r = fatal(&spec);
+        assert!(r.iter().any(|m| m.contains("the rows of this table are a scatter rather than a grid")
+            && m.contains(says)), "wanted {says:?}, got {r:?}");
+        assert!(r.iter().all(|m| !m.contains("color(<value>)") && !m.contains("z(<column>)")),
+            "offered a value the scatter refuses: {r:?}");
+        assert!(fatal(&offer).is_empty(), "the offer is refused: {:?}", fatal(&offer));
+    }
+    // A sheet traced over a scatter, measured on color: toward the estimated sheet.
+    let sheet = flat().layer(contour(Mark::Surface).encode(Channel::Color, "h"));
+    let r = fatal(&sheet);
+    assert!(r.iter().any(|m| m.contains("Estimate a field from them and add `space()`: \
+        `surface * density + x(x) + y(y) + space()`")), "{r:?}");
+    let offer = flat().coord(cube()).layer(Layer::new(Mark::Surface).transform(Transform::Density));
+    assert!(fatal(&offer).is_empty(), "the offer is refused: {:?}", fatal(&offer));
+    // With `space()` written and no `z`: toward the estimated sheet, said once.
+    let r = fatal(&flat().coord(cube()).layer(contour(Mark::Surface)));
+    assert!(r.iter().any(|m| m.contains("`surface * density + space()` estimates a field")), "{r:?}");
+    assert!(r.iter().all(|m| !m.contains("needs the cube")), "{r:?}");
+}
+
+/// **A contour with `space()` written and no height is told one thing** (ruled
+/// 2026-12-18): to bind the height. The sheet's "needs the cube" message beside it
+/// told the reader to add the `space()` the sentence already had.
+#[test]
+fn a_contour_in_a_written_cube_with_no_height_is_told_once() {
+    let d = grid_data(6, 6);
+    let spec = PlotSpec::new().data("t").x("x").y("y").coord(cube())
+        .layer(Layer::new(Mark::Surface).transform(Transform::Contour));
+    let r: Vec<_> = check(&spec, &d).into_iter().filter(Diagnostic::is_fatal).map(|m| m.message).collect();
+    assert_eq!(r.len(), 1, "{r:?}");
+    assert!(r[0].contains("+ z(<column>)"), "{r:?}");
+    let offer = grid_spec().coord(cube()).layer(Layer::new(Mark::Surface).transform(Transform::Contour));
+    assert!(!check(&offer, &d).iter().any(Diagnostic::is_fatal), "{:?}", msgs(&check(&offer, &d)));
+}
+
+/// **A statistic on a `path` with no `y` is offered a `line` that names one**
+/// (ruled 2026-12-18). `path * mean + x(continent)` was told "Use `line * mean`",
+/// which is refused for the same missing `y()`.
+#[test]
+fn a_path_statistic_with_no_y_is_offered_a_line_that_names_one() {
+    let spec = PlotSpec::new().data("t").x("continent")
+        .layer(Layer::new(Mark::Path).transform(Transform::Mean));
+    let d = check(&spec, &data());
+    assert!(d.iter().any(|m| m.is_fatal() && m.message.contains("Use `line * mean + y(<column>)`")),
+        "{:?}", msgs(&d));
+    assert!(d.iter().all(|m| !m.message.contains("Use `line * mean`,")), "{:?}", msgs(&d));
+    let offer = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Line).transform(Transform::Mean));
+    assert!(!check(&offer, &data()).iter().any(Diagnostic::is_fatal), "{:?}", msgs(&check(&offer, &data())));
+}
+
+/// **A position read from another layer's table is not called a misspelling**
+/// (ruled 2026-12-18). A layer that names no `x`, `y` or `z` reads the one another
+/// layer wrote, in its own table. A coastline beside earthquakes read their
+/// `z(magnitude)` and was told to check the spelling of a name that was right.
+#[test]
+fn a_position_borrowed_from_another_table_says_where_it_came_from() {
+    let tables = HashMap::from([
+        ("coast".to_string(), DataFrame::new()
+            .with_float("lon", vec![1.0, 2.0, 3.0]).with_float("lat", vec![1.0, 2.0, 1.5])),
+        ("quakes".to_string(), DataFrame::new()
+            .with_float("east", vec![1.5, 2.5, 2.0]).with_float("north", vec![1.2, 1.8, 1.4])
+            .with_float("magnitude", vec![4.0, 5.0, 6.0])),
+    ]);
+    let coast = Layer::new(Mark::Path).data("coast").encode(Channel::X, "lon").encode(Channel::Y, "lat");
+    let quakes = Layer::new(Mark::Point).data("quakes").encode(Channel::X, "east")
+        .encode(Channel::Y, "north");
+    let fatal = |spec: &PlotSpec| check(spec, &tables).into_iter().filter(Diagnostic::is_fatal)
+        .map(|d| d.message).collect::<Vec<_>>();
+    // In the cube: the height came from the points, and the floor needs none.
+    let cube_spec = PlotSpec::new().coord(cube()).layer(coast.clone())
+        .layer(quakes.clone().encode(Channel::Z, "magnitude"));
+    let r = fatal(&cube_spec);
+    assert!(r.iter().any(|m| m.contains("the `path` layer names no `z`, so it reads `z(magnitude)` \
+        from the `point` layer. That column is in `quakes`, and this layer reads `coast`")
+        && m.contains("`path * floor`")), "{r:?}");
+    assert!(r.iter().all(|m| !m.contains("Check the spelling")), "{r:?}");
+    let floor = PlotSpec::new().coord(cube()).layer(coast.clone().transform(Transform::Floor))
+        .layer(quakes.clone().encode(Channel::Z, "magnitude"));
+    assert!(fatal(&floor).is_empty(), "{:?}", fatal(&floor));
+    // Flat: points that name no position read the coastline's.
+    let flat = PlotSpec::new().layer(coast).layer(Layer::new(Mark::Point).data("quakes"));
+    let r = fatal(&flat);
+    assert!(r.iter().any(|m| m.contains("reads `x(lon)` from the `path` layer")
+        && m.contains("`point + x(<column>)`")), "{r:?}");
+    // Spelled wrong in its own table too, it is still a misspelling.
+    let typo = PlotSpec::new().data("quakes").x("magnitud").layer(Layer::new(Mark::Point).encode(Channel::Y, "north"));
+    assert!(fatal(&typo).iter().any(|m| m.contains("Check the spelling of `magnitud`")), "{:?}", fatal(&typo));
+}
+
 /// **A category on `color` splits a density's rings** (ruled 2026-12-11), on every
 /// mark that draws rings, flat and on the floor, as it splits a line: written on the
 /// layer or before the marks. Cells keep refusing it, each one measurement of one

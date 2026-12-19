@@ -328,6 +328,12 @@ pub(super) fn check_surface(
     {
         return;
     }
+    // A contour with `space()` written and no `z` is the contour check's alone
+    // (ruled 2026-12-18): it says to bind the height, and this message beside it
+    // told the reader to add the `space()` the sentence already had.
+    if layer.transforms.contains(&Transform::Contour) && matches!(spec.coord, CoordSpace::Space(_)) {
+        return;
+    }
     if space_of(spec) != SpaceKind::Space {
         // **The reader's own sentence, with `+ space()`** (ruled 2026-12-07). The
         // message offered `x(a) + y(b) + z(h)`, columns no table has, and dropped the
@@ -363,10 +369,21 @@ pub(super) fn check_surface(
         // flat contour names its value with `color`, and that column is the height.
         let reads_height = layer.transforms.contains(&Transform::Contour)
             || crate::transform::has_reduction(&layer.transforms);
+        // Rows that make no grid have no sheet to trace in the cube either (ruled
+        // 2026-12-18): `surface * contour` over a scatter was sent to the cube with
+        // `z()`, and refused there as a scatter. A density estimates the field.
+        let scattered = layer.transforms.contains(&Transform::Contour)
+            && spec.position_for(layer, &Channel::X).zip(spec.position_for(layer, &Channel::Y))
+                .is_some_and(|(xd, yd)| super::field::contour_rows_are_a_scatter(
+                    spec, layer, df, &xd.field, &yd.field));
         let fix = if written.is_empty() {
             format!("Bind the height and add `space()`: `surface + x({x}) + y({y}) + \
                      z(<column>) + space()`, or let a transform compute it: `surface * \
                      density + x({x}) + y({y}) + space()`")
+        } else if scattered {
+            format!("The rows of this table are a scatter rather than a grid, so a contour has \
+                     no sheet to trace there either. Estimate a field from them and add \
+                     `space()`: `surface * density + x({x}) + y({y}) + space()`")
         } else if reads_height {
             // Only a column of numbers is a height: `color(continent)` moved to `z`
             // is refused there as a mean of a category.
