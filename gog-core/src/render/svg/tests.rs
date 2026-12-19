@@ -3430,6 +3430,58 @@ fn a_label_naming_the_partitions_weight_prints_each_nodes_weight() {
     assert_eq!(draw(true, true, false), vec![1.0, 2.0, 2.0, 3.0], "`* proportion` moves the cells, not the values");
 }
 
+/// **A flat partition's names shrink to fit their cells** (ruled 2026-12-18), by
+/// the treemap's rule: a mosaic's counts in its narrow cells ran across the
+/// neighboring cells, while a treemap's and a sunburst's names kept to theirs.
+/// Here one column is a few pixels wide and one row a few pixels tall, and every
+/// name, nested or crossed, lies inside its own cell.
+#[test]
+fn a_flat_partitions_names_shrink_to_fit_their_cells() {
+    use crate::render::text::{estimate_cap_height, estimate_text_width};
+    let data = HashMap::from([(
+        "t".to_string(),
+        DataFrame::new()
+            .with_str("g", ["a", "a", "b", "b"].into_iter().map(String::from).collect())
+            .with_str("i", ["first long name", "second long name", "third long name",
+                            "fourth long name"].into_iter().map(String::from).collect())
+            .with_float("v", vec![2.0, 1.0, 600.0, 4.0]),
+    )]);
+    for cross in [true, false] {
+        let with = |mark: Mark| {
+            // As a binding sends it: the `partition` transform, crossed or not.
+            let l = Layer::new(mark).transform(Transform::Partition);
+            if cross { l.partition_crossed(&["g", "i"]) } else { l.partition(&["g", "i"]) }
+        };
+        let svg = SvgRenderer::default().render(&PlotSpec::new().data("t").x("v")
+            .layer(with(Mark::Zone)).layer(with(Mark::Text).encode(Channel::Label, "i")), &data);
+        let cells = zone_rects(&svg);
+        let mut group_fs = 0.0;
+        let mut names = 0;
+        for line in svg.lines() {
+            let attr = |k: &str| -> Option<f64> {
+                line.split(&format!(r#" {k}=""#)).nth(1)?.split('"').next()?.parse().ok()
+            };
+            if line.contains("<g ") && line.contains("text-anchor") {
+                group_fs = attr("font-size").unwrap_or(group_fs);
+            }
+            let Some(name) = line.split('>').nth(1).and_then(|t| t.split('<').next())
+                .filter(|t| t.ends_with("long name") && line.contains("<text")
+                    // The layer's names, not a mosaic's side names by its axes.
+                    && line.contains("fill-opacity")) else { continue };
+            names += 1;
+            let (x, y) = (attr("x").unwrap(), attr("y").unwrap());
+            let fs = attr("font-size").unwrap_or(group_fs);
+            let (w, h) = (estimate_text_width(name, fs), estimate_cap_height(fs));
+            // The written size is rounded to a tenth, so a tenth of slack.
+            let slack = 0.1 * w / fs.max(1e-9) + 0.1;
+            assert!(cells.iter().any(|&(cx, cy, cw, ch)| x - w / 2.0 >= cx - slack
+                && x + w / 2.0 <= cx + cw + slack && y - h >= cy - slack && y <= cy + ch + slack),
+                "cross = {cross}: `{name}` at ({x}, {y}), size {fs}, is not inside any cell: {cells:?}");
+        }
+        assert_eq!(names, 4, "cross = {cross}: every name is drawn");
+    }
+}
+
 /// **A crossed partition with nothing bound draws on its panel.** With neither
 /// position bound, the widths and the heights were handed one column name, the
 /// heights were overwritten by the widths, and the cells were drawn off the panel

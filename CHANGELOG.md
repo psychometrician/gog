@@ -142,6 +142,15 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   started outside the image. Names along the top now stay inside their panel,
   as a faceted mosaic's names along the bottom do. In the Partition chapter,
   one "Yes" moves a little to the right in two plots.
+- **A name or number that `text * partition()` writes on a flat plot stays
+  inside its rectangle.** It was written at full size, so a name in a narrow
+  rectangle, such as one of a mosaic's narrow cells, was printed over the
+  neighboring rectangles. A name that does not fit is now drawn smaller, at
+  the size that fits, as a treemap's names already were. Five plots in the
+  book change. In the Partition chapter: Millbrook's Bus or tram, three items
+  in the crossed budget, and the 4, the 13 and the 25 of the Titanic counts.
+  In the Zone chapter: Water in both icicle charts, and Subscriptions in the
+  one weighed on `y`.
 - **A long name at the left end of an axis stays on the image at
   `tick_angle = 0` too.** The left margin made room for the y axis's numbers
   and its label, but not for the first name along the x axis. In `bar +

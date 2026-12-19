@@ -361,6 +361,14 @@ impl SvgRenderer {
         // upright), moved (`nudge`) or placed (`repel`) is left as it was asked,
         // and so is a whole turn: the root at the center, or a ring at the middle
         // of its angle, as before the fit existed.
+        //
+        // **A flat partition's names shrink to fit their cells, by the treemap's
+        // rule** (ruled 2026-12-18): a name wider or taller than its cell is drawn
+        // at the size that fits, measured turned when the sentence turned it. The
+        // counts a mosaic prints in its narrow cells (`text * partition(…, cross =
+        // TRUE) + label(n)`) ran across the neighboring cells while a treemap's and
+        // a sunburst's names kept to theirs, the same name in a region drawn two
+        // ways. A moved or repelled name is left as it was asked, as in polar.
         let fitted: Option<Vec<(Option<f64>, f64)>> = match (polar, spans) {
             (Some(p), Some((starts, ends))) if st.angle.is_none() && !repel && st.nudge.is_none() => {
                 df.float_col(crate::transform::CELL_LOWER)
@@ -380,6 +388,23 @@ impl SvgRenderer {
                         fit_turn(p, &wedge, bx, by,
                                  estimate_text_width(&labels[i], fs_i) + pad,
                                  estimate_cap_height(fs_i) + pad)
+                    }).collect())
+            }
+            (None, Some((starts, ends))) if globe.is_none() && scene.is_none() && !repel
+                && st.nudge.is_none() => {
+                df.float_col(crate::transform::CELL_LOWER)
+                    .zip(df.float_col(crate::transform::CELL_UPPER))
+                    .map(|(lows, highs)| rows.iter().map(|&(i, _, _)| {
+                        let (x0, y0) = super::place(l, None, starts[i], lows[i], xs, ys);
+                        let (x1, y1) = super::place(l, None, ends[i], highs[i], xs, ys);
+                        let fs_i = fs * mapped.share(i);
+                        let (w, h) = turned(estimate_text_width(&labels[i], fs_i),
+                                            estimate_cap_height(fs_i), turn);
+                        // The treemap's margin: a pixel off each border, and never
+                        // less than half the side.
+                        let room = |side: f64| (side - 2.0).max(side / 2.0);
+                        let fit = (room((x1 - x0).abs()) / w).min(room((y1 - y0).abs()) / h);
+                        (turn, if fit.is_finite() { fit.min(1.0) } else { 1.0 })
                     }).collect())
             }
             _ => None,

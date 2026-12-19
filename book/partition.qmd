@@ -151,6 +151,9 @@ data(commutes) + x(people) +
 mode, crossed, colored by mode, and also text derived by partition through city
 and mode, crossed, label by name."*
 
+In Millbrook, Bus or tram is drawn smaller than in the other three cities. A
+name that does not fit its cell is drawn smaller, at the size that fits.
+
 The mosaic's sentence binds `x(people)`, yet the cities are named along the bottom. That
 binding was not invented for the mosaic. It is the binding a stacked bar uses
 when it lies along `x`: the people are piled end to end, one segment for each
@@ -393,9 +396,10 @@ class, sex and survived, crossed, label by n."*
 Each number is the sum of `n` over the cell's rows, so the adults and the
 children are counted together. The counts can now be read from the plot: in
 first class, 141 of the 145 women survived, and in third class, 88 of the 510
-men did. A number is written at the center of its cell, so in the narrowest
-cells, such as the 4 first-class women who did not survive, the number is wider
-than the cell.
+men did. A number that does not fit its cell is drawn smaller, as a name is.
+The number drawn smallest is the 4, for the first-class women who did not
+survive. Like the other small numbers, it can be read when you zoom in on the
+plot.
 
 The table has a fourth column, `age`. Name it as a fourth level, and it divides
 each cell's height again:
