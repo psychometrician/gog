@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: overlap.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: overlap.qmd, commit: c6faf7e4}
 ---
 
 # 겹치는 마크
@@ -142,7 +142,7 @@ data(gm_eras) + bar * sum * stack + x(continent) + y(population) + color(era) +
 | 한 위치에 쌓는 값이 모두 같은 방향 | 한 분기에 판매 5와 반품 −3 | [쌓는 방향은 하나뿐입니다](#a-pile-has-one-direction) |
 | 한 위치에 집단마다 값 하나 | `sum` 없이 쌓은 `gm_eras`, 또는 `line * range * stack` | [한 위치에는 집단마다 값을 하나씩만 쌓습니다](#a-pile-holds-one-value-for-each-group), 그리고 바로 아래 |
 
-`box`나 `interval`에 쓰면 거부 메시지에 `dodge`가 나옵니다. `path`는 데이터에 적힌 순서대로 행을 이으므로, `x`를 따라 집단을 쌓을 위치가 없습니다. 그래서 거부 메시지에 `area * stack`과 `line * stack`이 나옵니다. `ribbon`은 이미 낮은 값부터 높은 값까지를 칠하므로, 쌓을 높이가 없습니다. `bar * stack`만 쓰면 거부 메시지에 행을 집단으로 나누라는 안내가 나옵니다. 가운데를 0에 맞춰 쌓을 때는 막대가 하나뿐이어도 위치가 바뀌므로, 집단이 없어도 됩니다([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
+`box`나 `interval`에 쓰면 거부 메시지에 `dodge`가 나옵니다. `path`는 데이터에 적힌 순서대로 행을 이으므로, `x`를 따라 집단을 쌓을 위치가 없습니다. 그래서 `area * stack`과 `line * stack` 문장이 그려질 때는 거부 메시지에 이 둘이 나옵니다. 그려지지 않을 때, 예를 들어 행을 집단으로 나누는 것이 없을 때는 `* stack`을 빼라는 안내가 나옵니다. `ribbon`은 이미 낮은 값부터 높은 값까지를 칠하므로, 쌓을 높이가 없습니다. `bar * stack`만 쓰면 거부 메시지에 행을 집단으로 나누라는 안내가 나옵니다. 가운데를 0에 맞춰 쌓을 때는 막대가 하나뿐이어도 위치가 바뀌므로, 집단이 없어도 됩니다([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
 
 추정한 곡선도 쌓을 수 없습니다. `density`는 집단마다 그 집단의 값이 걸친 범위 안의 지점에서 곡선을 계산합니다. 집단마다 지점이 서로 다른 곳에 놓이므로, 같은 위치에 놓인 값이 없어 `stack`으로 쌓을 것이 없습니다.
 
@@ -369,6 +369,13 @@ data(gm_eras) + bar * stack + x(continent) + y(population) + color(era) +
 
 이제 시대마다 나라 하나하나가 얇은 층 하나로 그려지며, 쌓은 높이는 `sum`으로 그렸을 때와 같은 합계에 이릅니다.
 
+집단을 쌓는 마크는 모두 이 조건을 따릅니다. `area`, `line`, `step`, `text`도 한 위치에서 한 집단의 행이 둘 이상이면 거부됩니다. 선(line)의 거부 메시지에도 같은 두 해결책, `line * sum * stack`과 `+ group(country)`가 나옵니다.
+
+```{r}
+#| error: true
+data(gm_eras) + line * stack + x(year) + y(life) + color(continent)
+```
+
 ### dot plot {#the-dot-plot}
 
 histogram의 막대 안에 든 행은 보이지 않습니다. 나라 하나하나가 보이고 그 수를 셀 수 있어야 할 때는 점(point)을 쌓습니다.
@@ -396,7 +403,7 @@ data(gapminder_2007) + point * bin * stack + x(life) +
 data(gapminder_2007) + point * mean * stack + x(continent) + y(life)
 ```
 
-거부 메시지에는 행을 세는 두 변환이 나옵니다. 연속형 축에는 `bin`을, 범주 축에는 `count`를 씁니다. 둘째 변환을 쓰면 개수의 bar chart를 막대 대신 쌓은 점으로 그리며, 행 하나가 점 하나입니다.
+거부 메시지에는 `x`에 놓인 열의 행을 세는 문장이 나옵니다. `continent`처럼 범주형 열이면 `point * count * stack + x(continent)`이고, 연속형 열이면 `count` 대신 `bin`을 씁니다. 개수는 `y`에 그려지므로, 이 문장에는 `y(life)`가 없습니다. 이 문장은 개수의 bar chart를 막대 대신 쌓은 점으로 그리며, 행 하나가 점 하나입니다.
 
 ```{r}
 data(gapminder_2007) + point * count * stack + x(continent) +

@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/surface.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: marks/surface.qmd, commit: c6faf7e4}
 ---
 
 # 평면 위의 높이를 그린 곡면(surface)
@@ -608,7 +608,7 @@ data(gm_eras) + surface + x(continent) + y(era) + z(life)
 data(gm_eras) + surface * count + x(continent) + y(era) + space()
 ```
 
-이 거부 메시지에는 대신 바닥을 빈틈없는 칸으로 나누는 `bin`, `density`, `contour` 세 변환이 나옵니다.
+이 거부 메시지는 `count`를 그대로 두고 막대를 제안합니다. `bar * count + x(continent) + y(era) + space()`는 칸마다 막대를 하나씩 그리며, 막대의 높이는 그 칸의 개수입니다. 바닥이 연속형 열로 이루어져 있으면, 같은 거부 메시지에는 대신 바닥을 빈틈없는 칸으로 나누는 `bin`, `density`, `contour` 세 변환이 나옵니다.
 
 대역폭(bandwidth)을 정하는 `bandwidth`는 한 열의 단위로 잰 폭입니다. 그런데 이변량 밀도는 서로 다른 양을 재는 두 열에 걸쳐 퍼지므로, 숫자 하나를 두 열 모두의 폭으로 쓸 수는 없습니다. 그래서 gog는 이변량 밀도를 그리는 마크라면 어느 것에서나 `bandwidth`를 거부하며, surface에서도 마찬가지입니다.
 
