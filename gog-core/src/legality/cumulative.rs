@@ -17,6 +17,25 @@ use super::*;
 /// the total before the row, the waterfall (2026-11-06).
 pub(crate) const START_FROM: [&str; 2] = ["zero", "previous"];
 
+/// Why a running total has no one axis to add along in this plot's space, and the
+/// word that writes that space, or `None` in the plane and the circle, which have
+/// one (2026-10-11).
+fn no_axis_to_add_along(spec: &PlotSpec) -> Option<(&'static str, &'static str)> {
+    match space_of(spec) {
+        SpaceKind::Flat | SpaceKind::Polar => None,
+        SpaceKind::Space => Some(("in `space()` the floor has two positions, `x` and `y`, and \
+            the measure is on `z`, so there is no one axis to add the total along", "space()")),
+        SpaceKind::Nest => Some(("`nest()` packs each region by its measure, so the totals \
+            would be packed again, and the areas would add up to more than the whole", "nest()")),
+        SpaceKind::Map => Some(("a map places each row at its longitude and latitude, so it \
+            has no axis to add a total along", "map()")),
+        SpaceKind::Globe => Some(("a map places each row at its longitude and latitude, so it \
+            has no axis to add a total along", "globe()")),
+        SpaceKind::Network => Some(("a network places its nodes by their links, so it has \
+            no axis to add a total along", "network()")),
+    }
+}
+
 /// Refuse `cumulative` on a mark that draws no single measure, in a space with no
 /// one axis to add along, and beside a measurement whose values do not add up.
 pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: &Layer) {
@@ -43,12 +62,25 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
                 "is a sheet over a floor of cells, which have no order to add up along",
             _ => "does not draw a measure",
         };
-        let instead = match layer.mark {
-            Mark::Path => "`line` sorts its rows along the axis and draws the total: \
+        // In a space with no axis to add along, the mark that would draw the
+        // total is refused there too, so the offer is the flat plot (ruled
+        // 2026-12-18: `path * cumulative * floor` in the cube was offered `line *
+        // cumulative`, which the cube refuses, and only that second refusal said
+        // to draw the total flat).
+        let instead = match (&layer.mark, no_axis_to_add_along(spec)) {
+            (Mark::Path, None) => "`line` sorts its rows along the axis and draws the total: \
                            `line * cumulative + x(<a>) + y(<b>)`.".to_string(),
-            _ => "The marks that draw a measure draw the total: `bar` and `area` from zero, \
+            (Mark::Path, Some((why, word))) => format!(
+                "`line` sorts its rows along the axis and draws the total, but not here: \
+                 {why}. Draw the total in a flat plot, with no `{word}`: \
+                 `line * cumulative + x(<a>) + y(<b>)`."),
+            (_, None) => "The marks that draw a measure draw the total: `bar` and `area` from zero, \
                   `line`, `step` and `point` at the total, and `text` to print it, as in \
                   `line * cumulative + x(<a>) + y(<b>)`.".to_string(),
+            (_, Some((why, word))) => format!(
+                "The marks that draw a measure draw the total, but not here: {why}. Draw \
+                 the total in a flat plot, with no `{word}`: \
+                 `line * cumulative + x(<a>) + y(<b>)`."),
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -137,17 +169,7 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
     // by their measure, so the totals would be packed again and the areas would add
     // up to more than the whole; a map and a network place their rows by place and
     // by link. Each of these drew an empty or a false picture in silence before.
-    let why = match space_of(spec) {
-        SpaceKind::Flat | SpaceKind::Polar => None,
-        SpaceKind::Space => Some("in `space()` the floor has two positions, `x` and `y`, and \
-            the measure is on `z`, so there is no one axis to add the total along"),
-        SpaceKind::Nest => Some("`nest()` packs each region by its measure, so the totals \
-            would be packed again, and the areas would add up to more than the whole"),
-        SpaceKind::Map | SpaceKind::Globe => Some("a map places each row at its longitude \
-            and latitude, so it has no axis to add a total along"),
-        SpaceKind::Network => Some("a network places its nodes by their links, so it has \
-            no axis to add a total along"),
-    };
+    let why = no_axis_to_add_along(spec).map(|(why, _)| why);
     // Under a whole-picture layout the chain refusal speaks (`chain_message`): the
     // flat sentence offered here kept the chain, `layout` and all, and was refused
     // in turn (2026-10-13).

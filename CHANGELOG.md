@@ -219,6 +219,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   - `surface * contour + x(east) + y(north) + space()`, with no `z()`, was
     also told to add `space()`, which the sentence already has. That second
     message is gone.
+  - `path * cumulative` in the cube, such as `path * cumulative * floor`
+    beside a layer with a height in `z()`, offered `line * cumulative`, which
+    the cube refuses too. The message now says to draw the total in a flat
+    plot, with no `space()`. `zone`, `interval` and the other marks that have
+    no total to draw are told the same in the cube. In `nest()`, `map()`,
+    `globe()` and `network()`, the message says to leave out that word instead
+    of `space()`.
 
 - **A layer that reads another layer's column is told so.** A layer that
   leaves out a position, such as `z`, reads that position's column from

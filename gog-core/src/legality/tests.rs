@@ -2094,6 +2094,41 @@ fn cumulative_is_refused_where_no_one_axis_runs() {
     assert!(fatal(spec).is_empty(), "a running count bends into a rose");
 }
 
+/// **A mark that draws no total, in a space with no axis to add along, is offered
+/// the flat plot** (ruled 2026-12-18). `path * cumulative * floor` in the cube was
+/// offered `line * cumulative`, which the cube refuses next, and only that second
+/// refusal said to draw the total flat. Its one message now says so, and offers a
+/// sentence that draws once `space()` is gone; flat, the offer is as it was.
+#[test]
+fn a_path_running_total_in_the_cube_is_offered_the_flat_plot() {
+    let fatal = |spec: &PlotSpec| -> Vec<String> {
+        check(spec, &data()).into_iter().filter(|d| d.is_fatal()).map(|d| d.message).collect()
+    };
+    let cube = CoordSpace::Space(crate::ir::SpaceView::default());
+    for m in [Mark::Path, Mark::Zone] {
+        let layer = Layer::new(m.clone()).transform(Transform::Cumulative).transform(Transform::Floor)
+            .encode(Channel::X, "gdp").encode(Channel::Y, "life");
+        let spec = PlotSpec::new().data("t").x("gdp").y("life").z("life").coord(cube.clone())
+            .layer(Layer::new(Mark::Point)).layer(layer);
+        let refused = fatal(&spec);
+        assert!(refused.iter().any(|r| r.contains("has no total to draw")
+            && r.contains("but not here: in `space()`")
+            && r.contains("Draw the total in a flat plot, with no `space()`: \
+                           `line * cumulative + x(<a>) + y(<b>)`")), "{m:?}: {refused:?}");
+    }
+    // The offer, as a plot of its own, draws.
+    let flat = PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Line).transform(Transform::Cumulative));
+    assert!(fatal(&flat).is_empty(), "{:?}", fatal(&flat));
+    // Flat, the path is offered the line as before, with nothing about a space.
+    let flat_path = PlotSpec::new().data("t").x("gdp").y("life")
+        .layer(Layer::new(Mark::Path).transform(Transform::Cumulative));
+    let refused = fatal(&flat_path);
+    assert!(refused.len() == 1 && refused[0].contains("`line` sorts its rows along the axis \
+        and draws the total: `line * cumulative + x(<a>) + y(<b>)`.")
+        && !refused[0].contains("not here"), "{refused:?}");
+}
+
 /// `proportion` and `cumulative` both read the measurement on a scale of their own,
 /// and the running share that ends at 1 is `cumulative`'s own knob. A category axis a
 /// total runs along is sorted by `order()` and the totals follow it (ruled
