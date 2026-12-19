@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/text.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: marks/text.qmd, commit: 2dbc765e}
 ---
 
 # 글자(text)
@@ -376,7 +376,7 @@ data(gm_eras) + bar * mean * dodge + x(continent) + y(life) + color(era) +
 
 *"gapminder eras에서: mean과 dodge로 도출한 bar, x는 continent, y는 life, color는 era별, 그리고 또 mean과 dodge로 도출한 text, era별로 묶음, label은 life별, 소수점 아래 1자리, nudge는 up."*
 
-대륙마다 레이블이 둘씩, 시대별 막대 위에 하나씩 적혀 있습니다. Africa의 41.3은 1957년 막대 위에, 54.8은 2007년 막대 위에 있습니다. `dodge`를 쓴 `text` 레이어에 행을 나누는 것이 없으면 나란히 놓을 집단이 없으므로, gog가 문장을 거부합니다. `color(era)`는 막대 레이어에만 적용되므로, `group(era)`가 없으면 글자 레이어의 행을 나누는 것이 없습니다. 메시지에는 행을 나누는 두 방법으로 `color`와 `group`이 나옵니다.
+대륙마다 레이블이 둘씩, 시대별 막대 위에 하나씩 적혀 있습니다. Africa의 41.3은 1957년 막대 위에, 54.8은 2007년 막대 위에 있습니다. `dodge`를 쓴 `text` 레이어에 행을 나누는 것이 없으면 나란히 놓을 집단이 없으므로, gog가 문장을 거부합니다. `color(era)`는 막대 레이어에만 적용되므로, `group(era)`가 없으면 글자 레이어의 행을 나누는 것이 없습니다. 메시지에는 행을 나누는 두 방법으로 `color(era)`와 `group(era)`가 나오며, 어느 쪽이든 `text` 뒤에 씁니다.
 
 ```{r}
 #| error: true
@@ -407,7 +407,7 @@ data(titanic) + bar * sum * stack + x(class) + y(n) + color(survived) +
 
 레이블은 저마다 자기 층에 든 사람 수를 적습니다. Crew 885명 가운데 212명은 살아남았습니다. 위쪽 층에는 살아남지 못한 673명이 들어 있습니다. 이 층은 `y` 축의 885에서 끝나지만, 레이블에는 이 층에 든 사람 수인 673이 적힙니다. `stack`은 층마다 바로 아래 층이 끝나는 곳에서 시작하도록 옮기지만, 레이블에는 그대로 그 층의 사람 수가 적힙니다. 등급의 합계는 어느 층의 레이블에도 적히지 않으므로, 세 번째 레이어로 막대 위에 적습니다.
 
-`dodge`와 마찬가지로, 기본 기준선으로 `stack`을 쓴 `text` 레이어에 행을 나누는 것이 없으면 쌓을 집단이 없으므로 gog가 문장을 거부합니다. 메시지에는 행을 나누는 두 방법으로 `color`와 `group`이 나옵니다.
+`dodge`와 마찬가지로, 기본 기준선으로 `stack`을 쓴 `text` 레이어에 행을 나누는 것이 없으면 쌓을 집단이 없으므로 gog가 문장을 거부합니다. 메시지에는 막대를 나눈 열로 레이블을 나누는 두 방법, `color(survived)`와 `group(survived)`가 나오며, 어느 쪽이든 `text` 뒤에 씁니다.
 
 ```{r}
 #| error: true
