@@ -6728,7 +6728,7 @@ local({
                      era = rep(c("1957", "2007"), 2), life = c(50, 60, 65, 75))
   refuses("dodge with nothing to split",
           render_svg(data(eras) + bar * mean * dodge + x(continent) + y(life)),
-          "Add `color(<field>)`, `pattern(<field>)`, or `group(<field>)`")
+          "Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`")
   svg <- render_svg(data(eras) + bar * count * stack + pattern(era))
   if (!grepl("<rect", svg, fixed = TRUE))
     stop("FAIL: pattern should divide a one-slot bar")
@@ -9946,9 +9946,15 @@ local({
   refused(data(c3) + interval * density + x(food) + y(amount), "`ribbon * density + x(<category>) + y(<measure>)` is the violin")
   if (!grepl("<polygon", render_svg(data(c3) + ribbon * density + x(food) + y(amount)), fixed = TRUE))
     stop("FAIL: the violin an interval is offered should draw")
-  # A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
-  refused(data(c3) + step * dodge + x(food) + y(amount) + color(food), "`area * stack` draws each as a filled band")
-  refused(data(c3) + area * jitter + x(food) + y(amount) + color(food), "`area * stack` draws each as a filled band")
+  # A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16),
+  # where the pile draws, and to drop the modifier where it does not (ruled
+  # 2026-12-18): split by `food`, each band would have one position.
+  refused(data(c3) + step * dodge + x(food) + y(amount) + color(method), "`area * stack` draws each as a filled band")
+  refused(data(c3) + area * jitter + x(food) + y(amount) + color(method), "`area * stack` draws each as a filled band")
+  if (!grepl("<polygon", render_svg(data(c3) + area * stack + x(food) + y(amount) + color(method)), fixed = TRUE))
+    stop("FAIL: the pile a collision modifier is offered should draw")
+  refused(data(c3) + step * dodge + x(food) + y(amount) + color(food), "Drop `* dodge`")
+  refused(data(c3) + area * jitter + x(food) + y(amount) + color(food), "Drop `* jitter`")
   g$side <- c("a", "a", "b")
   refused(data(g) + zone * bin + x(lon) + y(lat) + group(side) + map(), "cuts the rows into cells")
   # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

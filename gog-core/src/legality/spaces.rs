@@ -821,7 +821,9 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                     // No flat offer (ruled 2026-12-07): "drop `z()` and `space()`"
                     // left a `text * mean` whose measured column had no axis, and a
                     // `label` naming a column the mean replaces, so it was refused flat.
-                    // The two forms offered here both draw in the cube.
+                    // The two forms offered here both draw in the cube, and both are
+                    // whole sentences (ruled 2026-12-18): `bar * {t}` alone kept the
+                    // reader's `label()`, which a bar refuses.
                     out.push(Diagnostic {
                         kind: DiagnosticKind::Unsupported,
                         message: format!(
@@ -830,8 +832,8 @@ pub(super) fn check_space(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Has
                              each cell of the floor and draws the answer along `z`, and of \
                              the marks the cube draws, `bar`, `point`, `box` and `interval` \
                              read the floor that way. `point * {t} + x(<a>) + y(<b>){column} + \
-                             space()` draws it as a dot in each cell, and `bar * {t}` as a \
-                             bar."
+                             space()` draws it as a dot in each cell, and `bar * {t} + \
+                             x(<a>) + y(<b>){column} + space()` as a bar."
                         ),
                     });
                     continue;

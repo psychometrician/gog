@@ -212,9 +212,11 @@ A pile has five conditions, and gog refuses a sentence that breaks one:
 | one value for each group in a pile | `gm_eras` stacked with no `sum`, or `line * range * stack` | [A pile holds one value for each group](#a-pile-holds-one-value-for-each-group), and just below |
 
 For a `box` or an `interval`, the message names `dodge`. A `path` joins its rows
-in the table's order, so it has no position along `x` at which groups pile, and
-its message names `area * stack` and `line * stack`. A `ribbon` already spans a
-low to a high, so it has no height to pile.
+in the table's order, so it has no position along `x` at which groups pile. Its
+message names `area * stack` and `line * stack` when those sentences draw. When
+they do not, for example when nothing splits the rows, it says to drop
+`* stack`. A `ribbon` already spans a low to a high, so it has no height to
+pile.
 `bar * stack` alone is refused, and the message asks for the split. A centered
 pile needs no split, because centering moves even a single bar
 ([`stack(baseline = )`](#stackbaseline-where-the-pile-starts)).
@@ -574,6 +576,16 @@ population, color by era, grouped by country."*
 Every country in each era is now one thin segment, and each pile reaches the
 same total as with `sum`.
 
+Every mark that piles groups has this condition. An `area`, a `line`, a `step`
+or a `text` is refused too when a group has more than one row at a position.
+The message for a line offers the same two fixes, `line * sum * stack` and
+`+ group(country)`:
+
+```{r}
+#| error: true
+data(gm_eras) + line * stack + x(year) + y(life) + color(continent)
+```
+
 ### The dot plot {#the-dot-plot}
 
 A histogram's bars hide the rows inside them. When every country should stay
@@ -613,9 +625,12 @@ has. What it asks for instead is a transform that counts them, because a pile of
 data(gapminder_2007) + point * mean * stack + x(continent) + y(life)
 ```
 
-The refusal names the two transforms that count rows: `bin` for a continuous
-axis, and `count` for a categorical one. The second draws a bar chart of counts
-as piles of dots, one dot per row:
+The refusal names a sentence that counts the rows of the column on `x`. For a
+categorical column such as `continent`, it is
+`point * count * stack + x(continent)`. For a continuous column, the sentence
+uses `bin` in place of `count`. The count is drawn on `y`, so the sentence
+leaves out `y(life)`. It draws a bar chart of counts as piles of dots, one dot
+per row:
 
 ```{r}
 data(gapminder_2007) + point * count * stack + x(continent) +

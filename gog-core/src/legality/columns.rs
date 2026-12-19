@@ -277,6 +277,13 @@ pub(super) fn check_text_label_rows(
     if layer.mark != Mark::Text || space_of(spec) == SpaceKind::Space {
         return;
     }
+    // A transform the text refuses outright (`text * contour`) is refused in the
+    // mark's own words, and its rows are never made, so what a label could print
+    // from them is not asked (ruled 2026-12-18): `label(level)` was offered there
+    // and refused as no column of the table.
+    if layer.transforms.iter().any(|t| mark_takes_transform(&layer.mark, t) == TransformLegality::None) {
+        return;
+    }
     let synth = synth_axis(spec, layer, df);
     // What a label can print, and what to call it: the column a count writes, or
     // the column a summary reduces in place (`life` under `text * mean`).

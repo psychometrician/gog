@@ -83,11 +83,22 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   past a pole now names the same last fix. A longitude from 0 to 360 still
   draws, and so does a track that crosses the date line and continues to a
   value such as -200.
-- **A mark refused a collision modifier is told the one it takes.**
+- **A mark refused a collision modifier is told what to write instead.**
   `step * dodge` said only that a `step` has no width to subdivide, and
   `jitter` on a `line`, a `step` or an `area` said only that the mark is one
   shape. Each now says that `area * stack` piles the groups as filled bands,
-  as `line * dodge` already did.
+  but only when that sentence draws. When it does not, for example when
+  nothing splits the rows, the message says to drop `* dodge` or `* jitter`.
+- **A `line`, `step` or `text` pile is refused when a group has several rows
+  at one position.** `line * stack` and `step * stack` piled each such row on
+  the ones before it. So
+  `data(gm_eras) + line * stack + x(year) + y(life) + color(continent)` drew
+  its lines far above every value in the table. A `text` piled its labels the
+  same way. Each is now refused, as a `bar` and an `area` are. A `line` is
+  offered `line * sum * stack`, and a `step` `step * sum * stack`. All three
+  are offered a split by a column that names each row, such as
+  `+ group(country)`. On an `area`, a `line` or a `step`, each offer is made
+  only when every band or line it draws joins at least two positions.
 - **A second column in one channel is refused with a way to use it.**
   `group(continent, country)` failed with R's "object 'country' not found",
   with Python's and JavaScript's "`scale` needs a single string", and with
@@ -226,6 +237,62 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     no total to draw are told the same in the cube. In `nest()`, `map()`,
     `globe()` and `network()`, the message says to leave out that word instead
     of `space()`.
+  - `line * dodge` offered `area * stack`, and `path * stack` offered
+    `area * stack` and `line * stack`, even where those are refused. One case
+    is `data(gapminder_2007) + path * stack + x(gdp) + y(life)`, where nothing
+    splits the rows. Each is now offered only where it draws, and it keeps the
+    sentence's statistic, as in `area * sum * stack`. Otherwise the message
+    says to drop `* dodge` or `* stack`.
+  - A `dodge` or `stack` with no groups asked for `color(<field>)`. When the
+    sentence had a continuous `color`, it asked for "a categorical
+    `color(<field>)`". Both now ask for `color(<category>)`.
+  - `point * stack` with no count, such as
+    `point * mean * stack + x(continent) + y(life)`, offered both
+    `point * bin * stack` and `point * count * stack`. `bin` is refused on a
+    categorical column, and either one beside `y(life)` is refused, since the
+    count is drawn on `y`. It now offers one whole sentence that fits the
+    column being counted: `point * count * stack + x(continent)` for a
+    categorical column, and `point * bin * stack` for a continuous one.
+  - A contour on a mark that does not draw one, with a category on an axis,
+    such as `line * contour + x(continent) + y(life)`, offered
+    `path * contour` or, on some marks, `zone * contour`, which are refused
+    there too. The message now says only that `path` draws a contour's lines
+    and `zone` its bands. Over a grid of numbers it still offers the mark that
+    draws there, such as `path * contour` for a `line`.
+  - `text * mean` in the cube offered `bar * mean` in its place, which left
+    the sentence's `label()` in, and a `bar` refuses `label()`. It now offers
+    a whole sentence, `bar * mean + x(<a>) + y(<b>) + z(<column>) + space()`.
+  - `bar * count` draws its count on `y`, so
+    `bar * count + x(country) + y(continent)` is refused. Its message offered
+    `color(continent)` and `/ facet(continent)` but kept `y(continent)`, so
+    the offer was refused too. The message now says to leave `y(continent)`
+    out.
+  - A fitted curve over two categories, such as
+    `data(titanic) + point * smooth + x(class) + y(sex)`, offered `bar * mean`
+    (or `point * mean`), which is refused with a category on both axes. It now
+    offers `bar * mean + x(class) + y(<measure>)`.
+  - A chain offered alone kept the sentence's continuous `color`, which the
+    new mark refuses. `line * smooth_band + x(class) + y(n) + color(n)`
+    offered `interval * confidence`, and now offers
+    `interval * confidence + x(class) + y(n)`. When a `zone` refused a
+    transform, the message offered `ribbon * range`, and it now offers
+    `ribbon * range + x(<a>) + y(<b>)`.
+  - A `surface` over two categories with a transform it does not take, such as
+    `surface * count + x(continent) + y(era) + space()`, offered
+    `surface * density` and `surface * bin * mean`, which refuse categories.
+    It now offers a bar in each cell, with the same `count`:
+    `bar * count + x(continent) + y(era) + space()`.
+  - `text * contour` with a `label()` also got a second message naming the
+    columns a contour's rows could print, though a `text` does not take
+    `contour`. That second message is gone.
+  - Some offers named columns that are in no table, or a placeholder that a
+    column of the wrong kind could fill. A zone's refusal wrote
+    `zone * bounds(lo, hi)` and `zone * bounds(start = a, end = b)`, and now
+    writes `zone * bounds(<low>, <high>)` and
+    `zone * bounds(start = <start>, end = <end>)`. A running total offered
+    `y(<b>)`, and now offers `y(<measure>)`. When a zone's `color()` has
+    nothing to read, the message said "Drop the binding", and now names it,
+    such as "Drop `color(population)`".
 
 - **A layer that reads another layer's column is told so.** A layer that
   leaves out a position, such as `z`, reads that position's column from

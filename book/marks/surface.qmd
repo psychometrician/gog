@@ -1097,8 +1097,10 @@ transforms:
 data(gm_eras) + surface * count + x(continent) + y(era) + space()
 ```
 
-That refusal lists the three transforms that do tile a floor, `bin`, `density`
-and `contour`.
+The message offers the bar and keeps `count`:
+`bar * count + x(continent) + y(era) + space()` draws one bar in each cell, as
+tall as its count. On a continuous floor, the same refusal lists instead the
+three transforms that do tile a floor: `bin`, `density` and `contour`.
 
 `bandwidth` is a length in one column's own units, and a field spreads over two
 columns that measure different quantities. One number cannot be a width in both,

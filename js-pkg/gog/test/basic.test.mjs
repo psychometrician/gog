@@ -3996,7 +3996,7 @@ test("a bar is split, and advised, by the channels it takes", async () => {
   const eras = { continent: ["Asia", "Asia", "Europe", "Europe"], era: ["1957", "2007", "1957", "2007"],
     life: [50, 60, 65, 75] };
   assert.match(refusalOf(() => render_svg(plot(data(eras), layer(bar, mean, dodge),
-    x(col.continent), y(col.life)))), /Add `color\(<field>\)`, `pattern\(<field>\)`, or `group\(<field>\)`/);
+    x(col.continent), y(col.life)))), /Add `color\(<category>\)`, `pattern\(<category>\)`, or `group\(<category>\)`/);
   assert.ok(render_svg(plot(data(eras), layer(bar, count, stack), pattern(col.era))).includes("<rect"));
 });
 
@@ -6912,11 +6912,16 @@ test("the spaces refuse what they do not draw, and a hint's own rule cannot cras
   refuses(() => render_svg(plot(d, layer(interval, density), x(col.food), y(col.amount))),
     /`ribbon \* density \+ x\(<category>\) \+ y\(<measure>\)` is the violin/);
   assert.ok(render_svg(plot(d, layer(ribbon, density), x(col.food), y(col.amount))).includes("<polygon"));
-  // A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
-  for (const [m, t] of [[step, dodge], [area, jitter]]) {
-    refuses(() => render_svg(plot(d, layer(m, t), x(col.food), y(col.amount), color(col.food))),
+  // A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16),
+  // where the pile draws, and to drop the modifier where it does not (ruled
+  // 2026-12-18): split by `food`, each band would have one position.
+  for (const [m, t, name] of [[step, dodge, "dodge"], [area, jitter, "jitter"]]) {
+    refuses(() => render_svg(plot(d, layer(m, t), x(col.food), y(col.amount), color(col.method))),
       /`area \* stack` draws each as a filled band/);
+    refuses(() => render_svg(plot(d, layer(m, t), x(col.food), y(col.amount), color(col.food))),
+      new RegExp(`Drop \`\\* ${name}\``));
   }
+  assert.ok(render_svg(plot(d, layer(area, stack), x(col.food), y(col.amount), color(col.method))).includes("<polygon"));
   refuses(() => render_svg(plot(data({ lon: [10, 10, 50], lat: [0, 60, 30], side: ["a", "a", "b"] }, { name: "g" }),
     layer(zone, bin), x(col.lon), y(col.lat), group(col.side), map())), /cuts the rows into cells/);
   // A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

@@ -4185,7 +4185,7 @@ except GogError as _e:
     assert "do not group the parts of a plot" in str(_e), str(_e)
 _eras = {"continent": ["Asia", "Asia", "Europe", "Europe"], "era": ["1957", "2007"] * 2,
          "life": [50.0, 60.0, 65.0, 75.0]}
-assert "Add `color(<field>)`, `pattern(<field>)`, or `group(<field>)`" in _refusal(
+assert "Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`" in _refusal(
     lambda: render_svg(data(_eras, name="eras") + bar * mean * dodge + x(col.continent) + y(col.life)))
 assert "<rect" in render_svg(data(_eras, name="eras") + bar * count * stack + pattern(col.era))
 ok("the parentheses refusal names the reader's marks; a bar is split by what it takes")
@@ -7129,11 +7129,18 @@ assert "<circle" in render_svg(data({"lon": [350.0, -200.0], "lat": [0.0, 10.0]}
 _refused(lambda: data(_c3, name="c3") + interval * density + x(col.food) + y(col.amount),
          "`ribbon * density + x(<category>) + y(<measure>)` is the violin")
 assert "<polygon" in render_svg(data(_c3, name="c3") + ribbon * density + x(col.food) + y(col.amount))
-# A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
+# A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16),
+# where the pile draws, and to drop the modifier where it does not (ruled
+# 2026-12-18): split by `food`, each band would have one position.
+_refused(lambda: data(_c3, name="c3") + step * dodge + x(col.food) + y(col.amount) + color(col.method),
+         "`area * stack` draws each as a filled band")
+_refused(lambda: data(_c3, name="c3") + area * jitter + x(col.food) + y(col.amount) + color(col.method),
+         "`area * stack` draws each as a filled band")
+assert "<polygon" in render_svg(data(_c3, name="c3") + area * stack + x(col.food) + y(col.amount) + color(col.method))
 _refused(lambda: data(_c3, name="c3") + step * dodge + x(col.food) + y(col.amount) + color(col.food),
-         "`area * stack` draws each as a filled band")
+         "Drop `* dodge`")
 _refused(lambda: data(_c3, name="c3") + area * jitter + x(col.food) + y(col.amount) + color(col.food),
-         "`area * stack` draws each as a filled band")
+         "Drop `* jitter`")
 _refused(lambda: data({"lon": [10.0, 10.0, 50.0], "lat": [0.0, 60.0, 30.0], "side": ["a", "a", "b"]}, name="g")
          + zone * bin + x(col.lon) + y(col.lat) + group(col.side) + map(), "cuts the rows into cells")
 # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.

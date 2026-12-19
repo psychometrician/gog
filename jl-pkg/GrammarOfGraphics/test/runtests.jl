@@ -3593,7 +3593,7 @@ end
               (data(lines; name = "lines") + x(:at))) "do not group the parts of a plot"
     eras = (continent = ["Asia", "Asia", "Europe", "Europe"], era = ["1957", "2007", "1957", "2007"],
             life = [50.0, 60.0, 65.0, 75.0])
-    @refuses render_svg(data(eras) + bar * mean * dodge + x(:continent) + y(:life)) "Add `color(<field>)`, `pattern(<field>)`, or `group(<field>)`"
+    @refuses render_svg(data(eras) + bar * mean * dodge + x(:continent) + y(:life)) "Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`"
     @test occursin("<rect", render_svg(data(eras) + bar * count * stack + pattern(:era)))
 end
 
@@ -6140,8 +6140,13 @@ end
     @refuses render_svg(data(c3; name = "c3") + interval * density + x(:food) + y(:amount)) "`ribbon * density + x(<category>) + y(<measure>)` is the violin"
     @test occursin("<polygon", render_svg(data(c3; name = "c3") + ribbon * density + x(:food) + y(:amount)))
     # A mark refused a collision modifier is told the pile it takes (ruled 2026-12-16).
-    @refuses render_svg(data(c3; name = "c3") + step * dodge + x(:food) + y(:amount) + color(:food)) "`area * stack` draws each as a filled band"
-    @refuses render_svg(data(c3; name = "c3") + area * jitter + x(:food) + y(:amount) + color(:food)) "`area * stack` draws each as a filled band"
+    # Where the pile draws; split by `food`, each band would have one position,
+    # and the modifier is to be dropped (ruled 2026-12-18).
+    @refuses render_svg(data(c3; name = "c3") + step * dodge + x(:food) + y(:amount) + color(:method)) "`area * stack` draws each as a filled band"
+    @refuses render_svg(data(c3; name = "c3") + area * jitter + x(:food) + y(:amount) + color(:method)) "`area * stack` draws each as a filled band"
+    @test occursin("<polygon", render_svg(data(c3; name = "c3") + area * stack + x(:food) + y(:amount) + color(:method)))
+    @refuses render_svg(data(c3; name = "c3") + step * dodge + x(:food) + y(:amount) + color(:food)) "Drop `* dodge`"
+    @refuses render_svg(data(c3; name = "c3") + area * jitter + x(:food) + y(:amount) + color(:food)) "Drop `* jitter`"
     @refuses render_svg(data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0], side = ["a", "a", "b"]); name = "g") + zone * bin + x(:lon) + y(:lat) + group(:side) + map()) "cuts the rows into cells"
     # A map draws the cells `bin` cuts, each bent into a ring; hexagons are refused.
     g = data((lon = [10.0, 10.0, 50.0], lat = [0.0, 60.0, 30.0]); name = "g")

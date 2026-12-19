@@ -365,8 +365,9 @@ pub(super) fn check_field(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option
                 message: format!(
                     "gog: `{m} * {t}` {did}, and color is where that measurement goes — so \
                      `color({})` has nothing to read: the transform replaced those rows with \
-                     its own. Drop the binding and the measurement colors the {}, or say \
+                     its own. Drop `color({})` and the measurement colors the {}, or say \
                      `color({measure})` to name it out loud.{instead}",
+                    def.field,
                     def.field,
                     if rings { "bands" } else { "cells" },
                 ),
@@ -464,7 +465,10 @@ fn crowded_offer(spec: &PlotSpec, layer: &Layer, space: SpaceKind, measure: Opti
 /// trace or one that is not a number, a `color` in the cube that the lines cannot
 /// carry, and rows that are not a grid. A transform beside it is
 /// `check_chain_jobs`'s question, so this check steps aside for one.
-pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer) {
+pub(super) fn check_contour(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
+    trial: Option<(&HashMap<String, DataFrame>, usize)>,
+) {
     if !layer.transforms.contains(&Transform::Contour) {
         return;
     }
@@ -473,18 +477,36 @@ pub(super) fn check_contour(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Opti
         out.push(Diagnostic { kind: DiagnosticKind::Illegal, message });
     };
     // 1. The mark. Each direction is a mark that draws the same levels.
+    //
+    //    **Offered where it draws (ruled 2026-12-18).** Over a category, both were
+    //    refused in turn as no grid of numbers; there the refusal names the two
+    //    marks, not a sentence, and the refusal the reader meets next names the
+    //    category.
     if mark_takes_transform(&layer.mark, &Transform::Contour) == TransformLegality::None {
-        let instead = match layer.mark {
-            Mark::Line | Mark::Step =>
-                "`path * contour`, which strokes each line in the order it was traced".to_string(),
-            Mark::Area | Mark::Ribbon | Mark::Bar =>
-                "`zone * contour`, which fills the bands between the lines".to_string(),
-            _ => "`path * contour` to draw the lines, or `zone * contour` to fill the bands \
-                  between them".to_string(),
+        let as_mark = |to: Mark| {
+            let draws = trial.is_none()
+                || super::collision::chain_that_draws(spec, trial, |l| l.mark = to.clone()).is_some();
+            draws.then(|| contour_chain(&Layer { mark: to.clone(), ..layer.clone() }))
         };
+        let (lines, bands) = (as_mark(Mark::Path), as_mark(Mark::Zone));
+        let instead = match (&layer.mark, lines, bands) {
+            (Mark::Line | Mark::Step, Some(p), _) =>
+                Some(format!("`{p}`, which strokes each line in the order it was traced")),
+            (Mark::Area | Mark::Ribbon | Mark::Bar, _, Some(z)) =>
+                Some(format!("`{z}`, which fills the bands between the lines")),
+            (Mark::Line | Mark::Step | Mark::Area | Mark::Ribbon | Mark::Bar, _, _) => None,
+            (_, Some(p), Some(z)) =>
+                Some(format!("`{p}` to draw the lines, or `{z}` to fill the bands between them")),
+            (_, Some(p), None) => Some(format!("`{p}` to draw the lines")),
+            (_, None, Some(z)) => Some(format!("`{z}` to fill the bands")),
+            (_, None, None) => None,
+        };
+        let use_it = instead.map_or(
+            " A contour's lines are drawn by `path`, and its bands by `zone`.".to_string(),
+            |i| format!(" Use {i}."));
         illegal(out, format!(
             "gog: a `{m}` has no reading of `contour`: a contour is a set of lines where a \
-             measured value crosses round numbers. Use {instead}."));
+             measured value crosses round numbers.{use_it}"));
         return;
     }
     if layer.transforms.iter().any(|t| !matches!(t, Transform::Contour | Transform::Floor)) {

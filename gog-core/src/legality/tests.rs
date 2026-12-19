@@ -1385,7 +1385,7 @@ fn a_smooth_band_is_a_pair_that_fits_along_a_numeric_domain() {
     let category = msgs(&check(&PlotSpec::new().data("t").x("continent").y("life")
         .layer(with(Mark::Ribbon, &[Transform::SmoothBand])), &data()));
     assert!(category.iter().any(|m| m.contains("`smooth_band` fits a curve of `y` against `x`")
-        && m.contains("`interval * confidence`")), "{category:?}");
+        && m.contains("`interval * confidence + x(continent) + y(life)`")), "{category:?}");
     let thin = msgs(&check(&base()
         .layer(with(Mark::Ribbon, &[Transform::SmoothBand]).encode(Channel::Color, "region")),
         &data()));
@@ -1931,7 +1931,7 @@ fn cumulative_is_drawn_where_a_measure_is_and_adds_up_only_values() {
         let refused = fatal(spec);
         assert_eq!(refused.len(), 1, "{m:?}: {refused:?}");
         assert!(refused[0].contains("`cumulative` adds each position's value")
-            && refused[0].contains("`line * cumulative + x(<a>) + y(<b>)`"), "{m:?}: {refused:?}");
+            && refused[0].contains("`line * cumulative + x(<a>) + y(<measure>)`"), "{m:?}: {refused:?}");
     }
     for (t, says) in [
         (Transform::Density, "the curve's total is the area under it"),
@@ -2114,7 +2114,7 @@ fn a_path_running_total_in_the_cube_is_offered_the_flat_plot() {
         assert!(refused.iter().any(|r| r.contains("has no total to draw")
             && r.contains("but not here: in `space()`")
             && r.contains("Draw the total in a flat plot, with no `space()`: \
-                           `line * cumulative + x(<a>) + y(<b>)`")), "{m:?}: {refused:?}");
+                           `line * cumulative + x(<a>) + y(<measure>)`")), "{m:?}: {refused:?}");
     }
     // The offer, as a plot of its own, draws.
     let flat = PlotSpec::new().data("t").x("gdp").y("life")
@@ -2125,7 +2125,7 @@ fn a_path_running_total_in_the_cube_is_offered_the_flat_plot() {
         .layer(Layer::new(Mark::Path).transform(Transform::Cumulative));
     let refused = fatal(&flat_path);
     assert!(refused.len() == 1 && refused[0].contains("`line` sorts its rows along the axis \
-        and draws the total: `line * cumulative + x(<a>) + y(<b>)`.")
+        and draws the total: `line * cumulative + x(<a>) + y(<measure>)`.")
         && !refused[0].contains("not here"), "{refused:?}");
 }
 
@@ -4877,7 +4877,7 @@ fn a_numeric_color_gives_stack_and_dodge_no_groups() {
             && x.message.contains(&format!("`bar * {word}` has no groups"))
             && x.message.contains("`color(count)` maps numbers, which give each `bar` one \
                 color from the ramp and split nothing")
-            && x.message.contains("a categorical `color(<field>)`")), "{word}: {:?}", msgs(&d));
+            && x.message.contains("`color(<category>)`")), "{word}: {:?}", msgs(&d));
         // A table's numeric column is judged by the table.
         let d = check(&PlotSpec::new().data("t").x("continent").y("life")
             .layer(Layer::new(Mark::Bar).transform(Transform::Mean).transform(offset.clone())
@@ -7241,7 +7241,7 @@ fn a_dodged_text_labels_dodged_bars() {
     assert_eq!(refused(labels().encode(Channel::Group, "region").encode(Channel::Label, "region")), "");
     let m = refused(labels());
     assert!(m.contains("`text * dodge` has no groups to set side by side")
-        && m.contains("`color(<field>)` or `group(<field>)`"), "{m}");
+        && m.contains("`color(<category>)` or `group(<category>)`"), "{m}");
     // `group` with nothing to act on: toward `dodge` beside bars, toward `color` on a scatter.
     let m = refused(Layer::new(Mark::Text).encode(Channel::Label, "life").encode(Channel::Group, "region"));
     assert!(m.contains("over its own bar") && m.contains("`text * mean * dodge`"), "{m}");
@@ -7270,7 +7270,7 @@ fn a_stacked_text_labels_stacked_bars() {
     assert_eq!(refused(labels().encode(Channel::Color, "region")), "");
     let m = refused(labels());
     assert!(m.contains("`text * stack` has no groups to pile up")
-        && m.contains("`color(<field>)` (or `group(<field>)`)"), "{m}");
+        && m.contains("`color(<category>)` (or `group(<category>)`)"), "{m}");
     assert!(!m.contains("repel"), "a stacked label is not sent to `repel`: {m}");
 }
 
@@ -9466,9 +9466,32 @@ fn a_pile_holds_one_value_for_each_group_at_a_position() {
         assert!(m.contains("one value for each group") && m.contains("`q = Q1`")
                 && m.contains("2 rows have `kind = a`"),
             "{mark:?}: two rows of one group at a position are refused, named: {:?}", msgs(&d));
-        assert!(m.contains("* sum * stack`") && m.contains("`+ group(shop)`"),
+        // A band needs two positions in each series, and here every series has
+        // one, so neither way out is offered on an area.
+        assert_eq!(m.contains("* sum * stack`") && m.contains("`+ group(shop)`"), mark == Mark::Bar,
             "{mark:?}: the refusal offers a statistic and the column that names each row: {m}");
     }
+    // With two positions in each series, the area is offered both.
+    let mut two: HashMap<String, DataFrame> = HashMap::new();
+    two.insert("p".to_string(), DataFrame::new()
+        .with_str("q", s(&["Q1", "Q1", "Q2", "Q2", "Q1", "Q1", "Q2", "Q2"]))
+        .with_str("kind", s(&["a", "a", "a", "a", "b", "b", "b", "b"]))
+        .with_str("shop", s(&["n", "s", "n", "s", "n", "s", "n", "s"]))
+        .with_float("v", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]));
+    let m = msgs(&check(&piled(Mark::Area, &[Transform::Stack]), &two)).join(" ");
+    assert!(m.contains("`area * sum * stack`") && m.contains("`+ group(shop)`"), "{m}");
+    // Every mark that piles groups holds one value for each: a line, a step and
+    // a text piled the rows as a bar would have.
+    for (mark, name) in [(Mark::Line, "line"), (Mark::Step, "step")] {
+        let m = msgs(&check(&piled(mark.clone(), &[Transform::Stack]), &two)).join(" ");
+        assert!(m.contains(&format!("`{name} * stack` piles one value for each group"))
+            && m.contains(&format!("`{name} * sum * stack`")) && m.contains("`+ group(shop)`"), "{m}");
+        assert!(check(&piled(mark, &[Transform::Sum, Transform::Stack]), &two).is_empty());
+    }
+    let labels = piled(Mark::Text, &[Transform::Stack]);
+    let labels = PlotSpec { layers: vec![labels.layers[0].clone().encode(Channel::Label, "shop")], ..labels };
+    let m = msgs(&check(&labels, &two)).join(" ");
+    assert!(m.contains("`text * stack` piles one value for each group") && m.contains("`+ group(shop)`"), "{m}");
 
     // Both ways out draw.
     let d = check(&piled(Mark::Bar, &[Transform::Sum, Transform::Stack]), &one_year);
@@ -9958,7 +9981,7 @@ fn transform_grid_agrees_with_the_dedicated_checks() {
         let expect = |t: Transform| mark_takes_transform(m, &t) != TransformLegality::None;
 
         let mut out = Vec::new();
-        check_dodge(&mut out, &cat_x, None, &split(Transform::Dodge));
+        check_dodge(&mut out, &cat_x, None, &split(Transform::Dodge), None);
         assert_eq!(out.is_empty(), expect(Transform::Dodge), "{m:?} dodge: {out:?}");
 
         // `stack`'s secondary condition is not the same sentence for every mark,
@@ -9971,12 +9994,12 @@ fn transform_grid_agrees_with_the_dedicated_checks() {
             Mark::Point => split(Transform::Stack).transform(Transform::Count),
             _ => split(Transform::Stack),
         };
-        check_stack(&mut out, &cat_x, None, &stack_layer);
+        check_stack(&mut out, &cat_x, None, &stack_layer, None);
         assert_eq!(out.is_empty(), expect(Transform::Stack), "{m:?} stack: {out:?}");
 
         let mut out = Vec::new();
         let jl = Layer::new(m.clone()).transform(Transform::Jitter);
-        check_jitter(&mut out, &cat_x, &df, &jl);
+        check_jitter(&mut out, &cat_x, &df, &jl, None);
         assert_eq!(out.is_empty(), expect(Transform::Jitter), "{m:?} jitter: {out:?}");
 
         let mut out = Vec::new();
@@ -10506,7 +10529,7 @@ fn an_offer_does_not_carry_a_mistake_another_refusal_names() {
     let m = said(&floored);
     assert!(m.iter().any(|x| x.contains("`point * cumulative * floor` adds each position's value")
         && x.contains("Draw the running total flat, where it runs along `x`: \
-            `point * cumulative + x(<a>) + y(<b>)`")), "{m:?}");
+            `point * cumulative + x(<a>) + y(<measure>)`")), "{m:?}");
     assert!(draws(&PlotSpec::new().data("t").x("gdp").y("life")
         .layer(Layer::new(Mark::Point).transform(Transform::Cumulative))));
     // 3. A density on `y` alone is moved to `x` only where the mark draws it there.
@@ -12478,7 +12501,7 @@ fn a_bar_is_split_and_advised_by_the_channels_it_takes() {
     let d = check(&PlotSpec::new().data("t").x("continent").y("life")
         .layer(Layer::new(Mark::Bar).transform(Transform::Mean).transform(Transform::Dodge)), &data());
     let m = msgs(&d).join("\n");
-    assert!(m.contains("Add `color(<field>)`, `pattern(<field>)`, or `group(<field>)`")
+    assert!(m.contains("Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`")
         && !m.contains("shape("), "{m}");
     let one_slot = |ch: Channel| Layer::new(Mark::Bar).transform(Transform::Count)
         .transform(Transform::Stack).encode(ch, "region");
@@ -16819,4 +16842,98 @@ fn a_refused_collision_modifier_names_one_the_mark_takes() {
         }
     }
     assert!(checked >= 15, "only {checked} refusals checked");
+}
+
+/// **Every offer the sweep followed to a second refusal now draws, or is not
+/// made** (ruled 2026-12-18). Each case is a refusal whose offered sentence was
+/// refused in turn: a pile with no groups to pile, a tally for the wrong kind of
+/// axis, a bare chain that kept a binding the new mark refuses, a placeholder a
+/// reader could only fill with a column that fails. The words of each are
+/// asserted, and each sentence offered, written out, passes the check.
+#[test]
+fn a_refusals_offer_draws_or_is_not_made() {
+    let d = data();
+    let said = |s: &PlotSpec| check(s, &d).into_iter().filter(|m| m.is_fatal())
+        .map(|m| m.message).collect::<Vec<_>>().join(" ");
+    let draws = |s: &PlotSpec| said(s).is_empty();
+    let on = |x: &str, y: &str| PlotSpec::new().data("t").x(x).y(y);
+    let layer = |m: Mark, ts: &[Transform]| ts.iter().fold(Layer::new(m), |l, t| l.transform(t.clone()));
+
+    // A stroke that dodges is offered the pile where the pile draws, and told to
+    // drop `* dodge` where nothing splits the rows.
+    let m = said(&on("continent", "life").layer(layer(Mark::Line, &[Transform::Dodge])));
+    assert!(m.contains("cross rather than cover each other. Drop `* dodge`") && !m.contains("area *"), "{m}");
+    let m = said(&on("continent", "life")
+        .layer(layer(Mark::Line, &[Transform::Dodge]).encode(Channel::Color, "region")));
+    assert!(m.contains("`area * stack` draws each as a filled band"), "{m}");
+    assert!(draws(&on("continent", "life")
+        .layer(layer(Mark::Area, &[Transform::Stack]).encode(Channel::Color, "region"))));
+    // The same for a path that stacks, and a stroke that jitters.
+    let m = said(&base().layer(layer(Mark::Path, &[Transform::Stack])));
+    assert!(m.contains("at which groups pile. Drop `* stack`") && !m.contains("area *"), "{m}");
+    let m = said(&on("continent", "life").layer(layer(Mark::Line, &[Transform::Jitter])));
+    assert!(m.contains("Drop `* jitter`") && !m.contains("area *"), "{m}");
+    // A box that jitters in a cube whose floor has no cells is told to drop it
+    // for the facet.
+    let m = said(&base().z("value").coord(cube())
+        .layer(layer(Mark::Box, &[Transform::Jitter]).encode(Channel::Color, "region")));
+    assert!(m.contains("drop `* jitter` and give each `color` group its own cube"), "{m}");
+
+    // A split is asked for by a category, beside a numeric `color` too.
+    let m = said(&on("continent", "life")
+        .layer(layer(Mark::Line, &[Transform::Stack]).encode(Channel::Color, "value")));
+    assert!(m.contains("Add `color(<category>)` (or `group(<category>)`)"), "{m}");
+
+    // The dot plot's tally is the one for the counted axis, offered without the
+    // other axis, which the count takes.
+    let m = said(&PlotSpec::new().data("t").x("gdp").layer(layer(Mark::Point, &[Transform::Stack])));
+    assert!(m.contains("`point * bin * stack + x(gdp)` cuts `gdp` into intervals") && !m.contains("count * stack"), "{m}");
+    let m = said(&PlotSpec::new().data("t").x("continent").layer(layer(Mark::Point, &[Transform::Stack])));
+    assert!(m.contains("`point * count * stack + x(continent)` piles a dot for each row of each `continent`")
+        && !m.contains("bin * stack"), "{m}");
+    assert!(draws(&PlotSpec::new().data("t").x("gdp").layer(layer(Mark::Point, &[Transform::Bin, Transform::Stack]))));
+    assert!(draws(&PlotSpec::new().data("t").x("continent").layer(layer(Mark::Point, &[Transform::Count, Transform::Stack]))));
+
+    // A contour over a category names the marks, not a sentence that is refused.
+    let m = said(&on("continent", "life").layer(layer(Mark::Line, &[Transform::Contour])));
+    assert!(m.contains("A contour's lines are drawn by `path`, and its bands by `zone`.")
+        && !m.contains("Use `path"), "{m}");
+    let g = grid_data(6, 6);
+    let on_grid = PlotSpec::new().data("t").x("x").y("y")
+        .layer(layer(Mark::Line, &[Transform::Contour]).encode(Channel::Color, "h"));
+    let m = check(&on_grid, &g).into_iter().map(|m| m.message).collect::<Vec<_>>().join(" ");
+    assert!(m.contains("Use `path * contour`, which strokes each line"), "{m}");
+
+    // A fit over two categories names a measure for the mean, and the band's
+    // offer is the reader's sentence.
+    let m = said(&on("continent", "region").layer(layer(Mark::Point, &[Transform::Smooth])));
+    assert!(m.contains("`bar * mean + x(continent) + y(<measure>)`"), "{m}");
+    assert!(draws(&on("continent", "life").layer(layer(Mark::Bar, &[Transform::Mean]))));
+    let m = said(&on("continent", "life")
+        .layer(layer(Mark::Line, &[Transform::SmoothBand]).encode(Channel::Color, "value")));
+    assert!(m.contains("`interval * confidence + x(continent) + y(life)`"), "{m}");
+    assert!(draws(&on("continent", "life").layer(layer(Mark::Interval, &[Transform::Confidence]))));
+
+    // A surface over two categories is offered the bar, in the reader's positions.
+    let m = said(&on("continent", "region").z("value").layer(layer(Mark::Surface, &[Transform::Smooth])));
+    assert!(m.contains("`bar * mean + x(continent) + y(region) + z(value) + space()`")
+        && !m.contains("`surface * density"), "{m}");
+    assert!(draws(&on("continent", "region").z("value").coord(cube())
+        .layer(layer(Mark::Bar, &[Transform::Mean]))));
+
+    // A text in the cube is offered the bar as a whole sentence, without its label.
+    let m = said(&on("continent", "region").z("life").coord(cube())
+        .layer(layer(Mark::Text, &[Transform::Mean]).encode(Channel::Label, "life")));
+    assert!(m.contains("`bar * mean + x(<a>) + y(<b>) + z(<column>) + space()` as a bar"), "{m}");
+
+    // A text that refuses its transform is not also told what to label.
+    let m = said(&on("continent", "life")
+        .layer(layer(Mark::Text, &[Transform::Contour]).encode(Channel::Label, "region")));
+    assert!(m.contains("has no reading of `contour`") && !m.contains("`label(level)`"), "{m}");
+
+    // A tally over two categories says to take the second off its axis.
+    let m = said(&on("continent", "region").layer(layer(Mark::Bar, &[Transform::Count])));
+    assert!(m.contains("leave `y(region)` out: `color(region)` colors each group"), "{m}");
+    assert!(draws(&PlotSpec::new().data("t").x("continent")
+        .layer(layer(Mark::Bar, &[Transform::Count]).encode(Channel::Color, "region"))));
 }

@@ -796,8 +796,8 @@ pub(super) fn check_zone_extent(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: 
                   the lines of a grid, whose slot is the gap between two lines \
                   — `zone + x(<category>) + y(<category>) + color(<column>)` fills every cell \
                   where two categories cross; `bounds`, which names the sides from \
-                  columns you hold — `zone * bounds(lo, hi)` on the measure axis, \
-                  `zone * bounds(start = a, end = b)` on the domain axis, all four for a \
+                  columns you hold — `zone * bounds(<low>, <high>)` on the measure axis, \
+                  `zone * bounds(start = <start>, end = <end>)` on the domain axis, all four for a \
                   box, and the axis you leave out spans the panel; `bin`, which cuts them \
                   out of two continuous axes and counts the rows in each cell; \
                   `density`, which cuts the same cells and estimates a value at each; \

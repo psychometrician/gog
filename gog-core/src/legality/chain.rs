@@ -618,7 +618,7 @@ pub(super) fn chain_message(
              you meant: `{m} * bounds(...)` to shade a region you chose, or \
              `{m} * {t} + x(<a>) + y(<b>) + {c}(<column>)` to summarize one within every \
              cell two categories cross. To shade a band the data computed, \
-             `ribbon * range` is the mark that spans a statistic."
+             `ribbon * range + x(<a>) + y(<b>)` spans a statistic."
         );
     }
 
@@ -1827,11 +1827,30 @@ pub(super) fn check_distribution_axis(
             // The band's direction is the band per category, as the line's is the
             // value per category: `smooth_band` is to `smooth` what `confidence` is
             // to `mean`, so the pair answers the pair.
-            Transform::SmoothBand | Transform::StraightBand => format!(
+            // Written as a whole sentence in the reader's positions (ruled
+            // 2026-12-18): the bare chain kept a numeric `color`, which an
+            // `interval` refuses. Over two categories the measure is named.
+            Transform::SmoothBand | Transform::StraightBand => {
+                let at = |ch: &Channel, d: Option<&ChannelDef>| d.map_or(
+                    format!("{}(<measure>)", channel_name(ch)),
+                    |d| format!("{}({})", channel_name(ch), d.field));
+                let ys = if faults.len() > 1 { "y(<measure>)".to_string() } else { at(&Channel::Y, yd) };
+                format!(
+                    "gog: `{}` fits a {} of `y` against `x`, and `{binding}` {is} \
+                     categorical — a fit needs a number line to run along. For a typical \
+                     value per category and how precisely it is known, `interval * \
+                     confidence + {} + {ys}` says it directly.",
+                    transform_name(t), crate::transform::fit_shape(t), at(&Channel::X, xd),
+                )
+            }
+            // Over two categories a mean has no measure to read either, so the
+            // sentence names one (ruled 2026-12-18): `point * mean` was refused in
+            // turn for its two categorical axes.
+            _ if faults.len() > 1 => format!(
                 "gog: `{}` fits a {} of `y` against `x`, and `{binding}` {is} \
                  categorical — a fit needs a number line to run along. For a typical value \
-                 per category and how precisely it is known, `interval * confidence` says \
-                 it directly.",
+                 of a measure in each `{first_field}`, `bar * mean + x({first_field}) + \
+                 y(<measure>)` says it directly.",
                 transform_name(t), crate::transform::fit_shape(t),
             ),
             _ => format!(
@@ -2032,13 +2051,43 @@ pub(super) fn check_marks_that_take_no_transform(
         // transforms short, and `layout` was never named; the surface's explained
         // five of the thirteen it refuses. `cell_refusal_reason` gives one clause
         // per family written, and `cell_mark_takes` reads `mark_takes_transform`.
+        // The band is offered as a whole sentence (ruled 2026-12-18): `ribbon *
+        // range` alone kept the reader's numeric `color`, which a ribbon refuses.
         Mark::Zone => {
             let (tiles, reduces) = cell_mark_takes(&layer.mark);
             format!(
                 "gog: a `zone` fills each cell with one value, read as its color. {}. \
                  A zone takes {tiles}, and {reduces} reduce the column `color` names in \
                  every cell: `zone * mean + x(<a>) + y(<b>) + color(<column>)`. To shade a \
-                 band the data computed, `ribbon * range` is the mark that spans a statistic.",
+                 band the data computed, `ribbon * range + x(<a>) + y(<b>)` spans a \
+                 statistic.",
+                cell_refusal_reasons(&refused),
+            )
+        }
+        // Over two categories a surface has no floor to tile, so its catalogue
+        // leads nowhere for this table, and the bar is written in the reader's
+        // own positions (ruled 2026-12-18): `surface * smooth + x(class) +
+        // y(sex)` was offered `surface * density`, which two categories refuse.
+        // A tally the reader wrote is kept, and anything else becomes a mean of
+        // the column on `z`.
+        Mark::Surface if categories_on_the_floor(layer, trial).is_some() => {
+            let (x, y, z) = categories_on_the_floor(layer, trial).expect("matched just above");
+            let tally = refused.iter().find(|t| matches!(t, Transform::Count | Transform::Proportion));
+            let bar = match (tally, z) {
+                (Some(t), _) => format!(
+                    "`bar * {} + x({x}) + y({y}) + space()` draws one bar in each cell, as tall \
+                     as its {}", transform_name(t),
+                    if **t == Transform::Count { "count" } else { "share of the rows" }),
+                (None, Some(z)) => format!(
+                    "`bar * mean + x({x}) + y({y}) + z({z}) + space()` draws one bar in each \
+                     cell, as tall as the mean of `{z}`"),
+                (None, None) => format!(
+                    "`bar * mean + x({x}) + y({y}) + z(<column>) + space()` draws one bar in \
+                     each cell, as tall as the mean of the column on `z`"),
+            };
+            format!(
+                "gog: a `surface` is a sheet over a floor whose cells tile without gaps. \
+                 {}. Over categories, `bar` is the mark: {bar}.",
                 cell_refusal_reasons(&refused),
             )
         }
@@ -2098,6 +2147,22 @@ pub(super) fn check_marks_that_take_no_transform(
 ///   statistic, which joins the rows in the order they come.
 ///
 /// With no plot to try them in (`trial` is `None`), the first is said.
+/// The surface's two positions, when both hold categories in the layer's own
+/// table, with the column on `z` if one is named.
+fn categories_on_the_floor(
+    layer: &Layer,
+    trial: Option<(&PlotSpec, &HashMap<String, DataFrame>, usize)>,
+) -> Option<(String, String, Option<String>)> {
+    let (spec, data, _) = trial?;
+    let df = layer.data.as_ref().or(spec.data.as_ref()).and_then(|name| data.get(name))?;
+    let field = |ch: &Channel| spec.position_for(layer, ch).map(|d| d.field.clone());
+    let (x, y) = (field(&Channel::X)?, field(&Channel::Y)?);
+    if df.str_col(&x).is_none() || df.str_col(&y).is_none() {
+        return None;
+    }
+    Some((x, y, field(&Channel::Z)))
+}
+
 fn path_statistic_offer(
     layer: &Layer,
     refused: &[&Transform],

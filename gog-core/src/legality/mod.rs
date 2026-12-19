@@ -429,12 +429,12 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
 
         // `dodge` is legal on the slot marks, with a group split to separate, and on
         // `point`, whose own rows collide — refused with direction otherwise (spec §5).
-        check_dodge(&mut out, spec, df, layer);
+        check_dodge(&mut out, spec, df, layer, Some((data, li)));
 
         // `stack` is `dodge`'s sibling: legal only on the accumulating marks
         // (`bar`, `area`), and only with a group split to pile — the same two
         // conditions, refused with the geometry-aware direction (spec §5).
-        check_stack(&mut out, spec, df, layer);
+        check_stack(&mut out, spec, df, layer, Some((data, li)));
         // Where the pile hangs: a baseline that names one of the three, and a space
         // with an origin to spend. Structural, so it sits with `check_stack` rather
         // than in the df-gated block below.
@@ -488,7 +488,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
         // `check_bounds`.
         check_field(&mut out, spec, df, layer);
         // A measured field's own questions: the mark, the value to trace, the grid.
-        check_contour(&mut out, spec, df, layer);
+        check_contour(&mut out, spec, df, layer, Some((data, li)));
         // Every way a hierarchy can be malformed, from the mark that cannot read one
         // down to an interior node carrying its own value. Takes the frame as an
         // `Option` rather than sitting in the block below, because its first two
@@ -555,7 +555,7 @@ fn check_inner(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
             check_border_on_crosses(&mut out, df, mark, layer);
             // `jitter` is point-only and legal only when a position axis is
             // categorical — a data-aware check, so it sits with the others (§5).
-            check_jitter(&mut out, spec, df, layer);
+            check_jitter(&mut out, spec, df, layer, Some((data, li)));
             // `point * dodge` swarms across a category's slot and keeps the other
             // axis true, so exactly one position must be a category (§5).
             check_swarm(&mut out, spec, df, layer);

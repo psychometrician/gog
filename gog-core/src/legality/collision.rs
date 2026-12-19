@@ -136,6 +136,7 @@ pub(super) fn check_area_overlap(
 /// by [`check_swarm`] with the axis types in hand.
 pub(super) fn check_dodge(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
+    trial: Option<(&HashMap<String, DataFrame>, usize)>,
 ) {
     if !layer.transforms.contains(&Transform::Dodge) {
         return;
@@ -149,13 +150,25 @@ pub(super) fn check_dodge(
         // laid over such an area, and alone it reads as values it does not hold.
         // A `step` is the same stroke drawn as stairs, so it is sent the same way
         // (ruled 2026-12-16): it fell to the last arm and was offered nothing.
-        let fix = match layer.mark {
-            Mark::Area => "A filled area is offset by *accumulating* (`stack`), not by subdividing a width".to_string(),
-            Mark::Line | Mark::Step => format!(
+        //
+        // **The pile is offered only where it draws (ruled 2026-12-18).** With
+        // nothing splitting the rows, `area * stack` was refused in turn for having
+        // no groups to pile; the reader is then told to drop `dodge`, which the
+        // stroke never needed. The pile keeps the reader's statistic.
+        let pile = chain_that_draws(spec, trial, |l| {
+            l.mark = Mark::Area;
+            l.transforms.iter_mut().filter(|t| **t == Transform::Dodge).for_each(|t| *t = Transform::Stack);
+        });
+        let fix = match (&layer.mark, pile) {
+            (Mark::Area, _) => "A filled area is offset by *accumulating* (`stack`), not by subdividing a width".to_string(),
+            (Mark::Line | Mark::Step, Some(pile)) => format!(
                 "A {name} is a thin stroke with no width to subdivide, so {name}s that meet \
                  cross rather than cover each other. To pile the groups instead, \
-                 `area * stack` draws each as a filled band"),
-            Mark::Ribbon => "A filled band has no width to subdivide — overlapping bands are told apart by transparency (`style(opacity = )`)".to_string(),
+                 `{pile}` draws each as a filled band"),
+            (Mark::Line | Mark::Step, None) => format!(
+                "A {name} is a thin stroke with no width to subdivide, so {name}s that meet \
+                 cross rather than cover each other. Drop `* dodge`"),
+            (Mark::Ribbon, _) => "A filled band has no width to subdivide — overlapping bands are told apart by transparency (`style(opacity = )`)".to_string(),
             _ => "dodge subdivides a mark's width across groups, which this mark does not have".to_string(),
         };
         out.push(Diagnostic {
@@ -203,13 +216,11 @@ pub(super) fn check_dodge(
     if splits_of(spec, layer, df).is_empty() {
         // The channels this mark takes that split it, and no other: advising
         // `group` on a `bar`, which refuses it, sent the reader to a second refusal.
-        let (why, ramped) = nothing_splits(spec, layer, df, name);
+        // Each names a category (ruled 2026-12-18): `color(<field>)` was filled
+        // with a number, and refused in turn as a ramp that splits nothing.
+        let why = nothing_splits(spec, layer, df, name);
         let add = or_list(&splitting_channels(&layer.mark).iter()
-            .map(|ch| if ramped && *ch == Channel::Color {
-                "a categorical `color(<field>)`".to_string()
-            } else {
-                format!("`{}(<field>)`", channel_name(ch))
-            })
+            .map(|ch| format!("`{}(<category>)`", channel_name(ch)))
             .collect::<Vec<_>>());
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -240,20 +251,17 @@ pub(super) fn splits_of<'a>(
     }).collect()
 }
 
-/// Why there are no groups, and whether a numeric `color` is the reason: nothing
-/// splits the mark, or the `color` maps numbers, which split nothing. The second
-/// sends the reader to a categorical column, since a `color` is already written.
-fn nothing_splits(
-    spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>, name: &str,
-) -> (String, bool) {
+/// Why there are no groups: nothing splits the mark, or the `color` maps numbers,
+/// which split nothing.
+fn nothing_splits(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>, name: &str) -> String {
     let numeric = layer.encodings.get(&Channel::Color).map(|d| d.field.as_str())
         .filter(|f| !splits_of(spec, layer, df).contains(f)
             && split_fields_of(layer).contains(f));
     match numeric {
-        Some(f) => (format!(
+        Some(f) => format!(
             "`color({f})` maps numbers, which give each `{name}` one color from the ramp \
-             and split nothing"), true),
-        None => ("nothing splits the mark".to_string(), false),
+             and split nothing"),
+        None => "nothing splits the mark".to_string(),
     }
 }
 
@@ -377,6 +385,7 @@ pub(super) fn check_group_gathers(
 ///      one. It needs no split: the dot plot piles a single series.
 pub(super) fn check_stack(
     out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: Option<&DataFrame>, layer: &Layer,
+    trial: Option<(&HashMap<String, DataFrame>, usize)>,
 ) {
     if !layer.transforms.contains(&Transform::Stack) {
         return;
@@ -384,13 +393,28 @@ pub(super) fn check_stack(
     let name = mark_name(&layer.mark);
     // 1. A measure for stack to accumulate along — read off the shared table.
     if mark_takes_transform(&layer.mark, &Transform::Stack) == TransformLegality::None {
+        // A path's piles are offered only where they draw, as a line's are under
+        // `dodge` (ruled 2026-12-18): with nothing splitting the rows both were
+        // refused for having no groups to pile.
+        let as_mark = |m: Mark| chain_that_draws(spec, trial, move |l| l.mark = m.clone());
         let fix = match layer.mark {
-            Mark::Path => "A path joins its rows in the table's order, so it has no position along `x` \
-                           at which groups pile. `area * stack` piles them along `x` as filled \
-                           bands, and `line * stack` draws the top of each band",
-            Mark::Box | Mark::Interval => "A box or whisker is set beside its neighbors by subdividing the slot — that is `dodge`, not `stack`",
-            Mark::Ribbon => "A ribbon already spans a low to a high, so it measures no height from a baseline to pile — overlapping bands are told apart by transparency (`style(opacity = )`)",
-            _ => "stack piles a mark's measured height across groups, which this mark does not have",
+            Mark::Path => match (as_mark(Mark::Area), as_mark(Mark::Line)) {
+                (Some(a), Some(l)) => format!(
+                    "A path joins its rows in the table's order, so it has no position along `x` \
+                     at which groups pile. `{a}` piles them along `x` as filled bands, and \
+                     `{l}` draws the top of each band"),
+                (Some(a), None) => format!(
+                    "A path joins its rows in the table's order, so it has no position along `x` \
+                     at which groups pile. `{a}` piles them along `x` as filled bands"),
+                (None, Some(l)) => format!(
+                    "A path joins its rows in the table's order, so it has no position along `x` \
+                     at which groups pile. `{l}` draws the top of each group's band"),
+                (None, None) => "A path joins its rows in the table's order, so it has no \
+                                 position along `x` at which groups pile. Drop `* stack`".to_string(),
+            },
+            Mark::Box | Mark::Interval => "A box or whisker is set beside its neighbors by subdividing the slot — that is `dodge`, not `stack`".to_string(),
+            Mark::Ribbon => "A ribbon already spans a low to a high, so it measures no height from a baseline to pile — overlapping bands are told apart by transparency (`style(opacity = )`)".to_string(),
+            _ => "stack piles a mark's measured height across groups, which this mark does not have".to_string(),
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -418,15 +442,31 @@ pub(super) fn check_stack(
     // counts them — not for a split, which it does not need.
     if layer.mark == Mark::Point {
         if !layer.transforms.iter().any(|t| matches!(t, Transform::Bin | Transform::Count)) {
+            // The counted axis says which tally (ruled 2026-12-18): both were offered,
+            // and the one for the other kind of axis was refused in turn. The offer
+            // is a whole sentence with that axis alone, since the count takes the
+            // other: `point * count * stack` beside the reader's `y(life)` was
+            // refused for naming a column it never reads.
+            let key = [Channel::X, Channel::Y].iter()
+                .find_map(|ch| spec.position_for(layer, ch).map(|d| (channel_name(ch), d.field.as_str())));
+            let kind = key.zip(df).and_then(|((c, f), d)| actual_type(d, f).map(|k| (c, f, k)));
+            let tally = match kind {
+                Some((c, f, VarType::Continuous)) => format!(
+                    "`point * bin * stack + {c}({f})` cuts `{f}` into intervals and piles a dot \
+                     for each row in each"),
+                Some((c, f, VarType::Discrete)) => format!(
+                    "`point * count * stack + {c}({f})` piles a dot for each row of each `{f}`"),
+                _ => "Add the transform that does: `point * bin * stack` for a continuous \
+                      axis (dots per interval), `point * count * stack` for a categorical one \
+                      (dots per category)"
+                    .to_string(),
+            };
             out.push(Diagnostic {
                 kind: DiagnosticKind::Illegal,
-                message:
+                message: format!(
                     "gog: `point * stack` piles one dot per observation along the measure axis — \
                      the dot plot — so the measure has to be a count of rows, and nothing here \
-                     counts them. Add the transform that does: `point * bin * stack` for a \
-                     continuous axis (dots per interval), `point * count * stack` for a \
-                     categorical one (dots per category)."
-                    .to_string(),
+                     counts them. {tally}."),
             });
         // **A share cannot be piled, because a dot is a whole observation.** The
         // pile's height is `round(top - base)` dots, and every share is below one, so
@@ -553,13 +593,13 @@ pub(super) fn check_stack(
         } else {
             ""
         };
-        let (why, ramped) = nothing_splits(spec, layer, df, name);
-        let color = if ramped { "a categorical `color(<field>)`" } else { "`color(<field>)`" };
+        let why = nothing_splits(spec, layer, df, name);
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `{name} * stack` has no groups to pile up — {why}. Add {color} (or \
-                 `group(<field>)`) so there are groups to stack.{funnel}",
+                "gog: `{name} * stack` has no groups to pile up — {why}. Add \
+                 `color(<category>)` (or `group(<category>)`) so there are groups to \
+                 stack.{funnel}",
             ),
         });
     }
@@ -613,6 +653,19 @@ pub(super) fn check_baseline(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer: 
             ),
         });
     }
+}
+
+/// The layer's chain after `change`, when the sentence with that layer changed
+/// draws: what a refusal offers in place of the reader's chain, so the offer is
+/// never refused in turn. `None` without the tables to try it on.
+pub(super) fn chain_that_draws(
+    spec: &PlotSpec, trial: Option<(&HashMap<String, DataFrame>, usize)>,
+    change: impl Fn(&mut Layer),
+) -> Option<String> {
+    let (data, li) = trial?;
+    let mut t = spec.clone();
+    change(t.layers.get_mut(li)?);
+    trial_draws(&t, data).then(|| dodge_chain(&t.layers[li], None))
 }
 
 /// The layer's chain as written, with its `dodge` spelled `dodge` or
@@ -1051,7 +1104,13 @@ pub(super) fn check_stack_piles(
         a == b
     };
 
-    if matches!(layer.mark, Mark::Bar | Mark::Area)
+    // Every mark that piles groups asks it (ruled 2026-12-18): a `line`, a `step`
+    // and a `text` piled each row on the ones before it, as a bar would have, and
+    // drew lines and labels lifted by all of them.
+    // A pair (`range`) gives each group two values by design, and is refused
+    // for that in its own words.
+    if matches!(layer.mark, Mark::Bar | Mark::Area | Mark::Line | Mark::Step | Mark::Text)
+        && !layer.transforms.iter().any(super::matrix::is_pair_transform)
         && stack_rows_repeat(out, spec, df, data, layer, &piled, key_field, &group_fields)
     {
         return; // the signs of a pile that cannot be drawn are not the first thing wrong
@@ -1170,14 +1229,35 @@ fn stack_rows_repeat(
     let crowded = cells.values().filter(|&&n| n > 1).count();
 
     let name = mark_name(&layer.mark);
-    let piece = if layer.mark == Mark::Area { "band" } else { "segment" };
+    let piece = match layer.mark {
+        Mark::Area => "band",
+        Mark::Line | Mark::Step => "line",
+        Mark::Text => "label",
+        _ => "segment",
+    };
     let trial_passes = |l: Layer| {
         let mut trial = spec.clone();
         trial.layers = vec![l];
         trial_draws(&trial, data)
     };
+    // A band or a line is drawn through a series' positions, so a way out must
+    // leave each series two of them at least (ruled 2026-12-18). The drawing
+    // refuses a series of one after the trial has passed: `area * stack` split
+    // by `group(country)`, one row per country, drew nothing.
+    let spans = |extra: Option<&str>| {
+        if !matches!(layer.mark, Mark::Area | Mark::Line | Mark::Step) {
+            return true;
+        }
+        let mut keys: HashMap<Vec<String>, std::collections::HashSet<String>> = HashMap::new();
+        for r in 0..piled.len() {
+            let mut cell = cell_of(r, extra);
+            let key = cell.remove(0);
+            keys.entry(cell).or_default().insert(key);
+        }
+        keys.values().all(|k| k.len() >= 2)
+    };
     let mut ways: Vec<String> = Vec::new();
-    if !crate::transform::has_reduction(&layer.transforms) {
+    if !crate::transform::has_reduction(&layer.transforms) && spans(None) {
         let mut summed = layer.clone();
         let at = summed.transforms.iter().position(|t| *t == Transform::Stack)
             .unwrap_or(summed.transforms.len());
@@ -1201,7 +1281,7 @@ fn stack_rows_repeat(
                 (0..piled.len()).all(|r| seen.insert(cell_of(r, Some(c)), ()).is_none())
             })
             .map(str::to_string);
-        if let Some(c) = separator {
+        if let Some(c) = separator.filter(|c| spans(Some(c))) {
             let mut split = layer.clone();
             split.encodings.insert(Channel::Group, ChannelDef::field(c.clone()));
             if trial_passes(split) {
@@ -1262,7 +1342,10 @@ fn stack_rows_repeat(
 ///    refused toward `style(opacity = )`, the honest tool for continuous
 ///    overplotting. It does **not** require a `color`/`group` split: it resolves
 ///    same-position overlap of individual points, which needs no grouping.
-pub(super) fn check_jitter(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer) {
+pub(super) fn check_jitter(
+    out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataFrame, layer: &Layer,
+    trial: Option<(&HashMap<String, DataFrame>, usize)>,
+) {
     if !layer.transforms.contains(&Transform::Jitter) {
         return;
     }
@@ -1285,18 +1368,34 @@ pub(super) fn check_jitter(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &Data
             (Mark::Bar, None) if cube =>
                 "A bar has a width; in the cube, `* stack` in place of `* jitter` piles its \
                  `color` groups in each cell of the floor".to_string(),
+            // The facet replaces the jitter, so the reader is told to drop it
+            // (ruled 2026-12-18): with `* jitter` kept the faceted sentence was
+            // refused for it again.
             (Mark::Box | Mark::Interval, None) if cube =>
-                "Those marks have a width; in the cube, give each `color` group its own cube \
-                 with `| facet(<column>)`".to_string(),
+                "Those marks have a width; in the cube, drop `* jitter` and give each `color` \
+                 group its own cube with `| facet(<column>)`".to_string(),
             _ => match layer.mark {
                 Mark::Bar | Mark::Box | Mark::Interval =>
                     "Those marks have a width; to set their `color` groups apart, `dodge` sets them side by side",
                 // A mark that piles is told so, as every other refusal of a collision
-                // modifier names one the mark takes (ruled 2026-12-16).
-                Mark::Line | Mark::Area | Mark::Step =>
-                    "A connected path or filled region is one shape, not a cloud of separate \
-                     points to spread. To pile the groups instead, `area * stack` draws each \
-                     as a filled band",
+                // modifier names one the mark takes (ruled 2026-12-16), where the pile
+                // draws (ruled 2026-12-18), as under `dodge`.
+                Mark::Line | Mark::Area | Mark::Step => return out.push(Diagnostic {
+                    kind: DiagnosticKind::Illegal,
+                    message: format!(
+                        "gog: `jitter` spreads overlapping points sideways so a strip plot's \
+                         density shows — but `{name}` is not a point mark. A connected path or \
+                         filled region is one shape, not a cloud of separate points to spread. {}.",
+                        match chain_that_draws(spec, trial, |l| {
+                            l.mark = Mark::Area;
+                            l.transforms.iter_mut().filter(|t| **t == Transform::Jitter)
+                                .for_each(|t| *t = Transform::Stack);
+                        }) {
+                            Some(pile) => format!("To pile the groups instead, `{pile}` draws each as a filled band"),
+                            None => "Drop `* jitter`".to_string(),
+                        }
+                    ),
+                }),
                 Mark::Ribbon =>
                     "A connected path or filled region is one shape, not a cloud of separate points to spread",
                 Mark::Text =>

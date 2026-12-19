@@ -210,15 +210,19 @@ pub(super) fn synth_axis_names_a_column(
     let floor = layer.mark == Mark::Bar
         && matches!(maker, Transform::Count | Transform::Proportion)
         && key.is_some_and(|k| actual_type(df, k) == Some(VarType::Discrete));
+    // A category is split some other way once it leaves the axis, and the reader
+    // is told to take it off (ruled 2026-12-18): `/ facet(sex)` with `y(sex)` kept
+    // was refused for `y(sex)` again.
     let direction = match (kind, maker) {
         (VarType::Discrete, _) if floor => format!(
-            "To split the rows by `{field}`, `color({field})` colors each group, \
-             `/ facet({field})` draws one panel per category, and `+ space()` draws one \
-             bar on each pair of categories in the cube."
+            "To split the rows by `{field}`, leave `{c}({field})` out: `color({field})` \
+             colors each group, and `/ facet({field})` draws one panel per category. To \
+             keep both columns, `+ space()` draws one bar on each pair of categories in \
+             the cube."
         ),
         (VarType::Discrete, _) => format!(
-            "To split the rows by `{field}`, `color({field})` colors each group, and \
-             `/ facet({field})` draws one panel per category."
+            "To split the rows by `{field}`, leave `{c}({field})` out: `color({field})` \
+             colors each group, and `/ facet({field})` draws one panel per category."
         ),
         (_, Transform::Bin) if crate::transform::density_over_bins(ts) => format!(
             "To summarize `{field}` inside each bin instead, `{m} * bin * mean` averages it."

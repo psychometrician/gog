@@ -69,18 +69,18 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
         // to draw the total flat).
         let instead = match (&layer.mark, no_axis_to_add_along(spec)) {
             (Mark::Path, None) => "`line` sorts its rows along the axis and draws the total: \
-                           `line * cumulative + x(<a>) + y(<b>)`.".to_string(),
+                           `line * cumulative + x(<a>) + y(<measure>)`.".to_string(),
             (Mark::Path, Some((why, word))) => format!(
                 "`line` sorts its rows along the axis and draws the total, but not here: \
                  {why}. Draw the total in a flat plot, with no `{word}`: \
-                 `line * cumulative + x(<a>) + y(<b>)`."),
+                 `line * cumulative + x(<a>) + y(<measure>)`."),
             (_, None) => "The marks that draw a measure draw the total: `bar` and `area` from zero, \
                   `line`, `step` and `point` at the total, and `text` to print it, as in \
-                  `line * cumulative + x(<a>) + y(<b>)`.".to_string(),
+                  `line * cumulative + x(<a>) + y(<measure>)`.".to_string(),
             (_, Some((why, word))) => format!(
                 "The marks that draw a measure draw the total, but not here: {why}. Draw \
                  the total in a flat plot, with no `{word}`: \
-                 `line * cumulative + x(<a>) + y(<b>)`."),
+                 `line * cumulative + x(<a>) + y(<measure>)`."),
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -180,7 +180,7 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
         let chain = std::iter::once(m).chain(ts.iter().map(transform_name))
             .collect::<Vec<_>>().join(" * ");
         // The flat sentence keeps the chain but its `floor`, which only the cube has
-        // (ruled 2026-12-16: `point * cumulative * floor + x(<a>) + y(<b>)` was offered
+        // (ruled 2026-12-16: `point * cumulative * floor + x(<a>) + y(<measure>)` was offered
         // and refused, every layer lying on a floor with nothing above it).
         let flat = std::iter::once(m)
             .chain(ts.iter().filter(|t| **t != Transform::Floor).map(transform_name))
@@ -189,7 +189,7 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
         // tally writes its own.
         let positions = match crate::transform::cell_measure(ts) {
             Some(_) => "x(<a>)",
-            None => "x(<a>) + y(<b>)",
+            None => "x(<a>) + y(<measure>)",
         };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
@@ -230,7 +230,7 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
             "gog: `{m} * {tn} * cumulative` would add up the points of a fitted {shape}, \
              and how many points a {shape} is drawn with is not a fact about the data, so \
              the total would be too. Add up the values themselves: `{m} * cumulative + \
-             x(<a>) + y(<b>)`, or `{m} * sum * cumulative` when a position has several rows.",
+             x(<a>) + y(<measure>)`, or `{m} * sum * cumulative` when a position has several rows.",
             shape = crate::transform::fit_shape(t),
         ),
         Transform::Partition => format!(
@@ -238,7 +238,7 @@ pub(super) fn check_cumulative(out: &mut Vec<Diagnostic>, spec: &PlotSpec, layer
              and a partition places them by their parents, not along an axis, so there \
              is no order to add them up in. A node's size already holds the total of the \
              nodes inside it. To add up a column along an axis, draw it with \
-             `line * cumulative + x(<a>) + y(<b>)`."
+             `line * cumulative + x(<a>) + y(<measure>)`."
         ),
         _ => format!(
             "gog: `{m} * {tn} * cumulative` would add up a pair, a low and a high value at \
