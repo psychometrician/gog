@@ -581,7 +581,7 @@ Before the first part, the [Getting started](getting-started.qmd) chapter is for
 readers new to R, Python, Julia or JavaScript. It sets up the language and an editor, and
 draws a first plot.
 
-After the six parts, six appendices follow:
+After the six parts, seven appendices follow:
 
 - [The kernel card](kernel-card.qmd): the whole vocabulary on one page.
 - [Functions around the grammar](utilities.qmd): the few helpers that are
@@ -593,6 +593,8 @@ After the six parts, six appendices follow:
 - [Chart names, translated](chart-names.qmd): a dictionary from chart names to
   sentences.
 - [The ggplot2 phrasebook](phrasebook.qmd): ggplot2 translated into gog.
+- [The matplotlib and seaborn phrasebook](phrasebook-matplotlib.qmd):
+  matplotlib, seaborn and pandas translated into gog.
 - [Coverage, both directions](coverage.qmd): what gog and ggplot2 each draw that
   the other does not. It is the last appendix in the book.
 

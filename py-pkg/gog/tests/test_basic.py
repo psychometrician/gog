@@ -8005,3 +8005,35 @@ for _m in ["point", "line", "area", "bar", "step", "interval", "ribbon",
     render_svg(eval("data(_t) + " + _s, globals(), {"_t": _t}))
 ok("what the 0.6.6 test round found offers a sentence that draws, and a number "
    "reaches the engine as written")
+
+# The matplotlib and seaborn phrasebook writes its gog sentences as code in table
+# cells, which no render runs. So every cell's code that begins with `data(`, or
+# with `(data(` for an arrangement, and adds to it with `+`, is drawn here over the four tables the
+# appendix reads, under the names it gives them. A sentence the engine refuses,
+# or one that names a word the binding lacks, fails the suite. The tables are
+# read from `book/data` on disk, so this runs without a network, and only in a
+# checkout that holds the book.
+_page = os.path.join(ROOT, "book", "phrasebook-matplotlib.qmd")
+if os.path.exists(_page):
+    import gog.tables as _tables
+    _url = _tables.BOOK_DATA_URL
+    _tables.BOOK_DATA_URL = "file://" + os.path.join(ROOT, "book", "data") + "/"
+    try:
+        _env = {name: globals()[name] for name in _gog.__all__}
+        _env.update(df=gog_table("gapminder_2007"), gm=gog_table("gm_all"),
+                    titanic=gog_table("titanic"), maunga_whau=gog_table("maunga_whau"))
+    finally:
+        _tables.BOOK_DATA_URL = _url
+    with open(_page, encoding="utf-8") as _f:
+        _cells = [_l for _l in _f if _l.startswith("|")]
+    _spoken = [_s for _l in _cells for _s in re.findall(r"`([^`]+)`", _l)
+               if _s.startswith(("data(", "(data(")) and " + " in _s]
+    assert len(_spoken) > 100, len(_spoken)
+    for _s in _spoken:
+        with contextlib.redirect_stderr(io.StringIO()), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                render_svg(eval(_s, dict(_env)))
+            except Exception as _e:
+                raise AssertionError(f"the matplotlib phrasebook's `{_s}` does not draw: {_e}")
+    ok(f"every gog sentence in the matplotlib and seaborn phrasebook draws ({len(_spoken)})")

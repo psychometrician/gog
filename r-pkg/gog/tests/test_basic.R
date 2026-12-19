@@ -3778,9 +3778,12 @@ if (file.exists("book/R/llms.R")) {
   stopifnot(grepl('gapminder_2007 <- gog_table("gapminder_2007")', llms_page, fixed = TRUE),
             grepl("import { gog_table, plot, data,", llms_page, fixed = TRUE),
             grepl("## From ggplot2 to gog", llms_page, fixed = TRUE),
+            grepl("## From matplotlib and seaborn to gog", llms_page, fixed = TRUE),
+            grepl("phrasebook-matplotlib.html#differences-to-expect", llms_page, fixed = TRUE),
+            grepl('df = pd.read_csv(book + "gapminder_2007.csv")', llms_page, fixed = TRUE),
             !grepl(".qmd", llms_page, fixed = TRUE))
   cat("PASS: llms.txt is written, with the kernel, the install and table lines, four sentences",
-      "in four languages and the phrasebook\n")
+      "in four languages and both phrasebooks\n")
 }
 
 # The prose guard's twin: check_vocabulary.R catches a sentence naming an atom

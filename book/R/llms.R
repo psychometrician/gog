@@ -5,7 +5,7 @@
 # book's root (the convention of llmstxt.org) is one plain-text page it can be
 # pointed at: the vocabulary, how to install and load gog and read a table in
 # each language, four of the book's sentences in all four languages, the ggplot2
-# phrasebook, and a link to every chapter.
+# phrasebook, the matplotlib and seaborn phrasebook, and a link to every chapter.
 #
 # Nothing in it is written twice. The vocabulary is the kernel table in
 # `grammar.qmd`; the sentences are whole chunks of the book, each with the
@@ -13,8 +13,8 @@
 # translators that make the book's language tabs; the install lines are the
 # code blocks of each language chapter's first section; the lines that read a
 # table are those of `book-data.qmd`; JavaScript's import line is built from the
-# words its sentences use and the package's export list; and the ggplot2 part is
-# `phrasebook.qmd` itself. A sentence that leaves the book, or a translation
+# words its sentences use and the package's export list; and the two phrasebook
+# parts are `phrasebook.qmd` and `phrasebook-matplotlib.qmd` themselves. A sentence that leaves the book, or a translation
 # that is refused, stops the script with a message rather than publishing a
 # stale page. Only the few lines in `intro` below are written here.
 #
@@ -52,10 +52,10 @@ out <- if (length(args)) args[[1]] else file.path(out_dir, "llms.txt")
 read <- function(path) readLines(path, warn = FALSE, encoding = "UTF-8")
 
 # A link in the book's source, made a link on the published site.
-absolute <- function(text, from = "") {
+absolute <- function(text, from = "", page = "phrasebook.html") {
   text <- gsub("\\]\\((?!https?:)([^)#]*?)\\.qmd(#[^)]*)?\\)",
                paste0("](", site, from, "\\1.html\\2)"), text, perl = TRUE)
-  text <- gsub("\\]\\(#([^)]*)\\)", paste0("](", site, from, "phrasebook.html#\\1)"), text)
+  text <- gsub("\\]\\(#([^)]*)\\)", paste0("](", site, from, page, "#\\1)"), text)
   text <- gsub(" ?\\[@[^]]*\\]", "", text)
   gsub("^(#+ .*?) \\{#[^}]*\\}$", "\\1", text, perl = TRUE)
 }
@@ -185,6 +185,26 @@ if (!length(ggplot2_version)) stop("llms.R: phrasebook.qmd names no ggplot2 vers
 phrasebook <- phrasebook[which(startsWith(phrasebook, "## "))[1]:length(phrasebook)]
 phrasebook <- sub("^## ", "### ", absolute(phrasebook))
 
+# The matplotlib and seaborn phrasebook, from its first section, with the block
+# that reads the tables its sentences name (`df`, `gm` and the others) above it.
+mpl <- read("phrasebook-matplotlib.qmd")
+mpl_first <- which(startsWith(mpl, "## "))[1]
+mpl_opening <- mpl[seq_len(mpl_first - 1)]
+mpl_versions <- regmatches(paste(mpl_opening, collapse = " "),
+                           regexpr("matplotlib [0-9.]*[0-9], seaborn [0-9.]*[0-9] and pandas [0-9.]*[0-9]",
+                                   paste(mpl_opening, collapse = " ")))
+if (!length(mpl_versions)) {
+  stop("llms.R: phrasebook-matplotlib.qmd names no matplotlib, seaborn and pandas versions",
+       call. = FALSE)
+}
+mpl_open <- which(mpl_opening == "```python")
+if (length(mpl_open) != 1) {
+  stop("llms.R: phrasebook-matplotlib.qmd has no single block that reads its tables", call. = FALSE)
+}
+mpl_setup <- mpl_opening[mpl_open:(mpl_open + which(mpl_opening[-seq_len(mpl_open)] == "```")[1])]
+mpl <- absolute(mpl[mpl_first:length(mpl)], page = "phrasebook-matplotlib.html")
+mpl <- sub("^(#{2,}) ", "#\\1 ", mpl)
+
 # ---- Every chapter ---------------------------------------------------------
 files <- function(node) {
   if (is.character(node)) return(node[endsWith(node, ".qmd")])
@@ -240,6 +260,9 @@ intro <- c(
   "- gog is not ggplot2. There is no `ggplot()`, `aes()` or `geom_*()`. The",
   "  phrasebook below gives the gog sentence for the common ggplot2 calls, and",
   sprintf("  Coverage (%scoverage.html) lists what gog does not draw.", site),
+  "- gog is not matplotlib or seaborn either. There is no figure or Axes to",
+  "  create, and a column is `col.gdp`, never the string `\"gdp\"`. The second",
+  "  phrasebook below does the same for matplotlib, seaborn and pandas.",
   ""
 )
 
@@ -268,6 +291,12 @@ page <- c(
   sprintf("This is the book's phrasebook (%sphrasebook.html), without its opening", site),
   sprintf("paragraphs. Its ggplot2 calls are those of %s.", ggplot2_version), "",
   phrasebook, "",
+  "## From matplotlib and seaborn to gog", "",
+  sprintf("This is the book's matplotlib and seaborn phrasebook (%sphrasebook-matplotlib.html),", site),
+  sprintf("without its opening paragraphs. Its calls are those of %s.", mpl_versions),
+  "Its gog sentences are written in Python, over tables read under these names:", "",
+  mpl_setup, "",
+  mpl, "",
   "## The chapters", "",
   "Every chapter of the book, in reading order.", "",
   contents

@@ -18,6 +18,9 @@ section. Python groups the operators in the same order as R. An arrangement,
 two plots joined by `|` or `/`, needs parentheses in two places. The vocabulary and the refusals follow, and they do
 not change. Reading from a database and reading a map file come next. The last
 section is for working from gog's source, where you build the engine yourself.
+If you already plot with matplotlib or seaborn, the appendix [The matplotlib
+and seaborn phrasebook](../phrasebook-matplotlib.qmd) gives the gog sentence
+for each call you know.
 
 Every Python block with a plot, a message or a printed line under it was run
 when the page was built, through the same engine every other chapter uses. Each

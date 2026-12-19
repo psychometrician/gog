@@ -17,6 +17,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   shows the country of each point. On a brushed plot, a click on a dodged or
   stacked bar leaves a stamp. A saved SVG or PNG file is unchanged, and a brush
   on a jittered, swarmed or repelled layer is still refused.
+- **The book has a matplotlib and seaborn phrasebook.** A new appendix gives
+  the gog sentence, in Python, for the matplotlib, seaborn, seaborn.objects and
+  pandas calls you already write, and says what behaves differently: seaborn's
+  intervals come from resampling, and it sets groups side by side unless told
+  otherwise. gog reads the same pandas table, so the two work in one notebook.
+  `llms.txt` holds the new appendix too.
 
 ### Changed
 

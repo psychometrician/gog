@@ -4,7 +4,9 @@ ggplot2 proved that a grammar of graphics could be a tool for daily work and not
 only a theory. Most readers of this book already know it. gog follows the same grammar
 and decides the details differently. This appendix answers two questions: what to
 write in gog, and what behaves differently. The ggplot2 calls on this page
-are those of ggplot2 4.0.3 [@wickham2026ggplot2pkg].
+are those of ggplot2 4.0.3 [@wickham2026ggplot2pkg]. If you plot in Python with
+matplotlib or seaborn, read the appendix [The matplotlib and seaborn
+phrasebook](phrasebook-matplotlib.qmd) instead.
 
 The translations assume gog can draw the plot you want. To find out whether it
 can, read the appendix [Coverage, both directions](coverage.qmd). It compares
