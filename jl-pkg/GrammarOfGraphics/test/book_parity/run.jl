@@ -81,6 +81,111 @@ function rebuild(wire)
 end
 
 # ---------------------------------------------------------------------------
+# The book's shared tables, as the engine reads them from this binding
+#
+# The pictures cannot see a number one step off: in 0.6.6 R wrote 15 digits,
+# the engine read 16- and 17-digit numbers inexactly, and R on Apple silicon read
+# the book's CSVs one step off, and no picture moved for any of them. So each
+# table is rebuilt as the sentences get it, sent with every column named on a
+# `card`, and read back as the engine returns it (`save_json()`, which asks
+# `gog-cli --prune`). A number must be the double its CSV text names; a text, the
+# text; a truth value, the same truth in the binding's spelling; a date, the
+# moment R recorded. That covers R's reading of the CSV, the recording, this
+# binding's writer and the engine's reader and writer.
+# ---------------------------------------------------------------------------
+
+# RFC 4180: a quoted field may hold commas, quotes (doubled) and line breaks.
+function csv_rows(text::AbstractString)
+    rows = Vector{Vector{String}}()
+    row = String[]
+    field = IOBuffer()
+    quoted = false
+    chars = collect(text)
+    i = 1
+    while i <= length(chars)
+        c = chars[i]
+        if quoted
+            if c == '"' && i < length(chars) && chars[i + 1] == '"'
+                write(field, '"'); i += 1
+            elseif c == '"'
+                quoted = false
+            else
+                write(field, c)
+            end
+        elseif c == '"'
+            quoted = true
+        elseif c == ','
+            push!(row, String(take!(field)))
+        elseif c == '\n' || c == '\r'
+            c == '\r' && i < length(chars) && chars[i + 1] == '\n' && (i += 1)
+            push!(row, String(take!(field))); push!(rows, row); row = String[]
+        else
+            write(field, c)
+        end
+        i += 1
+    end
+    rest = String(take!(field))
+    (!isempty(rest) || !isempty(row)) && (push!(row, rest); push!(rows, row))
+    rows
+end
+
+same_double(a, b) = reinterpret(UInt64, Float64(a)) == reinterpret(UInt64, Float64(b))
+
+function tables_as_sent(wire_tables, wires)
+    data_dir = joinpath(ROOT, "book", "data")
+    tables = 0
+    values = 0
+    differ = Any[]
+    scratch = mktempdir()
+    try
+        for (key, index) in wire_tables
+            startswith(key, "/") || continue
+            name = key[2:end]
+            wire = wires[scalar(index)]
+            table = rebuild(wire)
+            file = joinpath(scratch, name * ".json")
+            save_json(data(table) + point + card(Symbol.(collect(keys(table)))...), file)
+            sent = first(values_of(JSON.parsefile(file)["data"]))
+            header, rows... = csv_rows(read(joinpath(data_dir, name * ".csv"), String))
+            floats = get(sent, "floats", Dict()); strings = get(sent, "strings", Dict())
+            dates = get(sent, "dates", Dict()); logicals = Set(get(wire, "logicals", []))
+            tables += 1
+            for (j, column) in enumerate(header)
+                text = [row[j] for row in rows]
+                pairs = if haskey(floats, column) && haskey(dates, column)
+                    [(got, want, got === nothing ? want === nothing :
+                                 want !== nothing && same_double(got, want))
+                     for (got, want) in zip(floats[column], wire["floats"][column])]
+                elseif haskey(floats, column)
+                    [(got, want, isempty(want) ? got === nothing :
+                                 got !== nothing && tryparse(Float64, want) !== nothing &&
+                                 same_double(got, parse(Float64, want)))
+                     for (got, want) in zip(floats[column], text)]
+                elseif haskey(strings, column)
+                    fold = column in logicals ? lowercase : identity
+                    [(got, want, fold(got === nothing ? "" : got) == fold(want))
+                     for (got, want) in zip(strings[column], text)]
+                else
+                    push!(differ, (name, column, "not sent", ""))
+                    continue
+                end
+                length(pairs) == length(text) ||
+                    push!(differ, (name, column, "$(length(pairs)) values sent", "$(length(text)) rows"))
+                values += length(pairs)
+                for (got, want, same) in pairs
+                    same || push!(differ, (name, column, got, want))
+                end
+            end
+        end
+    finally
+        rm(scratch; recursive = true, force = true)
+    end
+    tables, values, differ
+end
+values_of(d::AbstractDict) = collect(Base.values(d))
+commas(n::Integer) = replace(string(n), r"(?<=\d)(?=(\d{3})+$)" => ",")
+
+# ---------------------------------------------------------------------------
 # Evaluating one translated sentence
 #
 # A fresh module per sentence, so a chapter that redefines a table name between
@@ -172,7 +277,9 @@ function main()
 
     sentences = JSON.parsefile(joinpath(CORPUS, "sentences.json"))
     wire_tables = JSON.parsefile(joinpath(CORPUS, "tables.json"))
-    pool = [rebuild(w) for w in JSON.parsefile(joinpath(CORPUS, "pool.json"))]
+    wires = JSON.parsefile(joinpath(CORPUS, "pool.json"))
+    pool = [rebuild(w) for w in wires]
+    checked_tables, checked_values, numbers_differ = tables_as_sent(wire_tables, wires)
     translations = Dict{String,Any}()
     for t in JSON.parsefile(TRANSLATIONS)
         translations[scalar(t["id"])] = t
@@ -263,6 +370,12 @@ function main()
         end
     end
 
+    println("$checked_tables shared tables, $(commas(checked_values)) values sent to the " *
+            "engine; $(length(numbers_differ)) differ from the CSV")
+    for (name, column, got, want) in numbers_differ[1:Base.min(12, end)]
+        println("  $name.$column: sent $(repr(got)), the CSV has $(repr(want))")
+    end
+    println()
     println("$(length(sentences)) sentences from the manual\n")
     for (name, n) in sort(collect(tally), by = last, rev = true)
         println("  ", lpad(n, 4), "  ", name)
@@ -307,7 +420,7 @@ function main()
     end
 
     (get(tally, "DISAGREED", 0) + get(tally, "CRASHED", 0) +
-     get(tally, "THE SURFACE COULD NOT EXPRESS", 0)) > 0 ? 1 : 0
+     get(tally, "THE SURFACE COULD NOT EXPRESS", 0) + length(numbers_differ)) > 0 ? 1 : 0
 end
 
 exit(main())

@@ -27,6 +27,7 @@
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -90,6 +91,95 @@ function rebuild(wire) {
     table[name] = wire.strings[name].map((v) => (v === null ? null : v === "TRUE"));
   }
   return table;
+}
+
+// ---------------------------------------------------------------------------
+// The book's shared tables, as the engine reads them from this binding
+//
+// The pictures cannot see a number one step off: in 0.6.6 R wrote 15 digits,
+// the engine read 16- and 17-digit numbers inexactly, and R on Apple silicon
+// read the book's CSVs one step off, and no picture moved for any of them. So
+// each table is rebuilt as the sentences get it, sent with every column named
+// on a `card`, and read back as the engine returns it (`save_json()`, which asks
+// `gog-cli --prune`). A number must be the double its CSV text names; a text,
+// the text; a truth value, the same truth in the binding's spelling; a date, the
+// moment R recorded. That covers R's reading of the CSV, the recording, this
+// binding's writer and the engine's reader and writer.
+// ---------------------------------------------------------------------------
+
+// RFC 4180: a quoted field may hold commas, quotes (doubled) and line breaks.
+function csvRows(text) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function tablesAsSent(wireTables, wires) {
+  const dataDir = path.join(ROOT, "book", "data");
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "gog-tables-"));
+  let tables = 0, values = 0;
+  const differ = [];
+  try {
+    for (const [key, index] of Object.entries(wireTables)) {
+      if (!key.startsWith("/")) continue;
+      const name = key.slice(1);
+      const wire = wires[scalar(index) - 1];
+      const table = rebuild(wire);
+      const file = path.join(scratch, `${name}.json`);
+      gog.save_json(
+        gog.plot(gog.data(table), gog.point, gog.card(...Object.keys(table).map((c) => gog.col[c]))),
+        file
+      );
+      const sent = Object.values(read(file).data)[0];
+      const [header, ...rows] = csvRows(fs.readFileSync(path.join(dataDir, `${name}.csv`), "utf8"));
+      const floats = sent.floats || {}, strings = sent.strings || {}, dates = sent.dates || {};
+      const logicals = new Set(wire.logicals || []);
+      tables++;
+      header.forEach((column, j) => {
+        const text = rows.map((row) => row[j]);
+        let pairs;
+        if (column in floats && column in dates) {
+          pairs = floats[column].map((got, k) => {
+            const want = wire.floats[column][k];
+            return [got, want, got === null ? want === null : want !== null && Object.is(got, want)];
+          });
+        } else if (column in floats) {
+          pairs = floats[column].map((got, k) => {
+            const want = text[k];
+            return [got, want, want === "" ? got === null : got !== null && Object.is(got, Number(want))];
+          });
+        } else if (column in strings) {
+          const fold = logicals.has(column) ? (v) => v.toLowerCase() : (v) => v;
+          pairs = strings[column].map((got, k) => [got, text[k], fold(got ?? "") === fold(text[k])]);
+        } else {
+          differ.push([name, column, "not sent", ""]);
+          return;
+        }
+        if (pairs.length !== text.length) {
+          differ.push([name, column, `${pairs.length} values sent`, `${text.length} rows`]);
+        }
+        values += pairs.length;
+        for (const [got, want, same] of pairs) if (!same) differ.push([name, column, got, want]);
+      });
+    }
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+  return [tables, values, differ];
 }
 
 // ---------------------------------------------------------------------------
@@ -197,7 +287,9 @@ function main() {
 
   const sentences = read(path.join(CORPUS, "sentences.json"));
   const wireTables = read(path.join(CORPUS, "tables.json"));
-  const pool = read(path.join(CORPUS, "pool.json")).map(rebuild);
+  const wires = read(path.join(CORPUS, "pool.json"));
+  const pool = wires.map(rebuild);
+  const [checkedTables, checkedValues, numbersDiffer] = tablesAsSent(wireTables, wires);
   const translations = new Map(read(TRANSLATIONS).map((t) => [scalar(t.id), t]));
 
   // `chapter/name` first, then the shared `/name` — the same nearest-wins order
@@ -289,6 +381,14 @@ function main() {
     }
   }
 
+  console.log(
+    `${checkedTables} shared tables, ${checkedValues.toLocaleString("en-US")} values sent to ` +
+      `the engine; ${numbersDiffer.length} differ from the CSV`
+  );
+  for (const [name, column, got, want] of numbersDiffer.slice(0, 12)) {
+    console.log(`  ${name}.${column}: sent ${JSON.stringify(got)}, the CSV has ${JSON.stringify(want)}`);
+  }
+  console.log();
   console.log(`${sentences.length} sentences from the manual\n`);
   for (const [name, count] of [...tally].sort((a, b) => b[1] - a[1])) {
     console.log(`  ${String(count).padStart(4)}  ${name}`);
@@ -331,7 +431,7 @@ function main() {
   }
 
   return (tally.get("DISAGREED") || 0) + (tally.get("CRASHED") || 0) +
-    (tally.get("THE SURFACE COULD NOT EXPRESS") || 0)
+    (tally.get("THE SURFACE COULD NOT EXPRESS") || 0) + numbersDiffer.length
     ? 1
     : 0;
 }

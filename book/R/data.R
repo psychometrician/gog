@@ -47,13 +47,24 @@
 })
 
 # `chr` names the columns that must not be guessed. Everything else is left to
-# read.csv, which gets numbers and text right on its own.
+# read.csv, which gets text right on its own and numbers right where R has a
+# long double. **Where it has none** (R on Apple silicon), read.csv reads a
+# number written with 17 digits one step off, and the book drew 775 of its
+# tables' values that way, while every other binding, and the book built on
+# Linux, read the value the text names. So there each column of numbers is read
+# again from its text by the package's `exact_numbers()`, as `gog_table()` reads
+# a published table (ruled 2026-12-18).
 .gog_read <- function(name, chr = character()) {
   cc <- NA
   if (length(chr)) cc <- stats::setNames(rep("character", length(chr)), chr)
-  read.csv(file.path(.gog_book_data, paste0(name, ".csv")),
-           stringsAsFactors = FALSE, check.names = FALSE,
-           colClasses = cc, na.strings = "")
+  path <- file.path(.gog_book_data, paste0(name, ".csv"))
+  if (capabilities("long.double") || !exists("exact_numbers", mode = "function")) {
+    return(read.csv(path, stringsAsFactors = FALSE, check.names = FALSE,
+                    colClasses = cc, na.strings = ""))
+  }
+  lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+  exact_numbers(read.csv(text = lines, stringsAsFactors = FALSE, check.names = FALSE,
+                         colClasses = cc, na.strings = "", encoding = "UTF-8"), lines)
 }
 
 # A factor whose level order is declared rather than discovered.

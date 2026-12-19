@@ -20,11 +20,14 @@ Run from the project root, after `extract.R`:
     python3 py-pkg/gog/tests/book_parity/run.py
 """
 
+import csv
 import hashlib
 import json
 import math
 import os
+import struct
 import sys
+import tempfile
 import warnings
 from collections import Counter
 from datetime import date, datetime, timedelta
@@ -112,6 +115,70 @@ def _index(value):
     return value[0] if isinstance(value, list) else value
 
 
+def tables_as_sent(wire_tables, wires):
+    """Each of the book's shared tables, as the engine reads it from this binding,
+    compared with its CSV value by value, bit for bit.
+
+    The pictures cannot see a number one step off: in 0.6.6 R wrote 15 digits,
+    the engine read 16- and 17-digit numbers inexactly, and R on Apple silicon
+    read the book's CSVs one step off, and no picture moved for any of them. So
+    each table is rebuilt as the sentences get it, sent with every column named
+    on a `card`, and read back as the engine returns it (`save_json()`, which
+    asks `gog-cli --prune`). A number must be the double its CSV text names; a
+    text, the text; a truth value, the same truth in the binding's spelling; a
+    date, the moment R recorded. That covers R's reading of the CSV, the
+    recording, this binding's writer and the engine's reader and writer.
+    Returns the number of tables and of values compared, and what differs."""
+    bits = lambda v: struct.pack("<d", float(v))
+    data_dir = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "book", "data"))
+    tables = values = 0
+    differ = []
+    for key, index in wire_tables.items():
+        if not key.startswith("/"):
+            continue
+        name = key[1:]
+        wire = wires[_index(index) - 1]
+        table = rebuild(wire)
+        plot = data(table) + point + card(*[col[c] for c in table])
+        handle, file = tempfile.mkstemp(suffix=".json")
+        os.close(handle)
+        try:
+            save_json(plot, file)
+            with open(file, encoding="utf-8") as sent_file:
+                sent = next(iter(json.load(sent_file)["data"].values()))
+        finally:
+            os.remove(file)
+        with open(os.path.join(data_dir, name + ".csv"), newline="", encoding="utf-8") as text_file:
+            reader = csv.reader(text_file)
+            header = next(reader)
+            rows = list(reader)
+        floats, strings = sent.get("floats", {}), sent.get("strings", {})
+        dates, logicals = sent.get("dates", {}), set(wire.get("logicals", []))
+        tables += 1
+        for j, column in enumerate(header):
+            text = [row[j] for row in rows]
+            if column in floats and column in dates:
+                pairs = [(got, want, got is None and want is None or
+                          None not in (got, want) and bits(got) == bits(want))
+                         for got, want in zip(floats[column], wire["floats"][column])]
+            elif column in floats:
+                pairs = [(got, want, got is None if want == "" else
+                          got is not None and bits(got) == bits(want))
+                         for got, want in zip(floats[column], text)]
+            elif column in strings:
+                fold = str.lower if column in logicals else (lambda v: v)
+                pairs = [(got, want, fold("" if got is None else got) == fold(want))
+                         for got, want in zip(strings[column], text)]
+            else:
+                differ.append((name, column, "not sent", ""))
+                continue
+            if len(pairs) != len(text):
+                differ.append((name, column, f"{len(pairs)} values sent", f"{len(text)} rows"))
+            values += len(pairs)
+            differ += [(name, column, got, want) for got, want, same in pairs if not same]
+    return tables, values, differ
+
+
 def main():
     sentences = json.load(open(os.path.join(CORPUS, "sentences.json")))
     wire_tables = json.load(open(os.path.join(CORPUS, "tables.json")))
@@ -138,6 +205,9 @@ def main():
     for key, index in wire_tables.items():
         chapter, _, name = key.rpartition("/")
         tables.setdefault(chapter, {})[name] = pool[_index(index) - 1]
+
+    checked_tables, checked_values, numbers_differ = tables_as_sent(
+        wire_tables, json.load(open(os.path.join(CORPUS, "pool.json"))))
 
     tally = Counter()
     rules = Counter()
@@ -217,6 +287,11 @@ def main():
                 python_source,
             ))
 
+    print(f"{checked_tables} shared tables, {checked_values:,} values sent to the engine; "
+          f"{len(numbers_differ)} differ from the CSV")
+    for name, column, got, want in numbers_differ[:12]:
+        print(f"  {name}.{column}: sent {got!r}, the CSV has {want!r}")
+    print()
     print(f"{len(sentences)} sentences from the manual\n")
     for name, count in tally.most_common():
         print(f"  {count:4d}  {name}")
@@ -243,7 +318,7 @@ def main():
             print(f"  {case_id:24s} {kind}\n      {detail[:150]}"
                   f"\n      {source.splitlines()[0][:110]}")
 
-    return 1 if tally["DISAGREED"] or tally["CRASHED"] else 0
+    return 1 if tally["DISAGREED"] or tally["CRASHED"] or numbers_differ else 0
 
 
 if __name__ == "__main__":
