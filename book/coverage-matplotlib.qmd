@@ -36,8 +36,8 @@ own, and usually with more settings.
 ### Trees, networks and flows {#trees-networks-and-flows}
 
 A treemap divides a rectangle among the rows, so the area of each row's region
-shows its share. matplotlib has no treemap. The squarify package computes the
-rectangles, and matplotlib then draws them. In gog, `nest()` is a space, as
+shows its share. matplotlib has no treemap. The squarify package computes each
+rectangle's place and size, and matplotlib then draws them. In gog, `nest()` is a space, as
 `polar()` is. `x(continent)` gives each continent a region, and `y(population)`
 sets the area of each country inside it:
 
@@ -137,7 +137,7 @@ you meet while you write a single plot, so this table leaves them out.
 | Picking out a subset with the pointer | the widgets in `matplotlib.widgets`, such as `RectangleSelector`. They work while Python runs with an interactive backend, such as a window or ipympl in a notebook. A saved PNG, SVG or PDF is a still picture | `brush` is a word in the sentence. The web page that shows the plot does the selecting, so a published page needs no Python behind it. A selection written in the sentence also appears in this book's PDF ([Selection](selection.qmd)) |
 | Turning a 3-D plot | `projection="3d"` turns with the pointer while Python runs with an interactive backend. A saved file shows one view | `z` is one more channel. In a web page you turn the cube by dragging it, with no Python running. `space(turn=, tilt=)` writes the first view into the sentence ([The viewing angle](space.qmd#the-viewing-angle)) |
 | A texture on bars | `hatch=` on each call, or a list of hatches for the bars of one call. seaborn has no argument that maps a column to a texture | `pattern(col.continent)` maps a column to a texture. On the same column as `color`, the two share one legend ([`pattern`](channels.qmd#pattern)) |
-| Animation | For each frame, `FuncAnimation` calls a function that you write. `to_jshtml()` or a writer saves the result | `play(col.year)` is one word in the sentence, and the web page plays the frames ([Play](play.qmd)). `save_gif()` writes a GIF file |
+| Animation | For each frame, `FuncAnimation` calls a function that you write. `to_jshtml()` writes the frames into a web page, and `save()` writes them to a GIF or video file | `play(col.year)` is one word in the sentence, and the web page plays the frames ([Play](play.qmd)). `save_gif()` writes a GIF file |
 | Contour lines | `contour()` and `contourf()` for a grid you computed, and `kdeplot()` with two columns for a density | two transforms, `contour` for a measured value and `density` for where the rows are crowded. Each takes `path` for the lines, `zone` for the bands, or `surface` to raise the bands into plateaus |
 | A mean on a log axis | seaborn computes the mean after taking the log, which gives the geometric mean. For the values 1, 10 and 100, `barplot(log_scale=True)` draws a bar at 10 | computed in the data's own units, so the same bar reaches 37 |
 
@@ -183,7 +183,7 @@ table they produce.
 | `ax.clabel()`, a number written along each contour line | Compute the lines in Python, for example with contourpy, the package matplotlib uses for them. Draw them with `path + group(col.level)`, and the numbers with `text` |
 | `ax.streamplot()` | Trace each streamline in Python, one row for each point along it, then `path + group(col.line)` |
 | `ax.psd()`, `ax.specgram()`, `ax.cohere()` and the other spectra; the correlations of `ax.acorr()` and `ax.xcorr()` | Compute the spectrum or the correlations with numpy or scipy, then draw them with `line`, `interval` or `zone` |
-| `lag_plot()`, `autocorrelation_plot()`, `bootstrap_plot()`, `andrews_curves()` and `radviz()` from `pandas.plotting` | Compute the shifted column, the correlations, the resampled statistics, the curves or the positions with pandas or numpy. Then draw them with `point` or `line` |
+| `lag_plot()`, `autocorrelation_plot()`, `bootstrap_plot()`, `andrews_curves()` and `radviz()` from `pandas.plotting` | Compute the column shifted by a lag, the correlations, the resampled statistics, the curves or the positions with pandas or numpy. Then draw them with `point` or `line` |
 
 ### Missing, with the direction already settled {#missing-with-the-direction-already-settled}
 
@@ -194,7 +194,7 @@ already decided, in words the grammar already has.
 |---|---|
 | `ax.fill()`, a filled shape of any outline in a flat plot | a region whose boundary is a list of points, one row for each point. `zone + group(col.piece)` draws such regions in `map()` and `globe()`, and gog refuses that sentence in every other space. The decided direction for a flat plot is that same sentence, not a new mark |
 | `ax.quiver()`, `ax.barbs()` | a field of arrows, one for each row, from a place and a direction. Such an arrow is a glyph on one row, as a `point` is, not a new mark. Until it is drawn, write each arrow as two rows, its start and its end: `path + group(col.arrow) + style(arrow="end")`, flat or in the cube |
-| `ax.errorbar()` in a 3-D Axes | a whisker between two columns you name. `interval * bounds` with `z` is a valid sentence that this engine does not draw yet. In the cube, a whisker from `range`, `confidence` or `deviation` is drawn |
+| `ax.errorbar()` in a 3-D Axes | a whisker between two columns you name. `interval * bounds` with `z` is a valid sentence that gog does not draw yet. In the cube, a whisker from `range`, `confidence` or `deviation` is drawn |
 
 ### Not decided either way {#not-decided-either-way}
 
