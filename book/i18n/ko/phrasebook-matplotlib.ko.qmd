@@ -1,0 +1,308 @@
+---
+gog-translation: {lang: ko, source: phrasebook-matplotlib.qmd, commit: 50bdb8e2894e5e8f0e21d12dea8cf9ac3a607a3c}
+---
+
+# matplotlib과 seaborn 표현집
+
+matplotlib은 Python에서 그래프(plot)를 그리는 라이브러리입니다 [@hunter2007matplotlib]. seaborn은 matplotlib을 써서 통계 그래프를 그리며 [@waskom2021seaborn], pandas 데이터의 `plot` 메서드(method)도 matplotlib으로 그래프를 그립니다. 이 부록은 이 세 도구를 이미 쓰고 있는 사람을 위해 썼습니다. gog를 쓰면서도 세 도구는 그대로 쓸 수 있습니다. gog도 같은 pandas 데이터를 읽으므로, 노트북(notebook) 하나에 gog 그래프와 matplotlib으로 그린 그래프를 나란히 둘 수 있습니다. 그래프마다 알맞은 도구를 골라 그리면 됩니다.
+
+이 부록에서는 이미 익숙한 코드를 gog로는 어떻게 쓰는지와, gog에서는 무엇이 다르게 동작하는지를 설명합니다. 이 페이지에 적은 세 도구의 코드는 matplotlib 3.11.2, seaborn 0.13.2, pandas 3.1.2를 기준으로 합니다. pair plot이나 joint plot처럼 그래프를 이름으로 찾으려면 [차트 이름 사전](chart-names.qmd) 부록을 보십시오. plotnine은 ggplot2의 설계를 따르므로, plotnine을 쓴다면 이 부록 대신 [ggplot2 표현집](phrasebook.qmd) 부록을 보십시오.
+
+gog에서는 그래프 하나를 어떻게 그릴지 적은 코드를 문장(sentence)이라고 하며, 이 페이지의 gog 문장은 모두 Python으로 적었습니다. 열(column)은 모두 이름 앞에 `col.`을 붙여 적습니다. 왜 그렇게 쓰는지는 [열은 `col.gdp`로 씁니다](bindings/python.qmd#a-column-is-written-col.gdp) 부분에서 설명합니다. 같은 문장을 R, Julia, JavaScript로 써도 같은 그래프가 그려집니다. 이 페이지의 문장에서는 이 책의 데이터 네 개를 씁니다. 아래 코드에서는 pandas로 이 데이터를 읽어, 이 페이지에서 쓰는 이름의 변수에 담습니다.
+
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from gog import *
+
+book = "https://psychometrician.github.io/gog-book/data/"
+df = pd.read_csv(book + "gapminder_2007.csv")        # one row per country in 2007
+gm = pd.read_csv(book + "gm_all.csv")                # the same countries, 1952 to 2007
+titanic = pd.read_csv(book + "titanic.csv")          # the 2,201 people on board, counted
+maunga_whau = pd.read_csv(book + "maunga_whau.csv")  # heights measured on a grid
+```
+
+`gm`에는 1952년부터 2007년까지 5년 간격으로, 나라마다 행(row)이 하나씩 들어 있습니다. 이 페이지의 matplotlib 코드는 모두 `fig, ax = plt.subplots()`를 먼저 실행했다고 보고 적었습니다.
+
+AI 어시스턴트에게 Python으로 쓴 gog 코드를 부탁해도 matplotlib 코드로 답할 때가 있습니다. 이 책의 웹판에는 이럴 때 쓰는 텍스트 파일 [`llms.txt`](https://psychometrician.github.io/gog-book/llms.txt)가 있습니다. 이 파일에는 이 부록의 내용과 gog의 어휘(kernel) 전체가 들어 있고, 문장 네 개가 저마다 네 언어로 적혀 있습니다. 그럴 때는 그 어시스턴트에게 `llms.txt`를 읽게 하십시오.
+
+## 한눈에 비교하기 {#side-by-side}
+
+첫 번째 표에서는 용어를 하나씩 비교하지 않고, matplotlib과 seaborn, gog를 큰 틀에서 비교합니다.
+
+| | matplotlib | seaborn | gog |
+|---|---|---|---|
+| 쓰는 코드 | 함수를 여러 번 차례로 호출하며, 호출할 때마다 Axes에 그립니다 | 그래프마다 함수를 한 번 호출하며, 열 이름은 문자열(string)로 적습니다 | 그래프의 설계도(specification)를 문장 하나로 적습니다 |
+| 언어 | Python | Python | R, Python, Julia, JavaScript. 네 언어 모두 같은 엔진을 씁니다 |
+| 열 | 위치(position)마다 배열(array)을 하나씩 넘기거나, 데이터의 열을 하나씩 넘깁니다 | 데이터를 넘기고, 열은 `x="gdp"`처럼 적습니다 | 데이터를 넘기고, 열은 `x(col.gdp)`처럼 적습니다 |
+| 집단 | 반복문(loop)으로 집단마다 그린 뒤 `ax.legend()`를 호출합니다 | `hue="continent"` | 채널(channel)인 `color(col.continent)` |
+| 집단별 평균 | 함수를 호출하기 전에 pandas로 계산합니다 | 함수 안에서 계산하며, 따로 정하지 않아도 계산하는 함수가 많습니다 | `bar * mean`으로 문장에 직접 적습니다 |
+| 패널(panel) | `plt.subplots(2, 3)`과 반복문 | `col="continent"` | `| facet(col.continent)` |
+| 3차원 | `projection="3d"` | 없음 | 위치 `z()`를 하나 더 씁니다 |
+| 애니메이션 | `FuncAnimation` | matplotlib으로 합니다 | `play(col.year)` |
+| 포인터로 점 선택하기 | `RectangleSelector` 같은 위젯(widget) | matplotlib으로 합니다 | 문장에 적는 `brush(col.gdp)` |
+| 결과물 | Figure. PNG, SVG, PDF 파일로 저장합니다 | matplotlib과 같습니다 | SVG, PNG, GIF. 노트북에서는 셀 아래에 그래프가 나타납니다 |
+
+## 구성 요소별로 비교하기 {#part-by-part}
+
+두 번째 표에서는 세 도구를 구성 요소별로 비교합니다. matplotlib과 seaborn의 구성 요소를 하나씩, gog의 [어휘](grammar.qmd#the-kernel)에서 같은 일을 하는 단어 종류와 짝지었고, 맨 오른쪽에는 짝마다 무엇이 다른지 적었습니다.
+
+| matplotlib이나 seaborn | gog | 다른 점 |
+|---|---|---|
+| **Figure와 Axes**: `fig, ax = plt.subplots()` | 따로 만들 것이 없습니다. 그래프는 [소스(source)](grammar.qmd#sources-where-the-rows-come-from)인 `data(df)`로 시작합니다 | gog 그래프는 변수에 담아 두는 값입니다. `+`로 단어를 더해 이 값을 만들고, 노트북에서 보여 주거나 파일로 저장할 때 그래프가 그려집니다. 그래프 두 개를 함께 놓을 때는 Axes를 가로세로로 늘어놓지 않고, `|`로 옆에 나란히, `/`로 위아래로 놓습니다 |
+| **그래프를 그리는 메서드**: `ax.scatter()`, `ax.bar()` | [마크(mark)](grammar.qmd#marks-the-shape-drawn-for-each-row): `point`, `bar` | 메서드는 호출하는 즉시 그래프를 그립니다. 마크는 문장에 적는 단어이며, 어느 열을 어디에 그릴지는 채널로 정합니다. `box`를 빼면 마크는 아무것도 계산하지 않습니다. 예를 들어 `ax.hist()`는 행을 구간(bin)으로 나누어 세지만, gog에서는 같은 일을 `bar * bin`이라고 씁니다 |
+| **메서드에 넘기는 배열**: `ax.scatter(df["gdp"], df["life"])` | [채널](grammar.qmd#channels-a-column-made-visible): `x(col.gdp)`, `y(col.life)` | 채널에는 그래프의 데이터에 든 열의 이름을 적으므로, gog가 그 이름을 축(axis)의 이름으로 적습니다. 채널에는 열만 적을 수 있으며, 배열이나 고정값은 적을 수 없습니다 |
+| **seaborn에서 매핑(mapping)하는 열**: `hue=`, `size=`, `style=` | 채널: `color()`, `size()`, 그리고 `shape()`나 `pattern()` | seaborn의 `style`은 점에서는 마커(marker)를, 선에서는 점선 모양을 정합니다. gog에서는 둘을 서로 다른 채널로 정합니다. 점의 기호(glyph)는 `shape`으로, 선의 점선 모양이나 면을 칠하는 방식은 `pattern`으로 정합니다 |
+| **통계값(statistic)**: `estimator=`, `errorbar=`, `stat=`, 그리고 seaborn.objects의 `so.Agg()`나 `so.Hist()` | [변환(transform)](grammar.qmd#transforms-values-the-data-does-not-hold): `mean`, `confidence`, `bin` | 변환은 `bar * mean`처럼 `*`로 마크에 붙여 쓰며, gog는 변환을 적은 통계값만 계산합니다 |
+| **겹치는 마크**: `dodge=`, `multiple="stack"`, `so.Dodge()`, `so.Stack()` | 겹침 조정(collision modifier) 네 가지: `dodge`, `stack`, `jitter`, `repel`([겹치는 마크](overlap.qmd)) | 마크에 변환을 `*`로 붙인 것을 복합 마크(compound mark)라고 하며, 겹침 조정은 `bar * mean * dodge`처럼 복합 마크의 맨 끝에 씁니다. seaborn은 따로 정하지 않아도 막대와 상자를 집단별로 옆으로 나란히 놓지만, gog는 `dodge`를 적지 않으면 집단을 겹쳐 그립니다 |
+| **축 메서드**: `ax.set_xscale("log")`, `ax.invert_yaxis()` | 채널의 괄호 안에 적는 [척도(scale)](grammar.qmd#scales-how-a-number-becomes-a-position): `x(col.gdp, scale="log")`, `y(col.life, reverse=True)` | gog에서는 그래프를 그린 뒤에 축을 바꾸지 않습니다. 척도는 채널의 일부로, 그 괄호 안에 함께 적습니다 |
+| **컬러맵(colormap)과 팔레트(palette)**: `cmap="viridis"`, `palette="Set2"` | `palette("viridis")`, `palette("soft")` | 단어 하나로 둘 다 정합니다. 연속형(continuous) 열에는 색이 매끄럽게 이어지는 색 램프(ramp)를, 범주(category)에는 색의 목록을 씁니다([팔레트](channels.qmd#palettes)) |
+| **투영법(projection)**: `projection="polar"`, `projection="3d"` | [공간(space)](grammar.qmd#spaces-the-surface-a-plot-is-drawn-on): `polar()`, 그리고 정육면체(cube)에 그리는 `z()` | 공간은 문장에 단어 하나를 더해 정합니다. 경도와 위도는 `map()`과 `globe()`로 그립니다. matplotlib에도 지도 투영법이 몇 가지 있지만, 해안선과 국경선을 그리려면 Cartopy 같은 다른 패키지를 써야 합니다 |
+| **패널**: `plt.subplots(2, 3)`, 그리고 `sns.relplot()`의 `col=`과 `row=` | [패싯(facet)](grammar.qmd#facets-one-panel-per-category): `| facet(col.continent)` | `facet` 하나로 `plt.subplots()`와 seaborn의 `col=`, `row=`가 하는 일을 모두 할 수 있습니다. 패널을 놓을 방향은 앞에 쓴 연산자(operator)로 정합니다. `|`를 쓰면 패널이 옆으로 나란히 놓이고, `/`를 쓰면 위아래로 놓입니다 |
+| **고정값으로 정하는 모습**: `color="tomato"`, `alpha=0.5`, `marker="s"` | [설정(setting)](grammar.qmd#settings-values-you-set-rather-than-map): `style(color="tomato", opacity=0.5, shape="square")` | `style()`은 설정을 적용할 마크 뒤에 씁니다. 설정은 열을 매핑하지 않으므로 범례(legend)가 그려지지 않습니다 |
+| **테마(theme)**: `plt.style.use()`, `plt.rcParams`, `sns.set_theme()` | `theme()` | `theme()`은 그래프 하나에만 딸려 있고, 실행 중인 Python 전체에 적용되지 않습니다. 그래서 이 설정을 바꿔도 다른 그래프의 모습은 바뀌지 않습니다 |
+| **레이블(label)**: `ax.set_title()`, `ax.set_xlabel()`, `ax.legend(title=)` | [레이블](grammar.qmd#labels-the-words-on-the-plot): `title()`, `x_label()`, `color_label()` | 레이블마다 단어가 따로 있습니다. 레이블을 적지 않으면 gog는 축과 범례에 저마다 그 열의 이름을 적습니다 |
+| **상호작용**: 창에서 확대하기, 위젯 | [선택(selection)](grammar.qmd#selections-choosing-rows-in-a-drawn-plot): `brush`. [카드(card)](grammar.qmd#cards-the-values-the-pointer-shows): `card` | 선택은 그려 놓은 그래프에 더하는 위젯이 아니라, 문장에 적는 단어입니다. 웹 페이지에 놓인 그래프에는 모두 확대 버튼과 축소 버튼도 있습니다 |
+
+## matplotlib 코드를 gog로 옮기기 {#from-matplotlib}
+
+왼쪽에서 matplotlib 코드를 찾으면, 바로 오른쪽에 이 페이지 첫머리에서 읽은 데이터로 같은 그래프를 그리는 gog 문장이 있습니다. 줄에 따라서는 문장 전체가 아니라 문장에서 바뀌는 부분만 적었습니다.
+
+| matplotlib에서 쓰는 코드 | gog에서 쓰는 코드 |
+|---|---|
+| `ax.scatter(df["gdp"], df["life"])` | `data(df) + point + x(col.gdp) + y(col.life)` |
+| `df.groupby("continent")`로 반복문을 돌려 집단마다 `ax.scatter()`를 쓰고, 끝에 `ax.legend()`를 씁니다 | `data(df) + point + x(col.gdp) + y(col.life) + color(col.continent)`. 이 채널 하나로 대륙마다 색이 정해지고 범례도 그려집니다 |
+| `ax.scatter(..., c=df["population"], cmap="viridis")`를 쓴 뒤 `fig.colorbar()` | `data(df) + point + x(col.gdp) + y(col.life) + color(col.population) + palette("viridis")`. 채널을 적으면 범례가 그려지므로, 컬러바(colorbar)를 따로 더하지 않아도 됩니다 |
+| `ax.scatter(..., s=df["population"] / 1e6)` | `data(df) + point + x(col.gdp) + y(col.life) + size(col.population)`. matplotlib에서 `s`는 마커 하나의 넓이를 포인트(pt)의 제곱 단위로 나타낸 값이며, 이 값으로는 범례가 그려지지 않습니다. `size()`는 열의 값을 3픽셀부터 12픽셀까지의 반지름에 매핑하며, 범례도 그려집니다([`size`](channels.qmd#size)) |
+| `means = gm.groupby("year")["life"].mean()`을 계산한 뒤 쓰는 `ax.plot(means.index, means)` | `data(gm) + line * mean + x(col.year) + y(col.life)`. `mean`이 해마다 평균을 계산하므로, `groupby()`를 쓸 필요가 없습니다. `ax.plot()`은 행의 순서대로 점을 잇습니다. `line`은 `x`의 순서대로 잇고, `path`는 행의 순서를 그대로 따릅니다 |
+| `ax.plot(x, y, "o-")`. 점마다 마커를 찍은 선 | `data(gm) + x(col.year) + y(col.life) + line * mean + point * mean`. 데이터 하나로 마크 두 개를 겹쳐 그립니다 |
+| 반복문으로 나라마다 `ax.plot()`을 한 번씩 호출 | `data(gm) + line + x(col.year) + y(col.life) + group(col.country)`. 나라마다 선을 하나씩, 모두 같은 색으로 그립니다. 선마다 색을 다르게 하려면 그 대신 `color(col.country)`를 씁니다 |
+| `ax.step(x, y, where="post")` | `data(gm) + step * mean + x(col.year) + y(col.life)`. `where="post"`를 쓴 것처럼, `step`은 각 점의 값을 다음 점까지 이어 그립니다. `where`를 적지 않으면 `ax.step()`은 각 점의 값을 그 점의 왼쪽으로, 바로 앞 점까지 그립니다([계단(step)](marks/step.qmd)) |
+| `ax.fill_between(x, low, high)` | `data(gm) + ribbon * range + x(col.year) + y(col.life)`. 해마다 가장 낮은 값부터 가장 높은 값까지 band를 그립니다. 양 끝 값이 이미 데이터의 두 열에 들어 있다면 `ribbon * bounds(col.low, col.high)`라고 씁니다 |
+| `ax.fill_between(x, y)`. 0까지 칠합니다 | `data(gm) + area * mean + x(col.year) + y(col.life)` |
+| `ax.stackplot(x, ys)`. band마다 배열을 하나씩 넘깁니다 | `data(gm) + area * sum * stack + x(col.year) + y(col.population) + color(col.continent)`. 긴 형태(long format)의 데이터를 읽어, 대륙마다 band를 하나씩 그립니다 |
+| `means = df.groupby("continent")["life"].mean()`을 계산한 뒤 쓰는 `ax.bar(means.index, means)` | `data(df) + bar * mean + x(col.continent) + y(col.life)`. 막대마다 행이 하나씩 이미 들어 있는 데이터라면 `bar`만 씁니다 |
+| `ax.barh()` | `data(df) + bar * mean + x(col.life) + y(col.continent)`. 범주를 `y`에 놓았으므로 막대가 가로로 그려집니다. 가로 막대를 그리는 단어는 따로 없습니다 |
+| `bottom=`에 아래에 쌓인 막대의 높이를 적어, 집단마다 `ax.bar()`를 한 번씩 씁니다 | `data(titanic) + bar * sum * stack + x(col.sex) + y(col.n) + color(col.survived)` |
+| `ax.grouped_bar()`, 또는 집단마다 옆으로 조금씩 옮겨 그리는 `ax.bar()` | `data(titanic) + bar * sum * dodge + x(col.sex) + y(col.n) + color(col.survived)` |
+| `ax.hist(df["life"])` | `data(df) + bar * bin + x(col.life)`. 둘 다 가장 작은 값부터 가장 큰 값까지를 구간으로 나눕니다. `ax.hist()`는 구간을 10개로 나누고, gog는 Sturges 규칙으로 구간의 개수를 정합니다. 행이 142개인 이 데이터에서는 구간이 9개입니다. `bin(10)`이라고 쓰면 10개가 됩니다 |
+| `ax.hist(..., bins=30)`; `bins=np.arange(35, 90, 5)` | `data(df) + bar * bin(30) + x(col.life)`; `data(df) + bar * bin(width=5) + x(col.life)`. 폭을 정하면 구간의 경계가 모두 그 폭의 배수이므로, 왼쪽의 `np.arange()`처럼 35, 40, 45, …에 경계가 놓입니다 |
+| `ax.hist(..., density=True)` | `data(df) + bar * bin * density + x(col.life)`. 막대의 넓이를 모두 합하면 1입니다. `bar * bin * proportion`이라고 쓰면 그 대신 막대의 높이를 모두 합한 값이 1이 됩니다 |
+| `ax.hist(..., cumulative=True)` | `data(df) + bar * bin * cumulative + x(col.life)` |
+| `ax.hist([a, b], stacked=True)`. 집단마다 배열을 하나씩 넘깁니다 | `data(df) + bar * bin * stack + x(col.life) + color(col.continent)` |
+| `ax.hist(..., histtype="step")` | `data(df) + step * bin + x(col.life)`. 막대를 칠하지 않고 윤곽선만 그립니다 |
+| `ax.ecdf(df["life"])` | `data(df) + step * count * cumulative(share=True) + x(col.life)`([1에서 끝나는 누적 합계](summaries.qmd#ending-at-1-cumulativeshare-true)) |
+| `ax.boxplot()`. 상자마다 배열을 하나씩 넘깁니다 | `data(df) + box + x(col.continent) + y(col.life)`. 상자를 만드는 방식도 같습니다. 사분위수는 `np.percentile()`로 계산한 값과 같습니다. whisker는 사분위범위(interquartile range)의 1.5배 안에 드는 마지막 값까지 긋고, 그 바깥에 있는 값은 하나하나 점으로 찍습니다([상자(box)](marks/box.qmd)) |
+| `ax.violinplot()`. violin마다 배열을 하나씩 넘깁니다 | `data(df) + ribbon * density + x(col.continent) + y(col.life)`. `ax.violinplot()`은 violin마다 그 집단의 가장 작은 값과 가장 큰 값에서 끊고, 모든 violin을 가장 넓은 곳의 폭이 같도록 그립니다. gog의 violin은 그 값을 넘어 이어지다가 한 점으로 좁아지며, 집단의 행이 많을수록 violin의 넓이도 커집니다. `density(compare="shape")`라고 쓰면 모든 violin의 넓이가 같아집니다([ggplot2의 violin과 비교하기](marks/ribbon.qmd#compared-with-ggplot2s-violin)) |
+| `ax.errorbar(x, means, yerr=errors, fmt="o", capsize=3)`. 평균마다 점을 찍고, 오차 막대(error bar)의 양 끝에 cap을 그립니다 | `data(df) + interval * confidence + x(col.continent) + y(col.life)`. `confidence`는 대륙마다 평균과 그 평균의 95% 신뢰구간을 계산하고, 평균에 점을 찍습니다. 양 끝 값을 직접 계산해 두었다면 `interval * bounds(col.low, col.high)`라고 씁니다 |
+| `ax.axhline(70)` | `data(df) + point + x(col.gdp) + y(col.life) + data({"life": [70]}, name="goal") + rule`. rule은 데이터로 그리므로, 선을 그을 값은 행이 하나인 데이터에 담습니다([문장 안에 적는 작은 데이터](bindings/python.qmd#a-small-table-inside-the-sentence)). 행이 두 개이면 rule도 두 개 그려집니다 |
+| `ax.axhspan(60, 70)` | `data(df) + x(col.gdp) + y(col.life) + data({"low": [60], "high": [70]}, name="band") + zone * bounds(col.low, col.high) + point`. band를 `point`보다 앞에 적었으므로, band는 점 뒤에 그려집니다 |
+| `ax.axvspan(20000, 30000)` | `data(df) + x(col.gdp) + y(col.life) + data({"start": [20000], "end": [30000]}, name="band") + zone * bounds(start=col.start, end=col.end) + point`([칠한 직사각형(zone)](marks/zone.qmd)) |
+| 점마다 쓴 `ax.text()`나 `ax.annotate()` | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + text * repel + label(col.country)`. `repel`은 레이블끼리 겹치지 않고 점도 가리지 않도록 레이블을 옮깁니다. 주석 하나만 달려면, 그 위치와 글을 행이 하나인 데이터에 담은 뒤 `text + label(col.note)`라고 씁니다 |
+| `ax.hexbin(df["gdp"], df["life"])` | `data(df) + zone * bin(tiling="hex") + x(col.gdp) + y(col.life)` |
+| `ax.hist2d(df["gdp"], df["life"])` | `data(df) + zone * bin(10) + x(col.gdp) + y(col.life)`. `hist2d()`처럼 축마다 구간을 10개로 나눕니다 |
+| `ax.imshow(Z)`, `ax.pcolormesh(X, Y, Z)` | `data(maunga_whau) + zone + x(col.east) + y(col.north) + color(col.elevation)`. matplotlib에는 높이를 담은 2차원 배열을 넘기며, `ax.imshow()`는 배열의 첫 번째 행을 맨 위에 그립니다. gog는 칸(cell)마다 행이 하나씩 있는 긴 형태의 데이터를 읽고, 행이 어떤 순서로 있든 `north`가 가장 작은 칸을 맨 아래에 그립니다([간격이 일정한 숫자](marks/zone.qmd#a-grid-of-numbers)) |
+| `ax.contour(X, Y, Z)` | `data(maunga_whau) + path * contour + x(col.east) + y(col.north) + color(col.elevation)` |
+| `ax.contourf(X, Y, Z)` | `data(maunga_whau) + zone * contour + x(col.east) + y(col.north) + color(col.elevation)` |
+| `ax.pie(counts, labels=names)` | `data(df) + bar * count * stack + color(col.continent) + polar()`. pie chart는 쌓은 막대(stacked bar) 하나를 극좌표에 그린 그래프입니다([pie chart: 범주를 어디에 두는가](polar.qmd#the-pie-where-you-put-the-category)). `ax.pie()`는 3시 방향에서 시작해 시계 반대 방향으로 돌아갑니다. gog는 `startangle=90, counterclock=False`처럼 12시 방향에서 시작해 시계 방향으로 돌아갑니다 |
+| `ax.set_xscale("log")`; `ax.loglog()` | `data(df) + point + x(col.gdp, scale="log") + y(col.life)`; `data(df) + point + x(col.gdp, scale="log") + y(col.population, scale="log")`. 두 축 모두에 `scale="log"`를 적습니다. `scale="log"` 옆에 `base=2`를 쓰면 밑이 2인 로그 척도가 됩니다 |
+| `ax.set_xlim(0, 20000)` | `data(df) + point + x(col.gdp, limits=[0, 20000]) + y(col.life)`. `set_xlim()`은 화면에 보이는 범위만 바꿉니다. `limits`는 범위 밖의 행을 빼며, 뺀 행의 개수가 메시지에 나옵니다. 여기서는 행 33개가 빠집니다. 행을 빼지 않고 가까이 보려면 그래프 아래의 확대 버튼을 쓰십시오([그래프 아래의 버튼](utilities.qmd#the-buttons-under-a-plot)) |
+| `ax.invert_yaxis()` | `data(df) + point + x(col.gdp) + y(col.life, reverse=True)` |
+| `ax.set_xticks([0, 20000, 40000])` | `data(df) + point + x(col.gdp, ticks=[0, 20000, 40000]) + y(col.life)`. 눈금(tick)에 적는 글씨는 gog가 직접 정하므로, `ax.set_xticklabels()`에 해당하는 것은 gog에 없습니다 |
+| `ax.yaxis.set_major_formatter(PercentFormatter(1))` | `data(df) + bar * proportion + x(col.continent) + y(col.proportion, percent=True)`. `short=True`를 쓰면 큰 수에 K(천), M(백만), B(10억), T(조)를 붙여 짧게 적고, `decimals=`로는 소수점 아래 자릿수를 정합니다([`percent`, `short`, `decimals`: 숫자를 적는 방식](scales.qmd#percent-short-and-decimals-writing-the-numbers)) |
+| `ax.tick_params(axis="x", labelrotation=90)` | `data(df) + bar * count + x(col.continent) + theme(tick_angle=90)` |
+| `ax.set_title()`, `ax.set_xlabel()`, `ax.set_ylabel()`, `ax.legend(title=)` | `data(df) + point + x(col.gdp) + y(col.life) + color(col.continent) + title("Wealth and health") + x_label("GDP per person") + y_label("Life expectancy") + color_label("Continent")` |
+| `fig.suptitle()` | 이에 해당하는 것은 없습니다. 배치(arrangement)에 놓인 그래프마다 `title()`을 따로 적으며, 배치 전체에 제목을 붙이면 gog는 그 문장을 거부(refusal)합니다 |
+| `ax.legend(loc="upper left", bbox_to_anchor=(1, 1))`. 패널 밖에 둔 범례 | 따로 적을 것이 없습니다. gog는 범례를 패널 밖 오른쪽에 그립니다. `theme(legend="bottom")`을 쓰면 범례가 패널 아래에 놓입니다 |
+| `ax.get_legend().remove()` | `data(df) + point + x(col.gdp) + y(col.life) + color(col.continent, legend=False)` |
+| `ax.grid(False)`; `ax.grid(axis="y")` | `theme(grid="none")`; `theme(grid="y")` |
+| `ax.spines[["top", "right"]].set_visible(False)` | 따로 적을 것이 없습니다. gog는 축선(frame)을 패널의 아래쪽과 왼쪽, 두 변에만 긋습니다. `theme(frame="full")`을 쓰면 matplotlib의 기본값(default)처럼 네 변에 모두 선이 그어집니다 |
+| `ax.set_facecolor("white")` | `data(df) + point + x(col.gdp) + y(col.life) + theme(background="white")` |
+| `fig, axs = plt.subplots(1, 2)`. Axes마다 그래프를 하나씩 그립니다 | `(data(df) + point + x(col.gdp) + y(col.life)) | (data(df) + bar * bin + x(col.life))`. `|` 대신 `/`를 쓰면 두 번째 그래프가 첫 번째 그래프 아래에 놓입니다([합성](composition.qmd)) |
+| `plt.subplots(2, 3)`과, Axes마다 대륙을 하나씩 그리는 반복문 | `data(df) + point + x(col.gdp) + y(col.life) | facet(col.continent, wrap=3)`. matplotlib에서 `sharex=True, sharey=True`를 쓴 것처럼, 모든 패널이 같은 x축과 같은 y축을 씁니다. `y(col.life, free=True)`라고 쓰면 패널마다 `y` 축을 따로 맞춥니다 |
+| `figsize=(8, 4)` | `theme(width=800, height=400)`. gog는 픽셀 단위로 잽니다. matplotlib의 Figure 크기를 픽셀로 나타내면 `figsize`에 `dpi`를 곱한 값이며, 따로 정하지 않으면 640 × 480입니다. gog 그래프는 따로 정하지 않으면 800 × 600입니다 |
+| `subplot_kw={"projection": "polar"}` | `data(df) + bar * count + x(col.continent) + polar()`([극좌표(polar)](polar.qmd)) |
+| `subplot_kw={"projection": "3d"}`를 쓴 뒤 `ax.scatter(x, y, z)` | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + z(col.population, scale="log")`([정육면체(space)](space.qmd)) |
+| `ax.plot_surface(X, Y, Z)` | `data(maunga_whau) + surface + x(col.east) + y(col.north) + z(col.elevation)` |
+| `FuncAnimation` | `data(gm) + point + x(col.gdp, scale="log") + y(col.life) + color(col.continent) + play(col.year)`. 해마다 프레임을 하나씩 그립니다. `save_gif()`는 이 프레임을 파일로 저장합니다([재생(play)](play.qmd)) |
+| 점에 쓴 `color="tomato"`, `alpha=0.5`, `marker="s"` | `data(df) + point + x(col.gdp) + y(col.life) + style(color="tomato", opacity=0.5, shape="square")` |
+| `markersize=`, `s=`, `linewidth=` | 픽셀 단위로 적는 `style(size=)`. 점에서는 반지름(기본값 4.5)이고, 선에서는 굵기(기본값 2)입니다 |
+| `linestyle="--"`; `hatch="//"`; `edgecolor="black"` | 선(line)에 쓰는 `style(pattern="dashed")`; 막대(bar)에 쓰는 `style(pattern="hatch")`; `style(border_color="black")` |
+| `plt.xkcd()` | `data(df) + point + x(col.gdp) + y(col.life) + theme("sketch")`([손으로 그린 듯한 모습](style.qmd#a-hand-drawn-look)) |
+| 스타일 시트(style sheet)를 넘긴 `plt.style.use()` | gog의 프리셋(preset)인 `theme("bw")`, `theme("minimal")`, `theme("sketch")`. 프리셋 뒤에 설정을 적으면 프리셋의 일부를 바꿀 수 있습니다. 예를 들어 `theme("bw", grid="none")`처럼 씁니다 |
+| `plt.rcParams["font.size"] = 14` | `theme(font_size=19)`. matplotlib은 글자 크기를 포인트로, gog는 픽셀로 잽니다. matplotlib의 기본값인 인치당 점 수(dpi) 100에서 14포인트는 약 19픽셀입니다. 이 숫자로 눈금 글씨의 크기를 정하며, 축 이름과 제목도 이 크기에 맞춰 함께 커집니다 |
+| `fig.savefig("plot.svg")`; `fig.savefig("plot.png", dpi=200)` | `save_svg(p, "plot.svg")`; `save_png(p, "plot.png")`. PNG로 저장하면 그래프의 가로와 세로가 모두 두 배가 되므로, 따로 정하지 않으면 1600 × 1200픽셀이 됩니다. 다른 배율은 `scale=`로 정합니다([`save_png()`](utilities.qmd#save_png)) |
+| `plt.show()` | 노트북에서는 셀의 마지막 줄에 쓴 그래프가 그 셀 아래에 나타납니다. 스크립트(script)에서는 `p.show()`를 쓰면 웹 브라우저에 그래프가 열립니다([그래프 보기](bindings/python.qmd#showing-the-plot)) |
+| `matplotlib.widgets`의 `RectangleSelector`, 또는 mplcursors 패키지 | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + brush(col.gdp)`로 그린 그래프에서는 `gdp`의 한 범위를 정하면 그 범위에 드는 행이 선택되고, 나머지 행은 흐리게 표시됩니다. `card(col.country)`를 더하면, 웹 페이지에서 점에 포인터를 올렸을 때 나타나는 카드에 그 나라의 이름도 적힙니다([선택](selection.qmd)) |
+
+## seaborn 코드를 gog로 옮기기 {#from-seaborn}
+
+seaborn의 함수에는 데이터를 넘기고, 열은 이름을 문자열로 적습니다. 아래 표의 줄마다 seaborn 코드와 함께, 같은 그래프를 그리는 gog 문장이나 그 문장에서 바뀌는 부분을 적었습니다.
+
+| seaborn에서 쓰는 코드 | gog에서 쓰는 코드 |
+|---|---|
+| `sns.scatterplot(df, x="gdp", y="life", hue="continent")` | `data(df) + point + x(col.gdp) + y(col.life) + color(col.continent)` |
+| 연속형 열을 적은 `hue="population"` | `data(df) + point + x(col.gdp) + y(col.life) + color(col.population)`. 연속형 열에는 색 램프가 쓰이며, 따로 정하지 않으면 옅은 파랑에서 짙은 파랑으로 이어집니다 |
+| `size="population"` | `data(df) + point + x(col.gdp) + y(col.life) + size(col.population)` |
+| 점에 쓴 `style="continent"` | `data(df) + point + x(col.gdp) + y(col.life) + shape(col.continent)` |
+| `sns.lineplot(gm, x="year", y="life")` | `data(gm) + x(col.year) + y(col.life) + ribbon * confidence + line * mean`. 한 `x` 값에 행이 여러 개 있으면, `lineplot()`은 따로 정하지 않아도 그 행의 평균과 95% 신뢰구간 band를 그립니다. gog에서는 둘을 저마다 단어로 적습니다. `line * mean`은 평균을, `ribbon * confidence`는 band를 그립니다. 두 패키지는 이 band를 서로 다르게 계산하는데, 그 차이는 [알아 둘 열 가지 차이](#differences-to-expect)에서 설명합니다 |
+| `lineplot()`에 쓴 `hue="continent"` | `data(gm) + x(col.year) + y(col.life) + color(col.continent) + ribbon * confidence + line * mean` |
+| `errorbar="sd"`; `errorbar=("pi", 50)`; `errorbar=None` | `data(gm) + x(col.year) + y(col.life) + ribbon * deviation + line * mean`; `ribbon * deviation` 대신 `ribbon * range(0.25, 0.75)`; `ribbon` 레이어(layer)를 아예 쓰지 않습니다 |
+| `lineplot()`에 쓴 `units="country", estimator=None` | `data(gm) + line + x(col.year) + y(col.life) + group(col.country)`. 평균을 구하지 않고 나라마다 선을 하나씩 그립니다 |
+| 선에 쓴 `style="continent"` | `data(gm) + x(col.year) + y(col.life) + line * mean + pattern(col.continent)` |
+| `sns.relplot(..., col="continent", col_wrap=3)` | `data(df) + point + x(col.gdp) + y(col.life) | facet(col.continent, wrap=3)` |
+| `sns.histplot(df, x="life")` | `data(df) + bar * bin + x(col.life)`. seaborn의 기본값인 `bins="auto"`는 Sturges 규칙과 Freedman–Diaconis 규칙 가운데 구간이 더 많이 나오는 쪽을 씁니다. gog는 Sturges 규칙만 씁니다. 행이 142개인 `df`에서는 두 패키지 모두 구간이 9개입니다. 행이 1,704개인 `gm`에서는 seaborn이 `life`의 구간을 16개, `gdp`의 구간을 83개로 나누고, gog는 둘 다 12개로 나눕니다 |
+| `histplot()`에 쓴 `hue="continent"` | `data(df) + bar * bin + x(col.life) + color(col.continent) + style(opacity=0.5)`. seaborn의 기본값인 `multiple="layer"`는 집단의 막대를 불투명도(opacity) 0.5로 서로 겹쳐 그립니다. `bar * bin * stack`, `bar * bin * dodge`, `bar * bin * stack(share=True)`는 차례로 `multiple="stack"`, `"dodge"`, `"fill"`에 해당합니다 |
+| `stat="density"`; `stat="probability"` | `data(df) + bar * bin * density + x(col.life)`; `bar * bin * proportion` |
+| `stat="percent"` | `data(df) + bar * bin * proportion + x(col.life) + y(col.proportion, percent=True)` |
+| `histplot()`에 쓴 `kde=True` | `data(df) + bar * bin * density + line * density + x(col.life)`. 막대와 곡선 모두 넓이를 합하면 1이므로, 같은 `y`축을 씁니다. seaborn은 곡선의 넓이를 1로 두지 않고, 곡선에 행의 개수와 구간의 폭을 곱해 개수를 나타내는 막대에 맞춥니다 |
+| `histplot()`에 쓴 `element="step"` | `data(df) + step * bin + x(col.life)` |
+| `histplot()`에 쓴 `log_scale=True` | `data(df) + bar * bin + x(col.gdp, scale="log")`. 두 패키지 모두 로그를 취한 값을 구간으로 나눕니다 |
+| `sns.kdeplot(df, x="life")` | `data(df) + line * density + x(col.life)`. 두 곡선 모두 가장 작은 값보다 아래로, 가장 큰 값보다 위로 대역폭(bandwidth)의 세 배만큼 더 이어집니다. seaborn은 Scott 규칙으로, gog는 Silverman 규칙으로 대역폭을 정하므로, 두 곡선은 조금 다릅니다. `bw_adjust=2`는 gog에서 `density(adjust=2)`입니다([대역폭 정하기](counting.qmd#choosing-the-bandwidth)) |
+| `kdeplot()`에 쓴 `hue="continent"` | `data(df) + line * density + x(col.life) + color(col.continent)`. 두 패키지는 곡선의 넓이를 정하는 방식이 서로 다른데, 그 차이는 [알아 둘 열 가지 차이](#differences-to-expect)에서 설명합니다 |
+| `kdeplot()`에 쓴 `fill=True` | `data(df) + area * density + x(col.life)` |
+| `kdeplot()`에 쓴 `multiple="stack"` | gog는 `area * density * stack`을 거부합니다. 집단마다 곡선을 그 집단의 값 범위 안에 있는 지점에서 계산하므로, 집단끼리 곡선을 계산한 지점이 하나도 겹치지 않습니다. 거부 메시지에는 그릴 수 있는 문장이 두 가지 나옵니다. `style(opacity=0.5)`로 곡선을 겹쳐 그리는 문장과, 집단마다 패널을 하나씩 그리는 문장입니다 |
+| `sns.kdeplot(df, x="gdp", y="life")`; `fill=True` | `data(df) + path * density + x(col.gdp) + y(col.life)`; `data(df) + zone * density + x(col.gdp) + y(col.life)` |
+| `sns.histplot(df, x="gdp", y="life")` | `data(df) + zone * bin + x(col.gdp) + y(col.life)` |
+| `sns.ecdfplot(df, x="life")` | `data(df) + step * count * cumulative(share=True) + x(col.life)` |
+| `sns.rugplot(df, x="life")` | `data(df) + rule + x(col.life) + style(reach="edge")`. 값마다 짧은 선을 하나씩, 패널의 아래쪽 가장자리를 따라 긋습니다 |
+| `sns.displot(..., kind="kde", col="continent")` | 그 그래프 종류를 그리는 문장 뒤에 `| facet(col.continent)`를 붙입니다. 예를 들어 `data(df) + line * density + x(col.life) | facet(col.continent)`처럼 씁니다 |
+| `sns.countplot(df, x="continent")` | `data(df) + bar * count + x(col.continent)` |
+| `countplot()`에 쓴 `stat="percent"` | `data(df) + bar * proportion + x(col.continent) + y(col.proportion, percent=True)` |
+| `sns.barplot(df, x="continent", y="life")` | `data(df) + x(col.continent) + y(col.life) + bar * mean + interval * confidence + style(caps=False, center=False)`. `barplot()`은 따로 정하지 않아도 집단마다 평균과 95% 신뢰구간을 그립니다. gog에서는 둘을 저마다 단어로 적습니다. `bar * mean`은 막대를, `interval * confidence`는 오차 막대를 그립니다. `style(caps=False, center=False)`로는 cap과 평균의 점을 뺍니다. `barplot()`도 따로 정하지 않으면 이 둘을 그리지 않습니다. `errorbar=None`처럼 오차 막대 없이 그리려면 `interval` 레이어를 빼십시오 |
+| `estimator="sum"`; `estimator="median"` | `bar * sum`; `bar * median` |
+| `sns.barplot(titanic, x="sex", y="n", hue="survived", estimator="sum")` | `data(titanic) + bar * sum * dodge + x(col.sex) + y(col.n) + color(col.survived)` |
+| `sns.pointplot(df, x="continent", y="life")` | `data(df) + x(col.continent) + y(col.life) + interval * confidence + style(caps=False) + line * mean`. 평균마다 점을 찍고, cap 없이 95% 신뢰구간을 그리며, 평균끼리 선으로 잇습니다 |
+| `sns.boxplot(df, x="continent", y="life")` | `data(df) + box + x(col.continent) + y(col.life)` |
+| `boxplot()`에 쓴 `hue=` | `box * dodge`. 그 열은 `color()`에 적습니다 |
+| `violinplot()`에 쓴 `hue=` | gog는 violin에 쓴 `dodge`를 거부합니다. `dodge`는 막대(bar), 상자(box), whisker, 점(point)을 옆으로 나란히 놓는데, violin은 `ribbon`으로 그리므로 여기에 들지 않습니다. 집단의 violin을 `style(opacity=0.5)`로 겹쳐 그리거나, `| facet()`으로 집단마다 패널을 따로 그리십시오 |
+| `sns.violinplot(df, x="continent", y="life")` | `data(df) + ribbon * density(compare="shape") + x(col.continent) + y(col.life)`. seaborn의 violin은 넓이가 모두 같은데, gog에서는 `compare="shape"`를 쓰면 이렇게 그려집니다. gog의 기본값으로 그리면 행이 많은 집단일수록 violin의 넓이가 커집니다. seaborn의 violin은 집단의 가장 작은 값보다 아래로, 가장 큰 값보다 위로 대역폭의 두 배만큼 더 이어지며, violin마다 대역폭을 따로 정합니다. gog의 violin은 대역폭의 세 배만큼 이어지며, 모든 violin이 같은 대역폭을 씁니다 |
+| 기본값인 `inner="box"`. violin마다 안에 작은 상자를 그립니다 | `data(df) + x(col.continent) + y(col.life) + ribbon * density(compare="shape") + box + style(gap=0.9, color="dimgray")`. 폭이 좁은 상자를 violin에 겹쳐 그립니다 |
+| `sns.stripplot(df, x="continent", y="life")` | `data(df) + point * jitter(0.5) + x(col.continent) + y(col.life)`. seaborn은 점마다 무작위로 정한 거리만큼 옆으로 옮기는데, 많게는 범주 하나가 차지하는 자리(slot) 폭의 0.1까지 양쪽으로 옮깁니다. 그래서 numpy의 난수 시드(random seed)를 정하지 않으면, 코드를 실행할 때마다 점이 다른 곳에 찍힙니다. gog의 `jitter`는 실행할 때마다 점을 같은 곳에 놓으며, 많게는 자리 폭의 0.2까지 양쪽으로 옮깁니다. `jitter(0.5)`라고 쓰면 그 폭이 절반이 되어 seaborn과 같아집니다 |
+| `sns.swarmplot(df, x="continent", y="life")` | `data(df) + point * dodge + x(col.continent) + y(col.life)`. 이렇게 그린 그래프를 beeswarm이라고 합니다. gog는 점을 하나하나 다른 점에 닿지 않을 만큼만 옆으로 옮깁니다 |
+| `sns.regplot(df, x="gdp", y="life")` | `data(df) + x(col.gdp) + y(col.life) + point + ribbon * straight_band + line * straight`. 최소제곱법으로 구한 직선과 그 95% 신뢰구간 band를 그립니다([최소제곱법으로 구한 직선](summaries.qmd#straight-the-least-squares-line)). seaborn은 행을 다시 뽑는 부트스트랩(bootstrap)으로 band를 계산하므로, `seed=`를 넘기지 않으면 코드를 실행할 때마다 band가 조금씩 달라집니다. gog는 band를 공식으로 계산하며, 실행할 때마다 같은 band가 그려집니다 |
+| `regplot()`에 쓴 `lowess=True` | `data(df) + x(col.gdp, scale="log") + y(col.life) + point + line * smooth`. 둘 다 `x` 위치마다 가까운 행으로 곡선을 구합니다. lowess는 그 위치에서 직선을 구하고 gog는 작은 포물선을 구하므로, 두 곡선은 조금 다릅니다([LOESS 추세선](summaries.qmd#smooth-loess-trend-line)) |
+| `sns.lmplot(df, x="gdp", y="life", hue="continent")` | `data(df) + x(col.gdp) + y(col.life) + color(col.continent) + point + ribbon * straight_band + line * straight`. 대륙마다 직선과 band를 하나씩 그립니다. Oceania에는 행이 두 개뿐이어서, band를 그리려면 행이 3개 이상 있어야 한다는 메시지가 나옵니다. `lmplot()`의 `col="continent"`는 여기서 `| facet(col.continent)`로 씁니다 |
+| `sns.heatmap(gm.pivot_table(index="continent", columns="year", values="life"))` | `data(gm) + zone * mean + x(col.year) + y(col.continent) + color(col.life)`. `heatmap()`에는 해마다 열이 하나씩 있는 넓은 형태(wide format)의 데이터를 넘깁니다. gog는 긴 형태의 데이터를 읽고, 칸마다 평균을 직접 계산합니다. `annot=True`처럼 칸 안에 숫자를 적으려면, 먼저 평균을 계산해 두고 `text + label(col.life)`를 더합니다 |
+| `heatmap()`에 쓴 `cmap="RdBu_r", center=0` | `palette("blue_red")`를 쓰고, `color()`에는 0 아래와 위로 같은 만큼 뻗는 `limits=`를 적습니다. 예를 들어 `color(col.change, limits=[-40, 40])`처럼 씁니다 |
+| `sns.clustermap(table)` | 그래프 세 개로 그립니다. 하나는 `zone`으로 그린 tile plot이고, 나머지 둘은 그 위와 오른쪽에 하나씩 놓인 나무 구조(tree)로, 저마다 `path * cluster`로 그립니다([clustered heatmap](cluster.qmd#the-clustered-heatmap)). tile plot의 칸은 나무와 같은 순서로 놓입니다. tile plot의 오른쪽에 놓은 나무를 `clustermap()`은 왼쪽에 그립니다. gog의 `cluster`도 `clustermap()`처럼 유클리드 거리를 재고, 갈래(branch)를 평균 거리에서 묶습니다 |
+| `sns.jointplot(df, x="gdp", y="life")` | 그래프 세 개를 `top / (main | right)`처럼 합성합니다([marginal plot](composition.qmd#the-marginal-plot)) |
+| `sns.pairplot(df)` | `|`와 `/`로 그래프를 가로세로로 늘어놓습니다([scatter plot matrix](composition.qmd#the-scatterplot-matrix)) |
+| `sns.FacetGrid(df, col="continent", row="year")`를 만든 뒤 `.map()` | 패널 하나를 그리는 문장 뒤에 `| facet(col.continent) / facet(col.year)`를 붙입니다 |
+| `sns.set_theme(style="whitegrid")`; `style="white"` | `theme(background="white")`; `theme(background="white", grid="none")` |
+| `sns.despine()` | 따로 적을 것이 없습니다. gog는 축선을 아래쪽과 왼쪽에만 긋습니다 |
+| `sns.set_context("talk")`, `font_scale=1.5` | 글자를 키우려면 `theme(font_size=16)`처럼 씁니다. 이 숫자는 눈금 글씨의 크기를 픽셀로 나타낸 값이며, 기본값은 11입니다 |
+| `palette="Set2"`; `palette="colorblind"`; `palette="viridis"` | 차례로 `palette("soft")`, `palette("okabe")`, `palette("viridis")`를 씁니다([범주형 팔레트](channels.qmd#categorical-palettes)). 첫 번째 팔레트는 Set2와 똑같은 색 여덟 가지입니다. 두 번째 팔레트는 Okabe와 Ito가 색각 이상(color blindness)이 있는 사람을 위해 고른 색 여덟 가지이고, seaborn의 `colorblind`는 이와 다른 색 10가지입니다 |
+| `palette={"Asia": "tomato", ...}` | `palette({"Asia": "tomato", ...})`. 모든 범주에 색을 하나씩 적습니다([범주 이름으로 색 정하기](channels.qmd#colors-by-name)) |
+| `order=`와 `hue_order=` | pandas의 `Categorical`로 열에 순서를 정해 두거나([범주의 순서 정하기](data.qmd#declaring-the-order-of-categories)), 값에 따라 정렬합니다. 예를 들어 `data(df) + bar * mean + x(col.continent) + y(col.life) + order(col.life, desc=True)`처럼 씁니다 |
+| `legend=False` | `color(col.continent, legend=False)`. 범례를 그리지 않을 채널의 괄호 안에 적습니다 |
+| `sns.move_legend(ax, "upper center", bbox_to_anchor=(0.5, -0.15))`. 패널 아래에 둔 범례 | `theme(legend="bottom")` |
+| seaborn 함수를 호출한 뒤 쓴 `ax.set(xscale="log")` | 채널의 괄호 안에 적는 `x(col.gdp, scale="log")` |
+
+## seaborn.objects 코드를 gog로 옮기기 {#from-seaborn-objects}
+
+seaborn.objects는 seaborn의 새로운 인터페이스로, 쓰는 방식이 seaborn의 함수나 matplotlib보다 gog에 더 가깝습니다. seaborn.objects에서도 그래프는 변수에 담아 두는 값이며, `.add()`를 쓸 때마다 레이어가 하나씩 더해집니다. 레이어를 이루는 부분은 `.add()` 안에 마크, 통계값, 이동(move) 순서로 적습니다. gog에서는 같은 부분을 같은 순서대로 `*`로 이어 복합 마크를 만듭니다.
+
+| seaborn.objects에서 쓰는 코드 | gog에서 쓰는 코드 |
+|---|---|
+| `so.Plot(df, x="gdp", y="life", color="continent").add(so.Dot())` | `data(df) + x(col.gdp) + y(col.life) + color(col.continent) + point` |
+| `so.Line()`; `so.Path()` | `x`의 순서대로 점을 잇는 `line`; 행의 순서를 그대로 따르는 `path` |
+| `.add(so.Bar(), so.Agg())` | `data(df) + bar * mean + x(col.continent) + y(col.life)`. `so.Agg()`는 다른 함수를 적지 않으면 평균을 구하며, `so.Agg("sum")`은 `bar * sum`에 해당합니다 |
+| `.add(so.Range(), so.Est())` | `data(df) + interval * confidence + x(col.continent) + y(col.life) + style(caps=False, center=False)`. `so.Est()`는 `barplot()`처럼 행을 다시 뽑아 구간을 구하고, gog의 `confidence`는 공식으로 구간을 계산합니다 |
+| `.add(so.Band(), so.Est())` | `data(gm) + ribbon * confidence + x(col.year) + y(col.life)` |
+| `.add(so.Bars(), so.Hist())` | `data(df) + bar * bin + x(col.life)`. `so.Hist("density")`는 `bar * bin * density`에 해당합니다 |
+| `.add(so.Bar(), so.Count())` | `data(df) + bar * count + x(col.continent)` |
+| `.add(so.Area(), so.KDE())`; `.add(so.Line(), so.KDE())` | `data(df) + area * density + x(col.life)`; `line * density` |
+| `.add(so.Line(), so.PolyFit(order=1))` | `data(df) + x(col.gdp) + y(col.life) + point + line * straight`. `so.PolyFit()`은 따로 정하지 않으면 2차 곡선을 구하는데, gog에는 이 곡선을 구하는 단어가 없습니다. 이 곡선은 Python에서 계산한 뒤 `line`으로 그리십시오 |
+| `.add(so.Dot(), so.Jitter())` | `data(df) + point * jitter + x(col.continent) + y(col.life)` |
+| `.add(so.Bar(), so.Agg("sum"), so.Dodge())` | `data(titanic) + bar * sum * dodge + x(col.sex) + y(col.n) + color(col.survived)` |
+| `.add(so.Area(), so.Agg("sum"), so.Stack())` | `data(gm) + area * sum * stack + x(col.year) + y(col.population) + color(col.continent)` |
+| `.add(so.Text(), text="country")` | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + text + label(col.country)` |
+| `.facet("continent", wrap=3)`; `.facet(col="a", row="b")` | `| facet(col.continent, wrap=3)`; `| facet(col.a) / facet(col.b)` |
+| `.pair(x=["gdp", "population"])` | 열마다 그래프를 하나씩 그려 `|`와 `/`로 합성합니다([scatter plot matrix](composition.qmd#the-scatterplot-matrix)) |
+| `.scale(x="log")`; `.scale(color="viridis")` | `x(col.gdp, scale="log")`; `palette("viridis")` |
+| `.limit(x=(0, 20000))` | `x(col.gdp, limits=[0, 20000])`. 범위 밖의 행을 뺍니다. `.limit()`에서는 화면에 보이는 범위만 바뀝니다 |
+| `.label(title="...", x="...", color="...")` | `title("...")`, `x_label("...")`, `color_label("...")` |
+| `.layout(size=(8, 4))` | 픽셀 단위로 적는 `theme(width=800, height=400)` |
+| `.share(y=False)` | `y(col.life, free=True)` |
+| `.theme({...})` | `theme(...)` |
+| `.on(ax)` | 이에 해당하는 것은 없습니다. gog 그래프는 matplotlib의 Axes에 그리지 않습니다. 그래프를 함께 놓을 때는 `|`와 `/`를 씁니다 |
+| `.save("plot.svg")`; `.show()` | `save_svg(p, "plot.svg")`; `p.show()` |
+
+## pandas 코드를 gog로 옮기기 {#from-pandas}
+
+pandas의 데이터에는 matplotlib으로 그래프를 그리는 `plot` 메서드가 있습니다. 이 메서드는 선이나 막대, band마다 열이 하나씩 있는 넓은 형태의 데이터를 읽을 때가 많아서, 긴 형태의 데이터는 먼저 `pivot_table()`로 바꿔 두어야 합니다. gog는 관측값마다 행이 하나씩 있는 긴 형태의 데이터를 그대로 읽으므로, 데이터를 이렇게 바꿀 필요가 없습니다([정돈된 데이터와 넓은 형태의 데이터](data.qmd#the-table-has-to-be-tidy)).
+
+| pandas에서 쓰는 코드 | gog에서 쓰는 코드 |
+|---|---|
+| `df.plot.scatter(x="gdp", y="life")` | `data(df) + point + x(col.gdp) + y(col.life)` |
+| `df["life"].plot.hist()` | `data(df) + bar * bin + x(col.life)`. pandas도 `ax.hist()`처럼 구간을 10개로 나눕니다 |
+| `df.groupby("continent")["life"].mean().plot.bar()` | `data(df) + bar * mean + x(col.continent) + y(col.life)` |
+| `gm.pivot_table(index="year", columns="continent", values="life").plot()` | `data(gm) + line * mean + x(col.year) + y(col.life) + color(col.continent)` |
+| 넓은 형태의 데이터에 쓴 `.plot.area()` | `data(gm) + area * sum * stack + x(col.year) + y(col.population) + color(col.continent)`. pandas는 따로 정하지 않아도 영역(area)을 쌓지만, gog는 `stack`을 적을 때만 쌓습니다 |
+| `.plot.bar(stacked=True)` | `data(titanic) + bar * sum * stack + x(col.sex) + y(col.n) + color(col.survived)` |
+| `df.boxplot(column="life", by="continent")` | `data(df) + box + x(col.continent) + y(col.life)` |
+| `df["life"].plot.kde()` | `data(df) + line * density + x(col.life)` |
+| `df["continent"].value_counts().plot.pie()` | `data(df) + bar * count * stack + color(col.continent) + polar()` |
+| `df.plot.hexbin(x="gdp", y="life")` | `data(df) + zone * bin(tiling="hex") + x(col.gdp) + y(col.life)` |
+| 넓은 형태의 데이터에 쓴 `subplots=True` | `data(gm) + line * mean + x(col.year) + y(col.life) / facet(col.continent)`. 대륙마다 패널을 하나씩, 위아래로 늘어놓습니다 |
+| `logx=True`; `loglog=True` | `scale="log"`를 `x()`에 적거나, `x()`와 `y()`에 모두 적습니다 |
+
+## 알아 둘 열 가지 차이 {#differences-to-expect}
+
+위의 표에서 본 차이는 대부분, gog가 다음 열 가지 점에서 다르게 동작하기 때문에 생깁니다.
+
+- **그래프는 변수에 담아 두는 값입니다.** matplotlib은 함수를 호출하는 즉시 그리며, 모든 호출이 같은 Axes에 그립니다. gog 그래프는 `p = data(df) + point + x(col.gdp) + y(col.life)`처럼 변수에 담아 두는 값입니다. 이 값에는 `+`로 단어를 더할 수 있고, `|`로 다른 그래프 옆에 놓을 수도 있습니다. 그래프는 노트북에서 보여 주거나 파일로 저장할 때 그려집니다. 여러 그래프가 함께 쓰는 캔버스(canvas)에 그리지 않으므로, 한 그래프가 다른 그래프를 바꾸는 일은 없습니다.
+- **열 이름 앞에는 `col.`을 붙입니다.** matplotlib에는 배열을 넘기고, seaborn에는 열 이름을 문자열로 넘깁니다. gog에서 문자열은 `style(color="tomato")`에서처럼 고정값을 뜻하므로, 열은 `col.gdp`처럼 적습니다. gog는 `x("gdp")`라고 쓴 문장을 거부하며, 거부 메시지에는 대신 쓸 `x(col.gdp)`가 나옵니다. `class`처럼 Python에서 점 뒤에 쓸 수 없는 이름은 `col["class"]`라고 적습니다([대괄호로 감싸야 하는 이름](bindings/python.qmd#names-that-need-brackets)).
+- **집단은 반복문이 아니라 채널로 나눕니다.** matplotlib에서 집단마다 색이 다른 그래프를 그리려면, 반복문으로 집단마다 그린 뒤 `ax.legend()`를 호출합니다. seaborn에서는 `hue=`를 씁니다. gog에서는 `color(col.continent)`라는 채널을 쓰며, 이 채널 하나로 집단마다 색이 정해지고 범례도 그려집니다.
+- **통계값은 단어로 적습니다.** seaborn의 `barplot()`, `pointplot()`, `lineplot()`은 따로 정하지 않아도 평균과 95% 신뢰구간을 그립니다. gog는 행을 있는 그대로 그리며, `bar * mean`, `interval * confidence`처럼 문장에 적은 것만 계산합니다. 신뢰구간을 구하는 방법도 다릅니다. seaborn은 행을 1,000번 다시 뽑고, gog는 t 신뢰구간(t-interval) 공식을 씁니다. 집단이 크면 두 구간은 거의 같지만, 집단이 작으면 다릅니다. Oceania에는 나라가 두 개뿐이고, 두 나라의 기대수명은 80.2세와 81.2세입니다. seaborn의 구간은 이 두 값 그대로 80.2세부터 81.2세까지입니다. 행 두 개로는 평균이 어디쯤인지 알기 어려우므로, gog의 구간은 74.2세부터 87.3세까지입니다([`confidence`](summaries.qmd#confidence-the-interval-of-the-mean)).
+- **따로 정하지 않으면 집단이 겹쳐 그려집니다.** seaborn은 따로 정하지 않아도 막대와 상자, violin을 집단별로 옆으로 나란히 놓고, pandas는 영역을 쌓습니다. gog는 `dodge`나 `stack`을 적지 않으면 집단을 서로 겹쳐 그립니다([겹치는 마크](overlap.qmd)).
+- **방향은 열을 어느 축에 놓느냐로 정해집니다.** gog에서는 `ax.barh()`, `orient="h"`, `orientation="horizontal"`에 해당하는 단어가 필요 없습니다. 범주형(categorical) 열을 `y`에 놓으면, 막대와 상자, violin이 가로로 그려집니다.
+- **밀도 곡선은 모두 넓이가 1입니다.** `hue=`를 쓰면 seaborn의 `kdeplot()`은 곡선마다 그 집단이 전체 행에서 차지하는 비율을 곱하므로, 모든 곡선의 넓이를 합해야 1이 됩니다. Oceania의 행은 142개 가운데 2개뿐이어서, Oceania 곡선의 넓이는 0.014밖에 되지 않고 잘 보이지도 않습니다. gog는 `common_norm=False`를 쓴 것처럼 곡선마다 넓이가 1이 되도록 그리며, 모든 곡선에 같은 대역폭을 씁니다. seaborn은 집단마다 대역폭을 따로 정합니다([변환 하나, 네 가지 형태](counting.qmd#one-transform-four-readings)).
+- **크기는 픽셀 단위입니다.** matplotlib은 Figure의 크기를 인치로, 선의 굵기를 포인트로 재며, `s`는 마커의 넓이입니다. gog는 모두 픽셀로 잽니다. 따로 정하지 않으면 그래프는 800 × 600이고, 점의 반지름은 4.5, 선의 굵기는 2입니다.
+- **Python의 이름 여섯 개는 뜻이 바뀝니다.** `from gog import *`를 실행하면, `bin`, `map`, `max`, `min`, `range`, `sum`은 Python의 내장 함수(builtins)가 아니라 gog의 단어를 가리킵니다. `gm.groupby("year").sum()`이나 `np.sum()` 같은 pandas와 numpy의 메서드는 그대로 쓸 수 있습니다. 내장 함수도 써야 하는 스크립트에서는 쓰는 gog 단어만 불러오십시오([Python에 이미 있는 이름 여섯 개](bindings/python.qmd#six-names-python-already-uses)).
+- **거부 메시지에는 고칠 방법이 나옵니다.** matplotlib은 그릴 수 있는 만큼 그립니다. 로그 축에 0을 놓으면, matplotlib은 아무 메시지 없이 그 점을 화면에 나타내지 않습니다. gog는 문장을 거부하며, 거부 메시지에는 축에 놓을 수 없는 행이 몇 개인지, 대신 무엇을 써야 하는지가 나옵니다.
+
+## gog가 그리지 않는 것 {#what-gog-does-not-draw}
+
+아래 세 표에 있는 것은 gog로는 그리지 않지만, 같은 노트북에서 같은 데이터로 matplotlib이나 seaborn을 써서 그릴 수 있습니다. gog가 그리지 않는 것은 그 이유에 따라 세 표로 나누었습니다. 이유를 보면 앞으로 gog로 그릴 수 있게 될지 알 수 있기 때문입니다. [지원 범위: 양쪽에서 비교하기](coverage.qmd) 부록에서도 ggplot2로는 그리지만 gog로는 그리지 않는 것을 이유에 따라 나누었으며, 결정한 내용도 빠짐없이 적어 두었습니다.
+
+### 거부하기로 정해 둔 것 {#refused-with-a-written-decision}
+
+아래 표에 있는 것은 gog로 그리지 않기로 정한 것입니다. 항목마다 그렇게 정한 내용을 적어 두었고, 그 대신 무엇을 쓰면 되는지도 함께 밝혀 두었습니다.
+
+| matplotlib이나 seaborn에서 | 결정한 내용 |
+|---|---|
+| `ax.twinx()`, `ax.secondary_yaxis()` | 두 번째 `y` 축을 그리면 패널 하나에 좌표 공간 두 개를 그리게 됩니다. 측정값마다 `facet`으로 패널을 따로 그리거나, 두 측정값의 단위가 같다면 한 축에 레이어 두 개로 그리십시오 |
+| 확대하려고 쓰는 `ax.set_xlim()` | 확대는 그래프를 보는 방법을 바꿀 뿐, 그래프가 나타내는 내용은 바꾸지 않으므로 gog에는 확대하는 단어가 없습니다. 이 책의 웹판에서는 그래프 아래의 확대 버튼을 쓰십시오. `limits`는 행을 빼는 것이므로, 확대와는 다릅니다 |
+| `ax.axline((0, 0), slope=1)`. 기울기와 절편으로 긋는 직선 | 기울기로 정한 직선은 데이터의 열이 아니라 `x`의 함수입니다. Python에서 `x`의 값 몇 개마다 직선의 `y`를 계산해 데이터로 만든 뒤, `line`으로 그리십시오. 데이터로 구한 최소제곱법 직선은 `line * straight`로 그립니다 |
+| `OffsetImage`, `AnnotationBbox`, `fig.figimage()`. 그래프에 덧붙이는 그림 | 그래프에 덧붙이는 그림은 직접 그려 넣는 것이지, 데이터에서 매핑한 것이 아닙니다. gog의 문장은 그래프의 크기가 어떻든, 패싯으로 나누든, 지구본에 그리든 뜻이 같아야 합니다. 데이터의 한 위치에 다는 주석은 작은 데이터로 마크를 그려서 답니다 |
+| 직접 만든 Artist, 또는 직접 만든 seaborn.objects의 `Mark` | gog는 단어마다 다른 모든 단어와 어떻게 함께 쓰일지를 정해 둡니다. 여러분이 직접 만든 마크는 다른 단어와 어떻게 함께 쓰일지 gog가 정할 수 없습니다. 이미 있는 단어로 그래프를 만드십시오 |
+| `r"$\alpha^2$"` 같은 mathtext | 이 표기법은 한 라이브러리에서만 씁니다. `"α²"`처럼 글자를 그대로 적으십시오. 이런 글자는 어느 언어에서 쓰든, 어떤 형식으로 내보내든 나타납니다 |
+| `matplotlib.widgets`의 `LassoSelector`. 아무 모양으로나 선택하기 | 선택은 문장에 적어야 하는데, 마음대로 그린 모양은 숫자 몇 개로 적을 수 없습니다. `brush`로는 범위를 선택합니다 |
+
+### Python에서 할 일 {#pythons-job}
+
+아래 표에 있는 것은 그래프를 그리는 일이 아니라 계산하는 일입니다. 이런 계산은 pandas, numpy, scipy, statsmodels가 이미 잘하므로, Python에서 계산하십시오. 그다음 계산 결과를 담은 데이터로 gog 그래프를 그리면 됩니다.
+
+| matplotlib이나 seaborn에서 | 대신 하는 방법 |
+|---|---|
+| `regplot()`에 쓴 `order=2`, `logistic=True`, `robust=True`; `so.PolyFit()` | 모형을 적합하고, 일정한 간격의 `x` 값마다 예측값을 구한 뒤, 그 예측값을 `line`으로 그립니다 |
+| `sns.residplot()` | 잔차를 계산한 뒤 `point`로 그리며, 0에는 `rule`을 긋습니다 |
+| seaborn의 부트스트랩 신뢰구간인 `errorbar=("ci", 95)` | Python에서 행을 다시 뽑아 구간을 구하고, 양 끝 값을 두 열에 담은 뒤 `interval * bounds(col.low, col.high)`로 그립니다 |
+| `sns.heatmap(df.corr())` | 상관계수를 계산해, 열의 짝마다 행이 하나씩 있는 데이터로 바꾼 뒤 `zone + x(col.var1) + y(col.var2) + color(col.r)`로 그립니다 |
+| `ax.tricontour()`, `ax.tripcolor()`. 가로세로 일정한 간격으로 놓이지 않은 점에 씁니다 | `scipy.interpolate.griddata()` 같은 함수로 가로세로 일정한 간격의 지점에 값을 보간한 뒤, `path * contour`나 `zone`으로 그립니다 |
+| `ax.psd()`, `ax.specgram()`, `ax.acorr()`, `ax.xcorr()` | numpy나 scipy로 스펙트럼이나 상관을 계산한 뒤, `line`이나 `zone`으로 그립니다 |
+
+### 아직 그리지 않는 것 {#not-drawn-yet}
+
+아래 표에 있는 것은 gog로 아직 그리지 않습니다. 거부하기로 정한 것은 하나도 없으므로, 어느 것이든 앞으로 gog에 더할 수 있습니다.
+
+| matplotlib이나 seaborn에서 | gog에 없는 것 |
+|---|---|
+| `sns.boxenplot()` | letter-value plot. 분위수를 더 많이 보여 주려고 상자를 더 많이 그린 box plot입니다. box plot은 `box`로, 분포 전체는 `ribbon * density`로 그릴 수 있습니다 |
+| `ax.quiver()`, `ax.barbs()`, `ax.streamplot()` | 가로세로 일정한 간격의 지점마다 화살표를 하나씩 그린 그래프. gog에는 행 하나로 화살표를 그리는 마크가 없습니다. 화살표 하나를 시작점과 끝점 두 행으로 적으면 `path + group(col.arrow) + style(arrow="end")`로 그릴 수 있습니다 |
+| `ax.fill()`. 평면 그래프에서 윤곽선을 마음대로 정해 칠한 모양 | `zone + group()`으로는 `map()`과 `globe()`에서만 구역을 칠할 수 있습니다 |
+| `ax.set_xticklabels()`, `FuncFormatter` | 눈금에 여러분이 정한 글씨를 적는 것. `ticks`로는 눈금을 놓을 곳을 정하고, `percent`, `short`, `decimals`로는 숫자를 적는 방식을 정합니다 |
+| `ax.set_aspect("equal")` | `y`의 한 단위를 `x`의 한 단위와 같은 길이로 그리는 것. `theme(ratio=)`로는 패널의 너비를 높이로 나눈 값을 정해 패널의 모양을 바꿀 수 있지만, 한 단위의 길이는 정할 수 없습니다 |

@@ -1077,6 +1077,17 @@ gloss:
   - {en: "theme (ggplot2's part / gog's theme())", ko: "테마(theme)", status: draft, note: "phrasebook.ko; what theme() sets is 그래프 전체의 모습을 정하는 설정 (the never-phrase 그래프 전체에 적용 catches the shorter form)"}
   - {en: "the third column (of a printed table, in a chapter where 열 is a data column)", ko: "맨 오른쪽", status: draft, note: "phrasebook.ko: name a printed table's column by its side (왼쪽, 오른쪽, 맨 오른쪽), not 세 번째 열, since 열 there means a column of the data"}
   - {en: "a plain-text file (llms.txt)", ko: "텍스트 파일", status: draft, avoid: ["일반 텍스트"], note: "phrasebook.ko: llms.txt is a .txt file, and 이 페이지 already names the phrasebook in its first two paragraphs. design-laws.ko writes 텍스트 파일, utilities.ko 텍스트로 적는 형식 for 'plain-text format'. Where the file lives, 'the web edition', is the existing entry 이 책의 웹판"}
+  # phrasebook-matplotlib.ko (2026-12-19), settled before the translator starts
+  - {en: "The matplotlib and seaborn phrasebook (appendix title) / From matplotlib / From seaborn / From seaborn.objects / From pandas / Ten differences to expect / What gog does not draw / Refused, with a written decision / Python's job / Not drawn yet; table headers You write in matplotlib | You write in gog", ko: "matplotlib과 seaborn 표현집 / matplotlib 코드를 gog로 옮기기 / seaborn 코드를 gog로 옮기기 / seaborn.objects 코드를 gog로 옮기기 / pandas 코드를 gog로 옮기기 / 알아 둘 열 가지 차이 / gog가 그리지 않는 것 / 거부하기로 정해 둔 것 / Python에서 할 일 / 아직 그리지 않는 것; matplotlib에서 쓰는 코드 | gog에서 쓰는 코드", status: draft, note: "as phrasebook.ko's headings and coverage.ko's 거부하기로 정해 둔 것. Particles: matplotlib (맷플롯립) takes 과/은/을, seaborn (시본) 과/은/을, pandas (판다스) 와/는/를"}
+  - {en: "Figure, Axes (matplotlib's objects)", ko: "Figure, Axes", status: draft, note: "kept in English, as matplotlib's own class names; never 축 for Axes, which is gog's axis"}
+  - {en: "resample the rows (seaborn's bootstrap) / seaborn's resampled interval", ko: "행을 다시 뽑다 / 부트스트랩 신뢰구간", status: draft, note: "as the existing bootstrap interval entry; first use 부트스트랩(bootstrap)"}
+  - {en: "Freedman and Diaconis' rule", ko: "Freedman–Diaconis 규칙", status: draft, note: "as Sturges 규칙"}
+  - {en: "the long table / a wide table (pandas pivot_table)", ko: "긴 형태 / 넓은 형태", status: draft, note: "data.ko's heading 정돈된 데이터와 넓은 형태의 데이터, which the page links"}
+  - {en: "colormap (matplotlib's cmap)", ko: "컬러맵(colormap)", status: draft, note: "matplotlib's word; gog's is 팔레트 and 색 램프"}
+  - {en: "points (matplotlib's font size unit) / dots per inch", ko: "포인트(pt) / 인치당 점 수(dpi)", status: draft, note: "pt keeps it apart from the point mark (점)"}
+  - {en: "Python's words, from phrasebook-matplotlib.ko: method / array / loop / widget / marker / colorbar / style sheet / canvas / random seed / move (seaborn.objects' Move)", ko: "메서드(method) / 배열(array) / 반복문(loop) / 위젯(widget) / 마커(marker) / 컬러바(colorbar) / 스타일 시트(style sheet) / 캔버스(canvas) / 난수 시드(random seed) / 이동(move)", status: draft, note: "the translator's choices, 2026-12-19; marker is matplotlib's word for a point's glyph, which gog calls 기호(glyph)"}
+  - {en: "two senses of frame on one page: the panel's lines / an animation's frame", ko: "축선(frame) / 프레임", status: draft, note: "phrasebook-matplotlib.ko, 2026-12-19: only the first carries the English gloss, since 프레임 is the English word already and two '(frame)' glosses in one table read as one thing"}
+  - {en: "a plot is a value (kept in a variable, p = …)", ko: "그래프는 변수에 담아 두는 값입니다", status: draft, note: "the other sense, a constant, is 고정값 (style(color=\"tomato\") holds a 고정값)"}
   # two-variables.ko's too-many-points recipe and utilities.ko's shape limit (2026-12-05)
   - {en: "What if there are too many points? (two-variables heading, #what-if-there-are-too-many-points)", ko: "## 점이 너무 많다면?", status: draft, note: "as three-or-more.ko's 행이 너무 많다면?; parts/cookbook.ko and utilities.ko link it by these words"}
   - {en: "shape (one element of the drawn picture, as save_png() and save_gif() count it: a dot, a line, a letter)", ko: 도형, status: draft, avoid: ["도형(shape)"], note: "utilities.ko already writes 도형 for what an SVG holds (파일에 담기는 것); no (shape) gloss, which would read as the `shape` channel. 'at most a million shapes' is 도형을 100만 개까지만 그립니다; the limit is 한도; a million is 100만, never 백만 in a count"}
@@ -1298,7 +1309,7 @@ never:
   - {pattern: "사이에는? .{0,15}(양|음)의 관계가 있", write: "the fact first, then the term: A가 클수록 B도 대체로 큽니다. 이처럼 … 관계를 양의 관계라고 합니다", why: "the author, 2026-10-24: too literal (line, gdp and life)"}
   - {pattern: "독자", write: "여러분, or say what the person does", why: "the author: never 독자"}
   - {pattern: "플롯", write: "그래프", why: "the author, 2026-10-17: plot is 그래프"}
-  - {pattern: "명세|사양|스펙", write: "설계도", why: "the author: a specification is 설계도"}
+  - {pattern: "명세|사양|스펙(?!트럼)", write: "설계도", why: "the author: a specification is 설계도"}
   - {pattern: "바인딩", write: "연결 / 지정하다; a language's package is 언어별 패키지", why: "the author"}
   - {pattern: "원자|아톰", write: "기본 단위(atom)", why: "the author"}
   - {pattern: "커널|핵심 어휘|기본 어휘|핵심 카드", write: "어휘(kernel), [어휘 카드](kernel-card.qmd)", why: "the author (어휘 목록 is left out: it is right for \"inventory\", as in the preface)"}
