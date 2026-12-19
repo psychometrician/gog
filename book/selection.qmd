@@ -863,8 +863,10 @@ Rest the pointer on an icon, and a short note gives the control's name.
 ### Dragging a box {#dragging-a-box}
 
 The first icon beside `drag:` selects with a box. Drag across the panel. A
-dotted box follows the pointer, and it shows the range you are selecting. On an
-axis of categories, the selection takes every slot the box touches. With a brush that names one column, the box spans
+dotted box follows the pointer, and it shows the range you are selecting. On a
+categorical axis, the selection takes every slot the box touches. On a
+continuous axis, a point is selected as soon as the box touches it, even when
+its center is outside the box. With a brush that names one column, the box spans
 the whole panel in the other direction, because that direction was not
 selected. With two, the box stops at the bound on both axes. So the box never
 limits an axis the brush
@@ -887,7 +889,8 @@ mean.
 The second icon beside `drag:` is the **free shape**. Choose it, then draw
 around the group with the pointer held down. The outline is always closed, from
 where you started to where the pointer is now, and the rows inside it are
-selected as you draw. When you release the pointer, the outline disappears and
+selected as you draw. As with a box, a point that the outline touches is
+selected. When you release the pointer, the outline disappears and
 the dimming shows the selection. The count and the table that `show rows` opens
 read exactly as they do for a box, because a shape and a bound do the same job:
 each one picks out rows.

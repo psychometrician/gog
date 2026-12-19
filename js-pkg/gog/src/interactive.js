@@ -38,6 +38,7 @@ import {
   makeTip,
   momentOf,
   nearestRow,
+  rowsTouched,
   panelHolds,
   placeBar,
   placeOn,
@@ -473,6 +474,90 @@ export function holdsIn(path, x, y) {
 }
 
 
+/**
+ * Where a traced outline comes nearest a point: the edge (`k`, from vertex `k`
+ * to the next), the foot of the perpendicular on it, and the distance.
+ */
+function nearestEdge(trace, px, py) {
+  let best = null;
+  for (let k = 0; k < trace.length; k++) {
+    const a = trace[k];
+    const b = trace[(k + 1) % trace.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 > 0 ? Math.min(1, Math.max(0, ((px - a.x) * dx + (py - a.y) * dy) / len2)) : 0;
+    const fx = a.x + t * dx;
+    const fy = a.y + t * dy;
+    const d = Math.hypot(px - fx, py - fy);
+    if (!best || d < best.d) best = { k, t, fx, fy, d, dx, dy };
+  }
+  return best;
+}
+
+/**
+ * Does a traced outline reach this glyph, `{cx, cy, s}`, from outside? Its line
+ * passes through the glyph, and its center is outside the outline.
+ */
+export function outlineReaches(trace, g, poly = trace.map((p) => [p.x, p.y])) {
+  if (trace.length < 3) return false;
+  return !holdsIn(poly, g.cx, g.cy) && nearestEdge(trace, g.cx, g.cy).d <= g.s;
+}
+
+/**
+ * **A traced outline reaches every point its line passes through** (ruled
+ * 2026-12-18), as a box does: a point whose dot the outline crosses short of its
+ * center is selected. The outline is kept as drawn, and at each such point a
+ * notch a pixel wide runs from the nearest edge out past the point's center, so
+ * the point is inside the outline and nothing beside it is. Made in pixels,
+ * before the outline is read in the data's units, so the engine and the
+ * browser's own count read the same outline.
+ *
+ * @param {Array<{x: number, y: number}>} trace the outline as drawn, in pixels
+ * @param {Array<{px: number, py: number}>} points the places to reach
+ * @returns {Array<{x: number, y: number}>} the outline with its notches
+ */
+export function notched(trace, points) {
+  if (trace.length < 3 || !points.length) return trace;
+  const poly = trace.map((p) => [p.x, p.y]);
+  const H = 0.5;
+  const byEdge = new Map();
+  for (const { px, py } of points) {
+    if (holdsIn(poly, px, py)) continue;
+    const e = nearestEdge(trace, px, py);
+    // Outward, from the edge to the point. A point on the line itself goes out
+    // across the edge, on the side the outline does not hold.
+    let nx;
+    let ny;
+    if (e.d > 1e-6) {
+      nx = (px - e.fx) / e.d;
+      ny = (py - e.fy) / e.d;
+    } else {
+      const len = Math.hypot(e.dx, e.dy) || 1;
+      [nx, ny] = [-e.dy / len, e.dx / len];
+      if (holdsIn(poly, px + nx * H, py + ny * H)) [nx, ny] = [-nx, -ny];
+    }
+    // The notch's base sits half a pixel inside the edge, across the line from
+    // the point to the edge; its tip half a pixel past the point's center.
+    const [ux, uy] = [-ny, nx];
+    const notch = [
+      { x: e.fx - H * ux - H * nx, y: e.fy - H * uy - H * ny },
+      { x: px + H * nx, y: py + H * ny },
+      { x: e.fx + H * ux - H * nx, y: e.fy + H * uy - H * ny },
+    ];
+    const along = byEdge.get(e.k) ?? [];
+    along.push({ t: e.t, notch });
+    byEdge.set(e.k, along);
+  }
+  if (!byEdge.size) return trace;
+  const out = [];
+  trace.forEach((p, k) => {
+    out.push(p);
+    for (const { notch } of (byEdge.get(k) ?? []).sort((a, b) => a.t - b.t)) out.push(...notch);
+  });
+  return out;
+}
+
 /** Does this figure name a selection the reader can move? */
 export function hasBrush(spec) {
   return eachPlot(spec).some((p) => Array.isArray(p.brush) && p.brush.length > 0);
@@ -835,7 +920,20 @@ export function attachBrush(engine, container, request, options = {}) {
   // leaves it alone.
   const applyRegion = (panel, trace) => {
     if (!traceable(panel)) return false;
-    const path = trace
+    // A point the outline's line passes through is reached by a notch.
+    // Asked first of the box around the outline, since the pointer asks on
+    // every step and most points are far from the line.
+    let reached = [];
+    if (trace.length >= 3) {
+      const poly = trace.map((p) => [p.x, p.y]);
+      const xs = trace.map((p) => p.x);
+      const ys = trace.map((p) => p.y);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      reached = rowsTouched(panel, req, (g) =>
+        g.cx >= x0 - g.s && g.cx <= x1 + g.s && g.cy >= y0 - g.s && g.cy <= y1 + g.s &&
+        outlineReaches(trace, g, poly), moment(panel));
+    }
+    const path = notched(trace, reached)
       .map((p) => [valueOn(panel.x, p.x), valueOn(panel.y, p.y)])
       .filter(([px, py]) => px !== null && py !== null);
     if (path.length < 3) return false;
@@ -1402,6 +1500,32 @@ export function attachBrush(engine, container, request, options = {}) {
   // an axis with and ignore the one it does not.
   const apply = (panel, start, now) => {
     let moved = false;
+    // **A dot the edge passes through is selected** (ruled 2026-12-18), so each
+    // bound widens to the values of the rows whose glyph the band touches. The
+    // band is the drag, clamped to the panel, an axis with no bound spanning it.
+    // Asked once per step, after a bare brush has chosen its axes.
+    let touched = null;
+    const touchedRows = () => {
+      if (touched) return touched;
+      const on = boundAxes(panel);
+      const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+      const ends = (k, lo, hi) => on[k]
+        ? [clamp(Math.min(start[k], now[k]), lo, hi), clamp(Math.max(start[k], now[k]), lo, hi)]
+        : [lo, hi];
+      const [x0, x1] = ends("x", panel.x0, panel.x1);
+      const [y0, y1] = ends("y", panel.y0, panel.y1);
+      touched = rowsTouched(panel, req, { x0, x1, y0, y1 }, moment(panel));
+      return touched;
+    };
+    const widen = (span, field) => {
+      for (const { get, i } of touchedRows()) {
+        const v = get(field, i);
+        if (typeof v !== "number" || !Number.isFinite(v)) continue;
+        if (v < span.at[0]) span.at[0] = v;
+        if (v > span.at[1]) span.at[1] = v;
+      }
+      return span;
+    };
     for (const plot of eachPlot(req.spec)) {
       // Bare `brush` is a *declaration* that both positions are selectable. The
       // first drag is what turns it into bounds, one per axis the panel places,
@@ -1430,7 +1554,10 @@ export function attachBrush(engine, container, request, options = {}) {
           // exactly this value", and a zero-width range is refused by the
           // engine — correctly, since written down it would be a typo. A
           // gesture is not a typo, so the browser must not produce one.
-          if (Math.abs(a - b) >= MIN_DRAG) Object.assign(entry, bound(axis, a, b));
+          if (Math.abs(a - b) >= MIN_DRAG) {
+            const span = bound(axis, a, b);
+            Object.assign(entry, span.at ? widen(span, entry.field) : span);
+          }
           moved = true;
         }
       }

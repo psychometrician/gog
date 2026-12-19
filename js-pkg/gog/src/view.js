@@ -988,6 +988,63 @@ export const REACH = 14;
  * @param {object} req the `{spec, data}` wire object
  * @param {string|null} now the moment a played panel is showing, or `null`
  */
+/**
+ * What one plot drew on a panel, read the way the panel's own rows are read:
+ * the table, a getter, the columns a card names, and two tests, whether a row
+ * is one this panel drew and whether a place is inside it. `null` when the
+ * plot cannot have drawn the panel. Shared by the readout and the selection's
+ * edge (`rowsTouched`), so the two never disagree about which rows are on it.
+ */
+function drawnBy(plot, panel, req, now) {
+  const df = req.data?.[plot.data];
+  if (!df) return null;
+  // **Only a plot that places this panel's two columns can have drawn it.** A
+  // page is several plots, often over one table, and each cell's rows were
+  // placed on the pointed panel's axes alike. A tie then kept the first cell's
+  // answer, with the first cell's columns: pointing into a panel whose x is
+  // `population` named the row's `gdp`.
+  const positions = new Set([plot.x?.field, plot.y?.field,
+    ...(plot.layers ?? []).flatMap((l) => [l.encodings?.x?.field, l.encodings?.y?.field])]);
+  if (!positions.has(panel.x.field) || !positions.has(panel.y.field)) return null;
+  const floats = df.floats ?? {};
+  const strings = df.strings ?? {};
+  const get = (f, i) => (floats[f] ? floats[f][i] : strings[f]?.[i]);
+  const n = floats[panel.x.field]?.length ?? strings[panel.x.field]?.length ?? 0;
+  const named = [];
+  const add = (f) => { if (f && !named.includes(f) && (floats[f] || strings[f])) named.push(f); };
+  for (const c of [plot.x, plot.y]) add(c?.field);
+  for (const c of Object.values(plot.channels ?? {})) add(c?.field);
+  for (const layer of plot.layers ?? []) {
+    for (const c of Object.values(layer.encodings ?? {})) add(c?.field);
+  }
+  // Every column a position or a channel reads. The engine drops a row with
+  // a gap in any of them before it draws, so the browser has to drop it too
+  // or it names a row that is not on the page. The facet columns join the
+  // list because they decide which panel a row is in.
+  const mapped = [...named, plot.z?.field, ...panel.facets.map((f) => f.field)]
+    .filter((f) => f && (floats[f] || strings[f]));
+  // Then the columns `card()` adds, in the order written (ruled 2026-12-04).
+  // Added after `mapped` is fixed, because they are read and not drawn: a gap
+  // in one of them drops no row from the picture, so it must not drop the row
+  // from the card either. A missing value is written empty.
+  for (const f of plot.card ?? []) add(f);
+  // Is this row one of the ones this panel drew? Compared as strings,
+  // because a level arrives off an attribute and a moment key is written
+  // the way the column prints it.
+  const drew = (i) =>
+    panel.facets.every((f) => String(get(f.field, i)) === f.level) &&
+    (now === null || String(get(panel.play.field, i)) === now) &&
+    mapped.every((f) => get(f, i) !== null && get(f, i) !== undefined);
+  // A row placed outside the panel is not on the picture: `limits` cut it,
+  // or it lies past the axis. Without this a cut row just past the edge was
+  // named from inside the panel, within a glyph's reach of where it would
+  // have been. Half a pixel of slack keeps a mark drawn on the edge.
+  const inside = (px, py) =>
+    px >= panel.x0 - 0.5 && px <= panel.x1 + 0.5 &&
+    py >= panel.y0 - 0.5 && py <= panel.y1 + 0.5;
+  return { df, get, n, named, drew, inside };
+}
+
 export function nearestRow(panel, at, req, now = null) {
   // The engine could not promise a position, so there is no honest answer to
   // give. The bar says why the first time a reader asks.
@@ -1007,52 +1064,9 @@ export function nearestRow(panel, at, req, now = null) {
   const plots = eachPlot(req.spec);
   const drawer = panel.cell !== null && panel.cell !== undefined ? plots[panel.cell] : null;
   for (const plot of drawer ? [drawer] : plots) {
-    const df = req.data?.[plot.data];
-    if (!df) continue;
-    // **Only a plot that places this panel's two columns can have drawn it.** A
-    // page is several plots, often over one table, and each cell's rows were
-    // placed on the pointed panel's axes alike. A tie then kept the first cell's
-    // answer, with the first cell's columns: pointing into a panel whose x is
-    // `population` named the row's `gdp`.
-    const positions = new Set([plot.x?.field, plot.y?.field,
-      ...(plot.layers ?? []).flatMap((l) => [l.encodings?.x?.field, l.encodings?.y?.field])]);
-    if (!positions.has(panel.x.field) || !positions.has(panel.y.field)) continue;
-    const floats = df.floats ?? {};
-    const strings = df.strings ?? {};
-    const get = (f, i) => (floats[f] ? floats[f][i] : strings[f]?.[i]);
-    const n = floats[panel.x.field]?.length ?? strings[panel.x.field]?.length ?? 0;
-    const named = [];
-    const add = (f) => { if (f && !named.includes(f) && (floats[f] || strings[f])) named.push(f); };
-    for (const c of [plot.x, plot.y]) add(c?.field);
-    for (const c of Object.values(plot.channels ?? {})) add(c?.field);
-    for (const layer of plot.layers ?? []) {
-      for (const c of Object.values(layer.encodings ?? {})) add(c?.field);
-    }
-    // Every column a position or a channel reads. The engine drops a row with
-    // a gap in any of them before it draws, so the browser has to drop it too
-    // or it names a row that is not on the page. The facet columns join the
-    // list because they decide which panel a row is in.
-    const mapped = [...named, plot.z?.field, ...panel.facets.map((f) => f.field)]
-      .filter((f) => f && (floats[f] || strings[f]));
-    // Then the columns `card()` adds, in the order written (ruled 2026-12-04).
-    // Added after `mapped` is fixed, because they are read and not drawn: a gap
-    // in one of them drops no row from the picture, so it must not drop the row
-    // from the card either. A missing value is written empty.
-    for (const f of plot.card ?? []) add(f);
-    // Is this row one of the ones this panel drew? Compared as strings,
-    // because a level arrives off an attribute and a moment key is written
-    // the way the column prints it.
-    const drew = (i) =>
-      panel.facets.every((f) => String(get(f.field, i)) === f.level) &&
-      (now === null || String(get(panel.play.field, i)) === now) &&
-      mapped.every((f) => get(f, i) !== null && get(f, i) !== undefined);
-    // A row placed outside the panel is not on the picture: `limits` cut it,
-    // or it lies past the axis. Without this a cut row just past the edge was
-    // named from inside the panel, within a glyph's reach of where it would
-    // have been. Half a pixel of slack keeps a mark drawn on the edge.
-    const inside = (px, py) =>
-      px >= panel.x0 - 0.5 && px <= panel.x1 + 0.5 &&
-      py >= panel.y0 - 0.5 && py <= panel.y1 + 0.5;
+    const drawn = drawnBy(plot, panel, req, now);
+    if (!drawn) continue;
+    const { df, get, n, named, drew, inside } = drawn;
     // How far the pointer is from the row's place, and from its mark. The two
     // differ only on a bar or a tile, and the first breaks a tie between two
     // marks the pointer is inside, such as two bars of one category.
@@ -1094,6 +1108,120 @@ export function nearestRow(panel, at, req, now = null) {
 
 /** How far `v` lies outside `[lo, hi]`, or 0 inside it. */
 const outside = (v, lo, hi) => (v < lo ? lo - v : v > hi ? v - hi : 0);
+
+/**
+ * The point glyphs drawn on a panel: a dot, or one of the other shapes `shape`
+ * draws, each read as its center and its half-size. Read from the drawing, so a
+ * dot `size` made larger counts at the size it was drawn. A bar, a tile or a
+ * line is never one of these by its own center: `rowsTouched` keeps a glyph only
+ * where a row was drawn at that very center. Read once per drawing.
+ */
+const GLYPHS = new WeakMap();
+export function glyphsIn(panel) {
+  const svg = panel.el?.ownerSVGElement;
+  if (typeof svg?.querySelectorAll !== "function") return [];
+  let all = GLYPHS.get(svg);
+  if (!all) {
+    all = [];
+    const num = (e, a) => Number(e.getAttribute(a));
+    for (const e of svg.querySelectorAll("circle, rect, polygon, path")) {
+      const tag = e.tagName.toLowerCase();
+      if (tag === "circle") {
+        all.push({ cx: num(e, "cx"), cy: num(e, "cy"), s: num(e, "r") });
+      } else if (tag === "rect") {
+        // A square glyph; a bar or a tile is rarely square, and is kept out
+        // below in any case unless a row stands at its center.
+        const w = num(e, "width");
+        const h = num(e, "height");
+        if (w > 0 && Math.abs(w - h) < 0.02) {
+          all.push({ cx: num(e, "x") + w / 2, cy: num(e, "y") + h / 2, s: w / 2 });
+        }
+      } else {
+        // A triangle, a diamond, a star or a wye is a polygon, and a cross is a
+        // path of two strokes: both read as the box around them.
+        const text = tag === "polygon" ? e.getAttribute("points") : e.getAttribute("d");
+        const xy = (text ?? "").match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+        if (xy.length < 4 || xy.length > 40) continue;
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        if (tag === "polygon") {
+          for (let k = 0; k + 1 < xy.length; k += 2) {
+            x0 = Math.min(x0, xy[k]); x1 = Math.max(x1, xy[k]);
+            y0 = Math.min(y0, xy[k + 1]); y1 = Math.max(y1, xy[k + 1]);
+          }
+        } else {
+          // The cross: `M x1,cy H x2 M cx,y1 V y2`.
+          if (!/^M [^MHV]+ H [^MHV]+ M [^MHV]+ V [^MHV]+$/.test((text ?? "").trim())) continue;
+          [x0, x1, y0, y1] = [xy[0], xy[2], xy[4], xy[5]];
+        }
+        if (Number.isFinite(x0) && Number.isFinite(y0)) {
+          all.push({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s: Math.max(x1 - x0, y1 - y0) / 2 });
+        }
+      }
+    }
+    GLYPHS.set(svg, all);
+  }
+  return all.filter((g) =>
+    g.cx >= panel.x0 - 0.5 && g.cx <= panel.x1 + 0.5 &&
+    g.cy >= panel.y0 - 0.5 && g.cy <= panel.y1 + 0.5);
+}
+
+/**
+ * **The rows whose glyph a selection band touches** (ruled 2026-12-18): a dot
+ * the edge of a drag passes through is selected, as one inside it is. A bound
+ * is a range of values, and a row is kept by its value, so a drag released on a
+ * dot's center left that dot out, or kept it, by a fraction of a pixel. Each row
+ * drawn at its own values whose glyph reaches the band is returned with its
+ * getter, so the bound can widen to the row's own value and keep it everywhere
+ * the bound is read, a linked plot included.
+ *
+ * Only a panel whose marks stand at their values: a moved mark is not at its
+ * row's value, so no bound by value can promise to keep it.
+ *
+ * @param {object} panel one parsed panel frame
+ * @param {object} req the `{spec, data}` wire object
+ * @param {{x0: number, x1: number, y0: number, y1: number}|function} band the
+ *   drag, in the panel's units, an axis with no bound spanning the panel; or a
+ *   test of one glyph, `{cx, cy, s}`, for a shape other than a box
+ * @param {string|null} now the moment a played panel is showing
+ * @param {Array} glyphs the panel's glyphs, `glyphsIn(panel)` unless a test
+ *   gives them
+ * @returns {Array<{get: function, i: number, px: number, py: number}>} each
+ *   row, its getter, and where it is drawn
+ */
+export function rowsTouched(panel, req, band, now = null, glyphs = glyphsIn(panel)) {
+  if (panel.place !== "row" || !panel.x || !panel.y || !glyphs.length) return [];
+  const reaches = typeof band === "function" ? band : (g) =>
+    outside(g.cx, band.x0, band.x1) ** 2 + outside(g.cy, band.y0, band.y1) ** 2 <= g.s * g.s;
+  const touching = glyphs.filter(reaches);
+  if (!touching.length) return [];
+  // Each touching glyph, found again at a row's place. A center is written to
+  // two decimals, so a place within a few hundredths of a pixel is the same one.
+  const at = new Map();
+  for (const g of touching) {
+    const key = `${Math.round(g.cx)} ${Math.round(g.cy)}`;
+    at.set(key, [...(at.get(key) ?? []), g]);
+  }
+  const found = [];
+  for (const plot of eachPlot(req.spec)) {
+    const drawn = drawnBy(plot, panel, req, now);
+    if (!drawn) continue;
+    const { get, n, drew, inside } = drawn;
+    for (let i = 0; i < n; i++) {
+      if (!drew(i)) continue;
+      const px = placeOn(panel.x, get(panel.x.field, i));
+      const py = placeOn(panel.y, get(panel.y.field, i));
+      if (px === null || py === null || !inside(px, py)) continue;
+      const near = [];
+      for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+        near.push(...(at.get(`${Math.round(px) + dx} ${Math.round(py) + dy}`) ?? []));
+      }
+      if (near.some((g) => Math.abs(g.cx - px) < 0.06 && Math.abs(g.cy - py) < 0.06)) {
+        found.push({ get, i, px, py });
+      }
+    }
+  }
+  return found;
+}
 
 /**
  * The places the engine wrote for a panel's moved marks, by the table their

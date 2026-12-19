@@ -63,6 +63,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   the transforms that give a zone its sides. It says that a category, a date
   or evenly spaced numbers own a slot, where it named a category alone. Every
   plot draws as before.
+- **A point that a dragged box or free shape touches is selected.** On a web
+  page, a box selected a point only when the point's center was inside the
+  box. A point whose center was outside the box stayed dimmed, even when the
+  box covered part of it. Now a point is selected as soon as the box touches
+  it. Every plot that the drag reaches selects the same rows. A free shape
+  also selects a point that its outline touches.
 
 ### Fixed
 

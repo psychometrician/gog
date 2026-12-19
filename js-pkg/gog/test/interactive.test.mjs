@@ -24,6 +24,7 @@ import {
   attachView,
   boundOn,
   holdsIn,
+  notched,
   PAGE_ROWS,
   placeOn,
   valueOn,
@@ -36,7 +37,7 @@ import {
   redraw,
   renderSpec,
 } from "../src/interactive.js";
-import { addViewControls, attachReadout, controlBar, pngSize, REACH, readPanels, writeValue } from "../src/view.js";
+import { addViewControls, attachReadout, controlBar, pngSize, REACH, readPanels, rowsTouched, writeValue } from "../src/view.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..", "..");
@@ -975,7 +976,19 @@ function panelFrom(svg, kind = "panel", owners = []) {
   // `owners` is shared by the reads of one picture, so a panel and the places
   // written beside it have the same owner, as they do in a browser.
   let k = 0;
-  const owned = () => (owners[k++] ??= { createSVGPoint: point, getCurrentTime: () => CLOCK.t });
+  // The glyphs a picture drew, for the selection's edge (`glyphsIn`), read off a
+  // picture of one `<svg>`. A page nests one per cell, each in its own units, and
+  // its owners list none, as before this was read.
+  const single = (svg.match(/<svg\b/g) ?? []).length === 1;
+  const glyphs = () => (single ? [...svg.matchAll(/<(circle|rect|polygon|path)\b([^>]*?)\/?>/g)] : [])
+    .map(([, tag, body]) => {
+      const attrs = {};
+      for (const [, a, v] of body.matchAll(/([\w-]+)="([^"]*)"/g)) attrs[a] = v;
+      return { tagName: tag.toUpperCase(), getAttribute: (a) => attrs[a] ?? null };
+    });
+  const owned = () => (owners[k++] ??= {
+    createSVGPoint: point, getCurrentTime: () => CLOCK.t, querySelectorAll: glyphs,
+  });
   const frames = [];
   const cells = [[0, 0, owned()]];
   // A flow's slot outlines are read the same way, since each is an empty `<g>`
@@ -1109,6 +1122,130 @@ test("a traced drag becomes a region in data units, and the engine agrees", asyn
   } finally {
     undo();
   }
+});
+
+// **A dot the edge of a drag passes through is selected** (ruled 2026-12-18). A
+// bound is a range of values and keeps a row by its value, so a drag released on
+// a dot's center kept it or left it out by a fraction of a pixel, and one whose
+// edge crossed the dot short of its center left it out though the band covered
+// part of it. The bound now widens to the value of every row whose glyph the band
+// touches, and only those: a dot past its own radius from the edge stays out.
+test("a dot the edge of a drag passes through is selected", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const req = {
+      spec: { ...SEL_REQ.spec, brush: [{ field: "gdp" }] },
+      data: SEL_REQ.data,
+    };
+    const container = stubContainer();
+    const handle = attachBrush(engine, container, req);
+    const g = container.querySelectorAll("[data-gog-panel]")[0];
+    const [x0, , x1, y1] = g.getAttribute("data-gog-panel").split(" ").map(Number);
+    const [xf, xt] = g.getAttribute("data-x").split(" ").map(Number);
+    const ax = { from: xf, to: xt, lo: x0, hi: x1, log: null, cats: null };
+    const from = placeOn(ax, 2500);
+    const dot = placeOn(ax, 5000);
+    const drag = (to) => {
+      container.send("pointerdown", from, y1 - 5);
+      container.send("pointermove", to, y1 - 5);
+      container.send("pointerup", to, y1 - 5);
+      return handle.selection().kept;
+    };
+    assert.equal(drag(dot - 2), 3, "the edge crosses the dot at 5,000, so it is kept with 3,000 and 4,000");
+    assert.equal(drag(dot), 3, "released on the dot's center, it is kept");
+    assert.equal(drag(dot - 6), 2, "past the dot's radius of 4.5 pixels, the dot stays out");
+    handle.destroy();
+  } finally {
+    undo();
+  }
+});
+
+// A free shape follows the same rule as a box: a point whose dot the traced line
+// crosses short of its center is selected (ruled 2026-12-18). The outline gains a
+// notch out past that point's center, and the engine dims by the outline it is
+// sent, so its picture and the browser's count agree.
+test("a dot a traced outline passes through is selected, and the engine agrees", { skip: !have }, async () => {
+  const undo = stubDom();
+  try {
+    const engine = await loadEngine(fs.readFileSync(WASM));
+    const req = {
+      spec: { ...SEL_REQ.spec, brush: [{ field: "" }] },
+      data: SEL_REQ.data,
+    };
+    const container = stubContainer();
+    const handle = attachBrush(engine, container, req);
+    const g = container.querySelectorAll("[data-gog-panel]")[0];
+    const [x0, y0, x1, y1] = g.getAttribute("data-gog-panel").split(" ").map(Number);
+    const [xf, xt] = g.getAttribute("data-x").split(" ").map(Number);
+    const [yf, yt] = g.getAttribute("data-y").split(" ").map(Number);
+    const ax = { from: xf, to: xt, lo: x0, hi: x1, log: null, cats: null };
+    const ay = { from: yf, to: yt, lo: y1, hi: y0, log: null, cats: null };
+    // The dot at 3,000 and 60, and an outline to its left whose right side runs
+    // `gap` pixels short of the dot's center.
+    const qx = placeOn(ax, 3000);
+    const qy = placeOn(ay, 60);
+    const trace = (gap) => {
+      handle.setMode("lasso");
+      container.send("pointerdown", qx - 30, qy - 10);
+      for (const [x, y] of [[qx - gap, qy - 10], [qx - gap, qy + 10], [qx - 30, qy + 10]]) {
+        container.send("pointermove", x, y);
+      }
+      container.send("pointerup", qx - 30, qy + 10);
+      return handle.selection().kept;
+    };
+    assert.equal(trace(2), 1, "the line crosses the dot 2 pixels short of its center");
+    const dim = container.innerHTML.split('<g opacity="0.150">')[1].split("</g>")[0];
+    assert.equal((dim.match(/<circle/g) || []).length, 4, "the engine dims the other four");
+    assert.equal(trace(6), 0, "6 pixels short is past the dot's radius of 4.5");
+    handle.destroy();
+  } finally {
+    undo();
+  }
+});
+
+// The notch takes in the point it is made for and nothing beside it.
+test("a notch reaches one point and leaves its neighbors out", () => {
+  const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+  const poly = (t) => t.map((p) => [p.x, p.y]);
+  const out = notched(square, [{ px: 13, py: 5 }]);
+  assert.ok(holdsIn(poly(out), 13, 5), "the point 3 pixels past the right side is inside");
+  for (const [x, y] of [[13, 6.5], [13, 3.5], [14, 5], [11, 7]]) {
+    assert.ok(!holdsIn(poly(out), x, y), `(${x}, ${y}) beside it stays out`);
+  }
+  for (const [x, y] of [[5, 5], [9.9, 0.1], [9.9, 9.9]]) {
+    assert.ok(holdsIn(poly(out), x, y), `(${x}, ${y}) inside the square stays in`);
+  }
+  // A point on the line itself, and one past a corner.
+  const on = notched(square, [{ px: 10, py: 5 }]);
+  assert.ok(holdsIn(poly(on), 10, 5), "a point on the line is inside");
+  const corner = notched(square, [{ px: 12, py: 12 }]);
+  assert.ok(holdsIn(poly(corner), 12, 12), "a point past a corner is inside");
+  assert.deepEqual(notched(square, [{ px: 5, py: 5 }]), square, "a point inside needs no notch");
+});
+
+// The rows `rowsTouched` returns are the ones drawn at a glyph's center: a large
+// square standing where no row is drawn, a bar or a tile, widens nothing.
+test("only a glyph drawn at a row's own values widens a bound", () => {
+  const panel = {
+    place: "row", x0: 0, y0: 0, x1: 100, y1: 100, facets: [], play: null,
+    x: { field: "g", from: 0, to: 100, lo: 0, hi: 100, log: null, cats: null },
+    y: { field: "v", from: 0, to: 100, lo: 100, hi: 0, log: null, cats: null },
+  };
+  const req = {
+    spec: { data: "t", x: { field: "g" }, y: { field: "v" },
+            layers: [{ mark: "point", encodings: {} }] },
+    data: { t: { floats: { g: [10, 50, 60], v: [50, 50, 50] } } },
+  };
+  const glyphs = [
+    { cx: 10, cy: 50, s: 4.5 }, { cx: 50, cy: 50, s: 4.5 }, { cx: 60, cy: 50, s: 4.5 },
+    { cx: 30, cy: 70, s: 20 },
+  ];
+  const band = { x0: 14, x1: 47, y0: 0, y1: 100 };
+  assert.deepEqual(rowsTouched(panel, req, band, null, glyphs).map((r) => r.i), [0, 1],
+    "4 and 3 pixels outside the band, within 4.5; the dot 13 pixels out is not");
+  assert.deepEqual(rowsTouched({ ...panel, place: "moved" }, req, band, null, glyphs), [],
+    "a moved mark is not at its row's value, so no bound by value is widened for it");
 });
 
 test("a free shape is not offered where an axis carries categories", async () => {
