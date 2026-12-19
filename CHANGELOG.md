@@ -23,6 +23,11 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   intervals come from resampling, and it sets groups side by side unless told
   otherwise. gog reads the same pandas table, so the two work in one notebook.
   `llms.txt` holds the new appendix too.
+- **The book compares gog's coverage with matplotlib and seaborn.** A second new
+  appendix, beside the one for ggplot2, names the plots gog draws that
+  matplotlib and seaborn have no function for. It sorts what they draw that gog
+  does not by reason: refused with a written decision, Python's job, owed, or
+  not decided.
 
 ### Changed
 

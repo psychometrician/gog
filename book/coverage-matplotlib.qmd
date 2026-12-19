@@ -1,0 +1,225 @@
+# Coverage compared with matplotlib and seaborn
+
+```{r}
+#| include: false
+source("R/setup.R")
+```
+
+The appendix [The matplotlib and seaborn phrasebook](phrasebook-matplotlib.qmd)
+answers "how do I write this in gog". This appendix answers an earlier question:
+can it be written in gog at all? Every plotting method of matplotlib's Axes and
+of its 3-D toolkit was compared with gog's vocabulary. So were seaborn's
+plotting functions and its objects interface, and pandas' `plot` method and
+`pandas.plotting` functions. The result is two lists of very different lengths, and a table of the
+ways the packages work differently.
+
+Each table below has a column for matplotlib and seaborn. Its calls are those
+of matplotlib 3.11.2, seaborn 0.13.2 and pandas 3.1.2, read on 2026-12-19
+[@hunter2007matplotlib; @waskom2021seaborn]. Every call in that column was run
+with those versions when this page was written. Building the book does not run
+them, so a later version may behave differently. The plots on
+this page are different: the engine draws them each time the book is built.
+
+The first list is short: what gog draws that matplotlib and seaborn do not. The
+second is longer: what they draw that gog does not. Each gap on it is one of
+four kinds, and three of the four were decided on purpose.
+
+## Plots with no function in matplotlib or seaborn {#plots-with-no-function-in-matplotlib-or-seaborn}
+
+matplotlib and seaborn have no function for the plots in this section. In
+Python, each of them comes from a separate package with calls of its own, or
+from shapes you compute and place yourself. In gog, each one is the same kind of
+sentence as a scatterplot, with one or two more words. Everything else gog
+draws, matplotlib and seaborn draw too, with a function or a few calls of their
+own, and usually with more settings.
+
+### Trees, networks and flows {#trees-networks-and-flows}
+
+A treemap divides a rectangle among the rows, so the area of each row's region
+shows its share. matplotlib has no treemap. The squarify package computes the
+rectangles, and matplotlib then draws them. In gog, `nest()` is a space, as
+`polar()` is. `x(continent)` gives each continent a region, and `y(population)`
+sets the area of each country inside it:
+
+```{r}
+#| echo: false
+peek(gapminder_2007)
+```
+
+```{r}
+data(gapminder_2007) + bar + x(continent) + y(population) + color(continent) +
+  nest() + title("Each country inside its continent")
+```
+
+*"Given gapminder 2007: bars, x is continent, y is population, color by
+continent, in the nest."*
+
+The other plots of this family also have words of their own. The icicle chart,
+the sunburst and the mosaic plot are `zone * partition`
+([Partition](partition.qmd)). A node-link diagram is the `edge` mark in
+`network()` ([Network](network.qmd)). The alluvial, Sankey, arc and chord
+diagrams are `ribbon * flow` ([Flow](flow.qmd)). In Python, statsmodels draws
+the mosaic and networkx draws the network, each with calls of its own.
+matplotlib's `Sankey` class draws a different Sankey diagram: arrows into and
+out of the steps of one process, which you add one step at a time.
+
+### Labels moved apart {#labels-moved-apart}
+
+matplotlib writes each label where you place it, so the labels of nearby points
+cover one another. The adjustText package moves them apart after they are
+drawn. In gog, `repel` is one of the four collision modifiers, with `jitter`,
+`dodge` and `stack`, so it joins the ordinary `text` mark
+([`repel`](marks/text.qmd#repel-moving-labels-off-each-other)):
+
+```{r}
+#| echo: false
+peek(gm_europe)
+```
+
+```{r}
+data(gm_europe) + point + style(color = "#9e9e9e") +
+  text * repel + x(gdp) + y(life) + label(country) +
+  x_label("GDP per person") + y_label("Life expectancy") +
+  title("Thirty labels, moved apart")
+```
+
+*"Given gapminder Europe: points and also text derived by repel, x is gdp, y is
+life, label by country."*
+
+### A globe {#a-globe}
+
+matplotlib has four map projections of its own, `aitoff`, `hammer`, `lambert`
+and `mollweide`. It has no country outlines, and it draws no globe. The Cartopy
+package adds both. In gog, a map is a space, and `globe()` draws the sentence on
+a sphere. `world_borders` is the book's table of the points that trace each
+country's outline:
+
+```{r}
+#| echo: false
+peek(world_borders)
+```
+
+```{r}
+data(world_borders) + zone + x(lon) + y(lat) + group(piece) +
+  color(continent) + globe(turn = 20, tilt = 20) +
+  title("Each country, filled by its continent")
+```
+
+*"Given the world borders: zones, x is lon, y is lat, grouped by piece, color by
+continent, on the globe."*
+
+In the web edition, drag the globe to turn it ([Globe](globe.qmd)).
+
+### The dot plot {#the-dot-plot}
+
+A dot plot piles one dot for each row above the bin it falls in, so the piles
+read as a histogram that you can count. seaborn's `swarmplot()` draws a
+different plot, which moves each dot off its neighbors without binning. In gog,
+the dot plot is `point * bin * stack` ([The dot plot](overlap.qmd#the-dot-plot)):
+
+```{r}
+data(gapminder_2007) + point * bin * stack + x(life) +
+  x_label("Life expectancy (years)") + title("One dot per country")
+```
+
+*"Given gapminder 2007: points derived by bin and stack, x is life."*
+
+## What is different rather than missing {#what-is-different-rather-than-missing}
+
+This section is not about pictures. Each row is a difference in how the
+packages work. The section [Ten differences to
+expect](phrasebook-matplotlib.qmd#differences-to-expect) gives the differences
+you meet while you write a single plot, so this table leaves them out.
+
+| | matplotlib and seaborn | gog |
+|---|---|---|
+| Where it runs | Python | R, Python, Julia and JavaScript, with one engine and the same SVG from each |
+| Picking out a subset with the pointer | the widgets in `matplotlib.widgets`, such as `RectangleSelector`. They work while Python runs with an interactive backend, such as a window or ipympl in a notebook. A saved PNG, SVG or PDF is a still picture | `brush` is a word in the sentence. The web page that shows the plot does the selecting, so a published page needs no Python behind it. A selection written in the sentence also appears in this book's PDF ([Selection](selection.qmd)) |
+| Turning a 3-D plot | `projection="3d"` turns with the pointer while Python runs with an interactive backend. A saved file shows one view | `z` is one more channel. In a web page you turn the cube by dragging it, with no Python running. `space(turn=, tilt=)` writes the first view into the sentence ([The viewing angle](space.qmd#the-viewing-angle)) |
+| A texture on bars | `hatch=` on each call, or a list of hatches for the bars of one call. seaborn has no argument that maps a column to a texture | `pattern(col.continent)` maps a column to a texture. On the same column as `color`, the two share one legend ([`pattern`](channels.qmd#pattern)) |
+| Animation | For each frame, `FuncAnimation` calls a function that you write. `to_jshtml()` or a writer saves the result | `play(col.year)` is one word in the sentence, and the web page plays the frames ([Play](play.qmd)). `save_gif()` writes a GIF file |
+| Contour lines | `contour()` and `contourf()` for a grid you computed, and `kdeplot()` with two columns for a density | two transforms, `contour` for a measured value and `density` for where the rows are crowded. Each takes `path` for the lines, `zone` for the bands, or `surface` to raise the bands into plateaus |
+| A mean on a log axis | seaborn computes the mean after taking the log, which gives the geometric mean. For the values 1, 10 and 100, `barplot(log_scale=True)` draws a bar at 10 | computed in the data's own units, so the same bar reaches 37 |
+
+## What gog does not draw {#what-gog-does-not-draw}
+
+matplotlib or seaborn still draws each of these, in the same notebook and from
+the same table. The gaps are sorted into four tables by reason, because the
+reason tells you whether gog could draw such a plot later. A gap that has a
+written decision is different from one nobody has decided yet.
+
+### Refused, with a written decision {#refused-with-a-written-decision}
+
+gog will not draw these. Each has a written decision, and the decision says what
+to write instead. The [Design laws](design-laws.qmd) chapter states the laws
+behind them.
+
+| In matplotlib or seaborn | The decision |
+|---|---|
+| `ax.twinx()`, `ax.secondary_yaxis()` | A second `y` axis is two coordinate spaces drawn in one panel. Put each measure in its own panel with `facet`, or draw both as layers on one axis when they share a unit |
+| `ax.set_xlim()` used to zoom in | Zooming changes how you look at a plot, not what the plot says, so gog has no word for it. Use the zoom buttons under a plot in the web edition. `limits` removes rows, which is a different act |
+| `ax.axline((0, 0), slope=1)`, a line from a slope and an intercept | A line from a slope is a function of `x`, not a column of the table. Compute its `y` at a few values of `x` in Python, and draw those rows with `line`. For the least-squares line of the data, write `line * straight` |
+| `ax.fill_between()` in a 3-D Axes | A band is read from left to right along `x`, and a cube has no left to right: when the cube is turned, `x` can point into the page. Draw the band's edge in the cube with `path`, or draw the band flat |
+| `OffsetImage`, `AnnotationBbox`, `fig.figimage()`: a picture placed on a plot | A picture is placed and sized in pixels, not read from a column, so it cannot keep its meaning at another size, in a facet or on a globe. A note at a place in the data is a mark over a small table |
+| Your own Artist, or your own seaborn.objects `Mark`, `Stat` or `Move` | gog decides how each of its words combines with every other. It cannot decide that for a word you write yourself. Build the plot from the words that exist |
+| mathtext, as in `r"$\alpha^2$"` | gog writes a label as the characters you give it, and reads no notation in them. Write the characters themselves, as in `"α²"`, which every language and every output can show |
+| `LassoSelector` from `matplotlib.widgets`, a selection of any shape | A selection is written in the sentence, and a free shape cannot be written as a few numbers. `brush` selects ranges |
+
+### Python's job {#pythons-job}
+
+These are computations rather than pictures. Compute them in Python, where
+pandas, numpy, scipy and statsmodels already do them well. Then give gog the
+table they produce.
+
+| In matplotlib or seaborn | Where it goes |
+|---|---|
+| `order=2`, `logistic=True` or `robust=True` in `regplot()`; `so.PolyFit()` | Fit the model, predict onto a grid of `x`, then draw the predictions with `line` |
+| `sns.residplot()` | Compute the residuals, then `point`, with a `rule` at 0 |
+| `errorbar=("ci", 95)`, seaborn's resampled interval | Resample in Python, put the two ends in two columns, then `interval * bounds(col.low, col.high)` |
+| `sns.heatmap(df.corr())` | Compute the correlations, reshape them into one row for each pair of columns, then `zone + x(col.var1) + y(col.var2) + color(col.r)` |
+| `so.Norm()`, each group divided by its own largest value | Divide in pandas, with `groupby()` and `transform("max")`, then draw the new column |
+| `ax.tricontour()`, `ax.tripcolor()`, `ax.plot_trisurf()`, for points that are not on a grid | Interpolate onto a grid, for example with `scipy.interpolate.griddata()`, then `path * contour`, `zone` or `surface` |
+| `ax.triplot()`, the triangles between scattered points | Compute the triangles with `scipy.spatial.Delaunay`. Write four rows for each triangle, its three corners and the first corner again, then `path + group(col.triangle)` |
+| `ax.clabel()`, a number written along each contour line | Compute the lines in Python, for example with contourpy, the package matplotlib uses for them. Draw them with `path + group(col.level)`, and the numbers with `text` |
+| `ax.streamplot()` | Trace each streamline in Python, one row for each point along it, then `path + group(col.line)` |
+| `ax.psd()`, `ax.specgram()`, `ax.cohere()` and the other spectra; the correlations of `ax.acorr()` and `ax.xcorr()` | Compute the spectrum or the correlations with numpy or scipy, then draw them with `line`, `interval` or `zone` |
+| `lag_plot()`, `autocorrelation_plot()`, `bootstrap_plot()`, `andrews_curves()` and `radviz()` from `pandas.plotting` | Compute the shifted column, the correlations, the resampled statistics, the curves or the positions with pandas or numpy. Then draw them with `point` or `line` |
+
+### Missing, with the direction already settled {#missing-with-the-direction-already-settled}
+
+gog does not draw these yet, but the sentence that will draw each one is
+already decided, in words the grammar already has.
+
+| In matplotlib or seaborn | Here |
+|---|---|
+| `ax.fill()`, a filled shape of any outline in a flat plot | a region whose boundary is a list of points, one row for each point. `zone + group(col.piece)` draws such regions in `map()` and `globe()`, and gog refuses that sentence in every other space. The decided direction for a flat plot is that same sentence, not a new mark |
+| `ax.quiver()`, `ax.barbs()` | a field of arrows, one for each row, from a place and a direction. Such an arrow is a glyph on one row, as a `point` is, not a new mark. Until it is drawn, write each arrow as two rows, its start and its end: `path + group(col.arrow) + style(arrow="end")`, flat or in the cube |
+| `ax.errorbar()` in a 3-D Axes | a whisker between two columns you name. `interval * bounds` with `z` is a valid sentence that this engine does not draw yet. In the cube, a whisker from `range`, `confidence` or `deviation` is drawn |
+
+### Not decided either way {#not-decided-either-way}
+
+None of these has a decision in either direction.
+
+| In matplotlib or seaborn | What is missing here |
+|---|---|
+| `ax.set_xticklabels()`, `FuncFormatter` | tick text of your own. `ticks` places the ticks, and `percent`, `short` and `decimals` choose how the numbers are written |
+| `ax.set_aspect("equal")` | one unit on `y` drawn as long as one unit on `x`. `theme(ratio=)` sets the panel's shape, its width divided by its height, but not the length of a unit |
+| `ax.set_xscale("symlog")`, `"logit"`, `"asinh"` or `"function"` | scales other than `log` and `power`. `symlog` and `asinh` also take 0 and negative numbers, which gog refuses on a log axis |
+| `sns.boxenplot()` | the letter-value plot, a box plot with more boxes for more quantiles. `box` draws the box plot, and `ribbon * density` the whole distribution |
+| `ax.boxplot(notch=True)` | a notch around each median, which shows the median's confidence interval |
+| `sns.violinplot(split=True)` | two groups drawn as the two halves of one violin. `color()` on `ribbon * density` draws the two violins over each other in one slot, and you can see through both |
+| `so.Shift()`, and layers set side by side inside one category's slot | a half violin, a box and the points beside one another in one slot, as in a rain cloud plot. gog has no word that moves a whole layer to one side of its slot |
+| `so.Dash()` | a short line across the slot for each row. `point` has seven glyphs, and none of them is a line |
+| `ax.voxels()` | a filled block inside the cube, bounded on all three axes. A `zone` above the floor of the cube spans one axis from end to end, and gog does not draw it |
+| `ax.text()` with `bbox=` | text in a box, rather than bare `text`. `style(border_size=)` draws a halo around the letters, not a box |
+| `ax.inset_axes()`, `ax.indicate_inset_zoom()` | a plot inside another plot's panel. A zoomed plot can be placed beside the first, joined with `|`, with `limits` on its axes |
+
+## If your plot is not here {#if-your-plot-is-not-here}
+
+The lists in this appendix come from matplotlib, seaborn and pandas, not from
+the other plotting packages in Python. So a plot from a package such as
+Cartopy, networkx or plotly may be absent from this appendix.
+
+For a plot you can name, the appendix [Chart names, translated](chart-names.qmd)
+is the dictionary and says which ones are drawn. For a question rather than a
+name, start at the [cookbook](parts/cookbook.qmd).

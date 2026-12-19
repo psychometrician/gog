@@ -283,6 +283,7 @@ book:
     - phrasebook.qmd
     - phrasebook-matplotlib.qmd
     - coverage.qmd
+    - coverage-matplotlib.qmd
 
 bibliography: references.bib
 

@@ -72,7 +72,7 @@ says how each pair differs.
 | matplotlib or seaborn | gog | What is different |
 |---|---|---|
 | **Figure and Axes**: `fig, ax = plt.subplots()` | Nothing to create. A plot starts with a [source](grammar.qmd#sources-where-the-rows-come-from), `data(df)` | A gog plot is a value. You build it with `+`, and it is drawn when a notebook shows it or when you save it. Two plots are placed beside each other with `|` and above each other with `/`, not on a grid of Axes |
-| **Plotting methods**: `ax.scatter()`, `ax.bar()` | [Marks](grammar.qmd#marks-the-shape-drawn-for-each-row): `point`, `bar` | A method draws as soon as it runs. A mark is a word in the sentence, and the channels say which column goes where. Apart from `box`, a mark computes nothing: `ax.hist()` cuts the rows into bins and counts them, and gog writes that as `bar * bin` |
+| **Plotting methods**: `ax.scatter()`, `ax.bar()` | [Marks](grammar.qmd#marks-the-shape-drawn-for-each-row): `point`, `bar` | A method adds shapes to an Axes. A mark is a word in the sentence, and the channels say which column goes where. Apart from `box`, a mark computes nothing: `ax.hist()` cuts the rows into bins and counts them, and gog writes that as `bar * bin` |
 | **Arrays passed to a method**: `ax.scatter(df["gdp"], df["life"])` | [Channels](grammar.qmd#channels-a-column-made-visible): `x(col.gdp)`, `y(col.life)` | A channel names a column of the plot's table, so gog knows the name and writes it on the axis. A channel takes a column, never an array or a fixed value |
 | **seaborn's mapped columns**: `hue=`, `size=`, `style=` | Channels: `color()`, `size()`, and `shape()` or `pattern()` | seaborn's `style` sets the marker on points and the dashes on lines. gog has a channel for each: `shape` for a point's glyph, and `pattern` for the dashes of a line or the texture of a fill |
 | **Statistics**: `estimator=`, `errorbar=`, `stat=`, and `so.Agg()` or `so.Hist()` in seaborn.objects | [Transforms](grammar.qmd#transforms-values-the-data-does-not-hold): `mean`, `confidence`, `bin` | A transform is joined to its mark with `*`, as in `bar * mean`, and gog computes a statistic only when you write its transform |
@@ -102,6 +102,7 @@ the sentence that changes.
 | `ax.plot(x, y, "o-")`, a line with a marker at each point | `data(gm) + x(col.year) + y(col.life) + line * mean + point * mean`: two marks over one table |
 | one `ax.plot()` for each country, in a loop | `data(gm) + line + x(col.year) + y(col.life) + group(col.country)`: one line for each country, all in one color. `color(col.country)` gives each line its own color instead |
 | `ax.step(x, y, where="post")` | `data(gm) + step * mean + x(col.year) + y(col.life)`. `step` holds each value until the next point, as `where="post"` does. Without `where`, `ax.step()` draws each value to the left of its point, back to the point before ([Step](marks/step.qmd)) |
+| `ax.stairs(counts, edges)`, the outline of counts you already computed | `step + x(col.edge) + y(col.count)`, over a table with one row for each edge. The last edge has no count of its own, so give it the last count again |
 | `ax.fill_between(x, low, high)` | `data(gm) + ribbon * range + x(col.year) + y(col.life)`: a band from each year's lowest value to its highest. For two columns you already have, write `ribbon * bounds(col.low, col.high)` |
 | `ax.fill_between(x, y)`, filled down to zero | `data(gm) + area * mean + x(col.year) + y(col.life)` |
 | `ax.stackplot(x, ys)`, one array for each band | `data(gm) + area * sum * stack + x(col.year) + y(col.population) + color(col.continent)`: one band for each continent, read from the long table |
@@ -119,17 +120,26 @@ the sentence that changes.
 | `ax.boxplot()`, one array for each box | `data(df) + box + x(col.continent) + y(col.life)`. The boxes are built the same way: quartiles as `np.percentile()` computes them, whiskers to the last value within 1.5 times the interquartile range, and each value beyond drawn as a dot ([Box](marks/box.qmd)) |
 | `ax.violinplot()`, one array for each violin | `data(df) + ribbon * density + x(col.continent) + y(col.life)`. `ax.violinplot()` stops each violin at its group's smallest and largest value, and draws every violin equally wide at its widest. gog's violins continue past those values and narrow to a point, and each violin's area grows with its number of rows. `density(compare="shape")` gives every violin the same area ([Compared with ggplot2's violin](marks/ribbon.qmd#compared-with-ggplot2s-violin)) |
 | `ax.errorbar(x, means, yerr=errors, fmt="o", capsize=3)`, a dot at each mean with caps on its bar | `data(df) + interval * confidence + x(col.continent) + y(col.life)`: `confidence` computes each continent's mean and its 95% confidence interval, and draws a dot at the mean. For ends you computed yourself, write `interval * bounds(col.low, col.high)` |
+| `ax.stem(x, y)` | `point + interval * bounds(col.zero, col.y) + style(caps=False) + x(col.x) + y(col.y)`, over a table with a column of zeros added in pandas: a line from zero up to each value, with a dot at its end. matplotlib also draws a baseline at 0, which `data({"y": [0]}, name="base") + rule + y(col.y)` adds |
 | `ax.axhline(70)` | `data(df) + point + x(col.gdp) + y(col.life) + data({"life": [70]}, name="goal") + rule`. A rule is drawn from a table, so a one-row table holds its value ([A small table inside the sentence](bindings/python.qmd#a-small-table-inside-the-sentence)). Two rows draw two rules |
+| `ax.axvline(20000)` | `data(df) + point + x(col.gdp) + y(col.life) + data({"gdp": [20000]}, name="cut") + rule`. The one-row table names `gdp`, the column on `x`, so the rule is vertical |
+| `ax.vlines(x, ymin, ymax)`; `ax.hlines(y, xmin, xmax)` | `interval * bounds(col.ymin, col.ymax) + x(col.x)`; `interval * bounds(col.xmin, col.xmax) + y(col.y)`, one line for each row, from one column to the other. `style(caps=False)` leaves out the short lines at the ends |
 | `ax.axhspan(60, 70)` | `data(df) + x(col.gdp) + y(col.life) + data({"low": [60], "high": [70]}, name="band") + zone * bounds(col.low, col.high) + point`. The band is written before `point`, so it is drawn behind the points |
 | `ax.axvspan(20000, 30000)` | `data(df) + x(col.gdp) + y(col.life) + data({"start": [20000], "end": [30000]}, name="band") + zone * bounds(start=col.start, end=col.end) + point` ([Zone](marks/zone.qmd)) |
+| `ax.broken_barh()`, several bars along one row, each from its start to its end | `zone * bounds(col.start, col.end) + y(col.task)`, over a table with one row for each bar, so a task can have several rows ([Which axis the pair bounds](marks/zone.qmd#which-axis-the-pair-bounds-a-schedule)) |
+| `ax.eventplot(times)`, one row of short lines for each unit | `rule + x(col.time) / facet(col.unit)`, over a long table with one row for each event: one panel for each unit, with a line at each event |
 | `ax.text()` or `ax.annotate()` for each point | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + text * repel + label(col.country)`: `repel` moves the labels off one another and off the points. For one note, put its place and its words in a one-row table, then write `text + label(col.note)` |
+| `ax.bar_label(bars)` | `data(df) + bar * count + text * count + x(col.continent) + label(col.count)`. `text * count` counts the same rows as the bars, and `label(col.count)` writes each count |
+| `ax.annotate()` with `arrowprops=`, `ax.arrow()` | `data(df) + point + x(col.gdp) + y(col.life) + data({"gdp": [30000, 40000], "life": [60, 70]}, name="arrow") + path + style(arrow="end")`. A two-row table holds the arrow's start and end. For the words, add `text + label(col.note)` over a one-row table at the arrow's start |
+| `ax.table()`, a table of numbers on the figure | `text + x(col.column) + y(col.row) + label(col.value)`, over a long table with one row for each cell. Each cell's text is written at its column and its row |
 | `ax.hexbin(df["gdp"], df["life"])` | `data(df) + zone * bin(tiling="hex") + x(col.gdp) + y(col.life)` |
 | `ax.hist2d(df["gdp"], df["life"])` | `data(df) + zone * bin(10) + x(col.gdp) + y(col.life)`: 10 bins on each axis, as `hist2d()` makes them |
-| `ax.imshow(Z)`, `ax.pcolormesh(X, Y, Z)` | `data(maunga_whau) + zone + x(col.east) + y(col.north) + color(col.elevation)`. matplotlib takes a two-dimensional array of heights, and `ax.imshow()` puts the array's first row at the top. gog takes the long table, one row for each cell, and puts the smallest `north` at the bottom, whatever the order of the rows ([A grid of numbers](marks/zone.qmd#a-grid-of-numbers)) |
+| `ax.imshow(Z)`, `ax.matshow(Z)`, `ax.pcolormesh(X, Y, Z)`, `ax.pcolor()` | `data(maunga_whau) + zone + x(col.east) + y(col.north) + color(col.elevation)`. matplotlib takes a two-dimensional array of heights, and `ax.imshow()` puts the array's first row at the top. gog takes the long table, one row for each cell, and puts the smallest `north` at the bottom, whatever the order of the rows ([A grid of numbers](marks/zone.qmd#a-grid-of-numbers)) |
+| `ax.spy(M)` | `point + x(col.column) + y(col.row, reverse=True)`, over a table with one row for each entry that is not zero. `reverse=True` puts the first row at the top, as `ax.spy()` does |
 | `ax.contour(X, Y, Z)` | `data(maunga_whau) + path * contour + x(col.east) + y(col.north) + color(col.elevation)` |
 | `ax.contourf(X, Y, Z)` | `data(maunga_whau) + zone * contour + x(col.east) + y(col.north) + color(col.elevation)` |
 | `ax.pie(counts, labels=names)` | `data(df) + bar * count * stack + color(col.continent) + polar()`: a pie is a stacked bar in polar coordinates ([The pie](polar.qmd#the-pie-where-you-put-the-category)). `ax.pie()` starts at three o'clock and runs counterclockwise. gog starts at twelve o'clock and runs clockwise, as `startangle=90, counterclock=False` does |
-| `ax.set_xscale("log")`; `ax.loglog()` | `data(df) + point + x(col.gdp, scale="log") + y(col.life)`; `data(df) + point + x(col.gdp, scale="log") + y(col.population, scale="log")`, with `scale="log"` on both axes. `base=2` beside `scale="log"` gives base 2 |
+| `ax.set_xscale("log")`, `ax.semilogx()`; `ax.loglog()` | `data(df) + point + x(col.gdp, scale="log") + y(col.life)`; `data(df) + point + x(col.gdp, scale="log") + y(col.population, scale="log")`, with `scale="log"` on both axes. `base=2` beside `scale="log"` gives base 2 |
 | `ax.set_xlim(0, 20000)` | `data(df) + point + x(col.gdp, limits=[0, 20000]) + y(col.life)`. `set_xlim()` changes only what is in view. `limits` removes the rows outside, and gog says how many it removed: 33 here. To look closer without removing rows, use the zoom buttons under the plot ([The buttons under a plot](utilities.qmd#the-buttons-under-a-plot)) |
 | `ax.invert_yaxis()` | `data(df) + point + x(col.gdp) + y(col.life, reverse=True)` |
 | `ax.set_xticks([0, 20000, 40000])` | `data(df) + point + x(col.gdp, ticks=[0, 20000, 40000]) + y(col.life)`. gog writes the text of each tick itself, so nothing in gog matches `ax.set_xticklabels()` |
@@ -148,6 +158,9 @@ the sentence that changes.
 | `subplot_kw={"projection": "polar"}` | `data(df) + bar * count + x(col.continent) + polar()` ([Polar](polar.qmd)) |
 | `subplot_kw={"projection": "3d"}`, then `ax.scatter(x, y, z)` | `data(df) + point + x(col.gdp, scale="log") + y(col.life) + z(col.population, scale="log")` ([Space](space.qmd)) |
 | `ax.plot_surface(X, Y, Z)` | `data(maunga_whau) + surface + x(col.east) + y(col.north) + z(col.elevation)` |
+| `ax.plot_wireframe(X, Y, Z)` | `data(maunga_whau) + surface + x(col.east) + y(col.north) + z(col.elevation) + style(opacity=0, border_color="black")`: the lines of the mesh, with no fill between them |
+| `ax.bar3d()` | `data(titanic) + bar * sum + x(col.sex) + y(col.survived) + z(col.n)`, one bar for each pair of categories, rising from the floor |
+| `ax.stem()` in a 3-D Axes | `bar + x(col.a) + y(col.b) + z(col.c)`, where `a` and `b` hold numbers: a thin bar up from the floor at each row's place ([A floor of numbers](space.qmd#a-floor-of-numbers)) |
 | `FuncAnimation` | `data(gm) + point + x(col.gdp, scale="log") + y(col.life) + color(col.continent) + play(col.year)`: one frame for each year. `save_gif()` writes the frames to a file ([Play](play.qmd)) |
 | `color="tomato"`, `alpha=0.5`, `marker="s"` on points | `data(df) + point + x(col.gdp) + y(col.life) + style(color="tomato", opacity=0.5, shape="square")` |
 | `markersize=`, `s=`, `linewidth=` | `style(size=)`, in pixels: a point's radius (4.5 by default) or a line's width (2 by default) |
@@ -198,6 +211,7 @@ part of the sentence that changes.
 | `sns.barplot(df, x="continent", y="life")` | `data(df) + x(col.continent) + y(col.life) + bar * mean + interval * confidence + style(caps=False, center=False)`. `barplot()` draws each group's mean and a 95% confidence interval by default. In gog each is a word: `bar * mean` draws the bars, and `interval * confidence` the error bars. `style(caps=False, center=False)` leaves out the caps and the dot at each mean, which `barplot()` does not draw by default. For `errorbar=None`, leave out the `interval` layer |
 | `estimator="sum"`; `estimator="median"` | `bar * sum`; `bar * median` |
 | `sns.barplot(titanic, x="sex", y="n", hue="survived", estimator="sum")` | `data(titanic) + bar * sum * dodge + x(col.sex) + y(col.n) + color(col.survived)` |
+| `sns.catplot(titanic, x="sex", y="n", hue="survived", col="age", kind="bar", estimator="sum")` | `data(titanic) + bar * sum * dodge + x(col.sex) + y(col.n) + color(col.survived) | facet(col.age)`: the sentence for that kind of plot, with `| facet()` for `col=` |
 | `sns.pointplot(df, x="continent", y="life")` | `data(df) + x(col.continent) + y(col.life) + interval * confidence + style(caps=False) + line * mean`: a dot at each mean, its 95% confidence interval with no caps, and a line that joins the means |
 | `sns.boxplot(df, x="continent", y="life")` | `data(df) + box + x(col.continent) + y(col.life)` |
 | `hue=` in `boxplot()` | `box * dodge`, with the column on `color()` |
@@ -212,8 +226,8 @@ part of the sentence that changes.
 | `sns.heatmap(gm.pivot_table(index="continent", columns="year", values="life"))` | `data(gm) + zone * mean + x(col.year) + y(col.continent) + color(col.life)`. `heatmap()` takes a wide table, one column for each year. gog reads the long table and computes each cell's mean itself. For the numbers in the cells, as `annot=True` writes them, compute the means first, then add `text + label(col.life)` |
 | `cmap="RdBu_r", center=0` in `heatmap()` | `palette("blue_red")`, with `limits=` on `color()` running as far below 0 as above it, as in `color(col.change, limits=[-40, 40])` |
 | `sns.clustermap(table)` | three plots: the tiles, drawn by `zone`, with a tree above them and a tree to their right, each drawn by `path * cluster` ([The clustered heatmap](cluster.qmd#the-clustered-heatmap)). The tiles take their order from the trees. `clustermap()` draws the tree that is on the right here on the left. Like `clustermap()`, `cluster` measures Euclidean distances and joins the branches at their average distance |
-| `sns.jointplot(df, x="gdp", y="life")` | three plots joined as `top / (main | right)` ([The marginal plot](composition.qmd#the-marginal-plot)) |
-| `sns.pairplot(df)` | a grid of plots joined with `|` and `/` ([The scatterplot matrix](composition.qmd#the-scatterplot-matrix)) |
+| `sns.jointplot(df, x="gdp", y="life")`, `sns.JointGrid` | three plots joined as `top / (main | right)` ([The marginal plot](composition.qmd#the-marginal-plot)) |
+| `sns.pairplot(df)`, `sns.PairGrid` | a grid of plots joined with `|` and `/` ([The scatterplot matrix](composition.qmd#the-scatterplot-matrix)) |
 | `sns.FacetGrid(df, col="continent", row="year")`, then `.map()` | `| facet(col.continent) / facet(col.year)`, after the sentence for one panel |
 | `sns.set_theme(style="whitegrid")`; `style="white"` | `theme(background="white")`; `theme(background="white", grid="none")` |
 | `sns.despine()` | Nothing to write: gog draws the frame on the bottom and the left |
@@ -237,6 +251,8 @@ In gog the same parts are joined by `*` into a compound mark, in the same order.
 |---|---|
 | `so.Plot(df, x="gdp", y="life", color="continent").add(so.Dot())` | `data(df) + x(col.gdp) + y(col.life) + color(col.continent) + point` |
 | `so.Line()`; `so.Path()` | `line`, which joins the points in the order of `x`; `path`, which keeps the order of the rows |
+| `so.Dots()`, `so.Lines()`, `so.Paths()` | `point`, `line` and `path`. `so.Dots()` draws smaller dots with a faint fill, for many rows, and `style(size=, opacity=)` sets the same in gog. `so.Lines()` and `so.Paths()` draw as `so.Line()` and `so.Path()` do, only faster |
+| `.add(so.Dot(), so.Perc([25, 50, 75]))` | `data(df) + x(col.continent) + y(col.life) + point * quantile(0.25) + point * median + point * quantile(0.75)`, one layer for each percentile |
 | `.add(so.Bar(), so.Agg())` | `data(df) + bar * mean + x(col.continent) + y(col.life)`. `so.Agg()` takes the mean unless you name another function, and `so.Agg("sum")` is `bar * sum` |
 | `.add(so.Range(), so.Est())` | `data(df) + interval * confidence + x(col.continent) + y(col.life) + style(caps=False, center=False)`. `so.Est()` resamples the rows, as `barplot()` does, and gog's `confidence` computes the interval from a formula |
 | `.add(so.Band(), so.Est())` | `data(gm) + ribbon * confidence + x(col.year) + y(col.life)` |
@@ -251,6 +267,7 @@ In gog the same parts are joined by `*` into a compound mark, in the same order.
 | `.facet("continent", wrap=3)`; `.facet(col="a", row="b")` | `| facet(col.continent, wrap=3)`; `| facet(col.a) / facet(col.b)` |
 | `.pair(x=["gdp", "population"])` | Plots joined with `|` and `/`, one for each column ([The scatterplot matrix](composition.qmd#the-scatterplot-matrix)) |
 | `.scale(x="log")`; `.scale(color="viridis")` | `x(col.gdp, scale="log")`; `palette("viridis")` |
+| `.scale(x=so.Continuous(trans="sqrt"))` | `x(col.population, scale="power", exponent=0.5)` |
 | `.limit(x=(0, 20000))` | `x(col.gdp, limits=[0, 20000])`, which removes the rows outside, where `.limit()` changes only what is in view |
 | `.label(title="...", x="...", color="...")` | `title("...")`, `x_label("...")`, `color_label("...")` |
 | `.layout(size=(8, 4))` | `theme(width=800, height=400)`, in pixels |
@@ -272,13 +289,17 @@ tables](data.qmd#the-table-has-to-be-tidy)).
 | `df.plot.scatter(x="gdp", y="life")` | `data(df) + point + x(col.gdp) + y(col.life)` |
 | `df["life"].plot.hist()` | `data(df) + bar * bin + x(col.life)`. pandas makes 10 bins, as `ax.hist()` does |
 | `df.groupby("continent")["life"].mean().plot.bar()` | `data(df) + bar * mean + x(col.continent) + y(col.life)` |
-| `gm.pivot_table(index="year", columns="continent", values="life").plot()` | `data(gm) + line * mean + x(col.year) + y(col.life) + color(col.continent)` |
+| `.plot.barh()` | the sentence of the `.plot.bar()` row above, with `x` and `y` exchanged |
+| `gm.pivot_table(index="year", columns="continent", values="life").plot()`, or `.plot.line()` | `data(gm) + line * mean + x(col.year) + y(col.life) + color(col.continent)` |
 | `.plot.area()` on a wide table | `data(gm) + area * sum * stack + x(col.year) + y(col.population) + color(col.continent)`. pandas stacks the areas by default, and gog stacks them when you write `stack` |
 | `.plot.bar(stacked=True)` | `data(titanic) + bar * sum * stack + x(col.sex) + y(col.n) + color(col.survived)` |
 | `df.boxplot(column="life", by="continent")` | `data(df) + box + x(col.continent) + y(col.life)` |
-| `df["life"].plot.kde()` | `data(df) + line * density + x(col.life)` |
+| `df[["a", "b"]].plot.box()`, one box for each column | `box + x(col.variable) + y(col.value)`, over the long table from `df.melt()` |
+| `df["life"].plot.kde()`, `.plot.density()` | `data(df) + line * density + x(col.life)` |
 | `df["continent"].value_counts().plot.pie()` | `data(df) + bar * count * stack + color(col.continent) + polar()` |
 | `df.plot.hexbin(x="gdp", y="life")` | `data(df) + zone * bin(tiling="hex") + x(col.gdp) + y(col.life)` |
+| `pd.plotting.scatter_matrix(df)` | a grid of plots joined with `|` and `/`, as for `sns.pairplot()` ([The scatterplot matrix](composition.qmd#the-scatterplot-matrix)) |
+| `pd.plotting.parallel_coordinates(df, "species")` | `line + x(col.variable) + y(col.value) + group(col.id) + color(col.species)`, over a long table with one row for each observation and column. Add an `id` column with one number for each row, then write `df.melt(id_vars=["id", "species"])` ([Chart names](chart-names.qmd)) |
 | `subplots=True` on a wide table | `data(gm) + line * mean + x(col.year) + y(col.life) / facet(col.continent)`: one panel for each continent, one above the other |
 | `logx=True`; `loglog=True` | `scale="log"` on `x()`, or on both `x()` and `y()` |
 
@@ -286,7 +307,7 @@ tables](data.qmd#the-table-has-to-be-tidy)).
 
 Most of the rows above follow from ten differences in how gog works.
 
-- **A plot is a value.** matplotlib draws as each call runs, onto an Axes that
+- **A plot is a value.** In matplotlib, each call adds shapes to an Axes that
   the calls share. A gog plot is a value: `p = data(df) + point + x(col.gdp) +
   y(col.life)`. Add to it with `+`, place it beside another with `|`, and draw
   it by showing it in a notebook or by saving it. Nothing is drawn on a shared
@@ -336,53 +357,6 @@ Most of the rows above follow from ten differences in how gog works.
   refuses the sentence, says how many rows have no place on the axis, and says
   what to write instead.
 
-## What gog does not draw {#what-gog-does-not-draw}
-
-matplotlib or seaborn still draws each of these, in the same notebook and from
-the same table. The gaps are sorted into three tables by reason, because the
-reason tells you whether gog may draw it later. The appendix [Coverage, both
-directions](coverage.qmd) sorts ggplot2's gaps by reason too, and gives the
-decisions in full.
-
-### Refused, with a written decision {#refused-with-a-written-decision}
-
-gog will not draw these. Each has a written decision, and the decision says
-what to write instead.
-
-| In matplotlib or seaborn | The decision |
-|---|---|
-| `ax.twinx()`, `ax.secondary_yaxis()` | A second `y` axis is two coordinate spaces drawn in one panel. Put each measure in its own panel with `facet`, or draw both as layers on one axis when they share a unit |
-| `ax.set_xlim()` used to zoom in | Zooming changes how you look at a plot, not what the plot says, so gog has no word for it. Use the zoom buttons under a plot in the web edition. `limits` removes rows, which is a different act |
-| `ax.axline((0, 0), slope=1)`, a line from a slope and an intercept | A line from a slope is a function of `x`, not a column of the table. Compute its `y` at a few values of `x` in Python, and draw those rows with `line`. For the least-squares line of the data, write `line * straight` |
-| `OffsetImage`, `AnnotationBbox`, `fig.figimage()`: a picture placed on a plot | A picture placed on a plot is not mapped from a table. A sentence has to mean the same thing at any size, in a facet and on a globe. A note at a place in the data is a mark over a small table |
-| Your own Artist, or your own seaborn.objects `Mark` | gog decides how each of its words combines with every other. It cannot decide that for a mark you write yourself. Build the plot from the words that exist |
-| mathtext, as in `r"$\alpha^2$"` | That notation belongs to one library. Write the characters themselves, as in `"α²"`, which every language and every output can show |
-| `LassoSelector` from `matplotlib.widgets`, a selection of any shape | A selection is written in the sentence, and a free shape cannot be written as a few numbers. `brush` selects ranges |
-
-### Python's job {#pythons-job}
-
-These are computations rather than pictures. Compute them in Python, where
-pandas, numpy, scipy and statsmodels already do them well. Then give gog the
-table they produce.
-
-| In matplotlib or seaborn | Where it goes |
-|---|---|
-| `order=2`, `logistic=True` or `robust=True` in `regplot()`; `so.PolyFit()` | Fit the model, predict onto a grid of `x`, then draw the predictions with `line` |
-| `sns.residplot()` | Compute the residuals, then `point`, with a `rule` at 0 |
-| `errorbar=("ci", 95)`, seaborn's resampled interval | Resample in Python, put the two ends in two columns, then `interval * bounds(col.low, col.high)` |
-| `sns.heatmap(df.corr())` | Compute the correlations, reshape them into one row for each pair of columns, then `zone + x(col.var1) + y(col.var2) + color(col.r)` |
-| `ax.tricontour()`, `ax.tripcolor()`, for points that are not on a grid | Interpolate onto a grid, for example with `scipy.interpolate.griddata()`, then `path * contour` or `zone` |
-| `ax.psd()`, `ax.specgram()`, `ax.acorr()`, `ax.xcorr()` | Compute the spectrum or the correlations with numpy or scipy, then `line` or `zone` |
-
-### Not drawn yet {#not-drawn-yet}
-
-gog does not draw these. None of them is refused, so any of them can still be
-added.
-
-| In matplotlib or seaborn | What is missing |
-|---|---|
-| `sns.boxenplot()` | the letter-value plot, a box plot with more boxes for more quantiles. `box` draws the box plot, and `ribbon * density` the whole distribution |
-| `ax.quiver()`, `ax.barbs()`, `ax.streamplot()` | a field of arrows, one at each place on a grid. gog has no mark that draws an arrow from one row. An arrow can be drawn from two rows, its start and its end: `path + group(col.arrow) + style(arrow="end")` |
-| `ax.fill()`, a filled shape of any outline in a flat plot | `zone + group()` fills regions only in `map()` and `globe()` |
-| `ax.set_xticklabels()`, `FuncFormatter` | tick text of your own. `ticks` places the ticks, and `percent`, `short` and `decimals` choose how the numbers are written |
-| `ax.set_aspect("equal")` | one unit on `y` drawn as long as one unit on `x`. `theme(ratio=)` sets the panel's shape, its width divided by its height, but not the length of a unit |
+If a call you use is in none of the tables on this page, the appendix
+[Coverage compared with matplotlib and seaborn](coverage-matplotlib.qmd) says
+whether gog draws that plot and, when it does not, why.

@@ -226,11 +226,21 @@ check_promises <- function(book = "book") {
     "titanic",                                                   # the flows
     "trade_partners",                                            # the relations
     "commutes", "spending")                                      # the parts
+  # The matplotlib phrasebook writes its sentences in Python, over the book's
+  # tables read with pandas under the names a Python reader uses: `df` is
+  # gapminder_2007 and `gm` is gm_all. Read there, those names are the families
+  # they load, not local frames.
+  python_names <- c(df = "gapminder_2007", gm = "gm_all")
   used <- character()
   for (f in listed) {
     m <- regmatches(read_chapter(f),
                     gregexpr("data\\(\\s*[A-Za-z_][A-Za-z0-9_.]*", read_chapter(f)))
-    used <- c(used, sub("data\\(\\s*", "", unlist(m)))
+    names_here <- sub("data\\(\\s*", "", unlist(m))
+    if (basename(f) == "phrasebook-matplotlib.qmd") {
+      known <- names_here %in% names(python_names)
+      names_here[known] <- python_names[names_here[known]]
+    }
+    used <- c(used, names_here)
   }
   # The preface claims more than two in three. The floor sits above the claim
   # on purpose: it trips while the sentence is still true, so the re-decision

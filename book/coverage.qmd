@@ -23,7 +23,10 @@ long: what ggplot2 draws that gog does not. Each gap on it is one of four kinds,
 and three of the four were decided on purpose. A later section compares gog
 with ggplot2's extension packages, which the reading of the index did not
 include. It draws five of their plots from tables computed in the host
-language: R, Python, Julia or JavaScript, the language you call gog from.
+language: R, Python, Julia or JavaScript, the language you call gog from. The
+appendix [Coverage compared with matplotlib and
+seaborn](coverage-matplotlib.qmd) compares gog in the same way with
+matplotlib, seaborn and pandas.
 
 ## What gog does that ggplot2 does not {#what-gog-does-that-ggplot2-does-not}
 
