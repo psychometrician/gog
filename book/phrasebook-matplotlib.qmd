@@ -251,7 +251,7 @@ In gog the same parts are joined by `*` into a compound mark, in the same order.
 |---|---|
 | `so.Plot(df, x="gdp", y="life", color="continent").add(so.Dot())` | `data(df) + x(col.gdp) + y(col.life) + color(col.continent) + point` |
 | `so.Line()`; `so.Path()` | `line`, which joins the points in the order of `x`; `path`, which keeps the order of the rows |
-| `so.Dots()`, `so.Lines()`, `so.Paths()` | `point`, `line` and `path`. `so.Dots()` draws smaller dots with a faint fill, for many rows, and `style(size=, opacity=)` sets the same in gog. `so.Lines()` and `so.Paths()` draw as `so.Line()` and `so.Path()` do, only faster |
+| `so.Dots()`, `so.Lines()`, `so.Paths()` | `point`, `line` and `path`. `so.Dots()` draws dots smaller than `so.Dot()`, with a faint fill, for many rows, and `style(size=, opacity=)` sets the same in gog. `so.Lines()` and `so.Paths()` draw as `so.Line()` and `so.Path()` do, only faster |
 | `.add(so.Dot(), so.Perc([25, 50, 75]))` | `data(df) + x(col.continent) + y(col.life) + point * quantile(0.25) + point * median + point * quantile(0.75)`, one layer for each percentile |
 | `.add(so.Bar(), so.Agg())` | `data(df) + bar * mean + x(col.continent) + y(col.life)`. `so.Agg()` takes the mean unless you name another function, and `so.Agg("sum")` is `bar * sum` |
 | `.add(so.Range(), so.Est())` | `data(df) + interval * confidence + x(col.continent) + y(col.life) + style(caps=False, center=False)`. `so.Est()` resamples the rows, as `barplot()` does, and gog's `confidence` computes the interval from a formula |
@@ -359,4 +359,4 @@ Most of the rows above follow from ten differences in how gog works.
 
 If a call you use is in none of the tables on this page, the appendix
 [Coverage compared with matplotlib and seaborn](coverage-matplotlib.qmd) says
-whether gog draws that plot and, when it does not, why.
+whether gog draws the plot your call draws and, when it does not, why.
