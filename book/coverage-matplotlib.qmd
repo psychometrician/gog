@@ -11,7 +11,7 @@ can it be written in gog at all? Every plotting method of matplotlib's Axes and
 of its 3-D toolkit was compared with gog's vocabulary. So were seaborn's
 plotting functions and its objects interface, and pandas' `plot` method and
 `pandas.plotting` functions. The result is two lists of very different lengths, and a table of the
-ways the packages work differently.
+ways gog and these packages work differently.
 
 Each table below has a column for matplotlib and seaborn. Its calls are those
 of matplotlib 3.11.2, seaborn 0.13.2 and pandas 3.1.2, read on 2026-12-19
@@ -134,7 +134,7 @@ you meet while you write a single plot, so this table leaves them out.
 | | matplotlib and seaborn | gog |
 |---|---|---|
 | Where it runs | Python | R, Python, Julia and JavaScript, with one engine and the same SVG from each |
-| Picking out a subset with the pointer | the widgets in `matplotlib.widgets`, such as `RectangleSelector`. They work while Python runs with an interactive backend, such as a window or ipympl in a notebook. A saved PNG, SVG or PDF is a still picture | `brush` is a word in the sentence. The web page that shows the plot does the selecting, so a published page needs no Python behind it. A selection written in the sentence also appears in this book's PDF ([Selection](selection.qmd)) |
+| Picking out a subset with the pointer | the widgets in `matplotlib.widgets`, such as `RectangleSelector`. They work while Python runs with an interactive backend, such as one that opens the plot in a window, or ipympl in a notebook. A saved PNG, SVG or PDF is a still picture | `brush` is a word in the sentence. The web page that shows the plot does the selecting, so a published page needs no Python behind it. A selection written in the sentence also appears in this book's PDF ([Selection](selection.qmd)) |
 | Turning a 3-D plot | `projection="3d"` turns with the pointer while Python runs with an interactive backend. A saved file shows one view | `z` is one more channel. In a web page you turn the cube by dragging it, with no Python running. `space(turn=, tilt=)` writes the first view into the sentence ([The viewing angle](space.qmd#the-viewing-angle)) |
 | A texture on bars | `hatch=` on each call, or a list of hatches for the bars of one call. seaborn has no argument that maps a column to a texture | `pattern(col.continent)` maps a column to a texture. On the same column as `color`, the two share one legend ([`pattern`](channels.qmd#pattern)) |
 | Animation | For each frame, `FuncAnimation` calls a function that you write. `to_jshtml()` writes the frames into a web page, and `save()` writes them to a GIF or video file | `play(col.year)` is one word in the sentence, and the web page plays the frames ([Play](play.qmd)). `save_gif()` writes a GIF file |
@@ -160,10 +160,10 @@ behind them.
 | `ax.set_xlim()` used to zoom in | Zooming changes how you look at a plot, not what the plot says, so gog has no word for it. Use the zoom buttons under a plot in the web edition. `limits` removes rows, which is a different act |
 | `ax.axline((0, 0), slope=1)`, a line from a slope and an intercept | A line from a slope is a function of `x`, not a column of the table. Compute its `y` at a few values of `x` in Python, and draw those rows with `line`. For the least-squares line of the data, write `line * straight` |
 | `ax.fill_between()` in a 3-D Axes | A band is read from left to right along `x`, and a cube has no left to right: when the cube is turned, `x` can point into the page. Draw the band's edge in the cube with `path`, or draw the band flat |
-| `OffsetImage`, `AnnotationBbox`, `fig.figimage()`: a picture placed on a plot | A picture is placed and sized in pixels, not read from a column, so it cannot keep its meaning at another size, in a facet or on a globe. A note at a place in the data is a mark over a small table |
+| `OffsetImage`, `AnnotationBbox`, `fig.figimage()`: a picture placed on a plot | A picture is placed and sized in pixels, not read from a column. So when the plot is drawn at another size, in a facet or on a globe, the picture is no longer at its place among the data. A note at a place in the data is a mark over a small table |
 | Your own Artist, or your own seaborn.objects `Mark`, `Stat` or `Move` | gog decides how each of its words combines with every other. It cannot decide that for a word you write yourself. Build the plot from the words that exist |
-| mathtext, as in `r"$\alpha^2$"` | gog writes a label as the characters you give it, and reads no notation in them. Write the characters themselves, as in `"α²"`, which every language and every output can show |
-| `LassoSelector` from `matplotlib.widgets`, a selection of any shape | A selection is written in the sentence, and a free shape cannot be written as a few numbers. `brush` selects ranges |
+| mathtext, as in `r"$\alpha^2$"` | gog writes a label as the characters you give it, and reads no notation in them. Write the characters themselves, as in `"α²"`. They appear as written in all four languages and in every file format |
+| `LassoSelector` from `matplotlib.widgets`, a selection of any shape | A selection is written in the sentence, and a free shape cannot be written as a few numbers, so gog has no word for it. `brush` writes ranges. In the web edition you can still draw a free shape around points on a `brush` plot ([Drawing around a group](selection.qmd#drawing-around-a-group)) |
 
 ### Python's job {#pythons-job}
 
@@ -210,7 +210,7 @@ None of these has a decision in either direction.
 | `sns.violinplot(split=True)` | two groups drawn as the two halves of one violin. `color()` on `ribbon * density` draws the two violins over each other in one slot, and you can see through both |
 | `so.Shift()`, and layers set side by side inside one category's slot | a half violin, a box and the points beside one another in one slot, as in a rain cloud plot. gog has no word that moves a whole layer to one side of its slot |
 | `so.Dash()` | a short line across the slot for each row. `point` has seven glyphs, and none of them is a line |
-| `ax.voxels()` | a filled block inside the cube, bounded on all three axes. A `zone` above the floor of the cube spans one axis from end to end, and gog does not draw it |
+| `ax.voxels()` | a filled block inside the cube, bounded on all three axes. A `zone` above the floor of the cube is not bounded on all three axes, and gog does not draw it |
 | `ax.text()` with `bbox=` | text in a box, rather than bare `text`. `style(border_size=)` draws a halo around the letters, not a box |
 | `ax.inset_axes()`, `ax.indicate_inset_zoom()` | a plot inside another plot's panel. A zoomed plot can be placed beside the first, joined with `|`, with `limits` on its axes |
 
