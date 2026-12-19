@@ -3996,7 +3996,7 @@ test("a bar is split, and advised, by the channels it takes", async () => {
   const eras = { continent: ["Asia", "Asia", "Europe", "Europe"], era: ["1957", "2007", "1957", "2007"],
     life: [50, 60, 65, 75] };
   assert.match(refusalOf(() => render_svg(plot(data(eras), layer(bar, mean, dodge),
-    x(col.continent), y(col.life)))), /Add `color\(<category>\)`, `pattern\(<category>\)`, or `group\(<category>\)`/);
+    x(col.continent), y(col.life)))), /Add `color\(era\)`, `pattern\(era\)`, or `group\(era\)`/);
   assert.ok(render_svg(plot(data(eras), layer(bar, count, stack), pattern(col.era))).includes("<rect"));
 });
 

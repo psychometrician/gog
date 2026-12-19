@@ -102,8 +102,10 @@ both messages suggest a stacked `area` instead.
 On a `bar`, `box`, `interval` or `text`, `dodge` also needs a split to separate: a
 channel that splits the rows into groups, such as `color` or `group`. Without one
 there is a single mark per slot and nothing to set beside anything, so
-`bar * dodge` on its own is refused, and the message asks for the split. It is
-never accepted as a word that quietly does nothing. A `point` needs no split,
+`bar * dodge` on its own is refused. On `gm_eras` the message names
+`color(era)`, `pattern(era)` and `group(era)` ([A refinement far from what it
+refines](operators.qmd#a-refinement-far-from-what-it-refines)). `dodge` is never
+accepted as a word that quietly does nothing. A `point` needs no split,
 because points in one slot can already land on one another. With a split, each
 group takes its own part of the slot, as a dodged bar does, and its points are
 moved apart inside that part:

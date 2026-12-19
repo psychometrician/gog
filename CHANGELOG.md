@@ -243,9 +243,20 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     splits the rows. Each is now offered only where it draws, and it keeps the
     sentence's statistic, as in `area * sum * stack`. Otherwise the message
     says to drop `* dodge` or `* stack`.
-  - A `dodge` or `stack` with no groups asked for `color(<field>)`. When the
-    sentence had a continuous `color`, it asked for "a categorical
-    `color(<field>)`". Both now ask for `color(<category>)`.
+  - A `dodge` or `stack` with no groups asked for `color(<field>)` and the
+    other channels that split, with `<field>` left for the reader to fill in.
+    When the sentence had a continuous `color`, it asked for "a categorical
+    `color(<field>)`". Both now name a column of the table, chosen so that
+    the offered sentence draws. For example,
+    `data(gm_eras) + bar * mean * dodge + x(continent) + y(life)` is told to
+    add `color(era)`, `pattern(era)` or `group(era)`. A column that another
+    layer already splits by is chosen first, so
+    `data(titanic) + bar * sum * stack + x(class) + y(n) + color(survived) + text * sum * stack + label(n)`
+    is told to add `color(survived)`. When each group has several rows at a
+    position, the split alone is still refused, so the message also offers
+    the sum: `data(titanic) + bar * stack + x(class) + y(n)` is told to add
+    `color(age)` and write `bar * sum * stack`. When no column gives a
+    sentence that draws, the message says to drop `* dodge` or `* stack`.
   - `point * stack` with no count, such as
     `point * mean * stack + x(continent) + y(life)`, offered both
     `point * bin * stack` and `point * count * stack`. `bin` is refused on a

@@ -4185,7 +4185,7 @@ except GogError as _e:
     assert "do not group the parts of a plot" in str(_e), str(_e)
 _eras = {"continent": ["Asia", "Asia", "Europe", "Europe"], "era": ["1957", "2007"] * 2,
          "life": [50.0, 60.0, 65.0, 75.0]}
-assert "Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`" in _refusal(
+assert "Add `color(era)`, `pattern(era)`, or `group(era)`" in _refusal(
     lambda: render_svg(data(_eras, name="eras") + bar * mean * dodge + x(col.continent) + y(col.life)))
 assert "<rect" in render_svg(data(_eras, name="eras") + bar * count * stack + pattern(col.era))
 ok("the parentheses refusal names the reader's marks; a bar is split by what it takes")

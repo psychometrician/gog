@@ -218,15 +218,23 @@ pub(super) fn check_dodge(
         // `group` on a `bar`, which refuses it, sent the reader to a second refusal.
         // Each names a category (ruled 2026-12-18): `color(<field>)` was filled
         // with a number, and refused in turn as a ramp that splits nothing.
+        //
+        // The column is named when the tables are there to try one (ruled
+        // 2026-12-19): `color(era)`, not `color(<category>)`.
         let why = nothing_splits(spec, layer, df, name);
-        let add = or_list(&splitting_channels(&layer.mark).iter()
-            .map(|ch| format!("`{}(<category>)`", channel_name(ch)))
-            .collect::<Vec<_>>());
+        let fix = match column_that_splits(spec, layer, df, trial, Transform::Dodge) {
+            Ok(Some((c, chans, summed))) => split_offer(&c, &chans, summed, "dodge"),
+            Ok(None) => "No categorical column in the table splits it into groups that \
+                         draw side by side, so drop `* dodge`.".to_string(),
+            Err(()) => format!("Add {} so there are groups to dodge.", or_list(
+                &splitting_channels(&layer.mark).iter()
+                    .map(|ch| format!("`{}(<category>)`", channel_name(ch)))
+                    .collect::<Vec<_>>())),
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `{name} * dodge` has no groups to set side by side — {why}. Add {add} \
-                 so there are groups to dodge."
+                "gog: `{name} * dodge` has no groups to set side by side — {why}. {fix}"
             ),
         });
     }
@@ -263,6 +271,153 @@ fn nothing_splits(spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>, name: 
              and split nothing"),
         None => "nothing splits the mark".to_string(),
     }
+}
+
+/// A column of categories to split a `dodge` or `stack` that nothing splits, tried
+/// on the reader's sentence (ruled 2026-12-19). The two refusals named
+/// `color(<category>)`, and the reader had to find a column that both splits the
+/// rows and draws: a column whose groups repeat at a position is refused in turn
+/// (`stack_rows_repeat`), and so is a band or line whose groups hold one position
+/// each. The order: a column another layer of the plot splits by, since the two
+/// layers then split alike (a label over a bar split by `survived` is split by
+/// `survived`); then the column with the fewest values, since a few groups read
+/// best; then the name. A column on a position, a facet or `play` is passed over:
+/// split by it, every group is alone at its position or in its panel.
+///
+/// The answer, when the tables are there to try:
+/// - `Ok(Some((column, channels, summed)))`, with the splitting channels this mark
+///   takes that draw with the column. `summed` is the chain with `sum` in front of
+///   the collision modifier, when the column draws only once each group's rows are
+///   added up (a table with one row per class, sex, age and survival);
+/// - `Ok(None)`, no column draws;
+/// - `Err(())` without the tables, where the placeholder is all that can be said.
+fn column_that_splits(
+    spec: &PlotSpec, layer: &Layer, df: Option<&DataFrame>,
+    trial: Option<(&HashMap<String, DataFrame>, usize)>, modifier: Transform,
+) -> Result<Option<(String, Vec<Channel>, Option<String>)>, ()> {
+    let (Some((data, li)), Some(df)) = (trial, df) else { return Err(()) };
+    let mut passed: Vec<&str> = [Channel::X, Channel::Y, Channel::Z].iter()
+        .filter_map(|ch| spec.position_for(layer, ch).map(|d| d.field.as_str()))
+        .collect();
+    if let Some(f) = &spec.facet {
+        passed.extend(f.col.as_deref());
+        passed.extend(f.row.as_deref());
+    }
+    if let Some(p) = layer.encodings.get(&Channel::Play) {
+        passed.push(p.field.as_str());
+    }
+    let levels = |c: &str| df.str_col(c).map_or(0, |v| {
+        v.iter().collect::<std::collections::HashSet<_>>().len()
+    });
+    let usable = |c: &str| !passed.contains(&c) && levels(c) >= 2;
+    // Another layer's splits, in the plot's order, then the rest of the table's.
+    let mut columns: Vec<&str> = Vec::new();
+    for (_, l) in spec.layers.iter().enumerate().filter(|(i, _)| *i != li) {
+        for c in split_fields_of(l) {
+            if usable(c) && df.str_col(c).is_some() && !columns.contains(&c) {
+                columns.push(c);
+            }
+        }
+    }
+    let mut rest: Vec<&str> = df.column_names().filter(|c| usable(c) && !columns.contains(c)).collect();
+    rest.sort_by(|a, b| levels(a).cmp(&levels(b)).then(a.cmp(b)));
+    columns.extend(rest);
+
+    let channels = splitting_channels(&layer.mark);
+    // A sum in front of the modifier, for a column whose groups repeat at a
+    // position. Not where the chain already reduces or holds a pair, and not on a
+    // box or a whisker, which a sum would leave nothing to draw.
+    let can_sum = !crate::transform::has_reduction(&layer.transforms)
+        && !layer.transforms.iter().any(super::matrix::is_pair_transform)
+        && matches!(layer.mark, Mark::Bar | Mark::Area | Mark::Line | Mark::Step | Mark::Text);
+    let summed = |l: &mut Layer| {
+        let at = l.transforms.iter().position(|t| *t == modifier).unwrap_or(l.transforms.len());
+        l.transforms.insert(at, Transform::Sum);
+    };
+    let draws = |column: &str, ch: &Channel, sum: bool| -> bool {
+        let mut t = spec.clone();
+        let Some(l) = t.layers.get_mut(li) else { return false };
+        l.encodings.insert(ch.clone(), ChannelDef::field(column.to_string()));
+        if sum {
+            summed(l);
+        }
+        trial_draws(&t, data) && series_span(&t, data, &t.layers[li], df, column)
+    };
+    let Some(first) = channels.first() else { return Ok(None) };
+    // At most six columns, each two trials at most: a table of many text columns
+    // still answers quickly, and the sixth is already a long way down. A column
+    // that draws once its rows are added up comes before one with more values
+    // that draws as written: the groups are what the reader reads.
+    for column in columns.iter().take(6) {
+        for sum in [false, true] {
+            if (sum && !can_sum) || !draws(column, first, sum) {
+                continue;
+            }
+            let take: Vec<Channel> = channels.iter()
+                .filter(|ch| *ch == first || draws(column, ch, sum))
+                .cloned().collect();
+            let chain = sum.then(|| {
+                let mut l = layer.clone();
+                summed(&mut l);
+                dodge_chain(&l, None)
+            });
+            return Ok(Some((column.to_string(), take, chain)));
+        }
+    }
+    Ok(None)
+}
+
+/// What a refusal with no groups offers once a column splits the layer: the
+/// channels that draw with it, and the sum the groups need first, if any. A stack
+/// names `color` and `group` in brackets, as its message always has; a dodge
+/// lists every channel that draws.
+fn split_offer(column: &str, channels: &[Channel], summed: Option<String>, verb: &str) -> String {
+    let named: Vec<String> = channels.iter()
+        .filter(|ch| verb != "stack" || matches!(ch, Channel::Color | Channel::Group))
+        .map(|ch| format!("`{}({column})`", channel_name(ch))).collect();
+    let add = match (verb, named.split_first()) {
+        ("stack", Some((first, rest))) if !rest.is_empty() =>
+            format!("{first} (or {})", or_list(rest)),
+        _ => or_list(&named),
+    };
+    match summed {
+        None => format!("Add {add} so there are groups to {verb}."),
+        Some(chain) => format!(
+            "Add {add} so there are groups to {verb}. Each `{column}` has several rows at a \
+             position, so add them up first: `{chain}`."),
+    }
+}
+
+/// Whether every series of a band or line split by `column` holds two positions
+/// at least: the drawing refuses a series of one after the trial has passed, so
+/// the trial alone does not say it draws (`stack_rows_repeat`'s `spans`). Every
+/// other mark draws a group of one row.
+fn series_span(
+    spec: &PlotSpec, data: &HashMap<String, DataFrame>, layer: &Layer, df: &DataFrame,
+    column: &str,
+) -> bool {
+    if !matches!(layer.mark, Mark::Area | Mark::Line | Mark::Step) {
+        return true;
+    }
+    let bare: Vec<Transform> = layer.transforms.iter()
+        .filter(|t| !matches!(t, Transform::Stack | Transform::Dodge)).cloned().collect();
+    let (frame, key_field, _) = layer_frame(spec, data, layer, df, &bare, &[column]);
+    let text = |field: &str, r: usize| -> String {
+        frame.str_col(field).and_then(|c| c.get(r).cloned())
+            .or_else(|| frame.float_col(field).and_then(|c| c.get(r)).map(|v| v.to_string()))
+            .unwrap_or_default()
+    };
+    let mut panel: Vec<&str> = vec![column];
+    if let Some(f) = &spec.facet {
+        panel.extend(f.col.as_deref());
+        panel.extend(f.row.as_deref());
+    }
+    let mut keys: HashMap<Vec<String>, std::collections::HashSet<String>> = HashMap::new();
+    for r in 0..frame.len() {
+        let series: Vec<String> = panel.iter().map(|f| text(f, r)).collect();
+        keys.entry(series).or_default().insert(text(key_field, r));
+    }
+    keys.values().all(|k| k.len() >= 2)
 }
 
 /// A `bar`, `point` or `text` draws each row as its own shape, so `group` on it
@@ -594,12 +749,17 @@ pub(super) fn check_stack(
             ""
         };
         let why = nothing_splits(spec, layer, df, name);
+        let fix = match column_that_splits(spec, layer, df, trial, Transform::Stack) {
+            Ok(Some((c, chans, summed))) => split_offer(&c, &chans, summed, "stack"),
+            Ok(None) => "No categorical column in the table splits it into groups that \
+                         pile, so drop `* stack`.".to_string(),
+            Err(()) => "Add `color(<category>)` (or `group(<category>)`) so there are groups \
+                        to stack.".to_string(),
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
             message: format!(
-                "gog: `{name} * stack` has no groups to pile up — {why}. Add \
-                 `color(<category>)` (or `group(<category>)`) so there are groups to \
-                 stack.{funnel}",
+                "gog: `{name} * stack` has no groups to pile up — {why}. {fix}{funnel}",
             ),
         });
     }

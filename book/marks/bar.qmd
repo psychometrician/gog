@@ -1927,7 +1927,7 @@ data(gm_eras) + bar * sum * stack + x(continent) + y(population) +
   color(population)
 ```
 
-The message asks for a categorical column on `color`. `color(era)` splits each
+The message names a categorical column, `era`. `color(era)` splits each
 continent's population into its two eras, and `stack` piles them, as in the
 section [Stacked bars: piled up](#stacked-bars-piled-up).
 

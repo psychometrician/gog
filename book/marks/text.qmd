@@ -584,8 +584,8 @@ Each continent has two labels, one on each era's bar. Africa's 41.3 is on its
 1957 bar, and its 54.8 is on its 2007 bar. A `text` layer with `dodge` is
 refused when nothing splits it, because it then has no groups to set side by
 side. `color(era)` belongs to the bars alone, so without `group(era)` the text
-layer has no split. The message names `color` and `group` as the two ways to add
-one:
+layer has no split. The message names the two ways to add one, `color(era)` or
+`group(era)`, written after `text`:
 
 ```{r}
 #| error: true
@@ -637,8 +637,9 @@ and the label still prints the segment's own count. No segment's label shows
 the class's total, so the third layer prints it above the bar.
 
 As with `dodge`, a `text` layer with `stack` on the default baseline is refused
-when nothing splits it, because it then has no groups to pile up. The message names `color` and `group`
-as the two ways to add one:
+when nothing splits it, because it then has no groups to pile up. The message
+names two ways to split the labels by the column that splits the bars,
+`color(survived)` or `group(survived)`, written after `text`:
 
 ```{r}
 #| error: true

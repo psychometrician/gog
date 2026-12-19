@@ -6728,7 +6728,7 @@ local({
                      era = rep(c("1957", "2007"), 2), life = c(50, 60, 65, 75))
   refuses("dodge with nothing to split",
           render_svg(data(eras) + bar * mean * dodge + x(continent) + y(life)),
-          "Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`")
+          "Add `color(era)`, `pattern(era)`, or `group(era)`")
   svg <- render_svg(data(eras) + bar * count * stack + pattern(era))
   if (!grepl("<rect", svg, fixed = TRUE))
     stop("FAIL: pattern should divide a one-slot bar")

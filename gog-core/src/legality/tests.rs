@@ -4877,7 +4877,7 @@ fn a_numeric_color_gives_stack_and_dodge_no_groups() {
             && x.message.contains(&format!("`bar * {word}` has no groups"))
             && x.message.contains("`color(count)` maps numbers, which give each `bar` one \
                 color from the ramp and split nothing")
-            && x.message.contains("`color(<category>)`")), "{word}: {:?}", msgs(&d));
+            && x.message.contains("`color(region)`")), "{word}: {:?}", msgs(&d));
         // A table's numeric column is judged by the table.
         let d = check(&PlotSpec::new().data("t").x("continent").y("life")
             .layer(Layer::new(Mark::Bar).transform(Transform::Mean).transform(offset.clone())
@@ -7241,7 +7241,7 @@ fn a_dodged_text_labels_dodged_bars() {
     assert_eq!(refused(labels().encode(Channel::Group, "region").encode(Channel::Label, "region")), "");
     let m = refused(labels());
     assert!(m.contains("`text * dodge` has no groups to set side by side")
-        && m.contains("`color(<category>)` or `group(<category>)`"), "{m}");
+        && m.contains("`color(region)` or `group(region)`"), "{m}");
     // `group` with nothing to act on: toward `dodge` beside bars, toward `color` on a scatter.
     let m = refused(Layer::new(Mark::Text).encode(Channel::Label, "life").encode(Channel::Group, "region"));
     assert!(m.contains("over its own bar") && m.contains("`text * mean * dodge`"), "{m}");
@@ -7270,7 +7270,7 @@ fn a_stacked_text_labels_stacked_bars() {
     assert_eq!(refused(labels().encode(Channel::Color, "region")), "");
     let m = refused(labels());
     assert!(m.contains("`text * stack` has no groups to pile up")
-        && m.contains("`color(<category>)` (or `group(<category>)`)"), "{m}");
+        && m.contains("`color(region)` (or `group(region)`)"), "{m}");
     assert!(!m.contains("repel"), "a stacked label is not sent to `repel`: {m}");
 }
 
@@ -12501,7 +12501,7 @@ fn a_bar_is_split_and_advised_by_the_channels_it_takes() {
     let d = check(&PlotSpec::new().data("t").x("continent").y("life")
         .layer(Layer::new(Mark::Bar).transform(Transform::Mean).transform(Transform::Dodge)), &data());
     let m = msgs(&d).join("\n");
-    assert!(m.contains("Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`")
+    assert!(m.contains("Add `color(region)`, `pattern(region)`, or `group(region)`")
         && !m.contains("shape("), "{m}");
     let one_slot = |ch: Channel| Layer::new(Mark::Bar).transform(Transform::Count)
         .transform(Transform::Stack).encode(ch, "region");
@@ -16879,10 +16879,12 @@ fn a_refusals_offer_draws_or_is_not_made() {
         .layer(layer(Mark::Box, &[Transform::Jitter]).encode(Channel::Color, "region")));
     assert!(m.contains("drop `* jitter` and give each `color` group its own cube"), "{m}");
 
-    // A split is asked for by a category, beside a numeric `color` too.
+    // A split is asked for by a category, beside a numeric `color` too, and only
+    // one that draws: split by `region`, one line holds one position.
     let m = said(&on("continent", "life")
         .layer(layer(Mark::Line, &[Transform::Stack]).encode(Channel::Color, "value")));
-    assert!(m.contains("Add `color(<category>)` (or `group(<category>)`)"), "{m}");
+    assert!(m.contains("No categorical column in the table splits it into groups that \
+        pile, so drop `* stack`") && !m.contains("color(region)"), "{m}");
 
     // The dot plot's tally is the one for the counted axis, offered without the
     // other axis, which the count takes.
@@ -16936,4 +16938,78 @@ fn a_refusals_offer_draws_or_is_not_made() {
     assert!(m.contains("leave `y(region)` out: `color(region)` colors each group"), "{m}");
     assert!(draws(&PlotSpec::new().data("t").x("continent")
         .layer(layer(Mark::Bar, &[Transform::Count]).encode(Channel::Color, "region"))));
+}
+
+/// **A pile or a dodge that nothing splits is offered a column of the table that
+/// splits it and draws** (ruled 2026-12-19). The refusal named `color(<category>)`,
+/// and the column the reader filled in could be refused in turn: the slot's own,
+/// or one whose groups repeat at a position. A column another layer splits by comes
+/// first, then the one with the fewest values; a position's column is passed over;
+/// a column whose groups repeat is offered with the sum they need; a table with
+/// no column that draws is told to drop the modifier; and without the tables the
+/// placeholder stays. Every sentence offered draws.
+#[test]
+fn a_pile_with_no_groups_names_a_column_that_draws() {
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
+    let mut d = HashMap::new();
+    // One row for each shop and side; `tag` names each row.
+    d.insert("p".to_string(), DataFrame::new()
+        .with_str("shop", s(&["A", "A", "B", "B"]))
+        .with_str("side", s(&["L", "R", "L", "R"]))
+        .with_str("tag", s(&["t1", "t2", "t3", "t4"]))
+        .with_float("n", vec![1.0, 2.0, 3.0, 4.0]));
+    // Two rows for each shop and side.
+    d.insert("q".to_string(), DataFrame::new()
+        .with_str("shop", s(&["A", "A", "A", "A", "B", "B", "B", "B"]))
+        .with_str("side", s(&["L", "L", "R", "R", "L", "L", "R", "R"]))
+        .with_float("n", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]));
+    d.insert("r".to_string(), DataFrame::new()
+        .with_float("at", vec![1.0, 2.0, 3.0])
+        .with_float("n", vec![4.0, 5.0, 6.0]));
+    let said = |spec: &PlotSpec, d: &HashMap<String, DataFrame>| check(spec, d).into_iter()
+        .filter(|m| m.is_fatal()).map(|m| m.message).collect::<Vec<_>>().join(" ");
+    let on = |t: &str, x: &str| PlotSpec::new().data(t).x(x).y("n");
+    let bar = |ts: &[Transform]| ts.iter().fold(Layer::new(Mark::Bar), |l, t| l.transform(t.clone()));
+
+    // The fewest values first: `side`, not `tag`.
+    let m = said(&on("p", "shop").layer(bar(&[Transform::Stack])), &d);
+    assert!(m.contains("Add `color(side)` (or `group(side)`) so there are groups to stack.")
+        && !m.contains("tag") && !m.contains("<category>"), "{m}");
+    let m = said(&on("p", "shop").layer(bar(&[Transform::Dodge])), &d);
+    assert!(m.contains("Add `color(side)`, `pattern(side)`, or `group(side)` so there are \
+        groups to dodge."), "{m}");
+    for (ch, t) in [(Channel::Color, Transform::Stack), (Channel::Group, Transform::Stack),
+                    (Channel::Pattern, Transform::Dodge)] {
+        assert_eq!(said(&on("p", "shop").layer(bar(&[t]).encode(ch, "side")), &d), "");
+    }
+    // The slot's own column is passed over.
+    let m = said(&on("p", "side").layer(bar(&[Transform::Stack])), &d);
+    assert!(m.contains("`color(shop)`") && !m.contains("color(side)"), "{m}");
+    // A column another layer splits by comes first, though it has more values.
+    let labels = Layer::new(Mark::Text).transform(Transform::Stack).encode(Channel::Label, "n");
+    let m = said(&on("p", "shop").layer(bar(&[Transform::Stack]).encode(Channel::Color, "tag"))
+        .layer(labels.clone()), &d);
+    assert!(m.contains("`text * stack` has no groups to pile up")
+        && m.contains("Add `color(tag)` (or `group(tag)`)"), "{m}");
+    assert_eq!(said(&on("p", "shop").layer(bar(&[Transform::Stack]).encode(Channel::Color, "tag"))
+        .layer(labels.encode(Channel::Group, "tag")), &d), "");
+    // Groups that repeat at a position are offered the sum they need.
+    let m = said(&on("q", "shop").layer(bar(&[Transform::Stack])), &d);
+    assert!(m.contains("Add `color(side)` (or `group(side)`) so there are groups to stack. \
+        Each `side` has several rows at a position, so add them up first: `bar * sum * stack`."),
+        "{m}");
+    assert_eq!(said(&on("q", "shop")
+        .layer(bar(&[Transform::Sum, Transform::Stack]).encode(Channel::Color, "side")), &d), "");
+    // A table with no column of categories is told to drop the modifier.
+    let m = said(&on("r", "at").layer(bar(&[Transform::Stack])), &d);
+    assert!(m.contains("No categorical column in the table splits it into groups that \
+        pile, so drop `* stack`."), "{m}");
+    assert_eq!(said(&on("r", "at").layer(bar(&[])), &d), "");
+    let m = said(&on("r", "at").layer(bar(&[Transform::Dodge])), &d);
+    assert!(m.contains("No categorical column in the table splits it into groups that \
+        draw side by side, so drop `* dodge`."), "{m}");
+    // Without the tables there is nothing to try, and the placeholder stays.
+    let m = check(&on("p", "shop").layer(bar(&[Transform::Stack])), &HashMap::new())
+        .into_iter().map(|m| m.message).collect::<Vec<_>>().join(" ");
+    assert!(m.contains("Add `color(<category>)` (or `group(<category>)`)"), "{m}");
 }

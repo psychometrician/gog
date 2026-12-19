@@ -156,8 +156,8 @@ life, color by era."*
 That is not a problem. In a plot with one mark, a channel applies to the mark
 wherever it is written, so `color(era)` at the end still splits the bars by era,
 and `dodge` sets the two eras side by side. `dodge` does need that split.
-Without one, gog refuses the sentence, and the message names the three channels
-that can split the bars, `color`, `pattern` and `group`:
+Without one, gog refuses the sentence. Its message names three ways to split the
+bars by `era`, `color(era)`, `pattern(era)` and `group(era)`:
 
 ```{r}
 #| error: true

@@ -3593,7 +3593,7 @@ end
               (data(lines; name = "lines") + x(:at))) "do not group the parts of a plot"
     eras = (continent = ["Asia", "Asia", "Europe", "Europe"], era = ["1957", "2007", "1957", "2007"],
             life = [50.0, 60.0, 65.0, 75.0])
-    @refuses render_svg(data(eras) + bar * mean * dodge + x(:continent) + y(:life)) "Add `color(<category>)`, `pattern(<category>)`, or `group(<category>)`"
+    @refuses render_svg(data(eras) + bar * mean * dodge + x(:continent) + y(:life)) "Add `color(era)`, `pattern(era)`, or `group(era)`"
     @test occursin("<rect", render_svg(data(eras) + bar * count * stack + pattern(:era)))
 end
 
