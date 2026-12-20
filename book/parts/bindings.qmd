@@ -35,13 +35,26 @@ Only JavaScript looks different. It is the only one of the four that cannot give
 `+`, `*`, `|` and `/` new meanings, so it spells them as words. It is last for
 that reason, so the pattern the other three share is read first.
 
-The claim that one sentence draws one plot in every language is tested. The
-book's R sentences were rewritten in each of the other three languages and
-drawn by its binding, and the four plots match byte for byte. The four bindings
-refuse the same sentences. Where the engine refuses, all four print its
-message. Where a binding refuses first, its message writes the code in that
-language's spelling. The test leaves out a few sentences: the ones about a host
-language itself, such as R's pipes, and the refused sentences that ask for a
-GIF or PNG file. It also leaves out the plots that read from a database, and the
-R plots whose table holds a length of time or an infinite number. JavaScript
-also skips a few refused sentences whose operators it cannot group the same way.
+The claim that one sentence draws one plot in every language is tested. By
+default gog draws a plot as an SVG file. An SVG file holds text, not a
+picture. The text lists every shape with its position and color, and every word
+on the plot, and a browser draws the picture from that text. So two plots can be
+compared as text. The book's R sentences were rewritten in each of the other
+three languages and drawn by its binding, and the four texts are identical,
+byte for byte. The Design laws chapter's section [Why that renderer writes
+SVG](../design-laws.qmd#why-that-renderer-writes-svg) gives the other reasons
+gog writes SVG. The four bindings refuse the same sentences. Where the engine
+refuses, all four print its message. Where a binding refuses first, its message
+writes the code in that language's spelling.
+
+A few sentences in the book are not part of this comparison. They are still on
+their pages, where R draws or refuses them. The test does not draw them again
+in the other three languages, for these reasons. Some are about R itself, such
+as its pipes, and the other languages have no such sentence. Some write the
+plot to a file, such as a GIF or PNG file, and naming a file is the host
+language's job, not the grammar's. Some read from a database, which needs a
+live connection. Each package's own tests check that such a sentence draws the
+same plot as the same rows in a table. R's infinite numbers and lengths of
+time are refused in R, and each other language refuses its own form of them in
+its own words, which its own tests check. JavaScript also skips a few refused
+sentences whose operators it cannot group the same way.
