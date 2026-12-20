@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: data.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: data.qmd, commit: e1516484}
 ---
 
 # 데이터
@@ -335,9 +335,9 @@ query(con, "SELECT continent, COUNT(*) AS countries
 
 ### 두 가지 방향, 어느 쪽이 맞을까요 {#two-directions-and-which-one-suits-you}
 
-SQL로 요약을 쓰다 보면, 그래프까지 SQL로 그릴 수는 없을까 하는 생각이 들 수 있습니다. 실제로 SQL을 쓰는 사람을 위한 그래픽 문법(grammar of graphics)이 있습니다. Posit이 만든 **ggsql** [@posit2026ggsql]은 SQL에 그래프를 그리는 구문을 더한 것으로, SQL 안에 `VISUALIZE`, `DRAW`, `SCALE` 같은 구문을 쓰면 데이터베이스에서 바로 그래프가 나옵니다.
+SQL로 요약을 쓰다 보면, 그래프까지 SQL로 그릴 수는 없을까 하는 생각이 들 수 있습니다. 실제로 SQL을 쓰는 사람을 위한 그래픽 문법(grammar of graphics)이 있습니다. Posit이 만든 **ggsql** [@posit2026ggsql]은 SQL에 그래프를 그리는 구문을 더한 것으로, SQL 안에 `VISUALIZE`, `DRAW`, `SCALE` 같은 구문을 씁니다. 막대의 높이처럼 레이어마다 필요한 값은 데이터베이스가 계산하고, ggsql은 그 값으로 그래프를 그립니다.
 
-ggsql의 장점은 두 가지입니다. 첫째, 구문이 SQL과 비슷해서 하루 종일 SQL을 쓰는 사람은 익숙한 언어로 계속 일할 수 있고, R이나 Python 같은 다른 언어는 전혀 필요하지 않습니다. 둘째, 계산을 모두 데이터베이스 안에서 합니다. 레이어마다 SQL을 하나씩 데이터베이스에 보내므로, 행이 100억 개인 데이터로 bar chart를 그려도 데이터베이스에서 가져오는 것은 막대의 높이뿐입니다. gog는 이렇게 하지 못합니다. gog는 행을 그대로 가져오므로, 데이터가 크면 앞에서 개수를 센 예제처럼 요약하는 SQL을 여러분이 직접 써야 합니다.
+ggsql의 장점은 두 가지입니다. 첫째, 구문이 SQL과 비슷해서 하루 종일 SQL을 쓰는 사람은 익숙한 언어로 계속 일할 수 있고, R이나 Python 같은 다른 언어는 전혀 필요하지 않습니다. 둘째, 그 값을 데이터베이스가 계산합니다. 레이어마다 SQL을 하나씩 데이터베이스에 보내므로, 행이 100억 개인 데이터로 bar chart를 그려도 데이터베이스에서 가져오는 것은 막대의 높이뿐입니다. gog는 이렇게 하지 못합니다. gog는 행을 그대로 가져오므로, 데이터가 크면 앞에서 개수를 센 예제처럼 요약하는 SQL을 여러분이 직접 써야 합니다.
 
 SQL만 쓴다면 아마 ggsql이 더 나은 선택일 것입니다. gog를 쓰려면 먼저 R, Python, Julia, JavaScript 가운데 하나를 배워야 하는데, 이 언어를 하나도 써 본 적이 없다면 쉽지 않은 일입니다.
 

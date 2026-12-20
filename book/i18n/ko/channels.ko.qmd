@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: channels.qmd, commit: b7a6d815}
+gog-translation: {lang: ko, source: channels.qmd, commit: e1516484}
 ---
 
 # 채널과 범례
@@ -576,6 +576,8 @@ data(gapminder_2007) + bar * count + x(continent) + color(continent) +
 | `"plasma"` | 같은 계열. 파랑에서 자홍을 거쳐 노랑까지 | magma와 같은 경우. 검정이 아니라 짙은 파랑에서 시작합니다 |
 | `"cividis"` | 이 계열에서 색을 잘 구별하지 못하는 사람에게 맞춰 만든 색 램프 | 이색형 색각(dichromacy)이 있는 사람도 색 램프 자체를 읽을 수 있어야 할 때 |
 | `"gray"` | 색상이 없습니다. 옅은 회색에서 거의 검정까지 | 흑백으로 인쇄할 그림 |
+
+`viridis`, `magma`, `inferno`, `plasma`는 Nathaniel Smith와 Stéfan van der Walt가 Python에서 그래프를 그리는 라이브러리인 matplotlib을 위해 만든 색 램프입니다 [@smith2015viridis]. `cividis`는 그 뒤에 다른 사람들이 더한 색 램프로, 적록 색각 이상이 있는 사람에게도 다른 사람에게와 거의 똑같이 보이도록 만들었습니다 [@nunez2018cividis].
 
 팔레트를 정하지 않은 연속형 열은 `blue`를 씁니다. gog의 범주형 팔레트도 파란색으로 시작합니다. 그래서 다른 레이어가 범주형 열에 따라 색을 칠하면, 연속형 열은 그 대신 `gray`를 씁니다. 그러면 범주의 색이 색 램프의 값처럼 보이지 않습니다([열마다 정하는 팔레트](style.qmd#a-palette-for-each-column)).
 

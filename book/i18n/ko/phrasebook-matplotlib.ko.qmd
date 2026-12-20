@@ -1,10 +1,10 @@
 ---
-gog-translation: {lang: ko, source: phrasebook-matplotlib.qmd, commit: e47a3a51}
+gog-translation: {lang: ko, source: phrasebook-matplotlib.qmd, commit: e1516484}
 ---
 
 # matplotlib과 seaborn 표현집
 
-matplotlib은 Python에서 그래프(plot)를 그리는 라이브러리입니다 [@hunter2007matplotlib]. seaborn은 matplotlib을 써서 통계 그래프를 그리며 [@waskom2021seaborn], pandas 데이터의 `plot` 메서드(method)도 matplotlib으로 그래프를 그립니다. 이 부록은 이 세 도구를 이미 쓰고 있는 사람을 위해 썼습니다. gog를 쓰면서도 세 도구는 그대로 쓸 수 있습니다. gog도 같은 pandas 데이터를 읽으므로, 노트북(notebook) 하나에 gog 그래프와 matplotlib으로 그린 그래프를 나란히 둘 수 있습니다. 그래프마다 알맞은 도구를 골라 그리면 됩니다.
+matplotlib은 Python에서 그래프(plot)를 그리는 라이브러리입니다 [@hunter2007matplotlib]. seaborn은 matplotlib을 써서 통계 그래프를 그리며 [@waskom2021seaborn], pandas 데이터의 `plot` 메서드(method)도 matplotlib으로 그래프를 그립니다 [@mckinney2010pandas]. 이 부록은 이 세 도구를 이미 쓰고 있는 사람을 위해 썼습니다. gog를 쓰면서도 세 도구는 그대로 쓸 수 있습니다. gog도 같은 pandas 데이터를 읽으므로, 노트북(notebook) 하나에 gog 그래프와 matplotlib으로 그린 그래프를 나란히 둘 수 있습니다. 그래프마다 알맞은 도구를 골라 그리면 됩니다.
 
 이 부록에서는 이미 익숙한 코드를 gog로는 어떻게 쓰는지와, gog에서는 무엇이 다르게 동작하는지를 설명합니다. 이 페이지에 적은 세 도구의 코드는 matplotlib 3.11.2, seaborn 0.13.2, pandas 3.1.2를 기준으로 합니다. pair plot이나 joint plot처럼 그래프를 이름으로 찾으려면 [차트 이름 사전](chart-names.qmd) 부록을 보십시오. plotnine은 ggplot2의 설계를 따르므로, plotnine을 쓴다면 이 부록 대신 [ggplot2 표현집](phrasebook.qmd) 부록을 보십시오.
 

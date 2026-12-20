@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: marks/bar.qmd, commit: 2dbc765e}
+gog-translation: {lang: ko, source: marks/bar.qmd, commit: e1516484}
 ---
 
 # 막대(bar)
@@ -11,7 +11,7 @@ source("../R/setup.R")
 
 범주마다 값이 얼마나 클까요? `bar`는 행(row)마다 기준선(baseline)인 0에서 그 행의 값까지 직사각형을 하나씩 그립니다. 범주형(categorical) 열을 `x`에 놓으면 세로 막대가, `y`에 놓으면 가로 막대가 그려집니다([가로 막대](#horizontal-bars)).
 
-bar chart는 William Playfair에게 데이터가 모자라서 생겨났습니다. 그는 1786년에 펴낸 *Commercial and Political Atlas*에서 30년 동안 영국의 수입과 수출을 곡선 두 개로 그렸습니다 [@playfair1786]. 그런데 스코틀랜드는 자료가 한 해치밖에 없었고, 한 해만으로는 곡선을 그릴 수 없습니다. 그래서 그는 곡선 대신 스코틀랜드의 교역 상대국마다 막대를 하나씩 그렸고, 이 그림에는 시간에 따른 변화가 나타나지 않으니 곡선보다 못하다고 적었습니다. 그가 이렇게 아쉬워한 그림이 오늘날 누구나 아는 그래프가 되었습니다.
+bar chart는 William Playfair에게 데이터가 모자라서 생겨났습니다. 그는 1786년에 펴낸 *Commercial and Political Atlas*에서 1700년부터 1782년까지 영국의 수입과 수출을 곡선 두 개로 그렸습니다 [@playfair1786]. 그런데 스코틀랜드는 자료가 한 해치밖에 없었고, 한 해만으로는 곡선을 그릴 수 없습니다. 그래서 그는 곡선 대신 스코틀랜드의 교역 상대국마다 막대를 하나씩 그렸고, 이 그림에는 시간에 따른 변화가 나타나지 않으니 곡선보다 못하다고 적었습니다. 그가 이렇게 아쉬워한 그림이 오늘날 누구나 아는 그래프가 되었습니다.
 
 이 그래프에는 지금도 이름이 두 가지 쓰이는데, 두 이름은 서로 반대 방향의 막대를 가리킵니다. Excel을 비롯해 업무에서는 대개 막대가 세로이면 **column chart**라고 하고, 가로일 때만 **bar chart**라고 합니다. gog에는 `bar` 하나뿐이며, 막대의 방향은 범주형 열을 어느 축(axis)에 놓았는지에 따라 정해집니다. 세 번째 이름인 **histogram**은 같은 마크(mark)로 그리는 다른 그래프의 이름입니다. Karl Pearson이 1890년대에 분포(distribution)를 나타낸 그림을 가리키려고 처음 쓴 말입니다 [@pearson1895]. histogram의 막대는 연속형 축을 나눈 구간을 하나씩 차지하고, 이웃한 막대끼리 맞닿습니다. gog에서는 이 그래프를 `bar * bin`으로 쓰며, 아래 [Histogram](#histogram) 부분에서 보여 줍니다.
 
