@@ -171,7 +171,8 @@ a bar on a log scale stand for a sum of dollars, or for a sum of logarithms?
 
 `sum` writes to y, so a log y is applied *after* the sum. The `receipts` table
 holds four receipts from two stores: North's are 10 and 90, and South's are 1
-and 9. So the two bars in this plot stand for 100 and 10:
+and 9. So the two bars in this plot stand for 100 and 10, and each bar is
+labeled with its total:
 
 ```{r}
 #| echo: false
@@ -180,11 +181,12 @@ peek(receipts)
 
 ```{r}
 data(receipts) + bar * sum + x(store) + y(sales, scale = "log") +
+  text * sum + label(sales) + style(nudge = "up") +
   title("A sum is still a sum")
 ```
 
 *"Given the receipts: bars derived by sum, x is store, y is sales on a log
-scale."*
+scale, and also text derived by sum, label by sales, with nudge up."*
 
 If the scale had been applied first, gog would have added the *logarithms*, and
 a sum of logarithms is the logarithm of a product. North's bar would then show
