@@ -6560,6 +6560,16 @@ test("a label prints the decimal places it was given", () => {
     label(col.g, { decimals: 1 }))), /is read as categories, names rather than numbers/);
 });
 
+test("a label on a log axis writes the data's value", () => {
+  // Not its place on the axis: the means of 1, 10, 100 and of 30 print 37 and 30,
+  // never 1.568 and 1.477. The same block runs in all four.
+  const d = { g: ["a", "a", "a", "b"], v: [1, 10, 100, 30] };
+  const svg = render_svg(plot(data(d, { name: "t" }), layer(text, mean), x(col.g),
+    y(col.v, { scale: "log" }), label(col.v)));
+  assert.ok(svg.includes('fill-opacity="1.000">37<') && svg.includes('fill-opacity="1.000">30<')
+    && !svg.includes(">1.568<"), "a label on a log axis should print 37 and 30");
+});
+
 test("the labels of dodged bars stand over their own bars", () => {
   // `text * dodge` with `group(era)` takes each era's label to the tile its bar
   // stands in, so the two labels of one slot are drawn at two places, and a

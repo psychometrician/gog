@@ -5844,6 +5844,16 @@ end
     @refuses render_svg(data(d; name = "t") + text + x(:g) + y(:v) + label(:g, decimals = 1)) "is read as categories, names rather than numbers"
 end
 
+# A label on a log axis writes the data's value, not its place on the axis: the
+# means of 1, 10, 100 and of 30 print 37 and 30, never 1.568 and 1.477. The same
+# block runs in all four.
+@testset "a label on a log axis writes the data's value" begin
+    d = (g = ["a", "a", "a", "b"], v = [1.0, 10.0, 100.0, 30.0])
+    svg = render_svg(data(d; name = "t") + text * mean + x(:g) + y(:v, scale = "log") + label(:v))
+    @test occursin("fill-opacity=\"1.000\">37<", svg) && occursin("fill-opacity=\"1.000\">30<", svg)
+    @test !occursin(">1.568<", svg)
+end
+
 # `text * dodge` with `group(era)` takes each era's label to the tile its bar stands
 # in, so the two labels of one slot are drawn at two places, and a dodged text with
 # nothing to split is refused. The same block runs in all four.

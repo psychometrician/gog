@@ -235,6 +235,15 @@ pub(crate) fn interval_across(layer: &Layer) -> Option<(&str, &str)> {
     layer.bounds.as_ref()?.domain()
 }
 
+/// The scale that placed the column a `text` layer's label names, when that
+/// column is a position a log or a power scale bends: `label(v)` beside
+/// `y(v, scale = "log")`. The frame the marks read holds such a column as
+/// positions, and `write_text` takes each number back through this scale.
+fn label_warp(layer: &Layer, axes: &[(&str, Option<scale::Warp>)]) -> Option<scale::Warp> {
+    let label = layer.encodings.get(&Channel::Label)?.field.as_str();
+    axes.iter().find(|(f, w)| w.is_some() && !f.is_empty() && *f == label).and_then(|(_, w)| *w)
+}
+
 /// **A statistic's answer, placed on a log axis.** A summary computes in the
 /// data's own units and the scale places what it computed (spec §10's ordering
 /// rule), so the log is taken here, after it: of the measured column, and of what
@@ -4615,7 +4624,8 @@ impl SvgRenderer {
                                     let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                         x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                         color_maps.layer(li), &label_clip, &ground, None, None, Some(g), None, &dots, &mut remarks,
-                                        &mut Vec::new());
+                                        &mut Vec::new(),
+                                        label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of), (z_field, z_warp_of)]));
                                     repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                                 }
                                 Mark::Path => self.write_path(&mut svg, layer, df, whole, l, xs, ys,
@@ -4816,7 +4826,8 @@ impl SvgRenderer {
                                 let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys,
                                     x_field, y_field, cat_x.as_deref(), cat_y.as_deref(),
                                     color_maps.layer(li), &clip, &ground, None, None, None,
-                                    Some((&scene, zs, z_field)), &dots, &mut remarks, &mut Vec::new());
+                                    Some((&scene, zs, z_field)), &dots, &mut remarks, &mut Vec::new(),
+                                    label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of), (z_field, z_warp_of)]));
                                 repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                             }
                             _ => {}
@@ -5015,7 +5026,8 @@ impl SvgRenderer {
                             } else {
                                 Vec::new()
                             };
-                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, &ground, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut label_ink);
+                            let crowding = self.write_text(&mut svg, layer, df, whole, l, xs, ys, x_field, y_field, cat_x.as_deref(), cat_y.as_deref(), color_maps.layer(li), &clip, &ground, pol_ref, nst.as_ref(), None, None, &dots, &mut remarks, &mut label_ink,
+                                label_warp(layer, &[(x_field, x_warp_of), (y_field, y_warp_of)]));
                             repel_crowding.entry((li, panel.slot, fi)).or_default().add(crowding);
                         }
                         // The stroke between two layout-supplied endpoints —

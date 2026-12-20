@@ -18733,3 +18733,75 @@ fn a_ramp_after_the_zone_and_categories_after_the_points_draw_side_by_side() {
     let points = inks_of(&svg, "circle", "fill");
     assert!(points.contains(&"white".to_string()) && points.contains(&"black".to_string()), "{points:?}");
 }
+
+/// **A label writes the data's value, never its place on the axis** (ruled
+/// 2026-12-19). A log or a power scale replaces its column with positions before
+/// the marks read it, and `label(v)` beside `y(v, scale = "log")` printed those
+/// positions: 0, 1, 2 for 1, 10, 100, and a mean of 37 as 1.568. Every space and
+/// every scale that bends a column writes the value it was given.
+#[test]
+fn a_label_on_a_bent_axis_writes_the_data_not_the_position() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", vec!["a".into(), "b".into(), "c".into()])
+        .with_float("v", vec![1.0, 10.0, 100.0]))]);
+    let labels = |spec: &PlotSpec| -> Vec<String> {
+        let svg = SvgRenderer::default().render(spec, &data);
+        svg.split("<text").skip(1)
+            .filter(|s| s.contains("fill-opacity=\"1.000\""))
+            .filter_map(|s| s.split('>').nth(1).and_then(|t| t.split('<').next()).map(str::to_string))
+            .collect()
+    };
+    let want = vec!["1".to_string(), "10".to_string(), "100".to_string()];
+    let text = || Layer::new(Mark::Text).encode(Channel::Label, "v");
+    let log_y = PlotSpec::new().data("t").x("g").y_scaled("v", ScaleType::Log).layer(text());
+    assert_eq!(labels(&log_y), want, "flat, log y");
+    let log_x = PlotSpec::new().data("t").x_scaled("v", ScaleType::Log).y("g").layer(text());
+    assert_eq!(labels(&log_x), want, "flat, log x");
+    let mut power = PlotSpec::new().data("t").x("g").layer(text());
+    power.y = Some(ChannelDef::field("v").with_scale(ScaleType::Power).with_exponent(0.5));
+    assert_eq!(labels(&power), want, "flat, square-root y");
+    let polar = PlotSpec::new().data("t").x("g").y_scaled("v", ScaleType::Log)
+        .coord(CoordSpace::Polar(crate::ir::PolarView::default())).layer(text());
+    assert_eq!(labels(&polar), want, "polar, log radius");
+    let cube = PlotSpec::new().data("t").x("g").y("g").z_scaled("v", ScaleType::Log)
+        .coord(CoordSpace::Space(SpaceView::default())).layer(text());
+    let mut drawn = labels(&cube);
+    drawn.retain(|t| want.contains(t));
+    drawn.sort_by(|a, b| a.len().cmp(&b.len()));
+    assert_eq!(drawn, want, "the cube, log z");
+    // A summary computes in the data's units and prints what it computed.
+    let mean_data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", vec!["a".into(), "a".into(), "a".into()])
+        .with_float("v", vec![1.0, 10.0, 100.0]))]);
+    let mean = PlotSpec::new().data("t").x("g").y_scaled("v", ScaleType::Log)
+        .layer(Layer::new(Mark::Text).transform(Transform::Mean).encode(Channel::Label, "v"));
+    let svg = SvgRenderer::default().render(&mean, &mean_data);
+    assert!(svg.contains(">37<") && !svg.contains(">1.568<"), "the mean of 1, 10, 100 is 37");
+}
+
+/// **A stacked label on a log axis writes its own segment's value, the first
+/// segment too** (2026-12-19). Its top and its foot are both positions there, so
+/// the label printed the difference of two logarithms; and the first segment's
+/// foot is zero, which a log axis places at no finite position, so its label was
+/// not drawn at all. It now stands in the part of its segment the panel shows.
+#[test]
+fn a_stacked_label_on_a_log_axis_writes_each_segment_and_the_first() {
+    let data = HashMap::from([("t".to_string(), DataFrame::new()
+        .with_str("g", vec!["a".into(), "a".into(), "a".into(), "b".into()])
+        .with_str("k", vec!["p".into(), "q".into(), "r".into(), "p".into()])
+        .with_float("v", vec![1.0, 10.0, 100.0, 4.0]))]);
+    let spec = PlotSpec::new().data("t").x("g").y_scaled("v", ScaleType::Log)
+        .layer(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Stack)
+            .encode(Channel::Color, "k"))
+        .layer(Layer::new(Mark::Text).transform(Transform::Sum).transform(Transform::Stack)
+            .encode(Channel::Color, "k").encode(Channel::Label, "v"));
+    let svg = SvgRenderer::default().render(&spec, &data);
+    assert!(!svg.contains("NaN"), "a label lost its place");
+    let mut drawn: Vec<String> = svg.split("<text").skip(1)
+        .filter(|s| s.contains("fill-opacity=\"1.000\""))
+        .filter_map(|s| s.split('>').nth(1).and_then(|t| t.split('<').next()).map(str::to_string))
+        .filter(|t| ["1", "4", "10", "100"].contains(&t.as_str()))
+        .collect();
+    drawn.sort();
+    assert_eq!(drawn, vec!["1", "10", "100", "4"], "every segment writes its own value");
+}

@@ -83,6 +83,13 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Fixed
 
+- **A label on a log or power axis writes the data's value.** A `label()` of a
+  column on a log or square-root axis printed its place on the axis instead:
+  `text * mean + y(v, scale = "log") + label(v)` wrote 1.568 for a mean of 37,
+  and 0, 1 and 2 for the values 1, 10 and 100. It writes 37, and 1, 10 and 100,
+  on a flat plot, in `polar()`, in a facet and in the cube. A stacked label on a
+  log axis writes its own segment's value, and the first segment, whose foot is
+  0, now has its label too.
 - **A longitude beyond a whole turn is refused on a map and on a globe.**
   `data(gapminder_2007) + point + x(gdp) + y(life) + map()` was refused
   because "the panel would be 1 px tall", and with `globe()` it drew each

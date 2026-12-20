@@ -78,6 +78,11 @@ impl SvgRenderer {
         // inside the panel by its placement, and no other space has an axis end
         // to widen.
         ink: &mut Vec<LabelInk>,
+        // The scale that placed the label's own column, when the label names a
+        // position column that a log or a power scale bends (`label(v)` beside
+        // `y(v, scale = "log")`). The frame holds that column as positions, so the
+        // number is taken back to the data's units before it is written.
+        label_warp: Option<crate::scale::Warp>,
     ) -> Crowding {
         // The strings: the label column — a string drawn as-is, a number
         // formatted (the "value on each point" case). Its presence is the mark's
@@ -139,10 +144,18 @@ impl SvgRenderer {
             // writes it: a label standing alone carries its whole date. The
             // number underneath is seconds since 1970, which no reader asked for.
             let unit = df.time_unit(label_field);
+            // **A label writes the data's value, never its place on the axis**
+            // (ruled 2026-12-19). A log or a power scale replaces its column with
+            // positions before the marks read it, so `label(v)` on `y(v, scale =
+            // "log")` wrote 0, 1, 2 for 1, 10, 100, and a stacked label the
+            // difference of two logarithms. Each number goes back through the
+            // scale that placed it, a segment's top and foot alike, before the
+            // segment's own value is taken.
+            let raw = |v: f64| label_warp.map_or(v, |w| w.from(v));
             owned_labels = nums.iter().enumerate()
                 .map(|(i, v)| match own_value {
-                    Some(base) => *v - base.get(i).copied().unwrap_or(0.0),
-                    None => *v,
+                    Some(base) => raw(*v) - base.get(i).map_or(0.0, |b| raw(*b)),
+                    None => raw(*v),
                 })
                 .map(|v| if ring { v - 0.5 } else { v })
                 .map(|v| match unit {
@@ -207,17 +220,26 @@ impl SvgRenderer {
         // A stacked label stands at its segment's middle on the measure axis: the
         // segment's end is the foot of the one above it, so the middle is the one
         // place that is inside its own segment and no other.
+        // A foot of zero on a log axis is the axis's own foot, which no finite
+        // position names, so the first segment's label went unplaced and undrawn.
+        // It stands at the middle of the part of its segment the panel shows, from
+        // the axis's lower end to its top, as its bar is drawn from there.
         let (x_vals, y_vals) = match stack_base {
             Some(base) => {
-                let mid = |tops: &[f64]| -> Vec<f64> {
+                let mid = |tops: &[f64], scale: (f64, f64)| -> Vec<f64> {
+                    let low = scale.0.min(scale.1);
                     tops.iter().enumerate()
-                        .map(|(i, t)| (t + base.get(i).copied().unwrap_or(*t)) / 2.0)
+                        .map(|(i, t)| {
+                            let foot = base.get(i).copied().unwrap_or(*t);
+                            let foot = if foot.is_finite() { foot } else { low.min(*t) };
+                            (t + foot) / 2.0
+                        })
                         .collect()
                 };
                 if along_y {
-                    (std::borrow::Cow::Owned(mid(&x_vals)), y_vals)
+                    (std::borrow::Cow::Owned(mid(&x_vals, xs)), y_vals)
                 } else {
-                    (x_vals, std::borrow::Cow::Owned(mid(&y_vals)))
+                    (x_vals, std::borrow::Cow::Owned(mid(&y_vals, ys)))
                 }
             }
             None => (x_vals, y_vals),

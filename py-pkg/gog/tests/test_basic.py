@@ -6707,6 +6707,16 @@ svg = render_svg(data(_d, name="t") + bar * mean + x(col.g) + y(col.v) + text * 
                  + label(col.v, decimals=1))
 assert 'fill-opacity="1.000">2.3<' in svg and 'fill-opacity="1.000">7.0<' in svg, \
     "label(v, decimals=1) should print 2.3 and 7.0"
+
+# A label on a log axis writes the data's value, not its place on the axis: the
+# means of 1, 10, 100 and of 30 print 37 and 30, never 1.568 and 1.477. The same
+# block runs in all four.
+_lg = {"g": ["a", "a", "a", "b"], "v": [1.0, 10.0, 100.0, 30.0]}
+svg = render_svg(data(_lg, name="t") + text * mean + x(col.g) + y(col.v, scale="log")
+                 + label(col.v))
+assert ('fill-opacity="1.000">37<' in svg and 'fill-opacity="1.000">30<' in svg
+        and ">1.568<" not in svg), "a label on a log axis should print 37 and 30"
+print("PASS: a label on a log axis writes the data's value")
 try:
     render_svg(data(_d, name="t") + text + x(col.g) + y(col.v) + label(col.g, decimals=1))
     _msg = "DREW"

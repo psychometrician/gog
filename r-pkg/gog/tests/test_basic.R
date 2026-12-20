@@ -9514,6 +9514,19 @@ local({
   cat("PASS: a label prints the decimal places it was given\n")
 })
 
+# A label on a log axis writes the data's value, not its place on the axis: the
+# means of 1, 10, 100 and of 30 print 37 and 30, never 1.568 and 1.477. The same
+# block runs in all four.
+local({
+  t <- data.frame(g = c("a", "a", "a", "b"), v = c(1, 10, 100, 30), stringsAsFactors = FALSE)
+  svg <- render_svg(data(t) + text * mean + x(g) + y(v, scale = "log") + label(v))
+  if (!grepl('fill-opacity="1.000">37<', svg, fixed = TRUE) ||
+      !grepl('fill-opacity="1.000">30<', svg, fixed = TRUE) ||
+      grepl(">1.568<", svg, fixed = TRUE))
+    stop("FAIL: a label on a log axis should print 37 and 30, the data's values")
+  cat("PASS: a label on a log axis writes the data's value\n")
+})
+
 # The labels of dodged bars stand over their own bars: `text * dodge` with
 # `group(era)` takes each era's label to the tile its bar stands in, so the two
 # labels of one slot are drawn at two places, and a dodged text with nothing to
