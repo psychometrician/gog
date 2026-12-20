@@ -6,15 +6,36 @@ source("../R/setup.R")
 ```
 
 You have more columns than the flat page has positions. Where do the rest go?
-`x` and `y` are already used, so a further variable goes in one of four places.
-The first is a channel that is not a position and gets a legend: `color`, `size`,
-`shape`, `pattern` or `opacity`. The second is `z`, the third position, which
-draws the plot in a cube. Next is `play`, which gives the variable one frame
-per value, and last is `facet`, which gives it one panel per value. When four or
-more measurements matter equally, there is one more way. Before you write the
-sentence, give each value of each measurement its own row. The measurement
-names then go on `x` as categories, and all the values share `y`. This chapter
-uses all five.
+`x` and `y` are already used, so a further column goes in one of the places
+below. The recipes in this chapter show them in this order.
+
+A channel that is not a position shows the column's values on the marks, and
+gets a legend: `color`, `size`, `shape`, `pattern` or `opacity`. This chapter
+draws the first three, and the [Channels](../channels.qmd) chapter all five.
+`label` is a channel too, but it writes each value as text on a `text` mark, so
+it needs no legend. A column can also go on the card without being drawn.
+`card()` adds it to the card that a web page shows when the pointer rests on a
+mark.
+
+`z`, the third position, draws the plot in a cube. When four or more
+measurements matter equally, give each value of each measurement its own row
+before you write the sentence. The measurement names then go on `x` as
+categories, all the values share `y`, and `group` joins the values of each
+observation into one line. Another way to show several measurements is a
+second plot of the same table, beside the first with `|` or below it with `/`. A `brush` in each plot links
+the two, so the rows selected in one are also selected in the other. With tens
+of thousands of rows, `bin` cuts the plane into cells, and `color` shows the
+mean of the third column in each cell. When the rows were recorded in order,
+such as the points of a route, `path` joins them in the table's order.
+
+A column can also split the rows into frames or panels. `play` gives it one
+frame per value, and `facet` gives it one panel per value, or a grid of panels
+for two columns, as in the section [Crossing into a
+grid](../faceting.qmd#crossing-into-a-grid). When every column is a category,
+tiles give each combination its own place, and `order()` sets which way an axis
+runs. `partition` and `flow` draw such a table as a mosaic or an
+alluvial diagram. The last recipe orders both axes of such tiles by how alike
+their categories are.
 
 ## Which plot fits which columns? {#which-plot-fits-which-columns}
 
@@ -26,6 +47,10 @@ instead, find the row below that describes your columns, and follow its links:
 | Three measurements that matter equally | one on each of `x`, `y` and `z`, in a cube | [Three measurements](#what-if-three-measurements-matter-equally) |
 | Four or more measurements that matter equally | parallel coordinates; when their units differ, standardize each one first | [Four or more](#what-if-four-or-more-measurements-matter-equally) |
 | Two measurements that matter most, and a third | the two on `x` and `y`, the third on `size` or `color`; with tens of thousands of rows, cells colored by the mean of the third | [Size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [too many rows](#what-if-there-are-too-many-rows) |
+| Two measurements, a third, and a category | the category on `color` and the third measurement on `size` | [Color and size](#what-if-four-variables-matter) |
+| Measurements, and a name for each row | the names of some rows on a `text` layer with `label`, or every name on the card with `card()` | [Which dot is which?](#which-dot-is-which) |
+| Three or more measurements, two to a plot | one plot for each pair, side by side, linked by a `brush` | [Two linked plots](#where-are-the-same-rows-in-another-plot) |
+| Rows recorded in order, such as a route | `path`, which joins the rows in the table's order; with a third position, in a cube | [Route](#what-if-the-rows-form-a-route) |
 | Measurements and categories | a category on `color` or `shape`, or one panel or frame for each of its values | [Color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [panels](groups.qmd#what-if-each-group-needs-its-own-panel), [frames](#what-if-the-structure-needs-three-dimensions) |
 | Categories and one measurement | a stacked rose, or tiles with the measurement on `color`; a third category into panels | [Storm seasons](#what-if-every-column-is-categorical), [which are alike](#which-categories-are-alike) |
 | Categories only | count first, with [`count`](../counting.qmd#count-frequency-aggregation) when each row is one observation, and otherwise with the data manipulation tools of your language; then as in the row above | [Storm seasons](#what-if-every-column-is-categorical) |
@@ -181,6 +206,59 @@ more channels, or, when the measurements matter equally, [parallel
 coordinates](#what-if-four-or-more-measurements-matter-equally).
 Owning chapter: [Channels](../channels.qmd#size).
 
+## Which dot is which? {#which-dot-is-which}
+
+The last plot shows which continent each dot is in, but no dot carries its
+country's name. The names are a column of the table, `country`. `label` writes
+a column's values as text, and it is the channel of the `text` mark. A name
+needs no legend, because you read it where it is written. So a few names add
+little to read, even on a plot that already carries four variables. The section [`repel`: moving labels off each
+other](../marks/text.qmd#repel-moving-labels-off-each-other) names all 142
+countries, and the names crowd the plot. So name only some of them.
+`gm_populous` holds the ten most populous countries of 2007:
+
+```{r}
+#| echo: false
+peek(gm_populous)
+```
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + size(population) +
+  data(gm_populous) + text * repel + label(country)
+```
+
+*"Given gapminder 2007: x is gdp on a log scale, y is life, points colored by
+continent and sized by population, and also text from the ten most populous
+countries, derived by repel, label by country."*
+
+`data(gm_populous)` before `text` gives the text layer a table of its own.
+`x(gdp)` and `y(life)` at the start of the sentence reach the text layer too,
+which reads those two columns from `gm_populous`. `color` and `size` are
+written after `point`, so they reach the points alone, and the names are drawn
+in one color. `repel` moves each name off the nearby dots and off the other
+names. The names show which of the two largest dots is which: China's is
+higher, at about 73 years, and India's at about 65.
+Nigeria, at about 47 years, is the only one of the ten below 60.
+
+To name every country without drawing 142 names, put `country` on the card
+with `card(country)`. `card` adds to the card and draws nothing, so in the PDF
+this plot looks like the plot in the section [Can color and size be used
+together?](#what-if-four-variables-matter), without its title:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + size(population) + card(country)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent, size by population, with country on the card."*
+
+In the web edition, rest the pointer on any dot. Its card gives the values
+the plot draws, then the country's name.
+Owning chapters: [Text](../marks/text.qmd),
+[Selection](../selection.qmd#adding-columns-to-the-card).
+
 ## What if three measurements matter equally? {#what-if-three-measurements-matter-equally}
 
 The iris flowers were drawn in the section [Will it read in gray?](#will-it-read-in-gray).
@@ -323,6 +401,41 @@ stars, one for each species, have three shapes. *Setosa*'s star is very short
 toward both petal slots. *Virginica*'s star is the
 largest toward every slot except `sepal width`. Owning chapters:
 [Line](../marks/line.qmd), [Polar](../polar.qmd).
+
+## Where are the same rows in another plot? {#where-are-the-same-rows-in-another-plot}
+
+Parallel coordinates put every measurement in one plot. Another way keeps each
+pair of measurements in a plot of its own. The gapminder table has three
+measurements of each country: GDP per person, life expectancy and population.
+Draw life expectancy against GDP, and against population, and put the two plots
+side by side with `|`. To find the same countries in both,
+add a `brush` to each. A brush selects the rows whose values are within a
+range, and two plots that brush the same column select the same rows. Here the
+brushes start with the countries whose GDP per person is 5,000 dollars or less:
+
+```{r}
+(data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+   brush(gdp, at = c(0, 5000))) |
+  (data(gapminder_2007) + point + x(population, scale = "log") + y(life) +
+     brush(gdp))
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, and let the
+reader select gdp, starting from 0 to 5000, beside points, x is population on a
+log scale, y is life, and let the reader select gdp."*
+
+The 66 selected countries keep their color in both plots, and the other 76 are
+dimmed. On the left, 39 of the 66 have a life expectancy under 60 years, against
+4 of the other 76. On the right, the same 66 countries run from the smallest
+population in the table, 0.2 million in Sao Tome and Principe, to the largest,
+1,319 million in China. Their mean life expectancy is below that of the other
+countries at every size of population: 57 years against 75 under 10 million
+people, 57 against 75 from 10 to 100 million, and 64 against 77 over 100
+million. No axis of the right plot shows `gdp`, so a drag there cannot change
+the bound. In the web edition, drag across the left plot, and the selection
+moves in both.
+Owning chapters: [Composition](../composition.qmd),
+[Selection](../selection.qmd#two-views-one-selection).
 
 ## What if there are too many rows? {#what-if-there-are-too-many-rows}
 
@@ -625,9 +738,10 @@ clearly. The tile plot's advantage is the one it was drawn for: every count has 
 month and category, and no count is stacked on another.
 
 Two other charts are made for tables of categories. In a
-[mosaic](../partition.qmd#the-mosaic), each combination gets an area in
-proportion to its count. An [alluvial diagram](../flow.qmd) makes each column a stage, and
-carries each count from one stage to the next in a band.
+[mosaic](../partition.qmd#the-mosaic), drawn with `partition`, each combination
+gets an area in proportion to its count. An [alluvial diagram](../flow.qmd),
+drawn with `flow`, makes each column a stage, and carries each count from one
+stage to the next in a band.
 Owning chapters: [Bar](../marks/bar.qmd#stacked-bars-piled-up), [Zone](../marks/zone.qmd).
 
 ## Which categories are alike? {#which-categories-are-alike}
@@ -709,3 +823,16 @@ data(gapminder_2007) + point + x(gdp) + y(life) + shape(population)
 
 The message offers three channels for a continuous column instead: `color`,
 `size` and `opacity`.
+
+The country names were written on a `text` layer in the section [Which dot is
+which?](#which-dot-is-which). A point draws no text, so gog refuses `label` on
+`point`:
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  label(country)
+```
+
+The message offers two fixes: remove the `country` mapping from `label`, or use
+`text`, a mark that maps it. Owning chapter: [Text](../marks/text.qmd).

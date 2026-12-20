@@ -17,7 +17,7 @@
   "cookbook/over-time": "a9cbc038bdf40e983cdaf08e7bb495d3b51a67f6873522b4acce15bfdf29f0b9",
   "cookbook/parts": "58414398fcaf58012a3b8e452e1039cfbf83955e5dec5ce00809e5fdec2e2e93",
   "cookbook/reference": "b449b6b12a53309aae6cac8e0409a40ef1fc89cab613942804b8224a804fc024",
-  "cookbook/three-or-more": "d5fc68d5048c1488705196b2a28fd8a65ad31ac407046dc0205d4e585b5f2f02",
+  "cookbook/three-or-more": "74e6c7b22879eb623fe293b733ac92b8dbabe53477d1240dcad3beacefd148c9",
   "cookbook/two-variables": "805d0c14daa41e94d23f1be7629f3a8385eb5f8cbfaa24c12465f96f5bd0603f",
   "counting": "f5f565eb294245e1a8d48e9fd2de4c6d08a31f6cd48076e6173199c349b94700",
   "coverage": "1ff7a5c5905840a2c1f7a2cfa2e3b35361d7c74eef9e63101743c67887b180b5",
@@ -76,5 +76,5 @@
   "writing": "a7c1675fa4f0026e4d0e4fbb5c4c68bfbab2cfd3debbf22378ae07a3935ef676"
  },
  "engine": "1e7b37d23317faa1642a9a3db7e61e0a2cbc6b178323e4c9f3400bfaaddb28f1",
- "sentences": 1670
+ "sentences": 1674
 }
