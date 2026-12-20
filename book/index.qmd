@@ -214,8 +214,8 @@ logographic problem of graphics: not a grammar but a list of
 special cases, usable only after long training.
 
 That problem already had its reformers. Wilkinson found the grammar that
-those chart types share, and ggplot2 carried it into the daily work of hundreds
-of thousands of people [@wickham2008thesis; @wickham2016ggplot2]. The two of them did for
+those chart types share, and ggplot2 built it into a tool for data analysis
+[@wickham2008thesis; @wickham2016ggplot2]. The two of them did for
 graphics what Sejong did for writing. They traded a list of memorized charts
 for a real, generative language, and a better one than anything built before
 it. gog is built on that achievement and in its debt. It adds a single
