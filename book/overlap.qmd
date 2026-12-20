@@ -418,8 +418,8 @@ each pile changed.
 The last plot is a streamgraph [@byron2008]. The middle one is a ThemeRiver. The
 two are often confused, but they are different layouts: the ThemeRiver is
 symmetric, and the streamgraph keeps the bands as flat as it can. The
-streamgraph's designers argue that readers compare values more accurately on
-it, and gog offers `"wiggle"` for that reason.
+streamgraph's designers chose that layout so that each band's shape shows its
+own values. gog offers `"wiggle"` for that reason.
 
 Notice also that these two plots have no numbers on the measure axis. Once a
 pile has moved off zero, no value on that axis means anything. A band drawn from

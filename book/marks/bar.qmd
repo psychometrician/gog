@@ -12,7 +12,7 @@ horizontal when they are on `y`; see the section
 
 The bar chart exists because William Playfair had too little data. His
 *Commercial and Political Atlas* of 1786 drew England's imports and exports as
-two curves across thirty years [@playfair1786]. For Scotland he had a single
+two curves from 1700 to 1782 [@playfair1786]. For Scotland he had a single
 year, and no curve can show one year. So he drew a bar for each of Scotland's
 trading partners instead, and wrote that the result was a weaker picture than a curve,
 because it showed no change over time. The form he apologized for became the

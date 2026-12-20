@@ -910,6 +910,12 @@ steadily along the ramp, and that is what shows the order.
 | `"cividis"` | the family's colorblind-optimized member | the ramp itself has to stay readable under two-color vision (dichromacy) |
 | `"gray"` | no hue at all: light gray to near-black | figures that will be printed in black and white |
 
+Nathaniel Smith and Stéfan van der Walt designed `viridis`, `magma`, `inferno`
+and `plasma` for matplotlib, a plotting library for Python
+[@smith2015viridis]. `cividis` was added later by other designers. It was made
+to look almost the same to readers with red-green color blindness as to other
+readers [@nunez2018cividis].
+
 A continuous column with no palette takes `blue`. gog's own categorical palette
 also starts with a blue. So when another layer is colored by a categorical
 column, the continuous column takes `gray` instead, and no category's color

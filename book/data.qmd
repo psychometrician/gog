@@ -502,13 +502,14 @@ The database did the counting and sent back five rows. Without the count,
 If you write the summary in SQL, you may ask whether the whole plot could be
 written in SQL too. There is another way to give SQL users a grammar of graphics.
 Posit's **ggsql** [@posit2026ggsql] adds visual clauses to SQL itself: you write
-`VISUALIZE`, `DRAW` and `SCALE` inside the query, and the database returns a
-picture.
+`VISUALIZE`, `DRAW` and `SCALE` inside the query. The database computes the
+numbers each layer needs, such as the bar heights, and ggsql draws the picture
+from them.
 
 It has two strengths. Its clauses read like SQL, so someone who
 writes SQL all day stays in the language they already think in, and no other
-language, such as R or Python, is needed at all. And it runs the whole pipeline in the database, one
-query per layer, so a bar chart of ten billion rows fetches only the bar heights.
+language, such as R or Python, is needed at all. And the database computes those
+numbers, one query per layer, so a bar chart of ten billion rows fetches only the bar heights.
 On that second point ggsql does something gog does not. gog brings the rows to
 you, so on a large table you write the summary in SQL yourself, as the count
 above did.

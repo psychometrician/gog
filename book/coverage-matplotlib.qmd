@@ -15,7 +15,7 @@ ways gog and these packages work differently.
 
 Each table below has a column for matplotlib and seaborn. Its calls are those
 of matplotlib 3.11.2, seaborn 0.13.2 and pandas 3.1.2, read on 2026-12-19
-[@hunter2007matplotlib; @waskom2021seaborn]. Every call in that column was run
+[@hunter2007matplotlib; @waskom2021seaborn; @mckinney2010pandas]. Every call in that column was run
 with those versions when this page was written. Building the book does not run
 them, so a later version may behave differently. The plots on
 this page are different: the engine draws them each time the book is built.

@@ -2,7 +2,7 @@
 
 matplotlib is a plotting library for Python [@hunter2007matplotlib]. seaborn
 draws statistical plots with it [@waskom2021seaborn], and so does the `plot`
-method of a pandas table. This appendix is for readers who already use them.
+method of a pandas table [@mckinney2010pandas]. This appendix is for readers who already use them.
 You can keep using all three beside gog. gog reads the same pandas table, so one
 notebook can hold a gog plot beside a matplotlib figure, and each plot can come
 from the tool that suits it.
