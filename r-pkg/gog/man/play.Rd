@@ -46,12 +46,12 @@ five channels that do.}
 \item{axis}{Not taken: only a position, \code{x}, \code{y} or \code{z}, draws an axis. gog
 refuses it here and names the three positions.}
 
-\item{decimals}{Not taken yet: the strip above the panel writes each frame's
+\item{decimals}{Not taken: the strip above the panel writes each frame's
 name in its own way. gog refuses it when the plot is drawn.}
 
-\item{short}{Not taken yet, for the same reason.}
+\item{short}{Not taken, for the same reason.}
 
-\item{percent}{Not taken yet, for the same reason.}
+\item{percent}{Not taken, for the same reason.}
 
 \item{reverse}{Not taken: only a position, or a \code{color}, \code{size} or \code{opacity}
 that measures a number, has a scale to turn around. gog refuses it here.}

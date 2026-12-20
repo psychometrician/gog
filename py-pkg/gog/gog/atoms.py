@@ -4282,7 +4282,7 @@ def _check_speed(speed: Optional[float]) -> Optional[float]:
         drawn, and names the five channels that draw one.
 """, decimals="""
     decimals, short, percent : optional
-        Not taken yet: the strip above the panel writes each frame's name in
+        Not taken: the strip above the panel writes each frame's name in
         its own way. gog refuses each of them when the plot is drawn.
 """)
 def play(field: Optional[Column] = None, speed: Optional[float] = None, scale: Optional[str] = None,

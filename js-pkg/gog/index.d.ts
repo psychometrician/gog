@@ -5476,11 +5476,11 @@ export declare function pattern(field: Column, options?: {
  * @param {boolean} [options.reverse] Not taken: only a position, or a `color`,
  *   `size` or `opacity` that measures a number, has a scale to turn around. gog
  *   refuses it when the plot is drawn.
- * @param {number} [options.decimals] Not taken yet: the strip above the panel
+ * @param {number} [options.decimals] Not taken: the strip above the panel
  *   writes each frame's name in its own way. gog refuses it when the plot is
  *   drawn.
- * @param {boolean} [options.short] Not taken yet, for the same reason.
- * @param {boolean} [options.percent] Not taken yet, for the same reason.
+ * @param {boolean} [options.short] Not taken, for the same reason.
+ * @param {boolean} [options.percent] Not taken, for the same reason.
  * @param {(Object<string, string>|Array<string>|string)} [options.values] Not
  *   taken: only `shape()` and `pattern()` choose a glyph or a pattern for each
  *   category. gog refuses it when the plot is drawn.
@@ -5558,16 +5558,16 @@ export declare function play(field: Column, options?: {
    */
   reverse?: boolean;
   /**
-   * Not taken yet: the strip above the panel writes each frame's name in its
-   * own way. gog refuses it when the plot is drawn.
+   * Not taken: the strip above the panel writes each frame's name in its own
+   * way. gog refuses it when the plot is drawn.
    */
   decimals?: number;
   /**
-   * Not taken yet, for the same reason.
+   * Not taken, for the same reason.
    */
   short?: boolean;
   /**
-   * Not taken yet, for the same reason.
+   * Not taken, for the same reason.
    */
   percent?: boolean;
   /**

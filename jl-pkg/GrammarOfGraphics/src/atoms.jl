@@ -3657,7 +3657,7 @@ $HELP_NO_FREE
   and names the five channels that draw one.
 $HELP_NO_AXIS
 $HELP_NO_REVERSE
-- `decimals`, `short`, `percent`: not taken yet. The strip above the panel
+- `decimals`, `short`, `percent`: not taken. The strip above the panel
   writes each frame's name in its own way. gog refuses each of them when the
   plot is drawn.
 $HELP_NO_VALUES

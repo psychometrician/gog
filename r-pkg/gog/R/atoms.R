@@ -3328,10 +3328,10 @@ label <- function(field, scale = NULL, base = NULL, limits = NULL, tick_count = 
 #'   refuses it here and names the three positions.
 #' @param reverse  Not taken: only a position, or a `color`, `size` or `opacity`
 #'   that measures a number, has a scale to turn around. gog refuses it here.
-#' @param decimals  Not taken yet: the strip above the panel writes each frame's
+#' @param decimals  Not taken: the strip above the panel writes each frame's
 #'   name in its own way. gog refuses it when the plot is drawn.
-#' @param short  Not taken yet, for the same reason.
-#' @param percent  Not taken yet, for the same reason.
+#' @param short  Not taken, for the same reason.
+#' @param percent  Not taken, for the same reason.
 #' @examples
 #' # One frame for each tree. On a web page, the plot shows them in turn.
 #' p <- data(Orange) + point + x(age) + y(circumference) + play(Tree)
