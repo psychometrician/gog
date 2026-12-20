@@ -618,7 +618,7 @@ pub(super) fn chain_message(
              you meant: `{m} * bounds(...)` to shade a region you chose, or \
              `{m} * {t} + x(<a>) + y(<b>) + {c}(<column>)` to summarize one within every \
              cell two categories cross. To shade a band the data computed, \
-             `ribbon * range + x(<a>) + y(<b>)` spans a statistic."
+             `ribbon * range + x(<a>) + y(<measure>)` spans a statistic."
         );
     }
 
@@ -2059,7 +2059,7 @@ pub(super) fn check_marks_that_take_no_transform(
                 "gog: a `zone` fills each cell with one value, read as its color. {}. \
                  A zone takes {tiles}, and {reduces} reduce the column `color` names in \
                  every cell: `zone * mean + x(<a>) + y(<b>) + color(<column>)`. To shade a \
-                 band the data computed, `ribbon * range + x(<a>) + y(<b>)` spans a \
+                 band the data computed, `ribbon * range + x(<a>) + y(<measure>)` spans a \
                  statistic.",
                 cell_refusal_reasons(&refused),
             )

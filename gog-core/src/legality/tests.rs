@@ -8334,6 +8334,19 @@ fn a_ribbon_with_z_hears_only_the_cube() {
         .iter().any(Diagnostic::is_fatal), "interval * range stands in the cube");
 }
 
+/// **A `ribbon * range` offer names the column it spans as a measure.** A zone
+/// refused `range` offered `ribbon * range + x(<a>) + y(<b>)`, and a category
+/// fits `<b>` as well as a number does, while `range` spans only numbers
+/// (ruled 2026-12-20, as a running total's `y(<measure>)` was).
+#[test]
+fn a_ribbon_range_offer_names_a_measure() {
+    let d = check(&PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Zone).transform(Transform::Range)), &data());
+    assert!(d.iter().any(|m| m.message.contains("`ribbon * range + x(<a>) + y(<measure>)`")),
+        "{:?}", msgs(&d));
+    assert!(!d.iter().any(|m| m.message.contains("y(<b>)` spans")), "{:?}", msgs(&d));
+}
+
 /// **A span mark in a space that never draws it hears only the space.** On a
 /// `map()` or a `globe()` an `interval` or a `ribbon` was told first to add a
 /// range transform, and `interval * range` was then refused by the space.
