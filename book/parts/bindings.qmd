@@ -47,14 +47,18 @@ gog writes SVG. The four bindings refuse the same sentences. Where the engine
 refuses, all four print its message. Where a binding refuses first, its message
 writes the code in that language's spelling.
 
-A few sentences in the book are not part of this comparison. They are still on
-their pages, where R draws or refuses them. The test does not draw them again
-in the other three languages, for these reasons. Some are about R itself, such
-as its pipes, and the other languages have no such sentence. Some write the
-plot to a file, such as a GIF or PNG file, and naming a file is the host
-language's job, not the grammar's. Some read from a database, which needs a
-live connection. Each package's own tests check that such a sentence draws the
-same plot as the same rows in a table. R's infinite numbers and lengths of
-time are refused in R, and each other language refuses its own form of them in
-its own words, which its own tests check. JavaScript also skips a few refused
-sentences whose operators it cannot group the same way.
+The comparison skips a few kinds of sentence, each for its own reason:
+
+- A sentence about R itself, such as one that uses R's pipe, has no
+  counterpart in the other three languages.
+- A sentence that saves a plot to a file, such as a GIF or PNG file, names the
+  file. Naming a file is the host language's job, not the grammar's.
+- A sentence that reads from a database needs a live connection. Each
+  package's own tests check that it draws the same plot as a table with the
+  same rows.
+- A table that holds R's infinite numbers or lengths of time is refused by the
+  R package, and each other package refuses its own language's form of them.
+  Each package's own tests check those refusals.
+
+JavaScript also skips a few refused sentences whose operators it cannot group
+the same way.
