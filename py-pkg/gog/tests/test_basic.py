@@ -6762,6 +6762,17 @@ except GogError as _e:
     _msg = str(_e)
 assert "`text * stack` has no groups to pile up" in _msg, \
     f"a stacked text with nothing to split should be refused: {_msg}"
+# A card the plot cannot show is refused in its own message and does not hide
+# the split (ruled 2026-12-20).
+try:
+    render_svg(data(_d, name="t") + bar * sum * stack + x(col.g) + y(col.v) + color(col.era)
+               + text * sum * stack + label(col.v) + card(col.era))
+    _msg = "DREW"
+except GogError as _e:
+    _msg = str(_e)
+assert "Add `color(era)`" in _msg and "drop `* stack`" not in _msg \
+    and "this plot shows no card" in _msg, \
+    f"a refused card should not hide the split a stacked text is offered: {_msg}"
 print("PASS: the labels of stacked bars print each segment's own value")
 
 # `short` writes a label's large numbers short, with K, M, B or T:

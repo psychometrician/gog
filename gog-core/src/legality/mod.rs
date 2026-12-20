@@ -167,7 +167,13 @@ fn check_given(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     let mut out = Vec::new();
     spaces::check_network_angle(&mut out, spec);
     let placed = spaces::network_in_space(spec);
-    out.extend(check_inner(placed.as_ref().unwrap_or(spec), data, page));
+    let reading = placed.as_ref().unwrap_or(spec);
+    let top = TRIAL_DEPTH.with(|d| d.get()) == 0;
+    let before = if top { READER.with(|r| r.replace(Some(reading.clone()))) } else { None };
+    out.extend(check_inner(reading, data, page));
+    if top {
+        READER.with(|r| *r.borrow_mut() = before);
+    }
     out
 }
 
@@ -199,6 +205,8 @@ pub(crate) fn check_in(
 thread_local! {
     /// How many trial checks are running inside one another.
     static TRIAL_DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+    /// The reader's sentence while its own check runs (`trial_draws`).
+    static READER: std::cell::RefCell<Option<PlotSpec>> = const { std::cell::RefCell::new(None) };
 }
 
 /// **Would this suggested sentence draw?** The one way a refusal offers a sentence
@@ -284,13 +292,37 @@ pub(super) fn marks_that_draw_instead(
         .collect()
 }
 
+/// **A `card()` the reader's sentence is refused anyway does not sink an offer**
+/// (ruled 2026-12-20). A trial is the reader's whole sentence with one thing
+/// changed, so it keeps the reader's `card()`, and where the plot cannot show a
+/// card every trial was refused for it. A refusal that turns "nothing drew" into a
+/// claim then said a false thing: `text * sum * stack + label(n) + card(survived)`
+/// on `titanic` was told that no column splits the rows and to drop `* stack`,
+/// while `color(survived)` does. A card never changes what is drawn, and the
+/// reader is told about it in its own message, so at the top level a trial that
+/// kept a refused `card()` is asked again without it. Only the card is set aside:
+/// a refusal the offer itself keeps, such as the `bin` over a category left in
+/// `bar * bin` once `mean` is dropped, still sinks it.
 pub(super) fn trial_draws(trial: &PlotSpec, data: &HashMap<String, DataFrame>) -> bool {
     let depth = TRIAL_DEPTH.with(|d| d.get());
     if depth >= 2 {
         return false;
     }
     TRIAL_DEPTH.with(|d| d.set(depth + 1));
-    let draws = !check_inner(trial, data, &PageFacts::default()).iter().any(Diagnostic::is_fatal);
+    let refused = |spec: &PlotSpec| check_inner(spec, data, &PageFacts::default()).iter().any(Diagnostic::is_fatal);
+    let mut draws = !refused(trial);
+    if !draws && depth == 0 && !trial.card.is_empty() {
+        let card_refused = READER.with(|r| r.borrow().as_ref().is_some_and(|reader| {
+            let mut out = Vec::new();
+            card::check_card(&mut out, reader, data);
+            reader.card == trial.card && out.iter().any(Diagnostic::is_fatal)
+        }));
+        if card_refused {
+            let mut bare = trial.clone();
+            bare.card.clear();
+            draws = !refused(&bare);
+        }
+    }
     TRIAL_DEPTH.with(|d| d.set(depth));
     draws
 }

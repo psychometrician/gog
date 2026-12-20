@@ -39,6 +39,7 @@ import {
   bar,
   bin,
   bounds,
+  card,
   cumulative,
   partition,
   flow,
@@ -6601,6 +6602,11 @@ test("the labels of stacked bars print each segment's own value", () => {
   refuses(() => render_svg(plot(data(d, { name: "t" }), layer(bar, stack), x(col.g), y(col.v),
     color(col.era), layer(text, stack), label(col.v))),
     /`text \* stack` has no groups to pile up/);
+  // A card the plot cannot show is refused in its own message and does not hide
+  // the split (ruled 2026-12-20).
+  refuses(() => render_svg(plot(data(d, { name: "t" }), layer(bar, sum, stack), x(col.g), y(col.v),
+    color(col.era), layer(text, sum, stack), label(col.v), card(col.era))),
+    /^(?![\s\S]*drop `\* stack`)[\s\S]*Add `color\(era\)`[\s\S]*this plot shows no card/);
 });
 
 test("a label writes its large numbers short when asked", () => {

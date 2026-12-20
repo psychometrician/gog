@@ -5881,6 +5881,17 @@ end
     @test at["3"] < at["1"]
     @refuses render_svg(data(d; name = "t") + bar * stack + x(:g) + y(:v) + color(:era) +
                         text * stack + label(:v)) "`text * stack` has no groups to pile up"
+    # A card the plot cannot show is refused in its own message and does not hide
+    # the split (ruled 2026-12-20).
+    msg = try
+        render_svg(data(d; name = "t") + bar * sum * stack + x(:g) + y(:v) + color(:era) +
+                   text * sum * stack + label(:v) + card(:era))
+        "DREW"
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("Add `color(era)`", msg) && !occursin("drop `* stack`", msg) &&
+          occursin("this plot shows no card", msg)
 end
 
 # With K, M, B or T: 3811953827 prints as 3.81B, and a column of text has

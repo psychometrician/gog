@@ -17013,3 +17013,24 @@ fn a_pile_with_no_groups_names_a_column_that_draws() {
         .into_iter().map(|m| m.message).collect::<Vec<_>>().join(" ");
     assert!(m.contains("Add `color(<category>)` (or `group(<category>)`)"), "{m}");
 }
+
+/// **A refused `card()` elsewhere in the sentence does not sink an offer** (ruled
+/// 2026-12-20). A `bar * sum * dodge` with nothing to split it, beside a `card()`
+/// the summed bars cannot show, was told that no column splits the rows and to drop
+/// `* dodge`: every trial of a split kept the card and was refused for it. The
+/// offer now names the split, and the card's own refusal still follows.
+#[test]
+fn a_second_refusal_does_not_sink_an_offer() {
+    let spec = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Dodge))
+        .card(&["region"]);
+    let d = check(&spec, &data());
+    let all = msgs(&d).join(" ");
+    assert!(all.contains("Add `color(region)`"), "{all}");
+    assert!(!all.contains("No categorical column in the table splits it"), "{all}");
+    assert!(all.contains("this plot shows no card"), "{all}");
+    // One refusal alone reads as before: the split is offered, and it draws.
+    let alone = PlotSpec::new().data("t").x("continent").y("life")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Dodge));
+    assert!(msgs(&check(&alone, &data())).join(" ").contains("Add `color(region)`"));
+}

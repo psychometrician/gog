@@ -9566,6 +9566,14 @@ local({
                                  text * stack + label(v)); "DREW" }, error = conditionMessage)
   if (!grepl("`text * stack` has no groups to pile up", msg, fixed = TRUE))
     stop("FAIL: a stacked text with nothing to split should be refused; got: ", msg)
+  # A card the plot cannot show is refused in its own message and does not
+  # hide the split (ruled 2026-12-20).
+  msg <- tryCatch({ render_svg(data(t) + bar * sum * stack + x(g) + y(v) + color(era) +
+                                 text * sum * stack + label(v) + card(era)); "DREW" },
+                  error = conditionMessage)
+  if (!grepl("Add `color(era)`", msg, fixed = TRUE) || grepl("drop `* stack`", msg, fixed = TRUE) ||
+      !grepl("this plot shows no card", msg, fixed = TRUE))
+    stop("FAIL: a refused card should not hide the split a stacked text is offered; got: ", msg)
   cat("PASS: the labels of stacked bars print each segment's own value\n")
 })
 
