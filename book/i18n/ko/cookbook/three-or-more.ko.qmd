@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 06b2782d}
+gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 905ed72f}
 ---
 
 # 세 번째 변수와 그 이상
@@ -9,7 +9,13 @@ gog-translation: {lang: ko, source: cookbook/three-or-more.qmd, commit: 06b2782d
 source("../R/setup.R")
 ```
 
-평평한 페이지의 두 위치에 열을 하나씩 놓고 나서도, 데이터(table)에 열(column)이 남을 때가 있습니다. 나머지 열은 어디에 놓아야 할까요? `x`와 `y`는 이미 썼으므로, 그 밖의 변수(variable)는 다음 네 곳 가운데 한 곳에 놓습니다. 첫째는 위치가 아닌 채널(channel)인 `color`, `size`, `shape`, `pattern`, `opacity`이며, 이 채널에 열을 놓으면 범례(legend)가 그려집니다. 둘째는 세 번째 위치인 `z`로, 이 위치에 열을 놓으면 그래프(plot)가 정육면체(cube) 안에 그려집니다. 셋째인 `play`에 놓으면 변수의 값마다 프레임(frame)이 하나씩 그려지고, 넷째인 `facet`에 놓으면 값마다 패널(panel)이 하나씩 그려집니다. 측정 항목이 넷 이상이고 모두 똑같이 중요할 때는 방법이 하나 더 있습니다. 문장(sentence)을 쓰기 전에, 잰 값 하나가 행(row) 하나에 들어가도록 데이터의 형식을 바꾸어 두는 방법입니다. 그러면 측정 항목의 이름은 범주(category)로 `x`에 놓고, 잰 값은 모두 같은 `y`에 놓을 수 있습니다. 이 장에서는 이 다섯 가지 방법을 모두 씁니다.
+평평한 페이지의 두 위치에 열을 하나씩 놓고 나서도, 데이터(table)에 열(column)이 남을 때가 있습니다. 나머지 열은 어디에 놓아야 할까요? `x`와 `y`는 이미 썼으므로, 남은 열은 아래에 차례로 소개하는 곳 가운데 한 곳에 놓습니다. 이 장의 레시피도 같은 순서로 나옵니다.
+
+먼저 위치가 아닌 채널(channel)인 `color`, `size`, `shape`, `pattern`, `opacity`에 열을 놓으면, 그 열의 값이 마크(mark)에 나타나고 범례(legend)가 그려집니다. 이 장에서는 그 가운데 앞의 세 채널만 쓰고, 다섯 채널은 모두 [채널과 범례](../channels.qmd) 장에서 다룹니다. `label`도 채널이지만, 이 채널에 놓은 열의 값은 `text` 마크에 글씨로 적히므로 범례가 필요 없습니다. 웹 페이지에서는 마크 위에 포인터를 올리면 카드(card)가 나타납니다. `card()`에 열을 적으면, 그 열을 그리지 않고 이 카드에만 넣을 수 있습니다.
+
+세 번째 위치인 `z`에 열을 놓으면 그래프(plot)가 정육면체(cube) 안에 그려집니다. 측정 항목이 넷 이상이고 모두 똑같이 중요할 때는, 문장(sentence)을 쓰기 전에 잰 값 하나가 행(row) 하나에 들어가도록 데이터의 형식을 바꾸어 두십시오. 그러면 측정 항목의 이름은 범주(category)로 `x`에 놓고, 잰 값은 모두 같은 `y`에 놓을 수 있습니다. 여기에 `group`을 더하면 관측값(observation)마다 잰 값이 선 하나로 이어집니다. 측정 항목 여러 개를 나타내는 방법은 하나 더 있습니다. 같은 데이터로 그래프를 하나 더 그려, `|`로 첫 그래프 옆에 놓거나 `/`로 그 아래에 놓으면 됩니다. 두 그래프에 모두 `brush`를 쓰면, 한 그래프에서 선택한 행이 다른 그래프에서도 선택됩니다. 행이 수만 개일 때는 `bin`으로 평면을 칸(cell)으로 나누고, 칸마다 셋째 열의 평균을 `color`로 나타냅니다. 경로(route)를 이루는 지점처럼 행을 순서대로 기록했다면, `path`로 데이터에 적힌 순서대로 행을 잇습니다.
+
+열에 따라 행을 프레임(frame)이나 패널(panel)로 나눌 수도 있습니다. `play`에 열을 놓으면 그 열의 값마다 프레임이 하나씩 그려지고, `facet`에 놓으면 값마다 패널이 하나씩 그려집니다. 두 열에 따라 행을 나누면 패널이 가로세로로 늘어서는데, 이런 그래프는 패싯 장의 [두 열로 교차해 나누기](../faceting.qmd#crossing-into-a-grid) 부분에서 보았습니다. 모든 열이 범주형(categorical) 열이면, 범주의 조합마다 칸을 하나씩 따로 두어 그릴 수 있습니다. 이때 축(axis)에 범주를 어느 쪽부터 놓을지는 `order()`로 정합니다. `partition`을 쓰면 이런 데이터를 mosaic plot으로, `flow`를 쓰면 alluvial diagram으로 그릴 수 있습니다. 마지막 레시피에서는 범주끼리 얼마나 비슷한지에 따라, 이렇게 칸으로 그린 그래프의 두 축에 범주를 놓는 순서를 정합니다.
 
 ## 어떤 열에는 어떤 그래프가 맞을까요? {#which-plot-fits-which-columns}
 
@@ -19,10 +25,14 @@ source("../R/setup.R")
 |---|---|---|
 | 똑같이 중요한 측정 항목 세 개 | `x`, `y`, `z`에 하나씩 놓고 정육면체에 그리기 | [측정 항목 세 개](#what-if-three-measurements-matter-equally) |
 | 똑같이 중요한 측정 항목 네 개 이상 | parallel coordinates로 그리기. 단위가 서로 다르면 먼저 측정 항목마다 표준화(standardize)하기 | [네 개 이상](#what-if-four-or-more-measurements-matter-equally) |
-| 가장 중요한 측정 항목 두 개와 그 밖의 측정 항목 하나 | 두 개는 `x`와 `y`에, 나머지 하나는 `size`나 `color`에 놓기. 행이 수만 개이면 칸(cell)마다 나머지 측정 항목의 평균에 따라 색을 칠하기 | [size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [행이 너무 많을 때](#what-if-there-are-too-many-rows) |
-| 측정 항목과 범주형(categorical) 열 | 범주형 열을 `color`나 `shape`에 놓거나, 그 열의 값마다 패널이나 프레임을 하나씩 그리기 | [color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [패널](groups.qmd#what-if-each-group-needs-its-own-panel), [프레임](#what-if-the-structure-needs-three-dimensions) |
+| 가장 중요한 측정 항목 두 개와 그 밖의 측정 항목 하나 | 두 개는 `x`와 `y`에, 나머지 하나는 `size`나 `color`에 놓기. 행이 수만 개이면 칸마다 나머지 측정 항목의 평균에 따라 색을 칠하기 | [size](#how-big-is-each-observation), [color](#what-if-the-third-variable-is-continuous), [행이 너무 많을 때](#what-if-there-are-too-many-rows) |
+| 측정 항목 두 개와 그 밖의 측정 항목 하나, 그리고 범주형 열 | 범주형 열은 `color`에, 그 밖의 측정 항목은 `size`에 놓기 | [color와 size](#what-if-four-variables-matter) |
+| 측정 항목과 행마다 붙은 이름 | `label`로 몇몇 행의 이름을 `text` 레이어(layer)에 적거나, `card()`로 모든 행의 이름을 카드에 넣기 | [각 점은 어느 행을 나타낼까요?](#which-dot-is-which) |
+| 측정 항목 세 개 이상, 그래프 하나에 두 개씩 | 측정 항목의 짝마다 그래프를 하나씩 그려 옆에 나란히 놓고, `brush`로 그래프끼리 잇기 | [서로 이은 두 그래프](#where-are-the-same-rows-in-another-plot) |
+| 경로처럼 순서대로 기록한 행 | 데이터에 적힌 순서대로 행을 잇는 `path`로 그리기. 세 번째 위치가 있으면 정육면체에 그리기 | [경로](#what-if-the-rows-form-a-route) |
+| 측정 항목과 범주형 열 | 범주형 열을 `color`나 `shape`에 놓거나, 그 열의 값마다 패널이나 프레임을 하나씩 그리기 | [color](#which-group-does-each-row-belong-to), [shape](#will-it-read-in-gray), [패널](groups.qmd#what-if-each-group-needs-its-own-panel), [프레임](#what-if-the-structure-needs-three-dimensions) |
 | 범주형 열과 측정 항목 하나 | 쌓아 그린 rose를 그리거나, 측정 항목을 `color`에 놓고 칸을 칠하기. 세 번째 범주형 열이 있으면 그 열에 따라 패널로 나누기 | [폭풍의 계절](#what-if-every-column-is-categorical), [비슷한 범주](#which-categories-are-alike) |
-| 범주형 열뿐 | 먼저 개수를 세기. 행 하나가 관측값(observation) 하나이면 [`count`](../counting.qmd#count-frequency-aggregation)로 세고, 그렇지 않으면 여러분이 쓰는 프로그래밍 언어에서 데이터를 다루는 도구로 세기. 그다음 바로 위 줄처럼 그리기 | [폭풍의 계절](#what-if-every-column-is-categorical) |
+| 범주형 열뿐 | 먼저 개수를 세기. 행 하나가 관측값 하나이면 [`count`](../counting.qmd#count-frequency-aggregation)로 세고, 그렇지 않으면 여러분이 쓰는 프로그래밍 언어에서 데이터를 다루는 도구로 세기. 그다음 바로 위 줄처럼 그리기 | [폭풍의 계절](#what-if-every-column-is-categorical) |
 
 데이터에는 그래프 하나에 다 나타낼 수 없을 만큼 열이 많을 때가 흔합니다. 그럴 때는 질문에 답하는 데 필요한 열만 고르고, 나머지 열은 빼십시오.
 
@@ -111,7 +121,7 @@ data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
 
 ## color와 size를 함께 쓸 수 있을까요? {#what-if-four-variables-matter}
 
-앞의 레시피에서는 대륙(continent)을 `color`에, 인구(population)를 `size`에 한 번에 하나씩 연결했습니다. 그런데 나라가 어느 대륙에 있는지와 인구가 얼마나 되는지를 한꺼번에 보아야 할 때도 있습니다. 채널은 함께 쓸 수 있습니다. 한 마크(mark)에 쓸 수 있는 채널끼리는 어느 것이든 한 문장에 함께 적을 수 있으며, 이 규칙을 [직교성(Orthogonality)](../design-laws.qmd#law-1-orthogonality) 법칙이라고 합니다. 아래 문장 하나로 1인당 GDP(gdp), 기대수명(life), 인구(population), 대륙(continent)을 그래프 하나에 모두 나타냅니다.
+앞의 레시피에서는 대륙(continent)을 `color`에, 인구(population)를 `size`에 한 번에 하나씩 연결했습니다. 그런데 나라가 어느 대륙에 있는지와 인구가 얼마나 되는지를 한꺼번에 보아야 할 때도 있습니다. 채널은 함께 쓸 수 있습니다. 한 마크에 쓸 수 있는 채널끼리는 어느 것이든 한 문장에 함께 적을 수 있으며, 이 규칙을 [직교성(Orthogonality)](../design-laws.qmd#law-1-orthogonality) 법칙이라고 합니다. 아래 문장 하나로 1인당 GDP(gdp), 기대수명(life), 인구(population), 대륙(continent)을 그래프 하나에 모두 나타냅니다.
 
 ```{r}
 data(gapminder_2007) + point +
@@ -122,8 +132,40 @@ data(gapminder_2007) + point +
 
 *"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, size는 population별."*
 
-가장 큰 두 점은 China와 India의 점입니다. 두 점은 모두 Asia의 색이며, 그래프의 가운데쯤에 있습니다. 채널을 함께 써도 채널마다 뜻은 달라지지 않고, 범례도 채널마다 따로 그려집니다. 그래프 하나에 담을 수 있는 변수는 대개 네 개까지입니다. 변수가 그보다 많으면 채널을 더 늘리지 말고 [패널](../faceting.qmd)로 나누어 그리십시오. 측정 항목이 모두 똑같이 중요하다면 [parallel coordinates](#what-if-four-or-more-measurements-matter-equally)로 그리면 됩니다.
+가장 큰 두 점은 China와 India의 점입니다. 두 점은 모두 Asia의 색이며, 그래프의 가운데쯤에 있습니다. 채널을 함께 써도 채널마다 뜻은 달라지지 않고, 범례도 채널마다 따로 그려집니다. 그래프 하나에 담을 수 있는 변수(variable)는 대개 네 개까지입니다. 변수가 그보다 많으면 채널을 더 늘리지 말고 [패널](../faceting.qmd)로 나누어 그리십시오. 측정 항목이 모두 똑같이 중요하다면 [parallel coordinates](#what-if-four-or-more-measurements-matter-equally)로 그리면 됩니다.
 자세히 다루는 장: [채널과 범례](../channels.qmd#size).
+
+## 각 점은 어느 행을 나타낼까요? {#which-dot-is-which}
+
+앞의 그래프를 보면 점마다 어느 대륙의 나라인지는 알 수 있지만, 어느 점에도 나라 이름은 적혀 있지 않습니다. 나라 이름은 데이터의 `country` 열에 들어 있습니다. 열의 값을 글씨로 적으려면 `text` 마크의 채널인 `label`을 씁니다. 이름은 적힌 곳에서 바로 읽을 수 있으므로 범례가 필요 없습니다. 그래서 변수를 이미 네 개나 담은 그래프라도, 이름을 몇 개 적는 정도로는 읽어야 할 것이 크게 늘지 않습니다. 하지만 글자(text) 장의 [`repel`: 겹친 레이블 떼어 놓기](../marks/text.qmd#repel-moving-labels-off-each-other) 부분에서처럼 나라 142개에 모두 이름을 적으면, 이름이 그래프를 빽빽하게 메웁니다. 그러니 일부 나라에만 이름을 적으십시오. `gm_populous` 데이터에는 2007년에 인구가 가장 많았던 10개 나라가 들어 있습니다.
+
+```{r}
+#| echo: false
+peek(gm_populous)
+```
+
+```{r}
+data(gapminder_2007) + x(gdp, scale = "log") + y(life) +
+  point + color(continent) + size(population) +
+  data(gm_populous) + text * repel + label(country)
+```
+
+*"gapminder 2007에서: x는 log 척도의 gdp, y는 life, point, color는 continent별, size는 population별, 그리고 또 인구가 가장 많은 열 나라에서: repel로 도출한 text, label은 country별."*
+
+`text` 앞에 `data(gm_populous)`를 썼으므로, 글자 레이어는 점과 다른 데이터로 그려집니다. 문장 첫머리에 쓴 `x(gdp)`와 `y(life)`는 글자 레이어에도 적용되며, 글자 레이어는 이 두 열을 `gm_populous`에서 읽습니다. `color`와 `size`는 `point` 뒤에 썼으므로 점에만 적용되고, 이름은 모두 같은 색으로 적힙니다. `repel`은 이름을 저마다 가까운 점과 다른 이름에서 떼어 놓습니다. 이름을 보면 가장 큰 두 점이 저마다 어느 나라의 점인지 알 수 있습니다. China의 점이 더 위에 있으며, 기대수명은 China가 약 73세, India가 약 65세입니다. 10개 나라 가운데 기대수명이 60세 미만인 나라는 약 47세인 Nigeria뿐입니다.
+
+이름을 142개나 그래프에 적지 않고도 모든 나라의 이름을 알 수 있게 하려면, `card(country)`를 써서 `country` 열을 카드에 넣으십시오. `card`는 카드에 열을 더할 뿐, 그래프에는 아무것도 그리지 않습니다. 그래서 PDF판에서는 아래 그래프가 [color와 size를 함께 쓸 수 있을까요?](#what-if-four-variables-matter) 레시피의 그래프에서 제목만 뺀 것과 똑같습니다.
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent) + size(population) + card(country)
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, color는 continent별, size는 population별, 그리고 카드에 country도 적음."*
+
+이 책의 웹판에서 아무 점에나 포인터를 올려 보십시오. 카드에는 그래프에 그린 값이 먼저 나오고, 그다음에 나라 이름이 나옵니다.
+자세히 다루는 장: [글자(text)](../marks/text.qmd),
+[선택](../selection.qmd#adding-columns-to-the-card).
 
 ## 측정 항목 세 개가 모두 똑같이 중요하다면? {#what-if-three-measurements-matter-equally}
 
@@ -171,11 +213,11 @@ data(iris_measurements) + x(measurement) + y(cm) + color(species) +
 
 *"iris measurements에서: x는 measurement, y는 cm, color는 species별, flower별로 묶은 line, opacity는 0.2, 그리고 또 mean으로 도출한 line, size는 3."*
 
-측정 항목은 데이터에 처음 나오는 순서대로 `x`에 자리를 하나씩 차지합니다. 이 문장에는 `line` 레이어(layer)가 두 개 있습니다. 첫째 레이어에서는 `group(flower)`가 행 600개를 꽃마다 나누므로, 흐린 선이 150개 그려집니다. 선 하나는 꽃 한 송이에서 잰 네 값을 잇습니다. `group(flower)`는 첫째 `line` 뒤에 썼으므로 이 레이어만 나눕니다. 둘째 레이어는 `line * mean`입니다. `color(species)`는 두 마크보다 앞에 썼으므로 두 레이어를 모두 나눕니다. 그다음 `mean`이 자리마다 종별로 평균을 하나씩 계산합니다. 종마다 네 평균을 잇는 굵은 선이 하나씩 그려지고, 흐린 선을 보면 꽃마다 자기 종의 굵은 선에서 얼마나 떨어져 있는지 알 수 있습니다. `style()`은 저마다 바로 앞에 있는 마크에만 적용됩니다. opacity를 0.2로 정했으므로 꽃마다 그린 선은 흐리고, size를 3으로 정했으므로 평균을 잇는 선은 굵습니다. 선(line) 장의 [나라별 선과 대륙의 평균 또는 중앙값](../marks/line.qmd#each-country-and-its-continents-mean-or-median)에 나온 그래프에서도 같은 두 레이어를 썼습니다.
+측정 항목은 데이터에 처음 나오는 순서대로 `x`에 자리를 하나씩 차지합니다. 이 문장에는 `line` 레이어가 두 개 있습니다. 첫째 레이어에서는 `group(flower)`가 행 600개를 꽃마다 나누므로, 흐린 선이 150개 그려집니다. 선 하나는 꽃 한 송이에서 잰 네 값을 잇습니다. `group(flower)`는 첫째 `line` 뒤에 썼으므로 이 레이어만 나눕니다. 둘째 레이어는 `line * mean`입니다. `color(species)`는 두 마크보다 앞에 썼으므로 두 레이어를 모두 나눕니다. 그다음 `mean`이 자리마다 종별로 평균을 하나씩 계산합니다. 종마다 네 평균을 잇는 굵은 선이 하나씩 그려지고, 흐린 선을 보면 꽃마다 자기 종의 굵은 선에서 얼마나 떨어져 있는지 알 수 있습니다. `style()`은 저마다 바로 앞에 있는 마크에만 적용됩니다. opacity를 0.2로 정했으므로 꽃마다 그린 선은 흐리고, size를 3으로 정했으므로 평균을 잇는 선은 굵습니다. 선(line) 장의 [나라별 선과 대륙의 평균 또는 중앙값](../marks/line.qmd#each-country-and-its-continents-mean-or-median)에 나온 그래프에서도 같은 두 레이어를 썼습니다.
 
 굵은 선 세 개는 모양이 저마다 다릅니다. *setosa*의 선은 꽃잎을 잰 두 자리에서 모두 다른 두 종보다 훨씬 아래에 있습니다. *virginica*는 꽃잎이 가장 길고 너비도 가장 넓습니다. *versicolor*의 꽃잎은 길이와 너비가 모두 *setosa*와 *virginica* 사이입니다.
 
-네 측정 항목은 모두 센티미터로 쟀으므로, 모두 같은 `y`축(axis)에 놓아도 됩니다. 달러로 잰 값과 햇수로 잰 값처럼 단위가 서로 다르면, 숫자가 가장 큰 측정 항목에 맞춰 이 축의 범위가 정해집니다. 그러면 나머지 측정 항목의 값은 좁은 범위에 몰려 그려지므로, 값 사이의 차이가 잘 보이지 않습니다. 이럴 때는 그래프를 그리기 전에 측정 항목마다 값에서 평균을 빼고 표준편차로 나누어 표준화하십시오. 그러면 어느 측정 항목이든 평균은 0, 표준편차는 1이 됩니다. 데이터의 형식을 바꿀 때와 마찬가지로, 이 일도 문장을 쓰기 전에 여러분이 쓰는 프로그래밍 언어에서 데이터를 다루는 도구로 합니다. 붓꽃의 측정 항목은 표준화할 필요가 없지만, 표준화하면 선이 자리마다 그 측정 항목의 평균보다 위에 있는지 아래에 있는지 읽을 수 있습니다. 표준화한 값은 `standardized` 열에 들어 있습니다.
+네 측정 항목은 모두 센티미터로 쟀으므로, 모두 같은 `y`축에 놓아도 됩니다. 달러로 잰 값과 햇수로 잰 값처럼 단위가 서로 다르면, 숫자가 가장 큰 측정 항목에 맞춰 이 축의 범위가 정해집니다. 그러면 나머지 측정 항목의 값은 좁은 범위에 몰려 그려지므로, 값 사이의 차이가 잘 보이지 않습니다. 이럴 때는 그래프를 그리기 전에 측정 항목마다 값에서 평균을 빼고 표준편차로 나누어 표준화하십시오. 그러면 어느 측정 항목이든 평균은 0, 표준편차는 1이 됩니다. 데이터의 형식을 바꿀 때와 마찬가지로, 이 일도 문장을 쓰기 전에 여러분이 쓰는 프로그래밍 언어에서 데이터를 다루는 도구로 합니다. 붓꽃의 측정 항목은 표준화할 필요가 없지만, 표준화하면 선이 자리마다 그 측정 항목의 평균보다 위에 있는지 아래에 있는지 읽을 수 있습니다. 표준화한 값은 `standardized` 열에 들어 있습니다.
 
 ```{r}
 data(iris_measurements) + x(measurement) + y(standardized) + color(species) +
@@ -199,6 +241,23 @@ data(iris_measurements) + x(measurement) + y(cm) + color(species) +
 
 반지름 축(radial axis)은 0에서 시작하며, 한가운데의 작은 고리(ring)가 0입니다. 선이 이 고리에서 멀리 떨어져 있을수록 센티미터로 잰 값이 큽니다. 꽃받침 길이는 값이 가장 크므로, 별은 모두 `sepal length` 쪽으로 가장 길게 뻗어 있습니다. 종마다 하나씩 그린 굵은 별 세 개는 모양이 저마다 다릅니다. *setosa*의 별은 꽃잎을 잰 두 자리 쪽으로 아주 짧습니다. *virginica*의 별은 `sepal width`를 뺀 모든 자리 쪽으로 세 별 가운데 가장 멀리 뻗어 있습니다. 자세히 다루는 장:
 [선(line)](../marks/line.qmd), [극좌표(polar)](../polar.qmd).
+
+## 다른 그래프에서는 같은 행이 어디에 있을까요? {#where-are-the-same-rows-in-another-plot}
+
+parallel coordinates로 그리면 측정 항목이 모두 그래프 하나에 들어갑니다. 측정 항목을 두 개씩 묶어 그래프마다 따로 그리는 방법도 있습니다. gapminder 데이터에는 나라마다 1인당 GDP(gdp), 기대수명(life), 인구(population)의 세 측정 항목이 들어 있습니다. 1인당 GDP(gdp)에 따른 기대수명(life)과 인구(population)에 따른 기대수명(life)을 저마다 그래프로 그려, `|`로 옆에 나란히 놓으십시오. 두 그래프에서 같은 나라를 찾으려면, 두 그래프에 모두 `brush`를 더하십시오. 브러시(brush)를 쓰면 열의 값이 어떤 범위 안에 드는 행이 선택되며, 같은 열에 브러시를 쓴 두 그래프에서는 같은 행이 선택됩니다. 여기서는 처음에 1인당 GDP가 5,000달러 이하인 나라가 선택되도록 했습니다.
+
+```{r}
+(data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+   brush(gdp, at = c(0, 5000))) |
+  (data(gapminder_2007) + point + x(population, scale = "log") + y(life) +
+     brush(gdp))
+```
+
+*"gapminder 2007에서: point, x는 log 척도의 gdp, y는 life, 그리고 gdp를 선택할 수 있음, 처음 선택은 0부터 5000까지, 그 옆에 point, x는 log 척도의 population, y는 life, 그리고 gdp를 선택할 수 있음."*
+
+선택된 나라 66개는 두 그래프에서 모두 색이 그대로 남고, 나머지 76개는 흐려집니다. 왼쪽 그래프를 보면, 선택된 66개 나라 가운데 39개는 기대수명이 60세 미만인데, 나머지 76개 나라 가운데서는 4개뿐입니다. 오른쪽 그래프를 보면, 이 66개 나라의 인구는 데이터에서 인구가 가장 적은 Sao Tome and Principe의 20만 명부터 가장 많은 China의 13억 1,900만 명까지 걸쳐 있습니다. 인구가 얼마이든, 이 나라들은 나머지 나라보다 평균 기대수명이 짧습니다. 인구가 1,000만 명 미만인 나라끼리 비교하면 57세 대 75세, 1,000만 명에서 1억 명 사이인 나라끼리는 57세 대 75세, 1억 명이 넘는 나라끼리는 64세 대 77세입니다. 오른쪽 그래프에는 `gdp`를 나타내는 축이 없으므로, 여기서는 끌어도 선택 범위(bound)를 바꿀 수 없습니다. 이 책의 웹판에서 왼쪽 그래프를 가로질러 끌어 보십시오. 두 그래프의 선택(selection)이 함께 바뀝니다.
+자세히 다루는 장: [합성](../composition.qmd),
+[선택](../selection.qmd#two-views-one-selection).
 
 ## 행이 너무 많다면? {#what-if-there-are-too-many-rows}
 
@@ -255,7 +314,7 @@ data(thermals) + path + x(east) + y(north) + z(altitude) +
 
 *"thermals에서: path, x는 east, y는 north, z는 altitude, color는 glider별."*
 
-`z`에는 고도를 놓았고 두 글라이더는 모두 위로 올라가므로, 두 경로(route)는 모두 아래에서 위로 이어집니다. 출발 고도는 둘 다 900미터이고, 기록한 시간도 똑같이 338초입니다. Bravo의 첫 점은 Alpha의 첫 점보다 높이 그려져 있지만, 이는 그 점이 정육면체에서 더 뒤쪽에 있기 때문일 뿐입니다. 이 각도에서는 뒤쪽에 있을수록 페이지에서 더 높이 그려집니다. 기록이 끝날 무렵 Bravo는 약 2,500미터, Alpha는 약 2,100미터에 이르므로, Bravo가 더 빨리 올라갑니다.
+`z`에는 고도를 놓았고 두 글라이더는 모두 위로 올라가므로, 두 경로는 모두 아래에서 위로 이어집니다. 출발 고도는 둘 다 900미터이고, 기록한 시간도 똑같이 338초입니다. Bravo의 첫 점은 Alpha의 첫 점보다 높이 그려져 있지만, 이는 그 점이 정육면체에서 더 뒤쪽에 있기 때문일 뿐입니다. 이 각도에서는 뒤쪽에 있을수록 페이지에서 더 높이 그려집니다. 기록이 끝날 무렵 Bravo는 약 2,500미터, Alpha는 약 2,100미터에 이르므로, Bravo가 더 빨리 올라갑니다.
 
 문장 어디에도 나선(spiral)을 그리라는 단어는 없습니다. `path`를 쓰면 글라이더마다 행이 데이터의 순서대로 이어질 뿐입니다. 글라이더는 원을 그리며 올라가므로, 이어진 행이 나선을 이룹니다. 두 경로가 엇갈리는 곳도 보십시오. 엇갈리는 곳마다 보는 쪽에 더 가까운 경로가 뒤쪽 경로를 가리며, 두 글라이더가 올라가는 동안 어느 경로가 더 가까운지가 바뀝니다. 어느 경로도 다른 경로보다 통째로 앞에 그려지지는 않습니다. 이 점은 행의 순서대로 잇는 선(path) 장의 [정육면체 안의 path](../marks/path.qmd#a-path-in-the-cube)에서 설명했습니다.
 
@@ -361,7 +420,7 @@ data(storm_seasons) + zone + x(month) + y(category) + color(storms) +
 
 칸 하나가 개수 하나를 나타내며, 비어 있는 칸은 그 달에 그 등급의 폭풍이 하나도 없었다는 뜻입니다. 가장 어두운 세 칸은 8월과 9월의 1등급 칸(116개, 111개)과 9월의 4등급 칸(103개)이며, 모두 북반구에 있습니다. 색의 진하기는 길이보다 비교하기 어려우므로, 폭풍 철의 모양은 rose에서 더 분명하게 보입니다. tile plot의 장점은 이 그래프를 그린 이유 그대로입니다. 개수마다 달과 등급에 따라 놓일 칸이 따로 있고, 어느 개수도 다른 개수에 이어 쌓이지 않습니다.
 
-범주형 열로만 된 데이터를 그리려고 만든 그래프가 두 가지 더 있습니다. [mosaic](../partition.qmd#the-mosaic)에서는 범주의 조합이 저마다 그 개수에 비례하는 넓이를 차지합니다. [alluvial diagram](../flow.qmd)에서는 열 하나가 단계(stage) 하나가 되고, 개수마다 band 하나가 한 단계와 다음 단계를 잇습니다.
+범주형 열로만 된 데이터를 그리려고 만든 그래프가 두 가지 더 있습니다. `partition`으로 그리는 [mosaic](../partition.qmd#the-mosaic)에서는 범주의 조합이 저마다 그 개수에 비례하는 넓이를 차지합니다. `flow`로 그리는 [alluvial diagram](../flow.qmd)에서는 열 하나가 단계(stage) 하나가 되고, 개수마다 band 하나가 한 단계와 다음 단계를 잇습니다.
 자세히 다루는 장: [막대(bar)](../marks/bar.qmd#stacked-bars-piled-up), [칠한 직사각형(zone)](../marks/zone.qmd).
 
 ## 어떤 범주끼리 비슷할까요? {#which-categories-are-alike}
@@ -410,3 +469,13 @@ data(gapminder_2007) + point + x(gdp) + y(life) + shape(population)
 ```
 
 거부 메시지에는 연속형 열을 그 대신 매핑할 수 있는 채널로 `color`, `size`, `opacity`가 나옵니다.
+
+[각 점은 어느 행을 나타낼까요?](#which-dot-is-which) 레시피에서는 나라 이름을 `text` 레이어에 적었습니다. 점(point)은 글씨를 그리는 마크가 아니므로, gog는 `point`에 `label`을 쓴 문장을 거부합니다.
+
+```{r}
+#| error: true
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  label(country)
+```
+
+거부 메시지에는 고치는 방법이 두 가지 나옵니다. `label`에 매핑한 `country`를 빼는 방법과, 이 매핑을 쓸 수 있는 마크인 `text`를 쓰는 방법입니다. 자세히 다루는 장: [글자(text)](../marks/text.qmd).
