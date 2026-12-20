@@ -581,8 +581,10 @@ After it come a part on the nine laws and why the engine refuses some
 sentences, and one chapter for each language. The book shows its examples in
 all four languages. The appendices hold a
 one-page kernel card, the functions around the grammar, a grid of which words
-combine, chart names translated into sentences, a phrasebook for ggplot2 users,
-and a comparison of what gog and ggplot2 each draw.
+combine, chart names translated into sentences, and two phrasebooks, one for
+ggplot2 users and one for matplotlib and seaborn users. Two more appendices
+compare what gog draws with what ggplot2 draws, and with what matplotlib and
+seaborn draw.
 
 ## Contributing
 

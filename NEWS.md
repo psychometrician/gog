@@ -1,3 +1,19 @@
+# gog 0.6.7 (unreleased)
+
+A card now shows on a point, a label or a bar that `jitter`, `dodge`, `stack`
+or `repel` moves. On a web page, the pointer finds each of these marks where it
+is drawn after the move, and anywhere inside a bar. `card()` adds columns to
+the card, so `data(gapminder_2007) + point * jitter + x(continent) + y(life) +
+card(country)` shows the country of each point. On a brushed plot, a click on a
+dodged or stacked bar leaves a stamp: the bar's values stay on the plot.
+
+The book has two new appendices for readers who use matplotlib or seaborn. The
+phrasebook gives the gog sentence, in Python, for the matplotlib, seaborn and
+pandas calls you already write, and says where gog and seaborn behave
+differently. gog reads the pandas table that seaborn reads, so both work in one
+notebook. The second appendix compares what gog draws with what matplotlib and
+seaborn draw, as the book already does for ggplot2.
+
 # gog 0.6.6 (2026-12-13)
 
 Two new transforms: `contour` draws a value measured on a grid, and `floor`

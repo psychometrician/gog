@@ -8,163 +8,164 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 
 ### Added
 
-- **A card on a mark that `jitter`, `dodge`, `stack` or `repel` moves.** On a
-  web page, the pointer now shows a row's card on a point moved by `jitter` or
-  `dodge`, a label moved by `dodge`, `stack` or `repel`, and a bar moved by
-  `dodge` or `stack`. The card appears where the mark is drawn, and anywhere on
-  a bar. `card()` is accepted on these plots, so
-  `data(gapminder_2007) + point * jitter + x(continent) + y(life) + card(country)`
-  shows the country of each point. On a brushed plot, a click on a dodged or
-  stacked bar leaves a stamp. A saved SVG or PNG file is unchanged, and a brush
-  on a jittered, swarmed or repelled layer is still refused.
+- **A card on a point, a label or a bar that `jitter`, `dodge`, `stack` or
+  `repel` moves.** On a web page, the pointer now shows a row's card on a point
+  moved by `jitter` or `dodge`, a label moved by `dodge`, `stack` or `repel`,
+  and a bar moved by `dodge` or `stack`. The pointer finds each mark where it is
+  drawn after the move, and anywhere inside a bar. `card()` adds columns to the
+  card on these plots, so `data(gapminder_2007) + point * jitter +
+  x(continent) + y(life) + card(country)` shows the country of each point. On a
+  brushed plot, a click on a dodged or stacked bar leaves a stamp: the bar's
+  values stay on the plot. A saved SVG or PNG file is unchanged, and a brush on
+  a layer that `jitter`, `repel` or a swarm (`point * dodge`) moves is still
+  refused.
 - **The book has a matplotlib and seaborn phrasebook.** A new appendix gives
   the gog sentence, in Python, for the matplotlib, seaborn, seaborn.objects and
-  pandas calls you already write, and says what behaves differently: seaborn's
-  intervals come from resampling, and it sets groups side by side unless told
-  otherwise. gog reads the same pandas table, so the two work in one notebook.
-  `llms.txt` holds the new appendix too.
+  pandas calls you already write. It also says what behaves differently:
+  seaborn's intervals come from resampling, and it sets bars and boxes side by
+  side by default. gog reads the pandas table that seaborn reads, so both work
+  in one notebook. The book's `llms.txt`, a plain-text file for AI assistants,
+  holds the new appendix too.
 - **The book compares gog's coverage with matplotlib and seaborn.** A second new
   appendix, beside the one for ggplot2, names the plots gog draws that
   matplotlib and seaborn have no function for. It sorts what they draw that gog
-  does not by reason: refused with a written decision, Python's job, owed, or
-  not decided.
+  does not by reason: refused with a written decision, Python's job, missing
+  with the direction already settled, or not decided either way.
 
 ### Changed
 
-- **A plot's accessible name says every channel that maps a column.** The
-  name a screen reader says for a plot with no title gave its positions and
-  its `color` columns only. So `line + x(month) + y(deaths) + color(cause) +
-  group(period)` and the same sentence with `pattern(period)`, two different
-  plots, were both named "Lines, x is month, y is deaths, color by cause".
-  The name now adds "size by", "shape by", "opacity by", "pattern by", "label
-  by", "grouped by" and "played by", in the words the book reads its plots
-  aloud with. A `group` column that `color`, `pattern` or `shape` already
-  maps changes nothing in the picture, so the name does not say it.
+- **A plot's accessible name says every channel that maps a column.** The name a
+  screen reader says for a plot with no title gave its positions and its `color`
+  columns only. So `line + x(month) + y(deaths) + color(cause) + group(period)`
+  and the same sentence with `pattern(period)`, two different plots, were both
+  named "Lines, x is month, y is deaths, color by cause". The name now adds
+  "size by", "shape by", "opacity by", "pattern by", "label by", "grouped by"
+  and "played by", in the words of the book's read-aloud sentences. A `group`
+  column that `color`, `pattern` or `shape` already maps changes nothing in the
+  picture, so the name does not say it.
 - **The refusals of `card()` on stacked and dodged marks give a new reason.**
   `area * stack` with `card()` was refused because "`stack` moves each mark".
   Now the message says that an `area` draws one shape through many rows. For
   `box * dodge`, it says that the box draws one shape for many rows. For a
   `bar * stack` pile with no `x()`, it says that the page finds a moved mark
-  only on a layer that binds both `x` and `y`.
-- **Every refusal of a sentence the grammar allows says that it is valid
-  grammar.** The words *valid grammar* tell such a refusal apart from one for
-  a sentence the grammar forbids, and some refusals did not use them.
-  `play(year, decimals = 1)` was refused with "gog does not round the numbers
-  `play` prints yet", and is now refused with "`play(year, decimals = 1)` is
-  valid grammar, but this engine does not round the numbers `play` prints".
-  These messages no longer say "yet", since gog promises no date. The same
-  holds for these refusals:
+  only on a layer that reads the plot's own table and binds both `x` and `y`.
+- **Every refusal of a sentence the grammar allows calls that sentence valid
+  grammar.** Those two words show that the sentence is not one the grammar
+  forbids. Some refusals did not use them. `play(year, decimals = 1)` was
+  refused with "gog does not round the numbers `play` prints yet", and is now
+  refused with "`play(year, decimals = 1)` is valid grammar, but this engine
+  does not round the numbers `play` prints". These messages no longer say "yet",
+  since gog promises no date. These refusals changed the same way:
   - `decimals`, `short` and `percent` on `play`, on a map's axes and on a log
     axis
   - `ticks` on a partition or a flow
-  - a column a statistic writes, named on a channel or in `order()`
+  - a column a transform writes, named on a channel or in `order()`
   - two layers in one cube that each compute a height of their own
   - a PNG of a plot that plays
 
-  `rule * floor` was told that it "cannot lie on the cube's floor", in the
-  words of a rule of the grammar. Its message now says it is valid grammar
+  `rule * floor` was refused with "cannot lie on the cube's floor", which read
+  as a rule of the grammar. Its message now says it is valid grammar
   that this engine does not draw, and it still offers `path * floor` through
   the rule's two ends.
-- **In the table of marks and transforms, a `zone` shows ✅ under `count` and
-  `proportion`, not ●.** On a `zone`, ● marks a transform that gives the zone
-  its sides. `count` and `proportion` do not: they count the rows in cells
-  that the positions already own, as `sum` adds up a column in them. A
-  category, a date or evenly spaced numbers own those cells. The refusal of
-  `group()` on a flat `zone` no longer lists `count` and `proportion` among
-  the transforms that give a zone its sides. It says that a category, a date
-  or evenly spaced numbers own a slot, where it named a category alone. Every
-  plot draws as before.
+- **In the Combinations appendix, a `zone` shows ✅ (combines) under `count` and
+  `proportion`, not ● (required).** On a `zone`, ● marks a transform that gives
+  the zone its sides. `count` and `proportion` do not: they count the rows in
+  slots that the positions already own, the same way `sum` adds up a column in
+  each slot. A category, a date or evenly spaced numbers own those cells. The
+  refusal of `group()` on a flat `zone` no longer lists `count` and `proportion`
+  among the transforms that give a zone its sides. It now says that a category,
+  a date or evenly spaced numbers own a slot. Before, it named only a category.
+  Every plot draws as before.
 - **A point that a dragged box or free shape touches is selected.** On a web
   page, a box selected a point only when the point's center was inside the
   box. A point whose center was outside the box stayed dimmed, even when the
   box covered part of it. Now a point is selected as soon as the box touches
-  it. Every plot that the drag reaches selects the same rows. A free shape
+  it. In an arrangement, every plot that brushes the same column selects the
+  same rows. A free shape
   also selects a point that its outline touches.
 
 ### Fixed
 
 - **A label on a log or power axis writes the data's value.** A `label()` of a
-  column on a log or square-root axis printed its place on the axis instead:
-  `text * mean + y(v, scale = "log") + label(v)` wrote 1.568 for a mean of 37,
-  and 0, 1 and 2 for the values 1, 10 and 100. It writes 37, and 1, 10 and 100,
-  on a flat plot, in `polar()`, in a facet and in the cube. A stacked label on a
-  log axis writes its own segment's value, and the first segment, whose foot is
-  0, now has its label too.
+  column on a log or power axis printed its place on the axis instead: `text *
+  mean + y(v, scale = "log") + label(v)`, on a column `v` of numbers, wrote
+  1.568 for a mean of 37, and 0, 1 and 2 for the values 1, 10 and 100. It writes
+  37, and 1, 10 and 100, on a flat plot, in `polar()`, in a facet and in the
+  cube. A stacked label on a log axis writes its own segment's value, and the
+  first segment, which starts at 0, now has its label too.
 - **A longitude beyond a whole turn is refused on a map and on a globe.**
-  `data(gapminder_2007) + point + x(gdp) + y(life) + map()` was refused
-  because "the panel would be 1 px tall", and with `globe()` it drew each
-  country at a longitude read from its GDP. Both are now refused. The message
-  says that `x` is longitude, from -180 to 180 or from 0 to 360. It counts the
-  rows beyond a whole turn, a value above 360 or below -360, and gives the
-  first one. It says to convert a table in meters to degrees, and to drop
-  `map()` or `globe()` if the column is not a place. The refusal of a latitude
-  past a pole now names the same last fix. A longitude from 0 to 360 still
-  draws, and so does a track that crosses the date line and continues to a
+  `data(gapminder_2007) + point + x(gdp) + y(life) + map()` was refused because
+  "the panel would be 1 px tall", and with `globe()` it drew each country at a
+  longitude read from its GDP. Both are now refused. The message says that `x`
+  is longitude, from -180 to 180 or from 0 to 360. It counts the rows whose
+  value is above 360 or below -360, and gives the first one. It says to convert
+  a table in meters to degrees, and to drop `map()` or `globe()` if the column
+  is not a place. The refusal of a latitude past a pole now also says to drop
+  `map()` or `globe()` if the column is not a place. A longitude from 0 to 360
+  still draws, and so does a track that crosses the date line and continues to a
   value such as -200.
-- **A mark refused a collision modifier is told what to write instead.**
+- **When a mark refuses `dodge` or `jitter`, the message says what to write
+  instead.**
   `step * dodge` said only that a `step` has no width to subdivide, and
   `jitter` on a `line`, a `step` or an `area` said only that the mark is one
   shape. Each now says that `area * stack` piles the groups as filled bands,
   but only when that sentence draws. When it does not, for example when
   nothing splits the rows, the message says to drop `* dodge` or `* jitter`.
-- **A `line`, `step` or `text` pile is refused when a group has several rows
-  at one position.** `line * stack` and `step * stack` piled each such row on
-  the ones before it. So
-  `data(gm_eras) + line * stack + x(year) + y(life) + color(continent)` drew
-  its lines far above every value in the table. A `text` piled its labels the
-  same way. Each is now refused, as a `bar` and an `area` are. A `line` is
-  offered `line * sum * stack`, and a `step` `step * sum * stack`. All three
-  are offered a split by a column that names each row, such as
-  `+ group(country)`. On an `area`, a `line` or a `step`, each offer is made
-  only when every band or line it draws joins at least two positions.
+- **A `line`, `step` or `text` pile is refused when a group has several rows at
+  one position.** `line * stack` and `step * stack` piled each such row on the
+  ones before it. So `data(gm_eras) + line * stack + x(year) + y(life) +
+  color(continent)` drew its lines far above every value in the table. A `text`
+  piled its labels the same way. Each is now refused, as a `bar` and an `area`
+  are. A `line` is offered `line * sum * stack`, and a `step` `step * sum *
+  stack`. All three are offered a split by a column whose value differs for each
+  row at one position, such as `+ group(country)`. On an `area`, a `line` or a
+  `step`, each offer is made only when every band or line it draws runs through
+  at least two positions.
 - **A second column in one channel is refused with a way to use it.**
-  `group(continent, country)` failed with R's "object 'country' not found",
-  with Python's and JavaScript's "`scale` needs a single string", and with
-  Julia's `MethodError`. Every channel and position now says that it takes one
-  column. It offers a channel of its own for the second column, such as
-  `color(country)` beside `group(continent)`, or a split of the plot into
-  panels with `facet(country)`. For a second column in `color()`, it offers
-  `shape()` on a point and `pattern()` on a line, a bar or a filled shape.
+  `group(continent, country)` failed with R's "object 'country' not found", with
+  Python's and JavaScript's "`scale` needs a single string", and with Julia's
+  `MethodError`. Every channel, the positions included, now says that it takes
+  one column. It offers a channel of its own for the second column, such as
+  `color(country)` beside `group(continent)`, or a split of the plot into panels
+  with `facet(country)`. For a second column in `color()`, it offers `shape()`
+  on a point and `pattern()` on a line or on a filled region such as a bar.
   `group`'s help says how to split the rows by two columns.
-- **Names along the bottom of a faceted plot are not printed over each
-  other.** In a plot with several panel columns, a name that would reach past
-  its panel is moved toward the middle of the panel. But gog checked whether
-  names fit as if each were centered on its tick. So in narrow panels, `bar +
-  x(country) | facet(g)` printed "United Kingdom" over "Peru", and a mosaic
+- **Names along the bottom of a faceted plot are not printed over each other.**
+  In a plot with several panel columns, a name that would reach past its panel
+  is moved toward the middle of the panel, and a moved name could land on its
+  neighbor. So in narrow panels, `bar + x(country) | facet(g)`, on a table with
+  columns `country` and `g`, printed "United Kingdom" over "Peru", and a mosaic
   with one panel for each department printed "Male" over "Female". A panel's
-  only name, when wider than the panel, was printed over the next panel's
-  name. Names that would be printed over each other now turn to 90 degrees,
-  as other crowded names do. A faceted mosaic leaves out the name that would
-  overlap, and says so in a note. With `x(country, free = TRUE)`, each
-  panel's own names were never checked for overlap. They now turn as a shared
-  axis's names do. Where they do not fit, even turned, each panel keeps evenly
-  spaced names, and a note says how many were left out. Every plot in the
-  book draws as before.
-- **Turned names get the room they need.** With `theme(tick_angle = 90)` and
-  a freed axis such as `x(country, free = TRUE)`, or in a faceted mosaic,
-  each panel kept room for one row of names that are not turned. So the turned
-  names went
-  past the bottom edge of the image and over the axis label, and with `wrap =`
-  into the strips of the next row of panels. Each panel now keeps as much
-  room as its names take at their angle. At angles under 90 degrees a turned
-  name is drawn down and to the left of its tick. So a long name at the left
-  end of the axis, such as "Bosnia and Herzegovina" at `tick_angle = 45`,
-  began outside the image, with or without a facet. The left margin now
-  widens to fit it. A faceted mosaic also measured its turned names as if
-  they were not turned, so it left out names that had room. Every plot in the
-  book draws as before.
+  only name, when wider than the panel, was printed over the next panel's name.
+  Names that would be printed over each other now turn to 90 degrees, as other
+  crowded names do. A faceted mosaic leaves out the name that would overlap, and
+  says so in a note. With `x(country, free = TRUE)`, each panel's own names were
+  never checked for overlap. They now turn as a shared axis's names do. Where
+  they do not fit, even turned, each panel shows only some of its names, evenly
+  spaced along the axis, and a note says how many were left out. Every plot in
+  the book draws as before.
+- **Turned names get the room they need.** With `theme(tick_angle = 90)` and a
+  freed axis such as `x(country, free = TRUE)`, or in a faceted mosaic, each
+  panel left too little room under it, so the turned names went past the bottom
+  edge of the image and over the axis label, and with `wrap =` into the strips
+  of the next row of panels. Each panel now keeps as much room as its names take
+  at their angle. At angles under 90 degrees a turned name is drawn down and to
+  the left of its tick. So a long name at the left end of the axis, such as
+  "Bosnia and Herzegovina" at `tick_angle = 45`, began outside the image, with
+  or without a facet. The left margin now widens to fit it. A faceted mosaic
+  also measured its turned names as if they were not turned, so it left out
+  names that had room. Every plot in the book draws as before.
 - **A name too wide for its panel is left out, and a note says so.** With
-  `theme(tick_angle = 0)` and several panel columns, a name wider than its
-  panel was printed over the next panel's names. In `data(t) + bar +
-  x(country) + y(v) + theme(tick_angle = 0, width = 420) | facet(g)`, with
-  one country's bar in each panel, the shared axis names every country under
-  every panel, and "Central African Republic" was printed over the next
-  panel's names. A
-  faceted mosaic did the same at its default angle: "Male applicants of the
-  year" was printed over the next department's names. Such a name and its
-  tick are now left out. A note says how many were left out and how to make
-  room for them. The help for `theme()` now says this under `tick_angle`, in
-  all four languages.
+  `theme(tick_angle = 0)` and several panel columns, a name wider than its panel
+  was printed over the next panel's names. In `data(t) + bar + x(country) +
+  y(v) + theme(tick_angle = 0, width = 420) | facet(g)`, on a table `t` with one
+  country's bar in each panel, the shared axis writes every country's name under
+  every panel, and "Central African Republic" was printed over the next panel's
+  names. A faceted mosaic did the same at its default angle: a long name, such
+  as "Male applicants of the year", was printed over the next department's
+  names. Such a name and its tick are now left out. A note says how many were
+  left out and how to make room for them. The help for `theme()` now says this
+  under `tick_angle`, in all four languages.
 - **A mosaic's names along the top stay inside their panel.** They were
   centered over their cells, so a name wider than its cell could reach past
   the panel's edge. Over a narrow first column of a mosaic with one panel, it
@@ -200,10 +201,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   says how many ticks it drew. A freed axis now says so too, in one note for
   all its panels.
 - **More refusals offer a sentence that draws.** Each of these offered a
-  sentence that gog also refused:
-  - `interval * density + x(continent) + y(life)` offered
-    `interval * density + x(<category>) + y(<measure>)` as the violin, which
-    is the sentence being refused. It now offers `ribbon * density`.
+  sentence that gog also refused, or printed a message that did not apply:
+  - `interval * density + x(continent) + y(life)` offered `interval * density +
+    x(<category>) + y(<measure>)` for a violin plot, which is the sentence being
+    refused. It now offers `ribbon * density`.
   - `path * contour + x(east)` offered `path * contour + x(<column>) +
     y(<column>)`, which is refused because it binds no value to trace. The
     offer now adds `color(<value>)` on a flat plot and `z(<value>)` in the cube
@@ -217,9 +218,10 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     offers `bar * mean`.
   - `point * cumulative * floor` in the cube offered a flat sentence that kept
     `* floor`. The flat sentence now leaves it out.
-  - `surface * floor + x(gdp) + y(life) + space()` offered itself. The refusal
-    of a flat `surface` with a transform it does not take, or with a category
-    on an axis, no longer offers `space()`, since the cube draws neither.
+  - A flat `surface * floor + x(gdp) + y(life)` offered the same sentence with
+    `space()`, which the cube refuses too. The refusal of a flat `surface` with
+    a transform it does not take, or with a category on an axis, no longer
+    offers `space()`, since the cube draws neither.
   - `rule * density + y(life)` and `ribbon * density + y(life)` were also told
     to move `life` to `x`, which the same marks refuse. That second message is
     gone.
@@ -248,33 +250,33 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   - `surface * contour + x(east) + y(north) + space()`, with no `z()`, was
     also told to add `space()`, which the sentence already has. That second
     message is gone.
-  - `path * cumulative` in the cube, such as `path * cumulative * floor`
-    beside a layer with a height in `z()`, offered `line * cumulative`, which
-    the cube refuses too. The message now says to draw the total in a flat
-    plot, with no `space()`. `zone`, `interval` and the other marks that have
-    no total to draw are told the same in the cube. In `nest()`, `map()`,
-    `globe()` and `network()`, the message says to leave out that word instead
-    of `space()`.
+  - `path * cumulative` in the cube, such as `path * cumulative * floor` beside
+    a layer with a height in `z()`, offered `line * cumulative`, which the cube
+    refuses too. The message now says to draw the total in a flat plot, with no
+    `space()`. `zone`, `interval` and the other marks that have no total to draw
+    are told the same in the cube. On a `map()` plot the message says to leave
+    out `map()` instead of `space()`, and the same holds for `nest()`, `globe()`
+    and `network()`.
   - `line * dodge` offered `area * stack`, and `path * stack` offered
     `area * stack` and `line * stack`, even where those are refused. One case
     is `data(gapminder_2007) + path * stack + x(gdp) + y(life)`, where nothing
     splits the rows. Each is now offered only where it draws, and it keeps the
     sentence's statistic, as in `area * sum * stack`. Otherwise the message
     says to drop `* dodge` or `* stack`.
-  - A `dodge` or `stack` with no groups asked for `color(<field>)` and the
-    other channels that split, with `<field>` left for the reader to fill in.
-    When the sentence had a continuous `color`, it asked for "a categorical
-    `color(<field>)`". Both now name a column of the table, chosen so that
-    the offered sentence draws. For example,
-    `data(gm_eras) + bar * mean * dodge + x(continent) + y(life)` is told to
-    add `color(era)`, `pattern(era)` or `group(era)`. A column that another
-    layer already splits by is chosen first, so
-    `data(titanic) + bar * sum * stack + x(class) + y(n) + color(survived) + text * sum * stack + label(n)`
-    is told to add `color(survived)`. When each group has several rows at a
-    position, the split alone is still refused, so the message also offers
-    the sum: `data(titanic) + bar * stack + x(class) + y(n)` is told to add
-    `color(age)` and write `bar * sum * stack`. When no column gives a
-    sentence that draws, the message says to drop `* dodge` or `* stack`.
+  - A `dodge` or `stack` with no groups asked for `color(<field>)` and the other
+    channels that split, with `<field>` left for the reader to fill in. When the
+    sentence had a continuous `color`, it asked for "a categorical
+    `color(<field>)`". Both now name a column of the table, chosen so that the
+    offered sentence draws. For example, `data(gm_eras) + bar * mean * dodge +
+    x(continent) + y(life)` is told to add `color(era)`, `pattern(era)` or
+    `group(era)`. A column that another layer already splits by is chosen first,
+    so `data(titanic) + bar * sum * stack + x(class) + y(n) + color(survived) +
+    text * sum * stack + label(n)` is told to add `color(survived)`. When each
+    group has several rows at a position, the split alone is still refused, so
+    the message also offers the sum: `data(titanic) + bar * stack + x(class) +
+    y(n)` is told to add `color(age)` and write `bar * sum * stack`. When no
+    column gives a sentence that draws, the message says to drop `* dodge` or `*
+    stack`.
   - `point * stack` with no count, such as
     `point * mean * stack + x(continent) + y(life)`, offered both
     `point * bin * stack` and `point * count * stack`. `bin` is refused on a
@@ -300,12 +302,12 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     `data(titanic) + point * smooth + x(class) + y(sex)`, offered `bar * mean`
     (or `point * mean`), which is refused with a category on both axes. It now
     offers `bar * mean + x(class) + y(<measure>)`.
-  - A chain offered alone kept the sentence's continuous `color`, which the
-    new mark refuses. `line * smooth_band + x(class) + y(n) + color(n)`
-    offered `interval * confidence`, and now offers
-    `interval * confidence + x(class) + y(n)`. When a `zone` refused a
-    transform, the message offered `ribbon * range`, and it now offers
-    `ribbon * range + x(<a>) + y(<b>)`.
+  - An offer that replaced only the mark and its transform left the sentence's
+    continuous `color` in place, and the new mark refuses it. `line *
+    smooth_band + x(class) + y(n) + color(n)` offered `interval * confidence`,
+    and now offers `interval * confidence + x(class) + y(n)`. When a `zone`
+    refused a transform, the message offered `ribbon * range`, and it now offers
+    `ribbon * range + x(<a>) + y(<measure>)`.
   - A `surface` over two categories with a transform it does not take, such as
     `surface * count + x(continent) + y(era) + space()`, offered
     `surface * density` and `surface * bin * mean`, which refuse categories.
@@ -322,25 +324,24 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
     `y(<b>)`, and now offers `y(<measure>)`. When a zone's `color()` has
     nothing to read, the message said "Drop the binding", and now names it,
     such as "Drop `color(population)`".
-
-- **A layer that reads another layer's column is told so.** A layer that
-  leaves out a position, such as `z`, reads that position's column from
-  another layer. When its own table had no such column, gog said "Check the
-  spelling", though the name was spelled correctly. In
-  `data(world_borders) + path + x(lon) + y(lat) + group(piece) + data(quakes_fiji) + point + x(east) + y(north) + z(magnitude) + space()`,
-  the message now says that the `path` layer reads `z(magnitude)` from the
-  `point` layer, and that its table `world_borders` has no `magnitude`. It
-  offers `path * floor`, which lays the country outlines on the cube's floor,
-  or `z()` with a column of `world_borders`.
+- **A layer that reads another layer's column is told so.** A layer that leaves
+  out a position, such as `z`, reads that position's column from another layer.
+  When its own table had no such column, gog said "Check the spelling", though
+  the name was spelled correctly. In `data(world_borders) + path + x(lon) +
+  y(lat) + group(piece) + data(quakes_fiji) + point + x(east) + y(north) +
+  z(magnitude) + space()`, the message now says that the `path` layer reads
+  `z(magnitude)` from the `point` layer, and that its table `world_borders` has
+  no `magnitude`. It offers `path * floor`, which lays the country outlines on
+  the cube's floor, or `z()` with a column of `world_borders`.
 - **Each plot in an arrangement shows its own cards.** On a web page, two plots
   in an arrangement that named the same columns on `x` and `y` could show the
   wrong card. If they read different tables, the pointer over one plot could
   show a card for a row of the other plot's table, often over empty space. In
-  `(data(gapminder_2007) + point + x(gdp) + y(life)) | (data(gm_europe) + point + x(gdp) + y(life))`,
-  the `gm_europe` plot showed cards for countries on other continents. If they
-  read one table, the second plot's card left out the columns named only in
-  that plot's `card()`. The card now comes from the plot under the pointer. A
-  saved SVG or PNG file is unchanged.
+  `(data(gapminder_2007) + point + x(gdp) + y(life)) | (data(gm_europe) +
+  point + x(gdp) + y(life))`, the `gm_europe` plot showed cards for countries on
+  other continents. If they read one table, the second plot's card left out the
+  columns named only in that plot's `card()`. The card now comes from the plot
+  under the pointer. A saved SVG or PNG file is unchanged.
 
 ## 0.6.6 (2026-12-13)
 
