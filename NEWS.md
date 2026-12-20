@@ -1,4 +1,4 @@
-# gog 0.6.7 (unreleased)
+# gog 0.6.7 (2026-12-20)
 
 A card now shows on a point, a label or a bar that `jitter`, `dodge`, `stack`
 or `repel` moves. On a web page, the pointer finds each of these marks where it

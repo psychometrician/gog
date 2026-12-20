@@ -4,7 +4,7 @@ All four packages share one version number and are released together: `gog` on
 CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
 `grammar-of-graphics` on npm. A version means the same grammar in every one.
 
-## 0.6.7 (unreleased)
+## 0.6.7 (2026-12-20)
 
 ### Added
 
