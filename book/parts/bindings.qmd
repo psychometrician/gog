@@ -47,7 +47,8 @@ gog writes SVG. The four bindings refuse the same sentences. Where the engine
 refuses, all four print its message. Where a binding refuses first, its message
 writes the code in that language's spelling.
 
-The comparison skips a few kinds of sentence, each for its own reason:
+The test that draws the book's R sentences again in the other three languages
+skips a few kinds of sentence, each for its own reason:
 
 - A sentence about R itself, such as one that uses R's pipe, has no
   counterpart in the other three languages.
