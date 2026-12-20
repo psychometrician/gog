@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: scales.qmd, commit: 3f645639}
+gog-translation: {lang: ko, source: scales.qmd, commit: 4ae6267d}
 ---
 
 # 척도
@@ -110,7 +110,7 @@ gog는 왼쪽 그래프처럼 달러로 나눈 구간을 로그 축에는 그리
 
 로그 척도를 측정값 축에 쓰면 이번에는 다른 질문이 생깁니다. 로그 축에 그린 막대는 달러의 합을 나타낼까요, 로그값의 합을 나타낼까요?
 
-`sum`이 계산한 값은 y에 놓이므로, y에 로그 척도를 쓰면 합을 구한 다음에 척도를 적용합니다. `receipts` 데이터에는 두 가게의 영수증 네 장이 들어 있습니다. North의 영수증 금액은 10과 90이고, South의 영수증 금액은 1과 9입니다. 그래서 이 그래프의 두 막대는 각각 100과 10을 나타냅니다.
+`sum`이 계산한 값은 y에 놓이므로, y에 로그 척도를 쓰면 합을 구한 다음에 척도를 적용합니다. `receipts` 데이터에는 두 가게의 영수증 네 장이 들어 있습니다. North의 영수증 금액은 10과 90이고, South의 영수증 금액은 1과 9입니다. 그래서 이 그래프의 두 막대는 각각 100과 10을 나타내며, 막대마다 그 합계를 적었습니다.
 
 ```{r}
 #| echo: false
@@ -119,10 +119,11 @@ peek(receipts)
 
 ```{r}
 data(receipts) + bar * sum + x(store) + y(sales, scale = "log") +
+  text * sum + label(sales) + style(nudge = "up") +
   title("A sum is still a sum")
 ```
 
-*"receipts에서: sum으로 도출한 bar, x는 store, y는 log 척도의 sales."*
+*"receipts에서: sum으로 도출한 bar, x는 store, y는 log 척도의 sales, 그리고 또 sum으로 도출한 text, label은 sales별, nudge는 up."*
 
 척도를 먼저 적용하면 gog는 로그값을 더하게 되는데, 로그값의 합은 곱의 로그값입니다. 그러면 North의 막대는 10과 90을 곱한 900을 나타내므로, North의 실제 합계 100과 달라집니다. gog는 달러를 먼저 더하고 그 합계에 척도를 적용하므로, `sum`으로 구한 값은 달러의 합입니다.
 
