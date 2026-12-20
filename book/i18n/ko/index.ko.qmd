@@ -18,7 +18,7 @@
 # place the two would still differ: Quarto's long format writes "July 5, 2026",
 # and `%d` alone writes "July 05, 2026".
 date-modified: "`r d <- Sys.Date(); paste0(format(d, '%Y'), '년 ', as.integer(format(d, '%m')), '월 ', as.integer(format(d, '%d')), '일')`"
-gog-translation: {lang: ko, source: index.qmd, commit: 25dde539}
+gog-translation: {lang: ko, source: index.qmd, commit: 09475a5f}
 ---
 
 # 머리말 {.unnumbered}
@@ -572,7 +572,7 @@ Python을 만든 [Guido van Rossum](https://en.wikipedia.org/wiki/Guido_van_Ross
 - [ggplot2 표현집](phrasebook.qmd): ggplot2 코드를 gog로 옮긴 표현을 모았습니다.
 - [matplotlib과 seaborn 표현집](phrasebook-matplotlib.qmd): matplotlib, seaborn,
   pandas 코드를 gog로 옮긴 표현을 모았습니다.
-- [지원 범위: 양쪽에서 비교하기](coverage.qmd): gog와 ggplot2 가운데 한쪽만 그릴 수 있는
+- [지원 범위: ggplot2와 비교하기](coverage.qmd): gog와 ggplot2 가운데 한쪽만 그릴 수 있는
   것을 모아 두었습니다.
 - [지원 범위: matplotlib, seaborn과 비교하기](coverage-matplotlib.qmd): 같은 비교를
   matplotlib, seaborn, pandas와 했습니다. 이 부록으로 책이 끝납니다.
