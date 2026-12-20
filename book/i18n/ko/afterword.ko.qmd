@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: afterword.qmd, commit: fc9f14ed}
+gog-translation: {lang: ko, source: afterword.qmd, commit: c394c787}
 ---
 
 # 맺음말 {.unnumbered}
@@ -37,7 +37,7 @@ gog-translation: {lang: ko, source: afterword.qmd, commit: fc9f14ed}
 있습니다. 하지만 두 단어를 짝지어 쓴다고 해서 언제나 그래프가 그려지는 것은 아닙니다. 어떤 짝으로
 그래프가 그려지고 어떤 짝이 거부되는지는 [조합표](combinations.qmd) 부록에서 확인할 수 있습니다.
 
-이런 거부가 둘째 약속의 나머지 절반입니다. 학 울음까지 적을 수 있는 글자로도 ㄱㄴ(기역 다음에
+둘째 약속에는 다른 면도 있습니다. 학 울음까지 적을 수 있는 글자로도 ㄱㄴ(기역 다음에
 니은)은 적을 수 없습니다. 머리말의 [문법이 허용하지 않는 것](index.qmd#what-the-grammar-refuses)
 부분에서 보았듯이, 무엇이든 적을 수 있다는 점과 이런 조합을 적을 수 없다는 점은 동전의 양면입니다.
 gog가 문장을 거부하는 바탕에도 한글과 같은 규칙이 있습니다. 바로 '예외 없음'입니다. gog는 거부한
