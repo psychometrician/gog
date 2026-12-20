@@ -705,4 +705,4 @@ an engine you did not choose.
 
 These four chapters are about spelling, and none of them changes what a
 sentence means. The [Afterword](../afterword.qmd) chapter ends the book with a
-ten-day challenge for you and the one goal the project has left.
+ten-day challenge for you.

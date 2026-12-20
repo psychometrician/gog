@@ -1,57 +1,65 @@
 # Afterword {.unnumbered}
 
-The 1446 book closed with a postface, and it made two claims for its little
-alphabet. The first was that a wise man could learn it before the morning was
-over, and a slow one within ten days. The second was that it could write down
-any sound at all: the wind, the cry of a crane, the crowing of a cock, the
-barking of a dog. This book closes by restating both, because they are its own
-measures of success.
+The *Hunminjeongeum*, the 1446 book that introduced Hangeul (한글), closed
+with a postface. The postface made two claims for the new alphabet. The first
+was that a wise man could learn it before the morning was over, and a slow one
+within ten days. The second was that it could write down any sound at all: the
+wind, the cry of a crane, the crowing of a cock, the barking of a dog. This
+book closes by restating both, because they are its own measures of success.
 
 ## The ten-day challenge {#the-ten-day-challenge}
 
-The first claim was about speed, and the preface's section [The promise, and the book's
-rules](index.qmd#the-promise-and-the-books-rules) restated it for
-this book: read the whole grammar in a morning, and write it fluently within ten days. You
-have done the reading. Here is the rest of the promise. For the next ten days,
-ask one question a day of *your own data*, not of the book's cast of tables,
-and answer it in one sentence. Start where the [cookbook](parts/cookbook.qmd)
-starts: with your columns and your question. By day three the recipes will read
-as ordinary sentences, because you will have written sentences like them
-yourself. By day ten you should be writing sentences this book never showed
-you. That is the one outcome that proves you learned the grammar and not the
-examples.
+The first claim was about speed. The preface's section [The promise, and the
+book's rules](index.qmd#the-promise-and-the-books-rules) restated it for this
+book: read the whole grammar in a morning, and write it fluently within ten
+days. You have done the reading. The writing is the part left to test, and
+here is how. For the next ten days, ask one question a day of *your own
+data*, not of the book's tables, and answer it with one gog sentence. Start
+where [Part IV, The cookbook](parts/cookbook.qmd), starts: with your columns
+and your question. By day three the recipes will be easy to read, because you
+will have written sentences like them yourself. By day ten you should be
+writing sentences this book never showed you. That is the one outcome that
+proves you learned the grammar and not the examples.
 
 During those ten days,
 [report](https://github.com/psychometrician/gog/issues) two kinds of result: a
-sentence that renders when you expected a refusal, and a refusal whose
-direction you disagree with. Reports like these are how the grammar's mistakes
-are found.
+sentence that draws when a rule in this book says it should be refused, and a
+refusal whose direction you disagree with. Reports like these are how the
+grammar's mistakes are found.
 
-## Growth without new words {#growth-without-new-words}
+## What the words can draw {#what-the-words-can-draw}
 
 The second claim was about what the letters could write: any sound at all. gog
 has the same goal for plots, but it does not promise that every plot is
-possible. The kernel you learned is its whole vocabulary. Every word in it works,
-though not every *pairing* of words draws.
-The [Combinations](combinations.qmd) appendix shows which pairs it draws and
-which it refuses.
+possible. The kernel you learned is its whole vocabulary. Every word in it
+draws in some sentence, but not every *pair* of words draws together. The
+[Combinations](combinations.qmd) appendix shows which pairs draw and which are
+refused.
 
-A new kind of plot does not need a new word. The **choropleth** is an example
-of that. It is a map that shades each country by a value, and no atom was added
-for it. What it needed was a different kind of table: one row for every point
-along a country's border, so that many rows make up one country. A `zone` is a
-filled region, and several things can decide its sides. One of them is a
-**boundary**, the outline those rows trace, and `group` already says which rows
-belong to one country. The [Map](map.qmd) chapter shows the choropleth drawn
-with the words the kernel already had.
+Those refusals are the other half of the second claim. The letters that could
+write the cry of a crane could not write ㄱㄴ (*g* then *n*). The preface's
+section [What the grammar refuses](index.qmd#what-the-grammar-refuses) showed
+that these are one fact, not two. gog's refusals rest on the same rule: *no
+exceptions*. gog never adds an exception to make a refused pair draw, so a
+rule you learned on one mark holds on every mark. That is what lets you read a
+sentence you have never seen.
 
-The vocabulary is also the same in all four languages. Whatever sentence you
-write, all four bindings build the same specification from its words. The main
-difference is how each binding names a column. JavaScript also cannot give the
-operators new meanings, so it spells them as words. Each language has a chapter
-of its own, listing what differs: [R](bindings/r.qmd),
-[Python](bindings/python.qmd), [Julia](bindings/julia.qmd),
-[JavaScript](bindings/javascript.qmd). Here is one sentence from the chapter [A first
+A new kind of plot does not need a new word. The **choropleth** is an example.
+It is a map that shades each country by a value, and the kernel needs no new
+atom for it. What changes is the table. `gapminder_2007` has one row for each
+country. A choropleth needs many rows for each country, one for every point
+along its border. The mark is `zone`, which fills a region. `group(country)`
+says which rows belong to one country, and `map()` reads the two positions as
+longitude and latitude. The [Map](map.qmd) chapter draws the choropleth with
+these words.
+
+## One sentence, four languages {#one-sentence-four-languages}
+
+The words are the same in all four languages. The four chapters before this
+one cover what differs, and mostly it is how each language names a column.
+JavaScript also spells the operators as words, because it cannot give
+`+ * | /` new meanings: in the sentence below, `plot()` joins what the other
+three join with `+`. Here is one sentence from the chapter [A first
 plot](first-plot.qmd), written in all four:
 
 ```r
@@ -77,47 +85,42 @@ plot(data(gapminder_2007), point, x(col.gdp), y(col.life), color(col.continent))
 
 All four draw the same plot, byte for byte.
 
-## One goal left {#one-goal-left}
-
-Those four spellings are finished work. One thing this project planned to do is
-not finished, and it is written down here so you can check later whether the
-project did it. Half of it already works: the engine itself runs inside the
-page, which is how a 3-D plot turns when you drag it in the web edition. The
-other half is making every example in this book editable on the page. You could
-then change `color(continent)` to `shape(continent)` and watch the plot redraw.
-This book is ready for editable examples, because no plot in it is a
-screenshot: the engine draws every one from its specification.
-
 ## Writing quickly is not writing well {#writing-quickly-is-not-writing-well}
 
-Both claims of 1446 are about the letters: how fast they can be learned, and
-what they can write. Neither says how well anyone will write with them.
+Look again at the two claims of 1446. Both are about the letters: how fast
+they can be learned, and what they can write. Neither says how well anyone
+will write with them.
 
-I think Hangeul (한글) is the best writing system in the world. I should admit
-that I may be biased, because it is the alphabet I write with. Most people
-agree that it is quick to learn, to read and to write.
+I think Hangeul is the best writing system in the world. I should admit that I
+may be biased, because it is the alphabet I write with. Many people who have
+learned it agree that it is quick to learn, to read and to write.
 
-Writing quickly is not the same as writing well. Good writing cannot be learned
-quickly: you read good writing, and you practice. Visualization is no
-different. This tool is new and still has problems, but I hope it is already a
-good tool to practice with.
+Writing quickly is not the same as writing well. Good writing cannot be
+learned quickly: you read good writing, and you practice. Visualization is no
+different. The engine checks only that a sentence is well formed.
+[Law 8](design-laws.qmd#law-8-pronounceable-usable) leaves the rest to you:
+whether the plot helps a reader is your judgment. This tool is new and still
+has problems, but I hope it is already a good tool to practice with.
 
-In 1446 too, making a writing system and writing with it were separate tasks.
-King Sejong made the alphabet. Other people wrote most of the
-books that used it. I designed gog, but I am not a great author of plots. What
-I do have is many years as a user of visualization tools, watching and
-listening and reading. The design comes from that experience, and the result is
-a tool that is easy to learn and easy to use.
+Making a writing system and writing with it are separate tasks. King Sejong
+made the alphabet, and other people wrote most of the books that used it. It is
+the same with gog: I designed it, but I do not draw great plots myself. What I
+do have is many years as a user of visualization tools, watching how others
+use them, listening to their questions and reading their work. The design
+comes from that experience. Whether the result is easy to learn and easy to
+use is what your ten days will show.
 
-I hope you do good work with it.
+The grammar sets the rules. What you make with them is yours. I hope you do
+good work with it.
 
 ## The gap {#the-gap}
 
 A specification is a sentence written before the picture exists. Between
 writing it and the moment the engine shows you what you said, there is a gap,
 and everyone who writes a specification waits in it. The package is `gog`. The
-state you are in while you wait is *agog*: eager to see what comes next. I hope
-the book kept you agog.
+state you are in while you wait is *agog*: eager to see what comes next. By
+now you know the two things that can come next: the plot you described, or a
+refusal that tells you what to write instead. I hope the book kept you agog.
 
 :::: {.content-visible when-format="html"}
 ::: {.gog-slogan .gog-slogan-close}
