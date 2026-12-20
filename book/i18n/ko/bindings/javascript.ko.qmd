@@ -1,5 +1,5 @@
 ---
-gog-translation: {lang: ko, source: bindings/javascript.qmd, commit: 6845b31a}
+gog-translation: {lang: ko, source: bindings/javascript.qmd, commit: fc9f14ed}
 ---
 
 # JavaScript
@@ -407,4 +407,4 @@ gog는 엔진을 다음 네 곳에서 이 순서대로 찾습니다. 첫째는 `
 
 ## 다음에 배울 내용 {#what-comes-next}
 
-제6부의 네 장은 모두 문장을 적는 방법을 다루며, 어느 장에서도 문장의 뜻은 달라지지 않습니다. [맺음말](../afterword.qmd) 장에서는 여러분이 열흘 동안 해 볼 과제와, 이 프로젝트에 아직 남은 목표 하나를 이야기하며 책을 마칩니다.
+제6부의 네 장은 모두 문장을 적는 방법을 다루며, 어느 장에서도 문장의 뜻은 달라지지 않습니다. [맺음말](../afterword.qmd) 장에서는 여러분에게 열흘 동안 해 볼 과제를 내며 책을 마칩니다.
