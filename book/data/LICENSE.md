@@ -76,7 +76,10 @@ expectancy. `eras` is the same for 1957 and for 2007, one copy per year.
 The `gapminder` package is released under **CC0 1.0**, a public domain
 dedication, so no permission or attribution is required. It is credited anyway:
 the package is by Jennifer Bryan, and the underlying figures are the Gapminder
-Foundation's — <https://www.gapminder.org/data/>.
+Foundation's — <https://www.gapminder.org/data/>. The Foundation releases its own
+material under the Creative Commons Attribution 4.0 license and asks for this
+credit, which is given here and in the book: *Based on free material from
+GAPMINDER.ORG, CC-BY LICENSE.*
 
 ## Derived from R's `datasets` package and HistData — GPL-2 | GPL-3
 

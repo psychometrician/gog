@@ -601,3 +601,114 @@
   year      = {1769},
   note      = {Blayney's standardized text of the Authorized Version, first printed in 1611}
 }
+
+
+@misc{gapminder-data,
+  author       = {{Gapminder Foundation}},
+  title        = {Gapminder Data},
+  howpublished = {Free material under the Creative Commons Attribution 4.0 license},
+  url          = {https://www.gapminder.org/data/},
+  urldate      = {2026-12-20},
+  note         = {The figures behind the gapminder tables. The credit the Foundation asks for: ``Based on free material from GAPMINDER.ORG, CC-BY LICENSE''}
+}
+
+@misc{friendly2026histdata,
+  author       = {Friendly, Michael and Dray, St\'{e}phane and Li, Peter and Bellhouse, David},
+  title        = {{HistData}: Data Sets from the History of Statistics and Data Visualization},
+  year         = {2026},
+  howpublished = {R package version 1.1.1, published 5 October 2026},
+  url          = {https://CRAN.R-project.org/package=HistData},
+  note         = {Its \texttt{Nightingale} table, transcribed from her 1858 diagram by Pearson and Short (2007), is the book's \texttt{nightingale}}
+}
+
+@misc{therneau2026survival,
+  author       = {Therneau, Terry M.},
+  title        = {A Package for Survival Analysis in {R}},
+  year         = {2026},
+  howpublished = {R package version 3.8-13, published 23 November 2026},
+  url          = {https://CRAN.R-project.org/package=survival},
+  note         = {The citation the package itself returns from \texttt{citation("survival")}. Its \texttt{lung} table is the source of \texttt{lung\_survival} and \texttt{lung\_at\_risk}}
+}
+
+@article{loprinzi1994,
+  author  = {Loprinzi, Charles L. and Laurie, John A. and Wieand, H. Sam and Krook, James E. and Novotny, Paul J. and Kugler, John W. and Bartel, Joan and Law, Marlys and Bateman, Marilyn and Klatt, Nancy E. and others},
+  title   = {Prospective Evaluation of Prognostic Variables from Patient-Completed Questionnaires},
+  journal = {Journal of Clinical Oncology},
+  volume  = {12},
+  number  = {3},
+  pages   = {601--607},
+  year    = {1994},
+  doi     = {10.1200/JCO.1994.12.3.601},
+  note    = {For the North Central Cancer Treatment Group. The study the \texttt{lung} table comes from, as the survival package's help page states}
+}
+
+@dataset{naturalearth2022countries,
+  author    = {{Natural Earth}},
+  title     = {Admin 0 -- Countries, 1:110 Million Scale},
+  version   = {5.1.1},
+  year      = {2022},
+  url       = {https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/},
+  note      = {Public domain. The source of \texttt{world\_borders}}
+}
+
+@article{knapp2010ibtracs,
+  author  = {Knapp, Kenneth R. and Kruk, Michael C. and Levinson, David H. and Diamond, Howard J. and Neumann, Charles J.},
+  title   = {The {International Best Track Archive for Climate Stewardship} ({IBTrACS}): Unifying Tropical Cyclone Data},
+  journal = {Bulletin of the American Meteorological Society},
+  volume  = {91},
+  number  = {3},
+  pages   = {363--376},
+  year    = {2010},
+  doi     = {10.1175/2009BAMS2755.1},
+  note    = {The paper NOAA asks IBTrACS users to cite, beside the data set}
+}
+
+@dataset{gahtan2024ibtracs,
+  author    = {Gahtan, Jennifer and Knapp, Kenneth R. and Schreck, III, Carl J. and Diamond, Howard J. and Kossin, James P. and Kruk, Michael C.},
+  title     = {{International Best Track Archive for Climate Stewardship} ({IBTrACS}) Project, Version 4.01},
+  publisher = {NOAA National Centers for Environmental Information},
+  year      = {2024},
+  doi       = {10.25921/82ty-9e16},
+  note      = {The citation NCEI's landing page gives. The source of \texttt{cyclones} and \texttt{storm\_seasons}, from the file of storms since 1980}
+}
+
+@dataset{usgs2017comcat,
+  author    = {{U.S. Geological Survey, Earthquake Hazards Program}},
+  title     = {{Advanced National Seismic System} ({ANSS}) {Comprehensive Catalog} of Earthquake Events and Products},
+  publisher = {U.S. Geological Survey},
+  year      = {2017},
+  doi       = {10.5066/F7MS3QZH},
+  note      = {The source of \texttt{quakes\_2011}}
+}
+
+@dataset{census2024boundaries,
+  author    = {{U.S. Census Bureau}},
+  title     = {2023 Cartographic Boundary Files: Counties, 1:20,000,000},
+  year      = {2024},
+  url       = {https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html},
+  note      = {The county outlines of \texttt{us\_counties} and \texttt{ohio\_turnout}}
+}
+
+@dataset{census2024saipe,
+  author    = {{U.S. Census Bureau}},
+  title     = {{Small Area Income and Poverty Estimates} ({SAIPE}): 2023 State and County Estimates},
+  year      = {2024},
+  url       = {https://www.census.gov/programs-surveys/saipe.html},
+  note      = {Released December 2024. The \texttt{poverty} column of \texttt{us\_counties}}
+}
+
+@dataset{census2026cvap,
+  author    = {{U.S. Census Bureau}},
+  title     = {Citizen Voting Age Population by Race and Ethnicity: Special Tabulations from the {American Community Survey}, 2012--2016, 2016--2020 and 2020--2024},
+  date      = {2018/2026},
+  url       = {https://www.census.gov/programs-surveys/decennial-census/about/voting-rights/cvap.html},
+  note      = {Three releases, the last in January 2026. The denominator of \texttt{ohio\_turnout}}
+}
+
+@dataset{eac2026eavs,
+  author    = {{U.S. Election Assistance Commission}},
+  title     = {{Election Administration and Voting Survey} ({EAVS}): 2016, 2020 and 2024 Public Release Data},
+  date      = {2023/2026},
+  url       = {https://www.eac.gov/research-and-data/datasets-codebooks-and-surveys},
+  note      = {The 2016 (version 1.1) and 2020 (version 1.2) files as re-released in December 2023, and the 2024 file (version 2) of February 2026. The ballots counted in \texttt{ohio\_turnout}}
+}
