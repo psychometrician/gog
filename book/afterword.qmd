@@ -31,16 +31,16 @@ grammar's mistakes are found.
 
 The second claim was about what the letters could write: any sound at all. gog
 has the same goal for plots, but it does not promise that every plot is
-possible. The kernel you learned is its whole vocabulary. Every word in it
-draws in some sentence, but not every *pair* of words draws together. The
-[Combinations](combinations.qmd) appendix shows which pairs draw and which are
-refused.
+possible. The kernel you learned is its whole vocabulary. Every word in it is
+part of some sentence that draws, but not every *pair* of words draws
+together. The [Combinations](combinations.qmd) appendix shows which pairs draw
+and which are refused.
 
-Those refusals are the other half of the second claim. The letters that could
-write the cry of a crane could not write ㄱㄴ (*g* then *n*). The preface's
+The second claim has another side. The letters that could write the cry of a
+crane could not write ㄱㄴ (*g* then *n*). The preface's
 section [What the grammar refuses](index.qmd#what-the-grammar-refuses) showed
-that these are one fact, not two. gog's refusals rest on the same rule: *no
-exceptions*. gog never adds an exception to make a refused pair draw, so a
+that these are one fact, not two. gog's refusals rest on the rule Hangeul
+follows: *no exceptions*. gog never adds an exception to make a refused pair draw, so a
 rule you learned on one mark holds on every mark. That is what lets you read a
 sentence you have never seen.
 
@@ -107,8 +107,8 @@ made the alphabet, and other people wrote most of the books that used it. It is
 the same with gog: I designed it, but I do not draw great plots myself. What I
 do have is many years as a user of visualization tools, watching how others
 use them, listening to their questions and reading their work. The design
-comes from that experience. Whether the result is easy to learn and easy to
-use is what your ten days will show.
+comes from that experience. You will find out in your ten days whether the
+result is easy to learn and easy to use.
 
 The grammar sets the rules. What you make with them is yours. I hope you do
 good work with it.
