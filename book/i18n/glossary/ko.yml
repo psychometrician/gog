@@ -1305,6 +1305,13 @@ gloss:
   - {en: "each pair of values of two columns / one line for each cause in each year", ko: "두 열의 값이 이루는 짝마다 / 원인과 해의 짝마다", status: draft, note: "channels.ko; 짝 as parts.ko and cookbook/groups.ko write it (도시와 교통수단의 짝마다, 대륙과 연도의 짝마다), which also avoids a double distributive (원인마다 해마다)"}
   - {en: "add a column whose values combine the two (such as `Disease 1854-55`)", ko: "데이터에 열을 하나 덧붙여 두 열의 값을 이어 붙인 값을 넣다", status: draft, note: "channels.ko and phrasebook.ko; 덧붙이다, not 더하다, beside `sum` (the zone ruling on added columns); 이어 붙이다, not 합치다, which reads as adding up"}
   - {en: "the solid line / the dashed line (a stroke's pattern, read off the legend)", ko: "실선 / 점선", status: draft, note: "channels.ko: 파란 실선, 파란 점선; 점선 is the pattern entry's word for a dashed look, and 실선 is how the edition already writes solid"}
+  # cookbook/three-or-more.ko, the new opening and two recipes (2026-12-20, translator-ko then editor-ko)
+  - {en: "Which dot is which? / Where are the same rows in another plot? (three-or-more.ko headings)", ko: "## 각 점은 어느 행을 나타낼까요? / ## 다른 그래프에서는 같은 행이 어디에 있을까요?", status: draft, avoid: ["각 점은 어느 행을 그린 것일까요?", "어느 점이 어느 나라일까요?"], note: "a dot represents a row (the 'a dot is not the country' ruling); general, like 각 행은 어느 집단에 속할까요?"}
+  - {en: "table link texts: Color and size / Which dot is which? / Two linked plots / Route", ko: "[color와 size] / [각 점은 어느 행을 나타낼까요?] / [서로 이은 두 그래프] / [경로]", status: draft, avoid: ["선택을 함께 쓰는 두 그래프"], note: "a link text can be a term's first use: 선택 and 브러시 are glossed later, in the recipe"}
+  - {en: "the card a web page shows when the pointer rests on a mark", ko: "웹 페이지에서는 마크 위에 포인터를 올리면 카드(card)가 나타납니다", status: draft, note: "three-or-more.ko's opening; selection.ko's 카드"}
+  - {en: "a name for each row (a table cell)", ko: "행마다 붙은 이름", status: draft}
+  - {en: "draw A against B (A on y)", ko: "B에 따른 A", status: draft, note: "the order the plot shows: 1인당 GDP(gdp)에 따른 기대수명(life)"}
+  - {en: "gives the text layer a table of its own", ko: "글자 레이어는 점과 다른 데이터로 그려집니다", status: draft}
 never:
   - {pattern: "호스트 언어", write: "gog와 함께 쓰는 언어 (in running prose; the part title is 언어별 패키지)", why: "the author's 2026-11-01 ruling, gog와 함께 쓰는 프로그래밍 언어; it lived only in the gloss note, so a 2026-11-25 brief wrote it into a new row and verify passed"}
   - {pattern: "밀도 지도|2차원 (밀도|분포)", write: "이변량 밀도 (a field); 이변량 분포 for a two-dimensional distribution", why: "the author, 2026-11-04: field is not map, and 2차원 reads as wrong beside the 3-D surface"}
