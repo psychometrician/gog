@@ -16,9 +16,9 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   card on these plots, so `data(gapminder_2007) + point * jitter +
   x(continent) + y(life) + card(country)` shows the country of each point. On a
   brushed plot, a click on a dodged or stacked bar leaves a stamp: the bar's
-  values stay on the plot. A saved SVG or PNG file is unchanged, and a brush on
-  a layer that `jitter`, `repel` or a swarm (`point * dodge`) moves is still
-  refused.
+  values stay on the plot. A saved SVG or PNG file is unchanged. A brush is
+  still refused on a layer that `jitter` or a swarm (`point * dodge`) moves.
+  Beside a brush, a layer that `repel` moves is still drawn whole, with a note.
 - **The book has a matplotlib and seaborn phrasebook.** A new appendix gives
   the gog sentence, in Python, for the matplotlib, seaborn, seaborn.objects and
   pandas calls you already write. It also says what behaves differently:
