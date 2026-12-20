@@ -595,7 +595,7 @@ After the six parts, eight appendices follow:
 - [The ggplot2 phrasebook](phrasebook.qmd): ggplot2 translated into gog.
 - [The matplotlib and seaborn phrasebook](phrasebook-matplotlib.qmd):
   matplotlib, seaborn and pandas translated into gog.
-- [Coverage, both directions](coverage.qmd): what gog and ggplot2 each draw that
+- [Coverage compared with ggplot2](coverage.qmd): what gog and ggplot2 each draw that
   the other does not.
 - [Coverage compared with matplotlib and seaborn](coverage-matplotlib.qmd): the
   same comparison for matplotlib, seaborn and pandas. It is the last appendix in

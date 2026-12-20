@@ -9,7 +9,7 @@ matplotlib or seaborn, read the appendix [The matplotlib and seaborn
 phrasebook](phrasebook-matplotlib.qmd) instead.
 
 The translations assume gog can draw the plot you want. To find out whether it
-can, read the appendix [Coverage, both directions](coverage.qmd). It compares
+can, read the appendix [Coverage compared with ggplot2](coverage.qmd). It compares
 ggplot2's whole reference index with gog's [kernel](grammar.qmd#the-kernel), in
 both directions: what gog draws that ggplot2 does not, and what ggplot2 draws that
 gog does not.
@@ -187,5 +187,5 @@ The words translate, but six things work differently in gog.
   runs the refused sentence and prints the message you get.
 
 If a call you use is in none of these tables, the
-appendix [Coverage, both directions](coverage.qmd) says whether gog draws that
+appendix [Coverage compared with ggplot2](coverage.qmd) says whether gog draws that
 plot at all.

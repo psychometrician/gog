@@ -175,7 +175,7 @@ listed plots with a different mark, transform or setting. Ask what question the
 chart answers, and start from the [cookbook](parts/cookbook.qmd). If the name
 is one of ggplot2's function names, the appendix [The ggplot2
 phrasebook](phrasebook.qmd) gives the gog sentence for each call. The
-appendix [Coverage, both directions](coverage.qmd) says which of those plots gog
+appendix [Coverage compared with ggplot2](coverage.qmd) says which of those plots gog
 draws at all. Each plot that gog does not draw is in one of four
 groups there: refused, the host language's job, missing with the direction
 settled, and not decided either way.

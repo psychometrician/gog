@@ -1,4 +1,4 @@
-# Coverage, both directions
+# Coverage compared with ggplot2
 
 ```{r}
 #| include: false
