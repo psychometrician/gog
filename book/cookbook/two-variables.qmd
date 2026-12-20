@@ -52,8 +52,9 @@ The first scatterplot in this chapter has one dot for each of 142 countries.
 The dots show that life expectancy rises with GDP per person. Among the 66
 countries below $5,000 of GDP per person, though, life expectancy spreads from
 40 to 74 years. In that part of the plot the trend is hard to see. You want the trend, and you still want every
-country on the page. Layering a line over the points gives you both. `+` puts
-both marks in one panel, and `* smooth` fits one curve through all the points:
+country on the page. Layering a trend line over the points gives you both. `+`
+puts the points and the trend line in one panel. In `line * smooth`, the `line`
+mark draws a curve that the `smooth` transform fits to all the points:
 
 ```{r}
 data(gapminder_2007) + x(gdp) + y(life) +
@@ -67,8 +68,11 @@ also a line derived by smooth."*
 The curve rises steeply on the left and much more slowly on the right. More
 than half of its rise happens below $10,000 of GDP per person. At the far right,
 the curve falls a little, by about one and a half years. This fall may not be
-real. A smooth curve is least reliable at the edge of the data, where there are
-few points.
+real. A smooth curve is least reliable at the edge of the data. Each part of the
+curve is fitted mostly to the points nearest to it, and the edge has few. Here
+only 5 countries have more than $40,000 of GDP per person, so one or two of them
+can move the end of the curve. Without Kuwait and the United States, the fall is
+about half as large.
 
 The positions are written before any mark, so both layers share them. `color` is
 written after `point`, so only the points are split into one group per
@@ -142,6 +146,42 @@ Cells also make a smaller file: about 17 KB for the plot above, against about
 140 KB for the 1,704 points of `gm_all`.
 [`save_png()`](../utilities.qmd#save_png) refuses a plot of more than a million
 shapes, and its message suggests `zone * bin` in place of `point`.
+
+A shade is harder to read exactly than a length, so the same counts can also be
+drawn as heights. Write `bar` in place of `zone` and add `space()`, and each cell
+becomes a bar in the cube, as tall as its count. A bar shows its count by its
+height, so every bar has one color unless you ask for more. `color(count)` names
+the [column `bin` writes](../transforms.qmd#the-column-each-transform-writes) and
+colors each bar by its count, as the heatmap colors its cells:
+
+```{r}
+data(gm_all) + bar * bin + x(gdp, scale = "log") + y(life) + color(count) +
+  space()
+```
+
+*"Given all the gapminder years: bars derived by bin, x is gdp on a log scale, y
+is life, color by count, in the cube."*
+
+The tallest bars are in the place from about $5,000 to $15,000, and the tallest
+holds 108 rows. The bars near $1,000 reach only 58 rows, about half as tall. A
+tall bar can hide a short one behind it, so turn the cube to see them all. In
+the web edition you can drag the cube.
+
+From straight above, no bar hides another. You see only the tops, so the colors
+carry the counts. `turn = -90` puts `gdp` across the page and `life` up the
+page, as on the heatmap:
+
+```{r}
+data(gm_all) + bar * bin + x(gdp, scale = "log") + y(life) + color(count) +
+  space(turn = -90, tilt = 90)
+```
+
+*"Given all the gapminder years: bars derived by bin, x is gdp on a log scale, y
+is life, color by count, in the cube, turned -90, tilted 90."*
+
+The cells and their colors are the heatmap's. From above, the 3-D histogram is
+the heatmap, and the heights are what it adds. Owning chapter:
+[Space](../space.qmd#the-3-d-histogram).
 
 For a table of about 2,000 rows, such as `gm_all`, partly transparent points
 also show where the rows are dense. Every row is still drawn, and where many
@@ -274,6 +314,22 @@ data(gapminder_2007) + point * jitter + x(continent) + y(life) + style(opacity =
 Africa's 52 dots now spread across its slot, and 40 of them are below 60 years.
 Oceania's slot holds only two dots, so its mean of 81 years in the `bar * mean`
 plot is the mean of two countries.
+
+`* dodge` sets the dots apart in a different way. It moves each dot sideways
+only as far as it must to touch no other dot. No dot covers another, so the plot
+needs no `opacity`. Where many countries have close values, the dots spread
+wide:
+
+```{r}
+data(gapminder_2007) + point * dodge + x(continent) + y(life)
+```
+
+*"Given gapminder 2007: points derived by dodge, x is continent, y is life."*
+
+This plot is a **beeswarm**. The width of each group shows where its countries
+are dense. All 30 of Europe's dots lie between 71 and 82 years, so they form a
+short, wide group. Africa's 52 dots run from 39 to 76 years in a long, narrow
+group.
 
 **One atom away.** Swap the positions, and the continents' names are listed
 down the `y` axis. There each name is written level, while long names on `x` are
