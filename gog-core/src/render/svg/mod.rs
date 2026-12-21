@@ -30,7 +30,7 @@ use crate::render::legend::{
     LEGEND_PADDING, LEGEND_PLOT_GAP,
 };
 use crate::render::palette::{build_color_maps, build_ramps};
-use crate::render::text::{esc, estimate_cap_height, estimate_text_width};
+use crate::render::text::{esc, estimate_cap_height, estimate_text_width, line_pitch, wrap_words};
 
 mod axes;
 mod chrome;
@@ -3749,16 +3749,15 @@ impl SvgRenderer {
         // lists and the angle is the same question every time. The legend's
         // width and the page's fit are open as well, for the one question asked
         // before the layout is settled: whether the legend fits at all (below).
+        // How many lines the title, subtitle and caption are set on, so the
+        // layout keeps a band for each (`head_lines`).
+        let heads = self.head_lines(spec).heads();
         let grid_with = |xt: &TickSpec, yt: &TickSpec, angle: Option<f64>, legend: LegendRoom, fit: Fit|
             PanelGrid::compute(
                 self.width, self.height,
                 (self.font_sm, self.font_md, self.font_lg),
                 xt, yt, grid_xl, grid_yl,
-                Heads {
-                    title: spec.title.is_some(),
-                    subtitle: spec.subtitle.is_some(),
-                    caption: spec.caption.is_some(),
-                },
+                heads,
                 legend,
                 // Cloned because `panel_levels` borrows both, and each panel now
                 // states its own level when it writes itself out, which is after
@@ -3809,7 +3808,7 @@ impl SvgRenderer {
         // down to line it up with another can still leave one out as it is
         // drawn, under the same note.
         let floor = self.height - LEGEND_PADDING
-            - if spec.caption.is_some() { caption_band(self.font_sm) } else { 0.0 };
+            - caption_band(self.font_sm, heads.caption);
         let (legends, room) = match legends.is_empty() || side.across() {
             true => (legends, room),
             false => {

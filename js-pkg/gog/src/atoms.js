@@ -5188,6 +5188,9 @@ function textValue(value, atom) {
 /**
  * Set the plot's title.
  *
+ * A title wider than the plot is written on two or more lines, broken between
+ * words.
+ *
  * @param {string} value The title.
  * @returns {Atom} The text, to write into `plot()`.
  *
@@ -5211,7 +5214,8 @@ export function title(value) {
  * Set a subtitle, a second line under the title.
  *
  * Smaller and lighter than the title: what the plot shows, or the period its
- * numbers cover, so that the title can stay short.
+ * numbers cover, so that the title can stay short. A subtitle wider than the
+ * plot is written on two or more lines, broken between words.
  *
  * @param {string} value The subtitle.
  * @returns {Atom} The text, to write into `plot()`.
@@ -5237,7 +5241,8 @@ export function subtitle(value) {
  * Set a caption, a small line at the bottom of the plot.
  *
  * It is lined up with the left side of the panel: the source of the numbers, as
- * a printed figure carries one.
+ * a printed figure carries one. A caption wider than the plot is written on two
+ * or more lines, broken between words.
  *
  * A whisker or a band looks the same whether it shows a confidence interval, a
  * standard deviation or a standard error. So when a plot has no caption and

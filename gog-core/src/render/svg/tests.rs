@@ -15568,6 +15568,63 @@ fn a_measured_color_lands_per_face_where_a_region_would_need_a_gradient() {
 }
 
 #[test]
+fn a_title_or_caption_wider_than_the_canvas_wraps_and_the_panel_makes_room() {
+    // Ruled 2026-12-21: gog writes captions itself ("95% confidence interval
+    // of the mean"), and four plots across at 800px cut that one at the cell's
+    // edge. Words that do not fit are set on more lines, inside one <text>, and
+    // the panel gives up a line pitch for each line more.
+    let data = HashMap::from([("t".to_string(), grid_frame(4, 4))]);
+    let title = "Life expectancy rises with income in every continent";
+    let caption = "Data: Gapminder, 2007. Life expectancy at birth, in years.";
+    let short = PlotSpec::new().data("t").x("x").y("y").layer(Layer::new(Mark::Point))
+        .title("Life").caption("Data");
+    let long = short.clone().title(title).caption(caption);
+    let draw = |spec: &PlotSpec| SvgRenderer::for_theme(&spec.theme.resolved(), 300.0, 300.0)
+        .render(spec, &data);
+    let (svg, svg_short) = (draw(&long), draw(&short));
+
+    let spans = |svg: &str, font: &str| -> Vec<(f64, f64, String)> {
+        let line = svg.lines()
+            .find(|l| l.contains("<tspan") && l.contains(&format!(r#"font-size="{font}""#)))
+            .unwrap_or_else(|| panic!("no wrapped text at {font}px in:\n{svg}"));
+        line.split("<tspan ").skip(1).map(|t| {
+            let attr = |n: &str| -> f64 {
+                t.split(&format!(r#"{n}=""#)).nth(1).and_then(|r| r.split('"').next())
+                    .and_then(|v| v.parse().ok()).unwrap()
+            };
+            let words = t.split('>').nth(1).unwrap().split('<').next().unwrap().to_string();
+            (attr("x"), attr("y"), words)
+        }).collect()
+    };
+    for (font, words, anchor_mid) in [("16", title, true), ("11", caption, false)] {
+        let lines = spans(&svg, font);
+        assert!(lines.len() >= 2, "{words} on one line: {lines:?}");
+        assert_eq!(lines.iter().map(|l| l.2.as_str()).collect::<Vec<_>>().join(" "), words);
+        for (x, _, w) in &lines {
+            let width = crate::render::text::estimate_text_width(w, font.parse().unwrap());
+            let (lo, hi) = if anchor_mid { (x - width / 2.0, x + width / 2.0) } else { (*x, x + width) };
+            assert!(lo >= 0.0 && hi <= 300.0, "{w:?} runs from {lo:.1} to {hi:.1}");
+        }
+        // One edge or one center for the block, a line pitch apart.
+        assert!(lines.windows(2).all(|p| p[0].0 == p[1].0 && (p[1].1 - p[0].1 - 1.2 * font.parse::<f64>().unwrap()).abs() < 0.01));
+    }
+    // The caption's last line keeps the foot of the canvas.
+    assert!((spans(&svg, "11").last().unwrap().1 - 292.0).abs() < 0.01);
+
+    // The panel gave up the room, at the top for the title and at the foot for
+    // the caption, and nothing is drawn where the words are.
+    let (_, top, _, h) = panel_rect(&svg);
+    let (_, top_short, _, h_short) = panel_rect(&svg_short);
+    assert!(top > top_short + 10.0, "the title's second line came out of the panel: {top_short} -> {top}");
+    assert!(top + h < top_short + h_short - 5.0, "the caption's second line came out of the panel");
+    let title_last = spans(&svg, "16").last().unwrap().1;
+    assert!(title_last < top, "the title's last line {title_last} sits above the panel {top}");
+
+    // Words that fit are drawn as before: one <text>, no <tspan>.
+    assert!(!svg_short.contains("<tspan"));
+}
+
+#[test]
 fn a_long_title_is_held_inside_the_canvas_rather_than_clipped() {
     // A title centers on the **panel**, which is the thing it names, and a
     // legend pushes that center left. At full width there is room to spare, so

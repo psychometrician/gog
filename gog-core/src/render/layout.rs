@@ -14,29 +14,42 @@
 //! That identity is what keeps every existing plot byte-for-byte stable and
 //! is pinned by the tests below.
 
-use super::text::{estimate_cap_height, estimate_text_width};
+use super::text::{estimate_cap_height, estimate_text_width, line_pitch};
 use super::ticks::TickSpec;
 use super::Layout;
 
-/// The lines of words over and under a plot that each take a band of height:
-/// `title()` and `subtitle()` above the plot, `caption()` at its foot. The
-/// renderer draws them; the layout only keeps their room.
+/// The words over and under a plot that each take a band of height: `title()`
+/// and `subtitle()` above the plot, `caption()` at its foot. Each counts the
+/// lines it is set on, 0 when it is not written: words wider than the canvas
+/// wrap onto more lines (`text::wrap_words`), and each line more takes one line
+/// pitch more. The renderer draws them; the layout only keeps their room.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct Heads {
-    pub title: bool,
-    pub subtitle: bool,
-    pub caption: bool,
+    pub title: usize,
+    pub subtitle: usize,
+    pub caption: usize,
+}
+
+/// The lines after the first, in pixels.
+fn more_lines(lines: usize, font: f64) -> f64 {
+    lines.saturating_sub(1) as f64 * line_pitch(font)
+}
+
+/// The height a title takes over the plot: its letters, a gap, and a line pitch
+/// for each line after the first.
+pub(crate) fn title_band(font_lg: f64, lines: usize) -> f64 {
+    if lines == 0 { 0.0 } else { estimate_cap_height(font_lg) + 12.0 + more_lines(lines, font_lg) }
 }
 
 /// The height a subtitle takes under the title: its own letters and a gap.
-pub(crate) fn subtitle_band(font_md: f64) -> f64 {
-    estimate_cap_height(font_md) + 8.0
+pub(crate) fn subtitle_band(font_md: f64, lines: usize) -> f64 {
+    if lines == 0 { 0.0 } else { estimate_cap_height(font_md) + 8.0 + more_lines(lines, font_md) }
 }
 
 /// The height a caption takes at the foot of the plot: its own letters and a
 /// gap above them, so it does not touch what is drawn over it.
-pub(crate) fn caption_band(font_sm: f64) -> f64 {
-    estimate_cap_height(font_sm) + 10.0
+pub(crate) fn caption_band(font_sm: f64, lines: usize) -> f64 {
+    if lines == 0 { 0.0 } else { estimate_cap_height(font_sm) + 10.0 + more_lines(lines, font_sm) }
 }
 
 /// Space between adjacent panels, in px. Enough to separate, not to strand.
@@ -313,7 +326,6 @@ impl PanelGrid {
         let (font_sm, font_md, font_lg) = fonts;
         let tick_h = estimate_cap_height(font_sm);
         let label_h = estimate_cap_height(font_md);
-        let title_h = estimate_cap_height(font_lg);
 
         let y_tick_w = y_ticks
             .labels
@@ -323,8 +335,8 @@ impl PanelGrid {
 
         let y_label_band = !y_label.is_empty();
         let pad_top = 16.0
-            + if heads.title { title_h + 12.0 } else { 0.0 }
-            + if heads.subtitle { subtitle_band(font_md) } else { 0.0 }
+            + title_band(font_lg, heads.title)
+            + subtitle_band(font_md, heads.subtitle)
             + legend.top
             + if y_label_band && !y_label_beside { label_h + 6.0 } else { 0.0 };
 
@@ -362,7 +374,7 @@ impl PanelGrid {
             + if !x_label.is_empty() { label_h + 8.0 } else { 0.0 }
             + if fit.draw_x_axis { 10.0 } else { given_up_foot }
             + legend.bottom
-            + if heads.caption { caption_band(font_sm) } else { 0.0 };
+            + caption_band(font_sm, heads.caption);
 
         // **An axis a page-mate draws costs no margin on this side** (2026-10-09),
         // beyond what the other axis's labels hang over it: the first x label is

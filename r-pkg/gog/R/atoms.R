@@ -4300,6 +4300,9 @@ theme <- function(preset = NULL, grid = NULL, ratio = NULL, tick_angle = NULL,
 }
 
 #' Set the plot title.
+#'
+#' A bold line above the plot. A title wider than the plot is written on two
+#' or more lines, broken between words.
 #' @param text  The title, as a character string.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
@@ -4328,7 +4331,8 @@ title <- function(text) {
 #' Set a subtitle, a second line under the title.
 #'
 #' It is smaller and lighter than the title. Use it for detail that would make
-#' the title too long, such as which years the numbers cover.
+#' the title too long, such as which years the numbers cover. A subtitle wider
+#' than the plot is written on two or more lines, broken between words.
 #' @param text  The subtitle, as a character string.
 #' @return A `gog_atom` added to a plot with `+`.
 #' @examples
@@ -4344,7 +4348,9 @@ subtitle <- function(text) {
 #' Set a caption, a line at the bottom of the plot.
 #'
 #' A small line at the bottom of the picture, lined up with the left side of
-#' the panel: the source of the numbers, as a printed figure carries one.
+#' the panel: the source of the numbers, as a printed figure carries one. A
+#' caption wider than the plot is written on two or more lines, broken
+#' between words.
 #'
 #' A whisker or a band looks the same whether it shows a confidence interval, a
 #' standard deviation or a standard error. So when a plot has no caption and

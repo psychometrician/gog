@@ -4668,6 +4668,9 @@ end
 
 Set the plot's title, the line of text above the plot.
 
+A title wider than the plot is written on two or more lines, broken between
+words.
+
 # Arguments
 - `value`: the title, as a string. Anything else is refused.
 
@@ -4690,7 +4693,8 @@ title(value) = Atom(:title, Dict{Symbol,Any}(:value => text_value(value, "title"
 Set a subtitle, a second line under the title.
 
 It is smaller and lighter than the title. Use it for detail that would make the
-title too long, such as which years the numbers cover.
+title too long, such as which years the numbers cover. A subtitle wider than the
+plot is written on two or more lines, broken between words.
 
 # Arguments
 - `value`: the subtitle, as a string. Anything else is refused.
@@ -4715,7 +4719,8 @@ subtitle(value) = Atom(:subtitle, Dict{Symbol,Any}(:value => text_value(value, "
 Set a caption, a small line at the bottom of the plot.
 
 It lines up with the left side of the panel, and it usually gives the source of
-the numbers, as a printed figure does.
+the numbers, as a printed figure does. A caption wider than the plot is written
+on two or more lines, broken between words.
 
 A whisker or a band looks the same whether it shows a confidence interval, a
 standard deviation or a standard error. So when a plot has no caption and

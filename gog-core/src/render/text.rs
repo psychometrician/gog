@@ -80,6 +80,74 @@ pub(crate) fn estimate_cap_height(font_size: f64) -> f64 {
     font_size * 0.72
 }
 
+/// The distance from one line's baseline to the next, for words set on more
+/// than one line.
+pub(crate) fn line_pitch(font_size: f64) -> f64 {
+    font_size * 1.2
+}
+
+/// The lines a title, subtitle or caption is set on, so that none is wider than
+/// `max` (ruled 2026-12-21). A line that fits is returned as written, so a plot
+/// whose words fit draws exactly as before. One that does not is broken between
+/// words, on as few lines as fit, and those lines are made as even as they can
+/// be: "95% confidence / interval of the mean" rather than "95% confidence
+/// interval of the / mean". A single word wider than `max` keeps a line of its
+/// own and runs over, since cutting a word would change what it says.
+pub(crate) fn wrap_words(text: &str, font_size: f64, max: f64) -> Vec<String> {
+    if estimate_text_width(text, font_size) <= max {
+        return vec![text.to_string()];
+    }
+    // A call written in the words, such as `density(places = 24)`, is kept
+    // whole: the spaces inside its parentheses are not places to break, so a
+    // line never ends at "density(places".
+    let mut words: Vec<String> = Vec::new();
+    let mut open = 0_i32;
+    for w in text.split_whitespace() {
+        match words.last_mut() {
+            Some(last) if open > 0 => { last.push(' '); last.push_str(w); }
+            _ => words.push(w.to_string()),
+        }
+        open += w.matches('(').count() as i32 - w.matches(')').count() as i32;
+        open = open.max(0);
+    }
+    if words.len() < 2 {
+        return vec![text.to_string()];
+    }
+    let space = estimate_text_width(" ", font_size);
+    let widths: Vec<f64> = words.iter().map(|w| estimate_text_width(w, font_size)).collect();
+    // Greedy: as many words on each line as fit in `limit`.
+    let breaks = |limit: f64| -> Vec<usize> {
+        let mut starts = vec![0];
+        let mut run = widths[0];
+        for i in 1..words.len() {
+            if run + space + widths[i] > limit {
+                starts.push(i);
+                run = widths[i];
+            } else {
+                run += space + widths[i];
+            }
+        }
+        starts
+    };
+    let lines = breaks(max).len();
+    // The narrowest limit that still needs no more lines: the greedy count only
+    // falls as the limit grows, so a bisection finds it.
+    let (mut lo, mut hi) = (widths.iter().cloned().fold(0.0_f64, f64::max), max.max(0.0));
+    if lo < hi {
+        for _ in 0..40 {
+            let mid = (lo + hi) / 2.0;
+            if breaks(mid).len() <= lines { hi = mid } else { lo = mid }
+        }
+    }
+    let starts = breaks(hi.max(lo));
+    let mut out = Vec::with_capacity(starts.len());
+    for (k, &at) in starts.iter().enumerate() {
+        let end = starts.get(k + 1).copied().unwrap_or(words.len());
+        out.push(words[at..end].join(" "));
+    }
+    out
+}
+
 // ---------------------------------------------------------------------------
 // Turned text
 // ---------------------------------------------------------------------------
@@ -100,5 +168,42 @@ pub(crate) fn turn_attr(turn: Option<f64>, cx: f64, cy: f64) -> String {
     match turn {
         Some(a) => format!(r#" transform="rotate({:.2} {cx:.2} {cy:.2})""#, -a),
         None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod wrap_tests {
+    use super::*;
+
+    #[test]
+    fn words_that_fit_keep_one_line_as_written() {
+        let t = "95%  confidence interval of the mean";
+        assert_eq!(wrap_words(t, 11.0, 400.0), vec![t.to_string()]);
+    }
+
+    #[test]
+    fn words_wider_than_the_room_wrap_into_even_lines() {
+        let t = "95% confidence interval of the mean";
+        let max = estimate_text_width(t, 11.0) * 0.7;
+        let lines = wrap_words(t, 11.0, max);
+        assert_eq!(lines, vec!["95% confidence".to_string(), "interval of the mean".to_string()]);
+        assert!(lines.iter().all(|l| estimate_text_width(l, 11.0) <= max));
+        // The words, in order, with nothing lost.
+        assert_eq!(lines.join(" "), t);
+    }
+
+    #[test]
+    fn a_call_in_the_words_is_not_broken_inside_its_parentheses() {
+        let t = "density, and density(places = 24) as points";
+        let lines = wrap_words(t, 16.0, estimate_text_width(t, 16.0) * 0.7);
+        assert!(lines.iter().any(|l| l.contains("density(places = 24)")), "{lines:?}");
+        assert_eq!(lines.join(" "), t);
+    }
+
+    #[test]
+    fn a_word_wider_than_the_room_keeps_a_line_of_its_own() {
+        let lines = wrap_words("a Llanfairpwllgwyngyll b", 11.0, 40.0);
+        assert_eq!(lines, vec!["a", "Llanfairpwllgwyngyll", "b"]);
+        assert_eq!(wrap_words("Llanfairpwllgwyngyll", 11.0, 40.0), vec!["Llanfairpwllgwyngyll"]);
     }
 }

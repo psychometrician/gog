@@ -14,7 +14,8 @@ A \code{gog_atom} added to a plot with \code{+}.
 }
 \description{
 It is smaller and lighter than the title. Use it for detail that would make
-the title too long, such as which years the numbers cover.
+the title too long, such as which years the numbers cover. A subtitle wider
+than the plot is written on two or more lines, broken between words.
 }
 \examples{
 p <- data(mtcars) + point + x(wt) + y(mpg) +

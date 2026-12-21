@@ -13,7 +13,8 @@ title(text)
 A \code{gog_atom} added to a plot with \code{+}.
 }
 \description{
-Set the plot title.
+A bold line above the plot. A title wider than the plot is written on two
+or more lines, broken between words.
 }
 \examples{
 p <- data(mtcars) + point + x(wt) + y(mpg) +

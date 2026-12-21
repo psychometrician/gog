@@ -60,6 +60,17 @@ CRAN-style repositories and PyPI, `GrammarOfGraphics` on Julia's General, and
   are still refused, and the message now says that without one they make a
   block.
 
+### Changed
+
+- **A long title, subtitle or caption is written on two or more lines.**
+  Before, a title, subtitle or caption wider than the plot went past the
+  plot's edges, and the words outside them were not shown. This happened most
+  in a row of plots side by side. Now it is broken between words, onto as few
+  lines as it needs. Each extra line makes the panel shorter by the height of
+  that line. Words inside parentheses, such as `density(places = 24)`, stay on
+  one line. A title, subtitle or caption that fits is drawn exactly as
+  before.
+
 ### Fixed
 
 - **A tall plot fits the page in a PDF made from R.** In an R Markdown or Quarto

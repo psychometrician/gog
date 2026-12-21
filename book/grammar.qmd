@@ -673,6 +673,23 @@ continent."*
 Each of the three makes the panel shorter by the height of its line. At the
 default size of 800 by 600 pixels, the three together take about 60 pixels.
 
+A title, subtitle or caption wider than the picture is broken between words
+and written on two or more lines. Each extra line makes the panel shorter by
+the height of that line. Here the same plot is drawn 360 by 400 pixels, and
+without its legend to leave room for the points. The title and the subtitle
+take two lines each:
+
+```{r}
+data(gapminder_2007) + point + x(gdp, scale = "log") + y(life) +
+  color(continent, legend = FALSE) +
+  title("People in richer countries live longer") +
+  subtitle("Life expectancy against GDP per person, 142 countries, 2007") +
+  caption("Source: Gapminder Foundation") + theme(width = 360, height = 400)
+```
+
+*"Given gapminder 2007: points, x is gdp on a log scale, y is life, color by
+continent, without a legend, with width 360 and height 400."*
+
 Some plots have a caption you did not write. A whisker looks the same
 whether `confidence`, `deviation` or `standard_error` computed it, so the
 picture alone cannot say which. gog writes what the whisker measures as the

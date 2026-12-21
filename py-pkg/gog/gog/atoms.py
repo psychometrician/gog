@@ -5477,7 +5477,8 @@ def title(text: str) -> Atom:
     """Set the plot's title.
 
     The title is drawn above the plot, in larger letters than any other text
-    on it.
+    on it. A title wider than the plot is written on two or more lines,
+    broken between words.
 
     Parameters
     ----------
@@ -5503,7 +5504,8 @@ def subtitle(text: str) -> Atom:
     """Set a subtitle, a second line under the title.
 
     It is smaller and lighter than the title. Use it for detail that would
-    make the title too long, such as which years the numbers cover.
+    make the title too long, such as which years the numbers cover. A subtitle
+    wider than the plot is written on two or more lines, broken between words.
 
     Parameters
     ----------
@@ -5530,7 +5532,9 @@ def caption(text: "str | bool") -> Atom:
     """Set a caption, a line at the bottom of the plot.
 
     A small line at the bottom of the picture, lined up with the left side of
-    the panel: the source of the numbers, as a printed figure carries one.
+    the panel: the source of the numbers, as a printed figure carries one. A
+    caption wider than the plot is written on two or more lines, broken
+    between words.
 
     A whisker or a band looks the same whether it shows a confidence interval, a
     standard deviation or a standard error. So when a plot has no caption and

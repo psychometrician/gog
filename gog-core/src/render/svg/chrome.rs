@@ -3,7 +3,66 @@
 
 use super::*;
 
+/// Breathing room between a line over or under the plot and the canvas edge,
+/// so a line held inside the canvas is not flush with it.
+const EDGE: f64 = 4.0;
+
+/// The title, subtitle and caption as the lines each is set on, an empty list
+/// for one not written.
+pub(super) struct HeadLines {
+    pub title: Vec<String>,
+    pub subtitle: Vec<String>,
+    pub caption: Vec<String>,
+}
+
+impl HeadLines {
+    pub(super) fn heads(&self) -> Heads {
+        Heads { title: self.title.len(), subtitle: self.subtitle.len(), caption: self.caption.len() }
+    }
+}
+
+/// One `<text>` holding `lines`: the bare words when there is one line, which
+/// is how every title that fits is drawn, and a `<tspan>` for each line
+/// otherwise, so a screen reader still meets one title rather than several.
+/// `y` is the last line's baseline; the lines above it go up one pitch each.
+fn lines_text(lines: &[String], x: f64, y: f64, font: f64, attrs: &str) -> String {
+    match lines {
+        [one] => format!(
+            r##"  <text x="{x:.2}" y="{y:.2}" {attrs}>{t}</text>"##, t = esc(one)
+        ),
+        _ => {
+            let pitch = line_pitch(font);
+            let top = y - pitch * (lines.len() - 1) as f64;
+            let spans: String = lines.iter().enumerate().map(|(i, t)| format!(
+                r#"<tspan x="{x:.2}" y="{ly:.2}">{t}</tspan>"#,
+                ly = top + pitch * i as f64, t = esc(t)
+            )).collect();
+            format!(r##"  <text x="{x:.2}" y="{y:.2}" {attrs}>{spans}</text>"##, y = top)
+        }
+    }
+}
+
 impl SvgRenderer {
+    /// The title, subtitle and caption set on lines no wider than the canvas
+    /// (ruled 2026-12-21). Words that fit keep one line and draw as before.
+    /// Wider ones wrap: before, they were held inside the canvas by nudging and
+    /// then cut by its edges, which a page's narrow cells did to gog's own
+    /// captions ("95% confidence interval of the me" four plots across).
+    /// The layout reserves a line pitch for each line more, so the panel gives
+    /// up the height.
+    pub(super) fn head_lines(&self, spec: &PlotSpec) -> HeadLines {
+        let max = self.width - 2.0 * EDGE;
+        let set = |text: &Option<String>, font: f64| match text {
+            Some(t) => wrap_words(t, font, max),
+            None => Vec::new(),
+        };
+        HeadLines {
+            title: set(&spec.title, self.font_lg),
+            subtitle: set(&spec.subtitle, self.font_md),
+            caption: set(&spec.caption, self.font_sm),
+        }
+    }
+
     // -----------------------------------------------------------------------
     // SVG structure
     // -----------------------------------------------------------------------
@@ -442,9 +501,16 @@ impl SvgRenderer {
         // "Turned: the same sheet from the west" lost its first letter. Nudging
         // beats clipping, and it only ever moves a title that would otherwise be
         // unreadable. The subtitle is placed by the same rule.
-        const EDGE: f64 = 4.0; // breathing room, so a nudged line is not flush
-        let centered = |text: &str, font: f64| -> f64 {
-            let half = estimate_text_width(text, font) / 2.0;
+        //
+        // A line wider than the canvas is wrapped first (`head_lines`), so this
+        // nudge only ever moves lines that fit. Lines set on more than one line
+        // share one center, the widest line's, so they stay one block.
+        let heads = self.head_lines(spec);
+        let widest = |lines: &[String], font: f64| -> f64 {
+            lines.iter().map(|t| estimate_text_width(t, font)).fold(0.0_f64, f64::max)
+        };
+        let centered = |lines: &[String], font: f64| -> f64 {
+            let half = widest(lines, font) / 2.0;
             let lo = half + EDGE;
             // `max(lo)` so a line wider than the whole canvas still centers rather
             // than inverting the range: it overflows both sides evenly, which reads
@@ -454,37 +520,43 @@ impl SvgRenderer {
         // A y name that has moved beside its axis is no longer above the panel,
         // so the lines over the plot stop making room for it.
         let above = l.y0 + drop - y_name_above(y_label, &spec.theme, self.font_md) - legend.top;
-        let sub_band = if spec.subtitle.is_some() { subtitle_band(self.font_md) } else { 0.0 };
-        if let Some(title) = &spec.title {
+        let sub_band = subtitle_band(self.font_md, heads.subtitle.len());
+        if !heads.title.is_empty() {
             let ty = above - sub_band - estimate_cap_height(self.font_lg) * 0.3 - 8.0;
-            writeln!(svg,
-                r##"  <text x="{cx:.2}" y="{ty:.2}" font-family="system-ui,sans-serif" font-size="{fs}" font-weight="600" fill="#0f0f19" text-anchor="middle">{title}</text>"##,
-                cx = centered(title, self.font_lg), fs = self.font_lg, title = esc(title)
-            ).unwrap();
+            let attrs = format!(
+                r##"font-family="system-ui,sans-serif" font-size="{fs}" font-weight="600" fill="#0f0f19" text-anchor="middle""##,
+                fs = self.font_lg
+            );
+            let cx = centered(&heads.title, self.font_lg);
+            writeln!(svg, "{}", lines_text(&heads.title, cx, ty, self.font_lg, &attrs)).unwrap();
         }
         // **The subtitle is a second, quieter line**: the middle size and the
         // legend's ink, and never the title's weight, so the title stays the one
         // bold line over the plot.
-        if let Some(subtitle) = &spec.subtitle {
+        if !heads.subtitle.is_empty() {
             let ty = above - estimate_cap_height(self.font_md) * 0.3 - 8.0;
-            writeln!(svg,
-                r##"  <text x="{cx:.2}" y="{ty:.2}" font-family="system-ui,sans-serif" font-size="{fs}" fill="#3c3c46" text-anchor="middle">{subtitle}</text>"##,
-                cx = centered(subtitle, self.font_md), fs = self.font_md, subtitle = esc(subtitle)
-            ).unwrap();
+            let attrs = format!(
+                r##"font-family="system-ui,sans-serif" font-size="{fs}" fill="#3c3c46" text-anchor="middle""##,
+                fs = self.font_md
+            );
+            let cx = centered(&heads.subtitle, self.font_md);
+            writeln!(svg, "{}", lines_text(&heads.subtitle, cx, ty, self.font_md, &attrs)).unwrap();
         }
         // **The caption sits at the foot of the canvas**, in the smallest size:
         // the source of the numbers, as a printed figure carries one. It starts at
         // the plot's left edge, so it reads as a note on the plot rather than on
         // the legend, and is held inside the canvas like the title.
-        if let Some(caption) = &spec.caption {
+        if !heads.caption.is_empty() {
             let cy = self.height - 8.0;
-            let width = estimate_text_width(caption, self.font_sm);
-            // Left rather than the right edge (ruled 2026-10-15).
+            let width = widest(&heads.caption, self.font_sm);
+            // Left rather than the right edge (ruled 2026-10-15). Lines on more
+            // than one line share the left edge the widest one needs.
             let x = (l.x0 + inset.0).min((self.width - width - EDGE).max(EDGE));
-            writeln!(svg,
-                r##"  <text x="{x:.2}" y="{cy:.2}" font-family="system-ui,sans-serif" font-size="{fs}" fill="#3c3c46" text-anchor="start">{caption}</text>"##,
-                fs = self.font_sm, caption = esc(caption)
-            ).unwrap();
+            let attrs = format!(
+                r##"font-family="system-ui,sans-serif" font-size="{fs}" fill="#3c3c46" text-anchor="start""##,
+                fs = self.font_sm
+            );
+            writeln!(svg, "{}", lines_text(&heads.caption, x, cy, self.font_sm, &attrs)).unwrap();
         }
 
         // The y-axis name: at the axis's end, horizontal above the panel, or

@@ -14,7 +14,9 @@ A \code{gog_atom} added to a plot with \code{+}.
 }
 \description{
 A small line at the bottom of the picture, lined up with the left side of
-the panel: the source of the numbers, as a printed figure carries one.
+the panel: the source of the numbers, as a printed figure carries one. A
+caption wider than the plot is written on two or more lines, broken
+between words.
 }
 \details{
 A whisker or a band looks the same whether it shows a confidence interval, a
