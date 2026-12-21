@@ -17047,3 +17047,61 @@ fn a_second_refusal_does_not_sink_an_offer() {
         .layer(Layer::new(Mark::Bar).transform(Transform::Sum).transform(Transform::Dodge));
     assert!(msgs(&check(&alone, &data())).join(" ").contains("Add `color(region)`"));
 }
+
+/// **A refused `brush()`, `play()` label or `card()` does not change another
+/// refusal's offer** (ruled 2026-12-20, from the 0.6.7 test round). Each trial
+/// kept the reader's word, so a `brush()` the trial's line took no more than the
+/// reader's path did dropped the `y()` from `line * mean + y(<column>)`, and a
+/// `card()` the offered `bar * sum * stack` could not show turned a pile's offer
+/// into a false "drop `* stack`".
+#[test]
+fn an_interaction_word_does_not_change_another_refusals_offer() {
+    // Two frames of `w`, each holding both positions of `k`, so `play(w)` alone
+    // leaves the offered line drawable; only its `decimals` is refused.
+    let tables = HashMap::from([("p".to_string(), DataFrame::new()
+        .with_str("k", ["a", "a", "a", "a", "b", "b", "b", "b"].map(String::from).to_vec())
+        .with_str("g", ["p", "p", "q", "q", "p", "p", "q", "q"].map(String::from).to_vec())
+        .with_str("s", ["m", "f", "m", "f", "m", "f", "m", "f"].map(String::from).to_vec())
+        .with_float("w", vec![1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+        .with_float("v", vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]))]);
+    let offer = "Use `line * mean + y(<column>)`";
+    let path = || PlotSpec::new().data("p").x("k")
+        .layer(Layer::new(Mark::Path).transform(Transform::Mean));
+    let alone = msgs(&check(&path(), &tables)).join(" ");
+    assert!(alone.contains(offer), "{alone}");
+    let brushed = msgs(&check(&path().brush(crate::ir::BrushDef::new("v").at(1.0, 2.0)), &tables)).join(" ");
+    assert!(brushed.contains(offer), "{brushed}");
+    let mut played = path();
+    played.channels.insert(Channel::Play, ChannelDef { decimals: Some(1), ..ChannelDef::field("w") });
+    let played = msgs(&check(&played, &tables)).join(" ");
+    assert!(played.contains(offer), "{played}");
+    assert!(played.contains("decimals = 1)` is valid grammar"), "{played}");
+    // A channel written for the whole plot is copied onto the mark before the
+    // offer's trial is built; the trial is checked as written, with it once.
+    let mut colored = path();
+    colored.channels.insert(Channel::Color, ChannelDef::field("g"));
+    let colored = msgs(&check(&colored, &tables)).join(" ");
+    assert!(colored.contains(offer), "{colored}");
+
+    // A pile with no groups, whose offer sums the rows and splits them: a `card()`
+    // the summed bars cannot show leaves the offer as it is.
+    let pile = || PlotSpec::new().data("p").x("k").y("v")
+        .layer(Layer::new(Mark::Bar).transform(Transform::Stack));
+    let bare = msgs(&check(&pile(), &tables)).join(" ");
+    assert!(bare.contains("Add `color("), "{bare}");
+    let carded = msgs(&check(&pile().card(&["s"]), &tables)).join(" ");
+    assert!(carded.contains("Add `color("), "{carded}");
+    assert!(!carded.contains("No categorical column in the table splits it"), "{carded}");
+    // The pile's own `card()` is taken, and the offered summed bars show none, so
+    // the reader is told to leave it out of the offered sentence.
+    assert!(carded.contains("the sentence offered above shows no card, so leave `card(s)` out"),
+        "{carded}");
+    assert!(!bare.contains("the sentence offered above"), "{bare}");
+    // The same for the counted cells offered for a swarm over two categories.
+    let swarm = PlotSpec::new().data("p").x("k").y("g")
+        .layer(Layer::new(Mark::Point).transform(Transform::Dodge));
+    let plain = msgs(&check(&swarm, &tables)).join(" ");
+    assert!(plain.contains("`zone * count` colors it by how many rows it holds."), "{plain}");
+    let carded = msgs(&check(&swarm.card(&["s"]), &tables)).join(" ");
+    assert!(carded.contains("it shows no card, so leave `card(s)` out of it."), "{carded}");
+}

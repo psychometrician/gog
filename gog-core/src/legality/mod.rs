@@ -170,9 +170,17 @@ fn check_given(spec: &PlotSpec, data: &HashMap<String, DataFrame>, page: &PageFa
     let reading = placed.as_ref().unwrap_or(spec);
     let top = TRIAL_DEPTH.with(|d| d.get()) == 0;
     let before = if top { READER.with(|r| r.replace(Some(reading.clone()))) } else { None };
+    if top {
+        CANNOT_CARRY.with(|c| c.borrow_mut().clear());
+    }
     out.extend(check_inner(reading, data, page));
     if top {
         READER.with(|r| *r.borrow_mut() = before);
+        for note in CANNOT_CARRY.with(|c| std::mem::take(&mut *c.borrow_mut())) {
+            if !out.iter().any(|d| d.message == note) {
+                out.push(Diagnostic { kind: DiagnosticKind::Illegal, message: note });
+            }
+        }
     }
     out
 }
@@ -207,6 +215,9 @@ thread_local! {
     static TRIAL_DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
     /// The reader's sentence while its own check runs (`trial_draws`).
     static READER: std::cell::RefCell<Option<PlotSpec>> = const { std::cell::RefCell::new(None) };
+    /// What an offered sentence cannot carry of the reader's, said after the
+    /// reader's own refusals (`note_what_the_offer_cannot_carry`).
+    static CANNOT_CARRY: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// **Would this suggested sentence draw?** The one way a refusal offers a sentence
@@ -292,17 +303,27 @@ pub(super) fn marks_that_draw_instead(
         .collect()
 }
 
-/// **A `card()` the reader's sentence is refused anyway does not sink an offer**
-/// (ruled 2026-12-20). A trial is the reader's whole sentence with one thing
-/// changed, so it keeps the reader's `card()`, and where the plot cannot show a
-/// card every trial was refused for it. A refusal that turns "nothing drew" into a
-/// claim then said a false thing: `text * sum * stack + label(n) + card(survived)`
-/// on `titanic` was told that no column splits the rows and to drop `* stack`,
-/// while `color(survived)` does. A card never changes what is drawn, and the
-/// reader is told about it in its own message, so at the top level a trial that
-/// kept a refused `card()` is asked again without it. Only the card is set aside:
-/// a refusal the offer itself keeps, such as the `bin` over a category left in
-/// `bar * bin` once `mean` is dropped, still sinks it.
+/// **An offer is judged on what it draws, without the reader's `card()`,
+/// `brush()` and `play()` labels** (ruled 2026-12-20, widening the same day's
+/// card-only rule after the 0.6.7 test round). A trial is the reader's whole
+/// sentence with one thing changed, so it keeps those words, and a trial refused
+/// for one of them dropped the offer even though the offer was right:
+/// `path * mean + x(east)` offers `line * mean + y(<column>)`, but with
+/// `+ brush(east)` beside it the trial's line took no brush either, and the
+/// message fell back to an offer with no `y()`. Where every offer was dropped, a
+/// refusal that turns "nothing drew" into a claim said a false thing: on
+/// `titanic`, `bar * stack + x(class) + y(n) + card(sex)` was told that no
+/// column splits the rows and to drop `* stack`, while `color(age)` does.
+///
+/// None of the three changes which rows a mark draws, and each is answered in a
+/// message of its own, so a refused trial is asked again with them set aside: a
+/// `card()` and a `brush()` the trial kept from the reader, and the settings that
+/// write `play`'s frame names (`decimals`, `short`, `percent`). `play`'s column
+/// stays, because it splits the rows into frames, and that can decide whether a
+/// pile draws. No offer that is checked by a trial is about these words, so
+/// setting them aside never skips the check an offer exists for. A refusal the
+/// offer itself keeps, such as the `bin` over a category left in `bar * bin` once
+/// `mean` is dropped, still sinks it.
 pub(super) fn trial_draws(trial: &PlotSpec, data: &HashMap<String, DataFrame>) -> bool {
     let depth = TRIAL_DEPTH.with(|d| d.get());
     if depth >= 2 {
@@ -310,21 +331,121 @@ pub(super) fn trial_draws(trial: &PlotSpec, data: &HashMap<String, DataFrame>) -
     }
     TRIAL_DEPTH.with(|d| d.set(depth + 1));
     let refused = |spec: &PlotSpec| check_inner(spec, data, &PageFacts::default()).iter().any(Diagnostic::is_fatal);
-    let mut draws = !refused(trial);
-    if !draws && depth == 0 && !trial.card.is_empty() {
-        let card_refused = READER.with(|r| r.borrow().as_ref().is_some_and(|reader| {
-            let mut out = Vec::new();
-            card::check_card(&mut out, reader, data);
-            reader.card == trial.card && out.iter().any(Diagnostic::is_fatal)
-        }));
-        if card_refused {
-            let mut bare = trial.clone();
-            bare.card.clear();
-            draws = !refused(&bare);
+    let mut draws = !refused(&as_written(trial));
+    if !draws {
+        let bare = READER.with(|r| r.borrow().as_ref().and_then(|reader| without_interaction(trial, reader)));
+        if let Some(bare) = bare {
+            draws = !refused(&as_written(&bare));
+            if draws && depth == 0 {
+                READER.with(|r| if let Some(reader) = r.borrow().as_ref() {
+                    note_what_the_offer_cannot_carry(trial, reader, data);
+                });
+            }
         }
     }
     TRIAL_DEPTH.with(|d| d.set(depth));
     draws
+}
+
+/// **A trial is checked as a sentence a reader could write** (ruled 2026-12-20,
+/// from the 0.6.7 test round). A trial is built inside the check, from the
+/// sentence after a binding written for the whole plot has been copied onto each
+/// mark that takes it, so it held the binding twice: once for the plot, and once
+/// on every mark. The check of the plot's own bindings then refused it, since a
+/// binding every mark already names reaches none of them. So every offer was
+/// dropped in a sentence that wrote any channel for the whole plot:
+/// `data(p) + color(k) + x(k) + path * mean` lost the `y()` from `line * mean +
+/// y(<column>)`. A whole-plot binding that every mark taking it already holds,
+/// unchanged, is the copy, and the trial is checked without it; the marks keep
+/// theirs, so the trial draws the same plot.
+fn as_written(trial: &PlotSpec) -> PlotSpec {
+    let mut t = trial.clone();
+    let same = |a: &ChannelDef, b: &ChannelDef| serde_json::to_string(a).ok() == serde_json::to_string(b).ok();
+    t.channels.retain(|ch, def| {
+        let mut takers = trial.layers.iter().filter(|l| scope::accepts_binding(&l.mark, ch)).peekable();
+        takers.peek().is_none() || !takers.all(|l| l.encodings.get(ch).is_some_and(|d| same(d, def)))
+    });
+    t
+}
+
+/// **An offer that cannot carry a word the reader's own sentence takes says so**
+/// (ruled 2026-12-20). A `card()` or a `brush()` set aside in a trial is one the
+/// reader is told about anyway when their own sentence refuses it. When their
+/// sentence takes it and the offered one cannot, as a `card()` on `bar * stack`
+/// that the offered `bar * sum * stack` cannot show, following the offer would
+/// meet a refusal nobody had read. So that refusal is said with the others,
+/// after the reader's own, as what to leave out of the offered sentence.
+fn note_what_the_offer_cannot_carry(trial: &PlotSpec, reader: &PlotSpec, data: &HashMap<String, DataFrame>) {
+    let (trial, reader) = (resolve_scopes(trial), resolve_scopes(reader));
+    let mut notes = Vec::new();
+    if !trial.card.is_empty() && trial.card == reader.card {
+        let mut said = Vec::new();
+        card::check_card(&mut said, &reader, data);
+        if !said.iter().any(Diagnostic::is_fatal) {
+            if let Some(why) = card::no_card_reason(&trial) {
+                notes.push(format!(
+                    "gog: the sentence offered above shows no card, so leave `card({})` out \
+                     of it when you write it: {why}", trial.card.join(", ")));
+            }
+        }
+    }
+    let same_brush = serde_json::to_string(&trial.brush).ok() == serde_json::to_string(&reader.brush).ok();
+    if !trial.brush.is_empty() && same_brush {
+        let brush_said = |spec: &PlotSpec| {
+            let mut said = Vec::new();
+            brush::check_brush(&mut said, spec, data, &PageFacts::default());
+            said.into_iter().filter(Diagnostic::is_fatal).map(|d| d.message).collect::<Vec<_>>()
+        };
+        if brush_said(&reader).is_empty() {
+            if let Some(why) = brush_said(&trial).into_iter().next() {
+                notes.push(format!(
+                    "gog: the sentence offered above takes no `brush()`, so leave `brush()` out \
+                     of it when you write it. In that sentence: {}",
+                    why.trim_start_matches("gog: ")));
+            }
+        }
+    }
+    CANNOT_CARRY.with(|c| {
+        let mut c = c.borrow_mut();
+        for n in notes {
+            if !c.contains(&n) {
+                c.push(n);
+            }
+        }
+    });
+}
+
+/// The trial with the reader's interaction words set aside (see [`trial_draws`]),
+/// or `None` when it kept none of them.
+fn without_interaction(trial: &PlotSpec, reader: &PlotSpec) -> Option<PlotSpec> {
+    let mut bare = trial.clone();
+    let mut changed = false;
+    if !bare.card.is_empty() && bare.card == reader.card {
+        bare.card.clear();
+        changed = true;
+    }
+    let same_brush = || serde_json::to_string(&trial.brush).ok() == serde_json::to_string(&reader.brush).ok();
+    if !bare.brush.is_empty() && same_brush() {
+        bare.brush.clear();
+        changed = true;
+    }
+    let labels = |def: &ChannelDef| def.decimals.is_some() || def.short.is_some() || def.percent.is_some();
+    let reader_labels = reader.layers.iter()
+        .any(|l| l.encodings.get(&Channel::Play).is_some_and(labels))
+        || reader.channels.get(&Channel::Play).is_some_and(labels);
+    if reader_labels {
+        let plays = bare.layers.iter_mut().filter_map(|l| l.encodings.get_mut(&Channel::Play))
+            .chain(bare.channels.get_mut(&Channel::Play));
+        for def in plays {
+            if labels(def) {
+                def.decimals = None;
+                def.short = None;
+                def.percent = None;
+                changed = true;
+            }
+        }
+    }
+    changed.then_some(bare)
 }
 
 /// The frame a layer's transforms make of its table, computed by

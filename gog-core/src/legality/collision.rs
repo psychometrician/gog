@@ -1751,13 +1751,22 @@ pub(super) fn check_swarm(out: &mut Vec<Diagnostic>, spec: &PlotSpec, df: &DataF
     let x_cat = xt == Some(VarType::Discrete);
     let y_cat = yt == Some(VarType::Discrete);
     if x_cat && y_cat {
+        // The counted cells show no card, which the reader's swarm did (ruled
+        // 2026-12-20, found by the offer sweep): said here, so the offer is not
+        // followed into a refusal nobody had read.
+        let no_card = if spec.card.is_empty() || !spec.brush.is_empty() {
+            String::new()
+        } else {
+            format!("; it shows no card, so leave `card({})` out of it", spec.card.join(", "))
+        };
         out.push(Diagnostic {
             kind: DiagnosticKind::Illegal,
-            message: "gog: `point * dodge` keeps one axis true and sets points apart along the \
-                      other, and here both `x` and `y` are categories, so neither holds a \
-                      measurement to keep. To show a crowded cell, `point * jitter` spreads its \
-                      points inside it, and `zone * count` colors it by how many rows it holds."
-                .to_string(),
+            message: format!(
+                "gog: `point * dodge` keeps one axis true and sets points apart along the \
+                 other, and here both `x` and `y` are categories, so neither holds a \
+                 measurement to keep. To show a crowded cell, `point * jitter` spreads its \
+                 points inside it, and `zone * count` colors it by how many rows it \
+                 holds{no_card}."),
         });
     } else if !x_cat && !y_cat {
         out.push(Diagnostic {

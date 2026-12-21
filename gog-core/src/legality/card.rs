@@ -100,7 +100,7 @@ pub(super) fn check_card(out: &mut Vec<Diagnostic>, spec: &PlotSpec, data: &Hash
 /// a brushed plot needs no more. Without one, the card appears only where the
 /// renderer writes a pointer frame: a plane ([`space_of`] is flat) whose
 /// [`pointer_place`] is a row, or a moved mark whose place it wrote.
-fn no_card_reason(spec: &PlotSpec) -> Option<String> {
+pub(super) fn no_card_reason(spec: &PlotSpec) -> Option<String> {
     if !spec.brush.is_empty() || spec.region.is_some() {
         return None;
     }
